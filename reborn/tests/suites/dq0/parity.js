@@ -550,10 +550,129 @@ const THINGS = {
   }
 };
 
+// ---- A lid (things.c's s_shut_work and its reach, the character's; wfight.c's den_pry, an actor's reach into a box, the
+// take rule's): the dagger taken from the case lying at the actor's feet, the case shut as the act wants it (closed; locked,
+// its key the actor's; locked, its lockpicks; locked, neither), every actor's take from it: its lid opened, unlocked, picked
+// or forced on the way (the lid, lidkey, lidpick and lidforce rows)
+const LID_KINDS = { dagger: 'KI_DAGGER', case: 'KI_CASE', key: 'KI_KEY', picks: 'KI_LOCKPICKS' };
+const lidAct = (row, shut, tool, more = {}) => Object.assign({ row, cmd: 'take the dagger from the case', shut, tool, st: { dagger: 'case', case: 'feet' },
+  intent: (K, P, c) => ({ kind: K.I_ROB, a: K.FE_TAKE, t: c.things.dagger, w1: P.here[0], w2: P.here[1] }) }, more);
+const LIDS = Object.assign({}, THINGS, {
+  name: 'dq0parlid2', cycles: 5000e6,
+  what: 'a lid (things.c\'s, the character\'s reach; wfight.c\'s den_pry, an actor\'s): the dagger taken from the case at the actor\'s feet, the case closed, locked (its key the actor\'s), locked (its lockpicks), locked (neither)',
+  game: "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k 'case,iron key,lockpicks,dagger' -S /ram/s.sc",
+  lead: ['drop the case'], lead2: ['drop the case', 'step south'],
+  acts: [
+    lidAct('lid', 1, null),
+    lidAct('lidkey', 3, 'key'),
+    lidAct('lidpick', 3, 'picks', { rig: RIG('P_PICKLOCK', 'pass'), den: ['wait 2 minutes'] }),
+    lidAct('lidforce', 3, null, { rig: RIG('P_FORCE', 'pass') }),
+  ],
+  kit(m, h, L, K) {
+    const out = {}, pcs = h[L.pcSn], px = u16(h, L.pcX), py = u16(h, L.pcY);
+    store(m, L, (i, b, o) => {
+      const name = Object.keys(LID_KINDS).find(n => K[LID_KINDS[n]] === b[o + L.iKind]);
+      if (!name || out[name]) return;
+      let [rb, ro] = [b, o];
+      for (let n = 0; rb[ro + L.iWhere] === K.IW_ITEM && n < 6; n++) [rb, ro] = itemAt(m, L, u16(rb, ro + L.iX));
+      const w = rb[ro + L.iWhere], by = w === K.IW_SQUARE && rb[ro + L.iSn] === pcs && Math.abs(u16(rb, ro + L.iX) - px) <= 1 && Math.abs(u16(rb, ro + L.iY) - py) <= 1;
+      if ((w === K.IW_ACTOR && rb[ro + L.iX] === 0) || by) out[name] = i;
+    });
+    return out;
+  },
+  // (The case at the actor's feet, shut as the act wants it (IS_CLOSED, IS_LOCKED; its lock IS_LOCK), the dagger in it; the
+  //   tool the act wants the actor's (an actor's held; the character's carried, the other made to fit nothing, or laid by
+  //   the other)
+  set(m, S, P, c, h, L, K, at) {
+    const pc = c.type === 'pc', T = S.kit[pc ? 0 : 1], here = pc ? P.pc : P.spot, other = pc ? P.spot : P.pc;
+    const did = pc ? 0 : u16(h, at(c.k) + L.aDid);
+    P.here = here;
+    c.things = T;
+    if (!S.keyId) { const k = itemAt(m, L, T.key); if (k) S.keyId = [k[0][k[1] + L.iSize], k[0][k[1] + L.iThick]]; }
+    for (const [name, i] of Object.entries(T)) {
+      const ti = itemAt(m, L, i);
+      if (!ti) continue;
+      const [b, o] = ti;
+      if (name === 'case') { lay(b, o, L, K, P.sn, ...here); b[o + L.iShut] = c.act.shut | 4; continue; }
+      if (name === 'dagger') { b[o + L.iWhere] = K.IW_ITEM; w16(b, o + L.iX, T.case); b[o + L.iFlags] &= ~6; continue; }
+      const want = c.act.tool === name;
+      if (name === 'key' && S.keyId) { b[o + L.iSize] = want ? S.keyId[0] : S.keyId[0] ^ 0x55; b[o + L.iThick] = S.keyId[1]; }   // (Its key: the case's, else one that fits nothing)
+      if (pc) { if (name === 'picks' && !want) lay(b, o, L, K, P.sn, ...other); else if (name === 'picks' && b[o + L.iWhere] === K.IW_SQUARE) { b[o + L.iWhere] = K.IW_ACTOR; b[o + L.iX] = 0; b[o + L.iX + 1] = 0; b[o + L.iFlags] &= ~6; } continue; }
+      if (want) holdBy(b, o, L, K, did);
+      else lay(b, o, L, K, P.sn, ...other);
+    }
+    if (!pc) parityFree(m, L, K, did, Object.values(T), P);
+    if (!pc) store(m, L, (i, b, o) => {           // (Its own keys and lockpicks (a bandit's purse's) laid by the other: the act's tools alone its own)
+      if ((b[o + L.iKind] !== K.KI_LOCKPICKS && b[o + L.iKind] !== K.KI_KEY) || Object.values(T).includes(i)) return;
+      let [rb, ro] = [b, o];
+      for (let n = 0; rb[ro + L.iWhere] === K.IW_ITEM && n < 6; n++) [rb, ro] = itemAt(m, L, u16(rb, ro + L.iX));
+      if (rb[ro + L.iWhere] === K.IW_DEN && (rb[ro + L.iOwner] | rb[ro + L.iHide] << 8) === did) lay(b, o, L, K, P.sn, ...other);
+    });
+  },
+  effect(m, S, P, c, h, L, K, at) {
+    const T = S.kit[c.type === 'pc' ? 0 : 1], cs = itemAt(m, L, T.case);
+    const e = THINGS.effect.call(this, m, S, P, Object.assign({}, c, { act: Object.assign({}, c.act, { st: { dagger: 1 } }) }), h, L, K, at);
+    e.case = cs ? cs[0][cs[1] + L.iShut] & 0x0B : null;   // (Its lid's state: closed, locked, burst)
+    return e;
+  }
+});
+
+// ---- Lights (things.c's light, the character's; wlink.c's den_light, an actor's: the kindle and douse rows): seed 1's
+// start (its cell lit by a sconce), each actor's own torch, held, put out or lit as the act wants it, its own fire-maker
+// (the character's kit's, a bandit's purse's: folk carry a light and the means to light it, T5); the character's lead
+// line puts its torch out first
+const ownOf = (m, L, K, did, kind) => {          // (Actor did's own thing of a kind, on it or in what it carries: its number, or 0)
+  let n = 0, held = 0;
+  store(m, L, (i, b, o) => {
+    if (b[o + L.iKind] !== kind || held) return;
+    let [rb, ro] = [b, o];
+    for (let k = 0; rb[ro + L.iWhere] === K.IW_ITEM && k < 6; k++) [rb, ro] = itemAt(m, L, u16(rb, ro + L.iX));
+    if (did ? rb[ro + L.iWhere] === K.IW_DEN && (rb[ro + L.iOwner] | rb[ro + L.iHide] << 8) === did : rb[ro + L.iWhere] === K.IW_ACTOR && rb[ro + L.iX] === 0) {
+      if (!n) n = i;
+      if (b[o + L.iFlags] & 2) held = n = i;      // (The one in its hand, first)
+    }
+  });
+  return n;
+};
+const LIGHTS = {
+  name: 'dq0parlight', cycles: 4000e6,
+  what: 'lights (things.c\'s, the character\'s; wlink.c\'s den_light, an actor\'s: the kindle and douse rows): seed 1\'s start, each actor\'s own torch put out or lit as the act wants it, its own fire-maker',
+  pre: PORTAL_PRE,
+  game: "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -S /ram/s.sc",
+  lead: [], lead2: ['step south', 'douse the torch'],
+  acts: [
+    { row: 'kindle', cmd: 'light the torch', pcLead: ['douse the torch'], lit: 0, rig: RIG('P_GROPE', 'pass'), intent: K => ({ kind: K.I_LIGHT, a: 1, b: 1 }) },
+    { row: 'douse', cmd: 'douse the torch', lit: 1, intent: K => ({ kind: K.I_LIGHT, a: 0, b: 0 }) },
+  ],
+  find: THINGS.find,
+  set(m, S, P, c, h, L, K, at) {
+    if (c.act.dark) store(m, L, (i, b, o) => {     // (Dark: every light about the place not an actor's put out, the sconce's)
+      if (!(b[o + L.iFlags] & 1)) return;
+      let [rb, ro] = [b, o];
+      for (let k = 0; rb[ro + L.iWhere] === K.IW_ITEM && k < 6; k++) [rb, ro] = itemAt(m, L, u16(rb, ro + L.iX));
+      if (rb[ro + L.iWhere] !== K.IW_DEN && rb[ro + L.iWhere] !== K.IW_ACTOR && rb[ro + L.iSn] === P.sn && Math.abs(u16(rb, ro + L.iX) - P.pc[0]) < 8 && Math.abs(u16(rb, ro + L.iY) - P.pc[1]) < 8) b[o + L.iFlags] &= ~1;
+    });
+    if (c.type === 'pc') return;
+    const did = u16(h, at(c.k) + L.aDid), n = ownOf(m, L, K, did, K.KI_TORCH), t = n && itemAt(m, L, n);
+    c.torch = n;
+    if (!t) return;
+    const [b, o] = t;
+    holdBy(b, o, L, K, did);                      // (In its hand, its own: wlink.c's bd_own 1)
+    b[o + L.iFlags] = (b[o + L.iFlags] & ~1) | (c.act.lit ? 1 : 0);
+    parityFree(m, L, K, did, [n], P);
+  },
+  effect(m, S, P, c, h, L, K, at) {
+    const n = c.type === 'pc' ? ownOf(m, L, K, 0, K.KI_TORCH) : c.torch, t = n && itemAt(m, L, n);
+    return t ? { torch: t[0][t[1] + L.iFlags] & 1 ? 'lit' : 'out' } : { torch: 'none' };
+  }
+};
+
 module.exports = {
   tests: [
     parityTest(DOORS),
     parityTest(PORTALS),
     parityTest(THINGS),
+    parityTest(LIDS),
+    parityTest(LIGHTS),
   ]
 };
