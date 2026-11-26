@@ -1,0 +1,76 @@
+# parityknown.txt - the parity tests' known divergences (tests/suites/dq0/parity.js, phase C's generated parity tests, par1,
+# 2026-11-26): each a cell of the act x actor matrix that differs from the character's today, two paths that disagree (or one
+# the act table rules out that the world doesn't refuse).  The one-path rewrite (one-path.md 4.2) is to end each; a cell
+# listed here is its test's note, not its failure.  A divergence not listed fails its test, and so does one listed that no
+# longer differs: take it off as the step that ends it lands (the list only shrinks).
+#
+# CELL (acts.txt's row, /VARIANT a second scene of it)  TYPE (folk, beast, ally)  FIELDS (those that differ: t, noise, test,
+# effect, refusal, a comma's list sorted; path: no intent of an actor's does the act)  STEP (one-path.md 4.2's)  what
+
+# ---- Doors (dq0pardoor: wdoor.c, every actor's by wk.who; wport.c's den_portal)
+forcing       folk   t                              3  the character's door forced open costs 220 tenths, the rows' 100 (forcing, burst 0); held, 100 as the row; an actor's 100 either way
+forcing       ally   t                              3  as folk's: the character's burst 120 tenths over the row
+unlock/nokey  folk   effect,noise,refusal,t,test    3  "unlock" with no key that fits: the character goes on to pick the lock (a minute, P_PICKLOCK); an actor is refused, PO_NO_KEY, at once (wdoor.c:146; one-path.md 5's 6)
+unlock/nokey  ally   effect,noise,refusal,t,test    3  as folk's
+open          beast  noise,refusal                  3  a beast (no hands) opens a door: the world reads no act row's hands; only the minds keep a beast from doors (dq0d.c:2444)
+shut          beast  noise,refusal                  3  a beast shuts a door: as open
+slam          beast  noise,refusal                  3  a beast slams a door: as open
+lift          beast  noise,refusal                  3  a beast lifts a bar out of its brackets: as open
+unbar         beast  noise,refusal                  3  a beast lifts the bar and opens the door: as open
+bar           beast  noise,refusal                  3  a beast sets a bar in its brackets: as open (the bar in its mouth)
+unlock        beast  noise,refusal                  3  a beast turns a key: as open
+lock          beast  noise,refusal                  3  a beast locks a door with a key: as open
+picking       beast  noise,refusal,test             3  a beast picks a lock with lockpicks (its P_PICKLOCK asked): as open
+forcing       beast  noise,refusal,test             3  a beast forces a door (P_FORCE, two hands): as open
+held          beast  noise,test                     3  a beast strains at a door (P_FORCE asked, its noise made) though it can't: as open
+
+# ---- A portcullis and a window (dq0parportal: wwin.c's portcullis and window, a window's shutters wdoor.c's)
+wind          beast  noise,refusal                  3  a beast winds a portcullis up by its winch: the world reads no act row's hands (as dq0pardoor's open)
+heave         beast  noise,refusal,test             3  a beast heaves a portcullis up from the far side (P_LIFT asked): as wind
+lower         beast  noise,refusal                  3  a beast lets a portcullis down by its winch: as wind
+bend          beast  noise,refusal,test             3  a beast bends a portcullis's bars apart (P_FORCE asked): as wind
+wopen         beast  noise,refusal                  3  a beast opens a window's shutters: as wind
+wshut         beast  noise,refusal                  3  a beast shuts a window's shutters: as wind
+prise         beast  refusal                        3  a beast works a window's pane out whole (no noise, no test by the row): as wind
+
+# ---- Things (dq0parthing: things.c's, the character's; wthings.c's, wtake.c's, wfetch.c's, wdrag.c's, an actor's errands)
+hold          folk   path                           4  no errand takes a thing an actor carries into its hand (FE_*: take is from where a thing lies, FE_DOFF a worn one's)
+hold          beast  path                           4  as folk's
+hold          ally   path                           4  as folk's
+give          folk   test                           4  the character's gift is a sway, the minds' (SW_GIVE, s_gift: P_PERSUADE asked); an actor's handing over (FE_GIVE) asks nothing (one-path.md 1.2)
+give          beast  test                           4  as folk's
+give          ally   test                           4  as folk's
+put           beast  refusal                        4  a beast puts a thing in a sack (FE_PUT): the world reads no act row's hands, a mouth its one hand to carry only
+don           beast  refusal                        4  a beast wears a cloak (FE_DON): no worn places for a denizen (wthings.c's don; one-path.md 1.2), none to refuse a beast's
+doff          beast  refusal                        4  a beast takes a cloak off: as don
+drag          beast  noise,refusal,test             4  a beast shoves a chest (two hands, P_FORCE asked): as put
+
+# ---- A lid (dq0parlid2: the dagger taken from a shut case; things.c's reach, the character's; wfight.c's den_pry, an actor's)
+lid           folk   effect,refusal,t               4  the character's take from a closed case is refused ("The case is closed.", no time); an actor's opens the lid on its way (den_pry: the lid row and the take's, 60): three lid codes (one-path.md 1.1)
+lid           ally   effect,refusal,t               4  as folk's
+lidkey        folk   effect,noise,refusal,t         4  as lid's: an actor turns its key on the way (the lidkey row, 90 in all), the character is refused
+lidkey        ally   effect,noise,refusal,t         4  as folk's
+lidpick       folk   effect,noise,refusal,t,test    4  as lid's: an actor picks the lock on the way (a minute, P_PICKLOCK), the character is refused
+lidpick       ally   effect,noise,refusal,t,test    4  as folk's
+lid           beast  refusal                        4  a beast opens a closed case to take a thing from it (the lid row, hands 1: its mouth carries, no more)
+
+# ---- Lights (dq0parlight: things.c's light, the character's; wlink.c's den_light, an actor's)
+kindle        folk   effect,refusal,t               5  an actor lights its light only where its square is dark to it (wlink.c: unlit_at, 10 tenths, none lit); the character lights its torch in a lit cell, 159 tenths (the kindle row 50; its fire-maker got out, its tries the referee's rs_draw, no RS_TEST: one-path.md 5's 4)
+kindle        ally   effect,refusal,t               5  as folk's
+
+# ---- Search and hide (dq0parsearch: dq0w.c's door_work and s_hid_op, the character's; wsearch.c's den_search and hid_op, an actor's)
+search        folk   effect,noise                   3  the same minute and test (P_SEARCH -2); the character's find leaves the thing hidden and known to it alone (I_KNOWN), an actor's uncovers it for every looker; the character's search makes no noise of its own (the senses' busy noise), an actor's is told at the row's 2 (E_DEN DE_SEARCHES)
+search        ally   effect,noise                   3  as folk's
+search        beast  effect,noise,refusal,test      3  a beast's search (the row's minute, its noise) asks no test of a hidden thing and finds nothing; the character's tests it
+hide          folk   t                              2  neither hides here (no cover, wherever it's refused); an actor's refused hiding costs the row's 100 tenths, the character's nothing (its hiding the long task s_hid_op HO_GO, an actor's at once: one-path.md 5's 8)
+hide          beast  t                              2  as folk's
+hide          ally   t                              2  as folk's
+conceal       folk   path                           4  no intent of an actor's conceals a thing (a robber's stash at its home alone, wthings.c's FE_STASH)
+conceal       beast  path                           4  as folk's
+conceal       ally   path                           4  as folk's
+sniff         folk   path                           6  no intent of an actor's sniffs (a hunter by smell's sniff is its step's, wtrscent.c's STEP_SCENT): the step for every actor's
+sniff         beast  path                           6  as folk's
+sniff         ally   path                           6  as folk's
+track         folk   path                           6  no intent of an actor's follows tracks (the character's trace reading, wtrace.c's, its own)
+track         beast  path                           6  as folk's
+track         ally   path                           6  as folk's

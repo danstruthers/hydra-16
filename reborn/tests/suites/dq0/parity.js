@@ -1,0 +1,720 @@
+// ****************************************************************************
+// parity.js - Dingus Quest Zero's tests: one path for every actor, made a checked property (phase C's generated parity
+// tests, par1, 2026-11-26: N:/.claude/critique/tests-status.md's 4.1 item 6, one-path.md's 4.2 and 5; WORLD-MODEL.md's
+// P2).  Each act table row (games/dq0w/acts.txt) is done by each type of actor: the character (its command), folk with
+// hands (a bandit, indifferent), a beast (a giant rat) and an ally (a bandit made the character's), the others by the
+// intent their mind would post (dq0Intent), in the same scene (the scene builder's) with the same dice (the rig's).  In
+// each cell the same five things are read: the time it took (the character's clock, an actor's ready), its noise (its
+// loudness), its tests asked of the referee (purpose and steps), its effect (the state it leaves) and whether it was
+// refused (nothing changed).  A cell the act can't apply to by the act table's own terms (its hands, its tool: a beast
+// has none) must be refused, every actor alike.  A cell that differs from the character's today is a known divergence
+// (../../dq0/parityknown.txt, in the manner of invknown.txt): each names what differs and the rewrite's step that should
+// end it; one not listed fails, and so does one listed that no longer differs (the list only shrinks).  The cells of a
+// run are written to obj/parity/NAME.json (the report's matrix); PARDEBUG=1 adds each actor's ready as the world wrote it.  (tests.js, the index: the suites in their order;
+// ../../lib: the helpers they share)
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const {
+  stratumRec, liveChunks, CHUNK_SIZE, CK_TILE, dq0Turns, dq0Typed, dq0Game, dq0Rec, dq0SceneNow, dq0Alone, dq0Intent, dq0PortalAt
+} = require('../../lib/dq0.js');
+const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder)
+const ROOT = path.join(TESTS, '..');
+const dq0Acts = () => Object.fromEntries(require(path.join(ROOT, 'games', 'dq0w', 'acts.js')).read(require(path.join(ROOT, 'games', 'dq0', 'hubgen.js')).load()).map(r => [r.name, r]));
+const TYPES = ['pc', 'folk', 'beast', 'ally'];
+const FIELDS = ['t', 'noise', 'test', 'effect', 'refusal'];
+const KNOWN = path.join(TESTS, 'dq0', 'parityknown.txt');
+const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];      // (DIR_N, DIR_E, DIR_S, DIR_W)
+const u16 = (b, o) => b[o] | b[o + 1] << 8, w16 = (b, o, v) => { b[o] = v & 255; b[o + 1] = v >> 8 & 255; };
+const u32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0, w32 = (b, o, v) => { for (let i = 0; i < 4; i++) b[o + i] = v >>> (8 * i) & 255; };
+
+// The known divergences: each line ROW[/VARIANT] TYPE FIELDS STEP what (FIELDS the cell's differing fields, a comma's
+// list, or path: no intent of an actor's does the act yet; STEP one-path.md 4.2's number)
+function parityKnown() {
+  const out = [];
+  for (const ln of fs.readFileSync(KNOWN, 'latin1').split(/\r?\n/)) {
+    const s = ln.replace(/#.*$/, '').trim();
+    if (!s) continue;
+    const [cell, type, fields, step, ...what] = s.split(/\s+/);
+    out.push({ cell, type, fields: fields.split(',').sort().join(','), step, what: what.join(' ') });
+  }
+  return out;
+}
+
+// The things in the item store, each (i, b, o): fn's false stops it
+function store(m, L, fn) {
+  const per = Math.floor(0x2000 / L.itemSize);
+  for (let i = 1; i < L.nitems; i++) {
+    const b = m.dq0.bank(L.item0 + Math.floor(i / per)), o = (i % per) * L.itemSize;
+    if (b && b[o + L.iKind] && fn(i, b, o) === false) return;
+  }
+}
+// A thing's place: on actor k (its did: held), lying at x, y of stratum sn, or on the character (as it is)
+function holdBy(b, o, L, K, did) { b[o + L.iWhere] = K.IW_DEN; b[o + L.iOwner] = did & 255; b[o + L.iHide] = did >> 8; b[o + L.iFlags] = (b[o + L.iFlags] | 2) & ~4; }
+function lay(b, o, L, K, sn, x, y) { b[o + L.iWhere] = K.IW_SQUARE; b[o + L.iSn] = sn; w16(b, o + L.iX, x); w16(b, o + L.iY, y); b[o + L.iFlags] &= ~6; }
+
+// A watch on the hub's header's 4 bytes at off (an actor's ready): fn (the value, the byte written) at each write of one, till it says true
+function parityWatch(m, off, fn) {
+  const r = m.dq0;
+  if (!r.parWatch) {
+    const ws = r.parWatch = [], h0 = r.hook;
+    const k0 = () => { const b = m.sharedBanks(), b0 = m.dq0.bank(0); return Object.keys(b).map(Number).find(k => b[k] === b0); };
+    let kk = null;
+    r.hook = (k, o, v) => {
+      h0(k, o, v);
+      if (!ws.length) return;
+      if (kk === null) kk = k0();
+      if (k !== kk) return;
+      for (let i = ws.length - 1; i >= 0; i--) {
+        const w = ws[i];
+        if (o < w.off || o > w.off + 3) continue;
+        w.b[o - w.off] = v;
+        if (process.env.PARDEBUG && w.log.length < 40) w.log.push([o - w.off, v, m.T]);
+        if (w.fn(u32(w.b, 0), o - w.off)) ws.splice(i, 1);
+      }
+    };
+  }
+  const b = new Uint8Array(4), h = m.dq0.bank(0);
+  for (let i = 0; i < 4; i++) b[i] = h[off + i];
+  const w = { off, fn, b, log: [] };
+  r.parWatch.push(w);
+  return w;
+}
+// An actor's hands freed of its own things (did's held, but those of the list): laid at the character's feet
+function parityFree(m, L, K, did, keep, P) {
+  store(m, L, (i, b, o) => {
+    if (b[o + L.iWhere] === K.IW_DEN && (b[o + L.iFlags] & 2) && u16(b, o + L.iOwner) === undefined) return;
+    if (b[o + L.iWhere] === K.IW_DEN && (b[o + L.iFlags] & 2) && (b[o + L.iOwner] | b[o + L.iHide] << 8) === did && !keep.includes(i)) lay(b, o, L, K, P.sn, ...P.pc);
+  });
+}
+// Thing i's bank and offset in the item store ([b, o]), or null
+function itemAt(m, L, i) {
+  const per = Math.floor(0x2000 / L.itemSize), b = m.dq0.bank(L.item0 + Math.floor(i / per));
+  return b ? [b, (i % per) * L.itemSize] : null;
+}
+// The square's tile (world.h's T_*), its stratum's chunks cached: -1 not
+function tileAt(m, sn, x, y) {
+  const st = stratumRec(m, sn), c = st && liveChunks(m, sn)[((x - st.x0) >> 5) + ',' + ((y - st.y0) >> 5)];
+  return c ? c[443 + ((y - st.y0) & 31) * 32 + ((x - st.x0) & 31)] & 15 : -1;
+}
+
+// ---- The run: a group's acts, game 1 the character's (its commands), game 2 the others' (their intents), each in the
+// same scene.  Each cell's lines' scenes: the previous cell's effect read, then this one's state set and its act begun
+function parityRun(G) {
+  const A = dq0Acts(), acts = G.acts;
+  const lead = G.lead || [], g1 = [...lead, 'look'], at1 = new Map();
+  for (const a of acts) { g1.push(...(a.pcLead || [])); at1.set(a, g1.length); g1.push(a.cmd); }   // (Its lead lines first, unmeasured: what puts its things as the act wants them)
+  g1.push('look');
+  const g2 = [...(G.lead2 || lead), 'look'];
+  const plan = [];                                // (Each cell: { type, act, lines: [their indices in the game's] })
+  acts.forEach(a => plan.push({ type: 'pc', act: a, lines: [at1.get(a)], first: at1.get(a) - (a.pcLead || []).length }));
+  for (const type of ['folk', 'beast', 'ally']) for (const a of acts) {
+    const c = { type, act: a, lines: [] };
+    for (const w of a.den || ['wait 1 minute']) { c.lines.push(g2.length); g2.push(w); }
+    plan.push(c);
+  }
+  g2.push('look');
+  plan.forEach((c, ci) => {                       // (Its effect read at the next cell's first line, or the game's last look)
+    const next = plan.find((d, j) => j > ci && (d.type === 'pc') === (c.type === 'pc'));
+    c.read = next ? (next.first !== undefined ? next.first : next.lines[0]) : c.type === 'pc' ? g1.length - 1 : g2.length - 1;
+  });
+  // (Each game in a folder of its own, a fresh dungeon: the second's /ram/h, the first's theme copied, dq0thingact's)
+  const game = G.game, game2 = game.replace(' -d /ram/g', ' -d /ram/h');
+  const lines = [...(G.pre || []), 'mkdir /ram/h', 'cp /ram/g/theme.txt /ram/h/theme.txt', game, ...g1, 'quit', game2, ...g2, 'quit', 'echo $status'];
+  const full = dq0Game({ pre: G.char, lines });
+  const all = full.some(l => /^dq0 .*-d /.test(l)) ? ['dq0auto=1', ...full] : full;
+  const starts = [all.indexOf(game), all.indexOf(game2)];   // (Each game's dq0 line: its lines after it)
+  plan.forEach(c => { const s0 = starts[c.type === 'pc' ? 0 : 1] + 1; c.at = c.lines.map(i => s0 + i); c.readAt = s0 + c.read; c.setAt = c.first !== undefined ? s0 + c.first : c.at[0]; });
+  return { A, plan, input: dq0Typed(full), starts, all, lead };
+}
+
+function parityTest(G) {
+  const R = parityRun(G);
+  return {
+    name: G.name, outfit: true, near: ['denizens'], init: 't_rc', cycles: G.cycles,
+    what: "Dingus Quest Zero's one path for every actor, generated (par1, 2026-11-26: tests-status.md's 4.1 item 6): " + G.what +
+      ": each act table row (acts.txt) done by the character (its command) and by folk (a bandit), a beast (a giant rat) and an ally (a bandit, allied) by the intent their mind would post, in the same scene with the same rigged dice; each cell's time, noise, tests asked, effect and refusal the character's, or refused alike where the act's hands or tool rule it out; a cell that differs is a known divergence (tests/dq0/parityknown.txt, naming the rewrite's step that should end it), or the test fails; and one listed that no longer differs fails too",
+    machine: { input: R.input },
+    expect: ['% echo $status'],
+    start(m) {
+      const S = m.par = { G, cells: R.plan.map(c => Object.assign({}, c, { obs: {} })), P: [null, null], k: {}, errs: [] };
+      const by = new Map();                       // (A line's global index: the cells' steps there)
+      const add = (i, fn) => { if (!by.has(i)) by.set(i, []); by.get(i).push(fn); };
+      for (const gi of [0, 1]) add(R.starts[gi] + 1 + (gi && G.lead2 ? G.lead2 : R.lead).length, (h, L, K, at, named, sc) => parityFind(m, S, gi, h, L, K, at, named));
+      S.cells.forEach(c => {
+        if (c.type === 'pc') add(c.setAt, (h, L, K, at, named, sc) => parityStep(m, S, c, -1, h, L, K, at, named, sc));   // (Its things set before its lead lines)
+        c.at.forEach((i, j) => add(i, (h, L, K, at, named, sc) => parityStep(m, S, c, j, h, L, K, at, named, sc)));
+        const rd = (h, L, K, at, named) => parityRead(m, S, c, h, L, K, at, named);
+        rd.first = true;
+        add(c.readAt, rd);
+      });
+      for (const fns of by.values()) fns.sort((x, y) => (y.first ? 1 : 0) - (x.first ? 1 : 0));
+      const a = m.acia, read = a.read;
+      let n = 0;
+      a.read = (r, t) => {
+        if (r === 0 && a.rdrf && a.rx === 13) {
+          const i = n++, fns = by.get(i);
+          if (fns && m.dq0 && m.dq0.bank(0)) dq0SceneNow(m, (h, L, K, at, named, sc) => { for (const fn of fns) { try { fn(h, L, K, at, named, sc); } catch (e) { S.errs.push('line ' + i + ': ' + e.stack.split('\n').slice(0, 3).join(' ')); } } }, null, G.name + ' line ' + i + ' ("' + R.all[i] + '")', true);
+        }
+        return read(r, t);
+      };
+    },
+    check(m, out) {
+      const S = m.par, T = dq0Turns(m), { K } = m.dq0.layout(), f = [...S.errs];
+      if (!S.P[0] || !S.P[1]) return [...f, 'the scene not found: ' + JSON.stringify(S.why || null)];
+      const P_NAME = {};
+      for (const [n, v] of Object.entries(K)) if (/^P_[A-Z_]+$/.test(n) && typeof v === 'number' && P_NAME[v] === undefined) P_NAME[v] = n.slice(2);
+      // (Each cell's five: its turns' events, its tests asked, its time, its effect before and after)
+      for (const c of S.cells) {
+        const turns = c.at.map(i => T[i]).filter(Boolean), o = c.obs, who = c.type === 'pc' ? 0 : c.k + 1;
+        if (turns.length !== c.at.length || turns.some((t, j) => t.line !== R.all[c.at[j]])) {
+          f.push(c.type + ' ' + cellName(c.act) + ': its lines not as typed: ' + JSON.stringify(turns.map(t => t.line)) + ' for ' + JSON.stringify(c.at.map(i => R.all[i])));
+          continue;
+        }
+        if (o.before === undefined || o.after === undefined) { f.push(c.type + ' ' + cellName(c.act) + ': not set or not read (' + JSON.stringify(o) + ')'); continue; }
+        if (c.type === 'pc') {
+          const t0 = turns[0].at, t1 = turns[turns.length - 1].after;
+          o.t = t0 && t1 ? t1.now - t0.now : null;
+          o.noise = turns.flatMap(t => t.events).filter(e => e.kind === 'E_NOISE' && !e.who).map(e => e.a);
+          o.out = turns.flatMap(t => t.events).filter(e => e.po).map(e => e.po);
+          o.ui = turns.flatMap(t => t.intents).filter(e => !e.who && e.kind !== 'I_DONE').map(e => e.kind + (e.tenths !== undefined ? ' ' + e.tenths : ''));
+        } else {
+          o.t = (o.posts || []).reduce((n, p) => n + (p.got === undefined ? NaN : p.got - p.far), 0);
+          o.noise = turns.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === who && (c.act.dens || ((e.a !== K.DE_MOVED) && e.a))).map(e => e.b & 15);
+        }
+        o.test = turns.flatMap(t => t.replies).filter(q => q.kind === K.RS_TEST && q.actor === who).map(q => (P_NAME[q.a] || q.a) + ' ' + q.steps);
+        o.refusal = JSON.stringify(o.before) === JSON.stringify(o.after);
+        o.applies = parityApplies(R.A, c.act, c.type);
+      }
+      // (Each cell by the character's: the fields that differ; a cell it can't apply to, refused, no noise, no test)
+      const diffs = [];
+      for (const c of S.cells) {
+        if (c.type === 'pc' || c.obs.t === undefined) continue;
+        const pc = S.cells.find(d => d.type === 'pc' && d.act === c.act).obs, o = c.obs, d = [];
+        if (c.act.path === false || (c.act.paths && c.act.paths[c.type] === false)) d.push('path');
+        else if (!o.applies) {
+          if (!o.refusal) d.push('refusal');
+          if (o.noise.length) d.push('noise');
+          if (o.test.length) d.push('test');
+        } else {
+          const r = R.A[c.act.row], per = r.t & 0x8000 ? r.t & 0x7FFF : 0;   // (A row's "N step": so many of the actor's own step)
+          if (o.t - per * o.step !== pc.t - per * pc.step) d.push('t');
+          if (JSON.stringify(o.noise) !== JSON.stringify(pc.noise)) d.push('noise');
+          if (JSON.stringify(o.test) !== JSON.stringify(pc.test)) d.push('test');
+          if (JSON.stringify(o.after) !== JSON.stringify(pc.after)) d.push('effect');
+          if (o.refusal !== pc.refusal) d.push('refusal');
+        }
+        if (d.length) diffs.push({ cell: cellName(c.act), type: c.type, fields: d.sort().join(','), c });
+      }
+      const known = parityKnown().filter(k => S.cells.some(c => cellName(c.act) === k.cell));
+      for (const d of diffs) {
+        const k = known.find(x => x.cell === d.cell && x.type === d.type);
+        const pc = S.cells.find(x => x.type === 'pc' && x.act === d.c.act).obs;
+        const say = d.cell + ' ' + d.type + ' ' + d.fields + ': ' + JSON.stringify(pick(d.c.obs)) + ' against the character\'s ' + JSON.stringify(pick(pc));
+        if (!k) f.push('a divergence not known: ' + say);
+        else if (k.fields !== d.fields) f.push('a known divergence differs otherwise (listed ' + k.fields + '): ' + say);
+        d.known = k;
+      }
+      for (const k of known) if (!diffs.some(d => d.cell === k.cell && d.type === k.type)) f.push('a known divergence gone (take it off parityknown.txt): ' + k.cell + ' ' + k.type + ' ' + k.fields + ' (step ' + k.step + ')');
+      // (The matrix, for the report: obj/parity/NAME.json)
+      const dir = path.join(ROOT, 'obj', 'parity');
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, G.name + '.json'), JSON.stringify(S.cells.map(c => ({ cell: cellName(c.act), row: c.act.row, also: c.act.also || [], type: c.type, k: c.k,
+        obs: pick(c.obs), diff: (diffs.find(d => d.c === c) || {}).fields || '', known: ((diffs.find(d => d.c === c) || {}).known || {}).step || '' })), null, 1));
+      this.notes = [diffs.length + ' divergences, ' + diffs.filter(d => d.known).length + ' known'];
+      return f;
+    },
+    sdcard: true
+  };
+}
+const cellName = a => a.row + (a.variant ? '/' + a.variant : '');
+const pick = o => ({ trace: process.env.PARDEBUG ? [o.trace, (o.posts || []).map(p => p.w && p.w.log)] : undefined, t: o.t, step: o.step, ui: o.ui, noise: o.noise, test: o.test, before: o.before, after: o.after, refusal: o.refusal, applies: o.applies, out: o.out });
+// The act table's own terms for an actor's type: its hands (a beast has none: a mouth, no hands), its tool (one with no hands holds
+// none to use)
+function parityApplies(A, act, type) {
+  const r = A[act.row];
+  if (act.applies) return act.applies(type, r);
+  return type !== 'beast' || (!r.hands && !r.tool);
+}
+
+// The scene's place, each game's (G.find: P), as its first line's typed; the actors by type (the game's second)
+function parityFind(m, S, gi, h, L, K, at, named) {
+  const P = S.G.find(m, h, L, K, at, named, gi);
+  if (!P) {
+    const x0 = u16(h, L.pcX), y0 = u16(h, L.pcY), map = [];
+    for (let dy = -3; dy <= 3; dy++) { let r = ''; for (let dx = -3; dx <= 3; dx++) r += dx || dy ? tileAt(m, h[L.pcSn], x0 + dx, y0 + dy).toString(16) : '@'; map.push(r); }
+    S.why = (S.why || []).concat([{ gi, why: 'no place', face: h[L.pcFace], x: x0, y: y0, sn: h[L.pcSn], map }]);
+    return;
+  }
+  S.P[gi] = P;
+  if (gi === 1) {
+    const live = [...Array(L.nactors).keys()].filter(k => h[at(k) + L.aState] && h[at(k) + L.aName]);
+    const bandits = live.filter(k => named(k) === 'bandit'), rats = live.filter(k => named(k) === 'giant rat');
+    S.k = { folk: bandits[0], ally: bandits.length > 1 ? bandits[1] : bandits[0], beast: rats[0] };
+    S.names = live.map(named);
+  }
+  {
+    const live = [...Array(L.nactors).keys()].filter(k => h[at(k) + L.aState] && h[at(k) + L.aName]);
+    (S.kk = S.kk || [])[gi] = { folk: live.filter(k => named(k) === 'bandit')[0], beast: live.filter(k => named(k) === 'giant rat')[0] };
+    S.names = live.map(named);
+    if (S.k.folk === undefined || S.k.beast === undefined) S.why = (S.why || []).concat([{ gi, names: S.names }]);
+  }
+  dq0Alone(m, h, L, K, at, []);                   // (Every denizen far off and quiet: none to break off a long task, every game)
+  if (S.G.kit) S.kit = Object.assign(S.kit || {}, { [gi]: S.G.kit(m, h, L, K) });
+}
+
+// A cell's line j's scene: the first its state set (G.set: the place as the act wants it), its actor put in place (another
+// game's: beside the place, the others far, its tools its own), its act's dice rigged; then (each line) its intent posted
+function parityStep(m, S, c, j, h, L, K, at, named, sc) {
+  const gi = c.type === 'pc' ? 0 : 1, P = S.P[gi];
+  if (!P) return;
+  const a = c.act;
+  if (c.type === 'pc') {                          // (The character's: its things set (j -1, before its lead lines), then as its command's typed its
+                                                //   dice rigged and its state read)
+    if (j < 0) { S.G.set(m, S, P, c, h, L, K, at); return; }
+    sc.rig(a.rig ? a.rig.map(e => Object.assign({}, e)) : []);
+    c.obs.before = S.G.effect(m, S, P, c, h, L, K, at);
+    c.obs.step = h[L.pcsum + L.sStep] || 10;
+    return;
+  }
+  if (j === 0) {
+    sc.rig(a.rig ? a.rig.map(e => Object.assign({}, e)) : []);
+    if (c.type !== 'pc') {
+      const k = c.k = S.k[c.type];
+      if (k === undefined) return;
+      const o = at(k), Rr = dq0Rec(m), q = Rr.at(h[o + L.aDen]), [x, y] = P.spot;
+      dq0Alone(m, h, L, K, at, k);
+      w16(h, o + L.aX, x); w16(h, o + L.aY, y); h[o + L.aSn] = P.sn; h[o + L.aState] = 1; h[o + L.aPos] = K.POS_STANDING; h[o + L.aDoing] = K.DO_WAIT;
+      h[o + L.aFace] = P.spotFace;
+      h[o + L.aAttitude] = Rr.mem[q + Rr.ATTITUDE] = c.type === 'ally' ? K.AT_ALLIED : K.AT_INDIFFERENT;
+      Rr.mem[q + Rr.X] = x & 255; Rr.mem[q + Rr.X + 1] = x >> 8; Rr.mem[q + Rr.Y] = y & 255; Rr.mem[q + Rr.Y + 1] = y >> 8; Rr.mem[q + Rr.SN] = P.sn;
+      h[L.denSeq] = h[L.denSeq] + 1 & 255;
+    }
+    S.G.set(m, S, P, c, h, L, K, at);
+    c.obs.before = S.G.effect(m, S, P, c, h, L, K, at);
+    c.obs.step = h[at(c.k) + L.aStep];          // (Its step: a row's "N step", wdoor.c's st)
+  }
+  const k = c.k, o = at(k);
+  if (k === undefined) return;
+  const far = (u32(h, L.now) + 9000) >>> 0;     // (Its mind quiet: its ready far on, the act's time added to it)
+  (c.obs.trace = c.obs.trace || []).push([j, u32(h, L.now), u32(h, o + L.aReady), far]);
+  w32(h, o + L.aReady, far);
+  // (Its time: its ready as the world writes its body back after this intent, the first written after the scene's own
+  //   (far): not as read later, the minds' rouse of it meanwhile (I_ROUSE) its ready's own)
+  const post = { far, vals: [] };
+  (c.obs.posts = c.obs.posts || []).push(post);
+  post.w = parityWatch(m, o + L.aReady, (v, i) => {   // (The scene's write only the bytes it changes; the body's, the four in order)
+    if (post.got !== undefined) return true;
+    if (!post.seen) { if (v === far) post.seen = true; return false; }
+    if (i !== 3) return false;
+    post.got = v;
+    return true;
+  });
+  const it = a.intent && a.intent(K, P, c, j, h, L, at);
+  if (it) dq0Intent(h, L, it.kind, k, it);
+  else post.got = far;                            // (No intent of an actor's does it: no time of its own)
+}
+// Its effect read after it (the next cell's first line's scene, before that one's set), and the actor's ready
+function parityRead(m, S, c, h, L, K, at, named) {
+  const gi = c.type === 'pc' ? 0 : 1, P = S.P[gi];
+  if (!P || c.obs.before === undefined) return;
+  c.obs.after = S.G.effect(m, S, P, c, h, L, K, at);
+  if (c.type !== 'pc' && c.k !== undefined) {
+    const r1 = u32(h, at(c.k) + L.aReady);
+    c.obs.trace.push(['r', u32(h, L.now), r1]);
+    for (const p of c.obs.posts || []) if (p.got === undefined && p.seen) p.got = r1;   // (No write since the scene's: none of its own, its ready as it was)
+  }
+}
+
+// ---- The doors (wdoor.c's s_doors, every actor's by wk.who; wport.c's den_portal an actor's): seed 1's start, the door the
+// character faces (dq0allydoor's), the character's side its own, an actor's the far side's; each act's door as it wants
+// it, its bar on the actor's side, brackets, a lock of 3; the tools the act wants the actor's own (the character's kit's,
+// held by the actor: a key made to fit the door, lockpicks, a bar wide enough)
+const DOOR_KEY = (sn, x, y) => 0x8000 | ((x * 37 + y * 101 + sn * 4099) & 0x7FFF);
+const RIG = (p, grade) => [{ kind: 'TEST', a: p, grade }];
+const doorAct = (row, cmd, pa, st, more = {}) => Object.assign({ row, cmd, st, pa,
+  intent: (K, P, c, j) => ({ kind: K.I_PORTAL, a: K[pa], b: 0, w1: P.door[0], w2: P.door[1], t: j }) }, more);
+const PORTAL_PRE = ['mkdir /ram/g', 'echo hour 128 >> /ram/s.sc', "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt",
+  "echo 'faction | Vermin | rat | 0-0 | 30 | - | 0 | w | -' >> /ram/g/theme.txt"];
+// A group of a portal's acts (each act's kind: a door, a window, a portcullis, the door ahead made one as its scene's set)
+const portalGroup = o => Object.assign({
+  lead: ['open the door', 'close the door'], pre: PORTAL_PRE,
+  game: "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k 'iron key,lockpicks,bar' -S /ram/s.sc",
+  find(m, h, L, K, at, named) {
+    const f = h[L.pcFace], px = u16(h, L.pcX), py = u16(h, L.pcY), sn = h[L.pcSn];
+    if (f & 1) return null;
+    const d = f >> 1, door = [px + DX[d], py + DY[d]], beyond = [px + 2 * DX[d], py + 2 * DY[d]];
+    if (tileAt(m, sn, ...door) !== K.T_DOOR || ![1, 4].includes(tileAt(m, sn, ...beyond))) return null;
+    return { sn, pc: [px, py], door, beyond, spot: beyond, spotFace: ((d + 2) & 3) * 2, d };
+  },
+  // (The portal as the act wants it: its kind (a door, a window: shutters and glass, its square a window's; a portcullis),
+  //   shut, not locked nor barred nor broken, unless the act's st says; brackets, a lock of 3, its bar's side (a
+  //   portcullis's winch's) the actor's, or the far side's (winch: 'far'); the tools: the kit's, the act's the actor's, the
+  //   rest lying at the character's feet)
+  set(m, S, P, c, h, L, K, at) {
+    const q = dq0PortalAt(m, P.sn, ...P.door), st = c.act.st, pc = c.type === 'pc';
+    if (!q) throw new Error('no door at ' + P.door);
+    const b = q.b, o = q.o, kind = { door: K.PK_DOOR, window: K.PK_WINDOW, portc: K.PK_PORTCULLIS }[c.act.kind || 'door'];
+    b[o + 2] = kind;
+    b[o + 3] = (b[o + 3] & ~(K.PS_OPEN | K.PS_LOCKED | K.PS_BARRED | K.PS_BROKEN | K.PS_WRECKED)) | (st.open ? K.PS_OPEN : 0) | (st.locked ? K.PS_LOCKED : 0) | (st.barred ? K.PS_BARRED : 0);
+    b[o + 4] = 3;
+    const mine = pc ? (P.d + 2) & 3 : P.d;
+    b[o + 7] = c.act.winch === 'far' ? (mine + 2) & 3 : mine;
+    b[o + 8] = (b[o + 8] & (K.PP_KNOWN | K.PP_FOUND)) | (kind === K.PK_WINDOW ? K.PP_SHUTTERS | K.PP_GLASS : 0);
+    b[o + 12] |= K.PF_BRACKETS;
+    const base = Math.floor(o / CHUNK_SIZE) * CHUNK_SIZE, t = base + CK_TILE + b[o + 1] * 32 + b[o];   // (Its square's tile: a window's, else a door's)
+    b[t] = (b[t] & 0xF0) | (kind === K.PK_WINDOW ? K.T_WINDOW : K.T_DOOR);
+    const id = DOOR_KEY(P.sn, ...P.door), did = pc ? 0 : u16(h, at(c.k) + L.aDid), kit = S.kit[pc ? 0 : 1];
+    for (const [tool, i] of Object.entries(kit)) {
+      const ti = itemAt(m, L, i);
+      if (!ti) continue;
+      const [ib, io] = ti;
+      if (tool === 'key') { const v = c.act.variant === 'nokey' ? id ^ 0x5555 : id; ib[io + L.iSize] = v & 255; ib[io + L.iThick] = v >> 8; }
+      if (tool === 'bar') ib[io + L.iSize] = 15;
+      if (pc) { if (ib[io + L.iWhere] === K.IW_PORTAL) lay(ib, io, L, K, P.sn, ...P.pc); continue; }   // (The character's: its kit as it carries it; its bar, set in the brackets, at its feet again)
+      if (tool === c.act.tool) holdBy(ib, io, L, K, did);
+      else lay(ib, io, L, K, P.sn, ...P.pc);
+    }
+    if (!pc) parityFree(m, L, K, did, Object.values(kit), P);
+  },
+  // (The kit's tools, by the act's names: each the character's as the game begins)
+  kit(m, h, L, K) {
+    const out = {};
+    store(m, L, (i, b, o) => {
+      const kd = b[o + L.iKind], tool = kd === K.KI_KEY ? 'key' : kd === K.KI_LOCKPICKS ? 'picks' : kd === K.KI_BAR ? 'bar' : null;
+      const feet = b[o + L.iWhere] === K.IW_SQUARE && b[o + L.iSn] === h[L.pcSn] && u16(b, o + L.iX) === u16(h, L.pcX) && u16(b, o + L.iY) === u16(h, L.pcY);
+      if (tool && !out[tool] && (b[o + L.iWhere] === K.IW_ACTOR || b[o + L.iWhere] === K.IW_ITEM || feet)) out[tool] = i;   // (A bar lies at its feet: too long to carry)
+    });
+    return out;
+  },
+  // (Its effect: its state, and its parts (a window's glass, its shutters); not what the character knows of it, its
+  //   PP_KNOWN and PP_FOUND: the character's knowledge kept in the portal, no actor's (S3's, not the act's))
+  effect(m, S, P, c, h, L, K) {
+    const q = dq0PortalAt(m, P.sn, ...P.door);
+    return q ? [q.b[q.o + 3] & (K.PS_OPEN | K.PS_LOCKED | K.PS_BARRED | K.PS_BROKEN | K.PS_WRECKED), q.b[q.o + 8] & ~(K.PP_KNOWN | K.PP_FOUND)] : null;
+  }
+}, o);
+const DOORS = portalGroup({
+  name: 'dq0pardoor', cycles: 6000e6,
+  what: 'the doors (wdoor.c, every actor\'s): seed 1\'s start, the door ahead (dq0allydoor\'s), each act its door as it wants it, the actor\'s tools its own',
+  acts: [
+    doorAct('open', 'open the door', 'PA_OPEN', {}),
+    doorAct('shut', 'close the door', 'PA_CLOSE', { open: 1 }),
+    doorAct('slam', 'slam the door', 'PA_SLAM', { open: 1 }),
+    doorAct('lift', 'unbar the door', 'PA_LIFT', { barred: 1 }),
+    doorAct('unbar', 'open the door', 'PA_OPEN', { barred: 1 }),
+    doorAct('bar', 'bar the door', 'PA_BAR', {}, { tool: 'bar' }),
+    doorAct('unlock', 'unlock the door', 'PA_UNLOCK', { locked: 1 }, { tool: 'key' }),
+    doorAct('lock', 'lock the door', 'PA_LOCK', {}, { tool: 'key' }),
+    doorAct('picking', 'pick the lock', 'PA_PICK', { locked: 1 }, { tool: 'picks', also: ['picked'], rig: RIG('P_PICKLOCK', 'pass'), den: ['wait 2 minutes', 'wait'] }),
+    doorAct('forcing', 'force the door', 'PA_FORCE', { locked: 1 }, { also: ['burst'], rig: RIG('P_FORCE', 'pass'), den: ['wait 1 minute', 'wait'] }),
+    doorAct('held', 'force the door', 'PA_FORCE', { locked: 1 }, { rig: RIG('P_FORCE', 'fail'), den: ['wait 1 minute', 'wait'] }),
+    doorAct('unlock', 'unlock the door', 'PA_UNLOCK', { locked: 1 }, { variant: 'nokey', tool: 'picks', rig: RIG('P_PICKLOCK', 'pass'), den: ['wait 2 minutes', 'wait'] }),
+  ]
+});
+// ---- A portcullis's and a window's (wwin.c's, every actor's by wk.who; a window's shutters a door's, wdoor.c's): the door
+// ahead made each as the act wants it (its kind, its square's tile, its parts), the winch on the actor's side or the far one
+const PORTALS = portalGroup({
+  name: 'dq0parportal', cycles: 6000e6,
+  what: 'a portcullis and a window (wwin.c\'s, every actor\'s): seed 1\'s start, the door ahead made a portcullis (its winch the actor\'s side, or the far one) or a window (shutters, glass) as each act wants it',
+  acts: [
+    doorAct('wind', 'raise the portcullis', 'PA_RAISE', {}, { kind: 'portc', also: ['raised'], den: ['wait 1 minute', 'wait'] }),
+    doorAct('heave', 'raise the portcullis', 'PA_RAISE', {}, { kind: 'portc', winch: 'far', also: ['raised'], rig: RIG('P_LIFT', 'pass'), den: ['wait 1 minute', 'wait'] }),
+    doorAct('lower', 'lower the portcullis', 'PA_LOWER', { open: 1 }, { kind: 'portc' }),
+    doorAct('bend', 'bend the bars', 'PA_BEND', {}, { kind: 'portc', also: ['bent'], rig: RIG('P_FORCE', 'pass'), den: ['wait 1 minute', 'wait'] }),
+    doorAct('wopen', 'open the window', 'PA_OPEN', {}, { kind: 'window' }),
+    doorAct('wshut', 'close the window', 'PA_CLOSE', { open: 1 }, { kind: 'window' }),
+    doorAct('prise', 'lift the pane', 'PA_LIFT', { open: 1 }, { kind: 'window', den: ['wait 1 minute', 'wait'] }),
+  ]
+});
+
+// ---- Things (things.c's, the character's; wthings.c's, wtake.c's, wfetch.c's, wdrag.c's an actor's errands, I_ROB's FE_*):
+// seed 1's start, its things (the kit's dagger, cloak, sack and chest) as each act wants them, at the actor's feet, in its
+// hand, worn, in the sack at its feet, the chest beside it with room beyond; the character's own hold and wear by its lead
+// lines, an actor's set.  A beast's mouth its one hand for carrying (the take rule's FETCH_MOUTH, the hands invariant's):
+// it takes, takes out and hands over; it wears nothing, puts nothing in a thing, drags nothing
+const THING_KINDS = { dagger: 'KI_DAGGER', cloak: 'KI_CLOAK', sack: 'KI_SACK', chest: 'KI_CHEST' };
+const MOUTH = ['take', 'takeout', 'give', 'hold'];
+const thingAct = (row, cmd, st, more = {}) => Object.assign({ row, cmd, st, applies: (type, r) => type !== 'beast' || !r.hands || (MOUTH.includes(row) && r.hands < 2 && !r.tool) }, more);
+const fe = (name, f) => (K, P, c, j, h, L, at) => Object.assign({ kind: K.I_ROB, a: K[name] }, f(c.things, P));
+const THINGS = {
+  name: 'dq0parthing', cycles: 6000e6,
+  what: 'things handled (things.c\'s, the character\'s; wthings.c\'s, wtake.c\'s, wfetch.c\'s, wdrag.c\'s an actor\'s errands): seed 1\'s start, the kit\'s dagger, cloak, sack and chest as each act wants them',
+  pre: PORTAL_PRE,
+  game: "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k dagger,cloak,chest -S /ram/s.sc",
+  lead: ['drop the chest', 'drop the sack'], lead2: ['drop the chest', 'drop the sack', 'step south'],
+  acts: [
+
+    thingAct('put', 'put the dagger in the sack', { dagger: 'held', sack: 'feet' }, { intent: fe('FE_PUT', T => ({ t: T.dagger, w1: T.sack, w2: 0 })) }),
+    thingAct('takeout', 'take the dagger from the sack', { dagger: 'sack', sack: 'feet' }, { intent: fe('FE_TAKE', (T, P) => ({ t: T.dagger, w1: P.here[0], w2: P.here[1] })) }),
+    thingAct('give', 'give the dagger to the bandit', { dagger: 'held', other: 1 }, { intent: fe('FE_GIVE', T => ({ t: T.dagger, w1: 0, w2: 0 })), rig: RIG('P_PERSUADE', 'pass') }),
+    thingAct('take', 'take the dagger', { dagger: 'feet' }, { intent: fe('FE_TAKE', (T, P) => ({ t: T.dagger, w1: P.here[0], w2: P.here[1] })) }),
+    thingAct('hold', 'hold the cloak', { cloak: 'carried', dagger: 'feet' }, { intent: null, path: false }),
+    thingAct('don', 'wear the cloak', { cloak: 'held' }, { intent: fe('FE_DON', T => ({ t: T.cloak })) }),
+    thingAct('doff', 'take off the cloak', { cloak: 'worn' }, { intent: fe('FE_DOFF', T => ({ t: T.cloak })), norm: { cloak: v => v === 'worn' ? v : 'off' } }),
+    thingAct('drag', 'push the chest', { chest: 'beside' }, { intent: fe('FE_DRAG', T => ({ t: T.chest, w2: 0 })), rig: RIG('P_FORCE', 'pass') }),
+  ],
+  // (The place: the character's square; an actor's beside it (spot), and a way (v) the chest lies from each with a square
+  //   beyond it, every one of them floor)
+  find(m, h, L, K, at, named, gi) {
+    const px = u16(h, L.pcX), py = u16(h, L.pcY), sn = h[L.pcSn], fl = (x, y) => [1, 4].includes(tileAt(m, sn, x, y));
+    const [ax, ay] = gi ? [px, py - 1] : [px, py];   // (The actor's square: the character's at the start; an actor's the same, the character a step south of it)
+    for (let v = 0; v < 4; v++) {
+      const sq = [[ax + DX[v], ay + DY[v]], [ax + 2 * DX[v], ay + 2 * DY[v]]];
+      if (sq.every(([x, y]) => fl(x, y) && !(x === px && y === py))) return { sn, pc: [px, py], spot: [ax, ay], spotFace: 0, v };
+    }
+    return null;
+  },
+  kit(m, h, L, K) {                              // (The character's own, on it or lying by it: by what holds each at the last)
+    const out = {}, pcs = h[L.pcSn], px = u16(h, L.pcX), py = u16(h, L.pcY);
+    store(m, L, (i, b, o) => {
+      const name = Object.keys(THING_KINDS).find(n => K[THING_KINDS[n]] === b[o + L.iKind]);
+      if (!name || out[name]) return;
+      let [rb, ro] = [b, o];
+      for (let n = 0; rb[ro + L.iWhere] === K.IW_ITEM && n < 6; n++) [rb, ro] = itemAt(m, L, u16(rb, ro + L.iX));
+      const w = rb[ro + L.iWhere], by = w === K.IW_SQUARE && rb[ro + L.iSn] === pcs && Math.abs(u16(rb, ro + L.iX) - px) <= 1 && Math.abs(u16(rb, ro + L.iY) - py) <= 1;
+      if ((w === K.IW_ACTOR && rb[ro + L.iX] === 0) || by) out[name] = i;
+    });
+    return out;
+  },
+  // (Each thing as the act wants it, at the actor's place: the character's lying ones (its held and worn its lead lines'), an
+  //   actor's all; the rest of them lying at the other's feet (the character's an actor's, an actor's the character's), the
+  //   bandit given a gift beside the character (the character's give)
+  set(m, S, P, c, h, L, K, at) {
+    const pc = c.type === 'pc', T = S.kit[pc ? 0 : 1], here = pc ? P.pc : P.spot, other = pc ? P.spot : P.pc;
+    const did = pc ? 0 : u16(h, at(c.k) + L.aDid), st = c.act.st;
+    P.here = here;
+    c.things = T;
+    if (pc && st.other) {                       // (The one given to: a bandit beside it, indifferent, its mind quiet)
+      const k = S.kk[0].folk;
+      if (k !== undefined) {
+        const o = at(k), Rr = dq0Rec(m), q = Rr.at(h[o + L.aDen]), [x, y] = P.spot;
+        w16(h, o + L.aX, x); w16(h, o + L.aY, y); h[o + L.aSn] = P.sn; h[o + L.aPos] = K.POS_STANDING; h[o + L.aDoing] = K.DO_WAIT;
+        h[o + L.aAttitude] = Rr.mem[q + Rr.ATTITUDE] = K.AT_FRIENDLY;
+        Rr.mem[q + Rr.X] = x & 255; Rr.mem[q + Rr.X + 1] = x >> 8; Rr.mem[q + Rr.Y] = y & 255; Rr.mem[q + Rr.Y + 1] = y >> 8; Rr.mem[q + Rr.SN] = P.sn;
+        w32(h, o + L.aReady, (u32(h, L.now) + 9000) >>> 0);
+        h[L.denSeq] = h[L.denSeq] + 1 & 255;
+        parityFree(m, L, K, u16(h, o + L.aDid), [], P);
+      }
+    }
+    for (const [name, i] of Object.entries(T)) {
+      const ti = itemAt(m, L, i), want = st[name];
+      if (!ti) continue;
+      const [b, o] = ti;
+      if (pc) {                                 // (The character's: its lying things laid; the rest as its lines left them)
+        if (want === 'feet') lay(b, o, L, K, P.sn, ...here);
+        else if (want === 'beside') lay(b, o, L, K, P.sn, here[0] + DX[P.v], here[1] + DY[P.v]);
+        else if (want === 'sack') { b[o + L.iWhere] = K.IW_ITEM; w16(b, o + L.iX, T.sack); b[o + L.iFlags] &= ~6; }
+        else if (want === undefined && (b[o + L.iWhere] === K.IW_DEN || (b[o + L.iWhere] === K.IW_SQUARE && name !== 'chest' && name !== 'sack'))) lay(b, o, L, K, P.sn, ...here);
+        continue;
+      }
+      if (want === 'held') holdBy(b, o, L, K, did);
+      else if (want === 'worn') { holdBy(b, o, L, K, did); b[o + L.iFlags] = (b[o + L.iFlags] & ~2) | 4; }
+      else if (want === 'feet') lay(b, o, L, K, P.sn, ...here);
+      else if (want === 'beside') lay(b, o, L, K, P.sn, here[0] + DX[P.v], here[1] + DY[P.v]);
+      else if (want === 'sack') { b[o + L.iWhere] = K.IW_ITEM; w16(b, o + L.iX, T.sack); b[o + L.iFlags] &= ~6; }
+      else if (name === 'chest') lay(b, o, L, K, P.sn, other[0] + DX[P.v], other[1] + DY[P.v]);   // (Out of its way: the other's beside)
+      else lay(b, o, L, K, P.sn, ...other);
+    }
+    if (!pc) parityFree(m, L, K, did, Object.values(T), P);
+    if (!pc && st.cloak === 'held') store(m, L, (i, b, o) => {   // (Its own cloak, worn, taken off: one of a kind worn at once, its don the act's)
+      if (b[o + L.iKind] === K.KI_CLOAK && b[o + L.iWhere] === K.IW_DEN && (b[o + L.iOwner] | b[o + L.iHide] << 8) === did && (b[o + L.iFlags] & 4)) lay(b, o, L, K, P.sn, ...other);
+    });
+  },
+  // (Each thing's place as its actor has it: held, worn, carried, in the sack, at its feet, lying a way off it (dx, dy), or
+  //   another's (the one given to's): the same act the same places, whoever does it)
+  effect(m, S, P, c, h, L, K, at) {
+    const pc = c.type === 'pc', T = S.kit[pc ? 0 : 1], here = pc ? P.pc : P.spot, did = pc ? 0 : u16(h, at(c.k) + L.aDid), out = {};
+    const whose = (b, o) => b[o + L.iWhere] === K.IW_ACTOR ? (pc && b[o + L.iX] === 0 ? 'me' : 'other') : b[o + L.iWhere] === K.IW_DEN ? ((b[o + L.iOwner] | b[o + L.iHide] << 8) === did && !pc ? 'me' : 'other') : null;
+    for (const [name, i] of Object.entries(T)) {
+      if (!(name in c.act.st)) continue;          // (The act's own things alone)
+      const ti = itemAt(m, L, i);
+      if (!ti) continue;
+      let [b, o] = ti, how = '';
+      const f = b[o + L.iFlags];
+      for (let n = 0; b[o + L.iWhere] === K.IW_ITEM && n < 6; n++) {
+        const up = u16(b, o + L.iX);
+        how = how || (up === T.sack ? 'sack' : 'in');
+        [b, o] = itemAt(m, L, up);
+      }
+      const w = whose(b, o);
+      if (w) out[name] = (w === 'me' ? '' : 'other:') + (how || (f & 4 ? 'worn' : f & 2 ? 'held' : 'carried'));   // (Carried: on it, in nothing, its own pack's or belt's)
+      else if (b[o + L.iWhere] === K.IW_SQUARE) {
+        const dx = u16(b, o + L.iX) - here[0], dy = u16(b, o + L.iY) - here[1];
+        out[name] = (how ? how + '@' : '') + (dx || dy ? 'lying ' + dx + ',' + dy : 'feet');
+      } else out[name] = 'where ' + b[o + L.iWhere];
+      if (c.act.norm && c.act.norm[name]) out[name] = c.act.norm[name](out[name]);   // (Where the act's rule leaves it as the actor's hands allow: taken off)
+    }
+    return out;
+  }
+};
+
+// ---- A lid (things.c's s_shut_work and its reach, the character's; wfight.c's den_pry, an actor's reach into a box, the
+// take rule's): the dagger taken from the case lying at the actor's feet, the case shut as the act wants it (closed; locked,
+// its key the actor's; locked, its lockpicks; locked, neither), every actor's take from it: its lid opened, unlocked, picked
+// or forced on the way (the lid, lidkey, lidpick and lidforce rows)
+const LID_KINDS = { dagger: 'KI_DAGGER', case: 'KI_CASE', key: 'KI_KEY', picks: 'KI_LOCKPICKS' };
+const lidAct = (row, shut, tool, more = {}) => Object.assign({ row, cmd: 'take the dagger from the case', shut, tool, st: { dagger: 'case', case: 'feet' },
+  intent: (K, P, c) => ({ kind: K.I_ROB, a: K.FE_TAKE, t: c.things.dagger, w1: P.here[0], w2: P.here[1] }) }, more);
+const LIDS = Object.assign({}, THINGS, {
+  name: 'dq0parlid2', cycles: 5000e6,
+  what: 'a lid (things.c\'s, the character\'s reach; wfight.c\'s den_pry, an actor\'s): the dagger taken from the case at the actor\'s feet, the case closed, locked (its key the actor\'s), locked (its lockpicks), locked (neither)',
+  game: "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k 'case,iron key,lockpicks,dagger' -S /ram/s.sc",
+  lead: ['drop the case'], lead2: ['drop the case', 'step south'],
+  acts: [
+    lidAct('lid', 1, null),
+    lidAct('lidkey', 3, 'key'),
+    lidAct('lidpick', 3, 'picks', { rig: RIG('P_PICKLOCK', 'pass'), den: ['wait 2 minutes'] }),
+    lidAct('lidforce', 3, null, { rig: RIG('P_FORCE', 'pass') }),
+  ],
+  kit(m, h, L, K) {
+    const out = {}, pcs = h[L.pcSn], px = u16(h, L.pcX), py = u16(h, L.pcY);
+    store(m, L, (i, b, o) => {
+      const name = Object.keys(LID_KINDS).find(n => K[LID_KINDS[n]] === b[o + L.iKind]);
+      if (!name || out[name]) return;
+      let [rb, ro] = [b, o];
+      for (let n = 0; rb[ro + L.iWhere] === K.IW_ITEM && n < 6; n++) [rb, ro] = itemAt(m, L, u16(rb, ro + L.iX));
+      const w = rb[ro + L.iWhere], by = w === K.IW_SQUARE && rb[ro + L.iSn] === pcs && Math.abs(u16(rb, ro + L.iX) - px) <= 1 && Math.abs(u16(rb, ro + L.iY) - py) <= 1;
+      if ((w === K.IW_ACTOR && rb[ro + L.iX] === 0) || by) out[name] = i;
+    });
+    return out;
+  },
+  // (The case at the actor's feet, shut as the act wants it (IS_CLOSED, IS_LOCKED; its lock IS_LOCK), the dagger in it; the
+  //   tool the act wants the actor's (an actor's held; the character's carried, the other made to fit nothing, or laid by
+  //   the other)
+  set(m, S, P, c, h, L, K, at) {
+    const pc = c.type === 'pc', T = S.kit[pc ? 0 : 1], here = pc ? P.pc : P.spot, other = pc ? P.spot : P.pc;
+    const did = pc ? 0 : u16(h, at(c.k) + L.aDid);
+    P.here = here;
+    c.things = T;
+    if (!S.keyId) { const k = itemAt(m, L, T.key); if (k) S.keyId = [k[0][k[1] + L.iSize], k[0][k[1] + L.iThick]]; }
+    for (const [name, i] of Object.entries(T)) {
+      const ti = itemAt(m, L, i);
+      if (!ti) continue;
+      const [b, o] = ti;
+      if (name === 'case') { lay(b, o, L, K, P.sn, ...here); b[o + L.iShut] = c.act.shut | 4; continue; }
+      if (name === 'dagger') { b[o + L.iWhere] = K.IW_ITEM; w16(b, o + L.iX, T.case); b[o + L.iFlags] &= ~6; continue; }
+      const want = c.act.tool === name;
+      if (name === 'key' && S.keyId) { b[o + L.iSize] = want ? S.keyId[0] : S.keyId[0] ^ 0x55; b[o + L.iThick] = S.keyId[1]; }   // (Its key: the case's, else one that fits nothing)
+      if (pc) { if (name === 'picks' && !want) lay(b, o, L, K, P.sn, ...other); else if (name === 'picks' && b[o + L.iWhere] === K.IW_SQUARE) { b[o + L.iWhere] = K.IW_ACTOR; b[o + L.iX] = 0; b[o + L.iX + 1] = 0; b[o + L.iFlags] &= ~6; } continue; }
+      if (want) holdBy(b, o, L, K, did);
+      else lay(b, o, L, K, P.sn, ...other);
+    }
+    if (!pc) parityFree(m, L, K, did, Object.values(T), P);
+    if (!pc) store(m, L, (i, b, o) => {           // (Its own keys and lockpicks (a bandit's purse's) laid by the other: the act's tools alone its own)
+      if ((b[o + L.iKind] !== K.KI_LOCKPICKS && b[o + L.iKind] !== K.KI_KEY) || Object.values(T).includes(i)) return;
+      let [rb, ro] = [b, o];
+      for (let n = 0; rb[ro + L.iWhere] === K.IW_ITEM && n < 6; n++) [rb, ro] = itemAt(m, L, u16(rb, ro + L.iX));
+      if (rb[ro + L.iWhere] === K.IW_DEN && (rb[ro + L.iOwner] | rb[ro + L.iHide] << 8) === did) lay(b, o, L, K, P.sn, ...other);
+    });
+  },
+  effect(m, S, P, c, h, L, K, at) {
+    const T = S.kit[c.type === 'pc' ? 0 : 1], cs = itemAt(m, L, T.case);
+    const e = THINGS.effect.call(this, m, S, P, Object.assign({}, c, { act: Object.assign({}, c.act, { st: { dagger: 1 } }) }), h, L, K, at);
+    e.case = cs ? cs[0][cs[1] + L.iShut] & 0x0B : null;   // (Its lid's state: closed, locked, burst)
+    return e;
+  }
+});
+
+// ---- Lights (things.c's light, the character's; wlink.c's den_light, an actor's: the kindle and douse rows): seed 1's
+// start (its cell lit by a sconce), each actor's own torch, held, put out or lit as the act wants it, its own fire-maker
+// (the character's kit's, a bandit's purse's: folk carry a light and the means to light it, T5); the character's lead
+// line puts its torch out first
+const ownOf = (m, L, K, did, kind) => {          // (Actor did's own thing of a kind, on it or in what it carries: its number, or 0)
+  let n = 0, held = 0;
+  store(m, L, (i, b, o) => {
+    if (b[o + L.iKind] !== kind || held) return;
+    let [rb, ro] = [b, o];
+    for (let k = 0; rb[ro + L.iWhere] === K.IW_ITEM && k < 6; k++) [rb, ro] = itemAt(m, L, u16(rb, ro + L.iX));
+    if (did ? rb[ro + L.iWhere] === K.IW_DEN && (rb[ro + L.iOwner] | rb[ro + L.iHide] << 8) === did : rb[ro + L.iWhere] === K.IW_ACTOR && rb[ro + L.iX] === 0) {
+      if (!n) n = i;
+      if (b[o + L.iFlags] & 2) held = n = i;      // (The one in its hand, first)
+    }
+  });
+  return n;
+};
+const LIGHTS = {
+  name: 'dq0parlight', cycles: 4000e6,
+  what: 'lights (things.c\'s, the character\'s; wlink.c\'s den_light, an actor\'s: the kindle and douse rows): seed 1\'s start, each actor\'s own torch put out or lit as the act wants it, its own fire-maker',
+  pre: PORTAL_PRE,
+  game: "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -S /ram/s.sc",
+  lead: [], lead2: ['step south', 'douse the torch'],
+  acts: [
+    { row: 'kindle', cmd: 'light the torch', pcLead: ['douse the torch'], lit: 0, rig: RIG('P_GROPE', 'pass'), intent: K => ({ kind: K.I_LIGHT, a: 1, b: 1 }) },
+    { row: 'douse', cmd: 'douse the torch', lit: 1, intent: K => ({ kind: K.I_LIGHT, a: 0, b: 0 }) },
+  ],
+  find: THINGS.find,
+  set(m, S, P, c, h, L, K, at) {
+    if (c.act.dark) store(m, L, (i, b, o) => {     // (Dark: every light about the place not an actor's put out, the sconce's)
+      if (!(b[o + L.iFlags] & 1)) return;
+      let [rb, ro] = [b, o];
+      for (let k = 0; rb[ro + L.iWhere] === K.IW_ITEM && k < 6; k++) [rb, ro] = itemAt(m, L, u16(rb, ro + L.iX));
+      if (rb[ro + L.iWhere] !== K.IW_DEN && rb[ro + L.iWhere] !== K.IW_ACTOR && rb[ro + L.iSn] === P.sn && Math.abs(u16(rb, ro + L.iX) - P.pc[0]) < 8 && Math.abs(u16(rb, ro + L.iY) - P.pc[1]) < 8) b[o + L.iFlags] &= ~1;
+    });
+    if (c.type === 'pc') return;
+    const did = u16(h, at(c.k) + L.aDid), n = ownOf(m, L, K, did, K.KI_TORCH), t = n && itemAt(m, L, n);
+    c.torch = n;
+    if (!t) return;
+    const [b, o] = t;
+    holdBy(b, o, L, K, did);                      // (In its hand, its own: wlink.c's bd_own 1)
+    b[o + L.iFlags] = (b[o + L.iFlags] & ~1) | (c.act.lit ? 1 : 0);
+    parityFree(m, L, K, did, [n], P);
+  },
+  effect(m, S, P, c, h, L, K, at) {
+    const n = c.type === 'pc' ? ownOf(m, L, K, 0, K.KI_TORCH) : c.torch, t = n && itemAt(m, L, n);
+    return t ? { torch: t[0][t[1] + L.iFlags] & 1 ? 'lit' : 'out' } : { torch: 'none' };
+  }
+};
+
+// ---- Search and hide (dq0w.c's door_work begun and s_hid_op, the character's; wsearch.c's den_search and hid_op, an
+// actor's: the search, hide, conceal, sniff and track rows): seed 1's start, the kit's dagger hidden at the actor's feet
+// (its hiding 2) for a search; the actor hiding itself, unwatched; a thing concealed, a trace sniffed or followed: no
+// intent of an actor's does those (a robber's stash its home's, wthings.c's; a hunter's sniff its step's, wtrscent.c's)
+const SEARCH = {
+  name: 'dq0parsearch', cycles: 4000e6,
+  what: 'search and hide (dq0w.c\'s, the character\'s; wsearch.c\'s and hid_op, an actor\'s): seed 1\'s start, the kit\'s dagger hidden at the actor\'s feet for a search; the actor hiding itself; concealing, sniffing and tracking',
+  pre: PORTAL_PRE,
+  game: "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k dagger -S /ram/s.sc",
+  lead: ['drop the dagger'], lead2: ['drop the dagger', 'step south'],
+  acts: [
+    { row: 'search', cmd: 'search', hidden: true, rig: RIG('P_SEARCH', 'pass'), intent: (K, P) => ({ kind: K.I_TAKE, a: K.TW_SEARCH, b: 0, w1: P.here[0], w2: P.here[1], t: 0 }), den: ['wait 2 minutes'] },
+    { row: 'hide', cmd: 'hide', intent: K => ({ kind: K.I_RISE, w1: K.POS_HIDE | K.HD_IN }) },
+    { row: 'conceal', cmd: 'hide the dagger', rig: RIG('P_CONCEAL', 'pass'), intent: null, path: false },
+    { row: 'sniff', cmd: 'sniff', intent: null, path: false },
+    { row: 'track', cmd: 'track', intent: null, path: false },
+  ],
+  find: THINGS.find,
+  kit(m, h, L, K) {
+    const out = {}, pcs = h[L.pcSn], px = u16(h, L.pcX), py = u16(h, L.pcY);
+    store(m, L, (i, b, o) => {
+      if (b[o + L.iKind] !== K.KI_DAGGER || out.dagger) return;
+      if (b[o + L.iWhere] === K.IW_SQUARE && b[o + L.iSn] === pcs && Math.abs(u16(b, o + L.iX) - px) <= 1 && Math.abs(u16(b, o + L.iY) - py) <= 1) out.dagger = i;
+    });
+    return out;
+  },
+  // (The dagger at the actor's feet, hidden (I_HIDDEN, its hiding 2) for a search, else lying plain; the actor unhidden)
+  set(m, S, P, c, h, L, K, at) {
+    const pc = c.type === 'pc', here = pc ? P.pc : P.spot, T = S.kit[pc ? 0 : 1], t = itemAt(m, L, T.dagger);
+    P.here = here;
+    if (t) { const [b, o] = t; lay(b, o, L, K, P.sn, ...here); b[o + L.iFlags] = (b[o + L.iFlags] & ~(8 | 0x20)) | (c.act.hidden ? 8 : 0x20); b[o + L.iHide] = c.act.hidden ? 2 : 0; }   // (Hidden and not known to the character, dq0srchact's; else known, lying plain)
+    if (!pc) { const o = at(c.k); if (h[o + L.aState] > 1) h[o + L.aState] = 1; parityFree(m, L, K, u16(h, o + L.aDid), [], P); }
+  },
+  // (Its effect: the dagger's (hidden, found and known, lying, taken) and the actor's own hiding)
+  effect(m, S, P, c, h, L, K, at) {
+    const pc = c.type === 'pc', T = S.kit[pc ? 0 : 1], t = itemAt(m, L, T.dagger), out = {};
+    if (t) { const [b, o] = t, f = b[o + L.iFlags]; out.dagger = (b[o + L.iWhere] === K.IW_SQUARE ? 'lying' : 'taken') + (f & 8 ? ' hidden ' + b[o + L.iHide] : '') + (f & 0x20 ? ' known' : ''); }
+    out.hid = pc ? (h[L.pcHid] ? 'hidden' : '') : h[at(c.k) + L.aState] > 1 ? 'hidden' : '';
+    return out;
+  }
+};
+
+module.exports = {
+  tests: [
+    parityTest(DOORS),
+    parityTest(PORTALS),
+    parityTest(THINGS),
+    parityTest(LIDS),
+    parityTest(LIGHTS),
+    parityTest(SEARCH),
+  ]
+};
