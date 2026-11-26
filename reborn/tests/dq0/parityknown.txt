@@ -74,3 +74,21 @@ sniff         ally   path                           6  as folk's
 track         folk   path                           6  no intent of an actor's follows tracks (the character's trace reading, wtrace.c's, its own)
 track         beast  path                           6  as folk's
 track         ally   path                           6  as folk's
+
+# ---- Digging and building (dq0pardig, par2: dq0w.c's start_dig and dig_on, the character's; wdig.c's s_den_dig, an actor's
+# I_KIT KT_DIG, the one dig_spell; wbuild.c's s_build, every actor's).  one-path.md 4.2 names no step for digging and building
+# (1.6 counts them done): their divergences are step 11's here (each act once, through the one code) till the plan names one
+digfound      folk   noise,t                        11  a secret door dug into: the same spell, test and find; the character's dig begins unheard and its spell is heard as the dig row's, an actor's begins heard (the digbegin row, DE_DIG) and its find is the digfound row's (two noises, one); the character's tool got out of its pack first (its reach, 120 tenths, rs_for's), an actor's dug with as it's carried, and its find 10 tenths on (it looks about, wdig.c)
+digfound      ally   noise,t                        11  as folk's
+dug           folk   noise,t                        11  rubble cleared in a spell (soil: no test): the character's begin unheard and its spell the dig row's; an actor's begin heard (digbegin) and its way through the dug row's 7 (DE_DUG), no spell's own; the character's tool got out (120 tenths), an actor's 10 tenths on through
+dug           ally   noise,t                        11  as folk's
+dig           folk   noise,t                        11  the rock dug through in three spells: the same tests, rates, hole and wear; the character's three spells each heard as the dig row's, an actor's begin heard (digbegin), two spells (DE_DIGS) and its way through the dug row's (DE_DUG); the character's tool got out (120 tenths), an actor's 10 tenths on through
+dig           ally   noise,t                        11  as folk's
+roof          folk   noise,t,test                   7  poor rock (shale) come down on a spell gone badly, the same hole filled: the character's roof falls on it (P_DODGE_HAZARD, else a blow at its head: dq0w.c's roof_harm), an actor's falls harmlessly (no test, no harm: B4's harm is harm, step 7's); its noise and time as dig's (step 11)
+roof          ally   noise,t,test                   7  as folk's
+hang          beast  noise,refusal,test             11  a beast (no hands) hangs a door again, the hammer in its mouth (its Timbercraft asked): the world reads no act row's hands, wbuild.c's tool_of a hammer carried, every actor's
+wallup        beast  noise,refusal,test             11  a beast walls a way up with its spoil, the hammer in its mouth (its Masonry asked): as hang's
+digfound      beast  test                           11  a burrower's claws at a secret door in a masonry wall: refused, nothing of its bites (DS_CANT, half a spell given up), but the referee asked first (RS_DIG_QUERY) though the dig row's two hands and its tool rule it out; waits on the user's rule for a kind's own means (OPEN.md, par1's question 1)
+dug           beast  noise,refusal,test             11  a burrower clears rubble with its claws (soil, the house's claws' rate: rf/dig.c), heard as an actor's dig is, though the dig row wants two hands and a digging tool: today's behaviour, not refused; waits on the user's rule for a kind's own means (OPEN.md, par1's question 1), which makes this cell the same or a refusal
+dig           beast  test                           11  a burrower's claws at the rock (sandstone): refused, as digfound's (the referee asked at each try, RS_DIG_QUERY); waits on the same rule
+roof          beast  test                           11  a burrower's claws at shale ("too hard for them": rf/dig.c): refused, as dig's; waits on the same rule
