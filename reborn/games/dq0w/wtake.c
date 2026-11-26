@@ -2,7 +2,7 @@
 ** wtake.c - (dq0w) the take rule, every actor's (Phase 3C's one path, 2026-11-02: DUNGEON.md's one path for every
 ** actor), and a denizen's own take: its mind's I_TAKE (a its wants, TW_*), the first thing lying in its reach it wants
 ** taken up by the rule (wfetch.c's errands by it too, an ally's FE_TAKE), held, told; none, the nearest it sees told its
-** mind (the hub's dig_t).  All of it swapped part take_rule's (../dq0/swap.inc: dq0w.cfg's SW_take_rule), called through its stubs
+** mind (the hub's den_note).  All of it swapped part take_rule's (../dq0/swap.inc: dq0w.cfg's SW_take_rule), called through its stubs
 ** (bank.s's: part den_doors's den_more, part errands's den_fetch).
 **
 ** And the things' rest, every actor's by the character's rules (2026-11-04: HOUSE.md's denizens handling things): what it
@@ -10,7 +10,7 @@
 ** it holds handed to a fellow beside it (FE_PASS: the taker's own hands, as the take rule's; two seconds), a thing thrown
 ** at the character (FE_THROW: things.c's s_throw_at, the character's own: its reach, its bands, the referee's Throwing by
 ** its sheet; two seconds, as the character's), and what it holds eaten as it's hungry (I_TAKE's TW_FOOD: five minutes,
-** as the character's meal; its mind told, the hub's dig_t, TW_ATE).
+** as the character's meal; its mind told, the hub's den_note, TW_ATE).
 **
 ** Only what it's found (the user's, 2026-11-17: one body rule, GAME-CRITIQUE.md's E4): a denizen's own take sees what
 ** it senses alone, by light or its darkvision, a line clear between, or underfoot, nothing hidden; what's hidden is
@@ -334,14 +334,14 @@ static unsigned char __fastcall__ got (unsigned i, unsigned char k, unsigned cha
     hub_map (0);
     ++HUB->den_seq;
     if (!w && bd.doing != DO_DIG) {
-        HUB->dig_t[bk] = TW_GOT;                /* (Its mind's to see to it: worn, put away, 2026-11-23) */
+        HUB->den_note[bk] = TW_GOT;                /* (Its mind's to see to it: worn, put away, 2026-11-23) */
     }
     return 1;
 }
 
 /* Body bd's own take (its mind's I_TAKE, Phase 3C's one path: a its wants, TW_*): the first thing lying within its
 ** reach it wants (wanted's), by the take rule, got (held, told); none, the nearest one lying within four squares told
-** its mind (the hub's dig_t, TW_SEEN | its offsets: it goes to it, and asks again).  Only what it senses (the user's,
+** its mind (the hub's den_note, TW_SEEN | its offsets: it goes to it, and asks again).  Only what it senses (the user's,
 ** 2026-11-17): nothing hidden, a thing's square sensed (sensed's: by light or its darkvision, I_TAKE's b, a line clear
 ** between; or underfoot).  Its own search first, if it's asked (TW_SEARCH: a robber where it last sensed the
 ** character): the character's search about it, wsearch.c's (a minute's, by its sheet, where it sees or feels the
@@ -379,7 +379,7 @@ void __fastcall__ s_den_take (const struct msg* m)
         hub_map (0);
         bd.ready += 3000;
         news (WB_EATS | (unsigned) k << 8);
-        HUB->dig_t[bk] = TW_ATE;
+        HUB->den_note[bk] = TW_ATE;
         ++HUB->den_seq;
         return;
     }
@@ -417,8 +417,5 @@ void __fastcall__ s_den_take (const struct msg* m)
         }
     }
     hub_map (0);
-    if (bd.doing != DO_DIG) {
-        HUB->dig_t[bk] = seen;                  /* (Nothing done, no time: what it saw, or none, told its mind; a
-                                                **   tunneller's dig_t its spell's) */
-    }
+    HUB->den_note[bk] = seen;                   /* (Nothing done, no time: what it saw, or none, told its mind) */
 }

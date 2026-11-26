@@ -7,7 +7,7 @@
 # stubs and the config's lines are the build's (../dq0/parts.js: obj/games/dq0w/parts.inc and dq0w.cfg).  "stub NAME
 # PART": a part's stub that the C doesn't show (its assembly's).  "spare N": each bank's room kept free, if the
 # parts allow (64 without).
-spare 128   # (Each bank 128 free, not the headroom rule's 64: the next round's room spread over them; room8, 2026-11-24)
+spare 112   # (Each bank 112 free, not the headroom rule's 64: the next round's room spread over them; room8, 2026-11-24; 112, one1's: 128 no longer fits every bank, overlay 33 left 2)
 dig_spell      22     Digging, and the rock it's into (overlay 22's, slice 4.10's); one spell of digging, every actor's (2026-11-23)
 climb          3      Climbing
 dungeon_begin  1      The dungeon begun, the strata below grown

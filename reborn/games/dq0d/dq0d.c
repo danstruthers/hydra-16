@@ -2426,21 +2426,24 @@ unsigned char __fastcall__ s_door_way (unsigned char k)
             }
             n = st >> 4;
             st = st >> 2 & 3;
+            I_PORTAL_STEP (im) = 0;             /* (A timed work posted once, a try: its end the world's, the hub's
+                                                **   dtask; a begun and a done posted before, the one-path plan's step 2,
+                                                **   2026-11-26) */
             if (pc) {                           /* (Down: raised by its winch on its side, else heaved up from the
-                                                **   far side, two tries each a begun and a done; then, hostile, its
-                                                **   bars bent, two tries; then given up, round as its steps can) */
+                                                **   far side, two tries; then, hostile, its bars bent, two tries; then
+                                                **   given up, round as its steps can) */
                 if (a.body != BD_TWO || st > 2) {
                     return 0xFF;
                 }
-                if (st < 2 && n >= 4) {
+                if (st < 2 && n >= 2) {
                     st = 2;
                     n = 0;
                 }
-                if (st == 2 && (n >= 4 || a.attitude != AT_HOSTILE)) {
+                if (st == 2 && (n >= 2 || a.attitude != AT_HOSTILE)) {
                     return 0xFF;
                 }
                 what = st == 2 ? PA_BEND : PA_RAISE;
-                I_PORTAL_STEP (im) = n++ & 1;
+                ++n;
             } else if (a.body != BD_TWO) {             /* (No hands: a large hostile beast batters it, the house's) */
                 if (a.attitude != AT_HOSTILE || KF_SIZE (K.form) < 5) {
                     return 0xFF;
@@ -2460,13 +2463,12 @@ unsigned char __fastcall__ s_door_way (unsigned char k)
                 st = 0;
             } else if (!st && (s & PS_LOCKED)) {
                 what = PA_UNLOCK;               /* (Its key, if it has one: the world's) */
-                I_PORTAL_STEP (im) = 0;
                 st = 1;
-            } else if (st == 1 && (s & PS_LOCKED) && (K_HELP (K) & H_ROBS) && n < 2) {
-                what = PA_PICK;                 /* (Picked, a robber's kind's: begun, then done, t 1, the world's
-                                                **   test by its sheet, with its lockpicks, if it has them (the world's:
-                                                **   none, PO_NO_PICKS, 2026-11-21); 2026-11-02, the house's) */
-                I_PORTAL_STEP (im) = n++ & 1;
+            } else if (st == 1 && (s & PS_LOCKED) && (K_HELP (K) & H_ROBS) && !n) {
+                what = PA_PICK;                 /* (Picked, a robber's kind's, once: the world's test by its sheet at
+                                                **   its end, with its lockpicks, if it has them (the world's: none,
+                                                **   PO_NO_PICKS, 2026-11-21); 2026-11-02, the house's) */
+                ++n;
             } else if (a.attitude != AT_HOSTILE) {
                 return 0xFF;                    /* (Locked or barred against it: no further, round, as it can) */
             }
@@ -2474,21 +2476,24 @@ unsigned char __fastcall__ s_door_way (unsigned char k)
                 st = 2;
                 n = 0;
             }
-            if (what == 0xFF && st == 2) {      /* (Forced: its strain begun, then its test, twice at most) */
-                if (n < 4) {
+            if (what == 0xFF && st == 2) {      /* (Forced: its strain, its test at its end, twice at most) */
+                if (n < 2) {
                     what = PA_FORCE;
-                    I_PORTAL_STEP (im) = n++ & 1;
+                    ++n;
                 } else {
                     st = 3;
                     n = 0;
                 }
             }
-            if (what == 0xFF) {                 /* (Battered, a blow at a time, a dozen at most) */
-                if (n >= 12) {
+            if (what == 0xFF) {                 /* (Battered: the world's long task, a blow at a time till the
+                                                **   character's own rules give it up (wblow.c's: a dozen, four that make
+                                                **   no mark); its blows counted by its mind before, the one-path plan's
+                                                **   step 2, 2026-11-26.  Then given up, round) */
+                if (n) {
                     return 0xFF;
                 }
                 what = PA_BREAK;
-                I_PORTAL_STEP (im) = n++;
+                ++n;
             }
             md.atry[k] = j | st << 2 | n << 4;
             if (md.drawn[k] && md.drawn[k] < DRAWN_N) {
@@ -2542,7 +2547,7 @@ unsigned char __fastcall__ s_door_way (unsigned char k)
 ** wtake.c's), its intent the character's own (I_TAKE: a its wants, TW_*; the world takes the first lying in its reach,
 ** if there's one, and nothing else changes: the actor goes on with what it decided, its doing and its face kept): a
 ** weapon, a folk denizen with none (its agear's AG_ARMED); food, hungry; coins and jewels, a robber (kinds.txt's ways r).
-** None in its reach, the world tells it the nearest it sees within four squares (the hub's dig_t, TW_SEEN | its
+** None in its reach, the world tells it the nearest it sees within four squares (the hub's den_note, TW_SEEN | its
 ** offsets): idle (k's high bit: no step decided), it steps toward it, and asks again beside it.  What it senses alone,
 ** the world's: seen by light or by its darkvision (I_TAKE's b, its kind's), a line clear between, or underfoot; what's
 ** hidden found only by its own search (TW_SEARCH: a robber, or one hostile hunting it, come to where it last sensed the
@@ -2574,7 +2579,7 @@ unsigned char __fastcall__ s_take_way (unsigned char k)
     if (K_HELP (K) & H_ROBS) {
         want |= TW_LOOT;
     }
-    w = HUB->dig_t[k];
+    w = HUB->den_note[k];
     if (w == TW_ATE) {                          /* (It's eaten what it held: fed, and the world told so) */
         fed (k, 1);
         want = 0;
@@ -2653,7 +2658,7 @@ unsigned char __fastcall__ s_take_way (unsigned char k)
             a.doing = DO_ROAM;
             if (d != 0xFF) {
                 md.aloot[k] = NOW_T;               /* (On to it as it decides next; no way nearer, tried */
-            }                                   /*   again later: the world's dig_t its own) */
+            }                                   /*   again later: the world's den_note its own) */
             return d;
         }
     }
@@ -3489,8 +3494,9 @@ static void tend (void)
                                                 **   seen yet, or a line typed again: the rest decide next time round,
                                                 **   its answer first) */
         }
-        if (!q->name[0]) {
-            continue;
+        if (!q->name[0] || HUB->dtask[k].verb) {
+            continue;                           /* (At a long task, the world's: left be till it's done or broken off,
+                                                **   the hub's dtask, the one-path plan's step 2, 2026-11-26) */
         }
         if (woke && (q->doing || up) && q->doing < DO_FIGHT && q->ready > now + 10 && !md.aflight[k]) {
             mkey (q->did, now);
@@ -3745,8 +3751,6 @@ unsigned char __fastcall__ s_ally (unsigned char k)
 {
     unsigned char d = 0xFE, n = 1 + (md.akeep[k] & ~AK_TAKE), w = 0;
     unsigned x = md.lsx[k], y = md.lsy[k], i = md.afetch[k] & ~FETCH_TRIED;
-    unsigned char* p;
-    struct portal* q;
 
     if (md.sres[k]) {
         a.face = bearing (ddx, ddy);
@@ -3780,20 +3784,16 @@ unsigned char __fastcall__ s_ally (unsigned char k)
         I_PORTAL_WHICH (im) = PW_DOOR;
         I_PORTAL_X (im) = x;
         I_PORTAL_Y (im) = y;
-        I_PORTAL_STEP (im) = (md.afetch[k] & FETCH_TRIED) != 0;
+        I_PORTAL_STEP (im) = 0;
         a.face = bearing (x - a.x, y - a.y);
         act (I_PORTAL, k);
         wt = 5;
-        if (!(md.afetch[k] & FETCH_TRIED) && (p = at (a.sn, x, y)) != 0 && (q = portal_at (cx_, cy_)) != 0 &&
-            (w == PA_FORCE || w == PA_PICK || (q->kind == PK_PORTCULLIS ? w == PA_OPEN : q->kind != PK_DOOR && w == PA_LIFT))) {
-            md.afetch[k] |= FETCH_TRIED;           /* (Timed work, the world's, as the character's is, begun; done as
-                                                **   it's asked again, its time up: a portcullis opened (raised,
-                                                **   2026-11-17: DECISIONS.md's "Opening a portcullis", its question 1),
-                                                **   a door forced, a lock picked, a window's pane worked out, its bars
-                                                **   bent, 2026-11-21) */
-            return 0xFE;
-        }
-        md.aorder[k] = OR_FOLLOW;
+        md.aorder[k] = OR_FOLLOW;               /* (Timed work (a portcullis raised, 2026-11-17: DECISIONS.md's "Opening
+                                                **   a portcullis", its question 1; a door forced, a lock picked, a
+                                                **   window's pane worked out, its bars bent, 2026-11-21) the world's
+                                                **   long task, done at its end, the hub's dtask, as the character's is: its
+                                                **   mind leaves it be meanwhile, then it follows again (posted again,
+                                                **   done, before: the one-path plan's step 2, 2026-11-26)) */
         return 0xFE;
     }
     if (md.aorder[k] == OR_FETCH) {

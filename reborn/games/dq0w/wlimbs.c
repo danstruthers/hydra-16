@@ -331,6 +331,57 @@ static void keys_home (void)
 
 void kit_give (void);                           /* (Part kit_run's, jobs.s: asked only in its call, kit_s) */
 extern unsigned char kit_s;
+
+/* Each body's long task whose time is up (the hub's dtask: the one-path plan's step 2, one long-task slot per actor,
+** 2026-11-26) done by the world, as the character's is (dq0w.c's work_done, batter_on): a door's timed work's end, its
+** test made then (wport.c's den_portal, its intent's t 1), a battering's next blow, a spell of digging's feet reckoned
+** (wdig.c's, x[0] DIG_END); its mind posted it again before.  As one falls due (t_end, dq0w.c's den_due), at the
+** turns pace before the minds' turn at that clock (turns_run's); the soonest of those left then (t_end, t_live).  A
+** dig's part not read in yet, a line in hand: the rest as it's due again */
+void s_den_tasks (void)
+{
+    struct msg e;
+    unsigned char k, v, d;
+
+    for (k = 0; k < NACTORS; ++k) {
+        hub_map (0);
+        if (!(v = HUB->dtask[k].verb) || (int) (HUB->dtask[k].end - (unsigned) HUB->now) > 0) {
+            continue;
+        }
+        if (!HUB->actor[k].state) {
+            HUB->dtask[k].verb = 0;             /* (Gone: none) */
+            continue;
+        }
+        e.who = k + 1;
+        if (v == DT_DIG) {
+            if (look_more (1, LM_ROPES) != IR_OK) {
+                break;                          /* (Part den_dig read in a piece at a time, s_den_other's) */
+            }
+            e.kind = I_KIT;
+            I_KIT_DRAW (e) = KT_DIG;
+            I_KIT_DOING (e) = DIG_END;
+            den_dig (&e);
+            continue;
+        }
+        BD_GET (k);
+        e.kind = I_PORTAL;
+        I_PORTAL_ACT (e) = v - 1;
+        d = HUB->dtask[k].at & 3;
+        I_PORTAL_X (e) = bd.x + dir_x[d];
+        I_PORTAL_Y (e) = bd.y + dir_y[d];
+        I_PORTAL_STEP (e) = 1;
+        den_more (&e);
+        BD_PUT ();
+        ++HUB->den_seq;
+    }
+    for (t_live = k = 0; k < NACTORS; ++k) {    /* (The soonest of those under way, the main loop's look) */
+        hub_map (0);
+        if (HUB->dtask[k].verb) {
+            t_due (HUB->dtask[k].end);
+        }
+    }
+}
+
 void __fastcall__ s_den_other (const struct msg* m)
 {
     if (I_KIT_DRAW (*m) == KT_TRAPS) {
@@ -732,8 +783,8 @@ void __fastcall__ s_den_enter (const struct msg* m)
     hub_map (0);
     HUB->alight[bk] = 0;                        /* (Its lights none till its things are told: s_den_lsum's) */
     dlit[bk] = 0;
-    HUB->dig_t[bk] = HUB->agear[bk] = 0;        /* (Its entry's, the world's, its last actor's no longer: its mind told
-                                                **   nothing seen, eaten nor begun; its things as its gear makes them,
+    HUB->den_note[bk] = HUB->agear[bk] = HUB->dtask[bk].verb = 0;   /* (Its entry's, the world's, its last actor's no
+                                                **   longer: its mind told nothing seen, eaten nor begun, no long task; its things as its gear makes them,
                                                 **   a beast's none: GAME-CRITIQUE.md's 3.5, 2026-11-17) */
     if (bd.did && !(bd.did & DID_BEAST) && !(HUB->gear & GE_OLD)) {      /* (dq0 -K's: none of their own; a beast's
                                                 **   none made, its home not read in for them) */

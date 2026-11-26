@@ -52,7 +52,7 @@ function layoutOf(H) {
   aState: F('struct actor', 'state'), aSn: F('struct actor', 'sn'), aFace: F('struct actor', 'face'), aPos: F('struct actor', 'pos'),
   aX: F('struct actor', 'x'), aY: F('struct actor', 'y'), aDoing: F('struct actor', 'doing'), aName: F('struct actor', 'name'), aArm: F('struct actor', 'arm'), aDropped: F('struct actor', 'dropped'),
   aAttitude: F('struct actor', 'attitude'), aFaction: F('struct actor', 'faction'), aKind: F('struct actor', 'kind'), aDid: F('struct actor', 'did'),
-  aReady: F('struct actor', 'ready'), denSeq: F('struct hub', 'den_seq'), agear: F('struct hub', 'agear'), digT: F('struct hub', 'dig_t'),
+  aReady: F('struct actor', 'ready'), denSeq: F('struct hub', 'den_seq'), agear: F('struct hub', 'agear'), digT: F('struct hub', 'den_note'),
   // (An actor's every field by its name, its record's and its heart's too: the tests' pokes by name, not by their place
   // in the record, so a field added doesn't move what they poke; the hub's tasks, task[T_*])
   aDen: F('struct actor', 'den'), aGait: F('struct actor', 'gait'), aStep: F('struct actor', 'step'), aMove: F('struct actor', 'move'),
