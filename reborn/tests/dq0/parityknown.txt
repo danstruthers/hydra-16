@@ -23,3 +23,24 @@ lock          beast  noise,refusal                  3  a beast locks a door with
 picking       beast  noise,refusal,test             3  a beast picks a lock with lockpicks (its P_PICKLOCK asked): as open
 forcing       beast  noise,refusal,test             3  a beast forces a door (P_FORCE, two hands): as open
 held          beast  noise,test                     3  a beast strains at a door (P_FORCE asked, its noise made) though it can't: as open
+
+# ---- A portcullis and a window (dq0parportal: wwin.c's portcullis and window, a window's shutters wdoor.c's)
+wind          beast  noise,refusal                  3  a beast winds a portcullis up by its winch: the world reads no act row's hands (as dq0pardoor's open)
+heave         beast  noise,refusal,test             3  a beast heaves a portcullis up from the far side (P_LIFT asked): as wind
+lower         beast  noise,refusal                  3  a beast lets a portcullis down by its winch: as wind
+bend          beast  noise,refusal,test             3  a beast bends a portcullis's bars apart (P_FORCE asked): as wind
+wopen         beast  noise,refusal                  3  a beast opens a window's shutters: as wind
+wshut         beast  noise,refusal                  3  a beast shuts a window's shutters: as wind
+prise         beast  refusal                        3  a beast works a window's pane out whole (no noise, no test by the row): as wind
+
+# ---- Things (dq0parthing: things.c's, the character's; wthings.c's, wtake.c's, wfetch.c's, wdrag.c's, an actor's errands)
+hold          folk   path                           4  no errand takes a thing an actor carries into its hand (FE_*: take is from where a thing lies, FE_DOFF a worn one's)
+hold          beast  path                           4  as folk's
+hold          ally   path                           4  as folk's
+give          folk   test                           4  the character's gift is a sway, the minds' (SW_GIVE, s_gift: P_PERSUADE asked); an actor's handing over (FE_GIVE) asks nothing (one-path.md 1.2)
+give          beast  test                           4  as folk's
+give          ally   test                           4  as folk's
+put           beast  refusal                        4  a beast puts a thing in a sack (FE_PUT): the world reads no act row's hands, a mouth its one hand to carry only
+don           beast  refusal                        4  a beast wears a cloak (FE_DON): no worn places for a denizen (wthings.c's don; one-path.md 1.2), none to refuse a beast's
+doff          beast  refusal                        4  a beast takes a cloak off: as don
+drag          beast  noise,refusal,test             4  a beast shoves a chest (two hands, P_FORCE asked): as put
