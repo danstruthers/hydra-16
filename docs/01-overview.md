@@ -119,8 +119,8 @@ small read-only disk, `/rom`, with the tools (programs read into RAM to run) and
 The top 8K, `$E000-$FFFF`, is the **BIOS ROM**, where the kernel lives.  It's paged too: a 128K flash chip, 16 pages of
 8K, the page chosen by a fourth register, **`W`** (`$FFF3`).  Changing `W` changes the code being run under the
 processor's feet, so the kernel keeps the same small block of code at the same address on every page, and moves
-between pages only through it.  The kernel's 192 system calls are a **jump table** on page 0, at `$F800`: a program calls
-the system with `JSR` to a call's slot.
+between pages only through it.  The kernel's 97 system calls are in a **jump table** of 192 slots on page 0, at
+`$F800`: a program calls the system with `JSR` to a call's slot.
 
 ### Interrupts with priorities
 
@@ -172,7 +172,7 @@ The **base** is what every system on the Hydra-16 shares, and what the kernel ne
 repository's `base/` folder:
 
 * **The kernel**, the whole BIOS ROM: the boot and the power-on self test (POST), the scheduler, the interrupt path,
-  tasks and memory, files and namespaces, and the 192 system calls.  It runs as task 0.
+  tasks and memory, files and namespaces, and the 97 system calls (a jump table of 192 slots).  It runs as task 0.
 * **`ser`**, the console driver: the serial port as a file.  It runs as task F (15).
 * **`kdev`**, the kernel's devices: the list of modules a program is started from, the tasks (`/proc`), pipes, the
   environment.  It runs as task E (14).

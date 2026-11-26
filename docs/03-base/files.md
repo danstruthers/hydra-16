@@ -28,7 +28,8 @@ A task has **16 fds**: 0 is its standard input, 1 its standard output, 2 its sta
 * `DUP`, `DUP2`, and a child's inheritance give another fd for the same channel, so they share the offset (as Unix's
   do).
 * A child gets its parent's fds 0, 1 and 2, or with `SPAWN_FDMAP` whichever the parent chooses.
-* `CLOSE` closes an fd; the channel closes when no fd names it.
+* `CLOSE` closes an fd; the channel closes when no fd names it, and is free for another only once its server has
+  answered the last request (`R_CLUNK`: the fid forgotten).
 
 | Call | What it does |
 | :--- | :----------- |

@@ -28,21 +28,23 @@ Both are built on the same serial layer (`base/lib/serial.inc`: the rates, the s
 
 ## The serial line
 
-* **9600 baud, 8 data bits, no parity, 1 stop bit**, with RTS/CTS, as the system starts.  The rates are 300, 600, 1200,
-  2400, 4800, 9600, 19200 and 115200 ([the ACIA](../02-hardware/devices.md#the-acia-65c51-and-the-serial-port)):
-  `echo b115200 >/dev/serctl`, then set the terminal to match.  `cat /dev/serctl` says the rate and the flow control
-  (`x1`, `x0`), then two lines of counts for chasing an unreliable line: `/pc`'s requests, and how many of their
-  replies were cut short, unanswered or damaged, how many requests the PC had damaged (its NAK), and how often the PC
-  was given up; and the ACIA's receive **overruns** (the system was late taking a byte: another came first) and
-  **framing errors** (noise, or a rate the terminal doesn't match), and the bytes **dropped** because the receive ring
-  was full (nothing was reading, and the terminal didn't stop).  The PC tool's Ctrl-A s has the PC's side: the
-  frames from the Hydra that came damaged or stopped part-way, and the replies it was asked for again.  An
-  `unanswered` here with a reply `asked for again` there is a reply that was lost or late on its way to the Hydra;
-  with a frame `stopped part-way` there, a request cut short on its way to the PC.
+* **9600 baud, 8 data bits, no parity, 1 stop bit**, as the system starts, with XON/XOFF flow control in `cons` (the
+  ACIA's CTS holds back only the Hydra's own sending; `ser` has none).  The rates are 300, 600, 1200, 2400, 4800, 9600,
+  19200 and 115200 ([the ACIA](../02-hardware/devices.md#the-acia-65c51-and-the-serial-port)): `echo b115200
+  >/dev/serctl`, then set the terminal to match.  `cat /dev/serctl` says the rate (`ser`'s, the rate alone); `cons`'s
+  says the flow control too (`x1`, `x0`), then two lines of counts for chasing an unreliable line: `/pc`'s requests, and
+  how many of their replies were cut short, unanswered or damaged, how many requests the PC had damaged (its NAK), and
+  how often the PC was given up; and the ACIA's receive **overruns** (the system was late taking a byte: another came
+  first) and **framing errors** (noise, or a rate the terminal doesn't match; a parity error counts as one), and the
+  bytes **dropped** because the receive ring was full (nothing was reading, and the terminal didn't stop).  The PC
+  tool's Ctrl-A s has the PC's side: the frames from the Hydra that came damaged or stopped part-way, and the replies it
+  was asked for again.  An `unanswered` here with a reply `asked for again` there is a reply that was lost or late on
+  its way to the Hydra; with a frame `stopped part-way` there, a request cut short on its way to the PC.
 * **Every byte sent is paced** by VIA timer 2: a character's time and a margin (two idle bits at 115200, one at the
   other rates), so the board's slightly slow clock and the MAX232's edges never lose a character.
 * **Bytes received** go into a 256-byte ring as they come (the ACIA's interrupt).  A byte that arrives when the ring is
-  full is dropped.
+  full is dropped; in `cons`, so is one that comes with an overrun, framing or parity error (counted: a damaged byte is
+  no use).
 * **Any terminal** works: a VT100 or xterm emulation, PuTTY, Tera Term, `screen`, `minicom`.  The PC tool
   (`reborn/sim/tools/hydrapc.js`) is a terminal that also serves `/pc` ([below](#pc-a-folder-on-the-pc)).
 
@@ -57,7 +59,7 @@ Both are built on the same serial layer (`base/lib/serial.inc`: the rates, the s
 | `cons` | yes | yes | The console: a read gets a line (or keys, raw), a write goes to the terminal |
 | `consctl` | yes | yes | Its mode: `rawon`, `rawoff`, `group`; `cons` adds the key modes, scrolling, the terminals, the size |
 | `ser` | yes | yes | The serial port, raw: bytes in and out as they are |
-| `serctl` | yes | yes | The rate: `b300` ... `b115200`; the flow control: `x1`, `x0`.  Reads as both, and the counts (above) |
+| `serctl` | yes | yes | The rate: `b300` ... `b115200`, and reads as it; `cons` adds the flow control, `x1`, `x0`, and reads with it and the counts (above) |
 | `wctl` | | yes | The windows: new ones, which is shown, their chrome, layouts, the keys |
 | `label` | | yes | The window's title |
 | `wnew` | | yes | A read waits for Ctrl-] c, makes a window, and gives its number (init's) |
@@ -232,8 +234,8 @@ With a Vera X, the console has a second terminal, the screen (`vid`'s `#v/term`)
 | `seats` | Both on, each a **seat** of its own: its own window shown, its own keys (the keyboard's are the screen's), its own Ctrl-C.  A group's windows are sized to the terminals showing it |
 
 `cat /dev/consctl` shows which (`terminal both`), and once the screen's keyboard has typed, a line `keyboard screen`:
-someone is at the screen, so a program may take it alone (Dingus Quest Zero does, with `terminal both`) without
-leaving the serial terminal, then the only keyboard, blind.
+someone is at the screen, so a full-screen program can take it alone (from `terminal both`) without leaving the
+serial terminal, then the only keyboard, blind.
 
 ---
 
@@ -263,16 +265,18 @@ $ node sim/tools/hydrapc.js COM3 work               # the PC: a terminal, and th
 
 ## How it works
 
-* **Receiving**: the ACIA's interrupt puts each byte into the receive ring and adds 1 to the driver's event count, so
-  the clients waiting look again.  Before each request, the driver hands the keys to the windows' queues, acting on
-  Ctrl-] and the key after it there.  Ctrl-C and Ctrl-\\ are sent as notes from the interrupt entry itself
-  (`NOTE_QUEUE`), so they work even when the system's busy.
+* **Receiving**: the ACIA's interrupt finds each byte's kind at one look, in a 256-byte table (a key, Ctrl-C's or
+  Ctrl-\\'s note, or the prefix, Ctrl-]), puts it into the receive ring and adds 1 to the driver's event count, so the
+  clients waiting look again.  Before each request, the driver hands the keys to the windows' queues, acting on Ctrl-]
+  and the key after it there.  Ctrl-C and Ctrl-\\ are sent as notes from the interrupt entry itself (`NOTE_QUEUE`), so
+  they work even when the system's busy.
 * **Sending**: the shown window's output goes into a send ring as there's room; VIA timer 2 runs a character's time,
   and its interrupt sends the next byte.  The interrupts' work is a few dozen cycles each.
 * **The screens**: `vt.s` (the driver's second bank) is the VT100: it writes each window's cells into the driver's RAM
   banks (a pool of 64 rows of 128 cells, three planes: characters, attributes, colours), and the terminal follows the
   window shown as its output is parsed.  Showing another window paints it from its cells.
-* **The irq entry is in RAM**: `cons` is two banks, so its interrupt entry (and what that calls) lives in its RAM, as
-  the rule for a module of several banks says ([assembly](../09-programming/assembly.md)).
+* **The irq entry is in RAM**: `cons` is three banks (the third has the windows' list, the keys' popup and the chrome's
+  drawing), so its interrupt entry (and what that calls) lives in its RAM, as the rule for a module of several banks
+  says ([assembly](../09-programming/assembly.md)).
 * **`ser`** is the same without windows, screens or `/pc`: a receive ring, a send ring, the line editor, and the four
   files.

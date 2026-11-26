@@ -3,8 +3,8 @@
 A **library module** is code in the paged ROM that other programs call, in their own tasks, with their own RAM: it has no
 data, BSS or entries of its own.  The system has four: **`numbers`** and **`math`** (the number system every language
 shares), **`asm`** (the W65C02S's instructions: the assembler and the disassembler) and **`unpack`** (packed banks read
-from a file and unpacked in place); and a game may have its own (**`dq0lib`**, Dingus Quest Zero's).  This page is how a
-library is called, and each of them.
+from a file and unpacked in place).  (The paged ROM has `dq0lib` too, a game's own library, which this book doesn't
+cover.)  This page is how a library is called, and each of them.
 
 ## Contents
 
@@ -13,7 +13,6 @@ library is called, and each of them.
 3. [The number libraries](#the-number-libraries): the stored format, calling them, the entries, errors, bases and text
 4. [The asm library](#the-asm-library)
 5. [The unpack library](#the-unpack-library)
-6. [A game's own library: dq0lib](#a-games-own-library-dq0lib)
 
 ---
 
@@ -96,8 +95,8 @@ caller's back as it ends; it uses the zero page's `$70-$7F` too, saved and put b
 | `r15`, `r14`, `r13` | The entry's address (`NUM_ADD` ...), the library's bank, the libraries' RAM bank |
 | `r0`, `r1` | The operands: numbers' addresses, anywhere in the caller's memory but its paged ROM |
 | `r2`, `r3` | The result's place and the room it has (a result may be written over an operand) |
-| `r4` | A base string for the text entries (0: the base the library holds) |
-| `.Y` | A few entries' options (`PARSE`'s flags, `BITS`'s operation, `TRIG`'s function) |
+| `r4` | A base string for the text entries (0: the base the library holds); `ARITH`'s banks |
+| `.Y` | A few entries' options (`PARSE`'s flags, `BITS`'s operation, `TRIG`'s function, `ARITH`'s operation) |
 | Back | C = 0: `.A`/`.X` the result's length; C = 1: `.A` an error (`NE_`) |
 
 In assembly, `numbers.inc` has each entry's address and the macros **`NUMCALL entry`** and **`MATHCALL entry`**, which
@@ -134,6 +133,8 @@ entry ([C](c.md#numbers)).
 | Conversions | `TRUNCATE`, `FLOOR`, `ROUND` (a half to the even one), `TO_FIXED`, `TO_RATIONAL`, `NUMERATOR`, `DENOMINATOR`, `COMPLEX`, `PART`, `FROM_INT` and `TO_INT` (16 or 32 bits), `BYTES` (bytes checked as a number) |
 | Bits | `BITS`: and, or, xor, not, shifts, a bit's test, on integers of any size in two's complement |
 | Others | `RANDOM` (an integer below n, or a fixed decimal from 0 to 1) and `SEED`; `FIB` |
+| Operands in banks | `ARITH` (`$A096`): `ADD`, `SUB`, `MUL`, `DIV` or `CMP` (`.Y` 0 to 4) with its operands read where they are: an operand at `$8000-$9FFF` is read in the RAM bank `r4`'s low byte names (`x`, at `r0`) or its high byte (`y`, at `r1`), 0 meaning the caller's own, and must be there whole, 255 bytes at most (else `NE_NOTNUM`); the result at `r2`, its length back (`CMP`: `.A` `$FF`, 0 or 1).  For numbers kept in banks of a program's own (HyBASIC's heap), with no copy first |
+| The program's | `OPTIONS` (`$A093`): `.A`'s bit 0 set, a call needn't keep the zero page's `$70-$7F` (some 350 cycles a call saved, for a program that doesn't use them); kept till `INIT` |
 
 | | `math`'s |
 | :- | :- |
@@ -200,38 +201,22 @@ the macro `ASMCALL`; in C, `asm.h` has `dis_insn` and the symbol files' `lbl_loa
 ## The unpack library
 
 **`unpack`** (`reborn/modules/unpack`) reads a file of RAM banks, each packed on its own, into a program's banks, and
-unpacks each where it lands.  Dingus Quest Zero's tasks read their overlays with it as the game starts: packed, the card
-reads about a third fewer bytes, and the card's reading is most of the start's time
-([the game's start](../../reborn/games/dq0/DUNGEON.md)).  It's one entry, at `$A030`:
+unpacks each where it lands.  It's for a program whose code or data comes from a file in banks (its overlays): a card
+reads some 270 cycles a byte, and unpacking costs some 40 a byte, so the fewer bytes read, the sooner it starts.  It's
+a library module of the paged ROM, maybe in a bank it shares with other modules, with one entry, `UNPACK_BANKS`, at
+`$30` into its header's page: `$A000 + 256 * ME_PAGE + $30`.  A program finds it with `MODINFO` (`ME_BANK` and
+`ME_PAGE`) and calls it with `XCALL`; the SDK has no include for it.
 
 | Entry | In | Out |
 | :---- | :- | :-- |
 | `UNPACK_BANKS` | `.A` the file's fd (at its first bank), `.X` the banks at most, `.Y` the first bank (the rest after it) | `C` = 0; or `C` = 1, `.A` the error (`READ`'s, or `E_IO`: the file not as its headers say) |
 
 * **The file**: a bank after another, each a 4-byte header, `L` (the bank's bytes, 0-8192) and `C` (their packed length;
-  0: stored as they are), low bytes first, then its `C` bytes (or `L`).  The packed form is LZ4's block format: a token
-  (a run of literals' length, a match's length less 4), the literals, then the match's offset back and its length.
+  0: stored as they are), low bytes first, then its `C` bytes (or `L`).  The packed form is LZ4's block format, each
+  bank a block of its own: a token (a run of literals' length, a match's length less 4), the literals, then the
+  match's offset back and its length.
 * **In place**: a bank's packed bytes are read to the bank's end (`$A000` less `C`) and unpacked from `$8000` up, so no
-  buffer is needed; the packer (`reborn/games/dq0/ovlpack.js`) stores a bank whose unpacking would write over bytes not
-  yet read.  The rest of each bank, from `L` on, is filled with `$FF`, ld65's fill: the banks are as the linker made them.
+  buffer is needed; a file's maker stores as it is a bank whose unpacking would write over bytes not yet read.  The
+  rest of each bank, from `L` on, is filled with `$FF`, ld65's fill: the banks are as the linker made them.
 * It has no RAM of its own: its pointers are the call registers (`r2`-`r12`), and each bank its buffer.  It leaves the
-  last bank read at `$8000`.  A program finds it with `MODINFO` and calls it with `XCALL`, as Dingus Quest Zero's own
-  library does ([below](#a-games-own-library-dq0lib)).
-
----
-
-## A game's own library: dq0lib
-
-**`dq0lib`** (`reborn/modules/dq0lib`) is Dingus Quest Zero's: the code each of its tasks (`dq0`, `dq0w`, `dq0d`,
-`dq0p`, `dq0m`, `dq0harn`) had a copy of, once in the paged ROM.  A task finds it as it starts and keeps its bank and
-page (`reborn/games/dq0/dq0lib.inc`, which each task's `bank.s` includes: `ovl_load`, then a call of each entry an
-`XCALL`, some 120 cycles, so nothing called in a tight loop).
-
-| Entry | In | Out |
-| :---- | :- | :-- |
-| `OVL_LOAD` (`$A030`) | `r0` the folder (or, its high byte 0, its low byte an fd open on the file), `r1` the file's name after it, `r2` a buffer for the path, `r3` the task's table of its banks, `.X` the banks, `.Y` the banks after which a `.` is written (0: none) | `C` = 0, `.A` the first bank; or `C` = 1.  The file closed, the bank register as it was |
-| `NUM` (`$A033`) | `r0` a number's digits | `.A`/`.X` its value's low 16 bits, `r1` its high 16 (32 bits, wrapping) |
-
-`OVL_LOAD` opens the file, takes the banks (a run: `BANKS_ALLOC`'s), writes their numbers to the table, and calls the
-unpack library (`XCALL` from the paged ROM to the paged ROM: the caller's bank is put back after each) to fill them.
-What it keeps over its calls is on the stack: a library has no RAM.
+  last bank read at `$8000`.

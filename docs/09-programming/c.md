@@ -30,9 +30,12 @@ The C SDK is `reborn/sdk/c`; the build makes its library and copies it, with the
 | `include/vera.h` | The Vera X: the bitmap and drawing on it, VRAM, the palette, sprites, frames, the mouse; the chip claimed and its registers; `hydra_tgi`, cc65's TGI's driver |
 | `include/num.h`, `numdefs.h` | The Hydra's numbers ([below](#numbers)) |
 | `include/asm.h`, `asmdefs.h` | The asm library: `dis_insn` (an instruction disassembled), symbol files (`lbl_load` ...) |
+| `include/dice.h` | Dice for games: a die and dice summed, with a modifier, open-ended dice, the best (or worst) of several rolls, and the random numbers they're rolled with (xorshift32, as hylang's and HyForth's; `rseed` seeds them): danlang's `lib/dice.dl` in C |
+| `include/harn.h` | HarnMaster's rules for a character, on `dice.h`'s dice: a character made at random (or from a template), its skills and their tests, the combat tables, falling, healing: danlang's `lib/harn.dl` in C.  The card's `hmchar` is written on it |
+| `include/bankprog.h`, `child.cfg` | A program's own bank programs, its **children** ([the kernel](../03-base/kernel.md#bank-programs)): `bank_fn` has one loaded and gives a handle to an entry, `bank_call` calls it; `child.cfg` is a child's link (an o65 module at `$8000`) |
 | `hydra.cfg` | The link: the header, code and data from `$0800`, the BSS, the heap, and the C stack (2K) down from `$7F00` |
-| `lib/` | The library's sources, built with cc65's `none.lib` into `hydra.lib` |
-| `samples/` | `hello`, `upper`, `code`, `keys`, `tones`, `jukebox`, `sketch`, `shapes`, `ctest`, `ntest`, and the multitasking demos |
+| `lib/` | The library's sources, built with cc65's `none.lib` into `hydra.lib`.  `hydra.h`'s calls are split by call, so a program links only what it calls: `hydra.c` has those nearly every program makes (the tick, its task, semaphores, `hy_banks_alloc`, `hy_seg_attach`), `hytime.c`, `hytask.c`, `hyns.c`, `hybanks.c`, `hyseg.c`, `hyerrstr.c`, `hyfore.c`, `hysemw.c` and `hyspawn.c` the rest, and `hyregs.c` the registers they share |
+| `samples/` | `hello`, `upper`, `code`, `keys`, `tones`, `jukebox`, `sketch`, `shapes`, `ctest`, `ntest`, `harn` (a character made and a blow struck at it: `harn.h`), and the multitasking demos |
 
 ---
 
@@ -60,13 +63,14 @@ int main (int argc, char* argv[])
 * A failed call returns -1 (or NULL) and sets `errno` (cc65's: `ENOENT` ...) and `_oserror` (the kernel's own
   code, `HY_E_NOENT` ...; `_stroserror` and `hy_errstr` give its text, the kernel's).
 * Its environment is a copy of rc's variables: `getenv`, `setenv`, `putenv`, `unsetenv`.
-* `system ("cmd")` runs a command line with rc (`rc -c`): its value is the command's exit code.  `hy_spawn`
-  starts a program in a task of its own, `hy_wait` waits for it and takes its code and message; `hy_exec` runs a
-  program in this one's place, in its task (Plan 9's `exec`: back only if it fails); `hy_parent` is
-  the task that started this one.
-* Semaphores, for tasks that share something: `hy_sem_new` (a count, or `HY_SEM_MUTEX`), `hy_sem_acquire` (it
-  waits), `hy_sem_try`, `hy_sem_release`, `hy_sem_free`.  Every task's, by number; the program's end frees those
-  it made and gives back the mutexes it holds.
+* `system ("cmd")` runs a command line with rc (`rc -c`): its value is the command's exit code.  `hy_spawn` starts a
+  program in a task of its own, `hy_wait` waits for it and takes its code and message; `hy_exec` runs a program in this
+  one's place, in its task (Plan 9's `exec`: back only if it fails); `hy_parent` is the task that started this one.
+  `hy_taskfore (task, on)` puts this task, or one it started, in the foreground ([the
+  kernel](../03-base/kernel.md#the-scheduler)), or takes it out.
+* Semaphores, for tasks that share something: `hy_sem_new` (a count, or `HY_SEM_MUTEX`), `hy_sem_acquire` (it waits),
+  `hy_sem_try`, `hy_sem_wait` (it waits a number of ticks at most), `hy_sem_release`, `hy_sem_free`.  Every task's, by
+  number; the program's end frees those it made and gives back the mutexes it holds.
 * Shared segments, memory several tasks see: `hy_seg_create` (banks of 8K: its number, this task attached),
   `hy_seg_attach` (another task, given the number), `hy_seg_map` (a bank of it at `HY_BANK_WINDOW`, `$8000`),
   `hy_seg_detach`.  The last task attached to go frees it.

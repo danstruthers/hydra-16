@@ -31,6 +31,7 @@ copies both, with the samples, to `reborn/bin/sdk/asm`, to take anywhere.
 | `hydra.inc` | The system calls (their addresses), the error codes and the constants.  Made from `base/spec/api.def` by the build and kept in Git: never edit it |
 | `hyx2.inc` | The header: `HYX2_PROGRAM "name", main`, `HYX2_DRIVER`, `HYX2_LIBRARY` |
 | `hyx2.cfg` | The link for a program in a file: header, code and data from `$0800`, the BSS after them |
+| `bank.cfg` | The link for a bank program: an o65 module at `$8000`, its relocations kept ([below](#building-it)) |
 | `macros.inc` | `CALL name`, `CHECK label`, `LDR reg, value`, `MOVR to, from`, `PRINT label` or `PRINT "text"`; `CR`, `LF`, `TAB` |
 | `toollib.inc`, `toollib.s` | What the system's tools share ([below](#the-tools-library)) |
 | `srvlib.inc`, `srvlib.s` | The server library ([servers and drivers](servers.md)) |
@@ -252,6 +253,8 @@ A module bigger than a bank (16K) spans two to eight, one after another:
 * **Its note handler, and its interrupt entry** (and what that calls) must be in its RAM (its `DATA`): a note or an
   interrupt may come while any of its banks is at `$A000`.
 * Code that every bank calls often can be in `DATA` too, if it calls nothing of any bank's.
+* `module3.cfg` has `BSSPAGE` too, an optional BSS segment on a page boundary, before the rest of the BSS: for a table
+  an interrupt entry indexes with no page crossed (the console driver's table of the keys' kinds).
 * **The build checks it** (`base/tools/bankcheck.js`, from the link's debug information): an instruction in one bank
   that uses a label in another directly (`jsr`, `jmp`, `lda label`) stops the build, as it would run what its own
   bank has at that address.  A directive (`.word label`), an immediate (`#<label`, `LDR`) and the far calls are fine.

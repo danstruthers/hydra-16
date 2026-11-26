@@ -60,7 +60,9 @@ Every driver has the same shape ([servers and drivers](../09-programming/servers
 * **`serve`** runs for each request a client makes, in the driver's own task.  Nearly every driver uses srvlib's, with a
   table of its files and a routine for each.  A driver **never waits**: when it can't answer yet it says so
   (`E_AGAIN`), and adds to its event count when things change ([waiting](../03-base/files.md#waiting)).
-* **`irq`** runs for its interrupt lines, in its own task, with interrupts off and about 85 cycles to spend.
+* **`irq`** runs for its interrupt lines, in its own task, with interrupts off and about 89 cycles to spend (the path to
+  it and back takes about 111 of the 200 that interrupts may be held off).  `NOTE_QUEUE` returns `.A = 0`, an entry's
+  answer, so an entry that sends a note may end `jmp NOTE_QUEUE`.
 * Its state is in its own RAM and banks; nothing else touches its hardware.  **One driver owns each piece of hardware**:
   the serial port is the console driver's, the SPI bus and every disk the storage driver's, the YM2151 the sound
   driver's, port A `kdev`'s (its GPIO and I2C), the VERA the video driver's.  That's why there are no locks: two requests never
