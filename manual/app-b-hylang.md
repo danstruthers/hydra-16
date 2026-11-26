@@ -178,7 +178,7 @@ hylang> (elem? 8 l)
 | Function | Gives |
 |---|---|
 | `(+ x ...)`, `(- x ...)`, `(* x ...)`, `(/ x ...)` | Sum, difference, product, quotient (exact) |
-| `(quot a b)`, `(rem a b)` | Whole-number division of integers, rounding toward zero; its remainder (the sign of *a*), as BASIC's `` and `MOD` and Forth's `/` and `mod` |
+| `(quot a b)`, `(rem a b)` | Whole-number division of integers, rounding toward zero; its remainder (the sign of *a*), as BASIC's `\` and `MOD` and Forth's `/` and `mod` |
 | `(div a b)`, `(mod a b)` | Division rounding down (toward minus infinity); its remainder (the sign of *b*). Any real numbers: the whole number below *a*/*b* |
 | `(1+ x)`, `(1- x)`, `(abs x)` | Plus one; minus one; its size (a complex number's distance from 0) |
 | `(truncate x)` | The whole part (toward zero) |

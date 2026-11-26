@@ -164,8 +164,9 @@ port itself:
 * `serctl` sets the port's speed and its flow control. Writing a speed changes it at once (so change your
   terminal's speed too); reading shows both settings, a line each, and then two lines of counts that help when the
   line is unreliable: `/pc`'s requests and how many had to be asked again (and why), and the serial chip's overruns
-  (a byte came before the last was taken), framing errors (noise, or a speed that doesn't match) and bytes dropped
-  (they came when 255 were already waiting to be read).
+  (a byte came before the last was taken), framing or parity errors (noise, or a speed that doesn't match) and
+  bytes dropped (they came when 255 were already waiting to be read). A byte that arrives with an error is counted
+  and thrown away, not passed on: a damaged byte is no use, and in an overrun one is lost already.
 
 | Command | Speed | Really |
 |---|---|---|

@@ -150,11 +150,11 @@ HydraOS 1.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
 0 01 00 FF 00004C kernel
-1 01 00 FF 00001A init
-C 04 01 FF 000004 snd
-D 06 01 FF 00000D kdev
-E 04 01 FF 000078 storage
-F 08 01 FF 000043 cons
+1 01 00 FF 000014 init
+C 04 01 FF 000005 snd
+D 06 01 FF 00000E kdev
+E 04 01 FF 000077 storage
+F 08 01 FF 000047 cons
 hello, from init
 init: hello ended: code $07 (bye)
 HyForth (Forth 2012), bye to end
@@ -260,10 +260,10 @@ the fun, and you'll learn a lot about how the Hydra works. **Always switch off b
 8. Check the chips the Hydra needs to start: U1 (the processor), U6 (the kernel ROM), U3 and U5 (the serial port),
    U39 and U40 (the clock) and U43 (the reset chip). Are they in the right sockets, the right way round, with no
    legs bent under?
-9. Then check the **address decoder**: U4, U8 to U16 and U19 to U22 (Appendix I). These small logic chips work out
-   which chip answers each address, so one of them in the wrong socket, or backwards, can keep the ROM or the serial
-   chip from ever being heard. Many of them look alike: read the number printed on each, and compare it with the
-   number printed on the board beside its socket.
+9. Then check the **address decoder**: U8 to U16, U19 and U20, and U22, whose inverters give the decoder its timing
+   (Appendix I). These small logic chips work out which chip answers each address, so one of them in the wrong
+   socket, or backwards, can keep the ROM or the serial chip from ever being heard. Many of them look alike: read
+   the number printed on each, and compare it with the number printed on the board beside its socket.
 10. Check the joints on the back of the board around those chips, and around J3.
 
 ### Letters appear, but they're nonsense

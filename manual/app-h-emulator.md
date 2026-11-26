@@ -1,8 +1,8 @@
 # Appendix H. The Emulator and the PC Tools
 
 Chapter 2 shows how to use the emulator. This appendix lists everything it can do, and the other tools for the PC
-that come with HydraOS, in `reborn/sim/tools`. Each is a Node.js program: run it with `node`, from the HydraOS
-folder.
+that come with HydraOS, in `reborn/sim/tools`. Each is a Node.js program: run it with `node`, from the project's
+own folder (the one that holds `reborn`), as the commands below are written.
 
 ## H.1 The terminal emulator's options
 
@@ -17,7 +17,7 @@ node reborn/sim/run.js [options]
 | `-i`, `--interactive` | The terminal is the Hydra's serial console, in real time. Without it, the emulator runs for a while, then prints a report (section 2.4) |
 | `--speed N` | With `-i`: run N times faster than real time (0: as fast as it can) |
 | `--cycles N` | Stop at cycle N (without `-i`: 30,000,000, about 8.4 seconds of the Hydra's time) |
-| `--input TEXT` | Keys to type: `\r` or `\n` is <kbd>RETURN</kbd>, `\w` waits 2 million cycles. One key every 20,000 cycles, from cycle 200,000. Put a `\w` or two before the first key, so that HydraOS's console is running. The emulator's terminal obeys the Hydra's XON and XOFF, so a long input arrives whole. `manual/tools/capture.js` types a script a line at a time, waiting for each prompt |
+| `--input TEXT` | Keys to type: `\r` or `\n` is <kbd>RETURN</kbd>, `\t` is <kbd>TAB</kbd>, `\w` waits 2 million cycles. One key every 20,000 cycles, from cycle 200,000. Put a `\w` or two before the first key, so that HydraOS's console is running. The emulator's terminal obeys the Hydra's XON and XOFF, so a long input arrives whole. `manual/tools/capture.js` types a script a line at a time, waiting for each prompt |
 | `--paste` | Type `--input`'s keys as fast as the serial line takes them (a key that arrives before the last is read is lost, as on a real Hydra) |
 | `--flow none` | The emulator's terminal ignores the Hydra's XON and XOFF (section 13.6). Without this it obeys them, as a terminal set to XON/XOFF does |
 | `--win32-input` | With `-i` in Windows Terminal: lets <kbd>CTRL</kbd>-<kbd>TAB</kbd> and <kbd>CTRL</kbd>-<kbd>SHIFT</kbd>-<kbd>TAB</kbd> reach the Hydra (after you remove Windows Terminal's own use of them from its settings) |
@@ -26,7 +26,7 @@ node reborn/sim/run.js [options]
 
 | Option | What it does |
 |---|---|
-| `--modules N` | RAM modules on the memory cards (2 if it isn't given) |
+| `--modules N` | RAM modules on the memory cards, 1 to 3 (3 if it isn't given, as on this book's Hydra; or the number in the environment variable `HYDRA_MODULES`, if it is set) |
 | `--clock MHz` | The processor's clock: 3.579545 (the normal one), or 7.15909 (jumper J8, for a board with faster parts than Appendix I's; HydraOS must be built with `--clock 2` too) |
 | `--acia wdc` | A WDC W65C51N chip for the serial port, instead of a Rockwell one, and the kernel ROM for it (`bios_wdc.bin`) |
 | `--seed N` | The random values that RAM and the registers have at power-up: the same N gives the same values every time |
@@ -66,7 +66,7 @@ node reborn/sim/run.js [options]
 | `--trace-calls [LIST]` | Log every system call a program makes: its name, its registers, and what it gave back. LIST limits it: names (`OPEN,READ`), or `t3` for task 3's |
 | `--break SPEC` | Stop before the instruction at SPEC (below); with `-i`, open the monitor there |
 | `--watch-pc ADDR` | Log each time the processor reaches ADDR (on the kernel's page 0) |
-| `--watch ADDR[:T]` | Log each write to ADDR ($0000-$7FFF), by any task, or by task T only |
+| `--watch ADDR[:T]` | Log each write to ADDR ($0000-$7FFF), by any task, or by task T only. ADDR is in hex, or a module's label, as `MODULE:LABEL` |
 | `--watch-read ADDR[:T]` | Log each read of ADDR |
 | `--log FILE` | Write the log (the watches, the calls) into FILE instead of the terminal |
 

@@ -291,7 +291,7 @@ The columns are all in hex:
 |---|---|
 | `T` | The task's number |
 | `ST` | Its **state**: 01 ready to run, 02 waiting, 03 calling a driver, 04 a driver waiting for work, 06 asleep, 07 waiting for a busy driver, 08 waiting for a driver to have news |
-| `FL` | Its **flags**: 01 means it's a driver |
+| `FL` | Its **flags**, added together: 01 means it's a driver; 02 that it's in the **foreground**, which the scheduler picks first whenever it can run (a program puts itself or a task it started there with `TASKFORE`, Appendix K); 80 that it's stopped, by the debugger |
 | `PA` | Its **parent**, the task that started it (FF: none) |
 | `CPU` | How much of the processor's time it has had, in ticks (200 a second) |
 | `NAME` | The program running in it |
@@ -343,7 +343,7 @@ The `ps` command lists the tasks, in a friendlier form than init's table, with t
 /> ps
 task  state   parent     cpu group  name
    0  ready   -          1.5     0  kernel
-   1  ready   -          0.5     1  forth
+   1  ready   -          0.4     1  forth
   12  idle    -          0.0    12  snd
   13  idle    -          0.1    13  kdev
   14  idle    -          1.4    14  storage

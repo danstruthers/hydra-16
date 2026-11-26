@@ -107,19 +107,23 @@ fits them, with a box to tick as each one goes in. Then it says what each chip d
 | U25, U27, U28, U29 | HM628512 | The shared RAM: 2 MB |
 | U26 | 74F139 | Chooses one of the shared RAM chips |
 | U30 to U37 | SST39SF040 | The paged ROM: up to 4 MB |
-| U4, U8 to U16, U19 to U22 | 74-series logic | The **address decoder**: works out, from each address, which chip answers |
+| U8 to U16, U19, U20 | 74-series logic | The **address decoder**: works out, from each address, which chip answers |
+| U22 | 74ACT240 | Inverters: the clock's opposite, which times the address decoder, and the interrupt line into the processor |
+| U4 | 74F138 | The SPI device select: turns the VIA's PB3 to PB6 into a select line for each SPI header, J18 to J25 |
+| U21 | 74F541 | Buffers the task's number and the bank lines to the memory cards |
 | U48, U50, U52, U54 | 74F573 | The registers T, U, V and W |
 | U49, U51, U53, U55 | 74F541 | Read T, U, V and W back |
 | U56, U57 | 74F32, 74F02 | Gates that tell the registers when they're written and read |
 | IC1 to IC4, U23, U24 | 74LS219, 74LS154, 74F138 | The bank registers: a RAM and a ROM bank register for every task |
 | U17, U18, U44, U45 | 74LS148, 74F00, 74F157 | The interrupts' priority encoder |
 | IC5 to IC8 | 74LS219 | The vector RAM: an interrupt handler's address for each line |
-| U58, U59, U60, U61 | 74F541, 74ACT245, 74F125 | The slots' buffers: they drive the address, data and control lines to the six slots |
+| U58, U59, U60, U61 | 74F541, 74ACT245, 74F125 | The processor's bus buffers: they drive its address, data and read/write lines onto the bus that the board's chips and the six slots share |
 | Y1, U39, U40 | Crystal, 74ACT14, 74F191 | The clock: the crystal's 14.31818 MHz, divided by 4 (or 16, 8 or 2) for the processor |
 | U43 | DS1813 | The reset: holds the processor in reset at power-up, and when RESET is pressed |
 | U38 | YM2151 | The FM sound chip |
 | U41 | YM3012 | Turns the YM2151's sound into a voltage |
-| U42, IC9 | TL074, NJM4556 | The sound's mixer and headphone amplifier |
+| U42 | TL074 | Buffers and filters the YM3012's two channels |
+| IC9 | NJM4556 | The mixer and headphone amplifier: adds the YM2151's sound, the Vera X's and the line input's |
 | J28 | SP720 | Protects the I/O header's pins from static |
 
 ## I.3 The memory cards
@@ -129,7 +133,7 @@ The through-hole card (Figure 4-8):
 | ☐ | Parts | What |
 |---|---|---|
 | ☐ | C1 to C5 | 100 nF ceramic capacitors (104) |
-| ☐ | U1 | 74LS139 (a 16-pin socket) |
+| ☐ | U1 | 74LS139 (soldered straight to the card, or in a 16-pin socket if you have one) |
 | ☐ | IC1 to IC4 | HM628512LP-7 RAM chips, in 32-pin wide sockets: one RAM module |
 | ☐ | J1, J2 | 32-pin and 24-pin headers, under the card: they plug into the main board |
 | ☐ | J3 | 2 × 15 header: the module number's jumper (section 4.7) |

@@ -124,18 +124,19 @@ They can be written and read back. Only HydraOS writes them.
 ## F.6 The interrupt lines
 
 The lines go to the priority encoder (U17, U18): when several are active, the lowest number wins. The vector RAM
-(IC5 to IC8) holds a handler's address for each line, which the 65C02 reads at $FFFE.
+(IC5 to IC8) holds a handler's address for each line, which the 65C02 reads at $FFFE. Each slot has two interrupt
+lines of its own, IRQ A (its pin 55) and IRQ B (its pin 53), which a card pulls low to ask for attention.
 
 | Line | Its interrupt | Line | Its interrupt |
 |---|---|---|---|
-| 0 | The VIA: its timers (the tick), CA1 | 8 | Slot 4, select A |
-| 1 | The ACIA: the serial port | 9 | Slot 5, select A |
-| 2 | Slot 0: the Vera X's VERA | 10 | Slot 1, select B |
-| 3 | Slot 0's second line | 11 | Slot 2, select B |
-| 4 | The YM2151's timers | 12 | Slot 3, select B |
-| 5 | Slot 1, select A | 13 | Slot 4, select B |
-| 6 | Slot 2, select A | 14 | Slot 5, select B |
-| 7 | Slot 3, select A | 15 | (None: the `BRK`'s entry) |
+| 0 | The VIA: its timers (the tick), CA1 | 8 | Slot 4, IRQ A |
+| 1 | The ACIA: the serial port | 9 | Slot 5, IRQ A |
+| 2 | Slot 0, IRQ A: the Vera X's VERA | 10 | Slot 1, IRQ B |
+| 3 | Slot 0, IRQ B | 11 | Slot 2, IRQ B |
+| 4 | The YM2151's timers | 12 | Slot 3, IRQ B |
+| 5 | Slot 1, IRQ A | 13 | Slot 4, IRQ B |
+| 6 | Slot 2, IRQ A | 14 | Slot 5, IRQ B |
+| 7 | Slot 3, IRQ A | 15 | (None: the `BRK`'s entry) |
 
 ## F.7 HydraOS's addresses
 
@@ -150,7 +151,8 @@ same places, so the kernel can switch pages and carry on:
 | $FDFF | The page's number (the power-on test reads it to check the W lines) |
 | $FFFA-$FFFD | The NMI and reset vectors, on every page |
 
-Page 0 has the kernel's core, page 1 its tasks and memory, page 2 its files, page 3 its namespaces, and page 4 the
-power-on test. In the paged ROM, a module's (or library's) header is its first 48 bytes: at $A000 in its first bank,
-or, for a small module that shares a bank, at $A000 plus 256 times its **page** (`mods` shows bank 4, page $33, as
-`4+33`: its header is at $D300).
+Page 0 has the kernel's core, page 1 its tasks and memory, page 2 its files (and `ERRSTR`, with the error
+messages' texts), page 3 its namespaces, page 4 the power-on test, and page 5 the bank programs: the loader with
+which `RUN` and `BANK_LOAD` read one into a task's RAM banks. In the paged ROM, a module's (or library's) header is
+its first 48 bytes: at $A000 in its first bank, or, for a small module that shares a bank, at $A000 plus 256 times
+its **page** (`mods` shows bank 4, page $33, as `4+33`: its header is at $D300).

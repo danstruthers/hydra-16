@@ -95,7 +95,8 @@ chip. Push each one down as far as its leads allow.
 | 1 µF | 105 | C4, C7, C8, C9, C10 |
 | 4.7 µF | 475 | C49 |
 
-> **NOTE:** There is no C11 or C65 on the board, and no R8 to R12 or R14 to R18. Those numbers aren't used.
+> **NOTE:** There is no C11 or C65 on the board, no R8 to R12 or R14 to R18, no U46 or U47, and no J4. Those
+> numbers aren't used.
 
 ### Step 4: The chip sockets
 

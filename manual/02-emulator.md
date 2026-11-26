@@ -91,6 +91,10 @@ Above the console:
 
 You can also scroll back through old lines with the mouse wheel, and drag across text to select and copy it.
 
+Your own keyboard works as it does elsewhere, with its layout's **dead keys** (an accent typed before its letter)
+and an input method for typing other alphabets; a letter the Hydra's characters (Appendix E) don't have is sent as
+its accent and then the letter, so `ẽ` arrives as `~e`.
+
 ### The Vera X screen
 
 Below the console is the screen of the **Vera X**, the Hydra's optional video card. When the Vera X is plugged in
@@ -113,7 +117,7 @@ The **Setup…** button opens the setup panel, where you choose the Hydra's hard
   (The `kdev` driver reads them, between its other jobs.)
 * **The clock chip** fits a DS1747 clock chip in place of the task RAM chip U7. It keeps the date and time, which
   the emulator sets from your PC's clock.
-* **RAM modules** chooses how many memory cards are plugged in: one, two or three.
+* **RAM modules** chooses how many RAM modules the memory cards hold: one, two or three (three, as it comes).
 * **SD cards**: **SD card 0** appears to the Hydra as `/sd/0`. **New** puts in a new, empty card (of the size you
   pick), **Samples** puts back HydraOS's sample card (programs, songs and examples), **Load…** loads a card image
   file from your PC, **Save card** saves the card as an image file, and **Remove** takes the card out. The Vera X's
@@ -228,7 +232,7 @@ The most useful options are:
 | `--smc` | Adds the Vera X's keyboard and mouse |
 | `--view` | Shows the Vera X's screen in a web browser, at http://localhost:8016 |
 | `--sound` | Plays the Hydra's sound through a web browser page |
-| `--modules N` | Plugs in N memory cards (the emulator's normal number is 2) |
+| `--modules N` | Fits N RAM modules, 1 to 3 (the emulator's normal number is 3, as on this book's Hydra) |
 | `--clock 7.15909` | Runs the processor at 7.16 MHz: the emulator can, the board's parts can't (section 4.6) |
 | `--sd FILE` | Puts an SD card image file in the next SD reader |
 | `--pc-dir FOLDER` | Lets the Hydra see a folder on your PC (or an SD card image file) as `/pc` (section 2.5) |

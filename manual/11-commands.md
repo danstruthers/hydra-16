@@ -16,8 +16,8 @@ ls [-ld] [name ...]
 Words in `this type` are typed as they are. Words in *italics*, like *name*, stand for something you choose. Square
 brackets, `[ ]`, mark something you can leave out, and `...` means "as many as you like". So `ls`, `ls /rom`,
 `ls -l /rom /ram` and `ls -ld /rom` are all ways to use `ls`. Options can be joined: `-ld` is the same as `-l -d`.
-A program typed with no arguments, or with ones it doesn't understand, prints its usage line, so you never need to
-remember one.
+A program that needs arguments and is given none, or is given an option it doesn't take, prints its usage line, so
+you never need to remember one: try `cp`, or `ls -z`.
 
 **When things go wrong.** A program that can't do what you asked says why, with its own name first:
 
@@ -46,13 +46,26 @@ as [-bl] file.s|- [out|-]
 Turns a program written in 65C02 **assembly language** into a program the Hydra can run (`-`: standard input, or
 standard output, for a pipe). Chapter 27 is all about it.
 
+## bankrun: try a program's child
+
+```text
+bankrun [-n N] child [argument ...]
+```
+
+Some programs keep pieces of themselves in files of their own, called **children** (their names end `.bp`), and
+load one into a RAM bank only when they need it. `bankrun` loads a child and calls it, with the arguments after
+it, so you can try one by itself; its status is the number the child gives back. With `-n` it calls the child *N*
+times, and then says how long that took in ticks, two hundred to a second. `/rom/lib/bank/hello.bp` is a child to
+try: `bankrun /rom/lib/bank/hello.bp one two` prints its arguments, and its status is 2, the number of them.
+
 ## basic: HyBASIC
 
 ```text
-basic [-l] [file]
+basic [-l] [file [argument ...]]
 ```
 
-Starts HyBASIC, the Hydra's BASIC. Chapters 23 and 24, and Appendix C, are all about it.
+Starts HyBASIC, the Hydra's BASIC, which runs the file if it is given one, with the arguments after it as the
+program's own. Chapters 23 and 24, and Appendix C, are all about it.
 
 ## calc: the calculator
 
@@ -217,8 +230,8 @@ Lists the disks that have started, with each one's kind, size, free space and la
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    15440 KB    HYDRA-16
-x     rom    735 KB      1 KB        ROM
+0     sdhc   16380 KB    14536 KB    HYDRA-16
+x     rom    735 KB      2 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -249,14 +262,14 @@ the current directory.
 
 ```session
 /> du /rom/lib
-178     /rom/lib/as
+179     /rom/lib/as
 6       /rom/lib/bank
 1       /rom/lib/basic
 2       /rom/lib/edit
 4       /rom/lib/font
-114     /rom/lib/forth
+116     /rom/lib/forth
 87      /rom/lib/hylang
-398     /rom/lib
+401     /rom/lib
 ```
 
 ## echo: print words
@@ -331,12 +344,12 @@ A line number can be `$`, meaning the last line. When something goes wrong, `ed`
 ## edit: the screen editor
 
 ```text
-edit [+n] [file ...]
+edit [[+n] file ...]
 ```
 
 `edit` is a **screen editor**: it shows a screenful of the file, and you move around it with the arrow keys and
 type where the cursor is, as in a word processor. It works like the `nano` editor found on many other systems.
-`+`*n* starts at line *n*.
+`+`*n* before a file's name starts that file at line *n*.
 
 <figure>
 <img src="figures/cmd-edit2.svg" alt="The editor, with three lines of a story typed, and its keys listed at the bottom">
@@ -526,7 +539,7 @@ Starts the Hydra again, into the hardware test (section 5.7). Everything running
 ## hylang
 
 ```text
-hylang [-l] [file]
+hylang [-l] [file [argument ...]]
 ```
 
 Starts hylang, the Hydra's Lisp-like language. Chapters 21 and 22, and Appendix B, are all about it.
@@ -625,8 +638,8 @@ card before you use it with the Hydra (Chapter 14). The words after the disk's n
 /> mkfs s
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    15440 KB    HYDRA-16
-x     rom    735 KB      1 KB        ROM
+0     sdhc   16380 KB    14536 KB    HYDRA-16
+x     rom    735 KB      2 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      511 KB
 ```
@@ -660,7 +673,12 @@ bank   type     name
  24-25 library  numbers
  26-28 library  math
  30    library  asm
+ 34    library  unpack
+ 33    library  dq0lib
 ```
+
+The last two are libraries too: `unpack` unpacks code that a program keeps packed in a file, straight into the
+program's RAM banks, and `dq0lib` is a game's own library, which this book doesn't cover.
 
 ## more: a screen at a time
 
@@ -684,7 +702,8 @@ mv from ... dir
 ```
 
 Moves a file or directory to *to*, or, if the last name is a directory, into it. Moved within the same directory,
-a file is just **renamed**. A directory can only be renamed, not moved to another disk.
+a file is just **renamed**. A directory can only be renamed, in the directory it is in: it can't be moved into
+another directory at all (`mv` says `is a directory`).
 
 ```session
 /> echo hello >/ram/old
@@ -762,7 +781,7 @@ note group, and its program. `ps` itself runs in the shell's task (section 7.5),
 /> ps -a
 task  state   parent     cpu group  name
    0  ready   -          1.5     0  kernel
-   1  ready   -          0.5     1  forth -l
+   1  ready   -          0.4     1  forth -l
   12  idle    -          0.0    12  snd
   13  idle    -          0.1    13  kdev
   14  idle    -          1.4    14  storage
@@ -778,6 +797,8 @@ task  state   parent     cpu group  name
 | `sleep` | Asleep until a time |
 | `blocked` | Waiting for a busy driver |
 | `event` | Waiting for news from a driver |
+| `new` | Being set up, as it starts |
+| `stopped` | Stopped by the debugger (Chapter 29), whatever it was doing |
 
 A **note group** is the tasks that get a note together (section 7.5): <kbd>CTRL</kbd>-<kbd>C</kbd> interrupts every
 task in the window's group. A command run in the background (`&`) gets a group of its own, so <kbd>CTRL</kbd>-<kbd>C</kbd> doesn't
