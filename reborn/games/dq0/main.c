@@ -97,6 +97,8 @@ static const char* wname;                       /* (dq0 -w: the world, WORLDS.md
 unsigned char hard;                             /* (Hard mode: dq0 -H's, the save's pace's top bit) */
 const char* savedir;                            /* (dq0 -d: the save's folder; task.c's meta too) */
 unsigned char __fastcall__ things (unsigned char op, const char* name);   /* (way.c's too, part names_said's) */
+static unsigned char ipart;                     /* (The next request's IO_PART: a step of another deed's, s_hide's thing
+                                                **   taken up first) */
 void gear_look (void);                          /* (Part map: a denizen's things made out) */
 void __fastcall__ came (const struct msg* m);    /* (Part names_said's: come into a stratum, told and kept) */
 void __fastcall__ news (const struct msg* m);    /* (Part news's: the rarer news, worded; a thing hidden; the hands' and
@@ -1760,6 +1762,7 @@ unsigned char __fastcall__ s_hide (const char* w)
     } else {
 again:  HUB->ireq.to = reach == 4 ? IO_DONE : 0;
         if ((d = things (IO_HIDE | IO_STEPS | IO_GO, w)) == IR_NONE && reach != 4) {
+            ipart = IO_PART;                    /* (Taken up as the hide's step: its time the hide's) */
             if ((d = things (IO_GET | IO_STEPS | IO_GO, w)) == IR_OK) {
                 *tt () ? msg (lb) : tell (T_TAKEN); /* (One lying about, not carried: taken up first, then hidden, as
                                                 **   HOUSE.md's hiding a thing, put down where it stands at its end; out
@@ -2143,7 +2146,8 @@ unsigned char __fastcall__ things (unsigned char op, const char* name)
 
     go = op & IO_GO;
     op ^= go;
-    q->kind = op;
+    q->kind = op | ipart;
+    ipart = 0;
     strncpy (q->name, name, sizeof q->name - 1);
     q->name[sizeof q->name - 1] = 0;
     said_ahead = 0;

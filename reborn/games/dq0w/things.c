@@ -2647,7 +2647,7 @@ static void __fastcall__ ans_plan (unsigned char k, unsigned char was)
     } else if (k == IO_FILL || k == IO_SHUT || k == IO_HIDE) {
         op = ANS_WAIT;
         if (iq.to & IO_DONE) {
-            if (HUB->ireq.y < 0xFD) {
+            if ((unsigned char) HUB->ireq.y < 0xFD) {   /* (Its low byte, as the UI read it) */
                 return;                         /* (Its end, the test made: done) */
             }
             t = 1;                              /* (Its end, the reach's steps to come: the torch lit again) */
@@ -2671,7 +2671,12 @@ unsigned char s_serve (void)
     rclear10 ();                                /* (No reach owed yet) */
     hub_map (0);
     lit0 = HUB->pc_light;                       /* (The light it carried: ans_plan's) */
-    k0 = HUB->ireq.kind & ~IO_STEPS;            /* (The deed asked: ans_plan's, the kind as it came) */
+    k0 = HUB->ireq.kind & ~(IO_STEPS | IO_PART);    /* (The deed asked: ans_plan's, the kind as it came; a step of
+                                                **   another's, none: its time that one's) */
+    if (HUB->ireq.kind & IO_PART) {
+        HUB->ireq.kind &= ~IO_PART;
+        k0 = 0;
+    }
     if (HUB->ireq.kind & IO_STEPS) {            /* (By the reach's steps, the UI's: part reach_do's RO_ASK, here, its copies
                                                 **   a tenth of a thing's answer, 2026-11-03) */
         rs_ok = HUB->pc_lump & (PL_NOSTEPS | PL_TOLD) ? 8 : 1;   /* (8: asked by the steps, the lump's) */
