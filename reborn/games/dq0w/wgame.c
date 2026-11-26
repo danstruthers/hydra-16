@@ -127,15 +127,13 @@ static unsigned sheet_n;
                                                 **   the main RAM's room, 2026-11-21) */
 static unsigned char copy_with (void)
 {
-    static unsigned i, j;
+    static unsigned i;
     static unsigned char has, k;
     static const char* t;
 
     sheet_n = has = 0;
     for (i = 0; (i = items (i, IN_ACTOR | IN_ITEM, 0)) != 0; ) {
-        for (j = i; item_at (j)->where == IW_ITEM; j = item_at (j)->x) {
-        }
-        if (item_at (j)->where != IW_ACTOR || item_at (j)->x) {
+        if (!on_pc (i)) {
             continue;                           /* (Another's: a denizen's, or in a thing that lies about) */
         }
         k = item_at (i)->kind;
@@ -239,7 +237,7 @@ unsigned char s_puzzle (void)
 
 /* ---- A thing walked over to and taken up (I_TAKE's, as the walk's done and the character's free): 0 if it wasn't
 ** (E_TAKEN told: none, out of reach still, a portal's part or a thing fixed where it stands, its hands full; E_READY
-** after), 1 if it was (told: the UI's to ask the time it took, its light, as for any thing handled), 2 if it's walking
+** after), 2 if it was (told, its time spent: ans_go's, the light rule's, as for any thing handled) or if it's walking
 ** on to it (nearer than it was: a denizen moved out of its way, the walk cut short) */
 unsigned char s_take_up (void)
 {
@@ -314,7 +312,16 @@ unsigned char s_take_up (void)
     E_TAKEN_LIT (wk.m) = was;
     wk.m.t = HUB->now;
     hub_event (&wk.m);
-    return r == IR_OK || r == IR_FUMBLED;      /* (A fumble's round the UI's to wait, as a thing taken's time) */
+    if (r != IR_OK && r != IR_FUMBLED) {
+        return 0;
+    }
+    ans_op = (r == IR_OK ? IO_GET : ANS_WAIT) | ANS_SEE;    /* (Its time the world's, as a thing taken up's is, things.c's ans_plan: a
+                                                **   fumble's round wasted; looked about first, act_next's 1 once) */
+    ans_t = r == IR_OK ? TAKE_T : HUB->round;
+    ans_w2 = I_WAIT_W2 (0, 0, 1);
+    ans_was = was;
+    ans_go ();
+    return 2;                                   /* (Busy with it: its E_READY as it's free) */
 }
 
 /* I_TAKE's walk begun (its intent: the square the thing lies on, its item) */

@@ -143,15 +143,7 @@ static unsigned char __fastcall__ lof (unsigned char sn, unsigned sx, unsigned s
 
 /* ---- What an actor shoots with (arms: the character's, who 0; body bd's, its own, its did's things, IW_DEN, and
 ** what's in them), sl_item ...: 1 a launcher (sl_kind its kind), 2 one in hand, 0 none */
-static unsigned char __fastcall__ mine (unsigned i, unsigned char who)
-{
-    struct item* q = item_at (i);
-
-    while (q->where == IW_ITEM) {
-        q = item_at (q->x);
-    }
-    return who ? q->where == IW_DEN && (q->owner | q->hide << 8) == bd.did : q->where == IW_ACTOR && !q->x;
-}
+#define mine(i, who)    (t_holder (i) == TO_KEY (who))   /* (tprim.c's) */
 
 static unsigned char __fastcall__ arms (unsigned char who)
 {

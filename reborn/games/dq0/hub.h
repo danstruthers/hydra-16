@@ -572,6 +572,8 @@ enum {
                                                 **   set right, come back into a room it knows; and the time of day it
                                                 **   believes (the hub's tb, 2026-10-31): BRG_SKY, the sky seen, b its
                                                 **   phase (SKP_*), the time it believes set by it */
+    E_DEED,                                     /* who's deed told, any actor's (msgs.def's: the one telling entry, the
+                                                **   world's deed_told; the one-path plan's envelope, 2026-11-26) */
     NEVENTS
 };
 enum { BRG_NONE, BRG_LOST, BRG_KNOWN, BRG_SKY };

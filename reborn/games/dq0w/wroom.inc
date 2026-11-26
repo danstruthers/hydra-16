@@ -251,7 +251,7 @@ unsigned char __fastcall__ s_room_on (unsigned char go)
     if (pon) {                                  /* (A leg walked, or stopped short) */
         pon = 0;
         npath = 0;
-        spend (pace_, (unsigned) (HUB->now - pt0) - pspent);
+        exert (pace_, (unsigned) (HUB->now - pt0) - pspent);
         pspent = 0;
         hub_map (0);
         HUB->pc_going = IDLE;

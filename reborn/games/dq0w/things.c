@@ -410,16 +410,7 @@ static void __fastcall__ say (unsigned char n);   /* (The catalogue's bank's: it
 /* (named.s's, in assembly since even4's, 2026-11-26: the chooser asks it of every kind in the store) */
 
 
-/* The character's (on it, or in what it carries) */
-unsigned char __fastcall__ on_pc (unsigned i)
-{
-    unsigned j;
-
-    for (j = i; item_at (j)->where == IW_ITEM; j = item_at (j)->x) {         /* (Up to whoever has it) */
-    }
-    return j == rs_pack || (item_at (j)->where == IW_ACTOR && !item_at (j)->x);     /* (A pack off for a handling, at
-                                                **   its feet, its as ever: part reach_steps's) */
-}
+/* (on_pc, the character's thing: tprim.c's, its holder's t_holder's) */
 
 /* ==== Part things: the requests answered, a thing handled (and what the catalogue's bank's code calls on: its stubs) */
 static unsigned pre_n;                          /* (A take's first chosen, take_one's, for s_moved: its number and 1;
@@ -572,26 +563,16 @@ unsigned __fastcall__ s_bulk_in (unsigned x)
     return b;
 }
 
-/* ---- The character's pack, its belt (about's), and where a thing will go */
+/* ---- The character's pack, its belt (about's: t_about's, every actor's), and where a thing will go */
+#define TPRIM_ABOUT                             /* (t_about, this part's own copy: tprim.h's) */
+#include "tprim.h"
 void s_about (void)
 {
-    const struct kind* k;
-    unsigned i = 0;
+    struct about a;
 
-    pack = belt = 0;
-    while ((i = items (i, IN_X | IN_ACTOR, 0)) != 0) {
-        fetch (&rec, i);
-        k = kind_of (rec.kind);
-        if ((rec.flags & I_WORN) && (k->flags & K_CONTAINER) && !pack) {
-            pack = i;
-        }
-        if ((rec.flags & I_WORN) && (k->flags & K_BELT) && !belt) {
-            belt = i;
-        }
-    }
-    if (!pack) {
-        pack = rs_pack;                         /* (Off for this handling, part reach_steps's: its pack still) */
-    }
+    t_about (T_PC, &a);
+    belt = a.belt;
+    pack = a.pack ? a.pack : rs_pack;           /* (Off for this handling, part reach_steps's: its pack still) */
 }
 
 /* The purse coins n go in as they're put away (the user's, 2026-11-17: "coins to the purse"; taken up, stowed, a hand
@@ -2636,13 +2617,66 @@ static unsigned char o_handle (void);
 unsigned char drag (void);                      /* (Part drag's: wdrag.c, IO_DRAG) */
 unsigned char build (void);                     /* (Part build's: wbuild.c, IO_BUILD) */
 unsigned char __fastcall__ handout (const struct msg* m);  /* (Part empty's: wempty.c, IO_EMPTY, IO_PLACE) */
+
+/* The time a deed answered takes, the world's to spend (the one-path plan's step 1, 2026-11-26: the UI's wait after it
+** gone, its I_WAIT and I_LIGHT; dq0w.c's ans_go, as the reply's gone): what the request k (its kind as it came) did, by
+** its reply.  A thing handled, put down, taken up, thrown: its light rule's (ans_op the kind: lit, put out, its light
+** changed, a look in the new light, I_LIGHT; else a quiet wait); a lot changed over, a door hung, a thing dragged or
+** shoved (not tasted, nor a pull's step back, the UI's I_STEP), a thing filled, shut, hidden or tied: a quiet wait
+** (ANS_WAIT), a timed work's its long task (its kind the reply's qty, its thing's kind its item; its end, IO_DONE's, the
+** reach's steps to come, a tenth); was the light it carried before.  The reply's kind | IO_SPENT: the UI's to wait for its E_READY */
+static void __fastcall__ ans_plan (unsigned char k, unsigned char was)
+{
+    unsigned t = HUB->ireq.x;
+    unsigned char r = HUB->ireq.result, w = 0, op = k;
+
+    if (r == IR_FUMBLED && k == IO_GET) {
+        t = HUB->round;                         /* (Engaged, a grope failed: the round wasted) */
+        op = ANS_WAIT;
+    } else if (r != IR_OK) {
+        return;
+    } else if (k == IO_GET || k == IO_THROW) {
+        t = TAKE_T;                             /* (Taken up, thrown: two seconds) */
+    } else if (k == IO_DROP) {
+        t = 1;                                  /* (Let fall: its reach the world's, owed) */
+    } else if (k == IO_SWAP || k == IO_BUILD || k == IO_DRAG) {
+        if ((k == IO_SWAP && !t) || (k == IO_DRAG && (iq.to == DG_TASTE || (iq.to == DG_PULL && HUB->ireq.y != 0xFF)))) {
+            return;                             /* (Nothing changed over; a taste, the UI's; a pull's step back) */
+        }
+        op = ANS_WAIT;
+    } else if (k == IO_FILL || k == IO_SHUT || k == IO_HIDE) {
+        op = ANS_WAIT;
+        if (iq.to & IO_DONE) {
+            if ((unsigned char) HUB->ireq.y < 0xFD) {   /* (Its low byte, as the UI read it) */
+                return;                         /* (Its end, the test made: done) */
+            }
+            t = 1;                              /* (Its end, the reach's steps to come: the torch lit again) */
+        } else if (HUB->ireq.qty) {
+            w = HUB->ireq.qty & ~SM_ALL;        /* (A timed work begun: its long task, the verb's; its first words the UI's) */
+        }
+    } else if (k < IO_HOLD || (k > IO_DOUSE && k != IO_RIP && k != IO_WASH && k != IO_EMPTY && k != IO_PLACE)) {
+        return;                                 /* (A question, not a deed: no time) */
+    }
+    ans_op = op;
+    ans_t = t;
+    ans_w2 = I_WAIT_W2 (w, (unsigned char) HUB->ireq.item, 1);
+    ans_was = was;
+    HUB->ireq.kind |= IO_SPENT;
+}
 unsigned char s_serve (void)
 {
-    unsigned char changed = 0, k;
+    unsigned char changed = 0, k, k0, lit0;
     unsigned n;
 
     rclear10 ();                                /* (No reach owed yet) */
     hub_map (0);
+    lit0 = HUB->pc_light;                       /* (The light it carried: ans_plan's) */
+    k0 = HUB->ireq.kind & ~(IO_STEPS | IO_PART);    /* (The deed asked: ans_plan's, the kind as it came; a step of
+                                                **   another's, none: its time that one's) */
+    if (HUB->ireq.kind & IO_PART) {
+        HUB->ireq.kind &= ~IO_PART;
+        k0 = 0;
+    }
     if (HUB->ireq.kind & IO_STEPS) {            /* (By the reach's steps, the UI's: part reach_do's RO_ASK, here, its copies
                                                 **   a tenth of a thing's answer, 2026-11-03) */
         rs_ok = HUB->pc_lump & (PL_NOSTEPS | PL_TOLD) ? 8 : 1;   /* (8: asked by the steps, the lump's) */
@@ -2864,8 +2898,10 @@ unsigned char s_serve (void)
                                                 **   end alone, as reach_do would; part reach_do not copied in for it nor
                                                 **   this one back, 67,000 cycles: a take's, a which's, even3's, even4's) */
     } else if (rs_ok && reach_do (RO_REPLY)) {  /* (The reach's steps: part room_tests's, a step begun the reply's) */
-        return 0;
+        changed = 0;
     }
+    hub_map (0);
+    ans_plan (k0, lit0);                            /* (Its time, the world's to spend as the reply's gone) */
     return changed && iq.kind != IO_KIT;
 }
 
@@ -3564,9 +3600,7 @@ unsigned char s_bar_hand (void)
 ** why, IR_NO) */
 static unsigned char __fastcall__ put_down_here (unsigned n)
 {
-    struct item* p;
-    unsigned c, x, y;
-    unsigned char sn;
+    unsigned c;
 
     if ((c = s_shut_in (n)) != 0) {
         put ("The ");
@@ -3585,17 +3619,8 @@ static unsigned char __fastcall__ put_down_here (unsigned n)
         ++rsteps;
     }
     hub_map (0);
-    sn = HUB->pc_stratum;
-    x = HUB->pc_x;
-    y = HUB->pc_y;
-    p = item_at (n);
-    p->where = IW_SQUARE;
-    p->sn = sn;
-    p->x = x;
-    p->y = y;
-    p->flags &= ~(I_HELD | I_WORN);
+    t_down (n, HUB->pc_stratum, HUB->pc_x, HUB->pc_y);   /* (At its feet; on a shaft's head it falls: tprim.c's) */
     dropped = n;
-    sky_ask (n);                                /* (On a shaft's head: it falls, part item_pages's) */
     return IR_OK;
 }
 
@@ -4971,13 +4996,7 @@ unsigned char s_gear_words (void)
 ** digging, 2026-11-23) */
 static unsigned char __fastcall__ on_me (unsigned i)
 {
-    unsigned j;
-    const struct item* p;
-
-    for (j = i; item_at (j)->where == IW_ITEM; j = item_at (j)->x) {
-    }
-    p = item_at (j);
-    return wear_did ? p->where == IW_DEN && (p->owner | p->hide << 8) == wear_did : p->where == IW_ACTOR && !p->x;
+    return t_holder (i) == (wear_did ? wear_did : T_PC);
 }
 
 /* A tool worn by a spell of work (the dig's: the referee's choice, by its key), by; its name in the request (the
@@ -7591,22 +7610,9 @@ static unsigned __fastcall__ row_t (unsigned char ac)
 ** with its hands full, "drop backpack" not): the pack, a cloak, a helm, a belt, a ring alike.  Its time the doff's */
 unsigned char __fastcall__ s_doff_feet (unsigned n)
 {
-    struct item* p;
-    unsigned x, y;
-    unsigned char sn;
-
     hub_map (0);
-    sn = HUB->pc_stratum;
-    x = HUB->pc_x;
-    y = HUB->pc_y;
-    p = item_at (n);
-    p->where = IW_SQUARE;
-    p->sn = sn;
-    p->x = x;
-    p->y = y;
-    p->flags &= ~(I_HELD | I_WORN);
+    t_down (n, HUB->pc_stratum, HUB->pc_x, HUB->pc_y);   /* (At its feet; on a shaft's head it falls: tprim.c's) */
     dropped = n;
-    sky_ask (n);                                /* (On a shaft's head: it falls, part item_pages's) */
     text_new ();
     say48 (SA_DOFF_FEET, kind_of (item_kind (n))->name, "");
     took = row_t (AC_DOFF);

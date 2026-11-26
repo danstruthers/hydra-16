@@ -402,7 +402,7 @@ function createRecorder() {
       const kind = name('LT_NONE', h[L.pcTask + L.ltKind]), done = h[off - 1] | v << 8, t = game.tasks[game.tasks.length - 1];
       if (!t || t.kind !== kind || t.done !== done) game.tasks.push({ line: enters, kind, len: w16(h, L.pcTask + L.ltLen), done, cyc: m.cpu.cyc });
     } else if (v === 2) {                                       // (A reply: its state REQ_DONE, the rest written)
-      if (off === L.ireq) game.replies.push({ line: enters, req: 'ireq', kind: ioName(h[off + L.irKind]), result: name('IR_OK', h[off + L.irResult]),
+      if (off === L.ireq) game.replies.push({ line: enters, req: 'ireq', kind: ioName(h[off + L.irKind] & 0x7F), spent: !!(h[off + L.irKind] & 0x80), result: name('IR_OK', h[off + L.irResult]),
         item: w16(h, off + L.irItem), to: w16(h, off + L.irTo), name: str(h, off + L.irName, 16), into: str(h, off + L.irInto, 16),
         x: w16(h, off + L.irX), y: w16(h, off + L.irY), qty: h[off + L.irQty] });
       else if (off === L.sway) game.replies.push({ line: enters, req: 'sway', kind: name('SW_LOOK', h[off + L.swKind]), word: str(h, off + L.swWord, 16),

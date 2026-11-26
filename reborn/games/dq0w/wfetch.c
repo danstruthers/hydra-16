@@ -85,18 +85,10 @@ void __fastcall__ den_hold (unsigned n, const struct actor* a, unsigned char f);
 ** one thing, B5: Bob with three in two till 2026-11-24, the invariants' hands); the referee told what it holds */
 static void __fastcall__ taken (unsigned n, unsigned char kept)
 {
-    struct item* p;
-
     if (kept) {
         den_hold (n, &bd, 0);
     } else if (!den_carry (n, 1)) {
-        p = item_at (n);
-        p->where = IW_SQUARE;
-        p->sn = bd.sn;
-        p->x = bd.x;
-        p->y = bd.y;
-        p->owner = p->hide = 0;
-        p->flags = (p->flags & ~(I_HELD | I_WORN | I_HIDDEN | I_TENDED)) | I_KNOWN;
+        t_down (n, bd.sn, bd.x, bd.y);          /* (At its feet: tprim.c's) */
         hub_map (0);
     }
     den_equip ();
@@ -146,10 +138,7 @@ void __fastcall__ s_den_fetch (const struct msg* q)
     if (how == FE_GIVE) {                       /* (Handed over, beside the character: its hand or its pack, else at
                                                 **   its feet; its own, or in a thing it carries: a trade's, its coins
                                                 **   in its pouch, a count of them split off) */
-        for (c = n; item_at (c)->where == IW_ITEM; c = item_at (c)->x) {
-        }
-        p = item_at (c);
-        if (!kind || p->where != IW_DEN || (p->owner | p->hide << 8) != bd.did ||
+        if (!kind || t_holder (n) != bd.did ||  /* (Its own, however deep: tprim.c's) */
             (I_ROB_COUNT (*q) && I_ROB_COUNT (*q) < item_at (n)->qty && !(n = lot (n, I_ROB_COUNT (*q))))) {
             hub_map (0);
             return;
@@ -158,12 +147,7 @@ void __fastcall__ s_den_fetch (const struct msg* q)
         p->flags &= ~I_HELD;
         if ((unsigned) (bd.x - bpx + 1) > 2 || (unsigned) (bd.y - bpy + 1) > 2 || bd.sn != bps ||
             !carry (n, I_ROB_KEPT (*q) != 1)) {   /* (Kept: into its pack first, the market's) */
-            p = item_at (n);
-            p->where = IW_SQUARE;
-            p->sn = bd.sn;
-            p->x = bpx;
-            p->y = bpy;
-            p->owner = p->hide = 0;
+            t_down (n, bd.sn, bpx, bpy);        /* (At the character's feet: tprim.c's) */
             hub_map (0);
             den_eq_all = 1;
             den_equip ();                       /* (Out of its hands: the referee told, as for a throw) */
