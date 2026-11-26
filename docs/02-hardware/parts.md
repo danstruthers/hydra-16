@@ -47,8 +47,7 @@ WDC's W65C22N and W65C51N are current:
 * **The W65C51N** has a known fault: its transmitter's status bit is stuck "empty" and it gives no transmitter
   interrupt.  The software allows for it: program U6 with `bios_wdc.bin` ([programming the ROMs](building.md#programming-the-roms)).
 
-Both WDC chips have run on a 1.8D (2026-10-13: a W65C22 in U2 with no change, a W65C51N in U3 with the WDC
-build).  U2's IRQ pin is the priority encoder's own input (`nIRQ0`), not a shared line, so the push-pull W65C22S works
+Both WDC chips have run on a 1.8D (a W65C22 in U2 with no change, a W65C51N in U3 with the WDC build).  U2's IRQ pin is the priority encoder's own input (`nIRQ0`), not a shared line, so the push-pull W65C22S works
 there as well as the open-drain N.
 
 **The sound chips** (U38 YM2151, U41 YM3012).  These are only available used, pulled from old equipment, and
@@ -88,7 +87,8 @@ common.
 * **74LS** parts can be LS or ALS; **74F** parts mustn't be LS (they're too slow at 7.16 MHz).
 * Don't substitute HC or HCT parts: they're slower than F and ACT.
 
-**Jumper shunts** (2.54 mm): one for the CPU clock (J7), one for the CTS jumper (J30), and one for each memory card.
+**Jumper shunts** (2.54 mm): one for the CPU clock (J7), one for the CTS jumper (J30), and one for each memory module: one on a
+through-hole card, two on a surface-mount card.
 
 **Power.**  Any ATX power supply with a 24-pin connector: the board needs far less than any of them gives.
 
@@ -394,7 +394,7 @@ The main board's chips, by what they're for.  [The architecture](architecture.md
 | U5 | MAX232 | The serial port's RS-232 levels |
 | U6 | SST39SF010A | The BIOS ROM: the kernel |
 | U7 | HM628512 or DS1747 | Task RAM, 32K for each task |
-| U8, U9 | 74LS260 | Address decoding: `$000x` (the bank registers' writes) |
+| U8, U9 | 74LS260 | Address decoding: `$0000` and `$0001` (the bank registers' writes) |
 | U10 | 74F20 | Address decoding |
 | U11 | 74ACT08 | Address decoding; the CPU's clock, gated by DMA |
 | U12 | 74F86 | The system port's decoding |

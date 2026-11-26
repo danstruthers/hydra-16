@@ -423,6 +423,10 @@ rc itself can be started with options:
 
 ## 8.15 HyForth's shell words
 
+As it starts, HyForth's shell puts three of rc's variables (section 8.4) into the environment: `$task`, its own task
+number, and `$path` and `$prompt`, as rc would have them, unless they are set already. So a program that HyForth
+runs finds what it would find under rc.
+
 A command that rc runs, runs in a task of its own, so it can't change HyForth's own directory or namespace. So
 HyForth has its own words for those jobs, and a few more. You type them as you'd type commands:
 
@@ -496,6 +500,9 @@ The shell init becomes in each window is named in the file `/lib/shell`. On the 
 ```
 
 To choose another, put a file called `shell` in the `lib` directory of your SD card (`/sd/0/lib/shell`), with one
-line: `/bin/hylang -l`, say, or `rc -l`. `/lib` is a **union**: several directories seen as one, the card's
-before the ROM disk's (Chapter 9 shows how it's made). So the card's file is found first. init reads the file again each time it starts a shell, so the simplest way to make the change is to
+line: `/bin/hylang -l`, say, or `/bin/rc -l`. Its first word must be the program's whole path: init runs it as it
+is, without looking along `$path` as a shell does, so a plain `rc -l` isn't found (init says so, and starts rc
+instead, as a login shell, as it does whenever the file's program won't start). `/lib` is a **union**: several
+directories seen as one, the card's before the ROM disk's (Chapter 9 shows how it's made). So the card's file is
+found first. init reads the file again each time it starts a shell, so the simplest way to make the change is to
 reset the Hydra.

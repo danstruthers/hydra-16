@@ -46,12 +46,11 @@ select, beside J3's odd row: a shunt from J4's pin m+1 to J3's pin 2m+1 makes th
 
 * Give every module a different number.  Start at 0 and count up.
 * A module answers the number it's jumpered as: [the crossed bank bits](quirks.md#the-crossed-bank-bits) are 2 and 3,
-  inside a module's sixteen banks, not the module number's.  (Until 2026-10-13 this page said a module jumpered as 4
-  answered as 8; it doesn't.)
+  inside a module's sixteen banks, not the module number's: a module jumpered as 4 answers as 4.
 * POST finds the modules that are there and tests each one: `RAM modules: 03` is three found.  A module with a bad line
   is left unused.
 
-**The main board's J1** (the card's J1 is the same):
+**The main board's J1** (the cards' J1 carries the same signals, under their own labels: below):
 
 | Pins | Signals |
 | :--- | :------ |
@@ -59,11 +58,15 @@ select, beside J3's odd row: a shunt from J4's pin m+1 to J3's pin 2m+1 makes th
 | 4 | Not connected |
 | 5-8 | `T_M0-3`: the task |
 | 9-12 | `RAMB_M0-3`: the bank's low nibble |
-| 13, 14 | `RWB_M`, `!RWB_M`: write and read strobes |
+| 13, 14 | `RWB_M`, `!RWB_M`: R/W and its inverse, from U61 (levels, not strobes: the module select is what PHI2 times) |
 | 15-17 | GND |
 | 18-32 | `nBRC0_S-nBRC14_S`: the module selects |
 
 **J2:** D0-D7 (pins 1-8), +5 V (9-11), A0-A12 (12-24).
+
+**The cards' own labels** for J1.  The through-hole card's schematic calls pins 1-4 `T0-T3` (they go nowhere on the
+card) and pins 5-8 `T4-T7`: those are the main board's `T_M0-3`, to the chips' A13-A16.  The surface-mount card's
+leaves pins 1-4 unconnected and calls 5-8 `T0-T3`.  Both call pins 9-12 `RAMB0-3`, and 13 and 14 `RWB` and `!RWB`.
 
 ---
 
@@ -83,7 +86,7 @@ prototype (the Vera X's glue board is wired to one).
 | J6 | The clocks |
 | J7 | Bus control: `nBROMD`, BE, RDY, R/W, SYNC, and `DMAB` |
 | J8 | Reset |
-| J9 | Audio: the slot's pair |
+| J9 | Sound: `SND_CLK` at pin 1 (slot pin 22, also on J6), and the slot's audio pair, `SND_CR` at pin 2 and `SND_CL` at pin 3 |
 | J10 | I2C: SDA (pin 1), SCL (pin 2) |
 | J11 | Power |
 
@@ -131,7 +134,7 @@ and serves the card as `/dev/vid`; the sound driver's channels 8-23 are the PSG'
 `kdev` reads the keyboard and mouse ([video](../04-drivers/video.md#the-keyboard-and-the-mouse)).  The emulator has the whole card
 (`node sim/run.js --vera --smc`).
 
-**As built** (October 2026): the VERA X module alone, wired to a bus breakout card in slot 0 through the **glue board**
+**As built**: the VERA X module alone, wired to a bus breakout card in slot 0 through the **glue board**
 below.  A proper carrier card ([below](#the-carrier-card-to-come)) is still to be made.
 
 ---

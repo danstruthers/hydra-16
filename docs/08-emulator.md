@@ -43,7 +43,7 @@ $ node sim/run.js --cycles 20000000 --input 'ls /rom\r'
 ```
 
 runs for 20 million cycles, typing `ls /rom` and Enter once the system's up, then reports.  `--input`'s text takes `\r`
-(Enter) and `\w` (a pause of 2 million cycles), so a whole session can be scripted; the examples in this book were
+(Enter), `\t` (Tab) and `\w` (a pause of 2 million cycles), so a whole session can be scripted; the examples in this book were
 captured this way.
 
 `reborn/sim/run.js` is the base's (`base/sim/run.js`) run with HydraOS's folder, plus `/pc`.
@@ -74,15 +74,18 @@ window changes.
 | Option | What it does |
 | :----- | :----------- |
 | `-i`, `--interactive` | The terminal is the serial console, in real time |
+| `--win32-input` | With `-i`: Windows Terminal's win32-input-mode, as the PC tool's, so Ctrl-Tab and Ctrl-Shift-Tab reach the Hydra (once Windows Terminal's own binding for them is gone) |
 | `--speed N` | With `-i`: N times real time (0: as fast as it goes) |
 | `--cycles N` | Stop at cycle N (default 30,000,000; with `-i`, never) |
-| `--input TEXT` | Keys to type (`\r` Enter, `\w` a wait), one every 20,000 cycles from cycle 200,000; `--paste` as fast as the line goes |
+| `--input TEXT` | Keys to type (`\r` Enter, `\t` Tab, `\w` a wait), one every 20,000 cycles from cycle 200,000; `--paste` as fast as the line goes |
+| `--flow none` | A terminal with no flow control: the Hydra's XOFF and XON come out with its other bytes, and the keys go on (by default they're honoured, as a terminal set to XON/XOFF) |
 | `--clock MHz` | The CPU's clock (3.579545; `7.15909` for a J8 board with faster parts than the stated ones, with a `build.js --clock 2` build: the stated parts run at 3.58 MHz or lower) |
 | `--acia wdc` | A WDC W65C51N in the serial port, and its BIOS ROM (`bin/bios_wdc.bin`) |
 | `--modules N` | Memory cards installed, 1 to 3 (default 3, as the board has: 48 banks, 384K a task; `HYDRA_MODULES=N` in the environment sets the default) |
 | `--seed N` | The power-up's random RAM and registers, repeatable |
 | `--sd FILE` | A card image in SD device 0 (again for 1, 2 ...), read and written in the file itself.  With none, the system's own card (HydraOS's `bin/sdcard.img`), its writes kept in memory; `--no-sd`: no card |
 | `--pc-dir DIR` | (HydraOS) `/pc` is the folder DIR: the emulator plays the PC tool's part.  `--pc-read-only`, `--pc-log` |
+| `--pc-damage F,...` | `/pc`'s frames damaged on the line, to try the resends: `qN` the Nth frame the Hydra sends, `rN` the Nth reply (a byte of its body with bit 6 flipped) |
 | `--vera [V]` | A Vera X in slot 0 (its gateware version: 47.0.2 by default); `--vera-sd FILE` a card in its SD slot; `--vera-config MS` its start-up time |
 | `--smc` | The Vera X's input controller, with a PS/2 keyboard and mouse; `--kbd TEXT` keys typed on it |
 | `--screen` | After the report, the Vera X's text screen as text; `--frame-png FILE` the screen as a PNG |
@@ -92,7 +95,7 @@ window changes.
 | `--trace N` | The last N instructions in the report (25) |
 | `--trace-calls [L]` | Log each system call a program makes, by name, with its registers and what it gives back (L: only these calls or tasks) |
 | `--break SPEC` | Stop before an instruction: a kernel label (`K_OPEN`), a module's (`rc:main`), `page:ADDR`, or `ADDR` |
-| `--watch ADDR[:T]`, `--watch-read ADDR[:T]`, `--watch-pc ADDR` | Log each write (or read) of an address, by any task or task T's; each time the PC reaches an address |
+| `--watch ADDR[:T]`, `--watch-read ADDR[:T]`, `--watch-pc ADDR` | Log each write (or read) of an address (hex, or a module's label, `MODULE:LABEL`), by any task or task T's; each time the PC reaches an address |
 | `--log FILE` | The log's lines into a file |
 
 The top of `base/sim/run.js` describes every option.
@@ -160,11 +163,13 @@ the disk.  `build.js` makes it too, after the images, and it's in Git with them 
 it names them by their checksum, not the commit), so it's there ready made, with no Node.js.  `--serve` serves it
 at http://localhost:8017.
 
-* The serial console is a terminal in the page, with the Vera X's screen beside it.
+* The serial console is a terminal in the page, with the Vera X's screen beside it.  It takes a keyboard layout's dead
+  keys and an IME's text; a letter the Hydra's character set lacks is sent as its accent then the letter (an e with a
+  tilde as `~e`), as a terminal without the letter shows it.
 * **Setup** has the Vera X card, its keyboard and mouse, the clock chip, the memory cards, and SD cards: HydraOS's card
   as it starts, a new blank one, or an image loaded from the PC.  Cards are kept in the browser, and saved as image
   files.
-* The page is one file: copy it anywhere, or put it on a web server.
+* The page is one file, about 2.5 MB: copy it anywhere, or put it on a web server.
 
 ---
 
@@ -186,6 +191,12 @@ The emulator (`base/sim/lib/machine.js` and its parts) is the board, cycle by cy
 Not modelled: the analog side (the audio path's filters, the serial line's levels), wait states (the board has none),
 and DMA.
 
+**The WebAssembly core.**  The CPU and the memory map run in WebAssembly (`base/sim/core65`, in Rust, the same cycle for
+cycle as `cpu65c02.js`; built into `base/sim/lib/core65.js`, which is in Git), the devices in JavaScript.  The JavaScript
+CPU runs instead when something only it has is wanted: `--watch-read`, a RAM or U7 fault a test asks for, a BIOS image
+short of 128K, or `HYDRA_CORE=js` in the environment.  With the core the emulator runs some 90 MHz of the Hydra's
+cycles on a busy program and 190 MHz on plain code, on a 2019 desktop; the JavaScript CPU alone, about half that.
+
 ---
 
 ## Building the ROMs
@@ -198,20 +209,33 @@ $ node build.js
 builds the base first, then HydraOS: the BIOS ROM, one for each serial chip (`bin/bios_rockwell.bin` and
 `bin/bios_wdc.bin`: the kernel is built twice), the paged ROM's chips (`bin/prom0.bin` ...: the same for both), the ROM
 disk, the SD card's image (`bin/sdcard.img`), the SDKs (`bin/sdk`), and a report of each part's size and room left.  It
-needs cc65's `ca65` and `ld65` (and `cc65` and `ar65` for the C programs), found in `$CC65_BIN`, `$CC65_HOME/bin`, on
-Windows in the repository (`base/tools/cc65/win64_hydra`: cc65 with the project's four fixes; its README says how to
-build it elsewhere), or on the PATH.
+needs cc65's `ca65`, `ld65`, `cc65`, `ar65` and `od65`, found in `$CC65_BIN`, `$CC65_HOME/bin`, on Windows in the
+repository (`base/tools/cc65/win64_hydra`: cc65 with the project's four fixes; its README says how to build it
+elsewhere), or on the PATH.  Rust is needed only to change the emulator's WebAssembly core: with `cargo` and its
+`wasm32-unknown-unknown` target, the build makes `core65.js` again when the core's source has changed; without them,
+it uses the one in Git.
 
 | Command | What it builds |
 | :------ | :------------- |
 | `node build.js` | Everything, for a 3.58 MHz board (a BIOS ROM for each ACIA, Rockwell's and WDC's) |
 | `node build.js --clock 2` | For a 7.16 MHz board (jumper J8): one with faster parts than the stated ones, which run at 3.58 MHz or lower |
 | `node build.js --acia wdc` | The same images, with `obj/` (the labels, the objects the tests use) the WDC build's, not the Rockwell's: `sim/test.js` then runs the tests on a W65C51N |
+| `node build.js --both` | The whole build once for each chip, not the kernel alone: the check that nothing but the BIOS ROM depends on it |
+| `node build.js --no-cache`, `--clean` | Every tool run, nothing kept; or the cache emptied first (every tool run, and kept) |
+| `node build.js --quiet` | No progress, only what's wrong |
+| `node build.js games` | Only what the games on the card are made of, on the last whole build (for a change in `games/` or `bank/`); the whole build if there's none, or a module of the paged ROM has changed |
 | `node build.js prog DIR` | A program of your own: `DIR/*.s` (or `*.c`) into `DIR/NAME.hyx` ([programming](09-programming/README.md)) |
 | `node ../base/build.js` | The base alone (from `reborn/`), or `node build.js` in `base/` |
 
-The images in `bin/` are in Git, so the emulator and the chips need no toolchain.  A change to what's in them is
-committed with them rebuilt.
+**The cache.**  `ca65`'s, `cc65`'s and `od65`'s runs are kept in `obj/cache`, each by a hash of all it read, its flags
+and the tool, so a run whose inputs are as they were isn't run again, and the runs a build is about to ask for are made
+side by side, `HYDRA_BUILD_JOBS` at a time (the PC's cores).  What comes out is the same, byte for byte, as with every
+tool run.  `HYDRA_BUILD_CACHE=0` turns it off; `HYDRA_BUILD_CACHE_MB` is its size (1024: the least recently used go
+first as a build ends); `HYDRA_BUILD_CACHE_DEBUG=1` says each run that wasn't kept, and why.
+
+A build that fails is noted in `obj/build.failed`, and `sim/test.js` then refuses to test the images it left (unless
+`--build`) until a build succeeds.  The images in `bin/` are in Git, so the emulator and the chips need no toolchain.  A
+change to what's in them is committed with them rebuilt.
 
 ---
 
@@ -228,14 +252,38 @@ longest stretch with interrupts off, and its own checks.  They run as many at a 
 | Command | What it does |
 | :------ | :----------- |
 | `node sim/test.js` | All of them |
-| `node sim/test.js irq -v` | One test, with its output |
+| `node sim/test.js irq -v` | One test, with its output (`-v`: each test's output, and its `ok` lines) |
+| `node sim/test.js --changed [REF]` | Only the tests what's changed since REF can affect (the files changed since REF's merge base with HEAD, committed or not, and the new ones, each mapped to its areas; a path no rule knows runs every test).  REF: `main`, else `HEAD~1` |
+| `node sim/test.js --near AREA,...` | The tests of these areas, or of these names, as well as any named |
+| `node sim/test.js --list` | What would run, and why, without running it |
+| `node sim/test.js --tier report`, `--tier lead` | The checks in tiers, a step after another and one summary: `report` the tests a change can affect and their checks, before it's reported; `lead` the whole suite and the longer runs |
 | `node sim/test.js --build` | Build first |
 | `node sim/test.js -j 1` | One at a time |
+| `node sim/test.js --seed N` | The power-up's random RAM (1: the same each run) |
 | `node sim/test.js --dl` | In the danlang emulator ([below](#the-emulator-in-danlang)) |
 | `node sim/test.js --modules 2` | Every test's machine with two memory cards, not three (`HYDRA_MODULES=2` does the same, for the soaks too); a test that sets its own still has its own |
 
-The tests are in `base/tests/tests.js` and `reborn/tests/tests.js`; HyForth's (the Forth 2012 suite), hylang's (danlang's
-suite) and HyBASIC's suites run among them.
+The tests are in suites: `base/tests/tests.js`'s, and HydraOS's `reborn/tests/suites/*.js`, with their helpers in
+`reborn/tests/lib`; `reborn/tests/tests.js` is their index, and `reborn/tests/areas.js` the table `--changed` and
+`--near` choose by.  HyForth's (the Forth 2012 suite), hylang's (danlang's suite) and HyBASIC's suites run among them.
+
+**Budgets and trends.**  A budget with a maximum fails its test when it's passed, as the longest stretch with interrupts
+off does past 200 cycles.  A budget marked `trend: true` never fails: its measure is kept in `reborn/tests/trends.json`,
+and a rise of more than 5% over it is noted in the test's report and after the tests.  `node sim/tools/trends.js`
+shows each measure beside its trend, and `--update [NAME ...]` takes the measures as they are now.
+
+**What a run leaves.**  `obj/testtimes.json` is each test's time (the next run starts the longest first), and
+`obj/imgcache` the tests' ROM images (the newest 64), made again only when what's in them changes.  `TRANSCRIPTS=DIR`
+saves each test's screen, the bytes the serial line sent, in `DIR/NAME.txt`; `node sim/tools/sentdiff.js BEFORE AFTER
+[NAME ...]` compares two such folders sentence by sentence, the known noise told apart (`--noise FILE`:
+`tests/noise.txt` by default).
+
+**The guards.**  Every test runs with the bank window guarded (`reborn/sim/lib/guards.js`): an instruction fetched from
+`$8000`-`$9FFF` where no code is (a program's code linked there, or a bank program the kernel loaded) stops the machine
+there and fails the test; others watch a C program's stores and loads of a header it keeps in a shared bank, its
+overlays' and swapped parts' calls, and its C stack.  `GUARDS=0` turns them off, `GUARDS=note` notes each hit
+without stopping.  `SIM_PROMPT_LAG=N` types a line's first key N cycles after its prompt, to move a line against
+the background's work.
 
 ---
 
@@ -249,6 +297,16 @@ runs the twenty benchmarks in HyForth, hylang and HyBASIC (and HyBASIC's inline 
 result is the same, and prints a table of their times by kind ([how fast](06-languages/README.md#how-fast)).
 `--quick` uses the small sizes; `--only NAME,...` and `--kind KIND,...` pick some.  On the board:
 `forth /sd/0/bench/bench.fs`, `hylang /sd/0/bench/bench.hl`, `basic /sd/0/bench/bench.bas`.
+
+### Tools for development
+
+| Tool | What it does |
+| :--- | :----------- |
+| `sim/tools/nprof.js DIR CMD --segs A,B,...` | A profiler by stretch: a program run at rc from a card made of DIR marks the stretches it wants measured by writing to a byte, and each stretch's cycles are counted by where they're spent (each module's labels, the kernel's, the RAM's; `--fl NAME,...`: a HyForth library's labels too), each library call timed |
+| `sim/speed.js` | The numbers' speed: `tests/speed`'s programs run, each stretch they mark timed (by `nprof.js`), in one table: BASIC's and hylang's number work and single operations, the math functions; `--vs TREE` beside another tree's build |
+| `sim/tools/callxcheck.js --base TREE` | BASIC's and hylang's `+ - * /` and order over random operands of every size and kind, in this build and another, compared line by line |
+| `sim/tools/fnumxcheck.js` | HyForth's number words (`numbers.fl`) over random operands, each result's bytes and every THROW, against another build's (`--base FL`) and a reference in JavaScript |
+| `base/tools/schedcheck.js` | A check of the scheduler, as a preload (`NODE_OPTIONS="--require base/tools/schedcheck.js"` on any run that makes machines, the tests too): each pick compared with a model of it |
 
 ---
 
@@ -313,4 +371,5 @@ unmounted), an administrator on macOS (`/dev/disk4`).  `--dry-run` shows what it
 interpreter: the CPU, the memory map, the ACIA, the VIA, the YM2151, the SD cards, the I2C bus, the DS1747, the Vera X and
 its input controller.  It runs every
 test (`node sim/test.js --dl`) and the serial console (`danlang sim/dl/run.dl -i`), about seven times slower than the
-JavaScript one.  It's a test of danlang, and of the emulator, by writing it twice.
+JavaScript one on its JavaScript CPU (without the WebAssembly core).  It's a test of danlang, and of the emulator, by
+writing it twice.

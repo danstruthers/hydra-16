@@ -320,8 +320,10 @@ where everything comes from.
 
 **The boards.** The circuit boards are designed with KiCad (version 9), and the designs are in the `board` folder of
 the Hydra's files (section 2.3): `hydra-16.kicad_pro` is the main board, `MemoryDaughterCard` holds the two memory
-cards (through-hole, and surface-mount), and `HydraBusBreakoutCard` the breakout card that a Vera X plugs into.
-Boards are made to order from those designs: open a project in KiCad, plot its **Gerber** files, and send them to
+cards (through-hole, and surface-mount), `HydraBusBreakoutCard` the breakout card for a slot, and `vera-x` the Vera
+X's glue board: the Vera X plugs into the glue board's socket, J1, and the glue board is wired to the breakout card.
+(The glue board has only a schematic, no board design: it is built by hand on a prototyping board.) Boards are
+made to order from those designs: open a project in KiCad, plot its **Gerber** files, and send them to
 any circuit-board maker.
 
 **The parts.** Appendix I lists every part by its place, value and package. The design documents' parts list,

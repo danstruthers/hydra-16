@@ -217,15 +217,15 @@ In each are these files:
 
 ```session
 /> cat /proc/1/status
-forth call - 121 1
+forth call - 95 1
 /> cat /proc/1/fd
 /
-0 rw #c 368 #c/cons
-1 rw #c 368 #c/cons
-2 rw #c 368 #c/cons
+0 rw #c 367 #c/cons
+1 rw #c 367 #c/cons
+2 rw #c 367 #c/cons
 3 r #p 0 /proc/1/fd
 /> cat /proc/1/regs
-PC=DAE9 A=EB X=F3 Y=FD S=DA P=98 W=02 U=DA RAM=00 ROM=1F
+PC=DBE9 A=EB X=F9 Y=FD S=DA P=9E W=02 U=DB RAM=00 ROM=1F
 ```
 
 | `ctl` command | What it does |

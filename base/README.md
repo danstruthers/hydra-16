@@ -9,7 +9,7 @@ Booted on its own, it is three tasks and a monitor:
 
 | Task | Module | What it is |
 | :--- | :----- | :--------- |
-| 0 | the kernel | The BIOS ROM (`bin/bios_rockwell.bin` or `bios_wdc.bin`, `kernel/`): the boot and POST, the scheduler and the tick, tasks, memory and banks, semaphores, shared segments, notes, the clock, files and the server protocol, namespaces, the loader; 192 system call slots at `$F800` |
+| 0 | the kernel | The BIOS ROM (`bin/bios_rockwell.bin` or `bios_wdc.bin`, `kernel/`): the boot and POST, the scheduler and the tick, tasks, memory and banks, semaphores, shared segments, notes, the clock, files and the server protocol, namespaces, the loader; 97 system calls in a jump table of 192 slots at `$F800` |
 | F | `ser` | The console driver: the serial port (`#c`: `cons`, `consctl`, `ser`, `serctl`), on the serial layer HydraOS's console shares (`lib/serial.inc`) |
 | E | `kdev` | The kernel's devices: the modules (`#m`, which `SPAWN` reads), null and the kernel's messages (`#n`), the tasks (`#p`), pipes (`#|`), the environment (`#e`), named shared segments (`#s`), the ticks (`#t`), raw RAM (`#r`) |
 | 1 | `wozmon` | The monitor, as init: [Woz's Apple 1 monitor](../docs/03-base/monitor.md), with a disassembler |
@@ -19,9 +19,9 @@ The rest of the tasks, 2 to D, are free for whatever runs on it.
 ```
 Hydra-16: kernel 0.1, ABI 1
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
-RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000
+RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
 POST ok
-RAM modules: 02
+RAM modules: 03
 task F: ser
 task E: kdev
 task 1: wozmon
@@ -55,14 +55,14 @@ first, then HydraOS on it.
 
 | Folder | What's there |
 | :----- | :----------- |
-| `kernel/` | The kernel: the BIOS ROM's 16 pages (`bios.cfg`), the reset stub and vectors on each, the COMMON block (the IRQ entry and exit, the far call), the scheduler, tasks, memory, semaphores, notes, the clock, files, namespaces, the loader, POST |
+| `kernel/` | The kernel: the BIOS ROM's 16 pages (`bios.cfg`), the reset stub and vectors on each, the COMMON block (the IRQ entry and exit, the far call), the scheduler, tasks, memory, semaphores, notes, the clock, files, namespaces, the loader, bank programs (`run.s`: page 5), POST |
 | `include/` | `hw.inc`, the board as the software sees it; `layout.inc`, where every piece of the kernel's state is |
 | `spec/` | `api.def` (the system calls: the jump table, `hydra.inc` and the reference are made from it) and `errors.def` (the error codes and their texts) |
 | `modules/` | The base's modules, a folder each: `ser`, `kdev`, `wozmon`; `rom.txt`, the paged ROM's list and its init; `module.cfg` ... `module8.cfg`, a module's link (one bank to eight) |
 | `lib/` | Sources shared with HydraOS's modules: `serial.inc` (the serial port's layer: `ser`'s and `cons`'s), `dis.inc` and `w65c02.inc` (the disassembler and the W65C02S's instructions: `wozmon`'s and HydraOS's asm library's) |
 | `sdk/asm/` | The assembly SDK's core: `hyx2.inc` and `hyx2.cfg` (a module's or a RAM program's header and link), `macros.inc`, `srvlib.inc` and `srvlib.s` (the server library a driver is built on), and `hydra.inc` (the calls, the error codes and the constants: made from `spec/` by the build, and in Git, so a program can be built against it without one) |
-| `tools/` | `apigen.js` (the spec into the jump table, the error texts, `hydra.inc`, `api.json`), `romimg.js` (a paged ROM image: the module directory, the hardware test, the modules), `check.js` (only the kernel writes `T`, `V`, `W`), `budget.js`, `images.js` (the images for each serial chip: the build's, the emulators' and tests'), `objcache.js` (the build's cache of cc65's, ca65's and od65's runs, by a hash of everything each read: obj/cache; `objjobs.js` runs those it hasn't side by side), `bankcheck.js` |
-| `sim/` | The board's emulator, cycle by cycle (`lib/`: the W65C02S, `T`/`U`/`V`/`W`, the ACIA, the VIA, the YM2151, the DS1747, a Vera X card, SD cards), `run.js` (any system's images, live or for a while; the monitor, breaks, the call trace), `view.js` (the screen and sound in a browser), `test.js` (the tests' runner, HydraOS's too) |
+| `tools/` | `apigen.js` (the spec into the jump table, the error texts, `hydra.inc`, `api.json`), `romimg.js` (a paged ROM image: the module directory, the hardware test, the modules), `check.js` (only the kernel writes `T`, `V`, `W`), `budget.js`, `images.js` (the images for each serial chip: the build's, the emulators' and tests'), `objcache.js` (the build's cache of cc65's, ca65's and od65's runs, by a hash of everything each read: obj/cache; `objjobs.js` runs those it hasn't side by side), `bankcheck.js` (a module of several banks: no direct use of another bank's labels), `schedcheck.js` (the scheduler's check: each pick against a model, on any run) |
+| `sim/` | The board's emulator, cycle by cycle (`lib/`: the W65C02S, `T`/`U`/`V`/`W`, the ACIA, the VIA, the YM2151, the DS1747, a Vera X card, SD cards), `run.js` (any system's images, live or for a while; the monitor, breaks, the call trace), `view.js` (the screen and sound in a browser), `test.js` (the tests' runner, HydraOS's too), `select.js` (the tests a change can affect: `test.js --changed`, `--near`, `--list`), `core65/` and `lib/core.js`, `lib/core65.js` (the WebAssembly core: the CPU and the memory map in Rust, its bytes in `core65.js`, in Git, so no Rust is needed to run it; `HYDRA_CORE=js` runs the JavaScript CPU instead) |
 | `tests/` | `tests.js`, the base's tests; `mod/`, their modules (and `testlib.inc`, HydraOS's test modules' too) |
 | `bin/` | The images (in Git): `bios_rockwell.bin`, `bios_wdc.bin`, `prom0.bin` |
 

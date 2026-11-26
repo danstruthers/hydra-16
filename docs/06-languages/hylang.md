@@ -104,11 +104,12 @@ hylang> (base "d")
 ```
 
 `hex`, `bin`, the bit functions (`bit-and`, `shl` ...), `lo`, `hi` and `word` are for bytes and words.  Complex numbers,
-`random`, `truncate` and `to-fixed` are there too, and `(number-bytes n)` and `(bytes-number b)` give a number's bytes in
-the stored format every language of the Hydra shares.
+`random`, `truncate` and `to-fixed` are there too (`(random-seed n)` starts `random` again from n, a whole number 1 or
+more, so the same numbers come after it each time; 0, from the ticks and the clock, as hylang does as it starts), and
+`(number-bytes n)` and `(bytes-number b)` give a number's bytes in the stored format every language of the Hydra shares.
 
 **Whole-number division** is built in: `(quot a b)` divides two integers rounding toward zero and `(rem a b)` gives its
-remainder, with the sign of *a* (BASIC's `` and `MOD`, Forth's `/` and `mod`); `(div a b)` rounds down instead and `(mod a b)`
+remainder, with the sign of *a* (BASIC's `\` and `MOD`, Forth's `/` and `mod`); `(div a b)` rounds down instead and `(mod a b)`
 gives that remainder, with the sign of *b*.  Fixnums are divided where they're met, larger integers by the numbers
 library; `quot` and `rem` of anything but integers are an error (`Cannot perform 'quot' on non-integers`), as a divisor
 of 0 is (`Division by zero.`), while `div` and `mod` take any real numbers (the whole number below *a*/*b*, and *a* less
@@ -250,6 +251,9 @@ example of driving the device by hand:
 | `"screen"` | The terminal: `cls`, `at`, `color`, `bold`, `plain`, `clear-line`, `cursor-off`, `cursor-on` |
 | `"video"` | The Vera X: `(bitmap 320 8)`, `(pen c)`, `(plot x y)`, `(line ...)`, `(box ...)`, `(bar ...)`, `(circle x y r)`, `(disc ...)`, `(text x y s)`, `(clear)`; the turtle; `(vpeek a)`, `(vpoke a v)`, `(palette! i rgb)`, `(sprite-at n x y)`, `(vsync)`, `(mouse)` ([video](../04-drivers/video.md#drawing)) |
 
+`(use "harn")` loads HarnMaster's rules for a character (`harn.hl`, the card's `hmchar`'s: a character a hash, the
+dice, its skills), and `(use "harntest")` its tests, penalties and development.
+
 ```
 hylang> (use "cons")
 => NIL
@@ -332,7 +336,7 @@ Name `/bin/hylang -l` in a card's `/lib/shell` to have it in every window.
   calls in tail position push nothing and Ctrl-C can stop anything.
 * **The bytecode machine**: a function `fun` defines is compiled as it's defined (any other at its second call) to the
   code of a small machine, kept in an arena of up to eight RAM banks.  **Native code** then makes the hot paths 65C02
-  instructions.  Together they make hylang 1.9 times HyForth's time over twenty benchmarks ([how fast](README.md#how-fast)).
+  instructions.  Together they make hylang 2.2 times HyForth's time over twenty benchmarks ([how fast](README.md#how-fast)).
 * **The snapshot**: the library of functions written in hylang (`globals.hl`) is loaded at the build and kept in the ROM
   as a snapshot of the heap (the module `hysnap`), so hylang starts in 0.08 s instead of 2.3.
 * **Eight banks** of the paged ROM: the evaluator, the reader and printer, the built-ins, the collector, the compiler, the

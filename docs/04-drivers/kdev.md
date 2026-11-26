@@ -169,9 +169,10 @@ of its parent's, made as it starts), so a variable a program sets is its own and
 hello% echo $greeting
 hello
 % ls /env
-prompt
-path
 task
+path
+prompt
+prog
 greeting
 ```
 

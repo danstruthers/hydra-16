@@ -171,6 +171,64 @@ hylang> (truncate 7/2)
 => 3
 ```
 
+## div, mod
+
+Built-in functions: division with a whole quotient, rounded down, and its remainder.
+
+#### Syntax
+
+```text
+(div a b)
+(mod a b)
+```
+
+#### Arguments
+
+*a*, *b*
+: Real numbers.
+
+#### Result
+
+`div` gives the quotient rounded down to a whole number: the `floor` of *a* / *b*. `mod` gives what is left
+over: *a* - *b* × `(div a b)`.
+
+`%` is another name for `mod`.
+
+#### Description
+
+Because the quotient is rounded *down*, not toward zero, the remainder always has the sign of *b*:
+`(mod -7 2)` is 1, and `(mod 7 -2)` is -1. With a positive *b*, `mod` is therefore always from 0 up to, but
+not including, *b*, which is what is wanted for wrapping a position round a table or an angle round a
+circle. `quot` and `rem` round toward zero instead, as BASIC's `\` and `MOD` do.
+
+The numbers need not be whole: `(mod 7.5 2)` is 1.5. Two whole numbers are divided as whole numbers, of any
+size, and two that fit a fixnum (-16384 to 16383) quickest.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `Cannot perform 'div' on non-numbers` | An argument is not a number (each function with its own name) |
+| `Division by zero.` | *b* is 0 |
+| `'truncate' expects a real number` | *a* / *b* is a complex number |
+
+#### See also
+
+`divmod`, `quot`, `rem`, `/`, `floor`, `odd?`.
+
+#### Example
+
+```session
+hylang> (div 7 2)
+=> 3
+hylang> (mod 7 2)
+=> 1
+hylang> (div -7 2)
+=> -4
+hylang> (mod -7 2)
+=> 1
+```
+
 ## quot, rem
 
 Built-in functions: whole-number division, rounding toward zero, and its remainder.
@@ -207,7 +265,7 @@ numbers.
 
 #### See also
 
-`div` and `mod` (built in too, rounding down; `divmod` is the library's), `truncate`, `/`.
+`div`, `mod`, `truncate`, `/`.
 
 #### Example
 

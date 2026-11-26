@@ -5,9 +5,9 @@ disassembler, and the system's.  They're on the ROM disk (`/rom/bin`), most near
 where a module of the paged ROM took a bank.  Most are **bank programs** ([the kernel](03-base/kernel.md#bank-programs)):
 a command at rc's or HyForth's prompt runs one in the shell's own task, from a RAM bank of the shell's where it stays
 loaded, so it starts at once the next time and takes no task; in a pipeline or the background it gets a task of its
-own, as any program does.  `as`, `newwin` and `tail` are bank programs that always get a task of their own (`as`'s
-library and `tail` use the task's RAM, `newwin` changes the environment); `ed`, `edit`, `dis`, `db`, `calc`, `grep` and
-`sort` are RAM programs, read into their task's RAM as they start (about 50 ms for one of 2.4K).  The paged ROM keeps what must run in place (the drivers, init, rc, the languages, `play`;
+own, as any program does.  `as`, `new-window` and `tail` are bank programs that always get a task of their own (`as`'s
+library and `tail` use the task's RAM, `new-window` changes the environment); `ed`, `edit`, `dis`, `db`, `calc`, `grep`,
+`sort` and `bankrun` are RAM programs, read into their task's RAM as they start (about 50 ms for one of 2.4K).  The paged ROM keeps what must run in place (the drivers, init, rc, the languages, `play`;
 `/dev/mod/NAME`, bound into `/bin` by `#m/bin`).  `/bin` is a union, so a program of your own in `/ram/bin`,
 `/sram/bin` or a card's `/bin` comes before the ROM's of the same name.
 
@@ -222,8 +222,9 @@ pipe, or `< file`), and then the output is `-` too unless it's named; an output 
 as - copy` makes a program from its own disassembly in one line.  `-l` needs a named output.
 
 The SDK's files are in `/lib/as`: `hydra.inc`, `hyx2.inc`, `macros.inc`, `toollib.inc` and `toollib.s`,
-`srvlib.inc` and `srvlib.s`, `nslib.s`, and three of its samples, `hi.s`, `tick.s` and `upper.s`.  `.include`
-and `.incbin` find a file as it's named, then beside the file that names it, then in `/lib/as`.  A program made
+`srvlib.inc` and `srvlib.s`, `nslib.s`, the number libraries' `numbers.inc` and `numlib.s`, and the asm library's
+`asmlib.inc`.  Its samples' sources, `hi.s`, `tick.s`, `upper.s` and `nsum.s`, are on the card, in `/sd/0/sample/as`.
+`.include` and `.incbin` find a file as it's named, then beside the file that names it, then in `/lib/as`.  A program made
 from the same source by ca65 and ld65 (`sdk/asm/hyx2.cfg`) is the same, byte for byte.
 
 What it takes is ca65's, as the SDK's sources use it:
@@ -342,6 +343,8 @@ The kernel's messages (the boot's, POST's, a driver's) are `/dev/kmesg`, its las
 | :--- | :----------- |
 | `xmodem -r file`, `xmodem -s [-k] file` | A file received or sent with XMODEM over the serial line, with any terminal program on the PC: `-r` receives, `-s` sends (`-k`: 1K blocks) |
 | `calc [-b base] [-d digits] [expression ...]` | An expression worked out exactly, with the Hydra's numbers (the number libraries', hylang's), its value in decimal or in the base `-b` names (hylang's base strings: `x`, `#x`, `b`, `c`, `16r` ...): `calc 2/3 + 0.5` is `7/6`, `calc sqrt 2` `1.41421356237`, `calc -b x 255` `FF`.  Numbers are read in decimal (`0.5`, `2i`), or in a base by their own prefix (`#xFF`); `+ - * /` (exactly), `%` (an integer's remainder), `^`, parentheses; `sqrt exp log sin cos tan atan` (`-d` digits: 12), `abs floor round truncate fib numerator denominator re im rational random`, `gcd(a, b)`, `pow(a, b)`, `complex(a, b)`, `fixed(a, places)`; `pi`, `e`, `i`.  rc's `^ * ( ) #` need quotes: `calc '2^100'`.  With no expression, each line of its input |
+| `bankrun [-n N] child [arg ...]` | A child, a bank program of a C program's own ([the kernel](03-base/kernel.md#bank-programs)), tried from the shell: its `.bp` file loaded and its `run (argc, argv)` called, its value the status.  `-n N`: called N times, and how long they took said (`N calls: T ticks`).  With no child, its usage and status 1.  `bankrun /rom/lib/bank/hello.bp one two` says its arguments back and returns their count |
+| `scom [-l \| n]` | A song, the old system's first sound test (`/rom/songs/scom.zsm`, an rc script over `play`): once; with `n`, its loop n more times; `-l`, till it's stopped |
 | `forth`, `hylang`, `basic`, `rc` | The languages and the shell: [HyForth](06-languages/hyforth.md), [hylang](06-languages/hylang.md), [HyBASIC](06-languages/hybasic.md), [rc](05-rc.md) |
 
 `play` is [sound](04-drivers/sound.md#play-songs-scores-and-wav-files)'s.

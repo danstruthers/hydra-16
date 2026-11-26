@@ -47,11 +47,12 @@ The kernel is 128K: 16 pages of 8K, all at `$E000-$FFFF`, chosen by `W`.
 | Page | What's there |
 | :--- | :----------- |
 | 0 | What runs often: the interrupt path, the scheduler, SCALL and kcopy, the waiting side of the calls, the bring-up console, and the **jump table** at `$F800` (192 slots of 3 bytes) |
-| 1 | Tasks and memory: the kernel task's side of the task calls (setting a task up, the boot's drivers), memory, notes, `TASKINFO` |
-| 2 | Files, environments, pipes |
+| 1 | Tasks and memory: the kernel task's side of the task calls (setting a task up, the boot's drivers), memory, notes, semaphores (and `SEM_WAIT`'s timed wait), the clock, `TASKINFO` |
+| 2 | Files, environments, pipes; `ERRSTR` and its texts |
 | 3 | Namespaces, `SPAWN` and the loader |
-| 4 | POST |
-| 5-15 | Empty: room to grow |
+| 4 | POST; `TASKSTEP` |
+| 5 | Bank programs: the code cache and the loader ([below](#bank-programs)) |
+| 6-15 | Empty: room to grow |
 
 On **every** page:
 
@@ -64,9 +65,9 @@ On **every** page:
 * `$FEFE`: two bytes that make the page's checksum (the hardware test's CRC of `$E000-$FEFF`) 0, set by the build.
 * `$FFFA`: the vectors.
 
-Page 0 is the scarce one (about 1K free; ERRSTR and its texts on page 2 since 2026-11-21); the others have plenty.  A system call whose routine is on another page is
-marked `far` in `api.def`: its jump table slot goes to a 6-byte stub on page 0 that makes the far call, which costs
-about 100 cycles.  `node tools/budget.js` shows each page's use.
+Page 0 is the scarce one (about 500 bytes free), and page 1 nearly as tight (about 400); the others have plenty.  A
+system call whose routine is on another page is marked `far` in `api.def`: its jump table slot goes to a 6-byte stub
+on page 0 that makes the far call, which costs about 100 cycles.  `node tools/budget.js` shows each page's use.
 
 ---
 
@@ -134,30 +135,31 @@ waiting.
   (`TF_FORE`).  The scheduler picks a foreground task that can run before the round robin's, at the next switch (a tick
   at most) rather than after a round of every busy task, and a driver serving a foreground task's call counts as one
   with it, and after it, whenever it can run, till a foreground task calls another (the work the call left it, a
-  console's words painted as they're written rather than behind the background's; a KCALL isn't such a call).  Its turns go by the ticks: the foreground has `FORE_RUN` (8) ticks at most, then the background the rest
-  of a tick, its tasks in turn, so a foreground task busy for good still leaves every other task its turn.  It's for a
-  program whose answer to a key runs through tasks of its own while others work in the background (Dingus Quest Zero:
-  its UI, parser, world and senses while a command is in hand; its denizens' minds after).  The flag goes with the task:
-  cleared as it ends or `EXEC`s.  With no task in the foreground the scheduler is the round robin alone, as before.
-* **The candidates** (2026-11-21): the pick looks only at the tasks that may be in a state it runs or ends (`READY`,
-  `SLEEP`, `BLOCKED`, `EVENT`: a set of tasks, a bit each, in the kernel task's zero page), in the order it always looked
-  at every task, so it picks the same task as before in every case: a task out of the set is one whose look would
-  have passed it by and changed nothing.  The set may hold more than those: a task goes in as it's switched out (it
-  ran: whatever state it left in) and as another task makes it ready (`WAKE`, a note, its start); it leaves only as a
-  look finds it in none of the four states and serving no call (a call's end puts back the state the task had before
-  it, a wait the scheduler ends maybe).  Whether any task is in the foreground at all is kept the same way
-  (`TASKFORE` puts a task in a set; a look takes out one that's left it).  So a pick looks at the busy tasks and the
-  waiters whose wait the scheduler ends, not every task: one CPU-bound program beside the console waiting for a key
-  and four idle drivers went from some 1,240 cycles a tick to some 650 (the pick was 7% of its time, now under 4%).
-  The pick's moments for interrupts are taken with `T` the task being switched out's (the stack page goes with `T`).
-  `base/tools/schedcheck.js` checks it on any run: each pick against a model of the old one, on the memory as the
-  pick began, and the set against the states.
-* **The known sleepers** (2026-11-25): a task switched out asleep (`SLEEP`, its time to come) goes in a second set, and
-  the earliest of their times is kept; till that time comes the pick's looks pass the set by, each of them a sleeper
-  whose look would pass it by and change nothing (with one program busy and the rest waiting, some five of a pick's
-  seven candidates).  Once it's come, the set is walked at the next pick: those whose time has come leave it (looked at
-  as ever, made ready), the earliest of the rest found.  A task another makes ready (`WAKE`, a note, its start) leaves
-  it.  A set's first task is one table look (the lowest bit of a byte).  The picks are the old ones still:
+  console's words painted as they're written rather than behind the background's; a KCALL isn't such a call).  Its
+  turns go by the ticks: the foreground has `FORE_RUN` (8) ticks at most, then the background the rest of a tick, its
+  tasks in turn, so a foreground task busy for good still leaves every other task its turn.  It's for a program whose
+  answer to a key runs through tasks of its own while others work in the background (a game's: its UI, parser and
+  world first; its monsters' minds after).  The flag goes with the task: cleared as it ends or `EXEC`s.  With no task
+  in the foreground the scheduler is the round robin alone.
+* **The candidates**: the pick looks only at the tasks that may be in a state it runs or ends (`READY`, `SLEEP`,
+  `BLOCKED`, `EVENT`: a set of tasks, a bit each, in the kernel task's zero page), in task order, so it picks the
+  task a look at every task would pick: a task out of the set is one whose look would have passed it by and changed
+  nothing.  The set may hold more than those: a task goes in as it's switched out (it ran: whatever state it left in)
+  and as another task makes it ready (`WAKE`, a note, its start); it leaves only as a look finds it in none of the
+  four states and serving no call (a call's end puts back the state the task had before it, a wait the scheduler ends
+  maybe).  Whether any task is in the foreground at all is kept the same way (`TASKFORE` puts a task in a set; a look
+  takes out one that's left it).  So a pick looks at the busy tasks and the waiters whose wait the scheduler ends, not
+  every task: with one CPU-bound program beside the console waiting for a key and four idle drivers, a tick's work is
+  some 650 cycles, where a look at every task made it some 1,240 (the pick under 4% of the time, not 7%).  The pick's
+  moments for interrupts are taken with `T` the task being switched out's (the stack page goes with `T`).
+  `base/tools/schedcheck.js` checks it on any run: each pick against a model of a look at every task, on the memory
+  as the pick began, and the set against the states.
+* **The known sleepers**: a task switched out asleep (`SLEEP`, its time to come) goes in a second set, and the
+  earliest of their times is kept; till that time comes the pick's looks pass the set by, each of them a sleeper whose
+  look would pass it by and change nothing (with one program busy and the rest waiting, some five of a pick's seven
+  candidates).  Once it's come, the set is walked at the next pick: those whose time has come leave it (looked at as
+  ever, made ready), the earliest of the rest found.  A task another makes ready (`WAKE`, a note, its start) leaves
+  it.  A set's first task is one table look (the lowest bit of a byte).  The picks are still a look at every task's:
   `schedcheck.js` holds them so.
 * **Task 0** runs only when nothing else can (its idle loop: `WAI`), or when interrupt handlers have queued notes for it
   to deliver.
@@ -236,7 +238,7 @@ its zero page `$22` up, its relocations kept) after a HYX2 header with `HF_BANK`
   program, a module) is `SPAWN`ed.
 
 **Children** are bank programs of a program's own: modules whose functions the program calls itself, on its own C
-stack (`sdk/c/include/bankprog.h`; Dingus Quest Zero's pieces).  `BANK_LOAD` puts one in the same code cache, its
+stack (`sdk/c/include/bankprog.h`).  `BANK_LOAD` puts one in the same code cache, its
 imports found by name in the caller's exports file (`NAME.exp`, the build's), its zero page where the caller says,
 and tells the caller its bank and directory entry; the caller maps the bank (`$00` alone), calls the entry and maps
 its own bank back, checking first that the entry is still the same load.  As it loads a child the kernel borrows a
@@ -244,6 +246,10 @@ RAM bank of the task's, the **loader bank**: the child's imports' names and addr
 hash chains), and the child's file and the exports' file read 2K at a time; it's given back at the load's end.  Only
 the child's exports' table stays past its BSS, so a child's code, data and BSS may fill a bank's 7.5K.  `BANK_FLUSH`
 empties the cache (and sets how many banks it may have).
+
+`bankrun` tries a child from the shell: `bankrun [-n N] CHILD [ARG ...]` loads CHILD (its `.bp` file) and calls its
+`run (argc, argv)`, whose value is the status; `-n N` calls it N times and says how long they took (`N calls: T
+ticks`).  `bankrun /rom/lib/bank/hello.bp one two` runs the ROM disk's sample, which says its arguments back.
 
 ---
 
@@ -257,7 +263,8 @@ There's **one path for every interrupt line**:
    on its own stack.
 3. The dispatcher finds the line's **owner** and switches `T` to it: the owner's interrupt entry runs **in its own
    task**, with its zero page, its stack and its banks (its module at `$A000`), with `.A` = the line and `.X` = the
-   task that was interrupted.
+   task that was interrupted.  It's reached through a `JMP` of the task's own, in its OS area (`TA_IRQJMP`, `$0220`,
+   written as the task is set up), to the entry's address (`TA_IRQVEC`).
 4. The entry returns `.A = 0`, or `IRQ_RESCHED` to ask for a task switch (the tick always asks).  The interrupted task is
    switched out, unless it holds preemption.
 
@@ -265,7 +272,9 @@ There's **one path for every interrupt line**:
 
 * It runs with interrupts off, and **never waits**.
 * It has **about 89 cycles**: the whole path takes about 111 of the 200 that interrupts may be held off (7 more for
-  the ACIA's when the VIA's comes with it).  It may end with `jmp NOTE_QUEUE`, whose `.A = 0` is its answer.
+  the ACIA's when the VIA's comes with it).  It may end with `jmp NOTE_QUEUE`, whose `.A = 0` is its answer.  The
+  longest ways through the path, every branch counted, are the system's own: the tick's 198 cycles, timer 2's 199, the
+  console's and the Vera X's 200.
 * It wakes its clients by **adding 1 to its event count** (`inc TASK_EVENT`), never with `WAKE`, and sends a note to a
   note group with `NOTE_QUEUE` (the console's Ctrl-C).
 * A line must be owned (`IRQ_OWN`) **before** its device interrupts: a line nobody owns is counted and ignored, and, being
@@ -275,7 +284,7 @@ There's **one path for every interrupt line**:
 
 | Line | Owner | Notes |
 | :--- | :---- | :---- |
-| 0 | The kernel | The VIA: timer 1 is the tick.  The stub checks the **ACIA first**, since at 115200 a byte can't wait behind the tick |
+| 0 | The kernel | The VIA: timer 1 is the tick.  The stub checks the **ACIA first**, since at 115200 a byte can't wait behind the tick; then timer 1's flag, so the tick goes straight to the kernel's entry, then timer 2's and CA1's (lines 16 and 17) |
 | 1 | The serial driver (`ser` or `cons`) | The ACIA |
 | 2 | `vid` (HydraOS) | Slot 0's A: the Vera X's VSYNC |
 | 3 | Free | Slot 0's B |
@@ -399,7 +408,8 @@ Notes are Plan 9's signals, numbered:
   is in its own code, or at the end of a system call that waits, which then returns `E_INTR`.  A switch that finds it
   at a call's last instruction back to the program (an `RTS`, or a `CLC` or `SEC` before one: a tick taken just
   after `TICKS`'s IRQs-off time) ends the call there through the notes, so a task spinning on such a call is reached
-  as soon as one spinning in its own code.
+  as soon as one spinning in its own code.  `TICKS` as programs call it (`K_UTICKS`) takes a note that's pending on
+  its way out, as `SLEEP` does, and then returns its count.
 * **`NOTIFY`** sets a handler: it's called with `.A` = the note, and returns C = 0 to go on where the task was, or C = 1
   for the default.  With no handler, the default ends the task with 128 + the note's Unix number.
 * A note that comes while the handler runs waits for it (except a kill).
@@ -412,7 +422,8 @@ Notes are Plan 9's signals, numbered:
 *`sched.s`, `time.s`*
 
 * **The tick**: 200 a second (`TICK_HZ`), from VIA timer 1.  `TICKS` is its count, 16 bits (it wraps after about 5.5
-  minutes).
+  minutes).  A program's `TICKS` takes a pending note on its way out ([notes](#notes)), so a note reaches a
+  loop on it at once.
 * **`SLEEP`** waits a number of ticks; **`SLEEP_UNTIL`** until a tick count, for steady timing; **`YIELD`** lets the
   others run.
 * **The clock**: `TIME` is seconds since 2000-01-01 (in `r0/r1`), kept as the boot's time plus the ticks since.

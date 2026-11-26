@@ -61,7 +61,10 @@ It can't use the stack while it does this: changing `T` changes the stack page u
 
 * **The bring-up console**: the serial port, polled, at 9600 8N1 (`cons.s`).  Everything the kernel prints until a
   console driver takes the port over goes out this way, and it's also kept in the kernel's message buffer
-  ([below](#after-the-boot-the-kernels-messages)).
+  ([below](#after-the-boot-the-kernels-messages)).  Polled means a look at the status register before each byte (the
+  W65C51N's, whose status always says its transmitter is empty, is timed instead: a character's time after each byte).
+  Once a driver has the ACIA's receive interrupt on, a Rockwell build times its bytes too and leaves the status register
+  alone: reading it clears the interrupt, and one that had come but not yet been taken would be lost.
 * **The banner**: `Hydra-16: kernel 0.1, ABI 1`.  The ABI is the system calls' version: a program built for ABI 1 runs on
   any kernel that says 1.
 * **POST** (BIOS page 4, `post.s`): it checks that the tasks' RAM is kept apart (the `T` lines), that the shared RAM

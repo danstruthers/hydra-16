@@ -22,9 +22,9 @@ has no storage.
 
 | Disk | What it is | Its files at | Speed |
 | :--- | :--------- | :----------- | :---- |
-| `0`-`7` | An SD card on SPI device 0-7, the board's headers J18-J25 | `/sd/0` ... `/sd/7` | About 12K a second |
+| `0`-`7` | An SD card on SPI device 0-7, the board's headers J18-J25 | `/sd/0` ... `/sd/7` | About 13K a second |
 | `8`-`f` | An SD card on SPI device 8-15, a card in a slot | `/sd/8` ... | |
-| `v` | An SD card on the Vera X's own slot (the VERA's SPI controller) | `/sd/v` | Nearly twice as fast |
+| `v` | An SD card on the Vera X's own slot (the VERA's SPI controller) | `/sd/v` | Faster |
 | `x` | **The ROM disk**: the paged ROM's banks after the modules, read only | `/rom` | |
 | `r` | **The RAM disk**: banks of the storage driver's own, 256K as it starts.  Each shell has its own area of it | `/ram` | At once |
 | `s` | **The shared RAM disk**: a shared segment, 512K as it starts | `/sram` | At once |
@@ -65,12 +65,16 @@ lib/
 songs/
 /> ls /sd/0
 bench/
+games/
 sample/
 songs/
 ```
 
 HydraOS's own card (`reborn/bin/sdcard.img`) has the SDK's samples (`/sd/0/sample`, the C ones in `/sd/0/sample/c`, the
-assembler's sources in `/sd/0/sample/as`), the sample songs (`/sd/0/songs`) and the benchmarks (`/sd/0/bench`).
+assembler's sources in `/sd/0/sample/as`), the sample songs (`/sd/0/songs`), the benchmarks (`/sd/0/bench`: among them
+the Mandelbrot benchmarks, `mandel.bas`, `mandel.fs` and `mandel.hl`, and `mandel-ex.*` in exact numbers) and programs
+that aren't the system's (`/sd/0/games`: `hmchar`, a HarnMaster character made, in C, HyForth and hylang, its files in
+`/sd/0/games/lib`).
 
 ---
 
@@ -197,8 +201,10 @@ library are words over these files ([GPIO, I2C and SPI](gpio.md)).
 * **Two banks**: the first is srvlib, the SPI bus, the SD card layer, the disks, `#S` and `#d`; the second is HydraFS
   (`#f`).
 * **SPI** is bit-banged on the VIA's port B, which only this task touches: 18 cycles a bit in, 33 out (the loops are the
-  first Hydra software's, proven on the board).  The Vera X's card is on the VERA's SPI controller (12.5 MHz), which
-  this task touches too; the rest of the VERA is `vid`'s.
+  first Hydra software's, proven on the board).  A card's block is read in line, its 512 bytes clocked in two at a time
+  with the same bits, only the gap between bytes shorter: about 164 cycles a byte (a file read with `cat` about 270,
+  some 13K a second).  The Vera X's card is on the VERA's SPI controller (12.5 MHz), which this task touches too; the
+  rest of the VERA is `vid`'s.
 * **A cache**: a card's blocks are cached, besides the block buffer, so a file read again doesn't go to the card.
 * **The ROM disk** is read through the kernel's `ROMREAD`: block n is in bank n / 32 of the paged ROM's disk area.
   **A RAM disk**'s block n is in bank n / 16 of its banks.

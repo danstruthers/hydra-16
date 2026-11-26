@@ -196,10 +196,12 @@ A driver owns an interrupt line with **`IRQ_OWN`** (`.A` the line) in its `init`
 `HYX2_DRIVER`'s) runs in its own task with the line in `.A`, interrupts off, and returns `.A` = 0, or `IRQ_RESCHED` for a
 task switch.  The rules:
 
-* **About 85 cycles**: no stretch of code may hold interrupts off for more than 200, and the dispatch takes 115.
+* **About 89 cycles**: no stretch of code may hold interrupts off for more than 200, and the path to the entry and back
+  takes about 111.
 * **Never wait**, and never call what waits.
 * **Wake clients by adding 1 to the event count** (`inc TASK_EVENT`), never with `WAKE`.
-* **Send a note** to a note group with `NOTE_QUEUE` (the console's Ctrl-C does).
+* **Send a note** to a note group with `NOTE_QUEUE` (the console's Ctrl-C does).  It returns `.A` = 0, an entry's
+  answer, so an entry may end `jmp NOTE_QUEUE`.
 * **Quiet the device**: the lines are level-triggered and can't be masked, so the handler must clear what interrupted,
   or it comes straight back.
 * **Own the line before the device can interrupt**: a line nobody owns is counted and ignored, and comes straight back.

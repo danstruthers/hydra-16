@@ -410,6 +410,50 @@ And there's music. `play` plays a song file (in the emulator, press the **Sound*
 > nothing to keep them apart. Then watch the same four take turns. Chapter 7 explains what a task is, and why
 > sharing takes care.
 
+**A character for a game.** In `/sd/0/games`, `hmchar` makes a character for a **role-playing game** of the
+HarnMaster kind: a game in which each player plays one person in an imagined world, and that person's strengths
+and skills are numbers. It rolls the character's **attributes** (Strength, Eyesight, Intelligence and the rest),
+as dice would, and shows them. Then it asks, in turn:
+
+1. Keep this character, or roll again? For a human, the culture it was born into (feudal, imperial, viking or
+   tribal) is rolled with it.
+2. A deity: any of the ten it lists, with the Morality each favours as a guide, or none (<kbd>RETURN</kbd> alone).
+3. An occupation: one of those the character's class and sex allow (a serf can be a ratter, but only a noble a
+   knight), or one of your own, made by spending 11 points on its skills.
+4. Five more points to spend on skills, and a name.
+
+Last of all it rolls the family's wealth, and the tongues the character speaks and the scripts it writes, and it
+writes the character to a file, *name*`.hm`. The file is text, a line for each fact, for a game to read: `att str 5`
+is a Strength of 5, `ml cli 30` a skill (Climbing) at 30, and lines such as `name`, `occupation` and `wealth` say
+the rest.
+
+```text
+hmchar [-s seed] [-o file] [-q] [-p species] [-c occupation] [-u culture]
+```
+
+| Option | What it does |
+|---|---|
+| `-s` *seed* | Rolls from the number *seed*, so the same seed makes the same character every time |
+| `-o` *file* | Writes the character to *file*, not to *name*`.hm` in the current directory |
+| `-q` | Asks nothing: keeps the first roll, takes no deity, chooses an occupation and spends the points at random, and makes up a name |
+| `-p` *species* | The species, not rolled: `human`, `elf` or `dwarf` (the first letter is enough) |
+| `-c` *occupation* | This occupation (its name, or the start of it), whatever the character's class or sex |
+| `-u` *culture* | A human's culture, not rolled: `feudal`, `imperial`, `viking` or `tribal` |
+
+The same program is there in HyForth and in hylang, `hmchar.fs` and `hmchar.hl`, with the same questions, options
+and file. Go to the directory and run whichever you like: `cd /sd/0/games`, then `hmchar -q`, `hmchar.fs -q` or
+`hmchar.hl -q`. From the same seed, `hmchar.fs` makes the same character as `hmchar`; `hmchar.hl` rolls its own.
+What they share is in `/sd/0/games/lib/hmchar`: the list of occupations, `occupations.txt`, which is text to read.
+(The other files in `/sd/0/games` are a game's own, which this book doesn't cover.)
+
+**Races.** `/sd/0/bench` holds **benchmarks**: programs that do the same work in each language and time it, to see
+which is quickest. `mandel.bas`, `mandel.fs` and `mandel.hl` draw the same picture, a Mandelbrot set made of
+letters, with whole numbers; `mandel-ex.bas`, `mandel-ex.fs` and `mandel-ex.hl` draw it again with exact numbers
+(Chapter 18), which takes longer. Run one with its language: `basic /sd/0/bench/mandel.bas`, `forth
+/sd/0/bench/mandel.fs` or `hylang /sd/0/bench/mandel.hl`, and wait: each says how many seconds it took. `bench.bas`,
+`bench.fs` and `bench.hl` time twenty smaller jobs each, and `benchasm.bas` the same twenty written in assembly
+language, inside HyBASIC (section 26.12).
+
 ## 6.9 A taste of three languages
 
 The Hydra has three programming languages built in. Part Four teaches each of them properly. Here's the same
@@ -427,11 +471,13 @@ with `;`. This one makes a copy of the number on top (`dup`) and multiplies the 
 Hello, I'm a Hydra!
 ```
 
-**HyBASIC** is the language most home computers of the 1980s had. Type `basic` to start it. Lines that begin with a
-number are kept as a program, `RUN` runs it, and `SYSTEM` goes back to the shell:
+**HyBASIC** is the language most home computers of the 1980s had. Type `basic` to start it: it says its name, and
+then shows its prompt, `>`. Lines that begin with a number are kept as a program, `RUN` runs it, and `SYSTEM` goes
+back to the shell:
 
 ```session
 /> basic
+HyBASIC (QuickBASIC's kind), BYE to end
 > 10 FOR I = 1 TO 5
 > 20 PRINT I; "squared is"; I * I
 > 30 NEXT I

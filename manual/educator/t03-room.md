@@ -17,7 +17,7 @@ class sees thirty emulators: they stop being a web page, and become *copies of t
 
 ### Getting it onto every computer
 
-The web emulator is one file, `hydra-16.html`, of about a megabyte. It needs no installation, no network, no
+The web emulator is one file, `hydra-16.html`, of about 2.5 megabytes. It needs no installation, no network, no
 account and no plug-in: any browser of the last few years will run it straight from a disk.
 
 1. Take it from the project's `reborn/bin` folder (on its GitHub page: open `reborn/bin/hydra-16.html`, then

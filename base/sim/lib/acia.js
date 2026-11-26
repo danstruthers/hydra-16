@@ -17,7 +17,7 @@
 'use strict';
 
 const XON = 0x11, XOFF = 0x13;
-const PROMPT_LAG = +(process.env.SIM_PROMPT_LAG || 0);    // (A line's first key this many cycles later after its prompt: the
+const PROMPT_LAG = +(typeof process === 'object' && process.env.SIM_PROMPT_LAG || 0);   // (A line's first key this many cycles later after its prompt: the
                                                            //   phase of a line against the background's work, sim/tools/lineprof.js's sweeps)
 
 // The rates (the control register's low 4 bits: 0 = the external clock / 16), named for 1.8432 MHz; the ACIA's

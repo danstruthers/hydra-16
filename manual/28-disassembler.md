@@ -371,13 +371,13 @@ lib disasm
 
 ```session indented
 /> hex f800 4 disasm decimal
- F800  4C 97 EC  jmp $EC97
- F803  4C D0 EC  jmp $ECD0
- F806  4C F0 EF  jmp $EFF0
- F809  4C 4B EC  jmp $EC4B
+ F800  4C C2 EF  jmp $EFC2
+ F803  4C C8 F2  jmp $F2C8
+ F806  4C CE F2  jmp $F2CE
+ F809  4C 76 EF  jmp $EF76
 /> hex f950 2 disasm decimal
- F950  4C 61 E2  jmp $E261
- F953  4C 06 E3  jmp $E306
+ F950  4C 7B E2  jmp $E27B
+ F953  4C 3F E3  jmp $E33F
 ```
 
 Each system call's address holds a `jmp` to the code that does it, in the kernel's ROM. Programs call the jump

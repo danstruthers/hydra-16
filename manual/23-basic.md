@@ -12,11 +12,12 @@ written clearly. And it has the Hydra's numbers.
 
 ## 23.1 Starting HyBASIC
 
-Type `basic`. HyBASIC's prompt is `>`. A line typed without a number is done at once (**direct mode**); `SYSTEM` (or
-`BYE`) leaves HyBASIC.
+Type `basic`. HyBASIC says who it is, and how to leave it, in a line of its own; then comes its prompt, `>`. A line
+typed without a number is done at once (**direct mode**); `SYSTEM` (or `BYE`) leaves HyBASIC.
 
 ```session
 /> basic
+HyBASIC (QuickBASIC's kind), BYE to end
 > PRINT "Hello, world!"
 Hello, world!
 > PRINT 2 + 3

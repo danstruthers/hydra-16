@@ -39,10 +39,12 @@ This chapter is its reference: every statement and function.
 
 | Typed at the shell's prompt | What runs |
 | :--- | :--- |
-| `basic` | BASIC at the console: its prompt, `> ` |
+| `basic` | BASIC at the console: its banner, `HyBASIC (QuickBASIC's kind), BYE to end`, then its prompt, `> ` |
 | `basic prog.bas a b` | A program run, then BASIC ends (its status: `END n`'s, or 1 after an error).  A file whose first line is `#!/bin/basic` runs by its name too (`./prog.bas`); `ARG$(1)` is `a` |
 | `basic <prog.bas` | The file's lines as if typed at the prompt, quietly; its end ends BASIC |
-| `basic -l` | BASIC as a login shell: its namespace made, `/lib/basic/profile.bas` run, then its prompt (`/> `) |
+| `basic -l` | BASIC as a login shell: its namespace made, `/lib/basic/profile.bas` run, then its banner and its prompt (`/> `) |
+
+The banner is the console's alone: a program run, or lines from a file or a pipe, have none.
 
 `SYSTEM` (or `BYE`) ends BASIC, at the prompt or in a program (`SYSTEM n`: its status n); at the shell, `exit` too.
 
@@ -502,7 +504,10 @@ runs `/lib/basic/profile.bas` before its first prompt (a card's or the RAM disk'
   text, its symbols, its line table, its `DATA` and the heap are in the task's RAM banks, through a table of logical
   banks taken as they're wanted.
 * **Numbers** are the shared `numbers` and `math` libraries', called with `XCALL`: the same as hylang's, HyForth's
-  and C's.
+  and C's.  Some of the arithmetic BASIC does itself, with the same results: on integers of 32 bits, `+`, `-`, a
+  product that fits 32 bits, `\`, `MOD`, a `/` that divides exactly, and `FIX(a / b)` and `INT(a / b)` (no fraction
+  made); on small fixed decimals (whose digits fit 32 bits), `+`, `-`, `*` and the comparisons.  An operand in the heap
+  is passed to the numbers library's `ARITH` where it lies, not copied first.
 * **Inline assembly** is the asm library's assembler, the one `as` runs, given the blocks a line at a time.
 * **How fast**: over twenty benchmarks, 7.2 times HyForth's time and 3.2 times hylang's ([how fast](README.md#how-fast)).
   The first BASIC the Hydra had (Microsoft's, by way of EhyBASIC) was some 44 times HyForth's.

@@ -55,7 +55,7 @@ What the system has.
 
 ### ERRSTR
 
-`$F803`.
+`$F803`, a far call (its routine on another BIOS page).
 
 | | |
 | :-- | :-- |

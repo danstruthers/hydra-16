@@ -226,7 +226,7 @@ RAM modules: 03
 /> ps
 task  state   parent     cpu group  name
    0  ready   -          1.5     0  kernel
-   1  ready   -          0.5     1  forth
+   1  ready   -          0.4     1  forth
   12  idle    -          0.0    12  snd
   13  idle    -          0.1    13  kdev
   14  idle    -          1.4    14  storage
@@ -257,7 +257,7 @@ ps
 /> ps
 task  state   parent     cpu group  name
    0  ready   -          2.0     0  kernel
-   1  ready   -          0.5     1  forth
+   1  ready   -          0.4     1  forth
    2  sleep    1         0.0     2  sleep
   12  idle    -          0.0    12  snd
   13  idle    -          0.1    13  kdev
@@ -267,7 +267,7 @@ task  state   parent     cpu group  name
 /> ps
 task  state   parent     cpu group  name
    0  ready   -          3.6     0  kernel
-   1  ready   -          0.7     1  forth
+   1  ready   -          0.6     1  forth
   12  idle    -          0.0    12  snd
   13  idle    -          0.1    13  kdev
   14  idle    -          1.6    14  storage
@@ -302,7 +302,7 @@ shared  1024 KB, 512 KB in segments (1), 512 KB free
 6. A timer in the VIA interrupts the processor 200 times a second. On each tick, the kernel can stop the task
    that's running and give another its turn, and it counts the time.
 
-**Challenge.** `mods | wc -l` says 16: a heading, and fifteen modules. `forth` is in 1 bank (bank 31), `basic` in
+**Challenge.** `mods | wc -l` says 18: a heading, and seventeen modules. `forth` is in 1 bank (bank 31), `basic` in
 5 (banks 9 to 13), and `hylang` in 8 (banks 14 to 21). hylang is by far the biggest language to *implement*, and
 Forth the smallest: one reason Forth was so popular on small machines.
 
@@ -560,7 +560,7 @@ a length of 0.
 
 ```session
 /> ls -l /rom
---r--r--r-- fx     2141 2000-01-01 00:00 README
+--r--r--r-- fx     2624 2000-01-01 00:00 README
 d-r--r--r-- fx        0 2000-01-01 00:00 bin
 d-r--r--r-- fx        0 2000-01-01 00:00 doc
 d-r--r--r-- fx        0 2000-01-01 00:00 lib
@@ -572,8 +572,8 @@ d-r--r--r-- fx        0 2000-01-01 00:00 songs
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    15440 KB    HYDRA-16
-x     rom    735 KB      1 KB        ROM
+0     sdhc   16380 KB    14536 KB    HYDRA-16
+x     rom    735 KB      2 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
