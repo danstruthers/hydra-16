@@ -36,7 +36,12 @@ merged:
 ## The rule-level questions
 
 - Q1-Q4 were answered on 2026-11-24 (DECISIONS.md, "The rule-level round"); their rules are in WORLD-MODEL.md (P6, S1, section 7).
-- Q5 was answered on 2026-11-25 (DECISIONS.md, "The second rule-level round"); its rule is in WORLD-MODEL.md's P1. No rule-level question is open.
+- Q5 was answered on 2026-11-25 (DECISIONS.md, "The second rule-level round"); its rule is in WORLD-MODEL.md's P1.
+- **Q6. A kind's own body against an act row's hands and tool** (par1, built/2026-11-26-par1.md section 8). acts.txt's
+  dig row wants two hands and a digging tool; kinds.txt's burrowers (ways d) dig with their claws and no tool. The rule
+  proposed: "an act row's hands and tool are a body's means, and a kind's own means (claws for digging) stand for
+  them". It settles a burrower's dig, and any act a kind does by its own body. par2 records today's behaviour against
+  it in parityknown.txt.
 
 ## Engineering backlog
 
