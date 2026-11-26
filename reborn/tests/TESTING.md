@@ -104,8 +104,11 @@ without stopping, and lists them all after the tests; `GUARDS_FLAGS=N` keeps onl
 stacks, 8 load). dq0guards makes each guard fire on purpose.
 
 **What fails the suite, and what's a trend** (the user's, 2026-11-17). The suite fails on the user's targets (D17,
-rethought 2026-11-17: games/dq0/built/2026-11-17-d17.md), the RAM floors (the build's) and a silent start. The
-targets, at 115,200 baud and 3.58 MHz (`tests/lib/trends.js`'s `D17`):
+rethought 2026-11-17: games/dq0/built/2026-11-17-d17.md), the RAM floors (the build's) and a silent start; and, as
+every test does, on a budget with a `max:` (the system's, the languages' and the other suites' budgets, and any of the
+game's not marked `trend: true`) and on the longest stretch with interrupts off past 200 cycles (`IRQ_OFF_MAX`,
+`tests/lib/common.js`; `../base/sim/test.js`). The targets, at 115,200 baud and 3.58 MHz (`tests/lib/trends.js`'s
+`D17`):
 
 - **A command's first letter** within a fifth of a second of its Enter, 720,000 cycles: every command, a look and
   the map as any other.
@@ -119,7 +122,8 @@ pattern, and hold the median of the three (the background's work falls where it 
 the rest hold their one run. A line is typed only once the character's free (dq0Timer's check of the UI's `busy`). No
 measure over its target is let off, by a list or by its trend.
 
-Every other cycle measure is a trend, kept in `tests/trends.json`: a rise of more than 5% over it is noted in the
+The trends are a budget marked `trend: true` and a measure a test keeps with `trends.js`'s `trend` (the game's
+timings), kept in `tests/trends.json`: a rise of more than 5% over it is noted in the
 test's report and after the tests, never failed. A target's measure is a trend too. After the tests, the summary lists
 the trends that rose, each target's measure over it (failed), and each past 90% of it (the headroom rule).
 
