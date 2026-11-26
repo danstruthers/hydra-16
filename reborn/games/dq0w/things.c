@@ -2624,13 +2624,22 @@ unsigned char __fastcall__ handout (const struct msg* m);  /* (Part empty's: wem
 ** changed, a look in the new light, I_LIGHT; else a quiet wait); a lot changed over, a door hung, a thing dragged or
 ** shoved (not tasted, nor a pull's step back, the UI's I_STEP), a thing filled, shut, hidden or tied: a quiet wait
 ** (ANS_WAIT), a timed work's its long task (its kind the reply's qty, its thing's kind its item; its end, IO_DONE's, the
-** reach's steps to come, a tenth); was the light it carried before.  The reply's kind | IO_SPENT: the UI's to wait for its E_READY */
+** reach's steps to come, a tenth); a step of the reach begun (the reply's IO_STEP), its time a wait, its long task the
+** step's kind (engaged, the round's action: none), the UI's I_WAIT till the one-path plan's step 2 (2026-11-26, main.c's
+** step_go); was the light it carried before.  The reply's kind | IO_SPENT: the UI's to wait for its E_READY */
 static void __fastcall__ ans_plan (unsigned char k, unsigned char was)
 {
     unsigned t = HUB->ireq.x;
-    unsigned char r = HUB->ireq.result, w = 0, op = k;
+    unsigned char r = HUB->ireq.result, w = 0, op = k, n = HUB->ireq.item;
 
-    if (r == IR_FUMBLED && k == IO_GET) {
+    if (HUB->ireq.kind == IO_STEP) {
+        op = ANS_WAIT;
+        if (HUB->ireq.y & 2) {
+            n = 0;                              /* (Engaged: the round's action, no long task for a blow to stop) */
+        } else {
+            w = HUB->ireq.qty & ~SM_ALL;        /* (Its long task the verb: SM_* its words' alone) */
+        }
+    } else if (r == IR_FUMBLED && k == IO_GET) {
         t = HUB->round;                         /* (Engaged, a grope failed: the round wasted) */
         op = ANS_WAIT;
     } else if (r != IR_OK) {
@@ -2639,9 +2648,15 @@ static void __fastcall__ ans_plan (unsigned char k, unsigned char was)
         t = TAKE_T;                             /* (Taken up, thrown: two seconds) */
     } else if (k == IO_DROP) {
         t = 1;                                  /* (Let fall: its reach the world's, owed) */
+    } else if (k == IO_INSIDE) {
+        t = LOOK_IN_T;                          /* (Looked into, onto) */
+        op = ANS_WAIT;
     } else if (k == IO_SWAP || k == IO_BUILD || k == IO_DRAG) {
-        if ((k == IO_SWAP && !t) || (k == IO_DRAG && (iq.to == DG_TASTE || (iq.to == DG_PULL && HUB->ireq.y != 0xFF)))) {
-            return;                             /* (Nothing changed over; a taste, the UI's; a pull's step back) */
+        if ((k == IO_SWAP && !t) || (k == IO_DRAG && iq.to == DG_PULL && HUB->ireq.y != 0xFF)) {
+            return;                             /* (Nothing changed over; a pull's step back) */
+        }
+        if (k == IO_DRAG && iq.to == DG_TASTE) {
+            t = TASTE_T;                        /* (A sip: tasted) */
         }
         op = ANS_WAIT;
     } else if (k == IO_FILL || k == IO_SHUT || k == IO_HIDE) {
@@ -2659,7 +2674,7 @@ static void __fastcall__ ans_plan (unsigned char k, unsigned char was)
     }
     ans_op = op;
     ans_t = t;
-    ans_w2 = I_WAIT_W2 (w, (unsigned char) HUB->ireq.item, 1);
+    ans_w2 = I_WAIT_W2 (w, n, 1);
     ans_was = was;
     HUB->ireq.kind |= IO_SPENT;
 }

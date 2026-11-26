@@ -313,10 +313,8 @@ static void do_taste (void)
         return;
     }
     HUB->ireq.to = DG_TASTE;
-    if (HUB->pc_wet && !strcmp (cmd.obj.word, "water")) {
-        k = c = KI_WATER;                       /* (The water it stands in: still, the flux's, feed.c's) */
-        f = (unsigned char) (HUB->pc_wet - 1) < 0x7F;
-    } else if (things (IO_DRAG, cmd.obj.word) == IR_OK) {
+    if (things (IO_DRAG, cmd.obj.word) == IR_OK) {   /* (The water it stands in, still or running, the world's too:
+                                                **   wdrag.c's; its three seconds the world's, spent as it answered) */
         k = HUB->ireq.x;
         c = HUB->ireq.y;
         f = HUB->ireq.qty;
@@ -356,7 +354,6 @@ static void do_taste (void)
         s = "It tastes of nothing you'd care to eat.";
     }
     sayf ("\nYou taste the %s. %s", cmd.obj.word, s);   /* (Its answer names its thing: the sweeps') */
-    intend2 (I_WAIT, 30, I_WAIT_W2 (0, 0, 1));
 }
 
 /* VB_BUILD (H_PUSH's row): a broken door ahead hung again, a passage ahead walled up (the verb's aux, BD_*: "hang the
@@ -466,8 +463,7 @@ unsigned char __fastcall__ o_things_work (unsigned char h)
         if (action == IR_NONE) {
             say_no (A_SEE_NO, cmd.obj.word);
         } else if (action == IR_OK) {           /* (IR_NO: a step of the reach first, part reach_steps's) */
-            msg (lb);
-            intend2 (I_WAIT, 30, I_WAIT_W2 (0, 0, 1));   /* (A look's three seconds) */
+            msg (lb);                           /* (A look's three seconds the world's, spent as it answered) */
         }
         break;
     case H_TIE:                                 /* (A rope's: the things', wrope.c's, IO_HIDE's shape; a sack's tie, as it's

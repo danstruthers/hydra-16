@@ -1851,7 +1851,7 @@ unsigned char s_hold_first (void)
     }
     r = things (IO_HOLD | IO_STEPS | IO_GO, hold_w);
     HUB->ireq.sel = s;
-    if (HUB->ireq.kind == IO_STEP || r == IR_GONE) {
+    if ((HUB->ireq.kind & ~IO_SPENT) == IO_STEP || r == IR_GONE) {
         return 0;                               /* (A step of the reach first, HOUSE.md's: the blow asked again after it, hold_w
                                                 **   still said; 2026-11-04; out of reach, walked over to it first, the
                                                 **   one path for things) */
@@ -2172,7 +2172,7 @@ unsigned char __fastcall__ things (unsigned char op, const char* name)
                                                 **   come, as an intent sent; the one-path plan's step 1) */
         t_prompt (0);
     }
-    if (q->kind == IO_STEP) {
+    if ((q->kind & ~IO_SPENT) == IO_STEP) {
         step_go ();                             /* (A step of the reach begun, HOUSE.md's: part reach_steps's) */
     }
     op = q->result;
@@ -2611,10 +2611,8 @@ again:
     HUB->ireq.sel = cmd.obj.sel | cmd.obj.n << 4;  /* (Which of several, how many: the things' requests', the */
     HUB->ireq.osel = cmd.other.sel | cmd.other.n << 4;  /*   world's to choose, slice 4.1's: "the second sack") */
     HUB->ireq.count = cmd.flags & CF_HALF ? CT_HALF : cmd.obj.sel == SL_ALL ? CT_ALL : cmd.n;
-    if ((d = puzzle (&cmd)) != Q_NONE) {        /* (The theme's puzzle's: theme.c) */
-        if (d >= Q_DONE) {
-            intend2 (I_WAIT, 50, I_WAIT_W2 (0, 0, 1));   /* (Its time: the way out opened the world's already) */
-        }
+    if (puzzle (&cmd) != Q_NONE) {              /* (The theme's puzzle's: theme.c; a rule done, its time the world's,
+                                                **   spent as it answered: wgame.c's) */
         return;
     }
     h = verb_row (cmd.action);                  /* (Its row of the dispatch table: its handler, the kinds it takes, times
@@ -2732,20 +2730,19 @@ void __fastcall__ s_between (unsigned char given)
 #pragma rodata-name (pop)
 
 /* A step of the reach begun by the world (the reply's IO_STEP, HOUSE.md's reach, the user's, 2026-11-02: each its words, its
-** time, its grope): its first words, its long task (I_WAIT's kind, its bar, its stop), the command kept and asked
-** again as it's up (reach 5: the world's done the step's change at its end, lwork's); qty 0, a grope failed,
-** the things' words the caller's, the round wasted */
+** time, its grope): its first words, the command kept and asked again as it's up (reach 5: the world's done the step's
+** change at its end, lwork's); qty 0, a grope failed, the things' words the caller's, the round wasted.  Its time and its
+** long task (its bar, its stop) the world's, spent as it answered (things.c's ans_plan: the one-path plan's step 2,
+** 2026-11-26; the UI's I_WAIT before) */
 void s_step_go (void)
 {
     unsigned char k, n;
-    unsigned t;
 
     hub_map (UI_BANK);
     memcpy (&UIREC->kept, &cmd, sizeof cmd);
     hub_map (0);
     k = HUB->ireq.qty;
     n = HUB->ireq.item;
-    t = HUB->ireq.x;
     what_hi = n & 0x80;
     step_aw = HUB->ireq.plural <= AW_EMPTY ? HUB->ireq.plural : 0;                 /* (Its thing told apart, AW_*: s_reach_said's) */
     took = 0;                                   /* (Its line under way: the next line held may stop a fight in its turn) */
@@ -2775,12 +2772,7 @@ void s_step_go (void)
             step_n = n | 0x80;
         }
     }
-    if (HUB->ireq.y & 2) {
-        intend2 (I_WAIT, t, I_WAIT_W2 (0, 0, 1));   /* (Engaged: the round's action, a blow no stop of it) */
-        return;
-    }
-    intend2 (I_WAIT, t, I_WAIT_W2 (k & ~SM_ALL, n, 1));   /* (Its long task the verb: SM_* its words' alone) */
-    if (k == SV_BLOWDARK) {
+    if (k == SV_BLOWDARK && !(HUB->ireq.y & 2)) {
         intend2 (I_ASK, TE_ASK_HEARD, 0);       /* (Asked: "no" stops it, the torch still lit) */
     }
 }
@@ -3271,7 +3263,7 @@ int main (int argc, char* argv[])
             cq_post (t_next ());                /* (The command parser at work on it at once, while the events and
                                                 **   the status line are seen to: not after them, 2026-10-30) */
         }
-        HUB->ui_keys = inn ? kseq : t_next () != 0; /* (Keys still on the line typed, or a line entered held for the
+        HUB->ui_keys = inn ? kseq : (t_next () != 0) << 1;  /* (Keys still on the line typed (odd), or a line entered held for the
                                                 **   character, its first word still to come; else its Enter's ui_cmd now, or none) */
         k = events ();
         heard ();

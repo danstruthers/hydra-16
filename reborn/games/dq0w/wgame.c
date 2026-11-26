@@ -221,8 +221,20 @@ unsigned char s_puzzle (void)
             res = HUB->ireq.result == IR_OK ? PZ_DONE : PZ_NO;
         }
     }
+    hub_map (0);
     if (res == PZ_DONE && r != 0xFF) {
         rule_done (r);
+        if (v != TR_READ) {                     /* (Its time the world's, spent as the reply's gone, after what the put's
+                                                **   light rule says: the UI's wait till the one-path plan's step 2,
+                                                **   2026-11-26; a reading's, read.c's) */
+            if (!ans_op) {
+                ans_op = ANS_WAIT;
+                ans_w2 = I_WAIT_W2 (0, 0, 1);
+            }
+            ans_t = PUZZLE_T;
+            hub_map (0);
+            HUB->ireq.kind |= IO_SPENT;
+        }
     }
     hub_map (0);
     HUB->ireq.result = res;

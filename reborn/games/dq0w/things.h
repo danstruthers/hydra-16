@@ -285,6 +285,9 @@ extern unsigned char ans_op, ans_was;          /* (dq0w.c's: the time a deed ans
                                                 **   reply's gone: things.c's ans_plan, wgame.c's take_up) */
 extern unsigned ans_t, ans_w2;
 #define TAKE_T          20                      /* (A thing taken up's time, thrown's: ans_plan's, take_up's) */
+#define LOOK_IN_T       30                      /* (A look into a thing, onto it; a taste: three seconds; a puzzle's rule */
+#define TASTE_T         30                      /*   done, five: the world's to spend, the UI's waits till the one-path */
+#define PUZZLE_T        50                      /*   plan's step 2, 2026-11-26: ans_plan's, wgame.c's puzzle) */
 #define ANS_WAIT        0x7F                    /* (ans_op's: a quiet wait, I_WAIT's w2 ans_w2; else the deed's kind, the
                                                 **   light rule's; | ANS_SEE, looked about first) */
 #define ANS_SEE         0x80
