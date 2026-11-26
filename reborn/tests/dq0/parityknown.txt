@@ -92,3 +92,14 @@ digfound      beast  test                           11  a burrower's claws at a 
 dug           beast  noise,refusal,test             11  a burrower clears rubble with its claws (soil, the house's claws' rate: rf/dig.c), heard as an actor's dig is, though the dig row wants two hands and a digging tool: today's behaviour, not refused; waits on the user's rule for a kind's own means (OPEN.md, par1's question 1), which makes this cell the same or a refusal
 dig           beast  test                           11  a burrower's claws at the rock (sandstone): refused, as digfound's (the referee asked at each try, RS_DIG_QUERY); waits on the same rule
 roof          beast  test                           11  a burrower's claws at shale ("too hard for them": rf/dig.c): refused, as dig's; waits on the same rule
+
+# ---- A flight (dq0parflight, par2: dq0w.c's s_climb, the character's "d"; wflight.c's s_den_flight, an actor's I_CLIMB)
+flight        folk   noise                          6  the same flight, the same time by each actor's own step (FLIGHT_T's form: a stairway down, 52 feet, half a step a foot) and the same end; an actor's coming out told at the flight row's 2 (E_DEN DE_MOVED), the character's crossing no noise of its own (the senses' busy noise, a walk's: as search's, dq0parsearch)
+flight        beast  noise                          6  as folk's
+flight        ally   noise                          6  as folk's
+
+# ---- A helpless body (dq0parrob, par2: a cloak taken from a body, things.c's and wtake.c's take; the character robbing a
+# bandit senseless, the minds' SW_ROB and SW_FILCH, the world's FE_ROBBED; an actor robbing the character senseless, FE_ROB)
+strip         beast  refusal                        4  a beast takes a cloak from a body in its mouth (FE_TAKE, the strip row's time on the takeout's): the take rule lets a mouth lift it, but the strip row wants two hands
+rob           beast  refusal                        9  a beast robs the character senseless (FE_ROB, s_den_rob): the dagger in its hand and its crowns taken, though the rob row wants two hands; only the minds keep a beast from robbing (kinds.txt's ways r)
+filch         beast  refusal                        9  a beast cuts the senseless character's purse (FE_ROB RB_PURSE): as rob's (the filch row's one hand)
