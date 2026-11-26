@@ -410,16 +410,7 @@ static void __fastcall__ say (unsigned char n);   /* (The catalogue's bank's: it
 /* (named.s's, in assembly since even4's, 2026-11-26: the chooser asks it of every kind in the store) */
 
 
-/* The character's (on it, or in what it carries) */
-unsigned char __fastcall__ on_pc (unsigned i)
-{
-    unsigned j;
-
-    for (j = i; item_at (j)->where == IW_ITEM; j = item_at (j)->x) {         /* (Up to whoever has it) */
-    }
-    return j == rs_pack || (item_at (j)->where == IW_ACTOR && !item_at (j)->x);     /* (A pack off for a handling, at
-                                                **   its feet, its as ever: part reach_steps's) */
-}
+/* (on_pc, the character's thing: tprim.c's, its holder's t_holder's) */
 
 /* ==== Part things: the requests answered, a thing handled (and what the catalogue's bank's code calls on: its stubs) */
 static unsigned pre_n;                          /* (A take's first chosen, take_one's, for s_moved: its number and 1;
@@ -572,26 +563,16 @@ unsigned __fastcall__ s_bulk_in (unsigned x)
     return b;
 }
 
-/* ---- The character's pack, its belt (about's), and where a thing will go */
+/* ---- The character's pack, its belt (about's: t_about's, every actor's), and where a thing will go */
+#define TPRIM_ABOUT                             /* (t_about, this part's own copy: tprim.h's) */
+#include "tprim.h"
 void s_about (void)
 {
-    const struct kind* k;
-    unsigned i = 0;
+    struct about a;
 
-    pack = belt = 0;
-    while ((i = items (i, IN_X | IN_ACTOR, 0)) != 0) {
-        fetch (&rec, i);
-        k = kind_of (rec.kind);
-        if ((rec.flags & I_WORN) && (k->flags & K_CONTAINER) && !pack) {
-            pack = i;
-        }
-        if ((rec.flags & I_WORN) && (k->flags & K_BELT) && !belt) {
-            belt = i;
-        }
-    }
-    if (!pack) {
-        pack = rs_pack;                         /* (Off for this handling, part reach_steps's: its pack still) */
-    }
+    t_about (T_PC, &a);
+    belt = a.belt;
+    pack = a.pack ? a.pack : rs_pack;           /* (Off for this handling, part reach_steps's: its pack still) */
 }
 
 /* The purse coins n go in as they're put away (the user's, 2026-11-17: "coins to the purse"; taken up, stowed, a hand
@@ -3564,9 +3545,7 @@ unsigned char s_bar_hand (void)
 ** why, IR_NO) */
 static unsigned char __fastcall__ put_down_here (unsigned n)
 {
-    struct item* p;
-    unsigned c, x, y;
-    unsigned char sn;
+    unsigned c;
 
     if ((c = s_shut_in (n)) != 0) {
         put ("The ");
@@ -3585,17 +3564,8 @@ static unsigned char __fastcall__ put_down_here (unsigned n)
         ++rsteps;
     }
     hub_map (0);
-    sn = HUB->pc_stratum;
-    x = HUB->pc_x;
-    y = HUB->pc_y;
-    p = item_at (n);
-    p->where = IW_SQUARE;
-    p->sn = sn;
-    p->x = x;
-    p->y = y;
-    p->flags &= ~(I_HELD | I_WORN);
+    t_down (n, HUB->pc_stratum, HUB->pc_x, HUB->pc_y);   /* (At its feet; on a shaft's head it falls: tprim.c's) */
     dropped = n;
-    sky_ask (n);                                /* (On a shaft's head: it falls, part item_pages's) */
     return IR_OK;
 }
 
@@ -4971,13 +4941,7 @@ unsigned char s_gear_words (void)
 ** digging, 2026-11-23) */
 static unsigned char __fastcall__ on_me (unsigned i)
 {
-    unsigned j;
-    const struct item* p;
-
-    for (j = i; item_at (j)->where == IW_ITEM; j = item_at (j)->x) {
-    }
-    p = item_at (j);
-    return wear_did ? p->where == IW_DEN && (p->owner | p->hide << 8) == wear_did : p->where == IW_ACTOR && !p->x;
+    return t_holder (i) == (wear_did ? wear_did : T_PC);
 }
 
 /* A tool worn by a spell of work (the dig's: the referee's choice, by its key), by; its name in the request (the
@@ -7591,22 +7555,9 @@ static unsigned __fastcall__ row_t (unsigned char ac)
 ** with its hands full, "drop backpack" not): the pack, a cloak, a helm, a belt, a ring alike.  Its time the doff's */
 unsigned char __fastcall__ s_doff_feet (unsigned n)
 {
-    struct item* p;
-    unsigned x, y;
-    unsigned char sn;
-
     hub_map (0);
-    sn = HUB->pc_stratum;
-    x = HUB->pc_x;
-    y = HUB->pc_y;
-    p = item_at (n);
-    p->where = IW_SQUARE;
-    p->sn = sn;
-    p->x = x;
-    p->y = y;
-    p->flags &= ~(I_HELD | I_WORN);
+    t_down (n, HUB->pc_stratum, HUB->pc_x, HUB->pc_y);   /* (At its feet; on a shaft's head it falls: tprim.c's) */
     dropped = n;
-    sky_ask (n);                                /* (On a shaft's head: it falls, part item_pages's) */
     text_new ();
     say48 (SA_DOFF_FEET, kind_of (item_kind (n))->name, "");
     took = row_t (AC_DOFF);

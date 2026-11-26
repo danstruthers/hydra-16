@@ -280,3 +280,5 @@ enum { WH_LIST, WH_LOOK, WH_DEN, WH_THEY };    /* (The inventory's ", on your le
                                                 **   a person's " on their left hand", the user's, 2026-11-17) */
 unsigned char worn_which (void);                /* ("Take off the ring", worn in two places or more: IR_WHICH, asked by
                                                 **   place; else 0) */
+
+#include "tprim.h"                              /* (The things' primitives: who holds a thing, one let lie, the one-path plan's) */

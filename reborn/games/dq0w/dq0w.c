@@ -242,6 +242,17 @@ static void __fastcall__ busy (unsigned long t)
     late = 0;
 }
 
+/* The time actor who spends, t tenths (the one-path plan's envelope, one-path.md's 3.3: one spend for every actor):
+** who 0 the character, busy's; else body bd (its entry plus 1), its ready on */
+void __fastcall__ spend (unsigned char who, unsigned long t)
+{
+    if (who) {
+        bd.ready += t;
+    } else {
+        busy (t);
+    }
+}
+
 static void __fastcall__ bound_for (unsigned x, unsigned y)
 {
     HUB->pc_tx = x;
@@ -1537,7 +1548,7 @@ static unsigned char __fastcall__ climb_go_ (unsigned w)
 ** referee's, strenuous work, HOUSE.md's tiring; a fatigue level more asked of if the next is begun (arrive's: part
 ** 2's since 2026-11-01, the main RAM's room, the tunnellers') */
 static void climb_round_on (void);
-void __fastcall__ spend (unsigned char a, unsigned long t);
+void __fastcall__ exert (unsigned char a, unsigned long t);
 unsigned char __fastcall__ s_climb_on (unsigned how)
 {
     unsigned t = went;
@@ -1550,7 +1561,7 @@ unsigned char __fastcall__ s_climb_on (unsigned how)
     } else {
         climb_round_on ();
     }
-    spend (GA_WORK, t);
+    exert (GA_WORK, t);
     if (!pc_tired) {                            /* (A dig's own question first: nothing to show) */
         pc_tired = wres && move.on ? TE_ASK_TIRED : 0;
     }
@@ -2536,7 +2547,7 @@ void __fastcall__ s_climb (unsigned char d)
     feet = abs (STRATUM (sn_).datum - STRATUM (lk->to).datum);
     t += FLIGHT_T (lk->kind, stept, feet, d == DIR_UP);
     if (lk->kind >= O_RAMP_UP && d == DIR_UP) {
-        spend (GA_WORK, FLIGHT_WORK (stept, feet));
+        exert (GA_WORK, FLIGHT_WORK (stept, feet));
         hub_map (0);
     }
     if (jump && lk->kind == O_SHAFT_DOWN) {     /* (Jumped down the shaft: a fall to its foot, told as fallen) */
@@ -2575,7 +2586,7 @@ unsigned char s_toward_middle (void)
 
 /* Time spent (RS_EXERT: the referee's fatigue, by the pace; GA_WORK, at strenuous work; GA_REST, standing still), t
 ** tenths: wres 1 if it tired the character a level more */
-void __fastcall__ spend (unsigned char a, unsigned long t)
+void __fastcall__ exert (unsigned char a, unsigned long t)
 {
     do {                                        /* (A long rest's in pieces: RS_EXERT's w1 sixteen bits) */
         ww1 = t > LONG_T ? LONG_T : (unsigned) t;
@@ -2614,7 +2625,7 @@ unsigned char s_arrive_a (void)
         climb_on (how);                         /* (A spell of digging done, a round of climbing: part climb's) */
         return 1;
     }
-    spend (pace_, went > pspent ? went - pspent : 0);    /* (As it begins, or carries on: none; a walk's, what's
+    exert (pace_, went > pspent ? went - pspent : 0);    /* (As it begins, or carries on: none; a walk's, what's
                                                 **   left of it) */
     pspent = 0;
     sn_ = move.sn;
@@ -4792,7 +4803,7 @@ unsigned char s_batter_on (void)
     } else {                                    /* (A blow struck: strenuous work, HOUSE.md's tiring; a fatigue level
                                                 **   more asked of if more are to come; a bare part's blow stopped
                                                 **   short of hurting it asked of first, once a door) */
-        spend (GA_WORK, BLOW_T);
+        exert (GA_WORK, BLOW_T);
         pc_tired = wk.ask ? TE_ASK_SHORT : wres && wk.what == W_BLOW ? TE_ASK_TIRED : 0;
         wk.ask = 0;
     }
@@ -4904,7 +4915,7 @@ static void __fastcall__ stop (unsigned char why)
     hub_map (0);
     if (move.on) {                              /* (Work in place given up, a spell of digging: the part of it done
                                                 **   strenuous work all the same, the referee's; free_at its end) */
-        spend (GA_WORK, went - ((unsigned) free_at - (unsigned) HUB->now));
+        exert (GA_WORK, went - ((unsigned) free_at - (unsigned) HUB->now));
     }
     move.on = 0;                                /* (A spell of digging given up, or a wait cut short) */
     if (HUB->pc_task.kind != LT_FIGHT) {
@@ -5054,7 +5065,7 @@ static unsigned char __fastcall__ beat (unsigned x, unsigned y, unsigned char h)
                                                 **   fallen since the last beat: an incline, slice 4.10's) */
             b = dz > 0 ? WB_UP : WB_DOWN;
             if (dz > 0) {
-                spend (GA_WORK, pst << 1);      /* (Its climb, 4 feet told at a time: half a step a foot strenuous
+                exert (GA_WORK, pst << 1);      /* (Its climb, 4 feet told at a time: half a step a foot strenuous
                                                 **   work, HOUSE.md's moving and tiring) */
             }
         } else if (++pquiet >= 6) {
@@ -5171,7 +5182,7 @@ void s_step_on (void)
             }
             hub_map (0);
             t = (unsigned) (HUB->now - pt0);    /* (Its exertion so far the referee's: a fatigue level more, asked) */
-            spend (pace_, t - pspent);
+            exert (pace_, t - pspent);
             pspent = t;
             if (wres) {
                 ask (TE_ASK_TIRED);
@@ -5861,7 +5872,7 @@ static unsigned __fastcall__ wade_t (unsigned step)
         r = &HUB->slot[SLOT_WORLD];             /* (Its reply's w1 its squares, w2 its breath: the slot's still) */
         sq = RS_TEST_SQUARES (*r) > 60 ? 60 : (unsigned char) RS_TEST_SQUARES (*r);
         HUB->pc_breath = RS_TEST_BREATH (*r) > 255 ? 255 : (unsigned char) RS_TEST_BREATH (*r);
-        spend (GA_WORK, sq ? 600 : 1800);       /* (A minute's strenuous work; under, three times the book's) */
+        exert (GA_WORK, sq ? 600 : 1800);       /* (A minute's strenuous work; under, three times the book's) */
         hub_map (0);
         HUB->pc_swat = (unsigned) HUB->now + 600;
         if (!sq) {                              /* (It sinks: under for the minute, the book's) */
@@ -5909,7 +5920,7 @@ void __fastcall__ s_swim_still (unsigned char dive)
         body_ask ();
         return;
     }
-    spend (GA_WORK, 1200);
+    exert (GA_WORK, 1200);
     hub_map (0);
     event (E_BEAT, 0, WB_UNDER | 0x100);
 }
@@ -6216,7 +6227,7 @@ static void __fastcall__ fight_blow (unsigned char k)
         return;
     }
     busy (HUB->round);
-    spend (GA_WORK, HUB->round);                /* (A round of fighting strenuous work: the user's, 2026-10-21, the
+    exert (GA_WORK, HUB->round);                /* (A round of fighting strenuous work: the user's, 2026-10-21, the
                                                 **   book's second variant, a level each five minutes of it) */
     ftired |= wres;
     hub_map (0);
@@ -6624,7 +6635,7 @@ void __fastcall__ s_passed (const struct msg* m)
         t = I_WAIT_TENTHS (*m);                 /* (A wait of less than a round said) */
     }
     free_at += t;
-    spend (GA_WORK, t);
+    exert (GA_WORK, t);
     hub_map (0);
 }
 
@@ -6863,7 +6874,7 @@ void s_rest_go (void)
 {
     if (HUB->pc_task.kind == LT_SLEEP && HUB->now >= HUB->pc_ready && !HUB->pc_task.asking) {
         HUB->pc_task.kind = LT_NONE;            /* (Woken, its eyes open: what it sees now, what's come told) */
-        spend (GA_REST, 0);
+        exert (GA_REST, 0);
         looked (0);
         if (HUB->look.ch) {
             view (V_STIR);
@@ -6871,7 +6882,7 @@ void s_rest_go (void)
         hub_map (0);
     }
     if (HUB->now > free_at) {
-        spend (HUB->pc_pos & ~POS_CROUCHED ? GA_REST : GA_STOOD, HUB->now - free_at);
+        exert (HUB->pc_pos & ~POS_CROUCHED ? GA_REST : GA_STOOD, HUB->now - free_at);
         hub_map (0);
         free_at = HUB->now;
     }
@@ -6948,7 +6959,7 @@ void __fastcall__ s_intent_few (struct msg* m)
     switch (m->kind) {
     case I_WAIT:                                /* (w1 tenths, or minutes, WA_MIN's: a long wait's, a sleep's) */
         t = I_WAIT_HOW (*m) & WA_MIN ? (unsigned long) I_WAIT_TENTHS (*m) * 600 : I_WAIT_TENTHS (*m) ? I_WAIT_TENTHS (*m) : HUB->round;
-        busy (t);
+        spend (0, t);
         if (I_WAIT_HOW (*m) & (WA_TREAD | WA_DIVE)) {
             swim_still (I_WAIT_HOW (*m) & WA_DIVE);   /* (Treading water, a dive: part water's, 2026-11-10) */
             hub_map (0);
@@ -6977,7 +6988,7 @@ void __fastcall__ s_intent_few (struct msg* m)
             if (HUB->pc_task.kind == LT_SLEEP) {
                 npools &= ~PC_WOKE;             /* (A sleeper till it's struck: K11's, wfight.c's) */
                 looked (0);                     /* (Its eyes shut: the senses' look sees nothing as it sleeps, HOUSE.md's) */
-                spend (GA_REST, 0);             /* (And its hearing at half: the referee's summary) */
+                exert (GA_REST, 0);             /* (And its hearing at half: the referee's summary) */
                 hub_map (0);
             }
         }
@@ -7236,7 +7247,7 @@ void __fastcall__ s_intent_more (struct msg* m)
         break;
     case I_LIGHT:
         burn_ask = 1;                           /* (Its light's minutes left, the hub's, at once: part burning's) */
-        busy (I_LIGHT_TENTHS (*m) ? I_LIGHT_TENTHS (*m) : 3 * stept);
+        spend (0, I_LIGHT_TENTHS (*m) ? I_LIGHT_TENTHS (*m) : 3 * stept);
         see (0);
         view (I_LIGHT_LIT (*m) ? V_LIT : V_DARK);
         break;

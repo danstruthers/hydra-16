@@ -54,7 +54,6 @@ static const char* __fastcall__ name (unsigned char k)
 #define E_B             iq.dur_max              /*   the room they want, */
 #define E_L             iq.y                    /*   its liquid, */
 #define E_C             iq.x                    /*   what's in the other now) */
-unsigned char __fastcall__ sky_ask (unsigned w);    /* (Part shaft's: a thing let fall on a shaft's head) */
 unsigned __fastcall__ bulk_of (unsigned i);     /* (Part things's) */
 unsigned __fastcall__ bulk_in (unsigned x);
 unsigned __fastcall__ shut_in (unsigned n);     /* (Part grapple's: the closed thing it's in) */
@@ -108,7 +107,6 @@ static unsigned char place (void)
         " on the near side.", " on the left side.", " on the right side.", " on the ledge.", " in the passage." };   /* (PW_*) */
     static unsigned char sn, k;
     static unsigned char* t;
-    static struct item* q;
 
     hub_map (0);
     if (iq.to & TO_DEN) {
@@ -153,14 +151,7 @@ static unsigned char place (void)
         hub_map (0);
         sn = HUB->pc_stratum;
     }
-    q = item_at (E_N);
-    q->where = IW_SQUARE;
-    q->sn = sn;
-    q->x = iq.x;
-    q->y = iq.y;
-    q->owner = q->hide = 0;
-    q->flags = (q->flags & ~(I_HELD | I_WORN)) | I_KNOWN;
-    sky_ask (E_N);                              /* (On a shaft's head: it falls, part shaft's) */
+    t_down (E_N, sn, iq.x, iq.y);               /* (On a shaft's head it falls: tprim.c's) */
     k = item_at (E_N)->kind;
     hub_map (0);
     if (iq.to & TO_DEN) {

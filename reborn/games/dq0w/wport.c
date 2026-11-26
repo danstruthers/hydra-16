@@ -41,7 +41,6 @@ unsigned char __fastcall__ handout (const struct msg* m);   /* (Part empty's: we
 #define FORCE_T         100                     /* (Forcing's ten seconds: wdoor.c's) */
 #define KEYS_MAX        2                       /* (A lair's doors' keys, at most) */
 
-unsigned char __fastcall__ on_pc (unsigned i);  /* (Part things's) */
 
 /* A thing of kind k carried by actor who (0 the character: on it, or in what it carries, on_pc's; else body bd: its
 ** own, held or in what it carries, IW_DEN at the last): a key only if it fits lock id (its size and thick: a thing's
@@ -52,7 +51,7 @@ unsigned char __fastcall__ on_pc (unsigned i);  /* (Part things's) */
 #pragma rodata-name (push, "SW_robbery_RODATA")
 unsigned __fastcall__ s_tool_of (unsigned char who, unsigned char k, unsigned id)
 {
-    unsigned i, j;
+    unsigned i;
     unsigned char r = 0;
 
     if (!id) {
@@ -62,13 +61,7 @@ unsigned __fastcall__ s_tool_of (unsigned char who, unsigned char k, unsigned id
         if (ip->kind != k || (k == KI_KEY && (ip->size | ip->thick << 8) != id)) {
             continue;
         }
-        if (who) {
-            for (j = i; item_at (j)->where == IW_ITEM; j = ip->x) {
-            }
-            r = ip->where == IW_DEN && ip->owner == (unsigned char) bd.did && ip->hide == bd.did >> 8;
-        } else {
-            r = on_pc (i);
-        }
+        r = t_holder (i) == TO_KEY (who);       /* (Its own, however deep: tprim.c's) */
     }
     hub_map (0);
     return r ? i : 0;
@@ -101,10 +94,8 @@ static unsigned char __fastcall__ den_bar (unsigned char put)
         if (ip->kind != KI_BAR || (ip->size & 15) <= w) {
             continue;
         }
-        for (j = i; item_at (j)->where == IW_ITEM; j = ip->x) {
-        }
-        if (ip->where == IW_DEN ? ip->owner == (unsigned char) bd.did && ip->hide == bd.did >> 8 : ip->sn == bd.sn &&
-            apart (ip->x - bd.x, ip->y - bd.y) <= 1) {
+        if ((j = t_holder (i)) == bd.did || (j == T_NONE && ip->sn == bd.sn && apart (ip->x - bd.x, ip->y - bd.y) <= 1)) {   /* (Its
+                                                **   own, or lying within its reach: ip its holder's, t_holder's walk up) */
             best = i;
             w = item_at (i)->size & 15;
         }
@@ -128,22 +119,34 @@ static unsigned char __fastcall__ den_bar (unsigned char put)
 ** a door's work's from the door); the hub's header in the window after.  The one sender of a denizen's door work and a
 ** tunneller's and a builder's (wdig.c's, part den_dig's, through its stub: each its own copy before, 2026-11-11, narration
 ** as data's stage 3; here, not part den_dig: its bank dq0w.rop's, read in only at ropes_in); its event on the C stack */
+/* The one viewpoint (the character's, of body bd's act at square x, y, by loud's DT_*): seen, the low bit; how far
+** between them (a square for each four, 15 at most) the bits above.  den_told's and deed_told's, every actor's act */
+static unsigned char __fastcall__ pov (unsigned x, unsigned y, unsigned char loud)
+{
+    unsigned char* p;
+    unsigned e;
+    unsigned char s;
+
+    e = loud & DT_DOOR ? apart (x - bpx, y - bpy) >> 2 : apart (bd.x - bpx, bd.y - bpy) >> 2;
+    p = at (bd.sn, x, y);
+    s = (p && (*p & T_VIS)) || (loud & DT_SEEN);
+    if (loud & DT_DOOR) {
+        p = at (bd.sn, bd.x, bd.y);
+        s |= p && (*p & T_VIS);
+    }
+    return s | (e > 15 ? 15 : e) << 1;
+}
+
 void __fastcall__ s_den_told (unsigned char what, unsigned char loud, unsigned x, unsigned y)
 {
     struct msg m;
-    unsigned char* p;
-    unsigned e;
+    unsigned char s;
 
     E_DEN_SX (m) = x;
     E_DEN_SY (m) = y;
-    e = loud & DT_DOOR ? apart (x - bpx, y - bpy) >> 2 : apart (bd.x - bpx, bd.y - bpy) >> 2;
-    E_DEN_BETWEEN (m) = e > 15 ? 15 : e;
-    p = at (bd.sn, x, y);
-    E_DEN_SEEN (m) = (p && (*p & T_VIS)) || (loud & DT_SEEN);
-    if (loud & DT_DOOR) {
-        p = at (bd.sn, bd.x, bd.y);
-        E_DEN_SEEN (m) |= p && (*p & T_VIS);
-    }
+    s = pov (x, y, loud);
+    E_DEN_BETWEEN (m) = s >> 1;
+    E_DEN_SEEN (m) = s & 1;
     m.kind = E_DEN;
     m.who = bk + 1;
     E_DEN_DE (m) = what;
@@ -153,6 +156,40 @@ void __fastcall__ s_den_told (unsigned char what, unsigned char loud, unsigned x
     hub_map (0);
     m.t = HUB->now;
     hub_devent (&m);
+}
+
+/* A deed told (m, its event: E_DEED's fields the caller's, but seen, heard, between, sn and dkind; who 0 the
+** character, else body bd's, its entry plus 1), the one telling entry for every actor (one-path.md's 3.5, the plan's
+** envelope, 2026-11-26): its viewpoint the world's, pov's, at the deed's square or the body's.  The character's own
+** told always (the UI's ring); an actor's told seen, or heard (loud, unseen: the walls and the way between), else
+** not at all (the denizens' ring, as E_DEN's).  Its event on the C stack, the caller's (this part copied in for it);
+** the hub's header in the window after.  No verb's told by it yet: they come to it verb by verb, the plan's steps 3 on */
+void __fastcall__ s_deed_told (struct msg* m)
+{
+    unsigned char s = 1, l = E_DEED_LOUD (*m);
+
+    m->kind = E_DEED;
+    if (m->who) {
+        s = pov (E_DEED_SX (*m), E_DEED_SY (*m), DT_DOOR);
+        m->x[0] = E_DEED_X0 (l, s >> 1);         /* (The walls and the way between) */
+        E_DEED_SN (*m) = bd.sn;
+        E_DEED_DKIND (*m) = bd.kind;
+        s &= 1;
+        if (!s && !l) {
+            hub_map (0);
+            return;                             /* (Not perceived: not told) */
+        }
+    } else {
+        hub_map (0);
+        E_DEED_SN (*m) = HUB->pc_stratum;
+    }
+    m->a = E_DEED_A (E_DEED_VERB (*m), s, !s);   /* (Seen, or heard only) */
+    hub_map (0);
+    if (m->who) {
+        hub_devent (m);
+    } else {
+        hub_event (m);
+    }
 }
 
 /* Anyone but body bk on square x, y: the character, where its move ends, another body (wbody.c's) */

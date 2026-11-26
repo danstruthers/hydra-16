@@ -127,15 +127,13 @@ static unsigned sheet_n;
                                                 **   the main RAM's room, 2026-11-21) */
 static unsigned char copy_with (void)
 {
-    static unsigned i, j;
+    static unsigned i;
     static unsigned char has, k;
     static const char* t;
 
     sheet_n = has = 0;
     for (i = 0; (i = items (i, IN_ACTOR | IN_ITEM, 0)) != 0; ) {
-        for (j = i; item_at (j)->where == IW_ITEM; j = item_at (j)->x) {
-        }
-        if (item_at (j)->where != IW_ACTOR || item_at (j)->x) {
+        if (!on_pc (i)) {
             continue;                           /* (Another's: a denizen's, or in a thing that lies about) */
         }
         k = item_at (i)->kind;

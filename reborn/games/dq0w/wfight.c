@@ -598,14 +598,6 @@ void __fastcall__ s_grip_off (unsigned char t)
 
 static struct item* p;
 
-/* The thing at hand (ip) on the character, however deep (p, what holds it at the last) */
-static unsigned char mine (void)
-{
-    for (p = ip; p->where == IW_ITEM; p = item_at (p->x)) {
-    }
-    return p->where == IW_ACTOR && !p->x;
-}
-
 extern struct comp crow;                        /* (things.c's, the main RAM's: a compartment's row, comp_of's) */
 unsigned char __fastcall__ icomp (unsigned i);  /* (things.c's: thing i's compartment in what holds it, its row in crow) */
 
@@ -765,7 +757,7 @@ void __fastcall__ s_den_rob (const struct msg* q)
     for (n = 0, i = 0; !(pur & RB_CAUGHT) && (i = items (i, IN_ACTOR | IN_ITEM, 0)) != 0; ) {
         kind = ip->kind;
         f = ip->flags;
-        if (!mine () || (kind != KI_PENNIES && kind != KI_FARTHINGS && kind != KI_CROWNS && (pur || (f & (I_HELD | I_LIT)) != I_HELD)) ||
+        if (!on_pc (i) || (kind != KI_PENNIES && kind != KI_FARTHINGS && kind != KI_CROWNS && (pur || (f & (I_HELD | I_LIT)) != I_HELD)) ||
             !s_den_pry (i, pur ? PR_QUIET : 0)) {
             continue;                           /* (Not its own, or not wanted; in what it can't get into: left) */
         }
@@ -778,12 +770,7 @@ void __fastcall__ s_den_rob (const struct msg* q)
             }
             item_at (i)->flags |= I_LOOT;       /* (On its body, its takings: home with it) */
         } else {
-            p = item_at (i);                    /* (No room on it: set down at its feet, the character's own robbery's) */
-            p->where = IW_SQUARE;
-            p->sn = bd.sn;
-            p->x = bd.x;
-            p->y = bd.y;
-            p->owner = p->hide = 0;
+            t_down (i, bd.sn, bd.x, bd.y);      /* (No room on it: set down at its feet, the character's own robbery's) */
         }
         ++n;
     }
