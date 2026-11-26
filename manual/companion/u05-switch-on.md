@@ -72,7 +72,7 @@ changed, in the fault diary on the next page. Section 5.7 has the details of eve
 | | Move the J30 jumper to pins 2 and 3 | ☐ |
 | | Exactly one clock jumper, on J7 | ☐ |
 | | The chips it needs to start: U1, U6, U3, U5, U39, U40, U43. Right socket? Right way round? No bent legs? | ☐ |
-| | The address decoder chips: U4, U8 to U16, U19 to U22. Read each number against the board | ☐ |
+| | The address decoder chips: U8 to U16, U19 and U20, and U22, the inverters that time them. Read each number against the board | ☐ |
 | | The joints around those chips, and around J3 | ☐ |
 | **Letters, but nonsense** | The terminal's speed: 9600 baud, 8N1 | ☐ |
 | | The clock jumper: on J5 or J6, the serial port runs slow too | ☐ |
