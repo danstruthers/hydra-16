@@ -97,6 +97,8 @@ static const char* wname;                       /* (dq0 -w: the world, WORLDS.md
 unsigned char hard;                             /* (Hard mode: dq0 -H's, the save's pace's top bit) */
 const char* savedir;                            /* (dq0 -d: the save's folder; task.c's meta too) */
 unsigned char __fastcall__ things (unsigned char op, const char* name);   /* (way.c's too, part names_said's) */
+static unsigned char ipart;                     /* (The next request's IO_PART: a step of another deed's, s_hide's thing
+                                                **   taken up first) */
 void gear_look (void);                          /* (Part map: a denizen's things made out) */
 void __fastcall__ came (const struct msg* m);    /* (Part names_said's: come into a stratum, told and kept) */
 void __fastcall__ news (const struct msg* m);    /* (Part news's: the rarer news, worded; a thing hidden; the hands' and
@@ -1760,6 +1762,7 @@ unsigned char __fastcall__ s_hide (const char* w)
     } else {
 again:  HUB->ireq.to = reach == 4 ? IO_DONE : 0;
         if ((d = things (IO_HIDE | IO_STEPS | IO_GO, w)) == IR_NONE && reach != 4) {
+            ipart = IO_PART;                    /* (Taken up as the hide's step: its time the hide's) */
             if ((d = things (IO_GET | IO_STEPS | IO_GO, w)) == IR_OK) {
                 *tt () ? msg (lb) : tell (T_TAKEN); /* (One lying about, not carried: taken up first, then hidden, as
                                                 **   HOUSE.md's hiding a thing, put down where it stands at its end; out
@@ -1782,10 +1785,7 @@ again:  HUB->ireq.to = reach == 4 ? IO_DONE : 0;
             }
             d = HUB->ireq.qty;
             tell (d >= 10 ? T_HID_CUNNINGLY : d >= 4 ? T_HID_WELL : T_HID_POORLY);
-            to_hand ();
-            if (HUB->ireq.y >= 0xFD) {
-                intend2 (I_WAIT, 1, I_WAIT_W2 (0, 0, 1));   /* (The reach's steps to come: the UI waits for them) */
-            }
+            to_hand ();                         /* (The reach's steps to come: the world's wait for them) */
         } else if (d != IR_NO && d != IR_GONE) {    /* (IR_NO: a step of the reach first, part reach_steps's) */
             say_no (A_HAVE_NO, w);
         }
@@ -1856,12 +1856,10 @@ unsigned char s_hold_first (void)
                                                 **   still said; 2026-11-04; out of reach, walked over to it first, the
                                                 **   one path for things) */
     }
-    t = HUB->ireq.x;
     hold_w[0] = 0;
     if (r == IR_OK) {
         msg (tt ());
-        to_hand ();
-        intend2 (I_WAIT, t, I_WAIT_W2 (0, 0, 1));
+        to_hand ();                             /* (Its time the world's, spent as it answered) */
     } else if (tt (), tt_sa != (SA_HELD | 0x80)) {     /* (Not held already: said.txt's SA.held, its code) */
         msg (lb);
         return 0;
@@ -2041,8 +2039,7 @@ void s_limbs_cmd (void)
         t = things (IO_SWAP, "") == IR_OK ? HUB->ireq.x : 0;
         msg (tt ());
         if (t) {
-            to_hand ();                         /* (The referee told its hands anew) */
-            intend2 (I_WAIT, t, I_WAIT_W2 (0, 0, 1));
+            to_hand ();                         /* (The referee told its hands anew; its time the world's) */
         }
     }
 }
@@ -2149,7 +2146,8 @@ unsigned char __fastcall__ things (unsigned char op, const char* name)
 
     go = op & IO_GO;
     op ^= go;
-    q->kind = op;
+    q->kind = op | ipart;
+    ipart = 0;
     strncpy (q->name, name, sizeof q->name - 1);
     q->name[sizeof q->name - 1] = 0;
     said_ahead = 0;
@@ -2169,6 +2167,11 @@ unsigned char __fastcall__ things (unsigned char op, const char* name)
     }
     hub_call (q, T_WORLD);                      /* (Asleep till the world rings with the reply) */
     q->state = REQ_FREE;
+    if (q->kind & IO_SPENT) {
+        busy = 1;                               /* (A deed's time the world's, spent as it answered: busy, its E_READY to
+                                                **   come, as an intent sent; the one-path plan's step 1) */
+        t_prompt (0);
+    }
     if (q->kind == IO_STEP) {
         step_go ();                             /* (A step of the reach begun, HOUSE.md's: part reach_steps's) */
     }
@@ -2332,9 +2335,9 @@ void __fastcall__ s_took_up (unsigned r)
         strcpy (pending, taking);
         return;
     }
-    if ((unsigned char) r == IR_FUMBLED) {      /* (Engaged, a grope failed: the things' words, the round wasted) */
+    if ((unsigned char) r == IR_FUMBLED) {      /* (Engaged, a grope failed: the things' words, the round wasted, the
+                                                **   world's) */
         msg (tt ());
-        intend2 (I_WAIT, HUB->round, I_WAIT_W2 (0, 0, 1));
         return;
     }
     if ((unsigned char) r == IR_OK && *tt ()) {
@@ -2347,7 +2350,7 @@ void __fastcall__ s_took_up (unsigned r)
         }
     }
     if ((unsigned char) r == IR_OK) {
-        after (r >> 8, 20, IO_GET);
+        handled ();                             /* (Its time the world's, spent as it answered or took it up) */
         taken_next (pending);                   /* ("Take all": the next, as it's free) */
     }
 }
@@ -3424,8 +3427,7 @@ int main (int argc, char* argv[])
             }
             if (k == NL_NONE && names_n && (f & NI_THING) && (t = names_subst (l)) != 0) {
                 to_hand ();                     /* (The things' names in it made theirs, "#" and the id; a weapon
-                                                **   named taken in hand to strike with: its time, as after ()'s) */
-                intend2 (I_WAIT, t, I_WAIT_W2 (0, 0, 1));
+                                                **   named taken in hand to strike with: its time the world's) */
             }
             if (cq_again) {
                 cq_again = 0;

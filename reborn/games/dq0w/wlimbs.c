@@ -38,15 +38,6 @@ unsigned char den_eq_all;                       /* (s_den_equip's: told even wit
 unsigned __fastcall__ weight_in (unsigned where, unsigned x);  /* (Part things's, things.c's) */
 
 static struct msg lm;                           /* (An event told) */
-static struct item* lp;
-
-/* The thing at hand (ip) on the character, however deep (lp, what holds it at the last) */
-static unsigned char __fastcall__ on_me (void)
-{
-    for (lp = ip; lp->where == IW_ITEM; lp = item_at (lp->x)) {
-    }
-    return (lp->where == IW_ACTOR && !lp->x) || lp == item_at (rs_pack);   /* (A pack off for a handling: part room_search's) */
-}
 
 /* What's to hand told the referee at once (RS_EQUIP 2, as the UI's to_hand tells it a thing handled): the keys of the
 ** tools the character still carries, however deep, each after its mark (held: its hand's, < the left, > the right, *
@@ -58,6 +49,7 @@ void s_equip_now (void)
     static char wb[12];
     static unsigned i;
     static unsigned char kind, f, n, h, hh, mh, wr, sz;
+    unsigned char w;
     struct req* r;
 
     hub_map (0);
@@ -71,10 +63,11 @@ void s_equip_now (void)
         h = ip->sn & IH_BOTH;
         wr = ip->wear;
         sz = ip->size;
-        if (!on_me ()) {
+        w = ip->where;
+        if (!on_pc (i)) {                       /* (On it, however deep; a pack off for a handling, its still) */
             continue;
         }
-        if ((f & I_HELD) && lp == ip) {
+        if ((f & I_HELD) && w != IW_ITEM) {
             hh |= h ? h : mh;                   /* (The hands that hold something) */
         }
         hub_map (KIND_BANK);                     /* (Its key after its mark, its quality after it) */

@@ -136,6 +136,10 @@ void bled (void);                               /* (Part fight_blows) The bleedi
 void __fastcall__ den_told (unsigned char what, unsigned char loud, unsigned x, unsigned y);   /* (Part den_doors: wport.c) Body
                                                 **   bd's doing (DE_*), how loud (0-9, | DT_*), at square x, y, told:
                                                 **   E_DEN, a door worked, a tunneller's, a builder's (wdig.c's) */
+void __fastcall__ deed_told (struct msg* m);   /* (Part den_doors: wport.c) A deed told, any actor's (E_DEED: who 0 the
+                                                **   character, else body bd's; the one telling entry, told as it's
+                                                **   perceived: one-path.md's 3.5) */
+#define WHOM_PC         0xFF                    /* (E_DEED's whom: the character) */
 #define DT_SEEN         0x80                    /* (den_told's loud |: seen whatever its square shows now: a dug square */
 #define DT_DOOR         0x40                    /*   as it was; a door's work: what lies between from the door, seen too
                                                 **   if the body's own square is) */

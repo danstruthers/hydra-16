@@ -43,6 +43,9 @@
 #pragma rodata-name ("SW_den_acts_RODATA")
 #pragma bss-name ("SW_den_acts_RODATA")
 
+#define TPRIM_ABOUT                             /* (t_about, this part's own copy: tprim.h's) */
+#include "tprim.h"
+
 extern struct ireq iq;                          /* (things.c's: the request's copy) */
 unsigned __fastcall__ weight_of (unsigned i);   /* (Part things's) */
 unsigned char __fastcall__ fits_c (unsigned n, unsigned c);   /* (Part things's: o_fits, ccomp's compartment) */
@@ -52,37 +55,20 @@ unsigned char __fastcall__ comp_of (unsigned k, unsigned char c);
 unsigned char drag (void);                      /* (Part drag's: wdrag.c) */
 void den_equip (void);                          /* (Part den_things's, wlimbs.c's: body bd's things told the referee) */
 extern unsigned char den_eq_all;
-unsigned char __fastcall__ sky_ask (unsigned w);    /* (Part shaft's: a thing let fall on a shaft's head) */
 
 #define FETCH_HANDS     200                     /* (Quarter pounds: what a folk denizen lifts in its hands, 50 lb; in a
                                                 **   mouth, 3 lb: wtake.c's take rule, HOUSE.md's fetching) */
 #define FETCH_MOUTH     12
 
-/* Thing i body bd's own (an actor's thing, however deep: IW_DEN at the last, its number's); its holder at the last in
-** the record ip */
-unsigned char __fastcall__ s_den_own (unsigned i, unsigned did)
-{
-    const struct item* p;
-
-    for (p = item_at (i); p->where == IW_ITEM; p = item_at (p->x)) {
-    }
-    return p->where == IW_DEN && p->owner == (unsigned char) did && p->hide == did >> 8;
-}
-#define own(i)          s_den_own ((i), bd.did)
+#define own(i)          (t_holder (i) == bd.did)  /* (Thing i body bd's own, however deep: tprim.c's) */
 
 /* What actor did holds, counted (its hands) */
 unsigned char __fastcall__ s_den_hands (unsigned did)
 {
-    unsigned c = 0;
-    unsigned char k = 0;
+    struct about a;
 
-    while (did && (c = items (c, IN_DEN, 0)) != 0) {
-        if (ip->owner == (unsigned char) did && ip->hide == did >> 8 && (ip->flags & I_HELD)) {
-            ++k;
-        }
-    }
-    hub_map (0);
-    return k;
+    t_about (did, &a);
+    return a.hands;
 }
 
 /* Thing n held by actor a (a copy, or bd: filed at its lair's home, as its things are) */
@@ -169,40 +155,22 @@ unsigned __fastcall__ s_den_lvl (unsigned c, unsigned char from)
     return t;
 }
 
-/* Body bd's own things of flags f (K_*) worn, of form b (KF_* of its kind's form, 0 any): the first, or 0 */
-static unsigned __fastcall__ worn_of (unsigned char f, unsigned char b)
-{
-    unsigned i = 0;
-    unsigned char k;
-
-    while (bd.did && (i = items (i, IN_DEN, 0)) != 0) {
-        if (ip->owner == (unsigned char) bd.did && ip->hide == bd.did >> 8 && (ip->flags & I_WORN)) {
-            k = ip->kind;
-            hub_map (KIND_BANK);
-            if ((CATALOGUE[k].flags & f) && (!b || (CATALOGUE[k].form & b))) {
-                hub_map (0);
-                return i;
-            }
-        }
-    }
-    hub_map (0);
-    return 0;
-}
-
 /* Where thing n goes put away on body bd (things.c's stow and s_purse, the character's): coins into a pouch hanging
 ** from its belt they fit in; a thing of a family into its carrier there (a sword its scabbard: a stow's, not a carry's,
 ** cr 0); else (but coins carried, cr 2, a hand to take them) its pack worn, if it fits.  Its number, or 0 */
 unsigned __fastcall__ s_den_home (unsigned n, unsigned char cr)
 {
+    struct about a;
     unsigned b, i;
     unsigned char k, f, fm, sl;
 
+    t_about (bd.did, &a);                       /* (Its belt, its pack: tprim.h's) */
     k = item_at (n)->kind;
     hub_map (KIND_BANK);
     fm = CATALOGUE[k].form;
     sl = CATALOGUE[k].slots;
     ccomp = 0;
-    if ((b = worn_of (K_BELT, 0)) != 0) {
+    if ((b = a.belt) != 0) {
         for (i = 0; (i = items (i, IN_X | IN_ITEM, b)) != 0; ) {
             if (i == n) {
                 continue;
@@ -217,7 +185,7 @@ unsigned __fastcall__ s_den_home (unsigned n, unsigned char cr)
             }
         }
     }
-    if (cr != 2 && (b = worn_of (K_CONTAINER, KF_BACK)) != 0 && b != n && !fits_c (n, b)) {
+    if (cr != 2 && (b = a.pack) != 0 && b != n && !fits_c (n, b)) {
         return b;
     }
     return 0;
@@ -294,7 +262,6 @@ unsigned char __fastcall__ s_den_got (unsigned i, unsigned char tell)
 #pragma rodata-name ("SW_den_errands_RODATA")
 #pragma bss-name ("SW_den_errands_RODATA")
 
-unsigned char __fastcall__ den_own (unsigned i, unsigned did);   /* (Part den_acts's, above: its stubs) */
 unsigned char __fastcall__ den_hands (unsigned did);
 void __fastcall__ den_hold (unsigned n, const struct actor* a, unsigned char f);
 void __fastcall__ den_seen (unsigned w, unsigned o);
@@ -303,8 +270,6 @@ unsigned char __fastcall__ den_carry (unsigned n, unsigned char hand_first);
 unsigned char __fastcall__ den_store (unsigned n, unsigned c, unsigned char on);
 void __fastcall__ den_robbed (unsigned char purse);   /* (Part den_store's: the character's robbery) */
 void __fastcall__ den_stash (const struct msg* q);  /* (Part den_store's: a robber's takings put by at its lair) */
-#undef own
-#define own(i)          den_own ((i), bd.did)
 
 /* The act table's row ac's time (part den_errands's own) */
 static unsigned __fastcall__ row_u (unsigned char ac)
@@ -340,8 +305,6 @@ static unsigned char __fastcall__ don (unsigned n)
 /* Its worn thing taken off (FE_DOFF): into a hand, else its pack, else at its feet */
 static unsigned char __fastcall__ doff (unsigned n)
 {
-    struct item* p;
-
     if (!own (n) || !(item_at (n)->flags & I_WORN)) {
         hub_map (0);
         return IR_NO;
@@ -349,14 +312,7 @@ static unsigned char __fastcall__ doff (unsigned n)
     bd.ready += row_u (AC_DOFF);
     item_at (n)->flags &= ~I_WORN;
     if (!den_carry (n, 1)) {
-        p = item_at (n);                        /* (Set down at its feet: things.c's s_doff_feet) */
-        p->where = IW_SQUARE;
-        p->sn = bd.sn;
-        p->x = bd.x;
-        p->y = bd.y;
-        p->owner = p->hide = 0;
-        p->flags = (p->flags & ~(I_HELD | I_WORN)) | I_KNOWN;
-        sky_ask (n);
+        t_down (n, bd.sn, bd.x, bd.y);          /* (Set down at its feet, as things.c's s_doff_feet: tprim.c's) */
     }
     return IR_OK;
 }
@@ -554,10 +510,7 @@ unsigned char __fastcall__ s_den_things (const struct msg* m)
 
 void __fastcall__ den_putin (unsigned n, unsigned c, unsigned char cc);   /* (Part den_acts's: its stubs) */
 unsigned __fastcall__ den_home (unsigned n, unsigned char cr);
-unsigned char __fastcall__ den_own (unsigned i, unsigned did);
 unsigned __fastcall__ den_lvl (unsigned c, unsigned char from);
-#undef own
-#define own(i)          den_own ((i), bd.did)
 
 /* The act table's row ac's time (part den_store's own) */
 static unsigned __fastcall__ row_v (unsigned char ac)
@@ -616,7 +569,7 @@ static unsigned char __fastcall__ put (unsigned n, unsigned c, unsigned char on)
         return IR_NO;
     }
     den_putin (n, c, r);
-    if (!den_own (c, bd.did)) {
+    if (!own (c)) {
         item_at (n)->owner = item_at (n)->hide = 0;   /* (Put in a thing not its own: no longer its) */
         hub_map (0);
     }
@@ -676,7 +629,7 @@ static unsigned char __fastcall__ got_at (unsigned i)
 void __fastcall__ s_den_robbed (unsigned char purse)
 {
     struct item* p;
-    unsigned i, x, y;
+    unsigned i;
     unsigned char k, f, n = 0, ok = rs_ok;
 
     rs_ok = 0;                                  /* (The character's carry by its own rule, no steps of a request's) */
@@ -684,7 +637,7 @@ void __fastcall__ s_den_robbed (unsigned char purse)
         k = ip->kind;
         f = ip->flags;
         if ((k != KI_PENNIES && k != KI_FARTHINGS && k != KI_CROWNS && (purse || (f & (I_HELD | I_LIT)) != I_HELD)) ||
-            !den_own (i, bd.did) || !got_at (i)) {
+            !own (i) || !got_at (i)) {
             continue;                           /* (Not wanted; not its; where the hand can't get at it) */
         }
         p = item_at (i);
@@ -692,15 +645,7 @@ void __fastcall__ s_den_robbed (unsigned char purse)
         p->owner = p->hide = 0;                 /* (No longer its: the character's now) */
         if (!carry (i, 1)) {
             hub_map (0);
-            x = HUB->pc_x;                      /* (No room: at the character's feet) */
-            y = HUB->pc_y;
-            f = HUB->pc_stratum;
-            p = item_at (i);
-            p->where = IW_SQUARE;
-            p->sn = f;
-            p->x = x;
-            p->y = y;
-            p->flags |= I_KNOWN;
+            t_down (i, HUB->pc_stratum, HUB->pc_x, HUB->pc_y);   /* (No room: at the character's feet, tprim.c's) */
         }
         hub_map (0);
         told (FT_STOLEN, k);

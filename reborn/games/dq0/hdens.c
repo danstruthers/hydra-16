@@ -43,7 +43,7 @@ static void do_missile (void)
     }
     d = HUB->pc_light;
     if (missiles () == 2) {                     /* (Thrown at a thing: part missiles's) */
-        after (d, 20, IO_DROP);                 /* (Its time; a light thrown, the world's look in the new light) */
+        handled ();                             /* (Its time the world's, a light thrown its look in the new light) */
     }
 }
 
@@ -239,7 +239,7 @@ static void throw_way (void)
         sayf (HUB->ireq.qty == TH_SHORT ? ", but it falls short, %u square%s off." : d < n ?
             ": it strikes the wall and falls %u square%s off." : ": it lands %u square%s off.", d, d == 1 ? "" : "s");
     }
-    after (was, 20, IO_DROP);                   /* (Its time; a light thrown, the world's look in the new light) */
+    handled ();                                 /* (Its time the world's, a light thrown its look in the new light) */
 }
 
 void __fastcall__ s_fights (unsigned char h)

@@ -218,6 +218,15 @@ E_BEAT:trap     b whose; w1 beat:0-7==WB_TRAP@WB_QUIET to:8-11@TO_SPRUNG tk:12-1
 E_BEARING       w1 brg:0-7@BRG_NONE
 E_BEARING:sky   b sky; w1 brg:0-7==BRG_SKY@BRG_NONE refusal:8-15@SKP_NONE
                 # (The sky seen: b its phase, SKP_*, and what showed it; a shaft's refusal, w1's high byte, b none)
+E_DEED          a verb:0-5 seen:6 heard:7; b out; w1 obj:0-7 other:8-15; w2 sx; t sy; x[0] loud:0-3 between:4-7; x[1] sn;
+                x[2] dkind; x[3] whom
+                # (A deed, any actor's (who 0 the character, else the actor plus 1): the one telling entry, the world's told
+                #   (wport.c's; the one-path plan's envelope, one-path.md's 3.5, 2026-11-26).  Its verb (the act table's AC_*),
+                #   its outcome (the verb's own), the kinds of the thing done to and the other (the catalogue's), its
+                #   square; seen (the character sees it), heard only (loud enough, unseen), how loud and the walls between;
+                #   the actor's stratum and kind; whom, the other actor (its entry plus 1, WHOM_PC the character, 0 none).
+                #   Told only as it's perceived (the character's own always).  No verb told by it yet: they move to it verb
+                #   by verb, the one-path plan's steps 3 on)
 
 # ---- The UI's own kinds (UK_*: dq0.h's; no world's event, the UI's words of its own, a row of said.txt's each:
 # narration as data, stage 4, 2026-11-12).  The UI fills one on the C stack and has it worded (said.c's outcome_words),

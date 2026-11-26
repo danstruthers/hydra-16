@@ -120,22 +120,14 @@ static unsigned __fastcall__ held (unsigned char food)
 ** it), told */
 static void __fastcall__ let_go (unsigned n)
 {
-    struct item* p;
     unsigned char k;
 
     if (!it_need (bd.sn, (bd.x - STRATUM (bd.sn).x0) >> CW_BITS, (bd.y - STRATUM (bd.sn).y0) >> CW_BITS)) {
         hub_map (0);
         return;
     }
-    p = item_at (n);
-    k = p->kind;
-    p->where = IW_SQUARE;
-    p->sn = bd.sn;
-    p->x = bd.x;
-    p->y = bd.y;
-    p->owner = p->hide = 0;
-    p->flags = (p->flags & ~(I_HELD | I_WORN | I_LOOT)) | I_KNOWN;
-    sky_ask (n);
+    k = item_at (n)->kind;
+    t_down (n, bd.sn, bd.x, bd.y);              /* (At its feet; on a shaft's head it falls: tprim.c's) */
     hub_map (0);
     news (WB_DROP | (unsigned) k << 8);
     ++HUB->den_seq;

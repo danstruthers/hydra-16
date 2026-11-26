@@ -1357,7 +1357,8 @@ module.exports = {
         if (/cloak|surcoat/.test(inv)) f.push('the cloth still carried: ' + inv.slice(0, 500));
         said('examine the bandages', /wool/);
         said('use the dagger on the towel', /You cut the towel into 2 bandages\./);
-        const t = dq0Turns(m), wait = l => ((t.of(l).intents || []).find(e => e.kind === 'I_WAIT') || {}).tenths || 0;
+        // (Its time the world's, spent as it answered, IO_SPENT: the one-path plan's step 1, the UI's I_WAIT once)
+        const t = dq0Turns(m), wait = l => ((t.of(l).replies || []).find(r => r.req === 'ireq' && r.spent) || {}).x || 0;
         if (wait('tear up the surcoat') < 4800) f.push('the surcoat torn by hand not eight minutes: ' + wait('tear up the surcoat'));
         if (wait('cut up the cloak with the dagger') < 3600 || wait('cut up the cloak with the dagger') >= 4800) f.push('the cloak cut up not six minutes: ' + wait('cut up the cloak with the dagger'));
         return f;

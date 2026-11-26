@@ -130,7 +130,6 @@ static unsigned char __fastcall__ flame (unsigned char who)
 {
     static unsigned i, j;
     static unsigned char k;
-    static struct item* q;
 
     for (i = 0; (i = items (i, IN_SQUARE | IN_ACTOR | IN_DEN | IN_ITEM | IN_FLAGS, I_LIT)) != 0; ) {
         k = ip->kind;
@@ -138,11 +137,8 @@ static unsigned char __fastcall__ flame (unsigned char who)
         if (CATALOGUE[k].flags & K_HANG) {
             continue;                           /* (A lantern's flame behind its glass) */
         }
-        for (j = i; (q = item_at (j))->where == IW_ITEM; j = q->x) {
-        }
-        if (who == 0xFF ? q->where == IW_SQUARE && q->sn == p->sn && q->x == p->x && q->y == p->y : !who ?
-            q->where == IW_ACTOR && !q->x : q->where == IW_DEN && q->owner == (unsigned char) bd.did && q->hide ==
-            bd.did >> 8) {
+        j = t_holder (i);                       /* (Whose it is, however deep: ip its holder's record, tprim.c's) */
+        if (who == 0xFF ? ip->where == IW_SQUARE && ip->sn == p->sn && ip->x == p->x && ip->y == p->y : j == TO_KEY (who)) {
             return 1;
         }
     }

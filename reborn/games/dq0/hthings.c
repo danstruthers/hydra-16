@@ -18,26 +18,19 @@
 #pragma code-name (push, "SW_commands_CODE")
 #pragma rodata-name (push, "SW_commands_RODATA")
 
-/* After a thing's handled (taken up, put down ...): its light changed (lit, put out, a torch put down), the world's
-** look about in the new light; else the time it took (t tenths), quietly */
-void __fastcall__ s_after (unsigned char was, unsigned t, unsigned char op)
+/* After a thing's handled (taken up, put down ...): what's to hand told the referee.  Its time, and its look in a new
+** light, the world's, spent as it answered (things.c's ans_plan: the one-path plan's step 1, 2026-11-26; this was
+** s_after, the UI's I_WAIT or I_LIGHT) */
+void s_handled (void)
 {
     t_flush ();                                 /* (Its words out before the world's asked again: the user's D17) */
     to_hand ();
-    if (op == IO_LIGHT || op == IO_DOUSE || HUB->pc_light != was) {
-        intend_a = op == IO_LIGHT || HUB->pc_light > was;
-        intend2 (I_LIGHT, op == IO_LIGHT ? 0 : t ? t : 1, 0);   /* (Its own time, the handling's; lit, the lighting's) */
-    } else {
-        intend2 (I_WAIT, t, I_WAIT_W2 (0, 0, 1));
-    }
 }
 
 /* A thing handled (held, stowed, put in or on another, taken from it, worn, taken off, lit, put out), by its name
 ** (and the other's: y, on 1 for on it): the things' words of it said */
 void __fastcall__ s_handle (unsigned char op, const char* x, const char* y, unsigned char on)
 {
-    unsigned char was = HUB->pc_light;
-
     strcpy (HUB->ireq.into, y);
     HUB->ireq.to = on | shand;                  /* (A hold's: the hand said, slice 4.1b's) */
     HUB->ireq.x = cmd.other.x;                  /* (A place's square and its words' number: IO_PLACE's, sway.c's */
@@ -49,7 +42,7 @@ void __fastcall__ s_handle (unsigned char op, const char* x, const char* y, unsi
     }
     msg (tt ());
     if (HUB->ireq.result == IR_OK) {
-        after (was, HUB->ireq.x, op);
+        handled ();
     }
 }
 
@@ -84,13 +77,13 @@ static void do_drop (void)
     }
     if (!cmd.obj.word[0]) {
         unknown (U_WHAT);
-    } else if (d = HUB->pc_light, (pa = things (IO_DROP | IO_STEPS | IO_GO, cmd.obj.word)) == IR_OK) {
+    } else if ((pa = things (IO_DROP | IO_STEPS | IO_GO, cmd.obj.word)) == IR_OK) {
         if (*tt ()) {
             msg (lb);                           /* (By the count: "You put down two sacks.", the world's) */
         } else if (worded != 4) {               /* ("You put down the torch." said already, its first words: sway.c's) */
             tell (T_PUT_DOWN);
         }
-        after (d, 1, IO_DROP);                  /* (No time: let fall, HOUSE.md's reach; the world's reach owed
+        handled ();                             /* (Its time the world's: let fall, HOUSE.md's reach; its reach owed
                                                 **   for one got out first) */
     } else if (pa == IR_NO) {
         msg (tt ());                            /* (Why not: in a thing closed) */
@@ -281,12 +274,9 @@ static void __fastcall__ do_shove (unsigned char pull)
         k = HUB->ireq.y;
         t = HUB->ireq.x;
         msg (tt ());
-        if (r == IR_OK) {
-            if (pull && k != 0xFF) {
-                intend2 (I_STEP, I_STEP_W1 (k, 1), 1);  /* (Back a square, the way it came, its facing kept) */
-            } else {
-                intend2 (I_WAIT, t, I_WAIT_W2 (0, 0, 1));
-            }
+        if (r == IR_OK && pull && k != 0xFF) {
+            intend2 (I_STEP, I_STEP_W1 (k, 1), 1);  /* (Back a square, the way it came, its facing kept; else its time
+                                                **   the world's, spent as it answered) */
         }
     }
 }
@@ -378,10 +368,7 @@ static void do_build (void)
 
     HUB->ireq.to = cmd.aux;
     r = things (IO_BUILD, "");
-    msg (tt ());
-    if (r == IR_OK) {
-        intend2 (I_WAIT, HUB->ireq.x, I_WAIT_W2 (0, 0, 1));
-    }
+    msg (tt ());                                /* (Its time the world's, spent as it answered) */
 }
 
 /* The verbs plan's B4's, by their handler's number (H_USE ... H_TASTE) */
@@ -426,10 +413,7 @@ static void __fastcall__ worked (unsigned char action)
     hub_mem (0, &n, &HUB->ireq.item, 1);
     hub_mem (0, &t, &HUB->ireq.x, 2);
     if (action != IR_OK || !k || reach == 4) {
-        msg (lb);
-        if (action == IR_OK && reach != 4) {
-            intend2 (I_WAIT, t, I_WAIT_W2 (0, 0, 1));
-        }
+        msg (lb);                               /* (Its time the world's, spent as it answered) */
         if (action == IR_OK && reach == 4) {    /* (A timed work's end, the reach's steps to come: the UI waits for them;
                                                 **   the torch to light again by its own steps: HOUSE.md's) */
             hub_mem (0, &k, &HUB->ireq.y, 1);
@@ -442,7 +426,6 @@ static void __fastcall__ worked (unsigned char action)
                     hub_mem (UI_BANK, &UIREC->kept, &cmd, sizeof cmd);
                     reach = 5;
                 }
-                intend2 (I_WAIT, 1, I_WAIT_W2 (0, 0, 1));
             }
         }
         return;
@@ -450,8 +433,7 @@ static void __fastcall__ worked (unsigned char action)
     what_hi = n & 0x80;
     task_words (TE_BEGUN | (unsigned) k << 8, !(k & LT_STEP) ? n | 0x80 : n);    /* (The steps' kinds, 8 bits: a mang sharpened) */
     hub_mem (UI_BANK, &UIREC->kept, &cmd, sizeof cmd);
-    reach = 3;
-    intend2 (I_WAIT, t, I_WAIT_W2 (k & ~SM_ALL, n, 1));   /* (Its long task the verb: "the old torch" its first words' alone) */
+    reach = 3;                                  /* (Its long task begun, the verb's, the world's as it answered) */
 }
 
 /* The things' timed works, by their handler's number h (H_FILL ... H_HIDDEN): 1 carried out; 0, H_SHUT's: none that
