@@ -1,0 +1,25 @@
+# parityknown.txt - the parity tests' known divergences (tests/suites/dq0/parity.js, phase C's generated parity tests, par1,
+# 2026-11-26): each a cell of the act x actor matrix that differs from the character's today, two paths that disagree (or one
+# the act table rules out that the world doesn't refuse).  The one-path rewrite (one-path.md 4.2) is to end each; a cell
+# listed here is its test's note, not its failure.  A divergence not listed fails its test, and so does one listed that no
+# longer differs: take it off as the step that ends it lands (the list only shrinks).
+#
+# CELL (acts.txt's row, /VARIANT a second scene of it)  TYPE (folk, beast, ally)  FIELDS (those that differ: t, noise, test,
+# effect, refusal, a comma's list sorted; path: no intent of an actor's does the act)  STEP (one-path.md 4.2's)  what
+
+# ---- Doors (dq0pardoor: wdoor.c, every actor's by wk.who; wport.c's den_portal)
+forcing       folk   t                              3  the character's door forced open costs 220 tenths, the rows' 100 (forcing, burst 0); held, 100 as the row; an actor's 100 either way
+forcing       ally   t                              3  as folk's: the character's burst 120 tenths over the row
+unlock/nokey  folk   effect,noise,refusal,t,test    3  "unlock" with no key that fits: the character goes on to pick the lock (a minute, P_PICKLOCK); an actor is refused, PO_NO_KEY, at once (wdoor.c:146; one-path.md 5's 6)
+unlock/nokey  ally   effect,noise,refusal,t,test    3  as folk's
+open          beast  noise,refusal                  3  a beast (no hands) opens a door: the world reads no act row's hands; only the minds keep a beast from doors (dq0d.c:2444)
+shut          beast  noise,refusal                  3  a beast shuts a door: as open
+slam          beast  noise,refusal                  3  a beast slams a door: as open
+lift          beast  noise,refusal                  3  a beast lifts a bar out of its brackets: as open
+unbar         beast  noise,refusal                  3  a beast lifts the bar and opens the door: as open
+bar           beast  noise,refusal                  3  a beast sets a bar in its brackets: as open (the bar in its mouth)
+unlock        beast  noise,refusal                  3  a beast turns a key: as open
+lock          beast  noise,refusal                  3  a beast locks a door with a key: as open
+picking       beast  noise,refusal,test             3  a beast picks a lock with lockpicks (its P_PICKLOCK asked): as open
+forcing       beast  noise,refusal,test             3  a beast forces a door (P_FORCE, two hands): as open
+held          beast  noise,test                     3  a beast strains at a door (P_FORCE asked, its noise made) though it can't: as open
