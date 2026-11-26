@@ -16,7 +16,7 @@
 const fs = require('fs');
 const path = require('path');
 const {
-  stratumRec, liveChunks, CHUNK_SIZE, CK_TILE, dq0Turns, dq0Typed, dq0Game, dq0Rec, dq0SceneNow, dq0Alone, dq0Intent, dq0PortalAt
+  stratumRec, liveChunks, CHUNK_SIZE, CK_TILE, dq0Turns, dq0Typed, dq0Game, dq0Rec, dq0SceneNow, dq0Alone, dq0Intent, dq0PortalAt, dq0PcShock
 } = require('../../lib/dq0.js');
 const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder)
 const ROOT = path.join(TESTS, '..');
@@ -132,7 +132,7 @@ function parityTest(G) {
   const R = parityRun(G);
   return {
     name: G.name, outfit: true, near: ['denizens'], init: 't_rc', cycles: G.cycles,
-    what: "Dingus Quest Zero's one path for every actor, generated (par1, 2026-11-26: tests-status.md's 4.1 item 6): " + G.what +
+    what: "Dingus Quest Zero's one path for every actor, generated (" + (G.by || 'par1') + ", 2026-11-26: tests-status.md's 4.1 item 6): " + G.what +
       ": each act table row (acts.txt) done by the character (its command) and by folk (a bandit), a beast (a giant rat) and an ally (a bandit, allied) by the intent their mind would post, in the same scene with the same rigged dice; each cell's time, noise, tests asked, effect and refusal the character's, or refused alike where the act's hands or tool rule it out; a cell that differs is a known divergence (tests/dq0/parityknown.txt, naming the rewrite's step that should end it), or the test fails; and one listed that no longer differs fails too",
     machine: { input: R.input },
     expect: ['% echo $status'],
@@ -179,10 +179,12 @@ function parityTest(G) {
           o.out = turns.flatMap(t => t.events).filter(e => e.po).map(e => e.po);
           o.ui = turns.flatMap(t => t.intents).filter(e => !e.who && e.kind !== 'I_DONE').map(e => e.kind + (e.tenths !== undefined ? ' ' + e.tenths : ''));
         } else {
-          o.t = (o.posts || []).reduce((n, p) => n + (p.got === undefined ? NaN : p.got - p.far), 0);
-          o.noise = turns.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === who && (c.act.dens || ((e.a !== K.DE_MOVED) && e.a))).map(e => e.b & 15);
+          o.t = (o.posts || []).reduce((n, p) => n + (p.got === undefined ? NaN : p.got - p.base), 0);
+          o.noise = turns.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === who && (typeof c.act.dens === 'function' ? c.act.dens(K, e.a) : c.act.dens || ((e.a !== K.DE_MOVED) && e.a))).map(e => e.b & 15);
+          if (process.env.PARDEBUG) o.dens = turns.flatMap(t => t.dens).filter(e => e.who === who).map(e => [e.kind, e.a, e.b]);
         }
-        o.test = turns.flatMap(t => t.replies).filter(q => q.kind === K.RS_TEST && q.actor === who).map(q => (P_NAME[q.a] || q.a) + ' ' + q.steps);
+        o.test = turns.flatMap(t => t.replies).filter(q => q.kind === K.RS_TEST && q.actor === who && !(q.a === K.P_BEARING && q.steps >= 64))   // (Not the
+          .map(q => (P_NAME[q.a] || q.a) + ' ' + q.steps);   //   character's keeping of the time, wtime.c's hourly P_BEARING past 64: its belief's, no act's)
         o.refusal = JSON.stringify(o.before) === JSON.stringify(o.after);
         o.applies = parityApplies(R.A, c.act, c.type);
       }
@@ -197,8 +199,9 @@ function parityTest(G) {
           if (o.noise.length) d.push('noise');
           if (o.test.length) d.push('test');
         } else {
-          const r = R.A[c.act.row], per = r.t & 0x8000 ? r.t & 0x7FFF : 0;   // (A row's "N step": so many of the actor's own step)
-          if (o.t - per * o.step !== pc.t - per * pc.step) d.push('t');
+          const r = R.A[c.act.row], per = r.t & 0x8000 ? r.t & 0x7FFF : 0;   // (A row's "N step": so many of the actor's own step;
+          const own = x => c.act.tnorm ? c.act.tnorm(x) : x.t - per * x.step;   //   an act's own form of it, its tnorm: flight's FLIGHT_T)
+          if (own(o) !== own(pc)) d.push('t');
           if (JSON.stringify(o.noise) !== JSON.stringify(pc.noise)) d.push('noise');
           if (JSON.stringify(o.test) !== JSON.stringify(pc.test)) d.push('test');
           if (JSON.stringify(o.after) !== JSON.stringify(pc.after)) d.push('effect');
@@ -228,7 +231,7 @@ function parityTest(G) {
   };
 }
 const cellName = a => a.row + (a.variant ? '/' + a.variant : '');
-const pick = o => ({ trace: process.env.PARDEBUG ? [o.trace, (o.posts || []).map(p => p.w && p.w.log)] : undefined, t: o.t, step: o.step, ui: o.ui, noise: o.noise, test: o.test, before: o.before, after: o.after, refusal: o.refusal, applies: o.applies, out: o.out });
+const pick = o => ({ dens: o.dens, trace: process.env.PARDEBUG ? [o.trace, (o.posts || []).map(p => p.w && p.w.log)] : undefined, t: o.t, step: o.step, ui: o.ui, noise: o.noise, test: o.test, before: o.before, after: o.after, refusal: o.refusal, applies: o.applies, out: o.out });
 // The act table's own terms for an actor's type: its hands (a beast has none: a mouth, no hands), its tool (one with no hands holds
 // none to use)
 function parityApplies(A, act, type) {
@@ -271,7 +274,7 @@ function parityStep(m, S, c, j, h, L, K, at, named, sc) {
   const a = c.act;
   if (c.type === 'pc') {                          // (The character's: its things set (j -1, before its lead lines), then as its command's typed its
                                                 //   dice rigged and its state read)
-    if (j < 0) { S.G.set(m, S, P, c, h, L, K, at); return; }
+    if (j < 0) { S.G.set(m, S, P, c, h, L, K, at, sc); return; }
     sc.rig(a.rig ? a.rig.map(e => Object.assign({}, e)) : []);
     c.obs.before = S.G.effect(m, S, P, c, h, L, K, at);
     c.obs.step = h[L.pcsum + L.sStep] || 10;
@@ -290,7 +293,7 @@ function parityStep(m, S, c, j, h, L, K, at, named, sc) {
       Rr.mem[q + Rr.X] = x & 255; Rr.mem[q + Rr.X + 1] = x >> 8; Rr.mem[q + Rr.Y] = y & 255; Rr.mem[q + Rr.Y + 1] = y >> 8; Rr.mem[q + Rr.SN] = P.sn;
       h[L.denSeq] = h[L.denSeq] + 1 & 255;
     }
-    S.G.set(m, S, P, c, h, L, K, at);
+    S.G.set(m, S, P, c, h, L, K, at, sc);
     c.obs.before = S.G.effect(m, S, P, c, h, L, K, at);
     c.obs.step = h[at(c.k) + L.aStep];          // (Its step: a row's "N step", wdoor.c's st)
   }
@@ -301,7 +304,8 @@ function parityStep(m, S, c, j, h, L, K, at, named, sc) {
   w32(h, o + L.aReady, far);
   // (Its time: its ready as the world writes its body back after this intent, the first written after the scene's own
   //   (far): not as read later, the minds' rouse of it meanwhile (I_ROUSE) its ready's own)
-  const post = { far, vals: [] };
+  const post = { far, vals: [], base: a.fromNow ? u32(h, L.now) : far };   // (Its time from: its ready as the scene set it, or the
+                                                //   world's now (an act whose code sets its ready now first: wdig.c's))
   (c.obs.posts = c.obs.posts || []).push(post);
   post.w = parityWatch(m, o + L.aReady, (v, i) => {   // (The scene's write only the bytes it changes; the body's, the four in order)
     if (post.got !== undefined) return true;
@@ -708,6 +712,288 @@ const SEARCH = {
   }
 };
 
+// ---- Digging and building (par2, 2026-11-26: dq0w.c's start_dig and dig_on, the character's spells, and wdig.c's
+// s_den_dig, an actor's I_KIT KT_DIG, each the one dig_spell; wbuild.c's s_build, every actor's: the character's "hang the
+// door" and "wall up", an actor's I_KIT KT_BUILD): seed 1's start, the character at its cell's door (dq0pardoor's place,
+// the door south of it), an actor on the same square (the character a step back, north of it); the door made as the act
+// wants it (broken down, or secret: a wall it seems), the square east of the place as it wants it (rubble, the rock, a
+// passage with the spoil of its own digging or rubble beyond it), its hole's record (DUG) cleared; the rock poor (shale)
+// for the roof, the stratum's datum set deeper; the act's tool the actor's own (the kit's pick or hammer, carried, not
+// held, as the character carries its kit), a burrower its claws (kinds.txt's ways d: the giant rat's, as its mind
+// posts it, DG_CLAWS; its means the act table's dig row doesn't name: OPEN.md's, the user's rule to come).  An actor's
+// spell posted a line apart, the spell before it taken as done (the hub's dig_t, the spell's start, set back the row's
+// spell: its time on its ready, a mind's quiet ten minutes not waited out)
+const HL = require(path.join(ROOT, 'games', 'dq0', 'hubgen.js')).load();
+const CK_ELEV = HL.off('chunk', 'elev'), CACHE0 = HL.C['CACHE_BANK (0)'], CSLOT_SIZE = HL.size('cslot'), CSLOT_AT = HL.off('wrec', 'cslot'), WORLD_BANK = HL.C.WORLD_BANK;
+// Square x, y of stratum sn in the live chunk cache, the scene's copy: { b its bank, i its tile's byte }, or null
+function sqAt(m, sn, x, y) {
+  const w = m.dq0.bank(WORLD_BANK), st = stratumRec(m, sn);
+  if (!w || !st) return null;
+  const ox = x - st.x0, oy = y - st.y0;
+  for (let k = 0; k < 24; k++) {
+    const s = CSLOT_AT + k * CSLOT_SIZE, b = m.dq0.bank(CACHE0 + Math.floor(k / 3));
+    if (w[s] && b && w[s + 1] === sn && (w[s + 2] | w[s + 3] << 8) === ox >> 5 && (w[s + 4] | w[s + 5] << 8) === oy >> 5) return { b, i: (k % 3) * CHUNK_SIZE + CK_TILE + (oy & 31) * 32 + (ox & 31) };
+  }
+  return null;
+}
+const setTile = (m, sn, [x, y], t) => { const q = sqAt(m, sn, x, y); if (!q) throw new Error('no square ' + [x, y]); q.b[q.i] = (q.b[q.i] & 0xF0) | t; };
+// Each change record of stratum sn's square x, y whose link is the one given (world.h's DUG ...): fn (its bank, its offset)
+function changesAt(m, L, sn, [x, y], link, fn) {
+  const wb = m.dq0.bank(L.worldBank), cper = Math.floor(0x2000 / L.chPage);
+  for (let p = 0; wb && p < L.ncpages; p++) {
+    const q = L.wCpage + p * L.cpSize, b = wb[q + L.cpUsed] ? m.dq0.bank(L.chBank0 + Math.floor(p / cper)) : null;
+    for (let i = 0; b && i < wb[q + L.cpN]; i++) {
+      const o = (p % cper) * L.chPage + i * L.chSize;
+      if (b[o + L.chSn] === sn && u16(b, o + L.chX) === x && u16(b, o + L.chY) === y && b[o + L.chLink] === link) fn(b, o);
+    }
+  }
+}
+// Stratum sn's datum (its floor's depth, feet: world.h's struct stratum) in the world's own copy of the strata (chunk.c's
+// strata, the slot's: its main RAM's, by its label, the scene's copy), set to v if given
+const ST_SIZE = HL.size('stratum'), ST_DATUM = HL.off('stratum', 'datum');
+let WLBL = null;
+const wlab = n => parseInt(new RegExp('^al ([0-9A-F]+) \\._' + n + '$', 'm').exec(WLBL || (WLBL = fs.readFileSync(path.join(ROOT, 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1')))[1], 16);
+function datumOf(m, h, L, sn, v) {
+  const ram = m.taskRam[h[L.task + 1]], o = wlab('strata') + (sn & ram[wlab('smask')]) * ST_SIZE + ST_DATUM;
+  if (v !== undefined) { ram[o] = v & 255; ram[o + 1] = v >> 8 & 255; }
+  return (ram[o] | ram[o + 1] << 8) << 16 >> 16;
+}
+const DOOR_ST = K => K.PS_OPEN | K.PS_LOCKED | K.PS_BARRED | K.PS_BROKEN | K.PS_WRECKED | K.PS_HIDDEN;
+// An actor's dig (I_KIT KT_DIG: b its heading, w1 w2 the square, x[2] what it digs with: a burrower its claws, folk its
+// things the world's to look at); a post after its first, the spell before it taken as done (dig_t set back a spell)
+const digIntent = (K, P, c, j, h, L, at) => {
+  const [x, y] = P[c.act.at], hd = c.act.at === 'door' ? 4 : 2;
+  if (j) w16(h, L.digT + 2 * c.k, (u32(h, L.now) - 6000) & 0xFFFF);
+  return { kind: K.I_KIT, a: K.KT_DIG, b: hd, w1: x, w2: y, x: [0xFF, 0xFF, c.type === 'beast' ? K.DG_CLAWS : 0, 0] };
+};
+const buildIntent = (K, P, c) => { const [x, y] = P[c.act.at]; return { kind: K.I_KIT, a: K.KT_BUILD, b: c.act.at === 'door' ? 4 : 2, w1: x, w2: y }; };
+const DIG_DENS = (K, a) => ['DE_DIG', 'DE_DIGS', 'DE_DUG', 'DE_ROOF', 'DE_DIGFOUND', 'DE_HANGS', 'DE_WALLS'].some(n => K[n] === a);   // (The act's own told: not its mind's after)
+const digAct = (row, cmd, at, n, more = {}) => Object.assign({ row, cmd, at, tool: 'pick', fromNow: true, intent: digIntent, dens: DIG_DENS,
+  den: Array(n).fill('wait') }, more);
+// A beast's dig with its claws (its kind's own means, kinds.txt's d: a burrower's), or nothing it does by the act table's
+// hands and tool (dig's two hands, a digging tool; hang's and wallup's a hammer)
+const DIGS = {
+  name: 'dq0pardig', by: 'par2', cycles: 6000e6,
+  what: 'digging and building (dq0w.c\'s dig, the character\'s, and wdig.c\'s, an actor\'s I_KIT KT_DIG, one dig_spell; wbuild.c\'s, every actor\'s): seed 1\'s start, the character at its cell\'s door, an actor where it stood; the door broken down or secret, the square east of it rubble, the rock or a passage, as each act wants it; the act\'s tool the actor\'s own, a burrower its claws',
+  pre: PORTAL_PRE,
+  game: "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k 'pick,hammer' -S /ram/s.sc",
+  lead: ['douse the torch', 'open the door', 'close the door'], lead2: ['douse the torch', 'open the door', 'close the door', 'step north'],
+  acts: [
+    { row: 'hang', cmd: 'hang the door', at: 'door', door: 'wrecked', tool: 'hammer', fromNow: true, intent: buildIntent, rig: RIG('P_TIMBER', 'pass'), dens: DIG_DENS },
+    digAct('digfound', 'dig south', 'door', 2, { door: 'hidden', rig: RIG('P_DIG', 'pass') }),
+    digAct('dug', 'dig east', 'side', 2, { tile: 'T_RUBBLE', also: ['digbegin'] }),
+    digAct('dig', 'dig east', 'side', 4, { tile: 'T_ROCK', rig: RIG('P_DIG', 'pass') }),
+    digAct('roof', 'dig east', 'side', 4, { tile: 'T_ROCK', poor: 60, rig: [{ kind: 'TEST', a: 'P_DIG', grade: 'pass', uses: 2 }, { kind: 'TEST', a: 'P_DIG', grade: 'badly', uses: 1 },
+      { kind: 'TEST', a: 'P_DIG', grade: 'well' }, { kind: 'TEST', a: 'P_DODGE_HAZARD', grade: 'pass' }] }),
+    { row: 'wallup', cmd: 'wall up', pcLead: ['turn left'], at: 'side', tile: 'T_CORR', rubble: true, tool: 'hammer', fromNow: true, intent: buildIntent, rig: RIG('P_MASONRY', 'pass'), dens: DIG_DENS },
+  ],
+  // (The place: the square before the cell's door, the door south of it, the cell's wall east of it, the rock beyond
+  //   that; game 1's character there, facing the door, game 2's a step north of it)
+  find(m, h, L, K, at, named, gi) {
+    const px = u16(h, L.pcX), py = u16(h, L.pcY), sn = h[L.pcSn], q = gi ? [px, py + 1] : [px, py];
+    const door = [q[0], q[1] + 1], side = [q[0] + 1, q[1]], beyond = [q[0] + 2, q[1]];
+    if (tileAt(m, sn, ...door) !== K.T_DOOR || tileAt(m, sn, ...side) !== K.T_WALL || (!gi && h[L.pcFace] !== 4)) return null;
+    const st = stratumRec(m, sn), c = liveChunks(m, sn)[((q[0] - st.x0) >> 5) + ',' + ((q[1] - st.y0) >> 5)];
+    return { sn, pc: [px, py], spot: q, here: q, door, side, beyond, spotFace: 4, elev: c ? c[CK_ELEV + ((q[1] - st.y0) & 31) * 32 + ((q[0] - st.x0) & 31)] << 24 >> 24 : 0 };
+  },
+  kit(m, h, L, K) {                              // (The kit's pick and hammer: the character's as the game begins)
+    const out = {};
+    store(m, L, (i, b, o) => {
+      const tool = b[o + L.iKind] === K.KI_PICK ? 'pick' : b[o + L.iKind] === K.KI_HAMMER ? 'hammer' : null;
+      if (tool && !out[tool] && (b[o + L.iWhere] === K.IW_ACTOR || b[o + L.iWhere] === K.IW_ITEM)) out[tool] = i;
+    });
+    return out;
+  },
+  // (The door as the act wants it, shut and whole else; the square east of the place as it wants it (rubble beyond a
+  //   passage, the stones to wall it up: wbuild.c's, the spoil of its own digging used first), its hole's record gone
+  //   (DUG's: a hole begun before not carried on); the act's tool its actor's, carried, the other at the character's
+  //   feet, the character's as it carries them; a beast's none to dig (its claws), its hammer to build in its mouth)
+  set(m, S, P, c, h, L, K, at) {
+    const pc = c.type === 'pc', a = c.act, T = S.kit[pc ? 0 : 1], did = pc ? 0 : u16(h, at(c.k) + L.aDid);
+    const q = dq0PortalAt(m, P.sn, ...P.door);
+    if (!q) throw new Error('no door at ' + P.door);
+    q.b[q.o + 3] = (q.b[q.o + 3] & ~DOOR_ST(K)) | (a.door === 'wrecked' ? K.PS_WRECKED | K.PS_OPEN : a.door === 'hidden' ? K.PS_HIDDEN : 0);
+    const gi = pc ? 0 : 1, d0 = (S.datum0 = S.datum0 || {});   // (Poor rock: the stratum's datum, the world's, set so the rock east of
+    if (d0[gi] === undefined) d0[gi] = datumOf(m, h, L, P.sn); //   the place lies that deep (rock.h's beds: shale there 48 to 72 feet
+    datumOf(m, h, L, P.sn, a.poor ? -3 - P.elev - a.poor : d0[gi]);   //   down at seed 1's start, sandstone at its own), as it was after
+    if (a.at === 'side') {
+      setTile(m, P.sn, P.side, K[a.tile]);
+      changesAt(m, L, P.sn, P.side, K.DUG, (b, o) => { b[o + L.chTile] = 0; });
+      if (a.rubble) setTile(m, P.sn, P.beyond, K.T_RUBBLE);
+    }
+    for (const [tool, i] of Object.entries(T)) {
+      const ti = itemAt(m, L, i);
+      if (!ti || pc) continue;
+      if (tool === a.tool && !(c.type === 'beast' && tool === 'pick')) { holdBy(ti[0], ti[1], L, K, did); ti[0][ti[1] + L.iFlags] &= ~2; }   // (Carried, not held: as the character's kit has it)
+      else lay(ti[0], ti[1], L, K, P.sn, ...P.pc);
+    }
+    if (!pc) parityFree(m, L, K, did, Object.values(T), P);
+    const w = itemAt(m, L, T[a.tool]);
+    c.wear0 = w ? w[0][w[1] + L.iWear] : 0;
+  },
+  // (Its effect: the door's state and parts (not the character's knowledge of it); the square's tile, its hole's record,
+  //   the rubble beyond; the tool's wear)
+  effect(m, S, P, c, h, L, K) {
+    const a = c.act, T = S.kit[c.type === 'pc' ? 0 : 1], out = {}, w = itemAt(m, L, T[a.tool]);
+    if (a.at === 'door') {
+      const q = dq0PortalAt(m, P.sn, ...P.door);
+      out.door = q ? [q.b[q.o + 3] & DOOR_ST(K), q.b[q.o + 8] & ~(K.PP_KNOWN | K.PP_FOUND)] : null;
+    } else {
+      out.tile = tileAt(m, P.sn, ...P.side);
+      out.dug = 0;
+      changesAt(m, L, P.sn, P.side, K.DUG, (b, o) => { out.dug = b[o + L.chTile]; });
+      if (a.rubble) out.beyond = tileAt(m, P.sn, ...P.beyond);
+    }
+    out.wear = w ? w[0][w[1] + L.iWear] - c.wear0 : null;
+    return out;
+  }
+};
+
+// ---- A flight (par2, 2026-11-26: dq0w.c's s_climb, the character's "d"; wflight.c's s_den_flight, an actor's I_CLIMB:den;
+// the flight row, its time FLIGHT_T's by the actor's own step, flight.inc's): seed 1's start, on the stairway leading down
+// (dq0flightact's), the character down it; the stratum below made first in the others' game (the character down and up
+// again, a step off it), each actor put at the stairway's foot, its I_CLIMB to the stratum below as its mind posts it
+// coming along.  Its time by its own step: less the flight's FLIGHT_T at that step (flight.inc's, the same form)
+const flightT = (K, k, st, feet, up) => {         // (flight.inc's flight_t: the drop's feet and one, a step a foot, by the link)
+  const t = (feet + 1) * st;
+  if (k >= K.O_RAMP_UP) return Math.floor(t * (up ? 13 : 8) / 10);
+  return Math.floor(t * (k === K.O_LADDER_DOWN || k === K.O_LADDER_UP ? 2 : k === K.O_SHAFT_DOWN || k === K.O_SHAFT_UP ? 3 : 1) / (up ? 1 : 2));
+};
+const datumHub = (m, sn) => {                    // (Stratum sn's datum, the hub's copy of the strata: dq0Datum's)
+  const w = m.dq0.bank(WORLD_BANK);
+  for (let i = 0; w && i < 8; i++) if (w[i * ST_SIZE] && w[i * ST_SIZE + 1] === sn) return u16(w, i * ST_SIZE + ST_DATUM) << 16 >> 16;
+  return null;
+};
+const FLIGHT = {
+  name: 'dq0parflight', by: 'par2', cycles: 3000e6,
+  what: 'a flight (dq0w.c\'s s_climb, the character\'s; wflight.c\'s, an actor\'s I_CLIMB): seed 1\'s start on the stairway leading down, the character down it; each actor at its foot, the stratum below made, down it as its mind posts it coming along; its time by its own step, FLIGHT_T\'s form',
+  pre: PORTAL_PRE,
+  game: "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -S /ram/s.sc",
+  lead: [], lead2: ['d', 'u', 'step south'],
+  acts: [
+    { row: 'flight', cmd: 'd', dens: (K, a) => a === K.DE_MOVED, tnorm: o => o.flight ? o.t - o.flight.walk - flightT(o.flight.K, o.flight.k, o.step, o.flight.feet, 0) : NaN,
+      intent: (K, P) => ({ kind: K.I_CLIMB, w1: P.foot[0], w2: P.foot[1], x: [0xFF, 0xFF, P.to, 0] }) },
+  ],
+  // (The place: the stairway down from the start, its foot the start's square; the character on it, or a step south of it)
+  find(m, h, L, K, at, named, gi) {
+    const sn = h[L.pcSn], st = stratumRec(m, sn), px = u16(h, L.pcX), py = u16(h, L.pcY);
+    const lk = st && st.links.find(l => l.kind === K.O_STAIRS_DOWN && Math.abs(l.x - px) <= 1 && Math.abs(l.y - py) <= 1);
+    if (!lk || (!gi && (lk.x !== px || lk.y !== py))) return null;
+    return { sn, pc: [px, py], spot: [lk.x, lk.y], here: [lk.x, lk.y], spotFace: 4, foot: [lk.x, lk.y], to: lk.to, lk };
+  },
+  // (The flight's own: its kind, the drop's feet, the walk to its foot (none: on it); an actor's hands free)
+  set(m, S, P, c, h, L, K, at) {
+    if (c.type !== 'pc') { parityFree(m, L, K, u16(h, at(c.k) + L.aDid), [], P); c.den = h[at(c.k) + L.aDen]; }
+  },
+  // (Its effect: the stratum it's on, where it stands from the flight's foot; the flight's drop as the stratum below is
+  //   made, its own (the character's, as it goes down))
+  effect(m, S, P, c, h, L, K, at) {
+    const pc = c.type === 'pc', o = pc ? 0 : at(c.k), d0 = datumHub(m, P.sn), d1 = datumHub(m, P.to);
+    if (d0 !== null && d1 !== null) c.obs.flight = { K, k: P.lk.kind, feet: Math.abs(d0 - d1), walk: 0 };
+    let [sn, x, y] = pc ? [h[L.pcSn], u16(h, L.pcX), u16(h, L.pcY)] : [h[o + L.aSn], u16(h, o + L.aX), u16(h, o + L.aY)];
+    if (!pc && (h[o + L.aDen] !== c.den || !h[o + L.aState])) {   // (Gone from the bodies, away from the character's stratum: its record's place)
+      const R = dq0Rec(m), q = R.at(c.den);
+      [sn, x, y] = [R.mem[q + R.SN], u16(R.mem, q + R.X), u16(R.mem, q + R.Y)];
+    }
+    return { sn: sn - P.sn, at: [x - P.lk.x, y - P.lk.y] };
+  }
+};
+
+// ---- A helpless body (par2, 2026-11-26: the strip, rob and filch rows).  strip: a wearable thing taken from a body (a
+// dead one's: KI_BODY, its things in it; things.c's take, the character's "take the cloak from the body"; wtake.c's,
+// an actor's FE_TAKE, s_den_tt's strip row on top of the takeout's).  rob, filch: one helpless beside it robbed (the
+// minds' SW_ROB and SW_FILCH, the character's "rob the bandit", "filch from the bandit", the world's FE_ROBBED on the
+// one robbed; wport.c's and wfight.c's s_den_rob, an actor's FE_ROB, its purse alone RB_PURSE): each way, the character
+// robbing a bandit senseless (sc.out's) beside it, an actor robbing the character senseless (dq0PcShock's) beside it;
+// what the one robbed holds (a dagger, the kit's) and its coins (the kit's crowns), its own.  Seed 1's start, the actor where the
+// character stood (the character a step south of it), the bandit robbed south of the character.  A filch's contest
+// (the robber's Legerdemain against the other's hearing) is the minds', each side's (dq0d's robbed and HM_FILCH), and
+// only for one asleep: the one robbed senseless here, no contest either way (step 9's: the contests the world's)
+const rootOf = (m, L, K, i) => { let t = itemAt(m, L, i); for (let n = 0; t && t[0][t[1] + L.iWhere] === K.IW_ITEM && n < 8; n++) t = itemAt(m, L, u16(t[0], t[1] + L.iX)); return t; };
+// (Thing i's holder, by the cell's two: robber, victim, at its feet, or elsewhere; the character 'pc', an actor its did)
+const holderOf = (m, L, K, i, who) => {
+  const r = rootOf(m, L, K, i);
+  if (!r) return 'none';
+  const [b, o] = r, w = b[o + L.iWhere], id = w === K.IW_ACTOR && b[o + L.iX] === 0 ? 'pc' : w === K.IW_DEN ? b[o + L.iOwner] | b[o + L.iHide] << 8 : w === K.IW_SQUARE ? 'ground' : 'where ' + w;
+  return id === who.robber ? 'robber' : id === who.victim ? 'victim' : id === 'ground' ? 'ground' : 'other';
+};
+const robIntent = purse => (K, P) => ({ kind: K.I_ROB, a: K.FE_ROB, b: 0, w1: P.here[0], w2: P.here[1], x: [0xFF, 0xFF, 0, purse ? K.RB_PURSE : 0] });
+const ROBS = {
+  name: 'dq0parrob', by: 'par2', cycles: 4000e6,
+  what: 'a helpless body (the strip, rob and filch rows: things.c\'s and wtake.c\'s take from a body; the minds\' SW_ROB and SW_FILCH, the world\'s FE_ROBBED, the character\'s; s_den_rob, an actor\'s FE_ROB): seed 1\'s start, a cloak in a body at the actor\'s feet; a bandit senseless beside the character, the character senseless beside an actor, a dagger in its hand and its coins',
+  pre: PORTAL_PRE,
+  game: "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k 'dagger,cloak,body,crowns' -S /ram/s.sc",
+  lead: ['drop the body'], lead2: ['drop the body', 'step south'],
+  acts: [
+    { row: 'strip', cmd: 'take the cloak from the body', st: { cloak: 'body', body: 'feet' }, applies: (type, r) => type !== 'beast',
+      intent: (K, P, c) => ({ kind: K.I_ROB, a: K.FE_TAKE, t: c.things.cloak, w1: P.here[0], w2: P.here[1] }) },
+    { row: 'rob', cmd: 'rob the bandit', robbed: 1, intent: robIntent(0) },
+    { row: 'filch', cmd: 'filch from the bandit', robbed: 1, intent: robIntent(1) },
+  ],
+  find: THINGS.find,
+  kit(m, h, L, K) {
+    const out = {};
+    store(m, L, (i, b, o) => {
+      const name = { [K.KI_DAGGER]: 'dagger', [K.KI_CLOAK]: 'cloak', [K.KI_BODY]: 'body', [K.KI_CROWNS]: 'crowns' }[b[o + L.iKind]];
+      const r = rootOf(m, L, K, i);
+      if (name && !out[name] && r && (r[0][r[1] + L.iWhere] === K.IW_ACTOR || r[0][r[1] + L.iWhere] === K.IW_SQUARE)) out[name] = i;
+    });
+    return out;
+  },
+  // (strip: the body at the actor's feet, the cloak in it, its hands free.  rob, filch: the one robbed beside the robber,
+  //   helpless, the dagger in its hand (its other held things but a light laid by), its coins as they are; the
+  //   character's a bandit, senseless; an actor's the character, senseless, its hands the dagger and its light)
+  set(m, S, P, c, h, L, K, at, sc) {
+    const pc = c.type === 'pc', a = c.act, T = S.kit[pc ? 0 : 1], did = pc ? 0 : u16(h, at(c.k) + L.aDid);
+    P.here = pc ? P.pc : P.spot;
+    c.things = T;
+    if (!a.robbed) {
+      const bd = itemAt(m, L, T.body), cl = itemAt(m, L, T.cloak), dg = itemAt(m, L, T.dagger);
+      lay(bd[0], bd[1], L, K, P.sn, ...P.here);
+      cl[0][cl[1] + L.iWhere] = K.IW_ITEM; w16(cl[0], cl[1] + L.iX, T.body); cl[0][cl[1] + L.iFlags] &= ~6;
+      lay(dg[0], dg[1], L, K, P.sn, ...(pc ? [P.pc[0], P.pc[1] + 1] : P.pc));
+      if (!pc) parityFree(m, L, K, did, [], P);
+      return;
+    }
+    let vdid = 0;
+    if (pc) {                                     // (The bandit robbed: south of the character, senseless, its mind quiet)
+      const k = S.kk[0].folk, o = at(k), R = dq0Rec(m), q = R.at(h[o + L.aDen]), [x, y] = [P.pc[0], P.pc[1] + 1];
+      w16(h, o + L.aX, x); w16(h, o + L.aY, y); h[o + L.aSn] = P.sn; h[o + L.aState] = 1;
+      h[o + L.aAttitude] = R.mem[q + R.ATTITUDE] = K.AT_INDIFFERENT;
+      R.mem[q + R.X] = x & 255; R.mem[q + R.X + 1] = x >> 8; R.mem[q + R.Y] = y & 255; R.mem[q + R.Y + 1] = y >> 8; R.mem[q + R.SN] = P.sn;
+      const till = (u32(h, L.now) + 3000) >>> 0;   // (Senseless as the scene's own has it: down, prone, the referee's out)
+      w32(h, o + L.aReady, till); h[o + L.aDoing] = K.DO_DOWN; h[o + L.aPos] = K.POS_PRONE;
+      h[L.denSeq] = h[L.denSeq] + 1 & 255;
+      sc.out(k, till);
+      vdid = u16(h, o + L.aDid);
+      parityFree(m, L, K, vdid, [], P);
+      const dg = itemAt(m, L, T.dagger), cr = itemAt(m, L, T.crowns);
+      holdBy(dg[0], dg[1], L, K, vdid);
+      holdBy(cr[0], cr[1], L, K, vdid); cr[0][cr[1] + L.iFlags] &= ~2;   // (The kit's crowns its own, carried)
+    } else {                                      // (The character robbed: senseless, the dagger in its hand, its light kept)
+      dq0PcShock(m, 3000);
+      parityFree(m, L, K, did, [], P);
+      store(m, L, (i, b, o) => { if (b[o + L.iWhere] === K.IW_ACTOR && (b[o + L.iFlags] & 3) === 2) lay(b, o, L, K, P.sn, ...P.pc); });
+      const dg = itemAt(m, L, T.dagger);
+      let used = 0;                               // (In its free hand: its light's the other, hands.c's marks)
+      store(m, L, (i, b, o) => { if (b[o + L.iWhere] === K.IW_ACTOR && b[o + L.iX] === 0 && (b[o + L.iFlags] & 2) && i !== T.dagger) used |= b[o + L.iSn]; });
+      dg[0][dg[1] + L.iWhere] = K.IW_ACTOR; w16(dg[0], dg[1] + L.iX, 0); dg[0][dg[1] + L.iFlags] = (dg[0][dg[1] + L.iFlags] & ~4) | 2;
+      dg[0][dg[1] + L.iSn] = used & K.IH_RIGHT ? K.IH_LEFT : K.IH_RIGHT;
+      const cr = itemAt(m, L, T.crowns);          // (The kit's crowns its own again, carried)
+      cr[0][cr[1] + L.iWhere] = K.IW_ACTOR; w16(cr[0], cr[1] + L.iX, 0); cr[0][cr[1] + L.iFlags] &= ~6;
+    }
+    c.who = { robber: pc ? 'pc' : did, victim: pc ? vdid : 'pc' };
+    c.coins = [T.crowns];                         // (The coins of the one robbed: the kit's crowns, its own)
+  },
+  // (Its effect: strip's, the cloak where its actor has it (THINGS's); a robbery's, the dagger's holder and the coins'
+  //   (robber, victim, at its feet)
+  effect(m, S, P, c, h, L, K, at) {
+    if (!c.act.robbed) return THINGS.effect.call(this, m, S, P, Object.assign({}, c, { act: Object.assign({}, c.act, { st: { cloak: 1 } }) }), h, L, K, at);
+    const T = S.kit[c.type === 'pc' ? 0 : 1];
+    return { dagger: holderOf(m, L, K, T.dagger, c.who), coins: c.coins.map(i => holderOf(m, L, K, i, c.who)).join(',') };
+  }
+};
+
 module.exports = {
   tests: [
     parityTest(DOORS),
@@ -716,5 +1002,8 @@ module.exports = {
     parityTest(LIDS),
     parityTest(LIGHTS),
     parityTest(SEARCH),
+    parityTest(DIGS),
+    parityTest(FLIGHT),
+    parityTest(ROBS),
   ]
 };
