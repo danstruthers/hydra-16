@@ -55,7 +55,8 @@ The Hydra has **one number system**, and every language has all of it:
 They're all **the same code**: two library modules of the paged ROM, `numbers` and `math`, working on **the same stored
 format**, so a number one language writes to a file is the same number when another reads it.  [Libraries](../09-programming/libraries.md#the-number-libraries)
 describes the format and how to call them.  A language keeps its quickest numbers itself (hylang's 15-bit fixnums,
-HyBASIC's 32-bit integers, HyForth's cells) and hands them to the libraries past that.
+HyBASIC's 32-bit integers and small fixed decimals, HyForth's cells, and on HyForth's number stack the small integers,
+up to 4 bytes) and hands them to the libraries past that.
 
 ---
 
@@ -63,15 +64,21 @@ HyBASIC's 32-bit integers, HyForth's cells) and hands them to the libraries past
 
 Twenty benchmarks are written in each language (`/sd/0/bench` on HydraOS's card: `bench.fs`, `bench.hl`, `bench.bas`),
 the same algorithms, sizes and results, each in the language's own way.  `node sim/bench.js` runs them in the emulator.
-At 3.58 MHz, in October 2026, the time for all twenty, and the geometric means of the ratios:
+At 3.58 MHz, in November 2026, the time for all twenty, and the geometric means of the ratios:
 
 | | HyForth | hylang | HyBASIC |
 | :- | ---: | ---: | ---: |
-| All twenty | 9.6 s | 17.7 s | 55.1 s |
-| Against HyForth | 1x | 1.9x | 7.4x |
+| All twenty | 9.4 s | 16.8 s | 52.6 s |
+| Against HyForth | 1x | 2.2x | 7.2x |
 | Against hylang | | 1x | 3.2x |
 
-By kind, HyBASIC's time against HyForth's: calls 14.9x, loops 10.1x, arithmetic 4.5x, arrays 6.2x, lists 5.8x, text
+By kind, HyBASIC's time against HyForth's: calls 15.0x, loops 10.1x, arithmetic 4.1x, arrays 5.8x, lists 5.4x, text
 4.4x.  HyBASIC comes nearest where a statement does much (a number's text, a matrix), and is farthest where a step is
 small (an empty `FOR` loop, a `FUNCTION`'s call).  For comparison, the Hydra's first BASIC (Microsoft's, by way of
 EhyBASIC) took some 44 times HyForth's time.
+
+The card's `bench` has a Mandelbrot too, after BBC BASIC's "FP + Strings" benchmark, the same picture in each language,
+each printing its time: `mandel.bas`, `mandel.fs` and `mandel.hl` in the language's integers (BASIC's 32-bit `\` and
+`MOD`, HyForth's 16-bit cells, hylang's `quot` and `rem`), and `mandel-ex.bas`, `mandel-ex.fs` and `mandel-ex.hl` in
+its exact numbers (a `/` that gives a fraction, then made whole, or HyForth's `n/trunc`, both in one word: the numbers
+library's arithmetic, as the BBC's floats' was).  They took 62 s, 63 s and 60 s, and 63 s, 105 s and 294 s.

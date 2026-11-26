@@ -133,6 +133,7 @@ current directory or `/lib/forth` (the current directory's trouble, a directory 
 | `random.fl` | `random ( u -- u' )` (0 to u-1), `rand`, `rand32`, `rseed` |
 | `sound.fl` | [Sound](#sound) |
 | `numbers.fl` | [Numbers](#numbers): exact numbers of any size on a number stack |
+| `harn.fs` | HarnMaster's rules for a character: `harn-create`, its attributes and skills, `harn-test` ... (the card's `hmchar`'s) |
 | `gpio.fs` `i2c.fs` `spi.fs` `cons.fs` `proc.fs` `clock.fs` `disk.fs` `pc.fs` `video.fs` | [Devices](#devices), in Forth source |
 
 Your own libraries are `.fs` files: put them where `lib` looks, or in a card's `/lib/forth` (a card's `/lib` is bound
@@ -191,7 +192,9 @@ not found
 ```
 
 **The environment**: `getenv ( c-addr1 u1 -- c-addr2 u2 )`, `setenv ( c-addr1 u1 c-addr2 u2 -- )` (the name first),
-`unsetenv ( c-addr u -- )`.  Forth's environment is the shell's, so what it sets the rc lines see:
+`unsetenv ( c-addr u -- )`.  As it starts, the shell sets rc's `task` (its own), and `path` and `prompt` if they aren't
+set, so a program HyForth runs sees the same `/env` as under rc.  Forth's environment is the shell's, so what it sets the
+rc lines see:
 
 ```
 /> s" greeting" s" hello" setenv
@@ -451,13 +454,14 @@ any of hylang's bases by its name: `s" #x"` hexadecimal with its prefix shown, `
 digits of your own ...; `get-base` gives it.
 
 Division by zero is THROW -10, a number past the libraries' limits -11, the number stack empty -45 or full -44.  Each
-word is a call of the library, about 1 ms or more, except on **small integers** (4 bytes or fewer in the stored
-format: -4294967295 to 4294967295): `n+`, `n-`, `n*`, `n/` (when it divides exactly), `n/trunc`, `n/mod`, the
-comparisons, `n0=`, `n0<`, `nnegate`, `nabs`, `s>n`, `d>n`, `n@` and `n!` work them in numbers.fl itself, some
-0.1-0.4 ms a word (`truncate`, `nfloor` and `nround` leave any integer as it is), with the same results to the byte
-and the same THROWs.  A variable keeps an integer of -16383 to 16383 in its cell (`2n+1`), with no block in the
-heap; a bigger number goes in a block, used again while the numbers stored fit.  `bench/mandel-ex.fs` (on the card)
-takes 109 s, where it took 541 s with each word a call of the library and `n/ truncate`.
+word is a call of the library, about 1 ms or more, except on **small integers** (their magnitude 4 bytes or fewer, 5
+bytes at most in the stored format: -4294967295 to 4294967295): `n+`, `n-`, `n*`, `n/` (when it divides exactly),
+`n/trunc`, `n/mod`, the comparisons, `n0=`, `n0<`, `nnegate`, `nabs`, `s>n`, `d>n`, `n@` and `n!` work them in
+numbers.fl itself, some 0.1-0.4 ms a word (`truncate`, `nfloor` and `nround` leave any integer as it is), with the
+same results to the byte and the same THROWs.  A variable keeps an integer of -16383 to 16383 in its cell (`2n+1`),
+with no block in the heap; a bigger number goes in a block, used again while the numbers stored fit.
+`bench/mandel-ex.fs` (on the card) takes 105 s, where it took 541 s with each word a call of the library and
+`n/ truncate`.
 
 ---
 
@@ -507,5 +511,5 @@ true code-banks
   a library is for the core it was built with.
 * **The index**: a hash of every word's name, kept in a RAM bank, so a word is found without reading the whole
   dictionary.
-* **Benchmarks**: HyForth is the Hydra's fastest language: over twenty benchmarks, hylang takes 1.9 times its time and
-  HyBASIC 7.4 times ([how fast](README.md#how-fast)).
+* **Benchmarks**: HyForth is the Hydra's fastest language: over twenty benchmarks, hylang takes 2.2 times its time and
+  HyBASIC 7.2 times ([how fast](README.md#how-fast)).
