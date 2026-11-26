@@ -10,7 +10,7 @@
 // has none) must be refused, every actor alike.  A cell that differs from the character's today is a known divergence
 // (../../dq0/parityknown.txt, in the manner of invknown.txt): each names what differs and the rewrite's step that should
 // end it; one not listed fails, and so does one listed that no longer differs (the list only shrinks).  The cells of a
-// run are written to obj/parity/NAME.json (tools: the report's matrix).  (tests.js, the index: the suites in their order;
+// run are written to obj/parity/NAME.json (the report's matrix); PARDEBUG=1 adds each actor's ready as the world wrote it.  (tests.js, the index: the suites in their order;
 // ../../lib: the helpers they share)
 'use strict';
 const fs = require('fs');
@@ -221,7 +221,7 @@ function parityTest(G) {
       fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(path.join(dir, G.name + '.json'), JSON.stringify(S.cells.map(c => ({ cell: cellName(c.act), row: c.act.row, also: c.act.also || [], type: c.type, k: c.k,
         obs: pick(c.obs), diff: (diffs.find(d => d.c === c) || {}).fields || '', known: ((diffs.find(d => d.c === c) || {}).known || {}).step || '' })), null, 1));
-      this.notes = [diffs.length + ' divergences, ' + diffs.filter(d => d.known).length + ' known', 'kit ' + JSON.stringify(S.kit), 'dbg ' + JSON.stringify(S.dbg)];
+      this.notes = [diffs.length + ' divergences, ' + diffs.filter(d => d.known).length + ' known'];
       return f;
     },
     sdcard: true
@@ -261,7 +261,6 @@ function parityFind(m, S, gi, h, L, K, at, named) {
   }
   dq0Alone(m, h, L, K, at, []);                   // (Every denizen far off and quiet: none to break off a long task, every game)
   if (S.G.kit) S.kit = Object.assign(S.kit || {}, { [gi]: S.G.kit(m, h, L, K) });
-  if (process.env.PARDEBUG) { const t = itemAt(m, L, 23); S.dbg = (S.dbg || []).concat([[gi, u16(h, L.pcX), u16(h, L.pcY), t && [t[0][t[1] + L.iWhere], u16(t[0], t[1] + L.iX), u16(t[0], t[1] + L.iY), t[0][t[1] + L.iKind]]]]); }
 }
 
 // A cell's line j's scene: the first its state set (G.set: the place as the act wants it), its actor put in place (another
@@ -313,6 +312,7 @@ function parityStep(m, S, c, j, h, L, K, at, named, sc) {
   });
   const it = a.intent && a.intent(K, P, c, j, h, L, at);
   if (it) dq0Intent(h, L, it.kind, k, it);
+  else post.got = far;                            // (No intent of an actor's does it: no time of its own)
 }
 // Its effect read after it (the next cell's first line's scene, before that one's set), and the actor's ready
 function parityRead(m, S, c, h, L, K, at, named) {
@@ -520,7 +520,6 @@ const THINGS = {
     if (!pc && st.cloak === 'held') store(m, L, (i, b, o) => {   // (Its own cloak, worn, taken off: one of a kind worn at once, its don the act's)
       if (b[o + L.iKind] === K.KI_CLOAK && b[o + L.iWhere] === K.IW_DEN && (b[o + L.iOwner] | b[o + L.iHide] << 8) === did && (b[o + L.iFlags] & 4)) lay(b, o, L, K, P.sn, ...other);
     });
-    if (S.why === undefined && !pc) S.kitSeen = JSON.stringify(T);
   },
   // (Each thing's place as its actor has it: held, worn, carried, in the sack, at its feet, lying a way off it (dx, dy), or
   //   another's (the one given to's): the same act the same places, whoever does it)
@@ -667,6 +666,48 @@ const LIGHTS = {
   }
 };
 
+// ---- Search and hide (dq0w.c's door_work begun and s_hid_op, the character's; wsearch.c's den_search and hid_op, an
+// actor's: the search, hide, conceal, sniff and track rows): seed 1's start, the kit's dagger hidden at the actor's feet
+// (its hiding 2) for a search; the actor hiding itself, unwatched; a thing concealed, a trace sniffed or followed: no
+// intent of an actor's does those (a robber's stash its home's, wthings.c's; a hunter's sniff its step's, wtrscent.c's)
+const SEARCH = {
+  name: 'dq0parsearch', cycles: 4000e6,
+  what: 'search and hide (dq0w.c\'s, the character\'s; wsearch.c\'s and hid_op, an actor\'s): seed 1\'s start, the kit\'s dagger hidden at the actor\'s feet for a search; the actor hiding itself; concealing, sniffing and tracking',
+  pre: PORTAL_PRE,
+  game: "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k dagger -S /ram/s.sc",
+  lead: ['drop the dagger'], lead2: ['drop the dagger', 'step south'],
+  acts: [
+    { row: 'search', cmd: 'search', hidden: true, rig: RIG('P_SEARCH', 'pass'), intent: (K, P) => ({ kind: K.I_TAKE, a: K.TW_SEARCH, b: 0, w1: P.here[0], w2: P.here[1], t: 0 }), den: ['wait 2 minutes'] },
+    { row: 'hide', cmd: 'hide', intent: K => ({ kind: K.I_RISE, w1: K.POS_HIDE | K.HD_IN }) },
+    { row: 'conceal', cmd: 'hide the dagger', rig: RIG('P_CONCEAL', 'pass'), intent: null, path: false },
+    { row: 'sniff', cmd: 'sniff', intent: null, path: false },
+    { row: 'track', cmd: 'track', intent: null, path: false },
+  ],
+  find: THINGS.find,
+  kit(m, h, L, K) {
+    const out = {}, pcs = h[L.pcSn], px = u16(h, L.pcX), py = u16(h, L.pcY);
+    store(m, L, (i, b, o) => {
+      if (b[o + L.iKind] !== K.KI_DAGGER || out.dagger) return;
+      if (b[o + L.iWhere] === K.IW_SQUARE && b[o + L.iSn] === pcs && Math.abs(u16(b, o + L.iX) - px) <= 1 && Math.abs(u16(b, o + L.iY) - py) <= 1) out.dagger = i;
+    });
+    return out;
+  },
+  // (The dagger at the actor's feet, hidden (I_HIDDEN, its hiding 2) for a search, else lying plain; the actor unhidden)
+  set(m, S, P, c, h, L, K, at) {
+    const pc = c.type === 'pc', here = pc ? P.pc : P.spot, T = S.kit[pc ? 0 : 1], t = itemAt(m, L, T.dagger);
+    P.here = here;
+    if (t) { const [b, o] = t; lay(b, o, L, K, P.sn, ...here); b[o + L.iFlags] = (b[o + L.iFlags] & ~(8 | 0x20)) | (c.act.hidden ? 8 : 0x20); b[o + L.iHide] = c.act.hidden ? 2 : 0; }   // (Hidden and not known to the character, dq0srchact's; else known, lying plain)
+    if (!pc) { const o = at(c.k); if (h[o + L.aState] > 1) h[o + L.aState] = 1; parityFree(m, L, K, u16(h, o + L.aDid), [], P); }
+  },
+  // (Its effect: the dagger's (hidden, found and known, lying, taken) and the actor's own hiding)
+  effect(m, S, P, c, h, L, K, at) {
+    const pc = c.type === 'pc', T = S.kit[pc ? 0 : 1], t = itemAt(m, L, T.dagger), out = {};
+    if (t) { const [b, o] = t, f = b[o + L.iFlags]; out.dagger = (b[o + L.iWhere] === K.IW_SQUARE ? 'lying' : 'taken') + (f & 8 ? ' hidden ' + b[o + L.iHide] : '') + (f & 0x20 ? ' known' : ''); }
+    out.hid = pc ? (h[L.pcHid] ? 'hidden' : '') : h[at(c.k) + L.aState] > 1 ? 'hidden' : '';
+    return out;
+  }
+};
+
 module.exports = {
   tests: [
     parityTest(DOORS),
@@ -674,5 +715,6 @@ module.exports = {
     parityTest(THINGS),
     parityTest(LIDS),
     parityTest(LIGHTS),
+    parityTest(SEARCH),
   ]
 };
