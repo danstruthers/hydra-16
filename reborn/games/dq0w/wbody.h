@@ -104,8 +104,6 @@ void __fastcall__ t_cut (unsigned char k);     /* (dq0w.c's: actor k's (its entr
 void __fastcall__ t_cut_k (unsigned char kind);  /* (dq0w.c's: body bd's long task broken off by an intent of
                                                 **   kind kind, not a door's) */
 void den_tasks (void);                          /* (Part den_limbs: wlimbs.c) The actors' long tasks come to their end done */
-#define DIG_END         0xFE                    /* (I_KIT's x[0], KT_DIG's: its spell's end, the world's, the hub's dtask
-                                                **   due: wbody.c's den_tasks, wdig.c's) */
 void pc_blow (void);                            /* (Part fight_blows) The character's blow at the actor it's posted (the hub's
                                                 **   pc_foe) */
 void __fastcall__ den_blow (unsigned char def, unsigned char z);  /* (Part fight_blows) Body bd's blow at def (I_ATTACK's) */

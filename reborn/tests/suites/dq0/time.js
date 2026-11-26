@@ -1016,12 +1016,12 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0locktask', meaning: true, near: ['time', 'body', 'fight'], what: "Dingus Quest Zero's lockstep turns pace with a line typed during a long task (the one-path plan's step 2, one1's, 2026-11-26: WORLD-MODEL.md's Ti4, nothing the player sees depends on how fast they type; OPEN.md's Ti4, even4's 11.2: a line typed as a long task went was taken at the round the world was in as its keys came, whatever the CPU's timing gave): dq0antidote's first game (seed 1's hostile cave adders, the character tough, an antidote stowed) played three times with the same lines, 'drink the antidote' typed in the fight as \"there's venom in it.\" is told, its first key 0, 120,000 and 360,000 cycles after those words: the world holds each turn of the long task till the UI's had its quiet (dq0w.c's turn_held), so the line is taken at the turn after what it was typed at, the three games' stories the same, sentence for sentence, and the denizens' doings in them",
+      name: 'dq0locktask', meaning: true, near: ['time', 'body', 'fight'], what: "Dingus Quest Zero's lockstep turns pace with a line typed during a long task (the one-path plan's step 2, one1's, 2026-11-26: WORLD-MODEL.md's Ti4, nothing the player sees depends on how fast they type; OPEN.md's Ti4, even4's 11.2: a line typed as a long task went was taken at the round the world was in as its keys came, whatever the CPU's timing gave): dq0antidote's first game (seed 1's hostile cave adders, the character tough, an antidote stowed) played three times with the same lines, 'drink the antidote' typed in the fight as \"there's venom in it.\" is told, its first key 0, 30,000 and 90,000 cycles after those words: the world holds each turn of the long task till the UI's had its quiet (dq0w.c's turn_held), so the line is taken at the turn after what it was typed at, the three games' stories the same, sentence for sentence, and the denizens' doings in them",
       init: 't_rc', cycles: 4000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['echo att str 99 >> /ram/c.hm', 'echo att sta 99 >> /ram/c.hm', 'echo att wil 99 >> /ram/c.hm', ...['g', 'h', 'i'].flatMap(d => ['mkdir /ram/' + d, "echo 'faction | Serpents | adder | 0-0 | 96 | - | 0 | h | -' > /ram/" + d + '/theme.txt']),
         ...['g', 'h', 'i'].flatMap(d => ['dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/' + d + ' -k antidote,remedy', 'stow the antidote', 'open the door', 'south', 'inventory', 'drink the remedy', 'quit']), 'echo $status'] })) },
       start(m) {
-        const a = m.acia, read = a.read, shown = a.shown, lags = [0, 120000, 360000], norm = x => x.replace(/\s+/g, ' ');
+        const a = m.acia, read = a.read, shown = a.shown, lags = [0, 30000, 90000], norm = x => x.replace(/\s+/g, ' ');
         let typed = '', g = -1, armed = false, story = '';
         a.read = (r, t) => {
           if (r === 0 && a.rdrf) {
@@ -1060,7 +1060,7 @@ module.exports = {
           const gk = sents(game(k));
           let i = 0;
           while (i < g0.length && i < gk.length && g0[i] === gk[i]) i++;
-          if (i < g0.length || i < gk.length) f.push('game ' + (k + 1) + ' (its line ' + [0, 120000, 360000][k] + ' cycles after the words) not the first game\'s, from sentence ' + i + ': ' + JSON.stringify(g0.slice(i, i + 3)) + ' against ' + JSON.stringify(gk.slice(i, i + 3)));
+          if (i < g0.length || i < gk.length) f.push('game ' + (k + 1) + ' (its line ' + [0, 30000, 90000][k] + ' cycles after the words) not the first game\'s, from sentence ' + i + ': ' + JSON.stringify(g0.slice(i, i + 3)) + ' against ' + JSON.stringify(gk.slice(i, i + 3)));
         }
         const dens = k => (m.dq0.games[k] || { dens: [] }).dens.map(e => [e.de, e.who, e.sx, e.sy, e.t].join(':')).join(' ');
         if (m.dq0.games.length >= 3) for (const k of [1, 2]) if (dens(k) !== dens(0)) f.push('game ' + (k + 1) + ': its denizens\' doings not the first game\'s');

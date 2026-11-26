@@ -522,7 +522,7 @@ enum {
     E_VIEW,                                     /* What who sees has changed: w1 why (V_*) */
     E_DIG,                                      /* who's digging: w1 how it goes (D_*) times 256, and the feet to go
                                                 **   (D_NO_TOOL: what it's into, MAT_* + 1); a spell's b its tool's
-                                                **   place (the hub's den_noteool: the low two bits), the rock it's in
+                                                **   place (the hub's dig_tool: the low two bits), the rock it's in
                                                 **   (rock.h's RK_*) times 16, and 8 if that's new to it */
     E_NOISE,                                    /* A noise: a how loud (0-9), b what made it (NZ_*), w1 w2 its square
                                                 **   (the denizens') */
@@ -1239,7 +1239,7 @@ struct actor {
 #define TW_FOOD         0x02                    /*   food, hungry; */
 #define TW_LOOT         0x04                    /*   coins, jewels, a robber's: the world's to choose the first lying in
                                                 **   its reach by the take rule, wfetch.c's; none, the nearest within
-                                                **   four squares told its mind in the hub's den_note, TW_SEEN | its
+                                                **   four squares told its mind in the hub's dig_t, TW_SEEN | its
                                                 **   offsets, dx + 8 and dy + 8 times 16: only what it senses, seen by
                                                 **   light or its darkvision, a line clear between, or underfoot, not
                                                 **   hidden, the user's, 2026-11-17) */
@@ -1250,10 +1250,10 @@ struct actor {
                                                 **   more than the best it does, the world's to judge; its mind's FE_DON
                                                 **   0 to wear it after, 2026-11-23) */
 #define TW_SEEN         0xFE00
-#define TW_GOT          0xFC00                  /* (The hub's den_note: it's taken up a thing it wanted that isn't a
+#define TW_GOT          0xFC00                  /* (The hub's dig_t: it's taken up a thing it wanted that isn't a
                                                 **   weapon (armour, loot, food), the world's: its mind's to see to it
                                                 **   (FE_DON 0, a robber's FE_STOW 0) at its next look, 2026-11-23) */
-#define TW_ATE          0xFD00                  /* (The hub's den_note: it's eaten what it held, the world's: its mind's to
+#define TW_ATE          0xFD00                  /* (The hub's dig_t: it's eaten what it held, the world's: its mind's to
                                                 **   know, and clear by an I_TAKE of no wants) */
 enum { FE_ROB, FE_TAKE, FE_GIVE, FE_GIFT,       /* (I_ROB's a: a robbery; an ally's fetching, the thing (t) taken up
                                                 **   where it lies (w1, w2), handed to the character; a gift, the
@@ -1763,10 +1763,9 @@ struct hub {                                    /* Bank 0, at $8000 */
     unsigned char   pc_flm;                     /* Its flame's news for the next ask (rs.h's FLM_*), */
     unsigned char   pc_aff;                     /*   and what it's been exposed to (rs.h's AK_*; 0 none), */
     unsigned char   pc_dose;                    /*   its dose */
-    unsigned        den_note[NACTORS];          /* What the world tells each actor's mind of its take (TW_SEEN, TW_GOT,
-                                                **   TW_ATE: wtake.c's; its spell of digging's time here till the
-                                                **   one-path plan's step 2, 2026-11-26: dtask's now; last, the rest
-                                                **   where they were) */
+    unsigned        dig_t[NACTORS];             /* Each actor's spell of digging begun then (the clock's low word: a
+                                                **   tunneller's, I_KIT's KT_DIG, slice 4.11's: the world's; last, the
+                                                **   rest where they were) */
     volatile unsigned char pc_out;              /* The character lies senseless (the world's: knocked out by a blow or a
                                                 **   harm, till it comes round and is free): no intent of the UI's taken
                                                 **   meanwhile but the quit, and the UI takes no line (2026-11-13, the
@@ -1839,15 +1838,14 @@ struct hub {                                    /* Bank 0, at $8000 */
     ** character's long task by a blow, a wound or its player's stop: ONE-PATH.md's B3).  Its mind leaves it be
     ** meanwhile (dq0d.c's).  The character's own slot is the world's act.work and pc_task (dq0w.c's) */
     struct dtask {
-        unsigned char verb;                     /* Its deed: a door's timed work or battering, its PA_* + 1; a spell of
-                                                **   digging, DT_DIG; 0 none */
-        unsigned char at;                       /* A door's: its way from the body (the low two bits), a battering's
-                                                **   blows so far (DT_BLOWS), DT_MARKED a mark made; a dig's: its heading
-                                                **   (the low three bits), its tools (DG_*) times 8 */
+        unsigned char verb;                     /* Its deed: a door's timed work or battering, its PA_* + 1; 0 none (a
+                                                **   spell of digging still its mind's, posted again: dig_t, OPEN.md's
+                                                **   OP3) */
+        unsigned char at;                       /* Its way from the body (the low two bits), a battering's blows so far
+                                                **   (DT_BLOWS), DT_MARKED a mark made */
         unsigned        end;                    /* When it's done (the clock's low word) */
     } dtask[NACTORS];
 };
-#define DT_DIG          0xFF                    /* (dtask's verb: a spell of digging, I_KIT's KT_DIG) */
 #define DT_BLOWS(a)     ((a) >> 2 & 15)
 #define DT_MARKED       0x40
 #define AL_REACH        0x1F
@@ -2183,7 +2181,7 @@ struct wsave {
 **   own hub.dig_kind ui
 **   own hub.dig_tool world
 **   own hub.dig_wear world
-**   own hub.den_note world
+**   own hub.dig_t world
 **   own hub.dtask world                                        (Each actor's long task: the minds read it)
 **   own hub.iq_head ui                                         (The UI's intents: its ring)
 **   own hub.iq ui

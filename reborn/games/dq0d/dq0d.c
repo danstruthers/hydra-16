@@ -2547,7 +2547,7 @@ unsigned char __fastcall__ s_door_way (unsigned char k)
 ** wtake.c's), its intent the character's own (I_TAKE: a its wants, TW_*; the world takes the first lying in its reach,
 ** if there's one, and nothing else changes: the actor goes on with what it decided, its doing and its face kept): a
 ** weapon, a folk denizen with none (its agear's AG_ARMED); food, hungry; coins and jewels, a robber (kinds.txt's ways r).
-** None in its reach, the world tells it the nearest it sees within four squares (the hub's den_note, TW_SEEN | its
+** None in its reach, the world tells it the nearest it sees within four squares (the hub's dig_t, TW_SEEN | its
 ** offsets): idle (k's high bit: no step decided), it steps toward it, and asks again beside it.  What it senses alone,
 ** the world's: seen by light or by its darkvision (I_TAKE's b, its kind's), a line clear between, or underfoot; what's
 ** hidden found only by its own search (TW_SEARCH: a robber, or one hostile hunting it, come to where it last sensed the
@@ -2579,7 +2579,7 @@ unsigned char __fastcall__ s_take_way (unsigned char k)
     if (K_HELP (K) & H_ROBS) {
         want |= TW_LOOT;
     }
-    w = HUB->den_note[k];
+    w = HUB->dig_t[k];
     if (w == TW_ATE) {                          /* (It's eaten what it held: fed, and the world told so) */
         fed (k, 1);
         want = 0;
@@ -2658,7 +2658,7 @@ unsigned char __fastcall__ s_take_way (unsigned char k)
             a.doing = DO_ROAM;
             if (d != 0xFF) {
                 md.aloot[k] = NOW_T;               /* (On to it as it decides next; no way nearer, tried */
-            }                                   /*   again later: the world's den_note its own) */
+            }                                   /*   again later: the world's dig_t its own) */
             return d;
         }
     }

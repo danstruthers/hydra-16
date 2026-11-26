@@ -7536,12 +7536,13 @@ unsigned char s_ui_behind (void)
 ** 2026-11-25: at the turns pace nothing the player sees depends on how fast they type): the clock not moved on past
 ** it while the UI may yet be given a line that breaks it off, typed at what it's told (a stop, a drink of the antidote
 ** as the venom's told): something told since the last (the world's events, the denizens'), or keys on a line (the
-** hub's ui_keys, odd), and not TURN_QUIET of quiet since (no more told, no key, the line held or entered); then on.
+** hub's ui_keys, odd), and not TURN_QUIET of quiet since (less than the tests' wait for a prompt, acia.js's
+** PROMPT_QUIET, 300,000 cycles: a hold no line's prompt) (no more told, no key, the line held or entered); then on.
 ** So a line typed as a long task goes is taken at the turn after what it was typed at, whatever the CPU's timing (the
 ** round the world was in as its keys came before: even4's 11.2, OPEN.md's Ti4; the one-path plan's step 2).  1 as it
 ** holds (a tick's sleep, the UI rung) */
-#define TURN_QUIET      (HY_TICK_HZ / 4)        /* (A quarter of a second: the console's words out at the line's rate, a
-                                                **   player's first key at them, the UI's nap) */
+#define TURN_QUIET      (HY_TICK_HZ / 25)       /* (A twenty-fifth of a second, 143,000 cycles: the console's words out at
+                                                **   the line's rate, a player's first key at them, the UI's nap) */
 static unsigned char turn_held (void)
 {
     static unsigned char ge, gd, gk;
