@@ -28,8 +28,8 @@ wrong.
 * **A flash programmer** that handles the SST39SF040 (DIP-32) and the SST39SF010A (PLCC-32: with a PLCC-32 adapter),
   such as the XGecu T48 or TL866II+.
 * **An ATX power supply**, and a switch, a push button and an LED for the front panel (J10), or a PC case's.
-* **A terminal**: a PC with a serial port or a USB serial adapter, a **straight-through** DE-9 cable (female to female),
-  and a terminal program (PuTTY, Tera Term, `screen`, `minicom`).
+* **A terminal**: a PC with a serial port or a USB serial adapter, a **straight-through** DE-9 cable (male to female:
+  J3 is a female socket) if the adapter doesn't plug straight into J3, and a terminal program (PuTTY, Tera Term, `screen`, `minicom`).
 * **At least one memory card** ([the cards](cards.md#the-memory-daughter-card)): the system runs without one, but
   HydraOS needs task banks for most programs.
 * **An SD card module** for J18 (one with its own 3.3 V regulator and level shifter), for HydraOS's file system.
@@ -45,7 +45,8 @@ sockets yet.**
 1. **The shared RAM** (U25, U27, U28, U29, SOP-32), first, while nothing else is in the way.  Mind pin 1 (the dot or
    bevel on the chip, the marked pad on the board).  Tack two opposite corners, check the alignment, then solder the
    rest; clean any bridges with braid and flux.  Check each pin under a magnifier.
-2. **The resistors**: R1-R33 as the list gives them, and R29, a 0 ohm link (a piece of wire does).
+2. **The resistors**: R1-R7, R13 and R19-R33, 23 in all, as the list gives them (there are no R8-R12 or R14-R18).
+   R29 is a 0 ohm link (a piece of wire does).
 3. **The IC sockets**: all the DIP sockets, and the PLCC-32 socket for U6.  Line each socket's notch up with the notch
    on the silkscreen: the socket is your guide when the chips go in.  Solder two opposite corners first, check it sits
    flat, then the rest.
@@ -122,13 +123,13 @@ With the power off:
    HM628512 or a DS1747), the ROMs, the sound chips.  The board works without the sound chips (U38, U41, U42, IC9) and
    without J28 (the SP720), if you don't have them yet.
 2. **The jumpers**: **J7** (3.58 MHz) and **J30 on 1-2** (the serial port's CTS).  Only one of J5-J8, ever.
-3. **A memory card** in J1/J2, set to **module 0** ([the cards](cards.md#the-memory-daughter-card)); more cards as
-   modules 1, 2, and so on.
+3. **A memory card** in J1/J2, set to **module 0** ([the cards](cards.md#the-memory-daughter-card)); more modules
+   as 1, 2, and so on (a surface-mount card carries two, each with its own number).
 4. **An SD card module** on J18 (device 0), with a card, if you have one.
 5. **The serial cable** from J3 to the terminal.
 
-**The terminal's settings:** 9600 baud, 8 data bits, no parity, 1 stop bit (9600 8N1), hardware flow control
-(RTS/CTS), and VT100 or xterm emulation.
+**The terminal's settings:** 9600 baud, 8 data bits, no parity, 1 stop bit (9600 8N1), XON/XOFF flow control (the
+console's: [the devices](devices.md#the-acia-65c51-and-the-serial-port)), and VT100 or xterm emulation.
 
 ---
 
@@ -209,13 +210,13 @@ cards) or U7's A15-A18 (pins 31, 2, 30, 1).
   * `aaaa`: the address lines A0-A12 (`$8000 + 2^n` for each line n).
 
 The banks tested are the first bank of each shared RAM chip (`F0`, `F4`, `F8`, `FC`, with U = 0), then the first bank of
-each memory card (`00`, `10`, `20`, ...).  A missing chip shows as bad lines.  The test overwrites paged RAM, which
+each module (`00`, `10`, `20`, ...).  A missing chip shows as bad lines.  The test overwrites paged RAM, which
 doesn't matter at reset.
 
 **The third line** is `POST ok`, or `POST found faults:` and what they are: `T lines`, `shared RAM`, `W lines`, `RAM
 (left unused)`.  The system starts anyway, as far as it can:
 
-* A bad memory card is treated as not there, and a bad shared RAM chip's banks are never handed out.
+* A bad module is treated as not there, and a bad shared RAM chip's banks are never handed out.
 * A bad `T` or `W` line is beyond help: tasks or BIOS pages land on each other, and the system may not start.
 
 **Finding the chip and pin.**  The shared RAM chips by bank: `F0` is U25, `F4` is U28, `F8` is U27, `FC` is U29 (the
@@ -224,9 +225,9 @@ architecture](architecture.md#the-ram-window).  For example:
 
 * `F0:0/00/0001` is A0 (pin 12) on U25;
 * `F8:0/04/0000` is D2 (pin 15) on U27;
-* `10:0/00/0400` is A10 (pin 23) on memory card 1.
+* `10:0/00/0400` is A10 (pin 23) on module 1.
 
-**The line after POST**, `RAM modules: 03`, is how many memory cards were found (in hex) and are good.
+**The line after POST**, `RAM modules: 03`, is how many modules were found (in hex) and are good.
 
 For a closer look at any fault, run the hardware test.
 
@@ -250,7 +251,7 @@ the one image serves both, whatever the system was built for), no calls into the
 | Key | Does |
 | :-- | :--- |
 | `A` | All the tests, quick: every bank's marks, and every byte of a sample of the memory (about 15 seconds) |
-| `F` | All the tests, full: every byte of every bank, in every task (about 3 minutes at 3.58 MHz with three memory cards) |
+| `F` | All the tests, full: every byte of every bank, in every task (about 3 minutes at 3.58 MHz with three modules) |
 | `L` | All the quick tests, again and again until a key: a count of passes and failures after each (for an intermittent fault) |
 | `R` | Reset: the machine starts again, through POST |
 
@@ -276,7 +277,7 @@ crossed address line shows up as well as a bad data line.  "Bits" are hex masks 
 | `3` | shared RAM | Each of the 256 banks (`U` 0-F, IDs `$F0-$FF`) has its own mark; every byte of the first bank of each chip (full: of every bank) | Address faults: each chip and the lines it doesn't see, with pins, e.g. `U29: A18 (pin 1)`.  The same A13-A16 line on all four chips is the `U` register's line itself (test 2).  `no mark`: a data fault or no chip.  Otherwise a byte fault: `bank UB`, where, the bad bits |
 | `4` | RAM bank registers | Each task's `$00` (IC1, IC2): set to each bank and read at once; then all 16 tasks set to their own banks first and read afterwards; then lines 4-7 | `at once: task F: D>F` (set to `$FD`, it read bank `$FF`'s mark: a cell that doesn't hold its value); `all set, then read: ...` (right at once, wrong later: writing one register disturbs another).  `skipping banks ...` is information: task 0 alone reads those wrong, so the shared RAM is at fault (test 3) |
 | `5` | task RAM | Each task's RAM is its own (a mark in each), then every task's page zero, stack page and `$0200-$7FFF` | the task, where, the bad bits; or `task F has task B's mark: U7 A17 (pin 30)` |
-| `6` | RAM modules | Which memory cards there are; each bank of each has its mark in each task; every byte of each card's first bank (full: every bank, in every task) | the bank, the task, where, the bad bits |
+| `6` | RAM modules | Which modules there are; each bank of each has its mark in each task; every byte of each module's first bank (full: every bank, in every task) | the bank, the task, where, the bad bits |
 | `7` | BIOS ROM | A CRC of each 8K page against the build's checksums | `page N`, and `(W line n)` if it reads as another page |
 | `8` | paged ROM | A CRC of each 16K bank in use, and the bank lines | `bank NN`, or `bank line n` |
 | `I` | interrupts | No IRQ line active with the devices quiet; the vector RAM (all 16 entries, two patterns); `BRK` through entry `V`; the VIA's, the ACIA's (a Rockwell's: a WDC chip's transmitter can't interrupt) and the YM2151's interrupts on their lines, one at a time, then all at once in priority order | `an IRQ line is held active`; `vector entry N wrote .. read ..`; the device and `no IRQ` or the line it came on; `unasked: IRQ on line N` |
@@ -287,7 +288,7 @@ crossed address line shows up as well as a bad data line.  "Bits" are hex masks 
 | `P` | SPI devices | Information: each of devices 0-7 is sent an SD card's reset (CMD0); the SD cards that answer are shown | |
 | `C` | I2C bus | SCL and SDA high when released and each low alone when pulled low; then information: the devices that answer, at `$08-$77` | the lines' levels |
 | `X` | slot cards | Information: the slot ports (`1A` = slot 1, select A) that don't read as empty | |
-| `H` | hold a task (probe) | Not a test, and not in `A`, `F` or `L`: every task's RAM bank register set to `$F0` + the task, then the task you type (0-F) held in `T`, its bank read over and over until a key.  Meanwhile, measure T0-T3 (IC1-IC4 pins 1, 15, 14, 13) and `RAMB0-7` (IC1 and IC2 pins 5, 7, 9, 11) with a probe | |
+| `H` | hold a task (probe) | Not a test, and not in `A`, `F` or `L`: every task's RAM bank register set to `$F0` + the task, then the task you type (0-F) held in `T`, its bank read over and over until a key.  Meanwhile, measure T0-T3 (IC1-IC4 pins 1, 15, 14, 13) and `RAMB0-7` (IC1's pins 5, 7, 11 and 9 are `RAMB0-3`, IC2's the same pins `RAMB4-7`) with a probe | |
 
 The CPU clock and serial tests time things with VIA timer 1, so a bad VIA shows up there too: run the tests in order
 when chasing a fault.

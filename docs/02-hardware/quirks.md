@@ -13,13 +13,14 @@ design a card.
 5. [Changing W changes the code](#changing-w-changes-the-code)
 6. [Interrupts: XOR 7, and no masks](#interrupts-xor-7-and-no-masks)
 7. [No wait states](#no-wait-states)
-8. [The serial port's clock](#the-serial-ports-clock)
-9. [The YM2151's timer B](#the-ym2151s-timer-b)
-10. [The clock chip in task F's RAM](#the-clock-chip-in-task-fs-ram)
-11. [Only slot 0's audio is mixed](#only-slot-0s-audio-is-mixed)
-12. [The power rails](#the-power-rails)
-13. [The schematic's own quirks](#the-schematics-own-quirks)
-14. [What changed from 1.8C to 1.8D](#what-changed-from-18c-to-18d)
+8. [Task RAM isn't timed by PHI2](#task-ram-isnt-timed-by-phi2)
+9. [The serial port's clock](#the-serial-ports-clock)
+10. [The YM2151's timer B](#the-ym2151s-timer-b)
+11. [The clock chip in task F's RAM](#the-clock-chip-in-task-fs-ram)
+12. [Only slot 0's audio is mixed](#only-slot-0s-audio-is-mixed)
+13. [The power rails](#the-power-rails)
+14. [The schematic's own quirks](#the-schematics-own-quirks)
+15. [What changed from 1.8C to 1.8D](#what-changed-from-18c-to-18d)
 
 ---
 
@@ -30,15 +31,15 @@ bank registers (`$00` for RAM, `$01` for ROM): **bits 2 and 3**.  Data bit 2 dri
 `RAMB2`/`ROMB2` (IC1 and IC3, the registers' low nibbles).  Bits 4 to 7 reach the memory straight: on the drawing
 the high nibbles' chips (IC2 and IC4) have data bits 7 and 6 crossed into their inputs *and* their outputs labelled
 `RAMB6`/`RAMB7` the other way round, two crossings that cancel.  So a bank number's bit 5 is chip-select bit 0, bit 6
-is bit 1 and bit 7 is bit 2, and chip k in the decoder's order holds banks 32k to 32k + 31.  (Bits 6 and 7 were
-thought crossed too, until 2026-10-13, when the first ROM to put files in a third chip read an empty socket on
-the board: bank `$40` reaches U34, bank `$80` nothing.)
+is bit 1 and bit 7 is bit 2, and chip k in the decoder's order holds banks 32k to 32k + 31: bank `$40` is in U34,
+the third chip.
 
 So the bank a program selects as `b` is the hardware's bank `swap(b)`, with bits 2 and 3 exchanged.  It's always the
 same memory for the same `b`, so **the software never needs to care**, with two exceptions:
 
-* **Tracing a fault to a chip.**  Shared bank IDs `$F4-$F7` are on **U28**, and `$F8-$FB` on **U27** (not the other way
-  round).  IDs whose bits 2 and 3 are equal (`$F0-$F3`, `$FC-$FF`) aren't affected, and a memory card answers the
+* **Tracing a fault to a chip.**  Bank IDs `$F4-$F7` (shared bank IDs `$x4-$x7`) are on **U28**, and `$F8-$FB`
+  (`$x8-$xB`) on **U27**, not the other way round.  IDs whose bits 2 and 3 are equal (`$F0-$F3`, `$FC-$FF`) aren't
+  affected, and a memory card answers the
   module number it's jumpered as (bits 4 to 7 are straight).
 * **Building a ROM image.**  Paged ROM bank `b` sits at bank `swap(b)` in the chips: within a chip, banks 4-7 and 8-11
   change places.  The build (`base/tools/romimg.js`) writes the chips' view, and the emulator (`base/sim/lib/machine.js`)
@@ -105,9 +106,18 @@ kernel](../03-base/kernel.md)).
 `RDY` has only a pull-up: nothing on the board stretches a bus cycle.  Every device must answer within the CPU's cycle,
 and at 7.16 MHz neither the YM2151 nor the RAM path (the bank registers, the decoders, the RAMs) can: **with the stated
 parts, 3.58 MHz is the fastest valid speed** (at J8's 7.16 MHz the power-on self test fails nearly every RAM test:
-measured on 1.8D, 2026-10-13).  A card in a slot can pull
+measured on 1.8D).  A card in a slot can pull
 RDY low to add wait states of its own, but RDY must never be driven high (the W65C02S pulls it low during `WAI`): use an
 open-collector output.
+
+---
+
+## Task RAM isn't timed by PHI2
+
+Every other select on the board is active only while PHI2 is high (the decoders are qualified by `PHI1`), but task
+RAM's isn't.  U7's ~CE is CPU A15 itself, and its ~WE is `RWB_M`, the CPU's R/W through a buffer (U61), with
+`!RWB_M` its ~OE: so U7 is selected and written for as long as A15 and R/W are low, whatever PHI2 is doing.  A write
+cycle may disturb task RAM while the address settles.
 
 ---
 
@@ -170,6 +180,10 @@ Things in the KiCad files that don't match what's on the board, or look wrong bu
 * **The bus breakout card's labels** disagree with the main board's slot on two pins: J11 pin 3, "+5VA", is **-5 V**,
   and J7 pin 5, "!RWB", is **`DMAB`** ([the cards](cards.md#the-bus-breakout-card)).
 * **J1 pin 4**, on the memory card connector, isn't connected.
+* **`board/Mixer.kicad_sch`** (revision 1.2B) is an old sheet, outside the schematic's hierarchy: the board's mixer
+  (IC9 and its resistors) is on sheet `Sound`.  Its part names (IC9, R4-R7, RN4) clash with the board's; ignore it.
+* **Two BOMs.**  `board/hydra-16-1.8D.csv` is the current board's; `board/hydra-16.csv` is an old one, from before
+  1.8C, whose references don't match this board.  [The parts](parts.md) is made from the schematics themselves.
 * **The pseudo-registers' unused bits** (`T` and `U` 4-7, `W` 6-7, `V` 4-7) are latched and read back, but drive
   nothing: the software uses `V`'s top bits to remember a software interrupt's number.
 
@@ -178,7 +192,8 @@ Things in the KiCad files that don't match what's on the board, or look wrong bu
 ## What changed from 1.8C to 1.8D
 
 **Reliability changes only.**  The address map, the decoding, every register and every timing a program can see are
-1.8C's, so the same ROMs and software run on both boards.  (`board/CHANGES-1.8D.md` has the designer's notes.)
+1.8C's, so the same ROMs and software run on both boards.  (The designer's notes are `board/CHANGES-1.8D.md` on the
+`V1.8D` branch; they aren't in the main tree.)
 
 **Parts swapped** (the same footprints and pinouts):
 

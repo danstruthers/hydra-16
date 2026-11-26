@@ -118,7 +118,7 @@
 <rect class="passive" x="173.08" y="63.84" width="11.90" height="5.60"><title>Y1 14.31818MHz</title></rect>
 <rect class="passive" x="38.15" y="197.51" width="7.10" height="3.00"><title>C37 104</title></rect>
 <rect class="passive" x="285.73" y="162.95" width="0.00" height="3.40"><title>C54 107</title></rect>
-<rect class="passive" x="221.40" y="23.02" width="3.00" height="5.50"><title>C9 105</title></rect>
+<rect class="passive" x="221.39" y="23.02" width="3.00" height="5.50"><title>C9 105</title></rect>
 <rect class="ic" x="229.62" y="77.16" width="10.66" height="18.41"><title>U56 74F32</title></rect>
 <rect class="ic" x="138.15" y="186.36" width="18.35" height="41.30"><title>U32 SST39SF040</title></rect>
 <rect class="passive" x="255.34" y="16.22" width="6.98" height="2.10"><title>R4 103</title></rect>
@@ -380,7 +380,7 @@
 <text class="refd" x="179.03" y="66.64" font-size="3.08">Y1</text>
 <text class="refd" x="41.70" y="199.01" font-size="1.65">C37</text>
 <text class="refd" x="285.73" y="164.65" font-size="1.00">C54</text>
-<text class="refd" x="222.90" y="25.77" font-size="1.65">C9</text>
+<text class="refd" x="222.89" y="25.77" font-size="1.65">C9</text>
 <text class="ref" x="234.95" y="86.37" font-size="3.20">U56</text>
 <text class="ref" x="147.32" y="189.56" font-size="3.20">U32</text>
 <text class="refd" x="258.83" y="17.27" font-size="1.16">R4</text>

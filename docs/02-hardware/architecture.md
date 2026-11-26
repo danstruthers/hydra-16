@@ -27,9 +27,9 @@ under each heading is the schematic sheet to look at (`board/NAME.kicad_sch`).
 | :-- | :-- |
 | **CPU** | WDC W65C02S (U1), 3.58 MHz as built (J5-J7 choose 0.89, 1.79 or 3.58 MHz; J8's 7.16 MHz is beyond the stated parts) |
 | **Task RAM** | 512K (U7, HM628512, or a DS1747 for a clock that keeps time): 32K at `$0000-$7FFF` for each of 16 tasks |
-| **The RAM window** | 8K at `$8000-$9FFF`.  **Task banks:** up to 15 memory cards of 2 MB, each giving every task 16 banks of its own.  **Shared banks:** 2 MB on the board (U25, U27-U29), the same for every task: 256 banks, 16 at a time |
+| **The RAM window** | 8K at `$8000-$9FFF`.  **Task banks:** up to 15 modules of 2 MB (one or two to a memory card), each giving every task 16 banks of its own.  **Shared banks:** 2 MB on the board (U25, U27-U29), the same for every task: 256 banks, 16 at a time |
 | **Paged ROM** | 4 MB (U30-U37, eight SST39SF040), seen in 16K banks at `$A000-$DFFF` |
-| **BIOS ROM** | U6, an SST39SF010A (128K; a '020A or '040 fits too), seen in 8K pages at `$E000-$FFFF` |
+| **BIOS ROM** | U6, an SST39SF010A (128K; a '020A or '040 fits too, with the image repeated), seen in 8K pages at `$E000-$FFFF` |
 | **I/O** | 15 ports of 16 bytes at `$FF00-$FFEF`, and the system port at `$FFF0-$FFFF` |
 | **Interrupts** | 16 IRQ lines in priority order, each with its own vector (a 16-entry vector RAM read at `$FFFE`) |
 | **Devices** | A 65C22 VIA (timers, GPIO, I2C, SPI), a 65C51 ACIA (RS-232 on a DE-9), a YM2151 and YM3012 (stereo FM sound) with a mixer |
@@ -73,7 +73,7 @@ through a 74F541 buffer, so a read gives back all 8 bits last written.
 
 | Address | Register | Latch / read-back | The bits the hardware uses |
 | :------ | :------- | :---------------- | :------------------------- |
-| `$FFF0` | `T`, the task | U48 / U49 | T0-T3: which task's RAM (U7's A15-A18; the memory cards' task lines) |
+| `$FFF0` | `T`, the task | U48 / U49 | T0-T3: which task's RAM (through U21, as `T_M0-3`: U7's A15-A18 and the memory cards' task lines) |
 | `$FFF1` | `U`, the shared macro-page | U50 / U51 | U0-U3: the shared RAM's A13-A16 |
 | `$FFF2` | `V`, the vector select | U52 / U53 | V0-V3: the vector RAM's entry when no IRQ line is active.  V4-V7 go nowhere: the kernel keeps a software interrupt's number there |
 | `$FFF3` | `W`, the BIOS ROM page | U54 / U55 | W0-W5: the BIOS ROM's A13-A18 (16 pages on the '010A, 64 on a '040) |
@@ -91,8 +91,10 @@ through a 74F541 buffer, so a read gives back all 8 bits last written.
 
 **Task RAM** is one 512K static RAM (U7, an HM628512 or a DS1747) on the main board:
 
-* CPU A0-A14 go straight to it; CPU A15 is its chip enable, low for `$0000-$7FFF`.
-* `T0-T3` drive its A15-A18, so each value of `T` selects a different 32K.
+* CPU A0-A14 go straight to it; CPU A15 is its chip enable, low for `$0000-$7FFF`.  Its ~WE and ~OE are the buffered
+  R/W and its inverse (`RWB_M`, `!RWB_M`, from U61).  None of the three waits for PHI2: [the
+  quirks](quirks.md#task-ram-isnt-timed-by-phi2).
+* `T0-T3`, buffered by U21 as `T_M0-3`, drive its A15-A18, so each value of `T` selects a different 32K.
 * Page zero and the stack page are part of it, so every task has its own zero page and stack, and a task switch is a
   single write to `$FFF0`.
 
@@ -110,8 +112,8 @@ task has its own pair of registers.
 | `$00`: the RAM bank | IC1 (bits 0-3), IC2 (bits 4-7) | `RAMB0-7`: which bank is at `$8000-$9FFF` |
 | `$01`: the ROM bank | IC3 (bits 0-3), IC4 (bits 4-7) | `ROMB0-7`: which paged ROM bank is at `$A000-$DFFF` |
 
-* A write to `$0000` or `$0001` stores the byte in the current task's entry.  The decoding (U8-U10) spots a write to
-  `$000x`, and U16 picks the register by A0.
+* A write to `$0000` or `$0001` stores the byte in the current task's entry.  The decoding (U8-U10) spots a write with A1-A15
+  all 0, which is `$0000` or `$0001` alone, and U16 picks the register by A0.
 * The same write also goes to task RAM as usual.  The registers can't be read; a **read** of `$00` or `$01` comes from
   task RAM, which holds the same value.  So a program can read its own bank selections back.
 * The chips' outputs are always on, so the bank lines follow `T` at once: a task switch brings the new task's RAM bank
@@ -128,7 +130,7 @@ task has its own pair of registers.
 
 | Bank ID | What |
 | :------ | :--- |
-| `$m0-$mF` (m = `$0-$E`) | Memory card m: 16 banks **for each task** (the card's chips also get `T0-T3`) |
+| `$m0-$mF` (m = `$0-$E`) | Memory module m: 16 banks **for each task** (the module's chips also get `T0-T3`) |
 | `$F0-$FF` | Shared RAM: 16 banks, the same for every task, from shared macro-page `U` |
 
 How it's decoded:
@@ -137,10 +139,11 @@ How it's decoded:
   select (`nBRA_S`: `$8000-$9FFF` while PHI2 is high).  Its outputs `nBRC0-nBRC14` go to the memory card connector
   (J1), one for each module; `nBRC15` selects the shared RAM on the board.
 * **The memory card connector.**  The lower nibble and `T` are buffered to it by U21 (74F541), as `RAMB_M0-3` and
-  `T_M0-3`, with the read and write strobes (`RWB_M`, `!RWB_M`).  J2 carries D0-D7, A0-A12 and +5 V.
-* **A memory card** ([the cards](cards.md#the-memory-daughter-card)) is four HM628512, 2 MB, set to its module number
-  by a jumper.  `T_M0-3` go to its chips' A13-A16, so each task has its own 16 banks; `RAMB_M0-1` go to A17-A18; and
-  `RAMB_M2-3` pick the chip.  16 tasks x 16 banks x 8K is the card's 2 MB.
+  `T_M0-3`, with R/W and its inverse (`RWB_M`, `!RWB_M`, buffered by U61's gates 2 and 3): levels, not strobes, so it
+  is the module select that PHI2 times.  J2 carries D0-D7, A0-A12 and +5 V.
+* **A module** ([the cards](cards.md#the-memory-daughter-card)) is four HM628512, 2 MB, set to its module number by a
+  jumper; a memory card carries one or two.  `T_M0-3` go to its chips' A13-A16, so each task has its own 16 banks;
+  `RAMB_M0-1` go to A17-A18; and `RAMB_M2-3` pick the chip.  16 tasks x 16 banks x 8K is the module's 2 MB.
 * **Shared RAM** is four HM628512 on the main board, U25, U27, U28 and U29 (surface mount, in SOP-32).  `RAMB_M2-3`
   pick the chip, through a 74F139 (U26) enabled by `nBRC15`.  `RAMB_M0-1` go to the chips' A17-A18, and `U0-U3` to
   A13-A16, so the 16 bank IDs `$F0-$FF` are seen in 16 macro-pages (`U` = 0-F): 256 shared banks, 2 MB.  The software
@@ -153,8 +156,8 @@ How it's decoded:
 | `$F8-$FB` | U27 (the crossed bits) | `$x8-$xB` |
 | `$FC-$FF` | U29 | `$xC-$xF` |
 
-A bank with no chip behind it, a missing memory card, reads `$FF` on 1.8D (the data bus's pull-ups, RN4).  POST
-finds the cards that are there (`RAM modules: 03` at boot), and the kernel hands out banks only on those.
+A bank with no chip behind it, a missing module, reads `$FF` on 1.8D (the data bus's pull-ups, RN4).  POST
+finds the modules that are there (`RAM modules: 03` at boot), and the kernel hands out banks only on those.
 
 The HM628512's pins, for tracing a bad line (POST and the hardware test report bad lines by number):
 
@@ -208,7 +211,8 @@ task's `$01`:
 *(U6, the root sheet)*
 
 An SST39SF010A in a PLCC-32 socket: 128K, 16 pages of 8K.  (The '020A, 32 pages, and the '040, 64 pages, fit the same
-socket.)
+socket, but only with the 128K image repeated to fill the chip: twice in a '020A, four times in a '040.  `W4` and `W5`
+power up random, so the CPU may start in any copy.)
 
 * CPU A0-A12 go to the chip's A0-A12, and `W0-W5` to its A13-A18: each value of `W` selects an 8K page.
 * It's selected for `$E000-$FEFF` and for `$FFFA-$FFFD`, the NMI and RESET vectors.  The I/O space and the vector RAM
@@ -236,12 +240,13 @@ it by A4-A7 into 16 ports of 16 bytes, `nIOP0_S-nIOP15_S`.  Ports 0-14 are for d
 | 1 | `$FF10-$FF1F` | ACIA (65C51, U3): 4 registers, repeated every 4 bytes |
 | 2 | `$FF20-$FF2F` | Slot 0, select A (the Vera X: its registers 0-15) |
 | 3 | `$FF30-$FF3F` | Slot 0, select B (the Vera X: its registers 16-31) |
-| 4 | `$FF40-$FF4F` | YM2151 (U38): `$FF40` address and status, `$FF41` data (repeated) |
+| 4 | `$FF40-$FF4F` | YM2151 (U38): `$FF40` address, `$FF41` data and status (repeated) |
 | 5-9 | `$FF50-$FF9F` | Slots 1-5, select A |
 | 10-14 | `$FFA0-$FFEF` | Slots 1-5, select B |
 | 15 | `$FFF0-$FFFF` | The system port (below) |
 
-**The system port** is decoded by a 74F138 (U20) on A0-A2, enabled by `nIOP15_S` and by A3 differing from A2 (U12):
+**The system port** is decoded by a 74F138 (U20) on A0-A2, enabled by `nIOP15_S` and by A3 equal to A2 (U12), so it
+answers `$FFF0-$FFF3` and `$FFFC-$FFFF`:
 
 | Address | Select | Use |
 | :------ | :----- | :-- |
@@ -325,12 +330,13 @@ A 14.31818 MHz crystal (Y1) with a 74ACT14 (U39) oscillator, divided by a 74F191
   built for them.
 * **With the stated parts, 3.58 MHz is the fastest valid speed.**  At J8's 7.16 MHz the bank registers, the decoders
   and the RAMs don't make the shorter cycle (there are no wait states), and the power-on self test fails nearly
-  every RAM test (measured on 1.8D, 2026-10-13); the YM2151 is too slow for that bus too.  J8, and the software's
+  every RAM test (measured on 1.8D); the YM2151 is too slow for that bus too.  J8, and the software's
   `node build.js --clock 2`, are for a board with faster parts.
 * **DMA stops the clock.**  The CPU's PHI0 input is `PHI2` gated by `DMAB` (U11), so a card pulling `DMAB` low
   stops the CPU (the W65C02S is fully static).
 * **`PHI1`**, the inverse of `PHI2` (U22), qualifies the address decoding: every select is only active while PHI2 is
-  high.
+  high, except task RAM's (U7's ~CE is CPU A15 itself, and its ~WE `RWB_M`, the buffered R/W: [the
+  quirks](quirks.md#task-ram-isnt-timed-by-phi2)).
 * **1.8D's terminations.**  Each clock leaves its driver through a 22 ohm resistor (R23-R27): a clock's driver is the
   net `X_SRC`, and the board and the slots see `X`.  R22 (330 ohms) limits the crystal's drive.
 
@@ -341,7 +347,7 @@ A 14.31818 MHz crystal (Y1) with a 74ACT14 (U39) oscillator, divided by a 74F191
 **Power** comes from an ATX-24 connector (J11):
 
 * +5 V for the logic, +3.3 V, and +12 V and -12 V for the audio op-amps and the slots.
-* +5 V standby is brought out as `+5VA`.
+* +5 V standby is brought out as `+5VA`, but it only reaches a capacitor, C51: nothing uses it.
 * The slots have a -5 V pin, fed from ATX pin 20 (1.8D): older ATX 1.x supplies have -5 V there; newer ones leave it
   unconnected.  Don't count on it.
 

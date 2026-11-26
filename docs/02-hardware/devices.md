@@ -108,8 +108,11 @@ The serial port is the Hydra's console: everything in this book is typed at a te
 * The ACIA's clock is **`SER_CLK`, 1.790 MHz**, not the 1.8432 MHz its baud rate table assumes.  So every rate is 2.9%
   slow: 9600 baud is really about 9,320.  Terminals and USB serial adapters accept that.
 * The rates the board has are the ACIA's table's: 300, 600, 1200, 2400, 4800, 9600, 19200, and 115200 (the ACIA's
-  clock divided by 16).  Both the base and HydraOS start at **9600 baud, 8 data bits, no parity, 1 stop bit**, with
-  RTS/CTS.  HydraOS can change the rate (`echo b115200 >/dev/serctl`).
+  clock divided by 16).  Both the base and HydraOS start at **9600 baud, 8 data bits, no parity, 1 stop bit**.
+  HydraOS can change the rate (`echo b115200 >/dev/serctl`).
+* **Flow control** is **XON/XOFF**, HydraOS's console's: with 96 bytes unread it sends XOFF, and at 32 XON
+  (`/serctl`'s `x1`, as it starts; `x0` turns it off).  The base's driver has none.  It isn't RTS/CTS: the ACIA's ~CTS
+  (J30, below) only lets the terminal stop the Hydra's own sending.
 * DCD and DSR are tied active (to ground).
 * A **WDC W65C51N** works too, with the BIOS ROM for it (`bios_wdc.bin`): its transmitter's status bit and interrupt
   don't work, so the drivers time each byte instead.
@@ -143,13 +146,13 @@ build does this, on either chip.
 ---
 
 ## The YM2151 and the audio path
-*U38, a Yamaha YM2151 (OPM).  Port 4: `$FF40` address and status, `$FF41` data (repeated through `$FF4F`); IRQ line
-4.  Sheets `Sound` and `Mixer`.*
+*U38, a Yamaha YM2151 (OPM).  Port 4: `$FF40` address, `$FF41` data and status (repeated through `$FF4F`); IRQ line
+4.  Sheet `Sound`, the mixer too.*
 
 **The chip.**  The YM2151 is an 8-channel, 4-operator FM synthesizer, the chip in many 1980s arcade machines and the
 Commander X16.  It's clocked by `SND_CLK`, 3.58 MHz, its design frequency.
 
-* Writing `$FF40` selects a register; writing `$FF41` writes it.  Reading `$FF40` gives the status: bit 7 is busy,
+* Writing `$FF40` selects a register; writing `$FF41` writes it.  Reading `$FF41` gives the status: bit 7 is busy,
   bits 0 and 1 are timer A's and timer B's flags.
 * After a data write the chip is busy for 64 of its clocks, about 18 µs, and a write while it's busy is lost: so the
   driver checks bit 7 before each write.
@@ -171,7 +174,7 @@ Commander X16.  It's clocked by `SND_CLK`, 3.58 MHz, its design frequency.
   2.5 V).  A **TL074** (U42) buffers and filters them.  In 1.8D, C90 and C91 (10 µF) keep that 2.5 V out of the mixer.
 * The **mixer** (IC9, an NJM4556A on ±12 V) is two inverting summers, one for each channel, each at unity gain (10K in,
   10K feedback).  Each adds three inputs: the YM3012's channel, **slot 0's** audio (`SND_CL0`, `SND_CR0`: the Vera X's
-  PSG and PCM), and the line input on **J29** (pin 1 left, pin 2 right).  On 1.8D the other slots' audio pins aren't
+  PSG and PCM), and the line input on **J29** (pin 1 left, pin 2 right; it has no ground pin).  On 1.8D the other slots' audio pins aren't
   connected; 1.8C mixed all six slots ([the quirks](quirks.md#only-slot-0s-audio-is-mixed)).
 * **The output** (1.8D): through R30/R31 (33 ohms, which keep the op-amp stable into a cable and safe from a shorted
   plug), and C92/C93 (220 µF, non-polar), to the 3.5 mm stereo jack **J26**: left on the tip, right on the ring.  R32
@@ -188,7 +191,8 @@ The sound driver serves the YM2151 and the Vera X's PSG as one synthesizer, `/de
 
 The board has no clock chip of its own: the time comes from a **Dallas DS1747** in the task RAM's socket, U7, in place
 of the HM628512.  The DS1747 is a 512K static RAM with a battery and a real-time clock inside, in the same pinout; its
-clock's eight registers are its top 8 bytes.  Since `T0-T3` drive U7's A15-A18, those are task F's `$7FF8-$7FFF`.
+clock's eight registers are its top 8 bytes.  Since `T0-T3` drive U7's A15-A18 (through U21, as `T_M0-3`), those are task F's
+`$7FF8-$7FFF`.
 
 * Task F's program (the serial driver, `ser` or `cons`) keeps its RAM below `$7FF8`, so nothing else writes there.
 * The kernel's `RTC` call reads and sets the chip's registers; `kdev` sets the system's clock from the chip as it

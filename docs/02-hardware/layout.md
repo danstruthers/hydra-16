@@ -291,7 +291,7 @@ silkscreen with a square pad.
 | Ref | What | Its pins |
 | :-- | :--- | :------- |
 | J1, J2 | The memory card connectors (1 x 32, 1 x 24 sockets) | [The cards](cards.md#the-memory-daughter-card) |
-| J3 | The serial port, a DE-9 male | [The devices](devices.md#the-acia-65c51-and-the-serial-port) |
+| J3 | The serial port, a DE-9 female socket | [The devices](devices.md#the-acia-65c51-and-the-serial-port) |
 | J5-J8 | The CPU clock jumpers: 0.89, 1.79, **3.58** (fit) MHz; J8's 7.16 MHz is beyond the stated parts | [The architecture](architecture.md#clocks) |
 | J9 | The YM2151's CT1 and CT2 outputs | [The devices](devices.md#the-ym2151-and-the-audio-path) |
 | J10 | The front panel: reset, power switch, power LED | [The architecture](architecture.md#reset-power-and-the-bus) |
@@ -301,7 +301,7 @@ silkscreen with a square pad.
 | J26 | Audio out, a 3.5 mm stereo jack | [The devices](devices.md#the-ym2151-and-the-audio-path) |
 | J27 | The VIA's port A: GPIO, I2C, CA1, CA2 | [The devices](devices.md#the-via-65c22) |
 | J28 | The SP720 ESD array (a chip, in a socket) | [The devices](devices.md#the-via-65c22) |
-| J29 | The mixer's line input: pin 1 left, pin 2 right | [The devices](devices.md#the-ym2151-and-the-audio-path) |
+| J29 | The mixer's line input: pin 1 left, pin 2 right (no ground pin) | [The devices](devices.md#the-ym2151-and-the-audio-path) |
 | J30 | The ACIA's CTS: **1-2** (fit) or 2-3 | [The devices](devices.md#the-acia-65c51-and-the-serial-port) |
 
 **The jumpers to fit** on a new board: **J7** (3.58 MHz) and **J30 1-2**.  Nothing else.
