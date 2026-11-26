@@ -33,7 +33,7 @@ A program: the screen editor.
 #### Syntax
 
 ```text
-edit [+n] [file ...]
+edit [[+n] file ...]
 ```
 
 #### Arguments
@@ -43,7 +43,7 @@ edit [+n] [file ...]
   none, `edit` starts with an empty, unnamed buffer.
 
 `+`*n*
-: Start with the cursor on line *n*.
+: Start with the cursor on line *n* of the file named next. It can come before each file: `edit +5 a +20 b`.
 
 #### Description
 
@@ -113,11 +113,12 @@ there are, and how much is free.
 The figures are for the machine, not for one program. To see what a task is using, look in `/proc` (section
 17.8).
 
-Arguments are ignored.
+`free` takes no options: one (a word starting with `-`) prints the usage line, `usage: free`. Other arguments are
+ignored.
 
 #### Exit status
 
-Empty.
+Empty. `usage` for an option.
 
 #### See also
 
@@ -336,13 +337,14 @@ A program: hylang.
 #### Syntax
 
 ```text
-hylang [-l] [file]
+hylang [-l] [file [argument ...]]
 ```
 
 #### Arguments
 
 *file*
-: A file of hylang to run. When it has been read to its end, hylang ends.
+: A file of hylang to run. When it has been read to its end, hylang ends. The arguments after it are the
+  program's own: in it, `args` is a list of the file's name and its arguments (section 21.14).
 
 `-l`
 : Start as a login shell: build the namespace and run the profile, `/lib/hylang/profile.hl`, first (section
@@ -463,8 +465,8 @@ ls [-ld] [name ...]
 #### Description
 
 For a directory, each entry in it is listed, one to a line, in the directory's own order, which is the order
-the entries were made in and not alphabetical. A directory's name has a `/` after it. For a file, its own name
-is listed.
+the entries were made in and not alphabetical. A directory's name has a `/` after it, except in the long form,
+where the mode says what it is. For a file, its own name is listed.
 
 The long form's line has five parts: the mode, the device, the length in bytes, the date and time the file was
 last changed, and the name.
@@ -473,9 +475,9 @@ last changed, and the name.
 d-rw-rw-rw- fr        0 2000-01-01 00:00 lib
 ```
 
-The mode's first character is `d` for a directory and `-` otherwise; the second is `a` for an append-only file.
-Then come three groups of `r`, `w` and `x`, for reading, writing and running, as Plan 9 lists them; HydraOS has
-no users, so the three groups are always alike. A file that can't be written, such as anything on the ROM disk,
+The mode's first character is `d` for a directory, `a` for an append-only file and `-` otherwise; the second is
+always `-`. Then come three groups of `r`, `w` and `x`, for reading, writing and running, as Plan 9 lists them;
+HydraOS has no users, so the three groups are always alike. A file that can't be written, such as anything on the ROM disk,
 has no `w`. The device is the letter of the driver the file belongs to, and the letter or digit of its disk if
 it has one: `fr` is the file system on the RAM disk, `fx` on the ROM disk, and `c-` the console.
 

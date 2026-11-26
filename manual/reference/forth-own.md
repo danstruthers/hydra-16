@@ -412,7 +412,10 @@ n!          ( addr -- ) N: ( x -- )
 The number stack's forms of `literal`, `constant`, `variable`, `value`, `@` and `!`. A number written inside a
 definition is compiled by itself, as a cell's is; `nliteral`, which is immediate and compile only, compiles one
 that was worked out while compiling. An `nvariable` holds one number of any size, which `n@` copies to the
-number stack and `n!` stores from it. An `nvalue` is changed with `to`.
+number stack and `n!` stores from it; a new one holds 0. A whole number from −16383 to 16383 is kept in the
+variable's own cell; any other is kept in memory the library allocates for it (with `allocate`), which a
+later `n!` uses again if the new number fits, and makes larger if it doesn't. An `nvalue` is changed with `to`,
+which is its `n!`.
 
 #### Example
 

@@ -149,8 +149,8 @@ hylang> (round 7/2)
 ## divmod, fdiv
 
 Functions of the library, written in hylang: division with a whole quotient and a remainder, as a list; and
-division to a decimal. `div` and `mod`, which `divmod` uses, are built in, as are `quot` and `rem`, which
-round toward zero (chapter 5).
+division to a decimal. `div` and `mod`, which `divmod` uses, are built in (the entry `div, mod`), as are `quot`
+and `rem`, which round toward zero (the entry `quot, rem`).
 
 #### Syntax
 

@@ -1915,18 +1915,15 @@ hylang> (cards)
 => {0}
 ```
 
-## div, mod, divmod, fdiv
+## div, mod
 
-`div` and `mod` are built in: division with a whole quotient, rounded down, and its remainder. `divmod` and
-`fdiv` are functions of the library, written in hylang: both of those as a list; and division to a decimal.
+Built-in functions: division with a whole quotient, rounded down, and its remainder.
 
 #### Syntax
 
 ```text
 (div a b)
 (mod a b)
-(divmod a b)
-(fdiv a b [places])
 ```
 
 #### Arguments
@@ -1934,16 +1931,10 @@ hylang> (cards)
 *a*, *b*
 : Real numbers.
 
-*places*
-: For `fdiv`: how many digits to keep after the point. Without it, 10.
-
 #### Result
 
 `div` gives the quotient rounded down to a whole number: the `floor` of *a* / *b*. `mod` gives what is left
-over: *a* - *b* × `(div a b)`. `divmod` gives both, as a list of two.
-
-`fdiv` gives *a* / *b* as a decimal of at most *places* places, cut off, not rounded: it is `to-fixed` of
-the quotient.
+over: *a* - *b* × `(div a b)`.
 
 `%` is another name for `mod`.
 
@@ -1967,7 +1958,7 @@ size, and two that fit a fixnum (-16384 to 16383) quickest.
 
 #### See also
 
-`quot`, `rem`, `/`, `floor`, `to-fixed`, `odd?`.
+`divmod`, `quot`, `rem`, `/`, `floor`, `odd?`.
 
 #### Example
 
@@ -1980,8 +1971,59 @@ hylang> (div -7 2)
 => -4
 hylang> (mod -7 2)
 => 1
+```
+
+## divmod, fdiv
+
+Functions of the library, written in hylang: division with a whole quotient and a remainder, as a list; and
+division to a decimal. `div` and `mod`, which `divmod` uses, are built in (the entry `div, mod`), as are `quot`
+and `rem`, which round toward zero (the entry `quot, rem`).
+
+#### Syntax
+
+```text
+(divmod a b)
+(fdiv a b [places])
+```
+
+#### Arguments
+
+*a*, *b*
+: Real numbers.
+
+*places*
+: For `fdiv`: how many digits to keep after the point. Without it, 10.
+
+#### Result
+
+`divmod` gives `(div a b)` and `(mod a b)` as a list of two: the quotient rounded down to a whole number,
+the `floor` of *a* / *b*, and what is left over, *a* - *b* × the quotient, with the sign of *b*.
+
+`fdiv` gives *a* / *b* as a decimal of at most *places* places, cut off, not rounded: it is `to-fixed` of
+the quotient.
+
+`%` is another name for the built-in `mod`.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `Cannot perform 'divmod' on non-numbers` | An argument is not a number (`fdiv`'s with its own name) |
+| `Division by zero.` | *b* is 0 |
+
+#### See also
+
+`div`, `mod`, `quot`, `rem`, `/`, `floor`, `to-fixed`, `odd?`.
+
+#### Example
+
+```session
 hylang> (divmod 7 2)
 => {3 1}
+hylang> (divmod -7 2)
+=> {-4 1}
+hylang> (% -7 3)
+=> 2
 hylang> (fdiv 1 3 4)
 => 0.3333
 ```
@@ -5549,7 +5591,7 @@ hylang> ((task-env (pid)) "prog")
 hylang> (fst (task-ns (pid)))
 => "bind '#/' /"
 hylang> (hex ((task-regs 1) :pc) 4)
-=> "EB6F"
+=> "EEB2"
 ```
 
 ## qexpr?, sexpr?, function?, error?
