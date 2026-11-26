@@ -119,6 +119,11 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
 - **E1, E2.** HyBASIC's banner (a version, or the free memory?), and docs/01-overview.md's examples (BASIC's shows its
   banner, hylang's leaves its own out). These are the languages' and the emulator's tools, not the game's. Source:
   built/2026-11-21-emu1.md, open questions 1 and 2.
+- **OP3. Digging and building in the rewrite's order** (par2, built/2026-11-26-par2.md). one-path.md 4.2 names no step
+  for dig, dug, digbegin, roof, digfound, hang or wallup; parityknown.txt lists their divergences under step 11 for now.
+  par2 suggests routing them through the doors' deed (step 3). The roof's falling rock tests and hurts only the
+  character (P2, B4). Blows and faction fights need step 8: the referees open to actor against actor, strike(att, def),
+  and a target field in the minds (par2's report section 5).
 
 ## On hold: the between-dungeons work
 
