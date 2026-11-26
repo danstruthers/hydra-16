@@ -31,7 +31,7 @@ void __fastcall__ dens_do (unsigned h);
 void __fastcall__ self_do (unsigned h);
 
 /* What they share */
-void __fastcall__ after (unsigned char was, unsigned t, unsigned char op);   /* (hthings.c's) */
+void handled (void);                            /* (hthings.c's) What's to hand told, a thing handled */
 void __fastcall__ handle (unsigned char op, const char* x, const char* y, unsigned char on);
 void put_in (void);                             /* (hthings.c's: a thing put in another, or let fall in a well) */
 void __fastcall__ portal (unsigned char pa);    /* (hplaces.c's: a portal worked) */

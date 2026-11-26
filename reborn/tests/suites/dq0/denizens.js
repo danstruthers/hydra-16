@@ -4370,7 +4370,9 @@ module.exports = {
         if (ht.length !== 1 || ht[0].steps !== A.hang.s) f.push('the character\'s hang not one Timbercraft test at the row\'s steps: ' + JSON.stringify(ht.map(q => [q.a, q.steps, q.grade])));
         const hn = dq0Ev(h2, 'E_NOISE');
         if (!hn.some(e => e.loud === A.hang.loud)) f.push('the character\'s hang\'s noise not the row\'s: ' + JSON.stringify(hn.map(e => e.loud)));
-        if (!h2.intents.some(i => i.kind === 'I_WAIT' && i.tenths === A.hang.t)) f.push('the character\'s hang not the row\'s time: ' + JSON.stringify(h2.intents));
+        const spent = (t, x) => t.replies.some(r => r.req === 'ireq' && r.spent && r.x === x);   // (Its time the
+        // world's, spent as it answered: IO_SPENT, the one-path plan's step 1, the UI's I_WAIT once)
+        if (!spent(h2, A.hang.t)) f.push('the character\'s hang not the row\'s time: ' + JSON.stringify(h2.replies.filter(r => r.req === 'ireq')));
         const hung = ht.length && ht[0].grade > 0;
         if (hung && !(/You mend the broken leaf and hang the door again\./.test(words(h2)) && h2.after && h2.after.changes.some(c => at(c, S.door.x, S.door.y, 'PORTAL_STATE') && !(c.tile & 0x81))))
           f.push('the door not hung though its test went ' + ht[0].grade + ': ' + words(h2));
@@ -4381,7 +4383,7 @@ module.exports = {
         if (wt.length !== 1 || wt[0].steps !== A.wallup.s) f.push('the character\'s wall not one Masonry test at the row\'s steps: ' + JSON.stringify(wt.map(q => [q.a, q.steps, q.grade])));
         const wn = dq0Ev(w3, 'E_NOISE');
         if (!wn.some(e => e.loud === A.wallup.loud)) f.push('the character\'s wall\'s noise not the row\'s: ' + JSON.stringify(wn.map(e => e.loud)));
-        if (!w3.intents.some(i => i.kind === 'I_WAIT' && i.tenths === 6 * A.wallup.t)) f.push('the character\'s wall not six of the row\'s spells: ' + JSON.stringify(w3.intents));
+        if (!spent(w3, 6 * A.wallup.t)) f.push('the character\'s wall not six of the row\'s spells: ' + JSON.stringify(w3.replies.filter(r => r.req === 'ireq')));
         const walled = wt.length && wt[0].grade > 0, wa = w3.after ? w3.after.changes : [];
         if (walled && !(wa.some(c => at(c, S.wall.x, S.wall.y, 'SQUARE') && c.tile === T_WALL) && wa.some(c => at(c, S.rubble[0], S.rubble[1], 'SQUARE') && c.tile === T_CORR) &&
           /stones from the rubble/.test(words(w3)))) f.push('the way not walled up with the rubble\'s stones though its test went ' + wt[0].grade + ': ' + words(w3) + ' ' + JSON.stringify(wa.slice(-4)));

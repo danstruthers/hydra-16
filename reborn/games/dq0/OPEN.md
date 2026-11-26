@@ -91,7 +91,17 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   slow path by even4; dq0lockerrand closed by even5 (6a354b06). At cmd1's runs: dq0answer "played sit" 69-73% (99.5% at
   3249c653: the world's gate, cmd1's 4abfb789); dq0letwhich and dq0pcfelled under 90% in all three layouts. Past 90%: F1's
   "d, played" above; and **dq0hold** as built, its decide run once not held back as a line was typed again.
-- **Ti4. At the turns pace a line typed during a long task is taken at a moment the tasks' timing gives**, not at a set
+- **OP2. The one-path rewrite's next stage, step 2: one long-task slot per actor** (one-path.md's 4.2; steps 0 and 1
+  done by one0, built/2026-11-26-one0.md). task[who] replaces the minds' re-posts (a denizen's pick and force: wport.c's
+  begun-then-done posts, HUB->dig_t[]) and the UI's kept command (main.c's reach 3, 4 and 5, the things' IO_DONE asked
+  again, hthings.c's worked); the world's turn loop fires the deed's end for every actor; a denizen's pick and force
+  broken off as the character's are (ONE-PATH B3); the minds no longer count a battering. Ti4 (below) belongs with it:
+  the line typed during a long task taken at the slot's set moment of game time. Left from step 1 for it: the UI's
+  I_WAITs after the reach's steps (main.c's step_go, its IO_STEP reply's wait and long task) and the waits with a
+  literal time after a things answer that isn't a deed's (a look into a thing's 30, a taste's 30, the puzzle's 50:
+  hthings.c, main.c), feed.c's and errand.c's (steps 9 and 10). Guard: dq0denportal, dq0denfound, dq0doortrap,
+  dq0doorfar, dq0doorlies, dq0allydoor, dq0reachstop.
+- **Ti4 (with OP2, the one-path step 2). At the turns pace a line typed during a long task is taken at a moment the tasks' timing gives**, not at a set
   moment of game time (built/2026-11-25-even2.md section 11.2): dq0antidote's "drink the antidote" typed in a fight, as
   "there's venom in it." appears, stops it at the round the world is in when the key comes. The rule for the fix: such a
   line taken at the character's next turn (its round's end), whatever the CPU's timing; with a lockstep check that types

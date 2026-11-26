@@ -854,6 +854,9 @@ static void things (void)
         }
     }
     hub_reply (&HUB->ireq);
+    if (ans_op) {
+        ans_go ();                              /* (A deed's: its time spent, the reply gone first: part intent_few's) */
+    }
 }
 
 static void waiting (void)
@@ -6948,6 +6951,44 @@ static void rest_dark (void)
         view (V_DARK);
     }
     hub_map (0);
+}
+
+unsigned char ans_op, ans_was;                  /* (things.h's: a deed answered, its time the world's to spend) */
+unsigned ans_t, ans_w2;
+
+/* A deed answered (the things', a thing walked over to and taken up: things.c's ans_plan, wgame.c's take_up), its time
+** spent as the reply's gone, the character busy with it, its E_READY to come (the one-path plan's step 1, 2026-11-26:
+** the UI's I_WAIT and I_LIGHT after it once, hthings.c's s_after, the same intents now the world's own, taken as the
+** UI's were).  The light rule (s_after's): lit, put out, or its light changed (it carried was), I_LIGHT, its look in
+** the new light, its time the handling's (a light lit, the lighting's: 0); else a quiet wait.  ANS_SEE: looked about
+** first (a thing taken up as the walk's done, act_next's 1 once) */
+void s_ans_go (void)
+{
+    struct msg m;
+    unsigned char op = ans_op & ~ANS_SEE;
+
+    if (ans_op & ANS_SEE) {
+        see (0);
+    }
+    ans_op = 0;
+    hub_map (0);
+    m.who = m.a = 0;
+    m.w2 = I_WAIT_W2 (0, 0, 1);
+    m.w1 = ans_t;
+    m.kind = I_WAIT;
+    if (op == ANS_WAIT) {
+        m.w2 = ans_w2;
+    } else if (op == IO_LIGHT || op == IO_DOUSE || HUB->pc_light != ans_was) {
+        m.kind = I_LIGHT;
+        m.a = op == IO_LIGHT || HUB->pc_light > ans_was;
+        m.w1 = op == IO_LIGHT ? 0 : ans_t ? ans_t : 1;
+        m.w2 = 0;
+    }
+    was_busy = tin = 1;                         /* (As an intent the UI sent: its E_READY as it's free, its own task) */
+    lsq = HUB->cq.seq;
+    if (!HUB->pc_out) {
+        intent (&m);                            /* (Senseless, none: as the main loop's) */
+    }
 }
 
 void __fastcall__ s_intent_few (struct msg* m)

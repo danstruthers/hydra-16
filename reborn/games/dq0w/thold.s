@@ -12,7 +12,7 @@
             .setcpu     "65C02"
             .export     _t_holder, _on_pc
             .import     _item_at, _rs_pack
-            .importzp   ptr1
+            .importzp   ptr1, ptr2
 
 IW_ACTOR    = 1                             ; (items.h's IW_*)
 IW_ITEM     = 2
@@ -22,8 +22,7 @@ I_X         = 4
 I_OWNER     = 9
 I_HIDE      = 11
 
-            .bss
-cur:        .res        2                   ; (The record now: i, then what holds it)
+cur         = ptr2                          ; (The record now: i, then what holds it; item_at's find keeps it)
 
             .code
 
@@ -59,10 +58,9 @@ _t_holder:
             ora         (ptr1),y
             bne         @none
 @pc:        lda         #$FE                ; (T_PC)
-            ldx         #$FF
-            rts
+            .byte       $2C                 ; (BIT abs: T_NONE's lda skipped)
 @none:      lda         #$FF                ; (T_NONE)
-            tax
+            ldx         #$FF
             rts
 @den:       ldy         #I_HIDE
             lda         (ptr1),y
@@ -72,12 +70,12 @@ _t_holder:
             rts
 
 _on_pc:     jsr         _t_holder
-            ldy         #0
-            cmp         #$FE
+            inx                             ; (X $FF, T_PC's and T_NONE's: 0)
             bne         @no
-            cpx         #$FF
+            eor         #$FE
             bne         @no
-            iny
-@no:        tya
-            ldx         #0
+            lda         #1
+            rts
+@no:        lda         #0
+            tax
             rts

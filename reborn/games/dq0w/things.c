@@ -2617,13 +2617,61 @@ static unsigned char o_handle (void);
 unsigned char drag (void);                      /* (Part drag's: wdrag.c, IO_DRAG) */
 unsigned char build (void);                     /* (Part build's: wbuild.c, IO_BUILD) */
 unsigned char __fastcall__ handout (const struct msg* m);  /* (Part empty's: wempty.c, IO_EMPTY, IO_PLACE) */
+
+/* The time a deed answered takes, the world's to spend (the one-path plan's step 1, 2026-11-26: the UI's wait after it
+** gone, its I_WAIT and I_LIGHT; dq0w.c's ans_go, as the reply's gone): what the request k (its kind as it came) did, by
+** its reply.  A thing handled, put down, taken up, thrown: its light rule's (ans_op the kind: lit, put out, its light
+** changed, a look in the new light, I_LIGHT; else a quiet wait); a lot changed over, a door hung, a thing dragged or
+** shoved (not tasted, nor a pull's step back, the UI's I_STEP), a thing filled, shut, hidden or tied: a quiet wait
+** (ANS_WAIT), a timed work's its long task (its kind the reply's qty, its thing's kind its item; its end, IO_DONE's, the
+** reach's steps to come, a tenth); was the light it carried before.  The reply's kind | IO_SPENT: the UI's to wait for its E_READY */
+static void __fastcall__ ans_plan (unsigned char k, unsigned char was)
+{
+    unsigned t = HUB->ireq.x;
+    unsigned char r = HUB->ireq.result, w = 0, op = k;
+
+    if (r == IR_FUMBLED && k == IO_GET) {
+        t = HUB->round;                         /* (Engaged, a grope failed: the round wasted) */
+        op = ANS_WAIT;
+    } else if (r != IR_OK) {
+        return;
+    } else if (k == IO_GET || k == IO_THROW) {
+        t = TAKE_T;                             /* (Taken up, thrown: two seconds) */
+    } else if (k == IO_DROP) {
+        t = 1;                                  /* (Let fall: its reach the world's, owed) */
+    } else if (k == IO_SWAP || k == IO_BUILD || k == IO_DRAG) {
+        if ((k == IO_SWAP && !t) || (k == IO_DRAG && (iq.to == DG_TASTE || (iq.to == DG_PULL && HUB->ireq.y != 0xFF)))) {
+            return;                             /* (Nothing changed over; a taste, the UI's; a pull's step back) */
+        }
+        op = ANS_WAIT;
+    } else if (k == IO_FILL || k == IO_SHUT || k == IO_HIDE) {
+        op = ANS_WAIT;
+        if (iq.to & IO_DONE) {
+            if (HUB->ireq.y < 0xFD) {
+                return;                         /* (Its end, the test made: done) */
+            }
+            t = 1;                              /* (Its end, the reach's steps to come: the torch lit again) */
+        } else if (HUB->ireq.qty) {
+            w = HUB->ireq.qty & ~SM_ALL;        /* (A timed work begun: its long task, the verb's; its first words the UI's) */
+        }
+    } else if (k < IO_HOLD || (k > IO_DOUSE && k != IO_RIP && k != IO_WASH && k != IO_EMPTY && k != IO_PLACE)) {
+        return;                                 /* (A question, not a deed: no time) */
+    }
+    ans_op = op;
+    ans_t = t;
+    ans_w2 = I_WAIT_W2 (w, (unsigned char) HUB->ireq.item, 1);
+    ans_was = was;
+    HUB->ireq.kind |= IO_SPENT;
+}
 unsigned char s_serve (void)
 {
-    unsigned char changed = 0, k;
+    unsigned char changed = 0, k, k0, lit0;
     unsigned n;
 
     rclear10 ();                                /* (No reach owed yet) */
     hub_map (0);
+    lit0 = HUB->pc_light;                       /* (The light it carried: ans_plan's) */
+    k0 = HUB->ireq.kind & ~IO_STEPS;            /* (The deed asked: ans_plan's, the kind as it came) */
     if (HUB->ireq.kind & IO_STEPS) {            /* (By the reach's steps, the UI's: part reach_do's RO_ASK, here, its copies
                                                 **   a tenth of a thing's answer, 2026-11-03) */
         rs_ok = HUB->pc_lump & (PL_NOSTEPS | PL_TOLD) ? 8 : 1;   /* (8: asked by the steps, the lump's) */
@@ -2845,8 +2893,10 @@ unsigned char s_serve (void)
                                                 **   end alone, as reach_do would; part reach_do not copied in for it nor
                                                 **   this one back, 67,000 cycles: a take's, a which's, even3's, even4's) */
     } else if (rs_ok && reach_do (RO_REPLY)) {  /* (The reach's steps: part room_tests's, a step begun the reply's) */
-        return 0;
+        changed = 0;
     }
+    hub_map (0);
+    ans_plan (k0, lit0);                            /* (Its time, the world's to spend as the reply's gone) */
     return changed && iq.kind != IO_KIT;
 }
 
