@@ -15,11 +15,11 @@ const CHORUS = ['Row, row, row your boat,', 'Gently down the stream.', 'Merrily,
 const ROUND_LENS = [3, 3, 2, 1, 3, 2, 1, 2, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 2, 1, 6];
 
 // The sound test's lines (as the tools test's): #a's files, the volume, claims (one another program holds), its
-// errors, the shadow, the C sample tones, and the bell (no Vera X: 8 channels, the PSG's E_NODEV)
+// errors, the shadow, the C sample tones, and the bell (no Vera X: 8 channels, the PSG's E_NODEV); fmswap's errors
 const SND_LINES = [
-  ["ls /dev | grep snd; cat /dev/sndctl","snd\nsndctl\nvolume 100\nchannels 8\nclaimed"],
-  ["echo volume 150 >/dev/sndctl; cat /dev/sndctl; echo volume 100 >/dev/sndctl","volume 150\nchannels 8\nclaimed"],
-  ["{echo claim 5 >[1=3]; cat /dev/sndctl} >[3]/dev/sndctl; cat /dev/sndctl","volume 100\nchannels 8\nclaimed 0 2\nvolume 100\nchannels 8\nclaimed"],
+  ["ls /dev | grep snd; cat /dev/sndctl","snd\nsndctl\nvolume 100\nchannels 8\nfmswap on\nclaimed"],
+  ["echo volume 150 >/dev/sndctl; cat /dev/sndctl; echo volume 100 >/dev/sndctl","volume 150\nchannels 8\nfmswap on\nclaimed"],
+  ["{echo claim 5 >[1=3]; cat /dev/sndctl} >[3]/dev/sndctl; cat /dev/sndctl","volume 100\nchannels 8\nfmswap on\nclaimed 0 2\nvolume 100\nchannels 8\nfmswap on\nclaimed"],
   ["echo frob >/dev/sndctl; echo claim >/dev/sndctl", [
     "echo: write error: invalid argument",
     "echo: write error: invalid argument",
@@ -47,6 +47,8 @@ const SND_LINES = [
     Array(3).fill('echo: write error: invalid argument').join('\n')],
   ["echo sens 0 8 0 >/dev/sndctl; echo noise 32 >/dev/sndctl; echo noise loud >/dev/sndctl",
     Array(3).fill('echo: write error: invalid argument').join('\n')],
+  ["echo fmswap >/dev/sndctl; echo fmswap 1 >/dev/sndctl; echo fmswap on off >/dev/sndctl; grep fmswap /dev/sndctl",
+    Array(3).fill('echo: write error: invalid argument').concat(['fmswap on']).join('\n')],
 ];
 
 // The PSG test's lines (with a Vera X: channels 8-23): the state; notes, a waveform, speakers, a level, a frequency,
@@ -56,14 +58,14 @@ const SND_LINES = [
 // PSG's channels: hylang's by number, HyForth's snd-claim-psg); a song of the PSG's alone (play: its PSG writes,
 // its PSG channels claimed while it plays)
 const PSG_LINES = [
-  ["ls /dev | grep psg; ls /dev/vid | grep psg; cat /dev/sndctl", "psg\npsg\nvolume 100\nchannels 24\nclaimed"],
+  ["ls /dev | grep psg; ls /dev/vid | grep psg; cat /dev/sndctl", "psg\npsg\nvolume 100\nchannels 24\nfmswap on\nclaimed"],
   ["echo note 8 69 >/dev/sndctl; echo wave 9 saw >/dev/sndctl; echo note 9 60 >/dev/sndctl", null],
   ["echo pan 10 left >/dev/sndctl; echo level 10 64 >/dev/sndctl; echo note 10 72 >/dev/sndctl", null],
   ["echo freq 11 1000 >/dev/sndctl; echo wave 12 2 31 >/dev/sndctl; echo patch 13 3 >/dev/sndctl", null],
   ["echo bend 8 -64 >/dev/sndctl; echo off 9 >/dev/sndctl", null],
   ["{echo claim 0 3 >[1=3]; cat /dev/sndctl} >[3]/dev/sndctl; cat /dev/sndctl",
-    "volume 100\nchannels 24\nclaimed 8 9\nvolume 100\nchannels 24\nclaimed"],
-  ["{echo claim 1 32768 >[1=3]; cat /dev/sndctl} >[3]/dev/sndctl", "volume 100\nchannels 24\nclaimed 0 23"],
+    "volume 100\nchannels 24\nfmswap on\nclaimed 8 9\nvolume 100\nchannels 24\nfmswap on\nclaimed"],
+  ["{echo claim 1 32768 >[1=3]; cat /dev/sndctl} >[3]/dev/sndctl", "volume 100\nchannels 24\nfmswap on\nclaimed 0 23"],
   ["echo wave 3 pulse >/dev/sndctl; echo wave 8 pulse 64 >/dev/sndctl", Array(2).fill('echo: write error: invalid argument').join('\n')],
   ["echo wave 8 square >/dev/sndctl; echo sens 8 1 1 >/dev/sndctl", Array(2).fill('echo: write error: invalid argument').join('\n')],
   ["echo volume 50 >/dev/sndctl", null],
@@ -74,7 +76,7 @@ const PSG_LINES = [
   ["echo 'lib sound lib hydra 3 snd-claim-psg s\" cat /dev/sndctl\" sh drop' | forth | grep claimed", "claimed 8 9"],
   ["{echo claim >[1=3]; echo note 14 69 >/dev/sndctl; grep claimed /dev/vid/ctl} >[3]/dev/vid/ctl", null, true],
   ["grep claimed /dev/vid/ctl", "claimed"],
-  ["play /sd/0/p.zsm & sleep 1; cat /dev/sndctl; wait", "volume 50\nchannels 24\nclaimed 8 9"],
+  ["play /sd/0/p.zsm & sleep 1; cat /dev/sndctl; wait", "volume 50\nchannels 24\nfmswap on\nclaimed 8 9"],
 ];
 
 // The psg test's song (PSG_SONG: a ZSM of the PSG's writes alone, its voices 0 and 1 claimed): A4 on voice 0, C4 on
@@ -236,12 +238,14 @@ const PLAY_LINES = [
   ["play /sd/0/t.zsm & sleep 4; cat /dev/sndctl; kill $apid; wait; cat /dev/sndctl", [
     "volume 100",
     "channels 8",
+    "fmswap on",
     "claimed 0 1 2 3 4 5",
     "volume 100",
     "channels 8",
+    "fmswap on",
     "claimed",
   ].join('\n')],
-  ["scom & sleep 1; cat /dev/sndctl; slay play; wait; cat /dev/sndctl","volume 100\nchannels 8\nclaimed 0 1\nvolume 100\nchannels 8\nclaimed"],
+  ["scom & sleep 1; cat /dev/sndctl; slay play; wait; cat /dev/sndctl","volume 100\nchannels 8\nfmswap on\nclaimed 0 1\nvolume 100\nchannels 8\nfmswap on\nclaimed"],
   ["/sd/0/sample/c/jukebox /rom/songs/scom.zsm 2","2\n1\nstopped: 137"],
 ];
 // The play test's song: 60 Hz, six FM channels (a voice each, set up in tick 0), then a note every 2 ticks, round
@@ -316,6 +320,45 @@ function ZSM_KEYONS(song) {
   return { rate: (b[12] | b[13] << 8) || 60, ticks };
 }
 
+// A sound test's sound (sim/lib/audio.js's, as heard: [left, right, ...] Int16Arrays): each 0.1 s that sounds (on
+// either side), its pitch, the shortest period (60-2000 Hz) the samples repeat at (a correlation over 0.9 at a local
+// peak), on the side that sounds more; and the side or sides it's heard on.  OUT: { pitches, near(hz): the 0.1 s
+// near hz (1%), on(hz): their sides ('l', 'r', 'lr', joined by commas if more than one) }
+function HEARD(heard) {
+  const n = heard.reduce((k, s) => k + s.length / 2, 0), L = new Float64Array(n), R = new Float64Array(n);
+  let k = 0;
+  for (const s of heard) for (let i = 0; i < s.length; i += 2, k++) { L[k] = s[i]; R[k] = s[i + 1]; }
+  const pitches = [], sides = [];
+  for (let s = 0; s + 4800 <= n; s += 4800) {
+    let eL = 0, eR = 0;
+    for (let i = s; i < s + 4800; i++) { eL += L[i] * L[i]; eR += R[i] * R[i]; }
+    const loud = x => Math.sqrt(x / 4800) >= 300;
+    if (!loud(eL) && !loud(eR)) continue;
+    const side = (loud(eL) ? 'l' : '') + (loud(eR) ? 'r' : ''), S = eL >= eR ? L : R;
+    const corr = lag => { let c = 0, e1 = 0, e2 = 0; for (let i = s; i < s + 2400; i++) { c += S[i] * S[i + lag]; e1 += S[i] * S[i]; e2 += S[i + lag] * S[i + lag]; } return c / Math.sqrt(e1 * e2); };
+    for (let lag = 24, prev = corr(23); lag < 800; lag++) {
+      const c = corr(lag);
+      if (c > 0.9 && c >= prev && c >= corr(lag + 1)) { pitches.push(48000 / lag); sides.push(side); break; }
+      prev = c;
+    }
+  }
+  const at = hz => pitches.map((p, i) => Math.abs(p - hz) < hz * 0.01 ? i : -1).filter(i => i >= 0);
+  return { n, pitches, near: hz => at(hz).length, on: hz => [...new Set(at(hz).map(i => sides[i]))].join(',') };
+}
+
+// A sound test's tones (HEARD's), each [hz, what, the side it's to be heard on]: its failures (a tone heard fewer
+// than three 0.1 s, or not on its side alone), and a note of them
+function TONES(m, heard, tones) {
+  const h = HEARD(heard), f = [];
+  for (const [hz, what, side] of tones) {
+    if (h.near(hz) < 3) f.push(what + ' not heard: ' + h.pitches.map(p => p.toFixed(1)).join(', '));
+    else if (h.on(hz) !== side) f.push(what + ' heard on ' + h.on(hz) + ', not the ' + (side === 'l' ? 'left' : 'right') + ' only');
+  }
+  const want = m.cpu.cyc / 3.579545e6 * 48000;
+  if (Math.abs(m.audio.made - want) > 16) f.push('the stream: ' + m.audio.made + ' samples for ' + Math.round(want) + ' of the Hydra\'s time');
+  return { f, note: h.n + ' samples heard; 0.1 s pitches ' + tones.map(([hz]) => 'near ' + hz + ' ' + h.near(hz) + ' (' + h.on(hz) + ')').join(', ') };
+}
+
 module.exports = {
   tests: [
     {
@@ -363,46 +406,39 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'sound', what: 'the simulator\'s sound (sim/lib/audio.js: run.js --sound, --wav), at rc: the YM2151\'s (opm.js, ymfm\'s) A4 on channel 4, then the Vera X\'s PSG\'s A5 on a sawtooth (channel 8), each heard at its pitch, each panned left: the YM2151\'s heard on the right only, as the board swaps it (its YM3012\'s CH1 to the right), the PSG\'s on the left only; the stream 48,000 samples a second of the Hydra\'s time',
-      init: 't_rc', cycles: 60e6, jsOnly: 'the danlang emulator has no sound',
+      name: 'sound', what: 'the simulator\'s sound (sim/lib/audio.js: run.js --sound, --wav), at rc, on the V1.8D board (its YM3012\'s CH1, the YM2151\'s L, crossed to the right speaker: sim/lib/ym2151.js): the YM2151\'s (opm.js, ymfm\'s) A4 on channel 4 panned left, heard on the left only (the driver\'s fmswap on, as it starts, makes up for the board); with fmswap off, its E5 heard on the right only (the board\'s crossing); then, fmswap on again, the Vera X\'s PSG\'s A5 on a sawtooth (channel 8) panned left, heard on the left only; each at its pitch; the stream 48,000 samples a second of the Hydra\'s time',
+      init: 't_rc', cycles: 90e6, jsOnly: 'the danlang emulator has no sound',
       machine: {
         vera: true, sound: true,
         input: ['echo patch 4 0 >/dev/sndctl; echo pan 4 left >/dev/sndctl; echo note 4 69 >/dev/sndctl',
-          'sleep 1; echo off 4 >/dev/sndctl; echo wave 8 saw >/dev/sndctl; echo pan 8 left >/dev/sndctl', 'echo note 8 81 >/dev/sndctl',
+          'sleep 1; echo off 4 >/dev/sndctl; echo fmswap off >/dev/sndctl; echo note 4 76 >/dev/sndctl',
+          'sleep 1; echo off 4 >/dev/sndctl; echo fmswap on >/dev/sndctl; echo wave 8 saw >/dev/sndctl', 'echo pan 8 left >/dev/sndctl; echo note 8 81 >/dev/sndctl',
           'sleep 1; echo off 8 >/dev/sndctl'].map(l => 'ā' + l + '\r').join(''),
       },
       start(m) { this.heard = []; m.audio.on(s => this.heard.push(s)); },
       expect: ['% sleep 1; echo off 8 >/dev/sndctl\n%'],
       check(m) {
-        const f = [], n = this.heard.reduce((k, s) => k + s.length / 2, 0), L = new Float64Array(n), R = new Float64Array(n);
-        let k = 0;
-        for (const s of this.heard) for (let i = 0; i < s.length; i += 2, k++) { L[k] = s[i]; R[k] = s[i + 1]; }
-        // Each 0.1 s that sounds (on either side): its pitch, the shortest period (60-2000 Hz) the samples repeat at
-        // (a correlation over 0.9 at a local peak), on the side that sounds more; and the side or sides it's heard on
-        const pitches = [], sides = [];
-        for (let s = 0; s + 4800 <= n; s += 4800) {
-          let eL = 0, eR = 0;
-          for (let i = s; i < s + 4800; i++) { eL += L[i] * L[i]; eR += R[i] * R[i]; }
-          const heard = x => Math.sqrt(x / 4800) >= 300;
-          if (!heard(eL) && !heard(eR)) continue;
-          const side = (heard(eL) ? 'l' : '') + (heard(eR) ? 'r' : ''), S = eL >= eR ? L : R;
-          const corr = lag => { let c = 0, e1 = 0, e2 = 0; for (let i = s; i < s + 2400; i++) { c += S[i] * S[i + lag]; e1 += S[i] * S[i]; e2 += S[i + lag] * S[i + lag]; } return c / Math.sqrt(e1 * e2); };
-          for (let lag = 24, prev = corr(23); lag < 800; lag++) {
-            const c = corr(lag);
-            if (c > 0.9 && c >= prev && c >= corr(lag + 1)) { pitches.push(48000 / lag); sides.push(side); break; }
-            prev = c;
-          }
-        }
-        const at = hz => pitches.map((p, i) => Math.abs(p - hz) < hz * 0.01 ? i : -1).filter(i => i >= 0);
-        const near = hz => at(hz).length, on = hz => [...new Set(at(hz).map(i => sides[i]))].join(',');
-        if (near(440) < 3) f.push('the YM2151\'s A4 not heard: ' + pitches.map(p => p.toFixed(1)).join(', '));
-        if (near(880) < 3) f.push('the PSG\'s A5 not heard: ' + pitches.map(p => p.toFixed(1)).join(', '));
-        // (Each panned left: the YM2151's heard on the right, the board's swap; the PSG's on the left)
-        if (near(440) && on(440) !== 'r') f.push('the YM2151\'s A4, panned left, heard on ' + on(440) + ', not the right only (the board\'s swap)');
-        if (near(880) && on(880) !== 'l') f.push('the PSG\'s A5, panned left, heard on ' + on(880) + ', not the left only');
-        const want = m.cpu.cyc / 3.579545e6 * 48000;
-        if (Math.abs(m.audio.made - want) > 16) f.push('the stream: ' + m.audio.made + ' samples for ' + Math.round(want) + ' of the Hydra\'s time');
-        this.notes = [n + ' samples heard; 0.1 s pitches near A4 ' + near(440) + ' (' + on(440) + '), near A5 ' + near(880) + ' (' + on(880) + ')'];
+        const { f, note } = TONES(m, this.heard, [[440, 'the YM2151\'s A4, panned left (fmswap on),', 'l'],
+          [659.3, 'the YM2151\'s E5, panned left (fmswap off: the board crosses it),', 'r'], [880, 'the PSG\'s A5, panned left,', 'l']]);
+        this.notes = [note];
+        return f;
+      },
+    },
+    {
+      name: 'fmstraight', what: 'the simulator\'s sound on a board with the YM2151\'s left and right straight (run.js --fm-straight: sim/lib/ym2151.js), at rc: the YM2151\'s A4 on channel 4 panned left with the driver\'s fmswap on (as it starts, for V1.8D\'s crossing), heard on the right only; with fmswap off, as such a board wants, its E5 heard on the left only',
+      init: 't_rc', cycles: 60e6, jsOnly: 'the danlang emulator has no sound',
+      machine: {
+        sound: true, fmStraight: true,
+        input: ['echo patch 4 0 >/dev/sndctl; echo pan 4 left >/dev/sndctl; echo note 4 69 >/dev/sndctl',
+          'sleep 1; echo off 4 >/dev/sndctl; echo fmswap off >/dev/sndctl; echo note 4 76 >/dev/sndctl',
+          'sleep 1; echo off 4 >/dev/sndctl'].map(l => 'ā' + l + '\r').join(''),
+      },
+      start(m) { this.heard = []; m.audio.on(s => this.heard.push(s)); },
+      expect: ['% sleep 1; echo off 4 >/dev/sndctl\n%'],
+      check(m) {
+        const { f, note } = TONES(m, this.heard, [[440, 'the YM2151\'s A4, panned left (fmswap on, the board straight),', 'r'],
+          [659.3, 'the YM2151\'s E5, panned left (fmswap off),', 'l']]);
+        this.notes = [note];
         return f;
       },
     },
@@ -411,13 +447,14 @@ module.exports = {
       init: 't_rc', cycles: 140e6,
       get machine() { return { input: SND_LINES.map(l => '\u0101' + l[0] + '\r').join('') }; },
       get expect() { return SND_LINES.map(l => '% ' + l[0] + '\n' + (l[2] ? l[1] : (l[1] === null ? '' : l[1] + '\n') + '%')); },
-      // (Channel 4: A4 bent down 32 64ths, G#4 and a half: key code $49 (octave 4, G#), fraction $80; on the left
-      // (RL 01).  5: on the right (RL 10), a drum's patch kept it so.  6: $2E and $36 as written)
+      // (Channel 4: A4 bent down 32 64ths, G#4 and a half: key code $49 (octave 4, G#), fraction $80; on the left,
+      // the chip's RL 10 (fmswap on: the board crosses them).  5: on the right, RL 01, a drum's patch kept it so.  6:
+      // $2E and $36 as written)
       check(m) {
         const f = [], keys = m.ym.keyOns.join(', '), r = m.ym.regs, hx = v => '$' + v.toString(16).toUpperCase();
         for (const ch of [0, 1, 2, 3, 4, 5, 7]) if (!m.ym.keyOns.some(k => k.startsWith('ch ' + ch + ' '))) f.push('no key-on on channel ' + ch + ': ' + keys);
         for (const [reg, want, mask, what] of [[0x2C, 0x49, 0xFF, 'note 4 69, bend 4 -32: its key code'], [0x34, 0x80, 0xFC, 'its fraction'],
-          [0x24, 0x40, 0xC0, 'pan 4 left'], [0x25, 0x80, 0xC0, 'pan 5 2 (a drum after it)'], [0x2E, 0x4A, 0xFF, 'reg 46 74'], [0x36, 0xFC, 0xFF, 'reg 54 252'],
+          [0x24, 0x80, 0xC0, 'pan 4 left (fmswap on: the chip\'s R)'], [0x25, 0x40, 0xC0, 'pan 5 2 (a drum after it; the chip\'s L)'], [0x2E, 0x4A, 0xFF, 'reg 46 74'], [0x36, 0xFC, 0xFF, 'reg 54 252'],
           [0x2A, 0x5D, 0xFF, 'freq 2 1000: its key code (B5)'], [0x32, 0x34, 0xFC, 'its fraction (13 64ths)'], [0x2B, 0x4E, 0xFF, 'glide 3 72 (C5)'],
           [0x33, 0x00, 0xFC, 'its fraction'], [0x18, 200, 0xFF, 'lfo: the rate'], [0x19, 20, 0xFF, 'its amplitude depth (the last written)'],
           [0x1B, 2, 0x03, 'its waveform'], [0x3B, 0x52, 0xFF, 'sens 3 5 2'], [0x0F, 0x89, 0xFF, 'noise 9']])

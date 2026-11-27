@@ -152,15 +152,25 @@ bit 7).  On the board CH1 goes through U42's third op-amp, C91 and R4 to IC9's s
 `AUDIO_R`, the jack's ring; and CH2 through U42's fourth op-amp, C90 and R5 to IC9's first summer, `AUDIO_L`, the
 jack's tip.  So **a channel the chip plays on the left is heard on the right**, and the other way round.
 
-* **To pan on this board,** set a channel's register `$20 + ch` bits 7-6 to `01` (`$40`, L) for the **right** speaker,
-  `10` (`$80`, R) for the **left**, `11` for both, `00` for neither (bits 5-0 the feedback and the algorithm, as before).
+* **On the chip itself,** a channel's register `$20 + ch` bits 7-6 at `01` (`$40`, L) play on the **right** speaker,
+  `10` (`$80`, R) on the **left**, `11` on both, `00` on neither (bits 5-0 the feedback and the algorithm).  A
+  program that writes the chip's ports itself (`YM_REG`, `YM_DATA`) has to cross them.
+* **The sound driver makes up for it,** by default.  Its setting `fmswap`, on as it starts, swaps the L and R bits of
+  every `$20 + ch` it writes to the chip, whatever asked for it: `pan CH left` (`SND_PAN_LEFT`, HyForth's `1 snd-pan`,
+  hylang's `:left`, C's `snd_pan`, BASIC's `SOUND "pan 0 left"`), MML's `p l`, a patch, a song's registers written
+  to `/dev/snd`.  So through the driver `left` (and the L bit) is the left speaker on the YM2151's channels, 0-7, as on
+  the PSG's, 8-23; `/dev/snd` reads the bits back as they were written.
+* **A board with them straight** (a later revision) wants it off: `echo fmswap off >/dev/sndctl` (`cat /dev/sndctl`
+  says `fmswap on` or `fmswap off`).  To keep it off across boots, build the ROM with `YM_LR_SWAPPED = 0` in
+  `base/include/hw.inc`, the board's facts the driver starts from; or give your login shell a profile of your own on a
+  card that sets it ([the shell's profile](../05-rc.md#how-a-shell-starts-the-profile)): for HyForth's, a copy of
+  `/rom/lib/forth/profile.fs` at `/sd/0/lib/forth/profile.fs` with
+  `s" /dev/sndctl" w/o open-file throw  dup s" fmswap off" rot write-file throw  close-file throw` added.
 * Only the YM2151 is swapped.  Slot 0's audio (`SND_CL0` to the left summer, `SND_CR0` to the right: the Vera X's
   PSG and PCM) and the line input (J29: pin 1 left, pin 2 right) come out on their own sides, so a PSG voice's bit 6
-  (`$40` in its register 4*v* + 2) is the left speaker.
-* The sound driver and the languages name the chip's bits, not the board's sides: `pan CH left` (`SND_PAN_LEFT`,
-  HyForth's `1 snd-pan`, hylang's `:left`, MML's `p l`) sets the L bit, so on channels 0-7, the YM2151's, it plays on
-  the right, and `right` on the left.  On channels 8-23, the PSG's, they are the sides they say.
-* The emulator swaps them the same way (`base/sim/lib/ym2151.js`), so a program sounds the same on both.
+  (`$40` in its register 4*v* + 2) is the left speaker; the driver leaves the PSG's bits alone.
+* The emulator crosses them the same way (`base/sim/lib/ym2151.js`), so a program sounds the same on both;
+  `run.js --fm-straight` (the browser page's Setup has it too) is a board with them straight.
 
 ---
 

@@ -300,7 +300,7 @@ The console is an ANSI terminal.  `lib facility` has, beside `page` and `at-xy (
 | `snd-reset`, `snd-volume ( v -- )` | Everything cleared; the master volume (0-200) |
 | `snd-claim ( mask -- )`, `snd-release`, `snd-claim-psg ( mask -- )`, `snd-release-psg` | Claim the YM2151's channels (bit n, channel n), or the PSG's (bit n, channel 8 + n) |
 | `snd-patch ( ch n -- )`, `snd-note ( ch note -- )`, `snd-off ( ch -- )` | A patch; a note on (MIDI's: 60 middle C); off |
-| `snd-level ( ch v -- )`, `snd-pan ( ch pan -- )`, `snd-bend ( ch n -- )` | Volume (0-127), speakers (1 left, 2 right, 3 both: the YM2151's, 0-7, swapped by the board, [the quirks](../02-hardware/quirks.md#the-ym2151s-left-and-right-swapped)), pitch bend |
+| `snd-level ( ch v -- )`, `snd-pan ( ch pan -- )`, `snd-bend ( ch n -- )` | Volume (0-127), speakers (1 left, 2 right, 3 both), pitch bend |
 | `snd-drum ( ch n -- )`, `snd-freq ( ch hz -- )`, `snd-glide ( ch n -- )` | A General MIDI drum; a frequency; a slide to a note |
 | `snd-wave ( ch w width -- )` | A PSG voice's waveform (0 pulse, 1 saw, 2 triangle, 3 noise) and width |
 | `snd-lfo ( rate pmd amd wave -- )`, `snd-sens ( ch pms ams -- )`, `snd-noise ( n -- )` | The YM2151's LFO, sensitivity, noise |

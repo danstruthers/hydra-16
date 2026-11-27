@@ -225,8 +225,8 @@ RAM modules: 03
 ```session
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          1.5     0  kernel
-   1  ready   -          0.4     1  forth
+   0  ready   -          1.4     0  kernel
+   1  ready   -          0.5     1  forth
   12  idle    -          0.0    12  snd
   13  idle    -          0.1    13  kdev
   14  idle    -          1.4    14  storage
@@ -256,8 +256,8 @@ ps
 /> sleep 60 &
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          2.0     0  kernel
-   1  ready   -          0.4     1  forth
+   0  ready   -          1.9     0  kernel
+   1  ready   -          0.5     1  forth
    2  sleep    1         0.0     2  sleep
   12  idle    -          0.0    12  snd
   13  idle    -          0.1    13  kdev
@@ -266,7 +266,7 @@ task  state   parent     cpu group  name
 /> kill 2
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          3.6     0  kernel
+   0  ready   -          3.5     0  kernel
    1  ready   -          0.6     1  forth
   12  idle    -          0.0    12  snd
   13  idle    -          0.1    13  kdev

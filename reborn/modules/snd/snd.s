@@ -6,12 +6,13 @@
 ;            the registers as they were written (the shadow, 256 bytes: the chip's can't be read)
 ;   /sndctl  claim N [P], release N [P] (masks of channels: N's bit n, channel n (0-7); P's, channel 8 + n), volume
 ;            N (the master volume, 0-200: 100 as written; more, louder, up to 23 dB), reset (the chips and every
-;            setting cleared; the claims stay); and each channel's commands as text (/snd's SND_R_*): patch CH P,
-;            note CH N, off CH, level CH V (vol, its old name), pan CH left|right|both (or 0-3), bend CH B (-128 to
-;            127), drum CH N, freq CH HZ (0: off), glide CH N (legato), wave CH pulse|saw|triangle|noise (or 0-3)
+;            setting cleared; the claims and fmswap stay); and each channel's commands as text (/snd's SND_R_*): patch
+;            CH P, note CH N, off CH, level CH V (vol, its old name), pan CH left|right|both (or 0-3), bend CH B (-128
+;            to 127), drum CH N, freq CH HZ (0: off), glide CH N (legato), wave CH pulse|saw|triangle|noise (or 0-3)
 ;            [WIDTH] (the PSG's), sens CH PMS AMS, and reg R V [R V]; the YM2151's own: lfo RATE PMD AMD WAVE, noise
-;            N|off.  A channel is 0-7, the YM2151's, or 8-23, the PSG's (E_NODEV with no card).  It reads as the
-;            state: "volume 100", "channels 24" (8 with no card), then "claimed" and the channels claimed
+;            N|off, fmswap on|off (below).  A channel is 0-7, the YM2151's, or 8-23, the PSG's (E_NODEV with no
+;            card).  It reads as the state: "volume 100", "channels 24" (8 with no card), "fmswap on", then "claimed"
+;            and the channels claimed
 ;   /psg     a write: the PSG's register/value pairs (0-63: voice n's frequency, low and high, at 4n and 4n + 1, its
 ;            speakers (bits 7 R, 6 L) and volume (0-63) at 4n + 2, its waveform (bits 7-6) and pulse width at 4n + 3),
 ;            as ZSM's PSG writes are (an odd last byte, and a register past 63, dropped); a read: them as written (64
@@ -31,6 +32,12 @@
 ; A write to $14, the timers' control, keeps their interrupts off: the driver owns no IRQ line (the old system's
 ; sound clock, timer B counting a song's ticks, is gone: on the board timer B didn't keep its period, and the song
 ; player came to time songs by the system's tick).
+;   The speakers: the V1.8D board crosses the YM2151's two outputs (its YM3012's CH1, the L bit of $20 + ch, to the
+; right speaker; CH2, R, to the left: docs/02-hardware/quirks.md).  With fmswap on, every $20-$27 the library writes
+; (a pan, a patch, a song's register, the reset's and the bell's) goes to the chip with its L and R bits swapped, so
+; L is the left speaker and R the right, as everything that names a side means them; the shadow keeps them as
+; written.  It starts as hw.inc's YM_LR_SWAPPED says the board is (on); fmswap off, for a board with them straight,
+; writes the bits as they come.  A change writes the eight channels' $20 again
 ;   Pitch: the YM2151's key code at its 3.58 MHz clock: octave (3 bits) and note (4 bits: C# D D# _ E F F# _ G G#
 ; A _ A# B C _), where MIDI note 61 (C#4) is $40 and 69 (A4, 440 Hz) is $4A; the key fraction ($30-$37, bits 7-2)
 ; is 1/64 of a semitone.
@@ -91,6 +98,8 @@ refs:       .res        16                                  ; Each task's fids o
 master:     .res        1                                   ; The master volume, a percentage (0-200) ...
 master_tl:  .res        1                                   ;   and its TL steps, signed (127: silent; 0: as
                                                             ;   written; -31: louder)
+fmswap:     .res        1                                   ; $80: the YM2151's L and R swapped on their way to
+                                                            ;   the chip (the board crosses them); 0: not
 iobuf:      .res        IOBUF
 f_note:     .res        1                                   ; cmd_freq: the note of the table's octave (+ 64) ...
 f_semi:     .res        1                                   ;   and the semitone in it
@@ -105,12 +114,15 @@ psh:        .res        1                                   ;   and the octaves 
 
 .code
 
-; Its init: the chip and the library reset, the master volume 100 (songs as written), and its device letter
-; registered.  (A chip that doesn't answer: its writes fail, E_IO.  #v/psg isn't there yet: vid starts later)
+; Its init: the chip and the library reset, the master volume 100 (songs as written), fmswap the board's
+; (YM_LR_SWAPPED), and its device letter registered.  (A chip that doesn't answer: its writes fail, E_IO.  #v/psg
+; isn't there yet: vid starts later)
 init:
             lda         #$FF
             sta         psg_fd
             stz         psg_n
+            lda         #YM_LR_SWAPPED << 7
+            sta         fmswap
             lda         #100
             sta         master
             stz         master_tl
@@ -780,6 +792,50 @@ c_noise:
 @inval:
             jmp         ctl_inval
 
+; fmswap on|off: the YM2151's L and R bits swapped on their way to the chip (on: for the V1.8D board, which crosses
+; them) or not (off: a board with them straight); the eight channels' speakers written again, as the shadow has them
+c_fmswap:
+            lda         z:srv_argn
+            cmp         #1
+            bne         @inval
+            lda         srv_argp
+            sta         z:srv_p
+            lda         srv_argp + 1
+            sta         z:srv_p + 1
+            lda         #<s_off
+            sta         r3
+            lda         #>s_off
+            sta         r3 + 1
+            jsr         srv_same
+            beq         @off
+            lda         #<s_on
+            sta         r3
+            lda         #>s_on
+            sta         r3 + 1
+            jsr         srv_same
+            bne         @inval
+            lda         #$80
+            bra         @set
+
+@off:
+            lda         #0
+@set:
+            sta         fmswap
+            ldx         #$20
+@channel:
+            lda         shadow,X
+            jsr         ym_pan
+            bcs         @io
+            inx
+            cpx         #$28
+            bne         @channel
+            clc
+@io:
+            jmp         ctl_io
+
+@inval:
+            jmp         ctl_inval
+
 ; The PSG's pairs to vid, and the chip's answer (C = 1: E_IO)
 ctl_io:
             php
@@ -868,7 +924,8 @@ ctl_ch1:
             sec
             rts
 
-; sndctl's state: "volume 100", "channels 24" (with no card, 8), then "claimed" and the channels claimed
+; sndctl's state: "volume 100", "channels 24" (with no card, 8), "fmswap on" (or off), then "claimed" and the
+; channels claimed
 gen_ctl:
             jsr         psg_here                            ; (A card's PSG: its registers sent, if they're new)
             lda         #SND_PSG
@@ -889,6 +946,17 @@ gen_ctl:
             pla
             ldx         #0
             jsr         srv_tputdec
+            lda         #<s_fmswap_nl
+            ldx         #>s_fmswap_nl
+            jsr         srv_tputs
+            lda         #<s_on
+            ldx         #>s_on
+            bit         fmswap
+            bmi         :+
+            lda         #<s_off
+            ldx         #>s_off
+:
+            jsr         srv_tputs
             lda         #LF
             jsr         srv_tputc
             lda         #<s_claimed
@@ -1160,6 +1228,27 @@ ym_write:
             sec
             rts
 
+; A channel's $20-$27 (.X) = .A on the chip (ym_write's), its L and R bits (6 and 7) swapped with fmswap on.  OUT:
+; ym_write's.  Keeps .A, .X, .Y
+ym_pan:
+            bit         fmswap
+            bpl         ym_write
+            pha
+            and         #$C0
+            beq         @as_is                              ; (Neither, or both: the same swapped)
+            cmp         #$C0
+            beq         @as_is
+            pla
+            pha
+            eor         #$C0
+            jsr         ym_write
+            pla                                             ; (Keeps C)
+            rts
+
+@as_is:
+            pla
+            jmp         ym_write
+
 ; A channel's attenuation: its volume's and the master volume's, 127 at most; negative (-32 at most) when the
 ; master volume takes away more than the channel's adds.  IN: .Y = the channel.  Keeps .X, .Y
 atten_set:
@@ -1193,7 +1282,7 @@ set:
             sta         t
             pla
             sta         shadow,X
-            jsr         ym_write
+            jsr         ym_pan
             bcs         @done
             lda         t
             beq         @done                               ; (C = 0)
@@ -2216,6 +2305,7 @@ ctl_cmds:
             .word       s_lfo, c_lfo
             .word       s_sens, c_sens
             .word       s_noise, c_noise
+            .word       s_fmswap, c_fmswap
             .word       0
 pan_words:
             .word       s_left, s_right, s_both
@@ -2246,14 +2336,17 @@ s_wave:     .byte       "wave", 0
 s_lfo:      .byte       "lfo", 0
 s_sens:     .byte       "sens", 0
 s_noise:    .byte       "noise", 0
+s_fmswap:   .byte       "fmswap", 0
 s_left:     .byte       "left", 0
 s_right:    .byte       "right", 0
 s_both:     .byte       "both", 0
+s_on:       .byte       "on", 0
 s_pulse:    .byte       "pulse", 0
 s_saw:      .byte       "saw", 0
 s_triangle: .byte       "triangle", 0
 s_channels: .byte       LF, "channels ", 0
 s_volume:   .byte       "volume ", 0
+s_fmswap_nl: .byte      LF, "fmswap ", 0
 s_claimed:  .byte       "claimed", 0
 
 .include "srvlib.s"

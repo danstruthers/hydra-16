@@ -5,7 +5,7 @@
 //   The page's messages (each { type, ... }):
 //     boot { bios, prom, opt, cards }   a new machine (power on): bios and prom the images (ArrayBuffers: the
 //                                       paged ROM's chips one after another), opt createMachine's (vera, smc, modules,
-//                                       rtc, seed), cards { sd0, verasd } (ArrayBuffers: card images, or none)
+//                                       rtc, seed, fmStraight), cards { sd0, verasd } (ArrayBuffers: card images, or none)
 //     keys { s }          bytes typed at the serial console (a string, a byte a character)
 //     key { n, down }     a key (its IBM number: lib/keynum.js) pressed or let go at the Vera X's keyboard (--smc's)
 //     mouse { dx, dy, b, w }   the Vera X's mouse moved, its buttons and wheel
@@ -50,7 +50,7 @@ function boot(msg) {
   }
   m = createMachine({ modules: opt.modules || DEFAULT_MODULES, sharedU: 16, aciaLine: 1, stuckIrq: -1, acia: 'rockwell', clock: CLOCK, trace: 0,
     pcWatches: [], watches: [], marks: [], log: () => {}, seed: opt.seed, rtc: opt.rtc ? 'now' : undefined,
-    vera, smc: !!(opt.vera && opt.smc), sound: true, sd,
+    vera, smc: !!(opt.vera && opt.smc), sound: true, sd, fmStraight: !!opt.fmStraight,
     osrom: new Uint8Array(msg.bios), pagedrom: new Uint8Array(msg.prom) });
   if (m.vera) m.vera.live = true;                            // (Each line drawn as its time comes: raster effects)
   if (soundOn) m.audio.on(sendAudio);

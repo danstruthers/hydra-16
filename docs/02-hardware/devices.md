@@ -175,8 +175,9 @@ Commander X16.  It's clocked by `SND_CLK`, 3.58 MHz, its design frequency.
 * **Left and right are swapped** for the YM2151: the YM3012's CH1, the chip's left (bit 6, L, of register
   `$20 + ch`), goes to the mixer's right channel, and CH2, its right (bit 7, R), to the left.  So a channel the chip
   plays on the left is heard on the right: on this board `$40` in bits 7-6 is the right speaker and `$80` the left.
-  The sound driver's `pan CH left` sets the L bit, so on channels 0-7 it plays on the right.  Slot 0's audio and the
-  line input aren't swapped ([the quirks](quirks.md#the-ym2151s-left-and-right-swapped)).
+  The sound driver makes up for it (its `fmswap`, on by default, crosses the bits it writes), so its `pan CH left` is
+  the left speaker.  Slot 0's audio and the line input aren't swapped
+  ([the quirks](quirks.md#the-ym2151s-left-and-right-swapped)).
 * The **mixer** (IC9, an NJM4556A on ±12 V) is two inverting summers, one for each channel, each at unity gain (10K in,
   10K feedback).  Each adds three inputs: the YM3012's channel, **slot 0's** audio (`SND_CL0`, `SND_CR0`: the Vera X's
   PSG and PCM), and the line input on **J29** (pin 1 left, pin 2 right; it has no ground pin).  On 1.8D the other slots' audio pins aren't
