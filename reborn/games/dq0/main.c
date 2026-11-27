@@ -962,6 +962,26 @@ static unsigned char iqh, owed, obeat;          /* (The intents' ring as a line'
                                                 **   the world's heartbeat as it was sent) */
 unsigned char stir_held;                        /* (A denizen's stir held while a line's answered: events', main's; or
                                                 **   its keys come as its words were made, dens.c's) */
+unsigned char rest_kept;                        /* (A look one way's rest kept for a quiet: way.c's o_focus_words) */
+static unsigned key_at;                         /* (The last key's tick: news_wait's quiet) */
+
+/* News heard now (a stir, a sound, a look one way's rest: the background's, not a line's answer) waits for a real
+** quiet (the user's, 2026-11-27, DECISIONS.md's "A real quiet is a quarter second"; WORLD-MODEL.md's 7): at the real
+** paces while a line's typed or entered, or a command's answer is owed (ui_cmd), or a key came less than NEWS_QUIET
+** ticks ago: 1.  Not at the turns pace (tpr 0, a long wait at the real paces too), told in the story's order there.
+** Through hub_mem: overlay 13's, way.c's too (the main RAM's room) */
+#pragma code-name (push, "OV13CODE")
+#pragma rodata-name (push, "OV13RODATA")
+unsigned char o_news_wait (void)
+{
+    unsigned char c[3];
+
+    hub_mem (0, c, (const void*) &HUB->tpr, 2);
+    hub_mem (0, c + 2, (const void*) &HUB->ui_cmd, 1);
+    return (c[0] | c[1]) && (inn || t_next () || c[2] || (unsigned) (hy_ticks () - key_at) < NEWS_QUIET);
+}
+#pragma code-name (pop)
+#pragma rodata-name (pop)
 /* The answer's tasks in the foreground or out (o_fore_set's), as a line's in hand or not; and its answer owed given up
 ** once its intent's taken and the world's round again with no news (ui_cmd let go).  At the turns pace the UI alone in it
 ** while a command's in hand, its words told ahead of the denizens' turn after the act, 2026-11-19: "sit"'s first letter
@@ -1344,7 +1364,7 @@ static unsigned char events (void)          /* (How many there were) */
                                                 **   it comes round, numb's) */
                 out_told |= k != V_STIR ? 2 : 0;
             } else if (k == V_STIR) {
-                if (HUB->tpr ? t_next () || inn || HUB->ui_cmd : !busy || asking) {   /* (At the turns pace held as the
+                if (HUB->tpr ? news_wait () : !busy || asking) {   /* (At the real paces held for a quiet, news_wait's; at the turns pace held as the
                                                 **   character's free, told at its E_READY or a line's own answer's end;
                                                 **   or asking, told as its answer's taken, main's; told as it comes as
                                                 **   it's busy, the world waiting on the UI's seeing it (ui_eq):
@@ -3397,6 +3417,7 @@ int main (int argc, char* argv[])
                     kseq += 2;                  /* (A line's first key: its own, the holds begun again for it; a
                                                 **   question's answer too, its hold the question's till then) */
                 }
+                key_at = hy_ticks ();           /* (Held news's quiet from it: news_wait's) */
                 HUB->ui_keys = kseq;            /* (A key: the world's long jobs hold back, ui_first's, its echo and
                                                 **   an Enter's words already behind none) */
                 t_key (k);
@@ -3639,16 +3660,24 @@ int main (int argc, char* argv[])
                                                 **   not the world's time as it works the answer out, nor in the way of
                                                 **   its first news's part, 2026-11-17) */
         }
-        if ((stir_held | snd_kept) && !inn && !HUB->ui_cmd && !took && (pace != PACE_TURNS || l)) {   /* (At the turns
+        if ((stir_held | snd_kept | rest_kept) && !inn && !HUB->ui_cmd && !took && (pace == PACE_TURNS ? l != 0 : !news_wait ())) {
+                                                /* (At the turns
                                                 **   pace told at the character's E_READY, events', or here as a line the
                                                 **   UI answers alone is done (l, ui_cmd none), the world's no part in it:
-                                                **   lock2's) */
+                                                **   lock2's.  At the real paces in a real quiet, news_wait's: no line, no
+                                                **   answer owed, no key a quarter second, rt2's; each of them broken off by
+                                                **   a key come as the one before was told, the rest kept for the next) */
             t_flush ();                         /* (Its answer out, not waiting on these words) */
             if (snd_kept) {
                 noise_told (0, 0);              /* (A sound kept as the line was typed and answered, the real paces':
                                                 **   told now, before what's in sight now, s_noise_told's) */
             }
-            if (stir_held) {
+            if (rest_kept && !t_haskey ()) {
+                rest_kept = 0;
+                look (V_LOOKED);                /* (A look one way's rest kept: told now from the senses' record,
+                                                **   way.c's, after the sounds it came after) */
+            }
+            if (stir_held && !t_haskey ()) {
                 stir_held = 0;
                 stir ();                        /* (A stir held while the line was typed and answered: told now, its
                                                 **   answer begun, ui_cmd's; a line held behind a fight's round (took)
@@ -3763,7 +3792,7 @@ void __fastcall__ s_noise_told (const struct msg* m, unsigned char rel)
             hub_map (0);
         }
         a = busy && HUB->pc_task.kind && !asked && !HUB->pc_out;
-        if (HUB->tpr && !a && (inn || t_next () || HUB->ui_cmd)) {
+        if (!a && news_wait ()) {             /* (At the real paces kept for a real quiet: news_wait's, rt2's) */
             kept (m, rel);
             return;
         }

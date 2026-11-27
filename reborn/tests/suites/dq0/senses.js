@@ -14,7 +14,8 @@ const {
 const { trend, target, D17 } = require('../../lib/trends.js');
 const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder: their fixtures')
 const SOUNDKEPT = ['d', 'douse the torch', 'inventory', 'inventory', 'inventory', 'inventory', 'inventory', 'inventory'];   // (dq0soundkept's lines: dq0heard's dark,
-const SOUNDKEPT_T = ['d', 'douse the torch', 'wait', 'inventory'];   //   each inventory typed as a rat's heard; the turns pace's its wait)
+const QUIET_CYC = 49 * 17898;   // (dq0soundkept's: a quarter second's quiet, NEWS_QUIET's 50 ticks of 17,898 cycles, less a tick's grain, rt2's)
+const SOUNDKEPT_T =['d', 'douse the torch', 'wait', 'inventory'];   //   each inventory typed as a rat's heard; the turns pace's its wait)
 
 // The YM2151's key-ons in a machine's log (machine: { ymLog: true }), each its channel and the speakers it's heard on
 // as it came on (the register $20 + ch's RL bits, as the chip has them, crossed as the V1.8D board crosses them: the
@@ -889,11 +890,12 @@ module.exports = {
         const H = require('../../../games/dq0/hubgen.js').load(), L = m.dq0.layout().L, a = m.acia, read = a.read, cpu = m.cpu, step = cpu.step.bind(cpu);
         const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1');
         const kl = /^al ([0-9A-F]+) \._snd_kept$/m.exec(lbl), KEPT = kl ? parseInt(kl[1], 16) : -1, TASK = H.off('struct hub', 'task');
-        const S = this.S = { lines: [], kept: [] };   // (lines: each inventory held for a sound { g, n, at, sound, key, enter }; kept: each sound kept { g, at, told })
+        const S = this.S = { lines: [], kept: [], keys: [] };   // (lines: each inventory held for a sound { g, n, at, sound, key, enter }; kept: each sound kept { g, at, told }; keys: each key's cycle)
         let typed = '', g = -1, n = 0, last = '', w = null, was = 0;
         a.read = (r, t) => {
           if (r === 0 && a.rdrf) {
             const c = a.rx;
+            S.keys.push(a.rxAt);
             if (c === 13) {
               if (/^(?:\S*\/)?dq0 -p /.test(typed)) { ++g; n = 0; }
               if (w && typed === 'inventory') { w.enter = a.rxAt; w = null; }
@@ -940,6 +942,10 @@ module.exports = {
           const id = pace[k.g] + ': a sound kept at ' + k.at;
           if (k.g < 1) f.push(id + ': kept at the turns pace (told there before the prompt, as ever)');
           else if (!k.told) f.push(id + ': never told (lost)');
+          else {                                // (Told in a real quiet, the user's, 2026-11-27: no key for a quarter second, rt2's)
+            const last = S.keys.filter(x => x < k.told).pop();
+            if (last !== undefined && k.told - last < QUIET_CYC) f.push(id + ': told ' + (k.told - last) + ' cycles after the last key, not in a quarter second\'s quiet (' + QUIET_CYC + ')');
+          }
         }
         const T = [0, 1, 2, 3].map(gi => this.timer.game(gi, SOUNDKEPT.map(l => ({ line: l, want: l === 'inventory' ? 'You carry' : '*' }))));
         let kn = 0;
