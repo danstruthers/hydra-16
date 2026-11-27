@@ -1241,6 +1241,34 @@ static void __fastcall__ numb (const struct msg* m)
     }
 }
 
+/* A sound heard as a line's typed or answered at the real paces (news_wait's): kept for a real quiet here, its event and
+** its way in heard_what, snd_kept set (s_noise_told's kept, the same), so part positions isn't copied in for it in the
+** line's window, nor the part it put out copied back (dq0answer's "sit" at 37 bytes, 81,000 cycles of its 723,335:
+** rt2's): 1.  Else 0, told by s_noise_told as ever (one kept already, told first; one that asks its long task).  Overlay
+** 13's, the main RAM's room */
+#pragma code-name (push, "OV13CODE")
+#pragma rodata-name (push, "OV13RODATA")
+unsigned char __fastcall__ o_noise_kept (const struct msg* m, unsigned char rel)
+{
+    unsigned char t[2];
+
+    if (snd_kept) {
+        return 0;
+    }
+    hub_mem (0, t, (const void*) &HUB->pc_task.kind, 1);
+    hub_mem (0, t + 1, (const void*) &HUB->pc_out, 1);
+    if ((busy && t[0] && !asked && !t[1]) || !o_news_wait ()) {
+        return 0;
+    }
+    memcpy (heard_what, m, sizeof *m);
+    heard_what[sizeof *m] = rel;
+    snd_kept = 1;
+    return 1;
+}
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+unsigned char __fastcall__ noise_kept (const struct msg* m, unsigned char rel);   /* (Its stub) */
+
 static void heard (void)
 {
     static struct msg m;
@@ -1268,6 +1296,7 @@ static void heard (void)
         if (m.kind == E_DEN && E_DEN_LOUD (m) && !(E_DEN_SEEN (m) && E_DEN_DE (m) < DE_RALLY) && E_DEN_SN (m) == HUB->pc_stratum &&
             (rel = den_heard (&m)) < 8) {       /* (Weighed: caps.c's, the main RAM's room; a rally told seen too: its
                                                 **   words, part positions's; a snore, a word on watch, the day's) */
+            if (!noise_kept (&m, rel))
             noise_told (&m, rel);               /* (Told: part positions's, from the main code, the hub in the window after) */
         }
     }
