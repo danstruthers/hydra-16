@@ -44,7 +44,7 @@ B I71 o4 l4 r1 r1 [c d e c]2 [e f g2]2 [g8 a8 g8 f8 e c]2 [c <g> c2]2
 |---|---|
 | ☐ | Add a third voice, on line `C`, starting two bars after the second |
 | ☐ | Make it faster, then slower (`#tempo`) |
-| ☐ | Put one voice in the left speaker and one in the right (`p r` and `p l`: the YM2151's come out swapped, section 15.1) |
+| ☐ | Put one voice in the left speaker and one in the right (`p l` and `p r`) |
 | ☐ | Make the second voice quieter (`v`) |
 | ☐ | Add a drum on every beat, on another line (`x`, and section 15.4's list of drums) |
 | ☐ | Write out a different round: "Row, Row, Row Your Boat", or "London's Burning" |

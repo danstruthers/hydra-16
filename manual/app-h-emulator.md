@@ -46,6 +46,7 @@ node reborn/sim/run.js [options]
 | `--view [PORT]` | With `-i`: the Vera X's screen in a web browser, at http://localhost:8016 (or PORT). With `--smc`, the page's keys and mouse go to the Hydra |
 | `--sound [PORT]` | With `-i`: the Hydra's sound in a web browser (the same page as `--view`, if there is one): press its **Sound** button. It plays about 0.15 seconds late |
 | `--wav FILE` | Record the sound into a WAV file, as the Hydra's time passes |
+| `--fm-straight` | A board with the YM2151's left and right wired straight, not crossed as today's is (section 15.1): turn the sound driver's `fmswap` off for it |
 | `--screen` | After the report: the Vera X's text, as text |
 | `--frame-png FILE` | At the end, a picture of the Vera X's screen (640 by 480); with `-i`, the file <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>P</kbd> saves to |
 

@@ -37,7 +37,7 @@ and its headphone jack ([the audio path](../02-hardware/devices.md#the-ym2151-an
 
 | File | Read | Write |
 | :--- | :--- | :---- |
-| `sndctl` | The state: `volume 100`, `channels 24`, then `claimed` and the channels claimed | Commands, a line each ([below](#the-commands)) |
+| `sndctl` | The state: `volume 100`, `channels 24`, `fmswap on`, then `claimed` and the channels claimed | Commands, a line each ([below](#the-commands)) |
 | `snd` | The YM2151's registers as they were written (256 bytes: the chip's can't be read) | Register/value byte pairs, for the YM2151 |
 | `psg` | The PSG's 64 registers as written | Register/value pairs for the PSG (0-63), as ZSM songs write them |
 | `bell` | | Any write: a short beep on channel 7 (the console rings it at a BEL) |
@@ -69,7 +69,7 @@ Write them to `/dev/sndctl`.  A channel `CH` is 0-23; notes are MIDI's (60 is mi
 | `note CH N` | Note N on (a new note on the channel replaces the last) |
 | `off CH` | The note off (it fades as its envelope says) |
 | `level CH V` | The channel's volume, 0-127 |
-| `pan CH left\|right\|both` | Which speakers (or 0-3): the chip's bits, so on the YM2151's channels (0-7) the board plays `left` on the right and `right` on the left ([the quirks](../02-hardware/quirks.md#the-ym2151s-left-and-right-swapped)) |
+| `pan CH left\|right\|both` | Which speakers (or 0-3: none, left, right, both) |
 | `bend CH B` | Bend the pitch, -128 to 127 |
 | `drum CH N` | A General MIDI drum sound, N |
 | `freq CH HZ` | A frequency, not a note (0: off) |
@@ -78,13 +78,30 @@ Write them to `/dev/sndctl`.  A channel `CH` is 0-23; notes are MIDI's (60 is mi
 | `sens CH PMS AMS` | The YM2151 channel's sensitivity to the LFO (pitch, amplitude) |
 | `lfo RATE PMD AMD WAVE` | The YM2151's LFO |
 | `noise N\|off` | The YM2151's noise generator (on channel 7) |
+| `fmswap on\|off` | The YM2151's L and R bits swapped on their way to the chip, undoing the board's crossing (on, as it starts: V1.8D's), or not (off: a board with them straight) ([below](#the-speakers)) |
 | `reg R V [R V ...]` | Registers written directly |
 | `volume N` | The master volume, 0-200 (100 as written; more is louder, to 23 dB) |
 | `claim N [P]`, `release N [P]` | Claim channels ([below](#claiming-channels)) |
-| `reset` | The chips and every setting cleared (claims stay) |
+| `reset` | The chips and every setting cleared (claims and `fmswap` stay) |
 
 The master volume and each channel's level apply to everything, a song's raw register writes too: the driver adds them
 to what reaches the chip and keeps what was written.
+
+### The speakers
+
+The V1.8D board wires the YM2151's left output to the right speaker and its right to the left
+([the quirks](../02-hardware/quirks.md#the-ym2151s-left-and-right-swapped)).  The driver makes up for it: with
+`fmswap` on, as it starts, it swaps the L and R bits (6 and 7) of every channel's register `$20`-`$27` it writes to
+the chip, whatever wrote it: `pan`, a patch, a drum, a score's `p`, a song's or a program's register writes to
+`/dev/snd`.  So `left`, and the L bit, are the left speaker on every channel, the YM2151's and the PSG's alike;
+`/dev/snd` reads the registers back as they were written.
+
+On a board with them straight, `echo fmswap off >/dev/sndctl` writes the bits as they come (the eight channels'
+speakers are written again at once).  It lasts till the next boot.  To keep it, build the ROM with `YM_LR_SWAPPED = 0`
+in `base/include/hw.inc` (the board's facts: the driver starts from it), or have the login shell's profile on a card
+say it ([the profile](../05-rc.md#how-a-shell-starts-the-profile): HyForth's, a copy of `/rom/lib/forth/profile.fs` at
+`/sd/0/lib/forth/profile.fs` with `s" /dev/sndctl" w/o open-file throw  dup s" fmswap off" rot write-file throw
+close-file throw` added).  The emulator's `--fm-straight` is such a board ([the emulator](../08-emulator.md)).
 
 ---
 
@@ -132,9 +149,8 @@ I @lead o5 l8 e a b > c           ; channel 8 (I-X: 8-23, the Vera X's PSG's voi
 triplets), dots, `^` ties; `r` a rest; `x N` a General MIDI drum.
 
 **Commands:** `o`, `>`, `<` the octave; `l` the default length; `q` the part of a note held (eighths); `v` the volume
-(0-127); `p l|r|c|0` the speakers (on the YM2151's channels, swapped by the board, as `pan`'s are); `k` transpose;
-`D` detune (64ths of a semitone); `M` and `L` the LFO; `N` the noise; `y reg,val` a register; `_` a slide to the next
-note; `&` legato; `I N` the driver's patch N as the instrument.
+(0-127); `p l|r|c|0` the speakers; `k` transpose; `D` detune (64ths of a semitone); `M` and `L` the LFO; `N` the noise;
+`y reg,val` a register; `_` a slide to the next note; `&` legato; `I N` the driver's patch N as the instrument.
 
 **The PSG's channels** (I-X) take the same notes, lengths, rests, `o` `l` `q` `v` `p` `k` `D`, slides and legato, and
 instruments of their own: `wave W [WIDTH]` (`pulse`, `saw`, `triangle`, `noise`) and `env A D S R` (A ticks rising
@@ -163,7 +179,8 @@ no such drum`).  `/sd/0/songs/vera.mml` uses both chips.
 * **The YM2151's library** is the first Hydra software's, ported: a shadow of every register as written (the chip can't
   be read back); each carrier's total level written with its channel's volume and the master volume added, so a volume
   works on anything; register numbers below `$20` (which the chip doesn't have) are the driver's commands, which
-  `sndctl`'s text turns into.
+  `sndctl`'s text turns into.  With `fmswap` on, each channel's `$20` goes to the chip with its L and R bits swapped
+  ([the speakers](#the-speakers)).
 * **Pitch**: the YM2151's key code at its 3.58 MHz clock (octave and note), and a key fraction of 1/64 of a semitone for
   bends and detune.
 * **The PSG** belongs to the video driver (the VERA is `vid`'s): `snd` keeps the PSG's registers as written and sends

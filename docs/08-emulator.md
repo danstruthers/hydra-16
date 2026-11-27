@@ -91,6 +91,7 @@ window changes.
 | `--screen` | After the report, the Vera X's text screen as text; `--frame-png FILE` the screen as a PNG |
 | `--view [PORT]` | With `-i`: the Vera X's screen live in a browser (http://localhost:8016), its keys and mouse the controller's |
 | `--sound [PORT]` | With `-i`: the sound in a browser (its Sound button); `--wav FILE` into a WAV file |
+| `--fm-straight` | A board with the YM2151's left and right straight, not V1.8D's crossed ([the quirks](02-hardware/quirks.md#the-ym2151s-left-and-right-swapped)) |
 | `--bios FILE`, `--prom FILE` | Other images |
 | `--trace N` | The last N instructions in the report (25) |
 | `--trace-calls [L]` | Log each system call a program makes, by name, with its registers and what it gives back (L: only these calls or tasks) |
@@ -141,8 +142,9 @@ The emulator sees everything, so it's the easiest place to find a bug:
   terminal stays the serial console.
 * **`-i --sound`** plays the sound in a browser (the same page as `--view`'s; press its Sound button), some 0.15 s
   behind: the YM2151 (a sample-exact port of ymfm, its left and right swapped as the board swaps them:
-  [the quirks](02-hardware/quirks.md#the-ym2151s-left-and-right-swapped)), and with `--vera` the PSG and the PCM.
-  **`--wav FILE`** records it.
+  [the quirks](02-hardware/quirks.md#the-ym2151s-left-and-right-swapped), the sound driver's `fmswap` swapping them
+  back), and with `--vera` the PSG and the PCM.  **`--wav FILE`** records it.  **`--fm-straight`** is a board with
+  the YM2151's sides straight (the browser page's Setup has it too): `echo fmswap off >/dev/sndctl` is for it.
 * **`--screen`** prints the text screen after a run, and **`--frame-png FILE`** saves it.
 
 ```

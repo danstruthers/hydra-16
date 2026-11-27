@@ -6886,7 +6886,7 @@ A library, loaded with `(use "snd")`: notes and sounds from the YM2151 and, with
 | `(snd-note ch note)` | Starts a note: a MIDI note number, 60 being middle C |
 | `(snd-off ch)` | Ends the channel's note (it dies away as its instrument does) |
 | `(snd-level ch v)` | The channel's own volume: 0 to 127 |
-| `(snd-pan ch pan)` | Which speakers: `:left`, `:right` or `:both` (on the YM2151's channels, 0 to 7, the board swaps left and right: the manual's section 15.1) |
+| `(snd-pan ch pan)` | Which speakers: `:left`, `:right` or `:both` |
 | `(snd-bend ch n)` | Bends the pitch, by *n* 64ths of a semitone, up or down |
 | `(snd-drum ch n)` | Plays a drum: a General MIDI drum number (35 is a kick) |
 | `(snd-freq ch hz)` | Starts a note at a frequency, in hertz; 0 ends it |

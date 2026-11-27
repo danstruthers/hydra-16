@@ -27,7 +27,8 @@ node sim/run.js -i                  the Hydra's serial console, live (Ctrl-A x q
 node sim/run.js -i --sd card.img    the same with a card in SD device 0 (an image: sim/tools/hydrafs.js)
 node sim/run.js -i --sound          the same, its sound heard in a browser (http://localhost:8016, its Sound
                                     button: the YM2151, and with --vera the Vera X's PSG and PCM); --wav FILE
-                                    keeps it in a file
+                                    keeps it in a file; --fm-straight, a board with the YM2151's left and right
+                                    straight, not V1.8D's crossed (the sound driver's fmswap off is for it)
 node sim/run.js -i --pc-dir DIR     the same with the folder DIR at /pc (the emulator plays the PC tool:
                                     sim/tools/hydrapc.js on a real PC)
 node sim/web.js                     the emulator in a browser: bin/hydra-16.html (build.js makes it too; in Git,
