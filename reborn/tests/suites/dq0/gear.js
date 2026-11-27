@@ -1140,7 +1140,7 @@ module.exports = {
         this.timer = dq0Timer(m);
         const a = m.acia, cpu = m.cpu, step = cpu.step.bind(cpu), read = a.read, shown = a.shown, L = m.dq0.layout().L;
         const R = this.R = [];                  // (Each question: { g, line, pause, at the prompt, enter, key, taken, even, odd, late })
-        let typed = '', g = -1, last = '', tail = '', w = null;
+        let typed = '', g = -1, last = '', tail = '', w = null, asked = false;
         a.read = (r, t) => {
           if (r === 0 && a.rdrf) {
             const c = a.rx;
@@ -1148,6 +1148,7 @@ module.exports = {
               if (/^dq0 -p /.test(typed)) ++g;
               if (w && typed === w.line) { w.enter = a.rxAt; w = null; }
               last = typed;
+              asked = false;              // (A question asked since this line: shown's)
               typed = '';
             } else if (c >= 32 && c < 127) {
               if (!typed && w) w.key = a.rxAt;
@@ -1156,10 +1157,14 @@ module.exports = {
           }
           return read(r, t);
         };
-        a.shown = (v, t) => { shown(v, t); tail = (tail + (v < 0x20 ? ' ' : String.fromCharCode(v))).slice(-120); };
+        a.shown = (v, t) => {                   // (The question asked as the line's answer, news told after it or not: a stir
+          shown(v, t);                          //   held as the line was typed is told after the answer's first words, the
+          tail = (tail + (v < 0x20 ? ' ' : String.fromCharCode(v))).slice(-120);   //   question, so not in the prompt's tail)
+          if (/(Stow it where|Drop what)\?$/.test(tail)) asked = true;
+        };
         a.linePause = () => {                   // (The prompt after a question: its answer's first key a pause on)
           const q = ASKED.find(x => x.after === last);
-          if (g < 0 || !q || !/(Stow it where|Drop what)\?/.test(tail)) return 0;
+          if (g < 0 || !q || !asked) return 0;
           w = { g, line: q.line, pause: q.pause, at: a.sentAt, enter: 0, key: 0, taken: [], even: 0, odd: 0 };
           R.push(w);
           return q.pause;
