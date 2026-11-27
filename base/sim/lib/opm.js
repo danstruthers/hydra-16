@@ -373,7 +373,7 @@ function createOpm() {
     if (alg[3]) r = Math.max(-32768, Math.min(32767, r + opout[1]));
     if (alg[4]) r = Math.max(-32768, Math.min(32767, r + opout[2]));
     if (alg[5]) r = Math.max(-32768, Math.min(32767, r + opout[3]));
-    if (outs & 1) out[0] += r;                                // (Bit 6: left; 7: right)
+    if (outs & 1) out[0] += r;                                // (Bit 6: the chip's left, CH1; 7: its right, CH2.  The board swaps them: ym2151.js)
     if (outs & 2) out[1] += r;
   }
   // A sample: out[0] left, out[1] right (16 bits)
