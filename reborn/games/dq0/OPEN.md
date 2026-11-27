@@ -96,21 +96,19 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   slow path by even4; dq0lockerrand closed by even5 (6a354b06). At cmd1's runs: dq0answer "played sit" 69-73% (99.5% at
   3249c653: the world's gate, cmd1's 4abfb789); dq0letwhich and dq0pcfelled under 90% in all three layouts. Past 90%: F1's
   "d, played" above; and **dq0hold** as built, its decide run once not held back as a line was typed again.
-- **OP2. The one-path rewrite's next stage, step 2: one long-task slot per actor** (one-path.md's 4.2; steps 0 and 1
-  done by one0, built/2026-11-26-one0.md). task[who] replaces the minds' re-posts (a denizen's pick and force: wport.c's
-  begun-then-done posts, HUB->dig_t[]) and the UI's kept command (main.c's reach 3, 4 and 5, the things' IO_DONE asked
-  again, hthings.c's worked); the world's turn loop fires the deed's end for every actor; a denizen's pick and force
-  broken off as the character's are (ONE-PATH B3); the minds no longer count a battering. Ti4 (below) belongs with it:
-  the line typed during a long task taken at the slot's set moment of game time. Left from step 1 for it: the UI's
-  I_WAITs after the reach's steps (main.c's step_go, its IO_STEP reply's wait and long task) and the waits with a
-  literal time after a things answer that isn't a deed's (a look into a thing's 30, a taste's 30, the puzzle's 50:
-  hthings.c, main.c), feed.c's and errand.c's (steps 9 and 10). Guard: dq0denportal, dq0denfound, dq0doortrap,
-  dq0doorfar, dq0doorlies, dq0allydoor, dq0reachstop.
-- **Ti4 (with OP2, the one-path step 2). At the turns pace a line typed during a long task is taken at a moment the tasks' timing gives**, not at a set
-  moment of game time (built/2026-11-25-even2.md section 11.2): dq0antidote's "drink the antidote" typed in a fight, as
-  "there's venom in it." appears, stops it at the round the world is in when the key comes. The rule for the fix: such a
-  line taken at the character's next turn (its round's end), whatever the CPU's timing; with a lockstep check that types
-  into a long task. dq0scene's game 1 (a fight) the same case, its two sentences parting against the base at cmd1's run.
+- **OP2. The one-path rewrite's step 2, one long-task slot per actor: half done** (one1, built/2026-11-26-one1.md).
+  Done: each denizen's door work the world's long task (the hub's dtask: a door's timed work, its key's, a battering),
+  begun and done by the world, broken off by a blow, a wound or another deed; the minds no longer post it again nor
+  count a battering; the UI's waits after the reach's steps and its literal waits (a look into a thing, a taste, the
+  puzzle) spent by the world. **Left: the UI's kept command** (main.c's reach 3, 4, 5 and 6, the things' IO_DONE asked
+  again, hthings.c's worked): the world to keep the request and fire its end itself (one1's report, section 7, the
+  plan); a spell of digging onto the slot with OP3 (dq0pardig's two posts and dig_t its protocol now). Then step 3, doors as the first verbs through deed (one-path.md 4.2): den_portal's routing and its wk save
+  gone, unlock with no key one meaning for every actor. feed.c's and errand.c's waits are steps 9 and 10's. Guard: the
+  reach tests, dq0answer, dq0handy, dq0packgrope, dq0rip, dq0hide, dq0onepath, dq0denportal, dq0pardoor.
+- **Ti4: closed** (one1): at the turns pace a turn of the character's long task is held while something told is
+  quiet less than a quarter second or a line's keys come (dq0w.c's turn_held), so a line typed during a long task is
+  taken at the turn after what it was typed at, whatever the CPU's timing. dq0locktask holds it (dq0antidote's game,
+  the line typed 0, 120,000 and 360,000 cycles after the words: the same game; it fails at def56099).
 - **F3. Carriers for takings and stock** (T5: a creature carries what its life needs). Sellers and robbers get a sack
   or a pack in their outfits, so what they take or are given goes in it, not "hung at the belt"; then invknown.txt's
   loose entry goes. Watch dq0trade, dq0farthing and dq0hoard.
