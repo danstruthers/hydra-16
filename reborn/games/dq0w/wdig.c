@@ -13,10 +13,10 @@
 ** the character's), told (DE_DUG: "A fresh tunnel opens ..."), the world looking about again.
 **
 ** The denizens' task's minds choose where (dq0d.c's dig_way: I_KIT's KT_DIG, who the actor plus 1, b the heading,
-** x[2] its tools, DG_*); its spell begun then (the hub's dig_t; nothing it has bites into it, the referee asked as the
-** character's dig begins: it gives it up a while), its feet reckoned as it's done, when its mind asks again (the same
-** way, its doing still DO_DIG: a spell cut short by another intent, a step, a blow, is lost, as the character's part
-** spell is; a rouse, back to it, the spell's rest).
+** x[2] its tools, DG_*); its spell begun then, its long task the hub's dtask (DT_DIG; nothing it has bites into it, the
+** referee asked as the character's dig begins: it gives it up a while), its feet reckoned at its end, the world's
+** (wlimbs.c's den_tasks: the one-path plan's step 2, one2's; its mind asked again before, its start the hub's dig_t): a
+** spell cut short by a blow, a wound or another deed is lost, as the character's part spell is.
 **
 ** All of it swapped part den_dig's (../dq0/swap.inc: dq0w.cfg's SW_den_dig), called through its stub (bank.s's den_dig) from
 ** part den_limbs's den_other, I_KIT's.

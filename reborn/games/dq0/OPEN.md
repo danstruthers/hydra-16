@@ -96,15 +96,18 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   slow path by even4; dq0lockerrand closed by even5 (6a354b06). At cmd1's runs: dq0answer "played sit" 69-73% (99.5% at
   3249c653: the world's gate, cmd1's 4abfb789); dq0letwhich and dq0pcfelled under 90% in all three layouts. Past 90%: F1's
   "d, played" above; and **dq0hold** as built, its decide run once not held back as a line was typed again.
-- **OP2. The one-path rewrite's step 2, one long-task slot per actor: half done** (one1, built/2026-11-26-one1.md).
-  Done: each denizen's door work the world's long task (the hub's dtask: a door's timed work, its key's, a battering),
-  begun and done by the world, broken off by a blow, a wound or another deed; the minds no longer post it again nor
-  count a battering; the UI's waits after the reach's steps and its literal waits (a look into a thing, a taste, the
-  puzzle) spent by the world. **Left: the UI's kept command** (main.c's reach 3, 4, 5 and 6, the things' IO_DONE asked
-  again, hthings.c's worked): the world to keep the request and fire its end itself (one1's report, section 7, the
-  plan); a spell of digging onto the slot with OP3 (dq0pardig's two posts and dig_t its protocol now). Then step 3, doors as the first verbs through deed (one-path.md 4.2): den_portal's routing and its wk save
-  gone, unlock with no key one meaning for every actor. feed.c's and errand.c's waits are steps 9 and 10's. Guard: the
-  reach tests, dq0answer, dq0handy, dq0packgrope, dq0rip, dq0hide, dq0onepath, dq0denportal, dq0pardoor.
+- **OP2. The one-path rewrite's step 2, one long-task slot per actor: done** (one1, one2: built/2026-11-26-one1.md,
+  sections 1 to 9 and 10). Each denizen's door work and its spell of digging are its long task in the hub's dtask, begun and
+  done by the world at its time (the turns pace's slice no further than the soonest end), broken off by a blow, a
+  wound or another deed. The minds no longer post them again or count a battering. The UI's request by the reach's
+  steps is kept by the world, which fires its end from the main loop (a step done, a timed work's time up: E_TASK
+  TE_ASKED, the UI's IO_ASKED, its words main.c's s_kept_end). The UI's waits are spent by the world. Each actor's slot
+  is kept with the game (SAVE_FORMAT 47). Left, for the steps that move their rules: the UI's own timed rules still keep
+  the command (main.c's reach 3 and 4: a dive's minute, hmove.c; a prayer, hself.c; a dressing, tend.c, step 10's), and
+  a things handler's words after its answer are in two places (the handler's own and s_kept_end's), to be made one.
+  **Next: step 3, doors as the first verbs through deed** (one-path.md 4.2): den_portal's routing and its wk save gone,
+  unlock with no key one meaning for every actor. Guard: the reach tests, dq0answer, dq0handy, dq0packgrope, dq0rip,
+  dq0hide, dq0onepath, dq0denportal, dq0pardoor, dq0parsave.
 - **Ti4: closed** (one1): at the turns pace a turn of the character's long task is held while something told is
   quiet less than a quarter second or a line's keys come (dq0w.c's turn_held), so a line typed during a long task is
   taken at the turn after what it was typed at, whatever the CPU's timing. dq0locktask holds it (dq0antidote's game,
@@ -113,12 +116,16 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   or a pack in their outfits, so what they take or are given goes in it, not "hung at the belt"; then invknown.txt's
   loose entry goes. Watch dq0trade, dq0farthing and dq0hoard.
 - **F4. The rouse keyed and riggable** (fix3's item 11): the character's shock rolls on coming round are rolled under
-  the next request's key. Its cheap fix is in turns_run.
+  the next request's key. Its cheap fix is in turns_run. one1's turn hold moved that request (RS_ROUSE first, not
+  RS_EXERT), so six games changed their rolls (dq0hoard, dq0hungry, dq0spiderbite, dq0throws, dq0venom, dq0sniffact:
+  one2's section 10.1).
 - **E1, E2.** HyBASIC's banner (a version, or the free memory?), and docs/01-overview.md's examples (BASIC's shows its
   banner, hylang's leaves its own out). These are the languages' and the emulator's tools, not the game's. Source:
   built/2026-11-21-emu1.md, open questions 1 and 2.
 - **OP3. Digging and building in the rewrite's order** (par2, built/2026-11-26-par2.md). one-path.md 4.2 names no step
   for dig, dug, digbegin, roof, digfound, hang or wallup; parityknown.txt lists their divergences under step 11 for now.
+  A spell of digging is on the slot now (one2: DT_DIG, its end the world's; dq0pardig one post a spell, its cells
+  and their divergences as they were). Building (KT_BUILD, wbuild.c's) is not moved: as it was.
   par2 suggests routing them through the doors' deed (step 3). The roof's falling rock tests and hurts only the
   character (P2, B4). Blows and faction fights need step 8: the referees open to actor against actor, strike(att, def),
   and a target field in the minds (par2's report section 5).
