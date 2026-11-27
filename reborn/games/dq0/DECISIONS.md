@@ -2576,3 +2576,6 @@ After OPEN.md was triaged against WORLD-MODEL.md (docs2), the user answered its 
   built/2026-11-26-one1.md 13.6): the user chose "Bounded design first", including the change to base/: the console
   wakes the UI when a key comes, background copies and jobs run in short slices a key can break off, the answer's
   parts get a swap area of their own, and news waits for a real quiet.
+- **A real quiet is a quarter second** (rt1's stage 4): at the real paces, news heard while a line is typed or
+  answered (a stir, a sound, a look ahead's rest) is told once no key has come for about 0.25 s. The user chose "A
+  quarter second". The turns pace is unaffected.
