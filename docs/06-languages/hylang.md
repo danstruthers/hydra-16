@@ -104,8 +104,9 @@ hylang> (base "d")
 ```
 
 `hex`, `bin`, the bit functions (`bit-and`, `shl` ...), `lo`, `hi` and `word` are for bytes and words.  Complex numbers,
-`random`, `truncate` and `to-fixed` are there too (`(random-seed n)` starts `random` again from n, a whole number 1 or
-more, so the same numbers come after it each time; 0, from the ticks and the clock, as hylang does as it starts), and
+`random`, `truncate` and `to-fixed` are there too (`(random-seed n)` starts `random` again from n, a whole number 1 to
+32767, so the same numbers come after it each time; 0, from the ticks and the clock, as hylang does as it starts;
+below 0 or past 32767, an error), and
 `(number-bytes n)` and `(bytes-number b)` give a number's bytes in the stored format every language of the Hydra shares.
 
 **Whole-number division** is built in: `(quot a b)` divides two integers rounding toward zero and `(rem a b)` gives its

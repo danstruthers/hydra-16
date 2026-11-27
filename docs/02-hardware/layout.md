@@ -330,7 +330,7 @@ The board is 87.0 mm wide and 67.0 mm high; a part's place is its centre, in mil
 | J1 | Conn_01x32 | 82.6 | 3.1 | front | 270° |
 | J2 | Conn_01x24 | 72.5 | 64.6 | front | 270° |
 | J3 | E  D  C  B  A  9  8   7  6  5  4  3  2  1  0 | 39.4 | 8.5 | front | 270° |
-| U1 | 74HC139 | 72.4 | 6.9 | front | 270° |
+| U1 | 74F139 | 72.4 | 6.9 | front | 270° |
 
 <!-- layout:memory:end -->
 
@@ -361,7 +361,7 @@ The board is 88.9 mm wide and 67.3 mm high; a part's place is its centre, in mil
 | J2 | Conn_01x24 | 74.6 | 64.1 | front | 270° |
 | J3 | Conn_02x15_Odd_Even | 40.3 | 9.3 | front | 270° |
 | J4 | Conn_01x15_Pin | 40.3 | 6.7 | front | 270° |
-| U1 | 74LS139 | 49.8 | 14.1 | front | 90° |
+| U1 | 74F139 | 49.8 | 14.1 | front | 90° |
 
 <!-- layout:memory-smd:end -->
 

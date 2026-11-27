@@ -260,7 +260,7 @@ offset c-addr u* -- ) its RAM banks.
 | `snd-note` | ( *ch n* -- ) | Play note *n* (60: middle C) |
 | `snd-off` | ( *ch* -- ) | Let it go |
 | `snd-level` | ( *ch v* -- ) | The channel's volume, 0 to 127 |
-| `snd-pan` | ( *ch pan* -- ) | Its speakers: 1 left, 2 right, 3 both |
+| `snd-pan` | ( *ch pan* -- ) | Its speakers: 1 left, 2 right, 3 both (the YM2151's channels swapped: section 15.1) |
 | `snd-bend`, `snd-glide` | ( *ch n* -- ) | Bend its pitch; glide to note *n* |
 | `snd-drum` | ( *ch n* -- ) | Play General MIDI drum *n* |
 | `snd-freq` | ( *ch hz* -- ) | Play a frequency (0: stop) |

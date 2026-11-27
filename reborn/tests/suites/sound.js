@@ -363,39 +363,46 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'sound', what: 'the simulator\'s sound (sim/lib/audio.js: run.js --sound, --wav), at rc: the YM2151\'s (opm.js, ymfm\'s) A4 on channel 4, then the Vera X\'s PSG\'s A5 on a sawtooth (channel 8), each heard at its pitch; the stream 48,000 samples a second of the Hydra\'s time',
+      name: 'sound', what: 'the simulator\'s sound (sim/lib/audio.js: run.js --sound, --wav), at rc: the YM2151\'s (opm.js, ymfm\'s) A4 on channel 4, then the Vera X\'s PSG\'s A5 on a sawtooth (channel 8), each heard at its pitch, each panned left: the YM2151\'s heard on the right only, as the board swaps it (its YM3012\'s CH1 to the right), the PSG\'s on the left only; the stream 48,000 samples a second of the Hydra\'s time',
       init: 't_rc', cycles: 60e6, jsOnly: 'the danlang emulator has no sound',
       machine: {
         vera: true, sound: true,
-        input: ['echo patch 4 0 >/dev/sndctl; echo note 4 69 >/dev/sndctl', 'sleep 1; echo off 4 >/dev/sndctl; echo wave 8 saw >/dev/sndctl; echo note 8 81 >/dev/sndctl',
+        input: ['echo patch 4 0 >/dev/sndctl; echo pan 4 left >/dev/sndctl; echo note 4 69 >/dev/sndctl',
+          'sleep 1; echo off 4 >/dev/sndctl; echo wave 8 saw >/dev/sndctl; echo pan 8 left >/dev/sndctl', 'echo note 8 81 >/dev/sndctl',
           'sleep 1; echo off 8 >/dev/sndctl'].map(l => 'ā' + l + '\r').join(''),
       },
       start(m) { this.heard = []; m.audio.on(s => this.heard.push(s)); },
       expect: ['% sleep 1; echo off 8 >/dev/sndctl\n%'],
       check(m) {
-        const f = [], n = this.heard.reduce((k, s) => k + s.length / 2, 0), L = new Float64Array(n);
+        const f = [], n = this.heard.reduce((k, s) => k + s.length / 2, 0), L = new Float64Array(n), R = new Float64Array(n);
         let k = 0;
-        for (const s of this.heard) for (let i = 0; i < s.length; i += 2) L[k++] = s[i];
-        // Each 0.1 s that sounds: its pitch, the shortest period (60-2000 Hz) the samples repeat at (a correlation
-        // over 0.9 at a local peak)
-        const pitches = [];
+        for (const s of this.heard) for (let i = 0; i < s.length; i += 2, k++) { L[k] = s[i]; R[k] = s[i + 1]; }
+        // Each 0.1 s that sounds (on either side): its pitch, the shortest period (60-2000 Hz) the samples repeat at
+        // (a correlation over 0.9 at a local peak), on the side that sounds more; and the side or sides it's heard on
+        const pitches = [], sides = [];
         for (let s = 0; s + 4800 <= n; s += 4800) {
-          let e = 0;
-          for (let i = s; i < s + 4800; i++) e += L[i] * L[i];
-          if (Math.sqrt(e / 4800) < 300) continue;
-          const corr = lag => { let c = 0, e1 = 0, e2 = 0; for (let i = s; i < s + 2400; i++) { c += L[i] * L[i + lag]; e1 += L[i] * L[i]; e2 += L[i + lag] * L[i + lag]; } return c / Math.sqrt(e1 * e2); };
+          let eL = 0, eR = 0;
+          for (let i = s; i < s + 4800; i++) { eL += L[i] * L[i]; eR += R[i] * R[i]; }
+          const heard = x => Math.sqrt(x / 4800) >= 300;
+          if (!heard(eL) && !heard(eR)) continue;
+          const side = (heard(eL) ? 'l' : '') + (heard(eR) ? 'r' : ''), S = eL >= eR ? L : R;
+          const corr = lag => { let c = 0, e1 = 0, e2 = 0; for (let i = s; i < s + 2400; i++) { c += S[i] * S[i + lag]; e1 += S[i] * S[i]; e2 += S[i + lag] * S[i + lag]; } return c / Math.sqrt(e1 * e2); };
           for (let lag = 24, prev = corr(23); lag < 800; lag++) {
             const c = corr(lag);
-            if (c > 0.9 && c >= prev && c >= corr(lag + 1)) { pitches.push(48000 / lag); break; }
+            if (c > 0.9 && c >= prev && c >= corr(lag + 1)) { pitches.push(48000 / lag); sides.push(side); break; }
             prev = c;
           }
         }
-        const near = hz => pitches.filter(p => Math.abs(p - hz) < hz * 0.01).length;
+        const at = hz => pitches.map((p, i) => Math.abs(p - hz) < hz * 0.01 ? i : -1).filter(i => i >= 0);
+        const near = hz => at(hz).length, on = hz => [...new Set(at(hz).map(i => sides[i]))].join(',');
         if (near(440) < 3) f.push('the YM2151\'s A4 not heard: ' + pitches.map(p => p.toFixed(1)).join(', '));
         if (near(880) < 3) f.push('the PSG\'s A5 not heard: ' + pitches.map(p => p.toFixed(1)).join(', '));
+        // (Each panned left: the YM2151's heard on the right, the board's swap; the PSG's on the left)
+        if (near(440) && on(440) !== 'r') f.push('the YM2151\'s A4, panned left, heard on ' + on(440) + ', not the right only (the board\'s swap)');
+        if (near(880) && on(880) !== 'l') f.push('the PSG\'s A5, panned left, heard on ' + on(880) + ', not the left only');
         const want = m.cpu.cyc / 3.579545e6 * 48000;
         if (Math.abs(m.audio.made - want) > 16) f.push('the stream: ' + m.audio.made + ' samples for ' + Math.round(want) + ' of the Hydra\'s time');
-        this.notes = [n + ' samples heard; 0.1 s pitches near A4 ' + near(440) + ', near A5 ' + near(880)];
+        this.notes = [n + ' samples heard; 0.1 s pitches near A4 ' + near(440) + ' (' + on(440) + '), near A5 ' + near(880) + ' (' + on(880) + ')'];
         return f;
       },
     },

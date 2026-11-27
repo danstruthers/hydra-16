@@ -5719,7 +5719,7 @@ Built-in functions: a random whole number; and the numbers made to repeat.
 : A whole number, 1 or more. It may be as large as any integer.
 
 *s*
-: A whole number, 0 or more (past 32767, 32767).
+: A whole number, 0 to 32767. A number past 32767, or below 0, is an error.
 
 #### Result
 
@@ -5736,7 +5736,7 @@ and the ticks again, as hylang does when it starts.
 |---|---|
 | `'random' expects a number above 0` | *n* is 0 or negative |
 | `'random' expects an integer` | *n* is not a whole number |
-| `'random-seed' expects a whole number, 0 or more` | *s* is negative or not a whole number |
+| `'random-seed' expects a whole number, 0 to 32767` | *s* is negative, past 32767, or not a whole number |
 
 #### Example
 
@@ -6886,7 +6886,7 @@ A library, loaded with `(use "snd")`: notes and sounds from the YM2151 and, with
 | `(snd-note ch note)` | Starts a note: a MIDI note number, 60 being middle C |
 | `(snd-off ch)` | Ends the channel's note (it dies away as its instrument does) |
 | `(snd-level ch v)` | The channel's own volume: 0 to 127 |
-| `(snd-pan ch pan)` | Which speakers: `:left`, `:right` or `:both` |
+| `(snd-pan ch pan)` | Which speakers: `:left`, `:right` or `:both` (on the YM2151's channels, 0 to 7, the board swaps left and right: the manual's section 15.1) |
 | `(snd-bend ch n)` | Bends the pitch, by *n* 64ths of a semitone, up or down |
 | `(snd-drum ch n)` | Plays a drum: a General MIDI drum number (35 is a kick) |
 | `(snd-freq ch hz)` | Starts a note at a frequency, in hertz; 0 ends it |

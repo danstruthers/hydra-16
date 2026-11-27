@@ -338,7 +338,7 @@ module.exports = {
         'edges {16384 16384 0 -16383 -16384 -1 -2 -1}\n',
         'past {14285 -5 -14286 2 -142857142857142857142857142857 1 -142857142857142857142857142858 -6}\n',
         'library {{3 1} {-4 1} 2 T T 3 1.5 1/2}\n',
-        'compiled {-142 6 -143 -1} {450 0 450 0} {-450 0 -450 0} 14\n', 'seed T NIL Error: \'random-seed\' expects a whole number, 0 or more\n', 'status :ok\nstatus\n%'],
+        'compiled {-142 6 -143 -1} {450 0 450 0} {-450 0 -450 0} 14\n', 'seed T NIL Error: \'random-seed\' expects a whole number, 0 to 32767\n', 'seeds {T T T T "\'random-seed\' expects a whole number, 0 to 32767" "\'random-seed\' expects a whole number, 0 to 32767" "\'random-seed\' expects a whole number, 0 to 32767" "\'random-seed\' expects a whole number, 0 to 32767" "\'random-seed\' expects a whole number, 0 to 32767" "\'random-seed\' expects a whole number, 0 to 32767" "\'random-seed\' expects a whole number, 0 to 32767"}\n', 'status :ok\nstatus\n%'],
     },
     {
       name: 'hysh', what: 'hylang as the shell (the plan\'s phase 12: hylang -l, login.hl, profile.hl, shell.hl): the rc test\'s lines that stand alone, each an rc line at hylang\'s prompt (rc -c), as at rc\'s; hylang\'s lines by their first character; cd and the prompt; $status and status; bind and unmount in hylang\'s namespace; a usage; & and $apid; Ctrl-C to cat, rc\'s; exit',

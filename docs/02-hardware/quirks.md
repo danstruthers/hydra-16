@@ -16,11 +16,12 @@ design a card.
 8. [Task RAM isn't timed by PHI2](#task-ram-isnt-timed-by-phi2)
 9. [The serial port's clock](#the-serial-ports-clock)
 10. [The YM2151's timer B](#the-ym2151s-timer-b)
-11. [The clock chip in task F's RAM](#the-clock-chip-in-task-fs-ram)
-12. [Only slot 0's audio is mixed](#only-slot-0s-audio-is-mixed)
-13. [The power rails](#the-power-rails)
-14. [The schematic's own quirks](#the-schematics-own-quirks)
-15. [What changed from 1.8C to 1.8D](#what-changed-from-18c-to-18d)
+11. [The YM2151's left and right swapped](#the-ym2151s-left-and-right-swapped)
+12. [The clock chip in task F's RAM](#the-clock-chip-in-task-fs-ram)
+13. [Only slot 0's audio is mixed](#only-slot-0s-audio-is-mixed)
+14. [The power rails](#the-power-rails)
+15. [The schematic's own quirks](#the-schematics-own-quirks)
+16. [What changed from 1.8C to 1.8D](#what-changed-from-18c-to-18d)
 
 ---
 
@@ -143,6 +144,26 @@ clean start) pass.
 
 ---
 
+## The YM2151's left and right swapped
+
+The YM2151's two outputs come out of the jack the wrong way round.  The YM3012 (U41) makes the chip's two channels:
+**CH1**, the chip's left (the L bit, bit 6 of a channel's register `$20`-`$27`), and **CH2**, its right (the R bit,
+bit 7).  On the board CH1 goes through U42's third op-amp, C91 and R4 to IC9's second summer, which drives
+`AUDIO_R`, the jack's ring; and CH2 through U42's fourth op-amp, C90 and R5 to IC9's first summer, `AUDIO_L`, the
+jack's tip.  So **a channel the chip plays on the left is heard on the right**, and the other way round.
+
+* **To pan on this board,** set a channel's register `$20 + ch` bits 7-6 to `01` (`$40`, L) for the **right** speaker,
+  `10` (`$80`, R) for the **left**, `11` for both, `00` for neither (bits 5-0 the feedback and the algorithm, as before).
+* Only the YM2151 is swapped.  Slot 0's audio (`SND_CL0` to the left summer, `SND_CR0` to the right: the Vera X's
+  PSG and PCM) and the line input (J29: pin 1 left, pin 2 right) come out on their own sides, so a PSG voice's bit 6
+  (`$40` in its register 4*v* + 2) is the left speaker.
+* The sound driver and the languages name the chip's bits, not the board's sides: `pan CH left` (`SND_PAN_LEFT`,
+  HyForth's `1 snd-pan`, hylang's `:left`, MML's `p l`) sets the L bit, so on channels 0-7, the YM2151's, it plays on
+  the right, and `right` on the left.  On channels 8-23, the PSG's, they are the sides they say.
+* The emulator swaps them the same way (`base/sim/lib/ym2151.js`), so a program sounds the same on both.
+
+---
+
 ## The clock chip in task F's RAM
 
 A DS1747 in U7's socket puts its clock's registers at the chip's top 8 bytes, which are task F's `$7FF8-$7FFF`.  So task
@@ -225,7 +246,8 @@ Things in the KiCad files that don't match what's on the board, or look wrong bu
 
 **Wiring:**
 
-* The headphone jack (J26) has left on its tip and right on its ring, the usual way.  1.8C had them swapped.
+* The headphone jack (J26) has left on its tip and right on its ring, the usual way.  1.8C had them swapped.  (The
+  YM2151's own two channels still reach the mixer crossed: [above](#the-ym2151s-left-and-right-swapped).)
 * The power LED (J10 pin 12) is lit from +5 V through R2, not from the ATX supply's PWR_OK (a logic signal, not meant to
   drive an LED).
 * ATX pin 20 feeds the slots' -5 V pin.

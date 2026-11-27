@@ -69,7 +69,7 @@ Write them to `/dev/sndctl`.  A channel `CH` is 0-23; notes are MIDI's (60 is mi
 | `note CH N` | Note N on (a new note on the channel replaces the last) |
 | `off CH` | The note off (it fades as its envelope says) |
 | `level CH V` | The channel's volume, 0-127 |
-| `pan CH left\|right\|both` | Which speakers (or 0-3) |
+| `pan CH left\|right\|both` | Which speakers (or 0-3): the chip's bits, so on the YM2151's channels (0-7) the board plays `left` on the right and `right` on the left ([the quirks](../02-hardware/quirks.md#the-ym2151s-left-and-right-swapped)) |
 | `bend CH B` | Bend the pitch, -128 to 127 |
 | `drum CH N` | A General MIDI drum sound, N |
 | `freq CH HZ` | A frequency, not a note (0: off) |
@@ -132,8 +132,9 @@ I @lead o5 l8 e a b > c           ; channel 8 (I-X: 8-23, the Vera X's PSG's voi
 triplets), dots, `^` ties; `r` a rest; `x N` a General MIDI drum.
 
 **Commands:** `o`, `>`, `<` the octave; `l` the default length; `q` the part of a note held (eighths); `v` the volume
-(0-127); `p l|r|c|0` the speakers; `k` transpose; `D` detune (64ths of a semitone); `M` and `L` the LFO; `N` the noise;
-`y reg,val` a register; `_` a slide to the next note; `&` legato; `I N` the driver's patch N as the instrument.
+(0-127); `p l|r|c|0` the speakers (on the YM2151's channels, swapped by the board, as `pan`'s are); `k` transpose;
+`D` detune (64ths of a semitone); `M` and `L` the LFO; `N` the noise; `y reg,val` a register; `_` a slide to the next
+note; `&` legato; `I N` the driver's patch N as the instrument.
 
 **The PSG's channels** (I-X) take the same notes, lengths, rests, `o` `l` `q` `v` `p` `k` `D`, slides and legato, and
 instruments of their own: `wave W [WIDTH]` (`pulse`, `saw`, `triangle`, `noise`) and `env A D S R` (A ticks rising

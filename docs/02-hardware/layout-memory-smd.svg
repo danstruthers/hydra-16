@@ -16,7 +16,7 @@
 <rect class="passive" x="1.97" y="53.64" width="3.00" height="7.10"><title>C1 .1uF</title></rect>
 <rect class="ic" x="50.23" y="17.85" width="15.70" height="21.45"><title>IC3 HM628512LFP-7</title></rect>
 <rect class="ic" x="69.27" y="39.44" width="15.70" height="21.45"><title>IC8 HM628512LFP-7</title></rect>
-<rect class="ic" x="48.29" y="5.39" width="20.85" height="9.80"><title>U1 74LS139</title></rect>
+<rect class="ic" x="48.29" y="5.39" width="20.85" height="9.80"><title>U1 74F139</title></rect>
 <rect class="passive" x="44.78" y="5.46" width="3.00" height="7.10"><title>C5 .1uF</title></rect>
 <rect class="passive" x="1.97" y="32.05" width="3.00" height="7.10"><title>C4 .1uF</title></rect>
 <text class="ref" x="32.16" y="50.16" font-size="3.20">IC6</text>

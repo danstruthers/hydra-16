@@ -172,6 +172,11 @@ Commander X16.  It's clocked by `SND_CLK`, 3.58 MHz, its design frequency.
 
 * The **YM3012** (U41) turns the YM2151's serial output into two analog channels, centred on its COM pin (about
   2.5 V).  A **TL074** (U42) buffers and filters them.  In 1.8D, C90 and C91 (10 µF) keep that 2.5 V out of the mixer.
+* **Left and right are swapped** for the YM2151: the YM3012's CH1, the chip's left (bit 6, L, of register
+  `$20 + ch`), goes to the mixer's right channel, and CH2, its right (bit 7, R), to the left.  So a channel the chip
+  plays on the left is heard on the right: on this board `$40` in bits 7-6 is the right speaker and `$80` the left.
+  The sound driver's `pan CH left` sets the L bit, so on channels 0-7 it plays on the right.  Slot 0's audio and the
+  line input aren't swapped ([the quirks](quirks.md#the-ym2151s-left-and-right-swapped)).
 * The **mixer** (IC9, an NJM4556A on ±12 V) is two inverting summers, one for each channel, each at unity gain (10K in,
   10K feedback).  Each adds three inputs: the YM3012's channel, **slot 0's** audio (`SND_CL0`, `SND_CR0`: the Vera X's
   PSG and PCM), and the line input on **J29** (pin 1 left, pin 2 right; it has no ground pin).  On 1.8D the other slots' audio pins aren't
