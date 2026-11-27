@@ -271,8 +271,32 @@ function dq0OnLine(m, line, fn) {
 
 const LETDENS = ['look', 'around', 'look at B', 'talk to C', 'attack C', 'attack A', 'around'];   // (dq0letdens' lines)
 
+// dq0lighthands: dq0lightden's game, its scene and checks, with its hands full (its start's this.hands), its own checks after
+function lightHands(tests) {
+  const base = tests.find(t => t.name === 'dq0lightden'), i = tests.findIndex(t => t.name === 'dq0lighthands');
+  tests[i] = Object.assign({}, base, tests[i], {
+    check(m, out) {
+      const f = base.check.call(this, m, out), T = dq0Turns(m), { K } = m.dq0.layout(), S = m.lit;
+      if (!S || S.k === undefined || S.buckler === undefined) return f.length ? f : ['the scene not set: ' + (S && S.why)];
+      const dens = T.flatMap(t => t.dens), lit = dens.filter(e => e.kind === 'E_BEAT' && e.w1 % 256 === K.WB_LIGHTS);
+      const lt0 = lit.length ? T.find(t => t.dens.includes(lit[0])) : null, after = lt0 && T.find(t => t.k > lt0.k && t.at && t.at.items);
+      const it = n => after && after.at.items.find(x => x.n === n), held = n => !!(it(n) && (it(n).flags & DQ0_I.HELD));
+      if (!after) f.push('no look at its things after its lighting');
+      else {
+        const h = [S.torch, S.sword, S.buckler].filter(held);
+        if (h.length > 2) f.push('three things held in two hands (its torch, sword and buckler): ' + JSON.stringify([S.torch, S.sword, S.buckler].map(it)));
+        if (!held(S.torch) || held(S.buckler) || !held(S.sword)) f.push('not its torch and sword in hand, its buckler put home: ' + JSON.stringify([S.torch, S.sword, S.buckler].map(it)));
+        if (it(S.buckler) && !(it(S.buckler).flags & DQ0_I.WORN)) f.push('its buckler not slung (I_WORN): ' + JSON.stringify(it(S.buckler)));
+      }
+      if (!dens.some(e => e.kind === 'E_BEAT' && e.w1 % 256 === K.WB_STOWS && e.w1 >> 8 === K.KI_BUCKLER)) f.push('its buckler put away never told (E_BEAT WB_STOWS)');
+      return f;
+    }
+  });
+  return tests;
+}
+
 module.exports = {
-  tests: [
+  tests: lightHands([
     {
       name: 'dq0tunnel', outfit: true, meaning: true, near: ['denizens', 'map'], what: "Dingus Quest Zero's tunnellers (slice 4.11, 2026-11-01: DENIZENS.md's tunnellers and builders, HOUSE.md's tunnellers, for review): a hand-written theme's dwarf miners (seed 1, south of the start, wary; a miner digs with the tools it carries, kinds.txt's ways m: its pick, outfits.txt's [role khuzmin]), the character in their guardroom, the portcullis it came in by let down behind it ('close the door'); one of them put in the passage beyond it, hostile, drawn on to where it last sensed the character (the scene set as the first wait's typed: the hub's actor and its record, the minds' drawn and last-sensed square poked).  A portcullis it can't raise, no way nearer: it digs its way round it (dq0d's dig_way, a diagonal round the door: nearer as the crow flies; I_KIT's KT_DIG, the world's wdig.c a spell of ten minutes at a time by the character's rules: a pick's rate on the wall, a Strength test by its sheet), its first spell seen through the portcullis (E_DEN's DE_DIG: \"The dwarf miner digs into the wall.\", or heard, a scraping in rock), the hole kept as it goes (DUG), and through (DE_DUG: the square a passage, told seen, \"A fresh tunnel opens ...\", or heard, rock falling); the dwarf come through it after; both referees",
       init: 't_rc', cycles: 3000e6,
@@ -4206,11 +4230,23 @@ module.exports = {
           R.mem[q + R.X] = sq[0] & 255; R.mem[q + R.X + 1] = sq[0] >> 8; R.mem[q + R.Y] = sq[1] & 255; R.mem[q + R.Y + 1] = sq[1] >> 8; R.mem[q + R.SN] = h[L.pcSn];
           h[o + L.aAttitude] = R.mem[q + R.ATTITUDE] = K.AT_ALLIED;
           for (let i = 0; i < 4; i++) h[o + L.aReady + i] = h[L.hubNow + i];
-          const did = h[o + L.aDid] | h[o + L.aDid + 1] << 8, { rec, inn } = own(h, L, K, did);
+          const did = h[o + L.aDid] | h[o + L.aDid + 1] << 8, { rec, top, inn } = own(h, L, K, did);
           if (inn.length < 2) { S.why = 'its purse holds ' + inn.length + ' things'; return; }
           const make = (i, kind, fuel) => { const { b, o: p } = rec(i); b[p + L.iKind] = kind; b[p + L.iFlags] = 0; b[p + L.iQty] = 1; b[p + L.iId] = 0xF0 + kind; b[p + L.iId + 1] = 0xFF; b[p + L.iFuel] = fuel & 255; b[p + L.iFuel + 1] = fuel >> 8; b[p + L.iShut] = 0; };
           make(inn[0], K.KI_TORCH, 60);
           make(inn[1], K.KI_TINDERBOX, 20);
+          if (this.hands) {   // (dq0lighthands': two of its own things that hold nothing made a shortsword and a buckler in its hands)
+            const con = new Set();
+            for (let i = 1; i < L.nitems; i++) { const { b, o: p } = rec(i); if (b && b[p + L.iKind] && b[p + L.iWhere] === K.IW_ITEM) con.add(b[p + L.iX] | b[p + L.iX + 1] << 8); }
+            const free = top.filter(i => !con.has(i));
+            if (free.length < 3) { S.why = 'its own things that hold nothing: ' + free.length; return; }
+            const hold = (i, kind, fl) => { const { b, o: p } = rec(i); b[p + L.iKind] = kind; b[p + L.iFlags] = fl; b[p + L.iQty] = 1; b[p + L.iShut] = 0; };
+            hold(free[0], K.KI_SHORTSWORD, DQ0_I.HELD);
+            hold(free[1], K.KI_BUCKLER, DQ0_I.HELD);
+            hold(free[2], K.KI_SACK, 0);        // (And its torch in a sack it carries, not its purse at its belt: got out into a hand)
+            { const { b, o: p } = rec(inn[0]); b[p + L.iX] = free[2] & 255; b[p + L.iX + 1] = free[2] >> 8; }
+            S.sword = free[0]; S.buckler = free[1]; S.sack = free[2];
+          }
           // (Its outfit's own torch, a bandit's since 2026-11-23 (the user's: bandits carry a torch and a tinderbox, a
           // pouch of their own), made its rations: the scene's torch its only light, so its burning out leaves it none)
           for (let i = 1; i < L.nitems; i++) {
@@ -4270,6 +4306,10 @@ module.exports = {
         return f;
       },
       sdcard: true
+    },
+    {
+      // (A denizen's hands as it lights a light: one3's, 2026-11-26; one2's finding, a bandit holding three things in two)
+      name: 'dq0lighthands', hands: true, what: "Dingus Quest Zero's denizen's hand made free for a light, by the character's rule (WORLD-MODEL.md's B5: a hand holds one thing; to free a hand a body puts things home, the light last; P2, the character's things.c s_room): dq0lightden's scene (seed 1, an ally bandit, its tinderbox in its purse, the passage below dark) with three of its own things made a shortsword and a buckler in its hands and a sack its torch is in (the item store's records, I_HELD, as 'look' is typed: its torch got out of a carrier not at its belt).  The hands invariant (sim/lib/dq0inv.js) holds.  Its mind lights its torch where it's dark (wlink.c's den_light): the torch's hand, the left by its kind, holds the buckler, so the buckler is slung first (I_WORN, its time a sling's, told: E_BEAT WB_STOWS), then the torch got out into that hand and lit; the sword kept in the other.  At 525113b1 the torch came into a hand the buckler held: three things held in two hands.  And dq0lightden's checks of its lighting, its light and its burning out",
     },
     {
       // (A door's trap, every actor's: the one-path plan's stage 2, the step and its hazards, 2026-11-23; the act audit's B9)
@@ -4475,5 +4515,5 @@ module.exports = {
       },
       sdcard: true
     },
-  ],
+  ]),
 };

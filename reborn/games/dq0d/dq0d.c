@@ -2613,7 +2613,8 @@ unsigned char __fastcall__ s_take_way (unsigned char k)
                                                 **   weapon (none), a light (none of its own, a kind that keeps lights):
                                                 **   a spare of its own handed over, if it has one, the world's) */
         x = (unsigned) &HUB->actor[d];
-        if (d == k || !q->state || q->faction != a.faction || q->sn != a.sn || apart (q->x - a.x, q->y - a.y) > 1) {
+        if (d == k || !q->state || !(HUB->agear[d] & AG_KNOWN) || q->faction != a.faction || q->sn != a.sn ||
+            apart (q->x - a.x, q->y - a.y) > 1) {   /* (Its fellow's things not yet made: none read, AG_KNOWN) */
             continue;
         }
         y = (unsigned char) (NOW_U - md.aate[d]) >= W_HUNGRY && !(want & TW_FOOD) ? 0 : !HUB->folk[d] || a.doing >= DO_DOWN ? 0xFF :
@@ -2778,6 +2779,9 @@ unsigned char __fastcall__ s_work_dig (unsigned char k)
     }
     kx_get (D.kind);                            /* (The hub's header in the window after) */
     sd = (unsigned) HUB->seed;
+    if (i < NACTORS && !(HUB->agear[i] & AG_KNOWN)) {
+        return 0xFF;                            /* (Its things not yet made: none read, AG_KNOWN) */
+    }
     t = i < NACTORS ? HUB->agear[i] : X.work != 0xFF ? AG_PICK : 0;   /* (Away from the character, a miner that
                                                 **   works digs as its kind's miners are outfitted: the house's) */
     if (sn != D.lsn) {
@@ -3494,9 +3498,10 @@ static void tend (void)
                                                 **   seen yet, or a line typed again: the rest decide next time round,
                                                 **   its answer first) */
         }
-        if (!q->name[0] || HUB->dtask[k].verb) {
+        if (!q->name[0] || HUB->dtask[k].verb || !(HUB->agear[k] & AG_KNOWN)) {
             continue;                           /* (At a long task, the world's: left be till it's done or broken off,
-                                                **   the hub's dtask, the one-path plan's step 2, 2026-11-26) */
+                                                **   the hub's dtask, the one-path plan's step 2, 2026-11-26; its things
+                                                **   not yet made, the world's den_enter: none decided on them, one3's) */
         }
         if (woke && (q->doing || up) && q->doing < DO_FIGHT && q->ready > now + 10 && !md.aflight[k]) {
             mkey (q->did, now);
@@ -5919,7 +5924,8 @@ next:                                           /* (Post r, left by x: its facti
                     key += (HUB->actor[k].lead >> 4) - ((unsigned char) (HUB->actor[k].doing - DO_FLEE) < 2 || md.fled[k] ? 64 : 0);   /* (Met:
                                                 **   its own, the referee's; one broken or senseless only if none's
                                                 **   fit) */
-                    mt = HUB->actor[k].power + (HUB->agear[k] & (AG_ARMED | AG_ARMOUR | AG_MAIL)) * 2;
+                    mt = HUB->actor[k].power + (HUB->agear[k] & AG_KNOWN ? (HUB->agear[k] & (AG_ARMED | AG_ARMOUR |
+                        AG_MAIL)) * 2 : 0);     /* (Its things as made: none read before, AG_KNOWN) */
                     break;
                 }
             }

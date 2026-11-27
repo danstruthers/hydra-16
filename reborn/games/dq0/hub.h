@@ -1876,6 +1876,9 @@ enum { BG_NONE, BG_WATER, BG_WIND, BG_CROWD };  /* (The hub's pc_bg: water, wind
 #define AG_ARMOUR       0x02                    /*   armour worn, */
 #define AG_MAIL         0x04                    /*   mail worn over its body: a byrnie, a hauberk, metal body armour,
                                                 **   2026-10-29: "a dwarf in mail") */
+#define AG_KNOWN        0x08                    /* (Its things set, the world's: from its entry (den_enter) till its gear
+                                                **   is made (s_den_equip, at once for none), none; the minds read none of
+                                                **   it, nor decide for it, till then: one3's, one2's race) */
 #define AG_SHOOTS       0x10                    /* (A launcher among its things, and its missiles: its mind's to shoot,
                                                 **   slice 4.7's; */
 #define AG_NOSHOT       0x20                    /*   no shot to be had from where it stood, the world's: its mind's

@@ -59,8 +59,48 @@ const LETSTOW = ['drop j', 'hold the dagger', 'stow the dagger', 'f', 'hang l', 
 const LETTERX = [['inventory', 'drop the pick', 'inventory', 'take the pick', 'inventory', 'quit'],   // (dq0letters' lines: a game, carried on, the
   ['inventory', 'drop the hatchet', 'combine the sunstone with the moonstone', 'use the seal on the way out', 'u'], ['inventory', 'quit']];   //   next dungeon)
 
+// dq0gearknown: dq0kit's game, scene and checks, every write of the hub's agear watched (m.dq0Watch, sim/lib/dq0meaning.js's)
+function gearKnown(tests) {
+  const base = tests.find(t => t.name === 'dq0kit'), i = tests.findIndex(t => t.name === 'dq0gearknown');
+  tests[i] = Object.assign({}, base, tests[i], {
+    start(m) {
+      if (base.start) base.start.call(this, m);
+      const H = require('../../../games/dq0/hubgen.js').load(), AG = H.off('struct hub', 'agear'), DT = H.off('struct hub', 'dtask'), AL = H.off('struct hub', 'alight');
+      const N = H.C.NACTORS, KNOWN = H.C.AG_KNOWN, W = m.gearW = { seq: [], bad: [], made: 0, entries: 0 }, last = [], al = [], dt = [];
+      m.dq0Watch = (k, off, v, T) => {   // (The world's writes alone: the UI's making of a new game's hub not the gear's)
+        const h = m.dq0 && m.dq0.bank(0);
+        if (!h || m.sharedBanks()[k] !== h || T !== h[13]) return;
+        if (off >= DT && off < DT + 4 * N && (off - DT) % 4 === 0 && v === 0) { dt[(off - DT) / 4] = m.cpu.cyc; return; }
+        if (off >= AL && off < AL + N && v === 0) { al[off - AL] = m.cpu.cyc; return; }
+        if (off < AG || off >= AG + N) return;
+        const a = off - AG, c = m.cpu.cyc;
+        if (!v && c - (al[a] || -1e9) < 4000 && c - (dt[a] || -1e9) < 4000) {   // (Its entry, den_enter's: its lights and long task let go
+          last[a] = undefined;                  //   just before, its gear not made yet)
+          ++W.entries;
+        }
+        const was = last[a];
+        W.seq.push([m.cpu.cyc, a, v]);
+        if (v) ++W.made;
+        if (was && !v) W.bad.push('actor ' + a + "'s gear " + was + ' seen unmade (0) at cycle ' + m.cpu.cyc);
+        if (v && KNOWN !== undefined && !(v & KNOWN)) W.bad.push('actor ' + a + "'s gear " + v + ' written not known (AG_KNOWN) at cycle ' + m.cpu.cyc);
+        last[a] = v || undefined;
+      };
+    },
+    check(m, out) {
+      const f = base.check.call(this, m, out), W = m.gearW, H = require('../../../games/dq0/hubgen.js').load();
+      if (H.C.AG_KNOWN === undefined) f.push('no AG_KNOWN (hub.h): an actor\'s gear can\'t be told made from unmade');
+      if (!W || !W.made) f.push('no actor\'s gear ever made (the hub\'s agear never written)');
+      else f.push(...W.bad.slice(0, 6));
+      if (W && !W.entries) f.push("no entry seen (den_enter: an actor's lights, long task and gear let go together)");
+      this.notes = (this.notes || []).concat(['agear writes: ' + W.seq.length + ', made ' + W.made + ', entries ' + W.entries + ', ' + W.bad.length + ' seen unmade']);
+      return f;
+    }
+  });
+  return tests;
+}
+
 module.exports = {
-  tests: [
+  tests: gearKnown([
     {
       name: 'dq0highkinds', near: ['gear'], sdcard: true, what: "Dingus Quest Zero's kinds past 127 (the margins' pass, 2026-11-03: a kind's number a whole byte everywhere, 60 more in the catalogue's room, items.h's NKINDS; HOUSE.md's digging): a mang in hand, struck with (the hub's pc_strike SK_OF its kind, its name in the words), a mattock kept in a save and read back; a mang in a long task named by its kind; a mattock on a denizen's arm, let fall and taken up (the actor's arm, E_BEAT WB_PICKS); a wood chisel no use on stone, told so, a stone chisel with a hammer a chisel's dig, a spade and a mattock told as a shovel is",
       init: 't_rc', cycles: 3900e6,
@@ -354,6 +394,11 @@ module.exports = {
         return f;
       },
       sdcard: true
+    },
+    {
+      // (An actor's gear as the minds may read it: one3's, 2026-11-26; one2's finding, the minds reading the hub's agear before
+      // the world had made it, its den_enter's length moving a game)
+      name: 'dq0gearknown', what: "Dingus Quest Zero's actors' gear never read half made (WORLD-MODEL.md's P2 and Ac4: a mind decides from what it knows; one2's race): dq0kit's games (seed 1's wary bandits, one drawing its weapon from its belt before it strikes: the world's s_den_equip made again, WB_DRAWS), every write of the hub's agear watched (the shared writes, dq0meaning's m.dq0Watch).  An actor's gear is made at its entry (wlimbs.c's den_enter: none known till its things are made, AG_KNOWN clear, then made; a beast's known at once), and from then on it is never seen unmade again: each time it's made anew (a weapon drawn, a thing taken up, let fall) the hub's agear goes from the old to the new in one write, never through 0, and it is known (AG_KNOWN) before its mind's next decision can read it.  At 525113b1 s_den_equip set the hub's agear to 0 as it began, its things then read one by one (the store's banks, the referee asked), and the made gear after: a mind reading it in between saw an actor unarmed and unarmoured",
     },
     {
       name: 'dq0keys', what: 'Dingus Quest Zero\'s keys that fit (the user\'s answer 10: "A key opens its own lock, no test"; HOUSE.md\'s keys that fit, the outfits\' phase 2): a key made after a chest locks it and fits it alone (dq0 -k\'s "chest,iron key": every making\'s rule, the denizens\' boxes\' too): the chest put down locked, opened with its key with no test, a few seconds ("You unlock the chest with its key."), closed and locked again with it ("You lock the chest with its key."); its key put down, no picks: nothing to pick it with; a chest whose key was put down and another key kept ("chest,iron key,iron key"): "Your key doesn\'t fit its lock.", the chest locked still',
@@ -2966,5 +3011,5 @@ module.exports = {
       },
       sdcard: true
     },
-  ],
+  ]),
 };

@@ -365,7 +365,8 @@ function createRecorder() {
     return s;
   }
   const STAMP = !!process.env.DQ0DUMP;   // (DQ0DUMP: each record stamped with its cycle, sim/test.js's dump)
-  function hook(k, off, v) {
+  function hook(k, off, v, T) {
+    if (m && m.dq0Watch) m.dq0Watch(k, off, v, T);   // (A test's own look at the shared writes, T the writer: dq0gearknown's)
     hook0(k, off, v);
     if (STAMP && game) for (const a of [game.events, game.dens, game.intents, game.replies]) { const r = a[a.length - 1]; if (r && r.cyc === undefined) r.cyc = m.cpu.cyc; }
   }

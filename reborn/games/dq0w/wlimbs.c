@@ -686,11 +686,13 @@ void s_den_equip (void)
 
     hub_map (0);
     HUB->slot[SLOT_WORLD].text[0] = 0;
-    HUB->agear[bk] = ag = nw = th = 0;
+    ag = nw = th = 0;                           /* (The hub's agear as it was till it's made: none seen half made) */
     if (!(ki = kit_next (0)) && (!den_eq_all || !bd.did)) {   /* (Its first: ip its record, its bank in the window;
                                                 **   none, and none of its own ever (a beast's), the
                                                 **   bestiary's, untold) */
         den_eq_all = 0;
+        hub_map (0);
+        HUB->agear[bk] = AG_KNOWN;
         return;
     }
     den_eq_all = 0;                             /* (Its last let go of: its hands told empty, 2026-11-20) */
@@ -755,7 +757,7 @@ void s_den_equip (void)
     }
     den_lsum (1);                               /* (Its lights, as its things are now: the hub's alight) */
     hub_map (0);
-    HUB->agear[bk] = ag;
+    HUB->agear[bk] = ag | AG_KNOWN;             /* (Made: the minds may read it now) */
     r = &HUB->slot[SLOT_WORLD];
     r->kind = RS_EQUIP;
     r->actor = bk + 1;
@@ -770,6 +772,8 @@ void s_den_equip (void)
 void den_keep (void);                           /* (Part world_keep's: wgame.c) */
 void __fastcall__ s_den_enter (const struct msg* m)
 {
+    unsigned char eq;
+
     bd.state = 1;
     bd.sn = I_ENTER_SN (*m);
     bd.x = I_ENTER_X (*m);
@@ -784,15 +788,18 @@ void __fastcall__ s_den_enter (const struct msg* m)
     hub_map (0);
     HUB->alight[bk] = 0;                        /* (Its lights none till its things are told: s_den_lsum's) */
     dlit[bk] = 0;
-    HUB->dig_t[bk] = HUB->agear[bk] = HUB->dtask[bk].verb = 0;   /* (Its entry's, the world's, its last actor's no
-                                                **   longer: its mind told nothing seen, eaten nor begun, no long task; its things as its gear makes them,
-                                                **   a beast's none: GAME-CRITIQUE.md's 3.5, 2026-11-17) */
+    HUB->dig_t[bk] = HUB->dtask[bk].verb = 0;   /* (Its entry's, the world's, its last actor's no longer: its mind told
+                                                **   nothing seen, eaten nor begun, no long task) */
+    eq = bd.did && !(bd.did & DID_BEAST) && !(HUB->gear & GE_OLD);   /* (dq0 -K's: none of their own; a beast's none
+                                                **   made, its home not read in for them) */
+    HUB->agear[bk] = eq ? 0 : AG_KNOWN;         /* (Its things as its gear makes them, a beast's none: GAME-CRITIQUE.md's
+                                                **   3.5, 2026-11-17; not known till they're made, the minds wait for
+                                                **   it, AG_KNOWN: none to make, known at once) */
     if (dkeep_n && bd.did) {
         den_keep ();                            /* (Its long task as a game carried on kept it: on, its end at its time:
                                                 **   part world_keep's, wgame.c; one2's, Ti3) */
     }
-    if (bd.did && !(bd.did & DID_BEAST) && !(HUB->gear & GE_OLD)) {      /* (dq0 -K's: none of their own; a beast's
-                                                **   none made, its home not read in for them) */
+    if (eq) {
         it_need (bd.hsn, (bd.hx - STRATUM (bd.hsn).x0) >> CW_BITS, (bd.hy - STRATUM (bd.hsn).y0) >> CW_BITS);
         s_den_equip ();
     }
