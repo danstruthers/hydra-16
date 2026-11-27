@@ -16,13 +16,14 @@ const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder: their f
 const SOUNDKEPT = ['d', 'douse the torch', 'inventory', 'inventory', 'inventory', 'inventory', 'inventory', 'inventory'];   // (dq0soundkept's lines: dq0heard's dark,
 const SOUNDKEPT_T = ['d', 'douse the torch', 'wait', 'inventory'];   //   each inventory typed as a rat's heard; the turns pace's its wait)
 
-// The YM2151's key-ons in a machine's log (machine: { ymLog: true }), each its channel and its speakers as it came
-// on (the register $20 + ch's RL bits): '4R', '5B', '6L' (B both, - none) in order
+// The YM2151's key-ons in a machine's log (machine: { ymLog: true }), each its channel and the speakers it's heard on
+// as it came on (the register $20 + ch's RL bits, as the chip has them, crossed as the V1.8D board crosses them: the
+// driver's fmswap): '4R', '5B', '6L' (B both, - none) in order
 function YM_KEYPANS(m) {
-  const r = new Uint8Array(256), ons = [];
+  const r = new Uint8Array(256), ons = [], heard = m.ym.straight ? '-LRB' : '-RLB';
   for (const [, reg, v] of m.ym.writes) {
     r[reg] = v;
-    if (reg === 0x08 && (v & 0x78)) ons.push((v & 7) + '-LRB'[r[0x20 + (v & 7)] >> 6]);
+    if (reg === 0x08 && (v & 0x78)) ons.push((v & 7) + heard[r[0x20 + (v & 7)] >> 6]);
   }
   return ons;
 }

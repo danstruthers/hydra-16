@@ -94,7 +94,7 @@ module.exports = {
         '> RUN\n? abc\n?Redo from start\n? 5\n 10 \n> BYE\n',
         '% cat d.txt\n 1 , 1 \n 2 , 4 \n 3 , 9 \nend\nmore\n%',
         '> SOUND 24, 60\nillegal function call\n> SOUND 0, 60, 163\nillegal function call\n> SOUND "frob"\ninvalid argument\n> BYE\n',
-        '% cat /dev/sndctl\nvolume 150\nchannels 8\nclaimed\n%',
+        '% cat /dev/sndctl\nvolume 150\nchannels 8\nfmswap on\nclaimed\n%',
         'RREG a: PRINT a > 0\n-1 \n',
         'PRINT h * 256 + l > 0\n-1 \n',
         '> SYS "nosuch"\nno such call\n',
