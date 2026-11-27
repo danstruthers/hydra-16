@@ -40,6 +40,7 @@ The numbers in brackets are lines of DECISIONS.md, where the user's own words ar
   - A light left burning is taken up on any move away from it (2343).
 - **B6. The helpless** are the senseless, the asleep, the held and the bound. They can be robbed, or struck without defence, and they wake by B3 (2514, 2532).
 - **B7. One clock for fatigue.** Every body tires and is burdened by the same clock.
+- **B8. A body's own means stand in for hands and tools.** An act row's hands and tool are a body's means; where a kind has its own means for the act (a burrower's claws for digging), they stand in for them (2572).
 
 ## 2. Things
 

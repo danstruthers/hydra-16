@@ -37,11 +37,8 @@ merged:
 
 - Q1-Q4 were answered on 2026-11-24 (DECISIONS.md, "The rule-level round"); their rules are in WORLD-MODEL.md (P6, S1, section 7).
 - Q5 was answered on 2026-11-25 (DECISIONS.md, "The second rule-level round"); its rule is in WORLD-MODEL.md's P1.
-- **Q6. A kind's own body against an act row's hands and tool** (par1, built/2026-11-26-par1.md section 8). acts.txt's
-  dig row wants two hands and a digging tool; kinds.txt's burrowers (ways d) dig with their claws and no tool. The rule
-  proposed: "an act row's hands and tool are a body's means, and a kind's own means (claws for digging) stand for
-  them". It settles a burrower's dig, and any act a kind does by its own body. par2 records today's behaviour against
-  it in parityknown.txt.
+- Q6 was answered on 2026-11-27 (DECISIONS.md, "The third rule-level round"); its rule is WORLD-MODEL.md's B8. No
+  rule-level question is open.
 
 ## Engineering backlog
 
@@ -136,7 +133,12 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   and their divergences as they were). Building (KT_BUILD, wbuild.c's) is not moved: as it was.
   par2 suggests routing them through the doors' deed (step 3). The roof's falling rock tests and hurts only the
   character (P2, B4). Blows and faction fights need step 8: the referees open to actor against actor, strike(att, def),
-  and a target field in the minds (par2's report section 5).
+  and a target field in the minds (par2's report section 5). B8 (2026-11-27) settles the claws entries in
+  parityknown.txt: a burrower's claws stand in for the dig row's hands and tool, and the act table's hands column, once
+  read (steps 3 and 4), reads a kind's own means too.
+- **RT1. The real paces' first letters bounded by design** (the user's, 2026-11-27; built/2026-11-26-one1.md 13.6),
+  before the rewrite's step 3: keys wake the UI (base/'s console), background work in slices a key breaks off, the
+  answer's parts their own swap area, news told in a real quiet.
 
 ## On hold: the between-dungeons work
 

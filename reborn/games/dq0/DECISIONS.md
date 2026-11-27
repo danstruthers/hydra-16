@@ -2566,3 +2566,13 @@ After OPEN.md was triaged against WORLD-MODEL.md (docs2), the user answered its 
 - **Numbers the book doesn't give are tuned by play later** (Q5, old U2 and U3): the engineer sets a realistic house
   figure now, marked tunable; the user tunes them by playing.
 - **The occupations are left as the book makes them** (Q5, U2): not evened out to the same worth in play.
+
+## The third rule-level round: the user's answers (2026-11-27)
+
+- **A kind's own body means stand in for an act row's hands and tool** (Q6, par1's question): the user adopted the
+  rule as put, "an act row's hands and tool are a body's means, and a kind's own means (claws for digging) stand in
+  for them". It settles a burrower's digging and any act a kind does with its own body.
+- **The real paces' first letters bounded by design, before the rewrite's step 3** (one5's structural finding,
+  built/2026-11-26-one1.md 13.6): the user chose "Bounded design first", including the change to base/: the console
+  wakes the UI when a key comes, background copies and jobs run in short slices a key can break off, the answer's
+  parts get a swap area of their own, and news waits for a real quiet.
