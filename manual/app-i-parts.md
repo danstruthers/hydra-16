@@ -133,7 +133,7 @@ The through-hole card (Figure 4-8):
 | ☐ | Parts | What |
 |---|---|---|
 | ☐ | C1 to C5 | 100 nF ceramic capacitors (104) |
-| ☐ | U1 | 74LS139 (soldered straight to the card, or in a 16-pin socket if you have one) |
+| ☐ | U1 | 74F139 (soldered straight to the card, or in a 16-pin socket if you have one) |
 | ☐ | IC1 to IC4 | HM628512LP-7 RAM chips, in 32-pin wide sockets: one RAM module |
 | ☐ | J1, J2 | 32-pin and 24-pin headers, under the card: they plug into the main board |
 | ☐ | J3 | 2 × 15 header: the module number's jumper (section 4.7) |
@@ -143,7 +143,7 @@ The surface-mount card (Figure 4-10):
 | ☐ | Parts | What |
 |---|---|---|
 | ☐ | C1 to C5 | 100 nF ceramic capacitors (104) |
-| ☐ | U1 | 74LS139 |
+| ☐ | U1 | 74F139 |
 | ☐ | IC1 to IC8 | HM628512LFP-7 RAM chips, surface-mount: two RAM modules |
 | ☐ | J1, J2 | 32-pin and 24-pin headers, under the card |
 | ☐ | J3 | 2 × 15 header: the first module's number (IC1 to IC4) |

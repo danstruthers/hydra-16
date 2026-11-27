@@ -35,7 +35,7 @@ IDs `$00-$EF`: module m is banks `$m0-$mF`.
 
 * It plugs into the main board's memory connectors, J1 (1 x 32) and J2 (1 x 24): every module sees the same signals,
   and its number decides which bank IDs it answers.
-* A 74LS139 (U1) picks one of the four chips by `RAMB_M2-3` (each half of it for one module on the surface-mount card).
+* A 74F139 (U1) picks one of the four chips by `RAMB_M2-3` (each half of it for one module on the surface-mount card).
 * `RAMB_M0-1` go to the chips' A17-A18, `T_M0-3` to A13-A16 (so each task has its own banks), and A0-A12 and the
   data lines come from J2.
 

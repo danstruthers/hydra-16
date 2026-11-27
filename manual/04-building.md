@@ -307,8 +307,9 @@ Put each chip in the socket with its reference:
 > and WDC's **W65C22N** is a drop-in replacement that needs no change to HydraOS.
 
 > **CAUTION:** Read each chip's markings carefully: some chips look alike. A 74F08 isn't a 74ACT08, and a 74LS139
-> isn't a 74F139, even though they have the same number of pins. The letters between the "74" and the number tell
-> you the chip's *family*, and the Hydra needs exactly the families in this table.
+> isn't a 74F139 (U26, and the memory card's U1), even though they have the same number of pins. The letters
+> between the "74" and the number tell you the chip's *family*, and the Hydra needs exactly the families in this
+> table.
 
 The **DS1747** is a special RAM chip with a built-in clock and battery, which fits U7's socket instead of the
 HM628512. With it, the Hydra always knows the date and time, even when switched off. Without it, the Hydra's clock
@@ -366,7 +367,7 @@ The card's parts are marked on it with their references, just like the main boar
 | Part | What it is |
 |---|---|
 | C1 to C5 | 100 nF ceramic capacitors (104) |
-| U1 | 74LS139 chip (soldered straight to the card, or in a 16-pin socket if you have one) |
+| U1 | 74F139 chip (soldered straight to the card, or in a 16-pin socket if you have one) |
 | IC1 to IC4 | 32-pin wide sockets, for the HM628512 RAM chips |
 | J3 | Pin header, two rows of 15: the module number |
 | J1 | Pin header, one row of 32: the connector to the main board |
