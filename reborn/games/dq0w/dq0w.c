@@ -4555,6 +4555,7 @@ unsigned char searched (void);
 static unsigned char lw_d;                      /* (Its portal's way from the character, its square: NO_SQ, about it; */
 unsigned lw_x, lw_y;                            /*   a trace's I_TRACE w1 and w2; things.c's rs_old, rs_down) */
 struct msg lw_m;                                /* (A trace's; an intent kept through the reach's steps, things.c's) */
+unsigned char kst;                              /* (The UI's request kept, its end's state: things.h's KS_*) */
 
 /* A door (or a portcullis, a window, a slit) the character faces worked, walked up to first; or about it: a search,
 ** a trap in reach disarmed (else the door ahead's) (part door_work's); broken with a soft thing (the hub's pc_strike, the
@@ -4752,11 +4753,29 @@ unsigned char s_work_done (void)
 
     act.work = 0;
     if (w == LW_REACH) {
-        if ((w = reach_do (RO_END)) != 3) {     /* (A step of the reach, things.c's part room_tests) */
+        if ((w = reach_do (RO_END)) == 4) {     /* (A step of the reach, things.c's part room_tests; the UI's handling
+                                                **   owed: asked again by the world, as it's free, LW_ASK; the steps
+                                                **   stopped, IO_CUT's, none) */
+            if (kst & KS_CUT) {
+                kst = 0;
+                return 0;
+            }
+            kst = KS_ARMED;
+            if (!den_saw) {
+                return ask_kept ();             /* (Told the UI with the step's own words, as it was told it was free) */
+            }
+            act.work = LW_ASK;                  /* (The senses' look of what's changed first, the main loop's) */
+            act_plan (AK_WORK);
+            return 2;
+        }
+        if (w != 3) {
             return w;
         }
         intent_more (&lw_m);                    /* (Its tool got out: the dig, the lock, asked again) */
         return 2;
+    }
+    if (w == LW_ASK) {
+        return ask_kept ();                     /* (The UI's request kept, its end come: part reach_do's) */
     }
     if (act.cut) {
         goto last;                              /* (Stopped first: no outcome, the stop told) */
@@ -6988,6 +7007,14 @@ void s_ans_go (void)
     lsq = HUB->cq.seq;
     if (!HUB->pc_out) {
         intent (&m);                            /* (Senseless, none: as the main loop's) */
+    }
+    if (kst & KS_TIMED) {
+        kst = KS_ARMED | KS_DONE;               /* (A timed work begun, the UI's request's: its end the world's as its time's
+                                                **   up, the request again with IO_DONE, LW_ASK; the UI's command kept and
+                                                **   carried out again before, main.c's reach 3 and 4) */
+        act.cut = 0;
+        act.work = LW_ASK;
+        act_plan (AK_WORK);
     }
 }
 

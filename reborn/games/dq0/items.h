@@ -461,6 +461,11 @@ enum { TH_HIT, TH_MISS, TH_SHORT };             /* (IO_THROW's: it hit the mark,
 #define PL_NOFIT        8                       /* (dq0 -F, the tests': the outfit as it's drawn, unfitted to its strength) */
 #define IO_STEPS        0x40                    /* (A request's kind |: the UI goes by the reach's steps, a step's reply
                                                 **   IO_STEP's; HOUSE.md's, part reach_steps's) */
+#define IO_ASKED        0x3D                    /* (The UI come to its request kept, its end (E_TASK's TE_ASKED): that
+                                                **   served again by the world, as it was asked (a timed work's end: | IO_DONE),
+                                                **   its reply this one's; none kept, kind IO_ASKED still, IR_NONE.  The
+                                                **   one-path plan's step 2, one2's: the UI's command kept and asked again
+                                                **   before, main.c's reach 3 to 6) */
 #define IO_CUT          0x3E                    /* (The reach's steps stopped, between two of them: the UI's, a stop told as
                                                 **   nothing to stop, its reach 5, part reach_steps's) */
 #define IO_STEP         0x3F                    /* (The reply's kind: a step of the reach begun, result IR_NO, no words;

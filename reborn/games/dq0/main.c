@@ -1104,13 +1104,19 @@ unsigned char cq_st;                            /* The line posted to the comman
 static signed char cq_res;                      /* (Its verdict, cq_cmd's) */
 unsigned char cq_again;                         /* The line changed since it was posted (names_subst's): posted again */
 struct cmd cmd;                                 /* The command being carried out (the parser's, cq_cmd's) */
-unsigned char reach;                            /* (5: a step of the reach under way, the command kept and asked again as
-                                                **   it's up, 6; part reach_steps's step_go.  1: walking over, the command kept (the UI bank's) to carry out
-                                                **   again as it's free; 2: carried out again; 0 again as a long task's
-                                                **   stopped, task.c's, or a line's command begun; 3: a thing's timed
-                                                **   work under way, words.c's, the command kept the same, 4: carried
-                                                **   out again, its end; 6: walking over for a command the world carries
-                                                **   out as it gets there: a thing taken, a blow) */
+unsigned char reach;                            /* (8: a step of the reach under way, its end the world's (the request kept,
+                                                **   asked again by it: s_kept_end's), 6 its handling done; 9: a
+                                                **   command's first part's steps under way (a thing in hand to strike
+                                                **   with, a bandage got out, a thing taken up to hide), the command kept
+                                                **   (the UI bank's) to carry out again as it's free, 10; part
+                                                **   reach_steps's step_go.  1: walking over, the command kept to carry
+                                                **   out again as it's free; 2: carried out again; 0 again as a long
+                                                **   task's stopped, task.c's, or a line's command begun; 3: a timed
+                                                **   work of the UI's own under way (a dive, a prayer, a dressing), the
+                                                **   command kept the same, 4: carried out again, its end; 6: walking
+                                                **   over for a command the world carries out as it gets there: a thing
+                                                **   taken, a blow.  A thing's timed work's end the world's, its request
+                                                **   kept, one2's: reach 3 and 4 before) */
 unsigned char said_ahead;                       /* (A walk over told as the thing's asked for, walk_ahead's: not told again) */
 unsigned char step_k, step_n;                   /* (dq0.h's) */
 unsigned char step_aw;                        /* (A step's thing told apart, its AW_*: step_go's, s_reach_said's) */
@@ -1380,7 +1386,7 @@ static unsigned char events (void)          /* (How many there were) */
                     busy = 1;                   /* (Fighting on begun by the world: busy till it's done, E_READY; a
                                                 **   line held taking it over) */
                     t_prompt (0);
-                    if (held && !took && reach != 5) {   /* (Not in a step of the reach: as they're done) */
+                    if (held && !took && reach != 8) {   /* (Not in a step of the reach: as they're done) */
                         took = 1;
                         intend2 (I_STOP, 1, 0);
                     }
@@ -1760,8 +1766,8 @@ unsigned char __fastcall__ s_hide (const char* w)
         }
         intend2 (I_RISE, POS_HIDE | HD_IN, 0);
     } else {
-again:  HUB->ireq.to = reach == 4 ? IO_DONE : 0;
-        if ((d = things (IO_HIDE | IO_STEPS | IO_GO, w)) == IR_NONE && reach != 4) {
+again:  HUB->ireq.to = 0;
+        if ((d = things (IO_HIDE | IO_STEPS | IO_GO, w)) == IR_NONE) {
             ipart = IO_PART;                    /* (Taken up as the hide's step: its time the hide's) */
             if ((d = things (IO_GET | IO_STEPS | IO_GO, w)) == IR_OK) {
                 *tt () ? msg (lb) : tell (T_TAKEN); /* (One lying about, not carried: taken up first, then hidden, as
@@ -1771,6 +1777,10 @@ again:  HUB->ireq.to = reach == 4 ? IO_DONE : 0;
                 goto again;
             }
             if (d != IR_NONE) {
+                if (reach == 8) {
+                    reach = 9;                  /* (Taken up by the reach's steps first: the hide carried out again
+                                                **   as the character's free) */
+                }
                 if (d != IR_GONE && *tt ()) {
                     msg (lb);                   /* (Not taken: the take's words why; a step of the reach, none) */
                 }
@@ -1778,14 +1788,9 @@ again:  HUB->ireq.to = reach == 4 ? IO_DONE : 0;
             }
         }
         if (d == IR_OK) {
-            if (reach != 4) {
-                things_work (H_HIDDEN);         /* (Begun: a minute's work, a timed work, the things' IO_DONE at its
-                                                **   end, words.c's) */
-                return 0;
-            }
-            d = HUB->ireq.qty;
-            tell (d >= 10 ? T_HID_CUNNINGLY : d >= 4 ? T_HID_WELL : T_HID_POORLY);
-            to_hand ();                         /* (The reach's steps to come: the world's wait for them) */
+            things_work (H_HIDDEN);             /* (Begun: a minute's work, a timed work, the test at its end, the
+                                                **   world's, the request kept: words.c's, s_kept_end's) */
+            return 0;
         } else if (d != IR_NO && d != IR_GONE) {    /* (IR_NO: a step of the reach first, part reach_steps's) */
             say_no (A_HAVE_NO, w);
         }
@@ -1851,6 +1856,10 @@ unsigned char s_hold_first (void)
     }
     r = things (IO_HOLD | IO_STEPS | IO_GO, hold_w);
     HUB->ireq.sel = s;
+    if (reach == 8) {
+        reach = 9;                              /* (In hand by the reach's steps first: the command carried out again as
+                                                **   the character's free, its hold's end the world's, s_kept_end's) */
+    }
     if ((HUB->ireq.kind & ~IO_SPENT) == IO_STEP || r == IR_GONE) {
         return 0;                               /* (A step of the reach first, HOUSE.md's: the blow asked again after it, hold_w
                                                 **   still said; 2026-11-04; out of reach, walked over to it first, the
@@ -2730,16 +2739,18 @@ void __fastcall__ s_between (unsigned char given)
 #pragma rodata-name (pop)
 
 /* A step of the reach begun by the world (the reply's IO_STEP, HOUSE.md's reach, the user's, 2026-11-02: each its words, its
-** time, its grope): its first words, the command kept and asked again as it's up (reach 5: the world's done the step's
-** change at its end, lwork's); qty 0, a grope failed, the things' words the caller's, the round wasted.  Its time and its
-** long task (its bar, its stop) the world's, spent as it answered (things.c's ans_plan: the one-path plan's step 2,
-** 2026-11-26; the UI's I_WAIT before) */
+** time, its grope): its first words (reach 8, a step under way); the command kept for its end's words (s_kept_end's: the
+** world does the step's change at its end and asks its handling again itself, its LW_ASK), or a command's first part's
+** steps, carried out again as the character's free (reach 9); qty 0, a grope failed, the things' words the caller's, the
+** round wasted.  Its time and its long task (its bar, its stop) the world's, spent as it answered (things.c's ans_plan:
+** the one-path plan's step 2, 2026-11-26; the UI's I_WAIT before; the UI's command kept and asked again, reach 5 and
+** 6, till one2's) */
 void s_step_go (void)
 {
     unsigned char k, n;
 
     hub_map (UI_BANK);
-    memcpy (&UIREC->kept, &cmd, sizeof cmd);
+    memcpy (&UIREC->kept, &cmd, sizeof cmd);    /* (Kept for its end's words, s_kept_end's; and carried out again, reach 9) */
     hub_map (0);
     k = HUB->ireq.qty;
     n = HUB->ireq.item;
@@ -2748,7 +2759,9 @@ void s_step_go (void)
     took = 0;                                   /* (Its line under way: the next line held may stop a fight in its turn) */
     HUB->pc_lump = (HUB->pc_lump & ~PL_MORE) | (take_more ? PL_MORE : 0);
     if (k) {
-        reach = 5;
+        if (reach != 9) {
+            reach = 8;
+        }
         if (HUB->ireq.result == IR_NOT_HERE) {  /* ("Take all"'s next is a walk off: the pack on first, the command again
                                                 **   after it, told no more on this line: the lump's) */
             HUB->ireq.result = IR_NO;
@@ -2783,7 +2796,147 @@ unsigned char __fastcall__ s_tool_out (unsigned char which)
 {
     static const char* const keys[3] = { "bandage", "food", "water" };   /* (Here: a caller's part isn't in, this one copied over it) */
 
-    return things (IO_USE | IO_STEPS, keys[which]) != IR_OK;
+    unsigned char r;
+
+    if (reach == 12) {
+        reach = 6;                              /* (Got out by the reach's steps first, the world's end of them its answer:
+                                                **   the UI bank's ans, s_kept_end's) */
+        hub_mem (UI_BANK, &r, UIREC->ans, 1);
+    } else {
+        r = things (IO_USE | IO_STEPS, keys[which]);
+    }
+    return r != IR_OK;
+}
+
+/* The UI's request kept, its end come (E_TASK's TE_ASKED, task.c's: w its kind as asked, | its to's low byte times
+** 256, | IO_DONE a timed work's end): asked (IO_ASKED: the world serves it again, as it was asked, at this clock), and
+** what it did worded as the command that asked it would (the command kept for its words, step_go's): a step of the
+** reach begun, its words; else its handler's words after its answer, by its kind (a thing taken, let fall, handled,
+** thrown; a timed work begun or done; a thing hidden), the referee told what's to hand; a command whose first part it
+** was (in hand to strike with, got out for its use, taken up to hide, its end's own: reach 9) carried out again as the
+** character's free.  The one-path plan's step 2, one2's: the world fires the end as for any actor; the UI kept the
+** command and asked the things again before, reach 3 to 6 */
+void __fastcall__ fights (unsigned char h);     /* (hdens.c's part rare_commands: 0xFF a throw a way told) */
+void __fastcall__ s_kept_end (unsigned w)
+{
+    unsigned b = hub_here ();
+    unsigned char k = (unsigned char) w & 0x3F, t = w >> 8, r, a[4];
+
+    hub_mem (UI_BANK, &cmd, &UIREC->kept, sizeof cmd);
+    hub_map (0);
+    HUB->ireq.kind = IO_ASKED;
+    hub_call (&HUB->ireq, T_WORLD);
+    HUB->ireq.state = REQ_FREE;
+    r = HUB->ireq.result;
+    if (HUB->ireq.kind == IO_ASKED) {
+        goto out;                               /* (None kept: stopped as it came) */
+    }
+    if (HUB->ireq.kind & IO_SPENT) {
+        busy = 1;
+        t_prompt (0);
+    }
+    if ((HUB->ireq.kind & ~IO_SPENT) == IO_STEP) {
+        s_step_go ();
+        goto out;
+    }
+    if (reach == 8) {
+        reach = 6;                              /* (Its handling done, as a command carried out again was) */
+    }
+    tt ();
+    switch (k) {
+    case IO_GET:
+        if (w & IO_PART) {                      /* (Taken up to hide, main.c's hide: carried out again) */
+            if (r == IR_OK && !*lb) {
+                tell (T_TAKEN);
+            } else {
+                msg (lb);
+            }
+        } else if (r == IR_FIXED) {
+            lift (taking);
+        } else if (r == IR_NO) {
+            msg (lb);
+        } else if (r == IR_NOT_HERE) {
+            walk_a = 0;                         /* ("Take all"'s next out of reach, the pack on first: walked over to,
+                                                **   taken up as it gets there, as things' IO_GO's) */
+            reach_go ();
+        } else {
+            took_up (r);
+        }
+        break;
+    case IO_DROP:
+        if (r == IR_OK) {
+            if (*lb) {
+                msg (lb);
+            } else if (worded != 4) {
+                tell (T_PUT_DOWN);
+            }
+            handled ();
+        } else if (r == IR_NO) {
+            msg (lb);
+        } else {
+            say_no (A_HAVE_NO, cmd.obj.word);
+        }
+        break;
+    case IO_HIDE:
+        if (!(t & IO_ROPE)) {                   /* (A thing hidden, the hide's: begun, or its end) */
+            if (t & IO_DONE) {
+                hub_map (0);
+                r = HUB->ireq.qty;
+                tell (r >= 10 ? T_HID_CUNNINGLY : r >= 4 ? T_HID_WELL : T_HID_POORLY);
+                to_hand ();
+            } else if (r == IR_OK) {
+                things_work (H_HIDDEN);
+            } else {
+                msg (lb);
+            }
+            break;
+        }
+    case IO_FILL:
+    case IO_SHUT:
+        things_work (0x80 | (t & IO_DONE ? 0x40 : 0) | r);  /* (A timed work's: overlay 1's worked_told) */
+        break;
+    case IO_INSIDE:
+        if (r == IR_NONE) {
+            say_no (A_SEE_NO, cmd.obj.word);
+        } else if (r == IR_OK) {
+            msg (lb);
+        }
+        break;
+    case IO_THROW:
+        if (!cmd.other.x) {
+            fights (0xFF);                      /* (Thrown a way: hdens.c's way_thrown) */
+            break;
+        }
+        hub_map (0);
+        throw_said (r | HUB->ireq.qty << 8);    /* (At a thing: part missiles's, hdens.c's do_missile) */
+        if (r == IR_OK) {
+            handled ();
+        }
+        break;
+    case IO_USE:
+    case IO_SEEK:
+        hub_map (0);                            /* (A command's first part (a thing got out for its use, a thing to search
+                                                **   got at): the command carried out again at once with this answer, its
+                                                **   first, the UI bank's ans: reach 12) */
+        a[0] = r;
+        a[1] = (unsigned char) HUB->ireq.x;
+        a[2] = HUB->ireq.x >> 8;
+        a[3] = HUB->ireq.craft;
+        hub_mem (UI_BANK, UIREC->ans, a, 4);
+        reach = 12;
+        command (0);
+        if (reach == 12) {
+            reach = 6;
+        }
+        break;
+    default:
+        msg (lb);                               /* (A thing handled: held, stowed, put, taken from, worn, lit ...) */
+        if (r == IR_OK) {
+            handled ();
+        }
+    }
+out:
+    hub_back (b);
 }
 
 /* The reach's words (task.c's: w an E_TASK's, TE_BEGUN with a step's kind; TE_PACKED, TE_FUMBLE, TE_KINDLED; named its
@@ -3307,8 +3460,10 @@ int main (int argc, char* argv[])
             hub_ring (T_WORLD);
         }
         if (!busy && (reach & 1)) {
-            ++reach;                            /* (Walked over to its thing, or its timed work's time up: the command
-                                                **   kept carried out again, its end; till the next's, s_command's) */
+            ++reach;                            /* (Walked over to its thing, or the first part of it done (9), or a
+                                                **   timed work's of the UI's own up (a dive, a prayer, a dressing):
+                                                **   the command kept carried out again, its end; till the next's,
+                                                **   s_command's) */
             hub_map (0);
             HUB->ui_giving = 1;                 /* (Being given, as a line's command: ui_giving's) */
             ++HUB->ui_want;

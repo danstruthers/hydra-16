@@ -584,6 +584,8 @@ extern unsigned char step_k, step_n;            /* (main.c's: the reach's step b
                                                 **   free: a stop's words, task.c's) */
 extern char pending[16];                        /* (main.c's: a thing to take up as the character's free, "take all"'s next) */
 void step_go (void);                            /* Part reach_steps: a step of the reach begun by the world (IO_STEP's) */
+void __fastcall__ kept_end (unsigned w);        /* Part reach_steps: the UI's request kept, its end come (TE_ASKED's: its kind,
+                                                **   its to times 256), asked and worded */
 void __fastcall__ reach_said (unsigned w, unsigned char named);   /* Part reach_steps: the reach's words */
 unsigned char may_den (void);                   /* (sway.c's: the thing named may be a denizen: the denizens asked) */
 extern unsigned char paced;                     /* (pace.c's: a manner said with the last pace: main.c's look at a line) */

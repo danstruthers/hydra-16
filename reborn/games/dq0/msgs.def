@@ -189,6 +189,8 @@ E_TASK:begun    b what; w1 te:0-7==TE_BEGUN,TE_ASK_SHORT@TE_STOPPED task:8-15@LT
 E_TASK:shot     b shot; w1 te:0-7==TE_NO_SHOT,TE_LOADED,TE_GATHERED,TE_READIED@TE_STOPPED arms:8-15
                 # (The missiles', slice 4.7's: b why there's no shot (SH_*), how many gathered, 1 loaded already; the
                 #   launcher's or the missile's kind, the catalogue's: said.txt's TASK rows)
+E_TASK:asked    b to; w1 te:0-7==TE_ASKED@TE_STOPPED asked:8-15    # (The UI's request kept, its end come: its kind as
+                                                        #   asked, its to's low byte, | IO_DONE a timed work's end)
 E_BEAT          b whose; w1 beat:0-7@WB_QUIET side:8-15@WS_AHEAD
                 # (A walk's beat, its side; the body's and the limbs' whose, 0 the character, else the actor plus 1)
 E_BEAT:feel     w1 beat:0-7==WB_FEEL@WB_QUIET head:8-10 gait:12-15      # (Set out on in the dark, faster than

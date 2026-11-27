@@ -395,50 +395,62 @@ void __fastcall__ s_things_use (unsigned char h)
 
 /* A thing worked (the things' IO_FILL, IO_SHUT, IO_HIDE: its words said), its time (the request's x): quietly; a
 ** timed work's (HOUSE.md's long tasks: the reply's qty its long task's kind, item its thing's kind), its first words (a
-** long task's begun, task.c's) and a long task of the UI's (I_WAIT's kind), its command kept (the UI bank's) and
-** carried out again as its time's up (main.c's reach 3: its end, 4, the things' IO_DONE, the test made then); done,
-** nothing more */
+** long task's begun, task.c's): its time the world's, spent as it answered, and its end the world's too, the test made
+** then (the request kept, asked again with IO_DONE as its time's up: the world's LW_ASK, main.c's s_kept_end and
+** worked_told below; the one-path plan's step 2, one2's: the command kept and carried out again before, reach 3 and 4) */
 static void __fastcall__ worked (unsigned char action)
 {
     unsigned char k, n;
-    unsigned t;
 
     if (action == IR_GONE) {
         return;                                 /* (Walked over to first, or which asked: the one path for things) */
     }
     hub_mem (0, &k, &HUB->ireq.qty, 1);
     hub_mem (0, &n, &HUB->ireq.item, 1);
-    hub_mem (0, &t, &HUB->ireq.x, 2);
-    if (action != IR_OK || !k || reach == 4) {
+    if (action != IR_OK || !k) {
         msg (lb);                               /* (Its time the world's, spent as it answered) */
-        if (action == IR_OK && reach == 4) {    /* (A timed work's end, the reach's steps to come: the UI waits for them;
-                                                **   the torch to light again by its own steps: HOUSE.md's) */
-            hub_mem (0, &k, &HUB->ireq.y, 1);
-            if (k >= 0xFD) {
-                if (k == 0xFE) {
-                    cmd.action = VB_LIGHT_OBJECT;
-                    cmd.aux = IO_LIGHT;
-                    cmd.other.word[0] = 0;
-                    cmd.obj.sel = 0;
-                    hub_mem (UI_BANK, &UIREC->kept, &cmd, sizeof cmd);
-                    reach = 5;
-                }
-            }
-        }
         return;
     }
     what_hi = n & 0x80;
     task_words (TE_BEGUN | (unsigned) k << 8, !(k & LT_STEP) ? n | 0x80 : n);    /* (The steps' kinds, 8 bits: a mang sharpened) */
-    hub_mem (UI_BANK, &UIREC->kept, &cmd, sizeof cmd);
-    reach = 3;                                  /* (Its long task begun, the verb's, the world's as it answered) */
+}
+
+/* A timed work's request told as its end came (main.c's s_kept_end, the world's LW_ASK: its words in lb; things_work's
+** h | 0x80): a | 0x80 its end, the test made (its words; the reach's steps to come, the torch to light again by its own steps, HOUSE.md's: that
+** command kept, carried out again as the character's free, reach 9), else worked's (a: its result, begun after the
+** reach's steps) */
+static void __fastcall__ worked_told (unsigned char a)
+{
+    unsigned char y;
+
+    if (!(a & 0x80)) {
+        worked (a);
+        return;
+    }
+    msg (lb);
+    hub_mem (0, &y, &HUB->ireq.y, 1);
+    if (a == (IR_OK | 0x80) && y == 0xFE) {
+        cmd.action = VB_LIGHT_OBJECT;
+        cmd.aux = IO_LIGHT;
+        cmd.other.word[0] = 0;
+        cmd.obj.sel = 0;
+        hub_mem (UI_BANK, &UIREC->kept, &cmd, sizeof cmd);
+        reach = 9;
+    }
 }
 
 /* The things' timed works, by their handler's number h (H_FILL ... H_HIDDEN): 1 carried out; 0, H_SHUT's: none that
 ** closes of that name, a door's work then (hplaces.c's H_DOOR).  The verb the command's */
 unsigned char __fastcall__ o_things_work (unsigned char h)
 {
-    unsigned char d = reach == 4 ? IO_DONE : 0;    /* (A timed work's end: main.c's reach) */
+    unsigned char d = 0;                        /* (Its end the world's: the request kept, things.c's LW_ASK) */
     unsigned char action = cmd.action;
+
+    if (h & 0x80) {
+        worked_told ((h & 0x3F) | (h & 0x40 ? 0x80 : 0));   /* (Its request told as its end came, h its result, | 0x40 its
+                                                **   end: main.c's s_kept_end) */
+        return 1;
+    }
 
     switch (h) {
     case H_FILL:                                /* (A light renewed, slice 4.1's: "fill the lantern", "dip the torch in

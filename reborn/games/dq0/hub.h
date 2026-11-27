@@ -738,8 +738,11 @@ enum { TE_STOPPED, TE_HIT, TE_NEAR, TE_ASK_SEEN, TE_ASK_TIRED, TE_ON, TE_NOT, TE
        TE_PACKED, TE_FUMBLE, TE_KINDLED,        /* (The reach's: a pack left off as it's stopped part way, b its kind,
                                                 **   0x80 at its feet; a step's grope failed, the world's own, b its kind;
                                                 **   a fire-maker's try's end, b 1 it caught) */
-       TE_FETCHED };                            /* (An ally's fetching, a gift taken, slice 4.8's: b the actor plus 1, FT_*
-                                                **   times 16; the thing's kind w1's high byte) */    /* (The missiles', slice 4.7's: no shot, b why, SH_*; a
+       TE_FETCHED,                              /* (An ally's fetching, a gift taken, slice 4.8's: b the actor plus 1, FT_*
+                                                **   times 16; the thing's kind w1's high byte) */
+       TE_ASKED };                              /* (The UI's request kept, its end come: w1's high byte its kind as asked, b its
+                                                **   to's low byte, | IO_DONE a timed work's end; the UI asks it, IO_ASKED, and
+                                                **   words what it did: main.c's s_kept_end, one2's) */    /* (The missiles', slice 4.7's: no shot, b why, SH_*; a
                                                 **   launcher loaded, b 1 if it was already; the missiles gathered, b how
                                                 **   many; a launcher taken up to shoot, its kind times 256) */
                                                 /* (The last five a journey's, I_TRAVEL's, slice 4.2's, b its place,
@@ -2042,6 +2045,12 @@ struct uirec {
     unsigned char   ixq[NIX];                   /* How many each of ix is (a lot's count, 250 at most; 1 a thing's): the
                                                 **   UI's counted first words only when as many are carried (the user's,
                                                 **   2026-11-18; the world's: things.c's ix_make) */
+    struct ireq     wkept;                      /* The UI's request by the reach's steps, kept as it came (the world's:
+                                                **   asked again by it as a step's done or its timed work's time is up,
+                                                **   IO_ASKED; things.c's; the one-path plan's step 2, one2's) */
+    unsigned char   ans[4];                     /* That answer, a command's first part's (a thing got out for its use, a
+                                                **   thing to search got at): its result, x, craft (main.c's s_kept_end:
+                                                **   the command carried out again with it, reach 12) */
 };
 #define WN_STOW         0x80                    /* (which_n's: a stow's where, lower-case letters; */
 #define WN_PLACE        0x20                    /* (choose.c's, of doors and openings: each which_w a few words, its
@@ -2343,6 +2352,8 @@ struct wsave {
 **   own uirec.cap ui                                           (The capitals of what it's seen)
 **   own uirec.tread world                                      (The traces read: I_TRACE's reply)
 **   own uirec.trtext world                                     (Their words)
+**   own uirec.wkept world                                      (The UI's request kept: things.c's, IO_ASKED)
+**   own uirec.ans ui                                           (Its answer, a command's first part's: main.c's)
 **   own bank(WORLD_BANK) maker                                 (The cache's table)
 **   own wrec.strata world                                    (The strata's records: the world's dungeon)
 **   own wrec.grown maker                                       (A stratum's record as its plan's grown: M_PLAN's)
