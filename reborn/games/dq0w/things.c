@@ -419,13 +419,14 @@ static unsigned pre_n;                          /* (A take's first chosen, take_
 /* A take of one (take_prep's, the request read as serve reads it): chosen here, part ui_requests copied in, none copied
 ** back after it (the main RAM's), kept for s_moved (pre_n); several of the name lying about that differ, which asked, part
 ** take_which's: 1, part serve not copied in for it, nor parts by_count and serve again after the chooser (dq0letwhich's,
-** even4's).  Else 0, serve's to answer, the one chosen kept */
+** even4's); or the one chosen out of reach, said so there too (take_first's).  Else 0, serve's to answer, the one chosen
+** kept */
 static unsigned char take_one (void)
 {
     unsigned n = pick (iq.name, HW_GONE);
 
     pre_n = n + 1;
-    if (wlist && n && csum > item_at (n)->qty && take_first ()) {
+    if (n && take_first ()) {
         return 1;
     }
     wlist = 0;
@@ -2674,21 +2675,40 @@ unsigned char s_take_prep (void)
     return 1;
 }
 
-/* Several of the name lying about (things_req's choice, its pass's finds in tbuf, wlist's): those that differ, which asked,
-** the reply as serve ends it (RO_REPLY's), 1; all alike, 0, the one chosen kept for serve's s_moved (pre_n) */
+/* The one things_req chose (pre_n): several of the name lying about (its pass's finds in tbuf, wlist's) that differ, which
+** asked; or out of reach, IR_NOT_HERE and where it lies (s_moved's get's, its first test: the UI walks over to it and asks
+** again), the take's chooser alone, parts serve, by_count and serve again not copied in to find it lies afar, 100,000
+** cycles (dq0letwhich's "2", menacing, "You go over to the torch.": 90%; one5's, 2026-11-27); the reply as serve ends it
+** (RO_REPLY's), 1.  Within reach, or all alike, 0, the one chosen kept for serve's s_moved (pre_n) */
 unsigned char s_take_first (void)
 {
+    unsigned n = pre_n - 1, i;
+    unsigned char r = IR_WHICH, l;
+
     hub_map (0);
-    if ((HUB->pc_lump & (PL_MORE | PL_ALL)) || !which ()) {
-        return 0;
+    l = HUB->pc_lump & (PL_MORE | PL_ALL);     /* (Read first: item_at maps the store's bank) */
+    if (!wlist || l || csum <= item_at (n)->qty || !which ()) {
+        for (i = n; item_at (i)->where == IW_ITEM; i = item_at (i)->x) {
+        }                                       /* (On a surface: the surface's square, get's) */
+        fetch (&rec, i);
+        hub_map (0);
+        if (rec.x - HUB->pc_x + 1 <= 2 && rec.y - HUB->pc_y + 1 <= 2) {
+            return 0;                           /* (Within reach: serve's, s_moved's, as ever) */
+        }
+        HUB->ireq.x = rec.x;                    /* (Where it is, as get says it: IR_NOT_HERE's, I_TAKE's) */
+        HUB->ireq.y = rec.y;
+        HUB->ireq.item = handled = n;
+        text_new ();                            /* (No words of the world's: s_moved's) */
+        took = 0;
+        r = IR_NOT_HERE;
     }
     wlist = 0;
-    pre_n = take_cnt = tk_n = 0;                /* (As s_moved left them, asking: nothing taken) */
+    pre_n = take_cnt = tk_n = 0;                /* (As s_moved left them, asking or afar: nothing taken) */
     rtime = roff = 0;
     rsteps = rbody = 0;
     hand_n = 0;
     hub_map (0);
-    HUB->ireq.result = IR_WHICH;
+    HUB->ireq.result = r;
     if (rs_ok && !(rs_pack | rs_using | naq | rs_st) && (HUB->ireq.qty != LT_DIP || !(rs_redo & RR_TWO))) {
         rs_ok = rs_live = 0;                    /* (As serve ends it: RO_REPLY's end alone) */
     } else if (rs_ok) {
