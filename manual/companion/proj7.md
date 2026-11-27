@@ -46,7 +46,7 @@ cd /ram
 ```session
 /ram> basic fast.bas
 HyBASIC counted to 10000 in 2.675 seconds
-Machine code counted to 10000 in 0.055 seconds
+Machine code counted to 10000 in 0.05 seconds
 ```
 
 ### Understand it first
