@@ -103,6 +103,7 @@ The numbers in brackets are lines of DECISIONS.md, where the user's own words ar
 - Everything nameable in a look has a letter: things, creatures, features (doors, windows, stairs), and a patch of floor with things on it (2548).
 - A look is told only when what the character can see changes. A light lost and regained within one act is told in a sentence each way (2551).
 - First words come at once, in the story.
+- At the real paces, news heard while a line is typed or answered waits for a quiet: no key for about a quarter second (2579). The turns pace tells it in the story's order.
 - Only seen names are used. People are "they"; beasts and the unseen are "it".
 - Plain words go on the screen; numbers go on the sheet.
 
