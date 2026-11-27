@@ -134,7 +134,7 @@ void __fastcall__ o_which_seen (unsigned char r, unsigned char n)
     hub_mem (UI_BANK, UIREC->which_o, r ? cmd.other.word : cmd.obj.word, sizeof UIREC->which_o);
     k = n | WN_SEEN;
     to_ui (&UIREC->which_n, &k, 1);
-    which_on = 1;
+    ask_put (1);
     msg (lb);
 }
 
@@ -197,6 +197,6 @@ void __fastcall__ o_which_place (unsigned char n)
     to_ui (UIREC->which_o, &k, 1);
     k = n | WN_PLACE;
     to_ui (&UIREC->which_n, &k, 1);
-    which_on = 1;
+    ask_put (1);
     msg (lb);
 }

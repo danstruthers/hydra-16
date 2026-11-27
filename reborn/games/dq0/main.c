@@ -3391,8 +3391,9 @@ int main (int argc, char* argv[])
             } else if (k == CH_RESIZE) {
                 t_init ();
             } else {
-                if (!HUB->ui_keys) {
-                    kseq += 2;                  /* (A line's first key: its own, the holds begun again for it) */
+                if (!inn) {
+                    kseq += 2;                  /* (A line's first key: its own, the holds begun again for it; a
+                                                **   question's answer too, its hold the question's till then) */
                 }
                 HUB->ui_keys = kseq;            /* (A key: the world's long jobs hold back, ui_first's, its echo and
                                                 **   an Enter's words already behind none) */
@@ -3421,8 +3422,23 @@ int main (int argc, char* argv[])
             cq_post (t_next ());                /* (The command parser at work on it at once, while the events and
                                                 **   the status line are seen to: not after them, 2026-10-30) */
         }
-        HUB->ui_keys = inn ? kseq : (t_next () != 0) << 1;  /* (Keys still on the line typed (odd), or a line entered held for the
-                                                **   character, its first word still to come; else its Enter's ui_cmd now, or none) */
+        if ((unsigned) (hy_ticks () - q_at) >= GW_KEYS) {
+            which_on &= ~Q_HOLD;                /* (A question's hold over, three seconds on: the world, the minds, the
+                                                **   senses and the maker free as with nothing in hand, the answer's
+                                                **   first key a hold of its own) */
+        }
+        HUB->ui_keys = inn ? kseq : t_next () ? 2 : (signed char) which_on < 0 ? kseq : 0;  /* (Keys still on the line
+                                                **   typed (odd), or a line entered held for the character, its first word
+                                                **   still to come; else its Enter's ui_cmd now, or none.  A question put to
+                                                **   the character at the real paces (which_on's Q_HOLD, dq0.h's ask_put:
+                                                **   which one, stow it where, drop what, a shortcut's): its answer's line
+                                                **   begun, held for as a line's keys are (gw.s's, the world's long jobs),
+                                                **   from the question on, three seconds at most: a denizen's deed in the
+                                                **   quiet after it not under way as the answer's Enter comes, its news, its
+                                                **   parts' copies and the minds' and the maker's work for it in the
+                                                **   answer's window (dq0letstow's "f", 106%; dq0letwhich's "2", 98%:
+                                                **   one4's, 2026-11-26).  Not at the turns pace: the denizens' deeds there
+                                                **   wait on no question */
         k = events ();
         heard ();
         if (HUB->tpr) {

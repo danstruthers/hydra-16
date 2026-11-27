@@ -81,7 +81,6 @@ extern unsigned char t_wrote;                   /* Something out since the keys 
 unsigned char t_getkey (void);                  /* The next key, waiting (conio's cgetc: Enter '
 ') */
 void __fastcall__ consctl (const char* what);   /* (main.c, ov. 13) A line to the window's consctl (rawon, rawoff) */
-void __fastcall__ ask_line (char* b, unsigned char max);  /* A line typed, waiting */
 
 /* ---- The clock: the game's time, in tenths of a second (a round the ruleset's, RS_HELLO's), run at the pace */
 
@@ -602,7 +601,14 @@ extern unsigned char ndes;
 extern unsigned it_id;                          /* (The last thing named's id, "it"'s, if it's known: resolve.c's) */
 extern unsigned char den_meant;                 /* (The actor a capital named: its sway's, deal's; letters.c's) */
 extern unsigned char t_taken;                   /* (term.c's: the lines taken out of the queue) */
-extern unsigned char which_on;                  /* (A take's which asked: its answer letters.c's which_in; caps.c's) */
+extern unsigned char which_on;                  /* (A question put to the character, its answer the next line: 1 a which
+                                                **   (letters.c's which_in its answer: caps.c's, which.c's), 2 another (the
+                                                **   letters', a shortcut's); | Q_HOLD at the real paces, three seconds from
+                                                **   it (q_at): its answer's line begun, main's ui_keys) */
+extern unsigned q_at;                           /* (When it was put: the ticks') */
+#define Q_HOLD          0x80
+unsigned hy_ticks (void);
+#define ask_put(w)      (q_at = hy_ticks (), which_on = pace == PACE_TURNS ? (w) : (w) | Q_HOLD)
 void which_ask (void);                          /* (Overlay 23's) A take's which asked (the world's IR_WHICH) */
 extern unsigned char cq_st;                     /* (main.c's: the line posted to the parser already, letters_in's) */
 void __fastcall__ des_req (const char* w);      /* (Overlay 22's) A request's name and its other (the hub's ireq, main.c's

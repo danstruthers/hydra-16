@@ -56,6 +56,10 @@ const LETSEVERAL = ['drop j', 'drop h i', 'look', 'take E F', 'inventory', 'lett
 const DOFF = ['hold the sword', 'wear the cloak', 'wear the iron helm', 'i', 'take off the cloak', 'take off the iron helm', 'take off the backpack', 'i'];   // (dq0doff's lines)
 const LETSTOW = ['drop j', 'hold the dagger', 'stow the dagger', 'f', 'hang l', 'drop 1g', 'take the pennies', 'inventory', 'hold i', 'stow i', 'b',
   'hang the sheath', 'hold the dagger', 'stow the dagger', 'inventory'];   // (dq0letstow's lines)
+const ASKHOLD = ['drop j', 'hold the dagger', 'stow the dagger', 'f', 'hold i', 'stow i', 'b', 'drop', 'h', 'inventory'];   // (dq0askhold's lines: its
+const ASKED = [{ after: 'stow the dagger', line: 'f', pause: 1500000, said: /You put the dagger in the pouch\./g },   //   questions' answers, each its
+  { after: 'stow i', line: 'b', pause: 16000000, said: /You stow the waterskin in your backpack\./g },                  //   first key a pause after the
+  { after: 'drop', line: 'h', pause: 1500000, said: /You put down the dagger\./g }];                                     //   question's prompt)
 const LETTERX = [['inventory', 'drop the pick', 'inventory', 'take the pick', 'inventory', 'quit'],   // (dq0letters' lines: a game, carried on, the
   ['inventory', 'drop the hatchet', 'combine the sunstone with the moonstone', 'use the seal on the way out', 'u'], ['inventory', 'quit']];   //   next dungeon)
 
@@ -1123,6 +1127,81 @@ module.exports = {
         said('b', /You stow the waterskin in your backpack\./);
         said('stow the dagger', /^You lift the dagger\. You put the dagger in the sheath\./, 12);
         dq0HeldPaces(this, f, this.notes, this.timer, [0, 1, 2], LETSTOW.map(l => ({ line: l, want: 'You|Taken|Your|Put|Stow' })));   // (D17's, each typing's: dq0Paces')
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0askhold', meaning: true, near: ['gear', 'parser', 'time'], what: "Dingus Quest Zero's question put to the character (one4's, 2026-11-26: \"Stow it where?\", \"Drop what?\", the which's and a shortcut's) held for as its answer's line is, from the question on (main.c's ui_keys: gw.s's one give-way, the keys' three seconds at most): dq0letstow's game (seed 3, the giant rats about the way down) at the normal and the menacing paces, each answer's first key a while after its question's prompt (1.5M cycles; the waterskin's 16M, past the hold): the world carries out no denizen's intent from the prompt to a short-paused answer's Enter (it did, dq0letstow's \"f, menacing\" 106%: a rat's deed's news told under the answer's Enter), the hub's keys held odd meanwhile, and after the long pause's three seconds the denizens' intents go on (not starved); at the turns pace no hold (the denizens' deeds there wait on no question); each answer taken as its question's, its first letter within the user's 720,000 cycles",
+      init: 't_rc', cycles: 3200e6,
+      machine: { input: dq0Typed(dq0Game({ char: 'hmchar -q -s 3 -u feudal -c hunter -o /ram/c.hm', lines: ['echo b115200 >/dev/serctl',
+        ...['t', 'n', 'm'].flatMap(p => ['dq0 -p ' + p + " -s 3 -c /ram/c.hm -T -k 'torch,sheath,pouch' -a -I -N -K -F -E", ...ASKHOLD, 'quit']), 'echo $status'] })) },
+      start(m) {
+        this.timer = dq0Timer(m);
+        const a = m.acia, cpu = m.cpu, step = cpu.step.bind(cpu), read = a.read, shown = a.shown, L = m.dq0.layout().L;
+        const R = this.R = [];                  // (Each question: { g, line, pause, at the prompt, enter, key, taken, even, odd, late })
+        let typed = '', g = -1, last = '', tail = '', w = null;
+        a.read = (r, t) => {
+          if (r === 0 && a.rdrf) {
+            const c = a.rx;
+            if (c === 13) {
+              if (/^dq0 -p /.test(typed)) ++g;
+              if (w && typed === w.line) { w.enter = a.rxAt; w = null; }
+              last = typed;
+              typed = '';
+            } else if (c >= 32 && c < 127) {
+              if (!typed && w) w.key = a.rxAt;
+              typed += String.fromCharCode(c);
+            }
+          }
+          return read(r, t);
+        };
+        a.shown = (v, t) => { shown(v, t); tail = (tail + (v < 0x20 ? ' ' : String.fromCharCode(v))).slice(-120); };
+        a.linePause = () => {                   // (The prompt after a question: its answer's first key a pause on)
+          const q = ASKED.find(x => x.after === last);
+          if (g < 0 || !q || !/(Stow it where|Drop what)\?/.test(tail)) return 0;
+          w = { g, line: q.line, pause: q.pause, at: a.sentAt, enter: 0, key: 0, taken: [], even: 0, odd: 0 };
+          R.push(w);
+          return q.pause;
+        };
+        cpu.step = v => {
+          if (w && !w.key && cpu.cyc > w.at) {
+            const h = m.dq0.bank(0);
+            if (w.tail === undefined) w.tail = h[L.diTail];
+            if (h[L.diTail] !== w.tail) { w.taken.push(cpu.cyc - w.at); w.tail = h[L.diTail]; }   // (An intent taken off the denizens' ring)
+            if (cpu.cyc > w.at + 300000) { if (h[L.uiKeys] & 1) w.odd++; else w.even++; }
+          }
+          return step(v);
+        };
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [], notes = this.notes = [], HOLD = 3 * 3579545;   // (gw.s's GW_KEYS, 600 ticks: three seconds' cycles)
+        const o = dq0Story(out).replace(/\s+/g, ' ');
+        for (const q of ASKED) {
+          const n = (o.match(q.said) || []).length;
+          if (n !== 3) f.push(q.line + ': ' + q.said + ' said ' + n + ' times, not once a game (the answer not its question\'s)');
+        }
+        const pace = ['turns', 'normal', 'menacing'];
+        for (const r of this.R) {
+          const id = pace[r.g] + ' ' + r.line + ' (its key ' + r.pause + ' after its prompt)';
+          notes.push(id + ': intents taken ' + (r.taken.length ? r.taken.join(', ') + ' cycles after the prompt' : 'none') + '; the keys odd ' + r.odd + ', even ' + r.even + ' of its steps');
+          if (!r.key) { f.push(id + ': never typed'); continue; }
+          if (r.g === 0) {
+            if (r.odd) f.push(id + ': the turns pace held for the question (the keys odd as it was put): its denizens wait on no question');
+          } else if (r.pause < HOLD) {
+            if (r.taken.length) f.push(id + ': a denizen\'s intent carried out in the question\'s quiet, ' + r.taken[0] + ' cycles after its prompt: not held for its answer');
+            if (r.even) f.push(id + ': the keys not held odd while the question was put (' + r.even + ' steps even)');
+          } else if (!r.taken.some(c => c > HOLD)) f.push(id + ': no denizen\'s intent carried out past the hold\'s three seconds: held too long (' + r.taken.join(', ') + ')');
+        }
+        if (this.R.length !== 3 * ASKED.length) f.push(this.R.length + ' questions answered after a pause, not ' + 3 * ASKED.length);
+        for (const g of [0, 1, 2]) {
+          for (const r of this.timer.game(g, ASKHOLD.map(l => ({ line: l, want: 'You|Taken|Your|Put|Stow|Drop' })))) {
+            if (!ASKED.some(q => q.line === r.line)) continue;
+            notes.push(pace[g] + ' ' + r.line + ': first letter ' + r.first);
+            if (target(this, r.line + ', ' + pace[g] + ': first letter', r.first, D17.first)) f.push(pace[g] + ' ' + r.line + ': its first letter ' + r.first + ' cycles from Enter (the user\'s ' + D17.first + ')');
+          }
+        }
         return f;
       },
       sdcard: true

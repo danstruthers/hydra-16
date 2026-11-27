@@ -541,7 +541,7 @@ void o_which_ask (void)
     to_ui (UIREC->which_o, cmd.obj.word, sizeof UIREC->which_o);
 asked:
     to_ui (&UIREC->which_n, &k, 1);
-    which_on = 1;
+    ask_put (1);
     msg (lb);
 }
 

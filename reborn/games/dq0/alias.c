@@ -331,6 +331,7 @@ unsigned char __fastcall__ s_alias_line (char* l)
         get (i);
         sayf ("\n%s stands for: %s.  Replace it? (yes or no)", a.word, a.line);
         alias_wait = 1;
+        ask_put (2);                            /* (A question put: its answer's line begun, main's ui_keys) */
         return 1;
     }
     if ((i = find ("")) == 0xFF) {
