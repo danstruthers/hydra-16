@@ -142,5 +142,6 @@ kit_run        -      A denizen's things made from the intents' ring's tail, par
 take_which     -      A take of one's chosen, several that differ asked which (things.c's take_which: parts by_count and serve not copied in and back for it, even4's, 2026-11-26)
 answer         -      The hub's wreq answered: the save, a portal looked at closely, the game begun (store.c's s_answer, look_at: part ui_requests's till even4's, 2026-11-26)
 kept_ask       -      The UI's request kept, its end the world's: told the UI, served again as it asks (things.c's, the one-path plan's step 2, one2's, 2026-11-26)
+world_keep     -      The world's part of the game kept, world.dat (wgame.c's s_world_keep: part game_rules's room, one2's, 2026-11-26)
 stub lockstep lockstep
 stub kit_give kit_run

@@ -4556,6 +4556,8 @@ static unsigned char lw_d;                      /* (Its portal's way from the ch
 unsigned lw_x, lw_y;                            /*   a trace's I_TRACE w1 and w2; things.c's rs_old, rs_down) */
 struct msg lw_m;                                /* (A trace's; an intent kept through the reach's steps, things.c's) */
 unsigned char kst;                              /* (The UI's request kept, its end's state: things.h's KS_*) */
+unsigned char dkeep_n;                          /* (A game carried on's actors' long tasks kept, the UI bank's dkept: wgame.c's
+                                                **   world_back, wlimbs.c's den_enter) */
 
 /* A door (or a portcullis, a window, a slit) the character faces worked, walked up to first; or about it: a search,
 ** a trap in reach disarmed (else the door ahead's) (part door_work's); broken with a soft thing (the hub's pc_strike, the
@@ -7456,7 +7458,8 @@ static void turn (void)
 ** coarser, the denizens' decide's), WAIT_SLICE at most (nothing near: the denizens away from it moved coarsely as
 ** ever, a move each when due; the lights burning down the slice's minutes at once), and no further than the lights'
 ** next look (burn_due: ten minutes on as it rests, a minute while the light it carries is near burning low, so it's
-** told as it happens, the wait stopped as it goes out, at its minute) */
+** told as it happens, the wait stopped as it goes out, at its minute); and no further than the soonest of the actors'
+** long tasks' ends (the hub's dtask, t_end: each done at its time, as the character's is at its pc_ready, one2's) */
 #define WAIT_SLICE      6000                    /* (Ten minutes: the book's rest a fatigue level, Skills' fatigue
                                                 **   recovery) */
 static unsigned char __fastcall__ wait_on (void);
@@ -7468,6 +7471,7 @@ static unsigned slice (void)
     struct actor* a = HUB->actor;
     unsigned long r;
     unsigned char k;
+    unsigned s, d;
 
     if (!wait_on ()) {
         return TURN_SLICE;
@@ -7481,7 +7485,11 @@ static unsigned slice (void)
             r = a->ready;                       /* (A denizen about it: on to its moment) */
         }
     }
-    return r < HUB->now + TURN_SLICE ? TURN_SLICE : (unsigned) (r - HUB->now);
+    s = r < HUB->now + TURN_SLICE ? TURN_SLICE : (unsigned) (r - HUB->now);
+    if (t_live && (int) (d = t_end - (unsigned) HUB->now) > 0 && d < s) {
+        s = d;                                  /* (An actor's long task done at its time) */
+    }
+    return s;
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)

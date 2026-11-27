@@ -98,6 +98,7 @@ void den_intents (void);                        /* (Part den_bodies) The denizen
                                                 **   rung after */
 #define DEN_INTENTS()   (HUB->di_tail != HUB->di_head)  /* (Some to carry out: the hub's header in the window) */
 extern unsigned t_end;                          /* (dq0w.c's: the soonest an actor's long task is done, the hub's dtask, */
+extern unsigned char dkeep_n;                   /* (dq0w.c's: a game carried on's actors' long tasks kept, wgame.c's) */
 extern unsigned char t_live;                    /*   if one's under way: den_due's look, den_tasks') */
 void __fastcall__ t_due (unsigned e);           /* (dq0w.c's: an actor's long task to be done at e, the clock's low word) */
 void __fastcall__ t_cut (unsigned char k);     /* (dq0w.c's: actor k's (its entry plus 1) long task broken off) */

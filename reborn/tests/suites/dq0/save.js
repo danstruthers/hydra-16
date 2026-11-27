@@ -882,7 +882,8 @@ module.exports = {
           const w1 = xdBytes(out, 'xd /ram/k' + s + '/d1/world.dat'), w2 = xdBytes(out, 'xd /ram/k' + s + '/w2.dat');
           const q = T.of('quit', from), c = T.of('dq0 -p t -d /ram/k' + s, from), q2 = T.of('quit', c.k + 1);
           from = q2.k + 1;
-          if (w1.length !== H.size('wsave') + H.size('wrec', 'strata')) { f.push(s + ': world.dat ' + w1.length + ' bytes, not ' + (H.size('wsave') + H.size('wrec', 'strata'))); continue; }
+          const wlen = H.size('wsave') + H.size('wrec', 'strata') + H.size('dkeep') * H.C.NACTORS;   // (And each actor's long task, struct dkeep's: one2's, SAVE_FORMAT 47)
+          if (w1.length !== wlen) { f.push(s + ': world.dat ' + w1.length + ' bytes, not ' + wlen); continue; }
           if (num(w1, 'magic') !== H.C.WSAVE_MAGIC || num(w1, 'version') !== 4) f.push(s + ': world.dat\'s head ' + num(w1, 'magic') + ' ' + num(w1, 'version'));
           const pc = q.at && q.at.pc;                     // (The hub's, as the quit was typed: the character as it was kept)
           for (const [k, n] of Object.entries(PC)) if (!pc || num(w1, n) !== pc[k]) f.push(s + ': world.dat\'s ' + n + ' ' + num(w1, n) + ', the hub\'s ' + (pc && pc[k]));

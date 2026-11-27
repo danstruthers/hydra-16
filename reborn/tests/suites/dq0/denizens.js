@@ -2314,6 +2314,66 @@ module.exports = {
       sdcard: true
     },
     {
+      name: 'dq0parsave', outfit: true, meaning: true, near: ['denizens', 'save'], what: "Dingus Quest Zero's actors' long tasks kept with the game (WORLD-MODEL.md's Ti3, the save is the whole state; the one-path plan's step 2, one2's, 2026-11-26: the hub's dtask, world.dat's after the strata, SAVE_FORMAT 47): dq0parpick's scene (seed 1's bandits, dq0allydoor's, the door ahead locked as 'look' is typed), the bandit asked to wait, then to pick the door: its lock half picked (its slot, a minute's timed work, under way as 'quit' is typed: the quit's save), the game carried on (the door locked again: a scene's, no change record), the bandit come again with its picking as it was (its slot's verb and end the same, by its denizen's number), and its end at its time: its slot let go at the kept end's clock (the hub's dtask written then), the referee's P_PICKLOCK asked (rigged to pass), the door unlocked",
+      init: 't_rc', cycles: 4000e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'echo hour 128 >> /ram/s.sc',
+        "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k lockpicks -S /ram/s.sc',
+        'open the door', 'close the door', 'look', 'ask the bandit to wait', 'ask the bandit to pick the door', 'wait', 'quit',
+        'dq0 -p t -d /ram/g', 'wait 2 minutes', 'look', 'quit', 'echo $status'] })) },
+      start(m) {
+        const H = require('../../../games/dq0/hubgen.js').load(), DT = H.off('hub', 'dtask'), DS = H.size('dtask');
+        dq0ParScene(m, ['ask the bandit to wait', 'ask the bandit to pick the door'], (h, o, L, K) => {
+          const f = h[L.pcFace], u16 = q => h[q] | h[q + 1] << 8;
+          const x = u16(L.pcX) + [0, 1, 1, 1, 0, -1, -1, -1][f], y = u16(L.pcY) + [-1, -1, 0, 1, 1, 1, 0, -1][f];
+          const live = !(f & 1) && dq0PortalAt(m, h[L.pcSn], x, y);   // (Its state, 3: locked; its lock, 4: three steps worse)
+          if (live) { live.b[live.o + 3] = (live.b[live.o + 3] & ~1) | 2; live.b[live.o + 4] = 3; m.par = { door: [x, y], sn: h[L.pcSn] }; }
+        });
+        const slots = (h, L) => [...Array(L.nactors).keys()].map(k => {   // (Each actor's slot, the hub's dtask, and its number)
+          const o = L.actor + k * L.actorSize;
+          return { k, verb: h[DT + DS * k], end: h[DT + DS * k + 2] | h[DT + DS * k + 3] << 8, did: h[o + L.aDid] | h[o + L.aDid + 1] << 8, state: h[o + L.aState] };
+        });
+        m.kept = []; m.ends = [];
+        const r = m.dq0, h0 = r.hook, { L } = m.dq0.layout();   // (Each slot's end, the world's: its verb let go, the clock then)
+        let kk = null;
+        r.hook = (k, o, v) => {
+          h0(k, o, v);
+          if (!m.g2 || v || o < DT || o >= DT + DS * L.nactors || (o - DT) % DS) return;
+          const b0 = m.dq0.bank(0);
+          if (kk === null) { const b = m.sharedBanks(); kk = Object.keys(b).map(Number).find(j => b[j] === b0); }
+          if (k === kk) m.ends.push({ k: (o - DT) / DS, now: (b0[L.now] | b0[L.now + 1] << 8 | b0[L.now + 2] << 16 | b0[L.now + 3] << 24) >>> 0 });
+        };
+        dq0Scene(m, [{ g: 1, line: 'quit', n: 1, call: (h, L, K) => { m.kept.push(slots(h, L)); } },
+          { g: 2, line: 'wait 2 minutes', n: 1, call: (h, L) => {   // (The slots as carried on; the door locked again, the scene's
+            m.kept.push(slots(h, L));
+            m.g2 = true;                //   poke of the cache in game 1 no change record of the save's)
+            const q = m.par && dq0PortalAt(m, m.par.sn, ...m.par.door);
+            if (q) { q.b[q.o + 3] = (q.b[q.o + 3] & ~1) | 2; q.b[q.o + 4] = 3; }
+          }, rig: [{ kind: 'TEST', a: 'P_PICKLOCK', grade: 'pass' }] },
+          { g: 2, line: 'look', n: 1, call: (h, L) => { const q = m.par && dq0PortalAt(m, m.par.sn, ...m.par.door); m.locked = q ? q.b[q.o + 3] & 2 : -1; } }]);
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const T = dq0Turns(m), f = [], A = dq0Acts(), { K } = m.dq0.layout(), [a, b] = m.kept || [];
+        if (!m.door || !m.par) return ['the scene not set: no bandit near, or no door ahead with a floor beyond it: ' + JSON.stringify(m.doorWhy)];
+        if (!a || !b) return ['the slots not read as it quit and as it was carried on: ' + JSON.stringify(m.kept)];
+        const s = a.find(x => x.state && x.verb === K.PA_PICK + 1);
+        if (!s) return ['no actor at its picking as it quit (the hub\'s dtask): ' + JSON.stringify(a)];
+        const r = b.find(x => x.state && x.did === s.did);
+        if (!r) return ['the bandit (denizen ' + s.did + ') not come again, carried on: ' + JSON.stringify(b)];
+        if (r.verb !== s.verb || r.end !== s.end) f.push('its picking not carried on as it was kept: ' + JSON.stringify(s) + ' then ' + JSON.stringify(r));
+        const g2 = T.find(t => /^dq0 -p t -d /.test(t.line)), later = T.filter(t => g2 && t.k > g2.k);
+        const tests = later.flatMap(t => t.replies).filter(q => q.kind === K.RS_TEST && q.a === A.picking.p && q.actor === r.k + 1);
+        const end = m.ends.find(e => e.k === r.k);
+        if (!tests.length) f.push('its picking\'s test not made, carried on (RS_TEST P_PICKLOCK, its actor)');
+        if (!end) f.push('its picking never ended, carried on (its slot not let go): ' + JSON.stringify(m.ends));
+        else if ((end.now & 0xFFFF) !== s.end) f.push('its picking ended at ' + end.now + ', not at its kept end (' + s.end + ', the clock\'s low word)');
+        if (m.locked !== 0) f.push('the door not unlocked after: ' + m.locked);
+        this.notes = ['kept ' + JSON.stringify(s) + ', carried on ' + JSON.stringify(r) + ', ended at ' + (end && end.now) + ', ends ' + JSON.stringify(m.ends)];
+        return f;
+      },
+      sdcard: true
+    },
+    {
       name: 'dq0parslam', outfit: true, meaning: true, near: ['denizens'], what: "Dingus Quest Zero's one path for every actor, closures (ONE-PATH.md's stage 2, 2026-11-21: the act audit's G-20, the character's slam): 'slam the door' (a new verb: PA_SLAM, wdoor.c's shut, every actor's) slams the door ahead shut by the act table's slam row, as a fleeing denizen's is (dq0denportal's bandit: PA_SLAM its mind's now, its noise the same row's): PO_SLAMMED, 'You slam the door shut.' (the piece @slam, DEN.slams' too), heard by the minds (E_NOISE by the row, louder than a shut, at the door) and played as a door shutting (the world's *shut); 'slam the case' shuts the case as 'close' does",
       init: 't_rc', cycles: 1500e6,
       machine: { ymLog: true, input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'echo hour 128 >> /ram/s.sc',

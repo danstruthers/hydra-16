@@ -721,8 +721,10 @@ const SEARCH = {
 // for the roof, the stratum's datum set deeper; the act's tool the actor's own (the kit's pick or hammer, carried, not
 // held, as the character carries its kit), a burrower its claws (kinds.txt's ways d: the giant rat's, as its mind
 // posts it, DG_CLAWS; its means the act table's dig row doesn't name: OPEN.md's, the user's rule to come).  An actor's
-// spell posted a line apart, the spell before it taken as done (the hub's dig_t, the spell's start, set back the row's
-// spell: its time on its ready, a mind's quiet ten minutes not waited out)
+// spell posted a line apart, its long task the hub's dtask (one2's, 2026-11-26: the one-path plan's step 2, OP3), the
+// spell before it taken as done (its slot's end, and the world's soonest, t_end, made now: the world ends it, its feet
+// reckoned, before the next post; a spell's ten minutes not waited out); the hub's dig_t, the spell's start, set back
+// a spell before (the mind's second post reckoned it)
 const HL = require(path.join(ROOT, 'games', 'dq0', 'hubgen.js')).load();
 const CK_ELEV = HL.off('chunk', 'elev'), CACHE0 = HL.C['CACHE_BANK (0)'], CSLOT_SIZE = HL.size('cslot'), CSLOT_AT = HL.off('wrec', 'cslot'), WORLD_BANK = HL.C.WORLD_BANK;
 // Square x, y of stratum sn in the live chunk cache, the scene's copy: { b its bank, i its tile's byte }, or null
@@ -760,10 +762,16 @@ function datumOf(m, h, L, sn, v) {
 }
 const DOOR_ST = K => K.PS_OPEN | K.PS_LOCKED | K.PS_BARRED | K.PS_BROKEN | K.PS_WRECKED | K.PS_HIDDEN;
 // An actor's dig (I_KIT KT_DIG: b its heading, w1 w2 the square, x[2] what it digs with: a burrower its claws, folk its
-// things the world's to look at); a post after its first, the spell before it taken as done (dig_t set back a spell)
+// things the world's to look at); a post after its first, the spell before it taken as done (its slot due now, the world's
+// to end: dtask's end, and t_end, the world's soonest, in its main RAM by its label)
+const DTASK = HL.off('hub', 'dtask'), DTASK_SIZE = HL.size('dtask');
 const digIntent = (K, P, c, j, h, L, at) => {
-  const [x, y] = P[c.act.at], hd = c.act.at === 'door' ? 4 : 2;
-  if (j) w16(h, L.digT + 2 * c.k, (u32(h, L.now) - 6000) & 0xFFFF);
+  const [x, y] = P[c.act.at], hd = c.act.at === 'door' ? 4 : 2, now = u32(h, L.now) & 0xFFFF;
+  if (j && h[DTASK + DTASK_SIZE * c.k]) {
+    w16(h, DTASK + DTASK_SIZE * c.k + 2, now);
+    const ram = c.m.taskRam[h[L.task + 1]];
+    ram[wlab('t_end')] = now & 255; ram[wlab('t_end') + 1] = now >> 8;
+  }
   return { kind: K.I_KIT, a: K.KT_DIG, b: hd, w1: x, w2: y, x: [0xFF, 0xFF, c.type === 'beast' ? K.DG_CLAWS : 0, 0] };
 };
 const buildIntent = (K, P, c) => { const [x, y] = P[c.act.at]; return { kind: K.I_KIT, a: K.KT_BUILD, b: c.act.at === 'door' ? 4 : 2, w1: x, w2: y }; };
@@ -811,6 +819,7 @@ const DIGS = {
   set(m, S, P, c, h, L, K, at) {
     const pc = c.type === 'pc', a = c.act, T = S.kit[pc ? 0 : 1], did = pc ? 0 : u16(h, at(c.k) + L.aDid);
     const q = dq0PortalAt(m, P.sn, ...P.door);
+    c.m = m;                                     // (The machine, for its posts: digIntent's)
     if (!q) throw new Error('no door at ' + P.door);
     q.b[q.o + 3] = (q.b[q.o + 3] & ~DOOR_ST(K)) | (a.door === 'wrecked' ? K.PS_WRECKED | K.PS_OPEN : a.door === 'hidden' ? K.PS_HIDDEN : 0);
     const gi = pc ? 0 : 1, d0 = (S.datum0 = S.datum0 || {});   // (Poor rock: the stratum's datum, the world's, set so the rock east of

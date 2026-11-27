@@ -1841,16 +1841,25 @@ struct hub {                                    /* Bank 0, at $8000 */
     ** character's long task by a blow, a wound or its player's stop: ONE-PATH.md's B3).  Its mind leaves it be
     ** meanwhile (dq0d.c's).  The character's own slot is the world's act.work and pc_task (dq0w.c's) */
     struct dtask {
-        unsigned char verb;                     /* Its deed: a door's timed work or battering, its PA_* + 1; 0 none (a
-                                                **   spell of digging still its mind's, posted again: dig_t, OPEN.md's
-                                                **   OP3) */
+        unsigned char verb;                     /* Its deed: a door's timed work or battering, its PA_* + 1; a spell of
+                                                **   digging, DT_DIG (wdig.c's: its mind's, posted again, its start
+                                                **   dig_t, till one2's); 0 none */
         unsigned char at;                       /* Its way from the body (the low two bits), a battering's blows so far
-                                                **   (DT_BLOWS), DT_MARKED a mark made */
+                                                **   (DT_BLOWS), DT_MARKED a mark made; a dig's heading (the low three
+                                                **   bits) and its tools (DG_*, times 8) */
         unsigned        end;                    /* When it's done (the clock's low word) */
     } dtask[NACTORS];
 };
+struct dkeep {                                  /* An actor's long task kept with the game (world.dat's, after the strata:
+                                                **   wgame.c's; the UI bank's dkept as it's read back, till its actor comes
+                                                **   again, wlimbs.c's den_enter): */
+    unsigned        did;                        /*   its denizen's number (struct actor's did; 0 none), */
+    struct dtask    t;                          /*   its task as it was */
+};
 #define DT_BLOWS(a)     ((a) >> 2 & 15)
 #define DT_MARKED       0x40
+#define DT_DIG          0xFF                    /* (dtask's verb: a spell of digging, wdig.c's) */
+#define DIG_END         0xFE                    /* (I_KIT KT_DIG's x[0], the world's own: a spell's end, its slot's, wlimbs.c's) */
 #define AL_REACH        0x1F
 #define AL_NOFIRE       0x40
 #define AL_KIT          0x80
@@ -2051,6 +2060,9 @@ struct uirec {
     unsigned char   ans[4];                     /* That answer, a command's first part's (a thing got out for its use, a
                                                 **   thing to search got at): its result, x, craft (main.c's s_kept_end:
                                                 **   the command carried out again with it, reach 12) */
+    struct dkeep    dkept[NACTORS];             /* The actors' long tasks kept with a game carried on, each till its
+                                                **   actor comes again (the world's: world.dat's, wgame.c's world_back;
+                                                **   wlimbs.c's den_enter; one2's) */
 };
 #define WN_STOW         0x80                    /* (which_n's: a stow's where, lower-case letters; */
 #define WN_PLACE        0x20                    /* (choose.c's, of doors and openings: each which_w a few words, its
@@ -2354,6 +2366,7 @@ struct wsave {
 **   own uirec.trtext world                                     (Their words)
 **   own uirec.wkept world                                      (The UI's request kept: things.c's, IO_ASKED)
 **   own uirec.ans ui                                           (Its answer, a command's first part's: main.c's)
+**   own uirec.dkept world                                      (The actors' long tasks kept with the game: wgame.c's)
 **   own bank(WORLD_BANK) maker                                 (The cache's table)
 **   own wrec.strata world                                    (The strata's records: the world's dungeon)
 **   own wrec.grown maker                                       (A stratum's record as its plan's grown: M_PLAN's)

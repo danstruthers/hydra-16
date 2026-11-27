@@ -22,6 +22,7 @@
 #include "hub0.h"
 #include "world.h"
 #include "things.h"
+#include "wbody.h"                              /* (The body, bd: s_den_keep's) */
 
 extern unsigned char pmode;                     /* (dq0w.c's: the legs' way said) */
 extern unsigned char go_near;                   /* (dq0w.c's: a walk's end as near as it gets, or beside it, 2) */
@@ -380,13 +381,25 @@ static int __fastcall__ world_dat (unsigned char out)
 
 unsigned char __fastcall__ look_more (unsigned n, unsigned char mode);    /* (Part look_more's: its LM_KIT, kit.dat) */
 
-/* The world's part of the game kept (WQ_SAVE's, after the change records) */
+/* The world's part of the game kept (WQ_SAVE's, after the change records): struct wsave, the strata's records, then each
+** actor's long task (the hub's dtask, by its denizen's number: struct dkeep's; one2's, SAVE_FORMAT 47) */
+#pragma code-name (push, "SW_world_keep_CODE")  /* (Part world_keep's: part game_rules's room, one2's) */
+#pragma rodata-name (push, "SW_world_keep_RODATA")
 void s_world_keep (void)
 {
     struct wsave w;
-    int fd = world_dat (1);
+    struct dkeep d[NACTORS];
+    char p[56];
+    unsigned char k;
+    int fd;
 
-    if (fd < 0) {
+    hub_map (0);
+    if (!HUB->savedir[0]) {
+        return;
+    }
+    strcpy (p, HUB->savedir);                   /* (world_dat's, its part's: this one's own) */
+    strcat (p, "/world.dat");
+    if ((fd = open (p, O_WRONLY | O_CREAT | O_TRUNC, 0644)) < 0) {
         return;
     }
     hub_map (0);
@@ -414,9 +427,37 @@ void s_world_keep (void)
     hub_map (WORLD_BANK);                       /* (The strata's records, the world bank's) */
     write (fd, WREC->strata, sizeof WREC->strata);
     hub_map (0);
+    for (k = 0; k < NACTORS; ++k) {
+        d[k].did = HUB->dtask[k].verb && HUB->actor[k].state ? HUB->actor[k].did : 0;
+        memcpy (&d[k].t, &HUB->dtask[k], sizeof d[k].t);
+    }
+    write (fd, d, sizeof d);
     close (fd);
     look_more (0, LM_KIT);                      /* (Its things, kit.dat: to carry on, part look_more's, slice 4.4's) */
 }
+
+/* Body bd come again (wlimbs.c's den_enter), a game carried on: its long task as the game kept it (the UI bank's dkept,
+** world_back's), the hub's dtask again, its end at its time (Ti3: the save is the whole state; one2's) */
+void s_den_keep (void)
+{
+    struct dtask t;
+    unsigned char k;
+
+    for (k = 0; k < NACTORS; ++k) {
+        hub_map (UI_BANK);
+        if (UIREC->dkept[k].did == bd.did && UIREC->dkept[k].t.verb) {
+            memcpy (&t, &UIREC->dkept[k].t, sizeof t);
+            UIREC->dkept[k].t.verb = 0;
+            hub_map (0);
+            memcpy (&HUB->dtask[bk], &t, sizeof t);
+            t_due (t.end);
+            break;
+        }
+    }
+    hub_map (0);
+}
+#pragma code-name (pop)
+#pragma rodata-name (pop)
 
 /* A game carried on: the world's part of its save read back (the clock, the character's place, state and bearings, the
 ** puzzle's, the strata's records: the world begins from them, s_begin) */
@@ -465,6 +506,9 @@ static void world_back (void)
         }
         hub_map (WORLD_BANK);
         read (fd, WREC->strata, sizeof WREC->strata);
+        hub_map (UI_BANK);
+        dkeep_n = read (fd, UIREC->dkept, sizeof UIREC->dkept) == sizeof UIREC->dkept;   /* (Each actor's long task, as
+                                                **   its actor comes again: wlimbs.c's den_enter, s_den_keep) */
     }
     hub_map (0);
     close (fd);
