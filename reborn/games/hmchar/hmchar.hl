@@ -12,7 +12,7 @@
 ;   -c occupation  the occupation, by its name (case ignored, a beginning enough), not asked or drawn, not held to
 ;              the character's class or sex
 ;   -u culture a human's culture, not rolled: feudal, imperial, viking or tribal (a beginning enough)
-;   -s seed    the dice from seed (a whole number, 1 or more: random-seed's), the same character each time; not the
+;   -s seed    the dice from seed (a whole number, 1 to 32767: random-seed's), the same character each time; not the
 ;              one C's hmchar -s gives (hylang's dice aren't C's: HyForth's hmchar.fs gives C's)
 ;
 ; The steps (Character 1): the attributes rolled, a human's culture too (Character 3: mostly Feudal), kept, or
