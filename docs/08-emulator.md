@@ -140,7 +140,9 @@ The emulator sees everything, so it's the easiest place to find a bug:
 * **`-i --view`** shows the screen live at http://localhost:8016, its keys and mouse the controller's, while the
   terminal stays the serial console.
 * **`-i --sound`** plays the sound in a browser (the same page as `--view`'s; press its Sound button), some 0.15 s
-  behind: the YM2151 (a sample-exact port of ymfm), and with `--vera` the PSG and the PCM.  **`--wav FILE`** records it.
+  behind: the YM2151 (a sample-exact port of ymfm, its left and right swapped as the board swaps them:
+  [the quirks](02-hardware/quirks.md#the-ym2151s-left-and-right-swapped)), and with `--vera` the PSG and the PCM.
+  **`--wav FILE`** records it.
 * **`--screen`** prints the text screen after a run, and **`--frame-png FILE`** saves it.
 
 ```

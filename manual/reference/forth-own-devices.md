@@ -506,7 +506,9 @@ snd-pan      ( ch pan -- )
 #### Description
 
 `snd-level` sets one channel's volume, 0 to 127. `snd-volume` sets the master volume for all sound, 0 to
-200, where 100 is "as written". `snd-pan` chooses a channel's speakers: 1 the left, 2 the right, 3 both.
+200, where 100 is "as written". `snd-pan` chooses a channel's speakers: 1 the left, 2 the right, 3 both. On
+the YM2151's channels, 0 to 7, the Hydra-16 plays left on the right and right on the left (the manual's section
+15.1): `2 snd-pan` puts one in the left speaker.
 
 #### See also
 

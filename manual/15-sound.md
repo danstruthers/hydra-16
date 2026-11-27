@@ -21,6 +21,13 @@ for the left and right speakers. The **TL074** (U42) smooths and boosts them, an
 slot 0 (the Vera X's) and from **Audio In** (J29). The **NJM4556A** (IC9) is the headphone amplifier, and the sound
 comes out of J26, a 3.5 mm stereo jack, for headphones or powered speakers.
 
+> **NOTE:** On the Hydra-16 the YM2151's left and right come out **swapped**: the board wires the YM3012's first
+> channel, which the chip calls its left, to the right speaker, and its second to the left. So a YM2151 channel set
+> to play on the left plays on the right, and the other way round. To put a YM2151 channel (0 to 7) in the **left**
+> speaker, ask for the right: `pan` *ch* `right`, `p r` in MML, or bit 7 (R) of its register $20 + *ch*. For the
+> right speaker, ask for the left (bit 6, L). Only the YM2151 is swapped: the Vera X's PSG and PCM, and Audio In,
+> play on the sides they say. The emulator swaps them the same way, so a program sounds the same in both.
+
 The **Vera X's PSG** (programmable sound generator) has 16 voices. Each makes a simple wave (a pulse, a sawtooth, a
 triangle or noise) at any pitch and volume, in the left or right speaker or both. Its **PCM** plays sampled sounds:
 recordings, like a WAV file.
@@ -79,7 +86,7 @@ The first plays a scale of C on channel 0. The second plays "Twinkle, Twinkle, L
 | `note` *ch n* | Play note *n* on channel *ch* |
 | `off` *ch* | Let channel *ch*'s note go |
 | `level` *ch v* | Channel *ch*'s volume, 0 to 127 |
-| `pan` *ch* `left` \| `right` \| `both` | Which speakers channel *ch* plays in (or 0 to 3: none, left, right, both) |
+| `pan` *ch* `left` \| `right` \| `both` | Which speakers channel *ch* plays in (or 0 to 3: none, left, right, both). On channels 0 to 7, the YM2151's, left and right come out swapped (section 15.1) |
 | `bend` *ch b* | Bend channel *ch*'s pitch, -128 to 127: 64 is a semitone up |
 | `drum` *ch n* | Play General MIDI drum *n* on channel *ch* (section 15.4) |
 | `freq` *ch hz* | Play a tone of *hz* vibrations a second on channel *ch* (0: stop) |
@@ -200,7 +207,7 @@ The YM2151's main registers are:
 | $18 | The LFO's rate |
 | $19 | The LFO's depth: bit 7 0 for volume, 1 for pitch; bits 6-0 the depth |
 | $1B | Bits 1-0 the LFO's wave; bits 7-6 the CT1 and CT2 outputs (J9) |
-| $20-$27 | For each channel: bits 7-6 the speakers (R, L), bits 5-3 the feedback, bits 2-0 the **algorithm** (how the operators are joined) |
+| $20-$27 | For each channel: bits 7-6 the speakers (R, L: on the Hydra-16, R is the left speaker and L the right, section 15.1), bits 5-3 the feedback, bits 2-0 the **algorithm** (how the operators are joined) |
 | $28-$2F | Each channel's pitch: its octave (bits 6-4) and note (bits 3-0) |
 | $30-$37 | Each channel's pitch, finer: in 64ths of a semitone (bits 7-2) |
 | $38-$3F | Each channel's LFO sensitivity: pitch (bits 6-4), volume (bits 1-0) |
@@ -244,7 +251,7 @@ say how long. `play -m` plays a line of it, and a **score** file holds a whole s
 | `l` *n* | The length for notes that don't give one |
 | `v` *n* | The volume, 0 to 127 |
 | `q` *n* | How much of each note is held, in eighths (1 to 8; usually 7) |
-| `p l` \| `r` \| `c` \| `0` | The speakers: left, right, both (centre), none |
+| `p l` \| `r` \| `c` \| `0` | The speakers: left, right, both (centre), none (the YM2151's channels A to H swapped: section 15.1) |
 | `@`*name* | Use the score's instrument *name* |
 | `I` *n* | Use patch *n* as the instrument |
 | `x` *n* [*length*] | A General MIDI drum |
