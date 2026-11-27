@@ -1297,6 +1297,13 @@ unsigned char s_enlist_near (void)
                                                 **   the answer) */
             }
             esl = sched (D.kind, D.id) == SC_SLEEP;
+            if (held () && HUB->tpr) {
+                return 1;                       /* (Held as its day was asked, a line begun or a question put meanwhile
+                                                **   (its day a million cycles and more, part day's copied in): not
+                                                **   enlisted under its answer, the referee's sheet for it too, half a
+                                                **   million more; asked again after it, its day the same.  dq0letwhich's
+                                                **   "2", menacing, 91% as built at one lag: one4's, 2026-11-26) */
+            }
             enlist (i, k);                      /* (Its mind made fresh whole as it begins: then, as it's come near) */
             md.aday[k] = md.upto[k] = (unsigned) (now >> 8);   /* (Its day asked as it first decides: part day's; asleep by
                                                 **   it, it comes asleep; no errand of its own, afetch and akeep fresh:
