@@ -63,6 +63,7 @@ const LETTERX = [['inventory', 'drop the pick', 'inventory', 'take the pick', 'i
 function gearKnown(tests) {
   const base = tests.find(t => t.name === 'dq0kit'), i = tests.findIndex(t => t.name === 'dq0gearknown');
   tests[i] = Object.assign({}, base, tests[i], {
+    scene: false,   // (Its watcher sees the hub's writes as the game grows: the actors' entries come before a scene's point)
     machine: Object.assign({}, base.machine, { input: base.machine.input.replace('\u0101echo sky 0 >> /ram/s.sc\r', '\u0101echo sky 0 >> /ram/s.sc\r\u0101echo gearknown > /ram/gk\r') }),   // (Its own run, not dq0kit's taken again)
     start(m) {
       if (base.start) base.start.call(this, m);

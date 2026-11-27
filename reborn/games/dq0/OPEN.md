@@ -103,8 +103,16 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   steps is kept by the world, which fires its end from the main loop (a step done, a timed work's time up: E_TASK
   TE_ASKED, the UI's IO_ASKED, its words main.c's s_kept_end). The UI's waits are spent by the world. Each actor's slot
   is kept with the game (SAVE_FORMAT 47). Left, for the steps that move their rules: the UI's own timed rules still keep
-  the command (main.c's reach 3 and 4: a dive's minute, hmove.c; a prayer, hself.c; a dressing, tend.c, step 10's), and
-  a things handler's words after its answer are in two places (the handler's own and s_kept_end's), to be made one.
+  the command (main.c's reach 3 and 4: a dive's minute, hmove.c; a prayer, hself.c; a dressing, tend.c, step 10's).
+  one3 (section 11) closed what it left: a look an answer owes is made before the character's E_READY (D17's
+  dq0torchwords, 96% as built: the look had run in a gap between two lines); a things answer is told by one function,
+  the handler's and s_kept_end's; a denizen frees a hand for its light (B5); an actor's gear is never read half made
+  (hub.h's AG_KNOWN). The looks after a hide's end (dq0darksearch, dq0it) are right: the view changed, and one1's head
+  had cut them to "only what's new" by a stale reach 4. Open from it, the engineer's: a denizen's fire-maker isn't held
+  as it lights (the character's tinderbox takes a hand); dq0gearknown holds AG_KNOWN's contract, not the race itself.
+  **Not won back (one3's handover, 11.9):** dq0letwhich "2, menacing" 98% at 91 bytes (its sweep: 2 lags of 8; 91% as
+  built at one lag): a denizen's intent in the quiet after a question puts the world's things parts out of its swap area,
+  and the answer copies them in again (E3's slow path).
   **Next: step 3, doors as the first verbs through deed** (one-path.md 4.2): den_portal's routing and its wk save gone,
   unlock with no key one meaning for every actor. Guard: the reach tests, dq0answer, dq0handy, dq0packgrope, dq0rip,
   dq0hide, dq0onepath, dq0denportal, dq0pardoor, dq0parsave.
