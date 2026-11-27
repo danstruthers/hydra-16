@@ -22,7 +22,7 @@
 .include "hydra.inc"
             .include    "dq0hub_gw.inc"         ; (The headers' numbers: the build's, games/dq0/hubgen.js)
 
-            .export     gw_held
+            .export     gw_held, sw_slice
             .macpack    longbranch
 
 
@@ -34,6 +34,59 @@ GS_EN       = 4                                 ; (Its line's Enter: the UI's ui
 GS_T0       = 5
 
 .code
+
+; SW_SLICE: a background task's part copy between its slices (games/dq0/swap.inc's sw_slice, SWSLICE: rt1's,
+; 2026-11-27, the real paces' D17 windows bounded by design): it waits while the UI's line is in hand at the real
+; paces (tpr not 0, ui_cmd or ui_keys), as long as the one give-way holds (GW_HELD, its state the block's), asleep a
+; tick at a time on the task's doorbell; not while the task's busy (a request it's serving: the block's), nor once
+; the doorbell's rung during this copy (a request, an event: the ring given back for the task's loop, the copy on to
+; its end, the block's rung).  IN: r0 = the block: a struct gw (7), rung, busy, the hub's bank 0's U and $00, the
+; task (T_*: its doorbell the hub's sem[it]).  OUT: the hub's bank 0 in the window (the caller puts its own back).
+; Modifies .A, .X, .Y, r1-r3
+BANKREG     = $00                              ; (The task's RAM bank register)
+SB_RUNG     = 7
+SB_BUSY     = 8
+SB_U        = 9
+SB_X        = 10
+SB_SELF     = 11
+
+sw_slice:
+            ldy         #SB_RUNG                        ; Busy, or rung already: on
+            lda         (r0),y
+            iny
+            ora         (r0),y
+            bne         @on
+            ldy         #SB_U                           ; The hub's header in the window
+            lda         (r0),y
+            sta         $FFF1
+            iny
+            lda         (r0),y
+            sta         BANKREG
+            lda         HUB_WINDOW + HUBO_TPR           ; The real paces, a line in hand
+            ora         HUB_WINDOW + HUBO_TPR + 1
+            beq         @on
+            lda         HUB_WINDOW + HUBO_CMD
+            ora         HUB_WINDOW + HUBO_KEYS
+            beq         @on
+            stz         r1                              ; The one give-way (its state the block's, r0)
+            jsr         gw_held
+            tax
+            beq         @on
+            ldy         #SB_SELF                        ; Held: asleep a tick on the doorbell
+            lda         (r0),y
+            tax
+            lda         HUB_WINDOW + HUBO_SEM,x
+            pha
+            ldx         #1
+            jsr         SEM_WAIT
+            pla
+            bcs         sw_slice                        ; (The tick: look again)
+            jsr         SEM_RELEASE                     ; (Rung: given back, the copy on to its end)
+            ldy         #SB_RUNG
+            lda         #1
+            sta         (r0),y
+@on:
+            rts
 
 gw_held:
             lda         r1                              ; A look's rest awaited at the real paces: held (GW_REST)

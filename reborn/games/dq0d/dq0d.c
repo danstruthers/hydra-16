@@ -3338,6 +3338,8 @@ static unsigned char __fastcall__ route (unsigned char k)
 ** ticks for a command in hand, GW_KEYS while a line's keys go on, each line's own; 2026-11-19: the minds' own copy
 ** before, its command's hold 30 tenths of the game's clock).  1, held.  Asked by main each time round and by tend
 ** between its actors, the line looked at each time */
+extern unsigned char sw_busy;                   /* (<> 0: a request waits on the minds, or a scene, or the hub not yet
+                                                **   attached, the start's copies: swap.inc's sw_slice) */
 static unsigned char held (void)
 {
     hub_map (0);
@@ -4947,6 +4949,9 @@ int main (int argc, char* argv[])
                                                 **   copy in hand: part scene's) */
         }
         settle ();                              /* (Its intents the world's, as it goes on) */
+        sw_busy = hub_posted (&HUB->sway) | hub_posted (&HUB->dsave) | (HUB->scene != HUB->scene_d);   /* (Something
+                                                **   waits on the minds: a copy of theirs doesn't wait for the UI's
+                                                **   line, swap.inc's sw_slice; rt1's) */
         ++HUB->beat[T_DENIZENS];                /* (Round to its loop's top, settled: the world's lockstep's quiet waits
                                                 **   on that, not on its growing a stratum below; lock2's, D17's) */
         if (hub_posted (&HUB->dsave)) {         /* (The UI's asked for a save) */

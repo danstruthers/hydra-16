@@ -30,7 +30,7 @@
 
             HYX2_LIBRARY "dq0lib", "HEADER", "ROM"
             .export     rp_find
-            .import     at_find, ck_made, ck_at, ln_line, ln_pass, ln_portal, wk_row, wk_seed, wk_search, ac_row, gw_held
+            .import     at_find, ck_made, ck_at, ln_line, ln_pass, ln_portal, wk_row, wk_seed, wk_search, ac_row, gw_held, sw_slice
 
 .code
 .assert     * = $A030, lderror, "The dq0lib library's entry isn't right after its header"
@@ -54,6 +54,7 @@
             jmp         wk_search                           ; $A063: WK_SEARCH
             jmp         ac_row                              ; $A066: AC_ROW (table.s: the act table, games/dq0w/acts.h)
             jmp         gw_held                             ; $A069: GW_HELD (gw.s: the one give-way)
+            jmp         sw_slice                            ; $A06C: SW_SLICE (gw.s: a background copy's slices)
 
 BANKREG     = $00                                           ; The task's RAM bank register
 BUF         = $9FE0                                         ; MODINFO's answer (ME_SIZE bytes; then the entry looked
