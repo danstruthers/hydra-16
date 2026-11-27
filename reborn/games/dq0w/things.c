@@ -2688,6 +2688,10 @@ unsigned char s_take_first (void)
     hub_map (0);
     l = HUB->pc_lump & (PL_MORE | PL_ALL);     /* (Read first: item_at maps the store's bank) */
     if (!wlist || l || csum <= item_at (n)->qty || !which ()) {
+        if (l) {
+            return 0;                           /* ("Take all"'s next, a lump's: serve's as ever, the pack put on
+                                                **   before it walks over, the reach's: dq0packsteps') */
+        }
         for (i = n; item_at (i)->where == IW_ITEM; i = item_at (i)->x) {
         }                                       /* (On a surface: the surface's square, get's) */
         fetch (&rec, i);
