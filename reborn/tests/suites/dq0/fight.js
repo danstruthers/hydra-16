@@ -12,6 +12,7 @@ const {
 } = require('../../lib/dq0.js');
 const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder: their fixtures')
 const MID_MARK = '\u0104', NO_ROUND = 60e6, MID_GAP = 3e6;   // (dq0fightmid's: a line typed as the character's own blow is being worked, 3M cycles after the line before at least; none in 60M cycles, typed anyway)
+const RATS_MISS = [{ kind: 'ATTACK', actor: -1, faces: [] }, { kind: 'ATTACK', faces: [99, 99] }];   // (A scene's rig: the character's blows as keyed, every other's a marginal failure against the defender's, blocked or missed: a real-time fight's foe that can't fell the character, rt2's)
 const NO_ROUND_MID = 400e6;   // (dq0fightmid's own wait for a round, 2026-11-21, the coordinator's: its rat fights on, so a round comes; 60M let a line go with none met as the tasks' timing moved)
 const FIGHTMID = ['d', 'wait', 'go right', 'inventory', MID_MARK + 'look', MID_MARK + 'wait', MID_MARK + 'inventory', MID_MARK + 'go left'];   // (dq0fightmid's lines: dq0fightcmd's way to the rats, a rat engaged as inventory's typed, then lines typed mid-round: a look and what's carried told at once, the fight going on; a wait and a step held till its round's out, the fight stopped for them, and taken up again as the rat bites)
 const FELLED = ['d', 'wait', 'go right', 'inventory', MID_MARK + 'look', MID_MARK + 'look', MID_MARK + 'look', MID_MARK + 'wait', MID_MARK + 'go left'];   // (dq0felled's: dq0fightmid's way to the rats, a rat engaged and hurt as inventory's typed, then lines typed mid-round, a blow felling it as one waits)
@@ -1052,13 +1053,17 @@ module.exports = {
           held.push({ line, names });
         };
         dq0Scene(m, [{ g: 1, line: 'throw the dagger at the closest rat', n: 1, call: put(2, 1) }, { g: 1, line: 'wait', n: 1, call: look('g1') },
-          { g: 2, line: 'look', n: 1, call: unbelt }, { g: 2, line: 'throw the dagger at the closest rat', n: 1, call: put(1, 0), name: 'giant rat', senseless: 3000 },
+          { g: 2, line: 'look', n: 1, call: unbelt }, { g: 2, line: 'throw the dagger at the closest rat', n: 1, call: put(1, 0), name: 'giant rat', senseless: 3000,
+            rig: [{ kind: 'ATTACK', actor: -1, uses: 1, faces: [1, 99] }, { kind: 'WORLD', a: 'WD_SHOT', faces: [100, 4] }, ...RATS_MISS] },   // (Its first throw a miss too, the second's way, rt2's: as keyed it killed the rat at one lag, none left for the second)
           { g: 2, line: 'i', n: 1, call: look('g2') }, { g: 2, line: 'look', n: 2, call: near },
           { g: 2, line: 'throw the dagger at the closest rat', n: 2, rig: [{ kind: 'ATTACK', actor: -1, uses: 1, faces: [1, 99] },
-            { kind: 'WORLD', a: 'WD_SHOT', faces: [100, 4] }] }]);   // (The second throw a miss, as the playtest's, lock2's: dice2's
+            { kind: 'WORLD', a: 'WD_SHOT', faces: [100, 4] }, ...RATS_MISS] }]);   // (The second throw a miss, as the playtest's, lock2's: dice2's
         //   rig in the missile's own order (its aspect's d6 first, then the throw's d100, 99: a marginal failure, the rat senseless, no
         //   defence), its fall the world's WD_SHOT dice (a stray's test passed by, if one's beside the mark, then four squares on past
-        //   it): the dagger lying off where it fell, gone over to.  At the normal pace a hit came as the tasks' timing had its dice)
+        //   it): the dagger lying off where it fell, gone over to.  At the normal pace a hit came as the tasks' timing had its dice.
+        //   The rats come round from their scene's black-out by their shock rolls (B3), at the real pace's moment: one that closed
+        //   felled the character at 37 bytes at rt1 (its bites as keyed, "You're in shock" as the dagger was held again), so their
+        //   bites in the second game miss (RATS_MISS, rt2's), the character's own blows as keyed)
       },
       expect: ['% echo $status'],
       check(m, out) {
@@ -2169,16 +2174,20 @@ module.exports = {
       name: 'dq0fightmid', near: ['fight', 'denizens'], what: "Dingus Quest Zero's commands typed in the middle of the character's own round (the coordinator's, start2, 2026-11-20: a line typed as the character fights on is held till the round's blow is struck, the blow's referee test then worked in the background, 830,000 cycles in start1's trace, a D17 risk the suite didn't reach): dq0fightcmd's rats at seed 5, one put before the character, hostile and fighting it (dq0Poke's engage, as inventory's typed); then look, wait, inventory and go left (the fight taken up again after the wait as the rat bites), each typed (3M cycles after the line before at least, no prompt waited for: the fight goes on) as the world's referee slot holds the character's own blow (RS_ATTACK, the character striking, not yet answered), each one's first letter within the user's 720,000 cycles (D17), at the normal pace, the menacing pace and as played (dq0Paces)",
       init: 't_rc', cycles: 3000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['echo att sta 99 >> /ram/c.hm', 'echo att wil 99 >> /ram/c.hm', 'echo b115200 >/dev/serctl',
-        'dq0 -p n -s 5 -c /ram/c.hm -k sword -T', ...FIGHTMID, 'quit', ...dq0Paces('dq0 -p n -s 5 -c /ram/c.hm -k sword -T', FIGHTMID), 'echo $status'] })).split('\u0101' + MID_MARK).join(MID_MARK) },   // (A line typed mid-round: not after a prompt, the fight going on)
+        'dq0 -p n -s 5 -c /ram/c.hm -k sword -T', ...FIGHTMID, 'quit', ...dq0Paces('dq0 -p n -s 5 -c /ram/c.hm -k sword -T', FIGHTMID), 'echo $status'] })).split('\u0101' + MID_MARK).join(MID_MARK).split('\u0101quit\r').join(MID_MARK + 'quit\r') },   // (A line typed mid-round: not after a prompt, the fight going on.  Each game's quit too, rt2's: the rat's bites rigged to miss, no black-out ends its fight, no prompt comes)
       start(m) {
         this.timer = dq0Timer(m);
         dq0Asks(m, [3]);
         dq0Scene(m, [...[1, 2, 3].map(g => ({ g, line: 'inventory', n: 1, k: 0, beside: 'face', engage: true })),   // (A rat put before the character, hostile and fighting it)
-          ...[1, 2, 3].map(g => ({ g, line: 'inventory', n: 1, rig: [{ kind: 'ATTACK', actor: -1, faces: [99] }] }))]);   // (Each game's blows rigged,
+          ...[1, 2, 3].map(g => ({ g, line: 'inventory', n: 1, rig: [{ kind: 'ATTACK', actor: -1, faces: [99] }, { kind: 'ATTACK', faces: [99, 99] }] }))]);   // (Each game's blows rigged,
                                                 //   dice2: each a marginal failure, no wound, the rat fighting on through the
                                                 //   lines.  The menacing game's first felled it, a gash; the normal game's too as
                                                 //   built (lock2's, 2026-11-25): a real pace's blow falls at the tasks' timing,
-                                                //   its dice keyed by its moment, so the layout chose whether a round was met)
+                                                //   its dice keyed by its moment, so the layout chose whether a round was met.
+                                                //   The rat's bites too (rt2's): its marginal failure against the character's
+                                                //   (blocked, or missed), no wound; its bites as keyed felled the character
+                                                //   mid-game as built at rt1 (some 20 wounds a game in every layout, the round
+                                                //   of the black-out the tasks' timing's), the lines after it never typed)
         // (Each line marked MID_MARK typed only as the world's referee slot holds the character's own blow: posted, not yet
         // answered; or, none come in NO_ROUND_MID cycles, typed anyway and said so)
         const H = require(path.join(TESTS, '..', 'games', 'dq0', 'hubgen.js')).load(), a = m.acia, tick = a.tick, self = this;
@@ -2204,7 +2213,8 @@ module.exports = {
       check(m, out) {
         const f = [], notes = this.notes = [], lines = FIGHTMID.map(l => l.replace(MID_MARK, ''));
         const missed = this.mids.filter(x => !x.round);
-        if (this.mids.length !== 3 * FIGHTMID.filter(l => l[0] === MID_MARK).length) f.push(this.mids.length + ' lines typed mid-round, not ' + 3 * FIGHTMID.filter(l => l[0] === MID_MARK).length);
+        const nmid = 3 * (FIGHTMID.filter(l => l[0] === MID_MARK).length + 1);   // (And each game's quit, typed mid-round too)
+        if (this.mids.length !== nmid) f.push(this.mids.length + ' lines typed mid-round, not ' + nmid);
         if (missed.length) f.push(missed.length + ' line(s) typed with no blow of the character\'s under way (' + missed.map(x => x.line).join(', ') + '): no round met');
         dq0HeldPaces(this, f, notes, this.timer, [0, 1, 2], lines.map(l => ({ line: l, want: '*' })));
         return f;
