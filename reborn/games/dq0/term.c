@@ -17,6 +17,7 @@
 #include <unistd.h>
 #include <hydra.h>
 #include "dq0.h"
+#include "hub.h"
 
 unsigned char tw, th;                           /* The screen */
 unsigned char t_ready;                          /* The character can act: the line typed's prompt "> " (else "  ") */
@@ -37,6 +38,10 @@ char queue[QMAX];                               /* Lines entered and not yet tak
 unsigned qlen;                                  /*   (parts.c's too), so many bytes of them */
 char t_last[INMAX + 1];                         /* The last line entered (cursor up brings it back; "again" runs it
                                                 **   again: hself.c's again_go), but one that says "again" */
+unsigned char t_parts;                          /* (The parts parts_in queued for the line: parts.c's) */
+static unsigned char t_owed;                    /* The queue's last parts whose lines are told as they're taken, the turns
+                                                **   pace's (their words the UI bank's echo_q: t_enter's, echo_due's) */
+static char taken[INMAX + 1];                   /* (The line t_line took; a line's words told as it's taken, echo_due's) */
 
 /* ---- Output */
 
@@ -588,8 +593,11 @@ void t_done (void)
 }
 
 /* A line entered: into the story as the player typed it, then queued for t_line, a line for each of its parts
-** (parts.c's: "north then east"; no room: the line stays on the line typed, and Enter must be pressed again) */
+** (parts.c's: "north then east"; no room: the line stays on the line typed, and Enter must be pressed again).  At
+** the turns pace into the story as it's taken (t_enter's, echo_due's) */
 unsigned char said_again (void);                /* (Overlay 16's: its stub) */
+void __fastcall__ t_enter (unsigned char ag);   /* (Overlay 16's: its stub) */
+void echo_due (void);                           /* (Overlay 16's: its stub) */
 static void enter (void)
 {
     unsigned char ag = 0;
@@ -600,18 +608,47 @@ static void enter (void)
                                                 **   if it may, a line's time as it was) */
         strcpy (t_last, inl);
         if (aliases_n && alias_hit (inl)) {
-            alias_expand ();                    /* (A shortcut's word first: its line, the rest after it) */
+            alias_expand ();                    /* (A shortcut's word first: its line, the rest after it: from the main
+                                                **   RAM, the part mapping the hub) */
         }
     }
-    if (!parts_in (PO_LINE)) {
+    t_enter (ag);
+}
+
+/* (enter's, its line queued: overlay 16's, the main RAM's room.)  At the real paces its words into the story at once.
+** At the turns pace they're kept (the UI bank's echo_q, its parts' count with them: t_owed the queue's last parts
+** whose lines' words are kept so) and told as it's taken (echo_due's): where it comes in the story the game's, not
+** how fast it was typed (WORLD-MODEL.md's Ti4; a line typed ahead of one a test's scene held, its echo before the
+** other's "Time passes." or after it by the tasks' timing, dq0handy's games parted by the layout: rt2's).  No room
+** there, as none in the queue: the line left as typed */
+#pragma code-name (push, "OV16CODE")
+#pragma rodata-name (push, "OV16RODATA")
+void __fastcall__ o_t_enter (unsigned char ag)
+{
+    const char* w = inn && !ag ? t_last : inl;
+    unsigned len = 0, n = strlen (w) + 2;
+    unsigned char o = pace == PACE_TURNS;
+
+    if (o && t_owed) {
+        hub_mem (UI_BANK, &len, &UIREC->echo_len, 2);
+    }
+    if ((o && len + n > ECHO_Q) || !parts_in (PO_LINE)) {
         if (inn && !ag) {
             strcpy (inl, t_last);               /* (The line as it was typed, left there) */
         }
         return;
     }
-    blank ();
-    say ("> ");
-    say (inn && !ag ? t_last : inl);
+    if (o) {
+        hub_mem (UI_BANK, UIREC->echo_q + len, &t_parts, 1);
+        hub_mem (UI_BANK, UIREC->echo_q + len + 1, w, n - 1);
+        len += n;
+        hub_mem (UI_BANK, &UIREC->echo_len, &len, 2);
+        t_owed += t_parts;
+    } else {
+        blank ();
+        say ("> ");
+        say (w);
+    }
     inn = 0;
     inl[0] = 0;
     shown = 0;                                  /* (The line typed drawn again by t_done, once the command's done:
@@ -621,6 +658,41 @@ static void enter (void)
     t_flush ();                                 /* (Out at once: the answer's words, when they come, the first out) */
     soon = 2;
 }
+
+/* A line about to be taken (t_line's, t_owed some): the oldest kept line's words told, if its first part's the
+** queue's first (the queue's parts past t_owed's none); a kept line whose parts are gone from it (let go, parts.c's:
+** a list's rest, a line that breaks off typed after it) let go untold */
+void o_echo_due (void)
+{
+    unsigned i, len, n, m;
+    unsigned char e = 0, k;
+
+    for (i = 0; i < qlen; ++i) {
+        e += !queue[i];
+    }
+    while (t_owed && t_owed >= e) {
+        hub_mem (UI_BANK, &len, &UIREC->echo_len, 2);
+        hub_mem (UI_BANK, &k, UIREC->echo_q, 1);
+        hub_mem (UI_BANK, taken, UIREC->echo_q + 1, INMAX + 1);
+        n = strlen (taken) + 2;
+        if (t_owed == e) {
+            blank ();
+            say ("> ");
+            say (taken);
+            t_flush ();
+        }
+        t_owed = k < t_owed ? t_owed - k : 0;
+        len = len > n ? len - n : 0;
+        for (i = 0; i < len; i += m) {          /* (The rest moved down, through taken) */
+            m = len - i > INMAX + 1 ? INMAX + 1 : len - i;
+            hub_mem (UI_BANK, taken, UIREC->echo_q + n + i, m);
+            hub_mem (UI_BANK, UIREC->echo_q + i, taken, m);
+        }
+        hub_mem (UI_BANK, &UIREC->echo_len, &len, 2);
+    }
+}
+#pragma code-name (pop)
+#pragma rodata-name (pop)
 
 void __fastcall__ t_key (unsigned char k)
 {
@@ -665,11 +737,13 @@ const char* t_next (void)
 
 char* t_line (void)
 {
-    static char taken[INMAX + 1];
     unsigned n;
 
     if (!qlen) {
         return 0;
+    }
+    if (t_owed) {
+        echo_due ();                            /* (Its words told as it's taken, the turns pace's: t_enter's) */
     }
     n = strlen (queue) + 1;                     /* (The first line, out of the queue) */
     memcpy (taken, queue, n);

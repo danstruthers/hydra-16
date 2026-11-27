@@ -132,6 +132,8 @@ struct tjournal {
 ** comes (words.c's, overlay 2: look (16)) */
 #define NTRAILS         3
 #define TR_TEXT         400
+#define ECHO_Q          320                     /* (The lines entered at the turns pace not yet taken, their words: struct
+                                                **   uirec's echo_q, more than the queue's QMAX holds of their parts) */
 struct trail {
     char            name[12];                   /* Its kind's name ("": the character's own) */
     char            what[24];                   /* Its marks' words ("small clawed feet"), or its scent's ("a musky
@@ -2066,6 +2068,11 @@ struct uirec {
     struct dkeep    dkept[NACTORS];             /* The actors' long tasks kept with a game carried on, each till its
                                                 **   actor comes again (the world's: world.dat's, wgame.c's world_back;
                                                 **   wlimbs.c's den_enter; one2's) */
+    unsigned        echo_len;                   /* The lines entered at the turns pace, each told as it's taken (term.c's
+                                                **   echo_owe, Ti4: its place in the story the game's, not the keys'):
+                                                **   so many bytes of echo_q, */
+    char            echo_q[ECHO_Q];             /*   each line's parts in the queue (a byte), then its words as typed,
+                                                **   a 0 after them; the oldest first */
 };
 #define WN_STOW         0x80                    /* (which_n's: a stow's where, lower-case letters; */
 #define WN_PLACE        0x20                    /* (choose.c's, of doors and openings: each which_w a few words, its

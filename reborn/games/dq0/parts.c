@@ -276,6 +276,10 @@ unsigned char __fastcall__ o_parts_in (unsigned char op)
         qafter = qlen;                          /* (No list: nothing's let go) */
         lnp = 0;
     }
+    for (t_parts = 0; qwas < qlen; ++qwas) {
+        t_parts += !queue[qwas];                /* (Its parts, counted: term.c's t_enter, its words told as it's taken at
+                                                **   the turns pace) */
+    }
     return 1;
 }
 
