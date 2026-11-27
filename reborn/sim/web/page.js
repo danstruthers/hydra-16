@@ -23,7 +23,7 @@ const CLOCK = 3.579545e6;
 
 // ---- The setup, kept
 
-const DEFAULTS = { vera: true, smc: false, rtc: true, modules: 3, size: '80x24', speed: '1' };   // (modules: sim/lib/machine.js's DEFAULT_MODULES, the board's)
+const DEFAULTS = { vera: true, smc: false, rtc: true, modules: 3, fmStraight: false, size: '80x24', speed: '1' };   // (modules: sim/lib/machine.js's DEFAULT_MODULES, the board's)
 const store = {
   get: () => { try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('hydra16.setup') || '{}')); } catch (e) { return Object.assign({}, DEFAULTS); } },
   set: s => { try { localStorage.setItem('hydra16.setup', JSON.stringify(s)); } catch (e) { /* (Not kept: a private window) */ } },
@@ -97,7 +97,7 @@ async function power() {
   term.reset();
   halted = '';
   worker.postMessage({ type: 'boot', bios: images.bios.slice(0), prom: images.prom.slice(0), cards: c,
-    opt: { vera: setup.vera, smc: setup.smc, rtc: setup.rtc, modules: +setup.modules } }, Object.values(c));
+    opt: { vera: setup.vera, smc: setup.smc, rtc: setup.rtc, modules: +setup.modules, fmStraight: setup.fmStraight } }, Object.values(c));
   worker.postMessage({ type: 'speed', x: +setup.speed });
   $('screenbox').hidden = !setup.vera;
   $('kstate').textContent = setup.vera && setup.smc ? 'click the screen for its keyboard and mouse' : '';
@@ -420,6 +420,7 @@ function showCards() {
 }
 $('setup').addEventListener('click', async () => {
   $('o-vera').checked = setup.vera; $('o-smc').checked = setup.smc; $('o-rtc').checked = setup.rtc; $('o-modules').value = String(setup.modules);
+  $('o-fmstraight').checked = setup.fmStraight;
   await syncCards();
   showCards();
   dlg.showModal();
@@ -461,7 +462,8 @@ $('cardfile').addEventListener('change', async e => {
 });
 dlg.addEventListener('close', () => {
   if (dlg.returnValue !== 'apply') return;
-  Object.assign(setup, { vera: $('o-vera').checked, smc: $('o-smc').checked, rtc: $('o-rtc').checked, modules: +$('o-modules').value });
+  Object.assign(setup, { vera: $('o-vera').checked, smc: $('o-smc').checked, rtc: $('o-rtc').checked, modules: +$('o-modules').value,
+    fmStraight: $('o-fmstraight').checked });
   store.set(setup);
   power();
   term.focus();

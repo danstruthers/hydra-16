@@ -66,6 +66,8 @@
 //                       in a browser, at http://localhost:PORT (8016; --view's page, if there's one), its Sound
 //                       button to hear it, some 0.15 s behind; in time at --speed 1
 //   --wav FILE          the sound into FILE (48,000 stereo 16-bit samples a second), as the Hydra's time passes
+//   --fm-straight       a board with the YM2151's left and right straight (the chip's left to the left speaker), not
+//                       V1.8D's, which crosses them (sim/lib/ym2151.js; the sound driver's fmswap off is for it)
 // From Node: boot(opt) gives the machine (opt.root: the system's folder, whose bin/ it boots; the base's by default);
 // labels() the kernel's labels; state(m) each task's state; main(argv, { root, createPcHost }) is the command.
 'use strict';
@@ -444,6 +446,7 @@ function main(argv, env = {}) {
     else if (a === '--view') opt.view = /^\d+$/.test(argv[i + 1] || '') ? +next() : 8016;
     else if (a === '--sound') { opt.sound = true; opt.soundPort = /^\d+$/.test(argv[i + 1] || '') ? +next() : 8016; }
     else if (a === '--wav') { opt.sound = true; opt.wav = next(); }
+    else if (a === '--fm-straight') opt.fmStraight = true;
     else if (a === '--watch' || a === '--watch-read') {
       const w = watchSpec(next() || '');
       if (!w) { console.error(a + ': ADDR[:T] ($0000-$7FFF)?'); process.exit(2); }
