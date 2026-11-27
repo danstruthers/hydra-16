@@ -4,7 +4,7 @@
 <rect class="passive" x="3.88" y="58.52" width="7.10" height="3.00"><title>C1 .1uF</title></rect>
 <rect class="conn" x="2.09" y="6.65" width="39.15" height="6.15"><title>J3 E  D  C  B  A  9  8   7  6  5  4  3  2  1  0</title></rect>
 <rect class="ic" x="23.91" y="17.01" width="18.35" height="41.30"><title>IC3 HM628512LP-7</title></rect>
-<rect class="ic" x="53.10" y="5.84" width="20.85" height="9.80"><title>U1 74HC139</title></rect>
+<rect class="ic" x="53.10" y="5.84" width="20.85" height="9.80"><title>U1 74F139</title></rect>
 <rect class="ic" x="44.74" y="17.01" width="18.35" height="41.30"><title>IC2 HM628512LP-7</title></rect>
 <rect class="conn" x="2.08" y="1.34" width="82.35" height="3.60"><title>J1 Conn_01x32</title></rect>
 <rect class="passive" x="24.46" y="58.62" width="7.10" height="3.00"><title>C5 .1uF</title></rect>

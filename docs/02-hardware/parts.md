@@ -231,7 +231,7 @@ versions of the card:
 
 | Qty | Part | Package | Socket | References |
 | --: | :--- | :------ | :----- | :--------- |
-| 1 | 74LS139 | DIP-16 |  | U1 |
+| 1 | 74F139 | DIP-16 |  | U1 |
 | 4 | HM628512LP-7 | DIP-32 | DIP-32 (0.6") | IC1-IC4 |
 
 **Capacitors**
@@ -269,7 +269,7 @@ versions of the card:
 
 | Qty | Part | Package | Socket | References |
 | --: | :--- | :------ | :----- | :--------- |
-| 1 | 74LS139 | DIP-16 |  | U1 |
+| 1 | 74F139 | DIP-16 |  | U1 |
 | 8 | HM628512LFP-7 | SOIC127P1414X300-32N |  | IC1-IC8 |
 
 **Capacitors**
