@@ -5719,7 +5719,7 @@ Built-in functions: a random whole number; and the numbers made to repeat.
 : A whole number, 1 or more. It may be as large as any integer.
 
 *s*
-: A whole number, 0 or more (past 32767, 32767).
+: A whole number, 0 to 32767. A number past 32767, or below 0, is an error.
 
 #### Result
 
@@ -5736,7 +5736,7 @@ and the ticks again, as hylang does when it starts.
 |---|---|
 | `'random' expects a number above 0` | *n* is 0 or negative |
 | `'random' expects an integer` | *n* is not a whole number |
-| `'random-seed' expects a whole number, 0 or more` | *s* is negative or not a whole number |
+| `'random-seed' expects a whole number, 0 to 32767` | *s* is negative, past 32767, or not a whole number |
 
 #### Example
 

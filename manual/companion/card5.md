@@ -36,7 +36,7 @@ with `hylang file.hl`.
 | `(rem a b)`, `(quot a b)` | The same, rounded toward zero, for whole numbers |
 | `(sqrt x)`, `(pow x y)`, `(abs x)` | |
 | `(to-fixed x 2)`, `(truncate x)`, `(round x)` | A decimal to 2 places; the whole part; the nearest whole number |
-| `(random n)`, `(random-seed s)` | A whole number from 0 to *n* − 1, by chance; the same ones again after the same seed |
+| `(random n)`, `(random-seed s)` | A whole number from 0 to *n* − 1, by chance; the same ones again after the same seed (0 to 32767) |
 | `(== a b)` `(!= a b)` `(< a b)` `(> a b)` `(<= a b)` `(>= a b)` | `T` or `NIL` |
 | `(and a b)` `(or a b)` `(not a)` | |
 
