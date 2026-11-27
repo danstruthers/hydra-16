@@ -57,7 +57,7 @@ Both are built on the same serial layer (`base/lib/serial.inc`: the rates, the s
 | File | `ser` | `cons` | What it is |
 | :--- | :---: | :----: | :--------- |
 | `cons` | yes | yes | The console: a read gets a line (or keys, raw), a write goes to the terminal |
-| `consctl` | yes | yes | Its mode: `rawon`, `rawoff`, `group`; `cons` adds the key modes, scrolling, the terminals, the size |
+| `consctl` | yes | yes | Its mode: `rawon`, `rawoff`, `group`; `cons` adds the key modes, scrolling, the terminals, the size, `wake` |
 | `ser` | yes | yes | The serial port, raw: bytes in and out as they are |
 | `serctl` | yes | yes | The rate: `b300` ... `b115200`, and reads as it; `cons` adds the flow control, `x1`, `x0`, and reads with it and the counts (above) |
 | `wctl` | | yes | The windows: new ones, which is shown, their chrome, layouts, the keys |
@@ -106,6 +106,17 @@ open while it wants raw keys.  `rawoff` turns it off.
   keypad, VT52).  For programs that parse them themselves.
 * **`keys mods`**: as `hydra`, plus a key the terminal sent with modifiers as `KEY_MOD`, the modifiers (1 Shift, 2 Alt,
   4 Ctrl), then the key.
+
+### Woken by a key
+
+A program that sleeps on a semaphore between its jobs (`SEM_WAIT`, a doorbell with a timeout) can have the window's
+keys ring it: **`wake` *n*** to `consctl` makes `cons` release semaphore *n* (`SEM_RELEASE`) when keys come into the
+window's queue, once for the keys it hands out at a time (none for keys the window's reader has already taken).  The
+program wakes as a key comes, as it would for any other ring, and needn't look for keys every so often (a read with
+`HY_O_NONBLOCK` each nap: a call of the console's a time).  Meanwhile the console's interrupt asks for a task switch
+when a key comes in, so the keys are handed out at once, not at the next tick.  **`wake off`** stops it; like raw mode,
+it lasts until the last fd open on `consctl` closes.  It works in either mode; a game's UI uses it (Dingus Quest Zero:
+a line's first key seen as it's typed).
 
 The window's screen answers a program's queries into its keys, as a VT100 does (where the cursor is, what the terminal
 is, its size: `CSI 18 t`).  With **`?1000`** set (and `?1006`), the mouse's presses and releases come as xterm's reports

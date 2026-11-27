@@ -2778,7 +2778,7 @@ Nothing, but the carry: C = 0 for success.
 
 #### Description
 
-`SEM_ACQUIRE` with a time limit: take one of a semaphore's count; if there's none, wait (using no CPU) till `SEM_RELEASE` gives one back or the ticks have passed, whichever comes first. A doorbell with a timeout: a task with work of its own to do every so often (a clock to keep) sleeps on its semaphore, and is woken at once when it's rung.
+`SEM_ACQUIRE` with a time limit: take one of a semaphore's count; if there's none, wait (using no CPU) till `SEM_RELEASE` gives one back or the ticks have passed, whichever comes first. A doorbell with a timeout: a task with work of its own to do every so often (a clock to keep) sleeps on its semaphore, and is woken at once when it's rung. A window's keys can ring it too (consctl's wake: the console releases it as keys come).
 
 #### Errors
 

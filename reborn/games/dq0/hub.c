@@ -111,10 +111,13 @@ void __fastcall__ hub_back (unsigned w)
 #ifndef HUB_ATTACHED
 #pragma code-name (push, "SW_start_end_CODE")   /* (The UI's part start_end, the start's and the end's) */
 #pragma rodata-name (push, "SW_start_end_RODATA")
+void __fastcall__ consctl (const char* what);   /* (main.c's, overlay 13's) */
+static const char wake_w[] = "wake ";
 int __fastcall__ hub_create (unsigned char banks)
 {
     int s = hy_seg_create (banks);
     unsigned char t;
+    char w[8];
 
     if (s < 0) {
         return -1;
@@ -146,6 +149,13 @@ int __fastcall__ hub_create (unsigned char banks)
     HUB->task[T_UI] = hy_task ();
     HUB->cq.bank = CMD_BANK;                    /* (Where the command parser finds the commands' text) */
     self = T_UI;
+    utoa (HUB->sem[T_UI], strcpy (w, wake_w) + 5, 10);
+    consctl (w);                                /* (The window's keys ring the UI's doorbell, the console's wake: a key
+                                                **   seen as it comes, its holds begun with it, not at the nap's end, a
+                                                **   one-key line's Enter not up to 4 ticks late; the console asks a task
+                                                **   switch for it, so a few thousand cycles, not a tick: rt1's,
+                                                **   2026-11-27) */
+    hub_map (0);
     return 0;
 }
 #pragma code-name (pop)
