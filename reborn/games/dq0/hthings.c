@@ -27,6 +27,16 @@ void s_handled (void)
     to_hand ();
 }
 
+/* A thing handled's answer told (r its result, its words the things'): s_handle's, and its kept request's end
+** (main.c's s_kept_end, through things_do's 0x8000): the one telling of it */
+void __fastcall__ handle_told (unsigned char r)
+{
+    msg (tt ());
+    if (r == IR_OK) {
+        handled ();
+    }
+}
+
 /* A thing handled (held, stowed, put in or on another, taken from it, worn, taken off, lit, put out), by its name
 ** (and the other's: y, on 1 for on it): the things' words of it said */
 void __fastcall__ s_handle (unsigned char op, const char* x, const char* y, unsigned char on)
@@ -40,10 +50,7 @@ void __fastcall__ s_handle (unsigned char op, const char* x, const char* y, unsi
         return;                                 /* (Out of reach: walked over to it first, then again; stowed: where,
                                                 **   asked) */
     }
-    msg (tt ());
-    if (HUB->ireq.result == IR_OK) {
-        handled ();
-    }
+    handle_told (HUB->ireq.result);
 }
 
 /* A thing put in another, or let fall in it ("drop the dagger into the well", "down the shaft", 2026-11-06; "throw
@@ -66,18 +73,11 @@ static void do_take (void)
     }
 }
 
-/* H_DROP: a thing put down */
-static void do_drop (void)
+/* A drop's answer told (r its result): do_drop's, and its kept request's end (main.c's s_kept_end, through things_do's
+** 0x8000): the one telling */
+void __fastcall__ drop_told (unsigned char r)
 {
-    unsigned char d, pa;
-
-    if (cmd.other.word[0] || cmd.prep == PR_IN) {
-        put_in ();
-        return;
-    }
-    if (!cmd.obj.word[0]) {
-        unknown (U_WHAT);
-    } else if ((pa = things (IO_DROP | IO_STEPS | IO_GO, cmd.obj.word)) == IR_OK) {
+    if (r == IR_OK) {
         if (*tt ()) {
             msg (lb);                           /* (By the count: "You put down two sacks.", the world's) */
         } else if (worded != 4) {               /* ("You put down the torch." said already, its first words: sway.c's) */
@@ -85,18 +85,46 @@ static void do_drop (void)
         }
         handled ();                             /* (Its time the world's: let fall, HOUSE.md's reach; its reach owed
                                                 **   for one got out first) */
-    } else if (pa == IR_NO) {
+    } else if (r == IR_NO) {
         msg (tt ());                            /* (Why not: in a thing closed) */
-    } else if (pa != IR_GONE) {                 /* (The one path for things: several, which asked) */
+    } else if (r != IR_GONE) {                  /* (The one path for things: several, which asked) */
         say_no (A_HAVE_NO, cmd.obj.word);
+    }
+}
+
+/* H_DROP: a thing put down */
+static void do_drop (void)
+{
+    if (cmd.other.word[0] || cmd.prep == PR_IN) {
+        put_in ();
+        return;
+    }
+    if (!cmd.obj.word[0]) {
+        unknown (U_WHAT);
+    } else {
+        drop_told (things (IO_DROP | IO_STEPS | IO_GO, cmd.obj.word));
     }
 }
 
 void __fastcall__ things_use (unsigned char h);    /* (Part thing_verbs's, below: use, push, pull, touch, taste) */
 
-/* The things' verbs, by their handler's number (H_TAKE ... H_TASTE) */
+/* The things' verbs, by their handler's number (H_TAKE ... H_TASTE); or, h | 0x8000, a kept request's answer told as
+** its end came (main.c's s_kept_end: its kind IO_GET, IO_DROP or a thing handled's, | its result times 256), by the
+** handler's own telling: no stub of its own, the UI's main RAM's room */
 void __fastcall__ s_things_do (unsigned h)
 {
+    unsigned char r = h >> 8 & 0x7F;
+
+    if (h & 0x8000) {
+        if ((unsigned char) h == IO_GET) {
+            take_told (r);
+        } else if ((unsigned char) h == IO_DROP) {
+            drop_told (r);
+        } else {
+            handle_told (r);
+        }
+        return;
+    }
     if ((unsigned char) h >= H_USE && (unsigned char) h <= H_TASTE) {
         things_use ((unsigned char) h);         /* (The verbs plan's B4: part thing_verbs's, part commands full) */
         return;
@@ -439,6 +467,17 @@ static void __fastcall__ worked_told (unsigned char a)
     }
 }
 
+/* A look into a thing told (a its result, its words in lb): H_LOOK_IN's, and its kept request's end (main.c's
+** s_kept_end, things_work's h | 0xA0): the one telling */
+static void __fastcall__ inside_told (unsigned char a)
+{
+    if (a == IR_NONE) {
+        say_no (A_SEE_NO, cmd.obj.word);
+    } else if (a == IR_OK) {                    /* (IR_NO: a step of the reach first, part reach_steps's) */
+        msg (lb);                               /* (A look's three seconds the world's, spent as it answered) */
+    }
+}
+
 /* The things' timed works, by their handler's number h (H_FILL ... H_HIDDEN): 1 carried out; 0, H_SHUT's: none that
 ** closes of that name, a door's work then (hplaces.c's H_DOOR).  The verb the command's */
 unsigned char __fastcall__ o_things_work (unsigned char h)
@@ -447,8 +486,12 @@ unsigned char __fastcall__ o_things_work (unsigned char h)
     unsigned char action = cmd.action;
 
     if (h & 0x80) {
-        worked_told ((h & 0x3F) | (h & 0x40 ? 0x80 : 0));   /* (Its request told as its end came, h its result, | 0x40 its
-                                                **   end: main.c's s_kept_end) */
+        if (h & 0x20) {
+            inside_told (h & 0x1F);             /* (A look into a thing's, its request told as its end came) */
+        } else {
+            worked_told ((h & 0x1F) | (h & 0x40 ? 0x80 : 0));   /* (Its request told as its end came, h its result,
+                                                **   | 0x40 its end: main.c's s_kept_end) */
+        }
         return 1;
     }
 
@@ -469,14 +512,9 @@ unsigned char __fastcall__ o_things_work (unsigned char h)
             look_ov (VB_OBSERVE_THROUGH);       /* (The window put back as it was: this overlay's, returned to) */
             break;
         }
-        action = othings (IO_INSIDE | IO_STEPS | IO_GO, cmd.obj.word, nil, cmd.prep == PR_ON ? 4 : 0);   /* (The one
-                                                **   path for things: out of reach, walked over to first, then again;
-                                                **   "look on the chest", 4: its lid's top, step 6b's) */
-        if (action == IR_NONE) {
-            say_no (A_SEE_NO, cmd.obj.word);
-        } else if (action == IR_OK) {           /* (IR_NO: a step of the reach first, part reach_steps's) */
-            msg (lb);                           /* (A look's three seconds the world's, spent as it answered) */
-        }
+        inside_told (othings (IO_INSIDE | IO_STEPS | IO_GO, cmd.obj.word, nil, cmd.prep == PR_ON ? 4 : 0));   /* (The
+                                                **   one path for things: out of reach, walked over to first, then
+                                                **   again; "look on the chest", 4: its lid's top, step 6b's) */
         break;
     case H_TIE:                                 /* (A rope's: the things', wrope.c's, IO_HIDE's shape; a sack's tie, as it's
                                                 **   opened or closed.  Tied to a pillar, a window's bars, said by its kind

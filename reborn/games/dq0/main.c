@@ -1712,12 +1712,17 @@ static const char hw_said[] =               /* (By HW_*, one after another: a ta
     "\n%s leaps out of hiding!\0" "\nYou strike from hiding.\0" "\nYou're hidden already.\0"
     "\nNot with a light on you: it gives you away.\0" "\n%s is watching you: you can't hide from %s now.\0"
     "\nThere's nothing here to hide behind, and the light's too good.";
+void __fastcall__ hide_told (unsigned char d);
 unsigned char __fastcall__ s_hide (const char* w)
 {
     unsigned char d, n;
     char t[16], tn[20];
     const char* s;
 
+    if ((unsigned) w >> 8 == 1) {
+        hide_told ((unsigned char) w);          /* (A kept request's answer told, s_kept_end's: hide_told's) */
+        return 0;
+    }
     if ((unsigned) w <= (unsigned) HD_UP) {     /* (A rope's or a grapple's word; thrown up, at no mark: wrope.c's work, words.c's) */
         n = (unsigned) w;
         w = cmd.obj.word;
@@ -1770,7 +1775,7 @@ again:  HUB->ireq.to = 0;
         if ((d = things (IO_HIDE | IO_STEPS | IO_GO, w)) == IR_NONE) {
             ipart = IO_PART;                    /* (Taken up as the hide's step: its time the hide's) */
             if ((d = things (IO_GET | IO_STEPS | IO_GO, w)) == IR_OK) {
-                *tt () ? msg (lb) : tell (T_TAKEN); /* (One lying about, not carried: taken up first, then hidden, as
+                hide_told (IR_OK | 0x80);       /* (One lying about, not carried: taken up first, then hidden, as
                                                 **   HOUSE.md's hiding a thing, put down where it stands at its end; out
                                                 **   of reach, walked over to first and the hide again: the one path for
                                                 **   things, COMMANDS-CRITIQUE.md's §5.2 H) */
@@ -1781,21 +1786,41 @@ again:  HUB->ireq.to = 0;
                     reach = 9;                  /* (Taken up by the reach's steps first: the hide carried out again
                                                 **   as the character's free) */
                 }
-                if (d != IR_GONE && *tt ()) {
-                    msg (lb);                   /* (Not taken: the take's words why; a step of the reach, none) */
+                if (d != IR_GONE) {
+                    hide_told (d | 0x80);
                 }
-                d = IR_NO;
+                return 0;
             }
         }
-        if (d == IR_OK) {
-            things_work (H_HIDDEN);             /* (Begun: a minute's work, a timed work, the test at its end, the
-                                                **   world's, the request kept: words.c's, s_kept_end's) */
-            return 0;
-        } else if (d != IR_NO && d != IR_GONE) {    /* (IR_NO: a step of the reach first, part reach_steps's) */
-            say_no (A_HAVE_NO, w);
-        }
+        hide_told (d);
     }
     return 0;
+}
+
+/* The hide's answers told (s_hide's, and its kept request's end: s_kept_end's, through hide's w 0x100 | d: no stub of
+** its own, the UI's main RAM's room), the one telling: d | 0x80, a thing
+** taken up first to hide (IO_PART's: taken, or the take's words why; a step of the reach, none); else the hide's own
+** (its minute's work begun, a timed work, the test at its end the world's; or why not: the things' words, else none
+** of it carried; IR_NO a step of the reach first, part reach_steps's, IR_GONE walked over to it first) */
+void __fastcall__ hide_told (unsigned char d)
+{
+    if (d & 0x80) {
+        if (*tt ()) {
+            msg (lb);
+        } else if (d == (IR_OK | 0x80)) {
+            tell (T_TAKEN);
+        }
+    } else if (d == IR_OK) {
+        things_work (H_HIDDEN);
+    } else if (d == IR_NONE) {
+        say_no (A_HAVE_NO, cmd.obj.word);
+    } else if (d != IR_GONE) {
+        if (*tt ()) {
+            msg (lb);
+        } else if (d != IR_NO) {
+            say_no (A_HAVE_NO, cmd.obj.word);
+        }
+    }
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)
@@ -2364,6 +2389,19 @@ void __fastcall__ s_took_up (unsigned r)
     }
 }
 
+/* A take's answer told (r: IR_*, and the light carried before times 256): s_take's, and its kept request's end
+** (s_kept_end's, through things_do's 0x8000), the one telling: a portal's part lifted out first; one fixed where it stands, the things' words */
+void __fastcall__ take_told (unsigned r)
+{
+    if ((unsigned char) r == IR_FIXED) {
+        lift (taking);
+    } else if ((unsigned char) r == IR_NO) {
+        msg (tt ());                            /* (A theme's altar, its throne: fixed where it stands) */
+    } else {
+        s_took_up (r);
+    }
+}
+
 /* A thing taken up, by its name: the one path for things (things' IO_GO: out of reach, the world walks over to it
 ** first and takes it up as it gets there, reach_go's walk_a 0, E_TAKEN's; several that differ, which asked); a
 ** portal's part lifted out first; one fixed where it stands, the things' words */
@@ -2374,13 +2412,8 @@ void __fastcall__ s_take (const char* name)
     strcpy (taking, name);                      /* (name may be pending, cleared) */
     pending[0] = 0;
     walk_a = 0;
-    r = things (IO_GET | IO_STEPS | IO_GO, taking);
-    if (r == IR_FIXED) {
-        lift (taking);
-    } else if (r == IR_NO) {
-        msg (tt ());                            /* (A theme's altar, its throne: fixed where it stands) */
-    } else if (r != IR_GONE) {
-        s_took_up (r | was << 8);
+    if ((r = things (IO_GET | IO_STEPS | IO_GO, taking)) != IR_GONE) {
+        take_told (r | was << 8);
     }
 }
 
@@ -2846,36 +2879,17 @@ void __fastcall__ s_kept_end (unsigned w)
     switch (k) {
     case IO_GET:
         if (w & IO_PART) {                      /* (Taken up to hide, main.c's hide: carried out again) */
-            if (r == IR_OK && !*lb) {
-                tell (T_TAKEN);
-            } else {
-                msg (lb);
-            }
-        } else if (r == IR_FIXED) {
-            lift (taking);
-        } else if (r == IR_NO) {
-            msg (lb);
+            hide ((const char*) (0x180 | r));   /* (hide_told's, part door_words's) */
         } else if (r == IR_NOT_HERE) {
             walk_a = 0;                         /* ("Take all"'s next out of reach, the pack on first: walked over to,
                                                 **   taken up as it gets there, as things' IO_GO's) */
             reach_go ();
         } else {
-            took_up (r);
+            things_do (IO_GET | 0x8000 | r << 8);   /* (take_told's, part commands's) */
         }
         break;
     case IO_DROP:
-        if (r == IR_OK) {
-            if (*lb) {
-                msg (lb);
-            } else if (worded != 4) {
-                tell (T_PUT_DOWN);
-            }
-            handled ();
-        } else if (r == IR_NO) {
-            msg (lb);
-        } else {
-            say_no (A_HAVE_NO, cmd.obj.word);
-        }
+        things_do (IO_DROP | 0x8000 | r << 8);  /* (drop_told's) */
         break;
     case IO_HIDE:
         if (!(t & IO_ROPE)) {                   /* (A thing hidden, the hide's: begun, or its end) */
@@ -2884,10 +2898,8 @@ void __fastcall__ s_kept_end (unsigned w)
                 r = HUB->ireq.qty;
                 tell (r >= 10 ? T_HID_CUNNINGLY : r >= 4 ? T_HID_WELL : T_HID_POORLY);
                 to_hand ();
-            } else if (r == IR_OK) {
-                things_work (H_HIDDEN);
             } else {
-                msg (lb);
+                hide ((const char*) (0x100 | r));   /* (hide_told's) */
             }
             break;
         }
@@ -2896,11 +2908,7 @@ void __fastcall__ s_kept_end (unsigned w)
         things_work (0x80 | (t & IO_DONE ? 0x40 : 0) | r);  /* (A timed work's: overlay 1's worked_told) */
         break;
     case IO_INSIDE:
-        if (r == IR_NONE) {
-            say_no (A_SEE_NO, cmd.obj.word);
-        } else if (r == IR_OK) {
-            msg (lb);
-        }
+        things_work (0xA0 | r);                 /* (A look into a thing's: overlay 1's inside_told) */
         break;
     case IO_THROW:
         if (!cmd.other.x) {
@@ -2930,10 +2938,7 @@ void __fastcall__ s_kept_end (unsigned w)
         }
         break;
     default:
-        msg (lb);                               /* (A thing handled: held, stowed, put, taken from, worn, lit ...) */
-        if (r == IR_OK) {
-            handled ();
-        }
+        things_do (k | 0x8000 | r << 8);        /* (handle_told's: a thing handled: held, stowed, put, taken from, worn, lit ...) */
     }
 out:
     hub_back (b);

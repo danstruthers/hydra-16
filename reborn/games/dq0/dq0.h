@@ -671,6 +671,8 @@ unsigned char __fastcall__ place_go (const struct cmd* c);   /* Part game_args: 
 #define PQ_NONE     0xFFFFu                     /* (tx as place_go asks sway.c's place_said for its square: none */
 #define PQ_TOLD     0xFFFEu                     /*   such place; not in a room, told; */
 #define PQ_DARK     0xFFFDu                     /*   in the dark: straight on.  Else tx, ty the square, P5's, 2026-11-18) */
+void __fastcall__ take_told (unsigned r);       /* Part commands, called straight: a take's answer told (take's; s_kept_end's
+                                                **   through things_do's 0x8000) */
 void __fastcall__ took_up (unsigned r);         /* Part commands: a thing taken up, or not, told (an E_TAKEN's: IR_*, the
                                                 **   light before times 256) */
 enum { NL_NONE, NL_DONE, NL_DEN };
