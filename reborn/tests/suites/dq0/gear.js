@@ -63,6 +63,7 @@ const LETTERX = [['inventory', 'drop the pick', 'inventory', 'take the pick', 'i
 function gearKnown(tests) {
   const base = tests.find(t => t.name === 'dq0kit'), i = tests.findIndex(t => t.name === 'dq0gearknown');
   tests[i] = Object.assign({}, base, tests[i], {
+    machine: Object.assign({}, base.machine, { input: base.machine.input.replace('\u0101echo sky 0 >> /ram/s.sc\r', '\u0101echo sky 0 >> /ram/s.sc\r\u0101echo gearknown > /ram/gk\r') }),   // (Its own run, not dq0kit's taken again)
     start(m) {
       if (base.start) base.start.call(this, m);
       const H = require('../../../games/dq0/hubgen.js').load(), AG = H.off('struct hub', 'agear'), DT = H.off('struct hub', 'dtask'), AL = H.off('struct hub', 'alight');
@@ -100,7 +101,7 @@ function gearKnown(tests) {
 }
 
 module.exports = {
-  tests: gearKnown([
+  tests: [
     {
       name: 'dq0highkinds', near: ['gear'], sdcard: true, what: "Dingus Quest Zero's kinds past 127 (the margins' pass, 2026-11-03: a kind's number a whole byte everywhere, 60 more in the catalogue's room, items.h's NKINDS; HOUSE.md's digging): a mang in hand, struck with (the hub's pc_strike SK_OF its kind, its name in the words), a mattock kept in a save and read back; a mang in a long task named by its kind; a mattock on a denizen's arm, let fall and taken up (the actor's arm, E_BEAT WB_PICKS); a wood chisel no use on stone, told so, a stone chisel with a hammer a chisel's dig, a spade and a mattock told as a shovel is",
       init: 't_rc', cycles: 3900e6,
@@ -3011,5 +3012,6 @@ module.exports = {
       },
       sdcard: true
     },
-  ]),
+  ],
 };
+gearKnown(module.exports.tests);
