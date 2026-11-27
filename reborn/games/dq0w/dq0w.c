@@ -8335,6 +8335,11 @@ int main (int argc, char* argv[])
                         continue;
                     }
                 }
+                if (den_saw) {
+                    see (0);                    /* (A look owed, what an answer changed (things's den_saw, the reply
+                                                **   first): made before it's free, at every pace, not left to a gap
+                                                **   between the next lines, under one typed (one3's, D17) */
+                }
                 took = HUB->eq_head == go_eq;
                 event (E_READY, 0, 0);          /* (The character free again: the UI takes its next line) */
                 free_t = hy_ticks ();
