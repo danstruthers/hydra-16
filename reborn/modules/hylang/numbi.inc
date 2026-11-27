@@ -1185,8 +1185,9 @@ bi_random:
             LDAX        s_randint
             jmp         n_error
 
-; (random-seed n): random's generator started again from n, a whole number 1 or more (past 32767, 32767): the same
-; numbers after it each time; 0, from the ticks and the clock, as hylang starts.  NIL
+; (random-seed n): random's generator started again from n, a whole number 1 to 32767: the same numbers after it
+; each time; 0, from the ticks and the clock, as hylang starts.  Below 0 or past 32767, not a whole number: the
+; error.  NIL
 bi_random_seed:
             jsr         n_arg0
             lda         ex
@@ -1195,6 +1196,11 @@ bi_random_seed:
             bcs         @bad
             cpx         #$80
             bcs         @bad
+            cpx         #$7F                                ; (32767, or past 16 bits: n_whole's n_t bit 7)
+            bne         :+
+            bit         n_t
+            bmi         @bad
+:
             sta         r0
             stx         r0 + 1
             NLCALL      NUM_SEED
@@ -1699,7 +1705,7 @@ bi_digits:
 ; ---- What the other banks call
 
 ; IN: .A, .X = a value.  OUT: C = 0 and .A, .X = it if it's a whole number (an integer, or a fixed decimal of no
-; places), past 16 bits -32768 or 32767; C = 1 if it isn't one
+; places), past 16 bits -32768 or 32767 (and n_t's bit 7 set: else, for those two, clear); C = 1 if it isn't one
 n_whole:
             sta         n_v
             stx         n_v + 1
@@ -1709,6 +1715,9 @@ n_whole:
             ldx         n_v + 1
             jsr         unfix
             clc
+            rts
+@no:
+            sec
             rts
 @cell:
             lda         n_v
@@ -1749,8 +1758,10 @@ n_whole:
 :
             and         #NT_NEG - NT_POS
             sta         n_t
-            lda         (hp),y                              ; (A byte or two: its value, if it's in 16 bits)
-            and         #1
+            lda         (hp),y                              ; (A byte or two: its value, if it's in 16 bits;
+            and         #$0F                                ;   its bytes less 1 the tag's low 4 bits: 3 or
+            cmp         #2                                  ;   more, past 16 bits)
+            bcs         @past
             pha
             iny
             lda         (hp),y
@@ -1778,19 +1789,18 @@ n_whole:
             clc
             rts
 @past:
-            lda         n_t
-            bne         :+
+            ldx         n_t                                 ; (Its sign)
             lda         #$FF
-            ldx         #$7F
+            sta         n_t                                 ; (n_t's bit 7: past 16 bits)
+            cpx         #0
+            bne         :+
+            ldx         #$7F                                ; (32767: .A $FF)
             clc
             rts
 :
             lda         #0
             ldx         #$80
             clc
-            rts
-@no:
-            sec
             rts
 
 ; q_a against q_b, two numbers (eqcmp.inc's): q_r = $FF less, 0 the same, 1 more (too big to work out: 1)
@@ -2318,6 +2328,6 @@ n_mod:      .byte       "mod", 0
 s_nqcannot: .byte       "Cannot perform '", 0
 s_nqint:    .byte       "' on non-integers", 0
 s_nqnum:    .byte       "' on non-numbers", 0
-s_seedbad:  .byte       "'random-seed' expects a whole number, 0 or more", 0
+s_seedbad:  .byte       "'random-seed' expects a whole number, 0 to 32767", 0
 
 .segment "CODE3"

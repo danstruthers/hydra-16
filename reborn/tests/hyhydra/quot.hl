@@ -44,4 +44,6 @@
 (print "compiled" (qr 1000 -7) (qr 22500 50) (qr -22500 50) ((quot 100) 7))
 (do (random-seed 7) =(r1 (list (random 1000) (random 1000) (random 100000000000000000000))) (random-seed 7)
   (print "seed" (eq r1 (list (random 1000) (random 1000) (random 100000000000000000000))) (random-seed 0) (random-seed -1)))
+(fun {sd s} {try (do (random-seed s) =(v (list (random 1000) (random 1000))) (random-seed s) (eq v (list (random 1000) (random 1000)))) &err})
+(print "seeds" (list (sd 1) (sd 16383) (sd 16384) (sd 32767) (sd 32768) (sd 40000) (sd 65536) (sd 70000) (sd 100000000000) (sd (pow 2 40)) (sd -40000)))
 (print "status" ?((zero? bad) :ok :bad))
