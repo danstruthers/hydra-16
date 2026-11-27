@@ -173,7 +173,9 @@ unsigned char __fastcall__ s_den_first (unsigned char k, unsigned char away)
 }
 
 /* The denizens' intents carried out, in turn, each taken from the ring once it's done (the bleeding seen to first:
-** wfight.c's); the denizens rung after (they wait for them), unless all there was was their turn's end */
+** wfight.c's); the denizens rung after (they wait for them), unless all there was was their turn's end.  A body's long
+** task (the hub's dtask) broken off by another intent of its mind's: nothing of it got, as the character's stopped
+** (act.cut's); its end the world's, at its time (part den_limbs's den_tasks: the one-path plan's step 2, 2026-11-26) */
 void s_den_intents (void)
 {
     static struct msg m;
@@ -218,6 +220,8 @@ void s_den_intents (void)
             continue;
         }
         BD_GET ((m.who - 1) & 7);
+        t_cut_k (m.kind);                       /* (Its long task broken off by another intent: nothing of it got; a
+                                                **   door's, wport.c's own) */
         was = bd.doing;
         if (was == DO_DOWN && m.kind != I_ENTER && m.kind != I_LEAVE &&
             (m.kind != I_ROB || I_ROB_ERRAND (m) != FE_ROBBED)) {   /* (Robbed as it lies: the character's robbery,

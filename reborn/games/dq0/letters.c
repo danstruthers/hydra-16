@@ -52,8 +52,10 @@ struct ldes ldes[NDES];
 unsigned char ndes;
 unsigned it_id;                                 /* (The last thing named's id, "it"'s: 0 not known; resolve.c's, sway.c's
                                                 **   bind) */
-unsigned char which_on;                         /* (A take's which asked, caps.c's o_which_ask: the next line its answer
-                                                **   perhaps, which_in) */
+unsigned char which_on;                         /* (A question put, dq0.h's: a take's which asked, caps.c's o_which_ask, the
+                                                **   next line its answer perhaps, which_in; the letters', the shortcuts';
+                                                **   Q_HOLD, its answer's line begun, main's ui_keys: one4's, 2026-11-26) */
+unsigned q_at;
 unsigned char den_meant;                        /* (The actor a capital named, plus 1, | SWA_MEANT; 0 none: the sway's,
                                                 **   main.c's deal: "talk to B") */
 char capb[6];                                   /* (A capital's words, "(C) ": o_cap_of's, for overlay 12's look) */
@@ -466,12 +468,13 @@ void __fastcall__ o_letters_in (char* l)
     }
     den_meant = 0;
     pick_x = 0;                                 /* (A door chosen: for the line made again only, which_in's) */
-    if (which_on) {
+    if (which_on & 1) {
         which_on = 0;
         if (which_in (l)) {
             return;                             /* (The answer: the command asked about, on that one) */
         }
     }
+    which_on = 0;                               /* (Another question's answer come, or not: this line its own as ever) */
     for (ns = nd = nt = 0, p = l; *p && nt < sizeof ts; ) {  /* (Its words; nd, one after the first that may be a letter) */
         if (*p == ' ') {
             ++p;
@@ -659,6 +662,7 @@ unsigned char o_what_ask (void)
     }
     strcpy (p, "]");
     strcpy (asked, cl);
+    ask_put (2);                                /* (A question put: its answer's line begun, main's ui_keys) */
     msg (o);
     return 1;
 }

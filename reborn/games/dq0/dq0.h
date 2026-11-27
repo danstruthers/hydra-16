@@ -81,7 +81,6 @@ extern unsigned char t_wrote;                   /* Something out since the keys 
 unsigned char t_getkey (void);                  /* The next key, waiting (conio's cgetc: Enter '
 ') */
 void __fastcall__ consctl (const char* what);   /* (main.c, ov. 13) A line to the window's consctl (rawon, rawoff) */
-void __fastcall__ ask_line (char* b, unsigned char max);  /* A line typed, waiting */
 
 /* ---- The clock: the game's time, in tenths of a second (a round the ruleset's, RS_HELLO's), run at the pace */
 
@@ -584,6 +583,8 @@ extern unsigned char step_k, step_n;            /* (main.c's: the reach's step b
                                                 **   free: a stop's words, task.c's) */
 extern char pending[16];                        /* (main.c's: a thing to take up as the character's free, "take all"'s next) */
 void step_go (void);                            /* Part reach_steps: a step of the reach begun by the world (IO_STEP's) */
+void __fastcall__ kept_end (unsigned w);        /* Part reach_steps: the UI's request kept, its end come (TE_ASKED's: its kind,
+                                                **   its to times 256), asked and worded */
 void __fastcall__ reach_said (unsigned w, unsigned char named);   /* Part reach_steps: the reach's words */
 unsigned char may_den (void);                   /* (sway.c's: the thing named may be a denizen: the denizens asked) */
 extern unsigned char paced;                     /* (pace.c's: a manner said with the last pace: main.c's look at a line) */
@@ -600,7 +601,14 @@ extern unsigned char ndes;
 extern unsigned it_id;                          /* (The last thing named's id, "it"'s, if it's known: resolve.c's) */
 extern unsigned char den_meant;                 /* (The actor a capital named: its sway's, deal's; letters.c's) */
 extern unsigned char t_taken;                   /* (term.c's: the lines taken out of the queue) */
-extern unsigned char which_on;                  /* (A take's which asked: its answer letters.c's which_in; caps.c's) */
+extern unsigned char which_on;                  /* (A question put to the character, its answer the next line: 1 a which
+                                                **   (letters.c's which_in its answer: caps.c's, which.c's), 2 another (the
+                                                **   letters', a shortcut's); | Q_HOLD at the real paces, three seconds from
+                                                **   it (q_at): its answer's line begun, main's ui_keys) */
+extern unsigned q_at;                           /* (When it was put: the ticks') */
+#define Q_HOLD          0x80
+unsigned hy_ticks (void);
+#define ask_put(w)      (q_at = hy_ticks (), which_on = pace == PACE_TURNS ? (w) : (w) | Q_HOLD)
 void which_ask (void);                          /* (Overlay 23's) A take's which asked (the world's IR_WHICH) */
 extern unsigned char cq_st;                     /* (main.c's: the line posted to the parser already, letters_in's) */
 void __fastcall__ des_req (const char* w);      /* (Overlay 22's) A request's name and its other (the hub's ireq, main.c's
@@ -669,6 +677,8 @@ unsigned char __fastcall__ place_go (const struct cmd* c);   /* Part game_args: 
 #define PQ_NONE     0xFFFFu                     /* (tx as place_go asks sway.c's place_said for its square: none */
 #define PQ_TOLD     0xFFFEu                     /*   such place; not in a room, told; */
 #define PQ_DARK     0xFFFDu                     /*   in the dark: straight on.  Else tx, ty the square, P5's, 2026-11-18) */
+void __fastcall__ take_told (unsigned r);       /* Part commands, called straight: a take's answer told (take's; s_kept_end's
+                                                **   through things_do's 0x8000) */
 void __fastcall__ took_up (unsigned r);         /* Part commands: a thing taken up, or not, told (an E_TAKEN's: IR_*, the
                                                 **   light before times 256) */
 enum { NL_NONE, NL_DONE, NL_DEN };

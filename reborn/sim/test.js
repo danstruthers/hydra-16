@@ -196,7 +196,7 @@ function dq0Instrument(t) {
   const M = hubown.map(), c = hubown.createCheck(M);
   const tr = hubTrace(t, M, () => c.state().key0);
   if (tr) { const h0 = c.hook, a0 = c.attach; c.hook = (k, o, v, T, pc, W) => { tr.hook(k, o, v, T, pc, W); h0(k, o, v, T, pc, W); }; c.attach = mm => { tr.attach(mm); a0(mm); }; }
-  return { boot: { sharedWrite: (k, o, v, T, pc, W) => { c.hook(k, o, v, T, pc, W); r.hook(k, o, v); } }, attach: mm => { c.attach(mm); on(mm); },
+  return { boot: { sharedWrite: (k, o, v, T, pc, W) => { c.hook(k, o, v, T, pc, W); r.hook(k, o, v, T); } }, attach: mm => { c.attach(mm); on(mm); },
     state: () => ({ r: r.state(), c: c.state() }), restore: s => { r.restore(s.r); c.restore(s.c); }, judge: m => {
     if (tr) tr.flush();
     const r = c.result(), { known, fresh } = hubown.judge(r), v = inv(m), notes = [...v.notes], failures = [...fresh.map(e => 'hub: ' + hubown.line(e)), ...dq0Check(t.name, m), ...v.failures];

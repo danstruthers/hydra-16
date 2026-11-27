@@ -738,8 +738,11 @@ enum { TE_STOPPED, TE_HIT, TE_NEAR, TE_ASK_SEEN, TE_ASK_TIRED, TE_ON, TE_NOT, TE
        TE_PACKED, TE_FUMBLE, TE_KINDLED,        /* (The reach's: a pack left off as it's stopped part way, b its kind,
                                                 **   0x80 at its feet; a step's grope failed, the world's own, b its kind;
                                                 **   a fire-maker's try's end, b 1 it caught) */
-       TE_FETCHED };                            /* (An ally's fetching, a gift taken, slice 4.8's: b the actor plus 1, FT_*
-                                                **   times 16; the thing's kind w1's high byte) */    /* (The missiles', slice 4.7's: no shot, b why, SH_*; a
+       TE_FETCHED,                              /* (An ally's fetching, a gift taken, slice 4.8's: b the actor plus 1, FT_*
+                                                **   times 16; the thing's kind w1's high byte) */
+       TE_ASKED };                              /* (The UI's request kept, its end come: w1's high byte its kind as asked, b its
+                                                **   to's low byte, | IO_DONE a timed work's end; the UI asks it, IO_ASKED, and
+                                                **   words what it did: main.c's s_kept_end, one2's) */    /* (The missiles', slice 4.7's: no shot, b why, SH_*; a
                                                 **   launcher loaded, b 1 if it was already; the missiles gathered, b how
                                                 **   many; a launcher taken up to shoot, its kind times 256) */
                                                 /* (The last five a journey's, I_TRAVEL's, slice 4.2's, b its place,
@@ -1642,7 +1645,8 @@ struct hub {                                    /* Bank 0, at $8000 */
     volatile unsigned char ui_keys;             /* The UI's: a line being typed, from its first key (odd, each line's
                                                 **   own: a hold begun again as it changes, a line typed again after the
                                                 **   last let go though the gap went unseen, 2026-11-06), or entered and held for
-                                                **   the character (else its Enter's ui_cmd): the world's long jobs hold back, ui_long's, a typist's own
+                                                **   the character, 2 (else its Enter's ui_cmd: the turns pace's turn
+                                                **   held for a line being typed alone, dq0w.c's turn_held, one1's): the world's long jobs hold back, ui_long's, a typist's own
                                                 **   time and so no answer's first letter behind one (2026-11-04); the
                                                 **   denizens' intents, the minds' deciding and the senses' answers to
                                                 **   them too, three seconds at most while the keys go on (2026-11-06) */
@@ -1831,7 +1835,31 @@ struct hub {                                    /* Bank 0, at $8000 */
                                                 **   world's events not ringing it (hub.c's hub_event): no burst of
                                                 **   rings let go as it wakes, some 30,000 cycles a fight round's in a
                                                 **   line's first letter (lock2's F1, 2026-11-25) */
+    /* Each actor's long task (the one-path plan's step 2, one long-task slot per actor, 2026-11-26: one-path.md's 3.3):
+    ** the world's, begun as its deed begins and done by the world's turn loop at its end (wbody.c's den_tasks), not
+    ** as its mind posts it again; broken off by a blow at it, a wound, or another intent of its mind's (the
+    ** character's long task by a blow, a wound or its player's stop: ONE-PATH.md's B3).  Its mind leaves it be
+    ** meanwhile (dq0d.c's).  The character's own slot is the world's act.work and pc_task (dq0w.c's) */
+    struct dtask {
+        unsigned char verb;                     /* Its deed: a door's timed work or battering, its PA_* + 1; a spell of
+                                                **   digging, DT_DIG (wdig.c's: its mind's, posted again, its start
+                                                **   dig_t, till one2's); 0 none */
+        unsigned char at;                       /* Its way from the body (the low two bits), a battering's blows so far
+                                                **   (DT_BLOWS), DT_MARKED a mark made; a dig's heading (the low three
+                                                **   bits) and its tools (DG_*, times 8) */
+        unsigned        end;                    /* When it's done (the clock's low word) */
+    } dtask[NACTORS];
 };
+struct dkeep {                                  /* An actor's long task kept with the game (world.dat's, after the strata:
+                                                **   wgame.c's; the UI bank's dkept as it's read back, till its actor comes
+                                                **   again, wlimbs.c's den_enter): */
+    unsigned        did;                        /*   its denizen's number (struct actor's did; 0 none), */
+    struct dtask    t;                          /*   its task as it was */
+};
+#define DT_BLOWS(a)     ((a) >> 2 & 15)
+#define DT_MARKED       0x40
+#define DT_DIG          0xFF                    /* (dtask's verb: a spell of digging, wdig.c's) */
+#define DIG_END         0xFE                    /* (I_KIT KT_DIG's x[0], the world's own: a spell's end, its slot's, wlimbs.c's) */
 #define AL_REACH        0x1F
 #define AL_NOFIRE       0x40
 #define AL_KIT          0x80
@@ -1848,6 +1876,9 @@ enum { BG_NONE, BG_WATER, BG_WIND, BG_CROWD };  /* (The hub's pc_bg: water, wind
 #define AG_ARMOUR       0x02                    /*   armour worn, */
 #define AG_MAIL         0x04                    /*   mail worn over its body: a byrnie, a hauberk, metal body armour,
                                                 **   2026-10-29: "a dwarf in mail") */
+#define AG_KNOWN        0x08                    /* (Its things set, the world's: from its entry (den_enter) till its gear
+                                                **   is made (s_den_equip, at once for none), none; the minds read none of
+                                                **   it, nor decide for it, till then: one3's, one2's race) */
 #define AG_SHOOTS       0x10                    /* (A launcher among its things, and its missiles: its mind's to shoot,
                                                 **   slice 4.7's; */
 #define AG_NOSHOT       0x20                    /*   no shot to be had from where it stood, the world's: its mind's
@@ -2026,6 +2057,15 @@ struct uirec {
     unsigned char   ixq[NIX];                   /* How many each of ix is (a lot's count, 250 at most; 1 a thing's): the
                                                 **   UI's counted first words only when as many are carried (the user's,
                                                 **   2026-11-18; the world's: things.c's ix_make) */
+    struct ireq     wkept;                      /* The UI's request by the reach's steps, kept as it came (the world's:
+                                                **   asked again by it as a step's done or its timed work's time is up,
+                                                **   IO_ASKED; things.c's; the one-path plan's step 2, one2's) */
+    unsigned char   ans[4];                     /* That answer, a command's first part's (a thing got out for its use, a
+                                                **   thing to search got at): its result, x, craft (main.c's s_kept_end:
+                                                **   the command carried out again with it, reach 12) */
+    struct dkeep    dkept[NACTORS];             /* The actors' long tasks kept with a game carried on, each till its
+                                                **   actor comes again (the world's: world.dat's, wgame.c's world_back;
+                                                **   wlimbs.c's den_enter; one2's) */
 };
 #define WN_STOW         0x80                    /* (which_n's: a stow's where, lower-case letters; */
 #define WN_PLACE        0x20                    /* (choose.c's, of doors and openings: each which_w a few words, its
@@ -2166,6 +2206,7 @@ struct wsave {
 **   own hub.dig_tool world
 **   own hub.dig_wear world
 **   own hub.dig_t world
+**   own hub.dtask world                                        (Each actor's long task: the minds read it)
 **   own hub.iq_head ui                                         (The UI's intents: its ring)
 **   own hub.iq ui
 **   own hub.iq_tail world                                      (Its reader's place)
@@ -2326,6 +2367,9 @@ struct wsave {
 **   own uirec.cap ui                                           (The capitals of what it's seen)
 **   own uirec.tread world                                      (The traces read: I_TRACE's reply)
 **   own uirec.trtext world                                     (Their words)
+**   own uirec.wkept world                                      (The UI's request kept: things.c's, IO_ASKED)
+**   own uirec.ans ui                                           (Its answer, a command's first part's: main.c's)
+**   own uirec.dkept world                                      (The actors' long tasks kept with the game: wgame.c's)
 **   own bank(WORLD_BANK) maker                                 (The cache's table)
 **   own wrec.strata world                                    (The strata's records: the world's dungeon)
 **   own wrec.grown maker                                       (A stratum's record as its plan's grown: M_PLAN's)

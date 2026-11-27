@@ -130,14 +130,12 @@ found:
                 break;
             }
             if (what == PA_UNLOCK && door_key ()) {   /* (Its key: no test, three seconds, every actor's; the character's
-                                                **   by a tool's steps, a timed work: s_door_work's, 2026-11-04) */
-                if (!wk.who) {
-                    if (wk.plan) {
-                        timed (LT_KEY, 30);
-                        return;
-                    }
-                } else {
-                    wk.tt += 30;
+                                                **   by a tool's steps, a timed work: s_door_work's, 2026-11-04; an
+                                                **   actor's a timed work too, its long task the hub's dtask, wport.c's:
+                                                **   the one-path plan's step 2, 2026-11-26, at once before) */
+                if (wk.plan) {
+                    timed (LT_KEY, 30);
+                    return;
                 }
                 out = PO_KEYED;
                 door_state (wk.pq.state & ~PS_LOCKED);
@@ -198,9 +196,9 @@ found:
         case PA_LOCK:                           /* (Locked with its key, shut, every actor's: Phase 3C's) */
             out = !wk.pq.lock || (wk.pq.state & PS_BROKEN) ? PO_NO_LOCK : wk.pq.state & PS_LOCKED ? PO_IS_LOCKED :
                 wk.pq.state & PS_OPEN ? PO_SHUT_FIRST : door_key () ? PO_KEY_LOCKED : PO_NO_KEY;
-            if (wk.who || wk.plan) {
-                if (out == PO_KEY_LOCKED && !wk.who) {
-                    timed (LT_KEY, 30);         /* (As unlocking: a tool's steps) */
+            if (wk.plan) {
+                if (out == PO_KEY_LOCKED) {
+                    timed (LT_KEY, 30);         /* (As unlocking: a tool's steps; every actor's) */
                     return;
                 }
                 wk.tt += 30;

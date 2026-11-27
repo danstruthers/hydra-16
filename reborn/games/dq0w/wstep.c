@@ -100,6 +100,8 @@ void s_den_harm (void)
     unsigned out;
 
     hub_map (0);
+    t_cut (bk + 1);                             /* (A wound stops its long task, hard, as the character's (pc_hit): the
+                                                **   one-path plan's step 2, 2026-11-26) */
     r = &HUB->slot[SLOT_WORLD];
     r->actor = bk + 1;
     r->w2 |= HUB->folk[bk] ? RS_THEY : 0;       /* (A person's "their") */

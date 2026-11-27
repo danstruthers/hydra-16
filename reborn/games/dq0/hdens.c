@@ -211,11 +211,10 @@ static void split (void)
 /* A thing thrown a way ("throw the dagger north", "throw the dagger 3 north": the parser's throw with a heading, no
 ** mark: H_MISSILE's, VB_THROW_DIRECTION's row): its mark that many squares along the line (none said, a dozen: as far
 ** as it'll go), the world's throw at a place (IO_THROW, the referee's Throwing; stopped short on its line by a wall, a
-** door shut, glass, it falls where it's stopped), told: how far it went */
+** door shut, glass, it falls where it's stopped), told: how far it went (way_thrown's) */
+static void way_thrown (void);
 static void throw_way (void)
 {
-    unsigned char was = HUB->pc_light;          /* (Not the part's: the things' reach may call another) */
-
     if (cmd.dir > H_NW) {
         cmd.dir = HUB->pc_face;                 /* (None said: ahead) */
     }
@@ -223,11 +222,20 @@ static void throw_way (void)
     HUB->ireq.x = HUB->pc_x + head_x[cmd.dir] * n;
     HUB->ireq.y = HUB->pc_y + head_y[cmd.dir] * n;
     HUB->ireq.to = cmd.manner;
-    if ((d = things (IO_THROW | IO_STEPS, cmd.obj.word)) != IR_OK) {
-        throw_said (d);                         /* (None carried, not a thing to throw, the reach's step first) */
+    things (IO_THROW | IO_STEPS, cmd.obj.word);
+    way_thrown ();
+}
+
+/* A throw a way told (the things' reply in the hub's ireq: throw_way's, or as the reach's steps before it are done,
+** main.c's s_kept_end, the command its own): how far it went; else why not (none carried, not a thing to throw), or
+** nothing (the reach's step first) */
+static void way_thrown (void)
+{
+    hub_map (0);
+    if ((d = HUB->ireq.result) != IR_OK) {
+        throw_said (d);
         return;
     }
-    hub_map (0);
     n = cmd.n ? cmd.n : 12;
     dx = HUB->ireq.x - HUB->pc_x;
     dy = HUB->ireq.y - HUB->pc_y;
@@ -250,6 +258,9 @@ void __fastcall__ s_fights (unsigned char h)
         engage ();
     } else if (h == H_SPLIT) {
         split ();
+    } else if (h == 0xFF) {
+        way_thrown ();                          /* (A throw a way told as the reach's steps before it were done: main.c's
+                                                **   s_kept_end) */
     } else {
         throw_way ();
     }

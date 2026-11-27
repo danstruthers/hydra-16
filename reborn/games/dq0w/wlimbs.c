@@ -331,6 +331,57 @@ static void keys_home (void)
 
 void kit_give (void);                           /* (Part kit_run's, jobs.s: asked only in its call, kit_s) */
 extern unsigned char kit_s;
+
+/* Each body's long task whose time is up (the hub's dtask: the one-path plan's step 2, one long-task slot per actor,
+** 2026-11-26) done by the world, as the character's is (dq0w.c's work_done, batter_on): a door's timed work's end, its
+** test made then (wport.c's den_portal, its intent's t 1), a battering's next blow; its mind posted it again before.
+** As one falls due (t_end, dq0w.c's den_due), at the turns pace before the minds' turn at that clock (turns_run's);
+** the soonest of those left then (t_end, t_live).  A spell of digging's end (DT_DIG) the same: its feet reckoned, wdig.c's
+** (its mind posted it again before: OPEN.md's OP3, one2's) */
+void s_den_tasks (void)
+{
+    struct msg e;
+    unsigned char k, v, d;
+
+    for (k = 0; k < NACTORS; ++k) {
+        hub_map (0);
+        if (!(v = HUB->dtask[k].verb) || (int) (HUB->dtask[k].end - (unsigned) HUB->now) > 0) {
+            continue;
+        }
+        if (!HUB->actor[k].state) {
+            HUB->dtask[k].verb = 0;             /* (Gone: none) */
+            continue;
+        }
+        e.who = k + 1;
+        if (v == DT_DIG) {
+            I_KIT_DRAW (e) = KT_DIG;            /* (A spell of digging's end: its feet reckoned, wdig.c's) */
+            I_KIT_DOING (e) = DIG_END;
+            e.kind = I_KIT;
+            if (look_more (1, LM_ROPES) == IR_OK) {   /* (Part den_dig read in, as a post's is: not yet, its end
+                                                **   left due, the next pass's) */
+                den_dig (&e);
+            }
+            continue;
+        }
+        BD_GET (k);
+        e.kind = I_PORTAL;
+        I_PORTAL_ACT (e) = v - 1;
+        d = HUB->dtask[k].at & 3;
+        I_PORTAL_X (e) = bd.x + dir_x[d];
+        I_PORTAL_Y (e) = bd.y + dir_y[d];
+        I_PORTAL_STEP (e) = 1;
+        den_more (&e);
+        BD_PUT ();
+        ++HUB->den_seq;
+    }
+    for (t_live = k = 0; k < NACTORS; ++k) {    /* (The soonest of those under way, the main loop's look) */
+        hub_map (0);
+        if (HUB->dtask[k].verb) {
+            t_due (HUB->dtask[k].end);
+        }
+    }
+}
+
 void __fastcall__ s_den_other (const struct msg* m)
 {
     if (I_KIT_DRAW (*m) == KT_TRAPS) {
@@ -635,11 +686,13 @@ void s_den_equip (void)
 
     hub_map (0);
     HUB->slot[SLOT_WORLD].text[0] = 0;
-    HUB->agear[bk] = ag = nw = th = 0;
+    ag = nw = th = 0;                           /* (The hub's agear as it was till it's made: none seen half made) */
     if (!(ki = kit_next (0)) && (!den_eq_all || !bd.did)) {   /* (Its first: ip its record, its bank in the window;
                                                 **   none, and none of its own ever (a beast's), the
                                                 **   bestiary's, untold) */
         den_eq_all = 0;
+        hub_map (0);
+        HUB->agear[bk] = AG_KNOWN;
         return;
     }
     den_eq_all = 0;                             /* (Its last let go of: its hands told empty, 2026-11-20) */
@@ -704,7 +757,7 @@ void s_den_equip (void)
     }
     den_lsum (1);                               /* (Its lights, as its things are now: the hub's alight) */
     hub_map (0);
-    HUB->agear[bk] = ag;
+    HUB->agear[bk] = ag | AG_KNOWN;             /* (Made: the minds may read it now) */
     r = &HUB->slot[SLOT_WORLD];
     r->kind = RS_EQUIP;
     r->actor = bk + 1;
@@ -716,8 +769,11 @@ void s_den_equip (void)
 /* Body bd come into the world's keeping (I_ENTER's, m: part den_bodies's, its body's from its record): on its feet, walking,
 ** its legs the referee's; its things in the store (its lair's home's chunk read in, if it's out: an actor far from
 ** home), the referee told them */
+void den_keep (void);                           /* (Part world_keep's: wgame.c) */
 void __fastcall__ s_den_enter (const struct msg* m)
 {
+    unsigned char eq;
+
     bd.state = 1;
     bd.sn = I_ENTER_SN (*m);
     bd.x = I_ENTER_X (*m);
@@ -732,11 +788,18 @@ void __fastcall__ s_den_enter (const struct msg* m)
     hub_map (0);
     HUB->alight[bk] = 0;                        /* (Its lights none till its things are told: s_den_lsum's) */
     dlit[bk] = 0;
-    HUB->dig_t[bk] = HUB->agear[bk] = 0;        /* (Its entry's, the world's, its last actor's no longer: its mind told
-                                                **   nothing seen, eaten nor begun; its things as its gear makes them,
-                                                **   a beast's none: GAME-CRITIQUE.md's 3.5, 2026-11-17) */
-    if (bd.did && !(bd.did & DID_BEAST) && !(HUB->gear & GE_OLD)) {      /* (dq0 -K's: none of their own; a beast's
-                                                **   none made, its home not read in for them) */
+    HUB->dig_t[bk] = HUB->dtask[bk].verb = 0;   /* (Its entry's, the world's, its last actor's no longer: its mind told
+                                                **   nothing seen, eaten nor begun, no long task) */
+    eq = bd.did && !(bd.did & DID_BEAST) && !(HUB->gear & GE_OLD);   /* (dq0 -K's: none of their own; a beast's none
+                                                **   made, its home not read in for them) */
+    HUB->agear[bk] = eq ? 0 : AG_KNOWN;         /* (Its things as its gear makes them, a beast's none: GAME-CRITIQUE.md's
+                                                **   3.5, 2026-11-17; not known till they're made, the minds wait for
+                                                **   it, AG_KNOWN: none to make, known at once) */
+    if (dkeep_n && bd.did) {
+        den_keep ();                            /* (Its long task as a game carried on kept it: on, its end at its time:
+                                                **   part world_keep's, wgame.c; one2's, Ti3) */
+    }
+    if (eq) {
         it_need (bd.hsn, (bd.hx - STRATUM (bd.hsn).x0) >> CW_BITS, (bd.hy - STRATUM (bd.hsn).y0) >> CW_BITS);
         s_den_equip ();
     }

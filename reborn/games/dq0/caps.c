@@ -484,10 +484,15 @@ void o_which_ask (void)
     static unsigned id, n;
     static unsigned char k, kd, f;
 
-    sight_get ();
-    caps_load ();
     from_ui (o, UIREC->things_text, sizeof o);
     o[sizeof o - 1] = 0;
+    msg (*o == 'W' ? "Stow it where?" : "Which one?");
+    t_flush ();                                 /* (Its first words at once, before the capitals and the choices' words are
+                                                **   made: dq0letwhich's "take the torch", menacing, 90% as built, the
+                                                **   copies of the UI bank's records 70,000 cycles before them; one4's,
+                                                **   2026-11-26) */
+    sight_get ();
+    caps_load ();
     if (*o == 'W') {                            /* (Stowed: where, the designators' step 7) */
         np = o + 1;
         kd = low_of (num ());                   /* ("put j in", the answer's letter after it) */
@@ -499,7 +504,7 @@ void o_which_ask (void)
         }
         strcat (lb, " in");
         to_ui (UIREC->which_l, lb, strlen (lb) + 1);
-        strcpy (lb, "Stow it where?");
+        *lb = 0;
         for (k = 0, p = (char*) np; k < 4 && (e = strchr (p, '|')) != 0; ++k, p = e + 1) {
             np = p;
             let_name (kd = low_of (num ()));    /* (Each place carried, by its letter: its kind's name) */
@@ -519,7 +524,7 @@ void o_which_ask (void)
         k |= 0x80;
         goto asked;
     }
-    strcpy (lb, "Which one?");
+    *lb = 0;
     for (k = 0, p = o; k < 4 && (e = strchr (p, '|')) != 0; ++k, p = e + 1) {
         np = p;
         id = num ();
@@ -541,8 +546,8 @@ void o_which_ask (void)
     to_ui (UIREC->which_o, cmd.obj.word, sizeof UIREC->which_o);
 asked:
     to_ui (&UIREC->which_n, &k, 1);
-    which_on = 1;
-    msg (lb);
+    ask_put (1);
+    say (lb);                                   /* (The choices after the question's words, as one sentence) */
 }
 
 /* A denizen's sound (an E_DEN: main.c's heard, the main RAM's room, 2026-11-06) weighed: heard (how far, the walls and

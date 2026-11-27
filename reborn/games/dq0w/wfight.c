@@ -55,9 +55,9 @@ unsigned __fastcall__ weight_in (unsigned where, unsigned x);  /* (Part things's
 ** it), how it came out (O_*, FO_BLED), what it left them in (FF_*); its words the ring's, fring; the ring on */
 static void __fastcall__ told (unsigned char att, unsigned char def, unsigned char out, unsigned char f)
 {
-    hub_map (0);
+    t_cut (def);                                /* (A blow at an actor stops its long task, hard, as the character's: the
+                                                **   one-path plan's step 2, 2026-11-26; the hub's header in the window) */
     if (!def) {
-        pc_hit = 1;
         if (HUB->pc_pos != POS_PRONE || (HUB->pcsum.limbs & (LB_LEG_L | LB_LEG_R)) != (LB_LEG_L | LB_LEG_R)) {
             act.fight |= 1;                         /* (A hostile one fought, fighting on's, as the character's free; but not
                                                 **   one down with no leg to stand on: no blow to come, its word said) */

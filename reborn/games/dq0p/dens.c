@@ -36,7 +36,8 @@ unsigned char dens_seen (void)
         s = 0;
         if (a->state == 1) {                    /* (Its body copied out only if it's one, not hidden: most aren't) */
             memcpy (&sact, a, SACT);
-            g = HUB->agear[k];                  /* (Its things at a look: the world's, AG_*; the hub in the window) */
+            g = HUB->agear[k] & ~AG_KNOWN;      /* (Its things at a look: the world's, AG_*; the hub in the window.
+                                                **   Their being made isn't seen: AG_KNOWN the minds', one3's) */
             if (sact.sn == HUB->pc_stratum && n < SEE_DENS && (p = at (sact.sn, sact.x, sact.y)) != 0 && (*p & T_VIS) &&
                 !(sact.pos && (hub_map (0), HUB->pcsum.darkvision) && low_far ())) {
                 hub_map (SIGHT_BANK);

@@ -56,8 +56,54 @@ const LETSEVERAL = ['drop j', 'drop h i', 'look', 'take E F', 'inventory', 'lett
 const DOFF = ['hold the sword', 'wear the cloak', 'wear the iron helm', 'i', 'take off the cloak', 'take off the iron helm', 'take off the backpack', 'i'];   // (dq0doff's lines)
 const LETSTOW = ['drop j', 'hold the dagger', 'stow the dagger', 'f', 'hang l', 'drop 1g', 'take the pennies', 'inventory', 'hold i', 'stow i', 'b',
   'hang the sheath', 'hold the dagger', 'stow the dagger', 'inventory'];   // (dq0letstow's lines)
+const ASKHOLD = ['drop j', 'hold the dagger', 'stow the dagger', 'f', 'hold i', 'stow i', 'b', 'drop', 'h', 'inventory'];   // (dq0askhold's lines: its
+const ASKED = [{ after: 'stow the dagger', line: 'f', pause: 1500000, said: /You put the dagger in the pouch\./g },   //   questions' answers, each its
+  { after: 'stow i', line: 'b', pause: 16000000, said: /You stow the waterskin in your backpack\./g },                  //   first key a pause after the
+  { after: 'drop', line: 'h', pause: 1500000, said: /You put down the dagger\./g }];                                     //   question's prompt)
 const LETTERX = [['inventory', 'drop the pick', 'inventory', 'take the pick', 'inventory', 'quit'],   // (dq0letters' lines: a game, carried on, the
   ['inventory', 'drop the hatchet', 'combine the sunstone with the moonstone', 'use the seal on the way out', 'u'], ['inventory', 'quit']];   //   next dungeon)
+
+// dq0gearknown: dq0kit's game, scene and checks, every write of the hub's agear watched (m.dq0Watch, sim/lib/dq0meaning.js's)
+function gearKnown(tests) {
+  const base = tests.find(t => t.name === 'dq0kit'), i = tests.findIndex(t => t.name === 'dq0gearknown');
+  tests[i] = Object.assign({}, base, tests[i], {
+    scene: false,   // (Its watcher sees the hub's writes as the game grows: the actors' entries come before a scene's point)
+    machine: Object.assign({}, base.machine, { input: base.machine.input.replace('\u0101echo sky 0 >> /ram/s.sc\r', '\u0101echo sky 0 >> /ram/s.sc\r\u0101echo gearknown > /ram/gk\r') }),   // (Its own run, not dq0kit's taken again)
+    start(m) {
+      if (base.start) base.start.call(this, m);
+      const H = require('../../../games/dq0/hubgen.js').load(), AG = H.off('struct hub', 'agear'), DT = H.off('struct hub', 'dtask'), AL = H.off('struct hub', 'alight');
+      const N = H.C.NACTORS, KNOWN = H.C.AG_KNOWN, W = m.gearW = { seq: [], bad: [], made: 0, entries: 0 }, last = [], al = [], dt = [];
+      m.dq0Watch = (k, off, v, T) => {   // (The world's writes alone: the UI's making of a new game's hub not the gear's)
+        const h = m.dq0 && m.dq0.bank(0);
+        if (!h || m.sharedBanks()[k] !== h || T !== h[13]) return;
+        if (off >= DT && off < DT + 4 * N && (off - DT) % 4 === 0 && v === 0) { dt[(off - DT) / 4] = m.cpu.cyc; return; }
+        if (off >= AL && off < AL + N && v === 0) { al[off - AL] = m.cpu.cyc; return; }
+        if (off < AG || off >= AG + N) return;
+        const a = off - AG, c = m.cpu.cyc;
+        if (!v && c - (al[a] || -1e9) < 4000 && c - (dt[a] || -1e9) < 4000) {   // (Its entry, den_enter's: its lights and long task let go
+          last[a] = undefined;                  //   just before, its gear not made yet)
+          ++W.entries;
+        }
+        const was = last[a];
+        W.seq.push([m.cpu.cyc, a, v]);
+        if (v) ++W.made;
+        if (was && !v) W.bad.push('actor ' + a + "'s gear " + was + ' seen unmade (0) at cycle ' + m.cpu.cyc);
+        if (v && KNOWN !== undefined && !(v & KNOWN)) W.bad.push('actor ' + a + "'s gear " + v + ' written not known (AG_KNOWN) at cycle ' + m.cpu.cyc);
+        last[a] = v || undefined;
+      };
+    },
+    check(m, out) {
+      const f = base.check.call(this, m, out), W = m.gearW, H = require('../../../games/dq0/hubgen.js').load();
+      if (H.C.AG_KNOWN === undefined) f.push('no AG_KNOWN (hub.h): an actor\'s gear can\'t be told made from unmade');
+      if (!W || !W.made) f.push('no actor\'s gear ever made (the hub\'s agear never written)');
+      else f.push(...W.bad.slice(0, 6));
+      if (W && !W.entries) f.push("no entry seen (den_enter: an actor's lights, long task and gear let go together)");
+      this.notes = (this.notes || []).concat(['agear writes: ' + W.seq.length + ', made ' + W.made + ', entries ' + W.entries + ', ' + W.bad.length + ' seen unmade']);
+      return f;
+    }
+  });
+  return tests;
+}
 
 module.exports = {
   tests: [
@@ -354,6 +400,11 @@ module.exports = {
         return f;
       },
       sdcard: true
+    },
+    {
+      // (An actor's gear as the minds may read it: one3's, 2026-11-26; one2's finding, the minds reading the hub's agear before
+      // the world had made it, its den_enter's length moving a game)
+      name: 'dq0gearknown', what: "Dingus Quest Zero's actors' gear never read half made (WORLD-MODEL.md's P2 and Ac4: a mind decides from what it knows; one2's race): dq0kit's games (seed 1's wary bandits, one drawing its weapon from its belt before it strikes: the world's s_den_equip made again, WB_DRAWS), every write of the hub's agear watched (the shared writes, dq0meaning's m.dq0Watch).  An actor's gear is made at its entry (wlimbs.c's den_enter: none known till its things are made, AG_KNOWN clear, then made; a beast's known at once), and from then on it is never seen unmade again: each time it's made anew (a weapon drawn, a thing taken up, let fall) the hub's agear goes from the old to the new in one write, never through 0, and it is known (AG_KNOWN) before its mind's next decision can read it.  At 525113b1 s_den_equip set the hub's agear to 0 as it began, its things then read one by one (the store's banks, the referee asked), and the made gear after: a mind reading it in between saw an actor unarmed and unarmoured",
     },
     {
       name: 'dq0keys', what: 'Dingus Quest Zero\'s keys that fit (the user\'s answer 10: "A key opens its own lock, no test"; HOUSE.md\'s keys that fit, the outfits\' phase 2): a key made after a chest locks it and fits it alone (dq0 -k\'s "chest,iron key": every making\'s rule, the denizens\' boxes\' too): the chest put down locked, opened with its key with no test, a few seconds ("You unlock the chest with its key."), closed and locked again with it ("You lock the chest with its key."); its key put down, no picks: nothing to pick it with; a chest whose key was put down and another key kept ("chest,iron key,iron key"): "Your key doesn\'t fit its lock.", the chest locked still',
@@ -1076,6 +1127,86 @@ module.exports = {
         said('b', /You stow the waterskin in your backpack\./);
         said('stow the dagger', /^You lift the dagger\. You put the dagger in the sheath\./, 12);
         dq0HeldPaces(this, f, this.notes, this.timer, [0, 1, 2], LETSTOW.map(l => ({ line: l, want: 'You|Taken|Your|Put|Stow' })));   // (D17's, each typing's: dq0Paces')
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0askhold', meaning: true, near: ['gear', 'parser', 'time'], what: "Dingus Quest Zero's question put to the character (one4's, 2026-11-26: \"Stow it where?\", \"Drop what?\", the which's and a shortcut's) held for as its answer's line is, from the question on (main.c's ui_keys: gw.s's one give-way, the keys' three seconds at most): dq0letstow's game (seed 3, the giant rats about the way down) at the normal and the menacing paces, each answer's first key a while after its question's prompt (1.5M cycles; the waterskin's 16M, past the hold): the world carries out no denizen's intent from the prompt to a short-paused answer's Enter (it did, dq0letstow's \"f, menacing\" 106%: a rat's deed's news told under the answer's Enter), the hub's keys held odd meanwhile, and after the long pause's three seconds the denizens' intents go on (not starved); at the turns pace no hold (the denizens' deeds there wait on no question); each answer taken as its question's, its first letter within the user's 720,000 cycles",
+      init: 't_rc', cycles: 3200e6,
+      machine: { input: dq0Typed(dq0Game({ char: 'hmchar -q -s 3 -u feudal -c hunter -o /ram/c.hm', lines: ['echo b115200 >/dev/serctl',
+        ...['t', 'n', 'm'].flatMap(p => ['dq0 -p ' + p + " -s 3 -c /ram/c.hm -T -k 'torch,sheath,pouch' -a -I -N -K -F -E", ...ASKHOLD, 'quit']), 'echo $status'] })) },
+      start(m) {
+        this.timer = dq0Timer(m);
+        const a = m.acia, cpu = m.cpu, step = cpu.step.bind(cpu), read = a.read, shown = a.shown, L = m.dq0.layout().L;
+        const R = this.R = [];                  // (Each question: { g, line, pause, at the prompt, enter, key, taken, even, odd, late })
+        let typed = '', g = -1, last = '', tail = '', w = null, asked = false;
+        a.read = (r, t) => {
+          if (r === 0 && a.rdrf) {
+            const c = a.rx;
+            if (c === 13) {
+              if (/^dq0 -p /.test(typed)) ++g;
+              if (w && typed === w.line) { w.enter = a.rxAt; w = null; }
+              last = typed;
+              asked = false;              // (A question asked since this line: shown's)
+              typed = '';
+            } else if (c >= 32 && c < 127) {
+              if (!typed && w) w.key = a.rxAt;
+              typed += String.fromCharCode(c);
+            }
+          }
+          return read(r, t);
+        };
+        a.shown = (v, t) => {                   // (The question asked as the line's answer, news told after it or not: a stir
+          shown(v, t);                          //   held as the line was typed is told after the answer's first words, the
+          tail = (tail + (v < 0x20 ? ' ' : String.fromCharCode(v))).slice(-120);   //   question, so not in the prompt's tail)
+          if (/(Stow it where|Drop what)\?$/.test(tail)) asked = true;
+        };
+        a.linePause = () => {                   // (The prompt after a question: its answer's first key a pause on)
+          const q = ASKED.find(x => x.after === last);
+          if (g < 0 || !q || !asked) return 0;
+          w = { g, line: q.line, pause: q.pause, at: a.sentAt, enter: 0, key: 0, taken: [], even: 0, odd: 0 };
+          R.push(w);
+          return q.pause;
+        };
+        cpu.step = v => {
+          if (w && !w.key && cpu.cyc > w.at) {
+            const h = m.dq0.bank(0);
+            if (w.tail === undefined) w.tail = h[L.diTail];
+            if (h[L.diTail] !== w.tail) { w.taken.push(cpu.cyc - w.at); w.tail = h[L.diTail]; }   // (An intent taken off the denizens' ring)
+            if (cpu.cyc > w.at + 300000) { if (h[L.uiKeys] & 1) w.odd++; else w.even++; }
+          }
+          return step(v);
+        };
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [], notes = this.notes = [], HOLD = 3 * 3579545;   // (gw.s's GW_KEYS, 600 ticks: three seconds' cycles)
+        const o = dq0Story(out).replace(/\s+/g, ' ');
+        for (const q of ASKED) {
+          const n = (o.match(q.said) || []).length;
+          if (n !== 3) f.push(q.line + ': ' + q.said + ' said ' + n + ' times, not once a game (the answer not its question\'s)');
+        }
+        const pace = ['turns', 'normal', 'menacing'];
+        for (const r of this.R) {
+          const id = pace[r.g] + ' ' + r.line + ' (its key ' + r.pause + ' after its prompt)';
+          notes.push(id + ': intents taken ' + (r.taken.length ? r.taken.join(', ') + ' cycles after the prompt' : 'none') + '; the keys odd ' + r.odd + ', even ' + r.even + ' of its steps');
+          if (!r.key) { f.push(id + ': never typed'); continue; }
+          if (r.g === 0) {
+            if (r.odd) f.push(id + ': the turns pace held for the question (the keys odd as it was put): its denizens wait on no question');
+          } else if (r.pause < HOLD) {
+            if (r.taken.length) f.push(id + ': a denizen\'s intent carried out in the question\'s quiet, ' + r.taken[0] + ' cycles after its prompt: not held for its answer');
+            if (r.even) f.push(id + ': the keys not held odd while the question was put (' + r.even + ' steps even)');
+          } else if (!r.taken.some(c => c > HOLD)) f.push(id + ': no denizen\'s intent carried out past the hold\'s three seconds: held too long (' + r.taken.join(', ') + ')');
+        }
+        if (this.R.length !== 3 * ASKED.length) f.push(this.R.length + ' questions answered after a pause, not ' + 3 * ASKED.length);
+        for (const g of [0, 1, 2]) {
+          for (const r of this.timer.game(g, ASKHOLD.map(l => ({ line: l, want: 'You|Taken|Your|Put|Stow|Drop' })))) {
+            if (!ASKED.some(q => q.line === r.line)) continue;
+            notes.push(pace[g] + ' ' + r.line + ': first letter ' + r.first);
+            if (target(this, r.line + ', ' + pace[g] + ': first letter', r.first, D17.first)) f.push(pace[g] + ' ' + r.line + ': its first letter ' + r.first + ' cycles from Enter (the user\'s ' + D17.first + ')');
+          }
+        }
         return f;
       },
       sdcard: true
@@ -2968,3 +3099,4 @@ module.exports = {
     },
   ],
 };
+gearKnown(module.exports.tests);

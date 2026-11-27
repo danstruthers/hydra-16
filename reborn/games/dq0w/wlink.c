@@ -164,6 +164,44 @@ static signed char __fastcall__ kindle_test (signed char steps)
     return g;
 }
 
+/* A hand made free for a light got out of body bd's pack (its hand by its kind the left, wlimbs.c's hand: B5, the
+** character's rule, things.c's s_room, one path): what holds that hand (a shield, a thing held in both hands, a light
+** not lit) put home, hung on it or slung (I_WORN, as s_den_draws puts one up), its time the character's (a sling five
+** seconds, a weapon to its belt two), told (WB_STOWS, seen); a weapon or a shield kept in a fight (engaged: one hostile
+** to it beside it, the character or its foe): 0, no hand.  1, a hand free */
+static unsigned char hand_for (void)
+{
+    struct actor* q;
+    unsigned i;
+    unsigned char k, f, c, eng;
+
+    hub_map (0);
+    eng = bd.sn == HUB->pc_stratum && apart (bd.x - HUB->pc_x, bd.y - HUB->pc_y) <= 1 && bd.attitude == AT_HOSTILE;
+    if (bd.foe) {
+        q = &HUB->bodies[bd.foe];
+        eng |= q->state && q->sn == bd.sn && apart (q->x - bd.x, q->y - bd.y) <= 1;
+    }
+    for (i = 0; (i = items (i, IN_DEN | IN_ITEM, 0)) != 0; ) {
+        k = ip->kind;
+        if (!(ip->flags & I_HELD) || bd_own (i) != 1) {
+            continue;
+        }
+        hub_map (KIND_BANK);
+        f = CATALOGUE[k].flags;
+        c = CATALOGUE[k].craft;
+        if (!(f & (K_TWO | K_LIGHT)) && !(c == AP_WEAPON && (f & K_WEAR))) {
+            continue;                           /* (In the right hand: a weapon, a tool) */
+        }
+        if (eng && c == AP_WEAPON) {
+            return 0;                           /* (A drawn weapon, a shield, kept in a fight: B5, 2341) */
+        }
+        item_at (i)->flags = (item_at (i)->flags & ~I_HELD) | I_WORN;
+        bd.ready += f & K_WEAR ? 50 : 20;
+        limb_news (WB_STOWS | (unsigned) k << 8, bk + 1);   /* ("The bandit puts away its buckler.": seen) */
+    }
+    return 1;
+}
+
 void __fastcall__ s_den_light (const struct msg* m)
 {
     struct actq aq;                             /* (The act table's kindle and douse rows) */
@@ -199,7 +237,7 @@ void __fastcall__ s_den_light (const struct msg* m)
             h = w;
         }
     }
-    if (!n) {
+    if (!n || (h == 2 && !hand_for ())) {      /* (None; or no hand to be had for it: B5) */
         den_lsum (0);
         bd.ready += 10;
         return;

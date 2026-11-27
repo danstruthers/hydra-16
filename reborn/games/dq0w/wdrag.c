@@ -81,11 +81,19 @@ unsigned char __fastcall__ s_braced (unsigned char sn, unsigned x, unsigned y)
     return r;
 }
 
-/* A thing tasted (DG_TASTE): its kind in x, its first thing's in y (0 none), that one's wear in qty */
+/* A thing tasted (DG_TASTE): its kind in x, its first thing's in y (0 none), that one's wear in qty; "water", the
+** character standing in it, that water, still (qty 1) or running (the UI's choice till the one-path plan's step 2,
+** 2026-11-26: its taste's time the world's) */
 static unsigned char taste (void)
 {
     static unsigned n;
 
+    hub_map (0);
+    if (HUB->pc_wet && !strcmp (iq.name, "water")) {
+        HUB->ireq.x = HUB->ireq.y = KI_WATER;
+        HUB->ireq.qty = (unsigned char) (HUB->pc_wet - 1) < 0x7F;
+        return IR_OK;
+    }
     if (!(n = at_hand (iq.name))) {
         return IR_NONE;
     }

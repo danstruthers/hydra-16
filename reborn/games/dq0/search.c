@@ -101,7 +101,17 @@ unsigned char s_search_go (void)
     }
     if (f >= SF_FOR) {                          /* (The thing: the things' to find, and keep) */
         HUB->ireq.to = f | (d ? SF_TOUCH : 0);
-        k = things (IO_SEEK | IO_STEPS | IO_GO, w);
+        if (reach == 12) {                      /* (Got at by the reach's steps first, the world's end of them its answer:
+                                                **   the UI bank's ans, main.c's s_kept_end) */
+            reach = 6;
+            hub_mem (UI_BANK, &m, UIREC->ans, 4);
+            hub_map (0);
+            HUB->ireq.x = m.who | (unsigned) m.a << 8;   /* (Its result, x, craft, in its first four bytes) */
+            HUB->ireq.craft = m.b;
+            k = m.kind;
+        } else {
+            k = things (IO_SEEK | IO_STEPS | IO_GO, w);
+        }
         if (k == IR_GONE || k == IR_NO) {
             return 0;                           /* (Out of reach: walked over to it first, then again, the one path for
                                                 **   things; a step of the reach first: part reach_steps's) */

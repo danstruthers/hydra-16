@@ -4555,6 +4555,9 @@ unsigned char searched (void);
 static unsigned char lw_d;                      /* (Its portal's way from the character, its square: NO_SQ, about it; */
 unsigned lw_x, lw_y;                            /*   a trace's I_TRACE w1 and w2; things.c's rs_old, rs_down) */
 struct msg lw_m;                                /* (A trace's; an intent kept through the reach's steps, things.c's) */
+unsigned char kst;                              /* (The UI's request kept, its end's state: things.h's KS_*) */
+unsigned char dkeep_n;                          /* (A game carried on's actors' long tasks kept, the UI bank's dkept: wgame.c's
+                                                **   world_back, wlimbs.c's den_enter) */
 
 /* A door (or a portcullis, a window, a slit) the character faces worked, walked up to first; or about it: a search,
 ** a trap in reach disarmed (else the door ahead's) (part door_work's); broken with a soft thing (the hub's pc_strike, the
@@ -4752,11 +4755,29 @@ unsigned char s_work_done (void)
 
     act.work = 0;
     if (w == LW_REACH) {
-        if ((w = reach_do (RO_END)) != 3) {     /* (A step of the reach, things.c's part room_tests) */
+        if ((w = reach_do (RO_END)) == 4) {     /* (A step of the reach, things.c's part room_tests; the UI's handling
+                                                **   owed: asked again by the world, as it's free, LW_ASK; the steps
+                                                **   stopped, IO_CUT's, none) */
+            if (kst & KS_CUT) {
+                kst = 0;
+                return 0;
+            }
+            kst = KS_ARMED;
+            if (!den_saw) {
+                return ask_kept ();             /* (Told the UI with the step's own words, as it was told it was free) */
+            }
+            act.work = LW_ASK;                  /* (The senses' look of what's changed first, the main loop's) */
+            act_plan (AK_WORK);
+            return 2;
+        }
+        if (w != 3) {
             return w;
         }
         intent_more (&lw_m);                    /* (Its tool got out: the dig, the lock, asked again) */
         return 2;
+    }
+    if (w == LW_ASK) {
+        return ask_kept ();                     /* (The UI's request kept, its end come: part reach_do's) */
     }
     if (act.cut) {
         goto last;                              /* (Stopped first: no outcome, the stop told) */
@@ -6989,6 +7010,14 @@ void s_ans_go (void)
     if (!HUB->pc_out) {
         intent (&m);                            /* (Senseless, none: as the main loop's) */
     }
+    if (kst & KS_TIMED) {
+        kst = KS_ARMED | KS_DONE;               /* (A timed work begun, the UI's request's: its end the world's as its time's
+                                                **   up, the request again with IO_DONE, LW_ASK; the UI's command kept and
+                                                **   carried out again before, main.c's reach 3 and 4) */
+        act.cut = 0;
+        act.work = LW_ASK;
+        act_plan (AK_WORK);
+    }
 }
 
 void __fastcall__ s_intent_few (struct msg* m)
@@ -7393,6 +7422,7 @@ void __fastcall__ s_intent_more (struct msg* m)
 
 #define BEHIND          (den_done != HUB->den_go)
 static void den_run (void);                     /* (The denizens' intents carried out: below) */
+static unsigned char __fastcall__ tasks_due (void);   /* (An actor's long task come to its end: below) */
 
 static void turn (void)
 {
@@ -7428,16 +7458,20 @@ static void turn (void)
 ** coarser, the denizens' decide's), WAIT_SLICE at most (nothing near: the denizens away from it moved coarsely as
 ** ever, a move each when due; the lights burning down the slice's minutes at once), and no further than the lights'
 ** next look (burn_due: ten minutes on as it rests, a minute while the light it carries is near burning low, so it's
-** told as it happens, the wait stopped as it goes out, at its minute) */
+** told as it happens, the wait stopped as it goes out, at its minute); and no further than the soonest of the actors'
+** long tasks' ends (the hub's dtask, t_end: each done at its time, as the character's is at its pc_ready, one2's) */
 #define WAIT_SLICE      6000                    /* (Ten minutes: the book's rest a fatigue level, Skills' fatigue
                                                 **   recovery) */
 static unsigned char __fastcall__ wait_on (void);
 
+#pragma code-name (push, "SW_lockstep_CODE")     /* (Part lockstep's, turns_run's alone: the main RAM's room, one1's) */
+#pragma rodata-name (push, "SW_lockstep_RODATA")
 static unsigned slice (void)
 {
     struct actor* a = HUB->actor;
     unsigned long r;
     unsigned char k;
+    unsigned s, d;
 
     if (!wait_on ()) {
         return TURN_SLICE;
@@ -7451,8 +7485,14 @@ static unsigned slice (void)
             r = a->ready;                       /* (A denizen about it: on to its moment) */
         }
     }
-    return r < HUB->now + TURN_SLICE ? TURN_SLICE : (unsigned) (r - HUB->now);
+    s = r < HUB->now + TURN_SLICE ? TURN_SLICE : (unsigned) (r - HUB->now);
+    if (t_live && (int) (d = t_end - (unsigned) HUB->now) > 0 && d < s) {
+        s = d;                                  /* (An actor's long task done at its time) */
+    }
+    return s;
 }
+#pragma code-name (pop)
+#pragma rodata-name (pop)
 
 /* The lockstep turns pace (hub.h's ui_want, w_idle: GAME-CRITIQUE.md's 6.4, lock1's): turns_run come to the
 ** character free (or asking) with nothing to do (no command being given, no intent of the UI's waiting, every event
@@ -7527,6 +7567,37 @@ unsigned char s_ui_behind (void)
     return 0;
 }
 
+/* A turn of the long task (the character busy at one: a fight, a wait, a timed work; ONE-PATH's Ti4, the user's
+** 2026-11-25: at the turns pace nothing the player sees depends on how fast they type): the clock not moved on past
+** it while the UI may yet be given a line that breaks it off, typed at what it's told (a stop, a drink of the antidote
+** as the venom's told): something told since the last (the world's events, the denizens'), or keys on a line (the
+** hub's ui_keys, odd), and not TURN_QUIET of quiet since (less than the tests' wait for a prompt, acia.js's
+** PROMPT_QUIET, 300,000 cycles: a hold no line's prompt) (no more told, no key, the line held or entered); then on.
+** So a line typed as a long task goes is taken at the turn after what it was typed at, whatever the CPU's timing (the
+** round the world was in as its keys came before: even4's 11.2, OPEN.md's Ti4; the one-path plan's step 2).  1 as it
+** holds (a tick's sleep, the UI rung) */
+#define TURN_QUIET      (HY_TICK_HZ / 25)       /* (A twenty-fifth of a second, 143,000 cycles: the console's words out at
+                                                **   the line's rate, a player's first key at them, the UI's nap) */
+static unsigned char turn_held (void)
+{
+    static unsigned char ge, gd, gk;
+    static unsigned gt;
+
+    hub_map (0);
+    if (ge != (unsigned char) HUB->eq_head || gd != (unsigned char) HUB->dq_head || gk != HUB->ui_keys || (gk & 1)) {
+        ge = HUB->eq_head;                      /* (Something new: its quiet from now) */
+        gd = HUB->dq_head;
+        gk = HUB->ui_keys;
+        gt = hy_ticks () | 1;
+    } else if (!gt || (unsigned) (hy_ticks () - gt) >= TURN_QUIET) {
+        gt = 0;
+        return 0;
+    }
+    hub_ring (T_UI);
+    hub_sleep (1);
+    return 1;
+}
+
 unsigned char s_turns_run (void)
 {
     unsigned long d;
@@ -7553,6 +7624,9 @@ unsigned char s_turns_run (void)
         return s_lockstep ();                   /* (Free, or asking: its own jobs first at the turns pace, the rest of
                                                 **   the pass after them; then all the UI set going done, its next line) */
     }
+    if ((HUB->pc_task.kind || act.fight) && turn_held ()) {
+        return 1;                               /* (A turn of its long task: a line typed at what it's told taken first) */
+    }
     d = HUB->pc_ready - HUB->now;
     if (HUB->pc_foe) {
         pc_blow ();
@@ -7561,6 +7635,10 @@ unsigned char s_turns_run (void)
     s = slice ();
     advance (d < s ? d : s);
     stepping ();                                /* (Its walk on, square by square, before the denizens' turn) */
+    if (tasks_due ()) {
+        den_tasks ();                           /* (The actors' long tasks come to their end at this clock first, their
+                                                **   minds' turn after them: the one-path plan's step 2, 2026-11-26) */
+    }
     turn ();
     return 1;
 }
@@ -7841,9 +7919,48 @@ static void trace_job (void)
     tr_flush (TF_SOME);
 }
 
+/* The soonest an actor's long task is done (the hub's dtask, t_live one's under way: the one-path plan's step 2,
+** 2026-11-26), made the sooner by one to be done at e (wport.c's, wdig.c's: the clock's low word) */
+unsigned t_end;
+unsigned char t_live;
+void __fastcall__ t_due (unsigned e)
+{
+    if (!t_live || (int) (e - t_end) < 0) {
+        t_end = e;
+    }
+    t_live = 1;
+}
+
+void __fastcall__ t_cut (unsigned char k)
+{
+    hub_map (0);
+    if (k) {
+        HUB->dtask[k - 1].verb = 0;             /* (Actor k's (its entry plus 1) long task broken off: a blow at it, a
+                                                **   wound; the hub's header in the window after) */
+    } else {
+        pc_hit = 1;                             /* (The character's, hard: its long task's stop, as it's free) */
+    }
+}
+
+void __fastcall__ t_cut_k (unsigned char kind)
+{
+    if ((unsigned char) (kind - I_GOTO) <= I_ROUSE - I_GOTO || kind == I_CLIMB || kind == I_RISE) {
+        t_cut (bk + 1);                         /* (Body bd's, by another intent of its mind's, of kind kind (wbody.c's
+                                                **   den_intents): another deed of the body's, a step, a blow, a climb, a
+                                                **   rise or a lying down, a rouse; not what it does as it goes on with
+                                                **   what it decided (a light lit, a thing taken up, a wait); a door's
+                                                **   wport.c's own) */
+    }
+}
+
+static unsigned char __fastcall__ tasks_due (void)
+{
+    return t_live && (int) (t_end - (unsigned) HUB->now) <= 0;
+}
+
 static unsigned char den_due (void)
 {
-    return DEN_INTENTS ();
+    return DEN_INTENTS () || tasks_due ();      /* (And an actor's long task come to its end: den_run's) */
 }
 
 unsigned char was_busy;                         /* (main's: its E_READY to come; jobs.s's lockstep's too) */
@@ -7982,7 +8099,11 @@ unsigned char kit_run (void);                   /* (Part kit_run's: 1, other int
 static void den_run (void)
 {
     hub_map (0);
-    if (HUB->di[HUB->di_tail].kind != I_KIT || kit_run ()) {
+    if (tasks_due ()) {
+        den_tasks ();                           /* (The actors' long tasks come to their end: part den_limbs's) */
+        hub_map (0);
+    }
+    if (DEN_INTENTS () && (HUB->di[HUB->di_tail].kind != I_KIT || kit_run ())) {
         den_intents ();
     }
 }
@@ -8213,6 +8334,11 @@ int main (int argc, char* argv[])
                     if ((act.fight & 1) || !ready_now () || !rs_live || lockstep ()) {
                         continue;
                     }
+                }
+                if (den_saw) {
+                    see (0);                    /* (A look owed, what an answer changed (things's den_saw, the reply
+                                                **   first): made before it's free, at every pace, not left to a gap
+                                                **   between the next lines, under one typed (one3's, D17) */
                 }
                 took = HUB->eq_head == go_eq;
                 event (E_READY, 0, 0);          /* (The character free again: the UI takes its next line) */

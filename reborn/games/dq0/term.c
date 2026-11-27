@@ -706,19 +706,3 @@ unsigned char __fastcall__ ask (const char* keys)
         }
     }
 }
-
-void __fastcall__ ask_line (char* b, unsigned char max)
-{
-    char* l;
-
-    inn = 0;
-    inl[0] = 0;
-    inl_show ();
-    t_done ();
-    while ((l = t_line ()) == 0) {
-        t_key (t_getkey ());
-        t_done ();
-    }
-    strncpy (b, l, max);
-    b[max] = 0;
-}

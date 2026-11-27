@@ -419,13 +419,14 @@ static unsigned pre_n;                          /* (A take's first chosen, take_
 /* A take of one (take_prep's, the request read as serve reads it): chosen here, part ui_requests copied in, none copied
 ** back after it (the main RAM's), kept for s_moved (pre_n); several of the name lying about that differ, which asked, part
 ** take_which's: 1, part serve not copied in for it, nor parts by_count and serve again after the chooser (dq0letwhich's,
-** even4's).  Else 0, serve's to answer, the one chosen kept */
+** even4's); or the one chosen out of reach, said so there too (take_first's).  Else 0, serve's to answer, the one chosen
+** kept */
 static unsigned char take_one (void)
 {
     unsigned n = pick (iq.name, HW_GONE);
 
     pre_n = n + 1;
-    if (wlist && n && csum > item_at (n)->qty && take_first ()) {
+    if (n && take_first ()) {
         return 1;
     }
     wlist = 0;
@@ -1957,6 +1958,10 @@ unsigned char __fastcall__ s_reach_do (unsigned w)
                                                 **   pack back on, the UI's the same step: part change_files's) */
             hub_map (0);
             rs_ok = HUB->ireq.kind = IO_STEP;
+            if (iq.result == IR_NOT_HERE) {
+                kst |= KS_WALK;                 /* ("Take all"'s next a walk off: asked again as the pack's on, the walk
+                                                **   the UI's, main.c's step_go and s_kept_end) */
+            }
         } else if (rs_st) {
             if (rs_st == 1) {
                 hub_map (UI_BANK);
@@ -2102,11 +2107,84 @@ back:
         rs_keep = 0;
         return 3;                               /* (Its intent asked again: work_done's, the parts' stack shallower) */
     }
+    if ((rs_live && rstep.say != SV_ON && rstep.say != SV_PUTAWAY) || (kst & KS_WALK)) {
+        kst &= ~KS_WALK;
+        return 4;                               /* (The UI's handling asked again, the world's: work_done's LW_ASK, the
+                                                **   senses' look first as the main loop comes round; not a refusal's
+                                                **   pack back on, nothing asked again, main.c's step_go) */
+    }
     return den_saw ? 2 : 0;                     /* (The senses' look of what's changed first, the main loop's: then free, the next line's
                                                 **   look at what lies about true) */
 }
 
 #pragma register-vars (pop)
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+#pragma code-name (push, "SW_kept_ask_CODE")
+#pragma rodata-name (push, "SW_kept_ask_RODATA")
+#pragma bss-name (push, "SW_kept_ask_RODATA")  /* (Its locals its part's own: none needed after a part's called) */
+/* The UI's request kept, its end come as the character's free (work_done's LW_ASK: a step of the reach done, its handling
+** owed; a timed work's time up, KS_DONE): told the UI (E_TASK's TE_ASKED, its kind as asked times 256, b its to's low
+** byte, | IO_DONE a timed work's end), the character busy till the UI comes to it and asks (IO_ASKED: ask_serve's), at
+** this clock: the turns pace's lockstep waits on the UI for it.  Stopped first (act.cut), not asked: the reach's
+** sequence over, as RO_END's, the pack's place told.  The one-path plan's step 2, one2's: the world fires the end, as
+** it does a denizen's slot (wlimbs.c's den_tasks); the UI kept the command and asked again before, main.c's reach 3 to
+** 6.  2 busy */
+unsigned char s_ask_kept (void)
+{
+    struct msg m;
+
+    if (act.cut || (kst & KS_CUT)) {
+        kst = 0;
+        return rs_after_on ? reach_do (RO_END) : 0;
+    }
+    if (!(kst & KS_OWED)) {
+        hub_map (UI_BANK);
+        m.w1 = TE_ASKED | (unsigned) UIREC->wkept.kind << 8;
+        m.b = (unsigned char) UIREC->wkept.to | (kst & KS_DONE ? IO_DONE : 0);
+        hub_map (0);
+        kst |= KS_OWED;
+        m.kind = E_TASK;
+        m.who = 0;
+        m.t = HUB->now;
+        hub_event (&m);
+    }
+    act.work = LW_ASK;                          /* (Busy till it's asked) */
+    act_plan (AK_WORK);
+    return 2;
+}
+
+/* The UI's IO_ASKED (E_TASK's TE_ASKED come to): the request kept put in the hub's ireq again as it was asked (its
+** IO_DONE, a timed work's end), for things_req to serve as it does any; 0, none kept (stopped meanwhile), nothing
+** done, no words */
+unsigned char s_ask_serve (void)
+{
+    unsigned char s = kst;
+
+    kst = 0;
+    if (act.work == LW_ASK) {
+        act.work = 0;
+    }
+    hub_map (UI_BANK);
+    if (!(s & KS_OWED)) {
+        UIREC->things_text[0] = 0;
+        hub_map (0);
+        HUB->ireq.result = IR_NONE;
+        return 0;
+    }
+    memcpy (&iq, &UIREC->wkept, sizeof iq);
+    hub_map (0);
+    HUB->ireq.kind = iq.kind;                   /* (Its protocol's own the UI's: state, from, seq) */
+    memcpy (&HUB->ireq.item, &iq.item, sizeof iq - ((char*) &iq.item - (char*) &iq));
+    if (s & KS_DONE) {
+        HUB->ireq.to |= IO_DONE;
+    }
+    kst = KS_RE;
+    return 1;
+}
+
+#pragma bss-name (pop)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
@@ -2568,6 +2646,16 @@ unsigned char s_take_prep (void)
         return 0;
     }
     if (HUB->ireq.kind & IO_STEPS) {            /* (By the reach's steps: serve's first lines') */
+        if (!(kst & KS_RE)) {
+            memcpy (&iq, &HUB->ireq, sizeof iq);    /* (Kept as it came, serve's: the world's to ask again, LW_ASK) */
+            hub_map (UI_BANK);
+            memcpy (&UIREC->wkept, &iq, sizeof iq);
+            hub_map (0);
+            kst = 0;
+            if (act.work == LW_ASK) {
+                act.work = 0;
+            }
+        }
         rs_ok = HUB->pc_lump & (PL_NOSTEPS | PL_TOLD) ? 8 : 1;
         HUB->ireq.kind &= ~IO_STEPS;
         if (rs_after_on == 2) {
@@ -2587,21 +2675,44 @@ unsigned char s_take_prep (void)
     return 1;
 }
 
-/* Several of the name lying about (things_req's choice, its pass's finds in tbuf, wlist's): those that differ, which asked,
-** the reply as serve ends it (RO_REPLY's), 1; all alike, 0, the one chosen kept for serve's s_moved (pre_n) */
+/* The one things_req chose (pre_n): several of the name lying about (its pass's finds in tbuf, wlist's) that differ, which
+** asked; or out of reach, IR_NOT_HERE and where it lies (s_moved's get's, its first test: the UI walks over to it and asks
+** again), the take's chooser alone, parts serve, by_count and serve again not copied in to find it lies afar, 100,000
+** cycles (dq0letwhich's "2", menacing, "You go over to the torch.": 90%; one5's, 2026-11-27); the reply as serve ends it
+** (RO_REPLY's), 1.  Within reach, or all alike, 0, the one chosen kept for serve's s_moved (pre_n) */
 unsigned char s_take_first (void)
 {
+    unsigned n = pre_n - 1, i;
+    unsigned char r = IR_WHICH, l;
+
     hub_map (0);
-    if ((HUB->pc_lump & (PL_MORE | PL_ALL)) || !which ()) {
-        return 0;
+    l = HUB->pc_lump & (PL_MORE | PL_ALL);     /* (Read first: item_at maps the store's bank) */
+    if (!wlist || l || csum <= item_at (n)->qty || !which ()) {
+        if (l) {
+            return 0;                           /* ("Take all"'s next, a lump's: serve's as ever, the pack put on
+                                                **   before it walks over, the reach's: dq0packsteps') */
+        }
+        for (i = n; item_at (i)->where == IW_ITEM; i = item_at (i)->x) {
+        }                                       /* (On a surface: the surface's square, get's) */
+        fetch (&rec, i);
+        hub_map (0);
+        if (rec.x - HUB->pc_x + 1 <= 2 && rec.y - HUB->pc_y + 1 <= 2) {
+            return 0;                           /* (Within reach: serve's, s_moved's, as ever) */
+        }
+        HUB->ireq.x = rec.x;                    /* (Where it is, as get says it: IR_NOT_HERE's, I_TAKE's) */
+        HUB->ireq.y = rec.y;
+        HUB->ireq.item = handled = n;
+        text_new ();                            /* (No words of the world's: s_moved's) */
+        took = 0;
+        r = IR_NOT_HERE;
     }
     wlist = 0;
-    pre_n = take_cnt = tk_n = 0;                /* (As s_moved left them, asking: nothing taken) */
+    pre_n = take_cnt = tk_n = 0;                /* (As s_moved left them, asking or afar: nothing taken) */
     rtime = roff = 0;
     rsteps = rbody = 0;
     hand_n = 0;
     hub_map (0);
-    HUB->ireq.result = IR_WHICH;
+    HUB->ireq.result = r;
     if (rs_ok && !(rs_pack | rs_using | naq | rs_st) && (HUB->ireq.qty != LT_DIP || !(rs_redo & RR_TWO))) {
         rs_ok = rs_live = 0;                    /* (As serve ends it: RO_REPLY's end alone) */
     } else if (rs_ok) {
@@ -2624,13 +2735,22 @@ unsigned char __fastcall__ handout (const struct msg* m);  /* (Part empty's: wem
 ** changed, a look in the new light, I_LIGHT; else a quiet wait); a lot changed over, a door hung, a thing dragged or
 ** shoved (not tasted, nor a pull's step back, the UI's I_STEP), a thing filled, shut, hidden or tied: a quiet wait
 ** (ANS_WAIT), a timed work's its long task (its kind the reply's qty, its thing's kind its item; its end, IO_DONE's, the
-** reach's steps to come, a tenth); was the light it carried before.  The reply's kind | IO_SPENT: the UI's to wait for its E_READY */
+** reach's steps to come, a tenth); a step of the reach begun (the reply's IO_STEP), its time a wait, its long task the
+** step's kind (engaged, the round's action: none), the UI's I_WAIT till the one-path plan's step 2 (2026-11-26, main.c's
+** step_go); was the light it carried before.  The reply's kind | IO_SPENT: the UI's to wait for its E_READY */
 static void __fastcall__ ans_plan (unsigned char k, unsigned char was)
 {
     unsigned t = HUB->ireq.x;
-    unsigned char r = HUB->ireq.result, w = 0, op = k;
+    unsigned char r = HUB->ireq.result, w = 0, op = k, n = HUB->ireq.item;
 
-    if (r == IR_FUMBLED && k == IO_GET) {
+    if (HUB->ireq.kind == IO_STEP) {
+        op = ANS_WAIT;
+        if (HUB->ireq.y & 2) {
+            n = 0;                              /* (Engaged: the round's action, no long task for a blow to stop) */
+        } else {
+            w = HUB->ireq.qty & ~SM_ALL;        /* (Its long task the verb: SM_* its words' alone) */
+        }
+    } else if (r == IR_FUMBLED && k == IO_GET) {
         t = HUB->round;                         /* (Engaged, a grope failed: the round wasted) */
         op = ANS_WAIT;
     } else if (r != IR_OK) {
@@ -2639,9 +2759,15 @@ static void __fastcall__ ans_plan (unsigned char k, unsigned char was)
         t = TAKE_T;                             /* (Taken up, thrown: two seconds) */
     } else if (k == IO_DROP) {
         t = 1;                                  /* (Let fall: its reach the world's, owed) */
+    } else if (k == IO_INSIDE) {
+        t = LOOK_IN_T;                          /* (Looked into, onto) */
+        op = ANS_WAIT;
     } else if (k == IO_SWAP || k == IO_BUILD || k == IO_DRAG) {
-        if ((k == IO_SWAP && !t) || (k == IO_DRAG && (iq.to == DG_TASTE || (iq.to == DG_PULL && HUB->ireq.y != 0xFF)))) {
-            return;                             /* (Nothing changed over; a taste, the UI's; a pull's step back) */
+        if ((k == IO_SWAP && !t) || (k == IO_DRAG && iq.to == DG_PULL && HUB->ireq.y != 0xFF)) {
+            return;                             /* (Nothing changed over; a pull's step back) */
+        }
+        if (k == IO_DRAG && iq.to == DG_TASTE) {
+            t = TASTE_T;                        /* (A sip: tasted) */
         }
         op = ANS_WAIT;
     } else if (k == IO_FILL || k == IO_SHUT || k == IO_HIDE) {
@@ -2652,14 +2778,16 @@ static void __fastcall__ ans_plan (unsigned char k, unsigned char was)
             }
             t = 1;                              /* (Its end, the reach's steps to come: the torch lit again) */
         } else if (HUB->ireq.qty) {
-            w = HUB->ireq.qty & ~SM_ALL;        /* (A timed work begun: its long task, the verb's; its first words the UI's) */
+            w = HUB->ireq.qty & ~SM_ALL;        /* (A timed work begun: its long task, the verb's; its first words the UI's;
+                                                **   its end the world's, LW_ASK, armed as its wait's begun: ans_go's) */
+            kst |= KS_TIMED;
         }
     } else if (k < IO_HOLD || (k > IO_DOUSE && k != IO_RIP && k != IO_WASH && k != IO_EMPTY && k != IO_PLACE)) {
         return;                                 /* (A question, not a deed: no time) */
     }
     ans_op = op;
     ans_t = t;
-    ans_w2 = I_WAIT_W2 (w, (unsigned char) HUB->ireq.item, 1);
+    ans_w2 = I_WAIT_W2 (w, n, 1);
     ans_was = was;
     HUB->ireq.kind |= IO_SPENT;
 }
@@ -2668,9 +2796,31 @@ unsigned char s_serve (void)
     unsigned char changed = 0, k, k0, lit0;
     unsigned n;
 
+    hub_map (0);
+    if (HUB->ireq.kind == IO_ASKED) {           /* (The UI come to the end of its request kept: that served again, as it
+                                                **   was asked, by things_req as any is, part kept_ask's; none, nothing) */
+        if (!ask_serve ()) {
+            return 0;
+        }
+        k = things_req ();
+        kst &= ~KS_RE;
+        return k;
+    }
     rclear10 ();                                /* (No reach owed yet) */
     hub_map (0);
     lit0 = HUB->pc_light;                       /* (The light it carried: ans_plan's) */
+    if ((HUB->ireq.kind & IO_STEPS) && !(kst & KS_RE)) {
+        memcpy (&iq, &HUB->ireq, sizeof iq);    /* (The UI's request by the steps, kept as it came (the UI bank's wkept):
+                                                **   asked again by the world itself as a step's done, or its timed work's
+                                                **   time is up, LW_ASK; the one-path plan's step 2, one2's) */
+        hub_map (UI_BANK);
+        memcpy (&UIREC->wkept, &iq, sizeof iq);
+        hub_map (0);
+        kst = 0;
+        if (act.work == LW_ASK) {
+            act.work = 0;
+        }
+    }
     k0 = HUB->ireq.kind & ~(IO_STEPS | IO_PART);    /* (The deed asked: ans_plan's, the kind as it came; a step of
                                                 **   another's, none: its time that one's) */
     if (HUB->ireq.kind & IO_PART) {
@@ -2791,6 +2941,8 @@ unsigned char s_serve (void)
         break;
     case IO_CUT:
         act.cut = 1;
+        kst = KS_CUT;                           /* (Its end not asked: LW_ASK's; nor at the step's end, a fight's taken it
+                                                **   over, work_done's) */
         rs_for (RF_CUT);
         break;
     case IO_RIP:                                /* (A cloth torn up for bandages, washed: part worn's, wcloth.c) */

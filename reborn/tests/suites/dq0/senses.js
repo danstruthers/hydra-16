@@ -13,6 +13,8 @@ const {
 } = require('../../lib/dq0.js');
 const { trend, target, D17 } = require('../../lib/trends.js');
 const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder: their fixtures')
+const SOUNDKEPT = ['d', 'douse the torch', 'inventory', 'inventory', 'inventory', 'inventory', 'inventory', 'inventory'];   // (dq0soundkept's lines: dq0heard's dark,
+const SOUNDKEPT_T = ['d', 'douse the torch', 'wait', 'inventory'];   //   each inventory typed as a rat's heard; the turns pace's its wait)
 
 // The YM2151's key-ons in a machine's log (machine: { ymLog: true }), each its channel and its speakers as it came
 // on (the register $20 + ch's RL bits): '4R', '5B', '6L' (B both, - none) in order
@@ -867,6 +869,102 @@ module.exports = {
         const answered = []; for (const x of senses) answered[x.game] = (answered[x.game] || 0) + 1;
         posts.forEach((n, g) => { if (n && (answered[g] || 0) < n) f.push('game ' + g + ': ' + n + ' senses asked, ' + (answered[g] || 0) + ' answered'); });
         this.notes = ['looks ' + now.length + '; the denizens\' senses asked and answered by game: ' + posts.map((n, g) => g + ':' + (n || 0) + '/' + (answered[g] || 0)).filter((x, g) => posts[g]).join(' ')];
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      // (A sound heard as a line's typed or its answer's to come, at the real paces: kept and told after the answer's first
+      // words, one5's, 2026-11-27: dq0answer's "played put the whetstone in the sack" 111%, a rat's squeak told before the
+      // line was taken; dq0letcmd's "inventory, played" a squeak told as it was typed, the Enter in its words)
+      name: 'dq0soundkept', meaning: true, near: ['senses', 'time'], what: "Dingus Quest Zero's sound heard as a line is typed (one5's, 2026-11-27: a sound told as it came, its part copied in and its words made, some 184,000 cycles, under a line's keys and its Enter: dq0answer's \"played put the whetstone in the sack\" 797,427, 111%): dq0heard's dark (seed 5, down the ladder, the torch put out, the giant rats heard about), at the normal and the menacing paces and as played, each inventory's first key held after its prompt till the world tells a rat's loud step unseen on the character's stratum (the den ring's E_DEN, the shared writes), then typed: a sound heard as the line's on the line or its answer's to come is kept (main.c's snd_kept) and told after the answer's first words (You carry ... then You hear ...), never before them nor in the line's echo; every one kept told, none lost; each first letter within the user's 720,000 cycles.  At the turns pace nothing is kept (the sounds told before the prompt, as ever)",
+      init: 't_rc', cycles: 1800e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['dq0 -p t -s 5 -c /ram/c.hm -T', ...SOUNDKEPT_T, 'quit',
+        ...['dq0 -p n -s 5 -c /ram/c.hm -T', 'dq0 -p m -s 5 -c /ram/c.hm -T', DQ0_PLAYED + 'dq0 -p n -s 5 -c /ram/c.hm -T'].flatMap(g => [g, ...SOUNDKEPT, 'quit']),
+        'echo $status'] })) },
+      start(m) {
+        this.timer = dq0Timer(m);
+        dq0Asks(m, [4]);
+        const H = require('../../../games/dq0/hubgen.js').load(), L = m.dq0.layout().L, a = m.acia, read = a.read, cpu = m.cpu, step = cpu.step.bind(cpu);
+        const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1');
+        const kl = /^al ([0-9A-F]+) \._snd_kept$/m.exec(lbl), KEPT = kl ? parseInt(kl[1], 16) : -1, TASK = H.off('struct hub', 'task');
+        const S = this.S = { lines: [], kept: [] };   // (lines: each inventory held for a sound { g, n, at, sound, key, enter }; kept: each sound kept { g, at, told })
+        let typed = '', g = -1, n = 0, last = '', w = null, was = 0;
+        a.read = (r, t) => {
+          if (r === 0 && a.rdrf) {
+            const c = a.rx;
+            if (c === 13) {
+              if (/^(?:\S*\/)?dq0 -p /.test(typed)) { ++g; n = 0; }
+              if (w && typed === 'inventory') { w.enter = a.rxAt; w = null; }
+              last = typed;
+              typed = '';
+            } else if (c >= 32 && c < 127) {
+              if (!typed && w && !w.key) w.key = a.rxAt;
+              typed += String.fromCharCode(c);
+            }
+          }
+          return read(r, t);
+        };
+        a.linePause = () => {                   // (An inventory's prompt at a real pace: its keys held till a rat's heard, 11 s at most)
+          if (g < 1 || (last !== 'douse the torch' && last !== 'inventory') || n >= SOUNDKEPT.length - 2) return 0;
+          w = { g, n: n++, at: cpu.cyc, sound: 0, key: 0, enter: 0 };
+          S.lines.push(w);
+          return 40000000;
+        };
+        m.dq0Watch = (k, off, v, T) => {        // (A loud step of a rat's unseen, on the character's stratum: the line's keys now)
+          const h = m.dq0 && m.dq0.bank(0);
+          if (!w || w.sound || !h || m.sharedBanks()[k] !== h || off !== L.dqHead) return;
+          const b = m.sharedBanks()[k + L.denBank], o = ((v - 1) & (L.dqSize - 1)) * L.msg;
+          if (!b || b[o] !== H.C.E_DEN || !b[o + 1] || !b[o + 3] || b[o + 14] || b[o + 12] !== h[L.pcSn]) return;
+          w.sound = cpu.cyc;
+          if (a.rxDelay > 1) a.rxDelay = 1;
+        };
+        cpu.step = v => {
+          const h = m.dq0 && m.dq0.bank(0), ui = h ? h[TASK] : 0, r = ui && m.taskRam[ui];
+          const x = r && KEPT >= 0 ? r[KEPT] : 0;
+          if (x !== was) {
+            if (x) S.kept.push({ g, at: cpu.cyc, told: 0 });
+            else if (S.kept.length && !S.kept[S.kept.length - 1].told) S.kept[S.kept.length - 1].told = cpu.cyc;
+            was = x;
+          }
+          return step(v);
+        };
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [], notes = this.notes = [], S = this.S, pace = ['turns', 'normal', 'menacing', 'played'];
+        const o = dq0Story(out).replace(/\s+/g, ' '), games = o.split('Type help for the commands.').slice(1);   // (Each game's, from its start)
+        if (!/You hear [^.]*\./.test(games[0] || '')) f.push('turns: no rat heard in the dark');
+        for (const k of S.kept) {
+          const id = pace[k.g] + ': a sound kept at ' + k.at;
+          if (k.g < 1) f.push(id + ': kept at the turns pace (told there before the prompt, as ever)');
+          else if (!k.told) f.push(id + ': never told (lost)');
+        }
+        const T = [0, 1, 2, 3].map(gi => this.timer.game(gi, SOUNDKEPT.map(l => ({ line: l, want: l === 'inventory' ? 'You carry' : '*' }))));
+        let kn = 0;
+        for (const r of S.lines) {
+          const id = pace[r.g] + ' inventory ' + (r.n + 1);
+          const k = S.kept.find(x => x.g === r.g && x.at >= (r.key || r.at) && (!r.enter || x.at < r.enter + 720000));
+          const t = T[r.g].filter(x => x.line === 'inventory')[r.n];
+          notes.push(id + ': a rat ' + (r.sound ? 'heard ' + (r.sound - r.at) + ' cycles after the prompt' : 'not heard in 40M') + (k ? ', kept ' + (k.at - (r.key || r.at)) + ' after its first key, told ' + (k.told ? k.told - r.enter + ' after its Enter' : 'never') : ', none kept') + '; first letter ' + (t && t.first));
+          if (!r.key) { f.push(id + ': never typed'); continue; }
+          if (!t || t.first === null) { f.push(id + ': no answer found (You carry)'); continue; }
+          if (target(this, id + ': first letter', t.first, D17.first)) f.push(id + ': its first letter ' + t.first + ' cycles from Enter (the user\'s ' + D17.first + ')');
+          if (k && k.told) {
+            ++kn;
+            if (k.told - r.enter < t.first) f.push(id + ': the sound kept told ' + (k.told - r.enter) + ' cycles after the Enter, before the answer\'s first letter (' + t.first + ')');
+          }
+        }
+        for (const gi of [1, 2, 3]) {
+          for (const seg of (games[gi] || '').split('> inventory ').slice(1)) {
+            const a = seg.indexOf('You carry'), h = seg.indexOf('You hear');
+            if (!seg.trim()) continue;   // (The line's echo after its prompt's own, redrawn: one typing)
+            if (a < 0) f.push(pace[gi] + ': an inventory with no You carry: ' + seg.slice(0, 120));
+            else if (h >= 0 && h < a) f.push(pace[gi] + ': a sound told between the line\'s echo and its answer: ' + seg.slice(0, 160));
+          }
+        }
+        notes.push('sounds kept ' + S.kept.length + ', told after an inventory\'s answer ' + kn);
+        if (!kn) f.push('no sound kept as a line was typed and told after its answer: the scene tests nothing');
         return f;
       },
       sdcard: true

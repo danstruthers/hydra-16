@@ -13,10 +13,10 @@
 ** the character's), told (DE_DUG: "A fresh tunnel opens ..."), the world looking about again.
 **
 ** The denizens' task's minds choose where (dq0d.c's dig_way: I_KIT's KT_DIG, who the actor plus 1, b the heading,
-** x[2] its tools, DG_*); its spell begun then (the hub's dig_t; nothing it has bites into it, the referee asked as the
-** character's dig begins: it gives it up a while), its feet reckoned as it's done, when its mind asks again (the same
-** way, its doing still DO_DIG: a spell cut short by another intent, a step, a blow, is lost, as the character's part
-** spell is; a rouse, back to it, the spell's rest).
+** x[2] its tools, DG_*); its spell begun then, its long task the hub's dtask (DT_DIG; nothing it has bites into it, the
+** referee asked as the character's dig begins: it gives it up a while), its feet reckoned at its end, the world's
+** (wlimbs.c's den_tasks: the one-path plan's step 2, one2's; its mind asked again before, its start the hub's dig_t): a
+** spell cut short by a blow, a wound or another deed is lost, as the character's part spell is.
 **
 ** All of it swapped part den_dig's (../dq0/swap.inc: dq0w.cfg's SW_den_dig), called through its stub (bank.s's den_dig) from
 ** part den_limbs's den_other, I_KIT's.
@@ -150,22 +150,25 @@ static signed char __fastcall__ spell_of (unsigned char who, unsigned char way, 
     return g;
 }
 
-/* Body m->who's dig (I_KIT's KT_DIG): begun, back to it, a spell's feet reckoned and on, or through.  Who 0, a record's
-** (one away from the character, not an actor: the denizens' roam, at its lair's dig, slice 4.11's rest): a spell's
-** feet at once, coarse (w1 w2 its stand, x[2] its stratum, x[0] its tools), untested (a marginal success's rate, the
-** referee's), untold (the character's never near: those near are actors); the hole kept and the way through made as
-** an actor's are */
+/* Body m->who's dig (I_KIT's KT_DIG): a spell begun, its long task the hub's dtask (DT_DIG: its heading and its tools;
+** its time the act table's dig row), the dig begun first if it wasn't (its noise, digbegin's); its feet reckoned at
+** its end, the world's (wlimbs.c's den_tasks: x[0] DIG_END), its noise then, the hole kept, its mind's to begin another
+** (or found, or through).  The one-path plan's step 2, one2's (OPEN.md's OP3): its mind posted again before, the
+** spell's feet reckoned as it did, its start the hub's dig_t; broken off as any actor's long task is (a blow, a wound,
+** another deed), nothing of it got, as the character's spell stopped.  Who 0, a record's (one away from the character,
+** not an actor: the denizens' roam, at its lair's dig, slice 4.11's rest): a spell's feet at once, coarse (w1 w2 its
+** stand, x[2] its stratum, x[0] its tools), untested (a marginal success's rate, the referee's), untold (the character's
+** never near: those near are actors); the hole kept and the way through made as an actor's are */
 void __fastcall__ s_den_dig (const struct msg* m)
 {
-    unsigned char h, t, k, mat, r1, way, need, rd, seen, f;
+    unsigned char h, t, k, mat, r1, way, need, rd, seen, f, fin = 0;
     signed char g;
-    unsigned now, ago = 0, dx, dy, done = 0;
+    unsigned dx, dy, done = 0;
     unsigned char* p;
     struct portal* q;
     struct actq aq;
     int z;
 
-    now = (unsigned) HUB->now;
     h = I_KIT_HEAD (*m) & 7;
     if ((rd = !m->who) != 0) {
         bd.sn = I_KIT_SN (*m);                  /* (Body bd but a copy, a record's: none put back, I_TROD's way; w1
@@ -178,9 +181,18 @@ void __fastcall__ s_den_dig (const struct msg* m)
         if (!bd.state || (bd.doing == DO_DOWN && bd.ready > HUB->now)) {
             return;                             /* (Gone, or senseless: nothing) */
         }
-        ago = now - HUB->dig_t[bk];
-        bd.ready = HUB->now;
+        hub_map (0);
         r1 = I_KIT_WITH (*m);                   /* (What it digs with: its claws; its things the world's to look at) */
+        if (I_KIT_DOING (*m) == DIG_END) {      /* (Its spell's end, the world's: its heading and its tools its slot's) */
+            if (HUB->dtask[bk].verb != DT_DIG) {
+                return;
+            }
+            fin = 1;
+            h = HUB->dtask[bk].at & 7;
+            r1 = HUB->dtask[bk].at >> 3;
+        }
+        HUB->dtask[bk].verb = 0;
+        bd.ready = HUB->now;
     }
     if ((I_KIT_DRAW (*m) & KT_BUILD) == KT_BUILD) {
         built (m, rd);                          /* (A door put up again, a way walled up: a builder's) */
@@ -206,7 +218,7 @@ void __fastcall__ s_den_dig (const struct msg* m)
     way = (h & 1 ? 6 : 0) + (h >> 1);           /* (The character's dig's way, DUG's: DIR_N ... DIR_W, a diagonal 6
                                                 **   to 9) */
     need = t == T_WALL || t == T_RUBBLE ? 4 : h & 1 ? 14 : 10;
-    if (rd) {
+    if (rd || fin) {
         goto spell;
     }
     if (bd.doing != DO_DIG || bd.face != h) {
@@ -215,17 +227,18 @@ void __fastcall__ s_den_dig (const struct msg* m)
             goto none;                          /* (Nothing it has bites into it: asked as the character's dig is
                                                 **   begun, pc_dig (0)'s, the referee's) */
         }
-        bd.doing = DO_DIG;                      /* (Begun: a spell, its noise) */
+        bd.doing = DO_DIG;                      /* (Begun: its noise, then a spell) */
         bd.face = h;
-        HUB->dig_t[bk] = now;
-        bd.ready += act_noise (bk + 1, AC_DIGBEGIN, bd.x, bd.y);
-        goto put;
+        act_noise (bk + 1, AC_DIGBEGIN, bd.x, bd.y);
     }
-    act_get (aq, AC_DIG);
-    if (ago < aq.r.time) {
-        bd.ready += aq.r.time - ago;            /* (Roused, and back to it: the spell's rest) */
-        goto put;
-    }
+    act_get (aq, AC_DIG);                       /* (A spell, its long task: done at its end, the world's) */
+    bd.ready += aq.r.time;
+    hub_map (0);
+    HUB->dtask[bk].verb = DT_DIG;
+    HUB->dtask[bk].at = h | r1 << 3;
+    HUB->dtask[bk].end = (unsigned) HUB->now + aq.r.time;
+    t_due (HUB->dtask[bk].end);
+    goto put;
 spell:
     rec.sn = bd.sn;                             /* (A spell done: the hole as it was, the character's or another's) */
     rec.x = dx;
@@ -257,14 +270,10 @@ spell:
         rec.elev = way;
         store_put ();
         hub_map (0);
-        if (rd) {
-            goto put;
+        if (!rd) {
+            act_noise (bk + 1, g == DS_ROOF ? AC_ROOF : AC_DIG, bd.x, bd.y);   /* (Its noise: heard by the denizens,
+                                                **   the player's told; its mind's to dig on) */
         }
-        HUB->dig_t[bk] = now;                   /* (On: another spell, its noise: heard by the denizens, the
-                                                **   player's told as it began) */
-        act_get (aq, AC_DIG);
-        bd.ready += aq.r.time;
-        act_noise (bk + 1, g == DS_ROOF ? AC_ROOF : AC_DIG, bd.x, bd.y);
         goto put;
     }
     z = elev_at (bd.sn, bd.x, bd.y);            /* (Through: the square a passage at its floor's height) */

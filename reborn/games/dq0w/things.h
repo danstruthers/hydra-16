@@ -193,6 +193,22 @@ void __fastcall__ lit_back (unsigned char k);   /* (Part hands_free's: it taken 
 #define LB_GO           0x80
 extern unsigned char rs_using;                  /* (A tool's: 1 out; 2 caught, a fire-maker's) */
 #define LW_REACH        0xFE                    /* (act.work's: a step of the reach, its end RO_END's) */
+#define LW_ASK          0xFC                    /* (act.work's: the UI's request kept, its end come (a step of the reach
+                                                **   done, the handling owed; a timed work's time up): told the UI,
+                                                **   E_TASK's TE_ASKED, and its end done as the UI comes to it, IO_ASKED;
+                                                **   the one-path plan's step 2, one2's: the UI's command kept and asked
+                                                **   again before, main.c's reach 3 to 6) */
+extern unsigned char kst;                       /* (dq0w.c's: that end's state, KS_*) */
+#define KS_ARMED        1                       /* (Due as it's free: work_done's LW_ASK) */
+#define KS_OWED         2                       /* (Told the UI, TE_ASKED: its IO_ASKED awaited) */
+#define KS_DONE         4                       /* (A timed work's end: the request again with IO_DONE) */
+#define KS_RE           8                       /* (The kept request served again: not kept again) */
+#define KS_TIMED        16                      /* (ans_plan's: a timed work begun, its end armed as its wait's begun) */
+#define KS_CUT          32                      /* (The reach's steps stopped, the UI's IO_CUT: nothing asked again) */
+#define KS_WALK         64                      /* (The pack on before a walk off, "take all"'s next out of reach: asked
+                                                **   again at its end, the walk the UI's then, as it was) */
+unsigned char ask_kept (void);                  /* (Part reach_do's: LW_ASK as it's free; 2 busy) */
+unsigned char ask_serve (void);                 /* (Part reach_do's: the UI's IO_ASKED answered, the request kept served) */
 extern unsigned rs_pack;                        /* (The pack off for this handling) */
 extern unsigned char rs_ok, rs_st, rs_paid, rs_after_on, rs_live;
 extern unsigned lw_x, lw_y;                     /* (dq0w.c's: a timed work's square; a redip's, things.c's rs_old, rs_down) */
@@ -285,6 +301,9 @@ extern unsigned char ans_op, ans_was;          /* (dq0w.c's: the time a deed ans
                                                 **   reply's gone: things.c's ans_plan, wgame.c's take_up) */
 extern unsigned ans_t, ans_w2;
 #define TAKE_T          20                      /* (A thing taken up's time, thrown's: ans_plan's, take_up's) */
+#define LOOK_IN_T       30                      /* (A look into a thing, onto it; a taste: three seconds; a puzzle's rule */
+#define TASTE_T         30                      /*   done, five: the world's to spend, the UI's waits till the one-path */
+#define PUZZLE_T        50                      /*   plan's step 2, 2026-11-26: ans_plan's, wgame.c's puzzle) */
 #define ANS_WAIT        0x7F                    /* (ans_op's: a quiet wait, I_WAIT's w2 ans_w2; else the deed's kind, the
                                                 **   light rule's; | ANS_SEE, looked about first) */
 #define ANS_SEE         0x80
