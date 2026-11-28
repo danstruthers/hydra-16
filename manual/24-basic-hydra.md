@@ -1,7 +1,7 @@
 # Chapter 24. Programming the Hydra in HyBASIC
 
-This chapter shows how HyBASIC works the Hydra: its files, the terminal, other programs, sound, graphics, the numbers,
-and machine code. Everything here is built into HyBASIC: there are no libraries to load.
+This chapter shows how HyBASIC works the Hydra: its files, the terminal, other programs, sound, graphics, the
+numbers, and machine code. Everything here is built into HyBASIC, so there are no libraries to load.
 
 > **IN THIS CHAPTER:** You'll use HyBASIC to work the Hydra's files, terminal, programs, sound and graphics, and to
 > call machine code. **You need:** Chapter 23. Each section leans on the chapter about its device (Chapters 13 to 17),
@@ -9,7 +9,7 @@ and machine code. Everything here is built into HyBASIC: there are no libraries 
 
 ## 24.1 Files
 
-A file is opened with a **file number**, and then read or written by that number:
+You open a file with a **file number**, and then read or write it by that number:
 
 ```text
 OPEN "name" FOR INPUT AS #1     ' read it
@@ -42,14 +42,14 @@ read: banana
 | `INPUT #n, v, ...`, `LINE INPUT #n, v$` | Read items, or a whole line |
 | `INPUT$(k, #n)` | Read *k* bytes |
 | `GET #n, [pos], v`, `PUT #n, [pos], v` | Read or write a value at a place in a binary file |
-| `SEEK #n, pos`, `SEEK(n)` | Move to a place; where it is |
-| `EOF(n)`, `LOF(n)`, `LOC(n)` | At the end? Its length; the bytes before the place |
-| `CLOSE [#n, ...]` | Close files (none named: all of them) |
+| `SEEK #n, pos`, `SEEK(n)` | Move to a place, or say where it is |
+| `EOF(n)`, `LOF(n)`, `LOC(n)` | Whether it's at the end, its length, and the bytes before the place |
+| `CLOSE [#n, ...]` | Close files (with none named, all of them) |
 | `FREEFILE` | A file number not in use |
 | `KILL f$`, `NAME old$ AS new$` | Remove, rename a file |
 | `MKDIR d$`, `RMDIR d$`, `CHDIR d$` | Make, remove, change to a directory |
 | `FILES [path$]` | List a directory |
-| `DIR$(path$)`, `DIR$` | A directory's first name; then each next one ("" after the last) |
+| `DIR$(path$)`, `DIR$` | A directory's first name, then each next one ("" after the last) |
 
 ```session
 > FILES "/rom/lib"
@@ -69,12 +69,12 @@ windows
 | `WIDTH n` | The screen's width, for `PRINT`'s zones |
 | `INKEY$` | The key pressed, or `""` if none (it doesn't wait) |
 | `INPUT$(n)` | Wait for *n* keys |
-| `SLEEP [s]` | Wait *s* seconds (none: until a key) |
+| `SLEEP [s]` | Wait *s* seconds, or with no *s*, until a key |
 | `BEEP` | Ring the bell |
-| `TIMER`, `TIME$`, `DATE$` | Seconds since midnight; the time; the date |
+| `TIMER`, `TIME$`, `DATE$` | Seconds since midnight, the time, the date |
 
-`PRINT USING` prints numbers in a fixed form: each `#` is a digit, `.` places the decimal point, `,` puts commas in,
-and `$$` a dollar sign:
+`PRINT USING` prints numbers in a fixed form. Each `#` is a digit, and `.` places the decimal point. `,` puts commas
+in, and `$$` puts a dollar sign in front:
 
 ```session
 > PRINT USING "###.##"; 3.14159
@@ -87,12 +87,12 @@ Total:  $1,234.50
 
 | Statement or function | What it does |
 |---|---|
-| `SHELL [line$]` | Run a command line with rc, and wait (none: an rc of its own) |
+| `SHELL [line$]` | Run a command line with rc, and wait. With no line, start an rc of its own |
 | `SHELL$(line$)` | Run it, and give its output, as a string |
 | `STATUS` | The last `SHELL`'s status |
 | `ENV$(name$)` | An environment variable |
 | `ENVIRON "name=value"` | Set one |
-| `ARG$(n)`, `COMMAND$` | In a program run from a file: its argument *n* (0: its name); all its arguments |
+| `ARG$(n)`, `COMMAND$` | In a program run from a file, its argument *n* (0 is its name), or all its arguments |
 | `SYSTEM [n]`, `BYE [n]` | Leave HyBASIC, with status *n* |
 
 ```session
@@ -112,12 +112,12 @@ args:red blue
 /ram/args.bas red
 ```
 
-`INCLUDE "file"` puts another file's lines into the program, so procedures can be kept in a file of their own and
-shared between programs.
+`INCLUDE "file"` puts another file's lines into the program. So you can keep procedures in a file of their own, and
+share them between programs.
 
 ## 24.4 Records
 
-`TYPE` makes a new kind of variable, a **record**, with named **fields**:
+`TYPE` makes a new kind of variable, called a **record**, with named **fields**:
 
 ```session
 > 10 TYPE PLAYER
@@ -132,7 +132,7 @@ Sam      42
 ```
 
 `STRING * 8` is a string of exactly 8 characters. Records are useful for files of fixed-size entries, with `GET` and
-`PUT`, and arrays of them: `DIM TEAM(10) AS PLAYER`.
+`PUT`. You can also make arrays of them: `DIM TEAM(10) AS PLAYER`.
 
 ## 24.5 Sound
 
@@ -154,8 +154,8 @@ PLAY "/rom/songs/scom.zsm"
 
 ## 24.6 Graphics
 
-With a Vera X, HyBASIC has QuickBASIC's graphics statements, drawn on the bitmap under the text. `SCREEN` chooses a
-mode first:
+With a Vera X, HyBASIC has QuickBASIC's graphics statements. They draw on the bitmap under the text. First, `SCREEN`
+chooses a mode:
 
 | Mode | Dots | Colours |
 |---|---|---|
@@ -168,8 +168,8 @@ mode first:
 
 | Statement | What it does |
 |---|---|
-| `PSET (x, y) [, c]`, `PRESET (x, y)` | Set a dot (in colour *c*); clear one |
-| `LINE (x1, y1)-(x2, y2) [, c [, B | BF]]` | A line; with `B` a box, with `BF` a filled box |
+| `PSET (x, y) [, c]`, `PRESET (x, y)` | Set a dot (in colour *c*), or clear one |
+| `LINE (x1, y1)-(x2, y2) [, c [, B | BF]]` | A line. With `B` it's a box, and with `BF` a filled box |
 | `CIRCLE (x, y), r [, c]` | A circle |
 | `PAINT (x, y) [, c [, border]]` | Fill the area around a point |
 | `DRAW s$` | Draw with a little language of moves (below) |
@@ -179,15 +179,20 @@ mode first:
 | `WINDOW (x1, y1)-(x2, y2)` | Use your own coordinates |
 | `VIEW (x1, y1)-(x2, y2)` | Draw in only part of the bitmap |
 | `SPRITE n, x, y [, image$]`, `SPRITE n OFF` | Show, move or hide a sprite |
-| `COLOR c`, `CLS` | With a bitmap: the pen's colour; clear the bitmap too |
+| `COLOR c`, `CLS` | With a bitmap, `COLOR` sets the pen's colour, and `CLS` clears the bitmap too |
 
 `STEP (x, y)` instead of `(x, y)` means "this far from the last point drawn".
 
-`DRAW`'s language moves a pen from the last point drawn: `U`, `D`, `L` and `R` (up, down, left, right) and `E`, `F`,
-`G` and `H` (the diagonals: up and right, down and right, down and left, up and left), each followed by a distance;
-`M x,y` (to a point, or by so much with `+` or `-`); `B` before a move (don't draw it) and `N` (come back after it);
-`C n` (the colour); `S n` (the scale: *n* quarter-dots a step); `A n` (turn *n* quarter turns) and `TA n` (turn *n*
-degrees). So `DRAW "C2 R40 D40 L40 U40"` draws a green square.
+`DRAW`'s language moves a pen from the last point drawn. For example, `DRAW "C2 R40 D40 L40 U40"` draws a green
+square. The moves are:
+
+* `U`, `D`, `L` and `R` for up, down, left and right, each followed by a distance.
+* `E`, `F`, `G` and `H` for the diagonals: up and right, down and right, down and left, and up and left. Each is
+  followed by a distance too.
+* `M x,y` moves to a point, or by so much if you put `+` or `-` in front.
+* `B` before a move doesn't draw it, and `N` before a move comes back after it.
+* `C n` sets the colour, and `S n` the scale, in *n* quarter-dots a step.
+* `A n` turns *n* quarter turns, and `TA n` turns *n* degrees.
 
 ```text
 SCREEN 13
@@ -205,22 +210,23 @@ GPRINT (96, 216), "HyBASIC graphics"
 
 ## 24.7 Numbers
 
-HyBASIC's numbers are Chapter 18's. A number in a program can be written in any of its forms (`2/3`, `1.5`, `2i`,
-`1_000`, `#xFF`), and also QuickBASIC's way: `&HFF` (hex), `&O17` (octal) and `&B101` (binary), and `1E3` (1000).
+HyBASIC's numbers are Chapter 18's. You can write a number in a program in any of their forms, such as `2/3`,
+`1.5`, `2i`, `1_000` or `#xFF`. You can also write it QuickBASIC's way: `&HFF` (hex), `&O17` (octal), `&B101`
+(binary), and `1E3` (1000).
 
 | Statement or function | What it does |
 |---|---|
-| `BASE b$`, `BASE$` | Set the base for reading and showing numbers; what it is |
-| `DIGITS n`, `DIGITS()` | Set the precision of `SQR`, `EXP`, `LOG`, `SIN` ...; what it is |
+| `BASE b$`, `BASE$` | Set the base for reading and showing numbers, or say what it is |
+| `DIGITS n`, `DIGITS()` | Set the precision of `SQR`, `EXP`, `LOG`, `SIN` ..., or say what it is |
 | `FIXED(x, n)` | *x* as a fixed decimal of *n* places |
-| `RATIONAL(x)`, `NUMERATOR(x)`, `DENOMINATOR(x)` | As a fraction; its top; its bottom |
-| `COMPLEX(re, im)`, `REAL(z)`, `IMAG(z)` | A complex number; its parts |
-| `FIB(n)`, `GCD(a, b)` | A Fibonacci number; the greatest common divisor |
-| `BIT(x, n)`, `SHL(x, n)`, `SHR(x, n)` | A bit of *x*; *x* shifted left, right |
+| `RATIONAL(x)`, `NUMERATOR(x)`, `DENOMINATOR(x)` | *x* as a fraction, its top, its bottom |
+| `COMPLEX(re, im)`, `REAL(z)`, `IMAG(z)` | A complex number, and its parts |
+| `FIB(n)`, `GCD(a, b)` | A Fibonacci number, and the greatest common divisor |
+| `BIT(x, n)`, `SHL(x, n)`, `SHR(x, n)` | A bit of *x*, and *x* shifted left or right |
 | `HEX$(x)`, `OCT$(x)`, `STR$(x [, base$])` | A number's text in hex, octal, or any base |
 | `MKN$(x)`, `CVN(s$)` | A number as bytes (to keep in a file), and back |
-| `RND`, `RANDOMIZE n` | A random number from 0 to 1; start the random numbers from *n* |
-| `INT(x)`, `FIX(x)`, `SGN(x)`, `ABS(x)` | Round down; drop the fraction; -1, 0 or 1; the size |
+| `RND`, `RANDOMIZE n` | A random number from 0 to 1, and starting the random numbers from *n* |
+| `INT(x)`, `FIX(x)`, `SGN(x)`, `ABS(x)` | Round down, drop the fraction, -1, 0 or 1, and the size |
 | `SQR`, `EXP`, `LOG`, `SIN`, `COS`, `TAN`, `ATN`, `PI` | The math functions |
 
 ```session
@@ -249,6 +255,6 @@ HyBASIC's numbers are Chapter 18's. A number in a program can be written in any 
 ## 24.9 HyBASIC as your shell
 
 `basic -l` makes HyBASIC a login shell (section 8.16). A line is BASIC's if it starts with a line number, `?`, a
-keyword, an assignment, or the name of one of the program's SUBs; any other line is a command for rc, and `%` at the
-start makes any line rc's. The prompt shows where you are. Put `/bin/basic -l` in `/sd/0/lib/shell` to make it yours,
-and your own settings in `/sd/0/lib/basic/profile.bas`.
+keyword, an assignment, or the name of one of the program's SUBs. Any other line is a command for rc, and a `%` at
+the start makes any line rc's. The prompt shows where you are. To make HyBASIC your shell, put `/bin/basic -l` in
+`/sd/0/lib/shell`, and put your own settings in `/sd/0/lib/basic/profile.bas`.
