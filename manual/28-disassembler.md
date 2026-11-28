@@ -1,9 +1,11 @@
 # Chapter 28. The Disassembler
 
-A **disassembler** does an assembler's job backwards: it reads machine code and writes it out as assembly language.
-It's how you look inside a program you don't have the source of, check what the assembler really made, or find out
-how the Hydra's own tools work. The Hydra has three: the `dis` command, HyForth's `disasm`, and the debugger's `d`
-command. All three use the same part of the asm library, so they all write instructions exactly as `as` reads them.
+A **disassembler** does an assembler's job backwards. It reads machine code and writes it out as assembly language.
+It's how you look inside a program you don't have the source of, or check what the assembler really made. It's also
+a way to find out how the Hydra's own tools work.
+
+The Hydra has three disassemblers: the `dis` command, HyForth's `disasm`, and the debugger's `d` command. All three
+use the same part of the asm library, so they all write instructions exactly as `as` reads them.
 
 > **IN THIS CHAPTER:** You'll take programs apart with `dis`, tell code from data, put a program back together, and
 > read the Hydra's own tools. **You need:** Chapters 26 and 27.
@@ -14,11 +16,11 @@ dis [-cnw] [-l labels] [-o addr] file
 
 | Option | What it does |
 |---|---|
-| `-l` *labels* | Use the names in a labels file (`as -l`'s, section 27.17) |
-| `-n` | No names for the system calls and r0 to r15: just their addresses |
-| `-w` | Wide: the instructions in the SDK's columns, as its sources are written |
-| `-c` | Every byte as code: none taken for data |
-| `-o` *addr* | The file is raw bytes (`as -b`'s), to be loaded at *addr* (in hex) |
+| `-l` *labels* | Use the names in a labels file, as `as -l` writes them (section 27.17) |
+| `-n` | Use no names for the system calls and r0 to r15, just their addresses |
+| `-w` | Wide: write the instructions in the SDK's columns, the way its sources are written |
+| `-c` | Take every byte as code, and none as data |
+| `-o` *addr* | The file is raw bytes, as `as -b` writes them, to be loaded at *addr* (in hex) |
 
 ## 28.1 Taking a program apart
 
@@ -62,15 +64,18 @@ L0844:
         rts
 ```
 
-Compare it with `stars.s` (section 27.1). The instructions are all there, but much has gone, because it was never in
-the program: the comments, the constant `ROWS` (just `#$06` is left, `ROWS + 1`), the names of the variables (just
-their addresses, $22 and $23) and of the labels. `dis` makes up a name for each place an instruction jumps or
-branches to: `L` and its address, so `L0842` is the routine at $0842, `line`. It knows the system calls' names
-(`PUTC`), and `main`, where the program starts. Numbers are in hex, and characters as their codes (`#$2A` is `'*'`).
+Compare it with `stars.s` (section 27.1). The instructions are all there, but a lot has gone, because it was never in
+the program. The comments have gone. So has the constant `ROWS`, and all that's left of `ROWS + 1` is `#$06`. The
+variables have lost their names, and are just their addresses, $22 and $23. The labels have lost theirs too.
+
+`dis` makes up a name for each place an instruction jumps or branches to. The name is `L` and the address, so
+`L0842` is the routine at $0842, which was `line`. `dis` knows the names of the system calls, such as `PUTC`, and it
+knows `main`, where the program starts. Numbers are in hex, and characters appear as their codes. For example,
+`#$2A` is `'*'`.
 
 ## 28.2 Names from a labels file
 
-With the labels file `as -l` wrote, `dis` has the names back:
+Give `dis` the labels file that `as -l` wrote, and it has the names back:
 
 <!-- session
 cd /ram
@@ -112,8 +117,8 @@ L0844:
         rts
 ```
 
-Names for places outside the program, like the zero page's, become constants at the top (`row = $22`). The two
-cheap local labels, `@row` and `@star`, weren't in the labels file, so they're still `L0834` and `L0844`.
+Names for places outside the program, like the ones on the zero page, become constants at the top (`row = $22`).
+The two cheap local labels, `@row` and `@star`, weren't in the labels file, so they're still `L0834` and `L0844`.
 
 ## 28.3 And back again
 
@@ -133,19 +138,21 @@ as -l stars.s
 the same
 ```
 
-`cmp` compares two files, and says nothing if they're the same. Edit `stars2.s` (change `#$2A` to `#$2B`, say),
-assemble it again, and `stars2` prints a triangle of plus signs.
+`cmp` compares two files, and says nothing if they're the same. Edit `stars2.s`, changing `#$2A` to `#$2B`, say.
+Assemble it again, and `stars2` prints a triangle of plus signs.
 
-When you don't need the source file in between, a pipe does it in one line: `dis stars | as - stars2`. The `-` tells
-`as` to read its source from standard input (section 27.17).
+When you don't need the source file in between, a pipe does it all in one line: `dis stars | as - stars2`. The `-`
+tells `as` to read its source from standard input (section 27.17).
 
 ## 28.4 Code and data
 
-A program file has data in it as well as code: strings, tables, numbers. A byte doesn't say which it is, so `dis` has
-to work it out. It starts where the program starts, at `main`, and follows the code: each instruction leads to the
-next one, and a branch, jump or `jsr` leads to another place too. It stops following at an instruction that doesn't
-go on to the next: `rts`, `rti`, `jmp`, `bra`, `brk` or `stp`. Every byte it reached is code; the rest is data, which
-it writes as `.byte` lines, with any text in quotes.
+A program file has data in it as well as code, such as strings, tables and numbers. A byte doesn't say which it is,
+so `dis` has to work it out.
+
+It starts where the program starts, at `main`, and follows the code. Each instruction leads to the next one, and a
+branch, jump or `jsr` leads to another place too. `dis` stops following when it reaches an instruction that doesn't
+go on to the next: `rts`, `rti`, `jmp`, `bra`, `brk` or `stp`. Every byte it reached is code. The rest is data,
+which it writes as `.byte` lines, with any text in quotes.
 
 Look at `hi` from Chapter 27. Its `PRINT "Hello, "` keeps the text in the code, with a jump over it, and `dis` sees
 that:
@@ -191,8 +198,8 @@ L085A:
         jsr PUTS
 ```
 
-`lda #$52`, `sta r0`, `lda #$08` and `sta r0+1` are how `PRINT` puts $0852, the address of the text just after the
-`jmp`, in r0, for `PUTS`. The end of the program has its strings, and its BSS:
+`lda #$52`, `sta r0`, `lda #$08` and `sta r0+1` are how `PRINT` puts $0852 in r0 for `PUTS`. That's the address of
+the text just after the `jmp`. The end of the program has its strings, and its BSS:
 
 <!-- session
 cd /ram
@@ -215,13 +222,13 @@ B0986:
         .res 8
 ```
 
-`dis` writes text in quotes only when there are at least four printable characters in a row, so `$79, $6F, $75`
-(`you`) stays as numbers. The BSS isn't in the file, so `dis` writes its size, with a `B` label where the code uses
-it.
+`dis` writes text in quotes only when there are at least four printable characters in a row. So `$79, $6F, $75`,
+which is `you`, stays as numbers. The BSS isn't in the file, so `dis` writes its size. It puts a `B` label where the
+code uses it.
 
-Following the code can miss some: code that's only reached through a table of addresses, or a `jmp (addr)`, looks
-like data. `-c` takes every byte as code, from the start to the end, which shows it (and shows data as nonsense
-instructions, so use it with care).
+Following the code can miss some of it. Code that's reached only through a table of addresses, or through a
+`jmp (addr)`, looks like data. `-c` takes every byte as code, from the start to the end, and that shows it. But it
+also shows the data as nonsense instructions, so use it with care.
 
 ## 28.5 The other options
 
@@ -247,10 +254,10 @@ L0844:
             rts
 ```
 
-`-n` leaves out the names of the system calls and the call registers, so `jsr PUTC` is `jsr $F950`, and `lda r0` is
+`-n` leaves out the names of the system calls and the call registers. So `jsr PUTC` is `jsr $F950`, and `lda r0` is
 `lda $02`.
 
-`-o` reads a raw file, as `as -b` makes them, and says where it's loaded, since a raw file doesn't:
+`-o` reads a raw file, as `as -b` makes them. A raw file doesn't say where it's loaded, so `-o` tells `dis`:
 
 <!-- session
 cd /ram
@@ -274,9 +281,9 @@ L1004:
 
 ## 28.6 Inside the Hydra's tools
 
-The Hydra's own tools are programs too, on the ROM disk in `/rom/bin`, and `dis` can take any of them apart. Most of
-them are **bank programs**, which run from a RAM bank at $8000 (that's how a shell can run them inside its own task,
-section 7.5), so `dis` shows them as they are there. Here is the start of `echo`:
+The Hydra's own tools are programs too, on the ROM disk in `/rom/bin`, and `dis` can take any of them apart. Most
+of them are **bank programs**, which run from a RAM bank at $8000. That's how a shell can run them inside its own
+task (section 7.5). So `dis` shows them as they are at $8000. Here is the start of `echo`:
 
 <!-- session
 -->
@@ -325,17 +332,17 @@ L806E:
         lda ($22),y
 ```
 
-You can read it like a puzzle. It keeps its arguments' address (r0) on the zero page at $22. Then it checks for `-n`:
-the first argument's first character is $2D (`-`), its second $6E (`n`), and then it ends. If so, it clears the
-variable at $8240, which is whether to print a new line at the end, and moves on to the next argument (`L808D`).
-Then, at `L805B`, it prints each argument (`L80A0` puts a character into its output), with a space ($20) before
-each but the first.
+You can read it like a puzzle. First, `echo` keeps the address of its arguments (r0) on the zero page at $22. Then
+it checks for `-n`. Is the first argument's first character $2D (`-`), its second $6E (`n`), and then does it end? If
+so, it clears the variable at $8240, which says whether to print a new line at the end. Then it moves on to the next
+argument (`L808D`). At `L805B`, it prints each argument, with a space ($20) before each one except the first.
+`L80A0` is the routine that puts a character into its output.
 
 ## 28.7 Disassembling in HyForth
 
-HyForth's `lib disasm` has `disasm` ( *addr u* -- ), which disassembles *u* instructions from *addr*, in any
-memory the task can see. And while it's loaded, `see` shows a **code word** (a word written in machine code, as
-HyForth's own words are) as its instructions:
+HyForth's `lib disasm` has `disasm` ( *addr u* -- ), which disassembles *u* instructions from *addr*, in any memory
+the task can see. While `lib disasm` is loaded, `see` shows a **code word** as its instructions. A code word is a
+word written in machine code, as HyForth's own words are:
 
 <!-- session
 -->
@@ -358,12 +365,15 @@ code 2dup
 end-code
 ```
 
-This shows how HyForth keeps its stack: on the zero page, the low bytes of its cells from $22 and their high bytes
-from $42, with X pointing at the top. `dup` takes 1 from X, to make room, and copies the top cell's two bytes into
-the new top. `2dup` is just `over over`: a `jsr` to `over`, then a `jmp` to it (which is quicker than another
-`jsr` and an `rts`). A `jsr` or `jmp` to a word has its name after it.
+This shows how HyForth keeps its stack. It's on the zero page, with the low bytes of its cells from $22 and their
+high bytes from $42, and X points at the top. `dup` takes 1 from X, to make room, and copies the top cell's two bytes
+into the new top.
 
-`disasm` reaches anywhere. Here is the start of HydraOS's jump table, at $F800, and `PUTC` and `PUTS`, at $F950:
+`2dup` is just `over over`. It's a `jsr` to `over`, then a `jmp` to it, which is quicker than another `jsr` and an
+`rts`. A `jsr` or `jmp` to a word has the word's name after it.
+
+`disasm` can reach anywhere. Here is the start of HydraOS's jump table, at $F800, and then `PUTC` and `PUTS`, at
+$F950:
 
 <!-- session
 lib disasm
@@ -380,10 +390,10 @@ lib disasm
  F953  4C 3F E3  jmp $E33F
 ```
 
-Each system call's address holds a `jmp` to the code that does it, in the kernel's ROM. Programs call the jump
-table, not the code, so a new HydraOS can move its code about and every program still works.
+The address of each system call holds a `jmp` to the code that does the work, in the kernel's ROM. Programs call the
+jump table, not the code. So a new HydraOS can move its code about, and every program still works.
 
 ## 28.8 In the debugger
 
-The debugger's `d` command disassembles a running program's memory, with names from its labels file and
-`hydra.inc`. Chapter 29 has it.
+The debugger's `d` command disassembles a running program's memory, with names from its labels file and from
+`hydra.inc`. Chapter 29 shows you how to use it.
