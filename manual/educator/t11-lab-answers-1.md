@@ -220,7 +220,7 @@ POST ok
 RAM modules: 03
 ```
 
-**2.** (The task numbers, and `ps`'s own, may differ.)
+**2.** (The cpu times may differ, and so may the drivers' numbers on a Hydra with other cards.)
 
 ```session
 /> ps
@@ -233,15 +233,14 @@ task  state   parent     cpu group  name
   15  event   -          0.4    15  cons
 ```
 
-| Task | Name | What it's for |
-|---|---|---|
-| 0 | `kernel` | The kernel's own task: it also runs when nothing else can |
-| 1 | `forth` | The shell you're typing at. (`init` set the system up in this task, then became the shell: no task is kept only to wait) |
-| 2 | `ps` | The command itself |
-| 12 to 15 | `snd`, `kdev`, `storage`, `cons` | The drivers: the sound, the kernel's devices (and the pins), the disks, the console |
+| Task | Name | State | What it's for |
+|---|---|---|---|
+| 0 | `kernel` | `ready` | The kernel's own task. It also runs when nothing else can |
+| 1 | `forth` | `ready` | The shell you're typing at. `init` set the system up in this task, then became the shell, so no task is kept only to wait |
+| 12 to 15 | `snd`, `kdev`, `storage`, `cons` | `idle`, and `event` for `cons` | The drivers: the sound, the kernel's devices (and the pins), the disks, the console |
 
-**3.** `ps` is a program, so while it runs, it's a task: it lists itself. When it finishes, its task is free
-again, for the next program that starts.
+**3.** `ps` didn't need a task of its own. Like most commands, it runs inside the shell's task, task 1. That's
+why `forth` is `ready`: it was running `ps` (the manual's section 7.5).
 
 **4.**
 
@@ -341,7 +340,7 @@ three
       3
 ```
 
-**3.** 47: the programs on the ROM disk. 6: the names in `/sd/0/sample`. And the three words, in alphabetical
+**3.** 46: the programs on the ROM disk. 6: the names in `/sd/0/sample`. And the three words, in alphabetical
 order.
 
 <!-- session
@@ -430,7 +429,7 @@ wc
 ```
 
 Nine, because each program in a pipeline is a task: the Hydra has sixteen, and seven are in use at rc's prompt (the
-kernel, four drivers, HyForth and rc: `ps` shows them, and itself), which leaves nine. For a job that
+kernel, four drivers, HyForth and rc: `ps` shows them), which leaves nine. For a job that
 needs ten programs, send the half-way result to a file in `/ram`, and start a second pipeline from that file.
 
 ## Lab 6. Scripts
@@ -555,7 +554,7 @@ echo Lift off!
 
 **2.** `/` at the top; `rom` under it; `lib` and `songs` side by side under `rom`; `forth` under `lib`.
 
-**3.** A directory's line starts with `d`. The only file there is `README`, of 1,955 bytes; the directories show
+**3.** A directory's line starts with `d`. The only file there is `README`, of 2,624 bytes; the directories show
 a length of 0.
 
 ```session
@@ -655,6 +654,17 @@ becomes the new shell. Window 0 never goes away.
 3. Press <kbd>CTRL</kbd>-<kbd>]</kbd> twice.
 4. A file served by the console driver, which stands for this window's label. Likewise `/dev/cons`, the window's
    keyboard and screen; `/dev/consctl`, its settings; and `/dev/wctl`, its group's layout.
+
+**Challenge.** About seven keys, once it's set up:
+
+1. <kbd>CTRL</kbd>-<kbd>S</kbd> in the editor saves without asking for the name (the manual's Chapter 11, under
+   `edit`). <kbd>CTRL</kbd>-<kbd>O</kbd> and <kbd>RETURN</kbd> do the same in two.
+2. <kbd>CTRL</kbd>-<kbd>]</kbd> and an arrow move the keyboard to the shell.
+3. <kbd>↑</kbd> and <kbd>RETURN</kbd> run the last command again.
+4. <kbd>CTRL</kbd>-<kbd>]</kbd> and the other arrow go back to the editor.
+
+A student who counts many more has typed the command again each time. That's the moment to show them
+<kbd>↑</kbd>.
 
 ## Lab 9. A Command Hunt
 

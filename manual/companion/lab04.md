@@ -32,7 +32,8 @@
 | | | | |
 | | | | |
 
-3. ✎ One of the tasks in your table is `ps` itself. Why is it there? Will it be there when `ps` has finished?
+3. ✎ `ps` was running when it made its list, but it isn't in your table. Why not? Which task was running it?
+   (Section 7.5 says.)
 
 <div class="write l2"></div>
 

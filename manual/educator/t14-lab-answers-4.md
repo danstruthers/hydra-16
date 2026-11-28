@@ -226,8 +226,8 @@ main:       stz digit           ; From 0
 
 **1.** Without the labels file, `dis` makes up names for the places that are jumped to (`L0834`) and shows
 variables as bare addresses (`$22`). With it, the program's own names come back: `row`, `count`, `line`. What
-never comes back is everything that wasn't in the program to begin with: the comments, the constant `ROWS` (it's
-just a 6 now), the layout.
+never comes back is everything that wasn't in the program to begin with: the comments, the constant `ROWS` (the
+program's `cmp #ROWS + 1` is only a `cmp #$06` now), the layout.
 
 <!-- session
 cd /ram
@@ -384,7 +384,8 @@ PC=084D A=2A X=FF Y=00 S=FB P=nv--diZc W=0 U=0 RAM=00 ROM=00
 
 **8.** The rest of the triangle is printed in `#`: the program in memory now has $23 where it had $2A. Neither
 file has changed. `stars.s` still says `'*'`, and `stars` on the disk still has $2A in it: run it again, and the
-stars are back. `db` changed only the copy in the task's memory.
+stars are back. `db` changed only the copy in the task's memory. (`x` cleared the breakpoint, so the last `c` ran
+the program to its end.)
 
 <!-- session
 cd /ram
@@ -401,6 +402,7 @@ db> d line 3
 0844  A9 2A     lda #$2A                 ; line+2
 0846  20 50 F9  jsr PUTC                 ; line+4
 db> w 0845 23
+db> x
 db> c
 #
 ##

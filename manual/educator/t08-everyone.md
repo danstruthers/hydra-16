@@ -13,7 +13,7 @@ Don't give them more of the same. Give them something deeper.
 * **Send them down a layer.** Finished the HyBASIC labs? Read Chapter 26, and do Lab 24. The quick student in a
   HyBASIC class who turns up with a working `ASM` block has learned more than six extra BASIC exercises would
   teach.
-* **Send them sideways.** A second language (Lab 23's challenge: do it again in another) is real stretch, and it
+* **Send them sideways.** A second language (Lab 22's challenge: do it again in another) is real stretch, and it
   can't be done by typing faster.
 * **Make them the expert.** One student who knows `db`, or the window keys, or MML, and who the others must ask.
   Explaining is the best test of understanding there is, and it frees you.
@@ -96,7 +96,7 @@ it first appears (in bold) and again in Appendix J. For students working in a se
 * **The glossary first.** Appendix J is a word list as much as a glossary. A page of it for homework, before each
   part, helps more than anything.
 * **The Hydra's own words are few.** About fifty commands, each a short English word or an abbreviation. A card
-  of the twenty on Card 2, with translations written beside them by the student, is enough for months.
+  of the three dozen on Card 2, with translations written beside them by the student, is enough for months.
 * **Error messages are the hard part**, because they're terse. Lab 3's table of mistakes, and the "When it goes
   wrong" tables on Cards 4 to 6, turn them into a list that can be learned.
 

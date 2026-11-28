@@ -454,5 +454,5 @@ crashed.
 In step 8, the students change a running program's memory. Make sure the questions that follow are answered:
 the file on disk hasn't changed, and neither has the source.
 
-**Close with** "you've now seen the same program as BASIC-like source, as assembly, as bytes, and running. Which
+**Close with** "you've now seen the same program as its source, as `dis`'s assembly, as bytes, and running. Which
 one *is* the program?"
