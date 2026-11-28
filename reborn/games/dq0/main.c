@@ -31,7 +31,6 @@
 
 #include <fcntl.h>
 #include <stddef.h>
-#include <signal.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -137,13 +136,8 @@ static unsigned char pc_gait, pc_watch;         /* (The character's file's pace 
 struct pc P;
 struct quest Q;                                 /* The theme's puzzle, as it stands (theme.c's; the save's) */
 char tname[32];
-volatile unsigned char quit;
-
-static void interrupted (int sig)
-{
-    (void) sig;
-    quit = 1;
-}
+volatile unsigned char quit;                    /* (Set by Ctrl-C too: notes.s's handler) */
+void notes_on (void);                           /* (notes.s's: Ctrl-C a quit, the C library's signal () not wanted) */
 
 /* ---- Where its files are: the directory it was started from (rc's $prog), if its lib/dq0 is there; else the
 ** card's /sd/0/games (dq0 found through /bin, bound there) */
@@ -3380,7 +3374,7 @@ void __fastcall__ s_begin (int argc, char* argv[])
         sv.referee[sizeof sv.referee - 1] = 0;
     }
     rseed (seed);
-    signal (SIGINT, interrupted);
+    notes_on ();
     t_init ();
     title ();
     t_flush ();                                 /* (Its words out now: the start's progress shown, 2026-10-30) */
