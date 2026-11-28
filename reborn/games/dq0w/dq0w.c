@@ -7598,7 +7598,11 @@ static unsigned char turn_held (void)
         gb = tbeg;
         gd = HUB->dq_head;
         gk = HUB->ui_keys;
-        gt = hy_ticks () | 1;
+        gt = hy_ticks ();                       /* (Its own tick, 0 its unset: not | 1, an even tick's a tick ahead,
+                                                **   hy_ticks () - gt 65,535 in the same tick, the quiet let by at once,
+                                                **   the slice moved on before a stop typed at its words was seen, by
+                                                **   the tick's phase: dq0stopwords' sharpening at one lag, fix5's) */
+        gt += !gt;
     } else if (!gt || (unsigned) (hy_ticks () - gt) >= TURN_QUIET) {
         gt = 0;
         return 0;

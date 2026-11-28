@@ -3564,7 +3564,11 @@ int main (int argc, char* argv[])
             held = 0;                           /* (That line let go, parts.c's: its parse with it) */
             cq_drop ();
         }
-        if ((l = (char*) t_next ()) != 0 && line_free ()) {
+        if ((l = (char*) t_next ()) != 0 && (!(HUB->scene & SCENE_LINE) || HUB->scene == sc_seen) &&
+            line_free ()) {                     /* (Not past a test's scene posted as it was entered, unseen: the
+                                                **   world's quiet found as this pass went on, after the scene's look
+                                                **   above, let the line go before the scene's second part was in
+                                                **   place, dq0parsearch's rat told before or after the wait, fix5's) */
             letters_in (l);                     /* (Its letters made its things' names first: letters.c's) */
             cq_post (l);                        /* (The command parser at work on it meanwhile) */
             if (!held) {
