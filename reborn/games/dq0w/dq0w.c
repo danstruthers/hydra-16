@@ -4445,7 +4445,7 @@ unsigned char __fastcall__ s_work (unsigned char what, unsigned x, unsigned y, u
     struct portal* p;
     unsigned char k, shut;
 
-    if (d & WK_DEN) {
+    if ((d & WK_DEN) && what != PA_SEARCH) {   /* (A search's d its form, SF_KNOCK its high bit: the character's) */
         d &= ~WK_DEN;
         wk.who = bk + 1;                        /* (Body bd's: wport.c's den_portal, its bar its own, den_bar's) */
         wk.sn = bd.sn;

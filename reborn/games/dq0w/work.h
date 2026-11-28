@@ -105,7 +105,7 @@ extern struct work wk;
 #define WK_SIGHT        ((unsigned char*) &wk.m)    /* (An actor's search (wsearch.c's: no event of its own told,
                                                 **   wk.m free): the squares about it it sees, a byte a row of the
                                                 **   seven, a bit a square, its own the middle's; wtrap.c's to read) */
-#define WK_DEN          0x80                    /* (work ()'s d | WK_DEN: the deed body bd's, its actor's entry plus 1 in
+#define WK_DEN          0x80                    /* (work ()'s d | WK_DEN, but a search's (its d its form: SF_KNOCK): the deed body bd's, its actor's entry plus 1 in
                                                 **   wk.who; else the character's: the one door deed, every actor's, the
                                                 **   one-path plan's step 3, 2026-11-27) */
 #define W_BLOW          0xFD                    /* (A battering under way: its next blow as the character's free; */

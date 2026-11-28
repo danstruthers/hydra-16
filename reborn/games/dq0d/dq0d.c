@@ -2469,13 +2469,10 @@ unsigned char __fastcall__ s_door_way (unsigned char k)
                 n = st ? 1 : n + 1;
                 st = 0;
             } else if (!st && (s & PS_LOCKED)) {
-                what = PA_UNLOCK;               /* (Its key, if it has one: the world's) */
+                what = PA_UNLOCK;               /* (Its key, if it has one, else its lockpicks, picked once: the world's,
+                                                **   every actor's one unlock, the one-path plan's step 3, 2026-11-27; a
+                                                **   robber's kind's PA_PICK after it before, its picking's one try) */
                 st = 1;
-            } else if (st == 1 && (s & PS_LOCKED) && (K_HELP (K) & H_ROBS) && !n) {
-                what = PA_PICK;                 /* (Picked, a robber's kind's, once: the world's test by its sheet at
-                                                **   its end, with its lockpicks, if it has them (the world's: none,
-                                                **   PO_NO_PICKS, 2026-11-21); 2026-11-02, the house's) */
-                ++n;
             } else if (a.attitude != AT_HOSTILE) {
                 return 0xFF;                    /* (Locked or barred against it: no further, round, as it can) */
             }
