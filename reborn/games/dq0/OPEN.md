@@ -110,9 +110,19 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   **Not won back (one3's handover, 11.9):** dq0letwhich "2, menacing" 98% at 91 bytes (its sweep: 2 lags of 8; 91% as
   built at one lag): a denizen's intent in the quiet after a question puts the world's things parts out of its swap area,
   and the answer copies them in again (E3's slow path).
-  **Next: step 3, doors as the first verbs through deed** (one-path.md 4.2): den_portal's routing and its wk save gone,
-  unlock with no key one meaning for every actor. Guard: the reach tests, dq0answer, dq0handy, dq0packgrope, dq0rip,
-  dq0hide, dq0onepath, dq0denportal, dq0pardoor, dq0parsave.
+  **Step 3, doors through the deed: done** (one6, built/2026-11-27-one6.md). Every actor's door, shutters and portcullis
+  work goes through dq0w.c's s_work, the routing written once (work ()'s d | WK_DEN for body bd); wport.c's den_portal is
+  its actor's slot alone (its routing, its saved copy of wk, the pc_task and act.cut juggling and its flat refusal gone).
+  A battering is re-entrant for every actor from its slot (wk.n, the mark, the striker's hurt: DT_STOPPED new); given
+  way is told at its blow. "unlock" with no key picks with the actor's own lockpicks; none carried, PO_NO_PICKS before
+  the referee is asked, the character's too (T1). A refused deed costs nobody time (Ti1). A beast is refused by the act
+  table's hands (B8). dq0unlockact; 20 parityknown.txt entries gone. **The lids are handed over** (one6's report,
+  section 6): things.c's s_shut_work, wfight.c's s_den_pry and wthings.c's got_at onto one lid deed, the character's
+  robbery reaching through as the robber's does; parityknown.txt's lid entries (listed step 4) go with them.
+  **Next: the lids (one6's handover), then step 4, things** (one-path.md 4.2): hold, stow, put, take out, wear, take
+  off, hand, give and drop as one verb set over tprim, and the hands free an act row wants (one, two). Guard:
+  dq0thingact, dq0dentakein, dq0denerrands, dq0robheld, dq0wornkit, dq0strip, dq0kit, dq0parlid2, dq0parthing, and a
+  new dq0giveact.
 - **Ti4: closed** (one1): at the turns pace a turn of the character's long task is held while something told is
   quiet less than a quarter second or a line's keys come (dq0w.c's turn_held), so a line typed during a long task is
   taken at the turn after what it was typed at, whatever the CPU's timing. dq0locktask holds it (dq0antidote's game,
@@ -131,7 +141,11 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   for dig, dug, digbegin, roof, digfound, hang or wallup; parityknown.txt lists their divergences under step 11 for now.
   A spell of digging is on the slot now (one2: DT_DIG, its end the world's; dq0pardig one post a spell, its cells
   and their divergences as they were). Building (KT_BUILD, wbuild.c's) is not moved: as it was.
-  par2 suggests routing them through the doors' deed (step 3). The roof's falling rock tests and hurts only the
+  par2 suggests routing them through the doors' deed (step 3). one6 (its report's section 7): the deed fits them as a
+  shape (one core by who, an adapter per actor's slot, spend (who, t), the hands by the act row), not as s_work's
+  dispatch, which routes portals alone: dig_spell is the dig's core already, its begin and way through to be told by
+  act_noise (who, ...) for every actor; wbuild.c's tail a spend and the one refusal rule. The tool got out first (the
+  character's, rs_for) is the hands' rule, step 4's. The roof's falling rock tests and hurts only the
   character (P2, B4). Blows and faction fights need step 8: the referees open to actor against actor, strike(att, def),
   and a target field in the minds (par2's report section 5). B8 (2026-11-27) settles the claws entries in
   parityknown.txt: a burrower's claws stand in for the dig row's hands and tool, and the act table's hands column, once
