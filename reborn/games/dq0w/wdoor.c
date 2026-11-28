@@ -141,16 +141,13 @@ found:
                 door_state (wk.pq.state & ~PS_LOCKED);
                 break;
             }
-            if (wk.who && what == PA_UNLOCK) {
-                out = PO_NO_KEY;                /* (A denizen's unlocking its key alone: its picking its mind's to ask,
-                                                **   PA_PICK (a robber's kind: dq0d.c's door_way)) */
-                break;
-            }
-            if (wk.who && !tool_of (wk.who, KI_LOCKPICKS, 0)) {
-                out = PO_NO_PICKS;              /* (Its tools to hand, every actor's (the referee's Skills 23): the
-                                                **   character's the referee's to know, its CANT below; an actor's its
-                                                **   own things, wport.c's tool_of: the one-path plan's stage 2,
-                                                **   closures, 2026-11-21; a robber picked with none before) */
+            if (!tool_of (wk.who, KI_LOCKPICKS, 0)) {   /* (No key that fits: "unlock" goes on to picking, every
+                                                **   actor's, with its lockpicks (P2, P4, T4: the user's, "plain unlock
+                                                **   uses a key if one fits"); an actor's PO_NO_KEY before, the one-path
+                                                **   plan's step 3, 2026-11-27) */
+                out = PO_NO_PICKS;              /* (Its tools, every actor's own things, carried (T1, the referee's
+                                                **   Skills 23 its tools': wport.c's tool_of); the character's the
+                                                **   referee's to know before, its CANT, which still refuses below) */
                 break;
             }
             g = test (P_PICKLOCK, wk.pq.lock, -(signed char) wk.pq.lock);

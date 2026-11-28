@@ -373,13 +373,15 @@ const portalGroup = o => Object.assign({
       const ti = itemAt(m, L, i);
       if (!ti) continue;
       const [ib, io] = ti;
-      if (tool === 'key') { const v = c.act.variant === 'nokey' ? id ^ 0x5555 : id; ib[io + L.iSize] = v & 255; ib[io + L.iThick] = v >> 8; }
+      if (tool === 'key') { const v = c.act.variant === 'nokey' || c.act.variant === 'nopicks' ? id ^ 0x5555 : id; ib[io + L.iSize] = v & 255; ib[io + L.iThick] = v >> 8; }
       if (tool === 'bar') ib[io + L.iSize] = 15;
+      if (tool === 'picks' && c.act.variant === 'nopicks') { lay(ib, io, L, K, P.sn, ...P.pc); continue; }   // (None carried: the lockpicks lying at the character's square, nobody's)
       if (pc) { if (ib[io + L.iWhere] === K.IW_PORTAL) lay(ib, io, L, K, P.sn, ...P.pc); continue; }   // (The character's: its kit as it carries it; its bar, set in the brackets, at its feet again)
       if (tool === c.act.tool) holdBy(ib, io, L, K, did);
       else lay(ib, io, L, K, P.sn, ...P.pc);
     }
     if (!pc) parityFree(m, L, K, did, Object.values(kit), P);
+    if (c.act.variant === 'nopicks') store(m, L, (i, b, o) => { if (b[o + L.iKind] === K.KI_LOCKPICKS) lay(b, o, L, K, P.sn, ...P.pc); });   // (Every actor's own lockpicks too: none carried by anyone)
   },
   // (The kit's tools, by the act's names: each the character's as the game begins)
   kit(m, h, L, K) {
@@ -414,6 +416,17 @@ const DOORS = portalGroup({
     doorAct('forcing', 'force the door', 'PA_FORCE', { locked: 1 }, { also: ['burst'], rig: RIG('P_FORCE', 'pass'), den: ['wait 1 minute', 'wait'] }),
     doorAct('held', 'force the door', 'PA_FORCE', { locked: 1 }, { rig: RIG('P_FORCE', 'fail'), den: ['wait 1 minute', 'wait'] }),
     doorAct('unlock', 'unlock the door', 'PA_UNLOCK', { locked: 1 }, { variant: 'nokey', tool: 'picks', rig: RIG('P_PICKLOCK', 'pass'), den: ['wait 2 minutes', 'wait'] }),
+  ]
+});
+// ---- "unlock" with no key that fits (one-path.md 5's divergence 6; the rewrite's step 3, one6, 2026-11-27): one meaning for
+// every actor, a key if one fits, else its own lockpicks (a minute's picking, the referee's P_PICKLOCK), else refused
+// (PO_NO_PICKS: no test, no time); the actor's lockpicks carried, then none (laid at the character's square: carried by nobody)
+const UNLOCKS = portalGroup({
+  name: 'dq0unlockact', cycles: 4000e6, by: 'one6',
+  what: "unlock with no key that fits (the one door deed, every actor's: its key if one fits, else its lockpicks, else refused): seed 1's start, the door ahead locked, the kit's key made not to fit; the actor's lockpicks carried, then none carried",
+  acts: [
+    doorAct('unlock', 'unlock the door', 'PA_UNLOCK', { locked: 1 }, { variant: 'nokey', tool: 'picks', rig: RIG('P_PICKLOCK', 'pass'), den: ['wait 2 minutes', 'wait'] }),
+    doorAct('unlock', 'unlock the door', 'PA_UNLOCK', { locked: 1 }, { variant: 'nopicks', tool: 'picks', rig: RIG('P_PICKLOCK', 'pass'), den: ['wait 2 minutes', 'wait'] }),
   ]
 });
 // ---- A portcullis's and a window's (wwin.c's, every actor's by wk.who; a window's shutters a door's, wdoor.c's): the door
@@ -1007,6 +1020,7 @@ module.exports = {
   tests: [
     parityTest(DOORS),
     parityTest(PORTALS),
+    parityTest(UNLOCKS),
     parityTest(THINGS),
     parityTest(LIDS),
     parityTest(LIGHTS),
