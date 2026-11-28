@@ -108,7 +108,8 @@
     <label><input type="checkbox" id="o-rtc"> The clock chip (a DS1747 in U7, set to this computer's time)</label>
     <label>RAM modules <select id="o-modules"><option value="1">1 (128K)</option><option value="2">2 (256K)</option>
       <option value="3">3 (384K)</option></select></label>
-    <label><input type="checkbox" id="o-fmstraight"> A board with the YM2151's left and right straight (V1.8D's are crossed: the sound driver's <code>fmswap off</code> is for this one)</label>
+    <label><input type="checkbox" id="o-fmstraight"> <span>A board with the YM2151's speakers wired the right way round</span></label>
+    <p class="note">The V1.8D board crosses the YM2151's left and right, and the sound driver makes up for it. On a board wired the right way round, turn that off with <code>fmswap off</code>.</p>
     <h3>SD cards</h3>
     <label>A new card (New): a blank HydraFS card of <select id="o-cardmb"><option>4</option><option>16</option><option selected>32</option>
       <option>64</option><option>128</option></select> MB</label>
