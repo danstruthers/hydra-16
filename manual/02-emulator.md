@@ -1,37 +1,39 @@
 # Chapter 2. The Hydra on Your PC
 
 You don't have to build a Hydra to start using one. The **Hydra emulator** is a program that makes your PC behave
-exactly like a Hydra-16: it imitates every chip on the board, one clock beat at a time, and runs the very same
+exactly like a Hydra-16. It imitates every chip on the board, one clock beat at a time, and it runs the very same
 HydraOS that lives in a real Hydra's ROM chips. Programs you write in the emulator run unchanged on a real Hydra,
 and the other way round.
 
-> **IN THIS CHAPTER:** You'll run a Hydra on a PC, in a web browser and in a terminal window, choose its hardware,
-> share files with your PC, and make SD card images. **You need:** a PC with a web browser; and for sections 2.3 to
-> 2.7, permission to install Node.js on it. Sections 2.1 and 2.2 are all you need to start: come back to the rest
-> when you build a Hydra (Chapters 4 and 5 use it), or want to share files with your PC.
+> **IN THIS CHAPTER:** You'll run a Hydra on a PC, in a web browser and in a terminal window. You'll choose its
+> hardware, share files with your PC, and make SD card images. **You need:** a PC with a web browser. Sections 2.3
+> to 2.7 also need permission to install Node.js. Sections 2.1 and 2.2 are all you need to start. Come back to the
+> rest when you build a Hydra (Chapters 4 and 5 use it), or when you want to share files with your PC.
 
-This chapter shows you two ways to run the emulator: in a **web browser**, the easiest way, with nothing to
-install; and in a **terminal window** on your PC, which gives you extra tools for exploring. At the end you'll see
+This chapter shows you two ways to run the emulator. The easiest is in a **web browser**, with nothing to install.
+The other is in a **terminal window** on your PC, which gives you extra tools for exploring. At the end you'll see
 how to share files between your PC and the Hydra.
 
-> **FOR TEACHERS:** The web emulator is a single file. Make it once, on one computer (section 2.3), then copy it to
-> every computer in the room (or put it on a shared drive), and each student can run a complete Hydra with no
-> installation and no network. Everything the students save stays inside their own browser, on that computer: a
-> student who moves to another computer needs **Save card** and **Load…** to take their work along.
+> **FOR TEACHERS:** The web emulator is a single file. Make it once, on one computer (section 2.3). Then copy it to
+> every computer in the room, or put it on a shared drive. Each student can then run a complete Hydra with no
+> installation and no network. Everything students save stays inside their own browser, on that computer. A student
+> who moves to another computer needs **Save card** and **Load…** to take their work along.
 
 ## 2.1 The emulator in a web browser
 
-The web emulator is one file called **hydra-16.html**. Your teacher may give it to you, or you can take it from
-the project: it's in the `reborn/bin` folder, beside the ROM images, ready to use. (On the project's GitHub page,
-open `reborn/bin/hydra-16.html` and use the *Download raw file* button.) Nothing needs to be installed. To start it, open the file in a web browser: Chrome, Edge, Firefox or Safari
-all work. Double-clicking the file is usually enough.
+The web emulator is one file called **hydra-16.html**. Your teacher may give it to you, or you can take it from the
+project. It's in the `reborn/bin` folder, beside the ROM images, ready to use. On the project's GitHub page, open
+`reborn/bin/hydra-16.html` and use the *Download raw file* button.
+
+Nothing needs to be installed. To start the emulator, open the file in a web browser. Chrome, Edge, Firefox and
+Safari all work, and double-clicking the file is usually enough.
 
 The Hydra switches on at once. Within a few seconds the **serial console** fills with the Hydra's start-up
-messages, and then the prompt `/>` appears, which means HydraOS is ready for you to type.
+messages. Then the prompt `/>` appears, which means HydraOS is ready for you to type.
 
 <figure>
 <img src="figures/web-emulator.png" alt="The web emulator after typing two commands">
-<figcaption>Figure 2-1. The web emulator. The serial console is at the top; the Vera X card's screen is below it.</figcaption>
+<figcaption>Figure 2-1. The web emulator. The serial console is at the top, and the Vera X card's screen is below it.</figcaption>
 </figure>
 
 Click in the console and try your first two commands. Type `2 3 + .` and press <kbd>RETURN</kbd>, then type `ls /`
@@ -55,8 +57,8 @@ sram/
 tmp/
 ```
 
-The first command added two and three (Chapter 19 explains why the `+` comes after the numbers). The second listed
-the folders at the top of the Hydra's file tree. Congratulations: you are using a Hydra.
+The first command added two and three. Chapter 19 explains why the `+` comes after the numbers. The second command
+listed the folders at the top of the Hydra's file tree. Congratulations: you are using a Hydra.
 
 ### The buttons
 
@@ -71,37 +73,39 @@ Along the top of the page are the emulator's controls:
 | **Sound** | Turns on the sound, so you can hear the YM2151 and the Vera X's sound chips. |
 | **Setup…** | Chooses what is plugged into this Hydra (see below). |
 
-At the top right, the page shows the Hydra's clock speed, how close to real time it is running, and how many seconds
-the Hydra has been switched on.
+At the top right, the page shows the Hydra's clock speed and how close to real time it is running. It also shows how
+many seconds the Hydra has been switched on.
 
 ### The serial console
 
 The big black box is the **serial console**. On a real Hydra, it's the terminal program on a PC connected to the
 Hydra's serial port. Whatever you type here goes to the Hydra, and whatever the Hydra prints appears here.
 
-Above the console:
+Above the console are three controls:
 
 * The **size** menu sets how many columns and rows the console has. The Hydra notices the change and fits its
   windows to the new size.
-* **Copy text** copies everything in the console, including the lines that have scrolled away, so you can paste it
+* **Copy text** copies everything in the console, including the lines that have scrolled away. You can paste it
   into a document.
-* **Paste** types whatever is on your PC's clipboard into the Hydra, as if you typed it (<kbd>CTRL</kbd>-<kbd>SHIFT</kbd>-<kbd>V</kbd>
-  does the same). The Hydra asks the page to wait whenever it falls behind, so a whole program arrives whole. For
-  programs you'll change often, `/pc` (section 2.5) is handier still.
+* **Paste** types whatever is on your PC's clipboard into the Hydra, as if you typed it.
+  <kbd>CTRL</kbd>-<kbd>SHIFT</kbd>-<kbd>V</kbd> does the same. The Hydra asks the page to wait whenever it falls
+  behind, so a whole program arrives whole. For programs you'll change often, `/pc` (section 2.5) is handier still.
 
 You can also scroll back through old lines with the mouse wheel, and drag across text to select and copy it.
 
-Your own keyboard works as it does elsewhere, with its layout's **dead keys** (an accent typed before its letter)
-and an input method for typing other alphabets; a letter the Hydra's characters (Appendix E) don't have is sent as
-its accent and then the letter, so `ẽ` arrives as `~e`.
+Your own keyboard works as it does elsewhere. Its layout's **dead keys** work, where you type an accent before its
+letter, and so does an input method for typing other alphabets. Some letters aren't among the Hydra's characters
+(Appendix E). Such a letter is sent as its accent and then the letter, so `ẽ` arrives as `~e`.
 
 ### The Vera X screen
 
-Below the console is the screen of the **Vera X**, the Hydra's optional video card. When the Vera X is plugged in
-(it is, in the emulator, unless you turn it off), HydraOS shows its windows on this screen as well as on the serial
-console. Programs can also draw pictures, move sprites and play sounds through the Vera X; Chapter 16 shows you how.
-If you turn on the Vera X's keyboard and mouse in Setup, click on the screen and you can type and use the mouse
-there, just as on a real Hydra with a keyboard and mouse plugged in.
+Below the console is the screen of the **Vera X**, the Hydra's optional video card. In the emulator the Vera X is
+plugged in unless you turn it off. While it's there, HydraOS shows its windows on this screen as well as on the
+serial console. Programs can also draw pictures, move sprites and play sounds through the Vera X. Chapter 16 shows
+you how.
+
+You can also turn on the Vera X's keyboard and mouse in Setup. Then click on the screen, and you can type and use
+the mouse there, just as on a real Hydra with a keyboard and mouse plugged in.
 
 ### Setup
 
@@ -112,47 +116,52 @@ The **Setup…** button opens the setup panel, where you choose the Hydra's hard
 <figcaption>Figure 2-2. The Setup panel.</figcaption>
 </figure>
 
-* **A Vera X card in slot 0** adds the video card: its screen, its sound chips and its own SD card.
+* **A Vera X card in slot 0** adds the video card, with its screen, its sound chips and its own SD card.
 * **The Vera X's keyboard and mouse** adds the card's input controller, so the screen takes keys and the mouse.
-  (The `kdev` driver reads them, between its other jobs.)
-* **The clock chip** fits a DS1747 clock chip in place of the task RAM chip U7. It keeps the date and time, which
-  the emulator sets from your PC's clock.
-* **RAM modules** chooses how many RAM modules the memory cards hold: one, two or three (three, as it comes).
-* **The YM2151's speakers wired the right way round** imitates a board that wires the YM2151's left to the left speaker, not
-  crossed as today's board does (section 15.1). With it, turn the sound driver's `fmswap` off.
-* **SD cards**: **SD card 0** appears to the Hydra as `/sd/0`. **New** puts in a new, empty card (of the size you
-  pick), **Samples** puts back HydraOS's sample card (programs, songs and examples), **Load…** loads a card image
-  file from your PC, **Save card** saves the card as an image file, and **Remove** takes the card out. The Vera X's
-  own card slot works the same way, and appears as `/sd/v`.
+  The `kdev` driver reads them, between its other jobs.
+* **The clock chip** fits a DS1747 clock chip in place of the task RAM chip U7. It keeps the date and time, and
+  the emulator sets them from your PC's clock.
+* **RAM modules** chooses how many RAM modules the memory cards hold: one, two or three. It starts at three.
+* **The YM2151's speakers wired the right way round** imitates a board that wires the YM2151's left to the left
+  speaker. Today's board crosses them (section 15.1). With this box ticked, turn the sound driver's `fmswap` off.
+* **SD cards**: **SD card 0** appears to the Hydra as `/sd/0`. Each button does one job:
+  * **New** puts in a new, empty card, of the size you pick.
+  * **Samples** puts back HydraOS's sample card, with its programs, songs and examples.
+  * **Load…** loads a card image file from your PC.
+  * **Save card** saves the card as an image file.
+  * **Remove** takes the card out.
 
-Changes take effect when the Hydra is switched on again: press **Power cycle with these**.
+The Vera X's own card slot works the same way, and appears as `/sd/v`.
+
+Changes take effect when the Hydra is switched on again. Press **Power cycle with these**.
 
 > **NOTE:** The web emulator keeps your SD cards inside your browser, so your files are still there the next time
-> you open the page on the same computer. To keep a copy somewhere else, or to move your files to another computer
-> or to a real Hydra, use **Save card**.
+> you open the page on the same computer. Use **Save card** to keep a copy somewhere else, or to move your files to
+> another computer or to a real Hydra.
 
 ## 2.2 What the emulator can and can't do
 
-The emulator imitates the Hydra very closely: the processor, every chip on the board, the serial port, the sound
-chip, the Vera X, the SD cards, even the exact time each instruction takes. Programs can't tell the difference.
+The emulator imitates the Hydra very closely. It copies the processor, every chip on the board, the serial port,
+the sound chip, the Vera X and the SD cards. It even copies the exact time each instruction takes. Programs can't
+tell the difference.
 
 A few things are different from a real board:
 
 * The emulator's "serial cable" never drops a character, and its SD cards never wear out.
 * In **As fast as it goes** mode the Hydra's clock runs faster than real time, so music and other timed things
   play too fast. Use **Real time** for sound.
-* The clock chip is only in the web emulator (its Setup). In the terminal emulator, the Hydra has no clock chip, so
-  its clock starts at midnight on January 1, 2000 each time it is switched on.
-* The web emulator's `/pc` is always empty: there's no PC tool behind it, to share files with your PC. The
+* Only the web emulator has a clock chip, in its Setup. The terminal emulator's Hydra has none, so its clock starts
+  at midnight on January 1, 2000 each time it is switched on.
+* The web emulator's `/pc` is always empty, because there's no PC tool behind it to share your PC's files. The
   terminal emulator has one (section 2.5), and so does a real Hydra (Chapter 5).
 
 ## 2.3 Getting the Hydra's files
 
-To run the emulator in a terminal window, make your own copy of the web emulator, or build HydraOS yourself, you
-need two things on your PC:
+You need two things on your PC to run the emulator in a terminal window, to make your own copy of the web emulator,
+or to build HydraOS yourself:
 
 1. **Node.js**, a free program that runs JavaScript programs outside a web browser. Download the "LTS" version from
-   **nodejs.org** and install it. (On a school computer, ask your teacher; you may already have it.)
+   **nodejs.org** and install it. On a school computer, ask your teacher. You may have it already.
 
 2. **The Hydra-16's files**: HydraOS, its emulator, the board's design files and this book. They are kept on
    GitHub at **github.com/danstruthers/hydra-16**. Use the green **Code** button and **Download ZIP**, then unzip
@@ -166,38 +175,38 @@ The project's folder holds these folders:
 
 | Folder | What's in it |
 |---|---|
-| `base` | The kernel (the heart of HydraOS) and the core of the emulator |
-| `reborn` | The rest of HydraOS: its drivers, shells, languages and tools; its ROM images; and its emulator |
+| `base` | The kernel, which is the heart of HydraOS, and the core of the emulator |
+| `reborn` | The rest of HydraOS: its drivers, shells, languages and tools, its ROM images, and its emulator |
 | `board` | The Hydra-16's circuit board design, for the KiCad design program |
 | `manual` | This book, the Student Companion, the Educator's Course Guide and the Technical Reference |
 | `docs` | The design documents: the architecture, every driver's files and commands, the expansion cards, the quirks |
-| `old` | The first HydraOS, kept for the record; nothing in this book needs it |
+| `old` | The first HydraOS, kept for the record. Nothing in this book needs it |
 
 Everything you need to *run* the emulator is already there, including the ROM images in `reborn/bin`. You do not
 need to build anything.
 
-The web emulator is there too, ready made: `reborn/bin/hydra-16.html`. Building HydraOS (below) makes it again,
-from the new ROM images. To make only the page, open a terminal window (on Windows, *Command Prompt* or
-*PowerShell*; on a Mac or Linux, *Terminal*), go to the project's folder, and type:
+The web emulator is there too, ready made: `reborn/bin/hydra-16.html`. Building HydraOS (section 2.7) makes it
+again, from the new ROM images. To make only the page, open a terminal window and go to the project's folder. On
+Windows the terminal is *Command Prompt* or *PowerShell*, and on a Mac or Linux it's *Terminal*. Then type:
 
 ```text
 node reborn/sim/web.js
 ```
 
-That writes the page to `reborn/bin/hydra-16.html`. Copy it anywhere you like. To try it straight away,
-`node reborn/sim/web.js --serve` serves the page on your PC, at **http://localhost:8017**.
+That writes the page to `reborn/bin/hydra-16.html`. Copy it anywhere you like. To try it straight away, type
+`node reborn/sim/web.js --serve`. That serves the page on your PC, at **http://localhost:8017**.
 
 ## 2.4 The emulator in a terminal window
 
 The terminal emulator runs the Hydra with your PC's terminal window as its serial console. It also has extra tools
-for exploring: a monitor that stops the processor and looks at its memory, and switches for every piece of hardware.
-In a terminal window, in the project's folder, type:
+for exploring. There's a monitor that stops the processor and looks at its memory, and there are switches for every
+piece of hardware. In a terminal window, in the project's folder, type:
 
 ```text
 node reborn/sim/run.js -i
 ```
 
-The `-i` means *interactive*: your terminal becomes the Hydra's serial console, running in real time. After the
+The `-i` means *interactive*. Your terminal becomes the Hydra's serial console, running in real time. After the
 start-up messages you'll see the `/>` prompt, just as in the browser.
 
 ### The emulator's keys
@@ -212,7 +221,7 @@ one of these:
 | <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>S</kbd> | Show the status: each task and what it's doing |
 | <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>B</kbd> | Stop the processor and open the **monitor** (below) |
 | <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>V</kbd> | Show the Vera X's screen as text |
-| <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>P</kbd> | Save the Vera X's screen as a picture (a PNG file) |
+| <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>P</kbd> | Save the Vera X's screen as a picture, in a PNG file |
 | <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>H</kbd> | Show this list |
 | <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>CTRL</kbd>-<kbd>A</kbd> | Send a <kbd>CTRL</kbd>-<kbd>A</kbd> to the Hydra |
 
@@ -234,11 +243,11 @@ The most useful options are:
 | `--smc` | Adds the Vera X's keyboard and mouse |
 | `--view` | Shows the Vera X's screen in a web browser, at http://localhost:8016 |
 | `--sound` | Plays the Hydra's sound through a web browser page |
-| `--modules N` | Fits N RAM modules, 1 to 3 (the emulator's normal number is 3, as on this book's Hydra) |
-| `--clock 7.15909` | Runs the processor at 7.16 MHz: the emulator can, the board's parts can't (section 4.6) |
+| `--modules N` | Fits N RAM modules, 1 to 3. The emulator fits 3 unless you say, as on this book's Hydra |
+| `--clock 7.15909` | Runs the processor at 7.16 MHz. The emulator can do this, but the board's parts can't (section 4.6) |
 | `--sd FILE` | Puts an SD card image file in the next SD reader |
-| `--pc-dir FOLDER` | Lets the Hydra see a folder on your PC (or an SD card image file) as `/pc` (section 2.5) |
-| `--speed N` | Runs N times faster than real time (0: as fast as possible) |
+| `--pc-dir FOLDER` | Lets the Hydra see a folder on your PC, or an SD card image file, as `/pc` (section 2.5) |
+| `--speed N` | Runs N times faster than real time. 0 runs as fast as possible |
 
 Appendix H lists every option the emulator has.
 
@@ -251,18 +260,18 @@ a time. Its commands are:
 | Command | What it does |
 |---|---|
 | `c` | Continue: start the processor again |
-| `n` *N* | Run the next *N* instructions (one, if you leave out *N*), showing each one |
+| `n` *N* | Run the next *N* instructions, showing each one. Leave out *N* to run one |
 | `r` | Show the processor's registers |
 | `t` | Show the tasks |
-| `m` *ADDR* *N* *T* | Show *N* bytes of memory at address *ADDR* (64, if you leave out *N*), as task *T* sees it |
-| `b` *SPEC* | Stop when the processor reaches an address (with no *SPEC*, list the stops) |
+| `m` *ADDR* *N* *T* | Show *N* bytes of memory at address *ADDR*, as task *T* sees it. Leave out *N* to show 64 |
+| `b` *SPEC* | Stop when the processor reaches an address. With no *SPEC*, list the stops |
 | `d` *N* | Delete stop number *N* |
 | `w` *ADDR* | Stop when anything writes to address *ADDR* |
 | `x` | Quit the emulator |
 
-Nothing in this book needs the monitor (Part Five uses the Hydra's own debugger, `db`, which works on a real Hydra
-too). But it's fun to peek inside: stop the Hydra while it's waiting at the prompt, type `r` to see the registers,
-and `c` to carry on.
+Nothing in this book needs the monitor. Part Five uses the Hydra's own debugger, `db`, which works on a real Hydra
+too. But it's fun to peek inside. Stop the Hydra while it's waiting at the prompt, type `r` to see the registers,
+and type `c` to carry on.
 
 ### Running without a terminal
 
@@ -273,10 +282,10 @@ keys to type with `--input`:
 node reborn/sim/run.js --input "\w\w2 3 + .\r" --cycles 40000000
 ```
 
-`\w` waits two million clock beats, and two of them first give HydraOS time to start: keys that arrive before its
-console is running are lost. `\r` stands for the <kbd>RETURN</kbd> key, and `--cycles` says how long to run (40
-million clock beats is a little over 11 seconds of the Hydra's time). At the end the emulator prints everything the
-Hydra printed, followed by a report on its tasks. This is how HydraOS's own tests check that everything works.
+Each `\w` waits two million clock beats. The two at the start give HydraOS time to start, because keys that arrive
+before its console is running are lost. `\r` stands for the <kbd>RETURN</kbd> key. `--cycles` says how long to run:
+40 million clock beats is a little over 11 seconds of the Hydra's time. At the end, the emulator prints everything
+the Hydra printed, followed by a report on its tasks. This is how HydraOS's own tests check that everything works.
 
 ## 2.5 Sharing files with your PC
 
@@ -287,24 +296,24 @@ When you start the terminal emulator with `--pc-dir`, the Hydra can see a folder
 node reborn/sim/run.js -i --pc-dir C:\Users\you\hydra-files
 ```
 
-On the Hydra, `ls /pc` lists the files in that folder, and you can read them, run them, copy files into it and
-change them. It's the easiest way to move programs between the Hydra and your PC: write a program in your favourite
-PC editor, save it in the folder, and run it on the Hydra. Add `--pc-read-only` if you want the Hydra to be able to
-read the folder but not change it.
+On the Hydra, `ls /pc` lists the files in that folder. You can read them, run them, copy files into the folder and
+change them. It's the easiest way to move programs between the Hydra and your PC. Write a program in your favourite
+PC editor, save it in the folder, and run it on the Hydra. Add `--pc-read-only` if you want the Hydra to read the
+folder but not change it.
 
-`--pc-dir` takes an SD card image file (section 2.6) in place of a folder, too. Then `/pc` is the card in that
+`--pc-dir` also takes an SD card image file (section 2.6) in place of a folder. Then `/pc` is the card in that
 image, and what the Hydra writes there goes into the image.
 
 A real Hydra can do the same through its serial cable, with the PC tool. Chapter 5 shows you how.
 
 ## 2.6 SD card images
 
-The Hydra keeps files on SD cards. The emulator's SD cards are **image files** on your PC: a single file that holds
-everything that would be on a card, block by block.
+The Hydra keeps files on SD cards. The emulator's SD cards are **image files** on your PC. An image is a single
+file that holds everything that would be on a card, block by block.
 
 When you start the terminal emulator without any `--sd` option, it uses HydraOS's own sample card,
-`reborn/bin/sdcard.img`, and keeps any changes you make only in memory, so the sample card is never changed. To use
-your own card that keeps its changes, make an image with the `hydrafs.js` tool and give it to the emulator:
+`reborn/bin/sdcard.img`. It keeps any changes you make only in memory, so the sample card itself never changes. For
+a card of your own that keeps its changes, make an image with the `hydrafs.js` tool and give it to the emulator:
 
 ```text
 node reborn/sim/tools/hydrafs.js mkfs mycard.img 32 MYCARD
@@ -329,29 +338,35 @@ save there stays in `mycard.img`.
 | `check IMAGE` | Checks the card for errors |
 
 To put an image onto a real SD card for a real Hydra, use `reborn/sim/tools/sdwrite.js`, or any "disk imager"
-program. `node reborn/sim/tools/sdwrite.js --list` lists your PC's disks, so you can find the card. Then
-`node reborn/sim/tools/sdwrite.js IMAGE DISK` writes it. It checks that the disk really is a removable card, and
-asks you to confirm, before it writes anything.
+program. First, `node reborn/sim/tools/sdwrite.js --list` lists your PC's disks, so you can find the card. Then
+`node reborn/sim/tools/sdwrite.js IMAGE DISK` writes the image. Before it writes anything, it checks that the disk
+really is a removable card, and asks you to confirm.
 
 > **CAUTION:** Writing an image to a disk erases everything that was on the disk. Make very sure you choose the SD
 > card, not your PC's own disk! `sdwrite.js` refuses to write to the disk your PC starts from, but take care anyway.
 
 ## 2.7 Building HydraOS yourself
 
-You never *need* to build HydraOS, because the ROM images come ready-made. But if you want to change HydraOS itself,
-or to build programs in C, you'll need the **cc65** compiler and assembler. On Windows it's already in the project,
-in `base/tools/cc65/win64_hydra`, with four fixes the Hydra needs, so there's nothing to install. On Linux or a Mac,
-build cc65 from its source with those fixes (`base/tools/cc65/README.md` shows how) and set `CC65_HOME` to its
-folder. Then, in the project's folder, type:
+You never *need* to build HydraOS, because the ROM images come ready-made. But to change HydraOS itself, or to build
+programs in C, you'll need the **cc65** compiler and assembler.
+
+On Windows, cc65 is already in the project, in `base/tools/cc65/win64_hydra`, with four fixes the Hydra needs. There's
+nothing to install. On Linux or a Mac, build cc65 from its source with those fixes, and set `CC65_HOME` to its
+folder. `base/tools/cc65/README.md` shows how. Then, in the project's folder, type:
 
 ```text
 node reborn/build.js
 ```
 
-In about twenty seconds, it builds the kernel, every driver, shell, language and tool, and writes new ROM images to
-`reborn/bin`: `bios_rockwell.bin` and `bios_wdc.bin` for the kernel ROM (one for each kind of serial chip a Hydra
-can have: section 4.4), and `prom0.bin`, `prom1.bin` and `prom2.bin` for the paged ROM chips. The emulator uses the new images the next time you start it, and Chapter 4 shows you how to put them into a
-real Hydra's ROM chips.
+In about twenty seconds, it builds the kernel and every driver, shell, language and tool. Then it writes new ROM
+images to `reborn/bin`:
+
+* `bios_rockwell.bin` and `bios_wdc.bin` are for the kernel ROM. There's one for each kind of serial chip a Hydra
+  can have (section 4.4).
+* `prom0.bin`, `prom1.bin` and `prom2.bin` are for the paged ROM chips.
+
+The emulator uses the new images the next time you start it. Chapter 4 shows you how to put them into a real
+Hydra's ROM chips.
 
 Now that you can run a Hydra, you can try everything in Parts Two to Five of this book. If you're building a real
-Hydra, read on: Chapter 3 gets you ready to solder.
+Hydra, read on. Chapter 3 gets you ready to solder.
