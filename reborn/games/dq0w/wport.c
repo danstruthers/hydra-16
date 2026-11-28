@@ -307,7 +307,7 @@ static void __fastcall__ den_portal (const struct msg* m)
         wk.hb = 0;
         wk.hw = n & DT_STOPPED ? E_STOPPED : 0;
         if (work (what, x, y, d | WK_DEN)) {
-            wk.plan = 0;
+            wk.who = wk.plan = 0;
             return;                             /* (No door there: refused, no time) */
         }
         if (wk.what != W_BLOW || !wk.plan) {
@@ -317,7 +317,8 @@ static void __fastcall__ den_portal (const struct msg* m)
                                                 **   as it's free) */
         n = 0;
     }
-    wk.plan = 0;
+    wk.who = wk.plan = 0;                       /* (The work the character's again, its who 0: the world's other tests'
+                                                **   actor, ask_w's, as wsearch.c's and wstep.c's leave it) */
     hub_map (0);
     if (wk.what == W_BLOW) {
         de = DE_BATTERS;

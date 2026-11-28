@@ -4467,6 +4467,7 @@ unsigned char __fastcall__ s_work (unsigned char what, unsigned x, unsigned y, u
     wk.res = 0;
     wk.task = 0;
     wk.ask = 0;
+    wk.out = 0;                                 /* (No outcome yet: an opening sets none, wk.open its) */
     wk.open = 0;                                /* (No opening held: a timed work's begun shows nothing) */
     if (x == NO_SQ || what == W_STEP || what == PA_SEARCH || what == PA_DISARM || what == PA_CHECK) {
         wk.what = what;
