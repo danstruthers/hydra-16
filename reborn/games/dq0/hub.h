@@ -132,6 +132,7 @@ struct tjournal {
 ** comes (words.c's, overlay 2: look (16)) */
 #define NTRAILS         3
 #define TR_TEXT         400
+#define SNDQ            4                       /* (The sounds kept for a quiet: struct uirec's snd_q, rt2's) */
 #define ECHO_Q          320                     /* (The lines entered at the turns pace not yet taken, their words: struct
                                                 **   uirec's echo_q, more than the queue's QMAX holds of their parts) */
 struct trail {
@@ -2073,6 +2074,9 @@ struct uirec {
                                                 **   so many bytes of echo_q, */
     char            echo_q[ECHO_Q];             /*   each line's parts in the queue (a byte), then its words as typed,
                                                 **   a 0 after them; the oldest first */
+    char            snd_q[SNDQ][20];            /* The sounds kept for a real quiet at the real paces (main.c's snd_kept
+                                                **   of them, the oldest first: each its event, then its way; heard_what's
+                                                **   size), told in order as the quiet comes (s_noise_told's) */
 };
 #define WN_STOW         0x80                    /* (which_n's: a stow's where, lower-case letters; */
 #define WN_PLACE        0x20                    /* (choose.c's, of doors and openings: each which_w a few words, its

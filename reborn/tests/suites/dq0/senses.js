@@ -925,9 +925,9 @@ module.exports = {
         cpu.step = v => {
           const h = m.dq0 && m.dq0.bank(0), ui = h ? h[TASK] : 0, r = ui && m.taskRam[ui];
           const x = r && KEPT >= 0 ? r[KEPT] : 0;
-          if (x !== was) {
-            if (x) S.kept.push({ g, at: cpu.cyc, told: 0 });
-            else if (S.kept.length && !S.kept[S.kept.length - 1].told) S.kept[S.kept.length - 1].told = cpu.cyc;
+          if (x !== was) {                      // (snd_kept a count since rt2, the sounds kept in order: one kept a rise, the oldest told a fall)
+            for (let i = was; i < x; i++) S.kept.push({ g, at: cpu.cyc, told: 0 });
+            for (let i = x; i < was; i++) { const k = S.kept.find(e => !e.told); if (k) k.told = cpu.cyc; }
             was = x;
           }
           return step(v);

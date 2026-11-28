@@ -1263,7 +1263,7 @@ unsigned char __fastcall__ o_noise_kept (const struct msg* m, unsigned char rel)
 {
     unsigned char t[2];
 
-    if (snd_kept) {
+    if (snd_kept >= SNDQ) {
         return 0;
     }
     hub_mem (0, t, (const void*) &HUB->pc_task.kind, 1);
@@ -1273,7 +1273,7 @@ unsigned char __fastcall__ o_noise_kept (const struct msg* m, unsigned char rel)
     }
     memcpy (heard_what, m, sizeof *m);
     heard_what[sizeof *m] = rel;
-    snd_kept = 1;
+    hub_mem (UI_BANK, UIREC->snd_q[snd_kept++], heard_what, sizeof UIREC->snd_q[0]);
     return 1;
 }
 #pragma code-name (pop)
@@ -3708,9 +3708,9 @@ int main (int argc, char* argv[])
                                                 **   answer owed, no key a quarter second, rt2's; each of them broken off by
                                                 **   a key come as the one before was told, the rest kept for the next) */
             t_flush ();                         /* (Its answer out, not waiting on these words) */
-            if (snd_kept) {
-                noise_told (0, 0);              /* (A sound kept as the line was typed and answered, the real paces':
-                                                **   told now, before what's in sight now, s_noise_told's) */
+            while (snd_kept && !t_haskey ()) {
+                noise_told (0, 0);              /* (The sounds kept as the line was typed and answered, the real paces':
+                                                **   told now, in order, before what's in sight now, s_noise_told's) */
             }
             if (rest_kept && !t_haskey ()) {
                 rest_kept = 0;
@@ -3805,7 +3805,9 @@ static void __fastcall__ kept (const struct msg* m, unsigned char rel)
 {
     memcpy (heard_what, m, sizeof *m);
     heard_what[sizeof *m] = rel;
-    snd_kept = 1;
+    hub_map (UI_BANK);
+    memcpy (UIREC->snd_q[snd_kept++], heard_what, sizeof UIREC->snd_q[0]);
+    hub_map (0);
 }
 
 /* A denizen's sound heard, or its doing seen (heard's, its weighing the main code's: m its event, rel which way it is),
@@ -3815,25 +3817,33 @@ static void __fastcall__ kept (const struct msg* m, unsigned char rel)
 ** 14's: seldom, the main RAM's room; main.c's door_words, part door_words's, and its own strings before, 2026-11-11) */
 void __fastcall__ s_noise_told (const struct msg* m, unsigned char rel)
 {
-    unsigned char d, k, a = 0;
+    unsigned char d, k, a = 0, pk = !m;
     unsigned s;
     char* p;
     const char* q;
     struct msg km;
 
     if (!m) {
-        memcpy (&km, heard_what, sizeof km);    /* (The one kept: told now, its ask none: heard before its command) */
-        rel = heard_what[sizeof km];
-        snd_kept = 0;
+        hub_map (UI_BANK);                      /* (The oldest kept: told now, its ask none: heard before its command;
+                                                **   the rest moved up, rt2's) */
+        memcpy (&km, UIREC->snd_q[0], sizeof km);
+        rel = UIREC->snd_q[0][sizeof km];
+        memmove (UIREC->snd_q[0], UIREC->snd_q[1], (SNDQ - 1) * sizeof UIREC->snd_q[0]);
+        hub_map (0);
+        --snd_kept;
         m = &km;
     } else {
-        if (snd_kept) {
-            s_noise_told (0, 0);                /* (The one kept before: told first, in order) */
+        a = busy && HUB->pc_task.kind && !asked && !HUB->pc_out;
+        if (!a && snd_kept < SNDQ && news_wait ()) {   /* (At the real paces kept for a real quiet: news_wait's, rt2's) */
+            kept (m, rel);
+            return;
+        }
+        while (snd_kept && !t_haskey ()) {
+            s_noise_told (0, 0);                /* (Those kept before: told first, in order) */
             hub_map (0);
         }
-        a = busy && HUB->pc_task.kind && !asked && !HUB->pc_out;
-        if (!a && news_wait ()) {             /* (At the real paces kept for a real quiet: news_wait's, rt2's) */
-            kept (m, rel);
+        if (snd_kept && snd_kept < SNDQ) {
+            kept (m, rel);                      /* (Some still kept, a key come as they were told: this one after them) */
             return;
         }
     }
@@ -3877,8 +3887,20 @@ void __fastcall__ s_noise_told (const struct msg* m, unsigned char rel)
     heard_words (d | (E_DEN_BETWEEN (*m) ? 0x80 : 0), rel);
     hub_map (0);
     if (HUB->tpr && !a && t_haskey ()) {
-        kept (m, rel);                          /* (A key come as its words were made: kept, told after the line's
+        if (pk) {                               /* (The oldest kept, its telling broken off: first again, rt2's) */
+            hub_map (UI_BANK);
+            memmove (UIREC->snd_q[1], UIREC->snd_q[0], (SNDQ - 1) * sizeof UIREC->snd_q[0]);
+            hub_map (0);
+            ++snd_kept;
+            memcpy (heard_what, m, sizeof *m);
+            heard_what[sizeof *m] = rel;
+            hub_map (UI_BANK);
+            memcpy (UIREC->snd_q[0], heard_what, sizeof UIREC->snd_q[0]);
+            hub_map (0);
+        } else {
+            kept (m, rel);                      /* (A key come as its words were made: kept, told after the line's
                                                 **   answer, its words made again then, none said twice) */
+        }
         return;
     }
     if ((p = strrchr (lb, '.')) != 0) {         /* (The same sound again between one line typed and the next, busy at
