@@ -346,6 +346,8 @@ extern unsigned char held;                      /* (main.c's: the next line held
 #define QMAX        256                         /* The lines typed ahead (term.c's queue, qlen) */
 extern char queue[QMAX];
 extern unsigned qlen;
+extern unsigned char t_owed;                    /* (term.c's: the queue's last parts whose lines' words are owed, typed ahead) */
+void echo_due (void);                           /* (Overlay 16's: the oldest owed line's words told, if it's come up) */
 extern unsigned char t_parts;                   /* (term.c's: the parts parts_in queued for its line) */
 struct sway;
 void __fastcall__ sway_said (const struct sway* s);    /* Overlay 15: the character's way with a denizen, the

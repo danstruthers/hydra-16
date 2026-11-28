@@ -1017,7 +1017,7 @@ unsigned char o_still_out (void)
 ** pace, free or asking, only as the world's said all the UI set going is done (the lockstep: hub.h's ui_want, w_idle),
 ** or a line held for the character as it's free (taken before the denizens' turn after its E_READY, as ever: the world
 ** waits on the UI for that, ui_eq's) */
-unsigned char o_line_free (void)
+static unsigned char free_now (void)
 {
     unsigned char p[2];
     unsigned long r[2];
@@ -1043,6 +1043,17 @@ unsigned char o_line_free (void)
     }
     hub_mem (0, p, (const void*) &HUB->ui_want, 2);
     return held || p[0] == p[1];
+}
+
+unsigned char o_line_free (void)
+{
+    unsigned char r = free_now ();
+
+    if (r && t_owed) {
+        echo_due ();                            /* (A line typed ahead come up: its words into the story now, before
+                                                **   its answer, the turns pace's, term.c's t_enter: rt2's) */
+    }
+    return r;
 }
 
 void o_fore_sync (void)

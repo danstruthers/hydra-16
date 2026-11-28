@@ -39,7 +39,7 @@ unsigned qlen;                                  /*   (parts.c's too), so many by
 char t_last[INMAX + 1];                         /* The last line entered (cursor up brings it back; "again" runs it
                                                 **   again: hself.c's again_go), but one that says "again" */
 unsigned char t_parts;                          /* (The parts parts_in queued for the line: parts.c's) */
-static unsigned char t_owed;                    /* The queue's last parts whose lines are told as they're taken, the turns
+unsigned char t_owed;                           /* The queue's last parts whose lines are told as they come up, the turns
                                                 **   pace's (their words the UI bank's echo_q: t_enter's, echo_due's) */
 static char taken[INMAX + 1];                   /* (The line t_line took; a line's words told as it's taken, echo_due's) */
 
@@ -616,8 +616,9 @@ static void enter (void)
 }
 
 /* (enter's, its line queued: overlay 16's, the main RAM's room.)  At the real paces its words into the story at once.
-** At the turns pace they're kept (the UI bank's echo_q, its parts' count with them: t_owed the queue's last parts
-** whose lines' words are kept so) and told as it's taken (echo_due's): where it comes in the story the game's, not
+** At the turns pace, a line typed ahead (entered as another waits in the queue), they're kept (the UI bank's echo_q, its
+** parts' count with them: t_owed the queue's last parts whose lines' words are kept so) and told as it comes up, free
+** to be taken or held for the character (main.c's line_free, or t_line's: echo_due's): where it comes in the story the game's, not
 ** how fast it was typed (WORLD-MODEL.md's Ti4; a line typed ahead of one a test's scene held, its echo before the
 ** other's "Time passes." or after it by the tasks' timing, dq0handy's games parted by the layout: rt2's).  No room
 ** there, as none in the queue: the line left as typed */
@@ -627,7 +628,7 @@ void __fastcall__ o_t_enter (unsigned char ag)
 {
     const char* w = inn && !ag ? t_last : inl;
     unsigned len = 0, n = strlen (w) + 2;
-    unsigned char o = pace == PACE_TURNS;
+    unsigned char o = pace == PACE_TURNS && qlen;   /* (A line queued before it, not yet taken: this one typed ahead) */
 
     if (o && t_owed) {
         hub_mem (UI_BANK, &len, &UIREC->echo_len, 2);
