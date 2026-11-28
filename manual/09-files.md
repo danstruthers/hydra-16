@@ -10,19 +10,20 @@ names that you see, which it calls a **namespace**.
 
 ## 9.1 Files and directories
 
-A **file** is a named collection of bytes: a program, a picture, a story. A **directory** is a file that holds other
-files (it's like a folder on a PC). Directories can hold directories, which hold more files and directories, and so
-on, making a **tree**. The directory at the top, which holds everything, is the **root**, and is written `/`.
+A **file** is a named collection of bytes, such as a program, a picture or a story. A **directory** is a file that
+holds other files. It's like a folder on a PC. Directories can hold directories, which hold more files and
+directories, and so on, making a **tree**. The directory at the top, which holds everything, is the **root**, and is
+written `/`.
 
 A file's **path** is the list of directories you go through to reach it from the root, with a `/` between each
 name. `/rom/lib/forth/startup.fs` is the file `startup.fs`, in the directory `forth`, in `lib`, in `rom`, in the
 root.
 
-A name can be up to 31 characters long, and can use any character but `/`. Capital letters count: `Notes` and
+A name can be up to 31 characters long, and can use any character but `/`. Capital letters count, so `Notes` and
 `notes` are two different names.
 
-**Where you are.** Every task has a **current directory**: the directory it's "in". `pwd` shows it, and `cd` changes
-it. HyForth's prompt shows it too:
+**Where you are.** Every task has a **current directory**, which is the directory it's "in". `pwd` shows it, and
+`cd` changes it. HyForth's prompt shows it too:
 
 ```session
 /> cd /rom/lib/forth
@@ -30,7 +31,7 @@ it. HyForth's prompt shows it too:
 /rom/lib/forth
 ```
 
-A path that doesn't start with `/` starts from the current directory. And every directory has two special names:
+A path that doesn't start with `/` starts from the current directory. And every directory has two special names.
 `.` is the directory itself, and `..` is the directory it's in.
 
 <!-- session
@@ -47,7 +48,7 @@ scom.zsm
 
 ## 9.2 Looking at files
 
-`ls` lists a directory's files, with a `/` after each directory. `ls -l` gives a **long** listing:
+`ls` lists the files in a directory, with a `/` after each directory. `ls -l` gives a **long** listing:
 
 ```session
 /> ls -l /rom
@@ -62,18 +63,18 @@ Each line has five parts:
 
 | Part | Example | Means |
 |---|---|---|
-| The mode | `d-r--r--r--` | First `d` for a directory, `a` for a file that is append-only (writes always go on its end), or `-` for any other file; then a `-`; then who may read (`r`), write (`w`) and run (`x`) it |
-| The device | `fx` | Which driver keeps the file (`f`: HydraFS), and which disk (`x`: the ROM disk) |
-| The length | `2141` | How many bytes it holds |
+| The mode | `d-r--r--r--` | The first letter is `d` for a directory, `a` for an append-only file, whose writes always go on its end, or `-` for any other file. Then comes a `-`. Then come the letters for who may read (`r`), write (`w`) and run (`x`) the file. |
+| The device | `fx` | Which driver keeps the file (`f` is HydraFS), and which disk (`x` is the ROM disk) |
+| The length | `2624` | How many bytes it holds |
 | The time | `2000-01-01 00:00` | When it was last changed |
 | The name | `README` | |
 
 > **NOTE:** The mode's `r`, `w` and `x` come in three groups, for the file's owner, its group and everyone else, as
 > on many other systems. HydraOS doesn't have separate users, so all three groups are the same.
 
-To see what's in a file, `cat` it. `more` shows a long file a screenful at a time, and `xd` shows a file's bytes as
-hex. Chapter 11 has all the commands for files: `cp` copies a file, `mv` moves or renames one, `rm` removes one,
-`mkdir` makes a directory, and so on.
+To see what's in a file, `cat` it. `more` shows a long file a screenful at a time, and `xd` shows the bytes of a
+file as hex. Chapter 11 has all the commands for files. For example, `cp` copies a file, `mv` moves or renames one,
+`rm` removes one, and `mkdir` makes a directory.
 
 ```session
 /> mkdir /ram/notes
@@ -85,16 +86,16 @@ hex. Chapter 11 has all the commands for files: `cp` copies a file, `mv` moves o
 
 ## 9.3 The disks
 
-The Hydra's files are kept on several **disks**. (A disk here means any place that keeps a file system, even if it
-isn't round!) Each one is part of the tree:
+The Hydra's files are kept on several **disks**. Here a disk means any place that keeps a file system, even if it
+isn't round! Each disk is part of the tree:
 
 | Path | Disk | What it is |
 |---|---|---|
-| `/rom` | `x` | The **ROM disk**: in the paged ROM. HydraOS's programs, libraries and settings. It can't be changed. |
-| `/sd/0` ... `/sd/f` | `0` ... `f` | The **SD cards**, one for each SPI device that has a card (`/sd/0` is the card on SPI header J18) |
+| `/rom` | `x` | The **ROM disk**, in the paged ROM. It holds HydraOS's programs, libraries and settings, and it can't be changed. |
+| `/sd/0` ... `/sd/f` | `0` ... `f` | The **SD cards**, one for each SPI device that has a card. `/sd/0` is the card on SPI header J18. |
 | `/sd/v` | `v` | The SD card in a Vera X |
-| `/ram` | `r` | Your **RAM disk**: an area of RAM disk `r` that's only this shell's |
-| `/sram` | `s` | The **shared RAM disk**: the same for every task |
+| `/ram` | `r` | Your **RAM disk**: an area of RAM disk `r` that belongs to this shell alone |
+| `/sram` | `s` | The **shared RAM disk**, which is the same for every task |
 | `/pc` | | A folder on your PC, while the PC tool is running (section 9.9) |
 
 `df` lists the disks, and how much space each one has free:
@@ -111,13 +112,13 @@ s     sram   511 KB      510 KB      SRAM
 The **RAM disks** are made of memory, so they're very fast, but they're emptied each time the Hydra starts. Use them
 for work in progress, and keep what matters on an SD card.
 
-All of these disks use the Hydra's own way of arranging files on a disk, called **HydraFS**. To use a new SD card,
-you make an empty HydraFS on it with `mkfs` (Chapter 11). Chapter 14 tells you more about the disks and HydraFS.
+All of these disks arrange their files in the Hydra's own way, called **HydraFS**. To use a new SD card, make an
+empty HydraFS on it with `mkfs` (Chapter 11). Chapter 14 tells you more about the disks and HydraFS.
 
 ## 9.4 Devices as files
 
-On the Hydra, devices look like files too. The console, the sound chip, the SD cards' raw blocks, the clock, the
-tasks: each has a directory of files, and you use the device by reading and writing them. For example, the file
+On the Hydra, devices look like files too. The console, the sound chip, the SD cards' raw blocks, the clock and the
+tasks each have a directory of files. You use the device by reading and writing them. For example, the file
 `/dev/time` is the clock:
 
 ```session
@@ -152,9 +153,9 @@ Part Three describes each device's files.
 
 ## 9.5 Namespaces
 
-So far the tree looks like one big tree. But it's really put together from pieces, and each task has its own. The
-tree a task sees is its **namespace**. HydraOS builds namespaces the way the Plan 9 operating system does, with two
-operations:
+So far the files look like one big tree. But the tree is really put together from pieces, and each task has its
+own. The tree a task sees is its **namespace**. HydraOS builds namespaces the way the Plan 9 operating system does,
+with two operations:
 
 * **bind** puts one part of the tree at another place. `bind /rom/songs /mnt` makes `/mnt` show the files of
   `/rom/songs`.
@@ -173,8 +174,7 @@ scom.zsm
 `unmount` takes it away again.
 
 Each task starts with a copy of the namespace of the task that started it. If it changes its namespace, only its own
-copy changes. That's why a `bind` typed in rc (which runs as a task of its own) doesn't change HyForth's
-namespace:
+copy changes. rc runs as a task of its own, so a `bind` typed in rc doesn't change HyForth's namespace:
 
 ```session
 /> rc
@@ -207,7 +207,7 @@ When a shell starts, it builds its namespace from the file `/rom/lib/namespace`.
 <figcaption>Figure 9-1. The Hydra's file tree.</figcaption>
 </figure>
 
-Here is the namespace file. Each line is a `bind` or a `mount` (and `#` starts a comment):
+Here is the namespace file. Each line is a `bind` or a `mount`, and `#` starts a comment:
 
 ```text
 # the root and the devices
@@ -247,22 +247,22 @@ bind -a /rom/lib /lib
 mount '#P' /pc              # a folder on the PC, through the serial port
 ```
 
-(It's shortened a little here: the real file has some more comments at its top.) Notice `$task` in the `/ram`
-line: each shell's `/ram` is its own directory of RAM disk `r`, named after its task. Your RAM disk is yours alone,
-and no other shell's files get in its way.
+It's shortened a little here. The real file has some more comments at its top. Notice `$task` in the `/ram` line.
+Each shell's `/ram` is its own directory of RAM disk `r`, named after its task. So your RAM disk is yours alone, and
+no other shell's files get in its way.
 
 ## 9.7 Unions
 
-Look at the `/bin` lines. The first binds `/ram/bin` at `/bin`; each of the others adds (`-a`, for "after") another
-directory to it. Now `/bin` is a **union directory**: a directory made of several. When you look for a file in
-`/bin`, HydraOS looks in each of its members in order, and the first one that has the file wins. When you list
-`/bin`, you see the files of all of them.
+Look at the `/bin` lines. The first binds `/ram/bin` at `/bin`. Each of the others adds another directory after it,
+with `-a`, which stands for "after". Now `/bin` is a **union directory**, a directory made of several. When you look
+for a file in `/bin`, HydraOS looks in each of its members in order, and the first one that has the file wins. When
+you list `/bin`, you see the files of all of them.
 
 So the Hydra's programs can come from five places: your RAM disk, the shared RAM disk, the SD card, the ROM disk,
-and the ROM's own modules. A program on the RAM disk or the SD card is found before the ROM's, so you can put a new
+and the ROM's own modules. A program on the RAM disk or the SD card is found before the ROM's. So you can put a new
 version of a program there, and it takes the old one's place.
 
-The `-c` on the first `/bin` line says where new files go: a file you make in `/bin` is made in `/ram/bin`.
+The `-c` on the first `/bin` line says where new files go. A file you make in `/bin` is made in `/ram/bin`:
 
 ```session
 /> echo '#!/bin/rc' >/bin/greet
@@ -273,16 +273,16 @@ Hello from a script in /bin
 greet
 ```
 
-`/lib` is built the same way, which is how the files that set up the system, like `/lib/shell` and
-`/lib/namespace`, can be replaced by your own: put your version on the SD card, and it's found first.
+`/lib` is built the same way. That's how you can replace the files that set up the system, like `/lib/shell` and
+`/lib/namespace`, with your own. Put your version on the SD card, and it's found first.
 
 The options for `bind` and `mount` are:
 
 | Option | Means |
 |---|---|
 | (none) | Replace what's at the place |
-| `-a` | Add after what's there: looked at last |
-| `-b` | Add before what's there: looked at first |
+| `-a` | Add after what's there, so it's looked at last |
+| `-b` | Add before what's there, so it's looked at first |
 | `-c` | New files made in the union go here |
 
 ## 9.8 Your own namespace
@@ -320,10 +320,10 @@ bind -a '#fx/lib' /lib
 bind '#P' /pc
 ```
 
-It looks a little different from the namespace file: `ns` shows each part of the tree by its device's own name,
-like `'#fr/1/bin'` (directory `1/bin` of HydraFS disk `r`). The SD card's lines aren't there, because this card
-has no `bin` or `lib` directory. And the `/dev` directory starts with `#/dev`, which gives it its subdirectories:
-`gpio`, `i2c`, `mod`, `sd`, `seg`, `spi` and `vid`.
+It looks a little different from the namespace file, because `ns` shows each part of the tree by its device's own
+name. For example, `'#fr/1/bin'` is directory `1/bin` of HydraFS disk `r`. The SD card's lines aren't there,
+because this card has no `bin` or `lib` directory. And the `/dev` directory starts with `#/dev`, which gives it its
+subdirectories: `gpio`, `i2c`, `mod`, `sd`, `seg`, `spi` and `vid`.
 
 `ns 5` shows the namespace of task 5.
 
@@ -339,21 +339,22 @@ makes every shell look for programs in the card's `games` directory too.
 
 ## 9.9 /pc: a folder on your PC
 
-When the Hydra is connected to a PC running the PC tool (section 5.2), the folder you gave the tool appears on the
-Hydra at `/pc`. You can copy files to and from it, and run programs from it, just like any other disk:
+You can connect the Hydra to a PC that's running the PC tool (section 5.2). Then the folder you gave the tool
+appears on the Hydra at `/pc`. You can copy files to and from it, and run programs from it, just like any other
+disk:
 
 ```text
 /> cp /pc/hello.hyx /ram/bin/hello2
 /> cp /ram/notes/list /pc/list.txt
 ```
 
-The files travel over the serial port, mixed in with the console's text (the PC tool takes them out, so you won't
-see them). They go no faster than the serial port allows, so switch to 115200 baud (section 5.5) before you copy
-big files. The PC tool's `--read-only` option stops the Hydra changing the folder's files.
+The files travel over the serial port, mixed in with the console's text. The PC tool takes them out, so you won't
+see them. They go no faster than the serial port allows, so switch to 115200 baud (section 5.5) before you copy big
+files. The PC tool's `--read-only` option stops the Hydra changing the folder's files.
 
-The PC tool can be given an SD card's image file in place of a folder (section 5.2). Then `/pc` is the card in the
-image, and everything works the same way, except that a directory's files are listed in the card's own order, as
-they are on `/sd`, and not sorted by name.
+You can give the PC tool an SD card's image file instead of a folder (section 5.2). Then `/pc` is the card in the
+image, and everything works the same way, with one difference. A directory's files are listed in the card's own
+order, as they are on `/sd`, and not sorted by name.
 
 Without the PC tool, the Hydra waits a second for an answer from the PC, then gives up:
 
@@ -362,5 +363,5 @@ Without the PC tool, the Hydra waits a second for an answer from the PC, then gi
 ls: /pc: i/o error
 ```
 
-With an ordinary terminal program, you may see a few odd characters just before the error: they're the Hydra's
+With an ordinary terminal program, you may see a few odd characters just before the error. They're the Hydra's
 message to the PC tool, which isn't there to take it.
