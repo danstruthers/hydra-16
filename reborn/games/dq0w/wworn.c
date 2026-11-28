@@ -18,6 +18,8 @@
 #include "../dq0/rs.h"
 #include "world.h"
 #include "things.h"
+#include "wbody.h"
+#include "tprim.h"
 
 void __fastcall__ put (const char* s);          /* (tlist.s's: the hub's text, the words put after what's there) */
 extern char* tp;
@@ -38,6 +40,9 @@ unsigned char wplace = WP_NONE;                 /* (The place a thing's to be wo
 #pragma static-locals (on)
 
 static char kn[14];                             /* (A kind's name, copied out) */
+static unsigned wwho;                           /* (Whose worn things are asked of: T_PC the character's, else a denizen's
+                                                **   did: worn_at's, every actor's, one8's; wden 1 a denizen's, wmask its */
+static unsigned char wden, wmask;               /*   things' records, items ()'s) */
 
 /* Kind k's place's record (wplaces'), or 0: one worn the one way; its name in kn */
 static const struct wplace* __fastcall__ wp_of (unsigned char k)
@@ -61,12 +66,13 @@ static unsigned char __fastcall__ place_of (unsigned i)
     const struct wplace* w;
     struct item* p = item_at (i);
     unsigned id = p->id;
-    unsigned char s = p->sn, k = p->kind, den = p->where == IW_DEN, l, n;
+    unsigned char s = p->sn, k = p->kind, den = p->where == IW_DEN, z = p->size, f = p->flags, l, n;
 
     if (!(w = wp_of (k))) {
         return WP_NONE;
     }
-    if (den) {
+    if (den && (s = z, !(f & I_WORN) || (z & 0x30) != WP_AT)) {   /* (A denizen's: its place given, its record's size
+                                                **   as it's worn, worn_at's; none yet, drawn: read before wp_of's window) */
         for (n = l = 0; l < NPB; ++l) {
             n += (w->allow >> l) & 1;
         }
@@ -106,47 +112,61 @@ static void __fastcall__ say_at (unsigned char s, unsigned char how)
     }
 }
 
-/* How many things the character wears at place s */
+/* The next of wwho's actor's things after i, worn or not (items ()'s, ip its record; t_about's way) */
+#define next_of(i)      items ((i), wmask, 0)
+
+/* Whether thing i (ip its record, next_of's) is worn by wwho's actor (tprim's t_holder: ip its holder's after) */
+static unsigned char __fastcall__ mine (unsigned i)
+{
+    return (ip->flags & I_WORN) && t_holder (i) == wwho;
+}
+
+/* How many things wwho's actor wears at place s */
 static unsigned char __fastcall__ worn_n (unsigned char s)
 {
     unsigned i = 0;
     unsigned char c = 0;
 
-    while ((i = items (i, IN_X | IN_ACTOR, 0)) != 0) {
-        if ((ip->flags & I_WORN) && place_of (i) == s) {
+    while ((i = next_of (i)) != 0) {
+        if (mine (i) && place_of (i) == s) {
             ++c;
         }
     }
     return c;
 }
 
-/* Thing n (of kind k: carried, or within reach) to be worn (things.c's don's, the catalogue's code's): 0, its place in
-** wplace (WP_NONE, one of a kind); else the words why not, SA_* (the catalogue's), or 0xFF (said here): it worn already;
-** one of its kind worn already (one worn the one way); the place said not one it's worn at; no room left there (unsaid,
-** a hand's: on either) */
-unsigned char __fastcall__ s_worn_at (unsigned n, unsigned k)
+/* Thing n (carried, or within reach) to be worn by actor who (0 the character, else body bd: things.c's don's, the
+** catalogue's code's; wthings.c's, a denizen's: the one rule, one8's, worn places and their room every actor's): 0, its
+** place in wplace (WP_NONE, one of a kind); else the words why not, SA_* (the catalogue's), or 0xFF (said here, the
+** character's; a denizen's unsaid): it worn already; one of its kind worn already (one worn the one way); the place
+** said (the character's) not one it's worn at; no room left there (unsaid, a hand's: on either; a denizen's, its kind's
+** own, then its other side) */
+unsigned char __fastcall__ s_worn_at (unsigned n, unsigned who)
 {
     const struct wplace* w;
     unsigned i = 0;
-    unsigned char s, l, said, t;
+    unsigned char s, l, said, t, k = item_at (n)->kind;
+
+    wwho = (wden = who != 0) ? bd.did : T_PC;
+    wmask = wden ? IN_DEN : IN_X | IN_ACTOR;
 
     wplace = WP_NONE;
     if (item_at (n)->flags & I_WORN) {
         return SA_WORN;
     }
     if (!(w = wp_of (k))) {
-        while ((i = items (i, IN_X | IN_ACTOR, 0)) != 0) {  /* (One of a kind worn: a second pack, a second cloak, no) */
-            if (ip->kind == k && (ip->flags & I_WORN)) {
+        while ((i = next_of (i)) != 0) {        /* (One of a kind worn: a second pack, a second cloak, no) */
+            if (ip->kind == k && mine (i)) {
                 return SA_WEAR_ONE;
             }
         }
         return 0;
     }
-    said = iq.into[0] == '@' ? iq.into[2] : 0;  /* (The place said: worn.c's; its side, l or r, else -) */
+    said = !wden && iq.into[0] == '@' ? iq.into[2] : 0;   /* (The place said: worn.c's; its side, l or r, else -) */
     l = said ? (iq.into[1] - 'A') & WP_LOC : w->dflt & WP_LOC;
     s = l | (w->dflt & WP_PAIR);
     hub_map (0);
-    t = !PB_SIDED (l) ? 0 : said == 'l' ? 0 : said == 'r' ? WP_RIGHT : HUB->pcsum.limbs & LB_LEFT ? WP_RIGHT : 0;
+    t = !PB_SIDED (l) ? 0 : said == 'l' ? 0 : said == 'r' ? WP_RIGHT : !wden && (HUB->pcsum.limbs & LB_LEFT) ? WP_RIGHT : 0;
     s |= t;                                     /* (Its side: the one said; else the off hand's, then the other's) */
     if (said && !((w->allow >> l) & 1)) {
         put ("You can't wear the ");
@@ -160,6 +180,9 @@ unsigned char __fastcall__ s_worn_at (unsigned n, unsigned k)
     if (worn_n (s) < wroom[l] || (t && worn_n (s ^= WP_RIGHT) < wroom[l])) {
         wplace = s | WP_AT;
         return 0;
+    }
+    if (wden) {
+        return 0xFF;
     }
     put ("There's no room left ");
     say_at (s, t ? SY_BOTH : 0);

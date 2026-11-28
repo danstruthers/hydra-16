@@ -931,6 +931,16 @@ unsigned char __fastcall__ s_den_pry (unsigned char who, unsigned n, unsigned ch
     return 1;
 }
 
+/* Whether a take by actor who (0 the character, else body bd) is kept from thing n by what it's in: 1 a closed
+** compartment on its way, or a hidden one the character hasn't found.  THE ONE RULE of a take's reach into things,
+** every actor's (things.c's in_other, the character's take from a thing; wtake.c's take rule, every actor's: one7's
+** 1.2, one8's): no take reaches through a closed compartment.  The user's to confirm: the other way (a take opens what's
+** closed on its way, the lid deed's, every actor's) is den_pry without PR_LOOK here, this line alone */
+unsigned char __fastcall__ s_shut_way (unsigned n, unsigned who)
+{
+    return !s_den_pry (who, n, PR_LOOK);
+}
+
 #define WSLOT           (HUB->slot[SLOT_WORLD])
 /* The character robbed by body bd (its intent, I_ROB: part den_bodies's; a robber's, kinds.txt's ways r, the character
 ** helpless beside it): what it holds (but a light lit: the robber leaves it its light) and its pennies (wherever it

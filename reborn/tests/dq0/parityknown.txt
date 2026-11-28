@@ -13,17 +13,12 @@
 # ---- A portcullis and a window (dq0parportal: wwin.c's portcullis and window, a window's shutters wdoor.c's): none left, the one
 # door deed (step 3) refuses a beast by the act table's hands
 
-# ---- Things (dq0parthing: things.c's, the character's; wthings.c's, wtake.c's, wfetch.c's, wdrag.c's, an actor's errands)
-hold          folk   path                           4  no errand takes a thing an actor carries into its hand (FE_*: take is from where a thing lies, FE_DOFF a worn one's)
-hold          beast  path                           4  as folk's
-hold          ally   path                           4  as folk's
-give          folk   test                           4  the character's gift is a sway, the minds' (SW_GIVE, s_gift: P_PERSUADE asked); an actor's handing over (FE_GIVE) asks nothing (one-path.md 1.2)
-give          beast  test                           4  as folk's
-give          ally   test                           4  as folk's
-put           beast  refusal                        4  a beast puts a thing in a sack (FE_PUT): the world reads no act row's hands, a mouth its one hand to carry only
-don           beast  refusal                        4  a beast wears a cloak (FE_DON): no worn places for a denizen (wthings.c's don; one-path.md 1.2), none to refuse a beast's
-doff          beast  refusal                        4  a beast takes a cloak off: as don
-drag          beast  noise,refusal,test             4  a beast shoves a chest (two hands, P_FORCE asked): as put
+# ---- Things (dq0parthing: things.c's, the character's; wthings.c's, wtake.c's, wfetch.c's, wdrag.c's, an actor's errands): a beast
+# refused by the act table's hands (its mouth a hand to carry, not to put, wear or drag: B8), a hold every actor's (FE_HOLD), the
+# take rule every handing's (one8's); the gift's sway alone left
+give          folk   test                           9  the character's gift is a sway, the minds' (SW_GIVE, s_gift: P_PERSUADE asked, the receiver's regard by the giver's sheet); an actor's handing over (FE_GIVE) asks nothing: the handing itself one rule (the give row, the receiver's take rule, one8's), the sway's contest the minds' still, as the robbery's and the filch's are (step 9's: the contests to the world)
+give          beast  test                           9  as folk's
+give          ally   test                           9  as folk's
 
 # ---- A lid (dq0parlid2: the dagger taken from a shut case): none left, no take reaches through a closed lid (the character's
 # rule, every actor's: wtake.c's, den_pry's PR_LOOK, one7's); the lid deed (wfight.c's lid_deed) is every actor's, a robbery's reach too
@@ -74,6 +69,5 @@ flight        ally   noise                          6  as folk's
 
 # ---- A helpless body (dq0parrob, par2: a cloak taken from a body, things.c's and wtake.c's take; the character robbing a
 # bandit senseless, the minds' SW_ROB and SW_FILCH, the world's FE_ROBBED; an actor robbing the character senseless, FE_ROB)
-strip         beast  refusal                        4  a beast takes a cloak from a body in its mouth (FE_TAKE, the strip row's time on the takeout's): the take rule lets a mouth lift it, but the strip row wants two hands
 rob           beast  refusal                        9  a beast robs the character senseless (FE_ROB, s_den_rob): the dagger in its hand and its crowns taken, though the rob row wants two hands; only the minds keep a beast from robbing (kinds.txt's ways r)
 filch         beast  refusal                        9  a beast cuts the senseless character's purse (FE_ROB RB_PURSE): as rob's (the filch row's one hand)

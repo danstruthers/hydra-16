@@ -459,7 +459,7 @@ const PORTALS = portalGroup({
 // hand, worn, in the sack at its feet, the chest beside it with room beyond; the character's own hold and wear by its lead
 // lines, an actor's set.  A beast's mouth its one hand for carrying (the take rule's FETCH_MOUTH, the hands invariant's):
 // it takes, takes out and hands over; it wears nothing, puts nothing in a thing, drags nothing
-const THING_KINDS = { dagger: 'KI_DAGGER', cloak: 'KI_CLOAK', sack: 'KI_SACK', chest: 'KI_CHEST' };
+const THING_KINDS = { dagger: 'KI_DAGGER', cloak: 'KI_CLOAK', sack: 'KI_SACK', chest: 'KI_CHEST', pack: 'KI_BACKPACK' };
 const MOUTH = ['take', 'takeout', 'give', 'hold'];
 const thingAct = (row, cmd, st, more = {}) => Object.assign({ row, cmd, st, applies: (type, r) => type !== 'beast' || !r.hands || (MOUTH.includes(row) && r.hands < 2 && !r.tool) }, more);
 const fe = (name, f) => (K, P, c, j, h, L, at) => Object.assign({ kind: K.I_ROB, a: K[name] }, f(c.things, P));
@@ -475,7 +475,8 @@ const THINGS = {
     thingAct('takeout', 'take the dagger from the sack', { dagger: 'sack', sack: 'feet' }, { intent: fe('FE_TAKE', (T, P) => ({ t: T.dagger, w1: P.here[0], w2: P.here[1] })) }),
     thingAct('give', 'give the dagger to the bandit', { dagger: 'held', other: 1 }, { intent: fe('FE_GIVE', T => ({ t: T.dagger, w1: 0, w2: 0 })), rig: RIG('P_PERSUADE', 'pass') }),
     thingAct('take', 'take the dagger', { dagger: 'feet' }, { intent: fe('FE_TAKE', (T, P) => ({ t: T.dagger, w1: P.here[0], w2: P.here[1] })) }),
-    thingAct('hold', 'hold the cloak', { cloak: 'carried', dagger: 'feet' }, { intent: null, path: false }),
+    thingAct('hold', 'hold the cloak', { cloak: 'carried', dagger: 'feet', pack: 'worn' }, { intent: fe('FE_HOLD', T => ({ t: T.cloak })) }),   // (Carried: in
+    //   the pack on its back, the character's as its kit has it; an actor's the character's pack, made its own, worn: one8's)
     thingAct('don', 'wear the cloak', { cloak: 'held' }, { intent: fe('FE_DON', T => ({ t: T.cloak })) }),
     thingAct('doff', 'take off the cloak', { cloak: 'worn' }, { intent: fe('FE_DOFF', T => ({ t: T.cloak })), norm: { cloak: v => v === 'worn' ? v : 'off' } }),
     thingAct('drag', 'push the chest', { chest: 'beside' }, { intent: fe('FE_DRAG', T => ({ t: T.chest, w2: 0 })), rig: RIG('P_FORCE', 'pass') }),
@@ -525,7 +526,7 @@ const THINGS = {
     }
     for (const [name, i] of Object.entries(T)) {
       const ti = itemAt(m, L, i), want = st[name];
-      if (!ti) continue;
+      if (!ti || (name === 'pack' && !want)) continue;   // (The pack only where the act names it: the character's on its back)
       const [b, o] = ti;
       if (pc) {                                 // (The character's: its lying things laid; the rest as its lines left them)
         if (want === 'feet') lay(b, o, L, K, P.sn, ...here);
@@ -536,6 +537,7 @@ const THINGS = {
       }
       if (want === 'held') holdBy(b, o, L, K, did);
       else if (want === 'worn') { holdBy(b, o, L, K, did); b[o + L.iFlags] = (b[o + L.iFlags] & ~2) | 4; }
+      else if (want === 'carried' && T.pack) { b[o + L.iWhere] = K.IW_ITEM; w16(b, o + L.iX, T.pack); w16(b, o + L.iY, 0); b[o + L.iFlags] &= ~6; }
       else if (want === 'feet') lay(b, o, L, K, P.sn, ...here);
       else if (want === 'beside') lay(b, o, L, K, P.sn, here[0] + DX[P.v], here[1] + DY[P.v]);
       else if (want === 'sack') { b[o + L.iWhere] = K.IW_ITEM; w16(b, o + L.iX, T.sack); b[o + L.iFlags] &= ~6; }

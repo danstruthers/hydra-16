@@ -132,6 +132,9 @@ unsigned char __fastcall__ den_pry (unsigned char who, unsigned n, unsigned char
                                                 **   bd; else body bd, robbing the character) through each compartment
                                                 **   on its way out, by the lid deed (how: PR_*): 1, 0 left; 2 a lock's
                                                 **   timed work begun on the way, its slot's (one7, 2026-11-28) */
+unsigned char __fastcall__ shut_way (unsigned n, unsigned who);   /* (Part robbery: wfight.c) Whether a take by actor who
+                                                **   is kept from thing n by what it's in: the one rule (no take reaches
+                                                **   through a closed compartment, every actor's: one8's) */
 void __fastcall__ rob_on (unsigned char k, unsigned char f);   /* (Part den_store: wthings.c) A lock's timed work on the
                                                 **   character's robbery's way done: its robbery of body k again (f PR_*) */
 #define PR_QUIET        0x02                    /* (A lock not forced: a robbery unawares, a filch) */

@@ -27,13 +27,14 @@
 
 unsigned __fastcall__ weight_of (unsigned i);   /* (Part things's) */
 unsigned char __fastcall__ take_rule (unsigned n);  /* (Part take_rule's, wtake.c: the take rule, tk_x, tk_y) */
+unsigned char __fastcall__ takes (unsigned n, const struct actor* a);   /* (Part take_rule's: the receiver's take rule) */
 extern unsigned tk_x, tk_y;
 unsigned char __fastcall__ carry (unsigned n, unsigned char hand_first);   /* (Part things's) */
 unsigned char __fastcall__ den_got (unsigned i, unsigned char tell);   /* (Part den_acts's: wthings.c, a thing taken by body
                                                 **   bd, its time and its carry, the character's rules) */
 void light_now (void);                          /* (Part serve's) */
 unsigned char __fastcall__ on_pc (unsigned i);  /* (Part things's) */
-void __fastcall__ mix_join (unsigned i, unsigned n);   /* (Part mints's: two piles of coins' mints) */
+unsigned __fastcall__ join (unsigned n);        /* (Part by_count's: a lot joined to one alike where it is) */
 
 #define FETCH_HANDS     200                     /* (Quarter pounds: the most a folk denizen fetches in its hands, 50 lb;
                                                 **   one without hands, in its mouth, 3 lb: HOUSE.md's fetching) */
@@ -81,15 +82,14 @@ unsigned char __fastcall__ den_carry (unsigned n, unsigned char hand_first);   /
 void __fastcall__ den_hold (unsigned n, const struct actor* a, unsigned char f);    /*   its own) */
 
 /* Thing n given body bd, taken as it takes any thing up (the take rule's carry: a hand free first, else put away, coins
-** in its purse; kept, the market's, its own on it but not in a hand, as before); no hand free nor room for it, set down at its feet (a hand holds
-** one thing, B5: Bob with three in two till 2026-11-24, the invariants' hands); the referee told what it holds */
+** in its purse, its take rule's room; kept, the market's, its own on it but not in a hand, as before); the referee told
+** what it holds */
 static void __fastcall__ taken (unsigned n, unsigned char kept)
 {
     if (kept) {
         den_hold (n, &bd, 0);
-    } else if (!den_carry (n, 1)) {
-        t_down (n, bd.sn, bd.x, bd.y);          /* (At its feet: tprim.c's) */
-        hub_map (0);
+    } else {
+        den_carry (n, 1);
     }
     den_equip ();
 }
@@ -154,17 +154,10 @@ void __fastcall__ s_den_fetch (const struct msg* q)
             told (FT_FEET, kind);
             return;
         }
-        if (I_ROB_KEPT (*q) == 1 && kind == KI_PENNIES) {   /* (Coins kept: joined to a pile of the character's alike, the
-                                                **   market's, 2026-11-02) */
-            for (c = 0; (c = items (c, IN_ACTOR | IN_ITEM, 0)) != 0; ) {
-                if (c != n && item_at (c)->kind == kind && !(item_at (c)->flags & I_NAMED) && on_pc (c) &&
-                    (unsigned) item_at (c)->qty + item_at (n)->qty <= 250) {
-                    mix_join (c, n);
-                    item_at (c)->qty += item_at (n)->qty;
-                    item_at (n)->kind = 0;
-                    break;
-                }
-            }
+        if (I_ROB_KEPT (*q) == 1 && kind == KI_PENNIES) {   /* (Coins kept: joined to a pile of the character's alike where
+                                                **   they went, its purse's, the market's, 2026-11-02: things.c's one join,
+                                                **   a loop of its own before, one8's) */
+            join (n);
         }
         equip_now ();                           /* (What's to hand now, and its load: the referee's) */
         light_now ();
@@ -179,30 +172,46 @@ void __fastcall__ s_den_fetch (const struct msg* q)
             hub_map (0);
             return;
         }
+        c = n;
         if (I_ROB_COUNT (*q) && I_ROB_COUNT (*q) < p->qty && !(n = lot (n, I_ROB_COUNT (*q)))) {
             hub_map (0);
             return;
         }
-        if (I_ROB_KEPT (*q) == 2) {             /* (Food: eaten as it's taken, one of a lot, the rest held; its meal's
-                                                **   time, the denizens' own eating's, wtake.c's: the mind's fed, T3's
-                                                **   used up, not held counted eaten, 2026-11-24) */
-            p = item_at (n);
+        how = I_ROB_KEPT (*q);
+        p = item_at (n);
+        if (how == 2) {                         /* (Food: eaten as it's taken, one of a lot, the rest taken by the
+                                                **   take rule; its meal's time, the denizens' own eating's, wtake.c's:
+                                                **   the mind's fed, T3's used up, 2026-11-24) */
             if (p->qty > 1) {
                 --p->qty;
-                taken (n, 0);
             } else {
                 p->kind = 0;
-                hub_map (0);
             }
+        }
+        if (!item_at (n)->kind) {
+        } else if (how != 1 && (how = takes (n, &bd)) != IR_OK) {   /* (Into its hands or onto it by the receiver's
+                                                **   take rule, every handing's (one-path.md's step 4, one8's): too heavy, its
+                                                **   hands full and no room, the giver's still, its lot whole again) */
+            if (c != n) {
+                item_at (c)->qty += item_at (n)->qty;
+                item_at (n)->kind = 0;
+            }
+            hub_map (0);
+            if (I_ROB_KEPT (*q) != 2) {
+                told (how == IR_FULL ? FT_HANDS : FT_HEAVY, kind);
+                return;
+            }
+        } else {
+            taken (n, how == 1);                /* (Kept: put away first, the market's, 2026-11-02) */
+        }
+        hub_map (0);
+        equip_now ();
+        light_now ();
+        if (I_ROB_KEPT (*q) == 2) {
             bd.ready += 3000;
-            equip_now ();
-            light_now ();
             told (FT_ATE, kind);
             return;
         }
-        taken (n, I_ROB_KEPT (*q) == 1);        /* (Kept: put away first, the market's, 2026-11-02) */
-        equip_now ();
-        light_now ();
         told (FT_GOT, kind);
     }
 }

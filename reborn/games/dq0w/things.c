@@ -5656,7 +5656,8 @@ void __fastcall__ s_closer (unsigned char mode)
     }
     put (lpl ? " They're made of " : " It's made of ");
     put (*matname[rec.mat] ? matname[rec.mat] : "something you can't name");
-    if ((k = rec.size) != 0 && lk.craft != AP_WEAPON) {    /* (Its measure: a portal's part's, its opening's; a
+    if ((k = rec.size) != 0 && lk.craft != AP_WEAPON && !(lk.flags & K_WEAR)) {   /* (Its measure: a portal's part's, its
+                                                **   opening's; a wearable's its place on a denizen, part worn's, one8's; a
                                                 **   weapon's size its version, WV_*, not a measure: "1 feet long", a
                                                 **   light dagger's, till 2026-11-17, the soak's) */
         put (", ");
@@ -6834,8 +6835,9 @@ static unsigned in_other (void)
     wcin = ocomp;
     handled = n = m2 (pick, (unsigned) iq.name, HW_IN);
     wcin = 0;
-    if (n ? s & IS_SHUT_C (B (m1 (icomp, n))) : s & IS_SHUT_C (ocomp)) {
-        no (SA_SHUT);                           /* (In one closed: a chest's inside, its lid shut, not on its lid) */
+    if (n ? B (m2 (shut_way, n, 0)) : s & IS_SHUT_C (ocomp)) {
+        no (SA_SHUT);                           /* (In one closed: a chest's inside, its lid shut, not on its lid; the
+                                                **   one rule of a take's reach, every actor's: wfight.c's shut_way) */
         return 0;
     }
     if (!n) {                                   /* (On a thing that holds things on it, a table's, a shelf's, a lid's
@@ -6886,7 +6888,7 @@ static unsigned char __fastcall__ don (unsigned n)
     if (!(kf & K_WEAR)) {
         return kf & K_HAND && !(iq.to & DN_WORN) ? hold (n) : no (SA_NO_WEAR);
     }
-    if ((k = B (m2 (worn_at, n, k))) != 0) {   /* (Worn already; one of a kind worn, a second cloak; where it's worn, its
+    if ((k = B (m2 (worn_at, n, 0))) != 0) {   /* (Worn already; one of a kind worn, a second cloak; where it's worn, its
                                                 **   room there: part worn's, 2026-11-10, worn places) */
         return k == 0xFF ? IR_NO : no (k);
     }
