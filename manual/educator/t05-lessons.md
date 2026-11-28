@@ -15,6 +15,11 @@ The same shape works for nearly all of them, in a 50-minute lesson:
 | 10 | **Questions**, in writing, alone | To find out who understood, and who only typed |
 | 5 | **Close**: one student shows one thing; you ask the closing question | To hear it said aloud |
 
+A two-lesson lab uses the same shape twice, and its sheet has a box that says where the first lesson ends. The
+first lesson is the Open, the Predict and the Do, as far as that box. The second opens with a two-minute recap,
+finishes the Do, and then has the Questions and the Close. Each lab's note below starts with its lessons, and
+with where the first one ends.
+
 Two habits make the difference between a class that learns from labs and a class that types them:
 
 * **Pencils down, then keys.** Every lab has a prediction to make. Insist on it being written first.
@@ -28,6 +33,8 @@ with a two-minute check that they were read.
 
 ### Lab 1. Meet the Computer
 
+**Lessons:** one.
+
 **It's for** the vocabulary (processor, memory, bus, ROM, RAM), and hexadecimal, which everything later leans on.
 
 **Open with** a real board, or the manual's Figure 1-1 on the projector, and the question "which of these chips is
@@ -40,6 +47,8 @@ four bits, is quicker and safer.
 **Close with** "why do programmers bother with hex at all?" (Because two hex digits are exactly one byte.)
 
 ### Lab 2. A Hydra on Your PC
+
+**Lessons:** one.
 
 **It's for** getting every student to a prompt, and the one fact that saves a term's work: where files survive.
 
@@ -56,8 +65,10 @@ cards.
 
 ### Lab 3. First Steps
 
-**It's for** everything else. A student who can't do this lab can't do any other. Give it two lessons if it needs
-them.
+**Lessons:** two. The first ends after step 5, where the sheet says so.
+
+**It's for** everything else. A student who can't do this lab can't do any other, which is why it has two
+lessons.
 
 **Open with** a deliberate mistake at the projector: type `dat`, and ask the class what the Hydra is telling you.
 Establish at once that an error message is information, not a telling-off.
@@ -82,6 +93,8 @@ Establish at once that an error message is information, not a telling-off.
 
 ### Lab 4. From Power to Prompt
 
+**Lessons:** one.
+
 **It's for** the idea of a task, and the picture of the system as a few programs co-operating.
 
 **Open with** the terminal emulator at the projector, and <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>S</kbd>: every task and
@@ -98,6 +111,8 @@ need only 7.1 to 7.3 and 7.5.
 second.)
 
 ### Lab 5. Talking to the Shell
+
+**Lessons:** two. The first ends after step 3, where the sheet says so.
 
 **It's for** variables, redirection and pipes: the grammar of a command line.
 
@@ -119,6 +134,8 @@ second.)
 
 ### Lab 6. Scripts
 
+**Lessons:** two. The first ends after step 3, where the sheet says so.
+
 **It's for** the step from typing commands to keeping them: the first real programming of the course, for many.
 
 **Open with** "what do you type most often? Wouldn't you rather type one word?"
@@ -136,6 +153,8 @@ second.)
 
 ### Lab 7. The Tree of Files
 
+**Lessons:** one.
+
 **It's for** paths, and the Hydra's best idea: one tree of names for everything.
 
 **Open with** a drawing on the board of the tree as far as the class can dictate it from Lab 3, and add to it as
@@ -150,6 +169,8 @@ being copied* has understood what a name is.
 **Close with** "is `/dev/time` a file?" (It behaves like one. That's all "file" means, here.)
 
 ### Lab 8. Windows
+
+**Lessons:** one.
 
 **It's for** seeing multitasking, rather than being told about it.
 
@@ -167,6 +188,8 @@ columns first.
 
 ### Lab 9. A Command Hunt
 
+**Lessons:** one.
+
 **It's for** learning to look things up: the skill that outlasts every particular command.
 
 **Open with** nothing but the rule: the manual is allowed, asking the teacher is not.
@@ -182,6 +205,8 @@ This lab works well as a race in pairs, one with the manual and one at the keybo
 
 ### Lab 10. Devices Are Files
 
+**Lessons:** one.
+
 **It's for** the idea that reading and writing files is the *only* interface there is.
 
 **Open with** `echo b115200 >/dev/serctl` on a real Hydra at the projector, and the terminal turning to nonsense.
@@ -195,6 +220,8 @@ files, and the words its control file understands.)
 
 ### Lab 11. Disks
 
+**Lessons:** one.
+
 **It's for** what "saving" really means: where bytes go, how much room they take, and what survives.
 
 **Open with** the question "your file is two bytes long. How much room does it take up?" and let step 3 answer.
@@ -205,6 +232,8 @@ question. The honest answer is that the Hydra can't tell, and that this is what 
 **Close with** "which of the Hydra's disks would you trust with your project? In what order?"
 
 ### Lab 12. Sound
+
+**Lessons:** two. The first ends after step 4, where the sheet says so.
 
 **It's for** fun, mostly, and it earns its place: it's the lab that students show their friends. Underneath,
 it's about representing something that isn't a number (a tune) as numbers and text.
@@ -227,6 +256,8 @@ file: a description, and a list of events.)
 
 ### Lab 13. Pictures
 
+**Lessons:** two. The first ends after step 4, where the sheet says so.
+
 **It's for** coordinates, and again the same idea: a picture described in text.
 
 **Open with** the question "where is the point (0, 0)?" Most will say the bottom left, from mathematics. On a
@@ -241,6 +272,8 @@ back.
 **Close with** "why keep the drawing as a file of commands, when you could save the picture?"
 
 ### Lab 14. Pins, and the System's Own Files
+
+**Lessons:** two. The first ends after step 5, where the sheet says so.
 
 **It's for** the moment when software moves the physical world: Part A. And for seeing the operating system
 through its own files: Part B.
@@ -277,6 +310,8 @@ If you let students choose, do it after a taster of each: the manual's section 6
 
 ### Lab 15. Numbers and Bases
 
+**Lessons:** one.
+
 **It's for** breaking the belief that a computer's numbers are the calculator's numbers.
 
 **Open with** "what's 0.1 + 0.2?" Have someone try it in a spreadsheet, or in another language, if one's to
@@ -288,6 +323,8 @@ error comes from rc, not from `calc`.
 **Close with** "is a third a number the Hydra can hold exactly? Is the square root of two?"
 
 ### Lab 16. HyForth: The Stack
+
+**Lessons:** two. The first ends after step 3, where the sheet says so.
 
 **It's for** the stack: a simple idea that takes an hour to believe.
 
@@ -306,6 +343,8 @@ students too.
 
 ### Lab 17. HyForth: Decisions, Loops and Programs
 
+**Lessons:** two. The first ends after step 3, where the sheet says so.
+
 **It's for** building a program out of small tested words: the most transferable habit in programming.
 
 **Open with** FizzBuzz, played aloud round the room, to 30. Then: "how would you teach the Hydra to play?"
@@ -321,6 +360,8 @@ students too.
 **Close with** "you've written `triangle` using `stars`. Which did you test first? Why?"
 
 ### Lab 18. hylang: Expressions and Functions
+
+**Lessons:** two. The first ends after step 3, where the sheet says so.
 
 **It's for** the idea of a *value*: everything you type is worth something.
 
@@ -339,6 +380,8 @@ students too.
 
 ### Lab 19. hylang: Lists, Decisions and Programs
 
+**Lessons:** two. The first ends after step 3, where the sheet says so.
+
 **It's for** working on a whole collection at once, and for recursion.
 
 **Open with** "add up the numbers from 1 to 100", by any means, timed. Then `(sum (range 1 101))`.
@@ -349,6 +392,8 @@ student, of every recursive function: "which line stops it?"
 **Close with** "you wrote no loop in step 3. Where did the loop go?"
 
 ### Lab 20. HyBASIC: First Programs
+
+**Lessons:** two. The first ends after step 5, where the sheet says so.
 
 **It's for** the fundamentals: a variable, a sequence, a loop, a decision, input and output.
 
@@ -367,6 +412,8 @@ of them, and run it again. The edit-run cycle is the lesson.
 
 ### Lab 21. HyBASIC: Bigger Programs
 
+**Lessons:** two. The first ends after step 3, where the sheet says so.
+
 **It's for** structure: loops that end on a condition, data in arrays, and procedures.
 
 **Open with** the question "how many times do you have to double 1 to pass a million?" Take guesses. (Twenty.)
@@ -381,6 +428,8 @@ the shell with `basic file.bas`. Make that the class's habit from this lab on.
 
 ### Lab 22. Your Language Meets the Hydra
 
+**Lessons:** two. The first ends after step 4, where the sheet says so.
+
 **It's for** using a manual as a programmer does: the job is set, and the student finds the means.
 
 **Open with** the list of seven jobs, and nothing else. This lab is deliberately unscaffolded.
@@ -393,6 +442,8 @@ Mixed-language classes can compare their answers to each job: it becomes Lab 23 
 **Close with** "which job did your language make easy? Which did it make you work for?"
 
 ### Lab 23. Three Languages
+
+**Lessons:** two. The first ends after step 3, where the sheet says so.
 
 **It's for** reading code you didn't write, in a language you don't know: what programmers actually do all day.
 
@@ -407,6 +458,8 @@ the sign bit, and a perfect, unplanned-looking introduction to Lab 24.
 ## Labs 24 to 26: machine language
 
 ### Lab 24. The 65C02, on Paper
+
+**Lessons:** two. The first ends after step 4, where the sheet says so.
 
 **It's for** the bottom layer: there is nothing underneath this but electronics.
 
@@ -426,6 +479,8 @@ No Hydra is needed, which makes this a good lab for a day when the computers are
 
 ### Lab 25. Your First Machine Code
 
+**Lessons:** two. The first ends after step 4, where the sheet says so.
+
 **It's for** the whole cycle: source, assembler, program, run.
 
 **Open with** `./stars`, and then `xd stars`: the program as bytes. "Somewhere in there is the instruction that
@@ -442,6 +497,8 @@ matters most: the assembler can't tell you about a program that's valid but wron
 people.)
 
 ### Lab 26. Taking Programs Apart
+
+**Lessons:** two. The first ends after step 3, where the sheet says so.
 
 **It's for** closing the loop: the program from Lab 25, opened up and watched from inside.
 

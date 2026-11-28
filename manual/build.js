@@ -282,6 +282,8 @@ function markPages(pdfFile) {
 
 function main() {
   const htmlOnly = process.argv.includes('--html');
+  // The guide's table of labs, and its lab notes' lessons, are made from the lab sheets: made again first
+  if (BOOK === 'educator') { const c = require('./tools/labtable.js').update(false); if (c.length) console.log('labtable: wrote', c.join(', ')); }
   if (htmlOnly) { fs.writeFileSync(OUT_HTML, book({})); console.log('wrote', path.relative(process.cwd(), OUT_HTML)); return; }
   // Pass 1: marks in, the contents' numbers "000"; read back where each mark landed
   const tmp = path.join(os.tmpdir(), SET.out + '-pass1.pdf');
