@@ -44,11 +44,12 @@ unsigned char __fastcall__ handout (const struct msg* m);   /* (Part empty's: we
 
 /* A thing of kind k carried by actor who (0 the character: on it, or in what it carries, on_pc's; else body bd: its
 ** own, held or in what it carries, IW_DEN at the last): a key only if it fits lock id (its size and thick: a thing's
-** its id; 0 the work's door's, DOOR_KEY of wk's sn, px, py).  Its number, or 0.  Every actor's tools by one rule (a door's key, a lid's, lockpicks:
+** its id; 0 the work's door's, DOOR_KEY of wk's sn, px, py; 0xFFFF any key, the lid deed's "none fits").  Its number, or 0.  Every actor's tools by one rule (a door's key, a lid's, lockpicks:
 ** the one-path plan's stage 2, closures, 2026-11-21; a door's key, s_door_key, and den_pry's own loop, a lid's, before;
 ** an actor's door key then only held, not in its pouch); the hub's header in the window after */
-#pragma code-name (push, "SW_robbery_CODE")     /* (The one senders': part den_doors's room) */
-#pragma rodata-name (push, "SW_robbery_RODATA")
+#pragma code-name (push, "SW_lid_CODE")         /* (The one senders': part lid's, the lid deed's, one7's; part robbery's, part
+                                                **   den_doors's room, before) */
+#pragma rodata-name (push, "SW_lid_RODATA")
 unsigned __fastcall__ s_tool_of (unsigned char who, unsigned char k, unsigned id)
 {
     unsigned i;
@@ -58,7 +59,7 @@ unsigned __fastcall__ s_tool_of (unsigned char who, unsigned char k, unsigned id
         id = DOOR_KEY (wk.sn, wk.px, wk.py);
     }
     for (i = 0; !r && (i = items (i, IN_ACTOR | IN_ITEM | IN_DEN, 0)) != 0; ) {
-        if (ip->kind != k || (k == KI_KEY && (ip->size | ip->thick << 8) != id)) {
+        if (ip->kind != k || (k == KI_KEY && id != 0xFFFF && (ip->size | ip->thick << 8) != id)) {
             continue;
         }
         r = t_holder (i) == TO_KEY (who);       /* (Its own, however deep: tprim.c's) */
@@ -360,8 +361,9 @@ static void __fastcall__ den_portal (const struct msg* m)
 ** most), that denizen's own (IW_DEN, filed at its home).  Each key after a look for a line in hand (ui_long's): given
 ** way, the keys made so far kept (kit_off's count, wbody.h's KO_KEY), the rest made as it's asked again; all made, kit_off's
 ** KO_KEYS (each some 400,000 cycles of the item store's, a climb's first letter's window as played, cmd2's, 2026-11-26) */
-#pragma code-name (push, "SW_robbery_CODE")     /* (Part den_doors's room, one1's: the one senders' as s_tool_of) */
-#pragma rodata-name (push, "SW_robbery_RODATA")
+#pragma code-name (push, "SW_den_doors_CODE")   /* (Part den_doors's again, one7's: part robbery's room for the lid deed;
+                                                **   its room, one1's, till then) */
+#pragma rodata-name (push, "SW_den_doors_RODATA")
 void __fastcall__ s_door_keys (const struct msg* m)
 {
     unsigned px[KEYS_MAX], py[KEYS_MAX];

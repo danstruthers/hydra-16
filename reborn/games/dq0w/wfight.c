@@ -20,6 +20,7 @@
 #include "world.h"
 #include "things.h"
 #include "wbody.h"
+#include "work.h"
 #include "acts.h"
 
 #pragma local-strings (on)
@@ -606,6 +607,8 @@ unsigned char __fastcall__ icomp (unsigned i);  /* (things.c's: thing i's compar
 ** it wants, the referee's, in SLOT_UI, the things' channel the UI waits on; else an actor's entry plus 1, by its sheet,
 ** in SLOT_WORLD), for p, the steps the better: its grade, or -100 the tool it wants none (the
 ** referee's CANT: lockpicks) */
+#pragma code-name (push, "SW_lid_CODE")         /* (Part lid's, the lid deed's, one7's: part robbery's room) */
+#pragma rodata-name (push, "SW_lid_RODATA")
 signed char __fastcall__ s_act_test (unsigned char who, unsigned char p, signed char steps)
 {
     struct req* r;
@@ -658,68 +661,271 @@ unsigned __fastcall__ s_act_noise (unsigned char who, unsigned char ac, unsigned
     return q.r.time;
 }
 
-/* Thing n, in another, reached by body bd (its reach respects compartments as the character's does, the user's,
-** 2026-11-17: a robbery's took from any, the take rule's reached through a closed lid): each compartment on its way
-** out, a hidden one none of its (a robbery's no search; PR_KNOWN, an errand's, one the character's found is); a
-** closed one opened (PR_TIMED: two seconds, as the character's; a robbery's its reach's level, as it was), what's on a
-** lid opened slid off it (things.c's slide, the character's); a locked one
-** unlocked first by a key of its own that fits (on it, or in its pouch: three seconds), else, but PR_QUIET (a robbery
-** unawares: the noise; an errand's), forced (the character's own test of a lid's lock, by its sheet: ten seconds;
-** burst), else left.  1 reached, 0 left; its time on bd's ready.  The robbery's, and the take rule's (wtake.c's, its
-** stub's) */
-unsigned char __fastcall__ s_den_pry (unsigned n, unsigned char how)
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+unsigned __fastcall__ s_tool_of (unsigned char who, unsigned char k, unsigned id);   /* (wport.c's, this part's) */
+unsigned char __fastcall__ comp_of (unsigned k, unsigned char c);   /* (things.c's: kind k's compartment c, its row in crow) */
+
+/* The lid deed, every actor's (the one-path rewrite's step 3, one7, 2026-11-28: one-path.md's 3.2 and 3.3, its 1.1's last
+** row: things.c's s_shut_work, the character's, wfight.c's den_pry, an actor's reach into a box, and wthings.c's got_at,
+** the character's into a denizen's, three codes before): compartment cc (0 its first) of thing n, worked by actor who
+** (0 the character; else body bd, its entry plus 1) as w says: PA_OPEN, PA_CLOSE, PA_LOCK (its key), PA_UNLOCK (its key
+** if one fits, else picked with its lockpicks: the verb's one meaning, the doors' too), PA_PICK (picked, no key tried),
+** PA_FORCE; | LD_DONE, a timed work's end (a lock picked, forced: its test made now); | LD_PLAN, asked only (nothing
+** changed, no noise, no test: the character's reach steps to come first, s_shut_work's).  Its key and its lockpicks
+** the actor's own (tool_of, every actor's: T1), none carried refused before the referee's asked; its tests the
+** referee's by the actor's sheet (act_test, the steps by the thing's make); its noise and its time the act table's row
+** (lid, lidkey, lidpick, lidforce: act_noise, every actor's, as it's done).  A timed work begun, its kind in wk.task
+** (LT_PICK, LT_FORCE: the actor's slot's, its caller's, Ti2), its test at its end.  Opened, what lay on its lid slid off
+** (an actor's untold; the character's its caller's to tell, wk.climb, after the deed's words).  Out: the words' SA_*
+** (LD_NONE none), wk.out IR_OK done or begun (IR_NO refused: nothing done, no time, Ti1), wk.tt its time (its caller's
+** to spend), wk.link 1 its key turned (the character's reach: rs_tool), wk.open 1 what it shows to be told.  Its locals
+** its part's own (the part's room), none needed after a part's called (slide, an actor's noise: their own parts) */
+#pragma code-name (push, "SW_lid_CODE")
+#pragma rodata-name (push, "SW_lid_RODATA")
+#pragma bss-name (push, "SW_lid_RODATA")
+unsigned char __fastcall__ s_lid_deed (unsigned char who, unsigned n, unsigned char cc, unsigned char w)
+{
+    static struct item* q;
+    static unsigned id, kn;
+    static unsigned char k, s, os, c, h, sh, fu, ql, wd, v, d, pl, pk;
+    unsigned char say, ac = AC_LID;             /* (Its words and its row: on the C stack, past the parts called) */
+
+    v = w & LD_VERB;
+    d = w & LD_DONE;
+    pl = w & LD_PLAN;
+    q = item_at (n);
+    k = q->kind;
+    sh = s = q->shut;
+    fu = q->fuel;
+    ql = q->quality / 3;
+    wd = q->mat == MT_WOOD;
+    id = q->id;                                 /* (Its lock's: a key's size and thick that fit it, HOUSE.md's) */
+    hub_map (KIND_BANK);
+    c = (CATALOGUE[k].keeps & KF_CLOSES) >> 5;
+    h = (CATALOGUE[k].flags & K_CONTAINER) != 0;
+    wk.out = IR_NO;
+    wk.task = wk.open = wk.link = wk.climb = 0;
+    wk.tt = 0;
+    if (cc) {                                   /* (A compartment past its first: its own closing, its lock (a drawer's,
+                                                **   its holder's key: CC_LOCK), its state in its holder's shut and fuel,
+                                                **   items.h's CS_*) */
+        comp_of (k, cc);
+        if ((crow.noun & CC_INNER) && (sh & IS_CLOSED)) {
+            return SA_SHUT;                     /* (A false bottom, its holder closed: reached through it) */
+        }
+        c = (crow.keeps & KF_CLOSES) >> 5;
+        fu >>= (cc - 1) * 4;
+        s = (sh & IS_SHUT_C (cc) ? IS_CLOSED : 0) | (crow.noun & CC_LOCK ? IS_LOCK : 0) | (fu & CS_LOCKED ? IS_LOCKED : 0) |
+            (fu & CS_BURST ? IS_BURST : 0);
+    }
+    os = s;
+    if (!c) {
+        return h ? SA_NO_LID : v == PA_CLOSE ? SA_NO_CLOSE : SA_NO_OPEN;
+    }
+    --c;
+    if ((pk = v == PA_PICK) != 0) {
+        v = PA_UNLOCK;                          /* ("Pick the lock": picked, no key tried, the user's, 2026-11-17) */
+    }
+    if ((v == PA_LOCK || v == PA_UNLOCK) && (s & (IS_LOCK | IS_BURST | IS_CLOSED)) == (IS_LOCK | IS_CLOSED) &&
+        ((s & IS_LOCKED) != 0) == (v == PA_UNLOCK) && !pk && (kn = s_tool_of (who, KI_KEY, id)) != 0) {
+        if (!who) {
+            rs_tool = kn;                       /* (Its key got out first, the character's reach: a tool's steps) */
+        }
+        wk.link = 1;
+        s ^= IS_LOCKED;                         /* (With its own key: no test, a few seconds) */
+        say = v == PA_LOCK ? SA_LOCK : SA_UNLOCK;
+        ac = AC_LIDKEY;
+        goto done;
+    }
+    if (v == PA_LOCK) {
+        return !(s & IS_LOCK) ? SA_NO_LOCK : s & IS_BURST ? SA_LOCK_BROKE : s & IS_LOCKED ? SA_LOCKED_ALREADY : SA_NO_KEY;
+    }
+    say = LD_NONE;
+    if (v == PA_CLOSE) {
+        if (s & IS_CLOSED) {
+            return SA_CLOSED_ALREADY;
+        }
+        s |= IS_CLOSED;
+        say = SA_CLOSE + c;                     /* (Closed, tied shut, stoppered) */
+    } else if (!(s & IS_CLOSED)) {
+        return v == PA_UNLOCK && (s & IS_LOCK) ? SA_IS_OPEN : SA_OPEN_ALREADY;
+    } else if (v == PA_UNLOCK) {
+        if (!(s & IS_LOCKED)) {
+            return s & IS_LOCK ? SA_NOT_LOCKED : SA_NO_LOCK;
+        }
+        kn = !pk && s_tool_of (who, KI_KEY, 0xFFFF);   /* (Keys, but none that fits) */
+        if (!s_tool_of (who, KI_LOCKPICKS, 0) ||       /* (No lockpicks carried: refused before the referee's asked, T1) */
+            (!pl && (signed char) (fu = s_act_test (who, P_PICKLOCK, -1 - (signed char) ql)) == -100)) {
+            return kn ? SA_NO_FIT : SA_NO_PICKS;     /* (The referee's own CANT, after) */
+        }
+        ac = AC_LIDPICK;                        /* (A minute a try, as a door's, a long task, its test made again at its
+                                                **   end: its scratching at the lock) */
+        if (!d) {
+            wk.task = LT_PICK;
+        } else if ((signed char) fu > 0) {
+            s &= ~IS_LOCKED;
+            say = SA_PICKED;
+        } else {
+            ac = AC_LID;
+            say = SA_NOT_PICKED;
+        }
+    } else if (s & IS_LOCKED) {
+        if (v != PA_FORCE) {
+            return SA_LOCKED;
+        }
+        if (!d) {
+            ac = AC_LIDFORCE;                   /* (Loud: a lock burst, or a lid wrenched at, ten seconds' of it, its
+                                                **   test at its end) */
+            wk.task = LT_FORCE;
+        } else if (!pl && s_act_test (who, P_FORCE, (wd ? 0 : -2) - (signed char) ql) > 0) {
+            s = (s & ~(IS_LOCKED | IS_CLOSED)) | IS_BURST;
+            say = SA_FORCED;
+            wk.open = 1;
+        } else {
+            say = SA_NOT_FORCED;
+        }
+    } else {
+        s &= ~IS_CLOSED;                        /* (Opened; forced open, one not locked: what it shows told) */
+        say = SA_OPEN + c;                      /* (Opened, untied, unstoppered) */
+        wk.open = 1;
+    }
+done:
+    wk.out = IR_OK;
+    if (pl) {
+        return say;
+    }
+    if (cc) {
+        q = item_at (n);                        /* (A compartment's state back: its closed bit, its lock's) */
+        q->shut = (q->shut & ~IS_SHUT_C (cc)) | (s & IS_CLOSED ? IS_SHUT_C (cc) : 0);
+        q->fuel = (q->fuel & ~CS_AT (cc, CS_LOCKED | CS_BURST)) | CS_AT (cc, (s & IS_LOCKED ? CS_LOCKED : 0) |
+            (s & IS_BURST ? CS_BURST : 0));
+    } else {
+        for (h = 1; (s & IS_CLOSED) && comp_of (k, h); ++h) {
+            if (crow.noun & CC_INNER) {
+                s |= IS_SHUT_C (h);             /* (Closed, what's reached through it closed with it: a false bottom) */
+            }
+        }
+        item_at (n)->shut = s;
+        if ((os & IS_CLOSED) && !(s & IS_CLOSED) && comp_of (k, 1)) {
+            if (who) {
+                slide (n | SL_QUIET);           /* (Opened: what's on its lid slides off, an actor's untold, as its
+                                                **   opening is: the user's, 2026-11-17) */
+            } else {
+                wk.climb = 1;                   /* (The character's told after the deed's words: its caller's) */
+            }
+        }
+    }
+    if (who) {
+        wk.tt = s_act_noise (who, ac, bd.x, bd.y);   /* (Its row: its noise as it's done, its time) */
+    } else {
+        hub_map (0);
+        wk.tt = s_act_noise (0, ac, HUB->pc_x, HUB->pc_y);
+    }
+    hub_map (0);
+    return say;
+}
+#pragma bss-name (pop)
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* A lock's timed work on a robbery's way (the lid deed's wk.task) begun as the robber's long task, its slot's (Ti2: one
+** system for every actor, broken off by a blow, B3, as the doors' are): body bd's the hub's dtask (DT_LID: its end the
+** world's, wlimbs.c's den_tasks, the robbery again then); the character's its own slot (dq0w.c's lid_begun: at its end
+** its robbery of body bd again).  Its time spent (the deed's row's), its noise made already */
+void __fastcall__ lid_begun (unsigned char lt, unsigned t, unsigned char how);   /* (Part door_work's: dq0w.c) */
+static void __fastcall__ pry_begun (unsigned char who, unsigned char how)
+{
+    unsigned char f = (wk.task == LT_FORCE ? PR_FORCED : PR_PICKED) | (how & PR_QUIET);
+    unsigned t = (unsigned) wk.tt;
+
+    if (!who) {
+        lid_begun (wk.task, t, f);
+        return;
+    }
+    spend (who, t);
+    hub_map (0);
+    HUB->dtask[bk].verb = DT_LID;
+    HUB->dtask[bk].at = f;
+    t_due (HUB->dtask[bk].end = (unsigned) HUB->now + t);
+}
+
+/* Compartment cc of thing h on a robbery's way opened by actor who, by the lid deed: locked, its key, else its lockpicks
+** (a picking begun), else, but PR_QUIET (a robbery unawares, a filch), forced (a forcing begun); its picking's or its
+** forcing's end come (pr_end's), its test made now: picked, else forced (begun), else left; burst, opened.  1 open
+** now, 0 left, 2 a timed work begun.  The key's time spent; an opening's the robbery's own (its reach's rounds: a
+** robber's), the character's owed its reach (rtime, rsteps: got_at's before) */
+static unsigned char __fastcall__ pry_one (unsigned char who, unsigned h, unsigned char cc, unsigned char how)
+{
+    unsigned char r = LD_NONE, e = pr_end;
+    struct item* q = item_at (h);
+
+    if (cc ? q->fuel & CS_AT (cc, CS_LOCKED) : q->shut & IS_LOCKED) {
+        pr_end = 0;                             /* (Its end's test the first lock's met, this one's) */
+        wk.out = IR_NO;
+        if (!(e & PR_FORCED)) {
+            r = lid_deed (who, h, cc, PA_UNLOCK | (e & PR_PICKED ? LD_DONE : 0));
+        }
+        if (wk.out != IR_OK || r == SA_NOT_PICKED) {
+            if (how & PR_QUIET) {
+                return 0;
+            }
+            r = lid_deed (who, h, cc, PA_FORCE | (e & PR_FORCED ? LD_DONE : 0));
+            if (wk.out != IR_OK || r == SA_NOT_FORCED) {
+                return 0;                       /* (Held: left, locked) */
+            }
+        }
+        if (wk.task) {
+            pry_begun (who, how);
+            return 2;
+        }
+        if (who) {
+            spend (who, wk.tt);                 /* (Its key turned: its row's time) */
+        } else {
+            rtime += (unsigned) wk.tt;
+        }
+    }
+    if (lid_deed (who, h, cc, PA_OPEN) != SA_OPEN_ALREADY && !who) {
+        rtime += (unsigned) wk.tt;              /* (Opened, a tie untied, a lid lifted: the lid row's time, the
+                                                **   character's reach owed) */
+        ++rsteps;
+    }
+    return 1;
+}
+
+/* Thing n, in another, reached by a robber: who (0 the character, robbing body bd; else body bd, robbing the character),
+** through each compartment on its way out (the user's, 2026-11-17: its reach respects compartments as the character's
+** does): a hidden one it doesn't know of none of its (the character's those it hasn't found; a robber's any: it
+** hasn't searched); a closed one opened by the lid deed (pry_one), a false bottom's holder's lid first (CC_INNER: its
+** holder's inside reached through first, the character's rule).  1 reached, 0 left, 2 a lock's timed work begun on the
+** way (the rest of the robbery at its end).  PR_LOOK, a take's (wtake.c's take rule, every actor's: the character's own rule,
+** things.c's get, "The case is closed."; one-path.md 3.3's validation, a closed container): nothing opened, a closed one
+** on the way 0, one the character hasn't found 0 (a take reached through each closed lid before, PR_TIMED).  The robbery's, both ways (s_den_rob, s_den_robbed; got_at's before, the
+** character's: a lock left shut, one-path.md 5's divergence 5) */
+unsigned char pr_end;
+unsigned char __fastcall__ s_den_pry (unsigned char who, unsigned n, unsigned char how)
 {
     struct item* q;
-    unsigned c, h, i, id;
-    unsigned char cc, b;
+    unsigned c, h;
+    unsigned char cc, in, r, sc;
 
     for (c = n; item_at (c)->where == IW_ITEM; c = h) {
         h = item_at (c)->x;
         cc = icomp (c);                         /* (Its compartment, its row in crow) */
         q = item_at (h);
-        if (cc && (how & PR_KNOWN ? CS_UNSEEN (crow.noun, q->fuel, cc) : crow.noun & CC_HIDDEN)) {
+        if (cc && (who && !(how & PR_LOOK) ? crow.noun & CC_HIDDEN : CS_UNSEEN (crow.noun, q->fuel, cc))) {
             return 0;
         }
-        if (!(q->shut & IS_SHUT_C (cc))) {
-            continue;
+        sc = IS_SHUT_C (cc);
+        in = cc && (crow.noun & CC_INNER) && (q->shut & IS_CLOSED);
+        if ((how & PR_LOOK) && (in || (q->shut & sc))) {
+            return 0;                           /* (A take's: a closed one on its way none, the character's rule) */
         }
-        if (cc ? q->fuel & CS_AT (cc, CS_LOCKED) : q->shut & IS_LOCKED) {
-            id = q->id;
-            i = q->mat == MT_WOOD ? 0 : 2;      /* (Forcing's steps, the character's: wood or not, how well made) */
-            b = q->quality / 3;
-            if (bd.did && tool_of (bk + 1, KI_KEY, id)) {   /* (Its own key that fits, on it or in its pouch: HOUSE.md's
-                                                **   keys that fit, wport.c's tool_of, every actor's) */
-                bd.ready += s_act_noise (bk + 1, AC_LIDKEY, bd.x, bd.y);   /* (Its key turned: the act table's row,
-                                                **   the character's time and noise, 2026-11-19) */
-                b = 0;
-            } else if (bd.did && tool_of (bk + 1, KI_LOCKPICKS, 0) && (bd.ready += s_act_noise (bk + 1, AC_LIDPICK, bd.x,
-                bd.y), s_act_test (bk + 1, P_PICKLOCK, -1 - (signed char) b) > 0)) {
-                b = 0;                          /* (Picked with its lockpicks, quiet, a minute: the character's own
-                                                **   test, its steps, its row, the act audit's G-8, 2026-11-21; none
-                                                **   before) */
-            } else if (how & PR_QUIET) {
-                return 0;
-            } else {
-                bd.ready += s_act_noise (bk + 1, AC_LIDFORCE, bd.x, bd.y);   /* (Forced: heard, as the character's) */
-                if (s_act_test (bk + 1, P_FORCE, -(signed char) (b + i)) <= 0) {
-                    return 0;                   /* (Held: left, locked) */
-                }
-                b = 1;
-            }
-            q = item_at (h);
-            if (cc) {
-                q->fuel = (q->fuel & ~CS_AT (cc, CS_LOCKED)) | (b ? CS_AT (cc, CS_BURST) : 0);
-            } else {
-                q->shut = (q->shut & ~IS_LOCKED) | (b ? IS_BURST : 0);
-            }
+        if (in && (r = pry_one (who, h, 0, how)) != 1) {
+            return r;
         }
-        if (how & PR_TIMED) {
-            bd.ready += s_act_noise (bk + 1, AC_LID, bd.x, bd.y);   /* (Opened: the character's time, no noise) */
-        }
-        item_at (h)->shut &= ~IS_SHUT_C (cc);
-        if (!cc) {
-            slide (h | SL_QUIET);               /* (Its lid opened: what's on it slides off, the character's opening's
-                                                **   own, untold, as the opening is: the user's, 2026-11-17) */
+        if ((item_at (h)->shut & sc) && (r = pry_one (who, h, cc, how)) != 1) {
+            return r;
         }
     }
     return 1;
@@ -742,11 +948,14 @@ unsigned char __fastcall__ den_carry (unsigned n, unsigned char hand_first);    
 void __fastcall__ den_hold (unsigned n, const struct actor* a, unsigned char f);
 void den_equip (void);                          /* (Part den_things's, wlimbs.c's: body bd's things told the referee) */
 extern unsigned char den_eq_all;
+#pragma code-name (push, "SW_den_store_CODE")   /* (Part den_store's, the character's robbery's, one7's: part robbery's room
+                                                **   for the lid deed) */
+#pragma rodata-name (push, "SW_den_store_RODATA")
 void __fastcall__ s_den_rob (const struct msg* q)
 {
     struct msg m;                               /* (On the C stack: the main RAM's room, 2026-10-29) */
     unsigned i, n;
-    unsigned char kind, f, pur;
+    unsigned char kind, f, pur, r = 0;
 
     if (I_ROB_ERRAND (*q)) {
         den_fetch (q);                          /* (An ally's errand, a gift: part errands's, slice 4.8's) */
@@ -758,7 +967,10 @@ void __fastcall__ s_den_rob (const struct msg* q)
         kind = ip->kind;
         f = ip->flags;
         if (!on_pc (i) || (kind != KI_PENNIES && kind != KI_FARTHINGS && kind != KI_CROWNS && (pur || (f & (I_HELD | I_LIT)) != I_HELD)) ||
-            !s_den_pry (i, pur ? PR_QUIET : 0)) {
+            (r = den_pry (bk + 1, i, pur ? PR_QUIET : 0)) != 1) {
+            if (r == 2) {
+                break;                          /* (A lock's timed work begun on its way: the rest at its end, its slot's) */
+            }
             continue;                           /* (Not its own, or not wanted; in what it can't get into: left) */
         }
         reach_from (i);                         /* (Its reach, the robber's: HOUSE.md's, every actor's) */
@@ -803,3 +1015,5 @@ void __fastcall__ s_den_rob (const struct msg* q)
         ++HUB->den_seq;
     }
 }
+#pragma code-name (pop)
+#pragma rodata-name (pop)

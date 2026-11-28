@@ -337,7 +337,8 @@ extern unsigned char kit_s;
 ** test made then (wport.c's den_portal, its intent's t 1), a battering's next blow; its mind posted it again before.
 ** As one falls due (t_end, dq0w.c's den_due), at the turns pace before the minds' turn at that clock (turns_run's);
 ** the soonest of those left then (t_end, t_live).  A spell of digging's end (DT_DIG) the same: its feet reckoned, wdig.c's
-** (its mind posted it again before: OPEN.md's OP3, one2's) */
+** (its mind posted it again before: OPEN.md's OP3, one2's).  A lock's timed work on a robbery's way (DT_LID, one7's) its
+** robbery again */
 void s_den_tasks (void)
 {
     struct msg e;
@@ -364,13 +365,30 @@ void s_den_tasks (void)
             continue;
         }
         BD_GET (k);
-        e.kind = I_PORTAL;
-        I_PORTAL_ACT (e) = v - 1;
-        d = HUB->dtask[k].at & 3;
-        I_PORTAL_X (e) = bd.x + dir_x[d];
-        I_PORTAL_Y (e) = bd.y + dir_y[d];
-        I_PORTAL_STEP (e) = 1;
-        den_more (&e);
+        if (v == DT_LID) {                      /* (A lock's timed work on a robbery's way, its end: the robbery again, its
+                                                **   first lock's test made now (pr_end, wfight.c's den_pry), the rest taken;
+                                                **   the character beside it no longer helpless, none: its mind's anew) */
+            HUB->dtask[k].verb = 0;
+            if (HUB->pc_out || (HUB->pcsum.cond & (C_STUNNED | C_UNCONSCIOUS)) || (d = HUB->pc_task.kind) == LT_SLEEP ||
+                d == LT_WAIT) {   /* (Still helpless: senseless,
+                                                **   asleep, at rest; beside it still so) */
+                d = HUB->dtask[k].at;
+                pr_end = d & (PR_PICKED | PR_FORCED);
+                e.kind = I_ROB;
+                I_ROB_ERRAND (e) = FE_ROB;
+                I_ROB_PURSE (e) = d & PR_QUIET ? RB_PURSE : 0;
+                den_more (&e);
+                pr_end = 0;
+            }
+        } else {
+            e.kind = I_PORTAL;
+            I_PORTAL_ACT (e) = v - 1;
+            d = HUB->dtask[k].at & 3;
+            I_PORTAL_X (e) = bd.x + dir_x[d];
+            I_PORTAL_Y (e) = bd.y + dir_y[d];
+            I_PORTAL_STEP (e) = 1;
+            den_more (&e);
+        }
         BD_PUT ();
         ++HUB->den_seq;
     }

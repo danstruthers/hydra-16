@@ -4234,30 +4234,8 @@ unsigned char s_take_rest (void)
 ** time in the request's x (tenths); IR_NONE if there's no such thing.  Picking and forcing timed work (HOUSE.md's long
 ** tasks): begun (its long task's kind in qty, its thing's in item: its first words the UI's), its test made and its
 ** outcome told as it's done (IO_DONE, the UI's as its time's up) */
-/* (The list's last ", " made " and ": part inside's and_last, its own copy) */
-static void __fastcall__ and_last36 (char* from)
-{
-    char* p;
-    char* l = 0;
-    unsigned char d = 0;
-
-    hub_map (UI_BANK);
-    for (p = from; *p; ++p) {                   /* (The list's last ", ", not in a thing's own "(in it: ...)") */
-        if (*p == '(') {
-            ++d;
-        } else if (*p == ')') {
-            --d;
-        } else if (!d && *p == ',' && p[1] == ' ') {
-            l = p;
-        }
-    }
-    if (l && tp + 4 < UIREC->things_text + sizeof UIREC->things_text) {
-        memmove (l + 5, l + 2, strlen (l + 2) + 1);
-        memcpy (l, " and ", 5);
-        tp += 3;
-    }
-    hub_map (0);
-}
+void __fastcall__ and_last (char* from);        /* (The list's last ", " made " and ": part inside's; its own copy here
+                                                **   till one7's, this part's room spread over the banks) */
 
 static unsigned char rv_c;                      /* (The compartment opened: shut_work's) */
 static void __fastcall__ reveal (unsigned n)
@@ -4289,70 +4267,26 @@ static void __fastcall__ reveal (unsigned n)
     hub_map (0);
     listed (n);
     lst_c = 0xFF;
-    and_last36 (t0);
+    and_last (t0);
     put (".");
 }
 
-#define tested(p, s)    act_test (0, (p), (s))  /* (The referee's test of the character's, in SLOT_UI (the UI waits on it
-                                                **   meanwhile): its grade, -100 no tools for it (lockpicks); every
-                                                **   actor's sender, part robbery's, acts.h's, 2026-11-19) */
-
-/* A key the character carries (in hand, on it, in what it carries; in the pack it set down for this handling, rs_pack:
-** the full reach's own step, 2026-11-17) that fits the lock of thing number id (its number in the key's size and thick:
-** HOUSE.md's keys that fit, 2026-10-27): 1; 2, keys but none that fits; 0, none */
-static unsigned char __fastcall__ key_fits (unsigned id)
-{
-    unsigned i = 0, j;
-    unsigned char r = 0;
-    struct item* p;
-
-    while ((i = items (i, IN_ACTOR | IN_ITEM, 0)) != 0) {
-        if (item_at (i)->kind != KI_KEY) {
-            continue;
-        }
-        for (j = i; item_at (j)->where == IW_ITEM; j = item_at (j)->x) {
-        }
-        if ((item_at (j)->where != IW_ACTOR || item_at (j)->x) && j != rs_pack) {
-            continue;
-        }
-        p = item_at (i);
-        if ((p->size | p->thick << 8) == id) {
-            rs_tool = i;
-            return 1;
-        }
-        r = 2;
-    }
-    return r;
-}
-
+/* (The lid deed, every actor's: part robbery's, wfight.c's lid_deed; its key and lockpicks tool_of's, its tests act_test's,
+**   its noise and time act_noise's; things.c's key_fits, box_act and tested before, the character's own, one7's) */
 void __fastcall__ slide (unsigned n);          /* (Part inside's: what's on a lid slid off) */
 void __fastcall__ own_comps (struct item* q);  /* (Part inside's: a thing's compartments made its own) */
 
 SAY_PUT (say36)
-
-/* The character's lid work's act (the act table's row ac: a key turned, a lock picked at or picked, quiet, heard close
-** by, the user's, 2026-11-17; a lid wrenched at, loud): its noise where it stands (act_noise, every actor's: a denizen's
-** reach into a box, wfight.c's den_pry, the same rows), its row's time (the one-path plan's stage 1, 2026-11-19) */
-static unsigned __fastcall__ box_act (unsigned char ac)
-{
-    hub_map (0);
-    return act_noise (0, ac, HUB->pc_x, HUB->pc_y);
-}
 
 unsigned char s_shut_work (void)
 {
     const struct kind* k;
     unsigned n, t;                              /* (Its time: a minute's picking, 600, past a char's 255: it was 88
                                                 **   tenths, a char's, till 2026-10-22) */
-    unsigned char w = iq.to & ~IO_DONE, s, c, ok = IR_NO, d = iq.to & IO_DONE, lt = 0, os, cc, h, pk = 0;
-    signed char g;
+    unsigned char w = iq.to & ~IO_DONE, d = iq.to & IO_DONE, cc, r, lt, o, sl;
     char nm[CN_LEN];
     unsigned st;
 
-    if (w == PA_PICK) {
-        w = PA_UNLOCK;                          /* ("Pick the lock": picked, no key tried, the user's, 2026-11-17) */
-        pk = 1;
-    }
     text_new ();
     wcn = 1;                                    /* (Or a compartment of one by its own name: "open the drawer", the
                                                 **   user's, 2026-11-16) */
@@ -4369,7 +4303,6 @@ unsigned char s_shut_work (void)
         }
         return IR_NONE;                         /* (No such thing: a door's work, the UI's) */
     }
-    t = box_act (AC_LID);                       /* (A lid's handling: no noise; the act table's row) */
     make_own (n);                               /* (Its lid and its lock its own: found closed, a chest locked
                                                 **   sometimes) */
     if (!d) {
@@ -4379,139 +4312,46 @@ unsigned char s_shut_work (void)
     st = rec.where == IW_ITEM ? rec.x : 0;      /* (What it's in: reached into first, past the refusals: part reach_steps's) */
     k = kind_of (rec.kind);
     strcpy (nm, k->name);
-    c = (k->keeps & KF_CLOSES) >> 5;
-    s = rec.shut;
     if (cc && comp_of (rec.kind, cc) && (crow.noun & CN_MASK) == CN_LID) {
         cc = 0;                                 /* ("Open the lid": its holder's, the chest's) */
     }
-    if (cc) {                                   /* (A compartment past its first: its own closing, its lock (a drawer's,
-                                                **   its holder's key: CC_LOCK), its state in its holder's shut and fuel,
-                                                **   worked as the first's is, items.h's CS_*) */
-        comp_of (rec.kind, cc);
-        if ((crow.noun & CC_INNER) && (s & IS_CLOSED)) {
-            say36 (SA_SHUT, "", nm);           /* (A false bottom: "The chest is closed.") */
-            return IR_NO;
-        }
-        c = (crow.keeps & KF_CLOSES) >> 5;
-        h = rec.fuel >> (cc - 1) * 4;
-        s = (s & IS_SHUT_C (cc) ? IS_CLOSED : 0) | (crow.noun & CC_LOCK ? IS_LOCK : 0) | (h & CS_LOCKED ? IS_LOCKED : 0) |
-            (h & CS_BURST ? IS_BURST : 0);
-        strcpy (nm, cnouns[crow.noun & CN_MASK]);
-    }
-    os = s;
     rv_c = cc;                                  /* (What it shows opened: that compartment's, reveal's) */
-    if (!c) {
-        say36 (k->flags & K_CONTAINER ? SA_NO_LID : w == PA_CLOSE ? SA_NO_CLOSE : SA_NO_OPEN, nm, "");
-        return IR_NO;
+    if (!d) {                                   /* (The lid deed asked first: its reach, the character's, before it's
+                                                **   done; a key's got out, the lockpicks, what it's in reached into) */
+        lid_deed (0, n, cc, w | LD_PLAN);
+        if (wk.out == IR_OK && ((wk.link && reach_step (rs_tool, RS_TOOL)) || reach_step (0, st) ||
+            (wk.task == LT_PICK && (memcpy (yn, "picks\0", 7), tool_reach (yn))))) {
+            return IR_NO;                       /* (A step of the reach first: part reach_steps's; the lockpicks' keys
+                                                **   in the main RAM, this part gone as tool_reach's copied in) */
+        }
     }
-    --c;
-    if ((w == PA_LOCK || w == PA_UNLOCK) && (s & (IS_LOCK | IS_BURST | IS_CLOSED)) == (IS_LOCK | IS_CLOSED) &&
-        ((s & IS_LOCKED) != 0) == (w == PA_UNLOCK) && !pk && (lt = key_fits (rec.id)) == 1) {
-        if (reach_step (rs_tool, RS_TOOL)) {
-            return IR_NO;                       /* (Its key got out: a tool's steps) */
-        }
-        s ^= IS_LOCKED;                         /* (With its own key: no test, a few seconds) */
-        say36 (w == PA_LOCK ? SA_LOCK : SA_UNLOCK, nm, "");
-        t = box_act (AC_LIDKEY);
-        lt = 0;
-        ok = IR_OK;
-        goto done;
+    r = lid_deed (0, n, cc, w | (d ? LD_DONE : 0));   /* (The one lid deed, every actor's: part robbery's) */
+    lt = wk.task;
+    t = (unsigned) wk.tt;
+    o = wk.open;
+    sl = wk.climb;
+    if (cc && r != SA_SHUT) {
+        comp_of (rec.kind, cc);
+        strcpy (nm, cnouns[crow.noun & CN_MASK]);   /* (A compartment by its own name; its holder's, closed: "The case is
+                                                **   closed.") */
     }
-    if (w == PA_LOCK) {
-        say36 (!(s & IS_LOCK) ? SA_NO_LOCK : s & IS_BURST ? SA_LOCK_BROKE : s & IS_LOCKED ? SA_LOCKED_ALREADY :
-            SA_NO_KEY, nm, "");
-        return IR_NO;
+    if (r != LD_NONE) {
+        say36 (r, r == SA_SHUT || r == SA_NO_FIT || r == SA_NO_PICKS ? "" : nm, r == SA_SHUT ? nm : "");
     }
-    if (w == PA_CLOSE) {
-        if (s & IS_CLOSED) {
-            say36 (SA_CLOSED_ALREADY, nm, "");
-            return IR_NO;
-        }
-        s |= IS_CLOSED;
-        say36 (SA_CLOSE + c, nm, "");      /* (Closed, tied shut, stoppered) */
-        ok = IR_OK;
-    } else if (!(s & IS_CLOSED)) {
-        say36 (w == PA_UNLOCK && (s & IS_LOCK) ? SA_IS_OPEN : SA_OPEN_ALREADY, nm, "");
-        return IR_NO;
-    } else if (w == PA_UNLOCK) {
-        if (!(s & IS_LOCKED)) {
-            say36 (s & IS_LOCK ? SA_NOT_LOCKED : SA_NO_LOCK, nm, "");
-            return IR_NO;
-        }
-        if ((g = tested (P_PICKLOCK, -1 - (signed char) (rec.quality / 3))) == -100) {
-            say36 (lt ? SA_NO_FIT : SA_NO_PICKS, "", "");
-            return IR_NO;
-        }
-        lt = 0;
-        if (!d) {
-            memcpy (yn, "picks\0", 7);          /* (Its keys in the main RAM: this part gone as tool_reach's copied in) */
-            if (reach_step (0, st) || tool_reach (yn)) {
-                return IR_NO;
-            }
-            t = box_act (AC_LIDPICK);           /* (The means to hand: a minute a try, as a door's, a long task, its
-                                                **   test made again at its end; the lockpicks' reach first; its
-                                                **   scratching at the lock) */
-            lt = LT_PICK;
-        } else if (g > 0) {
-            s &= ~IS_LOCKED;
-            say36 (SA_PICKED, nm, "");
-            box_act (AC_LIDPICK);
-        } else {
-            say36 (SA_NOT_PICKED, nm, "");
-        }
-        ok = IR_OK;
-    } else if (s & IS_LOCKED) {
-        if (w != PA_FORCE) {
-            say36 (SA_LOCKED, nm, "");
-            return IR_NO;
-        }
-        if (!d) {
-            if (reach_step (0, st)) {
-                return IR_NO;
-            }
-            t = box_act (AC_LIDFORCE);          /* (Loud: a lock burst, or a lid wrenched at, ten seconds' of it, its
-                                                **   test at its end) */
-            lt = LT_FORCE;
-        } else if (tested (P_FORCE, (rec.mat == MT_WOOD ? 0 : -2) - (signed char) (rec.quality / 3)) > 0) {
-            s = (s & ~(IS_LOCKED | IS_CLOSED)) | IS_BURST;
-            say36 (SA_FORCED, nm, "");      /* (What it shows after it: reveal's words) */
-            reveal (n);
-        } else {
-            say36 (SA_NOT_FORCED, nm, "");
-        }
-        ok = IR_OK;
-    } else {
-        s &= ~IS_CLOSED;                        /* (Opened; forced open, one not locked: what it shows told) */
-        say36 (SA_OPEN + c, nm, "");       /* (Opened, untied, unstoppered: what it shows after it) */
-        reveal (n);
-        ok = IR_OK;
+    if (o) {
+        reveal (n);                             /* (What it shows: its inside, alike told together) */
     }
-done:
-    if (!d && !lt && reach_step (0, st)) {
-        return IR_NO;                           /* (What it's in reached into first: part reach_steps's) */
-    }
-    if (cc) {
-        ip = item_at (n);                       /* (A compartment's state back: its closed bit, its lock's) */
-        ip->shut = (ip->shut & ~IS_SHUT_C (cc)) | (s & IS_CLOSED ? IS_SHUT_C (cc) : 0);
-        ip->fuel = (ip->fuel & ~CS_AT (cc, CS_LOCKED | CS_BURST)) | CS_AT (cc, (s & IS_LOCKED ? CS_LOCKED : 0) |
-            (s & IS_BURST ? CS_BURST : 0));
-    } else {
-        if ((os & IS_CLOSED) && !(s & IS_CLOSED) && comp_of (item_at (n)->kind, 1)) {
-            slide (n);                          /* (Opened, forced open: what's on its lid slides off) */
-        }
-        for (h = 1; (s & IS_CLOSED) && comp_of (item_at (n)->kind, h); ++h) {
-            if (crow.noun & CC_INNER) {
-                s |= IS_SHUT_C (h);             /* (Closed, what's reached through it closed with it: a false
-                                                **   bottom) */
-            }
-        }
-        item_at (n)->shut = s;
+    if (sl) {
+        slide (n);                              /* (Opened, forced open: what's on its lid slides off, told) */
     }
     hub_map (0);
+    if (wk.out != IR_OK) {
+        return IR_NO;
+    }
     HUB->ireq.x = d ? 0 : t;                    /* (Done: its time spent already) */
     HUB->ireq.qty = lt;                         /* (Begun: its first words the UI's) */
     HUB->ireq.item = rec.kind;
-    return ok;
+    return IR_OK;
 }
 
 #pragma static-locals (pop)
@@ -4528,7 +4368,7 @@ done:
 ** already: "In it lie ..."; a thing that holds nothing, no words); | 2, after the words there already (a look at it:
 ** part look_on's); 8, a compartment looked at by its own name ("look at the drawer", part look_on's): its state, then what's in
 ** it */
-static void __fastcall__ and_last (char* from)
+void __fastcall__ s_and_last (char* from)
 {
     char* p;
     char* l = 0;
@@ -4713,7 +4553,7 @@ unsigned char s_inside (void)
         lst_c = multi ? cc : 0xFF;              /* (That compartment's alone) */
         listed (n);
         lst_c = 0xFF;
-        and_last (t0);
+        s_and_last (t0);
         put (".");
 next:
         if (!to || w || !comp_of (hk, ++cc)) {
@@ -4795,7 +4635,7 @@ void __fastcall__ s_slide (unsigned n)
         lst_c = c;
         listed (n);
         lst_c = 0xFF;
-        and_last (t0);
+        s_and_last (t0);
         put (pl > 1 ? " slide onto the floor." : " slides onto the floor.");
     }
     for (j = n; item_at (j)->where == IW_ITEM; j = item_at (j)->x) {
