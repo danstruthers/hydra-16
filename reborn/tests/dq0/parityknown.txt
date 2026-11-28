@@ -10,28 +10,9 @@
 # ---- Doors (dq0pardoor: wdoor.c, every actor's by wk.who; wport.c's den_portal)
 forcing       folk   t                              3  the character's door forced open costs 220 tenths, the rows' 100 (forcing, burst 0); held, 100 as the row; an actor's 100 either way
 forcing       ally   t                              3  as folk's: the character's burst 120 tenths over the row
-unlock/nokey  folk   effect,noise,refusal,t,test    3  "unlock" with no key that fits: the character goes on to pick the lock (a minute, P_PICKLOCK); an actor is refused, PO_NO_KEY, at once (wdoor.c:146; one-path.md 5's 6)
-unlock/nokey  ally   effect,noise,refusal,t,test    3  as folk's
-open          beast  noise,refusal                  3  a beast (no hands) opens a door: the world reads no act row's hands; only the minds keep a beast from doors (dq0d.c:2444)
-shut          beast  noise,refusal                  3  a beast shuts a door: as open
-slam          beast  noise,refusal                  3  a beast slams a door: as open
-lift          beast  noise,refusal                  3  a beast lifts a bar out of its brackets: as open
-unbar         beast  noise,refusal                  3  a beast lifts the bar and opens the door: as open
-bar           beast  noise,refusal                  3  a beast sets a bar in its brackets: as open (the bar in its mouth)
-unlock        beast  noise,refusal                  3  a beast turns a key: as open
-lock          beast  noise,refusal                  3  a beast locks a door with a key: as open
-picking       beast  noise,refusal,test             3  a beast picks a lock with lockpicks (its P_PICKLOCK asked): as open
-forcing       beast  noise,refusal,test             3  a beast forces a door (P_FORCE, two hands): as open
-held          beast  noise,test                     3  a beast strains at a door (P_FORCE asked, its noise made) though it can't: as open
 
-# ---- A portcullis and a window (dq0parportal: wwin.c's portcullis and window, a window's shutters wdoor.c's)
-wind          beast  noise,refusal                  3  a beast winds a portcullis up by its winch: the world reads no act row's hands (as dq0pardoor's open)
-heave         beast  noise,refusal,test             3  a beast heaves a portcullis up from the far side (P_LIFT asked): as wind
-lower         beast  noise,refusal                  3  a beast lets a portcullis down by its winch: as wind
-bend          beast  noise,refusal,test             3  a beast bends a portcullis's bars apart (P_FORCE asked): as wind
-wopen         beast  noise,refusal                  3  a beast opens a window's shutters: as wind
-wshut         beast  noise,refusal                  3  a beast shuts a window's shutters: as wind
-prise         beast  refusal                        3  a beast works a window's pane out whole (no noise, no test by the row): as wind
+# ---- A portcullis and a window (dq0parportal: wwin.c's portcullis and window, a window's shutters wdoor.c's): none left, the one
+# door deed (step 3) refuses a beast by the act table's hands
 
 # ---- Things (dq0parthing: things.c's, the character's; wthings.c's, wtake.c's, wfetch.c's, wdrag.c's, an actor's errands)
 hold          folk   path                           4  no errand takes a thing an actor carries into its hand (FE_*: take is from where a thing lies, FE_DOFF a worn one's)

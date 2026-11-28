@@ -57,11 +57,11 @@ static unsigned char __fastcall__ batter (unsigned char mat, unsigned char body)
     unsigned char n, h = wk.pq.harm >> wk.hs & wk.hm, i, k;
 
     hub_map (0);
-    n = (unsigned char) HUB->pc_task.done;
-    if (n >= BLOWS || act.cut || (wk.hw & E_STOPPED) || (n >= 4 && h == wk.was)) {
-        return 0;
+    n = wk.n;                                   /* (Its slot's, its deed's carry: the one door deed, every actor's) */
+    if (n >= BLOWS || (!wk.who && act.cut) || (wk.hw & E_STOPPED) || (n >= 4 && h == wk.was)) {
+        return 0;                               /* (An actor's stop its slot broken off: no deed comes) */
     }
-    HUB->pc_task.done = n + 1;
+    wk.n = n + 1;
     wk.tt = BLOW_T;
     r = &HUB->slot[SLOT_WORLD];
     r->kind = RS_ATTACK;
@@ -69,8 +69,9 @@ static unsigned char __fastcall__ batter (unsigned char mat, unsigned char body)
     r->other = RS_THING;
     RS_ATTACK_RUN (*r) = n;
     RS_ATTACK_WHEN (*r) = 0;                    /* (At the clock as it's asked) */
-    RS_ATTACK_FLAGS (*r) = wk.qs == wk.sn + 1 && wk.qx == wk.px && wk.qy == wk.py ? 0 : RS_SHORT;  /* (A bare part's hurt stopped
-                                                **   short of, but at the door it was warned at) */
+    RS_ATTACK_FLAGS (*r) = !wk.who && wk.qs == wk.sn + 1 && wk.qx == wk.px && wk.qy == wk.py ? 0 : RS_SHORT;  /* (A bare
+                                                **   part's hurt stopped short of, but at the door the character was
+                                                **   warned at: its player asked, wk.qs its own) */
     for (k = 0; k < 4; ++k) {
         i = resist[mat][k];
         RS_ATTACK_RESIST (*r)[k] = i - (i && wk.pq.qual <= 3 ? (wk.pq.qual <= 1 && i > 1 ? 2 : 1) : 0);
@@ -85,14 +86,15 @@ static unsigned char __fastcall__ batter (unsigned char mat, unsigned char body)
         hub_map (0);
         r = &HUB->slot[SLOT_WORLD];
     }
-    if (RS_ATTACK_SHORT (*r)) {
+    if (RS_ATTACK_SHORT (*r) && !wk.who) {
         wk.ask = 1;                             /* (Stopped short: asked, the door warned at kept) */
         wk.qs = wk.sn + 1;
         wk.qx = wk.px;
         wk.qy = wk.py;
     }
     r->state = REQ_FREE;
-    if (RS_ATTACK_OUT (*r)) {
+    if (RS_ATTACK_OUT (*r) && !wk.who) {        /* (The character's bearings, not an actor's: the actor's own its harm's,
+                                                **   the rewrite's step 7) */
         bearings_off (BO_OUT);                  /* (Knocked senseless by its own blow's hurt: its bearings astray as
                                                 **   it comes round, part bearings's, slice 4.2's) */
     }
@@ -118,10 +120,10 @@ static unsigned char __fastcall__ batter (unsigned char mat, unsigned char body)
 ** it stands (PO_GIVING, PO_HOLDING, PO_NO_MARK), unless it was stopped before a blow was struck */
 void s_blows (void)
 {
-    unsigned char out = 0, part = 0, mat, body, h;
+    unsigned char out = 0, part = 0, mat, body, h, m = wk.was;
 
     if (wk.what < W_BLOW) {
-        front ();
+        front ();                               /* (A next blow's striker's hurt so far its slot's carry, kept: s_work's) */
     }
     mat = wk.pq.mat;
     body = wk.pq.tough;
@@ -157,7 +159,8 @@ void s_blows (void)
         body = wk.hm;
     }
     h = wk.pq.harm >> wk.hs & wk.hm;
-    if (wk.what == W_GONE) {                    /* (Given way at the last blow) */
+gone:
+    if (wk.what == W_GONE) {                    /* (Given way at the last blow: told at once, every actor's) */
         if (wk.pq.kind == PK_DOOR) {
             out = PO_BROKE_DOWN;
             door_state (PS_WRECKED | PS_BROKEN | PS_OPEN);
@@ -175,18 +178,21 @@ void s_blows (void)
             out = part == PP_GLASS ? PO_SHATTERED : part == PP_BARS ? PO_BARS_BROKEN : PO_SMASHED;
         }
     } else if (!out) {
-        if (wk.what < W_BLOW && wk.link) {      /* (A soft thing named: one attempt, no harm, a blow's time, told; no
+        if (wk.what < W_BLOW && wk.link && wk.plan) {   /* (A soft thing named: one attempt, no harm, a blow's time, told; no
                                                 **   long task, dq0w.c's door_work: the user's, 2026-10-22) */
             wk.tt = BLOW_T;
             wk.what = PA_BREAK;
             tail (PO_SOFT);
             return;
         }
-        if (wk.what < W_BLOW) {                 /* (Begun: the blows as it's free, a long task, dq0w.c's) */
-            wk.was = h;
+        if (wk.what < W_BLOW) {                 /* (Begun: the blows as it's free, a long task, its actor's slot's;
+                                                **   a next blow: the door as it is now, a mark made already its
+                                                **   carry's, m: four that make none not given up) */
+            wk.was = wk.plan || m != 0xFF ? h : 0xFF;
             wk.what = W_BLOW;
-            act.cut = 0;
-            return;
+            if (wk.plan) {
+                return;
+            }
         }
         if (batter (mat, body)) {
             wk.m.b = NZ_BLOW;                   /* (Its noise a blow's: the sound task's) */
@@ -195,15 +201,18 @@ void s_blows (void)
             if (wk.what == W_BLOW) {            /* (Told as it goes: the first mark, giving, every fourth blow else) */
                 part = wk.pq.harm >> wk.hs & wk.hm;
                 out = h == wk.was && part != h ? WB_TELLS : h * 2 < body && part * 2 >= body ? WB_GIVES :
-                    !(HUB->pc_task.done & 3) && HUB->pc_task.done < BLOWS && part != wk.was && !wk.ask ? WB_ON : 0xFF;
+                    !(wk.n & 3) && wk.n < BLOWS && part != wk.was && !wk.ask ? WB_ON : 0xFF;
                 if (out != 0xFF) {
                     told (E_BEAT, out, 0);
                 }
+            } else {
+                out = 0;
+                goto gone;
             }
             return;
         }
         wk.what = PA_BREAK;
-        if (!HUB->pc_task.done) {
+        if (!wk.n) {
             return;                             /* (Stopped before a blow was struck: nothing to tell) */
         }
         out = h * 2 >= body ? PO_GIVING : h ? PO_HOLDING : PO_NO_MARK;

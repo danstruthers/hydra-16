@@ -263,20 +263,21 @@ void __fastcall__ s_den_more (const struct msg* m)
 }
 
 /* Body bd's door work (its intent, m: I_PORTAL's a PA_*, w1 w2 the door's square, beside it, the four ways; t's low
-** bit its long task's end, the world's: wbody.c's den_tasks, as it falls due), by the character's parts; its time its
-** own (ready).  Timed work (a lock picked or turned by its key, a door forced, a portcullis raised, its bars bent, a
-** pane worked out: the parts' wk.task, the character's own rule) begun as the character's is, its long task the hub's
-** dtask, done by the world at its end, the test made then; a battering a blow at a time, the next as the last's time is
-** up, given up by the character's own rules (wblow.c's: a dozen, four that make no mark, the striker hurt).  The
-** one-path plan's step 2, 2026-11-26: before, its mind posted a timed work again (t 1) and counted a battering's blows
-** (t), the key no timed work */
+** bit its long task's end, the world's: wbody.c's den_tasks, as it falls due): the one door deed, every actor's (the
+** one-path plan's step 3, 2026-11-27): the character's routing, parts and rules (dq0w.c's work, d | WK_DEN), this its
+** actor's slot alone (the hub's dtask: begun, its end, a battering's carry).  Timed work (a lock picked or turned by its
+** key, a door forced, a portcullis raised, its bars bent, a pane worked out: the parts' wk.task) begun as the
+** character's is, its long task its dtask, done by the world at its end, the test made then; a battering a blow at a
+** time, its first at once, the next as the last's time is up, given up by the character's own rules (wblow.c's: a
+** dozen, four that make no mark, the striker too hurt).  Refused, no act and no time, as the character's (Ti1): a door
+** not beside it (out of reach: its mind walks it over first, Ac2), none there or hidden, or no hands for an act that
+** wants them (the act table's hands, a beast's: B8; battering its body's own means).  Before, its own routing, the
+** character's work kept round it (wk, pc_task's done, act.cut) and a flat ten tenths refused */
 static void __fastcall__ den_portal (const struct msg* m)
 {
-    struct work keep;                           /* (The character's work, kept round it: a battering under way) */
     struct portal* q;
-    unsigned char* p;
-    unsigned char d, what = I_PORTAL_ACT (*m), o, was, cut, de = 0, loud = 0, pc, win, shut, fin, n;
-    unsigned done, x = I_PORTAL_X (*m), y = I_PORTAL_Y (*m);
+    unsigned char d, what = I_PORTAL_ACT (*m), o, was = 0, de = 0, loud = 0, fin, n;
+    unsigned x = I_PORTAL_X (*m), y = I_PORTAL_Y (*m);
 
     hub_map (0);
     n = HUB->dtask[bk].at;
@@ -288,94 +289,54 @@ static void __fastcall__ den_portal (const struct msg* m)
     HUB->dtask[bk].verb = 0;                    /* (Its long task, if it had one, done now, or begun again below) */
     for (d = 0; d < 4 && (bd.x + dir_x[d] != x || bd.y + dir_y[d] != y); ++d) {
     }
-    p = at (bd.sn, x, y);
-    q = d < 4 && p && (TILE (*p) == T_DOOR || TILE (*p) == T_WINDOW) ? portal_at (cx_, cy_) : 0;
-    pc = q && q->kind == PK_PORTCULLIS;         /* (A portcullis: raised, heaved, lowered, its bars bent, 2026-11-02;
-                                                **   opened, raised, the timed work the character's is, 2026-11-17) */
-    win = q && q->kind != PK_DOOR && !pc;       /* (A window: its shutters a door's, its bars bent, its pane worked
-                                                **   out, the character's code (dq0w.c's work's parts, by the same
-                                                **   choice), 2026-11-21; climbed through, broken: not yet, the climb's
-                                                **   and the blows') */
-    shut = q && (q->parts & PP_SHUTTERS) && !(q->state & PS_OPEN);
-    if (pc && what == PA_OPEN) {
-        what = PA_RAISE;
+    if (d == 4 || what == PA_SEARCH || what == PA_DISARM || what == PA_CHECK || what == PA_THROUGH ||
+        (bd.body != BD_TWO && what != PA_BREAK)) {
+        return;                                 /* (Out of reach; a search's, a trap's, a climb's: their own deeds; no
+                                                **   hands: refused, no time) */
     }
-    if (what == PA_BEND && !pc) {
-        what = PA_FORCE;                        /* (A door's, a window's bars bent: forced, s_work's) */
+    if (at (bd.sn, x, y) && (q = portal_at (cx_, cy_)) != 0) {
+        was = q->state;
     }
-    if (!q || (q->state & PS_HIDDEN) || what == PA_SEARCH || what == PA_DISARM || (!pc && (what == PA_RAISE ||
-        what == PA_LOWER)) || what == PA_THROUGH || what == PA_CHECK || (win && (what == PA_BREAK || (what == PA_FORCE &&
-        !shut && !(q->parts & PP_BARS))))) {
-        hub_map (0);
-        bd.ready += 10;                         /* (No door of its beside it: a moment, its mind to see) */
-        return;
-    }
-    was = q->state;
-    memcpy (&keep, &wk, sizeof wk);
-    hub_map (0);
-    done = HUB->pc_task.done;
-    cut = act.cut;
-    memset (&wk, 0, offsetof (struct work, pq));
-    wk.who = bk + 1;
-    wk.sn = bd.sn;
-    wk.pd = d;
-    wk.px = x;
-    wk.py = y;
-    wk.fx = bd.x;
-    wk.fy = bd.y;
-    wk.what = what;
-    if (what == PA_BAR) {
-        wk.link = den_bar (0);                  /* (The widest bar to hand, its width: the character's own rule,
-                                                **   things.c's bar_hand; 2026-11-21: wk.link its picking before) */
-    }
-    if (what == PA_BREAK) {                     /* (Begun: the door's harm as it begins, or what came of it (open); the
-                                                **   next blow then, at the door as it is, as the character's is as it's
-                                                **   free, dq0w.c's batter_on) */
-        act.cut = 0;
-        at (bd.sn, x, y);
-        wk.pq = *portal_at (cx_, cy_);
-        blows ();
-        if (wk.what == W_BLOW) {
-            if (n & DT_MARKED) {
-                wk.was = 0xFF;                  /* (A mark made already: four that make none not given up) */
-            }
-            hub_map (0);
-            HUB->pc_task.done = fin ? DT_BLOWS (n) : 0;
-            blows ();
-            if (wk.what == W_GONE) {
-                blows ();                       /* (Given way: broken down, as the character's is as it's next free) */
-            }
-        }
-        if (wk.what == W_BLOW) {
-            de = DE_BATTERS;
-            loud = 7;
-            hub_map (0);
-            HUB->dtask[bk].at = d | (unsigned char) HUB->pc_task.done << 2 | ((wk.pq.harm >> wk.hs & wk.hm) != wk.was ?
-                DT_MARKED : 0);
-            wk.task = 1;                        /* (Its next blow as this one's time is up) */
-        }
-    } else {
-        wk.plan = !fin;                         /* (Begun: its time, its strain heard, its test at its end; its end:
+    wk.link = what == PA_BAR ? den_bar (0) : 0; /* (The widest bar to hand, its width: the character's own rule,
+                                                **   things.c's bar_hand) */
+    wk.plan = !fin;                             /* (Begun: its time, its strain heard, its test at its end; its end:
                                                 **   the test made now, no time more but what came of it) */
-        if (pc || (win && what != PA_BAR && what > PA_UNLOCK && what < PA_PICK && (what != PA_FORCE || !shut))) {
-            portals ();                         /* (The character's parts: wwin.c's, by the winch on its side; a
-                                                **   window's but its shutters', s_work's choice) */
-        } else {
-            doors ();
-            if (wk.out == PO_REBARRED) {
-                den_bar (1);                    /* (Its bar set in the door's brackets) */
-            }
+    for (;;) {
+        wk.n = DT_BLOWS (n);                    /* (A battering's carry, its slot's) */
+        wk.was = n & DT_MARKED ? 0xFF : 0;
+        wk.hb = 0;
+        wk.hw = n & DT_STOPPED ? E_STOPPED : 0;
+        if (work (what, x, y, d | WK_DEN)) {
+            wk.who = wk.plan = 0;
+            return;                             /* (No door there: refused, no time) */
+        }
+        if (wk.what != W_BLOW || !wk.plan) {
+            break;
+        }
+        wk.plan = 0;                            /* (A battering begun: its first blow at once, as the character's comes
+                                                **   as it's free) */
+        n = 0;
+    }
+    wk.who = wk.plan = 0;                       /* (The work the character's again, its who 0: the world's other tests'
+                                                **   actor, ask_w's, as wsearch.c's and wstep.c's leave it) */
+    hub_map (0);
+    if (wk.what == W_BLOW) {
+        de = DE_BATTERS;
+        loud = 7;
+        HUB->dtask[bk].at = d | wk.n << 2 | ((wk.pq.harm >> wk.hs & wk.hm) != wk.was ? DT_MARKED : 0) |
+            (wk.hw & E_STOPPED ? DT_STOPPED : 0);
+        wk.task = 1;                            /* (Its next blow as this one's time is up) */
+    } else {
+        if (wk.out == PO_REBARRED) {
+            den_bar (1);                        /* (Its bar set in the door's brackets) */
         }
         hub_map (0);
         HUB->dtask[bk].at = d;
-        if (!wk.plan) {
-            wk.task = 0;
-        }
     }
-    bd.ready += wk.tt > 600 ? 600 : (unsigned) wk.tt;
+    spend (bk + 1, wk.tt > 600 ? 600 : (unsigned) wk.tt);
     hub_map (0);                                /* (The hub's header: the door's work leaves a chunk's bank in the window) */
     if (wk.task) {
-        HUB->dtask[bk].verb = I_PORTAL_ACT (*m) + 1;    /* (Its long task: done at its time's end, the world's) */
+        HUB->dtask[bk].verb = what + 1;         /* (Its long task: done at its time's end, the world's) */
         t_due (HUB->dtask[bk].end = (unsigned) HUB->now + (unsigned) wk.tt);
     }
     o = wk.open ? wk.open : wk.out;
@@ -385,17 +346,13 @@ static void __fastcall__ den_portal (const struct msg* m)
         de = DE_BREAKS;
         loud = 8;
     }
-    at (bd.sn, x, y);
-    if ((q = portal_at (cx_, cy_)) != 0 && q->state != was) {
+    if (at (bd.sn, x, y) && (q = portal_at (cx_, cy_)) != 0 && q->state != was) {
         den_saw = 1;                            /* (The world to look about again: what the door shows, or hides) */
     }
     if (de) {
         s_den_told (de, loud | DT_DOOR, x, y);    /* (Seen if the door or the body is: the one sender, above) */
     }
     hub_map (0);
-    HUB->pc_task.done = done;
-    act.cut = cut;
-    memcpy (&wk, &keep, sizeof wk);
 }
 
 /* The keys of a lair's locked doors (I_KIT's KT_LAIR: m's t its first denizen's number, w1 w2 its lair's home

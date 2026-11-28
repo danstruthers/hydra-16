@@ -90,7 +90,10 @@ struct work {
                                                 **   once); 0: done, a timed work's at its time's end, the test made
                                                 **   then, no time more but what came of it (HOUSE.md's long tasks) */
     unsigned char   task;
-    unsigned char   ask;                        /* (A battering's: a bare part's blow stopped short of hurting it, to
+    unsigned char   n;                          /* (A battering's blows so far: its actor's slot's, put in by its deed
+                                                **   and taken back after, the character's pc_task done, an actor's
+                                                **   dtask; the one-path plan's step 3, 2026-11-27) */
+    unsigned char   ask;                       /* (A battering's: a bare part's blow stopped short of hurting it, to
                                                 **   be asked; */
     unsigned char   qs;                         /*   the door it was, warned once: its stratum plus 1, its square) */
     unsigned        qx, qy;
@@ -102,6 +105,9 @@ extern struct work wk;
 #define WK_SIGHT        ((unsigned char*) &wk.m)    /* (An actor's search (wsearch.c's: no event of its own told,
                                                 **   wk.m free): the squares about it it sees, a byte a row of the
                                                 **   seven, a bit a square, its own the middle's; wtrap.c's to read) */
+#define WK_DEN          0x80                    /* (work ()'s d | WK_DEN, but a search's (its d its form: SF_KNOCK): the deed body bd's, its actor's entry plus 1 in
+                                                **   wk.who; else the character's: the one door deed, every actor's, the
+                                                **   one-path plan's step 3, 2026-11-27) */
 #define W_BLOW          0xFD                    /* (A battering under way: its next blow as the character's free; */
 #define W_GONE          0xFE                    /*   the part given way at the last, told as it's free) */
 #define BLOWS           12                      /* (A battering's blows at most: its long task's length) */
@@ -110,6 +116,8 @@ extern struct work wk;
 /* (act.cut, activity.h's: the character's long task stopped, hard or by the player; a battering's blows given up,
 ** wblow.c's) */
 
+unsigned char __fastcall__ work (unsigned char what, unsigned x, unsigned y, unsigned char d);   /* (Part work_done's:
+                                                **   dq0w.c's s_work) The one door deed's work, the routing once: every actor's */
 void doors (void);                              /* (Part doors's) A door worked, or a window's shutters */
 void blows (void);                              /* (Part blows's) A portal broken by blows: begun, or its next blow */
 void portals (void);                            /* (Part portals's) A portcullis or a window worked */
