@@ -83,6 +83,7 @@ unsigned char starting;                         /* The game's starting: its prog
 unsigned char held;                             /* (A line typed as it's busy, held till it's free; */
 static unsigned char took;                      /*   and the fight it was in stopped for it, once) */
 static unsigned place;                          /* Where this task is in the world's events */
+static unsigned dplace;                         /*   and in the denizens' (heard's) */
 static int task_[NTASKS];                       /* Each task's number, as it was started (0: not) */
 static unsigned char test_start;
 static unsigned char scn[6];                    /* (A test's start, dq0 -S FILE's: the hub's sc_said, sc_hour ... in order) */
@@ -1021,6 +1022,7 @@ static unsigned char free_now (void)
 {
     unsigned char p[2];
     unsigned long r[2];
+    unsigned e[2];
 
     if (begun) {
         return 0;                               /* (A blow begun, its sentence not ended: the line after it, not
@@ -1042,7 +1044,13 @@ static unsigned char free_now (void)
                                                 **   at it: no quiet to come, the line taken as ever) */
     }
     hub_mem (0, p, (const void*) &HUB->ui_want, 2);
-    return held || p[0] == p[1];
+    hub_mem (0, e, (const void*) &HUB->eq_head, 2);
+    hub_mem (0, e + 1, (const void*) &HUB->dq_head, 2);
+    return held || (p[0] == p[1] && e[0] == place && e[1] == dplace);   /* (And every event
+                                                **   the world told before its quiet read and told first: a line's answer
+                                                **   not before a denizen's deed come as this pass's events were read,
+                                                **   the tasks' timing's, dq0parsearch's and dq0askheld's games parted
+                                                **   by the layout: rt2's, Ti4) */
 }
 
 unsigned char o_line_free (void)
@@ -1218,7 +1226,6 @@ void o_status (void)
 ** task's table, SOUND.md: each square of wall or rock between four squares further, each shut door two, as it's
 ** played); not the same way again for half a minute, nor any for five seconds.  The rest pass it by.  Listening one
 ** way (way.c's lsn: "listen at the door"), twice as far that way (HOUSE.md's) */
-static unsigned dplace;
 unsigned long heard_at;
 unsigned char lsn;                              /* (A listen, or a sniff, under way: way.c's) */
 unsigned char heard_rel = 0xFF;
