@@ -13,7 +13,7 @@ explained in full.
 
 **Argument.** A word given to a command after its name: in `ls -l /rom`, `-l` and `/rom` are arguments (8.2).
 
-**Array.** A numbered row of values under one name: `SCORES(3)` is the fourth of `SCORES` (23.10).
+**Array.** A numbered row of values under one name: `SCORES(3)` is the fourth value in `SCORES` (23.10).
 
 **ASCII.** The standard code for characters, from 0 to 127: `A` is 65 (Appendix E).
 
@@ -22,8 +22,8 @@ explained in full.
 **Assembly language.** A program written with the processor's instruction names, like `LDA`, instead of numbers
 (26.1).
 
-**Bank.** A piece of a bigger memory that can be shown through a window in the 65C02's 64K: an 8K RAM bank at
-$8000, a 16K ROM bank at $A000 (7.2).
+**Bank.** A piece of a bigger memory that can be shown through a window in the 65C02's 64K. A RAM bank is 8K, seen
+at $8000, and a ROM bank is 16K, seen at $A000 (7.2).
 
 **Base.** How many digits a way of writing numbers uses: 10 for decimal, 2 for binary, 16 for hex (1.6, 18.3).
 
@@ -58,8 +58,8 @@ $8000, a 16K ROM bank at $A000 (7.2).
 **Call registers.** r0 to r15: sixteen 2-byte places on the zero page, for passing values to and from system calls
 (7.3).
 
-**Capacitor.** A part that stores a little electric charge. Most of the Hydra's smooth out the power beside each chip
-(3.4).
+**Capacitor.** A part that stores a little electric charge. Most of the Hydra's capacitors sit beside a chip and
+smooth out its power (3.4).
 
 **Card.** A board that plugs into one of the Hydra's slots, like the Vera X; or an SD card.
 
@@ -80,7 +80,7 @@ the date and time (17.5).
 
 **CMOS.** A way of making chips that uses very little power, but that static electricity can damage (3.3).
 
-**Command.** A line typed for the shell to do; or a program it runs (8.2).
+**Command.** A line typed for the shell to do, or a program that the shell runs (8.2).
 
 **Comment.** Text in a program for people to read, which the computer skips.
 
@@ -97,7 +97,7 @@ the date and time (17.5).
 
 **Crystal.** A sliver of quartz that vibrates at an exact rate. The Hydra's, Y1, gives the beat for its clocks (1.4).
 
-**Current directory.** The directory a program is "in": a file name that doesn't start with `/` is found there
+**Current directory.** The directory a program is "in". A file name that doesn't start with `/` is looked for there
 (9.1).
 
 **Cursor.** The mark on the screen that shows where the next character you type will go (6.3).
@@ -128,7 +128,7 @@ the date and time (17.5).
 
 **Emulator.** A program that imitates a computer. The Hydra emulator runs HydraOS on a PC (Chapter 2).
 
-**Environment.** A task's variables, each a name and a value, which programs can read: `$path`, `$window` (8.4).
+**Environment.** A task's variables, each a name and a value, which programs can read, like `$path` and `$window` (8.4).
 
 **Error code.** A number that says what went wrong in a system call (Appendix G).
 
@@ -142,7 +142,7 @@ so on (13.7).
 **File descriptor (fd).** A small number that stands for a file a program has open (27.13).
 
 **Flag.** A bit that says yes or no, like the 65C02's N, V, D, I, Z and C flags (26.3). In Forth, a true or false
-value (19.7). And an option, like `-l`.
+value (19.7). Also an option, like `-l`.
 
 **Flash ROM.** ROM that can be erased and programmed again electrically (4.4).
 
@@ -161,7 +161,7 @@ value (19.7). And an option, like `-l`.
 
 **Gateware.** The configuration that makes an FPGA chip, like the Vera X's, into a particular circuit.
 
-**Hash.** In hylang, a table that finds a value by its name (its key) (21.12).
+**Hash.** In hylang, a table that finds a value by its name, which is called its key (21.12).
 
 **Header.** A row of metal pins on a board (3.4). Also the first 48 bytes of a program file, which describe it (27.8).
 
@@ -193,8 +193,8 @@ value (19.7). And an option, like `-l`.
 
 **Library.** A collection of words, functions or routines that programs can use.
 
-**List.** In hylang, values in order, written in braces or parentheses: the language's main way to keep things
-together (21.6).
+**List.** In hylang, values in order, written in braces or parentheses. Lists are the language's main way to keep
+things together (21.6).
 
 **Little-endian.** Keeping a 16-bit number with its low byte first, as the 65C02 does (26.2).
 
@@ -220,7 +220,8 @@ note numbers (60 is middle C) and its lists of instruments and drums (15.2, 15.4
 **Module.** A program or driver kept in the paged ROM (7.4). Also a **RAM module**: 2 MB of RAM on a memory card
 (4.7).
 
-**Modulus.** A complex number's size: its distance from 0, the square root of its parts squared and added. `abs` gives it: `abs(3-4i)` is 5 (18.1).
+**Modulus.** A complex number's size, which is its distance from 0: the square root of its two parts squared and
+added. `abs` gives it, so `abs(3-4i)` is 5 (18.1).
 
 **Monitor.** The emulator's own command line, for looking inside the processor (2.4).
 
@@ -231,7 +232,7 @@ note numbers (60 is middle C) and its lists of instruments and drums (15.2, 15.4
 
 **Namespace.** The tree of names a task sees, made by binds and mounts (9.5).
 
-**Note.** A message to a task, like `interrupt` (<kbd>CTRL</kbd>-<kbd>C</kbd>). A **note group** is the tasks that
+**Note.** A message to a task, like the `interrupt` that <kbd>CTRL</kbd>-<kbd>C</kbd> sends. A **note group** is the tasks that
 get a note together (7.5).
 
 **Octal.** Base 8: the digits 0 to 7 (18.3).
@@ -270,7 +271,8 @@ get a note together (7.5).
 
 **POST.** Power-on self test: the checks of its memory that the Hydra makes each time it starts (7.4).
 
-**Principal value.** The answer a function gives when there's more than one it could: the square root whose real part is above 0, the logarithm whose angle is above -pi and at most pi (18.2).
+**Principal value.** The answer a function gives when there's more than one it could give. For a square root, it's
+the one whose real part is above 0. For a logarithm, it's the one whose angle is above -pi and at most pi (18.2).
 
 **Processor.** The chip that runs programs: the W65C02S (Chapter 26).
 
@@ -288,8 +290,8 @@ get a note together (7.5).
 
 **Recursion.** A function (or word) that calls itself (19.14).
 
-**Register.** A small memory inside the processor (A, X, Y ...: 26.3), or a chip's control location, or one of the
-Hydra's own T, U, V and W (7.2).
+**Register.** A small memory inside the processor, like A, X and Y (26.3). Also a chip's control location, or one of
+the Hydra's own registers, T, U, V and W (7.2).
 
 **Reset.** Starting the processor again from the beginning: the RESET button (7.1).
 
@@ -333,7 +335,8 @@ Hydra's own T, U, V and W (7.2).
 **Stack.** A pile of values where the last one put on is the first taken off. The 65C02 has one (26.10), and so
 does Forth (19.2).
 
-**Standard input, output and error.** A program's fds 0, 1 and 2: usually the keyboard and the screen (27.13).
+**Standard input, output and error.** A program's file descriptors 0, 1 and 2. They're usually the keyboard and the
+screen (27.13).
 
 **Status.** What a program said when it ended: nothing for success, or a message (8.9).
 
@@ -357,7 +360,7 @@ Hydra's parts are (3.5).
 
 **Two's complement.** The way a byte holds a negative number: $FF is -1 (26.2).
 
-**Union directory.** A directory made of several, which are looked in in turn (9.7).
+**Union directory.** A directory made of several directories, which are searched in turn (9.7).
 
 **Usage.** A line that shows how to type a command: its options, and its arguments, with the ones you can leave out in
 square brackets (6.10).
@@ -377,7 +380,7 @@ windows (Chapter 10).
 **Word.** In Forth, a named command (19.1). Also a 16-bit value.
 
 **XON and XOFF.** The two bytes of the serial port's flow control: XOFF ($13) asks the terminal to stop sending,
-and XON ($11) to go on (13.6).
+and XON ($11) asks it to go on (13.6).
 
 **YM2151.** The Hydra's sound chip: a Yamaha FM synthesizer with eight voices (15.1).
 

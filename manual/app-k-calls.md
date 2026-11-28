@@ -2,14 +2,14 @@
 
 A **system call** asks HydraOS to do something for a program. This appendix lists all of them, group by group.
 
-**From assembly language** (section 27.13), a call is a `jsr` to its address. Its inputs go in A, X, Y and the call
-registers r0 to r15; its answers come back in the same places, a 16-bit one in A (its low byte) and X (its high
-byte). C = 0 means it worked; C = 1 means it failed, with the error code (Appendix G) in A. A call may change A, X,
-Y, r0 to r15 and the flags, but never the program's zero page, $22 to $7F. `hydra.inc` (in `/lib/as`) names every
-call, constant and error code used here.
+**From assembly language** (section 27.13), you make a call with a `jsr` to its address. Its inputs go in A, X, Y
+and the call registers r0 to r15, and its answers come back in the same places. A 16-bit answer comes back with its
+low byte in A and its high byte in X. C = 0 means the call worked. C = 1 means it failed, and A holds the error code
+(Appendix G). A call may change A, X, Y, r0 to r15 and the flags, but never the program's zero page, $22 to $7F.
+`hydra.inc`, in `/lib/as`, names every call, constant and error code used here.
 
-**From the languages**, the calls a program makes (all but those marked *Not in the languages*) have the call's name
-in small letters, with `-` for `_`:
+**From the languages**, a call has its name in small letters, with `-` for `_`. You can use every call this way
+except those marked *Not in the languages*:
 
 | Language | `OPEN` is | Section |
 |---|---|---|

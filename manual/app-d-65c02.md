@@ -1,12 +1,12 @@
 # Appendix D. The 65C02's Instructions
 
-This appendix lists every instruction of the W65C02S, as the assembler `as` writes it: what it does, the flags it
-changes, and its opcode and cycles in each of its addressing modes. Chapter 26 explains them; WDC's data sheet for the
-W65C02S has the chip's own tables.
+This appendix lists every instruction of the W65C02S, the way the assembler `as` writes it. For each one, it gives
+what the instruction does, the flags it changes, and its opcode and cycles in each of its addressing modes. Chapter
+26 explains the instructions. WDC's data sheet for the W65C02S has the chip's own tables.
 
 ## D.1 The addressing modes
 
-The tables write each mode short, like this:
+The tables give each addressing mode a short name:
 
 | Short | Mode | Written | Bytes |
 |---|---|---|---|
@@ -32,17 +32,17 @@ The tables write each mode short, like this:
 The **Flags** column lists the flags an instruction changes (section 26.3): **N** negative, **V** overflow, **B**
 break, **D** decimal, **I** interrupt disable, **Z** zero, **C** carry. A `-` means it changes none.
 
-The number in brackets after each opcode is how many **cycles** it takes (at 3.58 MHz, a cycle is about 0.28
-millionths of a second). Some take more:
+The number in brackets after each opcode is how many **cycles** the instruction takes. At 3.58 MHz, a cycle is about
+0.28 millionths of a second. Some instructions take more:
 
-* `+` after the number: one more if the indexing (X or Y) carries the address into another page.
-* A branch (`BCC` ... `BVS`, `BBR`, `BBS`): one more if it's taken, and one more again if it goes to another page.
-  `BRA` is always taken: 3 cycles (4 to another page).
-* `ADC` and `SBC`: one more in decimal mode.
+* A `+` after the number means one more cycle if the indexing (X or Y) carries the address into another page.
+* A branch (`BCC` ... `BVS`, `BBR`, `BBS`) takes one more if it's taken, and one more again if it goes to another
+  page. `BRA` is always taken, so it takes 3 cycles, or 4 to another page.
+* `ADC` and `SBC` take one more in decimal mode.
 
 ## D.3 The instructions
 
-In the table, *M* is the byte the instruction works on (its operand: section 26.6).
+In the table, *M* is the byte the instruction works on, which is called its operand (section 26.6).
 
 <!-- generated: tools/opcodes.js -->
 

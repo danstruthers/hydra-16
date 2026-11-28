@@ -91,8 +91,8 @@ fits them, with a box to tick as each one goes in. Then it says what each chip d
 | ☐ | J12 to J17 | 62-pin card edge connectors: slots 0 to 5 |
 | ☐ | J11 | 24-pin ATX power connector |
 
-**Jumpers** (section 4.6): one on J7 (the clock), one on J30 (pins 1 and 2), and one for each RAM module (section
-4.7). J9 and J29 get none.
+**Jumpers** (section 4.6): fit one on J7 for the clock, one on J30 across pins 1 and 2, and one for each RAM module
+(section 4.7). J9 and J29 get none.
 
 ## I.2 What each chip does
 
@@ -108,11 +108,11 @@ fits them, with a box to tick as each one goes in. Then it says what each chip d
 | U26 | 74F139 | Chooses one of the shared RAM chips |
 | U30 to U37 | SST39SF040 | The paged ROM: up to 4 MB |
 | U8 to U16, U19, U20 | 74-series logic | The **address decoder**: works out, from each address, which chip answers |
-| U22 | 74ACT240 | Inverters: the clock's opposite, which times the address decoder, and the interrupt line into the processor |
+| U22 | 74ACT240 | Inverters, for the clock's opposite (which times the address decoder) and for the interrupt line into the processor |
 | U4 | 74F138 | The SPI device select: turns the VIA's PB3 to PB6 into a select line for each SPI header, J18 to J25 |
 | U21 | 74F541 | Buffers the task's number and the bank lines to the memory cards |
 | U48, U50, U52, U54 | 74F573 | The registers T, U, V and W |
-| U49, U51, U53, U55 | 74F541 | Read T, U, V and W back |
+| U49, U51, U53, U55 | 74F541 | Let T, U, V and W be read back |
 | U56, U57 | 74F32, 74F02 | Gates that tell the registers when they're written and read |
 | IC1 to IC4, U23, U24 | 74LS219, 74LS154, 74F138 | The bank registers: a RAM and a ROM bank register for every task |
 | U17, U18, U44, U45 | 74LS148, 74F00, 74F157 | The interrupts' priority encoder |
@@ -156,4 +156,4 @@ The surface-mount card (Figure 4-10):
 <figcaption>Figure I-1. Every part of the main board, by kind.</figcaption>
 </figure>
 
-Figure 1-1 shows the board by what its parts do, and Figures 4-1 to 4-7 each step of building it.
+Figure 1-1 shows the board by what its parts do, and Figures 4-1 to 4-7 show each step of building it.
