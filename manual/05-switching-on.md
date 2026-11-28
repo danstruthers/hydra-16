@@ -149,10 +149,10 @@ task 1: init
 HydraOS 1.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 00004C kernel
-1 01 00 FF 000014 init
+0 01 00 FF 00004F kernel
+1 01 00 FF 000012 init
 C 04 01 FF 000005 snd
-D 06 01 FF 00000E kdev
+D 06 01 FF 00000D kdev
 E 04 01 FF 000077 storage
 F 08 01 FF 000047 cons
 hello, from init

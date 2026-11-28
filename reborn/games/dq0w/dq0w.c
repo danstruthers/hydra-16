@@ -8009,9 +8009,16 @@ static void blow_left (void)
 
 static unsigned char uf_held (void)
 {
-    return uf || HUB->iq_head != HUB->iq_tail || ui_long ();   /* (And a line's keys from its first, KEY_HOLD ticks
+    return uf || HUB->iq_head != HUB->iq_tail || (!HUB->tpr && HUB->ui_giving) || ui_long ();   /* (And a line's keys
+                                                **   from its first, KEY_HOLD ticks
                                                 **   at most, ui_long's: a look asks the bodies' look itself, T2's,
-                                                **   2026-11-22, bodies_first.  And an intent in the ring: taken first, at the next pass's top.  A
+                                                **   2026-11-22, bodies_first.  At the turns pace while a command's
+                                                **   being given too (ui_giving): a body its line changed (a sleeper
+                                                **   woken by a filch, the minds' reply) told after the intents the
+                                                **   line sends, not before them as the tasks' timing let a pass of
+                                                **   the world's come between the minds' reply and the UI's intent
+                                                **   ("Time passes." after the stir or before it, dq0pcrob's and
+                                                **   dq0robheld's games parted by the layout: rt2's, Ti4).  And an intent in the ring: taken first, at the next pass's top.  A
                                                 **   line entered as this pass went on (uf its top's, none in hand then):
                                                 **   the senses' look of the bodies asked before its intent was taken,
                                                 **   95,000 cycles, dq0lookfar's turn left 666,845; held for the line's

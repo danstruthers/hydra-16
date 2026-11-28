@@ -109,6 +109,13 @@ BIOS_SUMFIX     = $FEFE         ; (2) Each BIOS page's checksum's fix: its CRC (
 YM_REG          = $FF40         ; Write: select a register
 YM_DATA         = $FF41         ; Write: the selected register; read: the status (bit 7 busy, bits 0-1 the timers'
                                 ;   flags), as the old system's driver read it on the board (docs/design/plans/SOUND.md)
+; The YM3012's two channels as the board wires them: 1, V1.8D's, crossed (CH1, the chip's left, the L bit of $20 + ch,
+; to the right speaker; CH2, R, to the left); 0, a board with them straight.  The sound driver's fmswap starts as this
+; (docs/02-hardware/quirks.md: the YM2151's left and right swapped)
+.ifndef YM_LR_SWAPPED
+YM_LR_SWAPPED   = 1
+.endif
+.assert     YM_LR_SWAPPED = 0 .or YM_LR_SWAPPED = 1, error, "YM_LR_SWAPPED: 1 (crossed, V1.8D) or 0 (straight)"
 
 ; ---- The Vera X in slot 0 (ports 2 and 3, $FF20-$FF3F; IRQ line 2): the VERA, its register n at VERA_BASE + n.
 ;   The X16's names (its io.inc), so X16 sources port with a change of base.  Its gateware is the X16 community's

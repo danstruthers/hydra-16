@@ -257,7 +257,7 @@ ps
 /> ps
 task  state   parent     cpu group  name
    0  ready   -          2.0     0  kernel
-   1  ready   -          0.4     1  forth
+   1  ready   -          0.5     1  forth
    2  sleep    1         0.0     2  sleep
   12  idle    -          0.0    12  snd
   13  idle    -          0.1    13  kdev

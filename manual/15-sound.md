@@ -21,12 +21,13 @@ for the left and right speakers. The **TL074** (U42) smooths and boosts them, an
 slot 0 (the Vera X's) and from **Audio In** (J29). The **NJM4556A** (IC9) is the headphone amplifier, and the sound
 comes out of J26, a 3.5 mm stereo jack, for headphones or powered speakers.
 
-> **NOTE:** On the Hydra-16 the YM2151's left and right come out **swapped**: the board wires the YM3012's first
-> channel, which the chip calls its left, to the right speaker, and its second to the left. So a YM2151 channel set
-> to play on the left plays on the right, and the other way round. To put a YM2151 channel (0 to 7) in the **left**
-> speaker, ask for the right: `pan` *ch* `right`, `p r` in MML, or bit 7 (R) of its register $20 + *ch*. For the
-> right speaker, ask for the left (bit 6, L). Only the YM2151 is swapped: the Vera X's PSG and PCM, and Audio In,
-> play on the sides they say. The emulator swaps them the same way, so a program sounds the same in both.
+> **NOTE:** On the Hydra-16 the YM2151's left and right are **crossed**: the board wires the YM3012's first
+> channel, which the chip calls its left, to the right speaker, and its second to the left. The sound driver puts
+> this right for you. It swaps the left and right of every YM2151 channel on their way to the chip, so `pan` *ch*
+> `left`, or `p l` in MML, plays in the left speaker, as it says. This is the driver's **fmswap** setting, which is
+> on when the Hydra starts; a board with the channels straight would want it off (section 15.3). Only the YM2151 is
+> crossed: the Vera X's PSG and PCM, and Audio In, come out on their own sides. The emulator crosses the YM2151's
+> the same way, so a program sounds the same in both.
 
 The **Vera X's PSG** (programmable sound generator) has 16 voices. Each makes a simple wave (a pulse, a sawtooth, a
 triangle or noise) at any pitch and volume, in the left or right speaker or both. Its **PCM** plays sampled sounds:
@@ -86,7 +87,7 @@ The first plays a scale of C on channel 0. The second plays "Twinkle, Twinkle, L
 | `note` *ch n* | Play note *n* on channel *ch* |
 | `off` *ch* | Let channel *ch*'s note go |
 | `level` *ch v* | Channel *ch*'s volume, 0 to 127 |
-| `pan` *ch* `left` \| `right` \| `both` | Which speakers channel *ch* plays in (or 0 to 3: none, left, right, both). On channels 0 to 7, the YM2151's, left and right come out swapped (section 15.1) |
+| `pan` *ch* `left` \| `right` \| `both` | Which speakers channel *ch* plays in (or 0 to 3: none, left, right, both) |
 | `bend` *ch b* | Bend channel *ch*'s pitch, -128 to 127: 64 is a semitone up |
 | `drum` *ch n* | Play General MIDI drum *n* on channel *ch* (section 15.4) |
 | `freq` *ch hz* | Play a tone of *hz* vibrations a second on channel *ch* (0: stop) |
@@ -96,21 +97,33 @@ The first plays a scale of C on channel 0. The second plays "Twinkle, Twinkle, L
 | `lfo` *rate pmd amd wave* | The YM2151's **LFO**, a slow wobble for vibrato and tremolo: its rate (0-255), its pitch and volume depths (0-127), and its wave (0 saw, 1 square, 2 triangle, 3 noise) |
 | `noise` *n* \| `off` | The YM2151's noise (on channel 7), at frequency *n* (0-31), or off |
 | `reg` *r v* [*r v* ...] | Write value *v* to YM2151 register *r* |
+| `fmswap` `on` \| `off` | Swap the YM2151's left and right on their way to the chip, to undo the board's crossing (on, as the Hydra starts), or don't (off: for a board with them straight) |
 | `volume` *n* | The master volume of everything, 0 to 200: 100 is normal, more is louder |
-| `reset` | Silence the chips, and clear every setting |
+| `reset` | Silence the chips, and clear every setting (but the claims and `fmswap`) |
 | `claim` *n* [*p*] | Claim channels: *n*'s bits are channels 0-7, *p*'s channels 8-23 |
 | `release` *n* [*p*] | Release them |
 
 Numbers can be written in hex with `$`: `claim $FF` claims all eight YM2151 channels.
 
-Reading `sndctl` shows the master volume, how many channels there are (8, or 24 with a Vera X), and which channels
-are claimed:
+Reading `sndctl` shows the master volume, how many channels there are (8, or 24 with a Vera X), whether
+`fmswap` is on, and which channels are claimed:
 
 ```session
 /> cat /dev/sndctl
 volume 100
 channels 8
+fmswap on
 claimed
+```
+
+**A board with the channels straight.** If a later Hydra-16 board wires the YM2151's left to the left speaker, the
+driver's swapping would cross them again, so turn it off with `echo fmswap off >/dev/sndctl`. Like every setting
+written to `sndctl`, it lasts until the Hydra is reset or switched off. To have it each time, put it in your shell's
+profile (section 8.16). For HyForth's, copy `/rom/lib/forth/profile.fs` to `/sd/0/lib/forth/profile.fs` and add
+this line to it:
+
+```text
+s" /dev/sndctl" w/o open-file throw  dup s" fmswap off" rot write-file throw  close-file throw
 ```
 
 **Claims.** Any program can play on any channel, which is fine until two of them play on the same one. A program
@@ -207,7 +220,7 @@ The YM2151's main registers are:
 | $18 | The LFO's rate |
 | $19 | The LFO's depth: bit 7 0 for volume, 1 for pitch; bits 6-0 the depth |
 | $1B | Bits 1-0 the LFO's wave; bits 7-6 the CT1 and CT2 outputs (J9) |
-| $20-$27 | For each channel: bits 7-6 the speakers (R, L: on the Hydra-16, R is the left speaker and L the right, section 15.1), bits 5-3 the feedback, bits 2-0 the **algorithm** (how the operators are joined) |
+| $20-$27 | For each channel: bits 7-6 the speakers (R, L: the chip's right and left, which the Hydra-16 crosses, R the left speaker and L the right, and the driver swaps back: section 15.1), bits 5-3 the feedback, bits 2-0 the **algorithm** (how the operators are joined) |
 | $28-$2F | Each channel's pitch: its octave (bits 6-4) and note (bits 3-0) |
 | $30-$37 | Each channel's pitch, finer: in 64ths of a semitone (bits 7-2) |
 | $38-$3F | Each channel's LFO sensitivity: pitch (bits 6-4), volume (bits 1-0) |
@@ -251,7 +264,7 @@ say how long. `play -m` plays a line of it, and a **score** file holds a whole s
 | `l` *n* | The length for notes that don't give one |
 | `v` *n* | The volume, 0 to 127 |
 | `q` *n* | How much of each note is held, in eighths (1 to 8; usually 7) |
-| `p l` \| `r` \| `c` \| `0` | The speakers: left, right, both (centre), none (the YM2151's channels A to H swapped: section 15.1) |
+| `p l` \| `r` \| `c` \| `0` | The speakers: left, right, both (centre), none |
 | `@`*name* | Use the score's instrument *name* |
 | `I` *n* | Use patch *n* as the instrument |
 | `x` *n* [*length*] | A General MIDI drum |

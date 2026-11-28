@@ -99,6 +99,8 @@ sure it isn't the start of a longer sequence.
 | `seats` | Both terminals, each a **seat** of its own: its own window shown, and its own keys (Chapter 16) |
 | `terminal size` *c r* | Tell the console the serial terminal's size: *c* columns, *r* rows |
 | `terminal size` | Ask the serial terminal its size (with the sequence <kbd>ESC</kbd> `[18t`) |
+| `wake` *n* | Release semaphore *n* when keys come: a program asleep on it (`SEM_WAIT`) wakes at the key, without looking for keys every so often |
+| `wake off` | Stop it (it stops too when the last fd on `consctl` closes, as raw mode does) |
 
 Reading `consctl` shows the window's settings, its number and its size:
 

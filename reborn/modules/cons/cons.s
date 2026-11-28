@@ -24,7 +24,9 @@
 ;               the line; or they go on, the terminal painted as it can, skipping what came between); group (the
 ;               window's notes go to the writer's note group); screen, serial, both (where the windows are shown:
 ;               every window's, the console's terminals: the Vera X's screen, the serial port, or both, as it
-;               starts; screen with no screen: E_NODEV; terminal screen, serial, both too); seats (terminal seats:
+;               starts; screen with no screen: E_NODEV; terminal screen, serial, both too); wake N, wake off (a key into the
+;               window's queue releases semaphore N, SEM_RELEASE: a task asleep on it woken by the key; till the
+;               last consctl closes, as raw); seats (terminal seats:
 ;               both on, each a seat, W8: its own window shown, its own keys, the keyboard's the screen's, its own
 ;               note group; a group's windows sized to the terminals showing it); terminal size C R (the
 ;               serial port's terminal's columns and rows: 80 x 24 as it starts; terminal size alone asks it, ESC [
@@ -292,6 +294,11 @@ w_kf:       .res        WIN_MAX                             ;   the window its g
 w_chr:      .res        WIN_MAX                             ;   its chrome on each terminal (CH_*: the serial port's
                                                             ;   in bits 0-2, the screen's in 4-6) ...
 w_rdr:      .res        WIN_MAX                             ;   the task that last read it, + 1 (0: none): %p ...
+w_wake:     .res        WIN_MAX                             ;   the semaphore its keys ring, + 1 (0: none: wake) ...
+kwake:      .res        1                                   ; The irq entry's answer for a key: IRQ_RESCHED while a
+                                                            ;   window's keys wake a task (w_wake), else 0 (init's)
+wk_any:     .res        1                                   ; <> 0: a window's keys to ring (w_wk)
+w_wk:       .res        WIN_MAX                             ;   <> 0: a key's come for it, to ring (wk_ring) ...
 w_act:      .res        WIN_MAX                             ;   its activity while not shown (ACT_*) ...
 w_mon:      .res        WIN_MAX                             ;   <> 0: monitor (its output marked, not shown) ...
 w_hfmt:     .res        WIN_MAX * FMT_SIZE                  ;   its header's format, its footer's ...
@@ -583,16 +590,9 @@ init:
             stz         chr_pass
             lda         #$FF
             sta         tm_pass
-            ldx         #FMT_SIZE - 1                       ; (Its formats)
-:
-            lda         s_bar_def,X
-            sta         bar_fmt,X
-            lda         s_head_def,X
-            sta         def_hfmt,X
-            lda         s_foot_def,X
-            sta         def_ffmt,X
-            dex
-            bpl         :-
+            stz         kwake                               ; (No window's keys wake a task)
+            stz         wk_any
+            FARN        3, fmt_defs                         ; (Its formats)
             lda         BIOS_ACIA                           ; (The W65C51N's count for an XOFF: serial.inc's
             beq         :+                                  ;   FL_POKE_WDC, in the irq entry)
             lda         #FL_POKE_WDC
@@ -742,7 +742,10 @@ irq:
             cpy         rx_mark                             ; (The tail: full; or x1's high mark)
             beq         irq_mark
             sty         rx_head
-            inc         TASK_EVENT                          ; (The clients waiting look again)
+            inc         TASK_EVENT                          ; (The clients waiting look again; and a task switch
+            lda         kwake                               ;   if a window's keys wake a task, consctl's wake: the
+            rts                                             ;   keys handed out at once, its doorbell rung, wk_ring)
+
 @none:
             lda         #0
             rts
@@ -1818,6 +1821,37 @@ sn_put:
 ; others with FARN 3 (cons_far3's), and calls theirs with FARN 1 and FARN 2
 .segment "CODE3"
 
+; The chrome's formats as the console starts (init's: here, the first bank's room; each its text, the rest 0s, the
+; third bank's room: its pages as they were, the modules after it where they were)
+fmt_defs:
+            ldx         #FMT_SIZE - 1
+            lda         #0
+:
+            sta         bar_fmt,X
+            sta         def_hfmt,X
+            sta         def_ffmt,X
+            dex
+            bpl         :-
+            ldx         #$FF
+:
+            inx
+            lda         s_bar_def,X
+            sta         bar_fmt,X
+            bne         :-
+            ldx         #$FF
+:
+            inx
+            lda         s_head_def,X
+            sta         def_hfmt,X
+            bne         :-
+            ldx         #$FF
+:
+            inx
+            lda         s_foot_def,X
+            sta         def_ffmt,X
+            bne         :-
+            rts
+
 ; The windows' list (Ctrl-] w): a window of the console's own, a line a window (the one chosen marked >, then its key:
 ; its number in hex; its number, activity and label, as the bar's; its group), written while it isn't shown, then
 ; shown.  Its notes are the window's before it (Ctrl-C's).  Shown, the list's key again leaves it
@@ -2520,6 +2554,7 @@ w_init:
             rts
 :
             stz         w_raw,X                             ; Its chrome's state: its formats the defaults
+            stz         w_wake,X
             stz         w_kf,X
             stz         w_rdr,X
             stz         w_act,X
@@ -2719,7 +2754,7 @@ ln_addr:
 
 .assert     ST_SIZE = 32 .and WIN_MAX <= 16 .and LINE_MAX + 1 = 128, error, "st_addr and ln_addr: 32 and 128 bytes a window"
 
-; Key .A into window .X's queue (dropped if it's full).  Keeps .X
+; Key .A into window .X's queue (dropped if it's full), its wake's semaphore to be rung (wake's).  Keeps .X
 iq_put:
             pha
             lda         w_iqh,X
@@ -2734,6 +2769,11 @@ iq_put:
             sta         (qp),Y
             lda         n
             sta         w_iqh,X
+            lda         w_wake,X                            ; (Its wake: rung at the pass's end, pump's wk_ring)
+            beq         :+
+            sta         w_wk,X
+            sta         wk_any
+:
             rts
 
 @full:
@@ -2743,6 +2783,7 @@ iq_put:
 ; A key from the loaded window's queue.  OUT: C = 0, .A = it; or C = 1: none.  Modifies .X, .Y
 iq_get:
             ldx         lw
+            stz         w_wk,X                              ; (Its reader at them: no ring for them)
             lda         w_iqt,X
             cmp         w_iqh,X
             beq         @none
@@ -2829,6 +2870,10 @@ w_room:
 ; terminals painted (vt.s: the serial port's as the send ring has room, not while a frame's going out; the screen's,
 ; and its bytes to #v/term).  None while the line is /ser's
 pump:
+            lda         wk_any                              ; (Keys come for a window whose keys wake a task)
+            beq         :+
+            jsr         wk_ring
+:
             lda         ser_rd
             beq         :+
             jmp         tx_start
@@ -3395,7 +3440,7 @@ spec_num:
             rts
 
 ; A fid forgotten (srvlib): a consctl's count down; with its window's last, raw ends (Plan 9's: raw lasts while
-; consctl is open, so a program that ends raw, or is ended, leaves its window cooked).  IN: .X = the fid
+; consctl is open, so a program that ends raw, or is ended, leaves its window cooked), and its wake.  IN: .X = the fid
 clunked:
             lda         #$FF
             sta         fid_new,X
@@ -3415,15 +3460,17 @@ clunked:
             dec         a
             sta         w_ctl,Y
             bne         @done
-            lda         #0                                  ; (keys hydra again too)
+            lda         #0                                  ; (keys hydra again too, and no wake)
             sta         kvt,Y
             sta         w_kmod,Y
+            sta         w_wake,Y
             tya
             jsr         load
             stz         raw
             ldx         z:srv_id
             lda         #0
             jsr         raw_mark
+            jsr         wk_count
 @done:
             clc
             rts
@@ -6991,6 +7038,77 @@ raw_mark:
             clc
             rts
 
+; wake N, wake off: a key into the window's queue rings semaphore N (SEM_RELEASE, once for the keys of a pass: wk_ring,
+; at its end; none for keys its reader has taken by then), so a task asleep on it (SEM_WAIT: a doorbell with a timeout)
+; is woken by a key at once, as by any other ring, and needn't look for keys every so often.  Meanwhile a key in asks the
+; kernel for a task switch (kwake), so the keys are handed out then, not at the next tick.  It lasts while the window's
+; consctl is open, as raw does
+c_wake:
+            lda         z:srv_argn
+            cmp         #1
+            bne         @inval
+            lda         srv_argp
+            sta         p
+            lda         srv_argp + 1
+            sta         p + 1
+            lda         #<s_off_w
+            ldx         #>s_off_w
+            jsr         word_is
+            beq         @set                                ; (off: .A 0, word_is's end)
+            lda         (p)                                 ; A semaphore's number
+            sec
+            sbc         #'0'
+            cmp         #10
+            bcs         @inval
+            lda         srv_arg + 1
+            bne         @inval
+            lda         srv_arg
+            cmp         #SEM_MAX
+            bcs         @inval
+            inc         a
+            bra         @set
+@inval:
+            lda         #E_INVAL
+            sec
+            rts
+@set:
+            ldx         z:srv_id
+            sta         w_wake,X
+; kwake: IRQ_RESCHED while a window's keys wake a task, else 0.  OUT: C = 0.  Modifies .A, .Y
+wk_count:
+            lda         #0
+            ldy         #WIN_MAX - 1
+:
+            ora         w_wake,Y
+            dey
+            bpl         :-
+            tay
+            beq         :+
+            lda         #IRQ_RESCHED
+:
+            sta         kwake
+            clc
+            rts
+
+; The windows' wakes their keys asked for, rung (SEM_RELEASE): pump's, after the keys are handed out.  Modifies .A, .X
+wk_ring:
+            stz         wk_any
+            ldx         #WIN_MAX - 1
+@win:
+            lda         w_wk,X
+            beq         @next
+            stz         w_wk,X
+            lda         w_wake,X
+            beq         @next
+            dec         a
+            phx
+            jsr         SEM_RELEASE
+            plx
+@next:
+            dex
+            bpl         @win
+            rts
+
 
 ; keys vt, keys hydra, keys mods: a raw read's keys as a VT100 sends them, or one code each (KEY_*), or one code each
 ; and KEY_MOD and its modifiers before a modified one
@@ -8617,6 +8735,7 @@ cons_cmds:
             .word       s_both_w, c_both
             .word       s_seats_w, c_seats
             .word       s_terminal_w, c_terminal
+            .word       s_wake_w, c_wake
             .word       0
 wctl_cmds:
             .word       s_new_w, c_new
@@ -8742,13 +8861,10 @@ s_m_cooked: .byte       "cooked", 0
 s_m_vt:     .byte       " vt", 0
 s_m_mods:   .byte       " mods", 0
 s_m_held:   .byte       " held", 0
-.rodata
-s_bar_def:  .byte       "%[7] %G%=%t"                       ; The chrome's formats as the console starts (as
-            .res        FMT_SIZE - (* - s_bar_def), 0       ;   /rom/lib/windows has them)
-s_head_def: .byte       "%[1]%n %l%=%w"
-            .res        FMT_SIZE - (* - s_head_def), 0
-s_foot_def: .byte       "%s"
-            .res        FMT_SIZE - (* - s_foot_def), 0
+.segment "RODATA3"
+s_bar_def:  .byte       "%[7] %G%=%t", 0                    ; The chrome's formats as the console starts (as
+s_head_def: .byte       "%[1]%n %l%=%w", 0                  ;   /rom/lib/windows has them: fmt_defs')
+s_foot_def: .byte       "%s", 0
 .rodata
 s_tm_none:  .byte       "????-??-?? ??:??:??"                ; (tm_get's separators)
 tm_mdays:   .byte       31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
@@ -8762,6 +8878,7 @@ sgr_on:     .byte       0, F_BOLD, F_DIM, 0, F_UL, F_BLINK, F_BLINK, F_REV, F_IN
 sgr_off:    .byte       $FF, $FF, <~(F_BOLD | F_DIM), $FF, <~F_UL, <~F_BLINK, $FF, <~F_REV, <~F_INVIS, $FF ; (20-29's)
 .rodata
 s_rawon_w:  .byte       "rawon", 0
+s_wake_w:   .byte       "wake", 0
 s_rawoff_w: .byte       "rawoff", 0
 s_group_w:  .byte       "group", 0
 s_screen_w: .byte       "screen", 0

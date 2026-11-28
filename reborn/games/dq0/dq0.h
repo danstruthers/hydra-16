@@ -346,6 +346,9 @@ extern unsigned char held;                      /* (main.c's: the next line held
 #define QMAX        256                         /* The lines typed ahead (term.c's queue, qlen) */
 extern char queue[QMAX];
 extern unsigned qlen;
+extern unsigned char t_owed;                    /* (term.c's: the queue's last parts whose lines' words are owed, typed ahead) */
+void echo_due (void);                           /* (Overlay 16's: the oldest owed line's words told, if it's come up) */
+extern unsigned char t_parts;                   /* (term.c's: the parts parts_in queued for its line) */
 struct sway;
 void __fastcall__ sway_said (const struct sway* s);    /* Overlay 15: the character's way with a denizen, the
                                                 **   denizens' task's answer (the hub's sway, copied), told (SWAY's rows) */
@@ -362,6 +365,9 @@ void facing_words (void);                       /* (Overlay 7's) The way it beli
 extern unsigned char fored;
 extern unsigned char saidc;                     /* (term.c's say's count: main.c's events, the character's news told) */
 extern unsigned char stir_held;                 /* (main.c's: a denizen's stir held, told after the line's answer) */
+extern unsigned char rest_kept;                 /* (main.c's: a look one way's rest kept, way.c's: told in a quiet) */
+#define NEWS_QUIET      (HY_TICK_HZ / 4)        /* (A real quiet, the user's, 2026-11-27: no key for a quarter second) */
+unsigned char news_wait (void);                 /* (main.c's) News heard now waits for a quiet: 1 */
 unsigned char still_out (void);                 /* (Overlay 13's) The character senseless still, as the world has it:
                                                 **   its black-out's end the world's next (numb's) */
 unsigned char line_free (void);                 /* (Overlay 13's) A line entered taken now: main's, the lockstep's */

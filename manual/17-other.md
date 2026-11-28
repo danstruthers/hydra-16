@@ -217,12 +217,12 @@ In each are these files:
 
 ```session
 /> cat /proc/1/status
-forth call - 95 1
+forth call - 100 1
 /> cat /proc/1/fd
 /
-0 rw #c 367 #c/cons
-1 rw #c 367 #c/cons
-2 rw #c 367 #c/cons
+0 rw #c 368 #c/cons
+1 rw #c 368 #c/cons
+2 rw #c 368 #c/cons
 3 r #p 0 /proc/1/fd
 /> cat /proc/1/regs
 PC=DBE9 A=EB X=F9 Y=FD S=DA P=9E W=02 U=DB RAM=00 ROM=1F

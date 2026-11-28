@@ -108,6 +108,10 @@ swload:
             tay
             lda         _ovbank,y
             sta         BANKREG
+.ifdef SWSLICE
+            sta         swbank              ; (Put back after each slice's look: sw_slice's)
+            stz         swblk + 7           ; (Not rung yet in this copy: SW_SLICE's)
+.endif
             lda         SWREC(1)            ; Where its image is, in the window,
             sta         @src + 1
             sta         @src2 + 1
@@ -130,7 +134,13 @@ swload:
             bne         @quad
             jmp         @part
 @quad:      cpx         #4                  ; (Four pages a pass, while there are four: SWFAST's)
+.ifdef SWSLICE
+            bcs         :+                  ; (sw_slice's call: past a branch's reach)
+            jmp         @src
+:
+.else
             bcc         @src
+.endif
             lda         @src + 1
             sta         @s0 + 1
             sta         @s1 + 1
@@ -177,12 +187,20 @@ swload:
             adc         #4
             sta         @dst + 2
             sta         @dst2 + 2
+.ifdef SWSLICE
+            jsr         sw_slice            ; (Between slices: the copy may wait, sw_slice's)
+.endif
             txa
             sec
             sbc         #4
             tax
+.ifdef SWSLICE
+            beq         @part
+            jmp         @quad
+.else
             bne         @quad
             beq         @part
+.endif
 .else
             beq         @part
 .endif
@@ -194,6 +212,9 @@ swload:
             inc         @dst + 2
             inc         @src2 + 2
             inc         @dst2 + 2
+.ifdef SWSLICE
+            jsr         sw_slice            ; (Between slices: the copy may wait, sw_slice's)
+.endif
             dex
             bne         @src
 @part:      ldx         tmp1
@@ -206,6 +227,54 @@ swload:
 @done:      pla
             sta         BANKREG
             rts
+
+.ifdef SWSLICE
+; A background task's copy in slices (SWSLICE: the denizens' minds; rt1's, 2026-11-27, the real paces' D17 windows
+; bounded by design: built/2026-11-26-one1.md's 13.6): between them (a page, or four with SWFAST: some 3,500 to
+; 10,000 cycles) the copy waits while the UI's line is in hand at the real paces, by the one give-way: the library's
+; SW_SLICE (modules/dq0lib/gw.s), the hub's bank 0 and the task's doorbell given it in swblk; not while the task's
+; _sw_busy (swblk's, the task's C sets it: a request it's serving, a test's scene; 1 till its loop's first pass, the
+; hub not yet attached).  Keeps .X; .Y = 0; the window (the image's bank, U as it was, hub_map's _hub_cur) and tmp1
+; put back
+            .export     _sw_busy
+SW_SLICE_X  = $6C               ; (dq0lib's entry: its jump table's)
+            .data
+swblk:      .res        8, 0                ; (SW_SLICE's: the give-way's state, a struct gw; rung ...
+_sw_busy:   .byte       1                   ;   busy ...
+            .byte       0, 0, SWSELF        ;   the hub's bank 0's U and $00, the doorbell's task)
+            .bss
+swbank:     .res        1                   ; (The image's bank, swload's)
+            .code
+sw_slice:
+            phx
+            lda         tmp1
+            pha
+            lda         _hub_cur
+            pha
+            lda         $FFF1               ; (U: hub_map's)
+            pha
+            lda         _hub_u
+            sta         swblk + 9
+            lda         _hub_x
+            sta         swblk + 10
+            lda         #<swblk
+            sta         $02
+            lda         #>swblk
+            sta         $03
+            lda         #SW_SLICE_X
+            jsr         _lib_x
+            pla
+            sta         $FFF1
+            lda         swbank
+            sta         BANKREG
+            pla
+            sta         _hub_cur
+            pla
+            sta         tmp1
+            plx
+            ldy         #0
+            rts
+.endif
 
 ; A stub's whole work.  Jsr'd by it: the stub's numbers (the part, the function) read from where it was called, its
 ; caller's return left on the stack for the function's rts to come back through sw_back.  Part n in the area, the part

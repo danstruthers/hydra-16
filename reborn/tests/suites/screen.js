@@ -753,7 +753,20 @@ module.exports = {
       expect: ['size 80 7\n', 'size 26 23', 'size 40 11', 'size 39 11', 'size 80 11', 'done\n%'],
       check(m) {
         const f = [], out = m.out;
-        const sizes = [...new Set(out.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '\n').match(/size \d+ \d+/g) || [])];
+        // (The sizes as the console drew them: its words joined where a repaint (a tile drawn again from its cells, as
+        // the send ring has room) was cut and went on with the cursor put back where it was, ESC [ r ; c H to the
+        // cell it had come to, renditions and character sets aside; any other move or control a break.  Where a cut
+        // falls is the console's timing (it fell inside "size 80 24" before rt1 too, after "size ", and at another
+        // lag after "size 39 1"): the raw bytes with every escape a break read "size 80 2" at one cut.  rt2's)
+        const vt0 = new VT({ cols: 80, rows: 24 });
+        let drawn = '';
+        for (const p of out.split(/(\x1b\[[0-9;?]*[A-Za-z]|\x1b[()][0-9A-Za-z]|[\x0e\x0f])/)) {
+          const h = /^\x1b\[(\d*);?(\d*)H$/.exec(p);
+          if (h) drawn += (+h[1] || 1) - 1 === vt0.y && (+h[2] || 1) - 1 === vt0.x ? '' : '\n';
+          else if (!/^\x1b\[[0-9;]*m$|^\x1b[()]|^[\x0e\x0f]$/.test(p)) drawn += /^\x1b/.test(p) ? '\n' : p;
+          vt0.write(p);
+        }
+        const sizes = [...new Set(drawn.match(/size \d+ \d+/g) || [])];
         const want = ['size 80 7', 'size 26 23', 'size 40 11', 'size 39 11', 'size 80 11', 'size 80 24'];
         if (sizes.join(',') !== want.join(',')) f.push('the sizes read (each the first time): ' + sizes.join(', ') + '; not ' + want.join(', '));
         const t = new VT({ cols: 80, rows: 24 }).write(out);

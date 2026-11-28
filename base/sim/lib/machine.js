@@ -17,8 +17,8 @@
 //
 // createMachine(opt): opt.osrom, opt.pagedrom (the images, Uint8Arrays) and the options hydrasim.js documents
 // (modules, sharedU, model, ramFault, u7Fault, aciaLine, stuckIrq, acia, paste, input, sd: block devices, rtc,
-// rtcBatteryLow, clock, trace, watches, pcWatches, marks, profile, profileTo, profileStep(task, page, pc, cycles, at): each instruction in the profile's window, ymLog, vera), and opt.log(text) for the watches and
-// marks.  opt.sound: the chips' sound made (audio.js: m.audio, its listeners given what each run made).  opt.pcHost: what the serial port sends goes through its push(byte, cycle), which gives back the bytes that
+// rtcBatteryLow, clock, trace, watches, pcWatches, marks, profile, profileTo, profileStep(task, page, pc, cycles, at): each instruction in the profile's window, ymLog, fmStraight (a board with the YM2151's left and right straight,
+// not V1.8D's crossed: ym2151.js), vera), and opt.log(text) for the watches and marks.  opt.sound: the chips' sound made (audio.js: m.audio, its listeners given what each run made).  opt.pcHost: what the serial port sends goes through its push(byte, cycle), which gives back the bytes that
 // are the console's (the rest are /pc's frames: pchost.js, run.js --pc-dir), and its send(bytes) is what the PC
 // sends.  opt.pcHist: count the instructions run at each page:PC (pcHist).  run(limit) runs to a cycle; the rest is
 // its state, for a report.  For a debugger: opt.breaks ({ pc, page, bank, banks }: -1 for any; bank, the first of
@@ -137,7 +137,7 @@ function createMachine(opt) {
   const ca1Edges = [];
   for (const t of (opt.ca1 || []).slice().sort((a, b) => a - b)) ca1Edges.push([t, 0], [t + 500, 1]);
   let ca1At = 0;
-  const ym = createYm({ clock: opt.clock, log: !!opt.ymLog, resetDelay: opt.ymResetDelay || 0 });
+  const ym = createYm({ clock: opt.clock, log: !!opt.ymLog, resetDelay: opt.ymResetDelay || 0, straight: !!opt.fmStraight });
   const vera = opt.vera ? createVera(Object.assign({ clock: opt.clock, rnd }, opt.vera === true ? {} : opt.vera)) : null;   // (Its VRAM: random)
   const audio = opt.sound ? createAudio({ ym, vera }) : null;   // (The sound: what each run makes, mixed)
 
