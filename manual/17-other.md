@@ -1,18 +1,18 @@
 # Chapter 17. The Other Devices
 
-This chapter covers the rest of the Hydra's devices: the I/O header and its pins, the I²C bus, the SPI devices, the
-clock, and the kernel's own devices, which show the tasks, the environment, the shared memory and the ROM's modules
-as files.
+This chapter covers the rest of the Hydra's devices. They're the I/O header and its pins, the I²C bus, the SPI
+devices and the clock. Then come the kernel's own devices, which show the tasks, the environment, the shared memory
+and the ROM's modules as files.
 
 > **IN THIS CHAPTER:** You'll read switches and light LEDs on the I/O header, talk to I²C and SPI chips, set the
 > clock, and look at the system through the kernel's own files: the tasks, the environment, shared memory and the
-> ROM's modules. **You need:** Chapter 12; and for sections 17.1 to 17.4 on a real Hydra, a few parts (an LED, some
-> resistors and wire).
+> ROM's modules. **You need:** Chapter 12. For sections 17.1 to 17.4 on a real Hydra, you also need a few parts: an
+> LED, some resistors and wire.
 
 ## 17.1 The I/O header, J27
 
-J27 brings eight of the VIA's pins out to a header, for your own experiments: switches, lights, sensors and small
-circuits. They're the VIA's **port A**, PA0 to PA7, and its two **handshake** lines, CA1 and CA2.
+J27 brings eight of the VIA's pins out to a header, for your own experiments with switches, lights, sensors and
+small circuits. They're the VIA's **port A**, PA0 to PA7, and its two **handshake** lines, CA1 and CA2.
 
 | Pin | Name | Pin | Name |
 |---|---|---|---|
@@ -23,15 +23,15 @@ circuits. They're the VIA's **port A**, PA0 to PA7, and its two **handshake** li
 | 9 | PA6 | 10 | PA7 |
 | 11 | CA1 (input only) | 12 | CA2 |
 
-Each pin is protected by J28, an SP720 chip, which stops sparks of static and voltages beyond the supply's from
+Each pin is protected by J28, an SP720 chip. It stops sparks of static, and voltages beyond the supply's, from
 reaching the VIA. Even so, keep everything you connect between 0 and 5 volts.
 
-> **CAUTION:** A pin can only give out a tiny current: enough for another chip's input, but not enough to light an
-> LED properly. To light an LED, connect it the other way round: from +5 V, through a 2.2K resistor and the LED, to
-> the pin. Then a 0 on the pin lights it. For anything bigger, like a motor or a relay, use a transistor.
+> **CAUTION:** A pin can only give out a tiny current. That's enough for another chip's input, but not enough to
+> light an LED properly. To light an LED, connect it the other way round, from +5 V through a 2.2K resistor and the
+> LED to the pin. Then a 0 on the pin lights it. For anything bigger, like a motor or a relay, use a transistor.
 
-PA0 and PA1 are also the **I²C bus** (section 17.3): while a program is using the I²C bus, they're the bus's, and
-`/dev/gpio`'s commands for them don't work.
+PA0 and PA1 are also the **I²C bus** (section 17.3). While a program is using the I²C bus, the two pins belong to
+the bus, and `/dev/gpio`'s commands for them don't work.
 
 ## 17.2 /dev/gpio: the pins
 
@@ -39,13 +39,13 @@ The `kdev` driver serves the pins as `#g`, at `/dev/gpio`:
 
 | File | What it is |
 |---|---|
-| `0` ... `7` | A pin: reads as `0` or `1`; writing `0` or `1` sets it (and makes it an output) |
+| `0` ... `7` | A pin. It reads as `0` or `1`. Writing `0` or `1` sets it, and makes it an output |
 | `port` | All eight pins as one byte: bit *n* is pin *n*. Writing a byte sets the outputs (the inputs stay inputs) |
 | `ctl` | The pins' directions, and CA1 and CA2 |
 | `ca1` | A read waits for a change on CA1, then gives the number of changes so far |
 
-Each pin is an **input** (the Hydra reads it) or an **output** (the Hydra sets it). All are inputs as the Hydra
-starts.
+Each pin is an **input**, which the Hydra reads, or an **output**, which the Hydra sets. All the pins are inputs
+when the Hydra starts.
 
 | `ctl` command | What it does |
 |---|---|
@@ -75,8 +75,8 @@ ca1 fall 0
 ca2 in
 ```
 
-Reading `ctl` gives a line for each pin (its number, its direction, and its level), then CA1's edge and how many it
-has counted, then CA2's setting. An input with nothing connected reads 1.
+Reading `ctl` gives a line for each pin, with its number, its direction and its level. Then comes CA1's edge and how
+many it has counted, and then CA2's setting. An input with nothing connected reads 1.
 
 **Waiting for a button.** CA1 is an input that the VIA watches for you. Connect a push button from CA1 (pin 11) to
 ground (pin 1), and a 10K resistor from CA1 to +5 V (pin 2). Then each press makes CA1 fall, and a read of
@@ -87,19 +87,19 @@ ground (pin 1), and a 10K resistor from CA1 to +5 V (pin 2). Then each press mak
 1
 ```
 
-(Press <kbd>CTRL</kbd>-<kbd>C</kbd> to stop it.) A button's contacts bounce when it's pressed, so one press may count
+Press <kbd>CTRL</kbd>-<kbd>C</kbd> to stop it. A button's contacts bounce when it's pressed, so one press may count
 as several.
 
 ## 17.3 /dev/i2c: the I²C bus
 
-**I²C** (say "eye-squared-see") is a way of connecting small chips with just two wires, a clock (SCL) and data
-(SDA), as well as power and ground. Each chip on the bus has an **address**, a number from $08 to $77, so many chips
-can share the two wires. Memory chips, clocks, temperature sensors, small displays and the Vera X's keyboard
-controller all use it. The Hydra's I²C bus is on J27: SCL on pin 3, SDA on pin 4, with the pull-up resistors already
-on the board.
+**I²C**, said "eye-squared-see", is a way of connecting small chips with just two wires, as well as power and
+ground. One wire is a clock, SCL, and the other is data, SDA. Each chip on the bus has an **address**, a number from
+$08 to $77, so many chips can share the two wires. Memory chips, clocks, temperature sensors, small displays and the
+Vera X's keyboard controller all use it. The Hydra's I²C bus is on J27, with SCL on pin 3 and SDA on pin 4. The
+pull-up resistors are already on the board.
 
-`kdev` serves the bus as `#i`, at `/dev/i2c`. Its directory lists a file for each chip that answers,
-named by its address in hex, and `ctl`:
+`kdev` serves the bus as `#i`, at `/dev/i2c`. Its directory has `ctl`, and a file for each chip that answers, named
+by its address in hex:
 
 <!-- session --smc
 -->
@@ -110,13 +110,13 @@ ctl
 42
 ```
 
-(Here, `42` is the Vera X's keyboard controller.) Writing to a chip's file sends it bytes; reading reads bytes from
-it: up to 64 at a time. Many chips have **registers**, numbered places inside them; with `ctl`'s `subaddress`, the
-file's offset is the register to read or write.
+Here, `42` is the Vera X's keyboard controller. Writing to a chip's file sends it bytes, and reading the file reads
+bytes from the chip, up to 64 at a time. Many chips have **registers**, which are numbered places inside them. With
+`ctl`'s `subaddress` command, the file's offset is the register to read or write.
 
 | `ctl` command | What it does |
 |---|---|
-| `speed` *n* | The bus's speed, in kilohertz (1 to 100; the Hydra can only go about 40) |
+| `speed` *n* | The bus's speed, in kilohertz, from 1 to 100. The Hydra can only go about 40 |
 | `subaddress 0` | Just bytes |
 | `subaddress 1` | The file's offset is a one-byte register number, sent first (most chips) |
 | `subaddress 2` | A two-byte register number, high byte first (big memory chips) |
@@ -125,18 +125,20 @@ A chip that doesn't answer gives `i/o error`.
 
 ## 17.4 /dev/spi: the SPI devices
 
-The storage driver serves the SPI bus itself as `#S`, at `/dev/spi`: a directory for each of the sixteen SPI devices
-(0 to 7 on the headers J18 to J25, section 14.2; 8 to f on the slots' cards), each with two files:
+The storage driver serves the SPI bus itself as `#S`, at `/dev/spi`. It has a directory for each of the sixteen SPI
+devices. Devices 0 to 7 are on the headers J18 to J25 (section 14.2), and 8 to f are on the slots' cards. Each
+directory has two files:
 
 | File | What it is |
 |---|---|
-| `data` | Writing sends bytes to the device, and keeps what it sends back; reading gets those bytes. With none kept, a read clocks in new bytes (sending $FF): up to 256 a read |
-| `ctl` | `mode 0` (the clock rests low) or `mode 3` (it rests high); both send and read on the clock's rise |
+| `data` | Writing sends bytes to the device, and keeps what the device sends back. Reading gets those bytes. If none are kept, a read clocks in new bytes, sending $FF, up to 256 a read |
+| `ctl` | `mode 0`, where the clock rests low, or `mode 3`, where it rests high. Both send and read on the clock's rise |
 
-Each write is one **transaction**: the device is selected, the bytes go back and forth, and it's let go. One program
-at a time can have a device's `data` open, and not while it's an SD card the storage driver is using.
+Each write is one **transaction**. The device is selected, the bytes go back and forth, and the device is let go.
+Only one program at a time can have a device's `data` open. And no program can, while the device is an SD card that
+the storage driver is using.
 
-> **NOTE:** Don't `cat` a `data` file: it never ends, as a read always clocks in more bytes.
+> **NOTE:** Don't `cat` a `data` file. It never ends, because a read always clocks in more bytes.
 
 ## 17.5 The clock
 
@@ -145,26 +147,26 @@ The kernel counts **ticks**, 200 a second, and keeps the time. Three files, from
 | File | What it is |
 |---|---|
 | `/dev/ticks` | The ticks since the Hydra started (counting up to 65,535, then from 0 again) |
-| `/dev/time` | The date and time, as `2026-10-12 09:41:00`; write one in the same form to set the clock |
-| `/dev/rtc` | Whether there's a DS1747 clock chip: `running`, `stopped` (it needs setting), or `none` (with `battery low` if its battery is running down) |
+| `/dev/time` | The date and time, as `2026-10-12 09:41:00`. Write one in the same form to set the clock |
+| `/dev/rtc` | Whether there's a DS1747 clock chip: `running`, `stopped` or `none`. `stopped` means it needs setting. `running` has `battery low` after it if the chip's battery is running down |
 
-A **DS1747**, fitted in U7's socket in place of the task RAM chip, is task RAM and a clock in one, with a battery that
-keeps the clock running while the Hydra is off. With one, the Hydra sets its clock from the chip as it starts, and
-setting `/dev/time` sets the chip too.
+A **DS1747** is task RAM and a clock in one, with a battery that keeps the clock running while the Hydra is off. It
+fits in U7's socket, in place of the task RAM chip. With one fitted, the Hydra sets its clock from the chip as it
+starts, and setting `/dev/time` sets the chip too.
 
 ## 17.6 null, zero and kmesg
 
 | File | What it is |
 |---|---|
-| `/dev/null` | Swallows whatever is written to it; reads as empty |
-| `/dev/zero` | Reads as zeros, for ever; swallows writes |
-| `/dev/kmesg` | The kernel's messages, from the start: the boot's, and anything else the kernel has had to say (section 7.4) |
+| `/dev/null` | Swallows whatever is written to it, and reads as empty |
+| `/dev/zero` | Reads as zeros, for ever, and swallows writes |
+| `/dev/kmesg` | The kernel's messages since the start: the boot's, and anything else the kernel has had to say (section 7.4) |
 
 ## 17.7 /env: the environment
 
-Each task has an **environment**: a set of variables, which programs can read. A task starts with a copy of its
-parent's, so it's how a shell passes settings like `$path` to the programs it runs. `#e`, at `/env`, shows the
-environment of the task that's looking, a file for each variable:
+Each task has an **environment**, a set of variables that programs can read. A task starts with a copy of its
+parent's environment. That's how a shell passes settings like `$path` to the programs it runs. `#e`, at `/env`,
+shows the environment of the task that's looking, with a file for each variable:
 
 ```session
 /> ls /env
@@ -174,15 +176,15 @@ prompt
 prog
 ```
 
-(`prog` is the path of the program that's looking, `/bin/ls` here: the shell gives it to each program it starts,
-section 8.4.) A variable is a list of words, with a zero byte after each one:
+`prog` is the path of the program that's looking, which is `/bin/ls` here. The shell gives it to each program it
+starts (section 8.4). A variable is a list of words, with a zero byte after each one:
 
 ```session
 /> cat /env/path | xd
 0000000  2e 00 2f 62 69 6e 00                             ../bin.
 ```
 
-Writing a file sets the variable, and making a file makes a new variable, in the writer's own environment. A
+Writing a file sets its variable, and making a file makes a new variable, in the writer's own environment. So a
 program that sets a variable doesn't change its parent's.
 
 ## 17.8 /proc: the tasks
@@ -207,13 +209,13 @@ In each are these files:
 | `ctl` | Commands for the task (below) |
 | `args` | Its program's arguments |
 | `cwd` | Its current directory |
-| `fd` | Its current directory, then its open files, a line each: the number, how it's open (`r`, `w`, `rw`), the device, the offset, and the name |
+| `fd` | Its current directory, then its open files, one on each line. Each line gives the file's number, how it's open (`r`, `w` or `rw`), the device, the offset and the name |
 | `ns` | Its namespace, as `ns` shows it |
 | `env` | Its environment |
-| `regs` | The processor's registers, as it was when it last stopped running |
-| `mem` | The 64K of memory it sees: its task RAM, and its RAM and ROM banks as it has them chosen |
+| `regs` | The processor's registers, as they were when the task last stopped running |
+| `mem` | The 64K of memory the task sees: its task RAM, and the RAM and ROM banks it has chosen |
 | `ram` | Its RAM banks |
-| `note` | Writing a note's name (`interrupt`, `kill`, `hangup`, `alarm`) or number sends it the note |
+| `note` | Writing a note's name or number sends the task that note. The names are `interrupt`, `kill`, `hangup` and `alarm` |
 
 ```session
 /> cat /proc/1/status
@@ -237,24 +239,25 @@ PC=DBE9 A=EB X=F9 Y=FD S=DA P=9E W=02 U=DB RAM=00 ROM=1F
 | `start` | Start it again |
 | `step`, `next`, `break`, `nobreak` | For the debugger, `db` (Chapter 29) |
 
-`cat` ran in task 1, HyForth's own (section 7.5), so it was looking at itself: task 1 was in the `call` state
-because `cat` was asking `/proc`'s driver for the file, fd 3 is the file `cat` had open, and the registers are
-the task's as it stopped to wait for the driver, in the middle of `cat`'s request (in the kernel: `W=02`).
+`cat` ran in task 1, HyForth's own (section 7.5), so it was looking at itself. Task 1 was in the `call` state,
+because `cat` was asking `/proc`'s driver for the file. The file on fd 3 is the one `cat` had open. The registers
+are the task's as it stopped to wait for the driver, in the middle of `cat`'s request. That's in the kernel, as
+`W=02` shows.
 
-`ps` and `top` read `/proc`; so does the debugger, which reads and writes a program's memory through `mem`.
+`ps` and `top` read `/proc`. So does the debugger, which reads and writes a program's memory through `mem`.
 
 ## 17.9 /dev/seg: shared memory segments
 
-The shared RAM can be divided into **segments**: pieces that several tasks can use together. A program makes one with
-a system call, and gets its number. `#s`, at `/dev/seg`, lets a segment have a **name**, so other programs can find
-it, and keeps it alive as long as it's named.
+The shared RAM can be divided into **segments**, pieces that several tasks can use together. A program makes one
+with a system call, and gets its number. `#s`, at `/dev/seg`, lets a segment have a **name**, so other programs can
+find it. It also keeps the segment alive as long as it's named.
 
 | `ctl` command | What it does |
 |---|---|
 | `name` *name n* | Give segment *n* a name |
 | `free` *name* | Take the name away |
 
-Each name is a file, reading as the segment's number and size (in 8K banks):
+Each name is a file. It reads as the segment's number and its size in 8K banks:
 
 ```session
 /> echo name disk-s 15 >/dev/seg/ctl
@@ -265,17 +268,19 @@ disk-s
 15 64
 ```
 
-(Segment 15 is the shared RAM disk: 64 banks, 512K.)
+Segment 15 is the shared RAM disk, 64 banks or 512K.
 
 ## 17.10 /dev/mod: the ROM's modules
 
-`#m`, at `/dev/mod`, has a file for each module in the paged ROM, holding its program, and a directory, `bin`, of
-the modules that are programs (which the namespace adds to `/bin`). `mods` lists them in more detail (Chapter 11).
+`#m`, at `/dev/mod`, has a file for each module in the paged ROM, which holds the module's program. It also has a
+directory, `bin`, of the modules that are programs, and the namespace adds that to `/bin`. `mods` lists the modules
+in more detail (Chapter 11).
 
 ## 17.11 Pipes, and raw memory
 
-`#|` makes **pipes**: each time it's opened, a new pipe, 512 bytes long, whose two ends are two files. What's written
-to one end can be read from the other. The shell makes one for each `|` in a command line. There can be 8 at once.
+`#|` makes **pipes**. Each time it's opened, it makes a new pipe, 512 bytes long, whose two ends are two files.
+What's written to one end can be read from the other. The shell makes one for each `|` in a command line. There can
+be 8 pipes at once.
 
-`#r` is the whole of the Hydra's RAM, for init alone: `task` is all sixteen tasks' 32K, one after another, and `shared`
-is the shared RAM. It isn't in the namespace.
+`#r` is the whole of the Hydra's RAM, and only init uses it. Its file `task` is the 32K of all sixteen tasks, one
+after another, and `shared` is the shared RAM. `#r` isn't in the namespace.
