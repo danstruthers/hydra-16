@@ -127,12 +127,29 @@ void __fastcall__ grip_left (unsigned char out);    /* (Part grapple) The hold a
 void __fastcall__ den_rob (const struct msg* m);    /* (Part robbery) The character robbed by body bd, what it takes
                                                 **   put down at m's w1, w2, or in its faction's hoard there, or hidden
                                                 **   there (I_ROB's) */
-unsigned char __fastcall__ den_pry (unsigned n, unsigned char how);    /* (Part robbery: wfight.c) Thing n, in another,
-                                                **   reached by body bd by its compartments' rules (how: PR_*): 1, or 0
-                                                **   left; its time on its ready (2026-11-17) */
-#define PR_KNOWN        0x01                    /* (A hidden compartment the character's found reached: an errand's) */
-#define PR_QUIET        0x02                    /* (A lock not forced: an errand's, a robbery unawares) */
-#define PR_TIMED        0x04                    /* (Each opened its two seconds: not a robbery's, its reach's level's) */
+unsigned char __fastcall__ den_pry (unsigned char who, unsigned n, unsigned char how);    /* (Part robbery: wfight.c) Thing
+                                                **   n, in another, reached by a robber (who 0 the character, robbing body
+                                                **   bd; else body bd, robbing the character) through each compartment
+                                                **   on its way out, by the lid deed (how: PR_*): 1, 0 left; 2 a lock's
+                                                **   timed work begun on the way, its slot's (one7, 2026-11-28) */
+unsigned char __fastcall__ reach_in (unsigned n);  /* (Part robbery: wfight.c) Thing n, in another, open to body bd's
+                                                **   hand: no closed compartment, none it doesn't know of, on its way out */
+void __fastcall__ rob_on (unsigned char k, unsigned char f);   /* (Part den_store: wthings.c) A lock's timed work on a
+                                                **   robbery's way done: the robbery again (k: body k-1 robbing the
+                                                **   character, f its DT_LID's DL_*; 0x80 | body k robbed by it, f PR_*) */
+#define PR_QUIET        0x02                    /* (A lock not forced: a robbery unawares, a filch) */
+extern unsigned char pr_end;                    /* (wfight.c's: a lock's timed work on a robbery's way, its end come: */
+#define PR_PICKED       0x10                    /*   its picking's, the first lock met its test made now; */
+#define PR_FORCED       0x20                    /*   its forcing's; den_pry's, taken as it's used) */
+unsigned char __fastcall__ lid_deed (unsigned char who, unsigned n, unsigned char cc, unsigned char w);   /* (Part robbery:
+                                                **   wfight.c) The lid deed, every actor's (w: PA_* | LD_*): its words' SA_*
+                                                **   (LD_NONE none), wk.out IR_OK or IR_NO, wk.tt its time, wk.task a
+                                                **   timed work begun (LT_PICK, LT_FORCE), wk.link its key turned, wk.open
+                                                **   what it shows to tell, wk.climb what lies on its lid to slide (who 0) */
+#define LD_DONE         0x80                    /* (A timed work's end: its test made now) */
+#define LD_PLAN         0x40                    /* (Asked only: nothing changed, no noise, no test: the character's reach first) */
+#define LD_VERB         0x1F
+#define LD_NONE         0xFF                    /* (No words: a timed work begun, its first words the UI's) */
 unsigned __fastcall__ tool_of (unsigned char who, unsigned char k, unsigned id);   /* (Part robbery: wport.c) A thing of
                                                 **   kind k carried by actor who (0 the character, else body bd), a key
                                                 **   one that fits lock id: its number, or 0 (2026-11-21) */

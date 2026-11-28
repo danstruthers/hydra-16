@@ -1863,6 +1863,10 @@ struct dkeep {                                  /* An actor's long task kept wit
 #define DT_MARKED       0x40
 #define DT_STOPPED      0x80                    /* (A battering's striker too hurt to go on: its blows' E_STOPPED, kept) */
 #define DT_DIG          0xFF                    /* (dtask's verb: a spell of digging, wdig.c's) */
+#define DT_LID          0xFD                    /* (dtask's verb: a lock's timed work on a robbery's way, its at DL_*:
+                                                **   its end the robbery again, wfight.c's; one7's) */
+#define DL_FORCE        0x01                    /* (DT_LID's at: a forcing, else a picking; */
+#define DL_QUIET        0x02                    /*   a robbery unawares's, its coins alone, RB_PURSE) */
 #define DIG_END         0xFE                    /* (I_KIT KT_DIG's x[0], the world's own: a spell's end, its slot's, wlimbs.c's) */
 #define AL_REACH        0x1F
 #define AL_NOFIRE       0x40

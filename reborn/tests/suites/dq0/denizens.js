@@ -1418,11 +1418,11 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0actlid', meaning: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's act table (GAME-CRITIQUE.md's E6, ONE-PATH.md's 2.1: the one-path plan's stage 1, 2026-11-19, games/dq0w/acts.txt): a lid's lock forced by the character and by a denizen by the same row and the same senders: at seed 1 (dq0denlid's bandits and case, dq0 -k), the case set down, its lock (its own, kinds.c's) locked (its record's shut poked as 'force the case' is typed: no key to it), forced by the character (a long task, ten seconds: its noise the lidforce row's, loud, E_NOISE NZ_WORK where it stands; its test the referee's P_FORCE, its steps by the case's make, wood or not, how well made); the case made whole again, opened, the pennies put in it, closed, locked again (poked as 'take the case' is typed), taken up (into the pack); a bandit put beside the character, engaged, the character senseless (dq0PcShock's): its robber goes through its things and gets at the coins in the locked case (wfight.c's den_pry: no key of its own, forced; told robbed only if it took something) by the same row (its noise the lidforce row's, E_DEN DE_PRIES, as loud) and the same test (P_FORCE, its own sheet's, at the same steps for the same case)",
+      name: 'dq0actlid', meaning: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's act table (GAME-CRITIQUE.md's E6, ONE-PATH.md's 2.1: the one-path plan's stage 1, 2026-11-19, games/dq0w/acts.txt): a lid's lock forced by the character and by a denizen by the same row and the same senders: at seed 1 (dq0denlid's bandits and case, dq0 -k), the case set down, its lock (its own, kinds.c's) locked (its record's shut poked as 'force the case' is typed: no key to it), forced by the character (a long task, ten seconds: its noise the lidforce row's, loud, E_NOISE NZ_WORK where it stands; its test the referee's P_FORCE, its steps by the case's make, wood or not, how well made); the case made whole again, opened, the pennies put in it, closed, locked again (poked as 'take the case' is typed), taken up (into the pack); a bandit put beside the character, engaged, the character senseless (dq0PcShock's): its robber goes through its things and gets at the coins in the locked case (wfight.c's den_pry: no key of its own, forced, its long task's, the lid deed's, its test at its end: a wait more for it, one7's, 2026-11-28; told robbed only if it took something) by the same row (its noise the lidforce row's, E_DEN DE_PRIES, as loud) and the same test (P_FORCE, its own sheet's, at the same steps for the same case)",
       init: 't_rc', cycles: 3000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'echo hour 128 >> /ram/s.sc',
         "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k case -S /ram/s.sc',
-        'drop the case', 'force the case', 'open the case', 'put the pennies in the case', 'close the case', 'take the case', 'i', 'wait', 'wait', 'i', 'quit',
+        'drop the case', 'force the case', 'open the case', 'put the pennies in the case', 'close the case', 'take the case', 'i', 'wait', 'wait', 'wait', 'i', 'quit',
         'echo $status'] })) },
       start(m) {
         dq0Scene(m, [{ g: 1, line: 'wait', n: 1, name: 'bandit', beside: 'face', engage: true }, { g: 1, line: 'wait', n: 1, call: () => dq0PcShock(m, 3000) },
@@ -1746,6 +1746,100 @@ module.exports = {
         if (!m.robPicks) f.push('the robber not given its lockpicks as the first wait was typed');
         this.notes = ['steps ' + (mine[0] && mine[0].steps) + ' ' + (theirs[0] && theirs[0].steps) + '; the robber\'s picking ' + (theirs[0] && theirs[0].grade > 0 ? 'opened it' : 'failed')];
         if (f.length) f.push(s.slice(s.indexOf('> unlock the case'), s.indexOf('> unlock the case') + 2500));
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      // (A lock on a robbery's way a long task, every actor's: one7, 2026-11-28, WORLD-MODEL.md's Ti2)
+      name: 'dq0robpicktask', meaning: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's robber's lock picked on its robbery's way its long task (one7's, 2026-11-28: the one-path rewrite's step 3, the lid deed; WORLD-MODEL.md's Ti2, long tasks one system for every actor, its slot the hub's dtask, DT_LID, broken off by a blow at it as a door's is): at seed 1 (dq0parlid's bandits, case and lockpicks), the pennies put in the case, closed, locked (its record's shut poked as 'take the case' is typed), taken up; a bandit put beside the character, engaged, its lockpicks the character's own, the character senseless (dq0PcShock's), its picking rigged to pass: its robber goes through its things and sets to picking the case's lock (E_DEN DE_PICKING, the referee asked as it begins: its tools), and nothing more then; a minute on, its picking done (P_PICKLOCK asked again: its test at its end), the robbery goes on: the lock picked, the pennies taken, the case left unlocked",
+      init: 't_rc', cycles: 3000e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'echo hour 128 >> /ram/s.sc',
+        "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k case,lockpicks -S /ram/s.sc',
+        'drop the case', 'put the pennies in the case', 'close the case', 'take the case', 'wait', 'wait', 'wait 2 minutes', 'i', 'quit',
+        'echo $status'] })) },
+      start(m) {
+        dq0Scene(m, [{ g: 1, line: 'wait', n: 1, name: 'bandit', beside: 'face', engage: true }, { g: 1, line: 'wait', n: 1, call: () => dq0PcShock(m, 6000), rig: [{ kind: 'TEST', a: 'P_PICKLOCK', grade: 'pass' }] }, { g: 1, line: 'wait', n: 1, call: (h, L, K, at, named) => {   // (The character's lockpicks the robber's own: dq0parlid's)
+            const per = Math.floor(0x2000 / L.itemSize), k = [...Array(L.nactors).keys()].find(j => h[at(j) + L.aState] && named(j) === 'bandit');
+            const did = k === undefined ? 0 : h[at(k) + L.aDid] | h[at(k) + L.aDid + 1] << 8;
+            for (let i = 1; did && i < L.nitems; i++) {
+              const b = m.dq0.bank(L.item0 + Math.floor(i / per)), q = (i % per) * L.itemSize;
+              if (b && b[q + L.iKind] === K.KI_LOCKPICKS && b[q + L.iWhere] === K.IW_ACTOR) { b[q + L.iWhere] = K.IW_DEN; b[q + L.iOwner] = did & 255; b[q + L.iHide] = did >> 8; m.robPicks = i; }
+            }
+          } }]);
+        const a = m.acia, read = a.read, IS_CLOSED = 1, IS_LOCKED = 2, IS_LOCK = 4;
+        let typed = '';
+        m.locked = 0;
+        a.read = (r, t) => {
+          if (r === 0 && a.rdrf) {
+            const c = a.rx;
+            if (c === 13) {
+              if (typed === 'take the case' && m.dq0 && m.dq0.bank(0)) dq0SceneNow(m, (h, L, K) => {   // (The case's lock: its record's shut)
+                const per = Math.floor(0x2000 / L.itemSize);
+                for (let i = 1; i < L.nitems; i++) {
+                  const b = m.dq0.bank(L.item0 + Math.floor(i / per)), o = (i % per) * L.itemSize;
+                  if (b && b[o + L.iKind] === K.KI_CASE) { b[o + L.iShut] = IS_CLOSED | IS_LOCK | IS_LOCKED; m.locked++; break; }
+                }
+              }, null, 'the case\'s lock', true);
+              typed = '';
+            } else if (c >= 32 && c < 127) typed += String.fromCharCode(c);
+          }
+          return read(r, t);
+        };
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const T = dq0Turns(m), f = [], s = dq0Prose(out), A = dq0Acts(), { K } = m.dq0.layout();
+        if (m.locked !== 1) return ['the case not locked as it was taken up'];
+        if (!m.robPicks) return ['the robber not given its lockpicks as the first wait was typed'];
+        const w2 = T.of('wait 2 minutes'), robbed = T.filter(t => t.k >= 0 && t.k < w2.k && t.game === w2.game);
+        const begun = robbed.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.a === A.lidpick.de);
+        if (!begun.length) f.push('the robber never set to picking the case\'s lock (E_DEN DE_PICKING)');
+        const tests = t => t.replies.filter(q => q.kind === K.RS_TEST && q.a === A.lidpick.p && q.actor > 0);
+        if (robbed.flatMap(tests).length !== 1) f.push('the robber\'s picking tested other than once as it began (its tools): ' + JSON.stringify(robbed.flatMap(tests)));
+        if (!tests(w2).length) f.push('the robber\'s picking not tested at its end, a minute on');
+        if (robbed.some(t => dq0Ev(t, 'E_TASK', { te: 'TE_ROBBED' }).length)) f.push('robbed of the pennies before its picking was done');
+        const inv = T.of('i').after, box = inv && inv.items.find(i => i.name === 'case');
+        if (!box || (box.shut & 2)) f.push('the case not unlocked by the robber\'s picking: ' + JSON.stringify(box));
+        if (!inv || inv.items.some(i => i.name === 'pennies' && i.where === 'IW_ITEM' && box && i.x === box.n)) f.push('the pennies not taken from the case at its picking\'s end');
+        if (f.length) f.push(s.slice(s.indexOf('> take the case'), s.indexOf('> take the case') + 2500));
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      // (The character's robbery reaching through a lock as a robber's does: one-path.md 5's divergence 5, one7, 2026-11-28)
+      name: 'dq0pcroblock', meaning: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's character robbing a denizen reaches through a lock as a robber does (one7's, 2026-11-28: the one-path rewrite's step 3, the lid deed, one-path.md 5's divergence 5, got_at's lock left shut before; WORLD-MODEL.md's Ti2, a lock picked on the way the robber's long task, its slot's): at seed 1 (dq0parlid's bandits, case and lockpicks) the pennies put in the case, closed; a bandit put beside the character, senseless, the case its own (carried, not held), locked (its record's shut poked), its picking rigged to pass: 'rob the bandit' sets the character to picking the case's lock with its own lockpicks (its long task: the lidpick row, a minute, the referee's P_PICKLOCK as it begins and at its end), and a minute on goes on with the robbery: the pennies the character's again, the case left unlocked on the bandit",
+      init: 't_rc', cycles: 2600e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'echo hour 128 >> /ram/s.sc',
+        "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k case,lockpicks -S /ram/s.sc',
+        'drop the case', 'put the pennies in the case', 'close the case', 'wait', 'rob the bandit', 'wait 2 minutes', 'i', 'quit', 'echo $status'] })) },
+      start(m) {
+        dq0Scene(m, [{ g: 1, line: 'wait', n: 1, name: 'bandit', beside: 'face', senseless: 6000, rig: [{ kind: 'TEST', a: 'P_PICKLOCK', grade: 'pass' }] },
+          { g: 1, line: 'wait', n: 1, call: (h, L, K, at, named) => {   // (The case the bandit's own, carried, locked)
+            const per = Math.floor(0x2000 / L.itemSize), k = [...Array(L.nactors).keys()].find(j => h[at(j) + L.aState] && named(j) === 'bandit');
+            const did = k === undefined ? 0 : h[at(k) + L.aDid] | h[at(k) + L.aDid + 1] << 8;
+            for (let i = 1; did && i < L.nitems; i++) {
+              const b = m.dq0.bank(L.item0 + Math.floor(i / per)), q = (i % per) * L.itemSize;
+              if (b && b[q + L.iKind] === K.KI_CASE) { b[q + L.iWhere] = K.IW_DEN; b[q + L.iOwner] = did & 255; b[q + L.iHide] = did >> 8; b[q + L.iFlags] &= ~6; b[q + L.iShut] = 1 | 2 | 4; m.boxed = i; break; }
+            }
+          } }]);
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const T = dq0Turns(m), f = [], s = dq0Prose(out), A = dq0Acts(), { K } = m.dq0.layout();
+        if (!m.boxed) return ['the case not made the bandit\'s'];
+        const rb = T.of('rob the bandit'), w2 = T.of('wait 2 minutes');
+        if (!/You set to picking/.test(s)) f.push('the character never set to picking the case\'s lock');
+        const mine = t => t.replies.filter(q => q.kind === K.RS_TEST && q.a === A.lidpick.p && q.actor === 0);
+        const both = [...mine(rb), ...mine(w2)];
+        if (both.length !== 2) f.push('the character\'s picking not asked of the referee as it began and at its end: ' + JSON.stringify(both));
+        if (rb.at && rb.after && rb.after.now - rb.at.now < A.lidpick.t) f.push('its robbery not its picking\'s minute more: ' + (rb.after.now - rb.at.now) + ' tenths');
+        if (!dq0Ev(T.and(rb), 'E_NOISE', { a: A.lidpick.loud, b: A.lidpick.nz }).length) f.push('its picking made no noise by its row');
+        const inv = T.of('i').after, box = inv && inv.items.find(i => i.n === m.boxed), pen = inv && inv.items.find(i => i.name === 'pennies');
+        if (!box || (box.shut & 2)) f.push('the case not unlocked: ' + JSON.stringify(box));
+        if (!pen || !dq0Carried(inv).includes(pen)) f.push('the pennies not the character\'s again: ' + JSON.stringify(pen));
+        if (f.length) f.push(s.slice(s.indexOf('> rob the bandit'), s.indexOf('> rob the bandit') + 2000));
         return f;
       },
       sdcard: true

@@ -337,7 +337,8 @@ extern unsigned char kit_s;
 ** test made then (wport.c's den_portal, its intent's t 1), a battering's next blow; its mind posted it again before.
 ** As one falls due (t_end, dq0w.c's den_due), at the turns pace before the minds' turn at that clock (turns_run's);
 ** the soonest of those left then (t_end, t_live).  A spell of digging's end (DT_DIG) the same: its feet reckoned, wdig.c's
-** (its mind posted it again before: OPEN.md's OP3, one2's) */
+** (its mind posted it again before: OPEN.md's OP3, one2's).  A lock's timed work on a robbery's way (DT_LID, one7's) its
+** robbery again */
 void s_den_tasks (void)
 {
     struct msg e;
@@ -361,6 +362,12 @@ void s_den_tasks (void)
                                                 **   left due, the next pass's) */
                 den_dig (&e);
             }
+            continue;
+        }
+        if (v == DT_LID) {                      /* (A lock's timed work on a robbery's way, its end: the robbery again,
+                                                **   wthings.c's rob_on) */
+            HUB->dtask[k].verb = 0;
+            rob_on (k + 1, HUB->dtask[k].at);
             continue;
         }
         BD_GET (k);

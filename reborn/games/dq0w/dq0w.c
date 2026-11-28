@@ -4580,6 +4580,7 @@ unsigned char searched (void);
 #define LW_TRACE        0xFF                    /* (act.work's, what's to be done at its end: PA_*, LW_TRACE, LW_HIDE,
                                                 **   LW_REACH; 0 none) */
 #define LW_HIDE         0xFD                    /* (Hiding oneself: part hide_self's) */
+#define LW_LID          0xFB                    /* (A lock's timed work on the character's robbery's way: lid_begun's) */
 static unsigned char bat_hb, bat_f;             /* (A battering's carry, the character's slot's, as an actor's is its dtask's:
                                                 **   the striker's worst hurt; its E_OUT, E_STOPPED (their high byte's),
                                                 **   BAT_MARKED a mark made: s_batter_on's, the one door deed's) */
@@ -4607,6 +4608,20 @@ static void __fastcall__ begun (unsigned char k, unsigned char what)
     act.cut = 0;
     evb = what;
     event (E_TASK, 0, E_TASK_W1 (TE_BEGUN, k));
+}
+
+/* A lock's timed work on the character's robbery's way (wfight.c's pry_begun: the lid deed's wk.task, lt, its time t,
+** its noise made) begun as its long task, its slot's (Ti2, one system for every actor: a robber's its dtask, DT_LID):
+** done as its time's up (work_done's LW_LID: its robbery of body bd again, its first lock's test made then), broken
+** off by a blow (act.cut, B3).  how its robbery's (PR_QUIET a filch); body bd the one it robs (one7's, 2026-11-28) */
+void __fastcall__ s_lid_begun (unsigned char lt, unsigned t, unsigned char how)
+{
+    busy (t);
+    act.work = LW_LID;
+    act_plan (AK_WORK);
+    lw_x = bk;
+    lw_y = (how & PR_QUIET) | (lt == LT_FORCE ? PR_FORCED : PR_PICKED);
+    begun (lt, 0);
 }
 
 /* What a thing swung does (rshouse.h's HOUSE_SWING, the house's: part door_work's own) */
@@ -4822,6 +4837,11 @@ unsigned char s_work_done (void)
     HUB->pc_task.kind = LT_NONE;
     if (w == LW_HIDE) {
         hid_op (HO_DONE);                       /* (Hidden: part hide_self's) */
+        return 0;
+    }
+    if (w == LW_LID) {
+        rob_on (0x80 | (unsigned char) lw_x, (unsigned char) lw_y);   /* (A lock's work on its robbery's way done: its
+                                                **   robbery again, wthings.c's) */
         return 0;
     }
     if (w == LW_TRACE) {
@@ -7081,7 +7101,11 @@ void __fastcall__ s_intent_few (struct msg* m)
     switch (m->kind) {
     case I_WAIT:                                /* (w1 tenths, or minutes, WA_MIN's: a long wait's, a sleep's) */
         t = I_WAIT_HOW (*m) & WA_MIN ? (unsigned long) I_WAIT_TENTHS (*m) * 600 : I_WAIT_TENTHS (*m) ? I_WAIT_TENTHS (*m) : HUB->round;
-        spend (0, t);
+        if (HUB->pc_ready <= HUB->now + t) {
+            spend (0, t);                       /* (Not one within a timed work the world's begun meanwhile, the longer:
+                                                **   a lock picked on its robbery's way, lid_begun's, as a sway's round's
+                                                **   wait comes after it, one7's) */
+        }
         if (I_WAIT_HOW (*m) & (WA_TREAD | WA_DIVE)) {
             swim_still (I_WAIT_HOW (*m) & WA_DIVE);   /* (Treading water, a dive: part water's, 2026-11-10) */
             hub_map (0);
