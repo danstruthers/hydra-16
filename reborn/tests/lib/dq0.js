@@ -1188,10 +1188,14 @@ function anyWords(s, line, lim) {
   for (let stir = 0; ; ) {                       // (A stir's list after its news: news too; one first, the answer's.
     while (j < lim && s[j] === ' ') j++;          //   After a sound's words no list: "You hear .... (E) a body,
     if (j >= lim) return -1;                      //   ahead" around's own, speed11's, 2026-11-22)
+    if (line && s.startsWith('> ' + line, j)) {   // (The line's echo after news told as it was entered, its typing row
+      j += line.length + 2;                       //   drawn again after the news: "You hear a squeak behind you.> c > c
+      continue;                                   //   You've ...", the news in a real quiet as its key came, fix5's)
+    }
     const rest = s.slice(j, lim), sound = /^You hear (?!nothing)/.test(rest);
     if (!sound && !/^(?:Something stirs|Nothing stirs in sight)/.test(rest) && (!stir || !/^(?:\(|[^.!?]* gone from sight[.!?])/.test(rest))) return j;
     stir = !sound;
-    const e = /[.!?](?= |$)/.exec(rest);
+    const e = /[.!?](?= |>|$)/.exec(rest);        // (A sentence's end before the typing row's "> " too: no space between)
     if (!e) return -1;
     j += e.index + 1;
   }
