@@ -2583,3 +2583,10 @@ After OPEN.md was triaged against WORLD-MODEL.md (docs2), the user answered its 
   with stages 1, 2 and 4 built, the fight's next round after "wait" still reached 104% of D17 at one lag of eight.
   The user chose "Step 3 first, A1 as planned": the rewrite's steps 3 to 11, then A1 (game code in the paged ROM)
   and stage 3, the slow round a known exception till then.
+
+## A closed container on a take or a put (2026-11-28)
+
+- **A take from a closed container, or a put into one, opens it, takes or puts, and closes it again** (one7's
+  question, built/2026-11-28-one7.md 11). The user: "if you try to take something from a closed container, the game
+  should open the container (if possible), take the item, if available, and then close the container", and "The same
+  should happen when putting something into a close container." It reverses one7's rule (no take through a closed lid).

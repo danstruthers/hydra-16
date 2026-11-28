@@ -95,6 +95,7 @@ The numbers in brackets are lines of DECISIONS.md, where the user's own words ar
   - What a mind chooses comes from its nature and its knowledge (2313, 2515).
   - What it can do, and how the world answers, are the same as for the character (P2).
   - Every ability built is offered to the minds.
+- **Ac5. A closed container is opened on the way and closed after** (2589), for a take from it and a put into it, every actor's: the lid opened if it can be (not locked, or locked and its key carried: a key opens its own lock, no test), the thing taken or put if it's there or fits, then the lid closed again, its lock turned again if its key was turned (left as found). Picking or forcing a lock is its own deed, never done on a take's or a put's way; locked with no key, the take or put is refused before any time is spent. Each part costs its own row's time.
 
 ## 7. Telling
 
