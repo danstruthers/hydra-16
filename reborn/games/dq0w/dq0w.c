@@ -297,9 +297,11 @@ static unsigned char fheld;                     /* (The enemies the player stopp
 static unsigned char pseen;                     /* (The denizens seen as it began, and since) */
 unsigned char pc_tired;                         /* (Strenuous work done tired it a level more: asked, the main loop's,
                                                 **   TE_ASK_TIRED; or TE_ASK_SHORT, a battering's) */
+unsigned char tbeg;                             /* (Long tasks begun, counted: turn_held's, the turns pace's) */
 static void __fastcall__ task (unsigned char kind, unsigned len)
 {
     pseen = seen_now ();
+    ++tbeg;
     HUB->pc_task.kind = kind;
     HUB->pc_task.asking = 0;
     HUB->pc_task.len = len;
@@ -7570,9 +7572,10 @@ unsigned char s_ui_behind (void)
 /* A turn of the long task (the character busy at one: a fight, a wait, a timed work; ONE-PATH's Ti4, the user's
 ** 2026-11-25: at the turns pace nothing the player sees depends on how fast they type): the clock not moved on past
 ** it while the UI may yet be given a line that breaks it off, typed at what it's told (a stop, a drink of the antidote
-** as the venom's told): something told since the last (the world's events, the denizens'), or keys on a line (the
-** hub's ui_keys, odd), and not TURN_QUIET of quiet since (less than the tests' wait for a prompt, acia.js's
-** PROMPT_QUIET, 300,000 cycles: a hold no line's prompt) (no more told, no key, the line held or entered); then on.
+** as the venom's told): something told since the last (the world's events, the denizens', a long task begun), or keys
+** on a line (the hub's ui_keys, odd), and not TURN_QUIET of quiet since (less than the tests' wait for a prompt,
+** acia.js's PROMPT_QUIET, 300,000 cycles: a hold no line's prompt) (no more told, no key, the line held or entered);
+** then on.
 ** So a line typed as a long task goes is taken at the turn after what it was typed at, whatever the CPU's timing (the
 ** round the world was in as its keys came before: even4's 11.2, OPEN.md's Ti4; the one-path plan's step 2).  1 as it
 ** holds (a tick's sleep, the UI rung) */
@@ -7580,12 +7583,19 @@ unsigned char s_ui_behind (void)
                                                 **   the line's rate, a player's first key at them, the UI's nap) */
 static unsigned char turn_held (void)
 {
-    static unsigned char ge, gd, gk;
+    static unsigned char ge, gd, gk, gb;
     static unsigned gt;
 
     hub_map (0);
-    if (ge != (unsigned char) HUB->eq_head || gd != (unsigned char) HUB->dq_head || gk != HUB->ui_keys || (gk & 1)) {
-        ge = HUB->eq_head;                      /* (Something new: its quiet from now) */
+    if (ge != (unsigned char) HUB->eq_head || gd != (unsigned char) HUB->dq_head || gk != HUB->ui_keys || (gk & 1) ||
+        gb != tbeg) {
+        ge = HUB->eq_head;                      /* (Something new: its quiet from now.  A long task begun is news too,
+                                                **   its first words the UI's from the things' reply (a timed work's:
+                                                **   no event told): its first slice not moved on at once, before the
+                                                **   UI has said them and a stop typed at them has come, dq0stopwords's
+                                                **   sharpening stopped turns later at one lag than at another,
+                                                **   fix5's, Ti4) */
+        gb = tbeg;
         gd = HUB->dq_head;
         gk = HUB->ui_keys;
         gt = hy_ticks () | 1;
