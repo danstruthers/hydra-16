@@ -155,7 +155,9 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   answer's parts their own swap area, news told in a real quiet. Stages 1, 2 and 4 are built (rt1, rt2,
   built/2026-11-27-rt1.md). Stage 3 waits for A1, after the rewrite's steps 3 to 11 (the user's, 2026-11-27):
   dq0fightcmd's "wait" is past D17 at one lag of eight till then. rt2's open questions (its 11.11) are the
-  engineer's: dq0stopwords' turns-pace race at 37 bytes, and dq0trade's stir saying "A bandit" for the named Bob.
+  engineer's. fix5 (built/2026-11-27-fix5.md) fixed dq0stopwords' turns-pace race and dq0trade's lost name. Open from
+  it: the world's turn loop copies part lockstep back after every denizen's turn (1.65M of a 66M-cycle rest, for the
+  rewrite), and dq0askheld's "Your is burning low." leaves out the light's name (as at 18a166b1).
 
 ## On hold: the between-dungeons work
 
