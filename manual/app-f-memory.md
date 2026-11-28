@@ -20,8 +20,8 @@ registers of each chip. Chapter 7 explains how it all fits together.
 
 | Addresses | What's there |
 |---|---|
-| $00 | The RAM bank register (written: chooses the bank at $8000; read: the bank chosen) |
-| $01 | The ROM bank register (the same, for $A000) |
+| $00 | The RAM bank register. Writing it chooses the bank at $8000; reading it gives the bank chosen |
+| $01 | The ROM bank register: the same, for $A000 |
 | $02-$21 | r0 to r15: the call registers, 2 bytes each, low byte first |
 | $22-$7F | The program's zero page (94 bytes) |
 | $80-$FF | HydraOS's zero page for the task |
@@ -39,15 +39,16 @@ A task's RAM bank register takes a bank number from $00 to $FF:
 | $m0-$mF | The task's own 16 banks on RAM module *m* (0 to 14) of the memory cards: 128K for each task on each module |
 | $F0-$FF | 16 of the shared RAM's 256 banks (2 MB), chosen by U: bank $Fn is shared bank U × 16 + *n* |
 
-So with three RAM modules (modules 0, 1 and 2), a task has banks $00-$2F: 48 banks, 384K. Programs ask HydraOS for
-banks with `BANKS_ALLOC` (and for shared ones, through **segments**, with `SEG_CREATE`), rather than taking them.
+So with three RAM modules (modules 0, 1 and 2), a task has banks $00-$2F, which is 48 banks or 384K. A program
+doesn't just take banks. It asks HydraOS for them with `BANKS_ALLOC`. For shared banks it asks for a **segment**,
+with `SEG_CREATE`.
 
 ## F.4 The paged ROM
 
-The ROM bank register chooses one of 256 banks of 16K: 4 MB in eight sockets, U30 to U37, of 512K (32 banks) each.
-HydraOS's three chips (in U31, U32 and U34, section 4.4) hold its modules (the drivers, the shells, the languages,
-the libraries) and then the ROM disk. A big module has banks of its own; a small one shares a bank with others, each
-in its own part of it. `mods` lists the modules and their banks (Chapter 11).
+The ROM bank register chooses one of 256 banks of 16K. That's 4 MB, in eight sockets, U30 to U37, of 512K (32 banks)
+each. HydraOS comes on three chips, in U31, U32 and U34 (section 4.4). They hold its modules, which are the drivers,
+the shells, the languages and the libraries, and then the ROM disk. A big module has banks of its own. A small one
+shares a bank with others, each in its own part of it. `mods` lists the modules and their banks (Chapter 11).
 
 ## F.5 The I/O ports
 
@@ -96,8 +97,8 @@ The ACIA's clock on this board is 1.790 MHz, so every speed is 2.9% slow (sectio
 | $FF40 | Write: chooses one of the chip's registers |
 | $FF41 | Write: the chosen register; read: the status (bit 7: busy; bits 0 and 1: the timers) |
 
-**The Vera X** (slot 0, ports 2 and 3): the VERA's 32 registers, $FF20 + 0 to $FF20 + $1F, in the same order as
-on the Commander X16 (where they're at $9F20), so the X16's documentation describes them:
+**The Vera X** (slot 0, ports 2 and 3) has the VERA's 32 registers, from $FF20 + 0 to $FF20 + $1F. They're in the
+same order as on the Commander X16, where they're at $9F20, so the X16's documentation describes them:
 
 | Address | Register | Address | Register |
 |---|---|---|---|
@@ -108,7 +109,7 @@ on the Commander X16 (where they're at $9F20), so the X16's documentation descri
 | $FF28 | IRQLINE_L, SCANLINE_L | $FF3D | AUDIO_DATA |
 | $FF29-$FF2C | DC_VIDEO ... (chosen by CTRL's DCSEL) | $FF3E, $FF3F | SPI_DATA, SPI_CTRL: the SD card |
 
-The Vera X's keyboard and mouse controller isn't on these ports: it's on the I²C bus, at address $42 (section 16.9).
+The Vera X's keyboard and mouse controller isn't on these ports. It's on the I²C bus, at address $42 (section 16.9).
 
 **The Hydra's registers:**
 
@@ -123,8 +124,8 @@ They can be written and read back. Only HydraOS writes them.
 
 ## F.6 The interrupt lines
 
-The lines go to the priority encoder (U17, U18): when several are active, the lowest number wins. The vector RAM
-(IC5 to IC8) holds a handler's address for each line, which the 65C02 reads at $FFFE. Each slot has two interrupt
+The lines go to the priority encoder (U17, U18). When several are active, the lowest number wins. The vector RAM
+(IC5 to IC8) holds the address of a handler for each line, and the 65C02 reads it at $FFFE. Each slot has two interrupt
 lines of its own, IRQ A (its pin 55) and IRQ B (its pin 53), which a card pulls low to ask for attention.
 
 | Line | Its interrupt | Line | Its interrupt |
@@ -151,8 +152,10 @@ same places, so the kernel can switch pages and carry on:
 | $FDFF | The page's number (the power-on test reads it to check the W lines) |
 | $FFFA-$FFFD | The NMI and reset vectors, on every page |
 
-Page 0 has the kernel's core, page 1 its tasks and memory, page 2 its files (and `ERRSTR`, with the error
-messages' texts), page 3 its namespaces, page 4 the power-on test, and page 5 the bank programs: the loader with
-which `RUN` and `BANK_LOAD` read one into a task's RAM banks. In the paged ROM, a module's (or library's) header is
-its first 48 bytes: at $A000 in its first bank, or, for a small module that shares a bank, at $A000 plus 256 times
-its **page** (`mods` shows bank 4, page $33, as `4+33`: its header is at $D300).
+Page 0 has the kernel's core, page 1 its tasks and memory, page 2 its files, and page 3 its namespaces. Page 2 also
+has `ERRSTR`, with the texts of the error messages. Page 4 has the power-on test. Page 5 has the loader for bank
+programs, which `RUN` and `BANK_LOAD` use to read one into a task's RAM banks.
+
+In the paged ROM, the header of a module or a library is its first 48 bytes. It's at $A000 in the module's first
+bank. A small module that shares a bank has its header at $A000 plus 256 times its **page**. For example, `mods`
+shows bank 4, page $33, as `4+33`, and that module's header is at $D300.
