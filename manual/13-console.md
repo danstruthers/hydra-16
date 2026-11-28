@@ -1,25 +1,25 @@
 # Chapter 13. The Console and the Terminal
 
-The **console** is how you and your programs talk: your keys in, and text out to your screen. Its driver, `cons`,
-looks after the serial port and the console's windows (Chapter 10), and serves `/pc` too. This chapter describes all
-of its files, and the **escape sequences** that programs use to move the cursor, clear the screen and change
-colours.
+The **console** is how you and your programs talk to each other. Your keys go in, and text comes out to your
+screen. The console's driver, `cons`, looks after the serial port and the console's windows (Chapter 10), and it
+serves `/pc` too. This chapter describes all of its files. It also describes the **escape sequences** that programs
+use to move the cursor, clear the screen and change colours.
 
 > **IN THIS CHAPTER:** You'll learn the console's files, how a program reads lines or single keys, the escape
 > sequences that move the cursor and set colours, the serial port's settings, and `/pc`. **You need:** Chapter 12. The
-> examples are single lines of rc and HyForth that you can type just as they are: you don't need to know either
-> language yet.
+> examples are single lines of rc and HyForth. You can type them just as they are, without knowing either language
+> yet.
 
 ## 13.1 The console's files
 
-`cons` is device `#c`. Each window has its own set of files (window *n*'s are `#c`*n*), and a shell finds its own
-window's at `/dev`. A few files are the whole console's, the same in every window.
+`cons` is device `#c`. Each window has its own set of files, and window *n*'s files are `#c`*n*. A shell finds its
+own window's files at `/dev`. A few files belong to the whole console, and are the same in every window.
 
 | File | Whose | What it is |
 |---|---|---|
 | `cons` | The window's | Read: your typing. Write: text for the window's screen |
 | `consctl` | The window's | The window's settings: raw mode, keys, where it's shown (section 13.4) |
-| `wctl` | The window's | The windows: new ones, layouts, the chrome, the keys (section 13.5) |
+| `wctl` | The window's | Commands for the windows: new ones, layouts, the chrome and the keys (section 13.5) |
 | `label` | The window's | The window's name |
 | `text` | The window's | The window's scrollback and screen, as text |
 | `kbdin` | The window's | Bytes written here are typed into the window |
@@ -31,32 +31,33 @@ window's at `/dev`. A few files are the whole console's, the same in every windo
 
 ## 13.2 Reading lines
 
-Normally, the console is in **cooked mode**: a program that reads `cons` gets a whole line at a time, after you've
+Normally, the console is in **cooked mode**. A program that reads `cons` gets a whole line at a time, after you've
 typed it and pressed <kbd>RETURN</kbd>. Until then, the console itself lets you edit the line, with the keys in
-section 6.3, and keeps the last four lines you typed for <kbd>↑</kbd> and <kbd>↓</kbd> to bring back. A line can be
-up to 127 characters long; a line longer than the window is wide goes on to the next rows.
+section 6.3. It keeps the last four lines you typed, and <kbd>↑</kbd> and <kbd>↓</kbd> bring them back. A line can
+be up to 127 characters long. If it's longer than the window is wide, it goes on to the next rows.
 
-<kbd>CTRL</kbd>-<kbd>D</kbd>, typed at the start of a line, is the **end of the input**: the program's read gets
-nothing, which tells it there's no more. `cat`, typed alone, copies what you type to the screen until you press
-<kbd>CTRL</kbd>-<kbd>D</kbd>.
+Pressing <kbd>CTRL</kbd>-<kbd>D</kbd> at the start of a line marks the **end of the input**. The program's read gets
+nothing, which tells it there's no more. For example, `cat` typed on its own copies what you type to the screen,
+until you press <kbd>CTRL</kbd>-<kbd>D</kbd>.
 
-You don't have to wait for a prompt before you type. The console keeps the keys that come while a program is busy
-(about 300 of them from a terminal, 60 from the Vera X's keyboard), and hands them over when the program next
-reads: so you can type the next command while one is still running, or paste a whole program from your PC. When
-it's holding about half of what it can, it asks the terminal to wait (section 13.6), so a paste of any length
-arrives whole, as long as your terminal's flow control is set to XON/XOFF (section 5.2).
+You don't have to wait for a prompt before you type. The console keeps the keys that come while a program is busy,
+and hands them over when the program next reads. It can keep about 300 keys from a terminal, or 60 from the Vera
+X's keyboard. So you can type the next command while one is still running, or paste a whole program from your PC.
+When the console is holding about half of what it can, it asks the terminal to wait (section 13.6). So a paste of
+any length arrives whole, as long as your terminal's flow control is set to XON/XOFF (section 5.2).
 
 ## 13.3 Raw mode and keys
 
 A program like the screen editor needs each key as it's pressed, without waiting for <kbd>RETURN</kbd>. It writes
-`rawon` to `consctl`, and the console goes into **raw mode**: each read gets the keys typed so far, as they are, and
-the console doesn't show them (the program does that itself). Raw mode lasts until the program writes `rawoff`, or
-closes `consctl`: so when the program ends, the console goes back to cooked mode by itself.
+`rawon` to `consctl`, and the console goes into **raw mode**. In raw mode, each read gets the keys typed so far,
+just as they are. The console doesn't show them on the screen. The program does that itself. Raw mode lasts until
+the program writes `rawoff`, or closes `consctl`. So when the program ends, the console goes back to cooked mode by
+itself.
 
-In raw mode, the keys that send more than one byte, like the arrows, can come in two ways, which the program chooses
-with `consctl`'s `keys` command:
+Some keys, like the arrows, send more than one byte. In raw mode they can come in two ways, and the program chooses
+which with `consctl`'s `keys` command:
 
-* `keys hydra` (the usual): each key is **one byte**. The ordinary keys are their characters, and the special
+* `keys hydra` is the usual way. Each key is **one byte**. The ordinary keys are their characters, and the special
   keys are these codes:
 
 | Code | Key | Code | Key | Code | Key |
@@ -69,38 +70,38 @@ with `consctl`'s `keys` command:
 | $85 | <kbd>END</kbd> | $8C | <kbd>F3</kbd> | $93 | <kbd>F10</kbd> |
 | $86 | <kbd>INSERT</kbd> | $8D | <kbd>F4</kbd> | $94, $95 | <kbd>F11</kbd>, <kbd>F12</kbd> |
 
-  And three more that aren't keys: $96 means the window has changed size (read `consctl` for the new size); $97
-  means you've moved to another window of the program's group, and the next byte is its number; and $98 comes
-  before a key typed with <kbd>SHIFT</kbd>, <kbd>ALT</kbd> or <kbd>CTRL</kbd> held down, if the program asked for
-  them with `keys mods`: the next byte says which (1 <kbd>SHIFT</kbd>, 2 <kbd>ALT</kbd>, 4 <kbd>CTRL</kbd>, added
-  together), and then comes the key.
+  Three more codes aren't keys. $96 means the window has changed size, and you can read `consctl` for the new
+  size. $97 means you've moved to another window of the program's group, and the next byte is that window's
+  number. $98 comes before a key typed with <kbd>SHIFT</kbd>, <kbd>ALT</kbd> or <kbd>CTRL</kbd> held down, if the
+  program asked for that with `keys mods`. The next byte says which were held: 1 for <kbd>SHIFT</kbd>, 2 for
+  <kbd>ALT</kbd> and 4 for <kbd>CTRL</kbd>, added together. Then comes the key.
 
-* `keys vt`: each key comes as the bytes a VT100 terminal would send: <kbd>↑</kbd> is <kbd>ESC</kbd> `[A`, for
-  example. This is for programs written for other terminals.
+* With `keys vt`, each key comes as the bytes a VT100 terminal would send. For example, <kbd>↑</kbd> is
+  <kbd>ESC</kbd> `[A`. This is for programs written for other terminals.
 
-An <kbd>ESC</kbd> key on its own reaches the program a tenth of a second after it's pressed, once the console is
-sure it isn't the start of a longer sequence.
+When you press <kbd>ESC</kbd> on its own, the program gets it a tenth of a second later. The console waits that long
+to be sure it isn't the start of a longer sequence.
 
 ## 13.4 consctl: the window's settings
 
 | Command | What it does |
 |---|---|
-| `rawon` | Raw mode: each key as it comes (section 13.3) |
+| `rawon` | Raw mode: the program gets each key as it comes (section 13.3) |
 | `rawoff` | Cooked mode: a line at a time |
-| `keys hydra` | Raw mode's special keys as one byte each |
-| `keys vt` | Raw mode's special keys as a VT100 sends them |
-| `keys mods` | As `keys hydra`, and the keys typed with <kbd>SHIFT</kbd>, <kbd>ALT</kbd> or <kbd>CTRL</kbd> marked |
-| `scroll smooth` | On the serial port, every byte the window's programs write is sent, and they wait for it |
-| `scroll jump` | On the serial port, the programs don't wait: the terminal shows the screen as it is, skipping what it missed |
-| `group` | <kbd>CTRL</kbd>-<kbd>C</kbd> in this window goes to the writer's note group (the shell's profile does this) |
+| `keys hydra` | In raw mode, send each special key as one byte |
+| `keys vt` | In raw mode, send the special keys as a VT100 does |
+| `keys mods` | As `keys hydra`, but also mark the keys typed with <kbd>SHIFT</kbd>, <kbd>ALT</kbd> or <kbd>CTRL</kbd> held down |
+| `scroll smooth` | On the serial port, send every byte the window's programs write. The programs wait for it to be sent |
+| `scroll jump` | On the serial port, don't make the programs wait. The terminal shows the screen as it is now, and skips what it missed |
+| `group` | Send this window's <kbd>CTRL</kbd>-<kbd>C</kbd> to the note group of the program that writes `group`. The shell's profile does this |
 | `serial` | Show the windows on the serial terminal |
 | `screen` | Show the windows on the Vera X's screen |
 | `both` | Show the windows on both |
-| `seats` | Both terminals, each a **seat** of its own: its own window shown, and its own keys (Chapter 16) |
+| `seats` | Use both terminals, each as a **seat** of its own, with its own window and its own keys (Chapter 16) |
 | `terminal size` *c r* | Tell the console the serial terminal's size: *c* columns, *r* rows |
-| `terminal size` | Ask the serial terminal its size (with the sequence <kbd>ESC</kbd> `[18t`) |
-| `wake` *n* | Release semaphore *n* when keys come: a program asleep on it (`SEM_WAIT`) wakes at the key, without looking for keys every so often |
-| `wake off` | Stop it (it stops too when the last fd on `consctl` closes, as raw mode does) |
+| `terminal size` | Ask the serial terminal its size, with the sequence <kbd>ESC</kbd> `[18t` |
+| `wake` *n* | Release semaphore *n* when keys come. A program asleep on it with `SEM_WAIT` wakes when a key comes, so it needn't keep looking for keys |
+| `wake off` | Stop releasing it. This also stops when the last file descriptor on `consctl` closes, as raw mode does |
 
 Reading `consctl` shows the window's settings, its number and its size:
 
@@ -115,60 +116,56 @@ size 80 24
 terminal serial
 ```
 
-The console starts with an 80 by 24 terminal, and asks the terminal for its real size. Terminals that answer
-(xterm, Windows Terminal, the PC tool) get windows that fit; the PC tool tells the Hydra each time you resize its
-window, too. A window is never more than 127 columns by 64 rows.
+The console starts by assuming an 80 by 24 terminal, and asks the terminal for its real size. Terminals that
+answer, like xterm, Windows Terminal and the PC tool, get windows that fit. The PC tool also tells the Hydra each
+time you resize its window. A window is never more than 127 columns by 64 rows.
 
 ## 13.5 wctl: the windows
 
 | Command | What it does |
 |---|---|
-| `new` | Make a window in the writer's group; a read of the same file then gives its number |
+| `new` | Make a window in the writer's group. Reading the same file then gives its number |
 | `new group` | Make a window in a new group |
 | `current` *n* | Show window *n* |
-| `layout tabs` \| `rows` \| `columns` \| `grid` | The group's windows one at a time, or tiled (section 10.4) |
+| `layout tabs` \| `rows` \| `columns` \| `grid` | Show the group's windows one at a time, or tiled (section 10.4) |
 | `float` *x y c r* | Show the window as a pop-up box, *c* by *r*, at column *x*, row *y* |
 | `float` *c r* | The same, in the middle of the screen |
 | `float off` | The window isn't a pop-up any more |
-| `bar top` \| `bottom` \| `off` | Where the bar is (or none) |
+| `bar top` \| `bottom` \| `off` | Put the bar at the top or the bottom, or turn it off |
 | `bar` *format* | What the bar shows (section 10.7) |
 | `header` *format*, `footer` *format* | What the window's header and footer show |
-| `header on` \| `off`, `footer on` \| `off` | The window's header and footer on or off |
-| `chrome screen` \| `serial` \| `both on` \| `off` [`bar`] [`header`] [`footer`] | The chrome on or off, on a terminal (all of it, or the parts named) |
+| `header on` \| `off`, `footer on` \| `off` | Turn the window's header or footer on or off |
+| `chrome screen` \| `serial` \| `both on` \| `off` [`bar`] [`header`] [`footer`] | Turn the chrome on or off on a terminal: all of it, or just the parts named |
 | `default header` *format*, `default footer` *format*, `default chrome ...` | The same, for new windows |
-| `status` *text* | The window's status line (the footer's `%s`) |
+| `status` *text* | Set the window's status line, which is the footer's `%s` |
 | `monitor on` \| `off` | Mark the window with `+` in the bar's list when it's written to while it isn't shown |
 | `history` *n* | Keep *n* more rows of scrollback (64 at a time, up to 128) |
-| `key prefix` *key* | Change the window key from <kbd>CTRL</kbd>-<kbd>]</kbd> to another control key, written `ctrl-X` or `^X` (not <kbd>CTRL</kbd>-<kbd>C</kbd>, <kbd>CTRL</kbd>-<kbd>\\</kbd>, <kbd>ESC</kbd>, <kbd>RETURN</kbd> or <kbd>CTRL</kbd>-<kbd>J</kbd>) |
+| `key prefix` *key* | Change the window key from <kbd>CTRL</kbd>-<kbd>]</kbd> to another control key, written `ctrl-X` or `^X`. It can't be <kbd>CTRL</kbd>-<kbd>C</kbd>, <kbd>CTRL</kbd>-<kbd>\\</kbd>, <kbd>ESC</kbd>, <kbd>RETURN</kbd> or <kbd>CTRL</kbd>-<kbd>J</kbd> |
 | `key` *key action* | What a key after the window key does (below) |
 
-The **actions** a key can have are `next`, `previous` (the group's windows), `next-group`, `previous-group`, `new`
-(a group), `list`, `hold`, `close`, `paste`, `scrollback`, `split`, `vsplit`, `zoom`, `help` and `none`. The key
-is a character, `ctrl-X`, `tab` or `shift-tab`; and `key ctrl-tab` *action*, `key ctrl-shift-tab` *action* and
-`key shift-pgup` *action* set the keys that work without the window key. For example, to make
-<kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>K</kbd> close a group:
+A key can have one of these **actions**: `next` and `previous` (for the group's windows), `next-group`,
+`previous-group`, `new` (a new group), `list`, `hold`, `close`, `paste`, `scrollback`, `split`, `vsplit`, `zoom`,
+`help` and `none`. You write the key as a character, `ctrl-X`, `tab` or `shift-tab`. Three more keys work without
+the window key, and `key ctrl-tab` *action*, `key ctrl-shift-tab` *action* and `key shift-pgup` *action* set them.
+For example, this makes <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>K</kbd> close a group:
 
 ```text
 /> echo key k close >/dev/wctl
 ```
 
-Reading `wctl` lists the windows, one a line: each one's number, group, columns and rows, with a `*` after the one
-with the keys (section 10.8).
+Reading `wctl` lists the windows, one on each line. Each line gives a window's number, group, columns and rows. A
+`*` follows the window that has the keys (section 10.8).
 
 ## 13.6 The serial port
 
-The console normally owns the serial port, sending each window's text to your terminal. Two files give programs the
-port itself:
+The console normally owns the serial port, and sends each window's text to your terminal. Two files let programs
+use the port itself:
 
 * `ser` is the serial port, byte by byte, exactly as the bytes come and go. While a program has `ser` open for
-  reading, every byte that arrives is its, even <kbd>CTRL</kbd>-<kbd>C</kbd>, and the windows wait. `xmodem` works
-  this way.
-* `serctl` sets the port's speed and its flow control. Writing a speed changes it at once (so change your
-  terminal's speed too); reading shows both settings, a line each, and then two lines of counts that help when the
-  line is unreliable: `/pc`'s requests and how many had to be asked again (and why), and the serial chip's overruns
-  (a byte came before the last was taken), framing or parity errors (noise, or a speed that doesn't match) and
-  bytes dropped (they came when 255 were already waiting to be read). A byte that arrives with an error is counted
-  and thrown away, not passed on: a damaged byte is no use, and in an overrun one is lost already.
+  reading, every byte that arrives goes to that program, even <kbd>CTRL</kbd>-<kbd>C</kbd>, and the windows wait.
+  `xmodem` works this way.
+* `serctl` sets the port's speed and its flow control. Writing a speed changes it at once, so change your
+  terminal's speed too. Reading `serctl` shows both settings, a line each, and then two lines of counts (below).
 
 | Command | Speed | Really |
 |---|---|---|
@@ -181,13 +178,13 @@ port itself:
 | `b19200` | 19200 baud | 18,644 |
 | `b115200` | 115200 baud | 111,861 |
 
-(The serial chip's clock is a little slower than the speeds' names assume, section 5.5.) The port always sends 8
-data bits, no parity and 1 stop bit.
+The real speeds are a little slower than their names, because the serial chip's clock is a little slower than the
+names assume (section 5.5). The port always sends 8 data bits, no parity and 1 stop bit.
 
 **Flow control** keeps a fast sender from getting ahead of the Hydra. The console can hold about 300 keys that no
-program has read yet. With `x1`, which is how it starts, it sends the terminal an **XOFF** (the byte $13) when 96
-bytes are waiting in its receive buffer, and an **XON** ($11) when a program has read them down to 32. A terminal
-that's set to *XON/XOFF* stops sending between the two, so nothing is lost, however much you paste.
+program has read yet. With `x1`, which is how it starts, the console sends the terminal an **XOFF**, the byte $13,
+when 96 bytes are waiting in its receive buffer. It sends an **XON**, $11, when a program has read them down to 32.
+A terminal that's set to *XON/XOFF* stops sending between the two, so nothing is lost, however much you paste.
 
 | Command | Flow control |
 |---|---|
@@ -202,35 +199,44 @@ pc 0 req, 0 cut short, 0 unanswered, 0 damaged, 0 nak, 0 gone
 line 0 overruns, 0 framing errors, 0 dropped
 ```
 
-Three things to know about it:
+The last two lines are counts that help when the line is unreliable. The `pc` line counts `/pc`'s requests, and
+how many had to be asked again, and why. The line that starts `line` counts the serial chip's troubles. An overrun
+is a byte that came before the last one was taken. A framing error, or a parity error, comes from noise or from a
+speed that doesn't match. A byte is dropped when it comes while 255 are already waiting to be read. A byte that
+arrives with an error is counted and thrown away, not passed on. A damaged byte is no use, and in an overrun a byte
+is lost already.
 
-* **A terminal that isn't set to XON/XOFF** takes no notice (it doesn't show the two bytes either), and then a
-  long paste into a busy program loses its end, after the 300 keys the console can hold. What came first is kept.
+Three things to know about flow control:
+
+* **A terminal that isn't set to XON/XOFF** takes no notice of XOFF and XON, and doesn't show the two bytes
+  either. Then a long paste into a busy program loses its end, after the 300 keys the console can hold. What came
+  first is kept.
 * **A stopped terminal holds everything back**, even <kbd>CTRL</kbd>-<kbd>C</kbd>. So the console never leaves a
-  terminal stopped for more than five seconds: if no program has read anything by then, it sends XON anyway, your
-  <kbd>CTRL</kbd>-<kbd>C</kbd> arrives, and what was pasted behind it may be lost. (The PC tool sends
-  <kbd>CTRL</kbd>-<kbd>C</kbd> at once, stopped or not.)
-* **`xmodem` and `ser`** send and receive every byte as it is, with no XON or XOFF added. Turn your terminal's
-  flow control off for a file transfer if it doesn't do so itself: the file's own $11 and $13 bytes are data.
+  terminal stopped for more than five seconds. If no program has read anything by then, it sends XON anyway. Your
+  <kbd>CTRL</kbd>-<kbd>C</kbd> arrives, but what was pasted behind it may be lost. The PC tool sends
+  <kbd>CTRL</kbd>-<kbd>C</kbd> at once, stopped or not.
+* **`xmodem` and `ser`** send and receive every byte as it is, with no XON or XOFF added. For a file transfer, turn
+  your terminal's flow control off if it doesn't do so itself. The file's own $11 and $13 bytes are data.
 
 > **HOW IT WORKS:** Many computers use two more wires for this, called RTS and CTS, and the Hydra's serial socket
 > has both. But the Hydra's serial chip, the R65C51, turns its own transmitter off whenever it raises RTS to say
-> "wait", so the Hydra could say nothing at all while it held the PC back: not even the echo of your keys. XON
-> and XOFF are ordinary bytes sent on the ordinary wire, and have no such trouble.
+> "wait". So while it held the PC back, the Hydra could say nothing at all, not even the echo of your keys. XON and
+> XOFF are ordinary bytes sent on the ordinary wire, so they have no such trouble.
 
 ## 13.7 The terminal
 
 When a program writes to the console, most bytes are characters to show. But some are **control characters**, and
-some start **escape sequences**: commands to the terminal, to move the cursor, clear the screen, or change colours.
-Each window's screen is kept by the console itself, which understands the commands of the **VT100**, a famous
-terminal of 1978, and the VT102 after it; and each window's commands go on to your terminal program, which
-understands them too.
+some start **escape sequences**. These are commands to the terminal, to move the cursor, clear the screen or change
+colours. The console keeps each window's screen itself. It understands the commands of the **VT100**, a famous
+terminal of 1978, and of the VT102 that came after it. Each window's commands also go on to your terminal program,
+which understands them too.
 
-Escape sequences start with the <kbd>ESC</kbd> character (27, or $1B). Most of the useful ones are **CSI**
-sequences: <kbd>ESC</kbd> and `[`, then some numbers separated by `;`, then a letter that says what to do. In the
-tables, *n*, *r* and *c* stand for numbers; most can be left out, and then they're 1 (or 0, for `J`, `K` and `m`).
+Escape sequences start with the <kbd>ESC</kbd> character, 27 or $1B. Most of the useful ones are **CSI** sequences.
+A CSI sequence is <kbd>ESC</kbd> and `[`, then some numbers separated by `;`, then a letter that says what to do. In
+the tables, *n*, *r* and *c* stand for numbers. You can leave most of them out, and then they're 1. For `J`, `K`
+and `m`, they're 0.
 
-Here are the colours from HyForth (Chapter 19 explains the Forth):
+Here are some colours and styles, from HyForth. Chapter 19 explains the Forth:
 
 ```text
 : esc 27 emit ;
@@ -273,8 +279,8 @@ cls rainbow hello styles colours
 | `ESC [` *n* `F` | Up *n* rows, to the first column |
 | `ESC [` *c* `G`, `ESC [` *c* `` ` `` | To column *c* |
 | `ESC [` *r* `d` | To row *r* |
-| `ESC [` *r* `;` *c* `H`, `ESC [` *r* `;` *c* `f` | To row *r*, column *c* (counting from 1: `ESC [H` is the top left) |
-| `ESC [` *n* `a`, `ESC [` *n* `e` | Right *n* columns; down *n* rows |
+| `ESC [` *r* `;` *c* `H`, `ESC [` *r* `;` *c* `f` | To row *r*, column *c*, counting from 1. `ESC [H` is the top left |
+| `ESC [` *n* `a`, `ESC [` *n* `e` | Right *n* columns, or down *n* rows |
 | `ESC [s`, `ESC 7` | Save the cursor (`ESC 7` saves its colours and character sets too) |
 | `ESC [u`, `ESC 8` | Back to the saved cursor |
 | `ESC D` | Down a row, scrolling at the bottom |
@@ -285,8 +291,8 @@ cls rainbow hello styles colours
 
 | Sequence | What it does |
 |---|---|
-| `ESC [` *n* `J` | Erase the screen: 0, from the cursor to the end; 1, from the start to the cursor; 2, all of it |
-| `ESC [` *n* `K` | Erase the line: 0, from the cursor to its end; 1, from its start; 2, all of it |
+| `ESC [` *n* `J` | Erase the screen. 0 erases from the cursor to the end, 1 from the start to the cursor, and 2 all of it |
+| `ESC [` *n* `K` | Erase the line. 0 erases from the cursor to the line's end, 1 from its start, and 2 all of it |
 | `ESC [` *n* `X` | Erase *n* characters from the cursor |
 | `ESC [` *n* `@` | Insert *n* blanks at the cursor |
 | `ESC [` *n* `P` | Delete *n* characters at the cursor |
@@ -294,7 +300,7 @@ cls rainbow hello styles colours
 | `ESC [` *n* `M` | Delete *n* lines at the cursor's row |
 | `ESC [` *n* `S`, `ESC [` *n* `T` | Scroll up, or down, *n* rows |
 | `ESC [` *n* `b` | Repeat the last character *n* times |
-| `ESC [` *t* `;` *b* `r` | The **scrolling region**: only rows *t* to *b* scroll (`ESC [r`: the whole screen) |
+| `ESC [` *t* `;` *b* `r` | The **scrolling region**: only rows *t* to *b* scroll. `ESC [r` sets it back to the whole screen |
 | `ESC #8` | Fill the screen with `E`s (the VT100's alignment test) |
 
 ### Tab stops
@@ -302,7 +308,7 @@ cls rainbow hello styles colours
 | Sequence | What it does |
 |---|---|
 | `ESC H` | Set a tab stop at the cursor's column |
-| `ESC [g`, `ESC [3g` | Clear the tab stop at the cursor; clear them all |
+| `ESC [g`, `ESC [3g` | Clear the tab stop at the cursor, or clear them all |
 | `ESC [` *n* `I`, `ESC [` *n* `Z` | Forward, or back, *n* tab stops |
 
 ### Colours and styles
@@ -324,36 +330,36 @@ Each *n* is one of these:
 | 38;5;*n*, 48;5;*n* | One of 256 colours | 38;2;*r*;*g*;*b*, 48;2;... | Any colour, by its red, green and blue |
 
 The colours are: 0 black, 1 red, 2 green, 3 yellow, 4 blue, 5 magenta, 6 cyan, 7 white. So `ESC [31m` is red text,
-`ESC [44m` a blue background, and `ESC [1;33;44m` bold yellow on blue. The window keeps 16 colours: a colour given by
-number or by red, green and blue is kept as the nearest of them.
+`ESC [44m` a blue background, and `ESC [1;33;44m` bold yellow on blue. The window keeps only 16 colours. If you give
+one of the 256 colours, or a colour by its red, green and blue, the window keeps the nearest of its 16.
 
 ### Modes
 
-`ESC [` *n* `h` sets a mode, and `ESC [` *n* `l` resets it; `ESC [?` *n* `h` and `ESC [?` *n* `l` are DEC's private
-modes.
+`ESC [` *n* `h` sets a mode, and `ESC [` *n* `l` resets it. `ESC [?` *n* `h` and `ESC [?` *n* `l` do the same for
+DEC's private modes.
 
 | Mode | When set |
 |---|---|
 | 4 | Insert: characters push the rest of the line right |
 | 20 | Each LF is also a CR |
 | ?1 | The cursor keys send application codes (`keys vt`) |
-| ?3 | (132 columns: not on the Hydra; the screen is cleared) |
+| ?3 | 132 columns. The Hydra doesn't have them, but it clears the screen |
 | ?6 | Origin mode: row numbers count from the scrolling region's top |
 | ?7 | Auto-wrap: text reaching the last column goes on to the next line (set as it starts) |
 | ?25 | The cursor is shown (set as it starts) |
 | ?47, ?1047 | The **alternate screen**: a second screen, without scrollback, for full-screen programs |
-| ?1049 | As ?1047, saving the cursor first (and back, when reset) |
+| ?1049 | As ?1047, but save the cursor first, and put it back when reset |
 | ?1000 | Report the mouse's buttons to the program (Chapter 16) |
 | ?2004 | Bracketed paste: a paste comes between `ESC [200~` and `ESC [201~` |
 
-`ESC =` and `ESC >` set the keypad's application and numeric modes; `ESC [?2l` switches to the VT52's older
-sequences, and `ESC <` back.
+`ESC =` and `ESC >` set the keypad's application and numeric modes. `ESC [?2l` switches to the VT52's older
+sequences, and `ESC <` switches back.
 
 ### Character sets
 
-`ESC (` *x* chooses the character set G0, and `ESC )` *x* G1, where *x* is `B` (ASCII), `A` (British: `#` is `£`)
-or `0` (the **DEC Special Graphics**, with line-drawing characters). SO and SI switch between G1 and G0. In the
-Special Graphics, the lower-case letters draw lines and boxes:
+`ESC (` *x* chooses the character set G0, and `ESC )` *x* chooses G1. *x* is `B` for ASCII, `A` for British, where
+`#` is `£`, or `0` for the **DEC Special Graphics**, which has line-drawing characters. SO and SI switch between G1
+and G0. In the Special Graphics, the lower-case letters draw lines and boxes:
 
 | Byte | `j` | `k` | `l` | `m` | `n` | `q` | `t` | `u` | `v` | `w` | `x` |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -363,7 +369,8 @@ So `ESC (0lqqqkESC (B` draws the top of a box, `┌───┐`.
 
 ### Questions and answers
 
-A program can ask the terminal things; the console answers into the program's keys, as if they'd been typed.
+A program can ask the terminal questions. The console puts the answer in with the program's keys, as if it had been
+typed.
 
 | Sequence | Asks | The answer |
 |---|---|---|
@@ -377,7 +384,7 @@ A program can ask the terminal things; the console answers into the program's ke
 |---|---|
 | `ESC ]0;` *text* BEL, `ESC ]2;` *text* BEL | Set the window's label (as writing `/dev/label` does) |
 | `ESC [` *n* `$~` | The status line: 0 none, 1 the terminal's own, 2 the program's |
-| `ESC [1$}`, `ESC [0$}` | Write into the status line from now on; back to the screen |
+| `ESC [1$}`, `ESC [0$}` | Write into the status line from now on, or go back to the screen |
 | `ESC [` *n* `q` | The keyboard's four lights: 0 all off, 1 to 4 one on, 21 to 24 one off |
 
 ### Resetting
@@ -385,11 +392,11 @@ A program can ask the terminal things; the console answers into the program's ke
 | Sequence | What it does |
 |---|---|
 | `ESC c` | Reset the terminal completely, and clear the screen |
-| `ESC [!p` | A soft reset: the modes, the margins and the rendition as they start, without clearing |
+| `ESC [!p` | A soft reset: put the modes, the margins and the rendition back as they start, without clearing the screen |
 
 ## 13.8 /pc
 
-`cons` also serves `/pc`, device `#P`, a folder on the PC, or a card's image there (section 9.9). Its requests and
-the PC tool's replies go over the serial port as **frames**, mixed in with the text; each frame starts with the
-byte $1E, and has a check number (a CRC) at its end, so a damaged frame is sent again. The PC tool takes the frames
-out, so you never see them.
+`cons` also serves `/pc`, which is device `#P`. It's a folder on the PC, or a card's image there (section 9.9). The
+console's requests and the PC tool's replies go over the serial port as **frames**, mixed in with the text. Each
+frame starts with the byte $1E, and has a check number, a CRC, at its end. So if a frame is damaged, it's sent
+again. The PC tool takes the frames out, so you never see them.
