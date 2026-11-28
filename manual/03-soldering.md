@@ -1,18 +1,20 @@
 # Chapter 3. Tools, Parts and Soldering
 
-Building a Hydra means soldering about 2,200 connections on the main board, and 240 more on a memory card, one at a
-time. That sounds like a lot, and it is: this is a big project, not an afternoon's. But each joint takes only a few
-seconds, more than half of them are in neat rows along the chip sockets, and after the first fifty or so your hands
-will know what to do. This chapter gets you ready: the tools you need, how to stay safe, how to recognise every kind
-of part in the kit, and how to make a good solder joint, and fix a bad one.
+Building a Hydra means soldering about 2,200 connections on the main board, one at a time, and 240 more on a memory
+card. That sounds like a lot, and it is. This is a big project, not an afternoon's. But each joint takes only a few
+seconds, and more than half of them are in neat rows along the chip sockets. After the first fifty or so, your hands
+will know what to do.
 
-> **IN THIS CHAPTER:** You'll learn the tools, the safety rules, how to recognise each kind of part and read its
-> value, and how to make, judge and repair a solder joint. **You need:** nothing yet. Read this chapter before you
-> buy tools or open the kit.
+This chapter gets you ready. It covers the tools you need, how to stay safe, and how to recognise every kind of part
+in the kit. Then it shows you how to make a good solder joint, and how to fix a bad one.
 
-**How long will it take?** At a careful beginner's pace, the soldering alone is eight to ten hours. Fitting the parts,
-checking your work and cleaning up take about as long again. So plan on **fifteen to twenty hours**, in sessions of
-an hour or two, and don't hurry: a joint made in a rush is the one you'll be hunting for later.
+> **IN THIS CHAPTER:** You'll learn the tools and the safety rules. You'll learn to recognise each kind of part and
+> read its value, and to make, judge and repair a solder joint. **You need:** nothing yet. Read this chapter before
+> you buy tools or open the kit.
+
+**How long will it take?** At a careful beginner's pace, the soldering alone takes eight to ten hours. Fitting the
+parts, checking your work and cleaning up take about as long again. So plan on **fifteen to twenty hours**, in
+sessions of an hour or two. Don't hurry. A joint made in a rush is the one you'll be hunting for later.
 
 | Stage (Chapter 4) | Parts | Joints |
 |---|---|---|
@@ -27,19 +29,20 @@ an hour or two, and don't hurry: a joint made in a rush is the one you'll be hun
 | A memory card (section 4.7) | 13 | 240 |
 
 > **FOR TEACHERS:** A Hydra is a term's project for a small group, not a lesson's. Before students touch the Hydra's
-> board, have each one practise on a scrap circuit board or an inexpensive "learn to solder" kit until their joints
-> look like the good one in Figure 3-3. The *Educator's Course Guide* has a plan for sharing the build among a
-> group, and a safety policy to adapt; the *Student Companion* has a build log with a box to tick for every part.
+> board, have each one practise on a scrap circuit board or an inexpensive "learn to solder" kit. They're ready when
+> their joints look like the good one in Figure 3-3. The *Educator's Course Guide* has a plan for sharing the build
+> among a group, and a safety policy to adapt. The *Student Companion* has a build log with a box to tick for every
+> part.
 
 ## 3.1 Safety first
 
-> **CAUTION:** A soldering iron's tip is about 350 °C (660 °F), hot enough to burn you badly in an instant. Always
-> put the iron back in its stand when you aren't using it, never touch the metal parts, and never leave it on when
-> you walk away. Younger builders should work with an adult nearby.
+> **CAUTION:** A soldering iron's tip is about 350 °C (660 °F). That's hot enough to burn you badly in an instant.
+> Always put the iron back in its stand when you aren't using it, never touch its metal parts, and never leave it on
+> when you walk away. Younger builders should work with an adult nearby.
 
 Follow these rules every time you solder:
 
-* **Protect your eyes.** Wear safety glasses. When you clip wire leads, they can fly off fast; hold the end of the
+* **Protect your eyes.** Wear safety glasses. Wire leads can fly off fast when you clip them, so hold the end of the
   lead as you cut it, or point it away from people.
 * **Don't breathe the smoke.** The smoke comes from the *flux* inside the solder. Work in a room with fresh air, and
   use a small fan or a fume extractor to move the smoke away from your face.
@@ -47,7 +50,7 @@ Follow these rules every time you solder:
   contains lead.
 * **Choose your solder with care.** Solder with lead in it ("63/37" or "60/40") flows more easily, but lead is a
   poison if it gets into your body. **Lead-free** solder is the safer choice, and the right one for a school or
-  for a young builder. It needs a slightly hotter iron (about 370 °C) and a little more patience.
+  for a young builder. It needs a slightly hotter iron, about 370 °C, and a little more patience.
 * **Keep your workspace clear.** Use a heat-proof mat, keep cables away from the hot iron, and keep a damp sponge or
   brass tip cleaner ready. Tie back long hair, and roll up loose sleeves.
 * **Never catch a falling iron.** Step back and let it fall. A mark on the floor is better than a burn on your hand.
@@ -63,8 +66,8 @@ blisters, needs a doctor or a nurse to look at it.
 |---|---|
 | **Soldering iron** with temperature control (about 40 to 60 watts) and a fine conical or small chisel tip | To heat the joints. A cheap iron with no temperature control makes the job much harder. |
 | **Iron stand** with a sponge or brass tip cleaner | To hold the hot iron safely, and to keep its tip clean |
-| **Solder**: thin (0.5 to 0.8 mm) rosin-core solder | The metal that makes the joints. Lead-free solder is safer; "63/37" tin-lead solder is easier to use |
-| **Flux pen** | Extra flux helps solder flow, and is essential for the surface-mount chips |
+| **Solder**: thin (0.5 to 0.8 mm) rosin-core solder | The metal that makes the joints. Lead-free solder is safer, and "63/37" tin-lead solder is easier to use |
+| **Flux pen** | Extra flux helps solder flow, and it's essential for the surface-mount chips |
 | **Desoldering braid** (solder wick) and/or a **solder sucker** | To remove solder when you make a mistake |
 | **Flush cutters** | To trim the wire leads after soldering |
 | **Needle-nose pliers** | To bend leads and hold parts |
@@ -78,16 +81,17 @@ blisters, needs a doctor or a nurse to look at it.
 
 ## 3.3 Static electricity
 
-When you walk across a carpet and get a shock from a doorknob, that's static electricity: a spark of thousands of
-volts. You can feel a spark of about 3,000 volts. A spark too small to feel can still destroy a chip. The Hydra's
-processor, its memory chips and its input and output chips are made with **CMOS** technology (the "C" in 65C02),
-which uses very little power but is easily damaged by static. Most of the small logic chips (the ones whose names
-start with 74F or 74LS) are an older, tougher kind (the few marked 74ACT are CMOS too), but it's simplest, and
-safest, to treat every chip the same careful way.
+When you walk across a carpet and get a shock from a doorknob, that's static electricity. The spark is thousands of
+volts. You can feel a spark of about 3,000 volts, but a spark too small to feel can still destroy a chip.
+
+The Hydra's processor, its memory chips and its input and output chips are made with **CMOS** technology. That's the
+"C" in 65C02. CMOS uses very little power, but static damages it easily. Most of the small logic chips, the ones
+whose names start with 74F or 74LS, are an older and tougher kind. The few marked 74ACT are CMOS too. It's simplest,
+and safest, to treat every chip the same careful way.
 
 To protect the chips:
 
-* Wear an **anti-static wrist strap** clipped to a grounded metal object, or touch a grounded metal object, such as
+* Wear an **anti-static wrist strap** clipped to a grounded metal object. Or touch a grounded metal object, such as
   the metal case of a plugged-in PC, before you handle chips.
 * Keep chips in their **anti-static foam or tubes** until you are ready to put them in.
 * Hold chips by their plastic bodies, not their pins.
@@ -95,9 +99,10 @@ To protect the chips:
 
 ## 3.4 Knowing your parts
 
-Every part in the kit has a **reference** printed on the circuit board where it goes: **R** for resistors, **C** for
-capacitors, **U** and **IC** for chips (integrated circuits), **J** for connectors, **Y** for the crystal, and
-**RN** for resistor networks. Appendix I lists every part, its reference, and its value.
+Every part in the kit has a **reference**, printed on the circuit board where it goes. The letter says what kind of
+part it is: **R** for resistors, **C** for capacitors, **U** and **IC** for chips (integrated circuits), **J** for
+connectors, **Y** for the crystal, and **RN** for resistor networks. Appendix I lists every part, with its reference
+and its value.
 
 <figure>
 <img src="figures/parts.svg" alt="Drawings of the kinds of parts in the kit">
@@ -107,18 +112,18 @@ capacitors, **U** and **IC** for chips (integrated circuits), **J** for connecto
 ### Resistors
 
 A **resistor** limits how much electricity flows through a wire. Resistors are small tan or blue cylinders with a
-wire at each end, and coloured **bands** that tell you their value in **ohms** (Ω). Resistors can go in either way
+wire at each end. Coloured **bands** on them tell you their value in **ohms** (Ω). Resistors can go in either way
 round.
 
 Read the bands from the end where they are bunched up. The first two bands are digits, and the third says how many
-zeros to add. The fourth band (gold or silver), if there is one, is the *tolerance*, how accurate the value is.
-Some resistors have five bands: three digits, then the zeros, then the tolerance.
+zeros to add. A fourth band, gold or silver, is the *tolerance*, which says how accurate the value is. Some
+resistors have five bands: three digits, then the zeros, then the tolerance.
 
 | Colour | Black | Brown | Red | Orange | Yellow | Green | Blue | Violet | Grey | White |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Digit | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
 
-For example, **brown, black, orange** is 1, 0 and three zeros: 10,000 ohms, or **10 kΩ** ("10K").
+For example, **brown, black, orange** is 1, 0 and three zeros. That's 10,000 ohms, or **10 kΩ** ("10K").
 
 The Hydra's parts list writes resistor values in a three-digit code that works the same way: two digits, then the
 number of zeros. Here are all the resistor values in the kit:
@@ -132,16 +137,16 @@ number of zeros. Here are all the resistor values in the kit:
 | 471 | 470 Ω | yellow, violet, brown | R2 |
 | 103 | 10 kΩ | brown, black, orange | R4 to R7, R13, R19 to R21, R28, R32, R33 |
 | 105 | 1 MΩ | brown, black, green | R1 |
-| 0 | 0 Ω | one black band | R29 (a "zero-ohm" resistor: just a wire) |
+| 0 | 0 Ω | one black band | R29, a "zero-ohm" resistor that is just a wire |
 
 > **TIP:** If you're not sure about a resistor's colours, measure it with your multimeter set to ohms (Ω). Do this
 > *before* you solder it in.
 
 ### Resistor networks
 
-A **resistor network** (RN1 to RN4) is several resistors in one flat package with a row of nine pins. Eight of the
-resistors share one pin, the *common* pin, marked with a **dot** or a line at one end. **The common pin goes in the
-square pad** marked "1" on the board. A resistor network put in backwards won't work.
+A **resistor network** (RN1 to RN4) is several resistors in one flat package, with a row of nine pins. Eight of the
+resistors share one pin, called the *common* pin. A **dot** or a line marks it, at one end. **The common pin goes in
+the square pad** marked "1" on the board. A resistor network put in backwards won't work.
 
 | Code | Value | Parts |
 |---|---|---|
@@ -151,10 +156,10 @@ square pad** marked "1" on the board. A resistor network put in backwards won't 
 ### Ceramic capacitors
 
 A **capacitor** stores a tiny amount of electricity, like a very small, very fast battery. Ceramic capacitors are
-small, flat, usually yellow, orange or blue discs, with a code printed on them. They can go in either way round.
+small, flat discs, usually yellow, orange or blue, with a code printed on them. They can go in either way round.
 
 The code works like the resistor code, but in **picofarads** (pF): two digits and the number of zeros. So **104** is
-10 followed by four zeros: 100,000 pF, which is 100 nF or 0.1 µF.
+10 followed by four zeros. That's 100,000 pF, which is 100 nF or 0.1 µF.
 
 | Code | Value | Parts |
 |---|---|---|
@@ -165,15 +170,15 @@ The code works like the resistor code, but in **picofarads** (pF): two digits an
 | 475 | 4.7 µF | C49 |
 
 Most of the 104 capacitors are **decoupling capacitors**. Each chip has one beside it, between its power pins. When
-the chip suddenly needs a little extra current, its capacitor supplies it instantly, so the chip's power stays
+the chip suddenly needs a little extra current, its capacitor supplies it instantly, and so the chip's power stays
 steady.
 
 ### Electrolytic capacitors
 
 **Electrolytic capacitors** are bigger cylinders, usually black or blue. They store much more electricity than
 ceramic ones, and most of them **must go in the right way round**. An electrolytic capacitor has a **minus stripe**
-down one side of its body, and its **longer leg is the plus (+)** side. The board marks the plus side with a "+" and
-usually shades the minus side of the circle.
+down one side of its body, and its **longer leg is the plus (+)** side. The board marks the plus side with a "+",
+and usually shades the minus side of the circle.
 
 > **CAUTION:** An electrolytic capacitor put in backwards can get hot, bulge, or even burst with a pop when the
 > power comes on. Always check its stripe against the board's markings before you solder it.
@@ -185,42 +190,43 @@ usually shades the minus side of the circle.
 | 107 | 100 µF | C51, C53 to C56 | Yes: stripe to minus |
 | 227 NP | 220 µF, non-polarized | C92, C93 | **No**: either way round |
 
-C92 and C93 are a special **non-polarized** ("NP" or "bipolar") kind, which has no stripe and can go in either way.
+C92 and C93 are a special **non-polarized** kind, also called "NP" or "bipolar". They have no stripe, and can go in
+either way.
 
 ### Chips
 
-Most of the Hydra's chips come in **DIP** packages (dual in-line package): a black plastic body with two rows of
-legs. At one end of the body is a **notch** or a small **dot**. The dot marks **pin 1**, and the pins are numbered
-counter-clockwise from there, looking down on the chip.
+Most of the Hydra's chips come in **DIP** packages, short for dual in-line package. A DIP chip has a black plastic
+body with two rows of legs. At one end of the body is a **notch** or a small **dot**. The dot marks **pin 1**. From
+there the pins are numbered counter-clockwise, looking down on the chip.
 
-On the circuit board, each chip's outline has a matching notch, and its pin 1 has a **square pad**. **The chip's notch
-must match the board's notch.** A chip in backwards will not work, and may be damaged when the power comes on.
+On the circuit board, each chip's outline has a matching notch, and its pin 1 has a **square pad**. **The chip's
+notch must match the board's notch.** A chip in backwards will not work, and may be damaged when the power comes on.
 
-The Hydra's DIP chips don't get soldered in: their **sockets** do. You solder in an empty socket, and plug the chip
-into it at the end. That way a chip is never hurt by the soldering iron, and you can change a chip easily. The
-sockets have notches too; match them to the board, so you'll know which way the chip goes later.
+You don't solder the Hydra's DIP chips in. You solder their **sockets** in. You solder in an empty socket, and plug
+the chip into it at the end. That way the soldering iron never hurts a chip, and you can change a chip easily. The
+sockets have notches too. Match them to the board, so that later you'll know which way the chip goes.
 
 Three other kinds of chip packages are in the kit:
 
 * **U6**, the kernel ROM, is a square **PLCC** chip with legs on all four sides. It goes in a square socket. One
-  corner of the chip, and of the socket, is cut off; the corners must match.
-* **U25, U27, U28 and U29**, the shared RAM, are **surface-mount** chips (SOP packages): flat chips with short legs
-  that solder directly to pads on the top of the board. Section 3.7 shows you how. (Your kit may have these already
-  soldered in place.)
+  corner of the chip, and of the socket, is cut off, and the two corners must match.
+* **U25, U27, U28 and U29**, the shared RAM, are **surface-mount** chips in SOP packages. These are flat chips with
+  short legs that solder directly to pads on the top of the board. Section 3.7 shows you how. Your kit may have them
+  already soldered in place.
 * **U43**, the reset chip, is a small black **TO-92** package, like a transistor, with three legs and one flat side.
   Its flat side matches the flat side of its outline on the board.
 
 ### The crystal
 
 **Y1**, the crystal, is a small silver can marked **14.31818MHz**. It can go in either way. Don't let the iron rest
-on its can for long; a crystal doesn't like too much heat.
+on its can for long, because a crystal doesn't like too much heat.
 
 ### Connectors
 
 The kit has many kinds of connectors:
 
 * **Pin headers** are rows of square pins: J5 to J9, J10 (the front panel), J27 (the I/O header), J29 and J30.
-  Small **jumpers** (shunts) push onto pairs of pins to connect them.
+  Small **jumpers**, also called shunts, push onto pairs of pins to connect them.
 * **Pin sockets** are rows of little holes: J1 and J2 (for the memory card) and J18 to J25 (the SPI devices).
 * **Card-edge sockets**, J12 to J17, are the six long expansion slots.
 * **J11** is the 24-pin power connector, **J3** the 9-pin serial connector, and **J26** the audio jack.
@@ -230,8 +236,8 @@ and straight on the board before you solder all its pins.
 
 ## 3.5 How to solder
 
-Solder is a soft metal that melts at about 190 °C (or about 220 °C for lead-free solder). When melted solder flows
-over a part's lead and the copper pad around its hole, and then cools, it joins them together, both mechanically and
+Solder is a soft metal that melts at about 190 °C, or about 220 °C for lead-free solder. Melted solder flows over a
+part's lead and the copper pad around its hole. When it cools, it joins them together, both mechanically and
 electrically. The **flux** inside the solder cleans the metal as it melts, so the solder can stick.
 
 <figure>
@@ -241,19 +247,19 @@ electrically. The **flux** inside the solder cleans the metal as it melts, so th
 
 To solder a lead:
 
-1. **Prepare.** Set the iron to about 330 °C (370 °C for lead-free solder). Wipe its tip on the sponge, and melt a
-   little solder onto the tip so it's shiny. This is called *tinning* the tip.
-2. **Heat.** Touch the tip so it touches **both** the copper pad **and** the lead at the same time. Hold it there for
-   about one second.
+1. **Prepare.** Set the iron to about 330 °C, or 370 °C for lead-free solder. Wipe its tip on the sponge, and melt
+   a little solder onto the tip so it's shiny. This is called *tinning* the tip.
+2. **Heat.** Place the tip so it touches **both** the copper pad **and** the lead at the same time. Hold it there
+   for about one second.
 3. **Feed.** Touch the end of the solder wire to the joint, on the opposite side from the iron, not to the iron
    itself. The solder should melt and flow around the lead and across the pad. Feed in just enough to fill the hole
-   and make a little cone; this takes a second or two.
+   and make a little cone. This takes a second or two.
 4. **Remove the solder**, then...
 5. **Remove the iron.** Lift the tip straight away. Don't move the part until the solder has cooled, which takes
    about two seconds.
 
-The whole joint takes about three to five seconds. If the solder doesn't flow nicely after five seconds, take the
-iron away, let everything cool, clean and re-tin the tip, and try again.
+The whole joint takes about three to five seconds. Sometimes the solder doesn't flow nicely after five seconds. Then
+take the iron away and let everything cool. Clean and re-tin the tip, and try again.
 
 ## 3.6 Good joints and bad joints
 
@@ -262,48 +268,48 @@ iron away, let everything cool, clean and re-tin the tip, and try again.
 <figcaption>Figure 3-3. A good joint, and the common problems.</figcaption>
 </figure>
 
-A **good joint** is smooth and shiny (lead-free solder is a little duller), shaped like a small cone or volcano, with
-the lead sticking up out of its middle, and the solder flowing smoothly onto the pad all the way round.
+A **good joint** is smooth and shiny, though lead-free solder is a little duller. It's shaped like a small cone or
+volcano, with the lead sticking up out of its middle. The solder flows smoothly onto the pad all the way round.
 
-Common problems, and how to fix them:
+Here are the common problems, and how to fix them:
 
 | Problem | What it looks like | Fix |
 |---|---|---|
-| **Too little solder** | The hole isn't filled; you can see a gap around the lead | Heat it again and add a little more solder |
+| **Too little solder** | The hole isn't filled. You can see a gap around the lead | Heat it again and add a little more solder |
 | **Too much solder** | A big round blob that hides the lead | Remove the extra with desoldering braid |
-| **Cold joint** | Dull, grey, lumpy or cracked; often a ball that sits on the pad without flowing onto it | Heat it again until the solder flows, adding a touch of flux |
+| **Cold joint** | Dull, grey, lumpy or cracked. It's often a ball that sits on the pad without flowing onto it | Heat it again until the solder flows, adding a touch of flux |
 | **Bridge** | Solder joining two pads that should be separate | Drag the iron between the pads, or remove the extra with braid |
-| **Lifted pad** | A copper pad peeling off the board, from too much heat | Ask for help: it can be fixed with a short wire |
+| **Lifted pad** | A copper pad peeling off the board, from too much heat | Ask for help. It can be fixed with a short wire |
 
-**Desoldering braid** is a ribbon of fine copper wire that soaks up melted solder. Lay it on the joint, press the hot
-iron onto the braid, and as the solder melts it is drawn into the braid. Lift both away together, and cut off the
-used part of the braid.
+**Desoldering braid** is a ribbon of fine copper wire that soaks up melted solder. Lay it on the joint and press the
+hot iron onto the braid. As the solder melts, the braid draws it in. Lift both away together, and cut off the used
+part of the braid.
 
 After soldering a few joints, **clip the leads**. Use flush cutters to cut each lead just above the top of its solder
 cone. Hold the end of the lead, or cover it with your hand, so the clipped piece doesn't fly away.
 
 > **TRY THIS:** After every group of parts, inspect every joint with your magnifier, from two or three angles. It
-> takes a few minutes, and finding a bad joint now is much easier than finding it later, when the Hydra doesn't
-> work and you don't know why.
+> takes a few minutes. Finding a bad joint now is much easier than finding it later, when the Hydra doesn't work and
+> you don't know why.
 
 ## 3.7 Soldering surface-mount chips
 
-If your kit's shared RAM chips (U25, U27, U28 and U29) are not already soldered in, you'll need to solder them
-yourself. Surface-mount chips have legs only 1.27 mm (0.05 inch) apart, which is fiddly, but quite possible with a
-fine tip, plenty of flux, and patience. Do these **first**, before anything else on the board, while the board is
+Your kit's shared RAM chips are U25, U27, U28 and U29. If they are not already soldered in, you'll need to solder
+them yourself. Surface-mount chips have legs only 1.27 mm (0.05 inch) apart. That's fiddly, but quite possible with
+a fine tip, plenty of flux, and patience. Do these **first**, before anything else on the board, while the board is
 still flat and nothing is in the way.
 
 1. **Find pin 1.** Each chip has a dot or a dimple near pin 1, and the board's outline marks pin 1. Turn the chip so
    they match.
 2. **Tin one pad.** Melt a small blob of solder onto one corner pad of the chip's outline.
 3. **Tack the chip.** Hold the chip in place with tweezers, exactly over its pads, with every leg centred on its pad.
-   Touch the iron to the leg over the tinned pad so the solder melts and holds it.
-4. **Check the alignment.** Look closely: every leg must sit squarely on its pad, on both sides. If not, melt the
-   tack and nudge the chip until it's right.
+   Touch the iron to the leg over the tinned pad, so the solder melts and holds it.
+4. **Check the alignment.** Look closely. Every leg must sit squarely on its pad, on both sides. If they don't, melt
+   the tack and nudge the chip until it's right.
 5. **Tack the opposite corner** the same way, so the chip can't move.
 6. **Solder the rest.** Brush flux along each row of legs. Then either solder each leg separately with a tiny amount
-   of solder, or **drag-solder**: load a little solder on the tip and draw it slowly along the row. The flux makes the
-   solder flow onto each leg and pad, and pull away from the gaps between them.
+   of solder, or **drag-solder**. To drag-solder, load a little solder on the tip and draw it slowly along the row.
+   The flux makes the solder flow onto each leg and pad, and pull away from the gaps between them.
 7. **Remove the bridges.** If two legs are joined, add flux and drag a clean tip, or a piece of braid, across them.
 8. **Inspect** every leg with a magnifier. Each one should have a small, smooth fillet of solder joining it to its pad.
 
@@ -315,32 +321,37 @@ won't collect dust.
 
 ## 3.9 Getting a board and the parts
 
-A Hydra-16 kit is planned. Until there is one, you can build a Hydra from the design itself, and this section says
-where everything comes from.
+A Hydra-16 kit is planned. Until there is one, you can build a Hydra from the design itself. This section says where
+everything comes from.
 
-**The boards.** The circuit boards are designed with KiCad (version 9), and the designs are in the `board` folder of
-the Hydra's files (section 2.3): `hydra-16.kicad_pro` is the main board, `MemoryDaughterCard` holds the two memory
-cards (through-hole, and surface-mount), `HydraBusBreakoutCard` the breakout card for a slot, and `vera-x` the Vera
-X's glue board: the Vera X plugs into the glue board's socket, J1, and the glue board is wired to the breakout card.
-(The glue board has only a schematic, no board design: it is built by hand on a prototyping board.) Boards are
-made to order from those designs: open a project in KiCad, plot its **Gerber** files, and send them to
+**The boards.** The circuit boards are designed with KiCad, version 9. The designs are in the `board` folder of the
+Hydra's files (section 2.3):
+
+* `hydra-16.kicad_pro` is the main board.
+* `MemoryDaughterCard` holds the two memory cards, the through-hole one and the surface-mount one.
+* `HydraBusBreakoutCard` is the breakout card for a slot.
+* `vera-x` is the Vera X's glue board. The Vera X plugs into the glue board's socket, J1, and the glue board is
+  wired to the breakout card. The glue board has only a schematic, with no board design, because you build it by hand
+  on a prototyping board.
+
+Boards are made to order from those designs. Open a project in KiCad, plot its **Gerber** files, and send them to
 any circuit-board maker.
 
-**The parts.** Appendix I lists every part by its place, value and package. The design documents' parts list,
-`docs/02-hardware/parts.md`, has the same list with the part numbers to order, the sockets to buy, and a section on
-buying: read it before you order. A few parts need care:
+**The parts.** Appendix I lists every part by its place, value and package. The design documents have the same list
+in `docs/02-hardware/parts.md`, with the part numbers to order and the sockets to buy. It also has a section on
+buying, so read it before you order. A few parts need care:
 
 | Part | What to know |
 |---|---|
-| The processor, U1 | Buy WDC's current part, the W65C02S6TPG-14: it's still made |
-| The VIA and the serial chip, U2 and U3 | The Rockwell R65C22 and R65C51 are long out of production. WDC's W65C22N is a drop-in replacement for the VIA; its W65C51N works for the serial chip, with the kernel ROM made for it (section 4.4) |
-| The RAM chips | Hitachi's HM628512 is surplus now; Alliance's AS6C4008 is current and fits the same socket |
+| The processor, U1 | Buy WDC's current part, the W65C02S6TPG-14. It's still made |
+| The VIA and the serial chip, U2 and U3 | The Rockwell R65C22 and R65C51 are long out of production. WDC's W65C22N is a drop-in replacement for the VIA. Its W65C51N works for the serial chip, with the kernel ROM made for it (section 4.4) |
+| The RAM chips | Hitachi's HM628512 is surplus now. Alliance's AS6C4008 is current, and fits the same socket |
 | The 74LS219s, IC1 to IC8 | Out of production, but easy to find as surplus. The 74LS189 looks the same and **won't** do |
-| The sound chips, U38 and U41 | Fake YM2151s are common: buy from a seller with a record, and let the hardware test check them (section 5.7). Or fit an **OPM2151**, a modern pin-compatible replacement, with its own DAC board in U41's socket |
-| The logic chips | Buy the families Appendix I names (74F, 74LS, 74ACT); don't substitute 74HC or 74HCT parts, which are slower |
-| The ROM chips | Three SST39SF040 and one SST39SF010A, all current; and a programmer with a PLCC-32 adapter (section 4.4) |
+| The sound chips, U38 and U41 | Fake YM2151s are common. Buy from a seller with a good record, and let the hardware test check them (section 5.7). Or fit an **OPM2151**, a modern pin-compatible replacement, with its own DAC board in U41's socket |
+| The logic chips | Buy the families Appendix I names (74F, 74LS, 74ACT). Don't use 74HC or 74HCT parts instead, because they are slower |
+| The ROM chips | Three SST39SF040 and one SST39SF010A, all current. You also need a programmer with a PLCC-32 adapter (section 4.4) |
 
-The Hydra works without its sound chips, without an SD card reader and without a Vera X: if a part is hard to find,
+The Hydra works without its sound chips, without an SD card reader and without a Vera X. If a part is hard to find,
 build without it and add it later.
 
 Now you know your tools and your parts, and where to get them. In the next chapter you'll put them all together.
