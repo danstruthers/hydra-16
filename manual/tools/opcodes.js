@@ -82,9 +82,9 @@ for (const base of [...byName.keys()].sort()) {
   out += '| `' + base.toUpperCase() + (BITS.includes(base) ? '`*n* | ' : '` | ') + what + ' | ' +
     (flags ? flags.split('').join(' ') : '-') + ' | ' + codes + ' |\n';
 }
-out += '\n## D.4 The opcodes in order\n\nEach square is an opcode: its row is the opcode\'s first hex digit, and its column the second. So `$A9`, row\n' +
-  '`Ax` and column `x9`, is `LDA #`, taking 2 cycles. An empty square is an opcode the W65C02S doesn\'t use: it does\n' +
-  'nothing, as a `NOP` does.\n\n<div class="opmatrix">\n\n';
+out += '\n## D.4 The opcodes in order\n\nEach square is an opcode. Its row is the opcode\'s first hex digit, and its column is the second. So `$A9`,\n' +
+  'in row `Ax` and column `x9`, is `LDA #`, which takes 2 cycles. An empty square is an opcode the W65C02S doesn\'t\n' +
+  'use. It does nothing, as a `NOP` does.\n\n<div class="opmatrix">\n\n';
 out += '| | ' + [...Array(16).keys()].map(c => 'x' + c.toString(16).toUpperCase()).join(' | ') + ' |\n';
 out += '|---' + '|---'.repeat(16) + '|\n';
 for (let r = 0; r < 16; r++) {

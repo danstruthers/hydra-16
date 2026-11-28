@@ -85,7 +85,7 @@ call REBOOT system impl=K_REBOOT
 
 call XCALL system impl=K_XCALL
   in:     r15 = a routine's address ($A000-$DFFF); r14 (its low byte) = the paged ROM bank it's in; .A, .X, .Y,
-  in:     the flags and r0-r13: the routine's
+  in:     the flags and r0-r13 go to the routine
   out:    .A, .X, .Y, the flags and r0-r15 as the routine leaves them
   errors: -
   blocks: no

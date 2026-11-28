@@ -12,7 +12,7 @@ KMESG           = $F806       ; r0 = a buffer; r1 = its size, the most it copies
                               ; -> .A/.X = the bytes held, KMESG_SIZE at most; the buffer has those from r2, r1 at most
 REBOOT          = $F809       ; .A = 0, or REBOOT_HWTEST
                               ; -> (doesn't return)
-XCALL           = $F80C       ; r15 = a routine's address ($A000-$DFFF); r14 (its low byte) = the paged ROM bank it's in; .A, .X, .Y, the flags and r0-r13: the routine's
+XCALL           = $F80C       ; r15 = a routine's address ($A000-$DFFF); r14 (its low byte) = the paged ROM bank it's in; .A, .X, .Y, the flags and r0-r13 go to the routine
                               ; -> .A, .X, .Y, the flags and r0-r15 as the routine leaves them
 
 ; ---- task: Tasks: starting and ending them, waiting, scheduling, ticks
