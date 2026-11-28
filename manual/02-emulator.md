@@ -118,7 +118,7 @@ The **Setup…** button opens the setup panel, where you choose the Hydra's hard
 * **The clock chip** fits a DS1747 clock chip in place of the task RAM chip U7. It keeps the date and time, which
   the emulator sets from your PC's clock.
 * **RAM modules** chooses how many RAM modules the memory cards hold: one, two or three (three, as it comes).
-* **The YM2151's left and right straight** imitates a board that wires the YM2151's left to the left speaker, not
+* **The YM2151's speakers wired the right way round** imitates a board that wires the YM2151's left to the left speaker, not
   crossed as today's board does (section 15.1). With it, turn the sound driver's `fmswap` off.
 * **SD cards**: **SD card 0** appears to the Hydra as `/sd/0`. **New** puts in a new, empty card (of the size you
   pick), **Samples** puts back HydraOS's sample card (programs, songs and examples), **Load…** loads a card image
