@@ -176,7 +176,7 @@ static void __fastcall__ rest (const struct msg* m)
 ** tests, its pack and hands after): thing n taken up by body bd: lying on a square (or on what lies there) its own or
 ** beside it, IR_NOT_HERE else; a portal's part, IR_FIXED; fixed where it stands (a theme's altar), IR_NO; and a
 ** denizen's own: more than it lifts (in its hands, a folk's, 50 lb; in its mouth, 3 lb: HOUSE.md's), IR_HEAVY; its
-** hands full (two things held), IR_FULL; in a thing, reached into by its compartments' rules (reach_in's: a hidden one
+** hands full (two things held), IR_FULL; in a thing, reached into by its compartments' rules (den_pry's PR_LOOK: a hidden one
 ** the character hasn't found none of its, a closed one not: IR_NOT_HERE, one it can't get to; the user's, 2026-11-17);
 ** else IR_OK.  The square it lies on in tk_x, tk_y */
 unsigned tk_x, tk_y;
@@ -205,7 +205,7 @@ unsigned char __fastcall__ s_take_rule (unsigned n)
             k = IR_HEAVY;
         } else {
             k = in_hands (bd.did) >= (h ? 2 : 1) && !den_room (n) ? IR_FULL : item_at (n)->where != IW_ITEM ||
-                reach_in (n) ? IR_OK : IR_NOT_HERE;
+                den_pry (bk + 1, n, PR_LOOK) ? IR_OK : IR_NOT_HERE;
         }
     }
     hub_map (0);

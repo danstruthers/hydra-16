@@ -47,8 +47,9 @@ unsigned char __fastcall__ handout (const struct msg* m);   /* (Part empty's: we
 ** its id; 0 the work's door's, DOOR_KEY of wk's sn, px, py; 0xFFFF any key, the lid deed's "none fits").  Its number, or 0.  Every actor's tools by one rule (a door's key, a lid's, lockpicks:
 ** the one-path plan's stage 2, closures, 2026-11-21; a door's key, s_door_key, and den_pry's own loop, a lid's, before;
 ** an actor's door key then only held, not in its pouch); the hub's header in the window after */
-#pragma code-name (push, "SW_robbery_CODE")     /* (The one senders': part den_doors's room) */
-#pragma rodata-name (push, "SW_robbery_RODATA")
+#pragma code-name (push, "SW_lid_CODE")         /* (The one senders': part lid's, the lid deed's, one7's; part robbery's, part
+                                                **   den_doors's room, before) */
+#pragma rodata-name (push, "SW_lid_RODATA")
 unsigned __fastcall__ s_tool_of (unsigned char who, unsigned char k, unsigned id)
 {
     unsigned i;

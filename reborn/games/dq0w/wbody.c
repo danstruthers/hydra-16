@@ -220,9 +220,9 @@ void s_den_intents (void)
             continue;
         }
         BD_GET ((m.who - 1) & 7);
-        t_cut_k (m.kind);                       /* (Its long task broken off by another intent: nothing of it got; a
-                                                **   door's, wport.c's own) */
-        was = bd.doing;
+        was = t_cut_k (m.kind);                 /* (Its long task broken off by another intent: nothing of it got; a
+                                                **   door's, wport.c's own.  Its doing; DO_DOWN, one posted before a
+                                                **   lock's work on its robbery's way began: let be, a wait) */
         if (was == DO_DOWN && m.kind != I_ENTER && m.kind != I_LEAVE &&
             (m.kind != I_ROB || I_ROB_ERRAND (m) != FE_ROBBED)) {   /* (Robbed as it lies: the character's robbery,
                                                 **   2026-11-23) */

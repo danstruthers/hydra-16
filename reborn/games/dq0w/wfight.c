@@ -607,6 +607,8 @@ unsigned char __fastcall__ icomp (unsigned i);  /* (things.c's: thing i's compar
 ** it wants, the referee's, in SLOT_UI, the things' channel the UI waits on; else an actor's entry plus 1, by its sheet,
 ** in SLOT_WORLD), for p, the steps the better: its grade, or -100 the tool it wants none (the
 ** referee's CANT: lockpicks) */
+#pragma code-name (push, "SW_lid_CODE")         /* (Part lid's, the lid deed's, one7's: part robbery's room) */
+#pragma rodata-name (push, "SW_lid_RODATA")
 signed char __fastcall__ s_act_test (unsigned char who, unsigned char p, signed char steps)
 {
     struct req* r;
@@ -659,6 +661,8 @@ unsigned __fastcall__ s_act_noise (unsigned char who, unsigned char ac, unsigned
     return q.r.time;
 }
 
+#pragma code-name (pop)
+#pragma rodata-name (pop)
 unsigned __fastcall__ s_tool_of (unsigned char who, unsigned char k, unsigned id);   /* (wport.c's, this part's) */
 unsigned char __fastcall__ comp_of (unsigned k, unsigned char c);   /* (things.c's: kind k's compartment c, its row in crow) */
 
@@ -677,7 +681,9 @@ unsigned char __fastcall__ comp_of (unsigned k, unsigned char c);   /* (things.c
 ** (LD_NONE none), wk.out IR_OK done or begun (IR_NO refused: nothing done, no time, Ti1), wk.tt its time (its caller's
 ** to spend), wk.link 1 its key turned (the character's reach: rs_tool), wk.open 1 what it shows to be told.  Its locals
 ** its part's own (the part's room), none needed after a part's called (slide, an actor's noise: their own parts) */
-#pragma bss-name (push, "SW_robbery_RODATA")
+#pragma code-name (push, "SW_lid_CODE")
+#pragma rodata-name (push, "SW_lid_RODATA")
+#pragma bss-name (push, "SW_lid_RODATA")
 unsigned char __fastcall__ s_lid_deed (unsigned char who, unsigned n, unsigned char cc, unsigned char w)
 {
     static struct item* q;
@@ -820,6 +826,8 @@ done:
     return say;
 }
 #pragma bss-name (pop)
+#pragma code-name (pop)
+#pragma rodata-name (pop)
 
 /* A lock's timed work on a robbery's way (the lid deed's wk.task) begun as the robber's long task, its slot's (Ti2: one
 ** system for every actor, broken off by a blow, B3, as the doors' are): body bd's the hub's dtask (DT_LID: its end the
@@ -828,17 +836,17 @@ done:
 void __fastcall__ lid_begun (unsigned char lt, unsigned t, unsigned char how);   /* (Part door_work's: dq0w.c) */
 static void __fastcall__ pry_begun (unsigned char who, unsigned char how)
 {
-    unsigned char lt = wk.task;
+    unsigned char f = (wk.task == LT_FORCE ? PR_FORCED : PR_PICKED) | (how & PR_QUIET);
     unsigned t = (unsigned) wk.tt;
 
     if (!who) {
-        lid_begun (lt, t, how);
+        lid_begun (wk.task, t, f);
         return;
     }
     spend (who, t);
     hub_map (0);
     HUB->dtask[bk].verb = DT_LID;
-    HUB->dtask[bk].at = (lt == LT_FORCE ? DL_FORCE : 0) | (how & PR_QUIET ? DL_QUIET : 0);
+    HUB->dtask[bk].at = f;
     t_due (HUB->dtask[bk].end = (unsigned) HUB->now + t);
 }
 
@@ -856,13 +864,13 @@ static unsigned char __fastcall__ pry_one (unsigned char who, unsigned h, unsign
         pr_end = 0;                             /* (Its end's test the first lock's met, this one's) */
         wk.out = IR_NO;
         if (!(e & PR_FORCED)) {
-            r = s_lid_deed (who, h, cc, PA_UNLOCK | (e & PR_PICKED ? LD_DONE : 0));
+            r = lid_deed (who, h, cc, PA_UNLOCK | (e & PR_PICKED ? LD_DONE : 0));
         }
         if (wk.out != IR_OK || r == SA_NOT_PICKED) {
             if (how & PR_QUIET) {
                 return 0;
             }
-            r = s_lid_deed (who, h, cc, PA_FORCE | (e & PR_FORCED ? LD_DONE : 0));
+            r = lid_deed (who, h, cc, PA_FORCE | (e & PR_FORCED ? LD_DONE : 0));
             if (wk.out != IR_OK || r == SA_NOT_FORCED) {
                 return 0;                       /* (Held: left, locked) */
             }
@@ -877,7 +885,7 @@ static unsigned char __fastcall__ pry_one (unsigned char who, unsigned h, unsign
             rtime += (unsigned) wk.tt;
         }
     }
-    if (s_lid_deed (who, h, cc, PA_OPEN) != SA_OPEN_ALREADY && !who) {
+    if (lid_deed (who, h, cc, PA_OPEN) != SA_OPEN_ALREADY && !who) {
         rtime += (unsigned) wk.tt;              /* (Opened, a tie untied, a lid lifted: the lid row's time, the
                                                 **   character's reach owed) */
         ++rsteps;
@@ -890,27 +898,33 @@ static unsigned char __fastcall__ pry_one (unsigned char who, unsigned h, unsign
 ** does): a hidden one it doesn't know of none of its (the character's those it hasn't found; a robber's any: it
 ** hasn't searched); a closed one opened by the lid deed (pry_one), a false bottom's holder's lid first (CC_INNER: its
 ** holder's inside reached through first, the character's rule).  1 reached, 0 left, 2 a lock's timed work begun on the
-** way (the rest of the robbery at its end).  The robbery's, both ways (s_den_rob, s_den_robbed; got_at's before, the
+** way (the rest of the robbery at its end).  PR_LOOK, a take's (wtake.c's take rule, every actor's: the character's own rule,
+** things.c's get, "The case is closed."; one-path.md 3.3's validation, a closed container): nothing opened, a closed one
+** on the way 0, one the character hasn't found 0 (a take reached through each closed lid before, PR_TIMED).  The robbery's, both ways (s_den_rob, s_den_robbed; got_at's before, the
 ** character's: a lock left shut, one-path.md 5's divergence 5) */
 unsigned char pr_end;
 unsigned char __fastcall__ s_den_pry (unsigned char who, unsigned n, unsigned char how)
 {
     struct item* q;
     unsigned c, h;
-    unsigned char cc, in, r;
+    unsigned char cc, in, r, sc;
 
     for (c = n; item_at (c)->where == IW_ITEM; c = h) {
         h = item_at (c)->x;
         cc = icomp (c);                         /* (Its compartment, its row in crow) */
         q = item_at (h);
-        if (cc && (who ? crow.noun & CC_HIDDEN : CS_UNSEEN (crow.noun, q->fuel, cc))) {
+        if (cc && (who && !(how & PR_LOOK) ? crow.noun & CC_HIDDEN : CS_UNSEEN (crow.noun, q->fuel, cc))) {
             return 0;
         }
+        sc = IS_SHUT_C (cc);
         in = cc && (crow.noun & CC_INNER) && (q->shut & IS_CLOSED);
+        if ((how & PR_LOOK) && (in || (q->shut & sc))) {
+            return 0;                           /* (A take's: a closed one on its way none, the character's rule) */
+        }
         if (in && (r = pry_one (who, h, 0, how)) != 1) {
             return r;
         }
-        if ((item_at (h)->shut & IS_SHUT_C (cc)) && (r = pry_one (who, h, cc, how)) != 1) {
+        if ((item_at (h)->shut & sc) && (r = pry_one (who, h, cc, how)) != 1) {
             return r;
         }
     }
@@ -934,26 +948,6 @@ unsigned char __fastcall__ den_carry (unsigned n, unsigned char hand_first);    
 void __fastcall__ den_hold (unsigned n, const struct actor* a, unsigned char f);
 void den_equip (void);                          /* (Part den_things's, wlimbs.c's: body bd's things told the referee) */
 extern unsigned char den_eq_all;
-/* Thing n, in another, open to body bd's hand (the take rule's, wtake.c's: this part's, as den_pry was, its room): each compartment on its way out open, and one it knows of (a hidden one
-** the character hasn't found, none).  The character's own rule, things.c's get ("The case is closed.": opened first, by the
-** lid deed, its own deed): a closed thing's inside reached by no take, every actor's (one-path.md 3.3's validation, a
-** closed container; the user's, 2026-11-17, denizens follow the character's compartment rules).  Before, a take opened
-** each closed lid on its way, a lock with its own key, picked it (wfight.c's den_pry, PR_TIMED: one7's, 2026-11-28) */
-unsigned char __fastcall__ s_reach_in (unsigned n)
-{
-    unsigned h;
-    unsigned char cc;
-
-    for (; item_at (n)->where == IW_ITEM; n = h) {
-        h = item_at (n)->x;
-        cc = icomp (n);
-        if ((cc && CS_UNSEEN (crow.noun, item_at (h)->fuel, cc)) || (item_at (h)->shut & IS_SHUT_C (cc))) {
-            return 0;
-        }
-    }
-    return 1;
-}
-
 #pragma code-name (push, "SW_den_store_CODE")   /* (Part den_store's, the character's robbery's, one7's: part robbery's room
                                                 **   for the lid deed) */
 #pragma rodata-name (push, "SW_den_store_RODATA")

@@ -4234,30 +4234,8 @@ unsigned char s_take_rest (void)
 ** time in the request's x (tenths); IR_NONE if there's no such thing.  Picking and forcing timed work (HOUSE.md's long
 ** tasks): begun (its long task's kind in qty, its thing's in item: its first words the UI's), its test made and its
 ** outcome told as it's done (IO_DONE, the UI's as its time's up) */
-/* (The list's last ", " made " and ": part inside's and_last, its own copy) */
-static void __fastcall__ and_last36 (char* from)
-{
-    char* p;
-    char* l = 0;
-    unsigned char d = 0;
-
-    hub_map (UI_BANK);
-    for (p = from; *p; ++p) {                   /* (The list's last ", ", not in a thing's own "(in it: ...)") */
-        if (*p == '(') {
-            ++d;
-        } else if (*p == ')') {
-            --d;
-        } else if (!d && *p == ',' && p[1] == ' ') {
-            l = p;
-        }
-    }
-    if (l && tp + 4 < UIREC->things_text + sizeof UIREC->things_text) {
-        memmove (l + 5, l + 2, strlen (l + 2) + 1);
-        memcpy (l, " and ", 5);
-        tp += 3;
-    }
-    hub_map (0);
-}
+void __fastcall__ and_last (char* from);        /* (The list's last ", " made " and ": part inside's; its own copy here
+                                                **   till one7's, this part's room spread over the banks) */
 
 static unsigned char rv_c;                      /* (The compartment opened: shut_work's) */
 static void __fastcall__ reveal (unsigned n)
@@ -4289,7 +4267,7 @@ static void __fastcall__ reveal (unsigned n)
     hub_map (0);
     listed (n);
     lst_c = 0xFF;
-    and_last36 (t0);
+    and_last (t0);
     put (".");
 }
 
@@ -4390,7 +4368,7 @@ unsigned char s_shut_work (void)
 ** already: "In it lie ..."; a thing that holds nothing, no words); | 2, after the words there already (a look at it:
 ** part look_on's); 8, a compartment looked at by its own name ("look at the drawer", part look_on's): its state, then what's in
 ** it */
-static void __fastcall__ and_last (char* from)
+void __fastcall__ s_and_last (char* from)
 {
     char* p;
     char* l = 0;
@@ -4575,7 +4553,7 @@ unsigned char s_inside (void)
         lst_c = multi ? cc : 0xFF;              /* (That compartment's alone) */
         listed (n);
         lst_c = 0xFF;
-        and_last (t0);
+        s_and_last (t0);
         put (".");
 next:
         if (!to || w || !comp_of (hk, ++cc)) {
@@ -4657,7 +4635,7 @@ void __fastcall__ s_slide (unsigned n)
         lst_c = c;
         listed (n);
         lst_c = 0xFF;
-        and_last (t0);
+        s_and_last (t0);
         put (pl > 1 ? " slide onto the floor." : " slides onto the floor.");
     }
     for (j = n; item_at (j)->where == IW_ITEM; j = item_at (j)->x) {

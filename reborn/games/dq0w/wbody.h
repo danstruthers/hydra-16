@@ -103,7 +103,7 @@ extern unsigned char t_live;                    /*   if one's under way: den_due
 void __fastcall__ spend (unsigned char who, unsigned long t);   /* (dq0w.c's: the time actor who spends, every actor's) */
 void __fastcall__ t_due (unsigned e);           /* (dq0w.c's: an actor's long task to be done at e, the clock's low word) */
 void __fastcall__ t_cut (unsigned char k);     /* (dq0w.c's: actor k's (its entry plus 1) long task broken off) */
-void __fastcall__ t_cut_k (unsigned char kind);  /* (dq0w.c's: body bd's long task broken off by an intent of
+unsigned char __fastcall__ t_cut_k (unsigned char kind);  /* (dq0w.c's: body bd's long task broken off by an intent of
                                                 **   kind kind, not a door's) */
 void den_tasks (void);                          /* (Part den_limbs: wlimbs.c) The actors' long tasks come to their end done */
 void pc_blow (void);                            /* (Part fight_blows) The character's blow at the actor it's posted (the hub's
@@ -132,12 +132,10 @@ unsigned char __fastcall__ den_pry (unsigned char who, unsigned n, unsigned char
                                                 **   bd; else body bd, robbing the character) through each compartment
                                                 **   on its way out, by the lid deed (how: PR_*): 1, 0 left; 2 a lock's
                                                 **   timed work begun on the way, its slot's (one7, 2026-11-28) */
-unsigned char __fastcall__ reach_in (unsigned n);  /* (Part robbery: wfight.c) Thing n, in another, open to body bd's
-                                                **   hand: no closed compartment, none it doesn't know of, on its way out */
-void __fastcall__ rob_on (unsigned char k, unsigned char f);   /* (Part den_store: wthings.c) A lock's timed work on a
-                                                **   robbery's way done: the robbery again (k: body k-1 robbing the
-                                                **   character, f its DT_LID's DL_*; 0x80 | body k robbed by it, f PR_*) */
+void __fastcall__ rob_on (unsigned char k, unsigned char f);   /* (Part den_store: wthings.c) A lock's timed work on the
+                                                **   character's robbery's way done: its robbery of body k again (f PR_*) */
 #define PR_QUIET        0x02                    /* (A lock not forced: a robbery unawares, a filch) */
+#define PR_LOOK         0x04                    /* (A take's: nothing opened, a closed one on the way none) */
 extern unsigned char pr_end;                    /* (wfight.c's: a lock's timed work on a robbery's way, its end come: */
 #define PR_PICKED       0x10                    /*   its picking's, the first lock met its test made now; */
 #define PR_FORCED       0x20                    /*   its forcing's; den_pry's, taken as it's used) */

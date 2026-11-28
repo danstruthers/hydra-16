@@ -223,9 +223,6 @@ struct mind {
 };
 static struct mind md;
 #define AK_TAKE         0x80
-#define AK_ROBBING      0x40                    /* (Its robbery posted this decision: its round's work first, a lock on its way
-                                                **   picked or forced its long task's, the world's, not left by a step home
-                                                **   posted with it: homes', one7's) */
 #define WAY_HOLD(t)     ((unsigned char) (NOW_T + (t)) | 2)
 static unsigned wlim;                           /* (step_for's lim, for way's) */
 static unsigned char wayj = 0xFF;               /* (A shut door on its way: the way to it, the four's; door_way's) */
@@ -1609,12 +1606,6 @@ unsigned char __fastcall__ s_homes (unsigned char k)
 {
     unsigned char d;
 
-    if (md.akeep[k] & AK_ROBBING) {
-        md.akeep[k] &= ~AK_ROBBING;             /* (Its robbery's round first: a lock on its way its long task, the world's;
-                                                **   till it's done the mind leaves it be, the hub's dtask) */
-        wt = 10;
-        return 0xFE;
-    }
     refx = md.ahx[k];
     refy = md.ahy[k];
     if (a.sn != a.hsn) {
@@ -1950,7 +1941,7 @@ void __fastcall__ s_robs (unsigned char k)
                                                 **   with it, not fleeing further, homes', the user's C10, 2026-11-23) */
             rob_to (k);
             act (I_ROB, k);
-            md.akeep[k] |= AK_TAKE | AK_ROBBING;
+            md.akeep[k] |= AK_TAKE;
             md.fled[k] = 0;
         }
     }
@@ -3680,7 +3671,7 @@ unsigned char __fastcall__ s_hid_mind (unsigned char k)
             I_ROB_PURSE (im) = RB_PURSE;
             a.doing = DO_FLEE;                  /* (Off with what it takes, to its lair: robs', homes') */
             a.attitude = AT_UNFRIENDLY;
-            md.akeep[k] |= AK_TAKE | AK_ROBBING;
+            md.akeep[k] |= AK_TAKE;
         }
         act (I_ROB, k);
         return 0xFF;
@@ -3769,7 +3760,7 @@ static const unsigned char or_pa[] = { PA_OPEN, PA_CLOSE, PA_UNLOCK, PA_LOCK, PA
                                                 /* (A door's errand's act, by its order: OR_OPEN ...) */
 unsigned char __fastcall__ s_ally (unsigned char k)
 {
-    unsigned char d = 0xFE, n = 1 + (md.akeep[k] & ~(AK_TAKE | AK_ROBBING)), w = 0;
+    unsigned char d = 0xFE, n = 1 + (md.akeep[k] & ~AK_TAKE), w = 0;
     unsigned x = md.lsx[k], y = md.lsy[k], i = md.afetch[k] & ~FETCH_TRIED;
 
     if (md.sres[k]) {

@@ -642,31 +642,17 @@ void __fastcall__ s_den_robbed (unsigned char purse)
     den_equip ();                               /* (And the robbed one's) */
 }
 
-/* A lock's timed work on a robbery's way done (its slot's end, Ti2: wfight.c's den_pry, the lid deed's): the robbery again,
-** its first lock's test made now (pr_end), the rest taken.  k: body k-1 robbing the character (its dtask's DT_LID, f its
-** DL_*: wlimbs.c's den_tasks), or 0x80 | body k robbed by the character (its slot's, f PR_*: dq0w.c's work_done).  The
-** one robbed no longer helpless beside the robber (the character up, gone off; the denizen awake and free), none: its
-** mind's anew, or its player's (one7's, 2026-11-28) */
+/* A lock's timed work on the character's robbery's way done (its slot's end, Ti2: wfight.c's den_pry, the lid deed's;
+** dq0w.c's work_done): its robbery of body k again, its first lock's test made now (pr_end, f's PR_*), the rest taken; the
+** one robbed no longer helpless (awake and free), none: its player's anew.  A robber's own, wlimbs.c's
+** den_tasks (one7's, 2026-11-28) */
 void __fastcall__ s_rob_on (unsigned char k, unsigned char f)
 {
-    struct msg m;
-    unsigned char h;
-
-    BD_GET (k & 0x80 ? k & 0x7F : k - 1);
-    h = k & 0x80 ? bd.doing == DO_DOWN || bd.doing == DO_SLEEP || (HUB->pc_grip & 0x0F) == bk + 1 :
-        HUB->pc_out || (HUB->pcsum.cond & (C_STUNNED | C_UNCONSCIOUS)) || HUB->pc_task.kind == LT_SLEEP ||
-        HUB->pc_task.kind == LT_WAIT;
-    if (bd.state && h && (unsigned) (bd.x - bpx + 1) <= 2 && (unsigned) (bd.y - bpy + 1) <= 2 && bd.sn == bps) {
-        if (k & 0x80) {
-            pr_end = f & (PR_PICKED | PR_FORCED);
-            s_den_robbed (f & PR_QUIET ? RB_PURSE : 0);
-        } else {
-            pr_end = f & DL_FORCE ? PR_FORCED : PR_PICKED;
-            I_ROB_ERRAND (m) = FE_ROB;
-            I_ROB_PURSE (m) = f & DL_QUIET ? RB_PURSE : 0;
-            bd.ready += HUB->round;             /* (A robbery's round's work, as its mind's posts's: wport.c's) */
-            den_rob (&m);
-        }
+    BD_GET (k);
+    if (bd.state && (bd.doing == DO_DOWN || bd.doing == DO_SLEEP || (HUB->pc_grip & 0x0F) == bk + 1)) {   /* (Still
+                                                **   helpless: senseless, asleep, held; beside it still so) */
+        pr_end = f & (PR_PICKED | PR_FORCED);
+        s_den_robbed (f & PR_QUIET ? RB_PURSE : 0);
         pr_end = 0;
     }
     BD_PUT ();

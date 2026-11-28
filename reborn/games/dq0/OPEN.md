@@ -116,10 +116,18 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   A battering is re-entrant for every actor from its slot (wk.n, the mark, the striker's hurt: DT_STOPPED new); given
   way is told at its blow. "unlock" with no key picks with the actor's own lockpicks; none carried, PO_NO_PICKS before
   the referee is asked, the character's too (T1). A refused deed costs nobody time (Ti1). A beast is refused by the act
-  table's hands (B8). dq0unlockact; 20 parityknown.txt entries gone. **The lids are handed over** (one6's report,
-  section 6): things.c's s_shut_work, wfight.c's s_den_pry and wthings.c's got_at onto one lid deed, the character's
-  robbery reaching through as the robber's does; parityknown.txt's lid entries (listed step 4) go with them.
-  **Next: the lids (one6's handover), then step 4, things** (one-path.md 4.2): hold, stow, put, take out, wear, take
+  table's hands (B8). dq0unlockact; 20 parityknown.txt entries gone.
+  **The lids through one lid deed: done** (one7, built/2026-11-28-one7.md). wfight.c's lid_deed is every actor's (its key
+  and lockpicks tool_of's, its tests act_test's, its noise and time act_noise's); things.c's s_shut_work keeps the name,
+  the reach and the slot; den_pry walks a robbery's compartments both ways (wthings.c's got_at gone: the character
+  robbing reaches through locks as a robber does). A lock picked or forced on a robbery's way is the robber's long task
+  (its dtask DT_LID, the character's slot LW_LID), the robbery going on at its end. No take reaches through a closed lid
+  (the character's rule, every actor's: wtake.c's reach_in). dq0robpicktask, dq0pcroblock; 7 parityknown.txt entries
+  gone. Left: dq0pardoor's forcing t (the picking's lockpicks got out in a lump after its busy, their 120 tenths owed
+  the next command: dq0w.c's s_door_work, worked before rs_for; step 4's, the tool's reach every actor's, B5), and a
+  scene of a robber's picking broken off by a blow (no blow at an actor but the character's, which comes round in
+  shock: step 8's actor against actor).
+  **Next: step 4, things** (one-path.md 4.2): hold, stow, put, take out, wear, take
   off, hand, give and drop as one verb set over tprim, and the hands free an act row wants (one, two). Guard:
   dq0thingact, dq0dentakein, dq0denerrands, dq0robheld, dq0wornkit, dq0strip, dq0kit, dq0parlid2, dq0parthing, and a
   new dq0giveact.
@@ -145,7 +153,8 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   shape (one core by who, an adapter per actor's slot, spend (who, t), the hands by the act row), not as s_work's
   dispatch, which routes portals alone: dig_spell is the dig's core already, its begin and way through to be told by
   act_noise (who, ...) for every actor; wbuild.c's tail a spend and the one refusal rule. The tool got out first (the
-  character's, rs_for) is the hands' rule, step 4's. The roof's falling rock tests and hurts only the
+  character's, rs_for) is the hands' rule, step 4's. one7 built the lids, not the dig deed (its context: left for
+  step 4 with the tools' reach, as one6's section 7 plans it). The roof's falling rock tests and hurts only the
   character (P2, B4). Blows and faction fights need step 8: the referees open to actor against actor, strike(att, def),
   and a target field in the minds (par2's report section 5). B8 (2026-11-27) settles the claws entries in
   parityknown.txt: a burrower's claws stand in for the dig row's hands and tool, and the act table's hands column, once
@@ -157,7 +166,7 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   dq0fightcmd's "wait" is past D17 at one lag of eight till then. rt2's open questions (its 11.11) are the
   engineer's. fix5 (built/2026-11-27-fix5.md) fixed dq0stopwords' turns-pace race and dq0trade's lost name. Open from
   it: the world's turn loop copies part lockstep back after every denizen's turn (1.65M of a 66M-cycle rest, for the
-  rewrite), and dq0askheld's "Your is burning low." leaves out the light's name (as at 18a166b1).
+  rewrite). dq0askheld's "Your is burning low." was its scene's poke, its light's kind 0: fixed by one7.
 
 ## On hold: the between-dungeons work
 

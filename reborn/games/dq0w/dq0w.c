@@ -4620,7 +4620,7 @@ void __fastcall__ s_lid_begun (unsigned char lt, unsigned t, unsigned char how)
     act.work = LW_LID;
     act_plan (AK_WORK);
     lw_x = bk;
-    lw_y = (how & PR_QUIET) | (lt == LT_FORCE ? PR_FORCED : PR_PICKED);
+    lw_y = how;                                 /* (Its PR_*: picked or forced, quiet) */
     begun (lt, 0);
 }
 
@@ -4840,7 +4840,7 @@ unsigned char s_work_done (void)
         return 0;
     }
     if (w == LW_LID) {
-        rob_on (0x80 | (unsigned char) lw_x, (unsigned char) lw_y);   /* (A lock's work on its robbery's way done: its
+        rob_on ((unsigned char) lw_x, (unsigned char) lw_y);   /* (A lock's work on its robbery's way done: its
                                                 **   robbery again, wthings.c's) */
         return 0;
     }
@@ -8030,15 +8030,29 @@ void __fastcall__ t_cut (unsigned char k)
     }
 }
 
-void __fastcall__ t_cut_k (unsigned char kind)
+typedef char DTASK4[sizeof (struct dtask) == 4 ? 1 : -1];
+typedef char DTLID_FD[DT_LID == 0xFD ? 1 : -1];
+unsigned char __fastcall__ t_cut_k (unsigned char kind)
 {
     if ((unsigned char) (kind - I_GOTO) <= I_ROUSE - I_GOTO || kind == I_CLIMB || kind == I_RISE) {
+        __asm__ ("lda %v", bk);                /* (Its dtask's verb, HUB->dtask[bk].verb: DTASK4, the main RAM's room) */
+        __asm__ ("asl a");
+        __asm__ ("asl a");
+        __asm__ ("tay");
+        __asm__ ("lda %w,y", (unsigned) (HUB_WINDOW + offsetof (struct hub, dtask)));
+        __asm__ ("cmp #253");                   /* (DT_LID, 0xFD: DTLID_FD) */
+        __asm__ ("bne %g", not_lid);
+        return DO_DOWN;                         /* (At a lock's work on its robbery's way: a deed of its mind's posted
+                                                **   with the robbery, before it began (the mind leaves it be meanwhile),
+                                                **   let be, a wait, as a senseless body's is: wbody.c's; one7's) */
+not_lid:
         t_cut (bk + 1);                         /* (Body bd's, by another intent of its mind's, of kind kind (wbody.c's
                                                 **   den_intents): another deed of the body's, a step, a blow, a climb, a
                                                 **   rise or a lying down, a rouse; not what it does as it goes on with
                                                 **   what it decided (a light lit, a thing taken up, a wait); a door's
                                                 **   wport.c's own) */
     }
+    return bd.doing;
 }
 
 static unsigned char __fastcall__ tasks_due (void)
