@@ -2579,3 +2579,7 @@ After OPEN.md was triaged against WORLD-MODEL.md (docs2), the user answered its 
 - **A real quiet is a quarter second** (rt1's stage 4): at the real paces, news heard while a line is typed or
   answered (a stir, a sound, a look ahead's rest) is told once no key has come for about 0.25 s. The user chose "A
   quarter second". The turns pace is unaffected.
+- **Stage 3 waits for A1; the rewrite's step 3 comes first** (rt2's report, built/2026-11-27-rt1.md 11):
+  with stages 1, 2 and 4 built, the fight's next round after "wait" still reached 104% of D17 at one lag of eight.
+  The user chose "Step 3 first, A1 as planned": the rewrite's steps 3 to 11, then A1 (game code in the paged ROM)
+  and stage 3, the slow round a known exception till then.

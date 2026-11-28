@@ -138,7 +138,10 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   read (steps 3 and 4), reads a kind's own means too.
 - **RT1. The real paces' first letters bounded by design** (the user's, 2026-11-27; built/2026-11-26-one1.md 13.6),
   before the rewrite's step 3: keys wake the UI (base/'s console), background work in slices a key breaks off, the
-  answer's parts their own swap area, news told in a real quiet.
+  answer's parts their own swap area, news told in a real quiet. Stages 1, 2 and 4 are built (rt1, rt2,
+  built/2026-11-27-rt1.md). Stage 3 waits for A1, after the rewrite's steps 3 to 11 (the user's, 2026-11-27):
+  dq0fightcmd's "wait" is past D17 at one lag of eight till then. rt2's open questions (its 11.11) are the
+  engineer's: dq0stopwords' turns-pace race at 37 bytes, and dq0trade's stir saying "A bandit" for the named Bob.
 
 ## On hold: the between-dungeons work
 
