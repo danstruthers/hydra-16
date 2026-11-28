@@ -370,6 +370,7 @@ const portalGroup = o => Object.assign({
     b[t] = (b[t] & 0xF0) | (kind === K.PK_WINDOW ? K.T_WINDOW : K.T_DOOR);
     const id = DOOR_KEY(P.sn, ...P.door), did = pc ? 0 : u16(h, at(c.k) + L.aDid), kit = S.kit[pc ? 0 : 1];
     for (const [tool, i] of Object.entries(kit)) {
+      if (tool === 'packs') continue;
       const ti = itemAt(m, L, i);
       if (!ti) continue;
       const [ib, io] = ti;
@@ -377,7 +378,11 @@ const portalGroup = o => Object.assign({
       if (tool === 'bar') ib[io + L.iSize] = 15;
       if (tool === 'picks' && c.act.variant === 'nopicks') { lay(ib, io, L, K, P.sn, ...P.pc); continue; }   // (None carried: the lockpicks lying at the character's square, nobody's)
       if (pc) { if (ib[io + L.iWhere] === K.IW_PORTAL) lay(ib, io, L, K, P.sn, ...P.pc); continue; }   // (The character's: its kit as it carries it; its bar, set in the brackets, at its feet again)
-      if (tool === c.act.tool) holdBy(ib, io, L, K, did);
+      if (tool === c.act.tool && kit.packs && kit.packs[tool]) {   // (The act's tool where the character's kit has it, in a pack on its
+        const pk = itemAt(m, L, kit.packs[tool]);                 //   back: that pack the actor's, worn, the tool in it (one8's: its
+        holdBy(pk[0], pk[1], L, K, did); pk[0][pk[1] + L.iFlags] = (pk[0][pk[1] + L.iFlags] & ~2) | 4;   //   reach, every actor's, B5)
+        ib[io + L.iWhere] = K.IW_ITEM; w16(ib, io + L.iX, kit.packs[tool]); w16(ib, io + L.iY, 0); ib[io + L.iFlags] &= ~6;
+      } else if (tool === c.act.tool) holdBy(ib, io, L, K, did);
       else lay(ib, io, L, K, P.sn, ...P.pc);
     }
     if (!pc) parityFree(m, L, K, did, Object.values(kit), P);
@@ -388,6 +393,10 @@ const portalGroup = o => Object.assign({
     const out = {};
     store(m, L, (i, b, o) => {
       const kd = b[o + L.iKind], tool = kd === K.KI_KEY ? 'key' : kd === K.KI_LOCKPICKS ? 'picks' : kd === K.KI_BAR ? 'bar' : null;
+      if (tool && b[o + L.iWhere] === K.IW_ITEM) {   // (In a pack on the character's back: its pack's number, the actors' scene's)
+        const up = u16(b, o + L.iX), pk = itemAt(m, L, up);
+        if (pk && pk[0][pk[1] + L.iKind] === K.KI_BACKPACK && (pk[0][pk[1] + L.iFlags] & 4)) (out.packs = out.packs || {})[tool] = up;
+      }
       const feet = b[o + L.iWhere] === K.IW_SQUARE && b[o + L.iSn] === h[L.pcSn] && u16(b, o + L.iX) === u16(h, L.pcX) && u16(b, o + L.iY) === u16(h, L.pcY);
       if (tool && !out[tool] && (b[o + L.iWhere] === K.IW_ACTOR || b[o + L.iWhere] === K.IW_ITEM || feet)) out[tool] = i;   // (A bar lies at its feet: too long to carry)
     });

@@ -7,9 +7,8 @@
 # CELL (acts.txt's row, /VARIANT a second scene of it)  TYPE (folk, beast, ally)  FIELDS (those that differ: t, noise, test,
 # effect, refusal, a comma's list sorted; path: no intent of an actor's does the act)  STEP (one-path.md 4.2's)  what
 
-# ---- Doors (dq0pardoor: wdoor.c, every actor's by wk.who; wport.c's den_portal)
-forcing       folk   t                              3  the character's door forced open costs 220 tenths, the rows' 100 (forcing, burst 0); held, 100 as the row; an actor's 100 either way
-forcing       ally   t                              3  as folk's: the character's burst 120 tenths over the row
+# ---- Doors (dq0pardoor: wdoor.c, every actor's by wk.who; wport.c's den_portal): none left, a tool got out (a lock's lockpicks, its
+# key) its reach spent with the work that uses it, every actor's (B5, Ti1: one8's; the character's owed the next command before)
 
 # ---- A portcullis and a window (dq0parportal: wwin.c's portcullis and window, a window's shutters wdoor.c's): none left, the one
 # door deed (step 3) refuses a beast by the act table's hands
