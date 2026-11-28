@@ -49,6 +49,7 @@
 
 #define TPRIM_ABOUT                             /* (t_about, this part's own copy: tprim.h's) */
 #include "tprim.h"
+unsigned char __fastcall__ in_shut (unsigned i);   /* (things.c's: thing i's compartment in what holds it closed) */
 
 extern struct ireq iq;                          /* (things.c's: the request's copy) */
 unsigned __fastcall__ weight_of (unsigned i);   /* (Part things's) */
@@ -56,6 +57,7 @@ unsigned char __fastcall__ fits_c (unsigned n, unsigned c);   /* (Part things's:
 extern unsigned char ccomp;                     /* (things.c's: the compartment a thing's put in) */
 extern struct comp crow;                        /* (things.c's: a compartment's row, comp_of's) */
 unsigned char __fastcall__ comp_of (unsigned k, unsigned char c);
+unsigned char __fastcall__ icomp (unsigned i);  /* (things.c's: thing i's compartment in what holds it, crow its row) */
 unsigned char drag (void);                      /* (Part drag's: wdrag.c) */
 void den_equip (void);                          /* (Part den_things's, wlimbs.c's: body bd's things told the referee) */
 extern unsigned char den_eq_all;
@@ -226,13 +228,13 @@ unsigned __fastcall__ s_den_room (unsigned n, unsigned did)
 
 /* Whether body bd has the means act row ac wants (the act table's hands, read for every actor: B5, B8): a folk's two
 ** hands; a beast's mouth stands in for one in a carry (a thing taken up, taken out, held, handed over), not to put a
-** thing in or on another */
+** thing in or on another, nor to open a lid */
 unsigned char __fastcall__ s_den_means (unsigned char ac)
 {
     struct actq q;
 
     act_get (q, ac);
-    return q.r.hands <= (bd.body == BD_TWO ? 2 : ac != AC_PUT);
+    return q.r.hands <= (bd.body == BD_TWO ? 2 : ac == AC_TAKE || ac == AC_TAKEOUT || ac == AC_HOLD || ac == AC_GIVE);
 }
 
 /* Thing i taken by body bd (wtake.c's take, the take rule's: lying, or in a thing within its reach, H17's at any
@@ -259,11 +261,18 @@ unsigned __fastcall__ s_den_tt (unsigned i)
 unsigned char __fastcall__ s_den_got (unsigned i, unsigned char tell)
 {
     const struct item* p = item_at (i);
-    unsigned o = p->where == IW_ITEM ? item_at (p->x)->kind : 0;
+    unsigned o = p->where == IW_ITEM ? item_at (p->x)->kind : 0, c = item_at (i)->x, w = 0;
     unsigned char k = item_at (i)->kind, r;
 
+    if (o && in_shut (i)) {
+        w = way_open (c, icomp (i) << 4 | bk + 1);   /* (What it's in, closed: opened first, closed after, Ac5's; the
+                                                **   take rule asked it may be; their time its) */
+    }
     bd.ready += s_den_tt (i);                   /* (Its time: the take's, or the takeout's, its levels, a body's strip) */
     r = s_den_carry (i, 1);
+    if (w) {
+        way_close (c, w);
+    }
     if (!tell) {
     } else if (o) {
         s_den_seen (WB_TAKES | (unsigned) k << 8, o);
@@ -572,6 +581,7 @@ static unsigned char __fastcall__ stow (unsigned n)
 static unsigned char __fastcall__ put (unsigned n, unsigned c, unsigned char on)
 {
     const struct item* p;
+    unsigned w;
     unsigned char k, i, r;
 
     if (!own (n) || (item_at (n)->flags & I_WORN)) {
@@ -595,19 +605,29 @@ static unsigned char __fastcall__ put (unsigned n, unsigned c, unsigned char on)
         }
     }
     ccomp = r;
-    i = fits_c (n, c);                          /* (The character's rule: its room, its weight, its form, closed, a lid
-                                                **   up: SA_*) */
+    w = 0;
+    if ((i = fits_c (n, c)) == SA_SHUT) {       /* (The character's rule: its room, its weight, its form, a lid up:
+                                                **   SA_*; closed, opened first, closed after, Ac5's) */
+        if ((w = way_open (c, bk + 1 | r << 4)) == WAY_NO) {
+            ccomp = 0;
+            return IR_NO;                       /* (Locked, its key not carried: nothing done) */
+        }
+        ccomp = r;
+        i = fits_c (n, c);
+    }
     ccomp = 0;
-    if (i) {
-        return IR_NO;
+    if (!i) {
+        den_putin (n, c, r);
+        if (!own (c)) {
+            item_at (n)->owner = item_at (n)->hide = 0;   /* (Put in a thing not its own: no longer its) */
+            hub_map (0);
+        }
+        bd.ready += row_v (AC_PUT) + den_lvl (c, 0);
     }
-    den_putin (n, c, r);
-    if (!own (c)) {
-        item_at (n)->owner = item_at (n)->hide = 0;   /* (Put in a thing not its own: no longer its) */
-        hub_map (0);
+    if (w) {
+        way_close (c, w);                       /* (Closed again, its time its) */
     }
-    bd.ready += row_v (AC_PUT) + den_lvl (c, 0);
-    return IR_OK;
+    return i ? IR_NO : IR_OK;
 }
 
 /* Its thing put away (FE_STOW: c 0), or put in or on thing c (FE_PUT): part den_errands's way in */

@@ -46,6 +46,7 @@ unsigned char __fastcall__ s_takes (unsigned n, const struct actor* a);
 unsigned char __fastcall__ den_got (unsigned i, unsigned char tell);
 unsigned __fastcall__ den_tt (unsigned i);      /* (Part den_acts's: a taking's time) */   /* (Part den_acts's: a thing taken, its time, carried, told) */
 unsigned char __fastcall__ icomp (unsigned i);  /* (things.c's: thing i's compartment in what holds it, crow its row) */
+unsigned char __fastcall__ in_shut (unsigned i);
 extern struct comp crow;
 unsigned char __fastcall__ ln_seen (unsigned char sn, unsigned x, unsigned y, unsigned tx, unsigned ty,
     unsigned char mode);                        /* (line.s's: the line's, this part's own) */
@@ -151,7 +152,7 @@ static void __fastcall__ rest (const struct msg* m)
 ** tests, its pack and hands after): thing n taken up by body bd: lying on a square (or on what lies there) its own or
 ** beside it, IR_NOT_HERE else; a portal's part, IR_FIXED; fixed where it stands (a theme's altar), IR_NO; and a
 ** denizen's own: more than it lifts (in its hands, a folk's, 50 lb; in its mouth, 3 lb: HOUSE.md's), IR_HEAVY; its
-** hands full (two things held), IR_FULL; in a thing, reached into by its compartments' rules (den_pry's PR_LOOK: a hidden one
+** hands full (two things held), IR_FULL; in a thing, reached into by its compartments' rules (Ac5's way, wfight.c's way_open: a hidden one
 ** the character hasn't found none of its, a closed one not: IR_NOT_HERE, one it can't get to; the user's, 2026-11-17);
 ** else IR_OK.  The square it lies on in tk_x, tk_y */
 unsigned tk_x, tk_y;
@@ -176,8 +177,10 @@ unsigned char __fastcall__ s_take_rule (unsigned n)
         k = IR_NO;
     } else if ((h == KI_BODY || h == KI_BONES) && (CATALOGUE[k].flags & K_WEAR) && !den_means (AC_STRIP)) {
         k = IR_HEAVY;                           /* (A worn kind stripped from a body: the strip row's hands, B8's) */
-    } else if ((k = s_takes (n, &bd)) == IR_OK && item_at (n)->where == IW_ITEM && shut_way (n, bk + 1)) {
-        k = IR_NOT_HERE;                        /* (In a closed one: none reached through, every actor's: wfight.c's) */
+    } else if ((k = s_takes (n, &bd)) == IR_OK && item_at (n)->where == IW_ITEM &&
+        in_shut (n) && way_open (item_at (n)->x, bk + 1 | icomp (n) << 4 | WAY_PLAN) == WAY_NO) {
+        k = IR_NOT_HERE;                        /* (In one locked, its key not carried, or hidden: no way to it, Ac5's,
+                                                **   wfight.c's way_open; a closed one opened on the way, den_got's) */
     }
     hub_map (0);
     return k;
