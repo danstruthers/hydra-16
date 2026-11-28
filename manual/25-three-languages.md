@@ -16,12 +16,13 @@ were too small or too big. When you get it right, it tells you how many guesses 
 
 It's a small game, but it has a bit of everything. Whatever the language, the program has to:
 
-1. choose a number by chance, and remember it;
-2. print a message;
-3. read a number that you type;
-4. compare two numbers, and decide what to say;
-5. go round again until you're right;
-6. count the guesses.
+1. choose a number by chance;
+2. remember it;
+3. print a message;
+4. read a number that you type;
+5. compare two numbers, and decide what to say;
+6. go round again until you're right;
+7. count the guesses.
 
 Each program is in a file. Type in the one for your language, or all three. Do it in `/ram`, with `edit`.
 

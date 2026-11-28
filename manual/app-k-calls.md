@@ -36,7 +36,7 @@ except those marked *Not in the languages*:
 
 ## K.2 Tasks
 
-**`EXITS`** ($F830). End this program, with an exit code and a message (its status). Returning from `main` is `EXITS` with code 0. *In:* A = the exit code (0: success); r0 = a message (zero-terminated, 31 characters at most), or 0 for none. *Out:* (doesn't return).
+**`EXITS`** ($F830). End this program, and give its status: an exit code, and a message if you want one. Returning from `main` is `EXITS` with code 0. *In:* A = the exit code (0: success); r0 = a message (zero-terminated, 31 characters at most), or 0 for none. *Out:* (doesn't return).
 
 **`WAIT`** ($F833). Wait for a program this one started to end, and get its exit code and message. *In:* A = a task this one started, or $FF for any; r0 = a buffer for the message (32 bytes), or 0. *Out:* A = the task that ended; X = its exit code; its message in r0's buffer ("" for none). *Errors:* E_CHILD, E_INTR. *It can wait.*
 

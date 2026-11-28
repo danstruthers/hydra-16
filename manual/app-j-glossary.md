@@ -338,7 +338,8 @@ does Forth (19.2).
 **Standard input, output and error.** A program's file descriptors 0, 1 and 2. They're usually the keyboard and the
 screen (27.13).
 
-**Status.** What a program said when it ended: nothing for success, or a message (8.9).
+**Status.** What a program reports when it ends. It's an exit code, which is 0 for success, and sometimes a
+message that says what went wrong (8.9).
 
 **String.** Text, as a value in a program.
 

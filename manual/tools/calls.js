@@ -18,7 +18,7 @@ const WHAT = {
   KMESG: 'The kernel\'s messages: what it printed as the Hydra started (also `/dev/kmesg`).',
   REBOOT: 'Start the Hydra again, as the RESET button does; or start the hardware test.',
   XCALL: 'Call a routine in another bank of the paged ROM: a library\'s. Every register goes to it and comes back.',
-  EXITS: 'End this program, with an exit code and a message (its status). Returning from `main` is `EXITS` with code 0.',
+  EXITS: 'End this program, and give its status: an exit code, and a message if you want one. Returning from `main` is `EXITS` with code 0.',
   WAIT: 'Wait for a program this one started to end, and get its exit code and message.',
   SPAWN: 'Start a program, in a task of its own.',
   GETPID: 'This task\'s number (0 to 15).',

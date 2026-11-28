@@ -226,7 +226,7 @@ HyBASIC's numbers are Chapter 18's. You can write a number in a program in any o
 | `HEX$(x)`, `OCT$(x)`, `STR$(x [, base$])` | A number's text in hex, octal, or any base |
 | `MKN$(x)`, `CVN(s$)` | A number as bytes (to keep in a file), and back |
 | `RND`, `RANDOMIZE n` | A random number from 0 to 1, and starting the random numbers from *n* |
-| `INT(x)`, `FIX(x)`, `SGN(x)`, `ABS(x)` | Round down, drop the fraction, -1, 0 or 1, and the size |
+| `INT(x)`, `FIX(x)`, `SGN(x)`, `ABS(x)` | `INT` rounds down. `FIX` drops the fraction. `SGN` gives -1, 0 or 1. `ABS` gives the size. |
 | `SQR`, `EXP`, `LOG`, `SIN`, `COS`, `TAN`, `ATN`, `PI` | The math functions |
 
 ```session

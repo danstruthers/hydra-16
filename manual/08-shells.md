@@ -245,8 +245,9 @@ today is 2000-01-01 00:00:05
 
 ## 8.9 Success and failure
 
-Every program ends with a **status**. It's either success, or a number that says what went wrong. rc keeps it in
-`$status`:
+Every program ends with a **status**. It's a number, the **exit code**, which is 0 for success, and sometimes a
+message that says what went wrong. rc keeps the status in `$status`. For success, `$status` is empty. Otherwise it
+holds the message, or the exit code if there's no message:
 
 ```session
 % ls /nothing
