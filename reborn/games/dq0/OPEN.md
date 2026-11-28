@@ -122,7 +122,7 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   the reach and the slot; den_pry walks a robbery's compartments both ways (wthings.c's got_at gone: the character
   robbing reaches through locks as a robber does). A lock picked or forced on a robbery's way is the robber's long task
   (its dtask DT_LID, the character's slot LW_LID), the robbery going on at its end. No take reaches through a closed lid
-  (the character's rule, every actor's: wtake.c's reach_in). dq0robpicktask, dq0pcroblock; 7 parityknown.txt entries
+  (the character's rule, every actor's: den_pry's PR_LOOK, the take rule's). dq0robpicktask, dq0pcroblock; 7 parityknown.txt entries
   gone. Left: dq0pardoor's forcing t (the picking's lockpicks got out in a lump after its busy, their 120 tenths owed
   the next command: dq0w.c's s_door_work, worked before rs_for; step 4's, the tool's reach every actor's, B5), and a
   scene of a robber's picking broken off by a blow (no blow at an actor but the character's, which comes round in

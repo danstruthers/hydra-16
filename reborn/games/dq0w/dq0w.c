@@ -7101,10 +7101,10 @@ void __fastcall__ s_intent_few (struct msg* m)
     switch (m->kind) {
     case I_WAIT:                                /* (w1 tenths, or minutes, WA_MIN's: a long wait's, a sleep's) */
         t = I_WAIT_HOW (*m) & WA_MIN ? (unsigned long) I_WAIT_TENTHS (*m) * 600 : I_WAIT_TENTHS (*m) ? I_WAIT_TENTHS (*m) : HUB->round;
-        if (HUB->pc_ready <= HUB->now + t) {
-            spend (0, t);                       /* (Not one within a timed work the world's begun meanwhile, the longer:
-                                                **   a lock picked on its robbery's way, lid_begun's, as a sway's round's
-                                                **   wait comes after it, one7's) */
+        if (act.work != LW_LID || HUB->pc_ready <= HUB->now + t) {
+            spend (0, t);                       /* (Not one within a lock's work the world's begun meanwhile on the
+                                                **   character's robbery's way, the longer: lid_begun's, as the sway's
+                                                **   round's wait comes after it, one7's) */
         }
         if (I_WAIT_HOW (*m) & (WA_TREAD | WA_DIVE)) {
             swim_still (I_WAIT_HOW (*m) & WA_DIVE);   /* (Treading water, a dive: part water's, 2026-11-10) */
