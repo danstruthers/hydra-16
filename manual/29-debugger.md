@@ -1,22 +1,22 @@
 # Chapter 29. The Debugger
 
 A **bug** is a mistake in a program, and **debugging** is finding it. The hardest part is usually seeing what the
-program is really doing, as opposed to what you meant it to do. A **debugger** shows you: it runs a program an
-instruction at a time, or up to a place you choose, and lets you look at its registers and memory, and change them,
-on the way. The Hydra's debugger is `db`.
+program is really doing, rather than what you meant it to do. A **debugger** shows you. It runs a program an
+instruction at a time, or up to a place you choose. On the way, it lets you look at the program's registers and
+memory, and change them. The Hydra's debugger is `db`.
 
 > **IN THIS CHAPTER:** You'll run a program an instruction at a time, set breakpoints, look at its registers and
-> memory and change them, and hunt down a real bug. **You need:** Chapters 26 and 27: it uses their programs `stars`
-> and `show`.
+> memory and change them, and hunt down a real bug. **You need:** Chapters 26 and 27, because this chapter uses their
+> programs `stars` and `show`.
 
 ```text
 db program [arg ...]
 db -p task
 ```
 
-`db program` starts the program (with its arguments), stopped at its first instruction, in a task of its own. A name
-with no `/` in it is looked for in `/bin`, so a program in this directory is `./name`. `db -p task` stops a task that's
-already running, wherever it is, and debugs that.
+`db program` starts the program, with any arguments you give it, in a task of its own. The program is stopped at its
+first instruction. `db` looks for a name with no `/` in it in `/bin`, so for a program in this directory, type
+`./name`. `db -p task` stops a task that's already running, wherever it is, and debugs that.
 
 ## 29.1 The commands
 
@@ -25,26 +25,28 @@ already running, wherever it is, and debugs that.
 | Command | What it does |
 |---|---|
 | `r` | Show the registers, and the next instruction |
-| `s` [*n*] | **Step**: run one instruction (or *n*); a `jsr` steps into the subroutine |
-| `n` [*n*] | **Next**: the same, but a `jsr` runs the whole subroutine, as one step |
+| `s` [*n*] | **Step**: run one instruction, or *n*. A `jsr` steps into the subroutine |
+| `n` [*n*] | **Next**: the same, but a `jsr` runs the whole subroutine as one step |
 | `c` | **Continue**: run until a breakpoint, a `BRK`, the program's end, or <kbd>CTRL</kbd>-<kbd>C</kbd> |
-| `u` *addr* | **Until**: step (as `n` does) until the program reaches *addr* |
-| `b` [*addr*] | Set a **breakpoint** at *addr*; with none, list them |
-| `x` [*addr*] | Clear the breakpoint at *addr*; with none, clear them all |
-| `d` [*addr*] [*n*] | **Disassemble** *n* instructions (12) from *addr* (the program counter, or where the last `d` ended) |
-| `m` [*addr*] [*n*] | Show *n* bytes of **memory** (64) from *addr*, in hex and as characters |
-| `w` *addr* *byte* ... | **Write** bytes (in hex) into memory, from *addr* |
+| `u` *addr* | **Until**: step, as `n` does, until the program reaches *addr* |
+| `b` [*addr*] | Set a **breakpoint** at *addr*. With no *addr*, list the breakpoints |
+| `x` [*addr*] | Clear the breakpoint at *addr*. With no *addr*, clear them all |
+| `d` [*addr*] [*n*] | **Disassemble** *n* instructions (12 if you don't say) from *addr*. Without *addr*, start at the program counter, or where the last `d` ended |
+| `m` [*addr*] [*n*] | Show *n* bytes of **memory** (64 if you don't say) from *addr*, in hex and as characters |
+| `w` *addr* *byte* ... | **Write** bytes, in hex, into memory from *addr* |
 | `l` *file* | Load names from a labels file, or from `hydra.inc` |
-| `q` | **Quit**: the program `db` started is ended; a task it stopped with `-p` runs on |
+| `q` | **Quit**. A program that `db` started is ended, but a task it stopped with `-p` runs on |
 
 Any other line shows a short list of the commands.
 
-An **address** is a number in hex (with a `$` in front, or not), or a name from a labels file, with `+` or `-` and a
-distance in hex after it if you like: `0842`, `$0842`, `line`, `main+9`. A count, *n*, is in decimal.
+An **address** is a number in hex, with or without a `$` in front, or a name from a labels file. You can add `+` or
+`-` and a distance in hex after it. So `0842`, `$0842`, `line` and `main+9` are all addresses. A count, *n*, is in
+decimal.
 
 ## 29.2 Starting
 
-This chapter debugs Chapter 27's `stars`. Assemble it with `-l`, so there's a labels file, and start it in `db`:
+This chapter debugs Chapter 27's `stars`. Assemble it with `-l`, so that there's a labels file, and start it in
+`db`:
 
 <!-- session
 cd /ram
@@ -67,17 +69,17 @@ db> l stars.lbl
 
 | Part | What it is |
 |---|---|
-| `PC=0830` | The program counter: the next instruction is at $0830 |
+| `PC=0830` | The program counter. The next instruction is at $0830 |
 | `A=30 X=FF Y=00` | The registers A, X and Y |
 | `S=FD` | The stack pointer |
-| `P=nv--dizc` | The flags: a capital letter for a flag that's 1, a small one for 0 (section 26.3) |
+| `P=nv--dizc` | The flags. A capital letter is a flag that's 1, and a small one a flag that's 0 (section 26.3) |
 | `W=0 U=0` | The Hydra's W and U registers, as the task sees them |
 | `RAM=00 ROM=00` | The task's RAM bank and ROM bank registers ($00 and $01) |
 
 Under it is the next instruction: its address, its bytes, and what it is.
 
-`l` loads names. `/lib/as/hydra.inc` has the system calls' and the call registers' names, and `stars.lbl` the
-program's own labels, so `db` can write `jsr PUTC` and `sta row` instead of `jsr $F950` and `sta $22`.
+`l` loads names. `/lib/as/hydra.inc` has the names of the system calls and the call registers. `stars.lbl` has the
+program's own labels. With both, `db` can write `jsr PUTC` and `sta row` instead of `jsr $F950` and `sta $22`.
 
 ## 29.3 Looking at the program
 
@@ -115,7 +117,7 @@ db> d main 19
 0855  85 F6     sta count+D3             ; line+13
 ```
 
-After each instruction, `db` says where it is, by the nearest label before it. The last two lines aren't code: `d`
+After each instruction, `db` says where it is, by the nearest label before it. The last two lines aren't code. `d`
 doesn't know where the program ends, and the bytes after the last `rts` make nonsense instructions.
 
 ## 29.4 Stepping
@@ -147,11 +149,11 @@ PC=0844 A=01 X=FF Y=00 S=FB P=nv--dizc W=0 U=0 RAM=00 ROM=00
 0844  A9 2A     lda #$2A                 ; line+2
 ```
 
-* The first `s` ran `lda #$01`: A is 1. The second ran `sta row`.
-* `m row 2` shows 2 bytes of memory from `row`: `row` is 1, as it should be. `count` is $F6: whatever was left in
-  that byte, since the program hasn't set it yet.
-* `s 3` ran three instructions, showing each one as it went: `lda row`, the `jsr`, and, inside `line`, `sta count`.
-  S went from $FD to $FB: the `jsr` pushed its return address, two bytes, on the stack.
+* The first `s` ran `lda #$01`, so A is 1. The second ran `sta row`.
+* `m row 2` shows 2 bytes of memory from `row`. `row` is 1, as it should be. `count` is $F6, which is whatever was
+  left in that byte, since the program hasn't set it yet.
+* `s 3` ran three instructions, showing each one as it went: `lda row`, the `jsr`, and `sta count` inside `line`.
+  S went from $FD to $FB, because the `jsr` pushed its return address, two bytes, on the stack.
 
 ## 29.5 Breakpoints
 
@@ -180,14 +182,16 @@ PC=0842 A=02 X=FF Y=00 S=FB P=nv--dizc W=0 U=0 RAM=00 ROM=00
 0842  85 23     sta count                ; line
 ```
 
-`b line` set a breakpoint at `line`, and `b` alone listed it. `c` let the program run: it finished the first row,
+`b line` set a breakpoint at `line`, and `b` alone listed it. `c` let the program run. It finished the first row,
 printing its star, and stopped when it called `line` again, for the second row. A is 2, the number of stars for this
-row. You can have 16 breakpoints, but only in RAM: `db` makes one by putting a `BRK` instruction in the program while it
-runs, and taking it out again when it stops, so it can't make one in ROM.
+row.
+
+You can have 16 breakpoints, but only in RAM. `db` makes a breakpoint by putting a `BRK` instruction in the program
+while it runs, and taking it out again when the program stops. It can't do that in ROM.
 
 ## 29.6 Until, and next
 
-`u` runs (a step at a time) until the program reaches an address. `u main+9` runs to the instruction after
+`u` runs the program, a step at a time, until it reaches an address. `u main+9` runs to the instruction after
 `jsr line`, which finishes this call of `line`:
 
 <!-- session
@@ -223,22 +227,24 @@ PC=0839 A=0A X=FF Y=00 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
 0839  E6 22     inc row                  ; main+9
 ```
 
-* `u main+9` printed the second row's two stars, and stopped back in `main`. (A is $0A, the code of the new line
-  `line` printed last.)
+* `u main+9` printed the second row's two stars, and stopped back in `main`. A is $0A, the code of the new line that
+  `line` printed last.
 * `x` cleared the breakpoint.
 * `n 4` stepped four times: `inc row`, `lda row`, `cmp #$06` and `bne main+4`, which went back to `main+4`. Look at
-  the flags: `cmp` compared 3 with 6, and 3 - 6 is negative, so N is 1, and C is 0 (3 is less than 6).
-* `n 2` stepped over `lda row` and then the whole `jsr line`, as one step: it printed the third row, and stopped
+  the flags. `cmp` compared 3 with 6, and 3 - 6 is negative, so N is 1. C is 0, because 3 is less than 6.
+* `n 2` stepped over `lda row`, and then over the whole `jsr line` as one step. It printed the third row, and stopped
   after it. `s` would have gone into `line`.
 
-`s` and `n` both run a system call (a `jsr` to HydraOS's jump table) whole: HydraOS's own code can't be stepped. And
-`u` steps as `n` does, so it only stops at an address in the same subroutine, or one it returns to: `u line` from
-`main` would run straight past, because `n` runs `line` whole.
+`s` and `n` both run a system call whole, because HydraOS's own code can't be stepped. A system call is a `jsr` to
+HydraOS's jump table.
+
+`u` steps as `n` does. So it only stops at an address in the same subroutine, or in one it returns to. From `main`,
+`u line` would run straight past, because `n` runs `line` whole.
 
 ## 29.7 Changing the program
 
-`w` writes bytes into the program's memory, while it's stopped. The star is the operand of `lda #$2A`, the byte at
-$0845. Write $23, the code of `#`, there, and let it run on:
+`w` writes bytes into the program's memory while it's stopped. The star is the operand of `lda #$2A`, the byte at
+$0845. Write $23, the code of `#`, there, and let the program run on:
 
 <!-- session
 cd /ram
@@ -266,14 +272,14 @@ db> c
 task 3 ended: code 0
 ```
 
-The last two rows are made of `#`. The program ended, and so did `db`. The change was only in memory: the file
-`stars` is just as it was. So when you've found a fix this way, put it in the source, and assemble it again. (`db`
-can change memory, but not the registers.)
+The last two rows are made of `#`. The program ended, and so did `db`. The change was only in memory, so the file
+`stars` is just as it was. When you've found a fix this way, put it in the source, and assemble it again. `db` can
+change memory, but not the registers.
 
 ## 29.8 Finding a bug
 
 Here's a real bug. Chapter 27's `show` was first written without its `pha` and `pla`. That first version is
-`show1.s` (section 29.12 shows how to make it). It worked, except when the file wasn't there:
+`show1.s`, and section 29.12 shows how to make it. It worked, except when the file wasn't there:
 
 <!-- session
 cd /ram
@@ -286,7 +292,7 @@ cd /ram
 show: bad address
 ```
 
-That's wrong: the file isn't there, so it should say `not found`. The message comes from `ERRSTR`, at `@fail`. So
+That's wrong. The file isn't there, so it should say `not found`. The message comes from `ERRSTR`, at `@fail`. So
 stop the program there, and look at what it gives `ERRSTR`:
 
 <!-- session
@@ -322,20 +328,21 @@ PC=08A0 A=09 X=2E Y=03 S=FD P=nv--dizC W=0 U=0 RAM=00 ROM=00
 db> q
 ```
 
-* `d main+29 3` found the `OPEN`. If it fails, `bcs main+68` goes to `@fail`. (A cheap local label isn't in the
-  labels file, so `db` calls it by how far it is from `main`.)
-* `b main+68` and `c` stopped there. C is 1 (`OPEN` failed), and A is $20: Appendix G says that's `not found`.
-  Right so far.
-* `s 4` stepped through `LDR r0, msg`'s four instructions, and now, just before `jsr ERRSTR`, A is $09: `LDR`'s
-  `lda #>msg` put the high byte of `msg`'s address in it. And $09 is `bad address`. Found it!
+* `d main+29 3` found the `OPEN`. If it fails, `bcs main+68` goes to `@fail`. A cheap local label isn't in the
+  labels file, so `db` names it by how far it is from `main`.
+* `b main+68` and `c` stopped the program there. C is 1, because `OPEN` failed, and A is $20. Appendix G says that's
+  `not found`. Right so far.
+* `s 4` stepped through the four instructions of `LDR r0, msg`. Now, just before `jsr ERRSTR`, A is $09. `LDR`'s
+  `lda #>msg` put the high byte of the address of `msg` in A. And $09 is `bad address`. Found it!
 
-The fix keeps A safe on the stack while `LDR` works: `pha` before it, and `pla` after, as `show.s` has. Most bugs
-are like this: something changed that you didn't expect to change. The debugger shows you exactly where.
+The fix keeps A safe on the stack while `LDR` works, with `pha` before it and `pla` after, as `show.s` has. Most
+bugs are like this one. Something changed that you didn't expect to change, and the debugger shows you exactly
+where.
 
 ## 29.9 Stopping a running program
 
-`c` runs until something stops the program. If it never stops, <kbd>CTRL</kbd>-<kbd>C</kbd> does: it goes to `db`
-(the program runs in a note group of its own, so the note doesn't reach it), and `db` stops the program wherever it
+`c` runs until something stops the program. If nothing ever does, <kbd>CTRL</kbd>-<kbd>C</kbd> will. The program runs
+in a note group of its own, so the note goes to `db` and not to the program. Then `db` stops the program wherever it
 is. The `tick` sample prints a dot a second, for ever:
 
 <!-- session-script
@@ -361,18 +368,18 @@ db> q
 ```
 
 After eight dots, <kbd>CTRL</kbd>-<kbd>C</kbd> stopped it. `(in a call: its state 6)` means it was inside a system
-call, `SLEEP` (state 6 is sleeping): the PC, $EB31, is in HydraOS's kernel. You can't step there, but `c` runs it on,
-and `q` ends it.
+call, `SLEEP`, and state 6 is sleeping. The PC, $EF66, is in HydraOS's kernel. You can't step there, but `c` runs
+the program on, and `q` ends it.
 
-<kbd>CTRL</kbd>-<kbd>C</kbd> stops an `n` or a `u` that's taking too long, too, and so does a breakpoint inside a
-subroutine that `n` is running. If the program stops in a subroutine of its own, carry on from there as you like:
-`s`, `n` and `c` all work. If it stops inside a system call that you were stepping over, `s` or `n` lets the call
-finish and stops after it, and `c` runs on.
+<kbd>CTRL</kbd>-<kbd>C</kbd> also stops an `n` or a `u` that's taking too long. So does a breakpoint inside a
+subroutine that `n` is running. If the program stops in a subroutine of its own, carry on from there as you like,
+with `s`, `n` or `c`. If it stops inside a system call that you were stepping over, `s` or `n` lets the call finish
+and stops after it, and `c` runs on.
 
 ## 29.10 Debugging a running task
 
-`db -p` stops a task that's already running, to look at it. Here a `sleep` runs in the background (it's task 2, as
-`ps` would say):
+`db -p` stops a task that's already running, so you can look at it. Here a `sleep` runs in the background. It's
+task 2, as `ps` would tell you:
 
 <!-- session
 -->
@@ -386,17 +393,21 @@ EF66  A5 A2     lda $A2
 db> q
 ```
 
-`q` lets a task `db` stopped run on, as if nothing had happened.
+`q` lets a task that `db` stopped run on, as if nothing had happened.
 
 ## 29.11 How db works
 
-`db` uses the files of `/proc` (section 17.8). `/proc/3/ctl` takes the commands `stop`, `start`, `step`, `next`,
-`break` and `nobreak` (and `kill`, which `q` uses), and `/proc/3/mem` is task 3's memory, which `db` reads and writes
-like a file. While it's debugged, a task's `BRK` instructions stop it, instead of ending it, which is how breakpoints
-work. And HydraOS keeps a stopped task's registers where `db` can read them.
+`db` uses the files in `/proc` (section 17.8):
 
-So `db` is an ordinary program, with no special powers: it only uses files that any program can. That's the Plan 9
-way of doing things, which HydraOS follows (Chapter 9).
+* `/proc/3/ctl` takes the commands `stop`, `start`, `step`, `next`, `break` and `nobreak`. It also takes `kill`,
+  which `q` uses.
+* `/proc/3/mem` is the memory of task 3, which `db` reads and writes like a file.
+
+While a task is being debugged, its `BRK` instructions stop it instead of ending it, and that's how breakpoints work.
+HydraOS keeps a stopped task's registers where `db` can read them.
+
+So `db` is an ordinary program with no special powers. It uses only files that any program can use. That's the
+Plan 9 way of doing things, which HydraOS follows (Chapter 9).
 
 ## 29.12 Making show1.s
 
@@ -421,7 +432,7 @@ way of doing things, which HydraOS follows (Chapter 9).
             pla
 ```
 
-and make them one, without the `pha` and the `pla`:
+and make them one line, without the `pha` and the `pla`:
 
 ```text
 @fail:      LDR r0, msg         ; The error's text
