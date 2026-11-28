@@ -4676,10 +4676,10 @@ void __fastcall__ s_door_work (unsigned char what)
     HUB->pc_face = H_OF (pd_);
     worked (t);
     p = wk.pq.kind + 1;                         /* (Its words: a door's, a portcullis's, a window's) */
-    lw_x = px_;
-    lw_y = py_;
-    lw_d = pd_;
     if (wk.what == W_BLOW) {
+        lw_x = px_;                             /* (Its door, as a timed work's: each blow's, s_batter_on's) */
+        lw_y = py_;
+        lw_d = pd_;
         bat_hb = bat_f = 0;                     /* (Its slot's carry: no blow yet, no mark, unhurt) */
         begun (LT_BATTER,p | (SK_IS_KIND (HUB->pc_strike) ? SK_WITH : HUB->pc_strike << 4));    /* (Battering: a long
                                                 **   task, a blow at a time as it's free, its first words at once, the
@@ -4693,6 +4693,9 @@ void __fastcall__ s_door_work (unsigned char what)
                                                 **   opened, PA_OPEN, 0, act.work's none: raised, its only timed
                                                 **   opening, wwin.c's, 2026-11-14) */
         act_plan (AK_WORK);
+        lw_x = px_;
+        lw_y = py_;
+        lw_d = pd_;
         begun (wk.task, what == PA_DISARM ? 0 : p);
     }
 }
