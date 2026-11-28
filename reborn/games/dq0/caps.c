@@ -317,6 +317,27 @@ static void __fastcall__ swap_letters (const char* l)
     msg (o);
 }
 
+/* Denizen n of those in sight by the name it has now (the hub's: one the player named since the senses' record was made,
+** by that name, as dens.c's tell it, fix5's) */
+#pragma static-locals (push, off)               /* (On the C stack, the main RAM: hub_mem's, with the hub in the window) */
+static void __fastcall__ den_now (struct sden* n)
+{
+    char m[sizeof n->name];
+    unsigned char k;
+
+    for (k = 0; k < NACTORS; ++k) {
+        hub_mem (0, m, &HUB->actor[k].den, 1);
+        if ((unsigned char) m[0] == n->den) {
+            hub_mem (0, m, HUB->actor[k].name, sizeof m - 1);
+            if (m[0] >= 'A' && m[0] <= 'Z') {   /* (A given name only: dens.c's folk_of) */
+                strncpy (n->name, m, sizeof m - 1);
+            }
+            return;
+        }
+    }
+}
+#pragma static-locals (pop)
+
 /* What's in sight listed, one a line, its capital and where it is ("around", the user's "a list of all in sight"): the
 ** denizens seen first, "(A) a giant rat, ahead to your left, 15 feet away", "(B) Grub, behind you, 5 feet away", one too
 ** far off to make out "(C) something, ahead, 40 feet away"; then the things, "(D) a torch (lit), at your feet", "(E) an
@@ -325,7 +346,7 @@ static void __fastcall__ swap_letters (const char* l)
 void __fastcall__ o_around (const char* l)
 {
     static const struct sitem* q;
-    static const struct sden* n;
+    static struct sden* n;
     static unsigned char i, k, sz;
 
     if (l[6]) {
@@ -335,6 +356,7 @@ void __fastcall__ o_around (const char* l)
     sight_get ();
     caps_load ();
     for (any = 0, n = sight_copy.den; n < sight_copy.den + sight_copy.ndens; ++n) {
+        den_now (n);
         if (!den_eyed (n)) {
             continue;
         }

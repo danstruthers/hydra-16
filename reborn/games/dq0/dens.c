@@ -19,10 +19,12 @@
 #include "level.h"
 
 /* The denizens as they're told, alike ones together: each the way it lies (REL8 as the character faces), how far
-** (squares), what it's doing (DO_*), its name (as it lies there; all 0: too far to make out), how many */
-struct told { unsigned char rel, d, doing; char name[12]; unsigned char gear, n, folk; };
+** (squares), what it's doing (DO_*), its name (as it lies there; all 0: too far to make out), how many; and the first
+** one's record (the actor's, struct sden's den: who it is, not how it's told) */
+struct told { unsigned char rel, d, doing; char name[12]; unsigned char gear, n, folk, den; };
 #define ALIKE       16                          /* (Its bytes that make it alike: all but n, and folk, its kind's: a
                                                 **   person, "keeping their distance", the hub's, 2026-11-17) */
+#define SAME        (sizeof (struct told) - 1)  /* (Told the same: all but den, which of those alike is first) */
 static struct told now_[SEE_DENS] = { { 0 } };  /* As they are now (group's), */
 static unsigned char nnow = 0, heard = 0;       /*   so many; one heard close behind */
 static struct told was[SEE_DENS] = { { 0 } };   /* As they were told last, */
@@ -75,14 +77,23 @@ static unsigned char __fastcall__ differ (unsigned char n)
 }
 
 /* Denizen record r's actor a person (the hub's folk: one of the speaking peoples, "they", the user's, 2026-11-17), by the
-** actor whose record it is */
-static unsigned char __fastcall__ folk_of (unsigned char r)
+** actor whose record it is; and its name as it is now into n (the hub's: one the player has named since the senses'
+** record was made is told by that name, as its deeds are, at every pace: "Bob", not "A bandit" from the look before the
+** naming, fix5's, WORLD-MODEL.md's section 7).  A given name only, its capital: a kind's name is the senses' as they
+** saw it (a record let go and taken by another since, a rat told before and a bat now, not made one: dq0fightverbs') */
+static unsigned char __fastcall__ folk_of (unsigned char r, char* n)
 {
+    char nm[12];                                /* (On the C stack, the main RAM: hub_mem's, with the hub in the window) */
     unsigned char k, b;
 
     for (k = 0; k < NACTORS; ++k) {
         hub_mem (0, &b, &HUB->actor[k].den, 1);
         if (b == r) {
+            hub_mem (0, nm, HUB->actor[k].name, sizeof nm - 1);
+            if (nm[0] >= 'A' && nm[0] <= 'Z') {   /* (Its bytes past its end 0, as group's: told the same compared
+                                                **   whole, not the old name's tail, "Bob\0dit") */
+                strncpy (n, nm, sizeof nm - 1);
+            }
             hub_mem (0, &b, &HUB->folk[k], 1);
             return b;
         }
@@ -107,7 +118,7 @@ static void group (void)
         t.d = apart (S.den[i].x, S.den[i].y);
         t.doing = S.den[i].doing % (DO_LEISURE + NPAST);
         t.n = 1;
-        t.folk = folk_of (S.den[i].den);
+        t.folk = folk_of (t.den = S.den[i].den, n);
         if (REL_BEHIND (t.rel) && n[0] >= 'a') {
             heard |= t.d <= 2;
             continue;
@@ -254,13 +265,20 @@ void o_stir_words (void)
     lbn = 0;
     stirs = 0;
     group ();
+    for (k = 0, w = was; k < nwas; ++k, ++w) {   /* (One told alone by its name, and named since: told by the name it has
+                                                **   now, so it's the same one, not one come and one gone: the naming told
+                                                **   it, "The bandit is Bob now.") */
+        if (w->n == 1 && w->name[0]) {
+            folk_of (w->den, w->name);
+        }
+    }
     memset (now_m, 0, sizeof now_m);
     memset (was_m, 0, sizeof was_m);
     for (i = 0; i < nnow; ++i) {                /* (Those told the same before) */
         for (k = 0; k < nwas; ++k) {
             pa = (char*) &now_[i];
             pb = (char*) &was[k];
-            if (!was_m[k] && !differ (sizeof was[0])) {
+            if (!was_m[k] && !differ (SAME)) {
                 now_m[i] = was_m[k] = 1;
                 break;
             }

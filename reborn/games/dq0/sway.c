@@ -67,6 +67,10 @@ unsigned char o_may_den (void)
     nm[sizeof nm - 1] = 0;
     for (k = 0; k < NACTORS; ++k) {
         hub_mem (0, nm, HUB->actor[k].name, sizeof nm - 1);
+        if (nm[0] >= 'A' && nm[0] <= 'Z') {
+            nm[0] += 'a' - 'A';                /* (A name given, "Bob", as it's typed, "bob": its first words by it,
+                                                **   "You look at Bob.", not "You look for the bob.", fix5's) */
+        }
         if (nm[0] && strstr (nm, cmd.obj.word)) {
             break;
         }
@@ -175,6 +179,28 @@ static const char* __fastcall__ port_name (unsigned char k)
     return k == OB_DOOR ? "door" : k == OB_WINDOW ? "window" : "portcullis";
 }
 
+/* The actor word w names by the name the player gave it ("bob" of Bob, a capital its first letter: dq0d.c's give_name),
+** plus 1; 0 none */
+#pragma static-locals (push, off)               /* (On the C stack, the main RAM: hub_mem's, with the hub in the window) */
+static unsigned char __fastcall__ given (const char* w)
+{
+    char m[sizeof HUB->actor[0].name];
+    unsigned char k;
+
+    for (k = 0; k < NACTORS; ++k) {
+        hub_mem (0, m, HUB->actor[k].name, sizeof m);
+        if (m[0] >= 'A' && m[0] <= 'Z') {
+            m[0] += 'a' - 'A';
+            if (!strcmp (m, w)) {
+                return k + 1;
+            }
+        }
+    }
+    return 0;
+}
+#pragma static-locals (pop)
+static void __fastcall__ close_word (unsigned char d, unsigned char f, unsigned char v);
+
 /* A command's first word that isn't a thing's by its name (walk_says' name, under W_MAX): n a portal's work about to be
 ** asked of the world, its PA_* + 1, tx, ty the one meant (words that hold whatever comes of it; none if a turn to it comes
 ** first, its first words those); or W_DIG (a dig, the floor or the wall looked at), W_SWAY (a denizen swayed, a gift, a
@@ -205,6 +231,12 @@ static void __fastcall__ first_word (unsigned char n)
         v = s->dark ? FV_FEEL_FOR : cmd.action == VB_OBSERVE_OBJECT || cmd.action == VB_EXAMINE_OBJECT ? FV_LOOK_AT :
             FV_LOOK_FOR;                        /* (A denizen looked at: "You look at the giant rat.", 2026-11-17) */
         if (!*name) {
+            return;
+        }
+        if (!s->dark && (k = given (name)) != 0) {
+            close_word (k, FS_SEEN, v);         /* (One the player named, by that name: "You look for Bob.", not "the
+                                                **   bob", the word typed; fix5's) */
+            worded = 1;
             return;
         }
     } else if (n == W_DIG) {
