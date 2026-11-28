@@ -9,3 +9,6 @@ body.book-reference dl { margin: 4pt 0 4pt 0; }
 body.book-reference dt { font-weight: 600; margin-top: 3pt; }
 body.book-reference dd { margin-left: 16pt; }
 body.book-reference table { break-inside: avoid; }
+/* An entry's small labels (#### Syntax ...) chain with their code: keeping each one's first block with what follows
+   would move whole entries to the next page, so only the entry's own heading keeps its first block (manual/book.css) */
+body.book-reference h4 + :is(p, pre) { break-after: auto; }

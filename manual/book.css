@@ -69,6 +69,12 @@ h3 { font: bold 12pt/1.25 Arial, Helvetica, sans-serif; margin: 16pt 0 5pt; brea
 h4 { font: bold italic 10.5pt "Book Digits", Georgia, serif; margin: 12pt 0 4pt; break-after: avoid; }
 h5, h6 { font: bold 10pt Arial, sans-serif; margin: 10pt 0 3pt; break-after: avoid; }
 p { margin: 0 0 7pt; orphans: 3; widows: 3; }
+/* A heading stays with the start of what it heads: its first paragraph stays with what follows it, and a paragraph
+   that leads into a table, a figure, a list, a code block or a box stays with it, as do a table's first two rows.
+   Then no page ends with a heading and a line or two whose table or picture starts on the next page. */
+:is(h2, h3, h4, h5, h6) + :is(p, pre),
+p:has(+ :is(table, figure, ul, ol, pre:not(.long), blockquote, dl, .screen)) { break-after: avoid; }
+tbody tr:first-child { break-after: avoid; }
 a { color: inherit; text-decoration: none; }
 strong { font-weight: bold; }
 
