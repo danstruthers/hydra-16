@@ -1,11 +1,12 @@
 # Appendix A. HyForth Reference
 
-This appendix lists every word in HyForth, library by library. HyForth follows the Forth 2012 standard; the words of
-the standard's word sets mean what the standard says, and the Hydra's own words are described in full.
+This appendix lists every word in HyForth, library by library. HyForth follows the Forth 2012 standard, so the words
+of the standard's word sets mean what the standard says. The Hydra's own words are described in full.
 
 ## A.1 How to read the entries
 
-Each word has a **stack diagram**: what it takes, `--`, and what it leaves, with the top of the stack on the right.
+Each word has a **stack diagram**. It shows what the word takes, then `--`, then what it leaves. The top of the
+stack is on the right.
 
 | Abbreviation | Is |
 |---|---|
@@ -24,9 +25,11 @@ Each word has a **stack diagram**: what it takes, `--`, and what it leaves, with
 | `N:` | The number stack (the numbers library's) |
 | `R:` | The return stack |
 
-**(I)** marks an **immediate** word, which works while a definition is being compiled; **(C)** a word that can only
-be used inside a definition. Words load with their library: the core is always there; `coreext`, `exception`,
-`file`, `tools` and (at the shell) `shell` load as HyForth starts; the rest with `lib` *name*.
+**(I)** marks an **immediate** word, which works while a definition is being compiled. **(C)** marks a word that you
+can only use inside a definition.
+
+A word is there once its library is loaded. The core is always there. `coreext`, `exception`, `file` and
+`tools` load as HyForth starts, and so does `shell` when HyForth is the shell. You load the rest with `lib` *name*.
 
 ## A.2 The core
 
@@ -42,7 +45,7 @@ be used inside a definition. Words load with their library: the core is always t
 | `rot` | ( *x1 x2 x3* -- *x2 x3 x1* ) | Brings the third to the top |
 | `2dup`, `2drop`, `2swap`, `2over` | | The same, for pairs of cells |
 | `depth` | ( -- *u* ) | How many cells are on the stack |
-| `>r`, `r>`, `r@` (C) | ( *x* -- ) R: ( -- *x* ), ( -- *x* ) R: ( *x* -- ), ( -- *x* ) | To, from, a copy of, the return stack |
+| `>r`, `r>`, `r@` (C) | ( *x* -- ) R: ( -- *x* ), ( -- *x* ) R: ( *x* -- ), ( -- *x* ) | Move a cell to the return stack; move it back; copy it from there |
 
 For example:
 
@@ -125,10 +128,10 @@ FF00
 | `fill` | ( *c-addr u char* -- ) | Fill with a byte |
 | `count` | ( *c-addr1* -- *c-addr2 u* ) | A counted string (its length first) to a string |
 | `cells`, `cell+`, `chars`, `char+` | ( *n1* -- *n2* ) | Sizes: a cell is 2 bytes, a character 1 |
-| `align`, `aligned` | ( -- ), ( *addr* -- *addr* ) | (Nothing on the 65C02: any address is aligned) |
+| `align`, `aligned` | ( -- ), ( *addr* -- *addr* ) | Do nothing: on the 65C02, any address is aligned |
 | `here` | ( -- *addr* ) | The dictionary's next free byte |
 | `allot` | ( *n* -- ) | Reserve *n* bytes there |
-| `,`, `c,` | ( *x* -- ), ( *char* -- ) | Put a cell, a byte, there |
+| `,`, `c,` | ( *x* -- ), ( *char* -- ) | Put a cell or a byte there |
 
 For example:
 
@@ -164,7 +167,7 @@ For example:
 | `decimal` | ( -- ) | Base 10 |
 | `(` | ( "text)" -- ) | A comment, to `)` |
 | `\` | ( "text" -- ) | A comment, to the end of the line |
-| `word`, `source`, `>in` | | The input: a word of it; the line; the place in it |
+| `word`, `source`, `>in` | | Take a word from the input; the input line; how far along it Forth has read |
 
 For example:
 
@@ -210,7 +213,7 @@ $12.34
 | `state` | ( -- *addr* ) | True while compiling |
 | `find` | ( *c-addr* -- *c-addr* 0 \| *xt* 1 \| *xt* -1 ) | Look a word up |
 | `evaluate` | ( *c-addr u* -- ) | Run a string as Forth |
-| `quit`, `abort`, `abort"` | | Back to the prompt; with a message if a flag is true |
+| `quit`, `abort`, `abort"` | | Go back to the prompt. `abort"` prints a message first, if a flag is true |
 | `bye` | ( -- ) | Leave HyForth |
 | `environment?` | ( *c-addr u* -- false \| *x true* ) | Ask about the system |
 | `included`, `include` | ( *c-addr u* -- ), ( "file" -- ) | Run a file of Forth |
@@ -324,14 +327,14 @@ error 99
 | Word | Stack | Does |
 |---|---|---|
 | `r/o`, `w/o`, `r/w` | ( -- *fam* ) | Read only, write only, both |
-| `bin` | ( *fam1* -- *fam2* ) | Bytes, as they are |
-| `open-file`, `create-file` | ( *c-addr u fam* -- *fileid ior* ) | Open; make (or empty) and open |
+| `bin` | ( *fam1* -- *fam2* ) | Read and write bytes as they are |
+| `open-file`, `create-file` | ( *c-addr u fam* -- *fileid ior* ) | Open a file; make it (or empty it) and open it |
 | `close-file` | ( *fileid* -- *ior* ) | Close |
 | `read-file` | ( *c-addr u1 fileid* -- *u2 ior* ) | Read bytes |
 | `read-line` | ( *c-addr u1 fileid* -- *u2 flag ior* ) | Read a line (*flag* false at the end) |
 | `write-file`, `write-line` | ( *c-addr u fileid* -- *ior* ) | Write bytes; a line |
 | `file-position`, `reposition-file` | ( *fileid* -- *ud ior* ), ( *ud fileid* -- *ior* ) | The place in the file |
-| `file-size`, `resize-file` | ( *fileid* -- *ud ior* ), ( *ud fileid* -- *ior* ) | Its length |
+| `file-size`, `resize-file` | ( *fileid* -- *ud ior* ), ( *ud fileid* -- *ior* ) | The file's length; change it |
 | `file-status` | ( *c-addr u* -- *x ior* ) | Is it there? |
 | `flush-file` | ( *fileid* -- *ior* ) | Write what's waiting |
 | `delete-file`, `rename-file` | ( *c-addr u* -- *ior* ), ( *c-addr1 u1 c-addr2 u2* -- *ior* ) | Remove; rename |
@@ -350,7 +353,8 @@ first line
 /> s" /ram/t.txt" delete-file throw
 ```
 
-An ior from HyForth's file words is 0, or -512 less the system's error code (Appendix G), so `throw` reports it.
+A file word's ior is 0 if it worked. If it failed, the ior is -512 minus the system's error code (Appendix G), so
+`throw` can report it.
 
 ## A.6 Programming-Tools (`tools`)
 
@@ -397,9 +401,9 @@ forth coreext exception file tools shell
 | `ekey`, `ekey?` | ( -- *u* ), ( -- *flag* ) | A key, special keys too; is one waiting? |
 | `ekey>char`, `ekey>fkey` | ( *u* -- *u* false \| *char* true ), ( *u* -- *u* false \| *x* true ) | Is it a character? A special key? |
 | `k-up` `k-down` `k-left` `k-right` `k-home` `k-end` `k-prior` `k-next` `k-insert` `k-delete` `k-f1` ... `k-f12` | ( -- *x* ) | The special keys, as `ekey>fkey` gives them |
-| `k-resize`, `k-focus` | ( -- *x* ) | (Not keys: the window was resized; another window of the group was chosen) |
-| `k-shift-mask`, `k-ctrl-mask`, `k-alt-mask` | ( -- *x* ) | Added to a key typed with them held |
-| `emit?` | ( -- *flag* ) | Can `emit` go on? (always) |
+| `k-resize`, `k-focus` | ( -- *x* ) | Not keys. They say the window was resized, or another window of its group was chosen |
+| `k-shift-mask`, `k-ctrl-mask`, `k-alt-mask` | ( -- *x* ) | Added to a key's code when Shift, Ctrl or Alt is held |
+| `emit?` | ( -- *flag* ) | Can `emit` go on? Always true |
 | `ms` | ( *u* -- ) | Wait *u* milliseconds |
 | `time&date` | ( -- *sec min hour day month year* ) | The date and time |
 | `page` | ( -- ) | Clear the screen |
@@ -408,11 +412,11 @@ forth coreext exception file tools shell
 | `clear-line`, `clear-below` | ( -- ) | Clear the rest of the line, of the screen |
 | `cursor-up`, `cursor-down`, `cursor-right`, `cursor-left` | ( *n* -- ) | Move the cursor |
 | `cursor-save`, `cursor-restore`, `cursor-off`, `cursor-on` | ( -- ) | Save, restore, hide, show the cursor |
-| `color`, `bgcolor` | ( *c* -- ) | The text's, the background's colour (0-15) |
+| `color`, `bgcolor` | ( *c* -- ) | Set the colour of the text; of the background (0-15) |
 | `black` `red` `green` `yellow` `blue` `magenta` `cyan` `white` | ( -- *c* ) | The colours 0 to 7 |
 | `bright` | ( *c1* -- *c2* ) | A colour's bright version (8-15) |
 | `plain`, `bold`, `dim`, `underline`, `blink`, `reverse` | ( -- ) | Styles (`plain`: all off) |
-| `sgr` | ( *n* -- ) | Any `ESC [`*n*`m` |
+| `sgr` | ( *n* -- ) | Send any `ESC [`*n*`m` |
 | `beep` | ( -- ) | Ring the bell |
 | `begin-structure`, `end-structure` | ( "name" -- *addr* 0 ), ( *addr n* -- ) | A structure's start and end |
 | `+field`, `field:`, `cfield:` | ( *n1 n2* "name" -- *n3* ), ( *n1* "name" -- *n2* ) | Its fields |
@@ -478,9 +482,8 @@ world
 
 ## A.10 Double-Number (`double`)
 
-`2constant`, `2variable`, `2value`, `2literal` (I), `d+`, `d-`, `m+`, `dnegate`, `dabs`, `d0=`, `d0<`, `d2*`,
-`d2/`, `d=`, `d<`, `du<`, `dmax`, `dmin`, `d>s`, `d.`, `d.r`, `m*/` and `2rot`, as the standard has them: the
-double-cell (32-bit) versions of the cell words.
+These are the double-cell (32-bit) versions of the cell words, as the standard has them: `2constant`, `2variable`, `2value`, `2literal` (I), `d+`, `d-`, `m+`, `dnegate`, `dabs`, `d0=`, `d0<`, `d2*`,
+`d2/`, `d=`, `d<`, `du<`, `dmax`, `dmin`, `d>s`, `d.`, `d.r`, `m*/` and `2rot`.
 
 For example:
 
@@ -503,8 +506,8 @@ For example:
 | `resize` | ( *addr1 u* -- *addr2 ior* ) | Change one's size |
 | `{:` *args* `| ` *vals* `--` *comment* `:}` (I C) | | Local variables, from the stack (`locals`) |
 | `locals|` *names* `|` (I C), `(local)` | | The older way to make locals |
-| `block`, `buffer` | ( *u* -- *addr* ) | Block *u*'s buffer, read in; a buffer for it (`block`) |
-| `update`, `save-buffers`, `flush`, `empty-buffers` | ( -- ) | Mark changed; write; write and free; free |
+| `block`, `buffer` | ( *u* -- *addr* ) | Block *u*'s buffer, with the block read in; a buffer for it, not read (`block`) |
+| `update`, `save-buffers`, `flush`, `empty-buffers` | ( -- ) | Mark the block changed; write changed blocks; write them and free the buffers; free them |
 | `blk`, `scr` | ( -- *addr* ) | The block being run; the block listed |
 | `load`, `thru` | ( *u* -- ), ( *u1 u2* -- ) | Run blocks |
 | `list` | ( *u* -- ) | Show a block |
@@ -527,9 +530,9 @@ For example:
 
 | Word | Stack | Does |
 |---|---|---|
-| `%` | ( "line" -- ) | The rest of the line is rc's |
+| `%` | ( "line" -- ) | Run the rest of the line with rc |
 | `cd` | ( "dir" -- ) | Change directory |
-| `bind`, `mount`, `unmount`, `newns` | ( "args" -- ) | The namespace, as rc's (section 8.14) |
+| `bind`, `mount`, `unmount`, `newns` | ( "args" -- ) | Change the namespace, as rc's commands do (section 8.14) |
 | `prompt`, `prompt2` | ( *c-addr u* -- ) | The prompt's format; the second prompt's |
 | `status` | ( -- *n* ) | The last command's status |
 | `exit` (I) | | At the prompt: leave HyForth; in a definition, the standard's `exit` |
@@ -539,8 +542,8 @@ For example:
 | `spawn` | ( *c-addr u* -- *task* ) | Start a command, not waiting |
 | `sh-out` | ( *c-addr u* -- *c-addr2 u2* ) | A command's output |
 | `output-of` | ( *xt* -- *c-addr u* ) | What a word prints |
-| `|` | ( *xt* "line" -- ) | What a word prints, into a command |
-| `piped` | ( *xt c-addr u* -- ) | The same, the command a string |
+| `|` | ( *xt* "line" -- ) | Send what a word prints into a command |
+| `piped` | ( *xt c-addr u* -- ) | The same, with the command in a string |
 | `send` | ( "n line" -- ) | Type a line into window *n* |
 
 For example:
@@ -576,11 +579,11 @@ blue
 | `seg-bank!` | ( *seg n* -- *ior* ) | A shared segment's bank there |
 | `code-banks` | ( *flag* -- ) | Compile definitions into banks (true, as it starts) or the dictionary (false) |
 | `note`, `note-group` | ( *task n* -- ), ( *group n* -- ) | Send a note |
-| `on-note` | ( *xt* -- ) | *xt* ( *n* -- *flag* ) handles notes (0: none) |
+| `on-note` | ( *xt* -- ) | Make *xt* ( *n* -- *flag* ) handle notes; 0 for none |
 | `pause` | ( -- ) | Let the other tasks have a turn |
 | `ior>text` | ( *ior* -- *c-addr u* ) | An error's message |
 | `sys` | ( *addr a x y* -- *a x y p* ) | Call machine code, with registers |
-| `sys-`*name* | | Each system call (Appendix K): its inputs, in order, the first deepest; its outputs, and an ior if it can fail |
+| `sys-`*name* | | Each system call (Appendix K). It takes the call's inputs in order, the first deepest, and leaves its outputs, then an ior if the call can fail |
 
 For example:
 
@@ -610,19 +613,20 @@ The `sys-` words are: `sys-sysinfo` `sys-errstr` `sys-kmesg` `sys-reboot` `sys-e
 
 ## A.14 Numbers (`numbers`)
 
-The number stack's words; `N:` shows it. Any number Forth's cells can't hold goes on the number stack.
+These words use the number stack, which holds any number that Forth's cells can't. In the Stack column, `N:` shows
+the number stack.
 
 | Word | Stack | Does |
 |---|---|---|
 | `ndepth` | ( -- *u* ) | How many numbers |
 | `ndrop`, `ndup`, `nover`, `nswap`, `nrot` | N: | As the cell words |
-| `n+`, `n-`, `n*`, `n/` | N: ( *x y* -- *z* ) | Exactly (`n/` gives fractions) |
+| `n+`, `n-`, `n*`, `n/` | N: ( *x y* -- *z* ) | Add, subtract, multiply, divide, exactly (`n/` gives fractions) |
 | `n/mod` | N: ( *x y* -- *rem quot* ) | Whole-number division |
 | `n/trunc` | N: ( *x y* -- *q* ) | *x*/*y*, cut to a whole number toward 0 (`-7/2` gives -3) |
 | `nnegate`, `nabs`, `ngcd`, `npow` | N: | Negate; size (a complex number's distance from 0); greatest common divisor; a power |
 | `ncompare` | ( -- -1 \| 0 \| 1 ) N: ( *x y* -- ) | Compare |
 | `n=`, `n<`, `n>`, `n0=`, `n0<` | ( -- *flag* ) N: ( ... -- ) | Tests |
-| `int?`, `fixed?`, `rational?`, `complex?` | ( -- *flag* ) N: ( *x* -- ) | Its kind |
+| `int?`, `fixed?`, `rational?`, `complex?` | ( -- *flag* ) N: ( *x* -- ) | Is it a whole number? A fixed decimal? A fraction? A complex number? |
 | `s>n`, `d>n` | ( *n* -- ) N: ( -- *x* ), ( *d* -- ) N: ( -- *x* ) | From Forth's stack |
 | `n>s`, `n>d` | ( -- *n* ) N: ( *x* -- ), ( -- *d* ) N: ( *x* -- ) | To Forth's stack |
 | `truncate`, `nfloor`, `nround` | N: ( *x* -- *n* ) | To a whole number |
@@ -634,15 +638,15 @@ The number stack's words; `N:` shows it. Any number Forth's cells can't hold goe
 | `nand`, `nor`, `nxor`, `ninvert` | N: | Bits |
 | `nlshift`, `nrshift` | ( *u* -- ) N: ( *x* -- *y* ) | Shift |
 | `nbit?` | ( *u* -- *flag* ) N: ( *x* -- ) | A bit |
-| `nbytes`, `nfrom-bytes` | ( -- *c-addr u* ) N: ( *x* -- ), ( *c-addr u* -- ) N: ( -- *x* ) | The stored form's bytes |
-| `n.`, `n.base` | N: ( *x* -- ), ( *c-addr u* -- ) N: ( *x* -- ) | Print in the base; in a base named |
+| `nbytes`, `nfrom-bytes` | ( -- *c-addr u* ) N: ( *x* -- ), ( *c-addr u* -- ) N: ( -- *x* ) | A number's bytes, as it's stored; a number from them |
+| `n.`, `n.base` | N: ( *x* -- ), ( *c-addr u* -- ) N: ( *x* -- ) | Print in the current base; in a base you name |
 | `n>str` | ( -- *c-addr u* ) N: ( *x* -- ) | As a string |
 | `n.s` | ( -- ) | Show the number stack |
 | `>n` | ( *c-addr u* -- *flag* ) N: ( -- *x* \| ) | Read a number from a string |
 | `set-base`, `get-base` | ( *c-addr u* -- ), ( -- *c-addr u* ) | The base (any of Chapter 18's) |
 | `nformat` | ( *c-addr u* -- ) N: ( *x1 ... xn* -- ) | Print a format, each `{}` a number |
 | `nsqrt` `nexp` `nlog` `nsin` `ncos` `ntan` `natan` `npi` | N: | The math functions |
-| `digits` | ( -- *addr* ) | The variable holding their precision (12) |
+| `digits` | ( -- *addr* ) | The variable that holds their precision (12) |
 | `nliteral` (I C), `nconstant`, `nvariable`, `nvalue`, `n@`, `n!` | | Numbers in definitions, constants, variables |
 
 For example:
@@ -665,18 +669,19 @@ For example:
 FF
 ```
 
-Once the library's loaded, a line at the shell's prompt can start with any of its numbers, as `1000000` and `2/3`
-do here (section 20.8).
+Once the library is loaded, a line typed at the shell's prompt can start with any of its numbers. The lines with
+`1000000` and `2/3` above do that (section 20.8).
 
 ## A.15 Sound (`sound`)
+
+These words are described in section 20.6:
 
 `snd-reset`, `snd-volume` ( *v* -- ), `snd-claim` `snd-release` `snd-claim-psg` `snd-release-psg` ( *mask* -- ),
 `snd-reg` ( *reg val* -- ), `snd-patch` ( *ch p* -- ), `snd-note` ( *ch n* -- ), `snd-off` ( *ch* -- ), `snd-level`
 ( *ch v* -- ), `snd-pan` ( *ch pan* -- ), `snd-bend` `snd-glide` `snd-drum` ( *ch n* -- ), `snd-freq` ( *ch hz* -- ),
 `snd-sens` ( *ch pms ams* -- ), `snd-noise` ( *n* -- ), `snd-wave` ( *ch w width* -- ), `snd-lfo` ( *rate pmd amd wave*
 -- ), `snd-regs` ( *c-addr* -- ), `snd-play` ( *c-addr u times* -- *status* ), `snd-mml` ( *ch c-addr u* -- *status* ),
-`snd-chord` ( *ch c-addr u* -- *status* ), `note-of` ( *c-addr u* -- *n* ), `tune` ( *c-addr u ch tempo* -- ): section
-20.6.
+`snd-chord` ( *ch c-addr u* -- *status* ), `note-of` ( *c-addr u* -- *n* ), `tune` ( *c-addr u ch tempo* -- ).
 
 ## A.16 Bits, random numbers and the disassembler
 
@@ -734,4 +739,4 @@ HyForth's errors are the standard's **throw codes**; these are the ones you'll s
 | -14 | Interpreting a compile-only word |
 | -24 | Invalid numeric argument |
 | -28 | User interrupt (<kbd>CTRL</kbd>-<kbd>C</kbd>) |
-| -512 - *e* | A system error, *e* from Appendix G (as the file words' iors are) |
+| -512 - *e* | A system error, with *e* from Appendix G. The file words' iors are these |
