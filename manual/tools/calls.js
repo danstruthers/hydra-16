@@ -16,7 +16,7 @@ const WHAT = {
   SYSINFO: 'What the Hydra has: the version of the system calls, the RAM modules, and the free tasks.',
   ERRSTR: 'An error code\'s message, as text (Appendix G).',
   KMESG: 'The kernel\'s messages: what it printed as the Hydra started (also `/dev/kmesg`).',
-  REBOOT: 'Start the Hydra again, as the RESET button does; or start the hardware test.',
+  REBOOT: 'Start the Hydra again, as the reset button does, or start the hardware test.',
   XCALL: 'Call a routine in another bank of the paged ROM: a library\'s. Every register goes to it and comes back.',
   EXITS: 'End this program, and give its status: an exit code, and a message if you want one. Returning from `main` is `EXITS` with code 0.',
   WAIT: 'Wait for a program this one started to end, and get its exit code and message.',

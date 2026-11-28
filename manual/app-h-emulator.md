@@ -85,7 +85,7 @@ With `-i`, <kbd>CTRL</kbd>-<kbd>A</kbd> is the emulator's own key. Press it, and
 | Then | What it does |
 |---|---|
 | <kbd>X</kbd> | Quit |
-| <kbd>R</kbd> | Reset the Hydra (the RESET button) |
+| <kbd>R</kbd> | Reset the Hydra, as its reset button does |
 | <kbd>S</kbd> | Show the state: the tasks, and more |
 | <kbd>B</kbd> | Stop, and open the monitor |
 | <kbd>V</kbd> | Show the Vera X's screen as text |

@@ -29,7 +29,7 @@ except those marked *Not in the languages*:
 
 **`KMESG`** ($F806). The kernel's messages: what it printed as the Hydra started (also `/dev/kmesg`). *In:* r0 = a buffer; r1 = its size, the most it copies; r2 = an offset in the messages held, 0 the oldest. *Out:* A/X = the bytes held, KMESG_SIZE at most; the buffer has those from r2, r1 at most.
 
-**`REBOOT`** ($F809). Start the Hydra again, as the RESET button does; or start the hardware test. *In:* A = 0, or REBOOT_HWTEST. *Out:* (doesn't return).
+**`REBOOT`** ($F809). Start the Hydra again, as the reset button does, or start the hardware test. *In:* A = 0, or REBOOT_HWTEST. *Out:* (doesn't return).
 
 **`XCALL`** ($F80C). Call a routine in another bank of the paged ROM: a library's. Every register goes to it and comes back. *In:* r15 = a routine's address ($A000-$DFFF); r14 (its low byte) = the paged ROM bank it's in; A, X, Y, the flags and r0-r13 go to the routine. *Out:* A, X, Y, the flags and r0-r15 as the routine leaves them. *(Not in the languages.)*
 

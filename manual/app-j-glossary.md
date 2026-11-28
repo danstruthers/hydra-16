@@ -293,7 +293,7 @@ the one whose real part is above 0. For a logarithm, it's the one whose angle is
 **Register.** A small memory inside the processor, like A, X and Y (26.3). Also a chip's control location, or one of
 the Hydra's own registers, T, U, V and W (7.2).
 
-**Reset.** Starting the processor again from the beginning: the RESET button (7.1).
+**Reset.** Starting the processor again from the beginning, as the reset button does (7.1).
 
 **Resistor.** A part that limits the flow of electric current (3.4).
 

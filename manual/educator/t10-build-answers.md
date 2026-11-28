@@ -7,8 +7,8 @@ it does ask, and what to look for in the rest.
 
 **Which solder, and what does that change?** Lead-free: a hotter iron (about 370 °C), joints that look a little
 duller even when they're good, and slightly slower wetting. Solder with lead: an easier joint, and stricter
-hygiene: no food or drink, and hands washed without fail. Either answer is right if it matches what's on the
-bench.
+hygiene, which means no food or drink, and hands washed without fail. Either answer is right if it matches what's
+on the bench.
 
 **Iron temperature.** About 350 °C for tin-lead solder, about 370 °C for lead-free. A student who doesn't know
 hasn't looked.
