@@ -1861,6 +1861,7 @@ struct dkeep {                                  /* An actor's long task kept wit
 };
 #define DT_BLOWS(a)     ((a) >> 2 & 15)
 #define DT_MARKED       0x40
+#define DT_STOPPED      0x80                    /* (A battering's striker too hurt to go on: its blows' E_STOPPED, kept) */
 #define DT_DIG          0xFF                    /* (dtask's verb: a spell of digging, wdig.c's) */
 #define DIG_END         0xFE                    /* (I_KIT KT_DIG's x[0], the world's own: a spell's end, its slot's, wlimbs.c's) */
 #define AL_REACH        0x1F

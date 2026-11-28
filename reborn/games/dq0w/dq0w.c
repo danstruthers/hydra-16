@@ -4436,31 +4436,48 @@ unsigned char srch_p = P_SEARCH;                /* (A search's test, work's: a k
 /* What (PA_*, or W_STEP) worked at x, y (or about the character, NO_SQ) from where the character stands (mx, my), d
 ** the way from there to it, by the part whose work it is (a command's all one part's: a door's, its shutters', a
 ** bar's the doors'; any portal's blows the blows'; a portcullis's, a window's the portals'; a trap's, a search's the
-** traps'): 1 if there was nothing there to work */
+** traps'): 1 if there was nothing there to work.  The one door deed's, every actor's (the one-path plan's step 3,
+** 2026-11-27): d | WK_DEN body bd's (from its square, wk.link its caller's), else the character's; wk.plan its caller's
+** (begun, or done); a battering's next blow (PA_BREAK, wk.plan 0) its slot's carry in wk (n, was, hb, hw: its
+** caller's, taken back after), the door as it is now, given way told at once; no door there (or hidden), 1 */
 unsigned char __fastcall__ s_work (unsigned char what, unsigned x, unsigned y, unsigned char d)
 {
     struct portal* p;
     unsigned char k, shut;
 
-    wk.sn = sn_;
+    if ((d & WK_DEN) && what != PA_SEARCH) {   /* (A search's d its form, SF_KNOCK its high bit: the character's) */
+        d &= ~WK_DEN;
+        wk.who = bk + 1;                        /* (Body bd's: wport.c's den_portal, its bar its own, den_bar's) */
+        wk.sn = bd.sn;
+        wk.fx = bd.x;
+        wk.fy = bd.y;
+    } else {
+        wk.who = 0;
+        wk.sn = sn_;
+        wk.fx = mx;
+        wk.fy = my;
+        wk.link = barw_;                        /* (PA_BAR's: the bar to hand, its width; 0 none) */
+    }
     wk.pd = d;
     srch_p = d & SF_KNOCK ? P_NOTICE_SOUND : P_SEARCH;  /* (A search's test: a wall knocked along by ear, 2026-11-10) */
     wk.px = x;
     wk.py = y;
-    wk.fx = mx;
-    wk.fy = my;
-    wk.link = barw_;                            /* (PA_BAR's: the bar to hand, its width; 0 none) */
     wk.tt = 0;
     wk.climb = 0;
     wk.res = 0;
     wk.task = 0;
+    wk.ask = 0;
+    wk.out = 0;                                 /* (No outcome yet: an opening sets none, wk.open its) */
     wk.open = 0;                                /* (No opening held: a timed work's begun shows nothing) */
     if (x == NO_SQ || what == W_STEP || what == PA_SEARCH || what == PA_DISARM || what == PA_CHECK) {
         wk.what = what;
         what == PA_SEARCH ? tsearch () : traps ();  /* (A search: part tsearch's, 2026-11-23) */
     } else {
-        at (sn_, x, y);
-        p = portal_at (cx_, cy_);               /* (The world found it: it's there) */
+        if (!at (wk.sn, x, y) || (p = portal_at (cx_, cy_)) == 0 || (p->state & PS_HIDDEN)) {
+            hub_map (0);
+            return 1;                           /* (No door there that it knows to work: nothing done, no time, every
+                                                **   actor's, Ti1) */
+        }
         k = p->kind;
         shut = (p->parts & PP_SHUTTERS) && !(p->state & PS_OPEN);
         if (what == PA_BEND && k != PK_PORTCULLIS) {
@@ -4469,8 +4486,17 @@ unsigned char __fastcall__ s_work (unsigned char what, unsigned x, unsigned y, u
         wk.what = what;
         if (what == PA_BREAK || (k != PK_DOOR && k != PK_PORTCULLIS && what == PA_FORCE && !shut &&
             !(p->parts & PP_BARS))) {
+            if (wk.plan) {
+                wk.hb = 0;                      /* (Begun: unhurt; a next blow, its striker's hurt its carry's) */
+                wk.hw = 0;
+            }
             blows ();                           /* (Broken; a window forced, nothing shut or barred: its glass) */
-        } else if (k == PK_DOOR || what == PA_BAR || (k != PK_PORTCULLIS && (what <= PA_UNLOCK || what >= PA_PICK || (what == PA_FORCE &&
+            hub_map (0);
+            return wk.res;
+        }
+        wk.hb = 0;
+        wk.hw = 0;
+        if (k == PK_DOOR || what == PA_BAR || (k != PK_PORTCULLIS && (what <= PA_UNLOCK || what >= PA_PICK || (what == PA_FORCE &&
             shut)))) {
             doors ();                           /* (A door's; a window's shutters, as a door's) */
         } else {
@@ -4552,6 +4578,10 @@ unsigned char searched (void);
 #define LW_TRACE        0xFF                    /* (act.work's, what's to be done at its end: PA_*, LW_TRACE, LW_HIDE,
                                                 **   LW_REACH; 0 none) */
 #define LW_HIDE         0xFD                    /* (Hiding oneself: part hide_self's) */
+static unsigned char bat_hb, bat_f;             /* (A battering's carry, the character's slot's, as an actor's is its dtask's:
+                                                **   the striker's worst hurt; its E_OUT, E_STOPPED (their high byte's),
+                                                **   BAT_MARKED a mark made: s_batter_on's, the one door deed's) */
+#define BAT_MARKED      0x01
 static unsigned char lw_d;                      /* (Its portal's way from the character, its square: NO_SQ, about it; */
 unsigned lw_x, lw_y;                            /*   a trace's I_TRACE w1 and w2; things.c's rs_old, rs_down) */
 struct msg lw_m;                                /* (A trace's; an intent kept through the reach's steps, things.c's) */
@@ -4648,7 +4678,11 @@ void __fastcall__ s_door_work (unsigned char what)
     worked (t);
     p = wk.pq.kind + 1;                         /* (Its words: a door's, a portcullis's, a window's) */
     if (wk.what == W_BLOW) {
-        begun (LT_BATTER, p | (SK_IS_KIND (HUB->pc_strike) ? SK_WITH : HUB->pc_strike << 4));    /* (Battering: a long
+        lw_x = px_;                             /* (Its door, as a timed work's: each blow's, s_batter_on's) */
+        lw_y = py_;
+        lw_d = pd_;
+        bat_hb = bat_f = 0;                     /* (Its slot's carry: no blow yet, no mark, unhurt) */
+        begun (LT_BATTER,p | (SK_IS_KIND (HUB->pc_strike) ? SK_WITH : HUB->pc_strike << 4));    /* (Battering: a long
                                                 **   task, a blow at a time as it's free, its first words at once, the
                                                 **   user's: the striker's, a part of it or the thing named) */
     } else if (wk.task) {
@@ -4815,21 +4849,37 @@ last:
 ** character busy for the time a trap it set off took: 2 while it's busy, 0 once it's free */
 unsigned char s_batter_on (void)
 {
-    wk.tt = 0;
-    blows ();
+    unsigned char k;
+
     hub_map (0);
-    if (wk.what != W_BLOW && wk.what != W_GONE) {
+    wk.n = (unsigned char) HUB->pc_task.done;   /* (Its slot's carry put in, the door as it is now: the one door deed's
+                                                **   next blow, an actor's as the character's, s_work's; the work kept
+                                                **   round another's before, wport.c's, the one-path plan's step 3) */
+    wk.was = bat_f & BAT_MARKED ? 0xFF : 0;
+    wk.hb = bat_hb;
+    wk.hw = (unsigned) (bat_f & ~BAT_MARKED) << 8;
+    wk.plan = 0;
+    barw_ = 0;
+    here ();
+    work (PA_BREAK, lw_x, lw_y, lw_d);
+    hub_map (0);
+    k = wk.n != (unsigned char) HUB->pc_task.done;  /* (A blow struck) */
+    HUB->pc_task.done = wk.n;
+    bat_hb = wk.hb;
+    bat_f = (unsigned char) (wk.hw >> 8) | ((wk.pq.harm >> wk.hs & wk.hm) != wk.was ? BAT_MARKED : 0);
+    if (k) {                                    /* (A blow struck: strenuous work, HOUSE.md's tiring; a fatigue level
+                                                **   more asked of if more are to come; a bare part's blow stopped
+                                                **   short of hurting it asked of first, once a door) */
+        exert (GA_WORK, BLOW_T);
+        pc_tired = wk.what != W_BLOW ? 0 : wk.ask ? TE_ASK_SHORT : wres ? TE_ASK_TIRED : 0;
+        wk.ask = 0;
+    }
+    if (wk.what != W_BLOW) {                    /* (Done: given way at its blow, told at once, every actor's; or given up) */
         HUB->pc_task.kind = LT_NONE;
         see (0);
         if (wk.open) {
             revealed ();                        /* (Broken down: told with what it shows beyond, part revealed's) */
         }
-    } else {                                    /* (A blow struck: strenuous work, HOUSE.md's tiring; a fatigue level
-                                                **   more asked of if more are to come; a bare part's blow stopped
-                                                **   short of hurting it asked of first, once a door) */
-        exert (GA_WORK, BLOW_T);
-        pc_tired = wk.ask ? TE_ASK_SHORT : wres && wk.what == W_BLOW ? TE_ASK_TIRED : 0;
-        wk.ask = 0;
     }
     if (!wk.tt) {
         return 0;

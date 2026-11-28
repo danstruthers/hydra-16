@@ -149,9 +149,8 @@ static void front (void)
     wk.pq = C->portal[k];
     wk.armed = trap_on (wk.px, wk.py, 1) ? 1 | (wk.tq.state & TS_HIDDEN) : 0;  /* (Every actor's: the one path's
                                                 **   step, 2026-11-23) */
-    wk.through = 0;
-    wk.hb = 0;
-    wk.hw = 0;
+    wk.through = 0;                             /* (The striker's hurt, hb and hw, s_work's: a battering's next blow its
+                                                **   carry, else none) */
 }
 #endif
 
