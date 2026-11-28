@@ -1,7 +1,7 @@
 # Chapter 12. How Drivers Work
 
-Every device on the Hydra is looked after by a **driver**: a program that knows how to talk to the device's chips.
-Other programs never touch the chips themselves. Instead, the driver makes the device look like a few files, and
+Every device on the Hydra is looked after by a **driver**. A driver is a program that knows how to talk to the
+device's chips. Other programs never touch the chips themselves. Instead, the driver makes the device look like a few files, and
 programs read and write those. This chapter explains how that works, and how to use any device from the shell.
 
 > **IN THIS CHAPTER:** You'll learn how a driver turns a device into files, how to command any device by writing to
@@ -10,22 +10,24 @@ programs read and write those. This chapter explains how that works, and how to 
 
 ## 12.1 Devices are files
 
-Think about what a program wants from the serial port: to send some bytes, and to receive some. That's exactly
-what it wants from a file on a disk, too: to write some bytes, and read some. So HydraOS makes them the same. The
-serial port is the file `/dev/ser`; the sound chip is `/dev/snd`; the clock is `/dev/time`. To use a device, a
-program opens its file and reads or writes it, with the same few **system calls** it uses for every file:
+Think about what a program wants from the serial port. It wants to send some bytes, and to receive some. That's
+exactly what it wants from a file on a disk, too: to write some bytes, and to read some. So HydraOS makes them the
+same. The serial port is the file `/dev/ser`, the sound chip is `/dev/snd`, and the clock is `/dev/time`.
+
+To use a device, a program opens its file and reads or writes it. It makes the same few **system calls**, or
+requests to HydraOS, that it makes for every file:
 
 | Call | What it does |
 |---|---|
-| `OPEN` | Open a file by its name, for reading, writing, or both; it gives a **file descriptor** (a small number for the open file) |
+| `OPEN` | Open a file by its name, for reading, writing or both. It gives back a **file descriptor**, a small number for the open file |
 | `READ`, `WRITE` | Read or write bytes |
 | `SEEK` | Move to a place in the file |
-| `CLOSE` | Finished with the file |
+| `CLOSE` | Say you've finished with the file |
 | `CREATE`, `REMOVE` | Make a new file, or remove one |
-| `STAT`, `WSTAT` | Read a file's details (its name, length, time ...), or change them |
+| `STAT`, `WSTAT` | Read a file's details, such as its name, length and time, or change them |
 
 The idea comes from the Plan 9 operating system, and from Unix before it. It makes every device easy to use from
-any language, and from the shell, with nothing but `cat` and `echo`:
+any language. You can even use a device from the shell, with nothing but `cat` and `echo`:
 
 ```session
 /> cat /dev/time
@@ -34,11 +36,11 @@ any language, and from the shell, with nothing but `cat` and `echo`:
 
 ## 12.2 Drivers are servers
 
-Each driver runs in a task of its own (the boot drivers are in tasks F, E, D and C, and with a Vera X, B). A driver
-is a **file server**: it waits for **requests**, and answers them.
+Each driver runs in a task of its own. The drivers that start with the Hydra are in tasks F, E, D and C, and with a
+Vera X, in task B too. A driver is a **file server**. It waits for **requests**, and answers them.
 
-When a program calls `READ` on a device's file, the kernel turns the call into a request, and hands it to the
-driver's task: "read 100 bytes of file 3, from offset 0". The driver does the work, perhaps waiting for the device,
+Say a program calls `READ` on a device's file. The kernel turns the call into a request, such as "read 100 bytes of
+file 3, from offset 0", and hands it to the driver's task. The driver does the work, perhaps waiting for the device,
 and gives back the bytes. The kernel copies them into the program's memory, and the program carries on.
 
 <figure>
@@ -46,20 +48,22 @@ and gives back the bytes. The kernel copies them into the program's memory, and 
 <figcaption>Figure 12-1. A program reads a device's file.</figcaption>
 </figure>
 
-Because a driver is just a program serving files, a driver doesn't have to be in the ROM, or started as the
-Hydra starts: the PC tool, which serves `/pc`, is a program on your PC. And a small job doesn't need a driver, or
-a task, of its own. The Hydra has only sixteen tasks, so one driver often does several jobs: `kdev` serves the
-kernel's devices and the I/O header's pins, and between those requests it looks at a Vera X's keyboard and mouse.
+A driver is just a program that serves files. So it doesn't have to be in the ROM, or start when the Hydra starts.
+The PC tool, which serves `/pc`, is a program on your PC.
 
-> **HOW IT WORKS:** A driver also owns its device's **interrupt line**. When the device needs attention (a byte
-> arrived, a timer ran out), the kernel runs the driver's **interrupt entry**: a few instructions that collect the
-> byte or note the event, then tell the tasks that were waiting for it. So a program can wait for a key without
-> using the processor at all.
+A small job doesn't need a driver, or a task, of its own. The Hydra has only sixteen tasks, so one driver often
+does several jobs. For example, `kdev` serves the kernel's devices and the I/O header's pins. Between those
+requests, it looks at a Vera X's keyboard and mouse.
+
+> **HOW IT WORKS:** A driver also owns its device's **interrupt line**. The device uses it when it needs attention,
+> perhaps because a byte has arrived or a timer has run out. Then the kernel runs the driver's **interrupt entry**.
+> That's a few instructions that collect the byte or note the event, then tell the tasks that were waiting for it.
+> So a program can wait for a key without using the processor at all.
 
 ## 12.3 Device names
 
-Each driver gives its files a **device name**: a `#`, a letter, and sometimes a **spec** after it, which chooses
-one of the driver's devices. You can use a device name anywhere you'd use a path:
+Each driver gives its files a **device name**. A device name is a `#` and a letter, and sometimes a **spec** after
+them, which chooses one of the driver's devices. You can use a device name anywhere you'd use a path:
 
 ```session
 /> ls '#t'
@@ -70,9 +74,10 @@ rtc
 /bin/forth -l
 ```
 
-(`#` starts a comment in rc, so device names must be in quotes.) `#fx` is HydraFS's disk `x`, the ROM disk. But
-you'll rarely need device names, because the namespace (Chapter 9) puts every device at a friendlier path: `#t` is
-bound at `/dev`, so its `time` file is `/dev/time`.
+In rc, `#` starts a comment, so device names must be in quotes. `#fx` is HydraFS's disk `x`, the ROM disk.
+
+You'll rarely need device names, though. The namespace (Chapter 9) puts every device at a friendlier path. For
+example, `#t` is bound at `/dev`, so its `time` file is `/dev/time`.
 
 | Device | Driver | Usually at | Chapter |
 |---|---|---|---|
@@ -96,14 +101,14 @@ bound at `/dev`, so its `time` file is `/dev/time`.
 
 ## 12.4 Control files
 
-Most devices have a **control file**, usually called `ctl` (the console's is `consctl`, the sound's `sndctl`). It
-works in two directions:
+Most devices have a **control file**. It's usually called `ctl`, but the console's is `consctl` and the sound
+driver's is `sndctl`. A control file works in two directions:
 
 * **Write a command to it**, as a line of text, to tell the driver to do something or change a setting.
 * **Read it**, to see the driver's settings, as lines of text.
 
-For example, the serial port's control file sets its speed and its flow control, and reads as those two settings
-and two lines of counts, for a line that's giving trouble (section 13.6):
+For example, the serial port's control file sets the port's speed and its flow control. Reading it shows those two
+settings, then two lines of counts that help with a line that's giving trouble (section 13.6):
 
 ```session
 /> cat /dev/serctl
@@ -113,9 +118,9 @@ pc 0 req, 0 cut short, 0 unanswered, 0 damaged, 0 nak, 0 gone
 line 0 overruns, 0 framing errors, 0 dropped
 ```
 
-and `echo b115200 >/dev/serctl` would change the speed. Because commands are plain text, any program can send them, and
-you can try them out at the shell before you use them in a program. A command the driver doesn't understand gives
-the error `invalid argument`:
+Typing `echo b115200 >/dev/serctl` would change the speed. Because commands are plain text, any program can send
+them. You can try them out at the shell before you use them in a program. If the driver doesn't understand a
+command, you get the error `invalid argument`:
 
 ```session
 /> echo fly >/dev/gpio/ctl
@@ -126,22 +131,23 @@ The following chapters list every command each control file understands.
 
 ## 12.5 When it goes wrong
 
-Every system call either succeeds, or fails with an **error code**: a number from 1 to 255, which says what went
-wrong. Programs print its message, like `not found` or `busy`. Appendix G lists them all. The ones you'll see most
-from devices are:
+Every system call either succeeds or fails. When it fails, it gives an **error code**, a number from 1 to 255 that
+says what went wrong. Programs print the code's message, like `not found` or `busy`. Appendix G lists them all. The
+ones you'll see most from devices are:
 
 | Message | Means |
 |---|---|
 | `invalid argument` | The driver didn't understand the command, or a number was out of range |
-| `busy` | Someone else is using the device (or the channel, or the file) |
+| `busy` | Someone else is using the device, the channel or the file |
 | `no such device` | The device isn't there: no Vera X, no SD card ... |
-| `not allowed` | That file can't be read (or written) |
+| `not allowed` | That file can't be read, or can't be written |
 | `i/o error` | The device didn't answer, or answered wrongly |
 | `not yet: try again` | Nothing is ready yet, and the program asked not to wait |
 
 ## 12.6 Claims
 
-Some devices can only do one thing at a time. A program can **claim** them: the sound driver's channels, the Vera
-X's chip, an SPI device. While a program has a claim, other programs' requests are refused (with `busy`), or, for
-sound, quietly ignored. The claim ends when the program releases it, or when it closes the device's files, which
-happens anyway when the program ends. So a program that crashes can never leave a device stuck.
+Some devices can only do one thing at a time, so a program can **claim** them. It can claim the sound driver's
+channels, the Vera X's chip or an SPI device, for example. While a program has a claim, the driver refuses other
+programs' requests with `busy`. The sound driver quietly ignores them instead. The claim ends when the program
+releases it, or when it closes the device's files. That happens anyway when the program ends, so a program that
+crashes can never leave a device stuck.
