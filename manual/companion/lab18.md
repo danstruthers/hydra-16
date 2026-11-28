@@ -1,7 +1,7 @@
 # Lab 18. hylang: Expressions and Functions
 
-> **THIS LAB:** Manual: Chapter 21, sections 21.1 to 21.5. About an hour. You need a Hydra. Type `hylang` to start
-> it, and `(exit)` to leave.
+> **THIS LAB:** Two lessons, after Lab 3. Manual: Chapter 21, sections 21.1 to 21.5. You need a Hydra. Type `hylang`
+> to start it, and `(exit)` to leave.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -40,6 +40,8 @@ hylang> (print "Hello," name)
    ✎ Why is the name in braces in `def`, but not when you use it?
 
 <div class="write l2"></div>
+
+> **END OF LESSON ONE:** Next lesson, type `hylang`, and start at step 4.
 
 4. Make a function, and use it:
 

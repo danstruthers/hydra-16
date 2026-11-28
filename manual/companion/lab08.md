@@ -1,8 +1,8 @@
 # Lab 8. Windows
 
-> **THIS LAB:** Manual: Chapter 10, sections 10.1 to 10.4, 10.7 and 10.8. About 45 minutes. You need a Hydra, on a
-> terminal at least 80 columns wide. The **window key** is <kbd>CTRL</kbd>-<kbd>]</kbd>: press it, let go, and then
-> press the next key.
+> **THIS LAB:** One lesson, after Lab 3. Manual: Chapter 10, sections 10.1 to 10.4, 10.7 and 10.8. You need a Hydra,
+> on a terminal at least 80 columns wide. The **window key** is <kbd>CTRL</kbd>-<kbd>]</kbd>: press it, let go, and
+> then press the next key.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 

@@ -1,7 +1,7 @@
 # Lab 5. Talking to the Shell
 
-> **THIS LAB:** Manual: Chapter 8, sections 8.1 to 8.10. About an hour. You need a Hydra at its prompt. Type `rc`
-> first: this lab is typed at rc's `%` prompt. (`exit` goes back.)
+> **THIS LAB:** Two lessons, after Lab 3. Manual: Chapter 8, sections 8.1 to 8.10. You need a Hydra at its prompt.
+> Type `rc` first: this lab is typed at rc's `%` prompt. (`exit` goes back.)
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -39,6 +39,8 @@
 | `ls /rom/bin \| wc -l` | | |
 | `ls /sd/0/sample \| wc -l` | | |
 | `cat /ram/n.txt \| sort` | | |
+
+> **END OF LESSON ONE:** Next lesson, type `rc`, and start at step 4.
 
 4. A command's output can become words in another command. Try it:
 

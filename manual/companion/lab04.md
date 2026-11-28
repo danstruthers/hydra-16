@@ -1,7 +1,7 @@
 # Lab 4. From Power to Prompt
 
-> **THIS LAB:** Manual: Chapter 7 (sections 7.1 to 7.3 and 7.5; dip into 7.4 for the messages). About 45 minutes.
-> You need a Hydra at its prompt.
+> **THIS LAB:** One lesson, after Lab 3. Manual: Chapter 7, sections 7.1 to 7.3 and 7.5 (dip into 7.4 for the
+> messages). You need a Hydra at its prompt.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 

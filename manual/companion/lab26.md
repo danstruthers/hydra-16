@@ -1,7 +1,7 @@
 # Lab 26. Taking Programs Apart
 
-> **THIS LAB:** Manual: Chapter 28, sections 28.1 to 28.3; and Chapter 29, sections 29.1 to 29.7. About an hour.
-> You need a Hydra, and `stars.s` from Lab 25, in `/ram`.
+> **THIS LAB:** Two lessons, after Lab 25. Manual: Chapter 28, sections 28.1 to 28.3; and Chapter 29, sections 29.1
+> to 29.7. You need a Hydra, and `stars.s` from Lab 25, in `/ram`.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -37,6 +37,9 @@
 <div class="write"></div>
 
 ### Do: the debugger
+
+> **END OF LESSON ONE:** Next lesson, start at step 4. If `/ram` has lost `stars.s`, copy it back from `/sd/0/work`
+> and assemble it again, as in step 1.
 
 4. Start `stars` in the debugger, and load the names:
 

@@ -1,7 +1,7 @@
 # Lab 6. Scripts
 
-> **THIS LAB:** Manual: Chapter 8, sections 8.11 to 8.14, and section 9.7. About an hour. You need a Hydra, and
-> Lab 5 done. Type `rc` first: this lab is typed at rc's `%` prompt.
+> **THIS LAB:** Two lessons, after Lab 5. Manual: Chapter 8, sections 8.11 to 8.14, and section 9.7. You need a
+> Hydra. Type `rc` first: this lab is typed at rc's `%` prompt.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -42,6 +42,8 @@
    ✎ What did `shout` print?
 
 <div class="write l2"></div>
+
+> **END OF LESSON ONE:** Next lesson, type `rc`, and start at step 4.
 
 4. A **script** is a file of commands. Make this one with `edit /ram/tour`:
 

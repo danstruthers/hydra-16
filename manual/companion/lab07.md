@@ -1,6 +1,6 @@
 # Lab 7. The Tree of Files
 
-> **THIS LAB:** Manual: Chapter 9. About 45 minutes. You need a Hydra at its `/>` prompt.
+> **THIS LAB:** One lesson, after Lab 3. Manual: Chapter 9. You need a Hydra at its `/>` prompt.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 

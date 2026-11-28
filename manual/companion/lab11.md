@@ -1,6 +1,7 @@
 # Lab 11. Disks
 
-> **THIS LAB:** Manual: Chapter 14. About 45 minutes. You need a Hydra with an SD card (the emulator has one).
+> **THIS LAB:** One lesson, after Lab 7. Manual: Chapter 14. You need a Hydra with an SD card (the emulator has
+> one).
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 

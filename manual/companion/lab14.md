@@ -1,7 +1,8 @@
 # Lab 14. Pins, and the System's Own Files
 
-> **THIS LAB:** Manual: Chapter 17, sections 17.1, 17.2, 17.5, 17.7 and 17.8. About an hour. Part A needs a real
-> Hydra, an LED, a 2.2K resistor and three wires; on an emulator, do its steps 1 and 2 only. Part B works anywhere.
+> **THIS LAB:** Two lessons, after Lab 10. Manual: Chapter 17, sections 17.1, 17.2, 17.5, 17.7 and 17.8. You need a
+> real Hydra, an LED, a 2.2K resistor and three wires for Part A. On an emulator, do Part A's steps 1 and 2 only.
+> Part B works anywhere.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -47,6 +48,8 @@
 <div class="write"></div>
 
 ### Do: Part B, the system as files
+
+> **END OF LESSON ONE:** Part B is the next lesson: start at step 6.
 
 6. The kernel shows the tasks as files. Type `ls /proc`, and then look at your own shell (use the task number
    that `ps` shows for `forth`):

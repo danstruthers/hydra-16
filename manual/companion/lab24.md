@@ -1,7 +1,7 @@
 # Lab 24. The 65C02, on Paper
 
-> **THIS LAB:** Manual: Chapter 26. About an hour. You need a pencil, the manual, and Appendix D. No Hydra: in this
-> lab, *you* are the processor.
+> **THIS LAB:** Two lessons, after Labs 1 and 15. Manual: Chapter 26. You need a pencil, the manual, and Appendix D.
+> No Hydra: in this lab, *you* are the processor.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -54,6 +54,8 @@ loop:   clc
 ```
 
 <div class="write l2"></div>
+
+> **END OF LESSON ONE:** Next lesson, start at step 5.
 
 5. ✎ What does that program work out? Change it so that it works out 7 × 6.
 
