@@ -329,7 +329,7 @@ static void __fastcall__ den_now (struct sden* n)
         hub_mem (0, m, &HUB->actor[k].den, 1);
         if ((unsigned char) m[0] == n->den) {
             hub_mem (0, m, HUB->actor[k].name, sizeof m - 1);
-            if (m[0]) {
+            if (m[0] >= 'A' && m[0] <= 'Z') {   /* (A given name only: dens.c's folk_of) */
                 strncpy (n->name, m, sizeof m - 1);
             }
             return;

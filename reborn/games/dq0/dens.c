@@ -79,7 +79,8 @@ static unsigned char __fastcall__ differ (unsigned char n)
 /* Denizen record r's actor a person (the hub's folk: one of the speaking peoples, "they", the user's, 2026-11-17), by the
 ** actor whose record it is; and its name as it is now into n (the hub's: one the player has named since the senses'
 ** record was made is told by that name, as its deeds are, at every pace: "Bob", not "A bandit" from the look before the
-** naming, fix5's, WORLD-MODEL.md's section 7) */
+** naming, fix5's, WORLD-MODEL.md's section 7).  A given name only, its capital: a kind's name is the senses' as they
+** saw it (a record let go and taken by another since, a rat told before and a bat now, not made one: dq0fightverbs') */
 static unsigned char __fastcall__ folk_of (unsigned char r, char* n)
 {
     char nm[12];                                /* (On the C stack, the main RAM: hub_mem's, with the hub in the window) */
@@ -89,7 +90,7 @@ static unsigned char __fastcall__ folk_of (unsigned char r, char* n)
         hub_mem (0, &b, &HUB->actor[k].den, 1);
         if (b == r) {
             hub_mem (0, nm, HUB->actor[k].name, sizeof nm - 1);
-            if (nm[0]) {                        /* (Its bytes past its end 0, as group's: told the same compared
+            if (nm[0] >= 'A' && nm[0] <= 'Z') {   /* (Its bytes past its end 0, as group's: told the same compared
                                                 **   whole, not the old name's tail, "Bob\0dit") */
                 strncpy (n, nm, sizeof nm - 1);
             }
