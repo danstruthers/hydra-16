@@ -11,7 +11,7 @@ and the ROM's modules as files.
 
 ## 17.1 The I/O header, J27
 
-J27 brings eight of the VIA's pins out to a header, for your own experiments with switches, lights, sensors and
+J27 brings ten of the VIA's pins out to a header, for your own experiments with switches, lights, sensors and
 small circuits. They're the VIA's **port A**, PA0 to PA7, and its two **handshake** lines, CA1 and CA2.
 
 | Pin | Name | Pin | Name |

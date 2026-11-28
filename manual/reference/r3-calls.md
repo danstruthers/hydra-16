@@ -3660,7 +3660,7 @@ r15
 r14 (its low byte)
 : The paged ROM bank it's in.
 
-A, X, Y, the flags and r0-r13: the routine's.
+A, X, Y, the flags and r0-r13 go to the routine.
 
 #### Result
 

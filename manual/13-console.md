@@ -43,8 +43,9 @@ until you press <kbd>CTRL</kbd>-<kbd>D</kbd>.
 You don't have to wait for a prompt before you type. The console keeps the keys that come while a program is busy,
 and hands them over when the program next reads. It can keep about 300 keys from a terminal, or 60 from the Vera
 X's keyboard. So you can type the next command while one is still running, or paste a whole program from your PC.
-When the console is holding about half of what it can, it asks the terminal to wait (section 13.6). So a paste of
-any length arrives whole, as long as your terminal's flow control is set to XON/XOFF (section 5.2).
+When 96 keys from the terminal are waiting, well before it's full, the console asks the terminal to wait (section
+13.6). So a paste of any length arrives whole, as long as your terminal's flow control is set to XON/XOFF (section
+5.2).
 
 ## 13.3 Raw mode and keys
 
@@ -182,8 +183,10 @@ The real speeds are a little slower than their names, because the serial chip's 
 names assume (section 5.5). The port always sends 8 data bits, no parity and 1 stop bit.
 
 **Flow control** keeps a fast sender from getting ahead of the Hydra. The console can hold about 300 keys that no
-program has read yet. With `x1`, which is how it starts, the console sends the terminal an **XOFF**, the byte $13,
-when 96 bytes are waiting in its receive buffer. It sends an **XON**, $11, when a program has read them down to 32.
+program has read yet. Its receive buffer holds 255 of them, and each window keeps 64 more of its own. With `x1`,
+which is how it starts, the console sends the terminal an **XOFF**, the byte $13, when 96 bytes are waiting in the
+receive buffer. That leaves room for what the terminal sends before it stops. The console sends an **XON**, $11,
+when a program has read them down to 32.
 A terminal that's set to *XON/XOFF* stops sending between the two, so nothing is lost, however much you paste.
 
 | Command | Flow control |

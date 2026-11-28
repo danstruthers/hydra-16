@@ -104,7 +104,7 @@ Start the system again, as the reset button does (the VIA's and ACIA's interrupt
 
 | | |
 | :-- | :-- |
-| **In** | r15 = a routine's address ($A000-$DFFF); r14 (its low byte) = the paged ROM bank it's in; .A, .X, .Y, the flags and r0-r13: the routine's |
+| **In** | r15 = a routine's address ($A000-$DFFF); r14 (its low byte) = the paged ROM bank it's in; .A, .X, .Y, the flags and r0-r13 go to the routine |
 | **Out** | .A, .X, .Y, the flags and r0-r15 as the routine leaves them |
 | **Errors** | - |
 | **Waits** | no |

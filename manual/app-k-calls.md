@@ -29,14 +29,14 @@ except those marked *Not in the languages*:
 
 **`KMESG`** ($F806). The kernel's messages: what it printed as the Hydra started (also `/dev/kmesg`). *In:* r0 = a buffer; r1 = its size, the most it copies; r2 = an offset in the messages held, 0 the oldest. *Out:* A/X = the bytes held, KMESG_SIZE at most; the buffer has those from r2, r1 at most.
 
-**`REBOOT`** ($F809). Start the Hydra again, as the RESET button does; or start the hardware test. *In:* A = 0, or REBOOT_HWTEST. *Out:* (doesn't return).
+**`REBOOT`** ($F809). Start the Hydra again, as the reset button does, or start the hardware test. *In:* A = 0, or REBOOT_HWTEST. *Out:* (doesn't return).
 
-**`XCALL`** ($F80C). Call a routine in another bank of the paged ROM: a library's. Every register goes to it and comes back. *In:* r15 = a routine's address ($A000-$DFFF); r14 (its low byte) = the paged ROM bank it's in; A, X, Y, the flags and r0-r13: the routine's. *Out:* A, X, Y, the flags and r0-r15 as the routine leaves them. *(Not in the languages.)*
+**`XCALL`** ($F80C). Call a routine in another bank of the paged ROM: a library's. Every register goes to it and comes back. *In:* r15 = a routine's address ($A000-$DFFF); r14 (its low byte) = the paged ROM bank it's in; A, X, Y, the flags and r0-r13 go to the routine. *Out:* A, X, Y, the flags and r0-r15 as the routine leaves them. *(Not in the languages.)*
 
 
 ## K.2 Tasks
 
-**`EXITS`** ($F830). End this program, with an exit code and a message (its status). Returning from `main` is `EXITS` with code 0. *In:* A = the exit code (0: success); r0 = a message (zero-terminated, 31 characters at most), or 0 for none. *Out:* (doesn't return).
+**`EXITS`** ($F830). End this program, and give its status: an exit code, and a message if you want one. Returning from `main` is `EXITS` with code 0. *In:* A = the exit code (0: success); r0 = a message (zero-terminated, 31 characters at most), or 0 for none. *Out:* (doesn't return).
 
 **`WAIT`** ($F833). Wait for a program this one started to end, and get its exit code and message. *In:* A = a task this one started, or $FF for any; r0 = a buffer for the message (32 bytes), or 0. *Out:* A = the task that ended; X = its exit code; its message in r0's buffer ("" for none). *Errors:* E_CHILD, E_INTR. *It can wait.*
 
@@ -62,7 +62,7 @@ except those marked *Not in the languages*:
 
 **`NOTE`** ($F854). Send a note to a task, or to a note group. *In:* A = a task, or NOTE_GROUP | a note group; X = the note (1-31: NOTE_*). *Errors:* E_INVAL, E_SRCH, E_PERM.
 
-**`MODINFO`** ($F857). An entry of the paged ROM's module directory: a module's banks, its page in its first bank (where its header is, for a small module that shares the bank), its type and its name. *In:* A = an entry of the module directory (0 on); r0 = a buffer (ME_SIZE bytes). *Out:* the buffer: ME_BANK, ME_BANKS, ME_TYPE (HT_*), ME_FLAGS (HF_*), ME_NAME (11, zero-padded), ME_PAGE. *Errors:* E_NOENT.
+**`MODINFO`** ($F857). An entry of the paged ROM's module directory. It gives a module's banks, its type, its name, and its page in its first bank. A small module may share its bank with others, and its page says where its header is. *In:* A = an entry of the module directory (0 on); r0 = a buffer (ME_SIZE bytes). *Out:* the buffer: ME_BANK, ME_BANKS, ME_TYPE (HT_*), ME_FLAGS (HF_*), ME_NAME (11, zero-padded), ME_PAGE. *Errors:* E_NOENT.
 
 **`ENV_GET`** ($F85A). Read an environment variable, of this task or another. *In:* A = a task ($FF: this one); r0 = a variable's name; r1 = a buffer; r2 = its size; r3 = an offset in the value. *Out:* A/X = the value's length from the offset (0 at its end or past it); as much of it as fits, in the buffer. *Errors:* E_NOENT, E_SRCH, E_INVAL, E_NAMETOOLONG.
 
@@ -90,9 +90,9 @@ except those marked *Not in the languages*:
 
 **`SEM_WAIT`** ($F87E). Take one from a semaphore, waiting a given number of ticks at most for it. *In:* A = a semaphore; X = the most ticks to wait (TICK_HZ a second; 0: none, as SEM_TRY). *Errors:* E_AGAIN, E_INVAL, E_BUSY, E_INTR. *It can wait.*
 
-**`RUN`** ($F881). Run a bank program in this task, as a subroutine, and wait for it: loaded once into banks of the task's own and kept for the next time. *In:* r0 = a bank program's path (as SPAWN's); r1 = its arguments (as SPAWN's), or 0; A = flags (SPAWN_FDMAP, RUN_LEND); r2 = an fd map (with SPAWN_FDMAP, as SPAWN's).  None of them in the window ($8000-$9FFF). *Out:* A = its exit code; r0 = its exit message (31 characters at most: TA_SCRATCH, "" for none). *Errors:* E_NOEXEC, E_NOENT, E_BUSY, E_NOMEM, E_TOOBIG, E_FAULT, E_INTR. *It can wait.*
+**`RUN`** ($F881). Run a bank program in this task, as a subroutine, and wait for it. The program is loaded into the task's own banks the first time it runs, and kept there for the next time. *In:* r0 = a bank program's path (as SPAWN's); r1 = its arguments (as SPAWN's), or 0; A = flags (SPAWN_FDMAP, RUN_LEND); r2 = an fd map (with SPAWN_FDMAP, as SPAWN's).  None of them in the window ($8000-$9FFF). *Out:* A = its exit code; r0 = its exit message (31 characters at most: TA_SCRATCH, "" for none). *Errors:* E_NOEXEC, E_NOENT, E_BUSY, E_NOMEM, E_TOOBIG, E_FAULT, E_INTR. *It can wait.*
 
-**`TASKFORE`** ($F884). Put this task, or one it started, in the **foreground**: the scheduler picks it first whenever it can run (a tick at most), leaving the others a turn after FORE_RUN ticks; or take it out. *In:* A = a task: this one, or one it started; X = 1 to put it in the foreground, 0 to take it out. *Errors:* E_PERM, E_SRCH.
+**`TASKFORE`** ($F884). Put this task, or one it started, in the **foreground**, or take it out. The scheduler picks a task in the foreground first whenever it can run, within a tick. After FORE_RUN ticks, the others get a turn. *In:* A = a task: this one, or one it started; X = 1 to put it in the foreground, 0 to take it out. *Errors:* E_PERM, E_SRCH.
 
 
 ## K.3 Memory
@@ -123,7 +123,7 @@ except those marked *Not in the languages*:
 
 **`SEG_CREATE_IN`** ($F8B4). As `SEG_CREATE`, from a range of the shared RAM only. *In:* A = how many banks (1-128); X = the lowest shared bank ID it may take; Y = the highest (U << 4 | the bank's low nibble; segments have $80-$FF). *Out:* A = the segment. *Errors:* E_INVAL, E_NOMEM.
 
-**`BANK_LOAD`** ($F8B7). Find a bank program's child (functions a program calls itself, in a bank) in the task's code cache, loading it if it isn't there: where its entries are. *In:* r0 = a child's path (an o65 module, linked at $8000: sdk/c/child.cfg); r1 = its caller's exports (NAME.exp), or 0; A = where its zero page goes; X = the bytes there it may have.  None of them in the window. *Out:* A = its bank; X = its directory entry (RB_DIR + 16 x X in its bank: RE_GEN its load, RE_TABLE its table). *Errors:* E_NOENT, E_NOEXEC, E_RANGE, E_IO, E_NOMEM, E_TOOBIG, E_FAULT. *It can wait.*
+**`BANK_LOAD`** ($F8B7). Find a bank program's child in the task's code cache, and load it if it isn't there. A child is a set of functions, in a bank, that a program calls itself. The answer says where its entries are. *In:* r0 = a child's path (an o65 module, linked at $8000: sdk/c/child.cfg); r1 = its caller's exports (NAME.exp), or 0; A = where its zero page goes; X = the bytes there it may have.  None of them in the window. *Out:* A = its bank; X = its directory entry (RB_DIR + 16 x X in its bank: RE_GEN its load, RE_TABLE its table). *Errors:* E_NOENT, E_NOEXEC, E_RANGE, E_IO, E_NOMEM, E_TOOBIG, E_FAULT. *It can wait.*
 
 **`BANK_FLUSH`** ($F8BA). Give up every program and child kept in the task's code cache, and free the banks left empty. *In:* A = the banks the code cache may have from now on (RC_BANKS to start with), or 0 (as it was). *It can wait.*
 

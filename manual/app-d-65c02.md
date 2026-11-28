@@ -121,9 +121,9 @@ In the table, *M* is the byte the instruction works on, which is called its oper
 
 ## D.4 The opcodes in order
 
-Each square is an opcode: its row is the opcode's first hex digit, and its column the second. So `$A9`, row
-`Ax` and column `x9`, is `LDA #`, taking 2 cycles. An empty square is an opcode the W65C02S doesn't use: it does
-nothing, as a `NOP` does.
+Each square is an opcode. Its row is the opcode's first hex digit, and its column is the second. So `$A9`,
+in row `Ax` and column `x9`, is `LDA #`, which takes 2 cycles. An empty square is an opcode the W65C02S doesn't
+use. It does nothing, as a `NOP` does.
 
 <div class="opmatrix">
 
