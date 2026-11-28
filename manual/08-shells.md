@@ -1,8 +1,8 @@
 # Chapter 8. The Shells
 
 A **shell** is the program that reads your commands and carries them out. It's called a shell because it's the
-outside of the system: the part you touch. This chapter shows how HydraOS's shells work, and teaches you **rc**, the
-Hydra's command language.
+outside of the system, the part you touch. This chapter shows how HydraOS's shells work, and teaches you **rc**,
+the Hydra's command language.
 
 > **IN THIS CHAPTER:** You'll learn how HyForth and rc share the keyboard, and all of rc's language: variables,
 > quotes, sending input and output to files, pipes, patterns, tests, loops, functions and scripts. **You need:**
@@ -10,8 +10,8 @@ Hydra's command language.
 
 ## 8.1 Two shells in one
 
-When the Hydra starts, its shell is **HyForth**. HyForth is a programming language (Part Four teaches it), but it's
-also a shell, because it hands every line that isn't Forth to a second shell, **rc**. The rule is simple:
+When the Hydra starts, its shell is **HyForth**. HyForth is a programming language, which Part Four teaches. But
+it's also a shell, because it hands every line that isn't Forth to a second shell, **rc**. The rule is simple:
 
 * If the line's first word is a **Forth word** that HyForth knows, or a **number**, the line is Forth.
 * Otherwise, the line is a **command** for rc.
@@ -23,10 +23,11 @@ also a shell, because it hands every line that isn't Forth to a second shell, **
 Hello
 ```
 
-`2` is a number, so the first line is Forth. `echo` isn't a Forth word, so the second line is a command. (A plain
-command like this one, just a program and its words, HyForth runs itself, in its own task, as rc would; anything more,
-such as the `|` and `;` you'll meet below, it hands to rc.) You can type commands without thinking about Forth at
-all.
+`2` is a number, so the first line is Forth. `echo` isn't a Forth word, so the second line is a command. You can
+type commands without thinking about Forth at all.
+
+In fact, HyForth runs a plain command like this one, just a program and its words, without rc's help. It runs the
+program in its own task, as rc would. Anything more, such as the `|` and `;` you'll meet below, it hands to rc.
 
 Sometimes a program has the same name as a Forth word. To make sure rc gets a line, start it with `%` and a space:
 
@@ -51,16 +52,16 @@ prompt.
 
 ## 8.2 Commands
 
-A command is a **program's name**, then its **arguments**: words that tell it what to do. The words are separated
-by spaces:
+A command is a **program's name**, then its **arguments**, which are words that tell it what to do. The words are
+separated by spaces:
 
 ```session
 % echo one two three
 one two three
 ```
 
-Many programs take **options**: arguments starting with `-`, which change what they do. `ls -l` asks `ls` for a
-long listing, with the files' sizes. Chapter 11 lists every program and its options.
+Many programs take **options**. These are arguments starting with `-`, which change what the program does. `ls -l`
+asks `ls` for a long listing, with the sizes of the files. Chapter 11 lists every program and its options.
 
 **Where programs come from.** When you type a program's name, rc looks for it in the directories listed in the
 variable `$path`:
@@ -70,9 +71,9 @@ variable `$path`:
 . /bin
 ```
 
-`.` is the directory you're in, and `/bin` is where the Hydra's programs are. (`/bin` is really several directories
-joined together: the ROM's programs, the ROM disk's, the SD card's and the RAM disks'. Chapter 9 explains how.) A name
-with a `/` in it, like `/ram/myprog`, is found by its path, not by `$path`.
+`.` is the directory you're in, and `/bin` is where the Hydra's programs are. `/bin` is really several directories
+joined together: the ROM's programs, and those of the ROM disk, the SD card and the RAM disks. Chapter 9 explains
+how. A name with a `/` in it, like `/ram/myprog`, is found by its path, not by `$path`.
 
 **Stopping a program.** <kbd>CTRL</kbd>-<kbd>C</kbd> stops the program that's running, and brings back the prompt.
 
@@ -94,18 +95,18 @@ rc splits a line into words at spaces and tabs. Some characters have special job
 | `#` | A comment: rc ignores the rest of the line |
 
 To use any of them in a word, **quote** the word with single quotes, `'...'`. Inside quotes, every character is
-itself. A quote mark inside quotes is written twice:
+itself. To put a quote mark inside quotes, write it twice:
 
 ```session
 % echo 'it''s quoted: $x | ;'
 it's quoted: $x | ;
 ```
 
-A `\` at the very end of a line joins the next line to it, so a long command can be typed on two lines.
+A `\` at the very end of a line joins the next line to it, so you can type a long command on two lines.
 
 ## 8.4 Variables
 
-A **variable** is a name for some words. Set it with `=` (no spaces around the `=`), and use its value with `$`:
+A **variable** is a name for some words. Set it with `=`, with no spaces around the `=`. Use its value with `$`:
 
 ```session
 % x=(apple banana cherry)
@@ -113,14 +114,14 @@ A **variable** is a name for some words. Set it with `=` (no spaces around the `
 apple banana cherry
 ```
 
-In rc, every variable is a **list** of words. The parentheses make a list of several words; a single word needs
-none (`y=hello`). The list can be empty: `x=()`.
+In rc, every variable is a **list** of words. The parentheses make a list of several words. A single word needs
+none, as in `y=hello`. The list can be empty: `x=()`.
 
 | Written | Gives |
 |---|---|
 | `$x` | All the words in `x` |
 | `$#x` | How many words are in `x` |
-| `$x(2)` | The second word (`$x(1 3)`: the first and third) |
+| `$x(2)` | The second word. `$x(1 3)` gives the first and third. |
 | `$"x` | All the words, joined into one, with spaces between |
 
 <!-- session
@@ -140,17 +141,17 @@ special jobs:
 | Variable | What it holds |
 |---|---|
 | `$path` | Where programs are found: `. /bin` |
-| `$prompt` | The prompt: its first word, and its second, which is shown when a command goes on to another line |
-| `$status` | How the last command ended: empty or `0` for success; anything else is a failure |
+| `$prompt` | The prompt. Its first word is the prompt itself. Its second is shown when a command goes on to another line. |
+| `$status` | How the last command ended: empty or `0` for success. Anything else is a failure. |
 | `$task` | This shell's task number |
 | `$apid` | The task number of the last command run in the background |
 | `$window` | The number of this shell's window (Chapter 10) |
 | `$home` | Where `cd` goes with no directory |
-| `$*` | A script's or function's arguments; `$1`, `$2` ... are each one, and `$0` is the script's name |
+| `$*` | The arguments of a script or function. `$1`, `$2` ... are each one, and `$0` is the script's name. |
 
-One more goes to each program rc starts, in its environment (`/env/prog`, or `getenv` in C), though it isn't a
-variable of rc's own: `prog`, the path the program was started from (`/bin/ls`, `/ram/round`). A program that
-starts copies of itself finds its own file by it.
+rc gives each program it starts one more variable, `prog`, which isn't one of rc's own. It holds the path the
+program was started from, such as `/bin/ls` or `/ram/round`. The program finds it in its environment, as
+`/env/prog`, or with `getenv` in C. A program that starts copies of itself uses it to find its own file.
 
 ## 8.5 Joining words
 
@@ -163,10 +164,9 @@ hello.txt
 a1 a2 a3
 ```
 
-When a variable is right next to other text, rc puts in the `^` for you: `$y.txt` means the same as `$y^.txt`.
+When a variable is right next to other text, rc puts in the `^` for you. So `$y.txt` means the same as `$y^.txt`.
 
-> **NOTE:** Joining with an empty list is an error: if `$z` is empty, `$z^.txt` makes rc say
-> `null list`.
+> **NOTE:** Joining with an empty list is an error. If `$z` is empty, `$z^.txt` makes rc say `null list`.
 
 ## 8.6 Input and output
 
@@ -176,16 +176,16 @@ Every program has three **standard files**, numbered 0, 1 and 2:
 |---|---|---|
 | 0 | Standard input | Your keyboard |
 | 1 | Standard output | Your screen |
-| 2 | Standard error | Your screen: for error messages |
+| 2 | Standard error | Your screen, for error messages |
 
 A **redirection** connects one of them to a file instead:
 
 | Redirection | What it does |
 |---|---|
-| `>file` | Standard output into the file (made empty first) |
+| `>file` | Standard output into the file, which is made empty first |
 | `>>file` | Standard output added to the end of the file |
 | `<file` | Standard input from the file |
-| `>[2]file` | Standard error into the file (any number works: `>[1]` is the same as `>`) |
+| `>[2]file` | Standard error into the file. Any number works, so `>[1]` is the same as `>`. |
 | `>[2=1]` | Standard error to wherever standard output goes |
 | `>[2=]` | Standard error closed |
 
@@ -199,7 +199,7 @@ two
       2
 ```
 
-The file `/dev/null` swallows whatever is written to it, which is handy for messages you don't want to see:
+The file `/dev/null` swallows whatever is written to it. It's handy for messages you don't want to see:
 
 ```session
 % ls /nothing
@@ -209,8 +209,8 @@ ls: /nothing: not found
 
 ## 8.7 Pipes
 
-A **pipe**, `|`, connects one program's standard output to the next one's standard input, so the first program's
-output becomes the second one's input. `wc -l` counts lines, so this counts the files on the ROM disk:
+A **pipe**, `|`, connects the standard output of one program to the standard input of the next. So the first
+program's output becomes the second one's input. `wc -l` counts lines, so this counts the files on the ROM disk:
 
 ```session
 % ls /rom | wc -l
@@ -229,10 +229,10 @@ sleep
 
 And `|[2]` pipes standard error instead of standard output.
 
-> **NOTE:** Each program in a pipeline is a task, and the Hydra has sixteen tasks for everything (`ps` shows
-> them). On the book's Hydra that leaves room for nine programs in one pipeline. A tenth isn't started: rc says
-> `no free task` for it, and the others run without it. For a longer job, put the half-way result in a file in
-> `/ram`, and carry on from there.
+> **NOTE:** Each program in a pipeline is a task, and the Hydra has sixteen tasks for everything. `ps` shows them.
+> On the book's Hydra, that leaves room for nine programs in one pipeline. A tenth isn't started. rc says `no free
+> task` for it, and the others run without it. For a longer job, put the half-way result in a file in `/ram`, and
+> carry on from there.
 
 ## 8.8 A command's output as words
 
@@ -245,7 +245,8 @@ today is 2000-01-01 00:00:05
 
 ## 8.9 Success and failure
 
-Every program ends with a **status**: success, or a number that says what went wrong. rc keeps it in `$status`:
+Every program ends with a **status**. It's either success, or a number that says what went wrong. rc keeps it in
+`$status`:
 
 ```session
 % ls /nothing
@@ -254,7 +255,7 @@ ls: /nothing: not found
 1
 ```
 
-Commands can be joined by what happened:
+You can join commands by what happened:
 
 | Written | Means |
 |---|---|
@@ -269,8 +270,8 @@ not there
 
 ## 8.10 Patterns
 
-In a word that isn't quoted, `*`, `?` and `[` make a **pattern**, which rc replaces with the names of the files that
-match it:
+In a word that isn't quoted, `*`, `?` and `[` make a **pattern**. rc replaces the pattern with the names of the
+files that match it:
 
 | Pattern | Matches |
 |---|---|
@@ -288,7 +289,7 @@ match it:
 
 If no file matches, the word is left as it was.
 
-The `~` command matches words against patterns, without looking at files: `~ word patterns` succeeds if the word
+The `~` command matches words against patterns, without looking at files. `~ word patterns` succeeds if the word
 matches any of the patterns.
 
 ## 8.11 Decisions and loops
@@ -314,8 +315,8 @@ number 2
 number 3
 ```
 
-**while** runs a command as long as a test succeeds. `{ }` groups several commands into one. (`calc` is the
-Hydra's calculator, Chapter 11.)
+**while** runs a command as long as a test succeeds. `{ }` groups several commands into one. Here `calc` is the
+Hydra's calculator (Chapter 11):
 
 ```session
 % i=3; while(! ~ $i 0) { echo $i; i=`{calc $i - 1} }
@@ -325,7 +326,8 @@ Hydra's calculator, Chapter 11.)
 ```
 
 A `while()` with nothing in its parentheses has no test to fail, so it goes round for ever, until
-<kbd>CTRL</kbd>-<kbd>C</kbd> or an `exit` stops it. (An `if()` with nothing in them always runs its command.)
+<kbd>CTRL</kbd>-<kbd>C</kbd> or an `exit` stops it. In the same way, an `if()` with nothing in its parentheses always
+runs its command.
 
 **switch** compares a word with patterns, and runs the commands after the first `case` that matches:
 
@@ -372,8 +374,8 @@ x=(apple banana cherry)
 
 ## 8.13 Scripts
 
-A **script** is a file of commands. Its first line can be `#!/bin/rc`, which tells HydraOS to run the file with rc,
-so you can run the script by its name, like a program. Here's a two-line script, made with `echo`:
+A **script** is a file of commands. Its first line can be `#!/bin/rc`, which tells HydraOS to run the file with rc.
+Then you can run the script by its name, like a program. Here's a two-line script, made with `echo`:
 
 ```session
 % echo '#!/bin/rc' >/ram/hi
@@ -392,26 +394,26 @@ You can run a script three ways:
 
 ## 8.14 rc's built-in commands
 
-A few commands change the shell itself (its directory, its variables, its namespace), so they can't be programs:
-they're built into rc.
+A few commands change the shell itself: its directory, its variables or its namespace. So they can't be programs.
+Instead they're built into rc.
 
 | Command | What it does |
 |---|---|
-| `cd [dir]` | Go to directory *dir* (with none: `$home`, or `/`) |
+| `cd [dir]` | Go to directory *dir*. With none, go to `$home`, or `/`. |
 | `exit [status]` | End rc, with a status |
-| `wait [task]` | Wait for the commands running in the background (or just one task) to end |
+| `wait [task]` | Wait for the commands running in the background to end, or for just one task |
 | `eval words` | Run the words as a command line |
 | `. file [args]` | Run the file's commands in this shell |
 | `builtin cmd args` | Run *cmd* as a built-in or a program, even if there's a function called *cmd* |
 | `whatis names` | Say what each name is |
-| `shift [n]` | Remove the first *n* (or 1) words from `$*` |
+| `shift [n]` | Remove the first *n* words from `$*`, or the first one |
 | `bind [-a|-b] [-c] new old` | Add a directory to the namespace (Chapter 9) |
 | `mount [-a|-b] [-c] '#x' old [spec]` | Add a device's files to the namespace (Chapter 9) |
 | `unmount [new] old` | Take something back out of the namespace (Chapter 9) |
 | `newns` | Build the namespace again, as it was when the shell started (Chapter 9) |
-| `exec cmd args` | Run *cmd* in the shell's place: the shell ends, and the program takes over its task |
+| `exec cmd args` | Run *cmd* in the shell's place. The shell ends, and the program takes over its task. |
 
-rc itself can be started with options:
+You can start rc itself with options:
 
 | Typed | What it does |
 |---|---|
@@ -423,19 +425,19 @@ rc itself can be started with options:
 
 ## 8.15 HyForth's shell words
 
-As it starts, HyForth's shell puts three of rc's variables (section 8.4) into the environment: `$task`, its own task
-number, and `$path` and `$prompt`, as rc would have them, unless they are set already. So a program that HyForth
-runs finds what it would find under rc.
+As it starts, HyForth's shell puts three of rc's variables (section 8.4) into the environment. It sets `$task` to
+its own task number. It sets `$path` and `$prompt` as rc would have them, unless they're set already. So a program
+that HyForth runs finds what it would find under rc.
 
-A command that rc runs, runs in a task of its own, so it can't change HyForth's own directory or namespace. So
-HyForth has its own words for those jobs, and a few more. You type them as you'd type commands:
+Anything rc runs is in a task of its own, so it can't change HyForth's own directory or namespace. So HyForth has
+its own words for those jobs, and a few more. You type them as you'd type commands:
 
 | Typed | What it does |
 |---|---|
 | `% command` | The rest of the line is rc's |
-| `cd dir` | Go to a directory (with none: `$home`) |
+| `cd dir` | Go to a directory. With none, go to `$home`. |
 | `bind`, `mount`, `unmount`, `newns` | The same as rc's (section 8.14) |
-| `status .` | Print the status of the last command (0: success) |
+| `status .` | Print the status of the last command. 0 means success. |
 | `exit`, or `bye` | Leave HyForth |
 | `send n line` | Type a line into window *n*'s shell, as if you'd typed it there |
 
@@ -446,22 +448,23 @@ ls: /nothing: not found
 1
 ```
 
-HyForth has more shell words, for programs to use: to run a command and keep what it printed, to start one in the
-background, to read and set the environment. They take their values from Forth's stack, so they're in section 20.2,
-once Chapter 19 has explained the stack.
+HyForth has more shell words, for programs to use. They run a command and keep what it printed, start one in the
+background, or read and set the environment. They take their values from Forth's stack, so they're in section
+20.2, after Chapter 19 has explained the stack.
 
-**The prompt.** HyForth's prompt is made from a **format**: its letters are shown as they are, except for these:
+**The prompt.** HyForth's prompt is made from a **format**. The letters of the format are shown as they are,
+except for these codes:
 
 | Code | Shows |
 |---|---|
-| `%d` | The directory you're in; on an SD card, the path on the card |
+| `%d` | The directory you're in. On an SD card, it's the path on the card. |
 | `%v` | On an SD card, its number and a colon: `0:` |
 | `%p` | The directory's whole path |
 | `%t` | The shell's task number |
 | `%w` | The window's number |
 | `%%` | A `%` |
 
-The usual format is `%v%d> `, which shows `/rom/lib> ` in `/rom/lib`, and `0:/games> ` in `/sd/0/games`. To use
+The usual format is `%v%d> `. It shows `/rom/lib> ` in `/rom/lib`, and `0:/games> ` in `/sd/0/games`. To use
 another, type it between `s" ` and `"`, then the word `prompt`:
 
 ```session 1_/rom/lib>_
@@ -473,8 +476,8 @@ another, type it between `s" ` and `"`, then the word `prompt`:
 
 ## 8.16 Choosing your shell
 
-Any of the Hydra's three languages can be your shell, as well as rc itself. Each language follows the same idea: a
-line in the language is the language's, and any other line is rc's.
+Any of the Hydra's three languages can be your shell, as well as rc itself. Each language follows the same idea.
+A line in the language belongs to the language, and any other line is rc's.
 
 | Shell | Start it | Its lines are |
 |---|---|---|
@@ -483,7 +486,7 @@ line in the language is the language's, and any other line is rc's.
 | HyBASIC | `basic -l` | BASIC's statements |
 | rc | `rc -l` | Everything |
 
-The `-l` makes each one a **login shell**: it builds its namespace, and runs its **profile**, a file of commands
+The `-l` makes each one a **login shell**. It builds its namespace, and runs its **profile**, a file of commands
 for it to run as it starts. Each has its own:
 
 | Shell | Its profile |
@@ -493,16 +496,17 @@ for it to run as it starts. Each has its own:
 | HyBASIC | `/lib/basic/profile.bas` |
 | rc | `/rom/lib/profile` |
 
-The shell init becomes in each window is named in the file `/lib/shell`. On the ROM disk it says:
+The file `/lib/shell` names the shell that init becomes in each window. On the ROM disk it says:
 
 ```text
 /bin/forth -l
 ```
 
-To choose another, put a file called `shell` in the `lib` directory of your SD card (`/sd/0/lib/shell`), with one
-line: `/bin/hylang -l`, say, or `/bin/rc -l`. Its first word must be the program's whole path: init runs it as it
-is, without looking along `$path` as a shell does, so a plain `rc -l` isn't found (init says so, and starts rc
-instead, as a login shell, as it does whenever the file's program won't start). `/lib` is a **union**: several
-directories seen as one, the card's before the ROM disk's (Chapter 9 shows how it's made). So the card's file is
-found first. init reads the file again each time it starts a shell, so the simplest way to make the change is to
-reset the Hydra.
+To choose another, put a file called `shell` in the `lib` directory of your SD card, as `/sd/0/lib/shell`. Give it
+one line, such as `/bin/hylang -l` or `/bin/rc -l`. The first word must be the program's whole path. init runs it
+as it is, without looking along `$path` as a shell does, so a plain `rc -l` isn't found. Then init says so, and
+starts rc as a login shell instead. It does that whenever the file's program won't start.
+
+The card's file is found first because `/lib` is a **union**. A union is several directories seen as one, here with
+the card's before the ROM disk's. Chapter 9 shows how it's made. init reads the file again each time it starts a
+shell, so the simplest way to make the change is to reset the Hydra.

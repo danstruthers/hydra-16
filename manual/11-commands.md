@@ -4,8 +4,8 @@ This chapter is a guide to every program on the Hydra, in alphabetical order, fo
 commands. Each entry shows how to type the command, what its options mean, and an example of it at work.
 
 > **IN THIS CHAPTER:** This is a chapter for looking things up: every program and every shell command, with its
-> options and an example. **You need:** Chapter 6. Don't read it through; dip into it. (The *Technical Reference*'s
-> Chapter 2 has each command again, with every error it can give.)
+> options and an example. **You need:** Chapter 6. Don't read it through. Dip into it. Chapter 2 of the *Technical
+> Reference* has each command again, with every error it can give.
 
 **How to read the usage lines.** Each entry starts with a line like this one:
 
@@ -15,18 +15,18 @@ ls [-ld] [name ...]
 
 Words in `this type` are typed as they are. Words in *italics*, like *name*, stand for something you choose. Square
 brackets, `[ ]`, mark something you can leave out, and `...` means "as many as you like". So `ls`, `ls /rom`,
-`ls -l /rom /ram` and `ls -ld /rom` are all ways to use `ls`. Options can be joined: `-ld` is the same as `-l -d`.
-A program that needs arguments and is given none, or is given an option it doesn't take, prints its usage line, so
-you never need to remember one: try `cp`, or `ls -z`.
+`ls -l /rom /ram` and `ls -ld /rom` are all ways to use `ls`. Options can be joined, so `-ld` is the same as `-l -d`.
 
-**When things go wrong.** A program that can't do what you asked says why, with its own name first:
+You never need to remember a usage line. A program prints its own if it needs arguments and you give it none, or if
+you give it an option it doesn't take. Try `cp`, or `ls -z`.
+
+**When things go wrong.** A program that can't do what you asked says why, with its own name first. It also ends
+with a **status** that isn't success, so that a shell can tell (section 8.9):
 
 ```session
 /> ls /nothing
 ls: /nothing: not found
 ```
-
-and ends with a **status** that isn't success, so a shell can tell (section 8.9).
 
 Most of the examples use a few small files. To make them, type:
 
@@ -43,8 +43,8 @@ Most of the examples use a few small files. To make them, type:
 as [-bl] file.s|- [out|-]
 ```
 
-Turns a program written in 65C02 **assembly language** into a program the Hydra can run (`-`: standard input, or
-standard output, for a pipe). Chapter 27 is all about it.
+Turns a program written in 65C02 **assembly language** into a program the Hydra can run. A `-` in place of a file's
+name means standard input, or standard output, for a pipe. Chapter 27 is all about it.
 
 ## bankrun: try a program's child
 
@@ -52,11 +52,13 @@ standard output, for a pipe). Chapter 27 is all about it.
 bankrun [-n N] child [argument ...]
 ```
 
-Some programs keep pieces of themselves in files of their own, called **children** (their names end `.bp`), and
-load one into a RAM bank only when they need it. `bankrun` loads a child and calls it, with the arguments after
-it, so you can try one by itself; its status is the number the child gives back. With `-n` it calls the child *N*
-times, and then says how long that took in ticks, two hundred to a second. `/rom/lib/bank/hello.bp` is a child to
-try: `bankrun /rom/lib/bank/hello.bp one two` prints its arguments, and its status is 2, the number of them.
+Some programs keep pieces of themselves in files of their own, called **children**, whose names end `.bp`. A
+program loads a child into a RAM bank only when it needs it. `bankrun` loads a child and calls it, with the
+arguments after it, so you can try the child by itself. Its status is the number the child gives back. With `-n`
+it calls the child *N* times, and then says how long that took in ticks, two hundred to a second.
+
+`/rom/lib/bank/hello.bp` is a child to try. `bankrun /rom/lib/bank/hello.bp one two` prints its arguments, and its
+status is 2, the number of them.
 
 ## basic: HyBASIC
 
@@ -64,8 +66,8 @@ try: `bankrun /rom/lib/bank/hello.bp one two` prints its arguments, and its stat
 basic [-l] [file [argument ...]]
 ```
 
-Starts HyBASIC, the Hydra's BASIC, which runs the file if it is given one, with the arguments after it as the
-program's own. Chapters 23 and 24, and Appendix C, are all about it.
+Starts HyBASIC, the Hydra's BASIC. Given a file, it runs it, and gives the program the arguments after it.
+Chapters 23 and 24, and Appendix C, are all about it.
 
 ## calc: the calculator
 
@@ -73,15 +75,15 @@ program's own. Chapters 23 and 24, and Appendix C, are all about it.
 calc [-b base] [-d digits] [expression ...]
 ```
 
-Works out an **expression**, exactly, and prints the answer. The expression is the rest of the line; with none,
+Works out an **expression**, exactly, and prints the answer. The expression is the rest of the line. With none,
 `calc` works out each line you type, until <kbd>CTRL</kbd>-<kbd>D</kbd>.
 
 | Option | What it does |
 |---|---|
 | `-b` *base* | Print the answer in another base: `x` for hex, `b` binary, `o` octal, and more (Chapter 18) |
-| `-d` *digits* | How many digits to work out for answers like square roots, which never end (12 unless you say) |
+| `-d` *digits* | How many digits to work out for answers that never end, like square roots. It's 12 unless you say. |
 
-`calc` knows the Hydra's whole number system, which Chapter 18 explains: fractions stay exact, whole numbers can be
+`calc` knows the Hydra's whole number system, which Chapter 18 explains. Fractions stay exact, whole numbers can be
 as big as you like, numbers can be written in any base, and the functions take complex numbers too. It has:
 
 * the operators `+` `-` `*` `/`, `%` (the remainder after dividing whole numbers), `^` (a power), and parentheses;
@@ -123,8 +125,8 @@ calc: division by zero
 cat [file ...]
 ```
 
-Copies each file to the standard output, one after another; its name means "con**cat**enate" (join together). With
-no file, it copies its standard input.
+Copies each file to the standard output, one after another. Its name is short for "con**cat**enate", which means
+join together. With no file, it copies its standard input.
 
 <!-- session
 echo apple >/ram/fruits
@@ -149,8 +151,8 @@ apple
 cmp file1 file2
 ```
 
-Compares two files, byte by byte. If they're the same, it says nothing, and ends with success; if not, it says where
-the first difference is.
+Compares two files, byte by byte. If they're the same, it says nothing, and ends with success. If not, it says
+where the first difference is.
 
 ```session
 /> echo hello >/ram/a
@@ -289,8 +291,8 @@ Prints its words, with a space between each, and a new line at the end.
 Hello there
 ```
 
-`echo` is most useful for writing small files, and for writing commands to devices' control files: `echo
-b115200 >/dev/serctl`.
+`echo` is most useful for writing small files, and for writing commands to the control files of devices, as in
+`echo b115200 >/dev/serctl`.
 
 ## ed: the line editor
 
@@ -298,23 +300,24 @@ b115200 >/dev/serctl`.
 ed [file]
 ```
 
-`ed` is a **line editor**: you change a file by typing commands, each about some of its lines, by their numbers.
-It's simpler than a screen editor, and it works on any terminal, even a printing one. Its prompt is `*`. Lines you
-add are typed after an `a`, `i` or `c` command, and you end them with a line holding just a `.`.
+`ed` is a **line editor**. You change a file by typing commands, and each command works on some of the file's lines,
+chosen by their numbers. It's simpler than a screen editor, and it works on any terminal, even a printing one. Its
+prompt is `*`. You type the lines you add after an `a`, `i` or `c` command, and end them with a line holding just a
+`.`.
 
 | Command | What it does |
 |---|---|
-| `p` [*a*[,*b*]] | Print lines *a* to *b*, with their numbers (`p` alone: all of them) |
-| `a` [*n*] | Add lines after line *n* (`a` alone: after the last) |
-| `i` [*n*] | Insert lines before line *n* (`i` alone: before the first) |
-| `c` *a*[,*b*] | Change lines *a* to *b*: they go, and the lines you type take their place |
+| `p` [*a*[,*b*]] | Print lines *a* to *b*, with their numbers. `p` alone prints all of them. |
+| `a` [*n*] | Add lines after line *n*. `a` alone adds them after the last. |
+| `i` [*n*] | Insert lines before line *n*. `i` alone inserts them before the first. |
+| `c` *a*[,*b*] | Change lines *a* to *b*. They go, and the lines you type take their place. |
 | `d` *a*[,*b*] | Delete lines *a* to *b* |
-| `w` [*file*] | Write the text to the file (or to another one, which then becomes the file) |
-| `q` | Quit (if you haven't written your changes, it asks you to type `q` again) |
+| `w` [*file*] | Write the text to the file. Given another file, write to that one, which then becomes the file. |
+| `q` | Quit. If you haven't written your changes, it asks you to type `q` again. |
 | `Q` | Quit at once, without writing |
 | `h` | Help |
 
-A line number can be `$`, meaning the last line. When something goes wrong, `ed` prints a `?` and why.
+A line number can be `$`, which means the last line. When something goes wrong, `ed` prints a `?` and why.
 
 ```session *
 /> ed /ram/poem
@@ -347,38 +350,39 @@ A line number can be `$`, meaning the last line. When something goes wrong, `ed`
 edit [[+n] file ...]
 ```
 
-`edit` is a **screen editor**: it shows a screenful of the file, and you move around it with the arrow keys and
-type where the cursor is, as in a word processor. It works like the `nano` editor found on many other systems.
-`+`*n* before a file's name starts that file at line *n*.
+`edit` is a **screen editor**. It shows a screenful of the file. You move around it with the arrow keys and type
+where the cursor is, as in a word processor. It works like the `nano` editor found on many other systems. `+`*n*
+before a file's name starts that file at line *n*.
 
 <figure>
 <img src="figures/cmd-edit2.svg" alt="The editor, with three lines of a story typed, and its keys listed at the bottom">
 <figcaption>Figure 11-1. The screen editor.</figcaption>
 </figure>
 
-The top line shows the file's name (with a `*` if it has changes you haven't saved), and where the cursor is. The
-two lines at the bottom list the most useful keys: `^` means <kbd>CTRL</kbd>, so `^O` is <kbd>CTRL</kbd>-<kbd>O</kbd>,
-and `M-` means <kbd>ESC</kbd> and then the key (or <kbd>ALT</kbd> with it, if your terminal sends it), so `M-U` is
-<kbd>ESC</kbd> then <kbd>U</kbd>. <kbd>CTRL</kbd>-<kbd>G</kbd> shows all the keys:
+The top line shows the file's name, and where the cursor is. A `*` after the name means the file has changes you
+haven't saved. The two lines at the bottom list the most useful keys. `^` means <kbd>CTRL</kbd>, so `^O` is
+<kbd>CTRL</kbd>-<kbd>O</kbd>. `M-` means <kbd>ESC</kbd> and then the key, so `M-U` is <kbd>ESC</kbd> then
+<kbd>U</kbd>. If your terminal sends <kbd>ALT</kbd>, you can hold it with the key instead. <kbd>CTRL</kbd>-<kbd>G</kbd>
+shows all the keys:
 
 | Keys | What they do |
 |---|---|
 | <kbd>CTRL</kbd>-<kbd>G</kbd> | Show all the keys |
-| <kbd>CTRL</kbd>-<kbd>O</kbd> | Save, asking for the file's name (<kbd>CTRL</kbd>-<kbd>S</kbd>: save without asking) |
-| <kbd>CTRL</kbd>-<kbd>R</kbd> | Open another file (up to six at once); `M-,` and `M-.` go between them |
-| <kbd>CTRL</kbd>-<kbd>X</kbd> | Close the file (if it's the last one, `edit` ends) |
-| <kbd>CTRL</kbd>-<kbd>W</kbd> | Find some text; `M-W` finds it again, `M-Q` backwards |
-| `M-R` | Replace: find some text, and replace it with other text (asking each time: yes, no, or all) |
-| `M-G` | Go to a line (`$`: the last) |
-| <kbd>CTRL</kbd>-<kbd>K</kbd> | Cut the line (press it again to cut the next line too), or the marked block |
+| <kbd>CTRL</kbd>-<kbd>O</kbd> | Save, asking for the file's name. <kbd>CTRL</kbd>-<kbd>S</kbd> saves without asking. |
+| <kbd>CTRL</kbd>-<kbd>R</kbd> | Open another file, up to six at once. `M-,` and `M-.` go between them. |
+| <kbd>CTRL</kbd>-<kbd>X</kbd> | Close the file. If it's the last one, `edit` ends. |
+| <kbd>CTRL</kbd>-<kbd>W</kbd> | Find some text. `M-W` finds it again, and `M-Q` finds it backwards. |
+| `M-R` | Replace some text with other text, asking each time: yes, no, or all |
+| `M-G` | Go to a line. `$` is the last. |
+| <kbd>CTRL</kbd>-<kbd>K</kbd> | Cut the line, or the marked block. Press it again to cut the next line too. |
 | `M-A` | Mark the start of a block |
 | `M-6` | Copy the line, or the marked block |
-| <kbd>CTRL</kbd>-<kbd>U</kbd> | Paste what was cut or copied (in any of the files) |
+| <kbd>CTRL</kbd>-<kbd>U</kbd> | Paste what was cut or copied, in any of the files |
 | `M-U`, `M-E` | Undo, and redo |
-| The arrows, <kbd>HOME</kbd>, <kbd>END</kbd>, <kbd>PAGE UP</kbd>, <kbd>PAGE DOWN</kbd> | Move (also <kbd>CTRL</kbd>-<kbd>B</kbd> <kbd>F</kbd> <kbd>P</kbd> <kbd>N</kbd>, <kbd>A</kbd> <kbd>E</kbd>, <kbd>Y</kbd> <kbd>V</kbd>) |
-| `M-\` and `M-/` | Go to the text's start, or end |
-| <kbd>DELETE</kbd> or <kbd>CTRL</kbd>-<kbd>D</kbd>, <kbd>BACKSPACE</kbd> | Delete the letter at the cursor; rub out the one before it |
-| `M-I` | Turn auto-indent on or off: a new line starts as far in as the one before |
+| The arrows, <kbd>HOME</kbd>, <kbd>END</kbd>, <kbd>PAGE UP</kbd>, <kbd>PAGE DOWN</kbd> | Move. <kbd>CTRL</kbd> with <kbd>B</kbd> <kbd>F</kbd> <kbd>P</kbd> <kbd>N</kbd>, <kbd>A</kbd> <kbd>E</kbd> or <kbd>Y</kbd> <kbd>V</kbd> moves too. |
+| `M-\` and `M-/` | Go to the start of the text, or the end |
+| <kbd>DELETE</kbd> or <kbd>CTRL</kbd>-<kbd>D</kbd>, <kbd>BACKSPACE</kbd> | The first two delete the letter at the cursor. <kbd>BACKSPACE</kbd> rubs out the one before it. |
+| `M-I` | Turn auto-indent on or off. With it on, a new line starts as far in as the one before. |
 | `M-X` | Turn the two help lines on or off |
 | <kbd>CTRL</kbd>-<kbd>L</kbd> | Draw the screen again |
 
@@ -389,10 +393,11 @@ When you close a file with changes, `edit` asks whether to save them:
 <figcaption>Figure 11-2. Closing a changed file.</figcaption>
 </figure>
 
-Press <kbd>Y</kbd>, then <kbd>RETURN</kbd> to keep the file's name (or type another).
+Press <kbd>Y</kbd>, then <kbd>RETURN</kbd> to keep the file's name, or type another.
 
-> **NOTE:** <kbd>CTRL</kbd>-<kbd>C</kbd> doesn't stop `edit`: it would lose your work. Use <kbd>CTRL</kbd>-<kbd>X</kbd>.
-> And `edit` keeps the files' text in RAM banks, so it can edit files much bigger than a task's memory.
+> **NOTE:** <kbd>CTRL</kbd>-<kbd>C</kbd> doesn't stop `edit`, because that would lose your work. Use
+> <kbd>CTRL</kbd>-<kbd>X</kbd>. And `edit` keeps the text of its files in RAM banks, so it can edit files much bigger
+> than a task's memory.
 
 ## forth: HyForth
 
@@ -409,8 +414,8 @@ Chapters 19 and 20, and Appendix A, are all about it.
 free
 ```
 
-Shows how much memory there is. The first line is each task's own RAM, in banks on the memory cards; the second is
-the shared RAM that tasks can share as **segments**, and how much of it is in use:
+Shows how much memory there is. The first line is each task's own RAM, in banks on the memory cards. The second is
+the shared RAM, which tasks can share as **segments**, and how much of it is in use:
 
 ```session
 /> free
@@ -418,7 +423,7 @@ ram     384 KB a task (3 modules)
 shared  1024 KB, 512 KB in segments (1), 512 KB free
 ```
 
-(Here, the one segment in use is the shared RAM disk.)
+Here, the one segment in use is the shared RAM disk.
 
 ## fsck: check a disk
 
@@ -426,8 +431,8 @@ shared  1024 KB, 512 KB in segments (1), 512 KB free
 fsck [-f] disk
 ```
 
-Checks the HydraFS on a disk, and shows what it found. *disk* is the disk's name, as `df` shows it: `0`, `r`, `s`
-and so on.
+Checks the HydraFS on a disk, and shows what it found. *disk* is the disk's name, as `df` shows it, such as `0`,
+`r` or `s`.
 
 | Option | What it does |
 |---|---|
@@ -441,8 +446,9 @@ check: lost 0, unmarked 0, twice 0
 segment 15
 ```
 
-`lost` counts space that's marked as used but belongs to no file; `unmarked`, space a file uses that isn't marked
-as used; and `twice`, space that two files think is theirs. All three should be 0. Chapter 14 explains more.
+`lost` counts space that's marked as used but belongs to no file. `unmarked` counts space that a file uses but
+isn't marked as used. `twice` counts space that two files think is theirs. All three should be 0. Chapter 14
+explains more.
 
 ## grep: find lines
 
@@ -450,13 +456,13 @@ as used; and `twice`, space that two files think is theirs. All three should be 
 grep [-chilnsv] [-e] pattern [file ...]
 ```
 
-Prints the lines of the files (or of its standard input) that match a **pattern**. The pattern is a **regular
+Prints the lines of the files, or of its standard input, that match a **pattern**. The pattern is a **regular
 expression**, a small language for describing text:
 
 | Pattern | Matches |
 |---|---|
-| `c` | The letter c (any letter but the ones below) |
-| `\c` | The letter c, even one of these special ones: `\.` is a dot |
+| `c` | The letter c, for any letter but the special ones below |
+| `\c` | The letter c, even a special one. `\.` is a dot. |
 | `.` | Any letter |
 | `[abc]`, `[a-z]` | One of the letters in the brackets |
 | `[^abc]` | One letter that isn't in the brackets |
@@ -466,7 +472,7 @@ expression**, a small language for describing text:
 | *e*`+` | *e* once or more |
 | *e*`?` | *e* once, or not at all |
 | *e1*`|`*e2* | Either *e1* or *e2* |
-| `(`*e*`)` | *e*: parentheses group a pattern |
+| `(`*e*`)` | *e*, grouped into one pattern by the parentheses |
 
 | Option | What it does |
 |---|---|
@@ -506,7 +512,7 @@ Put patterns in quotes, so the shell leaves their special characters alone.
 head [-N] [file ...]
 ```
 
-Prints the first 10 lines of each file (or of its standard input), or the first *N* (`head -3`).
+Prints the first 10 lines of each file, or of its standard input. `-`*N* prints the first *N*, as in `head -3`.
 
 ```session
 /> ls /rom/bin | head -3
@@ -554,7 +560,7 @@ Stops each task, by its number (`ps` shows them). The task can't refuse.
 
 | Option | What it does |
 |---|---|
-| `-i` | Interrupt the task instead, as <kbd>CTRL</kbd>-<kbd>C</kbd> does: a program can catch an interrupt and carry on |
+| `-i` | Interrupt the task instead, as <kbd>CTRL</kbd>-<kbd>C</kbd> does. A program can catch an interrupt and carry on. |
 
 ```session
 /> kill 99
@@ -567,7 +573,7 @@ kill: 99: no such task
 label disk [text ...]
 ```
 
-Shows a disk's **label** (its name), or sets it to the words after the disk's name.
+Shows a disk's **label**, which is its name. Or it sets the label to the words after the disk's name.
 
 ```session
 /> label s
@@ -612,7 +618,7 @@ Makes each directory.
 
 | Option | What it does |
 |---|---|
-| `-p` | Make the directories it's in too, if they aren't there; and don't complain if it's there already |
+| `-p` | Make the directories it's in too, if they aren't there. Don't complain if it's there already. |
 
 ```session
 /> mkdir -p /ram/a/b/c
@@ -626,12 +632,12 @@ c/
 mkfs [-fp] disk [label ...]
 ```
 
-Makes a new, empty HydraFS on a disk, ready for files. Everything that was on the disk is lost! Use it on a new SD
-card before you use it with the Hydra (Chapter 14). The words after the disk's name are its label.
+Makes a new, empty HydraFS on a disk, ready for files. Everything that was on the disk is lost! Use `mkfs` on a new
+SD card before you use the card with the Hydra (Chapter 14). The words after the disk's name are its label.
 
 | Option | What it does |
 |---|---|
-| `-f` | A full format: every part of the disk's map of free space is written now (slower) |
+| `-f` | A full format, which writes every part of the disk's map of free space now. It's slower. |
 | `-p` | Put the file system in a **partition** of its own, after the card's others |
 
 ```session
@@ -650,10 +656,10 @@ s     sram   511 KB      511 KB
 mods
 ```
 
-Lists the **modules** in the paged ROM: for each, the banks it's in, its kind, and its name. A small module shares a
-bank with others: `4+33` means bank 4, starting $33 pages (256 bytes each) into it. A `boot` module is a driver the
-kernel starts as the Hydra starts; a `library` is code that programs share. (The tools, like `ls`, aren't modules:
-they're programs in files, on the ROM disk in `/rom/bin`.)
+Lists the **modules** in the paged ROM, with the banks each one is in, its kind, and its name. A small module shares
+a bank with others. `4+33` means bank 4, starting $33 pages into it, where a page is 256 bytes. A `boot` module is a
+driver that the kernel starts as the Hydra starts. A `library` is code that programs share. The tools, like `ls`,
+aren't modules. They're programs in files, on the ROM disk in `/rom/bin`.
 
 ```session
 /> mods
@@ -677,8 +683,8 @@ bank   type     name
  33    library  dq0lib
 ```
 
-The last two are libraries too: `unpack` unpacks code that a program keeps packed in a file, straight into the
-program's RAM banks, and `dq0lib` is a game's own library, which this book doesn't cover.
+The last two are libraries too. `unpack` unpacks code that a program keeps packed in a file, straight into the
+program's RAM banks. `dq0lib` is a game's own library, which this book doesn't cover.
 
 ## more: a screen at a time
 
@@ -686,7 +692,7 @@ program's RAM banks, and `dq0lib` is a game's own library, which this book doesn
 more [file ...]
 ```
 
-Shows each file (or its standard input) 22 lines at a time. After each screenful it shows `--more--`; press
+Shows each file, or its standard input, 22 lines at a time. After each screenful it shows `--more--`. Press
 <kbd>RETURN</kbd> for the next, or <kbd>Q</kbd> and <kbd>RETURN</kbd> to stop.
 
 <figure>
@@ -701,9 +707,9 @@ mv from to
 mv from ... dir
 ```
 
-Moves a file or directory to *to*, or, if the last name is a directory, into it. Moved within the same directory,
-a file is just **renamed**. A directory can only be renamed, in the directory it is in: it can't be moved into
-another directory at all (`mv` says `is a directory`).
+Moves a file or directory to *to*. If the last name is a directory, it moves the others into it. A file moved
+within the same directory is just **renamed**. A directory can only be renamed, in the directory it's in. It can't
+be moved into another directory at all, and if you try, `mv` says `is a directory`.
 
 ```session
 /> echo hello >/ram/old
@@ -718,8 +724,8 @@ hello
 new-window [-g] [command ...]
 ```
 
-Makes a new window in this window's group (Chapter 10), shows it, and runs the command in it (or, with no command, a
-shell). The window goes away when the command ends.
+Makes a new window in this window's group (Chapter 10), shows it, and runs the command in it. With no command, it
+runs a shell. The window goes away when the command ends.
 
 | Option | What it does |
 |---|---|
@@ -735,7 +741,8 @@ shell). The window goes away when the command ends.
 ns [task]
 ```
 
-Shows a task's namespace (or this shell's), as the `bind` and `mount` commands that would build it (section 9.8).
+Shows the namespace of a task, or of this shell, as the `bind` and `mount` commands that would build it (section
+9.8).
 
 ## play: play a song
 
@@ -746,8 +753,9 @@ play [-lx] -m channel mml ...
 play [-lx] -c channel notes ...
 ```
 
-Plays a song on the sound chips. *song* can be a ZSM file (the music format of the Commander X16, which music
-programs like Furnace can make), a score in MML, the Hydra's music language, or a WAV file (on a Vera X).
+Plays a song on the sound chips. *song* can be a ZSM file, a score in MML, or a WAV file. ZSM is the music format
+of the Commander X16, and music programs like Furnace can make it. MML is the Hydra's music language. A WAV file
+needs a Vera X.
 
 | Option | What it does |
 |---|---|
@@ -770,8 +778,9 @@ Chapter 15 tells you all about the Hydra's sound, and MML.
 ps [-a]
 ```
 
-Lists the tasks running: each one's number, state, parent, how much processor time it has had (in seconds), its
-note group, and its program. `ps` itself runs in the shell's task (section 7.5), so it isn't in the list.
+Lists the tasks running. For each one it shows the number, state and parent, how many seconds of processor time it
+has had, its note group, and its program. `ps` itself runs in the shell's task (section 7.5), so it isn't in the
+list.
 
 | Option | What it does |
 |---|---|
@@ -800,9 +809,9 @@ task  state   parent     cpu group  name
 | `new` | Being set up, as it starts |
 | `stopped` | Stopped by the debugger (Chapter 29), whatever it was doing |
 
-A **note group** is the tasks that get a note together (section 7.5): <kbd>CTRL</kbd>-<kbd>C</kbd> interrupts every
-task in the window's group. A command run in the background (`&`) gets a group of its own, so <kbd>CTRL</kbd>-<kbd>C</kbd> doesn't
-stop it.
+A **note group** is the tasks that get a note together (section 7.5). <kbd>CTRL</kbd>-<kbd>C</kbd> interrupts every
+task in the window's group. A command run in the background, with `&`, gets a group of its own, so
+<kbd>CTRL</kbd>-<kbd>C</kbd> doesn't stop it.
 
 ## pwd: where you are
 
@@ -832,7 +841,7 @@ Starts the rc shell. Chapter 8 is all about it.
 rm [-rf] name ...
 ```
 
-Removes each file, or empty directory. There's no wastebasket: a removed file is gone.
+Removes each file, or empty directory. There's no wastebasket, so a removed file is gone.
 
 | Option | What it does |
 |---|---|
@@ -897,7 +906,7 @@ trying out background tasks.
 sort [-bfnru] [file ...]
 ```
 
-Prints the lines of the files (or of its standard input) in order.
+Prints the lines of the files, or of its standard input, in order.
 
 | Option | What it does |
 |---|---|
@@ -921,8 +930,8 @@ Prints the lines of the files (or of its standard input) in order.
 100
 ```
 
-Without `-n`, `sort` compares the lines letter by letter, so `100` comes before `9`, as "ab" comes before "b" in a
-dictionary.
+Without `-n`, `sort` compares the lines letter by letter. So `100` comes before `9`, just as "ab" comes before "b"
+in a dictionary.
 
 ## tail: the last lines
 
@@ -930,7 +939,7 @@ dictionary.
 tail [-N] [file]
 ```
 
-Prints the last 10 lines of the file (or of its standard input), or the last *N* (`tail -20`).
+Prints the last 10 lines of the file, or of its standard input. `-`*N* prints the last *N*, as in `tail -20`.
 
 <!-- session
 echo apple >/ram/fruits
@@ -986,7 +995,7 @@ Shows the tasks every second, with how much of the processor each one used in th
 touch name ...
 ```
 
-Makes each file, empty, if it isn't there; if it is, sets its time to now.
+Makes each file, empty, if it isn't there. If it is there, `touch` sets its time to now.
 
 ```session
 /> touch /ram/empty
@@ -1000,8 +1009,8 @@ Makes each file, empty, if it isn't there; if it is, sets its time to now.
 uniq [-c] [file]
 ```
 
-Prints the lines of the file (or of its standard input), but each run of the same line only once. It's usually
-used after `sort`, which puts the same lines together.
+Prints the lines of the file, or of its standard input, but prints each run of the same line only once. It's
+usually used after `sort`, which puts the same lines together.
 
 | Option | What it does |
 |---|---|
@@ -1027,7 +1036,8 @@ echo apple >>/ram/fruits
 wc [-lwc] [file ...]
 ```
 
-Counts the lines, words and bytes in each file (or in its standard input), with a total when there are several.
+Counts the lines, words and bytes in each file, or in its standard input. When there are several files, it gives a
+total too.
 
 | Option | What it does |
 |---|---|
@@ -1055,9 +1065,9 @@ echo apple >>/ram/fruits
 xd [file ...]
 ```
 
-Shows each byte of the files (or of its standard input) as two hex digits, 16 to a line, after their position in
-the file; then the same bytes as letters, with a `.` for any that can't be shown. It's the way to see exactly
-what's in a file.
+Shows each byte of the files, or of its standard input, as two hex digits, 16 to a line. Each line starts with
+the position of its bytes in the file, and ends with the same bytes as letters, with a `.` for any that can't be
+shown. It's the way to see exactly what's in a file.
 
 <!-- session
 echo apple >/ram/fruits
@@ -1081,9 +1091,9 @@ xmodem -r file
 xmodem -s [-k] file
 ```
 
-Sends or receives a file over the serial port, with **XMODEM**, a way of sending files that checks each block of
-the file as it arrives, and sends it again if it was damaged. Your terminal program must speak XMODEM too: Tera
-Term and minicom do, for example.
+Sends or receives a file over the serial port, with **XMODEM**. XMODEM is a way of sending files that checks each
+block of the file as it arrives, and sends it again if it was damaged. Your terminal program must speak XMODEM too.
+Tera Term and minicom do, for example.
 
 | Option | What it does |
 |---|---|
@@ -1091,16 +1101,16 @@ Term and minicom do, for example.
 | `-s` *file* | Send the file: start `xmodem -s`, then tell your terminal program to receive |
 | `-k` | Send in 1K blocks, which is faster (your terminal program must allow it) |
 
-`xmodem` waits a minute for the PC to start, and says how many bytes it sent or received when it's done. With the
+`xmodem` waits a minute for the PC to start. When it's done, it says how many bytes it sent or received. With the
 PC tool, it's simpler to copy files through `/pc` (section 9.9).
 
 ## The system's own programs
 
-This program is started by the system itself, and you won't type it:
+The system starts this program itself, and you won't type it:
 
 | Program | What it does |
 |---|---|
-| `init` | The first program: sets up the system, and becomes the shell; the kernel starts it again for each new window (section 7.4) |
+| `init` | The first program. It sets up the system, and becomes the shell. The kernel starts it again for each new window (section 7.4). |
 
 ## The shell's own commands
 
@@ -1113,7 +1123,7 @@ program.
 cd [dir]
 ```
 
-Makes *dir* the current directory. With no *dir*, it goes to `$home` (or `/`, if `$home` isn't set).
+Makes *dir* the current directory. With no *dir*, it goes to `$home`, or to `/` if `$home` isn't set.
 
 ```session
 % cd /rom/lib
@@ -1127,8 +1137,8 @@ Makes *dir* the current directory. With no *dir*, it goes to `$home` (or `/`, if
 eval word ...
 ```
 
-Joins its words into a command line, and runs it. Variables in the words are looked at twice: once as `eval` is
-typed, and again as the command runs.
+Joins its words into a command line, and runs it. rc looks at the variables in the words twice, once as you type
+`eval`, and again as the command runs.
 
 ```session
 % eval echo '$path'
@@ -1141,8 +1151,8 @@ typed, and again as the command runs.
 exec command [arg ...]
 ```
 
-Runs the command in the shell's place: the shell ends, and the command takes over its task. Typed at an `rc`
-started from HyForth, the command runs and, when it ends, you're back at HyForth:
+Runs the command in the shell's place. The shell ends, and the command takes over its task. If you type `exec` in
+an `rc` that you started from HyForth, the command runs, and when it ends you're back at HyForth:
 
 ```session
 /> rc
@@ -1157,7 +1167,7 @@ replaced
 exit [status]
 ```
 
-Ends the shell, with a status (success if there's none).
+Ends the shell, with a status. With no status, it ends with success.
 
 ### shift: drop arguments
 
@@ -1165,7 +1175,7 @@ Ends the shell, with a status (success if there's none).
 shift [n]
 ```
 
-In a script or function, removes the first *n* (or 1) words from `$*`.
+In a script or function, removes the first *n* words from `$*`. With no *n*, it removes one.
 
 ```session
 % fn hi { echo hi $*; shift; echo now $* }
@@ -1180,7 +1190,7 @@ now two three
 wait [task]
 ```
 
-Waits for the commands running in the background (`&`) to end, or just for one task.
+Waits for the commands running in the background (`&`) to end, or for just one task.
 
 ```session
 % sleep 2 &
@@ -1195,8 +1205,8 @@ done
 whatis name ...
 ```
 
-Says what each name is to rc: a variable (with its value), a function (with its body), a built-in, or the program
-that would run (section 8.12).
+Says what each name is to rc. A variable is shown with its value, and a function with its body. A built-in is
+named as one, and a program by the file that would run (section 8.12).
 
 ### builtin, ., bind, mount, unmount and newns
 
