@@ -2,7 +2,8 @@
 
 Before you pick up a soldering iron or type your first command, let's look at what a computer *is*, and at the
 particular computer you are about to meet. By the end of this chapter you will know the names of the Hydra's main
-parts, what each one does, and how to read the strange numbers, like `$FF20`, that computer people love.
+parts and what each one does. You'll also know how to read the strange numbers, like `$FF20`, that computer people
+love.
 
 > **IN THIS CHAPTER:** You'll learn what a computer is made of, meet the Hydra-16's parts and its software, and learn
 > to read binary and hexadecimal numbers. **You need:** nothing. This is where everybody starts.
@@ -35,63 +36,66 @@ they are big enough to see and touch.
 
 ### The processor
 
-The **processor**, or **CPU** (central processing unit), is the chip that follows the instructions. The Hydra's
-processor is a **W65C02S**, made by the Western Design Center. It is a modern version of the 6502, the processor
-that powered many famous home computers and game machines of the late 1970s and 1980s. The 65C02 is small and
-simple enough that a person can learn every single instruction it knows (there are about seventy), which is one of
-the reasons the Hydra uses it. Part Five of this book teaches you to program it directly.
+The **processor** is the chip that follows the instructions. It's also called the **CPU**, short for central
+processing unit. The Hydra's processor is a **W65C02S**, made by the Western Design Center. It is a modern version
+of the 6502, the processor that powered many famous home computers and game machines of the late 1970s and 1980s.
+The 65C02 is small and simple enough for one person to learn every instruction it knows. There are only about
+seventy of them, and that's one of the reasons the Hydra uses it. Part Five of this book teaches you to program it
+directly.
 
 ### Memory
 
 A computer needs somewhere to keep its programs and the information they work on. That's **memory**, and it comes
 in two kinds.
 
-**RAM** (random-access memory) is like a whiteboard: the computer can write on it, read it back, and wipe it clean,
-as often as it likes. RAM forgets everything when the power goes off.
+**RAM**, or random-access memory, is like a whiteboard. The computer can write on it, read it back and wipe it
+clean, as often as it likes. But RAM forgets everything when the power goes off.
 
-**ROM** (read-only memory) is like a printed book: the computer can read it, but not change it, and it remembers
+**ROM**, or read-only memory, is like a printed book. The computer can read it but not change it, and it remembers
 everything even with the power off. The Hydra keeps its operating system, its languages and its tools in ROM, so
-they are ready the moment you switch on. (The Hydra's ROM chips are actually *flash* memory, a kind of ROM that a
-special programmer can rewrite. That's how you put the software in them. See Chapter 4.)
+they are ready the moment you switch on.
 
-Memory is divided into **bytes**. A byte holds one small number, from 0 to 255: enough for one letter of text, one
-colour, or one piece of a bigger number. Each byte has an **address**, a number that says where it is, just as
-each house on a street has a number. When the processor wants a byte, it sends out the address, and the memory
-answers with the byte that lives there.
+The Hydra's ROM chips are actually *flash* memory, a kind of ROM that a special programmer can rewrite.
+Chapter 4 shows you how to put the software in them.
+
+Memory is divided into **bytes**. A byte holds one small number, from 0 to 255. That's enough for one letter of
+text, one colour, or one piece of a bigger number. Each byte has an **address**, a number that says where it is,
+just as each house on a street has a number. When the processor wants a byte, it sends out the address, and the
+memory answers with the byte that lives there.
 
 ### Input and output
 
 Input and output, often written **I/O**, are how the computer connects to the world. Special chips handle each
 kind of connection: one sends and receives text over a cable, another makes sound, another reads the keyboard. To
 the processor, each I/O chip looks like a few bytes of memory at special addresses. Writing a byte to the sound
-chip's address plays a note; reading the serial chip's address gives you the key someone just typed.
+chip's address plays a note. Reading the serial chip's address gives you the key someone just typed.
 
 ### The clock
 
-Inside every computer is a **clock**, not one that tells the time of day, but a steady beat, like a drummer
-keeping time for a band. On each beat the processor does one small step of its work. The Hydra's clock beats
-3,579,545 times every second, written **3.58 MHz** (megahertz: millions of beats per second). A little jumper on the
-board can make it beat more slowly, for testing.
+Inside every computer is a **clock**. It isn't the kind that tells the time of day. It's a steady beat, like a
+drummer keeping time for a band, and on each beat the processor does one small step of its work. The Hydra's clock
+beats 3,579,545 times every second. That's written **3.58 MHz**, where MHz, or megahertz, means millions of beats a
+second. A little jumper on the board can make it beat more slowly, for testing.
 
 ### The bus
 
-All these parts are connected by the **bus**: dozens of copper paths, called *traces*, that run between the chips.
-The address bus carries addresses from the processor, the data bus carries bytes back and forth, and the control
-lines say what's happening ("I'm reading," "I'm writing," "now!"). On the Hydra's circuit board you can see the bus
-as the many thin lines running in parallel between the chips.
+All these parts are joined by the **bus**. The bus is dozens of copper paths, called *traces*, that run between the
+chips. The address bus carries addresses from the processor. The data bus carries bytes back and forth. And the
+control lines say what's happening: "I'm reading," "I'm writing," "now!" On the Hydra's circuit board you can see
+the bus as the many thin lines running side by side between the chips.
 
 ## 1.3 Meet the Hydra-16
 
 The Hydra-16 is a computer you build yourself. It is a single large circuit board, about the size of a sheet of
 paper, covered in chips that you put in their places one by one. Its name comes from the Hydra of Greek legend, a
-monster with many heads. The Hydra-16 has sixteen "heads": it can run up to **sixteen programs at the same time**,
-each in its own private part of the memory, without any of them getting in the others' way. (HydraOS keeps five of
-them for itself, and the shell you type at takes one, so ten are free for the programs you start.)
+monster with many heads. The Hydra-16 has sixteen "heads": it can run up to **sixteen programs at the same time**.
+Each one has its own private part of the memory, so none of them gets in the others' way. HydraOS keeps five of
+them for itself, and the shell you type at takes one more. That leaves ten for the programs you start.
 
-That ability, called **multitasking**, is something the home computers of the 1980s could not do. A Commodore 64
-or an Apple II ran one program at a time. The Hydra is built from the same kind of chips as those machines, but it
-adds a few clever extra chips that give every program its own memory. That lets its operating system, **HydraOS**,
-juggle many programs at once, the way modern computers do.
+Running many programs at once is called **multitasking**, and the home computers of the 1980s couldn't do it. A
+Commodore 64 or an Apple II ran one program at a time. The Hydra is built from the same kind of chips as those
+machines, but it adds a few clever extra chips that give every program its own memory. That lets its operating
+system, **HydraOS**, juggle many programs at once, the way modern computers do.
 
 Here is what's inside:
 
@@ -101,23 +105,23 @@ Here is what's inside:
 | Programs at once | Up to 16 *tasks*, each with its own 32K of memory |
 | RAM | 512K for the tasks, 2 MB shared between them, and 2 MB more for each RAM module on the memory cards (up to 15 modules) |
 | ROM | 128K for the kernel (the heart of HydraOS), and up to 4 MB for the rest of the system |
-| Serial port | A DE-9 connector for a PC or terminal: the Hydra's keyboard and screen |
+| Serial port | A DE-9 connector for a PC or terminal, which acts as the Hydra's keyboard and screen |
 | Sound | A Yamaha YM2151 FM sound chip, with a stereo headphone/line output |
 | Storage | Up to eight SD card readers, and RAM disks |
-| Connectors | Six expansion slots, eight SPI device headers, a 12-pin I/O header (six I/O pins, two handshake pins and the I²C bus) |
-| Video (optional) | The Vera X card: a colour screen, sprites, a keyboard and mouse |
+| Connectors | Six expansion slots, eight SPI device headers, and a 12-pin I/O header with six I/O pins, two handshake pins and the I²C bus |
+| Video (optional) | The Vera X card, for a colour screen, sprites, a keyboard and a mouse |
 | Power | A standard ATX computer power supply |
 
-> **NOTE:** "K" means 1,024 bytes, and "MB" (megabyte) means 1,024 K, or 1,048,576 bytes. Computers count in
-> powers of two, so 1,024 (that is, 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2) is a "round number" to a computer.
-> The Hydra's 32K for each task is 32,768 bytes.
+> **NOTE:** "K" means 1,024 bytes, and "MB", a megabyte, means 1,024 K, which is 1,048,576 bytes. Computers count in
+> powers of two. 1,024 is ten twos multiplied together (2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2), so it's a "round
+> number" to a computer. The Hydra's 32K for each task is 32,768 bytes.
 
 ## 1.4 A tour of the board
 
 Figure 1-1 shows the Hydra-16's circuit board from above, with its main parts labelled. Every part on the board
-has a name printed next to it in white letters: a letter for the kind of part and a number. **U** is a chip
-(integrated circuit), **R** a resistor, **C** a capacitor, **J** a connector, **Y** the crystal. You will use
-these names all through the building chapters.
+has a name printed next to it in white letters. The name is a letter for the kind of part, then a number. **U** is
+a chip, or integrated circuit. **R** is a resistor, **C** a capacitor, **J** a connector and **Y** the crystal. You
+will use these names all through the building chapters.
 
 <figure>
 <img src="figures/board-tour.svg" alt="The Hydra-16 board, with its main parts labelled">
@@ -140,27 +144,28 @@ task. When the Hydra switches from one program to another, it simply switches wh
 any program can use, a piece at a time.
 
 **The memory cards (J1, J2).** Two long sockets on the left take the **memory cards**. A card holds one or two
-**RAM modules** of 2 MB each, and every module gives every task 128K more memory of its own.
+**RAM modules** of 2 MB each. Every module gives every task 128K more memory of its own.
 
 **The kernel ROM (U6).** The square chip in the middle of the board, in a socket with pins on all four sides, holds
-the **kernel**: the heart of HydraOS, the part that runs the other programs.
+the **kernel**. The kernel is the heart of HydraOS, the part that runs the other programs.
 
 **The paged ROM (U30 to U37).** Eight sockets along the bottom right hold up to eight more ROM chips, 512K each.
 They hold the rest of HydraOS: its drivers, shells, languages and tools, and a whole disk's worth of files.
 
 **The registers and mirrors.** The rows of smaller chips in the middle of the board are the Hydra's special trick.
-Four of them, labelled **T**, **U**, **V** and **W Register**, choose which task's memory the processor sees, which
-shared memory, which interrupt, and which page of the kernel ROM. Others, the **mirror RAMs**, remember which bank
-of memory each task has chosen. (A **bank** is one piece of a memory bigger than the processor can see at once:
-the processor looks at one bank at a time, and can choose another. An **interrupt** is a chip's signal that it
-needs attention now.) Chapter 7 tells you how they work together.
+Four of them are labelled **T**, **U**, **V** and **W Register**. Between them, they choose which task's memory the
+processor sees, which part of the shared memory, which interrupt, and which page of the kernel ROM. An
+**interrupt** is a chip's signal that it needs attention now. Other chips, the **mirror RAMs**, remember which bank
+of memory each task has chosen. A **bank** is one piece of a memory that is too big for the processor to see all at
+once. The processor looks at one bank at a time, and can switch to another. Chapter 7 tells you how all these chips
+work together.
 
-**The VIA (U2).** The R65C22 *Versatile Interface Adapter* has two timers and two 8-bit ports. One timer ticks the
-Hydra's clock for multitasking. One port runs the **SPI bus**, which talks to SD cards and other gadgets through
-the eight **SPI device headers** (J18 to J25). The other port goes to the **I/O header** (J27), where you can
-connect switches, lights and I²C sensors.
+**The VIA (U2).** The R65C22 *Versatile Interface Adapter* has two timers and two 8-bit ports. One timer makes the
+steady tick that HydraOS uses to switch between programs. One port runs the **SPI bus**, which talks to SD cards
+and other gadgets through the eight **SPI device headers** (J18 to J25). The other port goes to the **I/O header**
+(J27), where you can connect switches, lights and I²C sensors.
 
-**The serial port (U3, U5, J3).** The R65C51 *ACIA* chip sends and receives characters one bit at a time, and the
+**The serial port (U3, U5, J3).** The R65C51 *ACIA* chip sends and receives characters one bit at a time. The
 MAX232 chip changes them into the voltages of a standard serial cable. The DE-9 connector at the top, J3, is where
 your PC plugs in. This cable is how you type to the Hydra and see its answers.
 
@@ -169,29 +174,29 @@ the music in many 1980s arcade games. It has eight voices. The YM3012 turns its 
 mixer adds in the sound from slot 0 and the *Audio In* header. Plug headphones or a speaker into the jack, J26.
 
 **The expansion slots (J12 to J17).** Six long card-edge sockets let you plug in extra boards. **Slot 0** is
-special: it's the one for the **Vera X**, a video card that gives the Hydra a colour screen, a keyboard and a mouse.
+special. It's the one for the **Vera X**, a video card that gives the Hydra a colour screen, a keyboard and a mouse.
 
 **The power (J11, J10, U43).** The big 24-pin connector, J11, takes a standard ATX computer power supply. The
-front-panel header, J10, is for the power switch, the reset button and the power light, and U43 makes sure the
-computer starts cleanly every time the power comes on or the reset button is pressed.
+front-panel header, J10, is for the power switch, the reset button and the power light. U43 makes sure the computer
+starts cleanly every time the power comes on or you press the reset button.
 
 ## 1.5 HydraOS, the Hydra's software
 
 A computer without software is just a pile of chips. The Hydra's software is called **HydraOS**, and it lives in
-the ROM chips, so it starts the moment you switch on. HydraOS is an **operating system**: the program that runs
-the other programs. It decides which program gets the processor next, gives each one its memory, and lets them use
-the files and devices without fighting over them.
+the ROM chips, so it starts the moment you switch on. HydraOS is an **operating system**, which is the program that
+runs the other programs. It decides which program gets the processor next, gives each one its memory, and lets them
+use the files and devices without fighting over them.
 
 HydraOS gives you:
 
 * **Shells**: programs that read the commands you type and do them. The Hydra greets you with **HyForth**, a shell
-  that understands both commands and the Forth programming language, and also has **rc**, a classic command shell.
-* **Files**: a tree of folders and files on SD cards, in ROM, and in RAM disks, all in one tree.
-* **Windows**: up to sixteen text windows on one screen, each with its own program, that you switch between with a
+  that understands both commands and the Forth programming language. There's also **rc**, a classic command shell.
+* **Files**: folders and files on SD cards, in ROM and in RAM disks, all joined into one tree.
+* **Windows**: up to sixteen text windows on one screen, each with its own program. You switch between them with a
   couple of keys.
 * **About fifty commands**: for listing, copying and editing files, watching the programs that are running,
   calculating, playing music, and much more.
-* **Three programming languages**: **HyForth**, **hylang** and **HyBASIC**, plus an **assembler**, a
+* **Three programming languages**: **HyForth**, **hylang** and **HyBASIC**. There's also an **assembler**, a
   **disassembler** and a **debugger** for programming the 65C02 itself.
 
 Part Two of this book is all about using HydraOS. Part Four teaches the languages.
@@ -199,7 +204,7 @@ Part Two of this book is all about using HydraOS. Part Four teaches the language
 ## 1.6 Decimal, binary and hexadecimal
 
 Sooner or later every computer book shows you a number like **$FF20** or `01000001`. These are ordinary numbers,
-written in a different way. This section shows you how to read them. Take it slowly: the rest of the book leans on
+written in a different way. This section shows you how to read them. Take it slowly. The rest of the book leans on
 it, and it is much easier than it looks.
 
 ### Decimal: the way you already count
@@ -214,7 +219,7 @@ Take the number 3,405. You read it without thinking, but look at what each digit
 Three thousands, four hundreds, no tens and five ones: 3,000 + 400 + 0 + 5. A digit's **place** says what it's
 worth, and each place is worth *ten times* the one to its right.
 
-That's why there are ten digits, 0 to 9. When you've counted up to 9 in a place you've run out of digits, so you
+That's why there are ten digits, 0 to 9. When you've counted up to 9 in a place, you've run out of digits. So you
 put that place back to 0 and add 1 to the place on its left. That's how 9 is followed by 10, and 99 by 100.
 
 This way of writing numbers is called **decimal**, or **base 10**. There's nothing special about ten, except that
@@ -226,9 +231,9 @@ Everything inside a computer is kept in millions of tiny switches, and a switch 
 computer has just two digits to count with: **0** for off, and **1** for on. Counting with two digits is called
 **binary**, or **base 2**.
 
-It works exactly like decimal, except that you run out of digits much sooner. After 0 comes 1, and then you've
-run out already: so back to 0, and add 1 to the place on the left. That gives `10`, which is two. Then `11`, three;
-and now both places have run out, so the next number is `100`, four.
+It works exactly like decimal, except that you run out of digits much sooner. After 0 comes 1, and then you've run
+out already. So you go back to 0, and add 1 to the place on the left. That gives `10`, which is two. Next comes
+`11`, which is three. Now both places have run out, so the next number is `100`, which is four.
 
 | Decimal | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -237,7 +242,7 @@ and now both places have run out, so the next number is `100`, four.
 In decimal each place is worth ten times the one to its right. In binary each place is worth *twice* the one to
 its right: 1, 2, 4, 8, 16, 32, 64, 128, and so on.
 
-One binary digit is called a **bit** (short for "binary digit"). Eight bits in a row make a **byte**, and a byte is
+One binary digit is called a **bit**, short for "binary digit". Eight bits in a row make a **byte**, and a byte is
 the size of thing the Hydra's processor works with.
 
 **To read a binary number**, write the place values over its bits, and add up the ones with a 1 under them:
@@ -246,8 +251,8 @@ the size of thing the Hydra's processor works with.
 |---|---|---|---|---|---|---|---|---|
 | `01000001` | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
 
-64 + 1 = 65. So the byte `01000001` is the number 65. (It is also the code for the letter **A**: a computer keeps
-letters as numbers too. Appendix E has the whole list.)
+64 + 1 = 65, so the byte `01000001` is the number 65. It's also the code for the letter **A**, because a computer
+keeps letters as numbers too. Appendix E has the whole list.
 
 **To write a number in binary**, go the other way. Start at the biggest place value, and at each one ask: does it
 fit into what's left? If it does, write a 1 and take it away. If it doesn't, write a 0. Here is 200:
@@ -314,7 +319,7 @@ With four digits, the places are worth 4,096, 256, 16 and 1:
 
 15 × 4,096 + 15 × 256 + 2 × 16 + 0 = 61,440 + 3,840 + 32 = 65,312.
 
-**To write a number in hex**, divide it by 16. The answer is the left digit and the remainder is the right one:
+**To write a number in hex**, divide it by 16. The answer is the left digit and the remainder is the right one.
 200 ÷ 16 is 12, remainder 8, and 12 is C, so 200 is $C8.
 
 You will rarely need to do these sums. What matters is to recognise hex when you see it, to know that two hex
@@ -327,8 +332,8 @@ digits are one byte, and to remember a handful of sizes.
   **$10** is sixteen, not ten.
 * A binary number is written out as its bits, like `11001000`, and the words around it say that it's binary.
 
-Each of the Hydra's languages has its own way to write a hex or a binary number in a program. Their chapters
-explain them; here they are side by side, for the number 200:
+Inside a program, each of the Hydra's languages has its own way to write a hex or a binary number. Their own
+chapters explain them. Here they are side by side, each writing the number 200:
 
 | Where | Hex | Binary |
 |---|---|---|
@@ -348,13 +353,13 @@ explain them; here they are side by side, for the number 200:
 | 65,536 | $10000 | 64K: all the memory the processor can see at once |
 
 The Hydra numbers each byte of its memory, and that number is the byte's **address**. An address is 16 bits long,
-so addresses run from **$0000** to **$FFFF**: always four hex digits.
+so addresses run from **$0000** to **$FFFF**. They are always four hex digits.
 
 ### Let the Hydra do it
 
-Once you have a Hydra running (or the emulator, in the next chapter), the `calc` command converts for you. `-b b`
-asks for the answer in binary, and `-b x` in hex. A hex number is typed with `#x` in front and a binary one with
-`#b`, inside single quotes:
+Once you have a Hydra running, or the emulator from the next chapter, the `calc` command will convert numbers for
+you. Add `-b b` to get the answer in binary, or `-b x` to get it in hex. To type a hex number, put `#x` in front of
+it, and for a binary number put `#b`. Put the number inside single quotes:
 
 ```session
 /> calc -b b 200
@@ -368,31 +373,31 @@ C8
 ```
 
 > **TRY THIS:** Work these out on paper. What is `00101010` in decimal? What is 100 in binary? What is $20 in
-> decimal? What is $7F in binary? Then check your answers with `calc` when your Hydra is running. (They are 42,
-> `01100100`, 32 and `01111111`.)
+> decimal? What is $7F in binary? Then check your answers with `calc` when your Hydra is running. The answers are
+> 42, `01100100`, 32 and `01111111`.
 
 Chapter 18 has much more about the Hydra's numbers: other bases, fractions, and numbers too big for any
 calculator.
 
 ## 1.7 What you need
 
-**To use the Hydra on a PC**, all you need is a web browser and one file: the emulator's page, `hydra-16.html`
-(it's in the project's `reborn/bin` folder, ready to use; or someone may give it to you).
-Chapter 2 shows you where it comes from, and how to use it.
+**To use the Hydra on a PC**, all you need is a web browser and one file, the emulator's page `hydra-16.html`. It's
+ready to use in the project's `reborn/bin` folder, or someone may give you a copy. Chapter 2 shows you where it
+comes from, and how to use it.
 
 **To build and use a real Hydra-16**, you will need:
 
-* The Hydra-16 kit: the main circuit board, its parts, and at least one memory card. (A kit is planned; until there
-  is one, section 3.9 says how to get a board and the parts.)
-* A soldering iron and a few other tools (Chapter 3 lists them).
+* The Hydra-16 kit: the main circuit board, its parts, and at least one memory card. A kit is planned. Until there
+  is one, section 3.9 says how to get a board and the parts.
+* A soldering iron and a few other tools. Chapter 3 lists them.
 * An **ATX power supply**, the kind used in desktop PCs, with a 24-pin connector.
-* A **power switch** (a toggle switch that stays on), and if you like, a reset button and a power light.
+* A **power switch**, the kind of toggle switch that stays on. If you like, add a reset button and a power light.
 * A PC (Windows, Mac or Linux) and a **USB-to-serial adapter** with a DE-9 plug. It must be an "RS-232" adapter,
   the kind with a 9-pin connector, not a bare "TTL" cable.
-* A programmer for flash ROM chips (such as a TL866 or T48), to put HydraOS into the ROM chips, unless your kit
-  came with them already programmed.
-* An **SD card reader module** for the SPI headers, and an SD card. A Hydra works without one, but it's where your
-  files are kept: without it, you can only save your work on your PC, through the serial cable.
+* A programmer for flash ROM chips, such as a TL866 or a T48, to put HydraOS into the ROM chips. You won't need one
+  if your kit's ROM chips come already programmed.
+* An **SD card reader module** for the SPI headers, and an SD card. A Hydra works without one, but the card is
+  where your files are kept. Without it, you can only save your work on your PC, through the serial cable.
 * Optional: headphones or speakers, and the Vera X video card.
 
 ## 1.8 Where to go next
