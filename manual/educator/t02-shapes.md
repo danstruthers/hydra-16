@@ -389,7 +389,7 @@ reading, the build log, or a project. Lesson 1 is always taught to the whole cla
 | 3-6 | Build sessions 1 to 3: resistors, ceramic capacitors, sockets begun | Lab 3's two lessons; Labs 4, 5 | Bench lesson. Own work: Lab 5 extras |
 | 7-10 | Build sessions 4 to 6: the sockets | Labs 7, 6, 8, 9 | Bench lesson. Own work: Lab 6 extras; the rc project, 4 or 5 |
 | 11-14 | Build sessions 7 to 9: headers, electrolytics, slots | Labs 10, 11, 12, 13 | Bench lesson. Own work: Lab 12 and 13 extras; Project 3 |
-| 15-19 | Build sessions 10 to 12: the power test, the memory card and chips, the first switch-on | Lab 15; the taster lesson; the main language's two labs; the second's first | Bench lesson. Own work: the main language's extras |
+| 15-19 | Build sessions 10 to 12: the power test, the memory card and chips, the first switch-on | Lab 15; the taster lesson; the main language's two labs; the second language's first lab | Bench lesson. Own work: the main language's extras |
 | 20-22 | Faults. A board that starts moves on to its SD card reader | The second language's second lab; Labs 22 and 23 | Bench lesson for boards with faults. Own work: the language project (1, 2, 8 or 9); Lab 22 extras |
 | 23 | Whole class: an SD card reader on each board (section 14.2) | Lab 14, Part A on your own board | Lab 14 extras; catch-up |
 | 24-25 | Whole class: Project 6, at the boards | Lab 24; Lab 25 | Lab 24 extras; Lab 25 extras |
