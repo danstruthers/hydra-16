@@ -194,7 +194,7 @@ questions and 34 marks. The three from Set 7 ask the teams to read what the Hydr
 * 24 pairs of headphones, for Lab 12 and Project 3;
 * a projector, with the terminal emulator ready for Lab 4;
 * squared paper, for Lab 13;
-* printing, per student: the 11 lab sheets (about 37 pages), the sheet of the chosen project, Cards 1, 2 and 6, and
+* printing, per student: the 11 lab sheets, not Lab 4, which you show (about 37 pages), the sheet of the chosen project, Cards 1, 2 and 6, and
   the Skills Passport. That's about 50 pages each, or 1,200 for the class;
 * a memory stick each for the saved cards, if students can't keep the same seat all week;
 * a room and an audience for the showcase.
