@@ -1,7 +1,7 @@
 # Topic 5. Lesson by Lesson
 
-Notes for each of the Companion's twenty-six labs: what it's really for, how to open it, where students get
-stuck, and a question to end on. The answers are in Part Three.
+Here are notes for each of the Companion's twenty-six labs. Each says what the lab is really for, how to open it,
+where students get stuck, and what to ask at the end. The answers are in Part Three.
 
 ## The shape of a lab lesson
 
@@ -9,36 +9,36 @@ The same shape works for nearly all of them, in a 50-minute lesson:
 
 | Minutes | What | Why |
 |---|---|---|
-| 5 | **Open** with a demonstration or a question, at the front (each lab's notes suggest one) | To give the lab a reason |
+| 5 | **Open** with a demonstration or a question, at the front. Each lab's notes suggest one | To give the lab a reason |
 | 5 | **Predict.** Students read the first table of the lab, and fill in the "guess" column, in pencil, before touching a key | The guess is where the learning is. A wrong guess, corrected by the machine, sticks |
 | 25 | **Do.** Students work through the steps. You circulate | |
 | 10 | **Questions**, in writing, alone | To find out who understood, and who only typed |
-| 5 | **Close**: one student shows one thing; you ask the closing question; students write the exit ticket | To hear it said aloud, and to see who has it |
+| 5 | **Close.** One student shows one thing, you ask the closing question, and students write the exit ticket | To hear it said aloud, and to see who has it |
 
 Every lab's core fits this shape, in one lesson. A sheet's core is its steps up to an **EXTRA STEPS** box, or all
 its steps if it has none. Students who reach the box go on to the Questions, and leave out any marked **Extra**.
 Where a course has a second lesson for the lab, it opens with a two-minute recap, and then has the extra steps,
-the Extra questions and the ★ challenge. The extras are optional: a course plan counts one lesson for each lab.
-Lab 3 is the one exception. Its core takes two lessons, and an **END OF LESSON ONE** box marks where the first
-ends. Each lab's note below starts with its lessons, and says which steps are core.
+the Extra questions and the ★ challenge. The extras are optional. Lab 3's core is the one that takes two lessons,
+and an **END OF LESSON ONE** box marks where the first ends. Each note below starts with its lab's lessons, and which steps are core.
 
 Every sheet's core has a prediction and an exit ticket, and some have a box for saving work:
 
-* **A prediction.** One core step asks for a guess before the keys: a "My guess" column, or "First, guess".
-  Topics 11 to 14 answer each guess, with the guesses students usually make.
+* **A prediction.** One core step asks for a guess before any typing, in a "My guess" column or with the words
+  "First, guess". Topics 11 to 14 answer each guess, and give the guesses students usually make.
 * **"Before you go"**, the exit ticket: one short question, built from the lab's closing question below. Each
   note gives its answer. Read the tickets after the lesson. A minute's sorting shows who has the idea, and what to
   open the next lesson with.
-* **A "Save your work" box**, where work has to last until the next lesson. It says what to copy to the SD card,
-  and on the web emulator, to press **Save card** and, next time, **Load…**. The words are the same on every sheet.
+* **A "Save your work" box**, where work has to last until the next lesson. It says what to copy to the SD card.
+  On the web emulator, it also says to press **Save card**, and next time **Load…**. The words are the same on
+  every sheet.
 
 Two habits make the difference between a class that learns from labs and a class that types them:
 
-* **Pencils down, then keys.** Every lab has a prediction to make. Insist on it being written first.
+* **Pencils down, then keys.** Insist that the prediction is written first.
 * **"What did it say, exactly?"** When a student says "it doesn't work", don't look at the screen. Ask them to
   read you the message. Nine times in ten, reading it aloud is the fix.
 
-Reading comes before the lesson, not during it. The Companion names the sections; set them as homework, and open
+Reading comes before the lesson, not during it. The Companion names the sections. Set them as homework, and open
 with a two-minute check that they were read.
 
 ## Labs 1 to 3: meeting the Hydra
@@ -50,10 +50,10 @@ with a two-minute check that they were read.
 **It's for** the vocabulary (processor, memory, bus, ROM, RAM), and hexadecimal, which everything later leans on.
 
 **Open with** a real board, or the manual's Figure 1-1 on the projector, and the question "which of these chips is
-the computer?" (None of them is; all of them are.)
+the computer?" (None of them is. All of them are.)
 
 **Watch for** hex, which is new and slippery. The commonest error is reading `$10` as ten. Have the class count
-aloud from `$08` to `$12`. Students who convert by long division get lost; the manual's way, a hex digit for each
+aloud from `$08` to `$12`. Students who convert by long division get lost. The manual's way, a hex digit for each
 four bits, is quicker and safer.
 
 **Close with** "why do programmers bother with hex at all?" (Because two hex digits are exactly one byte.)
@@ -70,7 +70,7 @@ hex digit is exactly four bits, so two hex digits make one byte. Hex is binary, 
 **Open with** nothing. Let them open the file and watch the start-up messages scroll. Then ask what they noticed.
 
 **Watch for** the experiment in step 4. Students skip remaking the files after a reset, and then report that the
-SD card "lost" one. Step 4 is also where the lesson's main point lands, so don't let it be rushed: take the
+SD card "lost" one. Step 4 is also where the lesson's main point lands, so don't let it be rushed. Take the
 class's results on the board.
 
 **Before the lesson**, read Topic 3's warning about browser storage, and decide how students will keep their
@@ -85,8 +85,8 @@ emulator, also in a copy of the card made with **Save card**, which step 7 pract
 
 **Lessons:** two, for the core. The first ends after step 4, where the sheet says so. Every step is core.
 
-**It's for** everything else. A student who can't do this lab can't do any other. It's the only lab whose core
-takes two lessons, because the editor and `/sd/0/work` are needed by the cores of later labs. The first lesson is
+**It's for** everything else. A student who can't do this lab can't do any other. Its core takes two lessons
+because the cores of later labs need the editor and `/sd/0/work`. The first lesson is
 commands and their mistakes, steps 1 to 4. The second is the other programs' prompts, the editor, the SD card and
 `chorus`, steps 5 to 8, and then the Questions. Keep each opening short.
 
@@ -98,16 +98,15 @@ Establish at once that an error message is information, not a telling-off.
 * Capitals. Students arriving from phones type `Ls` and `Date`. The Hydra says `not found`, and they conclude that
   the Hydra is broken.
 * The unfinished definition in step 5. A student who types `: test` and then anything else is inside HyForth's
-  compiler, with a tab for a prompt and no `/>`, and every command they try "does nothing". Teach the cure (`;`) to the
-  whole class, because half of them will meet this by accident within the week.
+  compiler, with a tab for a prompt and no `/>`. Every command they try "does nothing". Teach the whole class the
+  cure, which is `;`, because half of them will meet this by accident within the week.
 * `edit`. Some terminals and browsers grab <kbd>CTRL</kbd>-<kbd>O</kbd> or <kbd>CTRL</kbd>-<kbd>W</kbd> for
-  themselves. Try the editor on the students' own computers beforehand; in the web emulator, click in the
-  console first.
-* Saving into `/ram`. They will. Let one student lose a file to a reset, in public, early: it's the cheapest
+  themselves. Try the editor on the students' own computers beforehand. In the web emulator, click in the console
+  first.
+* Saving into `/ram`. They will. Let one student lose a file to a reset, in public, early. It's the cheapest
   lesson of the course.
 
-**Close with** "you've typed a command and nothing happens. What three things do you try?" (<kbd>CTRL</kbd>-<kbd>C</kbd>;
-<kbd>CTRL</kbd>-<kbd>D</kbd>; look at the prompt.)
+**Close with** "you've typed a command and nothing happens. What three things do you try?"
 
 **Exit ticket:** the same question, at the end of lesson two. The answer: <kbd>CTRL</kbd>-<kbd>C</kbd>, to stop the
 program; <kbd>CTRL</kbd>-<kbd>D</kbd>, to end the typing a program like `cat` is waiting for; and a look at the
@@ -130,14 +129,14 @@ names only spelling has the idea. One who also names capitals, or a missing path
 what it's doing, live. Or with `top` on any Hydra.
 
 **Watch for** the task numbers in step 4. The lab says `kill 2`, but the number is whatever *their* `ps` shows,
-and killing the wrong one is instructive: kill the shell (task 1), and another starts (the kernel starts `init` again, which becomes it). Let it happen, then
-ask why.
+and killing the wrong one is instructive. Kill the shell, task 1, and another starts: the kernel starts `init`
+again, and `init` becomes the new shell. Let it happen, and then ask why.
 
-The reading (Chapter 7) is the hardest in Part Two. Don't set section 7.4 for everyone: the lab and its questions
+The reading, Chapter 7, is the hardest in Part Two. Don't set section 7.4 for everyone. The lab and its questions
 need only 7.1 to 7.3 and 7.5.
 
-**Close with** "is the Hydra really doing sixteen things at once?" (No: one thing at a time, two hundred turns a
-second.)
+**Close with** "is the Hydra really doing sixteen things at once?" (No. It does one thing at a time, with two
+hundred turns a second.)
 
 **Exit ticket:** "Is the Hydra really doing sixteen things at once? How do you know?" The answer: no. It has one
 processor, which runs one task at a time, and the kernel can give another task its turn on every tick, 200 times a
@@ -159,11 +158,11 @@ second (step 6). And `ps` listed only a few tasks, not sixteen, most of them idl
 * Spaces around `=`. `pets = (cat dog)` isn't an assignment.
 * The backquote in `` `{date} ``. It's the key at the top left of most keyboards, and half the class will type
   an apostrophe.
-* **The nine-program limit** on pipes (the manual's section 8.7). Each program in a pipeline is a task, and there
+* **The nine-program limit** on pipes, in the manual's section 8.7. Each program in a pipeline is a task, and there
   are sixteen tasks for everything, so a tenth program gets `no free task`. Nothing breaks: the rest of the
   line runs without it, and the answer is wrong or missing. It's a good moment to run `ps` and count.
 
-**Close with** "what's the difference between `>` and `|`?" (One sends output to a file; the other to a program.)
+**Close with** "what's the difference between `>` and `|`?"
 
 **Exit ticket:** the same question. The answer: `>` sends a program's output to a file, and `|` sends it into
 another program.
@@ -178,14 +177,14 @@ another program.
 
 **Watch for:**
 
-* Tabs and braces in the script. The manual's scripts put the `{` on the `for`'s line and the `}` on a line of its
-  own; rc accepts other layouts, but keep to that one and the shape stays easy to see. The editor's auto-indent
+* Tabs and braces in the script. The manual's scripts put the `{` on the `for`'s line, and the `}` on a line of its
+  own. rc accepts other layouts, but keep to that one, and the shape stays easy to see. The editor's auto-indent
   helps.
-* Step 5's question has a sting: the script copied to `/bin` is really in `/ram/bin`, and is gone at the next
-  reset. Let them find that out at the next reset, and then teach `/sd/0/bin`. (A directory made there joins `/bin`
-  the next time the namespace is built: after a reset, or `newns`.)
+* Step 5's question has a sting. The script copied to `/bin` is really in `/ram/bin`, so it's gone at the next
+  reset. Let them find that out, and then teach `/sd/0/bin`. A directory made there joins `/bin` the next time the
+  namespace is built, which is after a reset or a `newns`.
 
-**Close with** "when is a script better than a function?" (When you want it tomorrow.)
+**Close with** "when is a script better than a function?"
 
 **Exit ticket:** the same question. The answer: when you want it tomorrow. A script is a file, so it lasts, and any
 shell can run it. A function is gone when its shell ends.
@@ -219,9 +218,9 @@ reads it like any other file. It isn't on a disk: a driver makes up its text eac
 **Open with** two windows side by side at the projector, a slow command running in one while you type in the
 other.
 
-**Watch for** the window key. <kbd>CTRL</kbd>-<kbd>]</kbd> is awkward on some keyboard layouts (on many European
-layouts `]` needs another modifier), and a few terminal programs take it for themselves. Try it on the students'
-machines first. (Section 10.3 lists the window key's commands; <kbd>CTRL</kbd>-<kbd>]</kbd> twice sends one through.)
+**Watch for** the window key. <kbd>CTRL</kbd>-<kbd>]</kbd> is awkward on some keyboard layouts. On many European
+layouts, `]` needs another modifier key. A few terminal programs also take the key for themselves, so try it on the
+students' machines first. Pressing it twice sends one through to the program (section 10.3).
 
 Students with small browser windows can't see tiled windows properly. Set the console's size to at least 80
 columns first.
@@ -255,8 +254,8 @@ task  state   parent     cpu group  name
 
 **Open with** nothing but the rule: the manual is allowed, asking the teacher is not.
 
-**Watch for** students who guess options from other systems (`head -n 3`, `grep -r`). The Hydra's commands are
-smaller than Linux's, and the usage line is the authority: type the command wrongly, and it prints its usage.
+**Watch for** students who guess options from other systems, such as `head -n 3` or `grep -r`. The Hydra's commands
+are smaller than Linux's, and the usage line is the authority. Type the command wrongly, and it prints its usage.
 
 This lab works well as a race in pairs, one with the manual and one at the keyboard, swapping at half time.
 
@@ -274,14 +273,14 @@ name; or `top`, to see what's busy.
 
 **It's for** the idea that reading and writing files is the *only* interface there is.
 
-**Open with** `echo b115200 >/dev/serctl` on a real Hydra at the projector, and the terminal turning to nonsense.
-(Then change the terminal's speed, and it comes back.) A device was reconfigured by writing a word into a file.
+**Open with** `echo b115200 >/dev/serctl` on a real Hydra at the projector, and watch the terminal turn to
+nonsense. Then change the terminal's speed, and it comes back. A device was reconfigured by writing a word into a
+file.
 
-**Watch for** step 5, the escape sequences: this is the first HyForth that students type, and they must type it
-*exactly*. The space after `."` is the usual casualty. Tell them it's a spell for now; Lab 16 explains it.
+**Watch for** step 5, the escape sequences. This is the first HyForth that students type, and they must type it
+*exactly*. The space after `."` is the usual casualty. Tell them it's a spell for now. Lab 16 explains it.
 
-**Close with** "what would you have to know to control a device nobody's told you about?" (The names of its
-files, and the words its control file understands.)
+**Close with** "what would you have to know to control a device nobody's told you about?"
 
 **Exit ticket:** "What would you need to know to control a device that nobody has told you about?" The answer: the
 names of its files in `/dev`, and the words its control file understands. Reading the control file shows its
@@ -295,33 +294,33 @@ settings, and the driver's errors say when a word is wrong.
 
 **Open with** the question "your file is two bytes long. How much room does it take up?" and let step 3 answer.
 
-**Watch for** the emulator: its SD card "is" a file on the PC, and students ask whether it's real. It's a good
+**Watch for** the emulator. Its SD card "is" a file on the PC, and students ask whether it's real. It's a good
 question. The honest answer is that the Hydra can't tell, and that this is what "emulate" means.
 
 **Close with** "which of the Hydra's disks would you trust with your project? In what order?"
 
 **Exit ticket:** the same question. The answer: the SD card first, because it keeps its files when the power is
-off, and a copy of it (with **Save card**, or on a PC) is better still. The RAM disks lose everything at every
-start. The ROM disk can't be written at all.
+off. A copy of it, made with **Save card** or kept on a PC, is better still. The RAM disks lose everything at
+every start. The ROM disk can't be written at all.
 
 ### Lab 12. Sound
 
 **Lessons:** one, for the core, steps 1 to 4. Steps 5 to 7 are extra, for a second lesson.
 
-**It's for** fun, mostly, and it earns its place: it's the lab that students show their friends. Underneath,
-it's about representing something that isn't a number (a tune) as numbers and text.
+**It's for** fun, mostly, and it earns its place, because it's the lab that students show their friends.
+Underneath, it's about representing something that isn't a number, such as a tune, as numbers and text.
 
 **Open with** `play /rom/songs/scom.zsm`, loud.
 
 **Watch for:**
 
-* No sound. In the web emulator the **Sound** button must be pressed (browsers won't play until the user
-  clicks), and the speed must be **Real time**. On a real Hydra, check the plug is fully in J26.
+* No sound. In the web emulator the **Sound** button must be pressed, because browsers won't play sound until the
+  user clicks. The speed must be **Real time**. On a real Hydra, check the plug is fully in J26.
 * Headphones. Insist.
 * Bars that don't add up, in step 6. A student whose two voices drift apart has miscounted beats: have them
   count each bar aloud.
 
-Students who play an instrument will race ahead; pair them with those who don't, and let the musician dictate
+Students who play an instrument will race ahead. Pair them with those who don't, and let the musician dictate
 while the other types.
 
 **Close with** "what's the difference between writing down a tune and recording one?" (The score, and the ZSM
@@ -342,7 +341,7 @@ chips, and when (section 15.7).
 screen it's the top left, and *y* grows downwards.
 
 **Watch for** the house in step 5. Students who plan on squared paper first finish in half the time of those who
-type and hope: hand out squared paper.
+type and hope. Hand out squared paper.
 
 When the bitmap goes on, the console's text becomes 40 columns wide. It isn't broken, and `bitmap off` puts it
 back.
@@ -357,19 +356,18 @@ program in any language, can make one. A picture is only dots.
 
 **Lessons:** one, for the core, steps 1 to 6. Steps 7 and 8 are extra, for a second lesson.
 
-**It's for** the moment when software moves the physical world: Part A. And for seeing the operating system
-through its own files: Part B.
+**It's for** two things. Part A is the moment when software moves the physical world. Part B shows the operating
+system through its own files.
 
 **Open with** an LED on the front-bench Hydra, lit by `echo 0 >/dev/gpio/2` at the projector.
 
 **Watch for:**
 
-* The wiring. Power *off* while wiring. An LED straight across a pin and ground, with no resistor, or a wire that
-  shorts +5 V to ground: check each circuit before its power goes on. The manual's caution in section 17.1 is
-  not decoration.
-* "It lights when I write 0." Yes: the LED is wired from +5 V to the pin, so the pin has to go *low* to light
-  it. The manual explains why (a pin can sink more current than it can supply). It's worth five minutes at the
-  board.
+* The wiring. Keep the power *off* while wiring. Check each circuit before its power goes on, for an LED straight
+  across a pin and ground with no resistor, or a wire that shorts +5 V to ground. The manual's caution in section
+  17.1 is not decoration.
+* "It lights when I write 0." Yes. The LED is wired from +5 V to the pin, so the pin has to go *low* to light it.
+  The manual explains why: a pin can sink more current than it can supply. It's worth five minutes at the board.
 * On an emulator, Part A stops at step 2. Those students go straight to Part B, and do all of it in the core.
 
 The core runs to step 6, so that it has both halves of the lab: a pin that lights an LED, and a task seen
@@ -389,14 +387,14 @@ emulator, who did Part B, can name `/proc` and `/env`.
 
 Few courses have time for all three. Some advice:
 
-* **One language, for everybody: HyBASIC.** The gentlest start, readable programs, and exact fractions that
-  delight mathematics teachers. Labs 20 and 21.
+* **One language, for everybody: HyBASIC.** It's the gentlest start, with readable programs, and exact fractions
+  that delight mathematics teachers. Labs 20 and 21.
 * **A second, for contrast: HyForth.** It's the shell, so it costs no extra set-up, and nothing else shows so
   plainly that a language is a *way of thinking*. Labs 16 and 17.
-* **hylang** for a class that already programs, or one with a mathematical bent. Its ideas (functions as values,
-  lists, recursion) are the ones a later computer science course will build on. Labs 18 and 19.
+* **hylang** for a class that already programs, or one with a mathematical bent. Its ideas, such as functions as
+  values, lists and recursion, are the ones a later computer science course will build on. Labs 18 and 19.
 
-If you let students choose, do it after a taster of each: the manual's section 6.9 is ten minutes, and Chapter
+If you let students choose, do it after a taster of each. The manual's section 6.9 takes ten minutes, and Chapter
 25 sets the three side by side.
 
 ### Lab 15. Numbers and Bases
@@ -450,10 +448,9 @@ nothing needs grouping, and no rule says which sum comes first.
 
 **Watch for:**
 
-* `if` at the prompt (`if: compile only`). Decisions and loops live inside definitions.
-* Stack imbalance across `if` ... `else` ... `then`: one branch uses the number and the other doesn't. The
-  discipline that cures it is the stack diagram: have them write one for every word, and check both branches
-  against it.
+* `if` typed at the prompt, which gives `if: compile only`. Decisions and loops live inside definitions.
+* Stack imbalance across `if` ... `else` ... `then`, where one branch uses the number and the other doesn't. The
+  cure is the stack diagram. Have them write one for every word, and check both branches against it.
 * `do` loops with the limit and the start the wrong way round.
 
 **Close with** "you've written `triangle` using `stars`. Which did you test first? Why?"
@@ -529,13 +526,15 @@ never been given one. `PRINT "A"` prints the letter A.
 
 **Open with** the question "how many times do you have to double 1 to pass a million?" Take guesses. (Twenty.)
 
-**Watch for** whose variable it is. A `SUB`'s or a `FUNCTION`'s variables are its own (the manual's section
-23.12), so a student who adds to `TOTAL` inside a `SUB` finds the main program's `TOTAL` unchanged, and decides
-that HyBASIC is broken. `SHARED TOTAL` in the `SUB` is the cure; passing the value in and giving the answer back
-with a `FUNCTION` is the better one. The lab's programs have no line numbers: they're kept in files and run from
-the shell with `basic file.bas`. Make that the class's habit from this lab on.
+**Watch for** whose variable it is. The variables of a `SUB` or a `FUNCTION` are its own (the manual's section
+23.12). So a student who adds to `TOTAL` inside a `SUB` finds the main program's `TOTAL` unchanged, and decides
+that HyBASIC is broken. `SHARED TOTAL` in the `SUB` is one cure. The better one is to pass the value in, and give
+the answer back with a `FUNCTION`.
 
-**Close with** "what does a `SUB` give you that a `GOSUB` doesn't?" (Its own variables, and a name.)
+The lab's programs have no line numbers. They're kept in files, and run from the shell with `basic file.bas`. Make
+that the class's habit from this lab on.
+
+**Close with** "what does a `SUB` give you that a `GOSUB` doesn't?"
 
 **Exit ticket:** the same question. The answer: a name of its own, values passed in when it's called (`BOX 3, 5`),
 and variables of its own, which can't spoil the rest of the program's.
@@ -554,9 +553,9 @@ functions and the `FUNCTION` are extra. Students who type slowly can be given th
 help beyond "start with the chapter's headings".
 
 **Watch for** frustration, at first, from students used to being given the code. Hold your nerve. Point at the
-chapter's headings, not at the line. A student who is still stuck after ten minutes gets the hand-out below: it
+chapter's headings, not at the line. A student who is still stuck after ten minutes gets the hand-out below. It
 says which section has each job, and nothing more. Copy it, cut it into its three columns, and give each student
-only their own language's column.
+only the column for their own language.
 
 | Step | HyForth | hylang | HyBASIC |
 |---|---|---|---|
@@ -567,7 +566,7 @@ only their own language's column.
 | 6. Time | 20.4 | 22.4 | 24.2 |
 | 7. A picture | 20.7 | 22.7 | 24.6 |
 
-Mixed-language classes can compare their answers to each job: it becomes Lab 23 by itself.
+Mixed-language classes can compare their answers to each job. The lesson then becomes Lab 23 by itself.
 
 **Close with** "which job did your language make easy? Which did it make you work for?"
 
@@ -607,9 +606,9 @@ card with a number, and a fourth reading out instructions.
 
 **Watch for:**
 
-* `#`. `lda #$03` loads the number 3; `lda $03` loads whatever is in memory at address 3. It's the classic
+* `#`. `lda #$03` loads the number 3. `lda $03` loads whatever is in memory at address 3. It's the classic
   beginner's bug, and Lab 25 has them make it on purpose.
-* The carry. `$FF + $01` gives `$00` and a carry of 1: an odometer rolling over.
+* The carry. `$FF + $01` gives `$00` and a carry of 1, like an odometer rolling over.
 * `bne` after `dex`: "branch if the result wasn't zero". Students need to say that sentence aloud a few times.
 
 No Hydra is needed, which makes this a good lab for a day when the computers are down.
@@ -630,14 +629,13 @@ instruction would be, but a few simple instructions can do anything that a bigge
 prints a star. Next lesson we'll find it."
 
 **Watch for** typing. `stars.s` is thirty lines, and one wrong character stops it. Have students assemble after
-the first few lines to catch errors early, or give the file out on a card image (Topic 3) to those who would
+the first few lines, to catch errors early. Or give the file out on a card image (Topic 3) to those who would
 otherwise lose the whole lesson to typing.
 
-Step 4, the deliberate mistakes, is the centre of the lab. The one that assembles without complaint (`lda 1`)
-matters most: the assembler can't tell you about a program that's valid but wrong.
+Step 4, the deliberate mistakes, is the centre of the lab. The one that assembles without complaint, `lda 1`,
+matters most. The assembler can't tell you about a program that's valid but wrong.
 
-**Close with** "what's in `stars.s` that isn't in `stars`?" (The names and the comments: everything that's for
-people.)
+**Close with** "what's in `stars.s` that isn't in `stars`?"
 
 **Exit ticket:** "What's in `stars.s` that isn't in the program `stars`?" The answer: the comments, the names of
 the constants and labels, and the layout: everything that's there for people. The program holds only the bytes
@@ -650,9 +648,9 @@ the processor needs.
 **It's for** closing the loop: the program from Lab 25, opened up and watched from inside.
 
 **Open with** the single-step at the projector: `db ./stars`, and `s`, `s`, `s`, with the class calling out what
-A will hold next. They traced by hand in Lab 24; now the machine shows its working.
+A will hold next. They traced by hand in Lab 24. Now the machine shows its working.
 
-**Watch for** `c` with no breakpoint set: the program runs to its end, `db` exits, and the student thinks it
+**Watch for** `c` with no breakpoint set. The program runs to its end and `db` exits, so the student thinks it
 crashed.
 
 In step 8, the students change a running program's memory. Make sure the questions that follow are answered:

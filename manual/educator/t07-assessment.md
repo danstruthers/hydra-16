@@ -1,6 +1,6 @@
 # Topic 7. Assessment
 
-Three kinds of work come out of a Hydra course: lab sheets, projects, and (perhaps) a build. Each wants a
+Three kinds of work come out of a Hydra course: lab sheets, projects, and perhaps a build. Each wants a
 different kind of marking. This topic has a way to do each, with rubrics you can copy. Topic 16 has a bank of quiz
 questions with answers and marks, and Topic 18 has a markbook and the exit tickets, ready to print.
 
@@ -22,15 +22,16 @@ Marking twenty-six labs for thirty students in full is not possible, and not nee
 * **Every lab: a glance**, in the lesson, while you circulate. Are the predictions filled in, in pencil, before
   the answers? Tick the sheet. This takes seconds, and it's what keeps the habit alive.
 * **Every lab: the exit ticket.** Each sheet's core ends with one short question, "Before you go". Read the
-  tickets after the lesson: Topic 5 has each answer. Sorting them into "has it", "nearly" and "not yet" takes a
+  tickets after the lesson. Topic 5 has each answer. Sorting them into "has it", "nearly" and "not yet" takes a
   minute, and tells you how to open the next lesson. Topic 18 has every lab's ticket on one page, to cut into slips,
   so you can sort them without collecting the sheets.
 * **Every lab: self-checking.** Students tick their own "check yourself" lists. Each tick names the step it
   comes from, so an unticked box points at a step. Collect the unticked boxes, on a show of hands: they tell you
   what to reteach.
-* **A sample, marked properly**: one question from each lab, for every student; or the whole of one lab in four, in
-  rotation. Part Three has the answers. Choose from the questions that aren't marked **Extra**, which every student
-  will have answered. The table below suggests one for each lab, and Topic 18's markbook has a column for it.
+* **A sample, marked properly.** Mark one question from each lab for every student, or the whole of one lab in
+  four, in rotation. Part Three has the answers. Choose from the questions that aren't marked **Extra**, which every
+  student will have answered. The table below suggests one for each lab, and Topic 18's markbook has a column for
+  it.
 
 A four-level scale is enough for a written answer:
 
@@ -38,7 +39,7 @@ A four-level scale is enough for a written answer:
 |---|---|
 | 3 | Is right, and says *why*, in the student's own words |
 | 2 | Is right, but only states the fact, or copies the manual |
-| 1 | Has the right idea, with a mistake; or is right about what happened, and wrong about the reason |
+| 1 | Has the right idea, with a mistake. Or is right about what happened, and wrong about the reason |
 | 0 | Is missing, or shows no understanding |
 
 The difference between 2 and 3 is the one that matters. "`/ram` loses files at a reset" is a 2. "`/ram` is made of
@@ -67,9 +68,9 @@ as well, if it suits your class better.
 
 ## Marking notes for sampled questions
 
-Here are four answers to each of eleven sampled questions, from every part of the course: one answer at each level
-of the scale. They're the kind of thing students write. The model answers are in Part Three. These show how far
-from the model an answer can be and still earn each mark.
+Here are four answers to each of eleven sampled questions, from every part of the course, one at each level of the
+scale. They're the kind of thing students write. The model answers are in Part Three. These show how far from the
+model an answer can be and still earn each mark.
 
 **Lab 1, question 5.** What's the difference between RAM and ROM? Which one holds HydraOS, and why?
 
@@ -176,8 +177,8 @@ from the model an answer can be and still earn each mark.
 The Companion's last pages list 44 skills, each with a place for a signature. Use it as a practical assessment
 that runs all course long:
 
-* A skill is signed when the student **does it in front of someone**, without notes: you, or a student who
-  already holds that signature.
+* A skill is signed when the student **does it in front of someone**, without notes. That someone is you, or a
+  student who already holds that signature.
 * Peer signing works, and it's how you find time. Spot-check one in five.
 * The "Understanding" skills are signed after a spoken explanation of a minute or so. These are the hardest to
   earn, and the best evidence you'll get.
@@ -188,14 +189,14 @@ A project is assessed on four things. Share the rubric with the students before 
 
 | | 4 | 3 | 2 | 1 |
 |---|---|---|---|---|
-| **It works** | Does everything it set out to; copes with bad input | Does what it set out to, with ordinary input | Runs, with faults | Doesn't run, or is the starting listing unchanged |
+| **It works** | Does everything it set out to, and copes with bad input | Does what it set out to, with ordinary input | Runs, with faults | Doesn't run, or is the starting listing unchanged |
 | **It's the student's own** | Four or more changes from the starting point, one of them the student's own idea | The changes asked for | One or two small changes | None |
-| **It can be read** | Clear names, comments that say *why*, tidy layout; built from small pieces, each tested | Comments and layout good enough for a classmate to follow | Hard to follow | No comments; one lump |
+| **It can be read** | Clear names, comments that say *why*, and a tidy layout. Built from small pieces, each tested | Comments and layout good enough for a classmate to follow | Hard to follow | No comments, and all one lump |
 | **It can be explained** | The student explains any line asked about, and what they'd do differently | Explains how it works overall | Explains what it does, not how | Can't explain it |
 
-"It can be explained" is assessed by talking: three minutes at the student's own screen. Ask two questions: *"what
-does this line do?"*, pointing at one that isn't trivial; and *"what was the hardest bug, and how did you find
-it?"* The second question, asked every time, teaches students to notice their own debugging.
+"It can be explained" is assessed by talking, for three minutes at the student's own screen. Ask two questions. The
+first is *"what does this line do?"*, pointing at a line that isn't trivial. The second is *"what was the hardest
+bug, and how did you find it?"* Asked every time, it teaches students to notice their own debugging.
 
 **The showcase.** End every course with one. Each student has three minutes to show one thing running to people
 who haven't seen it: another class, parents, the head. It isn't marked. It's what makes them finish.
@@ -208,7 +209,7 @@ written answer. Topic 18's markbook for Shape D has a column for each row.
 
 | | 3 | 2 | 1 | 0 |
 |---|---|---|---|---|
-| **Care and safety** | Glasses on, the iron in its stand, and the power unplugged before touching the board, every time, without being told. Helps others to do the same | Works safely, with the odd reminder about something small, such as washing hands | Has needed a reminder about a rule that matters, and has kept it since | Broke a rule after a reminder, or put someone at risk. This is a fail, whatever the other rows say: off the bench until it's put right |
+| **Care and safety** | Glasses on, the iron in its stand, and the power unplugged before touching the board, every time, without being told. Helps others to do the same | Works safely, with the odd reminder about something small, such as washing hands | Has needed a reminder about a rule that matters, and has kept it since | Broke a rule after a reminder, or put someone at risk. This is a fail, whatever the other rows say. The student is off the bench until it's put right |
 | **Following the manual** | Joints to the manual's standard. Every part is the right one, the right way round, checked against the manual before it's soldered. Can say what a part is for, and what would happen if it went in backwards | Joints and parts right, with the manual followed step by step | A few poor joints, or a part the wrong way round, found by the partner who checked | Works without the manual: parts guessed, joints not checked |
 | **Checking with the meter** | Takes the power test's readings with the probes in the right places, writes them down, and says whether each one is right. Can say what each test rules out | Takes the readings and writes them down, but needs help to judge them | Needs help to take the readings, or doesn't write them down | Switches on without the test, or can't use the meter |
 | **Finding and fixing faults** | Changes one thing at a time, writes each result in the fault diary, and gives a reason for each check. Repairs what they find | Works through the fault chart in order, and writes the results down | Changes several things at once, or tries things at random, but writes down what happened | Doesn't look for the fault, or keeps no record |
@@ -218,11 +219,11 @@ The evidence for each row is in the Companion, or comes from you:
 
 | Row | The evidence |
 |---|---|
-| Care and safety | Your own observation; the signed rules; the signed power test in Unit 3 |
-| Following the manual | The student's own practice board; the rows they initialled under "Fitted by" and "Checked by" in Units 2 to 4; a question at the bench: "What is this part for?" "What would happen if it were in backwards?" |
-| Checking with the meter | The power test's readings in Unit 3; a question at the bench: "What did that test rule out?" |
-| Finding and fixing faults | The fault diary in Unit 5, whose "Who" column names them; the student's logbook |
-| Keeping the log | The initials all through Units 1 to 5; the logbook, and your initials in its "Seen" column |
+| Care and safety | Your own observation, the signed rules, and the signed power test in Unit 3 |
+| Following the manual | The student's own practice board, and the rows they initialled under "Fitted by" and "Checked by" in Units 2 to 4. A question at the bench, such as "What is this part for?" or "What would happen if it were in backwards?" |
+| Checking with the meter | The power test's readings in Unit 3. A question at the bench, such as "What did that test rule out?" |
+| Finding and fixing faults | The fault diary in Unit 5, whose "Who" column names them, and the student's logbook |
+| Keeping the log | The initials all through Units 1 to 5, the logbook, and your initials in its "Seen" column |
 
 A board that starts the first time leaves no faults to find. Then mark that row from the repairs on the student's
 practice board in Unit 1, such as a bridge mended or a part taken out. Never mark a student down because the
@@ -232,23 +233,24 @@ group's board didn't start. Mark what they did about it.
 
 If you must have one, Topic 16 has seventy questions, in seven sets of ten, with answers and marks. Set 7's
 questions each show what the Hydra printed, and ask what it means. Topic 2 has a paper for each course shape, chosen
-from them. They're short-answer questions, not multiple choice. A student who can
-write "the kernel gives each task a turn, two hundred times a second" has shown something that choosing (c)
-doesn't.
+from them. They're short-answer questions, not multiple choice. A student who can write "the kernel gives each
+task a turn, two hundred times a second" has shown something that choosing (c) doesn't.
 
-Better than a test, if your timetable allows: **a practical.** Twenty minutes at a Hydra, with the manual
-allowed, and five tasks on a card. For example, after Shape B, whose plan in Topic 2 has the marks:
+If your timetable allows, **a practical** is better than a test. Students have twenty minutes at a Hydra, with the
+manual allowed, and five tasks on a card. Here is the practical for the end of Shape B. Its marks are in Shape B's
+plan in Topic 2.
 
 1. Make a directory `/sd/0/test`, and in it a file with your name in it.
 2. How many lines in `/sd/0/sample/as/tick.s` contain the word `SLEEP`? Write the command and the answer.
-3. Start `sleep 300` in the background; find its task number; stop it.
+3. Start `sleep 300` in the background, find its task number, and stop it.
 4. Write a three-line script that prints the date, then how many programs are in `/rom/bin`.
 5. Write a HyBASIC program that prints the 9 times table.
 
-Using the manual is the point, not a concession: looking things up *is* the skill.
+Using the manual is the point, not a concession. Looking things up *is* the skill.
 
 ## Reporting
 
-For a report home, three sentences cover it: what the student can now *do* (from the Passport), what they *made*
-(the project, by name), and how they *work* (from the logbook and the fault diary). Parents understand "built a
-working computer, wrote a quiz game in BASIC, and found a fault by methodical testing" better than any grade.
+For a report home, three sentences cover it. Say what the student can now *do*, from the Passport, and what they
+*made*, naming the project. Then say how they *work*, from the logbook and the fault diary. Parents understand
+"built a working computer, wrote a quiz game in BASIC, and found a fault by methodical testing" better than any
+grade.
