@@ -1,9 +1,21 @@
 # Project 2. Turtle Pictures
 
-> **THIS PROJECT:** HyForth, with a Vera X (the emulator has one). After Labs 16 and 17. Two sittings. You'll use
-> `do` loops, words built from words, and the turtle of section 20.7.
+> **THIS PROJECT:** Two lessons, after Labs 16 and 17, and one more for the challenge. Manual: Chapter 19, and
+> section 20.7. You need a Vera X (the emulator has one). In HyForth, you'll use `do` loops, words built from words,
+> and the turtle.
 
 <p class="fields">Name <span></span> Started <span class="short"></span> Finished <span class="short"></span></p>
+
+### Your plan
+
+| Lesson | By the end of it | ☐ |
+|---|---|---|
+| 1 | `shapes.fs` is typed in and draws the flower. You've answered "Understand it first", and read "How it's marked" at the end | ☐ |
+| 2 | Four of your changes draw what you meant them to. Your best picture is sketched, and "Show it" is ticked | ☐ |
+
+Keep your work in `/sd/0/work`. On a shared computer, press **Save card** at the end of every lesson, and **Load…**
+at the start of the next (section 2.1). Missed a lesson? Your files are where you left them: carry on from the
+first milestone you haven't ticked.
 
 ### The starting point
 
@@ -57,6 +69,9 @@ To try words one at a time, start with `forth` alone, type `include /sd/0/work/s
 
 ### Make it yours
 
+Make at least four of these changes, and tick each one when it works. For the top mark, one of the four should be
+an idea of your own: write it in the last row.
+
 | ☐ | Draw |
 |---|---|
 | ☐ | A row of polygons, from a triangle to an octagon (`pu` and `pd` lift and lower the pen) |
@@ -66,12 +81,15 @@ To try words one at a time, start with `forth` alone, type `include /sd/0/work/s
 | ☐ | A flower made of some other shape than a square |
 | ☐ | Your initials |
 | ☐ | A picture of your own, built from at least three words you've defined |
+| ☐ | My own idea: |
 
 ✎ Sketch your best picture, and write the words that drew it.
 
 <div class="space s2"></div>
 
 <div class="write l4"></div>
+
+<div class="pagebreak"></div>
 
 ### Show it
 
@@ -81,6 +99,23 @@ To try words one at a time, start with `forth` alone, type `include /sd/0/work/s
 | ☐ | The picture is drawn by one word, built from smaller ones |
 | ☐ | Someone else has changed a number in your file, and guessed what would happen |
 | ☐ | It's saved in `/sd/0/work` |
+
+✎ What was the hardest bug, and how did you find it?
+
+<div class="write l4"></div>
+
+<p class="fields">Seen running by <span></span> Date <span class="short"></span></p>
+
+### How it's marked
+
+Your teacher marks a project on these four rows. In each row, circle the box that you think fits your project.
+
+| | 4 | 3 | 2 | 1 |
+|---|---|---|---|---|
+| **It works** | It does everything you planned, and copes with mistakes and silly input | It does what you planned, when it's used in the normal way | It runs, but with faults | It doesn't run, or it's still the starting listing |
+| **It's yours** | Four or more changes, and at least one is your own idea | The changes you chose from the list | One or two small changes | No changes yet |
+| **It can be read** | Clear names, comments that say *why*, and a tidy layout. It's built from small pieces, each one tested | A classmate could follow it | It's hard to follow | No comments, and all one lump |
+| **You can explain it** | You can explain any line, and say what you'd do differently next time | You can explain how it works overall | You can say what it does, but not how | You can't explain it yet |
 
 > **CHALLENGE:** ★ A spiral where the turn is 90 degrees makes a square spiral. What about 91? Or 120, 121, 144,
 > 170? Write `spiral` ( *turn* -- ), and explore. Which turns make stars, and why?

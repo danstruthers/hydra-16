@@ -1,9 +1,22 @@
 # Project 1. A Quiz
 
-> **THIS PROJECT:** HyBASIC. After Labs 20 and 21. Two or three sittings. You'll use `DATA` and `READ`, `LINE
-> INPUT`, `IF` blocks, strings and a score.
+> **THIS PROJECT:** Three lessons, after Labs 20 and 21, and one more for the challenge. Manual: Chapter 23, and
+> section 24.1. You need a Hydra. In HyBASIC, you'll use `DATA` and `READ`, `LINE INPUT`, `IF` blocks, strings and a
+> score.
 
 <p class="fields">Name <span></span> Started <span class="short"></span> Finished <span class="short"></span></p>
+
+### Your plan
+
+| Lesson | By the end of it | ☐ |
+|---|---|---|
+| 1 | `quiz.bas` is typed in and works. You've answered "Understand it first", and read "How it's marked" at the end | ☐ |
+| 2 | Your own questions are in, and one more change works | ☐ |
+| 3 | Four changes work, someone else has played it, and "Show it" is ticked | ☐ |
+
+Keep your work in `/sd/0/work`. On a shared computer, press **Save card** at the end of every lesson, and **Load…**
+at the start of the next (section 2.1). Missed a lesson? Your files are where you left them: carry on from the
+first milestone you haven't ticked.
 
 ### The starting point
 
@@ -77,7 +90,8 @@ You scored 3 out of 4
 
 ### Make it yours
 
-Do at least four of these. Tick each when it works.
+Make at least four of these changes, and tick each one when it works. For the top mark, one of the four should be
+an idea of your own: write it in the last row.
 
 | ☐ | Change |
 |---|---|
@@ -89,10 +103,9 @@ Do at least four of these. Tick each when it works.
 | ☐ | Ask the questions in a different order each time (`RND`, and an array) |
 | ☐ | Keep the best score in a file, and say when it's been beaten (section 24.1) |
 | ☐ | Take the time: how many seconds did the player need (`TIMER`)? |
+| ☐ | My own idea: |
 
-✎ Which did you do? What was the hardest part, and how did you get past it?
-
-<div class="write l5"></div>
+<div class="pagebreak"></div>
 
 ### Show it
 
@@ -102,6 +115,23 @@ Do at least four of these. Tick each when it works.
 | ☐ | It copes with a silly answer, and with no answer at all |
 | ☐ | The program has comments, and its lines are indented |
 | ☐ | It's saved in `/sd/0/work` |
+
+✎ What was the hardest bug, and how did you find it?
+
+<div class="write l4"></div>
+
+<p class="fields">Seen running by <span></span> Date <span class="short"></span></p>
+
+### How it's marked
+
+Your teacher marks a project on these four rows. In each row, circle the box that you think fits your project.
+
+| | 4 | 3 | 2 | 1 |
+|---|---|---|---|---|
+| **It works** | It does everything you planned, and copes with mistakes and silly input | It does what you planned, when it's used in the normal way | It runs, but with faults | It doesn't run, or it's still the starting listing |
+| **It's yours** | Four or more changes, and at least one is your own idea | The changes you chose from the list | One or two small changes | No changes yet |
+| **It can be read** | Clear names, comments that say *why*, and a tidy layout. It's built from small pieces, each one tested | A classmate could follow it | It's hard to follow | No comments, and all one lump |
+| **You can explain it** | You can explain any line, and say what you'd do differently next time | You can explain how it works overall | You can say what it does, but not how | You can't explain it yet |
 
 > **CHALLENGE:** ★ Take the questions out of the program altogether: keep them in a text file, one question and
 > its answer to a line, so that a new quiz needs no programming. (`OPEN`, `LINE INPUT #` and `EOF`: section 24.1.)
