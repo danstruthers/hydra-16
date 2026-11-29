@@ -1,7 +1,7 @@
 # Project 3. A Round for Two Voices
 
 > **THIS PROJECT:** Two lessons, after Lab 12, and one more for the challenge. Manual: sections 15.4, 15.6 and 15.7.
-> You need sound: headphones, or the emulator's **Sound** button and **Real time** speed. You'll write music as
+> You need sound. Use headphones, or the emulator's **Sound** button and **Real time** speed. You'll write music as
 > text, in MML, in a score file.
 
 <p class="fields">Name <span></span> Started <span class="short"></span> Finished <span class="short"></span></p>
@@ -14,12 +14,12 @@
 | 2 | Four of your changes play, every bar adds up, and someone has listened to it all the way through | ☐ |
 
 Keep your work in `/sd/0/work`. On a shared computer, press **Save card** at the end of every lesson, and **Load…**
-at the start of the next (section 2.1). Missed a lesson? Your files are where you left them: carry on from the
-first milestone you haven't ticked.
+at the start of the next. Section 2.1 shows you how. Missed a lesson? Your files are where you left them. Carry
+on from the first milestone you haven't ticked.
 
 ### The starting point
 
-A **round** is a tune that fits with itself: a second voice starts the same tune a little later, and the two
+A **round** is a tune that fits with itself. A second voice starts the same tune a little later, and the two
 sound well together. Type this into `/sd/0/work/frere.mml`, and play it with `play /sd/0/work/frere.mml`.
 
 <!-- listing samples/frere.mml -->
@@ -34,7 +34,7 @@ B I71 o4 l4 r1 r1 [c d e c]2 [e f g2]2 [g8 a8 g8 f8 e c]2 [c <g> c2]2
 
 ### Understand it first
 
-1. ✎ Lines `A` and `B` are almost the same. What's different, and what does that difference do?
+1. ✎ Lines `A` and `B` are almost the same. What's different? What does that difference do?
 
 <div class="write l2"></div>
 
@@ -46,22 +46,22 @@ B I71 o4 l4 r1 r1 [c d e c]2 [e f g2]2 [g8 a8 g8 f8 e c]2 [c <g> c2]2
 
 <div class="write"></div>
 
-4. ✎ `I73` and `I71` choose the instruments. Which are they? (Section 15.4.) Try two others.
+4. ✎ `I73` and `I71` choose the instruments. Which are they? Section 15.4 has the list. Try two others.
 
 <div class="write l2"></div>
 
 ### Make it yours
 
 Make at least four of these changes, and tick each one when it works. For the top mark, one of the four should be
-an idea of your own: write it in the last row.
+an idea of your own. Write it in the last row.
 
 | ☐ | Change |
 |---|---|
 | ☐ | Add a third voice, on line `C`, starting two bars after the second |
-| ☐ | Make it faster, then slower (`#tempo`) |
-| ☐ | Put one voice in the left speaker and one in the right (`p l` and `p r`) |
-| ☐ | Make the second voice quieter (`v`) |
-| ☐ | Add a drum on every beat, on another line (`x`, and section 15.4's list of drums) |
+| ☐ | Make it faster, then slower, with `#tempo` |
+| ☐ | Put one voice in the left speaker and one in the right, with `p l` and `p r` |
+| ☐ | Make the second voice quieter, with `v` |
+| ☐ | Add a drum on every beat, on another line. Use `x`, and the list of drums in section 15.4 |
 | ☐ | Write out a different round: "Row, Row, Row Your Boat", or "London's Burning" |
 | ☐ | Write a tune of your own, at least eight bars, for two voices |
 | ☐ | My own idea: |
@@ -98,6 +98,6 @@ Your teacher marks a project on these four rows. In each row, circle the box tha
 | **It can be read** | Clear names, comments that say *why*, and a tidy layout. It's built from small pieces, each one tested | A classmate could follow it | It's hard to follow | No comments, and all one lump |
 | **You can explain it** | You can explain any line, and say what you'd do differently next time | You can explain how it works overall | You can say what it does, but not how | You can't explain it yet |
 
-> **CHALLENGE:** ★ Turn your score into a song file with `play -o`, and write a HyBASIC or hylang program that
-> plays it in the background while it prints the words, a line at a time, in step with the music. (Chapter 24 or
-> 22 has what you need; the sample program `jukebox` on the SD card does something like it, in C.)
+> **CHALLENGE:** ★ Turn your score into a song file with `play -o`. Then write a HyBASIC or hylang program that
+> plays it in the background, and prints the words a line at a time, in step with the music. Chapter 24 or 22 has
+> what you need. The sample program `jukebox` on the SD card does something like it, in C.

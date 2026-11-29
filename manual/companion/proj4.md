@@ -14,14 +14,14 @@
 | 2 | Four changes work, the command is kept for good, and "Show it" is ticked | ☐ |
 
 Keep your work in `/sd/0/work`. On a shared computer, press **Save card** at the end of every lesson, and **Load…**
-at the start of the next (section 2.1). Missed a lesson? Your files are where you left them: carry on from the
-first milestone you haven't ticked. Your script is safe in `/sd/0/work`. The copy you put in `/bin` isn't:
-it goes when the power does. Question 3 is about that.
+at the start of the next. Section 2.1 shows you how. Missed a lesson? Your files are where you left them. Carry
+on from the first milestone you haven't ticked. Your script is safe in `/sd/0/work`. The copy you put in `/bin`
+isn't, because it goes when the power does. Question 3 is about that.
 
 ### The starting point
 
-`jot` is a notebook. `jot` and some words adds a line, with the date and time in front. `jot` alone shows the
-notebook, which it keeps in `/sd/0/work`. Make that directory first, if you haven't got one. Then go there with
+`jot` is a notebook. Type `jot` and some words, and it adds a line, with the date and time in front. Type `jot`
+by itself, and it shows the notebook, which it keeps in `/sd/0/work`. Make that directory first, if you haven't got one. Then go there with
 `cd /sd/0/work`, and type this into `jot` with `edit`.
 
 <!-- listing samples/jot -->
@@ -37,7 +37,7 @@ if(~ $#* 0) {
 echo `{date} $* >>$book
 ```
 
-Try it, as a script:
+Try it as a script:
 
 <!-- session
 mkdir /sd/0/work
@@ -73,22 +73,22 @@ Then make it a command, by copying it into `/bin`. Now it runs by its name, from
 <div class="write l2"></div>
 
 3. ✎ You copied the script to `/bin`. Which directory is it really in? Will it be there tomorrow? Where should it
-   go, so that it is? (Sections 9.7 and 14.2.)
+   go, so that it is? Sections 9.7 and 14.2 tell you.
 
 <div class="write l2"></div>
 
 ### Make it yours
 
 Make at least four of these changes, and tick each one when it works. For the top mark, one of the four should be
-an idea of your own: write it in the last row.
+an idea of your own. Write it in the last row.
 
 | ☐ | Change |
 |---|---|
-| ☐ | Keep the command for good: put it where it will still be after the power's been off |
-| ☐ | Say something sensible when there's no notebook yet, in place of `cat`'s error |
-| ☐ | `jot -n` shows how many entries there are (`wc -l`) |
-| ☐ | `jot -f word` shows only the entries with that word in them (`grep`) |
-| ☐ | `jot -l` shows only the last five (`tail`) |
+| ☐ | Keep the command for good. Put it where it will still be after the power's been off |
+| ☐ | Say something sensible when there's no notebook yet, in place of the error from `cat` |
+| ☐ | `jot -n` shows how many entries there are. Use `wc -l` |
+| ☐ | `jot -f word` shows only the entries with that word in them. Use `grep` |
+| ☐ | `jot -l` shows only the last five. Use `tail` |
 | ☐ | `jot -x` empties the notebook, but only after asking "Are you sure?" |
 | ☐ | A wrong option prints a usage line, as the Hydra's own commands do |
 | ☐ | My own idea: |
@@ -124,6 +124,8 @@ Your teacher marks a project on these four rows. In each row, circle the box tha
 | **It can be read** | Clear names, comments that say *why*, and a tidy layout. It's built from small pieces, each one tested | A classmate could follow it | It's hard to follow | No comments, and all one lump |
 | **You can explain it** | You can explain any line, and say what you'd do differently next time | You can explain how it works overall | You can say what it does, but not how | You can't explain it yet |
 
-> **CHALLENGE:** ★ Write a second command of your own invention. Some ideas: `backup`, which copies everything in
-> `/sd/0/work` into a directory named after today's date; `where`, which says which directory a command's program
-> is in; `count`, which counts the files in each directory it's given.
+> **CHALLENGE:** ★ Invent a second command of your own, and write it. Here are some ideas:
+>
+> * `backup` copies everything in `/sd/0/work` into a directory named after today's date.
+> * `where` says which directory holds the program for a command.
+> * `count` counts the files in each directory it's given.

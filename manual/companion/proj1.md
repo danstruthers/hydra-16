@@ -15,8 +15,8 @@
 | 3 | Four changes work, someone else has played it, and "Show it" is ticked | ☐ |
 
 Keep your work in `/sd/0/work`. On a shared computer, press **Save card** at the end of every lesson, and **Load…**
-at the start of the next (section 2.1). Missed a lesson? Your files are where you left them: carry on from the
-first milestone you haven't ticked.
+at the start of the next. Section 2.1 shows you how. Missed a lesson? Your files are where you left them. Carry
+on from the first milestone you haven't ticked.
 
 ### The starting point
 
@@ -84,14 +84,14 @@ You scored 3 out of 4
 
 <div class="write l2"></div>
 
-3. ✎ Why `LINE INPUT`, and not `INPUT`? (Try an answer with a comma in it, both ways.)
+3. ✎ Why does it use `LINE INPUT`, and not `INPUT`? Try an answer with a comma in it, both ways.
 
 <div class="write l2"></div>
 
 ### Make it yours
 
 Make at least four of these changes, and tick each one when it works. For the top mark, one of the four should be
-an idea of your own: write it in the last row.
+an idea of your own. Write it in the last row.
 
 | ☐ | Change |
 |---|---|
@@ -99,10 +99,10 @@ an idea of your own: write it in the last row.
 | ☐ | Ask the player's name at the start, and use it in the messages |
 | ☐ | Give a second try before saying the answer |
 | ☐ | Say something different at the end, depending on the score |
-| ☐ | Let an answer be right if it's *in* the reply: "the 65C02" should count (`INSTR`) |
-| ☐ | Ask the questions in a different order each time (`RND`, and an array) |
-| ☐ | Keep the best score in a file, and say when it's been beaten (section 24.1) |
-| ☐ | Take the time: how many seconds did the player need (`TIMER`)? |
+| ☐ | Let an answer be right if it's *in* the reply, so that "the 65C02" counts. Use `INSTR` |
+| ☐ | Ask the questions in a different order each time. Use `RND`, and an array |
+| ☐ | Keep the best score in a file, and say when it's been beaten. Section 24.1 shows how |
+| ☐ | Say how many seconds the player took. Use `TIMER` |
 | ☐ | My own idea: |
 
 <div class="pagebreak"></div>
@@ -133,5 +133,6 @@ Your teacher marks a project on these four rows. In each row, circle the box tha
 | **It can be read** | Clear names, comments that say *why*, and a tidy layout. It's built from small pieces, each one tested | A classmate could follow it | It's hard to follow | No comments, and all one lump |
 | **You can explain it** | You can explain any line, and say what you'd do differently next time | You can explain how it works overall | You can say what it does, but not how | You can't explain it yet |
 
-> **CHALLENGE:** ★ Take the questions out of the program altogether: keep them in a text file, one question and
-> its answer to a line, so that a new quiz needs no programming. (`OPEN`, `LINE INPUT #` and `EOF`: section 24.1.)
+> **CHALLENGE:** ★ Take the questions out of the program altogether. Keep them in a text file, with one question
+> and its answer on each line, so that a new quiz needs no programming. You'll need `OPEN`, `LINE INPUT #` and
+> `EOF`, from section 24.1.
