@@ -98,7 +98,7 @@ db> c
 
 8. Change the program while it's stopped. The instruction `lda #$2A` loads the star. Find its address with
    `d line 3`, and write the code of a different character over the `2A`. For example, if the `A9 2A` is at $0844,
-   the `2A` is at $0845. After the `w`, `x` clears the breakpoint, so that `c` runs the program to its end:
+   the `2A` is at $0845. Then type `x` to clear the breakpoint, so that `c` runs the program to its end:
 
 ```text
 db> w 0845 23
