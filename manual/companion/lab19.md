@@ -38,12 +38,13 @@
 | `(filter (fn {n} {> n 2}) {1 2 3 4})` | |
 | `(sum (map (fn {n} {* n n}) (range 1 11)))` | |
 
-3. ✎ In one expression each: the sum of the numbers from 1 to 100; and the even numbers from 2 to 20, as a list.
+3. ✎ Write one expression for each of these. The first gives the sum of the numbers from 1 to 100. The second
+   gives the even numbers from 2 to 20, as a list.
 
 <div class="write l2"></div>
 
 
-4. A decision: `if` takes a test, then a value for true and a value for false.
+4. Now make a decision. `if` takes a test, then a value for true, and then a value for false.
 
 ```text
 hylang> (fun {size n} {if (> n 100) "big" "small"})
@@ -81,8 +82,9 @@ hylang> (hash-keys pet)
 
 <div class="write l2"></div>
 
-7. Put a program in a file, `/sd/0/work/lab19.hl`, with `edit`: two functions from this lab, and a line that
-   prints something with them. Run it from the shell with `hylang /sd/0/work/lab19.hl`. ✎ Write your program here.
+7. Use `edit` to put a program in a file, `/sd/0/work/lab19.hl`. Give it two functions from this lab, and a line
+   that uses them to print something. Run it from the shell with `hylang /sd/0/work/lab19.hl`. ✎ Write your
+   program here.
 
 <div class="write l6"></div>
 
@@ -104,8 +106,8 @@ hylang> (hash-keys pet)
 
 <div class="write"></div>
 
-5. ✎ In FizzBuzz (section 21.16), the function `fizz` *gives* a value, and doesn't print anything. Why is that the
-   better way?
+5. ✎ In the FizzBuzz program in section 21.16, the function `fizz` *gives* a value, and doesn't print anything.
+   Why is that the better way?
 
 <div class="write l2"></div>
 
@@ -126,6 +128,6 @@ hylang> (hash-keys pet)
 | ☐ | keep values under names in a hash | 6 |
 | ☐ | keep a program in a file, and run it | 7 |
 
-> **CHALLENGE:** ★ Write `(primes n)`, which gives a list of the prime numbers up to *n*. One way: write
-> `(prime? n)` first, using `any?` or `filter` over `(range 2 n)`, and then `filter` the numbers from 2 to *n* with
-> it. How long does `(primes 100)` take? Compare with your HyForth version from Lab 17.
+> **CHALLENGE:** ★ Write `(primes n)`, which gives a list of the prime numbers up to *n*. Here's one way. First
+> write `(prime? n)`, using `any?` or `filter` over `(range 2 n)`. Then use it to `filter` the numbers from 2 to
+> *n*. How long does `(primes 100)` take? If you did Lab 17, compare it with your HyForth version.

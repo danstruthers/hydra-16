@@ -1,9 +1,9 @@
 # Project 8. A Game: Catch the Stars
 
 > **THIS PROJECT:** Two lessons, after Labs 10, 20 and 21, and one more for the challenge. Manual: sections 23.12,
-> 24.1 and 24.2. You need a Hydra: any terminal will do, with no Vera X. In HyBASIC, you'll use `INKEY$`, which
-> reads a key without waiting for one; `LOCATE`, which puts the cursor anywhere on the screen; `TIMER` and `RND`;
-> and a SUB that shares the main program's variables.
+> 24.1 and 24.2. You need a Hydra. Any terminal will do, and you don't need a Vera X. In HyBASIC, you'll use
+> `INKEY$`, which reads a key without waiting for one. You'll use `LOCATE`, which puts the cursor anywhere on the
+> screen, and `TIMER` and `RND`. And you'll write a SUB that shares the main program's variables.
 
 <p class="fields">Name <span></span> Started <span class="short"></span> Finished <span class="short"></span></p>
 
@@ -12,17 +12,17 @@
 | Lesson | By the end of it | ☐ |
 |---|---|---|
 | 1 | `catch.bas` is typed in and plays. You've answered "Understand it first", and read "How it's marked" at the end | ☐ |
-| 2 | Four changes work ("1 star" is a good first one), and someone else has played it without your help | ☐ |
+| 2 | Four changes work, and someone else has played it without your help. "1 star" is a good first change | ☐ |
 
 Keep your work in `/sd/0/work`. On a shared computer, press **Save card** at the end of every lesson, and **Load…**
-at the start of the next (section 2.1). Missed a lesson? Your files are where you left them: carry on from the
-first milestone you haven't ticked.
+at the start of the next. Section 2.1 shows you how. Missed a lesson? Your files are where you left them. Carry
+on from the first milestone you haven't ticked.
 
 ### The starting point
 
-Stars fall from the top of the screen, one at a time. Move your basket, `\_/`, under each one: <kbd>J</kbd> moves it
-left and <kbd>L</kbd> right. Catch a star and you score; miss three, and the game's over. Each star falls a little
-faster than the one before. Type this into `/sd/0/work/catch.bas` with `edit`, and play it with
+Stars fall from the top of the screen, one at a time. Move your basket, `\_/`, under each one. <kbd>J</kbd> moves it
+left and <kbd>L</kbd> moves it right. Catch a star and you score. Miss three, and the game's over. Each star falls a
+little faster than the one before. Type this into `/sd/0/work/catch.bas` with `edit`, and play it with
 `basic /sd/0/work/catch.bas`.
 
 <!-- listing samples/catch.bas -->
@@ -89,7 +89,7 @@ Score: 4    Lives: 2
 
 ### Understand it first
 
-1. ✎ `INKEY$` gives the key that's been pressed, or `""` if none has, and it doesn't wait. What would happen to the
+1. ✎ `INKEY$` gives the key that's been pressed, or `""` if none has. It doesn't wait. What would happen to the
    falling star if the game used `INPUT` instead?
 
 <div class="write l2"></div>
@@ -99,8 +99,8 @@ Score: 4    Lives: 2
 
 <div class="write l2"></div>
 
-3. ✎ `BASKET` is a SUB, called by its name alone. Why does it need the line `SHARED X, H, W`? (Take the line out,
-   and see what HyBASIC says.)
+3. ✎ `BASKET` is a SUB, called by its name alone. Why does it need the line `SHARED X, H, W`? Take the line out,
+   and see what HyBASIC says.
 
 <div class="write l2"></div>
 
@@ -115,18 +115,18 @@ Score: 4    Lives: 2
 ### Make it yours
 
 Make at least four of these changes, and tick each one when it works. For the top mark, one of the four should be
-an idea of your own: write it in the last row.
+an idea of your own. Write it in the last row.
 
 | ☐ | Change |
 |---|---|
 | ☐ | Make the last line say "1 star", not "1 stars" |
 | ☐ | Let the arrow keys move the basket too. An arrow key comes from `INKEY$` as two characters: `CHR$(0)`, then `K` for ← or `M` for → |
-| ☐ | Keep the best score in a file, and say when it's been beaten (section 24.1) |
-| ☐ | Now and then, drop a `+` instead of a `*`: it's worth 5, and falls twice as fast |
-| ☐ | Give the stars, the basket and the score colours of their own (`COLOR`, section 24.2) |
-| ☐ | Play a happy note for a catch and a sad one for a miss (`SOUND`, section 24.5), instead of the `BEEP` |
-| ☐ | Levels: after every 10 stars, a message, and the next level starts faster |
-| ☐ | Two stars falling at once (you'll need arrays: `DIM SX(2), SY(2)`) |
+| ☐ | Keep the best score in a file, and say when it's been beaten. Section 24.1 shows how |
+| ☐ | Now and then, drop a `+` instead of a `*`. It's worth 5, and falls twice as fast |
+| ☐ | Give the stars, the basket and the score colours of their own, with `COLOR` from section 24.2 |
+| ☐ | Instead of the `BEEP`, play a happy note for a catch and a sad one for a miss, with `SOUND` from section 24.5 |
+| ☐ | Add levels. After every 10 stars, print a message, and start the next level faster |
+| ☐ | Make two stars fall at once. You'll need arrays: `DIM SX(2), SY(2)` |
 | ☐ | My own idea: |
 
 <div class="pagebreak"></div>
@@ -136,7 +136,7 @@ an idea of your own: write it in the last row.
 | ☐ | Before you call it finished |
 |---|---|
 | ☐ | Someone else has played it, without your help, and found the keys from the screen |
-| ☐ | Nothing is left on the screen that shouldn't be: no trails of stars, no bits of old baskets |
+| ☐ | Nothing is left on the screen that shouldn't be there, such as trails of stars or bits of old baskets |
 | ☐ | The program has comments, and its loops and SUB are indented |
 | ☐ | It's saved in `/sd/0/work` |
 
@@ -157,6 +157,6 @@ Your teacher marks a project on these four rows. In each row, circle the box tha
 | **It can be read** | Clear names, comments that say *why*, and a tidy layout. It's built from small pieces, each one tested | A classmate could follow it | It's hard to follow | No comments, and all one lump |
 | **You can explain it** | You can explain any line, and say what you'd do differently next time | You can explain how it works overall | You can say what it does, but not how | You can't explain it yet |
 
-> **CHALLENGE:** ★ With a Vera X, move the game to the bitmap (section 24.6): draw the stars with `CIRCLE` and the
-> basket with `LINE`, in colour. Or make a different game of your own with the same parts: a key read without
-> waiting, a timer, a score, and a SUB for each thing that's drawn.
+> **CHALLENGE:** ★ With a Vera X, move the game to the bitmap, as in section 24.6. Draw the stars with `CIRCLE` and
+> the basket with `LINE`, in colour. Or make a different game of your own with the same parts. It needs a key read
+> without waiting, a timer, a score, and a SUB for each thing that's drawn.

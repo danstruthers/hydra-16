@@ -11,8 +11,9 @@
 > * give a value a name;
 > * make a function, and call it.
 >
-> **Words to know:** An **expression** is anything hylang can work out, like `(+ 1 2)`. A function's **formal** is
-> the name that its argument goes by inside it. Its **body** is the expression that works out its answer.
+> **Words to know:** An **expression** is anything hylang can work out, like `(+ 1 2)`. A **formal** is the name
+> that a function's argument goes by inside the function. The function's **body** is the expression that works out
+> its answer.
 
 ### Do
 
@@ -58,7 +59,8 @@ hylang> (square 9)
 hylang> (square (square 3))
 ```
 
-   ✎ In `(fun {square n} {* n n})`, which part is the function's name? Its formal? Its body?
+   ✎ In `(fun {square n} {* n n})`, which part is the function's name? Which part is its formal, and which is
+   its body?
 
 <div class="write l2"></div>
 
@@ -66,7 +68,7 @@ hylang> (square (square 3))
 > The steps below are for a second lesson, if you have one. In it, type `hylang`, make `square` again as in step 4,
 > and start at step 5.
 
-5. ✎ Now write your own. Test each with at least two values, and write the definition here.
+5. ✎ Now write your own. Test each one with at least two values, and write the definition here.
 
 | The function | What it gives | My definition |
 |---|---|---|
@@ -84,14 +86,14 @@ hylang> (square (square 3))
 | `(square)` | |
 | `(+ 1 "a")` | |
 
-7. Type `(+ 1 2` and press <kbd>RETURN</kbd>, without the last parenthesis. ✎ What happens? How do you finish?
+7. Type `(+ 1 2` without the last parenthesis, and press <kbd>RETURN</kbd>. ✎ What happens? How do you finish?
 
 <div class="write"></div>
 
 ### Questions
 
-1. ✎ In hylang, the function comes first: `(+ 2 3)`. What can `+` do in hylang that it can't do in school
-   arithmetic, because of that?
+1. ✎ In hylang, the function comes first, as in `(+ 2 3)`. Because of that, what can `+` do in hylang that it
+   can't do in school arithmetic?
 
 <div class="write l2"></div>
 
@@ -103,7 +105,7 @@ hylang> (square (square 3))
 
 <div class="write l2"></div>
 
-4. ✎ `(/ 10 4)` gives `5/2`. How would you get 2.5? How would you get just 2? (Appendix B.4.)
+4. ✎ `(/ 10 4)` gives `5/2`. How would you get 2.5? How would you get just 2? Appendix B.4 tells you.
 
 <div class="write l2"></div>
 
@@ -129,8 +131,8 @@ hylang> (square (square 3))
 | ☐ | read hylang's commonest error messages | 6 |
 | ☐ | finish an expression that's missing a parenthesis | 7 |
 
-> **CHALLENGE:** ★ Write `(celsius f)`, which turns Fahrenheit into Celsius: take away 32, multiply by 5, divide by
-> 9. What does `(celsius 98)` give? Compare that with what HyForth gave you in Lab 16. Then write `(hypotenuse a b)`,
-> using `sqrt`. What's `(hypotenuse 3 4)`? And `(hypotenuse 1 1)`?
+> **CHALLENGE:** ★ Write `(celsius f)`, which turns Fahrenheit into Celsius. Take away 32, multiply by 5, and
+> divide by 9. What does `(celsius 98)` give? If you did Lab 16, compare that with what HyForth gave you. Then use
+> `sqrt` to write `(hypotenuse a b)`. What's `(hypotenuse 3 4)`? And `(hypotenuse 1 1)`?
 
 </div>

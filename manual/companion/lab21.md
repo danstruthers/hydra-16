@@ -1,8 +1,8 @@
 # Lab 21. HyBASIC: Bigger Programs
 
 > **THIS LAB:** One lesson, and a second for the extra steps, after Lab 20. Manual: Chapter 23, sections 23.8 to 23.14.
-> You need a Hydra. The programs in this lab have no line numbers. Write each in a file with `edit`, and run it from the
-> shell with `basic` and its name.
+> You need a Hydra. The programs in this lab have no line numbers. Write each one in a file with `edit`. Run it from
+> the shell by typing `basic` and the file's name.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -12,13 +12,13 @@
 > * keep a list of values in an array;
 > * write a procedure of your own, and give it values to work on.
 >
-> **Words to know:** An **array** is a list of values under one name, numbered: `MARK(1)`, `MARK(2)` and so on. A
-> **procedure** is a piece of program with a name of its own, which the rest of the program can call. A program in
-> a file needs no line numbers: HyBASIC runs its lines from the top.
+> **Words to know:** An **array** is a numbered list of values under one name, like `MARK(1)`, `MARK(2)` and so
+> on. A **procedure** is a piece of program with a name of its own, which the rest of the program can call. A
+> program in a file needs no line numbers. HyBASIC runs its lines from the top.
 
 ### Do
 
-1. A loop that doesn't know how long it'll go on. Make `/sd/0/work/double.bas`:
+1. This loop doesn't know how long it will go on. Make `/sd/0/work/double.bas`:
 
 ```text
 ' double.bas - how many doublings to a million?
@@ -36,7 +36,7 @@ PRINT COUNT; "doublings make"; N
 
 <div class="write l2"></div>
 
-2. An array, and data to fill it. Make `/sd/0/work/marks.bas`:
+2. This program fills an array from its data. Make `/sd/0/work/marks.bas`:
 
 ```text
 ' marks.bas - the average of some marks
@@ -50,12 +50,12 @@ PRINT "The average is"; TOTAL / 5
 DATA 7, 9, 4, 8, 10
 ```
 
-   ✎ What does it print? Is that what you'd expect from a calculator? Change it to print a decimal instead
-   (`FIXED`, in Appendix C).
+   ✎ What does it print? Is that what you'd expect from a calculator? Change it to print a decimal instead.
+   Look up `FIXED` in Appendix C.
 
 <div class="write l2"></div>
 
-3. A procedure of your own. Make `/sd/0/work/box.bas`:
+3. Now make a procedure of your own. Make `/sd/0/work/box.bas`:
 
 ```text
 ' box.bas - boxes of stars
@@ -83,7 +83,7 @@ END SUB
 > **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
 > The steps below are for a second lesson, if you have one. In it, start at step 4.
 
-4. Strings. Start `basic`, and try these. ✎ What does each print?
+4. Now take some strings apart. Start `basic`, and try these. ✎ What does each print?
 
 | I typed | It printed |
 |---|---|
@@ -95,8 +95,8 @@ END SUB
 | `PRINT UCASE$(A$)` | |
 | `PRINT INSTR(A$, "-")` | |
 
-5. ✎ Write a program that asks for a word, and prints it backwards. (You'll need a `FOR` loop that counts *down*,
-   with `STEP -1`, and `MID$`.)
+5. ✎ Write a program that asks for a word, and prints it backwards. You'll need `MID$`, and a `FOR` loop that
+   counts *down*, with `STEP -1`.
 
 <div class="write l5"></div>
 
@@ -110,11 +110,11 @@ END SUB
 
 ### Questions
 
-1. ✎ `FOR`, `DO WHILE`, `DO` ... `LOOP UNTIL`: when would you choose each?
+1. ✎ When would you choose a `FOR` loop? When would you choose `DO WHILE`, and when `DO` ... `LOOP UNTIL`?
 
 <div class="write l3"></div>
 
-2. ✎ `DIM MARK(5)` makes how many places? (It isn't five.)
+2. ✎ How many places does `DIM MARK(5)` make? It isn't five.
 
 <div class="write"></div>
 
@@ -150,5 +150,5 @@ END SUB
 | ☐ | write a `FUNCTION`, and use its answer | 7 |
 
 > **CHALLENGE:** ★ Write a quiz. Keep five questions and their answers in `DATA` lines. Ask each question, check
-> the answer (make `Paris`, `paris` and `PARIS` all count: `UCASE$`), keep score, and at the end say how many were
-> right, and something kind or cheeky depending on the score.
+> the answer, and keep score. Use `UCASE$` so that `Paris`, `paris` and `PARIS` all count. At the end, say how
+> many were right, and something kind or cheeky depending on the score.

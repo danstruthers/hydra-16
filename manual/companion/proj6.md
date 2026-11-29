@@ -1,8 +1,8 @@
 # Project 6. A Traffic Light
 
-> **THIS PROJECT:** Three lessons, after Lab 14. Manual: sections 17.1 and 17.2. You need a real Hydra, three LEDs
-> (red, amber and green), three 2.2K resistors, and wire. ⚠ Read the caution in section 17.1, and wire with the
-> power off. You'll run a traffic light from an rc script.
+> **THIS PROJECT:** Three lessons, after Lab 14. Manual: sections 17.1 and 17.2. You need a real Hydra, three LEDs,
+> three 2.2K resistors, and wire. The LEDs are red, amber and green. ⚠ Read the caution in section 17.1, and wire
+> with the power off. You'll run a traffic light from an rc script.
 
 <p class="fields">Name <span></span> Started <span class="short"></span> Finished <span class="short"></span></p>
 
@@ -19,28 +19,28 @@
 | 3 | Four changes work, and the lights have run for five minutes without a mistake | ☐ |
 
 Keep your work in `/sd/0/work`. On a shared computer, press **Save card** at the end of every lesson, and **Load…**
-at the start of the next (section 2.1). Missed a lesson? Your files are where you left them: carry on from the
-first milestone you haven't ticked.
+at the start of the next. Section 2.1 shows you how. Missed a lesson? Your files are where you left them. Carry
+on from the first milestone you haven't ticked.
 
 ### The circuit
 
-Each LED goes from +5 V, through its own resistor, through the LED, to a pin: red to PA2, amber to PA3, green to
-PA4. Wired this way round, an LED lights when its pin is **0**.
+Each LED is wired from +5 V, through its own resistor, through the LED, to a pin. Red goes to PA2, amber to PA3,
+and green to PA4. Wired this way round, an LED lights when its pin is **0**.
 
-✎ Draw your circuit. Mark the header's pin numbers (the table in section 17.1), and which leg of each LED goes
-which way.
+✎ Draw your circuit. Mark the pin numbers of the header, from the table in section 17.1. Mark which way round
+each LED's legs go.
 
 <div class="space s3"></div>
 
 | ☐ | Before the power goes on |
 |---|---|
 | ☐ | Each LED has its own resistor |
-| ☐ | Nothing touches pins 3 and 4 of the header (PA0 and PA1: they're the I²C bus) |
+| ☐ | Nothing touches pins 3 and 4 of the header. They're PA0 and PA1, the I²C bus |
 | ☐ | Someone else has checked the wiring against the drawing |
 
 ### The starting point
 
-Go to your directory with `cd /sd/0/work`, type this into `lights` with `edit`, and run it with `rc lights`.
+Go to your directory with `cd /sd/0/work`. Type this into `lights` with `edit`, and run it with `rc lights`.
 <kbd>CTRL</kbd>-<kbd>C</kbd> stops it.
 
 <!-- listing samples/lights -->
@@ -70,23 +70,23 @@ while(~ 1 1) {
 
 <div class="write l2"></div>
 
-3. ✎ Write out the order of the lights, with how long each lasts, from the `while` loop.
+3. ✎ Read the `while` loop. Write out the order of the lights, and how long each one lasts.
 
 <div class="write l3"></div>
 
 ### Make it yours
 
 Make at least four of these changes, and tick each one when it works. For the top mark, one of the four should be
-an idea of your own: write it in the last row.
+an idea of your own. Write it in the last row.
 
 | ☐ | Change |
 |---|---|
 | ☐ | Use the timings and the order of the traffic lights where you live |
 | ☐ | When the script is stopped, some lights stay on. Write `lightsoff`, to put them all out |
-| ☐ | Add a push button on CA1 (section 17.2): the lights stay green until it's pressed, then go through red |
+| ☐ | Add a push button on CA1, as in section 17.2. The lights stay green until it's pressed, then go through red |
 | ☐ | Add a second set of lights, on PA5, PA6 and PA7, for the road that crosses |
 | ☐ | Run the lights in the background, and control them from the prompt |
-| ☐ | Rewrite it in HyForth or hylang, with that language's pin words (sections 20.5 and 22.5). Or in HyBASIC, which has no pin words, but can write the pin files with `OPEN` and `PRINT #` |
+| ☐ | Rewrite it in HyForth or hylang, with that language's pin words. Sections 20.5 and 22.5 have them. Or rewrite it in HyBASIC. It has no pin words, but it can write the pin files with `OPEN` and `PRINT #` |
 | ☐ | My own idea: |
 
 ✎ Write your finished script here.
@@ -101,7 +101,7 @@ an idea of your own: write it in the last row.
 |---|---|
 | ☐ | It runs for five minutes without a mistake in the order |
 | ☐ | You can explain why each LED needs a resistor, and why it lights on a 0 |
-| ☐ | The lights are never green both ways at once (if you built the crossroads) |
+| ☐ | If you built the crossroads, the lights are never green both ways at once |
 
 ✎ What was the hardest bug, and how did you find it?
 
@@ -120,6 +120,6 @@ Your teacher marks a project on these four rows. In each row, circle the box tha
 | **It can be read** | Clear names, comments that say *why*, and a tidy layout. It's built from small pieces, each one tested | A classmate could follow it | It's hard to follow | No comments, and all one lump |
 | **You can explain it** | You can explain any line, and say what you'd do differently next time | You can explain how it works overall | You can say what it does, but not how | You can't explain it yet |
 
-> **CHALLENGE:** ★ Everything about the lights' order and timing is buried in the `while` loop. Rewrite the script
-> so that the order comes from a list at the top: each item a set of pins to light, and a number of seconds. Then
-> a new sequence needs no new code.
+> **CHALLENGE:** ★ The order and timing of the lights are buried in the `while` loop. Rewrite the script so that
+> the order comes from a list at the top. Each item in the list is a set of pins to light, and a number of seconds.
+> Then a new sequence needs no new code.

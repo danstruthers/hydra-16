@@ -2,7 +2,7 @@
 
 > **THIS LAB:** One lesson, and a second for the extra steps, after Lab 10. Manual: Chapter 17,
 > sections 17.1, 17.2, 17.5, 17.7 and 17.8. You need a real Hydra, an LED, a 2.2K resistor and three wires for Part A.
-> On an emulator, do Part A's steps 1 and 2 only. Part B works anywhere.
+> On an emulator, do only steps 1 and 2 of Part A. Part B works anywhere.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -12,13 +12,13 @@
 > * wire an LED to a pin safely, and make it blink;
 > * look at a running program through the files the kernel makes for it.
 >
-> **Words to know:** The **I/O header** is the row of pins on the Hydra's board, J27, where you can connect your
-> own circuits. A **pin** is one of its wires, which a program can switch on and off, or read. An **LED** is a
+> **Words to know:** The **I/O header** is the row of pins on the Hydra's board, J27. You connect your own
+> circuits to it. A **pin** is one of its wires. A program can switch a pin on and off, or read it. An **LED** is a
 > small light that lets current through one way only.
 
 ### Do: Part A, a light on a pin
 
-1. ⚠ Read the caution in section 17.1 first. Then make pin PA2 an output, and switch it on and off:
+1. ⚠ First read the caution in section 17.1. Then make pin PA2 an output, and switch it on and off:
 
 ```text
 /> echo out 2 >/dev/gpio/ctl
@@ -32,35 +32,36 @@
 
 <div class="write l2"></div>
 
-2. ✎ On the header J27, which pin number is PA2? Which is +5 V, and which is ground? (The table in section 17.1.)
+2. ✎ On the header J27, which pin number is PA2? Which is +5 V, and which is ground? The table in section 17.1
+   tells you.
 
 <div class="write"></div>
 
-3. With the power **off**, wire the LED as section 17.1 says: from +5 V, through the 2.2K resistor, through the
-   LED, to PA2. ✎ Draw your circuit. Which leg of the LED goes towards +5 V?
+3. With the power **off**, wire the LED the way section 17.1 shows. It goes from +5 V, through the 2.2K resistor,
+   through the LED, to PA2. ✎ Draw your circuit. Which leg of the LED goes towards +5 V?
 
 <div class="space s2"></div>
 
-4. Switch on, and make PA2 an output again. ✎ First, guess: which will light the LED, 0 or 1? Then write 0 and
-   then 1 to it. Which one lights the LED? Why is it "the wrong way round"?
+4. Switch on, and make PA2 an output again. ✎ First, guess: which will light the LED, 0 or 1? Then write 0 to it,
+   and then 1. Which one lights the LED? Why is it "the wrong way round"?
 
 <div class="write l2"></div>
 
-5. Make it blink. In rc (type `rc` first):
+5. Make it blink. Type `rc` first, and then:
 
 ```text
 % while(~ 1 1) { echo 0 >/dev/gpio/2; sleep 1; echo 1 >/dev/gpio/2; sleep 1 }
 ```
 
-   (`~ 1 1` is a test that's always true, so the loop goes round for ever.) ✎ How do you stop it? How would you
+   `~ 1 1` is a test that's always true, so the loop goes round for ever. ✎ How do you stop it? How would you
    make it blink faster?
 
 <div class="write"></div>
 
 ### Do: Part B, the system as files
 
-6. The kernel shows the tasks as files. Type `ls /proc`, and then look at your own shell (use the task number
-   that `ps` shows for `forth`):
+6. The kernel shows each task as files. Type `ls /proc`. Then look at your own shell. Use the task number that
+   `ps` shows for `forth`:
 
 ```text
 /> ps
@@ -68,7 +69,7 @@
 /> cat /proc/1/fd
 ```
 
-   ✎ What does `status` tell you? What are the files your shell has open (`fd`)?
+   ✎ What does `status` tell you? Which files does your shell have open? That's what `fd` lists.
 
 <div class="write l3"></div>
 
@@ -80,7 +81,7 @@
 
 <div class="write l2"></div>
 
-8. Set the clock. (Use today's date and the time now, in exactly this form.)
+8. Set the clock. Use today's date and the time now, in exactly this form:
 
 ```text
 /> echo 2026-10-12 09:41:00 >/dev/time
@@ -102,17 +103,17 @@
 
 <div class="write"></div>
 
-3. ✎ PA0 and PA1 have a second job. What is it, and what does that mean for using them as ordinary pins?
+3. ✎ PA0 and PA1 have a second job. What is it? What does it mean for using them as ordinary pins?
 
 <div class="write l2"></div>
 
 4. ✎ `/proc` isn't on any disk. Where do its "files" come from? What reads them, besides you?
-   (Section 29.11 has a surprise.)
+   Section 29.11 has a surprise.
 
 <div class="write l2"></div>
 
-5. ✎ **Extra.** You've now seen pins, the clock, tasks and variables, all as files. What's the advantage of making everything
-   a file?
+5. ✎ **Extra.** You've now seen pins, the clock, tasks and variables, all as files. Why is it useful to make
+   everything a file?
 
 <div class="write l3"></div>
 
@@ -133,6 +134,7 @@
 | ☐ | read the environment's variables in `/env` | 7 |
 | ☐ | set the clock, and read it | 8 |
 
-> **CHALLENGE:** ★ Wire a push button from PA3 to ground. An input with nothing connected reads 1 (section 17.2),
-> so PA3 reads 1 until the button is pressed, and 0 while it's held. Write a loop that lights the LED only while
-> the button is down. (No real Hydra? Then write a script that prints the name of every task, by reading `/proc`.)
+> **CHALLENGE:** ★ Wire a push button from PA3 to ground. An input with nothing connected reads 1 (section 17.2).
+> So PA3 reads 1 until you press the button, and 0 while you hold it down. Write a loop that lights the LED only
+> while the button is down. No real Hydra? Then write a script that prints the name of every task, by reading
+> `/proc`.

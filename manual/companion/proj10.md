@@ -19,20 +19,21 @@ for you.
 | 4 | | ☐ |
 
 Keep your work in `/sd/0/work`. On a shared computer, press **Save card** at the end of every lesson, and **Load…**
-at the start of the next (section 2.1). Missed a lesson? Your files are where you left them: carry on from the
-first milestone you haven't ticked.
+at the start of the next. Section 2.1 shows you how. Missed a lesson? Your files are where you left them. Carry
+on from the first milestone you haven't ticked.
 
 ### The starting point
 
 Every project in this book starts with a small program that works, and grows from there. Yours does too. Choose
-something you'd like to exist, and that you could finish in your lessons. If you're stuck for an idea, here are some:
+something you'd like to exist, and that you could finish in your lessons. If you're stuck for an idea, here are
+some, with the languages that suit them:
 
-* a times-table tester that remembers which tables you get wrong (HyBASIC or hylang);
-* a dice game for two players, with the score kept on the screen (any language);
-* a drawing made from words you define, like Project 2's flower (HyForth or hylang, with a Vera X);
-* a little keyboard that plays a note for each key you press (any language, with sound);
-* a command that tidies a directory, or makes a report of what's in it (rc);
-* a light show on the I/O header (any language, with a real Hydra).
+* a times-table tester that remembers which tables you get wrong, in HyBASIC or hylang;
+* a dice game for two players, with the score kept on the screen, in any language;
+* a drawing made from words you define, like the flower in Project 2, in HyForth or hylang, with a Vera X;
+* a little keyboard that plays a note for each key you press, in any language, with sound;
+* a command that tidies a directory, or makes a report of what's in it, in rc;
+* a light show on the I/O header, in any language, with a real Hydra.
 
 1. ✎ What will your program do? Write it in two or three sentences, as you'd tell a friend.
 
@@ -43,7 +44,7 @@ something you'd like to exist, and that you could finish in your lessons. If you
 <div class="write l2"></div>
 
 3. ✎ What's the smallest version that would already do something? That's your starting point. Describe it here,
-   and keep it small: ten or twenty lines is plenty.
+   and keep it small. Ten or twenty lines is plenty.
 
 <div class="write l3"></div>
 
@@ -104,6 +105,6 @@ Your teacher marks a project on these four rows. In each row, circle the box tha
 | **It can be read** | Clear names, comments that say *why*, and a tidy layout. It's built from small pieces, each one tested | A classmate could follow it | It's hard to follow | No comments, and all one lump |
 | **You can explain it** | You can explain any line, and say what you'd do differently next time | You can explain how it works overall | You can say what it does, but not how | You can't explain it yet |
 
-> **CHALLENGE:** ★ Turn your program into a project for someone else. Write a sheet like the ones in this book:
-> your starting point to type in, three questions to answer, and four changes to try. Then watch a classmate use
-> it, without helping.
+> **CHALLENGE:** ★ Turn your program into a project for someone else. Write a sheet like the ones in this book,
+> with your starting point to type in, three questions to answer, and four changes to try. Then watch a classmate
+> use it, without helping.

@@ -14,8 +14,8 @@
 | 2 | Four of your changes work, and your program has read a message someone else put into code | ☐ |
 
 Keep your work in `/sd/0/work`. On a shared computer, press **Save card** at the end of every lesson, and **Load…**
-at the start of the next (section 2.1). Missed a lesson? Your files are where you left them: carry on from the
-first milestone you haven't ticked.
+at the start of the next. Section 2.1 shows you how. Missed a lesson? Your files are where you left them. Carry
+on from the first milestone you haven't ticked.
 
 ### The starting point
 
@@ -92,7 +92,7 @@ hylang> (encode "Zebra" 1)
 <div class="write l2"></div>
 
 3. ✎ `encode` doesn't print anything. It gives back a string, and the last lines print it. Why is that more useful?
-   (Section 21.16's times table has a hint.)
+   The times table in section 21.16 has a hint.
 
 <div class="write l2"></div>
 
@@ -101,24 +101,24 @@ hylang> (encode "Zebra" 1)
 <div class="write l2"></div>
 
 5. ✎ What's in `args` when you type `hylang codes.hl 3 'Hi there'`? Why does the program use `(val (snd args))`,
-   and not just `(snd args)`? (Section 21.14.)
+   and not just `(snd args)`? Section 21.14 tells you.
 
 <div class="write l2"></div>
 
 ### Make it yours
 
 Make at least four of these changes, and tick each one when it works. For the top mark, one of the four should be
-an idea of your own: write it in the last row.
+an idea of your own. Write it in the last row.
 
 | ☐ | Change |
 |---|---|
-| ☐ | A function `decode`, so that you never need a minus sign: `hylang codes.hl -d 3 'Phhw'` |
-| ☐ | With no message, ask for the key and the message (`read-line`, section 22.2) |
-| ☐ | Put a whole file into code, and write the code into another file (`read-file` and `write-file`, section 22.2) |
-| ☐ | A code breaker: print the message moved back by every key from 1 to 25, and spot the one that's English |
-| ☐ | Write the code as code clerks did: capitals, in groups of five, with the spaces and commas left out: `PHHWP HDWQR` |
-| ☐ | The key 13 is its own undo: the same key puts a message into code and takes it out again. Show it, and say why |
-| ☐ | A keyword code: each letter moves by the next letter of a keyword (A moves 0, B moves 1 ...), round and round the word |
+| ☐ | Add a function `decode`, so that you never need a minus sign: `hylang codes.hl -d 3 'Phhw'` |
+| ☐ | With no message, ask for the key and the message. Use `read-line`, from section 22.2 |
+| ☐ | Put a whole file into code, and write the code into another file. Use `read-file` and `write-file`, from section 22.2 |
+| ☐ | Make a code breaker. Print the message moved back by every key from 1 to 25, and spot the one that's English |
+| ☐ | Write the code the way code clerks did. Use capitals in groups of five, and leave out the spaces and commas: `PHHWP HDWQR` |
+| ☐ | The key 13 is its own undo. The same key puts a message into code and takes it out again. Show it, and say why |
+| ☐ | Make a keyword code. Each letter moves by the next letter of a keyword, round and round the word. A moves 0, B moves 1, and so on |
 | ☐ | My own idea: |
 
 ✎ Write the function you're proudest of here.
@@ -154,5 +154,6 @@ Your teacher marks a project on these four rows. In each row, circle the box tha
 | **You can explain it** | You can explain any line, and say what you'd do differently next time | You can explain how it works overall | You can say what it does, but not how | You can't explain it yet |
 
 > **CHALLENGE:** ★ Break a code without trying every key. The commonest letter in English is E. Count how often
-> each letter comes in a long secret message (a hash will help: section 21.12), find the commonest, and work out
-> how far it is from E. That's probably the key. How short can a message be before your breaker gets it wrong?
+> each letter comes in a long secret message. A hash will help, as in section 21.12. Find the commonest letter, and
+> work out how far it is from E. That's probably the key. How short can a message be before your breaker gets it
+> wrong?

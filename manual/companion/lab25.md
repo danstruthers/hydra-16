@@ -16,7 +16,7 @@
 
 ### Do
 
-1. Type in `stars.s` from section 27.1, with `edit`. Assemble it, and run it:
+1. Use `edit` to type in `stars.s` from section 27.1. Assemble it, and run it:
 
 ```text
 /ram> as stars.s
@@ -38,8 +38,8 @@
 | A system call | |
 | The instruction that ends the program | |
 
-3. Change `ROWS` to 8, assemble, and run. Then change the `'*'` to another character. ✎ How many lines did you
-   have to change each time? Why is `ROWS` a constant, and not just a 5 in the code?
+3. Change `ROWS` to 8, then assemble and run the program. Then change the `'*'` to another character. ✎ How many
+   lines did you have to change each time? Why is `ROWS` a constant, and not just a 5 in the code?
 
 <div class="write l2"></div>
 
@@ -49,7 +49,7 @@
 | The mistake | My guess | What `as` said |
 |---|---|---|
 | Spell `lda` as `lad` | | |
-| Take the `#` off `lda #1` | | (It assembles! What does the program do now, and why?) |
+| Take the `#` off `lda #1` | | It assembles! What does the program do now, and why? |
 | Jump to a label that isn't there: `jsr lime` | | |
 | Leave out `.include "hydra.inc"` | | |
 
@@ -63,7 +63,7 @@
 > The steps below are for a second lesson, if you have one. In it, copy `stars.s` back, as the box above says,
 > and start at step 5.
 
-5. Ask for a labels file, and look at it:
+5. Ask `as` for a labels file, and look at it:
 
 ```text
 /ram> as -l stars.s
@@ -74,12 +74,12 @@
 
 <div class="write l2"></div>
 
-6. ✎ How big is the program `stars`, in bytes (`ls -l`)? How big is its source, `stars.s`? What's in the source
-   that isn't in the program?
+6. ✎ How big is the program `stars`, in bytes? `ls -l` tells you. How big is its source, `stars.s`? What's in the
+   source that isn't in the program?
 
 <div class="write l2"></div>
 
-7. Make it your own: change `stars.s` so that the triangle points the other way, with the longest row first.
+7. Make it your own. Change `stars.s` so that the triangle points the other way, with the longest row first.
    ✎ Write the lines you changed.
 
 <div class="write l5"></div>
@@ -99,7 +99,7 @@
 
 <div class="write l2"></div>
 
-4. ✎ What's a system call? Which one does `stars` use, and what does it need in which register?
+4. ✎ What's a system call? Which one does `stars` use? What does it need, and in which register?
 
 <div class="write l2"></div>
 
@@ -124,6 +124,6 @@
 | ☐ | compare a program's size with its source's | 6 |
 | ☐ | change what a program does | 7 |
 
-> **CHALLENGE:** ★ Write `count.s`, which prints the digits 0 to 9 on one line. (A digit's character code is $30
-> plus the digit.) Then make it print 00 to 99, ten to a line. You'll want a subroutine that prints one digit,
-> and two counters.
+> **CHALLENGE:** ★ Write `count.s`, which prints the digits 0 to 9 on one line. The character code of a digit is
+> $30 plus the digit. Then make it print 00 to 99, ten to a line. You'll want two counters, and a subroutine that
+> prints one digit.

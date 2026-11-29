@@ -1,8 +1,8 @@
 # Project 5. A Program in the Background
 
 > **THIS PROJECT:** Two lessons, after Labs 4 and 6. Manual: sections 7.5 and 8.3, and Lab 8 for the windows. You
-> need a Hydra with an SD card. You'll start an rc script that keeps running while you do other things: the thing
-> the Hydra-16 is named for.
+> need a Hydra with an SD card. You'll start an rc script that keeps running while you do other things. Running many
+> things at once is what the Hydra-16 is named for.
 
 <p class="fields">Name <span></span> Started <span class="short"></span> Finished <span class="short"></span></p>
 
@@ -14,9 +14,9 @@
 | 2 | Four changes work, you've tried two tickers at once, and "Show it" is ticked | ☐ |
 
 Keep your work in `/sd/0/work`. On a shared computer, press **Save card** at the end of every lesson, and **Load…**
-at the start of the next (section 2.1). Missed a lesson? Your files are where you left them: carry on from the
-first milestone you haven't ticked. Your script is safe in `/sd/0/work`. Its log, `/ram/ticker.log`, goes at
-a reset, and that's meant: it's only a test.
+at the start of the next. Section 2.1 shows you how. Missed a lesson? Your files are where you left them. Carry
+on from the first milestone you haven't ticked. Your script is safe in `/sd/0/work`. Its log, `/ram/ticker.log`,
+goes at a reset. That's meant, because the log is only a test.
 
 ### The starting point
 
@@ -34,8 +34,8 @@ while(~ 1 1) {
 }
 ```
 
-A `&` after a command starts it **in the background**: the shell doesn't wait for it, and you get your prompt back
-at once.
+A `&` after a command starts it **in the background**. The shell doesn't wait for it, and you get your prompt
+back at once.
 
 ```text
 0:/work> rc ticker &
@@ -45,8 +45,8 @@ at once.
 0:/work> cat /ram/ticker.log
 ```
 
-✎ Copy the line of `ps` that belongs to your ticker. What state is it in? The script runs `date` and `sleep`, so
-why is there no task for either of them? (Section 7.5.)
+✎ Copy the line of `ps` that belongs to your ticker. What state is it in? The script runs `date` and `sleep`. So
+why is there no task for either of them? Section 7.5 tells you.
 
 <div class="write l3"></div>
 
@@ -59,7 +59,7 @@ Stop it with `kill` and its task number, and check with `ps` that its line has g
 <div class="write l2"></div>
 
 2. ✎ Most of the time, your ticker's task is in the state `sleep`. How much of the processor's time do you think it
-   uses? The `cpu` column of `ps` is in seconds: look at it to check.
+   uses? Look at the `cpu` column of `ps` to check. It's in seconds.
 
 <div class="write l2"></div>
 
@@ -70,20 +70,20 @@ Stop it with `kill` and its task number, and check with `ps` that its line has g
 ### Make it yours
 
 Make at least four of these changes, and tick each one when it works. For the top mark, one of the four should be
-an idea of your own: write it in the last row.
+an idea of your own. Write it in the last row.
 
 | ☐ | Change |
 |---|---|
-| ☐ | Take the delay as an argument: `ticker 2` ticks every two seconds |
+| ☐ | Take the delay as an argument, so that `ticker 2` ticks every two seconds |
 | ☐ | Make it stop by itself after a number of ticks |
-| ☐ | Watch it from a second window (Lab 8), with `tail /ram/ticker.log` |
-| ☐ | Make it record something more interesting each time: the free space (`df`), or how many tasks are running |
+| ☐ | Watch it from a second window, as in Lab 8, with `tail /ram/ticker.log` |
+| ☐ | Make it record something more interesting each time, like the free space from `df`, or how many tasks are running |
 | ☐ | Run two tickers at once, writing to the same file. Do their lines ever get mixed up? |
 | ☐ | Write an alarm: `alarm 60 Tea is ready` waits that many seconds, then rings the bell and prints the message |
 | ☐ | My own idea: |
 
-✎ What did you find when two tasks wrote to one file? (The sample program `chorus`, from section 6.8, is about
-exactly this.)
+✎ What did you find when two tasks wrote to one file? The sample program `chorus`, from section 6.8, is about
+exactly this.
 
 <div class="write l4"></div>
 
@@ -94,7 +94,7 @@ exactly this.)
 | ☐ | Before you call it finished |
 |---|---|
 | ☐ | You can start it, find it with `ps`, and stop it, without looking anything up |
-| ☐ | It doesn't fill the disk if it's left running (how do you know?) |
+| ☐ | It doesn't fill the disk if it's left running. How do you know? |
 | ☐ | You can explain to someone what `&` does, and what a task is |
 
 ✎ What was the hardest bug, and how did you find it?
@@ -114,6 +114,6 @@ Your teacher marks a project on these four rows. In each row, circle the box tha
 | **It can be read** | Clear names, comments that say *why*, and a tidy layout. It's built from small pieces, each one tested | A classmate could follow it | It's hard to follow | No comments, and all one lump |
 | **You can explain it** | You can explain any line, and say what you'd do differently next time | You can explain how it works overall | You can say what it does, but not how | You can't explain it yet |
 
-> **CHALLENGE:** ★ Run `/sd/0/sample/c/race`. Four tasks add to one counter, and lose count. Explain, in your own
-> words and with a drawing, how two tasks can both add 1 and the counter only go up by 1. Then explain what the
-> lock changes.
+> **CHALLENGE:** ★ Run `/sd/0/sample/c/race`. In it, four tasks add to one counter, and lose count. Two tasks can
+> both add 1, and the counter only goes up by 1. Explain how, in your own words and with a drawing. Then explain
+> what the lock changes.

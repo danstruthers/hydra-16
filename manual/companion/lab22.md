@@ -6,7 +6,7 @@
 
 <p class="fields">Name <span></span> Date <span class="short"></span> My language <span class="short"></span></p>
 
-> **BY THE END** of this lab, you can, from your language:
+> **BY THE END** of this lab, you can do these things from your language:
 >
 > * run another program, and use what it prints;
 > * write a file, and read it back;
@@ -16,8 +16,8 @@
 > **shell** is the program that runs commands, like rc.
 
 Each step is a job to do *from your language*. The manual's chapter has what you need. Your job is to find it, try
-it, and write down the line or lines that worked. Start with the chapter's headings: most jobs have a section of their
-own. If you're still stuck, ask your teacher for a hint.
+it, and write down the line or lines that worked. Start with the chapter's headings, because most jobs have a
+section of their own. If you're still stuck, ask your teacher for a hint.
 
 ### Do
 
@@ -49,7 +49,7 @@ own. If you're still stuck, ask your teacher for a hint.
 
 <div class="write l2"></div>
 
-7. **A picture** (with a Vera X). Turn on a bitmap, and draw a box with a circle inside it.
+7. **A picture.** You need a Vera X for this one. Turn on a bitmap, and draw a box with a circle inside it.
 
 <div class="write l4"></div>
 
@@ -59,7 +59,7 @@ own. If you're still stuck, ask your teacher for a hint.
 
 ### Questions
 
-1. ✎ Which job was easiest in your language? Which was hardest? Why, do you think?
+1. ✎ Which job was easiest in your language? Which was hardest? Why do you think that was?
 
 <div class="write l3"></div>
 
@@ -67,14 +67,14 @@ own. If you're still stuck, ask your teacher for a hint.
 
 <div class="write l2"></div>
 
-3. ✎ In Lab 12 you played notes by writing to `/dev/sndctl`, and in Lab 13 you drew by writing to
-   `/dev/vid/draw`. Could your language have done these jobs *that* way, with nothing but its file words? What does
-   that tell you about how the libraries work?
+3. ✎ In Lab 12 you played notes by writing to `/dev/sndctl`. In Lab 13 you drew by writing to `/dev/vid/draw`.
+   Could your language have done these jobs *that* way, with nothing but its file words? What does that tell you
+   about how the libraries work?
 
 <div class="write l3"></div>
 
-4. ✎ What happens when your program asks for something that isn't there (a file that doesn't exist, or a picture
-   with no Vera X)? How can the program find out, and carry on?
+4. ✎ What happens when your program asks for something that isn't there? It might be a file that doesn't exist,
+   or a picture on a Hydra with no Vera X. How can the program find out, and carry on?
 
 <div class="write l2"></div>
 
@@ -95,5 +95,6 @@ own. If you're still stuck, ask your teacher for a hint.
 | ☐ | draw a picture | 7 |
 | ☐ | put three jobs together in a program, in a file | 8 |
 
-> **CHALLENGE:** ★ Do steps 1, 2 and 5 again in one of the *other* two languages. Then fill in a table of your
-> own: for each job, the line in each language. Which language's line would you rather explain to a friend?
+> **CHALLENGE:** ★ Do steps 1, 2 and 5 again in one of the *other* two languages. Then make a table of your own,
+> with a row for each job and a column for each language. Which language's line would you rather explain to a
+> friend?

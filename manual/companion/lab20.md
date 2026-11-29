@@ -17,7 +17,7 @@
 
 ### Do
 
-1. HyBASIC as a calculator. First, guess. Then ask.
+1. Use HyBASIC as a calculator. First, guess. Then ask.
 
 | I typed | My guess | HyBASIC said |
 |---|---|---|
@@ -29,7 +29,7 @@
 | `PRINT 2 ^ 10` | | |
 | `PRINT "Hy" + "dra"` | | |
 
-2. Variables. Type these, one at a time:
+2. Now try some variables. Type these, one at a time:
 
 ```text
 > AGE = 12
@@ -40,11 +40,11 @@
 > PRINT AGE
 ```
 
-   ✎ What's the difference between `;` and `,` in a `PRINT`? What does `AGE = AGE + 1` mean? (It isn't an equation!)
+   ✎ What's the difference between `;` and `,` in a `PRINT`? What does `AGE = AGE + 1` mean? It isn't an equation.
 
 <div class="write l3"></div>
 
-3. A program. Type the lines, then `LIST`, then `RUN`.
+3. Now write a program. Type the lines, then `LIST`, then `RUN`.
 
 ```text
 > 10 FOR I = 1 TO 5
@@ -52,7 +52,7 @@
 > 30 NEXT I
 ```
 
-   Now change it without typing it all again: make it go up to 12, and add a line 5 that prints a title.
+   Now change it without typing it all again. Make it go up to 12, and add a line 5 that prints a title.
    ✎ Write what you typed to make each change.
 
 <div class="write l2"></div>
@@ -76,7 +76,7 @@
 
 <div class="write"></div>
 
-6. A program that asks. Type `NEW`, and then:
+6. This program asks questions. Type `NEW`, and then:
 
 ```text
 > 10 INPUT "What's your name"; N$
@@ -93,8 +93,8 @@
 > The step below is for a second lesson, if you have one. In it, type `basic`, type step 6's program again, and
 > start at step 7.
 
-7. ✎ Change line 30 into a block `IF` ... `ELSEIF` ... `ELSE` ... `END IF` (section 23.7) with three cases: under 13,
-   13 to 19, and over 19. Write your lines here.
+7. ✎ Change line 30 into a block `IF` ... `ELSEIF` ... `ELSE` ... `END IF`, as in section 23.7. Give it three
+   cases: under 13, 13 to 19, and over 19. Write your lines here.
 
 <div class="write l6"></div>
 
@@ -138,6 +138,6 @@
 | | **Extra steps** | |
 | ☐ | write a block `IF` with three cases | 7 |
 
-> **CHALLENGE:** ★ Write a program that asks for a number, and prints its times table from 1 to 12, lined up
-> neatly with `PRINT USING` (section 23.14). Then make it ask "Another?" at the end, and go round again if the
-> answer is yes.
+> **CHALLENGE:** ★ Write a program that asks for a number, and prints its times table from 1 to 12. Line the
+> table up neatly with `PRINT USING`, which section 23.14 explains. Then make it ask "Another?" at the end, and go
+> round again if the answer is yes.
