@@ -266,7 +266,7 @@ file? How much less free space is there on the card? Why aren't the two the same
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14532 KB    HYDRA-16
+0     sdhc   16380 KB    14528 KB    HYDRA-16
 x     rom    735 KB      2 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
@@ -275,14 +275,14 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2000-01-01 00:00 /sd/0/tiny
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14528 KB    HYDRA-16
+0     sdhc   16380 KB    14524 KB    HYDRA-16
 x     rom    735 KB      2 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
 
-*Answer.* Two bytes, the `x` and the end of the line (1). There's 4 KB less, with 14532 KB before and 14528 KB
-after (1). A disk gives space to a file a cluster at a time, and a cluster on a card is 4K (section 14.5). "The
+*Answer.* Two bytes, the `x` and the end of the line (1). There's 4 KB less: the free columns of the two `df`
+lines differ by 4 KB (1). A disk gives space to a file a cluster at a time, and a cluster on a card is 4K (section 14.5). "The
 disk gives out space in whole pieces" gets the mark (1).
 
 **7.** *HyForth.* What does `<3>` mean? What did `*` do? Why did the last line say `stack underflow`? *(3 marks)*
