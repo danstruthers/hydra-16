@@ -202,21 +202,37 @@ who haven't seen it: another class, parents, the head. It isn't marked. It's wha
 
 ## The build
 
-A build is group work on a single object, so assess the individual's part in it through the records:
+A build is group work on a single object, so assess each student's own part in it, from the records and from
+questions at the bench. The rubric has a row for each part of the work. Mark each row 0 to 3, as you would a
+written answer. Topic 18's markbook for Shape D has a column for each row.
 
-| | Evidence | Looking for |
-|---|---|---|
-| **Safe working** | Your own observation; the signed rules | Glasses on, iron in its stand, without being told. This is pass or fail, and failing means off the bench until it's put right |
-| **Workmanship** | The student's own practice board; the rows they initialled in the Companion's Units 2 to 4 | Joints to the manual's standard; parts the right way round; faults found and repaired |
-| **Method** | The fault diary, whose "Who" column names them; the student's logbook | One change at a time; results written down; a reason given for each check |
-| **Understanding** | A spoken question at the bench | "What is this part for?" "What would happen if it were in backwards?" "What did that test rule out?" |
+| | 3 | 2 | 1 | 0 |
+|---|---|---|---|---|
+| **Care and safety** | Glasses on, the iron in its stand, and the power unplugged before touching the board, every time, without being told. Helps others to do the same | Works safely, with the odd reminder about something small, such as washing hands | Has needed a reminder about a rule that matters, and has kept it since | Broke a rule after a reminder, or put someone at risk. This is a fail, whatever the other rows say: off the bench until it's put right |
+| **Following the manual** | Joints to the manual's standard. Every part is the right one, the right way round, checked against the manual before it's soldered. Can say what a part is for, and what would happen if it went in backwards | Joints and parts right, with the manual followed step by step | A few poor joints, or a part the wrong way round, found by the partner who checked | Works without the manual: parts guessed, joints not checked |
+| **Checking with the meter** | Takes the power test's readings with the probes in the right places, writes them down, and says whether each one is right. Can say what each test rules out | Takes the readings and writes them down, but needs help to judge them | Needs help to take the readings, or doesn't write them down | Switches on without the test, or can't use the meter |
+| **Finding and fixing faults** | Changes one thing at a time, writes each result in the fault diary, and gives a reason for each check. Repairs what they find | Works through the fault chart in order, and writes the results down | Changes several things at once, or tries things at random, but writes down what happened | Doesn't look for the fault, or keeps no record |
+| **Keeping the log** | Every row they did has their initials, written in the session they did it. Their logbook says what they found out and what's next, in their own words | Rows initialled and the logbook kept, with a few gaps | Many rows blank or initialled late, or a logbook that's only a list of dates | No initials, or initials on work they didn't do |
 
-Never mark a student down because the group's board didn't start. Mark what they did about it.
+The evidence for each row is in the Companion, or comes from you:
+
+| Row | The evidence |
+|---|---|
+| Care and safety | Your own observation; the signed rules; the signed power test in Unit 3 |
+| Following the manual | The student's own practice board; the rows they initialled under "Fitted by" and "Checked by" in Units 2 to 4; a question at the bench: "What is this part for?" "What would happen if it were in backwards?" |
+| Checking with the meter | The power test's readings in Unit 3; a question at the bench: "What did that test rule out?" |
+| Finding and fixing faults | The fault diary in Unit 5, whose "Who" column names them; the student's logbook |
+| Keeping the log | The initials all through Units 1 to 5; the logbook, and your initials in its "Seen" column |
+
+A board that starts the first time leaves no faults to find. Then mark that row from the repairs on the student's
+practice board in Unit 1, such as a bridge mended or a part taken out. Never mark a student down because the
+group's board didn't start. Mark what they did about it.
 
 ## A written test
 
-If you must have one, Topic 16 has sixty questions, in six sets of ten, with answers and marks. Topic 2 has a paper
-for each course shape, chosen from them. They're short-answer questions, not multiple choice. A student who can
+If you must have one, Topic 16 has seventy questions, in seven sets of ten, with answers and marks. Set 7's
+questions each show what the Hydra printed, and ask what it means. Topic 2 has a paper for each course shape, chosen
+from them. They're short-answer questions, not multiple choice. A student who can
 write "the kernel gives each task a turn, two hundred times a second" has shown something that choosing (c)
 doesn't.
 
