@@ -1605,17 +1605,20 @@ module.exports = {
         if (!ch1 || !(ch1.shut & IS_CLOSED) || !ch2 || (ch2.shut & IS_CLOSED)) f.push('the chest not closed and opened again');
         const fl = thing(g.after, 'flask of oil'), ws = thing(g.after, 'waterskin'), pk = thing(g.after, 'backpack');
         if (!fl || !(fl.shut & IS_CLOSED) || !ws || !(ws.shut & IS_CLOSED) || !pk || (pk.shut & IS_CLOSED)) f.push('the kit\'s flask and waterskin not stoppered, its pack not open');
-        for (const l of ['put the dagger in the sack', 'take the rations from the sack']) {
-          if (!dq0Rep(T.of(l), 'ireq', { result: 'IR_NO' }).length) f.push(l + ': not refused, the sack closed');
-        }
+        // (A closed sack opened on a put's way or a take's, and closed after: WORLD-MODEL.md's Ac5, the user's, 2026-11-28; refused
+        //   before, one7's rule.  The dagger put in it; the rations' take refused by the character's full hands, the sack closed
+        //   again either way)
+        const pd = T.of('put the dagger in the sack'), dg = pd.after && pd.after.items.find(i => i.name === 'dagger'), sk3 = thing(pd.after, 'sack');
+        if (!dq0Rep(pd, 'ireq', { result: 'IR_OK' }).length || !dg || !sk3 || dg.where !== 'IW_ITEM' || dg.x !== sk3.n || !(sk3.shut & IS_CLOSED)) f.push('put the dagger in the sack: not put in the closed sack and closed after (Ac5)');
+        if (!dq0Rep(T.of('take the rations from the sack'), 'ireq', { result: 'IR_NO' }).length) f.push('take the rations from the sack: not refused, the hands full');
         const rations = st => st && st.items.find(i => i.name === 'rations');
         const r1 = rations(T.of('take the rations from the sack').after), sack1 = thing(T.of('take the rations from the sack').after, 'sack');
         if (!r1 || !sack1 || r1.where !== 'IW_ITEM' || r1.x !== sack1.n) f.push('the rations taken out of the closed sack');
         inTurn(s, ['> look', 'At your feet lies a table. On the table lie two chisels.', '> look on the table', 'On the table lie two chisels.',
           '> look at the table', 'The table is at your feet.', 'On it lie two chisels.', '> look in the sack', 'In the sack lie 3 rations.',
           '> look inside the pouch', 'In the pouch lie 12 pennies.', '> look in the pot', 'The iron pot is empty.', '> close the sack',
-          'You tie the sack shut.', '> look in the sack', 'The sack is closed.', '> put the dagger in the sack', 'The sack is closed.',
-          '> take the rations from the sack', 'The sack is closed.', '> i', 'a sack (closed)', '> open the sack', 'You untie the sack, revealing 3 rations.', '> look',
+          'You tie the sack shut.', '> look in the sack', 'The sack is closed.', '> put the dagger in the sack', 'You untie the sack. You put the dagger in the sack. You tie the sack shut.',
+          '> take the rations from the sack', 'You untie the sack. Your hands are full: stow something, or put it down. You tie the sack shut.', '> i', 'a sack (closed)', '> open the sack', 'You untie the sack, revealing 3 rations and a dagger.', '> look',
           'At your feet lie a table, a sack and a chest. On the table lie two chisels.', '> close the chest', 'You close the chest.',
           '> examine the chest', 'It\'s closed.', 'It\'s made of wood', '> lock the chest', 'The chest has a lock, but you have no key to it.',
           '> pick the lock of the chest', 'The chest isn\'t locked.', '> force the chest', 'You open the chest: it\'s empty.', '> open the flask of oil',
@@ -1659,11 +1662,11 @@ module.exports = {
           'At your feet lies a chest. On the chest lies a chisel.', '> look on the chest', 'On the chest lies a chisel.',
           '> look in the chest', 'The chest is closed.', '> examine the chest', 'It\'s closed.', 'On it lies a chisel.', '> search the chest',
           'It\'s closed: you go over the outside of it. On the chest you find a chisel.', '> take the chisel from the chest',
-          'You take the chisel from the chest.', '> take the sack from the chest', 'The chest is closed.', '> put the chisel on the chest',
+          'You take the chisel from the chest.', '> take the sack from the chest', 'You open the chest. You take the sack from the chest. It\'s in your backpack. You close the chest.', '> put the chisel on the chest',
           'You put the chisel on the chest.', '> put the chisel on the chest', 'You put the chisel on the chest.', '> look', 'On the chest lie two chisels.',
-          '> take the chisel off the chest', 'You take the chisel from the chest.', '> open the chest', 'You open the chest, revealing a sack. From the lid a chisel slides onto the floor.',
-          '> look at the chest', 'In it lies a sack.', '> look on the chest', 'There\'s nothing on the chest.', '> search the chest',
-          'In the chest you find a sack.'], f, 'the words: ');
+          '> take the chisel off the chest', 'You take the chisel from the chest.', '> open the chest', 'You open the chest: it\'s empty. From the lid a chisel slides onto the floor.',
+          '> look at the chest', 'It\'s open, with a lock, empty.', '> look on the chest', 'There\'s nothing on the chest.', '> search the chest',
+          'There\'s nothing in the chest.'], f, 'the words: ');   // (The sack taken from it closed, Ac5's: the chest empty after)
         if (/revealing a sack and a chisel|revealing a chisel/.test(s)) f.push('the chest opened told what\'s on its lid');
         return f;
       },
@@ -1715,7 +1718,7 @@ module.exports = {
       init: 't_rc', cycles: 2000e6,
       machine: { input: dq0Typed(dq0Game({ lines: [
         'dq0 -p t -s 3 -c /ram/c.hm -T -k chisel', 'put the chisel in the side pocket', 'look in the pocket', 'close the pocket', 'take the chisel from the pocket',
-        'open the pocket', 'take the chisel from the pocket', 'take the pocket', 'quit', 'echo $status'] })) },
+        'put the chisel in the side pocket', 'open the pocket', 'take the chisel from the pocket', 'take the pocket', 'quit', 'echo $status'] })) },
       expect: ['% echo $status'],
       check(m, out) {
         const T = dq0Turns(m), f = [], s = dq0Prose(out).replace(/\([A-Z]{1,2}\) /g, '');
@@ -1724,10 +1727,15 @@ module.exports = {
         const ch = st && pk && st.items.find(i => i.name === 'chisel' && i.where === 'IW_ITEM' && i.x === pk.n);
         if (!ch || ch.y !== (IC_MARK | CP_IN << 4 | 1)) f.push('the chisel not in the side pocket, the backpack\'s compartment 1: ' + JSON.stringify(ch));
         inTurn(s, ['> put the chisel in the side pocket', 'You stow the chisel in your side pocket.', '> look in the pocket', 'In the side pocket lies a chisel.',
-          '> close the pocket', 'You tie the side pocket shut.', '> take the chisel from the pocket', 'The side pocket is closed.', '> open the pocket',
+          '> close the pocket', 'You tie the side pocket shut.', '> take the chisel from the pocket', 'You untie the side pocket. You take the chisel in your right hand. You tie the side pocket shut.',
+          '> put the chisel in the side pocket', 'You untie the side pocket. You stow the chisel in your side pocket. You tie the side pocket shut.', '> open the pocket',
           'You untie the side pocket, revealing a chisel.', '> take the chisel from the pocket', 'You take the chisel in your right hand.', '> take the pocket',
           'You see no pocket here.'], f, 'the words: ');
-        const tk = T.of('open the pocket'), t2 = T.after(tk, 'take the chisel from the pocket').after;
+        const tk = T.of('open the pocket'), t2 = T.after(tk, 'take the chisel from the pocket').after;   // (A closed pocket's take and put, Ac5's:
+        const t1 = T.of('take the chisel from the pocket').after, pp = T.after(T.of('take the chisel from the pocket'), 'put the chisel in the side pocket'), p1 = pp && pp.after;   //   opened, closed after)
+        const pk1 = t1 && t1.items.find(i => i.name === 'backpack'), pk2 = p1 && p1.items.find(i => i.name === 'backpack');
+        if (!t1 || !dq0Carried(t1).some(i => i.name === 'chisel' && i.where === 'IW_ACTOR') || !pk1 || !(pk1.shut & 0x20)) f.push('the chisel not taken out of the closed side pocket, the pocket closed after (Ac5)');
+        if (!p1 || !p1.items.some(i => i.name === 'chisel' && i.where === 'IW_ITEM' && pk2 && i.x === pk2.n) || !pk2 || !(pk2.shut & 0x20)) f.push('the chisel not put back in the closed side pocket, the pocket closed after (Ac5)');
         if (!t2 || !dq0Carried(t2).some(i => i.name === 'chisel' && i.where === 'IW_ACTOR')) f.push('the chisel not taken out of the side pocket');
         return f;
       },
@@ -1949,13 +1957,16 @@ module.exports = {
         const { CS_LOCKED, IS_SHUT_C1 } = Object.assign({ IS_SHUT_C1: 0x20 }, require('../../../games/dq0/hubgen.js').load().C);   // (items.h's)
         const st = T.of('lock the drawer').after, dk = st && st.items.find(i => i.name === 'desk');
         if (!dk || !(dk.fuel & CS_LOCKED) || !(dk.shut & IS_SHUT_C1)) f.push('the desk\'s drawer not closed and locked: ' + JSON.stringify(dk));
+        const ta = T.of('take all from the desk').after, dk2 = ta && ta.items.find(i => i.name === 'desk');   // (Left as found after the take, Ac5's)
+        if (!dk2 || !(dk2.fuel & CS_LOCKED) || !(dk2.shut & IS_SHUT_C1)) f.push('the desk\'s drawer not closed and locked again after the take: ' + JSON.stringify(dk2));
         inTurn(s, ['> open the drawer', 'The drawer is locked.', '> unlock the drawer', 'You unlock the drawer with its key.', '> open the drawer',
           'You open the drawer: it\'s empty.', '> put the chisel in the drawer', 'You put the chisel in the drawer.', '> look in the drawer', 'In the drawer lies a chisel.',
           '> close the drawer', 'You close the drawer.', '> lock the drawer', 'You lock the drawer with its key.', '> open the drawer', 'The drawer is locked.',
           '> look in the secret drawer', 'You see no secret drawer here.', '> search the desk', 'You find a secret drawer in the desk.',
           '> put the dagger in the secret drawer', 'You put the dagger in the secret drawer.', '> look in the secret drawer',
           'In the secret drawer lies a dagger.', '> search the desk', 'In the secret drawer you find a dagger.', '> open the drawer',
-          'The drawer is locked.', '> take all from the desk', 'You take a dagger from the desk.'], f, 'the words: ');
+          'The drawer is locked.', '> take all from the desk', 'You take a dagger and a chisel from the desk.'], f, 'the words: ');   // (The locked drawer's
+        //   chisel too: its key carried, unlocked and opened on the take's way, closed and locked again after, WORLD-MODEL.md's Ac5)
         return f;
       },
       sdcard: true

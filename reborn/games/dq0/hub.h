@@ -854,8 +854,9 @@ enum { WB_QUIET, WB_TURN, WB_SIDE, WB_DOOR, WB_OPENS, WB_UP, WB_DOWN, WB_CROSS, 
        WB_LIGHTS,                               /* (A light of its own lit by a denizen, its kind times 256: the one-path
                                                 **   plan's lights, 2026-11-23, wlink.c's; "You light the torch." the
                                                 **   character's own) */
-       WB_TRAP };                               /* (A trap an actor set off, seen: w1's high byte its outcome (TO_*)
+       WB_TRAP,                                 /* (A trap an actor set off, seen: w1's high byte its outcome (TO_*)
                                                 **   and its kind (TK_*) times 16; the step's, every actor's, 2026-11-23) */
+       WB_HOLDS };                              /* (A denizen's thing taken in hand, the character's hold: one8's) */
 enum { RSW_BEGUN, RSW_GOES_ON, RSW_ALREADY, RSW_WALL, RSW_CORNER, RSW_MIDDLE, RSW_ROUND, RSW_END, RSW_FLOOR, RSW_DONE,
        RSW_THING };                             /* (WB_SEARCH's what: b 1 by touch; it begun, gone on with, done before;
                                                 **   along a wall, round a corner, the floor inside, a room of one stop;
@@ -1292,10 +1293,12 @@ enum { FE_ROB, FE_TAKE, FE_GIVE, FE_GIFT,       /* (I_ROB's a: a robbery; an all
                                                 **   but a light lit, and its coins, x[3] RB_PURSE its coins alone, taken
                                                 **   into the character's hands, pack or purse by its carry, each told
                                                 **   (E_TASK TE_FETCHED FT_STOLEN; none, FT_BARE): wthings.c's) */
-       FE_STASH };                              /* (A robber home with its takings (the user's C10, 2026-11-23: carried
+       FE_STASH,                                /* (A robber home with its takings (the user's C10, 2026-11-23: carried
                                                 **   on its body till its lair, items.h's I_LOOT): each put down at w1
                                                 **   w2, I_ROB's x[2] the keep (RB_HOARD, RB_HIDE) and b the faction, as
                                                 **   a robbery's were: wthings.c's) */
+       FE_HOLD };                               /* (Its thing t taken in hand from where it carries it, the character's
+                                                **   hold, every actor's: the hold row and its reach, wthings.c's; one8's) */
 #define PN_ARMS         1                       /* (FE_PASS's t: what a fellow beside it needs handed it, a weapon (it has
                                                 **   none), */
 #define PN_LIGHT        2                       /*   a light (none of its own); 0 food: the world's to choose a spare of

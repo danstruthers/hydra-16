@@ -132,10 +132,19 @@ unsigned char __fastcall__ den_pry (unsigned char who, unsigned n, unsigned char
                                                 **   bd; else body bd, robbing the character) through each compartment
                                                 **   on its way out, by the lid deed (how: PR_*): 1, 0 left; 2 a lock's
                                                 **   timed work begun on the way, its slot's (one7, 2026-11-28) */
+unsigned __fastcall__ way_open (unsigned c, unsigned a);   /* (Part lid: wfight.c) Ac5's way into compartment a >> 4 & 15
+                                                **   of thing c for actor a & 15 (| WAY_PLAN asked only): what's closed
+                                                **   opened (a key turned), its levels' bits; WAY_NO refused; wk.tt */
+void __fastcall__ way_close (unsigned c, unsigned a);   /* (Part lid) The same closed again after (a's high byte
+                                                **   way_open's result) */
+#define WAY_PLAN        0x100                   /* (way_open's a: asked only) */
+#define WAY_NO          0xFFFF                  /* (way_open's: refused; else way_close's a, the levels its high byte) */
+#define WAY_ITS         0x8000                  /* (way_open's a, the character's: | thing a's own compartment in c, a take's) */
+#define WAY_CC          0x4000                  /* (way_open's a, the character's: | compartment a, a put's) */
+#define WAY_DONE        0x8000                  /* (way_close's a: the character's handling done, the way's time its) */
 void __fastcall__ rob_on (unsigned char k, unsigned char f);   /* (Part den_store: wthings.c) A lock's timed work on the
                                                 **   character's robbery's way done: its robbery of body k again (f PR_*) */
 #define PR_QUIET        0x02                    /* (A lock not forced: a robbery unawares, a filch) */
-#define PR_LOOK         0x04                    /* (A take's: nothing opened, a closed one on the way none) */
 extern unsigned char pr_end;                    /* (wfight.c's: a lock's timed work on a robbery's way, its end come: */
 #define PR_PICKED       0x10                    /*   its picking's, the first lock met its test made now; */
 #define PR_FORCED       0x20                    /*   its forcing's; den_pry's, taken as it's used) */

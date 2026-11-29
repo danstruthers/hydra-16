@@ -4707,6 +4707,10 @@ void __fastcall__ s_door_work (unsigned char what)
             return;                             /* (The lockpicks, the door's key, got out first, the world's steps: lw_m
                                                 **   again) */
         }
+        hub_map (0);
+        busy (HUB->pc_ready - HUB->now);        /* (Got out in a lump, their reach (pextra) spent with the work that
+                                                **   uses them, every actor's (B5, Ti1: owed the next command before,
+                                                **   dq0pardoor's forcing; wport.c's an actor's, one8's) */
         act.work = what ? what : PA_RAISE;         /* (The timed work: done as its time's up, work_done; a portcullis
                                                 **   opened, PA_OPEN, 0, act.work's none: raised, its only timed
                                                 **   opening, wwin.c's, 2026-11-14) */

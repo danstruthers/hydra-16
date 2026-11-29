@@ -34,6 +34,7 @@
 
 #pragma local-strings (on)
 unsigned char __fastcall__ handout (const struct msg* m);   /* (Part empty's: wempty.c, every actor's) */
+unsigned __fastcall__ den_lvl (unsigned c, unsigned char from);   /* (Part den_acts's: a reach's time, every actor's) */
 #pragma code-name ("SW_den_doors_CODE")
 #pragma rodata-name ("SW_den_doors_RODATA")             /* (No data of its own: its locals on the C stack, as it calls other
                                                 **   parts, which copy this one in again after) */
@@ -320,6 +321,11 @@ static void __fastcall__ den_portal (const struct msg* m)
     }
     wk.who = wk.plan = 0;                       /* (The work the character's again, its who 0: the world's other tests'
                                                 **   actor, ask_w's, as wsearch.c's and wstep.c's leave it) */
+    if (!fin && (wk.task == LT_PICK || wk.task == LT_KEY)) {
+        wk.tt += den_lvl (tool_of (bk + 1, wk.task == LT_KEY ? KI_KEY : KI_LOCKPICKS, 0), 1);   /* (Its lockpicks, its
+                                                **   key, got out first, their reach spent with the work, every actor's:
+                                                **   the character's rs_for's, B5, one8's) */
+    }
     hub_map (0);
     if (wk.what == W_BLOW) {
         de = DE_BATTERS;
@@ -334,7 +340,7 @@ static void __fastcall__ den_portal (const struct msg* m)
         hub_map (0);
         HUB->dtask[bk].at = d;
     }
-    spend (bk + 1, wk.tt > 600 ? 600 : (unsigned) wk.tt);
+    spend (bk + 1, wk.tt);                      /* (Its time, its tool's reach with it: a minute at most before, one8's) */
     hub_map (0);                                /* (The hub's header: the door's work leaves a chunk's bank in the window) */
     if (wk.task) {
         HUB->dtask[bk].verb = what + 1;         /* (Its long task: done at its time's end, the world's) */

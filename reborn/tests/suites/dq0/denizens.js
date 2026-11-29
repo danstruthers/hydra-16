@@ -3445,6 +3445,101 @@ module.exports = {
       sdcard: true
     },
     {
+      // (The gift through the receiver's take rule, every giver's: one-path.md 4.2's step 4, one8's)
+      name: 'dq0giveact', outfit: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's gift and handing over, every giver's through the receiver's one take rule (one-path.md 4.2's step 4, one8's: wtake.c's takes; wthings.c's hand its copy before, the character's gift none): at seed 1 (dq0thingact's wary bandits, dq0 -k dagger,cloak,sack) a bandit put beside the character, friendly, its own things laid at its feet and its hands full (the character's cloak and sack, made its own, held): the character's gift of its dagger refused by the bandit's take rule (FT_HANDS: its hands full, no room on it), the dagger still the character's; its rations given, one eaten as it's taken (FT_ATE, T3), the rest refused as the dagger was, still the character's (laid at the bandit's feet before, its carry failed); a hand freed (the sack laid down), the dagger taken (FT_GOT), in its hand.  The same receiver in the same scene, a second bandit beside it handing it the dagger, its own (I_ROB FE_HAND, its mind's): refused, its hands full, the dagger still the giver's; a hand freed, taken into it; the give row's time on the giver's ready, none on a refusal (Ti1).  And worn places, a denizen's as the character's (one8's: part worn's worn_at, every actor's): nine rings of its own, each worn by its intent (FE_DON), four on its left hand (a right-handed body's off hand), four on its right, the ninth refused (no room left), each place its record's",
+      init: 't_rc', cycles: 3200e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'mkdir /ram/h', 'echo hour 128 >> /ram/s.sc',
+        "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", 'cp /ram/g/theme.txt /ram/h/theme.txt',
+        'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k dagger,cloak,sack -S /ram/s.sc',
+        'wait', 'inventory', 'give the dagger to the bandit', 'give the rations to the bandit', 'inventory', 'wait', 'give the dagger to the bandit', 'quit',
+        'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/h -k dagger,cloak,sack,ring,ring,ring,ring,ring,ring,ring,ring,ring -S /ram/s.sc',
+        ...Array(15).fill('wait'), 'quit', 'echo $status'] })) },
+      start(m) {
+        const S = m.give = { R: null, G: null, did: {}, items: {}, ready: [] };
+        const u16 = (b, o) => b[o] | b[o + 1] << 8, w16 = (b, o, v) => { b[o] = v & 255; b[o + 1] = v >> 8 & 255; };
+        const store = (L, fn) => { const per = Math.floor(0x2000 / L.itemSize); for (let i = 1; i < L.nitems; i++) { const b = m.dq0.bank(L.item0 + Math.floor(i / per)), o = (i % per) * L.itemSize; if (b && b[o + L.iKind]) fn(i, b, o); } };
+        const rd = (h, L, k) => { const o = L.actor + k * L.actorSize + L.aReady; return (h[o] | h[o + 1] << 8 | h[o + 2] << 16 | h[o + 3] << 24) >>> 0; };
+        const put = (h, L, K, at, k, x, y) => {      // (Actor k at x, y, standing, quiet, friendly, its mind's record too)
+          const o = at(k), R = dq0Rec(m), q = R.at(h[o + L.aDen]), far = 9000 + (h[L.now] | h[L.now + 1] << 8 | h[L.now + 2] << 16);
+          for (let i = 0; i < 4; i++) h[o + L.aReady + i] = far >>> (8 * i) & 255;
+          w16(h, o + L.aX, x); w16(h, o + L.aY, y); h[o + L.aSn] = h[L.pcSn]; h[o + L.aState] = 1; h[o + L.aPos] = K.POS_STANDING; h[o + L.aDoing] = K.DO_WAIT;
+          h[o + L.aAttitude] = R.mem[q + R.ATTITUDE] = K.AT_FRIENDLY;
+          R.mem[q + R.X] = x & 255; R.mem[q + R.X + 1] = x >> 8; R.mem[q + R.Y] = y & 255; R.mem[q + R.Y + 1] = y >> 8; R.mem[q + R.SN] = h[L.pcSn];
+        };
+        const ofPc = (L, K, b, o) => { for (let n = 0; n < 6 && b[o + L.iWhere] === K.IW_ITEM; n++) { const u = u16(b, o + L.iX), per = Math.floor(0x2000 / L.itemSize); b = m.dq0.bank(L.item0 + Math.floor(u / per)); o = (u % per) * L.itemSize; } return b[o + L.iWhere] === K.IW_ACTOR && !u16(b, o + L.iX); };
+        const lay = (b, o, L, K, sn, x, y) => { b[o + L.iWhere] = K.IW_SQUARE; b[o + L.iSn] = sn; w16(b, o + L.iX, x); w16(b, o + L.iY, y); b[o + L.iOwner] = b[o + L.iHide] = 0; b[o + L.iFlags] &= ~6; };
+        // (The receiver beside the character, the giver beside it (game 2's): the receiver's own things at its feet, its hands
+        //   the character's cloak and sack made its own; the dagger the character's (game 1's), the giver's in its hand (game 2's))
+        const scene = gi => (h, L, K, at, named) => {
+          const bs = [...Array(L.nactors).keys()].filter(j => h[at(j) + L.aState] && named(j) === 'bandit');
+          if (bs.length < 2) return;
+          const px = u16(h, L.pcX), py = u16(h, L.pcY), sn = h[L.pcSn], st = stratumRec(m, sn);
+          const fl = (x, y) => { const c = st && liveChunks(m, sn)[((x - st.x0) >> 5) + ',' + ((y - st.y0) >> 5)]; return c && [1, 4].includes(c[443 + ((y - st.y0) & 31) * 32 + ((x - st.x0) & 31)] & 15); };
+          const ways = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+          const r = ways.find(([dx, dy]) => fl(px + dx, py + dy) && ways.some(([ex, ey]) => fl(px + dx + ex, py + dy + ey) && (dx + ex || dy + ey)));
+          if (!r) return;
+          const rx = px + r[0], ry = py + r[1], g = ways.map(([ex, ey]) => [rx + ex, ry + ey]).find(([x, y]) => fl(x, y) && !(x === px && y === py));
+          S.R = bs[0]; S.G = bs[1]; S.items = {};
+          dq0Alone(m, h, L, K, at, gi ? [S.R, S.G] : [S.R]);
+          put(h, L, K, at, S.R, rx, ry);
+          if (gi) put(h, L, K, at, S.G, g[0], g[1]);
+          S.did = { R: u16(h, at(S.R) + L.aDid), G: u16(h, at(S.G) + L.aDid) };
+          store(L, (i, b, o) => { if (b[o + L.iWhere] === K.IW_DEN && (b[o + L.iOwner] | b[o + L.iHide] << 8) === S.did.R) lay(b, o, L, K, sn, rx, ry); });
+          store(L, (i, b, o) => {
+            const kd = b[o + L.iKind], name = kd === K.KI_CLOAK ? 'cloak' : kd === K.KI_SACK ? 'sack' : kd === K.KI_DAGGER ? 'dagger' : null;
+            if (!name || S.items[name] || !ofPc(L, K, b, o)) return;   // (The character's own, however deep)
+            S.items[name] = i;
+            const to = name === 'dagger' ? (gi ? S.did.G : 0) : S.did.R;
+            if (to) { b[o + L.iWhere] = K.IW_DEN; b[o + L.iOwner] = to & 255; b[o + L.iHide] = to >> 8; b[o + L.iFlags] = (b[o + L.iFlags] | 2) & ~4; b[o + L.iSn] = sn; w16(b, o + L.iX, rx); w16(b, o + L.iY, ry); }
+          });
+          h[L.denSeq] = h[L.denSeq] + 1 & 255;
+        };
+        const free = (h, L, K) => store(L, (i, b, o) => { if (i === S.items.sack) lay(b, o, L, K, h[L.pcSn], u16(h, L.pcX), u16(h, L.pcY)); });   // (A hand freed: the sack laid down)
+        const hand = what => (h, L, K) => { if (S.G === null) return; S.ready.push([what, rd(h, L, S.G)]); dq0Intent(h, L, K.I_ROB, S.G, { a: K.FE_HAND, t: S.items.dagger, w1: S.R + 1 }); };
+        const PERS = [{ kind: 'TEST', a: 'P_PERSUADE', grade: 'pass' }];
+        dq0Scene(m, [{ g: 1, line: 'wait', n: 1, call: scene(0) }, { g: 1, line: 'give the dagger to the bandit', n: 1, rig: PERS }, { g: 1, line: 'give the rations to the bandit', n: 1, rig: PERS },
+          { g: 1, line: 'wait', n: 2, call: free }, { g: 1, line: 'give the dagger to the bandit', n: 2, rig: PERS },
+          { g: 2, line: 'wait', n: 1, call: scene(1) }, { g: 2, line: 'wait', n: 2, call: hand('full') },
+          { g: 2, line: 'wait', n: 3, call: (h, L, K) => { S.ready.push(['mid', rd(h, L, S.G)]); free(h, L, K); } }, { g: 2, line: 'wait', n: 4, call: hand('free') },
+          { g: 2, line: 'wait', n: 5, call: (h, L) => S.ready.push(['end', rd(h, L, S.G)]) },
+          { g: 2, line: 'wait', n: 6, call: (h, L, K) => {   // (Worn places, a denizen's as the character's: nine rings of the giver's own, carried,
+            S.rings = [];                                  //   each worn by its intent, FE_DON: four a hand, its off hand's first, then the other's, the ninth refused)
+            store(L, (i, b, o) => { if (b[o + L.iKind] === K.KI_RING && b[o + L.iWhere] === K.IW_DEN && (b[o + L.iOwner] | b[o + L.iHide] << 8) === S.did.G) lay(b, o, L, K, h[L.pcSn], u16(h, L.pcX), u16(h, L.pcY)); });   // (Its own rings laid down: the kit's alone worn)
+            store(L, (i, b, o) => { if (b[o + L.iKind] === K.KI_RING && S.rings.length < 9 && ofPc(L, K, b, o)) { S.rings.push(i); b[o + L.iWhere] = K.IW_DEN; b[o + L.iOwner] = S.did.G & 255; b[o + L.iHide] = S.did.G >> 8; b[o + L.iFlags] &= ~6; b[o + L.iSize] = 0; } });
+            dq0Intent(h, L, K.I_ROB, S.G, { a: K.FE_DON, t: S.rings[0] });
+          } }].concat([1, 2, 3, 4, 5, 6, 7, 8].map(j => ({ g: 2, line: 'wait', n: 6 + j, call: (h, L, K) => { if (S.rings && S.rings[j]) dq0Intent(h, L, K.I_ROB, S.G, { a: K.FE_DON, t: S.rings[j] }); } }))));
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const T = dq0Turns(m), f = [], S = m.give, A = dq0Acts();
+        if (S.R === null || !S.items.dagger || S.ready.length < 4) return ['the scene not set: ' + JSON.stringify(S)];
+        const of = (gm, line, n) => T.filter(t => t.game === gm && t.line === line)[n - 1];
+        const ft = t => t ? t.events.filter(e => e.kind === 'E_TASK' && e.te === 'TE_FETCHED').map(e => e.ft) : [];
+        const holder = (t, n) => { const i = t && t.after && t.after.items.find(x => x.n === n); return !i ? 'gone' : i.where === 'IW_DEN' ? (i.did === S.did.R ? 'R' : i.did === S.did.G ? 'G' : 'den') + (i.flags & 2 ? ':held' : '') : dq0Carried(t.after).some(x => x.n === n) ? 'pc' : i.where; };
+        const rations = t => dq0Carried(t && t.after).filter(i => i.name === 'rations').reduce((n, i) => n + i.qty, 0);
+        // (The character's: refused, the bandit's hands full; the food one eaten, the rest refused; a hand free, taken)
+        const i0 = of(0, 'inventory', 1), a = of(0, 'give the dagger to the bandit', 1), b = of(0, 'give the rations to the bandit', 1), c = of(0, 'give the dagger to the bandit', 2);
+        if (!ft(a).includes('FT_HANDS') || holder(a, S.items.dagger) !== 'pc') f.push('the character\'s gift to full hands not refused by the take rule: ' + JSON.stringify([ft(a), holder(a, S.items.dagger)]));
+        if (!ft(b).includes('FT_ATE')) f.push('the rations not eaten as given: ' + JSON.stringify(ft(b)));
+        if (rations(i0) < 2 || rations(b) !== rations(i0) - 1) f.push('the rations\' rest not the character\'s (one eaten, the rest refused by the take rule): ' + rations(i0) + ' then ' + rations(b));
+        if (!ft(c).includes('FT_GOT') || holder(c, S.items.dagger) !== 'R:held') f.push('the character\'s gift to a free hand not taken into it: ' + JSON.stringify([ft(c), holder(c, S.items.dagger)]));
+        // (The giver's, the same receiver and the same rule: refused, then taken; the give row's time, none refused)
+        const r = Object.fromEntries(S.ready.map(([w, v], i) => [w, i + 1 < S.ready.length ? S.ready[i + 1][1] - v : 0]));
+        const d = of(1, 'wait', 2), e = of(1, 'wait', 4);
+        if (holder(d, S.items.dagger) !== 'G:held') f.push('the bandit\'s handing to full hands not refused by the take rule: ' + holder(d, S.items.dagger));
+        if (holder(e, S.items.dagger) !== 'R:held') f.push('the bandit\'s handing to a free hand not taken into it: ' + holder(e, S.items.dagger));
+        if (r.full !== 0 || r.free !== A.give.t) f.push('the bandit\'s handing not the give row\'s time (' + A.give.t + '), none refused: ' + JSON.stringify(r));
+        // (Worn places, the giver's: its rings by the character's rule, four on its left hand (its off hand's, a right-handed
+        //   body's), four on its right, the ninth refused (no room left), each place its record's (WP_AT | PB_HAND, WP_RIGHT))
+        const fin = of(1, 'quit', 1), rg = (S.rings || []).map(n => fin && fin.at && fin.at.items.find(x => x.n === n)).filter(Boolean);
+        const at = rg.map(x => x.flags & 4 && x.did === S.did.G ? (x.size & 0x9F) : -1), left = at.filter(v => v === 0x17).length, right = at.filter(v => v === 0x97).length;
+        if (rg.length !== 9 || left !== 4 || right !== 4 || at.filter(v => v === -1).length !== 1) f.push('the bandit\'s rings not worn by the character\'s places and room (four a hand, its off hand first, the ninth refused): ' + JSON.stringify(at));
+        this.notes = ['fetched ' + JSON.stringify([ft(a), ft(b), ft(c)]), 'times ' + JSON.stringify(r), 'rations ' + rations(i0) + ' ' + rations(b), 'rings ' + JSON.stringify(at)];
+        return f;
+      },
+      sdcard: true
+    },
+    {
       // (The step and its hazards, every actor's: the one-path plan's stage 2, 2026-11-23, ONE-PATH.md's 2.1 and 2.7)
       name: 'dq0steptrap', outfit: true, near: ['denizens', 'map'], what: "Dingus Quest Zero's trap underfoot, every actor's by the same code (ONE-PATH.md's 2.1 and 2.7: the one-path plan's stage 2, the step and its hazards, 2026-11-23; the act audit's G1 and G3): at seed 1 (wary giant rats) a covered pit, hidden at 20 and 6 feet deep, poked into the square ahead of the character (its chunk's trap records); the character steps onto it: the referee's P_NOTICE_SIGHT (a passing glance's, b 1) at its hiding's steps, then, not noticed, the pit given way (TRAP_STATE sprung) and the character's fall into it (RS_HARM HC_FALL, the floor, a clear fall, its depth); and the same scene with giant rats (hostile, no bow), one put two squares ahead, the pit between: coming on, the same test asked of it (its actor's, by its sheet), and, not noticed, the same pit given way and the same harm asked of it (RS_HARM at its actor: its sheet's wound, a blow's), told if seen ('The giant rat falls into a pit!'); in the pit, it climbs out a round at a time when it would leave it (the referee's P_CLIMB, its actor's), unless it fights from it, or lies senseless or dead",
       init: 't_rc', cycles: 9000e6,

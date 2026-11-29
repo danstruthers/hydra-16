@@ -213,13 +213,6 @@ unsigned char wcn;                              /* (A compartment's name asked f
                                                 **   and a take's other, what closes worked, a look in) */
 unsigned char wcomp;                            /* (The compartment the chooser's thing was named by: pick's; 0 none) */
 unsigned char wcin;                             /* (The compartment a thing's looked for in, HW_IN's: 0 any) */
-unsigned char __fastcall__ o_comp_named (unsigned k, const char* name);
-unsigned char __fastcall__ comp_named (unsigned k, const char* name)
-{
-    cat_map ();
-    return o_comp_named (k, name);
-}
-
 unsigned char __fastcall__ comp_open (unsigned i, unsigned char c)
 {
     cat_map ();
@@ -390,7 +383,8 @@ unsigned char rsteps, rbody;                    /*   its steps; the main RAM's, 
 ** down; how far the thing named is, seen_named's; out of reach, at_hand's; the things in a container, bulk_in's; the
 ** time it took) */
 struct ireq iq;
-static unsigned pack, belt, dropped, seen_d, took;
+static unsigned pack, belt, dropped, seen_d;
+unsigned took;                                  /* (The handling's time: its words' yes's; wfight.c's way_close's too) */
 static unsigned char afar, nin;                /* (afar: 1 out of reach, 2 down in a pit from its edge, R_PIT's) */
 static unsigned far_n, far_x, far_y;            /* (The thing at_hand found out of reach, and where it lies) */
 #define R_PIT           29                      /* (pick_'s rank of a thing down in a pit, not the character's square: out
@@ -3365,6 +3359,21 @@ unsigned __fastcall__ s_pick (const char* name, unsigned char how)
 
 /* The compartment of kind k name names, if it doesn't name the kind (the chooser's thing's: pick's wcomp; part ui_requests's, its
 ** one caller's: the world's main RAM's room, speed9, 2026-11-22) */
+/* The compartment of kind k name names by its own name: its number, its row in crow; 0 none (part ui_requests's, its
+** only caller's: the main RAM's and the catalogue bank's room, one8's; comp_of leaves the catalogue's bank in the window,
+** the compartments' names there) */
+static unsigned char __fastcall__ comp_named (unsigned k, const char* name)
+{
+    unsigned char c;
+
+    for (c = 1; comp_of (k, c); ++c) {
+        if (*cnouns[crow.noun & CN_MASK] && named (cnouns[crow.noun & CN_MASK], name)) {
+            return c;
+        }
+    }
+    return 0;
+}
+
 static unsigned char __fastcall__ name_comp (unsigned char k, const char* name)
 {
     hub_map (KIND_BANK);
@@ -5656,7 +5665,8 @@ void __fastcall__ s_closer (unsigned char mode)
     }
     put (lpl ? " They're made of " : " It's made of ");
     put (*matname[rec.mat] ? matname[rec.mat] : "something you can't name");
-    if ((k = rec.size) != 0 && lk.craft != AP_WEAPON) {    /* (Its measure: a portal's part's, its opening's; a
+    if ((k = rec.size) != 0 && lk.craft != AP_WEAPON && !(lk.flags & K_WEAR)) {   /* (Its measure: a portal's part's, its
+                                                **   opening's; a wearable's its place on a denizen, part worn's, one8's; a
                                                 **   weapon's size its version, WV_*, not a measure: "1 feet long", a
                                                 **   light dagger's, till 2026-11-17, the soak's) */
         put (", ");
@@ -6557,19 +6567,6 @@ unsigned char __fastcall__ o_comp_of (unsigned k, unsigned char c)
     return 1;
 }
 
-/* The compartment of kind k name names by its own name (comp_named's): its number, its row in crow; 0 none */
-unsigned char __fastcall__ o_comp_named (unsigned k, const char* name)
-{
-    static unsigned char c;
-
-    for (c = 1; o_comp_of (k, c); ++c) {
-        if (*cnouns[crow.noun & CN_MASK] && named (cnouns[crow.noun & CN_MASK], name)) {
-            return c;
-        }
-    }
-    return 0;
-}
-
 /* Thing i's first compartment from c on that's open, its row in crow (comp_open's): its number, 0xFF none; cfilt, a
 ** list's filter for it (0 for a holder of one), cprep its words ("on it" 1, "in it" 0; a holder of one, 0xFF: by its
 ** kind) */
@@ -6773,6 +6770,7 @@ static unsigned char __fastcall__ stow (unsigned n, unsigned char put)
 {
     static unsigned c;
     static unsigned char r, cc;
+    unsigned wy;
 
     m0 (about);
     if (!put || !*iq.into) {
@@ -6789,17 +6787,29 @@ static unsigned char __fastcall__ stow (unsigned n, unsigned char put)
     if (o.where == IW_ITEM && o.x == c && B (m1 (icomp, n)) == cc) {
         return no (SA_THERE);
     }
+    wy = 0;
     ccomp = cc;
-    r = o_fits (n, c);
+    if ((r = o_fits (n, c)) == SA_SHUT) {       /* (Closed: opened first, closed after, Ac5's: wfight.c's way_open,
+                                                **   way_close; locked, its key not carried, refused, nothing done) */
+        if ((wy = m2 (way_open, c, cc | WAY_CC)) == WAY_NO) {
+            ccomp = 0;
+            return IR_NO;
+        }
+        r = o_fits (n, c);
+    }
     ccomp = 0;
     if (r) {
-        return no (r);
+        no (r);
+    } else {
+        rs_cc = cc;                             /* (The reach's way in: that compartment's, part reach's) */
+        r = B (m2 (reach_step, n, c));
+        rs_cc = 0;
     }
-    rs_cc = cc;                                 /* (The reach's way in: that compartment's, part reach's) */
-    r = B (m2 (reach_step, n, c));
-    rs_cc = 0;
     if (r) {
-        return IR_NO;                           /* (A step of the reach first: part reach_steps's) */
+        if (wy) {
+            m2 (way_close, c, wy);              /* (Refused; a step of the reach first: part reach_steps's) */
+        }
+        return IR_NO;
     }
     m2 (comp_of, B (m1 (item_kind, c)), cc);    /* (Its row, crow: its prep, o_place's and the words') */
     ccomp = cc;
@@ -6807,8 +6817,12 @@ static unsigned char __fastcall__ stow (unsigned n, unsigned char put)
     ccomp = 0;
     cont = c;
     cont_c = cc;
-    return yes (crow.prep == CP_HUNG ? SA_HANG : crow.prep == CP_ON && B (m1 (item_kind, c)) != KI_SCONCE ? SA_PUT_ON :
+    yes (crow.prep == CP_HUNG ? SA_HANG : crow.prep == CP_ON && B (m1 (item_kind, c)) != KI_SCONCE ? SA_PUT_ON :
         c == pack ? SA_STOW : SA_PUT_IN, act_t (AC_PUT));   /* (A sconce's: in it; its time the act table's put row) */
+    if (wy) {
+        m2 (way_close, c, wy | WAY_DONE);
+    }
+    return IR_OK;
 }
 
 /* The thing named (iq's name) in the other thing (iq's into: other's, in c), or on it: its number, named in xn; else
@@ -6817,27 +6831,17 @@ static unsigned c;
 static unsigned in_other (void)
 {
     static unsigned n;
-    static unsigned char s, k;
+    static unsigned char k;
 
     if (!(c = other ())) {
         return 0;
     }
-    FETCH (c);
-    s = o.shut;
-    k = o.kind;
-    if ((s & IS_CLOSED) && !B (m2 (comp_of, k, 1))) {
-        no (SA_SHUT);                           /* (Its one compartment closed: nothing in it looked for) */
-        return 0;
-    }
+    k = B (m1 (item_kind, c));
     win = c;                                    /* (In it, by name, of several the one the selector says; in the
                                                 **   compartment named, if one is) */
     wcin = ocomp;
     handled = n = m2 (pick, (unsigned) iq.name, HW_IN);
     wcin = 0;
-    if (n ? s & IS_SHUT_C (B (m1 (icomp, n))) : s & IS_SHUT_C (ocomp)) {
-        no (SA_SHUT);                           /* (In one closed: a chest's inside, its lid shut, not on its lid) */
-        return 0;
-    }
     if (!n) {                                   /* (On a thing that holds things on it, a table's, a shelf's, a lid's
                                                 **   top named: "on the shelves", not "in", 2026-11-17) */
         no ((ocomp ? (m2 (comp_of, k, ocomp), crow.prep == CP_ON) : !(KFLAGS (k) & K_CONTAINER)) ? SA_NOT_ON : SA_NOT_IN);
@@ -6863,17 +6867,27 @@ static unsigned char __fastcall__ carried (unsigned char s, unsigned char t)
 /* Taken from the other thing: into the pack, else a hand (from what's on the character: into a hand) */
 static unsigned char take_from (void)
 {
-    static unsigned n;
+    static unsigned n, h;
+    static unsigned char r;
+    unsigned wy;
 
-    if (!(n = in_other ())) {
-        return IR_NO;
+    wy = 0;
+    if (!(n = in_other ()) || (B (m1 (in_shut, n)) && (wy = m2 (way_open, h = c, n | WAY_ITS)) == WAY_NO)) {
+        return IR_NO;                           /* (In one locked, its key not carried: no way to it; closed, opened
+                                                **   first and closed after: Ac5's, wfight.c's way_open, way_close) */
     }
+    h = c;
     m1 (reach_from, n);
-    if (B (m1 (on_pc, c))) {
-        return hold (n);
+    if (B (m1 (on_pc, h))) {
+        r = hold (n);
+    } else {
+        cr = B (m2 (carry, n, !iq.count));      /* (In a hand, the pack only with both full or by the count: the user's, 2026-11-06) */
+        r = carried (SA_TAKE, act_t (AC_TAKEOUT));
     }
-    cr = B (m2 (carry, n, !iq.count));          /* (In a hand, the pack only with both full or by the count: the user's, 2026-11-06) */
-    return carried (SA_TAKE, act_t (AC_TAKEOUT));
+    if (wy) {
+        m2 (way_close, h, r ? wy : wy | WAY_DONE);
+    }
+    return r;
 }
 
 /* Worn (a thing held in the hand, not worn: held, equip's; "wear"'s, to DN_WORN, refused, 2026-11-09) */
@@ -6886,7 +6900,7 @@ static unsigned char __fastcall__ don (unsigned n)
     if (!(kf & K_WEAR)) {
         return kf & K_HAND && !(iq.to & DN_WORN) ? hold (n) : no (SA_NO_WEAR);
     }
-    if ((k = B (m2 (worn_at, n, k))) != 0) {   /* (Worn already; one of a kind worn, a second cloak; where it's worn, its
+    if ((k = B (m2 (worn_at, n, 0))) != 0) {   /* (Worn already; one of a kind worn, a second cloak; where it's worn, its
                                                 **   room there: part worn's, 2026-11-10, worn places) */
         return k == 0xFF ? IR_NO : no (k);
     }

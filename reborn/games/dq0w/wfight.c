@@ -913,14 +913,11 @@ unsigned char __fastcall__ s_den_pry (unsigned char who, unsigned n, unsigned ch
         h = item_at (c)->x;
         cc = icomp (c);                         /* (Its compartment, its row in crow) */
         q = item_at (h);
-        if (cc && (who && !(how & PR_LOOK) ? crow.noun & CC_HIDDEN : CS_UNSEEN (crow.noun, q->fuel, cc))) {
+        if (cc && (who ? crow.noun & CC_HIDDEN : CS_UNSEEN (crow.noun, q->fuel, cc))) {
             return 0;
         }
         sc = IS_SHUT_C (cc);
         in = cc && (crow.noun & CC_INNER) && (q->shut & IS_CLOSED);
-        if ((how & PR_LOOK) && (in || (q->shut & sc))) {
-            return 0;                           /* (A take's: a closed one on its way none, the character's rule) */
-        }
         if (in && (r = pry_one (who, h, 0, how)) != 1) {
             return r;
         }
@@ -930,6 +927,173 @@ unsigned char __fastcall__ s_den_pry (unsigned char who, unsigned n, unsigned ch
     }
     return 1;
 }
+
+/* ---- A closed container on a take's way or a put's (WORLD-MODEL.md's Ac5, the user's, 2026-11-28: DECISIONS.md 2589;
+** one7's "no take reaches through a closed compartment" before): THE ONE RULE, every actor's (things.c's take_from and
+** stow, the character's; wthings.c's den_got and put, an actor's; wtake.c's take rule asks it).  Compartment cc of thing
+** c (what a thing's taken from, or put in; a false bottom's, its holder's lid), closed, opened by actor who (0 the
+** character, else body bd) by the lid deed: unlocked first with its key if it's locked and the actor carries the key
+** that fits (its own lock, no test); never picked nor forced (their own deeds).  After the take or put, way_close closes
+** it again, its lock turned again if its key was (left as found).  Each part its own row's time and noise (lid, lidkey:
+** the lid deed's): an actor's spent (its ready), the character's on its handling's if it's done (things.c's took).
+** Refused, nothing done, no time (Ti1): locked with no key; a closed one further out on the way (one level opened, not
+** built yet: built/2026-11-28-one8.md).  The character's told by the lid deed's words, into the hub's text ("You unlock
+** the case with its key. You open the case." ... "You close the case. You lock the case with its key."; refused, "The
+** case is locked.", "The backpack is closed.") */
+unsigned way_t;                                 /* (The character's way's opening time, way_close's: the main RAM's) */
+#pragma code-name (push, "SW_lid_CODE")
+#pragma rodata-name (push, "SW_lid_RODATA")
+#pragma bss-name (push, "SW_lid_RODATA")
+
+void __fastcall__ put (const char* s);          /* (tlist.s's: the hub's text, the words put after what's there) */
+unsigned char __fastcall__ den_means (unsigned char ac);   /* (Part den_acts's: body bd's means for act row ac, B8) */
+unsigned char __fastcall__ in_shut (unsigned i);    /* (things.c's: thing i's compartment in what holds it closed) */
+extern unsigned took;
+extern unsigned char rs_st;
+extern char* tp;
+extern char* tpe;
+extern unsigned char put_bank;
+static unsigned wh;                             /* (The way's thing, its compartment, its actor: way_set's) */
+static unsigned char wc, wo;
+static char wwb[21];
+extern const char cnouns[NCN][CN_LEN];          /* (kinds.c's: the compartments' own names, the catalogue's bank's) */
+
+/* The way's thing c, its compartment and its actor (a: who in bits 0-3, cc in 4-7; the character's, a thing | WAY_ITS,
+** its own compartment in c, or a compartment | WAY_CC): wh, wc (a false bottom's, its holder's lid: 0), wo; a, the low
+** byte way_close's */
+static unsigned __fastcall__ way_set (unsigned c, unsigned a)
+{
+    if (a & WAY_ITS) {
+        a = icomp (a & 0x7FFF) << 4;
+    } else if (a & WAY_CC) {
+        a = (a & 15) << 4;
+    }
+    wh = c;
+    wo = a & 15;
+    if ((wc = a >> 4 & 15) != 0 && comp_of (item_at (c)->kind, wc) && (crow.noun & CC_INNER)) {
+        wc = 0;
+    }
+    return a & 0xFF;
+}
+
+/* Its lid deed w (0xFF none: its refusal sa told), and the character's words of it (the deed's, thing h's name): its time,
+** spent if an actor's */
+static unsigned __fastcall__ way_do (unsigned char w, unsigned char sa)
+{
+    unsigned h = wh;
+    unsigned char who = wo, k;
+
+    if (w != 0xFF) {
+        sa = s_lid_deed (who, h, wc, w);
+        if (who) {
+            spend (who, wk.tt);
+        }
+    }
+    if (!who) {
+        if (w == PA_CLOSE || w == PA_LOCK) {
+            put (" ");                          /* (After the handling's words) */
+        }
+        k = item_at (h)->kind;
+        wwb[0] = sa & 0x80 ? SAY_AT2 : SAY_AT;
+        wwb[1] = sa | 0x80;
+        wwb[2] = SAY_SEP;                       /* (Its name its obj: "The backpack is closed."; else its text: a
+                                                **   compartment's own, "the side pocket", else its kind's) */
+        if (wc && comp_of (k, wc) && *cnouns[crow.noun & CN_MASK]) {
+            memcpy (wwb + 2 + (sa == SA_SHUT), cnouns[crow.noun & CN_MASK], 15);
+        } else {
+            hub_map (KIND_BANK);
+            memcpy (wwb + 2 + (sa == SA_SHUT), CATALOGUE[k].name, 14);
+        }
+        wwb[18] = 0;
+        k = strlen (wwb);
+        wwb[k] = SAY_SEP;
+        wwb[k + 1] = sa == SA_SHUT ? 0 : SAY_SEP;
+        wwb[k + 2] = 0;
+        put (wwb);
+        if (w == PA_OPEN && wk.climb) {
+            put (".");                         /* (What lay on its lid slides off as it opens, told: T2) */
+            slide (h);
+        }
+        put (w == PA_OPEN ? ". " + wk.climb : w == PA_UNLOCK ? " " : "");   /* (Before the handling's words) */
+    }
+    hub_map (0);
+    return w != 0xFF ? (unsigned) wk.tt : 0;
+}
+
+/* The way opened (a: way_set's; | WAY_PLAN asked only): way_close's a (its low byte; in its high byte 1 opened, | 0x10
+** unlocked; 0 open already); WAY_NO refused */
+unsigned __fastcall__ s_way_open (unsigned c, unsigned a)
+{
+    unsigned b = way_set (c, a), h;
+    unsigned char r, m, pl = (a & (WAY_PLAN | WAY_ITS | WAY_CC)) == WAY_PLAN;
+
+    r = s_lid_deed (wo, c, wc, PA_OPEN | LD_PLAN);
+    m = r >= SA_OPEN && r <= SA_UNSTOPPER;
+    if (r == SA_LOCKED && s_lid_deed (wo, c, wc, PA_UNLOCK | LD_PLAN) == SA_UNLOCK) {
+        m = 0x11;
+    }
+    if (m && wo && !den_means (m & 0x10 ? AC_LIDKEY : AC_LID)) {
+        return WAY_NO;                          /* (No means for its lid: a beast's mouth opens none, B8) */
+    }
+    way_set (c, a);
+    for (h = c; item_at (h)->where == IW_ITEM; h = item_at (h)->x) {
+        if (in_shut (h)) {
+            r = SA_SHUT;                        /* (One further out closed: refused, not built yet) */
+            wh = item_at (h)->x;
+            break;
+        }
+    }
+    if (r == SA_SHUT || (r == SA_LOCKED && !m)) {
+        if (!pl) {
+            way_do (0xFF, r);                   /* ("The case is locked."; "The backpack is closed.") */
+        }
+        return WAY_NO;
+    }
+    way_t = 0;
+    if (!pl) {
+        if (m & 0x10) {
+            way_t = way_do (PA_UNLOCK, 0);
+            way_set (c, a);
+        }
+        if (m) {
+            way_t += way_do (PA_OPEN, 0);
+        }
+    }
+    return b | (unsigned) m << 8;
+}
+
+/* The way closed again after (a: way_open's; | WAY_DONE the character's handling done), its lock turned again with its
+** key.  The character's: done, the way's time both ways on its handling's; not, a step of the reach begun first, no
+** words (its own, its handling asked again) */
+void __fastcall__ s_way_close (unsigned c, unsigned a)
+{
+    unsigned t = 0;
+
+    if (a != WAY_NO && (a & 0x100)) {
+        way_set (c, a & 0xFF);
+        t = way_do (PA_CLOSE, 0);
+        if (a & 0x1000) {
+            way_set (c, a & 0xFF);
+            t += way_do (PA_LOCK, 0);
+        }
+    }
+    if (!(a & 15)) {
+        if (a & WAY_DONE) {
+            took += way_t + t;
+        } else if (rs_st) {
+            put_bank = UI_BANK;                 /* (The text begun again: things.c's text_new) */
+            hub_map (UI_BANK);
+            tp = UIREC->things_text;
+            tpe = tp + sizeof UIREC->things_text - 1;
+            *tp = 0;
+        }
+    }
+    hub_map (0);
+}
+
+#pragma bss-name (pop)
+#pragma code-name (pop)
+#pragma rodata-name (pop)
 
 #define WSLOT           (HUB->slot[SLOT_WORLD])
 /* The character robbed by body bd (its intent, I_ROB: part den_bodies's; a robber's, kinds.txt's ways r, the character

@@ -40,10 +40,13 @@ unsigned char __fastcall__ throw_at (const char* name);    /* (Part hub_attach's
 extern unsigned tk_x, tk_y;
 unsigned char __fastcall__ den_things (const struct msg* m);   /* (Part den_errands's: wthings.c, a denizen's things by the
                                                 **   character's rules, the act table's rows) */
-unsigned __fastcall__ den_room (unsigned n);    /* (Part den_acts's: room on it, its hands full: its purse, its pack) */
+unsigned __fastcall__ den_room (unsigned n, unsigned did);   /* (Part den_acts's: room on actor did, its hands full: its purse, its pack) */
+unsigned char __fastcall__ den_means (unsigned char ac);   /* (Part den_acts's: body bd's means for act row ac, B8) */
+unsigned char __fastcall__ s_takes (unsigned n, const struct actor* a);
 unsigned char __fastcall__ den_got (unsigned i, unsigned char tell);
 unsigned __fastcall__ den_tt (unsigned i);      /* (Part den_acts's: a taking's time) */   /* (Part den_acts's: a thing taken, its time, carried, told) */
 unsigned char __fastcall__ icomp (unsigned i);  /* (things.c's: thing i's compartment in what holds it, crow its row) */
+unsigned char __fastcall__ in_shut (unsigned i);
 extern struct comp crow;
 unsigned char __fastcall__ ln_seen (unsigned char sn, unsigned x, unsigned y, unsigned tx, unsigned ty,
     unsigned char mode);                        /* (line.s's: the line's, this part's own) */
@@ -52,35 +55,8 @@ unsigned char __fastcall__ ln_seen (unsigned char sn, unsigned x, unsigned y, un
                                                 **   one without hands, in its mouth, 3 lb: HOUSE.md's fetching) */
 #define FETCH_MOUTH     12
 
-/* Thing n actor a's own (a copy, or bd), held (filed at its lair's home, as its things are: items.h's IW_DEN) */
-static void __fastcall__ hold (unsigned n, const struct actor* a)
-{
-    struct item* p = item_at (n);
-
-    p->where = IW_DEN;
-    p->sn = a->hsn;
-    p->x = a->hx;
-    p->y = a->hy;
-    p->owner = a->did;
-    p->hide = a->did >> 8;
-    p->flags = (p->flags & ~(I_WORN | I_HIDDEN | I_TENDED)) | I_HELD;
-    hub_map (0);
-}
-
-/* What actor did holds, counted (its hands) */
-static unsigned char __fastcall__ in_hands (unsigned did)
-{
-    unsigned c = 0;
-    unsigned char k = 0;
-
-    while (did && (c = items (c, IN_DEN, 0)) != 0) {
-        if (ip->owner == (unsigned char) did && ip->hide == did >> 8 && (ip->flags & I_HELD)) {
-            ++k;
-        }
-    }
-    hub_map (0);
-    return k;
-}
+unsigned char __fastcall__ den_hands (unsigned did);  /* (Part den_acts's: what actor did holds, counted, t_about's) */
+#define in_hands(did)   den_hands (did)
 
 /* Told as it's seen (its square in the character's sight: the limbs' news, its kind's) */
 static void __fastcall__ news (unsigned w)
@@ -176,16 +152,17 @@ static void __fastcall__ rest (const struct msg* m)
 ** tests, its pack and hands after): thing n taken up by body bd: lying on a square (or on what lies there) its own or
 ** beside it, IR_NOT_HERE else; a portal's part, IR_FIXED; fixed where it stands (a theme's altar), IR_NO; and a
 ** denizen's own: more than it lifts (in its hands, a folk's, 50 lb; in its mouth, 3 lb: HOUSE.md's), IR_HEAVY; its
-** hands full (two things held), IR_FULL; in a thing, reached into by its compartments' rules (den_pry's PR_LOOK: a hidden one
+** hands full (two things held), IR_FULL; in a thing, reached into by its compartments' rules (Ac5's way, wfight.c's way_open: a hidden one
 ** the character hasn't found none of its, a closed one not: IR_NOT_HERE, one it can't get to; the user's, 2026-11-17);
 ** else IR_OK.  The square it lies on in tk_x, tk_y */
 unsigned tk_x, tk_y;
 unsigned char __fastcall__ s_take_rule (unsigned n)
 {
     struct item* p;
-    unsigned c, w;
+    unsigned c;
     unsigned char k, h;
 
+    h = item_at (n)->where == IW_ITEM ? item_at (item_at (n)->x)->kind : 0;   /* (What it's in: a body's, a worn kind stripped) */
     for (c = n; (p = item_at (c))->where == IW_ITEM; c = p->x) {
     }
     tk_x = p->x;
@@ -198,18 +175,27 @@ unsigned char __fastcall__ s_take_rule (unsigned n)
         k = IR_FIXED;
     } else if (hub_map (KIND_BANK), CATALOGUE[k].keeps & KF_FIXED) {
         k = IR_NO;
-    } else {
-        w = weight_of (n);
-        h = bd.body == BD_TWO;                  /* (Hands: folk's; else its mouth) */
-        if (w > (h ? FETCH_HANDS : FETCH_MOUTH)) {
-            k = IR_HEAVY;
-        } else {
-            k = in_hands (bd.did) >= (h ? 2 : 1) && !den_room (n) ? IR_FULL : item_at (n)->where != IW_ITEM ||
-                den_pry (bk + 1, n, PR_LOOK) ? IR_OK : IR_NOT_HERE;
-        }
+    } else if ((h == KI_BODY || h == KI_BONES) && (CATALOGUE[k].flags & K_WEAR) && !den_means (AC_STRIP)) {
+        k = IR_HEAVY;                           /* (A worn kind stripped from a body: the strip row's hands, B8's) */
+    } else if ((k = s_takes (n, &bd)) == IR_OK && item_at (n)->where == IW_ITEM &&
+        in_shut (n) && way_open (item_at (n)->x, bk + 1 | icomp (n) << 4 | WAY_PLAN) == WAY_NO) {
+        k = IR_NOT_HERE;                        /* (In one locked, its key not carried, or hidden: no way to it, Ac5's,
+                                                **   wfight.c's way_open; a closed one opened on the way, den_got's) */
     }
     hub_map (0);
     return k;
+}
+
+/* Whether actor a (a copy, or bd) takes thing n into its hands, or onto it (the receiver's take rule, every taking's, a
+** thing taken up, handed over, a gift's: one-path.md's step 4, one8's, 2026-11-28; wthings.c's hand its copy before,
+** a gift none): more than it lifts (in its hands, a folk's, 50 lb; in its mouth, 3 lb: HOUSE.md's), IR_HEAVY; its hands
+** full (two things held; a mouth one) and no room on it (its purse for coins, its pack), IR_FULL; else IR_OK */
+unsigned char __fastcall__ s_takes (unsigned n, const struct actor* a)
+{
+    unsigned char h = a->body == BD_TWO;
+
+    return weight_of (n) > (h ? FETCH_HANDS : FETCH_MOUTH) ? IR_HEAVY : in_hands (a->did) >= (h ? 2 : 1) &&
+        !den_room (n, a->did) ? IR_FULL : IR_OK;
 }
 
 /* ---- Only what it's found (the user's, 2026-11-17) */

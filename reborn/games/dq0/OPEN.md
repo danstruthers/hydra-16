@@ -127,10 +127,23 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   the next command: dq0w.c's s_door_work, worked before rs_for; step 4's, the tool's reach every actor's, B5), and a
   scene of a robber's picking broken off by a blow (no blow at an actor but the character's, which comes round in
   shock: step 8's actor against actor).
-  **Next: step 4, things** (one-path.md 4.2): hold, stow, put, take out, wear, take
-  off, hand, give and drop as one verb set over tprim, and the hands free an act row wants (one, two). Guard:
-  dq0thingact, dq0dentakein, dq0denerrands, dq0robheld, dq0wornkit, dq0strip, dq0kit, dq0parlid2, dq0parthing, and a
-  new dq0giveact.
+  **Step 4, things: the rules done, the handlers not merged** (one8, built/2026-11-28-one8.md). Each things rule is
+  written once, by who: the receiver's take rule (wtake.c's takes) every taking's and every handing's, the character's
+  gift's too (refused to full hands, the giver's still; food one eaten at once, the rest by the rule); worn places and
+  their room every actor's (part worn's worn_at, a denizen's place in its record's size); the act table's hands read
+  for every errand (den_means: a beast's mouth carries, it doesn't put, wear, drag or strip); a hold every actor's
+  (FE_HOLD); a closed container opened on a take's or put's way and closed after, every actor's (WORLD-MODEL.md's Ac5,
+  the user's, 2026-11-28: wfight.c's way_open and way_close; one level so far, a closed one further out refused); a refused
+  errand costs nothing. A tool got out is spent with its work, every actor's (dq0pardoor's forcing gone). dq0giveact;
+  10 parityknown.txt entries gone, give's three re-stepped to 9 (the gift's sway, the minds' contest). Left: the
+  character's handlers (the catalogue code's) and an actor's (wthings.c's) are still two adapters round the shared
+  rules (the catalogue's bank is full: the merge moves the character's handlers into parts; dq0w.ovl given a 35th
+  bank, its banks 113 the least);
+  a drop's time every actor's (no drop row); FE_GIVE's at-the-feet when the character's hands are full; a fumble
+  engaged and a reach broken off for an actor (step 8's zones, the slot's).
+  **Next: step 5, lights** (one-path.md 4.2): one light verb, the kindle and douse rows read by both, the 3-step
+  special gone; the character's light time. Guard: dq0light, dq0relight, dq0newlight, dq0nolight, dq0lightden,
+  dq0litclimb, dq0torchwords, dq0answer, and a new dq0lightact.
 - **Ti4: closed** (one1): at the turns pace a turn of the character's long task is held while something told is
   quiet less than a quarter second or a line's keys come (dq0w.c's turn_held), so a line typed during a long task is
   taken at the turn after what it was typed at, whatever the CPU's timing. dq0locktask holds it (dq0antidote's game,
@@ -154,7 +167,9 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   dispatch, which routes portals alone: dig_spell is the dig's core already, its begin and way through to be told by
   act_noise (who, ...) for every actor; wbuild.c's tail a spend and the one refusal rule. The tool got out first (the
   character's, rs_for) is the hands' rule, step 4's. one7 built the lids, not the dig deed (its context: left for
-  step 4 with the tools' reach, as one6's section 7 plans it). The roof's falling rock tests and hurts only the
+  step 4 with the tools' reach, as one6's section 7 plans it). one8 built the tools' reach for the doors (a tool got
+  out spent with its work, every actor's) and the act table's hands for every errand (den_means, ready for B8's claws),
+  not the dig deed (its context and the banks' room: built/2026-11-28-one8.md, section 9); OP3's entries stay. The roof's falling rock tests and hurts only the
   character (P2, B4). Blows and faction fights need step 8: the referees open to actor against actor, strike(att, def),
   and a target field in the minds (par2's report section 5). B8 (2026-11-27) settles the claws entries in
   parityknown.txt: a burrower's claws stand in for the dig row's hands and tool, and the act table's hands column, once
