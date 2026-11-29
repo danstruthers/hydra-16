@@ -36,6 +36,10 @@ signed char __fastcall__ dig_spell (unsigned char who);  /* (Part dig_spell's, d
 #define DIG_LOOK        0xFF                    /*   DIG_LOOK, a wall looked at, the character's: wall_look) */
 #define DS_ROOF         0x7F                    /* (dig_spell's: poor rock come down on a spell gone badly, */
 #define DS_CANT         (-128)                  /*   nothing it has bites into it) */
+/* The act row a spell of digging's end is told by, every actor's (the dig deed, one10's: act_noise by who, the
+** one rule): a hidden door dug into (dig_spell's found, 0x10), digfound's; through (its half-feet all dug), dug's; poor
+** rock come down, roof's; else dig's.  Begun, digbegin's (its first spell's time too) */
+#define DIG_ROW(g, f, thru) ((f) & 0x10 ? AC_DIGFOUND : (thru) ? AC_DUG : (g) == DS_ROOF ? AC_ROOF : AC_DIG)
 extern unsigned wear_did;                       /* (things.c's wear: the thing worn an actor's, its did; 0 the
                                                 **   character's) */
 void __fastcall__ wear (const char* key, unsigned char by);  /* (Part look_more's: things.c) A tool worn by a spell of work */

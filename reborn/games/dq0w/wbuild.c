@@ -40,6 +40,7 @@ extern char* tpe;
 extern unsigned char put_bank;
 unsigned char __fastcall__ dig_kept (unsigned char begin);   /* (Part game_files's: a record looked up, rec's) */
 extern struct change rec;                       /* (store.c's) */
+unsigned char __fastcall__ den_means (unsigned char ac);   /* (Part den_acts's: body bd's means for act row ac, B8) */
 
 #pragma code-name (push, "SW_build_CODE")
 #pragma rodata-name (push, "SW_build_RODATA")
@@ -124,8 +125,10 @@ unsigned char s_build (void)
         }
     }
     sa = SA_BUILD_HAMMER;
-    if (!rd && !tool_of (who, KI_HAMMER, 1)) {
-        goto said;                              /* (No hammer: every actor's tools its own things, wport.c's rule) */
+    if (!rd && (!tool_of (who, KI_HAMMER, 1) || (who && !den_means (what == BD_HANG ? AC_HANG : AC_WALLUP)))) {
+        goto said;                              /* (No hammer: every actor's tools its own things, wport.c's rule; no
+                                                **   hands for it, the act table's, a beast's hammer in its mouth: B8,
+                                                **   one10's) */
     }
     if (what == BD_WALL) {
         rec.sn = sn;                            /* (Its stones: the spoil of its own digging, a dug square's record) */
@@ -177,7 +180,8 @@ unsigned char s_build (void)
         } else {
             den_told (DE_NOISE, aq.r.loud, x, y);   /* (Gone badly: heard, not told as done) */
         }
-        bd.ready += tt;
+        spend (who, tt);                        /* (Its time, every actor's: the character's its wait, the world's,
+                                                **   ans_plan's, below) */
         ++HUB->den_seq;
         return ok;
     }
@@ -187,12 +191,8 @@ unsigned char s_build (void)
     ok = IR_OK;                                 /* (Done, or its time spent: the UI's wait either way) */
 said:
     if (iq.to & TO_DEN) {
-        if (!rd) {
-            act_get (aq, AC_HANG);              /* (An actor refused: it gives it up a while, half a spell, as a dig
-                                                **   nothing bites into: its mind's to choose again) */
-            bd.ready += aq.r.time / 2;
-        }
-        return IR_NO;
+        return IR_NO;                           /* (Refused, no time, every actor's (Ti1): an actor's half a spell
+                                                **   before, one10's) */
     }
     put_bank = UI_BANK;                         /* (The things' words) */
     hub_map (UI_BANK);
