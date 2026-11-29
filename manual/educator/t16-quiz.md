@@ -1,10 +1,10 @@
 # Topic 16. A Bank of Questions
 
-Seventy short-answer questions, in seven sets of ten, with answers and marks. Each of the first six sets goes with
-a stretch of the course, and runs from recall (the first few) to explanation (the last few). Set 7 runs through the
-whole course: each of its questions shows what the Hydra printed, and asks what it means. Use them as a starter, an
-exit ticket, a homework or a test. Topic 7 says how they fit, and Topic 2 gives each course shape its own paper, by
-question number. "2.4" means Set 2, question 4.
+This topic has seventy short-answer questions, in seven sets of ten, with answers and marks. Each of the first six
+sets goes with a stretch of the course. Its first few questions test recall, and its last few ask for an
+explanation. Set 7 runs through the whole course. Each of its questions shows what the Hydra printed, and asks what
+it means. Use the questions as a starter, an exit ticket, a homework or a test. Topic 7 says how they fit, and
+Topic 2 gives each course shape its own paper, by question number. "2.4" means Set 2, question 4.
 
 ## How to mark them
 
@@ -13,14 +13,16 @@ the same understanding is right, in the student's own words.
 
 * **One mark a point.** Most questions have a mark for each thing they ask, so a two-part question has two marks.
   The answer says which part earns which.
-* **Three-mark "why" questions** are marked on Topic 7's scale: 3 for right with the reason in the student's own
-  words, 2 for right without the reason, 1 for the right idea with a mistake, and 0 for nothing that shows the
-  idea. They're marked "on the scale" below.
+* **Three-mark "why" questions** are marked on Topic 7's scale, and they say "on the scale" below. The scale is:
+  - 3 for a right answer, with the reason in the student's own words;
+  - 2 for a right answer without the reason;
+  - 1 for the right idea with a mistake;
+  - 0 for nothing that shows the idea.
 * **Time.** Allow about two minutes for every three marks. Each of Sets 1 to 6 takes about 15 minutes, and a paper
-  of 40 marks about half an hour.
+  of 40 marks takes about half an hour.
 
-The table at the end of this topic tags every question: the lab or chapter it needs, its Passport skill, its kind,
-and the shapes that teach it and use it.
+The table at the end of this topic tags every question. It gives the lab or chapter the question needs, its
+Passport skill, its kind, and the shapes that teach it and use it.
 
 ## Set 1. The machine (Chapters 1 and 7; Labs 1 and 4)
 
@@ -31,11 +33,11 @@ and the shapes that teach it and use it.
 | 3 | Write 255 in hex, and $10 in decimal. | 2 | $FF (1). 16 (1). Accept FF or 0xFF. "10" for the second is the commonest mistake, and gets nothing. |
 | 4 | What's the difference between RAM and ROM? | 2 | RAM can be written, and forgets when the power goes off (1). ROM keeps its contents, and a program can't change it (1). A student who adds that the Hydra's ROMs are flash, which a programmer can rewrite (section 1.2), is right too. |
 | 5 | How many tasks can the Hydra run at once, and how much memory of its own does each have? | 2 | Sixteen (1). 32K each, plus RAM banks from the memory cards (1). 32K alone gets the mark. |
-| 6 | What is the bus? | 2 | The paths that join the processor to memory and to the other chips (1). They carry addresses, data and control signals: any two of the three for the second mark (1). |
+| 6 | What is the bus? | 2 | The paths that join the processor to memory and to the other chips (1). They carry addresses, data and control signals. Any two of the three earn the second mark (1). |
 | 7 | The 65C02 can address 64K. How does the Hydra give it megabytes? | 3 | On the scale. Parts of the 64K are windows onto bigger memories, and a register chooses which piece, or bank, shows through each. "It uses banks", with no register, is a 2. "It switches memory somehow" is a 1. |
 | 8 | What is the kernel, and where is it kept? | 2 | The heart of HydraOS, which runs the other programs and shares the machine between them (1). In the kernel ROM, U6 (1). "In ROM" gets the mark. |
-| 9 | What does the first program, `init`, do? | 2 | It sets the system up: the console, the RAM disks or the namespace, any one of them (1). Then it becomes the shell (1). The kernel starts `init` again if that shell ends, and for each new window, but that isn't needed for the marks. |
-| 10 | What stops one task from spoiling another's memory? | 3 | On the scale. The T register chooses which 32K of the task RAM the processor sees, so no ordinary address in one task reaches another task's RAM. The kernel changes T at each switch, and HydraOS's own programs never write it. "Each task has its own memory" is a 2. A student who adds that nothing in the hardware stops a program writing T at $FFF0 on purpose has gone beyond the course: that's a 3, and Topic 17 says more. |
+| 9 | What does the first program, `init`, do? | 2 | It sets the system up, such as the console, the RAM disks or the namespace. Naming any one of them earns the mark (1). Then it becomes the shell (1). The kernel starts `init` again if that shell ends, and for each new window, but that isn't needed for the marks. |
+| 10 | What stops one task from spoiling another's memory? | 3 | On the scale. The T register chooses which 32K of the task RAM the processor sees, so no ordinary address in one task reaches another task's RAM. The kernel changes T at each switch, and HydraOS's own programs never write it. "Each task has its own memory" is a 2. Some students add that nothing in the hardware stops a program writing T at $FFF0 on purpose. That goes beyond the course, and it's a 3. Topic 17 says more. |
 
 The set has 21 marks.
 
@@ -63,13 +65,13 @@ The set has 22 marks.
 | 1 | What is a driver? | 2 | A program that looks after a device (1), and offers it to other programs as files (1). |
 | 2 | What are the two things you can do with a control file? | 2 | Read it, to see the device's settings (1). Write a line to it, to give the device a command (1). |
 | 3 | What does `invalid argument` mean, from a device? | 1 | The driver didn't understand the command, or a number was out of range. Either half gets the mark. |
-| 4 | Name the Hydra's three kinds of disk. Which keeps its files when the power is off? | 3 | SD cards, RAM disks and the ROM disk: 2 for all three, or 1 for two. The SD cards (1). A student who adds the ROM disk, which keeps its files and can't be changed, is right too. |
+| 4 | Name the Hydra's three kinds of disk. Which keeps its files when the power is off? | 3 | SD cards, RAM disks and the ROM disk. Give 2 for all three, or 1 for two. The SD cards (1). A student who adds the ROM disk, which keeps its files and can't be changed, is right too. |
 | 5 | What's a block? What's HydraFS? | 2 | 512 bytes, the unit a disk is read and written in (1). The Hydra's file system, its way of arranging files on a disk (1). |
 | 6 | What note is number 60? How much higher is note 72? | 2 | Middle C (1). An octave, or twelve semitones (1). |
 | 7 | In MML, what do `o4`, `l8` and `r` mean? | 3 | Octave 4 (1). Notes are eighth notes unless they say otherwise (1). A rest (1). |
 | 8 | On the Vera X's bitmap, where is the dot (0, 0)? Which way does *y* go? | 2 | The top left (1). Down (1). |
 | 9 | Why does an LED on a pin need a resistor, and why is it wired from +5 V to the pin? | 3 | To limit the current (1). A pin can take in more current than it can give out (1), so the LED is wired to light when the pin is 0 (1). |
-| 10 | "On the Hydra, everything is a file." What does that buy? | 3 | On the scale. One set of commands, and every language's file words, reach everything: disks, devices, even the tasks. There's nothing new to learn for each device. "You can use `cat` on devices" is a 2. |
+| 10 | "On the Hydra, everything is a file." What does that buy? | 3 | On the scale. One set of commands, and every language's file words, reach everything, including disks, devices and even the tasks. There's nothing new to learn for each device. "You can use `cat` on devices" is a 2. |
 
 The set has 23 marks.
 
@@ -86,10 +88,10 @@ pairs, and each pair has 4 marks.
 | 4 | What do `dup`, `swap` and `drop` do? | 3 | Copy the top of the stack (1). Exchange the top two (1). Throw the top away (1). |
 | 5 | In hylang, what's the value of `(* 2 (+ 3 4))`? | 1 | 14. |
 | 6 | In hylang, what's the difference between `{+ 1 2}` and `(+ 1 2)`? | 3 | The first is a list, left as it is (1). The second is a call, which is worked out (1), to 3 (1). |
-| 7 | In HyBASIC, what does `A = A + 1` mean? | 2 | Work out `A + 1` (1), and put the answer back in `A` (1). "Add one to `A`" gets both. "A equals A plus one", read as algebra, gets nothing: that's the point of the question. |
+| 7 | In HyBASIC, what does `A = A + 1` mean? | 2 | Work out `A + 1` (1), and put the answer back in `A` (1). "Add one to `A`" gets both. "A equals A plus one", read as algebra, gets nothing. That's the point of the question. |
 | 8 | What's the difference between a `FOR` loop and a `DO` loop? | 2 | `FOR` counts a known number of times (1). `DO` goes on while, or until, a test is true (1). |
-| 9 | A variable, a loop and a decision: write one line of each, in any one of the three languages. | 3 | One mark for each line that would really run. For example, in HyBASIC: `N = 5`; `FOR I = 1 TO 10 : PRINT I : NEXT`; `IF N > 3 THEN PRINT "big"`. |
-| 10 | HyForth counts to ten thousand more than ten times faster than HyBASIC. Why, and what does it cost? | 3 | On the scale. HyForth's numbers are 16-bit cells, which the 65C02 adds in a few instructions. HyBASIC's numbers can be any size, or fractions, so every sum has to check what it has (section 25.6). The cost: no big numbers or fractions without extra work. A 3 needs both the reason and the cost. |
+| 9 | A variable, a loop and a decision: write one line of each, in any one of the three languages. | 3 | One mark for each line that would really run. For example, in HyBASIC, `N = 5`, then `FOR I = 1 TO 10 : PRINT I : NEXT`, then `IF N > 3 THEN PRINT "big"`. |
+| 10 | HyForth counts to ten thousand more than ten times faster than HyBASIC. Why, and what does it cost? | 3 | On the scale. HyForth's numbers are 16-bit cells, which the 65C02 adds in a few instructions. HyBASIC's numbers can be any size, or fractions, so every sum has to check what it has (section 25.6). The cost is that HyForth has no big numbers or fractions without extra work. A 3 needs both the reason and the cost. |
 
 The set has 22 marks.
 
@@ -114,15 +116,15 @@ The set has 21 marks.
 
 | | Question | Marks | Answer, and how to mark it |
 |---|---|---|---|
-| 1 | Name three safety rules for soldering. | 3 | Any three, one mark each: glasses on; the iron in its stand; don't breathe the fumes; no food or drink; wash your hands; the power unplugged before touching the board. |
+| 1 | Name three safety rules for soldering. | 3 | Any three, one mark each. Wear glasses. Keep the iron in its stand. Don't breathe the fumes. No food or drink. Wash your hands. Unplug the power before touching the board. |
 | 2 | What do you do for a burn? | 2 | Cool running water, at once, for at least ten minutes (1). Tell an adult (1). |
-| 3 | A resistor's bands are brown, black, orange. What's its value? | 1 | 10 kΩ: 1, 0, and three zeros. 10,000 ohms gets the mark. |
-| 4 | A capacitor is marked 104. What's its value? | 1 | 100 nF: 10, and four zeros, in picofarads. 0.1 µF or 100,000 pF gets the mark. |
+| 3 | A resistor's bands are brown, black, orange. What's its value? | 1 | 10 kΩ, from 1, 0, and three zeros. 10,000 ohms gets the mark. |
+| 4 | A capacitor is marked 104. What's its value? | 1 | 100 nF, from 10 and four zeros, in picofarads. 0.1 µF or 100,000 pF gets the mark. |
 | 5 | Which parts must go in the right way round? | 3 | Electrolytic capacitors (1). Chips and their sockets (1). One more of resistor networks, the reset chip and LEDs (1). |
 | 6 | What does a good solder joint look like? | 2 | A small, shiny cone (1) that has flowed onto both the pad and the lead (1). |
 | 7 | Why is the power tested before any chip goes in? | 2 | A power fault found then harms nothing (1). With the chips in, it could destroy them (1). |
 | 8 | What are the terminal's settings for a Hydra? | 3 | 9600 baud (1). 8 data bits, no parity, 1 stop bit (1). Flow control XON/XOFF (1). |
-| 9 | The power light is on, and nothing appears on the terminal. Name the first three things to check. | 3 | One mark each: the port and the speed; the cable, which must be RS-232, not TTL, and not null-modem; press reset. The jumpers and the chips come next, and earn a mark only in place of one of these. |
+| 9 | The power light is on, and nothing appears on the terminal. Name the first three things to check. | 3 | One mark each. Check the port and the speed. Check the cable, which must be RS-232, not TTL, and not null-modem. Press reset. The jumpers and the chips come next, and earn a mark only in place of one of these. |
 | 10 | Why change only one thing at a time when finding a fault? | 3 | On the scale. So that you know which change made the difference. Change two things, and whatever happens, you've learned nothing. "Because the manual says so" is a 0. |
 
 The set has 23 marks.
@@ -131,11 +133,11 @@ The set has 23 marks.
 
 Every lesson, students read what the Hydra says back to them. These questions test that skill. Each one shows a
 real transcript, the Hydra's own output, and asks what it means or what happened. Each goes with a lab, so choose
-the ones your students have done: the table at the end of this topic says which.
+the ones your students have done. The table at the end of this topic says which lab each needs.
 
 To make a paper, copy each question with its transcript, and leave out the answer. Questions 7, 8 and 9 are one for
-each language: a student answers the ones for the languages they learned. The set has 29 marks, 26 for a student of
-two languages, and 23 for a student of one.
+each language, and a student answers the ones for the languages they learned. The set has 29 marks. That's 26 for a
+student of two languages, and 23 for a student of one.
 
 **1.** A student typed three lines, and the Hydra answered each one. What went wrong in each line? *(3 marks)*
 
@@ -173,8 +175,8 @@ task  state   parent     cpu group  name
 
 *Answer.* Task 1, `forth` (1). Task 2, and `kill 2` stops it (1). Both halves are needed for the mark.
 <kbd>CTRL</kbd>-<kbd>C</kbd> goes only to the group of the window you're typing in, which is the shell's group, 1.
-`sleep` was started with `&`, so it has a group of its own, 2 (1). "Because it's in the background" gets the mark
-(section 7.5).
+`sleep` was started with `&`, so it has a group of its own, 2 (1). "Because it's in the background" gets the mark.
+Section 7.5 explains groups.
 
 **3.** A group has just built its Hydra, with three RAM modules on its memory cards. When they switched it on, it
 printed this, and then they typed `free`. Did the power-on self test find a fault? How many RAM modules did the
@@ -212,10 +214,11 @@ ram     256 KB a task (2 modules)
 shared  1024 KB, 512 KB in segments (1), 512 KB free
 ```
 
-*Answer.* No fault: it says `POST ok`, and every number on the `POST` and `RAM` lines is 0 (1). Two modules, from
-`RAM modules: 02` or from `free` (1). So one module isn't being found. Check that every module has its own number on
-its card's jumpers, and that every card is pushed fully home (section 4.7). Any one check gets the mark (1). A
-student who hasn't built a Hydra gets it for saying that one module isn't working or isn't plugged in.
+*Answer.* There's no fault. It says `POST ok`, and every number on the `POST` and `RAM` lines is 0 (1). It found
+two modules, as `RAM modules: 02` and `free` both show (1). So one module isn't being found. Check that every
+module has its own number on its card's jumpers, and that every card is pushed fully home (section 4.7). Any one
+check gets the mark (1). A student who hasn't built a Hydra gets it for saying that one module isn't working or
+isn't plugged in.
 
 **4.** A student wanted a file with two lines in it, `one` and `two`. What went wrong, and what should they have
 typed? *(2 marks)*
@@ -255,7 +258,7 @@ ca2 in
 
 *Answer.* The pins' driver refused both, and `echo` only reported that its write had failed (1). The driver doesn't
 know a command `fly`, and a pin can only be set to 0 or 1, so 9 is out of range. Both reasons are needed for the
-mark (1). Pin 2 is an output, and it's on: its line says `2 out 1` (1). Sections 12.5 and 17.2 have more.
+mark (1). Pin 2 is an output, and it's on, because its line says `2 out 1` (1). Sections 12.5 and 17.2 have more.
 
 **6.** A student made a tiny file on the SD card, and looked at the free space before and after. How long is the
 file? How much less free space is there on the card? Why aren't the two the same? *(3 marks)*
@@ -278,9 +281,9 @@ r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
 
-*Answer.* Two bytes, the `x` and the end of the line (1). 4 KB less: 14532 KB before, and 14528 KB after (1). A
-disk gives space to a file a cluster at a time, and a cluster on a card is 4K (section 14.5). "The disk gives out
-space in whole pieces" gets the mark (1).
+*Answer.* Two bytes, the `x` and the end of the line (1). There's 4 KB less, with 14532 KB before and 14528 KB
+after (1). A disk gives space to a file a cluster at a time, and a cluster on a card is 4K (section 14.5). "The
+disk gives out space in whole pieces" gets the mark (1).
 
 **7.** *HyForth.* What does `<3>` mean? What did `*` do? Why did the last line say `stack underflow`? *(3 marks)*
 
@@ -334,8 +337,8 @@ line 50: syntax error
 ```
 
 *Answer.* Line 50 has `PRNT`, a mistyped `PRINT`, which HyBASIC doesn't understand (1). The student typed line 50
-again: a line with the same number replaces the old one (1). `T = T + I` adds each `I` to the total in turn, and
-1 + 2 + 3 + 4 is 10 (1).
+again, and a line with the same number replaces the old one (1). `T = T + I` adds each `I` to the total in turn,
+and 1 + 2 + 3 + 4 is 10 (1).
 
 **10.** *Machine language.* A student loaded `stars` into the debugger, with its labels, and listed its first nine
 instructions. Which instruction jumps back, and to which one? What value of `row` ends the loop, and so how many
@@ -364,17 +367,20 @@ db> d main 9
 ```
 
 *Answer.* `bne main+4` jumps back to `lda row`, at 0834 (1). The loop ends when `row` is 6, from `cmp #$06`. `row`
-starts at 1, so `line` is called five times, for rows 1 to 5 (1). Three bytes, `20 42 08`: the next instruction
-starts three bytes on, at 0839 (1).
+starts at 1, so `line` is called five times, for rows 1 to 5 (1). `jsr line` is three bytes, `20 42 08`, because
+the next instruction starts three bytes on, at 0839 (1).
 
 ## The questions by tag
 
-**Needs** is the lab, unit or chapter section a student must have done. **Kind** is recall, reading a transcript
-(saying what something the Hydra shows means), predicting (saying what a line will do), explaining, or writing.
-**Taught in** is the shapes whose plans teach what the question needs. "By language" means only for students who
-learned that language. Shape E isn't in that column, because its routes between them reach every lab. **Papers** is
-the shapes whose papers in Topic 2 use the question: "C0" is Shape C's start-of-course check, "C1" its first paper,
-and "D2" Shape D's second.
+The table's columns are these.
+
+- **Needs** is the lab, unit or chapter section a student must have done.
+- **Kind** is recall, reading a transcript, predicting, explaining, or writing. Reading a transcript means saying
+  what something the Hydra shows means. Predicting means saying what a line will do.
+- **Taught in** is the shapes whose plans teach what the question needs. "By language" means only for students who
+  learned that language. Shape E isn't in that column, because its routes between them reach every lab.
+- **Papers** is the shapes whose papers in Topic 2 use the question. "C0" is Shape C's start-of-course check, "C1"
+  its first paper, and "D2" Shape D's second.
 
 | Q | Needs | Passport | Kind | Marks | Taught in | Papers |
 |---|---|---|---|---|---|---|

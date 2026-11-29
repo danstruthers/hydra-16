@@ -6,11 +6,11 @@
 
 | Part | Reference | Its job |
 |---|---|---|
-| The processor | U1 | Follows the instructions: everything else serves it |
+| The processor | U1 | Follows the instructions. Everything else serves it |
 | The crystal | Y1 | The steady beat that the Hydra's clocks are made from |
 | The task RAM | U7 | 32K of memory for each of the sixteen tasks |
 | The kernel ROM | U6 | Holds the kernel, the heart of HydraOS |
-| The VIA | U2 | Timers (one makes the tick), the SPI bus, and the I/O header's pins |
+| The VIA | U2 | The timers, one of which makes the tick; the SPI bus; and the I/O header's pins |
 | The serial chip | U3 | Sends and receives characters, a bit at a time, for the terminal |
 | The sound chip | U38 | The YM2151: eight voices of music |
 | The socket for the Vera X | J12 (slot 0) | Where the video card connects |
@@ -29,8 +29,8 @@
 | 128 | 1000 0000 | $80 |
 
 **3. The Hydra's check.** The guesses come from the student's own table, so a wrong guess points to a wrong row in
-step 2. A right table gives eight digits for the first line, starting with a 0. The Hydra prints `1000001`, seven digits,
-because `calc` doesn't print leading zeros. It's the same number.
+step 2. A right table gives eight digits for the first line, starting with a 0. The Hydra prints `1000001`, which
+is seven digits, because `calc` doesn't print leading zeros. It's the same number.
 
 ```session
 /> calc -b b 65
@@ -45,20 +45,22 @@ C8
 
 **Questions.**
 
-1. Input: the serial port (the terminal's keyboard), or the pins of the I/O header. Processing: the W65C02S, U1.
-   Memory: the RAM chips and the ROM chips. Output: the serial port again (the terminal's screen), the sound chip,
-   the Vera X. Accept any sensible part for each.
-2. Its sixteen tasks: it can run up to sixteen programs at once, each in memory of its own.
-3. 32 × 1,024 = 32,768 bytes. Sixteen of them: 512K (524,288 bytes), which is exactly the size of the task RAM
-   chip, U7.
-4. 256, from 0 to 255. Eight bits, each 0 or 1: 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2.
-5. RAM can be written as well as read, and forgets everything when the power goes off. ROM keeps what it holds,
-   and a program can't change it. HydraOS is in ROM so that it's there the instant the Hydra is switched on (and
-   so that no program can damage it).
+1. Accept any sensible part for each.
+   - Input: the serial port, which is the terminal's keyboard, or the pins of the I/O header.
+   - Processing: the W65C02S, U1.
+   - Memory: the RAM chips and the ROM chips.
+   - Output: the serial port again, which is the terminal's screen; the sound chip; the Vera X.
+2. Its sixteen tasks. It can run up to sixteen programs at once, each in memory of its own.
+3. 32 × 1,024 = 32,768 bytes. Sixteen of them make 512K, or 524,288 bytes. That's exactly the size of the task
+   RAM chip, U7.
+4. 256, from 0 to 255. There are eight bits, each 0 or 1, so 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2.
+5. RAM can be written as well as read, and it forgets everything when the power goes off. ROM keeps what it holds,
+   and a program can't change it. HydraOS is in ROM so that it's there the instant the Hydra is switched on, and so
+   that no program can damage it.
 6. Four bits. So a byte is two hex digits, and a 16-bit address is four.
 
-**Challenge.** For example, 2012 is 0111 1101 1100, or $7DC. $FFFF is 65,535. With five hex digits, $FFFFF:
-1,048,575, which is one less than a megabyte.
+**Challenge.** For example, 2012 is 0111 1101 1100, or $7DC. $FFFF is 65,535. With five hex digits, the highest
+address would be $FFFFF, or 1,048,575. That's one less than a megabyte.
 
 ## Lab 2. A Hydra on Your PC
 
@@ -66,10 +68,13 @@ C8
 
 **2.** `5`, and then the twelve names at the top of the file tree, from `bin/` to `tmp/`, each with a `/`.
 
-**3.** **Pause** stops the Hydra dead: nothing typed appears until it's pressed again. **As fast as it goes** makes
-everything quicker (the clock at the top right shows how much). The **size** menu changes the console's columns
-and rows, and the Hydra's windows follow. **Copy text** puts the console's whole text, scrolled-off lines too, on
-the PC's clipboard. **Sound** turns the sound on (a browser won't make a sound until the user asks).
+**3.** These are what each control does.
+
+- **Pause** stops the Hydra dead. Nothing typed appears until it's pressed again.
+- **As fast as it goes** makes everything quicker. The clock at the top right shows how much.
+- The **size** menu changes the console's columns and rows, and the Hydra's windows follow.
+- **Copy text** puts the console's whole text on the PC's clipboard, including the lines that have scrolled off.
+- **Sound** turns the sound on. A browser won't make a sound until the user asks.
 
 **4. The experiment.**
 
@@ -79,43 +84,44 @@ the PC's clipboard. **Sound** turns the sound on (a browser won't make a sound u
 | Power cycle | gone | kept |
 | Closing and reopening the page | gone | kept |
 
-The RAM disk is made afresh every time HydraOS starts, whatever the reason. The SD card is kept by the browser.
-(Students who report that the SD card's file went too have usually pressed **New** or **Samples** in Setup, or
-are on a browser that clears its storage.)
+The RAM disk is made afresh every time HydraOS starts, whatever the reason. The browser keeps the SD card. Some
+students report that the SD card's file went too. They have usually pressed **New** or **Samples** in Setup, or
+are on a browser that clears its storage.
 
-The guesses: many students expect a reset to keep both files, and closing the page to lose both. The useful
+As for the guesses, many students expect a reset to keep both files, and closing the page to lose both. The useful
 surprise is that a reset empties `/ram`, just as switching off does.
 
-**5.** As it comes: a Vera X card in slot 0, without its keyboard and mouse; a clock chip; three RAM modules; the
-sample SD card in reader 0, and no card in the Vera X's own slot.
+**5.** As it comes, the emulator has a Vera X card in slot 0, without its keyboard and mouse. It has a clock chip
+and three RAM modules. The sample SD card is in reader 0, and there's no card in the Vera X's own slot.
 
 **6.** With the Vera X, `ps` has one more line: task 11, `vid`, the screen's driver. Without a Vera X, `vid` starts,
 finds nothing to drive, and ends.
 
 **7.** As it comes, the file is `hydra-sd0.img`, in the browser's downloads. A card that was loaded from a file
-keeps that file's name. After the load and the power cycle, `/sd/0/a.txt` is still there: the file holds the whole
-card. This is the routine that the later sheets' **SAVE YOUR WORK** boxes use.
+keeps that file's name. After the load and the power cycle, `/sd/0/a.txt` is still there, because the file holds
+the whole card. The later sheets' **SAVE YOUR WORK** boxes use this routine.
 
 **Questions.**
 
-1. A program that makes one computer behave like another, by imitating its chips. The same: the processor, the
-   memory, the devices, HydraOS itself, and so every program. Different: no soldering, no real pins or sockets;
-   a perfect "serial cable"; SD cards that are files; and it can run faster than real.
-2. On the SD card, `/sd/0`: it's the only place that survived all three.
-3. Reset presses the reset button: HydraOS starts again. Power cycle switches off and on: the same, and everything
-   in memory is lost too. (To a student, the visible difference is small: both empty the RAM disks. That's the
-   point.)
-4. **Save card**, which gives a file holding the whole card. **Load…** on the other computer brings it back.
+1. An emulator is a program that makes one computer behave like another, by imitating its chips. The processor,
+   the memory, the devices and HydraOS itself are the same, and so is every program. What's different is that
+   there's no soldering and there are no real pins or sockets. The "serial cable" is perfect, the SD cards are
+   files, and it can run faster than real.
+2. On the SD card, `/sd/0`. It's the only place that survived all three.
+3. Reset presses the reset button, and HydraOS starts again. Power cycle switches off and on. That does the same,
+   and everything in memory is lost too. To a student, the visible difference is small, because both empty the
+   RAM disks. That's the point.
+4. **Save card** gives a file holding the whole card. **Load…** on the other computer brings it back.
 
 **Challenge.** <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>S</kbd> shows every task and what it's doing.
-<kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>B</kbd> stops the processor between two instructions; `r` shows its registers at
-that instant, and `c` lets it carry on.
+<kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>B</kbd> stops the processor between two instructions. Then `r` shows its
+registers at that instant, and `c` lets it carry on.
 
 ## Lab 3. First Steps
 
-**1.** Many students guess `echo` and `2 3 + .` right, and have no idea about `free`. That's fine: the guess is
-to make them look hard at what comes back. The date is the Hydra's own, and on a Hydra with no clock chip it starts
-at 2000-01-01 when the Hydra does.
+**1.** Many students guess `echo` and `2 3 + .` right, and have no idea about `free`. That's fine. The guess is
+there to make them look hard at what comes back. The date is the Hydra's own. On a Hydra with no clock chip, it
+starts at 2000-01-01 when the Hydra does.
 
 ```session
 /> date
@@ -152,18 +158,18 @@ cat: /ram/nothing: not found
 | The message | Which means |
 |---|---|
 | `rc: dat: not found` | There's no program called `dat` |
-| `rc: LS: not found` | Capitals count: the program is `ls` |
-| `plus ?` | The line began with a number, so it's Forth; and Forth has no word `plus` |
+| `rc: LS: not found` | Capitals count. The program is `ls` |
+| `plus ?` | The line began with a number, so it's Forth, and Forth has no word `plus` |
 | `3+ ?` | Without a space, `3+` is one word, and Forth doesn't know it |
 | `cat: /ram/nothing: not found` | The program `cat` ran, and couldn't find that file |
 
-`LS` is the fourth line back, the furthest that <kbd>↑</kbd> reaches (section 6.3). Fixed to `ls`, it lists the
-directory the student is in: `/`, at the `/>` prompt.
+`LS` is the fourth line back, the furthest that <kbd>↑</kbd> reaches (section 6.3). When it's fixed to `ls`, it
+lists the directory the student is in. At the `/>` prompt, that's `/`.
 
 **3.** <kbd>CTRL</kbd>-<kbd>C</kbd>.
 
-**4.** It prints each line back, as soon as <kbd>RETURN</kbd> is pressed. <kbd>CTRL</kbd>-<kbd>D</kbd>, at the start
-of a line, ends it.
+**4.** It prints each line back as soon as <kbd>RETURN</kbd> is pressed. <kbd>CTRL</kbd>-<kbd>D</kbd> at the start
+of a line ends it.
 
 **5.**
 
@@ -174,25 +180,25 @@ of a line, ends it.
 | `hylang` | `hylang>` | `(exit)` |
 | `: test` | Spaces (no prompt at all) | `;` |
 
-**6.** <kbd>CTRL</kbd>-<kbd>O</kbd> and then <kbd>RETURN</kbd> saved it; <kbd>CTRL</kbd>-<kbd>X</kbd> left.
+**6.** <kbd>CTRL</kbd>-<kbd>O</kbd> and then <kbd>RETURN</kbd> saved it. <kbd>CTRL</kbd>-<kbd>X</kbd> left.
 
-**7.** Its mode (who may read and write it), which disk it's on (`f0`: HydraFS, card 0), its length in bytes, when
-it was last changed, and its name.
+**7.** The line shows the file's mode, which says who may read and write it. Then come the disk it's on (`f0`,
+which is HydraFS on card 0), its length in bytes, when it was last changed, and its name.
 
-**8.** The first time, four tasks each print a line of a song a letter at a time, with nothing to keep them
-apart, and their letters are shuffled together. With a lock (a mutex) held for a whole line, each line comes out
-whole, though in whatever order the tasks happened to run. With a baton passed from one to the next, they come
-out whole and in order.
+**8.** The first time, four tasks each print a line of a song a letter at a time. Nothing keeps them apart, so
+their letters are shuffled together. With a lock, called a mutex, held for a whole line, each line comes out whole.
+The lines come in whatever order the tasks happened to run. With a baton passed from one task to the next, the
+lines come out whole and in order.
 
 **Questions.**
 
-1. The program's sign that it's ready for a line. The Hydra's also shows the current directory.
-2. Just `two`: `>` starts the file afresh each time. With `>>`, both lines: `one`, then `two`.
-3. It's made of memory, and is emptied at every reset and power-off. `/sd/0`, the SD card (or `/pc`, with no card
-   reader).
-4. The name is misspelled; a capital letter where a small one should be; the file is in another directory (so
-   it needs its path); or the first word was meant as Forth and isn't a Forth word.
-5. Chapter 11 of the manual, under W: the commands are in alphabetical order.
+1. A prompt is the program's sign that it's ready for a line. The Hydra's prompt also shows the current directory.
+2. Just `two`, because `>` starts the file afresh each time. With `>>`, the file has both lines: `one`, then `two`.
+3. It's made of memory, and is emptied at every reset and power-off. Use `/sd/0`, the SD card, or `/pc` if there's
+   no card reader.
+4. Any of these: the name is misspelled; there's a capital letter where a small one should be; the file is in
+   another directory, so it needs its path; or the first word was meant as Forth and isn't a Forth word.
+5. In Chapter 11 of the manual, under W. The commands are in alphabetical order.
 
 **Challenge.** For example:
 
@@ -234,9 +240,9 @@ POST ok
 RAM modules: 03
 ```
 
-**2.** The guess: students often say one, or sixteen. On the manual's Hydra it's six, and the web emulator as it
-comes has a seventh, `vid`, for its Vera X (Lab 2, step 6). The cpu times may differ, and so may the drivers'
-numbers on a Hydra with other cards.
+**2.** Students often guess one, or sixteen. On the manual's Hydra it's six. The web emulator as it comes has a
+seventh, `vid`, for its Vera X (Lab 2, step 6). The cpu times may differ. So may the drivers' numbers, on a Hydra
+with other cards.
 
 ```session
 /> ps
@@ -253,10 +259,10 @@ task  state   parent     cpu group  name
 |---|---|---|---|
 | 0 | `kernel` | `ready` | The kernel's own task. It also runs when nothing else can |
 | 1 | `forth` | `ready` | The shell you're typing at. `init` set the system up in this task, then became the shell, so no task is kept only to wait |
-| 12 to 15 | `snd`, `kdev`, `storage`, `cons` | `idle`, and `event` for `cons` | The drivers: the sound, the kernel's devices (and the pins), the disks, the console |
+| 12 to 15 | `snd`, `kdev`, `storage`, `cons` | `idle`, and `event` for `cons` | The drivers. They look after the sound, the kernel's devices and the pins, the disks, and the console |
 
 **3.** `ps` didn't need a task of its own. Like most commands, it runs inside the shell's task, task 1. That's
-why `forth` is `ready`: it was running `ps` (the manual's section 7.5).
+why `forth` is `ready`. It was running `ps` (the manual's section 7.5).
 
 **4.**
 
@@ -291,7 +297,7 @@ task  state   parent     cpu group  name
 
 `sleep` was in the state `sleep`, with the shell (task 1) as its parent. After `kill`, it's gone from the list.
 
-**5.** 384 KB for each task, on the manual's Hydra: three RAM modules, at 128 KB each.
+**5.** On the manual's Hydra, each task has 384 KB. That's three RAM modules, at 128 KB each.
 
 ```session
 /> free
@@ -299,33 +305,36 @@ ram     384 KB a task (3 modules)
 shared  1024 KB, 512 KB in segments (1), 512 KB free
 ```
 
-**6.** Two numbers a few hundred apart: there are 200 ticks in a second.
+**6.** Two numbers a few hundred apart. There are 200 ticks in a second.
 
 **Questions.**
 
-1. Through "windows": parts of the 64K that show a piece of a bigger memory, with a register choosing which
-   piece. $8000 to $9FFF shows one 8K RAM bank at a time, and $A000 to $DFFF one 16K bank of ROM.
-2. A program that's running, with memory of its own. The T register chooses which task's 32K the processor sees,
-   so no ordinary address in one task reaches another task's memory. The kernel changes T at each switch, and
-   HydraOS's own programs never write it.
-3. The processor reads the reset vector; the power-on self test; the drivers start; `init` starts; the shell
-   starts.
-4. A program that looks after a device, so that other programs don't touch the chips themselves. `cons`: the
-   serial port and the windows. `storage`: the SD cards and the other disks. `snd`: the sound chip. (Also `kdev`:
-   the clock, the tasks, the environment and the I/O header; `vid`: the Vera X.)
-5. Another starts at once, so there's always a shell to type at: the kernel starts `init` again, and `init` becomes
-   the new shell. Without that, one mistyped `bye` would leave the Hydra with no way in.
+1. Through "windows". A window is a part of the 64K that shows a piece of a bigger memory, and a register chooses
+   which piece. $8000 to $9FFF shows one 8K RAM bank at a time, and $A000 to $DFFF shows one 16K bank of ROM.
+2. A task is a program that's running, with memory of its own. The T register chooses which task's 32K the
+   processor sees. So no ordinary address in one task reaches another task's memory. The kernel changes T at each
+   switch, and HydraOS's own programs never write it.
+3. First the processor reads the reset vector. Then the power-on self test runs, the drivers start, `init`
+   starts, and last the shell starts.
+4. A driver is a program that looks after a device, so that other programs don't touch the chips themselves.
+   - `cons` looks after the serial port and the windows.
+   - `storage` looks after the SD cards and the other disks.
+   - `snd` looks after the sound chip.
+   - `kdev` looks after the clock, the tasks, the environment and the I/O header, and `vid` the Vera X. A student
+     needn't name these two.
+5. Another shell starts at once, so there's always a shell to type at. The kernel starts `init` again, and `init`
+   becomes the new shell. Without that, one mistyped `bye` would leave the Hydra with no way in.
 6. A timer in the VIA interrupts the processor 200 times a second. On each tick, the kernel can stop the task
-   that's running and give another its turn, and it counts the time.
+   that's running and give another its turn. It also counts the time.
 
-**Challenge.** `mods | wc -l` says 18: a heading, and seventeen modules. `forth` is in 1 bank (bank 31), `basic` in
-5 (banks 9 to 13), and `hylang` in 8 (banks 14 to 21). hylang is by far the biggest language to *implement*, and
-Forth the smallest: one reason Forth was so popular on small machines.
+**Challenge.** `mods | wc -l` says 18, which is a heading and seventeen modules. `forth` is in 1 bank (bank 31),
+`basic` in 5 (banks 9 to 13), and `hylang` in 8 (banks 14 to 21). hylang is by far the biggest language to
+*implement*, and Forth the smallest. That's one reason Forth was so popular on small machines.
 
 ## Lab 5. Talking to the Shell
 
-**1.** The guesses that go wrong are usually `$#pets`, which counts the words, and the last line, where the single
-quotes stop rc from looking inside: the `$` is printed as it is.
+**1.** The guesses that go wrong are usually `$#pets`, which counts the words, and the last line. There, the
+single quotes stop rc from looking inside, so the `$` is printed as it is.
 
 ```session
 % pets=(cat dog fish)
@@ -358,8 +367,8 @@ three
       3
 ```
 
-**3.** 46: the programs on the ROM disk. 6: the names in `/sd/0/sample`. And the three words, in alphabetical
-order.
+**3.** The first line says 46, the number of programs on the ROM disk. The second says 6, the number of names in
+`/sd/0/sample`. The third prints the three words in alphabetical order.
 
 <!-- session
 echo one >/ram/n.txt
@@ -378,7 +387,7 @@ three
 two
 ```
 
-**4.** Two words: the date, and the time.
+**4.** Two words, the date and the time.
 
 ```session
 % echo today is `{date}
@@ -388,8 +397,8 @@ today is 2000-01-01 00:00:05
 2
 ```
 
-**5.** Empty after the `ls` that worked, and `1` after the one that failed. `||` runs the second command only if
-the first failed; `&&` only if it worked.
+**5.** `$status` is empty after the `ls` that worked, and `1` after the one that failed. `||` runs the second
+command only if the first failed. `&&` runs it only if the first worked.
 
 ```session
 % ls /rom >/dev/null
@@ -423,16 +432,16 @@ there
 
 **Questions.**
 
-1. By the line's first word: if it's a Forth word that HyForth knows, or a number, the line is Forth; otherwise
-   it's rc's. A `%` and a space at the start sends a line to rc whatever it begins with; or type `rc` and work
+1. By the line's first word. If it's a number, or a Forth word that HyForth knows, the line is Forth. Otherwise
+   it's rc's. A `%` and a space at the start sends a line to rc, whatever it begins with. Or type `rc` and work
    there.
-2. The first prints the variable's words; the second prints the six characters `$pets`. Quotes are for when a
-   word has spaces or special characters in it that the shell should leave alone.
+2. The first prints the variable's words. The second prints the six characters `$pets`. Quotes are for a word
+   with spaces or special characters in it that the shell should leave alone.
 3. To `/dev/null`, a file that throws away whatever is written to it. `2` is the number of the **standard
-   error** file: programs write their error messages there, and their results to file 1, so that the two can be
+   error** file. Programs write their error messages there, and their results to file 1, so that the two can be
    sent to different places.
-4. It looks in each directory in `$path`, in order: first `.`, the current directory, then `/bin`. `whatis ls`
-   says `/bin/ls`.
+4. It looks in each directory in `$path`, in order. First comes `.`, the current directory, and then `/bin`.
+   `whatis ls` says `/bin/ls`.
 5. `ls /rom/bin/s* | wc -l`, or `ls /rom/bin | grep '^s' | wc -l`. Both say 4.
 
 **Challenge.**
@@ -446,8 +455,8 @@ wc
      15
 ```
 
-Nine, because each program in a pipeline is a task: the Hydra has sixteen, and seven are in use at rc's prompt (the
-kernel, four drivers, HyForth and rc: `ps` shows them), which leaves nine. For a job that
+Why nine? Each program in a pipeline is a task, and the Hydra has sixteen. At rc's
+prompt, seven are in use: the kernel, four drivers, HyForth and rc, as `ps` shows. That leaves nine. For a job that
 needs ten programs, send the half-way result to a file in `/ram`, and start a second pipeline from that file.
 
 ## Lab 6. Scripts
@@ -470,8 +479,8 @@ I found /sd/0/sample/upper
 
 **2.** The first, the second and the fourth. `Sam` matches `Sam`, and it matches `S*`. It doesn't match `Ann`, so
 that `if` prints nothing, and the `if not` that follows it does. The guesses that go wrong are usually the second
-line, from students who expect `~` to want an exact match, and the last. `if not` has no test of its own: it runs
-when the `if` just before it didn't.
+line and the last. Students expect `~` to want an exact match. And `if not` has no test of its own. It runs when
+the `if` just before it didn't.
 
 ```session
 % name=Sam
@@ -494,7 +503,7 @@ two!
 three!
 ```
 
-**4.** `#!/bin/rc` says which program should run the file: rc. The `#` line is a comment, for people.
+**4.** `#!/bin/rc` says which program should run the file, which is rc. The `#` line is a comment, for people.
 
 <!-- session
 cd /ram
@@ -520,8 +529,9 @@ sample/
 songs/
 ```
 
-**5.** Into `/ram/bin`. `/bin` is a union, and new files made in a union go into the first of its directories
-that allows it: the RAM disk's `bin`. (`ls /sd/0/bin` says `not found`: the sample card has no `bin` directory.)
+**5.** Into `/ram/bin`. `/bin` is a union. A new file made in a union goes into the first of its directories that
+allows it, and that's the RAM disk's `bin`. `ls /sd/0/bin` says `not found`, because the sample card has no `bin`
+directory.
 
 **6.** One way:
 
@@ -538,14 +548,14 @@ for(d in $dirs) {
 
 **Questions.**
 
-1. A function lives in the shell's memory, and is gone when that shell ends. A script is a file: it's there
-   tomorrow, and any shell can run it. A function for something you want for the next ten minutes; a script for
-   anything you want to keep.
+1. A function lives in the shell's memory, and is gone when that shell ends. A script is a file. It's there
+   tomorrow, and any shell can run it. Use a function for something you want for the next ten minutes, and a
+   script for anything you want to keep.
 2. The shell. It replaces the pattern with the list of matching names *before* `for` or any command sees it.
 3. It's lost, with the rest of the RAM disk. A script to keep goes in `/sd/0/bin`. Make the directory, and it
    joins `/bin` the next time the namespace is built, after a reset or the command `newns`.
-4. "While it is not true that `$i` matches `0`": `~` tests a match, `!` turns success into failure and back. So:
-   carry on until `$i` is 0.
+4. It means "while it is not true that `$i` matches `0`". `~` tests a match, and `!` turns success into failure
+   and back. So the loop carries on until `$i` is 0.
 
 **Challenge.** One way:
 
@@ -564,8 +574,8 @@ echo Lift off!
 ## Lab 7. The Tree of Files
 
 **1.** `/rom/lib/forth`, `/rom/lib`, `/rom/songs` and `/`, as the prompts show. The guess that goes wrong is
-usually the third, from students who think `..` means "back to where I was". It means "the directory above", so
-`../songs` is the `songs` beside `lib`, in `/rom`.
+usually the third. Students think `..` means "back to where I was". It means "the directory above", so `../songs`
+is the `songs` beside `lib`, in `/rom`.
 
 ```session
 /> cd /rom/lib/forth
@@ -574,10 +584,11 @@ usually the third, from students who think `..` means "back to where I was". It 
 /rom/songs> cd /
 ```
 
-**2.** `/` at the top; `rom` under it; `lib` and `songs` side by side under `rom`; `forth` under `lib`.
+**2.** `/` is at the top, with `rom` under it. `lib` and `songs` are side by side under `rom`, and `forth` is
+under `lib`.
 
-**3.** A directory's line starts with `d`. The only file there is `README`, of 2,624 bytes; the directories show
-a length of 0.
+**3.** A directory's line starts with `d`. The only file there is `README`, of 2,624 bytes. The directories show a
+length of 0.
 
 ```session
 /> ls -l /rom
@@ -599,13 +610,17 @@ r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
 
-Disk `0` is the SD card, at `/sd/0`; `x` the ROM disk, at `/rom`; `r` the RAM disk, at `/ram`; `s` the shared RAM
-disk, at `/sram`.
+| Disk | What it is | Where it's seen |
+|---|---|---|
+| `0` | The SD card | `/sd/0` |
+| `x` | The ROM disk | `/rom` |
+| `r` | The RAM disk | `/ram` |
+| `s` | The shared RAM disk | `/sram` |
 
-**5.** The date and time; a count of ticks, which is different each time; and 28 names (the manual's Hydra has
-seven directories and twenty-one files in `/dev`).
+**5.** The first shows the date and time. The second is a count of ticks, which is different each time. The third
+gives 28 names, because the manual's Hydra has seven directories and twenty-one files in `/dev`.
 
-**6.** Nothing; then `scom.zsm`; then nothing again. Nothing was copied: for a while, `/mnt` was another *name*
+**6.** Nothing, then `scom.zsm`, then nothing again. Nothing was copied. For a while, `/mnt` was another *name*
 for the directory `/rom/songs`.
 
 ```session
@@ -617,7 +632,7 @@ scom.zsm
 /> ls /mnt
 ```
 
-**7.** Four lines: so `/bin` is four directories seen as one.
+**7.** Four lines, so `/bin` is four directories seen as one.
 
 ```text
 bind -c '#fr/2/bin' /bin
@@ -626,59 +641,64 @@ bind -a '#fx/bin' /bin
 bind -a '#m/bin' /bin
 ```
 
-They are the RAM disk's `bin` (where new files go: that's the `-c`), the shared RAM disk's, the ROM disk's, and
-the programs in the paged ROM itself. A card with a `bin` directory adds a fifth.
+The first is the RAM disk's `bin`, where new files go. That's what the `-c` means. Then come the shared RAM disk's
+`bin`, the ROM disk's, and the programs in the paged ROM itself. A card with a `bin` directory adds a fifth.
 
 **Questions.**
 
-1. The list of directories that leads to a file from the root. `/ram/notes` starts at the root, so it means the
-   same thing everywhere; `notes` starts from the current directory, so it depends on where you are.
-2. `.` is the directory you're in; `..` is the one above it.
-3. `/rom`, `/ram`, `/sram`, and `/sd/0` (and `/sd/1` and so on, for more cards).
-4. Any two of the four above. The one that comes first in the union: the directories are searched in order.
-5. No. A namespace belongs to a task (and the tasks it starts). Section 9.5 does the experiment: a `bind` made
+1. A path is the list of directories that leads to a file from the root. `/ram/notes` starts at the root, so it
+   means the same thing everywhere. `notes` starts from the current directory, so it depends on where you are.
+2. `.` is the directory you're in, and `..` is the one above it.
+3. `/rom`, `/ram`, `/sram`, and `/sd/0`. More cards are seen at `/sd/1` and so on.
+4. Any two of the four in step 7. The one that comes first in the union runs, because the directories are
+   searched in order.
+5. No. A namespace belongs to a task, and to the tasks it starts. Section 9.5 does the experiment. A `bind` made
    inside an `rc` isn't there after `exit`.
 
-**Challenge.** Yes. `-a` adds the new directory *after* the ones already in the union, so it's searched last;
+**Challenge.** Yes. `-a` adds the new directory *after* the ones already in the union, so it's searched last.
 `-b` would put it *before*, so a script of yours with the same name as a command would win.
 
 ## Lab 8. Windows
 
 **1.** A list of the window keys. <kbd>Q</kbd> puts it away.
 
-**2.** The screen clears, and a new shell says hello: a new window, in a new group. It's window 1: the window
-list (<kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>W</kbd>) marks it with a `>`.
+**2.** The screen clears, and a new shell says hello. This is a new window, in a new group. It's window 1, and the
+window list (<kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>W</kbd>) marks it with a `>`.
 
-**3.** <kbd>0</kbd>: window 0, just as it was left. <kbd>1</kbd>: the second window, with its line still there.
-<kbd>W</kbd>: a list of the windows, each with its number, its group and the program running in it. <kbd>N</kbd>:
-the next group's window.
+**3.** These are what the keys show.
 
-**4.** Yes: `ps`, typed in the second window, lists `sleep`. A window isn't a program; it's a screen and a
+- <kbd>0</kbd> shows window 0, just as it was left.
+- <kbd>1</kbd> shows the second window, with its line still there.
+- <kbd>W</kbd> lists the windows, each with its number, its group and the program running in it.
+- <kbd>N</kbd> shows the next group's window.
+
+**4.** Yes. `ps`, typed in the second window, lists `sleep`. A window isn't a program. It's a screen and a
 keyboard for one. The programs in the windows you aren't looking at carry on. Students who guess that `sleep`
 stops are thinking of a phone, where an app you can't see is often paused.
 
 **5.** The screen is split into two columns, one window in each. <kbd>CTRL</kbd>-<kbd>]</kbd> and an arrow key
 moves the keyboard between them.
 
-**6.** `columns` or `rows`: the editor in one, and a shell in the other.
+**6.** `columns` or `rows`, with the editor in one window and a shell in the other.
 
-**7.** Once the chrome is on, in the window's heading, at the top, after its number. The chrome also shows the bar
-(the groups, and the time) above it. On the Vera X's screen the chrome is always on.
+**7.** Once the chrome is on, the name is in the window's heading at the top, after its number. The chrome also
+shows the bar above it, with the groups and the time. On the Vera X's screen the chrome is always on.
 
-**8.** The shell ends, and at once a new one starts in the same window: the kernel starts `init` again, which
+**8.** The shell ends, and at once a new one starts in the same window. The kernel starts `init` again, and `init`
 becomes the new shell. Window 0 never goes away.
 
 **Questions.**
 
-1. Each window has its own screen, kept by the console even while it isn't shown, and its own shell. You choose
-   which one the terminal shows, and which gets the keys.
+1. Each window has its own screen and its own shell. The console keeps each screen even while it isn't shown. You
+   choose which one the terminal shows, and which gets the keys.
 2. A window is one screen with one program at its keyboard. A group is a set of windows that belong to one shell
-   session, and can be shown together, tiled.
+   session. A group's windows can be shown together, tiled.
 3. Press <kbd>CTRL</kbd>-<kbd>]</kbd> twice.
-4. A file served by the console driver, which stands for this window's label. Likewise `/dev/cons`, the window's
-   keyboard and screen; `/dev/consctl`, its settings; and `/dev/wctl`, its group's layout.
+4. It's a file served by the console driver, and it stands for this window's label. The driver serves three more
+   like it: `/dev/cons` is the window's keyboard and screen, `/dev/consctl` its settings, and `/dev/wctl` its
+   group's layout.
 
-**Challenge.** About seven keys, once it's set up:
+**Challenge.** Once it's set up, a round trip takes about seven keys.
 
 1. <kbd>CTRL</kbd>-<kbd>S</kbd> in the editor saves without asking for the name (the manual's Chapter 11, under
    `edit`). <kbd>CTRL</kbd>-<kbd>O</kbd> and <kbd>RETURN</kbd> do the same in two.
@@ -691,9 +711,10 @@ A student who counts many more has typed the command again each time. That's the
 
 ## Lab 9. A Command Hunt
 
-**1.** `wc`; `head`; `tail`; `grep`; `sort`; `more`; `xd`; `cmp`; `df`; `top`; `slay`; `sleep`. Students who know
-another system guess `less` for `more`, `hexdump` for `xd`, `diff` for `cmp` and `kill` for `slay`. Those guesses
-are worth hearing: they show that a command's name is a choice someone made, and that the manual has the final word.
+**1.** `wc`, `head`, `tail`, `grep`, `sort`, `more`, `xd`, `cmp`, `df`, `top`, `slay` and `sleep`. Students who
+know another system guess `less` for `more`, `hexdump` for `xd`, `diff` for `cmp` and `kill` for `slay`. Those
+guesses are worth hearing. They show that a command's name is a choice someone made, and that the manual has the
+final word.
 
 **2.**
 
@@ -706,8 +727,8 @@ s_end:      .byte       ".", LF, 0
 9
 ```
 
-`head -3` shows its first three lines, which are comments; and `grep -n window` finds the word on lines 3, 8, 21,
-64, 65, 73, 74, 75 and 83.
+`head -3` shows its first three lines, which are comments. `grep -n window` finds the word on lines 3, 8, 21, 64,
+65, 73, 74, 75 and 83.
 
 **3.**
 
@@ -750,13 +771,13 @@ be given.
 **Questions.**
 
 1. A command built into the shell. The current directory belongs to a task. A separate program would be a
-   separate task: it would change its *own* directory, and then end, leaving the shell's where it was.
+   separate task. It would change its *own* directory and then end, leaving the shell's where it was.
 2. `wc`, `sort`, `grep`, `head` and `uniq` all do.
-3. `kill` takes a task's number; `slay` takes a program's name, and stops every task running it.
+3. `kill` takes a task's number. `slay` takes a program's name, and stops every task running it.
 4. Any three, with reasons. Expect `ls`, `cat`, `edit`, `cp` and `ps`.
 
-**Challenge.** `d` and `m`, with five each (`date`, `db`, `df`, `dis`, `du`; and `mkdir`, `mkfs`, `mods`, `more`,
-`mv`). One way, trying the likely letters:
+**Challenge.** `d` and `m` tie, with five each. The `d` programs are `date`, `db`, `df`, `dis` and `du`. The `m`
+programs are `mkdir`, `mkfs`, `mods`, `more` and `mv`. Here is one way to find out, trying the likely letters:
 
 ```session
 % for(l in c d m s t) echo $l `{ls /rom/bin/$l^* | wc -l}
@@ -767,5 +788,5 @@ s 4
 t 4
 ```
 
-The `^` matters: `$l*` would be read as a variable called `l*`, which is empty (rc says `null list in
-concatenation`). `$l^*` joins the letter to the `*` (section 8.5).
+The `^` matters. Without it, rc reads `$l*` as a variable called `l*`, which is empty, and says `null list in
+concatenation`. `$l^*` joins the letter to the `*` (section 8.5).

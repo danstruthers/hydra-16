@@ -7,8 +7,8 @@ answers do. Where they disagree with a school answer, it's noted.
 
 ## The lab report
 
-Each session ends in a short report: what was tried, what the Hydra said, and what it shows. Two to four pages,
-with transcripts. Mark it on four rows:
+Each session ends in a short report of two to four pages, with transcripts. It says what was tried, what the
+Hydra said, and what that shows. Mark it on four rows:
 
 | | 4 | 3 | 2 | 1 |
 |---|---|---|---|---|
@@ -22,23 +22,27 @@ with transcripts. Mark it on four rows:
 **The task.** Section 7.4 describes the start in eight steps. Read the boot log (`cat /dev/kmesg`, or the terminal
 emulator started with `--boot`). Match each line of the log to its step, and find the code that does each step.
 
-**Notes.** It's for seeing a whole system start, in one sitting. The log is in section 7.4 already, so the work is
-in the matching, and in the source. The kernel's start is in `base/kernel/reset.s`, and `init`'s in
+**Notes.** This session is for seeing a whole system start, in one session. The log is in section 7.4 already, so
+the work is in the matching, and in the source. The kernel's start is in `base/kernel/reset.s`, and `init`'s is in
 `reborn/modules/init/init.s`.
 
-**The answer.** A good report has a table of the eight steps of section 7.4, each with its lines from the log and
-the file that does it. Steps 1 to 6 are the kernel's: the reset, every task made ready, the self test (the `POST`
-and `RAM` lines), the interrupts, the drivers and the tick. Step 7 is `init`'s: the console, the RAM disks, the
-namespace, the windows and the banner. Step 8 is the shell. The best reports notice which steps print nothing, and
-say how they know the step happened.
+**The answer.** A good report has a table of the eight steps of section 7.4. Each step has its lines from the log
+and the file that does it.
+
+- Steps 1 to 6 are the kernel's. They are the reset, every task made ready, the self test (the `POST` and `RAM`
+  lines), the interrupts, the drivers and the tick.
+- Step 7 is `init`'s. It sets up the console, the RAM disks, the namespace and the windows, and prints the banner.
+- Step 8 is the shell.
+
+The best reports notice which steps print nothing, and say how they know the step happened.
 
 ## Session 2: a task's address space
 
-**The task.** Start a program in the background. Through `/proc`, look at its registers and its memory, and map the
-64K it sees: which parts are its own, which are windows onto banks, and which are the system's. Then explain what
-keeps one task out of another's RAM, and what doesn't.
+**The task.** Start a program in the background. Through `/proc`, look at its registers and its memory. Map the
+64K it sees, showing which parts are its own, which are windows onto banks, and which are the system's. Then
+explain what keeps one task out of another's RAM, and what doesn't.
 
-**Notes.** Sections 7.2, 7.3 and 17.8 and Appendix F are the reading. `xd` has no offset, so a student who wants
+**Notes.** The reading is sections 7.2, 7.3 and 17.8, and Appendix F. `xd` has no offset. So a student who wants
 one address reads the whole of `mem` into a file and looks there, or uses `db` (Chapter 29). Expect the second
 half of the question to divide the class. It's the most important thing this session teaches.
 
@@ -58,10 +62,16 @@ xd: write error: broken pipe
 ```
 
 The first two bytes of `mem` are the task's bank registers, at $00 and $01. They agree with `regs`'s `RAM=00` and
-`ROM=00`. Bytes $02 to $21 are its call registers, r0 to r15. (The broken pipe is `head` stopping after three
-lines.) The map the report should reach is Appendix F's: $0000 to $7FFF is the task's own 32K, chosen by T; $8000
-to $9FFF is a RAM bank; $A000 to $DFFF is a paged ROM bank; $E000 to $FEFF is a kernel ROM page; and the top is the
-I/O ports and the registers T, U, V and W.
+`ROM=00`. Bytes $02 to $21 are its call registers, r0 to r15. The broken pipe is `head` stopping after three
+lines. The map the report should reach is Appendix F's:
+
+| Addresses | What's there |
+|---|---|
+| $0000 to $7FFF | The task's own 32K, chosen by T |
+| $8000 to $9FFF | A RAM bank |
+| $A000 to $DFFF | A paged ROM bank |
+| $E000 to $FEFF | A kernel ROM page |
+| The top | The I/O ports, and the registers T, U, V and W |
 
 What keeps tasks apart is the T register. It chooses which 32K of U7 appears at $0000, so no ordinary address in
 one task reaches another task's RAM. The kernel changes T at each switch. `/proc`'s `mem` reaches another task only
@@ -69,7 +79,7 @@ through a driver, which asks the kernel to copy (`TASKMEM`, Appendix K).
 
 What doesn't keep them apart is the hardware. The 65C02 has no privileged mode, and the Hydra has no memory
 protection. T is at $FFF0, and a program that writes it on purpose can reach any task's memory. HydraOS's design
-calls this protection by placement: a stray pointer can only hurt the task's own RAM and banks, but a deliberate
+calls this protection by placement. A stray pointer can only hurt the task's own RAM and banks, but a deliberate
 write can do anything. The build checks that HydraOS's own programs never write T, V or W, but nothing checks a
 program a student assembles. The design notes in the repository, `docs/design/reimplementation-from-scratch.md`,
 say so, and suggest a protection bit for a later Hydra.
@@ -84,9 +94,9 @@ say so, and suggest a protection bit for a later Hydra.
 **The task.** Measure how long the scheduler lets a task run before it gives another task a turn.
 
 **Notes.** Section 7.3 says there are 200 ticks a second, and that the scheduler decides at each one. The task is
-to show it by experiment. One way: a loop in HyForth that reads the tick count over and over, and counts the
-times it jumps by more than one. A jump means another task ran in between. Run it alone, then with one and two busy
-programs beside it.
+to show it by experiment. One way is a loop in HyForth that reads the tick count over and over, and counts the
+times it jumps by more than one. A jump means another task ran in between. Run it alone, then with one and then two
+busy programs beside it.
 
 **The answer.** For example:
 
@@ -110,9 +120,9 @@ programs beside it.
 ```
 
 Alone, the probe takes 227 ticks and is never interrupted. With one busy program, it takes twice as long, and loses
-the processor 229 times: once a tick. With two, it takes three times as long, and still loses it once a tick, but
-for two ticks each time. So a task runs for one tick, 5 milliseconds, and then the next ready task runs: a round
-robin with a slice of one tick.
+the processor 229 times, which is once a tick. With two, it takes three times as long. It still loses the
+processor once a tick, but for two ticks each time. So a task runs for one tick, 5 milliseconds, and then the next
+ready task runs. That's a round robin with a slice of one tick.
 
 The source agrees. In `base/kernel/irq.s`, the tick asks for a switch every time. In `base/kernel/sched.s`, the
 scheduler takes tasks 1 to 15 in turn, and runs the kernel's task 0 only when nothing else can run. A good report
@@ -123,7 +133,7 @@ names the exceptions too:
 * A task in the **foreground** (`TASKFORE`) is picked first whenever it can run, for a few ticks at most, and then
   the others get theirs.
 
-To stop the busy programs afterwards: `ps`, and `kill` each one.
+To stop the busy programs afterwards, type `ps`, and `kill` each one.
 
 ### The race
 
@@ -132,18 +142,18 @@ source, `reborn/sdk/c/samples/race/race.c` in the repository. Explain why adds a
 lock stops it. What does the lock cost?
 
 **Notes.** This session only reads the race in C. Session 7 writes it in assembly, after Lab 25 has taught the
-assembler. `race` takes its numbers of tasks and adds as arguments: `race 2 200` is quicker to watch.
+assembler. `race` takes its numbers of tasks and adds as arguments, and `race 2 200` is quicker to watch.
 
 **The answer.** Each worker reads the shared counter, works a little, and writes the counter back plus one. The
 scheduler can stop a task at any tick, including between its read and its write. When it runs again, it writes back
 a count that's out of date, and every add the others made in between is lost. The work between the read and the
-write (150 turns of a loop) makes the window wide, so it happens often.
+write is 150 turns of a loop. That makes the window wide, so it happens often.
 
-The fix is a mutex: a semaphore made with `SEM_MUTEX`, taken before the read and given back after the write. Only
-one task at a time can be between them. A task that wants the mutex while another has it waits, and waiting uses no
-processor time. The cost is time: `race` prints each run's time, and the locked run is slower. A good report also
-says why `PREEMPT_OFF` would work on this one-processor machine but is the wrong tool: it stops every other task,
-the drivers too, for as long as it's held.
+The fix is a mutex. That's a semaphore made with `SEM_MUTEX`, taken before the read and given back after the write.
+Only one task at a time can be between them. A task that wants the mutex while another has it waits, and waiting
+uses no processor time. The cost is time. `race` prints each run's time, and the locked run is slower. A good
+report also says why `PREEMPT_OFF` would work on this one-processor machine but is the wrong tool. It stops every
+other task, the drivers too, for as long as it's held.
 
 `chorus` shows the same problem with output, `philo` shows deadlock, and `prodcons` shows two semaphores counting
 the things made and the room left. A report that explains one of them in the same way earns the top band for
@@ -180,24 +190,24 @@ bind '#P' /pc
 
 `sleep`, in task 2, started with a copy of the shell's namespace. The `bind` after it changed only the shell's copy,
 so task 2 doesn't have `/mnt`. To give a program a namespace of its own, change the namespace of the task that
-starts it: type `rc`, bind in rc, and run the program from there. The program gets rc's copy, and HyForth's is
-untouched (section 9.5 shows this). A program started with `SPAWN_NEWNS` (Appendix K) gets the standard namespace
+starts it. Type `rc`, bind in rc, and run the program from there. The program gets rc's copy, and HyForth's is
+untouched, as section 9.5 shows. A program started with `SPAWN_NEWNS` (Appendix K) gets the standard namespace
 instead of a copy.
 
-The comparison: a traditional Unix system has one mount table, which every process shares, and changing it needs
-the administrator. Plan 9, which HydraOS follows, gives each process group a namespace of its own, built with
-`bind` and `mount`, which any program may change. A good report says what each choice makes easy (a private `/bin`,
-a test directory in place of a real one), and what it makes hard (two programs that disagree about what a name
-means).
+For the comparison, a traditional Unix system has one mount table, which every process shares, and changing it
+needs the administrator. Plan 9, which HydraOS follows, gives each process group a namespace of its own. It's built
+with `bind` and `mount`, and any program may change it. A good report says what each choice makes easy, such as a
+private `/bin`, or a test directory in place of a real one. It also says what each makes hard, such as two programs
+that disagree about what a name means.
 
 ## Session 5: a filter, by the system calls alone
 
-**The task.** Write a filter in assembly: a program that reads its standard input, changes it, and writes its
-standard output. Use the system calls directly (section 27.13), not the SDK's `toollib` that the sample `upper`
-uses.
+**The task.** Write a filter in assembly. A filter is a program that reads its standard input, changes it, and
+writes its standard output. Use the system calls directly (section 27.13), not the SDK's `toollib` that the sample
+`upper` uses.
 
-**Notes.** `show.s` (section 27.14) is nearly there: it reads a file in pieces of 256 bytes. A filter reads fd 0
-instead of a file it opened. Watch for the piece of exactly 256 bytes: its count's low byte is 0, and a loop that
+**Notes.** `show.s` (section 27.14) is nearly there. It reads a file in pieces of 256 bytes. A filter reads fd 0
+instead of a file it opened. Watch for the piece of exactly 256 bytes. Its count's low byte is 0, and a loop that
 counts with Y must allow for that.
 
 **The answer.** For example, `lower`, which makes capital letters small:
@@ -271,35 +281,40 @@ the hydra-16's rom disk
 
 ```
 
-A good report compares the program with `upper.s` (in `/sd/0/sample/as`). `toollib` adds what a real tool needs:
+A good report compares the program with `upper.s`, in `/sd/0/sample/as`. `toollib` adds what a real tool needs:
 file arguments as well as standard input, buffered output, a usage line, and error messages in the system's form.
-The top band also says what happens on an error: here the program ends with code 1, but prints no message.
+The top band also says what happens on an error. Here the program ends with code 1, but prints no message.
 
 ## Session 6: seeing inside
 
 **The task.** Do Lab 26, and the bug hunt of section 29.8. Then explain how `db` stops, steps and changes another
 program, using only files.
 
-**Notes.** Lab 26's answers are in Topic 14. The bug hunt's answer is in section 29.8 itself, so mark the method:
-where the student looked, and why.
+**Notes.** Lab 26's answers are in Topic 14. The bug hunt's answer is in section 29.8 itself, so mark the method.
+Look at where the student looked, and why.
 
-**The answer.** Section 29.11: `db` writes `stop`, `start`, `step`, `next`, `break` and `nobreak` to the task's
-`/proc/N/ctl`, and reads and writes its memory through `/proc/N/mem`. A task being debugged stops at a `BRK` instead
-of ending, which is how breakpoints work. So `db` has no special powers: any program could do what it does. A good
-report notices what that means for safety, after session 2: the same files would let any program change any other.
+**The answer.** Section 29.11 has it. `db` writes `stop`, `start`, `step`, `next`, `break` and `nobreak` to the
+task's `/proc/N/ctl`, and reads and writes its memory through `/proc/N/mem`. A task being debugged stops at a `BRK`
+instead of ending, which is how breakpoints work. So `db` has no special powers, and any program could do what it
+does. A good report notices what that means for safety, after session 2. The same files would let any program
+change any other.
 
 ## Session 7, if you like: the race in assembly
 
-**The task.** Write session 3's race in assembly: some tasks that add to a shared counter, first without a lock and
+**The task.** Write session 3's race in assembly. Some tasks add to a shared counter, first without a lock and
 then with a mutex. Show the lost adds, and their cure.
 
 **Notes.** It's the biggest program of the course, so give it the whole session. `race.c` is the plan to follow,
-call for call. The calls are in Appendix K: `SEG_CREATE`, `SEG_ATTACH` and `SEG_MAP` for the shared counter;
-`SEM_NEW` with `SEM_MUTEX`, `SEM_ACQUIRE` and `SEM_RELEASE` for the lock; and `SPAWN` and `WAIT` for the workers. The
-hardest part is telling each worker the segment's and the lock's numbers. The simplest way is as arguments, as
+call for call. The calls are in Appendix K:
+
+- `SEG_CREATE`, `SEG_ATTACH` and `SEG_MAP` for the shared counter;
+- `SEM_NEW` with `SEM_MUTEX`, `SEM_ACQUIRE` and `SEM_RELEASE` for the lock;
+- `SPAWN` and `WAIT` for the workers.
+
+The hardest part is telling each worker the segment's and the lock's numbers. The simplest way is as arguments, as
 `race.c` does. Section 27.15 shows how to reach a RAM bank at $8000.
 
-**The answer.** There's no single listing to compare with: mark it against `race.c`. A working answer has:
+**The answer.** There's no single listing to compare with, so mark it against `race.c`. A working answer has:
 
 1. a parent that makes the segment and the mutex, and starts two or more workers with their numbers;
 2. workers that attach to the segment and map its bank, so the counter is at the same address in each;
@@ -311,12 +326,20 @@ The top band explains why the count without the lock differs from run to run, an
 
 ## The essay
 
-**The task.** *Choose one design decision in HydraOS, find it in the source, and argue for or against it.* Two to
-three thousand words, with the source quoted where it matters.
+**The task.** *Choose one design decision in HydraOS, find it in the source, and argue for or against it.* The essay
+is two to three thousand words, with the source quoted where it matters.
 
-**Notes.** Good decisions to choose from: sixteen fixed tasks; bank registers on the zero page; control files that
-take text; per-task namespaces; drivers as tasks; one tick as the time slice; protection by placement, not by
-hardware. Session 2 and session 3 have already given evidence for the last two.
+**Notes.** These are good decisions to choose from:
+
+- sixteen fixed tasks;
+- bank registers on the zero page;
+- control files that take text;
+- per-task namespaces;
+- drivers as tasks;
+- one tick as the time slice;
+- protection by placement, not by hardware.
+
+Session 2 and session 3 have already given evidence for the last two.
 
 | | 4 | 3 | 2 | 1 |
 |---|---|---|---|---|

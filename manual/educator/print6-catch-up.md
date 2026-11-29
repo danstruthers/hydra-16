@@ -1,6 +1,6 @@
 # Catching Up
 
-Two slips to a page: fill one in for each student, and cut the page in half.
+There are two slips to a page. Fill one in for each student, and cut the page in half.
 
 <p class="fields">Name <span></span> Lessons missed <span></span></p>
 

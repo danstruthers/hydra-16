@@ -14,7 +14,7 @@ Here is every page in the two books that's meant to be copied, and how to print 
 | The rules, for the wall | The bench | Topic 4 | Before the first session at the bench |
 | The markbook, one for each shape | You | Topic 18, the assessment kit | From the first lesson |
 | The exit-ticket page | Students | Topic 18 | At the end of a lesson |
-| The build log, Units 1 to 5 | Builders: one copy for each board | The Companion's Part One | As the build starts |
+| The build log, Units 1 to 5 | The builders, with one copy for each board | The Companion's Part One | As the build starts |
 | The lab sheets, Labs 1 to 26 | Each student | The Companion's Part Two | The lesson before each lab |
 | The projects, Projects 1 to 10 | Each student | The Companion's Part Three. Project 10 is a blank sheet for a project of the student's own | When a project starts |
 | The reference cards, Cards 1 to 9 | Each student, to keep | The Companion's Part Four | With the first lab that needs each one |
@@ -24,7 +24,7 @@ Here is every page in the two books that's meant to be copied, and how to print 
 ## Printing one piece
 
 **From the books.** Every unit, lab, project and card in the Companion starts on a right-hand page. So a
-double-sided copy of the whole Companion comes apart into whole sheets, one piece to a bundle. Where a piece would
+double-sided copy of the whole Companion comes apart into whole sheets, with one piece to a bundle. Where a piece would
 end on a right-hand page, the back of its last sheet is a page for notes. Each page in this part is one page.
 
 **As a file of its own.** The build can make a PDF of each piece, with its pages numbered from 1:
@@ -35,8 +35,8 @@ node manual/build.js educator --split
 ```
 
 The first writes a PDF for each unit, lab, project, card and record page of the Companion, into
-`manual/companion/split`. The second writes one for each page of this part, into `manual/educator/split`. Names
-after `--split` choose some of them: `node manual/build.js companion --split lab05 card2`.
+`manual/companion/split`. The second writes one for each page of this part, into `manual/educator/split`. To make
+only some of them, name them after `--split`, as in `node manual/build.js companion --split lab05 card2`.
 
-**How much paper.** A lab sheet is three or four pages, so two sheets of paper printed on both sides. A project is
-three to five pages, and a card is one sheet. The whole Companion is about 210 pages, or 105 sheets.
+**How much paper.** A lab sheet is three or four pages, which is two sheets of paper printed on both sides. A
+project is three to five pages, and a card is one sheet. The whole Companion is about 210 pages, or 105 sheets.

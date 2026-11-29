@@ -26,8 +26,8 @@ of 24. Tick each line when it's ordered or booked, and again when it's in the ro
 | ☐ | ☐ | Cards for the registers A and X and the program counter, and pencils | Lab 24 | |
 | ☐ | ☐ | An LED, a 2.2K resistor, three wires and a push button, for each real Hydra | Lab 14 | |
 | ☐ | ☐ | A red, an amber and a green LED, three 2.2K resistors, and wire | Project 6 | |
-| ☐ | ☐ | A kit for each board, and spares (Topic 3); a practice kit for each student who will solder | A build | |
+| ☐ | ☐ | A kit for each board, with spares (Topic 3), and a practice kit for each student who will solder | A build | |
 | ☐ | ☐ | Lead-free solder, 0.5 to 0.8 mm, and desoldering braid | A build | |
 | ☐ | ☐ | Safety glasses for everyone at the bench, and for visitors | A build | |
-| ☐ | ☐ | Printing: the Companion, or the sheets your shape uses (Topic 2 counts the pages) | Each student | |
+| ☐ | ☐ | Printed copies of the Companion, or of the sheets your shape uses. Topic 2 counts the pages | Each student | |
 

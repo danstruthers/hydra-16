@@ -12,12 +12,12 @@ manage it on purpose. This is how we will:
 |---|---|
 | The iron's tip is very hot, about 370 °C | Every iron has a stand, and stays at the bench. It's switched off, and left to cool, before anyone packs up |
 | Solder can splash, and clipped wire ends can fly | Everyone at the bench, and anyone watching, wears safety glasses |
-| The fumes from the flux can irritate eyes and lungs, and can set off asthma | A fume extractor at each bench, or a well-aired room. Heads stay to the side of the work |
-| Lead, in some kinds of solder | We use lead-free solder. Nothing to eat or drink at the bench, and hands are washed before leaving |
+| The fumes from the flux can irritate eyes and lungs, and can set off asthma | Each bench has a fume extractor, or the room is well aired. Heads stay to the side of the work |
+| Some kinds of solder have lead in them | We use lead-free solder. No one eats or drinks at the bench, and hands are washed before leaving |
 | The power supply works from the mains | Its case is never opened, and it's unplugged whenever hands are on the board |
 
 One adult who can solder watches over every eight students at the benches. With students of 12 and 13, an adult
-does the hardest parts: the tiny surface-mount chips, and the first time the power goes on.
+does the hardest parts. Those are the tiny surface-mount chips, and the first time the power goes on.
 
 A student who doesn't solder still has a real part in the build. They can read out the steps and check them, inspect
 the joints, look after the parts, test with the meter, or keep the record of faults.

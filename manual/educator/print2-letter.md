@@ -17,12 +17,12 @@ In it, your child will:
 * make it play music, and draw pictures;
 * build one, in a small group, by soldering its parts to a circuit board.
 
-**Nothing to buy.** The Hydra also runs in a web browser, as an *emulator*. It's one file, `hydra-16.html`, with
-nothing to install, no account and no internet needed. Your child can bring it home on a memory stick, and carry
+**Nothing to buy.** The Hydra also runs in a web browser, as an *emulator*. It's one file, `hydra-16.html`. There's
+nothing to install, and it needs no account and no internet. Your child can bring it home on a memory stick, and carry
 their work between school and home with the emulator's **Save card** and **Load…** buttons.
 
-**What to bring.** A pencil. Each student has a workbook, the *Student Companion*, to write in. Headphones help
-in the lessons on sound.
+**What to bring.** Just a pencil. Each student has a workbook, the *Student Companion*, to write in. Headphones
+help in the lessons on sound.
 
 <p class="fields">How the work is marked: <span></span></p>
 
