@@ -1,8 +1,8 @@
 # Lab 12. Sound
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 15, sections 15.1, 15.2,
-> 15.4, 15.6 and 15.7. You need a Hydra with headphones or a speaker. In the web emulator, press **Sound** first,
-> and set the speed to **Real time**.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 15,
+> sections 15.1, 15.2, 15.4, 15.6 and 15.7. You need a Hydra with headphones or a speaker. In the web emulator, press
+> **Sound** first, and set the speed to **Real time**.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 

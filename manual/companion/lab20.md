@@ -1,7 +1,7 @@
 # Lab 20. HyBASIC: First Programs
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 23, sections 23.1 to
-> 23.8. You need a Hydra. Type `basic` to start HyBASIC, and `SYSTEM` to leave.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 23, sections 23.1 to 23.8.
+> You need a Hydra. Type `basic` to start HyBASIC, and `SYSTEM` to leave.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -9,7 +9,8 @@
 >
 > * use HyBASIC as a calculator, and keep numbers and words in variables;
 > * type a program in, run it, and change it;
-> * save a program, and load it again.
+> * save a program, and load it again;
+> * ask a question, and decide what to do with the answer.
 >
 > **Words to know:** A **variable** is a name that holds a value. A **string** is a piece of text, in quotes, like
 > `"Sam"`.
@@ -75,9 +76,6 @@
 
 <div class="write"></div>
 
-> **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
-> The steps below are for a second lesson, if you have one. In it, type `basic`, and start at step 6.
-
 6. A program that asks. Type `NEW`, and then:
 
 ```text
@@ -90,6 +88,10 @@
    Run it twice, with different answers. ✎ What happens if you answer the second question with a word?
 
 <div class="write"></div>
+
+> **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
+> The step below is for a second lesson, if you have one. In it, type `basic`, type step 6's program again, and
+> start at step 7.
 
 7. ✎ Change line 30 into a block `IF` ... `ELSEIF` ... `ELSE` ... `END IF` (section 23.7) with three cases: under 13,
    13 to 19, and over 19. Write your lines here.
@@ -132,8 +134,8 @@
 | ☐ | type a program in, list it, and run it | 3 |
 | ☐ | change a line, and put a new one between two others | 3, 4 |
 | ☐ | save a program, clear it, and load it again | 5 |
-| | **Extra steps** | |
 | ☐ | ask a question with `INPUT`, and decide with `IF` | 6 |
+| | **Extra steps** | |
 | ☐ | write a block `IF` with three cases | 7 |
 
 > **CHALLENGE:** ★ Write a program that asks for a number, and prints its times table from 1 to 12, lined up

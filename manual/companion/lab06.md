@@ -1,7 +1,7 @@
 # Lab 6. Scripts
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 5. Manual: Chapter 8, sections 8.11 to
-> 8.14, and section 9.7. You need a Hydra. Type `rc` first: this lab is typed at rc's `%` prompt.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 5. Manual: Chapter 8, sections 8.11 to 8.14, and
+> section 9.7. You need a Hydra. Type `rc` first: this lab is typed at rc's `%` prompt.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -108,8 +108,8 @@ for(d in /rom /ram /sd/0) {
 
 <div class="write"></div>
 
-3. ✎ **Extra.** Your script is in `/ram/bin`. What happens to it when the Hydra is switched off? Where should a script you
-   want to keep go?
+3. ✎ **Extra.** Your script is in `/ram/bin`. What happens to it when the Hydra is switched off? Where should a
+   script you want to keep go?
 
 <div class="write l2"></div>
 

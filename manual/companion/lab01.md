@@ -1,7 +1,7 @@
 # Lab 1. Meet the Computer
 
-> **THIS LAB:** One lesson. Manual: Chapter 1. You need the manual's Figure 1-1 or a real board to look at, and a
-> Hydra or an emulator for the last part.
+> **THIS LAB:** One lesson. Manual: Chapter 1. You need the manual's Figure 1-1 or a real board to look at, and a Hydra
+> or an emulator for the last part.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 

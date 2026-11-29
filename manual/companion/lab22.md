@@ -1,9 +1,8 @@
 # Lab 22. Your Language Meets the Hydra
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 12, and Lab 17, 19 or 21 for your
-> language. Manual: the second chapter of your language: Chapter 20 (HyForth), Chapter 22 (hylang) or Chapter 24
-> (HyBASIC). You need a Hydra, with sound and a Vera X for the extra steps. Choose **one** language for the whole
-> lab.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 12, and Lab 17, 19 or 21 for your language.
+> Manual: the second chapter of your language: Chapter 20 (HyForth), Chapter 22 (hylang) or Chapter 24 (HyBASIC). You
+> need a Hydra, with sound and a Vera X for the extra steps. Choose **one** language for the whole lab.
 
 <p class="fields">Name <span></span> Date <span class="short"></span> My language <span class="short"></span></p>
 

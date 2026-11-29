@@ -175,7 +175,7 @@ another program.
   own; rc accepts other layouts, but keep to that one and the shape stays easy to see. The editor's auto-indent
   helps.
 * Step 5's question has a sting: the script copied to `/bin` is really in `/ram/bin`, and is gone at the next
-  reset. Let them find that out next lesson, and then teach `/sd/0/bin`. (A directory made there joins `/bin`
+  reset. Let them find that out at the next reset, and then teach `/sd/0/bin`. (A directory made there joins `/bin`
   the next time the namespace is built: after a reset, or `newns`.)
 
 **Close with** "when is a script better than a function?" (When you want it tomorrow.)
@@ -348,7 +348,7 @@ program in any language, can make one. A picture is only dots.
 
 ### Lab 14. Pins, and the System's Own Files
 
-**Lessons:** one, for the core, steps 1 to 5. Steps 6 to 8 are extra, for a second lesson.
+**Lessons:** one, for the core, steps 1 to 6. Steps 7 and 8 are extra, for a second lesson.
 
 **It's for** the moment when software moves the physical world: Part A. And for seeing the operating system
 through its own files: Part B.
@@ -363,7 +363,11 @@ through its own files: Part B.
 * "It lights when I write 0." Yes: the LED is wired from +5 V to the pin, so the pin has to go *low* to light
   it. The manual explains why (a pin can sink more current than it can supply). It's worth five minutes at the
   board.
-* On an emulator, Part A stops at step 2. Those students go straight to Part B.
+* On an emulator, Part A stops at step 2. Those students go straight to Part B, and do all of it in the core.
+
+The core runs to step 6, so that it has both halves of the lab: a pin that lights an LED, and a task seen
+through `/proc`. A class with wiring to do will be short of time. Have the circuits checked as they're built, not
+at the end.
 
 **Close with** "the LED, the clock and the task list are all files. What isn't a file, on the Hydra?"
 
@@ -372,7 +376,7 @@ answer: any two. For example: the clock, `/dev/time`, and the count of ticks, `/
 serial port's settings, `/dev/serctl` (Lab 10); and the sound driver, `/dev/sndctl` (Lab 12). A student on an
 emulator, who did Part B, can name `/proc` and `/env`.
 
-## Labs 15 to 23: programming languages
+## Labs 15 to 23: numbers and programming languages
 
 ### Choosing the languages
 
@@ -490,7 +494,7 @@ themselves, so the expression says what to do with the items, and not how to vis
 
 ### Lab 20. HyBASIC: First Programs
 
-**Lessons:** one, for the core, steps 1 to 5. Steps 6 and 7 are extra, for a second lesson.
+**Lessons:** one, for the core, steps 1 to 6. Step 7 is extra, for a second lesson.
 
 **It's for** the fundamentals: a variable, a sequence, a loop, a decision, input and output.
 
@@ -524,12 +528,14 @@ that HyBASIC is broken. `SHARED TOTAL` in the `SUB` is the cure; passing the val
 with a `FUNCTION` is the better one. The lab's programs have no line numbers: they're kept in files and run from
 the shell with `basic file.bas`. Make that the class's habit from this lab on.
 
-**Close with** "what does a `SUB` give you that a `GOSUB` doesn't?" (Its own variables, and a name.) That's for a
-class that did the extra steps. The exit ticket is for the core.
+**Close with** "what does a `SUB` give you that a `GOSUB` doesn't?" (Its own variables, and a name.)
 
-**Exit ticket:** "When would you choose a `DO` loop, and not a `FOR` loop?" The answer: when the program doesn't
-know in advance how many times to go round, as with the doublings in step 1. A `DO` loop goes on until its test
-says stop. A `FOR` loop counts.
+**Exit ticket:** the same question. The answer: a name of its own, values passed in when it's called (`BOX 3, 5`),
+and variables of its own, which can't spoil the rest of the program's.
+
+The core is the three programs in files: a `DO` loop, an array filled from `DATA`, and a `SUB`. The string
+functions and the `FUNCTION` are extra. Students who type slowly can be given the three files on a card image
+(Topic 3), and spend the lesson changing them.
 
 ### Lab 22. Your Language Meets the Hydra
 

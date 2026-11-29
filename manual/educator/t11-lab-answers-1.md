@@ -29,8 +29,8 @@
 | 128 | 1000 0000 | $80 |
 
 **3. The Hydra's check.** The guesses come from the student's own table, so a wrong guess points to a wrong row in
-step 2. A right table gives `0100 0001` as the guess for the first line. The Hydra prints `1000001`, because `calc`
-doesn't print leading zeros. It's the same number.
+step 2. A right table gives eight digits for the first line, starting with a 0. The Hydra prints `1000001`, seven digits,
+because `calc` doesn't print leading zeros. It's the same number.
 
 ```session
 /> calc -b b 65

@@ -1,7 +1,7 @@
 # Lab 3. First Steps
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 2. Manual: Chapter 6. You need a Hydra at
-> its `/>` prompt.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 2. Manual: Chapter 6. You need a Hydra at its
+> `/>` prompt.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 

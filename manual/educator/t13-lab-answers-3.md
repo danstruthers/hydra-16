@@ -579,7 +579,39 @@ cd /ram
  20 doublings make 1048576
 ```
 
-**2.**
+**2.** `38/5`: exact, where a calculator would say 7.6. For a decimal, change the `PRINT` to
+`PRINT "The average is"; FIXED(TOTAL / 5, 2)`.
+
+<!-- session
+cd /ram
+!file samples/marks.bas
+-->
+
+```session
+/ram> basic marks.bas
+The average is 38/5
+```
+
+**3.** `ROWS` and `COLS` are the `SUB`'s **parameters**: its own names for the two values it's given. In the
+first call they're 3 and 5; in the second, 2 and 10.
+
+<!-- session
+cd /ram
+!file samples/box.bas
+-->
+
+```session
+/ram> basic box.bas
+*****
+*****
+*****
+
+**********
+**********
+
+```
+
+**4.**
 
 ```session
 > A$ = "Hydra-16"
@@ -597,7 +629,7 @@ HYDRA-16
  6
 ```
 
-**3.** One way:
+**5.** One way:
 
 ```session Word?_
 > 10 INPUT "Word"; W$
@@ -610,20 +642,7 @@ Word? Hydra
 ardyH
 ```
 
-**4.** `38/5`: exact, where a calculator would say 7.6. For a decimal, change the `PRINT` to
-`PRINT "The average is"; FIXED(TOTAL / 5, 2)`.
-
-<!-- session
-cd /ram
-!file samples/marks.bas
--->
-
-```session
-/ram> basic marks.bas
-The average is 38/5
-```
-
-**5.** For example, before the `DATA` line:
+**6.** For example, before the `DATA` line:
 
 ```text
 HIGH = MARK(1) : LOW = MARK(1)
@@ -632,25 +651,6 @@ FOR I = 2 TO 5
   IF MARK(I) < LOW THEN LOW = MARK(I)
 NEXT I
 PRINT "The highest is"; HIGH; "and the lowest is"; LOW
-```
-
-**6.** `ROWS` and `COLS` are the `SUB`'s **parameters**: its own names for the two values it's given. In the
-first call they're 3 and 5; in the second, 2 and 10.
-
-<!-- session
-cd /ram
-!file samples/box.bas
--->
-
-```session
-/ram> basic box.bas
-*****
-*****
-*****
-
-**********
-**********
-
 ```
 
 **7.** Add the function, and a `PRINT` after each `BOX`:
@@ -696,8 +696,8 @@ needs, and the blocks after it show them at work. Steps 1, 2, 3 and 6 are as the
 | 7. A picture | `bitmap`, `pen`, `box`, `circle` (`lib video`) | the same names (`(use "video")`) | `SCREEN 13`, `LINE ... B`, `CIRCLE` |
 
 **The guess in step 4.** HyForth needs a library for the screen, `lib facility`, and so does hylang,
-`(use "screen")`. HyBASIC has the words built in. The sheet's table of sections sends a HyForth student to section
-20.4, a hylang student to 22.5, and a HyBASIC student to 24.2.
+`(use "screen")`. HyBASIC has the words built in. The sheet's table of sections sends a HyForth student to
+section 20.4, a hylang student to section 22.5, and a HyBASIC student to section 24.2.
 
 **In HyForth.**
 

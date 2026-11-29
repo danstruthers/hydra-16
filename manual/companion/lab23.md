@@ -1,7 +1,7 @@
 # Lab 23. Three Languages
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 17, 19 or 21. Manual: Chapter 25. You need
-> a Hydra, and the Learning chapter of at least one language behind you.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 17, 19 or 21. Manual: Chapter 25. You need a
+> Hydra, and the Learning chapter of at least one language behind you.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 

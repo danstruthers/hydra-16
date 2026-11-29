@@ -1,8 +1,7 @@
 # Lab 25. Your First Machine Code
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 24. Manual: Chapter 27, sections 27.1 to
-> 27.9, and 27.18. You need a Hydra. Work in `/ram` while you experiment, and copy what you want to keep to
-> `/sd/0/work`.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 24. Manual: Chapter 27, sections 27.1 to 27.9,
+> and 27.18. You need a Hydra. Work in `/ram` while you experiment, and copy what you want to keep to `/sd/0/work`.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -95,8 +94,8 @@
 
 <div class="write l2"></div>
 
-3. ✎ **Extra.** `row` and `count` are on the zero page. How does the source say so? Where exactly do they end up? (Your
-   labels file knows.)
+3. ✎ **Extra.** `row` and `count` are on the zero page. How does the source say so? Where exactly do they end
+   up? Your labels file knows.
 
 <div class="write l2"></div>
 

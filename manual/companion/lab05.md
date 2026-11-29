@@ -1,7 +1,7 @@
 # Lab 5. Talking to the Shell
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 8, sections 8.1 to
-> 8.10. You need a Hydra at its prompt. Type `rc` first: this lab is typed at rc's `%` prompt. (`exit` goes back.)
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 8, sections 8.1 to 8.10. You
+> need a Hydra at its prompt. Type `rc` first: this lab is typed at rc's `%` prompt. (`exit` goes back.)
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -46,9 +46,9 @@
 
 | I typed | It printed | What that is |
 |---|---|---|
-| `ls /rom/bin \| wc -l` | | |
-| `ls /sd/0/sample \| wc -l` | | |
-| `cat /ram/n.txt \| sort` | | |
+| `ls /rom/bin` \| `wc -l` | | |
+| `ls /sd/0/sample` \| `wc -l` | | |
+| `cat /ram/n.txt` \| `sort` | | |
 
 > **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
 > The steps below are for a second lesson, if you have one. In it, type `rc` first, and start at step 4.
@@ -125,7 +125,7 @@
 | ☐ | join commands with a pipe | 3 |
 | | **Extra steps** | |
 | ☐ | use one command's output as the words of another | 4 |
-| ☐ | test whether a command worked, with `$status`, `\|\|` and `&&` | 5 |
+| ☐ | test whether a command worked, and run another only if it did, or only if it didn't | 5 |
 | ☐ | use `*`, `?` and `[ ]` to name many files at once | 6 |
 
 > **CHALLENGE:** ★ In one line: list the names in `/rom/bin`, sort them backwards (`sort -r`), and show the first

@@ -1,7 +1,7 @@
 # Lab 9. A Command Hunt
 
-> **THIS LAB:** One lesson, after Lab 5. Manual: Chapter 11. You need a Hydra, and the manual open at Chapter 11.
-> This lab is a hunt: the manual has the answers, and the Hydra will tell you whether you read it right.
+> **THIS LAB:** One lesson, after Lab 5. Manual: Chapter 11. You need a Hydra, and the manual open at Chapter 11. This
+> lab is a hunt: the manual has the answers, and the Hydra will tell you whether you read it right.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 

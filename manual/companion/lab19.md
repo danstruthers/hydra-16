@@ -1,7 +1,7 @@
 # Lab 19. hylang: Lists, Decisions and Programs
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 18. Manual: Chapter 21, sections 21.6 to
-> 21.16. You need a Hydra.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 18. Manual: Chapter 21, sections 21.6 to 21.16.
+> You need a Hydra.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 

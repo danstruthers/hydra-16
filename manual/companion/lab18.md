@@ -1,7 +1,7 @@
 # Lab 18. hylang: Expressions and Functions
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 21, sections 21.1 to
-> 21.5. You need a Hydra. Type `hylang` to start it, and `(exit)` to leave.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 21, sections 21.1 to 21.5.
+> You need a Hydra. Type `hylang` to start it, and `(exit)` to leave.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 

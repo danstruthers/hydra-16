@@ -1,8 +1,8 @@
 # Lab 26. Taking Programs Apart
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 25. Manual: Chapter 28, sections 28.1 to
-> 28.3; and Chapter 29, sections 29.1 to 29.7. You need a Hydra, and `stars.s` from Lab 25. If it isn't in `/ram`,
-> copy it back from the SD card with `cp /sd/0/work/stars.s /ram/stars.s`, and work in `/ram`: `cd /ram`.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 25. Manual: Chapter 28, sections 28.1 to 28.3;
+> and Chapter 29, sections 29.1 to 29.7. You need a Hydra, and `stars.s` from Lab 25. If it isn't in `/ram`, copy it
+> back from the SD card with `cp /sd/0/work/stars.s /ram/stars.s`, and work in `/ram`: `cd /ram`.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 

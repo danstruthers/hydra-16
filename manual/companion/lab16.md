@@ -1,7 +1,7 @@
 # Lab 16. HyForth: The Stack
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 19, sections 19.1 to
-> 19.6. You need a Hydra at its `/>` prompt: that prompt *is* HyForth.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 19, sections 19.1 to 19.6.
+> You need a Hydra at its `/>` prompt: that prompt *is* HyForth.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 

@@ -1,7 +1,7 @@
 # Lab 15. Numbers and Bases
 
-> **THIS LAB:** One lesson, after Labs 1 and 3. Manual: Chapter 18, sections 18.1 to 18.4, and 18.7. You need a
-> Hydra. `calc` does the sums: put each sum in single quotes, so the shell leaves its signs alone.
+> **THIS LAB:** One lesson, after Labs 1 and 3. Manual: Chapter 18, sections 18.1 to 18.4, and 18.7. You need a Hydra.
+> `calc` does the sums: put each sum in single quotes, so the shell leaves its signs alone.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
