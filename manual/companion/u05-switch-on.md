@@ -1,7 +1,7 @@
 # Unit 5. First Switch-On
 
 > **THIS STAGE:** Manual: section 4.9 and Chapter 5. The moment of truth. If the prompt appears, congratulations.
-> If it doesn't, you're in good company: most home-built computers don't work the first time, and finding out why
+> If it doesn't, you're in good company. Most home-built computers don't work the first time, and finding out why
 > is where builders learn the most.
 
 ## Before the switch
@@ -10,7 +10,7 @@
 |---|---|---|
 | ☐ | Every chip is in the right socket, the right way round, with no legs bent. | |
 | ☐ | The programmed ROM chips are in U6, U31, U32 and U34. | |
-| ☐ | One clock jumper, on J7. The J30 jumper on pins 1 and 2. | |
+| ☐ | There's one clock jumper, on J7. The J30 jumper is on pins 1 and 2. | |
 | ☐ | The memory card is plugged in, with its module jumper set. | |
 | ☐ | The power supply is plugged into J11, and the power switch into J10. | |
 | ☐ | The SD card module, if there is one, is wired to J18 (section 14.2), with a card in it. | |
@@ -22,7 +22,7 @@
 |---|---|
 | ☐ | The adapter says RS-232, and has a 9-pin plug. It isn't a "TTL" adapter, and there's no null-modem cable. |
 | ☐ | I know the port's name on my PC. |
-| ☐ | The terminal program is set to 9600 baud, 8 data bits, no parity, 1 stop bit, flow control XON/XOFF. |
+| ☐ | The terminal program is set to 9600 baud, 8 data bits, no parity and 1 stop bit, with XON/XOFF flow control. |
 | ☐ | The terminal program is running *before* I switch on. |
 
 ✎ The port's name, and the terminal program you're using:
@@ -59,32 +59,33 @@ Then two commands (section 5.4):
 
 ## If it doesn't start: the fault-finding chart
 
-Always switch off, and unplug, before you touch the board. Change **one thing at a time**, and write down what you
-changed, in the fault diary on the next page. Section 5.7 has the details of every step here.
+Always switch off and unplug before you touch the board. Change **one thing at a time**. Write down what you
+changed in the fault diary on the next page. Section 5.7 has the details of every step here.
 
 | What you see | Check, in this order | Tick |
 |---|---|---|
 | **No power light** | The supply's own switch, and its plug in J11 | ☐ |
 | | The power switch on J10, pins 11 and 9: is it a switch that stays on? | ☐ |
-| | The voltages, as in Unit 3. No +5 V: unplug, and look for a short | ☐ |
+| | The voltages, as in Unit 3. If there's no +5 V, unplug, and look for a short | ☐ |
 | **Light on, but nothing in the terminal** | The right port, at 9600 baud. Unplug the adapter, plug it in again, and see which port appears | ☐ |
-| | The cable: straight-through, not null-modem; an RS-232 adapter, not a TTL one | ☐ |
-| | U6 programmed with U3's kernel ROM: `bios_rockwell.bin` for an R65C51, `bios_wdc.bin` for a W65C51N (section 4.4) | ☐ |
+| | The cable is straight-through, not null-modem. The adapter is RS-232, not TTL | ☐ |
+| | U6 has the kernel ROM for U3's chip: `bios_rockwell.bin` for an R65C51, `bios_wdc.bin` for a W65C51N (section 4.4) | ☐ |
 | | Press reset. Do the messages come now? | ☐ |
 | | Move the J30 jumper to pins 2 and 3 | ☐ |
 | | Exactly one clock jumper, on J7 | ☐ |
-| | The chips it needs to start: U1, U6, U3, U5, U39, U40, U43. Right socket? Right way round? No bent legs? | ☐ |
-| | The address decoder chips: U8 to U16, U19 and U20, and U22, the inverters that time them. Read each number against the board | ☐ |
+| | The chips it needs to start: U1, U6, U3, U5, U39, U40 and U43. Is each in the right socket, the right way round, with no bent legs? | ☐ |
+| | The address decoder chips, U8 to U16, U19 and U20, and the inverters that time them, U22. Read each number against the board | ☐ |
 | | The joints around those chips, and around J3 | ☐ |
 | **Letters, but nonsense** | The terminal's speed: 9600 baud, 8N1 | ☐ |
-| | The clock jumper: on J5 or J6, the serial port runs slow too | ☐ |
-| **`POST found faults`** | Write down the whole `POST` and `RAM` lines. Each number that isn't 0 points at a chip: the table in section 5.7 says which | ☐ |
-| **`RAM modules: 00`** | The card pushed fully into J1 and J2; a jumper on its J3; its RAM chips the right way round | ☐ |
-| **It starts, but something doesn't work** | The hardware test: hold <kbd>T</kbd> and press reset, or type `hwtest`; then <kbd>A</kbd> for all the tests | ☐ |
+| | The clock jumper. On J5 or J6, the serial port runs slow too | ☐ |
+| **`POST found faults`** | Write down the whole `POST` and `RAM` lines. Each number that isn't 0 points at a chip. The table in section 5.7 says which | ☐ |
+| **`RAM modules: 00`** | Is the card pushed fully into J1 and J2? Is there a jumper on its J3? Are its RAM chips the right way round? | ☐ |
+| **It starts, but something doesn't work** | Run the hardware test. Hold <kbd>T</kbd> and press reset, or type `hwtest`. Then press <kbd>A</kbd> for all the tests | ☐ |
 
 ## The fault diary
 
-One line for each thing you try. Yes, even the ones that didn't help: they're how you know what the fault *isn't*.
+Write one line for each thing you try. Yes, even the ones that didn't help. They're how you know what the fault
+*isn't*.
 
 | Date | Who | What was wrong | What I checked or changed | What happened |
 |---|---|---|---|---|
@@ -99,7 +100,7 @@ One line for each thing you try. Yes, even the ones that didn't help: they're ho
 | | | | | |
 | | | | | |
 
-✎ When it finally worked: what was the fault, and how could you have caught it sooner?
+✎ When it finally worked, what was the fault? How could you have caught it sooner?
 
 <div class="write l4"></div>
 

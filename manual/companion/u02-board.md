@@ -1,11 +1,12 @@
 # Unit 2. Soldering the Main Board
 
-> **THIS STAGE:** Manual: section 4.2, with Chapter 3 open beside it. Seven steps of soldering and one of checking:
-> 216 parts and 2,234 joints, in about ten sessions.
+> **THIS STAGE:** Manual: section 4.2, with Chapter 3 open beside it. There are seven steps of soldering and one of
+> checking. Together they put in 216 parts and 2,234 joints, in about ten sessions.
 
-For each row, write your initials under **Fitted by** when its parts are all soldered in, and under **Checked by**
-when you've looked at all its joints with a magnifier (section 3.6). At the end of each step, get someone else to
-look too, because a second pair of eyes finds what yours have stopped seeing. Then an adult initials the step.
+Each row has two columns for initials. Write yours under **Fitted by** when all the row's parts are soldered in.
+Write them under **Checked by** when you've looked at all its joints with a magnifier (section 3.6). At the end of
+each step, get someone else to look too. A second pair of eyes finds what yours have stopped seeing. Then an adult
+initials the step.
 
 ## Step 1: The shared RAM chips
 
@@ -14,7 +15,7 @@ check them, initial them under Checked by, and go on.
 
 | Fitted by | Checked by | Part | What to check |
 |---|---|---|---|
-| | | U25 | Pin 1 at the dot; no bridges between legs; every leg down on its pad |
+| | | U25 | Pin 1 is at the dot. No solder bridges two legs. Every leg is down on its pad. |
 | | | U27 | The same |
 | | | U28 | The same |
 | | | U29 | The same |
@@ -72,9 +73,9 @@ easy to tell apart.
 
 ## Step 4: The chip sockets
 
-1,282 joints: more than half of the board. Every socket has a notch at one end, which must match the notch in its
-outline on the board. Solder one corner pin, check that the socket is flat and the right way round, then the
-opposite corner, then the rest.
+1,282 joints, which is more than half of the board. Every socket has a notch at one end. It must match the notch in
+the socket's outline on the board. Solder one corner pin first. Check that the socket is flat and the right way
+round. Then solder the opposite corner, and then the rest.
 
 <!-- generated: Step 4/1 -->
 
@@ -104,20 +105,20 @@ opposite corner, then the rest.
 
 | Fitted by | Checked by | Parts | What to check |
 |---|---|---|---|
-| | | Y1, the crystal | Soldered quickly; its can not touching any pad |
-| | | U43, the reset chip | Its flat side matches the outline |
-| | | J5, J6, J7, J8: the clock jumpers' headers | Standing straight |
-| | | J9, J29 (2 pins each) and J30 (3 pins) | Standing straight |
-| | | J10, the front panel, and J27, the I/O header (2 rows of 6 each) | Standing straight; the short pins through the board |
-| | | J18 to J25: the eight SPI pin sockets | Flat on the board |
-| | | J1 (32 holes) and J2 (24 holes): the memory card's sockets | Perfectly straight and flat: the card plugs into both at once |
+| | | Y1, the crystal | Solder it quickly. Its metal can doesn't touch any pad. |
+| | | U43, the reset chip | Its flat side matches the outline. |
+| | | J5, J6, J7, J8, the headers for the clock jumpers | They stand straight. |
+| | | J9 and J29, with 2 pins each, and J30, with 3 | They stand straight. |
+| | | J10 for the front panel, and J27, the I/O header. Each has 2 rows of 6 pins. | They stand straight, with the short pins through the board. |
+| | | J18 to J25, the eight SPI pin sockets | They sit flat on the board. |
+| | | J1, with 32 holes, and J2, with 24: the memory card's sockets | They're perfectly straight and flat, because the card plugs into both at once. |
 
 <p class="fields">Step 5 finished on <span class="short"></span> Hours <span class="short"></span> Looked over by <span class="short"></span> Adult's initials <span class="short"></span></p>
 
 ## Step 6: The electrolytic capacitors
 
-26 joints. ⚠ **These must go the right way round**, except the two marked NP. The longer leg is plus; the stripe on
-the can marks minus. One fitted backwards can burst.
+26 joints. ⚠ **These must go the right way round**, except the two marked NP. The longer leg is plus. The stripe on
+the can marks minus. A capacitor fitted backwards can burst.
 
 <!-- generated: Step 6/1 -->
 
@@ -142,15 +143,15 @@ the can marks minus. One fitted backwards can burst.
 
 | Fitted by | Checked by | Part | What to check |
 |---|---|---|---|
-| | | J3, the serial connector | Its two big lugs soldered, as well as its nine pins |
-| | | J26, the audio jack | Flat on the board |
-| | | J12, slot 0 | Its two end pins first; flat and straight; then all 62 |
+| | | J3, the serial connector | Solder its two big lugs as well as its nine pins. |
+| | | J26, the audio jack | It sits flat on the board. |
+| | | J12, slot 0 | Solder the two end pins first. Check it's flat and straight, then solder all 62. |
 | | | J13, slot 1 | The same |
 | | | J14, slot 2 | The same |
 | | | J15, slot 3 | The same |
 | | | J16, slot 4 | The same |
 | | | J17, slot 5 | The same |
-| | | J11, the power connector | Its latch matches the outline; every joint full and shiny |
+| | | J11, the power connector | Its latch matches the outline. Every joint is full and shiny. |
 
 <p class="fields">Step 7 finished on <span class="short"></span> Hours <span class="short"></span> Looked over by <span class="short"></span> Adult's initials <span class="short"></span></p>
 
@@ -158,8 +159,8 @@ the can marks minus. One fitted backwards can burst.
 
 ## Step 8: Inspect and clean
 
-Go over the whole back of the board, slowly, with a magnifier and a good light. Work in strips, and tick each strip
-when it's done, so that no part of the board is missed.
+Go over the whole back of the board slowly, with a magnifier and a good light. Work in strips, and tick each strip
+when it's done. That way, no part of the board is missed.
 
 | ☐ | Strip of the board | Joints I repaired |
 |---|---|---|
