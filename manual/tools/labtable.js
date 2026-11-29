@@ -8,6 +8,7 @@
 //     with the extra steps, and the totals;
 //   - each lab's "**Lessons:**" line in Topic 5 (educator/t05-lessons.md), just after the lab's heading, which says
 //     which steps are core.
+// It also checks Topic 2's table of projects, which is written by hand, against the project sheets' boxes.
 // So the guide and the sheets can't disagree about how long a lab takes.  build.js runs it for the guide.  It fails
 // on a box that isn't in that form, and on an EXTRA STEPS box that's missing, unasked for, or in the wrong place.
 //
@@ -128,7 +129,38 @@ function update(check) {
     u = u.slice(0, m.index) + '### Lab ' + l.num + '. ' + m[1] + '\n\n' + lessons(l) + u.slice(m.index + m[0].length);
   }
   if (write(T05, u, check)) changed.push('t05-lessons.md');
+  checkProjects(t);
   return changed;
+}
+
+// Topic 2's table of projects is written by hand: its Language and Needs columns aren't in the project sheets' boxes
+// in a form a tool can read.  But each row's title, lessons and labs must agree with the project's own box
+// ("> **THIS PROJECT:** Three lessons, after Labs 20 and 21, and one more for the challenge. Manual: ..."), and so
+// must the total under the table.  A disagreement is an error.
+const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+function checkProjects(t02) {
+  const files = fs.readdirSync(SHEETS).filter(f => /^proj\d+\.md$/.test(f));
+  const fail = why => { throw new Error(why); };
+  const nums = s => (s.match(/\d+/g) || []).map(Number).sort((a, b) => a - b).join(',');
+  let base = 0, all = 0;
+  for (const f of files) {
+    const text = fs.readFileSync(path.join(SHEETS, f), 'utf8').replace(/\r\n?/g, '\n');
+    const h = /^# Project (\d+)\. (.+)$/m.exec(text) || fail(f + ': no "# Project N. Title" heading');
+    const box = /^> \*\*THIS PROJECT:\*\*([\s\S]*?)\n(?!>)/m.exec(text) || fail(f + ': no THIS PROJECT box');
+    const facts = box[1].replace(/\n> ?/g, ' ').replace(/\s+/g, ' ').trim();
+    const m = /^(\w+) lessons?, after (.+?)(, and one more for the challenge)?\. Manual:/.exec(facts) ||
+      fail(f + ': its box must start "N lessons, after ...[, and one more for the challenge]. Manual:": ' + facts.slice(0, 80));
+    const n = NUM[m[1].toLowerCase()] || fail(f + ': "' + m[1] + '" lessons');
+    base += n; all += n + (m[3] ? 1 : 0);
+    const row = new RegExp('^\\| ' + h[1] + ' ([^|]+?) \\| ([^|]+?) \\| [^|]+? \\| [^|]+? \\| ([^|]+?) \\|$', 'm').exec(t02) ||
+      fail('t02-shapes.md: no row for Project ' + h[1] + ' in the table of projects');
+    if (row[1] !== h[2].trim()) fail('t02-shapes.md: Project ' + h[1] + ' is "' + row[1] + '", and its sheet says "' + h[2].trim() + '"');
+    const want = n + (m[3] ? ', and 1 for the challenge' : '');
+    if (row[2] !== want) fail('t02-shapes.md: Project ' + h[1] + ' has "' + row[2] + '" lessons, and its box says "' + want + '"');
+    if (nums(row[3]) !== nums(m[2])) fail('t02-shapes.md: Project ' + h[1] + ' comes after "' + row[3] + '", and its box says "' + m[2] + '"');
+  }
+  const sum = /The projects come to (\d+) lessons, or (\d+) with every challenge/.exec(t02) || fail('t02-shapes.md: no "The projects come to N lessons, or M with every challenge"');
+  if (+sum[1] !== base || +sum[2] !== all) fail('t02-shapes.md: the projects come to ' + base + ' lessons, or ' + all + ' with every challenge, not ' + sum[1] + ' and ' + sum[2]);
 }
 
 if (require.main === module) {
