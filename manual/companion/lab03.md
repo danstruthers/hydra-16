@@ -1,7 +1,6 @@
 # Lab 3. First Steps
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 2. Manual: Chapter 6. You need a Hydra at its
-> `/>` prompt.
+> **THIS LAB:** Two lessons, after Lab 2. Manual: Chapter 6. You need a Hydra at its `/>` prompt.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -48,6 +47,9 @@
 
 <div class="write l2"></div>
 
+> **END OF LESSON ONE:** That's the first half of this lab. Before you go, answer question 4, in the Questions below.
+> Nothing needs saving yet. In the second lesson, start at step 5.
+
 5. Start each program, look at its prompt, and leave it again.
 
 | To start it | Its prompt | To leave it |
@@ -77,9 +79,6 @@
 > **SAVE YOUR WORK:** Your file is on the SD card, in `/sd/0/work`, so it's kept. On the web emulator, also open
 > **Setup…** and press **Save card** before you close the page. At the start of the next lesson, press **Load…**
 > there, choose your card, and press **Power cycle with these**. Section 6.7 says how other Hydras keep the card.
-
-> **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
-> The steps below are for a second lesson, if you have one. In it, start at step 8.
 
 8. Run `/sd/0/sample/c/chorus`. ✎ What goes wrong the first time, and what puts it right?
 
@@ -122,7 +121,6 @@
 | ☐ | tell from the prompt which program is listening, and leave it | 5 |
 | ☐ | make a file with `edit`, save it, and leave the editor | 6 |
 | ☐ | look at a file, copy it, and keep it on the SD card | 7 |
-| | **Extra steps** | |
 | ☐ | run a program that has several tasks, and say why its output was mixed up | 8 |
 
 > **CHALLENGE:** ★ In HyForth, define a word that prints your name: `: me ." ..." ;`. In HyBASIC, write a
