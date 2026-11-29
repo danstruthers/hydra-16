@@ -936,14 +936,17 @@ unsigned char __fastcall__ s_den_pry (unsigned char who, unsigned n, unsigned ch
 ** that fits (its own lock, no test); never picked nor forced (their own deeds).  After the take or put, way_close closes
 ** it again, its lock turned again if its key was (left as found).  Each part its own row's time and noise (lid, lidkey:
 ** the lid deed's): an actor's spent (its ready), the character's on its handling's if it's done (things.c's took).
-** Refused, nothing done, no time (Ti1): locked with no key; a closed one further out on the way (one level opened, not
-** built yet: built/2026-11-28-one8.md).  The character's told by the lid deed's words, into the hub's text ("You unlock
+** Every level on the way the same (a thing in a sack in a closed chest: the chest opened, then the sack, the sack closed
+** first after; one9's).  Refused, nothing done, no time (Ti1): locked with no key; a refused handling's way no time either.  The character's told by the lid deed's words, into the hub's text ("You unlock
 ** the case with its key. You open the case." ... "You close the case. You lock the case with its key."; refused, "The
 ** case is locked.", "The backpack is closed.") */
-unsigned way_t;                                 /* (The character's way's opening time, way_close's: the main RAM's) */
-#pragma code-name (push, "SW_lid_CODE")
-#pragma rodata-name (push, "SW_lid_RODATA")
-#pragma bss-name (push, "SW_lid_RODATA")
+unsigned way_t;                                 /* (The way's opening time, way_close's: the main RAM's) */
+static unsigned wh;                             /* (The way's level: its thing, its compartment, its actor, way_at's;
+                                                **   the main RAM's, kept across the lid deed's part, part lid's) */
+static unsigned char wc, wo;
+#pragma code-name (push, "SW_way_CODE")         /* (Part way's, one9's: part lid's room, every level's) */
+#pragma rodata-name (push, "SW_way_RODATA")
+#pragma bss-name (push, "SW_way_RODATA")
 
 void __fastcall__ put (const char* s);          /* (tlist.s's: the hub's text, the words put after what's there) */
 unsigned char __fastcall__ den_means (unsigned char ac);   /* (Part den_acts's: body bd's means for act row ac, B8) */
@@ -953,31 +956,31 @@ extern unsigned char rs_st;
 extern char* tp;
 extern char* tpe;
 extern unsigned char put_bank;
-static unsigned wh;                             /* (The way's thing, its compartment, its actor: way_set's) */
-static unsigned char wc, wo;
 static char wwb[21];
 extern const char cnouns[NCN][CN_LEN];          /* (kinds.c's: the compartments' own names, the catalogue's bank's) */
 
-/* The way's thing c, its compartment and its actor (a: who in bits 0-3, cc in 4-7; the character's, a thing | WAY_ITS,
-** its own compartment in c, or a compartment | WAY_CC): wh, wc (a false bottom's, its holder's lid: 0), wo; a, the low
-** byte way_close's */
-static unsigned __fastcall__ way_set (unsigned c, unsigned a)
+/* Level l of the way into compartment a >> 4 & 15 of thing c (0 that one; 1 the one c is in, its holder's; ...), for
+** actor a & 15: wh its thing, wc its compartment (a false bottom's, its holder's lid: 0), wo the actor; 0 none so far out
+** (c lies on a square, is carried or worn) */
+static unsigned char __fastcall__ way_at (unsigned c, unsigned a, unsigned char l)
 {
-    if (a & WAY_ITS) {
-        a = icomp (a & 0x7FFF) << 4;
-    } else if (a & WAY_CC) {
-        a = (a & 15) << 4;
+    unsigned char cc = a >> 4 & 15;
+
+    wo = a & 15;
+    for (; l; --l) {
+        if (item_at (c)->where != IW_ITEM) {
+            return 0;
+        }
+        cc = icomp (c);
+        c = item_at (c)->x;
     }
     wh = c;
-    wo = a & 15;
-    if ((wc = a >> 4 & 15) != 0 && comp_of (item_at (c)->kind, wc) && (crow.noun & CC_INNER)) {
-        wc = 0;
-    }
-    return a & 0xFF;
+    wc = cc && comp_of (item_at (c)->kind, cc) && (crow.noun & CC_INNER) ? 0 : cc;
+    return 1;
 }
 
-/* Its lid deed w (0xFF none: its refusal sa told), and the character's words of it (the deed's, thing h's name): its time,
-** spent if an actor's */
+/* Its lid deed w (0xFF none: its refusal sa told), and the character's words of it (the deed's, thing h's name): its time
+** (spent with the handling's, way_close's, if it's done: Ti1) */
 static unsigned __fastcall__ way_do (unsigned char w, unsigned char sa)
 {
     unsigned h = wh;
@@ -985,9 +988,6 @@ static unsigned __fastcall__ way_do (unsigned char w, unsigned char sa)
 
     if (w != 0xFF) {
         sa = s_lid_deed (who, h, wc, w);
-        if (who) {
-            spend (who, wk.tt);
-        }
     }
     if (!who) {
         if (w == PA_CLOSE || w == PA_LOCK) {
@@ -1015,79 +1015,118 @@ static unsigned __fastcall__ way_do (unsigned char w, unsigned char sa)
             slide (h);
         }
         put (w == PA_OPEN ? ". " + wk.climb : w == PA_UNLOCK ? " " : "");   /* (Before the handling's words) */
+        if (hmode & HQ_COUNT) {
+            wend = tp;                          /* (A count's: its way's words kept, s_moved's) */
+        }
     }
     hub_map (0);
     return w != 0xFF ? (unsigned) wk.tt : 0;
 }
 
-/* The way opened (a: way_set's; | WAY_PLAN asked only): way_close's a (its low byte; in its high byte 1 opened, | 0x10
-** unlocked; 0 open already); WAY_NO refused */
+/* The way opened (a: who | the compartment << 4; | WAY_PLAN asked only), each level closed on it (a thing in a sack in a
+** chest: Ac5's every level, one9's), outermost first, innermost last opened: way_close's a, its low byte; its high byte
+** each level's bit (WAY_LV at most: level l 1 << l opened, 0x10 << l unlocked; 0 all open already); WAY_NO refused,
+** nothing done (a level locked with no key, one further out than WAY_LV closed, a body with no means for a lid: B8's).
+** A count's (HQ_COUNT, the character's) the way it keeps open the same, none opened again */
+void __fastcall__ s_way_close (unsigned c, unsigned a);
 unsigned __fastcall__ s_way_open (unsigned c, unsigned a)
 {
-    unsigned b = way_set (c, a), h;
-    unsigned char r, m, pl = (a & (WAY_PLAN | WAY_ITS | WAY_CC)) == WAY_PLAN;
+    unsigned char r, m = 0, l, pl = (a & WAY_PLAN) != 0;
+    unsigned t;
 
-    r = s_lid_deed (wo, c, wc, PA_OPEN | LD_PLAN);
-    m = r >= SA_OPEN && r <= SA_UNSTOPPER;
-    if (r == SA_LOCKED && s_lid_deed (wo, c, wc, PA_UNLOCK | LD_PLAN) == SA_UNLOCK) {
-        m = 0x11;
-    }
-    if (m && wo && !den_means (m & 0x10 ? AC_LIDKEY : AC_LID)) {
-        return WAY_NO;                          /* (No means for its lid: a beast's mouth opens none, B8) */
-    }
-    way_set (c, a);
-    for (h = c; item_at (h)->where == IW_ITEM; h = item_at (h)->x) {
-        if (in_shut (h)) {
-            r = SA_SHUT;                        /* (One further out closed: refused, not built yet) */
-            wh = item_at (h)->x;
-            break;
+    a &= 0xFF;
+    if (!(a & 15) && (hmode & HQ_COUNT) && (t = wpend_a) != 0) {
+        if (wpend_c == c && (unsigned char) t == a) {
+            way_t = 0;
+            return t & ~WAY_DONE;               /* (Kept open, a count's: none opened again) */
         }
+        wpend_a = hmode = 0;                       /* (Another's: that one closed first) */
+        s_way_close (wpend_c, t);
+        hmode = HQ_COUNT;
     }
-    if (r == SA_SHUT || (r == SA_LOCKED && !m)) {
-        if (!pl) {
-            way_do (0xFF, r);                   /* ("The case is locked."; "The backpack is closed.") */
+    for (l = 0; way_at (c, a, l); ++l) {
+        r = s_lid_deed (wo, wh, wc, PA_OPEN | LD_PLAN);
+        if (r == SA_LOCKED) {
+            if (l < WAY_LV && s_lid_deed (wo, wh, wc, PA_UNLOCK | LD_PLAN) == SA_UNLOCK) {
+                m |= 0x11 << l;
+            }
+        } else if (r >= SA_OPEN && r <= SA_UNSTOPPER) {
+            if (l < WAY_LV) {
+                m |= 1 << l;
+            } else {
+                r = SA_SHUT;                    /* (Too far out: one closed further than WAY_LV, refused) */
+            }
         }
-        return WAY_NO;
+        if ((r == SA_LOCKED || r == SA_SHUT) && !(m >> l & 1)) {
+            if (!pl) {
+                way_do (0xFF, r);               /* ("The case is locked."; "The chest is closed.") */
+            }
+            return WAY_NO;
+        }
+        if ((m >> l & 1) && wo && !den_means (m >> l & 0x10 ? AC_LIDKEY : AC_LID)) {
+            return WAY_NO;                      /* (No means for its lid: a beast's mouth opens none, B8) */
+        }
     }
     way_t = 0;
     if (!pl) {
-        if (m & 0x10) {
-            way_t = way_do (PA_UNLOCK, 0);
-            way_set (c, a);
-        }
-        if (m) {
-            way_t += way_do (PA_OPEN, 0);
+        for (l = WAY_LV; l--; ) {
+            if (m >> l & 1) {
+                if (m >> l & 0x10) {
+                    way_at (c, a, l);
+                    way_t += way_do (PA_UNLOCK, 0);
+                }
+                way_at (c, a, l);               /* (Again: part lid copied in again on the deed's way, its own data) */
+                way_t += way_do (PA_OPEN, 0);
+            }
         }
     }
-    return b | (unsigned) m << 8;
+    return a | (unsigned) m << 8;
 }
 
-/* The way closed again after (a: way_open's; | WAY_DONE the character's handling done), its lock turned again with its
-** key.  The character's: done, the way's time both ways on its handling's; not, a step of the reach begun first, no
-** words (its own, its handling asked again) */
+/* The way closed again after (a: way_open's; | WAY_DONE the handling done), innermost first, each lock turned again with
+** its key: left as found.  The handling done, the way's time both ways spent with it, the actor's (the character's on
+** its handling's, took); refused, none (Ti1: a refused deed costs nobody time, every actor's, one9's), the character's
+** a step of the reach begun first, no words (its own, its handling asked again).  A count's (HQ_COUNT) kept open till
+** its last (s_moved's), its opening's time the count's */
 void __fastcall__ s_way_close (unsigned c, unsigned a)
 {
     unsigned t = 0;
+    unsigned char l, m = a >> 8 & 0x77;
 
-    if (a != WAY_NO && (a & 0x100)) {
-        way_set (c, a & 0xFF);
-        t = way_do (PA_CLOSE, 0);
-        if (a & 0x1000) {
-            way_set (c, a & 0xFF);
-            t += way_do (PA_LOCK, 0);
-        }
-    }
-    if (!(a & 15)) {
+    if (!(a & 15) && (hmode & HQ_COUNT) && m && !rs_st) {
         if (a & WAY_DONE) {
-            took += way_t + t;
-        } else if (rs_st) {
-            put_bank = UI_BANK;                 /* (The text begun again: things.c's text_new) */
-            hub_map (UI_BANK);
-            tp = UIREC->things_text;
-            tpe = tp + sizeof UIREC->things_text - 1;
-            *tp = 0;
+            took += way_t;
+        }
+        way_t = 0;
+        wpend_c = c;
+        wpend_a = a | (wpend_a & WAY_DONE);
+        return;
+    }
+    for (l = 0; l < WAY_LV; ++l) {
+        if (m >> l & 1) {
+            way_at (c, a, l);
+            t += way_do (PA_CLOSE, 0);
+            if (m >> l & 0x10) {
+                way_at (c, a, l);
+                t += way_do (PA_LOCK, 0);
+            }
         }
     }
+    if (a & WAY_DONE) {
+        t += way_t;
+        if (a & 15) {
+            spend (a & 15, t);
+        } else {
+            took += t;
+        }
+    } else if (!(a & 15) && rs_st) {
+        put_bank = UI_BANK;                     /* (The text begun again: things.c's text_new) */
+        hub_map (UI_BANK);
+        tp = UIREC->things_text;
+        tpe = tp + sizeof UIREC->things_text - 1;
+        *tp = 0;
+    }
+    way_t = 0;
     hub_map (0);
 }
 

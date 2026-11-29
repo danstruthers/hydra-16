@@ -480,6 +480,13 @@ const THINGS = {
     thingAct('don', 'wear the cloak', { cloak: 'held' }, { intent: fe('FE_DON', T => ({ t: T.cloak })) }),
     thingAct('doff', 'take off the cloak', { cloak: 'worn' }, { intent: fe('FE_DOFF', T => ({ t: T.cloak })), norm: { cloak: v => v === 'worn' ? v : 'off' } }),
     thingAct('drag', 'push the chest', { chest: 'beside' }, { intent: fe('FE_DRAG', T => ({ t: T.chest, w2: 0 })), rig: RIG('P_FORCE', 'pass') }),
+    // (Ac5's way, two levels (one9's): the dagger put in the sack, the sack tied shut in the pack on its back, the pack
+    //   closed: the pack opened, then the sack, the sack tied shut again first, then the pack; its own, every actor's.  A
+    //   sack in a chest lying closed is no cell: what's in a closed thing lying is not perceived, the character names none
+    //   of it (S1, the chooser's H17), an actor's mind none either)
+    thingAct('drop', 'drop the cloak', { cloak: 'held' }, { intent: fe('FE_DROP', () => ({})) }),   // (Let fall: the drop row, every
+    //   actor's, one9's: the character's a tenth, an actor's none before; FE_DROP's what it holds but a weapon or a light)
+    thingAct('put', 'put the dagger in the sack', { dagger: 'held', sack: 'carried', pack: 'worn' }, { variant: 'way2', closed: ['sack', 'pack'], intent: fe('FE_PUT', T => ({ t: T.dagger, w1: T.sack, w2: 0 })) }),
   ],
   // (The place: the character's square; an actor's beside it (spot), and a way (v) the chest lies from each with a square
   //   beyond it, every one of them floor)
@@ -532,6 +539,8 @@ const THINGS = {
         if (want === 'feet') lay(b, o, L, K, P.sn, ...here);
         else if (want === 'beside') lay(b, o, L, K, P.sn, here[0] + DX[P.v], here[1] + DY[P.v]);
         else if (want === 'sack') { b[o + L.iWhere] = K.IW_ITEM; w16(b, o + L.iX, T.sack); b[o + L.iFlags] &= ~6; }
+        else if (want === 'held' && c.act.variant === 'way2' && !(b[o + L.iFlags] & 2)) { b[o + L.iWhere] = K.IW_ACTOR; w16(b, o + L.iX, 0); b[o + L.iSn] = 0; b[o + L.iFlags] = (b[o + L.iFlags] & ~4) | 2; }   // (In its main hand, as a take leaves it)
+        else if (want === 'carried' && c.act.variant === 'way2' && T.pack) { b[o + L.iWhere] = K.IW_ITEM; w16(b, o + L.iX, T.pack); w16(b, o + L.iY, 0); b[o + L.iFlags] &= ~6; }
         else if (want === undefined && (b[o + L.iWhere] === K.IW_DEN || (b[o + L.iWhere] === K.IW_SQUARE && name !== 'chest' && name !== 'sack'))) lay(b, o, L, K, P.sn, ...here);
         continue;
       }
@@ -544,6 +553,8 @@ const THINGS = {
       else if (name === 'chest') lay(b, o, L, K, P.sn, other[0] + DX[P.v], other[1] + DY[P.v]);   // (Out of its way: the other's beside)
       else lay(b, o, L, K, P.sn, ...other);
     }
+    for (const name of ['sack', 'pack']) { const ti = itemAt(m, L, T[name]); if (ti) ti[0][ti[1] + L.iShut] = (c.act.closed || []).includes(name) ? 1 : 0; }   // (Closed as the act
+    //   wants it, tied, its flap down; else open)
     if (!pc) parityFree(m, L, K, did, Object.values(T), P);
     if (!pc && st.cloak === 'held') store(m, L, (i, b, o) => {   // (Its own cloak, worn, taken off: one of a kind worn at once, its don the act's)
       if (b[o + L.iKind] === K.KI_CLOAK && b[o + L.iWhere] === K.IW_DEN && (b[o + L.iOwner] | b[o + L.iHide] << 8) === did && (b[o + L.iFlags] & 4)) lay(b, o, L, K, P.sn, ...other);
@@ -572,6 +583,7 @@ const THINGS = {
         out[name] = (how ? how + '@' : '') + (dx || dy ? 'lying ' + dx + ',' + dy : 'feet');
       } else out[name] = 'where ' + b[o + L.iWhere];
       if (c.act.norm && c.act.norm[name]) out[name] = c.act.norm[name](out[name]);   // (Where the act's rule leaves it as the actor's hands allow: taken off)
+      if ((c.act.closed || []).includes(name)) out[name] += (ti[0][ti[1] + L.iShut] & 1 ? ' closed' : ' open');   // (Closed again after: left as found)
     }
     return out;
   }

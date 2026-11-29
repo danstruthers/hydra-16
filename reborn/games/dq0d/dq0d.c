@@ -4107,8 +4107,10 @@ static unsigned char __fastcall__ leads (unsigned char k)
     return X.rank != RK_FILE || (K.key[0] == 's' && K.key[4] == 'w');   /* (A warden: sindwar, its kind) */
 }
 
+#include "../dq0w/acts.h"                     /* (The act table's give row: the gift's time, one9's) */
 void __fastcall__ s_gift (unsigned char k)
 {
+    struct actq aq;
     struct req* r;
     signed char st, g;
     unsigned char t = sw.was, m;
@@ -4159,7 +4161,9 @@ void __fastcall__ s_gift (unsigned char k)
     r = hub_call (r, T_REFEREE);
     sw.grade = RS_TEST_GRADE (*r);
     r->state = REQ_FREE;
-    sw.t = 20;
+    act_get (aq, AC_GIVE);
+    sw.t = aq.r.time;                           /* (The give row's, every actor's: the character's wait, the world's
+                                                **   to spend; its literal 20 before, one9's) */
     m = sw.grade == G_WELL ? 2 : sw.grade == G_PASS ? 1 : 0;
     if (sw.grade == G_BADLY) {
         sw.now = t > AT_HOSTILE ? t - 1 : t;    /* (Insulted: refused) */

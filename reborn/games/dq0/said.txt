@@ -395,6 +395,7 @@ TASK.fetched        +"\n{Obj} {ft?picks up the {kind thing}|hands you the {kind 
 TASK.fetched[ft=FT_STOLEN]  +"\nYou take {obj}'s {kind thing}."
 TASK.fetched[ft=FT_BARE]    +"\nYou find nothing on {obj} worth the taking."
 TASK.fetched[ft=FT_ATE]     +"\n{Obj} eats it."
+TASK.fetched[ft=FT_FULL]    +"\n{Obj} holds out the {kind thing}, but your hands are full and there's no room for it."
 TASK.robbed         +"{caught?{purse?\n{Obj} goes through your things as you lie helpless, and takes what {they by?it finds|they find}.|}"
                     "|{asleep?\nYou catch {obj} at your purse!|\nYou wake to find {obj} at your purse!}}"
 TASK.coins          "{arg?You find your coins gone: someone robbed you as you lay.|You come round to find someone has been through your things.}"

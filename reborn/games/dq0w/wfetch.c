@@ -3,7 +3,7 @@
 ** influence; HOUSE.md's fetching and gifts), the world's part of them (the thing the UI names found, IO_FETCH, is
 ** things.c's part things's): what a denizen's mind says its body does with things (I_ROB's a: FE_TAKE, the thing fetched taken up where it lies,
 ** if it's still there, within its reach, light enough and its hands free; FE_GIVE, handed to the character, into its
-** hand or pack, else set down at its feet; FE_GIFT, the character's thing given it, taken, a count of a lot split
+** hand or pack, else refused, the giver's still (one9's: set down at its feet before); FE_GIFT, the character's thing given it, taken, a count of a lot split
 ** off), each told the UI (E_TASK TE_FETCHED).  What an actor carries for the character is its own while it does (the
 ** item store's IW_DEN, filed at its lair's home as its things are).
 **
@@ -27,9 +27,7 @@
 
 unsigned __fastcall__ weight_of (unsigned i);   /* (Part things's) */
 unsigned char __fastcall__ take_rule (unsigned n);  /* (Part take_rule's, wtake.c: the take rule, tk_x, tk_y) */
-unsigned char __fastcall__ takes (unsigned n, const struct actor* a);   /* (Part take_rule's: the receiver's take rule) */
 extern unsigned tk_x, tk_y;
-unsigned char __fastcall__ carry (unsigned n, unsigned char hand_first);   /* (Part things's) */
 unsigned char __fastcall__ den_got (unsigned i, unsigned char tell);   /* (Part den_acts's: wthings.c, a thing taken by body
                                                 **   bd, its time and its carry, the character's rules) */
 void light_now (void);                          /* (Part serve's) */
@@ -78,30 +76,7 @@ static unsigned __fastcall__ lot (unsigned n, unsigned k)
 
 static void fit (void);
 
-unsigned char __fastcall__ den_carry (unsigned n, unsigned char hand_first);   /* (Part den_acts's: every actor's carry, */
-void __fastcall__ den_hold (unsigned n, const struct actor* a, unsigned char f);    /*   its own) */
-
-/* Thing n given body bd, taken as it takes any thing up (the take rule's carry: a hand free first, else put away, coins
-** in its purse, its take rule's room; kept, the market's, its own on it but not in a hand, as before); the referee told
-** what it holds */
-static void __fastcall__ taken (unsigned n, unsigned char kept)
-{
-    if (kept) {
-        den_hold (n, &bd, 0);
-    } else {
-        den_carry (n, 1);
-    }
-    den_equip ();
-}
-
-/* The act table's give row's time (a thing handed over, every actor's: the one-path plan's stage 2, 2026-11-23) */
-static unsigned give_t (void)
-{
-    struct actq q;
-
-    act_get (q, AC_GIVE);
-    return q.r.time;
-}
+void __fastcall__ den_hold (unsigned n, const struct actor* a, unsigned char f);   /* (Part den_acts's) */
 
 /* Body bd's errand (its intent, I_ROB with a: FE_TAKE, FE_GIVE, FE_GIFT; t the thing, w1 w2 where it lay; a gift's,
 ** a trade's, w1 a count of a lot split off, FE_GIFT's w2 1 kept, not held: the market's coins and goods, 2026-11-02) */
@@ -135,23 +110,28 @@ void __fastcall__ s_den_fetch (const struct msg* q)
             FT_HEAVY, kind);
         return;
     }
-    if (how == FE_GIVE) {                       /* (Handed over, beside the character: its hand or its pack, else at
-                                                **   its feet; its own, or in a thing it carries: a trade's, its coins
-                                                **   in its pouch, a count of them split off) */
+    if (how == FE_GIVE) {                       /* (Handed over, beside the character: part handle's, the receiver's
+                                                **   take rule, every handing's (its hand or its pack; kept, the market's,
+                                                **   its pack first), the give row; its own, or in a thing it carries: a
+                                                **   trade's, its coins in its pouch, a count of them split off) */
+        c = n;
         if (!kind || t_holder (n) != bd.did ||  /* (Its own, however deep: tprim.c's) */
             (I_ROB_COUNT (*q) && I_ROB_COUNT (*q) < item_at (n)->qty && !(n = lot (n, I_ROB_COUNT (*q))))) {
             hub_map (0);
             return;
         }
-        p = item_at (n);
-        p->flags &= ~I_HELD;
+        hwho = bk + 1;
+        hc = I_ROB_KEPT (*q) == 1 ? HC_KEPT : 0;
         if ((unsigned) (bd.x - bpx + 1) > 2 || (unsigned) (bd.y - bpy + 1) > 2 || bd.sn != bps ||
-            !carry (n, I_ROB_KEPT (*q) != 1)) {   /* (Kept: into its pack first, the market's) */
-            t_down (n, bd.sn, bpx, bpy);        /* (At the character's feet: tprim.c's) */
+            (how = handle (HV_HAND, n)) != IR_OK) {   /* (Not beside it, or no hand and no room: refused alike, every
+                                                **   handing's, the giver's still, its lot whole again: set down at the
+                                                **   character's feet before, one9's) */
+            if (c != n) {
+                item_at (c)->qty += item_at (n)->qty;
+                item_at (n)->kind = 0;
+            }
             hub_map (0);
-            den_eq_all = 1;
-            den_equip ();                       /* (Out of its hands: the referee told, as for a throw) */
-            told (FT_FEET, kind);
+            told (how == IR_FULL ? FT_FULL : FT_FAR, kind);
             return;
         }
         if (I_ROB_KEPT (*q) == 1 && kind == KI_PENNIES) {   /* (Coins kept: joined to a pile of the character's alike, the
@@ -170,7 +150,6 @@ void __fastcall__ s_den_fetch (const struct msg* q)
         light_now ();
         den_eq_all = 1;
         den_equip ();                           /* (And the giver's: out of its hands) */
-        bd.ready += give_t ();                  /* (Handed over: the give row's, every actor's; a round before) */
         told (FT_GAVE, kind);
         return;
     }
@@ -196,9 +175,10 @@ void __fastcall__ s_den_fetch (const struct msg* q)
             }
         }
         if (!item_at (n)->kind) {
-        } else if (how != 1 && (how = takes (n, &bd)) != IR_OK) {   /* (Into its hands or onto it by the receiver's
-                                                **   take rule, every handing's (one-path.md's step 4, one8's): too heavy, its
-                                                **   hands full and no room, the giver's still, its lot whole again) */
+        } else if (how != 1 && (hwho = 0, hc = bk + 1, (how = handle (HV_HAND, n)) != IR_OK)) {   /* (Into its hands or
+                                                **   onto it by the receiver's take rule, every handing's: part handle's;
+                                                **   too heavy, its hands full and no room, the giver's still, its lot
+                                                **   whole again) */
             if (c != n) {
                 item_at (c)->qty += item_at (n)->qty;
                 item_at (n)->kind = 0;
@@ -209,7 +189,10 @@ void __fastcall__ s_den_fetch (const struct msg* q)
                 return;
             }
         } else {
-            taken (n, how == 1);                /* (Kept: put away first, the market's, 2026-11-02) */
+            if (how == 1) {
+                den_hold (n, &bd, 0);           /* (Kept: its own on it, the market's, 2026-11-02) */
+            }
+            den_equip ();                       /* (What it holds told the referee) */
         }
         hub_map (0);
         equip_now ();

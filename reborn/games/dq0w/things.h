@@ -286,6 +286,24 @@ extern unsigned char burn_ask;                  /*   (or at once: a light's chan
 #define BA_SCONCES      4                       /*   BA_SCONCES, a minute's second pass, part burning's) */
 #define CLOCK_256       (*(unsigned*) ((unsigned char*) &HUB->now + 1))   /* (The clock in 25.6 seconds, 16 bits: its
                                                 **   tenths' middle bytes, no long division: ipage.c's stamps) */
+/* ---- A thing handled, one handler a verb for every actor (part handle's: things.c, one9's, the one-path rewrite's step
+** 4; one-path.md's 3.3, 3.4): handle (v, n) does verb v (HV_*) with thing n for actor hwho (0 the character, else body
+** bd, its entry plus 1), its other hc (a put's holder, ccomp its compartment, HC_IN or HC_ON by the prep; a handing's
+** receiver, 0 the character, else an actor's entry plus 1, | HC_KEPT into its pack first): IR_OK done, its row's time
+** spent (the character's took, an actor's ready); else refused, nothing done, no time (Ti1), the character told why.  The
+** adapters: the catalogue's o_handle, the character's (the names, the reach's steps); wthings.c's s_den_things and
+** wfetch.c's den_fetch, an actor's (its slot, told as it's seen) */
+unsigned char __fastcall__ handle (unsigned v, unsigned n);
+enum { HV_PUT, HV_TAKE, HV_DON, HV_DOFF, HV_HOLD, HV_HAND };
+extern unsigned char hwho, hmode;
+extern unsigned hc;
+extern unsigned wpend_c, wpend_a;
+extern char* wend;
+#define HC_IN           0xFE                    /* (ccomp's, a put's by the prep: its first in it; HC_ON on it) */
+#define HC_ON           0xFF
+#define HC_KEPT         0x100                   /* (hc's, a handing to the character: into its pack first, the market's) */
+#define HQ_COUNT        1                       /* (hmode's: a count's handling, s_moved's: its way kept open till its last,
+                                                **   its words but the way's cut, wend's) */
 /* ---- Where a thing's worn (part worn's: wworn.c, the user's, 2026-11-10; HOUSE.md's worn places) */
 unsigned char __fastcall__ worn_at (unsigned n, unsigned who);   /* (Thing n to be worn by actor who (0 the character,
                                                 **   else body bd): 0, its place in wplace; else SA_*, or 0xFF (the

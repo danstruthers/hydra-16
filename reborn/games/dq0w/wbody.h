@@ -139,9 +139,10 @@ void __fastcall__ way_close (unsigned c, unsigned a);   /* (Part lid) The same c
                                                 **   way_open's result) */
 #define WAY_PLAN        0x100                   /* (way_open's a: asked only) */
 #define WAY_NO          0xFFFF                  /* (way_open's: refused; else way_close's a, the levels its high byte) */
-#define WAY_ITS         0x8000                  /* (way_open's a, the character's: | thing a's own compartment in c, a take's) */
-#define WAY_CC          0x4000                  /* (way_open's a, the character's: | compartment a, a put's) */
-#define WAY_DONE        0x8000                  /* (way_close's a: the character's handling done, the way's time its) */
+#define WAY_LV          3                       /* (way_open's levels on the way opened, at most: a thing in a sack in a
+                                                **   chest in a ...; one further out closed refused) */
+#define WAY_DONE        0x8000                  /* (way_close's a: the handling done, every actor's: the way's time spent
+                                                **   with it; refused, none, Ti1) */
 void __fastcall__ rob_on (unsigned char k, unsigned char f);   /* (Part den_store: wthings.c) A lock's timed work on the
                                                 **   character's robbery's way done: its robbery of body k again (f PR_*) */
 #define PR_QUIET        0x02                    /* (A lock not forced: a robbery unawares, a filch) */

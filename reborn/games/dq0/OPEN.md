@@ -141,6 +141,18 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   bank, its banks 113 the least);
   a drop's time every actor's (no drop row); FE_GIVE's at-the-feet when the character's hands are full; a fumble
   engaged and a reach broken off for an actor (step 8's zones, the slot's).
+  **Step 4, things: done** (one9, built/2026-11-29-one9.md). The handlers merged: part handle (things.c) is the one
+  handler a verb, by who (put and stow, take out, wear, take off, hold, hand over), the catalogue's o_handle the
+  character's adapter (the names, the reach's steps), wthings.c's s_den_things and wfetch.c's den_fetch an actor's (its
+  slot, told as it's seen); the catalogue's bank 1,164 bytes freer. Ac5 at every level on the way (wfight.c's way_open,
+  way_close, part way: outermost opened first, innermost closed first; a count's take tells its lids as a take of one
+  does). A refused handling's way costs nobody time (Ti1). Every handing by the receiver's take rule (FE_GIVE refused to
+  the character's full hands, FT_FULL). A taking off: a free hand, else at its feet, every actor's. The drop row, every
+  actor's. The character's gift's time the give row's (the minds' wait, its contest step 9's). dq0parthing's drop and
+  two-level put cells. Left for later steps: a fumble engaged and an actor's reach broken off (step 8's zones, the
+  slot's); a hold, a wear or a put of a thing in a closed container (the character's refused, "The backpack is closed.";
+  an actor's FE_HOLD reaches through: Ac5 for every getting out, the next things branch's); the gift's sway the minds'
+  (step 9).
   **Next: step 5, lights** (one-path.md 4.2): one light verb, the kindle and douse rows read by both, the 3-step
   special gone; the character's light time. Guard: dq0light, dq0relight, dq0newlight, dq0nolight, dq0lightden,
   dq0litclimb, dq0torchwords, dq0answer, and a new dq0lightact.
@@ -169,7 +181,9 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   character's, rs_for) is the hands' rule, step 4's. one7 built the lids, not the dig deed (its context: left for
   step 4 with the tools' reach, as one6's section 7 plans it). one8 built the tools' reach for the doors (a tool got
   out spent with its work, every actor's) and the act table's hands for every errand (den_means, ready for B8's claws),
-  not the dig deed (its context and the banks' room: built/2026-11-28-one8.md, section 9); OP3's entries stay. The roof's falling rock tests and hurts only the
+  not the dig deed (its context and the banks' room: built/2026-11-28-one8.md, section 9); OP3's entries stay. one9
+  merged the things' handlers and did not reach the dig deed either (its context: built/2026-11-29-one9.md, section 9); its
+  plan stands as one8's section 9 has it, and OP3's entries stay. The roof's falling rock tests and hurts only the
   character (P2, B4). Blows and faction fights need step 8: the referees open to actor against actor, strike(att, def),
   and a target field in the minds (par2's report section 5). B8 (2026-11-27) settles the claws entries in
   parityknown.txt: a burrower's claws stand in for the dig row's hands and tool, and the act table's hands column, once

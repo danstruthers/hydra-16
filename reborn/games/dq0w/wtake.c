@@ -112,14 +112,20 @@ static void __fastcall__ let_go (unsigned n)
 /* The things' rest: its mind's I_ROB, a FE_DROP, FE_PASS, FE_THROW */
 static void __fastcall__ rest (const struct msg* m)
 {
+    struct actq aq;
     unsigned n;
     unsigned char k;
     struct msg q2;
     struct item* p;
 
-    if (I_ROB_ERRAND (*m) == FE_DROP) {
-        while ((n = held (0)) != 0) {
+    if (I_ROB_ERRAND (*m) == FE_DROP) {         /* (Let fall: the drop row's, the character's the same, one9's: none
+                                                **   before) */
+        for (k = 0; (n = held (0)) != 0; k = 1) {
             let_go (n);
+        }
+        if (k) {
+            act_get (aq, AC_DROP);
+            bd.ready += aq.r.time;
         }
     } else if (I_ROB_ERRAND (*m) == FE_PASS) {  /* (Food handed to a fellow beside it: none held, nothing, no time; the
                                                 **   one hand of a thing, every actor's, wthings.c's FE_HAND: the
@@ -178,9 +184,10 @@ unsigned char __fastcall__ s_take_rule (unsigned n)
     } else if ((h == KI_BODY || h == KI_BONES) && (CATALOGUE[k].flags & K_WEAR) && !den_means (AC_STRIP)) {
         k = IR_HEAVY;                           /* (A worn kind stripped from a body: the strip row's hands, B8's) */
     } else if ((k = s_takes (n, &bd)) == IR_OK && item_at (n)->where == IW_ITEM &&
-        in_shut (n) && way_open (item_at (n)->x, bk + 1 | icomp (n) << 4 | WAY_PLAN) == WAY_NO) {
-        k = IR_NOT_HERE;                        /* (In one locked, its key not carried, or hidden: no way to it, Ac5's,
-                                                **   wfight.c's way_open; a closed one opened on the way, den_got's) */
+        way_open (item_at (n)->x, bk + 1 | icomp (n) << 4 | WAY_PLAN) == WAY_NO) {
+        k = IR_NOT_HERE;                        /* (In one locked at any level on the way, its key not carried: no way
+                                                **   to it, Ac5's, wfight.c's way_open; closed ones opened on the way,
+                                                **   part handle's) */
     }
     hub_map (0);
     return k;
@@ -189,7 +196,10 @@ unsigned char __fastcall__ s_take_rule (unsigned n)
 /* Whether actor a (a copy, or bd) takes thing n into its hands, or onto it (the receiver's take rule, every taking's, a
 ** thing taken up, handed over, a gift's: one-path.md's step 4, one8's, 2026-11-28; wthings.c's hand its copy before,
 ** a gift none): more than it lifts (in its hands, a folk's, 50 lb; in its mouth, 3 lb: HOUSE.md's), IR_HEAVY; its hands
-** full (two things held; a mouth one) and no room on it (its purse for coins, its pack), IR_FULL; else IR_OK */
+** full (two things held; a mouth one) and no room on it (its purse for coins, its pack), IR_FULL; else IR_OK.  Part
+** den_acts's (part take_rule's room, one9's: its hands and its room there) */
+#pragma code-name (push, "SW_den_acts_CODE")
+#pragma rodata-name (push, "SW_den_acts_RODATA")
 unsigned char __fastcall__ s_takes (unsigned n, const struct actor* a)
 {
     unsigned char h = a->body == BD_TWO;
@@ -197,6 +207,8 @@ unsigned char __fastcall__ s_takes (unsigned n, const struct actor* a)
     return weight_of (n) > (h ? FETCH_HANDS : FETCH_MOUTH) ? IR_HEAVY : in_hands (a->did) >= (h ? 2 : 1) &&
         !den_room (n, a->did) ? IR_FULL : IR_OK;
 }
+#pragma code-name (pop)
+#pragma rodata-name (pop)
 
 /* ---- Only what it's found (the user's, 2026-11-17) */
 static unsigned char want, dark, cleared;       /* (The take's: its wants, its darkvision, got's) */
