@@ -1,14 +1,31 @@
 # Project 7. Faster, with Machine Code
 
-> **THIS PROJECT:** HyBASIC with 65C02 assembly language inside it. After Labs 21, 24 and 25. Two sittings. You'll
-> write the slow part of a program in the processor's own language, and measure what that buys.
+> **THIS PROJECT:** Three lessons, after Labs 24 and 25, and Lab 21 (HyBASIC) or Lab 17 (HyForth). Manual: sections
+> 25.6, 27.17, 27.20 and 27.21. You need a Hydra. You'll write the slow part of a program in the processor's own
+> language, and measure what that buys.
 
 <p class="fields">Name <span></span> Started <span class="short"></span> Finished <span class="short"></span></p>
 
+### Your plan
+
+| Lesson | By the end of it | ☐ |
+|---|---|---|
+| 1 | `fast.bas` (or `count.s` and `fast.fs`) is typed in and runs. You've answered questions 1 and 2, and read "How it's marked" at the end | ☐ |
+| 2 | You've run the routine by hand, on paper, and answered questions 3 to 5. Two changes work | ☐ |
+| 3 | Four changes work, each routine has been run by hand, and "Show it" is ticked | ☐ |
+
+Keep your work in `/sd/0/work`. On a shared computer, press **Save card** at the end of every lesson, and **Load…**
+at the start of the next (section 2.1). Missed a lesson? Your files are where you left them: carry on from the
+first milestone you haven't ticked.
+
 ### The starting point
 
-HyBASIC can hold assembly language between `ASM` and `END ASM` (section 27.20). This program counts to ten
-thousand twice: once in HyBASIC, and once in machine code. Type it into `/sd/0/work/fast.bas`.
+There are two ways in. Take the HyBASIC route if you've done Lab 21, or the HyForth route if you've done Lab 17.
+Both race the same routine, and the questions after them fit both.
+
+**The HyBASIC route.** HyBASIC can hold assembly language between `ASM` and `END ASM` (section 27.20). This
+program counts to ten thousand twice: once in HyBASIC, and once in machine code. Type it into
+`/sd/0/work/fast.bas`.
 
 <!-- listing samples/fast.bas -->
 
@@ -49,6 +66,73 @@ HyBASIC counted to 10000 in 2.675 seconds
 Machine code counted to 10000 in 0.05 seconds
 ```
 
+**The HyForth route.** HyForth can't hold assembly language, but it can load machine code from a file and call it
+with `sys` (section 27.21). So the routine goes in a file of its own. Type it into `/sd/0/work/count.s`:
+
+<!-- listing samples/count.s -->
+
+```text
+; count.s - count to 10,000 in X (the low byte) and Y (the high byte).
+; as -b count.s makes count: the routine's bytes alone, for HyForth to load
+count:  ldx #0
+        ldy #0
+again:  inx             ; Add 1 to the low byte ...
+        bne skip
+        iny             ; ... and when it goes round to 0, to the high byte
+skip:   cpx #$10        ; 10,000 is $2710: stop when X is $10 and Y is $27
+        bne again
+        cpy #$27
+        bne again
+        rts
+```
+
+Then type this into `/sd/0/work/fast.fs`. It reads the routine's bytes into memory, and races them against a
+HyForth loop:
+
+<!-- listing samples/fast.fs -->
+
+```text
+\ fast.fs - the same job in HyForth and in machine code: count to 10,000.
+\ It loads the routine from the file count, which as -b count.s makes
+lib hydra
+
+create code 32 allot                    \ Room for the routine's bytes
+: load-code ( -- )
+  s" count" r/o open-file throw >r
+  code 32 r@ read-file throw drop  r> close-file throw ;
+
+: count-up ( n -- count ) 0 swap 0 do 1+ loop ;
+
+: forth-race ( -- )
+  sys-ticks  10000 count-up
+  ." HyForth counted to " .  ." in " sys-ticks swap - . ." ticks" cr ;
+
+: code-race ( -- )
+  sys-ticks  code 0 0 0 sys             \ ( ticks a x y p )
+  drop 256 * +  nip                     \ ( ticks count ): X and Y made one
+  ." Machine code counted to " .  ." in " sys-ticks swap - . ." ticks" cr ;
+
+load-code  forth-race  code-race
+```
+
+Go to `/sd/0/work`, because `fast.fs` looks for `count` in the directory you're in. `as -b` makes `count`: the
+routine's bytes alone, with no header (section 27.17). HyForth measures time in **ticks**, and there are 200 in a
+second.
+
+<!-- session
+mkdir /sd/0/work
+cd /sd/0/work
+!file samples/count.s
+!file samples/fast.fs
+-->
+
+```session
+0:/work> as -b count.s
+0:/work> forth fast.fs
+HyForth counted to 10000 in 40 ticks
+Machine code counted to 10000 in 8 ticks
+```
+
 ### Understand it first
 
 1. ✎ How many times faster is the machine code, on your Hydra?
@@ -68,23 +152,30 @@ Machine code counted to 10000 in 0.05 seconds
 
 <div class="write l2"></div>
 
-5. ✎ What does `RREG A, X, Y, P` do? How does the HyBASIC line after it turn X and Y back into one number?
+5. ✎ HyBASIC: what does `RREG A, X, Y, P` do? How does the line after it turn X and Y back into one number?
+   HyForth: what's on the stack after `sys`? What does `drop 256 * +  nip` do to it?
 
 <div class="write l2"></div>
 
 ### Make it yours
 
+Make at least four of these changes, and tick each one when it works. For the top mark, one of the four should be
+an idea of your own: write it in the last row.
+
 | ☐ | Change |
 |---|---|
-| ☐ | Count to 50,000 in both. Predict both times first |
-| ☐ | Pass the number to count to *into* the routine: `CALL ASM count, 0, LOW, HIGH` puts values in X and Y |
+| ☐ | Count to 30,000 in both. Predict both times first. (Why not 50,000 in HyForth? Section 19.3 has a clue) |
+| ☐ | Pass the number to count to *into* the routine. `CALL ASM count, 0, LOW, HIGH` puts values in X and Y, and so does `code 0 low high sys`. (HyForth has nowhere to keep the number, so count *down* from it to 0 instead) |
 | ☐ | Write a routine that prints a row of *X* stars (section 27.20 has one), and use it to draw a triangle |
-| ☐ | Write a routine that adds up the numbers 1 to *X* in A, and check it against HyBASIC for X = 10 |
+| ☐ | Write a routine that adds up the numbers 1 to *X* in A, and check it against HyBASIC or HyForth for X = 10 |
 | ☐ | Find the biggest X that routine gets right. What goes wrong after that, and which flag would tell you? |
+| ☐ | My own idea: |
 
 ✎ Write one of your routines here, with a comment on every line.
 
 <div class="write l8"></div>
+
+<div class="pagebreak"></div>
 
 ### Show it
 
@@ -93,6 +184,23 @@ Machine code counted to 10000 in 0.05 seconds
 | ☐ | Every routine has been run by hand, on paper, for a small case |
 | ☐ | Both versions give the same answer, and you've timed them |
 | ☐ | You can say what each register is used for in your routine |
+
+✎ What was the hardest bug, and how did you find it?
+
+<div class="write l4"></div>
+
+<p class="fields">Seen running by <span></span> Date <span class="short"></span></p>
+
+### How it's marked
+
+Your teacher marks a project on these four rows. In each row, circle the box that you think fits your project.
+
+| | 4 | 3 | 2 | 1 |
+|---|---|---|---|---|
+| **It works** | It does everything you planned, and copes with mistakes and silly input | It does what you planned, when it's used in the normal way | It runs, but with faults | It doesn't run, or it's still the starting listing |
+| **It's yours** | Four or more changes, and at least one is your own idea | The changes you chose from the list | One or two small changes | No changes yet |
+| **It can be read** | Clear names, comments that say *why*, and a tidy layout. It's built from small pieces, each one tested | A classmate could follow it | It's hard to follow | No comments, and all one lump |
+| **You can explain it** | You can explain any line, and say what you'd do differently next time | You can explain how it works overall | You can say what it does, but not how | You can't explain it yet |
 
 > **CHALLENGE:** ★ The race in section 25.6 gave HyForth about a fifth of a second for this job, and machine code
 > is faster still. But HyBASIC took seconds to *write*, and the routine took much longer. For each of these, say
