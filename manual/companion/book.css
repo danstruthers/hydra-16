@@ -16,6 +16,8 @@ div.space.s3 { height: 3in; }
 /* A table's empty cells are for writing in: give them room */
 td:empty { height: 20pt; min-width: 0.6in; }
 td { vertical-align: middle; }
+/* A sheet's "Check yourself" table is short: it stays on one page, with its heading */
+h3[id^="check-yourself"] + table { break-inside: avoid; }
 /* Name and date at the top of a sheet: <p class="fields">Name <span></span> Date <span class="short"></span></p> */
 p.fields { margin: 0 0 10pt; font: 9pt Arial, sans-serif; color: #444; display: flex; gap: 8pt; align-items: flex-end; }
 p.fields span { flex: 3; border-bottom: 0.8pt solid #999; height: 16pt; }
