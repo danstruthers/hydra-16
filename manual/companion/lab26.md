@@ -2,7 +2,7 @@
 
 > **THIS LAB:** One lesson, and a second for the extra steps, after Lab 25. Manual: Chapter 28, sections 28.1 to 28.3;
 > and Chapter 29, sections 29.1 to 29.7. You need a Hydra, and `stars.s` from Lab 25. If it isn't in `/ram`, copy it
-> back from the SD card with `cp /sd/0/work/stars.s /ram/stars.s`, and work in `/ram`: `cd /ram`.
+> back from the SD card with `cp /sd/0/work/stars.s /ram/stars.s`. Work in `/ram`, so type `cd /ram` first.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -12,7 +12,7 @@
 > * run a program in the debugger, an instruction at a time, and read its registers.
 >
 > **Words to know:** A **disassembler** turns a program's bytes back into assembly language. A **debugger** runs a
-> program under your control, so that you can stop it and look inside. The **PC**, the program counter, holds the
+> program under your control, so that you can stop it and look inside. The program counter, or **PC**, holds the
 > address of the next instruction.
 
 ### Do: the disassembler
@@ -42,8 +42,8 @@
 
 <div class="write l2"></div>
 
-3. Now look inside a program you didn't write: `dis /rom/bin/echo | more`. ✎ Find one system call that `echo`
-   makes. Which is it?
+3. Now look inside a program you didn't write. Type `dis /rom/bin/echo | more`. ✎ Find one system call that
+   `echo` makes. Which is it?
 
 <div class="write"></div>
 
@@ -73,15 +73,16 @@ db> d main 9
 | `s` | | | | |
 
 > **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
-> The steps below are for a second lesson, if you have one. In it, if `/ram` has lost `stars.s`, copy it back and
-> assemble it again, as in step 1. Start `db` and load the names as in step 4, type `s` twice, and then start at
-> step 6.
+> The steps below are for a second lesson, if you have one. In it, first check `/ram`. If it has lost `stars.s`,
+> copy it back and assemble it again, as in step 1. Start `db` and load the names as in step 4, type `s` twice, and
+> then start at step 6.
 
-6. Look at the program's variables: `m row 2`. ✎ What's in `row`? What's in `count`, and why?
+6. Look at the program's variables with `m row 2`. ✎ What's in `row`? What's in `count`, and why?
 
 <div class="write"></div>
 
-7. Let it run to a breakpoint. Set one where the program is about to print a new line, and continue:
+7. Let it run to a breakpoint. Set one where the program is about to print a new line, and continue. That place
+   is `line+B`, which means $B bytes on from the label `line`:
 
 ```text
 db> b line+B
@@ -95,8 +96,9 @@ db> c
 
 <div class="write l3"></div>
 
-8. Change the program while it's stopped. Find the address of the `lda #$2A` (the star) with `d line 3`, and write
-   a different character's code over the `2A`. For example, if the `A9 2A` is at $0844:
+8. Change the program while it's stopped. The instruction `lda #$2A` loads the star. Find its address with
+   `d line 3`, and write the code of a different character over the `2A`. For example, if the `A9 2A` is at $0844,
+   the `2A` is at $0845. After the `w`, `x` clears the breakpoint, so that `c` runs the program to its end:
 
 ```text
 db> w 0845 23
@@ -124,7 +126,7 @@ db> c
 
 <div class="write l2"></div>
 
-4. ✎ **Extra.** What is a breakpoint? How does `db` make the program stop there? (Section 29.11.)
+4. ✎ **Extra.** What is a breakpoint? How does `db` make the program stop there? Section 29.11 tells you.
 
 <div class="write l2"></div>
 
@@ -152,5 +154,5 @@ db> c
 | ☐ | change a stopped program's memory, and leave the debugger | 8, 9 |
 
 > **CHALLENGE:** ★ Section 29.8 hunts a real bug in `show1`. Section 29.12 shows how to make `show1.s` from
-> Chapter 27's `show.s`. Make it, run `./show1 nothing`, and then find the bug yourself with `db` *before* you
+> `show.s` in Chapter 27. Make it, and run `./show1 nothing`. Then find the bug yourself with `db`, *before* you
 > read how the manual found it.

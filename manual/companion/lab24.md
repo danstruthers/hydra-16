@@ -1,7 +1,7 @@
 # Lab 24. The 65C02, on Paper
 
 > **THIS LAB:** One lesson, and a second for the extra steps, after Labs 1 and 15. Manual: Chapter 26. You need a
-> pencil, the manual, and Appendix D. No Hydra: in this lab, *you* are the processor.
+> pencil, the manual, and Appendix D. You don't need a Hydra. In this lab, *you* are the processor.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -17,7 +17,7 @@
 
 ### Do
 
-1. ✎ Fill in the table of the 65C02's registers (section 26.3).
+1. ✎ Fill in the table of the 65C02's registers. Section 26.3 describes them.
 
 | Register | How many bits | What it's for |
 |---|---|---|
@@ -28,7 +28,7 @@
 | PC | | |
 | P | | |
 
-2. Hex arithmetic, as the processor does it: in one byte, with a carry. ✎ Work these out.
+2. Now do some hex arithmetic the way the processor does it, in one byte, with a carry. ✎ Work these out.
 
 | The sum | The byte left in A | The carry (0 or 1) |
 |---|---|---|
@@ -38,8 +38,8 @@
 | $FF + $01 | | |
 | $F0 + $20 | | |
 
-3. Run this program in your head. After each instruction, write what A and X hold, and the Z flag (1 if the
-   instruction's result was zero).
+3. Run this program in your head. After each instruction, write what A and X hold, and the Z flag. Z is 1 if the
+   instruction's result was zero.
 
 | The instruction | A | X | Z | What it did |
 |---|---|---|---|---|
@@ -73,8 +73,8 @@ loop:   clc
 
 <div class="write"></div>
 
-6. Each instruction has an **addressing mode**: its way of saying which byte it means (section 26.6). ✎ Name the
-   mode of each, and say where the byte comes from.
+6. Each instruction has an **addressing mode**. That's its way of saying which byte it means, and section 26.6
+   explains them. ✎ Name the mode of each instruction, and say where the byte comes from.
 
 | The instruction | Its addressing mode | The byte it loads is |
 |---|---|---|
@@ -84,7 +84,7 @@ loop:   clc
 | `lda $1234,x` | | |
 | `lda ($22),y` | | |
 
-7. Be the assembler. Using Appendix D, turn these three instructions into bytes, in hex.
+7. Be the assembler. Use Appendix D to turn these three instructions into bytes, in hex.
 
 | The instruction | Its bytes |
 |---|---|
@@ -110,7 +110,7 @@ loop:   clc
 
 <div class="write l2"></div>
 
-5. ✎ What's the zero page, and why do programs like to keep their variables there?
+5. ✎ What's the zero page? Why do programs like to keep their variables there?
 
 <div class="write l2"></div>
 
@@ -135,6 +135,6 @@ loop:   clc
 | ☐ | tell the addressing modes apart | 6 |
 | ☐ | look up an instruction's bytes in Appendix D | 7 |
 
-> **CHALLENGE:** ★ Write, on paper, a program that leaves in A the sum 1 + 2 + 3 + ... + 10. Use X as the counter.
-> Run it by hand to check it. What's the answer in hex? What would go wrong if you added up to 30 instead, and
-> how could the program find out?
+> **CHALLENGE:** ★ On paper, write a program that leaves the sum 1 + 2 + 3 + ... + 10 in A. Use X as the counter.
+> Run it by hand to check it. What's the answer in hex? What would go wrong if you added up to 30 instead? How
+> could the program find out?
