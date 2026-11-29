@@ -12,8 +12,8 @@ Here is every page in the two books that's meant to be copied, and how to print 
 | **Catching Up** | A student who missed lessons | This part | When they come back |
 | Each shape's plan | You | Topic 2: a page or two for each shape | While you plan |
 | The rules, for the wall | The bench | Topic 4 | Before the first session at the bench |
-| The markbook | You | Topic 7, with the rest of the assessment | From the first lesson |
-| The exit-ticket page | Students | Topic 7 | At the end of a lesson |
+| The markbook, one for each shape | You | Topic 18, the assessment kit | From the first lesson |
+| The exit-ticket page | Students | Topic 18 | At the end of a lesson |
 | The build log, Units 1 to 5 | Builders: one copy for each board | The Companion's Part One | As the build starts |
 | The lab sheets, Labs 1 to 26 | Each student | The Companion's Part Two | The lesson before each lab |
 | The projects, Projects 1 to 10 | Each student | The Companion's Part Three. Project 10 is a blank sheet for a project of the student's own | When a project starts |

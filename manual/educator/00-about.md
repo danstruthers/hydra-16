@@ -14,7 +14,8 @@ takes, what goes wrong, how to keep a room safe, and how to tell whether anyone 
 | **The Educator's Course Guide** | You | Course plans, notes on each lesson, safety, assessment, and the answers. |
 
 Wherever this guide says **Chapter 6** or **section 6.4**, it means the manual's. **Lab 3**, **Project 2**, **Unit 4**
-and **Card 5** are the Companion's. This guide's own chapters are called **Topics**.
+and **Card 5** are the Companion's. This guide's own chapters are called **Topics**. Every page meant for copying,
+in either book, is listed in Part Four, **Pages to Copy**, with how to print any one of them on its own.
 
 ## What you need to know first
 

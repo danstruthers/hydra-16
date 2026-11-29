@@ -133,6 +133,6 @@ Topic 2 lists them for a class of 24.
 | Project 2 | The Vera X | |
 | Project 6 | A real Hydra; three LEDs (red, amber and green), three 2.2K resistors, and wire | |
 
-**Printing.** The whole Companion is 166 pages: the build log about 20, the labs about 80 (three pages each), the
-projects about 37, the cards 17, and the logbook and Passport the rest. If you can't print a copy each, print each
+**Printing.** The whole Companion is 209 pages: the build log 19, the labs 88 (three or four pages each), the
+projects 36, the cards 18, and the logbook and Passport the rest. If you can't print a copy each, print each
 sheet the lesson before it's needed, and keep a box of spares.
