@@ -6,14 +6,15 @@
 
 ## Before the switch
 
-| ☐ | Check (section 4.9) |
-|---|---|
-| ☐ | Every chip is in the right socket, the right way round, with no legs bent. |
-| ☐ | The programmed ROM chips are in U6, U31, U32 and U34. |
-| ☐ | One clock jumper, on J7. The J30 jumper on pins 1 and 2. |
-| ☐ | The memory card is plugged in, with its module jumper set. |
-| ☐ | The power supply is plugged into J11, and the power switch into J10. |
-| ☐ | The SD card module, if there is one, is wired to J18 (section 14.2), with a card in it. |
+| ☐ | Check (section 4.9) | Checked by |
+|---|---|---|
+| ☐ | Every chip is in the right socket, the right way round, with no legs bent. | |
+| ☐ | The programmed ROM chips are in U6, U31, U32 and U34. | |
+| ☐ | One clock jumper, on J7. The J30 jumper on pins 1 and 2. | |
+| ☐ | The memory card is plugged in, with its module jumper set. | |
+| ☐ | The power supply is plugged into J11, and the power switch into J10. | |
+| ☐ | The SD card module, if there is one, is wired to J18 (section 14.2), with a card in it. | |
+| ☐ | Everyone near the board has safety glasses on, faces back, and an adult is there. | |
 
 ## The serial line
 
@@ -53,7 +54,8 @@ Then two commands (section 5.4):
 
 <div class="write l2"></div>
 
-> **SIGNED:** This Hydra started on &nbsp; __________ &nbsp; Builder: ________________ &nbsp; Witness: ________________
+> **SIGNED:** This Hydra started on &nbsp; __________ &nbsp; Builder: ________________ &nbsp; Adult who was there:
+> ________________
 
 ## If it doesn't start: the fault-finding chart
 
@@ -84,18 +86,18 @@ changed, in the fault diary on the next page. Section 5.7 has the details of eve
 
 One line for each thing you try. Yes, even the ones that didn't help: they're how you know what the fault *isn't*.
 
-| Date | What was wrong | What I checked or changed | What happened |
-|---|---|---|---|
-| | | | |
-| | | | |
-| | | | |
-| | | | |
-| | | | |
-| | | | |
-| | | | |
-| | | | |
-| | | | |
-| | | | |
+| Date | Who | What was wrong | What I checked or changed | What happened |
+|---|---|---|---|---|
+| | | | | |
+| | | | | |
+| | | | | |
+| | | | | |
+| | | | | |
+| | | | | |
+| | | | | |
+| | | | | |
+| | | | | |
+| | | | | |
 
 ✎ When it finally worked: what was the fault, and how could you have caught it sooner?
 

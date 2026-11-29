@@ -42,7 +42,8 @@ a complete and honourable course on their own.
 ## Younger students (12 and 13)
 
 * **HyBASIC**, and only HyBASIC. It reads like English, and its error messages are words.
-* **Shorter sessions at the keyboard**: a lab split over two lessons, with the questions as the second.
+* **Less at the keyboard in each lesson.** Do a lab's core, and leave its extra steps for those who finish early.
+  If the core runs over, start the next lesson with its questions.
 * **The emulator**, with the Vera X on: sound and pictures (Labs 12 and 13) are the hooks at this age.
 * **In a build**: through-hole parts only, in threes, with an adult for every six, and the adult doing Step 1,
   the alcohol, and the first power-up. They solder as well as sixteen-year-olds after the first evening. They

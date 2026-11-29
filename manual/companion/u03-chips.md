@@ -31,6 +31,9 @@
 | ☐ | The power light lights (if it's wired). |
 | ☐ | The power is switched off again, **and unplugged**, before I go on. |
 
+> **SIGNED:** The power test was done with safety glasses on, faces back from the board, and an adult there.
+> &nbsp; Builder: ________________ &nbsp; Adult: ________________ &nbsp; Date: __________
+
 ## The ROM chips
 
 Skip this if your ROM chips came programmed and labelled (section 4.4).
@@ -42,12 +45,12 @@ Rockwell R65C51, `bios_wdc.bin` for a WDC W65C51N (section 4.4). The paged ROM's
 |---|---|
 | ☐ | U3 is a ________________, so U6's file is ________________. |
 
-| Programmed | Verified | Labelled | File | Chip type | Goes in |
-|---|---|---|---|---|---|
-| ☐ | ☐ | ☐ | `bios_rockwell.bin` or `bios_wdc.bin` | SST39SF010A (PLCC) | U6 |
-| ☐ | ☐ | ☐ | `prom0.bin` | SST39SF040 | U31 |
-| ☐ | ☐ | ☐ | `prom1.bin` | SST39SF040 | U32 |
-| ☐ | ☐ | ☐ | `prom2.bin` | SST39SF040 | U34 |
+| Programmed | Verified | Labelled | By | File | Chip type | Goes in |
+|---|---|---|---|---|---|---|
+| ☐ | ☐ | ☐ | | `bios_rockwell.bin` or `bios_wdc.bin` | SST39SF010A (PLCC) | U6 |
+| ☐ | ☐ | ☐ | | `prom0.bin` | SST39SF040 | U31 |
+| ☐ | ☐ | ☐ | | `prom1.bin` | SST39SF040 | U32 |
+| ☐ | ☐ | ☐ | | `prom2.bin` | SST39SF040 | U34 |
 
 ✎ Which programmer did you use, on what date were the ROM images built, and from which version of HydraOS? (You'll
 want to know this when you program them again.)
@@ -62,41 +65,41 @@ the socket.
 
 <!-- generated: 4.5/1 -->
 
-| Fitted | Checked | Chip | Places | How many |
+| Fitted by | Checked by | Chip | Places | How many |
 |---|---|---|---|---|
-| ☐ | ☐ | W65C02S (processor) | U1 | 1 |
-| ☐ | ☐ | R65C22 or W65C22N (VIA) | U2 | 1 |
-| ☐ | ☐ | R65C51 or W65C51N (ACIA, serial) | U3 | 1 |
-| ☐ | ☐ | MAX232 (serial levels) | U5 | 1 |
-| ☐ | ☐ | SST39SF010A, programmed with U3's kernel ROM file | U6 | 1 |
-| ☐ | ☐ | HM628512 (task RAM), or a DS1747 for a real-time clock | U7 | 1 |
-| ☐ | ☐ | SST39SF040, programmed with `prom0.bin`, `prom1.bin`, `prom2.bin` | U31, U32, U34 | 3 |
-| ☐ | ☐ | YM2151 (sound) | U38 | 1 |
-| ☐ | ☐ | YM3012 (sound converter) | U41 | 1 |
-| ☐ | ☐ | TL074 (op-amps) | U42 | 1 |
-| ☐ | ☐ | NJM4556A (headphone amplifier) | IC9 | 1 |
-| ☐ | ☐ | SP720 (protection for the I/O header) | J28 | 1 |
-| ☐ | ☐ | 74F138 | U4, U20, U24 | 3 |
-| ☐ | ☐ | 74LS260 | U8, U9 | 2 |
-| ☐ | ☐ | 74F20 | U10 | 1 |
-| ☐ | ☐ | 74ACT08 | U11 | 1 |
-| ☐ | ☐ | 74F86 | U12 | 1 |
-| ☐ | ☐ | 74F32 | U13, U16, U56 | 3 |
-| ☐ | ☐ | 74F30 | U14 | 1 |
-| ☐ | ☐ | 74F00 | U15, U44 | 2 |
-| ☐ | ☐ | 74LS148 | U17, U18 | 2 |
-| ☐ | ☐ | 74LS154 | U19, U23 | 2 |
-| ☐ | ☐ | 74F541 | U21, U49, U51, U53, U55, U58, U60 | 7 |
-| ☐ | ☐ | 74ACT240 | U22 | 1 |
-| ☐ | ☐ | 74F139 | U26 | 1 |
-| ☐ | ☐ | 74ACT14 | U39 | 1 |
-| ☐ | ☐ | 74F191 | U40 | 1 |
-| ☐ | ☐ | 74F157 | U45 | 1 |
-| ☐ | ☐ | 74F573 | U48, U50, U52, U54 | 4 |
-| ☐ | ☐ | 74F02 | U57 | 1 |
-| ☐ | ☐ | 74ACT245 | U59 | 1 |
-| ☐ | ☐ | 74F125 | U61 | 1 |
-| ☐ | ☐ | 74LS219 | IC1 to IC8 | 8 |
+| | | W65C02S (processor) | U1 | 1 |
+| | | R65C22 or W65C22N (VIA) | U2 | 1 |
+| | | R65C51 or W65C51N (ACIA, serial) | U3 | 1 |
+| | | MAX232 (serial levels) | U5 | 1 |
+| | | SST39SF010A, programmed with the kernel ROM for U3's chip: `bios_rockwell.bin` or `bios_wdc.bin` | U6 | 1 |
+| | | HM628512 (task RAM), or a DS1747 for a real-time clock | U7 | 1 |
+| | | SST39SF040, programmed with `prom0.bin`, `prom1.bin`, `prom2.bin` | U31, U32, U34 | 3 |
+| | | YM2151 (sound) | U38 | 1 |
+| | | YM3012 (sound converter) | U41 | 1 |
+| | | TL074 (op-amps) | U42 | 1 |
+| | | NJM4556A (headphone amplifier) | IC9 | 1 |
+| | | SP720 (protection for the I/O header) | J28 | 1 |
+| | | 74F138 | U4, U20, U24 | 3 |
+| | | 74LS260 | U8, U9 | 2 |
+| | | 74F20 | U10 | 1 |
+| | | 74ACT08 | U11 | 1 |
+| | | 74F86 | U12 | 1 |
+| | | 74F32 | U13, U16, U56 | 3 |
+| | | 74F30 | U14 | 1 |
+| | | 74F00 | U15, U44 | 2 |
+| | | 74LS148 | U17, U18 | 2 |
+| | | 74LS154 | U19, U23 | 2 |
+| | | 74F541 | U21, U49, U51, U53, U55, U58, U60 | 7 |
+| | | 74ACT240 | U22 | 1 |
+| | | 74F139 | U26 | 1 |
+| | | 74ACT14 | U39 | 1 |
+| | | 74F191 | U40 | 1 |
+| | | 74F157 | U45 | 1 |
+| | | 74F573 | U48, U50, U52, U54 | 4 |
+| | | 74F02 | U57 | 1 |
+| | | 74ACT245 | U59 | 1 |
+| | | 74F125 | U61 | 1 |
+| | | 74LS219 | IC1 to IC8 | 8 |
 
 <!-- end generated: 4.5/1 -->
 
@@ -129,3 +132,5 @@ the socket.
 ✎ Draw J10 as you've wired it, with pin 1 marked.
 
 <div class="space s2"></div>
+
+<p class="fields">Unit 3 finished on <span class="short"></span> Hours <span class="short"></span> Looked over by <span class="short"></span> Adult's initials <span class="short"></span></p>

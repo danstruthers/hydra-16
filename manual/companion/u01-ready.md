@@ -5,6 +5,9 @@
 
 <p class="fields">Builder <span></span> Building with <span></span> Started on <span class="short"></span></p>
 
+**Initials, all through the log.** Where a column says "by", write the initials of whoever did that job, not a tick.
+Then the log shows who did what. At the end of each stage, an adult looks at the work and writes their initials too.
+
 ## The safety rules
 
 Read section 3.1. Then tick each rule, to say that you understand it and will keep it.
@@ -87,28 +90,31 @@ Section 3.4 shows how each kind of part is marked. Prove you can read them befor
 Sort the parts into groups, and count each group against the manual's Appendix I. Write down anything missing or
 extra *before* you start.
 
-| ☐ | Group | The kit should have | I counted |
-|---|---|---|---|
-| ☐ | Surface-mount RAM chips (may be on the board already) | 4 | |
-| ☐ | Resistors | 23 | |
-| ☐ | Resistor networks | 4 | |
-| ☐ | Ceramic capacitors | 78 | |
-| ☐ | Electrolytic capacitors | 13 | |
-| ☐ | Chip sockets, of all sizes | 64 | |
-| ☐ | Chips for the sockets (five ROM sockets stay empty) | 59 | |
-| ☐ | The crystal and the reset chip | 2 | |
-| ☐ | Pin headers and pin sockets | 19 | |
-| ☐ | Connectors: serial, audio, power and six slots | 9 | |
-| ☐ | Memory card: its board and its 13 parts | 1 | |
+| ☐ | Group | The kit should have | I counted | Counted by |
+|---|---|---|---|---|
+| ☐ | Surface-mount RAM chips (may be on the board already) | 4 | | |
+| ☐ | Resistors | 23 | | |
+| ☐ | Resistor networks | 4 | | |
+| ☐ | Ceramic capacitors | 78 | | |
+| ☐ | Electrolytic capacitors | 13 | | |
+| ☐ | Chip sockets, of all sizes | 64 | | |
+| ☐ | Chips for the sockets (five ROM sockets stay empty) | 59 | | |
+| ☐ | The crystal and the reset chip | 2 | | |
+| ☐ | Pin headers and pin sockets | 19 | | |
+| ☐ | Connectors: serial, audio, power and six slots | 9 | | |
+| ☐ | Memory card: its board and its 13 parts | 1 | | |
 
 ✎ Missing, extra or damaged:
 
 <div class="write l3"></div>
 
+<p class="fields">Kit counted on <span class="short"></span> Adult's initials <span class="short"></span></p>
+
 ## The plan
 
-The main board has 2,234 joints, and a memory card 240 more. Plan the sessions before you begin: an hour or two
-each, with a clear place to stop.
+The main board has 2,234 joints, and a memory card 240 more. Plan the sessions before you begin, each with a clear
+place to stop. Most builds take about twelve sessions of an hour and a half, from the first joint to the first
+switch-on. Keep two more free for finding faults.
 
 | Session | Date | What I plan to do | Hours planned | Hours it took |
 |---|---|---|---|---|
@@ -122,3 +128,7 @@ each, with a clear place to stop.
 | 8 | | | | |
 | 9 | | | | |
 | 10 | | | | |
+| 11 | | | | |
+| 12 | | | | |
+| 13: faults | | | | |
+| 14: faults | | | | |
