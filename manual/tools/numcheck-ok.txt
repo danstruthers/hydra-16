@@ -12,6 +12,7 @@ t11-lab-answers-1.md Lab 9 2 83  grep -n window's lines
 t12-lab-answers-2.md Lab 11 3 4,097  an example of a file that takes two clusters
 t12-lab-answers-2.md Lab 11 Challenge 64  start's number of 8K banks for the usual disk
 t12-lab-answers-2.md Lab 11 Challenge 512  64 banks of 8K
+t12-lab-answers-2.md Lab 14 8 2000  the year a Hydra with no clock chip starts at (the manual's 04-building)
 t12-lab-answers-2.md Lab 15 6 36  base 36: a fact about bases
 t12-lab-answers-2.md Lab 15 6 26  the alphabet's letters
 t12-lab-answers-2.md Lab 15 Challenge 302  wc -c's 303, less the new line
