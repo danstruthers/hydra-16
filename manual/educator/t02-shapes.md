@@ -1,9 +1,9 @@
 # Topic 2. Course Shapes
 
-Nobody teaches all of it. The manual is a year's reading. The Companion's labs take 27 lessons at a keyboard for
-their cores, or 43 with every extra step, and its ten projects about 25 more, before any soldering. This topic gives
-you the pieces and their sizes. Then it gives six ready-made plans, from a single week to a full year, and shows
-how to fit any of them to your own timetable.
+Nobody teaches all of it. The manual is a year's reading. The cores of the Companion's labs take 27 lessons at a
+keyboard, or 43 with every extra step. Its ten projects take about 25 more, and that's before any soldering. This
+topic gives you the pieces and their sizes. Then it gives six ready-made plans, from a single week to a full year,
+and shows how to fit any of them to your own timetable.
 
 ## The pieces
 
@@ -73,8 +73,8 @@ plan has room.
 The projects come to 25 lessons, or 30 with every challenge. A project builds on its labs' extra steps as well as
 their cores. Where a class did only a lab's core, give the project's first lesson to the extra steps it needs.
 
-**The build** (the Companion's Part One) is 15 to 20 hours of bench time for one board, however many hands share
-it, plus the memory card. Topic 6 says how to share it, with one board or a board for each group.
+**The build** is the Companion's Part One. One board takes 15 to 20 hours of bench time, plus the memory card,
+however many hands share it. Topic 6 says how to share the work, with one board or a board for each group.
 
 ## Choosing a shape
 
@@ -87,7 +87,7 @@ earn, an assessment calendar, a quiz paper and a materials list. Each starts on 
 | **B**, a quarter | 9 weeks, 2 lessons a week: 18 lessons | 12 to 15 | Emulator; a real one at the front if you have it | 12 cores, 1 lab's extras | Project 4 | Yes, with no lesson spare. Project 1 instead needs two more |
 | **C**, a semester | 18 weeks, 2 or 3 lessons a week: 36 or 54 | 14 to 18 | Emulators, and one or more real Hydras | 24 cores; most extras at 3 a week | 3, or 4 at 3 a week | Yes, with no lesson spare at 2 a week |
 | **D**, a year with a build | 36 weeks: a 90-minute workshop and 2 lessons a week | 14 to 18 | A board for each group of three | 24 cores, all their extras | 6, ending with Project 10 | Yes. With one adult the build runs into term 2 |
-| **E**, a club | A 90-minute meeting a week, with no end | Mixed | One build at a time | Routes of 8 to 15 | Always one on the go | Has no end to fit |
+| **E**, a club | A 90-minute meeting a week, with no end | Mixed | One build at a time | Routes of 8 to 15 | Always one on the go | There's no end to fit |
 | **F**, a university lab | 6 three-hour sessions, and 2 more if you like | University | Emulators; a real Hydra helps | 7 | None: lab reports and an essay | Yes, over 6 to 12 weeks |
 
 | If you have | Take |
@@ -99,13 +99,13 @@ earn, an assessment calendar, a quiz paper and a materials list. Each starts on 
 | No timetable at all | Shape E |
 | Students who can already program | Shape F, or Shape C at double speed |
 
-Whatever the shape, keep three things: **Lab 3 early** (nothing works without it), **a project for every student**
-(it's what they'll remember), and **a showcase at the end** (it's why they'll finish).
+Whatever the shape, keep three things. Do **Lab 3 early**, because nothing works without it. Give **every student a
+project**, because it's what they'll remember. And end with **a showcase**, because it's why they'll finish.
 
 ### Reading the plans
 
-* "Lab 5" in a grid means the lab's core: one lesson. "Lab 5 extras" means its extra steps: a second lesson.
-  Lab 3's core is two lessons, and the grids give it two slots.
+* "Lab 5" in a grid means the lab's core, which is one lesson. "Lab 5 extras" means its extra steps, which take a
+  second lesson. Lab 3's core is two lessons, and the grids give it two slots.
 * The reading goes before each lab, as the table of labs gives it. Shapes A and E can't set homework, so their
   plans do the reading in the session.
 * The quiz papers are lists of questions from Topic 16's bank. "2.4" means Set 2, question 4. Topic 16 gives each
@@ -133,8 +133,9 @@ Project 4 or Project 3. The Companion's Passport shows each student the same pla
 
 ## Shape A: a week (emulator only)
 
-A holiday camp, or an activity week: five days, four 75-minute sessions a day. No soldering, no hardware. Ages 12
-and up. The week has one language (HyBASIC), one project for each student, and a showcase at the end.
+This shape is for a holiday camp or an activity week: five days, with four 75-minute sessions a day. There's no
+soldering and no hardware, and it suits ages 12 and up. The week has one language, HyBASIC, one project for each
+student, and a showcase at the end.
 
 **A session.** A lab session starts with 15 minutes of its reading, done in the room with the manual open. Read
 only the sections the lab's steps point to. Then comes the lab's core, in Topic 5's 50-minute shape, and 10 minutes
@@ -155,9 +156,9 @@ session to anyone still finishing Lab 20's core, and to its ★ challenge for th
 command). Three sessions are four and a half lessons, which is enough for any of them and its challenge. A student
 on Project 3 or 4 starts with the extra steps of Lab 12 or Lab 6, which the project builds on.
 
-**Lab 4 comes last on purpose.** After a week of *using* tasks and files, the explanation of how it all starts lands
-on prepared ground. Run it at the projector, from the terminal emulator, in about 30 minutes. Each step is the lab's
-own, and the class answers its questions aloud:
+**Lab 4 comes last on purpose.** The students have spent a week *using* tasks and files, so the explanation of how
+it all starts lands on prepared ground. Run it at the projector, from the terminal emulator, in about 30 minutes.
+Each step is the lab's own, and the class answers its questions aloud:
 
 1. `cat /dev/kmesg`. Point at the `POST` line and the line that counts the RAM modules.
 2. `ps`. Ask which tasks are drivers, and which one is the shell.
@@ -195,16 +196,16 @@ questions and 34 marks. The three from Set 7 ask the teams to read what the Hydr
 * squared paper, for Lab 13;
 * printing, per student: the 11 lab sheets (about 37 pages), the sheet of the chosen project, Cards 1, 2 and 6, and
   the Skills Passport. That's about 50 pages each, or 1,200 for the class;
-* a memory stick each, if students can't keep the same seat all week, for their saved cards;
+* a memory stick each for the saved cards, if students can't keep the same seat all week;
 * a room and an audience for the showcase.
 
 <div class="pagebreak"></div>
 
 ## Shape B: a nine-week unit, "Inside a Computer"
 
-Two lessons a week, eighteen in all, for a class that has programmed a little somewhere else. Emulator, with a
-built Hydra on the front bench if you have one. Ages 12 to 15. Nine weeks is a US quarter. For a UK half-term, see
-"Fitting your timetable".
+This shape has two lessons a week, eighteen in all, for a class aged 12 to 15 that has programmed a little
+somewhere else. Students use the emulator, with a built Hydra on the front bench if you have one. Nine weeks is a
+US quarter. For a UK half-term, see "Fitting your timetable".
 
 | Week | Lesson 1 | Lesson 2 | Read before |
 |---|---|---|---|
@@ -222,9 +223,9 @@ The plan has no lesson spare. If one is lost, the practical can go, and the Pass
 mark.
 
 **Project 1 instead of Project 4** needs two more lessons. One is its third lesson. The other is for two extra steps
-it builds on: the block `IF` of Lab 20's step 7, and the strings of Lab 21's step 4. Take the two lessons from Lab 9
-and Lab 6's extras, or run the unit over ten weeks. Project 4 is the better fit, because it uses what weeks 4 and 5
-taught.
+that it builds on: the block `IF` of Lab 20's step 7, and the strings of Lab 21's step 4. Take the two lessons from
+Lab 9 and Lab 6's extras, or run the unit over ten weeks. Project 4 is the better fit, because it uses what weeks 4
+and 5 taught.
 
 **By the end, students can:**
 
@@ -280,8 +281,8 @@ and 7.9. That's 21 questions and 46 marks.
 
 **Materials, for 24 students:**
 
-* 24 computers with the emulator, one each (pairs work for the labs, but not for the project);
-* a projector; and a built Hydra at the front, if you have one;
+* 24 computers with the emulator, one each, since pairs can share for the labs but not for the project;
+* a projector, and a built Hydra at the front if you have one;
 * printing, per student: the 12 lab sheets (about 41 pages), Project 4's sheet, Cards 1 to 3 and 6, and the
   Passport. About 55 pages each, or 1,300 for the class;
 * the practical's five tasks on a card, one per student;
@@ -291,12 +292,13 @@ and 7.9. That's 21 questions and 46 marks.
 
 ## Shape C: a semester, "From Chips to Programs"
 
-Eighteen weeks, two or three lessons a week. Emulators for everyone, and one or more real Hydras. Ages 14 to 18.
-Students learn two languages, and choose one of them as their **main language**, for their projects.
+This shape runs for eighteen weeks, with two or three lessons a week, for ages 14 to 18. Everyone has an emulator,
+and the class has one or more real Hydras. Students learn two languages, and choose one of them as their **main
+language**, for their projects.
 
-At two lessons a week, the plan is the middle column: all the cores the shape uses, and three projects. It has no
-lesson spare: if one is lost, cut the rc project, since Lab 6 already teaches scripts. A third lesson each week adds
-the right-hand column: most of the extras, and a fourth project.
+At two lessons a week, the plan is the middle column. It has all the cores the shape uses, and three projects, with
+no lesson spare. If a lesson is lost, cut the rc project, since Lab 6 already teaches scripts. A third lesson each
+week adds the right-hand column, which holds most of the extras and a fourth project.
 
 | Week | Two lessons a week | A third lesson, if you have it |
 |---|---|---|
@@ -319,22 +321,23 @@ the right-hand column: most of the extras, and a fourth project.
 | 17 | Project 7, lessons 2 and 3 | Lab 26 extras |
 | 18 | The showcase; the second quiz paper | The Passport; catch-up |
 
-The columns come to 36 and 54 lessons. Lab 12 comes before Lab 11 so that its extras can follow it in week 7.
+The middle column comes to 36 lessons, and the two together to 54. Lab 12 comes before Lab 11 so that its extras
+can follow it in week 7.
 
 **The languages.** Each language is a pair of labs: 16 and 17 (HyForth), 18 and 19 (hylang), or 20 and 21
 (HyBASIC). Lab 22 and the language project are in the main language: Project 1 or 8 (HyBASIC), 2 (HyForth) or 9
 (hylang). Project 7 has a HyBASIC route and a HyForth route, and any two languages include one of them.
 
-**The taster lesson** (week 10): five minutes on why there are three languages, from Chapter 25's opening; thirty
-on section 6.9's taste of each, typed by everyone; ten on section 25.5, the game side by side, at the projector;
-and five for each student to write down a main language and a second, with a reason.
+**The taster lesson** is in week 10. Spend five minutes on why there are three languages, from Chapter 25's
+opening. Spend thirty on section 6.9's taste of each, typed by everyone, and ten on section 25.5, the game side by
+side, at the projector. In the last five, each student writes down a main language and a second, with a reason.
 
-**The start-of-course check** (week 1): Topic 16's questions 1.1, 1.2, 1.4, 2.1 and 4.2, before anything is
+**The start-of-course check**, in week 1, is Topic 16's questions 1.1, 1.2, 1.4, 2.1 and 4.2, before anything is
 taught. It has 9 marks. Ask the same five again in week 18.
 
 **Turns at one real Hydra.** Lab 14's Part A and Project 6 need a real board. In weeks 7 to 9, put it on a side
-bench, and give each pair about 20 minutes at it, from a list, while the rest work at their emulators. Twelve pairs
-take six lessons. Students on an emulator do Part A's steps 1 and 2, then Part B.
+bench. Give each pair about 20 minutes at it, from a list, while the rest work at their emulators. Twelve pairs
+take six lessons. Students on an emulator do Part A's steps 1 and 2, and then Part B.
 
 **By the end, students can:**
 
@@ -371,14 +374,14 @@ the student's languages (4.3, 4.4 and 7.7 for HyForth; 4.5, 4.6 and 7.8 for hyla
 
 ## Shape D: a year, with a build
 
-The full course: a Hydra built by each group of three, and then used for everything. Thirty-six weeks, in three
-terms of twelve. Each week has one 90-minute **workshop**, at the benches and keyboards in one room, and two
-50-minute lessons. Ages 14 to 18. The plan is for 24 students in eight groups, with one adult.
+This is the full course, for ages 14 to 18. Each group of three builds a Hydra, and then uses it for everything. It
+runs for thirty-six weeks, in three terms of twelve. Each week has one 90-minute **workshop**, at the benches and
+keyboards in one room, and two 50-minute lessons. The plan is for 24 students in eight groups, with one adult.
 
-**The rotation** (Topic 6 has the details). One adult can supervise eight students soldering (Topic 4). So in the
-workshop, four boards are at the bench in each half, with two of each group at them. During the build, lesson 2 is
-a **bench lesson** for four of the boards, in turn. Everyone not at a bench does their **own work** at a keyboard:
-the week's extra steps, the reading, the build log, or a project. Lesson 1 is always taught to the whole class.
+**The rotation.** Topic 4 lets one adult supervise eight students soldering. So in the workshop, four boards are at
+the bench in each half, with two of each group at them. During the build, lesson 2 is a **bench lesson** for four
+of the boards, in turn. Everyone not at a bench does their **own work** at a keyboard: the week's extra steps, the
+reading, the build log, or a project. Lesson 1 is always taught to the whole class. Topic 6 has the details.
 
 | Weeks | Workshop | Lesson 1 (taught) | Lesson 2, and own work |
 |---|---|---|---|
@@ -401,7 +404,7 @@ each week, and Lab 3's core takes two. Lesson 1 has no catch-up week before Proj
 of the taught column on a week, and Project 10's seven weeks take up the slack.
 
 **The build doesn't fit in term 1.** With one adult, each board gets one and a half shifts of 45 minutes a week, and
-needs about 26. So the build runs to about week 19, and the faults to week 22. You can:
+it needs about 26 shifts. So the build runs to about week 19, and the faults to week 22. You can:
 
 * **accept it**, as the grid does: the emulator carries the keyboard work, and the boards start in term 2;
 * **find a second adult who can solder** for the workshop. Every board is then at the bench for the whole
@@ -409,12 +412,12 @@ needs about 26. So the build runs to about week 19, and the faults to week 22. Y
   weeks;
 * **have fewer boards**, one for each four or six students. They finish sooner, but each student solders less.
 
-Topic 6 has the sums. With one lesson a week as well as the workshop, there's no bench lesson, and one adult's build
-takes until about week 30: find the second adult.
+Topic 6 has the sums. If you have only one lesson a week as well as the workshop, there's no bench lesson. Then one
+adult's build takes until about week 30, so find the second adult.
 
-**The free bench** (weeks 26 to 28). The books have no instructions for a case or a front panel: a group that wants
-one makes it its Project 10. A second memory card is Unit 4 again, soldered in the rotation. A board with faults
-keeps its fault diary going, which is real work (Topic 6).
+**The free bench** is weeks 26 to 28. The books have no instructions for a case or a front panel, so a group that
+wants one makes it its Project 10. A second memory card is Unit 4 again, soldered in the rotation. A board with
+faults keeps its fault diary going, which is real work (Topic 6).
 
 <div class="pagebreak"></div>
 
@@ -430,7 +433,7 @@ keeps its fault diary going, which is real work (Topic 6).
 
 | Week | What | How |
 |---|---|---|
-| 2 | Care and safety | Pass or fail, before anyone solders the Hydra: a 0 on Topic 7's build rubric is a fail |
+| 2 | Care and safety | Pass or fail, before anyone solders the Hydra. A 0 on Topic 7's build rubric is a fail |
 | 3 to 22 | The build log | Rows initialled every shift; you look at each log every fortnight |
 | 22 | The build | Topic 7's build rubric, from the log, the fault diary, and a question at each student's bench |
 | 10, 14, 22, 25 and 28 | The rc project, Project 3, the language project, Project 6 and Project 7 | Topic 7's rubric; one interview a term |
@@ -444,9 +447,11 @@ have 55, 54 and 21 marks.
 
 **Materials, for 24 students in 8 groups:**
 
-* 8 kits (Topic 3), with the surface-mount RAM chips fitted, or fitted by you before week 3; spares for 8 boards;
-* 4 soldering stations (Topic 3), one for each board at the bench, and a fifth for practice and repairs; glasses for
-  everyone and for visitors; 2 or more multimeters; the extraction Topic 4 asks for; 24 practice kits;
+* 8 kits (Topic 3), with the surface-mount RAM chips fitted, or fitted by you before week 3, and spares for 8
+  boards;
+* 4 soldering stations (Topic 3), one for each board at the bench, and a fifth for practice and repairs;
+* glasses for everyone and for visitors, 2 or more multimeters, and the extraction Topic 4 asks for;
+* 24 practice kits;
 * for each board: an ATX power supply, a USB to RS-232 adapter, an SD card module and card, and a PC as its terminal;
 * for each group: four LEDs (one for Lab 14, and a red, an amber and a green), four 2.2K resistors, and wire;
 * 24 computers with the emulator, and 24 pairs of headphones;
@@ -457,26 +462,26 @@ have 55, 54 and 21 marks.
 
 ## Shape E: a club
 
-One 90-minute meeting a week, with no end date, and members of mixed age who come and go. Don't run a course: run a
-workshop.
+A club meets for 90 minutes a week, with no end date. Its members are of mixed ages, and they come and go. Don't run
+a course. Run a workshop.
 
 **A meeting:**
 
 | Minutes | What |
 |---|---|
-| 5 | A demonstration, by a member: one thing I found out |
+| 5 | A member demonstrates one thing they found out |
 | 75 | Work. A lab's core and its extras, or two one-lesson labs, or a project. The reading is done here, as the lab needs it |
 | 10 | Sign-offs: badges and Passport skills. Then pack up, and save every card (Topic 3) |
 
-**The lab sheets are badges.** A member earns a lab's badge when its "Check yourself" is ticked and they've
-answered one of its questions to a leader or an older member. Sign the sheet's box. Each member works at their
+**The lab sheets are badges.** A member earns a lab's badge when its "Check yourself" is ticked, and they've
+answered one of its questions to a leader or an older member. Sign the box on the sheet. Each member works at their
 own speed, along a route:
 
 | Route | Who | Meetings, roughly | Badges, in order | Projects |
 |---|---|---|---|---|
 | First steps | Everyone, first | 3 | Labs 1 and 2; Lab 3, both lessons; Lab 7 and Lab 5 | |
 | Makers | 12 and up | 10 | Labs 12, 13, 20 and 21, with their extras | Projects 3, then 1 or 8, then 10 |
-| Systems | 14 and up | 9 | Labs 5 extras and 9; 6; 4 and 8; 10 and 11; 14, on a real Hydra | Projects 4 or 5, then 6 |
+| Systems | 14 and up | 9 | Lab 5's extras and Lab 9; Lab 6; Labs 4 and 8; Labs 10 and 11; Lab 14, on a real Hydra | Projects 4 or 5, then 6 |
 | Programmers | 14 and up | 11 | One language's two labs; Labs 22 and 23; Labs 24, 25 and 26 | Project 2 or 9, then 7 |
 
 A member who does all four routes has had about a year of meetings. Younger members can take the Systems route too,
@@ -485,12 +490,12 @@ with an older member beside them.
 **A newcomer** gets a buddy, an older member who does First steps with them. If a build is on, the newcomer does
 Unit 1's practice first, and then takes the reader's job at the board (Topic 6), before they solder it.
 
-**One build at a time**, on the big table, shared by whoever is there (Topic 6). Shifts of three: one soldering, one
-placing parts, one reading. The rest of the club carries on at the keyboards.
+**One build at a time.** It goes on the big table, shared by whoever is there, in shifts of three: one soldering,
+one placing parts and one reading (Topic 6). The rest of the club carries on at the keyboards.
 
-**Staffing.** One adult who can solder for every eight members at the bench, or every six if they're 12 or 13
-(Topics 4 and 8). With one board, that's one adult at the table and one in the room. Volunteers who can't solder
-can still sign badges and run the keyboards.
+**Staffing.** You need one adult who can solder for every eight members at the bench, or for every six if they're
+12 or 13 (Topics 4 and 8). With one board, that's one adult at the table and one in the room. Volunteers who can't
+solder can still sign badges and run the keyboards.
 
 **A project wall.** Everyone always has a project on the go, and shows it when it's done. Project 10's sheet is for
 members' own ideas, and its "seen running by" line is the wall's sign-off.
@@ -503,7 +508,7 @@ and Understanding 1.
 
 | When | What | How |
 |---|---|---|
-| Every meeting | Badges and Passport skills | Signed at the end. Older members sign for younger ones; spot-check one in five |
+| Every meeting | Badges and Passport skills | Signed at the end. Older members sign for younger ones, and you spot-check one in five |
 | Each finished project | The project wall | Project 10's "seen running by" line, and Topic 7's interview, kept short and friendly |
 | Once a term, if the club likes it | A quiz night | Teams, mixed in age |
 
@@ -514,27 +519,27 @@ route can answer some of it, and the teams share the rest.
 
 * a computer each, or one between two, with the emulator; headphones;
 * one board and its kit at a time, one soldering station, and one for practice;
-* a box of each lab sheet, filed by number, so members take the next one themselves; the cards; a Passport for each
-  member, kept at the club;
+* a box of each lab sheet, filed by number, so that members take the next one themselves;
+* the cards, and a Passport for each member, kept at the club;
 * a wall or a board for the projects, and squared paper.
 
 <div class="pagebreak"></div>
 
 ## Shape F: a university laboratory
 
-Six three-hour laboratory sessions beside a second-year course in computer organisation or operating systems. The
-students can program already. The Hydra's value to them is that the *whole* system is small enough to read: after
-the labs, the kernel's source is the further reading. Topic 17 has the notes, the answers and the rubric for the
-tasks that are this shape's own.
+This shape is six three-hour laboratory sessions, beside a second-year course in computer organisation or
+operating systems. The students can program already. The Hydra's value to them is that the *whole* system is small
+enough to read. After the labs, the kernel's source is the further reading. Topic 17 has the notes, the answers and
+the rubric for the tasks that are this shape's own.
 
 | Session | Theme | Read | Do |
 |---|---|---|---|
-| 1 | A small machine, whole | Ch 1, 7, 26 | Labs 4 and 24, with Lab 24's extras; trace the reset sequence in section 7.4 against the boot log |
-| 2 | Banked memory, and what protects a task | Sections 7.2 and 7.3; Appendix F; section 17.8 | Map a task's address space by experiment, through `/proc`'s `mem` and `regs`; explain what keeps one task out of another's RAM, and what doesn't |
-| 3 | Tasks, scheduling and shared state | Ch 7; sections 17.9 and K.2 | The samples `race`, `chorus`, `philo` and `prodcons`; measure the scheduler's time slice; read `race`'s source, and explain the lost adds and the mutex that stops them |
-| 4 | Names: everything is a file | Ch 9, 12, 17 | Labs 7, 10 and 14 Part B; build a private namespace; compare with Unix mount tables and with Plan 9 |
-| 5 | The machine interface | Ch 27; Appendix K | Lab 25, with its extras; a filter, like the sample `upper`, written against the system calls directly |
-| 6 | Seeing inside | Ch 28, 29 | Lab 26, with its extras; the bug hunt of section 29.8; then read how `db` is itself only a user of `/proc` (29.11) |
+| 1 | A small machine, whole | Ch 1, 7, 26 | Labs 4 and 24, with Lab 24's extras. Then trace the reset sequence in section 7.4 against the boot log |
+| 2 | Banked memory, and what protects a task | Sections 7.2 and 7.3; Appendix F; section 17.8 | Map a task's address space by experiment, through `/proc`'s `mem` and `regs`. Explain what keeps one task out of another's RAM, and what doesn't |
+| 3 | Tasks, scheduling and shared state | Ch 7; sections 17.9 and K.2 | Run the samples `race`, `chorus`, `philo` and `prodcons`, and measure the scheduler's time slice. Read `race`'s source, and explain the lost adds and the mutex that stops them |
+| 4 | Names: everything is a file | Ch 9, 12, 17 | Labs 7, 10 and 14 Part B. Build a private namespace, and compare it with Unix mount tables and with Plan 9 |
+| 5 | The machine interface | Ch 27; Appendix K | Lab 25, with its extras. Then write a filter, like the sample `upper`, directly against the system calls |
+| 6 | Seeing inside | Ch 28, 29 | Lab 26, with its extras, and the bug hunt of section 29.8. Then read how `db` is itself only a user of `/proc` (29.11) |
 | 7, if you like | Shared state in assembly | Sections 17.9, K.2 and K.3 | The race of session 3, and its fix, written in assembly |
 | 8, if you like | The essay | | Each student argues their essay's case in five minutes, and answers questions |
 
@@ -545,9 +550,9 @@ tasks that are this shape's own.
 weekly, they fill six weeks. Sessions 7 and 8 make eight, for a term of 8 to 10 weeks, with the essay's week to
 spare.
 
-**The essay**, to end on: *choose one design decision in HydraOS, find it in the source, and argue for or against
-it.* Sixteen fixed tasks, bank registers on the zero page, text control files, per-task namespaces: each is a
-decision with a cost, and the source is short enough to find them in.
+**The essay** comes at the end: *choose one design decision in HydraOS, find it in the source, and argue for or
+against it.* Sixteen fixed tasks, bank registers on the zero page, text control files and per-task namespaces are
+each a decision with a cost. The source is short enough to find them in.
 
 **By the end, students can:**
 
@@ -581,8 +586,9 @@ A fair weighting: the lab reports 60%, the essay 40%.
 
 ## Fitting your timetable
 
-The plans assume their own session: 75 minutes (A), 50 (B and C), a 90-minute workshop and 50-minute lessons (D),
-90 minutes (E), and three hours (F). Here's how to turn any of them into your own periods and terms.
+Each plan assumes its own length of session. Shape A's sessions are 75 minutes, B's and C's are 50, and E's are 90.
+Shape D has a 90-minute workshop and 50-minute lessons, and Shape F has three-hour sessions. Here's how to turn any
+of them into your own periods and terms.
 
 ### The lesson, at other lengths
 
@@ -594,19 +600,21 @@ The plans assume their own session: 75 minutes (A), 50 (B and C), a 90-minute wo
 | 90 minutes | A core and its extras: open 5, predict 5, do 60, questions 15, close 5. Or two one-lesson cores | Count a block as two lessons: one open and one close are saved |
 | Three hours | Three or four lessons | Shape F's sessions |
 
-Some labs pair well in one 90-minute block: Labs 1 and 2; 4 and 7; 5 and 9; 10 and 11; 15 and 24. Lab 3, and every
-lab with extras, fills a block by itself. Split a block at a lab's end, never in the middle of its core.
+Some pairs of labs fit well in one 90-minute block: Labs 1 and 2, 4 and 7, 5 and 9, 10 and 11, and 15 and 24. Lab 3,
+and every lab with extras, fills a block by itself. Split a block at the end of a lab, never in the middle of its
+core.
 
 ### 45-minute periods: Shape B
 
 Eighteen periods of 45 minutes are 90 minutes short of the plan. Use the 45-minute shape, and the plan runs as
-written. If the Do steps feel rushed, set each lab's written questions as homework: that gives back 8 minutes a
+written. If the Do steps feel rushed, set each lab's written questions as homework. That gives back 8 minutes a
 lab.
 
 ### 60-minute periods: Shape C at two a week
 
-Thirty-six periods of 60 minutes hold 43 lessons: seven more than the two-a-week column. Use them for the devices
-project (three lessons), and the extras of Labs 5, 6, 12 and 14, in the weeks where the third column has them.
+Thirty-six periods of 60 minutes hold 43 lessons, which is seven more than the two-a-week column. Use three of them
+for the devices project, and four for the extras of Labs 5, 6, 12 and 14, in the weeks where the third column has
+them.
 
 ### A UK half-term: Shape B in six or seven weeks
 
@@ -616,8 +624,8 @@ project give the marks.
 
 ### A 36-week school year
 
-**Shape D as two semesters.** Weeks 1 to 18 are the first semester and 19 to 36 the second. The build crosses the
-line, so report on its log at week 18, not on the board.
+**Shape D as two semesters.** Weeks 1 to 18 are the first semester, and weeks 19 to 36 the second. The build
+crosses the line, so at week 18 report on its log, not on the board.
 
 **A year without a build: Shape C at two lessons a week for 36 weeks.** That's 72 lessons. Run both of Shape C's
 columns, which come to 54. Then add the second language's extras (2), Lab 22 and 23 extras (2), the third
@@ -639,8 +647,8 @@ essay.
 
 ### 90-minute blocks: Shape B, every other day for a quarter
 
-A class that meets every other day for nine weeks has about 22 blocks. That's 40 lessons: enough for Shape B, its
-extras, two more projects and four more labs:
+A class that meets every other day for nine weeks has about 22 blocks. That's 40 lessons, which is enough for Shape
+B and its extras, two more projects and four more labs:
 
 | Block | Work | Block | Work |
 |---|---|---|---|
