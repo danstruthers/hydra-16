@@ -1,6 +1,6 @@
 # What I Know Now
 
-Fill this in twice: in your first lesson, and again at the end of the course. Don't look anything up. "Not yet"
+Fill this in twice, in your first lesson and again at the end of the course. Don't look anything up. "Not yet"
 is a fine answer at the start. It's what the course is for.
 
 <p class="fields">Name <span></span> First time <span class="short"></span> Last time <span class="short"></span></p>

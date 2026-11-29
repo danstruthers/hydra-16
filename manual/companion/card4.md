@@ -32,9 +32,9 @@ top of the stack on the right.
 | `.` | ( *n* -- ) Print a number |
 | `4 .r` | ( *n* -- ) Print it in a column 4 wide |
 | `."` *text*`"` | Print the text (in a definition) |
-| `cr`, `space`, `5 spaces` | A new line; a space; five |
+| `cr`, `space`, `5 spaces` | A new line, a space, or five spaces |
 | `emit` | ( *code* -- ) Print a character: `65 emit`, `[char] * emit` |
-| `s"` *text*`"`, `type` | ( -- *addr len* ) A string; ( *addr len* -- ) print one |
+| `s"` *text*`"`, `type` | ( -- *addr len* ) Make a string, and ( *addr len* -- ) print one |
 
 ### Definitions
 
@@ -55,8 +55,8 @@ create row 10 , 20 , 30 ,             \ row 1 cells + @  is 20
 : down ( n -- ) begin dup . 1- dup 0= until drop ; \ n ... 1
 ```
 
-`?do` for a loop that might go round no times; `leave` to leave one early; `exit` to leave a word; `recurse` for a
-word to call itself; `begin` ... `again` to loop for ever.
+Use `?do` for a loop that might go round no times, and `leave` to leave a loop early. `exit` leaves a word, and
+`recurse` lets a word call itself. `begin` ... `again` loops for ever.
 
 ### Libraries, and looking around
 
@@ -66,27 +66,27 @@ word to call itself; `begin` ... `again` to loop for ever.
 | `lib` *name* | Load a library: `random`, `facility`, `numbers`, `video`, `sound`, `hydra` ... |
 | `words` | List every word |
 | `see` *word* | Show a word's definition |
-| `forth`, `bye` | A plain HyForth, where every line is Forth; leave it |
+| `forth`, `bye` | Start a plain HyForth, where every line is Forth, or leave it |
 
 ### Turtle pictures (`lib video`, section 20.7)
 
 | Word | What it does |
 |---|---|
-| `320 8 bitmap`, `bitmap-off` | A bitmap of 320 by 240 dots in 256 colours, under the text; no bitmap |
+| `320 8 bitmap`, `bitmap-off` | Turn on a bitmap of 320 by 240 dots in 256 colours, under the text, or turn it off |
 | `cs` | Clear the screen, and put the turtle in the middle, facing up |
 | `fd`, `bk` | ( *n* -- ) Walk *n* dots forward, or back, drawing as it goes |
 | `rt`, `lt` | ( *degrees* -- ) Turn right, or left |
-| `pu`, `pd` | Lift the pen up, so that it stops drawing; put it down |
+| `pu`, `pd` | Lift the pen up, so that it stops drawing, or put it down |
 | `pen` | ( *colour* -- ) Draw in this colour, 0 to 255 |
 
 ### Memory, files and the system
 
 | Words | What they do |
 |---|---|
-| `create code 32 allot` | A name for 32 bytes of memory: `code` gives their address |
-| `>r`, `r@`, `r>` | ( *n* -- ), ( -- *n* ), ( -- *n* ) Put a number aside, on the return stack; copy it back; take it back |
+| `create code 32 allot` | A name for 32 bytes of memory. `code` gives their address |
+| `>r`, `r@`, `r>` | ( *n* -- ), ( -- *n* ), ( -- *n* ) Put a number aside on the return stack, copy it back, or take it back |
 | `s" f" r/o open-file throw` | ( -- *fileid* ) Open a file to read (`w/o` to write). `throw` stops with an error if it failed |
-| `read-file`, `write-file` | ( *addr u fileid* -- *u2 ior* ), ( *addr u fileid* -- *ior* ) Read up to *u* bytes; write *u* bytes |
+| `read-file`, `write-file` | ( *addr u fileid* -- *u2 ior* ), ( *addr u fileid* -- *ior* ) Read up to *u* bytes, or write *u* bytes |
 | `close-file` | ( *fileid* -- *ior* ) Close it. Section 20.3 has the rest |
 | `sys-ticks` | ( -- *ticks* ) The ticks since the Hydra started, 200 a second. Needs `lib hydra` |
 | `sys` | ( *addr a x y* -- *a x y p* ) Call machine code at *addr*, with A, X and Y. Needs `lib hydra` (section 27.21) |
@@ -97,6 +97,6 @@ word to call itself; `begin` ... `again` to loop for ever.
 |---|---|
 | *word* `?` | HyForth doesn't know that word. A missing space? |
 | `rc:` *word*`: not found` | The line's first word wasn't Forth, so rc had the line |
-| No `/>`, and the line starts further in | A `:` with no `;` yet: the prompt is a tab |
+| No `/>`, and the line starts further in | A `:` has no `;` yet, so the prompt is a tab |
 | `stack underflow` | A word wanted more numbers than there were |
 | `if: compile only` | That word only works inside a definition |

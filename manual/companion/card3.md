@@ -1,14 +1,14 @@
 # Card 3. rc
 
-The command language (Chapter 8). At the `/>` prompt, a line that doesn't start with a Forth word goes to rc; `%`
-and a space in front makes sure of it; and `rc` starts rc itself, with the prompt `%`.
+rc is the command language (Chapter 8). At the `/>` prompt, a line that doesn't start with a Forth word goes to rc.
+Put `%` and a space in front of a line to make sure it does. `rc` starts rc itself, with the prompt `%`.
 
 ### Words and quotes
 
 | Written | Means |
 |---|---|
-| `'it''s here'` | One word, exactly as written (two `'` inside for one) |
-| `a^b` | The two joined: `$name^.txt` |
+| `'it''s here'` | One word, exactly as written. Two `'` inside stand for one |
+| `a^b` | The two joined, as in `$name^.txt` |
 | `# text` | A comment |
 | *command* `;` *command* | One after the other |
 | `{` *commands* `}` | Several commands as one |
@@ -18,21 +18,21 @@ and a space in front makes sure of it; and `rc` starts rc itself, with the promp
 | Written | Means |
 |---|---|
 | `x=hello`, `x=(a b c)` | Give a variable a word, or a list of words |
-| `$x` | Its value: every word of it |
+| `$x` | Its value, every word of it |
 | `$x(2)` | Its second word |
 | `$#x` | How many words it has |
 | `$"x` | All its words as one word |
-| `$*`, `$1`, `$#*`, `$0` | In a script or function: its arguments; the first; how many; its name |
-| `$status` | How the last command ended: empty means it worked |
+| `$*`, `$1`, `$#*`, `$0` | In a script or function: all its arguments, the first, how many there are, and its name |
+| `$status` | How the last command ended. Empty means it worked |
 | `` `{`` *command* ``}`` | The command's output, as words |
 
 ### Files and patterns
 
 | Written | Means |
 |---|---|
-| `>`*file*, `>>`*file*, `<`*file* | Output to a file; added to its end; input from one |
-| `>[2]`*file* | Error messages to a file (`/dev/null` throws them away) |
-| `*` | Any characters: `*.bas` |
+| `>`*file*, `>>`*file*, `<`*file* | Send output to a file, add it to the file's end, or take input from a file |
+| `>[2]`*file* | Send error messages to a file. `/dev/null` throws them away |
+| `*` | Any characters, as in `*.bas` |
 | `?` | Any one character |
 | `[abc]`, `[a-z]` | Any one of these |
 
@@ -59,7 +59,7 @@ case *
 |---|---|
 | `~` *word pattern* ... | Succeeds if the word matches any of the patterns |
 | `!` *command* | Succeeds if the command fails |
-| *a* `&&` *b*, *a* `\|\|` *b* | Do *b* if *a* worked; if *a* failed |
+| *a* `&&` *b*, *a* `\|\|` *b* | Do *b* if *a* worked, or if *a* failed |
 
 ### Functions and scripts
 
@@ -76,7 +76,7 @@ echo I was given $#* words: $*   # Run it with rc file, or copy it to /bin
 |---|---|
 | `cd` *dir* | Change directory |
 | `exit` | Leave rc |
-| `whatis` *name* | Say what a name is: a program, a function, a variable |
+| `whatis` *name* | Say whether a name is a program, a function or a variable |
 | `.` *file* | Run a file's commands in this rc, keeping what they set |
 | `bind`, `mount`, `unmount` | Change the namespace (Chapter 9) |
 | `newns` | Build the namespace again, as it was when rc started |
