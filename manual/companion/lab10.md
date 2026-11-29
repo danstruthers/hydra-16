@@ -5,6 +5,16 @@
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
+> **BY THE END** of this lab, you can:
+>
+> * find a device's files, and read its settings;
+> * give a device a command by writing to its control file;
+> * change the screen's colours with an escape sequence.
+>
+> **Words to know:** A **driver** is the program that looks after a device. A **control file** is the file you
+> read to see a device's settings, and write to give it a command. An **escape sequence** is a few characters,
+> starting with ESC, that the screen takes as a command.
+
 ### Do
 
 1. Type `ls /dev`. ✎ Pick four names, and say which device you think each belongs to. (The table in section 12.3
@@ -27,7 +37,8 @@
 /> echo fly >/dev/gpio/ctl
 ```
 
-   ✎ What did the Hydra say? Who said it: `echo`, or the driver?
+   ✎ First, guess: what will happen when you send the pins' driver a word it doesn't know? Then type the line.
+   What did the Hydra say? Who said it: `echo`, or the driver?
 
 <div class="write l2"></div>
 
@@ -45,7 +56,7 @@
 
 <div class="write"></div>
 
-5. The screen is a device too, and it takes its commands *inside* the text sent to it, as **escape sequences**
+5. The screen is a device too, and it takes its commands *inside* the text sent to it, as escape sequences
    (section 13.7). Type these three lines of HyForth, and then run them:
 
 ```text
@@ -92,14 +103,19 @@
 
 <div class="write l2"></div>
 
+> **BEFORE YOU GO:** What would you need to know to control a device that nobody has told you about?
+
+<div class="write l2"></div>
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | find a device's files in `/dev` |
-| ☐ | read a control file, and write a command to one |
-| ☐ | tell a driver's error from a typing mistake |
-| ☐ | change the screen's colours with an escape sequence |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | find a device's files in `/dev` | 1 |
+| ☐ | read a control file | 2 |
+| ☐ | write a command to a control file, and tell the driver's error from a typing mistake | 3 |
+| ☐ | switch a pin on and off through its file | 4 |
+| ☐ | change the screen's colours with an escape sequence | 5, 6 |
 
 > **CHALLENGE:** ★ Write a HyForth word `banner` that clears the screen, moves to the middle, and prints your name
 > in yellow on blue. Then make it flash (blinking, in section 13.7's table), and draw a box round your name with the

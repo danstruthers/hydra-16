@@ -265,6 +265,10 @@ name; or `top`, to see what's busy.
 **Close with** "what would you have to know to control a device nobody's told you about?" (The names of its
 files, and the words its control file understands.)
 
+**Exit ticket:** "What would you need to know to control a device that nobody has told you about?" The answer: the
+names of its files in `/dev`, and the words its control file understands. Reading the control file shows its
+settings, and the driver's errors say when a word is wrong.
+
 ### Lab 11. Disks
 
 **Lessons:** one.
@@ -277,6 +281,10 @@ files, and the words its control file understands.)
 question. The honest answer is that the Hydra can't tell, and that this is what "emulate" means.
 
 **Close with** "which of the Hydra's disks would you trust with your project? In what order?"
+
+**Exit ticket:** the same question. The answer: the SD card first, because it keeps its files when the power is
+off, and a copy of it (with **Save card**, or on a PC) is better still. The RAM disks lose everything at every
+start. The ROM disk can't be written at all.
 
 ### Lab 12. Sound
 
@@ -301,6 +309,11 @@ while the other types.
 **Close with** "what's the difference between writing down a tune and recording one?" (The score, and the ZSM
 file: a description, and a list of events.)
 
+**Exit ticket:** "What's the difference between writing a tune down and recording it?" The answer: writing it
+down, in MML or a score, describes the music: which notes, how long, and on which instrument. A recording keeps
+what happened, moment by moment. The Hydra's kind is a ZSM file, which holds every value written to the sound
+chips, and when (section 15.7).
+
 ### Lab 13. Pictures
 
 **Lessons:** two. The first ends after step 4, where the sheet says so.
@@ -317,6 +330,10 @@ When the bitmap goes on, the console's text becomes 40 columns wide. It isn't br
 back.
 
 **Close with** "why keep the drawing as a file of commands, when you could save the picture?"
+
+**Exit ticket:** "Why keep a drawing as a file of commands, when you could keep the picture?" The answer: the file
+is short, and each line is one shape, so you can change it with the editor and draw it again. A script, or a
+program in any language, can make one. A picture is only dots.
 
 ### Lab 14. Pins, and the System's Own Files
 
@@ -338,6 +355,11 @@ through its own files: Part B.
 * On an emulator, Part A stops at step 2. Those students go straight to Part B.
 
 **Close with** "the LED, the clock and the task list are all files. What isn't a file, on the Hydra?"
+
+**Exit ticket:** "The LED's pin is a file. Name two other things on the Hydra that you've used as files." The
+answer: any two. For example: the clock, `/dev/time`, and the count of ticks, `/dev/ticks` (Labs 4 and 7); the
+serial port's settings, `/dev/serctl` (Lab 10); and the sound driver, `/dev/sndctl` (Lab 12). A student on an
+emulator, who did Part B, can name `/proc` and `/env`.
 
 ## Labs 15 to 23: programming languages
 
@@ -368,6 +390,10 @@ hand, and then on the Hydra.
 error comes from rc, not from `calc`.
 
 **Close with** "is a third a number the Hydra can hold exactly? Is the square root of two?"
+
+**Exit ticket:** the same question. The answer: a third, yes. The Hydra keeps it as the fraction 1/3, so 1/3 × 3
+is exactly 1. The square root of two, no. Its decimals never end, so `sqrt 2` is cut off at the precision that
+`calc -d` sets (step 3).
 
 ### Lab 16. HyForth: The Stack
 
