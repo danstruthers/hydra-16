@@ -108,7 +108,8 @@ Whatever the shape, keep three things: **Lab 3 early** (nothing works without it
   Lab 3's core is two lessons, and the grids give it two slots.
 * The reading goes before each lab, as the table of labs gives it. Shapes A and E can't set homework, so their
   plans do the reading in the session.
-* The quiz papers are lists of questions from Topic 16's bank. "2.4" means Set 2, question 4.
+* The quiz papers are lists of questions from Topic 16's bank. "2.4" means Set 2, question 4. Topic 16 gives each
+  question its marks, and allows about two minutes for every three.
 * The Passport skills are counted down each section of the Companion's Skills Passport. "Using 3" is the third
   skill under "Using the Hydra". The table below says where each one is earned.
 
@@ -182,7 +183,8 @@ Project 3; Programming 1, 2, 5, 6 and 9; Understanding 1 and 6.
 | Day 5, session 2 | The team quiz, 20 minutes | Teams of three, answers on paper, marked aloud |
 | Day 5, session 4 | The project | Topic 7's rubric, and its three-minute interview at the student's screen during the showcase |
 
-**The quiz paper:** 1.1, 1.3, 1.4; 2.1, 2.2, 2.3, 2.4, 2.5, 2.8, 2.10; 3.6, 3.7, 3.8; 4.7, 4.8.
+**The quiz paper:** 1.1, 1.3, 1.4; 2.1, 2.2, 2.3, 2.4, 2.5, 2.8, 2.10; 3.6, 3.7, 3.8; 4.7, 4.8. That's 15
+questions and 32 marks. Teams of three get through it in 20 minutes.
 
 **Materials, for 24 students:**
 
@@ -272,7 +274,8 @@ basic
  12 x 9 = 108
 ```
 
-**The quiz paper:** 1.1 to 1.5; 2.1 to 2.5, and 2.8 to 2.10; 3.1 to 3.3; 4.1, 4.2, 4.7 and 4.8. That's 20 questions.
+**The quiz paper:** 1.1 to 1.5; 2.1 to 2.5, and 2.8 to 2.10; 3.1 to 3.3; 4.1, 4.2, 4.7 and 4.8. That's 20 questions
+and 40 marks.
 
 **Materials, for 24 students:**
 
@@ -326,7 +329,7 @@ on section 6.9's taste of each, typed by everyone; ten on section 25.5, the game
 and five for each student to write down a main language and a second, with a reason.
 
 **The start-of-course check** (week 1): Topic 16's questions 1.1, 1.2, 1.4, 2.1 and 4.2, before anything is
-taught. Ask the same five again in week 18.
+taught. It has 9 marks. Ask the same five again in week 18.
 
 **Turns at one real Hydra.** Lab 14's Part A and Project 6 need a real board. In weeks 7 to 9, put it on a side
 bench, and give each pair about 20 minutes at it, from a list, while the rest work at their emulators. Twelve pairs
@@ -348,11 +351,12 @@ from Project 4, so choose it as the rc project, and Devices 3 waits for the thir
 | Every week | The lab sheets | A glance in the lesson; one question each lab marked on Topic 7's scale |
 | 1 to 18 | The Passport | Signed as skills are shown |
 | 6, 14 and 17 | The projects, and the devices project in week 14 | Topic 7's rubric, with one interview each |
-| 10 and 18 | The quiz papers | 40 and 30 minutes, in class or as homework |
+| 10 and 18 | The quiz papers | 45 and 30 minutes, in class or as homework |
 
 **The quiz papers.** The first, after Lab 15: 1.1 to 1.10; 2.1 to 2.10; 3.1 to 3.10. The second: 4.1, 4.2, 4.9
 and 4.10, and two questions for each of the student's languages (4.3 and 4.4 for HyForth, 4.5 and 4.6 for hylang,
-4.7 and 4.8 for HyBASIC); and 5.1 to 5.10. For Set 1's question 10, Topic 17's note on protection has more.
+4.7 and 4.8 for HyBASIC); and 5.1 to 5.10. The first has 66 marks, and the second 39. For Set 1's question 10,
+Topic 17's note on protection has more.
 
 **Materials, for 24 students:**
 
@@ -429,11 +433,12 @@ keeps its fault diary going, which is real work (Topic 6).
 | 3 to 22 | The build log | Rows initialled every shift; you look at each log every fortnight |
 | 22 | The build | Topic 7's four rows: the log, the fault diary, and a question at each student's bench |
 | 10, 14, 22, 25 and 28 | The rc project, Project 3, the language project, Project 6 and Project 7 | Topic 7's rubric; one interview a term |
-| 12, 24 and 35 | The quiz papers, one a term (below) | As homework, or 30 minutes of a lesson |
+| 12, 24 and 35 | The quiz papers, one a term (below) | As homework, or in a lesson: 40, 35 and 15 minutes |
 | 36 | Project 10 | Topic 7's rubric, and its showcase |
 
 **The quiz papers.** Term 1: 1.1 to 1.10; 2.1 to 2.10; 6.1 to 6.6. Term 2: 3.1 to 3.10; 4.1, 4.2, 4.9 and 4.10,
-and the two questions for each of the student's languages, as in Shape C; 6.7 to 6.10. Term 3: 5.1 to 5.10.
+and the two questions for each of the student's languages, as in Shape C; 6.7 to 6.10. Term 3: 5.1 to 5.10. They
+have 55, 52 and 21 marks.
 
 **Materials, for 24 students in 8 groups:**
 
@@ -500,8 +505,8 @@ and Understanding 1.
 | Each finished project | The project wall | Project 10's "seen running by" line, and Topic 7's interview, kept short and friendly |
 | Once a term, if the club likes it | A quiz night | Teams, mixed in age |
 
-**The quiz night's paper:** 1.1, 1.3; 2.2, 2.3; 3.6, 3.8; 4.3, 4.5, 4.7; 6.1, 6.2, 6.3. Every route can answer some
-of it, and the teams share the rest.
+**The quiz night's paper:** 1.1, 1.3; 2.2, 2.3; 3.6, 3.8; 4.3, 4.5, 4.7; 6.1, 6.2, 6.3. That's 21 marks. Every route
+can answer some of it, and the teams share the rest.
 
 **Materials, for a club of up to 16 at a meeting:**
 
