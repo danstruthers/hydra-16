@@ -1,9 +1,18 @@
 # Lab 18. hylang: Expressions and Functions
 
-> **THIS LAB:** Two lessons, after Lab 3. Manual: Chapter 21, sections 21.1 to 21.5. You need a Hydra. Type `hylang`
-> to start it, and `(exit)` to leave.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 21, sections 21.1 to 21.5.
+> You need a Hydra. Type `hylang` to start it, and `(exit)` to leave.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
+
+> **BY THE END** of this lab, you can:
+>
+> * write an expression inside another, and say what it's worth;
+> * give a value a name;
+> * make a function, and call it.
+>
+> **Words to know:** An **expression** is anything hylang can work out, like `(+ 1 2)`. A function's **formal** is
+> the name that its argument goes by inside it. Its **body** is the expression that works out its answer.
 
 ### Do
 
@@ -41,8 +50,6 @@ hylang> (print "Hello," name)
 
 <div class="write l2"></div>
 
-> **END OF LESSON ONE:** Next lesson, type `hylang`, and start at step 4.
-
 4. Make a function, and use it:
 
 ```text
@@ -54,6 +61,10 @@ hylang> (square (square 3))
    ✎ In `(fun {square n} {* n n})`, which part is the function's name? Its formal? Its body?
 
 <div class="write l2"></div>
+
+> **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
+> The steps below are for a second lesson, if you have one. In it, type `hylang`, make `square` again as in step 4,
+> and start at step 5.
 
 5. ✎ Now write your own. Test each with at least two values, and write the definition here.
 
@@ -96,19 +107,25 @@ hylang> (square (square 3))
 
 <div class="write l2"></div>
 
-5. ✎ `(square)`, with no argument, gave you a function back. What might that be useful for?
+5. ✎ **Extra.** `(square)`, with no argument, gave you a function back. What might that be useful for?
 
 <div class="write l2"></div>
 
+> **BEFORE YOU GO:** What's the value of `(def {x} 5)`? And what's the value of `x`, afterwards?
+
+<div class="write"></div>
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | write a nested expression, and say what it's worth |
-| ☐ | name a value with `def` |
-| ☐ | define a function with `fun`, and call it |
-| ☐ | read hylang's commonest error messages |
-| ☐ | balance my parentheses |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | write a nested expression, and say what it's worth | 1, 2 |
+| ☐ | name a value with `def`, and use it | 3 |
+| ☐ | define a function with `fun`, and call it | 4 |
+| | **Extra steps** | |
+| ☐ | write functions of my own, and test them | 5 |
+| ☐ | read hylang's commonest error messages | 6 |
+| ☐ | finish an expression that's missing a parenthesis | 7 |
 
 > **CHALLENGE:** ★ Write `(celsius f)`, which turns Fahrenheit into Celsius: take away 32, multiply by 5, divide by
 > 9. What does `(celsius 98)` give? Compare that with what HyForth gave you in Lab 16. Then write `(hypotenuse a b)`,

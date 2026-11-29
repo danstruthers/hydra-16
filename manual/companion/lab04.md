@@ -1,9 +1,18 @@
 # Lab 4. From Power to Prompt
 
-> **THIS LAB:** One lesson, after Lab 3. Manual: Chapter 7, sections 7.1 to 7.3 and 7.5 (dip into 7.4 for the
-> messages). You need a Hydra at its prompt.
+> **THIS LAB:** One lesson, after Lab 3. Manual: Chapter 7, sections 7.1 to 7.3 and 7.5 (dip into 7.4 for the messages).
+> You need a Hydra at its prompt.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
+
+> **BY THE END** of this lab, you can:
+>
+> * read the Hydra's start-up messages, and say what the main ones mean;
+> * list the tasks, and say what each one is for;
+> * start a program in the background, find it, and stop it.
+>
+> **Words to know:** A **task** is a program that's running, with memory of its own. The **kernel** is the heart
+> of HydraOS: it gives each task its turn. A **driver** is a program that looks after a device.
 
 ### Do
 
@@ -17,7 +26,11 @@
 
 <div class="write l2"></div>
 
-2. Type `ps`, and fill in the table for every task it lists.
+2. ✎ First, guess: how many tasks is the Hydra running right now, while it waits at its prompt?
+
+<div class="write"></div>
+
+   Then type `ps`, and fill in the table for every task it lists.
 
 | Task | Name | State | What it's for (sections 7.4 and 7.5) |
 |---|---|---|---|
@@ -38,7 +51,7 @@
 <div class="write l2"></div>
 
 4. Start a program that takes a while, and leave it running "in the background", by putting `&` after it. Then look
-   for it, and stop it. (Use the task number that *your* `ps` shows for `sleep`.)
+   for it, and stop it. Use the task number that *your* `ps` shows for `sleep`.
 
 ```text
 /> sleep 60 &
@@ -86,14 +99,19 @@
 
 <div class="write l2"></div>
 
+> **BEFORE YOU GO:** Is the Hydra really doing sixteen things at once? How do you know?
+
+<div class="write l2"></div>
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | read the start-up messages, and say what the main ones mean |
-| ☐ | list the tasks, and say which are drivers |
-| ☐ | start a program in the background, find it, and stop it |
-| ☐ | explain, roughly, how one processor runs many programs |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | read the start-up messages, and find the self test's result | 1 |
+| ☐ | list the tasks, and say which are drivers | 2, 3 |
+| ☐ | start a program in the background, find it, and stop it | 4 |
+| ☐ | find out how much memory each task has | 5 |
+| ☐ | read the kernel's count of ticks, and use it to time a second | 6 |
 
 > **CHALLENGE:** ★ `mods` lists the pieces of HydraOS that live in the paged ROM, and where each is. How many are
 > there (`mods | wc -l` counts the lines)? Find `forth`, `hylang` and `basic` in the list. Which of the three

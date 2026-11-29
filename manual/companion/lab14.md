@@ -1,10 +1,20 @@
 # Lab 14. Pins, and the System's Own Files
 
-> **THIS LAB:** Two lessons, after Lab 10. Manual: Chapter 17, sections 17.1, 17.2, 17.5, 17.7 and 17.8. You need a
-> real Hydra, an LED, a 2.2K resistor and three wires for Part A. On an emulator, do Part A's steps 1 and 2 only.
-> Part B works anywhere.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 10. Manual: Chapter 17,
+> sections 17.1, 17.2, 17.5, 17.7 and 17.8. You need a real Hydra, an LED, a 2.2K resistor and three wires for Part A.
+> On an emulator, do Part A's steps 1 and 2 only. Part B works anywhere.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
+
+> **BY THE END** of this lab, you can:
+>
+> * switch a pin of the I/O header on and off from the keyboard;
+> * wire an LED to a pin safely, and make it blink;
+> * look at a running program through the files the kernel makes for it.
+>
+> **Words to know:** The **I/O header** is the row of pins on the Hydra's board, J27, where you can connect your
+> own circuits. A **pin** is one of its wires, which a program can switch on and off, or read. An **LED** is a
+> small light that lets current through one way only.
 
 ### Do: Part A, a light on a pin
 
@@ -31,8 +41,8 @@
 
 <div class="space s2"></div>
 
-4. Switch on, make PA2 an output again, and write 0 and then 1 to it. ✎ Which one lights the LED? Why is it "the
-   wrong way round"?
+4. Switch on, and make PA2 an output again. ✎ First, guess: which will light the LED, 0 or 1? Then write 0 and
+   then 1 to it. Which one lights the LED? Why is it "the wrong way round"?
 
 <div class="write l2"></div>
 
@@ -49,8 +59,6 @@
 
 ### Do: Part B, the system as files
 
-> **END OF LESSON ONE:** Part B is the next lesson: start at step 6.
-
 6. The kernel shows the tasks as files. Type `ls /proc`, and then look at your own shell (use the task number
    that `ps` shows for `forth`):
 
@@ -63,6 +71,10 @@
    ✎ What does `status` tell you? What are the files your shell has open (`fd`)?
 
 <div class="write l3"></div>
+
+> **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
+> The steps below are for a second lesson, if you have one. In it, start at step 7. On an emulator, do steps 7
+> and 8 now, in place of steps 3 to 5, and answer all the Questions.
 
 7. The environment is a directory of variables. ✎ What's in it? What does `cat /env/prompt` show?
 
@@ -94,24 +106,32 @@
 
 <div class="write l2"></div>
 
-4. ✎ `/proc` isn't on any disk. Where do its "files" come from? What reads them, besides you? (Section 29.11 has a
-   surprise.)
+4. ✎ `/proc` isn't on any disk. Where do its "files" come from? What reads them, besides you?
+   (Section 29.11 has a surprise.)
 
 <div class="write l2"></div>
 
-5. ✎ You've now seen pins, the clock, tasks and variables, all as files. What's the advantage of making everything
+5. ✎ **Extra.** You've now seen pins, the clock, tasks and variables, all as files. What's the advantage of making everything
    a file?
 
 <div class="write l3"></div>
 
+> **BEFORE YOU GO:** The LED's pin is a file. Name two other things on the Hydra that you've used as files.
+
+<div class="write"></div>
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | make a pin an output, and set it; or an input, and read it |
-| ☐ | wire an LED to a pin safely |
-| ☐ | look at a task through `/proc` |
-| ☐ | read and set the clock |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | make a pin an output, and switch it on and off | 1 |
+| ☐ | find the pins on the header | 2 |
+| ☐ | wire an LED to a pin safely | 3 |
+| ☐ | light the LED, and make it blink | 4, 5 |
+| ☐ | look at a task through `/proc` | 6 |
+| | **Extra steps** | |
+| ☐ | read the environment's variables in `/env` | 7 |
+| ☐ | set the clock, and read it | 8 |
 
 > **CHALLENGE:** ★ Wire a push button from PA3 to ground. An input with nothing connected reads 1 (section 17.2),
 > so PA3 reads 1 until the button is pressed, and 0 while it's held. Write a loop that lights the LED only while

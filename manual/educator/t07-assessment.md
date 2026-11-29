@@ -21,10 +21,15 @@ Marking twenty-six labs for thirty students in full is not possible, and not nee
 
 * **Every lab: a glance**, in the lesson, while you circulate. Are the predictions filled in, in pencil, before
   the answers? Tick the sheet. This takes seconds, and it's what keeps the habit alive.
-* **Every lab: self-checking.** Students tick their own "check yourself" lists. Collect the unticked boxes, on a
-  show of hands: they tell you what to reteach.
+* **Every lab: the exit ticket.** Each sheet's core ends with one short question, "Before you go". Read the
+  tickets after the lesson: Topic 5 has each answer. Sorting them into "has it", "nearly" and "not yet" takes a
+  minute, and tells you how to open the next lesson.
+* **Every lab: self-checking.** Students tick their own "check yourself" lists. Each tick names the step it
+  comes from, so an unticked box points at a step. Collect the unticked boxes, on a show of hands: they tell you
+  what to reteach.
 * **A sample, marked properly**: one question from each lab, chosen by you after the lesson, for every student; or
-  the whole of one lab in four, in rotation. Part Three has the answers.
+  the whole of one lab in four, in rotation. Part Three has the answers. Choose from the questions that aren't
+  marked **Extra**, which every student will have answered.
 
 A four-level scale is enough for a written answer:
 

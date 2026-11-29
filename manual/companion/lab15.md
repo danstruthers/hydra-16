@@ -1,9 +1,18 @@
 # Lab 15. Numbers and Bases
 
-> **THIS LAB:** One lesson, after Labs 1 and 3. Manual: Chapter 18, sections 18.1 to 18.4, and 18.7. You need a
-> Hydra. `calc` does the sums: put each sum in single quotes, so the shell leaves its signs alone.
+> **THIS LAB:** One lesson, after Labs 1 and 3. Manual: Chapter 18, sections 18.1 to 18.4, and 18.7. You need a Hydra.
+> `calc` does the sums: put each sum in single quotes, so the shell leaves its signs alone.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
+
+> **BY THE END** of this lab, you can:
+>
+> * get an exact answer from the Hydra, or a decimal one, as you choose;
+> * write a number in binary, octal and hex, and read one back.
+>
+> **Words to know:** An **exact** answer is a whole number or a fraction, with nothing rounded off. A number's
+> **base** is how many digits its way of counting has: base 10 has ten, and base 2 has two. **Precision** is how
+> many digits a function like `sqrt` works to.
 
 ### Do
 
@@ -83,14 +92,20 @@
 
 <div class="space s1"></div>
 
+> **BEFORE YOU GO:** Is a third a number the Hydra can hold exactly? Is the square root of two?
+
+<div class="write l2"></div>
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | tell a whole number, a fraction, a decimal and a complex number apart |
-| ☐ | get an exact answer, or a decimal one, as I choose |
-| ☐ | write a number in binary, octal and hex, and read one back |
-| ☐ | set the precision of a function like `sqrt` |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | guess a sum's answer, and check it with `calc` | 1 |
+| ☐ | say how the Hydra's answers differ from a calculator's | 2 |
+| ☐ | set the precision of a function like `sqrt` | 3 |
+| ☐ | write a number in binary, octal and hex | 4 |
+| ☐ | give a number in another base with `#`, and read it back | 5 |
+| ☐ | use a base bigger than 16 | 6 |
 
 > **CHALLENGE:** ★ How many digits has 2 to the power 1000? (`calc '2^1000'` will show you the number. Counting
 > them by eye isn't the best way: `wc -c` counts characters, the line's end included.) Then read about **balanced ternary** in section

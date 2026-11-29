@@ -28,7 +28,9 @@
 | 42 | 0010 1010 | $2A |
 | 128 | 1000 0000 | $80 |
 
-**3. The Hydra's check.** (`calc` doesn't print leading zeros.)
+**3. The Hydra's check.** The guesses come from the student's own table, so a wrong guess points to a wrong row in
+step 2. A right table gives eight digits for the first line, starting with a 0. The Hydra prints `1000001`, seven digits,
+because `calc` doesn't print leading zeros. It's the same number.
 
 ```session
 /> calc -b b 65
@@ -81,11 +83,18 @@ The RAM disk is made afresh every time HydraOS starts, whatever the reason. The 
 (Students who report that the SD card's file went too have usually pressed **New** or **Samples** in Setup, or
 are on a browser that clears its storage.)
 
+The guesses: many students expect a reset to keep both files, and closing the page to lose both. The useful
+surprise is that a reset empties `/ram`, just as switching off does.
+
 **5.** As it comes: a Vera X card in slot 0, without its keyboard and mouse; a clock chip; three RAM modules; the
 sample SD card in reader 0, and no card in the Vera X's own slot.
 
 **6.** With the Vera X, `ps` has one more line: task 11, `vid`, the screen's driver. Without a Vera X, `vid` starts,
 finds nothing to drive, and ends.
+
+**7.** As it comes, the file is `hydra-sd0.img`, in the browser's downloads. A card that was loaded from a file
+keeps that file's name. After the load and the power cycle, `/sd/0/a.txt` is still there: the file holds the whole
+card. This is the routine that the later sheets' **SAVE YOUR WORK** boxes use.
 
 **Questions.**
 
@@ -104,7 +113,9 @@ that instant, and `c` lets it carry on.
 
 ## Lab 3. First Steps
 
-**1.**
+**1.** Many students guess `echo` and `2 3 + .` right, and have no idea about `free`. That's fine: the guess is
+to make them look hard at what comes back. The date is the Hydra's own, and on a Hydra with no clock chip it starts
+at 2000-01-01 when the Hydra does.
 
 ```session
 /> date
@@ -145,6 +156,9 @@ cat: /ram/nothing: not found
 | `plus ?` | The line began with a number, so it's Forth; and Forth has no word `plus` |
 | `3+ ?` | Without a space, `3+` is one word, and Forth doesn't know it |
 | `cat: /ram/nothing: not found` | The program `cat` ran, and couldn't find that file |
+
+`LS` is the fourth line back, the furthest that <kbd>↑</kbd> reaches (section 6.3). Fixed to `ls`, it lists the
+directory the student is in: `/`, at the `/>` prompt.
 
 **3.** <kbd>CTRL</kbd>-<kbd>C</kbd>.
 
@@ -220,7 +234,9 @@ POST ok
 RAM modules: 03
 ```
 
-**2.** (The cpu times may differ, and so may the drivers' numbers on a Hydra with other cards.)
+**2.** The guess: students often say one, or sixteen. On the manual's Hydra it's six, and the web emulator as it
+comes has a seventh, `vid`, for its Vera X (Lab 2, step 6). The cpu times may differ, and so may the drivers'
+numbers on a Hydra with other cards.
 
 ```session
 /> ps
@@ -307,7 +323,8 @@ Forth the smallest: one reason Forth was so popular on small machines.
 
 ## Lab 5. Talking to the Shell
 
-**1.**
+**1.** The guesses that go wrong are usually `$#pets`, which counts the words, and the last line, where the single
+quotes stop rc from looking inside: the `$` is printed as it is.
 
 ```session
 % pets=(cat dog fish)
@@ -451,7 +468,9 @@ I found /sd/0/sample/upper
 ```
 
 **2.** The first, the second and the fourth. `Sam` matches `Sam`, and it matches `S*`. It doesn't match `Ann`, so
-that `if` prints nothing, and the `if not` that follows it does.
+that `if` prints nothing, and the `if not` that follows it does. The guesses that go wrong are usually the second
+line, from students who expect `~` to want an exact match, and the last. `if not` has no test of its own: it runs
+when the `if` just before it didn't.
 
 ```session
 % name=Sam
@@ -543,7 +562,9 @@ echo Lift off!
 
 ## Lab 7. The Tree of Files
 
-**1.**
+**1.** `/rom/lib/forth`, `/rom/lib`, `/rom/songs` and `/`, as the prompts show. The guess that goes wrong is
+usually the third, from students who think `..` means "back to where I was". It means "the directory above", so
+`../songs` is the `songs` beside `lib`, in `/rom`.
 
 ```session
 /> cd /rom/lib/forth
@@ -632,7 +653,8 @@ list (<kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>W</kbd>) marks it with a `>`.
 the next group's window.
 
 **4.** Yes: `ps`, typed in the second window, lists `sleep`. A window isn't a program; it's a screen and a
-keyboard for one. The programs in the windows you aren't looking at carry on.
+keyboard for one. The programs in the windows you aren't looking at carry on. Students who guess that `sleep`
+stops are thinking of a phone, where an app you can't see is often paused.
 
 **5.** The screen is split into two columns, one window in each. <kbd>CTRL</kbd>-<kbd>]</kbd> and an arrow key
 moves the keyboard between them.
@@ -668,7 +690,9 @@ A student who counts many more has typed the command again each time. That's the
 
 ## Lab 9. A Command Hunt
 
-**1.** `wc`; `head`; `tail`; `grep`; `sort`; `more`; `xd`; `cmp`; `df`; `top`; `slay`; `sleep`.
+**1.** `wc`; `head`; `tail`; `grep`; `sort`; `more`; `xd`; `cmp`; `df`; `top`; `slay`; `sleep`. Students who know
+another system guess `less` for `more`, `hexdump` for `xd`, `diff` for `cmp` and `kill` for `slay`. Those guesses
+are worth hearing: they show that a command's name is a choice someone made, and that the manual has the final word.
 
 **2.**
 

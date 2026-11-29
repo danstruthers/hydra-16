@@ -1,20 +1,31 @@
 # Lab 3. First Steps
 
-> **THIS LAB:** Two lessons, after Lab 2. Manual: Chapter 6. You need a Hydra at its `/>` prompt.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 2. Manual: Chapter 6. You need a Hydra at its
+> `/>` prompt.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
+> **BY THE END** of this lab, you can:
+>
+> * type a command, and read what the Hydra says when something goes wrong;
+> * stop a program, and tell from the prompt which program is listening;
+> * make a file, and keep it on the SD card.
+>
+> **Words to know:** A **command** is a line that tells the Hydra to do something. Its first word names a program,
+> and the words after it are the program's **arguments**. A **prompt**, like `/>`, shows that a program is waiting
+> for you to type. A **directory** is a folder of files.
+
 ### Do
 
-1. Type each command, and write down what the Hydra says.
+1. First, guess what the Hydra will say to each command. Then type it, and write down what it really said.
 
-| I typed | The Hydra said |
-|---|---|
-| `date` | |
-| `echo Hello, Hydra!` | |
-| `ls /sd/0` | |
-| `2 3 + .` | |
-| `free` | |
+| I typed | My guess | The Hydra said |
+|---|---|---|
+| `date` | | |
+| `echo Hello, Hydra!` | | |
+| `ls /sd/0` | | |
+| `2 3 + .` | | |
+| `free` | | |
 
 2. Now make these mistakes on purpose. Write down each message, and what it's telling you.
 
@@ -25,6 +36,9 @@
 | `2 3 plus .` | | |
 | `2 3+ .` | | |
 | `cat /ram/nothing` | | |
+
+   Then bring back a line and fix it. Press <kbd>↑</kbd> until `LS` comes back, change it to `ls`, and press
+   <kbd>RETURN</kbd>.
 
 3. Type `sleep 100`. ✎ How do you get the prompt back without waiting?
 
@@ -43,8 +57,6 @@
 | `hylang` | | |
 | `: test` (don't finish it!) | | |
 
-> **END OF LESSON ONE:** Next lesson, start at step 6.
-
 6. Make a file of your own with the screen editor: `edit /ram/me.txt`. Type three lines about yourself. Save it,
    and leave the editor. ✎ Which keys saved it? Which left the editor?
 
@@ -61,6 +73,13 @@
    ✎ What does `ls -l` tell you about your file?
 
 <div class="write l2"></div>
+
+> **SAVE YOUR WORK:** Your file is on the SD card, in `/sd/0/work`, so it's kept. On the web emulator, also open
+> **Setup…** and press **Save card** before you close the page. At the start of the next lesson, press **Load…**
+> there, choose your card, and press **Power cycle with these**. Section 6.7 says how other Hydras keep the card.
+
+> **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
+> The steps below are for a second lesson, if you have one. In it, start at step 8.
 
 8. Run `/sd/0/sample/c/chorus`. ✎ What goes wrong the first time, and what puts it right?
 
@@ -88,16 +107,23 @@
 
 <div class="write"></div>
 
+> **BEFORE YOU GO:** You've typed a command, and nothing happens. What three things do you try?
+
+<div class="write l2"></div>
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | type a command with arguments, and fix a line before I send it |
-| ☐ | bring back the last line with <kbd>↑</kbd>, and change it |
-| ☐ | stop a program, and end my typing |
-| ☐ | tell from the prompt which program is listening, and leave it |
-| ☐ | make a file with `edit`, look at it, copy it and remove it |
-| ☐ | keep my work on the SD card |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | type a command, and say what the Hydra told me | 1 |
+| ☐ | read an error message, and say what went wrong | 2 |
+| ☐ | bring back a line with <kbd>↑</kbd>, and fix it | 2 |
+| ☐ | stop a program, and end my typing | 3, 4 |
+| ☐ | tell from the prompt which program is listening, and leave it | 5 |
+| ☐ | make a file with `edit`, save it, and leave the editor | 6 |
+| ☐ | look at a file, copy it, and keep it on the SD card | 7 |
+| | **Extra steps** | |
+| ☐ | run a program that has several tasks, and say why its output was mixed up | 8 |
 
 > **CHALLENGE:** ★ In HyForth, define a word that prints your name: `: me ." ..." ;`. In HyBASIC, write a
 > two-line program that prints your name five times. In hylang, make it print your name with `(print ...)`.

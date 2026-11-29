@@ -24,8 +24,8 @@ t13-lab-answers-3.md Lab 18 Challenge 36  HyForth's answer, from Lab 16's challe
 t13-lab-answers-3.md Lab 19 3 21  other ways to write the same list
 t13-lab-answers-3.md Lab 19 Challenge 100  a bigger run to try, not shown
 t13-lab-answers-3.md Lab 20 2 14  the width of a zone (manual, section 23.3)
-t13-lab-answers-3.md Lab 21 4 7.6  38/5 as a decimal
-t13-lab-answers-3.md Lab 21 6 10  BOX's arguments, in box.bas
+t13-lab-answers-3.md Lab 21 2 7.6  38/5 as a decimal
+t13-lab-answers-3.md Lab 21 3 10  BOX's arguments, in box.bas
 t13-lab-answers-3.md Lab 23 5 10,000  the count in section 25.6
 t13-lab-answers-3.md Lab 23 5 39  HyForth's ticks, in section 25.6
 t13-lab-answers-3.md Lab 23 5 2.3  hylang's 2.305 seconds, in section 25.6

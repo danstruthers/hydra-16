@@ -41,7 +41,8 @@ A sum that passes $FF keeps only its low two hex digits in A, and the "one to ca
 has understood more than one who writes 0.)
 
 **4.** Four times: X counts 4, 3, 2, 1, and `bne` falls through when `dex` makes it 0. A is $14 at the end, which
-is 20.
+is 20. Few students guess it. Many guess $05 or $09, from the program's two numbers. The HyBASIC transcript under step 5
+shows the Hydra working out the same answer.
 
 **5.** 4 × 5, by adding 5 four times. For 7 × 6: `ldx #$06` and `adc #$07` (or the other way round).
 
@@ -130,6 +131,9 @@ mysterious 6).
 | `lda 1` for `lda #1` | Nothing: it's a valid instruction |
 | `jsr lime` | `as: stars.s:18: undefined: lime` |
 | No `.include "hydra.inc"` | `undefined: PUTC`, twice, and two more for names the header needs |
+
+The guesses: most students expect an error for every mistake, so the second row is the surprise the step is
+built round.
 
 Each message has the file's name and the line's number. The second mistake is the important one. `lda 1` loads
 the byte *at address 1*, which is the ROM bank register, and so the triangle starts with a row as long as
@@ -264,7 +268,9 @@ main:
         sta row
 ```
 
-**2.** `cmp` says nothing, which means the two files are the same, byte for byte: so `echo` prints `the same`. It
+**2.** `cmp` says nothing, which means the two files are the same, byte for byte: so `echo` prints `the same`.
+Many students guess that they'll differ, because the comments and the names are gone. They are, but none of
+those was ever in the program's bytes. It
 proves that the disassembly is complete and exact: assembling it gives back the very same program.
 
 <!-- session
@@ -350,8 +356,37 @@ PC=0844 A=01 X=FF Y=00 S=FB P=nv--dizc W=0 U=0 RAM=00 ROM=00
 | `s` | 0842 | 01 | `sta count` | `jsr line`: the program counter jumped into `line`, and S went down by 2 |
 | `s` | 0844 | 01 | `lda #$2A` | `sta count`: the 1 went into `count` |
 
-**6.** After the first two steps, `row` is 1, as it should be. `count` holds whatever was in that byte of memory
-before: the program hasn't set it yet. Memory isn't zero until something makes it so.
+**6.** It depends on how far the program has gone. In the second lesson, the sheet's box has the student start
+`db` again and type `s` twice. Then `row` is 1, as it should be, and `count` holds whatever was in that byte of
+memory before: the program hasn't set it yet. Memory isn't zero until something makes it so. A student who goes
+straight on from step 5 has taken five steps, and the fifth ran `sta count`, so `count` is 1 too:
+
+<!-- session
+cd /ram
+!file samples/stars.s
+as -l stars.s
+db ./stars
+l /lib/as/hydra.inc
+l stars.lbl
+s
+s
+-->
+
+```session
+db> m row 2
+0022  01 F6                    ..
+db> s
+PC=0836 A=01 X=FF Y=00 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
+0836  20 42 08  jsr line                 ; main+6
+db> s
+PC=0842 A=01 X=FF Y=00 S=FB P=nv--dizc W=0 U=0 RAM=00 ROM=00
+0842  85 23     sta count                ; line
+db> s
+PC=0844 A=01 X=FF Y=00 S=FB P=nv--dizc W=0 U=0 RAM=00 ROM=00
+0844  A9 2A     lda #$2A                 ; line+2
+db> m row 2
+0022  01 01                    ..
+```
 
 **7.** Each `c` runs the program on to the breakpoint, at the instruction that's about to print a new line. So
 between stops it prints a row of stars (one more each time) and the new line from the time before. `r` shows

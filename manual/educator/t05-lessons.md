@@ -13,12 +13,23 @@ The same shape works for nearly all of them, in a 50-minute lesson:
 | 5 | **Predict.** Students read the first table of the lab, and fill in the "guess" column, in pencil, before touching a key | The guess is where the learning is. A wrong guess, corrected by the machine, sticks |
 | 25 | **Do.** Students work through the steps. You circulate | |
 | 10 | **Questions**, in writing, alone | To find out who understood, and who only typed |
-| 5 | **Close**: one student shows one thing; you ask the closing question | To hear it said aloud |
+| 5 | **Close**: one student shows one thing; you ask the closing question; students write the exit ticket | To hear it said aloud, and to see who has it |
 
-A two-lesson lab uses the same shape twice, and its sheet has a box that says where the first lesson ends. The
-first lesson is the Open, the Predict and the Do, as far as that box. The second opens with a two-minute recap,
-finishes the Do, and then has the Questions and the Close. Each lab's note below starts with its lessons, and
-with where the first one ends.
+Every lab's core fits this shape, in one lesson. A sheet's core is its steps up to an **EXTRA STEPS** box, or all
+its steps if it has none. Students who reach the box go on to the Questions, and leave out any marked **Extra**.
+Where a course has a second lesson for the lab, it opens with a two-minute recap, and then has the extra steps,
+the Extra questions and the ★ challenge. The extras are optional: a course plan counts one lesson for each lab.
+Each lab's note below starts with its lessons, and says which steps are core.
+
+Every sheet's core has a prediction and an exit ticket, and some have a box for saving work:
+
+* **A prediction.** One core step asks for a guess before the keys: a "My guess" column, or "First, guess".
+  Topics 11 to 14 answer each guess, with the guesses students usually make.
+* **"Before you go"**, the exit ticket: one short question, built from the lab's closing question below. Each
+  note gives its answer. Read the tickets after the lesson. A minute's sorting shows who has the idea, and what to
+  open the next lesson with.
+* **A "Save your work" box**, where work has to last until the next lesson. It says what to copy to the SD card,
+  and on the web emulator, to press **Save card** and, next time, **Load…**. The words are the same on every sheet.
 
 Two habits make the difference between a class that learns from labs and a class that types them:
 
@@ -33,7 +44,7 @@ with a two-minute check that they were read.
 
 ### Lab 1. Meet the Computer
 
-**Lessons:** one.
+**Lessons:** one. Every step is core.
 
 **It's for** the vocabulary (processor, memory, bus, ROM, RAM), and hexadecimal, which everything later leans on.
 
@@ -46,9 +57,12 @@ four bits, is quicker and safer.
 
 **Close with** "why do programmers bother with hex at all?" (Because two hex digits are exactly one byte.)
 
+**Exit ticket:** "Why do programmers bother with hex at all, when the computer works in binary?" The answer: each
+hex digit is exactly four bits, so two hex digits make one byte. Hex is binary, written short.
+
 ### Lab 2. A Hydra on Your PC
 
-**Lessons:** one.
+**Lessons:** one. Every step is core.
 
 **It's for** getting every student to a prompt, and the one fact that saves a term's work: where files survive.
 
@@ -63,12 +77,16 @@ cards.
 
 **Close with** "where will you keep your work, from now on?"
 
+**Exit ticket:** the same question. The answer: on the SD card, in `/sd/0`, and never only in `/ram`. On the web
+emulator, also in a copy of the card made with **Save card**, which step 7 practises.
+
 ### Lab 3. First Steps
 
-**Lessons:** two. The first ends after step 5, where the sheet says so.
+**Lessons:** one, for the core, steps 1 to 7. Step 8 is extra, for a second lesson.
 
-**It's for** everything else. A student who can't do this lab can't do any other, which is why it has two
-lessons.
+**It's for** everything else. A student who can't do this lab can't do any other. Its core is seven steps, the
+longest of any lab's, because the editor and `/sd/0/work` are needed by the cores of later labs. Keep the opening
+short.
 
 **Open with** a deliberate mistake at the projector: type `dat`, and ask the class what the Hydra is telling you.
 Establish at once that an error message is information, not a telling-off.
@@ -89,11 +107,15 @@ Establish at once that an error message is information, not a telling-off.
 **Close with** "you've typed a command and nothing happens. What three things do you try?" (<kbd>CTRL</kbd>-<kbd>C</kbd>;
 <kbd>CTRL</kbd>-<kbd>D</kbd>; look at the prompt.)
 
+**Exit ticket:** the same question. The answer: <kbd>CTRL</kbd>-<kbd>C</kbd>, to stop the program;
+<kbd>CTRL</kbd>-<kbd>D</kbd>, to end the typing a program like `cat` is waiting for; and a look at the prompt, to
+see which program is listening. No prompt at all means an unfinished HyForth definition, and `;` ends it.
+
 ## Labs 4 to 9: inside HydraOS
 
 ### Lab 4. From Power to Prompt
 
-**Lessons:** one.
+**Lessons:** one. Every step is core.
 
 **It's for** the idea of a task, and the picture of the system as a few programs co-operating.
 
@@ -110,9 +132,13 @@ need only 7.1 to 7.3 and 7.5.
 **Close with** "is the Hydra really doing sixteen things at once?" (No: one thing at a time, two hundred turns a
 second.)
 
+**Exit ticket:** "Is the Hydra really doing sixteen things at once? How do you know?" The answer: no. It has one
+processor, which runs one task at a time, and the kernel can give another task its turn on every tick, 200 times a
+second (step 6). And `ps` listed only a few tasks, not sixteen, most of them idle.
+
 ### Lab 5. Talking to the Shell
 
-**Lessons:** two. The first ends after step 3, where the sheet says so.
+**Lessons:** one, for the core, steps 1 to 3. Steps 4 to 6 are extra, for a second lesson.
 
 **It's for** variables, redirection and pipes: the grammar of a command line.
 
@@ -132,9 +158,12 @@ second.)
 
 **Close with** "what's the difference between `>` and `|`?" (One sends output to a file; the other to a program.)
 
+**Exit ticket:** the same question. The answer: `>` sends a program's output to a file, and `|` sends it into
+another program.
+
 ### Lab 6. Scripts
 
-**Lessons:** two. The first ends after step 3, where the sheet says so.
+**Lessons:** one, for the core, steps 1 to 4. Steps 5 and 6 are extra, for a second lesson.
 
 **It's for** the step from typing commands to keeping them: the first real programming of the course, for many.
 
@@ -146,14 +175,17 @@ second.)
   own; rc accepts other layouts, but keep to that one and the shape stays easy to see. The editor's auto-indent
   helps.
 * Step 5's question has a sting: the script copied to `/bin` is really in `/ram/bin`, and is gone at the next
-  reset. Let them find that out next lesson, and then teach `/sd/0/bin`. (A directory made there joins `/bin`
+  reset. Let them find that out at the next reset, and then teach `/sd/0/bin`. (A directory made there joins `/bin`
   the next time the namespace is built: after a reset, or `newns`.)
 
 **Close with** "when is a script better than a function?" (When you want it tomorrow.)
 
+**Exit ticket:** the same question. The answer: when you want it tomorrow. A script is a file, so it lasts, and any
+shell can run it. A function is gone when its shell ends.
+
 ### Lab 7. The Tree of Files
 
-**Lessons:** one.
+**Lessons:** one. Every step is core.
 
 **It's for** paths, and the Hydra's best idea: one tree of names for everything.
 
@@ -168,9 +200,12 @@ being copied* has understood what a name is.
 
 **Close with** "is `/dev/time` a file?" (It behaves like one. That's all "file" means, here.)
 
+**Exit ticket:** "Is `/dev/time` a file? Why do you think so?" The answer: yes, in the way that matters. `cat`
+reads it like any other file. It isn't on a disk: a driver makes up its text each time it's read.
+
 ### Lab 8. Windows
 
-**Lessons:** one.
+**Lessons:** one. Every step is core.
 
 **It's for** seeing multitasking, rather than being told about it.
 
@@ -186,9 +221,28 @@ columns first.
 
 **Close with** "you have two windows. How many shells are running? How many tasks?"
 
+**Exit ticket:** "You have two windows. How many shells are running? How could you check?" The answer: two, one in
+each window. `ps` shows a `forth` task for each. On the manual's Hydra that makes seven tasks:
+
+<!-- session
+new-window
+-->
+
+```session
+/> ps
+task  state   parent     cpu group  name
+   0  ready   -          2.6     0  kernel
+   1  event   -          0.4     1  forth
+   3  ready   -          0.3     3  forth
+  12  idle    -          0.0    12  snd
+  13  idle    -          0.1    13  kdev
+  14  idle    -          2.2    14  storage
+  15  event   -          0.6    15  cons
+```
+
 ### Lab 9. A Command Hunt
 
-**Lessons:** one.
+**Lessons:** one. Every step is core.
 
 **It's for** learning to look things up: the skill that outlasts every particular command.
 
@@ -201,11 +255,15 @@ This lab works well as a race in pairs, one with the manual and one at the keybo
 
 **Close with** "which command did you find that you didn't know you wanted?"
 
+**Exit ticket:** "Name one command you found today that you didn't know you wanted. What would you use it for?"
+Any honest answer with a use is right. For example: `xd`, to see a file's bytes; `slay`, to stop a program by its
+name; or `top`, to see what's busy.
+
 ## Labs 10 to 14: devices
 
 ### Lab 10. Devices Are Files
 
-**Lessons:** one.
+**Lessons:** one. Every step is core.
 
 **It's for** the idea that reading and writing files is the *only* interface there is.
 
@@ -218,9 +276,13 @@ This lab works well as a race in pairs, one with the manual and one at the keybo
 **Close with** "what would you have to know to control a device nobody's told you about?" (The names of its
 files, and the words its control file understands.)
 
+**Exit ticket:** "What would you need to know to control a device that nobody has told you about?" The answer: the
+names of its files in `/dev`, and the words its control file understands. Reading the control file shows its
+settings, and the driver's errors say when a word is wrong.
+
 ### Lab 11. Disks
 
-**Lessons:** one.
+**Lessons:** one. Every step is core.
 
 **It's for** what "saving" really means: where bytes go, how much room they take, and what survives.
 
@@ -231,9 +293,13 @@ question. The honest answer is that the Hydra can't tell, and that this is what 
 
 **Close with** "which of the Hydra's disks would you trust with your project? In what order?"
 
+**Exit ticket:** the same question. The answer: the SD card first, because it keeps its files when the power is
+off, and a copy of it (with **Save card**, or on a PC) is better still. The RAM disks lose everything at every
+start. The ROM disk can't be written at all.
+
 ### Lab 12. Sound
 
-**Lessons:** two. The first ends after step 4, where the sheet says so.
+**Lessons:** one, for the core, steps 1 to 4. Steps 5 to 7 are extra, for a second lesson.
 
 **It's for** fun, mostly, and it earns its place: it's the lab that students show their friends. Underneath,
 it's about representing something that isn't a number (a tune) as numbers and text.
@@ -254,9 +320,14 @@ while the other types.
 **Close with** "what's the difference between writing down a tune and recording one?" (The score, and the ZSM
 file: a description, and a list of events.)
 
+**Exit ticket:** "What's the difference between writing a tune down and recording it?" The answer: writing it
+down, in MML or a score, describes the music: which notes, how long, and on which instrument. A recording keeps
+what happened, moment by moment. The Hydra's kind is a ZSM file, which holds every value written to the sound
+chips, and when (section 15.7).
+
 ### Lab 13. Pictures
 
-**Lessons:** two. The first ends after step 4, where the sheet says so.
+**Lessons:** one, for the core, steps 1 to 4. Steps 5 to 7 are extra, for a second lesson.
 
 **It's for** coordinates, and again the same idea: a picture described in text.
 
@@ -271,9 +342,13 @@ back.
 
 **Close with** "why keep the drawing as a file of commands, when you could save the picture?"
 
+**Exit ticket:** "Why keep a drawing as a file of commands, when you could keep the picture?" The answer: the file
+is short, and each line is one shape, so you can change it with the editor and draw it again. A script, or a
+program in any language, can make one. A picture is only dots.
+
 ### Lab 14. Pins, and the System's Own Files
 
-**Lessons:** two. The first ends after step 5, where the sheet says so.
+**Lessons:** one, for the core, steps 1 to 6. Steps 7 and 8 are extra, for a second lesson.
 
 **It's for** the moment when software moves the physical world: Part A. And for seeing the operating system
 through its own files: Part B.
@@ -288,11 +363,20 @@ through its own files: Part B.
 * "It lights when I write 0." Yes: the LED is wired from +5 V to the pin, so the pin has to go *low* to light
   it. The manual explains why (a pin can sink more current than it can supply). It's worth five minutes at the
   board.
-* On an emulator, Part A stops at step 2. Those students go straight to Part B.
+* On an emulator, Part A stops at step 2. Those students go straight to Part B, and do all of it in the core.
+
+The core runs to step 6, so that it has both halves of the lab: a pin that lights an LED, and a task seen
+through `/proc`. A class with wiring to do will be short of time. Have the circuits checked as they're built, not
+at the end.
 
 **Close with** "the LED, the clock and the task list are all files. What isn't a file, on the Hydra?"
 
-## Labs 15 to 23: programming languages
+**Exit ticket:** "The LED's pin is a file. Name two other things on the Hydra that you've used as files." The
+answer: any two. For example: the clock, `/dev/time`, and the count of ticks, `/dev/ticks` (Labs 4 and 7); the
+serial port's settings, `/dev/serctl` (Lab 10); and the sound driver, `/dev/sndctl` (Lab 12). A student on an
+emulator, who did Part B, can name `/proc` and `/env`.
+
+## Labs 15 to 23: numbers and programming languages
 
 ### Choosing the languages
 
@@ -310,7 +394,7 @@ If you let students choose, do it after a taster of each: the manual's section 6
 
 ### Lab 15. Numbers and Bases
 
-**Lessons:** one.
+**Lessons:** one. Every step is core.
 
 **It's for** breaking the belief that a computer's numbers are the calculator's numbers.
 
@@ -322,9 +406,13 @@ error comes from rc, not from `calc`.
 
 **Close with** "is a third a number the Hydra can hold exactly? Is the square root of two?"
 
+**Exit ticket:** the same question. The answer: a third, yes. The Hydra keeps it as the fraction 1/3, so 1/3 × 3
+is exactly 1. The square root of two, no. Its decimals never end, so `sqrt 2` is cut off at the precision that
+`calc -d` sets (step 3).
+
 ### Lab 16. HyForth: The Stack
 
-**Lessons:** two. The first ends after step 3, where the sheet says so.
+**Lessons:** one, for the core, steps 1 to 3. Steps 4 to 6 are extra, for a second lesson.
 
 **It's for** the stack: a simple idea that takes an hour to believe.
 
@@ -341,9 +429,13 @@ students too.
 
 **Close with** "why doesn't Forth need brackets?"
 
+**Exit ticket:** "Write (2 + 3) × 4 in Forth. Why doesn't Forth need the brackets?" The answer: `2 3 + 4 *`, which
+leaves 20. The order of the words is the order things are done in. Each word takes its numbers from the stack, so
+nothing needs grouping, and no rule says which sum comes first.
+
 ### Lab 17. HyForth: Decisions, Loops and Programs
 
-**Lessons:** two. The first ends after step 3, where the sheet says so.
+**Lessons:** one, for the core, steps 1 to 5. Steps 6 and 7 are extra, for a second lesson.
 
 **It's for** building a program out of small tested words: the most transferable habit in programming.
 
@@ -359,9 +451,12 @@ students too.
 
 **Close with** "you've written `triangle` using `stars`. Which did you test first? Why?"
 
+**Exit ticket:** the same question. The answer: `stars`, because `triangle` is made from it. Once `stars` works,
+any fault in `triangle` must be in the new part. That's the habit the lab is for.
+
 ### Lab 18. hylang: Expressions and Functions
 
-**Lessons:** two. The first ends after step 3, where the sheet says so.
+**Lessons:** one, for the core, steps 1 to 4. Steps 5 to 7 are extra, for a second lesson.
 
 **It's for** the idea of a *value*: everything you type is worth something.
 
@@ -378,9 +473,12 @@ students too.
 
 **Close with** "what's the value of `(def {x} 5)`? And of `x`, afterwards?"
 
+**Exit ticket:** the same question. The answer: `(def {x} 5)` is worth `NIL`, as every `def` in step 3 showed.
+Afterwards, `x` is worth 5.
+
 ### Lab 19. hylang: Lists, Decisions and Programs
 
-**Lessons:** two. The first ends after step 3, where the sheet says so.
+**Lessons:** one, for the core, steps 1 to 5. Steps 6 and 7 are extra, for a second lesson.
 
 **It's for** working on a whole collection at once, and for recursion.
 
@@ -391,9 +489,12 @@ student, of every recursive function: "which line stops it?"
 
 **Close with** "you wrote no loop in step 3. Where did the loop go?"
 
+**Exit ticket:** the same question. The answer: into `range`, `sum` and `map`. They go through the list
+themselves, so the expression says what to do with the items, and not how to visit each one.
+
 ### Lab 20. HyBASIC: First Programs
 
-**Lessons:** two. The first ends after step 5, where the sheet says so.
+**Lessons:** one, for the core, steps 1 to 6. Step 7 is extra, for a second lesson.
 
 **It's for** the fundamentals: a variable, a sequence, a loop, a decision, input and output.
 
@@ -410,9 +511,12 @@ of them, and run it again. The edit-run cycle is the lesson.
 
 **Close with** "what's the difference between `PRINT A` and `PRINT "A"`?"
 
+**Exit ticket:** the same question. The answer: `PRINT A` prints the value of the variable `A`, which is 0 if it's
+never been given one. `PRINT "A"` prints the letter A.
+
 ### Lab 21. HyBASIC: Bigger Programs
 
-**Lessons:** two. The first ends after step 3, where the sheet says so.
+**Lessons:** one, for the core, steps 1 to 3. Steps 4 to 7 are extra, for a second lesson.
 
 **It's for** structure: loops that end on a condition, data in arrays, and procedures.
 
@@ -426,24 +530,37 @@ the shell with `basic file.bas`. Make that the class's habit from this lab on.
 
 **Close with** "what does a `SUB` give you that a `GOSUB` doesn't?" (Its own variables, and a name.)
 
+**Exit ticket:** the same question. The answer: a name of its own, values passed in when it's called (`BOX 3, 5`),
+and variables of its own, which can't spoil the rest of the program's.
+
+The core is the three programs in files: a `DO` loop, an array filled from `DATA`, and a `SUB`. The string
+functions and the `FUNCTION` are extra. Students who type slowly can be given the three files on a card image
+(Topic 3), and spend the lesson changing them.
+
 ### Lab 22. Your Language Meets the Hydra
 
-**Lessons:** two. The first ends after step 4, where the sheet says so.
+**Lessons:** one, for the core, steps 1 to 4. Steps 5 to 8 are extra, for a second lesson.
 
 **It's for** using a manual as a programmer does: the job is set, and the student finds the means.
 
-**Open with** the list of seven jobs, and nothing else. This lab is deliberately unscaffolded.
+**Open with** the list of seven jobs, and nothing else. This lab is deliberately unscaffolded. The sheet's only
+help is a table of which section of each language's chapter to look in.
 
 **Watch for** frustration, at first, from students used to being given the code. Hold your nerve. Point at the
-chapter, not at the line.
+sheet's table of sections, not at the line.
 
 Mixed-language classes can compare their answers to each job: it becomes Lab 23 by itself.
 
 **Close with** "which job did your language make easy? Which did it make you work for?"
 
+**Exit ticket:** "Which of today's jobs did your language make easy? Write the line that did it." The answer: the
+student's own choice, with a real line from steps 1 to 4. For example: `CLS` in HyBASIC,
+`(read-lines "/ram/log.txt")` in hylang, or `s" date" sh-out type` in HyForth. Topic 13's table for this lab has
+a line for each job.
+
 ### Lab 23. Three Languages
 
-**Lessons:** two. The first ends after step 3, where the sheet says so.
+**Lessons:** one, for the core, steps 1 to 3. Steps 4 to 6 are extra, for a second lesson.
 
 **It's for** reading code you didn't write, in a language you don't know: what programmers actually do all day.
 
@@ -455,11 +572,15 @@ the sign bit, and a perfect, unplanned-looking introduction to Lab 24.
 
 **Close with** "is there a best programming language?"
 
+**Exit ticket:** "Is there a best programming language? Give a reason." The answer: not one for everything. It
+depends on the job, and on the person. A good answer names a job that suits one language better: HyBASIC for a
+quiz anyone can read, hylang for big numbers and lists, HyForth for speed.
+
 ## Labs 24 to 26: machine language
 
 ### Lab 24. The 65C02, on Paper
 
-**Lessons:** two. The first ends after step 4, where the sheet says so.
+**Lessons:** one, for the core, steps 1 to 4. Steps 5 to 7 are extra, for a second lesson.
 
 **It's for** the bottom layer: there is nothing underneath this but electronics.
 
@@ -477,9 +598,13 @@ No Hydra is needed, which makes this a good lab for a day when the computers are
 
 **Close with** "the 65C02 has no multiply instruction. Is that a problem?"
 
+**Exit ticket:** "The 65C02 has no instruction to multiply. Is that a problem? Why not?" The answer: not really.
+It multiplies by adding in a loop, as step 4's program does: 5, four times, makes 20. That's slower than one
+instruction would be, but a few simple instructions can do anything that a bigger processor does in one.
+
 ### Lab 25. Your First Machine Code
 
-**Lessons:** two. The first ends after step 4, where the sheet says so.
+**Lessons:** one, for the core, steps 1 to 4. Steps 5 to 7 are extra, for a second lesson.
 
 **It's for** the whole cycle: source, assembler, program, run.
 
@@ -496,9 +621,13 @@ matters most: the assembler can't tell you about a program that's valid but wron
 **Close with** "what's in `stars.s` that isn't in `stars`?" (The names and the comments: everything that's for
 people.)
 
+**Exit ticket:** "What's in `stars.s` that isn't in the program `stars`?" The answer: the comments, the names of
+the constants and labels, and the layout: everything that's there for people. The program holds only the bytes
+the processor needs.
+
 ### Lab 26. Taking Programs Apart
 
-**Lessons:** two. The first ends after step 3, where the sheet says so.
+**Lessons:** one, for the core, steps 1 to 5. Steps 6 to 9 are extra, for a second lesson.
 
 **It's for** closing the loop: the program from Lab 25, opened up and watched from inside.
 
@@ -513,3 +642,8 @@ the file on disk hasn't changed, and neither has the source.
 
 **Close with** "you've now seen the same program as its source, as `dis`'s assembly, as bytes, and running. Which
 one *is* the program?"
+
+**Exit ticket:** the same question, with "Why?" The answer: the bytes, because they're what the processor reads
+and obeys. The source and `dis`'s listing are ways of writing those bytes for people, and running is what the
+bytes do. A student who answers "all of them, seen in different ways" has a good answer too, if they say which
+one the processor uses.

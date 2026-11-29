@@ -33,7 +33,8 @@ free 14536 KB of 16380 KB
 ```
 
 **3.** `echo` said it, because it was `echo` whose write failed; but the *reason*, `invalid argument`, came back
-from the driver, which didn't know the command `fly`.
+from the driver, which didn't know the command `fly`. Students often guess that nothing will happen, or that the
+Hydra will say `not found`. The point of the guess is that a device can answer back.
 
 ```session
 /> echo fly >/dev/gpio/ctl
@@ -142,7 +143,8 @@ segment 15
 rc: /rom/test: read-only
 ```
 
-**3.** Two bytes: the `x`, and the new line. But the free space fell by 4 KB. A disk hands out space in whole
+**3.** Two bytes: the `x`, and the new line. But the free space fell by 4 KB. Students usually guess two bytes,
+or none at all. A disk hands out space in whole
 **clusters**, and on a card a cluster is 4K: the smallest file takes one, and a file of 4,097 bytes takes two.
 
 ```session
@@ -225,7 +227,8 @@ shared  1024 KB, 128 KB in segments (1), 896 KB free
 **1.** `patch 0 0` gave channel 0 the first instrument, a piano. `note 0 60` started note 60, middle C, on channel
 0. `off 0` let it go. The two numbers after `note` are the channel and the note.
 
-**2.** D: 62. The A of 440 Hz: 69. The C above: 72. The C below: 48.
+**2.** D: 62. The A of 440 Hz: 69. The C above: 72. The C below: 48. Students who count only the white keys guess
+61 for the D and 67 for the C above. The numbers go up a semitone at a time, black keys too, so an octave is twelve.
 
 **3.** Any five. Section 15.4 has the list; the numbers are General MIDI's, counted from 0.
 
@@ -288,6 +291,9 @@ For example, `mode 80x60` is the size of the text, and `bitmap off` says there's
 top left corner to its bottom right. The line passes through the circle's centre, (160, 110). Pen 12 is bright
 blue, 10 bright green and 11 bright yellow (the manual's section 16.4, where Figure 16-2 shows the same shapes
 and a few more). Look for labels on the sketch: `circle`, `box` and `line`, each by its shape.
+
+The guess: the line starts at the box's top left. Students who know graphs from mathematics guess the bottom left,
+because there *y* grows upwards. On a screen it grows downwards, which step 4 makes plain.
 
 **4.** (0, 0) is the top left corner. (319, 239) is the bottom right. *y* goes *down* the screen.
 
@@ -358,7 +364,7 @@ ca2 in
 
 **3.** From pin 2 (+5 V), through the resistor, into the LED's longer leg; out of its shorter leg, to pin 5 (PA2).
 
-**4.** Writing 0 lights it. Current flows from +5 V, through the LED, *into* the pin, so the pin has to be low. It's
+**4.** Writing 0 lights it, and nearly everyone guesses 1. Current flows from +5 V, through the LED, *into* the pin, so the pin has to be low. It's
 wired this way round because a VIA pin can take in much more current than it can give out.
 
 **5.** <kbd>CTRL</kbd>-<kbd>C</kbd> stops it. A smaller number after each `sleep` makes it faster.

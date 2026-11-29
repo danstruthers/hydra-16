@@ -1,9 +1,19 @@
 # Lab 24. The 65C02, on Paper
 
-> **THIS LAB:** Two lessons, after Labs 1 and 15. Manual: Chapter 26. You need a pencil, the manual, and Appendix D.
-> No Hydra: in this lab, *you* are the processor.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Labs 1 and 15. Manual: Chapter 26. You need a
+> pencil, the manual, and Appendix D. No Hydra: in this lab, *you* are the processor.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
+
+> **BY THE END** of this lab, you can:
+>
+> * name the 65C02's registers, and say what each one is for;
+> * add two bytes in hex, with the carry;
+> * follow a short program by hand, flags and all.
+>
+> **Words to know:** A **register** is a place inside the processor that holds one number while it works. A
+> **flag** is one bit that remembers something about the last result, such as whether it was zero. The **carry**
+> is the "one to carry" when a sum is too big for a byte.
 
 ### Do
 
@@ -41,7 +51,8 @@
 | `dex` | | | | |
 | `dex` | | | | |
 
-4. This one has a loop. Run it until it reaches `rts`. ✎ How many times does it go round? What's in A at the end?
+4. This one has a loop. ✎ First, guess: what will be in A when it reaches `rts`? Then run it by hand until it gets
+   there. How many times does it go round? What's in A at the end?
 
 ```text
         lda #$00
@@ -55,7 +66,8 @@ loop:   clc
 
 <div class="write l2"></div>
 
-> **END OF LESSON ONE:** Next lesson, start at step 5.
+> **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
+> The steps below are for a second lesson, if you have one. In it, start at step 5.
 
 5. ✎ What does that program work out? Change it so that it works out 7 × 6.
 
@@ -106,15 +118,22 @@ loop:   clc
 
 <div class="write"></div>
 
+> **BEFORE YOU GO:** The 65C02 has no instruction to multiply. Is that a problem? Why not?
+
+<div class="write l2"></div>
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | name the registers, and say what each is for |
-| ☐ | add two bytes in hex, with the carry |
-| ☐ | follow a short program by hand, flags and all |
-| ☐ | tell the addressing modes apart |
-| ☐ | look up an instruction's opcode in Appendix D |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | name the registers, and say what each is for | 1 |
+| ☐ | add two bytes in hex, with the carry | 2 |
+| ☐ | follow a short program by hand, flags and all | 3 |
+| ☐ | follow a loop by hand, and count the times round | 4 |
+| | **Extra steps** | |
+| ☐ | change a program, to work out something else | 5 |
+| ☐ | tell the addressing modes apart | 6 |
+| ☐ | look up an instruction's bytes in Appendix D | 7 |
 
 > **CHALLENGE:** ★ Write, on paper, a program that leaves in A the sum 1 + 2 + 3 + ... + 10. Use X as the counter.
 > Run it by hand to check it. What's the answer in hex? What would go wrong if you added up to 30 instead, and

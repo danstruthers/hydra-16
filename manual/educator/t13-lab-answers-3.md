@@ -136,7 +136,8 @@ big
 small
 ```
 
-**4.**
+**4.** The guesses that go wrong are usually `a` and `b`, which stop one short of their limits, and `c`, which
+counts in twos.
 
 ```session
 /> : a 5 0 do i . loop ;
@@ -340,7 +341,8 @@ hylang> (hypotenuse 1 1)
 
 ## Lab 19. hylang: Lists, Decisions and Programs
 
-**1.**
+**1.** The guesses that go wrong are usually `(def ...)`, which is worth `NIL`, `fst` and `tail`, which are new,
+and `(range 5)`, which starts at 0 and stops before 5.
 
 ```session
 hylang> (def {l} {5 3 8 1})
@@ -563,8 +565,9 @@ LOOP WHILE A$ = "y"
 
 ## Lab 21. HyBASIC: Bigger Programs
 
-**1.** A `FOR` loop needs to know how many times to go round, and here that's the very thing the program is
-finding out. A `DO` loop goes on until its test says stop.
+**1.** Twenty, which is fewer than most people guess. A `FOR` loop needs to know
+how many times to go round, and here that's the very thing the program is finding out. A `DO` loop goes on until
+its test says stop.
 
 <!-- session
 cd /ram
@@ -576,7 +579,39 @@ cd /ram
  20 doublings make 1048576
 ```
 
-**2.**
+**2.** `38/5`: exact, where a calculator would say 7.6. For a decimal, change the `PRINT` to
+`PRINT "The average is"; FIXED(TOTAL / 5, 2)`.
+
+<!-- session
+cd /ram
+!file samples/marks.bas
+-->
+
+```session
+/ram> basic marks.bas
+The average is 38/5
+```
+
+**3.** `ROWS` and `COLS` are the `SUB`'s **parameters**: its own names for the two values it's given. In the
+first call they're 3 and 5; in the second, 2 and 10.
+
+<!-- session
+cd /ram
+!file samples/box.bas
+-->
+
+```session
+/ram> basic box.bas
+*****
+*****
+*****
+
+**********
+**********
+
+```
+
+**4.**
 
 ```session
 > A$ = "Hydra-16"
@@ -594,7 +629,7 @@ HYDRA-16
  6
 ```
 
-**3.** One way:
+**5.** One way:
 
 ```session Word?_
 > 10 INPUT "Word"; W$
@@ -607,20 +642,7 @@ Word? Hydra
 ardyH
 ```
 
-**4.** `38/5`: exact, where a calculator would say 7.6. For a decimal, change the `PRINT` to
-`PRINT "The average is"; FIXED(TOTAL / 5, 2)`.
-
-<!-- session
-cd /ram
-!file samples/marks.bas
--->
-
-```session
-/ram> basic marks.bas
-The average is 38/5
-```
-
-**5.** For example, before the `DATA` line:
+**6.** For example, before the `DATA` line:
 
 ```text
 HIGH = MARK(1) : LOW = MARK(1)
@@ -629,25 +651,6 @@ FOR I = 2 TO 5
   IF MARK(I) < LOW THEN LOW = MARK(I)
 NEXT I
 PRINT "The highest is"; HIGH; "and the lowest is"; LOW
-```
-
-**6.** `ROWS` and `COLS` are the `SUB`'s **parameters**: its own names for the two values it's given. In the
-first call they're 3 and 5; in the second, 2 and 10.
-
-<!-- session
-cd /ram
-!file samples/box.bas
--->
-
-```session
-/ram> basic box.bas
-*****
-*****
-*****
-
-**********
-**********
-
 ```
 
 **7.** Add the function, and a `PRINT` after each `BOX`:
@@ -691,6 +694,10 @@ needs, and the blocks after it show them at work. Steps 1, 2, 3 and 6 are as the
 | 5. Sound | `snd-patch`, `snd-note`, `snd-off` (`lib sound`) | `tune` (`(use "snd")`) | `PLAY` |
 | 6. Time | `ms` (`lib facility`) | `sleep` | `SLEEP` |
 | 7. A picture | `bitmap`, `pen`, `box`, `circle` (`lib video`) | the same names (`(use "video")`) | `SCREEN 13`, `LINE ... B`, `CIRCLE` |
+
+**The guess in step 4.** HyForth needs a library for the screen, `lib facility`, and so does hylang,
+`(use "screen")`. HyBASIC has the words built in. The sheet's table of sections sends a HyForth student to
+section 20.4, a hylang student to section 22.5, and a HyBASIC student to section 24.2.
 
 **In HyForth.**
 
@@ -839,7 +846,8 @@ is their own view, but it needs a reason.
 
 ## Lab 23. Three Languages
 
-**1.** The student's own five counts. A player who guesses at random can take a dozen guesses or more. A player who
+**1.** The guess first: the answer is seven, which step 2 works out. Students often guess more.
+Then the student's own five counts. A player who guesses at random can take a dozen guesses or more. A player who
 halves what's left each time never needs more than seven (step 2). Five games of seven or fewer often mean the
 student found that way before step 2 asked for it.
 
@@ -847,7 +855,9 @@ student found that way before step 2 asked for it.
 possibilities, and 100 halved seven times is less than 1 (2 to the power 7 is 128, which is more than 100). So
 seven guesses are always enough.
 
-**3.** In HyBASIC, for example: change the loop's last line, and add after it:
+**3.** From the manual's section 25.5, whichever two the student didn't type.
+
+**4.** In HyBASIC, for example: change the loop's last line, and add after it:
 
 ```text
 LOOP UNTIL GUESS = SECRET OR TRIES = 7
@@ -858,7 +868,6 @@ ELSE
 END IF
 ```
 
-**4.** From the manual's section 25.5, whichever two the student didn't type.
 
 **5 and 6.** On the manual's Hydra, counting to 10,000 takes HyForth 39 ticks, a fifth of a second. hylang takes
 about 2.3 seconds, and HyBASIC about 2.7 (the manual's section 25.6). So hylang is about 12 times slower than
