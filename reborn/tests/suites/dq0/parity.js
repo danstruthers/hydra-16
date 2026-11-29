@@ -487,6 +487,11 @@ const THINGS = {
     thingAct('drop', 'drop the cloak', { cloak: 'held' }, { intent: fe('FE_DROP', () => ({})) }),   // (Let fall: the drop row, every
     //   actor's, one9's: the character's a tenth, an actor's none before; FE_DROP's what it holds but a weapon or a light)
     thingAct('put', 'put the dagger in the sack', { dagger: 'held', sack: 'carried', pack: 'worn' }, { variant: 'way2', closed: ['sack', 'pack'], intent: fe('FE_PUT', T => ({ t: T.dagger, w1: T.sack, w2: 0 })) }),
+    // (Ac5's way for every getting out (one10's, P3): the cloak held, then worn, from the pack on its back, the pack closed:
+    //   the pack opened, the cloak got out, the pack closed again, every actor's; the character's refused before ("The backpack
+    //   is closed."), an actor's FE_HOLD reached through the lid.  A beast's mouth opens no lid (B8): refused, no time)
+    thingAct('hold', 'hold the cloak', { cloak: 'carried', dagger: 'feet', pack: 'worn' }, { variant: 'shut', closed: ['pack'], applies: type => type !== 'beast', intent: fe('FE_HOLD', T => ({ t: T.cloak })) }),
+    thingAct('don', 'wear the cloak', { cloak: 'carried', pack: 'worn' }, { variant: 'shut', closed: ['pack'], intent: fe('FE_DON', T => ({ t: T.cloak })) }),
   ],
   // (The place: the character's square; an actor's beside it (spot), and a way (v) the chest lies from each with a square
   //   beyond it, every one of them floor)
@@ -540,7 +545,7 @@ const THINGS = {
         else if (want === 'beside') lay(b, o, L, K, P.sn, here[0] + DX[P.v], here[1] + DY[P.v]);
         else if (want === 'sack') { b[o + L.iWhere] = K.IW_ITEM; w16(b, o + L.iX, T.sack); b[o + L.iFlags] &= ~6; }
         else if (want === 'held' && c.act.variant === 'way2' && !(b[o + L.iFlags] & 2)) { b[o + L.iWhere] = K.IW_ACTOR; w16(b, o + L.iX, 0); b[o + L.iSn] = 0; b[o + L.iFlags] = (b[o + L.iFlags] & ~4) | 2; }   // (In its main hand, as a take leaves it)
-        else if (want === 'carried' && c.act.variant === 'way2' && T.pack) { b[o + L.iWhere] = K.IW_ITEM; w16(b, o + L.iX, T.pack); w16(b, o + L.iY, 0); b[o + L.iFlags] &= ~6; }
+        else if (want === 'carried' && (c.act.variant === 'way2' || c.act.variant === 'shut') && T.pack) { b[o + L.iWhere] = K.IW_ITEM; w16(b, o + L.iX, T.pack); w16(b, o + L.iY, 0); b[o + L.iFlags] &= ~6; }
         else if (want === undefined && (b[o + L.iWhere] === K.IW_DEN || (b[o + L.iWhere] === K.IW_SQUARE && name !== 'chest' && name !== 'sack'))) lay(b, o, L, K, P.sn, ...here);
         continue;
       }
@@ -843,7 +848,7 @@ const DIGS = {
   kit(m, h, L, K) {                              // (The kit's pick and hammer: the character's as the game begins)
     const out = {};
     store(m, L, (i, b, o) => {
-      const tool = b[o + L.iKind] === K.KI_PICK ? 'pick' : b[o + L.iKind] === K.KI_HAMMER ? 'hammer' : null;
+      const tool = b[o + L.iKind] === K.KI_PICK ? 'pick' : b[o + L.iKind] === K.KI_HAMMER ? 'hammer' : b[o + L.iKind] === K.KI_BACKPACK ? 'pack' : null;
       if (tool && !out[tool] && (b[o + L.iWhere] === K.IW_ACTOR || b[o + L.iWhere] === K.IW_ITEM)) out[tool] = i;
     });
     return out;
@@ -869,7 +874,11 @@ const DIGS = {
     for (const [tool, i] of Object.entries(T)) {
       const ti = itemAt(m, L, i);
       if (!ti || pc) continue;
-      if (tool === a.tool && !(c.type === 'beast' && tool === 'pick')) { holdBy(ti[0], ti[1], L, K, did); ti[0][ti[1] + L.iFlags] &= ~2; }   // (Carried, not held: as the character's kit has it)
+      if (tool === 'pack') { if (a.tool === 'pick' && c.type !== 'beast') { holdBy(ti[0], ti[1], L, K, did); ti[0][ti[1] + L.iFlags] = (ti[0][ti[1] + L.iFlags] & ~2) | 4; } continue; }   // (Worn, its
+      //   pick in it, as the character's kit has them: its pick got out first, its reach the same, every actor's (the dig
+      //   deed, one10's: an actor's dug with as it lay on it before, no reach)
+      if (tool === 'pick' && a.tool === 'pick' && c.type !== 'beast' && T.pack) { holdBy(ti[0], ti[1], L, K, did); ti[0][ti[1] + L.iWhere] = K.IW_ITEM; w16(ti[0], ti[1] + L.iX, T.pack); w16(ti[0], ti[1] + L.iY, 0); ti[0][ti[1] + L.iFlags] &= ~6; }
+      else if (tool === a.tool && !(c.type === 'beast' && tool === 'pick')) { holdBy(ti[0], ti[1], L, K, did); ti[0][ti[1] + L.iFlags] &= ~2; }   // (Carried, not held: as the character's kit has it)
       else lay(ti[0], ti[1], L, K, P.sn, ...P.pc);
     }
     if (!pc) parityFree(m, L, K, did, Object.values(T), P);
