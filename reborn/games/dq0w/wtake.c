@@ -307,7 +307,7 @@ static unsigned char __fastcall__ wanted (unsigned char k)
 static unsigned char __fastcall__ got (unsigned i, unsigned char k, unsigned char c)
 {
     unsigned char f, w = c == AP_WEAPON + 1;
-    unsigned s;
+    unsigned s, a;
 
     if ((cleared = w && in_hands (bd.did) >= (bd.body == BD_TWO ? 2 : 1)) != 0 && (s = held (0)) != 0) {
         let_go (s);                             /* (A weapon wanted in hand, its hands full of other things) */
@@ -316,6 +316,13 @@ static unsigned char __fastcall__ got (unsigned i, unsigned char k, unsigned cha
         return 0;
     }
     if (w) {
+        for (s = i; item_at (s)->where == IW_ITEM && !in_shut (s); s = item_at (s)->x) {
+        }
+        if ((s = item_at (s)->where == IW_ITEM ? item_at (i)->x : 0) != 0 &&
+            (a = way_open (s, bk + 1 | icomp (i) << 4)) == WAY_NO) {
+            return 0;                           /* (Out of a thing closed at any level: its way, Ac5's, every
+                                                **   taking's, one10's: den_tt's time alone before) */
+        }
         bd.ready += den_tt (i);                 /* (Two seconds: stooped, taken up, the take row's; out of a thing the
                                                 **   takeout row's and its levels: wthings.c's, every taking's) */
         if (i != (bd.dropped & ~DR_OWN) || !bd.arm) {   /* (A weapon: in its hand as its own let fall is */
@@ -323,6 +330,9 @@ static unsigned char __fastcall__ got (unsigned i, unsigned char k, unsigned cha
             bd.arm = k;                         /*   as it is) */
         }
         den_took ();
+        if (s) {
+            way_close (s, a | WAY_DONE);
+        }
     } else {
         den_got (i, 1);                         /* (Its time, the take's or the takeout's and its reach; carried by
                                                 **   the character's rule, coins its purse, a hand, else its pack;

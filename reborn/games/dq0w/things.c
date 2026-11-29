@@ -7016,8 +7016,10 @@ static unsigned char o_handle (void)
         return IR_OK;
     }
     m1 (reach_from, n);                         /* (Its reach: part things's, HOUSE.md's) */
-    if ((c2 = m1 (shut_in, n)) != 0) {
-        name_of (c2, 0);                        /* (In a thing closed: "The backpack is closed.") */
+    if (hmode && (c2 = m1 (shut_in, n)) != 0) {
+        name_of (c2, 0);                        /* (A count's put, in a thing closed: "The backpack is closed."; its
+                                                **   holder's way kept open the count through, s_moved's.  One alone
+                                                **   got out by its own way, part handle's, every actor's: one10's) */
         return no (SA_SHUT);
     }
     if (KIND (n)->keeps & KF_FIXED) {
@@ -7367,21 +7369,47 @@ static unsigned char __fastcall__ h_hand (unsigned n)
     return hwho ? h_yes (0, h_row (AC_GIVE)) : IR_OK;
 }
 
+/* Each verb's handler; a thing held, worn or put that's in a closed one at any level got out by its own way first
+** (Ac5's way for every getting out, P3, every actor's: opened, the handling, closed again; one10's: the character's
+** refused before, "The backpack is closed.", an actor's FE_HOLD reached through), the way's time spent with the
+** handling's.  A put's own way into its holder within it (h_put's), its time its own */
+extern unsigned way_t;
 unsigned char __fastcall__ s_handle (unsigned v, unsigned n)
 {
+    unsigned c = 0, w = 0, t = 0;
+    unsigned char r = ccomp;
+
+    if ((v == HV_PUT || v == HV_DON || v == HV_HOLD) && h_shut (n)) {
+        c = item_at (n)->x;
+        if ((w = way_open (c, hwho | icomp (n) << 4)) == WAY_NO) {
+            ccomp = 0;
+            return IR_NO;                       /* (In one locked, its key not carried: refused, no time) */
+        }
+        t = way_t;
+        ccomp = r;                              /* (A put's compartment, kept across the lid deed) */
+    }
     switch ((unsigned char) v) {
     case HV_PUT:
-        return h_put (n);
+        r = h_put (n);
+        break;
     case HV_TAKE:
         return h_take (n);
     case HV_DON:
-        return h_don (n);
+        r = h_don (n);
+        break;
     case HV_DOFF:
         return h_doff (n);
     case HV_HOLD:
-        return h_hold (n);
+        r = h_hold (n);
+        break;
+    default:
+        return h_hand (n);
     }
-    return h_hand (n);
+    if (w) {
+        way_t = t;                              /* (Its opening's time: a put's own way's spent already, its own) */
+        way_close (c, r == IR_OK ? w | WAY_DONE : w);
+    }
+    return r;
 }
 
 #pragma static-locals (pop)
