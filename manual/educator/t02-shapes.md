@@ -185,7 +185,7 @@ Project 3; Programming 1, 2, 5, 6 and 9; Understanding 1 and 6.
 | Day 5, session 4 | The project | Topic 7's rubric, and its three-minute interview at the student's screen during the showcase |
 
 **The quiz paper:** 1.1, 1.3, 1.4; 2.1, 2.2, 2.3, 2.4, 2.5, 2.8, 2.10; 3.6, 3.7, 3.8; 4.7, 4.8. That's 15
-questions and 32 marks. Teams of three get through it in 20 minutes.
+questions and 32 marks.
 
 **Materials, for 24 students:**
 
@@ -308,7 +308,7 @@ the right-hand column: most of the extras, and a fourth project.
 | 6 | The rc project (4 or 5), lessons 1 and 2 | The rc project's extensions |
 | 7 | Lab 10; Lab 12 | Lab 12 extras |
 | 8 | Lab 11; Lab 13 | Lab 13 extras |
-| 9 | Lab 14; Lab 15 | Lab 14 extras (two short steps); catch-up, or Labs 10 to 15's challenges |
+| 9 | Lab 14; Lab 15 | Lab 14 extras; catch-up, or challenges |
 | 10 | The taster lesson; main language, first lab | The devices project (3 or 6), lesson 1 |
 | 11 | Main language, second lab; second language, first lab | Main language, first lab's extras |
 | 12 | Second language, second lab; Lab 22 | Main language, second lab's extras |
@@ -344,20 +344,19 @@ take six lessons. Students on an emulator do Part A's steps 1 and 2, then Part B
 * follow, write, assemble and single-step a small machine-code program.
 
 **Passport:** Using 1 to 11; Devices 1 to 4 and 6, and 5 with a real Hydra; Programming 1, the two of 2, 3 and 4 for
-their languages, and 5 to 9; Machine language 1 to 5; Understanding 1 to 6. At two lessons a week, Using 10 comes
-from Project 4, so choose it as the rc project, and Devices 3 waits for the third lesson's Lab 12 extras or Project 3.
+their languages, and 5 to 9; Machine language 1 to 5; Understanding 1 to 6. At two a week, Using 10 needs Project 4,
+and Devices 3 needs Lab 12's extras or Project 3.
 
 | Week | What | How |
 |---|---|---|
 | Every week | The lab sheets | A glance in the lesson; one question each lab marked on Topic 7's scale |
 | 1 to 18 | The Passport | Signed as skills are shown |
 | 6, 14 and 17 | The projects, and the devices project in week 14 | Topic 7's rubric, with one interview each |
-| 10 and 18 | The quiz papers | 45 and 30 minutes, in class or as homework |
+| 10 and 18 | The quiz papers, of 66 and 39 marks | 45 and 30 minutes, in class or as homework |
 
 **The quiz papers.** The first, after Lab 15: 1.1 to 1.10; 2.1 to 2.10; 3.1 to 3.10. The second: 4.1, 4.2, 4.9
 and 4.10, and two questions for each of the student's languages (4.3 and 4.4 for HyForth, 4.5 and 4.6 for hylang,
-4.7 and 4.8 for HyBASIC); and 5.1 to 5.10. The first has 66 marks, and the second 39. For Set 1's question 10,
-Topic 17's note on protection has more.
+4.7 and 4.8 for HyBASIC); and 5.1 to 5.10. For Set 1's question 10, Topic 17 has more.
 
 **Materials, for 24 students:**
 
