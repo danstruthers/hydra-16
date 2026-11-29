@@ -4,7 +4,7 @@ Here is every page in the two books that's meant to be copied, and how to print 
 
 | Page | Who it's for | Where | When |
 |---|---|---|---|
-| **A Course Plan** | You | The next page | Before the course, with Topic 2's plan for your shape |
+| **A Course Plan** | You | This part | Before the course, with Topic 2's plan for your shape |
 | **A Letter Home** | Families | This part | Two weeks before the course |
 | **Permission to Solder** | Families | This part | Before anyone solders (Topic 4) |
 | **Materials and Bookings** | You, and whoever orders and books | This part | A term ahead |
@@ -39,4 +39,4 @@ The first writes a PDF for each unit, lab, project, card and record page of the 
 after `--split` choose some of them: `node manual/build.js companion --split lab05 card2`.
 
 **How much paper.** A lab sheet is three or four pages, so two sheets of paper printed on both sides. A project is
-four to six pages, and a card is one sheet. The whole Companion is about 210 pages, or 105 sheets.
+three to five pages, and a card is one sheet. The whole Companion is about 210 pages, or 105 sheets.

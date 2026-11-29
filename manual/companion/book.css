@@ -11,6 +11,11 @@ td:empty { height: 20pt; min-width: 0.6in; }
 td { vertical-align: middle; }
 /* A sheet's "Check yourself" table is short: it stays on one page, with its heading */
 section.chapter h3[id^="check-yourself"] + table { break-inside: avoid; }
+/* A sheet's end, kept on one page: <div class="keep"> around "Check yourself" and the challenge, where the challenge
+   would otherwise be left alone on the sheet's last page */
+div.keep { break-inside: avoid; }
+/* A step stays with the code block under it: the step's words aren't left at the foot of a page, its code on the next */
+section.chapter :is(ol, ul):has(+ pre:not(.long)) { break-after: avoid; }
 /* A sheet's facts: > **THIS LAB:** ...   > **THIS PROJECT:** ...   > **THIS STAGE:** ... */
 blockquote.this-lab, blockquote.this-project, blockquote.this-stage { border: 0; border-top: 2.2pt solid #111; border-bottom: 0.8pt solid #111;
   background: #fff; padding: 6pt 2pt; margin: 4pt 0 12pt; }

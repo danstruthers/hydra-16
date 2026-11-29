@@ -115,6 +115,8 @@ hylang> (square (square 3))
 
 <div class="write"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | I can | Step |
@@ -130,3 +132,5 @@ hylang> (square (square 3))
 > **CHALLENGE:** ★ Write `(celsius f)`, which turns Fahrenheit into Celsius: take away 32, multiply by 5, divide by
 > 9. What does `(celsius 98)` give? Compare that with what HyForth gave you in Lab 16. Then write `(hypotenuse a b)`,
 > using `sqrt`. What's `(hypotenuse 3 4)`? And `(hypotenuse 1 1)`?
+
+</div>

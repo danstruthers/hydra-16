@@ -13,9 +13,9 @@ Chapters 3 to 5, places to write down what you measured, and a chart for finding
 emulator and not building a Hydra, skip it.
 
 **Part Two, the Lab Sheets**, is for everyone. Each lab goes with a chapter of the manual, and ends with a few
-questions. Every lab has a **core** that fits one lesson of about 50 minutes: its steps up to a box marked **EXTRA
-STEPS**, and then the questions not marked **Extra**. Most labs have extra steps after that box, for a second lesson
-if your class has one. The labs work on a real Hydra and on the emulator, except where a lab says otherwise.
+questions. Every lab has a **core** for one lesson of about 50 minutes: the steps up to a box marked **EXTRA
+STEPS**, and the questions not marked **Extra**. Most labs have extra steps, for a second lesson. The labs work on a
+real Hydra and on the emulator, except where a lab says otherwise.
 
 **Part Three, the Projects**, are bigger pieces of work: a program to type in, get going, and then make your own.
 
@@ -40,10 +40,9 @@ language, the processor's instructions, and the devices.
   differences that are normal.
 * **Date every entry.** A build takes weeks, and you will forget which evening you fitted the capacitors.
 * **Save your work where it's kept** (section 6.7): on the SD card, in `/sd/0/work`, and not in `/ram`, which
-  forgets at every reset. `mkdir /sd/0/work` makes the directory, if it isn't there yet.
-* **On the web emulator, take your card with you.** The emulator keeps the SD card in the browser, on that one
-  computer. At the end of every lesson, open **Setup…** and press **Save card**. At the start of the next, press
-  **Load…** there, choose your card, and press **Power cycle with these**.
+  forgets at every reset. `mkdir /sd/0/work` makes the directory. The web emulator keeps its card on one computer,
+  so at the end of every lesson, open **Setup…** and press **Save card**. At the start of the next, press **Load…**
+  there, choose your card, and press **Power cycle with these**.
 * **When you're stuck, write the question down** before you ask for help. Half the time, writing it answers it.
 
 > **NOTE:** There are no answers in this book. Your teacher has them, in the *Educator's Course Guide*. If you're
