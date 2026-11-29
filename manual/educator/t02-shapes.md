@@ -430,9 +430,9 @@ keeps its fault diary going, which is real work (Topic 6).
 
 | Week | What | How |
 |---|---|---|
-| 2 | Safe working | Pass or fail, before anyone solders the Hydra (Topic 7) |
+| 2 | Care and safety | Pass or fail, before anyone solders the Hydra: a 0 on Topic 7's build rubric is a fail |
 | 3 to 22 | The build log | Rows initialled every shift; you look at each log every fortnight |
-| 22 | The build | Topic 7's four rows: the log, the fault diary, and a question at each student's bench |
+| 22 | The build | Topic 7's build rubric, from the log, the fault diary, and a question at each student's bench |
 | 10, 14, 22, 25 and 28 | The rc project, Project 3, the language project, Project 6 and Project 7 | Topic 7's rubric; one interview a term |
 | 12, 24 and 35 | The quiz papers, one a term (below) | As homework, or in a lesson: 40, 35 and 15 minutes |
 | 36 | Project 10 | Topic 7's rubric, and its showcase |
