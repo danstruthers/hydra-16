@@ -3,15 +3,14 @@
 > **THIS STAGE:** Manual: section 4.2, with Chapter 3 open beside it. Seven steps of soldering and one of checking:
 > 216 parts and 2,234 joints, in about ten sessions.
 
-For each row, write your initials under **Fitted by** when every part in the row is soldered in. Write them under
-**Checked by** when you've looked at every one of its joints with a magnifier (section 3.6). At the end of each step,
-get someone else to look too. A second pair of eyes finds what yours have stopped seeing. Then an adult initials the
-step.
+For each row, write your initials under **Fitted by** when its parts are all soldered in, and under **Checked by**
+when you've looked at all its joints with a magnifier (section 3.6). At the end of each step, get someone else to
+look too, because a second pair of eyes finds what yours have stopped seeing. Then an adult initials the step.
 
 ## Step 1: The shared RAM chips
 
 128 joints. Section 3.7 shows how to solder surface-mount chips. If your board came with these already fitted,
-tick them as checked, and go on.
+check them, initial them under Checked by, and go on.
 
 | Fitted by | Checked by | Part | What to check |
 |---|---|---|---|
@@ -155,6 +154,8 @@ the can marks minus. One fitted backwards can burst.
 
 <p class="fields">Step 7 finished on <span class="short"></span> Hours <span class="short"></span> Looked over by <span class="short"></span> Adult's initials <span class="short"></span></p>
 
+<div class="pagebreak"></div>
+
 ## Step 8: Inspect and clean
 
 Go over the whole back of the board, slowly, with a magnifier and a good light. Work in strips, and tick each strip
@@ -174,5 +175,5 @@ when it's done, so that no part of the board is missed.
 
 <div class="write l4"></div>
 
-> **SIGNED:** The board has been inspected, front and back, by its builder and by one other person. &nbsp; Builder:
-> ________________ &nbsp; Second pair of eyes: ________________ &nbsp; Adult: ________________ &nbsp; Date: __________
+> **SIGNED:** The board has been inspected, front and back, by its builder and one other person. &nbsp; Builder:
+> ____________ &nbsp; Second pair of eyes: ____________ &nbsp; Adult: ____________ &nbsp; Date: ________

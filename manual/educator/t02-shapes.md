@@ -112,6 +112,7 @@ Whatever the shape, keep three things: **Lab 3 early** (nothing works without it
   question its marks, and allows about two minutes for every three.
 * The Passport skills are counted down each section of the Companion's Skills Passport. "Using 3" is the third
   skill under "Using the Hydra". The table below says where each one is earned.
+* Topic 18 has a markbook for each shape, with a column for each thing its assessment calendar marks.
 
 ### Where the Passport's skills are earned
 
