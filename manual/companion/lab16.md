@@ -1,7 +1,7 @@
 # Lab 16. HyForth: The Stack
 
 > **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 19, sections 19.1 to 19.6.
-> You need a Hydra at its `/>` prompt: that prompt *is* HyForth.
+> You need a Hydra at its `/>` prompt. That prompt *is* HyForth.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -11,13 +11,13 @@
 > * turn a sum into Forth;
 > * make a new word of your own.
 >
-> **Words to know:** A **word** is HyForth's name for a command: `dup`, `+` and `.` are all words. A
-> **definition** makes a new word, with `:` and `;`, out of words that HyForth already knows.
+> **Words to know:** A **word** is what HyForth calls a command. `dup`, `+` and `.` are all words. A
+> **definition** makes a new word out of words that HyForth already knows. It starts with `:` and ends with `;`.
 
 ### Do
 
-1. Be the computer. For each line, write what you think the stack holds afterwards (the top on the right), then
-   type the line, and then `.s` to see. Clear the stack between lines with as many `drop`s as it takes.
+1. Be the computer. For each line, write what you think the stack holds afterwards, with the top on the right.
+   Then type the line, and then `.s` to see. Between lines, clear the stack with as many `drop`s as it takes.
 
 | The line | I think the stack is | `.s` says |
 |---|---|---|
@@ -78,7 +78,7 @@
 
 <div class="write l2"></div>
 
-2. ✎ In Forth, `2 3 +` adds, where school writes 2 + 3. What's the advantage of putting the `+` last?
+2. ✎ School writes 2 + 3, and Forth writes `2 3 +`. What's the advantage of putting the `+` last?
 
 <div class="write l2"></div>
 
@@ -86,7 +86,7 @@
 
 <div class="write"></div>
 
-4. ✎ What goes wrong with `: double 2*;`? (Look closely.)
+4. ✎ What goes wrong with `: double 2*;`? Look closely.
 
 <div class="write"></div>
 
@@ -113,5 +113,6 @@
 | ☐ | read HyForth's messages for an empty stack, and for dividing by 0 | 6 |
 
 > **CHALLENGE:** ★ Write `f>c` ( *fahrenheit* -- *celsius* ), which turns a temperature in Fahrenheit into
-> Celsius: take away 32, multiply by 5, divide by 9. Check it with 212 (100) and 32 (0). Then write `c>f`. What
-> happens with 98? Why isn't the answer exact, and how could you get one more digit out of it?
+> Celsius. Take away 32, multiply by 5, and divide by 9. Check it with 212, which should give 100, and with 32,
+> which should give 0. Then write `c>f`. What happens with 98? Why isn't the answer exact? How could you get one
+> more digit out of it?

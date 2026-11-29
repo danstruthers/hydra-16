@@ -1,7 +1,7 @@
 # Lab 15. Numbers and Bases
 
 > **THIS LAB:** One lesson, after Labs 1 and 3. Manual: Chapter 18, sections 18.1 to 18.4, and 18.7. You need a Hydra.
-> `calc` does the sums: put each sum in single quotes, so the shell leaves its signs alone.
+> `calc` does the sums. Put each sum in single quotes, so that the shell leaves its signs alone.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -10,9 +10,9 @@
 > * get an exact answer from the Hydra, or a decimal one, as you choose;
 > * write a number in binary, octal and hex, and read one back.
 >
-> **Words to know:** An **exact** answer is a whole number or a fraction, with nothing rounded off. A number's
-> **base** is how many digits its way of counting has: base 10 has ten, and base 2 has two. **Precision** is how
-> many digits a function like `sqrt` works to.
+> **Words to know:** An **exact** answer is a whole number or a fraction, with nothing rounded off. The **base** of
+> a number is how many digits there are in its way of counting. Base 10 has ten digits, and base 2 has two.
+> **Precision** is how many digits a function like `sqrt` works to.
 
 ### Do
 
@@ -32,7 +32,7 @@
 | `calc 'abs(3-4i)'` | | |
 | `calc 'sqrt(3+4i)'` | | |
 
-2. ✎ Most calculators say that 10 ÷ 4 is 2.5, and many computers say that 0.1 + 0.2 is 0.30000000000000004. What
+2. ✎ Most calculators say that 10 ÷ 4 is 2.5. Many computers say that 0.1 + 0.2 is 0.30000000000000004. What
    does the Hydra do differently?
 
 <div class="write l2"></div>
@@ -59,8 +59,8 @@
 | `calc '#b1010 + #x0F'` | |
 | `calc -b x '#xFF + 1'` | |
 
-6. Bases don't stop at 16. ✎ Try `calc -b t 10` and `calc -b z 1000000`. What are these two bases, and what
-   digits does each use? (Section 18.4.)
+6. Bases don't stop at 16. ✎ Try `calc -b t 10` and `calc -b z 1000000`. What are these two bases? Which
+   digits does each one use? Section 18.4 tells you.
 
 <div class="write l2"></div>
 
@@ -70,7 +70,7 @@
 
 <div class="write l3"></div>
 
-2. ✎ Why does 1/3 × 3 come to exactly 1 on the Hydra, when on many calculators it comes to 0.9999999?
+2. ✎ On many calculators, 1/3 × 3 comes to 0.9999999. Why does it come to exactly 1 on the Hydra?
 
 <div class="write l2"></div>
 
@@ -79,7 +79,7 @@
 
 <div class="write"></div>
 
-4. ✎ Programmers like hex because it lines up with binary. Show how: write $A5 in binary, a hex digit at a time.
+4. ✎ Programmers like hex because it lines up with binary. Show how: write $A5 in binary, one hex digit at a time.
 
 <div class="write"></div>
 
@@ -87,8 +87,8 @@
 
 <div class="write l2"></div>
 
-6. ✎ `abs(3-4i)` is 5. On squared paper, mark 0, and the point 3-4i: 3 squares across and 4 down. How far is the
-   point from 0? Which rule about right-angled triangles says so?
+6. ✎ `abs(3-4i)` is 5. On squared paper, mark 0, and the point 3-4i, which is 3 squares across and 4 down. How far
+   is the point from 0? Which rule about right-angled triangles says so?
 
 <div class="space s1"></div>
 
@@ -107,7 +107,7 @@
 | ☐ | give a number in another base with `#`, and read it back | 5 |
 | ☐ | use a base bigger than 16 | 6 |
 
-> **CHALLENGE:** ★ How many digits has 2 to the power 1000? (`calc '2^1000'` will show you the number. Counting
-> them by eye isn't the best way: `wc -c` counts characters, the line's end included.) Then read about **balanced ternary** in section
-> 18.4, where the digits are minus one, zero and plus one. Write 5, 6 and 7 in it by hand, and check with
-> `calc -b c`.
+> **CHALLENGE:** ★ How many digits has 2 to the power 1000? `calc '2^1000'` shows you the number, but counting the
+> digits by eye isn't the best way. `wc -c` counts characters, and it counts the end of the line as one. Then read
+> about **balanced ternary** in section 18.4. Its digits are minus one, zero and plus one. Write 5, 6 and 7 in it by
+> hand, and check with `calc -b c`.
