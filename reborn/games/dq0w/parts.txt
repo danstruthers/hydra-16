@@ -146,3 +146,5 @@ world_keep     -      The world's part of the game kept, world.dat (wgame.c's s_
 lid            -      The lid deed, every actor's, and the one senders (wfight.c's lid_deed, act_test, act_noise; wport.c's tool_of): part robbery's room, one7's, 2026-11-28
 stub lockstep lockstep
 stub kit_give kit_run
+handle         -      A thing handled, one handler a verb for every actor: put, take out, wear, take off, hold, hand over (things.c, one9's: the catalogue's code and wthings.c's merged, 2026-11-29)
+way            -      Ac5's way, a closed container opened on a take's or a put's way and closed after, every level, every actor's (wfight.c's way_open, way_close: part lid's room, one9's, 2026-11-29)

@@ -1304,11 +1304,12 @@ enum { FE_ROB, FE_TAKE, FE_GIVE, FE_GIFT,       /* (I_ROB's a: a robbery; an all
 #define PN_LIGHT        2                       /*   a light (none of its own); 0 food: the world's to choose a spare of
                                                 **   its own, the minds' to see the need: 2026-11-23) */
 enum { FT_TOOK, FT_GAVE, FT_GONE, FT_HEAVY, FT_HANDS, FT_FEET, FT_GOT, FT_FAR,
-       FT_STOLEN, FT_BARE, FT_ATE };   /* (E_TASK TE_FETCHED's b's high
+       FT_STOLEN, FT_BARE, FT_ATE, FT_FULL };   /* (E_TASK TE_FETCHED's b's high
                                                 **   bits: taken up, handed over, gone from where it lay, too heavy
                                                 **   for it, its hands full, set down at the character's feet (its own
                                                 **   hands full), a gift taken, no way to it; taken from it by the
-                                                **   character's robbery, nothing to be had: FE_ROBBED's) */
+                                                **   character's robbery, nothing to be had: FE_ROBBED's; the character's
+                                                **   hands full and no room, a thing handed it refused, one9's) */
 #define AM_HURT         0x01                    /* (An actor's mood: wounded, */
 #define AM_BERSERK      0x02                    /*   berserk, its courage's test's; */
 #define AM_LEADS        0x04                    /*   a successor at its leader's post: succession's, 2026-10-30; */

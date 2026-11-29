@@ -118,3 +118,8 @@ filch       | 0      | FILCH    | 0  | 0 | -     | -         | -    | -     | - 
 flight      | 0      | -        | 0  | 2 | -     | MOVED     | -    | -     | -        | 0
 kindle      | 50     | GROPE    | 0  | 0 | -     | -         | -    | -     | TINDERBOX| 1
 douse       | 10     | -        | 0  | 0 | -     | -         | -    | -     | -        | 1
+
+# ---- Things let fall (one9's, the one-path rewrite's step 4: one-path.md's 1.2, a drop's time every actor's).  drop:
+# what's in its hands let fall where it stands (the character's drop, things.c's ans_plan, its reach owed on top; an
+# actor's FE_DROP, wtake.c's, all it holds at once), a tenth (the character's own before, the UI's literal)
+drop        | 1      | -        | 0  | 0 | -     | -         | -    | -     | -        | 0

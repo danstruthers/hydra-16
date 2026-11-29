@@ -3507,7 +3507,14 @@ module.exports = {
             store(L, (i, b, o) => { if (b[o + L.iKind] === K.KI_RING && b[o + L.iWhere] === K.IW_DEN && (b[o + L.iOwner] | b[o + L.iHide] << 8) === S.did.G) lay(b, o, L, K, h[L.pcSn], u16(h, L.pcX), u16(h, L.pcY)); });   // (Its own rings laid down: the kit's alone worn)
             store(L, (i, b, o) => { if (b[o + L.iKind] === K.KI_RING && S.rings.length < 9 && ofPc(L, K, b, o)) { S.rings.push(i); b[o + L.iWhere] = K.IW_DEN; b[o + L.iOwner] = S.did.G & 255; b[o + L.iHide] = S.did.G >> 8; b[o + L.iFlags] &= ~6; b[o + L.iSize] = 0; } });
             dq0Intent(h, L, K.I_ROB, S.G, { a: K.FE_DON, t: S.rings[0] });
-          } }].concat([1, 2, 3, 4, 5, 6, 7, 8].map(j => ({ g: 2, line: 'wait', n: 6 + j, call: (h, L, K) => { if (S.rings && S.rings[j]) dq0Intent(h, L, K.I_ROB, S.G, { a: K.FE_DON, t: S.rings[j] }); } }))));
+          } }].concat([1, 2, 3, 4, 5, 6, 7, 8].map(j => ({ g: 2, line: 'wait', n: 6 + j, call: (h, L, K) => { if (S.rings && S.rings[j]) dq0Intent(h, L, K.I_ROB, S.G, { a: K.FE_DON, t: S.rings[j] }); } })),
+          [{ g: 2, line: 'wait', n: 15, call: (h, L, K) => {   // (A handing to the character, its hands full and no room (one9's): its pack laid down,
+            let th = 0;                                    //   its torch in one hand and the sack in the other; the receiver's dagger handed it, FE_GIVE)
+            store(L, (i, b, o) => { if (b[o + L.iKind] === K.KI_BACKPACK && ofPc(L, K, b, o)) lay(b, o, L, K, h[L.pcSn], u16(h, L.pcX), u16(h, L.pcY)); });
+            store(L, (i, b, o) => { if (b[o + L.iWhere] === K.IW_ACTOR && !u16(b, o + L.iX) && (b[o + L.iFlags] & 2)) th = b[o + L.iSn] & 3 || 2; });
+            store(L, (i, b, o) => { if (i === S.items.sack) { b[o + L.iWhere] = K.IW_ACTOR; w16(b, o + L.iX, 0); b[o + L.iSn] = th === 1 ? 2 : 1; b[o + L.iFlags] = (b[o + L.iFlags] & ~4) | 2; b[o + L.iOwner] = b[o + L.iHide] = 0; } });
+            dq0Intent(h, L, K.I_ROB, S.R, { a: K.FE_GIVE, t: S.items.dagger });
+          } }]));
       },
       expect: ['% echo $status'],
       check(m, out) {
@@ -3533,6 +3540,10 @@ module.exports = {
         //   body's), four on its right, the ninth refused (no room left), each place its record's (WP_AT | PB_HAND, WP_RIGHT))
         const fin = of(1, 'quit', 1), rg = (S.rings || []).map(n => fin && fin.at && fin.at.items.find(x => x.n === n)).filter(Boolean);
         const at = rg.map(x => x.flags & 4 && x.did === S.did.G ? (x.size & 0x9F) : -1), left = at.filter(v => v === 0x17).length, right = at.filter(v => v === 0x97).length;
+        // (A handing to the character, its hands full and no room: refused alike, the dagger still the giver's (FE_GIVE's set at
+        //   the character's feet before, one9's: every handing by the receiver's take rule)
+        const g15 = of(1, 'wait', 15);
+        if (!ft(g15).includes('FT_FULL') || holder(g15, S.items.dagger) !== 'R:held') f.push('the bandit\'s handing to the character\'s full hands not refused, the giver\'s still: ' + JSON.stringify([ft(g15), holder(g15, S.items.dagger)]));
         if (rg.length !== 9 || left !== 4 || right !== 4 || at.filter(v => v === -1).length !== 1) f.push('the bandit\'s rings not worn by the character\'s places and room (four a hand, its off hand first, the ninth refused): ' + JSON.stringify(at));
         this.notes = ['fetched ' + JSON.stringify([ft(a), ft(b), ft(c)]), 'times ' + JSON.stringify(r), 'rations ' + rations(i0) + ' ' + rations(b), 'rings ' + JSON.stringify(at)];
         return f;

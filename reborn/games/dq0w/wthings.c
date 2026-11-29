@@ -14,8 +14,8 @@
 **   FE_DON    its thing worn: a wearable alone (the user's: "wear" only wearables), where it's worn by the character's
 **             rule (part worn's worn_at, every actor's: one of a kind worn the one way, a place with room for one worn in
 **             more than one, its place kept in its record's size, one8's); the don row;
-**   FE_DOFF   its worn thing taken off: into a hand if one's free, else its pack, else at its feet (things.c's doff
-**             and s_doff_feet); the doff row;
+**   FE_DOFF   its worn thing taken off: into a hand if one's free, else at its feet (the character's rule: its pack
+**             before, one9's); the doff row;
 **   FE_DRAG   a heavy thing beside it shoved or dragged a square: wdrag.c's drag, the character's, its request's copy
 **             (TO_DEN; w2 1 a drag);
 **   FE_HAND   its thing in hand handed to actor w1 less 1 beside it: the receiver's take rule (its hands, what it
@@ -25,7 +25,9 @@
 ** mouth a hand to carry, not to put, wear or drag), and a refusal costs nothing (Ti1: a second before, one8's).
 ** And body bd's carry (s_den_carry: the character's s_carry, every actor's): a thing it's taken, coins to its purse,
 ** else a hand if one's free (or asked first), else its pack: wtake.c's take, the take rule's thing put where it goes.
-** No mind posts these errands yet: the minds' to choose (the user's "what a mind chooses stays the mind's").
+** No mind posts these errands yet: the minds' to choose (the user's "what a mind chooses stays the mind's").  Each
+** errand's deed is part handle's handler (things.c's: the one handler a verb, every actor's, the character's too, one9's);
+** this part its slot's adapter (its own thing, within its reach, told as it's seen).
 **
 ** All of it swapped part den_acts's (../dq0/swap.inc: dq0w.cfg's SW_den_acts), through its stubs.  Its locals the C stack's or
 ** the part's own but re-read after a call into another part (the part's image is copied in again as it returns).
@@ -261,17 +263,17 @@ unsigned __fastcall__ s_den_tt (unsigned i)
 unsigned char __fastcall__ s_den_got (unsigned i, unsigned char tell)
 {
     const struct item* p = item_at (i);
-    unsigned o = p->where == IW_ITEM ? item_at (p->x)->kind : 0, c = item_at (i)->x, w = 0;
+    unsigned o = p->where == IW_ITEM ? item_at (p->x)->kind : 0;
     unsigned char k = item_at (i)->kind, r;
 
-    if (o && in_shut (i)) {
-        w = way_open (c, icomp (i) << 4 | bk + 1);   /* (What it's in, closed: opened first, closed after, Ac5's; the
-                                                **   take rule asked it may be; their time its) */
-    }
-    bd.ready += s_den_tt (i);                   /* (Its time: the take's, or the takeout's, its levels, a body's strip) */
-    r = s_den_carry (i, 1);
-    if (w) {
-        way_close (c, w);
+    hub_map (0);
+    if (o) {
+        hwho = bk + 1;                          /* (Out of a thing: part handle's, every actor's, its way, its time, its
+                                                **   carry) */
+        r = handle (HV_TAKE, i) == IR_OK;
+    } else {
+        bd.ready += s_den_tt (i);               /* (Its time: the take's) */
+        r = s_den_carry (i, 1);
     }
     if (!tell) {
     } else if (o) {
@@ -290,12 +292,12 @@ unsigned char __fastcall__ s_den_got (unsigned i, unsigned char tell)
 unsigned char __fastcall__ den_hands (unsigned did);
 unsigned char __fastcall__ den_means (unsigned char ac);
 unsigned __fastcall__ den_room (unsigned n, unsigned did);
+unsigned __fastcall__ den_home (unsigned n, unsigned char cr);
 void __fastcall__ den_putin (unsigned n, unsigned c, unsigned char cc);
 void __fastcall__ den_hold (unsigned n, const struct actor* a, unsigned char f);
 void __fastcall__ den_seen (unsigned w, unsigned o);
 unsigned __fastcall__ den_lvl (unsigned c, unsigned char from);
 unsigned char __fastcall__ den_carry (unsigned n, unsigned char hand_first);
-unsigned char __fastcall__ den_store (unsigned n, unsigned c, unsigned char on);
 void __fastcall__ den_robbed (unsigned char purse);   /* (Part den_store's: the character's robbery) */
 void __fastcall__ den_stash (const struct msg* q);  /* (Part den_store's: a robber's takings put by at its lair) */
 
@@ -308,66 +310,32 @@ static unsigned __fastcall__ row_u (unsigned char ac)
     return q.r.time;
 }
 
-/* Its thing worn (FE_DON): a wearable alone; where it's worn by the character's rule, every actor's (part worn's
-** worn_at: not worn already, one of a kind worn the one way, a place with room for one worn in more than one, its kind's
-** own, then its other side: its place kept, its record's size, a denizen's sn its home's stratum) */
-static unsigned char __fastcall__ don (unsigned n)
+/* Body bd's errand done by part handle's handler v (things.h's handle: the one handler a verb, every actor's) */
+static unsigned char __fastcall__ errand_do (unsigned char v, unsigned n)
 {
-    unsigned char k;
-
-    k = item_at (n)->kind;
-    if (!own (n) || (hub_map (KIND_BANK), !(CATALOGUE[k].flags & K_WEAR)) || worn_at (n, bk + 1)) {
-        hub_map (0);
-        return IR_NO;
-    }
-    bd.ready += row_u (AC_DON) + den_lvl (n, 1);   /* (Got out first, its reach) */
-    den_hold (n, &bd, I_WORN);
-    if (wplace != WP_NONE) {
-        item_at (n)->size = wplace;             /* (Its place: WP_AT and where, part worn's place_of's) */
-        hub_map (0);
-    }
-    return IR_OK;
+    hwho = bk + 1;
+    return handle (v, n);
 }
 
-/* Its thing taken in hand (FE_HOLD: from where it carries it, the character's hold, every actor's): its own, not
-** held, not worn (taken off first, a doff's), a hand free; the hold row and its reach */
-static unsigned char __fastcall__ hold (unsigned n)
+/* Thing c lying within body bd's reach (on its square or beside it, not down in a pit from its edge: the take rule's) */
+static unsigned char __fastcall__ reachable (unsigned c)
 {
-    if (!own (n) || (item_at (n)->flags & (I_HELD | I_WORN))) {
-        hub_map (0);
-        return IR_NO;
+    const struct item* p;
+    unsigned char r;
+
+    for (p = item_at (c); p->where == IW_ITEM; p = item_at (p->x)) {
     }
-    if (den_hands (bd.did) >= (bd.body == BD_TWO ? 2 : 1)) {
-        return IR_FULL;
-    }
-    bd.ready += row_u (AC_HOLD) + den_lvl (n, 1);
-    den_hold (n, &bd, I_HELD);
-    return IR_OK;
+    r = p->where == IW_SQUARE && p->sn == bd.sn && (unsigned) (p->x - bd.x + 1) <= 2 && (unsigned) (p->y - bd.y + 1) <= 2 &&
+        ((p->x == bd.x && p->y == bd.y) || TILE (*at (bd.sn, p->x, p->y)) != T_PIT);
+    hub_map (0);
+    return r;
 }
 
-/* Its worn thing taken off (FE_DOFF): into a hand, else its pack, else at its feet */
-static unsigned char __fastcall__ doff (unsigned n)
-{
-    if (!own (n) || !(item_at (n)->flags & I_WORN)) {
-        hub_map (0);
-        return IR_NO;
-    }
-    bd.ready += row_u (AC_DOFF);
-    item_at (n)->flags &= ~I_WORN;
-    if (!den_carry (n, 1)) {
-        t_down (n, bd.sn, bd.x, bd.y);          /* (Set down at its feet, as things.c's s_doff_feet: tprim.c's) */
-    }
-    return IR_OK;
-}
-
-/* Its thing in hand handed to actor a less 1 beside it (FE_HAND): taken by the receiver's take rule (wtake.c's takes,
-** every handing's: what it lifts, its hands full and no room; its copy here before, one8's), into its hand or put away
-** by its own carry; never to itself (the code review's finding 4, 2026-11-24: its own hands' thing "handed" to them) */
-unsigned char __fastcall__ takes (unsigned n, const struct actor* a);   /* (Part take_rule's) */
+/* Its thing in hand handed to actor a less 1 beside it (FE_HAND): part handle's, the receiver's take rule and the give
+** row; never to itself (the code review's finding 4, 2026-11-24: its own hands' thing "handed" to them) */
 static unsigned char __fastcall__ hand (unsigned n, unsigned char a)
 {
     struct actor q;
-    unsigned char r;
 
     if (!a || a > NACTORS || a == bk + 1 || !own (n) || !(item_at (n)->flags & I_HELD)) {
         hub_map (0);
@@ -378,16 +346,8 @@ static unsigned char __fastcall__ hand (unsigned n, unsigned char a)
     if (!q.state || q.sn != bd.sn || (unsigned) (q.x - bd.x + 1) > 2 || (unsigned) (q.y - bd.y + 1) > 2) {
         return IR_NOT_HERE;
     }
-    if ((r = takes (n, &q)) != IR_OK) {
-        return r;
-    }
-    if (den_hands (q.did) < (q.body == BD_TWO ? 2 : 1)) {
-        den_hold (n, &q, I_HELD);               /* (Into its hand; else put away, its purse, its pack: its carry's) */
-    } else {
-        den_putin (n, den_room (n, q.did), 0);
-    }
-    bd.ready += row_u (AC_GIVE);
-    return IR_OK;
+    hc = a;
+    return errand_do (HV_HAND, n);
 }
 
 /* The thing of its own an errand's done with, the world's to choose (t 0: its mind's, the user's, 2026-11-23): FE_STOW
@@ -456,7 +416,7 @@ unsigned char __fastcall__ s_den_things (const struct msg* m)
 {
     struct ireq k;
     struct item was;
-    unsigned n = I_ROB_THING (*m), o = 0;
+    unsigned n = I_ROB_THING (*m), o = 0, t;
     unsigned char e = I_ROB_ERRAND (*m), r, b, h;
 
     if (e == FE_STASH) {
@@ -472,7 +432,8 @@ unsigned char __fastcall__ s_den_things (const struct msg* m)
         }
         memcpy (&was, item_at (n), sizeof was);
         if (e == FE_HAND && !(was.flags & I_HELD)) {
-            bd.ready += row_u (AC_TAKEOUT) + den_lvl (n, 1);   /* (Got out first, to hand: the takeout row, its reach) */
+            t = row_u (AC_TAKEOUT) + den_lvl (n, 1);   /* (Got out first, to hand: the takeout row, its reach; spent if
+                                                **   it's handed, Ti1) */
             den_hold (n, &bd, I_HELD);
             if ((r = hand (n, I_ROB_X (*m))) != IR_OK) {
                 memcpy (item_at (n), &was, sizeof was);   /* (Not taken: put back where it was) */
@@ -480,6 +441,7 @@ unsigned char __fastcall__ s_den_things (const struct msg* m)
                 return r;
             }
             hub_map (0);
+            bd.ready += t;
             den_eq_all = 1;
             den_equip ();
             den_seen (WB_HANDS_TO | (unsigned) was.kind << 8, I_ROB_X (*m));
@@ -490,21 +452,25 @@ unsigned char __fastcall__ s_den_things (const struct msg* m)
     b = item_at (n)->kind;
     hub_map (0);
     switch (e) {
-    case FE_STOW:
-        r = den_store (n, 0, 0);
+    case FE_STOW:                               /* (Put away: its home, the purse, its family's carrier, its pack) */
+        ccomp = 0;
+        r = !own (n) || (item_at (n)->flags & I_WORN) || !(hc = den_home (n, 0)) ? IR_NO : errand_do (HV_PUT, n);
         b = WB_STOWS;
         break;
-    case FE_PUT:
-        r = den_store (n, I_ROB_X (*m), I_ROB_Y (*m) != 0);
-        o = item_at (I_ROB_X (*m))->kind | (I_ROB_Y (*m) ? 0x100 : 0);
+    case FE_PUT:                                /* (In or on another, its own or lying within its reach) */
+        o = I_ROB_X (*m);
+        hc = o;
+        ccomp = I_ROB_Y (*m) ? HC_ON : HC_IN;
+        r = !own (n) || (item_at (n)->flags & I_WORN) ? IR_NO : !own (o) && !reachable (o) ? IR_NOT_HERE : errand_do (HV_PUT, n);
+        o = item_at (o)->kind | (I_ROB_Y (*m) ? 0x100 : 0);
         b = WB_PUTS;
         break;
     case FE_DON:
-        r = don (n);
+        r = own (n) ? errand_do (HV_DON, n) : IR_NO;
         b = WB_DONS;
         break;
     case FE_DOFF:
-        r = doff (n);
+        r = own (n) ? errand_do (HV_DOFF, n) : IR_NO;
         b = WB_DOFFS;
         break;
     case FE_DRAG:                               /* (wdrag.c's, the character's own, in a request copy of its own: the
@@ -526,7 +492,7 @@ unsigned char __fastcall__ s_den_things (const struct msg* m)
         b = WB_HANDS_TO;
         break;
     case FE_HOLD:
-        r = hold (n);
+        r = own (n) ? errand_do (HV_HOLD, n) : IR_NO;
         b = WB_HOLDS;
         h = 1;
         break;
@@ -549,92 +515,6 @@ unsigned char __fastcall__ s_den_things (const struct msg* m)
 #pragma code-name ("SW_den_store_CODE")
 #pragma rodata-name ("SW_den_store_RODATA")
 #pragma bss-name ("SW_den_store_RODATA")
-
-void __fastcall__ den_putin (unsigned n, unsigned c, unsigned char cc);   /* (Part den_acts's: its stubs) */
-unsigned __fastcall__ den_home (unsigned n, unsigned char cr);
-unsigned __fastcall__ den_lvl (unsigned c, unsigned char from);
-
-/* The act table's row ac's time (part den_store's own) */
-static unsigned __fastcall__ row_v (unsigned char ac)
-{
-    struct actq q;
-
-    act_get (q, ac);
-    return q.r.time;
-}
-
-/* Its thing put away (FE_STOW) */
-static unsigned char __fastcall__ stow (unsigned n)
-{
-    unsigned c;
-
-    if (!own (n) || (item_at (n)->flags & I_WORN) || !(c = den_home (n, 0))) {
-        return IR_NO;
-    }
-    den_putin (n, c, 0);
-    bd.ready += row_v (AC_PUT) + den_lvl (c, 0);
-    return IR_OK;
-}
-
-/* Its thing put in or on thing c (FE_PUT; on: on it), its compartment by the prep (things.c's cfor: its first on it, or
-** in it, else its first) */
-static unsigned char __fastcall__ put (unsigned n, unsigned c, unsigned char on)
-{
-    const struct item* p;
-    unsigned w;
-    unsigned char k, i, r;
-
-    if (!own (n) || (item_at (n)->flags & I_WORN)) {
-        return IR_NO;
-    }
-    if (!own (c)) {                             /* (Else lying within its reach: on its square or beside it, not down in a
-                                                **   pit from its edge: the take rule's) */
-        for (p = item_at (c); p->where == IW_ITEM; p = item_at (p->x)) {
-        }
-        if (p->where != IW_SQUARE || p->sn != bd.sn || (unsigned) (p->x - bd.x + 1) > 2 ||
-            (unsigned) (p->y - bd.y + 1) > 2 || ((p->x != bd.x || p->y != bd.y) && TILE (*at (bd.sn, p->x, p->y)) == T_PIT)) {
-            hub_map (0);
-            return IR_NOT_HERE;
-        }
-    }
-    k = item_at (c)->kind;
-    for (r = 0, i = 0; comp_of (k, i); ++i) {
-        if (crow.prep == (on ? CP_ON : CP_IN)) {
-            r = i;
-            break;
-        }
-    }
-    ccomp = r;
-    w = 0;
-    if ((i = fits_c (n, c)) == SA_SHUT) {       /* (The character's rule: its room, its weight, its form, a lid up:
-                                                **   SA_*; closed, opened first, closed after, Ac5's) */
-        if ((w = way_open (c, bk + 1 | r << 4)) == WAY_NO) {
-            ccomp = 0;
-            return IR_NO;                       /* (Locked, its key not carried: nothing done) */
-        }
-        ccomp = r;
-        i = fits_c (n, c);
-    }
-    ccomp = 0;
-    if (!i) {
-        den_putin (n, c, r);
-        if (!own (c)) {
-            item_at (n)->owner = item_at (n)->hide = 0;   /* (Put in a thing not its own: no longer its) */
-            hub_map (0);
-        }
-        bd.ready += row_v (AC_PUT) + den_lvl (c, 0);
-    }
-    if (w) {
-        way_close (c, w);                       /* (Closed again, its time its) */
-    }
-    return i ? IR_NO : IR_OK;
-}
-
-/* Its thing put away (FE_STOW: c 0), or put in or on thing c (FE_PUT): part den_errands's way in */
-unsigned char __fastcall__ s_den_store (unsigned n, unsigned c, unsigned char on)
-{
-    return c ? put (n, c, on) : stow (n);
-}
 
 /* ---- The character's robbery (the one-path plan's stage 2, things and robbery, 2026-11-23: ONE-PATH.md's 2.7, the
 ** character robbing and filching a living denizen; the denizens' own robbery, wfight.c's s_den_rob, the other way
