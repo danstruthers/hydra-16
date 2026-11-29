@@ -4,7 +4,7 @@
 // transcripts (its ```session blocks).  A number that the prose gives and the transcripts beside it don't show is
 // reported.  Most often it's a figure from an older run: "47 programs" over a transcript that shows 46.
 //
-// Usage: node manual/tools/numcheck.js [FILE.md ...]      (no files: the guide's answers, educator/t10 to t16)
+// Usage: node manual/tools/numcheck.js [FILE.md ...]      (no files: the guide's answers, educator/t10 to t19)
 //   Only an answer with a transcript of its own is checked, and only its numbers of two digits or more (or with a
 //   decimal point): a single digit is too often a count of words, not a result.  A place's number is left out
 //   ("section 12.3", "Labs 16 and 17", "step 2", "pin 5").  So is a number listed in numcheck-ok.txt, beside this
@@ -70,7 +70,7 @@ function numbers(s) {
 
 function main() {
   const args = process.argv.slice(2);
-  const files = args.length ? args : fs.readdirSync(path.join(BOOK, 'educator')).filter(f => /^t1[0-6]-.*\.md$/.test(f)).map(f => path.join(BOOK, 'educator', f));
+  const files = args.length ? args : fs.readdirSync(path.join(BOOK, 'educator')).filter(f => /^t1\d-.*\.md$/.test(f)).map(f => path.join(BOOK, 'educator', f));
   const ok = new Set();
   if (fs.existsSync(OK)) for (const l of fs.readFileSync(OK, 'utf8').split(/\r?\n/)) {
     const m = /^(\S+)\s+(.+?)\s+(\S+)(?:\s{2,}.*)?$/.exec(l.trim());

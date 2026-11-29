@@ -1,10 +1,22 @@
 # Project 8. A Game: Catch the Stars
 
-> **THIS PROJECT:** HyBASIC. After Labs 10, 20 and 21. Two or three sittings. You'll use `INKEY$`, which reads a key
-> without waiting for one; `LOCATE`, which puts the cursor anywhere on the screen; `TIMER` and `RND`; and a SUB that
-> shares the main program's variables. It runs on any terminal: no Vera X needed.
+> **THIS PROJECT:** Two lessons, after Labs 10, 20 and 21, and one more for the challenge. Manual: sections 23.12,
+> 24.1 and 24.2. You need a Hydra: any terminal will do, with no Vera X. In HyBASIC, you'll use `INKEY$`, which
+> reads a key without waiting for one; `LOCATE`, which puts the cursor anywhere on the screen; `TIMER` and `RND`;
+> and a SUB that shares the main program's variables.
 
 <p class="fields">Name <span></span> Started <span class="short"></span> Finished <span class="short"></span></p>
+
+### Your plan
+
+| Lesson | By the end of it | ☐ |
+|---|---|---|
+| 1 | `catch.bas` is typed in and plays. You've answered "Understand it first", and read "How it's marked" at the end | ☐ |
+| 2 | Four changes work ("1 star" is a good first one), and someone else has played it without your help | ☐ |
+
+Keep your work in `/sd/0/work`. On a shared computer, press **Save card** at the end of every lesson, and **Load…**
+at the start of the next (section 2.1). Missed a lesson? Your files are where you left them: carry on from the
+first milestone you haven't ticked.
 
 ### The starting point
 
@@ -102,7 +114,8 @@ Score: 4    Lives: 2
 
 ### Make it yours
 
-Do at least four of these. Tick each when it works.
+Make at least four of these changes, and tick each one when it works. For the top mark, one of the four should be
+an idea of your own: write it in the last row.
 
 | ☐ | Change |
 |---|---|
@@ -114,10 +127,9 @@ Do at least four of these. Tick each when it works.
 | ☐ | Play a happy note for a catch and a sad one for a miss (`SOUND`, section 24.5), instead of the `BEEP` |
 | ☐ | Levels: after every 10 stars, a message, and the next level starts faster |
 | ☐ | Two stars falling at once (you'll need arrays: `DIM SX(2), SY(2)`) |
+| ☐ | My own idea: |
 
-✎ Which did you do? What was the hardest part, and how did you get past it?
-
-<div class="write l5"></div>
+<div class="pagebreak"></div>
 
 ### Show it
 
@@ -127,6 +139,23 @@ Do at least four of these. Tick each when it works.
 | ☐ | Nothing is left on the screen that shouldn't be: no trails of stars, no bits of old baskets |
 | ☐ | The program has comments, and its loops and SUB are indented |
 | ☐ | It's saved in `/sd/0/work` |
+
+✎ What was the hardest bug, and how did you find it?
+
+<div class="write l4"></div>
+
+<p class="fields">Seen running by <span></span> Date <span class="short"></span></p>
+
+### How it's marked
+
+Your teacher marks a project on these four rows. In each row, circle the box that you think fits your project.
+
+| | 4 | 3 | 2 | 1 |
+|---|---|---|---|---|
+| **It works** | It does everything you planned, and copes with mistakes and silly input | It does what you planned, when it's used in the normal way | It runs, but with faults | It doesn't run, or it's still the starting listing |
+| **It's yours** | Four or more changes, and at least one is your own idea | The changes you chose from the list | One or two small changes | No changes yet |
+| **It can be read** | Clear names, comments that say *why*, and a tidy layout. It's built from small pieces, each one tested | A classmate could follow it | It's hard to follow | No comments, and all one lump |
+| **You can explain it** | You can explain any line, and say what you'd do differently next time | You can explain how it works overall | You can say what it does, but not how | You can't explain it yet |
 
 > **CHALLENGE:** ★ With a Vera X, move the game to the bitmap (section 24.6): draw the stars with `CIRCLE` and the
 > basket with `LINE`, in colour. Or make a different game of your own with the same parts: a key read without

@@ -1,0 +1,15 @@
+; codes.hl - secret messages in Caesar's code: each letter moves along the
+; alphabet by the key.  hylang codes.hl 3 'Meet me at noon' puts a message
+; into code, and the key -3 takes it out again
+
+(fun {shift c key} {do
+  =(a (if (upper? c) 65 97))               ; The code of A, or of a
+  =(n (- (char-code c) a))                 ; The letter's place: 0 for A ... 25 for Z
+  (code-char (+ a (mod (+ n key) 26)))})   ; Moved on by the key, and round past Z
+
+(fun {encode text key} {str-join
+  (map (fn {c} {if (alpha? c) (shift c key) c}) (str-chars text)) ""})
+
+(if (== (len args) 3)
+  (print (encode (thd args) (val (snd args))))
+  (print "usage: hylang codes.hl key 'message'"))

@@ -37,3 +37,24 @@ t14-lab-answers-4.md Lab 25 5 30  the header's size, in hex
 t13-lab-answers-3.md Lab 22 1 13  SCREEN 13, HyBASIC's bitmap mode, in the table of words
 t13-lab-answers-3.md Lab 23 5 12  hylang's 2.305 s over HyForth's 39 ticks
 t13-lab-answers-3.md Lab 23 5 14  HyBASIC's 2.675 s over HyForth's 39 ticks
+t15-projects.md Project 3 intro 73  General MIDI: the flute
+t15-projects.md Project 3 intro 71  General MIDI: the clarinet
+t15-projects.md Project 3 intro 120  #tempo 120, the sheet's listing
+t15-projects.md Project 7 intro 2.7  the HyBASIC route's 2.675 seconds (proj7.md's transcript), rounded
+t15-projects.md Project 7 intro 40  the HyForth route's 40 ticks (proj7.md's transcript)
+t15-projects.md Project 7 intro 2710  10,000 in hex
+t15-projects.md Project 7 intro 10  $2710's low byte
+t15-projects.md Project 7 intro 27  $2710's high byte
+t15-projects.md Project 7 intro 800  $0800, where code is assembled to (section 27.17)
+t15-projects.md Project 7 intro 255  the most 8 bits hold
+t15-projects.md Project 7 intro 76800  320 x 240 dots
+t15-projects.md Project 9 intro 65  the character code of A
+t15-projects.md Project 9 intro 90  the character code of Z
+t15-projects.md Project 9 intro 29  a shift of 29, the same as 3 (mod 26)
+t15-projects.md Project 9 intro 127  the prompt's line limit (section 13.2)
+t15-projects.md Project 9 intro 2624  /rom/README's size (section 7, Lab 7's answer)
+t17-shape-f.md Session-2:-a-task's-address-sp intro 21  $02 to $21, sixteen two-byte call registers
+t17-shape-f.md Session-2:-a-task's-address-sp intro 8000  Appendix F: the task's own RAM ends at $7FFF, a bank at $8000
+t17-shape-f.md The-time-slice intro 200  section 7.3: 200 ticks a second
+t17-shape-f.md The-time-slice intro 15  tasks 1 to 15, the scheduler's (section 7.5: drivers in 12 to 15)
+t17-shape-f.md Session-5:-a-filter,-by-the-sy intro 256  show.s reads in pieces of 256 bytes (section 27.14)
