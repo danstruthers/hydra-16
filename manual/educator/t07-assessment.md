@@ -1,8 +1,8 @@
 # Topic 7. Assessment
 
 Three kinds of work come out of a Hydra course: lab sheets, projects, and (perhaps) a build. Each wants a
-different kind of marking. This topic has a way to do each, with rubrics you can copy; Topic 16 has a bank of quiz
-questions with answers.
+different kind of marking. This topic has a way to do each, with rubrics you can copy. Topic 16 has a bank of quiz
+questions with answers and marks, and Topic 18 has a markbook and the exit tickets, ready to print.
 
 ## What to assess, and what not to
 
@@ -23,13 +23,14 @@ Marking twenty-six labs for thirty students in full is not possible, and not nee
   the answers? Tick the sheet. This takes seconds, and it's what keeps the habit alive.
 * **Every lab: the exit ticket.** Each sheet's core ends with one short question, "Before you go". Read the
   tickets after the lesson: Topic 5 has each answer. Sorting them into "has it", "nearly" and "not yet" takes a
-  minute, and tells you how to open the next lesson.
+  minute, and tells you how to open the next lesson. Topic 18 has every lab's ticket on one page, to cut into slips,
+  so you can sort them without collecting the sheets.
 * **Every lab: self-checking.** Students tick their own "check yourself" lists. Each tick names the step it
   comes from, so an unticked box points at a step. Collect the unticked boxes, on a show of hands: they tell you
   what to reteach.
-* **A sample, marked properly**: one question from each lab, chosen by you after the lesson, for every student; or
-  the whole of one lab in four, in rotation. Part Three has the answers. Choose from the questions that aren't
-  marked **Extra**, which every student will have answered.
+* **A sample, marked properly**: one question from each lab, for every student; or the whole of one lab in four, in
+  rotation. Part Three has the answers. Choose from the questions that aren't marked **Extra**, which every student
+  will have answered. The table below suggests one for each lab, and Topic 18's markbook has a column for it.
 
 A four-level scale is enough for a written answer:
 
@@ -42,6 +43,133 @@ A four-level scale is enough for a written answer:
 
 The difference between 2 and 3 is the one that matters. "`/ram` loses files at a reset" is a 2. "`/ram` is made of
 memory, and memory is wiped when the Hydra starts, so anything only there is gone" is a 3.
+
+### The question to sample in each lab
+
+Each of these is a core question that asks *why*, so it shows the lab's main idea. Any other core question will do
+as well, if it suits your class better.
+
+| Lab | Question | Lab | Question |
+|---|---|---|---|
+| 1 | 5: RAM, ROM, and why HydraOS is in ROM | 14 | 4: where `/proc`'s files come from |
+| 2 | 2: where to keep work, and why | 15 | 2: why 1/3 × 3 is exactly 1 |
+| 3 | 3: why `/ram` is a bad place for work | 16 | 2: why the `+` goes last |
+| 4 | 2: what keeps the tasks apart | 17 | 5: why FizzBuzz is built from small words |
+| 5 | 1: how the shell chooses HyForth or rc | 18 | 3: `{* n n}` and `(* n n)` |
+| 6 | 1: a function or a script | 19 | 3: why `fact` stops |
+| 7 | 1: a path, and `/ram/notes` against `notes` | 20 | 3: a variable with no value |
+| 8 | 1: how windows share one screen | 21 | 4: why a `SUB`'s variables are its own |
+| 9 | 1: why `cd` can't be a program | 22 | 3: could the file words do it alone? |
+| 10 | 1: what a driver is for | 23 | 5: which language for each job |
+| 11 | 1: the three kinds of disk | 24 | 3: `lda #$41` and `lda $41` |
+| 12 | 2: a patch and a channel | 25 | 5: why `lda 1` is almost always a bug |
+| 13 | 5: what a drawing kept as text makes easy | 26 | 1: what a disassembler is for |
+
+## Marking notes for sampled questions
+
+Here are four answers to each of eleven sampled questions, from every part of the course: one answer at each level
+of the scale. They're the kind of thing students write. The model answers are in Part Three. These show how far
+from the model an answer can be and still earn each mark.
+
+**Lab 1, question 5.** What's the difference between RAM and ROM? Which one holds HydraOS, and why?
+
+| Level | A student wrote | Why it's that level |
+|---|---|---|
+| 3 | "RAM can be written to, but it forgets everything when you switch off. ROM keeps what's in it with no power, and programs can't change it. HydraOS is in ROM so it's there the second you switch on, and nothing can wreck it." | Both differences, the right place, and a reason in the student's words |
+| 2 | "RAM is read and write, ROM is read only. HydraOS is in ROM." | Right, but no reason for the choice |
+| 1 | "ROM is the fast memory and RAM is the slow one. HydraOS is in ROM so it's ready when you switch on." | A good reason, but the difference is wrong |
+| 0 | "RAM is the memory and ROM is the hard drive." | No idea of either |
+
+**Lab 3, question 3.** Why is `/ram` a bad place to keep your work? Where's a good place, on your Hydra?
+
+| Level | A student wrote | Why it's that level |
+|---|---|---|
+| 3 | "`/ram` is made of memory, and the memory is emptied every time the Hydra resets or goes off, so your file is just gone. Keep it on the SD card, in `/sd/0/work`." | The reason, from what memory is, and the right place |
+| 2 | "Because you lose it when you reset. Use `/sd/0`." | Right, but only the fact |
+| 1 | "Because it's small and fills up. Put it on the SD card." | The right place, for the wrong reason |
+| 0 | "It's fine to keep it there." | Wrong |
+
+**Lab 4, question 2.** What's a task? How does the Hydra keep sixteen of them from getting in each other's way?
+
+| Level | A student wrote | Why it's that level |
+|---|---|---|
+| 3 | "A task is a program running with its own 32K of memory. The T register picks which 32K the processor can see, so a task can't even reach another task's memory. The kernel changes T when it swaps tasks." | The mechanism, and why it works. Topic 16's Set 1, question 10, says what more a strong student may add |
+| 2 | "A task is a running program. Each one has its own memory, picked by the T register." | Right, but it doesn't say why that keeps them apart |
+| 1 | "A task is a window. Each window has its own memory so they don't clash." | The memory idea is right, but a task isn't a window |
+| 0 | "The tasks take turns." | True, but it answers a different question |
+
+**Lab 6, question 1.** What's the difference between a function and a script? When would you choose each?
+
+| Level | A student wrote | Why it's that level |
+|---|---|---|
+| 3 | "A function only lives in the shell, so it's gone when the shell ends. A script is a file, so it's still there tomorrow and any shell can run it. Function for something quick now, script for something I want to keep." | The difference, why it matters, and a choice from it |
+| 2 | "A function is in the shell and a script is in a file." | Right, but no choice and no reason |
+| 1 | "A script is a long function that you save. Functions have to be short." | Saving is right, but length isn't the difference |
+| 0 | "They're the same thing." | No idea |
+
+**Lab 10, question 1.** What does a driver do? Why don't programs just talk to the chips themselves?
+
+| Level | A student wrote | Why it's that level |
+|---|---|---|
+| 3 | "A driver knows how to work a device's chips, and gives the device to other programs as files. If every program talked to the chips, each would have to know every chip, and two programs playing sound at once would mess each other up. The driver is the only one that touches the chip." | What it does, and both reasons |
+| 2 | "A driver controls a device and makes it look like files that programs use." | Right, but the "why" half is missing |
+| 1 | "A driver runs a device, like `snd` for sound. Programs don't talk to the chips because the chips are too slow." | Right about the driver, wrong about the reason |
+| 0 | "A driver is what drives the Hydra." | No idea |
+
+**Lab 14, question 4.** `/proc` isn't on any disk. Where do its "files" come from? What reads them, besides you?
+
+| Level | A student wrote | Why it's that level |
+|---|---|---|
+| 3 | "They aren't stored anywhere. The kernel makes them up from what it knows about each task, right when you read them, so they're always up to date. `ps` reads them, and so does the debugger." | Where they come from, why that matters, and a reader |
+| 2 | "The kernel makes them. `ps` reads them." | Right, but only the facts |
+| 1 | "They're kept on the ROM disk. `ps` reads them." | The right reader, but they aren't on a disk |
+| 0 | "From the internet." | No idea |
+
+**Lab 15, question 2.** Why does 1/3 × 3 come to exactly 1 on the Hydra, when on many calculators it comes to
+0.9999999?
+
+| Level | A student wrote | Why it's that level |
+|---|---|---|
+| 3 | "The Hydra keeps a third as the fraction 1/3, not as a decimal, and three thirds is exactly 1. A calculator keeps 0.3333333, which is a bit less than a third, so three of them is a bit less than 1." | Both halves, explained |
+| 2 | "The Hydra uses fractions and calculators use decimals." | Right, but it doesn't say why that changes the answer |
+| 1 | "The Hydra rounds the answer up to 1." | Right about what happened, wrong about why |
+| 0 | "It doesn't. The Hydra gets 0.9999999 too." | Wrong, and the student can check it in a second |
+
+**Lab 18, question 3.** What's the difference between `{* n n}` and `(* n n)`? When is each one worked out?
+
+| Level | A student wrote | Why it's that level |
+|---|---|---|
+| 3 | "`(* n n)` is a call, so hylang works it out straight away. `{* n n}` is a list that's left alone, like code saved for later. That's why a function's body goes in braces: it's worked out when you call the function, when `n` has a value." | The difference, and why it matters for functions |
+| 2 | "One is a list and the other gets worked out." | Right, but not when, or why |
+| 1 | "`{* n n}` gets worked out first, and the round brackets wait." | The idea that one waits is there, but the wrong way round |
+| 0 | "They're just two kinds of bracket." | No idea |
+
+**Lab 21, question 4.** A variable inside a `SUB` is the `SUB`'s own. Why is that a good thing in a big program?
+
+| Level | A student wrote | Why it's that level |
+|---|---|---|
+| 3 | "If the variables were shared, a `SUB` could change the main program's `I` in the middle of a loop, and that's a really hard bug to find. Because they're its own, you can use any names inside a `SUB` without knowing the rest of the program." | The danger, and what it saves the programmer |
+| 2 | "So the `SUB` doesn't change the other variables." | Right, but not why that matters |
+| 1 | "So it saves memory." | Thinks about the cost, not the point |
+| 0 | "Because `SUB`s are big." | No idea |
+
+**Lab 24, question 3.** `lda #$41` and `lda $41` differ by one character. What's the difference in what they do?
+
+| Level | A student wrote | Why it's that level |
+|---|---|---|
+| 3 | "`lda #$41` puts the number $41 into A. `lda $41` goes to memory address $41 and puts whatever byte is there into A. The `#` means 'this number', and without it the number is an address." | Both, and what the `#` does |
+| 2 | "One loads the number and the other loads from that address." | Right, but which is which isn't said |
+| 1 | "`#$41` is the address, and `$41` is the number." | Knows one is an address, but has them the wrong way round |
+| 0 | "They're the same. The `#` is a comment." | Wrong |
+
+**Lab 25, question 5.** `lda #1` and `lda 1` both assemble. Why is the second one almost always a bug?
+
+| Level | A student wrote | Why it's that level |
+|---|---|---|
+| 3 | "`lda 1` loads the byte at address 1, but you nearly always meant the number 1, which is `lda #1`. Both are real instructions, so the assembler can't warn you. The program just gets a wrong number." | The bug, and why nothing catches it |
+| 2 | "It reads address 1, not the number 1." | Right, but not why it's so common |
+| 1 | "Because without the `#` the assembler gives an error." | Sees the missing `#`, but there's no error, which is the whole trouble |
+| 0 | "Because 1 is too small a number." | No idea |
 
 ## The Skills Passport
 
@@ -79,20 +207,21 @@ A build is group work on a single object, so assess the individual's part in it 
 | | Evidence | Looking for |
 |---|---|---|
 | **Safe working** | Your own observation; the signed rules | Glasses on, iron in its stand, without being told. This is pass or fail, and failing means off the bench until it's put right |
-| **Workmanship** | The student's own practice board; their signed rows in the Companion's Unit 2 | Joints to the manual's standard; parts the right way round; faults found and repaired |
-| **Method** | The fault diary; the student's logbook | One change at a time; results written down; a reason given for each check |
+| **Workmanship** | The student's own practice board; the rows they initialled in the Companion's Units 2 to 4 | Joints to the manual's standard; parts the right way round; faults found and repaired |
+| **Method** | The fault diary, whose "Who" column names them; the student's logbook | One change at a time; results written down; a reason given for each check |
 | **Understanding** | A spoken question at the bench | "What is this part for?" "What would happen if it were in backwards?" "What did that test rule out?" |
 
 Never mark a student down because the group's board didn't start. Mark what they did about it.
 
 ## A written test
 
-If you must have one, Topic 16 has sixty questions, in six sets of ten, with answers. They're short-answer
-questions, not multiple choice: a student who can write "the kernel gives each task a turn, two hundred times a
-second" has shown something that choosing (c) doesn't.
+If you must have one, Topic 16 has sixty questions, in six sets of ten, with answers and marks. Topic 2 has a paper
+for each course shape, chosen from them. They're short-answer questions, not multiple choice. A student who can
+write "the kernel gives each task a turn, two hundred times a second" has shown something that choosing (c)
+doesn't.
 
 Better than a test, if your timetable allows: **a practical.** Twenty minutes at a Hydra, with the manual
-allowed, and five tasks on a card. For example, after Shape B:
+allowed, and five tasks on a card. For example, after Shape B, whose plan in Topic 2 has the marks:
 
 1. Make a directory `/sd/0/test`, and in it a file with your name in it.
 2. How many lines in `/sd/0/sample/as/tick.s` contain the word `SLEEP`? Write the command and the answer.

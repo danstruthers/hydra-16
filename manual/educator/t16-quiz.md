@@ -46,7 +46,7 @@ The set has 21 marks.
 | 2 | Which key stops a running program? Which says "my typing has ended"? | 2 | <kbd>CTRL</kbd>-<kbd>C</kbd> (1). <kbd>CTRL</kbd>-<kbd>D</kbd> (1). |
 | 3 | Why is `/ram` a poor place to keep work? Where is a good one? | 2 | It's memory, emptied at every reset and power-off (1). The SD card, `/sd/0` (1). On a Hydra with no card, `/pc` gets the mark. |
 | 4 | What's the difference between `>` and `>>`? | 2 | `>` sends output to a file, replacing what was there (1). `>>` adds it to the file's end (1). |
-| 5 | What does `ls /rom/bin \| wc -l` do? | 2 | It counts the names in `/rom/bin` (1). `ls`'s output goes through the pipe into `wc -l`, which counts lines (1). |
+| 5 | What does `ls /rom/bin | wc -l` do? | 2 | It counts the names in `/rom/bin` (1). `ls`'s output goes through the pipe into `wc -l`, which counts lines (1). |
 | 6 | In rc, `x=(a b c)`. What are `$#x` and `$x(2)`? | 2 | 3 (1). `b` (1). |
 | 7 | How does the shell decide whether a line is HyForth's or rc's? | 2 | By the line's first word (1). A Forth word or a number makes it Forth, and anything else goes to rc (1). |
 | 8 | What's a path? Give a full one and a relative one. | 3 | The directories that lead to a file (1). A full one starts from the root, like `/sd/0/work/a.txt` (1). A relative one starts from the current directory, like `work/a.txt` (1). |
