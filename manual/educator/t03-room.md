@@ -47,9 +47,9 @@ class to expect the differences, or have them clear the two boxes in **Setup…*
 ### Giving every student the same starting card
 
 Some labs need files of yours on the card, such as a half-written program or a data file. For those, make a card
-image once and hand it out. Among the terminal emulator's tools, `hydrafs.js` builds one from a folder on your PC
-(the manual's section 2.6). Students bring it in with **Load…**. Written to a real SD card with `sdwrite.js`, the
-same image serves a real Hydra.
+image once and hand it out. The terminal emulator's `hydrafs.js` builds one from a folder on your PC (the manual's
+section 2.6), and students bring it in with **Load…**. Written to an SD card with `sdwrite.js`, the same image
+serves a real Hydra.
 
 ### The projector
 
@@ -99,11 +99,9 @@ For each pair of students at a bench:
 | Desoldering braid | And a solder sucker for the room |
 | Fume extraction | A small bench extractor each, or good cross-ventilation (Topic 4) |
 
-The room as a whole needs:
-
-* two multimeters, and an anti-static wrist strap for whoever is fitting chips;
-* isopropyl alcohol and brushes, kept by you;
-* a first-aid kit that someone knows how to use, and running cold water within a few steps.
+The room also needs two multimeters, and an anti-static wrist strap for whoever is fitting chips. Keep the
+isopropyl alcohol and brushes yourself. Have a first-aid kit that someone knows how to use, and running cold water
+within a few steps.
 
 ## The room for keyboard lessons
 
@@ -137,6 +135,6 @@ Topic 2 lists them for a class of 24.
 | Project 2 | The Vera X | |
 | Project 6 | A real Hydra; three LEDs (red, amber and green), three 2.2K resistors, and wire | |
 
-**Printing.** The whole Companion is 209 pages. The build log takes 19 of them, the labs 88 at three or four pages
-each, the projects 36 and the cards 18. The logbook and the Passport are the rest. If you can't print a copy each,
-print each sheet the lesson before it's needed, and keep a box of spares.
+**Printing.** The whole Companion is 209 pages: the build log 19, the labs 88 at three or four pages each, the
+projects 36, the cards 18, and the logbook and Passport the rest. If you can't print a copy each, print each sheet
+the lesson before it's needed, and keep a box of spares.

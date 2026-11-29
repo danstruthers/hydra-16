@@ -5,9 +5,9 @@ mystery, and so does the reason anything works. The Hydra starts at the bottom. 
 the memory chips in, watched the self test count them, and then asked `free` how much there is. That student
 *knows* what memory is, in a way no diagram can give.
 
-And the Hydra is small enough to know completely. It has one processor with six registers, and one board on which
-every chip has a job you can name. Its operating system starts up in eight steps. That completeness is the point:
-it's a whole computer that one person can hold in their head.
+And the Hydra is small enough to know completely. It has one processor with six registers, and every chip on its
+board has a job you can name. Its operating system starts up in eight steps. That completeness is the point: it's a
+whole computer that one person can hold in their head.
 
 ## The big ideas
 
@@ -16,22 +16,21 @@ actually know?"
 
 | The idea | Where the manual teaches it | The labs that make it real |
 |---|---|---|
-| **A computer is a machine that follows instructions.** It's made of a few kinds of part: a processor, memory, and ways in and out | Chapters 1, 26 | 1, 24 |
+| **A computer is a machine that follows instructions**, made of a few kinds of part: a processor, memory, and ways in and out | Chapters 1, 26 | 1, 24 |
 | **Everything is numbers**, and the same number can be written in many ways | Sections 1.6, 26.2; Chapter 18 | 1, 15, 24 |
 | **An operating system shares one machine among many programs** | Chapters 7, 10 | 4, 8; Project 5 |
-| **Naming things, and one tree for everything.** Files, devices and even running programs have names in the same tree | Chapters 9, 12, 17 | 7, 10, 14 |
+| **Naming things, and one tree for everything**: files, devices, even running programs | Chapters 9, 12, 17 | 7, 10, 14 |
 | **Small tools join up.** A program does one thing, and pipes and scripts combine them | Chapters 8, 11 | 5, 6, 9; Project 4 |
 | **A language is a way of thinking.** The same problem looks different in each | Chapters 19 to 25 | 16 to 23 |
 | **Layers.** Each level of a computer is built from the one below, and you can open any of them | Chapters 26 to 29 | 24 to 26; Project 7 |
 
 Under all seven runs an eighth, which is not about computers: **when it doesn't work, there's a reason, and you
-can find it.** You find it by observing carefully, changing one thing at a time, and writing down what happened.
-The build log and the fault diary exist to teach that. It may be the most valuable thing a student takes away.
+can find it.** Watch carefully, change one thing at a time, and write down what happened. The build log and the
+fault diary exist to teach that. It may be the most valuable thing a student takes away.
 
 ## What students will be able to do
 
-By the end of the whole course, students can do all of the following. Few courses will do it all, and Topic 2 says
-what each shorter one covers.
+By the end of the whole course, students can do all of this. Few courses do it all (Topic 2).
 
 * **Build**: solder a board of 2,200 joints to a working standard, read component values, test for power faults,
   and find and fix a fault methodically.
@@ -41,18 +40,17 @@ what each shorter one covers.
   programs in the other two, and choose a language for a job, with reasons.
 * **Explain**: how a processor runs a program, how memory is addressed and how one processor runs many tasks, and
   what an operating system, a driver, a file system and a shell are for.
-* **Go below**: follow machine code by hand, and write, assemble, disassemble and single-step a small program.
+* **Go below**: follow machine code by hand, and write, assemble, disassemble and single-step a program.
 
 ## Where it fits
 
-To help you map the course to a curriculum, here's what the Hydra covers under the headings most computing
-frameworks use.
+For mapping to a curriculum, here's what the Hydra covers under the headings most frameworks use.
 
 | Strand | What the Hydra offers | Where |
 |---|---|---|
-| **Computing systems**: hardware, and how hardware and software work together | Its strongest suit. Every component is named and handled: memory, the bus, the processor. Then drivers, and fault finding | Chapters 1, 3 to 7, 12 to 17, 26 |
+| **Computing systems**: hardware, and how hardware and software work together | Its strongest suit: every component named and handled, from memory, the bus and the processor to drivers and fault finding | Chapters 1, 3 to 7, 12 to 17, 26 |
 | **Data and its representation** | Binary and hex, character codes, exact and inexact numbers, and files as bytes | Sections 1.6, 26.2; Chapter 18; Appendix E; Lab 9's hex dump |
-| **Algorithms and programming** | Sequence, selection, iteration, variables, procedures, recursion, decomposition, testing and debugging. They're taught in three contrasting languages, and in machine code | Chapters 19 to 29 |
+| **Algorithms and programming** | Sequence, selection, iteration, variables, procedures, recursion, decomposition, testing and debugging, in three contrasting languages and in machine code | Chapters 19 to 29 |
 | **Operating systems**, which are often missing below university | Tasks and scheduling, memory protection, file systems, namespaces, devices as files, and shared resources and locks | Chapters 7, 9, 10, 12, 14, 17; the `race`, `chorus` and `philo` samples |
 | **Networks and the Internet** | Almost nothing. The Hydra has a serial line, not a network. The nearest it comes is serial communication, baud rates and a protocol, XMODEM | Sections 5.1, 5.2, 13.6, 14.7 |
 | **Impacts and history of computing** | The 1980s home computer, and why its design still matters. Open designs, and making versus buying | Chapters 1, 19, 21, 23, 26 (their openings) |
