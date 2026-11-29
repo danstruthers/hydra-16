@@ -115,6 +115,8 @@ hylang> (hash-keys pet)
 
 <div class="write l2"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | I can | Step |
@@ -131,3 +133,5 @@ hylang> (hash-keys pet)
 > **CHALLENGE:** ★ Write `(primes n)`, which gives a list of the prime numbers up to *n*. Here's one way. First
 > write `(prime? n)`, using `any?` or `filter` over `(range 2 n)`. Then use it to `filter` the numbers from 2 to
 > *n*. How long does `(primes 100)` take? If you did Lab 17, compare it with your HyForth version.
+
+</div>

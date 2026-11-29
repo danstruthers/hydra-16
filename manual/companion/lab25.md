@@ -111,6 +111,8 @@
 
 <div class="write"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | I can | Step |
@@ -127,3 +129,5 @@
 > **CHALLENGE:** ★ Write `count.s`, which prints the digits 0 to 9 on one line. The character code of a digit is
 > $30 plus the digit. Then make it print 00 to 99, ten to a line. You'll want two counters, and a subroutine that
 > prints one digit.
+
+</div>

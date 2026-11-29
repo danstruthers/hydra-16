@@ -99,6 +99,8 @@
 
 <div class="write l2"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | I can | Step |
@@ -116,3 +118,5 @@
 > Celsius. Take away 32, multiply by 5, and divide by 9. Check it with 212, which should give 100, and with 32,
 > which should give 0. Then write `c>f`. What happens with 98? Why isn't the answer exact? How could you get one
 > more digit out of it?
+
+</div>

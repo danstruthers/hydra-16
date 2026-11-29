@@ -116,6 +116,8 @@
 
 <div class="write"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | I can | Step |
@@ -132,3 +134,5 @@
 > the first three with `head -3`. What are they? Then write another line that counts the names with an `e` in them.
 > Use `grep e`. A pipeline can join nine programs at most (section 8.7). Why nine? And how would you do a job that
 > needs ten?
+
+</div>

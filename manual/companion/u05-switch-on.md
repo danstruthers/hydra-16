@@ -104,6 +104,8 @@ Write one line for each thing you try. Yes, even the ones that didn't help. They
 
 <div class="write l4"></div>
 
+<div class="keep">
+
 ## The hardware test's results
 
 Run the hardware test once your Hydra works, and keep the results. If something stops working months from now,
@@ -119,3 +121,5 @@ you'll know what "good" looked like (section 5.7).
 | RAM modules | | CPU clock | |
 | Serial port | | SPI devices | |
 | I2C bus | | Slot cards | |
+
+</div>

@@ -135,6 +135,8 @@ END SUB
 
 <div class="write"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | I can | Step |
@@ -152,3 +154,5 @@ END SUB
 > **CHALLENGE:** ★ Write a quiz. Keep five questions and their answers in `DATA` lines. Ask each question, check
 > the answer, and keep score. Use `UCASE$` so that `Paris`, `paris` and `PARIS` all count. At the end, say how
 > many were right, and something kind or cheeky depending on the score.
+
+</div>

@@ -17,11 +17,9 @@ questions. Every lab has a **core** for one lesson of about 50 minutes. The core
 EXTRA STEPS, and the questions not marked Extra. Most labs have extra steps, for a second lesson. The labs work on a
 real Hydra and on the emulator, except where a lab says otherwise.
 
-**Part Three, the Projects**, holds bigger pieces of work. Each is a program to type in, get going, and then make your
-own.
+**Part Three, the Projects**, holds bigger pieces of work. Each is a program to type in, get going and make your own.
 
-**Part Four, the Reference Cards**, holds single sheets to keep open beside the keyboard. There are cards for the keys,
-the commands, each language, the processor's instructions and the devices.
+**Part Four, the Reference Cards**, holds single sheets to keep open beside the keyboard.
 
 **Part Five, Your Record**, has a page to fill in before and after the course, a logbook, and a list of skills to
 tick off as you go.

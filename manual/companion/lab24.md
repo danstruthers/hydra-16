@@ -122,6 +122,8 @@ loop:   clc
 
 <div class="write l2"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | I can | Step |
@@ -138,3 +140,5 @@ loop:   clc
 > **CHALLENGE:** ★ On paper, write a program that leaves the sum 1 + 2 + 3 + ... + 10 in A. Use X as the counter.
 > Run it by hand to check it. What's the answer in hex? What would go wrong if you added up to 30 instead? How
 > could the program find out?
+
+</div>

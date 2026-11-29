@@ -96,6 +96,8 @@
 
 <div class="write l2"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | I can | Step |
@@ -111,3 +113,5 @@
 > digits by eye isn't the best way. `wc -c` counts characters, and it counts the end of the line as one. Then read
 > about **balanced ternary** in section 18.4. Its digits are minus one, zero and plus one. Write 5, 6 and 7 in it by
 > hand, and check with `calc -b c`.
+
+</div>

@@ -107,6 +107,8 @@ B I40 o3 l2 c g | c g | c g | c g
 
 <div class="write l2"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | I can | Step |
@@ -123,3 +125,5 @@ B I40 o3 l2 c g | c g | c g | c g
 > **CHALLENGE:** ★ Add a third line to the score, for a drum. In MML, `x` plays a General MIDI drum (section 15.6),
 > and section 15.4 lists the drums. Then turn your score into a ZSM file with `play -o`, and play that. Which file is
 > bigger?
+
+</div>

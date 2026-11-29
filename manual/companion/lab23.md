@@ -98,6 +98,8 @@
 
 <div class="write l2"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | I can | Step |
@@ -113,3 +115,5 @@
 > **CHALLENGE:** ★ Turn the game round. *You* think of a number, and the Hydra guesses. After each guess, you type
 > `s` for too small, `b` for too big or `r` for right. The Hydra should never need more than seven guesses. Write it
 > in your language.
+
+</div>

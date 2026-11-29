@@ -107,6 +107,8 @@
 
 <div class="write l2"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | I can | Step |
@@ -120,3 +122,5 @@
 > **CHALLENGE:** ★ Write a HyForth word `banner` that clears the screen, moves to the middle, and prints your name
 > in yellow on blue. Then make it flash, with the blinking from the table in section 13.7. Last, draw a box round
 > your name with the line-drawing characters of DEC Special Graphics, under "Character sets" in section 13.7.
+
+</div>

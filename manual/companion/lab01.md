@@ -84,6 +84,8 @@
 
 <div class="write"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | I can | Step |
@@ -95,3 +97,5 @@
 
 > **CHALLENGE:** ★ Write the year you were born in binary and in hex. Then try this. The Hydra's highest address is
 > $FFFF. What is that in decimal? What would the highest address be if addresses had five hex digits?
+
+</div>

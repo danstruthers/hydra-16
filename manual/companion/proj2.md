@@ -43,7 +43,7 @@ lib video
 flower
 ```
 
-<figure>
+<figure class="narrow">
 <img src="figures/forth-flower.png" alt="Thirty-six squares, each turned ten degrees from the last, in many colours, making a flower">
 <figcaption>Thirty-six squares make a flower.</figcaption>
 </figure>

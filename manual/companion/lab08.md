@@ -103,6 +103,8 @@
 
 <div class="write"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | I can | Step |
@@ -117,3 +119,5 @@
 > **CHALLENGE:** ★ Set up a "workbench", with `edit` in one window and a shell in another, side by side. Write a
 > three-line rc script in the first, save it without leaving the editor, and run it in the second. Change it,
 > save it, run it again. How many keys does one round trip take?
+
+</div>

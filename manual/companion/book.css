@@ -1,19 +1,36 @@
 /* The Student Companion: a workbook's extra furniture (added to manual/book.css) */
 
-/* The Companion prints at 84%: its type a little smaller than the manual's, so that a lab fits three or four pages.
-   (It always has: until Card 8's hex table was folded, that table's width made the browser shrink every page to
-   fit.)  Set here, the scale is the same for the whole book and for each piece that build.js --split prints. */
-@media print { html { zoom: 0.8412; } }
-@page { margin: 1.07in 1.0105in 1.0105in 1.0105in; }          /* (The manual's margins, 0.9in and 0.85in, at that scale) */
+/* The Companion prints at the manual's own size, with its margins (manual/book.css).  Nothing in it may be wider than
+   the page: a wider table makes the browser shrink every page to fit (Card 8's hex table is folded in two for that) */
 
 /* A table's empty cells are for writing in: give them room */
 td:empty { height: 20pt; min-width: 0.6in; }
 td { vertical-align: middle; }
+/* The pages that must fit one page (How to Use This Companion, What I Know Now: book.txt's "#! one-page:"), a
+   little closer set.  What I Know Now has a number in each box, and drawings a little lower than two inches */
+section.one-page { line-height: 1.3; }
+section.one-page p { margin-bottom: 3pt; }
+section.one-page h2 { margin-top: 4pt; }
+section.one-page h1 { margin-bottom: 6pt; }
+section.one-page li { margin-bottom: 1pt; }
+section.one-page ul { padding-left: 14pt; }
+section.one-page blockquote { margin: 3pt 0 0; padding: 4pt 9pt; }
+section.one-page td { padding: 1.5pt 5pt; line-height: 1.3; }
+section.one-page td:empty { height: 12pt; }
+div.space.s2.low { height: 1.65in; }
 /* A sheet's "Check yourself" table is short: it stays on one page, with its heading */
 section.chapter h3[id^="check-yourself"] + table { break-inside: avoid; }
-/* A sheet's end, kept on one page: <div class="keep"> around "Check yourself" and the challenge, where the challenge
-   would otherwise be left alone on the sheet's last page */
+/* Kept on one page: <div class="keep"> around "Check yourself" and the challenge at the end of every lab, so that no
+   page holds only a challenge, and around any piece that shouldn't be split */
 div.keep { break-inside: avoid; }
+/* A heading's first block stays with what follows it (manual/book.css), but not when that's the next heading: then the
+   page can break between them, and the next heading isn't left at the foot of a page */
+:is(h2, h3, h4, h5, h6) + :is(p, pre):has(+ :is(h2, h3, h4, h5, h6, div.keep)) { break-after: auto; }
+/* A question stays with the lines under it, for its answer */
+section.chapter :is(p, ol, ul, blockquote):has(+ div.write) { break-after: avoid; }
+/* A project's listing can run on over a page, as a long one does in the manual (pre.long), with four lines or more on
+   each side; otherwise the starting point, with its listing, leaves half the project's first page empty */
+section.project pre:not(.session) { break-inside: auto; orphans: 4; widows: 4; }
 /* A step stays with the code block under it: the step's words aren't left at the foot of a page, its code on the next */
 section.chapter :is(ol, ul):has(+ pre:not(.long)) { break-after: avoid; }
 /* A sheet's facts: > **THIS LAB:** ...   > **THIS PROJECT:** ...   > **THIS STAGE:** ... */
@@ -28,17 +45,40 @@ blockquote.signed { border-color: #555; background: #fff; }
 /* Steps with room: a sheet's numbered list */
 body.book-companion ol > li { margin-bottom: 5pt; }
 body.book-companion h3 { margin-top: 12pt; }
+/* Two short things side by side, the first as wide as it needs: <div class="pair"><div> ... </div><div> ... </div></div> */
+div.pair { display: grid; grid-template-columns: max-content 1fr; column-gap: 10pt; align-items: start; }
+div.pair > div > :first-child { margin-top: 0; }
+/* The Skills Passport: rows for initials, as high as they printed at 84% (about 22pt), so that it fits three pages */
+section.front:has(h1#the-skills-passport) td:empty { height: 15pt; }
+/* A screenshot shown smaller than the page's width: <figure class="narrow"> */
+figure.narrow img { width: 70%; }
 /* The page of notes that build.js puts after a sheet that would leave the next one on a left-hand page (#! recto) */
 div.filler.notes h3.notes-title { margin: 0 0 6pt; }
-div.write.notes-lines { height: 10.2in; }            /* (11in of the page, at 84%) */
+div.write.notes-lines { height: 8.5in; }             /* (The page's 9.25in, less the heading) */
 /* The reference cards: each is one sheet, printed on both sides, so they're set a little tighter */
-section.card header.opener { margin-bottom: 12pt; }
-section.card header.opener .stripes { margin-bottom: 8pt; }
-section.card header.opener h1 { font-size: 24pt; padding-bottom: 5pt; }
-section.card table { line-height: 1.3; }
+section.card header.opener { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 12pt; margin: 0 0 10pt;
+  border-bottom: 3pt solid #1d1d1d; padding-bottom: 5pt; }            /* (The label and the title on one line) */
+section.card header.opener .stripes { grid-column: 1 / -1; margin-bottom: 8pt; }
+section.card header.opener .label { margin: 0; }
+section.card header.opener h1 { font-size: 24pt; margin: 0; padding: 0; border: 0; }
+section.card { line-height: 1.3; }
+section.card table { line-height: 1.15; }
 section.card h3 { margin: 7pt 0 3pt; }
 section.card p { margin-bottom: 5pt; }
 section.card table { margin: 3pt 0 6pt; }
 section.card th { padding: 2.5pt 5pt; }
-section.card td { padding: 2pt 5pt; }
-section.card pre { margin: 3pt 0 6pt; padding: 4pt 8pt; }
+section.card td { padding: 1.6pt 5pt; }
+section.card td:empty { height: auto; }                /* (Not a space to write in, on a card) */
+section.card pre { margin: 3pt 0 6pt; padding: 4pt 8pt; line-height: 1.18; }
+/* A card's pages have narrower margins, so that each card fits its one sheet with its type at full size.  A page
+   of its own for each card (build.js names a chapter's pages by its place in book.txt, so the card is found by its
+   title), with the running head that build.js would give it */
+section.card:has(h1#card-1-keys) { page: card1 !important; }  @page card1 { margin: 0.5in 0.6in; @top-left { content: "Card 1 \00B7  Keys"; } }
+section.card:has(h1#card-2-everyday-commands) { page: card2 !important; }  @page card2 { margin: 0.5in 0.6in; @top-left { content: "Card 2 \00B7  Everyday Commands"; } }
+section.card:has(h1#card-3-rc) { page: card3 !important; }  @page card3 { margin: 0.5in 0.6in; @top-left { content: "Card 3 \00B7  rc"; } }
+section.card:has(h1#card-4-hyforth) { page: card4 !important; }  @page card4 { margin: 0.5in 0.6in; @top-left { content: "Card 4 \00B7  HyForth"; } }
+section.card:has(h1#card-5-hylang) { page: card5 !important; }  @page card5 { margin: 0.5in 0.6in; @top-left { content: "Card 5 \00B7  hylang"; } }
+section.card:has(h1#card-6-hybasic) { page: card6 !important; }  @page card6 { margin: 0.5in 0.6in; @top-left { content: "Card 6 \00B7  HyBASIC"; } }
+section.card:has(h1#card-7-the-65c02) { page: card7 !important; }  @page card7 { margin: 0.5in 0.6in; @top-left { content: "Card 7 \00B7  The 65C02"; } }
+section.card:has(h1#card-8-numbers-and-memory) { page: card8 !important; }  @page card8 { margin: 0.5in 0.6in; @top-left { content: "Card 8 \00B7  Numbers and Memory"; } }
+section.card:has(h1#card-9-devices-as-files) { page: card9 !important; }  @page card9 { margin: 0.5in 0.6in; @top-left { content: "Card 9 \00B7  Devices as Files"; } }

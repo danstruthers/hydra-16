@@ -103,6 +103,8 @@
 
 <div class="write l2"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | I can | Step |
@@ -116,3 +118,5 @@
 > **CHALLENGE:** ★ `mods` lists the pieces of HydraOS that live in the paged ROM, and where each is. How many are
 > there? `mods | wc -l` counts the lines. Find `forth`, `hylang` and `basic` in the list. Which of the three
 > languages takes the most banks? What might that tell you?
+
+</div>
