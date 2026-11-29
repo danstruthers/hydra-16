@@ -106,6 +106,8 @@
 
 <div class="write l2"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | I can | Step |
@@ -122,3 +124,5 @@
 > **CHALLENGE:** ★ Write an rc script that draws ten circles, each bigger than the last, each in a different
 > colour. You'll need a `for` loop, and `calc` to work out each radius. Then make them all share a centre... or
 > not.
+
+</div>

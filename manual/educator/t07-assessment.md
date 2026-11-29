@@ -215,6 +215,10 @@ written answer. Topic 18's markbook for Shape D has a column for each row.
 | **Finding and fixing faults** | Changes one thing at a time, writes each result in the fault diary, and gives a reason for each check. Repairs what they find | Works through the fault chart in order, and writes the results down | Changes several things at once, or tries things at random, but writes down what happened | Doesn't look for the fault, or keeps no record |
 | **Keeping the log** | Every row they did has their initials, written in the session they did it. Their logbook says what they found out and what's next, in their own words | Rows initialled and the logbook kept, with a few gaps | Many rows blank or initialled late, or a logbook that's only a list of dates | No initials, or initials on work they didn't do |
 
+Only a 0 in care and safety is a fail. A student with a 1 needed a reminder about a rule that matters, and has kept it
+since. They still solder. Topic 4 says the same. Unit 1 of the Companion gives students these five rows in their own
+words, to circle, as they do on a project sheet.
+
 The evidence for each row is in the Companion, or comes from you:
 
 | Row | The evidence |

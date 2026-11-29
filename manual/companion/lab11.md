@@ -99,6 +99,8 @@
 
 <div class="write l2"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | I can | Step |
@@ -113,3 +115,5 @@
 > **CHALLENGE:** ★ The storage driver can make another RAM disk while the Hydra is running. Read the `start` and
 > `stop` commands in section 14.4, and work out how. How big a disk can you make? Where does its memory come
 > from? Watch `free` before and after. Don't forget to stop it.
+
+</div>

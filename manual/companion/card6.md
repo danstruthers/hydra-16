@@ -37,9 +37,22 @@ LINE INPUT "Name: "; N$    ' ask for a whole line of text
 
 ### Decisions
 
+<div class="pair">
+<div>
+
 ```text
 IF A > 3 THEN PRINT "big" ELSE PRINT "small"
 
+SELECT CASE D
+  CASE 0, 6 : PRINT "weekend"
+  CASE ELSE : PRINT "weekday"
+END SELECT
+```
+
+</div>
+<div>
+
+```text
 IF SCORE >= 90 THEN
   PRINT "Excellent!"
 ELSEIF SCORE >= 50 THEN
@@ -47,12 +60,10 @@ ELSEIF SCORE >= 50 THEN
 ELSE
   PRINT "Try again."
 END IF
-
-SELECT CASE D
-  CASE 0, 6 : PRINT "weekend"
-  CASE ELSE : PRINT "weekday"
-END SELECT
 ```
+
+</div>
+</div>
 
 ### Loops
 

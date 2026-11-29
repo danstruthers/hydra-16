@@ -98,6 +98,8 @@
 
 <div class="write"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | I can | Step |
@@ -113,3 +115,5 @@
 > **CHALLENGE:** ★ Make a directory `/ram/mybin`, and put a script in it. Then bind it *after* `/bin` with
 > `bind -a /ram/mybin /bin`. Can you now run the script by its name alone? Use `ns` to see your change, and
 > explain what `-a` did. What would `-b` have done?
+
+</div>

@@ -125,6 +125,8 @@
 
 <div class="write"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | I can | Step |
@@ -141,3 +143,5 @@
 > **CHALLENGE:** ★ Write a program that asks for a number, and prints its times table from 1 to 12. Line the
 > table up neatly with `PRINT USING`, which section 23.14 explains. Then make it ask "Another?" at the end, and go
 > round again if the answer is yes.
+
+</div>

@@ -111,6 +111,8 @@
 
 <div class="write l2"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | I can | Step |
@@ -127,3 +129,5 @@
 > **CHALLENGE:** ★ In HyForth, define a word that prints your name: `: me ." ..." ;`. In HyBASIC, write a
 > two-line program that prints your name five times. In hylang, make it print your name with `(print ...)`.
 > Which felt most natural?
+
+</div>

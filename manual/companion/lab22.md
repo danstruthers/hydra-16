@@ -82,6 +82,8 @@ section of their own. If you're still stuck, ask your teacher for a hint.
 
 <div class="write l2"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | In my language, I can | Step |
@@ -98,3 +100,5 @@ section of their own. If you're still stuck, ask your teacher for a hint.
 > **CHALLENGE:** ★ Do steps 1, 2 and 5 again in one of the *other* two languages. Then make a table of your own,
 > with a row for each job and a column for each language. Which language's line would you rather explain to a
 > friend?
+
+</div>

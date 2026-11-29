@@ -133,3 +133,23 @@ first switch-on. Keep two more free for finding faults.
 | 12 | | | | |
 | 13: faults | | | | |
 | 14: faults | | | | |
+
+<div class="keep">
+
+## How your build is marked
+
+Your teacher marks your own part in the build on these five rows. The marks come from what they see at the bench,
+and from this log. In each row, circle the box that you think fits you.
+
+| | 3 | 2 | 1 | 0 |
+|---|---|---|---|---|
+| **Care and safety** | You keep every rule without being told: glasses on, the iron in its stand, the power unplugged before you touch the board. You help others keep them too | You work safely. Now and then you need a reminder about something small, like washing your hands | You needed a reminder about a rule that matters, and you've kept it ever since. You can still solder | You broke a rule after a reminder, or put someone at risk. You stop soldering until it's put right |
+| **Following the manual** | Your joints are as good as the manual's. You check each part against the manual before you solder it, and you can say what it's for | Your joints and parts are right, and you follow the manual step by step | A few poor joints, or a part the wrong way round, that your checker found | You guess which part goes where, and don't check your joints |
+| **Checking with the meter** | You take the power test's readings in the right places and write them down. You can say whether each one is right, and what each test rules out | You take the readings and write them down, but need help to judge them | You need help to take the readings, or you don't write them down | You switch on without the test, or can't use the meter yet |
+| **Finding and fixing faults** | You change one thing at a time, write each result in the fault diary, and say why you're checking it. You mend what you find | You work through the fault chart in order, and write the results down | You change several things at once, or try things at random, but you write down what happened | You don't look for the fault, or you keep no record |
+| **Keeping the log** | Every row you did has your initials, written in the session you did it. Your logbook says what you found out and what's next, in your own words | Your rows have your initials, and your logbook is kept, with a few gaps | Many rows are blank or initialled late, or your logbook is only a list of dates | No initials, or your initials on work you didn't do |
+
+If your group's board works the first time, there are no faults to find. Then that row is marked from the repairs
+on your practice board ("Practice first", above).
+
+</div>

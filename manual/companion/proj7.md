@@ -175,6 +175,14 @@ an idea of your own. Write it in the last row.
 
 <div class="write l8"></div>
 
+> **CHALLENGE:** ★ In the race in section 25.6, HyForth took about a fifth of a second for this job, and machine
+> code is faster still. But the HyBASIC loop took seconds to *write*, and the routine took much longer. For each of
+> these, say which you'd use, and why:
+>
+> * a loop that runs once when a program starts;
+> * a loop that draws every dot of a picture;
+> * a program you'll run once and throw away.
+
 <div class="pagebreak"></div>
 
 ### Show it
@@ -201,11 +209,3 @@ Your teacher marks a project on these four rows. In each row, circle the box tha
 | **It's yours** | Four or more changes, and at least one is your own idea | The changes you chose from the list | One or two small changes | No changes yet |
 | **It can be read** | Clear names, comments that say *why*, and a tidy layout. It's built from small pieces, each one tested | A classmate could follow it | It's hard to follow | No comments, and all one lump |
 | **You can explain it** | You can explain any line, and say what you'd do differently next time | You can explain how it works overall | You can say what it does, but not how | You can't explain it yet |
-
-> **CHALLENGE:** ★ In the race in section 25.6, HyForth took about a fifth of a second for this job, and machine
-> code is faster still. But the HyBASIC loop took seconds to *write*, and the routine took much longer. For each of
-> these, say which you'd use, and why:
->
-> * a loop that runs once when a program starts;
-> * a loop that draws every dot of a picture;
-> * a program you'll run once and throw away.

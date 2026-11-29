@@ -27,7 +27,7 @@ Give each line a number: **0** I've never heard of it, **1** I've heard of it, *
 **What's inside a computer?** Draw it, or write it, with names for the parts.
 
 <table class="twin"><thead><tr><th>First time</th><th>Last time</th></tr></thead>
-<tbody><tr><td><div class="space s2"></div></td><td><div class="space s2"></div></td></tr></tbody></table>
+<tbody><tr><td><div class="space s2 low"></div></td><td><div class="space s2 low"></div></td></tr></tbody></table>
 
 **First time:** what would you like to make with a computer? **Last time:** what surprised you most?
 

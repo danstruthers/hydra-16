@@ -5,7 +5,7 @@
 #! index: no
 #! recto: yes
 #! split: u0* lab* proj* card* z*
-#! one-page: z0*
+#! one-page: 00-about* z0*
 00-about.md
 part1.md
 u01-ready.md

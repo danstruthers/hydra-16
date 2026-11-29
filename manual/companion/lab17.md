@@ -104,6 +104,8 @@
 
 <div class="write l2"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | I can | Step |
@@ -120,3 +122,5 @@
 > words. First write `divides?` ( *a b* -- *flag* ), which is true if *b* goes into *a*. Then write `prime?`
 > ( *n* -- *flag* ), which tries every number from 2 up. Then write the loop. How far can it go before it gets
 > slow?
+
+</div>

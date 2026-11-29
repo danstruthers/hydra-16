@@ -92,6 +92,8 @@
 
 <div class="write"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | I can | Step |
@@ -105,3 +107,5 @@
 > **CHALLENGE:** ★ You need the Hydra's files and Node.js for this (section 2.3). Start the terminal emulator with
 > `node reborn/sim/run.js -i`. Press <kbd>CTRL</kbd>-<kbd>A</kbd> and then <kbd>S</kbd>. What does it show? Then
 > press <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>B</kbd>, type `r`, and then `c`. What were you looking at?
+
+</div>

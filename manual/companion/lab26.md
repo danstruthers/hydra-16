@@ -139,6 +139,8 @@ db> c
 
 <div class="write l2"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | I can | Step |
@@ -156,3 +158,5 @@ db> c
 > **CHALLENGE:** ★ Section 29.8 hunts a real bug in `show1`. Section 29.12 shows how to make `show1.s` from
 > `show.s` in Chapter 27. Make it, and run `./show1 nothing`. Then find the bug yourself with `db`, *before* you
 > read how the manual found it.
+
+</div>

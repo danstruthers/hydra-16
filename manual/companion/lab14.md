@@ -121,6 +121,8 @@
 
 <div class="write"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | I can | Step |
@@ -138,3 +140,5 @@
 > So PA3 reads 1 until you press the button, and 0 while you hold it down. Write a loop that lights the LED only
 > while the button is down. No real Hydra? Then write a script that prints the name of every task, by reading
 > `/proc`.
+
+</div>
