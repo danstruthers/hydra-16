@@ -215,8 +215,9 @@ Never mark a student down because the group's board didn't start. Mark what they
 
 ## A written test
 
-If you must have one, Topic 16 has sixty questions, in six sets of ten, with answers and marks. Topic 2 has a paper
-for each course shape, chosen from them. They're short-answer questions, not multiple choice. A student who can
+If you must have one, Topic 16 has seventy questions, in seven sets of ten, with answers and marks. Set 7's
+questions each show what the Hydra printed, and ask what it means. Topic 2 has a paper for each course shape, chosen
+from them. They're short-answer questions, not multiple choice. A student who can
 write "the kernel gives each task a turn, two hundred times a second" has shown something that choosing (c)
 doesn't.
 

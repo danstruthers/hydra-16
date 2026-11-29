@@ -1,9 +1,10 @@
 # Topic 16. A Bank of Questions
 
-Sixty short-answer questions, in six sets of ten, with answers and marks. Each set goes with a stretch of the
-course, and runs from recall (the first few) to explanation (the last few). Use them as a starter, an exit ticket,
-a homework or a test. Topic 7 says how they fit, and Topic 2 gives each course shape its own paper, by question
-number. "2.4" means Set 2, question 4.
+Seventy short-answer questions, in seven sets of ten, with answers and marks. Each of the first six sets goes with
+a stretch of the course, and runs from recall (the first few) to explanation (the last few). Set 7 runs through the
+whole course: each of its questions shows what the Hydra printed, and asks what it means. Use them as a starter, an
+exit ticket, a homework or a test. Topic 7 says how they fit, and Topic 2 gives each course shape its own paper, by
+question number. "2.4" means Set 2, question 4.
 
 ## How to mark them
 
@@ -15,8 +16,8 @@ the same understanding is right, in the student's own words.
 * **Three-mark "why" questions** are marked on Topic 7's scale: 3 for right with the reason in the student's own
   words, 2 for right without the reason, 1 for the right idea with a mistake, and 0 for nothing that shows the
   idea. They're marked "on the scale" below.
-* **Time.** Allow about two minutes for every three marks. A set of ten takes about 15 minutes, and a paper of 40
-  marks about half an hour.
+* **Time.** Allow about two minutes for every three marks. Each of Sets 1 to 6 takes about 15 minutes, and a paper
+  of 40 marks about half an hour.
 
 The table at the end of this topic tags every question: the lab or chapter it needs, its Passport skill, its kind,
 and the shapes that teach it and use it.
@@ -126,6 +127,246 @@ The set has 21 marks.
 
 The set has 23 marks.
 
+## Set 7. Reading what the Hydra printed (the whole course)
+
+Every lesson, students read what the Hydra says back to them. These questions test that skill. Each one shows a
+real transcript, the Hydra's own output, and asks what it means or what happened. Each goes with a lab, so choose
+the ones your students have done: the table at the end of this topic says which.
+
+To make a paper, copy each question with its transcript, and leave out the answer. Questions 7, 8 and 9 are one for
+each language: a student answers the ones for the languages they learned. The set has 29 marks, 26 for a student of
+two languages, and 23 for a student of one.
+
+**1.** A student typed three lines, and the Hydra answered each one. What went wrong in each line? *(3 marks)*
+
+```session
+/> dat
+rc: dat: not found
+/> 2 3+ .
+3+ ?
+/> cat /ram/notes.txt
+cat: /ram/notes.txt: not found
+```
+
+*Answer.* One mark for each line (section 6.4):
+
+* There's no program called `dat`. It's `date`, mistyped.
+* HyForth doesn't know a word `3+`. The space between `3` and `+` is missing, so it read them as one word.
+* There's no file `/ram/notes.txt`. Either the name is wrong, or the file has gone, because `/ram` is emptied at
+  every reset. Either reason gets the mark.
+
+**2.** A student typed `sleep 60 &`, and then `ps`. Which task is the shell? Which task is `sleep`, and what would
+you type to stop it? Why wouldn't <kbd>CTRL</kbd>-<kbd>C</kbd> stop it? *(3 marks)*
+
+```session
+/> sleep 60 &
+/> ps
+task  state   parent     cpu group  name
+   0  ready   -          2.0     0  kernel
+   1  ready   -          0.5     1  forth
+   2  sleep    1         0.0     2  sleep
+  12  idle    -          0.0    12  snd
+  13  idle    -          0.1    13  kdev
+  14  idle    -          1.5    14  storage
+  15  event   -          0.5    15  cons
+```
+
+*Answer.* Task 1, `forth` (1). Task 2, and `kill 2` stops it (1). Both halves are needed for the mark.
+<kbd>CTRL</kbd>-<kbd>C</kbd> goes only to the group of the window you're typing in, which is the shell's group, 1.
+`sleep` was started with `&`, so it has a group of its own, 2 (1). "Because it's in the background" gets the mark
+(section 7.5).
+
+**3.** A group has just built its Hydra, with three RAM modules on its memory cards. When they switched it on, it
+printed this, and then they typed `free`. Did the power-on self test find a fault? How many RAM modules did the
+Hydra find? What should the group check? *(3 marks)*
+
+<!-- session --boot --modules 2
+-->
+
+```session
+Hydra-16: kernel 0.1, ABI 1
+POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
+RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000
+POST ok
+RAM modules: 02
+task F: cons
+task E: storage
+task D: kdev
+task C: snd
+task B: vid
+task 1: init
+HydraOS 1.0 for the Hydra-16
+init: up in task 01
+T ST FL PA CPU    NAME
+0 01 00 FF 00004F kernel
+1 01 00 FF 000012 init
+C 04 01 FF 000005 snd
+D 06 01 FF 00000D kdev
+E 04 01 FF 000077 storage
+F 08 01 FF 000047 cons
+hello, from init
+init: hello ended: code $07 (bye)
+HyForth (Forth 2012), bye to end
+/> free
+ram     256 KB a task (2 modules)
+shared  1024 KB, 512 KB in segments (1), 512 KB free
+```
+
+*Answer.* No fault: it says `POST ok`, and every number on the `POST` and `RAM` lines is 0 (1). Two modules, from
+`RAM modules: 02` or from `free` (1). So one module isn't being found. Check that every module has its own number on
+its card's jumpers, and that every card is pushed fully home (section 4.7). Any one check gets the mark (1). A
+student who hasn't built a Hydra gets it for saying that one module isn't working or isn't plugged in.
+
+**4.** A student wanted a file with two lines in it, `one` and `two`. What went wrong, and what should they have
+typed? *(2 marks)*
+
+```session
+/> echo one >/ram/n.txt
+/> echo two >/ram/n.txt
+/> cat /ram/n.txt
+two
+```
+
+*Answer.* The second `>` replaced what was in the file, so `one` was lost (1). The second line should be
+`echo two >>/ram/n.txt`, because `>>` adds to the end of the file (1).
+
+**5.** A student tried out the control file of the I/O header's pins. Both error messages start with `echo`. Which
+program refused each line? Why was each one refused? Which pin is an output now, and is it on or off? *(3 marks)*
+
+```session
+/> echo fly >/dev/gpio/ctl
+echo: write error: invalid argument
+/> echo out 2 >/dev/gpio/ctl
+/> echo 1 >/dev/gpio/2
+/> echo 9 >/dev/gpio/2
+echo: write error: invalid argument
+/> cat /dev/gpio/ctl
+0 in 1
+1 in 1
+2 out 1
+3 in 1
+4 in 1
+5 in 1
+6 in 1
+7 in 1
+ca1 fall 0
+ca2 in
+```
+
+*Answer.* The pins' driver refused both, and `echo` only reported that its write had failed (1). The driver doesn't
+know a command `fly`, and a pin can only be set to 0 or 1, so 9 is out of range. Both reasons are needed for the
+mark (1). Pin 2 is an output, and it's on: its line says `2 out 1` (1). Sections 12.5 and 17.2 have more.
+
+**6.** A student made a tiny file on the SD card, and looked at the free space before and after. How long is the
+file? How much less free space is there on the card? Why aren't the two the same? *(3 marks)*
+
+```session
+/> df
+disk  kind   size        free        label
+0     sdhc   16380 KB    14532 KB    HYDRA-16
+x     rom    735 KB      2 KB        ROM
+r     ram    255 KB      253 KB      RAM
+s     sram   511 KB      510 KB      SRAM
+/> echo x >/sd/0/tiny
+/> ls -l /sd/0/tiny
+--rw-rw-rw- f0        2 2000-01-01 00:00 /sd/0/tiny
+/> df
+disk  kind   size        free        label
+0     sdhc   16380 KB    14528 KB    HYDRA-16
+x     rom    735 KB      2 KB        ROM
+r     ram    255 KB      253 KB      RAM
+s     sram   511 KB      510 KB      SRAM
+```
+
+*Answer.* Two bytes, the `x` and the end of the line (1). 4 KB less: 14532 KB before, and 14528 KB after (1). A
+disk gives space to a file a cluster at a time, and a cluster on a card is 4K (section 14.5). "The disk gives out
+space in whole pieces" gets the mark (1).
+
+**7.** *HyForth.* What does `<3>` mean? What did `*` do? Why did the last line say `stack underflow`? *(3 marks)*
+
+```session
+/> 2 3 4
+/> .s
+<3> 2 3 4
+/> * .s
+<2> 2 12
+/> + .
+14
+/> .
+stack underflow
+```
+
+*Answer.* There are three numbers on the stack, shown with the top on the right (1). `*` took the top two, 3 and
+4, and left 12 in their place, on top of the 2 (1). `+` added 2 and 12, and `.` printed 14 and took it away. The
+stack was empty, so the last `.` had nothing to print (1).
+
+**8.** *hylang.* Why did `{* 2 3}` come back as it was, when `(* 2 3)` gave 6? What does the error on the last
+line mean, and how would you put it right? *(3 marks)*
+
+```session
+hylang> {* 2 3}
+=> {* 2 3}
+hylang> (* 2 3)
+=> 6
+hylang> (fun {square n} {* n n})
+=> NIL
+hylang> (sqare 9)
+=> Error: Unbound Symbol 'sqare'
+```
+
+*Answer.* Braces make a list, which hylang leaves as it is. Round brackets make a call, which hylang works out (1).
+Nothing has the name `sqare` (1). It's `square`, mistyped, so type `(square 9)` (1).
+
+**9.** *HyBASIC.* What went wrong at the first `RUN`, and how did the student put it right? Why does the program
+print 10? *(3 marks)*
+
+```session
+> 10 T = 0
+> 20 FOR I = 1 TO 4
+> 30 T = T + I
+> 40 NEXT
+> 50 PRNT T
+> RUN
+line 50: syntax error
+> 50 PRINT T
+> RUN
+ 10
+```
+
+*Answer.* Line 50 has `PRNT`, a mistyped `PRINT`, which HyBASIC doesn't understand (1). The student typed line 50
+again: a line with the same number replaces the old one (1). `T = T + I` adds each `I` to the total in turn, and
+1 + 2 + 3 + 4 is 10 (1).
+
+**10.** *Machine language.* A student loaded `stars` into the debugger, with its labels, and listed its first nine
+instructions. Which instruction jumps back, and to which one? What value of `row` ends the loop, and so how many
+times is `line` called? How many bytes is `jsr line`, and how can you tell? *(3 marks)*
+
+<!-- session
+cd /ram
+!file samples/stars.s
+as -l stars.s
+db ./stars
+l /lib/as/hydra.inc
+l stars.lbl
+-->
+
+```session
+db> d main 9
+0830  A9 01     lda #$01                 ; main
+0832  85 22     sta row                  ; main+2
+0834  A5 22     lda row                  ; main+4
+0836  20 42 08  jsr line                 ; main+6
+0839  E6 22     inc row                  ; main+9
+083B  A5 22     lda row                  ; main+B
+083D  C9 06     cmp #$06                 ; main+D
+083F  D0 F3     bne main+4               ; main+F
+0841  60        rts                      ; main+11
+```
+
+*Answer.* `bne main+4` jumps back to `lda row`, at 0834 (1). The loop ends when `row` is 6, from `cmp #$06`. `row`
+starts at 1, so `line` is called five times, for rows 1 to 5 (1). Three bytes, `20 42 08`: the next instruction
+starts three bytes on, at 0839 (1).
+
 ## The questions by tag
 
 **Needs** is the lab, unit or chapter section a student must have done. **Kind** is recall, reading a transcript
@@ -140,51 +381,51 @@ and "D2" Shape D's second.
 | 1.1 | Lab 1 | Understanding 1 | Recall | 1 | A B C D F | A B C0 C1 D1 E |
 | 1.2 | Lab 1 | Programming 1 | Recall | 2 | A B C D F | B C0 C1 D1 |
 | 1.3 | Labs 1, 15 | Programming 1 | Recall | 2 | A B C D F | A B C1 D1 E |
-| 1.4 | Lab 1 | Understanding 1 | Recall | 2 | A B C D F | A B C0 C1 D1 |
+| 1.4 | Lab 1 | Understanding 1 | Recall | 2 | A B C D F | B C0 C1 D1 |
 | 1.5 | Labs 1, 4 | Understanding 2 | Recall | 2 | A B C D F | B C1 D1 F |
-| 1.6 | Lab 1 | Understanding 1 | Recall | 2 | A B C D F | C1 D1 |
+| 1.6 | Lab 1 | Understanding 1 | Recall | 2 | A B C D F | |
 | 1.7 | Lab 4; 7.2 | Understanding 1 | Explaining | 3 | B C D F | C1 D1 F |
-| 1.8 | Labs 1, 4 | Understanding 3 | Recall | 2 | A B C D F | C1 D1 |
+| 1.8 | Labs 1, 4 | Understanding 3 | Recall | 2 | A B C D F | |
 | 1.9 | Lab 4; 7.5 | Understanding 6 | Recall | 2 | B C D F | C1 D1 |
 | 1.10 | Lab 4; 7.3 | Understanding 2 | Explaining | 3 | B C D F | C1 D1 |
 | 2.1 | Lab 3 | Using 3 | Reading a transcript | 2 | A B C D | A B C0 C1 D1 |
 | 2.2 | Lab 3 | Using 3 | Recall | 2 | A B C D | A B C1 D1 E |
 | 2.3 | Labs 2, 3 | Using 6 | Explaining | 2 | A B C D | A B C1 D1 E |
-| 2.4 | Labs 3, 5 | Using 9 | Recall | 2 | A B C D | A B C1 D1 |
+| 2.4 | Labs 3, 5 | Using 9 | Recall | 2 | A B C D | |
 | 2.5 | Lab 5 | Using 9 | Predicting | 2 | A B C D | A B C1 D1 |
 | 2.6 | Lab 5 | | Predicting | 2 | A B C D | C1 D1 |
-| 2.7 | Lab 5 | | Recall | 2 | A B C D | C1 D1 |
+| 2.7 | Lab 5 | | Recall | 2 | A B C D | D1 |
 | 2.8 | Lab 7 | Using 4 | Recall | 3 | A B C D F | A B C1 D1 |
-| 2.9 | Lab 4 | Using 11 | Recall | 2 | A B C D F | B C1 D1 |
+| 2.9 | Lab 4 | Using 11 | Recall | 2 | A B C D F | |
 | 2.10 | Lab 6's extras, or Project 4 | Using 10 | Recall | 3 | B C D, and A with Project 4 | A B C1 D1 |
 | 3.1 | Lab 10 | Devices 1 | Recall | 2 | B C D F | B C1 D2 |
-| 3.2 | Lab 10 | Devices 1 | Recall | 2 | B C D F | B C1 D2 |
-| 3.3 | Lab 10 | Devices 1 | Reading a transcript | 1 | B C D F | B C1 D2 |
+| 3.2 | Lab 10 | Devices 1 | Recall | 2 | B C D F | B C1 |
+| 3.3 | Lab 10 | Devices 1 | Reading a transcript | 1 | B C D F | |
 | 3.4 | Lab 11 | Devices 2 | Recall | 3 | C D | C1 D2 |
-| 3.5 | Lab 11 | Devices 2 | Recall | 2 | C D | C1 D2 |
+| 3.5 | Lab 11 | Devices 2 | Recall | 2 | C D | |
 | 3.6 | Lab 12 | Devices 3 | Recall | 2 | A C D | A C1 D2 E |
-| 3.7 | Lab 12 | Devices 3 | Recall | 3 | A C D | A C1 D2 |
+| 3.7 | Lab 12 | Devices 3 | Recall | 3 | A C D | A C1 |
 | 3.8 | Lab 13 | Devices 4 | Recall | 2 | A C D | A C1 D2 E |
 | 3.9 | Lab 14 | Devices 5 | Explaining | 3 | C D F | C1 D2 |
 | 3.10 | Labs 10, 14 | Understanding 4 | Explaining | 3 | B C D F | C1 D2 |
 | 4.1 | Lab 15 | | Predicting | 2 | B C D | B C2 D2 |
-| 4.2 | Labs 1, 15 | Programming 1 | Recall | 2 | A B C D F | B C0 C2 D2 |
+| 4.2 | Labs 1, 15 | Programming 1 | Recall | 2 | A B C D F | B C0 C2 |
 | 4.3 | Lab 16 | Programming 3 | Predicting | 1 | C D, by language | C2 D2 E |
 | 4.4 | Lab 16 | Programming 3 | Recall | 3 | C D, by language | C2 D2 |
 | 4.5 | Lab 18 | Programming 4 | Predicting | 1 | C D, by language | C2 D2 E |
 | 4.6 | Lab 19 | Programming 4 | Explaining | 3 | C D, by language | C2 D2 |
 | 4.7 | Lab 20 | Programming 2 | Explaining | 2 | A B, and C D by language | A B C2 D2 E |
-| 4.8 | Lab 21 | Programming 2 | Recall | 2 | A B, and C D by language | A B C2 D2 |
+| 4.8 | Lab 21 | Programming 2 | Recall | 2 | A B, and C D by language | B C2 D2 |
 | 4.9 | Lab 17, 19 or 21 | Programming 5 | Writing | 3 | A B C D | C2 D2 |
 | 4.10 | Lab 23's extras; 25.6 | Understanding 5 | Explaining | 3 | C D | C2 D2 |
 | 5.1 | Lab 24 | Machine language 1 | Recall | 1 | C D F | C2 D3 F |
-| 5.2 | Lab 24 | Machine language 1 | Recall | 1 | C D F | C2 D3 F |
+| 5.2 | Lab 24 | Machine language 1 | Recall | 1 | C D F | F |
 | 5.3 | Lab 24 | Machine language 2 | Recall | 2 | C D F | C2 D3 F |
 | 5.4 | Lab 24 | Machine language 1 | Predicting | 2 | C D F | C2 D3 |
 | 5.5 | Lab 24 | Machine language 2 | Recall | 2 | C D F | C2 D3 |
-| 5.6 | Lab 25 | Machine language 2 | Recall | 2 | C D F | C2 D3 |
+| 5.6 | Lab 25 | Machine language 2 | Recall | 2 | C D F | D3 |
 | 5.7 | Labs 24, 25 | Machine language 3 | Explaining | 3 | C D F | C2 D3 F |
-| 5.8 | Labs 25, 26 | Machine language 3 and 4 | Recall | 2 | C D F | C2 D3 |
+| 5.8 | Labs 25, 26 | Machine language 3 and 4 | Recall | 2 | C D F | |
 | 5.9 | Lab 26, with its extras | Machine language 5 | Recall | 3 | C D F | C2 D3 |
 | 5.10 | Lab 26 | Machine language 5 | Explaining | 3 | C D F | C2 D3 |
 | 6.1 | Unit 1 | Building 1 | Recall | 3 | D | D1 E |
@@ -197,7 +438,18 @@ and "D2" Shape D's second.
 | 6.8 | Unit 5 | | Recall | 3 | D | D2 |
 | 6.9 | Unit 5 | Building 7 | Recall | 3 | D | D2 |
 | 6.10 | Unit 5 | Building 7 | Explaining | 3 | D | D2 |
+| 7.1 | Lab 3 | Using 2 | Reading a transcript | 3 | A B C D | A D1 E |
+| 7.2 | Lab 4 | Using 11 | Reading a transcript | 3 | A B C D F | B C1 D1 F |
+| 7.3 | Lab 4; Unit 4, or section 4.7 | Understanding 6 | Reading a transcript | 3 | B C D F | C1 D2 |
+| 7.4 | Lab 5 | Using 9 | Reading a transcript | 2 | A B C D | A B C1 D1 |
+| 7.5 | Lab 10 | Devices 1 | Reading a transcript | 3 | B C D F | B C1 |
+| 7.6 | Lab 11 | Devices 2 | Reading a transcript | 3 | C D | C1 D2 |
+| 7.7 | Lab 16 | Programming 3 | Reading a transcript | 3 | C D, by language | C2 D2 |
+| 7.8 | Lab 18 | Programming 4 | Reading a transcript | 3 | C D, by language | C2 D2 |
+| 7.9 | Lab 20 | Programming 2 | Reading a transcript | 3 | A B, and C D by language | A B C2 D2 |
+| 7.10 | Lab 26 | Machine language 4 | Reading a transcript | 3 | C D F | C2 D3 |
 
-The bank leans on recall. Of its 60 questions, 39 are recall, 12 ask for an explanation, 6 for a prediction and 1 for
-code, and only 2 ask what something the Hydra shows means. The lab questions that Topic 7 samples, and the exit
-tickets, ask for more explaining.
+Sets 1 to 6 lean on recall. Of the bank's 70 questions, 39 are recall. Twelve ask what something the Hydra printed
+means: Set 7's ten, and 2.1 and 3.3. Twelve more ask for an explanation, 6 for a prediction and 1 for code. Each
+shape's paper in Topic 2 takes a few of Set 7's questions in place of recall ones. The lab questions that Topic 7
+samples, and the exit tickets, ask for more explaining.

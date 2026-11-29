@@ -45,7 +45,7 @@ For a bigger class, copy the page twice.
 
 <table class="markbook">
 <thead>
-<tr class="groups"><th class="name" rowspan="2">Student</th><th colspan="11">Labs: the sampled question, 0 to 3</th><th class="v" rowspan="2"><span>Passport skills</span></th><th colspan="5">The project</th><th class="v" rowspan="2"><span>Team quiz (32)</span></th><th class="v" rowspan="2"><span>Showcase</span></th></tr>
+<tr class="groups"><th class="name" rowspan="2">Student</th><th colspan="11">Labs: the sampled question, 0 to 3</th><th class="v" rowspan="2"><span>Passport skills</span></th><th colspan="5">The project</th><th class="v" rowspan="2"><span>Team quiz (34)</span></th><th class="v" rowspan="2"><span>Showcase</span></th></tr>
 <tr class="cols"><th class="v"><span>Lab 1</span></th><th class="v"><span>Lab 2</span></th><th class="v"><span>Lab 3</span></th><th class="v"><span>Lab 5</span></th><th class="v"><span>Lab 7</span></th><th class="v"><span>Lab 6</span></th><th class="v"><span>Lab 9</span></th><th class="v"><span>Lab 20</span></th><th class="v"><span>Lab 21</span></th><th class="v"><span>Lab 12</span></th><th class="v"><span>Lab 13</span></th><th class="v"><span>Which one</span></th><th>W</th><th>O</th><th>R</th><th>E</th></tr>
 </thead>
 <tbody>
@@ -85,7 +85,7 @@ project's number.
 
 <table class="markbook">
 <thead>
-<tr class="groups"><th class="name" rowspan="2">Student</th><th colspan="12">Labs: the sampled question, 0 to 3</th><th class="v" rowspan="2"><span>Passport skills</span></th><th colspan="4">Project 4</th><th class="v" rowspan="2"><span>Practical (10)</span></th><th class="v" rowspan="2"><span>Quiz (40)</span></th></tr>
+<tr class="groups"><th class="name" rowspan="2">Student</th><th colspan="12">Labs: the sampled question, 0 to 3</th><th class="v" rowspan="2"><span>Passport skills</span></th><th colspan="4">Project 4</th><th class="v" rowspan="2"><span>Practical (10)</span></th><th class="v" rowspan="2"><span>Quiz (46)</span></th></tr>
 <tr class="cols"><th class="v"><span>Lab 1</span></th><th class="v"><span>Lab 2</span></th><th class="v"><span>Lab 3</span></th><th class="v"><span>Lab 4</span></th><th class="v"><span>Lab 7</span></th><th class="v"><span>Lab 5</span></th><th class="v"><span>Lab 9</span></th><th class="v"><span>Lab 6</span></th><th class="v"><span>Lab 10</span></th><th class="v"><span>Lab 15</span></th><th class="v"><span>Lab 20</span></th><th class="v"><span>Lab 21</span></th><th>W</th><th>O</th><th>R</th><th>E</th></tr>
 </thead>
 <tbody>
@@ -122,7 +122,7 @@ project's number.
 
 <table class="markbook">
 <thead>
-<tr class="groups"><th class="name" rowspan="2">Student</th><th class="v" rowspan="2"><span>Start check (9)</span></th><th colspan="24">Labs: the sampled question, 0 to 3</th><th class="v" rowspan="2"><span>Paper 1 (66)</span></th><th class="v" rowspan="2"><span>Paper 2 (39)</span></th><th class="v" rowspan="2"><span>End check (9)</span></th></tr>
+<tr class="groups"><th class="name" rowspan="2">Student</th><th class="v" rowspan="2"><span>Start check (9)</span></th><th colspan="24">Labs: the sampled question, 0 to 3</th><th class="v" rowspan="2"><span>Paper 1 (67)</span></th><th class="v" rowspan="2"><span>Paper 2 (43)</span></th><th class="v" rowspan="2"><span>End check (9)</span></th></tr>
 <tr class="cols"><th class="v"><span>Lab 1</span></th><th class="v"><span>Lab 2</span></th><th class="v"><span>Lab 3</span></th><th class="v"><span>Lab 4</span></th><th class="v"><span>Lab 5</span></th><th class="v"><span>Lab 6</span></th><th class="v"><span>Lab 7</span></th><th class="v"><span>Lab 8</span></th><th class="v"><span>Lab 9</span></th><th class="v"><span>Lab 10</span></th><th class="v"><span>Lab 12</span></th><th class="v"><span>Lab 11</span></th><th class="v"><span>Lab 13</span></th><th class="v"><span>Lab 14</span></th><th class="v"><span>Lab 15</span></th><th class="v"><span>Main 1</span></th><th class="v"><span>Main 2</span></th><th class="v"><span>Second 1</span></th><th class="v"><span>Second 2</span></th><th class="v"><span>Lab 22</span></th><th class="v"><span>Lab 23</span></th><th class="v"><span>Lab 24</span></th><th class="v"><span>Lab 25</span></th><th class="v"><span>Lab 26</span></th></tr>
 </thead>
 <tbody>
@@ -201,7 +201,7 @@ At two lessons a week there's no devices project: leave its columns empty.
 
 <table class="markbook">
 <thead>
-<tr class="groups"><th class="name" rowspan="2">Student</th><th colspan="24">Labs: the sampled question, 0 to 3</th><th class="v" rowspan="2"><span>Term 1 quiz (55)</span></th><th class="v" rowspan="2"><span>Term 2 quiz (52)</span></th><th class="v" rowspan="2"><span>Term 3 quiz (21)</span></th></tr>
+<tr class="groups"><th class="name" rowspan="2">Student</th><th colspan="24">Labs: the sampled question, 0 to 3</th><th class="v" rowspan="2"><span>Term 1 quiz (55)</span></th><th class="v" rowspan="2"><span>Term 2 quiz (54)</span></th><th class="v" rowspan="2"><span>Term 3 quiz (21)</span></th></tr>
 <tr class="cols"><th class="v"><span>Lab 1</span></th><th class="v"><span>Lab 2</span></th><th class="v"><span>Lab 3</span></th><th class="v"><span>Lab 4</span></th><th class="v"><span>Lab 5</span></th><th class="v"><span>Lab 7</span></th><th class="v"><span>Lab 6</span></th><th class="v"><span>Lab 8</span></th><th class="v"><span>Lab 9</span></th><th class="v"><span>Lab 10</span></th><th class="v"><span>Lab 11</span></th><th class="v"><span>Lab 12</span></th><th class="v"><span>Lab 13</span></th><th class="v"><span>Lab 15</span></th><th class="v"><span>Main 1</span></th><th class="v"><span>Main 2</span></th><th class="v"><span>Second 1</span></th><th class="v"><span>Second 2</span></th><th class="v"><span>Lab 22</span></th><th class="v"><span>Lab 23</span></th><th class="v"><span>Lab 14</span></th><th class="v"><span>Lab 24</span></th><th class="v"><span>Lab 25</span></th><th class="v"><span>Lab 26</span></th></tr>
 </thead>
 <tbody>
@@ -313,7 +313,7 @@ Members join and leave, so start a new page each term.
 
 <table class="markbook">
 <thead>
-<tr class="groups"><th class="name" rowspan="2">Student</th><th class="v" rowspan="2"><span>Pre-lab check (12)</span></th><th colspan="7">Lab reports, out of 16</th><th colspan="4">The essay, 1 to 4</th><th class="v" rowspan="2"><span>Reports, 60%</span></th><th class="v" rowspan="2"><span>Essay, 40%</span></th><th class="v" rowspan="2"><span>Final</span></th></tr>
+<tr class="groups"><th class="name" rowspan="2">Student</th><th class="v" rowspan="2"><span>Pre-lab check (15)</span></th><th colspan="7">Lab reports, out of 16</th><th colspan="4">The essay, 1 to 4</th><th class="v" rowspan="2"><span>Reports, 60%</span></th><th class="v" rowspan="2"><span>Essay, 40%</span></th><th class="v" rowspan="2"><span>Final</span></th></tr>
 <tr class="cols"><th class="v"><span>Session 1</span></th><th class="v"><span>Session 2</span></th><th class="v"><span>Session 3</span></th><th class="v"><span>Session 4</span></th><th class="v"><span>Session 5</span></th><th class="v"><span>Session 6</span></th><th class="v"><span>Session 7</span></th><th class="v"><span>Claim</span></th><th class="v"><span>Evidence</span></th><th class="v"><span>Costs</span></th><th class="v"><span>Writing</span></th></tr>
 </thead>
 <tbody>
