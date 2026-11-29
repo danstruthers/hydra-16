@@ -38,5 +38,6 @@ The first writes a PDF for each unit, lab, project, card and record page of the 
 `manual/companion/split`. The second writes one for each page of this part, into `manual/educator/split`. To make
 only some of them, name them after `--split`, as in `node manual/build.js companion --split lab05 card2`.
 
-**How much paper.** A lab sheet is three or four pages, which is two sheets of paper printed on both sides. A
-project is three to five pages, and a card is one sheet. The whole Companion is about 210 pages, or 105 sheets.
+**How much paper.** A lab sheet is four pages, which is two sheets of paper printed on both sides.
+Labs 19, 21, 23, 24 and 26 are five pages, or three sheets. A project is four or five pages, and a card is one sheet.
+The whole Companion is 227 pages, or 114 sheets.

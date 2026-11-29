@@ -195,8 +195,8 @@ questions and 34 marks. The three from Set 7 ask the teams to read what the Hydr
 * 24 pairs of headphones, for Lab 12 and Project 3;
 * a projector, with the terminal emulator ready for Lab 4;
 * squared paper, for Lab 13;
-* printing, per student: the 11 lab sheets, not Lab 4, which you show (about 37 pages), the sheet of the chosen project, Cards 1, 2 and 6, and
-  the Skills Passport. That's about 50 pages each, or 1,200 for the class;
+* printing, per student: the 11 lab sheets, not Lab 4, which you show (45 pages), the sheet of the chosen project, Cards 1, 2 and 6, and
+  the Skills Passport. That's about 58 pages each, or 1,400 for the class;
 * a memory stick each for the saved cards, if students can't keep the same seat all week;
 * a room and an audience for the showcase.
 
@@ -284,8 +284,8 @@ and 7.9. That's 21 questions and 46 marks.
 
 * 24 computers with the emulator, one each, since pairs can share for the labs but not for the project;
 * a projector, and a built Hydra at the front if you have one;
-* printing, per student: the 12 lab sheets (about 41 pages), Project 4's sheet, Cards 1 to 3 and 6, and the
-  Passport. About 55 pages each, or 1,300 for the class;
+* printing, per student: the 12 lab sheets (49 pages), Project 4's sheet, Cards 1 to 3 and 6, and the
+  Passport. About 64 pages each, or 1,550 for the class;
 * the practical's five tasks on a card, one per student;
 * the quiz paper, one per student.
 
@@ -368,8 +368,8 @@ the student's languages (4.3, 4.4 and 7.7 for HyForth; 4.5, 4.6 and 7.8 for hyla
 * 24 computers with the emulator, and 24 pairs of headphones;
 * a real Hydra with an SD card reader, and the LEDs, 2.2K resistors and wire of Topic 3's checklist;
 * squared paper (Lab 13), and cards or paper plates for the stack (Lab 16) and the registers (Lab 24);
-* printing, per student: the 24 lab sheets they'll do (about 81 pages), three or four project sheets, the cards for
-  their languages and Card 7, and the Passport. About 105 pages each.
+* printing, per student: the 24 lab sheets they'll do (about 100 pages), three or four project sheets, the cards for
+  their languages and Card 7, and the Passport. About 125 pages each.
 
 <div class="pagebreak"></div>
 
@@ -456,7 +456,7 @@ have 55, 54 and 22 marks.
 * for each board: an ATX power supply, a USB to RS-232 adapter, an SD card module and card, and a PC as its terminal;
 * for each group: four LEDs (one for Lab 14, and a red, an amber and a green), four 2.2K resistors, and wire;
 * 24 computers with the emulator, and 24 pairs of headphones;
-* printing: the whole Companion for each student (209 pages), or each part as it's needed; and one copy of Units 2
+* printing: the whole Companion for each student (227 pages), or each part as it's needed; and one copy of Units 2
   to 5 for each board, kept with it (Topic 6).
 
 <div class="pagebreak"></div>
