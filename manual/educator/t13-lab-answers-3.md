@@ -2,7 +2,7 @@
 
 ## Lab 16. HyForth: The Stack
 
-**1.** Here, each line starts with enough `drop`s to clear the stack.
+**1.** Here, each line after the first starts with enough `drop`s to clear the stack.
 
 ```session
 /> 1 2 3 .s
