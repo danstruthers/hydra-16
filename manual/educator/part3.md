@@ -1,10 +1,10 @@
 # Part Three. The Answers
 
-The answers to the Companion's questions, notes on its projects, a bank of quiz questions, the university
-laboratory's own tasks, and pages to print for assessment.
+This part has the answers to the Companion's questions, notes on its projects, and a bank of quiz questions. It
+also has the university laboratory's own tasks, and pages to print for assessment.
 
-Where an answer is something the Hydra prints, it's shown as a transcript, and every transcript here was typed
-into the manual's Hydra and is what it said. Where an answer is in words, it's a model, not a script: mark the
+When an answer is something the Hydra prints, it's shown as a transcript. Every transcript here was typed into the
+manual's Hydra, and is what it said. When an answer is in words, it's a model, not a script. Mark the
 understanding, not the wording (Topic 7).
 
 * Topic 10. The Build Log

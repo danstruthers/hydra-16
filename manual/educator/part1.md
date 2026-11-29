@@ -1,8 +1,8 @@
 # Part One. Planning a Course
 
-What the Hydra is good for teaching, six course plans to copy and how to fit them to your timetable, what the room
-needs, and how to keep it safe.
-Read this part before you promise anybody anything.
+This part covers what the Hydra is good for teaching, and gives six course plans to copy, with a way to fit them
+to your timetable. Then it covers what the room needs, and how to keep it safe. Read it before you promise anybody
+anything.
 
 * Topic 1. What the Hydra Teaches
 * Topic 2. Course Shapes
