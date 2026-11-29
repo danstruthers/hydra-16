@@ -1,8 +1,8 @@
 # Topic 18. The Assessment Kit
 
-Pages to print for assessing a course: a markbook for each course shape, every lab's exit ticket on one page to cut
-up, and a key for sorting the tickets. Each page stands on its own, so you can copy it without the rest of the guide.
-Topic 7 says how the marking works, and Topic 16 has the quiz papers' answers.
+These are pages to print for assessing a course. There's a markbook for each course shape, and every lab's exit
+ticket on one page to cut up, with a key for sorting the tickets. Each page stands on its own, so you can copy it
+without the rest of the guide. Topic 7 says how the marking works, and Topic 16 has the quiz papers' answers.
 
 <style>
 table.markbook { table-layout: fixed; width: 100%; margin: 4pt 0 0; font-size: 7pt; break-inside: avoid; }
@@ -24,18 +24,19 @@ table.slips td p.lab { font: 7.5pt Arial, Helvetica, sans-serif; color: #333; }
 
 ## The markbook
 
-One grid for each shape, for a class of 24, with a row for each student. Shapes C and D have two pages each. The
+Each shape has a grid for a class of 24, with a row for each student. Shapes C and D have two pages each. The
 columns follow each shape's assessment calendar in Topic 2.
 
 * **The labs.** Each lab's column holds the mark for its sampled question, 0 to 3 on Topic 7's scale. Topic 7 lists a
   question to sample for each lab, and has marking notes for some of them. If you only glanced at a sheet, put a
   tick.
-* **The Passport.** The number of skills signed so far. Topic 2 says which skills each shape earns.
-* **The projects.** One column for each of the rubric's four rows, scored 1 to 4 (Topic 7): **W**, it works; **O**,
-  it's the student's own; **R**, it can be read; and **E**, it can be explained.
-* **The quizzes.** The marks for the shape's paper in Topic 2, out of the total in the column's heading.
-* **The build** (Shape D). One column for each row of Topic 7's build rubric, marked 0 to 3 from the records and a
-  question at the bench. A 0 for care and safety is a fail: the student is off the bench until it's put right.
+* **The Passport.** This is the number of skills signed so far. Topic 2 says which skills each shape earns.
+* **The projects.** There's one column for each of the rubric's four rows, scored 1 to 4 (Topic 7). **W** is "it
+  works", **O** "it's the student's own", **R** "it can be read", and **E** "it can be explained".
+* **The quizzes.** These are the marks for the shape's paper in Topic 2, out of the total in the column's heading.
+* **The build** (Shape D). There's one column for each row of Topic 7's build rubric, marked 0 to 3 from the records
+  and a question at the bench. A 0 for care and safety is a fail. The student is off the bench until it's put
+  right.
 
 For a bigger class, copy the page twice.
 
@@ -153,8 +154,8 @@ project's number.
 </tbody>
 </table>
 
-"Main 1" and "Main 2" are the two labs of the student's main language, and "Second 1" and "Second 2" those of the
-second. The check is the start-of-course check, asked again in week 18.
+"Main 1" and "Main 2" are the two labs of the student's main language. "Second 1" and "Second 2" are the two labs
+of the second. The end check is the start-of-course check, asked again in week 18.
 
 <div class="pagebreak"></div>
 
@@ -193,7 +194,7 @@ second. The check is the start-of-course check, asked again in week 18.
 </tbody>
 </table>
 
-At two lessons a week there's no devices project: leave its columns empty.
+At two lessons a week there's no devices project, so leave its columns empty.
 
 <div class="pagebreak"></div>
 
@@ -346,8 +347,9 @@ Members join and leave, so start a new page each term.
 </tbody>
 </table>
 
-Each report is marked on Topic 17's four rows, out of 16, and the essay on its own four, 1 to 4 each. Session 7 is
-optional: if it's run, the reports' 60% is the average of seven. The pre-lab check isn't part of the grade.
+Each report is marked on Topic 17's four rows, out of 16. The essay is marked on its own four rows, 1 to 4 each.
+Session 7 is optional. If it's run, the reports' 60% is the average of seven. The pre-lab check isn't part of the
+grade.
 
 <div class="pagebreak"></div>
 
@@ -356,38 +358,39 @@ optional: if it's run, the reports' 60% is the average of seven. The pre-lab che
 Every lab's "Before you go" question is on the next page. Lab 3 has two, one for each lesson of its core. Copy
 the page, cut it into slips, and give each student the day's slip to answer on the back. Then you can sort the
 slips into "has it", "nearly" and "not yet" without collecting the sheets. A ticket has it if it says what the
-table below says, in any words. One with part of it is "nearly". Topic 5's note for each lab has the full answer.
+table below says, in any words. A ticket with part of it is "nearly". Topic 5's note for each lab has the full
+answer.
 
 <div class="ticket-key">
 
 | Ticket | It has it if it says |
 |---|---|
-| Lab 1 | Each hex digit is four bits, so two make one byte: hex is binary, written short |
-| Lab 2 | On the SD card, in `/sd/0`, never only in `/ram`; on the web emulator, a copy made with **Save card** too |
-| Lab 3, lesson 1 | Any three: a misspelling, a capital letter, a missing path, or a line meant as Forth that isn't a Forth word |
-| Lab 3, lesson 2 | <kbd>CTRL</kbd>-<kbd>C</kbd> to stop it; <kbd>CTRL</kbd>-<kbd>D</kbd> to end the typing; look at the prompt, and `;` if there's none |
-| Lab 4 | No: one processor runs one task at a time, and the kernel can change tasks on every tick, 200 a second |
+| Lab 1 | Each hex digit is four bits, so two make one byte. Hex is binary, written short |
+| Lab 2 | On the SD card, in `/sd/0`, never only in `/ram`. On the web emulator, a copy made with **Save card** too |
+| Lab 3, lesson 1 | Any three of a misspelling, a capital letter, a missing path, or a line meant as Forth that isn't a Forth word |
+| Lab 3, lesson 2 | <kbd>CTRL</kbd>-<kbd>C</kbd> to stop it, <kbd>CTRL</kbd>-<kbd>D</kbd> to end the typing, and a look at the prompt, with `;` if there's none |
+| Lab 4 | No. One processor runs one task at a time, and the kernel can change tasks on every tick, 200 a second |
 | Lab 5 | `>` sends a program's output to a file, and `|` sends it into another program |
-| Lab 6 | When you want it tomorrow: a script is a file, so it lasts, and a function goes when its shell ends |
-| Lab 7 | Yes, in the way that matters: `cat` reads it, though it isn't on any disk |
+| Lab 6 | When you want it tomorrow. A script is a file, so it lasts, and a function goes when its shell ends |
+| Lab 7 | Yes, in the way that matters. `cat` reads it, though it isn't on any disk |
 | Lab 8 | Two, one in each window. `ps` shows a `forth` task for each |
 | Lab 9 | A real command, with a real use for it |
 | Lab 10 | The names of its files in `/dev`, and the words its control file understands |
-| Lab 11 | The SD card first, and a copy of it; the RAM disks forget at every start; the ROM disk can't be written |
-| Lab 12 | Writing it down describes the notes; a recording keeps what happened, moment by moment |
+| Lab 11 | The SD card first, and a copy of it. The RAM disks forget at every start. The ROM disk can't be written |
+| Lab 12 | Writing it down describes the notes. A recording keeps what happened, moment by moment |
 | Lab 13 | The file is short, each line is a shape, and it can be changed and drawn again, or made by a program |
 | Lab 14 | Any two, such as `/dev/time`, `/dev/ticks`, `/dev/serctl`, `/dev/sndctl`, `/proc` or `/env` |
-| Lab 15 | A third, yes, as the fraction 1/3. The square root of two, no: its decimals never end |
+| Lab 15 | A third, yes, as the fraction 1/3. The square root of two, no, because its decimals never end |
 | Lab 16 | `2 3 + 4 *`. The order of the words is the order things are done in |
 | Lab 17 | `stars` first, because `triangle` is made from it |
 | Lab 18 | `NIL`. Afterwards, `x` is 5 |
 | Lab 19 | Into `range`, `sum` and `map`, which go through the list themselves |
-| Lab 20 | `PRINT A` prints the variable's value, 0 if it has none; `PRINT "A"` prints the letter |
+| Lab 20 | `PRINT A` prints the variable's value, or 0 if it has none. `PRINT "A"` prints the letter |
 | Lab 21 | A name, values passed in when it's called, and variables of its own |
 | Lab 22 | A real line that worked, in the student's language |
-| Lab 23 | Not one for everything: a job that suits one language, with a reason |
-| Lab 24 | Not really: it multiplies by adding in a loop |
-| Lab 25 | The comments, the names and the layout: everything that's there for people |
+| Lab 23 | Not one for everything. A job that suits one language, with a reason |
+| Lab 24 | Not really. It multiplies by adding in a loop |
+| Lab 25 | The comments, the names and the layout, which is everything that's there for people |
 | Lab 26 | The bytes, because they're what the processor reads |
 
 </div>
