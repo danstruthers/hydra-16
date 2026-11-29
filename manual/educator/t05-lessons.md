@@ -18,9 +18,8 @@ The same shape works for nearly all of them, in a 50-minute lesson:
 Every lab's core fits this shape, in one lesson. A sheet's core is its steps up to an **EXTRA STEPS** box, or all
 its steps if it has none. Students who reach the box go on to the Questions, and leave out any marked **Extra**.
 Where a course has a second lesson for the lab, it opens with a two-minute recap, and then has the extra steps,
-the Extra questions and the ★ challenge. The extras are optional, so a course plan counts one lesson for each lab.
-Lab 3 is the one exception. Its core takes two lessons, and an **END OF LESSON ONE** box marks where the first
-ends. Each lab's note below starts with its lessons, and says which steps are core.
+the Extra questions and the ★ challenge. The extras are optional. Lab 3's core is the one that takes two lessons,
+and an **END OF LESSON ONE** box marks where the first ends. Each note below starts with its lab's lessons, and which steps are core.
 
 Every sheet's core has a prediction and an exit ticket, and some have a box for saving work:
 
@@ -35,7 +34,7 @@ Every sheet's core has a prediction and an exit ticket, and some have a box for 
 
 Two habits make the difference between a class that learns from labs and a class that types them:
 
-* **Pencils down, then keys.** Every lab has a prediction to make. Insist on it being written first.
+* **Pencils down, then keys.** Insist that the prediction is written first.
 * **"What did it say, exactly?"** When a student says "it doesn't work", don't look at the screen. Ask them to
   read you the message. Nine times in ten, reading it aloud is the fix.
 
@@ -86,8 +85,8 @@ emulator, also in a copy of the card made with **Save card**, which step 7 pract
 
 **Lessons:** two, for the core. The first ends after step 4, where the sheet says so. Every step is core.
 
-**It's for** everything else. A student who can't do this lab can't do any other. It's the only lab whose core
-takes two lessons, because the cores of later labs need the editor and `/sd/0/work`. The first lesson is
+**It's for** everything else. A student who can't do this lab can't do any other. Its core takes two lessons
+because the cores of later labs need the editor and `/sd/0/work`. The first lesson is
 commands and their mistakes, steps 1 to 4. The second is the other programs' prompts, the editor, the SD card and
 `chorus`, steps 5 to 8, and then the Questions. Keep each opening short.
 
@@ -108,7 +107,6 @@ Establish at once that an error message is information, not a telling-off.
   lesson of the course.
 
 **Close with** "you've typed a command and nothing happens. What three things do you try?"
-(<kbd>CTRL</kbd>-<kbd>C</kbd>, <kbd>CTRL</kbd>-<kbd>D</kbd>, and a look at the prompt.)
 
 **Exit ticket:** the same question, at the end of lesson two. The answer: <kbd>CTRL</kbd>-<kbd>C</kbd>, to stop the
 program; <kbd>CTRL</kbd>-<kbd>D</kbd>, to end the typing a program like `cat` is waiting for; and a look at the
@@ -164,8 +162,7 @@ second (step 6). And `ps` listed only a few tasks, not sixteen, most of them idl
   are sixteen tasks for everything, so a tenth program gets `no free task`. Nothing breaks: the rest of the
   line runs without it, and the answer is wrong or missing. It's a good moment to run `ps` and count.
 
-**Close with** "what's the difference between `>` and `|`?" (One sends output to a file, and the other to a
-program.)
+**Close with** "what's the difference between `>` and `|`?"
 
 **Exit ticket:** the same question. The answer: `>` sends a program's output to a file, and `|` sends it into
 another program.
@@ -187,7 +184,7 @@ another program.
   reset. Let them find that out, and then teach `/sd/0/bin`. A directory made there joins `/bin` the next time the
   namespace is built, which is after a reset or a `newns`.
 
-**Close with** "when is a script better than a function?" (When you want it tomorrow.)
+**Close with** "when is a script better than a function?"
 
 **Exit ticket:** the same question. The answer: when you want it tomorrow. A script is a file, so it lasts, and any
 shell can run it. A function is gone when its shell ends.
@@ -223,8 +220,7 @@ other.
 
 **Watch for** the window key. <kbd>CTRL</kbd>-<kbd>]</kbd> is awkward on some keyboard layouts. On many European
 layouts, `]` needs another modifier key. A few terminal programs also take the key for themselves, so try it on the
-students' machines first. Section 10.3 lists the window key's commands. Pressing <kbd>CTRL</kbd>-<kbd>]</kbd> twice
-sends one through to the program.
+students' machines first. Pressing it twice sends one through to the program (section 10.3).
 
 Students with small browser windows can't see tiled windows properly. Set the console's size to at least 80
 columns first.
@@ -284,8 +280,7 @@ file.
 **Watch for** step 5, the escape sequences. This is the first HyForth that students type, and they must type it
 *exactly*. The space after `."` is the usual casualty. Tell them it's a spell for now. Lab 16 explains it.
 
-**Close with** "what would you have to know to control a device nobody's told you about?" (The names of its
-files, and the words its control file understands.)
+**Close with** "what would you have to know to control a device nobody's told you about?"
 
 **Exit ticket:** "What would you need to know to control a device that nobody has told you about?" The answer: the
 names of its files in `/dev`, and the words its control file understands. Reading the control file shows its
@@ -539,7 +534,7 @@ the answer back with a `FUNCTION`.
 The lab's programs have no line numbers. They're kept in files, and run from the shell with `basic file.bas`. Make
 that the class's habit from this lab on.
 
-**Close with** "what does a `SUB` give you that a `GOSUB` doesn't?" (Its own variables, and a name.)
+**Close with** "what does a `SUB` give you that a `GOSUB` doesn't?"
 
 **Exit ticket:** the same question. The answer: a name of its own, values passed in when it's called (`BOX 3, 5`),
 and variables of its own, which can't spoil the rest of the program's.
@@ -640,8 +635,7 @@ otherwise lose the whole lesson to typing.
 Step 4, the deliberate mistakes, is the centre of the lab. The one that assembles without complaint, `lda 1`,
 matters most. The assembler can't tell you about a program that's valid but wrong.
 
-**Close with** "what's in `stars.s` that isn't in `stars`?" (The names and the comments: everything that's for
-people.)
+**Close with** "what's in `stars.s` that isn't in `stars`?"
 
 **Exit ticket:** "What's in `stars.s` that isn't in the program `stars`?" The answer: the comments, the names of
 the constants and labels, and the layout: everything that's there for people. The program holds only the bytes
@@ -654,7 +648,7 @@ the processor needs.
 **It's for** closing the loop: the program from Lab 25, opened up and watched from inside.
 
 **Open with** the single-step at the projector: `db ./stars`, and `s`, `s`, `s`, with the class calling out what
-A will hold next. They traced by hand in Lab 24; now the machine shows its working.
+A will hold next. They traced by hand in Lab 24. Now the machine shows its working.
 
 **Watch for** `c` with no breakpoint set. The program runs to its end and `db` exits, so the student thinks it
 crashed.
