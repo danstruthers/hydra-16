@@ -12,7 +12,7 @@ section), with the books' notes about them taken out. The three books:
 | Book | Build | PDF |
 |---|---|---|
 | The User's and Builder's Manual | `node manual/build.js` | `manual/hydra-16-manual.pdf`: 29 chapters, appendices A to K |
-| The Student Companion | `node manual/build.js companion` | `manual/companion/hydra-16-companion.pdf`: a build log, 26 labs, 7 projects, 8 cards |
+| The Student Companion | `node manual/build.js companion` | `manual/companion/hydra-16-companion.pdf`: a build log, 26 labs, 10 projects, 8 cards |
 | The Educator's Course Guide | `node manual/build.js educator` | `manual/educator/hydra-16-course-guide.pdf`: 16 topics, with the answers |
 
 To check them: `node manual/tools/check.js . companion educator` replays every transcript (about 450, and three
