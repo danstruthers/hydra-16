@@ -4,7 +4,10 @@
 // pages get their page numbers from a first printing (read back with pdftotext, from poppler; without it, the
 // contents have no page numbers).
 //
-// Usage: node manual/build.js [BOOK] [--html]     (--html: only the HTML, no PDF)
+// Usage: node manual/build.js [BOOK] [--html | --split]
+//   --html   only the HTML, no PDF
+//   --split  a PDF of each piece that book.txt's "#! split:" names, in the book's folder split/, instead of the book.
+//            Names after it choose some of them: node manual/build.js companion --split lab05 card*
 //   BOOK   none: the User's and Builder's Manual (manual/, hydra-16-manual.pdf); or a folder of manual/ with a
 //          book.txt of its own: companion (the Student Companion), educator (the Educator's Course Guide)
 // A book has its own book.txt, title.html and (if it likes) index.txt and book.css (added to manual/book.css); the
@@ -13,6 +16,11 @@
 //   #! running: STUDENT COMPANION                (the words at the top right of each page)
 //   #! out: hydra-16-companion                   (the files' name: .html and .pdf, in the book's folder)
 //   #! index: no                                 (no index at the back)
+//   #! recto: yes                                (from the first part or chapter on, each file starts on a right-hand,
+//                                                 odd page: a page of notes, or a blank one after a part page, goes
+//                                                 before it where it would start on an even page)
+//   #! split: lab* card* z*                      (--split: the files, by name, that get a PDF of their own)
+//   #! one-page: print*                          (--split: the files whose PDF must be one page: more is an error)
 'use strict';
 const fs = require('fs');
 const os = require('os');
@@ -26,7 +34,7 @@ const BOOK = process.argv.slice(2).find(a => !a.startsWith('--')) || '';
 const BOOKDIR = path.join(DIR, BOOK);
 if (!fs.existsSync(path.join(BOOKDIR, 'book.txt'))) { console.error('build.js: no book.txt in ' + BOOKDIR); process.exit(2); }
 const SET = { title: "The Hydra-16 User's and Builder's Manual", running: 'HYDRA-16 MANUAL', out: 'hydra-16-manual', index: 'yes' };
-for (const m of fs.readFileSync(path.join(BOOKDIR, 'book.txt'), 'utf8').matchAll(/^#!\s*(\w+):\s*(.*?)\s*$/gm)) SET[m[1]] = m[2];
+for (const m of fs.readFileSync(path.join(BOOKDIR, 'book.txt'), 'utf8').matchAll(/^#!\s*([\w-]+):\s*(.*?)\s*$/gm)) SET[m[1]] = m[2];
 const OUT_HTML = path.join(BOOKDIR, SET.out + '.html');
 const OUT_PDF = path.join(BOOKDIR, SET.out + '.pdf');
 
@@ -132,8 +140,10 @@ function indexHtml(index, pages) {
 }
 
 // The whole book's HTML.  pages: page numbers of the contents' entries (by mark number), or null (pass 1)
-function book(pages) {
+// opts.fill: the sections (by number) that a page of notes, or a blank page, goes before (#! recto)
+function book(pages, opts = {}) {
   const ids = new Set();
+  const info = book.info = [];                                // Each section: its file, kind, word, title, first mark
   const sections = [], toc = [], runCss = [];
   const index = new Map();                                    // A term's key: { forms (as written: how often), marks }
   const addIndex = (form, n) => {
@@ -146,6 +156,7 @@ function book(pages) {
   let mark = 0;
   for (const fl of files()) {
     const f = fl[0];
+    const firstMark = mark;
     const src = fl.map(x => fs.readFileSync(path.join(BOOKDIR, x), 'utf8').replace(/\s+$/, '')).join('\n\n') + '\n';
     const first = /^#\s+(.*)$/m.exec(src);
     const k = kindOf(first ? first[1].replace(/\s*\{#[^}]*\}\s*$/, '') : f);
@@ -204,7 +215,19 @@ function book(pages) {
     } else {
       for (const h of r.headings) if (h.level === 1) toc.push({ kind: 'front', text: h.text, id: h.id, mark: entry(h) });
     }
-    sections.push('<section class="' + k.kind + '" style="page: ' + (k.kind === 'chapter' || k.kind === 'appendix' ? name : k.kind) + '">' + html + '</section>');
+    info.push({ file: f, kind: k.kind, word: k.word || '', title: k.title, firstMark: mark > firstMark ? firstMark : null });
+    const onePage = globs(SET['one-page'])(f) ? ' one-page' : '';
+    sections.push('<section class="' + k.kind + (k.word ? ' ' + k.word.toLowerCase() : '') + onePage + '" style="page: ' + (k.kind === 'chapter' || k.kind === 'appendix' ? name : k.kind) + '">' + html + '</section>');
+  }
+  // The pages that put the next section on a right-hand page: notes after a sheet, a blank page after a part's page
+  // (Before the first part or chapter, the page goes after the contents, which come just before it)
+  let afterContents = '';
+  for (const s of opts.fill || []) {
+    const prev = info[s - 1];
+    const filler = prev.kind === 'part' || prev.kind === 'front' ? '<div class="filler"></div>' :
+      '<div class="filler notes"><h3 class="notes-title">Notes</h3><div class="write notes-lines"></div></div>';
+    if (s === info.findIndex(x => x.kind === 'part' || x.kind === 'chapter')) afterContents = filler;
+    else sections[s - 1] = sections[s - 1].replace(/<\/section>$/, filler + '</section>');
   }
   // The index's everyday words (index.txt: "term: 6.6, 9.2"): each at the page its section starts on
   const extra = path.join(BOOKDIR, 'index.txt');
@@ -235,7 +258,7 @@ function book(pages) {
     if (e.kind === 'chapter' || e.kind === 'appendix') return '<p class="toc-ch"><a href="#' + e.id + '"><span class="tnum">' + md.esc(e.num) + '</span>' + md.esc(e.title) + '</a><span class="dots"></span><span class="pg">' + pg(e) + '</span></p>';
     if (e.kind === 'section') return '<p class="toc-sec"><a href="#' + e.id + '">' + md.inline(e.text) + '</a><span class="dots"></span><span class="pg">' + pg(e) + '</span></p>';
     return '<p class="toc-front"><a href="#' + e.id + '">' + md.esc(e.text) + '</a><span class="dots"></span><span class="pg">' + pg(e) + '</span></p>';
-  }).join('\n') + '</div></section>';
+  }).join('\n') + '</div>' + afterContents + '</section>';
   const title = fs.readFileSync(path.join(BOOKDIR, 'title.html'), 'utf8');
   const own = BOOK && fs.existsSync(path.join(BOOKDIR, 'book.css')) ? fs.readFileSync(path.join(BOOKDIR, 'book.css'), 'utf8') : '';
   const css = fs.readFileSync(path.join(DIR, 'book.css'), 'utf8') + '\n' + own + '\n' +
@@ -243,19 +266,23 @@ function book(pages) {
     '@page :first { @top-right { content: none; } }\n@page front { @top-right { content: none; } }\n@page part { @top-right { content: none; } }\n' +
     runCss.join('\n');
   // (The contents go after the front matter's first file, the preface)
-  const firstChapter = sections.findIndex(s => /^<section class="(part|chapter)"/.test(s));
+  const firstChapter = sections.findIndex(s => /^<section class="(part|chapter)[ "]/.test(s));
   const body = [title, ...sections.slice(0, firstChapter), contents, ...sections.slice(firstChapter)].join('\n');
+  book.css = css; book.sections = sections;
   return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>' + md.esc(SET.title) + '</title>\n<base href="' +
     'file:///' + DIR.replace(/\\/g, '/') + '/">\n<style>\n' + css + '\n</style></head><body class="book-' + (BOOK || 'manual') + '">\n' + body + '\n</body></html>\n';
 }
+
+const browserArgs = (prof, htmlFile, pdfFile) => ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+  '--user-data-dir=' + prof, '--no-pdf-header-footer', '--run-all-compositor-stages-before-draw', '--virtual-time-budget=20000',
+  '--print-to-pdf=' + pdfFile, 'file:///' + htmlFile.replace(/\\/g, '/')];
+const pageCount = pdfFile => (fs.readFileSync(pdfFile, 'latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
 
 function printPdf(htmlFile, pdfFile) {
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'hydra-manual-'));
   fs.rmSync(pdfFile, { force: true });                        // (So an old PDF can't pass for a new one)
   try {
-    execFileSync(browser(), ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--user-data-dir=' + prof,
-      '--no-pdf-header-footer', '--run-all-compositor-stages-before-draw', '--virtual-time-budget=20000',
-      '--print-to-pdf=' + pdfFile, 'file:///' + htmlFile.replace(/\\/g, '/')], { stdio: 'ignore', timeout: 600000 });
+    execFileSync(browser(), browserArgs(prof, htmlFile, pdfFile), { stdio: 'ignore', timeout: 600000 });
     // The browser's launcher can return before its PDF is written: wait till the file is there and has stopped
     // growing (ten minutes at most)
     const nap = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
@@ -280,8 +307,93 @@ function markPages(pdfFile) {
   return pages;
 }
 
+// The same, for several at once (the pieces of --split): [htmlFile, pdfFile] pairs, four browsers at a time
+async function printPdfs(jobs) {
+  const { execFile } = require('child_process');
+  const nap = ms => new Promise(r => setTimeout(r, ms));
+  const one = async ([htmlFile, pdfFile]) => {
+    const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'hydra-manual-'));
+    fs.rmSync(pdfFile, { force: true });
+    try {
+      await new Promise(r => execFile(browser(), browserArgs(prof, htmlFile, pdfFile), { timeout: 600000 }, () => r()));
+      let size = -1, same = 0;
+      for (let waited = 0; waited < 600000 && same < 3; waited += 500) {
+        await nap(500);
+        const now = fs.existsSync(pdfFile) ? fs.statSync(pdfFile).size : -1;
+        same = now > 0 && now === size ? same + 1 : 0;
+        size = now;
+      }
+    } finally { try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) {} }
+    if (!fs.existsSync(pdfFile)) throw new Error('the browser made no PDF of ' + htmlFile);
+  };
+  const queue = jobs.slice();
+  await Promise.all([1, 2, 3, 4].map(async () => { while (queue.length) await one(queue.shift()); }));
+}
+
+// A test of a file's name, from a list of patterns: "lab* card9.md" ("card9" is card9.md too)
+const globs = list => {
+  const res = (list || '').split(/\s+/).filter(Boolean).map(g => new RegExp('^' + g.replace(/[.+^$()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$'));
+  return f => res.some(r => r.test(f) || r.test(f.replace(/\.md$/, '')));
+};
+const slugOf = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+// --split: each file book.txt's "#! split:" names, as a PDF of its own in the book's folder split/.  Its page
+// numbers start again at 1; its running heads are the book's
+async function split() {
+  if (!SET.split) { console.error('build.js: book.txt has no "#! split:" line'); process.exit(2); }
+  const only = process.argv.slice(2).filter(a => !a.startsWith('--')).slice(1);
+  const want = globs(SET.split), onePage = globs(SET['one-page']), chosen = only.length ? f => globs(only.join(' '))(f) || globs(only.join(' '))(f.replace(/-.*/, '')) : () => true;
+  book({});                                                    // (The sections, with no marks and no page numbers)
+  const dir = path.join(BOOKDIR, 'split'), work = fs.mkdtempSync(path.join(os.tmpdir(), SET.out + '-split-'));
+  fs.mkdirSync(dir, { recursive: true });
+  for (const old of fs.readdirSync(dir)) if (/\.pdf$/.test(old) && chosen(old.replace(/\.pdf$/, ''))) fs.rmSync(path.join(dir, old));
+  const head = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>' + md.esc(SET.title) + '</title>\n<base href="' +
+    'file:///' + DIR.replace(/\\/g, '/') + '/">\n<style>\n' + book.css +
+    '\n@page front { @bottom-center { content: none; } }\n</style></head><body class="book-' + (BOOK || 'manual') + ' split">\n';
+  const jobs = [];
+  book.info.forEach((s, i) => {
+    if (!want(s.file) || !chosen(s.file)) return;
+    const name = s.file.replace(/\.md$/, '') + '-' + slugOf(s.title).slice(0, 40).replace(/-$/, '') + '.pdf';
+    const html = path.join(work, name.replace(/\.pdf$/, '.html'));
+    fs.writeFileSync(html, head + book.sections[i] + '\n</body></html>\n');
+    jobs.push([html, path.join(dir, name), s.file]);
+  });
+  await printPdfs(jobs);
+  let bytes = 0, bad = 0;
+  for (const [, pdf, file] of jobs) {
+    const n = pageCount(pdf), size = fs.statSync(pdf).size;
+    bytes += size;
+    const over = onePage(file) && n !== 1;
+    if (over) bad++;
+    console.log(path.basename(pdf).padEnd(54), String(n).padStart(3), n === 1 ? 'page ' : 'pages', String(Math.round(size / 1024)).padStart(6), 'KB' + (over ? '   ** more than one page' : ''));
+  }
+  try { fs.rmSync(work, { recursive: true, force: true }); } catch (e) {}
+  console.log('wrote', jobs.length, jobs.length === 1 ? 'PDF in' : 'PDFs in', path.relative(process.cwd(), dir) + ',', Math.round(bytes / 1024), 'KB in all');
+  if (bad) { console.error('build.js: ' + bad + ' one-page file' + (bad > 1 ? 's are' : ' is') + ' longer than a page'); process.exit(1); }
+}
+
+// #! recto: from pass 1's pages, the sections that a page goes before (so that each starts on an odd page), and
+// each mark's page once those pages are in
+function rectoPages(pages) {
+  const info = book.info, fill = new Set(), moved = {};
+  const first = info.findIndex(s => s.kind === 'part' || s.kind === 'chapter' || s.kind === 'appendix');
+  let offset = 0;
+  const shift = info.map((s, i) => {
+    const p = s.firstMark != null ? pages[s.firstMark] : null;
+    if (first >= 0 && i >= first && p && (p + offset) % 2 === 0) { fill.add(i); offset++; }
+    return offset;
+  });
+  for (const [m, p] of Object.entries(pages)) {
+    let k = -1;                                                // (The section the mark is in: the last to start before it)
+    info.forEach((s, i) => { if (s.firstMark != null && s.firstMark <= +m) k = i; });
+    moved[m] = p + (k >= 0 ? shift[k] : 0);
+  }
+  return { fill, pages: moved };
+}
+
 function main() {
   const htmlOnly = process.argv.includes('--html');
+  if (process.argv.includes('--split')) { split().catch(e => { console.error(e.message); process.exit(1); }); return; }
   // The guide's table of labs, and its lab notes' lessons, are made from the lab sheets: made again first
   if (BOOK === 'educator') { const c = require('./tools/labtable.js').update(false); if (c.length) console.log('labtable: wrote', c.join(', ')); }
   if (htmlOnly) { fs.writeFileSync(OUT_HTML, book({})); console.log('wrote', path.relative(process.cwd(), OUT_HTML)); return; }
@@ -289,11 +401,13 @@ function main() {
   const tmp = path.join(os.tmpdir(), SET.out + '-pass1.pdf');
   fs.writeFileSync(OUT_HTML, book(null));
   printPdf(OUT_HTML, tmp);
-  const pages = markPages(tmp);
+  let pages = markPages(tmp), fill = new Set();
+  // (Each file on an odd page, if book.txt asks: the pages that go before some, and where everything moves to)
+  if (SET.recto === 'yes' && pages) ({ fill, pages } = rectoPages(pages));
   // Pass 2: the numbers in, the marks out
-  fs.writeFileSync(OUT_HTML, book(pages || {}));
+  fs.writeFileSync(OUT_HTML, book(pages || {}, { fill }));
   printPdf(OUT_HTML, OUT_PDF);
-  const n = (fs.readFileSync(OUT_PDF, 'latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+  const n = pageCount(OUT_PDF);
   console.log('wrote', path.relative(process.cwd(), OUT_PDF) + ',', n, 'pages' + (pages ? '' : ' (no pdftotext: the contents have no page numbers)'));
 }
 

@@ -3,6 +3,8 @@
 #! running: COURSE GUIDE
 #! out: hydra-16-course-guide
 #! index: no
+#! split: print*
+#! one-page: print1* print2* print3* print4* print5* print6*
 00-about.md
 part1.md
 t01-teaches.md
@@ -25,3 +27,11 @@ t15-projects.md
 t16-quiz.md
 t17-shape-f.md
 t18-kit.md
+part4.md
+print0-pages.md
+print1-plan.md
+print2-letter.md
+print3-consent.md
+print4-materials.md
+print5-cover.md
+print6-catch-up.md

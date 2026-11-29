@@ -81,6 +81,19 @@ main:       lda #'A'
             rts                 ; the end
 ```
 
-`as name.s` assembles it; `./name` runs it; `as -l` writes a labels file too; `dis name` takes it apart; `db ./name`
-runs it an instruction at a time (`s` step, `n` next, `c` continue, `b` breakpoint, `r` registers, `m` memory,
-`q` quit).
+### The tools (Chapters 27 to 29)
+
+| Typed | What it does |
+|---|---|
+| `as name.s`, then `./name` | Assemble the program, then run it |
+| `as -l name.s` | The same, and write a labels file, `name.lbl` |
+| `as -b name.s` | Write only the bytes, with no program header, for HyForth's `sys` (section 27.21) |
+| `dis name`, `dis -l name.lbl name` | Take a program apart; the same, with its labels' names |
+| `db ./name` | Run it in the debugger, an instruction at a time, at the `db>` prompt |
+
+| At `db>` | What it does | At `db>` | What it does |
+|---|---|---|---|
+| `r` | The registers, and the next instruction | `b` *addr*, `x` *addr* | Set a breakpoint; clear it (`x` alone clears them all) |
+| `s`, `n` | Step one instruction; the same, but a `jsr` is one step | `d` *addr n* | Disassemble *n* instructions from *addr* |
+| `c` | Continue, to a breakpoint or the end | `m` *addr*, `w` *addr byte* | Show memory; write a byte, in hex |
+| `u` *addr* | Step until the program reaches *addr* | `l` *file*, `q` | Load a labels file; quit |

@@ -1,0 +1,42 @@
+# The Pages to Copy
+
+Here is every page in the two books that's meant to be copied, and how to print one on its own.
+
+| Page | Who it's for | Where | When |
+|---|---|---|---|
+| **A Course Plan** | You | This part | Before the course, with Topic 2's plan for your shape |
+| **A Letter Home** | Families | This part | Two weeks before the course |
+| **Permission to Solder** | Families | This part | Before anyone solders (Topic 4) |
+| **Materials and Bookings** | You, and whoever orders and books | This part | A term ahead |
+| **A Lesson for a Cover Teacher** | The teacher who stands in for you | This part | Kept ready, in case you're away |
+| **Catching Up** | A student who missed lessons | This part | When they come back |
+| Each shape's plan | You | Topic 2: a page or two for each shape | While you plan |
+| The rules, for the wall | The bench | Topic 4 | Before the first session at the bench |
+| The markbook | You | Topic 7, with the rest of the assessment | From the first lesson |
+| The exit-ticket page | Students | Topic 7 | At the end of a lesson |
+| The build log, Units 1 to 5 | Builders: one copy for each board | The Companion's Part One | As the build starts |
+| The lab sheets, Labs 1 to 26 | Each student | The Companion's Part Two | The lesson before each lab |
+| The projects, Projects 1 to 10 | Each student | The Companion's Part Three. Project 10 is a blank sheet for a project of the student's own | When a project starts |
+| The reference cards, Cards 1 to 9 | Each student, to keep | The Companion's Part Four | With the first lab that needs each one |
+| What I Know Now | Each student | The Companion's Part Five | In the first lesson, and again at the showcase |
+| The Logbook, the Skills Passport | Each student | The Companion's Part Five | At the start, and kept all course |
+
+## Printing one piece
+
+**From the books.** Every unit, lab, project and card in the Companion starts on a right-hand page. So a
+double-sided copy of the whole Companion comes apart into whole sheets, one piece to a bundle. Where a piece would
+end on a right-hand page, the back of its last sheet is a page for notes. Each page in this part is one page.
+
+**As a file of its own.** The build can make a PDF of each piece, with its pages numbered from 1:
+
+```text
+node manual/build.js companion --split
+node manual/build.js educator --split
+```
+
+The first writes a PDF for each unit, lab, project, card and record page of the Companion, into
+`manual/companion/split`. The second writes one for each page of this part, into `manual/educator/split`. Names
+after `--split` choose some of them: `node manual/build.js companion --split lab05 card2`.
+
+**How much paper.** A lab sheet is three or four pages, so two sheets of paper printed on both sides. A project is
+three to five pages, and a card is one sheet. The whole Companion is about 210 pages, or 105 sheets.

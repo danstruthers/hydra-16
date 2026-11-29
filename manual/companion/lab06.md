@@ -121,6 +121,8 @@ for(d in /rom /ram /sd/0) {
 
 <div class="write"></div>
 
+<div class="keep">
+
 ### Check yourself
 
 | ☐ | I can | Step |
@@ -136,3 +138,5 @@ for(d in /rom /ram /sd/0) {
 > **CHALLENGE:** ★ Write a script `countdown` that counts down from the number it's given to 1, and then prints
 > "Lift off!". You'll need `while`, and `calc` to take 1 away: `` i=`{calc $i - 1} ``. Then make it wait a second
 > between numbers.
+
+</div>

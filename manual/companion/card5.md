@@ -55,11 +55,14 @@ with `hylang file.hl`.
 
 | Functions | What they give |
 |---|---|
-| `(len l)`, `(fst l)`, `(last l)`, `(nth 2 l)` | How many; the first; the last; item 2, counting from 0 |
+| `(len l)`, `(fst l)`, `(snd l)`, `(thd l)`, `(last l)` | How many; the first item; the second; the third; the last |
+| `(nth 2 l)` | Item 2, counting from 0 |
 | `(head l)`, `(tail l)`, `(cons x l)`, `(join l m)` | A list of the first; the rest; *x* in front; two joined |
 | `(range 5)`, `(range 1 11)` | `{0 1 2 3 4}`; `{1 2 ... 10}` |
 | `(map f l)`, `(filter f l)` | *f* of every item; the items *f* is true of |
+| `(any? f l)`, `(all? f l)` | Is *f* true of any item? Of every one? |
 | `(sum l)`, `(sort l)`, `(reverse l)`, `(elem? x l)` | |
+| `(eval {+ 1 2})` | Run a list as code: 3 |
 
 ### Strings, hashes, printing
 
@@ -74,6 +77,27 @@ with `hylang file.hl`.
 | `(h :name)`, `(hash-put h {:legs 3})`, `(hash-keys h)` | Look up; change; the names |
 | `(print a b)`, `(write a b)` | Print with a new line; without |
 | `(read-line)` | A line typed at the keyboard, as a string |
+
+### Characters (section 21.11)
+
+| Functions | What they give |
+|---|---|
+| `(str-chars s)` | A list of the string's characters |
+| `(char-code \A)`, `(code-char 66)` | A character's code, 65; the character for a code, `\B` |
+| `(alpha? c)` `(digit? c)` `(upper? c)` `(lower? c)` | Is it a letter? A digit? A capital? A small letter? |
+| `(str-lower s)` | The string in small letters |
+
+### Files, programs, and the rest
+
+| Written | What it does |
+|---|---|
+| `args` | In a program run from a file: a list of the file's name and its arguments |
+| `(load "f.hl")` | Run a file's expressions, so that its functions are yours to try |
+| `(read-file p)`, `(read-lines p)` | A whole file, as a string; its lines, as a list |
+| `(write-file p x)`, `(append-file p x)` | Write a file (made, or emptied first); add to its end |
+| `(sh "ls /rom")`, `(sh-out "date")` | Run a command line with rc; the same, giving what it printed |
+
+Chapter 22 has the rest of the Hydra: the time, the screen, sound and drawing.
 
 ### When it goes wrong (section 21.13)
 
