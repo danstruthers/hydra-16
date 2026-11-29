@@ -1,7 +1,7 @@
 # Lab 9. A Command Hunt
 
 > **THIS LAB:** One lesson, after Lab 5. Manual: Chapter 11. You need a Hydra, and the manual open at Chapter 11. This
-> lab is a hunt: the manual has the answers, and the Hydra will tell you whether you read it right.
+> lab is a hunt. The manual has the answers, and the Hydra will tell you whether you read them right.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -13,11 +13,12 @@
 >
 > **Words to know:** A **usage line** shows how to type a command, and which parts you can leave out. A **hex
 > dump** shows a file's bytes as hex numbers. **Standard input** is what a program reads when you don't give it a
-> file: the keyboard, or a pipe.
+> file. It's the keyboard, or a pipe.
 
 ### Do
 
-1. Each job in the table has a command of its own, one of the Hydra's programs. First, guess each command's name.
+1. Each job in the table has a command of its own, which is one of the Hydra's programs. First, guess each
+   command's name.
    Then find the real one in Chapter 11, and write it down.
 
 | The job | My guess | The command |
@@ -44,7 +45,7 @@
 | What its first three lines are | | |
 | What its last line is | | |
 | How many lines have the word `PRINT` in them | | |
-| On which lines the word `window` appears (the line numbers) | | |
+| The numbers of the lines where the word `window` appears | | |
 
 3. Make a small file to play with:
 
@@ -65,7 +66,7 @@
 | How many bytes the file has | | |
 | The file's bytes, in hex | | |
 
-4. ✎ From the hex dump: what's the code for the letter `p`? What byte ends each line?
+4. ✎ Look at the hex dump. What's the code for the letter `p`? What byte ends each line?
 
 <div class="write"></div>
 
@@ -77,7 +78,7 @@
 ### Questions
 
 1. ✎ `ls` is a program in `/bin`, but `cd` isn't a program at all. What is it, and why can't it be a program?
-   (The end of Chapter 11, and section 8.14.)
+   The end of Chapter 11, and section 8.14, explain it.
 
 <div class="write l2"></div>
 
@@ -109,5 +110,5 @@
 | ☐ | read a usage line | 5 |
 
 > **CHALLENGE:** ★ Which letter do the most programs in `/rom/bin` start with? Work it out with the Hydra, not
-> by counting on your fingers. (Patterns from Lab 5 will help: `ls /rom/bin/s* | wc -l`. Can a `for` loop from
-> Lab 6 try every letter for you? To join a variable to a `*`, rc needs a `^` between them: `$l^*`.)
+> by counting on your fingers. Patterns from Lab 5 will help: `ls /rom/bin/s* | wc -l`. Can a `for` loop from
+> Lab 6 try every letter for you? To join a variable to a `*`, rc needs a `^` between them: `$l^*`.

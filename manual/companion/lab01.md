@@ -10,12 +10,12 @@
 > * find the Hydra's main parts, and say what each one does;
 > * write a number in decimal, binary and hex, and turn one into another.
 >
-> **Words to know:** A **bit** is a single 0 or 1. A **byte** is eight bits. **Hex** (hexadecimal) counts in
-> sixteens, with the digits 0 to 9 and then A to F. A `$` in front of a number means it's written in hex.
+> **Words to know:** A **bit** is a single 0 or 1. A **byte** is eight bits. **Hex**, short for hexadecimal, counts
+> in sixteens, with the digits 0 to 9 and then A to F. A `$` in front of a number means it's written in hex.
 
 ### Do
 
-1. Find each of these on Figure 1-1, or on the board. Write its reference (like U1) and, in a few words, its job.
+1. Find each of these on Figure 1-1, or on the board. Write its reference, like U1, and its job in a few words.
 
 | Part | Reference | Its job |
 |---|---|---|
@@ -44,7 +44,7 @@
 3. Now let the Hydra check your work. `calc` can write a number in any base. `-b b` asks it for binary, and `-b x`
    for hex. A number that starts with `#x` is read as hex, and one that starts with `#b` as binary.
 
-   First, guess: use your table to write what each line will print. Then type it, and correct your table if it
+   First, guess. Use your table to write what each line will print. Then type it, and correct your table if it
    was wrong.
 
 | I typed | My guess | The Hydra said |
@@ -93,5 +93,5 @@
 | ☐ | read a number with a `$` in front of it | 2 |
 | ☐ | check a conversion with `calc`, and use `#x` and `#b` | 3 |
 
-> **CHALLENGE:** ★ Write the year you were born in binary and in hex. Then: the Hydra's highest address is $FFFF.
-> What is that in decimal? What would the highest address be if addresses had five hex digits?
+> **CHALLENGE:** ★ Write the year you were born in binary and in hex. Then try this. The Hydra's highest address is
+> $FFFF. What is that in decimal? What would the highest address be if addresses had five hex digits?

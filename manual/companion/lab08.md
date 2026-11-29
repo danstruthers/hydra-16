@@ -13,8 +13,8 @@
 > * explain why a program goes on running in a window you can't see.
 >
 > **Words to know:** A **window** is a screen of its own, with its own shell. A window's **group** is the windows
-> that are shown together. The **chrome** is the extra lines that the console can show around the windows: a bar,
-> and a heading for each window.
+> that are shown together. The **chrome** is the extra lines that the console can show around the windows. It's a
+> bar, and a heading for each window.
 
 ### Do
 
@@ -22,8 +22,8 @@
 
 <div class="write"></div>
 
-2. Press <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>C</kbd>. ✎ What happened? Which window are you in now? (<kbd>CTRL</kbd>-<kbd>]</kbd>
-   <kbd>W</kbd> lists the windows; <kbd>Q</kbd> puts the list away.)
+2. Press <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>C</kbd>. ✎ What happened? Which window are you in now? <kbd>CTRL</kbd>-<kbd>]</kbd>
+   <kbd>W</kbd> lists the windows, and <kbd>Q</kbd> puts the list away.
 
 <div class="write l2"></div>
 
@@ -36,7 +36,7 @@
 | <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>W</kbd> | |
 | <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>N</kbd> | |
 
-4. In window 0, start something slow: `sleep 30`. ✎ First, guess: will `sleep` go on running while you're in
+4. In window 0, start something slow: `sleep 30`. ✎ First, guess. Will `sleep` go on running while you're in
    another window? Then go to the other window and type `ps`. Is `sleep` still running? What does that tell you
    about windows and tasks?
 
@@ -65,8 +65,8 @@
 /> cat /dev/label; echo
 ```
 
-   The serial terminal starts with its chrome off: no bar, and no headings (section 10.7). Turn it on, and look
-   again:
+   The serial terminal starts with its chrome off, so there's no bar and there are no headings (section 10.7). Turn
+   it on, and look again:
 
 ```text
 /> echo chrome serial on >/dev/wctl
@@ -76,7 +76,7 @@
 
 <div class="write"></div>
 
-8. Close the extra windows: type `bye` in each one's shell (or press <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>X</kbd>).
+8. Close the extra windows. Type `bye` in the shell of each one, or press <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>X</kbd>.
    ✎ What happens if you type `bye` in window 0?
 
 <div class="write"></div>
@@ -114,6 +114,6 @@
 | ☐ | give a window a name, and turn on the chrome to see it | 7 |
 | ☐ | close a window | 8 |
 
-> **CHALLENGE:** ★ Set up a "workbench": `edit` in one window and a shell in another, side by side. Write a
-> three-line rc script in the first, save it (without leaving the editor), and run it in the second. Change it,
+> **CHALLENGE:** ★ Set up a "workbench", with `edit` in one window and a shell in another, side by side. Write a
+> three-line rc script in the first, save it without leaving the editor, and run it in the second. Change it,
 > save it, run it again. How many keys does one round trip take?

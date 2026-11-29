@@ -47,7 +47,7 @@
 
 <div class="write l2"></div>
 
-> **END OF LESSON ONE:** That's the first half of this lab. Before you go, answer question 4, in the Questions below.
+> **END OF LESSON ONE:** That's the first half of this lab. Before you go, answer question 4 in the Questions below.
 > Nothing needs saving yet. In the second lesson, start at step 5.
 
 5. Start each program, look at its prompt, and leave it again.
@@ -64,7 +64,7 @@
 
 <div class="write"></div>
 
-7. Show your file with `cat`. Then keep it: make a directory for your work, and copy the file there.
+7. Show your file with `cat`. Then keep it. Make a directory for your work, and copy the file there.
 
 ```text
 /> mkdir /sd/0/work
@@ -90,7 +90,8 @@
 
 <div class="write l2"></div>
 
-2. ✎ `echo one >/ram/f` and then `echo two >/ram/f`. What's in the file? What if the second had been `>>`?
+2. ✎ You type `echo one >/ram/f`, and then `echo two >/ram/f`. What's in the file? What if the second line had used
+   `>>`?
 
 <div class="write l2"></div>
 

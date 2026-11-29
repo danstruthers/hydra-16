@@ -1,7 +1,7 @@
 # Lab 5. Talking to the Shell
 
 > **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 8, sections 8.1 to 8.10. You
-> need a Hydra at its prompt. Type `rc` first: this lab is typed at rc's `%` prompt. (`exit` goes back.)
+> need a Hydra at its prompt. Type `rc` first, because this lab is typed at rc's `%` prompt. `exit` goes back.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -65,7 +65,7 @@
 
 <div class="write"></div>
 
-5. Every command ends with a **status**: empty for success, something else for failure.
+5. Every command ends with a **status**. It's empty for success, and something else for failure.
 
 ```text
 % ls /rom
@@ -80,8 +80,8 @@
 
 <div class="write l3"></div>
 
-6. A pattern stands for all the names that match it: `*` is anything, `?` any one character, and `[a-c]` any one of
-   those. ✎ What does each of these list?
+6. A pattern stands for all the names that match it. `*` matches anything, and `?` matches any one character.
+   `[a-c]` matches any one of the letters a to c. ✎ What does each of these list?
 
 | I typed | What it listed |
 |---|---|
@@ -104,7 +104,7 @@
 
 <div class="write l2"></div>
 
-4. ✎ When you type `ls`, how does the shell find the program? (Try `echo $path`, and `whatis ls`.)
+4. ✎ When you type `ls`, how does the shell find the program? Try `echo $path` and `whatis ls`.
 
 <div class="write l2"></div>
 
@@ -128,6 +128,7 @@
 | ☐ | test whether a command worked, and run another only if it did, or only if it didn't | 5 |
 | ☐ | use `*`, `?` and `[ ]` to name many files at once | 6 |
 
-> **CHALLENGE:** ★ In one line: list the names in `/rom/bin`, sort them backwards (`sort -r`), and show the first
-> three (`head -3`). What are they? Then, in another line: how many of the names have an `e` in them (`grep e`)?
-> A pipeline can join nine programs at most (section 8.7). Why nine? And how would you do a job that needs ten?
+> **CHALLENGE:** ★ Write one line that lists the names in `/rom/bin`, sorts them backwards with `sort -r`, and shows
+> the first three with `head -3`. What are they? Then write another line that counts the names with an `e` in them.
+> Use `grep e`. A pipeline can join nine programs at most (section 8.7). Why nine? And how would you do a job that
+> needs ten?

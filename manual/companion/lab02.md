@@ -39,16 +39,16 @@
 | **Copy text** | |
 | **Sound** | |
 
-4. An experiment: where does a file survive? Make one file on the RAM disk and one on the SD card:
+4. Try an experiment to find where a file survives. Make one file on the RAM disk and one on the SD card:
 
 ```text
 /> echo hello >/ram/a.txt
 /> echo hello >/sd/0/a.txt
 ```
 
-   First, guess: after each thing in the table, will each file be kept, or gone? Write your guesses. Then do each
-   thing, and look with `ls /ram` and `ls /sd/0`. Write **kept** or **gone**. After each one, make the files again
-   if they've gone.
+   First, guess. After each thing in the table, will each file be kept, or gone? Write your guesses. Then do each
+   thing, and look with `ls /ram` and `ls /sd/0`. Write "kept" or "gone". If a file has gone, make it again before
+   you try the next thing.
 
 | After | `/ram/a.txt`: my guess | `/ram/a.txt` | `/sd/0/a.txt`: my guess | `/sd/0/a.txt` |
 |---|---|---|---|---|
@@ -65,7 +65,7 @@
 
 <div class="write l2"></div>
 
-7. Keep a copy of your SD card. In **Setup…**, press **Save card**. Then press **Load…**, choose the file you just
+7. Now keep a copy of your SD card. In **Setup…**, press **Save card**. Then press **Load…**, choose the file you just
    saved, and press **Power cycle with these**. ✎ What was the file called? Is `/sd/0/a.txt` still there?
 
 <div class="write"></div>
@@ -76,7 +76,7 @@
 
 <div class="write l3"></div>
 
-2. ✎ From your experiment: where should you keep work that matters? Why?
+2. ✎ Think about your experiment. Where should you keep work that matters? Why?
 
 <div class="write l2"></div>
 
@@ -102,6 +102,6 @@
 | ☐ | change its hardware in Setup | 5, 6 |
 | ☐ | save my SD card to a file, and load it again | 7 |
 
-> **CHALLENGE:** ★ If you have the Hydra's files and Node.js (section 2.3), start the terminal emulator with
+> **CHALLENGE:** ★ You need the Hydra's files and Node.js for this (section 2.3). Start the terminal emulator with
 > `node reborn/sim/run.js -i`. Press <kbd>CTRL</kbd>-<kbd>A</kbd> and then <kbd>S</kbd>. What does it show? Then
-> <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>B</kbd>, type `r`, and then `c`. What were you looking at?
+> press <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>B</kbd>, type `r`, and then `c`. What were you looking at?

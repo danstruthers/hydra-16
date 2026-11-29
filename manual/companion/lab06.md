@@ -1,7 +1,7 @@
 # Lab 6. Scripts
 
 > **THIS LAB:** One lesson, and a second for the extra steps, after Lab 5. Manual: Chapter 8, sections 8.11 to 8.14, and
-> section 9.7. You need a Hydra. Type `rc` first: this lab is typed at rc's `%` prompt.
+> section 9.7. You need a Hydra. Type `rc` first, because this lab is typed at rc's `%` prompt.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -11,7 +11,7 @@
 > * keep commands in a function, or in a script that you can run again tomorrow.
 >
 > **Words to know:** A **loop** runs the same commands again and again. A **function** is a new command made of
-> others, kept until rc ends. A **script** is a file of commands.
+> others. rc keeps it until rc ends. A **script** is a file of commands.
 
 ### Do
 
@@ -34,12 +34,12 @@
 % if not echo you are not Ann
 ```
 
-   ✎ First, guess: which of the lines will print something? Write your guess. Then type them all. Which really
+   ✎ First, guess. Which of the lines will print something? Write your guess. Then type them all. Which really
    printed something?
 
 <div class="write l2"></div>
 
-3. A function is a new command, made of others. `$1` is its first argument, and `$*` all of them.
+3. A function is a new command, made of others. `$1` is its first argument, and `$*` is all of them.
 
 ```text
 % fn greet { echo Hello, $1! }
@@ -77,7 +77,7 @@ for(d in /rom /ram /sd/0) {
 > The steps below are for a second lesson, if you have one. In it, type `rc` first, copy `tour` back, and start
 > at step 5.
 
-5. Make your script a command of its own, by copying it into `/bin`. Then run it by its name, from anywhere:
+5. Copy your script into `/bin`, to make it a command of its own. Then run it by its name, from anywhere:
 
 ```text
 % cp /ram/tour /bin/tour
@@ -94,7 +94,7 @@ for(d in /rom /ram /sd/0) {
 <div class="write"></div>
 
 6. Scripts take arguments too. Change `tour` so that it tours the directories you name, and all three if you name
-   none. (`$#*` is the number of arguments, and `$*` is the list of them.) ✎ Write your new script here.
+   none. `$#*` is the number of arguments, and `$*` is the list of them. ✎ Write your new script here.
 
 <div class="write l6"></div>
 
@@ -113,7 +113,7 @@ for(d in /rom /ram /sd/0) {
 
 <div class="write l2"></div>
 
-4. ✎ What does `while(! ~ $i 0)` mean, word by word? (Section 8.11.)
+4. ✎ What does `while(! ~ $i 0)` mean, word by word? Section 8.11 explains it.
 
 <div class="write l2"></div>
 
@@ -136,7 +136,7 @@ for(d in /rom /ram /sd/0) {
 | ☐ | give a script arguments, with `$*` and `$#*` | 6 |
 
 > **CHALLENGE:** ★ Write a script `countdown` that counts down from the number it's given to 1, and then prints
-> "Lift off!". You'll need `while`, and `calc` to take 1 away: `` i=`{calc $i - 1} ``. Then make it wait a second
+> "Lift off!". You'll need `while`. To take 1 away, use `calc`: `` i=`{calc $i - 1} ``. Then make it wait a second
 > between numbers.
 
 </div>

@@ -10,8 +10,8 @@
 > * read a device through its file;
 > * make a directory appear in a second place, and take it away again.
 >
-> **Words to know:** The **tree** is the Hydra's one set of names, for every disk and device, with `/` at the top.
-> A **path** is the way to a file, from directory to directory: `/rom/lib/forth`. `..` means the directory above
+> **Words to know:** The **tree** is the Hydra's one set of names for every disk and device, with `/` at the top.
+> A **path** is the way to a file, from directory to directory, like `/rom/lib/forth`. `..` means the directory above
 > the one you're in.
 
 ### Do
@@ -49,7 +49,7 @@
 |---|---|
 | `cat /dev/time` | |
 | `cat /dev/ticks` | |
-| `ls /dev` (how many names?) | |
+| `ls /dev`, and count the names | |
 
 6. `bind` makes one directory appear in another place. Try it, and undo it:
 
@@ -84,13 +84,13 @@
 
 <div class="write l2"></div>
 
-4. ✎ `/bin` is a **union**: several directories seen as one. Name two of them. If two of them have a program with
+4. ✎ `/bin` is a **union**, which means several directories seen as one. Name two of them. If two of them have a program with
    the same name, which one runs?
 
 <div class="write l2"></div>
 
 5. ✎ Each task has a **namespace** of its own. You typed `bind` at one prompt. Would a program in another window
-   see `/mnt` change? (Section 9.5 has the experiment.)
+   see `/mnt` change? Section 9.5 has the experiment.
 
 <div class="write l2"></div>
 
@@ -110,6 +110,6 @@
 | ☐ | bind one directory onto another, and take it away again | 6 |
 | ☐ | find out with `ns` which directories make `/bin` | 7 |
 
-> **CHALLENGE:** ★ Make a directory `/ram/mybin`, put a script in it, and bind it *after* `/bin` with
+> **CHALLENGE:** ★ Make a directory `/ram/mybin`, and put a script in it. Then bind it *after* `/bin` with
 > `bind -a /ram/mybin /bin`. Can you now run the script by its name alone? Use `ns` to see your change, and
 > explain what `-a` did. What would `-b` have done?

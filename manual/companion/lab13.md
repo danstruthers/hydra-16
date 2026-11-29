@@ -11,8 +11,8 @@
 > * turn on a picture under the text, and draw lines, boxes and circles on it, in colours you choose;
 > * find a point on the screen from its two numbers.
 >
-> **Words to know:** A **bitmap** is a picture made of dots. A point's **coordinates** are its two numbers: *x*,
-> across, and *y*. The **pen** is the colour that the next shapes are drawn in.
+> **Words to know:** A **bitmap** is a picture made of dots. A point's **coordinates** are its two numbers, *x*
+> and *y*. *x* is how far across the point is. The **pen** is the colour that the next shapes are drawn in.
 
 ### Do
 
@@ -39,8 +39,8 @@
 /> echo line 40 30 280 190 >/dev/vid/draw
 ```
 
-   ✎ First, guess: the last line goes from (40, 30) to (280, 190). Will it start at the box's top left corner, or
-   its bottom left? Then type the lines.
+   ✎ First, guess. The last line goes from (40, 30) to (280, 190). Will it start at the box's top left corner, or
+   at its bottom left? Then type the lines.
 
 <div class="write"></div>
 
@@ -57,14 +57,14 @@
 > The steps below are for a second lesson, if you have one. In it, turn the bitmap on again if it's gone, with
 > `echo bitmap 320 8 >/dev/vid/ctl`, and start at step 5.
 
-5. ✎ Work out, on paper, the commands to draw a house: a square for the walls, a triangle of three lines for the
-   roof, a filled door (`bar`), and a round window (`disc`). Write them here, then type them in. Fix them until
-   it looks like a house.
+5. ✎ On paper, work out the commands to draw a house. It needs a square for the walls and a triangle of three
+   lines for the roof. Give it a filled door with `bar`, and a round window with `disc`. Write the commands here,
+   then type them in. Fix them until it looks like a house.
 
 <div class="write l8"></div>
 
-6. Typing `echo ... >/dev/vid/draw` every time is slow. Put your house's commands in a file, one to a line,
-   without the `echo`, and send the whole file at once:
+6. Typing `echo ... >/dev/vid/draw` every time is slow. Put the commands for your house in a file instead, one to
+   a line, without the `echo`. Then send the whole file at once:
 
 ```text
 /> edit /ram/house.txt
@@ -83,7 +83,7 @@
 
 <div class="write l2"></div>
 
-2. ✎ What's a pixel (a dot)? How many are there in a 320 by 240 bitmap?
+2. ✎ What's a pixel, or dot? How many are there in a 320 by 240 bitmap?
 
 <div class="write"></div>
 
