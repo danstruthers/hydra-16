@@ -134,6 +134,8 @@ first switch-on. Keep two more free for finding faults.
 | 13: faults | | | | |
 | 14: faults | | | | |
 
+<div class="keep">
+
 ## How your build is marked
 
 Your teacher marks your own part in the build on these five rows. The marks come from what they see at the bench,
@@ -149,3 +151,5 @@ and from this log. In each row, circle the box that you think fits you.
 
 If your group's board works the first time, there are no faults to find. Then that row is marked from the repairs
 on your practice board ("Practice first", above).
+
+</div>
