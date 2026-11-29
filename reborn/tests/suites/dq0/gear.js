@@ -1957,13 +1957,16 @@ module.exports = {
         const { CS_LOCKED, IS_SHUT_C1 } = Object.assign({ IS_SHUT_C1: 0x20 }, require('../../../games/dq0/hubgen.js').load().C);   // (items.h's)
         const st = T.of('lock the drawer').after, dk = st && st.items.find(i => i.name === 'desk');
         if (!dk || !(dk.fuel & CS_LOCKED) || !(dk.shut & IS_SHUT_C1)) f.push('the desk\'s drawer not closed and locked: ' + JSON.stringify(dk));
+        const ta = T.of('take all from the desk').after, dk2 = ta && ta.items.find(i => i.name === 'desk');   // (Left as found after the take, Ac5's)
+        if (!dk2 || !(dk2.fuel & CS_LOCKED) || !(dk2.shut & IS_SHUT_C1)) f.push('the desk\'s drawer not closed and locked again after the take: ' + JSON.stringify(dk2));
         inTurn(s, ['> open the drawer', 'The drawer is locked.', '> unlock the drawer', 'You unlock the drawer with its key.', '> open the drawer',
           'You open the drawer: it\'s empty.', '> put the chisel in the drawer', 'You put the chisel in the drawer.', '> look in the drawer', 'In the drawer lies a chisel.',
           '> close the drawer', 'You close the drawer.', '> lock the drawer', 'You lock the drawer with its key.', '> open the drawer', 'The drawer is locked.',
           '> look in the secret drawer', 'You see no secret drawer here.', '> search the desk', 'You find a secret drawer in the desk.',
           '> put the dagger in the secret drawer', 'You put the dagger in the secret drawer.', '> look in the secret drawer',
           'In the secret drawer lies a dagger.', '> search the desk', 'In the secret drawer you find a dagger.', '> open the drawer',
-          'The drawer is locked.', '> take all from the desk', 'You take a dagger from the desk.'], f, 'the words: ');
+          'The drawer is locked.', '> take all from the desk', 'You take a dagger and a chisel from the desk.'], f, 'the words: ');   // (The locked drawer's
+        //   chisel too: its key carried, unlocked and opened on the take's way, closed and locked again after, WORLD-MODEL.md's Ac5)
         return f;
       },
       sdcard: true

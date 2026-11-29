@@ -34,7 +34,7 @@ unsigned char __fastcall__ den_got (unsigned i, unsigned char tell);   /* (Part 
                                                 **   bd, its time and its carry, the character's rules) */
 void light_now (void);                          /* (Part serve's) */
 unsigned char __fastcall__ on_pc (unsigned i);  /* (Part things's) */
-unsigned __fastcall__ join (unsigned n);        /* (Part by_count's: a lot joined to one alike where it is) */
+void __fastcall__ mix_join (unsigned i, unsigned n);   /* (Part mints's: two piles of coins' mints) */
 
 #define FETCH_HANDS     200                     /* (Quarter pounds: the most a folk denizen fetches in its hands, 50 lb;
                                                 **   one without hands, in its mouth, 3 lb: HOUSE.md's fetching) */
@@ -154,10 +154,17 @@ void __fastcall__ s_den_fetch (const struct msg* q)
             told (FT_FEET, kind);
             return;
         }
-        if (I_ROB_KEPT (*q) == 1 && kind == KI_PENNIES) {   /* (Coins kept: joined to a pile of the character's alike where
-                                                **   they went, its purse's, the market's, 2026-11-02: things.c's one join,
-                                                **   a loop of its own before, one8's) */
-            join (n);
+        if (I_ROB_KEPT (*q) == 1 && kind == KI_PENNIES) {   /* (Coins kept: joined to a pile of the character's alike, the
+                                                **   market's, 2026-11-02) */
+            for (c = 0; (c = items (c, IN_ACTOR | IN_ITEM, 0)) != 0; ) {
+                if (c != n && item_at (c)->kind == kind && !(item_at (c)->flags & I_NAMED) && on_pc (c) &&
+                    (unsigned) item_at (c)->qty + item_at (n)->qty <= 250) {
+                    mix_join (c, n);
+                    item_at (c)->qty += item_at (n)->qty;
+                    item_at (n)->kind = 0;
+                    break;
+                }
+            }
         }
         equip_now ();                           /* (What's to hand now, and its load: the referee's) */
         light_now ();
