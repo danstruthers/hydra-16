@@ -13,36 +13,37 @@ made from the lab sheets' own boxes, so a sheet and this table always give the s
 
 <!-- generated: tools/labtable.js -->
 
-| Lab | Lessons | Reads | Needs | After labs |
-|---|---|---|---|---|
-| 1 Meet the Computer | 1 | Ch 1 | The manual's Figure 1-1 or a real board to look at, and a Hydra or an emulator for the last part |  |
-| 2 A Hydra on Your PC | 1 | 2.1, 2.2 | A PC with a web browser, and the emulator's page, `hydra-16.html` |  |
-| 3 First Steps | 2 | Ch 6 | A Hydra at its `/>` prompt | 2 |
-| 4 From Power to Prompt | 1 | 7.1-7.3, 7.5 (dip into 7.4 for the messages) | A Hydra at its prompt | 3 |
-| 5 Talking to the Shell | 2 | 8.1-8.10 | A Hydra at its prompt | 3 |
-| 6 Scripts | 2 | 8.11-8.14, 9.7 | A Hydra | 5 |
-| 7 The Tree of Files | 1 | Ch 9 | A Hydra at its `/>` prompt | 3 |
-| 8 Windows | 1 | 10.1-10.4, 10.7, 10.8 | A Hydra, on a terminal at least 80 columns wide | 3 |
-| 9 A Command Hunt | 1 | Ch 11 | A Hydra, and the manual open at Chapter 11 | 5 |
-| 10 Devices Are Files | 1 | Ch 12; 13.4, 13.6, 13.7 | A Hydra at its `/>` prompt | 7 |
-| 11 Disks | 1 | Ch 14 | A Hydra with an SD card (the emulator has one) | 7 |
-| 12 Sound | 2 | 15.1, 15.2, 15.4, 15.6, 15.7 | A Hydra with headphones or a speaker | 3 |
-| 13 Pictures | 2 | 16.1-16.4 | A Hydra with a Vera X | 3 |
-| 14 Pins, and the System's Own Files | 2 | 17.1, 17.2, 17.5, 17.7, 17.8 | A real Hydra, an LED, a 2.2K resistor and three wires for Part A | 10 |
-| 15 Numbers and Bases | 1 | 18.1-18.4, 18.7 | A Hydra | 1 and 3 |
-| 16 HyForth: The Stack | 2 | 19.1-19.6 | A Hydra at its `/>` prompt | 3 |
-| 17 HyForth: Decisions, Loops and Programs | 2 | 19.7-19.17 | A Hydra | 16 |
-| 18 hylang: Expressions and Functions | 2 | 21.1-21.5 | A Hydra | 3 |
-| 19 hylang: Lists, Decisions and Programs | 2 | 21.6-21.16 | A Hydra | 18 |
-| 20 HyBASIC: First Programs | 2 | 23.1-23.8 | A Hydra | 3 |
-| 21 HyBASIC: Bigger Programs | 2 | 23.8-23.14 | A Hydra | 20 |
-| 22 Your Language Meets the Hydra | 2 | Ch 20, 22 or 24 | A Hydra with sound, and a Vera X for the last step | 12, and 17, 19 or 21 for your language |
-| 23 Three Languages | 2 | Ch 25 | A Hydra, and the Learning chapter of at least one language behind you | 17, 19 or 21 |
-| 24 The 65C02, on Paper | 2 | Ch 26 | A pencil, the manual, and Appendix D | 1 and 15 |
-| 25 Your First Machine Code | 2 | 27.1-27.9, 27.18 | A Hydra | 24 |
-| 26 Taking Programs Apart | 2 | 28.1-28.3; 29.1-29.7 | A Hydra, and `stars.s` from Lab 25, in `/ram` | 25 |
+| Lab | Core | With extras | Reads | Needs | After labs |
+|---|---|---|---|---|---|
+| 1 Meet the Computer | 1 | 1 | Ch 1 | The manual's Figure 1-1 or a real board to look at, and a Hydra or an emulator for the last part |  |
+| 2 A Hydra on Your PC | 1 | 1 | 2.1, 2.2 | A PC with a web browser, and the emulator's page, `hydra-16.html` |  |
+| 3 First Steps | 1 | 2 | Ch 6 | A Hydra at its `/>` prompt | 2 |
+| 4 From Power to Prompt | 1 | 1 | 7.1-7.3, 7.5 (dip into 7.4 for the messages) | A Hydra at its prompt | 3 |
+| 5 Talking to the Shell | 1 | 2 | 8.1-8.10 | A Hydra at its prompt | 3 |
+| 6 Scripts | 1 | 2 | 8.11-8.14, 9.7 | A Hydra | 5 |
+| 7 The Tree of Files | 1 | 1 | Ch 9 | A Hydra at its `/>` prompt | 3 |
+| 8 Windows | 1 | 1 | 10.1-10.4, 10.7, 10.8 | A Hydra, on a terminal at least 80 columns wide | 3 |
+| 9 A Command Hunt | 1 | 1 | Ch 11 | A Hydra, and the manual open at Chapter 11 | 5 |
+| 10 Devices Are Files | 1 | 1 | Ch 12; 13.4, 13.6, 13.7 | A Hydra at its `/>` prompt | 7 |
+| 11 Disks | 1 | 1 | Ch 14 | A Hydra with an SD card (the emulator has one) | 7 |
+| 12 Sound | 1 | 2 | 15.1, 15.2, 15.4, 15.6, 15.7 | A Hydra with headphones or a speaker | 3 |
+| 13 Pictures | 1 | 2 | 16.1-16.4 | A Hydra with a Vera X | 3 |
+| 14 Pins, and the System's Own Files | 1 | 2 | 17.1, 17.2, 17.5, 17.7, 17.8 | A real Hydra, an LED, a 2.2K resistor and three wires for Part A | 10 |
+| 15 Numbers and Bases | 1 | 1 | 18.1-18.4, 18.7 | A Hydra | 1 and 3 |
+| 16 HyForth: The Stack | 1 | 2 | 19.1-19.6 | A Hydra at its `/>` prompt | 3 |
+| 17 HyForth: Decisions, Loops and Programs | 1 | 2 | 19.7-19.17 | A Hydra | 16 |
+| 18 hylang: Expressions and Functions | 1 | 2 | 21.1-21.5 | A Hydra | 3 |
+| 19 hylang: Lists, Decisions and Programs | 1 | 2 | 21.6-21.16 | A Hydra | 18 |
+| 20 HyBASIC: First Programs | 1 | 2 | 23.1-23.8 | A Hydra | 3 |
+| 21 HyBASIC: Bigger Programs | 1 | 2 | 23.8-23.14 | A Hydra | 20 |
+| 22 Your Language Meets the Hydra | 1 | 2 | Ch 20, 22 or 24 | A Hydra, with sound and a Vera X for the extra steps | 12, and 17, 19 or 21 for your language |
+| 23 Three Languages | 1 | 2 | Ch 25 | A Hydra, and the Learning chapter of at least one language behind you | 17, 19 or 21 |
+| 24 The 65C02, on Paper | 1 | 2 | Ch 26 | A pencil, the manual, and Appendix D | 1 and 15 |
+| 25 Your First Machine Code | 1 | 2 | 27.1-27.9, 27.18 | A Hydra | 24 |
+| 26 Taking Programs Apart | 1 | 2 | 28.1-28.3; 29.1-29.7 | A Hydra, and `stars.s` from Lab 25 | 25 |
+| **Total** | **26** | **43** | | | |
 
-The labs come to 43 lessons: 9 labs of one lesson, and 17 of two.
+Every lab's core is one lesson, so the cores come to 26 lessons. Of the 26 labs, 17 have extra steps, for a second lesson where a course has time. With all of them, the labs come to 43 lessons.
 
 <!-- end generated: tools/labtable.js -->
 
