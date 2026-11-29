@@ -93,13 +93,13 @@ extra *before* you start.
 
 | ☐ | Group | The kit should have | I counted | Counted by |
 |---|---|---|---|---|
-| ☐ | Surface-mount RAM chips (may be on the board already) | 4 | | |
+| ☐ | Surface-mount RAM chips, which may be on the board already | 4 | | |
 | ☐ | Resistors | 23 | | |
 | ☐ | Resistor networks | 4 | | |
 | ☐ | Ceramic capacitors | 78 | | |
 | ☐ | Electrolytic capacitors | 13 | | |
 | ☐ | Chip sockets, of all sizes | 64 | | |
-| ☐ | Chips for the sockets (five ROM sockets stay empty) | 59 | | |
+| ☐ | Chips for the sockets. Five ROM sockets stay empty. | 59 | | |
 | ☐ | The crystal and the reset chip | 2 | | |
 | ☐ | Pin headers and pin sockets | 19 | | |
 | ☐ | Connectors: serial, audio, power and six slots | 9 | | |
