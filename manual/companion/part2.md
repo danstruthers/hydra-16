@@ -1,6 +1,6 @@
 # Part Two. Lab Sheets
 
-Twenty-six labs. Each lab's core takes one lesson of about 50 minutes. Many labs have extra steps after the core,
+Twenty-six labs. Each lab's core takes one lesson of about 50 minutes, except Lab 3's, which takes two. Many labs have extra steps after the core,
 for a second lesson if your class has one. A box marked **Extra steps** shows where the core ends, and questions
 that need the extra steps are marked **Extra**. Every lab goes with a chapter of the manual. Read the chapter, or
 the sections the lab names, first. Then do the lab at a Hydra or an emulator.

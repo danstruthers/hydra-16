@@ -83,7 +83,8 @@ The I/O ports are the chips that do the Hydra's input and output:
 
 The Hydra can run sixteen programs at once. Each program runs in a **task**, and each task has its own 32K of
 memory at $0000-$7FFF, chosen by the T register. Each task has its own zero page, its own stack, its own bank
-registers and its own program. A program in one task can't see or spoil the memory of another. It's almost like
+registers and its own program. No ordinary address in one task reaches another task's memory, so a program can't
+spoil another's by accident. It's almost like
 having sixteen small computers, sharing one processor.
 
 But the processor can only do one thing at a time, so the tasks take turns. Two hundred times a second, a timer

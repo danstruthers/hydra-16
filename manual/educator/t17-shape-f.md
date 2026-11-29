@@ -74,8 +74,8 @@ write can do anything. The build checks that HydraOS's own programs never write 
 program a student assembles. The design notes in the repository, `docs/design/reimplementation-from-scratch.md`,
 say so, and suggest a protection bit for a later Hydra.
 
-> **NOTE:** Topic 16's Set 1, question 10, answers that "only the kernel changes" T. That's true of HydraOS's own
-> programs, and enough from a school student. Expect this fuller answer from a university one.
+> **NOTE:** Topic 16's Set 1, question 10, answers that the kernel changes T at each switch, and HydraOS's own
+> programs never write it. That's enough from a school student. Expect this fuller answer from a university one.
 
 ## Session 3: the time slice, and the race
 

@@ -17,7 +17,9 @@
 
 <div class="write l2"></div>
 
-**With the power supply and a switch connected** (section 4.8), and switched on:
+**Connect the power supply and a switch now** (section 4.8): the supply to J11, and a switch to J10, pins 11 and 9.
+Tick those two rows of "The power, the switch, the reset button and the light", at the end of this unit, as you
+connect them. Then switch on:
 
 | ☐ | Red probe on | Should read | What I measured |
 |---|---|---|---|

@@ -306,7 +306,8 @@ shared  1024 KB, 512 KB in segments (1), 512 KB free
 1. Through "windows": parts of the 64K that show a piece of a bigger memory, with a register choosing which
    piece. $8000 to $9FFF shows one 8K RAM bank at a time, and $A000 to $DFFF one 16K bank of ROM.
 2. A program that's running, with memory of its own. The T register chooses which task's 32K the processor sees,
-   so a task simply can't address another task's memory; and only the kernel changes T.
+   so no ordinary address in one task reaches another task's memory. The kernel changes T at each switch, and
+   HydraOS's own programs never write it.
 3. The processor reads the reset vector; the power-on self test; the drivers start; `init` starts; the shell
    starts.
 4. A program that looks after a device, so that other programs don't touch the chips themselves. `cons`: the
@@ -592,7 +593,7 @@ d-r--r--r-- fx        0 2000-01-01 00:00 songs
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14536 KB    HYDRA-16
+0     sdhc   16380 KB    14532 KB    HYDRA-16
 x     rom    735 KB      2 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
