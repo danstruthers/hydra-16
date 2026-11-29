@@ -1,7 +1,7 @@
 # Lab 10. Devices Are Files
 
 > **THIS LAB:** One lesson, after Lab 7. Manual: Chapter 12, and sections 13.4, 13.6 and 13.7. You need a Hydra at its
-> `/>` prompt. You'll type a few lines of HyForth exactly as they're printed: you don't need to know Forth yet.
+> `/>` prompt. You'll type a few lines of HyForth exactly as they're printed. You don't need to know Forth yet.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -17,8 +17,8 @@
 
 ### Do
 
-1. Type `ls /dev`. ✎ Pick four names, and say which device you think each belongs to. (The table in section 12.3
-   will tell you whether you're right.)
+1. Type `ls /dev`. ✎ Pick four names, and say which device you think each belongs to. The table in section 12.3
+   tells you whether you're right.
 
 <div class="write l3"></div>
 
@@ -37,7 +37,7 @@
 /> echo fly >/dev/gpio/ctl
 ```
 
-   ✎ First, guess: what will happen when you send the pins' driver a word it doesn't know? Then type the line.
+   ✎ First, guess. What will happen when you send the pins' driver a word it doesn't know? Then type the line.
    What did the Hydra say? Who said it: `echo`, or the driver?
 
 <div class="write l2"></div>
@@ -56,7 +56,7 @@
 
 <div class="write"></div>
 
-5. The screen is a device too, and it takes its commands *inside* the text sent to it, as escape sequences
+5. The screen is a device too. It takes its commands *inside* the text sent to it, as escape sequences
    (section 13.7). Type these three lines of HyForth, and then run them:
 
 ```text
@@ -67,7 +67,7 @@
 /> flag
 ```
 
-   ✎ What did `colours` print, and in which colours? What does `ESC [0m` do? (Try leaving it off the end.)
+   ✎ What did `colours` print, and in which colours? What does `ESC [0m` do? Try leaving it off the end.
 
 <div class="write l2"></div>
 
@@ -78,7 +78,7 @@
 | Clear the whole screen | |
 | Move the cursor to row 5, column 10 | |
 | Text in bright green | |
-| Text reversed (dark on light) | |
+| Reversed text, dark on light | |
 
 ### Questions
 
@@ -118,5 +118,5 @@
 | ☐ | change the screen's colours with an escape sequence | 5, 6 |
 
 > **CHALLENGE:** ★ Write a HyForth word `banner` that clears the screen, moves to the middle, and prints your name
-> in yellow on blue. Then make it flash (blinking, in section 13.7's table), and draw a box round your name with the
-> DEC Special Graphics' line-drawing characters (section 13.7, "Character sets").
+> in yellow on blue. Then make it flash, with the blinking from the table in section 13.7. Last, draw a box round
+> your name with the line-drawing characters of DEC Special Graphics, under "Character sets" in section 13.7.

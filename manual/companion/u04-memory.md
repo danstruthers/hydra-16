@@ -1,19 +1,19 @@
 # Unit 4. The Memory Card
 
-> **THIS STAGE:** Manual: section 4.7. The through-hole card: 13 parts and 240 joints, an evening's work. The
-> Hydra needs at least one memory card (section 1.7): it's where each task's extra memory is.
+> **THIS STAGE:** Manual: section 4.7. The through-hole card has 13 parts and 240 joints, which is an evening's work.
+> The Hydra needs at least one memory card, because that's where each task's extra memory is (section 1.7).
 
 ## The through-hole card
 
 | Fitted by | Checked by | Part | What it is | What to check |
 |---|---|---|---|---|
-| | | C1 to C5 | 100 nF ceramic capacitors (104) | Either way round |
-| | | U1 | 74F139 (or its 16-pin socket) | Its notch matches the outline |
-| | | IC1 to IC4 | Four 32-pin wide sockets | Their notches match the outlines |
-| | | J3 | Pin header, 2 rows of 15 | Long pins standing *up* |
-| | | J1 | Pin header, 1 row of 32 | Long pins pointing *down*: soldered with the card sitting on the main board |
-| | | J2 | Pin header, 1 row of 24 | The same |
-| | | The four HM628512 RAM chips | In IC1 to IC4 | Notches matching; no legs bent |
+| | | C1 to C5 | 100 nF ceramic capacitors, marked 104 | They go either way round. |
+| | | U1 | 74F139, or its 16-pin socket | Its notch matches the outline. |
+| | | IC1 to IC4 | Four 32-pin wide sockets | Their notches match the outlines. |
+| | | J3 | A pin header, 2 rows of 15 | The long pins stand *up*. |
+| | | J1 | A pin header, 1 row of 32 | The long pins point *down*. Solder it with the card sitting on the main board. |
+| | | J2 | A pin header, 1 row of 24 | The same |
+| | | The four HM628512 RAM chips | In IC1 to IC4 | The notches match, and no legs are bent. |
 
 ✎ J1 and J2 go in upside down. In your own words, how did you keep them straight while you soldered them?
 
@@ -23,7 +23,7 @@
 
 | ☐ | Check |
 |---|---|
-| ☐ | A jumper is on J3, across its two rows, in column 0 (pins 1 and 2): this is module 0. |
+| ☐ | A jumper is on J3, across its two rows, in column 0, which is pins 1 and 2. This makes it module 0. |
 | ☐ | If there's a second card or module, it has a *different* number. |
 
 ✎ The module numbers on your cards:

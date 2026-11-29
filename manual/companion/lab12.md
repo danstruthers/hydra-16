@@ -12,8 +12,8 @@
 > * play a tune written as text.
 >
 > **Words to know:** A **semitone** is the smallest step between two notes on a piano, from one key to the very
-> next. **MML** is a way of writing a tune as text: letters for the notes, and a few signs for how long and how
-> high they are.
+> next. **MML** is a way of writing a tune as text. It uses letters for the notes, and a few signs for how long
+> and how high they are.
 
 ### Do
 
@@ -39,8 +39,8 @@
 | The C an octave above middle C | | |
 | The C an octave below | | |
 
-3. Change the instrument: `patch 0 40` is a violin. ✎ Try five more patch numbers (section 15.4 lists them), and
-   write down which you tried and what you heard.
+3. Change the instrument. `patch 0 40` is a violin. ✎ Try five more patch numbers from the list in section 15.4.
+   Write down which you tried and what you heard.
 
 <div class="write l3"></div>
 
@@ -60,7 +60,7 @@
 > The steps below are for a second lesson, if you have one. In it, press **Sound** again in the web emulator, and
 > start at step 5.
 
-5. ✎ Write a tune of your own in MML: at least eight notes, with at least two different lengths and one rest.
+5. ✎ Write a tune of your own in MML. Give it at least eight notes, at least two different lengths and one rest.
    Play it, change it until you like it, and copy it here.
 
 <div class="write l2"></div>
@@ -120,6 +120,6 @@ B I40 o3 l2 c g | c g | c g | c g
 | ☐ | write a score for two channels, and play it | 6 |
 | ☐ | play a ZSM file, and stop it | 7 |
 
-> **CHALLENGE:** ★ Add a third line to the score for a drum (section 15.6: `x` plays a General MIDI drum, and
-> section 15.4 lists them). Then turn your score into a ZSM file with `play -o`, and play that. Which file is
+> **CHALLENGE:** ★ Add a third line to the score, for a drum. In MML, `x` plays a General MIDI drum (section 15.6),
+> and section 15.4 lists the drums. Then turn your score into a ZSM file with `play -o`, and play that. Which file is
 > bigger?

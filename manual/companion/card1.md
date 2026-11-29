@@ -7,7 +7,7 @@
 | <kbd>RETURN</kbd> | Send the line |
 | <kbd>BACKSPACE</kbd> | Rub out the letter before the cursor |
 | <kbd>←</kbd> <kbd>→</kbd> | Move along the line |
-| <kbd>HOME</kbd> or <kbd>CTRL</kbd>-<kbd>A</kbd>, <kbd>END</kbd> or <kbd>CTRL</kbd>-<kbd>E</kbd> | The start of the line; its end |
+| <kbd>HOME</kbd> or <kbd>CTRL</kbd>-<kbd>A</kbd>, <kbd>END</kbd> or <kbd>CTRL</kbd>-<kbd>E</kbd> | Go to the start of the line, or to its end |
 | <kbd>CTRL</kbd>-<kbd>U</kbd> | Rub out the whole line |
 | <kbd>↑</kbd> <kbd>↓</kbd> | Bring back the lines typed before |
 
@@ -16,17 +16,17 @@
 | Keys | What they do |
 |---|---|
 | <kbd>CTRL</kbd>-<kbd>C</kbd> | Stop the program that's running |
-| <kbd>CTRL</kbd>-<kbd>D</kbd> | At the start of a line: "that's the end of my typing" |
-| <kbd>CTRL</kbd>-<kbd>]</kbd> | The window key: then one of the keys below |
+| <kbd>CTRL</kbd>-<kbd>D</kbd> | At the start of a line, it says "that's the end of my typing" |
+| <kbd>CTRL</kbd>-<kbd>]</kbd> | The window key. Press one of the keys below after it |
 
 ### The window key, <kbd>CTRL</kbd>-<kbd>]</kbd>, and then (section 10.3)
 
 | Key | What it does | Key | What it does |
 |---|---|---|---|
-| <kbd>C</kbd> | A new group, with a shell | <kbd>W</kbd> | The list of windows |
-| <kbd>0</kbd> to <kbd>9</kbd> | Show that window | <kbd>?</kbd> | The window keys |
-| <kbd>TAB</kbd> | The group's next window | <kbd>N</kbd>, <kbd>P</kbd> | The next group; the one before |
-| An arrow | The window that way | <kbd>X</kbd> | Close the group shown |
+| <kbd>C</kbd> | Make a new group, with a shell | <kbd>W</kbd> | List the windows |
+| <kbd>0</kbd> to <kbd>9</kbd> | Show that window | <kbd>?</kbd> | List the window keys |
+| <kbd>TAB</kbd> | Go to the next window in the group | <kbd>N</kbd>, <kbd>P</kbd> | Show the next group, or the one before |
+| An arrow | Go to the window that way | <kbd>X</kbd> | Close the group you see |
 
 ### Where am I? (section 6.4)
 
@@ -54,10 +54,10 @@
 
 | Keys | What they do |
 |---|---|
-| <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>X</kbd> | The terminal emulator, and the PC tool: quit |
-| <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>R</kbd> | The terminal emulator: press reset |
-| <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>S</kbd> | The terminal emulator: show each task, and what it's doing |
-| <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>B</kbd> | The terminal emulator: stop the processor, and open the monitor |
-| <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>H</kbd> | The terminal emulator: list its keys |
+| <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>X</kbd> | Quit the terminal emulator, or the PC tool |
+| <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>R</kbd> | In the terminal emulator, press reset |
+| <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>S</kbd> | In the terminal emulator, show each task and what it's doing |
+| <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>B</kbd> | In the terminal emulator, stop the processor and open the monitor |
+| <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>H</kbd> | In the terminal emulator, list its keys |
 | <kbd>CTRL</kbd>-<kbd>A</kbd> twice | Send a real <kbd>CTRL</kbd>-<kbd>A</kbd> to the Hydra |
-| <kbd>CTRL</kbd>-<kbd>SHIFT</kbd>-<kbd>V</kbd> | The web emulator: paste |
+| <kbd>CTRL</kbd>-<kbd>SHIFT</kbd>-<kbd>V</kbd> | In the web emulator, paste |

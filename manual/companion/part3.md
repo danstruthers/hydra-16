@@ -1,7 +1,7 @@
 # Part Three. Projects
 
-A project is bigger than a lab: a program to type in and get going, and then to make your own. Projects 1 to 9
-each start with a listing that works. What you turn it into is up to you. Project 10 starts with an idea of your
+A project is bigger than a lab. It's a program to type in and get going, and then to make your own. Projects 1 to
+9 each start with a listing that works. What you turn it into is up to you. Project 10 starts with an idea of your
 own.
 
 Take a project when you've done the labs it names. Every project sheet has the same parts, in the same places:
@@ -9,7 +9,7 @@ Take a project when you've done the labs it names. Every project sheet has the s
 * **Your plan**, at the start, says what should work by the end of each lesson. Tick each row as you reach it.
 * **Make it yours** asks for at least four changes, and one of them should be your own idea.
 * **Show it**, near the end, has a list to check, a question about your hardest bug, and a line for the person who
-  saw it run. A project isn't done until someone else has seen it run.
+  saw it run. A project isn't done until someone else has seen it working.
 * **How it's marked** is on the last page. Read it before you start, so that you know what your teacher will look
   for.
 

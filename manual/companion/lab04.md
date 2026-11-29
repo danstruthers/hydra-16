@@ -12,7 +12,7 @@
 > * start a program in the background, find it, and stop it.
 >
 > **Words to know:** A **task** is a program that's running, with memory of its own. The **kernel** is the heart
-> of HydraOS: it gives each task its turn. A **driver** is a program that looks after a device.
+> of HydraOS. It gives each task its turn. A **driver** is a program that looks after a device.
 
 ### Do
 
@@ -26,7 +26,7 @@
 
 <div class="write l2"></div>
 
-2. ✎ First, guess: how many tasks is the Hydra running right now, while it waits at its prompt?
+2. ✎ First, guess. How many tasks is the Hydra running right now, while it waits at its prompt?
 
 <div class="write"></div>
 
@@ -46,11 +46,11 @@
 | | | | |
 
 3. ✎ `ps` was running when it made its list, but it isn't in your table. Why not? Which task was running it?
-   (Section 7.5 says.)
+   Section 7.5 has the answer.
 
 <div class="write l2"></div>
 
-4. Start a program that takes a while, and leave it running "in the background", by putting `&` after it. Then look
+4. Start a program that takes a while, and put `&` after it. That leaves it running "in the background". Then look
    for it, and stop it. Use the task number that *your* `ps` shows for `sleep`.
 
 ```text
@@ -114,5 +114,5 @@
 | ☐ | read the kernel's count of ticks, and use it to time a second | 6 |
 
 > **CHALLENGE:** ★ `mods` lists the pieces of HydraOS that live in the paged ROM, and where each is. How many are
-> there (`mods | wc -l` counts the lines)? Find `forth`, `hylang` and `basic` in the list. Which of the three
+> there? `mods | wc -l` counts the lines. Find `forth`, `hylang` and `basic` in the list. Which of the three
 > languages takes the most banks? What might that tell you?

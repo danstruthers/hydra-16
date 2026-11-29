@@ -1,7 +1,7 @@
 # The Skills Passport
 
-Tick a skill when you can do it without looking it up. Then get it signed by someone who watched you do it: a
-teacher, or a friend who can already do it. If you're working alone, sign it yourself, honestly. The best way to be
+Tick a skill when you can do it without looking it up. Then ask someone who watched you do it to sign it. That can
+be a teacher, or a friend who can already do it. If you're working alone, sign it yourself, honestly. The best way to be
 sure you can do something is to show someone else how.
 
 The **Where** column says which lab, unit or project teaches each skill. A skill marked "extra steps" is in the part

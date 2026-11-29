@@ -1,25 +1,25 @@
 # Unit 3. Power, ROMs and Chips
 
-> **THIS STAGE:** Manual: sections 4.3 to 4.6, and 4.8. The board gets power for the first time, *before* any chip
-> is in it; then the ROM chips are programmed, and every chip goes into its socket.
+> **THIS STAGE:** Manual: sections 4.3 to 4.6, and 4.8. The board gets power for the first time *before* any chip
+> is in it. Then you program the ROM chips, and put every chip into its socket.
 
 ## The power test
 
 ⚠ No chips in the sockets yet. If something is wrong with the power, this is when you want to find out.
 
-**Before the power supply is connected** (section 4.3):
+**Before you connect the power supply** (section 4.3):
 
 | ☐ | Check | What I measured |
 |---|---|---|
-| ☐ | Resistance from pin 8 to pin 21 of U1's socket: it should be *more* than about 100 ohms | |
+| ☐ | The resistance from pin 8 to pin 21 of U1's socket. It should be *more* than about 100 ohms. | |
 
 ✎ If the reading was close to zero, what did you find?
 
 <div class="write l2"></div>
 
-**Connect the power supply and a switch now** (section 4.8): the supply to J11, and a switch to J10, pins 11 and 9.
-Tick those two rows of "The power, the switch, the reset button and the light", at the end of this unit, as you
-connect them. Then switch on:
+**Connect the power supply and a switch now** (section 4.8). The supply goes to J11, and a switch to J10, pins 11
+and 9. As you connect them, tick their two rows in "The power, the switch, the reset button and the light", at the
+end of this unit. Then switch on:
 
 | ☐ | Red probe on | Should read | What I measured |
 |---|---|---|---|
@@ -30,7 +30,7 @@ connect them. Then switch on:
 | ☐ | And |
 |---|---|
 | ☐ | Nothing got hot, and nothing smells of burning. |
-| ☐ | The power light lights (if it's wired). |
+| ☐ | The power light lights, if you've wired one. |
 | ☐ | The power is switched off again, **and unplugged**, before I go on. |
 
 > **SIGNED:** The power test was done with safety glasses on, faces back from the board, and an adult there.
@@ -40,8 +40,9 @@ connect them. Then switch on:
 
 Skip this if your ROM chips came programmed and labelled (section 4.4).
 
-⚠ First look at the serial chip, U3. The kernel ROM, U6, has a file for each kind: `bios_rockwell.bin` for a
-Rockwell R65C51, `bios_wdc.bin` for a WDC W65C51N (section 4.4). The paged ROM's files are the same for both.
+⚠ First look at the serial chip, U3, because there are two kinds. The kernel ROM, U6, has a file for each kind:
+`bios_rockwell.bin` for a Rockwell R65C51, and `bios_wdc.bin` for a WDC W65C51N (section 4.4). The paged ROM's files
+are the same for both.
 
 | ☐ | Check |
 |---|---|
@@ -54,16 +55,16 @@ Rockwell R65C51, `bios_wdc.bin` for a WDC W65C51N (section 4.4). The paged ROM's
 | ☐ | ☐ | ☐ | | `prom1.bin` | SST39SF040 | U32 |
 | ☐ | ☐ | ☐ | | `prom2.bin` | SST39SF040 | U34 |
 
-✎ Which programmer did you use, on what date were the ROM images built, and from which version of HydraOS? (You'll
-want to know this when you program them again.)
+✎ Which programmer did you use? On what date were the ROM images built, and from which version of HydraOS? You'll
+want to know this when you program them again.
 
 <div class="write l2"></div>
 
 ## The chips
 
-⚠ Wrist strap on. Power unplugged. Read the number on each chip, and the number printed on the board beside its
-socket, before the chip goes in: many of them look alike (section 4.5). The notch on the chip matches the notch on
-the socket.
+⚠ Wrist strap on. Power unplugged. Many of the chips look alike (section 4.5). So before each chip goes in, read the
+number on it, and the number printed on the board beside its socket. The notch on the chip matches the notch on the
+socket.
 
 <!-- generated: 4.5/1 -->
 
@@ -107,7 +108,7 @@ the socket.
 
 | ☐ | Afterwards |
 |---|---|
-| ☐ | I looked along every chip from the side: no leg is bent under, or outside its socket. |
+| ☐ | I looked along every chip from the side. No leg is bent under, or outside its socket. |
 | ☐ | The five empty sockets are U30, U33, U35, U36 and U37, and nothing else is empty. |
 
 ✎ Does your Hydra have a DS1747 clock chip in U7, or an HM628512? And an R65C51 in U3, or a W65C51N?
@@ -119,7 +120,7 @@ the socket.
 | ☐ | Jumper | Where it goes |
 |---|---|---|
 | ☐ | The clock | One jumper only, on **J7** (3.58 MHz) |
-| ☐ | J30 | Pins 1 and 2 (or 2 and 3, for a three-wire serial cable) |
+| ☐ | J30 | Pins 1 and 2. For a three-wire serial cable, pins 2 and 3. |
 | ☐ | J9 and J29 | **No** jumpers |
 
 ## The power, the switch, the reset button and the light
@@ -129,7 +130,7 @@ the socket.
 | ☐ | The ATX supply's 24-pin plug | J11 |
 | ☐ | A power switch that stays on | J10, pins 11 and 9 |
 | ☐ | A reset push button | J10, pins 7 and 5 |
-| ☐ | A power light: the LED's longer leg to pin 12, its shorter leg to pin 10 | J10, pins 12 and 10 |
+| ☐ | A power light. The LED's longer leg goes to pin 12, and its shorter leg to pin 10. | J10, pins 12 and 10 |
 
 ✎ Draw J10 as you've wired it, with pin 1 marked.
 

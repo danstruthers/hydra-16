@@ -1,12 +1,13 @@
 # Unit 1. Before You Build
 
-> **THIS STAGE:** Manual: Chapter 3, and section 4.1. Do all of this before the soldering iron is switched on. It
+> **THIS STAGE:** Manual: Chapter 3, and section 4.1. Do all of this before you switch the soldering iron on. It
 > takes an evening, and it saves a week.
 
 <p class="fields">Builder <span></span> Building with <span></span> Started on <span class="short"></span></p>
 
-**Initials, all through the log.** Where a column says "by", write the initials of whoever did that job, not a tick.
-Then the log shows who did what. At the end of each stage, an adult looks at the work and writes their initials too.
+**Initials, all through the log.** Where a column says "by", don't tick it. Write the initials of the person who did
+that job, so the log shows who did what. At the end of each stage, an adult looks at the work and writes their
+initials too.
 
 ## The safety rules
 
@@ -21,7 +22,7 @@ Read section 3.1. Then tick each rule, to say that you understand it and will ke
 | ☐ | Long hair is tied back, and my sleeves are out of the way. |
 | ☐ | If the iron falls, I let it fall. |
 | ☐ | The power supply is unplugged whenever I solder, fit a chip or move a jumper. |
-| ☐ | If I burn myself: cool running water for ten minutes, and I tell an adult. |
+| ☐ | If I burn myself, I hold the burn under cool running water for ten minutes, and I tell an adult. |
 
 > **SIGNED:** I've read the manual's section 3.1, and I'll work by these rules. &nbsp; Builder: ________________ &nbsp;
 > Adult, teacher or second builder: ________________ &nbsp; Date: __________
@@ -51,8 +52,8 @@ Tick each tool when it's on the bench (section 3.2).
 
 ## Practice first
 
-Don't make your first joint on the Hydra. On a scrap board or a practice kit, make joints until they look like the
-good one in the manual's Figure 3-3, and then make a mistake on purpose and repair it.
+Don't make your first joint on the Hydra. Use a scrap board or a practice kit. Make joints until they look like the
+good one in the manual's Figure 3-3. Then make a mistake on purpose, and repair it.
 
 | ☐ | Practice | How many | Checked by |
 |---|---|---|---|
@@ -92,13 +93,13 @@ extra *before* you start.
 
 | ☐ | Group | The kit should have | I counted | Counted by |
 |---|---|---|---|---|
-| ☐ | Surface-mount RAM chips (may be on the board already) | 4 | | |
+| ☐ | Surface-mount RAM chips, which may be on the board already | 4 | | |
 | ☐ | Resistors | 23 | | |
 | ☐ | Resistor networks | 4 | | |
 | ☐ | Ceramic capacitors | 78 | | |
 | ☐ | Electrolytic capacitors | 13 | | |
 | ☐ | Chip sockets, of all sizes | 64 | | |
-| ☐ | Chips for the sockets (five ROM sockets stay empty) | 59 | | |
+| ☐ | Chips for the sockets. Five ROM sockets stay empty. | 59 | | |
 | ☐ | The crystal and the reset chip | 2 | | |
 | ☐ | Pin headers and pin sockets | 19 | | |
 | ☐ | Connectors: serial, audio, power and six slots | 9 | | |
@@ -112,9 +113,9 @@ extra *before* you start.
 
 ## The plan
 
-The main board has 2,234 joints, and a memory card 240 more. Plan the sessions before you begin, each with a clear
-place to stop. Most builds take about twelve sessions of an hour and a half, from the first joint to the first
-switch-on. Keep two more free for finding faults.
+The main board has 2,234 joints, and a memory card has 240 more. Plan your sessions before you begin, and give each
+one a clear place to stop. Most builds take about twelve sessions of an hour and a half, from the first joint to the
+first switch-on. Keep two more free for finding faults.
 
 | Session | Date | What I plan to do | Hours planned | Hours it took |
 |---|---|---|---|---|
