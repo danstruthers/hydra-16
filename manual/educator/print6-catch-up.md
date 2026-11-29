@@ -1,0 +1,33 @@
+# Catching Up
+
+Two slips to a page: fill one in for each student, and cut the page in half.
+
+<p class="fields">Name <span></span> Lessons missed <span></span></p>
+
+| ☐ | To do | By |
+|---|---|---|
+| ☐ | Load your card: **Setup…**, **Load…**, your card file, **Power cycle with these**. Then type `mkdir /sd/0/work`. If it says the directory is already there, that's fine | |
+| ☐ | Read the manual: section <span class="blank"></span> | |
+| ☐ | **Lab** <span class="blank short"></span>: the steps up to the EXTRA STEPS box, and the Questions not marked **Extra** | |
+| ☐ | **Project** <span class="blank short"></span>: carry on from the first milestone you haven't ticked | |
+| ☐ | A file you need from an earlier lab: <span class="blank"></span>, from <span class="blank"></span> | |
+| ☐ | Show your teacher: <span class="blank"></span> | |
+
+<p class="fields">Signed off by <span></span> Date <span class="short"></span></p>
+
+&#9986; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+**Catching Up**
+
+<p class="fields">Name <span></span> Lessons missed <span></span></p>
+
+| ☐ | To do | By |
+|---|---|---|
+| ☐ | Load your card: **Setup…**, **Load…**, your card file, **Power cycle with these**. Then type `mkdir /sd/0/work`. If it says the directory is already there, that's fine | |
+| ☐ | Read the manual: section <span class="blank"></span> | |
+| ☐ | **Lab** <span class="blank short"></span>: the steps up to the EXTRA STEPS box, and the Questions not marked **Extra** | |
+| ☐ | **Project** <span class="blank short"></span>: carry on from the first milestone you haven't ticked | |
+| ☐ | A file you need from an earlier lab: <span class="blank"></span>, from <span class="blank"></span> | |
+| ☐ | Show your teacher: <span class="blank"></span> | |
+
+<p class="fields">Signed off by <span></span> Date <span class="short"></span></p>

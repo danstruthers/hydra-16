@@ -165,6 +165,36 @@ h1.index-title { font: 30pt "Arial Black", Arial, sans-serif; border-bottom: 3pt
 .pagebreak { break-before: page; }
 .filler { break-before: page; }                                 /* (build.js: a page before a file that starts on a right-hand page) */
 
+/* ---- Pages to write on, in the Companion and the guide's pages to copy */
+/* Lines to write on: <div class="write l3"></div> is three lines */
+div.write { height: 24pt; margin: 2pt 0 8pt; break-inside: avoid;
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent 23.2pt, #999 23.2pt, #999 24pt); }
+div.write.l2 { height: 48pt; }
+div.write.l3 { height: 72pt; }
+div.write.l4 { height: 96pt; }
+div.write.l5 { height: 120pt; }
+div.write.l6 { height: 144pt; }
+div.write.l8 { height: 192pt; }
+/* A box to draw or stick something in: <div class="space s2"></div> */
+div.space { height: 1in; margin: 4pt 0 10pt; border: 0.8pt solid #999; break-inside: avoid; }
+div.space.s2 { height: 2in; }
+div.space.s3 { height: 3in; }
+/* Name and date at the top of a sheet: <p class="fields">Name <span></span> Date <span class="short"></span></p> */
+p.fields { margin: 0 0 10pt; font: 9pt Arial, sans-serif; color: #444; display: flex; gap: 8pt; align-items: flex-end; }
+p.fields span { flex: 3; border-bottom: 0.8pt solid #999; height: 16pt; }
+p.fields span.short { flex: 1; }
+/* A page to copy (a file that book.txt's "#! one-page:" names): it has to fit one page */
+section.one-page h1 { font-size: 20pt; margin: 0 0 8pt; }
+section.one-page h2 { font-size: 12pt; margin: 10pt 0 4pt; }
+section.one-page.front h3, section.one-page.chapter h3 { margin: 9pt 0 3pt; }
+section.one-page p { margin-bottom: 5pt; }
+section.one-page table { margin: 4pt 0 8pt; font-size: 9pt; }
+section.one-page td { padding: 3pt 5pt; }
+section.one-page td:empty { height: 16pt; }
+span.blank { display: inline-block; width: 1.4in; border-bottom: 0.8pt solid #999; height: 1em; vertical-align: baseline; }
+span.blank.short { width: 0.5in; }
+table.twin td { width: 50%; padding: 4pt 6pt; vertical-align: top; }
+
 /* ---- On screen (the HTML read in a browser): pages as a column */
 @media screen {
   body { width: 6.8in; margin: 0.4in auto; background: #fff; }

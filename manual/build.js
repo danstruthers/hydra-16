@@ -34,7 +34,7 @@ const BOOK = process.argv.slice(2).find(a => !a.startsWith('--')) || '';
 const BOOKDIR = path.join(DIR, BOOK);
 if (!fs.existsSync(path.join(BOOKDIR, 'book.txt'))) { console.error('build.js: no book.txt in ' + BOOKDIR); process.exit(2); }
 const SET = { title: "The Hydra-16 User's and Builder's Manual", running: 'HYDRA-16 MANUAL', out: 'hydra-16-manual', index: 'yes' };
-for (const m of fs.readFileSync(path.join(BOOKDIR, 'book.txt'), 'utf8').matchAll(/^#!\s*(\w+):\s*(.*?)\s*$/gm)) SET[m[1]] = m[2];
+for (const m of fs.readFileSync(path.join(BOOKDIR, 'book.txt'), 'utf8').matchAll(/^#!\s*([\w-]+):\s*(.*?)\s*$/gm)) SET[m[1]] = m[2];
 const OUT_HTML = path.join(BOOKDIR, SET.out + '.html');
 const OUT_PDF = path.join(BOOKDIR, SET.out + '.pdf');
 
@@ -216,7 +216,8 @@ function book(pages, opts = {}) {
       for (const h of r.headings) if (h.level === 1) toc.push({ kind: 'front', text: h.text, id: h.id, mark: entry(h) });
     }
     info.push({ file: f, kind: k.kind, word: k.word || '', title: k.title, firstMark: mark > firstMark ? firstMark : null });
-    sections.push('<section class="' + k.kind + (k.word ? ' ' + k.word.toLowerCase() : '') + '" style="page: ' + (k.kind === 'chapter' || k.kind === 'appendix' ? name : k.kind) + '">' + html + '</section>');
+    const onePage = globs(SET['one-page'])(f) ? ' one-page' : '';
+    sections.push('<section class="' + k.kind + (k.word ? ' ' + k.word.toLowerCase() : '') + onePage + '" style="page: ' + (k.kind === 'chapter' || k.kind === 'appendix' ? name : k.kind) + '">' + html + '</section>');
   }
   // The pages that put the next section on a right-hand page: notes after a sheet, a blank page after a part's page
   // (Before the first part or chapter, the page goes after the contents, which come just before it)
@@ -341,11 +342,11 @@ const slugOf = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g
 async function split() {
   if (!SET.split) { console.error('build.js: book.txt has no "#! split:" line'); process.exit(2); }
   const only = process.argv.slice(2).filter(a => !a.startsWith('--')).slice(1);
-  const want = globs(SET.split), onePage = globs(SET['one-page']), chosen = only.length ? globs(only.join(' ')) : () => true;
+  const want = globs(SET.split), onePage = globs(SET['one-page']), chosen = only.length ? f => globs(only.join(' '))(f) || globs(only.join(' '))(f.replace(/-.*/, '')) : () => true;
   book({});                                                    // (The sections, with no marks and no page numbers)
   const dir = path.join(BOOKDIR, 'split'), work = fs.mkdtempSync(path.join(os.tmpdir(), SET.out + '-split-'));
   fs.mkdirSync(dir, { recursive: true });
-  for (const old of fs.readdirSync(dir)) if (/\.pdf$/.test(old)) fs.rmSync(path.join(dir, old));
+  for (const old of fs.readdirSync(dir)) if (/\.pdf$/.test(old) && chosen(old.replace(/\.pdf$/, ''))) fs.rmSync(path.join(dir, old));
   const head = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>' + md.esc(SET.title) + '</title>\n<base href="' +
     'file:///' + DIR.replace(/\\/g, '/') + '/">\n<style>\n' + book.css +
     '\n@page front { @bottom-center { content: none; } }\n</style></head><body class="book-' + (BOOK || 'manual') + ' split">\n';

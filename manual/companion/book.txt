@@ -5,6 +5,7 @@
 #! index: no
 #! recto: yes
 #! split: u0* lab* proj* card* z*
+#! one-page: z0*
 00-about.md
 part1.md
 u01-ready.md
@@ -61,5 +62,6 @@ card7.md
 card8.md
 card9.md
 part5.md
+z0-know-now.md
 z1-logbook.md
 z2-passport.md
