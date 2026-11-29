@@ -3300,7 +3300,10 @@ module.exports = {
         const spells = dq0Ev(dg, 'E_DIG').filter(e => /^D_(GOOD|POOR|SLIP|ROOF|THROUGH|FOUND)$/.test(e.how));
         for (let i = 1; i < spells.length; i++) if (spells[i].t - spells[i - 1].t !== A.dig.t) f.push('the character\'s spell not the row\'s ten minutes: ' + JSON.stringify(spells.map(e => [e.how, e.t])));
         const nz = dq0Ev(dg, 'E_NOISE');
-        if (nz.length !== ms.length || nz.some(e => e.loud !== A.dig.loud)) f.push('the character\'s spells\' noise not the row\'s, one a spell: ' + JSON.stringify(nz.map(e => [e.loud, e.what])) + ' ' + ms.length);
+        // (Begun heard, the digbegin row's; each spell's end the dig row's, the way through the dug row's: the dwarf's own,
+        //   every actor's (the dig deed, one10's: the character's begin unheard and its way through the dig row's before)
+        const thru = spells.some(e => e.how === 'D_THROUGH'), wantNz = [A.digbegin.loud, ...ms.map((q, i) => thru && i === ms.length - 1 ? A.dug.loud : A.dig.loud)];
+        if (JSON.stringify(nz.map(e => e.loud)) !== JSON.stringify(wantNz)) f.push('the character\'s dig\'s noise not the rows\', its begin and one a spell: ' + JSON.stringify(nz.map(e => [e.loud, e.what])) + ' ' + JSON.stringify(wantNz));
         const pk = s0 => s0 ? dq0Carried(s0).find(i => i.name === 'pick') : null, p0 = pk(dg.at), p1 = pk(dg.after);
         if (ms.some(q => q.w2) && !(p0 && p1 && p1.wear > p0.wear)) f.push('the character\'s pick not worn by its spells: ' + JSON.stringify([p0 && p0.wear, p1 && p1.wear]));
         // (The dwarf's: dq0tunnel's scene)

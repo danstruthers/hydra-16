@@ -3760,9 +3760,9 @@ signed char __fastcall__ s_dig_spell (unsigned char who)
         strncpy (HUB->dig_tool[evb], r->text, sizeof HUB->dig_tool[0] - 1);
         HUB->dig_wear[evb] = RS_TEST_WEAR (*r);
         evb |= rk << 4 | n;
-    } else if (!ask && who != DIG_RECORD && made != 0xFF) {
-        strncpy (dig.key, r->text, sizeof dig.key - 1);
-        dig.wear = RS_TEST_WEAR (*r);           /* (Its own thing to wear: its caller's, things.c's wear) */
+    } else if (who != DIG_RECORD && made != 0xFF) {
+        strncpy (dig.key, r->text, sizeof dig.key - 1);   /* (Its tool: asked, the one to get out first, wdig.c's) */
+        dig.wear = ask ? 0 : RS_TEST_WEAR (*r); /* (Its own thing to wear: its caller's, things.c's wear) */
     }
     r->state = REQ_FREE;
     if (made == 0xFF) {
@@ -3913,7 +3913,6 @@ void __fastcall__ s_start_dig (unsigned char d)
 {
     unsigned char* p;
     unsigned char t, k;
-    struct actq aq;
 
     if (d >= 0xFC) {                            /* (Part dig_spell's, the room's: the shaft through, a wall's words; its square
                                                 **   s_dig_on's here ()'s, the hub's header read: wall_look leaves its
@@ -4009,8 +4008,9 @@ void __fastcall__ s_start_dig (unsigned char d)
     }
     dig.rock = RK_NONE;
     dig_kept (1);                               /* (Told, begun: on from where it was left, a hole begun before) */
-    act_get (aq, AC_DIGBEGIN);
-    in_place (A_DIGGING, aq.r.time);           /* (Its first spell: the act table's, as spell ()'s, part dig_spell's) */
+    in_place (A_DIGGING, act_noise (0, AC_DIGBEGIN, HUB->pc_x, HUB->pc_y));   /* (Its first spell: the act table's
+                                                **   digbegin, heard as it's begun, every actor's (the dig deed, one10's:
+                                                **   unheard before, an actor's heard) */
 }
 
 #pragma code-name (pop)
@@ -4263,8 +4263,10 @@ void s_dig_on (void)
     l = pc_dig (2);      /* (A hidden door come to, two spells with nothing to show: part pc_dig's) */
     hub_map (0);
     HUB->pc_task.done = dig.done;
-    act_noise (0, g == DS_ROOF ? AC_ROOF : AC_DIG, HUB->pc_x, HUB->pc_y);    /* (A spell's noise, a roof come down's: a
-                                                **   tunneller's, the act table's rows, 2026-11-19) */
+    act_noise (0, DIG_ROW (g, l, dig.done >= dig.need), HUB->pc_x, HUB->pc_y);   /* (A spell's noise by its end, every
+                                                **   actor's (work.h's DIG_ROW, one10's: a find, the way through, a roof
+                                                **   come down, a spell; the dig row's for a find and the way through
+                                                **   before, an actor's their own rows) */
     if (l & 0x10) {
         event (E_DIG, 0, E_DIG_W1 (D_FOUND, l & 3)); /* (Its facing dug off: the door behind it, a find) */
         see (0);

@@ -153,6 +153,12 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   slot's); a hold, a wear or a put of a thing in a closed container (the character's refused, "The backpack is closed.";
   an actor's FE_HOLD reaches through: Ac5 for every getting out, the next things branch's); the gift's sway the minds'
   (step 9).
+  **Step 4: done** (one10, built/2026-11-29-one10.md). Ac5 for every getting out: a thing held, worn or put from a
+  closed container got out by its own way, opened and closed again, every actor's (things.c's s_handle; FE_HAND's got
+  out first; an actor's weapon taken up), the character refused before, an actor's FE_HOLD through the lid; a count's
+  put keeps the refusal (its holder's way kept open). dq0parthing's hold/shut and don/shut cells. dq0pcfelled's "wait 1
+  minute, played" (98% at lag 0 as built) traced: a round of the fight in the window, piece for piece dq0fightcmd's
+  "wait" (RT1's stage 3), not won back (built/2026-11-29-one10.md, section 1).
   **Next: step 5, lights** (one-path.md 4.2): one light verb, the kindle and douse rows read by both, the 3-step
   special gone; the character's light time. Guard: dq0light, dq0relight, dq0newlight, dq0nolight, dq0lightden,
   dq0litclimb, dq0torchwords, dq0answer, and a new dq0lightact.
@@ -188,6 +194,14 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   and a target field in the minds (par2's report section 5). B8 (2026-11-27) settles the claws entries in
   parityknown.txt: a burrower's claws stand in for the dig row's hands and tool, and the act table's hands column, once
   read (steps 3 and 4), reads a kind's own means too.
+  **The dig deed's rules and building's: done** (one10, built/2026-11-29-one10.md, section 3). A dig begun heard (the
+  digbegin row) for every actor, a spell's end told by one rule (work.h's DIG_ROW: digfound, dug, roof, dig), an actor's
+  tools wherever it carries them and the one it digs with got out first (its reach), no time more for a find or the way
+  through, a refusal no time (Ti1), the hands the act row's, a burrower's claws standing in (B8); building's time
+  spend (who, t), its refusal no time, its hands the act row's (a beast refused). 6 parityknown.txt entries gone;
+  dig's and roof's narrowed to the harness's t (and roof's test, step 7's harm). Left: the one begin-spend-end function
+  (the slots' begin, in_place against dtask, behind one call); a parity cell for a body's own means (the four beast
+  entries: a pick set against claws); dq0pardig's dig and roof t (an actor's later spells ended at once by the test).
 - **RT1. The real paces' first letters bounded by design** (the user's, 2026-11-27; built/2026-11-26-one1.md 13.6),
   before the rewrite's step 3: keys wake the UI (base/'s console), background work in slices a key breaks off, the
   answer's parts their own swap area, news told in a real quiet. Stages 1, 2 and 4 are built (rt1, rt2,

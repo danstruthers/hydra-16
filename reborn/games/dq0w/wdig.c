@@ -32,6 +32,7 @@
 #include "wbody.h"
 #include "things.h"
 #include "acts.h"
+#include "tprim.h"
 
 #pragma local-strings (on)
 #pragma code-name ("SW_den_dig_CODE")
@@ -41,6 +42,8 @@
 #define DUG_LOUD        7                       /* The way through: the spoil falling (the act table's dug row's, as
                                                 **   told: DE_DUG's own den_told, its DT_SEEN) */
 
+unsigned __fastcall__ den_lvl (unsigned c, unsigned char from);   /* (Part den_acts's: the reach, part reach's) */
+unsigned char __fastcall__ den_means (unsigned char ac);
 unsigned char __fastcall__ dig_kept (unsigned char begin);   /* (Part game_files's: a DUG record looked up, rec's) */
 extern struct change rec;                       /* (store.c's) */
 
@@ -92,11 +95,12 @@ static void __fastcall__ tools_of (unsigned char g, unsigned char rd)
             strcpy (t[n++], "shovel");
         }
     } else if (bd.did) {
-        while ((i = items (i, IN_DEN, 0)) != 0) {
-            if ((ip->owner | ip->hide << 8) != bd.did) {
-                continue;
-            }
+        while ((i = items (i, IN_DEN | IN_ITEM, 0)) != 0) {
             k = ip->kind;
+            if (t_holder (i) != bd.did) {
+                continue;                       /* (Its own, wherever it carries it: in its pack too, the character's
+                                                **   tools, got out first, one10's; on it alone before) */
+            }
             hub_map (KIND_BANK);
             if (k == KI_HAMMER) {
                 ham = 1;
@@ -118,11 +122,28 @@ static void __fastcall__ tools_of (unsigned char g, unsigned char rd)
     memcpy (HUB->slot[SLOT_WORLD].text, t, sizeof t);
 }
 
+/* The thing of body bd's own its spell asked digs with (spell_of's key, the referee's best: a pick, a shovel ...;
+** none, its claws): its reach (den_lvl's: got out first, as the character's rs_for), 0 none */
+static unsigned __fastcall__ tool_key (const char* key)
+{
+    unsigned i = 0;
+    unsigned char k;
+
+    while (*key && (i = items (i, IN_DEN | IN_ITEM, 0)) != 0) {
+        k = ip->kind;
+        if (t_holder (i) == bd.did && (hub_map (KIND_BANK), !strncmp (CATALOGUE[k].tool, key, 7))) {
+            break;
+        }
+    }
+    hub_map (0);
+    return i ? den_lvl (i, 1) : 0;
+}
+
 /* The spell (part dig_spell's dig_spell, the character's) of body bd at its stand, digging square dx, dy (its way, what it's
 ** into, the half-feet it needs, *done dug so far: on by it), its tools g (a record's rd): the character's dig kept
 ** round it; its grade (who | DIG_ASK: only whether anything it has bites, DS_CANT if nothing does), *f dig.found */
 static signed char __fastcall__ spell_of (unsigned char who, unsigned char way, unsigned char mat, unsigned dx,
-    unsigned dy, unsigned need, unsigned* done, unsigned char* f)
+    unsigned dy, unsigned need, unsigned* done, unsigned char* f, char* key)
 {
     struct dig keep;
     signed char g;
@@ -141,6 +162,7 @@ static signed char __fastcall__ spell_of (unsigned char who, unsigned char way, 
     g = dig_spell (who);
     *done = dig.done;
     *f = dig.found;
+    memcpy (key, dig.key, 7);                   /* (The tool it digs with: tool_key's) */
     if (dig.wear) {
         wear_did = bd.did;                      /* (Its own thing worn, as the character's is: things.c's wear) */
         wear (dig.key, dig.wear);
@@ -163,7 +185,8 @@ void __fastcall__ s_den_dig (const struct msg* m)
 {
     unsigned char h, t, k, mat, r1, way, need, rd, seen, f, fin = 0;
     signed char g;
-    unsigned dx, dy, done = 0;
+    unsigned dx, dy, done = 0, tt;
+    char key[8];
     unsigned char* p;
     struct portal* q;
     struct actq aq;
@@ -221,22 +244,30 @@ void __fastcall__ s_den_dig (const struct msg* m)
     if (rd || fin) {
         goto spell;
     }
+    if (!(r1 & DG_CLAWS) && !den_means (AC_DIG)) {
+        goto none;                              /* (No hands for it, the act table's: a burrower's claws stand in for
+                                                **   them and its tool (B8), every actor's, one10's) */
+    }
     if (bd.doing != DO_DIG || bd.face != h) {
         tools_of (r1, 0);
-        if (spell_of (bk + 1 | DIG_ASK, way, mat, dx, dy, need, &done, &f) == DS_CANT) {
+        if (spell_of (bk + 1 | DIG_ASK, way, mat, dx, dy, need, &done, &f, key) == DS_CANT) {
             goto none;                          /* (Nothing it has bites into it: asked as the character's dig is
                                                 **   begun, pc_dig (0)'s, the referee's) */
         }
-        bd.doing = DO_DIG;                      /* (Begun: its noise, then a spell) */
+        bd.doing = DO_DIG;                      /* (Begun: heard, its first spell the digbegin row's, its tool got out
+                                                **   first, its reach (the character's rs_for's, B5, every actor's: one10's,
+                                                **   dug with as it was carried before), then a spell) */
         bd.face = h;
-        act_noise (bk + 1, AC_DIGBEGIN, bd.x, bd.y);
+        tt = act_noise (bk + 1, AC_DIGBEGIN, bd.x, bd.y) + tool_key (key);
+    } else {
+        act_get (aq, AC_DIG);                   /* (A spell, its long task: done at its end, the world's) */
+        tt = aq.r.time;
     }
-    act_get (aq, AC_DIG);                       /* (A spell, its long task: done at its end, the world's) */
-    bd.ready += aq.r.time;
+    bd.ready += tt;
     hub_map (0);
     HUB->dtask[bk].verb = DT_DIG;
     HUB->dtask[bk].at = h | r1 << 3;
-    HUB->dtask[bk].end = (unsigned) HUB->now + aq.r.time;
+    HUB->dtask[bk].end = (unsigned) HUB->now + tt;
     t_due (HUB->dtask[bk].end);
     goto put;
 spell:
@@ -246,15 +277,16 @@ spell:
     rec.link = DUG;
     done = dig_kept (2) && rec.elev == way && rec.tile < need ? rec.tile : 0;
     tools_of (r1, rd);
-    g = spell_of (rd ? DIG_RECORD : bk + 1, way, mat, dx, dy, need, &done, &f);   /* (The character's own spell) */
+    g = spell_of (rd ? DIG_RECORD : bk + 1, way, mat, dx, dy, need, &done, &f, key);   /* (The character's own spell) */
     if (g == DS_CANT || (f & 0x20)) {
         goto none;                              /* (Nothing bites into it, or hidden by magic: it turns the tool) */
     }
     if (f & 0x10) {
         if (!rd) {                              /* (A hidden door come to, its facing off: found, its dig over, told
-                                                **   as the character's find is; the world to look about again) */
+                                                **   as the character's find is (DIG_ROW's digfound, told at the door; no
+                                                **   time more, its ten tenths' look about before);
+                                                **   the world to look about again) */
             bd.doing = DO_ROAM;
-            bd.ready += 10;
             den_saw = 1;
             act_noise (bk + 1, AC_DIGFOUND, dx, dy);
         }
@@ -286,17 +318,15 @@ spell:
         goto put;
     }
     bd.doing = DO_ROAM;
-    bd.ready += 10;
-    den_saw = 1;                                /* (The world to look about again: the new way seen) */
+    den_saw = 1;                                /* (The world to look about again: the new way seen; no time more, the
+                                                **   character's, its ten tenths before: one10's) */
     den_told (DE_DUG, DUG_LOUD | seen, dx, dy);
     goto put;
 none:
     hub_map (0);
     if (!rd) {
-        bd.doing = DO_ROAM;                     /* (Nothing to dig there, or nothing it has bites into it: it gives it
-                                                **   up a while) */
-        act_get (aq, AC_DIG);
-        bd.ready += aq.r.time / 2;
+        bd.doing = DO_ROAM;                     /* (Nothing to dig there, or nothing it has bites into it: refused, no
+                                                **   time (Ti1), every actor's; half a spell given up before, one10's) */
     }
 put:
     if (rd) {

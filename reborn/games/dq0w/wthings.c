@@ -416,7 +416,7 @@ unsigned char __fastcall__ s_den_things (const struct msg* m)
 {
     struct ireq k;
     struct item was;
-    unsigned n = I_ROB_THING (*m), o = 0, t;
+    unsigned n = I_ROB_THING (*m), o = 0, t, w = 0;
     unsigned char e = I_ROB_ERRAND (*m), r, b, h;
 
     if (e == FE_STASH) {
@@ -432,16 +432,30 @@ unsigned char __fastcall__ s_den_things (const struct msg* m)
         }
         memcpy (&was, item_at (n), sizeof was);
         if (e == FE_HAND && !(was.flags & I_HELD)) {
+            for (o = n; item_at (o)->where == IW_ITEM && !in_shut (o); o = item_at (o)->x) {
+            }
+            if ((o = item_at (o)->where == IW_ITEM ? was.x : 0) != 0 &&
+                (w = way_open (o, bk + 1 | icomp (n) << 4)) == WAY_NO) {
+                return IR_NO;                   /* (In one closed at any level, got out by its way first, Ac5's for
+                                                **   every getting out, one10's; one locked, its key not carried: no
+                                                **   way, no time) */
+            }
             t = row_u (AC_TAKEOUT) + den_lvl (n, 1);   /* (Got out first, to hand: the takeout row, its reach; spent if
                                                 **   it's handed, Ti1) */
             den_hold (n, &bd, I_HELD);
             if ((r = hand (n, I_ROB_X (*m))) != IR_OK) {
                 memcpy (item_at (n), &was, sizeof was);   /* (Not taken: put back where it was) */
                 hub_map (0);
+                if (o) {
+                    way_close (o, w);           /* (Closed again, no time: Ti1) */
+                }
                 return r;
             }
             hub_map (0);
             bd.ready += t;
+            if (o) {
+                way_close (o, w | WAY_DONE);
+            }
             den_eq_all = 1;
             den_equip ();
             den_seen (WB_HANDS_TO | (unsigned) was.kind << 8, I_ROB_X (*m));
