@@ -5,6 +5,15 @@
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
+> **BY THE END** of this lab, you can:
+>
+> * start the emulator, and type a command into it;
+> * say where a file is safe, and where it isn't;
+> * save your SD card to a file, and load it again.
+>
+> **Words to know:** An **emulator** is a program that makes one computer behave like another. The **RAM disk**,
+> `/ram`, is a disk made of memory. The **SD card**, `/sd/0`, is the Hydra's memory card.
+
 ### Do
 
 1. Open `hydra-16.html`. Watch the Hydra start. ✎ What's the last line it prints before it waits for you?
@@ -37,14 +46,15 @@
 /> echo hello >/sd/0/a.txt
 ```
 
-   Then do each thing in the table, and look with `ls /ram` and `ls /sd/0`. Write **kept** or **gone**. (After each
-   one, make the files again if they've gone.)
+   First, guess: after each thing in the table, will each file be kept, or gone? Write your guesses. Then do each
+   thing, and look with `ls /ram` and `ls /sd/0`. Write **kept** or **gone**. After each one, make the files again
+   if they've gone.
 
-| After | `/ram/a.txt` | `/sd/0/a.txt` |
-|---|---|---|
-| Pressing **Reset** | | |
-| Pressing **Power cycle** | | |
-| Closing the page, and opening it again | | |
+| After | `/ram/a.txt`: my guess | `/ram/a.txt` | `/sd/0/a.txt`: my guess | `/sd/0/a.txt` |
+|---|---|---|---|---|
+| Pressing **Reset** | | | | |
+| Pressing **Power cycle** | | | | |
+| Closing the page, and opening it again | | | | |
 
 5. Open **Setup…**. ✎ What hardware does this Hydra have?
 
@@ -54,6 +64,11 @@
    back, power cycle, and type `ps` again. ✎ What's different?
 
 <div class="write l2"></div>
+
+7. Keep a copy of your SD card. In **Setup…**, press **Save card**. Then press **Load…**, choose the file you just
+   saved, and press **Power cycle with these**. ✎ What was the file called? Is `/sd/0/a.txt` still there?
+
+<div class="write"></div>
 
 ### Questions
 
@@ -73,14 +88,19 @@
 
 <div class="write l2"></div>
 
+> **BEFORE YOU GO:** Where will you keep your work, from now on?
+
+<div class="write"></div>
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | start the emulator, and type a command into it |
-| ☐ | reset it, power cycle it, and change its hardware in Setup |
-| ☐ | say where a file is safe, and where it isn't |
-| ☐ | save my SD card to a file, and load it again |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | start the emulator, and type a command into it | 1, 2 |
+| ☐ | use its controls: pause it, speed it up, resize it, copy its text, and turn on its sound | 3 |
+| ☐ | reset it and power cycle it, and say where a file is safe, and where it isn't | 4 |
+| ☐ | change its hardware in Setup | 5, 6 |
+| ☐ | save my SD card to a file, and load it again | 7 |
 
 > **CHALLENGE:** ★ If you have the Hydra's files and Node.js (section 2.3), start the terminal emulator with
 > `node reborn/sim/run.js -i`. Press <kbd>CTRL</kbd>-<kbd>A</kbd> and then <kbd>S</kbd>. What does it show? Then

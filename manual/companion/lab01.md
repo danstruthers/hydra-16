@@ -5,6 +5,14 @@
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
+> **BY THE END** of this lab, you can:
+>
+> * find the Hydra's main parts, and say what each one does;
+> * write a number in decimal, binary and hex, and turn one into another.
+>
+> **Words to know:** A **bit** is a single 0 or 1. A **byte** is eight bits. **Hex** (hexadecimal) counts in
+> sixteens, with the digits 0 to 9 and then A to F. A `$` in front of a number means it's written in hex.
+
 ### Do
 
 1. Find each of these on Figure 1-1, or on the board. Write its reference (like U1) and, in a few words, its job.
@@ -33,15 +41,18 @@
 | | | $2A |
 | | | $80 |
 
-3. Now let the Hydra check your work. `calc` can write a number in any base: `-b b` is binary, `-b x` is hex, and
-   a number that starts `#x` or `#b` is read in hex or binary. Try each, and correct your table.
+3. Now let the Hydra check your work. `calc` can write a number in any base. `-b b` asks it for binary, and `-b x`
+   for hex. A number that starts with `#x` is read as hex, and one that starts with `#b` as binary.
 
-```text
-/> calc -b b 65
-/> calc -b x 200
-/> calc '#x2A'
-/> calc '#b11111111'
-```
+   First, guess: use your table to write what each line will print. Then type it, and correct your table if it
+   was wrong.
+
+| I typed | My guess | The Hydra said |
+|---|---|---|
+| `calc -b b 65` | | |
+| `calc -b x 200` | | |
+| `calc '#x2A'` | | |
+| `calc '#b11111111'` | | |
 
 ### Questions
 
@@ -69,13 +80,18 @@
 
 <div class="write l2"></div>
 
+> **BEFORE YOU GO:** Why do programmers bother with hex at all, when the computer works in binary?
+
+<div class="write"></div>
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | name the Hydra's main parts, and say what each is for |
-| ☐ | turn a number from decimal into binary and hex, and back |
-| ☐ | say what a `$` in front of a number means |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | find the Hydra's main parts, and say what each is for | 1 |
+| ☐ | turn a number from decimal into binary and hex, on paper | 2 |
+| ☐ | read a number with a `$` in front of it | 2 |
+| ☐ | check a conversion with `calc`, and use `#x` and `#b` | 3 |
 
 > **CHALLENGE:** ★ Write the year you were born in binary and in hex. Then: the Hydra's highest address is $FFFF.
 > What is that in decimal? What would the highest address be if addresses had five hex digits?

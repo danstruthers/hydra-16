@@ -1,22 +1,32 @@
 # Lab 5. Talking to the Shell
 
-> **THIS LAB:** Two lessons, after Lab 3. Manual: Chapter 8, sections 8.1 to 8.10. You need a Hydra at its prompt.
-> Type `rc` first: this lab is typed at rc's `%` prompt. (`exit` goes back.)
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 8, sections 8.1 to
+> 8.10. You need a Hydra at its prompt. Type `rc` first: this lab is typed at rc's `%` prompt. (`exit` goes back.)
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
+> **BY THE END** of this lab, you can:
+>
+> * keep a list of words in a variable, and use it;
+> * send a command's output to a file, or straight into another command.
+>
+> **Words to know:** A **variable** is a name that holds a list of words. **Redirection** (`>`, `>>` and `<`)
+> sends a program's output to a file, or takes its input from one. A **pipe** (`|`) sends one program's output
+> straight into another program.
+
 ### Do
 
-1. A variable holds a list of words. Type each line, and write what it prints.
+1. A variable holds a list of words. First, guess what each line prints. Then type it, and write what it really
+   printed.
 
-| I typed | It printed |
-|---|---|
-| `pets=(cat dog fish)` | (nothing) |
-| `echo $pets` | |
-| `echo $#pets` | |
-| `echo $pets(2)` | |
-| `echo I have a $pets(1)` | |
-| `echo 'I have a $pets(1)'` | |
+| I typed | My guess | It printed |
+|---|---|---|
+| `pets=(cat dog fish)` | (nothing) | (nothing) |
+| `echo $pets` | | |
+| `echo $#pets` | | |
+| `echo $pets(2)` | | |
+| `echo I have a $pets(1)` | | |
+| `echo 'I have a $pets(1)'` | | |
 
 2. Send output to a file, add to it, and count its lines:
 
@@ -40,7 +50,8 @@
 | `ls /sd/0/sample \| wc -l` | | |
 | `cat /ram/n.txt \| sort` | | |
 
-> **END OF LESSON ONE:** Next lesson, type `rc`, and start at step 4.
+> **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
+> The steps below are for a second lesson, if you have one. In it, type `rc` first, and start at step 4.
 
 4. A command's output can become words in another command. Try it:
 
@@ -89,7 +100,7 @@
 
 <div class="write l2"></div>
 
-3. ✎ `>[2]/dev/null` made an error message disappear. Where did it go? What's the `2`?
+3. ✎ **Extra.** `>[2]/dev/null` made an error message disappear. Where did it go? What's the `2`?
 
 <div class="write l2"></div>
 
@@ -97,19 +108,25 @@
 
 <div class="write l2"></div>
 
-5. ✎ Write one line that counts how many of the programs in `/rom/bin` have a name starting with `s`.
+5. ✎ **Extra.** Write one line that counts how many of the programs in `/rom/bin` have a name starting with `s`.
+
+<div class="write"></div>
+
+> **BEFORE YOU GO:** What's the difference between `>` and `|`?
 
 <div class="write"></div>
 
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | set a variable, and use all of it, part of it, and its length |
-| ☐ | send a command's output to a file, and read its input from one |
-| ☐ | join commands with a pipe |
-| ☐ | test whether a command worked |
-| ☐ | use `*`, `?` and `[ ]` to name many files at once |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | set a variable, and use all of it, one word of it, and its length | 1 |
+| ☐ | send a command's output to a file, add to the file, and read a file as a command's input | 2 |
+| ☐ | join commands with a pipe | 3 |
+| | **Extra steps** | |
+| ☐ | use one command's output as the words of another | 4 |
+| ☐ | test whether a command worked, with `$status`, `\|\|` and `&&` | 5 |
+| ☐ | use `*`, `?` and `[ ]` to name many files at once | 6 |
 
 > **CHALLENGE:** ★ In one line: list the names in `/rom/bin`, sort them backwards (`sort -r`), and show the first
 > three (`head -3`). What are they? Then, in another line: how many of the names have an `e` in them (`grep e`)?

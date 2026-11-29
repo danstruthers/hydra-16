@@ -6,6 +6,16 @@
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
+> **BY THE END** of this lab, you can:
+>
+> * open windows, go between them, and close them;
+> * show two windows side by side;
+> * explain why a program goes on running in a window you can't see.
+>
+> **Words to know:** A **window** is a screen of its own, with its own shell. A window's **group** is the windows
+> that are shown together. The **chrome** is the extra lines that the console can show around the windows: a bar,
+> and a heading for each window.
+
 ### Do
 
 1. Press <kbd>CTRL</kbd>-<kbd>]</kbd> and then <kbd>?</kbd>. ✎ What appears? How do you make it go away?
@@ -26,12 +36,13 @@
 | <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>W</kbd> | |
 | <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>N</kbd> | |
 
-4. In window 0, start something slow: `sleep 30`. While it's running, go to the other window and type `ps`.
-   ✎ Is `sleep` still running? What does that tell you about windows and tasks?
+4. In window 0, start something slow: `sleep 30`. ✎ First, guess: will `sleep` go on running while you're in
+   another window? Then go to the other window and type `ps`. Is `sleep` still running? What does that tell you
+   about windows and tasks?
 
 <div class="write l2"></div>
 
-5. A window's **group** can have several windows, shown together. In one window, type:
+5. A window's group can have several windows, shown together. In one window, type:
 
 ```text
 /> new-window
@@ -54,7 +65,7 @@
 /> cat /dev/label; echo
 ```
 
-   The serial terminal starts with its **chrome** off: no bar, and no headings (section 10.7). Turn it on, and look
+   The serial terminal starts with its chrome off: no bar, and no headings (section 10.7). Turn it on, and look
    again:
 
 ```text
@@ -88,14 +99,20 @@
 
 <div class="write l2"></div>
 
+> **BEFORE YOU GO:** You have two windows. How many shells are running? How could you check?
+
+<div class="write"></div>
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | open a new window, and go between windows |
-| ☐ | list the windows, and close one |
-| ☐ | show two windows side by side |
-| ☐ | explain that each window has its own shell, and they all run at once |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | show the window key's list of commands, and put it away | 1 |
+| ☐ | open a new window, go between windows, and list them | 2, 3 |
+| ☐ | show that a program goes on running in a window I'm not looking at | 4 |
+| ☐ | show two windows side by side, in different layouts | 5, 6 |
+| ☐ | give a window a name, and turn on the chrome to see it | 7 |
+| ☐ | close a window | 8 |
 
 > **CHALLENGE:** ★ Set up a "workbench": `edit` in one window and a shell in another, side by side. Write a
 > three-line rc script in the first, save it (without leaving the editor), and run it in the second. Change it,

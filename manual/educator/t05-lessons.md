@@ -46,6 +46,9 @@ four bits, is quicker and safer.
 
 **Close with** "why do programmers bother with hex at all?" (Because two hex digits are exactly one byte.)
 
+**Exit ticket:** "Why do programmers bother with hex at all, when the computer works in binary?" The answer: each
+hex digit is exactly four bits, so two hex digits make one byte. Hex is binary, written short.
+
 ### Lab 2. A Hydra on Your PC
 
 **Lessons:** one.
@@ -63,12 +66,16 @@ cards.
 
 **Close with** "where will you keep your work, from now on?"
 
+**Exit ticket:** the same question. The answer: on the SD card, in `/sd/0`, and never only in `/ram`. On the web
+emulator, also in a copy of the card made with **Save card**, which step 7 practises.
+
 ### Lab 3. First Steps
 
 **Lessons:** two. The first ends after step 5, where the sheet says so.
 
-**It's for** everything else. A student who can't do this lab can't do any other, which is why it has two
-lessons.
+**It's for** everything else. A student who can't do this lab can't do any other. Its core is seven steps, the
+longest of any lab's, because the editor and `/sd/0/work` are needed by the cores of later labs. Keep the opening
+short.
 
 **Open with** a deliberate mistake at the projector: type `dat`, and ask the class what the Hydra is telling you.
 Establish at once that an error message is information, not a telling-off.
@@ -88,6 +95,10 @@ Establish at once that an error message is information, not a telling-off.
 
 **Close with** "you've typed a command and nothing happens. What three things do you try?" (<kbd>CTRL</kbd>-<kbd>C</kbd>;
 <kbd>CTRL</kbd>-<kbd>D</kbd>; look at the prompt.)
+
+**Exit ticket:** the same question. The answer: <kbd>CTRL</kbd>-<kbd>C</kbd>, to stop the program;
+<kbd>CTRL</kbd>-<kbd>D</kbd>, to end the typing a program like `cat` is waiting for; and a look at the prompt, to
+see which program is listening. No prompt at all means an unfinished HyForth definition, and `;` ends it.
 
 ## Labs 4 to 9: inside HydraOS
 
@@ -109,6 +120,10 @@ need only 7.1 to 7.3 and 7.5.
 
 **Close with** "is the Hydra really doing sixteen things at once?" (No: one thing at a time, two hundred turns a
 second.)
+
+**Exit ticket:** "Is the Hydra really doing sixteen things at once? How do you know?" The answer: no. It has one
+processor, which runs one task at a time, and the kernel can give another task its turn on every tick, 200 times a
+second (step 6). And `ps` listed only a few tasks, not sixteen, most of them idle.
 
 ### Lab 5. Talking to the Shell
 
@@ -132,6 +147,9 @@ second.)
 
 **Close with** "what's the difference between `>` and `|`?" (One sends output to a file; the other to a program.)
 
+**Exit ticket:** the same question. The answer: `>` sends a program's output to a file, and `|` sends it into
+another program.
+
 ### Lab 6. Scripts
 
 **Lessons:** two. The first ends after step 3, where the sheet says so.
@@ -151,6 +169,9 @@ second.)
 
 **Close with** "when is a script better than a function?" (When you want it tomorrow.)
 
+**Exit ticket:** the same question. The answer: when you want it tomorrow. A script is a file, so it lasts, and any
+shell can run it. A function is gone when its shell ends.
+
 ### Lab 7. The Tree of Files
 
 **Lessons:** one.
@@ -167,6 +188,9 @@ Step 6 (`bind`) is the conceptual high point. A student who sees that `/mnt` sho
 being copied* has understood what a name is.
 
 **Close with** "is `/dev/time` a file?" (It behaves like one. That's all "file" means, here.)
+
+**Exit ticket:** "Is `/dev/time` a file? Why do you think so?" The answer: yes, in the way that matters. `cat`
+reads it like any other file. It isn't on a disk: a driver makes up its text each time it's read.
 
 ### Lab 8. Windows
 
@@ -186,6 +210,25 @@ columns first.
 
 **Close with** "you have two windows. How many shells are running? How many tasks?"
 
+**Exit ticket:** "You have two windows. How many shells are running? How could you check?" The answer: two, one in
+each window. `ps` shows a `forth` task for each. On the manual's Hydra that makes seven tasks:
+
+<!-- session
+new-window
+-->
+
+```session
+/> ps
+task  state   parent     cpu group  name
+   0  ready   -          2.6     0  kernel
+   1  event   -          0.4     1  forth
+   3  ready   -          0.3     3  forth
+  12  idle    -          0.0    12  snd
+  13  idle    -          0.1    13  kdev
+  14  idle    -          2.2    14  storage
+  15  event   -          0.6    15  cons
+```
+
 ### Lab 9. A Command Hunt
 
 **Lessons:** one.
@@ -200,6 +243,10 @@ smaller than Linux's, and the usage line is the authority: type the command wron
 This lab works well as a race in pairs, one with the manual and one at the keyboard, swapping at half time.
 
 **Close with** "which command did you find that you didn't know you wanted?"
+
+**Exit ticket:** "Name one command you found today that you didn't know you wanted. What would you use it for?"
+Any honest answer with a use is right. For example: `xd`, to see a file's bytes; `slay`, to stop a program by its
+name; or `top`, to see what's busy.
 
 ## Labs 10 to 14: devices
 
