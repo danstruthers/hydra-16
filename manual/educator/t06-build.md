@@ -12,11 +12,11 @@ Don't begin on the Hydra. Begin on something that doesn't matter.
 |---|---|
 | Every student has made twenty joints on scrap, to the standard of the manual's Figure 3-3 | The Hydra's board is not for learning on |
 | Every student has cleared a bridge, and removed a part, on scrap | They will need to, and the first time shouldn't be on a 62-pin slot |
-| Every student has signed the Companion's safety rules (Unit 1), and so has an adult | Topic 4 |
+| Every student has signed the Companion's safety rules (Unit 1), and so has an adult | Topic 4 says why |
 | You have built a Hydra yourself, or at least soldered a hundred of its joints | You can't supervise what you haven't done |
 
-An inexpensive "learn to solder" kit each, built in the week before, does all of the first three rows, and gives
-every student something to take home.
+Give each student an inexpensive "learn to solder" kit to build in the week before. It covers the first three
+rows, and gives every student something to take home.
 
 ## Sharing one board
 
@@ -32,25 +32,25 @@ wrong part in the right place. The student with the manual, checking each value 
 goes in, is the quality control. Say so, often.
 
 **One log for the board.** If several groups share one build, the Companion's Units 2 to 5 are kept as *one*
-copy, which lives with the board: who fitted what, on which day, checked by whom. Each student still keeps their
-own logbook.
+copy, which lives with the board. It records who fitted what, on which day, and who checked it. Each student still
+keeps their own logbook.
 
 ## The order of work, with a class
 
-The manual's order (lowest parts first) is right. Here it is as sessions of 90 minutes, with what to watch at
-each. The bench time is about 20 hours for a first build; with a relay, allow twelve sessions.
+The manual's order, lowest parts first, is right. Here it is as sessions of 90 minutes, with what to watch at
+each. The bench time is about 20 hours for a first build. With a relay, allow twelve sessions.
 
 | Session | What gets done (the Companion's Unit 2) | Joints | Watch for |
 |---|---|---|---|
 | 0 | Practice kits; safety; the kit counted (Unit 1) | | The kit's count: find missing parts *now* |
-| 1 | Step 2: the resistors. (Step 1, the four surface-mount RAM chips, is done before this session: see below) | 82, and Step 1's 128 | Resistor values: have every one read aloud, and measured if in doubt |
-| 2 | Step 3: the 78 ceramic capacitors | 156 | Tedium. This is the session where joints get careless. Short shifts |
-| 3 to 6 | Step 4: the 64 sockets | 1,282 | Orientation, every single socket. A socket in backwards still works, but the chip then goes in backwards. Unsoldered pins: a 40-pin socket with 39 joints looks finished |
+| 1 | Step 2: the resistors. Step 1, the four surface-mount RAM chips, is done before this session (see below) | 82, and Step 1's 128 | Resistor values. Have every one read aloud, and measured if in doubt |
+| 2 | Step 3: the 78 ceramic capacitors | 156 | Tedium. This is the session where joints get careless, so keep the shifts short |
+| 3 to 6 | Step 4: the 64 sockets | 1,282 | Orientation, for every single socket. A socket in backwards still works, but the chip then goes in backwards. Unsoldered pins, too: a 40-pin socket with 39 joints looks finished |
 | 7 | Step 5: the crystal, the reset chip, headers and pin sockets | 148 | J1 and J2 dead straight. U43 the right way round |
 | 8 | Step 6: the electrolytic capacitors. Step 7 begun: J3, J26, J11 | 66 | **Polarity.** Stop the room, and check all eleven polarized capacitors together before any is soldered |
 | 9 | Step 7: the six slots | 372 | Slots sitting flat. Bridges between the slots' close pins |
 | 10 | Step 8: inspect and clean. The first power test (Unit 3) | | Everyone inspects. You do the power test, with glasses on and faces back |
-| 11 | The memory card (Unit 4). Chips in (Unit 3) | 240 | The card's J1 and J2 upside down, soldered in place on the main board. Chip families: 74F is not 74LS |
+| 11 | The memory card (Unit 4). Chips in (Unit 3) | 240 | The card's J1 and J2, which go in upside down and are soldered while plugged into the main board. Chip families: 74F is not 74LS |
 | 12 | First switch-on (Unit 5) | | See below |
 
 ## A board for each group
@@ -92,10 +92,10 @@ hot. The second pair stops fifteen minutes before the end, as Topic 4 says, and 
 
 **Own work** is what students do at the keyboards while others solder. You're at the benches, so it must be work
 they can do alone from the sheets: a lab's extra steps, a project, the reading, or writing up the build log. Don't
-give them a lab's core: that needs you. Topic 2's plan for Shape D says what it is each week.
+give them a lab's core, because that needs you. Topic 2's plan for Shape D says what own work is each week.
 
 **Your jobs, eight times over.** You fit or check the surface-mount chips on every board. You do every board's power
-test (session 10), and you're there for every first switch-on. Plan them in: the group whose board reaches session
+test (session 10), and you're there for every first switch-on. Plan them in. The group whose board reaches session
 10 has its power test that shift, and the others wait for it.
 
 **The boards drift apart.** After a few weeks, some groups are a session ahead of others. That's fine. Keep a chart
@@ -109,7 +109,7 @@ initial each row they did, so that Topic 7 can assess each student's part.
 
 The four shared RAM chips, U25 and U27 to U29, have 32 legs each at a spacing that needs flux, a clean fine tip,
 magnification, and a steady hand. They're also Step 1, when the class has had the least practice. With a board for
-each group, that's 32 chips: start well before the first session, or buy the boards with them fitted (Topic 3).
+each group, that's 32 chips. Start well before the first session, or buy the boards with them fitted (Topic 3).
 
 Do them yourself, before the first session, or have them done. It isn't cheating. It's the difference between a
 board that starts and a board that teaches despair. A confident older student can do the fourth one, watched,
@@ -123,28 +123,33 @@ Make an occasion of it. Everyone who worked on the board should be in the room.
    student who goes and looks.
 2. **The terminal first,** on the projector, at 9600 baud. Then the power.
 3. **If it starts:** let the students read out the messages. Type `free`. Then hand the keyboard to the class.
-4. **If it doesn't,** and it very often doesn't: that's the next two lessons, and they're good ones. Say out loud,
+4. **If it doesn't**, and it very often doesn't, that's the next two lessons, and they're good ones. Say out loud,
    right away, that this is normal and expected, and that now the interesting part starts.
 
 ## Fault-finding as a lesson
 
 A board that doesn't start is the best teaching material you'll have all year. Treat it that way.
 
-* **One fault diary, on the board** (the Companion's Unit 5 has one; copy it large). Every check that anyone makes
-  is written up, with what was found. Nothing is tried twice. Nothing is tried without being written down first.
+* **One fault diary, for the whole class to see.** The Companion's Unit 5 has one, so copy it large. Every check
+  that anyone makes is written up, with what was found. Nothing is tried twice. Nothing is tried without being
+  written down first.
 * **One change at a time.** The student who reseats six chips "to be safe" has destroyed the evidence. Make the
   rule explicit.
 * **Divide the problem.** The manual's section 5.7 is in the right order: power, then the serial line, then the
   chips the Hydra needs to start, then the address decoder, then joints. Have the class say what each check
   *rules out*.
-* **The usual suspects**, roughly in the order they turn out to be the answer: a chip in the wrong socket or the
-  wrong way round; a bent leg folded under a chip; a socket pin never soldered; a solder bridge on a slot or a
-  socket; the wrong serial adapter (TTL instead of RS-232) or the wrong baud rate; a clock jumper missing or
-  doubled; a ROM chip not programmed, or in the wrong socket.
-* **When it starts but `POST` reports faults,** the numbers on the `POST` and `RAM` lines point at a chip: the
+* **The usual suspects**, roughly in the order they turn out to be the answer:
+  * a chip in the wrong socket, or the wrong way round;
+  * a bent leg folded under a chip;
+  * a socket pin never soldered;
+  * a solder bridge on a slot or a socket;
+  * the wrong serial adapter, TTL instead of RS-232, or the wrong baud rate;
+  * a clock jumper missing or doubled;
+  * a ROM chip not programmed, or in the wrong socket.
+* **When it starts but `POST` reports faults,** the numbers on the `POST` and `RAM` lines point at a chip. The
   manual's section 5.7 has the table, and section 7.4 explains every field. This is where the students who read
   Chapter 7 properly get to be the experts.
-* **Then the hardware test** (`hwtest`, or <kbd>T</kbd> held at reset), which tests each part in turn and names
+* **Then the hardware test.** Type `hwtest`, or hold <kbd>T</kbd> at reset. It tests each part in turn, and names
   what fails.
 
 Budget two sessions for faults. If the board works first time, spend them on the SD card reader and Lab 14.
@@ -160,6 +165,11 @@ A single class Hydra belongs to the room. That's a pity, and worth softening:
 
 ## A build without a class
 
-For a club (Topic 2's Shape E) or a single group, drop the sessions and keep the rules: practise first; one
-person reads while another solders; tick the Companion as you go; stop fifteen minutes before you have to; inspect
-with someone else's eyes; and write the fault diary even when you're sure you'll remember.
+For a club (Topic 2's Shape E) or a single group, drop the sessions and keep the rules:
+
+* Practise first.
+* One person reads while another solders.
+* Tick the Companion as you go.
+* Stop fifteen minutes before you have to.
+* Inspect with someone else's eyes.
+* Write the fault diary, even when you're sure you'll remember.
