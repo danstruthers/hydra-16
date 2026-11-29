@@ -5,7 +5,7 @@ There are three ways to have a Hydra in the room, and most courses end up using 
 | | Emulator only | One built Hydra, and emulators | A Hydra for each group |
 |---|---|---|---|
 | What it costs | Nothing but the computers you have | One kit, one set of tools | A kit for every two or three students; tools for each bench |
-| Before the first lesson | An hour | The build: 20 hours of yours, or a group's | A term |
+| Before the first lesson | An hour | The build: 20 hours of yours, or a group's | The build, which runs alongside the labs: 11 to 26 weeks (Topic 6) |
 | What students miss | The build; real pins, real sound, a real fault | Hands on the hardware, for most of them | Nothing |
 | Labs you can't do | 14 Part A; Project 6 | None, in turns | None |
 | Best for | Shapes A and B; a first year | Shape C; a first build | Shapes D and E |
@@ -112,3 +112,27 @@ steps.
   each, print the lab sheets as you need them.
 * **The manual within reach.** On paper if you can: a student with the manual open beside the keyboard looks
   things up, and a student who must switch windows to find it doesn't.
+
+## What each lab and project needs
+
+Beyond a computer with the emulator, these are the things to have ready, and to try first. Each shape's plan in
+Topic 2 lists them for a class of 24.
+
+| Lab or project | Have ready | Try first |
+|---|---|---|
+| Lab 2 | A way to keep each student's card: a file, a fixed seat or a memory stick (above) | The emulator, with a student's login |
+| Lab 3 | | `edit`'s <kbd>CTRL</kbd>-<kbd>O</kbd> and <kbd>CTRL</kbd>-<kbd>W</kbd>, on the students' computers |
+| Lab 8 | | <kbd>CTRL</kbd>-<kbd>]</kbd>, and a console 80 columns wide |
+| Labs 12 and 22, Project 3 | Headphones | The web emulator's **Sound** button, and **Real time** |
+| Lab 13 | Squared paper | The Vera X, on in **Setup…** |
+| Lab 14, Part A | A real Hydra; an LED, a 2.2K resistor and three wires | The LED on the front-bench Hydra |
+| Lab 16 | Five numbered cards or paper plates, for the stack | |
+| Lab 24 | Pencils; cards for the registers A and X and the program counter | |
+| Lab 25 | A card image with `stars.s` on it, for students who type slowly (above) | |
+| Lab 26 | Each student's `stars.s`, from Lab 25, kept in `/sd/0/work` | |
+| Project 2 | The Vera X | |
+| Project 6 | A real Hydra; three LEDs (red, amber and green), three 2.2K resistors, and wire | |
+
+**Printing.** The whole Companion is 166 pages: the build log about 20, the labs about 80 (three pages each), the
+projects about 37, the cards 17, and the logbook and Passport the rest. If you can't print a copy each, print each
+sheet the lesson before it's needed, and keep a box of spares.

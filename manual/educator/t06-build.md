@@ -1,8 +1,8 @@
 # Topic 6. Running a Build
 
 A Hydra is 2,234 solder joints on the main board, 240 on a memory card, 59 chips to seat, and a day or two of
-fault-finding. One determined adult can do it in a week of evenings. A class can do it in a term. This topic is
-about the term.
+fault-finding. One determined adult can do it in a week of evenings. A class sharing one board can do it in a term.
+A class with a board for each group takes longer, and this topic shows how much.
 
 ## Is the class ready?
 
@@ -43,7 +43,7 @@ each. The bench time is about 20 hours for a first build; with a relay, allow tw
 | Session | What gets done (the Companion's Unit 2) | Joints | Watch for |
 |---|---|---|---|
 | 0 | Practice kits; safety; the kit counted (Unit 1) | | The kit's count: find missing parts *now* |
-| 1 | Step 1, by an adult: the four surface-mount RAM chips. Step 2: resistors | 210 | Resistor values: have every one read aloud, and measured if in doubt |
+| 1 | Step 2: the resistors. (Step 1, the four surface-mount RAM chips, is done before this session: see below) | 82, and Step 1's 128 | Resistor values: have every one read aloud, and measured if in doubt |
 | 2 | Step 3: the 78 ceramic capacitors | 156 | Tedium. This is the session where joints get careless. Short shifts |
 | 3 to 6 | Step 4: the 64 sockets | 1,282 | Orientation, every single socket. A socket in backwards still works, but the chip then goes in backwards. Unsoldered pins: a 40-pin socket with 39 joints looks finished |
 | 7 | Step 5: the crystal, the reset chip, headers and pin sockets | 148 | J1 and J2 dead straight. U43 the right way round |
@@ -53,10 +53,63 @@ each. The bench time is about 20 hours for a first build; with a relay, allow tw
 | 11 | The memory card (Unit 4). Chips in (Unit 3) | 240 | The card's J1 and J2 upside down, soldered in place on the main board. Chip families: 74F is not 74LS |
 | 12 | First switch-on (Unit 5) | | See below |
 
+## A board for each group
+
+Shape D gives a board to each group of three: eight boards for a class of 24. That changes the sums. A board still
+has room for one iron. Topic 4 lets one adult supervise eight students soldering. So with one adult, four boards
+can be at the bench at once, with two students at each.
+
+**The bench time.** Each board needs about 26 **shifts** of 45 minutes. That's the twelve sessions above, and a
+little more, because each change of shift costs a few minutes. Up to four more shifts go on faults.
+
+| Adults who can solder | Bench time each week | Shifts a board gets each week | Weeks to build |
+|---|---|---|---|
+| One | The 90-minute workshop | 1 | About 26 |
+| One | The workshop, and one 50-minute bench lesson | 1½ | About 17 |
+| Two | The workshop | 2 | About 13 |
+| Two | The workshop, and one bench lesson | 2½ | About 11 |
+
+Add two weeks of practice before, and up to three weeks for faults after. Shape D's grid (Topic 2) uses the second
+row. The third or fourth row fits the build inside term 1. Twelve boards, for groups of two, take half as long again
+in every row.
+
+**A week of the rotation**, with one adult:
+
+| When | At the bench | At the keyboards |
+|---|---|---|
+| The workshop, first half | Boards 1 to 4, two from each group | Everyone else: own work |
+| The workshop, second half | Boards 5 to 8 | Everyone else: own work |
+| The bench lesson | Boards 1 to 4 in odd weeks, and 5 to 8 in even weeks | Everyone else: own work |
+| The taught lesson | Nobody | The whole class: the week's lab |
+
+**Who goes to the bench.** Two of each group's three go at each shift. One solders, and one reads and places the
+parts. They swap every fifteen minutes. The third does own work at a keyboard. Take turns, so that the pairs go A
+and B, then B and C, then C and A. Then everyone does every job.
+
+**The changeover at half time.** The first pair stops five minutes before half time. They inspect what they did,
+tick the log, and put the board aside with its parts. The next board comes to the same bench, and the iron stays
+hot. The second pair stops fifteen minutes before the end, as Topic 4 says, and the irons go off.
+
+**Own work** is what students do at the keyboards while others solder. You're at the benches, so it must be work
+they can do alone from the sheets: a lab's extra steps, a project, the reading, or writing up the build log. Don't
+give them a lab's core: that needs you. Topic 2's plan for Shape D says what it is each week.
+
+**Your jobs, eight times over.** You fit or check the surface-mount chips on every board. You do every board's power
+test (session 10), and you're there for every first switch-on. Plan them in: the group whose board reaches session
+10 has its power test that shift, and the others wait for it.
+
+**The boards drift apart.** After a few weeks, some groups are a session ahead of others. That's fine. Keep a chart
+on the wall of each board's session. A group that finishes first wires its SD card reader (section 14.2). Then its
+members can help another group as readers and inspectors, but never at another group's iron.
+
+**The logs.** Each board has its own copy of the Companion's Units 2 to 5, kept with it. The two at the bench
+initial each row they did, so that Topic 7 can assess each student's part.
+
 ## The surface-mount chips
 
 The four shared RAM chips, U25 and U27 to U29, have 32 legs each at a spacing that needs flux, a clean fine tip,
-magnification, and a steady hand. They're also Step 1, when the class has had the least practice.
+magnification, and a steady hand. They're also Step 1, when the class has had the least practice. With a board for
+each group, that's 32 chips: start well before the first session, or buy the boards with them fitted (Topic 3).
 
 Do them yourself, before the first session, or have them done. It isn't cheating. It's the difference between a
 board that starts and a board that teaches despair. A confident older student can do the fourth one, watched,

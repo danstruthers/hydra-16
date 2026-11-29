@@ -10,7 +10,7 @@ takes, what goes wrong, how to keep a room safe, and how to tell whether anyone 
 | Book | Who holds it | What it's for |
 |---|---|---|
 | **The User's and Builder's Manual** | Everyone | The tutorial and the reference. Every fact is in here, and only here. |
-| **The Student Companion** | Each student | A workbook: the build log, 26 lab sheets, 8 projects, reference cards, a logbook. It has questions, and no answers. |
+| **The Student Companion** | Each student | A workbook: the build log, 26 lab sheets, 10 projects, reference cards, a logbook. It has questions, and no answers. |
 | **The Educator's Course Guide** | You | Course plans, notes on each lesson, safety, assessment, and the answers. |
 
 Wherever this guide says **Chapter 6** or **section 6.4**, it means the manual's. **Lab 3**, **Project 2**, **Unit 4**
@@ -28,6 +28,10 @@ a chapter ahead of a class. But do these three things before the first lesson:
    compares them. It's the decision that shapes everything else.
 
 If you're going to build, also solder something yourself, and read Topic 4 and Topic 6 before you order anything.
+
+**To plan a course, start at Topic 2.** It has six ready-made plans, from a week to a year, each on a page or two
+that you can copy: a grid of lessons, the outcomes, the assessment, a quiz paper and the materials. Its last section
+fits any of them to your own periods and terms.
 
 ## What this guide won't tell you
 
