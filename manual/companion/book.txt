@@ -3,6 +3,8 @@
 #! running: STUDENT COMPANION
 #! out: hydra-16-companion
 #! index: no
+#! recto: yes
+#! split: u0* lab* proj* card* z*
 00-about.md
 part1.md
 u01-ready.md

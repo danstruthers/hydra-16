@@ -163,6 +163,7 @@ h1.index-title { font: 30pt "Arial Black", Arial, sans-serif; border-bottom: 3pt
 .two-col { columns: 2; column-gap: 18pt; }
 .two-col dt { break-after: avoid; }
 .pagebreak { break-before: page; }
+.filler { break-before: page; }                                 /* (build.js: a page before a file that starts on a right-hand page) */
 
 /* ---- On screen (the HTML read in a browser): pages as a column */
 @media screen {
