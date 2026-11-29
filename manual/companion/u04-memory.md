@@ -5,15 +5,15 @@
 
 ## The through-hole card
 
-| Fitted | Checked | Part | What it is | What to check |
+| Fitted by | Checked by | Part | What it is | What to check |
 |---|---|---|---|---|
-| ☐ | ☐ | C1 to C5 | 100 nF ceramic capacitors (104) | Either way round |
-| ☐ | ☐ | U1 | 74F139 (or its 16-pin socket) | Its notch matches the outline |
-| ☐ | ☐ | IC1 to IC4 | Four 32-pin wide sockets | Their notches match the outlines |
-| ☐ | ☐ | J3 | Pin header, 2 rows of 15 | Long pins standing *up* |
-| ☐ | ☐ | J1 | Pin header, 1 row of 32 | Long pins pointing *down*: soldered with the card sitting on the main board |
-| ☐ | ☐ | J2 | Pin header, 1 row of 24 | The same |
-| ☐ | ☐ | The four HM628512 RAM chips | In IC1 to IC4 | Notches matching; no legs bent |
+| | | C1 to C5 | 100 nF ceramic capacitors (104) | Either way round |
+| | | U1 | 74F139 (or its 16-pin socket) | Its notch matches the outline |
+| | | IC1 to IC4 | Four 32-pin wide sockets | Their notches match the outlines |
+| | | J3 | Pin header, 2 rows of 15 | Long pins standing *up* |
+| | | J1 | Pin header, 1 row of 32 | Long pins pointing *down*: soldered with the card sitting on the main board |
+| | | J2 | Pin header, 1 row of 24 | The same |
+| | | The four HM628512 RAM chips | In IC1 to IC4 | Notches matching; no legs bent |
 
 ✎ J1 and J2 go in upside down. In your own words, how did you keep them straight while you soldered them?
 
@@ -42,4 +42,4 @@
 
 <div class="write"></div>
 
-<p class="fields">Card finished on <span class="short"></span> Hours <span class="short"></span> Looked over by <span></span></p>
+<p class="fields">Card finished on <span class="short"></span> Hours <span class="short"></span> Looked over by <span class="short"></span> Adult's initials <span class="short"></span></p>

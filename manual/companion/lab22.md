@@ -16,16 +16,8 @@
 > **shell** is the program that runs commands, like rc.
 
 Each step is a job to do *from your language*. The manual's chapter has what you need. Your job is to find it, try
-it, and write down the line or lines that worked. If you're stuck, this table says which section to look in.
-
-| Step | HyForth | hylang | HyBASIC |
-|---|---|---|---|
-| 1. Run a command | 20.2 | 22.3 | 24.3 |
-| 2 and 3. A file | 20.3 | 22.2 | 24.1 |
-| 4. The screen | 20.4 | 22.5 | 24.2 |
-| 5. Sound | 20.6 | 22.6 | 24.5 |
-| 6. Time | 20.4 | 22.4 | 24.2 |
-| 7. A picture | 20.7 | 22.7 | 24.6 |
+it, and write down the line or lines that worked. Start with the chapter's headings: most jobs have a section of their
+own. If you're still stuck, ask your teacher for a hint.
 
 ### Do
 

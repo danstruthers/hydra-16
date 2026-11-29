@@ -59,7 +59,8 @@ them start the step again, and write the problem on the board as a puzzle for an
 "impossible" problems are a typing slip three steps back, and a clean start is quicker than archaeology.
 
 **Nobody did the reading.** Don't lecture it instead: that teaches them not to read. Give ten minutes of silent
-reading now, of the two sections that matter most, and cut the lab's last steps.
+reading now, of the two sections that matter most, and stop at the lab's core. If the lab has no extra steps to
+leave out, set its questions as homework.
 
 **The computers are down.** Lab 1 (to step 2) and Lab 24 need only paper. So does planning a project: have them
 write, by hand, the program they mean to type next lesson. They'll type it faster and it will work sooner.

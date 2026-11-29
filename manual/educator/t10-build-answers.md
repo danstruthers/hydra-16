@@ -1,7 +1,14 @@
 # Topic 10. The Build Log
 
-Most of the build log is a record, not a test: ticks, readings and dates. These are the answers to the questions
-it does ask, and what to look for in the rest.
+Most of the build log is a record, not a test: ticks, initials, readings and dates. These are the answers to the
+questions it does ask, and what to look for in the rest.
+
+**The initials.** Each row of parts has a "Fitted by" and a "Checked by" column, and the builders write their
+initials there, not ticks. The kit count, the fault diary and the first switch-on's checklist have columns for
+initials too. Each stage ends with a line for an adult's initials: the kit count, each of Unit 2's eight steps, the
+power test, the end of Unit 3, the memory card and the first switch-on. Initial a stage only after you've looked at
+the work. Topic 7 assesses each student's part from these columns. If one student's initials are on every row, you
+know who did the soldering, and who didn't. The logbook's "Seen" column is for your initials when you've read it.
 
 ## Unit 1. Before You Build
 
@@ -34,9 +41,10 @@ by its latch). Resistors, ceramic capacitors and the crystal go either way.
 **The kit count** has no right answer but the kit's own. The point is that it's done before the iron is on, and
 that anything missing is written down.
 
-**The plan.** Look for sessions short enough to be real (one or two hours), a total somewhere near twenty hours,
-and Step 4 spread over several sessions. Come back to this table at the end: the comparison of "planned" and
-"took" is one of the more useful things the build teaches.
+**The plan.** The table has twelve sessions, which is Topic 6's order of work, and two more for faults. Look for
+sessions short enough to be real (one or two hours), a total somewhere near twenty hours, and Step 4 spread over
+several sessions. Come back to this table at the end: the comparison of "planned" and "took" is one of the more
+useful things the build teaches.
 
 ## Unit 2. Soldering the Main Board
 
@@ -55,6 +63,9 @@ and what they did about each, has done this page properly.
 **The resistance from +5 V to ground.** More than about 100 ohms, usually a few hundred to a few thousand, and
 climbing as the meter charges the capacitors. Near zero is a short: almost always a solder bridge, sometimes an
 electrolytic capacitor in backwards.
+
+**The power test's signature.** It says the test was done with glasses on, faces back and an adult there, which is
+Topic 4's rule for every first power-up. Don't sign it for a test you didn't see.
 
 **The voltages.** +4.75 to +5.25 V on U1's pin 8; about +12 V and −12 V on U42's pins 4 and 11. A missing ±12 V
 with a good +5 V means the supply's own rails, or the joints at J11: the Hydra will still start without them

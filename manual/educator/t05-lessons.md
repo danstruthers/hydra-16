@@ -19,7 +19,8 @@ Every lab's core fits this shape, in one lesson. A sheet's core is its steps up 
 its steps if it has none. Students who reach the box go on to the Questions, and leave out any marked **Extra**.
 Where a course has a second lesson for the lab, it opens with a two-minute recap, and then has the extra steps,
 the Extra questions and the ★ challenge. The extras are optional: a course plan counts one lesson for each lab.
-Each lab's note below starts with its lessons, and says which steps are core.
+Lab 3 is the one exception. Its core takes two lessons, and an **END OF LESSON ONE** box marks where the first
+ends. Each lab's note below starts with its lessons, and says which steps are core.
 
 Every sheet's core has a prediction and an exit ticket, and some have a box for saving work:
 
@@ -82,11 +83,12 @@ emulator, also in a copy of the card made with **Save card**, which step 7 pract
 
 ### Lab 3. First Steps
 
-**Lessons:** one, for the core, steps 1 to 7. Step 8 is extra, for a second lesson.
+**Lessons:** two, for the core. The first ends after step 4, where the sheet says so. Every step is core.
 
-**It's for** everything else. A student who can't do this lab can't do any other. Its core is seven steps, the
-longest of any lab's, because the editor and `/sd/0/work` are needed by the cores of later labs. Keep the opening
-short.
+**It's for** everything else. A student who can't do this lab can't do any other. It's the only lab whose core
+takes two lessons, because the editor and `/sd/0/work` are needed by the cores of later labs. The first lesson is
+commands and their mistakes, steps 1 to 4. The second is the other programs' prompts, the editor, the SD card and
+`chorus`, steps 5 to 8, and then the Questions. Keep each opening short.
 
 **Open with** a deliberate mistake at the projector: type `dat`, and ask the class what the Hydra is telling you.
 Establish at once that an error message is information, not a telling-off.
@@ -107,9 +109,14 @@ Establish at once that an error message is information, not a telling-off.
 **Close with** "you've typed a command and nothing happens. What three things do you try?" (<kbd>CTRL</kbd>-<kbd>C</kbd>;
 <kbd>CTRL</kbd>-<kbd>D</kbd>; look at the prompt.)
 
-**Exit ticket:** the same question. The answer: <kbd>CTRL</kbd>-<kbd>C</kbd>, to stop the program;
-<kbd>CTRL</kbd>-<kbd>D</kbd>, to end the typing a program like `cat` is waiting for; and a look at the prompt, to
-see which program is listening. No prompt at all means an unfinished HyForth definition, and `;` ends it.
+**Exit ticket:** the same question, at the end of lesson two. The answer: <kbd>CTRL</kbd>-<kbd>C</kbd>, to stop the
+program; <kbd>CTRL</kbd>-<kbd>D</kbd>, to end the typing a program like `cat` is waiting for; and a look at the
+prompt, to see which program is listening. No prompt at all means an unfinished HyForth definition, and `;` ends
+it.
+
+**Lesson one's ticket** is the sheet's question 4, which the END OF LESSON ONE box asks for: "You type a command,
+and the Hydra says `not found`. Give three things that might be wrong." Topic 11 has the answer. A student who
+names only spelling has the idea. One who also names capitals, or a missing path, has it fully.
 
 ## Labs 4 to 9: inside HydraOS
 
@@ -543,11 +550,22 @@ functions and the `FUNCTION` are extra. Students who type slowly can be given th
 
 **It's for** using a manual as a programmer does: the job is set, and the student finds the means.
 
-**Open with** the list of seven jobs, and nothing else. This lab is deliberately unscaffolded. The sheet's only
-help is a table of which section of each language's chapter to look in.
+**Open with** the list of seven jobs, and nothing else. This lab is deliberately unscaffolded. The sheet gives no
+help beyond "start with the chapter's headings".
 
 **Watch for** frustration, at first, from students used to being given the code. Hold your nerve. Point at the
-sheet's table of sections, not at the line.
+chapter's headings, not at the line. A student who is still stuck after ten minutes gets the hand-out below: it
+says which section has each job, and nothing more. Copy it, cut it into its three columns, and give each student
+only their own language's column.
+
+| Step | HyForth | hylang | HyBASIC |
+|---|---|---|---|
+| 1. Run a command | 20.2 | 22.3 | 24.3 |
+| 2 and 3. A file | 20.3 | 22.2 | 24.1 |
+| 4. The screen | 20.4 | 22.5 | 24.2 |
+| 5. Sound | 20.6 | 22.6 | 24.5 |
+| 6. Time | 20.4 | 22.4 | 24.2 |
+| 7. A picture | 20.7 | 22.7 | 24.6 |
 
 Mixed-language classes can compare their answers to each job: it becomes Lab 23 by itself.
 
