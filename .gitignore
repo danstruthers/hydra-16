@@ -11,7 +11,3 @@ manual/hydra-16-manual.html
 manual/companion/hydra-16-companion.html
 manual/educator/hydra-16-course-guide.html
 manual/reference/hydra-16-reference.html
-
-# The pieces that build.js --split prints, a PDF each (made again with it)
-manual/companion/split/
-manual/educator/split/
