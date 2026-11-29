@@ -53,3 +53,8 @@ t15-projects.md Project 9 intro 90  the character code of Z
 t15-projects.md Project 9 intro 29  a shift of 29, the same as 3 (mod 26)
 t15-projects.md Project 9 intro 127  the prompt's line limit (section 13.2)
 t15-projects.md Project 9 intro 2624  /rom/README's size (section 7, Lab 7's answer)
+t17-shape-f.md Session-2:-a-task's-address-sp intro 21  $02 to $21, sixteen two-byte call registers
+t17-shape-f.md Session-2:-a-task's-address-sp intro 8000  Appendix F: the task's own RAM ends at $7FFF, a bank at $8000
+t17-shape-f.md The-time-slice intro 200  section 7.3: 200 ticks a second
+t17-shape-f.md The-time-slice intro 15  tasks 1 to 15, the scheduler's (section 7.5: drivers in 12 to 15)
+t17-shape-f.md Session-5:-a-filter,-by-the-sy intro 256  show.s reads in pieces of 256 bytes (section 27.14)
