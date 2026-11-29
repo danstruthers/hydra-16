@@ -550,11 +550,22 @@ functions and the `FUNCTION` are extra. Students who type slowly can be given th
 
 **It's for** using a manual as a programmer does: the job is set, and the student finds the means.
 
-**Open with** the list of seven jobs, and nothing else. This lab is deliberately unscaffolded. The sheet's only
-help is a table of which section of each language's chapter to look in.
+**Open with** the list of seven jobs, and nothing else. This lab is deliberately unscaffolded. The sheet gives no
+help beyond "start with the chapter's headings".
 
 **Watch for** frustration, at first, from students used to being given the code. Hold your nerve. Point at the
-sheet's table of sections, not at the line.
+chapter's headings, not at the line. A student who is still stuck after ten minutes gets the hand-out below: it
+says which section has each job, and nothing more. Copy it, cut it into its three columns, and give each student
+only their own language's column.
+
+| Step | HyForth | hylang | HyBASIC |
+|---|---|---|---|
+| 1. Run a command | 20.2 | 22.3 | 24.3 |
+| 2 and 3. A file | 20.3 | 22.2 | 24.1 |
+| 4. The screen | 20.4 | 22.5 | 24.2 |
+| 5. Sound | 20.6 | 22.6 | 24.5 |
+| 6. Time | 20.4 | 22.4 | 24.2 |
+| 7. A picture | 20.7 | 22.7 | 24.6 |
 
 Mixed-language classes can compare their answers to each job: it becomes Lab 23 by itself.
 

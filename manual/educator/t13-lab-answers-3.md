@@ -696,7 +696,7 @@ needs, and the blocks after it show them at work. Steps 1, 2, 3 and 6 are as the
 | 7. A picture | `bitmap`, `pen`, `box`, `circle` (`lib video`) | the same names (`(use "video")`) | `SCREEN 13`, `LINE ... B`, `CIRCLE` |
 
 **The guess in step 4.** HyForth needs a library for the screen, `lib facility`, and so does hylang,
-`(use "screen")`. HyBASIC has the words built in. The sheet's table of sections sends a HyForth student to
+`(use "screen")`. HyBASIC has the words built in. Topic 5's hand-out for this lab sends a HyForth student to
 section 20.4, a hylang student to section 22.5, and a HyBASIC student to section 24.2.
 
 **In HyForth.**
