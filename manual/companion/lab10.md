@@ -1,7 +1,7 @@
 # Lab 10. Devices Are Files
 
-> **THIS LAB:** Manual: Chapter 12, and sections 13.4, 13.6 and 13.7. About 45 minutes. You need a Hydra at its
-> `/>` prompt. You'll type a few lines of HyForth exactly as they're printed: you don't need to know Forth yet.
+> **THIS LAB:** One lesson, after Lab 7. Manual: Chapter 12, and sections 13.4, 13.6 and 13.7. You need a Hydra at
+> its `/>` prompt. You'll type a few lines of HyForth exactly as they're printed: you don't need to know Forth yet.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 

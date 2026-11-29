@@ -677,8 +677,20 @@ END FUNCTION
 
 ## Lab 22. Your Language Meets the Hydra
 
-There are many right answers to each job. These are one for each language, the first three and the sixth as
-the Hydra ran them.
+There are many right answers to each job. Here's one for each language. The table gives the words each step
+needs, and the blocks after it show them at work. Steps 1, 2, 3 and 6 are as the Hydra ran them.
+
+**1 to 7.**
+
+| Step | HyForth | hylang | HyBASIC |
+|---|---|---|---|
+| 1. Run a command | `sh-out` | `sh-out` | `SHELL` |
+| 2. Write a file | `create-file`, `write-line` | `write-file` | `OPEN ... FOR OUTPUT`, `PRINT #` |
+| 3. Read it back | `open-file`, `read-line`, in a loop | `read-lines`, with `each` | `OPEN ... FOR INPUT`, `LINE INPUT #`, `EOF` |
+| 4. The screen | `page`, `at-xy`, `color` (`lib facility`) | `cls`, `at`, `color` (`(use "screen")`) | `CLS`, `LOCATE`, `COLOR` |
+| 5. Sound | `snd-patch`, `snd-note`, `snd-off` (`lib sound`) | `tune` (`(use "snd")`) | `PLAY` |
+| 6. Time | `ms` (`lib facility`) | `sleep` | `SLEEP` |
+| 7. A picture | `bitmap`, `pen`, `box`, `circle` (`lib video`) | the same names (`(use "video")`) | `SCREEN 13`, `LINE ... B`, `CIRCLE` |
 
 **In HyForth.**
 
@@ -778,6 +790,37 @@ PLAY "o4 l4 c e g"
 SCREEN 13 : LINE (60, 40)-(260, 200), 12, B : CIRCLE (160, 120), 60, 14
 ```
 
+**8.** Any small program that joins three of the jobs and runs from a file in `/sd/0/work`. Ask the student to
+run it for you, and to say what it does. This one, in HyBASIC, uses time, sound and a file. It counts down to a
+start, plays three notes, and writes a line in a log:
+
+<!-- session
+mkdir /sd/0/work
+echo 'PRINT "Ready..."' >/sd/0/work/go.bas
+echo 'SLEEP 2' >>/sd/0/work/go.bas
+echo 'PLAY "o4 l4 c e g"' >>/sd/0/work/go.bas
+echo 'PRINT "Go!"' >>/sd/0/work/go.bas
+echo 'OPEN "/ram/log.txt" FOR OUTPUT AS #1' >>/sd/0/work/go.bas
+echo 'PRINT #1, "We started."' >>/sd/0/work/go.bas
+echo 'CLOSE #1' >>/sd/0/work/go.bas
+-->
+
+```session
+/> cat /sd/0/work/go.bas
+PRINT "Ready..."
+SLEEP 2
+PLAY "o4 l4 c e g"
+PRINT "Go!"
+OPEN "/ram/log.txt" FOR OUTPUT AS #1
+PRINT #1, "We started."
+CLOSE #1
+/> basic /sd/0/work/go.bas
+Ready...
+Go!
+/> cat /ram/log.txt
+We started.
+```
+
 **Questions.**
 
 1. The student's own view, with a reason. Typically: HyBASIC has a statement for nearly everything; hylang has
@@ -790,7 +833,15 @@ SCREEN 13 : LINE (60, 40)-(260, 200), 12, B : CIRCLE (160, 120), 60, 14
    error code (and `throw` and `catch` deal with it); hylang gives an error value, and `try` catches it; HyBASIC
    stops with a message, unless `ON ERROR GOTO` is set.
 
+**Challenge.** The table under "1 to 7" is the challenge's table: steps 1, 2 and 5 are its first, second and
+fifth rows. The student should have tried each line, not only copied it. Which line they would rather explain
+is their own view, but it needs a reason.
+
 ## Lab 23. Three Languages
+
+**1.** The student's own five counts. A player who guesses at random can take a dozen guesses or more. A player who
+halves what's left each time never needs more than seven (step 2). Five games of seven or fewer often mean the
+student found that way before step 2 asked for it.
 
 **2.** Guess the middle of what's left, every time: 50, then 25 or 75, and so on. Each guess halves the
 possibilities, and 100 halved seven times is less than 1 (2 to the power 7 is 128, which is more than 100). So
@@ -809,9 +860,10 @@ END IF
 
 **4.** From the manual's section 25.5, whichever two the student didn't type.
 
-**5 and 6.** On the manual's Hydra, counting to 10,000 takes HyForth 40 ticks (a fifth of a second), hylang about
-2.4 seconds, and HyBASIC about 2.7. Counting to 40,000 takes each about four times as long. The surprise is
-HyForth's answer:
+**5 and 6.** On the manual's Hydra, counting to 10,000 takes HyForth 39 ticks, a fifth of a second. hylang takes
+about 2.3 seconds, and HyBASIC about 2.7 (the manual's section 25.6). So hylang is about 12 times slower than
+HyForth, and HyBASIC about 14 times. A student's own times may differ a little. Counting to 40,000 takes each
+about four times as long. The surprise is HyForth's answer:
 
 ```session
 /> : count-up ( n -- count ) 0 swap 0 do 1+ loop ;

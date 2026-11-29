@@ -1,6 +1,6 @@
 # Lab 21. HyBASIC: Bigger Programs
 
-> **THIS LAB:** Manual: Chapter 23, sections 23.8 to 23.14. About an hour. You need a Hydra, and Lab 20 done. The
+> **THIS LAB:** Two lessons, after Lab 20. Manual: Chapter 23, sections 23.8 to 23.14. You need a Hydra. The
 > programs in this lab have no line numbers: write each in a file with `edit`, and run it from the shell with
 > `basic` and its name.
 
@@ -41,6 +41,8 @@ PRINT COUNT; "doublings make"; N
    with `STEP -1`, and `MID$`.)
 
 <div class="write l5"></div>
+
+> **END OF LESSON ONE:** Your programs are kept in `/sd/0/work`. Next lesson, start at step 4.
 
 4. An array, and data to fill it. Make `/sd/0/work/marks.bas`:
 

@@ -36,9 +36,9 @@ sessions of an hour or two. Don't hurry. A joint made in a rush is the one you'l
 
 ## 3.1 Safety first
 
-> **CAUTION:** A soldering iron's tip is about 350 °C (660 °F). That's hot enough to burn you badly in an instant.
-> Always put the iron back in its stand when you aren't using it, never touch its metal parts, and never leave it on
-> when you walk away. Younger builders should work with an adult nearby.
+> **CAUTION:** A soldering iron's tip is about 330 °C (630 °F), or 370 °C (700 °F) for lead-free solder. That's hot
+> enough to burn you badly in an instant. Always put the iron back in its stand when you aren't using it, never
+> touch its metal parts, and never leave it on when you walk away. Younger builders should work with an adult nearby.
 
 Follow these rules every time you solder:
 

@@ -1,6 +1,6 @@
 # Lab 3. First Steps
 
-> **THIS LAB:** Manual: Chapter 6. About an hour. You need a Hydra at its `/>` prompt.
+> **THIS LAB:** Two lessons, after Lab 2. Manual: Chapter 6. You need a Hydra at its `/>` prompt.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -42,6 +42,8 @@
 | `basic` | | |
 | `hylang` | | |
 | `: test` (don't finish it!) | | |
+
+> **END OF LESSON ONE:** Next lesson, start at step 6.
 
 6. Make a file of your own with the screen editor: `edit /ram/me.txt`. Type three lines about yourself. Save it,
    and leave the editor. ✎ Which keys saved it? Which left the editor?

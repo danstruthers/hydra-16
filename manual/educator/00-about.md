@@ -21,8 +21,8 @@ and **Card 5** are the Companion's. This guide's own chapters are called **Topic
 Less than you might fear. The manual was written so that a twelve-year-old can follow it alone, and you can keep
 a chapter ahead of a class. But do these three things before the first lesson:
 
-1. **Do Labs 1 to 3 yourself**, on the same computers the students will use. An hour and a half, and you'll have
-   met every snag they will.
+1. **Do Labs 1 to 3 yourself**, on the same computers the students will use. They're four lessons in class, and
+   quicker alone, and you'll have met every snag the students will.
 2. **Read the manual's Chapter 6** properly. It's the one chapter everything else stands on.
 3. **Decide how the Hydra will be there** in the room: emulated, built already, or built by the class. Topic 3
    compares them. It's the decision that shapes everything else.

@@ -1,7 +1,7 @@
 # Lab 25. Your First Machine Code
 
-> **THIS LAB:** Manual: Chapter 27, sections 27.1 to 27.9, and 27.18. About an hour. You need a Hydra, and Lab 24
-> done. Work in `/ram` while you experiment, and copy what you want to keep to `/sd/0/work`.
+> **THIS LAB:** Two lessons, after Lab 24. Manual: Chapter 27, sections 27.1 to 27.9, and 27.18. You need a Hydra.
+> Work in `/ram` while you experiment, and copy what you want to keep to `/sd/0/work`.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -42,6 +42,9 @@
 | Take the `#` off `lda #1` | (It assembles! What does the program do now, and why?) |
 | Jump to a label that isn't there: `jsr lime` | |
 | Leave out `.include "hydra.inc"` | |
+
+> **END OF LESSON ONE:** Before you stop, keep your work: `cp /ram/stars.s /sd/0/work/stars.s`. Next lesson, copy it
+> back with `cp /sd/0/work/stars.s /ram/stars.s`, and start at step 5.
 
 5. Ask for a labels file, and look at it:
 

@@ -1,7 +1,7 @@
 # Lab 4. From Power to Prompt
 
-> **THIS LAB:** Manual: Chapter 7 (sections 7.1 to 7.3 and 7.5; dip into 7.4 for the messages). About 45 minutes.
-> You need a Hydra at its prompt.
+> **THIS LAB:** One lesson, after Lab 3. Manual: Chapter 7, sections 7.1 to 7.3 and 7.5 (dip into 7.4 for the
+> messages). You need a Hydra at its prompt.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -32,7 +32,8 @@
 | | | | |
 | | | | |
 
-3. ✎ One of the tasks in your table is `ps` itself. Why is it there? Will it be there when `ps` has finished?
+3. ✎ `ps` was running when it made its list, but it isn't in your table. Why not? Which task was running it?
+   (Section 7.5 says.)
 
 <div class="write l2"></div>
 

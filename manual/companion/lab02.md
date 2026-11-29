@@ -1,7 +1,7 @@
 # Lab 2. A Hydra on Your PC
 
-> **THIS LAB:** Manual: Chapter 2, sections 2.1 and 2.2. About 45 minutes. You need a PC with a web browser, and
-> the emulator's page, `hydra-16.html`.
+> **THIS LAB:** One lesson. Manual: Chapter 2, sections 2.1 and 2.2. You need a PC with a web browser, and the
+> emulator's page, `hydra-16.html`.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 

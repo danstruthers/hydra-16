@@ -131,7 +131,7 @@ segment 15
 | Disk | What kind | Its size | Seen at |
 |---|---|---|---|
 | `0` | An SD card (`sdhc`) | 17 MB, on the manual's Hydra | `/sd/0` |
-| `x` | The ROM disk | 671 KB of files, in the 4 MB of paged ROM | `/rom` |
+| `x` | The ROM disk | 735 KB, nearly full, in the 4 MB of paged ROM | `/rom` |
 | `r` | A RAM disk, in RAM banks | 256 KB | `/ram` |
 | `s` | A RAM disk, in a shared segment | 512 KB | `/sram` |
 
@@ -233,6 +233,15 @@ shared  1024 KB, 128 KB in segments (1), 896 KB free
 goes up an octave, so the last `c` is the C above. The third line played three notes together, C, E and G, one on
 each of channels 0, 1 and 2: a chord of C major.
 
+**5.** The student's own tune. Check the three things the step asks for: at least eight notes, two lengths or
+more, and a rest (`r`). Ask them to play it for you. This one has all three:
+
+```session
+/> play -m 0 'o4 l4 c d e c l8 e f g4 r4 l4 g e c2'
+```
+
+`l4` and `l8` set two lengths, `g4` and `c2` give a note its own length, and `r4` is a rest of a quarter note.
+
 **6.** `A` and `B` are the channels the lines belong to: channel 0 and channel 1. `#tempo` is the speed, in
 quarter notes a minute.
 
@@ -274,6 +283,11 @@ output vga
 ```
 
 For example, `mode 80x60` is the size of the text, and `bitmap off` says there's no picture under it yet.
+
+**3.** A blue circle in the middle of the screen, inside a green box, with a yellow line across the box from its
+top left corner to its bottom right. The line passes through the circle's centre, (160, 110). Pen 12 is bright
+blue, 10 bright green and 11 bright yellow (the manual's section 16.4, where Figure 16-2 shows the same shapes
+and a few more). Look for labels on the sketch: `circle`, `box` and `line`, each by its shape.
 
 **4.** (0, 0) is the top left corner. (319, 239) is the bottom right. *y* goes *down* the screen.
 

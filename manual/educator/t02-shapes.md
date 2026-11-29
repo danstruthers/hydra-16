@@ -1,42 +1,50 @@
 # Topic 2. Course Shapes
 
-Nobody teaches all of it. The manual is a year's reading, and the Companion's labs and projects are about sixty
-hours at a keyboard, before any soldering. This topic gives you the pieces and their sizes, and then six ways of
+Nobody teaches all of it. The manual is a year's reading, and the Companion's labs and projects come to about 65
+lessons at a keyboard, or 55 hours, before any soldering. This topic gives you the pieces and their sizes, and then six ways of
 putting them together, from a single week to a full year.
 
 ## The pieces
 
-A **lesson** here means 50 minutes at the keyboard. A lab marked 1 fits one lesson for most students aged 14 and
-up; allow half as long again for younger students or slow typists. "Reads" is the reading to set *before* the lab.
+A **lesson** means 50 minutes at the keyboard, in this guide and in the Companion. Topic 5 shows how a lab fills
+one, and how a two-lesson lab splits. The lessons in the table are for most students aged 14 and up. For younger
+students or slow typists, allow half as long again. "Reads" is the reading to set *before* the lab. The table is
+made from the lab sheets' own boxes, so a sheet and this table always give the same lessons and reading.
 
-| Lab | Lessons | Reads | Needs | Depends on |
+<!-- generated: tools/labtable.js -->
+
+| Lab | Lessons | Reads | Needs | After labs |
 |---|---|---|---|---|
-| 1 Meet the Computer | 1 | Ch 1 | Paper; a Hydra for the last step | |
-| 2 A Hydra on Your PC | 1 | 2.1, 2.2 | The web emulator | |
-| 3 First Steps | 1 to 2 | Ch 6 | Any Hydra | 2 |
-| 4 From Power to Prompt | 1 | 7.1-7.3, 7.5 | Any Hydra | 3 |
-| 5 Talking to the Shell | 1 to 2 | 8.1-8.10 | Any Hydra | 3 |
-| 6 Scripts | 1 to 2 | 8.11-8.14, 9.7 | Any Hydra | 5 |
-| 7 The Tree of Files | 1 | Ch 9 | Any Hydra | 3 |
-| 8 Windows | 1 | 10.1-10.4, 10.8 | Any Hydra; a wide terminal | 3 |
-| 9 A Command Hunt | 1 | Ch 11 (to dip into) | Any Hydra | 5 |
-| 10 Devices Are Files | 1 | Ch 12; 13.4, 13.6, 13.7 | Any Hydra | 7 |
-| 11 Disks | 1 | Ch 14 | A Hydra with an SD card | 7 |
-| 12 Sound | 1 to 2 | 15.1, 15.2, 15.4, 15.6, 15.7 | Sound: headphones for each student | 3 |
-| 13 Pictures | 1 to 2 | 16.1-16.4 | A Vera X (the emulator's will do) | 3 |
-| 14 Pins, and the System's Files | 1 to 2 | 17.1, 17.2, 17.5, 17.7, 17.8 | Part A: a real Hydra and an LED | 10 |
-| 15 Numbers and Bases | 1 | 18.1-18.4, 18.7 | Any Hydra | 1, 3 |
-| 16 HyForth: The Stack | 1 to 2 | 19.1-19.6 | Any Hydra | 3 |
-| 17 HyForth: Decisions and Loops | 2 | 19.7-19.17 | Any Hydra | 16 |
-| 18 hylang: Expressions | 1 to 2 | 21.1-21.5 | Any Hydra | 3 |
-| 19 hylang: Lists and Programs | 2 | 21.6-21.16 | Any Hydra | 18 |
-| 20 HyBASIC: First Programs | 1 to 2 | 23.1-23.8 | Any Hydra | 3 |
-| 21 HyBASIC: Bigger Programs | 2 | 23.8-23.14 | Any Hydra | 20 |
-| 22 Your Language Meets the Hydra | 2 | Ch 20, 22 or 24 | Sound; a Vera X for the last step | 17, 19 or 21; 12 |
-| 23 Three Languages | 1 to 2 | Ch 25 | Any Hydra | 17, 19 or 21 |
-| 24 The 65C02, on Paper | 1 to 2 | Ch 26 | Paper only | 1, 15 |
-| 25 Your First Machine Code | 2 | 27.1-27.9, 27.18 | Any Hydra | 24 |
-| 26 Taking Programs Apart | 2 | 28.1-28.3, 29.1-29.7 | Any Hydra | 25 |
+| 1 Meet the Computer | 1 | Ch 1 | The manual's Figure 1-1 or a real board to look at, and a Hydra or an emulator for the last part |  |
+| 2 A Hydra on Your PC | 1 | 2.1, 2.2 | A PC with a web browser, and the emulator's page, `hydra-16.html` |  |
+| 3 First Steps | 2 | Ch 6 | A Hydra at its `/>` prompt | 2 |
+| 4 From Power to Prompt | 1 | 7.1-7.3, 7.5 (dip into 7.4 for the messages) | A Hydra at its prompt | 3 |
+| 5 Talking to the Shell | 2 | 8.1-8.10 | A Hydra at its prompt | 3 |
+| 6 Scripts | 2 | 8.11-8.14, 9.7 | A Hydra | 5 |
+| 7 The Tree of Files | 1 | Ch 9 | A Hydra at its `/>` prompt | 3 |
+| 8 Windows | 1 | 10.1-10.4, 10.7, 10.8 | A Hydra, on a terminal at least 80 columns wide | 3 |
+| 9 A Command Hunt | 1 | Ch 11 | A Hydra, and the manual open at Chapter 11 | 5 |
+| 10 Devices Are Files | 1 | Ch 12; 13.4, 13.6, 13.7 | A Hydra at its `/>` prompt | 7 |
+| 11 Disks | 1 | Ch 14 | A Hydra with an SD card (the emulator has one) | 7 |
+| 12 Sound | 2 | 15.1, 15.2, 15.4, 15.6, 15.7 | A Hydra with headphones or a speaker | 3 |
+| 13 Pictures | 2 | 16.1-16.4 | A Hydra with a Vera X | 3 |
+| 14 Pins, and the System's Own Files | 2 | 17.1, 17.2, 17.5, 17.7, 17.8 | A real Hydra, an LED, a 2.2K resistor and three wires for Part A | 10 |
+| 15 Numbers and Bases | 1 | 18.1-18.4, 18.7 | A Hydra | 1 and 3 |
+| 16 HyForth: The Stack | 2 | 19.1-19.6 | A Hydra at its `/>` prompt | 3 |
+| 17 HyForth: Decisions, Loops and Programs | 2 | 19.7-19.17 | A Hydra | 16 |
+| 18 hylang: Expressions and Functions | 2 | 21.1-21.5 | A Hydra | 3 |
+| 19 hylang: Lists, Decisions and Programs | 2 | 21.6-21.16 | A Hydra | 18 |
+| 20 HyBASIC: First Programs | 2 | 23.1-23.8 | A Hydra | 3 |
+| 21 HyBASIC: Bigger Programs | 2 | 23.8-23.14 | A Hydra | 20 |
+| 22 Your Language Meets the Hydra | 2 | Ch 20, 22 or 24 | A Hydra with sound, and a Vera X for the last step | 12, and 17, 19 or 21 for your language |
+| 23 Three Languages | 2 | Ch 25 | A Hydra, and the Learning chapter of at least one language behind you | 17, 19 or 21 |
+| 24 The 65C02, on Paper | 2 | Ch 26 | A pencil, the manual, and Appendix D | 1 and 15 |
+| 25 Your First Machine Code | 2 | 27.1-27.9, 27.18 | A Hydra | 24 |
+| 26 Taking Programs Apart | 2 | 28.1-28.3; 29.1-29.7 | A Hydra, and `stars.s` from Lab 25, in `/ram` | 25 |
+
+The labs come to 43 lessons: 9 labs of one lesson, and 17 of two.
+
+<!-- end generated: tools/labtable.js -->
 
 | Project | Lessons | Language | Needs | After labs |
 |---|---|---|---|---|

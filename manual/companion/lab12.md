@@ -1,7 +1,8 @@
 # Lab 12. Sound
 
-> **THIS LAB:** Manual: Chapter 15, sections 15.1, 15.2, 15.4, 15.6 and 15.7. About an hour. You need a Hydra
-> with headphones or a speaker; in the web emulator, press **Sound** first, and set the speed to **Real time**.
+> **THIS LAB:** Two lessons, after Lab 3. Manual: Chapter 15, sections 15.1, 15.2, 15.4, 15.6 and 15.7. You need a
+> Hydra with headphones or a speaker. In the web emulator, press **Sound** first, and set the speed to **Real
+> time**.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -44,6 +45,8 @@
    ✎ What does each of these mean in the first line: `o4`, `l8`, `>`? What did the third line play?
 
 <div class="write l3"></div>
+
+> **END OF LESSON ONE:** Next lesson, start at step 5. In the web emulator, press **Sound** again first.
 
 5. ✎ Write a tune of your own in MML: at least eight notes, with at least two different lengths and one rest.
    Play it, change it until you like it, and copy it here.

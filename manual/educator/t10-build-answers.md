@@ -10,7 +10,7 @@ duller even when they're good, and slightly slower wetting. Solder with lead: an
 hygiene, which means no food or drink, and hands washed without fail. Either answer is right if it matches what's
 on the bench.
 
-**Iron temperature.** About 350 °C for tin-lead solder, about 370 °C for lead-free. A student who doesn't know
+**Iron temperature.** About 330 °C for tin-lead solder, and about 370 °C for lead-free (section 3.5). A student who doesn't know
 hasn't looked.
 
 **A good joint and a bad one.** Good: a small, shiny cone or volcano, rising smoothly from the pad up the lead,

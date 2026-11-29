@@ -1,7 +1,7 @@
 # Lab 16. HyForth: The Stack
 
-> **THIS LAB:** Manual: Chapter 19, sections 19.1 to 19.6. About an hour. You need a Hydra at its `/>` prompt:
-> that prompt *is* HyForth.
+> **THIS LAB:** Two lessons, after Lab 3. Manual: Chapter 19, sections 19.1 to 19.6. You need a Hydra at its `/>`
+> prompt: that prompt *is* HyForth.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -41,6 +41,8 @@
    ✎ What does `( n -- n*n )` mean? Does HyForth do anything with it?
 
 <div class="write l2"></div>
+
+> **END OF LESSON ONE:** Next lesson, start at step 4.
 
 4. ✎ Now write your own. Test each one with at least two numbers, and write the definition here.
 

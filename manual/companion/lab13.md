@@ -1,7 +1,8 @@
 # Lab 13. Pictures
 
-> **THIS LAB:** Manual: Chapter 16, sections 16.1 to 16.4. About an hour. You need a Hydra with a Vera X. The web
-> emulator has one unless it's been turned off in Setup; for the terminal emulator, start it with `--vera --view`.
+> **THIS LAB:** Two lessons, after Lab 3. Manual: Chapter 16, sections 16.1 to 16.4. You need a Hydra with a Vera X.
+> The web emulator has one unless it's been turned off in Setup; for the terminal emulator, start it with `--vera
+> --view`.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -38,6 +39,9 @@
    go?
 
 <div class="write l2"></div>
+
+> **END OF LESSON ONE:** Next lesson, start at step 5. If the bitmap has gone, turn it on again first: `echo bitmap
+> 320 8 >/dev/vid/ctl`.
 
 5. ✎ Work out, on paper, the commands to draw a house: a square for the walls, a triangle of three lines for the
    roof, a filled door (`bar`), and a round window (`disc`). Write them here, then type them in. Fix them until

@@ -1,6 +1,6 @@
 # Lab 19. hylang: Lists, Decisions and Programs
 
-> **THIS LAB:** Manual: Chapter 21, sections 21.6 to 21.16. About an hour. You need a Hydra, and Lab 18 done.
+> **THIS LAB:** Two lessons, after Lab 18. Manual: Chapter 21, sections 21.6 to 21.16. You need a Hydra.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -31,6 +31,8 @@
 3. ✎ In one expression each: the sum of the numbers from 1 to 100; and the even numbers from 2 to 20, as a list.
 
 <div class="write l2"></div>
+
+> **END OF LESSON ONE:** Next lesson, type `hylang`, and start at step 4.
 
 4. A decision: `if` takes a test, then a value for true and a value for false.
 

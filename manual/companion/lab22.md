@@ -1,8 +1,8 @@
 # Lab 22. Your Language Meets the Hydra
 
-> **THIS LAB:** Manual: the second chapter of your language: Chapter 20 (HyForth), Chapter 22 (hylang) or Chapter 24
-> (HyBASIC). About an hour. You need a Hydra, with sound; the last step needs a Vera X. Choose **one** language for
-> the whole lab.
+> **THIS LAB:** Two lessons, after Lab 12, and Lab 17, 19 or 21 for your language. Manual: the second chapter of
+> your language: Chapter 20 (HyForth), Chapter 22 (hylang) or Chapter 24 (HyBASIC). You need a Hydra with sound,
+> and a Vera X for the last step. Choose **one** language for the whole lab.
 
 <p class="fields">Name <span></span> Date <span class="short"></span> My language <span class="short"></span></p>
 
@@ -26,6 +26,8 @@ try it, and write down the line (or lines) that worked.
 4. **The screen.** Clear the screen, and print your name near the middle of it, in a colour.
 
 <div class="write l3"></div>
+
+> **END OF LESSON ONE:** Next lesson, start at step 5.
 
 5. **Sound.** Play three notes, one after another: C, E and G.
 

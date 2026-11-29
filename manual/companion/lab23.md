@@ -1,7 +1,7 @@
 # Lab 23. Three Languages
 
-> **THIS LAB:** Manual: Chapter 25. About an hour. You need a Hydra, and the Learning chapter of at least one
-> language behind you.
+> **THIS LAB:** Two lessons, after Lab 17, 19 or 21. Manual: Chapter 25. You need a Hydra, and the Learning chapter
+> of at least one language behind you.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -23,6 +23,8 @@
    lines you changed or added.
 
 <div class="write l6"></div>
+
+> **END OF LESSON ONE:** Your game is kept in `/sd/0/work`. Next lesson, start at step 4.
 
 4. Now read the game in the two languages you *didn't* type. For each, find the line that does each job, and copy
    it.

@@ -1,6 +1,6 @@
 # Lab 17. HyForth: Decisions, Loops and Programs
 
-> **THIS LAB:** Manual: Chapter 19, sections 19.7 to 19.17. About an hour. You need a Hydra, and Lab 16 done.
+> **THIS LAB:** Two lessons, after Lab 16. Manual: Chapter 19, sections 19.7 to 19.17. You need a Hydra.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -28,6 +28,8 @@
 3. ✎ Write `big?` ( *n* -- ), which prints "big" for a number over 100, and "small" otherwise.
 
 <div class="write l2"></div>
+
+> **END OF LESSON ONE:** Next lesson, start at step 4.
 
 4. A counted loop: `do` ... `loop`. ✎ What does each of these print? Guess first.
 

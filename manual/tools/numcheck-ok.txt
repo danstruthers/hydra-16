@@ -1,0 +1,39 @@
+# numcheck-ok.txt - numbers in the guide's answers that are right, though the answer's own transcript doesn't show
+# them (tools/numcheck.js).  A line: FILE ANSWER NUMBER, then two spaces and why.  Look again at a line here when its
+# answer changes.
+t11-lab-answers-1.md Lab 4 5 128  three modules at 128 KB each: the sum behind free's 384 KB
+t11-lab-answers-1.md Lab 9 2 21  grep -n window's lines: its output isn't in the transcript (checked in the emulator)
+t11-lab-answers-1.md Lab 9 2 64  grep -n window's lines
+t11-lab-answers-1.md Lab 9 2 65  grep -n window's lines
+t11-lab-answers-1.md Lab 9 2 73  grep -n window's lines
+t11-lab-answers-1.md Lab 9 2 74  grep -n window's lines
+t11-lab-answers-1.md Lab 9 2 75  grep -n window's lines
+t11-lab-answers-1.md Lab 9 2 83  grep -n window's lines
+t12-lab-answers-2.md Lab 11 3 4,097  an example of a file that takes two clusters
+t12-lab-answers-2.md Lab 11 Challenge 64  start's number of 8K banks for the usual disk
+t12-lab-answers-2.md Lab 11 Challenge 512  64 banks of 8K
+t12-lab-answers-2.md Lab 15 6 36  base 36: a fact about bases
+t12-lab-answers-2.md Lab 15 6 26  the alphabet's letters
+t12-lab-answers-2.md Lab 15 Challenge 302  wc -c's 303, less the new line
+t13-lab-answers-3.md Lab 16 Challenge 36.67  the exact answer, worked out
+t13-lab-answers-3.md Lab 16 Challenge 50  the sum in tenths
+t13-lab-answers-3.md Lab 16 Challenge 366  the sum in tenths
+t13-lab-answers-3.md Lab 16 Challenge 36.6  the sum in tenths
+t13-lab-answers-3.md Lab 17 Challenge 1000  a bigger run to try, not shown
+t13-lab-answers-3.md Lab 18 Challenge 36  HyForth's answer, from Lab 16's challenge
+t13-lab-answers-3.md Lab 19 3 21  other ways to write the same list
+t13-lab-answers-3.md Lab 19 Challenge 100  a bigger run to try, not shown
+t13-lab-answers-3.md Lab 20 2 14  the width of a zone (manual, section 23.3)
+t13-lab-answers-3.md Lab 21 4 7.6  38/5 as a decimal
+t13-lab-answers-3.md Lab 21 6 10  BOX's arguments, in box.bas
+t13-lab-answers-3.md Lab 23 5 10,000  the count in section 25.6
+t13-lab-answers-3.md Lab 23 5 39  HyForth's ticks, in section 25.6
+t13-lab-answers-3.md Lab 23 5 2.3  hylang's 2.305 seconds, in section 25.6
+t13-lab-answers-3.md Lab 23 5 2.7  HyBASIC's 2.675 seconds, in section 25.6
+t13-lab-answers-3.md Lab 23 5 32,767  the largest signed 16-bit number
+t14-lab-answers-4.md Lab 25 5 0800  where a program is loaded (manual, section 27.3)
+t14-lab-answers-4.md Lab 25 5 48  the header's size: $0830 less $0800
+t14-lab-answers-4.md Lab 25 5 30  the header's size, in hex
+t13-lab-answers-3.md Lab 22 1 13  SCREEN 13, HyBASIC's bitmap mode, in the table of words
+t13-lab-answers-3.md Lab 23 5 12  hylang's 2.305 s over HyForth's 39 ticks
+t13-lab-answers-3.md Lab 23 5 14  HyBASIC's 2.675 s over HyForth's 39 ticks

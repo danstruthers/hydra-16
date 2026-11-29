@@ -12,8 +12,9 @@ it first. The companion doesn't repeat what the manual says.
 Chapters 3 to 5, places to write down what you measured, and a chart for finding faults. If you're using the
 emulator and not building a Hydra, skip it.
 
-**Part Two, the Lab Sheets**, is for everyone. Each lab goes with a chapter of the manual, takes one sitting, and
-ends with a few questions. They work on a real Hydra and on the emulator, except where a lab says otherwise.
+**Part Two, the Lab Sheets**, is for everyone. Each lab goes with a chapter of the manual, and ends with a few
+questions. A lab takes one or two lessons of about 50 minutes. The labs work on a real Hydra and on the emulator,
+except where a lab says otherwise.
 
 **Part Three, the Projects**, are bigger pieces of work: a program to type in, get going, and then make your own.
 

@@ -1,7 +1,7 @@
 # Lab 20. HyBASIC: First Programs
 
-> **THIS LAB:** Manual: Chapter 23, sections 23.1 to 23.8. About an hour. You need a Hydra. Type `basic` to start
-> HyBASIC, and `SYSTEM` to leave.
+> **THIS LAB:** Two lessons, after Lab 3. Manual: Chapter 23, sections 23.1 to 23.8. You need a Hydra. Type `basic`
+> to start HyBASIC, and `SYSTEM` to leave.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
@@ -65,6 +65,9 @@
    ✎ What did the first `LIST` show? And the second?
 
 <div class="write"></div>
+
+> **END OF LESSON ONE:** Your program from step 5 is kept in `/sd/0/work`. Next lesson, type `basic`, and start at
+> step 6.
 
 6. A program that asks. Type `NEW`, and then:
 
