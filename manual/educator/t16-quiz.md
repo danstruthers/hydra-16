@@ -135,9 +135,13 @@ Every lesson, students read what the Hydra says back to them. These questions te
 real transcript, the Hydra's own output, and asks what it means or what happened. Each goes with a lab, so choose
 the ones your students have done. The table at the end of this topic says which lab each needs.
 
-To make a paper, copy each question with its transcript, and leave out the answer. Questions 7, 8 and 9 are one for
-each language, and a student answers the ones for the languages they learned. The set has 29 marks. That's 26 for a
-student of two languages, and 23 for a student of one.
+To make a paper, copy each question with its transcript, and leave out the answer. Four questions, 2, 4, 9 and 10,
+test working out what was typed from what the Hydra printed. For these, **the paper shows the output alone**. Each
+says which typed line to blank, and what the paper prints in its place, and the student writes the line in. The
+transcript here stays whole, so that you can check the answer.
+
+Questions 7, 8 and 9 are one for each language, and a student answers the ones for the languages they learned. The
+set has 30 marks. That's 27 for a student of two languages, and 24 for a student of one.
 
 **1.** A student typed three lines, and the Hydra answered each one. What went wrong in each line? *(3 marks)*
 
@@ -157,8 +161,11 @@ cat: /ram/notes.txt: not found
 * There's no file `/ram/notes.txt`. Either the name is wrong, or the file has gone, because `/ram` is emptied at
   every reset. Either reason gets the mark.
 
-**2.** A student typed `sleep 60 &`, and then `ps`. Which task is the shell? Which task is `sleep`, and what would
-you type to stop it? Why wouldn't <kbd>CTRL</kbd>-<kbd>C</kbd> stop it? *(3 marks)*
+**2.** A student typed `sleep 60 &`, and then a command that listed the tasks. What did they type at the blank?
+Which task is `sleep`, and what would you type to stop it? Why wouldn't <kbd>CTRL</kbd>-<kbd>C</kbd> stop it?
+*(3 marks)*
+
+*The paper shows the output alone.* It prints `/> ______` in place of `/> ps`.
 
 ```session
 /> sleep 60 &
@@ -173,10 +180,10 @@ task  state   parent     cpu group  name
   15  event   -          0.5    15  cons
 ```
 
-*Answer.* Task 1, `forth` (1). Task 2, and `kill 2` stops it (1). Both halves are needed for the mark.
-<kbd>CTRL</kbd>-<kbd>C</kbd> goes only to the group of the window you're typing in, which is the shell's group, 1.
-`sleep` was started with `&`, so it has a group of its own, 2 (1). "Because it's in the background" gets the mark.
-Section 7.5 explains groups.
+*Answer.* `ps`, which lists the tasks (1). Task 2, and `kill 2` stops it (1). Both halves are needed for the mark.
+<kbd>CTRL</kbd>-<kbd>C</kbd> goes only to the group of the window you're typing in. That's the group of the shell,
+task 1, `forth`, which is group 1. `sleep` was started with `&`, so it has a group of its own, 2 (1). "Because it's
+in the background" gets the mark. Section 7.5 explains groups.
 
 **3.** A group has just built its Hydra, with three RAM modules on its memory cards. When they switched it on, it
 printed this, and then they typed `free`. Did the power-on self test find a fault? How many RAM modules did the
@@ -220,8 +227,10 @@ module has its own number on its card's jumpers, and that every card is pushed f
 check gets the mark (1). A student who hasn't built a Hydra gets it for saying that one module isn't working or
 isn't plugged in.
 
-**4.** A student wanted a file with two lines in it, `one` and `two`. What went wrong, and what should they have
-typed? *(2 marks)*
+**4.** A student wanted a file with two lines in it, `one` and `two`, but the file held only `two`. What did they
+type at the blank, and why was `one` lost? What should they have typed? *(2 marks)*
+
+*The paper shows the output alone.* It prints `/> ______` in place of `/> echo two >/ram/n.txt`.
 
 ```session
 /> echo one >/ram/n.txt
@@ -230,8 +239,9 @@ typed? *(2 marks)*
 two
 ```
 
-*Answer.* The second `>` replaced what was in the file, so `one` was lost (1). The second line should be
-`echo two >>/ram/n.txt`, because `>>` adds to the end of the file (1).
+*Answer.* They typed `echo two >/ram/n.txt`. Its single `>` replaced what was in the file, so `one` was lost (1).
+Any line that writes `two` with a single `>` gets the mark. They should have typed `echo two >>/ram/n.txt`,
+because `>>` adds to the end of the file (1).
 
 **5.** A student tried out the control file of the I/O header's pins. Both error messages start with `echo`. Which
 program refused each line? Why was each one refused? Which pin is an output now, and is it on or off? *(3 marks)*
@@ -320,8 +330,10 @@ hylang> (sqare 9)
 *Answer.* Braces make a list, which hylang leaves as it is. Round brackets make a call, which hylang works out (1).
 Nothing has the name `sqare` (1). It's `square`, mistyped, so type `(square 9)` (1).
 
-**9.** *HyBASIC.* What went wrong at the first `RUN`, and how did the student put it right? Why does the program
-print 10? *(3 marks)*
+**9.** *HyBASIC.* What went wrong at the first `RUN`? What did the student type at the blank to put it right, and
+why does that work? Why does the program print 10? *(3 marks)*
+
+*The paper shows the output alone.* It prints `> ______` in place of `> 50 PRINT T`.
 
 ```session
 > 10 T = 0
@@ -336,13 +348,16 @@ line 50: syntax error
  10
 ```
 
-*Answer.* Line 50 has `PRNT`, a mistyped `PRINT`, which HyBASIC doesn't understand (1). The student typed line 50
-again, and a line with the same number replaces the old one (1). `T = T + I` adds each `I` to the total in turn,
-and 1 + 2 + 3 + 4 is 10 (1).
+*Answer.* Line 50 has `PRNT`, a mistyped `PRINT`, which HyBASIC doesn't understand (1). The student typed
+`50 PRINT T`, line 50 again, and a line with the same number replaces the old one. Both halves are needed for the
+mark (1). `T = T + I` adds each `I` to the total in turn, and 1 + 2 + 3 + 4 is 10 (1).
 
 **10.** *Machine language.* A student loaded `stars` into the debugger, with its labels, and listed its first nine
-instructions. Which instruction jumps back, and to which one? What value of `row` ends the loop, and so how many
-times is `line` called? How many bytes is `jsr line`, and how can you tell? *(3 marks)*
+instructions. What did they type at the blank? Which instruction jumps back, and to which one? What value of `row`
+ends the loop, and so how many times is `line` called? How many bytes is `jsr line`, and how can you tell?
+*(4 marks)*
+
+*The paper shows the output alone.* It prints `db> ______` in place of `db> d main 9`.
 
 <!-- session
 cd /ram
@@ -366,9 +381,10 @@ db> d main 9
 0841  60        rts                      ; main+11
 ```
 
-*Answer.* `bne main+4` jumps back to `lda row`, at 0834 (1). The loop ends when `row` is 6, from `cmp #$06`. `row`
-starts at 1, so `line` is called five times, for rows 1 to 5 (1). `jsr line` is three bytes, `20 42 08`, because
-the next instruction starts three bytes on, at 0839 (1).
+*Answer.* `d main 9`, which disassembles nine instructions from `main`. `d 0830 9` gets the mark too. `d main` alone
+doesn't: it lists twelve, as section 29.1 says (1). `bne main+4` jumps back to `lda row`, at 0834 (1). The loop ends
+when `row` is 6, from `cmp #$06`. `row` starts at 1, so `line` is called five times, for rows 1 to 5 (1). `jsr line`
+is three bytes, `20 42 08`, because the next instruction starts three bytes on, at 0839 (1).
 
 ## The questions by tag
 
@@ -453,9 +469,10 @@ The table's columns are these.
 | 7.7 | Lab 16 | Programming 3 | Reading a transcript | 3 | C D, by language | C2 D2 |
 | 7.8 | Lab 18 | Programming 4 | Reading a transcript | 3 | C D, by language | C2 D2 |
 | 7.9 | Lab 20 | Programming 2 | Reading a transcript | 3 | A B, and C D by language | A B C2 D2 |
-| 7.10 | Lab 26 | Machine language 4 | Reading a transcript | 3 | C D F | C2 D3 |
+| 7.10 | Lab 26 | Machine language 4 | Reading a transcript | 4 | C D F | C2 D3 |
 
 Sets 1 to 6 lean on recall. Of the bank's 70 questions, 39 are recall. Twelve ask what something the Hydra printed
-means: Set 7's ten, and 2.1 and 3.3. Twelve more ask for an explanation, 6 for a prediction and 1 for code. Each
-shape's paper in Topic 2 takes a few of Set 7's questions in place of recall ones. The lab questions that Topic 7
-samples, and the exit tickets, ask for more explaining.
+means: Set 7's ten, and 2.1 and 3.3. Four of Set 7's, 7.2, 7.4, 7.9 and 7.10, show the output alone, and also ask
+what was typed. Twelve more ask for an explanation, 6 for a prediction and 1 for code. Each shape's paper in Topic 2
+takes a few of Set 7's questions in place of recall ones. The lab questions that Topic 7 samples, and the exit
+tickets, ask for more explaining. 

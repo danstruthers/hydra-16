@@ -109,7 +109,8 @@ project**, because it's what they'll remember. And end with **a showcase**, beca
 * The reading goes before each lab, as the table of labs gives it. Shapes A and E can't set homework, so their
   plans do the reading in the session.
 * The quiz papers are lists of questions from Topic 16's bank. "2.4" means Set 2, question 4. Topic 16 gives each
-  question its marks, and allows about two minutes for every three.
+  question its marks, and allows about two minutes for every three. On the paper, four of Set 7's questions show the
+  Hydra's output alone, with a typed line left blank. Topic 16 says which line.
 * The Passport skills are counted down each section of the Companion's Skills Passport. "Using 3" is the third
   skill under "Using the Hydra". The table below says where each one is earned.
 * Topic 18 has a markbook for each shape, with a column for each thing its assessment calendar marks.
@@ -355,7 +356,7 @@ and Devices 3 needs Lab 12's extras or Project 3.
 | Every week | The lab sheets | A glance in the lesson; one question each lab marked on Topic 7's scale |
 | 1 to 18 | The Passport | Signed as skills are shown |
 | 6, 14 and 17 | The projects, and the devices project in week 14 | Topic 7's rubric, with one interview each |
-| 10 and 18 | The quiz papers, of 67 and 43 marks | 45 and 30 minutes, in class or as homework |
+| 10 and 18 | The quiz papers, of 67 and 44 marks | 45 and 30 minutes, in class or as homework |
 
 **The quiz papers.** The first, after Lab 15: 1.1 to 1.5, 1.7, 1.9 and 1.10; 2.1 to 2.3, 2.5, 2.6, 2.8 and 2.10;
 3.1, 3.2, 3.4 and 3.6 to 3.10; 7.2 to 7.6. The second: 4.1, 4.2, 4.9 and 4.10; three questions for each of
@@ -443,7 +444,7 @@ faults keeps its fault diary going, which is real work (Topic 6).
 **The quiz papers.** Term 1: 1.1 to 1.5, 1.7, 1.9 and 1.10; 2.1 to 2.3, 2.5 to 2.8 and 2.10; 6.1 to 6.6; 7.1, 7.2
 and 7.4. Term 2: 3.1, 3.4, 3.6 and 3.8 to 3.10; 4.1, 4.9 and 4.10, and the three questions for each of the
 student's languages, as in Shape C; 6.7 to 6.10; 7.3 and 7.6. Term 3: 5.1, 5.3 to 5.7, 5.9 and 5.10; 7.10. They
-have 55, 54 and 21 marks.
+have 55, 54 and 22 marks.
 
 **Materials, for 24 students in 8 groups:**
 
