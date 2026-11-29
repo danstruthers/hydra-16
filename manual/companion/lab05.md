@@ -1,7 +1,7 @@
 # Lab 5. Talking to the Shell
 
 > **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 8, sections 8.1 to 8.10. You
-> need a Hydra at its prompt. Type `rc` first, because this lab is typed at rc's `%` prompt. `exit` goes back.
+> need a Hydra at its prompt. Type `rc` first, because this lab is typed at rc's `%` prompt. Type `exit` to go back.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
