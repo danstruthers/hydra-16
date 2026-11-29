@@ -254,7 +254,10 @@ void __fastcall__ hub_event (const struct msg* m)
     unsigned char t;
 
     memcpy (&HUB->eq[h % EQ_SIZE], m, sizeof *m);
+    __asm__ ("php");                            /* (Its two bytes stored with no switch between: a reader never has */
+    __asm__ ("sei");                            /*   half of it, hub_next's, one9's) */
     HUB->eq_head = h + 1;
+    __asm__ ("plp");
     hub_ring (T_UI);                            /* (The UI woken to tell it: its loop's nap, hub_nap) */
     for (t = T_DENIZENS; t < NTASKS; ++t) {     /* (Those that wait for them) */
         if (t != T_REFEREE && HUB->task[t] && (t != T_MAKER || !HUB->mk_nap)) {
@@ -267,16 +270,25 @@ void __fastcall__ hub_event (const struct msg* m)
 #ifndef HUB_NO_NEXT                             /* (A task that writes the events, reading none: the world's room) */
 unsigned char __fastcall__ hub_next (unsigned* place, struct msg* m)
 {
-    unsigned h = HUB->eq_head;
+    unsigned h, p = *place;
 
-    if (*place == h) {
-        return 0;
+    __asm__ ("php");                            /* (The head's two bytes read with no switch between, the interrupts
+                                                **   off for its two loads: not its low byte before the world's store of
+                                                **   it and its high one after) */
+    __asm__ ("sei");
+    h = HUB->eq_head;
+    __asm__ ("plp");
+    if (h == p) {
+        return 0;                               /* (None new: the head's whole, its writer's store of it as whole: its
+                                                **   low byte and its high one read across the world's carry before, the
+                                                **   head seen 65,000 ahead, the last 128 told again: dq0buildact's "Your
+                                                **   torch is burning low." twice, one8's 7.4, 2026-11-28; one9's) */
     }
-    if (h - *place > EQ_SIZE) {
-        *place = h - EQ_SIZE;                   /* (Too far behind: the oldest are gone) */
+    if (h - p > EQ_SIZE) {
+        p = h - EQ_SIZE;                        /* (Too far behind: the oldest are gone) */
     }
-    memcpy (m, &HUB->eq[*place % EQ_SIZE], sizeof *m);
-    ++*place;
+    memcpy (m, &HUB->eq[p % EQ_SIZE], sizeof *m);
+    *place = p + 1;
     return 1;
 }
 #endif
