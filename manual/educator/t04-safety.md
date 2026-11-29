@@ -36,6 +36,10 @@ The Companion's Unit 1 has the students tick and sign these. Put them on the wal
 7. Wash your hands before you leave.
 8. A burn goes under cold running water for ten minutes, and you tell me.
 
+**When a rule is broken,** remind the student once. If they keep the rule from then on, they go on soldering: that's a
+1 for care and safety in Topic 7's build rubric. A rule broken again after a reminder, or anyone put at risk, takes the
+student off the bench until it's put right. That's a 0, and a fail.
+
 ## Before the first session
 
 | ☐ | Check |
