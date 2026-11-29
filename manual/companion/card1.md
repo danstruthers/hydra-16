@@ -56,5 +56,8 @@
 |---|---|
 | <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>X</kbd> | The terminal emulator, and the PC tool: quit |
 | <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>R</kbd> | The terminal emulator: press reset |
+| <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>S</kbd> | The terminal emulator: show each task, and what it's doing |
+| <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>B</kbd> | The terminal emulator: stop the processor, and open the monitor |
+| <kbd>CTRL</kbd>-<kbd>A</kbd> then <kbd>H</kbd> | The terminal emulator: list its keys |
 | <kbd>CTRL</kbd>-<kbd>A</kbd> twice | Send a real <kbd>CTRL</kbd>-<kbd>A</kbd> to the Hydra |
 | <kbd>CTRL</kbd>-<kbd>SHIFT</kbd>-<kbd>V</kbd> | The web emulator: paste |

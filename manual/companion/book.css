@@ -43,3 +43,14 @@ body.book-companion h3 { margin-top: 12pt; }
 /* The page of notes that build.js puts after a sheet that would leave the next one on a left-hand page (#! recto) */
 div.filler.notes h3.notes-title { margin: 0 0 6pt; }
 div.write.notes-lines { height: 10.2in; }            /* (11in of the page, at 84%) */
+/* The reference cards: each is one sheet, printed on both sides, so they're set a little tighter */
+section.card header.opener { margin-bottom: 12pt; }
+section.card header.opener .stripes { margin-bottom: 8pt; }
+section.card header.opener h1 { font-size: 24pt; padding-bottom: 5pt; }
+section.card table { line-height: 1.3; }
+section.card h3 { margin: 7pt 0 3pt; }
+section.card p { margin-bottom: 5pt; }
+section.card table { margin: 3pt 0 6pt; }
+section.card th { padding: 2.5pt 5pt; }
+section.card td { padding: 2pt 5pt; }
+section.card pre { margin: 3pt 0 6pt; padding: 4pt 8pt; }

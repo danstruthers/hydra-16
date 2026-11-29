@@ -34,8 +34,10 @@ Chapter 11 has every command, with its options. These are the ones you'll use mo
 | `sort` [`-r`] *file* | Its lines in order (`-r`: backwards) |
 | `cmp` *file1 file2* | Say whether two files are the same |
 | `df`, `du` *dir* | How full the disks are; how much a directory holds |
+| `fsck` *disk* | Check a disk for faults: `fsck 0` checks the SD card (section 14.6) |
 | `date` | The date and time |
 | `free` | How much memory there is |
+| `mods` | List the pieces of HydraOS that live in the paged ROM |
 | `calc` `'`*sum*`'` | Work out a sum: `calc '2^64'`, `calc -b x 255` |
 
 ### Tasks
@@ -47,6 +49,7 @@ Chapter 11 has every command, with its options. These are the ones you'll use mo
 | *command* `&` | Start a command in the background |
 | `kill` *task*, `slay` *name* | Stop a task by its number; by its name |
 | `sleep` *seconds* | Wait |
+| `new-window` [*command*] | Open a window, and run the command in it (Card 1 has the window keys) |
 
 ### Languages and tools
 
@@ -75,4 +78,6 @@ Chapter 11 has every command, with its options. These are the ones you'll use mo
 | `/ram` | A RAM disk: quick, and emptied at every reset |
 | `/rom` | HydraOS's own files: read, but never changed |
 | `/bin` | Every command |
-| `/dev` | The devices, as files |
+| `/dev`, `/proc`, `/env` | The devices, the tasks and the variables, as files: Card 9 |
+
+`ns` shows how your tree of files was put together (section 9.8).

@@ -59,6 +59,7 @@ card5.md
 card6.md
 card7.md
 card8.md
+card9.md
 part5.md
 z1-logbook.md
 z2-passport.md

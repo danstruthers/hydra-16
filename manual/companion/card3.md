@@ -45,6 +45,7 @@ if not echo no                   # the "else" of the if just before
 for(f in *.txt) echo $f          # once for each word
 
 while(~ $x hello) { ... }        # as long as the command succeeds
+while(~ 1 1) { ... }             # for ever, until CTRL-C
 
 switch($x){
 case h*
@@ -78,4 +79,5 @@ echo I was given $#* words: $*   # Run it with rc file, or copy it to /bin
 | `whatis` *name* | Say what a name is: a program, a function, a variable |
 | `.` *file* | Run a file's commands in this rc, keeping what they set |
 | `bind`, `mount`, `unmount` | Change the namespace (Chapter 9) |
+| `newns` | Build the namespace again, as it was when rc started |
 | `wait` | Wait for background commands to end |

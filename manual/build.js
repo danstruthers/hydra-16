@@ -6,7 +6,8 @@
 //
 // Usage: node manual/build.js [BOOK] [--html | --split]
 //   --html   only the HTML, no PDF
-//   --split  a PDF of each piece that book.txt's "#! split:" names, in the book's folder split/, instead of the book
+//   --split  a PDF of each piece that book.txt's "#! split:" names, in the book's folder split/, instead of the book.
+//            Names after it choose some of them: node manual/build.js companion --split lab05 card*
 //   BOOK   none: the User's and Builder's Manual (manual/, hydra-16-manual.pdf); or a folder of manual/ with a
 //          book.txt of its own: companion (the Student Companion), educator (the Educator's Course Guide)
 // A book has its own book.txt, title.html and (if it likes) index.txt and book.css (added to manual/book.css); the
@@ -339,7 +340,8 @@ const slugOf = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g
 // numbers start again at 1; its running heads are the book's
 async function split() {
   if (!SET.split) { console.error('build.js: book.txt has no "#! split:" line'); process.exit(2); }
-  const want = globs(SET.split), onePage = globs(SET['one-page']);
+  const only = process.argv.slice(2).filter(a => !a.startsWith('--')).slice(1);
+  const want = globs(SET.split), onePage = globs(SET['one-page']), chosen = only.length ? globs(only.join(' ')) : () => true;
   book({});                                                    // (The sections, with no marks and no page numbers)
   const dir = path.join(BOOKDIR, 'split'), work = fs.mkdtempSync(path.join(os.tmpdir(), SET.out + '-split-'));
   fs.mkdirSync(dir, { recursive: true });
@@ -349,7 +351,7 @@ async function split() {
     '\n@page front { @bottom-center { content: none; } }\n</style></head><body class="book-' + (BOOK || 'manual') + ' split">\n';
   const jobs = [];
   book.info.forEach((s, i) => {
-    if (!want(s.file)) return;
+    if (!want(s.file) || !chosen(s.file)) return;
     const name = s.file.replace(/\.md$/, '') + '-' + slugOf(s.title).slice(0, 40).replace(/-$/, '') + '.pdf';
     const html = path.join(work, name.replace(/\.pdf$/, '.html'));
     fs.writeFileSync(html, head + book.sections[i] + '\n</body></html>\n');
@@ -365,7 +367,7 @@ async function split() {
     console.log(path.basename(pdf).padEnd(54), String(n).padStart(3), n === 1 ? 'page ' : 'pages', String(Math.round(size / 1024)).padStart(6), 'KB' + (over ? '   ** more than one page' : ''));
   }
   try { fs.rmSync(work, { recursive: true, force: true }); } catch (e) {}
-  console.log('wrote', jobs.length, 'PDFs in', path.relative(process.cwd(), dir) + ',', Math.round(bytes / 1024), 'KB in all');
+  console.log('wrote', jobs.length, jobs.length === 1 ? 'PDF in' : 'PDFs in', path.relative(process.cwd(), dir) + ',', Math.round(bytes / 1024), 'KB in all');
   if (bad) { console.error('build.js: ' + bad + ' one-page file' + (bad > 1 ? 's are' : ' is') + ' longer than a page'); process.exit(1); }
 }
 

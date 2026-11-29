@@ -77,6 +77,7 @@ LOOP UNTIL G = SECRET
 | `LEN(S$)`, `LEFT$(S$, 3)`, `RIGHT$(S$, 3)`, `MID$(S$, 2, 3)` | Its length; its first 3; its last 3; 3 from the 2nd |
 | `UCASE$(S$)`, `LCASE$(S$)`, `INSTR(S$, "x")` | Capitals; small letters; where `x` is (0: nowhere) |
 | `STR$(N)`, `VAL(S$)`, `CHR$(65)`, `ASC("A")` | Number to string; string to number; code to character; and back |
+| `SPACE$(5)`, `STRING$(5, "*")` | Five spaces; five stars |
 | `INT(X)`, `ABS(X)`, `SQR(X)`, `FIXED(X, 2)` | Rounded down; its size; its square root; as a decimal to 2 places |
 | `RND`, `INT(RND * 6) + 1`, `RANDOMIZE TIMER` | 0 to 1 by chance; a die; shake the dice |
 
@@ -95,13 +96,35 @@ FUNCTION SQUARE (N)        ' a function: PRINT SQUARE(7)
 END FUNCTION
 ```
 
-A `SUB`'s or `FUNCTION`'s variables are its own (section 23.12): `SHARED` names the main program's that it uses.
+A `SUB`'s or `FUNCTION`'s variables are its own (section 23.12). `SHARED` names the main program's that it uses.
+
+### The screen, the keys and the time (section 24.2)
+
+| Written | What it does |
+|---|---|
+| `CLS`, `LOCATE 5, 10`, `COLOR 3, 4` | Clear the screen; move the cursor to row 5, column 10; yellow text on blue (Card 9 has the colours) |
+| `K$ = INKEY$` | The key being pressed, or `""` if none. It doesn't wait |
+| `TIMER`, `SLEEP 2`, `BEEP` | Seconds since midnight; wait 2 seconds; ring the bell |
+
+### Files, programs and machine code (sections 24.1, 24.3 and 27.20)
+
+```text
+OPEN "/sd/0/work/a.txt" FOR OUTPUT AS #1   ' or FOR INPUT, or FOR APPEND
+PRINT #1, "a line"                         ' write to it
+LINE INPUT #1, L$                          ' read a line: DO UNTIL EOF(1) ... LOOP
+CLOSE #1
+SHELL "ls /rom"                            ' run a command line with rc
+```
+
+| Written | What it does |
+|---|---|
+| `ASM` ... `END ASM` | Assembly language inside the program, between these two lines |
+| `CALL ASM count, A, X, Y` | Call the code at the label `count`, with A, X and Y set (all three can be left out) |
+| `RREG A, X, Y, P` | Copy the registers into four variables, as they were when the code returned |
 
 ### When it goes wrong (section 23.13)
 
-| You see | It means |
-|---|---|
-| `syntax error` | A word spelled wrong, or a quote or parenthesis missing |
-| `type mismatch` | A string where a number should be, or the other way |
-| `?Redo from start` | `INPUT` wanted a number |
-| A 0 you didn't expect | A variable's name spelled two ways |
+| You see | It means | You see | It means |
+|---|---|---|---|
+| `syntax error` | A word spelled wrong, or a quote or parenthesis missing | `?Redo from start` | `INPUT` wanted a number |
+| `type mismatch` | A string where a number should be, or the other way | A 0 you didn't expect | A variable's name spelled two ways |
