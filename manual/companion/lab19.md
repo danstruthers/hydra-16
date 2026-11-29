@@ -1,24 +1,34 @@
 # Lab 19. hylang: Lists, Decisions and Programs
 
-> **THIS LAB:** Two lessons, after Lab 18. Manual: Chapter 21, sections 21.6 to 21.16. You need a Hydra.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 18. Manual: Chapter 21, sections 21.6 to
+> 21.16. You need a Hydra.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
+> **BY THE END** of this lab, you can:
+>
+> * make a list, take it apart, and work on all of it at once;
+> * choose between two values with `if`;
+> * write a function that calls itself, and say why it stops.
+>
+> **Words to know:** A **list** is values in braces, like `{5 3 8 1}`. A function that calls itself is
+> **recursive**.
+
 ### Do
 
-1. A list is values in braces. ✎ What does each of these give?
+1. A list is values in braces. First, guess what each of these gives. Then type it, and write what it really gave.
 
-| The expression | Its value |
-|---|---|
-| `(def {l} {5 3 8 1})` | |
-| `(len l)` | |
-| `(fst l)` | |
-| `(tail l)` | |
-| `(sort l)` | |
-| `(reverse l)` | |
-| `(sum l)` | |
-| `(range 5)` | |
-| `(range 1 11)` | |
+| The expression | My guess | Its value |
+|---|---|---|
+| `(def {l} {5 3 8 1})` | | |
+| `(len l)` | | |
+| `(fst l)` | | |
+| `(tail l)` | | |
+| `(sort l)` | | |
+| `(reverse l)` | | |
+| `(sum l)` | | |
+| `(range 5)` | | |
+| `(range 1 11)` | | |
 
 2. `map` does something to every item, and `filter` keeps some of them. ✎ What does each give?
 
@@ -32,7 +42,6 @@
 
 <div class="write l2"></div>
 
-> **END OF LESSON ONE:** Next lesson, type `hylang`, and start at step 4.
 
 4. A decision: `if` takes a test, then a value for true and a value for false.
 
@@ -55,6 +64,9 @@ hylang> (map size {5 500 50 5000})
 | `(each {x {1 2 3}} (print (* x x)))` | |
 | `(fun {fact n} {if (< n 2) 1 (* n (fact (- n 1)))})`, then `(fact 5)` | |
 | `(fact 30)` | |
+
+> **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
+> The steps below are for a second lesson, if you have one. In it, type `hylang`, and start at step 6.
 
 6. A hash keeps values under names:
 
@@ -97,15 +109,22 @@ hylang> (hash-keys pet)
 
 <div class="write l2"></div>
 
+> **BEFORE YOU GO:** In step 3 you wrote no loop. Where did the loop go?
+
+<div class="write l2"></div>
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | make a list, and take it apart |
-| ☐ | use `map` and `filter` with a function of my own |
-| ☐ | choose with `if` and `cond` |
-| ☐ | write a function that calls itself, and say why it stops |
-| ☐ | keep a program in a file, and run it |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | make a list, and take it apart | 1 |
+| ☐ | use `map` and `filter`, and work on a whole list in one expression | 2, 3 |
+| ☐ | choose with `if` | 4 |
+| ☐ | repeat with `dotimes` and `each` | 5 |
+| ☐ | write a function that calls itself, and say why it stops | 5 |
+| | **Extra steps** | |
+| ☐ | keep values under names in a hash | 6 |
+| ☐ | keep a program in a file, and run it | 7 |
 
 > **CHALLENGE:** ★ Write `(primes n)`, which gives a list of the prime numbers up to *n*. One way: write
 > `(prime? n)` first, using `any?` or `filter` over `(range 2 n)`, and then `filter` the numbers from 2 to *n* with

@@ -1,9 +1,18 @@
 # Lab 20. HyBASIC: First Programs
 
-> **THIS LAB:** Two lessons, after Lab 3. Manual: Chapter 23, sections 23.1 to 23.8. You need a Hydra. Type `basic`
-> to start HyBASIC, and `SYSTEM` to leave.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 23, sections 23.1 to
+> 23.8. You need a Hydra. Type `basic` to start HyBASIC, and `SYSTEM` to leave.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
+
+> **BY THE END** of this lab, you can:
+>
+> * use HyBASIC as a calculator, and keep numbers and words in variables;
+> * type a program in, run it, and change it;
+> * save a program, and load it again.
+>
+> **Words to know:** A **variable** is a name that holds a value. A **string** is a piece of text, in quotes, like
+> `"Sam"`.
 
 ### Do
 
@@ -66,8 +75,8 @@
 
 <div class="write"></div>
 
-> **END OF LESSON ONE:** Your program from step 5 is kept in `/sd/0/work`. Next lesson, type `basic`, and start at
-> step 6.
+> **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
+> The steps below are for a second lesson, if you have one. In it, type `basic`, and start at step 6.
 
 6. A program that asks. Type `NEW`, and then:
 
@@ -110,15 +119,22 @@
 
 <div class="write l3"></div>
 
+> **BEFORE YOU GO:** What's the difference between `PRINT A` and `PRINT "A"`?
+
+<div class="write"></div>
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | use HyBASIC as a calculator |
-| ☐ | keep numbers and strings in variables |
-| ☐ | type a program in, list it, run it, and change a line |
-| ☐ | save a program, and load it again |
-| ☐ | ask a question with `INPUT`, and decide with `IF` |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | use HyBASIC as a calculator | 1 |
+| ☐ | keep numbers and strings in variables, and print them | 2 |
+| ☐ | type a program in, list it, and run it | 3 |
+| ☐ | change a line, and put a new one between two others | 3, 4 |
+| ☐ | save a program, clear it, and load it again | 5 |
+| | **Extra steps** | |
+| ☐ | ask a question with `INPUT`, and decide with `IF` | 6 |
+| ☐ | write a block `IF` with three cases | 7 |
 
 > **CHALLENGE:** ★ Write a program that asks for a number, and prints its times table from 1 to 12, lined up
 > neatly with `PRINT USING` (section 23.14). Then make it ask "Another?" at the end, and go round again if the

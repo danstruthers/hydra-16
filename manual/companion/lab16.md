@@ -1,9 +1,18 @@
 # Lab 16. HyForth: The Stack
 
-> **THIS LAB:** Two lessons, after Lab 3. Manual: Chapter 19, sections 19.1 to 19.6. You need a Hydra at its `/>`
-> prompt: that prompt *is* HyForth.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 19, sections 19.1 to
+> 19.6. You need a Hydra at its `/>` prompt: that prompt *is* HyForth.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
+
+> **BY THE END** of this lab, you can:
+>
+> * say what the stack holds after a line of Forth;
+> * turn a sum into Forth;
+> * make a new word of your own.
+>
+> **Words to know:** A **word** is HyForth's name for a command: `dup`, `+` and `.` are all words. A
+> **definition** makes a new word, with `:` and `;`, out of words that HyForth already knows.
 
 ### Do
 
@@ -42,7 +51,8 @@
 
 <div class="write l2"></div>
 
-> **END OF LESSON ONE:** Next lesson, start at step 4.
+> **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
+> The steps below are for a second lesson, if you have one. In it, start at step 4.
 
 4. ✎ Now write your own. Test each one with at least two numbers, and write the definition here.
 
@@ -85,15 +95,22 @@
 
 <div class="write l2"></div>
 
+> **BEFORE YOU GO:** Write (2 + 3) × 4 in Forth. Why doesn't Forth need the brackets?
+
+<div class="write l2"></div>
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | say what the stack holds after a line of Forth |
-| ☐ | turn a sum into Forth |
-| ☐ | use `dup`, `drop`, `swap`, `over` and `rot` |
-| ☐ | define a word of my own, with a stack diagram |
-| ☐ | get out of an unfinished definition |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | say what the stack holds after a line of Forth | 1 |
+| ☐ | use `dup`, `drop`, `swap`, `over` and `rot` | 1 |
+| ☐ | turn a sum into Forth | 2 |
+| ☐ | define a word, and read it back with `see` | 3 |
+| | **Extra steps** | |
+| ☐ | write words of my own, each with a stack diagram | 4 |
+| ☐ | get out of an unfinished definition | 5 |
+| ☐ | read HyForth's messages for an empty stack, and for dividing by 0 | 6 |
 
 > **CHALLENGE:** ★ Write `f>c` ( *fahrenheit* -- *celsius* ), which turns a temperature in Fahrenheit into
 > Celsius: take away 32, multiply by 5, divide by 9. Check it with 212 (100) and 32 (0). Then write `c>f`. What

@@ -1,10 +1,19 @@
 # Lab 21. HyBASIC: Bigger Programs
 
-> **THIS LAB:** Two lessons, after Lab 20. Manual: Chapter 23, sections 23.8 to 23.14. You need a Hydra. The
-> programs in this lab have no line numbers: write each in a file with `edit`, and run it from the shell with
-> `basic` and its name.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 20. Manual: Chapter 23, sections 23.8 to
+> 23.14. You need a Hydra. The programs in this lab have no line numbers. Write each in a file with `edit`, and run
+> it from the shell with `basic` and its name.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
+
+> **BY THE END** of this lab, you can:
+>
+> * write a loop that goes on until its test says stop;
+> * take a string apart, and put strings together;
+> * keep a program in a file, and run it from the shell.
+>
+> **Words to know:** A **string** is a piece of text. A **loop** runs the same lines again and again. A program
+> in a file needs no line numbers: HyBASIC runs its lines from the top.
 
 ### Do
 
@@ -21,7 +30,8 @@ LOOP
 PRINT COUNT; "doublings make"; N
 ```
 
-   Run it with `basic /sd/0/work/double.bas`. ✎ What did it print? Why is a `DO` loop better here than a `FOR`?
+   ✎ First, guess: how many doublings will it take to pass a million? Then run it with
+   `basic /sd/0/work/double.bas`. What did it print? Why is a `DO` loop better here than a `FOR`?
 
 <div class="write l2"></div>
 
@@ -42,7 +52,8 @@ PRINT COUNT; "doublings make"; N
 
 <div class="write l5"></div>
 
-> **END OF LESSON ONE:** Your programs are kept in `/sd/0/work`. Next lesson, start at step 4.
+> **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
+> The steps below are for a second lesson, if you have one. In it, start at step 4.
 
 4. An array, and data to fill it. Make `/sd/0/work/marks.bas`:
 
@@ -97,15 +108,15 @@ END SUB
 
 <div class="write l3"></div>
 
-2. ✎ `DIM MARK(5)` makes how many places? (It isn't five.)
+2. ✎ **Extra.** `DIM MARK(5)` makes how many places? (It isn't five.)
 
 <div class="write"></div>
 
-3. ✎ What's the difference between a `SUB` and a `FUNCTION`?
+3. ✎ **Extra.** What's the difference between a `SUB` and a `FUNCTION`?
 
 <div class="write l2"></div>
 
-4. ✎ A variable inside a `SUB` is the `SUB`'s own. Why is that a good thing in a big program?
+4. ✎ **Extra.** A variable inside a `SUB` is the `SUB`'s own. Why is that a good thing in a big program?
 
 <div class="write l2"></div>
 
@@ -114,15 +125,22 @@ END SUB
 
 <div class="write l2"></div>
 
+> **BEFORE YOU GO:** When would you choose a `DO` loop, and not a `FOR` loop?
+
+<div class="write"></div>
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | choose the right kind of loop |
-| ☐ | take a string apart, and put strings together |
-| ☐ | keep a list of values in an array, and fill it from `DATA` |
-| ☐ | write a `SUB` and a `FUNCTION`, and pass them values |
-| ☐ | write a program in a file, without line numbers, and run it |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | write a `DO` loop that stops when its test says so | 1 |
+| ☐ | write a program in a file, without line numbers, and run it | 1 |
+| ☐ | take a string apart, and put strings together | 2 |
+| ☐ | write a `FOR` loop that counts down | 3 |
+| | **Extra steps** | |
+| ☐ | keep a list of values in an array, and fill it from `DATA` | 4, 5 |
+| ☐ | write a `SUB`, and pass it values | 6 |
+| ☐ | write a `FUNCTION`, and use its answer | 7 |
 
 > **CHALLENGE:** ★ Write a quiz. Keep five questions and their answers in `DATA` lines. Ask each question, check
 > the answer (make `Paris`, `paris` and `PARIS` all count: `UCASE$`), keep score, and at the end say how many were

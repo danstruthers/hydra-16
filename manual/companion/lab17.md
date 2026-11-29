@@ -1,12 +1,22 @@
 # Lab 17. HyForth: Decisions, Loops and Programs
 
-> **THIS LAB:** Two lessons, after Lab 16. Manual: Chapter 19, sections 19.7 to 19.17. You need a Hydra.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 16. Manual: Chapter 19, sections 19.7 to
+> 19.17. You need a Hydra.
 
 <p class="fields">Name <span></span> Date <span class="short"></span></p>
 
+> **BY THE END** of this lab, you can:
+>
+> * make a word decide, with `if` ... `else` ... `then`;
+> * make a word repeat, with a `do` loop;
+> * build a word out of smaller words, testing each one first.
+>
+> **Words to know:** A **flag** is the number a comparison leaves, to say true or false. A **loop** runs the same
+> words again and again.
+
 ### Do
 
-1. A comparison leaves a **flag**. ✎ What does each print?
+1. A comparison leaves a flag. ✎ What does each print?
 
 | The line | It prints | So the flag for "true" is |
 |---|---|---|
@@ -29,11 +39,9 @@
 
 <div class="write l2"></div>
 
-> **END OF LESSON ONE:** Next lesson, start at step 4.
+4. A counted loop: `do` ... `loop`. ✎ What does each of these print? First, guess. Then type each one.
 
-4. A counted loop: `do` ... `loop`. ✎ What does each of these print? Guess first.
-
-| The definition, and the line | I guess | It prints |
+| The definition, and the line | My guess | It prints |
 |---|---|---|
 | `: a 5 0 do i . loop ;` then `a` | | |
 | `: b 11 1 do i . loop ;` then `b` | | |
@@ -44,6 +52,9 @@
    to write `triangle` ( *n* -- ), which prints a triangle *n* rows high.
 
 <div class="write l4"></div>
+
+> **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
+> The steps below are for a second lesson, if you have one. In it, start at step 6.
 
 6. A variable keeps a number between words:
 
@@ -78,7 +89,7 @@
 
 <div class="write"></div>
 
-4. ✎ What's the difference between a `variable`, a `constant` and a `value`?
+4. ✎ **Extra.** What's the difference between a `variable`, a `constant` and a `value`?
 
 <div class="write l2"></div>
 
@@ -87,15 +98,21 @@
 
 <div class="write l2"></div>
 
+> **BEFORE YOU GO:** You wrote `triangle` using `stars`. Which did you test first? Why?
+
+<div class="write l2"></div>
+
 ### Check yourself
 
-| ☐ | I can |
-|---|---|
-| ☐ | compare numbers, and use the flag in an `if` |
-| ☐ | write a `do` loop, and use `i` |
-| ☐ | keep a value in a variable, and change it |
-| ☐ | keep my words in a file, and `include` it |
-| ☐ | test a small word by itself before using it in a bigger one |
+| ☐ | I can | Step |
+|---|---|---|
+| ☐ | compare numbers, and read the flag | 1 |
+| ☐ | use the flag in an `if` ... `else` ... `then` | 2, 3 |
+| ☐ | write a `do` loop, and use `i` | 4 |
+| ☐ | test a small word by itself, and then use it in a bigger one | 5 |
+| | **Extra steps** | |
+| ☐ | keep a value in a variable, and change it | 6 |
+| ☐ | keep my words in a file, and `include` it | 7 |
 
 > **CHALLENGE:** ★ Write `primes` ( *n* -- ), which prints the prime numbers up to *n*. Build it from small words:
 > first `divides?` ( *a b* -- *flag* ), true if *b* goes into *a*; then `prime?` ( *n* -- *flag* ), which tries

@@ -414,6 +414,10 @@ students too.
 
 **Close with** "why doesn't Forth need brackets?"
 
+**Exit ticket:** "Write (2 + 3) × 4 in Forth. Why doesn't Forth need the brackets?" The answer: `2 3 + 4 *`, which
+leaves 20. The order of the words is the order things are done in. Each word takes its numbers from the stack, so
+nothing needs grouping, and no rule says which sum comes first.
+
 ### Lab 17. HyForth: Decisions, Loops and Programs
 
 **Lessons:** two. The first ends after step 3, where the sheet says so.
@@ -431,6 +435,9 @@ students too.
 * `do` loops with the limit and the start the wrong way round.
 
 **Close with** "you've written `triangle` using `stars`. Which did you test first? Why?"
+
+**Exit ticket:** the same question. The answer: `stars`, because `triangle` is made from it. Once `stars` works,
+any fault in `triangle` must be in the new part. That's the habit the lab is for.
 
 ### Lab 18. hylang: Expressions and Functions
 
@@ -451,6 +458,9 @@ students too.
 
 **Close with** "what's the value of `(def {x} 5)`? And of `x`, afterwards?"
 
+**Exit ticket:** the same question. The answer: `(def {x} 5)` is worth `NIL`, as every `def` in step 3 showed.
+Afterwards, `x` is worth 5.
+
 ### Lab 19. hylang: Lists, Decisions and Programs
 
 **Lessons:** two. The first ends after step 3, where the sheet says so.
@@ -463,6 +473,9 @@ students too.
 student, of every recursive function: "which line stops it?"
 
 **Close with** "you wrote no loop in step 3. Where did the loop go?"
+
+**Exit ticket:** the same question. The answer: into `range`, `sum` and `map`. They go through the list
+themselves, so the expression says what to do with the items, and not how to visit each one.
 
 ### Lab 20. HyBASIC: First Programs
 
@@ -483,6 +496,9 @@ of them, and run it again. The edit-run cycle is the lesson.
 
 **Close with** "what's the difference between `PRINT A` and `PRINT "A"`?"
 
+**Exit ticket:** the same question. The answer: `PRINT A` prints the value of the variable `A`, which is 0 if it's
+never been given one. `PRINT "A"` prints the letter A.
+
 ### Lab 21. HyBASIC: Bigger Programs
 
 **Lessons:** two. The first ends after step 3, where the sheet says so.
@@ -497,7 +513,12 @@ that HyBASIC is broken. `SHARED TOTAL` in the `SUB` is the cure; passing the val
 with a `FUNCTION` is the better one. The lab's programs have no line numbers: they're kept in files and run from
 the shell with `basic file.bas`. Make that the class's habit from this lab on.
 
-**Close with** "what does a `SUB` give you that a `GOSUB` doesn't?" (Its own variables, and a name.)
+**Close with** "what does a `SUB` give you that a `GOSUB` doesn't?" (Its own variables, and a name.) That's for a
+class that did the extra steps. The exit ticket is for the core.
+
+**Exit ticket:** "When would you choose a `DO` loop, and not a `FOR` loop?" The answer: when the program doesn't
+know in advance how many times to go round, as with the doublings in step 1. A `DO` loop goes on until its test
+says stop. A `FOR` loop counts.
 
 ### Lab 22. Your Language Meets the Hydra
 
@@ -505,14 +526,20 @@ the shell with `basic file.bas`. Make that the class's habit from this lab on.
 
 **It's for** using a manual as a programmer does: the job is set, and the student finds the means.
 
-**Open with** the list of seven jobs, and nothing else. This lab is deliberately unscaffolded.
+**Open with** the list of seven jobs, and nothing else. This lab is deliberately unscaffolded. The sheet's only
+help is a table of which section of each language's chapter to look in.
 
 **Watch for** frustration, at first, from students used to being given the code. Hold your nerve. Point at the
-chapter, not at the line.
+sheet's table of sections, not at the line.
 
 Mixed-language classes can compare their answers to each job: it becomes Lab 23 by itself.
 
 **Close with** "which job did your language make easy? Which did it make you work for?"
+
+**Exit ticket:** "Which of today's jobs did your language make easy? Write the line that did it." The answer: the
+student's own choice, with a real line from steps 1 to 4. For example: `CLS` in HyBASIC,
+`(read-lines "/ram/log.txt")` in hylang, or `s" date" sh-out type` in HyForth. Topic 13's table for this lab has
+a line for each job.
 
 ### Lab 23. Three Languages
 
@@ -527,6 +554,10 @@ why seven guesses is always enough for a hundred numbers.
 the sign bit, and a perfect, unplanned-looking introduction to Lab 24.
 
 **Close with** "is there a best programming language?"
+
+**Exit ticket:** "Is there a best programming language? Give a reason." The answer: not one for everything. It
+depends on the job, and on the person. A good answer names a job that suits one language better: HyBASIC for a
+quiz anyone can read, hylang for big numbers and lists, HyForth for speed.
 
 ## Labs 24 to 26: machine language
 
