@@ -842,7 +842,7 @@ unsigned char __fastcall__ s_den_draws (unsigned char want)
 {
     static unsigned i, best, top;
     static struct item* p;
-    static unsigned char k, w;
+    static unsigned char k, w, nh;
 
     w = want;
     if ((bd.arm && (bd.dropped & DR_OWN)) || !kit_next (0)) {    /* (Its own let fall: it takes that up again, its turn: RS_REARM) */
@@ -873,9 +873,10 @@ unsigned char __fastcall__ s_den_draws (unsigned char want)
         if (dk.flags & K_TWO) {
             return 0;
         }
-        for (best = 0, i = 0; (i = kit_next (i)) != 0; ) {
+        for (nh = best = 0, i = 0; (i = kit_next (i)) != 0; ) {
             k = ip->flags;
             dkind (ip->kind);
+            nh += (k & I_HELD) != 0;
             if (dk.craft == AP_WEAPON && (dk.flags & (K_WEAR | K_TWO)) == K_WEAR) {
                 if (k & I_HELD) {
                     return 0;                   /* (In hand already) */
@@ -887,8 +888,9 @@ unsigned char __fastcall__ s_den_draws (unsigned char want)
                 return 0;                       /* (Its other hand holds something: a light) */
             }
         }
-        if (!best) {
-            return 0;
+        if (!best || nh >= 2) {
+            return 0;                           /* (Or both its hands hold something, a weapon in each: a hand holds one
+                                                **   thing, B5; one11's, dq0shield's bandit held two blades and a buckler) */
         }
         p = item_at (best);
         p->flags = (p->flags & ~I_WORN) | I_HELD;
@@ -952,9 +954,31 @@ take:
 ** hand again, the referee told), told (WB_PICKS, its kind), the world to look about again */
 void s_den_took (void)
 {
-    unsigned char k = bd.arm, own = bd.dropped >> 8 & DR_OWN >> 8;
+    unsigned i, s = 0;
+    unsigned char k = bd.arm, own = bd.dropped >> 8 & DR_OWN >> 8, n = 0, f;
 
     if (own) {
+        for (i = 0; (i = items (i, IN_DEN, 0)) != 0; ) {   /* (A hand holds one thing, B5: its hands full, a shield slung
+                                                **   first, as the character's hands' rule slings one; none, not taken
+                                                **   up: one11's, dq0shield's bandit held a sword and two bucklers) */
+            f = ip->flags;
+            if ((ip->owner | ip->hide << 8) == bd.did && (f & I_HELD)) {
+                ++n;
+                f = ip->kind;
+                hub_map (KIND_BANK);
+                if (CATALOGUE[f].flags & K_WEAR) {
+                    s = i;
+                }
+            }
+        }
+        if (n >= (bd.body == BD_TWO ? 2 : 1)) {
+            if (!s) {
+                hub_map (0);
+                return;
+            }
+            item_at (s)->flags = (item_at (s)->flags & ~I_HELD) | I_WORN;
+            limb_news (WB_STOWS | (unsigned) item_at (s)->kind << 8, bk + 1);
+        }
         filed (bd.dropped & ~DR_OWN, 1);
     } else {
         item_at (bd.dropped)->kind = 0;

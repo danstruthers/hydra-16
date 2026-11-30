@@ -383,7 +383,7 @@ static unsigned __fastcall__ choose (unsigned char e, unsigned char need)
         ok = CATALOGUE[k].form & KF_COUNT;
         ok = e == FE_STOW ? (f & I_HELD) && c != AP_WEAPON && !l && ((f & I_LOOT) || k == KI_PENNIES || k == KI_FARTHINGS ||
             k == KI_CROWNS || c == AP_JEWEL) : e == FE_DON ? !(f & I_WORN) && c == AP_ARMOUR && (kf & K_WEAR) && v > w &&
-            v > bv : e != FE_HAND ? 0 : need == PN_ARMS ? c == AP_WEAPON && (kf & K_HAND) && !ok : need == PN_LIGHT && l;
+            v > bv : e != FE_HAND ? 0 : need == PN_ARMS ? c == AP_WEAPON && (kf & (K_HAND | K_WEAR)) == K_HAND && !ok : need == PN_LIGHT && l;
         if (!ok || !own (i) || (e == FE_DON && worn_at (i, bk + 1))) {   /* (Not one it can wear: one of a kind worn,
                                                 **   the don's own rule, part worn's; its scan of its own before, one8's) */
             continue;

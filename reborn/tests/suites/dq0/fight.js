@@ -2354,3 +2354,18 @@ module.exports = {
     },
   ],
 };
+
+// dq0handsfight (one11's, 2026-11-30): dq0shield's game at its own dice (-R 0, the coordinator's), its scene and lines, the
+// hands invariant its check (sim/lib/dq0inv.js: an actor holds no more things than its hands): a bandit given a sword by a
+// fellow while it held a blade and readied its slung buckler, or took up its dropped sword again with both hands full,
+// held three things (wlimbs.c's den_draws and den_took, before one11's fix: dq0shield at -R 0 failed so).  The scene's own
+// checks dq0shield's at -R 1 (its fight as the dice there have it)
+{
+  const T = module.exports.tests, base = T.find(t => t.name === 'dq0shield');
+  T.push(Object.assign({}, base, {
+    name: 'dq0handsfight', by: 'one11',
+    what: "Dingus Quest Zero's hands held to one thing each through a fight (WORLD-MODEL.md's B5, every actor's): dq0shield's game at -R 0, the hands invariant its check: no bandit holds three things (a sword handed by its fellow, a buckler readied, its own sword taken up again with its hands full)",
+    machine: { input: base.machine.input.replace(/ -R 1 -S /, ' -S ') },
+    check() { return []; }
+  }));
+}
