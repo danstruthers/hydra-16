@@ -1156,6 +1156,11 @@ const STEPS = {
       intent: (K, P) => ({ kind: K.I_STEP, a: K.DE_MOVED, b: 1, w1: 6, w2: 1 }) },
     { row: 'step', variant: 'trap', cmd: 'step west', st: { trap: 1 }, rig: RIG('P_NOTICE_SIGHT', 'pass'), tnorm: tstep(() => 0),
       intent: (K, P) => ({ kind: K.I_STEP, a: K.DE_MOVED, b: 1, w1: 6, w2: 1 }) },
+    // (Out of every body's depth, six feet: the swim test asked (rigged to pass), swimming, alive (one13b's: an actor's swim
+    //   had no squares nor breath from the referee and drowned at once); its time a minute's squares by each one's sheet,
+    //   not compared)
+    { row: 'step', variant: 'swim', cmd: 'step west', st: { wet: 6 }, rig: RIG('P_SWIM', 'pass'), tnorm: () => 0, swim: true,
+      intent: (K, P) => ({ kind: K.I_STEP, a: K.DE_MOVED, b: 1, w1: 6, w2: 1 }) },
   ],
   find(m, h, L, K, at, named, gi) {
     const P = THINGS.find(m, h, L, K, at, named, gi);
@@ -1198,6 +1203,7 @@ const STEPS = {
     const out = { at: [x - P.spot[0], y - P.spot[1]] };
     const q = c.trapAt !== undefined && chunkAt(m, P.sn, ...P.west);
     if (q) { const r = q.base + CK_TRAP + c.trapAt * TRAP_SIZE, s = q.b[r + 4]; out.pit = { known: pc ? !(s & 0x20) : !!(q.b[r + TRAP_KNOW] & c.kb), sprung: !!(s & 1) }; }
+    if (c.act.swim) out.alive = pc ? h[L.pcUnder] !== 255 : !!(h[at(c.k) + L.aState] && h[at(c.k) + L.aName]);
     return out;
   }
 };
