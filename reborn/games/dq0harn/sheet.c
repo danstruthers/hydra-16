@@ -600,6 +600,9 @@ void o_brief (void)
 
 signed char __fastcall__ o_noticing (const struct req* r)
 {
+    if (r->actor) {
+        return house_notice (r, ps.go, 0);     /* (An actor's: its going alone, its own state its sheet's, one13's) */
+    }
     return house_notice (r, ps.go, ps.watch) - (pc.state == HARN_SHOCK ? 4 : 0) -
         (ps.go == 0xFF ? pc.ml[HARN_AWA] / 10 : 0);    /* (Asleep (the referee's 0xFF), at half its Awareness:
                                                 **   the book's, Skills 11, in steps of 5 points; 2026-11-06) */

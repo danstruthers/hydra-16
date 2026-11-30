@@ -267,15 +267,19 @@ const struct burn* __fastcall__ burn_of (unsigned char k);  /* How kind k burns 
                                                 **   fuel; the catalogue's bank left in the window */
 unsigned char fill (void);                      /* (Part refill, its room) The hub's ireq, IO_FILL's: a light renewed */
 /* The water, hunger and thirst (part water's, wwater.c: slice 4.9's) */
-#define WADE_MORE       0x8000                  /* (wade's: the time given, not the water's, 2026-11-03) */
-unsigned __fastcall__ wade (unsigned step);     /* (Part water's, dq0w.c's) The character come onto its square: the time
-                                                **   more its step takes (wading, swimming) */
+unsigned __fastcall__ wade (unsigned w);        /* (Part water's, dq0w.c's) Actor w >> 8 (0 the character, else body bd)
+                                                **   come onto its square at its step (w's low byte): the time more
+                                                **   its step takes (rubble, wading, swimming), every actor's (the one
+                                                **   step's, one13's): spent (the character's walk shifted on, an
+                                                **   actor's ready) */
+#define WADE_WHO(who)   ((unsigned) (who) << 8)
 unsigned __fastcall__ water (unsigned char k);  /* (Part waterskin's, wwater.c's s_water: W_FILL a waterskin filled, the
                                                 **   things' IO_FILL: IR_*, IR_NONE not a waterskin's) */
 enum { W_AT, W_FILL };
 unsigned char __fastcall__ water_at (unsigned char well);  /* (Part water_depth's, wwater.c's: the water's depth where the
                                                 **   character stands, feet, | WET_RUNS, 0 dry; well, a well beside
-                                                **   it first, 1) */
+                                                **   it first, 1; WA_BODY body bd's square's) */
+#define WA_BODY         2
 void burns_now (void);                          /* (Part burning: dq0w.c) The lights burnt down by the minutes gone */
 extern unsigned long burn_due;                  /*   (when the next minute's due: the main loop's) */
 void chart_now (void);                          /* (Part item_store) */

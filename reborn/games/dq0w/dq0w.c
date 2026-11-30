@@ -5778,14 +5778,12 @@ unsigned char __fastcall__ s_zone_step (unsigned ox, unsigned oy, unsigned x, un
     }
 
     if (ox != x || oy != y) {
-        if ((p = at (sn_, x, y)) != 0 && TILE (*p) == T_RUBBLE) {
-            wade (pst | WADE_MORE);             /* (Rubble clambered over: twice the step's time, slice 4.10's) */
-        }
         hub_map (0);                            /* (Its wet and its air the hub's: at () leaves its chunk's bank in
                                                 **   the window, wade the hub's header) */
-        if ((HUB->pc_wet | HUB->pc_air) || (at (sn_, x, y) && (C->wany || C->air))) {
-            wade (pst);                         /* (A walk's step into water, or in it: its time the more, swimming,
-                                                **   part water's, slice 4.9's) */
+        if ((HUB->pc_wet | HUB->pc_air) || ((p = at (sn_, x, y)) != 0 && (TILE (*p) == T_RUBBLE || C->wany || C->air))) {
+            wade (pst);                         /* (Rubble clambered over, a step into water or in it, swimming: its
+                                                **   time the more, every actor's rule, part water's: slices 4.9's,
+                                                **   4.10's, one13's) */
         }
     }
     hub_map (0);
@@ -5811,14 +5809,15 @@ unsigned char __fastcall__ s_zone_step (unsigned ox, unsigned oy, unsigned x, un
 #pragma code-name (push, "SW_water_CODE")
 #pragma rodata-name (push, "SW_water_RODATA")
 
-unsigned char __fastcall__ on_pc (unsigned i);  /* (Part things's stub) */
 #define WADE_FT         3                       /* (Waist-deep: wading hard, the house's) */
 #define SWIM_FT         5                       /* (Over the head: swimming, the book's "deeper than their height",
                                                 **   the house's five feet) */
+static struct dwater wv = { 0, 0, 0, 0, 0, SWIM_FT, WADE_FT };   /* (The body at hand's water, a copy: wade_t's; its out
+                                                **   and its lo the depths band's by, the character's its own) */
 static unsigned char __fastcall__ band (unsigned char d)
 {
     d &= 0x7F;
-    return !d ? 0 : d < WADE_FT ? 1 : d < SWIM_FT ? 2 : 3;
+    return !d ? 0 : d < wv.lo ? 1 : d < wv.out ? 2 : 3;   /* (The character's: under WADE_FT, under SWIM_FT, deeper) */
 }
 
 /* ---- The air (2026-10-31: DUNGEON.md's bad air, HOUSE.md's): the air where the character stands (its chunk's pocket,
@@ -5936,66 +5935,126 @@ static void air_here (void)
     }
 }
 
-static unsigned __fastcall__ wade_t (unsigned step)
-{
-    struct req* r;
-    unsigned i;
-    unsigned char d, b, sq;
-    signed char g;
+/* The water where actor who stands (0 the character; else body bd), its step's time the more (step its pace's step),
+** one rule for every actor (the one-path rewrite's step 6, one13's: the minds' wait for it before, an actor's; WORLD-MODEL.md's
+** P2): its water's depth by the depth it's out of (wout: the character's SWIM_FT, an actor's its kind's, the world's dwater):
+** wading under three fifths of it, half again; to it, twice; out of its depth, swimming: the referee's P_SWIM by its sheet,
+** as it begins and each minute after (a stream's current four steps harder), a minute's swim's squares; its flames put out
+** as it begins; sinking, under for the minute, its breath held, past it drowned (the character: the bodies' time, part
+** tend's; an actor dead of it, its remains where it sank: its cry cut short heard, step 7's harm to tell it seen).  The
+** character's alone: the air (air_here), its water told (WB_*), its swim's strenuous work (an actor's the one body clock's,
+** B7, to come) */
+static struct dwater* wp;                       /* (wv's own: the character's the hub's pc_wet ..., in bank 0; an actor's */
+static unsigned char wb, wn, ww;                /*   the world's dwater, in its bank, wb; its bytes; ww the actor, 0 the */
+static unsigned wstp;                           /*   character; its step) */
 
-    air_here ();                                /* (The air: 2026-10-31) */
-    d = water_at (0);
+#pragma static-locals (push, on)                /* (Its locals the main RAM's: its code the less) */
+static unsigned wade_t (void)
+{
+    static struct req* r;
+    static unsigned i;
+    static unsigned char d, b, sq;
+    static signed char g;
+
+    wb = 0;
+    wn = offsetof (struct dwater, out);
+    wp = (struct dwater*) &HUB->pc_wet;
+    if (ww) {
+        d = water_at (WA_BODY);
+        wb = WORLD_BANK;
+        wn = sizeof wv;
+        wp = &WREC->dwater[ww - 1];
+    } else {
+        air_here ();                            /* (The air: 2026-10-31) */
+        d = water_at (0);
+        wv.out = SWIM_FT;
+        wv.lo = WADE_FT;
+    }
+    hub_map (wb);
+    memcpy (&wv, wp, wn);
     hub_map (0);
-    b = band (HUB->pc_wet);
-    HUB->pc_wet = d;
-    if (band (d) != b) {
+    b = band (wv.wet);
+    wv.wet = d;
+    if (ww) {
+        bd.move = (bd.move & ~BM_WET) | (d ? BM_WET : 0);   /* (In water as it last stepped: wbody.c's next step's mark) */
+    } else if (band (d) != b) {
         event (E_BEAT, 0, WB_WATER | band (d) << 8 | (d & WET_RUNS ? 0x8000 : 0));
     }
+    i = 0;
     if ((b = band (d)) < 3) {
-        HUB->pc_swim = HUB->pc_under = 0;
-        return b == 2 ? step : b ? step / 2 : 0;
+        wv.swim = wv.under = 0;
+        if (b) {
+            i = b == 2 ? wstp : wstp >> 1;
+        }
+        goto out;
     }
-    if (!HUB->pc_swim || (int) ((unsigned) HUB->now - HUB->pc_swat) >= 0) {
-        if (!HUB->pc_swim) {                    /* (Its flames out as it swims: HOUSE.md's) */
-            for (i = 0, b = 0; (i = items (i, IN_ACTOR | IN_ITEM | IN_FLAGS, I_LIT)) != 0; ) {
-                if (on_pc (i)) {
+    hub_map (0);
+    if (!wv.swim || (int) ((unsigned) HUB->now - wv.swat) >= 0) {
+        if (!wv.swim) {                         /* (Its flames out as it swims: HOUSE.md's) */
+            for (b = 0; (i = items (i, IN_ACTOR | IN_DEN | IN_ITEM | IN_FLAGS, I_LIT)) != 0; ) {
+                if (t_holder (i) == TO_KEY (ww)) {
                     item_at (i)->flags &= ~I_LIT;
                     b = 1;
                 }
             }
             if (b) {
-                light_now ();
-                hub_map (0);
-                event (E_BEAT, 0, WB_DOUSED);
+                if (ww) {
+                    den_lights (DL_OUT);        /* (Its lights' sum, the light layer: wlink.c's) */
+                } else {
+                    light_now ();
+                    hub_map (0);
+                    event (E_BEAT, 0, WB_DOUSED);
+                }
             }
         }
+        b = wk.who;                             /* (Its test by its sheet: ask_w's, the actor's work's) */
+        wk.who = ww;
         wsteps = d & WET_RUNS ? -4 : 0;         /* (A stream's current: four steps harder) */
         g = ask_w (RS_TEST, P_SWIM, 0);
+        wk.who = b;
         r = &HUB->slot[SLOT_WORLD];             /* (Its reply's w1 its squares, w2 its breath: the slot's still) */
         sq = RS_TEST_SQUARES (*r) > 60 ? 60 : (unsigned char) RS_TEST_SQUARES (*r);
-        HUB->pc_breath = RS_TEST_BREATH (*r) > 255 ? 255 : (unsigned char) RS_TEST_BREATH (*r);
-        exert (GA_WORK, sq ? 600 : 1800);       /* (A minute's strenuous work; under, three times the book's) */
-        hub_map (0);
-        HUB->pc_swat = (unsigned) HUB->now + 600;
+        wv.breath = RS_TEST_BREATH (*r) > 255 ? 255 : (unsigned char) RS_TEST_BREATH (*r);
+        if (!ww) {
+            exert (GA_WORK, sq ? 600 : 1800);   /* (A minute's strenuous work; under, three times the book's) */
+            hub_map (0);
+        }
+        wv.swat = (unsigned) HUB->now + 600;
         if (!sq) {                              /* (It sinks: under for the minute, the book's) */
-            HUB->pc_swim = 1;
-            if ((HUB->pc_under += 60) > HUB->pc_breath || HUB->pc_under < 60) {
-                HUB->pc_under = 0xFF;           /* (Drowned: the bodies' time tells the referee, part tend's) */
-                body_ask ();
-                return 0;
+            wv.swim = 1;
+            if ((wv.under += 60) > wv.breath || wv.under < 60) {
+                wv.under = 0xFF;                /* (Drowned) */
+                if (ww) {
+                    den_died ();                /* (Dead of it: its remains where it sank, its things on them) */
+                    den_told (DE_CRYCUT, 5, bd.x, bd.y);
+                }
+                goto out;                       /* (The character's: the bodies' time tells the referee, part tend's,
+                                                **   below) */
             }
-            event (E_BEAT, 0, WB_UNDER);
+            if (!ww) {
+                event (E_BEAT, 0, WB_UNDER);
+            }
         } else {
-            if (HUB->pc_under || !HUB->pc_swim) {
-                event (E_BEAT, 0, WB_SWIM | (G_OK (g) ? 0x100 : 0) | (HUB->pc_under ? 0x200 : 0));
+            if (!ww && (wv.under || !wv.swim)) {
+                event (E_BEAT, 0, WB_SWIM | (G_OK (g) ? 0x100 : 0) | (wv.under ? 0x200 : 0));
             }
-            HUB->pc_under = 0;
-            HUB->pc_swim = sq;
+            wv.under = 0;
+            wv.swim = sq;
         }
     }
-    i = 600 / HUB->pc_swim;
-    return i > step ? i - step : 0;
+    i = 600 / wv.swim;
+    i = i > wstp ? i - wstp : 0;
+out:
+    hub_map (wb);
+    memcpy (wp, &wv, wn);
+    hub_map (0);
+    if (wv.under == 0xFF && !ww) {
+        body_ask ();                            /* (Drowned: the bodies' time tells the referee, part tend's) */
+        return 0;
+    }
+    return i;
 }
+#pragma static-locals (pop)
 
 /* Swimming where it is (I_WAIT's WA_TREAD, WA_DIVE: the UI's "swim" alone, "dive", 2026-11-10; HOUSE.md's water, its
 ** "not yet" of a swim's test treading water): out of its depth, the minute's swim tested now (wade_t's, its time made
@@ -6006,12 +6065,16 @@ static unsigned __fastcall__ wade_t (unsigned step)
 void __fastcall__ s_swim_still (unsigned char dive)
 {
     hub_map (0);
+    wv.out = SWIM_FT;
+    wv.lo = WADE_FT;
     if (band (HUB->pc_wet) < 3) {
         return;
     }
     if (!dive || !HUB->pc_under) {
         HUB->pc_swat = (unsigned) HUB->now;
-        wade_t (0);
+        ww = 0;
+        wstp = 0;
+        wade_t ();
         hub_map (0);
         if (!dive || HUB->pc_under) {
             return;                             /* (A tread; or the dive's test sank it, under already) */
@@ -6027,16 +6090,35 @@ void __fastcall__ s_swim_still (unsigned char dive)
     event (E_BEAT, 0, WB_UNDER | 0x100);
 }
 
-/* A step's time the more (the water's as it goes on through it, wade_t; WADE_MORE, its own, rubble's): the walk's next
-** square the later and its end too, so a walk gets all the way, and a step's own time is spent (2026-11-03: dq0streamswim) */
-unsigned __fastcall__ s_wade (unsigned step)
+/* A step's time the more, every actor's (the one step's, one13's: WORLD-MODEL.md's P2; wade's w: its actor times 256, its
+** step): rubble clambered over, a step more (its time twice, slice 4.10's); the water's (wade_t's); a winged body none,
+** the floor passing under it (B2).  Spent: the character's walk's next square the later and its end too, so a walk gets
+** all the way, and a step's own time is spent (2026-11-03: dq0streamswim); an actor's on its ready */
+unsigned __fastcall__ s_wade (unsigned w)
 {
-    step = step & WADE_MORE ? step & ~WADE_MORE : wade_t (step);
+    static unsigned char* p;
+    static unsigned t;
+
+    ww = w >> 8;
+    wstp = (unsigned char) w;
+    t = 0;
     hub_map (0);
-    pt0 += step;
-    HUB->pc_ready += step;
-    free_at += step;
-    return step;
+    if (!ww || bd.body != BD_WINGS) {
+        p = ww ? at (bd.sn, bd.x, bd.y) : at (HUB->pc_stratum, HUB->pc_x, HUB->pc_y);
+        if (p && TILE (*p) == T_RUBBLE) {
+            t = wstp;
+        }
+        t += wade_t ();
+    }
+    hub_map (0);
+    if (ww) {
+        bd.ready += t;
+        return t;
+    }
+    pt0 += t;
+    HUB->pc_ready += t;
+    free_at += t;
+    return t;
 }
 
 #pragma code-name (pop)

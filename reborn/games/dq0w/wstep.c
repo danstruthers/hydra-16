@@ -42,43 +42,6 @@ extern unsigned char bclimb[NACTORS];           /* (wbody.c's: each body's climb
                                                 **   is, a word's never carried past the background: step2's, the house's) */
 #define CHOKE_T         300                     /* (A gas trap's: senseless half a minute a point of its power, wtrap.c's) */
 
-/* C's trap on square x, y of body bd's stratum that's set and set off underfoot (not a door's): into q, 1; or 0 */
-static unsigned char __fastcall__ trap_here (unsigned x, unsigned y, struct trap* q)
-{
-    struct trap* t;
-    unsigned char n;
-
-    if (!at (bd.sn, x, y)) {
-        return 0;
-    }
-    for (t = C->trap, n = C->ntraps; n; --n, ++t) {
-        if (t->x == cx_ && t->y == cy_ && TS_SET (t->state) && t->trigger != TT_DOOR) {
-            *q = *t;
-            return 1;
-        }
-    }
-    return 0;
-}
-
-/* The referee's test of body bd's (its actor), p, b, its steps: its grade */
-static signed char __fastcall__ den_test (unsigned char p, unsigned char b, signed char s)
-{
-    struct req* r;
-    signed char g;
-
-    hub_map (0);
-    r = &HUB->slot[SLOT_WORLD];
-    r->kind = RS_TEST;
-    r->actor = bk + 1;
-    RS_TEST_PURPOSE (*r) = p;
-    RS_TEST_HOW (*r) = b;
-    RS_TEST_STEPS (*r) = s;
-    r = hub_ask (SLOT_WORLD);
-    g = RS_TEST_GRADE (*r);
-    r->state = REQ_FREE;
-    return g;
-}
-
 #pragma code-name (push, "SW_harm_CODE")        /* (Part step's room) */
 #pragma rodata-name (push, "SW_harm_RODATA")
 #pragma bss-name (push, "SW_harm_RODATA")
@@ -178,16 +141,24 @@ void s_den_harm (void)
         look_more (0, LM_ROPES);
         den_drop (cd - 1);                      /* (Its weapon on the floor, told: part den_things's) */
     }
-    if (ff & FF_A_DEAD) {                       /* (Dead: its remains where it lies, its things on them) */
-        bd.state = 0;
-        bleeds &= ~(1 << bk);
-        if (GRIP_OF (grip) == bk + 1) {
-            grip = 0;
-        }
-        den_strip (lay_body (bd.remains, bd.sn, bd.x, bd.y));
-        den_saw = 1;
+    if (ff & FF_A_DEAD) {
+        den_died ();
     }
     hub_map (0);
+}
+
+/* Body bd dead (a wound's, a trap's, drowned: the water's, part water's), every actor's way: gone from the dungeon, its
+** remains where it lies, its things on them (part den_limbs's), let go of if it was held, its bleeding over, the world to
+** look about again (its remains seen) */
+void s_den_died (void)
+{
+    bd.state = 0;
+    bleeds &= ~(1 << bk);
+    if (GRIP_OF (grip) == bk + 1) {
+        grip = 0;
+    }
+    den_strip (lay_body (bd.remains, bd.sn, bd.x, bd.y));
+    den_saw = 1;
 }
 
 #pragma code-name (pop)
@@ -256,21 +227,82 @@ void __fastcall__ s_own_traps (const struct msg* m)
 #pragma rodata-name (pop)
 #pragma bss-name (pop)
 
-/* Body bd's step its way d (from its square bd.x, bd.y; on it, DT_SPRING), the step's hazards (dq0w.c's den_hz, as
-** there's a pit or a trap):
+#define BIG_BULK        20                      /* (A thing in the way: its bulk, pints, at least, dark_way's) */
+#define HEAVY_BULK      60
+
+/* Body bd hurried in the dark (no darkvision, its square ahead unlit to its senses), a thing in its way on square x, y
+** (the first lying there big enough, BIG_BULK): the book's stumble roll, the character's rule (dark_way's tripped:
+** P_STUMBLE by its sheet, steps the darkness's 4 worse, the thing's 2, a heavy one's 4; its hurry a jog's, none more);
+** failed, fallen over it, prone where it stands, its step's time (btime) spent, told as any fall (WB_FALLEN): 1; else 0, on */
+#pragma static-locals (push, on)                /* (Its locals the part's own: none wanted past its one call out) */
+static unsigned char __fastcall__ den_trip (unsigned x, unsigned y)
+{
+    unsigned i;
+    unsigned char k, b;
+
+    i = 0;
+    b = 0;
+    while (!b && (i = items (i, IN_SQUARE, 0)) != 0) {
+        if (ip->sn == bd.sn && ip->x == x && ip->y == y) {
+            k = ip->kind;
+            hub_map (KIND_BANK);
+            if ((k = CATALOGUE[k].bulk) >= BIG_BULK) {
+                b = k;
+            }
+        }
+    }
+    hub_map (0);
+    if (!b || G_OK (act_test (bk + 1, P_STUMBLE, b >= HEAVY_BULK ? -8 : -6))) {
+        return 0;
+    }
+    bd.pos = POS_PRONE;
+    bd.ready += btime;
+    limb_news (WB_FALLEN, (bk + 1) | 0x80);
+    return 1;
+}
+#pragma static-locals (pop)
+
+/* Body k's tactical advantage (the engage initiative test's, dq0w.c's part engage_test): backing away from the character
+** (away 1: one not hostile), a step to the first square off out of its reach that it can walk (the one step's, wbody.c's
+** den_step: its hazards too, no time of its own, told as a step is), 2; else (or cornered) its blow first, an action more
+** (its own round's time as it was), 1 */
+unsigned char __fastcall__ s_den_first (unsigned char k, unsigned char away)
+{
+    unsigned char d, r = 1;
+
+    BD_GET (k);
+    for (d = 0, stc = ST_COARSE | ST_TELL; away && d < 4; ++d) {
+        if (((unsigned char) (bd.x + dir_x[d] - bpx + 1) > 2 || (unsigned char) (bd.y + dir_y[d] - bpy + 1) > 2) &&
+            den_step (H_OF (d)) == 2) {
+            r = 2;
+            break;
+        }
+    }
+    if (r == 1) {
+        den_blow (0, Z_MID | FW_FIRST);
+    }
+    BD_PUT ();
+    ++HUB->den_seq;
+    return r;
+}
+
+/* Body bd's step its way d (from its square bd.x, bd.y), the step's hazards (hz.s's den_hz, as
+** there's a pit, a trap, or it's hurried in the dark):
 ** DT_PIT, it's in a pit, a round's climb out (the character's: P_CLIMB, its depth its trap's power, 10 feet none
 ** known; a critical success 20 feet, a success 10, a failure 5 back, a slip off the wall back to its floor; a critical
-** failure off it a fall, from as high as it got): 1 if it's in it still; DT_NOTICE, a hidden trap on x, y noticed in
-** time (its time a refused step's): 1, it stops short; DT_SPRING, on its square, the trap there set off, by wtrap.c's step (its
-** work, wk.who its actor, the character's kept round it) */
+** failure off it a fall, from as high as it got): 1 if it's in it still; DT_NOTICE, a set trap on the square ahead, by
+** wtrap.c's step, the character's own (its work, wk.who its actor, the character's kept round it: the one noticing
+** rule, one13's): known to it, its step refused (a refused step's wait); noticed in time, its step's time (wbody.c's btime),
+** stopped short: 1; else set off as it comes down on it (told on it: the body there as it's done), 0, on;
+** DT_TRIP, hurried in the dark (no darkvision, the square unlit to its senses: wbody.c's
+** bfl), a thing in its way stumbled over, the character's rule (dark_way's tripped): 1 fallen */
 unsigned char __fastcall__ s_den_trap (unsigned char op, unsigned char d)
 {
     struct work keep;
     struct req* r;
-    struct trap q;
     struct trap* t;
     unsigned char n, need;
-    unsigned x = bd.x, y = bd.y;
+    unsigned x = bd.x, y = bd.y, ox = x, oy = y;
     signed char g;
 
     if (op == DT_PIT) {
@@ -281,7 +313,7 @@ unsigned char __fastcall__ s_den_trap (unsigned char op, unsigned char d)
             }
         }
         d = bclimb[bk];                         /* (Its way of no more use: the climb so far) */
-        g = den_test (P_CLIMB, 0, 0);
+        g = act_test (bk + 1, P_CLIMB, 0);
         hub_map (0);
         bd.ready += HUB->round;
         if (g == G_BADLY && d) {
@@ -311,34 +343,36 @@ unsigned char __fastcall__ s_den_trap (unsigned char op, unsigned char d)
         bclimb[bk] = 0;                         /* (Out: its step onto the edge, its own time) */
         return 0;
     }
-    if (op == DT_NOTICE) {
-        x += head_x[d];
-        y += head_y[d];
-    }
-    if (!trap_here (x, y, &q)) {
-        return 0;
-    }
-    if (op == DT_NOTICE) {
-        n = TRAP_KB (bd.faction);
-        if (TRAP_KNOWN (&q, n) || (q.state & TS_MAGIC) || !G_OK (den_test (P_NOTICE_SIGHT, 1, -(signed char) q.hide))) {
-            return 0;
-        }
-        change (bd.sn, x, y, q.state, n, TRAP_STATE);   /* (Known from now on to its faction, the user's, 2026-11-23:
-                                                **   another's trap known once found; the character's own find its
-                                                **   TS_HIDDEN) */
-        bd.ready += 10;
-        return 1;
+    x += head_x[d];
+    y += head_y[d];
+    if (op == DT_TRIP) {
+        return den_trip (x, y);
     }
     memcpy (&keep, &wk, sizeof wk);
     memset (&wk, 0, offsetof (struct work, pq));
     wk.who = bk + 1;
     wk.sn = bd.sn;
     wk.what = W_STEP;
-    wk.px = wk.fx = x;
-    wk.py = wk.fy = y;
+    wk.px = x;
+    wk.py = y;
+    wk.fx = bd.x;
+    wk.fy = bd.y;
     bclimb[bk] = 0;
-    traps ();                                   /* (Set off: wtrap.c's step, the character's own, by its sheet) */
+    hub_map (0);
+    HUB->dgo = bd.gait + 1;                     /* (Its pace as it steps: the referee's noticing by it) */
+    bd.x = x;                                   /* (On it as it's set off: told there, fallen in there) */
+    bd.y = y;
+    traps ();                                   /* (Noticed, or set off: wtrap.c's step, the character's own, by its sheet) */
+    hub_map (0);
+    HUB->dgo = 0;
+    n = wk.out ? 2 : !wk.climb && wk.fx == ox && wk.fy == oy;   /* (Known: 2; noticed, where it was: 1; else set off) */
     memcpy (&wk, &keep, sizeof wk);
     hub_map (0);
-    return 0;
+    bd.x = ox;
+    bd.y = oy;
+    if (n && bd.state) {
+        bd.ready += n == 1 ? btime : 10;        /* (Noticed: its step's time; known, refused: a moment's wait) */
+        return 1;
+    }
+    return !bd.state;
 }

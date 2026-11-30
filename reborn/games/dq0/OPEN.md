@@ -169,9 +169,23 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   two kindle entries gone. Left (the engineer's): an actor's reach of a sequence (a light and its tinderbox out of the
   same pack: the character's steps keep the pack off the sequence through, an actor's lump pays each); -J's lump makes
   no fire-maker's tries for the character; a timed work's end with steps to come costs the character a tenth (ans_plan).
-  **Next: step 6, the step** (one-path.md 4.2): step (who, head) for every actor (hazards on the dash, rubble, water
-  time from the world, dark stumbling for denizens without darkvision). Guard: dq0traces, dq0pitstep, dq0trapknow,
-  dq0trapheart, dq0swim, dq0streamswim, dq0flightact, dq0flightfoe.
+  **Step 6, the step: done** (one13, built/2026-11-30-one13.md). One step for every actor, each rule written once by who:
+  an actor's step, its dash's squares and its backing away all wbody.c's den_step (step_ok between, step_cost's time, the
+  hazards: hz.s's den_hz the cheap test), the character's walk dq0w.c's. Traps: one noticing rule (wtrap.c's step, every
+  actor's: the square ahead, as the foot comes down; the step's own time; the noticer learns of it, the character its
+  TS_HIDDEN, an actor its faction; one known to it not stepped on; the referee's passing glance and pace for every actor,
+  the house's house_notice, the hub's dgo). Rubble a step more and water by each body's own depth (part water's wade_t by
+  who: the minds' wait gone; the swim test, the lights out, sinking, drowned; the world's dwater, the minds' out and lo),
+  a winged body none (B2). A dash's landing takes the step's hazards (its dart past the character as before). Dark stumbling for every actor without darkvision, hurried in the dark (the book's stumble
+  roll, wstep.c's den_trip). dq0stepact (the parity cells: plain, rubble,
+  wade, a pit noticed: all the same). Left: the step's noise (the flight's three parityknown.txt entries: the character's
+  movement the senses' busy noise, an actor's told E_DEN: one hearing rule for movement, S2); sniff and track an intent of
+  their own (Ac4, not built: room; their six entries); a flight's walk to its foot a lump (three squares at most, no
+  hazards; its landing in water by the water rule: tried, dq0morale's orc came down into water and its scene moved, left); a witness learning of a trap it sees found (S3, 2541: the senses' perception, S1); an actor's uphill tiring and
+  swim's work (B7's one clock); an actor drowned told seen (step 7's died).
+  **Next: step 7, harm and death once** (one-path.md 4.2): harm (who, ...) and died (who); gas and dart effects alike for
+  every body (one-path.md 5's divergence 3: the gas's prone, the dart's poison); the roof's fall on every actor; an actor
+  drowned told as a death. Guard: dq0trapheart, dq0pitstep, and the fight.js suite.
 - **H1. The hands invariant in a fight: a bug, before step 6** (one11's section 9, item 1). dq0shield at -R 0: a
   bandit comes to hold three things (a sword and two bucklers) after a fight. It's older than step 5; step 5's timing
   exposed it, and dq0shield and dq0wornden were re-aimed to -R 1 till it's fixed. The paths one11 saw: a bandit with a

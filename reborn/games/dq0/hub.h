@@ -1198,6 +1198,8 @@ struct actor {
                                                 **   4.1b's) */
 #define BM_NOT_UP       0x80                    /* (Its move's: down, a failed try to rise told: not again till it
                                                 **   rises, falls or is wounded, the world's wfight.c, 2026-11-02) */
+#define BM_WET          0x08                    /* (Its move's: in water as it last stepped, the world's (part water's): its
+                                                **   water's time the more at its next step too, out of it, one13's) */
     unsigned char   arm;                        /* Its weapon let fall, its kind (0 none), */
     unsigned        dropped;                    /*   and where it lies (an item: to take up again; | DR_OWN, its own,
                                                 **   the outfits' gear, not a thing made as it fell) */
@@ -1844,6 +1846,9 @@ struct hub {                                    /* Bank 0, at $8000 */
                                                 **   world's events not ringing it (hub.c's hub_event): no burst of
                                                 **   rings let go as it wakes, some 30,000 cycles a fight round's in a
                                                 **   line's first letter (lock2's F1, 2026-11-25) */
+    unsigned char   dgo;                        /* The pace of the actor whose noticing the world asks, plus 1 (its gait
+                                                **   as it steps: the referee's noticing by its going, every actor's, as
+                                                **   the character's pc_going; 0 none: one13's) */
     /* Each actor's long task (the one-path plan's step 2, one long-task slot per actor, 2026-11-26: one-path.md's 3.3):
     ** the world's, begun as its deed begins and done by the world's turn loop at its end (wbody.c's den_tasks), not
     ** as its mind posts it again; broken off by a blow at it, a wound, or another intent of its mind's (the
@@ -2129,6 +2134,20 @@ struct wrec {
     unsigned char   pools[26];                  /* Lamp oil's pools on the floor (the world's: wpool.c's struct pool,
                                                 **   three; the user's H15, 2026-11-21), then the things' numbers as an
                                                 **   outfit's begun (its flasks filled after: H16's) */
+    /* Each actor's water (the one-path rewrite's step 6, one13's: the step's water every actor's, part water's wade_t by
+    ** who): laid out as the character's pc_wet ... pc_swat are (the hub's), the one rule reading either (wade_t's).  Not
+    ** kept with the game, as an actor's climb out of its pit isn't (bclimb): its body comes again from its record, its swim
+    ** tested again */
+    struct dwater {
+        unsigned char wet;                      /* The water's depth where it stands, feet, | WET_RUNS (pc_wet's) */
+        unsigned char swim;                     /* Swimming: its squares a minute (pc_swim's) */
+        unsigned char under, breath;            /* (pc_under's, pc_breath's) */
+        unsigned      swat;                     /* (pc_swat's) */
+        unsigned char out;                      /* The depth it's out of, feet: its kind's wading's and one, the minds'
+                                                **   as it's enlisted (kinds.txt's water); the character's SWIM_FT */
+        unsigned char lo;                       /* Waist-deep: three fifths of out, rounded up (the minds'; the character's
+                                                **   WADE_FT): under it a wade, half again; to out, twice */
+    } dwater[NACTORS];
 };
 
 /* The world's part of the save (DUNGEON.md: the save; save version 8 on): world.dat in the save folder, the world's to
@@ -2235,6 +2254,7 @@ struct wsave {
 **   own hub.dig_wear world
 **   own hub.dig_t world
 **   own hub.dtask world                                        (Each actor's long task: the minds read it)
+**   own hub.dgo world                                          (An actor's going, its noticing's: one13's)
 **   own hub.iq_head ui                                         (The UI's intents: its ring)
 **   own hub.iq ui
 **   own hub.iq_tail world                                      (Its reader's place)
@@ -2406,6 +2426,7 @@ struct wsave {
 **   own wrec.cstamp world
 **   own wrec.cgen world
 **   own wrec.pools world                                       (Lamp oil's pools on the floor: wpool.c's, H15)
+**   own wrec.dwater world +denizens                            (Each actor's water: its out the minds', one13's)
 **   own banks(CHANGE_BANK(0),CHANGE_BANKS) world
 **   own bank(CMD_BANK) ui                                      (The commands text: the UI writes it, dq0c reads it)
 **   own bank(CMD_BANK,HUB_WINDOW+CQ_CMD,HUB_WINDOW+CQ_CMD+CMD_SIZE) commands  (dq0c's reply: a line's command)

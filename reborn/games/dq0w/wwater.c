@@ -15,6 +15,7 @@
 #include "../dq0/rs.h"
 #include "world.h"
 #include "things.h"
+#include "wbody.h"
 
 unsigned __fastcall__ at_hand (const char* name);   /* (Part ui_requests's stub: to hand, carried or within reach) */
 void __fastcall__ put (const char* s);          /* (tlist.s's: the hub's text, the words put after what's there) */
@@ -31,7 +32,7 @@ extern unsigned char put_bank;
 static const unsigned char bit[8] = { 1, 2, 4, 8, 16, 32, 64, 128 };
 
 /* The water at the character's square (the chunk's: world.h's): its depth in feet (0 none), | WET_RUNS running water;
-** well, 1 if there's a well beside it (else none) */
+** well, 1 if there's a well beside it (else none); WA_BODY, body bd's square's, every actor's (the step's water, one13's) */
 unsigned char __fastcall__ s_water_at (unsigned char well)
 {
     unsigned char r, sn;
@@ -42,6 +43,12 @@ unsigned char __fastcall__ s_water_at (unsigned char well)
     sn = HUB->pc_stratum;
     x = HUB->pc_x;
     y = HUB->pc_y;
+    if (well == WA_BODY) {
+        sn = bd.sn;
+        x = bd.x;
+        y = bd.y;
+        well = 0;
+    }
     while (well && (i = items (i, IN_SQUARE, 0)) != 0) {
         if (ip->kind == KI_WELL && ip->sn == sn && ip->x - x + 1 <= 2 && ip->y - y + 1 <= 2) {
             return 1;                           /* (A well beside it: to drink from, fill from) */

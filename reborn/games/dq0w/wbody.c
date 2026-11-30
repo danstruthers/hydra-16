@@ -26,6 +26,8 @@
 
 
 struct actor bd;                                /* (wbody.h's: the main RAM's) */
+unsigned btime;                                 /* (wbody.h's: body bd's step, its time, its pace's step, its flags) */
+unsigned char bstep, bfl;
 unsigned char bk;
 unsigned bpx, bpy;
 unsigned char bps;
@@ -66,13 +68,6 @@ static unsigned char __fastcall__ taken (unsigned x, unsigned y)
         }
     }
     return 0;
-}
-
-static unsigned char __fastcall__ open_sq (unsigned char* p)
-{
-    unsigned char t;                            /* (Its tile once: part den_bodies's room, room7, 2026-11-23) */
-
-    return p && ((t = TILE (*p)) == T_FLOOR || t == T_CORR || t == T_STEPS);
 }
 
 /* What lies between body bd and the character, for those who hear it (SOUND.md: E_DEN's x[3]), by the senses' sound
@@ -143,33 +138,79 @@ static void __fastcall__ told_den (unsigned char what, unsigned char loud)
     hub_devent (&bev);
 }
 
-/* Body k's tactical advantage (the engage initiative test's, dq0w.c's part engage_test): backing away from the character (away
-** 1: one not hostile), to the first square a step off out of its reach that it can walk (told as a step is), 2; else
-** (or cornered) its blow first, an action more (its own round's time as it was), 1 */
-unsigned char __fastcall__ s_den_first (unsigned char k, unsigned char away)
-{
-    static unsigned char d, r;
-    static unsigned x, y;
+/* ---- Body bd's step, every actor's (the one-path rewrite's step 6, one13's: one-path.md's 1.3 and 4.2; WORLD-MODEL.md's
+** P2, Ti1): its way d (of the eight: a diagonal a diagonal way's, slant's), by the character's rules (dq0w.c's walk:
+** step_cost's time, the step's hazards), each actor's step through it: its mind's I_STEP, a backing away
+** (wstep.c's den_first); stc ST_COARSE no time (a coarse move's, a backing away's), ST_FEELS no darkvision,
+** ST_TELL told as it's on (a backing away's: DE_MOVED, 1).
+** Refused (its legs, someone there, a wall or a shut door): 0.  Stopped by the step's hazards before it (in a pit, a
+** round's climb out; a trap ahead noticed, or known; stumbled in the dark and fallen): 1.  On it, its time spent, its
+** hazards there (a trap set off; lamp oil, slipped in, the user's H15; rubble, water: part water's), 2; dead of them, 1 */
+unsigned char stc;                              /* (wbody.h's) */
+static unsigned char eng, help;
+static const unsigned char bit8[8] = { 1, 2, 4, 8, 16, 32, 64, 128 };
+static unsigned sx, sy;
 
-    BD_GET (k);
-    for (d = 0, r = 1; away && d < 4; ++d) {
-        x = bd.x + dir_x[d];
-        y = bd.y + dir_y[d];
-        if (apart (x - bpx, y - bpy) > 1 && !taken (x, y) && step_ok (bd.sn, bd.x, bd.y, d)) {
-            den_trod (H_OF (d));
-            bd.x = x;
-            bd.y = y;
-            told_den (DE_MOVED, 1);
-            r = 2;
-            break;
+unsigned char __fastcall__ s_den_step (unsigned char d)
+{
+    static unsigned char s, o, c;
+    static unsigned char* p;
+    static int z;
+
+    sx = bd.x + head_x[d];
+    sy = bd.y + head_y[d];
+    if ((!(stc & ST_TELL) && ((bd.move & 4) | bd.pos) && den_legs ()) || taken (sx, sy) || !step8 (bd.sn, bd.x, bd.y, d)) {
+        return 0;                               /* (A backing away's legs not asked, as before) */
+    }
+    o = (unsigned char) apart (bd.x - bpx, bd.y - bpy);
+    btime = bstep = bfl = 0;
+    if (!(stc & ST_COARSE)) {                   /* (Its time: its step, uphill and steeply down more, on steps more, a
+                                                **   diagonal seven feet: the character's own, step_cost's, one body rule,
+                                                **   2026-11-17) */
+        z = elev_at (bd.sn, bd.x, bd.y);
+        p = at (bd.sn, sx, sy);
+        z = C->elev[cy_][cx_] - z;
+        bfl = TILE (*p) == T_RUBBLE || (C->wany && (C->wet[cy_][cx_ >> 3] & bit8[cx_ & 7])) || (bd.move & BM_WET) ? BF_WET : 0;
+                                                /* (BF_WET: rubble, water there, or in water as it last stepped (part
+                                                **   water's mark): its time the more, part water's, den_hz's) */
+        c = (TILE (*p) == T_STEPS) | (d & 1 ? SC_DIAG : 0);
+        s = bd.step;                            /* (Its walk, or hurried its jog, and the louder for it (the user's,
+                                                **   2026-11-03, "walk unless hurried, and closing in to attack should
+                                                **   be hurried unless they are cautious"): fleeing; coming at its foe
+                                                **   but a cautious one (a stalker, a shy kind, hurt, its heart against
+                                                **   it); an ally fallen behind, the house's) */
+        if (bd.doing == DO_FLEE || (bd.doing == DO_COMING && bd.attitude == AT_HOSTILE &&
+            !(bd.timid & 1) && !(bd.mood & (AM_STALKS | AM_HURT)) && bd.heart >= 0) || (bd.doing == DO_FOLLOW && o > 3)) {
+            s >>= 1;
+            bfl |= BF_HURRY;
         }
+        bfl |= (stc & ST_FEELS) && unlit_at (bd.sn, sx, sy);   /* (Its kind no darkvision, a square unlit to its senses:
+                                                **   it feels its way, at half its pace, HOUSE.md's walking in the dark;
+                                                **   hurried, it may stumble, part step's) */
+        bd.gait = GA_WALK + (bfl >> 1 & 1);    /* (Its pace, a jog hurried: the referee's noticing as it goes, one13's) */
+        bstep = s;
+        btime = step_cost (s, z, c | SC_MUL ((1 + (bd.move & 3)) << (bfl & BF_DARK)));   /* (Lame, twice its time;
+                                                **   crawling, three times: slice 4.1b's) */
     }
-    if (r == 1) {
-        den_blow (0, Z_MID | FW_FIRST);
+    if (den_hz (d)) {
+        return 1;
     }
-    BD_PUT ();
-    ++HUB->den_seq;
-    return r;
+    bd.ready += btime;
+    if (!noinit && !help && bd.attitude <= AT_UNFRIENDLY && bd.sn == bps && o > 1 &&
+        apart (sx - bpx, sy - bpy) == 1) {
+        eng = bk + 1;                           /* (An enemy come up beside the character: it engages it, the engage
+                                                **   initiative test's, once its body's put back) */
+    }
+    den_trod (d);
+    bd.x = sx;
+    bd.y = sy;
+    if (den_hz (DT_ON)) {
+        return 1;
+    }
+    if (stc & ST_TELL) {
+        told_den (DE_MOVED, 1);
+    }
+    return 2;
 }
 
 /* The denizens' intents carried out, in turn, each taken from the ring once it's done (the bleeding seen to first:
@@ -179,11 +220,8 @@ unsigned char __fastcall__ s_den_first (unsigned char k, unsigned char away)
 void s_den_intents (void)
 {
     static struct msg m;
-    static unsigned char t, was, d, any, eng, help;
-    static unsigned x, y, c;
-    static unsigned char s, o;
-    static unsigned char* p;
-    static int z;
+    static unsigned char t, was, d, any, hd;
+    static unsigned gx, gy;
 
     for (any = 0, hub_map (0); (t = HUB->di_tail) != HUB->di_head; hub_map (0), HUB->di_tail = (t + 1) % DI_SIZE) {
         if (den_held ()) {
@@ -259,6 +297,46 @@ void s_den_intents (void)
             bleeds &= ~(1 << bk);
             was = bd.doing;
             break;
+        case I_GOTO:                            /* (A dash past the character: a dart of two squares at most, past it, a
+                                                **   moment's (its two at a jog), told there; its landing's hazards the
+                                                **   step's (one13's: none before): a trap there noticed or set off as its
+                                                **   foot comes down, oil, rubble, water; or one told where it stands, a
+                                                **   snore, a shout: not got up for, 2026-11-02) */
+            gx = I_GOTO_X (m);
+            gy = I_GOTO_Y (m);
+            if (gx != bd.x || gy != bd.y) {
+                if ((((bd.move & 4) | bd.pos) && den_legs ()) || taken (gx, gy)) {
+                    bd.ready += 10;
+                    break;
+                }
+                hd = bearing ((int) (gx - bd.x), (int) (gy - bd.y));
+                sx = bd.x;
+                sy = bd.y;
+                bd.x = gx - head_x[hd];         /* (Its foot coming down on the landing, from the square before it) */
+                bd.y = gy - head_y[hd];
+                btime = bd.step;
+                bstep = bd.step >> 1;
+                bfl = BF_WET | BF_HURRY;
+                d = den_hz (hd);
+                if (d) {
+                    if (bd.state) {             /* (A trap there noticed, or known: back where it was) */
+                        bd.x = sx;
+                        bd.y = sy;
+                    }
+                    break;
+                }
+                bd.x = sx;
+                bd.y = sy;
+                den_trod (hd);
+                bd.x = gx;
+                bd.y = gy;
+                bd.ready += btime;
+                if (den_hz (DT_ON)) {
+                    break;
+                }
+            }
+            told_den (I_GOTO_HEARD (m), I_GOTO_LOUD (m));
+            break;
         case I_STEP:                            /* (A square, by the character's rules: refused, it waits a moment) */
             if (I_STEP_WHEN (m) > bd.ready) {
                 bd.ready = I_STEP_WHEN (m);     /* (Taken no sooner than it was meant: its intent's time, the minds'
@@ -270,71 +348,20 @@ void s_den_intents (void)
                 bd.ready += 10;
                 break;
             }
-            d = I_STEP_HEAD (m);                /* (Its heading: a diagonal a diagonal way's, slant's) */
-            x = bd.x + head_x[d];
-            y = bd.y + head_y[d];
-            if ((((bd.move & 4) | bd.pos) && den_legs ()) || taken (x, y) || !step8 (bd.sn, bd.x, bd.y, d)) {
+            stc = (I_STEP_COARSE (m) ? ST_COARSE : 0) | (I_STEP_FEELS (m) ? ST_FEELS : 0);
+            if ((d = s_den_step (I_STEP_HEAD (m))) == 0) {
                 bd.ready += 10;
                 break;
             }
-            if (den_hz (d)) {
-                break;                          /* (In a pit, a round's climb out; a trap ahead noticed: the step's
-                                                **   hazards, every actor's, part step's) */
-            }
-            o = (unsigned char) apart (bd.x - bpx, bd.y - bpy);
-            if (!I_STEP_COARSE (m)) {           /* (Its time: its step, uphill and steeply down more, on steps more, a
-                                                **   diagonal seven feet: the character's own, step_cost's, one body rule,
-                                                **   2026-11-17) */
-                z = elev_at (bd.sn, bd.x, bd.y);
-                p = at (bd.sn, x, y);
-                z = C->elev[cy_][cx_] - z;
-                c = (TILE (*p) == T_STEPS) | (d & 1 ? SC_DIAG : 0);
-                s = bd.step;                    /* (Its walk, or hurried its jog, and the louder for it (the user's,
-                                                **   2026-11-03, "walk unless hurried, and closing in to attack should
-                                                **   be hurried unless they are cautious"): fleeing; coming at its foe
-                                                **   but a cautious one (a stalker, a shy kind, hurt, its heart against
-                                                **   it); an ally fallen behind, the house's) */
-                if (bd.doing == DO_FLEE || (bd.doing == DO_COMING && bd.attitude == AT_HOSTILE && !(bd.timid & 1) &&
-                    !(bd.mood & (AM_STALKS | AM_HURT)) && bd.heart >= 0) ||
-                    (bd.doing == DO_FOLLOW && o > 3)) {
-                    s >>= 1;
-                    ++I_STEP_LOUD (m);
+            if (d == 2) {
+                if (I_DEN_FACE (m) == 0xFF) {
+                    bd.face = I_STEP_HEAD (m);  /* (Its way, unless its mind faces it another: one keeping its distance
+                                                **   backing off, its eyes on its foe, gw2's, 2026-11-19) */
                 }
-                bd.ready += step_cost (s, z, c | SC_MUL ((1 + (bd.move & 3)) << (I_STEP_FEELS (m) && unlit_at (bd.sn, x,
-                    y))));                      /* (Lame, twice its time; crawling, three times: slice 4.1b's; its kind
-                                                **   no darkvision, a square unlit: it feels its way, at half its pace,
-                                                **   HOUSE.md's walking in the dark) */
+                if (!I_STEP_COARSE (m)) {
+                    told_den (I_STEP_HEARD (m), I_STEP_LOUD (m) + (bfl >> 1 & 1));   /* (Hurried, the louder) */
+                }
             }
-            if (!noinit && !help && bd.attitude <= AT_UNFRIENDLY && bd.sn == bps && o > 1 && apart (x - bpx, y - bpy) == 1) {
-                eng = bk + 1;                   /* (An enemy come up beside the character: it engages it, the
-                                                **   engage initiative test's, once its body's put back) */
-            }
-            den_trod (I_STEP_HEAD (m));
-            bd.x = x;
-            bd.y = y;
-            if (den_hz (DT_ON)) {               /* (A trap there set off; lamp oil, slipped in, the user's H15: */
-                break;                          /*   every actor's.  Dead of it: its step told no more) */
-            }
-            if (I_DEN_FACE (m) == 0xFF) {
-                bd.face = I_STEP_HEAD (m);      /* (Its way, unless its mind faces it another: one keeping its
-                                                **   distance backing off, its eyes on its foe, gw2's, 2026-11-19) */
-            }
-            if (!I_STEP_COARSE (m)) {
-                told_den (I_STEP_HEARD (m), I_STEP_LOUD (m));
-            }
-            break;
-        case I_GOTO:                            /* (A dash past the character: a moment's) */
-            if (((I_GOTO_X (m) != bd.x || I_GOTO_Y (m) != bd.y) && ((bd.move & 4) | bd.pos) && den_legs ()) ||
-                !open_sq (at (bd.sn, I_GOTO_X (m), I_GOTO_Y (m))) ||   /* (One told where it stands, a snore, a shout: not got up for, 2026-11-02) */
-                apart (I_GOTO_X (m) - bd.x, I_GOTO_Y (m) - bd.y) > 2 || taken (I_GOTO_X (m), I_GOTO_Y (m))) {
-                bd.ready += 10;
-                break;
-            }
-            den_trod (bearing ((int) (I_GOTO_X (m) - bd.x), (int) (I_GOTO_Y (m) - bd.y)));
-            bd.x = I_GOTO_X (m);
-            bd.y = I_GOTO_Y (m);
-            bd.ready += bd.step;                /* (Its two squares at a jog) */
-            told_den (I_GOTO_HEARD (m), I_GOTO_LOUD (m));
             break;
         case I_ROB:                             /* (A robbery, an errand; its things handled by the character's own
                                                 **   code, wempty.c's and wthings.c's: part den_doors's, 2026-11-23) */

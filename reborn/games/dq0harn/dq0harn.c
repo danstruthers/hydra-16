@@ -1001,6 +1001,13 @@ fights:
         if (!r->actor && RS_TEST_PURPOSE (*r) > P_NOTICE_SMELL) {
             stress (r);                         /* (A glance's, a sound's, a smell's routine: they're many) */
         }
+        if (RS_TEST_PURPOSE (*r) <= P_NOTICE_SMELL) {           /* (By its state: its pace, its shock; overlay 1's, in a copy;
+                                                **   an actor's by its going alone, every actor's: one13's) */
+            ps.go = r->actor ? HUB->dgo : HUB->pc_task.kind == LT_SLEEP ? 0xFF : HUB->pc_going;   /* (0xFF asleep: at half, sheet.c's) */
+            ps.watch = HUB->watch;
+            memcpy (rq, r, sizeof rq);
+            RS_TEST_STEPS (*r) += noticing ((struct req*) rq);
+        }
         if (r->actor || RS_TEST_PURPOSE (*r) == P_DIG || RS_TEST_PURPOSE (*r) == P_STEALTH || RS_TEST_PURPOSE (*r) == P_APPRAISE || RS_TEST_PURPOSE (*r) == P_SWIM) {   /* (A creature's
                                                 **   by its sheet, any test (Phase 3C's: a door forced); judged by the tool to hand that
                                                 **   suits it best; moving quietly, by its own dice; by the craft that
@@ -1028,12 +1035,6 @@ parted:
                                                 **   tongue: one it speaks, or nothing; a writing read, its tongue and
                                                 **   its script (P_READ, P_LORE with words; P_TRACK never has any): part dig_tool's) */
             goto parted;
-        }
-        if (RS_TEST_PURPOSE (*r) <= P_NOTICE_SMELL) {           /* (By its state: its pace, its shock; overlay 1's, in a copy) */
-            ps.go = HUB->pc_task.kind == LT_SLEEP ? 0xFF : HUB->pc_going;   /* (0xFF asleep: at half, sheet.c's) */
-            ps.watch = HUB->watch;
-            memcpy (rq, r, sizeof rq);
-            RS_TEST_STEPS (*r) += noticing ((struct req*) rq);
         }
         RS_TEST_GRADE (*r) = RS_TEST_PURPOSE (*r) == P_DRAW ? draw_test (RS_TEST_STEPS (*r)) : test (&pc, RS_TEST_PURPOSE (*r), RS_TEST_STEPS (*r));
         if (drawn_new) {

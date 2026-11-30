@@ -745,7 +745,9 @@ void __fastcall__ rf_answer (struct req* r)
             break;
         }
         if (RS_TEST_PURPOSE (*r) <= P_NOTICE_SMELL) {           /* (By its going and watchfulness: the house's) */
-            RS_TEST_STEPS (*r) += house_notice (r, HUB->pc_going, HUB->watch) - (!r->actor && HUB->pc_task.kind == LT_SLEEP ? BASE / 10 : 0);
+            RS_TEST_STEPS (*r) += r->actor ? house_notice (r, HUB->dgo, 0) :   /* (An actor's by
+                                                **   its own going, one13's) */
+                house_notice (r, HUB->pc_going, HUB->watch) - (HUB->pc_task.kind == LT_SLEEP ? BASE / 10 : 0);
         }                                       /* (Asleep, at half, 2026-11-06: HarnMaster's, Skills 11) */
         if ((RS_TEST_PURPOSE (*r) == P_STEALTH || RS_TEST_PURPOSE (*r) == P_DIG) && r->other != RS_ASKER) {
             QUIET_IN                            /* (Moving quietly, by its own dice: the house's) */
