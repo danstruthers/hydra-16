@@ -108,7 +108,6 @@ static unsigned char __fastcall__ spent (unsigned i, unsigned char k)
     return p->id && !p->fuel && burn_of (k);
 }
 
-unsigned char __fastcall__ den_hands (unsigned did);    /* (Part den_acts's: wthings.c) */
 unsigned __fastcall__ den_home (unsigned n, unsigned char cr);
 unsigned char __fastcall__ den_means (unsigned char ac);
 void __fastcall__ den_fill (unsigned char e);   /* (Part refill's: things.c) */
@@ -124,62 +123,6 @@ static unsigned char __fastcall__ den_handle (unsigned char v, unsigned n, unsig
     hc = c;
     ccomp = 0;
     return handle (v, n);
-}
-
-/* The hands a thing of kind k is held in (wlimbs.c's hand, an actor's things' rule): two-handed both, a shield or a light the
-** left, else the right */
-static unsigned char __fastcall__ hands_of (unsigned char k)
-{
-    unsigned char f;
-
-    hub_map (KIND_BANK);
-    f = CATALOGUE[k].flags;
-    return f & K_TWO ? IH_BOTH : (f & K_LIGHT) || (CATALOGUE[k].craft == AP_WEAPON && (f & K_WEAR)) ? IH_LEFT : IH_RIGHT;
-}
-
-/* The hand thing n goes in made free on body bd (B5, the character's rule, things.c's s_room, every actor's): what holds
-** it put by, not keep, a light lit never, a drawn weapon or a shield kept in a fight (engaged: one hostile to it beside it,
-** the character or its foe): in its home (a sheath, a carrier of its family, its pack: den_home's; by the one handler,
-** its reach and the put row), else hung on it or slung (worn: a shield, a two-hander, a light, the character's sling's 50
-** tenths, 20 a light's); told (WB_STOWS: seen).  1 the hand free, 0 none to be had (a thing it holds with nowhere to
-** go: a fire-maker used where it is, the character's rs_draw's) */
-static unsigned char __fastcall__ hand_for (unsigned n, unsigned keep)
-{
-    struct actor* q;
-    unsigned i, c;
-    unsigned char k, f, eng, h = hands_of (item_at (n)->kind);
-
-    hub_map (0);
-    eng = bd.sn == HUB->pc_stratum && apart (bd.x - HUB->pc_x, bd.y - HUB->pc_y) <= 1 && bd.attitude == AT_HOSTILE;
-    if (bd.foe) {
-        q = &HUB->bodies[bd.foe];
-        eng |= q->state && q->sn == bd.sn && apart (q->x - bd.x, q->y - bd.y) <= 1;
-    }
-    for (i = 0; (i = items (i, IN_DEN, 0)) != 0; ) {
-        f = ip->flags;
-        k = ip->kind;
-        if (!(f & I_HELD) || i == keep || i == n || (ip->owner | ip->hide << 8) != bd.did || !(hands_of (k) & h)) {
-            continue;
-        }
-        if ((f & I_LIT) || (eng && CATALOGUE[k].craft == AP_WEAPON)) {
-            return 0;                           /* (A light lit, a drawn weapon or a shield in a fight, kept: B5, 2341) */
-        }
-        f = CATALOGUE[k].flags;
-        if ((c = den_home (i, 0)) != 0) {
-            if (den_handle (HV_PUT, i, c) != IR_OK) {
-                return 0;
-            }
-        } else if (f & (K_WEAR | K_TWO | K_LIGHT)) {
-            item_at (i)->flags = (item_at (i)->flags & ~I_HELD) | I_WORN;
-            bd.ready += f & K_WEAR ? 50 : 20;   /* (Slung, hung on it: the character's) */
-        } else {
-            return 0;
-        }
-        limb_news (WB_STOWS | (unsigned) k << 8, bk + 1);   /* ("The bandit puts away its buckler.": seen) */
-        i = 0;                                  /* (Again from the first: the next in that hand, a two-hander's both) */
-    }
-    return den_hands (bd.did) < (bd.body == BD_TWO ? 2 : 1);   /* (And a hand free at all: a hand holds one thing,
-                                                **   whatever its kind's hand) */
 }
 
 /* Body bd's light to light: its own, not lit nor spent, the one in a hand first (the character's light's); lh its way
@@ -293,12 +236,12 @@ void __fastcall__ s_den_light (const struct msg* m)
         goto nofire;                            /* (No flame to be had: its mind asks no more till its things change) */
     }
     if (!e) {
-        if (w == 2 && (!hand_for (n, 0) || den_handle (HV_HOLD, n, 0) != IR_OK)) {
+        if (w == 2 && (!den_free (n, 0) || den_handle (HV_HOLD, n, 0) != IR_OK)) {
             goto none;                          /* (No hand to be had for it, B5; locked with no key, Ac5) */
         }
         if (f != FL_LIT && !(item_at (f)->flags & I_HELD)) {
             h = item_at (f)->where == IW_ITEM ? item_at (item_at (f)->x)->kind : 0;
-            if (hand_for (f, n)) {
+            if (den_free (f, n)) {        /* (Its hands for it made free, B5's rule: part den_acts's, the one rule) */
                 den_handle (HV_HOLD, f, 0);     /* (Got out into a hand, its reach; none, used where it is) */
             }
         }

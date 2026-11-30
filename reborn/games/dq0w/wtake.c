@@ -43,6 +43,7 @@ unsigned char __fastcall__ den_things (const struct msg* m);   /* (Part den_erra
 unsigned __fastcall__ den_room (unsigned n, unsigned did);   /* (Part den_acts's: room on actor did, its hands full: its purse, its pack) */
 unsigned char __fastcall__ den_means (unsigned char ac);   /* (Part den_acts's: body bd's means for act row ac, B8) */
 unsigned char __fastcall__ s_takes (unsigned n, const struct actor* a);
+unsigned char __fastcall__ s_den_grip (unsigned n, const struct actor* a);   /* (Part den_acts's: wthings.c, the one hands rule) */
 unsigned char __fastcall__ den_got (unsigned i, unsigned char tell);
 unsigned __fastcall__ den_tt (unsigned i);      /* (Part den_acts's: a taking's time) */   /* (Part den_acts's: a thing taken, its time, carried, told) */
 unsigned char __fastcall__ icomp (unsigned i);  /* (things.c's: thing i's compartment in what holds it, crow its row) */
@@ -55,8 +56,6 @@ unsigned char __fastcall__ ln_seen (unsigned char sn, unsigned x, unsigned y, un
                                                 **   one without hands, in its mouth, 3 lb: HOUSE.md's fetching) */
 #define FETCH_MOUTH     12
 
-unsigned char __fastcall__ den_hands (unsigned did);  /* (Part den_acts's: what actor did holds, counted, t_about's) */
-#define in_hands(did)   den_hands (did)
 
 /* Told as it's seen (its square in the character's sight: the limbs' news, its kind's) */
 static void __fastcall__ news (unsigned w)
@@ -162,6 +161,8 @@ static void __fastcall__ rest (const struct msg* m)
 ** the character hasn't found none of its, a closed one not: IR_NOT_HERE, one it can't get to; the user's, 2026-11-17);
 ** else IR_OK.  The square it lies on in tk_x, tk_y */
 unsigned tk_x, tk_y;
+#pragma code-name (push, "SW_sconces_CODE")      /* (Part sconces's, as the packer had it: part take_rule's room, one12's) */
+#pragma rodata-name (push, "SW_sconces_RODATA")
 unsigned char __fastcall__ s_take_rule (unsigned n)
 {
     struct item* p;
@@ -192,6 +193,8 @@ unsigned char __fastcall__ s_take_rule (unsigned n)
     hub_map (0);
     return k;
 }
+#pragma rodata-name (pop)
+#pragma code-name (pop)
 
 /* Whether actor a (a copy, or bd) takes thing n into its hands, or onto it (the receiver's take rule, every taking's, a
 ** thing taken up, handed over, a gift's: one-path.md's step 4, one8's, 2026-11-28; wthings.c's hand its copy before,
@@ -202,9 +205,7 @@ unsigned char __fastcall__ s_take_rule (unsigned n)
 #pragma rodata-name (push, "SW_den_acts_RODATA")
 unsigned char __fastcall__ s_takes (unsigned n, const struct actor* a)
 {
-    unsigned char h = a->body == BD_TWO;
-
-    return weight_of (n) > (h ? FETCH_HANDS : FETCH_MOUTH) ? IR_HEAVY : in_hands (a->did) >= (h ? 2 : 1) &&
+    return weight_of (n) > (a->body == BD_TWO ? FETCH_HANDS : FETCH_MOUTH) ? IR_HEAVY : !s_den_grip (n, a) &&
         !den_room (n, a->did) ? IR_FULL : IR_OK;
 }
 #pragma code-name (pop)
@@ -303,16 +304,17 @@ static unsigned char __fastcall__ wanted (unsigned char k)
 
 /* Thing i (its kind k, its craft c plus 1: wanted's) taken up by body bd by the take rule, held (its own: a weapon told
 ** the referee, its hand's), told (E_BEAT WB_PICKS: "The bandit snatches up its sword."): 1; or 0 (cleared 1: a weapon
-** wanted, its hands full of other things, put down as the character's busy hands' are, and still not taken) */
+** wanted, its hands full of other things, a hand made free by B5's rule as the character's busy hands' are (part
+** den_acts's den_free: put home, slung), and still not taken) */
 static unsigned char __fastcall__ got (unsigned i, unsigned char k, unsigned char c)
 {
     unsigned char f, w = c == AP_WEAPON + 1;
     unsigned s, a;
 
-    if ((cleared = w && in_hands (bd.did) >= (bd.body == BD_TWO ? 2 : 1)) != 0 && (s = held (0)) != 0) {
-        let_go (s);                             /* (A weapon wanted in hand, its hands full of other things) */
-    }
-    if ((f = s_take_rule (i)) != IR_OK || (w && in_hands (bd.did) >= (bd.body == BD_TWO ? 2 : 1))) {
+    cleared = w && !den_grip (i, &bd);
+    if ((f = s_take_rule (i)) != IR_OK || (w && !den_free (i, 0))) {   /* (A weapon wanted in hand, its hands full of
+                                                **   other things: a hand made free by B5's rule, the one rule's, not
+                                                **   let fall, one12's) */
         return 0;
     }
     if (w) {

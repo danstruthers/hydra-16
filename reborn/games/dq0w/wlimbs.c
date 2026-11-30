@@ -526,14 +526,16 @@ void __fastcall__ s_den_strip (unsigned body)
     HUB->pc_grip = grip;                        /* (Held, let go dead: the minds' to know, 2026-11-23) */
 }
 
-/* Its weapon let fall still lying in its reach (its square or beside it): 1, to take it up (its turn); gone (taken,
-** moved off), forgotten */
+/* Its weapon let fall still lying in its reach (its square or beside it), a hand to be had for it (B5, the one hands
+** rule's plan, part den_acts's den_free: OPEN.md's H1, one12's): 1, to take it up (its turn); gone (taken, moved off),
+** or no hand for it (another weapon handed it in a fight, kept), forgotten: anyone's, its mind's to take as any thing */
 unsigned char s_den_reach (void)
 {
-    struct item* p = item_at (bd.dropped & ~DR_OWN);
+    unsigned i = bd.dropped & ~DR_OWN;
+    struct item* p = item_at (i);
 
     if (p->kind == bd.arm && p->where == IW_SQUARE && p->sn == bd.sn && (unsigned) (p->x - bd.x + 1) <= 2 &&
-        (unsigned) (p->y - bd.y + 1) <= 2) {
+        (unsigned) (p->y - bd.y + 1) <= 2 && (!(bd.dropped & DR_OWN) || den_free (i, GR_PLAN))) {
         hub_map (0);
         return 1;
     }
@@ -832,31 +834,27 @@ void __fastcall__ s_den_enter (const struct msg* m)
 /* Body bd about to strike, its hands empty of a weapon (a denizen at its ease keeps its sheathed, or hung from its
 ** belt, DENIZENS.md's gear): the best on its belt (in a carrier hung there, or hung there itself: the worthiest) drawn
 ** into its main hand, its round's (the book's grope; the caller's time), told (WB_DRAWS, its kind), the referee told:
-** 1; a weapon in one hand, a shield slung on its back taken in the other, if it's free, its round's the same (WB_READIES,
+** 1; a weapon in one hand, a shield slung on its back taken in the other, its round's the same (WB_READIES,
 ** 2026-10-29): 1; else 0 (a weapon in hand and its shield too, or none, its own let fall, none on its belt, no things
 ** of its own).  A weapon it put up (on it, not in hand: a spear slung as it took its bow) the first drawn.  Want not 0
 ** (2026-10-30: wshoot.c's, a launcher or a thing to throw): a thing of its own of that kind taken in hand from its back,
-** its belt, its carrier, what it holds put up first (weapons, a shield: slung, hung on it, I_WORN), its round's; told
-** (WB_READIES a launcher, WB_DRAWS a thing to throw), the referee told: 1; a light in its hand, or none of that kind, 0 */
+** its belt, its carrier, its round's; told (WB_READIES a launcher, WB_DRAWS a thing to throw), the referee told: 1; none
+** of that kind, 0.  Each into the hands it wants by the one hands rule (B5, part den_acts's den_free: what's in that
+** hand put by, a light lit and a drawn weapon or a shield in a fight kept; none to be had, 0: OPEN.md's H1, one12's,
+** a shield readied with a blade in each hand before) */
 unsigned char __fastcall__ s_den_draws (unsigned char want)
 {
     static unsigned i, best, top;
     static struct item* p;
     static unsigned char k, w;
+    unsigned b;
+    unsigned char r;
 
     w = want;
     if ((bd.arm && (bd.dropped & DR_OWN)) || !kit_next (0)) {    /* (Its own let fall: it takes that up again, its turn: RS_REARM) */
         return 0;
     }
     if (w) {
-        for (ki = 0; (ki = kit_next (ki)) != 0; ) {
-            if (ip->flags & I_HELD) {
-                dkind (ip->kind);
-                if (dk.flags & K_LIGHT) {
-                    return 0;                   /* (A light in its hand: kept) */
-                }
-            }
-        }
         goto take;
     }
     for (ki = 0; (ki = kit_next (ki)) != 0; ) {
@@ -868,8 +866,7 @@ unsigned char __fastcall__ s_den_draws (unsigned char want)
         }
     }
     if (ki) {                                   /* (A weapon in hand, in one: a shield slung on its back taken in its
-                                                **   other hand, its round's, if that hand's free; told, WB_READIES,
-                                                **   2026-10-29) */
+                                                **   other hand, its round's; told, WB_READIES, 2026-10-29) */
         if (dk.flags & K_TWO) {
             return 0;
         }
@@ -883,78 +880,68 @@ unsigned char __fastcall__ s_den_draws (unsigned char want)
                 if ((k & (I_WORN | I_HIDDEN)) == I_WORN) {
                     best = i;
                 }
-            } else if ((k & I_HELD) && hand () != IH_RIGHT) {
-                return 0;                       /* (Its other hand holds something: a light) */
             }
         }
-        if (!best) {
-            return 0;
-        }
-        p = item_at (best);
-        p->flags = (p->flags & ~I_WORN) | I_HELD;
-        k = p->kind;
-        hub_map (0);
-        limb_news (WB_READIES | (unsigned) k << 8, bk + 1);
-        s_den_equip ();
-        return 1;
-    }
+        r = WB_READIES;
+    } else {
 take:
-    for (best = 0, ki = 0; (ki = kit_next (ki)) != 0; ) {
-        if ((ip->flags & (I_HELD | I_WORN | I_HIDDEN)) == I_WORN) {
-            dkind (k = ip->kind);               /* (On it, not in hand: slung, put up) */
-            if (w ? k == w : weapon ()) {
-                best = ki;
+        for (best = 0, ki = 0; (ki = kit_next (ki)) != 0; ) {
+            if ((ip->flags & (I_HELD | I_WORN | I_HIDDEN)) == I_WORN) {
+                dkind (k = ip->kind);           /* (On it, not in hand: slung, put up) */
+                if (w ? k == w : weapon ()) {
+                    best = ki;
+                }
             }
         }
-    }
-    for (top = 0, i = 0; !best && (i = items (i, IN_ITEM, 0)) != 0; ) {
-        k = ip->kind;
-        p = item_at (ip->x);                    /* (What it's in: the belt, or a carrier on it) */
-        if (p->where == IW_ITEM) {
-            p = item_at (p->x);
-        }
-        if (p->where != IW_DEN || (p->owner | p->hide << 8) != bd.did || !(p->flags & I_WORN)) {
-            continue;
-        }
-        dkind (k);
-        if (w ? k == w : weapon () && dk.value >= top) {
-            top = dk.value;
-            best = i;
-        }
-    }
-    if (!best) {
-        return 0;
-    }
-    if (w) {                                    /* (What it holds put up: slung, hung on it) */
-        for (ki = 0; (ki = kit_next (ki)) != 0; ) {
-            if (ip->flags & I_HELD) {
-                ip->flags = (ip->flags & ~I_HELD) | I_WORN;
+        for (top = 0, i = 0; !best && (i = items (i, IN_ITEM, 0)) != 0; ) {
+            k = ip->kind;
+            p = item_at (ip->x);                /* (What it's in: the belt, or a carrier on it) */
+            if (p->where == IW_ITEM) {
+                p = item_at (p->x);
+            }
+            if (p->where != IW_DEN || (p->owner | p->hide << 8) != bd.did || !(p->flags & I_WORN)) {
+                continue;
+            }
+            dkind (k);
+            if (w ? k == w : weapon () && dk.value >= top) {
+                top = dk.value;
+                best = i;
             }
         }
+        r = w && (unsigned char) (item_at (best)->kind - KI_SLING) <= KI_CROSSBOW - KI_SLING ? WB_READIES : WB_DRAWS;
     }
-    p = item_at (best);
+    if (!(b = best) || !den_free (b, 0)) {
+        hub_map (0);
+        return 0;                               /* (None; or no hand to be had for it: nothing done) */
+    }
+    p = item_at (b);                            /* (The part's own data its image's again, den_free's part come and gone) */
     k = p->kind;
     if (p->where == IW_ITEM) {
-        filed (best, 1);
+        filed (b, 1);
     } else {
         p->flags = (p->flags & ~I_WORN) | I_HELD;
         hub_map (0);
     }
-    limb_news ((w && (unsigned char) (k - KI_SLING) <= KI_CROSSBOW - KI_SLING ? WB_READIES : WB_DRAWS) |
-        (unsigned) k << 8, bk + 1);
+    limb_news (r | (unsigned) k << 8, bk + 1);
     s_den_equip ();
     return 1;
 }
 
 #pragma bss-name (pop)
 
-/* Its weapon taken up again (its turn: the referee's O_REARM): gone from the floor (its record free; its own, in its
-** hand again, the referee told), told (WB_PICKS, its kind), the world to look about again */
+/* Its weapon taken up again (its turn: the referee's O_REARM, asked for only with a hand to be had: s_den_reach's): its
+** hand made free (B5, part den_acts's den_free, the one hands rule: OPEN.md's H1, one12's; none after all, left where it
+** lies, anyone's), gone from the floor (its record free; its own, in its hand again, the referee told), told (WB_PICKS,
+** its kind), the world to look about again */
 void s_den_took (void)
 {
     unsigned char k = bd.arm, own = bd.dropped >> 8 & DR_OWN >> 8;
 
     if (own) {
+        if (!den_free (bd.dropped & ~DR_OWN, 0)) {
+            bd.arm = 0;
+            return;
+        }
         filed (bd.dropped & ~DR_OWN, 1);
     } else {
         item_at (bd.dropped)->kind = 0;
