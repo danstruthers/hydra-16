@@ -1,15 +1,19 @@
 ; ****************************************************************************
 ; hz.s - (dq0w) body bd's step, its hazards (wbody.h's den_hz: the one path's step, every actor's, step1's, 2026-11-23):
-; the cheap test, the main RAM's, before part step (wstep.c's den_trap) or part time_drift (time_kept, the pools') is swapped
-; in: its way d, before it, the pit it's in (a round's climb out) or a set trap on the square ahead (noticed: 1, it
-; goes no further); DT_ON, on its square after, a set trap there set off, lamp oil slipped in (1: dead of it); a winged
-; body none of them (the user's, 2026-11-23: it passes over a floor's traps, pits and spilt oil).  In C in
-; dq0w.c till room7 (2026-11-23): some 370 bytes of cc65's, the world's main RAM's room; the same tests, the same calls.
+; the cheap test, the main RAM's, before part step (wstep.c's den_trap), part time_drift (time_kept, the pools') or part
+; water (wade, the rubble's and the water's) is swapped in: its way d, before it, the pit it's in (a round's climb out), a
+; set trap on the square ahead (noticed or known: 1, it goes no further; else set off as it steps on, wtrap.c's, every
+; actor's), hurried in the dark with no darkvision (wbody.c's bfl), a thing in its way stumbled over (fallen: 1); DT_ON, on
+; its square after, a set trap there set off, lamp oil slipped in, rubble clambered over or water waded or swum (its time,
+; part water's: wbody.c's bstep its step's, none a coarse move's) (1: dead of it); a winged body none of them (the user's,
+; 2026-11-23: it passes over a floor's traps, pits, spilt oil and pools, B2).  The one step's (one13's: the character's
+; walk the same rules, dq0w.c's).  In C in dq0w.c till room7 (2026-11-23): some 370 bytes of cc65's, the world's main
+; RAM's room; the same tests, the same calls.
 ;
 ;   unsigned char __fastcall__ den_hz (unsigned char d);
 
             .export     _den_hz
-            .import     _at, _C, _cx_, _cy_, _bd, _npools, _head_x, _head_y, _den_trap, _time_kept
+            .import     _at, _C, _cx_, _cy_, _bd, _bk, _npools, _head_x, _head_y, _den_trap, _time_kept
             .import     pusha, pushax
             .importzp   ptr1
             .include    "dq0hub_hz.inc"         ; (world.h's chunk, trap; hub.h's actor: the build's, ../dq0/hubgen.js)
@@ -18,6 +22,10 @@ DT_ON       = $FF                           ; (wbody.h's: dq0w.c's typedef hz_sa
 DT_NOTICE   = 0
 DT_SPRING   = 1
 DT_PIT      = 2
+DT_TRIP     = 3
+BF_DARK     = 1
+BF_HURRY    = 2
+BF_WET      = 4
 POOL_OP     = $FFF0
 PC_WOKE     = $80
 .assert     CH_TRAP = CH_NTRAPS + 1, error, "hz.s: chunk's trap[] not after its ntraps"
@@ -32,29 +40,22 @@ _den_hz:
             sta         hzk
             stz         hdx
             stz         hdy
-            ldx         _bd + A_BODY        ; (A winged body over a floor's traps, its pits and spilt oil, none of
-            cpx         #BD_WINGS           ;   them its: the user's, 2026-11-23; a door's trap still its, wdoor.c's)
-            bne         :+
+            ldx         _bd + A_BODY        ; (A winged body over a floor's traps, its pits, spilt oil, rubble and
+            cpx         #BD_WINGS           ;   water, none of them its: the user's, 2026-11-23; a door's trap still
+            bne         :+                  ;   its, wdoor.c's)
             cmp         #DT_ON
             beq         @ret
-            bra         none
+            jmp         none
 :           cmp         #DT_ON
             bne         @step
-            jsr         atbd                ; (On its square: a set trap there set off, part step's)
-            jsr         trapsq
-            beq         @pool
-            lda         #DT_SPRING
-            jsr         pusha
-            lda         hzk
-            jsr         _den_trap
-@pool:      lda         _bd + A_STATE       ; (Lamp oil there: slipped in, the user's H15, every actor's)
-            beq         @ret
-            lda         _npools
+            lda         _npools             ; (Lamp oil there: slipped in, the user's H15, every actor's.  A trap
+                                            ;   there set off as it stepped on: before, the square ahead's)
             and         #<~PC_WOKE
-            beq         @ret
+            beq         @wade
             lda         #<(POOL_OP + 1)
             ldx         #>(POOL_OP + 1)
             jsr         _time_kept
+@wade:
 @ret:       ldx         #0                  ; (!bd.state)
             lda         _bd + A_STATE
             beq         one
@@ -71,7 +72,7 @@ _den_hz:
             jsr         pusha
             lda         hzk
             jmp         _den_trap
-@ahead:     ldy         hzk                 ; (A set trap on the square ahead: noticed, or not, part step's)
+@ahead:     ldy         hzk                 ; (A set trap on the square ahead: noticed, known, or set off, part step's)
             lda         _head_x,y
             sta         hdx
             lda         _head_y,y
@@ -85,9 +86,7 @@ _den_hz:
             lda         #DT_NOTICE
             jsr         pusha
             lda         hzk
-            jsr         _den_trap
-            tax
-            bne         one
+            jmp         _den_trap
 none:       lda         #0
             tax
             rts

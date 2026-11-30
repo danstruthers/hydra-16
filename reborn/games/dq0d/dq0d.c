@@ -1253,6 +1253,11 @@ void __fastcall__ s_enlist (unsigned char i, unsigned char k)
     HUB->folk[k] = KF_NATURE (K.form) == NA_FOLK;  /* (A person, "they"; a beast, the dead, "it": the words', 2026-11-17) */
     I_ENTER_DOING (im) = s->cond & C_UNCONSCIOUS ? DO_DOWN : esl ? DO_SLEEP : 0;   /* (Left senseless, and senseless still: it lies
                                                 **   there) */
+    hub_map (WORLD_BANK);                       /* (The depth it's out of: the world's water rule, every actor's, one13's) */
+    memset (&WREC->dwater[k], 0, sizeof WREC->dwater[k]);
+    WREC->dwater[k].out = (X.water & WA_DEEP) + 1;
+    WREC->dwater[k].lo = ((X.water & WA_DEEP) * 3 + 7) / 5;   /* (Three fifths of it, rounded up) */
+    hub_map (0);
     I_ENTER_FACE (im) = a.face;
     I_ENTER_SN (im) = a.sn;
     I_ENTER_LEGS (im) = s->cond >> 12 & 7;      /* (Its legs, the referee's C_MOVE: slice 4.1b's) */
@@ -2327,11 +2332,7 @@ static unsigned char __fastcall__ decide (unsigned char k)
         I_STEP_SENSE (im) = K.dark ? I_STEP_DEN_W2 (1, 0) : I_STEP_DEN_W2 (1, 1);
         if (d == 0xFB) {
             I_STEP_NOSE (im) = knose[md.akind[k] % SND_KINDS];
-        } else if (!(md.awater[k] & WA_FLIES) && (w = deep_at (a.sn, a.x + dir_x[d], a.y + dir_y[d])) != 0) {
-            wt = 2 * w > (md.awater[k] & WA_DEEP) ? K.step : K.step >> 1;    /* (Into water: a wade to half its
-                                                **   depth its step half again, deeper (a swim too) twice: a wait
-                                                **   after it, the world's) */
-        }
+        }                                       /* (Into water: its time the world's, every actor's, one13's) */
         I_STEP_HEARD (im) = ++md.steps[k] & 7 || md.stalk[k] ? DE_MOVED : DE_NOISE;
         I_STEP_LOUD (im) = md.stalk[k] ? md.stalk[k] - 1 : md.steps[k] & 7 ? 1 : 3;
         act (I_STEP, k);

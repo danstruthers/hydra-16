@@ -19,6 +19,7 @@
 #include "hub0.h"
 #include "world.h"
 #include "work.h"
+#include "wbody.h"
 
 #pragma code-name ("SW_traps_CODE")
 #pragma rodata-name ("SW_traps_RODATA")
@@ -30,13 +31,23 @@
 #define W_POISON                                /* (A dart's poison: 2026-10-31) */
 #include "workpart.h"
 
-/* A trap stepped onto (W_STEP: tq's square; from fx, fy): noticed in time (a magical one never), or set off; the
-** referee's chance by its hiding (a hazard underfoot, P_NOTICE_SIGHT's b 1: a passing glance's, or a search's as the
-** character searches as it goes) */
+/* A trap stepped onto (W_STEP: tq's square; from fx, fy), every actor's (wk.who: the one step's noticing rule, one13's,
+** WORLD-MODEL.md's P2 and S3): one known to it not stepped onto (an actor's, wk.out 1: its step refused, its walk's to go
+** round, as the character's walk goes round one it knows of); noticed in time, the square ahead, its foot about to come
+** down on it (a magical one never): stopped short on the square it came from, its step's time spent (its caller's), the
+** trap known from then on to it (the character's its TS_HIDDEN; an actor's its faction's, as a search's find is: the user's,
+** 2026-11-23); or set off, on it.  The referee's chance by its hiding (a hazard underfoot, P_NOTICE_SIGHT's b 1: a passing
+** glance's, or a search's as the character searches as it goes), by the stepper's sheet (ask_w's wk.who). */
 static void step (void)
 {
-    if (!wk.who && !(wk.tq.state & TS_MAGIC) && G_OK (test (P_NOTICE_SIGHT, 1, -(signed char) wk.tq.hide))) {
-        trap_state (wk.tq.state & ~TS_HIDDEN);
+    unsigned char kb = wk.who ? TRAP_KB (bd.faction) : 0;
+
+    if (kb && TRAP_KNOWN (&wk.tq, kb)) {
+        wk.out = 1;
+        return;
+    }
+    if (!(wk.tq.state & TS_MAGIC) && G_OK (test (P_NOTICE_SIGHT, 1, -(signed char) wk.tq.hide))) {
+        keep (wk.tx, wk.ty, kb ? wk.tq.state : wk.tq.state & ~TS_HIDDEN, kb, TRAP_STATE);
         trap_told (TO_NOTICED);
         return;
     }

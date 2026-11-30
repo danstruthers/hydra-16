@@ -130,3 +130,10 @@ drop        | 1      | -        | 0  | 0 | -     | -         | -    | -     | - 
 # literals); the light and its fuel each in a hand; in the dark a fumble may spill it (the dark's test of the hands)
 fill        | 200    | -        | 0  | 0 | -     | -         | -    | FILL  | -        | 2
 dip         | 100    | -        | 0  | 0 | -     | -         | -    | DIP   | -        | 2
+
+# ---- The step (one13's, the one-path rewrite's step 6: one-path.md's 1.3; dq0w.c's walk, the character's; wbody.c's den_step,
+# an actor's, a dash's, a backing away's): a square walked, its time its step's (step_cost's: uphill and down, steps, a diagonal,
+# a slower pace, its legs, feeling its way in the dark) and its hazards' (rubble a step more, water by its depth: part
+# water's wade, every actor's); heard as its steps (an actor's told E_DEN DE_MOVED, 1, every eighth 3; the character's the
+# senses' busy noise by its pace).  Its time read by no code (step_cost's), its row the parity cells' (dq0stepact)
+step        | 1 step | -        | 0  | 1 | -     | MOVED     | -    | -     | -        | 0

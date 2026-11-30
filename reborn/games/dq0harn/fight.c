@@ -676,14 +676,22 @@ unsigned char __fastcall__ o_beast_flags (unsigned char kind)
 ** own; the book's Stealth is Agility, Hearing and Will, Skills 9), a dig its Strength times 5 (a tunneller's, the
 ** house's: the bestiary has no Mining), anything else its Dexterity times 5 (a grope's; a filch's, P_FILCH, the book's
 ** Legerdemain its Dexterity's, the bestiary having none), its injuries' penalty off it
-** (one senseless, or in shock, tests nothing: a critical failure); the grade in the reply */
+** (one senseless, or in shock, tests nothing: a critical failure); the grade in the reply.  A swim's (P_SWIM, the
+** world's water rule, every actor's: one13b's) its minute's squares and its breath as the character's are (dq0harn.c's
+** swim: the grade's yards times its skill index, its Dexterity times 5 a tenth; its Endurance times 10 seconds), in
+** w1 and w2 (RS_TEST's swim_reply's: dq0harn.c's s_dig_answer copies them) */
 static void tested (void)
 {
     const struct bkind* b = unpack (R->actor);
+    signed char g;
 
-    RS_CONTEST_GRADE (*R) = cr.state != HARN_CONSCIOUS ? G_BADLY : grade (harn_test ((RS_CONTEST_PURPOSE (*R) == P_INITIATIVE ? b->ini :
+    g = RS_CONTEST_GRADE (*R) = cr.state != HARN_CONSCIOUS ? G_BADLY : grade (harn_test ((RS_CONTEST_PURPOSE (*R) == P_INITIATIVE ? b->ini :
         5 * cr.att[RS_CONTEST_PURPOSE (*R) == P_STEALTH ? HARN_AGL : RS_CONTEST_PURPOSE (*R) == P_NOTICE_SIGHT ? HARN_EYE : RS_CONTEST_PURPOSE (*R) == P_DIG ? HARN_STR : HARN_DEX]) - 5 * harn_get_pp (&cr) +
         STEP_PCT * (signed char) RS_CONTEST_STEPS (*R)));
+    if (RS_CONTEST_PURPOSE (*R) == P_SWIM) {
+        R->w1 = (g == G_WELL ? 9 : g == G_PASS ? 7 : g == G_FAIL ? 2 : 0) * (cr.att[HARN_DEX] < 2 ? 1 : cr.att[HARN_DEX] >> 1) * 3 / SQ_FT;
+        R->w2 = harn_end (&cr) * 10;
+    }
 }
 
 /* What a blow left them in, for the world (rs.h's AF_*: the reply's grade as hub.h's FF_*: it keeps it), and the

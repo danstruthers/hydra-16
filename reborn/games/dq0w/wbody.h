@@ -252,6 +252,7 @@ unsigned char __fastcall__ den_trap (unsigned char op, unsigned char d);  /* (Pa
                                                 **   noticed, it stops short) */
 #define DT_SPRING       1                       /* (On x, y: the trap there set off) */
 #define DT_PIT          2                       /* (den_trap's: in a pit, a round's climb out) */
+void den_died (void);                           /* (Part harm) Body bd dead: its remains, its things on them (wstep.c's) */
 void den_harm (void);                           /* (Part harm) Body bd's harm (RS_HARM, its actor: the world's slot's
                                                 **   request made, workpart.h's harm's) */
 void __fastcall__ own_traps (const struct msg* m);  /* (Part trap_told) A lair of folk placed (I_KIT's KT_TRAPS): its chunk's
@@ -259,5 +260,19 @@ void __fastcall__ own_traps (const struct msg* m);  /* (Part trap_told) A lair o
 void __fastcall__ trap_beat (unsigned char kind, unsigned w1);  /* (Part trap_told) A trap's outcome for body bd, told (an
                                                 **   actor's work's E_TRAP: dq0w.c's work_told) */
 extern unsigned char bclimb[NACTORS];           /* (wbody.c's: each body's climb out of its pit so far, feet) */
+extern unsigned btime;                          /* (wbody.c's: body bd's step as it's taken, the one step's, one13's: its time, */
+extern unsigned char bstep;                     /*   its pace's step (rubble's, the water's: part water's wade), */
+extern unsigned char bfl;                       /*   BF_*: its square ahead dark to it, no darkvision; hurried) */
+#define BF_DARK         1
+#define BF_HURRY        2
+#define BF_WET          4                       /* (Rubble there, or water in its chunk: hz.s's, part water's wade) */
+#define ST_COARSE       0x01                    /* (den_step's stc: no time, a coarse move's, a backing away's; */
+#define ST_FEELS        0x02                    /*   no darkvision; */
+#define ST_DASH         0x04                    /*   a dash's landing, from the character's square (I_GOTO); */
+#define ST_TELL         0x08                    /*   told as it's on, DE_MOVED 1, a backing away's) */
+extern unsigned char stc;
+unsigned char __fastcall__ den_step (unsigned char d);   /* (Part den_bodies) Body bd's step its way d, the one step's: 0
+                                                **   refused, 1 stopped by its hazards, 2 on (wbody.c's) */
+#define DT_TRIP         3                       /* (den_trap's: hurried in the dark, a thing in its way stumbled over) */
 
 #endif

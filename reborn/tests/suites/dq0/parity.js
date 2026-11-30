@@ -1121,6 +1121,93 @@ const ROBS = {
   }
 };
 
+// ---- The step (one13, 2026-11-30: the one-path rewrite's step 6, one-path.md's 1.3 and 4.2; dq0w.c's walk, the
+// character's "step west"; wbody.c's den_step, an actor's I_STEP:den, the one step's rules, every actor's): seed 1's start
+// (THINGS's place: the actor where the character stood, the character a step south of it), the square west of it as
+// each cell wants it: plain floor; rubble (T_RUBBLE: a step more); water two feet deep (its chunk's wet bit, its levels:
+// a wade by each body's own depth, the character's and a bandit's five feet, a giant rat's three (kinds.txt's water,
+// its wading and one): under three fifths of it half a step more, to it a step more); a hidden covered pit (hiding 20,
+// six feet, nobody's), noticed as its foot comes down (P_NOTICE_SIGHT rigged to pass: stopped short, the step's time
+// spent, the pit known to it: the character's TS_HIDDEN gone, an actor's faction's bit).  Each cell's time by each body's
+// own step: less step_cost's at that step (the floors' rise, read as the scene's set) and the hazard's more (tstep)
+const STEP_SQ = { kind: null };
+const stepCost = (s, dz) => { let c = s; if (dz > 0) c += (s * dz) >> 1; else if (dz < -1) c += (s * (-dz - 1)) >> 2; return c; };
+const WADE_OUT = { pc: 5, folk: 5, ally: 5, beast: 3 };   // (The depth each is out of: the character's SWIM_FT, kinds.txt's water and one)
+const tstep = more => o => o.sq ? o.t - stepCost(o.step, o.sq.dz) - more(o) : NaN;
+// (Square x, y's chunk in the live cache, the scene's copy: its bank, its base, its place in it)
+function chunkAt(m, sn, x, y) {
+  const q = sqAt(m, sn, x, y);
+  if (!q) return null;
+  const st = stratumRec(m, sn), lx = (x - st.x0) & 31, ly = (y - st.y0) & 31, base = q.i - CK_TILE - ly * 32 - lx;
+  return { b: q.b, base, lx, ly };
+}
+const CK_WET = HL.off('chunk', 'wet'), CK_WLEV = HL.off('chunk', 'wlev'), CK_WANY = HL.off('chunk', 'wany'), CK_WRUNS = HL.off('chunk', 'wruns');
+const CK_NTRAPS = HL.off('chunk', 'ntraps'), CK_TRAP = HL.off('chunk', 'trap'), TRAP_SIZE = HL.size('trap'), TRAP_KNOW = HL.off('trap', 'know');
+const STEPS = {
+  name: 'dq0stepact', by: 'one13', cycles: 4000e6,
+  what: 'the step and its hazards (dq0w.c\'s walk, the character\'s "step west"; wbody.c\'s den_step, an actor\'s I_STEP: one13\'s one step): seed 1\'s start, the square west of the actor plain, rubble, water two feet deep, a hidden covered pit noticed; its time by each body\'s own step, less step_cost\'s and the hazard\'s more by the rule (a wade by each body\'s own depth)',
+  pre: PORTAL_PRE,
+  game: "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -S /ram/s.sc",
+  lead: [], lead2: ['step south'],
+  acts: [
+    { row: 'step', cmd: 'step west', st: {}, tnorm: tstep(() => 0), intent: (K, P) => ({ kind: K.I_STEP, a: K.DE_MOVED, b: 1, w1: 6, w2: 1 }) },
+    { row: 'step', variant: 'rubble', cmd: 'step west', st: { rubble: 1 }, tnorm: tstep(o => o.step), intent: (K, P) => ({ kind: K.I_STEP, a: K.DE_MOVED, b: 1, w1: 6, w2: 1 }) },
+    { row: 'step', variant: 'wade', cmd: 'step west', st: { wet: 2 }, tnorm: tstep(o => { const d = 2, out = o.sq.out; return d * 5 < out * 3 ? o.step >> 1 : d < out ? o.step : NaN; }),
+      intent: (K, P) => ({ kind: K.I_STEP, a: K.DE_MOVED, b: 1, w1: 6, w2: 1 }) },
+    { row: 'step', variant: 'trap', cmd: 'step west', st: { trap: 1 }, rig: RIG('P_NOTICE_SIGHT', 'pass'), tnorm: tstep(() => 0),
+      intent: (K, P) => ({ kind: K.I_STEP, a: K.DE_MOVED, b: 1, w1: 6, w2: 1 }) },
+    // (Out of every body's depth, six feet: the swim test asked (rigged to pass), swimming, alive (one13b's: an actor's swim
+    //   had no squares nor breath from the referee and drowned at once); its time a minute's squares by each one's sheet,
+    //   not compared)
+    { row: 'step', variant: 'swim', cmd: 'step west', st: { wet: 6 }, rig: RIG('P_SWIM', 'pass'), tnorm: () => 0, swim: true,
+      intent: (K, P) => ({ kind: K.I_STEP, a: K.DE_MOVED, b: 1, w1: 6, w2: 1 }) },
+  ],
+  find(m, h, L, K, at, named, gi) {
+    const P = THINGS.find(m, h, L, K, at, named, gi);
+    return P && P.v === 3 ? Object.assign(P, { spotFace: 6, west: [P.spot[0] - 1, P.spot[1]] }) : null;   // (West: the floor two squares on)
+  },
+  // (The square west of the place as the cell wants it, the last cell's undone; the stepper on the place (the character's
+  //   poked back there before its line), its hands free; the floors' rise and its depth out of, for its time's norm)
+  set(m, S, P, c, h, L, K, at) {
+    const pc = c.type === 'pc', q = chunkAt(m, P.sn, ...P.west), st = c.act.st;
+    if (!q) throw new Error('no chunk at ' + P.west);
+    const { b, base, lx, ly } = q, t = base + CK_TILE + ly * 32 + lx;
+    if (!STEP_SQ.kind) STEP_SQ.kind = { tile: b[t] & 15, wlev: [...b.slice(base + CK_WLEV, base + CK_WLEV + 7)], wany: b[base + CK_WANY], wruns: b[base + CK_WRUNS], nt: b[base + CK_NTRAPS] };
+    const k0 = STEP_SQ.kind;
+    b[t] = (b[t] & 0xF0) | (st.rubble ? 10 : k0.tile);   // (T_RUBBLE)
+    b[base + CK_WET + ly * 4 + (lx >> 3)] &= ~(1 << (lx & 7));
+    k0.wlev.forEach((v, i) => { b[base + CK_WLEV + i] = v; });
+    b[base + CK_WANY] = k0.wany; b[base + CK_WRUNS] = k0.wruns;
+    b[base + CK_NTRAPS] = k0.nt;
+    const ze = v => v << 24 >> 24, e1 = ze(b[base + CK_ELEV + ly * 32 + lx]);
+    if (st.wet) {                                 // (Its levels each the square's floor and two: only it under water)
+      b[base + CK_WET + ly * 4 + (lx >> 3)] |= 1 << (lx & 7);
+      for (let i = 0; i < 7; i++) b[base + CK_WLEV + i] = (e1 + st.wet) & 255;
+      b[base + CK_WANY] = 1; b[base + CK_WRUNS] = 0;
+    }
+    if (st.trap) {                                // (A covered pit, hidden at 20, six feet, a plate's, nobody's)
+      const n = b[base + CK_NTRAPS]++, r = base + CK_TRAP + n * TRAP_SIZE;
+      [lx, ly, 1, 0, 0x20, 20, 6].forEach((v, i) => { b[r + i] = v; });   // (TK_COVERED, TT_PLATE, TS_HIDDEN, its hiding, its feet)
+      b[r + TRAP_KNOW] = 0;
+      c.trapAt = n;
+    }
+    const q0 = chunkAt(m, P.sn, ...P.spot), e0 = q0 ? ze(q0.b[q0.base + CK_ELEV + q0.ly * 32 + q0.lx]) : 0;
+    c.obs.sq = { dz: e1 - e0, out: WADE_OUT[c.type] };
+    if (pc) { w16(h, L.pcX, P.spot[0]); w16(h, L.pcY, P.spot[1]); h[L.pcFace] = 6; }
+    else parityFree(m, L, K, u16(h, at(c.k) + L.aDid), [], P);
+    c.kb = pc ? 0 : 1 << (h[at(c.k) + L.aFaction] & 7);
+  },
+  // (Its effect: where it stands from the place; the pit, known to it, set off)
+  effect(m, S, P, c, h, L, K, at) {
+    const pc = c.type === 'pc', [x, y] = pc ? [u16(h, L.pcX), u16(h, L.pcY)] : [u16(h, at(c.k) + L.aX), u16(h, at(c.k) + L.aY)];
+    const out = { at: [x - P.spot[0], y - P.spot[1]] };
+    const q = c.trapAt !== undefined && chunkAt(m, P.sn, ...P.west);
+    if (q) { const r = q.base + CK_TRAP + c.trapAt * TRAP_SIZE, s = q.b[r + 4]; out.pit = { known: pc ? !(s & 0x20) : !!(q.b[r + TRAP_KNOW] & c.kb), sprung: !!(s & 1) }; }
+    if (c.act.swim) out.alive = pc ? h[L.pcUnder] !== 255 : !!(h[at(c.k) + L.aState] && h[at(c.k) + L.aName]);
+    return out;
+  }
+};
+
 module.exports = {
   tests: [
     parityTest(DOORS),
@@ -1134,5 +1221,6 @@ module.exports = {
     parityTest(DIGS),
     parityTest(FLIGHT),
     parityTest(ROBS),
+    parityTest(STEPS),
   ]
 };
