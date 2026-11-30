@@ -2248,7 +2248,7 @@ static unsigned char __fastcall__ decide (unsigned char k)
     } else if (!pcrest && (K.flags & K_LAIR ? !random (4) : random (3))) {
         d = step_for (k, rng, S_ANY);
     }                                           /* (The character resting: no idle wandering in its sight) */
-    if ((d < 8 || d == 0xFB || d >= 0xFE) && lit_want (k, al)) {
+    if ((d < 8 || d == 0xFB || d >= 0xFE) && (al & (AL_KIT | AL_REACH | AL_NOFIRE)) == AL_KIT && lit_want (k, al)) {
         d = 0xF8;                               /* (A light of its own lit where it finds it dark: its deed (part
                                                 **   senses's), its tries the world's long task, nothing else meant
                                                 **   meanwhile (a step would break it off); not in a fight, nor with
