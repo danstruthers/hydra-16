@@ -2073,9 +2073,10 @@ unsigned char __fastcall__ s_scent (unsigned char k)
 
 /* Actor k (the copy a, its kind's K) to light a light of its own (al its lights, the world's alight): one that wants light
 ** (kinds.txt's l, folk that carry their own), a light of its own unlit and a flame to be had, awake and on its feet, not
-** asked these 25 seconds; where its own square is dark to it, the senses asked (DS_LIT: its knowledge, the light from
-** any source; the world refused where it wasn't before, a rule the character hasn't: one11's), its I_LIGHT posted, its
-** deed: 1.  The world lights it by the character's rules, its tries its long task (wlink.c's) */
+** asked these 25 seconds: its I_LIGHT posted, if its square is dark to it (I_LIGHT_DARK, its condition: what it
+** perceives as the deed's done, its senses' light where it stands; the world refused where it wasn't lit before, a rule
+** the character hasn't: one11's), its deed: 1.  The world lights it by the character's rules, its tries its long task
+** (wlink.c's) */
 unsigned char __fastcall__ s_lit_want (unsigned char k, unsigned char al)
 {
     if ((al & (AL_KIT | AL_REACH | AL_NOFIRE)) != AL_KIT || KF_LIGHT (K.form) != LI_LIGHT || a.doing == DO_SLEEP ||
@@ -2083,17 +2084,9 @@ unsigned char __fastcall__ s_lit_want (unsigned char k, unsigned char al)
         return 0;
     }
     md.alit[k] = NOW_T + 1;
-    hub_map (0);
-    HUB->dsense.who = k;
-    HUB->dsense.noise = DS_LIT;
-    hub_call (&HUB->dsense, T_SENSES);
-    HUB->dsense.state = REQ_FREE;
-    if (!(HUB->dsense.res & SN_DARK)) {
-        return 0;
-    }
     I_LIGHT_DOING (im) = I_LIGHT_FACE (im) = 0xFF;
     I_LIGHT_LIT (im) = LO_LIT;
-    I_LIGHT_DARK (im) = K.dark;
+    I_LIGHT_DARK (im) = 1;                      /* (Only if it's dark to it) */
     I_LIGHT_END (im) = 0;
     post (I_LIGHT, k + 1);
     return 1;

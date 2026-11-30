@@ -672,7 +672,7 @@ const LIDS = Object.assign({}, THINGS, {
 //   on its back, lit from the spare at its feet (its way opened and closed again, Ac5).  By the steps (reach: the
 //   character's reach told step by step, its tries made: -J's lump makes none)
 const LIGHT_KINDS = { torch: 'KI_TORCH', pack: 'KI_BACKPACK', tinder: 'KI_TINDERBOX', lantern: 'KI_LANTERN', flask: 'KI_OIL' };
-const lightAct = (row, cmd, more = {}) => Object.assign({ row, cmd, fromNow: true, task: true, intent: K => ({ kind: K.I_LIGHT, a: 1, b: 1 }) }, more);
+const lightAct = (row, cmd, more = {}) => Object.assign({ row, cmd, fromNow: true, task: true, intent: K => ({ kind: K.I_LIGHT, a: 1, b: 0 }) }, more);   // (b 0: lit wherever, the character's command's
 const LIGHTS = {
   name: 'dq0parlight', cycles: 6000e6, reach: true,
   what: 'lights (things.c\'s light and s_fill, the character\'s; wlink.c\'s den_light and things.c\'s s_den_fill, an actor\'s: the kindle, douse, fill rows): seed 1\'s start, each actor with the character\'s things as its kit has them (its pack, worn, a tinderbox in it; a torch in hand and a spare; a lantern and a flask of oil), the torch lit by the tinderbox, lit from the spare lit at its feet, lit from it out of the pack closed on its back; put out; the lantern filled',

@@ -1930,9 +1930,7 @@ enum { BG_NONE, BG_WATER, BG_WIND, BG_CROWD };  /* (The hub's pc_bg: water, wind
 #define SN_HEARD        0x02                    /*   heard, */
 #define SN_SMELT        0x04                    /*   smelt: slice 4.1's, still air, within its nose's reach) */
 #define SN_LOOK         0x08                    /* (Hidden: it would see it, but for that: its look's test the mind's) */
-#define SN_DARK         0x10                    /* (DS_LIT's answer: its own square unlit, no light there from any source) */
-#define DS_LIT          0xFF                    /* (dsense's noise: the light on the asker's own square asked alone, its
-                                                **   mind's to light a light of its own by: the senses' s_lit_sq, one11's) */
+
 #define WA_TRAPS        0x01                    /* Searching as it goes: traps underfoot, hidden doors beside */
 #define WA_LISTEN       0x02                    /* Listening as it goes */
 #define WA_MAP          0x04                    /* Mapping as it goes (the map's side the orientation's: its

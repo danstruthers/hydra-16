@@ -277,9 +277,10 @@ void __fastcall__ s_den_light (const struct msg* m)
         }
         h = HUB->dtask[bk].at;
         HUB->dtask[bk].verb = 0;
-    } else if (HUB->dtask[bk].verb || !den_means (AC_KINDLE)) {
+    } else if (HUB->dtask[bk].verb || !den_means (AC_KINDLE) || (I_LIGHT_DARK (*m) && !unlit_at (bd.sn, bd.x, bd.y))) {
         return;                                 /* (At another long task (its mind posts none then); no hands for it:
-                                                **   B8) */
+                                                **   B8; its mind's condition, its square dark to it, not met: its
+                                                **   senses' light where it stands as the deed's done, nothing done) */
     }
     hub_map (0);
     bd.ready = HUB->now;
