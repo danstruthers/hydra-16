@@ -14,7 +14,6 @@
 
             .export     _den_hz
             .import     _at, _C, _cx_, _cy_, _bd, _bk, _npools, _head_x, _head_y, _den_trap, _time_kept
-            .import     _bstep, _bfl, _wade
             .import     pusha, pushax
             .importzp   ptr1
             .include    "dq0hub_hz.inc"         ; (world.h's chunk, trap; hub.h's actor: the build's, ../dq0/hubgen.js)
@@ -56,15 +55,7 @@ _den_hz:
             lda         #<(POOL_OP + 1)
             ldx         #>(POOL_OP + 1)
             jsr         _time_kept
-@wade:      lda         _bfl                ; (Rubble, water there: its time the more, part water's, every actor's:
-            and         #BF_WET             ;   wbody.c's bfl, its step's bstep)
-            beq         @ret
-            lda         _bd + A_STATE
-            beq         @ret
-            lda         _bstep
-            ldx         _bk
-            inx
-            jsr         _wade
+@wade:
 @ret:       ldx         #0                  ; (!bd.state)
             lda         _bd + A_STATE
             beq         one
@@ -91,16 +82,8 @@ _den_hz:
             ora         ptr1
             beq         none
             jsr         trapsq
-            beq         @trip
+            beq         none
             lda         #DT_NOTICE
-            jsr         pusha
-            lda         hzk
-            jmp         _den_trap
-@trip:      lda         _bfl                ; (Hurried in the dark, no darkvision: a thing in its way stumbled over,
-            and         #BF_DARK | BF_HURRY ;   part step's)
-            cmp         #BF_DARK | BF_HURRY
-            bne         none
-            lda         #DT_TRIP
             jsr         pusha
             lda         hzk
             jmp         _den_trap

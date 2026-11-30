@@ -21,6 +21,7 @@
 #include "world.h"
 #include "wbody.h"
 #include "trace.h"
+unsigned __fastcall__ wade (unsigned w);        /* (things.h's: part water's, its actor times 256 and its step) */
 
 #pragma local-strings (on)
 
@@ -151,6 +152,19 @@ static unsigned char eng, help;
 static const unsigned char bit8[8] = { 1, 2, 4, 8, 16, 32, 64, 128 };
 static unsigned sx, sy;
 
+/* On its square: den_hz's (oil), then rubble's and water's time (bfl's BF_WET, its step's bstep: part water's,
+** every actor's): 1 dead of them */
+static unsigned char den_wet (void)
+{
+    if (den_hz (DT_ON)) {
+        return 1;
+    }
+    if ((bfl & BF_WET) && bstep) {
+        wade (bstep | (unsigned) (bk + 1) << 8);
+    }
+    return !bd.state;
+}
+
 unsigned char __fastcall__ s_den_step (unsigned char d)
 {
     static unsigned char s, o, c;
@@ -192,8 +206,8 @@ unsigned char __fastcall__ s_den_step (unsigned char d)
         btime = step_cost (s, z, c | SC_MUL ((1 + (bd.move & 3)) << (bfl & BF_DARK)));   /* (Lame, twice its time;
                                                 **   crawling, three times: slice 4.1b's) */
     }
-    if (den_hz (d)) {
-        return 1;
+    if (den_hz (d) || ((bfl & (BF_DARK | BF_HURRY)) == (BF_DARK | BF_HURRY) && den_trap (DT_TRIP, d))) {
+        return 1;                               /* (Hurried in the dark, a thing in its way stumbled over: part step's) */
     }
     bd.ready += btime;
     if (!noinit && !help && bd.attitude <= AT_UNFRIENDLY && bd.sn == bps && o > 1 &&
@@ -204,7 +218,7 @@ unsigned char __fastcall__ s_den_step (unsigned char d)
     den_trod (d);
     bd.x = sx;
     bd.y = sy;
-    if (den_hz (DT_ON)) {
+    if (den_wet ()) {
         return 1;
     }
     if (stc & ST_TELL) {
@@ -221,7 +235,6 @@ void s_den_intents (void)
 {
     static struct msg m;
     static unsigned char t, was, d, any, hd;
-    static unsigned gx, gy;
 
     for (any = 0, hub_map (0); (t = HUB->di_tail) != HUB->di_head; hub_map (0), HUB->di_tail = (t + 1) % DI_SIZE) {
         if (den_held ()) {
@@ -302,36 +315,30 @@ void s_den_intents (void)
                                                 **   step's (one13's: none before): a trap there noticed or set off as its
                                                 **   foot comes down, oil, rubble, water; or one told where it stands, a
                                                 **   snore, a shout: not got up for, 2026-11-02) */
-            gx = I_GOTO_X (m);
-            gy = I_GOTO_Y (m);
-            if (gx != bd.x || gy != bd.y) {
-                if ((((bd.move & 4) | bd.pos) && den_legs ()) || taken (gx, gy)) {
+            if (I_GOTO_X (m) != bd.x || I_GOTO_Y (m) != bd.y) {
+                if ((((bd.move & 4) | bd.pos) && den_legs ()) || taken (I_GOTO_X (m), I_GOTO_Y (m))) {
                     bd.ready += 10;
                     break;
                 }
-                hd = bearing ((int) (gx - bd.x), (int) (gy - bd.y));
-                sx = bd.x;
+                hd = bearing ((int) (I_GOTO_X (m) - bd.x), (int) (I_GOTO_Y (m) - bd.y));
+                sx = bd.x;                      /* (Its foot coming down on the landing, from the square before it) */
                 sy = bd.y;
-                bd.x = gx - head_x[hd];         /* (Its foot coming down on the landing, from the square before it) */
-                bd.y = gy - head_y[hd];
+                bd.x = I_GOTO_X (m) - head_x[hd];
+                bd.y = I_GOTO_Y (m) - head_y[hd];
                 btime = bd.step;
-                bstep = bd.step >> 1;
+                bstep = btime >> 1;
                 bfl = BF_WET | BF_HURRY;
                 d = den_hz (hd);
-                if (d) {
-                    if (bd.state) {             /* (A trap there noticed, or known: back where it was) */
-                        bd.x = sx;
-                        bd.y = sy;
-                    }
-                    break;
-                }
                 bd.x = sx;
                 bd.y = sy;
+                if (d) {
+                    break;                      /* (A trap there noticed or known, back where it was; or set off) */
+                }
                 den_trod (hd);
-                bd.x = gx;
-                bd.y = gy;
+                bd.x = I_GOTO_X (m);
+                bd.y = I_GOTO_Y (m);
                 bd.ready += btime;
-                if (den_hz (DT_ON)) {
+                if (den_wet ()) {
                     break;
                 }
             }

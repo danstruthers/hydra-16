@@ -5948,13 +5948,12 @@ static struct dwater* wp;                       /* (wv's own: the character's th
 static unsigned char wb, wn, ww;                /*   the world's dwater, in its bank, wb; its bytes; ww the actor, 0 the */
 static unsigned wstp;                           /*   character; its step) */
 
-#pragma static-locals (push, on)                /* (Its locals the main RAM's: its code the less) */
 static unsigned wade_t (void)
 {
-    static struct req* r;
-    static unsigned i;
-    static unsigned char d, b, sq;
-    static signed char g;
+    struct req* r;
+    unsigned i;
+    unsigned char d, b, sq;
+    signed char g;
 
     wb = 0;
     wn = offsetof (struct dwater, out);
@@ -6054,7 +6053,6 @@ out:
     }
     return i;
 }
-#pragma static-locals (pop)
 
 /* Swimming where it is (I_WAIT's WA_TREAD, WA_DIVE: the UI's "swim" alone, "dive", 2026-11-10; HOUSE.md's water, its
 ** "not yet" of a swim's test treading water): out of its depth, the minute's swim tested now (wade_t's, its time made
