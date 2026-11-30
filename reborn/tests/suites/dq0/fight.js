@@ -801,11 +801,11 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0shield', outfit: true, asks: true, initiative: true, what: 'Dingus Quest Zero\'s denizens\' shields (the gear3 agent\'s, 2026-10-29; HOUSE.md\'s the denizens\' gear: a shield held blocks, for review), by the denizens\' events, the referee\'s replies and the words: dq0disarm\'s bandits with their own things (the outfits\'), the character (hmchar seed 23, Dodge 90, Sword 90) in a gambeson and a mail hauberk waiting for them: a bandit with its weapon in hand unslinging the shield on its back into its other hand, its round (the world\'s E_BEAT WB_READIES, its kind a shield\'s: "The bandit unslings its round shield."), then blocking the character\'s blow with it (RS_ATTACK\'s reply: the defence D_BLOCK, its c AF_SHIELD, O_BLOCKED: "it fends off the blow with its shield."); a shield\'s block only ever a block (AF_SHIELD with D_BLOCK alone), and by an actor that holds one.  The scene set (since the denizens\' day and leisure, 2026-10-31: bandits keep watches, and dice and drink at leisure): no day (the environment\'s dq0hour=128, rc\'s), every one about as before',
+      name: 'dq0shield', outfit: true, asks: true, initiative: true, what: 'Dingus Quest Zero\'s denizens\' shields (the gear3 agent\'s, 2026-10-29; HOUSE.md\'s the denizens\' gear: a shield held blocks, for review), by the denizens\' events, the referee\'s replies and the words: dq0disarm\'s bandits with their own things (the outfits\'), the character (hmchar seed 23, Dodge 90, Sword 90) in a gambeson and a mail hauberk waiting for them: a bandit with its weapon in hand unslinging the shield on its back into its other hand, its round (the world\'s E_BEAT WB_READIES, its kind a shield\'s: "The bandit unslings its round shield."), then blocking the character\'s blow with it (RS_ATTACK\'s reply: the defence D_BLOCK, its c AF_SHIELD, O_BLOCKED: "it fends off the blow with its shield."); a shield\'s block only ever a block (AF_SHIELD with D_BLOCK alone), and by an actor that holds one; and no body holds more than its hands at any line (B5, every actor\'s: OPEN.md\'s H1, one12\'s; at f5ee2e98 a bandit came to hold a sword and two bucklers at line 22, its sword let fall, a fellow\'s buckler handed it as arms and its sword taken up again: the game at its own dice, -R 0, since).  The scene set (since the denizens\' day and leisure, 2026-10-31: bandits keep watches, and dice and drink at leisure): no day (the environment\'s dq0hour=128, rc\'s), every one about as before',
       init: 't_rc', cycles: 1700e6,
       machine: { input: dq0Typed(dq0Game({ char: 'hmchar -q -s 23 -u feudal -c hunter -o /ram/c.hm', lines: ['echo ml dge 90 >> /ram/c.hm',
         'echo ml swd 90 >> /ram/c.hm', 'echo hour 128 >> /ram/s.sc', 'mkdir /ram/g', "echo 'faction | Brigands | bandit | 0-0 | 96 | - | 0 | h | -' > /ram/g/theme.txt",
-        "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k 'sword,gambeson,mail hauberk' -R 1 -S /ram/s.sc", 'drop the backpack', 'wear the gambeson', 'wear the mail hauberk',
+        "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k 'sword,gambeson,mail hauberk' -S /ram/s.sc", 'drop the backpack', 'wear the gambeson', 'wear the mail hauberk',
         'defend block', ...Array(44).fill('wait'), 'quit', 'echo $status'] })) },
       start(m) {
         // (One of the band set on it, hostile, beside it, the rest friendly, a scene's: their way to it the dice's, 2026-11-03; its
@@ -820,6 +820,14 @@ module.exports = {
         if (g.k < 0) return ['the game not played'];
         const after = T.filter(u => u.k > g.k), names = new Map();
         for (const u of after) for (const s of [u.at, u.after]) if (s) for (const i of s.items) names.set(i.kind, i.name);
+        for (const u of after) {                // (Each body's hands, each line: a two-handed thing both, B5; H1's)
+          const s = u.after, n = new Map();
+          if (!s) continue;
+          for (const i of s.items) if (i.where === 'IW_DEN' && (i.flags & DQ0_I.HELD)) n.set(i.did, [...(n.get(i.did) || []), i]);
+          const over = [...n].find(([did, l]) => { const a = s.actors.find(x => x.did === did && (x.state & 1)), c = a && a.body === K.BD_TWO ? 2 : 1;
+            return a && l.reduce((t, i) => t + (c === 2 && (i.kflags & 0x80) ? 2 : 1), 0) > c; });
+          if (over) { f.push('a body holds more than its hands at line ' + (u.k + 1) + ': ' + over[1].map(i => i.name + ' #' + i.n).join(', ')); break; }
+        }
         const shields = ['round shield', 'buckler', 'knight shield', 'kite shield', 'tower shield'];
         const ready = after.flatMap(u => [...u.events, ...u.dens]).find(e => e.kind === 'E_BEAT' && e.beat === 'WB_READIES' && e.b > 0);
         if (!ready || !shields.includes(names.get(ready.thing))) f.push('no bandit\'s shield unslung (' + JSON.stringify(ready) + ')');
