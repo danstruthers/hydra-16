@@ -441,7 +441,7 @@ module.exports = {
       init: 't_rc', cycles: 1700e6,
       machine: { input: dq0Typed(dq0Game({ char: 'hmchar -q -s 23 -u feudal -c hunter -o /ram/c.hm', lines: ['echo ml dge 95 >> /ram/c.hm',
         'echo ml swd 95 >> /ram/c.hm', 'mkdir /ram/g', "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | h | -' > /ram/g/theme.txt", 'mkdir /ram/h',
-        'cp /ram/g/theme.txt /ram/h/theme.txt', 'echo hour 128 >> /ram/s.sc', "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k 'sword,mail hauberk,great helm' -S /ram/s.sc", 'drop the staff',
+        'cp /ram/g/theme.txt /ram/h/theme.txt', 'echo hour 128 >> /ram/s.sc', "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k 'sword,mail hauberk,great helm' -R 1 -S /ram/s.sc", 'drop the staff',
         'wear the mail hauberk', 'wear the great helm', 'hold the sword', 'examine the bandit', 'assess the bandit', 'drop the backpack', 'drop the torch', 'attack',
         'attack', 'look at the body', 'search the body', 'quit', "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/h -k 'sword,mail hauberk,great helm' -S /ram/s.sc", 'quit',
         'echo $status'] })) },
@@ -1332,7 +1332,7 @@ module.exports = {
       name: 'dq0wornden', outfit: true, near: ['gear', 'denizens'], what: "Dingus Quest Zero's worn places, a denizen's (the user's, 2026-11-10): its jewelry at its places, drawn by each thing's own number (its sn the stratum it's filed in), told as it's examined: a bandit's clothes made earrings and its shoes a ring (the scene's), \"earrings in its ears\", \"a ring on its left (or right) hand\"",
       init: 't_rc', cycles: 1500e6,
       machine: { input: dq0Typed(dq0Game({ char: 'hmchar -q -s 23 -u feudal -c hunter -o /ram/c.hm', lines: ['echo ml dge 95 >> /ram/c.hm', 'echo ml swd 95 >> /ram/c.hm',
-        'mkdir /ram/g', "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | h | -' > /ram/g/theme.txt", 'echo hour 128 >> /ram/s.sc', "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k 'sword,mail hauberk,great helm' -S /ram/s.sc",
+        'mkdir /ram/g', "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | h | -' > /ram/g/theme.txt", 'echo hour 128 >> /ram/s.sc', "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k 'sword,mail hauberk,great helm' -R 1 -S /ram/s.sc",
         'drop the staff', 'wear the mail hauberk', 'wear the great helm', 'hold the sword', 'examine the bandit', 'quit', 'echo $status'] })) },
       start(m) {   // (At "examine the bandit"'s Enter: every bandit's clothes worn made earrings, its shoes or boots a ring)
         const jewel = (h, L) => {
@@ -1438,7 +1438,7 @@ module.exports = {
       name: 'dq0blowsteps', reach: true, outfit: true, near: ['gear', 'fight'], what: "Dingus Quest Zero's blow's weapon named from the pack, by the steps (2026-11-04, C21: HOUSE.md's reach, a blow's weapon): the character, a rat beside it (dq0dentake's way), 'attack the rat with the pick', the pick in its worn pack: each step told, a round a step engaged ('You take off the backpack', 'You get out the pick', 'You take the pick'), then the blow, struck with the pick; not 'Your hands are full', nor the blow struck with anything else",
       init: 't_rc', cycles: 3000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'echo hour 128 >> /ram/s.sc',
-        "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k pick -S /ram/s.sc',
+        "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k pick -R 1 -S /ram/s.sc',
         'drop the torch', 'wait', 'attack the bandit with the pick', 'wait 30 seconds', 'stop', 'quit', 'echo $status'] })) },
       start(m) {
         dq0Scene(m, [{ g: 1, line: 'wait', n: 1, call: (h, L, K, at, named) => {

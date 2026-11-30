@@ -110,6 +110,7 @@ void __fastcall__ heart (unsigned char k);
 void age (void);
 void __fastcall__ succeed (unsigned char x);   /* Part succession */
 unsigned char __fastcall__ ally (unsigned char k);   /* Part senses (slice 4.8's: an ally's turn, its errands) */
+unsigned char __fastcall__ lit_want (unsigned char k, unsigned char al);   /* Part senses (a light of its own lit: one11's) */
 void __fastcall__ aside (unsigned char k);
 void __fastcall__ gift (unsigned char k);
 void __fastcall__ regard (unsigned char f, unsigned char pts);
@@ -2069,6 +2070,27 @@ unsigned char __fastcall__ s_scent (unsigned char k)
     }
     return d;
 }
+
+/* Actor k (the copy a, its kind's K) to light a light of its own (al its lights, the world's alight): one that wants light
+** (kinds.txt's l, folk that carry their own), a light of its own unlit and a flame to be had, awake and on its feet, not
+** asked these 25 seconds: its I_LIGHT posted, if its square is dark to it (I_LIGHT_DARK, its condition: what it
+** perceives as the deed's done, its senses' light where it stands; the world refused where it wasn't lit before, a rule
+** the character hasn't: one11's), its deed: 1.  The world lights it by the character's rules, its tries its long task
+** (wlink.c's) */
+unsigned char __fastcall__ s_lit_want (unsigned char k, unsigned char al)
+{
+    if ((al & (AL_KIT | AL_REACH | AL_NOFIRE)) != AL_KIT || KF_LIGHT (K.form) != LI_LIGHT || a.doing == DO_SLEEP ||
+        a.doing == DO_DOWN || a.pos == POS_PRONE || (signed char) (NOW_T - md.alit[k]) < 0) {
+        return 0;
+    }
+    md.alit[k] = NOW_T + 1;
+    I_LIGHT_DOING (im) = I_LIGHT_FACE (im) = 0xFF;
+    I_LIGHT_LIT (im) = LO_LIT;
+    I_LIGHT_DARK (im) = 1;                      /* (Only if it's dark to it) */
+    I_LIGHT_END (im) = 0;
+    post (I_LIGHT, k + 1);
+    return 1;
+}
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
@@ -2226,17 +2248,13 @@ static unsigned char __fastcall__ decide (unsigned char k)
     } else if (!pcrest && (K.flags & K_LAIR ? !random (4) : random (3))) {
         d = step_for (k, rng, S_ANY);
     }                                           /* (The character resting: no idle wandering in its sight) */
-    if ((al & (AL_KIT | AL_REACH | AL_NOFIRE)) == AL_KIT && KF_LIGHT (K.form) == LI_LIGHT && a.doing != DO_SLEEP &&
-        a.doing != DO_DOWN && (signed char) (NOW_T - md.alit[k]) >= 0) {
-        md.alit[k] = NOW_T + 1;                 /* (One that wants light (kinds.txt's l, folk that carry their own), a
-                                                **   light of its own unlit, awake: lit where it's dark to it, the
-                                                **   world's (its rule the character's, part den_acts's), as it goes on with
-                                                **   what it decided; asked again in 25 seconds at most) */
-        I_LIGHT_DOING (im) = I_LIGHT_FACE (im) = 0xFF;
-        I_LIGHT_LIT (im) = 1;
-        I_LIGHT_DARK (im) = K.dark;
-        post (I_LIGHT, k + 1);
-    }
+    if ((d < 8 || d == 0xFB || d >= 0xFE) && (al & (AL_KIT | AL_REACH | AL_NOFIRE)) == AL_KIT && lit_want (k, al)) {
+        d = 0xF8;                               /* (A light of its own lit where it finds it dark: its deed (part
+                                                **   senses's), its tries the world's long task, nothing else meant
+                                                **   meanwhile (a step would break it off); not in a fight, nor with
+                                                **   another deed posted already: a door's, a dig's) */
+        wt = 0;
+    } else {
     if ((signed char) (NOW_T - md.aloot[k]) >= 0 && (w = take_way (d == 0xFF ? k | 0x80 : k)) != 0xFF) {
         d = w;                                  /* (A thing it wants lying in its reach taken up, the world's, as it
                                                 **   goes on with what it decided; idle, to one it saw: part doors's,
@@ -2245,6 +2263,7 @@ static unsigned char __fastcall__ decide (unsigned char k)
     if ((d == 0xFF || d < 8) && door_by () && (w = door_way (d == 0xFF ? k | 0x80 : k)) != 0xFF) {
         d = w;                                  /* (A door beside it worked: opened toward its foe, shut against it,
                                                 **   one left open shut on its rounds: part doors's, Phase 3C's) */
+    }
     }
     if (d == 0xFF && foe && md.sres[k] && (K.styles & (K_DIGS | K_MINES))) {
         d = dig_way (k);                        /* (A tunneller kept from the character it senses by rock, a wall,

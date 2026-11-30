@@ -131,7 +131,7 @@ function parityRun(G) {
 function parityTest(G) {
   const R = parityRun(G);
   return {
-    name: G.name, outfit: true, near: ['denizens'], init: 't_rc', cycles: G.cycles,
+    name: G.name, outfit: true, near: ['denizens'], init: 't_rc', cycles: G.cycles, reach: !!G.reach,
     what: "Dingus Quest Zero's one path for every actor, generated (" + (G.by || 'par1') + ", 2026-11-26: tests-status.md's 4.1 item 6): " + G.what +
       ": each act table row (acts.txt) done by the character (its command) and by folk (a bandit), a beast (a giant rat) and an ally (a bandit, allied) by the intent their mind would post, in the same scene with the same rigged dice; each cell's time, noise, tests asked, effect and refusal the character's, or refused alike where the act's hands or tool rule it out; a cell that differs is a known divergence (tests/dq0/parityknown.txt, naming the rewrite's step that should end it), or the test fails; and one listed that no longer differs fails too",
     machine: { input: R.input },
@@ -311,7 +311,8 @@ function parityStep(m, S, c, j, h, L, K, at, named, sc) {
     if (post.got !== undefined) return true;
     if (!post.seen) { if (v === far) post.seen = true; return false; }
     if (i !== 3) return false;
-    post.got = v;
+    if (a.task && m.dq0.bank(0)[DTASK + DTASK_SIZE * k]) return false;   // (Its long task under way (its slot's, the hub's dtask:
+    post.got = v;                                 //   a fire-maker's tries, a filling): its time to its end, the last write, one11's)
     return true;
   });
   const it = a.intent && a.intent(K, P, c, j, h, L, at);
@@ -661,55 +662,127 @@ const LIDS = Object.assign({}, THINGS, {
   }
 });
 
-// ---- Lights (things.c's light, the character's; wlink.c's den_light, an actor's: the kindle and douse rows): seed 1's
-// start (its cell lit by a sconce), each actor's own torch, held, put out or lit as the act wants it, its own fire-maker
-// (the character's kit's, a bandit's purse's: folk carry a light and the means to light it, T5); the character's lead
-// line puts its torch out first
-const ownOf = (m, L, K, did, kind) => {          // (Actor did's own thing of a kind, on it or in what it carries: its number, or 0)
-  let n = 0, held = 0;
-  store(m, L, (i, b, o) => {
-    if (b[o + L.iKind] !== kind || held) return;
-    let [rb, ro] = [b, o];
-    for (let k = 0; rb[ro + L.iWhere] === K.IW_ITEM && k < 6; k++) [rb, ro] = itemAt(m, L, u16(rb, ro + L.iX));
-    if (did ? rb[ro + L.iWhere] === K.IW_DEN && (rb[ro + L.iOwner] | rb[ro + L.iHide] << 8) === did : rb[ro + L.iWhere] === K.IW_ACTOR && rb[ro + L.iX] === 0) {
-      if (!n) n = i;
-      if (b[o + L.iFlags] & 2) held = n = i;      // (The one in its hand, first)
-    }
-  });
-  return n;
-};
+// ---- Lights (things.c's light and s_fill, the character's; wlink.c's den_light and things.c's s_den_fill, an actor's: the
+// kindle, douse and fill rows): seed 1's start (its cell lit by a sconce and daylight).
+// (One11's, the one light verb, 2026-11-30: every actor's light the character's things as its kit has them, so the reach is
+//   the same: the pack on its back its own, worn, the tinderbox in it (its fire-maker got out and held as it lights, put
+//   back as it's lit: B5), the torch in its hand, the spare torch; a lantern and a flask of oil for the filling.  Each
+//   cell's variant: none, the torch lit by its tinderbox, its tries the act's long task (the slot: its time to its end,
+//   task); flame, from the spare lit lying at its feet (one kindle's time, no test); shut, the torch in the pack closed
+//   on its back, lit from the spare at its feet (its way opened and closed again, Ac5).  By the steps (reach: the
+//   character's reach told step by step, its tries made: -J's lump makes none)
+const LIGHT_KINDS = { torch: 'KI_TORCH', pack: 'KI_BACKPACK', tinder: 'KI_TINDERBOX', lantern: 'KI_LANTERN', flask: 'KI_OIL' };
+const lightAct = (row, cmd, more = {}) => Object.assign({ row, cmd, fromNow: true, task: true, intent: K => ({ kind: K.I_LIGHT, a: 1, b: 0 }) }, more);   // (b 0: lit wherever, the character's command's
 const LIGHTS = {
-  name: 'dq0parlight', cycles: 4000e6,
-  what: 'lights (things.c\'s, the character\'s; wlink.c\'s den_light, an actor\'s: the kindle and douse rows): seed 1\'s start, each actor\'s own torch put out or lit as the act wants it, its own fire-maker',
+  name: 'dq0parlight', cycles: 6000e6, reach: true,
+  what: 'lights (things.c\'s light and s_fill, the character\'s; wlink.c\'s den_light and things.c\'s s_den_fill, an actor\'s: the kindle, douse, fill rows): seed 1\'s start, each actor with the character\'s things as its kit has them (its pack, worn, a tinderbox in it; a torch in hand and a spare; a lantern and a flask of oil), the torch lit by the tinderbox, lit from the spare lit at its feet, lit from it out of the pack closed on its back; put out; the lantern filled',
   pre: PORTAL_PRE,
-  game: "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -S /ram/s.sc",
+  game: "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k lantern -S /ram/s.sc",
   lead: [], lead2: ['step south', 'douse the torch'],
   acts: [
-    { row: 'kindle', cmd: 'light the torch', pcLead: ['douse the torch'], lit: 0, rig: RIG('P_GROPE', 'pass'), intent: K => ({ kind: K.I_LIGHT, a: 1, b: 1 }) },
+    lightAct('kindle', 'light the torch', { pcLead: ['douse the torch'], rig: RIG('P_GROPE', 'pass'), den: ['wait 1 minute'] }),
     { row: 'douse', cmd: 'douse the torch', lit: 1, intent: K => ({ kind: K.I_LIGHT, a: 0, b: 0 }) },
+    lightAct('kindle', 'light the torch', { variant: 'flame', task: false, spare: 'lit' }),
+    lightAct('kindle', 'light the torch', { variant: 'shut', task: false, spare: 'lit', closed: true }),
+    lightAct('fill', 'fill the lantern', { fill: true, den: ['wait 1 minute'], intent: K => ({ kind: K.I_LIGHT, a: 2, b: 0 }) }),   // (The
+    //   lantern and its flask each in a hand: the filling's own time, the fill row's; its fuel moved at its end)
   ],
   find: THINGS.find,
-  set(m, S, P, c, h, L, K, at) {
-    if (c.act.dark) store(m, L, (i, b, o) => {     // (Dark: every light about the place not an actor's put out, the sconce's)
-      if (!(b[o + L.iFlags] & 1)) return;
-      let [rb, ro] = [b, o];
-      for (let k = 0; rb[ro + L.iWhere] === K.IW_ITEM && k < 6; k++) [rb, ro] = itemAt(m, L, u16(rb, ro + L.iX));
-      if (rb[ro + L.iWhere] !== K.IW_DEN && rb[ro + L.iWhere] !== K.IW_ACTOR && rb[ro + L.iSn] === P.sn && Math.abs(u16(rb, ro + L.iX) - P.pc[0]) < 8 && Math.abs(u16(rb, ro + L.iY) - P.pc[1]) < 8) b[o + L.iFlags] &= ~1;
-    });
-    if (c.type === 'pc') return;
-    const did = u16(h, at(c.k) + L.aDid), n = ownOf(m, L, K, did, K.KI_TORCH), t = n && itemAt(m, L, n);
-    c.torch = n;
-    if (!t) return;
-    const [b, o] = t;
-    holdBy(b, o, L, K, did);                      // (In its hand, its own: wlink.c's bd_own 1)
-    b[o + L.iFlags] = (b[o + L.iFlags] & ~1) | (c.act.lit ? 1 : 0);
-    parityFree(m, L, K, did, [n], P);
+  // (The character's things as its kit has them, each game's: by kind, on it (or in what it carries))
+  kit(m, h, L, K) {
+    const out = {};
+    for (const [name, kind] of Object.entries(LIGHT_KINDS)) {
+      store(m, L, (i, b, o) => {
+        if (b[o + L.iKind] !== K[kind] || (out[name] && name !== 'torch')) return;
+        let [rb, ro] = [b, o];
+        for (let k = 0; rb[ro + L.iWhere] === K.IW_ITEM && k < 6; k++) [rb, ro] = itemAt(m, L, u16(rb, ro + L.iX));
+        if (rb[ro + L.iWhere] !== K.IW_ACTOR) return;
+        if (name === 'torch') { if (b[o + L.iFlags] & 2) out.torch = i; else out.spare = i; return; }
+        out[name] = i;
+      });
+    }
+    return out;
   },
+  set(m, S, P, c, h, L, K, at) {
+    const pc = c.type === 'pc', T = S.kit[pc ? 0 : 1], a = c.act, here = pc ? P.pc : P.spot, did = pc ? 0 : u16(h, at(c.k) + L.aDid);
+    const it = n => itemAt(m, L, n), mine = (b, o, f, hand = 1) => {   // (Its own, f its flags: held 2 (in hand, the left 1, the
+      if (pc) { b[o + L.iWhere] = K.IW_ACTOR; w16(b, o + L.iX, 0); b[o + L.iSn] = f & 2 ? hand : 0; b[o + L.iFlags] = (b[o + L.iFlags] & ~6) | f; }   //   right 2), worn 4; the character's IW_ACTOR)
+      else { holdBy(b, o, L, K, did); b[o + L.iFlags] = (b[o + L.iFlags] & ~6) | f; }
+    };
+    const inPack = (b, o) => { b[o + L.iWhere] = K.IW_ITEM; w16(b, o + L.iX, T.pack); w16(b, o + L.iY, 0); b[o + L.iFlags] &= ~6; };
+    c.things = T;
+    c.torch = a.fill ? T.lantern : T.torch;
+    if (!pc) {                                    // (The actor's own lights and fire-makers laid by the character: the kit's alone its own)
+      store(m, L, (i, b, o) => {
+        const kd = b[o + L.iKind];
+        if (kd !== K.KI_TORCH && kd !== K.KI_TINDERBOX && kd !== K.KI_LANTERN) return;
+        let [rb, ro] = [b, o];
+        for (let k = 0; rb[ro + L.iWhere] === K.IW_ITEM && k < 6; k++) [rb, ro] = itemAt(m, L, u16(rb, ro + L.iX));
+        if (rb[ro + L.iWhere] === K.IW_DEN && (rb[ro + L.iOwner] | rb[ro + L.iHide] << 8) === did) { lay(b, o, L, K, P.sn, ...P.pc); b[o + L.iFlags] &= ~1; }
+      });
+      parityFree(m, L, K, did, Object.values(T), P);
+    }
+    for (const name of ['pack', 'tinder', 'torch', 'spare', 'lantern', 'flask']) {
+      const t = T[name] && it(T[name]);
+      if (!t) continue;
+      const [b, o] = t;
+      if (name === 'pack') { mine(b, o, 4); b[o + L.iShut] = a.closed ? 1 : 0; }
+      else if (name === 'flask' && a.fill) {      // (In its other hand (a beast's mouth holds one thing: at its feet), its lamp
+        if (c.type === 'beast') lay(b, o, L, K, P.sn, ...here); else mine(b, o, 2, 2);   //   oil a pint again: each cell its own)
+        store(m, L, (i, ob, oo) => { if (ob[oo + L.iKind] === K.KI_LAMP_OIL && ob[oo + L.iWhere] === K.IW_ITEM && u16(ob, oo + L.iX) === T.flask) { w16(ob, oo + L.iFuel, 360); ob[oo + L.iQty] = 1; } });
+      } else if (name === 'tinder' || name === 'flask') inPack(b, o);
+      else if (name === 'torch') {
+        if (a.fill) lay(b, o, L, K, P.sn, ...(pc ? P.spot : P.pc));   // (Out of the way: a filling's hands its lantern's and its flask's)
+        else if (a.closed || a.inpack) inPack(b, o);
+        else mine(b, o, 2);
+        b[o + L.iFlags] = (b[o + L.iFlags] & ~1) | (a.lit ? 1 : 0);
+      } else if (name === 'spare') {
+        if (a.spare === 'lit') { lay(b, o, L, K, P.sn, ...here); b[o + L.iFlags] |= 1; }
+        else if (a.spare === 'away') { lay(b, o, L, K, P.sn, ...(pc ? P.spot : P.pc)); b[o + L.iFlags] &= ~1; }   // (By the other: none to choose)
+        else { inPack(b, o); b[o + L.iFlags] &= ~1; }
+      } else if (name === 'lantern') {
+        if (a.fill) { mine(b, o, 2); w16(b, o + L.iFuel, 300); }   // (An hour burnt: room for a sixth of a pint)
+        else inPack(b, o);
+        b[o + L.iFlags] &= ~1;
+      }
+    }
+  },
+  // (Its effect: the light worked lit or out (its fuel, a filling's), where its tinderbox is, the pack open or closed, the
+  //   flask's oil)
   effect(m, S, P, c, h, L, K, at) {
-    const n = c.type === 'pc' ? ownOf(m, L, K, 0, K.KI_TORCH) : c.torch, t = n && itemAt(m, L, n);
-    return t ? { torch: t[0][t[1] + L.iFlags] & 1 ? 'lit' : 'out' } : { torch: 'none' };
+    const T = S.kit[c.type === 'pc' ? 0 : 1], n = c.torch, t = n && itemAt(m, L, n), out = {};
+    if (!t) return { torch: 'none' };
+    out.light = t[0][t[1] + L.iFlags] & 1 ? 'lit' : 'out';
+    if (c.act.fill) {
+      out.fuel = u16(t[0], t[1] + L.iFuel);
+      let oil = 0;
+      store(m, L, (i, b, o) => { if (b[o + L.iKind] === K.KI_LAMP_OIL && b[o + L.iWhere] === K.IW_ITEM && u16(b, o + L.iX) === T.flask) oil = u16(b, o + L.iFuel); });
+      out.oil = oil;
+    }
+    const where = n2 => { const q = n2 && itemAt(m, L, n2); return !q ? 'none' : q[0][q[1] + L.iWhere] === K.IW_ITEM ? (u16(q[0], q[1] + L.iX) === T.pack ? 'pack' : 'in') : q[0][q[1] + L.iFlags] & 2 ? 'held' : 'other'; };
+    out.tinder = where(T.tinder);
+    if (c.act.fill) out.flask = where(T.flask);
+    const pk = T.pack && itemAt(m, L, T.pack);
+    if (pk) out.pack = pk[0][pk[1] + L.iShut] & 1 ? 'closed' : 'open';
+    out.at = where(n);
+    return out;
   }
 };
+
+// ---- dq0lightact (one11's, the one light verb, 2026-11-30): the character and a bandit (folk, an ally; a beast refused by the
+// act table's hands, B8) light the same torch out of the pack on their backs, open and closed, from a lit torch at their
+// feet, and put it out, by the same rules and time: the torch got out by the hold (its reach; its way opened and closed
+// again, Ac5), lit with one kindle's time, no test; put out, the douse row's.  dq0parlight's machinery (its tinderbox's
+// tries the kindle cell's there)
+const LIGHTACT = Object.assign({}, LIGHTS, {
+  name: 'dq0lightact', by: 'one11', cycles: 5000e6,
+  what: 'the character and a bandit light a torch out of the pack on their backs, open and closed, from a lit torch at their feet, and put it out (things.c\'s light, wlink.c\'s den_light: one light verb, every actor\'s)',
+  acts: [
+    lightAct('kindle', 'light the torch', { variant: 'pack', task: false, inpack: true, spare: 'lit' }),
+    lightAct('kindle', 'light the torch', { variant: 'shutpack', task: false, inpack: true, closed: true, spare: 'lit' }),
+    { row: 'douse', cmd: 'douse the torch', lit: 1, spare: 'away', intent: K => ({ kind: K.I_LIGHT, a: 0, b: 0 }) },
+  ]
+});
 
 // ---- Search and hide (dq0w.c's door_work begun and s_hid_op, the character's; wsearch.c's den_search and hid_op, an
 // actor's: the search, hide, conceal, sniff and track rows): seed 1's start, the kit's dagger hidden at the actor's feet
@@ -1056,6 +1129,7 @@ module.exports = {
     parityTest(THINGS),
     parityTest(LIDS),
     parityTest(LIGHTS),
+    parityTest(LIGHTACT),
     parityTest(SEARCH),
     parityTest(DIGS),
     parityTest(FLIGHT),

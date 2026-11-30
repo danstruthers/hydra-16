@@ -338,7 +338,7 @@ extern unsigned char kit_s;
 ** As one falls due (t_end, dq0w.c's den_due), at the turns pace before the minds' turn at that clock (turns_run's);
 ** the soonest of those left then (t_end, t_live).  A spell of digging's end (DT_DIG) the same: its feet reckoned, wdig.c's
 ** (its mind posted it again before: OPEN.md's OP3, one2's).  A lock's timed work on a robbery's way (DT_LID, one7's) its
-** robbery again */
+** robbery again.  A fire-maker's try (DT_LIGHT, one11's) its light again */
 void s_den_tasks (void)
 {
     struct msg e;
@@ -380,6 +380,12 @@ void s_den_tasks (void)
                 den_more (&e);
                 pr_end = 0;
             }
+        } else if (v == DT_LIGHT || v == DT_FILL) {   /* (A fire-maker's try's end, a filling's: its light again, its
+                                                **   test made now, wlink.c's den_light; one11's) */
+            e.kind = I_LIGHT;
+            I_LIGHT_LIT (e) = v == DT_LIGHT ? LO_LIT : LO_FILL;
+            I_LIGHT_END (e) = 1;
+            den_more (&e);
         } else {
             e.kind = I_PORTAL;
             I_PORTAL_ACT (e) = v - 1;

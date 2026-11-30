@@ -38,6 +38,7 @@
 #include "work.h"
 #include "wbody.h"
 #include "acts.h"
+#include "tprim.h"
 
 #pragma local-strings (on)
 #pragma code-name ("SW_den_lights_CODE")
@@ -48,6 +49,8 @@
 
 extern unsigned lmx[NACTORS], lmy[NACTORS];    /* (dq0w.c's: where each lit one was last told, DL_MOVED's) */
 extern unsigned char lms[NACTORS];
+extern unsigned char ccomp;                     /* (things.c's: the compartment a thing's put in) */
+void __fastcall__ s_den_lights (unsigned char op);
 
 static unsigned __fastcall__ apart (int ax, int ay)
 {
@@ -105,75 +108,46 @@ static unsigned char __fastcall__ spent (unsigned i, unsigned char k)
     return p->id && !p->fuel && burn_of (k);
 }
 
-/* A flame to light body bd's light n from (not n): a lit light of its own, or one lying lit on its square or beside it
-** (in a sconce there too), FL_LIT; else its fire-maker (its kind's tool "tinder", not found empty), its number; 0 none */
-#define FL_LIT          0xFFFF
-static unsigned __fastcall__ flame_for (unsigned n)
-{
-    struct item* p;
-    unsigned i, j, fm = 0;
-    unsigned char k, sh;
+unsigned char __fastcall__ den_hands (unsigned did);    /* (Part den_acts's: wthings.c) */
+unsigned __fastcall__ den_home (unsigned n, unsigned char cr);
+unsigned char __fastcall__ den_means (unsigned char ac);
+void __fastcall__ den_fill (unsigned char e);   /* (Part refill's: things.c) */
 
-    for (i = 0; (i = items (i, IN_DEN | IN_ITEM | IN_SQUARE, 0)) != 0; ) {
-        if (i == n) {
-            continue;
-        }
-        k = ip->kind;
-        sh = ip->shut;
-        if (ip->flags & I_LIT) {
-            if (bd_own (i)) {
-                return FL_LIT;
-            }
-            for (j = i; (p = item_at (j))->where == IW_ITEM; j = p->x) {
-            }
-            if (p->where == IW_SQUARE && p->sn == bd.sn && apart (p->x - bd.x, p->y - bd.y) <= 1) {
-                return FL_LIT;
-            }
-            continue;
-        }
-        if (!fm && !(sh & IS_SPENT)) {
-            hub_map (KIND_BANK);
-            if (!strcmp (CATALOGUE[k].tool, "tinder") && bd_own (i)) {
-                fm = i;
-            }
-        }
-    }
-    return fm;
+unsigned __fastcall__ s_act_t (unsigned char ac);
+#define row_of(ac)      s_act_t (ac)            /* (The act table's row ac's time: below, this part's) */
+
+/* Body bd's thing n handled by the one handler (part handle's, every actor's: its way, its reach, its row's time on its
+** ready; things.h's handle), its other c (a put's holder) */
+static unsigned char __fastcall__ den_handle (unsigned char v, unsigned n, unsigned c)
+{
+    hwho = bk + 1;
+    hc = c;
+    ccomp = 0;
+    return handle (v, n);
 }
 
-void __fastcall__ s_den_lights (unsigned char op);
-
-/* A fire-maker's try, body bd's: the referee's P_GROPE by its sheet (act_test's, but its own die, RS_ASKER: a creature's
-** test by the quiet dice comes out the same each try till the game's dice move, a try at a time nothing else rolling) */
-static signed char __fastcall__ kindle_test (signed char steps)
+/* The hands a thing of kind k is held in (wlimbs.c's hand, an actor's things' rule): two-handed both, a shield or a light the
+** left, else the right */
+static unsigned char __fastcall__ hands_of (unsigned char k)
 {
-    struct req* r;
-    signed char g;
+    unsigned char f;
 
-    hub_map (0);
-    r = &HUB->slot[SLOT_WORLD];
-    r->kind = RS_TEST;
-    r->actor = bk + 1;
-    r->other = RS_ASKER;
-    RS_TEST_PURPOSE (*r) = P_GROPE;
-    RS_TEST_HOW (*r) = 0;
-    RS_TEST_STEPS (*r) = steps;
-    r = hub_ask (SLOT_WORLD);
-    g = RS_TEST_GRADE (*r);
-    r->state = REQ_FREE;
-    return g;
+    hub_map (KIND_BANK);
+    f = CATALOGUE[k].flags;
+    return f & K_TWO ? IH_BOTH : (f & K_LIGHT) || (CATALOGUE[k].craft == AP_WEAPON && (f & K_WEAR)) ? IH_LEFT : IH_RIGHT;
 }
 
-/* A hand made free for a light got out of body bd's pack (its hand by its kind the left, wlimbs.c's hand: B5, the
-** character's rule, things.c's s_room, one path): what holds that hand (a shield, a thing held in both hands, a light
-** not lit) put home, hung on it or slung (I_WORN, as s_den_draws puts one up), its time the character's (a sling five
-** seconds, a weapon to its belt two), told (WB_STOWS, seen); a weapon or a shield kept in a fight (engaged: one hostile
-** to it beside it, the character or its foe): 0, no hand.  1, a hand free */
-static unsigned char hand_for (void)
+/* The hand thing n goes in made free on body bd (B5, the character's rule, things.c's s_room, every actor's): what holds
+** it put by, not keep, a light lit never, a drawn weapon or a shield kept in a fight (engaged: one hostile to it beside it,
+** the character or its foe): in its home (a sheath, a carrier of its family, its pack: den_home's; by the one handler,
+** its reach and the put row), else hung on it or slung (worn: a shield, a two-hander, a light, the character's sling's 50
+** tenths, 20 a light's); told (WB_STOWS: seen).  1 the hand free, 0 none to be had (a thing it holds with nowhere to
+** go: a fire-maker used where it is, the character's rs_draw's) */
+static unsigned char __fastcall__ hand_for (unsigned n, unsigned keep)
 {
     struct actor* q;
-    unsigned i;
-    unsigned char k, f, c, eng;
+    unsigned i, c;
+    unsigned char k, f, eng, h = hands_of (item_at (n)->kind);
 
     hub_map (0);
     eng = bd.sn == HUB->pc_stratum && apart (bd.x - HUB->pc_x, bd.y - HUB->pc_y) <= 1 && bd.attitude == AT_HOSTILE;
@@ -181,51 +155,42 @@ static unsigned char hand_for (void)
         q = &HUB->bodies[bd.foe];
         eng |= q->state && q->sn == bd.sn && apart (q->x - bd.x, q->y - bd.y) <= 1;
     }
-    for (i = 0; (i = items (i, IN_DEN | IN_ITEM, 0)) != 0; ) {
+    for (i = 0; (i = items (i, IN_DEN, 0)) != 0; ) {
+        f = ip->flags;
         k = ip->kind;
-        if (!(ip->flags & I_HELD) || bd_own (i) != 1) {
+        if (!(f & I_HELD) || i == keep || i == n || (ip->owner | ip->hide << 8) != bd.did || !(hands_of (k) & h)) {
             continue;
         }
-        hub_map (KIND_BANK);
+        if ((f & I_LIT) || (eng && CATALOGUE[k].craft == AP_WEAPON)) {
+            return 0;                           /* (A light lit, a drawn weapon or a shield in a fight, kept: B5, 2341) */
+        }
         f = CATALOGUE[k].flags;
-        c = CATALOGUE[k].craft;
-        if (!(f & (K_TWO | K_LIGHT)) && !(c == AP_WEAPON && (f & K_WEAR))) {
-            continue;                           /* (In the right hand: a weapon, a tool) */
+        if ((c = den_home (i, 0)) != 0) {
+            if (den_handle (HV_PUT, i, c) != IR_OK) {
+                return 0;
+            }
+        } else if (f & (K_WEAR | K_TWO | K_LIGHT)) {
+            item_at (i)->flags = (item_at (i)->flags & ~I_HELD) | I_WORN;
+            bd.ready += f & K_WEAR ? 50 : 20;   /* (Slung, hung on it: the character's) */
+        } else {
+            return 0;
         }
-        if (eng && c == AP_WEAPON) {
-            return 0;                           /* (A drawn weapon, a shield, kept in a fight: B5, 2341) */
-        }
-        item_at (i)->flags = (item_at (i)->flags & ~I_HELD) | I_WORN;
-        bd.ready += f & K_WEAR ? 50 : 20;
         limb_news (WB_STOWS | (unsigned) k << 8, bk + 1);   /* ("The bandit puts away its buckler.": seen) */
+        i = 0;                                  /* (Again from the first: the next in that hand, a two-hander's both) */
     }
-    return 1;
+    return den_hands (bd.did) < (bd.body == BD_TWO ? 2 : 1);   /* (And a hand free at all: a hand holds one thing,
+                                                **   whatever its kind's hand) */
 }
 
-void __fastcall__ s_den_light (const struct msg* m)
+/* Body bd's light to light: its own, not lit nor spent, the one in a hand first (the character's light's); lh its way
+** (bd_own's: 1 on it, 2 in a carrier).  0 none */
+static unsigned char lh;
+static unsigned den_lamp (void)
 {
-    struct actq aq;                             /* (The act table's kindle and douse rows) */
-    struct item* p;
-    unsigned i, n = 0, f;
-    unsigned char h = 0, w, dark, k, fl;
+    unsigned i, n = 0;
+    unsigned char w, k, fl;
 
-    if (!I_LIGHT_LIT (*m)) {                    /* (Put out: each it carries, the douse row's time each) */
-        act_get (aq, AC_DOUSE);
-        for (i = 0; (i = items (i, IN_DEN | IN_ITEM, 0)) != 0; ) {
-            if ((ip->flags & I_LIT) && bd_own (i) == 1) {
-                bd.ready += aq.r.time;
-            }
-        }
-        s_den_lights (DL_DOUSE);
-        return;
-    }
-    dark = unlit_at (bd.sn, bd.x, bd.y);
-    if (!dark) {
-        bd.ready += 10;                         /* (Its square lit: none wanted) */
-        return;
-    }
-    for (i = 0; (i = items (i, IN_DEN | IN_ITEM, 0)) != 0; ) {   /* (A light of its own not lit nor spent: one in a hand
-                                                **   first, as the character's light is) */
+    for (i = 0; (i = items (i, IN_DEN | IN_ITEM, 0)) != 0; ) {
         k = ip->kind;
         fl = ip->flags;
         hub_map (KIND_BANK);
@@ -234,60 +199,138 @@ void __fastcall__ s_den_light (const struct msg* m)
         }
         if (!n || (fl & I_HELD)) {
             n = i;
-            h = w;
+            lh = w;
         }
     }
-    if (!n || (h == 2 && !hand_for ())) {      /* (None; or no hand to be had for it: B5) */
-        den_lsum (0);
-        bd.ready += 10;
-        return;
+    return n;
+}
+
+void __fastcall__ den_putin (unsigned n, unsigned c, unsigned char cc);   /* (Part den_acts's: wthings.c) */
+
+/* Body bd's fire-maker f put back where it came from (h: the kind of the thing it was in, kept in its slot's at across its
+** tries, the game saved and all; 0 in hand before, kept: the character's rs_home), into one of its own of that kind, the
+** put row's time: its reach paid as it was got out, the pack off for it on again after (the character's SE_BACKIN, the
+** pack kept off the steps through) */
+static void __fastcall__ den_back (unsigned f, unsigned char h)
+{
+    unsigned i;
+
+    for (i = 0; h && (item_at (f)->flags & I_HELD) && (i = items (i, IN_DEN | IN_ITEM, 0)) != 0; ) {
+        if (ip->kind == h && bd_own (i)) {
+            den_putin (f, i, 0);
+            bd.ready += row_of (AC_PUT);
+            break;
+        }
     }
-    if ((f = flame_for (n)) != 0 && f != FL_LIT) {              /* (Its fire-maker: got out, then a try, the character's) */
-        act_get (aq, AC_KINDLE);
-        bd.ready += item_at (f)->flags & I_HELD ? 0 : 10;
-        if (!item_at (f)->fuel) {
-            item_at (f)->shut |= IS_SPENT;      /* (Found empty: known from now on) */
-            f = 0;
-        } else {
-            bd.ready += aq.r.time;              /* (A try, the kindle row's: one an ask, its mind's to try again, as the
-                                                **   player's; each its own die, not one moment's tries all alike, the
-                                                **   referee's quiet dice for an actor's test) */
-            if (G_OK (kindle_test (dark ? -4 : 0))) {
-                --item_at (f)->fuel;            /* (Caught: one lighting off it) */
-                f = FL_LIT;
+    hub_map (0);
+}
+
+/* Its long task (the hub's dtask, DT_LIGHT: a try, at h its fire-maker's home's kind) begun or gone on, a kindle's time
+** more, its end the world's (den_tasks's) */
+static void __fastcall__ den_task (unsigned char h)
+{
+    bd.ready += row_of (AC_KINDLE);
+    hub_map (0);
+    HUB->dtask[bk].verb = DT_LIGHT;
+    HUB->dtask[bk].at = h;
+    t_due (HUB->dtask[bk].end = (unsigned) bd.ready);
+}
+
+/* Body bd's I_LIGHT (its mind's: LO_LIT, LO_OUT; I_LIGHT_END, the world's own), by the character's rules (the one light
+** verb, one11's: its rules part light_rule's, every actor's; things.c's light the character's adapter, this an actor's).
+** Put out: each lit light it carries, the douse row's time each.  Lit: its light (den_lamp's), a flame to light it from
+** (lt_flame's: a lit one of its own or within its reach, lit by it with the kindle row's time, no test; else its
+** fire-maker), its light got out into a hand first (the one handler's hold: its reach, its way opened and closed again
+** if it's in a closed thing, Ac5; a hand made free for it, B5), its fire-maker the same, held as it lights (no hand to be
+** had, used where it is: the character's rs_draw's); then its tries, its long task (the slot, step 2's: each the kindle
+** row's time, the referee's test at its end, one lighting off the fire-maker as it catches; broken off by a blow or
+** another deed, Ti2), the fire-maker put back where it came from as it's lit.  Refused (the act table's hands not its
+** body's, B8; no light; no flame; no hand; locked with no key), nothing done and no time (Ti1); no flame, its mind asks
+** no more till its things change (AL_NOFIRE).  Its mind chooses where (dq0d.c's lit_want: where it finds it dark) */
+void __fastcall__ s_den_light (const struct msg* m)
+{
+    unsigned n, f;
+    unsigned char h = 0, w, e = I_LIGHT_END (*m);
+
+    if (I_LIGHT_LIT (*m) == LO_FILL) {
+        if (den_means (AC_FILL)) {
+            den_fill (e);                       /* (Filled: part refill's, things.c's s_den_fill, the character's rules) */
+        }
+        goto out;
+    }
+    if (I_LIGHT_LIT (*m) == LO_OUT) {           /* (Put out: each it carries, the douse row's time each) */
+        if (den_means (AC_DOUSE)) {
+            w = row_of (AC_DOUSE);
+            for (n = 0; (n = items (n, IN_DEN | IN_ITEM, 0)) != 0; ) {
+                if ((ip->flags & I_LIT) && bd_own (n) == 1) {
+                    bd.ready += w;
+                }
+            }
+            s_den_lights (DL_DOUSE);
+        }
+        goto out;
+    }
+    hub_map (0);
+    if (e) {                                    /* (A try's end: its slot's) */
+        if (HUB->dtask[bk].verb != DT_LIGHT) {
+            return;
+        }
+        h = HUB->dtask[bk].at;
+        HUB->dtask[bk].verb = 0;
+    } else if (HUB->dtask[bk].verb || !den_means (AC_KINDLE) || (I_LIGHT_DARK (*m) && !unlit_at (bd.sn, bd.x, bd.y))) {
+        return;                                 /* (At another long task (its mind posts none then); no hands for it:
+                                                **   B8; its mind's condition, its square dark to it, not met: its
+                                                **   senses' light where it stands as the deed's done, nothing done) */
+    }
+    hub_map (0);
+    bd.ready = HUB->now;
+    n = den_lamp ();
+    w = lh;                                     /* (Its way: lh the part's, gone as another's copied in) */
+    if (!n) {
+        goto none;
+    }
+    if (!(f = lt_flame (bk + 1, n)) || (f != FL_LIT && (f & FL_SPENT))) {
+        goto nofire;                            /* (No flame to be had: its mind asks no more till its things change) */
+    }
+    if (!e) {
+        if (w == 2 && (!hand_for (n, 0) || den_handle (HV_HOLD, n, 0) != IR_OK)) {
+            goto none;                          /* (No hand to be had for it, B5; locked with no key, Ac5) */
+        }
+        if (f != FL_LIT && !(item_at (f)->flags & I_HELD)) {
+            h = item_at (f)->where == IW_ITEM ? item_at (item_at (f)->x)->kind : 0;
+            if (hand_for (f, n)) {
+                den_handle (HV_HOLD, f, 0);     /* (Got out into a hand, its reach; none, used where it is) */
             }
         }
     }
-    if (f != FL_LIT) {
-        den_lsum (0);
-        if (!f) {
-            hub_map (0);
-            HUB->alight[bk] |= AL_NOFIRE;       /* (No flame to be had: its mind asks no more till its things change;
-                                                **   its tries all failed, it tries again as its mind asks) */
-        }
-        bd.ready += 10;
+    if (f == FL_LIT) {
+        bd.ready += row_of (AC_KINDLE);         /* (From a flame: one kindle's time, no test) */
+    } else if (!item_at (f)->fuel) {
+        item_at (f)->shut |= IS_SPENT;          /* (Found empty as it's used: known from now on) */
+        den_back (f, h);
+        goto nofire;
+    } else if (!e || !lt_try (bk + 1, f)) {
+        den_task (h);                           /* (A try begun, its test at its end; not caught, another, as the
+                                                **   character's goes on) */
         return;
+    } else {
+        den_back (f, h);
     }
-    p = item_at (n);
-    if (h == 2) {                               /* (In its pack: got out into its hand, as the character's is) */
-        p->where = IW_DEN;
-        p->sn = bd.hsn;
-        p->x = bd.hx;
-        p->y = bd.hy;
-        p->owner = bd.did;
-        p->hide = bd.did >> 8;
-        p->flags |= I_HELD;                     /* (Its hand by its kind: a light the left, wlimbs.c's) */
-        bd.ready += 10;
-        p = item_at (n);
-    }
-    p->flags |= I_LIT;
-    w = p->kind;
+    f = n;
+    item_at (f)->flags |= I_LIT;
     if (bd.state > 1) {
         bd.state = 1;                           /* (Out of hiding: a light lit, as the character's thing handled is) */
     }
-    limb_news (WB_LIGHTS | (unsigned) w << 8, bk + 1);   /* ("The bandit lights its torch.": seen) */
+    limb_news (WB_LIGHTS | (unsigned) item_at (f)->kind << 8, bk + 1);   /* ("The bandit lights its torch.": seen) */
     den_lsum (1);
     lit_news ();
+    goto none;
+nofire:
+    hub_map (0);
+    HUB->alight[bk] |= AL_NOFIRE;
+none:
+    den_lsum (0);
+out:
     hub_map (0);
 }
 
@@ -329,3 +372,112 @@ void __fastcall__ s_den_lights (unsigned char op)
     }
     hub_map (0);
 }
+
+/* ---- One light verb's rules (one11's, the one-path rewrite's step 5: one-path.md's 4.2), written once, by who (0 the
+** character, else body bd): a row's time, a fire-maker's try (this part's); the flame it's lit from (part light_rule's,
+** below).  The adapters: things.c's light and its reach's steps, the character's (the names, each step told);
+** s_den_light above, an actor's (its slot) */
+
+/* The act table's row ac's time (the catalogue's code's too: its bank no reader of the rows) */
+unsigned __fastcall__ s_act_t (unsigned char ac)
+{
+    struct actq q;
+
+    act_get (q, ac);
+    return q.r.time;
+}
+
+/* A fire-maker's try, actor who's (acts.h's lt_try): the kindle row's test, the referee's (P_GROPE by its sheet: the
+** character's, a creature's by its own dice), its steps 4 harder in the dark (the character's sight's dark; an actor's
+** square unlit, unlit_at's); caught, one lighting off fire-maker f (none: the dark's test of the hands alone, a filling's
+** spill's): 1.  The hub's header in the window after */
+unsigned char __fastcall__ s_lt_try (unsigned char who, unsigned f)
+{
+    struct actq aq;
+    unsigned char g;
+
+    if (who) {
+        g = unlit_at (bd.sn, bd.x, bd.y);
+    } else {
+        hub_map (SIGHT_BANK);
+        g = SIGHT->dark;
+    }
+    act_get (aq, AC_KINDLE);
+    hub_map (0);
+    HUB->slot[SLOT_WORLD].kind = RS_TEST;
+    if ((HUB->slot[SLOT_WORLD].actor = who) != 0) {
+        HUB->slot[SLOT_WORLD].other = RS_ASKER;
+    }
+    RS_TEST_PURPOSE (HUB->slot[SLOT_WORLD]) = aq.r.test;
+    RS_TEST_HOW (HUB->slot[SLOT_WORLD]) = 0;
+    RS_TEST_STEPS (HUB->slot[SLOT_WORLD]) = aq.r.steps - (g ? 4 : 0);
+    hub_ask (SLOT_WORLD);
+    g = G_OK (RS_TEST_GRADE (HUB->slot[SLOT_WORLD]));
+    HUB->slot[SLOT_WORLD].state = REQ_FREE;
+    if (g && f) {
+        --item_at (f)->fuel;
+    }
+    hub_map (0);
+    return g;
+}
+
+
+/* ==== Part light_rule (one11's): the flame a light's lit from, by who (part den_lights's room) */
+#pragma code-name (push, "SW_light_rule_CODE")
+#pragma rodata-name (push, "SW_light_rule_RODATA")
+
+/* The flame actor who lights its light n from (acts.h's lt_flame): a lit thing (not n) of its own (in a hand, worn, in
+** what it carries), or lying within its reach (on its square or beside it, in a sconce there, on a surface; not down in a
+** pit but from its own square: the character's in_reach, the take rule's), FL_LIT; else a fire-maker of its own (its
+** kind's tool "tinder"), one not known empty first, its number (| FL_SPENT known empty); 0 none.  The hub's header in the
+** window after */
+#pragma bss-name (push, "SW_light_rule_RODATA")  /* (lt_flame's, the part's own: it calls no part) */
+static unsigned lx, ly, lkey;
+static unsigned char lsn;
+#pragma bss-name (pop)
+unsigned __fastcall__ s_lt_flame (unsigned char who, unsigned n)
+{
+    struct item* p;
+    const unsigned char* t;
+    unsigned i, j, fm = 0;
+    unsigned char k;
+
+    hub_map (0);
+    lkey = TO_KEY (who);
+    if (who) {
+        lsn = bd.sn;
+        lx = bd.x;
+        ly = bd.y;
+    } else {
+        lsn = HUB->pc_stratum;
+        lx = HUB->pc_x;
+        ly = HUB->pc_y;
+    }
+    for (i = 0; (i = items (i, IN_SQUARE | IN_ACTOR | IN_DEN | IN_ITEM | IN_PORTAL, 0)) != 0; ) {
+        if (i == n) {
+            continue;
+        }
+        k = ip->kind;
+        if (!(ip->flags & I_LIT)) {
+            hub_map (KIND_BANK);
+            if (!strcmp (CATALOGUE[k].tool, "tinder") && t_holder (i) == lkey && (!fm || (item_at (fm)->shut & IS_SPENT))) {
+                fm = i;
+            }
+            continue;
+        }
+        if (t_holder (i) == lkey) {
+            return FL_LIT;
+        }
+        for (j = i; (p = item_at (j))->where == IW_ITEM; j = p->x) {
+        }
+        if ((p->where == IW_SQUARE || p->where == IW_PORTAL) && p->sn == lsn && p->x - lx + 1 <= 2 && p->y - ly + 1 <= 2 &&
+            ((p->x == lx && p->y == ly) || !(t = at (lsn, p->x, p->y)) || TILE (*t) != T_PIT)) {
+            return FL_LIT;
+        }
+    }
+    hub_map (0);
+    return !fm ? 0 : item_at (fm)->shut & IS_SPENT ? fm | FL_SPENT : fm;
+}
+
+#pragma rodata-name (pop)
+#pragma code-name (pop)

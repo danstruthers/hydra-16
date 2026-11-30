@@ -856,7 +856,9 @@ enum { WB_QUIET, WB_TURN, WB_SIDE, WB_DOOR, WB_OPENS, WB_UP, WB_DOWN, WB_CROSS, 
                                                 **   character's own) */
        WB_TRAP,                                 /* (A trap an actor set off, seen: w1's high byte its outcome (TO_*)
                                                 **   and its kind (TK_*) times 16; the step's, every actor's, 2026-11-23) */
-       WB_HOLDS };                              /* (A denizen's thing taken in hand, the character's hold: one8's) */
+       WB_HOLDS,                                /* (A denizen's thing taken in hand, the character's hold: one8's) */
+       WB_FILLS };                              /* (A denizen's light filled, its kind times 256: "You fill the lantern ..."
+                                                **   the character's own; one11's) */
 enum { RSW_BEGUN, RSW_GOES_ON, RSW_ALREADY, RSW_WALL, RSW_CORNER, RSW_MIDDLE, RSW_ROUND, RSW_END, RSW_FLOOR, RSW_DONE,
        RSW_THING };                             /* (WB_SEARCH's what: b 1 by touch; it begun, gone on with, done before;
                                                 **   along a wall, round a corner, the floor inside, a room of one stop;
@@ -1871,6 +1873,12 @@ struct dkeep {                                  /* An actor's long task kept wit
                                                 **   PR_PICKED or PR_FORCED, | PR_QUIET a robbery unawares's, its coins
                                                 **   alone: its end the robbery again, wthings.c's rob_on; one7's) */
 #define DIG_END         0xFE                    /* (I_KIT KT_DIG's x[0], the world's own: a spell's end, its slot's, wlimbs.c's) */
+#define DT_LIGHT        0xFC                    /* (dtask's verb: a fire-maker's tries at a light, its at the kind of the
+                                                **   thing its fire-maker came from (0 in hand before): its end a try's
+                                                **   (wlink.c's den_light, I_LIGHT's end); one11's) */
+#define DT_FILL         0xFB                    /* (dtask's verb: a light filled, its at the kind of the thing its fuel's
+                                                **   vessel came from: its end the fuel moved (things.c's s_den_fill) */
+enum { LO_OUT, LO_LIT, LO_FILL };               /* (I_LIGHT's a, an actor's: its lights put out; one lit; one filled) */
 #define AL_REACH        0x1F
 #define AL_NOFIRE       0x40
 #define AL_KIT          0x80
@@ -1922,6 +1930,7 @@ enum { BG_NONE, BG_WATER, BG_WIND, BG_CROWD };  /* (The hub's pc_bg: water, wind
 #define SN_HEARD        0x02                    /*   heard, */
 #define SN_SMELT        0x04                    /*   smelt: slice 4.1's, still air, within its nose's reach) */
 #define SN_LOOK         0x08                    /* (Hidden: it would see it, but for that: its look's test the mind's) */
+
 #define WA_TRAPS        0x01                    /* Searching as it goes: traps underfoot, hidden doors beside */
 #define WA_LISTEN       0x02                    /* Listening as it goes */
 #define WA_MAP          0x04                    /* Mapping as it goes (the map's side the orientation's: its

@@ -189,7 +189,7 @@ function dq0LineTest() {
       'would see the character too',
     init: 't_rc', cycles: 600e6 + lines.length * 60e6,
     machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'echo hour 128 >> /ram/s.sc',
-      "echo 'faction | Diggers | khuzmin | 0-0 | 96 | - | 0 | w | -' > /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -k lantern -T -d /ram/g -S /ram/s.sc',
+      "echo 'faction | Diggers | khuzmin | 0-0 | 96 | - | 0 | w | -' > /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -k lantern -T -d /ram/g -R 1 -S /ram/s.sc',
       ...lines, 'quit', 'echo $status'] })) },
     start(m) {
       const scene = (h, L, K, at, named) => {

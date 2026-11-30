@@ -1034,27 +1034,21 @@ void __fastcall__ s_rs_queue (unsigned char e)
 #pragma rodata-name (push, "SW_reach_more_RODATA")
 #pragma static-locals (push, off)
 
-/* A flame to hand (IO_LIGHT's, the catalogue's bank's light): a thing lit, carried or within reach, 1; or a fire-maker
-** carried (the catalogue's tool key, "tinder"), rs_tool, one not known empty first: 3, its steps the lighting's (part
-** 82's); 4, it's known empty; 0 none */
+/* A flame to hand (IO_LIGHT's, the catalogue's bank's light): the one rule, every actor's (part light_rule's lt_flame,
+** one11's): a thing lit, carried or within reach, 1; or a fire-maker carried, rs_tool, one not known empty first: 3, its
+** steps the lighting's (part reach_steps's); 4, it's known empty; 0 none */
 extern char dig_key[9];                         /* (dq0w.c's) */
 unsigned rs_tool;
 unsigned char s_flame (void)
 {
-    unsigned i = 0;
+    unsigned f = lt_flame (0, 0);
 
-    rs_tool = 0;
-    while ((i = items (i, IN_SQUARE | IN_ACTOR | IN_ITEM | IN_PORTAL, 0)) != 0) {
-        if (ip->flags & I_LIT) {
-            if (on_pc (i) || in_reach (i)) {
-                return 1;
-            }
-        } else if ((!rs_tool || (item_at (rs_tool)->shut & IS_SPENT)) && !strcmp (kind_at (i)->tool, "tinder") && on_pc (i)) {
-            rs_tool = i;
-        }
-    }
-    return !rs_tool ? 0 : item_at (rs_tool)->shut & IS_SPENT ? 4 : 3;
+    rs_tool = f == FL_LIT ? 0 : f & ~FL_SPENT;
+    return f == FL_LIT ? 1 : !f ? 0 : f & FL_SPENT ? 4 : 3;
 }
+
+unsigned __fastcall__ act_t (unsigned char ac);    /* (Part den_lights's: wlink.c, the act table's row ac's time) */
+#define rs_row(ac)      act_t (ac)
 
 /* A word to the UI (E_TASK's w: TE_*, | its kind times 256; b rstep.what) */
 static void __fastcall__ rs_tell (unsigned w)
@@ -1092,9 +1086,9 @@ static void rs_cut (void)
 
 /* A tool's next step (rs_tool: the user's, 2026-11-02, "grope (take the tinder box), grope (to use the tinder box,
 ** penalized roll in the dark, continue until successful, reporting as it goes along)", and "Applies to any tool use";
-** HOUSE.md's): got out, a second (in hand already, none), then its use (0).  A fire-maker: empty, told as it's reached (2),
-** and known from then on (IS_SPENT); a try, 5 seconds, its roll at its end whether engaged or not; caught, on with the
-** lighting (0) */
+** HOUSE.md's): got out, the hold row's time (in hand already, none), then its use (0).  A fire-maker: empty, told as it's
+** reached (2), and known from then on (IS_SPENT); a try, the kindle row's time (every actor's, one11's: its literal 50
+** before), its roll at its end whether engaged or not; caught, on with the lighting (0) */
 static unsigned char __fastcall__ rs_draw (unsigned char fire)
 {
     fetch (&rec, rs_tool);
@@ -1108,7 +1102,7 @@ static unsigned char __fastcall__ rs_draw (unsigned char fire)
         rstep.say = SV_GETOUT;
         rstep.apart = rs_tool;
         rstep.what = rec.kind;
-        rstep.time = 10;
+        rstep.time = rs_row (AC_HOLD);
         return 1;
     }
     if (!fire || (rs_using & 3) == 2) {
@@ -1123,33 +1117,16 @@ static unsigned char __fastcall__ rs_draw (unsigned char fire)
     rstep.edge = SE_TRY;
     rstep.say = SV_KINDLE;
     rstep.what = rec.kind;
-    rstep.time = 50;
+    rstep.time = rs_row (AC_KINDLE);
     return 1;
 }
 
-/* The referee's grope (Dexterity's; every ruleset's), 20 less in the dark: whether it went, rstep.what */
-static void rs_roll (void)
-{
-    hub_map (SIGHT_BANK);
-    rstep.what = SIGHT->dark;
-    hub_map (0);
-    HUB->slot[SLOT_WORLD].kind = RS_TEST;
-    HUB->slot[SLOT_WORLD].actor = 0;
-    RS_TEST_PURPOSE (HUB->slot[SLOT_WORLD]) = P_GROPE;
-    RS_TEST_HOW (HUB->slot[SLOT_WORLD]) = 0;
-    RS_TEST_STEPS (HUB->slot[SLOT_WORLD]) = rstep.what ? -4 : 0;
-    hub_ask (SLOT_WORLD);
-    rstep.what = G_OK (RS_TEST_GRADE (HUB->slot[SLOT_WORLD]));
-    HUB->slot[SLOT_WORLD].state = REQ_FREE;
-}
-
-/* A try's end: caught, one lighting off it, told */
+/* A try's end: the one try (part light_rule's lt_try, every actor's: the kindle row's grope, 4 harder in the dark), caught,
+** one lighting off it, told */
 static void rs_tried (void)
 {
-    rs_roll ();
-    if (rstep.what) {
+    if ((rstep.what = lt_try (0, rs_tool)) != 0) {
         rs_using = (rs_using & 4) | 2;
-        --item_at (rs_tool)->fuel;
     }
     rs_tell (TE_KINDLED);
 }
@@ -1205,8 +1182,7 @@ unsigned char __fastcall__ s_rs_for (unsigned n)
             return f;
         }
         if (n == RF_ROLL) {
-            rs_roll ();
-            return rstep.what;
+            return lt_try (0, 0);               /* (The dark's test of the hands: the grope's, its own) */
         }
         if (n == RF_TRIED) {
             rs_tried ();
@@ -6099,6 +6075,39 @@ void __fastcall__ s_listed (unsigned n)
 
 SAY_PUT (say100)
 
+/* ---- A light's fuel, one rule for every actor (one11's, the one-path rewrite's step 5: s_fill the character's adapter,
+** s_den_fill an actor's): whether thing f (a copy) is a fuel a light that takes (FU_*) takes: lamp oil, or a burnable
+** thing not a light (H14's) */
+static unsigned char __fastcall__ lt_takes (const struct item* f, unsigned char takes)
+{
+    const struct burn* b;
+    unsigned char k = f->kind;
+
+    return k == KI_LAMP_OIL ? (takes & FU_OIL) != 0 : !(kind_of (k)->flags & K_LIGHT) && (b = burn_of (k)) != 0 &&
+        (b->fuels & takes);
+}
+
+/* Light n (whose room for more is room) filled from fuel c, as much as it has room for, the fuel the less (lamp oil its
+** pints as it's used, none left gone: H14's): 1 if the fuel's used up */
+static unsigned char __fastcall__ lt_give (unsigned n, unsigned c, unsigned room)
+{
+    struct item* p = item_at (c);
+    unsigned f = p->fuel, g = room < f ? room : f;
+
+    p->fuel = f - g;
+    if (p->kind == KI_LAMP_OIL && !(p->qty = (p->fuel + OIL_PINT - 1) / OIL_PINT)) {
+        p->kind = 0;
+    }
+    item_at (n)->fuel += g;
+    return g == f;
+}
+
+/* The fill row's time (a lantern filled with oil) or the dip row's (a torch dipped), the light's takes's */
+static unsigned __fastcall__ lt_fill_t (unsigned char takes)
+{
+    return act_t (takes == FU_OIL ? AC_FILL : AC_DIP);
+}
+
 /* ---- A light renewed (IO_FILL, slice 4.1's: "fill the lantern", "dip the torch in the oil"): the light named
 ** (carried, or within reach) from the fuel named (into: carried, or within reach; "": the first carried that it
 ** takes), as much as it has room for, its whole life less what it has left, the fuel's measure the less by what it
@@ -6110,7 +6119,6 @@ unsigned char s_fill (void)
     struct item l, f;                           /* (On the C stack: the main RAM's room) */
     const struct burn* b;
     unsigned n, c, room, give, n2, h = 0;
-    struct item* lp;
     unsigned char takes, k, bk = 0;
     char ln[14], fn[14];
 
@@ -6158,8 +6166,7 @@ unsigned char s_fill (void)
     } else {
         for (c = 0; (c = items (c, IN_ACTOR | IN_ITEM, 0)) != 0; ) {    /* (The first carried it takes, not empty) */
             fetch (&f, c);
-            if (f.fuel && ((f.kind == KI_LAMP_OIL && (takes & FU_OIL)) || ((b = burn_of (f.kind)) != 0 && (b->fuels & takes) &&
-                !(kind_of (f.kind)->flags & K_LIGHT)))) {   /* (Lamp oil in what it carries too: H14's) */
+            if (f.fuel && lt_takes (&f, takes)) {   /* (Lamp oil in what it carries too: H14's) */
                 for (n2 = c; item_at (n2)->where == IW_ITEM; n2 = ip->x) {
                 }
                 if (n2 == rs_pack || (ip->where == IW_ACTOR && !ip->x)) {
@@ -6186,8 +6193,7 @@ unsigned char s_fill (void)
         h = f.x;                                /* (Its vessel: reached for, named) */
     }
     strcpy (fn, kind_of (h ? item_at (h)->kind : f.kind)->name);
-    if (f.kind == KI_LAMP_OIL ? !(takes & FU_OIL) : (kind_of (f.kind)->flags & K_LIGHT) || !(b = burn_of (f.kind)) ||
-        !(b->fuels & takes)) {
+    if (!lt_takes (&f, takes)) {
         say100 (SA_WONT_BURN, ln, "");
         return IR_NO;
     }
@@ -6212,7 +6218,9 @@ unsigned char s_fill (void)
         reach_from (h ? h : c);
     }
     hub_map (0);
-    HUB->ireq.x = takes == FU_OIL ? 200 : 100;
+    give = lt_fill_t (takes);                   /* (The fill row's, the dip row's: every actor's, one11's) */
+    hub_map (0);
+    HUB->ireq.x = give;
     if (!(iq.to & IO_DONE)) {
         HUB->ireq.qty = takes & FU_PITCH ? LT_DIP : LT_FILL;   /* (Begun: its first words the UI's, a torch dipped, a lantern
                                                 **   filled; two torches, part reach_do's the old) */
@@ -6224,15 +6232,96 @@ unsigned char s_fill (void)
     if (reach_do (RO_SPILL)) {
         return IR_OK;                           /* (In the dark, spilt: nothing filled) */
     }
-    give = room < f.fuel ? room : f.fuel;
-    item_at (n)->fuel = l.fuel + give;
-    lp = item_at (c);
-    lp->fuel = f.fuel - give;
-    if (f.kind == KI_LAMP_OIL && !(lp->qty = (lp->fuel + OIL_PINT - 1) / OIL_PINT)) {
-        lp->kind = 0;                           /* (Lamp oil's pints as it's used; none left, gone: H14's) */
-    }
-    say100 ((takes == FU_OIL ? SA_FILL : SA_SOAK) + (give == f.fuel), ln, fn);  /* (Its fuel used up: "and it's empty now") */
+    say100 ((takes == FU_OIL ? SA_FILL : SA_SOAK) + lt_give (n, c, room), ln, fn);  /* (Its fuel used up: "and it's empty
+                                                **   now") */
     return IR_OK;
+}
+
+/* ---- Body bd's light filled (I_LIGHT LO_FILL, wlink.c's den_light; e its end, the world's own), by the character's rules
+** (s_fill's, one11's): its own light that takes fuel, not lit, the one with the most room (a spent one before one half
+** burnt); its own fuel, the first that light takes, not empty; got out, each into a hand (the one handler's hold: its
+** reach, its way, Ac5; no hand free, refused); its time the fill row's or the dip row's, its long task (the hub's dtask,
+** DT_FILL: at its fuel's vessel's home's kind), the fuel moved at its end (in the dark a fumble may spill it: the dark's
+** test of the hands, lt_try's; half the fuel's less, nothing filled), told seen (WB_FILLS), its vessel put back where
+** it came from.  Nothing to fill, nothing to fill it with: refused, no time (Ti1).  Its mind fills nothing yet (T5: no
+** outfit carries fuel; one11's) */
+void __fastcall__ den_putin (unsigned n, unsigned c, unsigned char cc);   /* (Part den_acts's: wthings.c) */
+void __fastcall__ s_den_fill (unsigned char e)
+{
+    const struct burn* b;
+    struct item* p;
+    unsigned n = 0, c = 0, i, room = 0, r, v;
+    unsigned char takes = 0, h, k, fl;
+
+    for (i = 0; (i = items (i, IN_DEN | IN_ITEM, 0)) != 0; ) {
+        k = ip->kind;
+        fl = ip->flags;
+        r = ip->fuel;
+        if (!(fl & I_LIT) && (kind_of (k)->flags & K_LIGHT) && (b = burn_of (k)) != 0 && b->fuels &&
+            (v = b->life * 10) > r && v - r > room && t_holder (i) == bd.did) {
+            room = v - r;
+            takes = b->fuels;
+            n = i;
+        }
+    }
+    for (i = 0; n && (i = items (i, IN_DEN | IN_ITEM, 0)) != 0; ) {
+        if (ip->fuel && lt_takes (ip, takes) && t_holder (i) == bd.did) {
+            c = i;
+            break;
+        }
+    }
+    hub_map (0);
+    h = HUB->dtask[bk].at;
+    if (e) {
+        if (HUB->dtask[bk].verb != DT_FILL) {
+            return;
+        }
+        HUB->dtask[bk].verb = 0;
+    } else if (HUB->dtask[bk].verb) {
+        return;                                 /* (At another long task) */
+    }
+    if (!c) {
+        return;                                 /* (Nothing to fill, or nothing to fill it with: refused, no time) */
+    }
+    p = item_at (c);
+    v = p->kind == KI_LAMP_OIL && p->where == IW_ITEM ? p->x : c;   /* (Its vessel) */
+    hwho = bk + 1;
+    if (!e) {
+        hub_map (0);
+        bd.ready = HUB->now;
+        p = item_at (v);
+        h = p->where == IW_ITEM ? item_at (p->x)->kind : 0;
+        for (i = n; ; i = v) {                  /* (The light, then its fuel: each into a hand) */
+            if (!(item_at (i)->flags & I_HELD) && handle (HV_HOLD, i) != IR_OK) {
+                hub_map (0);
+                return;                         /* (No hand for it: refused, what's got kept as it's got) */
+            }
+            if (i == v) {
+                break;
+            }
+        }
+        bd.ready += lt_fill_t (takes);
+        hub_map (0);
+        HUB->dtask[bk].verb = DT_FILL;
+        HUB->dtask[bk].at = h;
+        t_due (HUB->dtask[bk].end = (unsigned) bd.ready);
+        return;
+    }
+    if (unlit_at (bd.sn, bd.x, bd.y) && !lt_try (bk + 1, 0)) {
+        item_at (c)->fuel >>= 1;                /* (Spilt in the dark: nothing filled) */
+    } else {
+        lt_give (n, c, room);
+        limb_news (WB_FILLS | (unsigned) item_at (n)->kind << 8, bk + 1);   /* ("The bandit fills its lantern.": seen) */
+    }
+    for (i = 0; h && (item_at (v)->flags & I_HELD) && (i = items (i, IN_DEN | IN_ITEM, 0)) != 0; ) {
+        if (ip->kind == h && t_holder (i) == bd.did) {
+            den_putin (v, i, 0);                /* (Its vessel put back where it came from, the put row's time: its reach
+            bd.ready += act_t (AC_PUT);         **   paid as it was got out, the character's SE_BACKIN's) */
+            break;
+        }
+    }
+    den_lsum (1);
+    hub_map (0);
 }
 
 #pragma code-name (pop)
@@ -6816,6 +6905,7 @@ static unsigned char __fastcall__ don (unsigned n)
 
 /* ---- Light: a flame to hand (part things's flame, its room) */
 unsigned char flame (void);
+unsigned __fastcall__ act_t (unsigned char ac);    /* (Part den_lights: wlink.c, the act table's row ac's time) */
 
 /* A light spent (its fuel all burnt: a lantern dry, a torch burnt out; slice 4.1's): its words why it won't light, or
 ** 0 (o's) */
@@ -6832,8 +6922,8 @@ static unsigned char spent (void)
 #define n               handled                 /* (The thing to light what's handled: not put away for its fire-maker, part hands_free's) */
 static unsigned char __fastcall__ light (unsigned char on)
 {
-    static unsigned c, nf;
-    static unsigned char r, x, fr, f, hh;
+    static unsigned c, nf, cs;
+    static unsigned char r, x, fr, f, hh, sh;
 
     c = 0;
     fr = on && wsel == SL_NEW;                 /* ("Light a new torch", the user's, 2026-11-02: HOUSE.md's */
@@ -6889,7 +6979,7 @@ spare:
             return no (SA_NOT_LIT);
         }
         o_flags (n, 0, I_LIT);
-        return yes (SA_DOUSE, 10);              /* (A second, as the redip's: main.c's after) */
+        return yes (SA_DOUSE, B (m1 (act_t, AC_DOUSE)));   /* (The douse row's, every actor's: one11's) */
     }
     if (r) {
         return no (SA_LIT);
@@ -6904,10 +6994,9 @@ spare:
         name_of (rs_tool, 0);                   /* (Known empty: at once, no steps) */
         return no (SA_EMPTY);
     }
-    if ((c = m1 (shut_in, n)) != 0) {
-        name_of (c, 0);                         /* (In a thing closed: opened first) */
-        return no (SA_SHUT);
-    }
+    sh = (cs = m1 (shut_in, n)) != 0;           /* (In a thing closed: got out by its own way, opened and closed again,
+                                                **   the hold's (part handle's, Ac5, every actor's: one11's; refused
+                                                **   before, "The backpack is closed.") */
     if (fr) {                                   /* (The old one in a hand let fall first, a step of its own) */
         for (c = 1; c < NITEMS; ++c) {
             FETCH (c);
@@ -6937,6 +7026,10 @@ spare:
         }
     }
     x = !hh && (fr || (x && B (m1 (on_pc, n))));
+    if (sh && !x) {
+        name_of (cs, 0);                        /* (Not carried, in a thing closed: not got out, nor lit there) */
+        return no (SA_SHUT);
+    }
     if (x && B (m1 (hand_free, n)) && B (m2 (reach_step, n, 0))) {
         return IR_NO;                           /* (The spare got out first, past its hands' refusal, hold's) */
     }
@@ -6950,12 +7043,29 @@ spare:
         }
         return IR_NO;                           /* (The fire-maker's steps first: part reach_steps's) */
     }
-    if (x && (m1 (reach_from, n), (r = hold (n)) != IR_OK)) {
-        return r;                               /* (Out of the pack first, into a hand: its reach) */
+    c = 0;
+    if (x) {
+        m1 (reach_from, n);
+        if ((r = hold (n)) != IR_OK) {
+            return r;                           /* (Out of the pack first, into a hand: its reach, the hold's time, its
+                                                **   way's) */
+        }
+        c = took;
+        if (sh) {
+            tbuf[0] = ' ';                      /* (Its way's words kept: "You open the backpack. ..."; the space the
+            tbuf[1] = 0;                        **   main RAM's, the catalogue's bank out of the window as it's put) */
+            m1 (put, (unsigned) tbuf);
+        }
     }
-    m0 (text_new);                              /* (Its words alone) */
+    if (!sh) {
+        m0 (text_new);                          /* (Its words alone) */
+    }
     o_flags (n, I_LIT, 0);
-    return yes (SA_LIGHT, 0);
+    yes (SA_LIGHT, 0);
+    took = c + (f == 1 ? m1 (act_t, AC_KINDLE) : 0);   /* (From a flame, one kindle's time; a fire-maker's tries spent as
+                                                **   they went: the kindle row's, every actor's, one11's; 3 steps more
+                                                **   before, dq0w.c's I_LIGHT) */
+    return IR_OK;
 }
 #undef n
 
