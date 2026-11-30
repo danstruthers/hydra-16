@@ -952,33 +952,18 @@ take:
 
 /* Its weapon taken up again (its turn: the referee's O_REARM): gone from the floor (its record free; its own, in its
 ** hand again, the referee told), told (WB_PICKS, its kind), the world to look about again */
+unsigned char __fastcall__ den_hands (unsigned did);    /* (Part den_acts's: wthings.c) */
 void s_den_took (void)
 {
-    unsigned i, s = 0;
-    unsigned char k = bd.arm, own = bd.dropped >> 8 & DR_OWN >> 8, n = 0, f;
+    unsigned char k = bd.arm, own = bd.dropped >> 8 & DR_OWN >> 8;
 
+    if (own && den_hands (bd.did) >= (bd.body == BD_TWO ? 2 : 1)) {
+        bd.arm = 0;                             /* (Its hands full: a hand holds one thing, B5; its weapon left where it
+        bd.dropped = 0;                         **   lies, anyone's, its mind's to take up as any thing: one11's,
+        hub_map (0);                            **   dq0shield's bandit took up its falchion holding a sword and a
+        return;                                 **   buckler) */
+    }
     if (own) {
-        for (i = 0; (i = items (i, IN_DEN, 0)) != 0; ) {   /* (A hand holds one thing, B5: its hands full, a shield slung
-                                                **   first, as the character's hands' rule slings one; none, not taken
-                                                **   up: one11's, dq0shield's bandit held a sword and two bucklers) */
-            f = ip->flags;
-            if ((ip->owner | ip->hide << 8) == bd.did && (f & I_HELD)) {
-                ++n;
-                f = ip->kind;
-                hub_map (KIND_BANK);
-                if (CATALOGUE[f].flags & K_WEAR) {
-                    s = i;
-                }
-            }
-        }
-        if (n >= (bd.body == BD_TWO ? 2 : 1)) {
-            if (!s) {
-                hub_map (0);
-                return;
-            }
-            item_at (s)->flags = (item_at (s)->flags & ~I_HELD) | I_WORN;
-            limb_news (WB_STOWS | (unsigned) item_at (s)->kind << 8, bk + 1);
-        }
         filed (bd.dropped & ~DR_OWN, 1);
     } else {
         item_at (bd.dropped)->kind = 0;
