@@ -178,7 +178,9 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   who: the minds' wait gone; the swim test, the lights out, sinking, drowned; the world's dwater, the minds' out and lo),
   a winged body none (B2). A dash's landing takes the step's hazards (its dart past the character as before). Dark stumbling for every actor without darkvision, hurried in the dark (the book's stumble
   roll, wstep.c's den_trip). dq0stepact (the parity cells: plain, rubble,
-  wade, a pit noticed: all the same). Left: the step's noise (the flight's three parityknown.txt entries: the character's
+  wade, a pit noticed, a swim: all the same). A noise made where an actor stands (I_GOTO to its own square) takes no
+  dash's time and is heard on any square. Finished by one13b: a creature's swim given its squares and breath by the
+  referee (fight.c's tested: every actor out of its depth had drowned at once); dq0w.ovl a 36th bank (the headroom). Left: the step's noise (the flight's three parityknown.txt entries: the character's
   movement the senses' busy noise, an actor's told E_DEN: one hearing rule for movement, S2); sniff and track an intent of
   their own (Ac4, not built: room; their six entries); a flight's walk to its foot a lump (three squares at most, no
   hazards; its landing in water by the water rule: tried, dq0morale's orc came down into water and its scene moved, left); a witness learning of a trap it sees found (S3, 2541: the senses' perception, S1); an actor's uphill tiring and
