@@ -134,7 +134,7 @@ h1.contents-title { font: 30pt "Arial Black", Arial, sans-serif; border-bottom: 
 .toc a { flex: 0 1 auto; }
 .toc .dots { flex: 1 1 auto; border-bottom: 1pt dotted #888; margin: 0 4pt; transform: translateY(-3pt); }
 .toc .pg { flex: 0 0 auto; min-width: 2.2em; text-align: right; }
-.toc-part { font: 11pt "Arial Black", Arial, sans-serif; letter-spacing: 1pt; text-transform: uppercase; margin-top: 14pt !important; border-bottom: 1pt solid #1d1d1d; padding-bottom: 2pt; }
+.toc-part { font: 11pt "Arial Black", Arial, sans-serif; letter-spacing: 1pt; text-transform: uppercase; margin-top: 14pt !important; border-bottom: 1pt solid #1d1d1d; padding-bottom: 2pt; break-after: avoid; }
 .toc-part .pg { display: none; }
 .toc-ch { font: bold 10.5pt Arial, Helvetica, sans-serif; margin-top: 7pt !important; break-after: avoid; }
 .toc-ch .tnum { display: inline-block; min-width: 2.1em; }
