@@ -7162,7 +7162,6 @@ static unsigned char o_handle (void)
 #pragma rodata-name (push, "SW_handle_RODATA")
 #pragma static-locals (push, off)
 
-unsigned char __fastcall__ den_hands (unsigned did);    /* (Part den_acts's: wthings.c) */
 unsigned __fastcall__ den_room (unsigned n, unsigned did);
 void __fastcall__ den_putin (unsigned n, unsigned c, unsigned char cc);
 void __fastcall__ den_hold (unsigned n, const struct actor* a, unsigned char f);
@@ -7238,8 +7237,8 @@ static unsigned char __fastcall__ h_hold (unsigned n)
         hub_map (0);
         return IR_NO;
     }
-    if (den_hands (bd.did) >= (bd.body == BD_TWO ? 2 : 1)) {
-        return IR_FULL;
+    if (!den_grip (n, &bd)) {
+        return IR_FULL;                         /* (Its hands full: B5's, the one rule's, part den_acts's) */
     }
     bd.ready += den_lvl (n, 1);
     den_hold (n, &bd, I_HELD);
@@ -7414,7 +7413,7 @@ static unsigned char __fastcall__ h_doff (unsigned n)
         return h_no (SA_NOT_WORN);
     }
     if (hwho) {
-        if (den_hands (bd.did) < (bd.body == BD_TWO ? 2 : 1)) {
+        if (den_grip (n, &bd)) {
             item_at (n)->flags &= ~I_WORN;
             den_carry (n, 1);
             return h_yes (0, h_row (AC_DOFF));
@@ -7469,7 +7468,7 @@ static unsigned char __fastcall__ h_hand (unsigned n)
         }
         if (a == &bd) {
             den_carry (n, 1);                   /* (Its own carry: coins its purse, a hand, its pack) */
-        } else if (den_hands (q.did) < (q.body == BD_TWO ? 2 : 1)) {
+        } else if (den_grip (n, &q)) {
             den_hold (n, &q, I_HELD);
         } else {
             den_putin (n, den_room (n, q.did), 0);

@@ -10,7 +10,7 @@
 //   place      each thing in one place: its holder a thing that is, no thing in itself, no two records of one thing
 //              (one id), held or worn not both (T1)
 //   hands      a body's hands hold at most one thing each (B5), the character's by its hands' marks; a denizen's two at
-//              most if it has two hands, a beast's mouth one; no thing a denizen's that's no actor's (did 0: the code
+//              most if it has two hands (a two-handed thing both, K_TWO: one12's), a beast's mouth one; no thing a denizen's that's no actor's (did 0: the code
 //              review's finding 1, a beast's own things every beast's)
 //   hoard      a faction's hoard holds no more weight than it bears (T2: a thing is put only where it can rest)
 //   loose      a denizen's own thing (IW_DEN) is worn or held, else it's in nothing (T1: every thing is somewhere;
@@ -114,7 +114,7 @@ function words(name, out) {
 
 const IW = { SQUARE: 'IW_SQUARE', ACTOR: 'IW_ACTOR', ITEM: 'IW_ITEM', PORTAL: 'IW_PORTAL', DEN: 'IW_DEN' };
 const I_HELD = 0x02, I_WORN = 0x04, IH_LEFT = 1, IH_RIGHT = 2;
-const K_CONTAINER = 0x01, K_BELT = 0x02, K_PLURAL = 0x40, KF_COUNT = 0x40, KF_TENS = 0x10, KF_SMALL = 0x02, KF_ON = 0x10;
+const K_CONTAINER = 0x01, K_BELT = 0x02, K_TWO = 0x80, K_PLURAL = 0x40, KF_COUNT = 0x40, KF_TENS = 0x10, KF_SMALL = 0x02, KF_ON = 0x10;
 const OW_HOARD = 0x80, IC_MARK = 0xFF00;
 
 // Each snapshot's things (a line's, the end's), its faults: [invariant, words]
@@ -155,7 +155,8 @@ function things(s, L, kit = new Set()) {
     if (!did) { f.push(['hands', 'held by no actor (did 0, a beast\'s: all beasts\' at once): ' + list.map(what).join(', ')]); continue; }
     if (!a) continue;                                        // (Its denizen no actor now: its record's, not the world's)
     const cap = a.body === L.BD_TWO ? 2 : 1;
-    if (list.length > cap) f.push(['hands', (a.name || 'actor ' + a.k) + ' holds ' + list.length + ' things (' + (cap === 2 ? 'two hands' : 'a mouth') + '): ' + list.map(what).join(', ')]);
+    const n = list.reduce((s, i) => s + (cap === 2 && (i.kflags & K_TWO) ? 2 : 1), 0);   // (A two-handed thing both hands: one12's)
+    if (n > cap) f.push(['hands', (a.name || 'actor ' + a.k) + ' holds ' + list.length + ' things in ' + n + ' hands (' + (cap === 2 ? 'two hands' : 'a mouth') + '): ' + list.map(what).join(', ')]);
   }
   // (A faction's hoard: what's in it, its first compartment's, by weight, against what that bears)
   const wt = i => {                                          // (things.c's s_weight_of)

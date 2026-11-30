@@ -194,6 +194,11 @@ void __fastcall__ bearings_off (unsigned feet); /* (Part bearings: dq0w.c) The c
 #define BO_OUT          0xFFFFU
 unsigned char den_reach (void);                 /* (Part den_limbs: wlimbs.c) Body bd's weapon let fall, in its reach */
 void den_took (void);                           /* (Part den_things) Taken up again, told */
+unsigned char __fastcall__ den_grip (unsigned n, const struct actor* a);   /* (Part den_acts: wthings.c) Actor
+                                                **   a's hands free for thing n, as they are (B5, the one rule: H1) */
+unsigned char __fastcall__ den_free (unsigned n, unsigned keep);   /* (Part den_acts) Body bd's hands for thing n made
+                                                **   free by B5's rule, keep kept; | GR_PLAN, whether they would be */
+#define GR_PLAN         0x8000
 void __fastcall__ den_word (const char* t, unsigned char n);   /* (Part den_limbs) Its weapon's word: line n of t */
 unsigned char __fastcall__ look_more (unsigned n, unsigned char mode);   /* (things.c's stub: LM_ROPES, dq0w.rop read in) */
 void __fastcall__ den_drop (unsigned char b);                           /* (Part den_drop) Its weapon on the floor, told */

@@ -170,7 +170,7 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   same pack: the character's steps keep the pack off the sequence through, an actor's lump pays each); -J's lump makes
   no fire-maker's tries for the character; a timed work's end with steps to come costs the character a tenth (ans_plan).
   **Step 6, the step: done** (one13, built/2026-11-30-one13.md). One step for every actor, each rule written once by who:
-  an actor's step, its dash's squares and its backing away all wbody.c's den_step (step_ok between, step_cost's time, the
+  an actor's step and its backing away both wbody.c's den_step (step_ok, step_cost's time, the
   hazards: hz.s's den_hz the cheap test), the character's walk dq0w.c's. Traps: one noticing rule (wtrap.c's step, every
   actor's: the square ahead, as the foot comes down; the step's own time; the noticer learns of it, the character its
   TS_HIDDEN, an actor its faction; one known to it not stepped on; the referee's passing glance and pace for every actor,
@@ -186,15 +186,17 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   **Next: step 7, harm and death once** (one-path.md 4.2): harm (who, ...) and died (who); gas and dart effects alike for
   every body (one-path.md 5's divergence 3: the gas's prone, the dart's poison); the roof's fall on every actor; an actor
   drowned told as a death. Guard: dq0trapheart, dq0pitstep, and the fight.js suite.
-- **H1. The hands invariant in a fight: a bug, before step 6** (one11's section 9, item 1). dq0shield at -R 0: a
-  bandit comes to hold three things (a sword and two bucklers) after a fight. It's older than step 5; step 5's timing
-  exposed it, and dq0shield and dq0wornden were re-aimed to -R 1 till it's fixed. The paths one11 saw: a bandit with a
-  blade in each hand readies its slung buckler (wlimbs.c's den_draws tests only that the other hand holds no light); a
-  fellow hands a disarmed one a shield as "arms" (wthings.c's choose, PN_ARMS); a weapon taken up again with both hands
-  full (den_took, the referee's O_REARM); and a fourth not found (at -R 0, line 20: its sword let fall, a falchion handed
-  it, its sword taken up again). one11's fixes (2352ed6f, 8cd054fc, reverted) broke dq0denerrands (a handing told
-  twice) and dq0well. One rule for every actor (B5, P2): no body holds more than its hands. Then dq0shield and dq0wornden
-  back to -R 0, with a check that fails without the fix.
+- **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
+  actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
+  both) and den_free (part den_free: a hand freed by kind, what's in that hand put home, else slung; a lit light and a
+  drawn weapon or shield in a fight kept; refused at no time, its plan first). The take rule's carry and the receiver's, part handle's hold,
+  doff and handing, the giver's getting a spare out, den_draws (weapon, shield, launcher), den_took and den_reach (the
+  referee asked RS_REARM only with a hand to be had), wtake.c's got and the lights pass there; den_hands is gone. PN_ARMS
+  a weapon to strike with (no shield, no bow); a handing tells the receiver's things (its agear: dq0denerrands' twice-told
+  handing was a fellow armed still seen unarmed). dq0shield back at -R 0, its own check the hands at every line (fails at
+  f5ee2e98, line 22); dq0wornden stays -R 1 (at -R 0 the bandit fells the character before the examine, at the base too).
+  Left (the things' step): the character's TWO counts a thing of 20 bulk or more two-handed (a spear, a bastard sword), an
+  actor's the catalogue's K_TWO alone: an asymmetry, left as it would change every spear-and-shield denizen's fight.
 - **Ti4: closed** (one1): at the turns pace a turn of the character's long task is held while something told is
   quiet less than a quarter second or a line's keys come (dq0w.c's turn_held), so a line typed during a long task is
   taken at the turn after what it was typed at, whatever the CPU's timing. dq0locktask holds it (dq0antidote's game,
