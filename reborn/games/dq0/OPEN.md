@@ -172,6 +172,15 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   **Next: step 6, the step** (one-path.md 4.2): step (who, head) for every actor (hazards on the dash, rubble, water
   time from the world, dark stumbling for denizens without darkvision). Guard: dq0traces, dq0pitstep, dq0trapknow,
   dq0trapheart, dq0swim, dq0streamswim, dq0flightact, dq0flightfoe.
+- **H1. The hands invariant in a fight: a bug, before step 6** (one11's section 9, item 1). dq0shield at -R 0: a
+  bandit comes to hold three things (a sword and two bucklers) after a fight. It's older than step 5; step 5's timing
+  exposed it, and dq0shield and dq0wornden were re-aimed to -R 1 till it's fixed. The paths one11 saw: a bandit with a
+  blade in each hand readies its slung buckler (wlimbs.c's den_draws tests only that the other hand holds no light); a
+  fellow hands a disarmed one a shield as "arms" (wthings.c's choose, PN_ARMS); a weapon taken up again with both hands
+  full (den_took, the referee's O_REARM); and a fourth not found (at -R 0, line 20: its sword let fall, a falchion handed
+  it, its sword taken up again). one11's fixes (2352ed6f, 8cd054fc, reverted) broke dq0denerrands (a handing told
+  twice) and dq0well. One rule for every actor (B5, P2): no body holds more than its hands. Then dq0shield and dq0wornden
+  back to -R 0, with a check that fails without the fix.
 - **Ti4: closed** (one1): at the turns pace a turn of the character's long task is held while something told is
   quiet less than a quarter second or a line's keys come (dq0w.c's turn_held), so a line typed during a long task is
   taken at the turn after what it was typed at, whatever the CPU's timing. dq0locktask holds it (dq0antidote's game,
