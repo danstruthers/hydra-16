@@ -81,6 +81,6 @@ A near miss that's been discussed is worth ten rules on the wall.
 
 * **Hurry.** Almost every burn, bridge and backwards capacitor happens in the last ten minutes of a session. Stop
   soldering fifteen minutes before the end, every time, and use the time for inspection and the build log.
-* **Pride.** A student who has made a mistake will sometimes hide it. Make finding faults the thing you celebrate.
+* **Pride.** A student who makes a mistake may hide it. Celebrate finding faults.
   The Companion's inspection pages ask "what did the inspection find? (Everybody finds something.)" Mean it.
 * **One expert.** In every group, one student soon does all the soldering. Rotate the iron on a timer.
