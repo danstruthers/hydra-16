@@ -882,7 +882,7 @@ module.exports = {
       // words, one5's, 2026-11-27: dq0answer's "played put the whetstone in the sack" 111%, a rat's squeak told before the
       // line was taken; dq0letcmd's "inventory, played" a squeak told as it was typed, the Enter in its words)
       name: 'dq0soundkept', meaning: true, near: ['senses', 'time'], what: "Dingus Quest Zero's sound heard as a line is typed (one5's, 2026-11-27: a sound told as it came, its part copied in and its words made, some 184,000 cycles, under a line's keys and its Enter: dq0answer's \"played put the whetstone in the sack\" 797,427, 111%): dq0heard's dark (seed 5, down the ladder, the torch put out, the giant rats heard about), at the normal and the menacing paces and as played, each inventory's first key held after its prompt till the world tells a rat's loud step unseen on the character's stratum (the den ring's E_DEN, the shared writes), then typed: a sound heard as the line's on the line or its answer's to come is kept (main.c's snd_kept) and told after the answer's first words (You carry ... then You hear ...), never before them nor in the line's echo; every one kept told, none lost; each first letter within the user's 720,000 cycles.  At the turns pace nothing is kept (the sounds told before the prompt, as ever)",
-      init: 't_rc', cycles: 1800e6,
+      init: 't_rc', cycles: 2100e6,      // (1800e6 till one11: its played game's last lines at 1,741M then, past 1,800M since)
       machine: { input: dq0Typed(dq0Game({ lines: ['dq0 -p t -s 5 -c /ram/c.hm -T', ...SOUNDKEPT_T, 'quit',
         ...['dq0 -p n -s 5 -c /ram/c.hm -T', 'dq0 -p m -s 5 -c /ram/c.hm -T', DQ0_PLAYED + 'dq0 -p n -s 5 -c /ram/c.hm -T'].flatMap(g => [g, ...SOUNDKEPT, 'quit']),
         'echo $status'] })) },

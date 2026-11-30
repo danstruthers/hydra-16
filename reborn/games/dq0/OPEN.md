@@ -159,9 +159,19 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   put keeps the refusal (its holder's way kept open). dq0parthing's hold/shut and don/shut cells. dq0pcfelled's "wait 1
   minute, played" (98% at lag 0 as built) traced: a round of the fight in the window, piece for piece dq0fightcmd's
   "wait" (RT1's stage 3), not won back (built/2026-11-29-one10.md, section 1).
-  **Next: step 5, lights** (one-path.md 4.2): one light verb, the kindle and douse rows read by both, the 3-step
-  special gone; the character's light time. Guard: dq0light, dq0relight, dq0newlight, dq0nolight, dq0lightden,
-  dq0litclimb, dq0torchwords, dq0answer, and a new dq0lightact.
+  **Step 5, lights: done** (one11, built/2026-11-30-one11.md). One light verb, each rule written once by who: the
+  kindle, douse, fill and dip rows every actor's (the literals and dq0w.c's I_LIGHT 3 steps gone; a light lit from a
+  flame one kindle's time); a fire-maker's tries till one catches, an actor's its long task (dtask DT_LIGHT); the flame
+  (wlink.c's lt_flame) and a try (lt_try) every actor's; the fire-maker got out by the one handler's hold, held as it
+  lights, put back (B5); a light in a closed container got out by its way (Ac5); where an actor lights its mind's
+  (dq0d.c's lit_want, the senses asked: DS_LIT), the world's unlit_at refusal gone; s_fill's rule every actor's
+  (s_den_fill, DT_FILL; no mind fills yet, T5). dq0lightact; dq0parlight's flame, shut and fill cells; parityknown.txt's
+  two kindle entries gone. Left (the engineer's): an actor's reach of a sequence (a light and its tinderbox out of the
+  same pack: the character's steps keep the pack off the sequence through, an actor's lump pays each); -J's lump makes
+  no fire-maker's tries for the character; a timed work's end with steps to come costs the character a tenth (ans_plan).
+  **Next: step 6, the step** (one-path.md 4.2): step (who, head) for every actor (hazards on the dash, rubble, water
+  time from the world, dark stumbling for denizens without darkvision). Guard: dq0traces, dq0pitstep, dq0trapknow,
+  dq0trapheart, dq0swim, dq0streamswim, dq0flightact, dq0flightfoe.
 - **Ti4: closed** (one1): at the turns pace a turn of the character's long task is held while something told is
   quiet less than a quarter second or a line's keys come (dq0w.c's turn_held), so a line typed during a long task is
   taken at the turn after what it was typed at, whatever the CPU's timing. dq0locktask holds it (dq0antidote's game,
