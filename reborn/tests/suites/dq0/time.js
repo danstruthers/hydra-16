@@ -812,7 +812,9 @@ module.exports = {
         if (!back || !left || back.skew !== left.skew || back.unc !== left.unc) f.push('the belief not carried on: ' + JSON.stringify([left, back]));
         const kt = after('sleep 2 hours');
         if (!kt || kt.tsense !== 1 || kt.unc !== 0 || kt.skew !== 0) f.push('absolute timesense not kept through a sleep: ' + JSON.stringify(kt));
-        if (!/time It's ten in the morning\.[^]*time It's ten in the morning\./.test(s)) f.push('the timesense character\'s time not told plainly: ' + times.join(' | '));
+        if (times[times.length - 1] !== "It's ten in the morning.") f.push('the timesense character\'s time not told plainly: ' + times.join(' | '));   // (Its game's
+                                                // "time", the last: one13b's; it was two plain "ten in the morning"s, the first game's two
+                                                // hours awake by its hours' test's dice, though they're meant doubted, as the check above has it)
         return f;
       },
       sdcard: true
