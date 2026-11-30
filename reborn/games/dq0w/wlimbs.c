@@ -842,7 +842,7 @@ unsigned char __fastcall__ s_den_draws (unsigned char want)
 {
     static unsigned i, best, top;
     static struct item* p;
-    static unsigned char k, w, nh;
+    static unsigned char k, w;
 
     w = want;
     if ((bd.arm && (bd.dropped & DR_OWN)) || !kit_next (0)) {    /* (Its own let fall: it takes that up again, its turn: RS_REARM) */
@@ -873,10 +873,9 @@ unsigned char __fastcall__ s_den_draws (unsigned char want)
         if (dk.flags & K_TWO) {
             return 0;
         }
-        for (nh = best = 0, i = 0; (i = kit_next (i)) != 0; ) {
+        for (best = 0, i = 0; (i = kit_next (i)) != 0; ) {
             k = ip->flags;
             dkind (ip->kind);
-            nh += (k & I_HELD) != 0;
             if (dk.craft == AP_WEAPON && (dk.flags & (K_WEAR | K_TWO)) == K_WEAR) {
                 if (k & I_HELD) {
                     return 0;                   /* (In hand already) */
@@ -888,9 +887,8 @@ unsigned char __fastcall__ s_den_draws (unsigned char want)
                 return 0;                       /* (Its other hand holds something: a light) */
             }
         }
-        if (!best || nh >= 2) {
-            return 0;                           /* (Or both its hands hold something, a weapon in each: a hand holds one
-                                                **   thing, B5; one11's, dq0shield's bandit held two blades and a buckler) */
+        if (!best) {
+            return 0;
         }
         p = item_at (best);
         p->flags = (p->flags & ~I_WORN) | I_HELD;
@@ -952,17 +950,10 @@ take:
 
 /* Its weapon taken up again (its turn: the referee's O_REARM): gone from the floor (its record free; its own, in its
 ** hand again, the referee told), told (WB_PICKS, its kind), the world to look about again */
-unsigned char __fastcall__ den_hands (unsigned did);    /* (Part den_acts's: wthings.c) */
 void s_den_took (void)
 {
     unsigned char k = bd.arm, own = bd.dropped >> 8 & DR_OWN >> 8;
 
-    if (own && den_hands (bd.did) >= (bd.body == BD_TWO ? 2 : 1)) {
-        bd.arm = 0;                             /* (Its hands full: a hand holds one thing, B5; its weapon left where it
-        bd.dropped = 0;                         **   lies, anyone's, its mind's to take up as any thing: one11's,
-        hub_map (0);                            **   dq0shield's bandit took up its falchion holding a sword and a
-        return;                                 **   buckler) */
-    }
     if (own) {
         filed (bd.dropped & ~DR_OWN, 1);
     } else {
