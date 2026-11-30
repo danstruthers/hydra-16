@@ -178,7 +178,11 @@ unsigned char __fastcall__ s_den_step (unsigned char d)
     }
     o = (unsigned char) apart (bd.x - bpx, bd.y - bpy);
     btime = bstep = bfl = 0;
-    if (!(stc & ST_COARSE)) {                   /* (Its time: its step, uphill and steeply down more, on steps more, a
+    if (stc & ST_DASH) {                        /* (A dash's landing, from the character's square: its two squares at a
+                                                **   jog, a moment's; its hazards the step's, rubble's and water's too) */
+        bstep = (btime = bd.step) >> 1;
+        bfl = BF_WET | BF_HURRY;
+    } else if (!(stc & ST_COARSE)) {            /* (Its time: its step, uphill and steeply down more, on steps more, a
                                                 **   diagonal seven feet: the character's own, step_cost's, one body rule,
                                                 **   2026-11-17) */
         z = elev_at (bd.sn, bd.x, bd.y);
@@ -235,6 +239,7 @@ void s_den_intents (void)
 {
     static struct msg m;
     static unsigned char t, was, d, any, hd;
+    static unsigned ox, oy;
 
     for (any = 0, hub_map (0); (t = HUB->di_tail) != HUB->di_head; hub_map (0), HUB->di_tail = (t + 1) % DI_SIZE) {
         if (den_held ()) {
@@ -316,29 +321,26 @@ void s_den_intents (void)
                                                 **   foot comes down, oil, rubble, water; or one told where it stands, a
                                                 **   snore, a shout: not got up for, 2026-11-02) */
             if (I_GOTO_X (m) != bd.x || I_GOTO_Y (m) != bd.y) {
-                if ((((bd.move & 4) | bd.pos) && den_legs ()) || taken (I_GOTO_X (m), I_GOTO_Y (m))) {
-                    bd.ready += 10;
-                    break;
-                }
                 hd = bearing ((int) (I_GOTO_X (m) - bd.x), (int) (I_GOTO_Y (m) - bd.y));
-                sx = bd.x;                      /* (Its foot coming down on the landing, from the square before it) */
-                sy = bd.y;
+                ox = bd.x;                      /* (The world judges the landing, not the mind (one-path.md 3.1's 7,
+                                                **   one13b's): the square past the character's, two from where it
+                                                **   stands, its way on through it; the one step's from the character's
+                                                **   square onto it, its legs, no one there, a square its body can step
+                                                **   on, its hazards) */
+                oy = bd.y;
                 bd.x = I_GOTO_X (m) - head_x[hd];
                 bd.y = I_GOTO_Y (m) - head_y[hd];
-                btime = bd.step;
-                bstep = btime >> 1;
-                bfl = BF_WET | BF_HURRY;
-                d = den_hz (hd);
-                bd.x = sx;
-                bd.y = sy;
-                if (d) {
-                    break;                      /* (A trap there noticed or known, back where it was; or set off) */
+                stc = ST_DASH;
+                d = bd.x == bpx && bd.y == bpy ? s_den_step (hd) : 0;
+                if (d < 2 && bd.state) {
+                    bd.x = ox;                  /* (Refused, a moment's; or a trap there noticed or known: back where
+                                                **   it was) */
+                    bd.y = oy;
+                    if (!d) {
+                        bd.ready += 10;
+                    }
                 }
-                den_trod (hd);
-                bd.x = I_GOTO_X (m);
-                bd.y = I_GOTO_Y (m);
-                bd.ready += btime;
-                if (den_wet ()) {
+                if (d < 2) {
                     break;
                 }
             }

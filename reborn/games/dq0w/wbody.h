@@ -268,6 +268,7 @@ extern unsigned char bfl;                       /*   BF_*: its square ahead dark
 #define BF_WET          4                       /* (Rubble there, or water in its chunk: hz.s's, part water's wade) */
 #define ST_COARSE       0x01                    /* (den_step's stc: no time, a coarse move's, a backing away's; */
 #define ST_FEELS        0x02                    /*   no darkvision; */
+#define ST_DASH         0x04                    /*   a dash's landing, from the character's square (I_GOTO); */
 #define ST_TELL         0x08                    /*   told as it's on, DE_MOVED 1, a backing away's) */
 extern unsigned char stc;
 unsigned char __fastcall__ den_step (unsigned char d);   /* (Part den_bodies) Body bd's step its way d, the one step's: 0
