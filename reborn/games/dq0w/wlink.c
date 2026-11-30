@@ -178,8 +178,8 @@ static unsigned char __fastcall__ hand_for (unsigned n, unsigned keep)
         limb_news (WB_STOWS | (unsigned) k << 8, bk + 1);   /* ("The bandit puts away its buckler.": seen) */
         i = 0;                                  /* (Again from the first: the next in that hand, a two-hander's both) */
     }
-    hub_map (0);
-    return 1;
+    return den_hands (bd.did) < (bd.body == BD_TWO ? 2 : 1);   /* (And a hand free at all: a hand holds one thing,
+                                                **   whatever its kind's hand) */
 }
 
 /* Body bd's light to light: its own, not lit nor spent, the one in a hand first (the character's light's); lh its way
@@ -276,11 +276,12 @@ void __fastcall__ s_den_light (const struct msg* m)
             return;
         }
         h = HUB->dtask[bk].at;
-    } else if (!den_means (AC_KINDLE)) {
-        return;                                 /* (No hands for it: B8) */
+        HUB->dtask[bk].verb = 0;
+    } else if (HUB->dtask[bk].verb || !den_means (AC_KINDLE)) {
+        return;                                 /* (At another long task (its mind posts none then); no hands for it:
+                                                **   B8) */
     }
     hub_map (0);
-    HUB->dtask[bk].verb = 0;
     bd.ready = HUB->now;
     n = den_lamp ();
     w = lh;                                     /* (Its way: lh the part's, gone as another's copied in) */

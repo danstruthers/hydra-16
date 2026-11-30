@@ -2255,10 +2255,11 @@ static unsigned char __fastcall__ decide (unsigned char k)
     } else if (!pcrest && (K.flags & K_LAIR ? !random (4) : random (3))) {
         d = step_for (k, rng, S_ANY);
     }                                           /* (The character resting: no idle wandering in its sight) */
-    if (d != 0xFA && d != 0xFC && d != 0xFD && lit_want (k, al)) {
+    if ((d < 8 || d == 0xFB || d >= 0xFE) && lit_want (k, al)) {
         d = 0xF8;                               /* (A light of its own lit where it finds it dark: its deed (part
                                                 **   senses's), its tries the world's long task, nothing else meant
-                                                **   meanwhile (a step would break it off); not in a fight) */
+                                                **   meanwhile (a step would break it off); not in a fight, nor with
+                                                **   another deed posted already: a door's, a dig's) */
         wt = 0;
     } else {
     if ((signed char) (NOW_T - md.aloot[k]) >= 0 && (w = take_way (d == 0xFF ? k | 0x80 : k)) != 0xFF) {

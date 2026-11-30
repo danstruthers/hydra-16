@@ -465,9 +465,9 @@ module.exports = {
     },
     {
       name: 'dq0dig', meaning: true, what: 'Dingus Quest Zero digging (the referee\'s: the tools equipped, P_DIG by what\'s dug, Mining tests a spell at a time, HarnMaster\'s; the maker\'s materials: a room\'s floor, then the stratum\'s rock), by the world\'s events: a skilled miner (Mining 95, hmchar\'s file) with a pick (dq0 -k pick -T: the tool the referee takes) digs a shaft down from a room by its stairway, spell by spell, by a lantern\'s light (slice 4.1; the scene set, slice 4.10\'s, as the shaft\'s rock now differs by the referee\'s pace: its oil two hours\' as it\'s first lit, dq0Poke\'s, the shaft longer under either referee, and twelve hours\' as it\'s lit again, the shaft through by it; the light gone, in the dark, the dig stopped, the lantern filled and lit again, and dug on from where it was left), through to the stratum below (tiring as it goes, strenuous work: two fatigue levels a spell, the referee\'s, its Mining tests the harder for them, so more spells), and climbs down it (grown round it then); the giant rats by the stairway living through every spell of it (the turns pace: hours of it, the denizens kept up a slice at a time); a shovel digs seed 1\'s hard-packed earth floor (untested: the tool\'s rate, a foot and a half a spell) till the rock under it stops it (the user: the floor, then the rock); a sword won\'t dig seed 5\'s flagged floor at all (only a pick lifts flags); bare hands (the dagger in the kit, a knife that would dig it, put down first) make no progress in seed 1\'s hard-packed earth (the user\'s, 2026-10-20: hands only in soft soil) (dq0earth\'s and dq0tools\' digs, these together)',
-      init: 't_rc', cycles: 4900e6,                // (3600e6 till slice 4.10; 2026-10-31 3415M under HarnMaster's referee, 2721M the null's)
+      init: 't_rc', cycles: 5600e6,                // (3600e6 till slice 4.10; 2026-10-31 3415M under HarnMaster's referee, 2721M the null's; one11's -R 1, 4950M: a light lit from a flame the kindle row's time, the dice moved, the climb fell at -R 0)
       machine: { input: dq0Typed(dq0Game({ lines: ['cp /ram/c.hm /ram/m.hm', 'echo ml min 95 >> /ram/m.hm', 'echo ml cli 95 >> /ram/m.hm',
-        'dq0 -p t -s 3 -c /ram/m.hm -k pick,lantern -T', 'light the lantern', 'dig down', 'fill the lantern', 'light the lantern', 'dig down', 'd', 'quit', 'dq0 -p t -s 1 -c /ram/c.hm -k shovel -T', 'dig down', 'quit',
+        'dq0 -p t -s 3 -c /ram/m.hm -k pick,lantern -T -R 1', 'light the lantern', 'dig down', 'fill the lantern', 'light the lantern', 'dig down', 'd', 'quit', 'dq0 -p t -s 1 -c /ram/c.hm -k shovel -T', 'dig down', 'quit',
         'dq0 -p t -s 5 -c /ram/c.hm -k sword -T', 'dig down', 'quit', 'dq0 -p t -s 1 -c /ram/c.hm -T', 'drop the dagger', 'dig down', 'quit', 'echo $status'] })) },
       start(m) {                                  // (The scene set, slice 4.10's: its lantern's oil two hours' as it's first lit,
         dq0Scene(m, [{ g: 1, line: 'light the lantern', n: 1, fuel: { lantern: 120 } },   //   the light out in the dig's
@@ -511,7 +511,7 @@ module.exports = {
       // (A "stop" typed as the dig goes, after a wait: \u0100's 2M cycles each, a few spells of the shaft's, the stratum
       // below grown first; the wall's as its first spell is told, dq0OnWords: its time moved with the code's layout under
       // RULES=null, 2026-10-30, the stop typed before it)
-      machine: { input: ['bind -a /sd/0/games /bin', 'hmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm', 'dq0 -p t -s 3 -c /ram/c.hm -k pick,lantern -T -d /ram/dug',
+      machine: { input: ['bind -a /sd/0/games /bin', 'hmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm', 'dq0 -p t -s 3 -c /ram/c.hm -k pick,lantern -T -d /ram/dug -R 1',
         'light the lantern', 'dig south', 'dig south', 'dig down', '!' + '\u0100'.repeat(30) + 'stop', 'quit',
         'dq0 -d /ram/dug', 'dig down', '!' + '\u0100'.repeat(15) + 'stop', 'quit', 'echo $status']
         .map(l => (l[0] === '!' ? l.slice(1) : '\u0101' + l) + '\r').join('') },

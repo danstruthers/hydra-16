@@ -6272,7 +6272,14 @@ void __fastcall__ s_den_fill (unsigned char e)
     }
     hub_map (0);
     h = HUB->dtask[bk].at;
-    HUB->dtask[bk].verb = 0;
+    if (e) {
+        if (HUB->dtask[bk].verb != DT_FILL) {
+            return;
+        }
+        HUB->dtask[bk].verb = 0;
+    } else if (HUB->dtask[bk].verb) {
+        return;                                 /* (At another long task) */
+    }
     if (!c) {
         return;                                 /* (Nothing to fill, or nothing to fill it with: refused, no time) */
     }
