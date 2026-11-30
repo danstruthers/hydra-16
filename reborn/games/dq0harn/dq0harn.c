@@ -912,12 +912,17 @@ void __fastcall__ s_quiet_test (struct req* r)
 {
     if (r->other == RS_ASKER) {
         RS_TEST_GRADE (*r) = side (r->actor, RS_TEST_PURPOSE (*r), RS_TEST_STEPS (*r));
-        return;
+    } else {
+        QUIET_IN
+        RS_TEST_GRADE (*r) = side (r->actor, RS_TEST_PURPOSE (*r), RS_TEST_STEPS (*r));  /* (The character's, or a creature's by its
+                                                **   sheet: a tunneller's dig too, slice 4.11's) */
+        QUIET_OUT
     }
-    QUIET_IN
-    RS_TEST_GRADE (*r) = side (r->actor, RS_TEST_PURPOSE (*r), RS_TEST_STEPS (*r));  /* (The character's, or a creature's by its sheet: a tunneller's
-                                                **   dig too, slice 4.11's) */
-    QUIET_OUT
+    if (r->actor && RS_TEST_PURPOSE (*r) == P_SWIM) {
+        RS_TEST_SQUARES (*r) = ((struct req*) rq)->w1;  /* (A creature's swim: its squares and its breath, fight.c's tested,
+                                                **   one13b's: the world's water rule's, as the character's) */
+        RS_TEST_BREATH (*r) = ((struct req*) rq)->w2;
+    }
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)
