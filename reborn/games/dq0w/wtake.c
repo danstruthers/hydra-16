@@ -43,7 +43,8 @@ unsigned char __fastcall__ den_things (const struct msg* m);   /* (Part den_erra
 unsigned __fastcall__ den_room (unsigned n, unsigned did);   /* (Part den_acts's: room on actor did, its hands full: its purse, its pack) */
 unsigned char __fastcall__ den_means (unsigned char ac);   /* (Part den_acts's: body bd's means for act row ac, B8) */
 unsigned char __fastcall__ s_takes (unsigned n, const struct actor* a);
-unsigned char __fastcall__ s_den_grip (unsigned n, const struct actor* a);   /* (Part den_acts's: wthings.c, the one hands rule) */
+unsigned char __fastcall__ s_den_grip (unsigned n, const struct actor* a);   /* (Part den_acts's: wthings.c, the hands
+                                                **   rule) */
 unsigned char __fastcall__ den_got (unsigned i, unsigned char tell);
 unsigned __fastcall__ den_tt (unsigned i);      /* (Part den_acts's: a taking's time) */   /* (Part den_acts's: a thing taken, its time, carried, told) */
 unsigned char __fastcall__ icomp (unsigned i);  /* (things.c's: thing i's compartment in what holds it, crow its row) */
@@ -161,7 +162,8 @@ static void __fastcall__ rest (const struct msg* m)
 ** the character hasn't found none of its, a closed one not: IR_NOT_HERE, one it can't get to; the user's, 2026-11-17);
 ** else IR_OK.  The square it lies on in tk_x, tk_y */
 unsigned tk_x, tk_y;
-#pragma code-name (push, "SW_sconces_CODE")      /* (Part sconces's, as the packer had it: part take_rule's room, one12's) */
+#pragma code-name (push, "SW_sconces_CODE")      /* (Part sconces's, as the packer had it: part take_rule's room,
+                                                **   one12's) */
 #pragma rodata-name (push, "SW_sconces_RODATA")
 unsigned char __fastcall__ s_take_rule (unsigned n)
 {

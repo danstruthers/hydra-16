@@ -914,7 +914,8 @@ take:
         hub_map (0);
         return 0;                               /* (None; or no hand to be had for it: nothing done) */
     }
-    p = item_at (b);                            /* (The part's own data its image's again, den_free's part come and gone) */
+    p = item_at (b);                            /* (The part's own data its image's again, den_free's part come and
+                                                **   gone: b and r the C stack's) */
     k = p->kind;
     if (p->where == IW_ITEM) {
         filed (b, 1);

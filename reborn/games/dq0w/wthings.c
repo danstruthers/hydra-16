@@ -105,8 +105,39 @@ static unsigned char __fastcall__ hands_free (unsigned n, const struct actor* a)
 /* Whether actor a has the hands thing n wants free as its hands are (nothing done) */
 unsigned char __fastcall__ s_den_grip (unsigned n, const struct actor* a)
 {
-    return !((int) hands_free (n, a) < (int) wants (item_at (n)->kind, a));   /* (< alone: the runtime's lt, in the main RAM's
-                                                **   already, not ge's and uge's too) */
+    return !((int) hands_free (n, a) < (int) wants (item_at (n)->kind, a));   /* (< alone, signed: the runtime's
+                                                **   lt, in the main RAM's already; not ge's, uge's nor ult's too) */
+}
+
+/* ---- Part den_free's (one12's: part den_acts's room, and its copy's time on every carry and take): the hands made
+** free, called only where a hand's to be had (a weapon drawn or taken up, a shield readied, a spare got out to hand,
+** a light lit); its own copies of wants and hands_free, the grip and the home through their stubs */
+#pragma code-name (push, "SW_den_free_CODE")
+#pragma rodata-name (push, "SW_den_free_RODATA")
+unsigned char __fastcall__ den_grip (unsigned n, const struct actor* a);
+unsigned __fastcall__ den_home (unsigned n, unsigned char cr);
+
+static unsigned char __fastcall__ wants_f (unsigned char k)
+{
+    hub_map (KIND_BANK);
+    k = (CATALOGUE[k].flags & K_TWO) && bd.body == BD_TWO ? 2 : 1;
+    hub_map (0);
+    return k;
+}
+
+static unsigned char __fastcall__ free_f (unsigned n)
+{
+    unsigned i = 0;
+    unsigned char k, u = 0;
+
+    while (bd.did && (i = items (i, IN_DEN, 0)) != 0) {
+        if ((ip->owner | ip->hide << 8) == bd.did && (ip->flags & I_HELD) && i != n) {
+            u += wants_f (ip->kind);
+        }
+    }
+    hub_map (0);
+    k = bd.body == BD_TWO ? 2 : 1;
+    return u < k ? k - u : 0;
 }
 
 /* The hands a thing of kind k is held in (an actor's things' rule, wlimbs.c's hand): two-handed both, a shield or a
@@ -123,10 +154,10 @@ static unsigned char __fastcall__ hands_of (unsigned char k)
 /* The hands thing n wants made free on body bd (B5, the character's rule, things.c's s_room, every actor's: "a hand
 ** freed by kind", one11's for a light, now every getting into a hand's): what's held in the hand it suits put by, but
 ** keep, a light lit, and a drawn weapon or a shield in a fight (engaged: one hostile to it beside it, the character or
-** its foe; 2341), kept: in its home (a sheath, a carrier of its family, the purse, its pack: s_den_home's; by the one
+** its foe; 2341), kept: in its home (a sheath, a carrier of its family, the purse, its pack: den_home's; by the one
 ** handler, its reach and the put row), else hung on it or slung (worn: a shield, a two-hander, a light; a weapon put up
-** for other arms, a spear as a bow's taken, 2026-10-30's; the character's sling's 50 tenths, 20 another's), told (WB_STOWS); one with nowhere to
-** go kept.  Then its hands free, 1; else 0, and
+** for other arms, a spear as a bow's taken, 2026-10-30's; the character's sling's 50 tenths, 20 another's), told
+** (WB_STOWS); one with nowhere to go kept; no more put by than its hands want.  Then its hands free, 1; else 0, and
 ** nothing done (Ti1: refused at no time, its plan first).  keep | GR_PLAN: nothing done, whether they would be */
 unsigned char __fastcall__ s_den_free (unsigned n, unsigned keep)
 {
@@ -134,7 +165,7 @@ unsigned char __fastcall__ s_den_free (unsigned n, unsigned keep)
     unsigned i, c;
     unsigned char k, f, w, nw, eng, h, fr = 0, pl = (keep & GR_PLAN) != 0;
 
-    if (s_den_grip (n, &bd)) {
+    if (den_grip (n, &bd)) {
         return 1;
     }
     if (!pl && !s_den_free (n, keep | GR_PLAN)) {
@@ -142,7 +173,8 @@ unsigned char __fastcall__ s_den_free (unsigned n, unsigned keep)
     }
     keep &= ~GR_PLAN;
     h = hands_of (k = item_at (n)->kind);
-    nw = CATALOGUE[k].craft == AP_WEAPON;      /* (Arms taken up for others: a weapon held may be hung on it, 2026-10-30's) */
+    nw = CATALOGUE[k].craft == AP_WEAPON;      /* (Arms taken up for others: a weapon held may be hung on it,
+                                                **   2026-10-30's) */
     hub_map (0);
     eng = bd.sn == HUB->pc_stratum && (unsigned) (bd.x - HUB->pc_x + 1) <= 2 && (unsigned) (bd.y - HUB->pc_y + 1) <= 2 &&
         bd.attitude == AT_HOSTILE;
@@ -160,11 +192,11 @@ unsigned char __fastcall__ s_den_free (unsigned n, unsigned keep)
         }
         f = CATALOGUE[k].flags;
         w = nw && CATALOGUE[k].craft == AP_WEAPON;
-        if (!(c = s_den_home (i, 0)) && !w && !(f & (K_WEAR | K_TWO | K_LIGHT))) {
+        if (!(c = den_home (i, 0)) && !w && !(f & (K_WEAR | K_TWO | K_LIGHT))) {
             continue;                           /* (Nowhere to go: kept) */
         }
         if (pl) {
-            fr += wants (k, &bd);               /* (Its hands, were it put by) */
+            fr += wants_f (k);               /* (Its hands, were it put by) */
             continue;
         }
         if (c) {
@@ -179,13 +211,16 @@ unsigned char __fastcall__ s_den_free (unsigned n, unsigned keep)
             bd.ready += f & K_WEAR ? 50 : 20;   /* (Slung, hung on it: the character's) */
         }
         limb_news (WB_STOWS | (unsigned) k << 8, bk + 1);   /* ("The bandit puts away its buckler.": seen) */
-        if (s_den_grip (n, &bd)) {
+        if (den_grip (n, &bd)) {
             break;                              /* (Enough: no more put by than its hands want, one12's) */
         }
         i = 0;                                  /* (Again from the first: the next in that hand, a two-hander's both) */
     }
-    return pl ? !((int) hands_free (n, &bd) + fr < (int) wants (item_at (n)->kind, &bd)) : s_den_grip (n, &bd);
+    return pl ? !((int) free_f (n) + fr < (int) wants_f (item_at (n)->kind)) : den_grip (n, &bd);
 }
+
+#pragma rodata-name (pop)
+#pragma code-name (pop)
 
 /* Thing n held by actor a (a copy, or bd: filed at its lair's home, as its things are) */
 void __fastcall__ s_den_hold (unsigned n, const struct actor* a, unsigned char f)
@@ -447,7 +482,8 @@ static unsigned char __fastcall__ reachable (unsigned c)
 ** row; never to itself (the code review's finding 4, 2026-11-24: its own hands' thing "handed" to them).  Handed, the
 ** receiver's things told the referee and its mind (its agear: den_equip as that body, the giver's put by and taken up
 ** again; one12's: a fellow armed went on looking unarmed to the giver's mind, which handed it another, and the
-** receiver, its hands full, handed one back: "The bandit hands their dagger to the bandit." told twice in dq0denerrands) */
+** receiver, its hands full, handed one back: "The bandit hands their dagger to the bandit." told twice in
+** dq0denerrands) */
 static unsigned char __fastcall__ hand (unsigned n, unsigned char a)
 {
     struct actor q;
