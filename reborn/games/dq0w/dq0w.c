@@ -7059,7 +7059,7 @@ unsigned ans_t, ans_w2;
 ** spent as the reply's gone, the character busy with it, its E_READY to come (the one-path plan's step 1, 2026-11-26:
 ** the UI's I_WAIT and I_LIGHT after it once, hthings.c's s_after, the same intents now the world's own, taken as the
 ** UI's were).  The light rule (s_after's): lit, put out, or its light changed (it carried was), I_LIGHT, its look in
-** the new light, its time the handling's (a light lit, the lighting's: 0); else a quiet wait.  ANS_SEE: looked about
+** the new light, its time the handling's (a light lit, its own: the kindle row's, every actor's); else a quiet wait.  ANS_SEE: looked about
 ** first (a thing taken up as the walk's done, act_next's 1 once) */
 void s_ans_go (void)
 {
@@ -7080,7 +7080,8 @@ void s_ans_go (void)
     } else if (op == IO_LIGHT || op == IO_DOUSE || HUB->pc_light != ans_was) {
         m.kind = I_LIGHT;
         m.a = op == IO_LIGHT || HUB->pc_light > ans_was;
-        m.w1 = op == IO_LIGHT ? 0 : ans_t ? ans_t : 1;
+        m.w1 = ans_t || op == IO_LIGHT ? ans_t : 1;   /* (A light lit, its handling's: the kindle row's from a flame, its
+                                                **   tries spent as they went; 3 steps more before, one11's) */
         m.w2 = 0;
     }
     was_busy = tin = 1;                         /* (As an intent the UI sent: its E_READY as it's free, its own task) */
@@ -7399,7 +7400,7 @@ void __fastcall__ s_intent_more (struct msg* m)
         break;
     case I_LIGHT:
         burn_ask = 1;                           /* (Its light's minutes left, the hub's, at once: part burning's) */
-        spend (0, I_LIGHT_TENTHS (*m) ? I_LIGHT_TENTHS (*m) : 3 * stept);
+        spend (0, I_LIGHT_TENTHS (*m));        /* (Its handling's time, the rows', every actor's: one11's) */
         see (0);
         view (I_LIGHT_LIT (*m) ? V_LIT : V_DARK);
         break;

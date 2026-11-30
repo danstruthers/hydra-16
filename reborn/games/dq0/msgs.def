@@ -59,7 +59,7 @@ I_GO            a head:0-2@H_N; w1 x; w2 y              # (The door or the mouth
 I_CLIMB         a way                                   # (DIR_UP, DIR_DOWN | I_JUMP, I_WELL)
 I_CLIMB:den     < I_DEN; w1 x; w2 y; x[2] sn            # (Come along with the character: beside it, its stratum)
 I_TURN          a head:0-2@H_N
-I_LIGHT         a lit; w1 tenths                        # (1 lit, 0 put out; its time, 0 the lighting's)
+I_LIGHT         a lit; w1 tenths                        # (1 lit, 0 put out; its time, the handling's)
 I_DIG           a way                                   # (DIR_N ... DIR_W, DIR_DOWN)
 I_PORTAL        a act@PA_OPEN; b which@PW_ANY; w1 x; w2 y; x[0] bar; x[1] strike; x[2] hand
                 # (What's done, to which (a door, a window); the one meant, its square (0: the one it faces); PA_BAR's
@@ -115,8 +115,10 @@ I_LOAD          -
 I_GATHER        a family                                # (FM_*: 0 any)
 I_NOISE         a loud; b what@NZ_WORK; w1 x; w2 y      # (A noise made: its loudness (1 a whisper, 3 a word, 6 a yell),
                                                         #   what it is (NZ_VOICE, NZ_KNOCK ...), its square, 0 the character's)
-I_LIGHT:den     < I_DEN; a lit; b dark                  # (A light of its own lit, 1, only where its square's dark to
-                                                        #   it; 0 put out: the one-path plan's lights, 2026-11-23)
+I_LIGHT:den     < I_DEN; a lit; b dark; x[2] end        # (A light of its own lit, LO_LIT, where its mind finds its
+                                                        #   square dark; LO_OUT put out; LO_FILL one filled: the one-path
+                                                        #   plan's lights, 2026-11-23, one11's; end, the world's own:
+                                                        #   its long task's end, DT_LIGHT's)
 
 # ---- The events (E_*: the world's, what's happened; to the UI's ring (the hub's eq) and the denizens' (dq: E_DEN,
 # E_FIGHT, the limbs' E_BEAT); who 0 the character's).  A kind of many meanings has a form for each, chosen by a field's

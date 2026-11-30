@@ -162,6 +162,21 @@ void s_sense_actor (void)
     nose = HUB->dsense.nose;                    /* (Its smell's reach in still air, squares) */
     noise = HUB->dsense.noise;                  /* (A noise of the target's: heard or not, alone) */
     HUB->dsense.cost = 0xFF;
+    if (noise == DS_LIT) {                      /* (Its own square's light asked alone, its mind's to light a light of its
+                                                **   own by: lit from any source, s_lit_sq's, the rule the world's refusal
+                                                **   had (unlit_at), now the mind's knowledge: one11's) */
+        res = 0;
+        if (k < NACTORS) {
+            t = &HUB->actor[k];
+            tsn = t->sn;
+            tx = t->x;
+            ty = t->y;
+            res = s_lit_sq (tsn, tx, ty) ? 0 : SN_DARK;
+        }
+        hub_map (0);
+        HUB->dsense.res = res;
+        return;
+    }
     if (k >= NACTORS || j > NACTORS || j == k + 1) {
         HUB->dsense.res = 0;
         HUB->dsense.slack = 0xFF;

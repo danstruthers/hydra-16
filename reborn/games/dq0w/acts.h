@@ -70,5 +70,14 @@ void __fastcall__ den_lights (unsigned char op);    /* (Part den_lights's: wlink
 #define DL_OUT          3                       /* (One of its lights burnt out: part burning's) */
 void __fastcall__ den_lsum (unsigned char nf);   /* (Part den_things's: wlimbs.c) Body bd's lights into the hub's alight */
 extern unsigned char dlit[NACTORS];             /* (wlink.c's: each actor carrying a light lit, its reach) */
+unsigned __fastcall__ lt_flame (unsigned char who, unsigned n);  /* (Part light_rule: wlink.c) The flame actor who (0 the
+                                                **   character, else body bd) lights its light n from: FL_LIT a lit thing
+                                                **   of its own or lying within its reach; else its fire-maker's number
+                                                **   (| FL_SPENT known empty); 0 none.  One rule, every actor's: one11's */
+#define FL_LIT          0xFFFF
+#define FL_SPENT        0x8000
+unsigned char __fastcall__ lt_try (unsigned char who, unsigned f);  /* (Part den_lights: wlink.c) A fire-maker's try, actor
+                                                **   who's with its fire-maker f: the kindle row's test (P_GROPE by its
+                                                **   sheet, 4 harder in the dark); caught, one lighting off f: 1 */
 
 #endif

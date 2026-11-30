@@ -299,6 +299,7 @@ BEAT.trap           +"\n{tk>2?{Actor} fall{s} into a pit{tk>1?!|, onto spikes!}|
                     "|A cloud of choking gas billows up about {actor}|A bell clangs, loud and long}!{to?| {Actor} leap{s} clear."
                     "| {Actor} hold{s} {its} breath and stagger{s} clear.| {Actor} choke{s} on it, and fall{s} senseless.}}"
 BEAT.holds          +"\nThe {name whose} takes {its} {kind thing} in hand."
+BEAT.fills          +"\nThe {name whose} fills {its} {kind thing}."
 
 # ---- The water's (E_BEAT's WB_WATER ... WB_DOUSED, the character's: wet its band, a swim's how; water_words' before,
 # water.c, overlay 4)
