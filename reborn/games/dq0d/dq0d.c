@@ -1238,7 +1238,8 @@ void __fastcall__ s_enlist (unsigned char i, unsigned char k)
     a.power = s->power;
     a.serve = D.serve;
     a.contact = D.contact;
-    I_ENTER_BLEEDING (im) = (s->cond & C_BLEEDING) != 0;
+    I_ENTER_BODY (im) = ((s->cond & C_BLEEDING) != 0) | ((s->cond & C_POISONED) ? 2 : 0);    /* (Bleeding; a toxin in
+                                                **   it, one15b's) */
     strcpy (a.name, (i = name_of (D.id)) < NNAMES ? hd.names[i].name : K.name);
     a.kind = D.kind;
     kx_get (D.kind);

@@ -34,6 +34,7 @@ unsigned bpx, bpy;
 unsigned char bps;
 struct msg bev;
 unsigned char bleeds;
+unsigned char poisoned, daff[NACTORS], hband, tox_dead;   /* (wbody.h's: one15b's) */
 unsigned bled_at;
 unsigned char bclimb[NACTORS];                  /* (wbody.h's: each body's climb out of its pit so far, feet) */
 
@@ -249,7 +250,7 @@ void s_den_intents (void)
         memcpy (&m, &HUB->di[t], sizeof m);
         help = HUB->pcsum.cond & (C_STUNNED | C_UNCONSCIOUS);   /* (The character helpless: no one engages it, the
                                                 **   minds' to say what's done to it) */
-        if (bleeds && (unsigned) HUB->now - bled_at >= 600) {
+        if ((bleeds | poisoned) && (unsigned) HUB->now - bled_at >= 600) {
             bled ();
         }
         if (m.kind == I_DONE) {
@@ -312,7 +313,11 @@ void s_den_intents (void)
             break;
         case I_LEAVE:
             bd.state = 0;
-            bleeds &= ~(1 << bk);
+            daff[bk] = 0;
+            was = ~(1 << bk);
+            bleeds &= was;                      /* (Its bleeding, its toxin not asked for while it's away) */
+            poisoned &= was;
+            tox_dead &= was;
             was = bd.doing;
             break;
         case I_GOTO:                            /* (A dash past the character: a dart of two squares at most, past it, a

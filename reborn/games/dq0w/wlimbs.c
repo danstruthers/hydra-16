@@ -810,7 +810,12 @@ void __fastcall__ s_den_enter (const struct msg* m)
     bd.gait = GA_WALK;
     bd.move = I_ENTER_LEGS (*m);
     bd.arm = 0;
-    bleeds = I_ENTER_BLEEDING (*m) ? bleeds | 1 << bk : bleeds & ~(1 << bk);
+    eq = 1 << bk;
+    bleeds = I_ENTER_BLEEDING (*m) ? bleeds | eq : bleeds & ~eq;
+    poisoned = I_ENTER_POISONED (*m) ? poisoned | eq : poisoned & ~eq;    /* (A toxin in it: its course asked each
+                                                **   minute, one15b's) */
+    tox_dead &= ~eq;
+    daff[bk] = 0;
     hub_map (0);
     HUB->alight[bk] = 0;                        /* (Its lights none till its things are told: s_den_lsum's) */
     dlit[bk] = 0;

@@ -607,7 +607,7 @@ void __fastcall__ s_save_pc (struct req* r)
 ** denizens' task's), kept in the save folder's beasts.dat with the game's other records (read back as the first
 ** creature's asked for, a game carried on) */
 
-static unsigned char sb;                        /* Their bank */
+unsigned char sb;                               /* Their bank (dq0harn.h's: a creature's toxin there too, TOX) */
 unsigned char fb;                               /* (Their bodies' bank: each one's fatigue, struct bbody, 2026-10-31) */
 static unsigned char piece[256];                /* (The bank through the main RAM, a piece at a time) */
 struct beast bs;

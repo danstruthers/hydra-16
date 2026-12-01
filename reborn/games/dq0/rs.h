@@ -354,6 +354,13 @@ enum { AK_NONE, AK_DART, AK_CONTACT, AK_FOOD, AK_FLUX, NAK };
 #define AK_REMEDY       0x20                    /*   antidote, against the toxin; | 2 a remedy, against the disease; the
                                                 **   null ruleset's x[18] these: HOUSE.md's remedies) */
 #define RT_TAKEN        0x40
+/* An actor's body as the bodies' time tells it (RS_TIME's x[23 + k], the world's, one15b, 2026-12-01: B4, poison every
+** body's): what it's exposed to now (AK_*, 0 none), its dose (1 slight ... 3 strong), what it's about (as the
+** character's a: 0 at rest, 1 about, 2 at vigorous work) */
+#define TB(aff, dose, about)    ((aff) | (dose) << 3 | (about) << 5)
+#define TB_AFF(b)       ((b) & 7)
+#define TB_DOSE(b)      ((b) >> 3 & 3)
+#define TB_ABOUT(b)     ((b) >> 5 & 3)
 /* The air (the world's, as it moves: the hub's pc_air, RS_TIME's x[20]): its kind times 16, and its strength (1 a little
 ** ... 3 much: the draught's thinned it): blackdamp (stale air: too little to breathe, choke-damp), whitedamp (the
 ** smoke of fire and of a blast: poisonous, giving no warning), firedamp (marsh gas, in the coal and shale beds: it burns,

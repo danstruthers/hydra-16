@@ -112,6 +112,7 @@ unsigned __fastcall__ s_body_harm (unsigned char who, unsigned char by)
         out = RS_HARM_OUT (*r);
         i = a == HC_FALL && RS_HARM_CAUGHT (*r) == 1;
         h = pc_hit;
+        hband = RS_HARM_BAND (*r);
         event (E_HARM, 0, a | RS_HARM_BAND (*r) << 8 | (out ? E_OUT : 0) | (i ? E_CAUGHT : 0) | (g == GR_DEEP_WATER ?
             E_DEEP : g == GR_SHALLOW_WATER ? E_SHALLOW : 0));
         if (by & BH_WORK) {
@@ -131,7 +132,7 @@ unsigned __fastcall__ s_body_harm (unsigned char who, unsigned char by)
     RS_HARM_SHY (*r) = bd.timid;                /*   the user's, 2026-11-23) */
     r = hub_ask (SLOT_WORLD);
     out = RS_HARM_OUT (*r);
-    band = RS_HARM_BAND (*r);
+    hband = band = RS_HARM_BAND (*r);
     af = RS_HARM_AF (*r);
     ff = RS_HARM_LEFT (*r) & FF_FLEES;
     for (i = 0, e = (const struct rs_effect*) RS_HARM_EFFECTS (*r); i < RS_EFFECTS && e->kind; ++i, ++e) {
@@ -254,8 +255,13 @@ void __fastcall__ s_knocked (unsigned char who, unsigned t)
 ** seen).  Told by its cause's words before (a blow's, a harm's, the bleeding's; drowned, den_drowned's) */
 void s_den_died (void)
 {
+    unsigned char k = ~(1 << bk);
+
     bd.state = 0;
-    bleeds &= ~(1 << bk);
+    bleeds &= k;
+    poisoned &= k;
+    tox_dead &= k;
+    daff[bk] = 0;
     if (GRIP_OF (grip) == bk + 1) {
         grip = 0;
     }

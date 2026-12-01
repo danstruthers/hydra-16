@@ -192,11 +192,18 @@ static void __fastcall__ spring (unsigned char on)
     if (o == TO_SPRUNG && k < TK_GAS) {
         harm (HC_STRIKE, trap_harm[k], trap_dice[k], wk.tq.power);
 #ifdef W_POISON
-        if (!wk.who && k == TK_DARTS && RS_HARM_BAND (HUB->slot[SLOT_WORLD]) && !((wk.tx ^ wk.ty) & 3)) {
-            HUB->pc_aff = AK_DART;              /* (Poisoned, one dart trap in four by its square, a wound drawn: the
+        if (k == TK_DARTS && hband && !((wk.tx ^ wk.ty) & 3)) {
+            hub_map (0);                        /* (Poisoned, one dart trap in four by its square, a wound drawn: the
                                                 **   referee told with the bodies' time, at its next minute, part
-                                                **   70's; a door's needle not yet: part doors's room) */
-            HUB->pc_dose = 2;
+                                                **   tend's; every body's, one15b's: B4, an actor's daff, its course
+                                                **   the character's rules; a door's needle not yet: part doors's room) */
+            if (!wk.who) {
+                HUB->pc_aff = AK_DART;
+                HUB->pc_dose = 2;
+            } else if (bd.state) {
+                daff[bk] = TB (AK_DART, 2, 0);
+                poisoned |= 1 << bk;
+            }
         }
 #endif
     }

@@ -32,6 +32,11 @@ static unsigned long wdue;                      /* (The referee's next watch: as
 unsigned long body_due = 144000UL;              /* (The same, for the lights' minute: wbody.h's; at first four hours on, so a
                                                 **   game begun asks nothing of its first minutes but a hurt's) */
 
+/* What an actor's about, by its doing (DO_*: level.h's), as the character's a is by its task: at rest watching,
+** waiting, senseless, asleep, eating, at leisure; at vigorous work digging, fighting, fleeing; else about (one15b,
+** 2026-12-01: a toxin's interval by it, every body's) */
+static const unsigned char dabout[DO_LEISURE] = { 1, 0, 1, 1, 1, 0, 2, 2, 2, 0, 0, 0, 1, 1 };
+
 /* The bodies' time (wfight.c's bled, as a minute or more has gone: the lights' minute, the denizens' intents): the
 ** referee told, if there's anything to tell it; the actors dead of it back, and those that bound their bleeding times
 ** 256 */
@@ -40,7 +45,7 @@ unsigned s_body_ask (void)
     struct msg m;                               /* (On the C stack: the main RAM's room) */
     struct req* r;
     unsigned w, n = 0;
-    unsigned char k, a, g, x = 0;
+    unsigned char k, a, g, x = 0, e = 0;
 
     hub_map (0);
     if (!body_at || HUB->now < body_at) {
@@ -51,8 +56,11 @@ unsigned s_body_ask (void)
         ++n;
     }
     bled_at = (unsigned) body_at;
-    if ((!n || (!bleeds && !(HUB->pcsum.cond & (C_BLEEDING | C_POISONED | C_NEWS)) && HUB->pcsum.health == H_FINE &&
-        !HUB->pc_air && HUB->now < wdue)) && HUB->pc_under != 0xFF && !HUB->pc_aff && !HUB->pc_flm) {   /* (Hurt:
+    for (k = 0; k < NACTORS; ++k) {
+        e |= daff[k];                           /* (An actor exposed: told at once, as the character's pc_aff) */
+    }
+    if ((!n || (!bleeds && !poisoned && !(HUB->pcsum.cond & (C_BLEEDING | C_POISONED | C_NEWS)) && HUB->pcsum.health == H_FINE &&
+        !HUB->pc_air && HUB->now < wdue)) && HUB->pc_under != 0xFF && !HUB->pc_aff && !HUB->pc_flm && !e) {   /* (Hurt:
                                                 **   its rest toward its healing told, a minute at a time; in bad air,
                                                 **   the same; drowned, part water's, exposed or its flame's news, told
                                                 **   at once) */
@@ -87,11 +95,20 @@ unsigned s_body_ask (void)
     RS_TIME_AIR (*r) = HUB->pc_air;
     RS_TIME_FLAME (*r) = HUB->pc_flm;
     HUB->pc_aff = HUB->pc_flm = 0;
+    RS_TIME_POISONED (*r) = poisoned;           /* (Each actor's toxin, its course every body's: one15b's) */
+    for (k = 0; k < NACTORS; ++k) {
+        a = HUB->actor[k].doing;
+        RS_TIME_BODY (*r)[k] = daff[k] | (a < DO_LEISURE ? dabout[a] : 0) << 5;
+        daff[k] = 0;
+    }
     r = hub_ask (SLOT_WORLD);
     memcpy (&wdue, &RS_TIME_NEXT (*r), 4);
     body_due = wdue;
     w = RS_TIME_DEAD (*r) | (unsigned) RS_TIME_BOUND (*r) << 8;
     a = RS_TIME_DIED (*r) | RS_TIME_NEWS (*r);
+    tox_dead |= RS_TIME_KILLED (*r);            /* (Dead of it: told as a death, wfight.c's bled, whoever asked:
+                                                **   asked for till then) */
+    poisoned = RS_TIME_STILL (*r) | tox_dead;
     r->state = REQ_FREE;
     if ((a & 8) && HUB->pc_task.kind) {
         pc_tired = TE_ASK_HEARD;                /* (Hungrier, thirstier: its long task asked about, soft, "Keep

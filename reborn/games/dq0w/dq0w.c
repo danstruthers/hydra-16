@@ -8237,7 +8237,7 @@ unsigned char s_kit_run (void)
             return 0;
         }
         memcpy (&km, &HUB->di[t], sizeof km);
-        if (bleeds && (unsigned) HUB->now - bled_at >= 600) {
+        if ((bleeds | poisoned) && (unsigned) HUB->now - bled_at >= 600) {
             bled ();
         }
         den_other (&km);
@@ -8425,7 +8425,7 @@ int main (int argc, char* argv[])
                 see (0);
             } else if (!took) {
                 HUB->pc_task.kind = LT_NONE;    /* (Its long task over) */
-                if (HUB->now >= body_due || ((pc_waited & 2) && (bleeds || (HUB->pcsum.cond & (C_BLEEDING | C_POISONED)) ||
+                if (HUB->now >= body_due || ((pc_waited & 2) && (bleeds || poisoned || (HUB->pcsum.cond & (C_BLEEDING | C_POISONED)) ||
                     HUB->pcsum.health != H_FINE))) {
                     bled ();                    /* (Its body's time up to now first, the lights' minute's else: a
                                                 **   sleep's last wants, "You're getting hungry.", told before it's
@@ -9417,7 +9417,7 @@ void s_burns_now (void)
         WAIT_SLICE : 600);                      /* (The next look a minute on; resting, ten, its light not near burning
                                                 **   low, nor the air bad: the long durations' coarser ticks, 2026-10-28;
                                                 **   the clock's slices end there, slice's) */
-    if (bleeds || (HUB->pcsum.cond & (C_BLEEDING | C_POISONED)) || HUB->pcsum.health != H_FINE || HUB->now >= body_due) {
+    if (bleeds || poisoned || (HUB->pcsum.cond & (C_BLEEDING | C_POISONED)) || HUB->pcsum.health != H_FINE || HUB->now >= body_due) {
         bled ();                                /* (The bodies' time with it: the bleeding, the character's wounds,
                                                 **   part tend's, slice 4.3's; nothing to tell, no part swapped in) */
     }

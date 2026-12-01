@@ -70,6 +70,16 @@ unsigned char prones;                           /* (The request's: the attacker 
 /* (A creature's body, its fatigue: tire.c's, overlay 7's) */
 static unsigned char tup;                       /* (The creature in the blow a level more tired by its round: left's) */
 
+/* Creature n's toxin (afflict.c's aff_den: its course the character's) into ct: none, its hr 0 */
+static struct ctox ct;
+static void __fastcall__ tox_get (unsigned char n)
+{
+    ct.hr = ct.kind = 0;
+    if (n < NTOX) {
+        bread (sb, TOX + n * 4, &ct, 4);
+    }
+}
+
 static const struct bkind* __fastcall__ unpack (unsigned char who)
 {
     const struct bkind* b;
@@ -85,7 +95,9 @@ static const struct bkind* __fastcall__ unpack (unsigned char who)
     cr.att[HARN_WT] = bs.wt * 4;
     cr.state = bs.state & 3;
     cr.bl = bs.bl;
-    cr.fl = bb.fl;                              /* (Its fatigue: in the universal penalty, every test of its) */
+    tox_get (crn);
+    cr.fl = bb.fl + (ct.kind >> 4);             /* (Its fatigue, and a toxin's symptoms' levels held: in the
+                                                **   universal penalty, every test of its) */
     cr.ninj = bs.ninj;
     memcpy (cr.inj, bs.inj, sizeof bs.inj);
     crw = who;
@@ -607,6 +619,10 @@ static void new_beast (void)
                                                 **   rested: tire.c's) */
     if (bs.kind != j + 1) {
         memset (&bs, 0, sizeof bs);
+        if (n < NTOX) {
+            memset (&ct, 0, sizeof ct);         /* (A new one: no toxin in it) */
+            bwrite (sb, TOX + n * 4, &ct, 4);
+        }
         bs.kind = j + 1;
         hs = (unsigned) gseed ^ (unsigned) n * 40503U;
         for (k = 0; k < 5; ++k) {               /* (The book's: less 7, and 2d6; at least 1, at most twice) */
@@ -620,6 +636,10 @@ static void new_beast (void)
     unpack (R->actor);
     memset (s, 0, sizeof *s);
     s->cond = cond_of (&cr);
+    tox_get (n);
+    if (ct.hr) {
+        s->cond |= C_POISONED;                  /* (A toxin in it: the world to ask its course each minute, I_ENTER's) */
+    }
     s->health = health_of (&cr);
     s->attacks = 1;
     s->morale = b->ini;

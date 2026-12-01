@@ -105,6 +105,7 @@ function parityRun(G) {
   const lead = G.lead || [], g1 = [...lead, 'look'], at1 = new Map();
   for (const a of acts) { g1.push(...(a.pcLead || [])); at1.set(a, g1.length); g1.push(a.cmd); }   // (Its lead lines first, unmeasured: what puts its things as the act wants them)
   if (!G.endsGame) g1.push('look');               // (A group whose last cell ends the character's game: no line after it, its effect read as the next game's typed)
+  else g1.push(...(G.tail || []));                // (Or the lines its death comes in: a toxin's course, dq0harmtox's)
   const g2 = [...(G.lead2 || lead), 'look'];
   const plan = [];                                // (Each cell: { type, act, lines: [their indices in the game's] })
   acts.forEach(a => plan.push({ type: 'pc', act: a, lines: [at1.get(a)], first: at1.get(a) - (a.pcLead || []).length }));
@@ -125,7 +126,8 @@ function parityRun(G) {
   const all = full.some(l => /^dq0 .*-d /.test(l)) ? ['dq0auto=1', ...full] : full;
   const starts = [all.indexOf(game), all.indexOf(game2)];   // (Each game's dq0 line: its lines after it)
   plan.forEach(c => { const s0 = starts[c.type === 'pc' ? 0 : 1] + 1; c.at = c.lines.map(i => s0 + i); c.readAt = s0 + c.read; c.setAt = c.first !== undefined ? s0 + c.first : c.at[0]; });
-  if (G.endsGame) plan.filter(c => c.type === 'pc' && c.read === c.first).forEach(c => { c.readAt = starts[1]; });   // (Its own line its read's: the next game's instead)
+  if (G.endsGame) plan.filter(c => c.type === 'pc' && (c.read === c.first || c.read >= g1.length - (G.tail || []).length)).forEach(c => { c.readAt = starts[1]; });   // (Its own line
+                                                //   its read's, or its game's tail's: the next game's instead)
   return { A, plan, input: dq0Typed(full), starts, all, lead };
 }
 
@@ -1227,7 +1229,28 @@ const DWATER_AT = HL.off('wrec', 'dwater'), DWATER_SIZE = HL.size('dwater');
 const harmStep = (K, P, c, j) => j ? { kind: K.I_STEP, a: K.DE_MOVED, b: 1, w1: 6, w2: 1 } : null;   // (Its step the second line's: the
                                                 //   first a minute for the character's senses to see it there, whatever the layout)
 const harmDens = () => false;   // (No noise of the step's own (dq0stepact's): a cry of pain its harm's telling (extra's), the rest its mind's after
-const FO_DROWNED = 0xFB;
+const FO_DROWNED = 0xFB, FO_POISONED = 0xFA;
+// (A poisoned dart (one15b, 2026-12-01: B4, the dart's poison every body's): a dart trap poisons one square in four, by its
+//   square (workpart.h's spring: x ^ y, its low two bits none), the place's west square not one: the trap two squares
+//   west of the place (a floor, as the west square), hidden at 20, its power 6; the stepper on the west square)
+function harmFar(m, P, c, h, L, K, at) {
+  const w2 = [P.spot[0] - 2, P.spot[1]], q = chunkAt(m, P.sn, ...w2);
+  if ((w2[0] ^ w2[1]) & 3) throw new Error('the square ' + w2 + ' not a poisoned dart\'s');
+  if (!q) throw new Error('no chunk at ' + w2);
+  const { b, base, lx, ly } = q, t = base + CK_TILE + ly * 32 + lx;
+  if (!STEP_SQ.far) STEP_SQ.far = { nt: b[base + CK_NTRAPS], same: !!chunkAt(m, P.sn, ...P.west) && chunkAt(m, P.sn, ...P.west).base === base };
+  b[t] = (b[t] & 0xF0) | STEP_SQ.kind.tile;
+  b[base + CK_WET + ly * 4 + (lx >> 3)] &= ~(1 << (lx & 7));
+  if (!STEP_SQ.far.same) b[base + CK_NTRAPS] = STEP_SQ.far.nt;
+  const n = b[base + CK_NTRAPS]++, r = base + CK_TRAP + n * TRAP_SIZE;
+  [lx, ly, 5, 0, 0x20, 20, 6].forEach((v, i) => { b[r + i] = v; });   // (TK_DARTS, TT_PLATE, TS_HIDDEN, its hiding, its power)
+  b[r + TRAP_KNOW] = 0;
+  const [x, y] = P.west;
+  if (c.type === 'pc') { w16(h, L.pcX, x); w16(h, L.pcY, y); return; }
+  const o = at(c.k), Rr = dq0Rec(m), qr = Rr.at(h[o + L.aDen]);
+  w16(h, o + L.aX, x); w16(h, o + L.aY, y);
+  Rr.mem[qr + Rr.X] = x & 255; Rr.mem[qr + Rr.X + 1] = x >> 8; Rr.mem[qr + Rr.Y] = y & 255; Rr.mem[qr + Rr.Y + 1] = y >> 8;
+}
 const HARMS = Object.assign({}, STEPS, {
   name: 'dq0harmact', by: 'one15', cycles: 4000e6, harms: true, endsGame: true,
   what: "harm and death (wstep.c's part harm: body_harm, knocked, den_died, den_drowned, every actor's: one15's step 7): seed 1's start, the square west of the actor a hidden gas trap (choked senseless, prone, a minute out), a hidden dart trap (struck), deep water with its breath spent (sunk, drowned, its death told as a death); the same tests and harms asked, the same time and effect",
@@ -1248,6 +1271,7 @@ const HARMS = Object.assign({}, STEPS, {
       q.b[q.base + CK_TRAP + c.trapAt * TRAP_SIZE + 2] = tr.kind;
       q.b[q.base + CK_TRAP + c.trapAt * TRAP_SIZE + 6] = tr.power;
     }
+    if (st.far) harmFar(m, P, c, h, L, K, at);
     if (c.type === 'pc') h[L.pcPos] = K.POS_STANDING;   // (Up again, the last cell's fall undone: an actor's the scene's)
     else c.did = u16(h, at(c.k) + L.aDid);
     if (st.under) {                               // (Its breath spent already: the next minute under drowns it)
@@ -1261,10 +1285,10 @@ const HARMS = Object.assign({}, STEPS, {
     delete out.pit;
     const dart = c.act.variant === 'dart';     // (A dart's wound: where it lands and what it leaves (a leg's fall) the referee's dice, its
                                                 //   key the moment's; where it is after its mind's (a beast hurt may flee): its harm asked, the tests' field)
-    if (dart) delete out.at;
+    if (dart || c.act.st.far) delete out.at;
     out.prone = (pc ? h[L.pcPos] : h[at(c.k) + L.aPos]) === K.POS_PRONE;
     out.alive = pc ? !(h[L.pcsum + L.sCond] & K.C_DEAD) && h[L.pcUnder] !== 255 : !!h[at(c.k) + L.aState] && u16(h, at(c.k) + L.aDid) === c.did;
-    if (!out.alive || dart) delete out.prone;
+    if (!out.alive || dart || c.act.st.far) delete out.prone;
     if (!out.alive) delete out.at;   // (Dead: its body gone, its slot another's)
     return out;
   },
@@ -1280,10 +1304,43 @@ const HARMS = Object.assign({}, STEPS, {
         continue;
       }
       const ev = turns.flatMap(t => t.dens).find(e => e.kind === 'E_FIGHT' && e.who === c.k + 1);
-      if (!ev || ev.out !== FO_DROWNED || !(ev.ff & 2)) f.push(c.type + ' drowned not told as a death (E_FIGHT FO_DROWNED, dead): ' + JSON.stringify(ev || null));
+      if (!ev || (ev.out !== FO_DROWNED && ev.out !== 'FO_DROWNED') || !(ev.ff & 2)) f.push(c.type + ' drowned not told as a death (E_FIGHT FO_DROWNED, dead): ' + JSON.stringify(ev || null));
       if (!turns.flatMap(t => t.dens).some(e => e.kind === 'E_DEN' && e.who === c.k + 1 && e.a === K.DE_CRYCUT)) f.push(c.type + ' drowned: its cry cut short not told where it is heard');
     }
     for (const n of ['bandit', 'giant rat']) if (!new RegExp('The ' + n + ' drowns\.').test(out)) f.push('"The ' + n + ' drowns." not told the character beside it');
+    return f;
+  }
+});
+
+// ---- A toxin's course (one15b, 2026-12-01: the dart's poison every body's, B4; afflict.c's aff_den, its course the
+// character's: one15's "Left"): HARMS's scene, each body on the place's west square stepping west onto a hidden dart trap
+// two squares from the place, one that poisons (harmFar's), its noticing and dodging rigged to fail: struck, its wound
+// drawn, the poison taken at the bodies' time's next ask (the character's pc_aff, an actor's daff) and its course run
+// by the character's rules, its rolls rigged to critical failures (RS_TIME's first dice: the Infection table's, H4 the
+// dart's, two worse at its taking, two worse at its next roll a quarter hour's interval on at most): dead of it, the
+// character's game ended ("The poison stops your heart."), an actor told as a death (E_FIGHT's FO_POISONED, dead: the
+// minds' death).  One death a character's game: a group of its own, dq0harmact's second
+const HARMTOX = Object.assign({}, HARMS, {
+  name: 'dq0harmtox', by: 'one15b', cycles: 6000e6, harms: true, endsGame: true, tail: ['wait 1 minute', 'wait 30 minutes'],
+  what: "a toxin's course (afflict.c's aff_den: the character's course for every body, one15b's): seed 1's start, each body stepping onto a hidden dart trap that poisons (struck, the poison taken, its course rigged to its worst: dead of it, told as a death); the same tests and harms asked, the same effect",
+  acts: [
+    { row: 'step', variant: 'toxin', cmd: 'step west', st: { far: 1 }, rig: [...RIG('P_NOTICE_SIGHT', 'fail'), ...RIG('P_DODGE_HAZARD', 'fail'), { kind: 'TIME', faces: [100, 100, 100, 100] }],
+      tnorm: () => 0, intent: harmStep, dens: harmDens, seen: true, den: ['wait 1 minute', 'wait 30 minutes'] },
+  ],
+  extra(m, S, T, K, out) {
+    const f = [];
+    for (const c of S.cells) {
+      const turns = c.at.map(i => T[i]).filter(Boolean);
+      if (c.type === 'pc') {
+        for (const w of ["The dart's poison burns in the wound.", 'The poison grips you: you shake and sweat.', 'The poison stops your heart.']) if (!out.includes(w)) f.push('the character poisoned: "' + w + '" not told');
+        continue;
+      }
+      const ev = turns.flatMap(t => t.dens).find(e => e.kind === 'E_FIGHT' && e.who === c.k + 1 && (e.out === FO_POISONED || e.out === 'FO_POISONED'));
+      if (!ev || !(ev.ff & 2)) f.push(c.type + ' poisoned not told as a death (E_FIGHT FO_POISONED, dead): ' + JSON.stringify(ev || null));
+      const bit = 1 << c.k, times = turns.flatMap(t => t.replies).filter(q => q.kind === K.RS_TIME && q.actor === 255);   // (Its course the referee's:
+      if (!times.some(q => q.reply.still & bit)) f.push(c.type + ': no toxin held in it (RS_TIME\'s still)');   //   held, then its death)
+      if (!times.some(q => q.reply.killed & bit)) f.push(c.type + ': its death not its toxin\'s (RS_TIME\'s killed)');
+    }
     return f;
   }
 });
@@ -1303,5 +1360,6 @@ module.exports = {
     parityTest(ROBS),
     parityTest(STEPS),
     parityTest(HARMS),
+    parityTest(HARMTOX),
   ]
 };

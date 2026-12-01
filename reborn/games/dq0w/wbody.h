@@ -16,6 +16,13 @@ extern unsigned char evb;                       /* (dq0w.c's: the world's events
                                                 **   w1, evb its b; the hub's header in the window after) */
 void __fastcall__ event (unsigned char kind, unsigned char who, unsigned w1);
 extern unsigned char bleeds;                    /* The bodies bleeding: bit k, entry k */
+extern unsigned char poisoned;                  /* The bodies with a toxin in them (the referee's: RS_TIME's still), bit k,
+                                                **   entry k, and those exposed to one now (one15b, 2026-12-01: B4) */
+extern unsigned char daff[NACTORS];             /* What each is exposed to now (rs.h's TB: AK_*, its dose), told the
+                                                **   referee with the bodies' time, as the character's pc_aff is */
+extern unsigned char hband;                     /* The last harm's worst wound's band (part harm's body_harm, every
+                                                **   body's: 0 unhurt) */
+extern unsigned char tox_dead;                  /* Those the bodies' time found dead of a toxin (part tend's) */
 extern unsigned bled_at;                        /* When their bloodloss was last reckoned: the clock's low word */
 extern unsigned char den_done;                  /* The denizens' turn they've done (their I_DONE's: the hub's den_go) */
 extern unsigned char den_saw;                   /* A body fallen: the world to look about again */

@@ -357,7 +357,7 @@ static unsigned char __fastcall__ blow (unsigned char att, unsigned char def, un
 ** sees them: the ring's name theirs) */
 void s_bled (void)
 {
-    unsigned w = body_ask ();
+    unsigned w = body_ask () | tox_dead;
     unsigned char k;
 
     for (k = 0; k < NACTORS; ++k) {
@@ -366,7 +366,8 @@ void s_bled (void)
             hub_map (DEN_BANK);
             strcpy (FIGHT_AT[fring].att, bd.name);
             if (w & 1 << k) {
-                told (k + 1, 0, FO_BLED, FF_A_DEAD);
+                told (k + 1, 0, tox_dead & 1 << k ? FO_POISONED : FO_BLED, FF_A_DEAD);
+                tox_dead &= ~(1 << k);
                 den_died ();
             } else {
                 told (k + 1, 0, FO_BOUND, 0);
