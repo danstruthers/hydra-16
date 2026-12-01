@@ -647,10 +647,21 @@ enum { DE_MOVED, DE_NOISE, DE_NOTICED, DE_LOST, DE_RALLY, DE_SNORE, DE_TALK, DE_
                                                 **   plan's digging, 2026-11-23) */
     DE_DRAGS,                                     /* (A heavy thing shoved or dragged, its strain: the act table's drag,
                                                 **   the character's, wdrag.c's, every actor's, 2026-11-23) */
-    DE_CRY, DE_CRYCUT };                          /* (A cry of pain, hurt by the world (a fall, a trap: wstep.c's
+    DE_CRY, DE_CRYCUT,                            /* (A cry of pain, hurt by the world (a fall, a trap: wstep.c's
                                                 **   den_harm), and one cut short, dead of it: told only where it's
                                                 **   heard, as any noise, the user's, 2026-11-23; the minds deaf to it,
                                                 **   as to a blow) */
+    DE_BACKS,                                   /* (A step out of an enemy's zone, its disengage (one16b's, every actor's:
+                                                **   the character's I_DISENGAGE the other way round, "The bandit backs
+                                                **   away from you.", fleeing "breaks away from"): told seen, its foe and
+                                                **   its flight x[2]'s, DX_*; the minds deaf to it, its step heard) */
+    DE_FIGHTS };                                /* (An attack begun at another actor: seen, its close-in, "The bandit
+                                                **   closes with the giant rat."; heard, at a bout's start alone, "You
+                                                **   hear fighting ahead." (the user's, 2026-12-01: by the hearing rule,
+                                                **   once a bout): its foe and DX_BOUT x[2]'s) */
+#define DX_BOUT         0x02                    /* (E_DEN's x[2], DE_BACKS' and DE_FIGHTS': its seen bit 1, a bout begun, */
+#define DX_FLEE         0x04                    /*   fleeing; its foe, 0 the character, else an actor's entry plus 1,
+                                                **   times 16) */
                                                 /* E_DEN's what: a step, a
                                                 **   noise of its own (a squeak, a growl), the character sensed, lost
                                                 **   (its senses' own); a successor rallying its fellows at its post
@@ -862,8 +873,11 @@ enum { WB_QUIET, WB_TURN, WB_SIDE, WB_DOOR, WB_OPENS, WB_UP, WB_DOWN, WB_CROSS, 
        WB_TRAP,                                 /* (A trap an actor set off, seen: w1's high byte its outcome (TO_*)
                                                 **   and its kind (TK_*) times 16; the step's, every actor's, 2026-11-23) */
        WB_HOLDS,                                /* (A denizen's thing taken in hand, the character's hold: one8's) */
-       WB_FILLS };                              /* (A denizen's light filled, its kind times 256: "You fill the lantern ..."
+       WB_FILLS,                              /* (A denizen's light filled, its kind times 256: "You fill the lantern ..."
                                                 **   the character's own; one11's) */
+       WB_FUMBLES };                            /* (A denizen engaged fumbling a weapon it draws or takes up (the book's
+                                                **   grope, every actor's: HOUSE.md's, one16b's), its kind times 256:
+                                                **   "You fumble for the sword." the character's own) */
 enum { RSW_BEGUN, RSW_GOES_ON, RSW_ALREADY, RSW_WALL, RSW_CORNER, RSW_MIDDLE, RSW_ROUND, RSW_END, RSW_FLOOR, RSW_DONE,
        RSW_THING };                             /* (WB_SEARCH's what: b 1 by touch; it begun, gone on with, done before;
                                                 **   along a wall, round a corner, the floor inside, a room of one stop;
@@ -1218,8 +1232,10 @@ struct actor {
     unsigned char   attitude;                   /* Its attitude to the character (AT_*, its record's: the denizens'
                                                 **   task's; a hostile one fights it) */
     unsigned char   faction;                    /* Its faction (the denizens' task's: kinds.txt's, the theme's) */
-    unsigned char   foe;                        /* An actor of a faction hostile to its own, met (near, sensed): it
-                                                **   plus 1, or 0 (till they fight, they keep off one another) */
+    unsigned char   foe;                        /* Its foe among the actors: the one it's fighting (the minds' target),
+                                                **   else one of a faction hostile to its own, met (near, sensed): it
+                                                **   plus 1, or 0 (till they fight, they keep off one another); its
+                                                **   engagement's, the world's zones (one16b's) */
     unsigned char   kind;                       /* Its kind (kinds.txt's, by number: the sounds' table's, SND_AT) */
     unsigned char   remains;                    /* What it leaves dead (items.h's KI_BODY, KI_BONES) */
     unsigned char   timid;                      /* 1: a shy kind (the referee's: shaken, it flees); | RS_KILLER, a killer

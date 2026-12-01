@@ -121,17 +121,31 @@ void __fastcall__ den_close (unsigned char def, unsigned char z);  /* (Part grap
                                                 **   its aim z: closed with the character, told first (DE_CLOSES) */
 extern unsigned long blow_t;                    /* (wfight.c's: the moment body bd's blow was meant, its intent's (its
                                                 **   ready as part den_bodies took it); 0, the clock's: 2026-11-13) */
-extern unsigned char grip;                      /* (wfight.c's: the actor the character holds, plus 1, | GH_PIN pinned;
-                                                **   0 none: HOUSE.md's grappling, 2026-11-09) */
+extern unsigned char gh[NACTORS + 1];           /* (wfight.c's: each body's hold, HOUSE.md's grappling, 2026-11-09; any
+                                                **   holder, any held, one16b's: gh[0] the character's, gh[k + 1] actor
+                                                **   k's): whom it holds (an actor's entry plus 1, GH_PC the character;
+                                                **   0 none), | the rounds it's been choked times 16 (GH_CHOKED), | GH_PIN
+                                                **   pinned */
+#define grip            gh[0]                   /* (The character's: the hub's pc_grip, the minds' to know) */
+#define GH_PC           0x0F
+#define GH_CHOKED       0x70
 #define GRIP_OF(g)      ((g) & 0x0F)
-void __fastcall__ grip_off (unsigned char told);    /* (Part intent_more) The hold let go (told 1: "You let go of ...", or
-                                                **   none held; 0 quietly) */
-void __fastcall__ grip_held (struct msg* m);    /* (Part grapple) Body bd's intent m, if it's held: its try to break free */
+extern unsigned char gany;                      /* (wfight.c's: every hold's bits together, 0 none: den_intents' to look) */
+void __fastcall__ grip_off (unsigned char told);    /* (Part intent_more) The hold of holder told >> 4 (0 the character,
+                                                **   else an actor's entry plus 1) let go (told & 1: "You let go of ...",
+                                                **   "The bandit lets go of you.", or none held; 0 quietly) */
+void __fastcall__ grip_held (struct msg* m);    /* (Part grapple) Body bd's intent m: a move off lets go of the one it
+                                                **   holds; held, anything but a wait or a blow its try to break free */
+void __fastcall__ grip_moved (struct msg* m);   /* (Part grapple) The character's intent m, any hold at all: a move off
+                                                **   lets go of the one it holds; held, the same try */
+#define MOVES   (1UL << I_GO | 1UL << I_CLIMB | 1UL << I_GOTO | 1UL << I_STEP | 1UL << I_TAKE | 1UL << I_CLOSE |                  1UL << I_DISENGAGE | 1UL << I_TRAVEL)
 struct gleft {                                  /* (A blow's, for grip_left: its attacker, defender, aim, what it left */
     unsigned char   att, def, z, ff;            /*   them in) */
 };
-extern struct gleft glf;
-void __fastcall__ grip_left (unsigned char out);    /* (Part grapple) The hold as a blow left it (glf's; how it came out) */
+extern unsigned char dfight;                    /* (wfight.c's: body bd's blow at a foe engaging it, a thing it handles a
+                                                **   grope: s_den_blow's, one16b's) */
+void __fastcall__ grip_left (const struct gleft* g, unsigned char out);    /* (Part grapple) The holds as a blow left
+                                                **   them (g's; how it came out) */
 void __fastcall__ den_rob (const struct msg* m);    /* (Part robbery) The character robbed by body bd, what it takes
                                                 **   put down at m's w1, w2, or in its faction's hoard there, or hidden
                                                 **   there (I_ROB's) */
@@ -186,8 +200,22 @@ void __fastcall__ deed_told (struct msg* m);   /* (Part den_doors: wport.c) A de
 #define DT_DOOR         0x40                    /*   as it was; a door's work: what lies between from the door, seen too
                                                 **   if the body's own square is) */
 extern unsigned long body_due;                  /* (Part tend's: the referee's next watch, wtend.c's) */
-unsigned char __fastcall__ den_first (unsigned char k, unsigned char away);    /* (Part den_bodies) Body k's tactical
-                                                **   advantage: backed away (away 1), 2; or its blow first, 1 */
+unsigned char __fastcall__ den_first (unsigned char k, unsigned char f);    /* (Part zones: wstep.c) Body k's tactical
+                                                **   advantage over f: backed away, 2; or its blow first at f, 1 */
+unsigned char __fastcall__ den_rare (unsigned char op);    /* (Part zones: wstep.c) Body bd's rarer turns: RA_DASH
+                                                **   its dash, or a noise where it stands (1 to be told); RA_DOWN its
+                                                **   intent dim as it lies senseless; else op its step out of an
+                                                **   enemy's zone (its side | 0x80), told */
+extern struct msg dim;                          /* (wbody.c's: den_intents' intent at hand) */
+#define RA_DASH         0
+#define RA_DOWN         1
+#define RA_LEAVE        2
+#define RA_ROUSE        3
+extern unsigned char zeng;                      /* (wbody.c's: an enemy come up beside, the engage test's: the mover
+                                                **   plus 1, | the other (0 the character, else an actor's entry plus 1)
+                                                **   times 16) */
+extern unsigned char den_xs;                    /* (wport.c's: den_told's x[2], | the seen bit, and 1 till told:
+                                                **   DE_BREAKS', DE_FIGHTS' foe and their own bits, hub.h's DX_*) */
 unsigned char __fastcall__ unlit_at (unsigned char sn, unsigned x, unsigned y);  /* (dq0w.c's) A square dark to
                                                 **   a denizen: unseen lit, no room's own light (the chunk in the window) */
 void equip_now (void);                          /* (Part limbs: wlimbs.c) What's to hand told the referee at once */

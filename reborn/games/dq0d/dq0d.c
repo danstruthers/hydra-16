@@ -1745,7 +1745,7 @@ static void hear (void)
             loud = E_NOISE_LOUD (m);
         } else if (dplace != dend && hub_dnext (&dplace, &m)) {   /* (The denizens': an actor's, not heard by itself) */
             if (m.kind != E_DEN || !E_DEN_LOUD (m) || (unsigned char) (E_DEN_DE (m) - DE_CLOSES) <= DE_AIMS - DE_CLOSES ||
-                (unsigned char) (E_DEN_DE (m) - DE_CRY) <= DE_CRYCUT - DE_CRY) {  /* (A cry of pain: the character's
+                (unsigned char) (E_DEN_DE (m) - DE_CRY) <= DE_FIGHTS - DE_CRY) {  /* (A cry of pain, a disengage, a fight: the character's
                                                 **   to hear alone, as a blow is) */
                 continue;                       /* (A closing-in the character's words alone, the world's den_close:
                                                 **   no sound of its own, its steps heard as they're taken) */
@@ -1996,6 +1996,7 @@ void __fastcall__ s_feel (unsigned char k)
 #pragma rodata-name (pop)
 
 unsigned char __fastcall__ foes (unsigned char k);   /* (Part foes's, one16's: below) */
+unsigned char __fastcall__ aim_of (unsigned char k);    /* (Part foes's, one16b's: below) */
 
 /* Actor k (the copy) near an actor of a faction hostile to its own (its foe: the nearest, within 4 squares): faced by
 ** morale, or fighting an actor already, its target (foes's: a blow posted, 0xF9, or a step toward it); else kept off it, a
@@ -2093,7 +2094,7 @@ unsigned char __fastcall__ s_foes (unsigned char k)
     if (apart (dx, dy) <= 1) {
         a.doing = DO_FIGHT;
         I_ATTACK_FOE (im) = t;
-        I_ATTACK_AIM (im) = Z_MID;
+        I_ATTACK_AIM (im) = aim_of (k);
         act (I_ATTACK, k);
         return 0xF9;
     }
@@ -2106,6 +2107,20 @@ unsigned char __fastcall__ s_foes (unsigned char k)
     refx = dx;
     refy = dy;
     return d;
+}
+
+/* Actor k's (the copy a, its kind K) way to come at a foe beside it (the user's, 2026-12-01: "A creature grapples by its
+** nature: kinds that seize (the bestiary's constrictors and grapplers, folk fighting unarmed or bent on taking one alive)
+** try a hold instead of a blow; the rest never grapple"): one that crushes (kinds.txt's arms crush), and folk with no
+** weapon (its things its own, known, none in hand nor at its belt: AG_ARMED; none let fall in its reach to take up first;
+** with none of their own, dq0 -K's, the bestiary's arms its), seize it (AIM_GRAPPLE GM_SEIZE: the world's a hold,
+** a pin, a choke, as its hold stands); the rest a blow at its middle */
+unsigned char __fastcall__ s_aim_of (unsigned char k)
+{
+    hub_map (0);
+    return (K.arms & AR_CRUSH) || (HUB->folk[k] && !(HUB->gear & GE_OLD) && (HUB->agear[k] & (AG_KNOWN | AG_ARMED)) == AG_KNOWN &&
+        !HUB->actor[k].arm) ?
+        AIM_GRAPPLE | GM_SEIZE : Z_MID;
 }
 
 /* A blow between two actors taken to heart (fought's, the blow fm): the one struck (k, not fleeing, standing) turns on its
@@ -2428,7 +2443,8 @@ static unsigned char __fastcall__ decide (unsigned char k)
     }
     hub_map (0);
     HUB->actor[k].attitude = a.attitude;        /* (Its mind's own, as it decides) */
-    HUB->actor[k].foe = a.foe;
+    HUB->actor[k].foe = md.target[k] ? md.target[k] : a.foe;   /* (Its foe the world's to know, its zone's: the actor it's
+                                                **   fighting, else a rival faction's met: one16b's) */
     if (!foe || a.doing != DO_COMING || !((K.flags & K_NOSE) || (pclie && K.mind))) {
         md.stalk[k] = 0;                           /* (A hunter coming at the character stalks it: its Stealth tested as
                                                 **   it begins, D15's, every actor's; its grade the steps' loudness,
@@ -2479,7 +2495,7 @@ static unsigned char __fastcall__ decide (unsigned char k)
             a.doing = DO_FIGHT;
             a.mood &= ~AM_FOE;
             I_ATTACK_FOE (im) = 0;
-            I_ATTACK_AIM (im) = d == 0xFA ? Z_MID | AIM_SHOT : Z_MID;
+            I_ATTACK_AIM (im) = d == 0xFA ? Z_MID | AIM_SHOT : aim_of (k);   /* (A blow, or a hold: part foes's) */
             act (I_ATTACK, k);
         }
     } else if (a.doing != DO_SLEEP && a.doing != DO_DOWN && HUB->actor[k].pos == POS_PRONE) {

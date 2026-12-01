@@ -576,6 +576,8 @@ asked:
 ** doors between, the background masking it, its hearing; listened for that way, twice as far), not so soon again from the
 ** same way: its way (REL8), main.c's to tell (part positions's noise_told, from the main code: a part's hub_map leaves the hub in
 ** the window, not this bank); else 0xFF */
+#pragma code-name (push, "OV15CODE")     /* (Overlay 15's, one16b's: overlay 23's room) */
+#pragma rodata-name (push, "OV15RODATA")
 #pragma static-locals (push, off)
 unsigned char __fastcall__ o_den_heard (const struct msg* m)
 {
@@ -597,6 +599,12 @@ unsigned char __fastcall__ o_den_heard (const struct msg* m)
     if (E_DEN_DE (*m) == DE_AIMS && !E_DEN_SEEN (*m)) {
         return 0xFF;                            /* (A shot's aim unseen: its shot heard as it comes, not its aim) */
     }
+    if (E_DEN_DE (*m) >= DE_BACKS && (E_DEN_SEEN (*m) & 15) != DX_BOUT) {   /* (A disengage, an attack begun at another
+                                                **   actor, one16b's: seen, told by name, whatever's heard; unseen, a
+                                                **   disengage's step heard as a step, a fight at its bout's start
+                                                **   alone, the user's, 2026-12-01: DX_BOUT, its foe's bits apart) */
+        return E_DEN_SEEN (*m) & 1 ? rel : 0xFF;
+    }
     if ((unsigned char) (E_DEN_DE (*m) - DE_CLOSES) <= DE_AIMS - DE_CLOSES && E_DEN_SEEN (*m)) {
         close_who = m->who;                     /* (Told by name: its blows by it too, till the senses look again) */
         hub_mem (SIGHT_BANK, &close_seq, &SIGHT->seq, 1);
@@ -612,3 +620,5 @@ unsigned char __fastcall__ o_den_heard (const struct msg* m)
     return rel;
 }
 #pragma static-locals (pop)
+#pragma code-name (pop)
+#pragma rodata-name (pop)

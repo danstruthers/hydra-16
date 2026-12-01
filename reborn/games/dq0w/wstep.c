@@ -262,8 +262,11 @@ void s_den_died (void)
     poisoned &= k;
     tox_dead &= k;
     daff[bk] = 0;
-    if (GRIP_OF (grip) == bk + 1) {
-        grip = 0;
+    for (k = gany = 0; k <= NACTORS; ++k) {     /* (Every hold it was in let go, holding or held: one16b's) */
+        if (k == bk + 1 || GRIP_OF (gh[k]) == bk + 1) {
+            gh[k] = 0;
+        }
+        gany |= gh[k];
     }
     den_strip (lay_body (bd.remains, bd.sn, bd.x, bd.y));
     den_saw = 1;
@@ -372,29 +375,131 @@ static unsigned char __fastcall__ den_trip (unsigned x, unsigned y)
 }
 #pragma static-locals (pop)
 
-/* Body k's tactical advantage (the engage initiative test's, dq0w.c's part engage_test): backing away from the character
-** (away 1: one not hostile), a step to the first square off out of its reach that it can walk (the one step's, wbody.c's
-** den_step: its hazards too, no time of its own, told as a step is), 2; else (or cornered) its blow first, an action more
-** (its own round's time as it was), 1 */
-unsigned char __fastcall__ s_den_first (unsigned char k, unsigned char away)
+#pragma code-name (push, "SW_zones_CODE")    /* (Part zones, one16b's: engagement by mover, any pair's) */
+#pragma rodata-name (push, "SW_zones_RODATA")
+/* Body k's tactical advantage (the engage initiative test's, dq0w.c's s_engaged, any pair's: one16b's) over foe f (0 the
+** character, else an actor's entry plus 1): backing away from the character (one not hostile to it), a step to the first
+** square off out of its reach that it can walk (the one step's, wbody.c's den_step: its hazards too, no time of its own,
+** told as a step is), 2; else (or cornered, or its foe an actor's) its blow first at it, an action more (its own round's
+** time as it was), 1 */
+unsigned char __fastcall__ s_den_first (unsigned char k, unsigned char f)
 {
     unsigned char d, r = 1;
 
     BD_GET (k);
-    for (d = 0, stc = ST_COARSE | ST_TELL; away && d < 4; ++d) {
+    for (d = 0, stc = ST_COARSE | ST_TELL; !f && bd.attitude > AT_HOSTILE && d < 4; ++d) {
         if (((unsigned char) (bd.x + dir_x[d] - bpx + 1) > 2 || (unsigned char) (bd.y + dir_y[d] - bpy + 1) > 2) &&
             den_step (H_OF (d)) == 2) {
             r = 2;
             break;
         }
     }
+    zeng = 0;                                   /* (Its backing away no engaging of its own) */
     if (r == 1) {
-        den_blow (0, Z_MID | FW_FIRST);
+        den_blow (f, Z_MID | FW_FIRST);
     }
     BD_PUT ();
     ++HUB->den_seq;
     return r;
 }
+
+/* ---- Body bd's dash past the character, or a noise where it stands (its I_GOTO, part den_bodies's den_intents': part
+** den_bodies's room, one16b's): a dart of two squares at most, past it, a moment's (its two at a jog), told there; its
+** landing's hazards the step's (one13's: none before): a trap there noticed or set off as its foot comes down, oil,
+** rubble, water; or one told where it stands, a snore, a shout: not got up for, 2026-11-02.  1 to be told (its caller's
+** told_den), 0 not */
+static unsigned char __fastcall__ den_dash (const struct msg* m)
+{
+    unsigned char hd, d;
+    unsigned ox, oy;
+
+    if (I_GOTO_X (*m) != bd.x || I_GOTO_Y (*m) != bd.y) {
+        hd = bearing ((int) (I_GOTO_X (*m) - bd.x), (int) (I_GOTO_Y (*m) - bd.y));
+        ox = bd.x;                              /* (The world judges the landing, not the mind (one-path.md 3.1's 7,
+                                                **   one13b's): the square past the character's, two from where it
+                                                **   stands, its way on through it; the one step's from the character's
+                                                **   square onto it, its legs, no one there, a square its body can step
+                                                **   on, its hazards) */
+        oy = bd.y;
+        bd.x = I_GOTO_X (*m) - head_x[hd];
+        bd.y = I_GOTO_Y (*m) - head_y[hd];
+        stc = ST_DASH;
+        d = bd.x == bpx && bd.y == bpy ? den_step (hd) : 0;
+        if (d < 2 && bd.state) {
+            bd.x = ox;                          /* (Refused, a moment's; or a trap there noticed or known: back where
+                                                **   it was) */
+            bd.y = oy;
+            if (!d) {
+                bd.ready += 10;
+            }
+        }
+        if (d < 2) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* Body bd senseless (its doing DO_DOWN as its intent m came: part den_bodies's den_intents', its room, one16b's): but its
+** coming or going, or robbed as it lies (the character's robbery, 2026-11-23), its time out come, its shock rolls due by
+** now asked, as the character's are (senseless still, its next roll's, 2026-11-21); senseless till it comes round, it does
+** nothing meanwhile, its mind's intent posted before it fell, or a rouse, no matter: it lies there, its doing kept
+** (2026-10-29) */
+static void __fastcall__ den_down (struct msg* m)
+{
+    if (m->kind == I_ENTER || m->kind == I_LEAVE || (m->kind == I_ROB && I_ROB_ERRAND (*m) == FE_ROBBED)) {
+        return;
+    }
+    hub_map (0);
+    if (bd.ready <= HUB->now) {
+        bd.ready = HUB->now + out_still (bk + 1);
+        hub_map (0);
+    }
+    if (bd.ready > HUB->now) {
+        m->kind = I_WAIT;
+        I_WAIT_TENTHS (*m) = 0;
+        I_WAIT_DOING (*m) = I_WAIT_FACE (*m) = 0xFF;
+    }
+}
+
+/* Body bd's step out of an enemy's zone (s its side | 0x80: 0 the character, else an actor's entry plus 1), its disengage
+** (HOUSE.md's disengaging, the character's I_DISENGAGE, every actor's: one16b's): told seen, by the character's own words
+** the other way round ("The bandit backs away from you.", fleeing "breaks away from": E_DEN's DE_BACKS, its foe and its
+** flight in x[2]), its step's noise heard as ever */
+static void __fastcall__ den_broke (unsigned char s)
+{
+    den_xs = 1 | (bd.doing == DO_FLEE ? DX_FLEE : 0) | (s & 0x7F) << 4;
+    den_told (DE_BACKS, 1, bd.x, bd.y);
+}
+/* Body bd's rarer turns (part den_bodies's room, one16b's: one stub): op RA_DASH its dash (1 to be told), RA_DOWN its
+** intent dim as it lies senseless; else op its step out of an enemy's zone (its side | 0x80), told */
+unsigned char __fastcall__ s_den_rare (unsigned char op)
+{
+    if (op == RA_DASH) {
+        return den_dash (&dim);
+    }
+    if (op == RA_ROUSE) {                       /* (Roused: its ready no later than its rouse says) */
+        hub_map (0);
+        if (I_ROUSE_WHENEVER (dim) || bd.ready > HUB->now + I_ROUSE_TENTHS (dim)) {
+            bd.ready = HUB->now + I_ROUSE_TENTHS (dim);
+        }
+    } else if (op == RA_LEAVE) {                       /* (Gone from the character's keeping: its bleeding, its toxin not asked
+                                                **   for while it's away) */
+        bd.state = 0;
+        daff[bk] = 0;
+        op = ~(1 << bk);
+        bleeds &= op;
+        poisoned &= op;
+        tox_dead &= op;
+    } else if (op == RA_DOWN) {
+        den_down (&dim);
+    } else {
+        den_broke (op);
+    }
+    return 0;
+}
+#pragma code-name (pop)
+#pragma rodata-name (pop)
 
 /* Body bd's step its way d (from its square bd.x, bd.y), the step's hazards (hz.s's den_hz, as
 ** there's a pit, a trap, or it's hurried in the dark):

@@ -71,7 +71,7 @@ The numbers in brackets are lines of DECISIONS.md, where the user's own words ar
   - It works both ways through any opening (2244, 2318, 2445).
   - The player is told what the character's senses report, by the same rule that tells a creature what it notices.
   - What a looker makes out falls with distance and light: first movement, then a shape, then a kind, then who it is. Only what is made out is named, by the look and by the minds (2557). To be built after the one-path rewrite.
-- **S2. One hearing rule for every sound and every hearer.** Every act makes the act table's noise (2331, 2523). Minds turn to what they hear, as their nature says (2538).
+- **S2. One hearing rule for every sound and every hearer.** Every act makes the act table's noise (2331, 2523). Minds turn to what they hear, as their nature says (2538). A fight heard but not seen is "told like any heard noise, by the hearing rule: e.g. 'You hear fighting to the north.', at most once per bout, nothing if it doesn't carry" (2026-12-01).
 - **S3. Knowledge.** An actor knows:
   - what it has perceived: one who sees a trap found learns of it (2541);
   - what it has been told;
@@ -96,6 +96,7 @@ The numbers in brackets are lines of DECISIONS.md, where the user's own words ar
   - What it can do, and how the world answers, are the same as for the character (P2).
   - Every ability built is offered to the minds.
 - **Ac5. A closed container is opened on the way and closed after** (2589), for a take from it and a put into it, every actor's: the lid opened if it can be (not locked, or locked and its key carried: a key opens its own lock, no test), the thing taken or put if it's there or fits, then the lid closed again, its lock turned again if its key was turned (left as found). Picking or forcing a lock is its own deed, never done on a take's or a put's way; locked with no key, the take or put is refused before any time is spent. Each part costs its own row's time.
+- **Ac6. "A creature grapples by its nature:** kinds that seize (the bestiary's constrictors and grapplers, folk fighting unarmed or bent on taking one alive) try a hold instead of a blow; the rest never grapple" (2026-12-01). Any body can hold and be held, by the same rules (P2).
 
 ## 7. Telling
 

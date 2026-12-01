@@ -169,6 +169,9 @@ E_TRAP          < E_OUTCOME; w1 tk:0-3@TK_PIT tt:4-5@TT_PLATE touch:7 to:8-15@TO
 E_DEN           a de@DE_MOVED; b loud; w1 sx; w2 sy; x[0] sn; x[1] dkind; x[2] seen; x[3] between
                 # (who the actor plus 1: what it did, how loud, its square, stratum and kind; seen, the character
                 #   sees the square; the walls and the shut doors between, a loud one's: SOUND.md)
+E_DEN:foe       a de==DE_BACKS,DE_FIGHTS@DE_MOVED; b loud; w1 sx; w2 sy; x[0] sn; x[1] dkind; x[2] seen:0 bout:1 flee:2 foe:4-7; x[3] between
+                # (A disengage, an attack begun at another actor (one16b's): seen the seen bit alone, its foe (0 the
+                #   character, else the actor plus 1), a bout begun (DX_BOUT), fleeing (DX_FLEE))
 E_LEFT          w1 end                                  # (EL_WAY, EL_SKY; EL_RULE + a theme's take rule)
 E_FIGHT         a def; b loud; w1 sx; w2 sy; x[0] sn; x[1] out@O_MISS,FO_GONE,FO_BLED,FO_BOUND,FO_HURT,FO_DROWNED,FO_POISONED; x[2] ff; x[3] words
                 # (who the attacker, def the defender (0 the character, else the actor plus 1), at the attacker's

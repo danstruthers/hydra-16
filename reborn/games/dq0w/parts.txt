@@ -151,3 +151,4 @@ way            -      Ac5's way, a closed container opened on a take's or a put'
 light_rule     -      The flame a light's lit from, one light verb for every actor (wlink.c's lt_flame: one11's, 2026-11-30; its try and its rows' times part den_lights's)
 den_free       -      An actor's hands made free by B5's rule, every getting into its hand's (wthings.c's s_den_free: one12's, 2026-11-30; the grip part den_acts's)
 blow_go        -      A denizen's blow posted, its foe beside it, struck (wfight.c's s_den_blow: one16's, 2026-12-01, part fight_blows's room for strike (att, def), every pair's)
+zones          -      Engagement by mover, any pair's: the engage initiative test, the quicker's advantage, a disengage told (dq0w.c's s_engaged, wstep.c's den_first, den_broke: one16b's, 2026-12-01)

@@ -139,6 +139,8 @@ static unsigned char __fastcall__ pov (unsigned x, unsigned y, unsigned char lou
     return s | (e > 15 ? 15 : e) << 1;
 }
 
+unsigned char den_xs = 1;                       /* (wbody.h's) */
+
 void __fastcall__ s_den_told (unsigned char what, unsigned char loud, unsigned x, unsigned y)
 {
     struct msg m;
@@ -148,7 +150,9 @@ void __fastcall__ s_den_told (unsigned char what, unsigned char loud, unsigned x
     E_DEN_SY (m) = y;
     s = pov (x, y, loud);
     E_DEN_BETWEEN (m) = s >> 1;
-    E_DEN_SEEN (m) = s & 1;
+    E_DEN_SEEN (m) = (s & den_xs & 1) | (den_xs & ~1);   /* (A fight's, a disengage's: its foe, its own bits; the foe
+                                                **   unseen, not seen: one16b's) */
+    den_xs = 1;
     m.kind = E_DEN;
     m.who = bk + 1;
     E_DEN_DE (m) = what;

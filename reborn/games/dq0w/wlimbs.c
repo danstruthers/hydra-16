@@ -853,7 +853,7 @@ unsigned char __fastcall__ s_den_draws (unsigned char want)
     static struct item* p;
     static unsigned char k, w;
     unsigned b;
-    unsigned char r;
+    unsigned char r, g;
 
     w = want;
     if ((bd.arm && (bd.dropped & DR_OWN)) || !kit_next (0)) {    /* (Its own let fall: it takes that up again, its turn: RS_REARM) */
@@ -922,6 +922,17 @@ take:
     p = item_at (b);                            /* (The part's own data its image's again, den_free's part come and
                                                 **   gone: b and r the C stack's) */
     k = p->kind;
+    if (dfight && !w) {                         /* (Engaged: drawn a grope, the book's, every actor's (HOUSE.md's grope, the
+                                                **   character's s_fumble_try; one16b's): failed, its round wasted, nothing
+                                                **   drawn.  Its kind the C stack's: a part called) */
+        g = k;
+        if (!G_OK (act_test (bk + 1, P_GROPE, 0))) {
+            limb_news (WB_FUMBLES | (unsigned) g << 8, bk + 1);
+            return 1;
+        }
+        p = item_at (b);
+        k = g;
+    }
     if (p->where == IW_ITEM) {
         filed (b, 1);
     } else {
@@ -942,6 +953,7 @@ take:
 void s_den_took (void)
 {
     unsigned char k = bd.arm, own = bd.dropped >> 8 & DR_OWN >> 8;
+
 
     if (own) {
         if (!den_free (bd.dropped & ~DR_OWN, 0)) {
