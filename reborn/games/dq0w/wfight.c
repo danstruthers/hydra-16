@@ -85,19 +85,6 @@ static void __fastcall__ told (unsigned char att, unsigned char def, unsigned ch
     fring = (fring + 1) % NFIGHTS;
 }
 
-/* Body bd dead: gone from the dungeon, its remains where it fell (an item of the store's: a body, a skeleton's bones),
-** its things on them (the outfits' gear), the world to look about again (the remains seen); its bleeding over */
-static void died (void)
-{
-    bd.state = 0;
-    bleeds &= ~(1 << bk);
-    if (GRIP_OF (grip) == bk + 1) {
-        grip = 0;                               /* (Held: let go, dead: the hub's pc_grip den_strip's) */
-    }
-    den_strip (lay_body (bd.remains, bd.sn, bd.x, bd.y));     /* (Its things on its body: part den_limbs's) */
-    den_saw = 1;
-}
-
 /* A string's bytes, n at most, from bank 0's s to the ring's record's d (the denizens' events' bank's), through wb,
 ** as strncpy would (the record cleared first): 1 if its end was among them */
 static unsigned char __fastcall__ to_ring (char* d, const char* s, unsigned char n)
@@ -360,7 +347,7 @@ static unsigned char __fastcall__ blow (unsigned char att, unsigned char def, un
         den_drop (cd - 1);                            /* (Its weapon on the floor, told: part den_limbs's) */
     }
     if (ff & (me == att ? FF_A_DEAD : FF_D_DEAD)) {
-        died ();
+        den_died ();
     }
     return 0;
 }
@@ -380,7 +367,7 @@ void s_bled (void)
             strcpy (FIGHT_AT[fring].att, bd.name);
             if (w & 1 << k) {
                 told (k + 1, 0, FO_BLED, FF_A_DEAD);
-                died ();
+                den_died ();
             } else {
                 told (k + 1, 0, FO_BOUND, 0);
                 bleeds &= ~(1 << k);

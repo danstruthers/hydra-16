@@ -1491,6 +1491,11 @@ static unsigned char events (void)          /* (How many there were) */
             if (m.who == 0) {
                 untarget |= E_TRAP_TO (m) == TO_SPRUNG;   /* (Set off: the character turns, its target let go) */
                 outcome_words (&m);              /* (Its words said.txt's: said.c) */
+                if (E_TRAP_TO (m) == TO_CHOKED) {
+                    out_told |= 1;              /* (Choked senseless, as any knockout (B3): nothing sensed till it
+                                                **   comes round, E_HARM's E_OUT's way; its end the world's pc_out) */
+                    out_until = m.t;
+                }
             }
             break;
         case E_TAKEN:                           /* (A thing walked over to and taken up: the world's, I_TAKE) */

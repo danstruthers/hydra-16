@@ -104,7 +104,7 @@ function parityRun(G) {
   const A = dq0Acts(), acts = G.acts;
   const lead = G.lead || [], g1 = [...lead, 'look'], at1 = new Map();
   for (const a of acts) { g1.push(...(a.pcLead || [])); at1.set(a, g1.length); g1.push(a.cmd); }   // (Its lead lines first, unmeasured: what puts its things as the act wants them)
-  g1.push('look');
+  if (!G.endsGame) g1.push('look');               // (A group whose last cell ends the character's game: no line after it, its effect read as the next game's typed)
   const g2 = [...(G.lead2 || lead), 'look'];
   const plan = [];                                // (Each cell: { type, act, lines: [their indices in the game's] })
   acts.forEach(a => plan.push({ type: 'pc', act: a, lines: [at1.get(a)], first: at1.get(a) - (a.pcLead || []).length }));
@@ -120,11 +120,12 @@ function parityRun(G) {
   });
   // (Each game in a folder of its own, a fresh dungeon: the second's /ram/h, the first's theme copied, dq0thingact's)
   const game = G.game, game2 = game.replace(' -d /ram/g', ' -d /ram/h');
-  const lines = [...(G.pre || []), 'mkdir /ram/h', 'cp /ram/g/theme.txt /ram/h/theme.txt', game, ...g1, 'quit', game2, ...g2, 'quit', 'echo $status'];
+  const lines = [...(G.pre || []), 'mkdir /ram/h', 'cp /ram/g/theme.txt /ram/h/theme.txt', game, ...g1, ...(G.endsGame ? [] : ['quit']), game2, ...g2, 'quit', 'echo $status'];
   const full = dq0Game({ pre: G.char, lines });
   const all = full.some(l => /^dq0 .*-d /.test(l)) ? ['dq0auto=1', ...full] : full;
   const starts = [all.indexOf(game), all.indexOf(game2)];   // (Each game's dq0 line: its lines after it)
   plan.forEach(c => { const s0 = starts[c.type === 'pc' ? 0 : 1] + 1; c.at = c.lines.map(i => s0 + i); c.readAt = s0 + c.read; c.setAt = c.first !== undefined ? s0 + c.first : c.at[0]; });
+  if (G.endsGame) plan.filter(c => c.type === 'pc' && c.read === c.first).forEach(c => { c.readAt = starts[1]; });   // (Its own line its read's: the next game's instead)
   return { A, plan, input: dq0Typed(full), starts, all, lead };
 }
 
@@ -183,8 +184,9 @@ function parityTest(G) {
           o.noise = turns.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === who && (typeof c.act.dens === 'function' ? c.act.dens(K, e.a) : c.act.dens || ((e.a !== K.DE_MOVED) && e.a))).map(e => e.b & 15);
           if (process.env.PARDEBUG) o.dens = turns.flatMap(t => t.dens).filter(e => e.who === who).map(e => [e.kind, e.a, e.b]);
         }
-        o.test = turns.flatMap(t => t.replies).filter(q => q.kind === K.RS_TEST && q.actor === who && !(q.a === K.P_BEARING && q.steps >= 64))   // (Not the
-          .map(q => (P_NAME[q.a] || q.a) + ' ' + q.steps);   //   character's keeping of the time, wtime.c's hourly P_BEARING past 64: its belief's, no act's)
+        o.test = turns.flatMap(t => t.replies).filter(q => q.actor === who && ((q.kind === K.RS_TEST && !(q.a === K.P_BEARING && q.steps >= 64)) ||
+          (G.harms && q.kind === K.RS_HARM))).map(q => q.kind === K.RS_HARM ? 'HARM ' + q.a : (P_NAME[q.a] || q.a) + ' ' + q.steps);   // (Not the
+          //   character's keeping of the time, wtime.c's hourly P_BEARING past 64: its belief's, no act's; a harm asked, G.harms's: its cause)
         o.refusal = JSON.stringify(o.before) === JSON.stringify(o.after);
         o.applies = parityApplies(R.A, c.act, c.type);
       }
@@ -224,6 +226,7 @@ function parityTest(G) {
       fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(path.join(dir, G.name + '.json'), JSON.stringify(S.cells.map(c => ({ cell: cellName(c.act), row: c.act.row, also: c.act.also || [], type: c.type, k: c.k,
         obs: pick(c.obs), diff: (diffs.find(d => d.c === c) || {}).fields || '', known: ((diffs.find(d => d.c === c) || {}).known || {}).step || '' })), null, 1));
+      if (G.extra) f.push(...G.extra(m, S, T, K, out));   // (A group's own checks: dq0harmact's deaths told)
       this.notes = [diffs.length + ' divergences, ' + diffs.filter(d => d.known).length + ' known'];
       return f;
     },
@@ -1208,6 +1211,78 @@ const STEPS = {
   }
 };
 
+// ---- Harm and death (one15, 2026-11-30: the one-path rewrite's step 7, one-path.md's 1.3 and 4.2; wstep.c's part harm,
+// body_harm, knocked, den_died and den_drowned, every actor's): the step's scene (STEPS's: the actor where the character
+// stood, the character a step south of it), the square west of it as each cell wants it, each body stepping onto it
+// ("step west"; an actor's I_STEP): a hidden gas trap (hiding 20, its power 2: a minute senseless), its noticing and its
+// resisting rigged to fail: choked senseless, prone, the minute's time out (the character's busy, an actor's ready: by
+// each body's own step less step_cost's, as the step's cell); a hidden dart trap (power 6), its noticing and its
+// dodging rigged to fail: struck (RS_HARM's strike asked, the same tests); water six feet deep, the body's breath spent
+// already (its water's under 200 seconds, set), its swim rigged to a critical failure: it sinks and drowns at once,
+// dead (the character's game ended, "You drown."; an actor told as a death, E_FIGHT's FO_DROWNED, dead: the minds'
+// death, and seen by the character beside it, "The bandit drowns.").  The roof's fall is dq0pardig's roof cell (its
+// test and harm every actor's now: its t the harness's)
+const DWATER_AT = HL.off('wrec', 'dwater'), DWATER_SIZE = HL.size('dwater');
+const harmStep = (K, P) => ({ kind: K.I_STEP, a: K.DE_MOVED, b: 1, w1: 6, w2: 1 });
+const harmDens = () => false;   // (No noise of the step's own (dq0stepact's): a cry of pain its harm's telling (extra's), the rest its mind's after
+const FO_DROWNED = 0xFB;
+const HARMS = Object.assign({}, STEPS, {
+  name: 'dq0harmact', by: 'one15', cycles: 4000e6, harms: true, endsGame: true,
+  what: "harm and death (wstep.c's part harm: body_harm, knocked, den_died, den_drowned, every actor's: one15's step 7): seed 1's start, the square west of the actor a hidden gas trap (choked senseless, prone, a minute out), a hidden dart trap (struck), deep water with its breath spent (sunk, drowned, its death told as a death); the same tests and harms asked, the same time and effect",
+  acts: [
+    { row: 'step', variant: 'gas', cmd: 'step west', st: { trap: { kind: 6, power: 2 } }, rig: [...RIG('P_NOTICE_SIGHT', 'fail'), ...RIG('P_RESIST_POISON', 'fail')],
+      tnorm: tstep(() => 0), fromNow: true, intent: harmStep, dens: harmDens },
+    { row: 'step', variant: 'dart', cmd: 'step west', st: { trap: { kind: 5, power: 6 } }, rig: [...RIG('P_NOTICE_SIGHT', 'fail'), ...RIG('P_DODGE_HAZARD', 'fail')],
+      tnorm: () => 0, intent: harmStep, dens: harmDens },
+    // (Last: the character's death ends its game, its effect read from its hub as it was left)
+    { row: 'step', variant: 'drown', cmd: 'step west', st: { wet: 6, under: 200 }, rig: RIG('P_SWIM', 'badly'), tnorm: () => 0, swim: true, intent: harmStep, dens: harmDens },
+  ],
+  set(m, S, P, c, h, L, K, at) {
+    const st = c.act.st, tr = st.trap;
+    STEPS.set.call(this, m, S, P, Object.assign({}, c, { act: Object.assign({}, c.act, { st: Object.assign({}, st, { trap: tr ? 1 : 0 }) }) }), h, L, K, at);
+    if (tr) {                                     // (STEPS's covered pit, as each cell's trap: its kind, a plate's, hidden at 20, its power)
+      const q = chunkAt(m, P.sn, ...P.west), r = q.base + CK_TRAP + c.trapAt * TRAP_SIZE;
+      if (c.trapAt === undefined) c.trapAt = q.b[q.base + CK_NTRAPS] - 1;
+      q.b[q.base + CK_TRAP + c.trapAt * TRAP_SIZE + 2] = tr.kind;
+      q.b[q.base + CK_TRAP + c.trapAt * TRAP_SIZE + 6] = tr.power;
+    }
+    if (c.type === 'pc') h[L.pcPos] = K.POS_STANDING;   // (Up again, the last cell's fall undone: an actor's the scene's)
+    else c.did = u16(h, at(c.k) + L.aDid);
+    if (st.under) {                               // (Its breath spent already: the next minute under drowns it)
+      if (c.type === 'pc') h[L.pcUnder] = st.under;
+      else m.dq0.bank(WORLD_BANK)[DWATER_AT + c.k * DWATER_SIZE + 2] = st.under;
+    }
+  },
+  // (Its effect: where it stands, prone or not, alive; the trap known or set off)
+  effect(m, S, P, c, h, L, K, at) {
+    const pc = c.type === 'pc', out = STEPS.effect.call(this, m, S, P, c, h, L, K, at);
+    delete out.pit;
+    if (c.act.variant === 'dart') delete out.at;  // (Where it is after: a beast hurt may flee, its mind's, not the harm's)
+    out.prone = (pc ? h[L.pcPos] : h[at(c.k) + L.aPos]) === K.POS_PRONE;
+    out.alive = pc ? !(h[L.pcsum + L.sCond] & K.C_DEAD) && h[L.pcUnder] !== 255 : !!h[at(c.k) + L.aState] && u16(h, at(c.k) + L.aDid) === c.did;
+    if (!out.alive) { delete out.prone; delete out.at; }   // (Dead: its body gone, its slot another's)
+    return out;
+  },
+  // (Each death told as a death: the character's "You drown." and its game's end; an actor's E_FIGHT, FO_DROWNED, dead (the
+  //   minds' death: killed, dismay), seen by the character beside it, "The bandit drowns." (folk and ally), "The giant rat
+  //   drowns." (the beast))
+  extra(m, S, T, K, out) {
+    const f = [];
+    for (const c of S.cells.filter(c => c.act.variant === 'drown')) {
+      const turns = c.at.map(i => T[i]).filter(Boolean);
+      if (c.type === 'pc') {
+        if (!/You drown./.test(out)) f.push('the character drowned not told "You drown."');
+        continue;
+      }
+      const ev = turns.flatMap(t => t.dens).find(e => e.kind === 'E_FIGHT' && e.who === c.k + 1);
+      if (!ev || ev.out !== FO_DROWNED || !(ev.ff & 2)) f.push(c.type + ' drowned not told as a death (E_FIGHT FO_DROWNED, dead): ' + JSON.stringify(ev || null));
+      if (!turns.flatMap(t => t.dens).some(e => e.kind === 'E_DEN' && e.who === c.k + 1 && e.a === K.DE_CRYCUT)) f.push(c.type + ' drowned: its cry cut short not told where it is heard');
+    }
+    for (const n of ['bandit', 'giant rat']) if (!new RegExp('The ' + n + ' drowns\.').test(out)) f.push('"The ' + n + ' drowns." not told the character beside it');
+    return f;
+  }
+});
+
 module.exports = {
   tests: [
     parityTest(DOORS),
@@ -1222,5 +1297,6 @@ module.exports = {
     parityTest(FLIGHT),
     parityTest(ROBS),
     parityTest(STEPS),
+    parityTest(HARMS),
   ]
 };

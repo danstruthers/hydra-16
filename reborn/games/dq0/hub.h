@@ -690,6 +690,7 @@ enum { SK_BEST, SK_PUNCH, SK_KICK, SK_HEAD };   /* A blow struck with (the hub's
 #define FO_BOUND        0xFD                    /*   (or its bleeding bound, the referee's: slice 4.3's) */
 #define FO_HURT         0xFC                    /*   (or hurt by the world: a fall, a trap, its words the referee's
                                                 **   harm's, the ring's third line; the step's, 2026-11-23) */
+#define FO_DROWNED      0xFB                    /*   (or drowned: no words but its death's, step 7's, one15's) */
 #define FF_A_DOWN       0x01                    /* E_FIGHT's x[2]: the attacker knocked senseless, */
 #define FF_A_DEAD       0x02                    /*   dead, */
 #define FF_D_DOWN       0x04                    /*   the defender senseless, */
