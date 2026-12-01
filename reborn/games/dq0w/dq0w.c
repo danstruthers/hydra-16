@@ -8436,12 +8436,19 @@ int main (int argc, char* argv[])
                                                 **   the denizens' intents) */
         dj = 0;
         hub_map (0);
-        if (!uf || (HUB->ui_eq == (unsigned char) HUB->eq_head && HUB->ui_dq == (unsigned char) HUB->dq_head))
+        if (!uf || HUB->ui_eq == (unsigned char) HUB->eq_head)
         while ((ui_stuck || ui_state () != 1) && hub_take (&m)) {                    /* (A command in hand at the real paces, and news not yet seen to by the
                                                 **   UI (a round's blow it's behind): its words told first, the next
                                                 **   intent's parts not copied in beside them, ui_first's hold (GW_CMD at
                                                 **   most; ui_cmd let go as the news says something, events'); dq0fightcmd's
-                                                **   wait typed mid-round, its first letter 1M cycles, fix2, 2026-11-24) */
+                                                **   wait typed mid-round, its first letter 1M cycles, fix2, 2026-11-24.
+                                                **   The world's events alone, not the denizens' (ui_dq): theirs are heard
+                                                **   news, told at the real paces only in a quiet after the answer (the
+                                                **   UI's news_wait), so none of them is a line's first words; a denizen's
+                                                **   turn as a look was typed kept its intent till the UI had read its
+                                                **   sound, after the look's first words, its parts' copies and the senses'
+                                                **   look all in the reading's longest pause: dq0lookfar's look across,
+                                                **   93%, one14's) */
             tin = 1;                            /* (The line whose intent it is: a task it begins not held for it,
                                                 **   pc_held's; a task begun in the pass its line came in, 2026-11-06) */
             lsq = HUB->cq.seq;
