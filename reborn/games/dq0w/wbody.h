@@ -173,7 +173,7 @@ void __fastcall__ den_fetch (const struct msg* m);  /* (Part errands: wfetch.c) 
                                                 **   up, handed over; a gift taken (I_ROB's a: slice 4.8's) */
 void __fastcall__ den_take (const struct msg* m);   /* (Part take_rule: wtake.c) Body bd's own take, by the take rule (I_TAKE's: a
                                                 **   its wants, TW_*; Phase 3C's one path) */
-void bled (void);                               /* (Part fight_blows) The bleeding's bloodloss, a minute at a time */
+void bled (void);                               /* (Part tend) The bleeding's bloodloss, a minute at a time */
 void __fastcall__ den_told (unsigned char what, unsigned char loud, unsigned x, unsigned y);   /* (Part den_doors: wport.c) Body
                                                 **   bd's doing (DE_*), how loud (0-9, | DT_*), at square x, y, told:
                                                 **   E_DEN, a door worked, a tunneller's, a builder's (wdig.c's) */

@@ -877,8 +877,8 @@ void __fastcall__ s_dice_set (struct req* r)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-#pragma code-name (push, "SW_scene_CODE")     /* (Part names's bank's room: one15b, 2026-12-01) */
-#pragma rodata-name (push, "SW_scene_RODATA")
+#pragma code-name (push, "SW_names_CODE")      /* (Part names's, with s_fixed: in as a test's dice are rolled, one15c's; part scene's, one15b's) */
+#pragma rodata-name (push, "SW_names_RODATA")
 
 /* n d6 passed over unrolled (rouse's leap over shock rolls sure to fail, xs_jump's): none forced (no face to come,
 ** none after them), counted and their sides kept as s_fixed's would have been, 1 (the leap the game's own); else 0,
