@@ -189,7 +189,8 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   their own (Ac4, not built: room; their six entries); a flight's walk to its foot a lump (three squares at most, no
   hazards; its landing in water by the water rule: tried, dq0morale's orc came down into water and its scene moved, left); a witness learning of a trap it sees found (S3, 2541: the senses' perception, S1); an actor's uphill tiring and
   swim's work (B7's one clock); an actor drowned told seen (step 7's died: done by one15).
-  **Step 7, harm and death once: done** (one15 and one15b, built/2026-11-30-one15.md; one15b's its section 10). Part harm
+  **Step 7, harm and death once: done** (one15, one15b and one15c, built/2026-11-30-one15.md; one15b's its section 10,
+  one15c's 11). Part harm
   (wstep.c) holds the world's harm to a body, every cause's and every actor's: body_harm (who, by), the referee's RS_HARM
   by its sheet; the character told E_HARM and harm_fx, an actor its long task cut, its courage tested, told as a blow
   (E_FIGHT FO_HURT, its cry where heard), prone, dropped, bleeding, senseless, dead. Every harm through it: a trap's
@@ -212,10 +213,10 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   wet_ok): each its harm through body_harm once a capability puts an actor there (one-path.md 1.3). Left: a gas's
   knockout not the referee's (a blow at a gassed body is defended: the referee's own senseless is its blows' and falls';
   RS_ASLEEP for any senseless, step 8's); an actor treading water never tested (its swim tested only as it steps: B7's
-  one clock, the water's minute); a bleeder's death in the world's own asks of the bodies' time (the air's, the
-  drowning's: their reply's dead mask not read) not told (noticed by one15b, not changed); dq0pcfelled's played "wait 1
-  minute" past D17 at three sweep typings (RT1); dq0askheld failing at 91 bytes (its scene's poked TE_LOW lost at
-  that phase: the test's machinery, one15b's 10.5).
+  one clock, the water's minute). Done by one15c: dq0pcfelled's played "wait 1 minute" under 90% at one14's 24 lags in
+  the three layouts (86% at most: RT1); a bleeder's death in the world's own asks of the bodies' time
+  (the air's, the drowning's) told as every death is (bled (): den_died; dq0harmtox's bleeder); dq0askheld at 91 bytes
+  (its scene's poke of the event ring raced the UI; a scene's SO_EVENT now, posted by the world's hub_event).
   **Next: step 8, fighting between any pair** (one-path.md 4.2): strike (att, def) with no HUB->pc_pos assumption; zones
   by mover; a target field for the minds; the referees opened to actor against actor. Guard: fight.js, plus dq0blowact
   and dq0factionfight.
@@ -285,8 +286,15 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   built at the suite's lag): its rolled shock rolls taken out (one15b: a test's dice hook keeps the referee's leap over
   rolls sure to fail; one15's 149% at 91 bytes gone), typed after the game's end began at the suite's lag in every
   layout now; at the sweeps the felling round begun before the Enter, the line held behind it all, 102% to 110% at three
-  typings of 451 (as built lag 67,000, 37 bytes lag 7,000, 91 bytes lag 3,000 of 24): this class at a full overlap,
-  past its known level, not won back (built/2026-11-30-one15.md 10.1, 10.9). rt2's open questions (its 11.11) are the
+  typings of 451 (one15b's). The base 87f793b7 swept at one14's 24 lags has the class too (113% as built at lag 3,000,
+  106% at 37 bytes at lag 5,000: the round; 170% at lag 28,000 the rolled shock rolls one15b took off). Won back by
+  one15c without stage 3 (built/2026-11-30-one15.md 11.2): the referee in the foreground for any blow at the character
+  with a line in hand, the UI's long nap meanwhile, the world asleep while the UI tells such a blow (its part copies
+  after the UI's words), dice_pass in part names, the traces' store giving way to a command as it looks at the nine
+  chunks (dq0answer's "sit" 102% at one lag as built after the first four: the same class). Under 90% at all 24 lags in
+  the three layouts (dq0pcfelled's worst 83%, 85%, 86%; dq0answer's and dq0fightcmd's 8-lag sweeps 87% and 80% at most).
+  Left in this class: the felling blow's own tail's part copies (part limbs's harm_fx and drop_held, serve's) where they
+  land in a line's window, stage 3's smallest piece (that tail worked where the blow is, its parts their own swap area). rt2's open questions (its 11.11) are the
   engineer's. fix5 (built/2026-11-27-fix5.md) fixed dq0stopwords' turns-pace race and dq0trade's lost name. Open from
   it: the world's turn loop copies part lockstep back after every denizen's turn (1.65M of a 66M-cycle rest, for the
   rewrite). dq0askheld's "Your is burning low." was its scene's poke, its light's kind 0: fixed by one7.
