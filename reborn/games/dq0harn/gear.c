@@ -516,8 +516,8 @@ void __fastcall__ o_pc_wield (struct req* q)
     put (key ? key : "");                       /* (Its words: "" none, the reply's text cleared) */
 }
 
-#pragma code-name (push, "OV5CODE")             /* (Overlay 5's: overlay 3's room, 2026-11-03) */
-#pragma rodata-name (push, "OV5RODATA")
+#pragma code-name (push, "OV7CODE")             /* (Overlay 7's: overlay 5's room for part names's, one15c's; overlay 3's room, 2026-11-03) */
+#pragma rodata-name (push, "OV7RODATA")
 /* The hands that let go of what side s fumbled (the melee table's fumble: rs.h's DH_*, the referee's X_DROP's; 0 none):
 ** the character's attack's thing (its slot's hand; a thing named, the hub's pc_shand's) or its block's (att 0); a
 ** creature's weapon, held, in its right; a part of it (a fist, a bite) none */

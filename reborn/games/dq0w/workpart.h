@@ -58,20 +58,20 @@ void __fastcall__ bearings_off (unsigned feet); /* (Part bearings's: dq0w.c, wbo
 #endif
 
 #ifdef W_HARM
-void harm_fx (void);                            /* (Part limbs's: wlimbs.c) */
-void den_harm (void);                           /* (Part harm's: wstep.c, an actor's, the request made) */
-
-/* The referee's harm (rs.h's RS_HARM: cause a, and b, c, w1, w2 by it), the UI told (E_HARM), the time it's out for
-** taken */
+unsigned __fastcall__ body_harm (unsigned char who, unsigned char by);  /* (Part harm's: wstep.c, wbody.h's) */
+void __fastcall__ knocked (unsigned char who, unsigned t);
+#ifndef BH_WORK
+#define BH_WORK         0x80                    /* (wbody.h's) */
+#endif
+/* The referee's harm (rs.h's RS_HARM: cause a, and b, c, w1, w2 by it) to the worker (wk.who), every actor's: part
+** harm's body_harm (step 7's, one15's), the character's time out taken with the work's */
 static void __fastcall__ harm (unsigned char a, unsigned char b, unsigned char c, unsigned char w1)
 {
     struct req* r;
+    unsigned t;
 
     hub_map (0);
     r = &HUB->slot[SLOT_WORLD];
-    r->kind = RS_HARM;
-    r->actor = 0;
-    r->other = 0;
     r->a = a;
     r->b = b;
     r->c = c;
@@ -79,16 +79,10 @@ static void __fastcall__ harm (unsigned char a, unsigned char b, unsigned char c
     r->w2 = b >> 5;                             /* (A strike's: where, trap_harm's) */
     r->b &= a == HC_STRIKE ? 3 : 0xFF;
     r->text[0] = 0;
-    if (wk.who) {
-        den_harm ();                            /* (An actor's, the request made: its sheet's, its body's, part harm's) */
-        return;
+    t = body_harm (wk.who, wk.tq.kind | BH_WORK);
+    if (!wk.who && t != 0xFFFF) {
+        wk.tt += t;
     }
-    r = hub_ask (SLOT_WORLD);
-    wk.tt += RS_HARM_OUT (*r);
-    told (E_HARM, a | RS_HARM_BAND (*r) << 8 | (RS_HARM_OUT (*r) ? E_OUT : 0), 0);
-    harm_fx ();                                 /* (What it dropped, fallen prone: part limbs's, slice 4.1b's) */
-    hub_map (0);
-    r->state = REQ_FREE;
 }
 #endif
 
@@ -157,6 +151,8 @@ static void front (void)
 #ifdef W_SPRING
 /* ---- A trap set off */
 
+#define CHOKE_T         300                     /* (A gas choked on: senseless half a minute a point of its power, the
+                                                **   house's; every actor's, one15's) */
 #define TH(a, z)        ((a) | (z) << 5)
 static const unsigned char trap_harm[TK_GAS] = {    /* A strike's aspect (AS_*) and where (Z_*), by kind; its dice */
     0, 0, TH (AS_POINT, Z_LOW), TH (AS_BLUNT, Z_HIGH), TH (AS_EDGE, Z_MID), TH (AS_POINT, Z_MID)
@@ -188,19 +184,26 @@ static void __fastcall__ spring (unsigned char on)
         o = k == TK_GAS ? TO_RESISTED : TO_DODGED;
     } else if (k == TK_GAS) {
         o = TO_CHOKED;
-        wk.tt += wk.tq.power * 300;             /* (Senseless, half a minute a point of its power) */
-        bearings_off (BO_OUT);                  /* (Its bearings astray as it comes round: part bearings's, slice 4.2's) */
+        wk.tt += CHOKE_T * wk.tq.power;         /* (Senseless, half a minute a point of its power, the house's: B3, a
+                                                **   knockout every cause's the same state, every actor's: part harm's) */
+        knocked (wk.who, CHOKE_T * wk.tq.power);
     }
     trap_told (o);
     if (o == TO_SPRUNG && k < TK_GAS) {
         harm (HC_STRIKE, trap_harm[k], trap_dice[k], wk.tq.power);
 #ifdef W_POISON
-        if (k == TK_DARTS && RS_HARM_BAND (HUB->slot[SLOT_WORLD]) && !((wk.tx ^ wk.ty) & 3)) {   /* (An actor's band left 0:
-                                                **   the character's poison none of its, wstep.c's) */
-            HUB->pc_aff = AK_DART;              /* (Poisoned, one dart trap in four by its square, a wound drawn: the
+        if (k == TK_DARTS && hband && !((wk.tx ^ wk.ty) & 3)) {
+            hub_map (0);                        /* (Poisoned, one dart trap in four by its square, a wound drawn: the
                                                 **   referee told with the bodies' time, at its next minute, part
-                                                **   70's; a door's needle not yet: part doors's room) */
-            HUB->pc_dose = 2;
+                                                **   tend's; every body's, one15b's: B4, an actor's daff, its course
+                                                **   the character's rules; a door's needle not yet: part doors's room) */
+            if (!wk.who) {
+                HUB->pc_aff = AK_DART;
+                HUB->pc_dose = 2;
+            } else if (bd.state) {
+                daff[bk] = TB (AK_DART, 2, 0);
+                poisoned |= 1 << bk;
+            }
         }
 #endif
     }

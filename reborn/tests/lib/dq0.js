@@ -608,10 +608,14 @@ function dq0Alone(m, h, L, K, at, keep) {
 // plan's stage 2, things, 2026-11-23
 function dq0Intent(h, L, kind, k, f = {}) {
   if (!SCTX) throw new Error('dq0Intent: only in a scene (dq0Scene\'s call)');
-  const x = f.x || [0xFF, 0xFF, 0, 0], b = new Array(L.msgSize).fill(0), w = (o, v, n) => { for (let i = 0; i < n; i++) b[o + i] = v >>> (8 * i) & 255; };
-  b[L.mKind] = kind; b[L.mWho] = k + 1; b[L.mA] = f.a || 0; b[L.mB] = f.b || 0;
+  SCTX.ops.push([sceneLayout().C.SO_INTENT, ...msgOf(L, kind, k + 1, f, [0xFF, 0xFF, 0, 0])]);
+}
+// (A struct msg's bytes: kind, who, its fields { a, b, w1, w2, t, x: [4] }, x x0 unless given)
+function msgOf(L, kind, who, f, x0) {
+  const x = f.x || x0, b = new Array(L.msgSize).fill(0), w = (o, v, n) => { for (let i = 0; i < n; i++) b[o + i] = v >>> (8 * i) & 255; };
+  b[L.mKind] = kind; b[L.mWho] = who; b[L.mA] = f.a || 0; b[L.mB] = f.b || 0;
   w(L.mW1, f.w1 || 0, 2); w(L.mW2, f.w2 || 0, 2); w(L.mT, f.t || 0, 4); x.forEach((v, i) => { b[L.mX + i] = v; });
-  SCTX.ops.push([sceneLayout().C.SO_INTENT, ...b]);
+  return b;
 }
 
 // A scene built (fn (sc): the test's own code, its writes to the copies; sc its ops by name) and its ops: [[kind, ...payload]]
@@ -624,10 +628,14 @@ function sceneBuild(m, fn) {
   // (The referee's ops by name, by the actor's entry, k (0 on; -1 the character): rs.h's SCN_*)
   const sc = {
     rs, out: (k, till) => rs(k + 1, C.SCN_OUT, { till }), well: k => rs(k + 1, C.SCN_WELL), hurt: (k, level) => rs(k + 1, C.SCN_HURT, { level }),
-    lame: k => rs(k + 1, C.SCN_LAME), att: (k, which, level) => rs(k + 1, C.SCN_ATT, { which, level }),
+    lame: k => rs(k + 1, C.SCN_LAME), bleed: (k, bl) => rs(k + 1, C.SCN_BLEED, { level: bl }), att: (k, which, level) => rs(k + 1, C.SCN_ATT, { which, level }),
     tire: (k, o) => rs(k + 1, C.SCN_TIRE, { level: o.lv, ex: o.ex, till: o.at }),
     due: what => ctx.ops.push([C.SO_DUE, { burn: C.DU_BURN, trace: C.DU_TRACE, hold: C.DU_HOLD }[what]]),
     rig: list => sceneRig(S, m.dq0.bank(0), list),
+    // (An event the world posts as its own (SO_EVENT: hub_event, at the ring's head as it is then, its bytes whole before
+    //   the head moves), kind (K.E_*), its fields msgOf's, f.who (0 the world's): not a poke of the ring's head and its
+    //   slot, two writes the UI could read between, nor at a head the world has moved on since it was built, one15c's)
+    event: (kind, f = {}) => ctx.ops.push([C.SO_EVENT, ...msgOf(m.dq0.layout().L, kind, f.who || 0, f, [0, 0, 0, 0])]),
   };
   m.dq0.bank = i => cp(rbank.call(m.dq0, i));
   // (A task's own main RAM, the world's, the minds' or the referee's (by its label: a test's own reading of the build's): a
@@ -669,7 +677,7 @@ function sceneBuild(m, fn) {
   for (const { live, copy, role } of rcp.values()) runs(live, copy, () => role, (r, o, run) => r === S.referee ? refRun(C.SCN_RAM, o, run) :
     (r === S.world ? w : d).push([r === S.world ? C.SO_WRAM : C.SO_DRAM, o & 255, o >> 8, ...run]));
   if (ctx.rec) runs(ctx.rec.live, ctx.rec.copy, () => 'r', (r, o, run) => d.push([C.SO_REC, o & 255, o >> 8, ...run]));
-  return [...w, ...ctx.ops.filter(o => o[0] === C.SO_RS || o[0] === C.SO_DUE), ...d, ...ctx.ops.filter(o => o[0] === C.SO_INTENT)];
+  return [...w, ...ctx.ops.filter(o => o[0] === C.SO_RS || o[0] === C.SO_DUE || o[0] === C.SO_EVENT), ...d, ...ctx.ops.filter(o => o[0] === C.SO_INTENT)];
 }
 
 // A test's rigged dice (dice2, 2026-11-24: hub.h's struct rig, the referee's, dq0harn's; its scene's SCN_HUB), the table

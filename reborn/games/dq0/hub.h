@@ -690,6 +690,8 @@ enum { SK_BEST, SK_PUNCH, SK_KICK, SK_HEAD };   /* A blow struck with (the hub's
 #define FO_BOUND        0xFD                    /*   (or its bleeding bound, the referee's: slice 4.3's) */
 #define FO_HURT         0xFC                    /*   (or hurt by the world: a fall, a trap, its words the referee's
                                                 **   harm's, the ring's third line; the step's, 2026-11-23) */
+#define FO_DROWNED      0xFB                    /*   (or drowned: no words but its death's, step 7's, one15's) */
+#define FO_POISONED     0xFA                    /*   (or dead of a toxin, the referee's bodies' time: one15b's) */
 #define FF_A_DOWN       0x01                    /* E_FIGHT's x[2]: the attacker knocked senseless, */
 #define FF_A_DEAD       0x02                    /*   dead, */
 #define FF_D_DOWN       0x04                    /*   the defender senseless, */
@@ -2462,8 +2464,8 @@ struct wsave {
 ** each fact's owner to its own state, between its intents, so no copy of another task's writes it back (the tests'
 ** pokes it replaces lost their writes so: OPEN.md's G18 and X1).  The tests' harness (tests/lib/dq0.js's dq0Scene)
 ** writes the ops at SCENE_AT in CMD_BANK, then hub.scene, the scene's number; the world, at the top of its loop (no body
-** of an intent's in hand), does its own (SO_HUB, SO_DUE) and asks the referee its (SO_RS: rs.h's RS_SCENE), then sets
-** scene_w; the maker, at the top of its loop, its own (SO_MHUB: a chunk's own bytes, the cache's), and sets scene_m (the
+** of an intent's in hand), does its own (SO_HUB, SO_DUE, SO_EVENT) and asks the referee its (SO_RS: rs.h's RS_SCENE),
+** then sets scene_w; the maker, at the top of its loop, its own (SO_MHUB: a chunk's own bytes, the cache's), and sets scene_m (the
 ** world sets it, a scene with none); then the minds theirs at the top of their loop (SO_DHUB, SO_REC, SO_INTENT), and
 ** set scene_d.  A
 ** line typed waits for that before it's posted to the parser (the UI's cq_post): the scene's in place as its command's
@@ -2484,7 +2486,12 @@ enum {
     SO_DUE,                                     /* The world's: a job of its made due at once (DU_*) */
     SO_MHUB,                                    /* The maker's: as SO_HUB (a chunk's own, the maker's alone) */
     SO_WRAM,                                    /* The world's own main RAM: an address (2, the build's label's), the bytes */
-    SO_DRAM                                     /* The minds' own main RAM: the same */
+    SO_DRAM,                                    /* The minds' own main RAM: the same */
+    SO_EVENT                                    /* The world's: an event it posts as its own (struct msg's bytes) by
+                                                **   hub_event, at the ring's head as it is then, the head moved on
+                                                **   after the bytes: a reader sees it whole, whatever was posted since
+                                                **   the scene was built (one15c's: a poke's head and its bytes two
+                                                **   SO_HUB writes, the UI reading the slot between them) */
 };
 #define SCENE_LINE      0x80                    /* (hub.scene's: a line's Enter's scene, the line waiting for it; the
                                                 **   rest its number) */

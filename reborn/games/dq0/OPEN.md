@@ -188,10 +188,38 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   movement the senses' busy noise, an actor's told E_DEN: one hearing rule for movement, S2); sniff and track an intent of
   their own (Ac4, not built: room; their six entries); a flight's walk to its foot a lump (three squares at most, no
   hazards; its landing in water by the water rule: tried, dq0morale's orc came down into water and its scene moved, left); a witness learning of a trap it sees found (S3, 2541: the senses' perception, S1); an actor's uphill tiring and
-  swim's work (B7's one clock); an actor drowned told seen (step 7's died).
-  **Next: step 7, harm and death once** (one-path.md 4.2): harm (who, ...) and died (who); gas and dart effects alike for
-  every body (one-path.md 5's divergence 3: the gas's prone, the dart's poison); the roof's fall on every actor; an actor
-  drowned told as a death. Guard: dq0trapheart, dq0pitstep, and the fight.js suite.
+  swim's work (B7's one clock); an actor drowned told seen (step 7's died: done by one15).
+  **Step 7, harm and death once: done** (one15, one15b and one15c, built/2026-11-30-one15.md; one15b's its section 10,
+  one15c's 11). Part harm
+  (wstep.c) holds the world's harm to a body, every cause's and every actor's: body_harm (who, by), the referee's RS_HARM
+  by its sheet; the character told E_HARM and harm_fx, an actor its long task cut, its courage tested, told as a blow
+  (E_FIGHT FO_HURT, its cry where heard), prone, dropped, bleeding, senseless, dead. Every harm through it: a trap's
+  (workpart.h's harm), a fall (s_fall), the dark's blunder (struck), a burn (firedamp, burning oil: every actor in it now,
+  on its step and at the pools' minute), an actor's pit-climb fall, the roof come down (roof_fall (who): P_DODGE_HAZARD by
+  its sheet, else a 1d6 strike at its head, every actor's: dq0pardig's roof cells narrowed to the harness's t). A gas
+  choked on (knocked (who, t)): senseless its time (the house's 30 s a point), prone, its long task stopped, the
+  character's the world's pc_out (the UI numb, the minds' helpless) as a denizen's DO_DOWN (B3, K14). died (who) once:
+  den_died every death's (wfight.c's copy gone); an actor drowned told as a death (E_FIGHT FO_DROWNED: "The bandit
+  drowns.", the minds' death; its cry cut short where heard). dq0harmact (gas, dart, drowned: every type alike).
+  A creature's dart poison (one15b): the dart's poison every body's (B4), an actor's exposure (daff) told the referee
+  with the bodies' time as the character's pc_aff is, each actor with a toxin asked for each minute as a bleeder is, its
+  about by its doing; the referee's toxin by sheet (TOX, in the sheets' bank: beasts.dat no bigger, an old save's zeros
+  none: SAVE_FORMAT not bumped), its course afflict.c's own (aff_den: the creature run in the character's place), its
+  symptoms' levels in its fatigue; dead of it told as a death (E_FIGHT FO_POISONED, "The bandit collapses, dead of the
+  poison."); the null referee's none. dq0harmtox (every type alike, rigged to its death). The harms still the
+  character's alone (a ledge's, the dark's edge, a shaft's, a rope's falls; bad air) are out of every actor's reach:
+  its step never rises or falls past STEP_MAX (step_ok, step8), its flights stairs, ladders and ramps alone (an ally put
+  beside the character down a shaft or a rope, no climb), its ways and placing out of a chunk's bad air (dq0d.c's
+  wet_ok): each its harm through body_harm once a capability puts an actor there (one-path.md 1.3). Left: a gas's
+  knockout not the referee's (a blow at a gassed body is defended: the referee's own senseless is its blows' and falls';
+  RS_ASLEEP for any senseless, step 8's); an actor treading water never tested (its swim tested only as it steps: B7's
+  one clock, the water's minute). Done by one15c: dq0pcfelled's played "wait 1 minute" under 90% at one14's 24 lags in
+  the three layouts (86% at most: RT1); a bleeder's death in the world's own asks of the bodies' time
+  (the air's, the drowning's) told as every death is (bled (): den_died; dq0harmtox's bleeder); dq0askheld at 91 bytes
+  (its scene's poke of the event ring raced the UI; a scene's SO_EVENT now, posted by the world's hub_event).
+  **Next: step 8, fighting between any pair** (one-path.md 4.2): strike (att, def) with no HUB->pc_pos assumption; zones
+  by mover; a target field for the minds; the referees opened to actor against actor. Guard: fight.js, plus dq0blowact
+  and dq0factionfight.
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
   both) and den_free (part den_free: a hand freed by kind, what's in that hand put home, else slung; a lit light and a
@@ -230,8 +258,8 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   out spent with its work, every actor's) and the act table's hands for every errand (den_means, ready for B8's claws),
   not the dig deed (its context and the banks' room: built/2026-11-28-one8.md, section 9); OP3's entries stay. one9
   merged the things' handlers and did not reach the dig deed either (its context: built/2026-11-29-one9.md, section 9); its
-  plan stands as one8's section 9 has it, and OP3's entries stay. The roof's falling rock tests and hurts only the
-  character (P2, B4). Blows and faction fights need step 8: the referees open to actor against actor, strike(att, def),
+  plan stands as one8's section 9 has it, and OP3's entries stay. The roof's falling rock tests and hurts every actor
+  now (one15's roof_fall). Blows and faction fights need step 8: the referees open to actor against actor, strike(att, def),
   and a target field in the minds (par2's report section 5). B8 (2026-11-27) settles the claws entries in
   parityknown.txt: a burrower's claws stand in for the dig row's hands and tool, and the act table's hands column, once
   read (steps 3 and 4), reads a kind's own means too.
@@ -240,7 +268,7 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   tools wherever it carries them and the one it digs with got out first (its reach), no time more for a find or the way
   through, a refusal no time (Ti1), the hands the act row's, a burrower's claws standing in (B8); building's time
   spend (who, t), its refusal no time, its hands the act row's (a beast refused). 6 parityknown.txt entries gone;
-  dig's and roof's narrowed to the harness's t (and roof's test, step 7's harm). Left: the one begin-spend-end function
+  dig's and roof's narrowed to the harness's t (roof's test gone too: one15's). Left: the one begin-spend-end function
   (the slots' begin, in_place against dtask, behind one call); a parity cell for a body's own means (the four beast
   entries: a pick set against claws); dq0pardig's dig and roof t (an actor's later spells ended at once by the test).
 - **RT1. The real paces' first letters bounded by design** (the user's, 2026-11-27; built/2026-11-26-one1.md 13.6),
@@ -254,7 +282,19 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   lag): dq0answer's "sit" 101% at one lag at 91 bytes and "put the whetstone in the sack" 90.2% at one lag as built (the
   UI's own parse and part copies, the Enter come as it told what came before), and a denizen's trap worked across a line's
   window ("sit" 144% at one lag at 37 bytes before one14's last commit: 250,000 cycles of the world's part copies;
-  built/2026-11-30-one14.md, sections 3 and 8). rt2's open questions (its 11.11) are the
+  built/2026-11-30-one14.md, sections 3 and 8). dq0pcfelled's "wait 1 minute, played" (the known exception, 92% as
+  built at the suite's lag): its rolled shock rolls taken out (one15b: a test's dice hook keeps the referee's leap over
+  rolls sure to fail; one15's 149% at 91 bytes gone), typed after the game's end began at the suite's lag in every
+  layout now; at the sweeps the felling round begun before the Enter, the line held behind it all, 102% to 110% at three
+  typings of 451 (one15b's). The base 87f793b7 swept at one14's 24 lags has the class too (113% as built at lag 3,000,
+  106% at 37 bytes at lag 5,000: the round; 170% at lag 28,000 the rolled shock rolls one15b took off). Won back by
+  one15c without stage 3 (built/2026-11-30-one15.md 11.2): the referee in the foreground for any blow at the character
+  with a line in hand, the UI's long nap meanwhile, the world asleep while the UI tells such a blow (its part copies
+  after the UI's words), dice_pass in part names, the traces' store giving way to a command as it looks at the nine
+  chunks (dq0answer's "sit" 102% at one lag as built after the first four: the same class). Under 90% at all 24 lags in
+  the three layouts (dq0pcfelled's worst 83%, 85%, 86%; dq0answer's and dq0fightcmd's 8-lag sweeps 87% and 80% at most).
+  Left in this class: the felling blow's own tail's part copies (part limbs's harm_fx and drop_held, serve's) where they
+  land in a line's window, stage 3's smallest piece (that tail worked where the blow is, its parts their own swap area). rt2's open questions (its 11.11) are the
   engineer's. fix5 (built/2026-11-27-fix5.md) fixed dq0stopwords' turns-pace race and dq0trade's lost name. Open from
   it: the world's turn loop copies part lockstep back after every denizen's turn (1.65M of a 66M-cycle rest, for the
   rewrite). dq0askheld's "Your is burning low." was its scene's poke, its light's kind 0: fixed by one7.

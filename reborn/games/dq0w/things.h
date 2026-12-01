@@ -259,7 +259,9 @@ extern const struct snap snaps[NSNAPS];
 unsigned char __fastcall__ s_use_up (unsigned n, unsigned char by);  /* (dq0w.c's part portals: thing n used up by minutes,
                                                 **   or a lot by one; gone, told: 1, else 0) */
 unsigned body_ask (void);                       /* (Part tend's, wtend.c: the bodies' time told the referee: those dead
-                                                **   of it, and times 256 those that bound their bleeding) */
+                                                **   of it, and times 256 those that bound their bleeding.  Asked by
+                                                **   bled () alone, which tells them: a death in its reply is every
+                                                **   cause's died (who), one15c's) */
 unsigned char __fastcall__ use_key (const char* key);   /* (Part portals's: a thing used up by its key, IO_USE) */
 extern unsigned chart_w[5];                     /* (things.c's: the map making's things handy, by their keys, part disengage's
                                                 **   chart_now's: a sheet, a map, a point, a quill, ink) */

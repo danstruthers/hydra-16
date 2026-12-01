@@ -35,7 +35,6 @@ typedef char pool_fits[sizeof (struct pool) * NPOOLS + 2 == sizeof WREC->pools ?
 extern unsigned char npools;                    /* (dq0w.c's: how many there are, 0 none, the callers' cheap test) */
 
 void __fastcall__ make_own (unsigned i);         /* (Part item_store's) */
-void __fastcall__ air_harm (unsigned char a, unsigned char b, unsigned char c);    /* (Part waterskin's: a harm, the UI told) */
 
 #pragma code-name ("SW_time_drift_CODE")
 #pragma rodata-name ("SW_time_drift_RODATA")
@@ -146,7 +145,7 @@ static unsigned char __fastcall__ flame (unsigned char who)
 }
 
 /* An actor stepped onto its square (who: 0 the character, on its square; else body bd's, its entry plus 1): a pool there
-** alight burns the character; else it's slippery, its feet kept or not (the referee's stumble roll, every actor's): fallen,
+** alight burns it (every actor's, one15's); else it's slippery, its feet kept or not (the referee's stumble roll, every actor's): fallen,
 ** prone, told as every fall is, a naked flame it carries setting it alight.  1 if it fell */
 static unsigned char __fastcall__ pool_step (unsigned char who)
 {
@@ -170,9 +169,8 @@ static unsigned char __fastcall__ pool_step (unsigned char who)
         return 0;
     }
     if (b > 1) {
-        if (!who) {
-            air_harm (HC_FIRE, 0, 2);           /* (A burn, 2d6: the burning oil about its feet) */
-        }
+        harm_by (who, HC_FIRE, 0, 2, 0);        /* (A burn, 2d6: the burning oil about its feet, every actor's: part
+                                                **   harm's, step 7's) */
         return 0;
     }
     if (G_OK (act_test (who, P_STUMBLE, SLIP_STEPS))) {
@@ -197,10 +195,13 @@ static unsigned char __fastcall__ pool_step (unsigned char who)
 }
 
 /* The pools' minute (the lights' minute, burn_job's): those gone made free; each set alight by a naked flame lying in
-** it; the character in one alight burnt (told, burnt, once they're put back) */
+** it; every body standing in one alight burnt (told, burnt, once they're put back), every actor's (step 7's, one15's: a
+** winged one over it untouched, B2) */
 static void pool_time (void)
 {
-    unsigned char k, seen = 0, burnt = 0;
+    unsigned char k, j, seen = 0;
+    unsigned burnt = 0;
+    struct actor* a;
 
     pin ();
     pool_at (0xFF, 0, 0);
@@ -214,15 +215,28 @@ static void pool_time (void)
         }
         hub_map (0);
         if (p->burns && p->sn == HUB->pc_stratum && p->x == HUB->pc_x && p->y == HUB->pc_y) {
-            burnt = 1;
+            burnt |= 1;
+        }
+        for (j = 0, a = HUB->actor; p->burns && j < NACTORS; ++j, ++a) {
+            if (a->state && a->body != BD_WINGS && a->sn == p->sn && a->x == p->x && a->y == p->y) {
+                burnt |= 2 << j;
+            }
         }
     }
     pout ();
     if (seen) {
         limb_news (WB_BLAZE, 0);
     }
-    if (burnt) {
-        air_harm (HC_FIRE, 0, 2);
+    if (burnt & 1) {
+        harm_by (0, HC_FIRE, 0, 2, 0);
+    }
+    for (j = 0; j < NACTORS; ++j) {
+        if (burnt & 2 << j) {
+            BD_GET (j);
+            harm_by (j + 1, HC_FIRE, 0, 2, 0);
+            BD_PUT ();
+            ++HUB->den_seq;
+        }
     }
 }
 

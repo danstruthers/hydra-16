@@ -303,13 +303,11 @@ function dq0AskHeldTest() {
     machine: { input: lines.map(l => '\u0101' + l + '\r').join('') },
     expect: ['% echo $status', 'You carry'],
     start(m) {
-      dq0OnWords(m, [{ g: 1, line: 'dig down', n: 1, words: 'Keep digging?', call: () => dq0SceneNow(m, (h, L, K) => {   // (A scene's: the world's ring, its own)
-        const i = (h[L.eqHead] | h[L.eqHead + 1] << 8) % L.eqSize, o = L.eq + i * L.msg;
-        for (let k = 0; k < L.msg; k++) h[o + k] = 0;
-        h[o + L.mKind] = K.E_TASK;
-        h[o + L.mW1] = K.TE_LOW;
-        h[o + L.mB] = K.KI_TORCH;                // (Its light's kind, as the world's own TE_LOW names it, dq0w.c's evb: the poke's none, "Your is burning low.")
-        const n = (h[L.eqHead] | h[L.eqHead + 1] << 8) + 1; h[L.eqHead] = n & 255; h[L.eqHead + 1] = n >> 8 & 255;
+      dq0OnWords(m, [{ g: 1, line: 'dig down', n: 1, words: 'Keep digging?', call: () => dq0SceneNow(m, (h, L, K, at, named, sc) => {   // (A scene's: the world's
+        //   ring, an event it posts as its own (sc.event, SO_EVENT): its bytes whole before the head moves.  A poke of the ring's
+        //   head and its slot, two writes, was lost where the world was put off the CPU between them and the UI read the slot
+        //   empty: at 91 bytes of filler at lag 0 (one15's), the base's at lag 1,000, one15c's)
+        sc.event(K.E_TASK, { w1: K.TE_LOW, b: K.KI_TORCH });   // (Its light's kind, as the world's own TE_LOW names it, dq0w.c's evb: "Your is burning low." without)
         m.poked = true;
       }, null, 'dq0askheld\'s light burning low') }]);
     },

@@ -47,6 +47,8 @@ static void __fastcall__ nput (const char* s)  /* (heal.c's nput, overlay 8's ow
 
 #include "course.h"
 
+static const unsigned char aff_of[NAK] = { 0, VK_DART, VK_CONTACT, VK_FOOD, VK_FLUX };   /* (AK_*'s kinds) */
+
 struct venom pv;                                /* (The character's toxin: dq0harn.h's) */
 struct sick pd;                                 /* (Its disease) */
 unsigned char afffl;                            /* (Its symptoms' and its breath's fatigue levels, held) */
@@ -148,7 +150,6 @@ static void __fastcall__ remedy (unsigned char k);
 unsigned char __fastcall__ o_aff_cure (unsigned char power);
 unsigned char __fastcall__ o_aff_time (struct req* r)
 {
-    static const unsigned char of[NAK] = { 0, VK_DART, VK_CONTACT, VK_FOOD, VK_FLUX };
     unsigned m = RS_TIME_MINUTES (*r);
     unsigned char k = 0, d = 1, o = 0, n = strlen (news), q = 0, f = 0;
 
@@ -167,7 +168,7 @@ unsigned char __fastcall__ o_aff_time (struct req* r)
         RS_TIME_DRINK (*r) = 0;
     }
     if (k && k < NAK) {                         /* (Exposed: a poison taken at once, a disease caught or not) */
-        k = of[k];
+        k = aff_of[k];
         if (venoms[k].how & V_SICK) {
             expose (k, d ? d - 1 : 0);
         } else {
@@ -185,6 +186,74 @@ unsigned char __fastcall__ o_aff_time (struct req* r)
     o |= aff_course (m, RS_TIME_ABOUT (*r));
     levels ();
     return o | (strlen (news) != n ? 2 : 0);
+}
+
+/* The character's afflictions put aside in fb (back 0) or back (1): its sheet, its toxin and disease, their levels, a
+** venom's ache's time out, what dealt its injuries, its news (aff_den's) */
+static void* const kept_p[] = { &pc, &pv, &pd, &afffl, &aff_breath, &out_t, pc_by, news };
+static const unsigned char kept_n[] = { 0, sizeof pv, sizeof pd, 1, 1, 2, HARN_INJMAX, NEWS_N };
+static void __fastcall__ aside (unsigned char back)
+{
+    unsigned char* p = PCSAVE;
+    unsigned char i;
+    unsigned n;
+
+    for (i = 0; i < sizeof kept_n; ++i) {
+        n = i ? kept_n[i] : sizeof pc;
+        if (back) {
+            bread (fb, p, kept_p[i], n);
+        } else {
+            bwrite (fb, p, kept_p[i], n);
+        }
+        p += n;
+    }
+}
+
+/* A creature's toxin (one15b, 2026-12-01: B4, poison wounds every body by the same rules; P2, by the same code):
+** creature n's (its sheet's number, under NTOX), its sheet unpacked in cr (heal.c's body_time), its body b (TB_*: what
+** it's exposed to now, its dose, what it's about), m minutes passed.  The creature put in the character's place for it
+** (the character's put aside), its toxin pv, no disease, its symptoms' levels afffl: what it's exposed to taken (a
+** poison's, as the character's; a disease never caught by a creature, the house's: heal.c's), its course run (aff_course,
+** the character's: its interval by what it's about, its rolls by its own Endurance, gone at H6, dead at H0), its
+** symptoms' levels kept (held, added to its fatigue as it's unpacked: fight.c's); no words (the character's news put
+** back: a creature's death the world's to tell, by what's seen).  1 dead of it now, 2 a toxin in it still */
+unsigned char __fastcall__ o_aff_den (unsigned char n, unsigned char b, unsigned m)
+{
+    static struct ctox t;
+    static unsigned char o;
+
+    o = cr.state;
+    bread (sb, TOX + n * 4, &t, 4);
+    if (o != HARN_DEAD) {
+        aside (0);
+        memcpy (&pc, &cr, sizeof pc);
+        memset (pc_by, 0, HARN_INJMAX);
+        pv.hr = t.hr;
+        pv.loc = t.loc;
+        pv.kind = t.kind & 15;
+        pv.left = t.left;
+        pd.hr = aff_breath = 0;
+        afffl = t.kind >> 4;
+        if ((o = TB_AFF (b)) != 0 && !(venoms[o = aff_of[o]].how & V_SICK)) {
+            take (o, venoms[o].hr + 2 - (TB_DOSE (b) > 2 ? 2 : TB_DOSE (b)), 0, 0);
+        }
+        aff_course (m, TB_ABOUT (b));
+        levels ();
+        t.hr = pv.hr;
+        t.loc = pv.loc;
+        t.kind = pv.kind | afffl << 4;
+        t.left = pv.left;
+        memcpy (&cr, &pc, sizeof cr);
+        aside (1);
+        o = cr.state == HARN_DEAD;              /* (Dead of it now) */
+    } else {
+        o = 0;
+    }
+    if (cr.state == HARN_DEAD || !t.hr) {
+        t.hr = t.kind = 0;                      /* (Over, or dead with it: none) */
+    }
+    bwrite (sb, TOX + n * 4, &t, 4);
+    return o | (t.hr ? 2 : 0);
 }
 
 /* A remedy taken (RS_TIME's RT_TAKEN, the UI's: k 1 an antidote, against the toxin, its power 2; 2 a remedy, against
@@ -233,10 +302,13 @@ unsigned char __fastcall__ o_aff_cure (unsigned char power)
 /* Its tongues and scripts (tongues, dq0harn.h's: the plan for the game between dungeons, its step 8): its file's line l,
 ** "language NAME=ML" or "script NAME[=ML]", into it (a script's " *NAME=ML", a tongue's " NAME=ML"; any other line
 ** passed over); or its next line made in l from it, past its own tongue (tw: where; l[0] 0, no more, and from the
-** first again) */
-static unsigned char tw;
+** first again).  Overlay 6's, beside heal.c, called by their stubs (overlay 8's room for a creature's toxin, aff_den:
+** one15b, 2026-12-01) */
+unsigned char tw;
 
-static void __fastcall__ tongue_in (char* l)
+#pragma code-name (push, "OV6CODE")
+#pragma rodata-name (push, "OV6RODATA")
+void __fastcall__ o_tongue_in (char* l)
 {
     unsigned char n = 0;
     const char* p;
@@ -254,7 +326,7 @@ static void __fastcall__ tongue_in (char* l)
     }
 }
 
-static void __fastcall__ tongue_out (char* l)
+void __fastcall__ o_tongue_out (char* l)
 {
     const char* p = tongues + (tw ? tw : 7);
     const char* e;
@@ -271,6 +343,11 @@ static void __fastcall__ tongue_out (char* l)
     strncat (l, p + g, e - p - g);
     tw = e - tongues;
 }
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+void __fastcall__ tongue_in (char* l);          /* (Their stubs) */
+void __fastcall__ tongue_out (char* l);
 
 /* The save's line of the body (the character's file's "body": its venom, its rest toward its healing in minutes, its
 ** disease, its breath; and senseless, its fall, the shock rolls made since and its time out, each long in two halves,

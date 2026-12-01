@@ -3,7 +3,8 @@
 ** 2026-11-24): the ops the tests' harness wrote at SCENE_AT in CMD_BANK, carried out at the top of the main loop, no
 ** body of an intent's in hand (bd: the copy that wrote back over the tests' pokes, OPEN.md's G18): the hub's bytes the
 ** world writes (SO_HUB), a job of its made due at once (SO_DUE: burn_ask, not burn_due, which a minute under way sets
-** again as it ends, X1), and the referee asked its part (SO_RS: rs.h's RS_SCENE, in the world's slot); then scene_w
+** again as it ends, X1), an event posted as its own (SO_EVENT: hub_event, its bytes whole before the ring's head
+** moves, one15c's), and the referee asked its part (SO_RS: rs.h's RS_SCENE, in the world's slot); then scene_w
 ** set and the maker rung, if the scene has a part of its (SO_MHUB), else scene_m set too and the minds rung.  Swapped part scene's (parts.txt): in the main RAM only for a scene
 */
 
@@ -70,6 +71,9 @@ void s_scene (void)
             memcpy (HUB_WINDOW + (b[1] | b[2] << 8), b + 3, n - 3);
         } else if (k == SO_WRAM) {               /* (Its own main RAM: the address, the bytes) */
             memcpy ((char*) (b[0] | b[1] << 8), b + 2, n - 2);
+        } else if (k == SO_EVENT) {             /* (An event posted as its own: whole before the head moves) */
+            hub_map (0);
+            hub_event ((struct msg*) b);
         } else if (k == SO_DUE) {
             if (b[0] == DU_BURN) {
                 burn_ask |= 1;                  /* (The lights' minute at once: the main loop's burn_due_) */

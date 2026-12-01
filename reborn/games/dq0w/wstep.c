@@ -40,39 +40,99 @@ extern unsigned char bclimb[NACTORS];           /* (wbody.c's: each body's climb
 #define LOUD_HURT       5                       /* (A cry of pain: a fight's din, wfight.c's LOUD_FIGHT (a word's 3 till
                                                 **   2026-11-23, when it was told at any distance; heard now as any noise
                                                 **   is, a word's never carried past the background: step2's, the house's) */
-#define CHOKE_T         300                     /* (A gas trap's: senseless half a minute a point of its power, wtrap.c's) */
+extern unsigned char pc_hit;                    /* (dq0w.c's: a hurt stops the character's long task, hard) */
 
 #pragma code-name (push, "SW_harm_CODE")        /* (Part step's room) */
 #pragma rodata-name (push, "SW_harm_RODATA")
 #pragma bss-name (push, "SW_harm_RODATA")
 
-/* Body bd's harm (RS_HARM, its actor: the world's slot's request made, as workpart.h's harm, the character's): its wound
-** told (E_FIGHT's FO_HURT: its words the referee's, the ring's third line; its fall senseless, its death), its legs as
-** it leaves them, fallen prone, what it held let fall, bleeding; senseless till its time out (its shock rolls a round
-** each as its time comes, the user's K14: a blow's way); dead, its remains where it lies (wfight.c's died) */
 static const char what_hurt[8][9] = { "fall\n\n", "fall\n\n", "spikes\n\n", "stones\n\n", "blade\n\n", "darts\n\n",
     "gas\n\n", "bell\n\n" };                    /* (A trap's strike, by its kind, TK_*: the fights' words' weapon) */
+void s_den_died (void);
 
-void s_den_harm (void)
+/* Body bd hurt by the world, told as a blow is (E_FIGHT, the ring's: no blow (fo: FO_HURT, FO_DROWNED), what it left it
+** in (ff: FF_A_DEAD, FF_A_DOWN, FF_FLEES), the tenths it's out for, its words t (the ring's first line what hurt it,
+** its third the referee's); seen, the UI's; the minds take it to heart, a death too (killed, dismay)), its cry where it's
+** heard (cut short, dead: told only where it's heard, as any noise, the user's, 2026-11-23) */
+static void __fastcall__ hurt_told (const char* t, unsigned out, unsigned char fo, unsigned char ff)
+{
+    struct fight* f;
+
+    hub_map (DEN_BANK);
+    f = FIGHT_AT + fring;
+    memset (f, 0, sizeof *f);
+    f->out = out;
+    memcpy (f->att, bd.name, sizeof f->att);
+    strcpy (f->text, t);
+    hub_map (0);
+    bev.kind = E_FIGHT;
+    bev.who = bk + 1;
+    E_FIGHT_DEF (bev) = 0;
+    E_FIGHT_LOUD (bev) = LOUD_HURT;
+    E_FIGHT_SX (bev) = bd.x;
+    E_FIGHT_SY (bev) = bd.y;
+    E_FIGHT_SN (bev) = bd.sn;
+    E_FIGHT_OUT (bev) = fo;
+    E_FIGHT_FF (bev) = ff;
+    E_FIGHT_WORDS (bev) = fring;
+    bev.t = HUB->now;
+    hub_devent (&bev);
+    fring = (fring + 1) % NFIGHTS;
+    den_told (ff & FF_A_DEAD ? DE_CRYCUT : DE_CRY, LOUD_HURT, bd.x, bd.y);
+}
+
+/* The world's harm to a body (who: 0 the character, else body bd's actor, its entry plus 1), every cause's and every
+** actor's, written once (the one-path rewrite's step 7, one15's: B4, harm is harm; P2): the referee's RS_HARM, its
+** request made in the world's slot by the cause's caller (a, and the rest by it: rs.h's), by its sheet; by the trap's
+** kind (TK_*: the words' "what hurt it", a strike's; a fall's and a burn's their own).  The character: told the UI
+** (E_HARM: its band, knocked senseless, a fall's hold caught or water), its long task stopped (event's pc_hit), what it
+** let go of and its fall (part limbs's harm_fx: its bearings too; by | BH_WORK, a work's, its long task the work's).
+** An actor: its long task broken off, hard, as the
+** character's; its courage tested as a blow's (its heart, shy: the user's, 2026-11-23); told as a blow is (E_FIGHT's
+** FO_HURT), its legs as it leaves them, fallen prone, what it held let fall, bleeding; senseless till its time out (its
+** shock rolls a round each as its time comes, the user's K14: a blow's way); dead, died's.  The tenths it's out for (0
+** not); the character's fall with a hold caught, 0xFFFF */
+unsigned __fastcall__ s_body_harm (unsigned char who, unsigned char by)
 {
     struct req* r;
-    struct fight* f;
     const struct rs_effect* e;
     char t[sizeof ((struct fight*) 0)->text];
-    unsigned char i, ff = 0, cd = 0, prone = 0, band, af;
+    unsigned char i, ff = 0, cd = 0, prone = 0, band, af, a, g, h;
     unsigned out;
 
     hub_map (0);
-    t_cut (bk + 1);                             /* (A wound stops its long task, hard, as the character's (pc_hit): the
-                                                **   one-path plan's step 2, 2026-11-26) */
     r = &HUB->slot[SLOT_WORLD];
-    r->actor = bk + 1;
+    r->kind = RS_HARM;
+    r->actor = who;
+    r->other = 0;
+    a = RS_HARM_CAUSE (*r);
+    g = a == HC_FALL ? RS_HARM_GROUND (*r) : 0;
+    if (!who) {
+        r = hub_ask (SLOT_WORLD);
+        out = RS_HARM_OUT (*r);
+        i = a == HC_FALL && RS_HARM_CAUGHT (*r) == 1;
+        h = pc_hit;
+        hband = RS_HARM_BAND (*r);
+        event (E_HARM, 0, a | RS_HARM_BAND (*r) << 8 | (out ? E_OUT : 0) | (i ? E_CAUGHT : 0) | (g == GR_DEEP_WATER ?
+            E_DEEP : g == GR_SHALLOW_WATER ? E_SHALLOW : 0));
+        if (by & BH_WORK) {
+            pc_hit = h;                         /* (A work's (a trap's, a window's): its long task the work's own, a
+                                                **   pit's climb begun after it not stopped) */
+        }
+        harm_fx ();                             /* (What it dropped, fallen prone: part limbs's, slice 4.1b's) */
+        hub_map (0);
+        HUB->slot[SLOT_WORLD].state = REQ_FREE;
+        return i ? 0xFFFF : out;
+    }
+    t_cut (who);                                /* (A wound stops its long task, hard, as the character's (pc_hit): the
+                                                **   one-path plan's step 2, 2026-11-26) */
+    hub_map (0);
     r->w2 |= HUB->folk[bk] ? RS_THEY : 0;       /* (A person's "their") */
     RS_HARM_HEART (*r) = bd.heart;              /* (Its courage tested as it's wounded, as a blow's: its heart, shy; */
     RS_HARM_SHY (*r) = bd.timid;                /*   the user's, 2026-11-23) */
     r = hub_ask (SLOT_WORLD);
     out = RS_HARM_OUT (*r);
-    band = RS_HARM_BAND (*r);
+    hband = band = RS_HARM_BAND (*r);
     af = RS_HARM_AF (*r);
     ff = RS_HARM_LEFT (*r) & FF_FLEES;
     for (i = 0, e = (const struct rs_effect*) RS_HARM_EFFECTS (*r); i < RS_EFFECTS && e->kind; ++i, ++e) {
@@ -86,12 +146,11 @@ void s_den_harm (void)
             prone = 1;
         }
     }
-    strcpy (t, r->a == HC_FALL ? "fall\n\n" : r->a == HC_FIRE ? "fire\n\n" : what_hurt[wk.tq.kind & 7]);   /* (What hurt
-                                                **   it, the ring's first line: a trap's, an actor's work's) */
+    strcpy (t, a == HC_FALL ? "fall\n\n" : a == HC_FIRE ? "fire\n\n" : what_hurt[by & 7]);   /* (What hurt it, the ring's
+                                                **   first line) */
     i = strlen (t);
     strncpy (t + i, r->text, sizeof t - 1 - i);
     t[sizeof t - 1] = 0;
-    RS_HARM_BAND (*r) = 0;                      /* (The character's dart poison none of its: workpart.h's spring) */
     r->state = REQ_FREE;
     if (af & AF_BLEEDING) {
         bleeds |= 1 << bk;
@@ -109,30 +168,8 @@ void s_den_harm (void)
     if (prone) {
         bd.pos = POS_PRONE;
     }
-    if (band || ff) {                           /* (Its wound told, as a blow's: the fights' ring, E_FIGHT) */
-        hub_map (DEN_BANK);
-        f = FIGHT_AT + fring;
-        memset (f, 0, sizeof *f);
-        f->out = out;
-        memcpy (f->att, bd.name, sizeof f->att);
-        memcpy (f->text, t, sizeof t);
-        hub_map (0);
-        bev.kind = E_FIGHT;
-        bev.who = bk + 1;
-        E_FIGHT_DEF (bev) = 0;
-        E_FIGHT_LOUD (bev) = LOUD_HURT;
-        E_FIGHT_SX (bev) = bd.x;
-        E_FIGHT_SY (bev) = bd.y;
-        E_FIGHT_SN (bev) = bd.sn;
-        E_FIGHT_OUT (bev) = FO_HURT;
-        E_FIGHT_FF (bev) = ff;
-        E_FIGHT_WORDS (bev) = fring;
-        bev.t = HUB->now;
-        hub_devent (&bev);
-        fring = (fring + 1) % NFIGHTS;
-        den_told (ff & FF_A_DEAD ? DE_CRYCUT : DE_CRY, LOUD_HURT, bd.x, bd.y);    /* (Its cry, told only where it's
-                                                **   heard, as any noise: the senses' hearing, the UI's; seen, its
-                                                **   wound's words alone, the user's, 2026-11-23) */
+    if (band || ff) {
+        hurt_told (t, out, FO_HURT, ff);        /* (Its wound told, as a blow's: the fights' ring, E_FIGHT; its cry) */
     }
     if (prone && !(ff & ~FF_FLEES)) {
         limb_news (WB_FALLEN, (bk + 1) | 0x80);    /* (Fallen: seen, or heard near, as any fall) */
@@ -142,23 +179,102 @@ void s_den_harm (void)
         den_drop (cd - 1);                      /* (Its weapon on the floor, told: part den_things's) */
     }
     if (ff & FF_A_DEAD) {
-        den_died ();
+        s_den_died ();
     }
+    hub_map (0);
+    return out;
+}
+
+/* A harm with no one behind it at body who (0 the character, else body bd's actor plus 1), its request made here: a
+** strike (c HC_STRIKE: b its aspect | its place (Z_*) times 32, d its dice, w1 impact more) or a burn (c HC_FIRE: d its
+** dice, at its head, the house's); by a trap's kind (its words): s_body_harm's, the tenths it's out for */
+unsigned __fastcall__ s_harm_by (unsigned char who, unsigned char c, unsigned char b, unsigned char d, unsigned char w1)
+{
+    struct req* r;
+
+    hub_map (0);
+    r = &HUB->slot[SLOT_WORLD];
+    RS_HARM_CAUSE (*r) = c;
+    RS_HARM_ASPECT (*r) = b & 3;
+    RS_HARM_DICE (*r) = d;
+    RS_HARM_IMPACT (*r) = w1;
+    RS_HARM_ZONE (*r) = c == HC_FIRE ? Z_HIGH : b >> 5;
+    r->text[0] = 0;
+    return s_body_harm (who, TK_DEADFALL);
+}
+
+/* The roof come down on body who as it digs (D_ROOF's, poor rock's: HOUSE.md's rock's kinds and hardness), every actor's
+** (B4; P2: the dig deed's, one10's, its harm left to step 7): dodged (the referee's P_DODGE_HAZARD by its sheet, as a
+** trap's), else a blunt strike from no one at its head and shoulders, 1d6 (the book's falling, Skills 8: 1d6 a ten feet's
+** fall, stones off the roof a few feet over it), the referee's: the tenths it's out for (0 not) */
+unsigned __fastcall__ s_roof_fall (unsigned char who)
+{
+    struct req* r;
+    signed char g;
+
+    hub_map (0);
+    r = &HUB->slot[SLOT_WORLD];
+    r->kind = RS_TEST;                          /* (In the world's slot, every actor's: the dig the world's work) */
+    r->actor = who;
+    RS_TEST_PURPOSE (*r) = P_DODGE_HAZARD;
+    RS_TEST_HOW (*r) = 0;
+    RS_TEST_STEPS (*r) = 0;
+    r = hub_ask (SLOT_WORLD);
+    g = RS_TEST_GRADE (*r);
+    r->state = REQ_FREE;
+    if (G_OK (g)) {
+        return 0;                               /* (Out of its way in time, as from a trap's: the referee's) */
+    }
+    return s_harm_by (who, HC_STRIKE, AS_BLUNT | Z_HIGH << 5, 1, 0);
+}
+
+/* Body who knocked senseless t tenths with no wound (a gas choked on: B3, every cause of a knockout the same state, the
+** user's K14; one15's), every actor's: its long task broken off, senseless (an actor's DO_DOWN; the character's the
+** world's pc_out, nothing sensed till it comes round, the UI's), fallen prone, till its time's out (the character's the
+** work's time, its caller's); the character's bearings astray as it comes round (part bearings's) */
+void __fastcall__ s_knocked (unsigned char who, unsigned t)
+{
+    hub_map (0);
+    if (who) {
+        t_cut (who);
+        hub_map (0);
+        bd.doing = DO_DOWN;
+        bd.pos = POS_PRONE;
+        bd.ready = HUB->now + t;
+        return;
+    }
+    pc_hit = 1;
+    HUB->pc_out = 1;
+    bearings_off (BO_OUT);                      /* (Prone, its black-out's time gone: part bearings's, slice 4.2's) */
     hub_map (0);
 }
 
-/* Body bd dead (a wound's, a trap's, drowned: the water's, part water's), every actor's way: gone from the dungeon, its
-** remains where it lies, its things on them (part den_limbs's), let go of if it was held, its bleeding over, the world to
-** look about again (its remains seen) */
+/* Body bd dead (a wound's, a trap's, a fall's, drowned, bled: every cause's), every actor's way, written once (died
+** (who), one15's: wfight.c's died its copy before): gone from the dungeon, its remains where it lies, its things on
+** them (part den_limbs's), let go of if it was held, its bleeding over, the world to look about again (its remains
+** seen).  Told by its cause's words before (a blow's, a harm's, the bleeding's; drowned, den_drowned's) */
 void s_den_died (void)
 {
+    unsigned char k = ~(1 << bk);
+
     bd.state = 0;
-    bleeds &= ~(1 << bk);
+    bleeds &= k;
+    poisoned &= k;
+    tox_dead &= k;
+    daff[bk] = 0;
     if (GRIP_OF (grip) == bk + 1) {
         grip = 0;
     }
     den_strip (lay_body (bd.remains, bd.sn, bd.x, bd.y));
     den_saw = 1;
+}
+
+/* Body bd drowned (part water's wade_t: sunk past its breath): told as a death (E_FIGHT's FO_DROWNED, dead: seen, "The
+** bandit drowns."; the minds take it to heart, as any death; its cry cut short where it's heard), then died's */
+void s_den_drowned (void)
+{
+    hurt_told ("water\n\n", 0, FO_DROWNED, FF_A_DEAD);
+    s_den_died ();
 }
 
 #pragma code-name (pop)
@@ -171,8 +287,8 @@ void s_den_died (void)
 
 /* A trap's outcome for body bd (the world's work for an actor, wk.who: dq0w.c's work_told's, E_TRAP's w1, wtrap.c's
 ** trap_told): told if it's seen (E_BEAT's WB_TRAP: the limbs' news; a pit's fall heard near), but one noticed (the
-** character not told, as a search's find); choked on its gas, senseless half a minute a point of its power, prone; an
-** alarm's bell rung at its square (E_NOISE, as loud as any: the denizens hear it) */
+** character not told, as a search's find); choked on its gas (knocked senseless by then: part harm's knocked, every
+** actor's); an alarm's bell rung at its square (E_NOISE, as loud as any: the denizens hear it) */
 void __fastcall__ s_trap_beat (unsigned char kind, unsigned w1)
 {
     struct msg m;
@@ -180,12 +296,6 @@ void __fastcall__ s_trap_beat (unsigned char kind, unsigned w1)
 
     if (kind != E_TRAP || o == TO_NOTICED || o == TO_FOUND) {
         return;                                 /* (Its noise, an alarm's: told as its trap is, below) */
-    }
-    if (o == TO_CHOKED) {
-        bd.doing = DO_DOWN;
-        bd.pos = POS_PRONE;
-        hub_map (0);
-        bd.ready = HUB->now + (unsigned long) wk.tq.power * CHOKE_T;
     }
     if (k == TK_ALARM) {
         hub_map (0);
@@ -320,15 +430,13 @@ unsigned char __fastcall__ s_den_trap (unsigned char op, unsigned char d)
             bclimb[bk] = 0;                     /* (Its grip lost: a fall back to its floor, from as high as it got) */
             hub_map (0);
             r = &HUB->slot[SLOT_WORLD];
-            r->kind = RS_HARM;
-            r->other = 0;
             r->a = HC_FALL;
             r->b = GR_FLOOR;
             r->c = HF_CLEAR | HF_HOLDS;
             r->w1 = d;
             r->w2 = 0;
             r->text[0] = 0;
-            den_harm ();
+            body_harm (bk + 1, 0);              /* (The world's harm, every actor's: part harm's) */
             return 1;
         }
         if (g < G_PASS && d) {

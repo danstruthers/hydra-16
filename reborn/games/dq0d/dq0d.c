@@ -1238,7 +1238,8 @@ void __fastcall__ s_enlist (unsigned char i, unsigned char k)
     a.power = s->power;
     a.serve = D.serve;
     a.contact = D.contact;
-    I_ENTER_BLEEDING (im) = (s->cond & C_BLEEDING) != 0;
+    I_ENTER_BODY (im) = ((s->cond & C_BLEEDING) != 0) | ((s->cond & C_POISONED) ? 2 : 0);    /* (Bleeding; a toxin in
+                                                **   it, one15b's) */
     strcpy (a.name, (i = name_of (D.id)) < NNAMES ? hd.names[i].name : K.name);
     a.kind = D.kind;
     kx_get (D.kind);
@@ -5002,7 +5003,8 @@ int main (int argc, char* argv[])
             pcrest = pcbusy && (HUB->pc_task.kind == LT_WAIT || HUB->pc_task.kind == LT_SLEEP) && !HUB->pc_task.asking;
             pclie = pcrest && (HUB->pc_task.kind == LT_SLEEP || (HUB->pc_pos & ~POS_CROUCHED));
             pcdead = (HUB->pcsum.cond & C_DEAD) != 0;
-            pchelp = (HUB->pcsum.cond & C_STUNNED) || ((HUB->pcsum.cond & C_UNCONSCIOUS) && (pcbusy || HUB->pc_out));
+            pchelp = (HUB->pcsum.cond & C_STUNNED) || ((HUB->pcsum.cond & C_UNCONSCIOUS) && (pcbusy || HUB->pc_out)) ||
+                (pcbusy && HUB->pc_out);        /* (Or knocked out by no wound, the world's alone: a gas's, one15's) */
                                                 /* (Senseless, as the world has it (pc_out) though its busy time's only
                                                 **   its next shock roll's, a round on: felled1, 2026-11-21) */
             if ((pcfeign = pcx == fgx && pcy == fgy && HUB->pc_pos == POS_PRONE && HUB->pc_task.kind == LT_WAIT) != 0) {

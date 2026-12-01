@@ -16,6 +16,13 @@ extern unsigned char evb;                       /* (dq0w.c's: the world's events
                                                 **   w1, evb its b; the hub's header in the window after) */
 void __fastcall__ event (unsigned char kind, unsigned char who, unsigned w1);
 extern unsigned char bleeds;                    /* The bodies bleeding: bit k, entry k */
+extern unsigned char poisoned;                  /* The bodies with a toxin in them (the referee's: RS_TIME's still), bit k,
+                                                **   entry k, and those exposed to one now (one15b, 2026-12-01: B4) */
+extern unsigned char daff[NACTORS];             /* What each is exposed to now (rs.h's TB: AK_*, its dose), told the
+                                                **   referee with the bodies' time, as the character's pc_aff is */
+extern unsigned char hband;                     /* The last harm's worst wound's band (part harm's body_harm, every
+                                                **   body's: 0 unhurt) */
+extern unsigned char tox_dead;                  /* Those the bodies' time found dead of a toxin (part tend's) */
 extern unsigned bled_at;                        /* When their bloodloss was last reckoned: the clock's low word */
 extern unsigned char den_done;                  /* The denizens' turn they've done (their I_DONE's: the hub's den_go) */
 extern unsigned char den_saw;                   /* A body fallen: the world to look about again */
@@ -166,7 +173,7 @@ void __fastcall__ den_fetch (const struct msg* m);  /* (Part errands: wfetch.c) 
                                                 **   up, handed over; a gift taken (I_ROB's a: slice 4.8's) */
 void __fastcall__ den_take (const struct msg* m);   /* (Part take_rule: wtake.c) Body bd's own take, by the take rule (I_TAKE's: a
                                                 **   its wants, TW_*; Phase 3C's one path) */
-void bled (void);                               /* (Part fight_blows) The bleeding's bloodloss, a minute at a time */
+void bled (void);                               /* (Part tend) The bleeding's bloodloss, a minute at a time */
 void __fastcall__ den_told (unsigned char what, unsigned char loud, unsigned x, unsigned y);   /* (Part den_doors: wport.c) Body
                                                 **   bd's doing (DE_*), how loud (0-9, | DT_*), at square x, y, told:
                                                 **   E_DEN, a door worked, a tunneller's, a builder's (wdig.c's) */
@@ -252,9 +259,21 @@ unsigned char __fastcall__ den_trap (unsigned char op, unsigned char d);  /* (Pa
                                                 **   noticed, it stops short) */
 #define DT_SPRING       1                       /* (On x, y: the trap there set off) */
 #define DT_PIT          2                       /* (den_trap's: in a pit, a round's climb out) */
-void den_died (void);                           /* (Part harm) Body bd dead: its remains, its things on them (wstep.c's) */
-void den_harm (void);                           /* (Part harm) Body bd's harm (RS_HARM, its actor: the world's slot's
-                                                **   request made, workpart.h's harm's) */
+void den_died (void);                           /* (Part harm) Body bd dead: its remains, its things on them (wstep.c's:
+                                                **   died (who), every cause's, one15's) */
+void den_drowned (void);                        /* (Part harm) Body bd drowned: told as a death, then den_died */
+unsigned __fastcall__ body_harm (unsigned char who, unsigned char by);  /* (Part harm) The world's harm to a body (0 the
+                                                **   character, else body bd's actor plus 1: RS_HARM, the world's slot's
+                                                **   request made; by a trap's kind, TK_*): the tenths it's out for, a
+                                                **   fall's hold caught 0xFFFF (step 7's, one15's) */
+#define BH_WORK         0x80                    /* (body_harm's by: a work's harm, the character's long task the work's) */
+unsigned __fastcall__ harm_by (unsigned char who, unsigned char c, unsigned char b, unsigned char d, unsigned char w1);
+                                                /* (Part harm) A strike (b its aspect | its place times 32) or a burn (c
+                                                **   HC_STRIKE, HC_FIRE; d its dice, w1 more) from no one: body_harm's */
+unsigned __fastcall__ roof_fall (unsigned char who);    /* (Part harm) The roof come down on a digger: dodged, or a
+                                                **   strike at its head (step 7's, one15's) */
+void __fastcall__ knocked (unsigned char who, unsigned t);  /* (Part harm) Knocked senseless t tenths with no wound (a
+                                                **   gas's), every actor's */
 void __fastcall__ own_traps (const struct msg* m);  /* (Part trap_told) A lair of folk placed (I_KIT's KT_TRAPS): its chunk's
                                                 **   traps its faction's own */
 void __fastcall__ trap_beat (unsigned char kind, unsigned w1);  /* (Part trap_told) A trap's outcome for body bd, told (an

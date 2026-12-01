@@ -607,7 +607,7 @@ void __fastcall__ s_save_pc (struct req* r)
 ** denizens' task's), kept in the save folder's beasts.dat with the game's other records (read back as the first
 ** creature's asked for, a game carried on) */
 
-static unsigned char sb;                        /* Their bank */
+unsigned char sb;                               /* Their bank (dq0harn.h's: a creature's toxin there too, TOX) */
 unsigned char fb;                               /* (Their bodies' bank: each one's fatigue, struct bbody, 2026-10-31) */
 static unsigned char piece[256];                /* (The bank through the main RAM, a piece at a time) */
 struct beast bs;
@@ -872,6 +872,27 @@ void __fastcall__ s_dice_set (struct req* r)
     dl = 0;
     drolled = 0;
     dice_hook = fixed;
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+#pragma code-name (push, "SW_names_CODE")      /* (Part names's, with s_fixed: in as a test's dice are rolled, one15c's; part scene's, one15b's) */
+#pragma rodata-name (push, "SW_names_RODATA")
+
+/* n d6 passed over unrolled (rouse's leap over shock rolls sure to fail, xs_jump's): none forced (no face to come,
+** none after them), counted and their sides kept as s_fixed's would have been, 1 (the leap the game's own); else 0,
+** each rolled */
+unsigned char __fastcall__ s_dice_pass (unsigned n)
+{
+    if (dface[dk] || drep) {
+        return 0;
+    }
+    drolled += n;
+    while (n-- && dl < DFIX) {
+        dlog[dl++] = 6;
+    }
+    return 1;
 }
 
 #pragma code-name (pop)

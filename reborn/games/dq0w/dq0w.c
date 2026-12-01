@@ -1263,7 +1263,6 @@ void __fastcall__ s_go_to (unsigned x, unsigned y)
 unsigned __fastcall__ s_fall (unsigned feet, unsigned char how)
 {
     struct req* r;
-    unsigned out;
     unsigned char k, m = MAT_STONE;
 
     hub_map (0);
@@ -1275,22 +1274,12 @@ unsigned __fastcall__ s_fall (unsigned feet, unsigned char how)
     }
     hub_map (0);
     r = &HUB->slot[SLOT_WORLD];
-    r->kind = RS_HARM;
-    r->actor = 0;
-    r->other = 0;
     RS_HARM_CAUSE (*r) = HC_FALL;
     RS_HARM_GROUND (*r) = how & HF_DEEP ? GR_DEEP_WATER : how & HF_SHALLOW ? GR_SHALLOW_WATER : m == MAT_EARTH || m == MAT_SOIL ?
         GR_FLOOR : m == MAT_STONE ? GR_ROCKY : GR_HARD;     /* (Into a well's water, its foot's: wwell.c's) */
     RS_HARM_HOW (*r) = how & (HF_CLEAR | HF_HOLDS);
     RS_HARM_FEET (*r) = feet;
-    r = hub_ask (SLOT_WORLD);
-    out = RS_HARM_CAUGHT (*r) == 1 ? 0xFFFF : RS_HARM_OUT (*r);
-    event (E_HARM, 0, HC_FALL | RS_HARM_BAND (*r) << 8 | (RS_HARM_CAUGHT (*r) == 1 ? E_CAUGHT : 0) | (RS_HARM_OUT (*r) ? E_OUT : 0) |
-        (how & HF_DEEP ? E_DEEP : how & HF_SHALLOW ? E_SHALLOW : 0));
-    harm_fx ();                                 /* (What it dropped, fallen prone: part limbs's, slice 4.1b's) */
-    hub_map (0);
-    r->state = REQ_FREE;
-    return out;
+    return body_harm (0, 0);                    /* (The world's harm, every actor's: part harm's, step 7's) */
 }
 
 static struct {
@@ -4196,41 +4185,6 @@ static void spell (void)
     in_place (A_DIGGING, q.r.time);
 }
 
-/* The roof come down on the digger (D_ROOF's, poor rock's: HOUSE.md's rock's kinds and hardness): dodged (the
-** referee's P_DODGE_HAZARD, as a trap's), else a blunt strike from no one at its head and shoulders, the book's
-** falling (Skills 8: 1d6 a ten feet's fall: the house's 1d6, stones off the roof a few feet over it), the referee's (RS_HARM's HC_STRIKE), told (E_HARM), the
-** time it's out for taken; the dig goes on, unless it's knocked senseless */
-static void roof_harm (void)
-{
-    unsigned out;
-
-    if (G_OK (test_w (P_DODGE_HAZARD, 0))) {
-        return;                                 /* (Out of its way in time, as from a trap's: the referee's) */
-    }
-    hub_map (0);
-    HUB->slot[SLOT_WORLD].kind = RS_HARM;
-    HUB->slot[SLOT_WORLD].actor = 0;
-    HUB->slot[SLOT_WORLD].other = 0;
-    RS_HARM_CAUSE (HUB->slot[SLOT_WORLD]) = HC_STRIKE;
-    RS_HARM_ASPECT (HUB->slot[SLOT_WORLD]) = AS_BLUNT;
-    RS_HARM_DICE (HUB->slot[SLOT_WORLD]) = 1;
-    RS_HARM_IMPACT (HUB->slot[SLOT_WORLD]) = 0;
-    RS_HARM_ZONE (HUB->slot[SLOT_WORLD]) = Z_HIGH;
-    HUB->slot[SLOT_WORLD].text[0] = 0;
-    hub_ask (SLOT_WORLD);
-    out = RS_HARM_OUT (HUB->slot[SLOT_WORLD]);
-    event (E_HARM, 0, HC_STRIKE | RS_HARM_BAND (HUB->slot[SLOT_WORLD]) << 8 | (out ? E_OUT : 0));
-    hub_map (0);
-    HUB->slot[SLOT_WORLD].state = REQ_FREE;
-    harm_fx ();
-    if (out) {
-        busy (out);
-    } else {
-        pc_hit = 0;                             /* (A knock the dig goes on through, unless it's knocked senseless:
-                                                **   the roof's own spell, the house's) */
-    }
-}
-
 /* A spell of work done: its test, its noise, and on, or through (or a wall looked at: wall_look) */
 /* A diagonal dig's corner, square x, y, cut (T_CUT) if it's rock or a wall: the way through walked corner to corner
 ** (chunk.c's slant) */
@@ -4283,8 +4237,15 @@ void s_dig_on (void)
             event (E_DIG, 0, E_DIG_W1 (D_PORTAL, 0xFE));   /* (Asked after it, soft) */
         }
         if (g == DS_ROOF && dig.d != DIR_DOWN) {
-            roof_harm ();                       /* (A tunnel's roof come down on the digger too; a shaft's sides
-                                                **   fall into the hole below it) */
+            if ((z = roof_fall (0)) != 0) {     /* (A tunnel's roof come down on the digger too, every actor's (part
+                                                **   harm's, step 7's: dodged, or a strike at its head); a shaft's
+                                                **   sides fall into the hole below it) */
+                busy (z);                       /* (Knocked senseless: its time out) */
+            } else {
+                hub_map (0);
+                pc_hit = 0;                     /* (A knock the dig goes on through, unless it's knocked senseless:
+                                                **   the roof's own spell, the house's; an actor's mind digs on) */
+            }
         }
         spell ();
         if (l & 1) {
@@ -5559,32 +5520,9 @@ static void __fastcall__ known44 (unsigned i)
     hub_map (0);
 }
 
-/* A blunt blow from no one (rs.h's HC_STRIKE: b its aspect, | its place (Z_*) times 32; its dice, more), the UI told
-** (E_HARM): the tenths it's out for */
-static unsigned __fastcall__ struck (unsigned char b, unsigned char c, unsigned char w1)
-{
-    struct req* r;
-    unsigned out;
-
-    hub_map (0);
-    r = &HUB->slot[SLOT_WORLD];
-    r->kind = RS_HARM;
-    r->actor = 0;
-    r->other = 0;
-    RS_HARM_CAUSE (*r) = HC_STRIKE;
-    RS_HARM_ASPECT (*r) = b & 3;
-    RS_HARM_DICE (*r) = c;
-    RS_HARM_IMPACT (*r) = w1;
-    RS_HARM_ZONE (*r) = b >> 5;
-    r->text[0] = 0;
-    r = hub_ask (SLOT_WORLD);
-    out = RS_HARM_OUT (*r);
-    event (E_HARM, 0, HC_STRIKE | RS_HARM_BAND (*r) << 8 | (out ? E_OUT : 0));
-    harm_fx ();                                 /* (What it dropped, fallen prone: part limbs's) */
-    hub_map (0);
-    r->state = REQ_FREE;
-    return out;
-}
+/* A blunt blow from no one at the character (b its aspect, | its place (Z_*) times 32; c its dice, w1 more): part
+** harm's, every actor's (step 7's): the tenths it's out for */
+#define struck(b, c, w1)        harm_by (0, HC_STRIKE, (b), (c), (w1))
 
 /* The walk in the dark ended (arrive's, how its A_*, the character where it got to: mx, my): if it went its whole way
 ** and met something there (a walk on, across or a small move; a walk to a place or a thing went where it meant to),
@@ -5845,32 +5783,6 @@ static unsigned char air_q (void)
     return AQ_STR (q) > r ? q - r : 0;
 }
 
-void __fastcall__ air_harm (unsigned char a, unsigned char b, unsigned char c);
-#pragma code-name (push, "SW_waterskin_CODE")   /* (Part water's room, 2026-11-03) */
-#pragma rodata-name (push, "SW_waterskin_RODATA")
-void __fastcall__ s_air_harm (unsigned char a, unsigned char b, unsigned char c)
-{
-    struct req* r;
-
-    hub_map (0);
-    r = &HUB->slot[SLOT_WORLD];
-    r->kind = RS_HARM;
-    r->actor = r->other = 0;
-    RS_HARM_CAUSE (*r) = a;
-    RS_HARM_ASPECT (*r) = b;
-    RS_HARM_DICE (*r) = c;
-    RS_HARM_IMPACT (*r) = 0;
-    RS_HARM_ZONE (*r) = Z_HIGH;
-    r->text[0] = 0;
-    r = hub_ask (SLOT_WORLD);
-    b = RS_HARM_BAND (*r);
-    r->state = REQ_FREE;
-    event (E_HARM, 0, a | b << 8);
-    harm_fx ();                                 /* (What it dropped, fallen: part limbs's) */
-}
-#pragma code-name (pop)
-#pragma rodata-name (pop)
-
 static void air_here (void)
 {
     struct msg am;                              /* (On the C stack: the main RAM's room) */
@@ -5913,7 +5825,9 @@ static void air_here (void)
     hub_map (0);
     HUB->pc_air = q;
     HUB->pc_flm = f | FLM_NEW;
-    body_ask ();                                /* (Its words: the referee's, rf/air.c's) */
+    bled ();                                    /* (Its words: the referee's, rf/air.c's; any body dead of its
+                                                **   bleeding meanwhile told as a death, part fight_blows's: not the
+                                                **   bodies' time's reply let go, a bleeder's death never told, one15c's) */
     if (f & FLM_BURST) {
         hub_map (0);
         am.kind = E_NOISE;                      /* (As loud as anything: the denizens hear it) */
@@ -5929,7 +5843,7 @@ static void air_here (void)
         if (at (q, x, y)) {                     /* (Burnt off: its afterdamp left, kept) */
             change (q, x - cx_ + C->ax, y - cy_ + C->ay, AQ_WHITE << 4 | 2, k ? k : 1, AIR_STATE);
         }
-        air_harm (HC_FIRE, 0, s + 1);           /* (A burn, 3d6 or 4d6: the house's) */
+        harm_by (0, HC_FIRE, 0, s + 1, 0);      /* (A burn, 3d6 or 4d6: the house's; part harm's, every actor's) */
         hub_map (0);
         HUB->pc_air = AQ_WHITE << 4 | 2;
     }
@@ -5941,7 +5855,7 @@ static void air_here (void)
 ** wading under three fifths of it, half again; to it, twice; out of its depth, swimming: the referee's P_SWIM by its sheet,
 ** as it begins and each minute after (a stream's current four steps harder), a minute's swim's squares; its flames put out
 ** as it begins; sinking, under for the minute, its breath held, past it drowned (the character: the bodies' time, part
-** tend's; an actor dead of it, its remains where it sank: its cry cut short heard, step 7's harm to tell it seen).  The
+** tend's; an actor dead of it told as a death, seen (step 7's, one15's), its remains where it sank).  The
 ** character's alone: the air (air_here), its water told (WB_*), its swim's strenuous work (an actor's the one body clock's,
 ** B7, to come) */
 static struct dwater* wp;                       /* (wv's own: the character's the hub's pc_wet ..., in bank 0; an actor's */
@@ -6024,8 +5938,8 @@ static unsigned wade_t (void)
             if ((wv.under += 60) > wv.breath || wv.under < 60) {
                 wv.under = 0xFF;                /* (Drowned) */
                 if (ww) {
-                    den_died ();                /* (Dead of it: its remains where it sank, its things on them) */
-                    den_told (DE_CRYCUT, 5, bd.x, bd.y);
+                    den_drowned ();             /* (Dead of it, told as a death (seen, its cry heard), its remains
+                                                **   where it sank, its things on them: part harm's, step 7's) */
                 }
                 goto out;                       /* (The character's: the bodies' time tells the referee, part tend's,
                                                 **   below) */
@@ -6048,7 +5962,8 @@ out:
     memcpy (wp, &wv, wn);
     hub_map (0);
     if (wv.under == 0xFF && !ww) {
-        body_ask ();                            /* (Drowned: the bodies' time tells the referee, part tend's) */
+        bled ();                                /* (Drowned: the bodies' time tells the referee, part tend's; any body
+                                                **   dead of its bleeding meanwhile told, part fight_blows's) */
         return 0;
     }
     return i;
@@ -6080,7 +5995,7 @@ void __fastcall__ s_swim_still (unsigned char dive)
     }
     if ((HUB->pc_under += 60) > HUB->pc_breath || HUB->pc_under < 60) {
         HUB->pc_under = 0xFF;                   /* (Drowned: the bodies' time tells the referee, as a sinking's) */
-        body_ask ();
+        bled ();
         return;
     }
     exert (GA_WORK, 1200);
@@ -8325,7 +8240,7 @@ unsigned char s_kit_run (void)
             return 0;
         }
         memcpy (&km, &HUB->di[t], sizeof km);
-        if (bleeds && (unsigned) HUB->now - bled_at >= 600) {
+        if ((bleeds | poisoned) && (unsigned) HUB->now - bled_at >= 600) {
             bled ();
         }
         den_other (&km);
@@ -8513,7 +8428,7 @@ int main (int argc, char* argv[])
                 see (0);
             } else if (!took) {
                 HUB->pc_task.kind = LT_NONE;    /* (Its long task over) */
-                if (HUB->now >= body_due || ((pc_waited & 2) && (bleeds || (HUB->pcsum.cond & (C_BLEEDING | C_POISONED)) ||
+                if (HUB->now >= body_due || ((pc_waited & 2) && (bleeds || poisoned || (HUB->pcsum.cond & (C_BLEEDING | C_POISONED)) ||
                     HUB->pcsum.health != H_FINE))) {
                     bled ();                    /* (Its body's time up to now first, the lights' minute's else: a
                                                 **   sleep's last wants, "You're getting hungry.", told before it's
@@ -9505,7 +9420,7 @@ void s_burns_now (void)
         WAIT_SLICE : 600);                      /* (The next look a minute on; resting, ten, its light not near burning
                                                 **   low, nor the air bad: the long durations' coarser ticks, 2026-10-28;
                                                 **   the clock's slices end there, slice's) */
-    if (bleeds || (HUB->pcsum.cond & (C_BLEEDING | C_POISONED)) || HUB->pcsum.health != H_FINE || HUB->now >= body_due) {
+    if (bleeds || poisoned || (HUB->pcsum.cond & (C_BLEEDING | C_POISONED)) || HUB->pcsum.health != H_FINE || HUB->now >= body_due) {
         bled ();                                /* (The bodies' time with it: the bleeding, the character's wounds,
                                                 **   part tend's, slice 4.3's; nothing to tell, no part swapped in) */
     }

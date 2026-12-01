@@ -269,7 +269,7 @@ static unsigned char __fastcall__ binds (harn_char* c)
 static void __fastcall__ body_time (struct req* r)
 {
     unsigned m = RS_TIME_MINUTES (*r);
-    unsigned char k, dead = 0, bound = 0, n = strlen (news), ninj = pc.ninj, u, ag = 0;
+    unsigned char k, dead = 0, bound = 0, n = strlen (news), ninj = pc.ninj, u, ag = 0, v, tk = 0;
 
     out_t = 0;
     if (RS_TIME_DROWNED (*r) == 3 && pc.state != HARN_DEAD) {    /* (Drowned: the world's, slice 4.9's) */
@@ -301,6 +301,16 @@ static void __fastcall__ body_time (struct req* r)
             sheet_out (u);
         }
     }
+    for (k = 0, u = 0; r->actor == 0xFF && k < NACTORS; ++k) {    /* (The world's: a creature's toxin, exposed to it now
+                                                **   or in it, its course by the character's rules, afflict.c's: B4) */
+        if (aden[k] < NTOX && ((RS_TIME_POISONED (*r) & 1 << k) || TB_AFF (RS_TIME_BODY (*r)[k]))) {
+            sheet_in (aden[k]);
+            v = aff_den (aden[k], RS_TIME_BODY (*r)[k], m);
+            sheet_out (aden[k]);
+            u |= (v & 2) ? 1 << k : 0;
+            tk |= (v & 1) << k;
+        }
+    }
     if (!wnext || wnext > tnow + WATCH_T) {
         wnext = tnow + WATCH_T;                 /* (The first: four hours on from now) */
     }
@@ -317,6 +327,10 @@ static void __fastcall__ body_time (struct req* r)
     }
     memcpy (&RS_TIME_NEXT (*r), &wnext, 4);              /* (When it's next to be asked, nothing bleeding: the world's) */
     RS_TIME_DEAD (*r) = dead;
+    if (r->actor == 0xFF) {
+        RS_TIME_STILL (*r) = u;                 /* (Those with a toxin still, and those it killed) */
+        RS_TIME_KILLED (*r) = tk;
+    }
     RS_TIME_BOUND (*r) = bound;
     RS_TIME_OUT (*r) = out_t;
     RS_TIME_HEALTH (*r) = health_of (&pc);

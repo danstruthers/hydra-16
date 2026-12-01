@@ -814,6 +814,10 @@ void __fastcall__ rf_answer (struct req* r)
         }
         RS_TIME_DEAD (*r) = 0;
         RS_TIME_BOUND (*r) = 0;
+        if (r->actor == 0xFF) {                 /* (A creature's toxin, the simple way (one15b): it never kills, and
+                                                **   its sickness is only words, a creature's none: none kept) */
+            RS_TIME_STILL (*r) = RS_TIME_KILLED (*r) = 0;
+        }
         RS_TIME_OUT (*r) = 0;
         RS_TIME_NEWS (*r) = 0;
         if (wounds && rest_m >= (tended ? 420 : 1260)) {

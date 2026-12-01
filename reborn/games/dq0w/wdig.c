@@ -305,6 +305,10 @@ spell:
         if (!rd) {
             act_noise (bk + 1, g == DS_ROOF ? AC_ROOF : AC_DIG, bd.x, bd.y);   /* (Its noise: heard by the denizens,
                                                 **   the player's told; its mind's to dig on) */
+            if (g == DS_ROOF) {
+                roof_fall (bk + 1);             /* (The roof come down on it too, every actor's: dodged, or a strike
+                                                **   at its head, part harm's, step 7's; it falls harmlessly before) */
+            }
         }
         goto put;
     }

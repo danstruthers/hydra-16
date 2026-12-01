@@ -81,7 +81,7 @@ I_ATTACK        a foe; b aim; w1 split; x[1] strike; x[2] hand    # (The actor s
                                                         #   character); the aim, Z_* | AIM_SHOT, AIM_HARD; as I_PORTAL's;
                                                         #   split, a second struck at by turns, plus 1: B1's, 2026-11-10)
 I_ATTACK:den    < I_DEN; a foe; b aim
-I_ENTER         < I_DEN; a step; b bleeding; w1 x; w2 y; t ready; x[2] sn; x[3] legs
+I_ENTER         < I_DEN; a step; b(body) bleeding:0 poisoned:1; w1 x; w2 y; t ready; x[2] sn; x[3] legs
 I_LEAVE         < I_DEN
 I_ROUSE         < I_DEN; w1 tenths; w2 whenever         # (Free w1 tenths from now; w2 1, whenever it was free)
 I_DONE          w1 turn; t now                          # (who 0: the turn it's done, the clock then)
@@ -170,7 +170,7 @@ E_DEN           a de@DE_MOVED; b loud; w1 sx; w2 sy; x[0] sn; x[1] dkind; x[2] s
                 # (who the actor plus 1: what it did, how loud, its square, stratum and kind; seen, the character
                 #   sees the square; the walls and the shut doors between, a loud one's: SOUND.md)
 E_LEFT          w1 end                                  # (EL_WAY, EL_SKY; EL_RULE + a theme's take rule)
-E_FIGHT         a def; b loud; w1 sx; w2 sy; x[0] sn; x[1] out@O_MISS,FO_GONE,FO_BLED,FO_BOUND; x[2] ff; x[3] words
+E_FIGHT         a def; b loud; w1 sx; w2 sy; x[0] sn; x[1] out@O_MISS,FO_GONE,FO_BLED,FO_BOUND,FO_HURT,FO_DROWNED,FO_POISONED; x[2] ff; x[3] words
                 # (who the attacker, def the defender (0 the character, else the actor plus 1), at the attacker's
                 #   square; how it came out (O_*, FO_*), what it left them in (FF_*), its words in the ring, FIGHT_AT)
 E_LIGHT         a sn; w1 sx; w2 sy
@@ -338,13 +338,15 @@ RS_HARM:struck  a cause@HC_FALL; c part; w1 impact; w2 run  -> result stop; b ba
                 # (HC_STRUCK: the striker's own part; the blow's number in a run; hurt enough to stop)
 RS_TIME         a about; b pc; w1 minutes; w2 bleeders; x[0] fighting; x[2] drowned; x[8-13] want[];
                 x[14](meal) meals:0-6 ration:7; x[15](drink) pints:0-5 taken:6=RT_TAKEN foul:7; x[16-17] spent;
-                x[18] aff@AK_NONE; x[19] dose; x[20] air; x[21] flame
-                -> result died; b health@H_FINE; c bound; grade news; w1 dead; w2 out; x[4-7] next
+                x[18] aff@AK_NONE; x[19] dose; x[20] air; x[21] flame; x[22] poisoned; x[23-30] body[]
+                -> result died; b health@H_FINE; c bound; grade news; w1 dead; w2 out; x[4-7] next; x[22] still; x[23] killed
                 # (0 at rest, 1 about, 2 at vigorous work; 1 the character's too; the actors bleeding, and fighting, a bit
                 #   each; 3 drowned; the hub's want and the minutes, the referee's own; a meal, a ration begun; pints
                 #   drunk, or a remedy (its kind bits 0-1), foul water; AK_*, its dose, AQ_*, FLM_*.  The character
                 #   dead, its health; those that bound their bleeding, and died; news 2 words, 4 hurt anew, 8 a want's
-                #   level; the tenths senseless; the clock it's next asked at)
+                #   level; the tenths senseless; the clock it's next asked at.  The world's (one15b, 2026-12-01): the actors
+                #   with a toxin in them, a bit each, and each actor's body (TB_*: what it's exposed to now, its dose, what
+                #   it's about); those of them with a toxin still, and those it killed)
 RS_EXERT        a pace; w1 tenths  -> result tired      # (GA_*, GA_WORK, GA_REST, GA_STOOD; 1 a level more)
 RS_TREAT        a done; w2 they  -> result cant; b wound; c how; w1 tenths; x[0] loc
                 # (other the patient, the text the part, they 1 a person: the hub's folk, its words "they", 2026-11-17.

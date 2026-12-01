@@ -85,19 +85,6 @@ static void __fastcall__ told (unsigned char att, unsigned char def, unsigned ch
     fring = (fring + 1) % NFIGHTS;
 }
 
-/* Body bd dead: gone from the dungeon, its remains where it fell (an item of the store's: a body, a skeleton's bones),
-** its things on them (the outfits' gear), the world to look about again (the remains seen); its bleeding over */
-static void died (void)
-{
-    bd.state = 0;
-    bleeds &= ~(1 << bk);
-    if (GRIP_OF (grip) == bk + 1) {
-        grip = 0;                               /* (Held: let go, dead: the hub's pc_grip den_strip's) */
-    }
-    den_strip (lay_body (bd.remains, bd.sn, bd.x, bd.y));     /* (Its things on its body: part den_limbs's) */
-    den_saw = 1;
-}
-
 /* A string's bytes, n at most, from bank 0's s to the ring's record's d (the denizens' events' bank's), through wb,
 ** as strncpy would (the record cleared first): 1 if its end was among them */
 static unsigned char __fastcall__ to_ring (char* d, const char* s, unsigned char n)
@@ -360,36 +347,34 @@ static unsigned char __fastcall__ blow (unsigned char att, unsigned char def, un
         den_drop (cd - 1);                            /* (Its weapon on the floor, told: part den_limbs's) */
     }
     if (ff & (me == att ? FF_A_DEAD : FF_D_DEAD)) {
-        died ();
+        den_died ();
     }
     return 0;
 }
 
-/* The bodies' time (part tend's body_ask: the referee told the minutes gone, the bleeding's bloodloss, the character's
-** body's, slice 4.3's); those dead of it told, and those that bound their bleeding (as the UI says, as the character
-** sees them: the ring's name theirs) */
-void s_bled (void)
+/* Body bd (entry bk), one the bodies' time found dead of its bleeding or its toxin (out FO_BLED, FO_POISONED), or that
+** bound its bleeding (FO_BOUND), told as a blow is (as the UI says, as the character sees it: the ring's name its own):
+** part tend's bled, one15c's (bled there, this part copied in for a death or a binding alone, not each minute) */
+void __fastcall__ s_fight_told (unsigned char out)
 {
-    unsigned w = body_ask ();
-    unsigned char k;
+    hub_map (DEN_BANK);
+    strcpy (FIGHT_AT[fring].att, bd.name);
+    told (bk + 1, 0, out, out == FO_BOUND ? 0 : FF_A_DEAD);
+}
 
-    for (k = 0; k < NACTORS; ++k) {
-        if (w & 0x101 << k) {
-            BD_GET (k);
-            hub_map (DEN_BANK);
-            strcpy (FIGHT_AT[fring].att, bd.name);
-            if (w & 1 << k) {
-                told (k + 1, 0, FO_BLED, FF_A_DEAD);
-                died ();
-            } else {
-                told (k + 1, 0, FO_BOUND, 0);
-                bleeds &= ~(1 << k);
-            }
-            BD_PUT ();
-            ++HUB->den_seq;
-        }
+/* A blow at the character told (its events posted) with a line in hand at the real paces, the line held behind its round
+** (fix2's): the world asleep till the UI has told it (its place in the denizens' ring, ui_dq, past it), an eighth of
+** a second at most, so the part copied back after this one (den_bodies) and the world's next jobs (the clock's, the
+** step's parts) are not in the UI's words' window, the line's first letter: dq0pcfelled's played "wait 1 minute",
+** 802,032 cycles at lag 25,000, 82,000 of them the world's as the UI told the felling bite (one15c's) */
+static void told_wait (void)
+{
+    unsigned char d, t = HY_TICK_HZ / 8;
+
+    d = (unsigned char) HUB->dq_head;
+    while (hub_map (0), HUB->tpr && HUB->ui_cmd && (signed char) (HUB->ui_dq - d) < 0 && --t) {
+        hub_sleep (1);
     }
-    hub_map (0);
 }
 
 /* A blow struck by body bd (entry bk) at def (0 the character), its aim z (its intent, I_ATTACK: part den_bodies's); a shot,
@@ -429,6 +414,9 @@ void __fastcall__ s_den_blow (unsigned char def, unsigned char z)
     }
     if (!den_draw (0)) {                        /* (Its weapon drawn first, its hands empty: its round's, part den_things's) */
         blow (bk + 1, def, z);
+        if (!def) {
+            told_wait ();
+        }
     }
 }
 

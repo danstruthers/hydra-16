@@ -1060,7 +1060,7 @@ unsigned char o_line_free (void)
 
 void o_fore_sync (void)
 {
-    unsigned char q[2], c, k, f, r[5];
+    unsigned char q[2], c, k, f, r[6];
     unsigned t;
 
     hub_mem (0, q, (const void*) &HUB->iq_head, 2);     /* (The intents' ring's head and tail: iq_head, iq_tail) */
@@ -1076,8 +1076,11 @@ void o_fore_sync (void)
             hub_mem (0, (void*) &HUB->ui_cmd, &c, 1);
         }
     }
-    hub_mem (0, r, (const void*) &HUB->slot[SLOT_WORLD].state, 5);   /* (Its state, kind, from, seq, actor: RQH's) */
-    k = (c && busy) || (r[0] == REQ_POSTED && (q[0] != q[1] || (c && r[1] == RS_ATTACK && !r[4])));   /* (And all the
+    hub_mem (0, r, (const void*) &HUB->slot[SLOT_WORLD].state, 6);   /* (Its state, kind, from, seq, actor, other: RQH's) */
+    k = (c && busy) || (r[0] == REQ_POSTED && (q[0] != q[1] || (c && r[1] == RS_ATTACK && (!r[4] || !r[5]))));   /* (A
+                                                **   blow at the character too, a denizen's: the world waits on it, the
+                                                **   line held behind its round, its words the line's first, the line's
+                                                **   parse not (dq0pcfelled's played "wait 1 minute", one15c's).  And all the
                                                 **   while the character's busy with a line in hand: the round it's held
                                                 **   behind asks RS_WIELD and RS_EXERT before its blow's RS_ATTACK, each
                                                 **   worked at once, not after the line's parse and on the CPU left over:
@@ -1116,7 +1119,7 @@ void o_fore_sync (void)
 ** cycles each, in a climb's first letter's window (dq0pcfelled's "d", F1: even2's, 2026-11-25) */
 unsigned char o_nap_long (void)
 {
-    unsigned char r[2], w[2], k, c[2];
+    unsigned char r[2], w[2], k, c[2], s[6];
     unsigned t;
 
     hub_mem (0, &t, (const void*) &HUB->tpr, 2);
@@ -1125,7 +1128,12 @@ unsigned char o_nap_long (void)
     hub_mem (0, r, (const void*) &HUB->look.state, 2);     /* (Its state, kind: RQH's) */
     hub_mem (0, c, (const void*) &HUB->ui_cmd, 1);
     hub_mem (0, c + 1, (const void*) &HUB->ui_keys, 1);
-    return (!t && w[0] != w[1] && !k && !reach) || (t && c[0] && owed && !busy && !c[1]) || (r[0] == REQ_POSTED && (unsigned char) (r[1] - LK_WAY) <= (t ? LK_NEAR : LK_REST) - LK_WAY);
+    hub_mem (0, s, (const void*) &HUB->slot[SLOT_WORLD].state, 6);    /* (A blow at the character the world waits on, a
+                                                **   line held behind its round: its events ring the UI, its looks at the
+                                                **   keys meanwhile some 10,000 cycles each, the console's after them,
+                                                **   out of the referee's way: dq0pcfelled's, one15c's) */
+    return (!t && w[0] != w[1] && !k && !reach) || (t && c[0] && owed && !busy && !c[1]) ||
+        (t && c[0] && s[0] == REQ_POSTED && s[1] == RS_ATTACK && !s[5]) || (r[0] == REQ_POSTED && (unsigned char) (r[1] - LK_WAY) <= (t ? LK_NEAR : LK_REST) - LK_WAY);
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)
@@ -1491,6 +1499,11 @@ static unsigned char events (void)          /* (How many there were) */
             if (m.who == 0) {
                 untarget |= E_TRAP_TO (m) == TO_SPRUNG;   /* (Set off: the character turns, its target let go) */
                 outcome_words (&m);              /* (Its words said.txt's: said.c) */
+                if (E_TRAP_TO (m) == TO_CHOKED) {
+                    out_told |= 1;              /* (Choked senseless, as any knockout (B3): nothing sensed till it
+                                                **   comes round, E_HARM's E_OUT's way; its end the world's pc_out) */
+                    out_until = m.t;
+                }
             }
             break;
         case E_TAKEN:                           /* (A thing walked over to and taken up: the world's, I_TAKE) */

@@ -138,6 +138,7 @@ struct bbody {
 };
 #define BBODIES         (NSHEETS * sizeof (struct bbody))
 typedef char bbody_fits[sizeof (struct bbody) == 8 ? 1 : -1];
+extern unsigned char sb;                        /* (The sheets' bank) */
 extern unsigned char fb;                        /* (Their bank) */
 extern struct bbody bb;                         /* (tire.c's, overlay 7's: a body, copied out) */
 unsigned char __fastcall__ tire (unsigned char n, unsigned w);  /* Sheet n's body brought up to now (bb), w tenths of
@@ -165,6 +166,8 @@ void __fastcall__ wound_words (char* w, unsigned char sev, unsigned char loc, un
     unsigned char by);                          /* A wound's words into w, the main RAM's ("a serious bite to your
                                                 **   right elbow (S2)"; by | BY_ITS, "to its"; sev HARN_KILL, a death's) */
 void __fastcall__ xs_jump (unsigned long n);    /* (Overlay 10's: xsjump.c) The dice stream moved on n numbers */
+unsigned char __fastcall__ dice_pass (unsigned n);  /* (Part scene's: dq0harn.c) A test's dice hook set, n d6 passed
+                                                **   over (rolls sure to fail): 1, counted as rolled, if it forces none */
 void __fastcall__ rouse (harn_char* c, unsigned long* o, unsigned char i);    /* (Overlay 10's: sheet.c) A senseless
                                                 **   one's shock rolls due by now, one a round as its time comes */
 void unrouse (void);                            /* (Overlay 10's: sheet.c) The character not senseless, its rolls none:
@@ -180,6 +183,21 @@ extern unsigned ko_n[NACTORS + 1];              /*   its shock rolls since) */
 #define KOSAVE          ((char*) 0x8000 + 224 * sizeof (struct beast))  /* (The actors' falls and rolls as they're saved:
                                                 **   in sb past the denizens' records (dq0d's NDENS, 224), each its
                                                 **   sheet's number, ko_at, ko_n: beasts.dat no bigger, K16's) */
+struct ctox {                                   /* A creature's toxin (one15b, 2026-12-01: B4, poison every body's, the
+                                                **   character's course): its healing rate (0 none), where it's got to,
+                                                **   its kind (afflict.c's) and its symptoms' levels held times 16, its
+                                                **   interval's minutes gone (at rest's) */
+    unsigned char   hr, loc, kind, left;
+};
+#define TOX             ((unsigned char*) KOSAVE + 64)  /* (Kept by its sheet's number, the denizens' records' (under
+                                                **   NTOX), in sb past the actors' falls: saved with the sheets, an old
+                                                **   save's none, zeros) */
+#define NTOX            224
+#define PCSAVE          ((unsigned char*) KOS + KOSZ)   /* (fb's: the character's sheet aside while a creature's toxin
+                                                **   runs its course in its place, afflict.c's aff_den) */
+unsigned char __fastcall__ aff_den (unsigned char n, unsigned char b, unsigned m);   /* (Overlay 8's: creature n's
+                                                **   toxin, its sheet in cr, its body b (TB_*), m minutes: 1 dead of
+                                                **   it, 2 a toxin in it still) */
 extern unsigned char crw;                       /* (fight.c's: the creature unpacked, its actor's entry plus 1) */
 unsigned __fastcall__ knocked_out (harn_char* c, unsigned long* o, unsigned char* f);  /* Knocked senseless: the
                                                 **   tenths till it comes round, *o its time out (AF_AGAIN in *f) */
