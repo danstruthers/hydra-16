@@ -5825,7 +5825,9 @@ static void air_here (void)
     hub_map (0);
     HUB->pc_air = q;
     HUB->pc_flm = f | FLM_NEW;
-    body_ask ();                                /* (Its words: the referee's, rf/air.c's) */
+    bled ();                                    /* (Its words: the referee's, rf/air.c's; any body dead of its
+                                                **   bleeding meanwhile told as a death, part fight_blows's: not the
+                                                **   bodies' time's reply let go, a bleeder's death never told, one15c's) */
     if (f & FLM_BURST) {
         hub_map (0);
         am.kind = E_NOISE;                      /* (As loud as anything: the denizens hear it) */
@@ -5960,7 +5962,8 @@ out:
     memcpy (wp, &wv, wn);
     hub_map (0);
     if (wv.under == 0xFF && !ww) {
-        body_ask ();                            /* (Drowned: the bodies' time tells the referee, part tend's) */
+        bled ();                                /* (Drowned: the bodies' time tells the referee, part tend's; any body
+                                                **   dead of its bleeding meanwhile told, part fight_blows's) */
         return 0;
     }
     return i;
@@ -5992,7 +5995,7 @@ void __fastcall__ s_swim_still (unsigned char dive)
     }
     if ((HUB->pc_under += 60) > HUB->pc_breath || HUB->pc_under < 60) {
         HUB->pc_under = 0xFF;                   /* (Drowned: the bodies' time tells the referee, as a sinking's) */
-        body_ask ();
+        bled ();
         return;
     }
     exert (GA_WORK, 1200);

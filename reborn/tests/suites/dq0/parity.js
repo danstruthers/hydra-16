@@ -119,6 +119,8 @@ function parityRun(G) {
     const next = plan.find((d, j) => j > ci && (d.type === 'pc') === (c.type === 'pc'));
     c.read = next ? (next.first !== undefined ? next.first : next.lines[0]) : c.type === 'pc' ? g1.length - 1 : g2.length - 1;
   });
+  const post2 = (G.post2 || []).map(p => { g2.push(p.line); return g2.length - 1; });   // (A group's own lines after the second game's
+                                                //   cells and its last look, each its scene: dq0harmtox's bleeder, one15c's)
   // (Each game in a folder of its own, a fresh dungeon: the second's /ram/h, the first's theme copied, dq0thingact's)
   const game = G.game, game2 = game.replace(' -d /ram/g', ' -d /ram/h');
   const lines = [...(G.pre || []), 'mkdir /ram/h', 'cp /ram/g/theme.txt /ram/h/theme.txt', game, ...g1, ...(G.endsGame ? [] : ['quit']), game2, ...g2, 'quit', 'echo $status'];
@@ -128,7 +130,7 @@ function parityRun(G) {
   plan.forEach(c => { const s0 = starts[c.type === 'pc' ? 0 : 1] + 1; c.at = c.lines.map(i => s0 + i); c.readAt = s0 + c.read; c.setAt = c.first !== undefined ? s0 + c.first : c.at[0]; });
   if (G.endsGame) plan.filter(c => c.type === 'pc' && (c.read === c.first || c.read >= g1.length - (G.tail || []).length)).forEach(c => { c.readAt = starts[1]; });   // (Its own line
                                                 //   its read's, or its game's tail's: the next game's instead)
-  return { A, plan, input: dq0Typed(full), starts, all, lead };
+  return { A, plan, input: dq0Typed(full), starts, all, lead, post2: post2.map(i => starts[1] + 1 + i) };
 }
 
 function parityTest(G) {
@@ -151,6 +153,8 @@ function parityTest(G) {
         rd.first = true;
         add(c.readAt, rd);
       });
+      S.post2 = R.post2;
+      (G.post2 || []).forEach((p, j) => add(R.post2[j], (h, L, K, at, named, sc) => p.scene(m, S, h, L, K, at, named, sc)));
       for (const fns of by.values()) fns.sort((x, y) => (y.first ? 1 : 0) - (x.first ? 1 : 0));
       const a = m.acia, read = a.read;
       let n = 0;
@@ -1320,9 +1324,55 @@ const HARMS = Object.assign({}, STEPS, {
 // dart's, two worse at its taking, two worse at its next roll a quarter hour's interval on at most): dead of it, the
 // character's game ended ("The poison stops your heart."), an actor told as a death (E_FIGHT's FO_POISONED, dead: the
 // minds' death).  One death a character's game: a group of its own, dq0harmact's second
+const CK_AIR = HL.off('chunk', 'air'), CK_AX = HL.off('chunk', 'ax'), CK_AY = HL.off('chunk', 'ay'), CK_AR = HL.off('chunk', 'ar'), CK_AAT = HL.off('chunk', 'aat');
+const FO_BLED = 0xFE;
+const wlabel = name => { const m = new RegExp('^al ([0-9A-F]+) \\._' + name + '$', 'm').exec(fs.readFileSync(path.join(ROOT, 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1')); if (!m) throw new Error('dq0w.lbl: no _' + name); return parseInt(m[1], 16); };
+// (A bleeder's death in the world's own ask of the bodies' time (one15c, 2026-12-01: step 7's died (who), every cause's): the
+//   air's ask (dq0w.c's air_here, as the character's air changes) and the drowning's two let the referee's reply go, a
+//   bleeder dead of it never told (its body standing on, the referee's dead).  After the second game's cells: a bandit still
+//   alive put two squares west of the place, facing it, the character on the place facing west, the square between a plain
+//   floor in a pocket of blackdamp (its middle, its reach none: that square alone; thin, its lights alight); a minute for the
+//   character's senses to see it; then, as "step west" is typed, the bandit bleeding (a serious wound a bleeder, its blood
+//   lost 200, past any body's Endurance at its next minute: the scene's SCN_BLEED) and the world's to ask for it (bleeds), a
+//   minute owed the bodies' time (body_at) but none due the denizens' turns nor the lights' minute (bled_at, burn_due on):
+//   the step into the pocket asks it, the bandit dead of it there, told as a death (E_FIGHT FO_BLED, dead: "The bandit
+//   collapses, bled white." to the character before it)
+const BLEED = [
+  { line: 'wait 1 minute', scene(m, S, h, L, K, at, named, sc) {
+    const P = S.P[1];
+    if (!P) return;
+    const live = [...Array(L.nactors).keys()].filter(k => h[at(k) + L.aState] && h[at(k) + L.aName] && named(k) === 'bandit');
+    const k = S.bleeder = live[0];
+    if (k === undefined) { S.errs.push('the bleeder: no bandit alive after the cells'); return; }
+    const o = at(k), Rr = dq0Rec(m), q = Rr.at(h[o + L.aDen]), [x, y] = [P.spot[0] - 2, P.spot[1]];
+    dq0Alone(m, h, L, K, at, k);
+    w16(h, o + L.aX, x); w16(h, o + L.aY, y); h[o + L.aSn] = P.sn; h[o + L.aState] = 1; h[o + L.aPos] = K.POS_STANDING; h[o + L.aDoing] = K.DO_WAIT;
+    h[o + L.aFace] = 2;                           // (East, toward the place)
+    h[o + L.aAttitude] = Rr.mem[q + Rr.ATTITUDE] = K.AT_INDIFFERENT;
+    Rr.mem[q + Rr.X] = x & 255; Rr.mem[q + Rr.X + 1] = x >> 8; Rr.mem[q + Rr.Y] = y & 255; Rr.mem[q + Rr.Y + 1] = y >> 8; Rr.mem[q + Rr.SN] = P.sn;
+    w32(h, o + L.aReady, (u32(h, L.now) + 9000) >>> 0);   // (Its mind quiet)
+    h[L.denSeq] = h[L.denSeq] + 1 & 255;
+    S.bleederDid = u16(h, o + L.aDid);
+    STEPS.set.call(HARMS, m, S, P, { type: 'pc', act: { st: {} }, obs: {} }, h, L, K, at);   // (The square west a plain floor, the
+                                                //   character on the place facing west)
+    const c = chunkAt(m, P.sn, ...P.west);
+    c.b[c.base + CK_AIR] = 1 << 4 | 2;            // (AQ_BLACK, strength 2: its lights alight)
+    c.b[c.base + CK_AX] = c.lx; c.b[c.base + CK_AY] = c.ly; c.b[c.base + CK_AR] = 0; c.b[c.base + CK_AAT] = 0;
+  } },
+  { line: 'step west', scene(m, S, h, L, K, at, named, sc) {
+    const k = S.bleeder;
+    if (k === undefined || !S.P[1]) return;
+    sc.bleed(k, 200);
+    const ram = m.taskRam[h[L.task + 1]], now = u32(h, L.now), put = (a, v, n) => { for (let i = 0; i < n; i++) ram[a + i] = v >>> (8 * i) & 255; };
+    ram[wlabel('bleeds')] |= 1 << k;
+    put(wlabel('bled_at'), now & 0xFFFF, 2);      // (The denizens' turns' minute not due, nor the lights')
+    put(wlabel('body_at'), (now - 600) >>> 0, 4); // (A minute owed the bodies' time: the next ask's)
+    put(wlabel('burn_due'), (now + 1200) >>> 0, 4);
+  } },
+];
 const HARMTOX = Object.assign({}, HARMS, {
-  name: 'dq0harmtox', by: 'one15b', cycles: 6000e6, harms: true, endsGame: true, tail: ['wait 1 minute', 'wait 30 minutes'],
-  what: "a toxin's course (afflict.c's aff_den: the character's course for every body, one15b's): seed 1's start, each body stepping onto a hidden dart trap that poisons (struck, the poison taken, its course rigged to its worst: dead of it, told as a death); the same tests and harms asked, the same effect",
+  name: 'dq0harmtox', by: 'one15b', cycles: 6000e6, harms: true, endsGame: true, tail: ['wait 1 minute', 'wait 30 minutes'], post2: BLEED,
+  what: "a toxin's course (afflict.c's aff_den: the character's course for every body, one15b's): seed 1's start, each body stepping onto a hidden dart trap that poisons (struck, the poison taken, its course rigged to its worst: dead of it, told as a death); the same tests and harms asked, the same effect; and a bleeder dead in the air's ask of the bodies' time, told as a death to the character before it (one15c's)",
   acts: [
     { row: 'step', variant: 'toxin', cmd: 'step west', st: { far: 1 }, rig: [...RIG('P_NOTICE_SIGHT', 'fail'), ...RIG('P_DODGE_HAZARD', 'fail'), { kind: 'TIME', faces: [100, 100, 100, 100] }],
       tnorm: () => 0, intent: harmStep, dens: harmDens, seen: true, den: ['wait 1 minute', 'wait 30 minutes'] },
@@ -1340,6 +1390,16 @@ const HARMTOX = Object.assign({}, HARMS, {
       const bit = 1 << c.k, times = turns.flatMap(t => t.replies).filter(q => q.kind === K.RS_TIME && q.actor === 255);   // (Its course the referee's:
       if (!times.some(q => q.reply.still & bit)) f.push(c.type + ': no toxin held in it (RS_TIME\'s still)');   //   held, then its death)
       if (!times.some(q => q.reply.killed & bit)) f.push(c.type + ': its death not its toxin\'s (RS_TIME\'s killed)');
+    }
+    const k = S.bleeder, st = S.post2 && T[S.post2[1]];   // (The bleeder: dead in the step's ask of the bodies' time, told as a death, seen)
+    if (k === undefined || !st) f.push('the bleeder\'s step not run: ' + JSON.stringify([k, S.post2]));
+    else {
+      const bit = 1 << k, h = m.dq0.bank(0), { L } = m.dq0.layout(), o = L.actor + k * L.actorSize;
+      if (!st.replies.some(q => q.kind === K.RS_TIME && q.actor === 255 && (q.reply.dead & bit))) f.push('the bleeder not dead in the step\'s ask of the bodies\' time (RS_TIME\'s dead)');
+      const ev = st.dens.find(e => e.kind === 'E_FIGHT' && e.who === k + 1);
+      if (!ev || (ev.out !== FO_BLED && ev.out !== 'FO_BLED') || !(ev.ff & 2)) f.push('the bleeder dead in the air\'s ask not told as a death (E_FIGHT FO_BLED, dead): ' + JSON.stringify(ev || null));
+      if (!/The bandit collapses, bled white\./.test(out)) f.push('"The bandit collapses, bled white." not told the character before it');
+      if (h && h[o + L.aState] && u16(h, o + L.aDid) === S.bleederDid) f.push('the bleeder\'s body standing on, dead');
     }
     return f;
   }

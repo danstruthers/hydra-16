@@ -628,7 +628,7 @@ function sceneBuild(m, fn) {
   // (The referee's ops by name, by the actor's entry, k (0 on; -1 the character): rs.h's SCN_*)
   const sc = {
     rs, out: (k, till) => rs(k + 1, C.SCN_OUT, { till }), well: k => rs(k + 1, C.SCN_WELL), hurt: (k, level) => rs(k + 1, C.SCN_HURT, { level }),
-    lame: k => rs(k + 1, C.SCN_LAME), att: (k, which, level) => rs(k + 1, C.SCN_ATT, { which, level }),
+    lame: k => rs(k + 1, C.SCN_LAME), bleed: (k, bl) => rs(k + 1, C.SCN_BLEED, { level: bl }), att: (k, which, level) => rs(k + 1, C.SCN_ATT, { which, level }),
     tire: (k, o) => rs(k + 1, C.SCN_TIRE, { level: o.lv, ex: o.ex, till: o.at }),
     due: what => ctx.ops.push([C.SO_DUE, { burn: C.DU_BURN, trace: C.DU_TRACE, hold: C.DU_HOLD }[what]]),
     rig: list => sceneRig(S, m.dq0.bank(0), list),

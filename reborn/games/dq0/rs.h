@@ -539,7 +539,9 @@ enum {
 #define SCN_RAM         7                       /*   (any actor's) the referee's own main RAM at w1, c bytes of x[4-7]
                                                 **   (4 at most); */
 #define SCN_HUB         8                       /*   (any actor's) the hub's header's bytes the referee writes, at w1:
-                                                **   its summary, pcsum ...) */
+                                                **   its summary, pcsum ...; */
+#define SCN_BLEED       9                       /*   (a creature's) bleeding: a serious wound a bleeder, b its blood
+                                                **   lost already (one15c's: a bleeder's death in the bodies' time)) */
 #define RD_DEITY        5                      /* (RS_DESCRIBE's b: the deity the character worships, its name) */
 
 #endif

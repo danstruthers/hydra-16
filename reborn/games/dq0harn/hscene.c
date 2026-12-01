@@ -50,14 +50,19 @@ void __fastcall__ s_scene_rs (struct req* r)
         bs.bl = bs.ninj = 0;
     } else if (w == SCN_ATT) {
         bs.att[RS_SCENE_WHICH (*r) % 5] = RS_SCENE_LEVEL (*r);
-    } else if (w == SCN_HURT || w == SCN_LAME) {
+    } else if (w == SCN_HURT || w == SCN_LAME || w == SCN_BLEED) {
         bs.ninj = 1;                            /* (One wound: a minor one of its levels, every test the worse; lamed,
-                                                **   a serious one, its Agility 1, its Rise a test failed) */
+                                                **   a serious one, its Agility 1, its Rise a test failed; bleeding, a
+                                                **   serious one a bleeder, its blood lost already as the scene says) */
         memset (bs.inj, 0, sizeof bs.inj[0]);
         bs.inj[0].sev = w == SCN_HURT ? HARN_MINOR : HARN_SERIOUS;
         bs.inj[0].il = w == SCN_HURT ? RS_SCENE_LEVEL (*r) : 2;
         if (w == SCN_LAME) {
             bs.att[3] = 1;
+        }
+        if (w == SCN_BLEED) {
+            bs.inj[0].flags = HARN_IF_BLEEDER;
+            bs.bl = RS_SCENE_LEVEL (*r);
         }
     } else {
         r->result = 0xFF;
