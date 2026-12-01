@@ -2386,6 +2386,7 @@ module.exports = {
             for (let i = 0; i < 4; i++) h[o + L.aReady + i] = (now >>> 0) >>> (8 * i) & 255;
           };
           const free = (dx, dy) => [-1, 0, 1].includes(dx) && [-1, 0, 1].includes(dy);
+          if (!ally) { h[at(b) + L.aHeart] = 5; h[at(b) + L.aMood] |= K.AM_STEADY || 8; }   // (The bandit's heart for it: steady, its morale whole)
           spot(b, ally ? -1 : -1, 0, ally ? K.AT_ALLIED : K.AT_INDIFFERENT);   // (West of the character; the rat north-west of it,
           spot(r, ally ? 0 : -1, -1, K.AT_INDIFFERENT);                       //   beside the bandit; or, the ally's, north of it)
           if (ally) { sc.well(b); sc.well(r); }        // (Both well again after their fight: the ally's at the rat by its own rule)

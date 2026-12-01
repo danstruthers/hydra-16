@@ -116,7 +116,9 @@ static void group (void)
         n = S.den[i].name;
         t.rel = REL8 (bearing (S.den[i].x - S.x, S.den[i].y - S.y), pc_face);
         t.d = apart (S.den[i].x, S.den[i].y);
-        t.doing = S.den[i].doing % (DO_LEISURE + NPAST);
+        if ((t.doing = S.den[i].doing) != DO_LEISURE + NPAST + 1) {
+            t.doing %= DO_LEISURE + NPAST;      /* (But one fighting another actor: "fighting.", one16's) */
+        }
         t.n = 1;
         t.folk = folk_of (t.den = S.den[i].den, n);
         if (REL_BEHIND (t.rel) && n[0] >= 'a') {

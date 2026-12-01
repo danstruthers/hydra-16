@@ -1326,6 +1326,8 @@ enum { FT_TOOK, FT_GAVE, FT_GONE, FT_HEAVY, FT_HANDS, FT_FEET, FT_GOT, FT_FAR,
                                                 **   setting, a test's: the fights' kin that stands, 2026-10-30); */
 #define AM_DRUNK        0x10                    /*   in drink, from its leisure's cups a while (its blows two steps
                                                 **   worse, struck at two easier: the world's, 2026-10-31); */
+#define AM_FOE          0x40                    /*   fighting another actor, not the character: its target an
+                                                **   actor's (the minds' md.target, one16's), the look's "fighting." */
 #define AM_STALKS       0x20                    /*   a hunter by smell: it stalks what it comes at (at a walk: wbody.c's) */
 enum { BD_TWO, BD_FOUR, BD_SERPENT, BD_MANY, BD_WINGS, BD_NONE, NBODIES };
 enum { AT_HOSTILE, AT_UNFRIENDLY, AT_WARY, AT_INDIFFERENT, AT_FRIENDLY, AT_ALLIED };   /* An attitude, the worst

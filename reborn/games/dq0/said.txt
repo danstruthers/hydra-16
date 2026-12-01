@@ -1004,7 +1004,7 @@ AHEAD.onmore        +" Peering on, you see more."
 @doing      "{v?.|, watching you.|, coming towards you.|, keeping {folk?its|their} distance.|, following you."
             "|, waiting.|, digging.|, fighting you.|, fleeing.|, lying senseless.|, asleep.|, eating.|, at work."
             "|, on watch.|, reading.|, at dice.|, at a board game.|, talking.|, singing.|, drinking."
-            "|, mending {folk?its|their} gear.|, whittling.|, keeping their distance.}"
+            "|, mending {folk?its|their} gear.|, whittling.|, keeping their distance.|, fighting.}"
 
 LIST.lie            +"{at?At your feet |On the floor {@rel} |Hidden at your feet |Hidden on the floor {@rel} |{obj}"
                     "|On the {obj} |In the pit {@rel} }{pl?lies|lie} {list}."

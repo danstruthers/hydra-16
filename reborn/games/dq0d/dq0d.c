@@ -2032,9 +2032,11 @@ static unsigned char __fastcall__ keep_off (unsigned char k)
 /* ---- Part foes (one16, 2026-12-01: the one-path rewrite's step 8, a target field for the minds): actor k's target
 ** another actor (md.target, k + 1 an actor; 0 none, the character the minds' own as ever), by its nature and its
 ** allegiance (the user's, 2026-11-17: "Allies fight beside the character and rival factions fight each other, by
-** morale"; ONE-PATH.md's 2.3): one struck by another actor turns on it (fought's); an ally takes the character's foe,
+** morale"; ONE-PATH.md's 2.3), but one hostile to the character sensing it, set on it first: one struck by another
+** actor turns on it (fought's: not one of its own faction's, a stray from a fellow's shot); an ally takes the character's foe,
 ** the one it fights (its fight's target), else one fighting it beside it; an actor of a faction hostile to its own near
-** (keep_off's a.foe, within 3) faced by morale, its courage tested as it first faces it as it is facing the character
+** (keep_off's a.foe, within 3) faced by morale, its heart for it (its field and bonds as last reckoned: more than even),
+** its courage tested as it first faces it as it is facing the character
 ** (heart's MR_FACED: broken, or shaken and shy, it flees; else it comes on).  Its target alive, standing on its stratum
 ** within reach of its senses (6 squares), not helpless unless it's a killer (K_HELP's H_KILLS, the minds' rule for the
 ** character too): beside it, its blow (I_ATTACK at it: 0xF9, posted); else a step toward it (none, 0xFF).  0xFE none:
@@ -2048,6 +2050,11 @@ unsigned char __fastcall__ s_foes (unsigned char k)
     int dx, dy;
 
     hub_map (0);
+    if (a.attitude == AT_HOSTILE && md.sres[k] && !pcdead) {
+        a.mood &= ~AM_FOE;                      /* (Set on the character, sensing it: its foe the character first, as
+                                                **   ever (meets', the fights'); another actor's its own after) */
+        return 0xFE;
+    }
     if (!t && a.attitude == AT_ALLIED && HUB->pc_task.kind == LT_FIGHT) {
         t = HUB->pc_task.foe;                   /* (The character's foe, the one it fights) */
         for (j = 0; !t && j < NACTORS; ++j, ++q) {
@@ -2057,14 +2064,17 @@ unsigned char __fastcall__ s_foes (unsigned char k)
             }
         }
     }
-    if (!t && a.foe && !md.fled[k]) {
-        heart (k);                              /* (Its courage as it first faces it, by morale: MR_FACED, part morale's) */
+    if (!t && a.foe && !md.fled[k] && a.heart > 0) {
+        heart (k);                              /* (By morale: its heart for it, the field about it and its bonds as last
+                                                **   reckoned (one's own the stronger), else kept off it as before; its
+                                                **   courage as it first faces it, MR_FACED, part morale's) */
         if (md.fled[k]) {
             return 0xFE;
         }
         t = a.foe;
     }
     if (!t || t == k + 1) {
+        a.mood &= ~AM_FOE;
         return 0xFE;
     }
     hub_map (0);
@@ -2074,9 +2084,11 @@ unsigned char __fastcall__ s_foes (unsigned char k)
     if (!q->name[0] || q->state != 1 || q->sn != a.sn || apart (dx, dy) > 6 ||
         (q->doing == DO_DOWN && !(K_HELP (K) & H_KILLS))) {
         md.target[k] = 0;                       /* (Gone, dead, away, or helpless and it no killer: let be) */
+        a.mood &= ~AM_FOE;
         return 0xFE;
     }
     md.target[k] = t;
+    a.mood |= AM_FOE;                           /* (Its target an actor: the look's "fighting.", not "fighting you") */
     a.face = bearing (dx, dy);
     if (apart (dx, dy) <= 1) {
         a.doing = DO_FIGHT;
@@ -2102,8 +2114,8 @@ void __fastcall__ s_two (unsigned char k)
 {
     unsigned char f = E_FIGHT_FF (fm), g;
 
-    if (!md.fled[k] && !(f & (FF_D_DEAD | FF_D_DOWN))) {
-        md.target[k] = fm.who;
+    if (!md.fled[k] && !(f & (FF_D_DEAD | FF_D_DOWN)) && HUB->actor[k].faction != HUB->actor[(fm.who - 1) & 7].faction) {
+        md.target[k] = fm.who;                  /* (Not one of its own's: a stray's from a fellow's shot no cause) */
         rouse (k, 0);
     }
     k = (fm.who - 1) & 7;
@@ -2465,6 +2477,7 @@ static unsigned char __fastcall__ decide (unsigned char k)
         }
         if (w || !md.fled[k]) {
             a.doing = DO_FIGHT;
+            a.mood &= ~AM_FOE;
             I_ATTACK_FOE (im) = 0;
             I_ATTACK_AIM (im) = d == 0xFA ? Z_MID | AIM_SHOT : Z_MID;
             act (I_ATTACK, k);
