@@ -320,7 +320,8 @@ function parityStep(m, S, c, j, h, L, K, at, named, sc) {
   });
   const it = a.intent && a.intent(K, P, c, j, h, L, at);
   if (it) dq0Intent(h, L, it.kind, k, it);
-  else post.got = far;                            // (No intent of an actor's does it: no time of its own)
+  else post.got = a.seen ? post.base : far;       // (No intent of an actor's does it: no time of its own; a group's line to see
+                                                //   its actor first, a.seen's, none from its base)
 }
 // Its effect read after it (the next cell's first line's scene, before that one's set), and the actor's ready
 function parityRead(m, S, c, h, L, K, at, named) {
@@ -1223,7 +1224,8 @@ const STEPS = {
 // death, and seen by the character beside it, "The bandit drowns.").  The roof's fall is dq0pardig's roof cell (its
 // test and harm every actor's now: its t the harness's)
 const DWATER_AT = HL.off('wrec', 'dwater'), DWATER_SIZE = HL.size('dwater');
-const harmStep = (K, P) => ({ kind: K.I_STEP, a: K.DE_MOVED, b: 1, w1: 6, w2: 1 });
+const harmStep = (K, P, c, j) => j ? { kind: K.I_STEP, a: K.DE_MOVED, b: 1, w1: 6, w2: 1 } : null;   // (Its step the second line's: the
+                                                //   first a minute for the character's senses to see it there, whatever the layout)
 const harmDens = () => false;   // (No noise of the step's own (dq0stepact's): a cry of pain its harm's telling (extra's), the rest its mind's after
 const FO_DROWNED = 0xFB;
 const HARMS = Object.assign({}, STEPS, {
@@ -1231,11 +1233,11 @@ const HARMS = Object.assign({}, STEPS, {
   what: "harm and death (wstep.c's part harm: body_harm, knocked, den_died, den_drowned, every actor's: one15's step 7): seed 1's start, the square west of the actor a hidden gas trap (choked senseless, prone, a minute out), a hidden dart trap (struck), deep water with its breath spent (sunk, drowned, its death told as a death); the same tests and harms asked, the same time and effect",
   acts: [
     { row: 'step', variant: 'gas', cmd: 'step west', st: { trap: { kind: 6, power: 2 } }, rig: [...RIG('P_NOTICE_SIGHT', 'fail'), ...RIG('P_RESIST_POISON', 'fail')],
-      tnorm: tstep(() => 0), fromNow: true, intent: harmStep, dens: harmDens },
+      tnorm: tstep(() => 0), fromNow: true, intent: harmStep, dens: harmDens, seen: true, den: ['wait 1 minute', 'wait 1 minute'] },
     { row: 'step', variant: 'dart', cmd: 'step west', st: { trap: { kind: 5, power: 6 } }, rig: [...RIG('P_NOTICE_SIGHT', 'fail'), ...RIG('P_DODGE_HAZARD', 'fail')],
-      tnorm: () => 0, intent: harmStep, dens: harmDens },
+      tnorm: () => 0, intent: harmStep, dens: harmDens, seen: true, den: ['wait 1 minute', 'wait 1 minute'] },
     // (Last: the character's death ends its game, its effect read from its hub as it was left)
-    { row: 'step', variant: 'drown', cmd: 'step west', st: { wet: 6, under: 200 }, rig: RIG('P_SWIM', 'badly'), tnorm: () => 0, swim: true, intent: harmStep, dens: harmDens },
+    { row: 'step', variant: 'drown', cmd: 'step west', st: { wet: 6, under: 200 }, rig: RIG('P_SWIM', 'badly'), tnorm: () => 0, swim: true, intent: harmStep, dens: harmDens, seen: true, den: ['wait 1 minute', 'wait 1 minute'] },
   ],
   set(m, S, P, c, h, L, K, at) {
     const st = c.act.st, tr = st.trap;
@@ -1257,10 +1259,13 @@ const HARMS = Object.assign({}, STEPS, {
   effect(m, S, P, c, h, L, K, at) {
     const pc = c.type === 'pc', out = STEPS.effect.call(this, m, S, P, c, h, L, K, at);
     delete out.pit;
-    if (c.act.variant === 'dart') delete out.at;  // (Where it is after: a beast hurt may flee, its mind's, not the harm's)
+    const dart = c.act.variant === 'dart';     // (A dart's wound: where it lands and what it leaves (a leg's fall) the referee's dice, its
+                                                //   key the moment's; where it is after its mind's (a beast hurt may flee): its harm asked, the tests' field)
+    if (dart) delete out.at;
     out.prone = (pc ? h[L.pcPos] : h[at(c.k) + L.aPos]) === K.POS_PRONE;
     out.alive = pc ? !(h[L.pcsum + L.sCond] & K.C_DEAD) && h[L.pcUnder] !== 255 : !!h[at(c.k) + L.aState] && u16(h, at(c.k) + L.aDid) === c.did;
-    if (!out.alive) { delete out.prone; delete out.at; }   // (Dead: its body gone, its slot another's)
+    if (!out.alive || dart) delete out.prone;
+    if (!out.alive) delete out.at;   // (Dead: its body gone, its slot another's)
     return out;
   },
   // (Each death told as a death: the character's "You drown." and its game's end; an actor's E_FIGHT, FO_DROWNED, dead (the
