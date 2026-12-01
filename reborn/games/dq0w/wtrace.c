@@ -275,6 +275,17 @@ void __fastcall__ s_tr_flush (unsigned char keep)
         THD->lcy = pcy;
         for (h = lim < 9, y = -1 + h; y <= 1 - h; ++y) {    /* (dq0 -C: its own alone) */
             for (x = -1 + h; x <= 1 - h; ++x) {
+                if (keep == TF_SOME && (hub_map (0), ui_long ())) {
+                    own ();
+                    THD->lsn = 0;               /* (A command come: its answer first, the nine looked at again as it's
+                                                **   answered, as the journal's ring gives way: dq0answer's "sit", played,
+                                                **   737,320 at lag 67,000 as built, 90,000 of the region pages' finds in
+                                                **   its window, one15c's) */
+                    hub_map (0);
+                    tr_n = TR_FLUSH;
+                    return;
+                }
+                own ();
                 rsn = pcs;
                 rcx = pcx + x;
                 rcy = pcy + y;
