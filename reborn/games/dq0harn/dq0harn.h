@@ -165,6 +165,8 @@ void __fastcall__ wound_words (char* w, unsigned char sev, unsigned char loc, un
     unsigned char by);                          /* A wound's words into w, the main RAM's ("a serious bite to your
                                                 **   right elbow (S2)"; by | BY_ITS, "to its"; sev HARN_KILL, a death's) */
 void __fastcall__ xs_jump (unsigned long n);    /* (Overlay 10's: xsjump.c) The dice stream moved on n numbers */
+unsigned char __fastcall__ dice_pass (unsigned n);  /* (Part scene's: dq0harn.c) A test's dice hook set, n d6 passed
+                                                **   over (rolls sure to fail): 1, counted as rolled, if it forces none */
 void __fastcall__ rouse (harn_char* c, unsigned long* o, unsigned char i);    /* (Overlay 10's: sheet.c) A senseless
                                                 **   one's shock rolls due by now, one a round as its time comes */
 void unrouse (void);                            /* (Overlay 10's: sheet.c) The character not senseless, its rolls none:

@@ -228,10 +228,13 @@ void __fastcall__ o_rouse (harn_char* c, unsigned long* o, unsigned char i)
     }
     up = harn_get_up (c);
     e = harn_end (c);
-    if (up > e && !dice_hook && ko_n[i] < 359 && n > ko_n[i]) {
-        m = (n < 359 ? n : 359) - ko_n[i];      /* (Every roll a failure: their numbers passed over) */
-        xs_jump ((unsigned long) m * up);
-        ko_n[i] += m;
+    if (up > e && ko_n[i] < 359 && n > ko_n[i]) {
+        m = (n < 359 ? n : 359) - ko_n[i];      /* (Every roll a failure: their numbers passed over; under a test's
+                                                **   dice hook too, where it forces none of them: the game's code) */
+        if (!dice_hook || dice_pass (m * up)) {
+            xs_jump ((unsigned long) m * up);
+            ko_n[i] += m;
+        }
     }
     while (ko_n[i] < n) {
         if (++ko_n[i] >= 360) {                 /* (An hour: come round) */

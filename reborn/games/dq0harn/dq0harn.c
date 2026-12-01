@@ -877,6 +877,27 @@ void __fastcall__ s_dice_set (struct req* r)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
+#pragma code-name (push, "SW_scene_CODE")     /* (Part names's bank's room: one15b, 2026-12-01) */
+#pragma rodata-name (push, "SW_scene_RODATA")
+
+/* n d6 passed over unrolled (rouse's leap over shock rolls sure to fail, xs_jump's): none forced (no face to come,
+** none after them), counted and their sides kept as s_fixed's would have been, 1 (the leap the game's own); else 0,
+** each rolled */
+unsigned char __fastcall__ s_dice_pass (unsigned n)
+{
+    if (dface[dk] || drep) {
+        return 0;
+    }
+    drolled += n;
+    while (n-- && dl < DFIX) {
+        dlog[dl++] = 6;
+    }
+    return 1;
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
 /* ---- A request answered */
 
 static unsigned char rq[offsetof (struct req, text)];  /* (A request's copy, for the overlay: but its text) */
