@@ -217,9 +217,30 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   the three layouts (86% at most: RT1); a bleeder's death in the world's own asks of the bodies' time
   (the air's, the drowning's) told as every death is (bled (): den_died; dq0harmtox's bleeder); dq0askheld at 91 bytes
   (its scene's poke of the event ring raced the UI; a scene's SO_EVENT now, posted by the world's hub_event).
-  **Next: step 8, fighting between any pair** (one-path.md 4.2): strike (att, def) with no HUB->pc_pos assumption; zones
-  by mover; a target field for the minds; the referees opened to actor against actor. Guard: fight.js, plus dq0blowact
-  and dq0factionfight.
+  **Step 8, fighting between any pair: stages a, c and d done; b not** (one16, built/2026-12-01-one16.md). strike (att,
+  def) written once (wfight.c's s_strike, part fight_blows; its telling and the entries part blow_go's): each side read by
+  side_of, its outcome put by side_fx, the character, body bd or another actor alike, no HUB->pc_pos; a denizen's blow at
+  any foe beside it. Both referees open to actor against actor (fight.c's on_side: each creature's sheet in cr in turn,
+  its courage, fatigue and bleeding its own, the attacker's AW_*; dq0null the same); one helpless rule (senseless by any
+  cause, the world's RS_DOWN_D a gas's too, or in shock: struck by a killer or the character alone, finished where it
+  lies). One defence rule for every body (a creature's stance its nature's, each defence once a round to one foe, the
+  character's rule). A target field for the minds (dq0d.c's part foes, md.target): one struck turns on its striker; an
+  ally takes the character's foe; a rival faction's actor engaged by morale (its heart for it, its courage as it first
+  faces it), else kept off; one hostile to the character and sensing it set on the character first. Said's FIGHT rows one
+  for any pair; an actor fighting another seen "fighting.". dq0blowact (0 divergences), dq0factionfight. The step 8 items:
+  a robber's picking broken off by a blow at it (any blow's t_cut: built, no scene yet); a gas's knockout the referee's
+  (RS_DOWN_D: built); a fumble engaged and an actor's reach broken off (zones: stage b's).
+  Left, stage (b): zones by mover (the engage test for any pair, an actor's step stopped in an enemy's zone, its grope
+  and reach), one disengaging rule (an actor's step out of a zone a disengage), grapple for any pair (a hold per holder);
+  the handover is the report's section 10. Its question (rule level, the user's): **when does a creature grapple?** The
+  proposed rule: "A creature grapples by its nature: kinds that seize (the bestiary's constrictors and grapplers, folk
+  unarmed or bent on taking one alive) try a hold instead of a blow; the rest never." Left besides: the close-in told
+  between two actors (den_close the character's alone); a fight between two unseen told by its noise alone (a sentence of
+  hearing a fight is presentation, the user's); a parity cell of a robber's picking broken off by a blow.
+  **Next: step 8's stage (b)**, then **step 9, robbery, filch, throw, shoot** (one-path.md 4.2): the contests to the
+  world; one throw (any mark); one shot (den_shot at any actor: the referee's missile path is on_side's already). Guard:
+  dq0pcrob, dq0robheld, dq0robbed, dq0robcoins, dq0robrest, dq0throws, dq0denthrow, dq0allythrow, dq0hardthrow,
+  dq0throwheld.
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
   both) and den_free (part den_free: a hand freed by kind, what's in that hand put home, else slung; a lit light and a
