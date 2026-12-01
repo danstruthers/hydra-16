@@ -1153,6 +1153,10 @@ function dq0Timer(m) {
         if (q) {
           if (q[2] === 'm') rev = q[1] === '7';
           if (q[2] === 'H' && /;1$/.test(q[1]) && q[1] !== '1;1' && /^\x1b\[K(\x1b\[\?25h)?> /.test(out.slice(i + q[0].length, i + q[0].length + 12)) &&
+            !(story.indexOf('> ' + (e.typed || c.line)) < 0 && out.slice(i + q[0].length, i + q[0].length + 40).replace(/^\x1b\[K(\x1b\[\?25h)?/, '').startsWith('> ' + (e.typed || c.line))) &&   // (Not the
+            //   typing row drawn again with the line itself on it, before its echo: its Enter come as the last letters of news
+            //   told before it were still going out, "...misses.> inventory", not the answer's prompt; one16c's, dq0fightcmd at 37
+            //   bytes: the news's tail taken for the answer, the echo past it, its first letter null)
             (c.want === '*' ? anyWords(story, e.typed || c.line, story.length) >= 0 : c.want.split('|').some(x => story.includes(x))) && prompt < 0) prompt = idx.length;
           i += q[0].length - 1;
           continue;
