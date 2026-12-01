@@ -3926,7 +3926,7 @@ module.exports = {
         const S = m.prob = { k: {}, did: {} };
         const u16 = (b, o) => b[o] | b[o + 1] << 8;
         const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1');
-        const grip = parseInt(/^al ([0-9A-F]+) \._grip$/m.exec(lbl)[1], 16);
+        const grip = parseInt(/^al ([0-9A-F]+) \._gh$/m.exec(lbl)[1], 16), gany = parseInt(/^al ([0-9A-F]+) \._gany$/m.exec(lbl)[1], 16);   // (The character's hold gh[0], and every hold's bits: one16b's holds per holder)
         const far = (h, L, k) => { const v = 3000 + (h[L.now] | h[L.now + 1] << 8 | h[L.now + 2] << 16), o = L.actor + k * L.actorSize + L.aReady; for (let i = 0; i < 4; i++) h[o + i] = v >>> (8 * i) & 255; };
         const put = g => (h, L, K, at, named) => {
           const k = [...Array(L.nactors).keys()].find(j => h[at(j) + L.aState] && named(j) === 'bandit');
@@ -3940,7 +3940,7 @@ module.exports = {
         const held = (h, L) => {                    // (Held: the character's grapple's hold, the world's and the hub's)
           if (S.k[1] === undefined) return;
           h[L.pcGrip] = S.k[1] + 1;
-          dq0LaterRam(m, 1)[grip] = S.k[1] + 1;
+          dq0LaterRam(m, 1)[grip] = dq0LaterRam(m, 1)[gany] = S.k[1] + 1;
           far(h, L, S.k[1]);
         };
         const asleep = g => (h, L, K, at) => { if (S.k[g] !== undefined) { h[at(S.k[g]) + L.aDoing] = K.DO_SLEEP; far(h, L, S.k[g]); h[L.denSeq] = h[L.denSeq] + 1 & 255; } };
