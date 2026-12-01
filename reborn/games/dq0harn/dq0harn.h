@@ -317,6 +317,8 @@ struct side {
     const struct bkind* b;                      /* (A creature's entry; 0: the character) */
     char            word[14];                   /* Its weapon, in a word (a thing named, its kind's name) */
     unsigned char   sk;                         /* (The character's: the skill it fights with, pc_side's) */
+    unsigned char   they;                       /* (A creature one of the speaking peoples: its words "their", the
+                                                **   world's RS_THEY, RS_THEY_A; one16's, a blow between any two) */
 };
 
 #define SHOT_DROP       0x8000                  /* shot's value: what it shot with let fall (fight.c's effect); else */
@@ -332,6 +334,8 @@ void __fastcall__ effect (unsigned char target, unsigned char kind, unsigned con
     unsigned char loc, unsigned char aspect);   /* (fight.c's, through its stub) An effect of the reply's */
 void __fastcall__ strike (struct side* s, struct side* t, unsigned char n, unsigned char z, unsigned char part,
     char* w, unsigned char stop);               /* (fight.c's, through its stub) Side s strikes side t: n dice */
+void __fastcall__ on_side (const struct side* s);   /* (fight.c's, through its stub) Side s's sheet the one in cr (a
+                                                **   creature's: two in a blow between actors, one at a time, one16's) */
 void hbeast (void);                             /* (fight.c's, through its stub) A creature's harm, side D's (RS_HARM at
                                                 **   an actor) */
 

@@ -150,3 +150,4 @@ handle         -      A thing handled, one handler a verb for every actor: put, 
 way            -      Ac5's way, a closed container opened on a take's or a put's way and closed after, every level, every actor's (wfight.c's way_open, way_close: part lid's room, one9's, 2026-11-29)
 light_rule     -      The flame a light's lit from, one light verb for every actor (wlink.c's lt_flame: one11's, 2026-11-30; its try and its rows' times part den_lights's)
 den_free       -      An actor's hands made free by B5's rule, every getting into its hand's (wthings.c's s_den_free: one12's, 2026-11-30; the grip part den_acts's)
+blow_go        -      A denizen's blow posted, its foe beside it, struck (wfight.c's s_den_blow: one16's, 2026-12-01, part fight_blows's room for strike (att, def), every pair's)

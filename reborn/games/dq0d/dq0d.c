@@ -1862,8 +1862,9 @@ static unsigned char fought (void)
             md.fled[k] = FLEE_T;                   /* (Broken: it flees, and won't seek the fight again; hurt by the
                                                 **   world, a trap, a fall, its courage broken alike, its attitude
                                                 **   to the character not, 2026-11-23) */
-            if (E_FIGHT_OUT (m) != FO_HURT) {
-                HUB->actor[k].attitude = AT_UNFRIENDLY;
+            if (E_FIGHT_OUT (m) != FO_HURT && (!att || !m.who)) {
+                HUB->actor[k].attitude = AT_UNFRIENDLY;   /* (Not one broken by another actor: its attitude to the
+                                                **   character none of it, one16's) */
             }
         }
         if ((g = f & (att ? FF_D_DEAD | FF_D_DOWN : FF_A_DEAD | FF_A_DOWN)) != 0) {
@@ -1878,6 +1879,20 @@ static unsigned char fought (void)
         if (f & (att ? FF_D_DEAD : FF_A_DEAD)) {
             killed (k);
             ++unf[HUB->actor[k].faction & (NFACT - 1)];   /* (A body of its faction's to be found: part day's rounds) */
+        }
+        if (att && m.who) {                     /* (A blow between two actors (one16's: strike (att, def) for every pair):
+                                                **   the attacker's own outcome too, its flight, its fall, its death) */
+            k = (m.who - 1) & 7;
+            if (E_FIGHT_WORDS (m) & EF_A_FLEES) {
+                md.fled[k] = FLEE_T;
+            }
+            if ((g = f & (FF_A_DEAD | FF_A_DOWN)) != 0) {
+                dismay (k | g << 4);
+            }
+            if (f & FF_A_DEAD) {
+                killed (k);
+                ++unf[HUB->actor[k].faction & (NFACT - 1)];
+            }
         }
     }
     return n;

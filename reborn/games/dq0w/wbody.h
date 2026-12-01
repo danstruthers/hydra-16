@@ -115,7 +115,8 @@ unsigned char __fastcall__ t_cut_k (unsigned char kind);  /* (dq0w.c's: body bd'
 void den_tasks (void);                          /* (Part den_limbs: wlimbs.c) The actors' long tasks come to their end done */
 void pc_blow (void);                            /* (Part fight_blows) The character's blow at the actor it's posted (the hub's
                                                 **   pc_foe) */
-void __fastcall__ den_blow (unsigned char def, unsigned char z);  /* (Part fight_blows) Body bd's blow at def (I_ATTACK's) */
+void __fastcall__ den_blow (unsigned char def, unsigned char z);  /* (Part blow_go) Body bd's blow at def (I_ATTACK's: the
+                                                **   character, or any actor, one16's) */
 void __fastcall__ den_close (unsigned char def, unsigned char z);  /* (Part grapple: wfight.c) Body bd's attack begun at def,
                                                 **   its aim z: closed with the character, told first (DE_CLOSES) */
 extern unsigned long blow_t;                    /* (wfight.c's: the moment body bd's blow was meant, its intent's (its

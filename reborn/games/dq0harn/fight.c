@@ -134,6 +134,16 @@ static void pack (void)
     sheet_put (crn);
 }
 
+/* Side s's sheet the one in cr (a creature's: two in a blow between actors, one16's, one at a time, the other packed
+** first; the character's its own, pc).  Every read or write of a creature side's c, its bs, after both sides are made */
+void __fastcall__ o_on_side (const struct side* s)
+{
+    if (s->b && crw != s->who) {
+        pack ();
+        unpack (s->who);
+    }
+}
+
 struct side A, D;                               /* (These four missile.c's too: a missile's attack, overlay 7's) */
 struct req* R;                                  /* The request (a copy) */
 unsigned char nfx;                              /* Its effects so far */
@@ -282,8 +292,8 @@ static unsigned char __fastcall__ is_prone (const struct side* s)
 static void __fastcall__ wounded (struct side* s, struct side* t, unsigned char loc, unsigned char aspect, int impact,
     unsigned char by, char* w)
 {
-    unsigned char th = t->who && (prones & RS_THEY) ? BY_THEIR : 0;   /* (A person's "their", 2026-11-17: the hub's folk,
-                                                **   the world's flag in the request, one source) */
+    unsigned char th = t->they ? BY_THEIR : 0;  /* (A person's "their", 2026-11-17: the hub's folk, the world's flag in
+                                                **   the request, one source: the side's, either a creature, one16's) */
     harn_char* c = t->c;
     harn_injury* j;
     unsigned char f, p, sev, il;
@@ -347,7 +357,7 @@ void __fastcall__ o_strike (struct side* s, struct side* t, unsigned char n, uns
     p = guard (t, loc, aspect);
     if (impact - p < 1) {                       /* (Stopped by its armour, or no harm) */
         if (impact >= 1 && arm[0]) {
-            strcpy (w, !t->who ? your : prones & RS_THEY ? their : its);
+            strcpy (w, !t->who ? your : t->they ? their : its);
             strcat (w, arm);
             RS_ATTACK_AF (*R) |= stop;
         }
@@ -408,6 +418,7 @@ void o_hbeast (void)
 /* A fumble roll, or a stumble roll, for side s (which: its bit in the reply's a) */
 static void __fastcall__ mishap (struct side* s, unsigned char stumble, unsigned char which)
 {
+    o_on_side (s);
     RS_ATTACK_WHOSE (*R) |= which;
     if (stumble ? harn_stumble_roll (s->c, 0) : harn_fumble_roll (s->c, 0)) {
         if (stumble) {
@@ -419,6 +430,14 @@ static void __fastcall__ mishap (struct side* s, unsigned char stumble, unsigned
             effect (s->who, X_DROP, 0, 0, stumble, 0);  /* (What it struck with, or blocked with, its hand's) */
         }
     }
+}
+
+/* Side s strikes side t (strike's: n dice at zone z, or part), t's sheet in cr first: its words the attacker's line, or
+** the defender's (a counterstrike's, a block's), the armour that stopped it its AF_* */
+static void __fastcall__ hit (struct side* s, struct side* t, unsigned char n, unsigned char z, unsigned char part)
+{
+    o_on_side (t);
+    strike (s, t, n, z, part, line[s != &A], s == &A ? AF_STOPPED : AF_STOPPED_D);
 }
 
 /* The defender's defence (HARN_BLOCK ...): the character's, its round's (gear.c's pc_defence); a creature's by its
@@ -457,6 +476,7 @@ static void attack (void)
     if (!D.who) {
         D.sk = 0xFF;                            /* (The character's skill used defending: none till it defends, below) */
     }
+    o_on_side (&A);
     if (A.c->state != HARN_CONSCIOUS || (!A.who && pc_out > tnow)) {
         RS_ATTACK_OUTCOME (*R) = 0xFF;                       /* (It can't) */
         return;
@@ -474,22 +494,26 @@ static void attack (void)
         RS_ATTACK_OUTCOME (*R) = O_REARM;
         return;
     }
-    if (D.who && D.c->state == HARN_UNCONSCIOUS) {
+    o_on_side (&D);
+    n = D.c->state == HARN_UNCONSCIOUS || (RS_ATTACK_FLAGS (*R) & RS_DOWN_D) || (!D.who && pc_out > tnow);
+    if ((n || D.c->state == HARN_SHOCK) && A.who && !(prones & RS_KILLER)) {
+        RS_ATTACK_OUTCOME (*R) = 0xFF;          /* (One helpless, senseless or in shock, by any cause (the world's
+                                                **   RS_DOWN_D: a gas's, B3): a blow from any but a killer (RS_KILLER: its
+                                                **   kind's nature) held, the minds' to say: nobody engages one
+                                                **   helpless, slice 4.3's; the character's, the player's, struck.  Every
+                                                **   defender's one rule, one16's) */
+        return;
+    }
+    if (n && D.who) {
         D.c->state = HARN_DEAD;                 /* (Senseless: finished where it lies) */
         effect (D.who, X_DEATH, C_DEAD, HARN_KILL, 0, 0);
         RS_ATTACK_OUTCOME (*R) = O_DISPATCH;
         RS_ATTACK_DEFENCE (*R) = D_NONE;
         return;
     }
-    if (!D.who && pc_out > tnow) {              /* (The character senseless: a killer finishes it where it lies
-                                                **   (RS_KILLER: its kind's nature), a mortal wound, its words a
-                                                **   blow's: "The ghoul bites at you: a mortal deep bite to your
-                                                **   neck."; any other holds its blow, the minds' to say: one posted
-                                                **   as it fell) */
-        if (!(prones & RS_KILLER)) {
-            RS_ATTACK_OUTCOME (*R) = 0xFF;
-            return;
-        }
+    if (n) {                                    /* (The character senseless: a killer finishes it where it lies, a
+                                                **   mortal wound, its words a blow's: "The ghoul bites at you: a
+                                                **   mortal deep bite to your neck.") */
         k = aspect_of (&A, AS_BEST);
         z = k == HARN_BLUNT ? HARN_SKULL : HARN_NECK;
         pc.state = HARN_DEAD;
@@ -498,11 +522,6 @@ static void attack (void)
         wound_words (line[0], HARN_KILL, z, k, 0, dealt (&A));
         RS_ATTACK_OUTCOME (*R) = O_HIT;
         RS_ATTACK_DEFENCE (*R) = D_NONE;
-        return;
-    }
-    if (!D.who && pc.state == HARN_SHOCK && !(prones & RS_KILLER)) {
-        RS_ATTACK_OUTCOME (*R) = 0xFF;                       /* (In shock, helpless: a blow from any but a killer held too, as one
-                                                **   senseless's is: nobody engages one helpless, slice 4.3's) */
         return;
     }
     def = defence ();
@@ -530,28 +549,29 @@ static void attack (void)
     case HARN_R_BLOCK:
         RS_ATTACK_OUTCOME (*R) = O_BLOCKED;
         if (D.bare && A.part == 0xFF) {         /* (A bare arm against a weapon: struck, H2) */
-            strike (&A, &D, 2, 0, HARN_FOREARM, line[0], AF_STOPPED);
+            hit (&A, &D, 2, 0, HARN_FOREARM);
         } else if (A.part != 0xFF && !D.bare) { /* (A claw or a bite against a weapon: struck by it) */
-            strike (&D, &A, 2, 0, A.part, line[1], AF_STOPPED_D);
+            hit (&D, &A, 2, 0, A.part);
         } else if ((n = w_damage ()) != 0) {    /* (Weapon against weapon: broken, gear.c's: an X_DROP with its x[1],
                                                 **   1 a weapon, 2 a creature's shield, the world's to word and to make its
                                                 **   pieces) */
+            o_on_side (n == 1 ? &A : &D);       /* (Its own sheet's: a creature's weapon let fall, its bs) */
             effect (n == 1 ? A.who : D.who, X_DROP, 0, 0, fumbled (n == 1 ? &A : &D, n == 1) | 0x80,
                 n == 2 && D.b && (RS_ATTACK_AF (*R) & AF_SHIELD) ? 2 : 1);
         }
         break;
     case HARN_R_AH:
         RS_ATTACK_OUTCOME (*R) = O_HIT;
-        strike (&A, &D, n, z, 0xFF, line[0], AF_STOPPED);
+        hit (&A, &D, n, z, 0xFF);
         break;
     case HARN_R_DH:
         RS_ATTACK_OUTCOME (*R) = O_COUNTER_HIT;
-        strike (&D, &A, n, HARN_MID, 0xFF, line[1], AF_STOPPED_D);
+        hit (&D, &A, n, HARN_MID, 0xFF);
         break;
     case HARN_R_BH:
         RS_ATTACK_OUTCOME (*R) = O_BOTH_HIT;
-        strike (&A, &D, n, z, 0xFF, line[0], AF_STOPPED);
-        strike (&D, &A, n, HARN_MID, 0xFF, line[1], AF_STOPPED_D);
+        hit (&A, &D, n, z, 0xFF);
+        hit (&D, &A, n, HARN_MID, 0xFF);
         break;
     case HARN_R_AF:
     case HARN_R_DF:
@@ -717,11 +737,35 @@ static void tested (void)
 /* What a blow left them in, for the world (rs.h's AF_*: the reply's grade as hub.h's FF_*: it keeps it), and the
 ** creature's courage if it was wounded and stands (shy, w2's bit 0 in the request: a cautious one flees too), its
 ** heart the steps (RS_HEART's: the denizens' field and bonds, HOUSE.md's morale) */
-static void __fastcall__ left (unsigned char shy, signed char heart)
+static unsigned char tupa;                      /* (The attacker, a creature, a level more tired by its round: tup's beside) */
+
+/* Creature side s's courage if it was wounded (hurt) and stands (shy: a cautious one flees too; heart its steps), and a
+** beast's a level more tired by its round (t: short of steady, or berserk, it breaks off, HOUSE.md's): 1 it flees, 2 it
+** holds back a round; | 4 it bleeds.  Its sheet put in cr first: every creature in a blow its own, one16's */
+static unsigned char __fastcall__ nerve (const struct side* s, unsigned char shy, signed char heart, unsigned char hurt,
+    unsigned char t)
+{
+    unsigned char m, f = 0;
+
+    o_on_side (s);
+    if (hurt && cr.state == HARN_CONSCIOUS) {
+        m = courage (s->b, heart);
+        f = m == M_BROKEN || (m == M_CAUTIOUS && shy) ? 1 : m == M_CAUTIOUS ? 2 : 0;
+    }
+    if (t && !(f & 1) && cr.state == HARN_CONSCIOUS && !(s->b->flags & (BF_FOLK | BF_BIPED | BF_MINDLESS))) {
+        m = courage (s->b, heart);              /* (Its fatigue in it) */
+        if (m != M_STEADY && m != M_BERSERK) {
+            f |= 1;
+        }
+    }
+    return f | (cond_of (&cr) & C_BLEEDING ? 4 : 0);
+}
+
+static void __fastcall__ left (unsigned char shy, signed char heart, unsigned char shya, signed char hearta)
 {
     const struct rs_effect* e = (const struct rs_effect*) RS_ATTACK_EFFECTS (*R);
     const struct side* s = D.who ? &D : &A;     /* (The creature's: the defender's if it's one, a stray's at one) */
-    unsigned char k, f = RS_ATTACK_AF (*R) & (AF_STOPPED | AF_STOPPED_D) ? FF_STOPPED : 0, hurt = 0, m;
+    unsigned char k, f = RS_ATTACK_AF (*R) & (AF_STOPPED | AF_STOPPED_D) ? FF_STOPPED : 0, ha = 0, hd = 0, m;
 
     for (k = 0; k < RS_EFFECTS && e->kind; ++k, ++e) {
         if (e->kind == X_DEATH) {
@@ -731,25 +775,17 @@ static void __fastcall__ left (unsigned char shy, signed char heart)
         } else if (e->kind == X_DROP) {
             f |= FF_FUMBLE;
         }
-        hurt |= e->kind == X_WOUND && e->target == s->who;
-    }
-    if (hurt && cr.state == HARN_CONSCIOUS) {
-        m = courage (s->b, heart);
-        if (m == M_BROKEN || (m == M_CAUTIOUS && shy)) {
-            f |= FF_FLEES;
-        } else if (m == M_CAUTIOUS) {
-            RS_ATTACK_AF (*R) |= AF_CAUTIOUS;
+        if (e->kind == X_WOUND) {
+            ha |= e->target == A.who;
+            hd |= e->target == D.who;
         }
     }
-    if (tup && !(f & FF_FLEES) && cr.state == HARN_CONSCIOUS && !(s->b->flags & (BF_FOLK | BF_BIPED | BF_MINDLESS))) {
-        m = courage (s->b, heart);              /* (A beast a level more tired by its round: its courage, its fatigue
-                                                **   in it; short of steady, or berserk, it breaks off, HOUSE.md's) */
-        if (m != M_STEADY && m != M_BERSERK) {
-            f |= FF_FLEES;
-        }
-    }
-    if (cond_of (&cr) & C_BLEEDING) {
-        RS_ATTACK_AF (*R) |= AF_BLEEDING;
+    m = nerve (s, shy, heart, s == &D ? hd : ha, s == &D ? tup : tupa);
+    f |= m & 1 ? FF_FLEES : 0;
+    RS_ATTACK_AF (*R) |= (m & 2 ? AF_CAUTIOUS : 0) | (m & 4 ? AF_BLEEDING : 0);
+    if (A.who && D.who && !(RS_ATTACK_FLAGS (*R) & MS_STRAY)) {
+        RS_ATTACK_WHOSE (*R) |= nerve (&A, shya, hearta, ha, tupa) << 2;   /* (The attacker's too, both creatures:
+                                                **   AW_FLEES, AW_CAUTIOUS, AW_BLEEDING) */
     }
     RS_ATTACK_LEFT (*R) = f;
 }
@@ -757,8 +793,8 @@ static void __fastcall__ left (unsigned char shy, signed char heart)
 /* r a copy of the request, in the main RAM (but its text: its words put into it) */
 void __fastcall__ o_fight (struct req* r)
 {
-    unsigned char shy = RS_ATTACK_SHY (*r), sb;
-    signed char heart = RS_HEART (r);           /* (Read before the reply's effects take its place) */
+    unsigned char shy = RS_ATTACK_SHY (*r), sb, mi;
+    signed char heart = RS_HEART (r), hearta = RS_HEART_A (r);  /* (Read before the reply's effects take their place) */
     unsigned sw;
 
     prones = RS_ATTACK_FLAGS (*r);
@@ -800,9 +836,11 @@ void __fastcall__ o_fight (struct req* r)
             return;
         }
         sb = RS_HARM_SHY (*r) & 1;              /* (Shy, read before its effects take its place) */
+        D.they = prones & RS_THEY;
+        A.who = 0;
         hbeast ();
-        tup = 0;
-        left (sb, heart);                       /* (Its courage tested as it's wounded, as a blow's is: its heart the
+        tup = tupa = 0;
+        left (sb, heart, 0, 0);                 /* (Its courage tested as it's wounded, as a blow's is: its heart the
                                                 **   steps, the reply's grade FF_FLEES, AF_CAUTIOUS in its c; the
                                                 **   user's, 2026-11-23) */
         put (line[0]);
@@ -819,40 +857,41 @@ void __fastcall__ o_fight (struct req* r)
     }
     memset (RS_ATTACK_EFFECTS (*r), 0, sizeof RS_ATTACK_EFFECTS (*r));              /* (RS_ATTACK) */
     line[0][0] = line[1][0] = 0;
-    if (r->actor && r->other && !(RS_ATTACK_FLAGS (*r) & MS_STRAY)) {
-        RS_ATTACK_OUTCOME (*r) = 0xFF;                       /* (Creatures fighting each other: later, with allies; but a missile's
-                                                **   stray, one struck by another's shot, 2026-10-30) */
-        return;
-    }
+    mi = RS_ATTACK_FLAGS (*r) & RS_MISSILE;
+    A.who = r->actor;                           /* (A blow between any two, one16's: the character and an actor either
+                                                **   way, or two actors (a missile's stray's before), each creature's
+                                                **   sheet its own, one in cr at a time, on_side's) */
+    D.who = r->other;
+    A.they = r->actor && (RS_ATTACK_FLAGS (*r) & (r->other ? RS_THEY_A : RS_THEY));
+    D.they = r->other && (prones & RS_THEY);
     if (r->actor) {
-        beast_side (&A, r->actor);              /* (Both creatures, a stray's: the defender's sheet unpacked last, the
-                                                **   one struck, packed again after) */
-        if (r->other) {
-            beast_side (&D, r->other);
-        } else {
-            pc_side (&D);
+        beast_side (&A, r->actor);
+        if (mi) {
+            A.aml = A.b->w[0].ml - 5 * harn_get_pp (&cr) - 10;    /* (A missile's: a creature's skill at it its own
+                                                **   weapon's, ten less, the house's) */
         }
     } else {
         pc_side (&A);
-        beast_side (&D, r->other);
     }
-    A.who = r->actor;
-    D.who = r->other;
-    if (RS_ATTACK_FLAGS (*r) & RS_MISSILE) {                   /* (A missile's: overlay 7's, missile.c; a creature's skill at it its
-                                                **   own weapon's, ten less, the house's) */
-        if (r->actor) {
-            A.aml = A.b->w[0].ml - 5 * harn_get_pp (&cr) - 10;
-        }
+    if (!mi) {
+        heft (&A);                              /* (Its weapon's version: D13's, by its own sheet, as it's made) */
+    }
+    if (r->other) {
+        beast_side (&D, r->other);
+    } else {
+        pc_side (&D);
+    }
+    if (mi) {                                   /* (A missile's: overlay 7's, missile.c) */
         if ((sw = shot ()) & SHOT_DROP) {        /* (Its strike, its fumble's drop: overlay 2's, here) */
+            o_on_side (&A);
             effect (A.who, X_DROP, 0, 0, A.who ? DH_RIGHT : pc_hand & IH_BOTH, 0);
         } else if (sw) {
             sb = RS_ATTACK_ASPECT (*R);
             RS_ATTACK_ASPECT (*R) = sw >> 12 & 3;                 /* (strike's: the attacker's aspect, its request's b) */
-            strike (&A, &D, sw >> 8 & 3, sw >> 10 & 3, sw, line[0], AF_STOPPED);
+            hit (&A, &D, sw >> 8 & 3, sw >> 10 & 3, sw);
             RS_ATTACK_ASPECT (*R) = sb;
         }
     } else {
-        heft (&A);                              /* (Their weapons' versions: D13's) */
         heft (&D);
         if (RS_ATTACK_FLAGS (*r) & RS_GRAPPLE) {
             grip ();                            /* (A grapple: grapple.c's, overlay 9's, 2026-11-09) */
@@ -871,10 +910,10 @@ void __fastcall__ o_fight (struct req* r)
     if (RS_ATTACK_OUTCOME (*r) != 0xFF && r->actor && !r->other) {   /* (Or the thing that blocked, its dodge: at it, a shot too) */
         skill_used (RS_ATTACK_DEFENCE (*r) != D_NONE ? D.sk : 0xFF);
     }
-    tup = 0;
+    tup = tupa = 0;
     if (RS_ATTACK_OUTCOME (*r) != 0xFF && !(RS_ATTACK_FLAGS (*r) & MS_STRAY)) {
-        tup = r->actor ? worked (r->actor) : worked (r->other);    /* (Its round of the fight, the creature's in it:
-                                                **   strenuous work) */
+        tupa = r->actor && worked (r->actor);   /* (Its round of the fight, each creature's in it: strenuous work) */
+        tup = r->other && worked (r->other);
     }
     put (A.word);
     put ("\n");
@@ -883,9 +922,12 @@ void __fastcall__ o_fight (struct req* r)
     put (line[0]);
     put ("\n");
     put (line[1]);
-    RS_ATTACK_HEALTH (*r) = health_of (A.c) | health_of (D.c) << 8;
+    o_on_side (&A);
+    sw = health_of (A.c);
+    o_on_side (&D);
+    RS_ATTACK_HEALTH (*r) = sw | health_of (D.c) << 8;
     if (RS_ATTACK_OUTCOME (*r) != 0xFF) {
-        left (shy, heart);
+        left (shy, heart, (RS_ATTACK_FLAGS (*r) & RS_SHY_A) != 0, hearta);
     }
     pack ();
 }

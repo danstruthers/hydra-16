@@ -64,12 +64,14 @@ void o_grip (void)
 {
     unsigned char m = RS_ATTACK_MOVE (*R), c = RS_ATTACK_HOLD (*R), out;
     unsigned long* o;
-    int a, d, mod = STEP_PCT * (signed char) RS_ATTACK_STEPS (*R) + 2 * STEP_PCT * ((int) A.size - (int) D.size);
+    int a, d, ga, mod = STEP_PCT * (signed char) RS_ATTACK_STEPS (*R) + 2 * STEP_PCT * ((int) A.size - (int) D.size);
 
     RS_ATTACK_WHOSE (*R) = 0;
     RS_ATTACK_AF (*R) = 0;
     RS_ATTACK_DEFENCE (*R) = D_NONE;
     RS_ATTACK_OUT (*R) = 0;
+    on_side (&A);                               /* (Each creature's own sheet in cr as it's read: two creatures,
+                                                **   one16's) */
     if (A.c->state != HARN_CONSCIOUS || (!A.who && pc_out > tnow)) {
         RS_ATTACK_OUTCOME (*R) = 0xFF;          /* (It can't) */
         return;
@@ -78,12 +80,14 @@ void o_grip (void)
         A.sk = HARN_UNA;                        /* (Its skill used: fight.c's) */
     }
     a = una (&A);
+    ga = grit (&A);
+    on_side (&D);
     d = D.c->state != HARN_CONSCIOUS || (!D.who && pc_out > tnow) || (prones & RS_ASLEEP) ? -1 : una (&D);
     if (m == GM_BREAK) {
         if (c & GH_PIN) {
             mod -= 4 * STEP_PCT;
         }
-        out = beats (grit (&A) + mod, d) ? O_FREE : O_STRUGGLES;
+        out = beats (ga + mod, d) ? O_FREE : O_STRUGGLES;
     } else if (m == GM_HOLD) {
         if (prones & RS_PRONE_D) {
             mod += 4 * STEP_PCT;

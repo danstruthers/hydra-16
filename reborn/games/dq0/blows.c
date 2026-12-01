@@ -192,9 +192,17 @@ unsigned __fastcall__ o_fight_said (const struct msg* m)
     if (*s) {
         if (b ? b & 0x80 : !o_fight_seen (s, f->which & FW_STRAY ? 0 : pc ? E_FIGHT_DEF (*m) : m->who)) {
             strcpy (s, "?");                    /* (Not seen: something; a blow begun, as its first words had it) */
-            untarget |= !pc && !(f->which & FW_STRAY);  /* (Struck at by it: the character turns, its target let
-                                                **   go) */
+            untarget |= !pc && !E_FIGHT_DEF (*m) && !(f->which & FW_STRAY);  /* (Struck at by it: the character
+                                                **   turns, its target let go) */
         }
+    }
+    if (!pc && E_FIGHT_DEF (*m) && !(f->which & FW_STRAY) && !o_fight_seen (f->def, E_FIGHT_DEF (*m))) {
+        if (*s == '?') {
+            return 0;                           /* (A blow between two actors, one16's, neither seen: nothing told, its
+                                                **   noise the sound task's, S1; one of them seen, the other
+                                                **   "something") */
+        }
+        strcpy (f->def, "?");
     }
     aname = f->att[0] ? f->att : 0;
     dname = f->def[0] ? f->def : 0;
@@ -223,7 +231,8 @@ unsigned __fastcall__ o_fight_said (const struct msg* m)
     k = out == FO_GONE ? SAID_FIGHT_GONE : out == FO_BLED ? SAID_FIGHT_BLED : out == FO_BOUND ? SAID_FIGHT_BOUND : out == FO_HURT ? SAID_FIGHT_HURT : out == FO_DROWNED ? SAID_FIGHT_DROWNED : out == FO_POISONED ? SAID_FIGHT_POISONED :
         out != O_RISE && (f->which & FW_STRAY) ? SAID_FIGHT_STRAY : out;
     c.w1 = k << 8 | (!*aw ? 5 : !strcmp (aw, "foot") ? 1 : !strcmp (aw, "head") ? 2 : !strcmp (aw, "bite") ? 3 :
-        !strcmp (aw, "claws") ? 4 : 0) | (pc && (cmd.manner & MN_HARD) ? 8 : 0) | (harm_told & C_UNCONSCIOUS ? 16 : 0);
+        !strcmp (aw, "claws") ? 4 : 0) | (pc && (cmd.manner & MN_HARD) ? 8 : 0) | (harm_told & C_UNCONSCIOUS ? 16 : 0) |
+        (E_FIGHT_WORDS (*m) & EF_A_FLEES ? 32 : 0);   /* (aflees: the attacker fleeing too, two actors, one16's) */
     c.w2 = (aname && *aname == '?' ? 16 : 0) | (dname && *dname == '?' ? 32 : 0);
     if (c.w2 & 16) {                            /* (Its people "they": afolk, dfolk; one not seen, "something", "it" and
                                                 **   "its", its actor's 0x40 said.c's they's, 2026-11-17) */

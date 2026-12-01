@@ -75,6 +75,9 @@
 #define DTEXT           160                     /* (The denizens' referee slot's text: hub.h's dslot) */
 #define NFIGHTS         8                       /* The fights' words (the world's, after the sounds: a ring of them,
                                                 **   an E_FIGHT's x[3] which; the UI words what it reads) */
+#define EF_A_FLEES      0x80                    /* (An E_FIGHT's x[3] |: the attacker flees too, a blow between two
+                                                **   actors (FF_FLEES the defender's then): one16's; its ring's place
+                                                **   the low bits, % NFIGHTS) */
 #define FIGHT_AT        ((struct fight*) (SND_AT + (2 * SND_KINDS + SND_WORLD) * SND_REC))
 struct fight {
     char            att[12], def[12];           /* The attacker's name and the defender's ("": the character) */
