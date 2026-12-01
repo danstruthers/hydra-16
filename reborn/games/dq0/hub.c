@@ -248,22 +248,82 @@ unsigned char __fastcall__ hub_take (struct msg* m)
 /* ---- The world's events, to everyone (a reader that falls EQ_SIZE behind loses the oldest) */
 
 #if defined (HUB_ATTACHED) && !defined (HUB_NO_SEND)    /* (The world's, the maker's) */
+/* An event m, in the ring at the head (its 16 bytes at eq[head % EQ_SIZE]), the head moved on with no switch between
+** its two bytes (a reader never has half of it, hub_next's, one9's); the UI rung (its loop's nap, hub_nap), and those
+** that wait for them (the minds, the sound, the senses, the command parser: not the referee); the maker only while it
+** asks (the hub's mk_nap 0), and at the real paces once: mk_nap set again as it's rung, the maker's to clear as it
+** sleeps with nothing to do (dq0m.c's main).  Rung at every event as it waited for the CPU in the background, a fight
+** round's dozens, it let them go one at a time as it napped, some 1,200 cycles each: 60,000 cycles of a line's first
+** letter held behind the round (dq0fightcmd's "wait", one14's).  In assembly: the main RAM's room (its C 60 bytes
+** more, one14's) */
+static unsigned char et;                        /* (The task rung next) */
+typedef char EQ_16[sizeof (struct msg) == 16 && EQ_SIZE == 128 && sizeof HUB->task[0] == 1 ? 1 : -1];
 void __fastcall__ hub_event (const struct msg* m)
 {
-    unsigned h = HUB->eq_head;
-    unsigned char t;
-
-    memcpy (&HUB->eq[h % EQ_SIZE], m, sizeof *m);
-    __asm__ ("php");                            /* (Its two bytes stored with no switch between: a reader never has */
-    __asm__ ("sei");                            /*   half of it, hub_next's, one9's) */
-    HUB->eq_head = h + 1;
+    __asm__ ("ldy #1");                         /* (m: pushed as it began) */
+    __asm__ ("lda (c_sp),y");
+    __asm__ ("sta ptr1+1");
+    __asm__ ("lda (c_sp)");
+    __asm__ ("sta ptr1");
+    __asm__ ("lda %w", (unsigned) &HUB->eq_head);   /* (Its place: eq + (head % 128) * 16) */
+    __asm__ ("lsr a");
+    __asm__ ("lsr a");
+    __asm__ ("lsr a");
+    __asm__ ("lsr a");
+    __asm__ ("and #7");
+    __asm__ ("sta ptr2+1");
+    __asm__ ("lda %w", (unsigned) &HUB->eq_head);
+    __asm__ ("asl a");
+    __asm__ ("asl a");
+    __asm__ ("asl a");
+    __asm__ ("asl a");
+    __asm__ ("clc");
+    __asm__ ("adc #<%w", (unsigned) HUB->eq);
+    __asm__ ("sta ptr2");
+    __asm__ ("lda ptr2+1");
+    __asm__ ("adc #>%w", (unsigned) HUB->eq);
+    __asm__ ("sta ptr2+1");
+    __asm__ ("ldy #15");
+copy:
+    __asm__ ("lda (ptr1),y");
+    __asm__ ("sta (ptr2),y");
+    __asm__ ("dey");
+    __asm__ ("bpl %g", copy);
+    __asm__ ("php");
+    __asm__ ("sei");
+    __asm__ ("inc %w", (unsigned) &HUB->eq_head);
+    __asm__ ("bne %g", whole);
+    __asm__ ("inc %w", (unsigned) &HUB->eq_head + 1);
+whole:
     __asm__ ("plp");
-    hub_ring (T_UI);                            /* (The UI woken to tell it: its loop's nap, hub_nap) */
-    for (t = T_DENIZENS; t < NTASKS; ++t) {     /* (Those that wait for them) */
-        if (t != T_REFEREE && HUB->task[t] && (t != T_MAKER || !HUB->mk_nap)) {
-            hub_ring (t);
-        }
-    }
+    hub_ring (T_UI);
+    __asm__ ("lda #%b", T_DENIZENS);
+next:
+    __asm__ ("sta %v", et);
+    __asm__ ("cmp #%b", T_REFEREE);
+    __asm__ ("beq %g", past);
+    __asm__ ("tax");
+    __asm__ ("lda %w,x", (unsigned) HUB->task);
+    __asm__ ("beq %g", past);
+    __asm__ ("cpx #%b", T_MAKER);
+    __asm__ ("bne %g", ring);
+    __asm__ ("lda %w", (unsigned) &HUB->mk_nap);
+    __asm__ ("bne %g", past);
+ring:
+    __asm__ ("txa");
+    __asm__ ("jsr _hub_ring");
+past:
+    __asm__ ("lda %v", et);
+    __asm__ ("ina");
+    __asm__ ("cmp #%b", NTASKS);
+    __asm__ ("bcc %g", next);
+    __asm__ ("lda %w", (unsigned) &HUB->tpr);
+    __asm__ ("ora %w", (unsigned) &HUB->tpr + 1);
+    __asm__ ("beq %g", done);
+    __asm__ ("lda #1");
+    __asm__ ("sta %w", (unsigned) &HUB->mk_nap);
+done:
+    ;
 }
 #endif
 

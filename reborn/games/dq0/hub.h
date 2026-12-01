@@ -1845,7 +1845,9 @@ struct hub {                                    /* Bank 0, at $8000 */
     volatile unsigned char mk_nap;              /* The maker's: 1 as it sleeps out a long task at the real paces, the
                                                 **   world's events not ringing it (hub.c's hub_event): no burst of
                                                 **   rings let go as it wakes, some 30,000 cycles a fight round's in a
-                                                **   line's first letter (lock2's F1, 2026-11-25) */
+                                                **   line's first letter (lock2's F1, 2026-11-25).  At the real paces 0
+                                                **   only as it sleeps with nothing to do, the events' first ring
+                                                **   setting it again (hub_event's, the world's too: one14's) */
     unsigned char   dgo;                        /* The pace of the actor whose noticing the world asks, plus 1 (its gait
                                                 **   as it steps: the referee's noticing by its going, every actor's, as
                                                 **   the character's pc_going; 0 none: one13's) */
@@ -2452,7 +2454,7 @@ struct wsave {
 **   own hub.rig referee                                        (A test's rigged dice: its scene's SCN_HUB, dice2)
 **   own hub.ui_want ui                                         (The lockstep turns pace: what the UI's set going,
 **   own hub.w_idle world                                       (all of it done, the world's: lock1's, 2026-11-24)
-**   own hub.mk_nap maker                                       (The maker asleep out of the events' rings: lock2's F1)
+**   own hub.mk_nap maker +world                                (The maker out of the events' rings: lock2's F1; rung once, one14's)
 **   own.
 */
 

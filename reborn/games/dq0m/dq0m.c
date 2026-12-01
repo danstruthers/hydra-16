@@ -180,7 +180,13 @@ static unsigned char giving (void)
         (!HUB->tpr && (HUB->pc_ready > HUB->now || HUB->iq_head != HUB->iq_tail || HUB->ui_giving))) {
         return 2;
     }
-    HUB->mk_nap = 0;                            /* (Rung by the events again: nap's) */
+    HUB->mk_nap = HUB->tpr != 0;                /* (Not rung by the events while it's awake or gives way at the real
+                                                **   paces: each event's ring a wake for nothing as it gives way, or
+                                                **   kept as it makes a chunk ahead, the count let go a ring at a time
+                                                **   as it naps, some 1,200 cycles each: 55 of them, 60,000 cycles of
+                                                **   dq0fightcmd's "wait" held behind a round, one14's.  Rung again as
+                                                **   it sleeps with nothing to do, main's; at the turns pace rung as
+                                                **   ever, nap's) */
     if (!HUB->tpr && (HUB->ui_cmd | HUB->ui_keys)) {
         return 1;                               /* (The turns pace: while it's in hand) */
     }
@@ -413,6 +419,9 @@ int main (int argc, char* argv[])
                 t = AH_NAP;
             }
             hub_map (0);
+            if (t != AH_HOLD) {
+                HUB->mk_nap = 0;                /* (Rung by the events again as it sleeps with nothing to do: giving's) */
+            }
             hy_sem_wait (HUB->sem[T_MAKER], t);
             continue;
         }
