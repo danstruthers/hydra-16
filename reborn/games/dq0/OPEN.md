@@ -189,7 +189,7 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   their own (Ac4, not built: room; their six entries); a flight's walk to its foot a lump (three squares at most, no
   hazards; its landing in water by the water rule: tried, dq0morale's orc came down into water and its scene moved, left); a witness learning of a trap it sees found (S3, 2541: the senses' perception, S1); an actor's uphill tiring and
   swim's work (B7's one clock); an actor drowned told seen (step 7's died: done by one15).
-  **Step 7, harm and death once: done, but a creature's dart poison** (one15, built/2026-11-30-one15.md). Part harm
+  **Step 7, harm and death once: done** (one15 and one15b, built/2026-11-30-one15.md; one15b's its section 10). Part harm
   (wstep.c) holds the world's harm to a body, every cause's and every actor's: body_harm (who, by), the referee's RS_HARM
   by its sheet; the character told E_HARM and harm_fx, an actor its long task cut, its courage tested, told as a blow
   (E_FIGHT FO_HURT, its cry where heard), prone, dropped, bleeding, senseless, dead. Every harm through it: a trap's
@@ -200,13 +200,22 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   character's the world's pc_out (the UI numb, the minds' helpless) as a denizen's DO_DOWN (B3, K14). died (who) once:
   den_died every death's (wfight.c's copy gone); an actor drowned told as a death (E_FIGHT FO_DROWNED: "The bandit
   drowns.", the minds' death; its cry cut short where heard). dq0harmact (gas, dart, drowned: every type alike).
-  Left: **a creature's dart poison** (the referee keeps a toxin for the character alone: pv, RS_TIME's AFF; a creature's
-  needs one of its own, its course in the bodies' time, the world asking it each minute as for a bleeder, and kept with
-  the game: a save change; the character's as before, at its next minute); a gas's knockout not the referee's (a blow at
-  a gassed body is defended: the referee's own senseless is its blows' and falls'; RS_ASLEEP for any senseless, step 8's);
-  an actor treading water never tested (its swim tested only as it steps: B7's one clock, the water's minute); the
-  character's falls off shafts, ledges and ropes its own (no actor climbs them: one-path.md 1.3's capability gap); the
-  bad air the character's alone (an actor's mind keeps out of it).
+  A creature's dart poison (one15b): the dart's poison every body's (B4), an actor's exposure (daff) told the referee
+  with the bodies' time as the character's pc_aff is, each actor with a toxin asked for each minute as a bleeder is, its
+  about by its doing; the referee's toxin by sheet (TOX, in the sheets' bank: beasts.dat no bigger, an old save's zeros
+  none: SAVE_FORMAT not bumped), its course afflict.c's own (aff_den: the creature run in the character's place), its
+  symptoms' levels in its fatigue; dead of it told as a death (E_FIGHT FO_POISONED, "The bandit collapses, dead of the
+  poison."); the null referee's none. dq0harmtox (every type alike, rigged to its death). The harms still the
+  character's alone (a ledge's, the dark's edge, a shaft's, a rope's falls; bad air) are out of every actor's reach:
+  its step never rises or falls past STEP_MAX (step_ok, step8), its flights stairs, ladders and ramps alone (an ally put
+  beside the character down a shaft or a rope, no climb), its ways and placing out of a chunk's bad air (dq0d.c's
+  wet_ok): each its harm through body_harm once a capability puts an actor there (one-path.md 1.3). Left: a gas's
+  knockout not the referee's (a blow at a gassed body is defended: the referee's own senseless is its blows' and falls';
+  RS_ASLEEP for any senseless, step 8's); an actor treading water never tested (its swim tested only as it steps: B7's
+  one clock, the water's minute); a bleeder's death in the world's own asks of the bodies' time (the air's, the
+  drowning's: their reply's dead mask not read) not told (noticed by one15b, not changed); dq0pcfelled's played "wait 1
+  minute" past D17 at three sweep typings (RT1); dq0askheld failing at 91 bytes (its scene's poked TE_LOW lost at
+  that phase: the test's machinery, one15b's 10.5).
   **Next: step 8, fighting between any pair** (one-path.md 4.2): strike (att, def) with no HUB->pc_pos assumption; zones
   by mover; a target field for the minds; the referees opened to actor against actor. Guard: fight.js, plus dq0blowact
   and dq0factionfight.
@@ -272,7 +281,12 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   lag): dq0answer's "sit" 101% at one lag at 91 bytes and "put the whetstone in the sack" 90.2% at one lag as built (the
   UI's own parse and part copies, the Enter come as it told what came before), and a denizen's trap worked across a line's
   window ("sit" 144% at one lag at 37 bytes before one14's last commit: 250,000 cycles of the world's part copies;
-  built/2026-11-30-one14.md, sections 3 and 8). rt2's open questions (its 11.11) are the
+  built/2026-11-30-one14.md, sections 3 and 8). dq0pcfelled's "wait 1 minute, played" (the known exception, 92% as
+  built at the suite's lag): its rolled shock rolls taken out (one15b: a test's dice hook keeps the referee's leap over
+  rolls sure to fail; one15's 149% at 91 bytes gone), typed after the game's end began at the suite's lag in every
+  layout now; at the sweeps the felling round begun before the Enter, the line held behind it all, 102% to 110% at three
+  typings of 451 (as built lag 67,000, 37 bytes lag 7,000, 91 bytes lag 3,000 of 24): this class at a full overlap,
+  past its known level, not won back (built/2026-11-30-one15.md 10.1, 10.9). rt2's open questions (its 11.11) are the
   engineer's. fix5 (built/2026-11-27-fix5.md) fixed dq0stopwords' turns-pace race and dq0trade's lost name. Open from
   it: the world's turn loop copies part lockstep back after every denizen's turn (1.65M of a 66M-cycle rest, for the
   rewrite). dq0askheld's "Your is burning low." was its scene's poke, its light's kind 0: fixed by one7.
