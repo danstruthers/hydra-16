@@ -440,29 +440,52 @@ static void __fastcall__ hit (struct side* s, struct side* t, unsigned char n, u
     strike (s, t, n, z, part, line[s != &A], s == &A ? AF_STOPPED : AF_STOPPED_D);
 }
 
-/* The defender's defence (HARN_BLOCK ...): the character's, its round's (gear.c's pc_defence); a creature's by its
-** nature (a counterstrike if it's the better at it, else a dodge; a shield held, a block with it if that's the best of
-** the three (the book's Block, Combat 9), once a round as the character's are (HOUSE.md's): its words the shield's,
-** AF_SHIELD; 2026-10-29); in shock, or senseless, none */
-static unsigned long dbt[NACTORS];              /* (Each actor's shield free to block again then: a round on) */
+/* The defender's defence (HARN_BLOCK ...), every body's by one rule (one16's, step 8: the user's, 2026-10-20, the
+** character's, HOUSE.md's): its stance (the character's its typed word's, pc_stance; a creature's its nature's, a
+** counterstrike if it's the better at it, as the book advises for animals; else its best), each of its defences once a
+** round, to one foe, a foe met this round meeting the same again: a counterstrike its weapon's for the round, a block
+** its shield's (a creature's: the book's Block, Combat 9, its words the shield's, AF_SHIELD), the dodge; none left, none.
+** The character's gear.c's pc_defence; a creature's here, its round's in overlay 2's bank (dfoe: to whom each went, its
+** actor plus 1: the counterstrike's, the shield's, the dodge's).  In shock, senseless, asleep or unaware, none */
+#define ROUND_T         100                     /* (A round's tenths: RS_HELLO's) */
+#pragma bss-name (push, "OV2RODATA")            /* (Its bank's, kept: the main RAM's room) */
+static unsigned long drnd[NACTORS];             /* (Each creature's round from then) */
+static unsigned char dfoe[NACTORS][3];
+#pragma bss-name (pop)
 static unsigned char defence (void)
 {
-    unsigned char k = (D.who - 1) & 7;
+    unsigned char k = (D.who - 1) & 7, s, f = A.who + 1;
+    unsigned char* u = dfoe[k];
 
     if (D.c->state != HARN_CONSCIOUS || (!D.who && pc_out > tnow) || (prones & RS_ASLEEP)) {
         return HARN_IGNORE;                     /* (Senseless, in shock, asleep, or not seeing it coming: the book's Ignore) */
     }
-    if (D.who) {
-        if (D.dslot && D.dml >= D.aml && D.dml >= D.dodge && tnow >= dbt[k]) {
-            dbt[k] = tnow + 100;                /* (A round's tenths, RS_HELLO's) */
-            strcpy (D.word, dshw);
-            memcpy (D.imp, dshi, sizeof D.imp);    /* (A fist that meets it struck by the shield, not its sword) */
-            RS_ATTACK_AF (*R) |= AF_SHIELD;
-            return HARN_BLOCK;
-        }
-        return D.aml >= D.dodge ? HARN_COUNTER : HARN_DODGE;
+    if (!D.who) {
+        return pc_defence (&D, A.who, A.part == 0xFF);
     }
-    return pc_defence (&D, A.who, A.part == 0xFF);
+    if (tnow >= drnd[k] + ROUND_T) {
+        drnd[k] = tnow;                         /* (A round on: its defences all free again) */
+        u[0] = u[1] = u[2] = 0;
+    }
+    for (s = 0; s < 3 && u[s] != f; ++s) {
+    }
+    if (s == 3) {                               /* (A foe not met yet this round) */
+        s = D.dslot && !u[1] && D.dml >= D.aml && D.dml >= D.dodge ? 1 : D.aml >= D.dodge && !u[0] ? 0 :
+            D.dslot && !u[1] && D.dml >= D.dodge ? 1 : !u[2] ? 2 : D.dslot && !u[1] ? 1 : 3;   /* (Its block if it's the
+                                                **   best of the three; its counterstrike, its stance's; the better of a
+                                                **   block and the dodge left; a counterstrike never but by its stance) */
+        if (s == 3) {
+            return HARN_IGNORE;                 /* (Every defence spent this round) */
+        }
+        u[s] = f;
+    }
+    if (s == 1) {
+        strcpy (D.word, dshw);
+        memcpy (D.imp, dshi, sizeof D.imp);    /* (A fist that meets it struck by the shield, not its sword) */
+        RS_ATTACK_AF (*R) |= AF_SHIELD;
+        return HARN_BLOCK;
+    }
+    return s ? HARN_DODGE : HARN_COUNTER;
 }
 
 static void attack (void)
