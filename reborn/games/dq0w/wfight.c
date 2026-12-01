@@ -410,12 +410,6 @@ unsigned char __fastcall__ s_strike (unsigned char att, unsigned char def, unsig
 ** actors: one16's); its words the ring's, fring; the ring on */
 static void __fastcall__ told (unsigned char att, unsigned char def, unsigned char out, unsigned char f, unsigned char af)
 {
-    if (out >= FO_POISONED) {
-        hub_map (0);                            /* (The hub's header in the window, as t_cut leaves it) */
-        goto post;                              /* (No blow: an actor's own bleeding, its death of it or of a toxin, its
-                                                **   binding (s_fight_told's, def 0 none, msgs.def's FO_*): nobody's
-                                                **   long task cut by it, the character not set fighting it; one16c's) */
-    }
     t_cut (def);                                /* (A blow at an actor stops its long task, hard, as the character's: the
                                                 **   one-path plan's step 2, 2026-11-26; the hub's header in the window) */
     if (!def) {
@@ -425,7 +419,6 @@ static void __fastcall__ told (unsigned char att, unsigned char def, unsigned ch
         }
         flast = att;
     }
-post:
     bev.kind = E_FIGHT;
     bev.who = att;
     E_FIGHT_DEF (bev) = def;
@@ -1459,8 +1452,9 @@ void __fastcall__ s_way_close (unsigned c, unsigned a)
 ** helpless beside it): what it holds (but a light lit: the robber leaves it its light) and its pennies (wherever it
 ** keeps them that it can get into, by their compartments' rules: den_pry's, 2026-11-17), carried off on the robber's
 ** body (the user's C10, 2026-11-23: by the carry every actor's, wthings.c's, coins its purse, its pack, a hand; no
-** room on it, its hands full, or a beast's with no things of its own, it sets it down at its feet: T1, a thing is
-** somewhere, never on a body in nothing), marked its takings (items.h's I_LOOT: put by at its lair as it gets there, its mind's FE_STASH;
+** room for it there, hung in its belt as a hung thing is (IW_ITEM, the belt its holder: T1, a thing is somewhere, never
+** on a body in nothing: invknown.txt's loose, one16c's); no belt (a beast's), on it in nothing still, the known
+** divergence; one with no things of its own sets it down at its feet), marked its takings (items.h's I_LOOT: put by at its lair as it gets there, its mind's FE_STASH;
 ** one killed on the way gives them back); the referee told at once what's to hand now and
 ** the load left (RS_EQUIP 2, as the UI's to_hand tells it a thing handled: the keys of the tools it still carries, each
 ** after its mark and with its quality, things.c's tools; their weight, weight_in's: the user's, 2026-10-22, "Weight
@@ -1475,11 +1469,15 @@ extern unsigned char den_eq_all;
 #pragma code-name (push, "SW_den_store_CODE")   /* (Part den_store's, the character's robbery's, one7's: part robbery's room
                                                 **   for the lid deed) */
 #pragma rodata-name (push, "SW_den_store_RODATA")
+void __fastcall__ den_putin (unsigned n, unsigned c, unsigned char cc);   /* (Part den_acts's: wthings.c) */
+#define TPRIM_ABOUT                             /* (t_about, this part's own copy: tprim.h's) */
+#include "tprim.h"
 void __fastcall__ s_den_rob (const struct msg* q)
 {
     struct msg m;                               /* (On the C stack: the main RAM's room, 2026-10-29) */
     unsigned i, n;
     unsigned char kind, f, pur, r = 0;
+    struct about ab;
 
     if (I_ROB_ERRAND (*q)) {
         den_fetch (q);                          /* (An ally's errand, a gift: part errands's, slice 4.8's) */
@@ -1500,11 +1498,20 @@ void __fastcall__ s_den_rob (const struct msg* q)
         reach_from (i);                         /* (Its reach, the robber's: HOUSE.md's, every actor's) */
         p = item_at (i);
         p->flags &= ~(I_HELD | I_WORN);
-        if (bd.did && den_carry (i, 0)) {
+        f = bd.did && den_carry (i, 0);
+        if (bd.did && !f) {
+            t_about (bd.did, &ab);              /* (No room in its purse, its pack or its hands: hung in its belt) */
+            if (ab.belt) {
+                den_putin (i, ab.belt, 0);
+            } else {
+                den_hold (i, &bd, 0);           /* (No belt, a beast's: on it in nothing still, invknown.txt's loose) */
+            }
+            f = 1;
+        }
+        if (f) {
             item_at (i)->flags |= I_LOOT;       /* (On its body, its takings: home with it) */
         } else {
-            t_down (i, bd.sn, bd.x, bd.y);      /* (No room on it: no purse, pack nor hand free for it, or a beast's
-                                                **   with none: set down at its feet) */
+            t_down (i, bd.sn, bd.x, bd.y);      /* (A beast's with no things of its own: set down at its feet) */
         }
         ++n;
     }
