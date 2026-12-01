@@ -433,6 +433,7 @@ int __fastcall__ hub_spawn (const char* path, unsigned char t, const char* more)
 static struct rqh* rq;                          /* (The request at hand: static, cc65's code the less) */
 
 /* A request (written already) posted to task t: who asks, its number, then the state that shows it; t rung */
+#ifndef HUB_POST_UI
 void __fastcall__ hub_post (void* q, unsigned char t)
 {
     static unsigned char to;
@@ -445,6 +446,48 @@ void __fastcall__ hub_post (void* q, unsigned char t)
     rq->state = REQ_POSTED;
     hub_ring (to);
 }
+#else
+/* (The world's, HUB_POST_UI: in assembly, the main RAM's room, one14's.  And the referee asked as a command's in hand at
+** the real paces (the hub's ui_cmd, tpr): the UI rung too, so its fore_sync puts the referee in the foreground as the
+** world waits on it, and a round's blow a line's held behind (its RS_ATTACK) has its first words at once, not at the
+** UI's next nap's end, 4 ticks: 60,000-110,000 cycles of dq0fightcmd's "wait" at each of the round's asks, one14's) */
+typedef char RQH_AT[offsetof (struct rqh, state) == 0 && offsetof (struct rqh, from) == 2 &&
+    offsetof (struct rqh, seq) == 3 ? 1 : -1];
+void __fastcall__ hub_post (void* q, unsigned char t)
+{
+    hub_map (0);                                /* (t: pushed as it began, q under it) */
+    __asm__ ("ldy #2");
+    __asm__ ("lda (c_sp),y");
+    __asm__ ("sta %v+1", rq);
+    __asm__ ("sta ptr1+1");
+    __asm__ ("dey");
+    __asm__ ("lda (c_sp),y");
+    __asm__ ("sta %v", rq);
+    __asm__ ("sta ptr1");
+    __asm__ ("lda %v", self);                   /* (rq->from, rq->seq, then rq->state: RQH_AT) */
+    __asm__ ("iny");
+    __asm__ ("sta (ptr1),y");
+    __asm__ ("inc %v", seq);
+    __asm__ ("lda %v", seq);
+    __asm__ ("iny");
+    __asm__ ("sta (ptr1),y");
+    __asm__ ("lda #%b", REQ_POSTED);
+    __asm__ ("sta (ptr1)");
+    __asm__ ("lda (c_sp)");
+    __asm__ ("jsr _hub_ring");
+    __asm__ ("lda (c_sp)");
+    __asm__ ("cmp #%b", T_REFEREE);
+    __asm__ ("bne %g", done);
+    __asm__ ("lda %w", (unsigned) &HUB->ui_cmd);
+    __asm__ ("beq %g", done);
+    __asm__ ("lda %w", (unsigned) &HUB->tpr);
+    __asm__ ("ora %w", (unsigned) &HUB->tpr + 1);
+    __asm__ ("beq %g", done);
+    hub_ring (T_UI);
+done:
+    ;
+}
+#endif
 
 /* Its reply waited for: this task asleep on its own doorbell, ticks at most (0: till the reply's there, or the game's
 ** ending: 255 ticks at a time, the end looked for between), the header in the window after: 1 if the reply's there,
