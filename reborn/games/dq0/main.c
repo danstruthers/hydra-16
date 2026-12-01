@@ -4011,7 +4011,14 @@ void s_scene_wait (void)
     HUB->ui_keys = 0;
     while (hub_map (0), HUB->scene != HUB->scene_d && !HUB->quit && ++n) {
         hub_ring (T_WORLD);
-        hub_ring (T_MAKER);
+        if (!HUB->tpr || (HUB->scene_w == HUB->scene && HUB->scene_m != HUB->scene)) {
+            hub_ring (T_MAKER);                 /* (At the real paces only while its part's to do, the world's done:
+                                                **   a ring each tick as the world did its part, or after a scene with
+                                                **   none of the maker's, was a pile of hundreds the maker let go one at
+                                                **   a time as it next napped, some 1,200 cycles each, in background
+                                                **   ticks inside the next lines' windows: 80,000 of dq0fightcmd's
+                                                **   "wait", one14's.  At the turns pace as before) */
+        }
         hub_ring (T_DENIZENS);
         hub_nap (1);
     }

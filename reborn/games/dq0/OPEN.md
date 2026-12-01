@@ -181,9 +181,10 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   wade, a pit noticed, a swim: all the same). A noise made where an actor stands (I_GOTO to its own square) takes no
   dash's time and is heard on any square. Finished by one13b: a creature's swim given its squares and breath by the
   referee (fight.c's tested: every actor out of its depth had drowned at once); dq0w.ovl a 36th bank (the headroom). A dash's landing judged by
-  the world (the one step from the character's square: den_step's ST_DASH). Left: dq0lookfar's menacing look-across pause
-  past 90% at some lags (92-93%), the base 7842009d's own phase (a denizen's turn as the line is typed: the look's
-  bodies_first and its world parts copied back inside the reading; built/2026-11-30-one13.md, sections 6 and 7). Left: the step's noise (the flight's three parityknown.txt entries: the character's
+  the world (the one step from the character's square: den_step's ST_DASH). dq0lookfar's menacing look-across pause
+  past 90% at some lags (92-93%: a denizen's turn as the line was typed kept the look's intent till the UI had read its
+  sound): won back by one14 (built/2026-11-30-one14.md), the world taking a line's intent without waiting for the UI's
+  reading of the denizens' news; 85.1% the most at 24 lags in the three layouts (the base's 94%). Left: the step's noise (the flight's three parityknown.txt entries: the character's
   movement the senses' busy noise, an actor's told E_DEN: one hearing rule for movement, S2); sniff and track an intent of
   their own (Ac4, not built: room; their six entries); a flight's walk to its foot a lump (three squares at most, no
   hazards; its landing in water by the water rule: tried, dq0morale's orc came down into water and its scene moved, left); a witness learning of a trap it sees found (S3, 2541: the senses' perception, S1); an actor's uphill tiring and
@@ -246,7 +247,14 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   before the rewrite's step 3: keys wake the UI (base/'s console), background work in slices a key breaks off, the
   answer's parts their own swap area, news told in a real quiet. Stages 1, 2 and 4 are built (rt1, rt2,
   built/2026-11-27-rt1.md). Stage 3 waits for A1, after the rewrite's steps 3 to 11 (the user's, 2026-11-27):
-  dq0fightcmd's "wait" is past D17 at one lag of eight till then. rt2's open questions (its 11.11) are the
+  dq0fightcmd's "wait" (103% at 80f2939a, the suite's lag) is won back without it (one14, built/2026-11-30-one14.md:
+  the UI rung as the world asks the referee with a command in hand; the maker rung once by the events, and by a test's
+  scene only while its part's to do): its round's world parts (some 110,000 cycles of copies) are what stage 3 would
+  take off it still; its "wait" lines 73% the most at the eight lags in the three layouts after one14. Left at its sweeps (stage 3's class, not the suite's
+  lag): dq0answer's "sit" 101% at one lag at 91 bytes and "put the whetstone in the sack" 90.2% at one lag as built (the
+  UI's own parse and part copies, the Enter come as it told what came before), and a denizen's trap worked across a line's
+  window ("sit" 144% at one lag at 37 bytes before one14's last commit: 250,000 cycles of the world's part copies;
+  built/2026-11-30-one14.md, sections 3 and 8). rt2's open questions (its 11.11) are the
   engineer's. fix5 (built/2026-11-27-fix5.md) fixed dq0stopwords' turns-pace race and dq0trade's lost name. Open from
   it: the world's turn loop copies part lockstep back after every denizen's turn (1.65M of a 66M-cycle rest, for the
   rewrite). dq0askheld's "Your is burning low." was its scene's poke, its light's kind 0: fixed by one7.

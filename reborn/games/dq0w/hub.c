@@ -9,5 +9,6 @@
 #define HUB_NO_ISEND                            /* (Intents taken, none sent: the world's room, 2026-10-27; */
 #define HUB_NO_NEXT                             /*   events written, none read; */
 #define HUB_NO_NOW                              /*   the clock its own) */
+#define HUB_POST_UI                             /* (The referee asked as a command's in hand: the UI rung too, one14's) */
 #define HUB_ATTACH_IN   "SW_hub_attach_"        /* (hub_attach in part hub_attach, the start-up's: dq0w.c's s_begin) */
 #include "../dq0/hub.c"
