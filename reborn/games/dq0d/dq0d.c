@@ -107,6 +107,8 @@ unsigned char __fastcall__ want_fl (unsigned char k);
 signed char __fastcall__ fed (unsigned char k, unsigned char ate);
 void __fastcall__ dismay (unsigned char k);    /* Part morale (morale) */
 void __fastcall__ heart (unsigned char k);
+unsigned char __fastcall__ foes (unsigned char k);   /* Part foes (one16's): its target an actor, at it; 0xFE none */
+void __fastcall__ two (unsigned char k);        /* Part foes: a blow between two actors taken to heart */
 void age (void);
 void __fastcall__ succeed (unsigned char x);   /* Part succession */
 unsigned char __fastcall__ ally (unsigned char k);   /* Part senses (slice 4.8's: an ally's turn, its errands) */
@@ -1196,6 +1198,7 @@ static void __fastcall__ fresh (unsigned char k);  /* (Part records's, after the
 void __fastcall__ s_enlist (unsigned char i, unsigned char k)
 {
     struct rs_summary* s = (struct rs_summary*) RS_NEW_ACTOR_SUMMARY (rq);
+    unsigned char j;
 
     k |= D.flags & D_MET ? 0 : 0x80;          /* (First met: its personal things, met's) */
     D.flags |= D_ACTOR | D_MET;
@@ -1206,6 +1209,11 @@ void __fastcall__ s_enlist (unsigned char i, unsigned char k)
         met ();
     }
     fresh (k);                                  /* (The whole entry's: nothing of its last one's, below) */
+    for (j = 0; j < NACTORS; ++j) {
+        if (md.target[j] == k + 1) {
+            md.target[j] = 0;                   /* (No one's target the last one's: one16's) */
+        }
+    }
     md.akind[k] = D.kind;
     md.stn[k] = nowq;                              /* (Its stay from now, if it's the square the entry's last was on) */
     md.ahx[k] = D.hx;
@@ -1880,19 +1888,8 @@ static unsigned char fought (void)
             killed (k);
             ++unf[HUB->actor[k].faction & (NFACT - 1)];   /* (A body of its faction's to be found: part day's rounds) */
         }
-        if (att && m.who) {                     /* (A blow between two actors (one16's: strike (att, def) for every pair):
-                                                **   the attacker's own outcome too, its flight, its fall, its death) */
-            k = (m.who - 1) & 7;
-            if (E_FIGHT_WORDS (m) & EF_A_FLEES) {
-                md.fled[k] = FLEE_T;
-            }
-            if ((g = f & (FF_A_DEAD | FF_A_DOWN)) != 0) {
-                dismay (k | g << 4);
-            }
-            if (f & FF_A_DEAD) {
-                killed (k);
-                ++unf[HUB->actor[k].faction & (NFACT - 1)];
-            }
+        if (att && m.who) {
+            two (k);                            /* (A blow between two actors, one16's: part foes's) */
         }
     }
     return n;
@@ -1998,8 +1995,11 @@ void __fastcall__ s_feel (unsigned char k)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* Actor k (the copy) near an actor of a faction hostile to its own (its foe: the nearest, within 4 squares): kept off
-** it, a step away while it's within 3.  The step, or 0xFF */
+unsigned char __fastcall__ foes (unsigned char k);   /* (Part foes's, one16's: below) */
+
+/* Actor k (the copy) near an actor of a faction hostile to its own (its foe: the nearest, within 4 squares): faced by
+** morale, or fighting an actor already, its target (foes's: a blow posted, 0xF9, or a step toward it); else kept off it, a
+** step away while it's within 3.  The step, or 0xFF */
 static unsigned char __fastcall__ keep_off (unsigned char k)
 {
     struct actor* q = HUB->actor;
@@ -2017,13 +2017,109 @@ static unsigned char __fastcall__ keep_off (unsigned char k)
             refy = q->y;
         }
     }
-    if (a.foe && best <= 3) {
+    if ((md.target[k] || best <= 3) && (d = foes (k)) != 0xFE) {
+        best = 5;                               /* (Its target an actor: at it, part foes's) */
+    } else if (best <= 3) {
         d = step_for (k, a.attitude == AT_ALLIED ? 0xFFFF : 2 * K.range, S_AWAY);
+    } else {
+        d = 0xFF;
     }
     refx = pcx;
     refy = pcy;
     return d;
 }
+
+/* ---- Part foes (one16, 2026-12-01: the one-path rewrite's step 8, a target field for the minds): actor k's target
+** another actor (md.target, k + 1 an actor; 0 none, the character the minds' own as ever), by its nature and its
+** allegiance (the user's, 2026-11-17: "Allies fight beside the character and rival factions fight each other, by
+** morale"; ONE-PATH.md's 2.3): one struck by another actor turns on it (fought's); an ally takes the character's foe,
+** the one it fights (its fight's target), else one fighting it beside it; an actor of a faction hostile to its own near
+** (keep_off's a.foe, within 3) faced by morale, its courage tested as it first faces it as it is facing the character
+** (heart's MR_FACED: broken, or shaken and shy, it flees; else it comes on).  Its target alive, standing on its stratum
+** within reach of its senses (6 squares), not helpless unless it's a killer (K_HELP's H_KILLS, the minds' rule for the
+** character too): beside it, its blow (I_ATTACK at it: 0xF9, posted); else a step toward it (none, 0xFF).  0xFE none:
+** kept off as before */
+#pragma code-name (push, "SW_foes_CODE")
+#pragma rodata-name (push, "SW_foes_RODATA")
+unsigned char __fastcall__ s_foes (unsigned char k)
+{
+    struct actor* q = HUB->actor;
+    unsigned char t = md.target[k], j, d;
+    int dx, dy;
+
+    hub_map (0);
+    if (!t && a.attitude == AT_ALLIED && HUB->pc_task.kind == LT_FIGHT) {
+        t = HUB->pc_task.foe;                   /* (The character's foe, the one it fights) */
+        for (j = 0; !t && j < NACTORS; ++j, ++q) {
+            if (q->name[0] && q->state == 1 && q->doing == DO_FIGHT && q->attitude == AT_HOSTILE && q->sn == pcs &&
+                apart (q->x - pcx, q->y - pcy) <= 1) {
+                t = j + 1;                      /* (One fighting it beside it) */
+            }
+        }
+    }
+    if (!t && a.foe && !md.fled[k]) {
+        heart (k);                              /* (Its courage as it first faces it, by morale: MR_FACED, part morale's) */
+        if (md.fled[k]) {
+            return 0xFE;
+        }
+        t = a.foe;
+    }
+    if (!t || t == k + 1) {
+        return 0xFE;
+    }
+    hub_map (0);
+    q = &HUB->actor[(t - 1) & 7];
+    dx = q->x - a.x;
+    dy = q->y - a.y;
+    if (!q->name[0] || q->state != 1 || q->sn != a.sn || apart (dx, dy) > 6 ||
+        (q->doing == DO_DOWN && !(K_HELP (K) & H_KILLS))) {
+        md.target[k] = 0;                       /* (Gone, dead, away, or helpless and it no killer: let be) */
+        return 0xFE;
+    }
+    md.target[k] = t;
+    a.face = bearing (dx, dy);
+    if (apart (dx, dy) <= 1) {
+        a.doing = DO_FIGHT;
+        I_ATTACK_FOE (im) = t;
+        I_ATTACK_AIM (im) = Z_MID;
+        act (I_ATTACK, k);
+        return 0xF9;
+    }
+    a.doing = DO_COMING;
+    dx = refx;
+    dy = refy;
+    refx = q->x;
+    refy = q->y;
+    d = step_for (k, 2 * K.range + 8, S_TOWARD);
+    refx = dx;
+    refy = dy;
+    return d;
+}
+
+/* A blow between two actors taken to heart (fought's, the blow fm): the one struck (k, not fleeing, standing) turns on its
+** attacker (its target); the attacker's own outcome, its flight, its fall, its death */
+void __fastcall__ s_two (unsigned char k)
+{
+    unsigned char f = E_FIGHT_FF (fm), g;
+
+    if (!md.fled[k] && !(f & (FF_D_DEAD | FF_D_DOWN))) {
+        md.target[k] = fm.who;
+        rouse (k, 0);
+    }
+    k = (fm.who - 1) & 7;
+    if (E_FIGHT_WORDS (fm) & EF_A_FLEES) {
+        md.fled[k] = FLEE_T;
+    }
+    if ((g = f & (FF_A_DEAD | FF_A_DOWN)) != 0) {
+        dismay (k | g << 4);
+    }
+    if (f & FF_A_DEAD) {
+        killed (k);
+        ++unf[HUB->actor[k].faction & (NFACT - 1)];
+    }
+}
+#pragma code-name (pop)
+#pragma rodata-name (pop)
 
 /* What actor k (the copy) does as it senses the character, by its attitude and its kind.  The step, 0xFD (darting
 ** past it: dart's square), or 0xFF (none) */
@@ -2239,7 +2335,9 @@ static unsigned char __fastcall__ decide (unsigned char k)
         d = 0xFA;                               /* (A foe it senses further off, a shot: part sway's, slice 4.7's; asked
                                                 **   only of one with a launcher, the part's copy the dearer) */
     } else if ((d = keep_off (k)) != 0xFF) {
-        a.doing = md.sres[k] ? DO_WATCH : DO_ROAM;
+        if (!md.target[k]) {
+            a.doing = md.sres[k] ? DO_WATCH : DO_ROAM;
+        }
     } else if (md.sres[k] && DO_UNAWARE (was) && (K_HELP (K) & H_ROBS) && hid_mind (k | HM_AMBUSH)) {
         d = 0xFE;                               /* (A robber that's heard it coming lies in wait: part hiding's) */
         wt = 10;
@@ -3799,6 +3897,11 @@ unsigned char __fastcall__ s_ally (unsigned char k)
     unsigned char d = 0xFE, n = 1 + (md.akeep[k] & ~AK_TAKE), w = 0;
     unsigned x = md.lsx[k], y = md.lsy[k], i = md.afetch[k] & ~FETCH_TRIED;
 
+    if (HUB->pc_task.kind == LT_FIGHT && md.aorder[k] != OR_WAIT && (w = foes (k)) != 0xFE) {
+        return w;                               /* (Beside the character in its fight: its foe the ally's, part foes's,
+                                                **   one16's; the user's, 2026-11-17, "Allies fight beside the character") */
+    }
+    w = 0;
     if (md.sres[k]) {
         a.face = bearing (ddx, ddy);
     }
