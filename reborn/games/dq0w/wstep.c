@@ -478,12 +478,7 @@ unsigned char __fastcall__ s_den_rare (unsigned char op)
     if (op == RA_DASH) {
         return den_dash (&dim);
     }
-    if (op == RA_ROUSE) {                       /* (Roused: its ready no later than its rouse says) */
-        hub_map (0);
-        if (I_ROUSE_WHENEVER (dim) || bd.ready > HUB->now + I_ROUSE_TENTHS (dim)) {
-            bd.ready = HUB->now + I_ROUSE_TENTHS (dim);
-        }
-    } else if (op == RA_LEAVE) {                       /* (Gone from the character's keeping: its bleeding, its toxin not asked
+    if (op == RA_LEAVE) {                      /* (Gone from the character's keeping: its bleeding, its toxin not asked
                                                 **   for while it's away) */
         bd.state = 0;
         daff[bk] = 0;

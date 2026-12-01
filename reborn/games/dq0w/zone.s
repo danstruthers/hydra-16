@@ -9,8 +9,8 @@
 ;                               come into it, zeng (bk + 1 | s times 16, the engage test's) if it's none yet; else 0; the
 ;                               hub's header in the window after
 
-            .export     _zby, _zone_by
-            .import     _at, _bd, _bk, _zx, _zy, _sx, _sy, _zeng, _hub_map, popax, pusha, pushax
+            .export     _zby, _zone_by, _rouse
+            .import     _at, _bd, _bk, _zx, _zy, _sx, _sy, _zeng, _hub_map, _dim, popax, pusha, pushax
             .importzp   ptr1
             .include    "dq0hub_hz.inc"         ; (hub.h's actor: A_SN)
 
@@ -160,6 +160,44 @@ _zone_by:   sta         side
             ora         #$80
             ldx         #0
             rts
+
+; void rouse (void): body bd roused by intent dim (I_ROUSE, wbody.c's den_intents): its ready no later than the clock and
+; its tenths, w1 (w2 1, whenever it was free: that at once).  Here, part den_bodies's, not part zones's: a rouse is every
+; working actor's each bout of its work, and part zones copied in for it put this part out (dq0mine's six hours, 733
+; copies more: one16c's); cc65's some 110 bytes
+_rouse:     lda         #0
+            jsr         _hub_map
+            clc                                 ; (xl..yh: now + w1)
+            lda         HUB_WINDOW + HUBO_NOW
+            adc         _dim + M_W1
+            sta         xl
+            lda         HUB_WINDOW + HUBO_NOW + 1
+            adc         _dim + M_W1 + 1
+            sta         xh
+            lda         HUB_WINDOW + HUBO_NOW + 2
+            adc         #0
+            sta         yl
+            lda         HUB_WINDOW + HUBO_NOW + 3
+            adc         #0
+            sta         yh
+            lda         _dim + M_W2
+            ora         _dim + M_W2 + 1
+            bne         @set
+            lda         xl                      ; (Its ready past it: set; else as it is)
+            cmp         _bd + A_READY
+            lda         xh
+            sbc         _bd + A_READY + 1
+            lda         yl
+            sbc         _bd + A_READY + 2
+            lda         yh
+            sbc         _bd + A_READY + 3
+            bcs         @done
+@set:       ldx         #3
+@cp:        lda         xl,x
+            sta         _bd + A_READY,x
+            dex
+            bpl         @cp
+@done:      rts
 
 side:       .res        1
 was:        .res        1

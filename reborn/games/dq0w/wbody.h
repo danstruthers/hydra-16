@@ -209,8 +209,7 @@ unsigned char __fastcall__ den_rare (unsigned char op);    /* (Part zones: wstep
 extern struct msg dim;                          /* (wbody.c's: den_intents' intent at hand) */
 #define RA_DASH         0
 #define RA_DOWN         1
-#define RA_LEAVE        2
-#define RA_ROUSE        3
+#define RA_LEAVE        2                       /* (A rouse den_bodies's own again: one16c's) */
 extern unsigned char zeng;                      /* (wbody.c's: an enemy come up beside, the engage test's: the mover
                                                 **   plus 1, | the other (0 the character, else an actor's entry plus 1)
                                                 **   times 16) */

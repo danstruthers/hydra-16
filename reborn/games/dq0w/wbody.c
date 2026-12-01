@@ -170,6 +170,7 @@ unsigned char __fastcall__ zby (unsigned x, unsigned y);
 /* Body bd's step to sx, sy, by an enemy at zx, zy (side s): out of its zone, s | 0x80 (a disengage's square: at its walk,
 ** told); come into it, zeng (the engage initiative test's, once its body's put back); else 0 (zone.s's) */
 unsigned char __fastcall__ zone_by (unsigned char s);
+void rouse (void);                              /* (zone.s's: body bd roused by intent dim, I_ROUSE; one16c's) */
 
 /* Body bd's step to sx, sy: the enemy whose zone it leaves, or 0 (zone_by's): the character, if it's hostile or unfriendly
 ** to it (not hidden, not helpless, not lying down); its foe (the minds', its target or a rival met), on its feet, aware,
@@ -394,8 +395,11 @@ void s_den_intents (void)
         case I_WAIT:
             bd.ready += I_WAIT_TENTHS (m);
             break;
-        case I_ROUSE:
-            den_rare (RA_ROUSE);                /* (Roused: part zones's, part den_bodies's room) */
+        case I_ROUSE:                           /* (Roused: its ready no later than its rouse says.  Here, not part
+                                                **   zones's: a rouse is every working actor's, each bout of its work,
+                                                **   and part zones copied in for it put part den_bodies out: dq0mine's
+                                                **   six hours, 733 part copies more, one16c's) */
+            rouse ();                           /* (zone.s's, in this part: some 40 bytes, cc65's 110) */
             break;
         case I_ATTACK:                          /* (A round's blow, struck at its moment, its ready as it's taken (part
                                                 **   15's blow_t): not the clock's as the world gets to it, so a fight's
