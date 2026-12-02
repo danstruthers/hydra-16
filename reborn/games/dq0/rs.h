@@ -280,10 +280,25 @@ enum { D_AUTO, D_BLOCK, D_DODGE, D_OWN, D_NONE };
                                                 **   O_STRUGGLES, a throw's hurt and fall, a pin's fall (X_COND_ON
                                                 **   C_PRONE), a choke's senselessness (C_UNCONSCIOUS, w2 the tenths
                                                 **   out), its words the same four lines, the third a throw's hurt) */
-enum { GM_NONE, GM_HOLD, GM_THROW, GM_PIN, GM_CHOKE, GM_LETGO, GM_BREAK };   /* (A grapple's move: commands.verbs'
-                                                **   aux, the hub's I_ATTACK's b with AIM_GRAPPLE; GM_LETGO the world's
-                                                **   own, no referee's) */
+enum { GM_NONE, GM_HOLD, GM_THROW, GM_PIN, GM_CHOKE, GM_LETGO, GM_BREAK, GM_SEIZE };   /* (A grapple's move:
+                                                **   commands.verbs' aux, the hub's I_ATTACK's b with AIM_GRAPPLE; GM_LETGO
+                                                **   the world's own, no referee's; GM_SEIZE the minds', a creature that
+                                                **   seizes (the user's, 2026-12-01): the world's a hold, then a pin, then
+                                                **   a choke, as the hold stands, one16b's) */
 #define GH_PIN          0x80                    /* (RS_GRAPPLE's c: the defender pinned, not only held) */
+/* A blow between any two (one16, 2026-12-01: the one-path rewrite's step 8, strike (att, def) for every pair; the
+** referees open to actor against actor): the attacker and the defender both actors, the defender's the creature's
+** fields above (RS_THEY, the shy bit, RS_HEART), the attacker's these; the reply's what it left the attacker in, its
+** a's AW_* (FF_FLEES, AF_CAUTIOUS and AF_BLEEDING the defender's then).  And the defender senseless as the world has it
+** (a gas's knockout, B3: every cause's the same state), the referee's own or not: finished where it lies (a killer's, the
+** character's), any other's blow held */
+#define RS_DOWN_D       0x2000                  /* (RS_ATTACK's w2: the defender senseless, the world's) */
+#define RS_THEY_A       0x4000                  /* (The attacker one of the speaking peoples, both actors) */
+#define RS_SHY_A        0x8000                  /* (The attacker shy, both actors) */
+#define RS_HEART_A(r)   ((signed char) (r)->x[1])  /* (The attacker's heart, both actors: x[1], RS_HEART's beside) */
+#define AW_FLEES        0x04                    /* (The reply's a, both actors: the attacker flees now, */
+#define AW_CAUTIOUS     0x08                    /*   holds back a round, */
+#define AW_BLEEDING     0x10                    /*   bleeds) */
 #define MS_UNAWARE      0x100
 #define MS_COVER        0x200
 #define MS_STRAY        0x400

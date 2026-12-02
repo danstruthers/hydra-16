@@ -2590,3 +2590,11 @@ After OPEN.md was triaged against WORLD-MODEL.md (docs2), the user answered its 
   question, built/2026-11-28-one7.md 11). The user: "if you try to take something from a closed container, the game
   should open the container (if possible), take the item, if available, and then close the container", and "The same
   should happen when putting something into a close container." It reverses one7's rule (no take through a closed lid).
+
+## Grappling and a fight heard: the user's answers (2026-12-01)
+
+- **When a creature grapples** (one16's question, built/2026-12-01-one16.md 8): "A creature grapples by its nature:
+  kinds that seize (the bestiary's constrictors and grapplers, folk fighting unarmed or bent on taking one alive) try a
+  hold instead of a blow; the rest never grapple."
+- **A fight heard but not seen** (one16's section 9): "Told like any heard noise, by the hearing rule: e.g. 'You hear
+  fighting to the north.', at most once per bout, nothing if it doesn't carry."

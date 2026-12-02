@@ -169,6 +169,9 @@ E_TRAP          < E_OUTCOME; w1 tk:0-3@TK_PIT tt:4-5@TT_PLATE touch:7 to:8-15@TO
 E_DEN           a de@DE_MOVED; b loud; w1 sx; w2 sy; x[0] sn; x[1] dkind; x[2] seen; x[3] between
                 # (who the actor plus 1: what it did, how loud, its square, stratum and kind; seen, the character
                 #   sees the square; the walls and the shut doors between, a loud one's: SOUND.md)
+E_DEN:foe       a de==DE_BACKS,DE_FIGHTS@DE_MOVED; b loud; w1 sx; w2 sy; x[0] sn; x[1] dkind; x[2] seen:0 bout:1 flee:2 foe:4-7; x[3] between
+                # (A disengage, an attack begun at another actor (one16b's): seen the seen bit alone, its foe (0 the
+                #   character, else the actor plus 1), a bout begun (DX_BOUT), fleeing (DX_FLEE))
 E_LEFT          w1 end                                  # (EL_WAY, EL_SKY; EL_RULE + a theme's take rule)
 E_FIGHT         a def; b loud; w1 sx; w2 sy; x[0] sn; x[1] out@O_MISS,FO_GONE,FO_BLED,FO_BOUND,FO_HURT,FO_DROWNED,FO_POISONED; x[2] ff; x[3] words
                 # (who the attacker, def the defender (0 the character, else the actor plus 1), at the attacker's
@@ -245,7 +248,7 @@ UK_SWAY         < E_OUTCOME; a order@OR_NONE; b now@AT_HOSTILE; w1 res:8-15@SR_O
                 #   ("the giant rat", "Grub"; "" none), text a name given or a thing to fetch; arg the attitude's move; folk
                 #   the one it's about a person, "they": the hub's folk, 2026-11-17)
 UK_FIGHT        < E_OUTCOME; a(ff) adown:0 adead:1 ddown:2 ddead:3 flees:4; b(which) f1:0 f2:1 stray:2 thrown:3
-                missile:4 shield:5 again:6 first:7; w1 out:8-15@O_MISS wk:0-2 hard:3 black:4;
+                missile:4 shield:5 again:6 first:7; w1 out:8-15@O_MISS wk:0-2 hard:3 black:4 aflees:5;
                 w2(lines) s2:0-1 s3:2-3 au:4 du:5 afolk:6 dfolk:7
                 # (A blow (an E_FIGHT, its record's): who the attacker; how it came out (O_*; the UI's own gone, bled,
                 #   bound for FO_*); what it left them in (FF_*); the record's which (FW_*: whose a fumble, a stumble);
@@ -254,7 +257,8 @@ UK_FIGHT        < E_OUTCOME; a(ff) adown:0 adead:1 ddown:2 ddead:3 flees:4; b(wh
                 #   that stopped it); the attacker, the defender not seen.  w4 the attacker's name, obj the
                 #   defender's (none: the character), instr the weapon, w5 the defender's, w6 and text the strikes';
                 #   arg the attacker's body; afolk, dfolk the attacker, the defender a person and seen, "they":
-                #   2026-11-17)
+                #   2026-11-17; aflees the attacker fleeing too, a blow between two actors, flees the defender then (E_FIGHT's
+                #   EF_A_FLEES, one16's))
 UK_NO           < E_OUTCOME; w1 no:8-15@U_VERB folk:0-1
                 # (A refusal, refuse.c's say_no: U_*, A_*.  text the thing's name, as it's put in; folk its thing a person,
                 #   1 named, 2 not, "They": A_THEY's, 2026-11-17)

@@ -3893,7 +3893,7 @@ void __fastcall__ s_noise_told (const struct msg* m, unsigned char rel)
             strcpy (heard_what, lb);
         }
         said_n = 0;
-        if (E_DEN_SEEN (*m)) {
+        if (E_DEN_SEEN (*m) & 1) {             /* (The seen bit: DE_BACKS' and DE_FIGHTS' x[2] has more, one16b's) */
             if (d == DE_DUG) {                  /* (Its way through seen: where, the heard words' way's) */
                 heard_words (0, rel);
                 said_s[2] = strcpy (lb + 300, lb + 10 + strlen (heard_what));

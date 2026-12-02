@@ -117,11 +117,12 @@ module.exports = {
         "dq0 -p t -s 374 -c /ram/c.hm -k 'stone chisel,hammer' -T", 'dig north', 'quit',
         'dq0 -p t -s 374 -c /ram/c.hm -k spade -T', 'dig north', 'quit',
         'echo hour 128 >> /ram/s.sc', 'mkdir /ram/g', "echo 'faction | Brigands | bandit | 0-0 | 96 | - | 0 | h | -' > /ram/g/theme.txt",
-        "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k 'mattock,gambeson,mail hauberk' -S /ram/s.sc", 'drop the mattock', 'drop the backpack', 'wear the gambeson', 'wear the mail hauberk', 'quit', 'echo $status'] })) },
+        "dq0 -p t -s 1 -R 1 -c /ram/c.hm -T -d /ram/g -k 'mattock,gambeson,mail hauberk' -S /ram/s.sc", 'drop the mattock', 'drop the backpack', 'wear the gambeson', 'wear the mail hauberk', 'quit', 'echo $status'] })) },
       expect: ['% echo $status'],
       start(m) {
         // (A bandit put beside the character and engaged as the hauberk's put on, dice2: the minds' keyed steps brought none to
-        //  it; its -R 21 till then, a bandit with a sword: the first that strikes, whatever with, the one its mattock's let fall for)
+        //  it; its -R 21 till then, a bandit with a sword: the first that strikes, whatever with, the one its mattock's let fall for;
+        //  -R 1 since one16b's grope, an engaged actor's take-up a test: at -R 0 it fumbled twice, then dropped its sword and took that)
         dq0Scene(m, [{ g: 3, line: 'sharpen the mang', n: 1, wear: { mang: 200 } }, { g: 7, line: 'wear the mail hauberk', n: 1, name: 'bandit', beside: 'face', engage: true }]);
         const a = m.acia, shown = a.shown;      // (A mattock on the arm of the bandit that strikes first, let fall where it stands: taken up, its next turn)
         let tail = '', armed = false;

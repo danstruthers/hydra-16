@@ -28,17 +28,17 @@
 #define LOUD_FIGHT      5
 
 unsigned char fring;                            /* (The fights' ring's next: part grapple's too) */
-unsigned char grip;                             /* (wbody.h's: the actor the character holds, plus 1, | GH_PIN) */
-unsigned char gchoke;                           /* (The rounds it's been choked, the hold as it stands: the referee's) */
-struct gleft glf;                               /* (wbody.h's: a blow's, for part grapple's grip_left) */
+unsigned char gh[NACTORS + 1];                  /* (wbody.h's: each body's hold, its rounds choked, pinned) */
+unsigned char gany;                             /* (wbody.h's) */
+unsigned char dfight;                           /* (wbody.h's) */
+static unsigned char slain;                     /* (The character dead of a blow: no blow at its body after, whatever the
+                                                **   referee's summary has yet; one16b's) */
 struct mshot mshot;                             /* (wbody.h's: a blow's missile, wshoot.c's) */
 extern unsigned char pshoot;                    /* (wshoot.c's: the character's fight a missile's) */
 #pragma bss-name (push, "SW_fight_blows_RODATA")
 static char wb[32];                             /* (A blow's words on their way to the ring, a piece at a time: part
                                                 **   15's image's, to_ring's alone, no part called as it's used; the
                                                 **   main RAM's room, 2026-10-29) */
-static unsigned long bt;                        /* (A blow's moment, as its reply's taken: blow's, no part called
-                                                **   meanwhile) */
 #pragma bss-name (pop)
 unsigned long blow_t;                           /* (wbody.h's: a denizen's blow's moment, its intent's; 0 the clock's) */
 
@@ -51,39 +51,6 @@ extern unsigned char pc_ko;                     /* (dq0w.c's: the character knoc
 extern unsigned char pc_waited;                 /* (dq0w.c's: its eyes and the time it believes looked to as it's free) */
 unsigned __fastcall__ weight_in (unsigned where, unsigned x);  /* (Part things's, things.c's: what's on the character
                                                 **   weighs, quarter pounds) */
-
-/* A blow told (E_FIGHT): attacker att, defender def (0 the character, else an actor's entry plus 1; body bd the one in
-** it), how it came out (O_*, FO_BLED), what it left them in (FF_*); its words the ring's, fring; the ring on */
-static void __fastcall__ told (unsigned char att, unsigned char def, unsigned char out, unsigned char f)
-{
-    t_cut (def);                                /* (A blow at an actor stops its long task, hard, as the character's: the
-                                                **   one-path plan's step 2, 2026-11-26; the hub's header in the window) */
-    if (!def) {
-        if (HUB->pc_pos != POS_PRONE || (HUB->pcsum.limbs & (LB_LEG_L | LB_LEG_R)) != (LB_LEG_L | LB_LEG_R)) {
-            act.fight |= 1;                         /* (A hostile one fought, fighting on's, as the character's free; but not
-                                                **   one down with no leg to stand on: no blow to come, its word said) */
-        }
-        flast = att;
-    }
-    bev.kind = E_FIGHT;
-    bev.who = att;
-    E_FIGHT_DEF (bev) = def;
-    E_FIGHT_LOUD (bev) = LOUD_FIGHT;
-    E_FIGHT_SX (bev) = bd.x;
-    E_FIGHT_SY (bev) = bd.y;
-    bev.t = HUB->now;
-    E_FIGHT_SN (bev) = bd.sn;
-    E_FIGHT_OUT (bev) = out;
-    E_FIGHT_FF (bev) = f;
-    E_FIGHT_WORDS (bev) = fring;
-    hub_devent (&bev);
-    if (!att || !def) {
-        hub_ring (T_UI);                        /* (The UI woken to tell it: the denizens' events ring nobody, and a
-                                                **   blow at or by the character waited on its nap, four ticks, a line
-                                                **   held behind the round with it, start2, 2026-11-20) */
-    }
-    fring = (fring + 1) % NFIGHTS;
-}
 
 /* A string's bytes, n at most, from bank 0's s to the ring's record's d (the denizens' events' bank's), through wb,
 ** as strncpy would (the record cleared first): 1 if its end was among them */
@@ -100,6 +67,429 @@ static unsigned char __fastcall__ to_ring (char* d, const char* s, unsigned char
     return j < n;
 }
 
+/* ---- strike (att, def): a blow between any two, written once (one16, 2026-12-01: the one-path rewrite's step 8; one-path.md
+** 5's divergence 1, a blow two-sided by construction, the other side the character's before).  Each side read by one code
+** (side_of), the outcome put on each body by one code (side_fx: its state; its weapon let fall and its death after its
+** words, blow's), whoever it is: the character, body bd, or another actor (its hub record; bd put back and got again
+** about its weapon and its death).  The part's own data, side_of's and side_fx's, good till another part's called */
+struct bx {                                     /* (A blow's outcome to tell (strike's, its caller's C stack): */
+    unsigned char   att, def, out, ff, c, wh, dh, z, g;   /* its two, how it came out, FF_*, AF_*, AW_*, the character's
+                                                **   hands' things let go of, its aim, a grapple's move; */
+    unsigned char   pa, fa, pd, fd;             /*   their positions after it and before; */
+    unsigned char   cd[2];                      /*   each side's weapon let fall (1 + the effect's x[1], 0 none), */
+    char            wd[2][8];                   /*   its word, the reply's line (wlimbs.c's dword) */
+};
+unsigned char __fastcall__ strike (unsigned char att, unsigned char def, unsigned char z, struct bx* x);   /* (Its stub) */
+#pragma bss-name (push, "SW_fight_blows_RODATA")
+static unsigned char spos, sslp, sout, shid, sun, sdrk, stim, sfolk, sht;   /* (A side as side_of read it) */
+static unsigned char xatt, xdef, xff, xc, xwh, xsl, xst, xpos[2], xmv[2];   /* (A blow's outcome, side_fx's) */
+static unsigned long xbt;
+#pragma bss-name (pop)
+
+/* Actor s's body (its entry plus 1): body bd's copy if it's bd's, else the hub's record.  The hub's header in the window */
+static struct actor* __fastcall__ body (unsigned char s)
+{
+    hub_map (0);
+    return s == bk + 1 ? &bd : &HUB->actor[(s - 1) & 7];
+}
+
+#pragma register-vars (push, on)               /* (The register bank's pointers: the part's room, one16's) */
+/* Side s of a blow (0 the character, else an actor's entry plus 1: body bd's copy, or the hub's) read: its position, asleep,
+** senseless as the world has it (a gas's too, B3), hidden, unaware, in drink, shy or a killer, a person, its heart.  The
+** hub's header in the window after */
+static void __fastcall__ side_of (unsigned char s)
+{
+    register const struct actor* q;
+
+    hub_map (0);
+    if (!s) {
+        spos = HUB->pc_pos;
+        sslp = HUB->pc_task.kind == LT_SLEEP && !(npools & PC_WOKE);
+        sout = HUB->pc_out && HUB->now < HUB->pc_ready;
+        shid = HUB->pc_hid;
+        sun = 1;
+        sdrk = stim = sfolk = sht = 0;
+        return;
+    }
+    q = body (s);
+    spos = q->pos;
+    sslp = q->doing == DO_SLEEP;
+    sout = q->doing == DO_DOWN && q->ready > HUB->now;
+    shid = q->state > 1;
+    sun = DO_UNAWARE (q->doing);
+    sdrk = q->mood & AM_DRUNK;
+    stim = q->timid;
+    sfolk = HUB->folk[(s - 1) & 7];
+    sht = q->heart;
+}
+
+/* Side i of the blow (0 the attacker's, 1 the defender's), an actor's, its outcome put on its body (bd's copy, or the hub's
+** record): its legs, its position, woken, senseless, fleeing, shaken, bleeding.  Every actor's alike: what the referee left
+** the creature in (FF_FLEES, AF_CAUTIOUS, AF_BLEEDING) the one in it's (the defender's, or the attacker's at the
+** character), the attacker's beside it its AW_* (the reply's a, both actors: rs.h's).  The hub's header in the window */
+static void __fastcall__ side_fx (unsigned char i)
+{
+    unsigned char s = i ? xdef : xatt, f;
+    register struct actor* q;
+
+    if (!s || (!i && xst)) {
+        return;                                 /* (The character's, blow's; a stray's shooter none of it) */
+    }
+    q = body (s);
+    if (xmv[i] != 0xFF) {
+        q->move = xmv[i];                       /* (How its legs move it now, C_MOVE's: slice 4.1b's) */
+    }
+    if (q->pos != xpos[i]) {
+        q->move &= ~BM_NOT_UP;                  /* (Risen, or fallen: its next failed try told) */
+    }
+    q->pos = xpos[i];
+    if (i && xsl) {
+        q->doing = DO_WATCH;                    /* (A sleeper struck wakes on the first blow, every actor alike: the
+                                                **   user's K11, 2026-11-21; up and watching, as one shaken awake is) */
+    }
+    if (xff & (i ? FF_D_DOWN : FF_A_DOWN)) {
+        q->doing = DO_DOWN;                     /* (Senseless: it falls, and lies there till it comes round; up again,
+                                                **   its turn, the book's Rise, 2026-10-29) */
+        q->pos = POS_PRONE;
+        q->ready = xbt;
+    }
+    f = i || !xdef ? (xff & FF_FLEES ? AW_FLEES : 0) | (xc & AF_CAUTIOUS ? AW_CAUTIOUS : 0) |
+        (xc & AF_BLEEDING ? AW_BLEEDING : 0) : xwh;
+    if (f & AW_FLEES) {
+        q->doing = DO_FLEE;                     /* (Broken: it flees) */
+    } else if (f & AW_CAUTIOUS) {
+        q->ready += HUB->round;                 /* (Shaken: it holds back a round) */
+    }
+    if (f & AW_BLEEDING) {
+        bleeds |= 1 << ((s - 1) & 7);
+    }
+}
+
+/* A blow (att at def: 0 the character, else an actor's entry plus 1, any two; body bd one of them, or a stray's struck one,
+** another's shot), its aim z: the referee asked (RS_ATTACK, the world's slot: each side as side_of reads it; the creature in
+** it shy, a person, its heart, the attacker a killer; both actors, the attacker's own too: rs.h's), its words put in the
+** ring at fring (who struck at whom, the actors' names, "" the character; the tenths one's senseless for; whose a fumble or
+** a stumble was; the referee's four lines), what it did put on each body (side_fx: senseless, the time it's out; fleeing;
+** shaken, a round held back; bleeding; its weapon let fall; dead) and told.  0xFF if none was struck (it can't: senseless,
+** dead; a blow held at one helpless) */
+unsigned char __fastcall__ s_strike (unsigned char att, unsigned char def, unsigned char z, struct bx* x)
+{
+    register struct req* r;                     /* (In the register bank, its fields many: the part's room) */
+    struct fight* f;
+    unsigned char c, out, me, n, i, ra, pa, pd, g;
+    unsigned w2, fl;
+    register const struct rs_effect* e;
+    const char* t;
+
+    me = bk + 1;
+    ra = me == att && bd.arm && den_reach ();   /* (Its weapon let fall, in its reach: taken up, its turn, part den_limbs's.
+                                                **   Body bd the attacker, or the defender: a stray's at an actor) */
+    side_of (att);
+    pa = spos;
+    i = shid;                                   /* (Hidden: a blow from hiding) */
+    g = sdrk ? -2 : 0;                          /* (In drink, from its leisure's cups: its blows two steps worse, struck at
+                                                **   two easier, HOUSE.md's, 2026-10-31) */
+    fl = (stim & RS_KILLER) | (def ? (stim & 1 ? RS_SHY_A : 0) | (sfolk ? RS_THEY_A : 0) : (stim & 1) | (sfolk ? RS_THEY : 0));
+    n = sht;                                    /* (The creature in it's heart: the attacker's at the character) */
+    c = sht;
+    side_of (def);
+    pd = spos;
+    xsl = sslp;
+    if (sdrk) {
+        g += 2;
+    }
+    if (def) {
+        fl |= (stim & 1) | (sfolk ? RS_THEY : 0);
+        n = sht;                                /* (The creature in it: the defender) */
+    }
+    fl |= (sout ? RS_DOWN_D : 0) | (POS_LOW (pa) ? RS_PRONE_A : 0) | (POS_LOW (pd) ? RS_PRONE_D : 0) | (ra ? RS_REARM : 0) |
+        (sslp || (i && sun) ? RS_ASLEEP : 0);   /* (A sleeper struck at: no defence, the book's Ignore, 2026-11-02, the
+                                                **   first blow only, it wakes (the user's K11, 2026-11-21); one that hasn't
+                                                **   seen a blow from hiding coming, 2026-11-04; senseless, the world's
+                                                **   (a gas's): finished where it lies, B3) */
+    r = &HUB->slot[SLOT_WORLD];
+    r->kind = RS_ATTACK;
+    r->actor = att;
+    r->other = def;
+    RS_ATTACK_AIM (*r) = z & ~FW_FIRST;                       /* (Its aim; FW_FIRST, the engage initiative test's: its words') */
+    RS_ATTACK_ASPECT (*r) = AS_BEST;
+    RS_ATTACK_OUTNUMBERED (*r) = 0;
+    RS_ATTACK_STEPS (*r) = g;
+    RS_ATTACK_HEART (*r) = n;                   /* (The creature's heart: its courage's steps as it's wounded, the
+                                                **   denizens' field and bonds, rs.h's RS_HEART; RS_HEART_A beside it) */
+    r->x[1] = c;
+    if (!att || blow_t >= HUB->now) {
+        blow_t = 0;                             /* (Its moment: a denizen's its intent's, when it meant it, not the
+                                                **   clock's as the world got to it (the user's, 2026-11-13), the
+                                                **   referee's too; never after the clock; the character's the clock's) */
+    }
+    RS_ATTACK_WHEN (*r) = blow_t;
+    RS_ATTACK_FLAGS (*r) = fl;
+    g = z & AIM_GRAPPLE ? z & 7 : GM_NONE;      /* (A grapple: its move, HOUSE.md's grappling, 2026-11-09; any holder, any
+                                                **   held, one16b's) */
+    if (g) {
+        c = gh[g == GM_BREAK ? def : att];      /* (The hold as it stands, its holder's) */
+        if (g != GM_BREAK) {
+            if (GRIP_OF (c) != (def ? def : GH_PC)) {
+                g = GM_HOLD;                    /* (Not held yet: a hold taken first) */
+            } else if (g == GM_SEIZE) {
+                g = c & GH_PIN ? GM_CHOKE : GM_PIN;   /* (A creature's that seizes (the user's, 2026-12-01): held, it
+                                                **   pins it; pinned, it chokes it) */
+            }
+        }
+        RS_ATTACK_MOVE (*r) = g;
+        RS_ATTACK_HOLD (*r) = (c & GH_PIN) | (c >> 4 & 7);
+        RS_ATTACK_FLAGS (*r) |= RS_GRAPPLE;
+    } else if (gany) {
+        for (c = 0; c <= NACTORS; ++c) {
+            if (GRIP_OF (gh[c]) == (att ? att : GH_PC)) {
+                RS_ATTACK_STEPS (*r) -= 4;      /* (Held: its blows four steps the worse, the house's) */
+            }
+        }
+    }
+    xst = mshot.kind && (mshot.flags & MS_STRAY);
+    if (mshot.kind) {                           /* (A missile's, shot or thrown: wshoot.c's, slice 4.7's) */
+        if (mshot.flags & MS_HARD) {
+            RS_ATTACK_STEPS (*r) -= 2;
+        }
+        RS_ATTACK_MISSILE (*r) = mshot.kind;
+        RS_ATTACK_BAND (*r) = mshot.band;
+        RS_ATTACK_FLAGS (*r) = (RS_ATTACK_FLAGS (*r) | RS_MISSILE | mshot.flags) & (xst ? ~RS_PRONE_A : 0xFFFF);  /* (A stray's
+                                                **   strike no shooter's: nobody gets up for it) */
+    }
+    if (att && def) {                           /* (Two actors: out of hiding quietly, neither the character's to tell) */
+        if (i) {
+            body (att)->state = 1;
+        }
+        if (shid) {
+            body (def)->state = 1;
+        }
+    } else if (HUB->pc_hid || bd.state > 1) {
+        hid_op (me == att ? HO_BLOW : HO_BLOWN);   /* (Out of hiding: part hide_self's) */
+    }
+    hub_map (0);
+    r = hub_ask (SLOT_WORLD);
+    if ((out = RS_ATTACK_OUTCOME (*r)) == 0xFF) {
+        r->state = REQ_FREE;
+        return 0xFF;
+    }
+    if (out == O_REARM) {
+        r->state = REQ_FREE;
+        den_took ();                            /* (Its weapon in hand again, told: part den_limbs's) */
+        return 1;
+    }
+    if (out == O_RISE) {                        /* (The attacker got up, its turn spent; or tried and is still down,
+                                                **   a: the limbs' news, no blow's record, slice 4.1b's) */
+        if (RS_ATTACK_DOWN (*r)) {
+            r->state = REQ_FREE;
+            limb_news (LN_NOT_UP, att);         /* (Still down, its round spent, told: part limbs's not_up, one16d's:
+                                                **   part fight_blows's room) */
+            return 1;
+        }
+        pa = POS_STANDING;
+    }
+    x->att = att;
+    x->def = def;
+    x->out = out;
+    x->z = z;
+    x->g = g;
+    x->fa = pa;                                 /* (Their positions before it: a fall told, the telling's) */
+    x->fd = pd;
+    xmv[0] = xmv[1] = 0xFF;
+    x->cd[0] = x->cd[1] = x->dh = 0;
+    for (i = 0, e = (const struct rs_effect*) RS_ATTACK_EFFECTS (*r); i < RS_EFFECTS && e->kind; ++i, ++e) {
+        n = e->target && e->target == def;      /* (Its side: the defender's, else the attacker's) */
+        if (e->kind == X_DROP) {
+            if (e->target) {
+                x->cd[n] = 1 + e->x[1];         /* (A creature's weapon let fall: part den_limbs's; broken, x[1]: 1 its
+                                                **   weapon, 2 its shield) */
+                t = r->text;                    /* (Its word, the reply's line n: den_word's as it's let fall) */
+                if (n && (t = strchr (t, '\n')) != 0) {
+                    ++t;
+                }
+                for (c = 0; t && *t && *t != '\n' && c < sizeof x->wd[0] - 1; ++c) {
+                    x->wd[n][c] = *t++;
+                }
+                x->wd[n][c] = 0;
+            } else {
+                x->dh |= e->x[0];               /* (The character's hands' things let go of, fumbled: slice 4.1b's;
+                                                **   | 0x80 broken) */
+            }
+        }
+        if (e->kind == X_WOUND && e->target) {
+            xmv[n] = e->cond >> 12 & 7;         /* (How its legs move it now, C_MOVE's: slice 4.1b's) */
+        }
+        if (e->kind == X_COND_ON && (e->cond & C_PRONE)) {
+            if (e->target == att) {             /* (Fallen: a stumble, a leg's) */
+                pa = POS_PRONE;
+            } else {
+                pd = POS_PRONE;
+            }
+        }
+    }
+    if (!att) {
+        HUB->pc_pos = pa;
+    }
+    if (!def) {
+        HUB->pc_pos = pd;
+    }
+    x->pa = xpos[0] = pa;
+    x->pd = xpos[1] = pd;
+    x->ff = xff = RS_ATTACK_LEFT (*r);
+    x->c = c = xc = RS_ATTACK_AF (*r);
+    w2 = RS_ATTACK_OUT (*r);
+    x->wh = xwh = RS_ATTACK_WHOSE (*r);
+    f = FIGHT_AT + fring;                       /* (Its words: the record cleared, then each piece) */
+    hub_map (DEN_BANK);
+    memset (f, 0, sizeof *f);
+    f->out = w2;
+    f->which = (xwh & 3) | (z & FW_FIRST) | (c & AF_AGAIN ? FW_AGAIN : 0) | (c & AF_SHIELD ? FW_SHIELD : 0) |
+        (!mshot.kind ? 0 : (unsigned char) (mshot.kind - KI_SLING) <= KI_CROSSBOW - KI_SLING ? FW_MISSILE :
+        FW_MISSILE | FW_THROWN) | (xst ? FW_STRAY : 0);
+    for (i = 0; i < 2; ++i) {                   /* (Each side's name, an actor's: att, then def) */
+        if ((n = i ? def : att) != 0) {
+            to_ring (i ? f->def : f->att, HUB->actor[(n - 1) & 7].name, sizeof f->att);
+        }
+    }
+    for (i = 0; i < sizeof f->text - 1; i += n) {
+        n = sizeof f->text - 1 - i < sizeof wb ? sizeof f->text - 1 - i : sizeof wb;
+        if (to_ring (f->text + i, r->text + i, n)) {
+            break;
+        }
+    }
+    hub_map (0);
+    r->state = REQ_FREE;
+    xbt = (blow_t ? blow_t : HUB->now) + w2;    /* (Senseless till then, from its moment, as the referee has it) */
+    xatt = att;
+    xdef = def;
+    if (!def && (xff & FF_D_DEAD)) {
+        slain = 1;
+    }
+    side_fx (0);                                /* (Each actor in it, its state) */
+    side_fx (1);
+    if (xsl && !def) {
+        npools |= PC_WOKE;                      /* (The character struck in its sleep: its sleep over as its long task's
+                                                **   stop comes, struck as a sleeper no more meanwhile: K11's) */
+    }
+    if (xff & (!def ? FF_D_DOWN : !att ? FF_A_DOWN : 0)) {
+        pc_ko = pc_waited = HUB->pc_out = 1;    /* (Its bearings tested as main next looks, though it's come round
+                                                **   by then: not as the passes fall, 2026-11-13.  Senseless: nothing
+                                                **   it means done till it comes round, its long task's stop not
+                                                **   cutting it short, its eyes and the time it believes looked to
+                                                **   then, as a wait's end; the UI's wait for it none, 2026-11-13) */
+        if (HUB->pc_ready < xbt) {
+            HUB->pc_ready = xbt;                /* (The character senseless: busy till it comes round, so nothing's
+                                                **   done meanwhile, however the UI's events come; come round already
+                                                **   by the clock, if the blow was meant that long before it: free) */
+        }
+    }
+    return 0;
+}
+#pragma register-vars (pop)
+
+/* The character's blow at the actor it's posted (the hub's pc_foe, I_ATTACK's: a round of its time), struck if the
+** actor's still beside it (gone, nothing: the UI found it there), body bd the actor's: strike's result, its outcome in x
+** to be told (0: pc_told's, part blow_go's), 0xFF none.  Main's pc_blow calls this part and then that, neither calling
+** the other: two part copies for the character's blow, not three (one16d's: dq0fightcmd's "wait" at 37 bytes, 92%) */
+unsigned char __fastcall__ s_pc_strike (struct bx* x)
+{
+    unsigned char k, i, r = 0xFF;
+
+    hub_map (0);
+    k = (HUB->pc_foe - 1) & 7;
+    HUB->pc_foe = 0;
+    if (pshoot) {
+        pc_shot (k);                            /* (A shot, fought on as a blow is: part shots's) */
+    } else {
+        for (i = NACTORS; gany && i; --i) {     /* (Pinned: every blow its try to break free, at its holder: HOUSE.md's
+                                                **   grappling, every held one's, one16b's) */
+            if ((gh[i] & (GH_PIN | GH_PC)) == (GH_PIN | GH_PC)) {
+                k = i - 1;
+                HUB->pc_aim = AIM_GRAPPLE | GM_BREAK;
+                break;
+            }
+        }
+        BD_GET (k);
+        if (bd.state && bd.sn == bps && (unsigned) (bd.x - bpx + 1) <= 2 && (unsigned) (bd.y - bpy + 1) <= 2 &&
+            (r = strike (0, k + 1, HUB->pc_aim, x)) != 0xFF && r) {
+            hub_map (0);                        /* (A turn spent, getting up, told: nothing more to tell, body bd as it
+                                                **   was got, the referee's alone asked) */
+            ++HUB->den_seq;
+        }
+    }
+    return r;
+}
+
+/* ==== Part blow_go (one16, 2026-12-01: part fight_blows's room for strike (att, def), every pair's): a denizen's blow posted, its
+** foe beside it, then struck (strike's, part fight_blows) */
+#pragma code-name (push, "SW_blow_go_CODE")
+#pragma rodata-name (push, "SW_blow_go_RODATA")
+
+/* A blow told (E_FIGHT): attacker att, defender def (0 the character, else an actor's entry plus 1; body bd the one in
+** it), how it came out (O_*, FO_BLED), what it left them in (FF_*; af EF_A_FLEES, the attacker fleeing too, both
+** actors: one16's); its words the ring's, fring; the ring on */
+static void __fastcall__ told (unsigned char att, unsigned char def, unsigned char out, unsigned char f, unsigned char af)
+{
+    hub_map (0);
+    if (out < FO_POISONED) {                    /* (A blow.  Not an FO_* (s_fight_told's: an actor's own bleeding, toxin or
+                                                **   binding, its def 0 none): nobody struck, no long task cut, nobody set
+                                                **   fighting, the character's no more than any actor's (P2; S1, it may not
+                                                **   even sense it): one16d's) */
+        t_cut (def);                            /* (A blow at an actor stops its long task, hard, as the character's: the
+                                                **   one-path plan's step 2, 2026-11-26; the hub's header in the window) */
+        if (!def) {
+            if (HUB->pc_pos != POS_PRONE || (HUB->pcsum.limbs & (LB_LEG_L | LB_LEG_R)) != (LB_LEG_L | LB_LEG_R)) {
+                act.fight |= 1;                     /* (A hostile one fought, fighting on's, as the character's free; but
+                                                **   not one down with no leg to stand on: no blow to come, its word said) */
+            }
+            flast = att;
+        }
+    }
+    bev.kind = E_FIGHT;
+    bev.who = att;
+    E_FIGHT_DEF (bev) = def;
+    E_FIGHT_LOUD (bev) = LOUD_FIGHT;
+    E_FIGHT_SX (bev) = bd.x;
+    E_FIGHT_SY (bev) = bd.y;
+    bev.t = HUB->now;
+    E_FIGHT_SN (bev) = bd.sn;
+    E_FIGHT_OUT (bev) = out;
+    E_FIGHT_FF (bev) = f;
+    E_FIGHT_WORDS (bev) = fring | af;
+    hub_devent (&bev);
+    if (!att || !def) {
+        hub_ring (T_UI);                        /* (The UI woken to tell it: the denizens' events ring nobody, and a
+                                                **   blow at or by the character waited on its nap, four ticks, a line
+                                                **   held behind the round with it, start2, 2026-11-20) */
+    }
+    fring = (fring + 1) % NFIGHTS;
+}
+
+/* One fallen in a blow told (E_BEAT's WB_FALLEN, the limbs' news, in the denizens' ring after the blow's words): b 0 the
+** character, else the actor's entry plus 1, | 0x80 (the UI's: told seen, else heard if it's near) */
+static void __fastcall__ fell (unsigned char b)
+{
+    limb_news (WB_FALLEN, b ? b | 0x80 : 0);
+}
+
+/* Body bd written back, actor s's (its entry plus 1) got in its place */
+static void __fastcall__ bd_to (unsigned char s)
+{
+    hub_map (0);
+    memcpy (&HUB->actor[bk], &bd, offsetof (struct actor, name));
+    memcpy (&bd, &HUB->actor[bk = (s - 1) & 7], sizeof bd);
+}
+
+/* Body bd (entry bk), one the bodies' time found dead of its bleeding or its toxin (out FO_BLED, FO_POISONED), or that
+** bound its bleeding (FO_BOUND), told as a blow is (as the UI says, as the character sees it: the ring's name its own):
+** part tend's bled, one15c's (bled there, this part copied in for a death or a binding alone, not each minute) */
+void __fastcall__ s_fight_told (unsigned char out)
+{
+    hub_map (DEN_BANK);
+    strcpy (FIGHT_AT[fring].att, bd.name);
+    told (bk + 1, 0, out, out == FO_BOUND ? 0 : FF_A_DEAD, 0);
+}
+
 /* The character's body's news told the UI (E_TASK's TE_BODY: a venomous bite's venom, its words the referee's) */
 static void news_ev (void)
 {
@@ -113,253 +503,85 @@ static void news_ev (void)
     hub_event (&m);
 }
 
-/* One fallen in a blow told (E_BEAT's WB_FALLEN, the limbs' news, in the denizens' ring after the blow's words): b 0 the
-** character, else the actor's entry plus 1, | 0x80 (the UI's: told seen, else heard if it's near) */
-static void __fastcall__ fell (unsigned char b)
+/* A blow struck (x, strike's: att at def, any two), told: its words in the fights' ring and its event (told), each
+** fall, the character's venom, what the character let go of, each actor's weapon let fall and its death (bd another's
+** meanwhile, its own put back and got again after) */
+static void __fastcall__ hit_told (struct bx* xp)
 {
-    limb_news (WB_FALLEN, b ? b | 0x80 : 0);
-}
+    struct bx x;
+    struct gleft g;
+    unsigned char i, n, me = bk + 1, att, def, z;
 
-/* A blow (att at def: 0 the character, else an actor's entry plus 1; body bd in it), its aim z: the referee asked
-** (RS_ATTACK, the world's slot: w2 1 if the creature's shy), its words put in the ring at fring (who struck at whom,
-** the actors' names, "" the character; the tenths one's senseless for; whose a fumble or a stumble was; the
-** referee's four lines), what it did kept (FF_*: senseless, the time it's out; fleeing; shaken, a round held back;
-** bleeding; dead) and told.  0xFF if none was struck (it can't: senseless, dead) */
-static unsigned char __fastcall__ blow (unsigned char att, unsigned char def, unsigned char z)
-{
-    struct req* r;                              /* (On the C stack: the main RAM's room, 2026-10-29) */
-    struct fight* f;
-    unsigned char ff, c, out, me, wh, n, i, dh, cd, ra;
-    unsigned w2;
-    unsigned char pa, pd, fa, fd, g, sl;
-    const struct rs_effect* e;
-
-    me = bk + 1;
-    ra = me == att && bd.arm && den_reach ();   /* (Its weapon let fall, in its reach: taken up, its turn, part den_limbs's.
-                                                **   Body bd the attacker, or the defender: a stray's at an actor,
-                                                **   shot by another, both actors, 2026-10-30) */
-    hub_map (0);
-    r = &HUB->slot[SLOT_WORLD];
-    r->kind = RS_ATTACK;
-    r->actor = att;
-    r->other = def;
-    RS_ATTACK_AIM (*r) = z & ~FW_FIRST;                       /* (Its aim; FW_FIRST, the engage initiative test's: its words') */
-    RS_ATTACK_ASPECT (*r) = AS_BEST;
-    RS_ATTACK_OUTNUMBERED (*r) = 0;
-    RS_ATTACK_STEPS (*r) = bd.mood & AM_DRUNK ? (me == att ? -2 : 2) : 0;   /* (In drink, from its leisure's cups: its blows two
-                                                **   steps worse, struck at two easier; HOUSE.md's, 2026-10-31) */
-    RS_ATTACK_HEART (*r) = bd.heart;                         /* (The creature's heart: its courage's steps as it's wounded, the
-                                                **   denizens' field and bonds, rs.h's RS_HEART) */
-    if (!att || blow_t >= HUB->now) {
-        blow_t = 0;                             /* (Its moment: a denizen's its intent's, when it meant it, not the
-                                                **   clock's as the world got to it (the user's, 2026-11-13), the
-                                                **   referee's too; never after the clock; the character's the clock's) */
-    }
-    RS_ATTACK_WHEN (*r) = blow_t;
-    pa = me == att ? bd.pos : HUB->pc_pos;     /* (Their bodies' positions, the world's: prone, the easier struck) */
-    pd = me == att ? HUB->pc_pos : bd.pos;
-    sl = me != att ? bd.doing == DO_SLEEP : HUB->pc_task.kind == LT_SLEEP && !(npools & PC_WOKE);
-    RS_ATTACK_FLAGS (*r) = bd.timid | (POS_LOW (pa) ? RS_PRONE_A : 0) | (POS_LOW (pd) ? RS_PRONE_D : 0) | (ra ? RS_REARM : 0) |
-        ((sl || (me != att ? HUB->pc_hid && DO_UNAWARE (bd.doing) : bd.state > 1)) ? RS_ASLEEP : 0) |
-        (HUB->folk[((def ? def : att) - 1) & 7] ? RS_THEY : 0);
-                                                /* (A sleeper struck at: no defence, the book's Ignore, 2026-11-02, the
-                                                **   first blow only, it wakes (sl, below: the user's K11, 2026-11-21);
-                                                **   and one that hasn't seen a blow from hiding coming, 2026-11-04;
-                                                **   the character asleep, as a creature is (one path: dq0killrest's,
-                                                **   felled1, 2026-11-21); the creature struck a person, the hub's
-                                                **   folk: the referee's words) */
-    g = z & AIM_GRAPPLE ? z & 7 : GM_NONE;      /* (A grapple: its move, HOUSE.md's grappling, 2026-11-09) */
-    if (g) {
-        if (g != GM_BREAK && GRIP_OF (grip) != def) {
-            g = GM_HOLD;                        /* (Not held yet: a hold taken first) */
-        }
-        RS_ATTACK_MOVE (*r) = g;
-        RS_ATTACK_HOLD (*r) = (grip & GH_PIN) | gchoke;
-        RS_ATTACK_FLAGS (*r) |= RS_GRAPPLE;
-    } else if (att && GRIP_OF (grip) == att) {
-        RS_ATTACK_STEPS (*r) -= 4;              /* (Held: its blows four steps the worse, the house's) */
-    }
-    if (mshot.kind) {                           /* (A missile's, shot or thrown: wshoot.c's, slice 4.7's) */
-        if (mshot.flags & MS_HARD) {
-            RS_ATTACK_STEPS (*r) -= 2;
-        }
-        RS_ATTACK_MISSILE (*r) = mshot.kind;
-        RS_ATTACK_BAND (*r) = mshot.band;
-        RS_ATTACK_FLAGS (*r) = (RS_ATTACK_FLAGS (*r) | RS_MISSILE | mshot.flags) & (mshot.flags & MS_STRAY ? ~RS_PRONE_A : 0xFFFF);  /* (A stray's
-                                                **   strike no shooter's: nobody gets up for it) */
-    }
-    if (HUB->pc_hid || bd.state > 1) {
-        hid_op (me == att ? HO_BLOW : HO_BLOWN);   /* (Out of hiding: part hide_self's) */
-        hub_map (0);
-    }
-    r = hub_ask (SLOT_WORLD);
-    if ((out = RS_ATTACK_OUTCOME (*r)) == 0xFF) {
-        r->state = REQ_FREE;
-        return 0xFF;
-    }
-    if (out == O_REARM) {
-        r->state = REQ_FREE;
-        den_took ();                            /* (Its weapon in hand again, told: part den_limbs's) */
-        return 0;
-    }
-    if (out == O_RISE) {                        /* (The attacker got up, its turn spent; or tried and is still down,
-                                                **   a: the limbs' news, no blow's record, slice 4.1b's) */
-        if (RS_ATTACK_DOWN (*r)) {
-            r->state = REQ_FREE;
-            if (!att && (HUB->pcsum.limbs & (LB_LEG_L | LB_LEG_R)) == (LB_LEG_L | LB_LEG_R)) {
-                limb_news (WB_NOT_UP | 0x100, 0);   /* (The character, no leg to stand on: no blow to come, a prone one's
-                                                **   round its getting up.  Its fight over, its round out, the player's to
-                                                **   say what next: a crawl, a throw; 2026-11-04) */
-                act.cut = 1;
-                return 0;
-            }
-            if (me != att || !(bd.move & BM_NOT_UP)) {   /* (A creature's told once as it lies there: the round's
-                                                **   spent every time, its words not; 2026-11-02) */
-                limb_news (WB_NOT_UP, att);
-            }
-            if (me == att) {
-                bd.move |= BM_NOT_UP;
-            }
-            return 0;
-        }
-        pa = POS_STANDING;
-    }
-    fa = pa;                                    /* (Their positions before it: a fall told, below) */
-    fd = pd;
-    for (cd = dh = i = 0, e = (const struct rs_effect*) RS_ATTACK_EFFECTS (*r); i < RS_EFFECTS && e->kind; ++i, ++e) {
-        if (e->kind == X_DROP) {
-            if (e->target) {
-                cd = 1 + e->x[1];               /* (The creature's weapon let fall: part den_limbs's; broken, x[1]: 1 its weapon, 2 its shield) */
-            } else {
-                dh |= e->x[0];                  /* (The character's hands' things let go of, fumbled: slice 4.1b's; | 0x80 broken) */
-            }
-        }
-        if (e->kind == X_WOUND && e->target == me) {
-            bd.move = e->cond >> 12 & 7;        /* (How its legs move it now, C_MOVE's: slice 4.1b's) */
-        }
-        if (e->kind == X_COND_ON && (e->cond & C_PRONE)) {
-            if (e->target == att) {             /* (Fallen: a stumble, a leg's.  An if, not *(c ? &pa : &pd): 13
-                                                **   bytes the less) */
-                pa = POS_PRONE;
-            } else {
-                pd = POS_PRONE;
-            }
+    memcpy (&x, xp, sizeof x);
+    att = x.att;
+    def = x.def;
+    z = x.z;
+    if (x.g | gany) {
+        g.att = att;                            /* (The holds as it left them: part grapple's) */
+        g.def = def;
+        g.z = z;
+        g.ff = x.ff;
+        grip_left (&g, x.out);
+        if (x.g) {
+            x.fa = x.pa;                        /* (A throw's, a pin's fall its own words) */
+            x.fd = x.pd;
         }
     }
-    HUB->pc_pos = me == att ? pd : pa;
-    if (bd.pos != (me == att ? pa : pd)) {
-        bd.move &= ~BM_NOT_UP;                  /* (Risen, or fallen: its next failed try told) */
-    }
-    bd.pos = me == att ? pa : pd;
-    if (cd) {
-        den_word (r->text, !att);               /* (Its weapon's word, the reply's: part den_limbs's) */
-    }
-    ff = RS_ATTACK_LEFT (*r);
-    c = RS_ATTACK_AF (*r);
-    w2 = RS_ATTACK_OUT (*r);
-    wh = RS_ATTACK_WHOSE (*r);
-    f = FIGHT_AT + fring;                       /* (Its words: the record cleared, then each piece) */
-    hub_map (DEN_BANK);
-    memset (f, 0, sizeof *f);
-    f->out = w2;
-    f->which = wh | (z & FW_FIRST) | (c & AF_AGAIN ? FW_AGAIN : 0) | (c & AF_SHIELD ? FW_SHIELD : 0) |
-        (!mshot.kind ? 0 : (unsigned char) (mshot.kind - KI_SLING) <= KI_CROSSBOW - KI_SLING ? FW_MISSILE :
-        FW_MISSILE | FW_THROWN) | (mshot.kind && (mshot.flags & MS_STRAY) ? FW_STRAY : 0);
-    if (att) {
-        to_ring (f->att, HUB->actor[(att - 1) & 7].name, sizeof f->att);
-    }
-    if (def) {
-        to_ring (f->def, HUB->actor[(def - 1) & 7].name, sizeof f->def);
-    }
-    for (i = 0; i < sizeof f->text - 1; i += n) {
-        n = sizeof f->text - 1 - i < sizeof wb ? sizeof f->text - 1 - i : sizeof wb;
-        if (to_ring (f->text + i, r->text + i, n)) {
-            break;
-        }
-    }
-    hub_map (0);
-    r->state = REQ_FREE;
-    bt = (blow_t ? blow_t : HUB->now) + w2;     /* (Senseless till then, from its moment, as the referee has it) */
-    if (sl) {                                   /* (A sleeper struck wakes on the first blow, every actor alike: the
-                                                **   user's K11, 2026-11-21; a creature up and watching, as one shaken
-                                                **   awake is (the minds' SW_WAKE), the character's sleep over as its
-                                                **   long task's stop comes, struck as a sleeper no more meanwhile) */
-        if (me != att) {
-            bd.doing = DO_WATCH;
-        } else {
-            npools |= PC_WOKE;
-        }
-    }
-    if (ff & (me == att ? FF_A_DOWN : FF_D_DOWN)) {
-        bd.doing = DO_DOWN;                     /* (Senseless: it falls, and lies there till it comes round; up again,
-                                                **   its turn, the book's Rise, 2026-10-29) */
-        bd.pos = POS_PRONE;
-        bd.ready = bt;
-    }
-    if (ff & (!def ? FF_D_DOWN : !att ? FF_A_DOWN : 0)) {
-        pc_ko = pc_waited = HUB->pc_out = 1;    /* (Its bearings tested as main next looks, though it's come round
-                                                **   by then: not as the passes fall, 2026-11-13.  Senseless: nothing
-                                                **   it means done till it comes round, its long task's stop not
-                                                **   cutting it short, its eyes and the time it believes looked to
-                                                **   then, as a wait's end; the UI's wait for it none, 2026-11-13) */
-        if (HUB->pc_ready < bt) {
-            HUB->pc_ready = bt;                 /* (The character senseless: busy till it comes round, so nothing's
-                                                **   done meanwhile, however the UI's events come; come round already
-                                                **   by the clock, if the blow was meant that long before it: free) */
-        }
-    }
-    if (ff & FF_FLEES) {
-        bd.doing = DO_FLEE;                     /* (Broken: it flees) */
-    } else if (c & AF_CAUTIOUS) {
-        bd.ready += HUB->round;                 /* (Shaken: it holds back a round) */
-    }
-    if (c & AF_BLEEDING) {
-        bleeds |= 1 << bk;
-    }
-    if (g | grip) {
-        glf.att = att;                          /* (The hold as it left it: part grapple's) */
-        glf.def = def;
-        glf.z = z;
-        glf.ff = ff;
-        grip_left (out);
-        if (g) {
-            fa = pa;                            /* (A throw's, a pin's fall its own words) */
-            fd = pd;
-        }
-    }
-    told (att, def, out, ff);
-    if (pa == POS_PRONE && fa != POS_PRONE && !(ff & (FF_A_DOWN | FF_A_DEAD))) {
+    told (att, def, x.out, x.ff, x.wh & AW_FLEES ? EF_A_FLEES : 0);
+    if (x.pa == POS_PRONE && x.fa != POS_PRONE && !(x.ff & (FF_A_DOWN | FF_A_DEAD))) {
         fell (att);                             /* (Every fall told as it falls, after the blow's words: a stumble's, a
                                                 **   leg's wound's, a missile's, the attacker's or the defender's, seen
                                                 **   or heard; its rise told once, later: 2026-10-30) */
     }
-    if (pd == POS_PRONE && fd != POS_PRONE && !(ff & (FF_D_DOWN | FF_D_DEAD))) {
+    if (x.pd == POS_PRONE && x.fd != POS_PRONE && !(x.ff & (FF_D_DOWN | FF_D_DEAD))) {
         fell (def);
     }
-    if (c & AF_NEWS) {
+    if (x.c & AF_NEWS) {
         news_ev ();                             /* (A venomous bite: its venom told after it, slice 4.3's) */
     }
-    if (dh) {
-        drop_held (dh, 1);                      /* (Told after the blow, in the denizens' ring) */
+    if (x.dh) {
+        drop_held (x.dh, 1);                    /* (Told after the blow, in the denizens' ring) */
     }
-    if (cd) {
-        look_more (0, LM_ROPES);                      /* (Part den_drop read in, the first time: things.c's) */
-        den_drop (cd - 1);                            /* (Its weapon on the floor, told: part den_limbs's) */
+    for (i = 0; i < 2; ++i) {                   /* (Each actor's weapon let fall, its death: after the blow's words) */
+        n = i ? def : att;
+        if (n && (x.cd[i] || (x.ff & (i ? FF_D_DEAD : FF_A_DEAD)))) {
+            if (n != me) {
+                bd_to (n);
+            }
+            if (x.cd[i]) {
+                den_word (x.wd[i], 0);
+                look_more (0, LM_ROPES);        /* (Part den_drop read in, the first time: things.c's) */
+                den_drop (x.cd[i] - 1);         /* (Its weapon on the floor, told: part den_limbs's) */
+            }
+            if (x.ff & (i ? FF_D_DEAD : FF_A_DEAD)) {
+                den_died ();
+            }
+            if (n != me) {
+                bd_to (me);
+            }
+        }
     }
-    if (ff & (me == att ? FF_A_DEAD : FF_D_DEAD)) {
-        den_died ();
-    }
-    return 0;
 }
 
-/* Body bd (entry bk), one the bodies' time found dead of its bleeding or its toxin (out FO_BLED, FO_POISONED), or that
-** bound its bleeding (FO_BOUND), told as a blow is (as the UI says, as the character sees it: the ring's name its own):
-** part tend's bled, one15c's (bled there, this part copied in for a death or a binding alone, not each minute) */
-void __fastcall__ s_fight_told (unsigned char out)
+/* A blow, att at def (any two: s_strike's, part fight_blows), struck and told (hit_told).  strike's result: 0xFF none
+** struck */
+static unsigned char __fastcall__ hit (unsigned char att, unsigned char def, unsigned char z)
 {
-    hub_map (DEN_BANK);
-    strcpy (FIGHT_AT[fring].att, bd.name);
-    told (bk + 1, 0, out, out == FO_BOUND ? 0 : FF_A_DEAD);
+    struct bx x;
+    unsigned char r;
+
+    if ((r = strike (att, def, z, &x)) == 0) {
+        hit_told (&x);                          /* (Else none struck; or a turn spent, getting up, a weapon taken up: told) */
+    }
+    return r;
+}
+
+/* The character's blow struck (x: s_pc_strike's, part fight_blows), told, body bd the actor's put back */
+void __fastcall__ s_pc_told (struct bx* x)
+{
+    hit_told (x);
+    BD_PUT ();
+    ++HUB->den_seq;                             /* (Changed: the world looks again at what the character sees) */
 }
 
 /* A blow at the character told (its events posted) with a line in hand at the real paces, the line held behind its round
@@ -377,32 +599,64 @@ static void told_wait (void)
     }
 }
 
-/* A blow struck by body bd (entry bk) at def (0 the character), its aim z (its intent, I_ATTACK: part den_bodies's); a shot,
-** AIM_SHOT, part missiles's (slice 4.7's) */
+/* Actor def (0 the character, else its entry plus 1) on body bd's stratum and beside it (its square or one of the eight):
+** 1, or 0 (gone, dead, apart).  The hub's header in the window after */
+static unsigned char __fastcall__ near_by (unsigned char def)
+{
+    const struct actor* q;
+    unsigned x, y;
+    unsigned char s;
+
+    hub_map (0);
+    if (def) {
+        q = &HUB->actor[(def - 1) & 7];
+        s = q->state && q->sn == bd.sn;
+        x = q->x;
+        y = q->y;
+    } else {
+        s = HUB->pc_stratum == bd.sn;
+        x = HUB->pc_x;
+        y = HUB->pc_y;
+    }
+    return s && (unsigned) (x - bd.x + 1) <= 2 && (unsigned) (y - bd.y + 1) <= 2;
+}
+
+/* A blow struck by body bd (entry bk) at def (0 the character, else an actor's entry plus 1: any foe, one16's), its aim z
+** (its intent, I_ATTACK: part den_bodies's); a shot, AIM_SHOT, part missiles's (slice 4.7's) */
 void __fastcall__ s_den_blow (unsigned char def, unsigned char z)
 {
+    const struct actor* q;
+
     hub_map (0);
     if (!(z & AIM_FIRE)) {
         blow_t = z & FW_FIRST ? 0 : bd.ready - HUB->round;    /* (Its moment: its intent's, its ready before part
                                                 **   14 put its round on it; the engage test's blow first the clock's.  A
                                                 **   missile's blow, its shot's, set as it was shot) */
     }
-    if (!def && ((unsigned char) HUB->pcsum.cond & C_DEAD)) {
+    if (!def && (slain || ((unsigned char) HUB->pcsum.cond & C_DEAD))) {
         return;                                 /* (The character dead of a blow this round: no more blows at its body) */
     }
     if (z & AIM_SHOT) {
         pc_shot (PS_DEN);                       /* (Its shot or its throw: part shots's, 2026-10-30) */
         return;
     }
-    if (z & AIM_GRAPPLE) {
-        blow (bk + 1, def, z);                  /* (Held, its try to break free: no weapon drawn for it) */
+    if (!(z & AIM_FIRE) && !near_by (def)) {
+        return;                                 /* (Its foe gone, or not beside it now: no blow, every foe's one rule, the
+                                                **   character's at an actor its own, s_pc_blow's: one16's) */
+    }
+    if ((z & AIM_GRAPPLE) && (bd.pos != POS_PRONE || (z & 7) == GM_BREAK)) {
+        hit (bk + 1, def, z);                  /* (Held, its try to break free; a creature's hold: no weapon drawn for it.
+                                                **   Down, a hold's round its getting up first, as a blow's: one16b's) */
         return;
+    }
+    if (z & AIM_GRAPPLE) {
+        z = Z_MID;                              /* (Its hold from the ground a blow's request: the referee's O_RISE) */
     }
     if (z & AIM_FIRE) {                         /* (A missile's blow, mshot set: wshoot.c's, part missiles's; the character's
                                                 **   at actor def, else body bd's at the character; how it came out
                                                 **   bev's, told: 0xFF none) */
         bev.x[1] = 0xFF;
-        blow (mshot.flags & MS_STRAY ? bev.who : def ? 0 : bk + 1, def, z & ~AIM_FIRE);    /* (A stray's: its
+        hit (mshot.flags & MS_STRAY ? bev.who : def ? 0 : bk + 1, def, z & ~AIM_FIRE);    /* (A stray's: its
                                                 **   shooter bev's, part shots's) */
         mshot.kind = 0;
         return;
@@ -412,36 +666,45 @@ void __fastcall__ s_den_blow (unsigned char def, unsigned char z)
         pc_shot (PS_UNBOW);                     /* (A launcher in its hands let fall first: part shots's, asked only of one
                                                 **   with a launcher or a thing to throw, the part's copy the dearer) */
     }
+    hub_map (0);
+    q = &HUB->actor[(def - 1) & 7];             /* (Its foe on its feet, awake and aware: engaged with it, a weapon drawn
+                                                **   or taken up a grope, every actor's: one16b's) */
+    dfight = def ? q->pos != POS_PRONE && q->doing < DO_DOWN && q->doing != DO_ROAM : HUB->pc_pos != POS_PRONE && !HUB->pc_out;
+    if (dfight && bd.arm && den_reach () && !G_OK (act_test (bk + 1, P_GROPE, 0))) {
+        limb_news (WB_FUMBLES | (unsigned) bd.arm << 8, bk + 1);   /* (Its weapon let fall taken up a grope, before the
+                                                **   referee's asked: failed, its round wasted, it lies there still) */
+        dfight = 0;
+        return;
+    }
     if (!den_draw (0)) {                        /* (Its weapon drawn first, its hands empty: its round's, part den_things's) */
-        blow (bk + 1, def, z);
+        hit (bk + 1, def, z);
         if (!def) {
             told_wait ();
         }
     }
+    dfight = 0;
 }
 
 
-/* The character's blow at the actor it's posted (the hub's pc_foe, I_ATTACK's: a round of its time), struck if the
-** actor's still beside it (gone, nothing: the UI found it there) */
-void s_pc_blow (void)
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* The character's blow at the actor it's posted (the hub's pc_foe): struck (pc_strike, part fight_blows), then told
+** (pc_told, part blow_go), each part called from here, the main RAM's, neither the other: two part copies for it, not
+** the three of part blow_go's calling part fight_blows and copied back after it (one16d, 2026-12-01: dq0fightcmd's
+** "wait" at 37 bytes, lag 23,000, 92% of D17, its fight-on blow struck in the line's window from the main loop) */
+unsigned char __fastcall__ pc_strike (struct bx* x);   /* (Their stubs) */
+void __fastcall__ pc_told (struct bx* x);
+#pragma code-name (push, "CODE")
+void pc_blow (void)
 {
-    unsigned char k;
+    struct bx x;
 
-    hub_map (0);
-    k = (HUB->pc_foe - 1) & 7;
-    HUB->pc_foe = 0;
-    if (pshoot) {
-        pc_shot (k);                            /* (A shot, fought on as a blow is: part shots's) */
-        return;
+    if (!pc_strike (&x)) {
+        pc_told (&x);
     }
-    BD_GET (k);
-    if (!bd.state || bd.sn != bps || (unsigned) (bd.x - bpx + 1) > 2 || (unsigned) (bd.y - bpy + 1) > 2 ||
-        blow (0, k + 1, HUB->pc_aim) == 0xFF) {
-        return;
-    }
-    BD_PUT ();
-    ++HUB->den_seq;                             /* (Changed: the world looks again at what the character sees) */
 }
+#pragma code-name (pop)
 
 /* ==== Part grapple (2026-11-09: part fight_blows's room): grappling (HOUSE.md's grappling, the user's "full HarnMaster grappling":
 ** the hold the character has on a denizen, grip, kept as the blows leave it, a held one's intents its tries to break
@@ -477,86 +740,179 @@ static unsigned char engaged_by (void)          /* (Its engaging told in the wor
 
 void __fastcall__ s_den_close (unsigned char def, unsigned char z)
 {
+    const struct actor* q = &HUB->actor[(def - 1) & 7];
+    unsigned char* p;
+    unsigned char b;
+
     hub_map (0);
-    if (!def && !(z & (AIM_SHOT | AIM_GRAPPLE)) && flast != bk + 1 && bd.pos == POS_STANDING &&
-        (HUB->pc_task.kind != LT_FIGHT || HUB->pc_task.foe != bk + 1) && !engaged_by ()) {
-        den_told (DE_CLOSES, 1, bd.x, bd.y);
+    if ((z & AIM_SHOT) || (z & (AIM_GRAPPLE | 7)) == (AIM_GRAPPLE | GM_BREAK) || bd.pos != POS_STANDING) {
+        return;                                 /* (A shot's its aim; a held one's try to break free no close-in) */
     }
+    if (!def) {
+        if (flast != bk + 1 && (HUB->pc_task.kind != LT_FIGHT || HUB->pc_task.foe != bk + 1) && !engaged_by ()) {
+            den_told (DE_CLOSES, 1, bd.x, bd.y);
+        }
+        return;
+    }
+    b = q->doing != DO_FIGHT ? DX_BOUT | def << 4 : def << 4;    /* (Another actor: "The bandit closes with the giant
+                                                **   rat.", seen, both; heard, at the bout's start alone, "You hear
+                                                **   fighting ahead.", the user's, 2026-12-01: one16b's) */
+    p = at (q->sn, q->x, q->y);
+    den_xs = b | (p && (*p & T_VIS));
+    den_told (DE_FIGHTS, LOUD_FIGHT, bd.x, bd.y);
 }
 
-/* The hold as a blow left it (blow's: glf its attacker, defender, aim and what it left them in; out how it came out):
-** a grapple's (the aim's AIM_GRAPPLE) held, pinned, choked, thrown free, broken free; the character's done with its
-** move, its fight over (the world's act.cut: the hold got, a hold's own; the throw, the pin, the one choked senseless);
-** and let go, the holder or the held senseless or dead */
-void __fastcall__ s_grip_left (unsigned char out)
+/* Every hold's bits together (gany), and the character's the minds' to know (the hub's pc_grip: a robbery's, 2026-11-23) */
+static void gset (void)
 {
-    if (glf.z & AIM_GRAPPLE) {
+    unsigned char i, n = 0;
+
+    for (i = 0; i <= NACTORS; ++i) {
+        n |= gh[i];
+    }
+    gany = n;
+    hub_map (0);
+    HUB->pc_grip = grip;
+}
+
+/* Side s (0 the character, else an actor's entry plus 1) holder i's held one: 1 */
+static unsigned char __fastcall__ held_of (unsigned char i, unsigned char s)
+{
+    return GRIP_OF (gh[i]) == (s ? s : GH_PC);
+}
+
+/* The holds as a blow left them (blow's: g its attacker, defender, aim and what it left them in; out how it came out):
+** a grapple's (the aim's AIM_GRAPPLE) held, pinned, choked, thrown free, broken free, its holder the attacker (a held
+** one's try to break free, the defender); the character's done with its move, its fight over (the world's act.cut: the
+** hold got, a hold's own; the throw, the pin, the one choked senseless; broken free); and every hold let go that the one
+** senseless or dead was in, holding or held (any holder, any held: one16b's) */
+void __fastcall__ s_grip_left (const struct gleft* g, unsigned char out)
+{
+    unsigned char m = g->z & 7, i, *p;
+
+    if (g->z & AIM_GRAPPLE) {
+        p = &gh[m == GM_BREAK ? g->def : g->att];
         if (out == O_HOLD) {
-            grip = glf.def;
-            gchoke = 0;
+            *p = g->def ? g->def : GH_PC;
         } else if (out == O_PINNED) {
-            grip |= GH_PIN;
+            *p |= GH_PIN;
         } else if (out == O_CHOKED) {
-            ++gchoke;
+            if ((*p & GH_CHOKED) != GH_CHOKED) {
+                *p += 0x10;
+            }
         } else if (out == O_THROWN || out == O_FREE) {
-            grip = 0;
+            *p = 0;
         }
-        if (!glf.att && (out == O_THROWN || out == O_PINNED || (out == O_HOLD && (glf.z & 7) == GM_HOLD) ||
-            (glf.ff & FF_D_DOWN))) {
+        if (!g->att && (out == O_THROWN || out == O_PINNED || out == O_FREE || (out == O_HOLD && m == GM_HOLD) ||
+            (g->ff & FF_D_DOWN))) {
             act.cut = 1;
         }
     }
-    if (((glf.ff & (FF_A_DOWN | FF_A_DEAD)) && (!glf.att || glf.att == GRIP_OF (grip))) ||
-        ((glf.ff & (FF_D_DOWN | FF_D_DEAD)) && (!glf.def || glf.def == GRIP_OF (grip)))) {
-        grip = 0;
+    for (i = 0; i <= NACTORS; ++i) {
+        if (((g->ff & (FF_A_DOWN | FF_A_DEAD)) && (i == g->att || held_of (i, g->att))) ||
+            ((g->ff & (FF_D_DOWN | FF_D_DEAD)) && (i == g->def || held_of (i, g->def)))) {
+            gh[i] = 0;
+        }
     }
-    hub_map (0);
-    HUB->pc_grip = grip;                        /* (The one held, the minds' to know: a robbery's, 2026-11-23) */
+    gset ();
 }
 
-/* Body bd's intent m (part den_bodies's), if it's the one the character holds: gone, or apart, let go; else anything but a
-** wait, or a blow while it isn't pinned, made its try to break free, its round */
+/* The one holding side s (0 the character, else an actor's entry plus 1), its holder plus 1; 0 none */
+static unsigned char __fastcall__ holder (unsigned char s)
+{
+    unsigned char i;
+
+    for (i = 0; i <= NACTORS; ++i) {
+        if (held_of (i, s)) {
+            return i + 1;
+        }
+    }
+    return 0;
+}
+
+/* A held one's intent m (its holder h plus 1): but a wait, or a blow while it isn't pinned (or a look, a turn, a noise
+** made, the character's), made its try to break free, its round (HOUSE.md's grappling, every held one's) */
+static void __fastcall__ try_free (struct msg* m, unsigned char h)
+{
+    if (m->kind != I_WAIT && m->kind != I_ROUSE && m->kind != I_TURN && m->kind != I_LOOK && m->kind != I_NOISE &&
+        (m->kind != I_ATTACK || (gh[h - 1] & GH_PIN) || (I_ATTACK_AIM (*m) & (AIM_SHOT | AIM_GRAPPLE)))) {
+        m->kind = I_ATTACK;
+        I_ATTACK_FOE (*m) = h - 1;
+        I_ATTACK_AIM (*m) = AIM_GRAPPLE | GM_BREAK;
+        I_ATTACK_SPLIT (*m) = 0;
+    }
+}
+
+/* Body bd's intent m (part den_bodies's), any hold at all: its own hold let go as it moves off (a step, a dash, a climb,
+** going), told; held (any holder), its holder gone or apart, let go; robbed as it's held (the character's robbery,
+** 2026-11-23), as it is; else its try to break free, anything but a wait or a blow while it isn't pinned */
 void __fastcall__ s_grip_held (struct msg* m)
 {
-    if (GRIP_OF (grip) != bk + 1) {
+    unsigned char h, k = m->kind;
+    unsigned x, y;
+
+    if (gh[bk + 1] && (k == I_STEP || k == I_GOTO || k == I_CLIMB || k == I_LEAVE || k == I_ENTER || !bd.state)) {
+        grip_off ((bk + 1) << 4 | (k != I_LEAVE && k != I_ENTER && bd.state));
+    }
+    if ((h = holder (bk + 1)) == 0) {
         return;
     }
-    if (m->kind == I_LEAVE || m->kind == I_ENTER || !bd.state || bd.sn != bps || (unsigned) (bd.x - bpx + 1) > 2 ||
-        (unsigned) (bd.y - bpy + 1) > 2) {
-        grip = 0;
-        hub_map (0);
-        HUB->pc_grip = 0;
-    } else if (m->kind == I_ROB && I_ROB_ERRAND (*m) == FE_ROBBED) {
-                                                /* (Robbed as it's held: the character's robbery, 2026-11-23) */
-    } else if (m->kind != I_WAIT && m->kind != I_ROUSE && (m->kind != I_ATTACK || (grip & GH_PIN))) {
-        m->kind = I_ATTACK;
-        I_ATTACK_FOE (*m) = 0;
-        I_ATTACK_AIM (*m) = AIM_GRAPPLE | GM_BREAK;
+    hub_map (0);
+    if (h > 1) {
+        x = HUB->actor[h - 2].x;
+        y = HUB->actor[h - 2].y;
+        k = HUB->actor[h - 2].state && HUB->actor[h - 2].sn == bd.sn;
+    } else {
+        x = bpx;
+        y = bpy;
+        k = bps == bd.sn;
+    }
+    if (m->kind == I_LEAVE || m->kind == I_ENTER || !bd.state || !k || (unsigned) (bd.x - x + 1) > 2 ||
+        (unsigned) (bd.y - y + 1) > 2) {
+        gh[h - 1] = 0;
+        gset ();
+    } else if (m->kind != I_ROB || I_ROB_ERRAND (*m) != FE_ROBBED) {
+        try_free (m, h);
     }
 }
 
-#pragma code-name (push, "SW_intent_more_CODE") /* (The intents': part grapple's room in its bank) */
-#pragma rodata-name (push, "SW_intent_more_RODATA")
-/* The hold let go (the player's "let go", or the character moved apart from the one it holds): told t 1 (E_FIGHT
-** O_LETGO, its defender the one let go, the ring's record its name alone; none held, none: "You aren't holding
-** anyone."), else quietly.  Its event as told's (part fight_blows's), no blow at the character in it */
+/* The character's intent m (intent's, any hold at all): its own hold let go as it moves off (a walk, a step, a climb, a
+** take, a close-in, a disengage, a journey), told; held, its try to break free as an actor's (try_free's) */
+void __fastcall__ s_grip_moved (struct msg* m)
+{
+    unsigned char h;
+
+    if (grip && (MOVES >> m->kind & 1)) {
+        grip_off (1);                           /* (Moving off: the hold let go, told; HOUSE.md's grappling) */
+    }
+    if ((h = holder (0)) != 0) {
+        try_free (m, h);
+    }
+}
+
+/* A hold let go (t: its holder times 16, 0 the character, else an actor's entry plus 1; | 1 told): the player's "let go",
+** the character or an actor moving off from the one it holds: told (E_FIGHT O_LETGO, its attacker the holder, its defender
+** the one let go, the ring's record their names; the character holding none, none: "You aren't holding anyone."), else
+** quietly.  Its event as told's (part fight_blows's), no blow at the character in it */
 void __fastcall__ s_grip_off (unsigned char t)
 {
-    unsigned char k = GRIP_OF (grip);
-    char nm[sizeof HUB->actor[0].name];         /* (On the C stack: the hub's not in the window as it's written) */
+    unsigned char h = t >> 4, k = GRIP_OF (gh[h]), i;
+    char nm[2][sizeof HUB->actor[0].name];      /* (On the C stack: the hub's not in the window as it's written) */
     struct actor* a;
     struct fight* f;
 
-    grip = 0;
-    hub_map (0);
-    HUB->pc_grip = 0;                           /* (The minds' to know, 2026-11-23) */
-    if (!t) {
+    gh[h] = 0;
+    gset ();
+    if (!(t & 1)) {
         return;
     }
-    a = &HUB->actor[(k - 1) & 7];
-    memcpy (nm, a->name, sizeof nm);
+    k = k == GH_PC ? 0 : k;
+    a = &HUB->actor[((h ? h : k) - 1) & 7];
+    for (i = 0; i < 2; ++i) {
+        memcpy (nm[i], HUB->actor[((i ? k : h) - 1) & 7].name, sizeof nm[0]);
+    }
     bev.kind = E_FIGHT;
-    bev.who = 0;
+    bev.who = h;
     E_FIGHT_DEF (bev) = k;
     E_FIGHT_LOUD (bev) = 0;
     E_FIGHT_SX (bev) = a->x;
@@ -569,15 +925,19 @@ void __fastcall__ s_grip_off (unsigned char t)
     f = FIGHT_AT + fring;
     hub_map (DEN_BANK);
     memset (f, 0, sizeof *f);
+    if (h) {
+        memcpy (f->att, nm[0], sizeof f->att);
+    }
     if (k) {
-        memcpy (f->def, nm, sizeof f->def);
+        memcpy (f->def, nm[1], sizeof f->def);
     }
     hub_map (0);
     hub_devent (&bev);
+    if (h && !k) {
+        hub_ring (T_UI);                        /* (The character let go of: the UI woken to tell it, as a blow at it) */
+    }
     fring = (fring + 1) % NFIGHTS;
 }
-#pragma code-name (pop)
-#pragma rodata-name (pop)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
@@ -1126,8 +1486,10 @@ void __fastcall__ s_way_close (unsigned c, unsigned a)
 /* The character robbed by body bd (its intent, I_ROB: part den_bodies's; a robber's, kinds.txt's ways r, the character
 ** helpless beside it): what it holds (but a light lit: the robber leaves it its light) and its pennies (wherever it
 ** keeps them that it can get into, by their compartments' rules: den_pry's, 2026-11-17), carried off on the robber's
-** body (the user's C10, 2026-11-23: by the carry every actor's, wthings.c's, coins its purse, its pack, a hand; else
-** hung at its belt; one with no things of its own, a beast's, sets it down at its feet), marked its takings (items.h's I_LOOT: put by at its lair as it gets there, its mind's FE_STASH;
+** body (the user's C10, 2026-11-23: by the carry every actor's, wthings.c's, coins its purse, its pack, a hand; no
+** room for it there, hung in its belt as a hung thing is (IW_ITEM, the belt its holder: T1, a thing is somewhere, never
+** on a body in nothing: invknown.txt's loose, one16c's); no belt (a beast's), on it in nothing still, the known
+** divergence; one with no things of its own sets it down at its feet), marked its takings (items.h's I_LOOT: put by at its lair as it gets there, its mind's FE_STASH;
 ** one killed on the way gives them back); the referee told at once what's to hand now and
 ** the load left (RS_EQUIP 2, as the UI's to_hand tells it a thing handled: the keys of the tools it still carries, each
 ** after its mark and with its quality, things.c's tools; their weight, weight_in's: the user's, 2026-10-22, "Weight
@@ -1142,11 +1504,15 @@ extern unsigned char den_eq_all;
 #pragma code-name (push, "SW_den_store_CODE")   /* (Part den_store's, the character's robbery's, one7's: part robbery's room
                                                 **   for the lid deed) */
 #pragma rodata-name (push, "SW_den_store_RODATA")
+void __fastcall__ den_putin (unsigned n, unsigned c, unsigned char cc);   /* (Part den_acts's: wthings.c) */
+#define TPRIM_ABOUT                             /* (t_about, this part's own copy: tprim.h's) */
+#include "tprim.h"
 void __fastcall__ s_den_rob (const struct msg* q)
 {
     struct msg m;                               /* (On the C stack: the main RAM's room, 2026-10-29) */
     unsigned i, n;
     unsigned char kind, f, pur, r = 0;
+    struct about ab;
 
     if (I_ROB_ERRAND (*q)) {
         den_fetch (q);                          /* (An ally's errand, a gift: part errands's, slice 4.8's) */
@@ -1167,13 +1533,20 @@ void __fastcall__ s_den_rob (const struct msg* q)
         reach_from (i);                         /* (Its reach, the robber's: HOUSE.md's, every actor's) */
         p = item_at (i);
         p->flags &= ~(I_HELD | I_WORN);
-        if (bd.did) {
-            if (!den_carry (i, 0)) {
-                den_hold (i, &bd, 0);           /* (No room in its purse, its pack or its hands: hung at its belt) */
+        f = bd.did && den_carry (i, 0);
+        if (bd.did && !f) {
+            t_about (bd.did, &ab);              /* (No room in its purse, its pack or its hands: hung in its belt) */
+            if (ab.belt) {
+                den_putin (i, ab.belt, 0);
+            } else {
+                den_hold (i, &bd, 0);           /* (No belt, a beast's: on it in nothing still, invknown.txt's loose) */
             }
+            f = 1;
+        }
+        if (f) {
             item_at (i)->flags |= I_LOOT;       /* (On its body, its takings: home with it) */
         } else {
-            t_down (i, bd.sn, bd.x, bd.y);      /* (No room on it: set down at its feet, the character's own robbery's) */
+            t_down (i, bd.sn, bd.x, bd.y);      /* (A beast's with no things of its own: set down at its feet) */
         }
         ++n;
     }

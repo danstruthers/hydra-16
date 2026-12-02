@@ -191,7 +191,8 @@ function parityTest(G) {
           if (process.env.PARDEBUG) o.dens = turns.flatMap(t => t.dens).filter(e => e.who === who).map(e => [e.kind, e.a, e.b]);
         }
         o.test = turns.flatMap(t => t.replies).filter(q => q.actor === who && ((q.kind === K.RS_TEST && !(q.a === K.P_BEARING && q.steps >= 64)) ||
-          (G.harms && q.kind === K.RS_HARM))).map(q => q.kind === K.RS_HARM ? 'HARM ' + q.a : (P_NAME[q.a] || q.a) + ' ' + q.steps);   // (Not the
+          (G.harms && q.kind === K.RS_HARM) || (G.attacks && q.kind === K.RS_ATTACK))).map(q => q.kind === K.RS_HARM ? 'HARM ' + q.a :
+          q.kind === K.RS_ATTACK ? 'ATTACK ' + q.result + ' ' + q.steps + ' at ' + (q.other === c.foe + 1 ? 'foe' : q.other) : (P_NAME[q.a] || q.a) + ' ' + q.steps);   // (Not the
           //   character's keeping of the time, wtime.c's hourly P_BEARING past 64: its belief's, no act's; a harm asked, G.harms's: its cause)
         o.refusal = JSON.stringify(o.before) === JSON.stringify(o.after);
         o.applies = parityApplies(R.A, c.act, c.type);
@@ -1370,12 +1371,76 @@ const BLEED = [
     put(wlabel('burn_due'), (now + 1200) >>> 0, 4);
   } },
 ];
+// ---- A blow (one16, 2026-12-01: the one-path rewrite's step 8, strike (att, def) for every pair, wfight.c's s_strike; the
+// referees open to actor against actor): the step's scene (STEPS's: the attacker on the place facing west, the character a
+// step south of it), a giant rat on the square west of it (the foe: a second rat, the beast's own cell's too), frail (its
+// Strength, Stamina and Will 1: any wound's shock roll fails), well and standing, its mind quiet; each attacker bare-handed
+// (an actor's things laid at the character's feet: no weapon to draw, its fists), its blow rigged to land (its d100 1, the
+// foe's 100, its impact's first dice 1s: a light wound): the character's "attack the rat" (fighting on ends as the foe falls), an actor's I_ATTACK at the foe.  The
+// same round's time, the same RS_ATTACK asked (its aim and steps, at the foe), the same effect (the foe senseless, prone,
+// alive), each told the character beside it by the one row ("You strike at the giant rat ...", "The bandit strikes at the
+// giant rat ...", "The giant rat bites at the giant rat ...")
+const BLOWS = Object.assign({}, STEPS, {
+  name: 'dq0blowact', by: 'one16', cycles: 4000e6, attacks: true,
+  what: "a blow (wfight.c's s_strike, strike (att, def) for every pair: one16's step 8; the referees' actor against actor): seed 1's start, a frail giant rat west of the attacker, each attacker bare-handed, its blow rigged to land: the character's \"attack the rat\", folk's, a beast's and an ally's I_ATTACK at the rat; the same round, the same RS_ATTACK asked at the foe, the same effect (the foe senseless), each told by the one row",
+  lead: [], lead2: ['step south'],
+  acts: [
+    { row: 'step', variant: 'blow', cmd: 'attack the rat', st: {}, tnorm: o => o.t, rig: [{ kind: 'ATTACK', faces: [1, 100, 1, 1] }], seen: true,
+      intent: (K, P, c, j) => j ? { kind: K.I_ATTACK, a: c.foe + 1, b: K.Z_MID } : null, dens: () => false, den: ['wait 1 minute', 'look'] },
+  ],
+  find(m, h, L, K, at, named, gi) {
+    const P = STEPS.find.call(this, m, h, L, K, at, named, gi);
+    if (!P) return null;
+    const live = [...Array(L.nactors).keys()].filter(k => h[at(k) + L.aState] && h[at(k) + L.aName]), rats = live.filter(k => named(k) === 'giant rat');
+    return Object.assign(P, { rats });
+  },
+  set(m, S, P, c, h, L, K, at, sc) {
+    STEPS.set.call(this, m, S, P, Object.assign({}, c, { act: Object.assign({}, c.act, { st: {} }) }), h, L, K, at);
+    const rats = [...Array(L.nactors).keys()].filter(j => h[at(j) + L.aState] && h[at(j) + L.aName] && j !== c.k &&
+      String.fromCharCode(...h.slice(at(j) + L.aName, at(j) + L.aName + 9)) === 'giant rat');   // (A rat alive, not the attacker,
+    const k = c.foe = rats.find(j => j !== S.k.beast) !== undefined ? rats.find(j => j !== S.k.beast) : rats[0];   //   nor the beast's own)
+    if (k === undefined) throw new Error('no foe');
+    c.fdid = u16(h, at(k) + L.aDid);
+    const o = at(k), Rr = dq0Rec(m), q = Rr.at(h[o + L.aDen]), [x, y] = P.west;
+    w16(h, o + L.aX, x); w16(h, o + L.aY, y); h[o + L.aSn] = P.sn; h[o + L.aState] = 1; h[o + L.aPos] = K.POS_STANDING; h[o + L.aDoing] = K.DO_WAIT;
+    h[o + L.aFace] = 2;
+    h[o + L.aAttitude] = Rr.mem[q + Rr.ATTITUDE] = K.AT_INDIFFERENT;
+    Rr.mem[q + Rr.X] = x & 255; Rr.mem[q + Rr.X + 1] = x >> 8; Rr.mem[q + Rr.Y] = y & 255; Rr.mem[q + Rr.Y + 1] = y >> 8; Rr.mem[q + Rr.SN] = P.sn;
+    w32(h, o + L.aReady, (u32(h, L.now) + 9000) >>> 0);
+    h[L.denSeq] = h[L.denSeq] + 1 & 255;
+    sc.well(k);
+    if (c.type !== 'pc') sc.well(c.k);             // (The attacker well too: a foe of a cell before, come round in shock)
+    for (const a of [0, 1, 4]) sc.att(k, a, 1);   // (Frail: its Endurance 1, any wound's shock roll fails)
+    if (c.type !== 'pc') {                          // (Bare-handed: its own things laid at the character's feet)
+      const did = u16(h, at(c.k) + L.aDid);
+      store(m, L, (i, b, oo) => { if (b[oo + L.iWhere] === K.IW_DEN && (b[oo + L.iOwner] | b[oo + L.iHide] << 8) === did) lay(b, oo, L, K, P.sn, ...P.pc); });
+    }
+  },
+  // (Its effect: the foe's state, senseless and prone, alive)
+  effect(m, S, P, c, h, L, K, at) {
+    const k = c.foe, o = k === undefined ? 0 : at(k);
+    return k === undefined ? null : { alive: !!h[o + L.aState] && u16(h, o + L.aDid) === c.fdid, down: h[o + L.aDoing] === K.DO_DOWN, prone: h[o + L.aPos] === K.POS_PRONE };
+  },
+  // (Each blow told the character beside it by the one row)
+  extra(m, S, T, K, out) {
+    const f = [];
+    for (const [type, re] of [['pc', /You strike at the giant rat with your [a-z]+/], ['folk', /The bandit strikes at the giant rat with (?:its|their) fists/], ['beast', /The giant rat bites at the giant rat/]]) {
+      if (!re.test(out)) f.push(type + "'s blow not told: " + re);
+    }
+    return f;
+  }
+});
+
 const HARMTOX = Object.assign({}, HARMS, {
   name: 'dq0harmtox', by: 'one15b', cycles: 6000e6, harms: true, endsGame: true, tail: ['wait 1 minute', 'wait 30 minutes'], post2: BLEED,
   what: "a toxin's course (afflict.c's aff_den: the character's course for every body, one15b's): seed 1's start, each body stepping onto a hidden dart trap that poisons (struck, the poison taken, its course rigged to its worst: dead of it, told as a death); the same tests and harms asked, the same effect; and a bleeder dead in the air's ask of the bodies' time, told as a death to the character before it (one15c's)",
   acts: [
     { row: 'step', variant: 'toxin', cmd: 'step west', st: { far: 1 }, rig: [...RIG('P_NOTICE_SIGHT', 'fail'), ...RIG('P_DODGE_HAZARD', 'fail'), { kind: 'TIME', faces: [100, 100, 100, 100] }],
-      tnorm: () => 0, intent: harmStep, dens: harmDens, seen: true, den: ['wait 1 minute', 'wait 30 minutes'] },
+      tnorm: () => 0, intent: harmStep, dens: harmDens, seen: true, den: ['wait 1 minute', 'wait 15 minutes'] },
+    // (Each actor's quarter hour: its toxin's course to its death (11 to 15 minutes, its rolls rigged) and the scene kept
+    //   in the daylight the bleeder is seen by.  Its half hour before one16d's was cut short by its death, the bug: an
+    //   actor's death of its toxin set the character fighting it, its wait cut; waited out whole, the bleeder's scene
+    //   came at night, the bandit two squares off unseen by the character's torch)
   ],
   extra(m, S, T, K, out) {
     const f = [];
@@ -1421,5 +1486,6 @@ module.exports = {
     parityTest(STEPS),
     parityTest(HARMS),
     parityTest(HARMTOX),
+    parityTest(BLOWS),
   ]
 };

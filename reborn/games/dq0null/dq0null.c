@@ -502,6 +502,15 @@ static void __fastcall__ grapple (struct req* r)
     put ("\n\n\n");
 }
 
+/* Creature a's round of a fight (its sheet's tiring, a level more), its courage tested the worse by it, its heart h:
+** 1 it breaks off (every creature in a blow, one16's) */
+static unsigned char __fastcall__ round_out (unsigned char a, signed char h)
+{
+    unsigned char k = aden[(a - 1) & 7], n = tired (k, 0);
+
+    return tired (k, 1) > n && !G_OK (flat (h - n - 1));
+}
+
 static void __fastcall__ attack (struct req* r)
 {
     struct rs_effect* e = (struct rs_effect*) RS_ATTACK_EFFECTS (*r);
@@ -528,14 +537,15 @@ static void __fastcall__ attack (struct req* r)
         RS_ATTACK_STRUCK (*r) = bare ? 2 : 0;               /* (A part of it struck the thing) */
         return;
     }
-    if ((a && d && !(mw & MS_STRAY)) || (a ? sheet[aden[(a - 1) & 7]] >= BTOUGH : wounds >= TOUGH)) {
-        RS_ATTACK_OUTCOME (*r) = 0xFF;                       /* (Creatures fighting each other: none, but a missile's stray at one
-                                                **   beside its mark, 2026-10-30; the attacker dead) */
+    if (a ? sheet[aden[(a - 1) & 7]] >= BTOUGH : wounds >= TOUGH) {
+        RS_ATTACK_OUTCOME (*r) = 0xFF;                       /* (The attacker dead.  Any two in a blow, creatures too:
+                                                **   one16's) */
         return;
     }
-    if (pc_out > HUB->now && (!a || (!d && !(f & RS_KILLER)))) {
-        RS_ATTACK_OUTCOME (*r) = 0xFF;                       /* (The character senseless: it can't strike, and a blow at it is
-                                                **   held, the minds' to say, but a killer's, as dq0harn's) */
+    if ((!a && pc_out > HUB->now) || (a && !(f & RS_KILLER) && ((mw & RS_DOWN_D) || (!d && pc_out > HUB->now)))) {
+        RS_ATTACK_OUTCOME (*r) = 0xFF;                       /* (The character senseless: it can't strike; and a blow at one
+                                                **   senseless (the world's RS_DOWN_D, a gas's) held, the minds' to
+                                                **   say, but a killer's or the character's, as dq0harn's) */
         return;
     }
     dw = d ? &sheet[aden[(d - 1) & 7]] : &wounds;
@@ -545,8 +555,8 @@ static void __fastcall__ attack (struct req* r)
         goto healths;
     }
     if (!(mw & MS_STRAY)) {
-        st += a ? -tired (aden[(a - 1) & 7], 0) : tired (aden[(d - 1) & 7], 0);    /* (A creature tired, the worse at
-                                                **   it: a step a level, attacking or defending) */
+        st += (d ? tired (aden[(d - 1) & 7], 0) : 0) - (a ? tired (aden[(a - 1) & 7], 0) : 0);    /* (A creature tired,
+                                                **   the worse at it: a step a level, attacking or defending) */
     }
     if (!(f & RS_PRONE_A)) {                    /* (The blow's die; its holder's shield, if it's free this round) */
         k = d ? ((d - 1) & 7) + 1 : 0;
@@ -599,12 +609,13 @@ static void __fastcall__ attack (struct req* r)
             RS_ATTACK_LEFT (*r) = FF_FLEES;
         }
     }
-    if (!(mw & MS_STRAY) && RS_ATTACK_OUTCOME (*r) != O_RISE && !(RS_ATTACK_LEFT (*r) & (FF_D_DEAD | FF_FLEES))) {
-        k = aden[((a ? a : d) - 1) & 7];        /* (The creature's round fought; a level more, its courage, the worse
-                                                **   by it: failed, it breaks off) */
-        n = tired (k, 0);
-        if (tired (k, 1) > n && !G_OK (flat (ht - n - 1))) {
-            RS_ATTACK_LEFT (*r) |= FF_FLEES;
+    if (!(mw & MS_STRAY) && RS_ATTACK_OUTCOME (*r) != O_RISE) {
+        if (!(RS_ATTACK_LEFT (*r) & (FF_D_DEAD | FF_FLEES)) && round_out (d ? d : a, ht)) {
+            RS_ATTACK_LEFT (*r) |= FF_FLEES;    /* (The creature's round fought (the defender's, else the attacker's);
+                                                **   a level more, its courage, the worse by it: failed, it breaks off) */
+        }
+        if (a && d && round_out (a, RS_HEART_A (r))) {
+            RS_ATTACK_WHOSE (*r) |= AW_FLEES;  /* (The attacker's too, both creatures: rs.h's AW_*) */
         }
     }
     put ("\n");

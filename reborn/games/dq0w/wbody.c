@@ -149,9 +149,53 @@ static void __fastcall__ told_den (unsigned char what, unsigned char loud)
 ** round's climb out; a trap ahead noticed, or known; stumbled in the dark and fallen): 1.  On it, its time spent, its
 ** hazards there (a trap set off; lamp oil, slipped in, the user's H15; rubble, water: part water's), 2; dead of them, 1 */
 unsigned char stc;                              /* (wbody.h's) */
-static unsigned char eng, help;
+static unsigned char help;
 static const unsigned char bit8[8] = { 1, 2, 4, 8, 16, 32, 64, 128 };
-static unsigned sx, sy;
+unsigned sx, sy;                                /* (zone.s's too) */
+
+/* ---- Engagement by mover (HOUSE.md's engagement zones, the book's Combat 6; one16b's, the one-path rewrite's step 8,
+** stage (b): every mover's square, not the character's alone).  An enemy of body bd's (side s: 0 the character, else an
+** actor's entry plus 1) has a zone, its square and the eight round it, not round a corner, if it's on its feet, aware and
+** not senseless nor asleep: the character, if bd's hostile or unfriendly to it (not hidden from it, not helpless); an
+** actor, bd's foe or one whose foe bd is (the minds' foe: its target, or a rival faction's met) */
+unsigned char zeng;                             /* (wbody.h's: an enemy come up beside, the engage test's) */
+
+/* Square zx, zy beside square x, y, not round a corner (a diagonal with solid squares on both sides: the character's
+** zone's rule, part engage's beside): 1 (zone.s's, the part's room) */
+#pragma bss-name (push, "SW_den_bodies_RODATA")
+unsigned zx, zy;                                /* (zone.s's too; in the part's image: no part called meanwhile) */
+#pragma bss-name (pop)
+unsigned char __fastcall__ zby (unsigned x, unsigned y);
+
+/* Body bd's step to sx, sy, by an enemy at zx, zy (side s): out of its zone, s | 0x80 (a disengage's square: at its walk,
+** told); come into it, zeng (the engage initiative test's, once its body's put back); else 0 (zone.s's) */
+unsigned char __fastcall__ zone_by (unsigned char s);
+void rouse (void);                              /* (zone.s's: body bd roused by intent dim, I_ROUSE; one16c's) */
+
+/* Body bd's step to sx, sy: the enemy whose zone it leaves, or 0 (zone_by's): the character, if it's hostile or unfriendly
+** to it (not hidden, not helpless, not lying down); its foe (the minds', its target or a rival met), on its feet, aware,
+** awake.  The hub's header in the window after */
+static unsigned char zones (void)
+{
+    const struct actor* q = &HUB->actor[(bd.foe - 1) & 7];
+    unsigned char o = 0;
+
+    if (noinit) {
+        return 0;
+    }
+    hub_map (0);
+    if (bd.attitude <= AT_UNFRIENDLY && bps == bd.sn && !help && !HUB->pc_hid && HUB->pc_pos != POS_PRONE) {
+        zx = bpx;
+        zy = bpy;
+        o = zone_by (0);
+    }
+    if (bd.foe && q->state == 1 && q->sn == bd.sn && q->pos != POS_PRONE && q->doing < DO_DOWN && q->doing != DO_ROAM) {
+        zx = q->x;
+        zy = q->y;
+        o |= zone_by (bd.foe);
+    }
+    return o;
+}
 
 /* On its square: den_hz's (oil), then rubble's and water's time (bfl's BF_WET, its step's bstep: part water's,
 ** every actor's): 1 dead of them */
@@ -169,6 +213,7 @@ static unsigned char den_wet (void)
 unsigned char __fastcall__ s_den_step (unsigned char d)
 {
     static unsigned char s, o, c;
+    unsigned char zo;                           /* (On the C stack: parts called as it's kept) */
     static unsigned char* p;
     static int z;
 
@@ -179,6 +224,8 @@ unsigned char __fastcall__ s_den_step (unsigned char d)
     }
     o = (unsigned char) apart (bd.x - bpx, bd.y - bpy);
     btime = bstep = bfl = 0;
+    zo = stc & ST_DASH ? 0 : zones ();          /* (Out of an enemy's zone, a disengage's square; into one, the engage
+                                                **   test's: every mover's, one16b's) */
     if (stc & ST_DASH) {                        /* (A dash's landing, from the character's square: its two squares at a
                                                 **   jog, a moment's; its hazards the step's, rubble's and water's too) */
         bstep = (btime = bd.step) >> 1;
@@ -198,8 +245,10 @@ unsigned char __fastcall__ s_den_step (unsigned char d)
                                                 **   be hurried unless they are cautious"): fleeing; coming at its foe
                                                 **   but a cautious one (a stalker, a shy kind, hurt, its heart against
                                                 **   it); an ally fallen behind, the house's) */
-        if (bd.doing == DO_FLEE || (bd.doing == DO_COMING && bd.attitude == AT_HOSTILE &&
-            !(bd.timid & 1) && !(bd.mood & (AM_STALKS | AM_HURT)) && bd.heart >= 0) || (bd.doing == DO_FOLLOW && o > 3)) {
+        if (!zo && (bd.doing == DO_FLEE || (bd.doing == DO_COMING && bd.attitude == AT_HOSTILE &&
+            !(bd.timid & 1) && !(bd.mood & (AM_STALKS | AM_HURT)) && bd.heart >= 0) || (bd.doing == DO_FOLLOW && o > 3))) {
+                                                /* (Not a disengage's square: that at its walk, the character's own,
+                                                **   HOUSE.md's disengaging, every actor's: one16b's) */
             s >>= 1;
             bfl |= BF_HURRY;
         }
@@ -212,14 +261,10 @@ unsigned char __fastcall__ s_den_step (unsigned char d)
                                                 **   crawling, three times: slice 4.1b's) */
     }
     if (den_hz (d) || ((bfl & (BF_DARK | BF_HURRY)) == (BF_DARK | BF_HURRY) && den_trap (DT_TRIP, d))) {
+        zeng = 0;                               /* (Not on: no zone come into) */
         return 1;                               /* (Hurried in the dark, a thing in its way stumbled over: part step's) */
     }
     bd.ready += btime;
-    if (!noinit && !help && bd.attitude <= AT_UNFRIENDLY && bd.sn == bps && o > 1 &&
-        apart (sx - bpx, sy - bpy) == 1) {
-        eng = bk + 1;                           /* (An enemy come up beside the character: it engages it, the engage
-                                                **   initiative test's, once its body's put back) */
-    }
     den_trod (d);
     bd.x = sx;
     bd.y = sy;
@@ -228,6 +273,9 @@ unsigned char __fastcall__ s_den_step (unsigned char d)
     }
     if (stc & ST_TELL) {
         told_den (DE_MOVED, 1);
+    } else if (zo && !(stc & ST_COARSE)) {
+        den_rare (zo);                         /* (Its disengage told, seen: "The bandit backs away from you.", the
+                                                **   character's own words the other way round; part zones's) */
     }
     return 2;
 }
@@ -236,11 +284,11 @@ unsigned char __fastcall__ s_den_step (unsigned char d)
 ** wfight.c's); the denizens rung after (they wait for them), unless all there was was their turn's end.  A body's long
 ** task (the hub's dtask) broken off by another intent of its mind's: nothing of it got, as the character's stopped
 ** (act.cut's); its end the world's, at its time (part den_limbs's den_tasks: the one-path plan's step 2, 2026-11-26) */
+struct msg dim;                                 /* (wbody.h's: den_intents' intent at hand, den_rare's too) */
+#define m dim
 void s_den_intents (void)
 {
-    static struct msg m;
-    static unsigned char t, was, d, any, hd;
-    static unsigned ox, oy;
+    static unsigned char t, was, d, any;
 
     for (any = 0, hub_map (0); (t = HUB->di_tail) != HUB->di_head; hub_map (0), HUB->di_tail = (t + 1) % DI_SIZE) {
         if (den_held ()) {
@@ -280,21 +328,8 @@ void s_den_intents (void)
         was = t_cut_k (m.kind);                 /* (Its long task broken off by another intent: nothing of it got; a
                                                 **   door's, wport.c's own.  Its doing; DO_DOWN, one posted before a
                                                 **   lock's work on its robbery's way began: let be, a wait) */
-        if (was == DO_DOWN && m.kind != I_ENTER && m.kind != I_LEAVE &&
-            (m.kind != I_ROB || I_ROB_ERRAND (m) != FE_ROBBED)) {   /* (Robbed as it lies: the character's robbery,
-                                                **   2026-11-23) */
-            if (bd.ready <= HUB->now) {
-                bd.ready = HUB->now + out_still (bk + 1);   /* (Its time out come: its shock rolls due by now
-                                                **   asked, as the character's are: senseless still, its next
-                                                **   roll's, 2026-11-21) */
-            }
-            if (bd.ready > HUB->now) {
-                m.kind = I_WAIT;                /* (Senseless till it comes round: it does nothing meanwhile, its
-                                                **   mind's intent posted before it fell, or a rouse, no matter; it
-                                                **   lies there, its doing kept, 2026-10-29) */
-                I_WAIT_TENTHS (m) = 0;
-                I_WAIT_DOING (m) = I_WAIT_FACE (m) = 0xFF;
-            }
+        if (was == DO_DOWN) {
+            den_rare (RA_DOWN);                      /* (Senseless till it comes round: part step's, part den_bodies's room) */
         }
         if (I_DEN_DOING (m) != 0xFF) {
             bd.doing = I_DEN_DOING (m);
@@ -302,8 +337,9 @@ void s_den_intents (void)
         if (I_DEN_FACE (m) != 0xFF) {
             bd.face = I_DEN_FACE (m);
         }
-        if (grip) {
-            grip_held (&m);                     /* (Held by the character: its try to break free, part fight_blows's) */
+        if (gany) {
+            grip_held (&m);                     /* (A hold: its own let go as it moves off; held, its try to break free:
+                                                **   part grapple's, any holder's, one16b's) */
         }
         switch (m.kind) {
         case I_ENTER:                           /* (A denizen come near the character: its body's from its record,
@@ -312,44 +348,14 @@ void s_den_intents (void)
             was = bd.doing;
             break;
         case I_LEAVE:
-            bd.state = 0;
-            daff[bk] = 0;
-            was = ~(1 << bk);
-            bleeds &= was;                      /* (Its bleeding, its toxin not asked for while it's away) */
-            poisoned &= was;
-            tox_dead &= was;
+            den_rare (RA_LEAVE);                /* (Gone: part zones's, part den_bodies's room) */
             was = bd.doing;
             break;
-        case I_GOTO:                            /* (A dash past the character: a dart of two squares at most, past it, a
-                                                **   moment's (its two at a jog), told there; its landing's hazards the
-                                                **   step's (one13's: none before): a trap there noticed or set off as its
-                                                **   foot comes down, oil, rubble, water; or one told where it stands, a
-                                                **   snore, a shout: not got up for, 2026-11-02) */
-            if (I_GOTO_X (m) != bd.x || I_GOTO_Y (m) != bd.y) {
-                hd = bearing ((int) (I_GOTO_X (m) - bd.x), (int) (I_GOTO_Y (m) - bd.y));
-                ox = bd.x;                      /* (The world judges the landing, not the mind (one-path.md 3.1's 7,
-                                                **   one13b's): the square past the character's, two from where it
-                                                **   stands, its way on through it; the one step's from the character's
-                                                **   square onto it, its legs, no one there, a square its body can step
-                                                **   on, its hazards) */
-                oy = bd.y;
-                bd.x = I_GOTO_X (m) - head_x[hd];
-                bd.y = I_GOTO_Y (m) - head_y[hd];
-                stc = ST_DASH;
-                d = bd.x == bpx && bd.y == bpy ? s_den_step (hd) : 0;
-                if (d < 2 && bd.state) {
-                    bd.x = ox;                  /* (Refused, a moment's; or a trap there noticed or known: back where
-                                                **   it was) */
-                    bd.y = oy;
-                    if (!d) {
-                        bd.ready += 10;
-                    }
-                }
-                if (d < 2) {
-                    break;
-                }
+        case I_GOTO:                            /* (A dash past the character, or a noise where it stands: part step's
+                                                **   den_dash, part den_bodies's room, one16b's) */
+            if (den_rare (RA_DASH)) {
+                told_den (I_GOTO_HEARD (m), I_GOTO_LOUD (m));
             }
-            told_den (I_GOTO_HEARD (m), I_GOTO_LOUD (m));
             break;
         case I_STEP:                            /* (A square, by the character's rules: refused, it waits a moment) */
             if (I_STEP_WHEN (m) > bd.ready) {
@@ -389,10 +395,11 @@ void s_den_intents (void)
         case I_WAIT:
             bd.ready += I_WAIT_TENTHS (m);
             break;
-        case I_ROUSE:
-            if (I_ROUSE_WHENEVER (m) || bd.ready > HUB->now + I_ROUSE_TENTHS (m)) {
-                bd.ready = HUB->now + I_ROUSE_TENTHS (m);
-            }
+        case I_ROUSE:                           /* (Roused: its ready no later than its rouse says.  Here, not part
+                                                **   zones's: a rouse is every working actor's, each bout of its work,
+                                                **   and part zones copied in for it put part den_bodies out: dq0mine's
+                                                **   six hours, 733 part copies more, one16c's) */
+            rouse ();                           /* (zone.s's, in this part: some 40 bytes, cc65's 110) */
             break;
         case I_ATTACK:                          /* (A round's blow, struck at its moment, its ready as it's taken (part
                                                 **   15's blow_t): not the clock's as the world gets to it, so a fight's
@@ -412,14 +419,15 @@ void s_den_intents (void)
         if (m.kind != I_WAIT || bd.doing != was) {
             ++HUB->den_seq;                     /* (Changed: the world looks again at what the character sees) */
         }
-        if (eng) {
-            d = eng;                            /* (dq0w.c's part engage_test: the character's blow first, if it's the
-                                                **   quicker) */
-            eng = 0;
-            engaged (d, 0);
+        if (zeng) {
+            d = zeng;                           /* (Part zones's: the engage initiative test, any pair's, the quicker's
+                                                **   blow first) */
+            zeng = 0;
+            engaged (d & 15, d >> 4);
         }
     }
     if (any) {
         hub_ring (T_DENIZENS);
     }
 }
+#undef m

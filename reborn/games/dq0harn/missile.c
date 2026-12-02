@@ -106,6 +106,9 @@ unsigned o_shot (void)
     mod = STEP_PCT * (signed char) RS_ATTACK_STEPS (*R);
     k = RS_ATTACK_MISSILE (*R);
     RS_ATTACK_WHOSE (*R) = RS_ATTACK_AF (*R) = 0;
+    if (!(f & (MS_STRAY >> 8))) {
+        on_side (&A);                           /* (Its own sheet in cr: two creatures, one16's) */
+    }
     if (!(f & (MS_STRAY >> 8)) && (A.c->state != HARN_CONSCIOUS || (!A.who && pc_out > tnow))) {
         RS_ATTACK_OUTCOME (*R) = 0xFF;                       /* (It can't; a stray's struck already, its shooter's own state
                                                 **   none of it: both creatures', the sheet the one struck's) */
@@ -165,6 +168,7 @@ unsigned o_shot (void)
     }
     mod += band_ml[band] + tsize[sz] - (z != HARN_MID ? 10 : 0);
     def = HARN_IGNORE;
+    on_side (&D);
     if (!(f & ((MS_UNAWARE | MS_STRAY) >> 8)) && D.c->state == HARN_CONSCIOUS && (D.who || pc_out <= tnow)) {
         dge = hv ? D.dodge / 2 : D.dodge;       /* (Its defences: Combat 15's) */
         if (D.who) {
@@ -205,6 +209,7 @@ unsigned o_shot (void)
                                                 **   a thing thrown gone already) */
         RS_ATTACK_OUTCOME (*R) = O_FUMBLE;
         RS_ATTACK_WHOSE (*R) = 1;
+        on_side (&A);
         if (w < mws + NMW && w->sk != HARN_DAG && w->sk != HARN_AXE && w->sk != HARN_SPR && harn_fumble_roll (A.c, 0)) {
             out = SHOT_DROP;
         }

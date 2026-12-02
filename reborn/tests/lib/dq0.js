@@ -278,18 +278,22 @@ const DQ0_REPEATS = [
     why: 'a dig\'s spells, each told as it ends (a long dig: hours of spells between one stir and the next, some the same)' },
   { goes: true, what: /^You (?:climb on|slip back a little|find no hold yet) \((?:\d+ feet|a foot) to go\)\.$/,
     why: 'a climb\'s rounds, each told as it ends (a long climb: many rounds to an answer, some the same)' },
-  { goes: true, what: /^(?:(The|A) .* |Something )(bites|claws|strikes|swings|lunges|thrusts|shoots|throws)\b.*\bat you\b|^You (strike|swing|thrust|punch|kick|lunge|shoot|throw)\b|^(?:Your|Its|Their) [a-z]+ strikes .* instead\b/,
-    why: 'a fight\'s rounds, each blow told as it falls (attack: the rounds till it ends, the same words some of them; in the dark "Something", unseen: dq0traces\' rats)' },
+  { goes: true, what: /^(?:Quicker, )?(?:(The|A|the|a) .* |[Ss]omething )(bites|claws|strikes|swings|lunges|thrusts|shoots|throws)\b.*\bat (?:you|the [a-z ]+|something)\b|^(?:You|Quicker, you) (strike|swing|thrust|punch|kick|lunge|shoot|throw)\b|^(?:Your|Its|Their) [a-z]+ strikes .* instead\b/,
+    why: 'a fight\'s rounds, each blow told as it falls, the quicker\'s first too (an engage test\'s, FW_FIRST: two foes coming up in one real-pace answer, dq0fightcmd one16\'s) (attack: the rounds till it ends, the same words some of them; in the dark "Something", unseen: dq0traces\' rats)' },
   { goes: true, what: /^(?:You get to your feet|You fall|Everything goes black again|You hear something fall|The [a-z ]+ (?:gets to (?:its|their) feet|scrambles to its feet|coils itself up again|rights itself|flutters up again|rises again|falls|goes down|is thrown down|is flipped onto its back|drops to the floor|sinks to the floor))\.$/,
     why: 'a fight\'s falls and risings, each fall told as it falls and each rise as it gets up (a long fight: a creature down twice, a stumble\'s, a leg\'s wound\'s, up each time; dq0missile\'s rat; every fall told since 2026-10-30; the character knocked senseless a third time in one answer, "again" again: blows.c\'s harm_told, dq0antidote\'s adders since 2026-11-09)' },
   { goes: true, what: /^The [a-z ]+ (?:struggles|scrabbles|writhes|flails its legs|flaps|wavers), but can't (?:get up|right itself|rise)\.$/,
     why: 'creatures down: each told once as it lies there (2026-11-02), so only two of a name in one answer, or one wounded between (dq0downonce holds it to that)' },
-  { goes: true, what: /^(?:You grapple with .+, but (?:it twists|they twist) free|You choke .+|(?:The [a-z ]+|Something) (?:struggles in your grip|resists your hold))\.$/,
-    why: 'a grapple fought on (HOUSE.md\'s grappling, 2026-11-09): each round\'s try told as it comes, a hold missed, a choke, a held one\'s struggle, the same words some of them' },
+  { goes: true, what: /^(?:You|The [a-z ]+|Something) (?:grapples? with .+, but (?:you twist|it twists|they twist) free|chokes? .+|struggles? in .+ grip|resists? .+ hold|seizes? .+ and holds? .+ fast|pins? .+ to the ground|breaks? free of .+ grip)\.$/,
+    why: 'a grapple fought on (HOUSE.md\'s grappling, 2026-11-09): each round\'s try told as it comes, a hold missed, a choke, a held one\'s struggle, the same words some of them; any holder\'s, any held one\'s (one16b\'s: the character\'s tries, a creature\'s that seizes)' },
   { goes: true, what: /^You turn to (?:something|the [a-z ]+)\.$/,
     why: 'a fight\'s turns to a foe, each told as it turns (fighting on: struck from another side again and again; in the dark "something": dq0scent\'s rats, their dice by who asks, 2026-10-30)' },
-  { goes: true, what: /^The [a-z ]+ closes with you\.$/,
+  { goes: true, what: /^The [a-z ]+ closes with (?:you|the [a-z ]+)\.$/,
     why: 'each denizen\'s attack begun, told as it closes with the character (the user\'s, 2026-11-17: its first words, "The bandit closes with you."): two of a name closing in one answer, the same words (dq0fightverbs\' charge, both rats), or one coming back to the fight' },
+  { goes: true, what: /^The [a-z ]+ (?:backs|breaks) away from (?:you|the [a-z ]+)\.$/,
+    why: 'each actor\'s disengage told as it steps out of an enemy\'s zone (one16b\'s: the character\'s own "You back away from ..." the other way round): a band breaking, several of a name in one answer, or one at bay stepping in and out' },
+  { goes: true, what: /^The [a-z ]+ fumbles for (?:its|their) [a-z ]+\.$/,
+    why: 'an engaged actor\'s grope failed, each round\'s told (one16b\'s: the character\'s own "You fumble for the sword."): a tired one fumbling round after round' },
   { goes: true, what: /^The [a-z ]+ takes aim at you\.$/,
     why: 'each shot at the character begun, told as the shooter takes aim (the user\'s, 2026-11-18: one path, the character\'s "You take aim at ..." the other way round): a shot a round, several in one wait' },
   { what: /^(?:You (?:look over|poke through|go through|feel over|feel through) the .+|You find nothing in the .+|Your hands find nothing in the .+|There's nothing (?:in|on) the .+|It's closed: you go over the outside of it|(?:It's|They're) made of .+|You stop short: just ahead is a trap, .+)\.$/,
@@ -1149,6 +1153,10 @@ function dq0Timer(m) {
         if (q) {
           if (q[2] === 'm') rev = q[1] === '7';
           if (q[2] === 'H' && /;1$/.test(q[1]) && q[1] !== '1;1' && /^\x1b\[K(\x1b\[\?25h)?> /.test(out.slice(i + q[0].length, i + q[0].length + 12)) &&
+            !(story.indexOf('> ' + (e.typed || c.line)) < 0 && out.slice(i + q[0].length, i + q[0].length + 40).replace(/^\x1b\[K(\x1b\[\?25h)?/, '').startsWith('> ' + (e.typed || c.line))) &&   // (Not the
+            //   typing row drawn again with the line itself on it, before its echo: its Enter come as the last letters of news
+            //   told before it were still going out, "...misses.> inventory", not the answer's prompt; one16c's, dq0fightcmd at 37
+            //   bytes: the news's tail taken for the answer, the echo past it, its first letter null)
             (c.want === '*' ? anyWords(story, e.typed || c.line, story.length) >= 0 : c.want.split('|').some(x => story.includes(x))) && prompt < 0) prompt = idx.length;
           i += q[0].length - 1;
           continue;

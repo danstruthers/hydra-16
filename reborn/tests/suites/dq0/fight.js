@@ -2096,7 +2096,7 @@ module.exports = {
         if (over !== 1 || dead !== 1) f.push('the end told ' + over + ' times, the death ' + dead + ': ' + a.slice(-400));
         const after = a.slice(a.indexOf('The game is over.'));
         if (/ at you\b/.test(after)) f.push('a blow told after the end: ' + after.slice(0, 300));
-        const blows = T.filter(t => t.game === 0).flatMap(t => [...t.events, ...t.dens]).filter(e => e.kind === 'E_FIGHT' && e.def === 0 && e.ff !== undefined).sort((x, y) => x.t - y.t);
+        const blows = T.filter(t => t.game === 0).flatMap(t => [...t.events, ...t.dens]).filter(e => e.kind === 'E_FIGHT' && e.def === 0 && e.ff !== undefined && !/^FO_/.test(e.out)).sort((x, y) => x.t - y.t);   // (Blows: not an attacker's own bleeding or binding, FO_*, its def 0 (one16b's: an orc bled white after the death, the dice shifted))
         const k = blows.findIndex(e => e.ff & FF_D_DEAD);
         if (k < 0) f.push('the scene not set: no fatal blow in ' + blows.length);
         else if (k < blows.length - 1) f.push('blows at the character after it was dead: ' + (blows.length - k - 1));
@@ -2112,7 +2112,7 @@ module.exports = {
         'dq0 -p t -s 3 -c /ram/c.hm -T -d /ram/g', 'defend none', 'wait', 'wait', 'wait', 'quit',
         'hmchar -q -s 14 -o /ram/d.hm', 'echo hour 128 >> /ram/s.sc', 'mkdir /ram/h',
         "echo 'faction | Diggers | khuzmin | 0-1 | 29 | - | 0 | h | -' > /ram/h/theme.txt", "echo 'faction | Tribe | arak | 0-1 | 17 | - | 0 | h | Diggers h' >> /ram/h/theme.txt",
-        "dq0 -p t -s 14 -c /ram/d.hm -T -d /ram/h -k 'club' -S /ram/s.sc", 'attack', 'wait', 'echo =END', 'echo $status'] })) },
+        "dq0 -p t -s 14 -R 3 -c /ram/d.hm -T -d /ram/h -k 'club' -S /ram/s.sc", 'attack', 'wait', 'echo =END', 'echo $status'] })) },
       start(m) {        // (Each line typed as the black-out's told, the character senseless)
         dq0OnWords(m, [{ g: 1, line: 'wait', n: 1, words: 'Everything goes black.', text: 'drop the torch\r' },
           { g: 2, line: 'wait', n: 1, words: 'Everything goes black.', text: 'kick the orc\r' }]);
@@ -2356,6 +2356,122 @@ module.exports = {
         for (const t of turns) { if (seen.has(t)) f.push('told twice in the follow\'s answer: ' + t); seen.add(t); }
         if (!turns.length) f.push('no turn in the follow\'s answer: the case not met: ' + a.slice(0, 300));
         this.notes = ['the follow\'s turns: ' + turns.join(' ')];
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      // (one16, 2026-12-01: the one-path rewrite's step 8, a target field for the minds and the referees open to actor against
+      // actor: the user's, 2026-11-17, "Allies fight beside the character and rival factions fight each other, by morale")
+      name: 'dq0factionfight', near: ['fight', 'denizens'], what: "Dingus Quest Zero's faction fight (one16's step 8: dq0d.c's part foes, a target an actor; wfight.c's s_strike between any two; the referees' actor against actor): a theme's brigands and vermin hostile to one another (seed 1), neither hostile to the character; a bandit and a giant rat set beside the character, beside each other, at the turns pace: they fight each other (E_FIGHT, each side an actor), the character a witness told each blow by the one row (\"The bandit strikes at the giant rat ...\", \"The giant rat bites at the bandit ...\"), no blow at the character; then the bandit made the character's ally beside it and the rat, well again, on its other side: the character attacks the rat, and its ally fights beside it, at the rat (E_FIGHT, the ally at the rat)",
+      init: 't_rc', cycles: 3000e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | Vermin h' > /ram/g/theme.txt",
+        "echo 'faction | Vermin | rat | 0-0 | 30 | - | 0 | w | -' >> /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g',
+        'look', 'wait', 'wait', 'look', 'attack the rat', 'wait', 'wait', 'look', 'quit', 'echo $status'] })) },
+      start(m) {        // (Each its actors put in place as the first look's typed: the others far off and quiet)
+        const put = (g, ally) => ({ g: 1, line: 'look', n: g, call: (h, L, K, at, named, sc) => {
+          const live = [...Array(L.nactors).keys()].filter(k => h[at(k) + L.aState] && h[at(k) + L.aName]);
+          const b = ally && m.ff && m.ff[1] && h[at(m.ff[1].b) + L.aState] ? m.ff[1].b : live.find(k => named(k) === 'bandit'),
+            r = ally && m.ff && m.ff[1] && h[at(m.ff[1].r) + L.aState] ? m.ff[1].r : live.find(k => named(k) === 'giant rat');
+          if (b === undefined || r === undefined) { m.ffWhy = (m.ffWhy || []).concat([live.map(named)]); return; }
+          dq0Alone(m, h, L, K, at, [b, r]);
+          const R = dq0Rec(m), x0 = h[L.pcX] | h[L.pcX + 1] << 8, y0 = h[L.pcY] | h[L.pcY + 1] << 8;
+          const spot = (k, dx, dy, att) => {
+            const o = at(k), q = R.at(h[o + L.aDen]), x = x0 + dx, y = y0 + dy;
+            h[o + L.aX] = x & 255; h[o + L.aX + 1] = x >> 8; h[o + L.aY] = y & 255; h[o + L.aY + 1] = y >> 8; h[o + L.aSn] = h[L.pcSn];
+            h[o + L.aState] = 1; h[o + L.aPos] = K.POS_STANDING; h[o + L.aDoing] = K.DO_WATCH;
+            h[o + L.aAttitude] = R.mem[q + R.ATTITUDE] = att;
+            R.mem[q + R.X] = x & 255; R.mem[q + R.X + 1] = x >> 8; R.mem[q + R.Y] = y & 255; R.mem[q + R.Y + 1] = y >> 8; R.mem[q + R.SN] = h[L.pcSn];
+            const now = h[L.now] | h[L.now + 1] << 8 | h[L.now + 2] << 16 | h[L.now + 3] << 24;
+            for (let i = 0; i < 4; i++) h[o + L.aReady + i] = (now >>> 0) >>> (8 * i) & 255;
+          };
+          const free = (dx, dy) => [-1, 0, 1].includes(dx) && [-1, 0, 1].includes(dy);
+          if (!ally) { h[at(b) + L.aHeart] = 5; h[at(b) + L.aMood] |= K.AM_STEADY || 8; }   // (The bandit's heart for it: steady, its morale whole)
+          spot(b, ally ? -1 : -1, 0, ally ? K.AT_ALLIED : K.AT_INDIFFERENT);   // (West of the character; the rat north-west of it,
+          spot(r, ally ? 0 : -1, -1, K.AT_INDIFFERENT);                       //   beside the bandit; or, the ally's, north of it)
+          if (ally) { sc.well(b); sc.well(r); }        // (Both well again after their fight: the ally's at the rat by its own rule)
+          m.ff = Object.assign(m.ff || {}, { [g]: { b, r } });
+          h[L.denSeq] = h[L.denSeq] + 1 & 255;
+        } });
+        dq0Scene(m, [put(1, false), put(2, true), { g: 1, line: 'attack the rat', n: 1, rig: [{ kind: 'ATTACK', actor: -1, faces: [99, 1] }] }]);   // (The
+                        //   character's blows missing: the fight long enough for its ally to join it)
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const T = dq0Turns(m), f = [], s = dq0Story(out);
+        if (!m.ff || !m.ff[1] || !m.ff[2]) return ['the scene not set: ' + JSON.stringify(m.ffWhy || null)];
+        const at2 = T.findIndex(t => t.line === 'attack the rat'), ev = g => T.filter((t, i) => g === 1 ? i < at2 : i >= at2).flatMap(t => dq0Ev(t, 'E_FIGHT', {}));
+        const g1 = ev(1), { b, r } = m.ff[1];
+        if (!g1.some(e => (e.who === b + 1 && e.def === r + 1) || (e.who === r + 1 && e.def === b + 1))) f.push('the bandit and the rat never fought each other: ' + JSON.stringify(g1.map(e => [e.who, e.def, e.out])));
+        if (g1.some(e => e.def === 0 && (e.who === b + 1 || e.who === r + 1))) f.push('a blow at the character in a fight between two others');
+        if (!/The bandit strikes at the giant rat|The giant rat bites at the bandit/.test(s)) f.push('their blows not told the character beside them by the one row');
+        const g2 = ev(2), a = m.ff[2];
+        if (!g2.some(e => e.who === a.b + 1 && e.def === a.r + 1)) f.push('the ally never fought the rat beside the character: ' + JSON.stringify(g2.map(e => [e.who, e.def, e.out])));
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0zones', initiative: true, near: ['fight', 'denizens'], what: "Dingus Quest Zero's engagement by mover, a fight heard and a creature's hold (one16b's step 8, stage (b): wbody.c's zones and zone.s, every mover's square; dq0w.c's s_engaged any pair's; wfight.c's den_close, the holds per holder; dq0d.c's aim_of, the user's 2026-12-01 rules): a theme's brigands and vermin hostile to one another (seed 1); game 1, a bandit (steady, its heart for it) and a giant rat put two squares apart before the character, at the turns pace with the engage test on: one comes up to the other, its attack begun told seen (E_DEN DE_FIGHTS, its foe the other: \"The bandit closes with the giant rat.\" or the rat's), and they fight; game 2, the same two put behind the character, out of its sight: the fight heard at its bout's start alone, by the hearing rule (\"You hear fighting ...\" once, never named); game 3, a lindworm (kinds.txt's arms crush) hostile beside the character: it seizes it (E_FIGHT O_HOLD, the lindworm at the character: \"The lindworm seizes you and holds you fast.\"), and the character's walk, held, its try to break free (E_FIGHT GM_BREAK's O_STRUGGLES or O_FREE, the character at the lindworm), not a step",
+      init: 't_rc', cycles: 4000e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | Vermin h' > /ram/g/theme.txt",
+        "echo 'faction | Vermin | rat | 0-0 | 30 | - | 0 | w | -' >> /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g',
+        'look', 'wait', 'wait', 'look', 'wait', 'wait', 'quit',
+        'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g', 'look', 'wait', 'wait', 'wait', 'quit',
+        'mkdir /ram/w', "echo 'faction | Worms | lindwrm | 0-0 | 30 | - | 0 | h | -' > /ram/w/theme.txt",
+        'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/w', 'look', 'wait', 'go south', 'go south', 'wait', 'quit', 'echo $status'] })) },
+      start(m) {
+        const spot = (h, L, K, at, k, dx, dy, att) => {
+          const R = dq0Rec(m), x0 = h[L.pcX] | h[L.pcX + 1] << 8, y0 = h[L.pcY] | h[L.pcY + 1] << 8, o = at(k), q = R.at(h[o + L.aDen]), x = x0 + dx, y = y0 + dy;
+          h[o + L.aX] = x & 255; h[o + L.aX + 1] = x >> 8; h[o + L.aY] = y & 255; h[o + L.aY + 1] = y >> 8; h[o + L.aSn] = h[L.pcSn];
+          h[o + L.aState] = 1; h[o + L.aPos] = K.POS_STANDING; h[o + L.aDoing] = K.DO_WATCH;
+          h[o + L.aAttitude] = R.mem[q + R.ATTITUDE] = att;
+          R.mem[q + R.X] = x & 255; R.mem[q + R.X + 1] = x >> 8; R.mem[q + R.Y] = y & 255; R.mem[q + R.Y + 1] = y >> 8; R.mem[q + R.SN] = h[L.pcSn];
+          const t = h[L.now] | h[L.now + 1] << 8 | h[L.now + 2] << 16 | h[L.now + 3] << 24;
+          for (let i = 0; i < 4; i++) h[o + L.aReady + i] = (t >>> 0) >>> (8 * i) & 255;
+        };
+        const pair = (g, dy) => ({ g, line: 'look', n: 1, call: (h, L, K, at, named) => {
+          const live = [...Array(L.nactors).keys()].filter(k => h[at(k) + L.aState] && h[at(k) + L.aName]);
+          const b = live.find(k => named(k) === 'bandit'), r = live.find(k => named(k) === 'giant rat');
+          if (b === undefined || r === undefined) { m.zWhy = (m.zWhy || []).concat([live.map(named)]); return; }
+          dq0Alone(m, h, L, K, at, [b, r]);
+          h[at(b) + L.aHeart] = 5; h[at(b) + L.aMood] |= K.AM_STEADY || 8;   // (Its heart for it: steady)
+          spot(h, L, K, at, b, -1, dy, K.AT_INDIFFERENT);                 // (Two squares apart, west and east of the line
+          spot(h, L, K, at, r, 1, dy, K.AT_INDIFFERENT);                  //   ahead of the character, or behind it)
+          m.zz = Object.assign(m.zz || {}, { [g]: { b, r } });
+          h[L.denSeq] = h[L.denSeq] + 1 & 255;
+        } });
+        const worm = { g: 3, line: 'look', n: 1, call: (h, L, K, at, named) => {
+          const live = [...Array(L.nactors).keys()].filter(k => h[at(k) + L.aState] && h[at(k) + L.aName]);
+          const w = live.find(k => named(k) === 'lindworm');
+          if (w === undefined) { m.zWhy = (m.zWhy || []).concat([live.map(named)]); return; }
+          dq0Alone(m, h, L, K, at, [w]);
+          spot(h, L, K, at, w, 0, -1, K.AT_HOSTILE);                        // (Ahead of it, beside it, hostile)
+          m.zz = Object.assign(m.zz || {}, { 3: { w } });
+          h[L.denSeq] = h[L.denSeq] + 1 & 255;
+        } };
+        dq0Scene(m, [pair(1, 2), pair(2, 3), worm]);   // (Seed 1's character faces south, ahead +y: game 1's two in its light, game 2's
+                        //   past it, in the dark there)
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const T = dq0Turns(m), f = [], s = dq0Story(out);
+        if (!m.zz || !m.zz[1] || !m.zz[2] || !m.zz[3]) return ['the scene not set: ' + JSON.stringify(m.zWhy || null)];
+        const G = g => T.filter(t => t.game === g - 1);   // (Its games 1, 2, 3: dq0Turns' from 0)
+        const { b, r } = m.zz[1], two = (e, p) => (e.who === p.b + 1 && e.def === p.r + 1) || (e.who === p.r + 1 && e.def === p.b + 1);
+        if (!G(1).flatMap(t => dq0Ev(t, 'E_FIGHT', {})).some(e => two(e, m.zz[1]))) f.push('game 1: the bandit and the rat never fought');
+        const closes = G(1).flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.de === 'DE_FIGHTS' && (e.who === b + 1 || e.who === r + 1));
+        if (!closes.some(e => e.foe === (e.who === b + 1 ? r + 1 : b + 1))) f.push('game 1: no attack between the two begun at the other (E_DEN DE_FIGHTS): ' + JSON.stringify(closes.map(e => [e.who, e.foe, e.seen])));
+        if (!/The (bandit|giant rat) closes with the (giant rat|bandit)\./.test(s)) f.push('game 1: the close-in between the two not told seen');
+        const g2 = m.zz[2], heard = (s.match(/You hear (?:a muffled )?fighting/g) || []).length;
+        if (!G(2).flatMap(t => dq0Ev(t, 'E_FIGHT', {})).some(e => two(e, g2))) f.push('game 2: the two behind it never fought');
+        else if (heard !== 1) f.push('game 2: the fight heard ' + heard + ' times, not once a bout');
+        const w = m.zz[3].w, fights3 = G(3).flatMap(t => dq0Ev(t, 'E_FIGHT', {}));
+        const held = fights3.filter(e => e.who === w + 1 && e.def === 0 && e.out === 'O_HOLD');
+        if (!held.length) f.push('game 3: the lindworm never seized the character (E_FIGHT O_HOLD): ' + JSON.stringify(fights3.map(e => [e.who, e.def, e.out])));
+        if (!/The lindworm seizes you and holds you fast\./.test(s)) f.push('game 3: its hold not told by the one row');
+        const tries = fights3.filter(e => e.who === 0 && e.def === w + 1 && (e.out === 'O_STRUGGLES' || e.out === 'O_FREE'));
+        if (held.length && !tries.length) f.push('game 3: held, no try of the character\'s to break free');
         return f;
       },
       sdcard: true

@@ -6110,22 +6110,27 @@ unsigned char s_in_hand (void)
     HUB->pc_shand = held_h[s - 1];
     return held_k[s - 1];                       /* (Its kind: engage's strike_of, a soft one none) */
 }
-#pragma code-name (pop)
-#pragma rodata-name (pop)
 
-/* What it fights back with, as the thing it'd strike with's kind says: a soft one's its fists (engage's: fight_swing's) */
-static unsigned char strike_of (void)
+/* What it fights back with, as the thing it'd strike with's kind says: a soft one's its fists (the house's swing, as
+** engage's fight_swing).  Part work_done's, with in_hand (one16d's): a fight begun by a hostile's blow asks it of main's
+** pc_blow as its blow is struck (fstrike), part engage not copied back after it (dq0fightcmd's "wait") */
+unsigned char s_strike_of (void)
 {
-    unsigned char s = in_hand (), n;
+    unsigned char s = s_in_hand (), n;
 
     if (!s) {
         return SK_BEST;
     }
     hub_map (KIND_BANK);
-    n = fight_swing (CATALOGUE + s);
+    n = HOUSE_SWING (CATALOGUE + s);
     hub_map (0);
     return n == IM_SOFT ? SK_BEST : SK_OF (s);
 }
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* What it fights back with (part work_done's s_strike_of, above: the kind's own, a soft one's its fists) */
+unsigned char strike_of (void);
 
 #define AIM_NONE        0xFF                    /* (A close-in's aim: no blow, walked up to) */
 /* A blow's close-in begun (I_CLOSE: walked up to its target, then struck; engaged already, refused, the user's) */
@@ -6486,38 +6491,57 @@ over:
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* ==== Part engage_test: the engage initiative test, and a grope's */
-#pragma code-name (push, "SW_engage_test_CODE")
-#pragma rodata-name (push, "SW_engage_test_RODATA")
+/* ==== Part engage_test: a grope's (the engage initiative test part zones's, one16b's: any pair's) */
+#pragma code-name (push, "SW_zones_CODE")
+#pragma rodata-name (push, "SW_zones_RODATA")
 
 /* ---- The engage initiative test (HOUSE.md's, the user's, 2026-10-20; the book's optional rule): as one engages
-** another (eng the one whose move did it, def the other: 0 the character, else an actor's entry plus 1, the actor
-** beside the character, on its feet), both test their quickness (the referee's RS_CONTEST, P_INITIATIVE each), and a
+** another (eng the one whose move did it, def the other: 0 the character, else an actor's entry plus 1; any pair, one16b's:
+** the two beside each other, each on its feet, awake and not senseless), both test their quickness (the referee's RS_CONTEST, P_INITIATIVE each), and a
 ** defender that does better gains a tactical advantage, an action more at once: it strikes first (a blow before the
 ** engager's, told so: FW_FIRST), or an actor that would rather, one not hostile, disengages (a square back out of
 ** reach, wbody.c's: told, TE_AWAY; cornered, it strikes).  The character's blow first stops its long task, as a blow
 ** at it does.  Its callers': a walk come into an enemy's zone, a close-in come beside its target (step_on's), an enemy
-** come up beside the character (wbody.c's: def 0); none under dq0 -I (the tests'), nor while the character climbs.
-** The walk's (eng 0) def is zone_step's: an enemy plus 1 (| TE_STILL, engaged with it already: none), 0xFF the
-** close-in's target.  1 if the defender struck first, 2 if it backed away, 0 neither */
+** come up beside another, an actor or the character (wbody.c's zones: def 0 the character); none under dq0 -I (the
+** tests'), nor while the character climbs, nor with it hidden.  The walk's (eng 0) def is zone_step's: an enemy plus 1
+** (| TE_STILL, engaged with it already: none), 0xFF the close-in's target.  1 if the defender struck first, 2 if it backed
+** away, 0 neither */
 unsigned char __fastcall__ s_engaged (unsigned char eng, unsigned char def)
 {
     struct req* r;
     struct actor* a;
-    unsigned char k, f, z;
+    unsigned char f, z, i, s;
+    unsigned x[2], y[2];
+    unsigned char sn[2];
 
     if (def == 0xFF) {
         def = act.foe;
     }
-    if (def & TE_STILL) {
+    if ((def & TE_STILL) || noinit) {
         return 0;
     }
-    k = ((eng ? eng : def) - 1) & 7;
-    hub_map (0);
-    a = &HUB->actor[k];
-    if (noinit || HUB->pc_hid || (move.on && move.how == A_CLIMBING) || !a->state || a->sn != HUB->pc_stratum ||
-        a->pos == POS_PRONE || (unsigned char) (a->doing - DO_DOWN) < 2 || (unsigned) (a->x - HUB->pc_x + 1) > 2 ||
-        (unsigned) (a->y - HUB->pc_y + 1) > 2) {
+    for (i = 0; i < 2; ++i) {                   /* (Each side where it is, able to: the character not hidden nor
+                                                **   climbing; an actor on its feet, awake, not senseless) */
+        s = i ? def : eng;
+        hub_map (0);
+        if (!s) {
+            if (HUB->pc_hid || (move.on && move.how == A_CLIMBING)) {
+                return 0;
+            }
+            x[i] = HUB->pc_x;
+            y[i] = HUB->pc_y;
+            sn[i] = HUB->pc_stratum;
+        } else {
+            a = &HUB->actor[(s - 1) & 7];
+            if (!a->state || a->pos == POS_PRONE || (unsigned char) (a->doing - DO_DOWN) < 2) {
+                return 0;
+            }
+            x[i] = a->x;
+            y[i] = a->y;
+            sn[i] = a->sn;
+        }
+    }
+    if (sn[0] != sn[1] || (unsigned) (x[0] - x[1] + 1) > 2 || (unsigned) (y[0] - y[1] + 1) > 2) {
         return 0;
     }
     r = &HUB->slot[SLOT_WORLD];
@@ -6534,13 +6558,16 @@ unsigned char __fastcall__ s_engaged (unsigned char eng, unsigned char def)
         return 0;                               /* (The engager as quick, or quicker: as it was) */
     }
     if (def) {
-        if ((f = den_first (k, HUB->actor[k].attitude > AT_HOSTILE)) == 2) {
-            act.foe = 0;                           /* (Backed away: a close-in on it given up, the player's to say
+        f = den_first ((def - 1) & 7, eng);     /* (Its blow first at the engager, or it backs away: part zones's) */
+        if (!eng) {
+            if (f == 2) {
+                act.foe = 0;                    /* (Backed away: a close-in on it given up, the player's to say
                                                 **   what next) */
-            evb = def;
-            event (E_TASK, 0, E_TASK_ENGAGED_W1 (TE_AWAY, LT_NONE));
+                evb = def;
+                event (E_TASK, 0, E_TASK_ENGAGED_W1 (TE_AWAY, LT_NONE));
+            }
+            pc_hit = 0;                         /* (Its walk stopped already: a blow at it first no stop more) */
         }
-        pc_hit = 0;                             /* (Its walk stopped already: a blow at it first no stop more) */
         return f;
     }
     f = HUB->pc_foe;                            /* (The character's blow first, at the middle: one it had posted
@@ -6556,6 +6583,11 @@ unsigned char __fastcall__ s_engaged (unsigned char eng, unsigned char def)
     act.fight |= 1;                                 /* (And fought on, a hostile one: part engage's) */
     return 1;
 }
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+#pragma code-name (push, "SW_engage_test_CODE")
+#pragma rodata-name (push, "SW_engage_test_RODATA")
 
 /* ---- A grope (HOUSE.md's, the user's, 2026-10-20; the book's: a thing handled in a fight): a thing of kind k taken
 ** up, drawn or put away while the character's engaged (part engage's zone) is a test of its hands (the referee's
@@ -6893,10 +6925,9 @@ static void __fastcall__ intent (struct msg* m)
                                                 **   referee's: part time_believed's) */
     }
     free_at = HUB->now;
-#define MOVES   (1UL << I_GO | 1UL << I_CLIMB | 1UL << I_GOTO | 1UL << I_STEP | 1UL << I_TAKE | 1UL << I_CLOSE | \
-                 1UL << I_DISENGAGE | 1UL << I_TRAVEL)
-    if ((MOVES >> m->kind & 1) && grip) {
-        grip_off (1);                           /* (Moving off: the hold let go, told; HOUSE.md's grappling) */
+    if (gany) {
+        grip_moved (m);                         /* (Moving off: the hold let go, told; held, its try to break free:
+                                                **   HOUSE.md's grappling, part grapple's) */
     }
     if ((MOVES >> m->kind & 1) && (HUB->pc_pos || (HUB->pcsum.cond & C_MOVE) || pmode) && legs (L_GO)) {
         return;                                 /* (Prone, its legs not whole: up first, or crawling; or no move:
@@ -8025,8 +8056,10 @@ void __fastcall__ t_cut (unsigned char k)
 {
     hub_map (0);
     if (k) {
-        HUB->dtask[k - 1].verb = 0;             /* (Actor k's (its entry plus 1) long task broken off: a blow at it, a
-                                                **   wound; the hub's header in the window after) */
+        k = (k - 1) << 2;                       /* (Actor k's (its entry plus 1) long task broken off: a blow at it, a
+                                                **   wound; the hub's header in the window after.  Its dtask's verb,
+                                                **   DTASK4's, by a byte's index: the main RAM's room, one16d's) */
+        ((unsigned char*) HUB->dtask)[k] = 0;
     } else {
         pc_hit = 1;                             /* (The character's, hard: its long task's stop, as it's free) */
     }

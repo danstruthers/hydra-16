@@ -100,8 +100,13 @@ void s_equip_now (void)
 
 /* The limbs' news (E_BEAT's w, WB_* and more; b whose, 0 the character, else the actor's entry plus 1), in the
 ** denizens' ring (a fight's: after its blows' words) */
+static void __fastcall__ not_up (unsigned char att);
 void __fastcall__ s_limb_news (unsigned w, unsigned char b)
 {
+    if (w == LN_NOT_UP) {
+        not_up (b);                             /* (A failed try to get up: strike's, below) */
+        return;
+    }
     hub_map (0);
     lm.kind = E_BEAT;
     lm.who = 0;
@@ -109,6 +114,29 @@ void __fastcall__ s_limb_news (unsigned w, unsigned char b)
     lm.w1 = w;
     lm.t = HUB->now;
     hub_devent (&lm);
+}
+
+/* A prone attacker tried to get up for its blow and is still down (the referee's O_RISE, RS_ATTACK_DOWN: wfight.c's
+** strike; att the attacker, 0 the character, else body bd's entry plus 1, or another actor's): its round spent, told.
+** The character with no leg to stand on: no blow to come, a prone one's round its getting up; its fight over, its round
+** out, the player's to say what next: a crawl, a throw (2026-11-04).  A creature's told once as it lies there: the
+** round's spent every time, its words not (2026-11-02).  Part limbs's, limb_news's LN_NOT_UP (strike's, part
+** fight_blows's, till one16d's: its room) */
+static void __fastcall__ not_up (unsigned char att)
+{
+    unsigned char me = bk + 1;
+
+    if (!att && (HUB->pcsum.limbs & (LB_LEG_L | LB_LEG_R)) == (LB_LEG_L | LB_LEG_R)) {
+        s_limb_news (WB_NOT_UP | 0x100, 0);
+        act.cut = 1;
+        return;
+    }
+    if (me != att || !(bd.move & BM_NOT_UP)) {
+        s_limb_news (WB_NOT_UP, att);
+    }
+    if (me == att) {
+        bd.move |= BM_NOT_UP;
+    }
 }
 
 /* What the character holds in hands h (rs.h's DH_*: the referee's X_DROP's) let go of, fumbled: each on the floor where
@@ -853,7 +881,7 @@ unsigned char __fastcall__ s_den_draws (unsigned char want)
     static struct item* p;
     static unsigned char k, w;
     unsigned b;
-    unsigned char r;
+    unsigned char r, g;
 
     w = want;
     if ((bd.arm && (bd.dropped & DR_OWN)) || !kit_next (0)) {    /* (Its own let fall: it takes that up again, its turn: RS_REARM) */
@@ -922,6 +950,17 @@ take:
     p = item_at (b);                            /* (The part's own data its image's again, den_free's part come and
                                                 **   gone: b and r the C stack's) */
     k = p->kind;
+    if (dfight && !w) {                         /* (Engaged: drawn a grope, the book's, every actor's (HOUSE.md's grope, the
+                                                **   character's s_fumble_try; one16b's): failed, its round wasted, nothing
+                                                **   drawn.  Its kind the C stack's: a part called) */
+        g = k;
+        if (!G_OK (act_test (bk + 1, P_GROPE, 0))) {
+            limb_news (WB_FUMBLES | (unsigned) g << 8, bk + 1);
+            return 1;
+        }
+        p = item_at (b);
+        k = g;
+    }
     if (p->where == IW_ITEM) {
         filed (b, 1);
     } else {
@@ -942,6 +981,7 @@ take:
 void s_den_took (void)
 {
     unsigned char k = bd.arm, own = bd.dropped >> 8 & DR_OWN >> 8;
+
 
     if (own) {
         if (!den_free (bd.dropped & ~DR_OWN, 0)) {

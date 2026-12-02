@@ -580,7 +580,11 @@ course, first aid and healing (Wounds over time); courage in a fight (Morale).
   flee from.": the same words and no run whether a foe it can't see is near or none is, nothing given away; the words the
   house's, the rule the user's, 2026-11-03).  "pass" a round given up, defending (engaged, a round of the fight's tiring: fighting on's).  A walk as it's engaged goes as a disengage does: its first
   square stopping it if it's still in the zone, then on.  As it fights, either takes the fight over, its round out
-  first.  Prone, it gets up first, the move a round the later (the book's: Hands and limbs, below).  No foe's free blow (the book has none).  (dq0w.c's part
+  first.  Prone, it gets up first, the move a round the later (the book's: Hands and limbs, below).  No foe's free blow (the book has none).
+  Every actor the same (one16b's, 2026-12-01): its step out of an enemy's zone is its disengage's square, at its walk
+  (not hurried), told seen by the character's own words the other way round ("The bandit backs away from you.", fleeing
+  "breaks away from"); its half-move more its next steps, its mind's.  A weapon drawn or taken up by an actor engaged is a
+  grope as the character's ("The bandit fumbles for their sword.": its round wasted).  (dq0w.c's part
   26.)
 - **The fatigue rates** (the user's, 2026-10-21: running more than strenuous work, sprinting more again; the book's,
   Combat 6 and Skills 6): Moving and tiring, above.
@@ -668,7 +672,15 @@ course, first aid and healing (Wounds over time); courage in a fight (Morale).
   the holder's Unarmed (pinned, four steps the worse, and a blow too is a try): "The giant rat struggles in your
   grip." or "...breaks free of your grip."  Held but not pinned, it strikes as it would, four steps the worse.
 - **Let go as either falls senseless or dies,** or the held one's gone or apart (it can't walk away; the character
-  can).  A hold isn't kept in a saved game.  The denizens don't grapple the character, yet.
+  can).  A hold isn't kept in a saved game.
+- **Any body holds and is held by the same rules** (one16b's, 2026-12-01: the one-path rewrite's step 8, WORLD-MODEL.md's
+  Ac6): a creature grapples by its nature (the user's: kinds that seize, the bestiary's constrictors and grapplers (its
+  arms crush), folk fighting unarmed (their own things, none a weapon, none let fall in reach) try a hold instead of a
+  blow; the rest never): a hold first, then a pin, then a choke, as its hold stands (the world's GM_SEIZE).  Held, the
+  character's walk, a step, a climb, a door, a thing taken (anything but a wait, a look, a turn, a noise or a blow) is its
+  try to break free, its round, as a held denizen's is; pinned, a blow too.  Every hold one per holder, let go as either
+  falls senseless or dies, or moves off: "The lindworm seizes you and holds you fast.", "You break free of the lindworm's
+  grip.", "The bandit lets go of you.".  A creature down gets up first, a hold's round its rise, as a blow's.
 - **The null ruleset's,** simply: a flat test at the steps for every move (the held one's, pinned, four steps the
   worse); a throw and a pin lay it down unhurt; the third round of a choke leaves it senseless a minute.
 
@@ -1216,7 +1228,11 @@ climb's test to hold on).
   engaged.  A blow's close-in ends in its target's zone, beside it, and the blow is struck; engaged by another first,
   no blow, and the player says what next (a hostile one fought: Fights' fighting on).  Engaged already, a blow at
   one out of reach isn't closed with (the user's).  The denizens move by the same rule: one coming at the character
-  stops in its zone.  Not used: the book's
+  stops in its zone; and every mover's square has zones (one16b's, 2026-12-01): an actor's step into the zone of an enemy
+  of its (the character, if it's hostile or unfriendly to it; another actor, its foe or one whose foe it is: the minds'
+  target, or a rival faction's met) is the engage initiative test between the two, any pair; its attack begun at another
+  actor told seen as the character's ("The bandit closes with the giant rat."), heard at a bout's start alone ("You hear
+  fighting ahead.", the user's, 2026-12-01).  Not used: the book's
   long-reach weapons' two squares (not built) and its reaction zones (the game's 30 feet stands for
   them: a hostile seen that near stops a long task).  As built: a close-in's target
   struck at the character as it comes beside it is no stop (it's the fight it went for: the character's blow follows);
