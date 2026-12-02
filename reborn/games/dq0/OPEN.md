@@ -217,7 +217,7 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   the three layouts (86% at most: RT1); a bleeder's death in the world's own asks of the bodies' time
   (the air's, the drowning's) told as every death is (bled (): den_died; dq0harmtox's bleeder); dq0askheld at 91 bytes
   (its scene's poke of the event ring raced the UI; a scene's SO_EVENT now, posted by the world's hub_event).
-  **Step 8, fighting between any pair: done** (one16, one16b and one16c, built/2026-12-01-one16.md; one16b's its section 11, one16c's 12). strike (att,
+  **Step 8, fighting between any pair: done** (one16, one16b, one16c and one16d, built/2026-12-01-one16.md; one16b's its section 11, one16c's 12, one16d's 13). strike (att,
   def) written once (wfight.c's s_strike, part fight_blows; its telling and the entries part blow_go's): each side read by
   side_of, its outcome put by side_fx, the character, body bd or another actor alike, no HUB->pc_pos; a denizen's blow at
   any foe beside it. Both referees open to actor against actor (fight.c's on_side: each creature's sheet in cr in turn,
@@ -241,20 +241,25 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   asked). dq0zones. one16c's (section 12): a robber's takings it has no room for hung in its belt (dq0denkey's key in
   nothing); a rouse back in part den_bodies (dq0mine's game past its cycles: part zones copied in for every rouse);
   dq0Timer's Enter in the tail of news (dq0fightcmd at 37 bytes); one16b's test changes reviewed, all corrections; a
-  miner with its pick strikes, not seizes. **Not met, to win back first** (one16c's 12.7, 12.11): dq0fightcmd's "wait"
-  92% at 37 bytes, lag 23,000 (the character's fight-on blow struck in the line's window, three part copies); the
-  three layouts' turns-pace games apart in dq0zones' third game (a line typed during a hold) and dq0highkinds' bandit
-  game (a heard murmur's place in a fight).
-  Left: an actor's reach broken off part way by a blow (an actor's handling one lump of time, not a long task: the
-  slot's); a parity cell of a robber's picking broken off by a blow (built in the world; the parity runner can't place
-  a blow inside the character's long task: it wants a scene at a long task's first words, for every actor alike); an
-  actor's own bleeding, toxin or binding (wfight.c's s_fight_told, def 0) still cuts the character's long task and sets
-  it fighting the bleeder, wherever it is (dq0harmtox's turns are built on it); a beast robber's second thing on it in
+  miner with its pick strikes, not seizes. one16d's (section 13): an actor's own bleeding, toxin or binding no blow at
+  the character (told's t_cut and fighting on a blow's alone; an unseen one's told nothing, S1); the harn referee's
+  toxin course from its taking (afflict.c: the minutes passed first, then what it's exposed to now); the character's
+  blow struck and told by main's pc_blow, part fight_blows then part blow_go, neither the other's (two part copies, not
+  three: dq0fightcmd's 92%); dq0pickstruck (a picking broken off by a blow, a robber's and the character's alike: the
+  parity cell as a plain test, the runner placing no blow inside a long task).
+  Left: the turns pace's prompt and a fight-on begun under it (dq0zones' third game apart in the layouts: a hostile's
+  seize in the turn the character came free, E_READY posted, the fight begun idle on the world's next pass, the UI's
+  words of it after its prompt; a line typed at the prompt taken before the fight's first round or after it as the
+  timing falls; not posting E_READY first breaks the lines typed there that take the fight over, dq0engage,
+  dq0antidote, dq0locktask: one order the UI and the world agree on is wanted, the engineer's, Ti4); dq0highkinds' bandit
+  game's heard murmur told as built, not in the filler layouts (not traced: the hearing's weighing reads the hub's
+  pc_mask, the senses' background, as the UI weighs the event, not as of the event); an actor's reach broken off part way
+  by a blow (an actor's handling one lump of time, not a long task: the slot's); a beast robber's second thing on it in
   nothing (invknown.txt's loose: no belt); the turns pace's order of the world's own turn and a UI intent that comes
-  while the UI is behind on events (dq0stopwords' stop a slice late at 73cf5eaa at 37 bytes, gone at the head: the
-  phase); "bent on taking one alive" none (no mind takes captives); an engaged actor's half-move more its mind's next
-  steps, not the disengage's own; the engage test between two actors only as one steps (not as one stands up beside
-  another); both knocked senseless in one blow (the referee's one w2); missiles at an actor by an actor (step 9's).
+  while the UI is behind on events (dq0stopwords' stop at 73cf5eaa, gone since: the phase); "bent on taking one alive"
+  none (no mind takes captives); an engaged actor's half-move more its mind's next steps, not the disengage's own; the
+  engage test between two actors only as one steps (not as one stands up beside another); both knocked senseless in one
+  blow (the referee's one w2); missiles at an actor by an actor (step 9's).
   **Next: step 9, robbery, filch, throw, shoot** (one-path.md 4.2): the contests to the
   world; one throw (any mark); one shot (den_shot at any actor: the referee's missile path is on_side's already). Guard:
   dq0pcrob, dq0robheld, dq0robbed, dq0robcoins, dq0robrest, dq0throws, dq0denthrow, dq0allythrow, dq0hardthrow,
