@@ -204,14 +204,12 @@ _ui_state:
             txa
             rts
 
-; unsigned char sc_due (void): dq0w.c's SC_DUE (its comment there): a test's scene's world part due now, 1; at the turns
-; pace one no line waits for only between the denizens' turns (den_done the world's den_go).  In the main RAM, in
-; assembly: its room (lock3's).  The hub's header put in the window
-            .export     _sc_due
-            .import     _den_done
-_sc_due:
-            jsr         _hub0
-            ldx         #0
+; void sc_put (void): dq0w.c's (its comment there, at SC_PUT): a test's scene's world part put in (part scene's scene)
+; if it's due now: at the turns pace one no line waits for only between the denizens' turns (den_done the world's
+; den_go).  In the main RAM, in assembly: its room (lock3's).  The hub's header in the window (its callers', as the C was)
+            .export     _sc_put
+            .import     _den_done, _scene
+_sc_put:
             lda         HUB_WINDOW + HUBO_SCENE
             cmp         HUB_WINDOW + HUBO_SCENEW
             beq         @no                     ; (None posted)
@@ -224,10 +222,8 @@ _sc_due:
             cmp         HUB_WINDOW + HUBO_DENGO
             bne         @no                     ; (The minds' turn going on: after it)
 @yes:
-            lda         #1
-            rts
+            jmp         _scene
 @no:
-            txa
             rts
 
 ; void kit_give (void): a denizen's things given way to a line in hand as they're drawn (part outdraw's, outfit's, den_limbs's),

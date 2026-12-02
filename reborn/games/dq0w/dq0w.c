@@ -7544,8 +7544,7 @@ void __fastcall__ s_intent_more (struct msg* m)
 ** it in theirs (dq0d.c's held): its moment the turn's end it came in, not where the words fell among the minds'
 ** decisions (dq0highkinds' mattock let fall: a turn of the bandits broken off undecided at one lag, decided at
 ** another, the murmur heard or not; lock3's) */
-unsigned char sc_due (void);                    /* (SC_DUE: jobs.s's, in assembly, the main RAM's room) */
-#define SC_DUE          sc_due ()
+void sc_put (void);                             /* (SC_PUT: jobs.s's, in assembly, the main RAM's room) */
 static void den_run (void);                    /* (The denizens' intents carried out: below) */
 static unsigned char __fastcall__ tasks_due (void);   /* (An actor's long task come to its end: below) */
 
@@ -7558,14 +7557,12 @@ static void turn (void)
     hub_ring (T_DENIZENS);
     for (t0 = hy_ticks (); !late && BEHIND && (unsigned) (hy_ticks () - t0) < TURN_WAIT; ) {
         hub_sleep (1);                          /* (Waited for here, a tick at a time at most) */
-        if (SC_DUE) {
-            scene ();                           /* (A test's scene posted meanwhile, its part done here as at the main
+        sc_put ();                              /* (A test's scene posted meanwhile, its part done here as at the main
                                                 **   loop's top (no intent's body in hand), so the minds, held for it
                                                 **   till it's in place, can put theirs and take their turn: thirty
                                                 **   seconds waited, the minds late through a whole rest after, till
                                                 **   fix2, 2026-11-24: dq0sleepsenses's bandit come too late to ask.
-                                                **   At the turns pace a line's alone: SC_DUE's) */
-        }
+                                                **   At the turns pace a line's alone: SC_PUT's) */
         if (DEN_INTENTS ()) {
             den_run ();                         /* (Their intents carried out as they come: on its way, the wait
                                                 **   begun again, so a long turn that's going isn't left late, only a
@@ -8356,10 +8353,8 @@ int main (int argc, char* argv[])
     while (hub_map (0), !HUB->quit) {         /* (The hub at $8000 again, each time round) */
         while (hy_sem_try (HUB->sem[T_WORLD]) == 0) {
         }
-        if (SC_DUE) {
-            scene ();                           /* (A test's scene, its part done here, no intent's body in hand:
-                                                **   part scene's, wscene.c) */
-        }
+        sc_put ();                              /* (A test's scene, its part done here, no intent's body in hand, if
+                                                **   it's due: SC_PUT's; part scene's, wscene.c) */
         if (!HUB->tpr && ui_behind () == 1) {
             continue;                           /* (The turns pace: the UI behind on the events, its pass not run) */
         }
