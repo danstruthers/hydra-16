@@ -2112,13 +2112,14 @@ unsigned char __fastcall__ s_foes (unsigned char k)
 /* Actor k's (the copy a, its kind K) way to come at a foe beside it (the user's, 2026-12-01: "A creature grapples by its
 ** nature: kinds that seize (the bestiary's constrictors and grapplers, folk fighting unarmed or bent on taking one alive)
 ** try a hold instead of a blow; the rest never grapple"): one that crushes (kinds.txt's arms crush), and folk with no
-** weapon (its things its own, known, none in hand nor at its belt: AG_ARMED; none let fall in its reach to take up first;
+** weapon (its things its own, known, none in hand nor at its belt: AG_ARMED; nor a pick, a mattock or a spade, its
+** strikers as the referee has them, a miner's pick swung, not let go for a hold: AG_PICK, AG_SPADE, one16c's; none let fall in its reach to take up first;
 ** with none of their own, dq0 -K's, the bestiary's arms its), seize it (AIM_GRAPPLE GM_SEIZE: the world's a hold,
 ** a pin, a choke, as its hold stands); the rest a blow at its middle */
 unsigned char __fastcall__ s_aim_of (unsigned char k)
 {
     hub_map (0);
-    return (K.arms & AR_CRUSH) || (HUB->folk[k] && !(HUB->gear & GE_OLD) && (HUB->agear[k] & (AG_KNOWN | AG_ARMED)) == AG_KNOWN &&
+    return (K.arms & AR_CRUSH) || (HUB->folk[k] && !(HUB->gear & GE_OLD) && (HUB->agear[k] & (AG_KNOWN | AG_ARMED | AG_PICK | AG_SPADE)) == AG_KNOWN &&
         !HUB->actor[k].arm) ?
         AIM_GRAPPLE | GM_SEIZE : Z_MID;
 }
