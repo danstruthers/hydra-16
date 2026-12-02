@@ -167,14 +167,6 @@ unsigned char __fastcall__ o_aff_time (struct req* r)
         remedy (RS_TIME_DRINK (*r) & 3);
         RS_TIME_DRINK (*r) = 0;
     }
-    if (k && k < NAK) {                         /* (Exposed: a poison taken at once, a disease caught or not) */
-        k = aff_of[k];
-        if (venoms[k].how & V_SICK) {
-            expose (k, d ? d - 1 : 0);
-        } else {
-            take (k, venoms[k].hr + 2 - (d > 2 ? 2 : d), 0, 0);
-        }
-    }
     if (q || f || air_lv || air_co) {
         o = air_of (q, f, m);                   /* (The air: rshouse.h's; its breath's levels its air_lv) */
         aff_breath = air_lv;
@@ -183,7 +175,17 @@ unsigned char __fastcall__ o_aff_time (struct req* r)
         }
         o &= 6;
     }
-    o |= aff_course (m, RS_TIME_ABOUT (*r));
+    o |= aff_course (m, RS_TIME_ABOUT (*r));   /* (The m minutes passed first: what it's exposed to is now, at their
+                                                **   end, its course from now on, not over the minutes before it was
+                                                **   taken (the null ruleset's way): one16d's) */
+    if (k && k < NAK && pc.state != HARN_DEAD) {   /* (Exposed: a poison taken at once, a disease caught or not) */
+        k = aff_of[k];
+        if (venoms[k].how & V_SICK) {
+            expose (k, d ? d - 1 : 0);
+        } else {
+            take (k, venoms[k].hr + 2 - (d > 2 ? 2 : d), 0, 0);
+        }
+    }
     levels ();
     return o | (strlen (news) != n ? 2 : 0);
 }
@@ -234,10 +236,11 @@ unsigned char __fastcall__ o_aff_den (unsigned char n, unsigned char b, unsigned
         pv.left = t.left;
         pd.hr = aff_breath = 0;
         afffl = t.kind >> 4;
-        if ((o = TB_AFF (b)) != 0 && !(venoms[o = aff_of[o]].how & V_SICK)) {
+        aff_course (m, TB_ABOUT (b));          /* (The m minutes passed first, then what it's exposed to now, as the
+                                                **   character's: one16d's) */
+        if ((o = TB_AFF (b)) != 0 && !(venoms[o = aff_of[o]].how & V_SICK) && pc.state != HARN_DEAD) {
             take (o, venoms[o].hr + 2 - (TB_DOSE (b) > 2 ? 2 : TB_DOSE (b)), 0, 0);
         }
-        aff_course (m, TB_ABOUT (b));
         levels ();
         t.hr = pv.hr;
         t.loc = pv.loc;

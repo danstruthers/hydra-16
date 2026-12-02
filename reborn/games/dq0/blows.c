@@ -192,7 +192,8 @@ unsigned __fastcall__ o_fight_said (const struct msg* m)
     if (*s) {
         if (b ? b & 0x80 : !o_fight_seen (s, f->which & FW_STRAY ? 0 : pc ? E_FIGHT_DEF (*m) : m->who)) {
             strcpy (s, "?");                    /* (Not seen: something; a blow begun, as its first words had it) */
-            untarget |= !pc && !E_FIGHT_DEF (*m) && !(f->which & FW_STRAY);  /* (Struck at by it: the character
+            untarget |= !pc && !E_FIGHT_DEF (*m) && !(f->which & FW_STRAY) && out < FO_POISONED;  /* (Struck at by it
+                                                **   (a blow, not an FO_*: one16d's): the character
                                                 **   turns, its target let go) */
         }
     }

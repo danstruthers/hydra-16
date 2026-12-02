@@ -1436,7 +1436,11 @@ const HARMTOX = Object.assign({}, HARMS, {
   what: "a toxin's course (afflict.c's aff_den: the character's course for every body, one15b's): seed 1's start, each body stepping onto a hidden dart trap that poisons (struck, the poison taken, its course rigged to its worst: dead of it, told as a death); the same tests and harms asked, the same effect; and a bleeder dead in the air's ask of the bodies' time, told as a death to the character before it (one15c's)",
   acts: [
     { row: 'step', variant: 'toxin', cmd: 'step west', st: { far: 1 }, rig: [...RIG('P_NOTICE_SIGHT', 'fail'), ...RIG('P_DODGE_HAZARD', 'fail'), { kind: 'TIME', faces: [100, 100, 100, 100] }],
-      tnorm: () => 0, intent: harmStep, dens: harmDens, seen: true, den: ['wait 1 minute', 'wait 30 minutes'] },
+      tnorm: () => 0, intent: harmStep, dens: harmDens, seen: true, den: ['wait 1 minute', 'wait 15 minutes'] },
+    // (Each actor's quarter hour: its toxin's course to its death (11 to 15 minutes, its rolls rigged) and the scene kept
+    //   in the daylight the bleeder is seen by.  Its half hour before one16d's was cut short by its death, the bug: an
+    //   actor's death of its toxin set the character fighting it, its wait cut; waited out whole, the bleeder's scene
+    //   came at night, the bandit two squares off unseen by the character's torch)
   ],
   extra(m, S, T, K, out) {
     const f = [];

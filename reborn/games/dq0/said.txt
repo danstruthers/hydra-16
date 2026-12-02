@@ -671,8 +671,8 @@ own FIGHT gone bled bound stray hurt begun drowned poisoned
             "{aflees?| {afolk?It flees.|They flee.}}"
 
 FIGHT.gone              "{@D} is out of reach."
-FIGHT.bled              "{@A} collapses, bled white."
-FIGHT.bound             "{@A} binds {its} bleeding wound."
+FIGHT.bled              "{au?{@A} collapses, bled white.|}"
+FIGHT.bound             "{au?{@A} binds {its} bleeding wound.|}"
 FIGHT.rise              "{@A} {@rises}."
 FIGHT.stray             "{actor?Your |{afolk?Its |Their }}{thrown?shot|{instr}} strikes {@d} instead{@st2}.{@after}"
 FIGHT.hold              "{@A} {actor?seize|seizes} {@d} and {actor?hold|holds} {obj?you|{dfolk?it|them}} fast.{@after}"

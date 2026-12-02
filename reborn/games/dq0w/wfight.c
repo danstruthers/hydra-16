@@ -410,14 +410,20 @@ unsigned char __fastcall__ s_strike (unsigned char att, unsigned char def, unsig
 ** actors: one16's); its words the ring's, fring; the ring on */
 static void __fastcall__ told (unsigned char att, unsigned char def, unsigned char out, unsigned char f, unsigned char af)
 {
-    t_cut (def);                                /* (A blow at an actor stops its long task, hard, as the character's: the
+    hub_map (0);
+    if (out < FO_POISONED) {                    /* (A blow.  Not an FO_* (s_fight_told's: an actor's own bleeding, toxin or
+                                                **   binding, its def 0 none): nobody struck, no long task cut, nobody set
+                                                **   fighting, the character's no more than any actor's (P2; S1, it may not
+                                                **   even sense it): one16d's) */
+        t_cut (def);                            /* (A blow at an actor stops its long task, hard, as the character's: the
                                                 **   one-path plan's step 2, 2026-11-26; the hub's header in the window) */
-    if (!def) {
-        if (HUB->pc_pos != POS_PRONE || (HUB->pcsum.limbs & (LB_LEG_L | LB_LEG_R)) != (LB_LEG_L | LB_LEG_R)) {
-            act.fight |= 1;                         /* (A hostile one fought, fighting on's, as the character's free; but not
-                                                **   one down with no leg to stand on: no blow to come, its word said) */
+        if (!def) {
+            if (HUB->pc_pos != POS_PRONE || (HUB->pcsum.limbs & (LB_LEG_L | LB_LEG_R)) != (LB_LEG_L | LB_LEG_R)) {
+                act.fight |= 1;                     /* (A hostile one fought, fighting on's, as the character's free; but
+                                                **   not one down with no leg to stand on: no blow to come, its word said) */
+            }
+            flast = att;
         }
-        flast = att;
     }
     bev.kind = E_FIGHT;
     bev.who = att;
