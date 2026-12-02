@@ -111,6 +111,29 @@ void __fastcall__ s_limb_news (unsigned w, unsigned char b)
     hub_devent (&lm);
 }
 
+/* A prone attacker tried to get up for its blow and is still down (the referee's O_RISE, RS_ATTACK_DOWN: wfight.c's
+** strike; att the attacker, 0 the character, else body bd's entry plus 1, or another actor's): its round spent, told.
+** The character with no leg to stand on: no blow to come, a prone one's round its getting up; its fight over, its round
+** out, the player's to say what next: a crawl, a throw (2026-11-04).  A creature's told once as it lies there: the
+** round's spent every time, its words not (2026-11-02).  Part limbs's (strike's, part fight_blows's, till one16d's: its
+** room) */
+void __fastcall__ s_not_up (unsigned char att)
+{
+    unsigned char me = bk + 1;
+
+    if (!att && (HUB->pcsum.limbs & (LB_LEG_L | LB_LEG_R)) == (LB_LEG_L | LB_LEG_R)) {
+        s_limb_news (WB_NOT_UP | 0x100, 0);
+        act.cut = 1;
+        return;
+    }
+    if (me != att || !(bd.move & BM_NOT_UP)) {
+        s_limb_news (WB_NOT_UP, att);
+    }
+    if (me == att) {
+        bd.move |= BM_NOT_UP;
+    }
+}
+
 /* What the character holds in hands h (rs.h's DH_*: the referee's X_DROP's) let go of, fumbled: each on the floor where
 ** the book's die puts it (Skills 21: a d10, 1-6 the square that way, north, northeast, southeast, south, southwest,
 ** northwest, if it can lie there; 7-10 its own), told (E_BEAT's WB_DROP, its kind; in the denizens' ring, ring 1, after

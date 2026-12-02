@@ -6110,22 +6110,27 @@ unsigned char s_in_hand (void)
     HUB->pc_shand = held_h[s - 1];
     return held_k[s - 1];                       /* (Its kind: engage's strike_of, a soft one none) */
 }
-#pragma code-name (pop)
-#pragma rodata-name (pop)
 
-/* What it fights back with, as the thing it'd strike with's kind says: a soft one's its fists (engage's: fight_swing's) */
-static unsigned char strike_of (void)
+/* What it fights back with, as the thing it'd strike with's kind says: a soft one's its fists (the house's swing, as
+** engage's fight_swing).  Part work_done's, with in_hand (one16d's): a fight begun by a hostile's blow asks it of main's
+** pc_blow as its blow is struck (fstrike), part engage not copied back after it (dq0fightcmd's "wait") */
+unsigned char s_strike_of (void)
 {
-    unsigned char s = in_hand (), n;
+    unsigned char s = s_in_hand (), n;
 
     if (!s) {
         return SK_BEST;
     }
     hub_map (KIND_BANK);
-    n = fight_swing (CATALOGUE + s);
+    n = HOUSE_SWING (CATALOGUE + s);
     hub_map (0);
     return n == IM_SOFT ? SK_BEST : SK_OF (s);
 }
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* What it fights back with (part work_done's s_strike_of, above: the kind's own, a soft one's its fists) */
+unsigned char strike_of (void);
 
 #define AIM_NONE        0xFF                    /* (A close-in's aim: no blow, walked up to) */
 /* A blow's close-in begun (I_CLOSE: walked up to its target, then struck; engaged already, refused, the user's) */
@@ -8051,8 +8056,10 @@ void __fastcall__ t_cut (unsigned char k)
 {
     hub_map (0);
     if (k) {
-        HUB->dtask[k - 1].verb = 0;             /* (Actor k's (its entry plus 1) long task broken off: a blow at it, a
-                                                **   wound; the hub's header in the window after) */
+        k = (k - 1) << 2;                       /* (Actor k's (its entry plus 1) long task broken off: a blow at it, a
+                                                **   wound; the hub's header in the window after.  Its dtask's verb,
+                                                **   DTASK4's, by a byte's index: the main RAM's room, one16d's) */
+        ((unsigned char*) HUB->dtask)[k] = 0;
     } else {
         pc_hit = 1;                             /* (The character's, hard: its long task's stop, as it's free) */
     }

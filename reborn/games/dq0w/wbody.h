@@ -113,8 +113,8 @@ void __fastcall__ t_cut (unsigned char k);     /* (dq0w.c's: actor k's (its entr
 unsigned char __fastcall__ t_cut_k (unsigned char kind);  /* (dq0w.c's: body bd's long task broken off by an intent of
                                                 **   kind kind, not a door's) */
 void den_tasks (void);                          /* (Part den_limbs: wlimbs.c) The actors' long tasks come to their end done */
-void pc_blow (void);                            /* (Part fight_blows) The character's blow at the actor it's posted (the hub's
-                                                **   pc_foe) */
+void pc_blow (void);                            /* (wfight.c's, the main RAM's: parts fight_blows, blow_go, one16d's) The
+                                                **   character's blow at the actor it's posted (the hub's pc_foe) */
 void __fastcall__ den_blow (unsigned char def, unsigned char z);  /* (Part blow_go) Body bd's blow at def (I_ATTACK's: the
                                                 **   character, or any actor, one16's) */
 void __fastcall__ den_close (unsigned char def, unsigned char z);  /* (Part grapple: wfight.c) Body bd's attack begun at def,
