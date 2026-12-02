@@ -1845,6 +1845,102 @@ module.exports = {
       sdcard: true
     },
     {
+      // (A picking broken off by a blow, every picker's: one16d, 2026-12-01, OPEN.md's step 3 item, the parity cell one16b and
+      //   one16c left (the parity runner places no blow inside a long task): a plain test of the two, each broken off alike)
+      name: 'dq0pickstruck', meaning: true, near: ['denizens', 'fight'], what: "Dingus Quest Zero's lock-picking broken off by a blow, every picker's alike (the one-path rewrite's step 8, one16d's: WORLD-MODEL.md's Ti2, long tasks one system, broken off by the world; P2, strike (att, def) for every pair, told's t_cut every defender's): at seed 1 (dq0parlid's bandits, case and lockpicks); game 1, dq0robpicktask's robber setting to picking the senseless character's case's lock (E_DEN DE_PICKING, the referee's P_PICKLOCK as it begins) and, a round into it, another bandit's blow at it (I_ATTACK at the robber: E_FIGHT; every blow rigged to fail, missed or blocked); game 2 (a fresh life and dungeon of the same seed), dq0pcroblock's character robbing a senseless bandit, setting to picking its case's lock (\"You set to picking\", P_PICKLOCK as it begins) and, at those words, another bandit's blow at it: in each the picking broken off as the blow falls (its end's P_PICKLOCK never asked, two minutes on: P_PICKLOCK asked once a picking begun), the case still locked",
+      init: 't_rc', cycles: 4000e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'echo hour 128 >> /ram/s.sc', 'cp /ram/s.sc /ram/s2.sc', 'cp /ram/c.hm /ram/c2.hm',
+        "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k case,lockpicks -S /ram/s.sc',
+        'drop the case', 'put the pennies in the case', 'close the case', 'take the case', 'wait', 'wait', 'wait 2 minutes', 'i', 'quit', 'mkdir /ram/h',
+        "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/h/theme.txt", 'dq0 -p t -s 1 -c /ram/c2.hm -T -d /ram/h -k case,lockpicks -S /ram/s2.sc',
+        'drop the case', 'put the pennies in the case', 'close the case', 'wait', 'rob the bandit', 'wait 2 minutes', 'i', 'quit', 'echo $status'] })) },
+      start(m) {
+        const IS_CLOSED = 1, IS_LOCKED = 2, IS_LOCK = 4, per = L => Math.floor(0x2000 / L.itemSize);
+        const items = (L, fn) => { for (let i = 1; i < L.nitems; i++) { const b = m.dq0.bank(L.item0 + Math.floor(i / per(L))), o = (i % per(L)) * L.itemSize; if (b && fn(i, b, o)) return i; } return 0; };
+        const bandits = (h, L, at, named) => [...Array(L.nactors).keys()].filter(j => h[at(j) + L.aState] && h[at(j) + L.aName] && named(j) === 'bandit');
+        const did = (h, L, at, k) => h[at(k) + L.aDid] | h[at(k) + L.aDid + 1] << 8;
+        // (The striker: a bandit other than the picker's (the robber, or the one robbed), put beside the character on the square
+        //   between its front and its right, so beside both, standing, indifferent; its blow at foe posted, ready now, rigged)
+        const striker = (g, foe) => (h, L, K, at, named, sc) => {
+          const bs = bandits(h, L, at, named), k = bs.find(j => j !== m.psPicker[g]);
+          if (k === undefined) { m.psWhy = (m.psWhy || []).concat([[g, bs]]); return; }
+          const R = dq0Rec(m), o = R.at(h[at(k) + L.aDen]), d = (h[L.pcFace] + 1) & 7;
+          const x = (h[L.pcX] | h[L.pcX + 1] << 8) + [0, 1, 1, 1, 0, -1, -1, -1][d], y = (h[L.pcY] | h[L.pcY + 1] << 8) + [-1, -1, 0, 1, 1, 1, 0, -1][d];
+          h[at(k) + L.aX] = x & 255; h[at(k) + L.aX + 1] = x >> 8; h[at(k) + L.aY] = y & 255; h[at(k) + L.aY + 1] = y >> 8; h[at(k) + L.aSn] = h[L.pcSn];
+          R.mem[o + R.X] = x & 255; R.mem[o + R.X + 1] = x >> 8; R.mem[o + R.Y] = y & 255; R.mem[o + R.Y + 1] = y >> 8; R.mem[o + R.SN] = h[L.pcSn];
+          h[at(k) + L.aState] = 1; h[at(k) + L.aPos] = K.POS_STANDING; h[at(k) + L.aDoing] = K.DO_WAIT;
+          h[at(k) + L.aAttitude] = R.mem[o + R.ATTITUDE] = K.AT_INDIFFERENT;
+          for (let i = 0; i < 4; i++) h[at(k) + L.aReady + i] = h[L.now + i];
+          h[L.denSeq] = h[L.denSeq] + 1 & 255;
+          dq0Intent(h, L, K.I_ATTACK, k, { a: foe(), b: K.Z_MID });
+          sc.rig([{ kind: 'ATTACK', faces: [99, 99] }]);   // (Every blow from here a marginal failure, missed or blocked: a blow at
+                                                //   the picker, not its wound, breaks it off; nobody felled)
+          m.psStriker[g] = k;
+        };
+        m.psPicker = {}; m.psStriker = {}; m.psShut = {};
+        dq0Scene(m, [
+          // (Game 1: dq0robpicktask's robber; a round into its picking, the striker's blow at it)
+          { g: 1, line: 'wait', n: 1, name: 'bandit', beside: 'face', engage: true },
+          { g: 1, line: 'wait', n: 1, call: () => dq0PcShock(m, 6000), rig: [{ kind: 'TEST', a: 'P_PICKLOCK', grade: 'pass' }] },
+          { g: 1, line: 'wait', n: 1, call: (h, L, K, at, named) => {   // (The character's lockpicks the robber's own)
+            const k = m.psPicker[1] = bandits(h, L, at, named)[0];
+            if (k === undefined) return;
+            const dd = did(h, L, at, k);
+            m.psPicks = items(L, (i, b, q) => b[q + L.iKind] === K.KI_LOCKPICKS && b[q + L.iWhere] === K.IW_ACTOR && (b[q + L.iWhere] = K.IW_DEN, b[q + L.iOwner] = dd & 255, b[q + L.iHide] = dd >> 8, true));
+          } },
+          { g: 1, line: 'wait', n: 2, call: striker(1, () => m.psPicker[1] + 1) },
+          // (Game 2: dq0pcroblock's bandit robbed, its case locked; the striker's blow at the character as it sets to picking)
+          { g: 2, line: 'wait', n: 1, name: 'bandit', beside: 'face', senseless: 6000, rig: [{ kind: 'TEST', a: 'P_PICKLOCK', grade: 'pass' }] },
+          { g: 2, line: 'wait', n: 1, call: (h, L, K, at, named) => {
+            const k = m.psPicker[2] = bandits(h, L, at, named)[0];
+            if (k === undefined) return;
+            const dd = did(h, L, at, k);
+            m.psBox = items(L, (i, b, q) => b[q + L.iKind] === K.KI_CASE && (b[q + L.iWhere] = K.IW_DEN, b[q + L.iOwner] = dd & 255, b[q + L.iHide] = dd >> 8, b[q + L.iFlags] &= ~6, b[q + L.iShut] = IS_CLOSED | IS_LOCK | IS_LOCKED, true));
+          } }]);
+        dq0OnWords(m, [{ g: 2, line: 'rob the bandit', n: 1, words: 'You set to picking', call: () => dq0SceneNow(m, striker(2, () => 0), null, 'dq0pickstruck\'s striker', true) }]);
+        const a = m.acia, read = a.read;
+        let typed = '', g = 0;
+        a.read = (r, t) => {
+          if (r === 0 && a.rdrf) {
+            const c = a.rx;
+            if (c === 13) {
+              if (/^dq0 /.test(typed)) ++g;
+              if (g === 1 && typed === 'take the case' && m.dq0 && m.dq0.bank(0)) dq0SceneNow(m, (h, L, K) => {   // (The case's lock: dq0robpicktask's)
+                m.psCase = items(L, (i, b, q) => b[q + L.iKind] === K.KI_CASE && (b[q + L.iShut] = IS_CLOSED | IS_LOCK | IS_LOCKED, true));
+              }, null, 'the case\'s lock', true);
+              if (typed === 'i' && m.dq0 && m.dq0.bank(0)) {   // (Each game's case as its 'i' is typed: its lock)
+                const { L } = m.dq0.layout(), n = g === 1 ? m.psCase : m.psBox;
+                if (n) { const b = m.dq0.bank(L.item0 + Math.floor(n / per(L))), q = (n % per(L)) * L.itemSize; m.psShut[g] = b[q + L.iShut]; }
+              }
+              typed = '';
+            } else if (c >= 32 && c < 127) typed += String.fromCharCode(c);
+          }
+          return read(r, t);
+        };
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const T = dq0Turns(m), f = [], s = dq0Prose(out), A = dq0Acts(), { K } = m.dq0.layout();
+        if (m.psPicker[1] === undefined || m.psPicker[2] === undefined || m.psStriker[1] === undefined || m.psStriker[2] === undefined) return ['the scene not set: ' + JSON.stringify([m.psPicker, m.psStriker, m.psWhy || null])];
+        if (!m.psPicks || !m.psCase || !m.psBox) return ['the things not set: ' + JSON.stringify([m.psPicks, m.psCase, m.psBox])];
+        for (const g of [1, 2]) {
+          const G = T.filter(t => t.game === g - 1), who = g === 1 ? m.psPicker[1] + 1 : 0, sk = m.psStriker[g] + 1, nm = g === 1 ? 'the robber' : 'the character';
+          const tests = G.flatMap(t => t.replies.filter(q => q.kind === K.RS_TEST && q.a === A.lidpick.p && q.actor === who));
+          const begun = g === 1 ? G.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.a === A.lidpick.de && e.who === who) : [];
+          if (g === 1 ? !begun.length : !/You set to picking/.test(s)) { f.push('game ' + g + ': ' + nm + ' never set to picking the case\'s lock'); continue; }
+          const blow = G.flatMap(t => t.dens).find(e => e.kind === 'E_FIGHT' && e.who === sk && e.def === who);
+          if (!blow) { f.push('game ' + g + ': no blow of the striker\'s at ' + nm + ' (E_FIGHT): ' + JSON.stringify(G.flatMap(t => dq0Ev(t, 'E_FIGHT', {})).map(e => [e.who, e.def, e.out]))); continue; }
+          const again = begun.filter(e => e.t > blow.t).length;   // (A picking begun anew after it: its own test as it begins)
+          if (tests.length !== 1 + again) f.push('game ' + g + ': ' + nm + '\'s picking not broken off by the blow: its P_PICKLOCK asked ' + tests.length + ' times, for ' + (1 + again) + ' begun (its end\'s asked)');
+          if (m.psShut[g] === undefined || !(m.psShut[g] & 2)) f.push('game ' + g + ': the case unlocked, its picking not broken off: its shut ' + JSON.stringify(m.psShut[g]));
+          if (g === 1 && G.some(t => dq0Ev(t, 'E_TASK', { te: 'TE_ROBBED' }).length)) f.push('game 1: the character robbed, the robber\'s picking not broken off');
+        }
+        if (f.length) f.push(s.slice(s.indexOf('> take the case'), s.indexOf('> take the case') + 1500), s.slice(s.indexOf('> rob the bandit'), s.indexOf('> rob the bandit') + 1500));
+        return f;
+      },
+      sdcard: true
+    },
+    {
       name: 'dq0denpace', outfit: true, meaning: true, near: ['denizens'], what: "Dingus Quest Zero's denizens' paces (the user's, 2026-11-03: \"walk unless hurried, and closing in to attack should be hurried unless they are cautious\": HOUSE.md's their paces), by the time between an actor's steps (its E_DEN DE_MOVEDs: the world's wbody.c, every actor's): a hand-written theme's hostile bandits (seed 1), a kind whose walk is 20 tenths a square: coming at the character, at its jog, 10; a theme's hostile giant rats (seed 3), a shy kind whose walk is 12, cautious: coming on at its walk, no quicker, for all it's hostile; both referees",
       init: 't_rc', cycles: 2500e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'mkdir /ram/h', 'echo hour 128 >> /ram/s.sc',
