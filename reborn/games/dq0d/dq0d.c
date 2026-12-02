@@ -3504,8 +3504,11 @@ extern unsigned char sw_busy;                   /* (<> 0: a request waits on the
 static unsigned char held (void)
 {
     hub_map (0);
-    return HUB->scene != HUB->scene_d || gw_held (&gmind, 0);   /* (A test's scene to put in place: its pass broken off,
-                                                **   round to it at the top: part scene's) */
+    return (HUB->scene != HUB->scene_d && (HUB->tpr || (HUB->scene & SCENE_LINE) || HUB->scene_w == HUB->scene)) ||
+        gw_held (&gmind, 0);                    /* (A test's scene to put in place: its pass broken off, round to it at
+                                                **   the top: part scene's.  At the turns pace one no line waits for only
+                                                **   once the world's put its part, between the turns, dq0w.c's SC_DUE:
+                                                **   not a turn broken off undecided where its words fell, lock3's) */
 }
 
 /* ---- The denizens away from the character (out, but not actors): moved coarsely, a while at a time, each to a

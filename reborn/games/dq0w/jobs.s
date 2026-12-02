@@ -204,6 +204,28 @@ _ui_state:
             txa
             rts
 
+; void sc_put (void): dq0w.c's (its comment there, at SC_PUT): a test's scene's world part put in (part scene's scene)
+; if it's due now: at the turns pace one no line waits for only between the denizens' turns (den_done the world's
+; den_go).  In the main RAM, in assembly: its room (lock3's).  The hub's header in the window (its callers', as the C was)
+            .export     _sc_put
+            .import     _den_done, _scene
+_sc_put:
+            lda         HUB_WINDOW + HUBO_SCENE
+            cmp         HUB_WINDOW + HUBO_SCENEW
+            beq         @no                     ; (None posted)
+            bit         #SCENE_LINE
+            bne         @yes                    ; (A line's: at once, as ever)
+            lda         HUB_WINDOW + HUBO_TPR
+            ora         HUB_WINDOW + HUBO_TPR + 1
+            bne         @yes                    ; (A real pace: at once, as ever)
+            lda         _den_done
+            cmp         HUB_WINDOW + HUBO_DENGO
+            bne         @no                     ; (The minds' turn going on: after it)
+@yes:
+            jmp         _scene
+@no:
+            rts
+
 ; void kit_give (void): a denizen's things given way to a line in hand as they're drawn (part outdraw's, outfit's, den_limbs's),
 ; in part kit_run's call (s_kit_run's kit_s): back out of it at once, its 0 (the stacks as it found them, the parts' calls
 ; as s_kit_run found them; the intent left in the ring, the minds rung, as s_kit_run would after it), the parts the draw went

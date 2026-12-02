@@ -247,13 +247,18 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   blow struck and told by main's pc_blow, part fight_blows then part blow_go, neither the other's (two part copies, not
   three: dq0fightcmd's 92%); dq0pickstruck (a picking broken off by a blow, a robber's and the character's alike: the
   parity cell as a plain test, the runner placing no blow inside a long task).
-  Left: the turns pace's prompt and a fight-on begun under it (dq0zones' third game apart in the layouts: a hostile's
-  seize in the turn the character came free, E_READY posted, the fight begun idle on the world's next pass, the UI's
-  words of it after its prompt; a line typed at the prompt taken before the fight's first round or after it as the
-  timing falls; not posting E_READY first breaks the lines typed there that take the fight over, dq0engage,
-  dq0antidote, dq0locktask: one order the UI and the world agree on is wanted, the engineer's, Ti4); dq0highkinds' bandit
-  game's heard murmur told as built, not in the filler layouts (not traced: the hearing's weighing reads the hub's
-  pc_mask, the senses' background, as the UI weighs the event, not as of the event); an actor's reach broken off part way
+  lock3's (built/2026-12-02-lock3.md), the two turns-pace races step 8 left, both ended: dq0zones' third game (a fight
+  over by the hold's rule, broken free, in the turn a hostile seized the character again: fought on at once at the turns
+  pace, its E_READY after it, not begun idle under the prompt; a fight a command took over, act.fight 2, as before, its
+  held line taken at its E_READY: dq0engage, dq0antidote, dq0locktask); dq0highkinds' murmur (not the hearing's weighing:
+  a test's scene posted at the UI's words, dq0SceneNow, landing inside the minds' turn and breaking it off undecided at
+  one lag, not at another; at the turns pace a scene no line waits for is now put in between the denizens' turns,
+  jobs.s's sc_due and dq0d.c's held). The three layouts' turns-pace games equal at lag 0 and at a second lag each,
+  dq0stopsweep apart.
+  Left: the UI's hearing weighs a denizen's sound by the hub's pc_mask as it reads it (caps.c's o_den_heard), the
+  senses' write, which a door or a light changed in the same turn (E_LIGHT, sgen) could move between the sound's
+  posting and its weighing: found by reading, seen in no run; E_DEN has no byte free to carry the mask as of the event
+  (the engineer's, Ti4); an actor's reach broken off part way
   by a blow (an actor's handling one lump of time, not a long task: the slot's); a beast robber's second thing on it in
   nothing (invknown.txt's loose: no belt); the turns pace's order of the world's own turn and a UI intent that comes
   while the UI is behind on events (dq0stopwords' stop at 73cf5eaa, gone since: the phase); "bent on taking one alive"

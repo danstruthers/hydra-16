@@ -101,6 +101,7 @@ const ASM = {
     WORLD_BANK: 'WORLD_BANK', W_CSUSED: 'wrec.cslot[0].used', CS_SIZE: 'sizeof cslot', NCSLOTS: 'NCSLOTS', CS_FRESH: 'CS_FRESH',
     HUBO_TPR: 'hub.tpr', HUBO_PAUSED: 'hub.paused', HUBO_HOLD: 'hub.hold', HUBO_GIVING: 'hub.ui_giving', HUBO_COND: 'hub.pcsum.cond',
     C_DEAD: 'C_DEAD', HUBO_QUIT: 'hub.quit', HUBO_UIEQ: 'hub.ui_eq', HUBO_UIDQ: 'hub.ui_dq',   // (ui_state's: even1's)
+    HUBO_SCENE: 'hub.scene', HUBO_SCENEW: 'hub.scene_w', HUBO_DENGO: 'hub.den_go', SCENE_LINE: 'SCENE_LINE',   // (sc_due's: lock3's)
   },                                     // games/dq0/lbsaid.s: a look's sentences kept (dq0.h's)
   dice: {                                                       // games/dq0/dice.inc: the referees' keyed dice
     HUB_WINDOW: 'HUB_WINDOW', HUBO_NOW: 'hub.now', HUBO_DICE: 'hub.dice', HUBO_SEED: 'hub.seed', HUBO_SLOT: 'hub.slot',
