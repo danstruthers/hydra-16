@@ -80,7 +80,6 @@ struct bx {                                     /* (A blow's outcome to tell (st
     char            wd[2][8];                   /*   its word, the reply's line (wlimbs.c's dword) */
 };
 unsigned char __fastcall__ strike (unsigned char att, unsigned char def, unsigned char z, struct bx* x);   /* (Its stub) */
-void __fastcall__ not_up (unsigned char att);   /* (Part limbs's: wlimbs.c) */
 #pragma bss-name (push, "SW_fight_blows_RODATA")
 static unsigned char spos, sslp, sout, shid, sun, sdrk, stim, sfolk, sht;   /* (A side as side_of read it) */
 static unsigned char xatt, xdef, xff, xc, xwh, xsl, xst, xpos[2], xmv[2];   /* (A blow's outcome, side_fx's) */
@@ -283,8 +282,8 @@ unsigned char __fastcall__ s_strike (unsigned char att, unsigned char def, unsig
                                                 **   a: the limbs' news, no blow's record, slice 4.1b's) */
         if (RS_ATTACK_DOWN (*r)) {
             r->state = REQ_FREE;
-            not_up (att);                       /* (Still down, its round spent, told: part limbs's, one16d's: part
-                                                **   fight_blows's room) */
+            limb_news (LN_NOT_UP, att);         /* (Still down, its round spent, told: part limbs's not_up, one16d's:
+                                                **   part fight_blows's room) */
             return 1;
         }
         pa = POS_STANDING;

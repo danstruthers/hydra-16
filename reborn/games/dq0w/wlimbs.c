@@ -100,8 +100,13 @@ void s_equip_now (void)
 
 /* The limbs' news (E_BEAT's w, WB_* and more; b whose, 0 the character, else the actor's entry plus 1), in the
 ** denizens' ring (a fight's: after its blows' words) */
+static void __fastcall__ not_up (unsigned char att);
 void __fastcall__ s_limb_news (unsigned w, unsigned char b)
 {
+    if (w == LN_NOT_UP) {
+        not_up (b);                             /* (A failed try to get up: strike's, below) */
+        return;
+    }
     hub_map (0);
     lm.kind = E_BEAT;
     lm.who = 0;
@@ -115,9 +120,9 @@ void __fastcall__ s_limb_news (unsigned w, unsigned char b)
 ** strike; att the attacker, 0 the character, else body bd's entry plus 1, or another actor's): its round spent, told.
 ** The character with no leg to stand on: no blow to come, a prone one's round its getting up; its fight over, its round
 ** out, the player's to say what next: a crawl, a throw (2026-11-04).  A creature's told once as it lies there: the
-** round's spent every time, its words not (2026-11-02).  Part limbs's (strike's, part fight_blows's, till one16d's: its
-** room) */
-void __fastcall__ s_not_up (unsigned char att)
+** round's spent every time, its words not (2026-11-02).  Part limbs's, limb_news's LN_NOT_UP (strike's, part
+** fight_blows's, till one16d's: its room) */
+static void __fastcall__ not_up (unsigned char att)
 {
     unsigned char me = bk + 1;
 

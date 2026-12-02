@@ -256,6 +256,9 @@ unsigned char __fastcall__ den_draw (unsigned char want);  /* Its weapon drawn f
 unsigned char __fastcall__ den_draws (unsigned char want);  /* (Part den_things) den_draw's work */
 void __fastcall__ den_strip (unsigned body);    /* (Part den_limbs) Dead: its things on its body (body, its remains), what
                                                 **   it held beside it */
+#define LN_NOT_UP       0xFFFF                  /* (limb_news's w: a prone attacker's try to get up for its blow failed,
+                                                **   b the attacker: its round spent, told (wlimbs.c's not_up: strike's,
+                                                **   part fight_blows's room, no stub of its own, one16d's) */
 void __fastcall__ limb_news (unsigned w, unsigned char b);  /* (Part limbs) The limbs' news, the denizens' ring's (E_BEAT's
                                                 **   w; b whose: 0 the character, else the actor's entry plus 1) */
 unsigned char __fastcall__ engaged (unsigned char eng, unsigned char def);  /* (dq0w.c's part engage_test) The engage
