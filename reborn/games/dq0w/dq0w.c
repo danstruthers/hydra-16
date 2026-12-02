@@ -6400,7 +6400,15 @@ nofoe:
             event (E_TASK, 0, E_TASK_NOFOE_W1 (LT_FIGHT));
 over:
             HUB->pc_task.foe = 0;
-            return 0;
+            if (HUB->tpr || ((h = act.fight) & 3) != 1) {
+                return 0;
+            }
+            goto engaged;                       /* (The turns pace, its fight over by the hold's (broken free, a
+                                                **   throw, a pin), a hostile engaging it still, no command taking it
+                                                **   over (act.fight 2, its line held for its E_READY): fought on now,
+                                                **   its E_READY after, not before (fighting on begun idle on the next
+                                                **   pass, under the prompt, a line typed at it taken before its round
+                                                **   or after as the keys fell: dq0zones' lindworm, Ti4, lock3's) */
         }
         if (pshoot) {                           /* (Shooting, an enemy engaging it: the melee's, with what it holds,
                                                 **   a bow the book's stick; else on with its missiles) */
@@ -6468,6 +6476,7 @@ over:
     if (!((h = act.fight) & 1) && idle) {
         return 3;
     }
+engaged:
     act.fight = 0;
     pshoot = 0;
     if (!(k = fight_foe ()) && HUB->pc_auto && (k = pc_shot (PS_AUTO)) != 0) {
