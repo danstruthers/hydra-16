@@ -276,7 +276,7 @@ file? How much less free space is there on the card? Why aren't the two the same
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14528 KB    HYDRA-16
+0     sdhc   16380 KB    14524 KB    HYDRA-16
 x     rom    735 KB      2 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
@@ -285,7 +285,7 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2000-01-01 00:00 /sd/0/tiny
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14524 KB    HYDRA-16
+0     sdhc   16380 KB    14520 KB    HYDRA-16
 x     rom    735 KB      2 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
