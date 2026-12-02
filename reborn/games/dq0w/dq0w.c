@@ -7539,7 +7539,14 @@ void __fastcall__ s_intent_more (struct msg* m)
 
 
 #define BEHIND          (den_done != HUB->den_go)
-static void den_run (void);                     /* (The denizens' intents carried out: below) */
+/* A test's scene posted, the world's part to do now (no intent's body in hand): at the turns pace one no line waits for
+** (dq0SceneNow's, posted at words the UI tells) only between the denizens' turns, never in one, the minds not held for
+** it in theirs (dq0d.c's held): its moment the turn's end it came in, not where the words fell among the minds'
+** decisions (dq0highkinds' mattock let fall: a turn of the bandits broken off undecided at one lag, decided at
+** another, the murmur heard or not; lock3's) */
+unsigned char sc_due (void);                    /* (SC_DUE: jobs.s's, in assembly, the main RAM's room) */
+#define SC_DUE          sc_due ()
+static void den_run (void);                    /* (The denizens' intents carried out: below) */
 static unsigned char __fastcall__ tasks_due (void);   /* (An actor's long task come to its end: below) */
 
 static void turn (void)
@@ -7551,12 +7558,13 @@ static void turn (void)
     hub_ring (T_DENIZENS);
     for (t0 = hy_ticks (); !late && BEHIND && (unsigned) (hy_ticks () - t0) < TURN_WAIT; ) {
         hub_sleep (1);                          /* (Waited for here, a tick at a time at most) */
-        if (HUB->scene != HUB->scene_w) {
+        if (SC_DUE) {
             scene ();                           /* (A test's scene posted meanwhile, its part done here as at the main
                                                 **   loop's top (no intent's body in hand), so the minds, held for it
                                                 **   till it's in place, can put theirs and take their turn: thirty
                                                 **   seconds waited, the minds late through a whole rest after, till
-                                                **   fix2, 2026-11-24: dq0sleepsenses's bandit come too late to ask) */
+                                                **   fix2, 2026-11-24: dq0sleepsenses's bandit come too late to ask.
+                                                **   At the turns pace a line's alone: SC_DUE's) */
         }
         if (DEN_INTENTS ()) {
             den_run ();                         /* (Their intents carried out as they come: on its way, the wait
@@ -8348,7 +8356,7 @@ int main (int argc, char* argv[])
     while (hub_map (0), !HUB->quit) {         /* (The hub at $8000 again, each time round) */
         while (hy_sem_try (HUB->sem[T_WORLD]) == 0) {
         }
-        if (HUB->scene != HUB->scene_w) {
+        if (SC_DUE) {
             scene ();                           /* (A test's scene, its part done here, no intent's body in hand:
                                                 **   part scene's, wscene.c) */
         }
