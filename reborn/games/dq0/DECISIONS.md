@@ -2611,3 +2611,15 @@ After OPEN.md was triaged against WORLD-MODEL.md (docs2), the user answered its 
   "An actor's attitude to another is its faction's to that one's faction (fellows friendly, enemies hostile, the rest
   indifferent), moved by what that one does to it, as its attitude to the character is." Not built yet: till it is, a
   gift between two actors is judged at an indifferent receiver's steps and moves nothing but its hunger.
+
+## Eating, drinking and tending: the user's answers (2026-12-03)
+
+- **A beast's food** (one18's question, built/2026-12-03-one18.md 6): "A beast eats as folk do, a meal eight hours of
+  its hunger, from prey: a kill of its prey's size is so many meals (a rat a meal, a deer a week's), eaten where it
+  lies, the rest left to rot." Not built yet.
+- **Every body's hunger and thirst** (one18's question, 6): "The ruleset keeps every body's hunger and thirst, as it
+  keeps its fatigue; the minds read it." A save change (each sheet's want). Not built yet.
+- **Hungry folk** (one18's question, 6): "Folk eat three meals a day at their lair's larder, from it; with none there,
+  they eat what they carry, then go out for food (forage, buy or rob, by their nature)." Not built yet.
+- **Whom a mind tends** (one18b's question, 14): "Folk bind a fellow's bleeding as their own when beside it and not
+  fighting; an ally binds the character's; beasts tend none." Not built yet.

@@ -41,6 +41,7 @@ The numbers in brackets are lines of DECISIONS.md, where the user's own words ar
 - **B6. The helpless** are the senseless, the asleep, the held and the bound. They can be robbed, or struck without defence, and they wake by B3 (2514, 2532).
 - **B7. One clock for fatigue.** Every body tires and is burdened by the same clock.
 - **B8. A body's own means stand in for hands and tools.** An act row's hands and tool are a body's means; where a kind has its own means for the act (a burrower's claws for digging), they stand in for them (2572).
+- **B9. Hunger and thirst.** "The ruleset keeps every body's hunger and thirst, as it keeps its fatigue; the minds read it" (2620). A beast eats from prey: "A beast eats as folk do, a meal eight hours of its hunger, from prey: a kill of its prey's size is so many meals (a rat a meal, a deer a week's), eaten where it lies, the rest left to rot" (2617). (2026-12-03, not built yet.)
 
 ## 2. Things
 
@@ -96,6 +97,8 @@ The numbers in brackets are lines of DECISIONS.md, where the user's own words ar
   - What it can do, and how the world answers, are the same as for the character (P2).
   - Every ability built is offered to the minds.
   - Toward another actor: "An actor's attitude to another is its faction's to that one's faction (fellows friendly, enemies hostile, the rest indifferent), moved by what that one does to it, as its attitude to the character is." (2610; 2026-12-03, not built yet).
+  - Hungry: "Folk eat three meals a day at their lair's larder, from it; with none there, they eat what they carry, then go out for food (forage, buy or rob, by their nature)." (2622; 2026-12-03, not built yet).
+  - Tending: "Folk bind a fellow's bleeding as their own when beside it and not fighting; an ally binds the character's; beasts tend none." (2624; 2026-12-03, not built yet).
 - **Ac5. A closed container is opened on the way and closed after** (2589), for a take from it and a put into it, every actor's: the lid opened if it can be (not locked, or locked and its key carried: a key opens its own lock, no test), the thing taken or put if it's there or fits, then the lid closed again, its lock turned again if its key was turned (left as found). Picking or forcing a lock is its own deed, never done on a take's or a put's way; locked with no key, the take or put is refused before any time is spent. Each part costs its own row's time.
 - **Ac6. "A creature grapples by its nature:** kinds that seize (the bestiary's constrictors and grapplers, folk fighting unarmed or bent on taking one alive) try a hold instead of a blow; the rest never grapple" (2026-12-01). Any body can hold and be held, by the same rules (P2).
 - **Ac7. A missile at a square.** "A thing thrown or shot at a square may strike a body on its line: each body it passes is struck as a stray, a fifth of the time (Combat 17's stray), and judged as a blow at that body" (2604). A missile at a body follows the book (Combat 15-17): a miss strikes one beside its mark half the time if the mark is engaged in melee, else a fifth of the time (1559), every shooter's and thrower's, at anyone.
