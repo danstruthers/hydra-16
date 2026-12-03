@@ -3902,6 +3902,9 @@ void __fastcall__ s_noise_told (const struct msg* m, unsigned char rel)
             return;
         }
     }
+    if (d >= DE_SEEM0) {
+        return;                                 /* (An attitude shown, not seen: nothing heard of it, one17b's) */
+    }
     heard_words (d | (E_DEN_BETWEEN (*m) ? 0x80 : 0), rel);
     hub_map (0);
     if (HUB->tpr && !a && t_haskey ()) {

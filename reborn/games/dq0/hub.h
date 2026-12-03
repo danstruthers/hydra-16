@@ -655,7 +655,11 @@ enum { DE_MOVED, DE_NOISE, DE_NOTICED, DE_LOST, DE_RALLY, DE_SNORE, DE_TALK, DE_
                                                 **   the character's I_DISENGAGE the other way round, "The bandit backs
                                                 **   away from you.", fleeing "breaks away from"): told seen, its foe and
                                                 **   its flight x[2]'s, DX_*; the minds deaf to it, its step heard) */
-    DE_FIGHTS };                                /* (An attack begun at another actor: seen, its close-in, "The bandit
+    DE_FIGHTS,
+    DE_SEEM0, DE_SEEM1, DE_SEEM2, DE_SEEM3,     /* (Its attitude to the character shown, DE_SEEM0 + its AT_*: told seen, */
+    DE_SEEM4, DE_SEEM5 };                       /*   "The bandit seems hostile now.": the minds' as one caught robbing it
+                                                **   takes it to heart, one17b's; heard, nothing) */
+                                                /* (DE_FIGHTS: an attack begun at another actor: seen, its close-in, "The bandit
                                                 **   closes with the giant rat."; heard, at a bout's start alone, "You
                                                 **   hear fighting ahead." (the user's, 2026-12-01: by the hearing rule,
                                                 **   once a bout): its foe and DX_BOUT x[2]'s) */
@@ -706,6 +710,9 @@ enum { SK_BEST, SK_PUNCH, SK_KICK, SK_HEAD };   /* A blow struck with (the hub's
                                                 **   harm's, the ring's third line; the step's, 2026-11-23) */
 #define FO_DROWNED      0xFB                    /*   (or drowned: no words but its death's, step 7's, one15's) */
 #define FO_POISONED     0xFA                    /*   (or dead of a toxin, the referee's bodies' time: one15b's) */
+#define FO_CAUGHT       0xF9                    /*   (or a robber caught at it by its victim (wfight.c's s_den_rob, every
+                                                **   robber's, one17b's): who the robber, def the victim; the victim's mind
+                                                **   to take it to heart as a blow; the lowest FO_*) */
 #define FF_A_DOWN       0x01                    /* E_FIGHT's x[2]: the attacker knocked senseless, */
 #define FF_A_DEAD       0x02                    /*   dead, */
 #define FF_D_DOWN       0x04                    /*   the defender senseless, */
@@ -881,9 +888,10 @@ enum { WB_QUIET, WB_TURN, WB_SIDE, WB_DOOR, WB_OPENS, WB_UP, WB_DOWN, WB_CROSS, 
        WB_TOSSES,                               /* (A denizen's thing thrown at a square not the character's, its kind times
                                                 **   256: the throw at a square every actor's, one17's; WB_THREW, WB_FELL
                                                 **   at the character's) */
-       WB_ROBS, WB_CAUGHT };                    /* (An actor robbing another, seen (one17's: the robbery every pair's, the
-                                                **   world's to judge): gone through its things; caught at it, it woken;
-                                                **   its victim plus 1 times 256: E_BEAT:rob) */
+       WB_ROBS };                               /* (An actor robbing another, seen (one17's: the robbery every pair's, the
+                                                **   world's to judge): gone through its things, its victim plus 1 times
+                                                **   256, | 0x1000 a filch, its purse: E_BEAT:rob; caught at it, told as a
+                                                **   blow, FO_CAUGHT, one17b's) */
 enum { RSW_BEGUN, RSW_GOES_ON, RSW_ALREADY, RSW_WALL, RSW_CORNER, RSW_MIDDLE, RSW_ROUND, RSW_END, RSW_FLOOR, RSW_DONE,
        RSW_THING };                             /* (WB_SEARCH's what: b 1 by touch; it begun, gone on with, done before;
                                                 **   along a wall, round a corner, the floor inside, a room of one stop;
@@ -1321,11 +1329,6 @@ enum { FE_ROB, FE_TAKE, FE_GIVE, FE_GIFT,       /* (I_ROB's a: a robbery; an all
                                                 **   wears (TW_ARMOUR's), FE_HAND a spare of its own a fellow needs (w2
                                                 **   PN_*, FE_PASS's), FE_DRAG a heavy thing beside it pulled to brace a
                                                 **   shut door beside it) */
-       FE_ROBBED,                               /* (The actor robbed by the character beside it (the minds' SW_ROB,
-                                                **   SW_FILCH: the one-path plan's stage 2, 2026-11-23): what it holds
-                                                **   but a light lit, and its coins, x[3] RB_PURSE its coins alone, taken
-                                                **   into the character's hands, pack or purse by its carry, each told
-                                                **   (E_TASK TE_FETCHED FT_STOLEN; none, FT_BARE): wthings.c's) */
        FE_STASH,                                /* (A robber home with its takings (the user's C10, 2026-11-23: carried
                                                 **   on its body till its lair, items.h's I_LOOT): each put down at w1
                                                 **   w2, I_ROB's x[2] the keep (RB_HOARD, RB_HIDE) and b the faction, as
@@ -1337,11 +1340,14 @@ enum { FE_ROB, FE_TAKE, FE_GIVE, FE_GIFT,       /* (I_ROB's a: a robbery; an all
 #define PN_LIGHT        2                       /*   a light (none of its own); 0 food: the world's to choose a spare of
                                                 **   its own, the minds' to see the need: 2026-11-23) */
 enum { FT_TOOK, FT_GAVE, FT_GONE, FT_HEAVY, FT_HANDS, FT_FEET, FT_GOT, FT_FAR,
-       FT_STOLEN, FT_BARE, FT_ATE, FT_FULL };   /* (E_TASK TE_FETCHED's b's high
+       FT_STOLEN, FT_BARE, FT_ATE, FT_FULL,
+       FT_ROBS, FT_ROBFAR, FT_AWAKE };          /* (The character's robbery, the world's (one17b's): begun, its victim
+                                                **   gone through (thing RB_PURSE: a filch, its purse); refused, out of
+                                                **   reach; awake and free.  E_TASK TE_FETCHED's b's high
                                                 **   bits: taken up, handed over, gone from where it lay, too heavy
                                                 **   for it, its hands full, set down at the character's feet (its own
                                                 **   hands full), a gift taken, no way to it; taken from it by the
-                                                **   character's robbery, nothing to be had: FE_ROBBED's; the character's
+                                                **   character's robbery, nothing to be had (wfight.c's s_den_rob); the character's
                                                 **   hands full and no room, a thing handed it refused, one9's) */
 #define AM_HURT         0x01                    /* (An actor's mood: wounded, */
 #define AM_BERSERK      0x02                    /*   berserk, its courage's test's; */
@@ -1378,15 +1384,13 @@ enum { SW_LOOK, SW_TALK, SW_PERSUADE, SW_DECEIVE, SW_THREATEN, SW_CALM, SW_BEFRI
                                                 **   (farthings, its condition's), its count iy; the coins, each side's
                                                 **   pennies, coin and its, their counts ncoin and nits; the reply's ix
                                                 **   the price, pennies) */
-       SW_ENTERTAIN,                            /* (One entertained: sung to, played or danced for, the referee's
+       SW_ENTERTAIN };                         /* (One entertained: sung to, played or danced for, the referee's
                                                 **   performing skill by the order: PF_*) */
-       SW_ROB, SW_FILCH };                      /* (One robbed by the character, the denizens' own robbery the other way
-                                                **   about (the one-path plan's stage 2, things and robbery, 2026-11-23):
-                                                **   one helpless beside it (senseless, asleep, or held: the user's,
-                                                **   2026-11-23), what it holds and its coins; filched, its coins alone;
-                                                **   one asleep the character's Legerdemain (P_FILCH) against its
-                                                **   hearing, the better caught (SR_WONT: it wakes, its attitude moved
-                                                **   against the character by its nature, its mind's) */
+                                                /* (The character's robbery and filch the world's since one17b's: its
+                                                **   intent, I_ROB FE_ROB, judged by wfight.c's s_den_rob, every robber's;
+                                                **   commands.verbs' rob and filch, aux AX_ROB, AX_FILCH) */
+#define AX_ROB          0x40                    /* (commands.verbs' rob's aux: H_SWAY's, hdens.c's rob_go; */
+#define AX_FILCH        0x41                    /*   filch's, its coins alone) */
 enum { PF_ANY, PF_SING, PF_PLAY, PF_DANCE };    /* (SW_ENTERTAIN's order: the best of them, or the one said) */
 enum { OR_NONE, OR_FOLLOW, OR_WAIT, OR_HOME, OR_FETCH, OR_OPEN, OR_CLOSE, OR_UNLOCK,
        OR_LOCK, OR_BAR, OR_UNBAR, OR_FORCE, OR_PICK };   /* An ally's request (SW_ORDER's): follow the character, wait

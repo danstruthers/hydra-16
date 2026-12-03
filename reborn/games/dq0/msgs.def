@@ -175,7 +175,7 @@ E_DEN:foe       a de==DE_BACKS,DE_FIGHTS,DE_AIMS@DE_MOVED; b loud; w1 sx; w2 sy;
                 # (A disengage, an attack begun at another actor (one16b's): seen the seen bit alone, its foe (0 the
                 #   character, else the actor plus 1), a bout begun (DX_BOUT), fleeing (DX_FLEE); a shot's aim, its mark, one17's)
 E_LEFT          w1 end                                  # (EL_WAY, EL_SKY; EL_RULE + a theme's take rule)
-E_FIGHT         a def; b loud; w1 sx; w2 sy; x[0] sn; x[1] out@O_MISS,FO_GONE,FO_BLED,FO_BOUND,FO_HURT,FO_DROWNED,FO_POISONED; x[2] ff; x[3] words
+E_FIGHT         a def; b loud; w1 sx; w2 sy; x[0] sn; x[1] out@O_MISS,FO_GONE,FO_BLED,FO_BOUND,FO_HURT,FO_DROWNED,FO_POISONED,FO_CAUGHT; x[2] ff; x[3] words
                 # (who the attacker, def the defender (0 the character, else the actor plus 1), at the attacker's
                 #   square; how it came out (O_*, FO_*), what it left them in (FF_*), its words in the ring, FIGHT_AT)
 E_LIGHT         a sn; w1 sx; w2 sy
@@ -211,7 +211,7 @@ E_BEAT:limb     b whose; w1 beat:0-7==WB_DROP,WB_PICKS,WB_DRAWS,WB_READIES,WB_BR
 E_BEAT:rise     b whose; w1 beat:0-7==WB_RISEN,WB_NOT_UP@WB_QUIET already:8     # (On its feet already; no leg to
                                                         #   stand on)
 E_BEAT:swat     w1 beat:0-7==WB_SWAT@WB_QUIET foe:8-15+1
-E_BEAT:rob      b whose; w1 beat:0-7==WB_ROBS,WB_CAUGHT@WB_QUIET foe:8-15     # (An actor robbing another, seen: its victim plus 1, one17's)
+E_BEAT:rob      b whose; w1 beat:0-7==WB_ROBS@WB_QUIET foe:8-11 purse:12     # (An actor robbing another, seen: its victim plus 1, one17's; purse a filch)
 E_BEAT:water    w1 beat:0-7==WB_WATER,WB_SWIM,WB_UNDER,WB_DOUSED@WB_QUIET wet:8-9 runs:15
                 # (The water's, the character's: its band, 0 out of it ... 3 out of its depth; a swim's, 1 well, 2 up
                 #   again from under; gone under, 1 drowned; running.  said.txt's BEAT rows)

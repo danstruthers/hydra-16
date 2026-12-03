@@ -98,7 +98,7 @@ wallup      | 6000   | MASONRY  | 0  | 4 | WORK  | WALLS     | WORK | -     | HA
 # don, doff: worn, taken off; strip: a worn thing taken from a body (on top of the takeout's); give: handed to another;
 # drag: a heavy thing shoved or dragged a square (its test's steps by its weight, the caller's: wdrag.c's); rob: one
 # helpless robbed (its time the round's and its reach's, the caller's); filch: a purse cut unnoticed (its contest the
-# minds', the robber's Legerdemain against the other's hearing: dq0d's HM_FILCH and SW_FILCH, the user's, 2026-11-23)
+# world's, the robber's Legerdemain against the other's hearing, every robber's: wfight.c's s_den_rob, the user's, 2026-11-23)
 hold        | 10     | -        | 0  | 0 | -     | -         | -    | -     | -        | 1
 put         | 20     | -        | 0  | 0 | -     | -         | -    | -     | -        | 1
 takeout     | 20     | -        | 0  | 0 | -     | -         | -    | -     | -        | 1

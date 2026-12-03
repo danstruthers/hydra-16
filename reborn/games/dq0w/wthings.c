@@ -445,7 +445,6 @@ void __fastcall__ den_hold (unsigned n, const struct actor* a, unsigned char f);
 void __fastcall__ den_seen (unsigned w, unsigned o);
 unsigned __fastcall__ den_lvl (unsigned c, unsigned char from);
 unsigned char __fastcall__ den_carry (unsigned n, unsigned char hand_first);
-void __fastcall__ den_robbed (unsigned char purse);   /* (Part den_store's: the character's robbery) */
 void __fastcall__ den_stash (const struct msg* q);  /* (Part den_store's: a robber's takings put by at its lair) */
 
 /* The act table's row ac's time (part den_errands's own) */
@@ -570,8 +569,8 @@ static unsigned __fastcall__ choose (unsigned char e, unsigned char need)
 ** the result (IR_*), told as it's seen if done; refused (its act row's means not its body's, B8: a beast's mouth
 ** puts nothing in a thing, wears nothing, drags nothing), nothing done and no time, as the character's (Ti1; a second's
 ** pause before, one8's) */
-static const unsigned char fe_ac[] = { AC_PUT, AC_PUT, AC_DON, AC_DOFF, AC_DRAG, AC_GIVE, 0xFF, 0xFF, AC_HOLD };   /* (FE_STOW
-                                                **   ... FE_HOLD's rows: FE_ROBBED, FE_STASH none) */
+static const unsigned char fe_ac[] = { AC_PUT, AC_PUT, AC_DON, AC_DOFF, AC_DRAG, AC_GIVE, 0xFF, AC_HOLD };   /* (FE_STOW
+                                                **   ... FE_HOLD's rows: FE_STASH none) */
 unsigned char __fastcall__ s_den_things (const struct msg* m)
 {
     struct ireq k;
@@ -661,9 +660,6 @@ unsigned char __fastcall__ s_den_things (const struct msg* m)
         memcpy (&iq, &k, sizeof iq);
         hub_map (0);
         return r;                               /* (Told by its noise: E_DEN DE_DRAGS) */
-    case FE_ROBBED:                             /* (Robbed by the character: part den_store's) */
-        den_robbed (I_ROB_PURSE (*m) & RB_PURSE);
-        return IR_OK;
     case FE_HAND:
         r = hand (n, I_ROB_X (*m));
         o = I_ROB_X (*m);
@@ -694,80 +690,27 @@ unsigned char __fastcall__ s_den_things (const struct msg* m)
 #pragma rodata-name ("SW_den_store_RODATA")
 #pragma bss-name ("SW_den_store_RODATA")
 
-/* ---- The character's robbery (the one-path plan's stage 2, things and robbery, 2026-11-23: ONE-PATH.md's 2.7, the
-** character robbing and filching a living denizen; the denizens' own robbery, wfight.c's s_den_rob, the other way
-** about) */
-unsigned char __fastcall__ carry (unsigned n, unsigned char hand_first);   /* (Part things's: the character's) */
-unsigned char __fastcall__ icomp (unsigned i);  /* (things.c's: thing i's compartment in what holds it, crow its row) */
-void light_now (void);                          /* (Part serve's) */
+/* ---- The character's robbery (one17b's: its intent, judged by wfight.c's s_den_rob, every robber's; the minds' SW_ROB,
+** SW_FILCH and this part's s_den_robbed before) */
 void den_equip (void);
 extern unsigned char den_eq_all;
-#define told(how, kind) (evb = E_TASK_FETCHED_B (bk + 1, (how)), event (E_TASK, 0, E_TASK_FETCHED_W1 (kind)),                          ++HUB->den_seq)
-
-/* Body bd robbed by the character beside it (FE_ROBBED: the minds' SW_ROB, one senseless; SW_FILCH, one asleep or
-** senseless, purse 1, its coins alone): what it holds but a light lit, and its coins wherever it keeps them that the
-** character can get into (wfight.c's den_pry, the robber's own reach, the lid deed: its lockpicks, a lock forced but a
-** filch's; got_at's before, a lock left shut: one-path.md 5's divergence 5, one7's), each carried by the character's own carry (things.c's s_carry: coins its purse, a
-** hand, else its pack), else set down at its feet; each told (E_TASK TE_FETCHED FT_STOLEN: "You take the bandit's
-** dagger."), none FT_BARE; what's to hand told the referee, the character's and the robbed one's */
-void __fastcall__ s_den_robbed (unsigned char purse)
-{
-    struct item* p;
-    unsigned i;
-    unsigned char k, f, n = 0, ok = rs_ok, r = 0;
-
-    rs_ok = 0;                                  /* (The character's carry by its own rule, no steps of a request's) */
-    for (i = 0; (i = items (i, IN_DEN | IN_ITEM, 0)) != 0; ) {
-        k = ip->kind;
-        f = ip->flags;
-        if ((k != KI_PENNIES && k != KI_FARTHINGS && k != KI_CROWNS && (purse || (f & (I_HELD | I_LIT)) != I_HELD)) ||
-            !own (i) || (r = den_pry (0, i, purse ? PR_QUIET : 0)) != 1) {
-            if (r == 2) {
-                break;                          /* (A lock's timed work begun on its way: the rest at its end, the
-                                                **   character's slot's) */
-            }
-            continue;                           /* (Not wanted; not its; where the hand can't get at it) */
-        }
-        p = item_at (i);
-        p->flags &= ~(I_HELD | I_WORN | I_LOOT);
-        p->owner = p->hide = 0;                 /* (No longer its: the character's now) */
-        if (!carry (i, 1)) {
-            hub_map (0);
-            t_down (i, HUB->pc_stratum, HUB->pc_x, HUB->pc_y);   /* (No room: at the character's feet, tprim.c's) */
-        }
-        hub_map (0);
-        told (FT_STOLEN, k);
-        ++n;
-    }
-    rs_ok = ok;
-    hub_map (0);
-    if (!n) {
-        if (r != 2) {
-            told (FT_BARE, 0);                  /* (Nothing got: none to take; not a lock's work begun, its own words) */
-        }
-        return;
-    }
-    equip_now ();                               /* (What's to hand now, and its load: the referee's, the character's) */
-    light_now ();
-    den_eq_all = 1;
-    den_equip ();                               /* (And the robbed one's) */
-}
 
 /* A lock's timed work on the character's robbery's way done (its slot's end, Ti2: wfight.c's den_pry, the lid deed's;
-** dq0w.c's work_done): its robbery of body k again, its first lock's test made now (pr_end, f's PR_*), the rest taken; the
-** one robbed no longer helpless (awake and free), none: its player's anew.  A robber's own, wlimbs.c's
+** dq0w.c's work_done): its robbery of actor k again, as any robber's (s_den_rob's: judged again, its victim still
+** helpless and beside it; its first lock's test made now, pr_end, f's PR_*), the rest taken.  A robber's own, wlimbs.c's
 ** den_tasks (one7's, 2026-11-28) */
 void __fastcall__ s_rob_on (unsigned char k, unsigned char f)
 {
-    BD_GET (k);
-    if (bd.state && (bd.doing == DO_DOWN || bd.doing == DO_SLEEP || (HUB->pc_grip & 0x0F) == bk + 1)) {   /* (Still
-                                                **   helpless: senseless, asleep, held; beside it still so) */
-        pr_end = f & (PR_PICKED | PR_FORCED);
-        s_den_robbed (f & PR_QUIET ? RB_PURSE : 0);
-        pr_end = 0;
-    }
-    BD_PUT ();
-    ++HUB->den_seq;
+    struct msg m;
+
+    m.kind = I_ROB;
+    m.who = 0;
+    I_ROB_ERRAND (m) = FE_ROB;
+    I_ROB_VICTIM (m) = k + 1;
+    I_ROB_PURSE (m) = f & PR_QUIET ? RB_PURSE : 0;
+    pr_end = f & (PR_PICKED | PR_FORCED);
+    den_rob (&m);
+    pr_end = 0;
 }
 
 /* Body bd home with its takings (FE_STASH, its mind's: the user's C10, 2026-11-23, a robbery's carried on its body till

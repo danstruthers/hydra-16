@@ -431,7 +431,7 @@ unsigned char __fastcall__ s_pc_strike (struct bx* x)
 static void __fastcall__ told (unsigned char att, unsigned char def, unsigned char out, unsigned char f, unsigned char af)
 {
     hub_map (0);
-    if (out < FO_POISONED) {                    /* (A blow.  Not an FO_* (s_fight_told's: an actor's own bleeding, toxin or
+    if (out < FO_CAUGHT) {                      /* (A blow.  Not an FO_* (s_fight_told's: an actor's own bleeding, toxin or
                                                 **   binding, its def 0 none): nobody struck, no long task cut, nobody set
                                                 **   fighting, the character's no more than any actor's (P2; S1, it may not
                                                 **   even sense it): one16d's) */
@@ -482,12 +482,34 @@ static void __fastcall__ bd_to (unsigned char s)
 
 /* Body bd (entry bk), one the bodies' time found dead of its bleeding or its toxin (out FO_BLED, FO_POISONED), or that
 ** bound its bleeding (FO_BOUND), told as a blow is (as the UI says, as the character sees it: the ring's name its own):
-** part tend's bled, one15c's (bled there, this part copied in for a death or a binding alone, not each minute) */
-void __fastcall__ s_fight_told (unsigned char out)
+** part tend's bled, one15c's (bled there, this part copied in for a death or a binding alone, not each minute).  Or
+** (FO_CAUGHT) a robber caught at it by its victim, an actor (one17b's: wfight.c's s_den_rob, every robber's): o (out's
+** high byte) the victim plus 1, body bd the robber; 0, the character the robber, body bd the victim; told as a blow, the
+** victim's mind's to take to heart as one (the minds' fought) */
+void __fastcall__ s_fight_told (unsigned o)
 {
+    unsigned char a = bk + 1, d = 0, out = (unsigned char) o;
+    struct fight* f;
+    char nm[12];
+
+    if (out == FO_CAUGHT) {
+        d = o >> 8;
+        if (!d) {
+            d = a;
+            a = 0;
+        }
+    }
+    nm[0] = 0;
+    if (d) {
+        hub_map (0);
+        memcpy (nm, d == bk + 1 ? bd.name : HUB->actor[(d - 1) & 7].name, sizeof nm);
+    }
     hub_map (DEN_BANK);
-    strcpy (FIGHT_AT[fring].att, bd.name);
-    told (bk + 1, 0, out, out == FO_BOUND ? 0 : FF_A_DEAD, 0);
+    f = &FIGHT_AT[fring];
+    strcpy (f->att, a ? bd.name : "");
+    memcpy (f->def, nm, sizeof nm);
+    f->text[0] = f->which = 0;
+    told (a, d, out, out == FO_BOUND || out == FO_CAUGHT ? 0 : FF_A_DEAD, 0);
 }
 
 /* The character's body's news told the UI (E_TASK's TE_BODY: a venomous bite's venom, its words the referee's) */
@@ -871,7 +893,7 @@ void __fastcall__ s_grip_held (struct msg* m)
         (unsigned) (bd.y - y + 1) > 2) {
         gh[h - 1] = 0;
         gset ();
-    } else if (m->kind != I_ROB || I_ROB_ERRAND (*m) != FE_ROBBED) {
+    } else {
         try_free (m, h);
     }
 }
@@ -1249,7 +1271,7 @@ static unsigned char __fastcall__ pry_one (unsigned char who, unsigned h, unsign
 ** holder's inside reached through first, the character's rule).  1 reached, 0 left, 2 a lock's timed work begun on the
 ** way (the rest of the robbery at its end).  PR_LOOK, a take's (wtake.c's take rule, every actor's: the character's own rule,
 ** things.c's get, "The case is closed."; one-path.md 3.3's validation, a closed container): nothing opened, a closed one
-** on the way 0, one the character hasn't found 0 (a take reached through each closed lid before, PR_TIMED).  The robbery's, both ways (s_den_rob, s_den_robbed; got_at's before, the
+** on the way 0, one the character hasn't found 0 (a take reached through each closed lid before, PR_TIMED).  The robbery's, every robber's (s_den_rob; s_den_robbed and got_at's before, the
 ** character's: a lock left shut, one-path.md 5's divergence 5) */
 unsigned char pr_end;
 unsigned char __fastcall__ s_den_pry (unsigned char who, unsigned n, unsigned char how)
@@ -1484,7 +1506,8 @@ void __fastcall__ s_way_close (unsigned c, unsigned a)
 #pragma rodata-name (pop)
 
 #define WSLOT           (HUB->slot[SLOT_WORLD])
-/* The robbery by body bd (its intent, I_ROB FE_ROB: part den_bodies's; a robber's, kinds.txt's ways r) of its victim (I_ROB's
+/* The robbery by body bd (its intent, I_ROB FE_ROB: part den_bodies's; a robber's, kinds.txt's ways r), or by the character
+** (its intent the UI's, who 0: "rob the bandit", "filch from the bandit", one17b's; body bd its victim then) of its victim (I_ROB's
 ** victim: 0 the character, else an actor plus 1, any actor: one17's, the one-path rewrite's step 9), judged by the world for
 ** every robber and every victim (WORLD-MODEL.md's B6, B3, B8):
 **   - its means: the rob row's hands, the filch row's hand (a beast's mouth robs nobody: B8), else refused, no time (Ti1);
@@ -1502,23 +1525,26 @@ void __fastcall__ s_way_close (unsigned c, unsigned a)
 ** killed on the way gives them back); the referee told at once what's to hand now and the load left, each side's (RS_EQUIP
 ** 2; the user's, 2026-10-22, "Weight should be recounted immediately after a robbery").  Told: the character robbed (E_TASK
 ** TE_ROBBED, b the robber plus 1; w1's high byte the how: RB_PURSE, RB_CAUGHT, RB_ASLEEP), if anything was taken or it
-** was caught; an actor robbed, as it's seen (E_BEAT WB_ROBS, WB_CAUGHT: "The bandit goes through the giant rat's
-** things.") */
+** was caught; an actor robbed, as it's seen (E_BEAT WB_ROBS: "The bandit goes through the giant rat's things."); the
+** character's robbery told it (E_TASK TE_FETCHED: FT_ROBS, each thing FT_STOLEN, none FT_BARE; refused, FT_ROBFAR,
+** FT_AWAKE), its time its one spend; caught by an actor victim, told as a blow (FO_CAUGHT: "You are caught going
+** through the bandit's things!"), the victim's mind's to take to heart (the minds' fought) */
 unsigned char __fastcall__ den_carry (unsigned n, unsigned char hand_first);    /* (Part den_acts's: wthings.c) */
 void __fastcall__ den_hold (unsigned n, const struct actor* a, unsigned char f);
 void den_equip (void);                          /* (Part den_things's, wlimbs.c's: body bd's things told the referee) */
 extern unsigned char den_eq_all;
 unsigned char __fastcall__ den_means (unsigned char ac);   /* (Part den_acts's: body bd's means for act row ac, B8) */
-#pragma code-name (push, "SW_den_store_CODE")   /* (Part den_store's, the character's robbery's, one7's: part robbery's room
-                                                **   for the lid deed) */
-#pragma rodata-name (push, "SW_den_store_RODATA")
+#pragma code-name (push, "SW_robbery_CODE")     /* (Part robbery's, every robber's robbery judged (one17b's: part den_store's
+                                                **   room, the character's robbery's its own since) */
+#pragma rodata-name (push, "SW_robbery_RODATA")
 void __fastcall__ den_putin (unsigned n, unsigned c, unsigned char cc);   /* (Part den_acts's: wthings.c) */
 #define TPRIM_ABOUT                             /* (t_about, this part's own copy: tprim.h's) */
 #include "tprim.h"
 
-/* Victim v (0 the character, else an actor plus 1) beside body bd judged: 0 helpless (senseless, held), 1 asleep or lying at
-** rest, 0xFF neither (awake and free), or not beside it.  The hub's header in the window */
-static unsigned char __fastcall__ rob_judge (unsigned char v)
+/* Victim v (0 the character, else an actor plus 1) beside its robber me (0 the character, else body bd, plus 1) judged: 0
+** helpless (senseless, held), 1 asleep or lying at rest, 0xFF neither (awake and free), 0xFE not beside it (gone, apart).
+** The hub's header in the window */
+static unsigned char __fastcall__ rob_judge (unsigned char me, unsigned char v)
 {
     const struct actor* q;
     unsigned x, y;
@@ -1530,7 +1556,7 @@ static unsigned char __fastcall__ rob_judge (unsigned char v)
     }
     if (v) {
         q = &HUB->actor[(v - 1) & 7];
-        s = q->state && q->sn == bd.sn;
+        s = q->state && q->sn == (me ? bd.sn : HUB->pc_stratum);
         x = q->x;
         y = q->y;
         h |= q->doing == DO_DOWN;
@@ -1542,8 +1568,8 @@ static unsigned char __fastcall__ rob_judge (unsigned char v)
         h |= HUB->pc_out || (HUB->pcsum.cond & (C_STUNNED | C_UNCONSCIOUS));
         i = HUB->pc_task.kind == LT_SLEEP || (HUB->pc_task.kind == LT_WAIT && (HUB->pc_pos & ~POS_CROUCHED));
     }
-    if (!s || (unsigned) (x - bd.x + 1) > 2 || (unsigned) (y - bd.y + 1) > 2) {
-        return 0xFF;                            /* (Not beside it: gone, apart) */
+    if (!s || (unsigned) (x - (me ? bd.x : HUB->pc_x) + 1) > 2 || (unsigned) (y - (me ? bd.y : HUB->pc_y) + 1) > 2) {
+        return 0xFE;                            /* (Not beside it: gone, apart) */
     }
     if (h) {
         return 0;
@@ -1578,11 +1604,19 @@ static void __fastcall__ rob_bd (unsigned char s)
     memcpy (&bd, &HUB->actor[bk = (s - 1) & 7], sizeof bd);
 }
 
+/* The character's robbery told it (E_TASK TE_FETCHED, b's FT_*, by body bd, its victim; thing k: a taking's kind, or
+** RB_PURSE a filch's) */
+#define rob_told(how, k)    (evb = E_TASK_FETCHED_B (bk + 1, (how)), event (E_TASK, 0, E_TASK_FETCHED_W1 (k)))
+
+unsigned char __fastcall__ carry (unsigned n, unsigned char hand_first);   /* (Part things's: the character's) */
+void __fastcall__ fight_told (unsigned o);     /* (Part blow_go's) */
+void light_now (void);                          /* (Part serve's) */
+extern unsigned char rs_ok;
 void __fastcall__ s_den_rob (const struct msg* q)
 {
     struct msg m;                               /* (On the C stack: the main RAM's room, 2026-10-29) */
-    unsigned i, n, did;
-    unsigned char kind, f, pur, r = 0, vic, me = bk + 1, j;
+    unsigned i, n, did, t;
+    unsigned char kind, f, pur, r = 0, vic, me, j, ok;
     struct about ab;
     unsigned char* sq;
     struct item* p;
@@ -1591,14 +1625,30 @@ void __fastcall__ s_den_rob (const struct msg* q)
         den_fetch (q);                          /* (An ally's errand, a gift: part errands's, slice 4.8's) */
         return;
     }
+    me = q->who;                                /* (The robber: 0 the character (its intent the UI's, one17b's), else body
+                                                **   bd, its entry plus 1) */
     pur = I_ROB_PURSE (*q) & RB_PURSE;          /* (A filch: its coins alone, a purse cut) */
     vic = (unsigned char) I_ROB_VICTIM (*q);
-    if (!den_means (pur ? AC_FILCH : AC_ROB) || (j = rob_judge (vic)) == 0xFF) {
+    if (!me) {
+        BD_GET ((vic - 1) & 7);                 /* (The character's: body bd its victim, an actor (the lid deed's way,
+                                                **   den_pry's who 0; its things told the referee)) */
+    }
+    if ((me && !den_means (pur ? AC_FILCH : AC_ROB)) || (j = rob_judge (me, vic)) >= 0xFE) {
+        if (!me) {                              /* (The character's refused, told: out of its reach; awake and free, "it
+                                                **   would stop you", a filch's "it would feel your hand") */
+            rob_told (j == 0xFE ? FT_ROBFAR : FT_AWAKE, pur);
+            spend (0, 0);                       /* (No time: free again at once) */
+            BD_PUT ();
+            ++HUB->den_seq;
+        }
         return;                                 /* (Refused, no time: no hands for it (a beast's, B8); its victim gone, or
                                                 **   awake and free) */
     }
     hub_map (0);
-    bd.ready += HUB->round;                     /* (A robbery's round's work: the rob row's, the round's) */
+    if (me) {
+        bd.ready += HUB->round;                 /* (A robbery's round's work: the rob row's, the round's; the character's
+                                                **   spent below, its one spend) */
+    }
     if (j && !pr_end) {                         /* (Asleep or at rest: its hearing against the robber's Legerdemain, the
                                                 **   better caught at it (the user's, 2026-11-23: a filch's contest); not
                                                 **   again as a lock's work on its way ends, pr_end's) */
@@ -1609,12 +1659,18 @@ void __fastcall__ s_den_rob (const struct msg* q)
     }
     hub_map (0);
     did = vic ? HUB->actor[(vic - 1) & 7].did : 0;
+    if (!me && !(pur & RB_CAUGHT) && !pr_end) {
+        rob_told (FT_ROBS, pur);                /* ("You go through the bandit's things.": its own deed, told first; not
+                                                **   again as a lock's work on its way ends) */
+    }
+    ok = rs_ok;
+    rs_ok = 0;                                  /* (The character's carry by its own rule, no steps of a request's) */
     for (n = 0, i = 0; !(pur & RB_CAUGHT) && (i = items (i, IN_ACTOR | IN_ITEM | IN_DEN, 0)) != 0; ) {
         kind = ip->kind;
         f = ip->flags;
         if ((vic ? t_holder (i) != did : !on_pc (i)) || (kind != KI_PENNIES && kind != KI_FARTHINGS && kind != KI_CROWNS &&
             (pur || (f & (I_HELD | I_LIT)) != I_HELD)) ||
-            (r = den_pry (me, i, (pur ? PR_QUIET : 0) | PR_VIC (vic))) != 1) {
+            (r = den_pry (me, i, (pur ? PR_QUIET : 0) | PR_VIC (me ? vic : 0))) != 1) {
             if (r == 2) {
                 break;                          /* (A lock's timed work begun on its way: the rest at its end, its slot's) */
             }
@@ -1623,6 +1679,28 @@ void __fastcall__ s_den_rob (const struct msg* q)
         reach_from (i);                         /* (Its reach, the robber's: HOUSE.md's, every actor's) */
         p = item_at (i);
         p->flags &= ~(I_HELD | I_WORN);
+        if (!me) {
+            p->flags &= ~I_LOOT;
+            p->owner = p->hide = 0;             /* (No longer its: the character's now, by its own carry: coins its
+                                                **   purse, a hand, else its pack; no room, at its feet) */
+            j = rsteps;                         /* (Its reach the robbery's, the victim's things': its own carry's none,
+                                                **   as an actor robber's den_carry's, P2) */
+            f = rbody;
+            m.w1 = roff;
+            t = rtime;
+            if (!carry (i, 1)) {
+                hub_map (0);
+                t_down (i, HUB->pc_stratum, HUB->pc_x, HUB->pc_y);
+            }
+            rsteps = j;
+            rbody = f;
+            roff = m.w1;
+            rtime = t;
+            hub_map (0);
+            rob_told (FT_STOLEN, kind);         /* ("You take the bandit's dagger.") */
+            ++n;
+            continue;
+        }
         f = bd.did && den_carry (i, 0);
         if (bd.did && !f) {
             t_about (bd.did, &ab);              /* (No room in its purse, its pack or its hands: hung in its belt) */
@@ -1640,30 +1718,53 @@ void __fastcall__ s_den_rob (const struct msg* q)
         }
         ++n;
     }
+    rs_ok = ok;
     kind = rsteps + rbody - (roff != 0);        /* (Its rounds: a step's each, the round's own the first; a pack taken
                                                 **   off, not put on again) */
     hub_map (0);
-    if (kind > 1) {
-        bd.ready += (kind - 1) * HUB->round;
-    }
+    t = rtime;
     rtime = roff = 0;
     rsteps = rbody = 0;
+    if (!me) {
+        if (r != 2) {                           /* (The character's one spend: the round and its reach's (a key turned
+                                                **   on the way, its owed time); a lock's timed work begun, that
+                                                **   work's) */
+            spend (0, t + (kind > 1 ? kind : 1) * HUB->round);
+            if (!n && !(pur & RB_CAUGHT)) {
+                rob_told (FT_BARE, 0);          /* ("You find nothing on the bandit worth the taking.") */
+            }
+        }
+    } else if (kind > 1) {
+        bd.ready += (kind - 1) * HUB->round;
+    }
     if (!n && !(pur & RB_CAUGHT)) {
-        return;
+        goto done;
     }
     if (pur & RB_CAUGHT) {
         hub_map (0);
-        HUB->dig_t[bk] = TW_CAUGHT;             /* (Its mind's to know: caught, its foe awake; beside it, awake now) */
-        bd.doing = DO_WATCH;
-        if (vic) {
-            HUB->actor[(vic - 1) & 7].doing = DO_WATCH;   /* (Woken: up and watching, as one shaken awake is, K11's) */
-        } else {
-            pc_hit = 1;                         /* (The character caught at rest: its long task stopped, hard) */
+        bd.doing = DO_WATCH;                    /* (The robber watching, an actor's; the character's victim woken) */
+        if (me) {
+            HUB->dig_t[bk] = TW_CAUGHT;         /* (Its mind's to know: caught, its foe awake; beside it, awake now) */
+            if (vic) {
+                HUB->actor[(vic - 1) & 7].doing = DO_WATCH;   /* (Woken: up and watching, as one shaken awake is, K11's) */
+            } else {
+                pc_hit = 1;                     /* (The character caught at rest: its long task stopped, hard) */
+            }
         }
-    } else if (n) {
+        if (vic) {                              /* (Told as a blow is, the victim's mind's to take to heart (the minds'
+                                                **   fought): "You are caught going through the bandit's things!", "The
+                                                **   bandit is caught going through the giant rat's things!") */
+            fight_told (FO_CAUGHT | (unsigned) (me ? vic : 0) << 8);
+        }
+    } else if (!me) {
+        equip_now ();                           /* (What's to hand now, and its load: the referee's, at once, part 49's) */
+        light_now ();                           /* (Its light, a torch taken; what it carries, the UI's first words') */
+        den_eq_all = 1;
+        den_equip ();                           /* (And the robbed one's, body bd) */
+    } else {
         if (!vic) {
-            equip_now ();                       /* (What's to hand now, and its load: the referee's, at once, part 49's) */
-            light_now ();                       /* (Its light, a torch taken; what it carries, the UI's first words') */
+            equip_now ();
+            light_now ();
         } else {
             rob_bd (vic);                       /* (The victim's things told the referee, body bd its for it) */
             den_eq_all = 1;
@@ -1674,10 +1775,11 @@ void __fastcall__ s_den_rob (const struct msg* q)
         den_equip ();                           /* (The robber's own things, what it holds now, told the referee) */
     }
     hub_map (0);
-    if (vic) {
+    if (!me) {
+    } else if (vic) {
         sq = at (bd.sn, bd.x, bd.y);            /* (Told as it's seen: the limbs' news) */
-        if (sq && (*sq & T_VIS)) {
-            limb_news ((pur & RB_CAUGHT ? WB_CAUGHT : WB_ROBS) | (unsigned) vic << 8, me);
+        if (!(pur & RB_CAUGHT) && sq && (*sq & T_VIS)) {
+            limb_news (WB_ROBS | (unsigned) vic << 8 | (pur ? 0x1000 : 0), me);
         }
     } else {
         m.kind = E_TASK;
@@ -1686,6 +1788,10 @@ void __fastcall__ s_den_rob (const struct msg* q)
         m.w1 = TE_ROBBED | (pur | (HUB->pc_task.kind == LT_SLEEP ? RB_ASLEEP : 0)) << 8;   /* (How, to the UI) */
         m.t = HUB->now;
         hub_event (&m);
+    }
+done:
+    if (!me) {
+        BD_PUT ();                              /* (The character's victim, body bd, written back) */
     }
     hub_map (0);
     ++HUB->den_seq;

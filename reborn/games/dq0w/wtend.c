@@ -26,7 +26,7 @@ unsigned char __fastcall__ on_pc (unsigned i);   /* (Part things's stub: carried
 
 extern unsigned char pc_hit;                    /* (dq0w.c's: a hurt stops its long task, hard) */
 extern unsigned char pc_tired;                  /* (dq0w.c's: a soft question owed) */
-void __fastcall__ fight_told (unsigned char out);   /* (Part fight_blows's: wfight.c) */
+void __fastcall__ fight_told (unsigned o);     /* (Part blow_go's: wfight.c) */
 unsigned s_body_ask (void);
 
 /* The bodies' time (s_body_ask: the referee told the minutes gone, the bleeding's bloodloss, the character's body's,

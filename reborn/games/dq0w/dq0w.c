@@ -7456,6 +7456,10 @@ void __fastcall__ s_intent_more (struct msg* m)
     case I_DISENGAGE:
         disengage_go (m);                       /* (The book's disengage: part disengage's) */
         break;
+    case I_ROB:                                 /* (A robbery, a filch: the character's, judged as any robber's, its victim
+                                                **   the intent's (wfight.c's s_den_rob, part den_store's: one17b's) */
+        den_rob (m);
+        break;
     case I_LOAD:                                /* (A launcher loaded, the missiles gathered: part gather's, slice 4.7's) */
         busy (load_go ());
         break;

@@ -3934,7 +3934,7 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0pcrob', outfit: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's character robbing and filching a living denizen (ONE-PATH.md's 2.7: the one-path plan's stage 2, things and robbery, 2026-11-23; the denizens' own robbery the other way about): at seed 1 (dq0denportal's wary bandits) a bandit put beside the character, senseless: 'rob the bandit' (SW_ROB, the minds' robbed: its I_ROB FE_ROBBED, wthings.c's) goes through its things, what it holds and its coins taken into the character's hands, pack or purse by the character's carry, each told ('You take the bandit's ...'), the bandit's record no longer holding them; and a bandit put beside it asleep: 'filch from the bandit' (SW_FILCH) tests the character's Legerdemain against its hearing (the referee's P_FILCH, actor 0, the user's, 2026-11-23; P_NOTICE_SOUND, its own sheet), its coins taken if the better is the character's, else caught ('wakes as your hand finds its purse'), as the tests went; a bandit awake refuses it",
+      name: 'dq0pcrob', outfit: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's character robbing and filching a living denizen (ONE-PATH.md's 2.7: the one-path plan's stage 2, things and robbery, 2026-11-23; the denizens' own robbery the other way about): at seed 1 (dq0denportal's wary bandits) a bandit put beside the character, senseless: 'rob the bandit' (its intent, I_ROB FE_ROB: wfight.c's s_den_rob, every robber's, one17b's) goes through its things, what it holds and its coins taken into the character's hands, pack or purse by the character's carry, each told ('You take the bandit's ...'), the bandit's record no longer holding them; and a bandit put beside it asleep: 'filch from the bandit' (SW_FILCH) tests the character's Legerdemain against its hearing (the referee's P_FILCH, actor 0, the user's, 2026-11-23; P_NOTICE_SOUND, its own sheet), its coins taken if the better is the character's, else caught ('wakes as your hand finds its purse'), as the tests went; a bandit awake refuses it",
       init: 't_rc', cycles: 2600e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'mkdir /ram/h', 'echo hour 128 >> /ram/s.sc',
         "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", 'cp /ram/g/theme.txt /ram/h/theme.txt',
@@ -4071,7 +4071,7 @@ module.exports = {
           seen.push(caught);
           notes.push('game ' + g + ': Legerdemain ' + lg.grade + ', hearing ' + hr.grade + (caught ? ', caught' : ', not caught'));
           if (caught) {
-            if (!/wakes as you go through their things! They seem unfriendly now\./.test(w)) f.push('game ' + g + ': caught, not told so: ' + w.slice(0, 250));
+            if (!/You are caught going through the bandit's things![^>]*The bandit seems unfriendly now\./.test(w)) f.push('game ' + g + ': caught, not told so: ' + w.slice(0, 250));
             if (!a || a.attitude !== 'AT_UNFRIENDLY') f.push('game ' + g + ': caught, its attitude not two steps the worse (indifferent to unfriendly): ' + JSON.stringify(a && a.attitude));
           } else {
             if (!/You go through the bandit's things\./.test(w)) f.push('game ' + g + ': not caught, the robbery not told: ' + w.slice(0, 250));

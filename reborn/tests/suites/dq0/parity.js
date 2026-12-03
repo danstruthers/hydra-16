@@ -1138,7 +1138,7 @@ const ROBS = {
 // ---- A robbery and a filch by any actor of any actor (one17, 2026-12-02: the one-path rewrite's step 9, one-path.md's 1.5 and
 // 5's divergence 5; wfight.c's s_den_rob, the robbery judged by the world for every robber and every victim): dq0parrob's scene
 // and kit, the one robbed a bandit senseless beside the robber, every cell's (not the character): the character's "rob the
-// bandit", "filch from the bandit" (the minds' SW_ROB, SW_FILCH, the world's FE_ROBBED); folk's, a beast's and an ally's
+// bandit", "filch from the bandit" (its intent, I_ROB FE_ROB, s_den_rob's as every robber's: one17b's); folk's, a beast's and an ally's
 // I_ROB FE_ROB at that bandit (its victim the intent's t, its entry plus 1), the character a witness two squares off, facing
 // it.  The same round, no test (one senseless: no contest), the same effect (the dagger and the coins the robber's); a beast
 // refused by the rob row's hands, the filch row's hand (B8); each actor's told the character as it's seen ("The bandit goes

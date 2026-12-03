@@ -397,6 +397,9 @@ TASK.fetched[ft=FT_STOLEN]  +"\nYou take {obj}'s {kind thing}."
 TASK.fetched[ft=FT_BARE]    +"\nYou find nothing on {obj} worth the taking."
 TASK.fetched[ft=FT_ATE]     +"\n{Obj} eats it."
 TASK.fetched[ft=FT_FULL]    +"\n{Obj} holds out the {kind thing}, but your hands are full and there's no room for it."
+TASK.fetched[ft=FT_ROBS]    +"\nYou {thing?go through|slip a hand into} {obj}'s {thing?things|purse}."
+TASK.fetched[ft=FT_ROBFAR]  +"\n{Obj} is out of your reach."
+TASK.fetched[ft=FT_AWAKE]   +"\n{thing?{Obj} isn't helpless: {they by?it|they} would stop you.|{Obj} is awake: {they by?it|they} would feel your hand.}"
 TASK.robbed         +"{caught?{purse?\n{Obj} goes through your things as you lie helpless, and takes what {they by?it finds|they find}.|}"
                     "|{asleep?\nYou catch {obj} at your purse!|\nYou wake to find {obj} at your purse!}}"
 TASK.coins          "{arg?You find your coins gone: someone robbed you as you lay.|You come round to find someone has been through your things.}"
@@ -486,8 +489,7 @@ BEAT.spent[thing=KI_QUILL]      +"\nYour {kind thing} is worn out."
 BEAT.spent          +"\nYour {kind thing} is worn to nothing."
 BEAT.fumbles        +"{whose?|\nThe {name whose} fumbles for {its} {kind thing}.}"
 BEAT.tosses         +"\nThe {name whose} throws {its} {kind thing}."
-BEAT.robs           +"\nThe {name whose} goes through the {name foe}'s things."
-BEAT.caught         +"\nThe {name whose} is caught going through the {name foe}'s things!"
+BEAT.robs           +"\nThe {name whose} {purse?goes through|slips a hand into} the {name foe}'s {purse?things|purse}."
 
 # ---- The state a harm leaves the character in (HARM's own state: its arg the condition, shock (its text the ruleset's
 # words for it, RS_HELLO's: "in shock"), bleeding, a leg, an
@@ -554,6 +556,12 @@ DEN.cry             +"{arg?|a cry of pain}"
 DEN.crycut          +"{arg?|a cry of pain cut short}"
 DEN.backs           +"{arg?\n{Actor} {flee?back{s}|break{s}} away from {foe?you|the {name foe}}.|footsteps}"
 DEN.fights          +"{arg?\n{Actor} close{s} with the {name foe}.|fighting}"
+DEN.seem0           +"{arg?\n{Actor} seem{s} hostile now.|}"
+DEN.seem1           +"{arg?\n{Actor} seem{s} unfriendly now.|}"
+DEN.seem2           +"{arg?\n{Actor} seem{s} wary of you now.|}"
+DEN.seem3           +"{arg?\n{Actor} seem{s} indifferent to you now.|}"
+DEN.seem4           +"{arg?\n{Actor} seem{s} friendly now.|}"
+DEN.seem5           +"{arg?\n{Actor} seem{s} your ally now.|}"
 
 # ==== The UI's own kinds (dq0.h's UK_*, msgs.def's: no world's event, the UI's words of its own; narration as data,
 # stage 4, 2026-11-12).  The UI fills one and has it worded, as an outcome event is
@@ -632,14 +640,6 @@ SWAY.any[how=SW_ORDER]      "{order?|{obj?Your allies follow|{Obj} follows} you.
 SWAY.any[how=SW_GIVE]       "You offer {obj} the {text}. {@moved}"
 SWAY.any                    "{how?|You talk with|You try to win over|You spin a tale to|You threaten|You speak softly to"
                             "|You coax|} {obj}. {@moved}"
-SWAY.far[how=SW_ROB]        "{Obj} is out of your reach."
-SWAY.far[how=SW_FILCH]      "{Obj} is out of your reach."
-SWAY.cant[how=SW_ROB]       "{Obj} isn't helpless: {folk?it|they} would stop you."
-SWAY.cant[how=SW_FILCH]     "{Obj} is awake: {folk?it|they} would feel your hand."
-SWAY.wont[how=SW_FILCH]     "{Obj} wakes as your hand finds {folk?its|their} purse! {folk?It seems|They seem} {@seems} now."
-SWAY.any[how=SW_ROB]        "You go through {obj}'s things."
-SWAY.any[how=SW_FILCH]      "You slip a hand into {obj}'s purse."
-SWAY.wont[how=SW_ROB]       "{Obj} wakes as you go through {folk?its|their} things! {folk?It seems|They seem} {@seems} now."
 
 # ---- A blow (UK_FIGHT, an E_FIGHT's record worded: out, O_*, the UI's own gone, bled, bound for FO_*, and stray, a
 # miss's stray at one beside the mark; who the attacker, {actor?the character's|a denizen's}; w4 the attacker's name,
@@ -650,7 +650,7 @@ SWAY.wont[how=SW_ROB]       "{Obj} wakes as you go through {folk?its|their} thin
 # the attacker's body.  A grapple's (O_HOLD ... O_LETGO): the character's hold.  (blows.c's fight_words and grip_words
 # before, overlays 6 and 19)
 
-own FIGHT gone bled bound stray hurt begun drowned poisoned
+own FIGHT gone bled bound stray hurt begun drowned poisoned caught
 
 @A          "{w4?You|{au?The {w4}|Something}}"
 @a          "{w4?you|{au?the {w4}|something}}"
@@ -688,6 +688,7 @@ FIGHT.free              "{@A} {actor?break|breaks} free of {obj?your|{@d}'s} gri
 FIGHT.struggles         "{@A} {actor?struggle|struggles} in {obj?your|{@d}'s} grip.{@after}"
 FIGHT.letgo             "{actor?{obj?You aren't holding anyone.|You let go of {@d}.}|{@A} lets go of {@d}.}{@after}"
 FIGHT.dispatch          "{@A} {actor?finish|finishes} {@d} where {dfolk?it lies|they lie}.{@after}"
+FIGHT.caught            "{@A} {actor?are|is} caught going through {obj?your|{@d}'s} things!"
 FIGHT.miss              "{@blow}{actor?, and miss|, and misses}.{@after}"
 FIGHT.dodged            "{@blow}{obj?; you dodge|; {dfolk?it dodges|they dodge}}.{@after}"
 FIGHT.blocked           "{@blow}{obj?; you fend it off with your {w5}|; {dfolk?it fends|they fend} off the blow{shield?| with"
