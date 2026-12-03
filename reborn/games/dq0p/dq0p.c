@@ -373,7 +373,9 @@ unsigned char __fastcall__ way_stop (unsigned ox, unsigned oy)
 /* A look one way's record r (in the bank, way.c's) of the look one way it's of (wid: its near part's own, or the whole of
 ** it at once; its far part's its near part's), what it makes out (twice as far: sight.c's), what's more: a near part's,
 ** WM_NEAR ("nothing more that way" held back, WM_HOLDN, the far part may see more, or an opening's held back); its far
-** part's, WM_FAR (WM_SAME, all as its near part had it: nothing more to tell) */
+** part's, WM_FAR (WM_SAME, all as its near part had it: nothing more to tell).  Part way_record's, its one caller's
+** (way.c's s_way_seen, the part in): the main RAM's room (one18c, 2026-12-03: 224 bytes, the senses' kept_owed's) */
+#pragma code-name (push, "SW_way_record_CODE")
 void __fastcall__ way_more (struct wayseen* r)
 {
     if (wnear || !far_next) {
@@ -395,6 +397,7 @@ void __fastcall__ way_more (struct wayseen* r)
     }
     far_next = wnear;                           /* (A near part's far part next) */
 }
+#pragma code-name (pop)
 
 /* A look one way's near part (LK_NEAR's): told from the last whole look, if it stands as it was made (its squares
 ** seen, its record: way.c's, what's beyond its openings ahead, what lies ahead, held back what the far part may yet
