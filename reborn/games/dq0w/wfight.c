@@ -528,6 +528,7 @@ static void news_ev (void)
 /* A blow struck (x, strike's: att at def, any two), told: its words in the fights' ring and its event (told), each
 ** fall, the character's venom, what the character let go of, each actor's weapon let fall and its death (bd another's
 ** meanwhile, its own put back and got again after) */
+static void told_wait (void);
 static void __fastcall__ hit_told (struct bx* xp)
 {
     struct bx x;
@@ -550,6 +551,12 @@ static void __fastcall__ hit_told (struct bx* xp)
         }
     }
     told (att, def, x.out, x.ff, x.wh & AW_FLEES ? EF_A_FLEES : 0);
+    if (!def) {
+        told_wait ();                           /* (A blow at the character, a line in hand: its words told before its
+                                                **   tail, each fall, the venom, what it let go of (part limbs's and
+                                                **   wdice's copies, some 70,000 cycles: dq0pcfelled's played "wait 1
+                                                **   minute" at 91 bytes, lag 31,000, 98.6%, one18c's), not beside them) */
+    }
     if (x.pa == POS_PRONE && x.fa != POS_PRONE && !(x.ff & (FF_A_DOWN | FF_A_DEAD))) {
         fell (att);                             /* (Every fall told as it falls, after the blow's words: a stumble's, a
                                                 **   leg's wound's, a missile's, the attacker's or the defender's, seen
@@ -610,7 +617,9 @@ void __fastcall__ s_pc_told (struct bx* x)
 ** (fix2's): the world asleep till the UI has told it (its place in the denizens' ring, ui_dq, past it), an eighth of
 ** a second at most, so the part copied back after this one (den_bodies) and the world's next jobs (the clock's, the
 ** step's parts) are not in the UI's words' window, the line's first letter: dq0pcfelled's played "wait 1 minute",
-** 802,032 cycles at lag 25,000, 82,000 of them the world's as the UI told the felling bite (one15c's) */
+** 802,032 cycles at lag 25,000, 82,000 of them the world's as the UI told the felling bite (one15c's).  Asked first as
+** its words are posted, before its tail (hit_told's: each fall, the venom, what's let go of, part limbs's and wdice's
+** copies), then again after the blow (one18c's); the hub's header in the window */
 static void told_wait (void)
 {
     unsigned char d, t = HY_TICK_HZ / 8;
