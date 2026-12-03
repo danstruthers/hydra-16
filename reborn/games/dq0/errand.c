@@ -249,12 +249,13 @@ ask:
 #pragma rodata-name (pop)
 #pragma code-name (pop)
 
-/* 1 to ask the denizens (the sway's item, ix, iy filled in), or 0 (told why not) */
+/* 1 to ask the denizens (the sway's item, ix, iy filled in), or the world a gift (its item, iy's count), or 0 (told
+** why not) */
 unsigned char s_errand (void)
 {
     struct ireq* q = &HUB->ireq;
     unsigned char r;
-    unsigned n, w, v;
+    unsigned n;
     char t[16];
 
     walk_says ((const char*) W_SWAY);           /* (Its first words at once, the denizens the background: sway.c's) */
@@ -280,14 +281,10 @@ unsigned char s_errand (void)
         hub_map (0);
         n = q->qty ? q->qty : 1;
         if (cmd.n && cmd.n < n) {
-            n = cmd.n;                          /* (A count of a lot: split off, the world's) */
-            HUB->sway.iy = n << 8;
+            HUB->sway.iy = cmd.n << 8;          /* (A count of a lot: split off, the world's) */
         }
-        v = q->value;
-        w = v && n > 0xFFFFU / v ? 0xFFFFU : v * n;
-        HUB->sway.item = q->item;
-        HUB->sway.ix = w;
-        HUB->sway.iy |= q->plural >> 1;         /* (Food: IO_DESCRIBE's reply, by its key) */
+        HUB->sway.item = q->item;               /* (The gift the world's to judge, its worth and its food too: hdens.c's
+                                                **   gift_go, one17c's) */
         strcpy (t, cmd.obj.word);
         strcpy (cmd.obj.word, cmd.other.word);
         strcpy (cmd.other.word, t);

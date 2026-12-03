@@ -2130,8 +2130,10 @@ unsigned char s_missiles (void)
 
 #pragma code-name (pop)
 #pragma rodata-name (pop)
-#pragma code-name (push, "SW_news_CODE")
-#pragma rodata-name (push, "SW_news_RODATA")
+#pragma code-name (push, "SW_commands_CODE")  /* (Part commands's, its caller's (hself.c's s_self_do), one17c's: part
+                                                **   news copied in and part commands back after it, 69,000 cycles of a
+                                                **   position's first letter, "sit": part news's before) */
+#pragma rodata-name (push, "SW_commands_RODATA")
 
 /* The hands' and limbs' commands (s_command's: slice 4.1b's): what's in its hands changed over ("swap hands", "switch
 ** hands": the things' IO_SWAP, its words, its time); getting up ("get up", "stand", "rise": the world's I_RISE, the
@@ -2514,7 +2516,7 @@ unsigned char __fastcall__ s_deal (unsigned char how)
 {
     struct sway* s = &HUB->sway;
 
-    if ((s->kind = how & ~SW_QUIET) <= SW_GIVE) {
+    if ((s->kind = how & ~SW_QUIET) < SW_BUY) {
         s->actor = den_meant;                   /* (The one a capital named: that one, letters.c's) */
     }
     strcpy (s->word, cmd.obj.word);

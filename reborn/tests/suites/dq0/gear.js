@@ -708,7 +708,9 @@ module.exports = {
       start(m) {
         const lines = ['give the farthings to bob', 'give bob 40 pennies', 'give bob 1 farthings', 'what will you give for the chalk', 'sell the chalk to bob', 'how much for the chalk', 'buy the chalk from bob', 'give the farthings to bob', 'haggle over my rope', 'haggle for the rope'];
         const p = ['inventory', 'name the bandit bob'].map(line => ({ g: 1, line, n: 1, name: 'bandit', set: { attitude: 4, doing: 0 }, beside: 4 }));
-        for (const line of lines) for (let n = 1; n <= 5; n++) p.push({ g: 1, line, n, name: 'Bob', set: { attitude: line[0] === 'h' ? 5 : 4, doing: 0 }, beside: 4 });
+        for (const line of lines) for (let n = 1; n <= 5; n++) p.push({ g: 1, line, n, name: 'Bob', set: { attitude: line[0] === 'h' ? 5 : 4, doing: 0 }, beside: 4,
+          rig: line === 'give bob 40 pennies' ? [{ kind: 'TEST', a: 'P_PERSUADE', grade: 'pass' }] : undefined });   // (The gift's test the world's since one17c's,
+          //   its keyed dice its own: passed, the coins Bob's to trade with)
         dq0Scene(m, p);
       },
       expect: ['% echo $status'],

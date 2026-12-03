@@ -421,8 +421,10 @@ enum {
                                                 **   alone, | RB_CAUGHT, caught at it: nothing, its rest stopped
                                                 **   (2026-11-06; TE_ROBBED's w1 high byte the how).  Or (a,
                                                 **   slice 4.8's) an ally's errand: FE_TAKE, t the thing fetched taken
-                                                **   up where it lies (w1, w2), its own then; FE_GIVE, handed to
-                                                **   the character; FE_GIFT, the character's thing t given it, taken;
+                                                **   up where it lies (w1, w2), its own then; FE_GIVE, a gift handed
+                                                **   to b (0 the character, else an actor plus 1), every giver's, the
+                                                **   character's too (one17c's: its test the world's, wfetch.c's
+                                                **   gift); FE_GIFT, the payer's coins taken (the market's);
                                                 **   E_TASK TE_FETCHED */
     I_RISE,                                     /* Getting up, prone ("get up", "stand", "rise": the book's Rise, a
                                                 **   round, the referee's P_RISE; E_BEAT WB_RISEN or WB_NOT_UP: slice
@@ -712,8 +714,13 @@ enum { SK_BEST, SK_PUNCH, SK_KICK, SK_HEAD };   /* A blow struck with (the hub's
 #define FO_POISONED     0xFA                    /*   (or dead of a toxin, the referee's bodies' time: one15b's) */
 #define FO_CAUGHT       0xF9                    /*   (or a robber caught at it by its victim (wfight.c's s_den_rob, every
                                                 **   robber's, one17b's): who the robber, def the victim; the victim's mind
-                                                **   to take it to heart as a blow; the lowest FO_*) */
-#define FF_A_DOWN       0x01                    /* E_FIGHT's x[2]: the attacker knocked senseless, */
+                                                **   to take it to heart as a blow) */
+#define FO_GIFT         0xF8                    /*   (or a gift taken or spurned (wfetch.c's gift, every giver's, one17c's):
+                                                **   who the giver, def the receiver, x[3] the giver's grade, w1 the
+                                                **   gift's band (its worth to the receiver, its food: E_FIGHT:gift's);
+                                                **   no blow, nothing told: the receiver's mind's to take it to heart (the
+                                                **   minds' fought); the lowest FO_*) */
+#define FF_A_DOWN      0x01                    /* E_FIGHT's x[2]: the attacker knocked senseless, */
 #define FF_A_DEAD       0x02                    /*   dead, */
 #define FF_D_DOWN       0x04                    /*   the defender senseless, */
 #define FF_D_DEAD       0x08                    /*   dead, */
@@ -766,9 +773,12 @@ enum { TE_STOPPED, TE_HIT, TE_NEAR, TE_ASK_SEEN, TE_ASK_TIRED, TE_ON, TE_NOT, TE
                                                 **   a fire-maker's try's end, b 1 it caught) */
        TE_FETCHED,                              /* (An ally's fetching, a gift taken, slice 4.8's: b the actor plus 1, FT_*
                                                 **   times 16; the thing's kind w1's high byte) */
-       TE_ASKED };                              /* (The UI's request kept, its end come: w1's high byte its kind as asked, b its
+       TE_ASKED,                                /* (The UI's request kept, its end come: w1's high byte its kind as asked, b its
                                                 **   to's low byte, | IO_DONE a timed work's end; the UI asks it, IO_ASKED, and
-                                                **   words what it did: main.c's s_kept_end, one2's) */    /* (The missiles', slice 4.7's: no shot, b why, SH_*; a
+                                                **   words what it did: main.c's s_kept_end, one2's) */
+       TE_GIFT };                               /* (The character's gift, the world's (one17c's): b the receiver plus 1,
+                                                **   GF_* times 16; the thing's kind w1's high byte) */
+                                                /* (The missiles', slice 4.7's: no shot, b why, SH_*; a
                                                 **   launcher loaded, b 1 if it was already; the missiles gathered, b how
                                                 **   many; a launcher taken up to shoot, its kind times 256) */
                                                 /* (The last five a journey's, I_TRAVEL's, slice 4.2's, b its place,
@@ -1349,6 +1359,20 @@ enum { FT_TOOK, FT_GAVE, FT_GONE, FT_HEAVY, FT_HANDS, FT_FEET, FT_GOT, FT_FAR,
                                                 **   hands full), a gift taken, no way to it; taken from it by the
                                                 **   character's robbery, nothing to be had (wfight.c's s_den_rob); the character's
                                                 **   hands full and no room, a thing handed it refused, one9's) */
+enum { GF_OFFER, GF_FAR, GF_DOWN, GF_NOHEED, GF_NOUSE, GF_SPURNS };   /* (The character's gift, the world's (one17c's):
+                                                **   E_TASK TE_GIFT's b's high bits: offered; refused, the receiver out of
+                                                **   reach, senseless, mindless, a beast offered what isn't food; spurned,
+                                                **   the giver's test failed badly (an insult): not taken) */
+#define GW_SWAY         0x07                    /* (The hub's gwel: each actor's welcome to a gift, its mind's (one17c's,
+                                                **   the gift's test the world's): its kind's sway plus 4 (steps, -4 to
+                                                **   +2), GW_MINDLESS mindless (nothing sways it: no gift taken); */
+#define GW_MINDLESS     0x07
+#define GW_MEANS        0x38                    /*   its means' band times 8, kinds.txt's standing (0-4), GW_BEAST a beast
+                                                **   (the giver's Animalcraft, food alone welcome; its means the least); */
+#define GW_BEAST        0x28
+#define GW_HUNGRY       0x40                    /*   hungry (food the more welcome, 2 steps), */
+#define GW_VERY         0x80                    /*   very hungry (4) */
+#define GW_HUNGER       0xC0
 #define AM_HURT         0x01                    /* (An actor's mood: wounded, */
 #define AM_BERSERK      0x02                    /*   berserk, its courage's test's; */
 #define AM_LEADS        0x04                    /*   a successor at its leader's post: succession's, 2026-10-30; */
@@ -1375,9 +1399,8 @@ enum { SW_LOOK, SW_TALK, SW_PERSUADE, SW_DECEIVE, SW_THREATEN, SW_CALM, SW_BEFRI
                                                 **   sleeper woken, its attitude deciding what follows; one goaded from
                                                 **   its post, a contest of Rhetoric, hostile if it works.  Till then
                                                 **   the denizens' SR_CANT; dq0d.c's cap[] by them) */
-       SW_ATTACK, SW_ORDER, SW_NAME,
-       SW_GIVE,                                /* (SW_GIVE: a gift, slice 4.8's: the thing's worth and food in the
-                                                **   request, the attitude moved by it; taken, the UI's to hand over) */
+       SW_ATTACK, SW_ORDER, SW_NAME,           /* (A gift the giver's deed since one17c's: its intent, I_ROB FE_GIVE,
+                                                **   judged by the world, wfetch.c's gift; SW_GIVE, the minds' sway, before) */
        SW_BUY, SW_SELL, SW_PRICE, SW_OFFER, SW_HAGGLE,  /* (The market, 2026-11-02: a thing bought from one, sold to
                                                 **   one, its price asked, what it would give, haggled over (order 1:
                                                 **   the character's, sold); the goods the sway's item, its worth ix
@@ -1755,6 +1778,10 @@ struct hub {                                    /* Bank 0, at $8000 */
     unsigned char   gear;                       /* dq0 -K (the tests'): GE_OLD, the kit as it was before the outfits,
                                                 **   and the denizens with none of theirs (the outfits drawn else:
                                                 **   games/dq0/outfits.txt, the world's) */
+    unsigned char   gwel[NACTORS];              /* Each actor's welcome to a gift, its mind's (one17c's: the gift's test
+                                                **   the world's, every giver's): its kind's sway, its means' band, a
+                                                **   beast, mindless, its hunger (GW_*): set as it's enlisted, its hunger
+                                                **   as it changes (the minds') */
     unsigned char   agear[NACTORS];             /* Each actor's things as anyone sees them at a look (AG_*: the world's,
                                                 **   as it tells the referee what it holds and wears; the senses' to
                                                 **   copy with its body, the UI's look to word: "a bandit, armed and
@@ -2400,6 +2427,7 @@ struct wsave {
 **   own hub.pc_dose world
 **   own hub.pc_out world                                       (Senseless: 2026-11-13)
 **   own hub.folk denizens                                      (Each actor a person, "they": 2026-11-17)
+**   own hub.gwel denizens                                      (Each actor's welcome to a gift: one17c's)
 **   own hub.way_want senses +maker +world                      (A look one way's rest: the user's, 2026-11-18)
 **   own hub.sens senses                                        (Each actor's senses: one path, 2026-11-19)
 **   own hub.dsense_whom denizens +world                        (A sense's target: the asker's)

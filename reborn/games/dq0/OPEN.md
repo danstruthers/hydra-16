@@ -265,7 +265,7 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   none (no mind takes captives); an engaged actor's half-move more its mind's next steps, not the disengage's own; the
   engage test between two actors only as one steps (not as one stands up beside another); both knocked senseless in one
   blow (the referee's one w2).
-  **Step 9, robbery, filch, throw, shoot: built but the gift's sway** (one17, one17b: built/2026-12-02-one17.md). One
+  **Step 9, robbery, filch, throw, shoot, the gift: done** (one17, one17b, one17c: built/2026-12-02-one17.md). One
   throw: a throw at a square every actor's (things.c's s_throw_at: the mark the request's or the intent's, I_ROB:throw;
   its line walked and a hard throw for every thrower; the throw row's time), and a throw or a shot at an actor by any
   actor at any actor (wshoot.c's den_shot (def, hard); the missile's blow struck by its shooter; MS_UNAWARE by the
@@ -276,12 +276,16 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   TE_FETCHED; caught by an actor victim, any robber's, told as a blow, FO_CAUGHT, the victim's mind taking it to heart in
   the minds' fought: its attitude by its nature, shown seen, "The bandit seems unfriendly now."). The minds' robbed and
   caught, SW_ROB, SW_FILCH, FE_ROBBED, s_den_robbed, WB_CAUGHT gone. dq0throwact, dq0robact; parityknown.txt's rob beast
-  and filch beast gone. Left: **the gift's sway** (SW_GIVE, s_gift: parityknown's three give entries): its test's steps
-  are the receiver's mind's numbers (its kind's sway, its means by its standing, its hunger), which the world can't read;
-  one17b's section 13 gives the design (the minds keep a gift's welcome in the hub; the world asks every giver's test;
-  the receiver's mind moves its regard on the world's event, as robbed_by does). A shot at a square: no command makes
+  and filch beast gone. **The gift** (one17c, the report's sections 18-23): every giver's gift judged by one rule in the
+  world (wfetch.c's s_den_gift: the character's "give the dagger to the bandit" its intent, I_ROB FE_GIVE, hdens.c's
+  gift_go; the giver's Persuasion, Animalcraft to a beast, at the receiver's welcome, its mind's numbers in the hub's
+  gwel; handed by the receiver's take rule), the receiver's mind taking it to heart on the world's event (FO_GIFT, the
+  minds' fought: fed, its attitude by the grade, its faction's regard, shown seen); SW_GIVE and the minds' judging gone;
+  parityknown.txt's give folk, beast and ally gone. Left: the market (SW_BUY and its kin) a sway still, words not a deed;
+  an actor keeps no attitude to another (a gift between two actors at an indifferent one's steps, nothing moved: the
+  report's open question). A shot at a square: no command makes
   one yet (shoot names a body); the rule (Ac7) covers it when one does.
-  **Next: the gift's sway (one17b's section 13), then step 10, eat, drink, tend** (one-path.md 4.2): feed.c's and tend.c's
+  **Next: step 10, eat, drink, tend** (one-path.md 4.2): feed.c's and tend.c's
   rules become world verbs; denizens may use them later. Guard: dq0feedsteps, dq0tend, plus a new parity test.
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing

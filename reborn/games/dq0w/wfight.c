@@ -1198,6 +1198,10 @@ done:
 #pragma bss-name (pop)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
+#pragma code-name (push, "SW_den_free_CODE")    /* (A robber's reach into a box, s_den_pry and its lock's work begun:
+                                                **   part den_free's, part robbery's room for every robber's and every
+                                                **   giver's, one17c's) */
+#pragma rodata-name (push, "SW_den_free_RODATA")
 
 /* A lock's timed work on a robbery's way (the lid deed's wk.task) begun as the robber's long task, its slot's (Ti2: one
 ** system for every actor, broken off by a blow, B3, as the doors' are): body bd's the hub's dtask (DT_LID: its end the
@@ -1298,6 +1302,9 @@ unsigned char __fastcall__ s_den_pry (unsigned char who, unsigned n, unsigned ch
     }
     return 1;
 }
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
 
 /* ---- A closed container on a take's way or a put's (WORLD-MODEL.md's Ac5, the user's, 2026-11-28: DECISIONS.md 2589;
 ** one7's "no take reaches through a closed compartment" before): THE ONE RULE, every actor's (things.c's take_from and
