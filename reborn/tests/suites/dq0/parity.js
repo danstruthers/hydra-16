@@ -1200,10 +1200,16 @@ const FEED_KINDS = { rations: 'KI_RATIONS', skin: 'KI_WATERSKIN', water: 'KI_WAT
 const UIREC_DMEAL = HL.off('uirec', 'dmeal');
 const FEEDS = Object.assign({}, THINGS, {
   name: 'dq0feedact', by: 'one18', cycles: 4000e6,
-  what: "eating and drinking (wfeed.c's s_feed_act, every eater's by one rule: one18's step 10): seed 1's start, the rations, then the waterskin with two pints, in the eater's hand: the character's \"eat\" and \"drink\" (hungry and thirsty as the scene sets it), folk's, a beast's and an ally's I_ROB FE_EAT and FE_DRINK; the same time, the same effect (a ration begun used up, two meals left the eater's; a pint fewer), a beast's drink from a vessel refused by the row's hand",
+  what: "eating and drinking (wfeed.c's s_feed_act, every eater's by one rule: one18's step 10): seed 1's start, the rations, then the waterskin with two pints, in the eater's hand: the character's \"eat\" and \"drink\" (hungry and thirsty as the scene sets it), folk's, a beast's and an ally's I_ROB FE_EAT and FE_DRINK; the same time, the same effect (a ration begun used up, two meals left the eater's; a pint fewer), a beast's drink from a vessel refused by the row's hand; and a wound bound (one18b's, waid.c's, every tender's): the character's \"tend my wounds\" (a bleeder in its file) and an actor's I_ROB FE_TEND at its own bleeder (the scene's), a tourniquet, the referee's roll rigged to pass: the same time (the plan's minute), the same effect (the bleeding stopped), a beast refused by the tend row's hands, an actor's told as it's seen (\"The bandit binds their bleeding wound.\")",
   game: "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k rations -S /ram/s.sc",
-  lead: [], lead2: ['step south'],
+  pre: [...PORTAL_PRE, 'echo inj 6 2 2 2 0 1 >> /ram/c.hm'],   // (The character a serious cut to its arm, a bleeder: its file's, one18b's)
+  lead: [], lead2: ['tend my wounds', 'step south'],   // (Its second game's bleeder bound first, unmeasured)
   acts: [
+    // (A wound bound, every tender's (one18b's): its own bleeder, a tourniquet (the referee's plan, a minute), its roll rigged
+    //   to pass; the character's "tend my wounds", an actor's I_ROB FE_TEND at itself (a bleeder by the scene, the world's
+    //   bleeds); the same time (the plan's minute), the same effect (the bleeding stopped), a beast refused by the row's hands)
+    { row: 'tend', cmd: 'tend my wounds', st: { bleed: 1 }, task: true, fromNow: true, den: ['wait 2 minutes'], rig: [{ kind: 'TREAT', a: 1, grade: 'pass' }],
+      intent: (K, P, c) => ({ kind: K.I_ROB, a: K.FE_TEND, b: c.k + 1, w1: 0 }) },
     { row: 'eat', cmd: 'eat', st: { rations: 'held' }, intent: (K, P, c) => ({ kind: K.I_ROB, a: K.FE_EAT, b: 1, t: 0 }) },
     { row: 'drink', cmd: 'drink', st: { skin: 'held' }, intent: (K, P, c) => ({ kind: K.I_ROB, a: K.FE_DRINK, b: 1 | K.FD_VESSEL, t: 0 }) },
   ],
@@ -1217,7 +1223,7 @@ const FEEDS = Object.assign({}, THINGS, {
   },
   // (The rations, three of them, and the waterskin, two pints in it, each in the eater's hand as the act wants it, the other at its
   //   feet; the character hungry (a meal's want, eight hours) and thirsty (a pint's, six), no ration begun; an actor's none begun)
-  set(m, S, P, c, h, L, K, at) {
+  set(m, S, P, c, h, L, K, at, sc) {
     const pc = c.type === 'pc', T = S.kit[pc ? 0 : 1], here = pc ? P.pc : P.spot, did = pc ? 0 : u16(h, at(c.k) + L.aDid), st = c.act.st;
     P.here = here;
     c.things = T;
@@ -1236,6 +1242,10 @@ const FEEDS = Object.assign({}, THINGS, {
     wb[wo + L.iKind] = K.KI_WATER; wb[wo + L.iQty] = 2; wb[wo + L.iWear] = 0;
     if (pc) { w16(h, L.pcHunger, 480); w16(h, L.pcThirst, 360); h[L.pcMeals] = 0; }
     else { const ui = m.dq0.bank(K.UI_BANK); if (ui) ui[UIREC_DMEAL + c.k] = 0; parityFree(m, L, K, did, [T.rations, T.skin], P); }
+    if (st.bleed && !pc) {                        // (An actor's bleeder: the referee's sheet, and the world's bleeds)
+      sc.bleed(c.k, 0);
+      m.taskRam[h[L.task + 1]][wlabel('bleeds')] |= 1 << c.k;
+    }
   },
   // (Its effect: the rations' count and the meals left of one begun (the character's pc_meals, an actor's the world's); the
   //   water's pints in the skin)
@@ -1247,10 +1257,14 @@ const FEEDS = Object.assign({}, THINGS, {
     out.meals = pc ? h[L.pcMeals] : ui ? ui[UIREC_DMEAL + c.k] : null;
     const w = T.water && itemAt(m, L, T.water);
     out.water = w && w[0][w[1] + L.iKind] === K.KI_WATER ? w[0][w[1] + L.iQty] : 0;
+    out.bleeds = c.act.row !== 'tend' ? 0 : pc ? +!!(u16(h, L.pcsum + L.sCond) & K.C_BLEEDING) : +!!(m.taskRam[h[L.task + 1]][wlabel('bleeds')] & 1 << c.k);
     return out;
   },
   extra(m, S, T, K, out) {
-    return /The bandit eats a meal\./.test(out) ? [] : ['an actor\'s meal not told the character as it\'s seen: "The bandit eats a meal."'];
+    const f = /The bandit eats a meal\./.test(out) ? [] : ['an actor\'s meal not told the character as it\'s seen: "The bandit eats a meal."'];
+    if (!/You bind a tourniquet tight above [^.]*\.[^>]*The bleeding stops\./.test(out)) f.push('the character\'s tourniquet not its own words: "You bind a tourniquet tight above ...", "The bleeding stops."');
+    if (!/The bandit binds their bleeding wound\./.test(out)) f.push('an actor\'s bleeder bound not told as it\'s seen: "The bandit binds their bleeding wound."');
+    return f;
   }
 });
 
@@ -1488,8 +1502,8 @@ const BLEED = [
     sc.bleed(k, 200);
     const ram = m.taskRam[h[L.task + 1]], now = u32(h, L.now), put = (a, v, n) => { for (let i = 0; i < n; i++) ram[a + i] = v >>> (8 * i) & 255; };
     ram[wlabel('bleeds')] |= 1 << k;
-    put(wlabel('bled_at'), now & 0xFFFF, 2);      // (The denizens' turns' minute not due, nor the lights')
-    put(wlabel('body_at'), (now - 600) >>> 0, 4); // (A minute owed the bodies' time: the next ask's)
+    put(wlabel('body_at'), (now - 600) >>> 0, 4); // (A minute owed the bodies' time: the next ask's; the denizens' turns'
+                                                //   the same minute, bled_at its low word till one18b, the main RAM's room)
     put(wlabel('burn_due'), (now + 1200) >>> 0, 4);
   } },
 ];

@@ -2891,6 +2891,9 @@ unsigned char s_serve (void)
     case IO_BUILD:                              /* (A door hung, a way walled up, every actor's: part build's, wbuild.c) */
         changed = (iq.result = build ()) == IR_OK;
         break;
+    case IO_TREAT:                              /* (The character's tend planned: part feed's, every tender's, one18b's) */
+        iq.result = feed_act (0) ? IR_NO : IR_OK;
+        break;
     case IO_EMPTY:                              /* (A thing's things put out, a thing put down on a square: part empty's, */
     case IO_PLACE:                              /*   wempty.c, every actor's: P4, P5, 2026-11-18) */
         changed = (iq.result = handout (0)) == IR_OK;

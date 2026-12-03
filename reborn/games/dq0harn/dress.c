@@ -110,10 +110,17 @@ static unsigned char __fastcall__ remedy (const harn_injury* j)
 ** none, 0); its cloth in bmat (DR_MAT's: the tools' letter, dq0harn.c's equip_all; the first of that grade's, the lot
 ** the world uses up, s_use_key's) */
 static unsigned char bmat;
+static unsigned char tb, tk;                    /* (An actor tender's best bandage, the world's (RS_TREAT's band, | 0x80
+                                                **   an actor's: 0x80 none), and its knife; the character's its tools) */
 static unsigned char best (void)
 {
     unsigned char k, d = 0;
 
+    if (tb) {
+        bmat = tb & DR_MAT;
+        d = tb & DR_GRADE;
+        return d > 9 ? 9 : d;
+    }
     for (k = 0; k < NTOOLS; ++k) {
         if (!strcmp (tools[k], "bandage") && (tqual[k] & 15) > d) {
             d = tqual[k] & 15;
@@ -131,7 +138,7 @@ static int __fastcall__ bonus (const harn_injury* j, unsigned char how)
     int b = how == TR_TOURNIQUET ? 50 : treatment[j->aspect & 3][(j->sev ? j->sev : 1) - 1][0];
 
     if (how == TR_DRESS || how == TR_SURGERY) {
-        b = how == TR_SURGERY && !has ("knife") && !has ("dagger") ? 0 : b * best () / 9;
+        b = how == TR_SURGERY && !(tb ? tk : has ("knife") || has ("dagger")) ? 0 : b * best () / 9;
     }
     return b;
 }
@@ -203,7 +210,9 @@ static void __fastcall__ used (unsigned char d, unsigned char old)
     put (b);
 }
 
-/* RS_TREAT (r a copy): a 0, planned: the injury (b), the treatment (c), its time (w1 tenths: a tourniquet a minute,
+/* RS_TREAT (r a copy), by any tender (one18b's, the one-path rewrite's step 10: actor 0 the character, its Physician and
+** its tools; else an actor, its sheet's state and injuries, the house's layman's Physician (30), its bandages and blade
+** the world's, band and knife); refused (4) a tender in shock or worse (Combat 14).  a 0, planned: the injury (b), the treatment (c), its time (w1 tenths: a tourniquet a minute,
 ** a dressing five minutes a level, a compress or a splint 5d6 minutes, surgery 10d6, a dressing changed five), its
 ** first words; result 1 nothing to treat, 2 too grave to treat itself (a grievous wound but a bleeder's tourniquet,
 ** Physician 2: the house's for the bleeder), 3 the patient isn't one (no sheet).  a 1, done (b, c the plan's, x[0] its
@@ -212,11 +221,12 @@ static void __fastcall__ used (unsigned char d, unsigned char old)
 ** (healed, changed); the text's second line, after a newline, the key of what it used up ("bandage7": a dressing's,
 ** surgery's, a change's, its grade; "bandage7+", the old one kept).  The part said a * first: a dressing changed.  w2 1,
 ** the one tended (other) a person, "they" (the hub's folk, the UI's: one source, 2026-11-17) */
+#define LAYMAN          30                      /* (The house's: a creature's Physician, a layman's; heal.c's binds' before) */
 void __fastcall__ o_treat (struct req* r)
 {
     harn_char* c = &pc;
     harn_injury* j;
-    unsigned char k, how, lv, u = 0, ch = 0, d;
+    unsigned char k, how, lv, u = 0, ch = 0, d, up = 0xFF, self = r->actor == r->other;
     signed char g;
     unsigned t;
 
@@ -225,9 +235,25 @@ void __fastcall__ o_treat (struct req* r)
         }                                       /* (Not memmove: the main RAM's room) */
         ch = 1;
     }
+    tb = r->actor ? RS_TREAT_BAND (*r) | 0x80 : 0;
+    tk = RS_TREAT_KNIFE (*r);
+    if (r->actor) {                             /* (An actor the tender: its state, its injuries' penalty; its sheet the
+                                                **   patient's too if it tends itself) */
+        sheet_in (aden[(r->actor - 1) & 7]);
+        if (bs.kind && cr.state != HARN_CONSCIOUS) {
+            goto shock;
+        }
+        up = harn_get_up (&cr);
+    } else if (pc.state != HARN_CONSCIOUS) {
+shock:
+        RS_TREAT_CANT (*r) = 4;                 /* (In shock: no first aid, the book's, Combat 14) */
+        return;
+    }
     if (r->other) {
         u = aden[(r->other - 1) & 7];
-        sheet_in (u);
+        if (!self) {
+            sheet_in (u);
+        }
         if (!bs.kind) {
             RS_TREAT_CANT (*r) = 3;
             return;
@@ -256,7 +282,7 @@ void __fastcall__ o_treat (struct req* r)
             put ("You have no clean bandage to put on it.");
             return;
         }
-        if (c == &pc && j->sev >= HARN_GRIEVOUS && how != TR_TOURNIQUET && !ch) {
+        if (self && j->sev >= HARN_GRIEVOUS && how != TR_TOURNIQUET && !ch) {
             RS_TREAT_CANT (*r) = 2;
             put ("You can't treat a wound so grave yourself.");
             return;
@@ -291,8 +317,12 @@ void __fastcall__ o_treat (struct req* r)
         pc_dr[k] = d + 1 | bmat;                /* (Its cloth too: the sheet's) */
         return;
     }
-    g = test_sk (&pc, HARN_PHY, bonus (j, how) / STEP_PCT);
-    lv = g == G_BADLY ? HARN_CF : g == G_FAIL ? HARN_MF : g == G_PASS ? HARN_MS : HARN_CS;
+    if (up != 0xFF) {
+        lv = harn_test (LAYMAN + bonus (j, how) - 5 * up);  /* (An actor's: a layman's, its injuries' penalty) */
+    } else {
+        g = test_sk (&pc, HARN_PHY, bonus (j, how) / STEP_PCT);
+        lv = g == G_BADLY ? HARN_CF : g == G_FAIL ? HARN_MF : g == G_PASS ? HARN_MS : HARN_CS;
+    }
     if (how == TR_TOURNIQUET) {
         if (HARN_SUCCESS (lv)) {
             j->flags &= ~HARN_IF_BLEEDER;

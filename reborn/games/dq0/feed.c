@@ -66,7 +66,7 @@ static void __fastcall__ feed_do (unsigned char eat)
         hub_map (0);
         r = &HUB->slot[SLOT_UI];
         RS_TIME_MINUTES (*r) = RS_TIME_BLEEDERS (*r) = 0;
-        RS_TIME_FIGHTING (*r) = RS_TIME_DROWNED (*r) = 0;
+        RS_TIME_DROWNED (*r) = 0;
         RS_TIME_MEAL (*r) = 0;
         RS_TIME_DRINK (*r) = RT_TAKEN | (cmd.obj.word[0] == 'a' ? 1 : 2);
         ask_b (RS_TIME, 0, 0)->state = REQ_FREE;

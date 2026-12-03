@@ -720,6 +720,9 @@ enum { SK_BEST, SK_PUNCH, SK_KICK, SK_HEAD };   /* A blow struck with (the hub's
                                                 **   gift's band (its worth to the receiver, its food: E_FIGHT:gift's);
                                                 **   no blow, nothing told: the receiver's mind's to take it to heart (the
                                                 **   minds' fought) */
+#define FO_BLEEDS       0xF6                    /*   (or an actor still bleeding, a minute gone (wtend.c's s_bled, one18b's):
+                                                **   who and def the bleeder; its mind's to bind it or not (FE_TEND); the
+                                                **   lowest FO_*) */
 #define FO_FED          0xF7                    /*   (or an actor's meal or drink (wfeed.c's, every eater's, one18's): who
                                                 **   and def the eater, w1 its meals and pints (E_FIGHT:fed's); no blow,
                                                 **   nothing told: its mind's want fed by the act (the minds' fought, as
@@ -782,8 +785,10 @@ enum { TE_STOPPED, TE_HIT, TE_NEAR, TE_ASK_SEEN, TE_ASK_TIRED, TE_ON, TE_NOT, TE
                                                 **   words what it did: main.c's s_kept_end, one2's) */
        TE_GIFT,                                 /* (The character's gift, the world's (one17c's): b the receiver plus 1,
                                                 **   GF_* times 16; the thing's kind w1's high byte) */
-       TE_FED };                                /* (The character's meal, its drink refused, the world's (one18's): b
+       TE_FED,                                  /* (The character's meal, its drink refused, the world's (one18's): b
                                                 **   FD_*) */
+       TE_TENDED };                             /* (The character's wound bound, the world's (one18b's): b TD_*, its
+                                                **   words the referee's, the UI bank's things_text) */
                                                 /* (TE_GIFT's: b the receiver plus 1,
                                                 **   GF_* times 16; the thing's kind w1's high byte) */
                                                 /* (The missiles', slice 4.7's: no shot, b why, SH_*; a
@@ -1355,10 +1360,19 @@ enum { FE_ROB, FE_TAKE, FE_GIVE, FE_GIFT,       /* (I_ROB's a: a robbery; an all
                                                 **   a robbery's were: wthings.c's) */
        FE_HOLD,                                 /* (Its thing t taken in hand from where it carries it, the character's
                                                 **   hold, every actor's: the hold row and its reach, wthings.c's; one8's) */
-       FE_EAT, FE_DRINK };                      /* (Eating and drinking, every actor's (one18's, the one-path rewrite's
+       FE_EAT, FE_DRINK,                        /* (Eating and drinking, every actor's (one18's, the one-path rewrite's
                                                 **   step 10: wfeed.c's, part feed): a meal of food it carries (t the
                                                 **   thing named, 0 the world's choice), an actor's at its lair's larder
                                                 **   too; b pints drunk (FD_VESSEL from what it carries): I_ROB:eat's */
+       FE_TEND };                               /* (A wound bound, every tender's (one18b's: wfeed.c's, part feed): b
+                                                **   the patient (0 the character, else an actor plus 1: itself too),
+                                                **   w1 TG_*: I_ROB:tend's) */
+#define TG_GO           0x02                    /* (I_ROB:tend's w1: the character's begun, its plan the world's already (IO_TREAT's); */
+#define TG_END          0x04                    /*   its end, the world's own: its time up) */
+enum { TD_BEGUN, TD_DONE, TD_WORDS, TD_SHOCK, TD_FAR, TD_NEAR, TD_HANDS };  /* (A tend's: E_TASK TE_TENDED's b, IO_TREAT's
+                                                **   reply x: its first words, its end's (the referee's, the UI bank's
+                                                **   things_text), refused by them; in shock, the patient not beside it,
+                                                **   won't let it near, no hands for it) */
 #define FD_VESSEL       0x80                    /* (FE_DRINK's b: from water it carries, not where it stands or a well) */
 enum { FD_NOFOOD, FD_NODRINK };                /* (The character's eating and drinking refused, the world's (one18's):
                                                 **   E_TASK TE_FED's b, nothing to eat, nothing to drink; a meal and a
@@ -1966,6 +1980,8 @@ struct dkeep {                                  /* An actor's long task kept wit
 #define DT_LIGHT        0xFC                    /* (dtask's verb: a fire-maker's tries at a light, its at the kind of the
                                                 **   thing its fire-maker came from (0 in hand before): its end a try's
                                                 **   (wlink.c's den_light, I_LIGHT's end); one11's) */
+#define DT_TEND         0xFA                    /* (dtask's verb: a wound bound, its plan the UI bank's tplan: its end
+                                                **   the referee's roll (wfeed.c's tend, one18b's) */
 #define DT_FILL         0xFB                    /* (dtask's verb: a light filled, its at the kind of the thing its fuel's
                                                 **   vessel came from: its end the fuel moved (things.c's s_den_fill) */
 enum { LO_OUT, LO_LIT, LO_FILL };               /* (I_LIGHT's a, an actor's: its lights put out; one lit; one filled) */
@@ -2189,7 +2205,15 @@ struct uirec {
                                                 **   world's, wfeed.c's: one18's; none as an actor comes, den_enter's) */
     unsigned long   wdue;                       /* The referee's next watch, the bodies' time asked then with nothing
                                                 **   bleeding (the world's, wtend.c's: here, the main RAM's room, one18's) */
+    struct tplan {                              /* Each tender's wound bound (the character's [0], an actor's its entry
+                                                **   plus 1): the referee's plan, kept for its end (the world's, wfeed.c's,
+                                                **   one18b's) */
+        unsigned char pat;                      /*   its patient (RS_TREAT's other), | TP_TOLD a bleeder's still told, */
+        unsigned char b, c, x;                  /*   the wound, the treatment, where (RS_TREAT's), */
+        unsigned    t;                          /*   its time (tenths) */
+    }               tplan[NACTORS + 1];
 };
+#define TP_TOLD         0x80
 #define WN_STOW         0x80                    /* (which_n's: a stow's where, lower-case letters; */
 #define WN_PLACE        0x20                    /* (choose.c's, of doors and openings: each which_w a few words, its
                                                 **   square at 15, its way at 19; which.c's o_which_place, 2026-11-07) */
@@ -2511,6 +2535,7 @@ struct wsave {
 **   own uirec.dkept world                                      (The actors' long tasks kept with the game: wgame.c's)
 **   own uirec.dmeal world                                      (The actors' rations begun: wfeed.c's, one18's)
 **   own uirec.wdue world                                       (The referee's next watch: wtend.c's)
+**   own uirec.tplan world                                      (Each tender's plan: wfeed.c's, one18b's)
 **   own bank(WORLD_BANK) maker                                 (The cache's table)
 **   own wrec.strata world                                    (The strata's records: the world's dungeon)
 **   own wrec.grown maker                                       (A stratum's record as its plan's grown: M_PLAN's)

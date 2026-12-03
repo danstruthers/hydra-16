@@ -23,7 +23,8 @@ extern unsigned char daff[NACTORS];             /* What each is exposed to now (
 extern unsigned char hband;                     /* The last harm's worst wound's band (part harm's body_harm, every
                                                 **   body's: 0 unhurt) */
 extern unsigned char tox_dead;                  /* Those the bodies' time found dead of a toxin (part tend's) */
-extern unsigned bled_at;                        /* When their bloodloss was last reckoned: the clock's low word */
+extern unsigned long body_at;                   /* When their bloodloss was last reckoned: the minutes told up to (wtend.c's;
+                                                **   bled_at, its low word, before: one18b's, the main RAM's room) */
 extern unsigned char den_done;                  /* The denizens' turn they've done (their I_DONE's: the hub's den_go) */
 extern unsigned char den_saw;                   /* A body fallen: the world to look about again */
 
@@ -195,8 +196,10 @@ unsigned __fastcall__ tool_of (unsigned char who, unsigned char k, unsigned id);
                                                 **   kind k carried by actor who (0 the character, else body bd), a key
                                                 **   one that fits lock id: its number, or 0 (2026-11-21) */
 signed char __fastcall__ act_test (unsigned char who, unsigned char p, signed char steps);
-void __fastcall__ feed_act (const struct msg* q);   /* (Part feed: wfeed.c) Eating and drinking, every eater's (I_ROB
-                                                **   FE_EAT, FE_DRINK: q->who 0 the character, else body bd; one18's) */
+unsigned char __fastcall__ feed_act (const struct msg* q);   /* (Part feed: wfeed.c) Eating and drinking, every eater's
+                                                **   (I_ROB FE_EAT, FE_DRINK: q->who 0 the character, else body bd;
+                                                **   one18's); a wound bound, every tender's (FE_TEND, one18b's: the
+                                                **   character's plan, IO_TREAT's, 0, or refused TD_* + 1) */
 void __fastcall__ den_fetch (const struct msg* m);  /* (Part errands: wfetch.c) Body bd's errand: a thing fetched taken
                                                 **   up, handed over; a gift taken (I_ROB's a: slice 4.8's) */
 void __fastcall__ den_take (const struct msg* m);   /* (Part take_rule: wtake.c) Body bd's own take, by the take rule (I_TAKE's: a

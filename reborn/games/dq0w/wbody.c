@@ -35,7 +35,6 @@ unsigned char bps;
 struct msg bev;
 unsigned char bleeds;
 unsigned char poisoned, daff[NACTORS], hband, tox_dead;   /* (wbody.h's: one15b's) */
-unsigned bled_at;
 unsigned char bclimb[NACTORS];                  /* (wbody.h's: each body's climb out of its pit so far, feet) */
 
 
@@ -298,7 +297,7 @@ void s_den_intents (void)
         memcpy (&m, &HUB->di[t], sizeof m);
         help = HUB->pcsum.cond & (C_STUNNED | C_UNCONSCIOUS);   /* (The character helpless: no one engages it, the
                                                 **   minds' to say what's done to it) */
-        if ((bleeds | poisoned) && (unsigned) HUB->now - bled_at >= 600) {
+        if ((bleeds | poisoned) && (unsigned) HUB->now - (unsigned) body_at >= 600) {
             bled ();
         }
         if (m.kind == I_DONE) {

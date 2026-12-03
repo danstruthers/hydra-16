@@ -2,8 +2,8 @@
 ** wtend.c - (dq0w, swapped part tend: ../dq0/swap.inc) wounds over time, the world's part (slice 4.3: HOUSE.md's wounds
 ** over time): the bodies' time told the referee (RS_TIME), a minute at a time while anyone bleeds or the character's
 ** poisoned, else as the referee's next watch comes (its marks: the shock's recovery, the healing of wounds), what the
-** character was about with it (at rest, about, at vigorous work: a venom's interval, the bestiary's) and which
-** bleeders are fighting (a folk creature binds its own bleeding when it isn't); what came of it for the character
+** character was about with it (at rest, about, at vigorous work: a venom's interval, the bestiary's); an actor bleeding
+** still told its mind (E_FIGHT FO_BLEEDS: its own to bind, FE_TEND, an act, one18b's); what came of it for the character
 ** told the UI (E_TASK's TE_BODY: its words the referee's, RS_DESCRIBE b 4's), a hurt or a death its long task stopped,
 ** hard.
 */
@@ -30,27 +30,36 @@ void __fastcall__ fight_told (unsigned o);     /* (Part blow_go's: wfight.c) */
 unsigned s_body_ask (void);
 
 /* The bodies' time (s_body_ask: the referee told the minutes gone, the bleeding's bloodloss, the character's body's,
-** slice 4.3's); those dead of it told as a death (died (who): den_died, every cause's), and those that bound their
-** bleeding, as the UI says, as the character sees them.  Part tend's since one15c (part fight_blows's before: copied
-** in each minute anyone bled, for this and body_ask's call into this part; now one call there for a death alone) */
+** slice 4.3's); those dead of it told as a death (died (who): den_died, every cause's), as the UI says, as the
+** character sees them; those bleeding still, their minds told, a minute gone (E_FIGHT FO_BLEEDS: to the minds alone,
+** each its own to bind or not, its act FE_TEND, Ac4: one18b's; heal.c's binding with no act before).  Part tend's
+** since one15c (part fight_blows's before: copied in each minute anyone bled, for this and body_ask's call into this
+** part; now one call there for a death alone) */
 void s_bled (void)
 {
+    struct msg m;                               /* (On the C stack: the main RAM's room) */
     unsigned w = s_body_ask () | tox_dead;
     unsigned char k;
 
     for (k = 0; k < NACTORS; ++k) {
-        if (w & 0x101 << k) {
+        if (w & 1 << k) {
             BD_GET (k);
-            if (w & 1 << k) {
-                fight_told (tox_dead & 1 << k ? FO_POISONED : FO_BLED);
-                tox_dead &= ~(1 << k);
-                den_died ();
-            } else {
-                fight_told (FO_BOUND);
-                bleeds &= ~(1 << k);
-            }
+            fight_told (tox_dead & 1 << k ? FO_POISONED : FO_BLED);
+            tox_dead &= ~(1 << k);
+            den_died ();
             BD_PUT ();
             ++HUB->den_seq;
+        } else if ((w & 0x100) && (bleeds & 1 << k)) {
+            hub_map (0);
+            memset (&m, 0, sizeof m);
+            m.kind = E_FIGHT;
+            m.who = k + 1;
+            E_FIGHT_DEF (m) = k + 1;
+            E_FIGHT_SY (m) = HUB->actor[k].y;
+            E_FIGHT_SN (m) = HUB->actor[k].sn;
+            E_FIGHT_OUT (m) = FO_BLEEDS;
+            m.t = HUB->now;
+            hub_devent (&m);
         }
     }
     hub_map (0);
@@ -67,15 +76,14 @@ unsigned long body_due = 144000UL;              /* (The same, for the lights' mi
 static const unsigned char dabout[DO_LEISURE] = { 1, 0, 1, 1, 1, 0, 2, 2, 2, 0, 0, 0, 1, 1 };
 
 /* The bodies' time (wfight.c's bled, as a minute or more has gone: the lights' minute, the denizens' intents): the
-** referee told, if there's anything to tell it; the actors dead of it back, and those that bound their bleeding times
-** 256 */
+** referee told, if there's anything to tell it; the actors dead of it back, | 0x100 if it was told minutes gone */
 unsigned s_body_ask (void)
 {
     struct msg m;                               /* (On the C stack: the main RAM's room) */
     struct req* r;
     unsigned long due;
     unsigned w, n = 0;
-    unsigned char k, a, g, x = 0, e = 0;
+    unsigned char k, a, g, e = 0;
 
     hub_map (UI_BANK);
     due = UIREC->wdue;                          /* (The referee's next watch: asked then, nothing bleeding) */
@@ -87,7 +95,6 @@ unsigned s_body_ask (void)
         body_at += 600;
         ++n;
     }
-    bled_at = (unsigned) body_at;
     for (k = 0; k < NACTORS; ++k) {
         e |= daff[k];                           /* (An actor exposed: told at once, as the character's pc_aff) */
     }
@@ -107,11 +114,6 @@ unsigned s_body_ask (void)
     }                                           /* (At rest
                                                 **   standing still, or waiting, asleep; vigorous at a run, or at
                                                 **   strenuous work, a fight; else about) */
-    for (k = 0; k < NACTORS; ++k) {
-        if (HUB->actor[k].state && HUB->actor[k].doing == DO_FIGHT) {
-            x |= 1 << k;                        /* (Fighting: no binding its bleeding meanwhile) */
-        }
-    }
     r = &HUB->slot[SLOT_WORLD];
     r->kind = RS_TIME;
     r->actor = 0xFF;
@@ -120,7 +122,6 @@ unsigned s_body_ask (void)
     RS_TIME_PC (*r) = 1;
     RS_TIME_MINUTES (*r) = n;
     RS_TIME_BLEEDERS (*r) = bleeds;
-    RS_TIME_FIGHTING (*r) = x;
     RS_TIME_DROWNED (*r) = HUB->pc_under == 0xFF ? 3 : 0;    /* (Drowned: slice 4.9's) */
     RS_TIME_AFF (*r) = HUB->pc_aff;                     /* (Exposed, the air, its flame: 2026-10-31, told once) */
     RS_TIME_DOSE (*r) = HUB->pc_dose;
@@ -135,7 +136,7 @@ unsigned s_body_ask (void)
     }
     r = hub_ask (SLOT_WORLD);
     memcpy (&body_due, &RS_TIME_NEXT (*r), 4);   /* (The referee's next watch: the UI bank's wdue, below) */
-    w = RS_TIME_DEAD (*r) | (unsigned) RS_TIME_BOUND (*r) << 8;
+    w = RS_TIME_DEAD (*r) | 0x100;
     a = RS_TIME_DIED (*r) | RS_TIME_NEWS (*r);
     tox_dead |= RS_TIME_KILLED (*r);            /* (Dead of it: told as a death, wfight.c's bled, whoever asked:
                                                 **   asked for till then) */

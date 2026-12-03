@@ -452,6 +452,7 @@ TASK.step           +"\nYou {@steps}."
 TASK.fumble         +"\nYou fumble for your {kind named}."
 TASK.packed         +"{task? Your {kind named} is in your hand.| Your {kind named} lies at your feet.}"
 TASK.kindled        "{named?It doesn't catch.|It catches.}"
+TASK.tended         "{text}"
 
 # ---- A walk's beats as it goes (E_BEAT's WB_QUIET ... WB_SPENT, the character's: beat_words' and felt_words' before,
 # task.c's overlays 16 and 17).  The UI gives its arg: in the dark (1) or not, a passage's bend's bearing (1 plus its

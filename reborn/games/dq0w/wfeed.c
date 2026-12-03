@@ -38,6 +38,7 @@ unsigned char __fastcall__ icomp (unsigned i);  /* (things.c's: thing i's compar
 unsigned char __fastcall__ in_shut (unsigned i);
 unsigned char __fastcall__ use_up (unsigned n, unsigned char by);  /* (Part portals's stub) */
 unsigned char __fastcall__ den_means (unsigned char ac);   /* (Part den_acts's: body bd's means for act row ac, B8) */
+unsigned char __fastcall__ tend_act (const struct msg* q);  /* (Part aid's: waid.c, one18b's) */
 
 #define WATER_KEY(k)    (!strcmp (CATALOGUE[k].tool, "water"))
 #define FOOD_KEY(k)     (!strcmp (CATALOGUE[k].tool, "food"))
@@ -144,7 +145,7 @@ static void __fastcall__ fed (unsigned char meals, unsigned char pints, unsigned
         r->other = 0;
         r->a = r->b = 0;
         RS_TIME_MINUTES (*r) = RS_TIME_BLEEDERS (*r) = 0;
-        RS_TIME_FIGHTING (*r) = RS_TIME_DROWNED (*r) = 0;
+        RS_TIME_DROWNED (*r) = 0;
         RS_TIME_MEAL (*r) = meals;              /* (| 0x80 a ration begun: the referee's count of its meals, pc_meals) */
         RS_TIME_DRINK (*r) = pints | foul;
         r = hub_ask (SLOT_WORLD);
@@ -184,15 +185,23 @@ static void __fastcall__ seen (unsigned w)
 }
 
 /* Eating and drinking (I_ROB FE_EAT, FE_DRINK: q its intent), by the eater q->who: 0 the character (its intent the UI's:
-** feed.c's), else body bd (its mind's) */
-void __fastcall__ s_feed_act (const struct msg* q)
+** feed.c's), else body bd (its mind's); a wound bound (FE_TEND; q 0 the character's plan, IO_TREAT's), tend's: its
+** result */
+unsigned char __fastcall__ s_feed_act (const struct msg* q)
 {
     struct actq aq;
     unsigned n, s, w;
     unsigned char p = 0, want, foul = 0, k, d, kb = bk;
 
-    if (!q->who) {
+    if (!q || !q->who) {
         bk = 0xFF;                              /* (The character's: me 0) */
+    }
+    if (!q || I_ROB_ERRAND (*q) == FE_TEND) {
+        p = tend_act (q);                       /* (A wound bound: part aid's, waid.c, one18b's) */
+        bk = kb;
+        hub_map (0);
+        ++HUB->den_seq;
+        return p;
     }
     want = I_ROB_PINTS (*q) & ~FD_VESSEL;
     if (!want) {
@@ -292,4 +301,5 @@ done:
     bk = kb;
     hub_map (0);
     ++HUB->den_seq;
+    return 0;
 }

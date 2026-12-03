@@ -366,7 +366,7 @@ extern unsigned char kit_s;
 ** As one falls due (t_end, dq0w.c's den_due), at the turns pace before the minds' turn at that clock (turns_run's);
 ** the soonest of those left then (t_end, t_live).  A spell of digging's end (DT_DIG) the same: its feet reckoned, wdig.c's
 ** (its mind posted it again before: OPEN.md's OP3, one2's).  A lock's timed work on a robbery's way (DT_LID, one7's) its
-** robbery again.  A fire-maker's try (DT_LIGHT, one11's) its light again */
+** robbery again.  A fire-maker's try (DT_LIGHT, one11's) its light again.  A wound bound (DT_TEND, one18b's) its roll */
 void s_den_tasks (void)
 {
     struct msg e;
@@ -406,6 +406,13 @@ void s_den_tasks (void)
             I_ROB_VICTIM (e) = VIC_OF (d);
             den_more (&e);
             pr_end = 0;
+        } else if (v == DT_TEND) {              /* (A wound bound, its end: the referee's roll, part feed's, every
+                                                **   tender's; one18b's) */
+            HUB->dtask[k].verb = 0;
+            e.kind = I_ROB;
+            I_ROB_ERRAND (e) = FE_TEND;
+            I_ROB_TEND_TN (e) = TG_END;
+            den_more (&e);
         } else if (v == DT_LIGHT || v == DT_FILL) {   /* (A fire-maker's try's end, a filling's: its light again, its
                                                 **   test made now, wlink.c's den_light; one11's) */
             e.kind = I_LIGHT;

@@ -154,3 +154,9 @@ shoot       | 0      | -        | 0  | 0 | -     | -         | -    | -     | - 
 # same), each pint its own; from a vessel a hand (its stopper the drink's), where it stands or at a well none (B8)
 eat         | 3000   | -        | 0  | 0 | -     | -         | -    | -     | -        | 0
 drink       | 300    | -        | 0  | 0 | -     | -         | -    | -     | -        | 1
+
+# ---- Tending (wfeed.c's tend, every tender's: the character's "tend my wounds" its intent, I_ROB FE_TEND, an actor's its
+# mind's; one18b's): a wound bound, its time the referee's plan (RS_TREAT: a tourniquet a minute, a dressing five minutes a
+# level, a compress 5d6 minutes ...: the row's 0), a bleeder's tourniquet tried again its own plan's minute; both hands (a
+# beast's mouth none: refused, B8); its long task LT_TEND
+tend        | 0      | -        | 0  | 0 | -     | -         | -    | TEND  | -        | 2

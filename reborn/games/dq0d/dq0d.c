@@ -2188,9 +2188,9 @@ void __fastcall__ s_two (unsigned char k)
 {
     unsigned char f = E_FIGHT_FF (fm), g;
 
-    if ((unsigned char) (fm.x[1] - FO_FED) <= FO_GIFT - FO_FED) {
-        gift (k | 0x80);                        /* (A gift from another actor, or its own meal or drink: no blow, part
-                                                **   gifts's, one17c's, one18's) */
+    if ((unsigned char) (fm.x[1] - FO_BLEEDS) <= FO_GIFT - FO_BLEEDS) {
+        gift (k | 0x80);                        /* (A gift from another actor, or its own meal or drink, or its bleeding
+                                                **   still: no blow, part gifts's, one17c's, one18's, one18b's) */
         return;
     }
 
@@ -4348,6 +4348,23 @@ void __fastcall__ s_gift (unsigned char k)
                                                 **   friendly now.", robbed_by's way).  Another actor's gift: its attitude
                                                 **   to the character none of it */
         k &= 7;
+        hub_map (0);
+        q = &HUB->actor[k];
+        if (fm.x[1] == FO_BLEEDS) {             /* (Bleeding still, a minute gone, the world's: folk bind it, their act
+                                                **   (FE_TEND at themselves: heal.c's binding with no act before, a
+                                                **   folk creature's nature, Ac4, one18b's), not fighting, fleeing or
+                                                **   senseless, nor once at it, its long task) */
+            if (HUB->folk[k] && q->doing != DO_FIGHT && q->doing != DO_FLEE && q->doing != DO_DOWN &&
+                HUB->dtask[k].verb != DT_TEND) {
+                I_DEN_DOING (im) = q->doing;
+                I_DEN_FACE (im) = q->face;
+                I_ROB_ERRAND (im) = FE_TEND;
+                I_ROB_TEND_PATIENT (im) = k + 1;
+                I_ROB_TEND_TN (im) = 0;
+                post (I_ROB, k + 1);
+            }
+            return;
+        }
         if (fm.x[1] == FO_FED) {
             fed (k, (unsigned char) fm.w1);     /* (Its meal or drink, the world's act: its want fed, one18's) */
             return;
