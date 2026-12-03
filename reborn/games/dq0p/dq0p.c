@@ -523,16 +523,27 @@ int main (int argc, char* argv[])
     WAY_NEAR->more = 0;                         /* (No near part yet: the UI's to tell none) */
     for (;;) {
         hub_map (0);
-        if (held) {
-            hy_sem_wait (HUB->sem[T_SENSES], 8);    /* (A denizen's ask held: looked at again each eighth tick, or
-                                                **   at once as the world asks a look: no tick's wake of its own
-                                                **   in an answer's time, a held line's two percent of the CPU,
-                                                **   2026-11-06) */
+        if (held || (kept_owed && HUB->tpr)) {
+            hy_sem_wait (HUB->sem[T_SENSES], kept_owed ? 1 : 8);    /* (A denizen's ask held: looked at again each
+                                                **   eighth tick, or at once as the world asks a look: no tick's wake
+                                                **   of its own in an answer's time, a held line's two percent of the
+                                                **   CPU, 2026-11-06; a look's memory owed, each tick till its
+                                                **   command's told, below) */
         } else {
             hy_sem_acquire (HUB->sem[T_SENSES]);    /* (Waiting costs nothing) */
         }
         if (HUB->quit) {
             break;
+        }
+        if (kept_owed && HUB->tpr && !hub_posted (&HUB->look) && !sense_held ()) {
+            kept_owed = 0;                      /* (A look one way's memory kept as its command's told, at the real
+                                                **   paces: part kept's copy not left to the next look, which may be
+                                                **   in a line's first letter, the next command's (one18b, 2026-12-03:
+                                                **   dq0answer's "go to the far side", 40,000 cycles of its 91.9%); the
+                                                **   turns pace's at its next look, as ever; held as a denizen's ask
+                                                **   is, the one give-way, sense_held's) */
+            kept (2);
+            continue;                           /* (The hub's header put back at the top) */
         }
         if (hub_posted (&HUB->look) && HUB->look.kind == LK_LIT) {
             light_events ();                    /* (A square lit or not, the world's ask: every actor's light, the
