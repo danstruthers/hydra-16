@@ -875,9 +875,12 @@ enum { WB_QUIET, WB_TURN, WB_SIDE, WB_DOOR, WB_OPENS, WB_UP, WB_DOWN, WB_CROSS, 
        WB_HOLDS,                                /* (A denizen's thing taken in hand, the character's hold: one8's) */
        WB_FILLS,                              /* (A denizen's light filled, its kind times 256: "You fill the lantern ..."
                                                 **   the character's own; one11's) */
-       WB_FUMBLES };                            /* (A denizen engaged fumbling a weapon it draws or takes up (the book's
+       WB_FUMBLES,                              /* (A denizen engaged fumbling a weapon it draws or takes up (the book's
                                                 **   grope, every actor's: HOUSE.md's, one16b's), its kind times 256:
                                                 **   "You fumble for the sword." the character's own) */
+       WB_TOSSES };                             /* (A denizen's thing thrown at a square not the character's, its kind times
+                                                **   256: the throw at a square every actor's, one17's; WB_THREW, WB_FELL
+                                                **   at the character's) */
 enum { RSW_BEGUN, RSW_GOES_ON, RSW_ALREADY, RSW_WALL, RSW_CORNER, RSW_MIDDLE, RSW_ROUND, RSW_END, RSW_FLOOR, RSW_DONE,
        RSW_THING };                             /* (WB_SEARCH's what: b 1 by touch; it begun, gone on with, done before;
                                                 **   along a wall, round a corner, the floor inside, a room of one stop;

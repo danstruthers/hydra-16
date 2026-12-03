@@ -596,7 +596,7 @@ unsigned char __fastcall__ o_den_heard (const struct msg* m)
     if ((lsn & 1) && ((rel + 1) & 7) < 3) {
         dx >>= 1;                               /* (Listened for, that way: twice as far) */
     }
-    if (E_DEN_DE (*m) == DE_AIMS && !E_DEN_SEEN (*m)) {
+    if (E_DEN_DE (*m) == DE_AIMS && !(E_DEN_SEEN (*m) & 1)) {
         return 0xFF;                            /* (A shot's aim unseen: its shot heard as it comes, not its aim) */
     }
     if (E_DEN_DE (*m) >= DE_BACKS && (E_DEN_SEEN (*m) & 15) != DX_BOUT) {   /* (A disengage, an attack begun at another
@@ -605,7 +605,7 @@ unsigned char __fastcall__ o_den_heard (const struct msg* m)
                                                 **   alone, the user's, 2026-12-01: DX_BOUT, its foe's bits apart) */
         return E_DEN_SEEN (*m) & 1 ? rel : 0xFF;
     }
-    if ((unsigned char) (E_DEN_DE (*m) - DE_CLOSES) <= DE_AIMS - DE_CLOSES && E_DEN_SEEN (*m)) {
+    if ((unsigned char) (E_DEN_DE (*m) - DE_CLOSES) <= DE_AIMS - DE_CLOSES && (E_DEN_SEEN (*m) & 1)) {
         close_who = m->who;                     /* (Told by name: its blows by it too, till the senses look again) */
         hub_mem (SIGHT_BANK, &close_seq, &SIGHT->seq, 1);
         return rel;                             /* (One seen closing with the character: told as its blow is, whatever's

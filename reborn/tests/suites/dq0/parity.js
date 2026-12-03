@@ -1431,6 +1431,74 @@ const BLOWS = Object.assign({}, STEPS, {
   }
 });
 
+// ---- A throw at an actor (one17, 2026-12-02: the one-path rewrite's step 9, one-path.md's 1.4 and 5's divergence 7; wshoot.c's
+// den_shot at any actor, the character's shot's one path: s_mfire, the missile's blow strike (att, def), mfall): BLOWS's scene,
+// a frail giant rat west of the thrower, each thrower a taburi in its hand (a thing made to be thrown: the character's kit's,
+// an actor's own, the kit's handed it), its throw rigged to land: the character's "throw the taburi at the rat", folk's, a
+// beast's and an ally's I_ATTACK at the rat, its aim a shot (AIM_SHOT: wfight.c's den_blow, part shots's den_shot); the same
+// round, the same RS_ATTACK asked at the foe (its missile and band), the same effect (the foe senseless, the taburi at its
+// feet), each told by the one row; a beast refused by the throw row's hand (none to throw)
+const THROWS = Object.assign({}, BLOWS, {
+  name: 'dq0throwact', by: 'one17', cycles: 4000e6, attacks: true,
+  what: "a throw at an actor (wshoot.c's den_shot at any actor, the character's shot's one path: one17's step 9): seed 1's start, a frail giant rat west of the thrower, each thrower a taburi in its hand, its throw rigged to land: the character's \"throw the taburi at the rat\", folk's, a beast's and an ally's I_ATTACK at the rat, a shot; the same round, the same RS_ATTACK asked at the foe, the same effect (the foe senseless, the taburi at its feet), each told by the one row",
+  game: "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k 'taburi,sling,sling stones' -S /ram/s.sc",
+  acts: [
+    // (A throw at a square (things.c's s_throw_at, every actor's: the character's "throw the taburi 2 west", an actor's FE_THROW at
+    //   that square): its line walked past the rat, the throw row's time and Throwing test (rigged to pass), where it lands)
+    { row: 'throw', variant: 'square', cmd: 'throw the taburi 2 west', st: {}, rig: RIG('P_THROW', 'pass'), seen: true,
+      intent: (K, P, c, j) => j ? { kind: K.I_ROB, a: K.FE_THROW, b: 0, t: c.tab, w1: P.west[0] - 1, w2: P.west[1] } : null, dens: () => false, den: ['wait 1 minute', 'look'] },
+    // (A shot: the sling in hand, its stones carried; the character's "shoot the rat", an actor's I_ATTACK, AIM_SHOT: the
+    //   missile's attack, its dice [attack, defence, impact]: a marginal success, a marginal failure to dodge, one die)
+    { row: 'shoot', cmd: 'shoot the rat', st: {}, tnorm: o => o.t, rig: [{ kind: 'ATTACK', faces: [1, 99, 1] }], seen: true, shot: true,
+      intent: (K, P, c, j) => j ? { kind: K.I_ATTACK, a: c.foe + 1, b: K.Z_MID | K.AIM_SHOT } : null, dens: () => false, den: ['wait 1 minute', 'look'] },
+    { row: 'throw', cmd: 'throw the taburi at the rat', st: {}, tnorm: o => o.t, rig: [{ kind: 'ATTACK', faces: [1, 1, 99, 1] }], seen: true,
+      intent: (K, P, c, j) => j ? { kind: K.I_ATTACK, a: c.foe + 1, b: K.Z_MID | K.AIM_SHOT } : null, dens: () => false, den: ['wait 1 minute', 'look'] },
+  ],
+  kit(m, h, L, K) {
+    let t;
+    const out = {};
+    store(m, L, (i, b, o) => { const n = { [K.KI_TABURI]: 'taburi', [K.KI_SLING]: 'sling', [K.KI_STONES]: 'stones' }[b[o + L.iKind]]; if (n && out[n] === undefined) out[n] = i; });
+    return out;
+  },
+  set(m, S, P, c, h, L, K, at, sc) {
+    BLOWS.set.call(this, m, S, P, c, h, L, K, at, sc);
+    const T = S.kit[c.type === 'pc' ? 0 : 1], pc = c.type === 'pc', did = pc ? 0 : u16(h, at(c.k) + L.aDid);
+    for (const n of ['taburi', 'sling', 'stones']) if (!T || T[n] === undefined) throw new Error('no ' + n);
+    const [tb, to] = itemAt(m, L, T.taburi), [sb, so] = itemAt(m, L, T.sling), [mb, mo] = itemAt(m, L, T.stones);
+    tb[to + L.iQty] = 1;
+    for (const [b, o] of [[tb, to], [sb, so], [mb, mo]]) lay(b, o, L, K, P.sn, ...(pc ? [P.pc[0], P.pc[1] + 1] : P.pc));   // (Out of the way, the last cell's undone)
+    const [hb, ho] = c.act.shot ? [sb, so] : [tb, to];   // (What it holds: its sling, else its taburi)
+    c.tab = c.act.shot ? undefined : T.taburi;
+    if (pc) {                                       // (In the character's free hand: its light's the other; its stones on it)
+      let used = 0;
+      store(m, L, (i, bb, oo) => { if (bb[oo + L.iWhere] === K.IW_ACTOR && bb[oo + L.iX] === 0 && (bb[oo + L.iFlags] & 2)) used |= bb[oo + L.iSn]; });
+      hb[ho + L.iWhere] = K.IW_ACTOR; w16(hb, ho + L.iX, 0); hb[ho + L.iFlags] = (hb[ho + L.iFlags] & ~4) | 2;
+      hb[ho + L.iSn] = used & K.IH_RIGHT ? K.IH_LEFT : K.IH_RIGHT;
+      if (c.act.shot) { mb[mo + L.iWhere] = K.IW_ACTOR; w16(mb, mo + L.iX, 0); mb[mo + L.iFlags] &= ~6; }
+    } else if (c.type !== 'beast') {                // (In the actor's hand, its own; its stones its own: a beast has none)
+      holdBy(hb, ho, L, K, did);
+      if (c.act.shot) { holdBy(mb, mo, L, K, did); mb[mo + L.iFlags] &= ~2; }
+    }
+  },
+  // (Its effect: the foe's state (BLOWS's), and where the taburi lies from the foe: at its feet, a hit's)
+  effect(m, S, P, c, h, L, K, at) {
+    const e = BLOWS.effect.call(this, m, S, P, c, h, L, K, at);
+    if (!e || c.tab === undefined) return e;
+    const t = itemAt(m, L, c.tab), k = c.foe;
+    const lies = t && t[0][t[1] + L.iWhere] === K.IW_SQUARE ? [u16(t[0], t[1] + L.iX) - u16(h, at(k) + L.aX), u16(t[0], t[1] + L.iY) - u16(h, at(k) + L.aY)] : 'held';
+    return Object.assign(e, { taburi: lies });
+  },
+  // (Each throw told the character beside it by the one row)
+  extra(m, S, T, K, out) {
+    const f = [];
+    for (const [type, re] of [['pc', /You throw your taburi at the giant rat/], ['folk', /The bandit throws (?:its|their) taburi at the giant rat/],
+      ['pc shot', /You shoot at the giant rat/], ['folk shot', /The bandit shoots at the giant rat/], ['folk aim', /The bandit takes aim at the giant rat./]]) {
+      if (!re.test(out)) f.push(type + "'s throw not told: " + re);
+    }
+    return f;
+  }
+});
+
 const HARMTOX = Object.assign({}, HARMS, {
   name: 'dq0harmtox', by: 'one15b', cycles: 6000e6, harms: true, endsGame: true, tail: ['wait 1 minute', 'wait 30 minutes'], post2: BLEED,
   what: "a toxin's course (afflict.c's aff_den: the character's course for every body, one15b's): seed 1's start, each body stepping onto a hidden dart trap that poisons (struck, the poison taken, its course rigged to its worst: dead of it, told as a death); the same tests and harms asked, the same effect; and a bleeder dead in the air's ask of the bodies' time, told as a death to the character before it (one15c's)",
@@ -1487,5 +1555,6 @@ module.exports = {
     parityTest(HARMS),
     parityTest(HARMTOX),
     parityTest(BLOWS),
+    parityTest(THROWS),
   ]
 };

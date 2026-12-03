@@ -67,7 +67,9 @@ unsigned char __fastcall__ shot_op (unsigned char op, unsigned char k, unsigned 
 unsigned char __fastcall__ pc_shot (unsigned char k);  /* (Part shots's) The character's shot at actor k; 0xFF: the
                                                 **   nearest foe it can shoot at, plus 1 (0 none); PS_DEN body bd's
                                                 **   shot or throw at the character; PS_UNBOW its launcher let fall */
-#define PS_DEN          0xFE
+#define PS_DEN          0xE0                    /* (| its mark (0 the character, else an actor's entry plus
+                                                **   1), | PS_HARD thrown hard: one17's) */
+#define PS_HARD         0x10
 #define PS_UNBOW        0xFD
 #define PS_AUTO         0xFC                    /* (The nearest foe within the auto-target range, the hub's pc_auto, its
                                                 **   launcher taken as what it shoots with: plus 1, 0 none) */

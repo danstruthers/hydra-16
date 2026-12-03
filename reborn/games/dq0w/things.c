@@ -2733,8 +2733,11 @@ static void __fastcall__ ans_plan (unsigned char k, unsigned char was)
         op = ANS_WAIT;
     } else if (r != IR_OK) {
         return;
-    } else if (k == IO_GET || k == IO_THROW) {
-        t = TAKE_T;                             /* (Taken up, thrown: two seconds) */
+    } else if (k == IO_GET) {
+        t = TAKE_T;                             /* (Taken up: two seconds) */
+    } else if (k == IO_THROW) {
+        act_get (aq, AC_THROW);
+        t = aq.r.time;                          /* (Thrown: the throw row's, every actor's, one17's) */
     } else if (k == IO_DROP) {
         act_get (aq, AC_DROP);
         t = aq.r.time;                          /* (Let fall: the drop row's, every actor's; its reach the world's,
@@ -3129,8 +3132,10 @@ void s_chart_now (void)
 ** the mark, hit or missed (a miss falls there, by it), or short of it, beyond the extreme band (along the line to it:
 ** squares it sees); out of the thrower's hands.  IR_OK (how it went in the request's qty, TH_*; where it lies in x,
 ** y), IR_NONE (none carried), IR_NO (not a thing to throw).  name 0, body bd's (2026-11-04: FE_THROW, wtake.c's): thing
-** tk_x, at the character; the referee's test by its sheet; its value TH_* (its reach's own, in hand or not: a denizen's
-** reach no steps, the lump's), or IR_NO's TH_SHORT, not a thing to throw, left held */
+** tk_x, at the mark its mind chose (the request's x, y and to, wtake.c's: its line walked and thrown hard as the
+** character's, every actor's, one17's: one-path.md 5's divergence 7); the referee's test by its sheet; its value TH_*
+** (its reach's own, in hand or not: a denizen's reach no steps, the lump's), or IR_NO's TH_SHORT, not a thing to throw,
+** left held */
 extern unsigned tk_x;
 unsigned char __fastcall__ s_throw_at (const char* name)
 {
@@ -3168,17 +3173,17 @@ unsigned char __fastcall__ s_throw_at (const char* name)
     hub_map (0);
     if (who) {
         sn = bd.sn;
-        px = bd.x;
-        py = bd.y;
-        mx = bpx;
-        my = bpy;
+        px = mx = bd.x;
+        py = my = bd.y;
     } else {
         sn = HUB->pc_stratum;
         px = mx = HUB->pc_x;
         py = my = HUB->pc_y;
+    }
+    {
         /* (Stopped short on its line by rock, a wall, a door shut, glass: it falls on the last square it gets to,
         ** ln_pass's, a missile's; the mark the UI's squares along a way, "throw the dagger north", the verbs plan's
-        ** B1, 2026-11-10; a mark it sees as before, its line clear) */
+        ** B1, 2026-11-10; a mark it sees as before, its line clear.  Every actor's line walked, one17's) */
         dx = iq.x - px;
         dy = iq.y - py;
         lx = dx < 0 ? -dx : dx;
@@ -3207,7 +3212,7 @@ unsigned char __fastcall__ s_throw_at (const char* name)
     dy = my - py;
     d = (dx < 0 ? -dx : dx) > (dy < 0 ? -dy : dy) ? (dx < 0 ? -dx : dx) : (dy < 0 ? -dy : dy);
     steps = 0;
-    if (!who && (iq.to & MN_HARD)) {
+    if (iq.to & MN_HARD) {                      /* (Thrown hard, every actor's: one17's) */
         reach <<= 1;
         steps = -2;
     }

@@ -137,3 +137,13 @@ dip         | 100    | -        | 0  | 0 | -     | -         | -    | DIP   | - 
 # water's wade, every actor's); heard as its steps (an actor's told E_DEN DE_MOVED, 1, every eighth 3; the character's the
 # senses' busy noise by its pace).  Its time read by no code (step_cost's), its row the parity cells' (dq0stepact)
 step        | 1 step | -        | 0  | 1 | -     | MOVED     | -    | -     | -        | 0
+
+# ---- A throw (one17's, the one-path rewrite's step 9: one-path.md's 1.4 and 5's divergence 7): a thing thrown at a square (things.c's
+# s_throw_at, every actor's: the character's "throw the dagger at the chest", an actor's FE_THROW at the square its mind chose), its
+# line walked, thrown hard by any actor; its test the referee's Throwing by the thrower's sheet (its band's steps, the caller's).  A
+# throw at an actor is a missile's attack, a round's (wshoot.c's, every actor's at any actor)
+throw       | 20     | THROW    | 0  | 0 | -     | -         | -    | -     | -        | 1
+# shoot: a launcher loosed at an actor (wshoot.c's s_pc_shot, the character's; den_shot, every actor's at any actor, one17's), a
+# missile's attack, its time the round's (a crossbow's load a round more: the caller's); a sling's hand (a bow's two, the launcher's).
+# Its row read by no code (the round's), the parity cells' (dq0throwact)
+shoot       | 0      | -        | 0  | 0 | -     | -         | -    | -     | -        | 1

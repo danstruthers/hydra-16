@@ -36,7 +36,9 @@
 #pragma rodata-name ("SW_take_rule_RODATA")
 
 unsigned __fastcall__ weight_of (unsigned i);   /* (Part things's) */
-unsigned char __fastcall__ throw_at (const char* name);    /* (Part hub_attach's: things.c, every actor's; 0 body bd's, tk_x the thing) */
+unsigned char __fastcall__ throw_at (const char* name);    /* (Part hub_attach's: things.c, every actor's; 0 body bd's, tk_x the thing,
+                                                **   iq's x, y and to its mark and how) */
+extern struct ireq iq;                          /* (things.c's: the request's copy) */
 extern unsigned tk_x, tk_y;
 unsigned char __fastcall__ den_things (const struct msg* m);   /* (Part den_errands's: wthings.c, a denizen's things by the
                                                 **   character's rules, the act table's rows) */
@@ -113,7 +115,7 @@ static void __fastcall__ let_go (unsigned n)
 static void __fastcall__ rest (const struct msg* m)
 {
     struct actq aq;
-    unsigned n;
+    unsigned n, mx, my, mt;
     unsigned char k;
     struct msg q2;
     struct item* p;
@@ -140,15 +142,30 @@ static void __fastcall__ rest (const struct msg* m)
             I_ROB_X (q2) = I_ROB_FELLOW (*m);
             den_things (&q2);
         }
-    } else {                                    /* (FE_THROW: its own, in hand or not) */
+    } else {                                    /* (FE_THROW: its own, in hand or not, at the square its mind chose (x, y),
+                                                **   thrown hard if it said so (how MN_HARD): the character's throw, its line
+                                                **   walked, the throw row's time, every actor's, one17's) */
         p = item_at (I_ROB_THING (*m));
         k = p->kind;
         n = p->where == IW_DEN && p->owner == (unsigned char) bd.did && p->hide == bd.did >> 8;
         hub_map (0);
         if (n) {
             tk_x = I_ROB_THING (*m);
-            bd.ready += 20;
-            news ((throw_at (0) == TH_SHORT ? WB_FELL : WB_THREW) | (unsigned) k << 8);
+            act_get (aq, AC_THROW);
+            bd.ready += aq.r.time;
+            mx = iq.x;                          /* (The character's request kept: the mark its, the actor's put in) */
+            my = iq.y;
+            mt = iq.to;
+            iq.x = I_ROB_X (*m);
+            iq.y = I_ROB_Y (*m);
+            iq.to = I_ROB_HOW (*m);
+            n = throw_at (0);
+            iq.x = mx;
+            iq.y = my;
+            iq.to = mt;
+            news ((I_ROB_X (*m) != bpx || I_ROB_Y (*m) != bpy ? WB_TOSSES : n == TH_SHORT ? WB_FELL : WB_THREW) | (unsigned) k << 8);
+                                                /* (At the character's square: "throws you its ..."; else
+                                                **   "throws its ...", where it lands the look's) */
             ++HUB->den_seq;
         }
     }

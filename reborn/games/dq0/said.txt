@@ -485,6 +485,7 @@ BEAT.spent[thing=KI_INK]        +"\nYour {kind thing} is dry."
 BEAT.spent[thing=KI_QUILL]      +"\nYour {kind thing} is worn out."
 BEAT.spent          +"\nYour {kind thing} is worn to nothing."
 BEAT.fumbles        +"{whose?|\nThe {name whose} fumbles for {its} {kind thing}.}"
+BEAT.tosses         +"\nThe {name whose} throws {its} {kind thing}."
 
 # ---- The state a harm leaves the character in (HARM's own state: its arg the condition, shock (its text the ruleset's
 # words for it, RS_HELLO's: "in shock"), bleeding, a leg, an
@@ -544,7 +545,7 @@ DEN.wopens          +"{arg?\n{Actor} open{s} the shutters.|shutters opening}"
 DEN.wshuts          +"{arg?\n{Actor} close{s} the shutters.|shutters shutting}"
 DEN.any             +"\n{Actor} {text}."
 DEN.closes          +"{arg?\n{@closes}.|something closing in}"
-DEN.aims            +"{arg?\n{@aims}.|a bowstring drawn}"
+DEN.aims            +"{arg?\n{Actor} take{s} aim at {foe?you|the {name foe}}.|a bowstring drawn}"
 DEN.digfound        +"{arg?\n{Actor} strike{s} a door behind the facing.|a scraping in rock}"
 DEN.drags           +"{arg?\n{Actor} strain{s} at something heavy.|something heavy scraping}"
 DEN.cry             +"{arg?|a cry of pain}"

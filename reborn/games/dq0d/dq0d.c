@@ -2098,6 +2098,21 @@ unsigned char __fastcall__ s_foes (unsigned char k)
         act (I_ATTACK, k);
         return 0xF9;
     }
+    j = (unsigned char) (q->x + 7 * q->y);    /* (Further off, a shot at it if it has one to be had, as at the character
+                                                **   (shoots's: its launcher or a thing to throw, AG_SHOOTS; none from here,
+                                                **   the world's AG_NOSHOT, till its mark moves): one17's, any actor's mark) */
+    d = HUB->agear[k];
+    if (md.shat[k] != j) {
+        d &= ~AG_NOSHOT;
+    }
+    if ((d & (AG_SHOOTS | AG_NOSHOT)) == AG_SHOOTS) {
+        md.shat[k] = j;
+        a.doing = DO_FIGHT;
+        I_ATTACK_FOE (im) = t;
+        I_ATTACK_AIM (im) = Z_MID | AIM_SHOT;
+        act (I_ATTACK, k);
+        return 0xF9;
+    }
     a.doing = DO_COMING;
     dx = refx;
     dy = refy;
@@ -4035,6 +4050,10 @@ unsigned char __fastcall__ s_ally (unsigned char k)
             I_ROB_ERRAND (im) = FE_THROW;       /* (The thing brought back, no way nearer, in the character's sight: thrown
                                                 **   over, by the character's throw: the world's, 2026-11-04, the house's) */
             I_ROB_THING (im) = i;
+            I_ROB_X (im) = pcx;                 /* (At the character's square, its mind's mark: the world's throw at a
+                                                **   square, every actor's, one17's) */
+            I_ROB_Y (im) = pcy;
+            I_ROB_HOW (im) = 0;
             act (I_ROB, k);
             md.afetch[k] = 0;
             md.aorder[k] = OR_FOLLOW;

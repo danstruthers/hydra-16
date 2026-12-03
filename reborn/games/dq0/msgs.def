@@ -107,7 +107,8 @@ I_ROB           < I_DEN; a errand@FE_ROB; b faction; w1 x; w2 y; x[2] keep; x[3]
                 # (FE_ROB: the takings to w1 w2, RB_HOARD (b's faction's hoard) or RB_HIDE; RB_PURSE, RB_CAUGHT)
 I_ROB:fetch     < I_DEN; a errand@FE_ROB; w1 x; w2 y; t thing       # (FE_TAKE: an ally's errand, where it lies)
 I_ROB:give      < I_DEN; a errand@FE_ROB; w1 count; w2 kept; t thing   # (FE_GIVE, FE_GIFT: a lot's count, 0 all; kept 1)
-I_ROB:rest      < I_DEN; a errand@FE_ROB; b fellow; t thing         # (FE_DROP, FE_PASS (to actor b less 1), FE_THROW)
+I_ROB:rest      < I_DEN; a errand@FE_ROB; b fellow; t thing         # (FE_DROP, FE_PASS (to actor b less 1))
+I_ROB:throw     < I_DEN; a errand@FE_ROB; b how; w1 x; w2 y; t thing   # (FE_THROW: thing t thrown at square x, y; how MN_HARD, hard)
 I_RISE          w1 pos                                  # (POS_*, or POS_HIDE | HD_*)
 I_RISE:den      < I_DEN; w1 pos
 I_TRAVEL        b place; w1 x; w2 y; x[0] w; x[1] h; x[2] sn       # (The name's entry, TRV_IN, TRV_KIND | a room's kind)
@@ -169,9 +170,9 @@ E_TRAP          < E_OUTCOME; w1 tk:0-3@TK_PIT tt:4-5@TT_PLATE touch:7 to:8-15@TO
 E_DEN           a de@DE_MOVED; b loud; w1 sx; w2 sy; x[0] sn; x[1] dkind; x[2] seen; x[3] between
                 # (who the actor plus 1: what it did, how loud, its square, stratum and kind; seen, the character
                 #   sees the square; the walls and the shut doors between, a loud one's: SOUND.md)
-E_DEN:foe       a de==DE_BACKS,DE_FIGHTS@DE_MOVED; b loud; w1 sx; w2 sy; x[0] sn; x[1] dkind; x[2] seen:0 bout:1 flee:2 foe:4-7; x[3] between
+E_DEN:foe       a de==DE_BACKS,DE_FIGHTS,DE_AIMS@DE_MOVED; b loud; w1 sx; w2 sy; x[0] sn; x[1] dkind; x[2] seen:0 bout:1 flee:2 foe:4-7; x[3] between
                 # (A disengage, an attack begun at another actor (one16b's): seen the seen bit alone, its foe (0 the
-                #   character, else the actor plus 1), a bout begun (DX_BOUT), fleeing (DX_FLEE))
+                #   character, else the actor plus 1), a bout begun (DX_BOUT), fleeing (DX_FLEE); a shot's aim, its mark, one17's)
 E_LEFT          w1 end                                  # (EL_WAY, EL_SKY; EL_RULE + a theme's take rule)
 E_FIGHT         a def; b loud; w1 sx; w2 sy; x[0] sn; x[1] out@O_MISS,FO_GONE,FO_BLED,FO_BOUND,FO_HURT,FO_DROWNED,FO_POISONED; x[2] ff; x[3] words
                 # (who the attacker, def the defender (0 the character, else the actor plus 1), at the attacker's
@@ -203,7 +204,7 @@ E_BEAT:feel     w1 beat:0-7==WB_FEEL@WB_QUIET head:8-10 gait:12-15      # (Set o
 E_BEAT:met      w1 beat:0-7==WB_FELT,WB_OFF,WB_SHORT@WB_QUIET fa:8-15@FA_NONE
 E_BEAT:hit      w1 beat:0-7==WB_HIT@WB_QUIET fa:8-11@FA_NONE gait:12-15
 E_BEAT:thing    w1 beat:0-7==WB_THING,WB_TRIP,WB_STUMBLE,WB_SPENT,WB_CRUTCH@WB_QUIET thing:8-15     # (A thing's kind, the catalogue's)
-E_BEAT:limb     b whose; w1 beat:0-7==WB_DROP,WB_PICKS,WB_DRAWS,WB_READIES,WB_BROKE,WB_EATS,WB_HANDS,WB_THREW,WB_FELL,WB_DOUSE,WB_DOUSE_NEAR,WB_DOUSE_MORE@WB_QUIET
+E_BEAT:limb     b whose; w1 beat:0-7==WB_DROP,WB_PICKS,WB_DRAWS,WB_READIES,WB_BROKE,WB_EATS,WB_HANDS,WB_THREW,WB_FELL,WB_DOUSE,WB_DOUSE_NEAR,WB_DOUSE_MORE,WB_TOSSES@WB_QUIET
                 thing:8-15
                 # (The limbs': b whose, 0 the character, else the actor plus 1, | 0x80 a fall unseen; the thing's kind)
 E_BEAT:rise     b whose; w1 beat:0-7==WB_RISEN,WB_NOT_UP@WB_QUIET already:8     # (On its feet already; no leg to

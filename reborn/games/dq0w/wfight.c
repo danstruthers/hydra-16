@@ -637,7 +637,8 @@ void __fastcall__ s_den_blow (unsigned char def, unsigned char z)
         return;                                 /* (The character dead of a blow this round: no more blows at its body) */
     }
     if (z & AIM_SHOT) {
-        pc_shot (PS_DEN);                       /* (Its shot or its throw: part shots's, 2026-10-30) */
+        pc_shot (PS_DEN | def | (z & AIM_HARD ? PS_HARD : 0));   /* (Its shot or its throw at def, any actor (one17's):
+                                                **   part shots's, 2026-10-30) */
         return;
     }
     if (!(z & AIM_FIRE) && !near_by (def)) {
@@ -652,12 +653,11 @@ void __fastcall__ s_den_blow (unsigned char def, unsigned char z)
     if (z & AIM_GRAPPLE) {
         z = Z_MID;                              /* (Its hold from the ground a blow's request: the referee's O_RISE) */
     }
-    if (z & AIM_FIRE) {                         /* (A missile's blow, mshot set: wshoot.c's, part missiles's; the character's
-                                                **   at actor def, else body bd's at the character; how it came out
-                                                **   bev's, told: 0xFF none) */
+    if (z & AIM_FIRE) {                         /* (A missile's blow, mshot set: wshoot.c's, part missiles's; its shooter
+                                                **   bev's (any actor, the character too: one17's), a stray's too, at def;
+                                                **   how it came out bev's, told: 0xFF none) */
         bev.x[1] = 0xFF;
-        hit (mshot.flags & MS_STRAY ? bev.who : def ? 0 : bk + 1, def, z & ~AIM_FIRE);    /* (A stray's: its
-                                                **   shooter bev's, part shots's) */
+        hit (bev.who, def, z & ~AIM_FIRE);
         mshot.kind = 0;
         return;
     }
