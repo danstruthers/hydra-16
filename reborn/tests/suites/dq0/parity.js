@@ -1110,6 +1110,9 @@ const ROBS = {
       holdBy(cr[0], cr[1], L, K, vdid); cr[0][cr[1] + L.iFlags] &= ~2;   // (The kit's crowns its own, carried)
     } else {                                      // (The character robbed: senseless, the dagger in its hand, its light kept)
       dq0PcShock(m, 3000);
+      h[L.pcOut] = 1;                             // (And the world's, as a blow's knockout leaves it (wfight.c's, dq0PcShock's null
+                                                //   referee's): the world's judge of the one robbed its, one17's)
+      w32(h, L.pcReady, (u32(h, L.now) + 3000) >>> 0);
       parityFree(m, L, K, did, [], P);
       store(m, L, (i, b, o) => { if (b[o + L.iWhere] === K.IW_ACTOR && (b[o + L.iFlags] & 3) === 2) lay(b, o, L, K, P.sn, ...P.pc); });
       const dg = itemAt(m, L, T.dagger);
@@ -1131,6 +1134,56 @@ const ROBS = {
     return { dagger: holderOf(m, L, K, T.dagger, c.who), coins: c.coins.map(i => holderOf(m, L, K, i, c.who)).join(',') };
   }
 };
+
+// ---- A robbery and a filch by any actor of any actor (one17, 2026-12-02: the one-path rewrite's step 9, one-path.md's 1.5 and
+// 5's divergence 5; wfight.c's s_den_rob, the robbery judged by the world for every robber and every victim): dq0parrob's scene
+// and kit, the one robbed a bandit senseless beside the robber, every cell's (not the character): the character's "rob the
+// bandit", "filch from the bandit" (the minds' SW_ROB, SW_FILCH, the world's FE_ROBBED); folk's, a beast's and an ally's
+// I_ROB FE_ROB at that bandit (its victim the intent's t, its entry plus 1), the character a witness two squares off, facing
+// it.  The same round, no test (one senseless: no contest), the same effect (the dagger and the coins the robber's); a beast
+// refused by the rob row's hands, the filch row's hand (B8); each actor's told the character as it's seen ("The bandit goes
+// through the bandit's things.")
+const robVictim = purse => (K, P, c) => ({ kind: K.I_ROB, a: K.FE_ROB, b: 0, w1: P.here[0], w2: P.here[1], t: c.vk + 1, x: [0xFF, 0xFF, 0, purse ? K.RB_PURSE : 0] });
+const ROBACT = Object.assign({}, ROBS, {
+  name: 'dq0robact', by: 'one17', cycles: 4000e6,
+  what: "a robbery and a filch by any actor of any actor (wfight.c's s_den_rob, judged by the world for every robber and every victim: one17's step 9): seed 1's start, a bandit senseless beside the robber, a dagger in its hand and its coins: the character's \"rob the bandit\" and \"filch from the bandit\", folk's, a beast's and an ally's I_ROB at that bandit, the character a witness; the same round, the same effect (the dagger and the coins the robber's, a filch the coins alone), a beast refused by the rows' hands, each actor's told as it's seen",
+  acts: [
+    { row: 'rob', cmd: 'rob the bandit', robbed: 1, intent: robVictim(0) },
+    { row: 'filch', cmd: 'filch from the bandit', robbed: 1, intent: robVictim(1) },
+  ],
+  set(m, S, P, c, h, L, K, at, sc) {
+    const pc = c.type === 'pc', T = S.kit[pc ? 0 : 1], did = pc ? 0 : u16(h, at(c.k) + L.aDid);
+    P.here = pc ? P.pc : P.spot;
+    c.things = T;
+    const isBandit = j => h[at(j) + L.aState] && String.fromCharCode(...h.slice(at(j) + L.aName, at(j) + L.aName + 7)) === 'bandit\0';
+    const live = [...Array(L.nactors).keys()].filter(isBandit);
+    const vk = c.vk = live.find(j => j !== c.k && (pc || (j !== S.k.folk && j !== S.k.ally)));
+    if (vk === undefined) throw new Error('no bandit to rob: ' + JSON.stringify(live));
+    const [x, y] = pc ? [P.pc[0], P.pc[1] + 1] : P.pc;   // (South of the robber: the character's square in an actor's game)
+    if (!pc) {                                    // (The character a witness: two squares off the robber, facing it)
+      w16(h, L.pcX, P.spot[0] + 2 * DX[P.v]); w16(h, L.pcY, P.spot[1] + 2 * DY[P.v]); h[L.pcFace] = ((P.v + 2) & 3) * 2;
+      parityFree(m, L, K, did, [], P);
+    }
+    const o = at(vk), R = dq0Rec(m), q = R.at(h[o + L.aDen]);   // (The bandit robbed: senseless, its mind quiet)
+    w16(h, o + L.aX, x); w16(h, o + L.aY, y); h[o + L.aSn] = P.sn; h[o + L.aState] = 1;
+    h[o + L.aAttitude] = R.mem[q + R.ATTITUDE] = K.AT_INDIFFERENT;
+    R.mem[q + R.X] = x & 255; R.mem[q + R.X + 1] = x >> 8; R.mem[q + R.Y] = y & 255; R.mem[q + R.Y + 1] = y >> 8; R.mem[q + R.SN] = P.sn;
+    const till = (u32(h, L.now) + 3000) >>> 0;
+    w32(h, o + L.aReady, till); h[o + L.aDoing] = K.DO_DOWN; h[o + L.aPos] = K.POS_PRONE;
+    h[L.denSeq] = h[L.denSeq] + 1 & 255;
+    sc.out(vk, till);
+    const vdid = u16(h, o + L.aDid);
+    parityFree(m, L, K, vdid, [], P);
+    const dg = itemAt(m, L, T.dagger), cr = itemAt(m, L, T.crowns);
+    holdBy(dg[0], dg[1], L, K, vdid);
+    holdBy(cr[0], cr[1], L, K, vdid); cr[0][cr[1] + L.iFlags] &= ~2;   // (The kit's crowns its own, carried)
+    c.who = { robber: pc ? 'pc' : did, victim: vdid };
+    c.coins = [T.crowns];
+  },
+  extra(m, S, T, K, out) {
+    return /The bandit goes through the bandit's things\./.test(out) ? [] : ['an actor\'s robbery not told the character as it\'s seen: "The bandit goes through the bandit\'s things."'];
+  }
+});
 
 // ---- The step (one13, 2026-11-30: the one-path rewrite's step 6, one-path.md's 1.3 and 4.2; dq0w.c's walk, the
 // character's "step west"; wbody.c's den_step, an actor's I_STEP:den, the one step's rules, every actor's): seed 1's start
@@ -1551,6 +1604,7 @@ module.exports = {
     parityTest(DIGS),
     parityTest(FLIGHT),
     parityTest(ROBS),
+    parityTest(ROBACT),
     parityTest(STEPS),
     parityTest(HARMS),
     parityTest(HARMTOX),

@@ -878,9 +878,12 @@ enum { WB_QUIET, WB_TURN, WB_SIDE, WB_DOOR, WB_OPENS, WB_UP, WB_DOWN, WB_CROSS, 
        WB_FUMBLES,                              /* (A denizen engaged fumbling a weapon it draws or takes up (the book's
                                                 **   grope, every actor's: HOUSE.md's, one16b's), its kind times 256:
                                                 **   "You fumble for the sword." the character's own) */
-       WB_TOSSES };                             /* (A denizen's thing thrown at a square not the character's, its kind times
+       WB_TOSSES,                               /* (A denizen's thing thrown at a square not the character's, its kind times
                                                 **   256: the throw at a square every actor's, one17's; WB_THREW, WB_FELL
                                                 **   at the character's) */
+       WB_ROBS, WB_CAUGHT };                    /* (An actor robbing another, seen (one17's: the robbery every pair's, the
+                                                **   world's to judge): gone through its things; caught at it, it woken;
+                                                **   its victim plus 1 times 256: E_BEAT:rob) */
 enum { RSW_BEGUN, RSW_GOES_ON, RSW_ALREADY, RSW_WALL, RSW_CORNER, RSW_MIDDLE, RSW_ROUND, RSW_END, RSW_FLOOR, RSW_DONE,
        RSW_THING };                             /* (WB_SEARCH's what: b 1 by touch; it begun, gone on with, done before;
                                                 **   along a wall, round a corner, the floor inside, a room of one stop;
@@ -1288,6 +1291,8 @@ struct actor {
 #define TW_GOT          0xFC00                  /* (The hub's dig_t: it's taken up a thing it wanted that isn't a
                                                 **   weapon (armour, loot, food), the world's: its mind's to see to it
                                                 **   (FE_DON 0, a robber's FE_STOW 0) at its next look, 2026-11-23) */
+#define TW_CAUGHT       0xFB00                  /* (The hub's dig_t: caught at a filch, the world's (one17's: the contest
+                                                **   the world's): its mind's to know, nothing taken, its foe awake) */
 #define TW_ATE          0xFD00                  /* (The hub's dig_t: it's eaten what it held, the world's: its mind's to
                                                 **   know, and clear by an I_TAKE of no wants) */
 enum { FE_ROB, FE_TAKE, FE_GIVE, FE_GIFT,       /* (I_ROB's a: a robbery; an ally's fetching, the thing (t) taken up

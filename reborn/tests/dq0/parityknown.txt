@@ -64,5 +64,3 @@ flight        ally   noise                          6  as folk's
 
 # ---- A helpless body (dq0parrob, par2: a cloak taken from a body, things.c's and wtake.c's take; the character robbing a
 # bandit senseless, the minds' SW_ROB and SW_FILCH, the world's FE_ROBBED; an actor robbing the character senseless, FE_ROB)
-rob           beast  refusal                        9  a beast robs the character senseless (FE_ROB, s_den_rob): the dagger in its hand and its crowns taken, though the rob row wants two hands; only the minds keep a beast from robbing (kinds.txt's ways r)
-filch         beast  refusal                        9  a beast cuts the senseless character's purse (FE_ROB RB_PURSE): as rob's (the filch row's one hand)

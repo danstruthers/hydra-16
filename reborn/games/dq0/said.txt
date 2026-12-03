@@ -486,6 +486,8 @@ BEAT.spent[thing=KI_QUILL]      +"\nYour {kind thing} is worn out."
 BEAT.spent          +"\nYour {kind thing} is worn to nothing."
 BEAT.fumbles        +"{whose?|\nThe {name whose} fumbles for {its} {kind thing}.}"
 BEAT.tosses         +"\nThe {name whose} throws {its} {kind thing}."
+BEAT.robs           +"\nThe {name whose} goes through the {name foe}'s things."
+BEAT.caught         +"\nThe {name whose} is caught going through the {name foe}'s things!"
 
 # ---- The state a harm leaves the character in (HARM's own state: its arg the condition, shock (its text the ruleset's
 # words for it, RS_HELLO's: "in shock"), bleeding, a leg, an

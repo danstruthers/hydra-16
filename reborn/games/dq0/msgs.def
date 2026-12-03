@@ -103,8 +103,9 @@ I_KIT           a draw; b faction; w1 x; w2 y; t id; x[0] standing; x[1] dkind; 
 I_KIT:dig       < I_DEN; a draw; b head; w1 x; w2 y; x[2] with      # (An actor's dig (KT_DIG) or build (KT_BUILD): its
                                                         #   heading, the square dug; what it digs with, DG_*)
 I_KIT:rdig      a draw; b head; w1 x; w2 y; x[0] tools; x[2] sn     # (who 0: a record's spell, untested)
-I_ROB           < I_DEN; a errand@FE_ROB; b faction; w1 x; w2 y; x[2] keep; x[3] purse
-                # (FE_ROB: the takings to w1 w2, RB_HOARD (b's faction's hoard) or RB_HIDE; RB_PURSE, RB_CAUGHT)
+I_ROB           < I_DEN; a errand@FE_ROB; b faction; w1 x; w2 y; x[2] keep; x[3] purse; t victim
+                # (FE_ROB: the takings to w1 w2, RB_HOARD (b's faction's hoard) or RB_HIDE; RB_PURSE; its victim, 0 the
+                #   character, else an actor plus 1: one17's, the world's to judge)
 I_ROB:fetch     < I_DEN; a errand@FE_ROB; w1 x; w2 y; t thing       # (FE_TAKE: an ally's errand, where it lies)
 I_ROB:give      < I_DEN; a errand@FE_ROB; w1 count; w2 kept; t thing   # (FE_GIVE, FE_GIFT: a lot's count, 0 all; kept 1)
 I_ROB:rest      < I_DEN; a errand@FE_ROB; b fellow; t thing         # (FE_DROP, FE_PASS (to actor b less 1))
@@ -210,6 +211,7 @@ E_BEAT:limb     b whose; w1 beat:0-7==WB_DROP,WB_PICKS,WB_DRAWS,WB_READIES,WB_BR
 E_BEAT:rise     b whose; w1 beat:0-7==WB_RISEN,WB_NOT_UP@WB_QUIET already:8     # (On its feet already; no leg to
                                                         #   stand on)
 E_BEAT:swat     w1 beat:0-7==WB_SWAT@WB_QUIET foe:8-15+1
+E_BEAT:rob      b whose; w1 beat:0-7==WB_ROBS,WB_CAUGHT@WB_QUIET foe:8-15     # (An actor robbing another, seen: its victim plus 1, one17's)
 E_BEAT:water    w1 beat:0-7==WB_WATER,WB_SWIM,WB_UNDER,WB_DOUSED@WB_QUIET wet:8-9 runs:15
                 # (The water's, the character's: its band, 0 out of it ... 3 out of its depth; a swim's, 1 well, 2 up
                 #   again from under; gone under, 1 drowned; running.  said.txt's BEAT rows)

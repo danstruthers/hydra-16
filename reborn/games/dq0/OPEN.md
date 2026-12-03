@@ -265,10 +265,23 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   none (no mind takes captives); an engaged actor's half-move more its mind's next steps, not the disengage's own; the
   engage test between two actors only as one steps (not as one stands up beside another); both knocked senseless in one
   blow (the referee's one w2); missiles at an actor by an actor (step 9's).
-  **Next: step 9, robbery, filch, throw, shoot** (one-path.md 4.2): the contests to the
-  world; one throw (any mark); one shot (den_shot at any actor: the referee's missile path is on_side's already). Guard:
-  dq0pcrob, dq0robheld, dq0robbed, dq0robcoins, dq0robrest, dq0throws, dq0denthrow, dq0allythrow, dq0hardthrow,
-  dq0throwheld.
+  **Step 9, robbery, filch, throw, shoot: built in part** (one17, built/2026-12-02-one17.md). One throw: a throw at a
+  square every actor's (things.c's s_throw_at: the mark the request's or the intent's, I_ROB:throw; its line walked and
+  a hard throw for every thrower; the throw row's time, acts.txt), and a throw or a shot at an actor by any actor at any
+  actor (wshoot.c's den_shot (def, hard); the missile's blow struck by its shooter, bev.who; MS_UNAWARE by the
+  defender's side; an actor's loose missiles found; the minds' shot at an actor target, part foes; "The bandit takes aim
+  at the giant rat."). An actor's robbery and filch of any victim judged by the world (wfight.c's s_den_rob: the rows'
+  hands, a beast refused; the victim helpless, or asleep or at rest by the contest of the robber's Legerdemain against
+  its hearing, the minds' HM_FILCH contest gone; caught, the robber's mind told, TW_CAUGHT; a robber's helpless target
+  robbed, part foes; "The bandit goes through the bandit's things."). dq0w.ovl a 37th bank. dq0throwact, dq0robact;
+  parityknown.txt's rob beast and filch beast gone. Left: **the character's own robbery and filch** (dq0d.c's robbed: its
+  contest still the minds', its FE_ROBBED posted on the victim's behalf, wthings.c's s_den_robbed) and **the gift's
+  sway** (SW_GIVE, s_gift: parityknown's three give entries): each wants the world's answer to the character's deed told
+  by the UI and the victim's mind reacting after (its attitude by its nature, "They seem ... now"); the design in
+  one17's section 7. A beast robber's takings in nothing (invknown.txt's loose) ended at its root: no beast robs.
+  **Next: step 9's rest (the character's robbery and the gift through the world, one17's section 7), then step 10, eat,
+  drink, tend** (one-path.md 4.2): feed.c's and tend.c's rules become world verbs; denizens may use them later. Guard:
+  dq0feedsteps, dq0tend, plus a new parity test.
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
   both) and den_free (part den_free: a hand freed by kind, what's in that hand put home, else slung; a lit light and a

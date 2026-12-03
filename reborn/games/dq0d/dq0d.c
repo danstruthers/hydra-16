@@ -1051,6 +1051,7 @@ void __fastcall__ s_rob_to (unsigned char k)
 
     I_ROB_ERRAND (im) = FE_ROB;                 /* (A robbery, not an errand: slice 4.8's I_ROB a) */
     I_ROB_PURSE (im) = 0;                       /* (One helpless: what it holds too; at rest, hid_mind's RB_PURSE after) */
+    I_ROB_VICTIM (im) = 0;                      /* (The character; an actor its target, foes's after: one17's) */
     I_ROB_X (im) = md.ahx[k];
     I_ROB_Y (im) = md.ahy[k];
     I_ROB_FACTION (im) = f;
@@ -1621,6 +1622,15 @@ unsigned char __fastcall__ s_homes (unsigned char k)
 {
     unsigned char d;
 
+    hub_map (0);
+    if (HUB->dig_t[k] == TW_CAUGHT) {           /* (Caught at its filch, the world's: nothing taken, its foe awake beside
+                                                **   it; no takings home, it stands to it, one17's) */
+        HUB->dig_t[k] = 0;
+        md.akeep[k] &= ~AK_TAKE;
+        a.attitude = AT_HOSTILE;
+        a.doing = DO_WATCH;
+        return 0xFF;
+    }
     refx = md.ahx[k];
     refy = md.ahy[k];
     if (a.sn != a.hsn) {
@@ -2082,6 +2092,19 @@ unsigned char __fastcall__ s_foes (unsigned char k)
     q = &HUB->actor[(t - 1) & 7];
     dx = q->x - a.x;
     dy = q->y - a.y;
+    if (q->name[0] && q->state == 1 && q->sn == a.sn && apart (dx, dy) <= 1 && q->doing == DO_DOWN &&
+        (K_HELP (K) & H_ROBS) && !(md.akeep[k] & AK_TAKE) && HUB->folk[(t - 1) & 7]) {
+        rob_to (k);                             /* (Its target helpless beside it, folk (one with things to take: a beast
+                                                **   carries none), a robber: robbed, as the character helpless is (robs'),
+                                                **   and off home with it; the world's to judge, one17's) */
+        I_ROB_VICTIM (im) = t;
+        act (I_ROB, k);
+        md.akeep[k] |= AK_TAKE;
+        md.target[k] = 0;
+        a.doing = DO_FLEE;
+        a.mood &= ~AM_FOE;
+        return 0xF9;
+    }
     if (!q->name[0] || q->state != 1 || q->sn != a.sn || apart (dx, dy) > 6 ||
         (q->doing == DO_DOWN && !(K_HELP (K) & H_KILLS))) {
         md.target[k] = 0;                       /* (Gone, dead, away, or helpless and it no killer: let be) */
@@ -3828,33 +3851,21 @@ unsigned char __fastcall__ s_hid_mind (unsigned char k)
         return (res & SN_SMELT) != 0;           /* (A nose isn't fooled) */
     }
     if (op == HM_FILCH) {                       /* (A foe beside the character at rest, unnoticed (a rest's or a sleep's,
-                                                **   not asked): a robber robs it as it lies, the book's Legerdemain (by
-                                                **   its sheet, P_FILCH); the character's Awareness against it, at
-                                                **   half asleep (the referee's): the better, caught at it, nothing taken,
-                                                **   the rest stopped; else its coins taken, and off it goes, as a robber
-                                                **   goes from one helpless (robs'); any other strikes.  2026-11-06, the
-                                                **   user's: robbers come and rob a resting character) */
+                                                **   not asked): a robber robs it as it lies, its coins (2026-11-06, the
+                                                **   user's: robbers come and rob a resting character), and off it goes,
+                                                **   as a robber goes from one helpless (robs'); any other strikes.  Its
+                                                **   try judged by the world (one17's: the robber's Legerdemain against
+                                                **   the character's hearing, the world's for every robber); caught at it,
+                                                **   the world's TW_CAUGHT, homes') */
         if (!(K_HELP (K) & H_ROBS)) {
             return 0xFC;
         }
-        RS_TEST_PURPOSE (rq) = P_FILCH;         /* (The book's Legerdemain, the user's, 2026-11-23) */
-        RS_TEST_HOW (rq) = 0;
-        RS_TEST_STEPS (rq) = 0;
-        ask (RS_TEST, k + 1, RS_ASKER);
-        g = RS_TEST_GRADE (rq);
-        RS_TEST_PURPOSE (rq) = P_NOTICE_SOUND;
-        RS_TEST_STEPS (rq) = 0;
-        ask (RS_TEST, 0, 0);
         rob_to (k);
         hub_map (0);
-        a.doing = DO_WATCH;                     /* (Caught: beside its foe, awake now) */
-        I_ROB_PURSE (im) = RB_PURSE | RB_CAUGHT;
-        if ((signed char) RS_TEST_GRADE (rq) <= (signed char) g) {
-            I_ROB_PURSE (im) = RB_PURSE;
-            a.doing = DO_FLEE;                  /* (Off with what it takes, to its lair: robs', homes') */
-            a.attitude = AT_UNFRIENDLY;
-            md.akeep[k] |= AK_TAKE;
-        }
+        I_ROB_PURSE (im) = RB_PURSE;
+        a.doing = DO_FLEE;                      /* (Off with what it takes, to its lair: robs', homes') */
+        a.attitude = AT_UNFRIENDLY;
+        md.akeep[k] |= AK_TAKE;
         act (I_ROB, k);
         return 0xFF;
     }

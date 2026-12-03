@@ -173,6 +173,9 @@ void __fastcall__ rob_on (unsigned char k, unsigned char f);   /* (Part den_stor
 extern unsigned char pr_end;                    /* (wfight.c's: a lock's timed work on a robbery's way, its end come: */
 #define PR_PICKED       0x10                    /*   its picking's, the first lock met its test made now; */
 #define PR_FORCED       0x20                    /*   its forcing's; den_pry's, taken as it's used) */
+#define PR_VIC(v)       (((v) & 1) | ((v) & 6) << 1 | ((v) & 8) << 3)   /* (A robbery's victim (0 the character, else an
+                                                **   actor plus 1) in a den_pry's how and a DT_LID's at: one17's) */
+#define VIC_OF(a)       (((a) & 1) | ((a) >> 1 & 6) | ((a) >> 3 & 8))
 unsigned char __fastcall__ lid_deed (unsigned char who, unsigned n, unsigned char cc, unsigned char w);   /* (Part robbery:
                                                 **   wfight.c) The lid deed, every actor's (w: PA_* | LD_*): its words' SA_*
                                                 **   (LD_NONE none), wk.out IR_OK or IR_NO, wk.tt its time, wk.task a

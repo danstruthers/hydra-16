@@ -239,11 +239,9 @@ void __fastcall__ s_den_more (const struct msg* m)
         } else if (I_ROB_ERRAND (*m) >= FE_DROP) {
             den_take (m);                       /* (The things' rest, by the character's rules, their own time: part take_rule's) */
         } else {
-            if (I_ROB_ERRAND (*m) == FE_ROB) {
-                bd.ready += HUB->round;         /* (A robbery's round's work; an errand's its act's own, the act table's
-                                                **   rows: wfetch.c's, the one-path plan's stage 2, 2026-11-23) */
-            }
-            den_rob (m);
+            den_rob (m);                        /* (A robbery, judged and its round spent there, every robber's and every
+                                                **   victim's (one17's); an errand its act's own, the act table's rows:
+                                                **   wfetch.c's, the one-path plan's stage 2, 2026-11-23) */
         }
     } else if (m->kind == I_KIT) {
         door_keys (m);
