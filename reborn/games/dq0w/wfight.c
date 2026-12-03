@@ -1628,6 +1628,10 @@ void __fastcall__ s_den_rob (const struct msg* q)
     unsigned char* sq;
     struct item* p;
 
+    if (I_ROB_ERRAND (*q) >= FE_EAT) {
+        feed_act (q);                           /* (The character's meal, its drink: part feed's, every eater's, one18's) */
+        return;
+    }
     if (I_ROB_ERRAND (*q)) {
         den_fetch (q);                          /* (An ally's errand, a gift: part errands's, slice 4.8's) */
         return;

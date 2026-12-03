@@ -58,7 +58,6 @@ void s_bled (void)
 
 unsigned long body_at;                          /* (The minutes told up to: the last one's end; the game's start, s_begin's,
                                                 **   hunger and thirst counted from it, slice 4.9's) */
-static unsigned long wdue;                      /* (The referee's next watch: asked then, nothing bleeding) */
 unsigned long body_due = 144000UL;              /* (The same, for the lights' minute: wbody.h's; at first four hours on, so a
                                                 **   game begun asks nothing of its first minutes but a hurt's) */
 
@@ -74,9 +73,12 @@ unsigned s_body_ask (void)
 {
     struct msg m;                               /* (On the C stack: the main RAM's room) */
     struct req* r;
+    unsigned long due;
     unsigned w, n = 0;
     unsigned char k, a, g, x = 0, e = 0;
 
+    hub_map (UI_BANK);
+    due = UIREC->wdue;                          /* (The referee's next watch: asked then, nothing bleeding) */
     hub_map (0);
     if (!body_at || HUB->now < body_at) {
         body_at = HUB->now;                     /* (The game begun, or carried on: from now) */
@@ -90,7 +92,7 @@ unsigned s_body_ask (void)
         e |= daff[k];                           /* (An actor exposed: told at once, as the character's pc_aff) */
     }
     if ((!n || (!bleeds && !poisoned && !(HUB->pcsum.cond & (C_BLEEDING | C_POISONED | C_NEWS)) && HUB->pcsum.health == H_FINE &&
-        !HUB->pc_air && HUB->now < wdue)) && HUB->pc_under != 0xFF && !HUB->pc_aff && !HUB->pc_flm && !e) {   /* (Hurt:
+        !HUB->pc_air && HUB->now < due)) && HUB->pc_under != 0xFF && !HUB->pc_aff && !HUB->pc_flm && !e) {   /* (Hurt:
                                                 **   its rest toward its healing told, a minute at a time; in bad air,
                                                 **   the same; drowned, part water's, exposed or its flame's news, told
                                                 **   at once) */
@@ -132,14 +134,17 @@ unsigned s_body_ask (void)
         daff[k] = 0;
     }
     r = hub_ask (SLOT_WORLD);
-    memcpy (&wdue, &RS_TIME_NEXT (*r), 4);
-    body_due = wdue;
+    memcpy (&body_due, &RS_TIME_NEXT (*r), 4);   /* (The referee's next watch: the UI bank's wdue, below) */
     w = RS_TIME_DEAD (*r) | (unsigned) RS_TIME_BOUND (*r) << 8;
     a = RS_TIME_DIED (*r) | RS_TIME_NEWS (*r);
     tox_dead |= RS_TIME_KILLED (*r);            /* (Dead of it: told as a death, wfight.c's bled, whoever asked:
                                                 **   asked for till then) */
     poisoned = RS_TIME_STILL (*r) | tox_dead;
     r->state = REQ_FREE;
+    due = body_due;
+    hub_map (UI_BANK);
+    UIREC->wdue = due;
+    hub_map (0);
     if ((a & 8) && HUB->pc_task.kind) {
         pc_tired = TE_ASK_HEARD;                /* (Hungrier, thirstier: its long task asked about, soft, "Keep
                                                 **   waiting?", slice 4.9's: the main loop's) */

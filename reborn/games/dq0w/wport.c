@@ -232,7 +232,9 @@ void __fastcall__ s_den_more (const struct msg* m)
         den_flight (m);                         /* (Part flight's: wflight.c) */
     } else if (m->kind == I_ROB) {
         hub_map (0);
-        if (I_ROB_ERRAND (*m) >= FE_EMPTY) {
+        if (I_ROB_ERRAND (*m) >= FE_EAT) {
+            feed_act (m);                       /* (Its meal, its drink: part feed's, every eater's, one18's) */
+        } else if (I_ROB_ERRAND (*m) >= FE_EMPTY) {
             handout (m);                        /* (Its thing's things put out, a thing put down on a square, its things
                                                 **   handled: the character's own code, wempty.c's, wthings.c's; part
                                                 **   14's till 2026-11-23, its room) */

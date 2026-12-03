@@ -147,3 +147,10 @@ throw       | 20     | THROW    | 0  | 0 | -     | -         | -    | -     | - 
 # missile's attack, its time the round's (a crossbow's load a round more: the caller's); a sling's hand (a bow's two, the launcher's).
 # Its row read by no code (the round's), the parity cells' (dq0throwact)
 shoot       | 0      | -        | 0  | 0 | -     | -         | -    | -     | -        | 1
+
+# ---- Eating and drinking (one18's, the one-path rewrite's step 10: one-path.md's 1.5; wfeed.c's, every eater's: the character's
+# "eat" and "drink" its intent, I_ROB FE_EAT and FE_DRINK, an actor's its mind's).  eat: a meal, a third of a ration (the
+# character's five minutes, feed.c's literal before), what it holds in its mouth a beast's; drink: a pint (half a minute, the
+# same), each pint its own; from a vessel a hand (its stopper the drink's), where it stands or at a well none (B8)
+eat         | 3000   | -        | 0  | 0 | -     | -         | -    | -     | -        | 0
+drink       | 300    | -        | 0  | 0 | -     | -         | -    | -     | -        | 1

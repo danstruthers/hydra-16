@@ -110,6 +110,7 @@ I_ROB:fetch     < I_DEN; a errand@FE_ROB; w1 x; w2 y; t thing       # (FE_TAKE: 
 I_ROB:give      < I_DEN; a errand@FE_ROB; b to; w1 count; w2 kept; t thing   # (FE_GIVE, FE_GIFT: a lot's count, 0 all; kept 1; FE_GIVE's receiver, 0 the character, else an actor plus 1)
 I_ROB:rest      < I_DEN; a errand@FE_ROB; b fellow; t thing         # (FE_DROP, FE_PASS (to actor b less 1))
 I_ROB:throw     < I_DEN; a errand@FE_ROB; b how; w1 x; w2 y; t thing   # (FE_THROW: thing t thrown at square x, y; how MN_HARD, hard)
+I_ROB:eat       < I_DEN; a errand@FE_ROB; b pints; t thing         # (FE_EAT, FE_DRINK: the food or the water named, 0 the world's choice; pints drunk, | FD_VESSEL from what it carries: one18's)
 I_RISE          w1 pos                                  # (POS_*, or POS_HIDE | HD_*)
 I_RISE:den      < I_DEN; w1 pos
 I_TRAVEL        b place; w1 x; w2 y; x[0] w; x[1] h; x[2] sn       # (The name's entry, TRV_IN, TRV_KIND | a room's kind)
@@ -175,11 +176,13 @@ E_DEN:foe       a de==DE_BACKS,DE_FIGHTS,DE_AIMS@DE_MOVED; b loud; w1 sx; w2 sy;
                 # (A disengage, an attack begun at another actor (one16b's): seen the seen bit alone, its foe (0 the
                 #   character, else the actor plus 1), a bout begun (DX_BOUT), fleeing (DX_FLEE); a shot's aim, its mark, one17's)
 E_LEFT          w1 end                                  # (EL_WAY, EL_SKY; EL_RULE + a theme's take rule)
-E_FIGHT         a def; b loud; w1 sx; w2 sy; x[0] sn; x[1] out@O_MISS,FO_GONE,FO_BLED,FO_BOUND,FO_HURT,FO_DROWNED,FO_POISONED,FO_CAUGHT,FO_GIFT; x[2] ff; x[3] words
+E_FIGHT         a def; b loud; w1 sx; w2 sy; x[0] sn; x[1] out@O_MISS,FO_GONE,FO_BLED,FO_BOUND,FO_HURT,FO_DROWNED,FO_POISONED,FO_CAUGHT,FO_GIFT,FO_FED; x[2] ff; x[3] words
                 # (who the attacker, def the defender (0 the character, else the actor plus 1), at the attacker's
                 #   square; how it came out (O_*, FO_*), what it left them in (FF_*), its words in the ring, FIGHT_AT)
-E_FIGHT:gift    a def; b loud; w1 band:0-7! food:8; w2 sy; x[0] sn; x[1] out==FO_GIFT@O_MISS,FO_GONE,FO_BLED,FO_BOUND,FO_HURT,FO_DROWNED,FO_POISONED,FO_CAUGHT,FO_GIFT; x[2] ff; x[3] grade!
+E_FIGHT:gift    a def; b loud; w1 band:0-7! food:8; w2 sy; x[0] sn; x[1] out==FO_GIFT@O_MISS,FO_GONE,FO_BLED,FO_BOUND,FO_HURT,FO_DROWNED,FO_POISONED,FO_CAUGHT,FO_GIFT,FO_FED; x[2] ff; x[3] grade!
                 # (A gift taken or spurned, one17c's: who the giver, def the receiver; its band, its worth to the receiver, food 1 eaten; the giver's grade)
+E_FIGHT:fed     a def; b loud; w1 meals:0-3 pints:4-7; w2 sy; x[0] sn; x[1] out==FO_FED@O_MISS,FO_GONE,FO_BLED,FO_BOUND,FO_HURT,FO_DROWNED,FO_POISONED,FO_CAUGHT,FO_GIFT,FO_FED; x[2] ff; x[3] words
+                # (An actor's meal or drink, one18's: who and def the eater; its meals and pints, its mind's want fed by them)
 E_LIGHT         a sn; w1 sx; w2 sy
 E_TAKEN         w1 ir@IR_OK; w2 lit                     # (How it went; the light carried before, the hub's pc_light)
 E_TASK          b named@LT_NONE; w1 te:0-7@TE_STOPPED task:8-15@LT_NONE
@@ -195,6 +198,7 @@ E_TASK:light    b lamp; w1 te:0-7==TE_LOW,TE_OUT@TE_STOPPED task:8-13@LT_NONE se
 E_TASK:robbed   b by+1; w1 te:0-7==TE_ROBBED@TE_STOPPED purse:8 caught:9 asleep:10     # (RB_PURSE ... RB_ASLEEP)
 E_TASK:fetched  b by:0-3+1 ft:4-7@FT_TOOK; w1 te:0-7==TE_FETCHED@TE_STOPPED thing:8-15
 E_TASK:gift     b by:0-3+1 how:4-7@GF_OFFER; w1 te:0-7==TE_GIFT@TE_STOPPED thing:8-15     # (The character's gift, one17c's)
+E_TASK:fed      b how@FD_NOFOOD; w1 te:0-7==TE_FED@TE_STOPPED       # (The character's meal, its drink refused, the world's: one18's)
 E_TASK:begun    b what; w1 te:0-7==TE_BEGUN,TE_ASK_SHORT@TE_STOPPED task:8-15@LT_NONE  # (What it's done to)
 E_TASK:shot     b shot; w1 te:0-7==TE_NO_SHOT,TE_LOADED,TE_GATHERED,TE_READIED@TE_STOPPED arms:8-15
                 # (The missiles', slice 4.7's: b why there's no shot (SH_*), how many gathered, 1 loaded already; the
@@ -208,7 +212,7 @@ E_BEAT:feel     w1 beat:0-7==WB_FEEL@WB_QUIET head:8-10 gait:12-15      # (Set o
 E_BEAT:met      w1 beat:0-7==WB_FELT,WB_OFF,WB_SHORT@WB_QUIET fa:8-15@FA_NONE
 E_BEAT:hit      w1 beat:0-7==WB_HIT@WB_QUIET fa:8-11@FA_NONE gait:12-15
 E_BEAT:thing    w1 beat:0-7==WB_THING,WB_TRIP,WB_STUMBLE,WB_SPENT,WB_CRUTCH@WB_QUIET thing:8-15     # (A thing's kind, the catalogue's)
-E_BEAT:limb     b whose; w1 beat:0-7==WB_DROP,WB_PICKS,WB_DRAWS,WB_READIES,WB_BROKE,WB_EATS,WB_HANDS,WB_THREW,WB_FELL,WB_DOUSE,WB_DOUSE_NEAR,WB_DOUSE_MORE,WB_TOSSES@WB_QUIET
+E_BEAT:limb     b whose; w1 beat:0-7==WB_DROP,WB_PICKS,WB_DRAWS,WB_READIES,WB_BROKE,WB_EATS,WB_HANDS,WB_THREW,WB_FELL,WB_DOUSE,WB_DOUSE_NEAR,WB_DOUSE_MORE,WB_TOSSES,WB_DRINKS@WB_QUIET
                 thing:8-15
                 # (The limbs': b whose, 0 the character, else the actor plus 1, | 0x80 a fall unseen; the thing's kind)
 E_BEAT:rise     b whose; w1 beat:0-7==WB_RISEN,WB_NOT_UP@WB_QUIET already:8     # (On its feet already; no leg to

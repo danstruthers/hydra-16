@@ -842,6 +842,8 @@ void __fastcall__ s_den_enter (const struct msg* m)
                                                 **   minute, one15b's) */
     tox_dead &= ~eq;
     daff[bk] = 0;
+    hub_map (UI_BANK);
+    UIREC->dmeal[bk] = 0;                       /* (No ration begun: wfeed.c's, one18's) */
     hub_map (0);
     HUB->alight[bk] = 0;                        /* (Its lights none till its things are told: s_den_lsum's) */
     dlit[bk] = 0;
