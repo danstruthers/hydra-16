@@ -562,7 +562,7 @@ DEN.fights          +"{arg?\n{Actor} close{s} with the {name foe}.|fighting}"
 # mark seen, none carried: the refusals' (say_no's).  (resolve.c's throw_words before, overlay 10)
 
 THROW.ok            +"\nYou throw the {obj}{hard?| hard} at the {text}{how?: it strikes it.|, and miss: it lands beside it."
-                    "|, but it's too far: it falls short.}"
+                    "|, but it's too far: it falls short.|.}"
 THROW.no            +"\nThe {obj} isn't a thing you can throw."
 THROW.full          "Throw it at what? (throw the dagger at the rat; or name a target: target the rat)"
 THROW.none          "You have nothing in your hands to throw."

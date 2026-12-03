@@ -3137,13 +3137,89 @@ void s_chart_now (void)
 ** (its reach's own, in hand or not: a denizen's reach no steps, the lump's), or IR_NO's TH_SHORT, not a thing to throw,
 ** left held */
 extern unsigned tk_x;
+static unsigned char reach, band, d, sn, who;
+static unsigned px, py, mx, my, lx, ly, qx, qy;
+static int dx, dy, ex, ey;
+
+/* A thing thrown's line from px, py toward tx, ty on sn (s_throw_at's): chk 0, stopped short on it by rock, a wall, a door
+** shut, glass (it falls on the last square it gets to, mx, my: ln_pass's, a missile's); chk 1, to where it comes down, the
+** bodies it passes (the user's, 2026-12-02: "A thing thrown or shot at a square may strike a body on its line: each body
+** it passes is struck as a stray, a fifth of the time (Combat 17's stray), and judged as a blow at that body"): each body
+** on a square between (the character, then the actors; never the thrower), struck a fifth of the time (the world's dice,
+** WD_LINE's, keyed by the line; the generator put back after, so no other roll moves for it): the first's entry (0xFE
+** the character), else 0xFF */
+extern unsigned long xs_seed;                   /* (xorshift.s's state) */
+static unsigned char __fastcall__ fly (unsigned tx, unsigned ty, unsigned char chk)
+{
+    unsigned char k, n, r = 0xFF;
+    struct actor* a;
+    unsigned long sv = xs_seed;
+
+    qx = px;
+    qy = py;
+    dx = tx - px;
+    dy = ty - py;
+    lx = dx < 0 ? -dx : dx;
+    ly = dy < 0 ? -dy : dy;
+    d = lx > ly ? (lx > 0xFF ? 0xFF : lx) : (ly > 0xFF ? 0xFF : ly);
+    if (chk) {
+        wkey (WD_LINE | ((px ^ py << 6) & 0x0FFF), tx ^ ty << 6);
+    }
+    for (ex = ey = 0, n = d; n > chk; --n) {
+        if ((ex += lx) * 2 >= d) {
+            ex -= d;
+            qx += dx < 0 ? -1 : 1;
+        }
+        if ((ey += ly) * 2 >= d) {
+            ey -= d;
+            qy += dy < 0 ? -1 : 1;
+        }
+        if (!chk) {
+            if (!ln_pass (sn, qx, qy, LN_FIRE)) {
+                break;
+            }
+            mx = qx;
+            my = qy;
+            continue;
+        }
+        hub_map (0);
+        if (who && HUB->pc_stratum == sn && HUB->pc_x == qx && HUB->pc_y == qy && wroll (100) < 20) {
+            r = 0xFE;
+            break;
+        }
+        for (k = 0; k < NACTORS; ++k) {
+            a = &HUB->actor[k];
+            if (a->x == qx && a->y == qy && a->sn == sn && a->state && k + 1 != who && wroll (100) < 20) {
+                break;
+            }
+        }
+        if (k < NACTORS) {
+            r = k;
+            break;
+        }
+    }
+    xs_seed = sv;
+    hub_map (0);
+    return r;
+}
+
+/* Body bd's throw told as it's seen (before what it strikes on its way): at the character's square, "throws you its ...",
+** sh 1 it falls short; else "throws its ...", where it lands the look's (wtake.c's before, one17's) */
+static void __fastcall__ thrown_told (unsigned char sh)
+{
+    unsigned char* t = at (bd.sn, bd.x, bd.y);
+
+    if (t && (*t & T_VIS)) {
+        limb_news ((iq.x != bpx || iq.y != bpy ? WB_TOSSES : sh ? WB_FELL : WB_THREW) | (unsigned) rec.kind << 8, who);
+    }
+    hub_map (0);
+}
+
 unsigned char __fastcall__ s_throw_at (const char* name)
 {
-    static unsigned char reach, band, d, sn, who;
-    static unsigned px, py, mx, my, lx, ly, qx, qy;
-    static int dx, dy, ex, ey;
     static signed char steps, g;
     struct req* r;
+    unsigned char k;
     unsigned n = 0;
 
     who = name ? 0 : bk + 1;
@@ -3165,7 +3241,11 @@ unsigned char __fastcall__ s_throw_at (const char* name)
     cat_map ();
     reach = throws[rec.kind < KI_COUNT ? rec.kind : 0];
     if (!reach) {
-        return who ? TH_SHORT : IR_NO;
+        if (who) {
+            thrown_told (1);                    /* (Not a thing to throw: it falls short, left held) */
+            return TH_SHORT;
+        }
+        return IR_NO;
     }
     if (!who && reach_step (n, 0)) {
         return IR_NO;
@@ -3180,34 +3260,9 @@ unsigned char __fastcall__ s_throw_at (const char* name)
         px = mx = HUB->pc_x;
         py = my = HUB->pc_y;
     }
-    {
-        /* (Stopped short on its line by rock, a wall, a door shut, glass: it falls on the last square it gets to,
-        ** ln_pass's, a missile's; the mark the UI's squares along a way, "throw the dagger north", the verbs plan's
-        ** B1, 2026-11-10; a mark it sees as before, its line clear.  Every actor's line walked, one17's) */
-        dx = iq.x - px;
-        dy = iq.y - py;
-        lx = dx < 0 ? -dx : dx;
-        ly = dy < 0 ? -dy : dy;
-        d = lx > ly ? (lx > 0xFF ? 0xFF : lx) : (ly > 0xFF ? 0xFF : ly);
-        for (ex = ey = 0, band = d; band; --band) {
-            qx = mx;
-            qy = my;
-            if ((ex += lx) * 2 >= d) {
-                ex -= d;
-                qx += dx < 0 ? -1 : 1;
-            }
-            if ((ey += ly) * 2 >= d) {
-                ey -= d;
-                qy += dy < 0 ? -1 : 1;
-            }
-            if (!ln_pass (sn, qx, qy, LN_FIRE)) {
-                break;
-            }
-            mx = qx;
-            my = qy;
-        }
-        hub_map (0);
-    }
+    fly (iq.x, iq.y, 0);                        /* (Stopped short on its line: the mark the UI's squares along a way,
+                                                **   "throw the dagger north", the verbs plan's B1, 2026-11-10; a mark it
+                                                **   sees as before, its line clear.  Every actor's line walked, one17's) */
     dx = mx - px;
     dy = my - py;
     d = (dx < 0 ? -dx : dx) > (dy < 0 ? -dy : dy) ? (dx < 0 ? -dx : dx) : (dy < 0 ? -dy : dy);
@@ -3218,11 +3273,23 @@ unsigned char __fastcall__ s_throw_at (const char* name)
     }
     for (band = 0; band < 4 && d > (reach << band); ++band) {
     }
-    g = TH_SHORT;
     if (band == 4) {                            /* (Too far: it falls at the extreme band's end, on the line) */
         mx = px + dx * (reach << 3) / d;
         my = py + dy * (reach << 3) / d;
-    } else {
+    }
+    if (who) {
+        thrown_told (band == 4);
+    }
+    g = TH_SHORT;
+    if ((k = fly (mx, my, 1)) != 0xFF) {        /* (A body it passes struck, a fifth of the time each (the user's,
+                                                **   2026-12-02): as a miss's stray is, part missile_fall's; it comes
+                                                **   down at its feet) */
+        mfall (sn, px, py, k, 0, MF_LINE, who, n);
+        hub_map (0);
+        mx = k == 0xFE ? HUB->pc_x : HUB->actor[k].x;
+        my = k == 0xFE ? HUB->pc_y : HUB->actor[k].y;
+        g = TH_STRAY;
+    } else if (band != 4) {
         r = &HUB->slot[SLOT_WORLD];
         r->kind = RS_TEST;
         r->actor = who;

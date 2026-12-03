@@ -241,7 +241,9 @@ static void way_thrown (void)
     dy = HUB->ireq.y - HUB->pc_y;
     d = span ();
     sayf ("\nYou throw the %s %s", cmd.obj.word[0] ? cmd.obj.word : "thing", head_name[cmd.dir]);
-    if (!d) {
+    if (HUB->ireq.qty == TH_STRAY) {
+        sayf (".");                            /* (A body it passed struck on its way: the blow's own words after) */
+    } else if (!d) {
         sayf (": it strikes the wall and falls at your feet.");
     } else {
         sayf (HUB->ireq.qty == TH_SHORT ? ", but it falls short, %u square%s off." : d < n ?

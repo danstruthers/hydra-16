@@ -87,6 +87,12 @@ struct stray {                                  /* (A miss's stray's: part shots
     unsigned char   sn;
     unsigned        sx, sy, tx, ty, thr;
 };
+unsigned char __fastcall__ mfall (unsigned char sn, unsigned sx, unsigned sy, unsigned tx, unsigned ty, unsigned char out,
+    unsigned char mk, unsigned thr);            /* (Part missile_fall's) Where a missile falls (out a blow's O_*); or
+                                                **   (out MF_LINE) thing thr thrown at a square by mk (0 the character,
+                                                **   else an actor plus 1) from sx, sy, coming down at tx, ty: a body it
+                                                **   passes struck, its entry (0xFE the character), else 0xFF */
+#define MF_LINE         0xFE
 unsigned __fastcall__ gath_op (unsigned char op, unsigned char a);  /* (Part gather's) The missiles gathered (begun, a
                                                 **   their family; its next, 2 on) */
 enum { GO_GATHER, GO_ON };

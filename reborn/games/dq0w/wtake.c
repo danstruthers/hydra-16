@@ -146,7 +146,6 @@ static void __fastcall__ rest (const struct msg* m)
                                                 **   thrown hard if it said so (how MN_HARD): the character's throw, its line
                                                 **   walked, the throw row's time, every actor's, one17's) */
         p = item_at (I_ROB_THING (*m));
-        k = p->kind;
         n = p->where == IW_DEN && p->owner == (unsigned char) bd.did && p->hide == bd.did >> 8;
         hub_map (0);
         if (n) {
@@ -159,13 +158,11 @@ static void __fastcall__ rest (const struct msg* m)
             iq.x = I_ROB_X (*m);
             iq.y = I_ROB_Y (*m);
             iq.to = I_ROB_HOW (*m);
-            n = throw_at (0);
+            throw_at (0);                       /* (Told there, as it's seen, before what it strikes on its way) */
             iq.x = mx;
             iq.y = my;
             iq.to = mt;
-            news ((I_ROB_X (*m) != bpx || I_ROB_Y (*m) != bpy ? WB_TOSSES : n == TH_SHORT ? WB_FELL : WB_THREW) | (unsigned) k << 8);
-                                                /* (At the character's square: "throws you its ..."; else
-                                                **   "throws its ...", where it lands the look's) */
+            hub_map (0);
             ++HUB->den_seq;
         }
     }

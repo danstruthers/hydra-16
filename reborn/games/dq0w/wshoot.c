@@ -49,8 +49,6 @@ unsigned __fastcall__ bulk_of (unsigned i);     /* (Part things's: thing i's bul
 void cat_map (void);                            /* (things.c's: the catalogue's bank in the window) */
 unsigned char __fastcall__ mfire (unsigned char att, unsigned char def, unsigned char z, unsigned char sn,
     unsigned sx, unsigned sy, unsigned tx, unsigned ty, unsigned thr, unsigned char tk);    /* (Part missiles's) */
-void __fastcall__ mfall (unsigned char sn, unsigned sx, unsigned sy, unsigned tx, unsigned ty, unsigned char out,
-    unsigned char mk, unsigned thr);            /* (Part shots's) */
 
 /* The launchers by kind, from KI_SLING: a sling, the bows, a crossbow; their missiles' family */
 #define IS_LAUNCHER(k)  ((unsigned char) ((k) - KI_SLING) <= KI_CROSSBOW - KI_SLING)
@@ -782,9 +780,26 @@ static void __fastcall__ bd_get (unsigned char k)
 ** kind what it was shot with, s's thr the thing thrown, its band kept; bev's who the shooter, 0 the character, else the
 ** actor plus 1, wfight.c's den_blow's), told as a blow (FW_STRAY's words).  Who it struck (0xFE the character, else the
 ** actor's entry), or 0xFF none; body bd and bk as they were (the caller's) */
+static unsigned char __fastcall__ struck (unsigned char k, unsigned char sh, unsigned thr)
+{
+    unsigned char was = bk;
+
+    BD_PUT ();                                  /* (The body in hand, the mark's or the shooter's, kept) */
+    mshot.kind = thr ? item_at (thr)->kind : sl_kind;
+    hub_map (0);
+    mshot.flags = MS_STRAY;
+    bev.who = sh;
+    bd_get (k == 0xFE ? sh - 1 : k);            /* (The character struck: the shooter's the body in it) */
+    den_blow (k == 0xFE ? 0 : k + 1, Z_MID | AIM_FIRE);
+    BD_PUT ();
+    bd_get (was);
+    ++HUB->den_seq;
+    return k;
+}
+
 static unsigned char __fastcall__ stray (const struct stray* s)
 {
-    unsigned char c[NACTORS + 1], n = 0, k, sh = 0, was = bk, eng = 0;
+    unsigned char c[NACTORS + 1], n = 0, k, sh = 0, eng = 0;
     struct actor* a;
 
     hub_map (0);
@@ -809,18 +824,7 @@ static unsigned char __fastcall__ stray (const struct stray* s)
     if (!n || wroll (100) >= (eng ? 50 : 20)) {
         return 0xFF;
     }
-    k = c[wroll (n)];
-    BD_PUT ();                                  /* (The body in hand, the mark's or the shooter's, kept) */
-    mshot.kind = s->thr ? item_at (s->thr)->kind : sl_kind;
-    hub_map (0);
-    mshot.flags = MS_STRAY;
-    bev.who = sh;
-    bd_get (k == 0xFE ? sh - 1 : k);            /* (The character struck: the shooter's the body in it) */
-    den_blow (k == 0xFE ? 0 : k + 1, Z_MID | AIM_FIRE);
-    BD_PUT ();
-    bd_get (was);
-    ++HUB->den_seq;
-    return k;
+    return struck (c[wroll (n)], sh, s->thr);
 }
 
 /* Where a missile falls (part missiles's fire, out the blow's O_*), shot from sx, sy at the target's tx, ty on sn: a hit or a
@@ -828,8 +832,11 @@ static unsigned char __fastcall__ stray (const struct stray* s)
 ** near the target; an arrow or a bolt broken by its chance (snaps; a bolt's the house's 15), lost; a launcher's missile
 ** gone wild lost one time in two besides (the user's "wild misses should possibly be lost"; how often the house's); a
 ** thing thrown (thr, its item) moved itself, never lost, a launcher's missile (kind mk) put down; known to the
-** character */
-void __fastcall__ s_mfall (unsigned char sn, unsigned sx, unsigned sy, unsigned tx, unsigned ty, unsigned char out,
+** character (0xFF); or (out MF_LINE) the body a thing thrown at a square passed struck (things.c's s_throw_at, the user's,
+** 2026-12-02: "A thing thrown or shot at a square may strike a body on its line: each body it passes is struck as a
+** stray, a fifth of the time (Combat 17's stray), and judged as a blow at that body"): tx its entry (0xFE the character),
+** by thing thr, thrown by mk (0 the character, else an actor plus 1), as a miss's stray is (struck's) */
+unsigned char __fastcall__ s_mfall (unsigned char sn, unsigned sx, unsigned sy, unsigned tx, unsigned ty, unsigned char out,
     unsigned char mk, unsigned thr)
 {
     unsigned x, y, lx, ly;
@@ -838,15 +845,18 @@ void __fastcall__ s_mfall (unsigned char sn, unsigned sx, unsigned sy, unsigned 
     struct item* p;
     struct stray st;
 
-    wkey (WD_SHOT | ((sx ^ sy << 6) & 0x0FFF), tx ^ ty << 6);    /* (Its dice its own: the shot's, the moment's) */
-    x = tx;                                     /* (Where it falls) */
-    y = ty;
+    if (out == MF_LINE) {
+        return struck ((unsigned char) tx, mk, thr);
+    }
     st.sn = sn;                                 /* (A miss's stray at one beside the mark: part gather's) */
     st.sx = sx;
     st.sy = sy;
     st.tx = tx;
     st.ty = ty;
     st.thr = thr;
+    wkey (WD_SHOT | ((sx ^ sy << 6) & 0x0FFF), tx ^ ty << 6);    /* (Its dice its own: the shot's, the moment's) */
+    x = tx;                                     /* (Where it falls) */
+    y = ty;
     if ((out == O_MISS || out == O_DODGED) && (k = stray (&st)) != 0xFF) {
         hub_map (0);
         x = k == 0xFE ? HUB->pc_x : HUB->actor[k].x;   /* (A stray's: at the feet of the one it struck) */
@@ -890,7 +900,7 @@ void __fastcall__ s_mfall (unsigned char sn, unsigned sx, unsigned sy, unsigned 
         }
         hub_map (0);
         if (wroll (100) < c || !(thr = lay_body (mk, sn, x, y))) {
-            return;                             /* (Broken: lost) */
+            return 0xFF;                        /* (Broken: lost) */
         }
         p = item_at (thr);
     }
@@ -898,6 +908,7 @@ void __fastcall__ s_mfall (unsigned char sn, unsigned sx, unsigned sy, unsigned 
     p->y = y;
     p->flags = (p->flags & ~(I_HELD | I_WORN)) | I_KNOWN;
     hub_map (0);
+    return 0xFF;
 }
 
 

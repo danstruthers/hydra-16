@@ -1498,7 +1498,7 @@ const THROWS = Object.assign({}, BLOWS, {
   acts: [
     // (A throw at a square (things.c's s_throw_at, every actor's: the character's "throw the taburi 2 west", an actor's FE_THROW at
     //   that square): its line walked past the rat, the throw row's time and Throwing test (rigged to pass), where it lands)
-    { row: 'throw', variant: 'square', cmd: 'throw the taburi 2 west', st: {}, rig: RIG('P_THROW', 'pass'), seen: true,
+    { row: 'throw', variant: 'square', cmd: 'throw the taburi 2 west', st: {}, rig: [...RIG('P_THROW', 'pass'), { kind: 'WORLD', a: 'WD_LINE', faces: [100] }], seen: true,
       intent: (K, P, c, j) => j ? { kind: K.I_ROB, a: K.FE_THROW, b: 0, t: c.tab, w1: P.west[0] - 1, w2: P.west[1] } : null, dens: () => false, den: ['wait 1 minute', 'look'] },
     // (A shot: the sling in hand, its stones carried; the character's "shoot the rat", an actor's I_ATTACK, AIM_SHOT: the
     //   missile's attack, its dice [attack, defence, impact]: a marginal success, a marginal failure to dodge, one die)
@@ -1506,6 +1506,12 @@ const THROWS = Object.assign({}, BLOWS, {
       intent: (K, P, c, j) => j ? { kind: K.I_ATTACK, a: c.foe + 1, b: K.Z_MID | K.AIM_SHOT } : null, dens: () => false, den: ['wait 1 minute', 'look'] },
     { row: 'throw', cmd: 'throw the taburi at the rat', st: {}, tnorm: o => o.t, rig: [{ kind: 'ATTACK', faces: [1, 1, 99, 1] }], seen: true,
       intent: (K, P, c, j) => j ? { kind: K.I_ATTACK, a: c.foe + 1, b: K.Z_MID | K.AIM_SHOT } : null, dens: () => false, den: ['wait 1 minute', 'look'] },
+    // (The same throw, the rat it passes struck (the user's, 2026-12-02: "A thing thrown or shot at a square may strike a body
+    //   on its line: each body it passes is struck as a stray, a fifth of the time (Combat 17's stray), and judged as a blow at
+    //   that body"; one17b's): the world's WD_LINE die rigged to strike it, its blow a stray's (the referee's MS_STRAY, one
+    //   die: the rat senseless), the taburi at its feet, no Throwing test asked)
+    { row: 'throw', variant: 'stray', cmd: 'throw the taburi 2 west', st: {}, rig: [{ kind: 'WORLD', a: 'WD_LINE', faces: [1] }, { kind: 'ATTACK', faces: [1, 6, 6, 6] }], seen: true,
+      intent: (K, P, c, j) => j ? { kind: K.I_ROB, a: K.FE_THROW, b: 0, t: c.tab, w1: P.west[0] - 1, w2: P.west[1] } : null, dens: () => false, den: ['wait 1 minute', 'look'] },
   ],
   kit(m, h, L, K) {
     let t;
@@ -1545,6 +1551,7 @@ const THROWS = Object.assign({}, BLOWS, {
   extra(m, S, T, K, out) {
     const f = [];
     for (const [type, re] of [['pc', /You throw your taburi at the giant rat/], ['folk', /The bandit throws (?:its|their) taburi at the giant rat/],
+      ['pc stray', /You throw the taburi west\.[^>]*Your taburi strikes the giant rat instead/], ['folk stray', /The bandit throws their taburi\.[^>]*Their taburi strikes the giant rat instead/],
       ['pc shot', /You shoot at the giant rat/], ['folk shot', /The bandit shoots at the giant rat/], ['folk aim', /The bandit takes aim at the giant rat./]]) {
       if (!re.test(out)) f.push(type + "'s throw not told: " + re);
     }

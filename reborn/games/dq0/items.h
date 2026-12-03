@@ -430,7 +430,8 @@ enum { IO_KIT, IO_GET, IO_DROP, IO_LIST, IO_SAVE, IO_RESTORE,
                                                 **   mark (x, y: a square it sees), how (to: struct cmd's manner): how
                                                 **   it went back in qty (TH_*), where it lies in x, y (the world's
                                                 **   throw: the catalogue's throws, its reach; the referee's test) */
-enum { TH_HIT, TH_MISS, TH_SHORT };             /* (IO_THROW's: it hit the mark, missed it, fell short of it) */
+enum { TH_HIT, TH_MISS, TH_SHORT, TH_STRAY };   /* (IO_THROW's: it hit the mark, missed it, fell short of it; struck one
+                                                **   it passed on its way, a stray: one17b's) */
 #define IO_FILL         (IO_BAR + 6)            /* A light renewed (name: a lantern filled, a torch dipped) from a fuel
                                                 **   (into: a flask of oil, a pot of pitch; "": the first carried that
                                                 **   it takes), as much as it has room for: the things' words of it in
