@@ -285,8 +285,23 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   an actor keeps no attitude to another yet (a gift between two actors at an indifferent one's steps, nothing
   moved): the user's rule of 2026-12-03 (WORLD-MODEL.md Ac4, DECISIONS.md line 2610), its faction's, moved by deeds, to build. A shot at a square: no command makes
   one yet (shoot names a body); the rule (Ac7) covers it when one does.
-  **Next: step 10, eat, drink, tend** (one-path.md 4.2): feed.c's and tend.c's
-  rules become world verbs; denizens may use them later. Guard: dq0feedsteps, dq0tend, plus a new parity test.
+  **Step 10, eat and drink: done; tend: not built** (one18, built/2026-12-03-one18.md). Eating and drinking one verb each,
+  every eater's (wfeed.c's s_feed_act, part feed: the character's "eat" and "drink" its intent, I_ROB FE_EAT and FE_DRINK,
+  feed.c's words, its mind's choice and its reach's steps alone; an actor's its mind's). A meal a third of a ration (a
+  ration used up as it's begun, its meals the eater's: the character's the referee's pc_meals, an actor's uirec.dmeal), a
+  pint a pint, the eat and drink rows' times (the literal 3000s gone); food the eater carries, or folk's at their lair's
+  larder (their home room's stores: the larder used up, T3, a closed sack opened and closed, Ac5); water where it stands,
+  at a well, from a vessel it carries (a hand's: a beast's mouth none, B8), still water foul (an actor's exposure, daff).
+  The minds' counters fed by the act alone (E_FIGHT FO_FED, a meal eight hours, a pint six): folk eat and drink at their
+  day's meals and drink standing in water, none fed with no act. Told one wording, every eater's (WB_EATS, WB_DRINKS).
+  dq0feedact (0 divergences). Left: **tend** (stage b: the handover, the report's section 7: a world verb FE_TEND for any
+  tender and patient, the referee's RS_TREAT for any tender, heal.c's binds () an act, the dressing's long task the
+  world's: main.c's reach 3 and 4 for tend.c); a beast's prey a thing to eat (none: its want's own); an actor's rations
+  begun kept with a save (uirec.dmeal is not: two meals at most); the remedy's 50 (feed.c's, the referee's RT_TAKEN).
+  **Not won back**: dq0answer's "go to the far side" at 91 bytes, lag 41,000, 91.9% (the base's 73% there; its other
+  lags under 82%): the senses' part 4, the map's and the sound task's work in its window, moved there by the minds' timing
+  (hungrier folk), no eat or drink of its own (the report's section 8).
+  **Next: step 10's tend** (the handover), then step 11, retire the leftovers.
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
   both) and den_free (part den_free: a hand freed by kind, what's in that hand put home, else slung; a lit light and a
