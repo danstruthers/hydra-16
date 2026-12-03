@@ -282,8 +282,8 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   gwel; handed by the receiver's take rule), the receiver's mind taking it to heart on the world's event (FO_GIFT, the
   minds' fought: fed, its attitude by the grade, its faction's regard, shown seen); SW_GIVE and the minds' judging gone;
   parityknown.txt's give folk, beast and ally gone. Left: the market (SW_BUY and its kin) a sway still, words not a deed;
-  an actor keeps no attitude to another (a gift between two actors at an indifferent one's steps, nothing moved: the
-  report's open question). A shot at a square: no command makes
+  an actor keeps no attitude to another yet (a gift between two actors at an indifferent one's steps, nothing
+  moved): the user's rule of 2026-12-03 (WORLD-MODEL.md Ac4, DECISIONS.md line 2610), its faction's, moved by deeds, to build. A shot at a square: no command makes
   one yet (shoot names a body); the rule (Ac7) covers it when one does.
   **Next: step 10, eat, drink, tend** (one-path.md 4.2): feed.c's and tend.c's
   rules become world verbs; denizens may use them later. Guard: dq0feedsteps, dq0tend, plus a new parity test.

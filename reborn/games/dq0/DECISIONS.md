@@ -2604,3 +2604,10 @@ After OPEN.md was triaged against WORLD-MODEL.md (docs2), the user answered its 
 - **A thing thrown or shot at a square and the bodies on its line** (one17's question, built/2026-12-02-one17.md 9):
   "A thing thrown or shot at a square may strike a body on its line: each body it passes is struck as a stray, a fifth
   of the time (Combat 17's stray), and judged as a blow at that body."
+
+## Actors' attitudes to one another: the user's answer (2026-12-03)
+
+- **An actor's attitude to another actor** (one17c's question, built/2026-12-02-one17.md 23):
+  "An actor's attitude to another is its faction's to that one's faction (fellows friendly, enemies hostile, the rest
+  indifferent), moved by what that one does to it, as its attitude to the character is." Not built yet: till it is, a
+  gift between two actors is judged at an indifferent receiver's steps and moves nothing but its hunger.
