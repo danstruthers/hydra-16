@@ -1944,6 +1944,9 @@ void s_gear_look (void)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
+#pragma code-name (push, "SW_commands_CODE")  /* (Part commands's, one17c's: its callers' part, no part swapped out
+                                                **   and back for it in a command's first letter; part news's before) */
+#pragma rodata-name (push, "SW_commands_RODATA")
 unsigned char s_hold_first (void)
 {
     unsigned char r, s = HUB->ireq.sel;
@@ -1976,6 +1979,8 @@ unsigned char s_hold_first (void)
     }
     return 1;
 }
+#pragma code-name (pop)
+#pragma rodata-name (pop)
 
 #pragma code-name (pop)
 #pragma rodata-name (pop)
