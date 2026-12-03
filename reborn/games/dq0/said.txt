@@ -400,6 +400,12 @@ TASK.fetched[ft=FT_FULL]    +"\n{Obj} holds out the {kind thing}, but your hands
 TASK.fetched[ft=FT_ROBS]    +"\nYou {thing?go through|slip a hand into} {obj}'s {thing?things|purse}."
 TASK.fetched[ft=FT_ROBFAR]  +"\n{Obj} is out of your reach."
 TASK.fetched[ft=FT_AWAKE]   +"\n{thing?{Obj} isn't helpless: {they by?it|they} would stop you.|{Obj} is awake: {they by?it|they} would feel your hand.}"
+TASK.gift                   +"\nYou offer {obj} the {kind thing}."
+TASK.gift[how=GF_FAR]       +"\n{Obj} is out of reach: go up to {they by?it|them} first."
+TASK.gift[how=GF_DOWN]      +"\n{Obj} lies senseless: {they by?it|they} can't take it."
+TASK.gift[how=GF_NOHEED]    +"\n{Obj} pays no heed: there's no mind in {they by?it|them} to sway."
+TASK.gift[how=GF_NOUSE]     +"\n{Obj} has no use for it."
+TASK.gift[how=GF_SPURNS]    +"\n{Obj} won't take it: {they by?it's|they're} offended."
 TASK.robbed         +"{caught?{purse?\n{Obj} goes through your things as you lie helpless, and takes what {they by?it finds|they find}.|}"
                     "|{asleep?\nYou catch {obj} at your purse!|\nYou wake to find {obj} at your purse!}}"
 TASK.coins          "{arg?You find your coins gone: someone robbed you as you lay.|You come round to find someone has been through your things.}"
@@ -607,7 +613,7 @@ SKY.far             +"\nThe rope's end hangs out of reach."
 
 # ---- The character's ways with a denizen (UK_SWAY: res, SR_*; how, SW_*; now, AT_*, how it seems; order, OR_*; obj the
 # one it's about, "the giant rat", "Grub", "" none named (an order's to every ally); text a name given, a thing to fetch;
-# arg how its attitude moved: 0 won over, 1 warmed, 2 swayed, 3 not, 4 badly, 5 a gift spurned).  One not seen, one an
+# arg how its attitude moved: 0 won over, 1 warmed, 2 swayed, 3 not, 4 badly; a gift the world's since one17c's, TASK.gift).  One not seen, one an
 # animal out of reach: the refusals' (say_no's).  (sway.c's sway_words before, overlay 15)
 
 @seems      "{now?hostile|unfriendly|wary of you|indifferent to you|friendly|your ally}"
@@ -615,8 +621,7 @@ SKY.far             +"\nThe rope's end hangs out of reach."
             "|{folk?It warms to you: it seems|They warm to you: they seem} {@seems} now."
             "|{folk?It's swayed: it seems|They're swayed: they seem} {@seems} now."
             "|{folk?It isn't swayed: it seems|They aren't swayed: they seem} {@seems} still."
-            "|It goes badly: {folk?it seems|they seem} {@seems} now."
-            "|{folk?It won't take it: it's offended, and seems|They won't take it: they're offended, and seem} {@seems} now.}"
+            "|It goes badly: {folk?it seems|they seem} {@seems} now.}"
 
 SWAY.none[how=SW_ORDER]     "You have no ally here to hear you."
 SWAY.none                   "You see no one here."
@@ -628,7 +633,6 @@ SWAY.down                   "{Obj} lies senseless: {folk?it|they} can't hear you
 SWAY.as_far                 "{Obj} seems {@seems} already: that won't move {folk?it|them} further."
 SWAY.not_ally[how=SW_NAME]  "{Obj} isn't friendly enough to take a name from you."
 SWAY.not_ally               "{Obj} isn't your ally."
-SWAY.cant[how=SW_GIVE]      "{Obj} has no use for it."
 SWAY.cant[how=SW_NAME]      "{text?Name {folk?it|them} what?|You've given names enough.}"
 SWAY.cant                   "{order?Ask {folk?it|them} to do what? (follow me, wait, open the door, go home)"
                             "|{Obj} doesn't know how to do that.}"
@@ -637,7 +641,6 @@ SWAY.any[how=SW_NAME]       "{Obj} is {text} now."
 SWAY.any[how=SW_ORDER]      "{order?|{obj?Your allies follow|{Obj} follows} you.|{obj?Your allies wait|{Obj} waits} here."
                             "|{obj?Your allies go their|{Obj} goes {folk?its|their}} own way.|{Obj} goes to fetch the {text}."
                             "|{Obj} goes to the door{text}.}"
-SWAY.any[how=SW_GIVE]       "You offer {obj} the {text}. {@moved}"
 SWAY.any                    "{how?|You talk with|You try to win over|You spin a tale to|You threaten|You speak softly to"
                             "|You coax|} {obj}. {@moved}"
 

@@ -2514,7 +2514,7 @@ unsigned char __fastcall__ s_deal (unsigned char how)
 {
     struct sway* s = &HUB->sway;
 
-    if ((s->kind = how & ~SW_QUIET) <= SW_GIVE) {
+    if ((s->kind = how & ~SW_QUIET) < SW_BUY) {
         s->actor = den_meant;                   /* (The one a capital named: that one, letters.c's) */
     }
     strcpy (s->word, cmd.obj.word);

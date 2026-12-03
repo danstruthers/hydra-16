@@ -15,10 +15,7 @@
 
 # ---- Things (dq0parthing: things.c's, the character's; wthings.c's, wtake.c's, wfetch.c's, wdrag.c's, an actor's errands): a beast
 # refused by the act table's hands (its mouth a hand to carry, not to put, wear or drag: B8), a hold every actor's (FE_HOLD), the
-# take rule every handing's (one8's); the gift's sway alone left
-give          folk   test                           9  the character's gift is a sway, the minds' (SW_GIVE, s_gift: P_PERSUADE asked, the receiver's regard by the giver's sheet); an actor's handing over (FE_GIVE) asks nothing: the handing itself one rule (the give row, the receiver's take rule, one8's), the sway's contest the minds' still, as the robbery's and the filch's are (step 9's: the contests to the world)
-give          beast  test                           9  as folk's
-give          ally   test                           9  as folk's
+# take rule every handing's (one8's); none left, the gift's test the world's, every giver's (one17c's)
 
 # ---- A lid (dq0parlid2: the dagger taken from a shut case): none left, a closed one opened on a take's way and closed after
 # (WORLD-MODEL.md's Ac5, the user's, 2026-11-28: wfight.c's way_open, every actor's; its key turned, never picked nor forced;

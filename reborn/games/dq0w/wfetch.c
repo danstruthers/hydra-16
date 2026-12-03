@@ -38,11 +38,6 @@ void __fastcall__ mix_join (unsigned i, unsigned n);   /* (Part mints's: two pil
                                                 **   one without hands, in its mouth, 3 lb: HOUSE.md's fetching) */
 #define FETCH_MOUTH     12
 
-#pragma bss-name (push, "SW_errands_RODATA")
-static struct item rec;                         /* (A lot's part split off, a gift's count: part errands's image's, no part
-                                                **   called as it's used; the main RAM's room) */
-#pragma bss-name (pop)
-
 /* Told (E_TASK TE_FETCHED: b the actor plus 1, how times 16; the thing's kind w1's high byte), by the world's one
 ** sender (dq0w.c's event: its copy here gone, 2026-11-11) */
 #define told(how, kind) (evb = E_TASK_FETCHED_B (bk + 1, (how)), event (E_TASK, 0, E_TASK_FETCHED_W1 (kind)), ++HUB->den_seq)
@@ -50,9 +45,14 @@ static struct item rec;                         /* (A lot's part split off, a gi
 void den_equip (void);                          /* (Part den_things's, wlimbs.c's: body bd's things told the referee) */
 extern unsigned char den_eq_all;                /* (wlimbs.c's: told though nothing's left) */
 
+#pragma bss-name (push, "SW_errands_RODATA")
+static struct item rec;                         /* (A lot's part split off, a gift's count: part errands's image's, no part
+                                                **   called as it's used; the main RAM's room) */
+#pragma bss-name (pop)
+
 /* A count k of lot n split off (a gift's, a trade's: its own record, the rest left where it was): the part's number,
 ** or 0 (the store full) */
-static unsigned __fastcall__ lot (unsigned n, unsigned k)
+static unsigned __fastcall__ elot (unsigned n, unsigned k)
 {
     unsigned c;
 
@@ -74,9 +74,9 @@ static unsigned __fastcall__ lot (unsigned n, unsigned k)
     return c;
 }
 
-static void fit (void);
-
 void __fastcall__ den_hold (unsigned n, const struct actor* a, unsigned char f);   /* (Part den_acts's) */
+static void fit (void);
+void __fastcall__ den_gift (const struct msg* q);   /* (Part den_gift's, below) */
 
 /* Body bd's errand (its intent, I_ROB with a: FE_TAKE, FE_GIVE, FE_GIFT; t the thing, w1 w2 where it lay; a gift's,
 ** a trade's, w1 a count of a lot split off, FE_GIFT's w2 1 kept, not held: the market's coins and goods, 2026-11-02) */
@@ -110,13 +110,17 @@ void __fastcall__ s_den_fetch (const struct msg* q)
             FT_HEAVY, kind);
         return;
     }
+    if (how == FE_GIVE && (I_ROB_TO (*q) || !q->who)) {
+        den_gift (q);                           /* (A gift to an actor, or the character's: part den_gift's, below) */
+        return;
+    }
     if (how == FE_GIVE) {                       /* (Handed over, beside the character: part handle's, the receiver's
                                                 **   take rule, every handing's (its hand or its pack; kept, the market's,
                                                 **   its pack first), the give row; its own, or in a thing it carries: a
                                                 **   trade's, its coins in its pouch, a count of them split off) */
         c = n;
         if (!kind || t_holder (n) != bd.did ||  /* (Its own, however deep: tprim.c's) */
-            (I_ROB_COUNT (*q) && I_ROB_COUNT (*q) < item_at (n)->qty && !(n = lot (n, I_ROB_COUNT (*q))))) {
+            (I_ROB_COUNT (*q) && I_ROB_COUNT (*q) < item_at (n)->qty && !(n = elot (n, I_ROB_COUNT (*q))))) {
             hub_map (0);
             return;
         }
@@ -153,55 +157,18 @@ void __fastcall__ s_den_fetch (const struct msg* q)
         told (FT_GAVE, kind);
         return;
     }
-    if (how == FE_GIFT) {                       /* (The character's thing, given: a count of a lot split off) */
-        if (!kind) {
+    if (how == FE_GIFT) {                       /* (The payer's coins, or the goods sold, taken and kept (the market's,
+                                                **   2026-11-02: its own on it), a count of a lot split off; a gift the
+                                                **   giver's own deed since one17c's, gift's above) */
+        if (!kind || (I_ROB_COUNT (*q) && I_ROB_COUNT (*q) < p->qty && !(n = elot (n, I_ROB_COUNT (*q))))) {
             hub_map (0);
             return;
         }
-        c = n;
-        if (I_ROB_COUNT (*q) && I_ROB_COUNT (*q) < p->qty && !(n = lot (n, I_ROB_COUNT (*q)))) {
-            hub_map (0);
-            return;
-        }
-        how = I_ROB_KEPT (*q);
-        p = item_at (n);
-        if (how == 2) {                         /* (Food: eaten as it's taken, one of a lot, the rest taken by the
-                                                **   take rule; its meal's time, the denizens' own eating's, wtake.c's:
-                                                **   the mind's fed, T3's used up, 2026-11-24) */
-            if (p->qty > 1) {
-                --p->qty;
-            } else {
-                p->kind = 0;
-            }
-        }
-        if (!item_at (n)->kind) {
-        } else if (how != 1 && (hwho = 0, hc = bk + 1, (how = handle (HV_HAND, n)) != IR_OK)) {   /* (Into its hands or
-                                                **   onto it by the receiver's take rule, every handing's: part handle's;
-                                                **   too heavy, its hands full and no room, the giver's still, its lot
-                                                **   whole again) */
-            if (c != n) {
-                item_at (c)->qty += item_at (n)->qty;
-                item_at (n)->kind = 0;
-            }
-            hub_map (0);
-            if (I_ROB_KEPT (*q) != 2) {
-                told (how == IR_FULL ? FT_HANDS : FT_HEAVY, kind);
-                return;
-            }
-        } else {
-            if (how == 1) {
-                den_hold (n, &bd, 0);           /* (Kept: its own on it, the market's, 2026-11-02) */
-            }
-            den_equip ();                       /* (What it holds told the referee) */
-        }
+        den_hold (n, &bd, 0);
+        den_equip ();                           /* (What it holds told the referee) */
         hub_map (0);
         equip_now ();
         light_now ();
-        if (I_ROB_KEPT (*q) == 2) {
-            bd.ready += 3000;
-            told (FT_ATE, kind);
-            return;
-        }
         told (FT_GOT, kind);
     }
 }
@@ -290,3 +257,242 @@ static void fit (void)
     hub_map (0);
 }
 #pragma bss-name (pop)
+
+/* ==== Part den_gift (one17c's: part errands's room): a thing handed over, every giver's, and the market's goods and coins
+** taken (I_ROB FE_GIVE, FE_GIFT: s_den_fetch's) */
+#pragma code-name (push, "SW_den_gift_CODE")
+#pragma rodata-name (push, "SW_den_gift_RODATA")
+#pragma bss-name (push, "SW_den_gift_RODATA")
+static struct item grec;                         /* (A lot's part split off, a gift's count: part den_gift's image's, no part
+                                                **   called as it's used; the main RAM's room) */
+#pragma bss-name (pop)
+
+/* (Part den_gift's own copy, its grec its own:) a count k of lot n split off (a gift's, a trade's: its own record, the rest left where it was): the part's number,
+** or 0 (the store full) */
+static unsigned __fastcall__ lot (unsigned n, unsigned k)
+{
+    unsigned c;
+
+    for (c = 1; c < ilim && item_at (c)->kind; ++c) {
+    }
+    if (c >= ilim) {
+        return 0;
+    }
+    memcpy (&grec, item_at (n), sizeof grec);
+    item_at (n)->qty -= k;
+    grec.qty = k;
+    grec.flags &= ~I_NAMED;
+    grec.id = 0;                                 /* (Its own number as it's next looked at: make_own's; its coins' mints
+                                                **   the lot's, in the same shares) */
+    memcpy (item_at (c), &grec, sizeof grec);
+    if (c >= ihigh) {
+        ihigh = c + 1;
+    }
+    return c;
+}
+
+/* A gift (I_ROB FE_GIVE: its thing t, a count w1 of a lot (0 all), w2 1 kept, the market's) by giver me (q->who: 0 the
+** character, its intent the UI's, "give the dagger to the bandit"; else body bd) to receiver to (b: 0 the character, else
+** an actor plus 1), every giver's (one17c's, the one-path rewrite's step 9: the minds' sway before, SW_GIVE and s_gift,
+** the character's alone).  The giver's own, however deep (tprim.c's); the receiver beside it, else refused, no time.  A
+** receiver whose mind the world reads (an actor's: its welcome the hub's gwel, its mind's): mindless, it pays
+** no heed; senseless, it can't take it; a beast, it has no use for what isn't food: refused, no time.  Else the giver's
+** test (the book's Rhetoric, P_PERSUADE; to a beast Animalcraft, P_ANIMALS: HOUSE.md's gifts), in the world's slot, at the
+** receiver's steps: its attitude to the giver (to the character, the hub's; to any other giver, indifferent: it keeps
+** no attitude to another actor), its kind's sway, the gift's worth to one of its means (kinds.txt's standing: under a
+** quarter of them -1, a quarter 0 ... four times 4), food the more welcome (2; the hungry 2 more, the very hungry 4).
+** Badly, an insult: spurned, not taken.  Else handed by the receiver's take rule (part handle's: an actor's hands or its
+** pack; refused alike, the giver's still, its lot whole again), food eaten as it's taken (one of a lot; its meal's time
+** the receiver's, the denizens' own eating's).  The give row's time the giver's, the offer made; taken or spurned, the
+** receiver's mind told (E_FIGHT FO_GIFT: its grade, the gift's band, food eaten; the minds' to move its attitude, its
+** regard, its hunger).  Told: the character's gift (E_TASK TE_GIFT, GF_*; the receiver's taking, TE_FETCHED); an actor's
+** seen (E_BEAT WB_HANDS_TO).  A gift to the character (an ally's fetching, a trade's goods) asks nothing: no mind of the
+** world's to sway (s_den_fetch's handing) */
+static const unsigned means[5] = { 4, 16, 48, 192, 960 };   /* (Farthings: a penny, 4d, 12d, 48d, 240d) */
+unsigned char __fastcall__ mix_worth (unsigned i);   /* (Part mints's: a pile's worth, hundredths) */
+void __fastcall__ den_seen (unsigned w, unsigned o);   /* (Part den_acts's) */
+#define gift_told(how, kind)    (evb = E_TASK_GIFT_B (to, (how)), event (E_TASK, 0, E_TASK_GIFT_W1 (kind)))
+void __fastcall__ s_den_gift (const struct msg* q)
+{
+    struct msg m;                               /* (On the C stack: the main RAM's room) */
+    struct actq aq;
+    struct req* r;
+    const struct kind* kp;
+    unsigned n = I_ROB_THING (*q), c = n, w, v, ct = I_ROB_COUNT (*q);
+    unsigned char me = q->who, to = I_ROB_TO (*q), k = (to - 1) & 7, kind, food, el, how = 0xFF, t, mat, cs, bst;
+    signed char g, gr = 0;
+
+    if (!me) {
+        BD_GET (k);                             /* (The character's: body bd its receiver) */
+    }
+    act_get (aq, AC_GIVE);                      /* (The give row's time, every giver's) */
+    hub_map (0);
+    t = me ? HUB->actor[k].sn : bps;            /* (The other's square: the receiver's, an actor giver's; else the
+                                                **   character's) */
+    w = me ? HUB->actor[k].x : bpx;
+    v = me ? HUB->actor[k].y : bpy;
+    el = HUB->gwel[k];
+    bst = (el & GW_MEANS) == GW_BEAST;
+    if (!to || (me && !HUB->actor[k].state) || (!me && !bd.state) || (kind = item_at (n)->kind) == 0 ||
+        (me ? t_holder (n) != bd.did : !on_pc (n))) {
+        goto none;                              /* (Not its own, or none to give it to: refused, no time) */
+    }
+    mat = item_at (n)->mat;
+    cs = item_at (n)->qty;
+    if (!ct || ct > cs) {
+        ct = cs;
+    }
+    if (t != bd.sn || (unsigned) (w - bd.x + 1) > 2 || (unsigned) (v - bd.y + 1) > 2) {
+        how = GF_FAR;                           /* (Not beside it) */
+        goto none;
+    }
+    hub_map (KIND_BANK);
+    kp = CATALOGUE + kind;
+    food = !strcmp (kp->tool, "food");
+    v = kp->value;
+    if (kp->mat == MT_SILVER && mat != MT_SILVER) {   /* (Worth by material, HOUSE.md's, as the appraisal's: things.c's) */
+        v = mat == MT_GOLD ? v * 20 : mat == MT_STONE ? v * 8 : mat == MT_GLASS ? v / 10 : v / 60;
+    }
+    if ((kp->form & (KF_SMALL | KF_COUNT)) == (KF_SMALL | KF_COUNT)) {
+        v = (unsigned) ((unsigned long) v * mix_worth (n) / 100);   /* (A pile of coins: as a local would take it) */
+    }
+    hub_map (0);
+    w = v && ct > 0xFFFFU / v ? 0xFFFFU : v * ct;
+    if ((el & GW_SWAY) == GW_MINDLESS) {
+        how = GF_NOHEED;
+    } else if ((me ? HUB->actor[k].doing : bd.doing) == DO_DOWN) {
+        how = GF_DOWN;
+    } else if (bst && !food) {
+        how = GF_NOUSE;
+    }
+    if (how != 0xFF) {
+        goto none;                              /* (Refused, no time) */
+    }
+    if (!me) {
+        gift_told (GF_OFFER, kind);             /* ("You offer the bandit the dagger.": its own deed, told first) */
+    }
+    v = means[bst ? 0 : (el & GW_MEANS) >> 3];
+    for (g = -1, w = w < 0x4000 ? w << 2 : 0xFFFF; g < 4 && w >= v; ++g, v <<= 1) {
+    }                                           /* (Under a quarter of its means a paltry gift, -1; a quarter 0, a half
+                                                **   1, its means 2, twice 3, four times 4) */
+    if (food) {
+        g += 2 + (el & GW_VERY ? 4 : el & GW_HUNGRY ? 2 : 0);
+    }
+    r = &HUB->slot[SLOT_WORLD];
+    r->text[0] = 0;                             /* (No tongue wanted: a gift speaks for itself) */
+    r->kind = RS_TEST;
+    r->actor = me;
+    RS_TEST_PURPOSE (*r) = bst ? P_ANIMALS : P_PERSUADE;
+    RS_TEST_HOW (*r) = 0;
+    RS_TEST_STEPS (*r) = (signed char) (me ? AT_INDIFFERENT : bd.attitude) - 3 + (el & GW_SWAY) - 4 + g;   /* (Its
+                                                **   attitude's steps, as words': hostile -3 ... friendly +1) */
+    r = hub_ask (SLOT_WORLD);
+    gr = RS_TEST_GRADE (*r);
+    r->state = REQ_FREE;
+    if (gr == G_BADLY) {
+        how = GF_SPURNS;                        /* (An insult: not taken) */
+        if (!me) {
+            gift_told (GF_SPURNS, kind);
+        }
+        goto spent;
+    }
+    if (ct < cs && !(n = lot (n, ct))) {
+        how = 0xFE;
+        goto spent;                             /* (The store full) */
+    }
+    if (food) {                                 /* (Food: eaten as it's taken, one of a lot, the rest taken by the take
+                                                **   rule; its meal's time the receiver's, the denizens' own eating's) */
+        if (item_at (n)->qty > 1) {
+            --item_at (n)->qty;
+        } else {
+            item_at (n)->kind = 0;
+        }
+    }
+    if (item_at (n)->kind) {
+        hwho = me;
+        hc = to;
+        if ((t = handle (HV_HAND, n)) != IR_OK) {   /* (Its hands full and no room, too heavy: the giver's still, its
+                                                **   lot whole again) */
+            if (c != n) {
+                item_at (c)->qty += item_at (n)->qty;
+                item_at (n)->kind = 0;
+            }
+            hub_map (0);
+            if (!food) {                        /* (Food: the one eaten eaten still, the rest the giver's) */
+                if (!me) {
+                    told (t == IR_FULL ? FT_HANDS : FT_HEAVY, kind);
+                }
+                how = 0xFE;
+                goto spent;
+            }
+        }
+    }
+    hub_map (0);
+    if (food) {
+        if (me) {
+            HUB->actor[k].ready += 3000;
+        } else {
+            bd.ready += 3000;
+        }
+    }
+    if (!me) {
+        equip_now ();                           /* (What's to hand now, and its load: the referee's) */
+        light_now ();
+        den_eq_all = 1;
+        den_equip ();                           /* (And the receiver's, body bd) */
+        hub_map (0);
+        told (food ? FT_ATE : FT_GOT, kind);    /* ("The bandit takes the dagger.", "Grub eats it.") */
+    } else {
+        t = bk;
+        BD_PUT ();
+        BD_GET (k);
+        den_eq_all = 1;
+        den_equip ();                           /* (The receiver's things told the referee) */
+        BD_PUT ();
+        BD_GET (t);
+        den_eq_all = 1;
+        den_equip ();                           /* (And the giver's: out of its hands) */
+        den_seen (WB_HANDS_TO | (unsigned) kind << 8, to);   /* (Told as it's seen) */
+    }
+    how = 0;
+spent:
+    hub_map (0);
+    memset (&m, 0, sizeof m);                   /* (The receiver's mind told: taken, or spurned) */
+    m.kind = E_FIGHT;
+    m.who = me;
+    E_FIGHT_DEF (m) = to;
+    m.w1 = E_FIGHT_GIFT_W1 ((unsigned char) g, food);
+    m.x[3] = gr;                                /* (E_FIGHT:gift's grade) */
+    E_FIGHT_SY (m) = bd.y;
+    E_FIGHT_SN (m) = bd.sn;
+    E_FIGHT_OUT (m) = FO_GIFT;
+    m.t = HUB->now;
+    if (how != 0xFE) {
+        hub_devent (&m);
+    }
+    if (me) {
+        if (how) {
+            bd.ready += aq.r.time;              /* (Spurned, or not taken: the offer made, its time; taken, the handing's) */
+        }
+    } else {
+        spend (0, aq.r.time);
+    }
+    goto done;
+none:
+    if (!me) {
+        hub_map (0);
+        if (how != 0xFF) {
+            gift_told (how, kind);              /* ("The bandit is out of reach.", "Grub has no use for it.") */
+        }
+        spend (0, 0);                           /* (No time: free again at once) */
+    }
+done:
+    if (!me) {
+        BD_PUT ();                              /* (The receiver, body bd, written back) */
+    }
+    hub_map (0);
+    ++HUB->den_seq;
+}
+
+#pragma rodata-name (pop)
+#pragma code-name (pop)

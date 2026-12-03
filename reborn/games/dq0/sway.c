@@ -26,7 +26,7 @@ void __fastcall__ o_sway_said (const struct sway* s)
         hub_mem (0, &f, &HUB->folk[((s->actor & 0x7F) - 1) & 7], 1);
     }
     lb[0] = 0;
-    if ((r == SR_NONE && s->word[0]) || (r == SR_FAR && (s->beast || h == SW_GIVE))) {
+    if ((r == SR_NONE && s->word[0]) || (r == SR_FAR && s->beast)) {
         say_no (r == SR_NONE ? A_SEE_NO | A_LB : A_FAR | A_LB | (f ? A_THEY : 0), r == SR_NONE ? s->word : s->name);
         msg (lb);
         return;
@@ -38,7 +38,7 @@ void __fastcall__ o_sway_said (const struct sway* s)
         strcat (lb + 300, s->name);
     }
     said_s[2] = s->word2;
-    said_n = h == SW_GIVE && s->grade == G_BADLY ? 5 : s->now > s->was ? (s->now == AT_ALLIED ? 0 : s->grade == G_WELL ?
+    said_n = s->now > s->was ? (s->now == AT_ALLIED ? 0 : s->grade == G_WELL ?
         1 : 2) : s->now == s->was ? 3 : 4;
     c.kind = UK_SWAY;
     c.who = 0;

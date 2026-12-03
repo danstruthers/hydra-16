@@ -485,7 +485,8 @@ const THINGS = {
 
     thingAct('put', 'put the dagger in the sack', { dagger: 'held', sack: 'feet' }, { intent: fe('FE_PUT', T => ({ t: T.dagger, w1: T.sack, w2: 0 })) }),
     thingAct('takeout', 'take the dagger from the sack', { dagger: 'sack', sack: 'feet' }, { intent: fe('FE_TAKE', (T, P) => ({ t: T.dagger, w1: P.here[0], w2: P.here[1] })) }),
-    thingAct('give', 'give the dagger to the bandit', { dagger: 'held', other: 1 }, { intent: fe('FE_GIVE', T => ({ t: T.dagger, w1: 0, w2: 0 })), rig: RIG('P_PERSUADE', 'pass') }),
+    thingAct('give', 'give the dagger to the bandit', { dagger: 'held', other: 1 }, { intent: (K, P, c) => ({ kind: K.I_ROB, a: K.FE_GIVE, t: c.things.dagger, b: c.recv + 1 }), rig: RIG('P_PERSUADE', 'pass') }),   // (A gift
+    //   to a bandit beside it, every giver's: the world's test (one17c's), the giver's Persuasion at the receiver's welcome)
     thingAct('take', 'take the dagger', { dagger: 'feet' }, { intent: fe('FE_TAKE', (T, P) => ({ t: T.dagger, w1: P.here[0], w2: P.here[1] })) }),
     thingAct('hold', 'hold the cloak', { cloak: 'carried', dagger: 'feet', pack: 'worn' }, { intent: fe('FE_HOLD', T => ({ t: T.cloak })) }),   // (Carried: in
     //   the pack on its back, the character's as its kit has it; an actor's the character's pack, made its own, worn: one8's)
@@ -530,18 +531,20 @@ const THINGS = {
   },
   // (Each thing as the act wants it, at the actor's place: the character's lying ones (its held and worn its lead lines'), an
   //   actor's all; the rest of them lying at the other's feet (the character's an actor's, an actor's the character's), the
-  //   bandit given a gift beside the character (the character's give)
+  //   bandit given a gift beside the giver (the give cell's: the character's beside it, an actor's a square its way v, another
+  //   bandit; indifferent, as the world takes any receiver to another actor, one17c's)
   set(m, S, P, c, h, L, K, at) {
     const pc = c.type === 'pc', T = S.kit[pc ? 0 : 1], here = pc ? P.pc : P.spot, other = pc ? P.spot : P.pc;
     const did = pc ? 0 : u16(h, at(c.k) + L.aDid), st = c.act.st;
     P.here = here;
     c.things = T;
-    if (pc && st.other) {                       // (The one given to: a bandit beside it, indifferent, its mind quiet)
-      const k = S.kk[0].folk;
-      if (k !== undefined) {
-        const o = at(k), Rr = dq0Rec(m), q = Rr.at(h[o + L.aDen]), [x, y] = P.spot;
-        w16(h, o + L.aX, x); w16(h, o + L.aY, y); h[o + L.aSn] = P.sn; h[o + L.aPos] = K.POS_STANDING; h[o + L.aDoing] = K.DO_WAIT;
-        h[o + L.aAttitude] = Rr.mem[q + Rr.ATTITUDE] = K.AT_FRIENDLY;
+    if (st.other) {                             // (The one given to: a bandit beside it, indifferent, its mind quiet)
+      const k = c.recv = pc ? S.kk[0].folk : c.k === S.k.folk ? S.k.ally : S.k.folk;
+      if (k !== undefined && k !== c.k) {
+        const o = at(k), Rr = dq0Rec(m), q = Rr.at(h[o + L.aDen]), [x, y] = pc ? P.spot : [P.spot[0] + DX[P.v], P.spot[1] + DY[P.v]];
+        w16(h, o + L.aX, x); w16(h, o + L.aY, y); h[o + L.aSn] = P.sn; h[o + L.aPos] = K.POS_STANDING; h[o + L.aDoing] = K.DO_WAIT; h[o + L.aState] = 1;
+        h[o + L.aAttitude] = Rr.mem[q + Rr.ATTITUDE] = K.AT_INDIFFERENT;   // (Indifferent, as its comment had it: AT_FRIENDLY till one17c,
+        //   the gift's test the minds' then, the character's alone; an actor's to another actor now, at an indifferent one's steps)
         Rr.mem[q + Rr.X] = x & 255; Rr.mem[q + Rr.X + 1] = x >> 8; Rr.mem[q + Rr.Y] = y & 255; Rr.mem[q + Rr.Y + 1] = y >> 8; Rr.mem[q + Rr.SN] = P.sn;
         w32(h, o + L.aReady, (u32(h, L.now) + 9000) >>> 0);
         h[L.denSeq] = h[L.denSeq] + 1 & 255;

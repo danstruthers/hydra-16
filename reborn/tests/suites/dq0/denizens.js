@@ -1353,9 +1353,10 @@ module.exports = {
         const inv = T.of('inventory');
         if (!inv.after || rations(inv.after) !== had + 2) f.push('the rations not the character\'s again (' + (inv.after && rations(inv.after)) + ', ' + had + ' before)');
         if (dq0Rep(T.of('tell grub to fetch the anvil'), 'sway', {}).length) f.push('a thing not seen asked of the denizens');
-        sw(T.of('give the tinderbox to grub'), { kind: 'SW_GIVE', result: 'SR_CANT' }, 'a beast taking a tinderbox');
+        const gt = T.of('give the tinderbox to grub');   // (The gift the world's since one17c's, E_TASK TE_GIFT: no use for it, offered)
+        if (!gt || !dq0Ev(gt, 'E_TASK', { te: 'TE_GIFT', how: 'GF_NOUSE' }).length) f.push('a beast taking a tinderbox (' + (gt && dq0Evs(gt)) + ')');
         const g = T.of('give 1 ration to grub');
-        sw(g, { kind: 'SW_GIVE', result: 'SR_OK' }, 'the ration not given');
+        if (!g || !dq0Ev(g, 'E_TASK', { te: 'TE_GIFT', how: 'GF_OFFER' }).length) f.push('the ration not given (' + (g && dq0Evs(g)) + ')');
         if (!dq0Ev(g, 'E_TASK', { te: 'TE_FETCHED', ft: 'FT_ATE' }).length) f.push('the ration not taken and eaten (' + dq0Evs(g) + ')');   // (Food given eaten as it's taken, T3: FT_GOT till 2026-11-24, held for ever counted eaten)
         const inv2 = T.after(g, 'inventory');
         if (!inv2.after || rations(inv2.after) !== had + 1) f.push('the character\'s rations not one fewer (' + (inv2.after && rations(inv2.after)) + ')');
@@ -2337,7 +2338,8 @@ module.exports = {
         'inventory', 'give the bandit 8 pennies', 'what will you give for the oil', 'sell the oil to the bandit', 'inventory', 'how much for the oil',
         'name the bandit bob', 'buy the oil from bob', 'inventory', 'drop the rope', 'sell the rope to bob', 'how much for the rope', 'inventory', 'haggle for the rope', 'inventory', 'sing to bob', 'look', 'around', 'quit', 'echo $status'] })) },
       start(m) {
-        dq0Scene(m, ['inventory', 'give the bandit 8 pennies', 'what will you give for the oil', 'sell the oil to the bandit', 'how much for the oil', 'name the bandit bob'].map(line => ({ g: 1, line, n: 1, name: 'bandit', set: { attitude: 4, doing: 0 }, beside: 4 }))
+        dq0Scene(m, ['inventory', 'give the bandit 8 pennies', 'what will you give for the oil', 'sell the oil to the bandit', 'how much for the oil', 'name the bandit bob'].map(line => ({ g: 1, line, n: 1, name: 'bandit', set: { attitude: 4, doing: 0 }, beside: 4,
+          rig: line[0] === 'g' ? [{ kind: 'TEST', a: 'P_PERSUADE', grade: 'pass' }] : undefined }))   // (The gift's test the world's since one17c's, its keyed dice its own: passed, the market's coins to come)
           .concat(['buy the oil from bob', 'sell the rope to bob', 'how much for the rope', 'haggle for the rope', 'sing to bob'].map(line => ({ g: 1, line, n: 1, name: 'Bob', set: { attitude: line[1] === 'i' ? 3 : 4, doing: 0 }, beside: 4,
             call: (h, L, K, at, named) => { for (let k = 0; k < L.nactors; k++) if (named(k) === 'Bob') for (let i = 0; i < 4; i++) h[at(k) + L.aReady + i] = h[L.hubNow + i]; } }))));
         // (Bob free to act at once as each line's typed, dice2: its keyed waits had it hand the oil over a line late)
@@ -2350,7 +2352,8 @@ module.exports = {
         const pennies = st => dq0Carried(st).filter(i => i.name === 'pennies').reduce((n, i) => n + i.qty, 0);
         const i0 = T.of('inventory');
         if (!i0 || !i0.after || !oil(i0.after)) return ['no flask of oil to trade at the start'];
-        const g = sw('give the bandit 8 pennies', { kind: 'SW_GIVE', result: 'SR_OK' }, 'the pennies not given without "to"');
+        const g = T.of('give the bandit 8 pennies');     // (The gift the world's since one17c's: offered, E_TASK TE_GIFT)
+        if (!g || !dq0Ev(g, 'E_TASK', { te: 'TE_GIFT', how: 'GF_OFFER' }).length) f.push('the pennies not given without "to" (' + (g && dq0Evs(g)) + ')');
         if (g && !dq0Ev(g, 'E_TASK', { te: 'TE_FETCHED', ft: 'FT_GOT' }).length) f.push('the gift not taken (' + dq0Evs(g) + ')');
         sw('what will you give for the oil', { kind: 'SW_OFFER', result: 'SR_OK' }, 'no offer for the oil');
         if (!/The bandit would give you \d+ penn(y|ies) for your oil\./.test(s)) f.push('the offer not told');
@@ -2788,8 +2791,9 @@ module.exports = {
         const p0 = w[0] && w[0].after && w[0].after.pc, p1 = w[1] && w[1].after && w[1].after.pc;
         if (!p0 || !p1 || p1.x !== p0.x - 1) f.push('the step back not taken past Grub, moved aside (' + JSON.stringify([p0 && [p0.x, p0.y], p1 && [p1.x, p1.y]]) + ')');
         const gs = T.filter(t => t.line === 'give 1 ration to grub');
-        const r0 = gs[0] ? dq0Rep(gs[0], 'sway', { kind: 'SW_GIVE' })[0] : null;
-        if (!r0 || r0.was !== 'AT_WARY' || r0.now === 'AT_WARY' || r0.now === 'AT_UNFRIENDLY') f.push('the wary rat\'s attitude not moved by the gift (' + JSON.stringify(r0) + ')');
+        const { K } = m.dq0.layout(), seem = gs[0] ? T.filter(t => t.k >= gs[0].k && (!gs[1] || t.k < gs[1].k)).flatMap(t => t.dens || []).filter(e => e.kind === 'E_DEN' && e.a >= K.DE_SEEM0 && e.a <= K.DE_SEEM5).map(e => e.a - K.DE_SEEM0) : [];
+        if (seem.length !== 1 || seem[0] <= K.AT_WARY) f.push('the wary rat\'s attitude not moved by the gift (shown: ' + JSON.stringify(seem) + ')');   // (The gift the world's since one17c's, its
+        //   taking to heart the minds' on its event: its attitude moved from wary, as shown, DE_SEEM0 + it; the sway's was and now before)
         const b = this.fatt['give 1 ration to grub1'], e = this.fatt['quit1'], k = (this.fac || 0) & 7;
         if (!b || !e || e[k] !== b[k] + 1) f.push('its faction\'s regard not raised a step by the two gifts (' + JSON.stringify([k, b, e, gs.map(t => t.replies.filter(r => r.req === 'sway'))]) + ')');
         return f;

@@ -68,8 +68,14 @@ static void __fastcall__ unthey (char* l)
 unsigned __fastcall__ o_fight_said (const struct msg* m);
 void __fastcall__ o_blow (const struct msg* m)
 {
-    unsigned out = out_told ? (E_FIGHT_FF (*m) & FF_D_DOWN) && !E_FIGHT_DEF (*m) : o_fight_said (m);
+    unsigned out;
     unsigned char c;
+
+    if (E_FIGHT_OUT (*m) == FO_GIFT) {
+        return;                                 /* (A gift taken or spurned: the receiver's mind's alone, told as the
+                                                **   world tells the gift, one17c's) */
+    }
+    out = out_told ? (E_FIGHT_FF (*m) & FF_D_DOWN) && !E_FIGHT_DEF (*m) : o_fight_said (m);
 
     hub_mem (0, &c, (const void*) &HUB->pcsum.cond, 1);
     if (c & C_DEAD) {
@@ -417,6 +423,10 @@ unsigned char __fastcall__ o_fight_target (struct cmd* c)
     hub_mem (0, &pc.x, (const void*) &HUB->pc_x, 4);
     for (k = 0; k < NACTORS; ++k) {
         hub_mem (0, &q, &HUB->actor[k], sizeof q);
+        if (q.name[0] >= 'A' && q.name[0] <= 'Z') {
+            q.name[0] += 'a' - 'A';             /* (A name given, "Grub", as it's typed, "grub": o_may_den's way, one17c's:
+                                                **   a gift's, a robbery's, a blow's mark by it) */
+        }
         dx = q.x - pc.x;
         dy = q.y - pc.y;
         if (q.state && q.name[0] && q.sn == pc.sn && name_is (q.name, w) &&

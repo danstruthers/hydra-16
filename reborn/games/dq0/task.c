@@ -255,9 +255,10 @@ unsigned char __fastcall__ o_task_words (unsigned w, unsigned char named)
     case TE_BREAK:                              /* (A disengage, the book's: w's high byte 0 backing away, 1 a flight,
                                                 **   2 a run from one not engaging it) */
     case TE_FETCHED:                            /* (An ally's errand, a gift taken: slice 4.8's) */
+    case TE_GIFT:                               /* (The character's gift, the world's: one17c's) */
     case TE_ROBBED:                             /* (Helpless, robbed: a robber's way, the denizens'.  At rest, 2026-11-06:
                                                 **   caught at it, or its coins taken unawares, told as it's up) */
-        said_s[0] = foe (k == TE_FETCHED ? n & 15 : named, 0);
+        said_s[0] = foe (k == TE_FETCHED || k == TE_GIFT ? n & 15 : named, 0);
         if (k == TE_ROBBED && !(w >> 8 & RB_CAUGHT) && ((w >> 8 & RB_PURSE) || out_told)) {
             pursed = out_told ? 2 : 1;          /* (Senseless, robbed: not seen, found as it comes round, the user's,
                                                 **   2026-11-14: TASK.coins' arg 1) */

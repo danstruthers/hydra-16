@@ -280,9 +280,40 @@ static void rob_go (void)
     }
 }
 
+/* The character's gift ("give the dagger to the bandit": H_GIVE's, errand.c's errand the thing found first, the sway's
+** item its number, iy's high byte a count of a lot; one17c's, the one-path rewrite's step 9): the actor named resolved as
+** an attack's mark is (fight_target's), its intent posted (I_ROB FE_GIVE, to it), the world's to judge as any giver's
+** (wfetch.c's gift: the receiver's take rule, the giver's Persuasion at the receiver's welcome) and to tell */
+static void gift_go (void)
+{
+    struct msg m;                               /* (On the C stack: the main RAM's room) */
+
+    if ((d = fight_target (&cmd)) == FT_THING) {
+        unknown (U_CANT);
+        return;
+    }
+    if (!d) {
+        msg (lb);                               /* (None of that name it sees: the fight's words) */
+        return;
+    }
+    memset (&m, 0, sizeof m);
+    m.kind = I_ROB;
+    I_ROB_ERRAND (m) = FE_GIVE;
+    I_ROB_TO (m) = d & 0x0F;
+    hub_map (0);
+    I_ROB_THING (m) = HUB->sway.item;
+    I_ROB_COUNT (m) = HUB->sway.iy >> 8;
+    if (hub_send (&m)) {
+        busy = 1;
+        t_prompt (0);
+    }
+}
+
 void __fastcall__ s_fights (unsigned char h)
 {
-    if (h == 0xFE) {
+    if (h == 0xFD) {
+        gift_go ();
+    } else if (h == 0xFE) {
         rob_go ();
     } else if (h == H_CHARGE) {
         charge ();
@@ -401,7 +432,12 @@ void __fastcall__ s_dens_do (unsigned h)
             fights (0xFE);                      /* (A robbery, a filch: the character's intent, the world's to judge, as
                                                 **   any robber's: one17b's) */
         } else if (errand ()) {                 /* (A thing to fetch found first, a gift's: part trade's, slice 4.8's) */
-            deal ((unsigned char) h == H_GIVE ? SW_GIVE : cmd.aux);
+            if ((unsigned char) h == H_GIVE) {
+                fights (0xFD);                  /* (A gift: the character's intent, the world's to judge, as any giver's:
+                                                **   one17c's) */
+            } else {
+                deal (cmd.aux);
+            }
         }
     }
 }

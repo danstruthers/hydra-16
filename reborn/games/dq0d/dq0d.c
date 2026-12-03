@@ -1261,6 +1261,9 @@ void __fastcall__ s_enlist (unsigned char i, unsigned char k)
     hub_map (0);
     memcpy (HUB->actor[k].name, a.name, sizeof a - offsetof (struct actor, name));
     HUB->folk[k] = KF_NATURE (K.form) == NA_FOLK;  /* (A person, "they"; a beast, the dead, "it": the words', 2026-11-17) */
+    HUB->gwel[k] = (K.mind == M_MINDLESS ? GW_MINDLESS : K.sway < -4 ? 0 : K.sway > 2 ? 6 : K.sway + 4) |   /* (Its
+                                                **   welcome to a gift, the world's to read: one17c's) */
+        (K.mind == M_BEAST ? GW_BEAST : (X.standing < 5 ? X.standing : 4) << 3);   /* (Its hunger its first look's, s_hungry's) */
     I_ENTER_DOING (im) = s->cond & C_UNCONSCIOUS ? DO_DOWN : esl ? DO_SLEEP : 0;   /* (Left senseless, and senseless still: it lies
                                                 **   there) */
     hub_map (WORLD_BANK);                       /* (The depth it's out of: the world's water rule, every actor's, one13's) */
@@ -1569,6 +1572,10 @@ unsigned char __fastcall__ s_hungry (unsigned char k)
             }
         }
     }
+    wh = u - md.aate[k];
+    hub_map (0);
+    HUB->gwel[k] = (HUB->gwel[k] & ~GW_HUNGER) | (wh >= W_VERY ? GW_VERY : wh >= W_HUNGRY ? GW_HUNGRY : 0);   /* (Its hunger
+                                                **   as it is now, its welcome to a gift's, the world's to read: one17c's) */
     return r;
 }
 
@@ -1709,6 +1716,8 @@ signed char __fastcall__ s_fed (unsigned char k, unsigned char ate)
     h = NOW_U - md.aate[k];
     if (ate) {
         md.aate[k] = NOW_U;
+        hub_map (0);
+        HUB->gwel[k] &= ~GW_HUNGER;             /* (Fed: its welcome to a gift's, one17c's) */
     }
     return h >= W_VERY ? 4 : h >= W_HUNGRY ? 2 : 0;
 }
@@ -2167,6 +2176,11 @@ unsigned char __fastcall__ s_aim_of (unsigned char k)
 void __fastcall__ s_two (unsigned char k)
 {
     unsigned char f = E_FIGHT_FF (fm), g;
+
+    if (fm.x[1] == FO_GIFT) {
+        gift (k | 0x80);                        /* (A gift from another actor: no blow, part gifts's, one17c's) */
+        return;
+    }
 
     if (!md.fled[k] && !(f & (FF_D_DEAD | FF_D_DOWN)) && HUB->actor[k].faction != HUB->actor[(fm.who - 1) & 7].faction) {
         md.target[k] = fm.who;                  /* (Not one of its own's: a stray's from a fellow's shot no cause) */
@@ -4013,6 +4027,7 @@ unsigned char __fastcall__ s_ally (unsigned char k)
         if (w) {                                /* (Brought back: handed over beside the character) */
             if (a.sn == pcs && dist <= 1) {
                 I_ROB_ERRAND (im) = FE_GIVE;
+                I_ROB_TO (im) = 0;                      /* (To the character: no test, one17c's) */
                 I_ROB_THING (im) = i;
                 I_ROB_COUNT (im) = I_ROB_KEPT (im) = 0;   /* (Whole, into its hand first) */
                 act (I_ROB, k);
@@ -4138,17 +4153,13 @@ void __fastcall__ s_regard (unsigned char f, unsigned char pts)
     hub_map (0);
 }
 
-/* A gift to actor k (sw's: its worth, ix, in farthings, the appraisal's as a local takes it; iy 1 if it's food): by its
-** mind (nothing sways the mindless; a beast takes only food), within reach; its steps by its worth to one of its kind's
-** means (kinds.txt's standing: HOUSE.md's gifts), the book's Rhetoric (a beast's Animalcraft) in the target's
-** interest, at steps by its attitude and its kind too; a critical success two steps, a success one, a critical failure
-** an insult (a step back, the gift refused: grade G_BADLY), as far as friendly (a gift doesn't make an ally); taken (but
-** refused), the world's to hand over (the UI's), and its faction's regard the more (reputation) */
+/* A gift taken to heart by actor k (k | 0x80: the world's event, the gift's test the world's since one17c's, wfetch.c's
+** gift, every giver's: the receiver's welcome its mind's, the hub's gwel); else the market and entertaining
+** with actor k (sw's: the UI's sway) */
 #pragma code-name (push, "SW_gifts_CODE")       /* (Part gifts's since 2026-11-02: part senses's room, the market's beside it;
                                                 **   a part of its own, seldom called) */
 #pragma rodata-name (push, "SW_gifts_RODATA")
 #pragma static-locals (push, off)               /* (On the C stack: the main RAM's none) */
-static const unsigned means[5] = { 4, 16, 48, 192, 960 };   /* (Farthings: a penny, 4d, 12d, 48d, 240d) */
 
 /* Actor k a leader of its people (kinds.txt's rank: an elder, a king, a captain, a warden): it knows common too, so each
 ** people has someone to talk to (the house's, the user's, 2026-11-03).  The hub's header in the window after */
@@ -4294,6 +4305,7 @@ static void __fastcall__ trade (unsigned char k)
     I_ROB_DOING (im) = I_ROB_FACE (im) = 0xFF;
     post (I_ROB, k + 1);
     I_ROB_ERRAND (im) = FE_GIVE;                /* (Its own handed over: the goods bought, or its coins) */
+    I_ROB_TO (im) = 0;                      /* (To the character: no test, one17c's) */
     I_ROB_THING (im) = sell ? (c ? SW_FITS (&sw) : SW_ITS (&sw)) : sw.item;
     I_ROB_COUNT (im) = sell ? n : sw.iy >> 8;
     I_ROB_KEPT (im) = 1;
@@ -4309,86 +4321,66 @@ static unsigned char __fastcall__ leads (unsigned char k)
     return X.rank != RK_FILE || (K.key[0] == 's' && K.key[4] == 'w');   /* (A warden: sindwar, its kind) */
 }
 
-#include "../dq0w/acts.h"                     /* (The act table's give row: the gift's time, one9's) */
 void __fastcall__ s_gift (unsigned char k)
 {
-    struct actq aq;
-    struct req* r;
-    signed char st, g;
-    unsigned char t = sw.was, m;
-    unsigned w = sw.ix, v;
+    struct actor* q;
+    signed char g;
+    unsigned char t, m;
 
+    if (k & 0x80) {                             /* (A gift taken or spurned, the world's (E_FIGHT FO_GIFT, fm: the minds'
+                                                **   fought), every giver's, one17c's: food eaten, it's fed; the
+                                                **   character's, its attitude moved by the giver's grade, a critical
+                                                **   success two steps, a success one, as far as friendly (a gift
+                                                **   doesn't make an ally), a critical failure an insult, a step back;
+                                                **   taken, its faction's regard the more by its band (reputation); its
+                                                **   attitude shown as it moves, seen (DE_SEEM0 + it: "The bandit seems
+                                                **   friendly now.", robbed_by's way).  Another actor's gift: its attitude
+                                                **   to the character none of it */
+        k &= 7;
+        g = E_FIGHT_GIFT_GRADE (fm);
+        if (E_FIGHT_GIFT_FOOD (fm) && g != G_BADLY) {
+            fed (k, 1);                         /* (Food taken: it eats it, part bodies_rare's) */
+        }
+        if (fm.who) {
+            return;
+        }
+        hub_map (0);
+        q = &HUB->actor[k];
+        t = q->attitude;
+        if (g == G_BADLY) {
+            m = t > AT_HOSTILE ? t - 1 : t;
+        } else {
+            m = g == G_WELL ? 2 : g == G_PASS ? 1 : 0;
+            m = t >= AT_FRIENDLY ? t : t + m < AT_FRIENDLY ? t + m : AT_FRIENDLY;
+            if ((g = (signed char) E_FIGHT_GIFT_BAND (fm)) >= 2) {
+                regard (q->faction, g - 1);     /* (Part senses's, its stub: part lairs_near's since 2026-11-02) */
+                hub_map (0);
+            }
+        }
+        if (m != t) {
+            q->attitude = m;
+            I_GOTO_DOING (im) = I_GOTO_FACE (im) = 0xFF;
+            I_GOTO_X (im) = q->x;
+            I_GOTO_Y (im) = q->y;
+            I_GOTO_HEARD (im) = DE_SEEM0 + m;
+            I_GOTO_LOUD (im) = 1;
+            post (I_GOTO, k + 1);
+        }
+        return;
+    }
     if (K.mind == M_MINDLESS) {
         sw.result = SR_MINDLESS;
         return;
     }
-    if (sw.kind > SW_GIVE) {                    /* (The market, entertaining: within earshot, 2026-11-02) */
-        if (sw.beast) {
-            sw.result = SR_BEAST;
-        } else if (dist > 12) {
-            sw.result = SR_FAR;
-        } else if (sw.kind == SW_ENTERTAIN) {
-            entertain (k);
-        } else {
-            trade (k);
-        }
-        return;
-    }
-    if (dist > 1) {
+    if (sw.beast) {                             /* (The market, entertaining: within earshot, 2026-11-02) */
+        sw.result = SR_BEAST;
+    } else if (dist > 12) {
         sw.result = SR_FAR;
-        return;
-    }
-    if (sw.beast && !(sw.iy & 1)) {
-        sw.result = SR_CANT;                    /* (A beast has no use for it) */
-        return;
-    }
-    kx_get (md.akind[k]);
-    v = means[X.standing < 5 ? X.standing : 4];
-    for (g = -1, w = w < 0x4000 ? w << 2 : 0xFFFF; g < 4 && w >= v; ++g, v <<= 1) {
-    }                                           /* (Under a quarter of its means a paltry gift, -1; a quarter 0, a half
-                                                **   1, its means 2, twice 3, four times 4) */
-    if (sw.iy & 1) {
-        g += 2 + fed (k, 0);                    /* (Food: to a beast, or the hungry, the more welcome; the hungrier
-                                                **   the more, part bodies's) */
-    }
-    st = (signed char) t - 3 + K.sway + g;      /* (Its attitude's steps, as words': hostile -3 ... friendly +1) */
-    hub_map (0);
-    r = DSLOT;
-    r->text[0] = 0;
-    r->kind = RS_TEST;
-    r->actor = 0;
-    RS_TEST_PURPOSE (*r) = sw.beast ? P_ANIMALS : P_PERSUADE;
-    RS_TEST_HOW (*r) = 0;
-    RS_TEST_STEPS (*r) = st;
-    r = hub_call (r, T_REFEREE);
-    sw.grade = RS_TEST_GRADE (*r);
-    r->state = REQ_FREE;
-    act_get (aq, AC_GIVE);
-    sw.t = aq.r.time;                           /* (The give row's, every actor's: the character's wait, the world's
-                                                **   to spend; its literal 20 before, one9's) */
-    m = sw.grade == G_WELL ? 2 : sw.grade == G_PASS ? 1 : 0;
-    if (sw.grade == G_BADLY) {
-        sw.now = t > AT_HOSTILE ? t - 1 : t;    /* (Insulted: refused) */
+    } else if (sw.kind == SW_ENTERTAIN) {
+        entertain (k);
     } else {
-        sw.now = t >= AT_FRIENDLY ? t : t + m < AT_FRIENDLY ? t + m : AT_FRIENDLY;
-        I_ROB_ERRAND (im) = FE_GIFT;            /* (Taken: the world's to hand over, a count of a lot split off) */
-        I_ROB_THING (im) = sw.item;
-        I_ROB_COUNT (im) = sw.iy >> 8;
-        I_ROB_KEPT (im) = sw.iy & 1 ? 2 : 0;    /* (Food: eaten as it's taken, its fed below the world's to make so:
-                                                **   used up, not held for ever counted eaten, T3, 2026-11-24) */
-        I_ROB_DOING (im) = I_ROB_FACE (im) = 0xFF;
-        post (I_ROB, k + 1);
-        settle ();
-        if (sw.iy & 1) {
-            fed (k, 1);                         /* (Food taken: it eats it) */
-        }
-        if (g >= 2) {
-            hub_map (0);
-            regard (HUB->actor[k].faction, g - 1);   /* (Part senses's, its stub: part lairs_near's since 2026-11-02) */
-        }
+        trade (k);
     }
-    hub_map (0);
-    HUB->actor[k].attitude = sw.now;
 }
 #pragma static-locals (pop)
 #pragma code-name (pop)
@@ -4469,6 +4461,10 @@ void __fastcall__ s_harmed (unsigned char k)
     unsigned l;
 
     hub_map (0);
+    if (fm.x[1] == FO_GIFT) {
+        gift (k | 0x80);                        /* (A gift taken or spurned: part gifts's, one17c's) */
+        return;
+    }
     if (fm.x[1] == FO_CAUGHT) {
         minded (k | 0x80);                      /* (Caught robbing it, by the character: part minds_swayed's robbed_by,
                                                 **   one17b's) */
@@ -4654,7 +4650,7 @@ void s_sway (void)
 
     hub_map (0);
     memcpy (&sw, &HUB->sway, sizeof sw);
-    if (sw.kind > SW_GIVE || (sw.actor & SWA_MEANT)) {
+    if (sw.kind >= SW_BUY || (sw.actor & SWA_MEANT)) {
         n = sw.actor & ~SWA_MEANT;              /* (The market's: its actor found, plus 1, 2026-11-02; or the one a
                                                 **   capital named, the user's designators, 2026-11-06: "talk to B") */
     }
@@ -4713,8 +4709,8 @@ void s_sway (void)
             minded (k);
             break;
         default:
-            if (sw.kind >= SW_GIVE) {
-                gift (k);                       /* (A gift; the market, entertaining: part lairs_near's, 2026-11-02) */
+            if (sw.kind >= SW_BUY) {
+                gift (k);                       /* (The market, entertaining: part gifts's, 2026-11-02) */
             } else {
                 influence (k);
             }
@@ -6408,6 +6404,8 @@ static void __fastcall__ meal (unsigned char k)
 {
     if (k < NACTORS) {
         md.aate[k] = NOW_U;
+        hub_map (0);
+        HUB->gwel[k] &= ~GW_HUNGER;             /* (Fed: its welcome to a gift's, one17c's) */
     } else {
         D.ate = NOW_U;
     }
@@ -6745,6 +6743,7 @@ unsigned char __fastcall__ s_daily (unsigned char k)
         }
     } else if (s == SC_MEAL && was != DO_EAT) {
         md.aate[k] = NOW_U;                        /* (Fed, at its larder: its want's) */
+        HUB->gwel[k] &= ~GW_HUNGER;             /* (Fed: its welcome to a gift's, one17c's) */
     } else if (s == SC_SLEEP && !random (4)) {
         d = DE_SNORE;
     } else if (s > SC_LEISURE + PT_READ && s < SC_LEISURE + PT_MEND && !random (3)) {
