@@ -1944,9 +1944,6 @@ void s_gear_look (void)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-#pragma code-name (push, "SW_commands_CODE")  /* (Part commands's, one17c's: its callers' part, no part swapped out
-                                                **   and back for it in a command's first letter; part news's before) */
-#pragma rodata-name (push, "SW_commands_RODATA")
 unsigned char s_hold_first (void)
 {
     unsigned char r, s = HUB->ireq.sel;
@@ -1979,8 +1976,6 @@ unsigned char s_hold_first (void)
     }
     return 1;
 }
-#pragma code-name (pop)
-#pragma rodata-name (pop)
 
 #pragma code-name (pop)
 #pragma rodata-name (pop)
@@ -2135,8 +2130,10 @@ unsigned char s_missiles (void)
 
 #pragma code-name (pop)
 #pragma rodata-name (pop)
-#pragma code-name (push, "SW_news_CODE")
-#pragma rodata-name (push, "SW_news_RODATA")
+#pragma code-name (push, "SW_commands_CODE")  /* (Part commands's, its caller's (hself.c's s_self_do), one17c's: part
+                                                **   news copied in and part commands back after it, 69,000 cycles of a
+                                                **   position's first letter, "sit": part news's before) */
+#pragma rodata-name (push, "SW_commands_RODATA")
 
 /* The hands' and limbs' commands (s_command's: slice 4.1b's): what's in its hands changed over ("swap hands", "switch
 ** hands": the things' IO_SWAP, its words, its time); getting up ("get up", "stand", "rise": the world's I_RISE, the

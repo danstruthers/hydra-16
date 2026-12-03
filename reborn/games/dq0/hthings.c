@@ -53,9 +53,6 @@ void __fastcall__ s_handle (unsigned char op, const char* x, const char* y, unsi
     handle_told (HUB->ireq.result);
 }
 
-#pragma code-name (push, "SW_rare_commands_CODE")   /* (Part rare_commands's, one17c's: part commands's room for
-                                                **   hold_first, its swap out and back gone from a command's first letter) */
-#pragma rodata-name (push, "SW_rare_commands_RODATA")
 /* A thing put in another, or let fall in it ("drop the dagger into the well", "down the shaft", 2026-11-06; "throw
 ** the dagger into the well") */
 void s_put_in (void)
@@ -63,8 +60,6 @@ void s_put_in (void)
     handle (IO_PUT, cmd.obj.word, cmd.other.word[0] ? cmd.other.word : "shaft", cmd.prep == PR_ON);   /* ("Drop the
                                                 **   dagger on the chest": on its lid, step 6b's) */
 }
-#pragma code-name (pop)
-#pragma rodata-name (pop)
 
 /* H_TAKE: a thing taken up, or taken from another */
 static void do_take (void)
