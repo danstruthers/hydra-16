@@ -441,13 +441,13 @@ static unsigned char __fastcall__ den_dash (const struct msg* m)
 }
 
 /* Body bd senseless (its doing DO_DOWN as its intent m came: part den_bodies's den_intents', its room, one16b's): but its
-** coming or going, or robbed as it lies (the character's robbery, 2026-11-23), its time out come, its shock rolls due by
+** coming or going (the character's robbery its own intent since one17b's), its time out come, its shock rolls due by
 ** now asked, as the character's are (senseless still, its next roll's, 2026-11-21); senseless till it comes round, it does
 ** nothing meanwhile, its mind's intent posted before it fell, or a rouse, no matter: it lies there, its doing kept
 ** (2026-10-29) */
 static void __fastcall__ den_down (struct msg* m)
 {
-    if (m->kind == I_ENTER || m->kind == I_LEAVE || (m->kind == I_ROB && I_ROB_ERRAND (*m) == FE_ROBBED)) {
+    if (m->kind == I_ENTER || m->kind == I_LEAVE) {
         return;
     }
     hub_map (0);

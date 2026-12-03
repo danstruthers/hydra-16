@@ -397,17 +397,15 @@ void s_den_tasks (void)
                                                 **   first lock's test made now (pr_end, wfight.c's den_pry), the rest taken;
                                                 **   the character beside it no longer helpless, none: its mind's anew) */
             HUB->dtask[k].verb = 0;
-            if (HUB->pc_out || (HUB->pcsum.cond & (C_STUNNED | C_UNCONSCIOUS)) || (d = HUB->pc_task.kind) == LT_SLEEP ||
-                d == LT_WAIT) {   /* (Still helpless: senseless,
-                                                **   asleep, at rest; beside it still so) */
-                d = HUB->dtask[k].at;
-                pr_end = d & (PR_PICKED | PR_FORCED);
-                e.kind = I_ROB;
-                I_ROB_ERRAND (e) = FE_ROB;
-                I_ROB_PURSE (e) = d & PR_QUIET ? RB_PURSE : 0;
-                den_more (&e);
-                pr_end = 0;
-            }
+            d = HUB->dtask[k].at;               /* (Its victim still helpless, asleep, at rest, beside it: the robbery's
+                                                **   own judge, every victim's, one17's; no contest again, pr_end's) */
+            pr_end = d & (PR_PICKED | PR_FORCED);
+            e.kind = I_ROB;
+            I_ROB_ERRAND (e) = FE_ROB;
+            I_ROB_PURSE (e) = d & PR_QUIET ? RB_PURSE : 0;
+            I_ROB_VICTIM (e) = VIC_OF (d);
+            den_more (&e);
+            pr_end = 0;
         } else if (v == DT_LIGHT || v == DT_FILL) {   /* (A fire-maker's try's end, a filling's: its light again, its
                                                 **   test made now, wlink.c's den_light; one11's) */
             e.kind = I_LIGHT;

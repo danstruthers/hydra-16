@@ -2598,3 +2598,9 @@ After OPEN.md was triaged against WORLD-MODEL.md (docs2), the user answered its 
   hold instead of a blow; the rest never grapple."
 - **A fight heard but not seen** (one16's section 9): "Told like any heard noise, by the hearing rule: e.g. 'You hear
   fighting to the north.', at most once per bout, nothing if it doesn't carry."
+
+## A missile at a square: the user's answer (2026-12-02)
+
+- **A thing thrown or shot at a square and the bodies on its line** (one17's question, built/2026-12-02-one17.md 9):
+  "A thing thrown or shot at a square may strike a body on its line: each body it passes is struck as a stray, a fifth
+  of the time (Combat 17's stray), and judged as a blow at that body."

@@ -192,7 +192,7 @@ unsigned __fastcall__ o_fight_said (const struct msg* m)
     if (*s) {
         if (b ? b & 0x80 : !o_fight_seen (s, f->which & FW_STRAY ? 0 : pc ? E_FIGHT_DEF (*m) : m->who)) {
             strcpy (s, "?");                    /* (Not seen: something; a blow begun, as its first words had it) */
-            untarget |= !pc && !E_FIGHT_DEF (*m) && !(f->which & FW_STRAY) && out < FO_POISONED;  /* (Struck at by it
+            untarget |= !pc && !E_FIGHT_DEF (*m) && !(f->which & FW_STRAY) && out < FO_CAUGHT;  /* (Struck at by it
                                                 **   (a blow, not an FO_*: one16d's): the character
                                                 **   turns, its target let go) */
         }
@@ -229,7 +229,7 @@ unsigned __fastcall__ o_fight_said (const struct msg* m)
     c.who = m->who;
     c.a = fl;
     c.b = f->which;
-    k = out == FO_GONE ? SAID_FIGHT_GONE : out == FO_BLED ? SAID_FIGHT_BLED : out == FO_BOUND ? SAID_FIGHT_BOUND : out == FO_HURT ? SAID_FIGHT_HURT : out == FO_DROWNED ? SAID_FIGHT_DROWNED : out == FO_POISONED ? SAID_FIGHT_POISONED :
+    k = out == FO_GONE ? SAID_FIGHT_GONE : out == FO_BLED ? SAID_FIGHT_BLED : out == FO_BOUND ? SAID_FIGHT_BOUND : out == FO_HURT ? SAID_FIGHT_HURT : out == FO_DROWNED ? SAID_FIGHT_DROWNED : out == FO_POISONED ? SAID_FIGHT_POISONED : out == FO_CAUGHT ? SAID_FIGHT_CAUGHT :
         out != O_RISE && (f->which & FW_STRAY) ? SAID_FIGHT_STRAY : out;
     c.w1 = k << 8 | (!*aw ? 5 : !strcmp (aw, "foot") ? 1 : !strcmp (aw, "head") ? 2 : !strcmp (aw, "bite") ? 3 :
         !strcmp (aw, "claws") ? 4 : 0) | (pc && (cmd.manner & MN_HARD) ? 8 : 0) | (harm_told & C_UNCONSCIOUS ? 16 : 0) |

@@ -67,7 +67,9 @@ unsigned char __fastcall__ shot_op (unsigned char op, unsigned char k, unsigned 
 unsigned char __fastcall__ pc_shot (unsigned char k);  /* (Part shots's) The character's shot at actor k; 0xFF: the
                                                 **   nearest foe it can shoot at, plus 1 (0 none); PS_DEN body bd's
                                                 **   shot or throw at the character; PS_UNBOW its launcher let fall */
-#define PS_DEN          0xFE
+#define PS_DEN          0xE0                    /* (| its mark (0 the character, else an actor's entry plus
+                                                **   1), | PS_HARD thrown hard: one17's) */
+#define PS_HARD         0x10
 #define PS_UNBOW        0xFD
 #define PS_AUTO         0xFC                    /* (The nearest foe within the auto-target range, the hub's pc_auto, its
                                                 **   launcher taken as what it shoots with: plus 1, 0 none) */
@@ -85,6 +87,12 @@ struct stray {                                  /* (A miss's stray's: part shots
     unsigned char   sn;
     unsigned        sx, sy, tx, ty, thr;
 };
+unsigned char __fastcall__ mfall (unsigned char sn, unsigned sx, unsigned sy, unsigned tx, unsigned ty, unsigned char out,
+    unsigned char mk, unsigned thr);            /* (Part missile_fall's) Where a missile falls (out a blow's O_*); or
+                                                **   (out MF_LINE) thing thr thrown at a square by mk (0 the character,
+                                                **   else an actor plus 1) from sx, sy, coming down at tx, ty: a body it
+                                                **   passes struck, its entry (0xFE the character), else 0xFF */
+#define MF_LINE         0xFE
 unsigned __fastcall__ gath_op (unsigned char op, unsigned char a);  /* (Part gather's) The missiles gathered (begun, a
                                                 **   their family; its next, 2 on) */
 enum { GO_GATHER, GO_ON };
@@ -171,6 +179,9 @@ void __fastcall__ rob_on (unsigned char k, unsigned char f);   /* (Part den_stor
 extern unsigned char pr_end;                    /* (wfight.c's: a lock's timed work on a robbery's way, its end come: */
 #define PR_PICKED       0x10                    /*   its picking's, the first lock met its test made now; */
 #define PR_FORCED       0x20                    /*   its forcing's; den_pry's, taken as it's used) */
+#define PR_VIC(v)       (((v) & 1) | ((v) & 6) << 1 | ((v) & 8) << 3)   /* (A robbery's victim (0 the character, else an
+                                                **   actor plus 1) in a den_pry's how and a DT_LID's at: one17's) */
+#define VIC_OF(a)       (((a) & 1) | ((a) >> 1 & 6) | ((a) >> 3 & 8))
 unsigned char __fastcall__ lid_deed (unsigned char who, unsigned n, unsigned char cc, unsigned char w);   /* (Part robbery:
                                                 **   wfight.c) The lid deed, every actor's (w: PA_* | LD_*): its words' SA_*
                                                 **   (LD_NONE none), wk.out IR_OK or IR_NO, wk.tt its time, wk.task a

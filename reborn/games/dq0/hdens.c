@@ -241,7 +241,9 @@ static void way_thrown (void)
     dy = HUB->ireq.y - HUB->pc_y;
     d = span ();
     sayf ("\nYou throw the %s %s", cmd.obj.word[0] ? cmd.obj.word : "thing", head_name[cmd.dir]);
-    if (!d) {
+    if (HUB->ireq.qty == TH_STRAY) {
+        sayf (".");                            /* (A body it passed struck on its way: the blow's own words after) */
+    } else if (!d) {
         sayf (": it strikes the wall and falls at your feet.");
     } else {
         sayf (HUB->ireq.qty == TH_SHORT ? ", but it falls short, %u square%s off." : d < n ?
@@ -250,9 +252,39 @@ static void way_thrown (void)
     handled ();                                 /* (Its time the world's, a light thrown its look in the new light) */
 }
 
+/* The character's robbery, a filch (commands.verbs' rob, filch: AX_ROB, AX_FILCH; one17b's, the one-path rewrite's step 9): the
+** actor named resolved as an attack's mark is (fight_target's: one it sees, by its name; out of reach the world's to
+** refuse), its intent posted (I_ROB FE_ROB, its victim, RB_PURSE a filch), the world's to judge as any robber's
+** (wfight.c's s_den_rob) and to tell */
+static void rob_go (void)
+{
+    struct msg m;                               /* (On the C stack: the main RAM's room) */
+
+    if ((d = fight_target (&cmd)) == FT_THING) {
+        unknown (U_CANT);
+        return;
+    }
+    if (!d) {
+        msg (lb);                               /* (None of that name it sees: the fight's words) */
+        return;
+    }
+    memset (&m, 0, sizeof m);
+    m.kind = I_ROB;
+    I_ROB_ERRAND (m) = FE_ROB;
+    I_ROB_VICTIM (m) = d & 0x0F;
+    I_ROB_PURSE (m) = cmd.aux == AX_FILCH ? RB_PURSE : 0;
+    hub_map (0);
+    if (hub_send (&m)) {
+        busy = 1;
+        t_prompt (0);
+    }
+}
+
 void __fastcall__ s_fights (unsigned char h)
 {
-    if (h == H_CHARGE) {
+    if (h == 0xFE) {
+        rob_go ();
+    } else if (h == H_CHARGE) {
         charge ();
     } else if (h == H_ENGAGE) {
         engage ();
@@ -365,7 +397,10 @@ void __fastcall__ s_dens_do (unsigned h)
     default:                                    /* (H_SWAY: a denizen swayed, an ally asked, a name given: the denizens'
                                                 **   sway the verb's, SW_*; H_GIVE: a gift, the market, entertaining:
                                                 **   part trade's whole, 2026-11-02) */
-        if (errand ()) {                        /* (A thing to fetch found first, a gift's: part trade's, slice 4.8's) */
+        if ((unsigned char) h != H_GIVE && cmd.aux >= AX_ROB) {
+            fights (0xFE);                      /* (A robbery, a filch: the character's intent, the world's to judge, as
+                                                **   any robber's: one17b's) */
+        } else if (errand ()) {                 /* (A thing to fetch found first, a gift's: part trade's, slice 4.8's) */
             deal ((unsigned char) h == H_GIVE ? SW_GIVE : cmd.aux);
         }
     }

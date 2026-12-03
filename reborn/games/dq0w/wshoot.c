@@ -49,8 +49,6 @@ unsigned __fastcall__ bulk_of (unsigned i);     /* (Part things's: thing i's bul
 void cat_map (void);                            /* (things.c's: the catalogue's bank in the window) */
 unsigned char __fastcall__ mfire (unsigned char att, unsigned char def, unsigned char z, unsigned char sn,
     unsigned sx, unsigned sy, unsigned tx, unsigned ty, unsigned thr, unsigned char tk);    /* (Part missiles's) */
-void __fastcall__ mfall (unsigned char sn, unsigned sx, unsigned sy, unsigned tx, unsigned ty, unsigned char out,
-    unsigned char mk, unsigned thr);            /* (Part shots's) */
 
 /* The launchers by kind, from KI_SLING: a sling, the bows, a crossbow; their missiles' family */
 #define IS_LAUNCHER(k)  ((unsigned char) ((k) - KI_SLING) <= KI_CROSSBOW - KI_SLING)
@@ -171,8 +169,8 @@ static unsigned char __fastcall__ arms (unsigned char who)
         return 1 + sl_held;
     }
     mk = sl_kind == KI_SLING ? KI_STONES : sl_kind == KI_CROSSBOW ? KI_BOLTS : KI_ARROWS;
-    for (i = 0; (i = items (i, IN_ACTOR | IN_ITEM, 0)) != 0; ) {
-        if (ip->kind == mk && mine (i, who)) {
+    for (i = 0; (i = items (i, IN_ACTOR | IN_ITEM | IN_DEN, 0)) != 0; ) {
+        if (ip->kind == mk && mine (i, who)) {   /* (Carried loose on it too, an actor's as the character's: one17's) */
             f = who ? 0 : handy (i) != 0;       /* (The handiest: in a quiver, on the belt, before the pack's) */
             if (f < h) {
                 h = f;
@@ -208,11 +206,18 @@ unsigned char __fastcall__ s_mfire (unsigned char att, unsigned char def, unsign
     if ((out = lof (sn, sx, sy, tx, ty, att ? att - 1 : 0xFE, def ? def - 1 : 0xFE)) != 0) {
         return out;
     }
+    if (def) {                                  /* (Its mark aware of it, by the defender's side, whoever shoots: an actor
+                                                **   about, not roaming unaware; the character sees its shooter: one17's) */
+        hub_map (0);
+        c = (def == bk + 1 ? bd.doing : HUB->actor[(def - 1) & 7].doing) == DO_ROAM;
+    } else {
+        c = !(*at (sn, sx, sy) & T_VIS);
+    }
     hub_map (0);
     mshot.kind = mk;
     mshot.band = band;
-    mshot.flags = (lcover ? MS_COVER : 0) | ((att ? (*at (sn, sx, sy) & T_VIS) : bd.doing != DO_ROAM) ? 0 :
-        MS_UNAWARE) | (thr && (z & AIM_HARD) ? MS_HARD : 0);   /* (The character sees its shooter; a denizen senses the character) */
+    mshot.flags = (lcover ? MS_COVER : 0) | (c ? MS_UNAWARE : 0) | (thr && (z & AIM_HARD) ? MS_HARD : 0);
+    bev.who = att;                              /* (The shooter, any actor: part blow_go's den_blow's, a stray's way) */
     den_blow (def, (z & ~AIM_HARD) | AIM_FIRE);               /* (Part fight_blows's blow, the missile's: how it came out, told, bev's) */
     if ((out = bev.x[1]) == 0xFF || out == O_RISE || out == O_REARM) {
         return out == 0xFF ? SH_CANT : 0;       /* (None struck; or its turn went getting up, taking up its weapon) */
@@ -298,12 +303,14 @@ static unsigned __fastcall__ to_throw (unsigned char* tk)
 ** character can shoot at k (its entry plus 1), within z bands; SO_DEN what body bd has to shoot or throw (part shots's
 ** den_shot, in one look: the part's swap once, 2026-10-30), DS_*: its launcher with a missile for it (sl_*, sm_item),
 ** in hand or not, or its launcher spent in its hand (to let fall) and a thing to throw (sm_item, its kind sl_kind: none
-** of a launcher's then), in hand or to draw; DS_LINE, a shot at the character from where it stands (in range: a
-** launcher's bands, a thing thrown's short and medium; a clear line); SO_FOE part shots's pc_shot's */
+** of a launcher's then), in hand or to draw; DS_LINE, a shot at its mark k (0 the character, else an actor's entry plus
+** 1, any actor: one17's) from where it stands (on its stratum; in range: a launcher's bands, a thing thrown's short and
+** medium; a clear line); SO_FOE part shots's pc_shot's */
 unsigned char __fastcall__ s_shot_op (unsigned char op, unsigned char k, unsigned char z)
 {
-    unsigned t;
-    unsigned char r, tk;
+    const struct actor* q;
+    unsigned t, tx, ty;
+    unsigned char r, tk, ti, ok;
 
     hub_map (0);
     switch (op) {
@@ -311,6 +318,16 @@ unsigned char __fastcall__ s_shot_op (unsigned char op, unsigned char k, unsigne
         return arms (k);
     case SO_REACH:
         return shot_reach (k, z);
+    }
+    ok = 1;                                     /* (Its mark: the character, or an actor on its stratum) */
+    tx = bpx;
+    ty = bpy;
+    ti = 0xFE;
+    if (k) {
+        q = &HUB->actor[ti = (k - 1) & 7];
+        ok = q->state && q->sn == bd.sn;
+        tx = q->x;
+        ty = q->y;
     }
     k = 0;
     z = BANDS;
@@ -328,8 +345,8 @@ unsigned char __fastcall__ s_shot_op (unsigned char op, unsigned char k, unsigne
         sl_kind = k = tk;
         z = 2;
     }
-    if (span ((int) (bpx - bd.x), (int) (bpy - bd.y)) <= (unsigned) (reach_of (k ? k : sl_kind) << (z - 1)) &&
-        !lof (bd.sn, bd.x, bd.y, bpx, bpy, bk, 0xFE)) {
+    if (ok && span ((int) (tx - bd.x), (int) (ty - bd.y)) <= (unsigned) (reach_of (k ? k : sl_kind) << (z - 1)) &&
+        !lof (bd.sn, bd.x, bd.y, tx, ty, bk, ti)) {
         r |= DS_LINE;
     }
     hub_map (0);
@@ -544,23 +561,26 @@ static void den_unbow (void)
     den_equip ();                               /* (The referee told it's gone from its hands: den_drop's) */
 }
 
-/* A denizen's shot or throw (body bd, entry bk: its intent's, I_ATTACK's AIM_SHOT, part fight_blows's den_blow) at the character
-** (its aim the middle, its mind's): what it has to shoot or throw, and whether it has a shot, part missiles's (SO_DEN: one
+/* A denizen's shot or throw (body bd, entry bk: its intent's, I_ATTACK's AIM_SHOT, part fight_blows's den_blow) at def (0 the
+** character, else an actor's entry plus 1: any actor, the character's shot's one path, one17's), thrown hard if its aim
+** says so (h AIM_HARD, as the character's: its mind's; its aim the middle): what it has to shoot or throw, and whether
+** it has a shot at def, part missiles's (SO_DEN: one
 ** look, its swap once, the answers' time); its launcher taken in hand first, what it holds put up (its round's, part
 ** 60's den_draw: the book's grope; a light it holds, no shot: AG_SHOOTS gone till its things change), a missile of its
 ** own for it; its missiles spent, its launcher let fall and a thing to throw (to_throw's: drawn first, its round's);
 ** none to be had, out of range, no clear line: AG_NOSHOT, its mind's to close with the character till the character
 ** moves (part den_bodies's).  A thing thrown within the medium band (the house's) */
-static void den_shot (void)
+static void __fastcall__ den_shot (unsigned char def, unsigned char h)
 {
     unsigned char g = AG_SHOOTS, r;             /* (What's lost if there's no shot: its shooting, else this shot) */
+    unsigned tx, ty;
 
     hub_map (0);
     HUB->agear[bk] &= ~AG_NOSHOT;               /* (A shot looked for: none from here, set again) */
-    if ((r = shot_op (SO_DEN, 0, 0)) & DS_SPENT) {
+    if ((r = shot_op (SO_DEN, def, 0)) & DS_SPENT) {
         den_unbow ();                           /* (Its missiles spent: its launcher let fall; then what it throws,
                                                 **   looked at again: den_unbow's arms the main RAM's sl_*) */
-        r = shot_op (SO_DEN, 0, 0);
+        r = shot_op (SO_DEN, def, 0);
     }
     if (!(r & (DS_BOW | DS_HELD | DS_THROW | DS_DRAW))) {
         goto none;                              /* (Nothing to shoot or throw: it closes with the character) */
@@ -580,9 +600,13 @@ static void den_shot (void)
         hub_map (0);
         bd.ready += HUB->round;                 /* (A crossbow's load a round more) */
     }
+    hub_map (0);
+    tx = def ? HUB->actor[def - 1].x : bpx;     /* (Its mark's square: SO_DEN's, on its stratum) */
+    ty = def ? HUB->actor[def - 1].y : bpy;
+    den_xs = def << 4 | 1;                        /* (Its mark, E_DEN's foe: "The bandit takes aim at the giant rat.") */
     den_told (DE_AIMS, 1, bd.x, bd.y);         /* ("The bandit takes aim at you.": the shot begun, the character's "You
                                                 **   take aim at ..." the other way round, 2026-11-18) */
-    if (fire (bk + 1, 0, Z_MID, bd.sn, bd.x, bd.y, bpx, bpy, r & DS_THROW ? sm_item : 0, sl_kind)) {
+    if (fire (bk + 1, def, Z_MID | h, bd.sn, bd.x, bd.y, tx, ty, r & DS_THROW ? sm_item : 0, sl_kind)) {
         hub_map (0);
         HUB->agear[bk] |= AG_NOSHOT;
     }
@@ -604,8 +628,10 @@ unsigned char __fastcall__ s_pc_shot (unsigned char k)
     struct msg m;
     struct item* p;
 
-    if (k == PS_DEN) {                          /* (Body bd's shot or throw, its unbow: part fight_blows's den_blow's) */
-        den_shot ();
+    if (k >= PS_DEN && k < PS_AUTO) {           /* (Body bd's shot or throw at its mark (k's low bits: 0 the character,
+                                                **   else an actor's entry plus 1), hard (PS_HARD); its unbow: part
+                                                **   fight_blows's den_blow's) */
+        den_shot (k & 0x0F, k & PS_HARD ? AIM_HARD : 0);
         return 0;
     }
     if (k == PS_UNBOW) {
@@ -754,9 +780,26 @@ static void __fastcall__ bd_get (unsigned char k)
 ** kind what it was shot with, s's thr the thing thrown, its band kept; bev's who the shooter, 0 the character, else the
 ** actor plus 1, wfight.c's den_blow's), told as a blow (FW_STRAY's words).  Who it struck (0xFE the character, else the
 ** actor's entry), or 0xFF none; body bd and bk as they were (the caller's) */
+static unsigned char __fastcall__ struck (unsigned char k, unsigned char sh, unsigned thr)
+{
+    unsigned char was = bk;
+
+    BD_PUT ();                                  /* (The body in hand, the mark's or the shooter's, kept) */
+    mshot.kind = thr ? item_at (thr)->kind : sl_kind;
+    hub_map (0);
+    mshot.flags = MS_STRAY;
+    bev.who = sh;
+    bd_get (k == 0xFE ? sh - 1 : k);            /* (The character struck: the shooter's the body in it) */
+    den_blow (k == 0xFE ? 0 : k + 1, Z_MID | AIM_FIRE);
+    BD_PUT ();
+    bd_get (was);
+    ++HUB->den_seq;
+    return k;
+}
+
 static unsigned char __fastcall__ stray (const struct stray* s)
 {
-    unsigned char c[NACTORS + 1], n = 0, k, sh = 0, was = bk, eng = 0;
+    unsigned char c[NACTORS + 1], n = 0, k, sh = 0, eng = 0;
     struct actor* a;
 
     hub_map (0);
@@ -781,18 +824,7 @@ static unsigned char __fastcall__ stray (const struct stray* s)
     if (!n || wroll (100) >= (eng ? 50 : 20)) {
         return 0xFF;
     }
-    k = c[wroll (n)];
-    BD_PUT ();                                  /* (The body in hand, the mark's or the shooter's, kept) */
-    mshot.kind = s->thr ? item_at (s->thr)->kind : sl_kind;
-    hub_map (0);
-    mshot.flags = MS_STRAY;
-    bev.who = sh;
-    bd_get (k == 0xFE ? sh - 1 : k);            /* (The character struck: the shooter's the body in it) */
-    den_blow (k == 0xFE ? 0 : k + 1, Z_MID | AIM_FIRE);
-    BD_PUT ();
-    bd_get (was);
-    ++HUB->den_seq;
-    return k;
+    return struck (c[wroll (n)], sh, s->thr);
 }
 
 /* Where a missile falls (part missiles's fire, out the blow's O_*), shot from sx, sy at the target's tx, ty on sn: a hit or a
@@ -800,8 +832,11 @@ static unsigned char __fastcall__ stray (const struct stray* s)
 ** near the target; an arrow or a bolt broken by its chance (snaps; a bolt's the house's 15), lost; a launcher's missile
 ** gone wild lost one time in two besides (the user's "wild misses should possibly be lost"; how often the house's); a
 ** thing thrown (thr, its item) moved itself, never lost, a launcher's missile (kind mk) put down; known to the
-** character */
-void __fastcall__ s_mfall (unsigned char sn, unsigned sx, unsigned sy, unsigned tx, unsigned ty, unsigned char out,
+** character (0xFF); or (out MF_LINE) the body a thing thrown at a square passed struck (things.c's s_throw_at, the user's,
+** 2026-12-02: "A thing thrown or shot at a square may strike a body on its line: each body it passes is struck as a
+** stray, a fifth of the time (Combat 17's stray), and judged as a blow at that body"): tx its entry (0xFE the character),
+** by thing thr, thrown by mk (0 the character, else an actor plus 1), as a miss's stray is (struck's) */
+unsigned char __fastcall__ s_mfall (unsigned char sn, unsigned sx, unsigned sy, unsigned tx, unsigned ty, unsigned char out,
     unsigned char mk, unsigned thr)
 {
     unsigned x, y, lx, ly;
@@ -810,15 +845,18 @@ void __fastcall__ s_mfall (unsigned char sn, unsigned sx, unsigned sy, unsigned 
     struct item* p;
     struct stray st;
 
-    wkey (WD_SHOT | ((sx ^ sy << 6) & 0x0FFF), tx ^ ty << 6);    /* (Its dice its own: the shot's, the moment's) */
-    x = tx;                                     /* (Where it falls) */
-    y = ty;
+    if (out == MF_LINE) {
+        return struck ((unsigned char) tx, mk, thr);
+    }
     st.sn = sn;                                 /* (A miss's stray at one beside the mark: part gather's) */
     st.sx = sx;
     st.sy = sy;
     st.tx = tx;
     st.ty = ty;
     st.thr = thr;
+    wkey (WD_SHOT | ((sx ^ sy << 6) & 0x0FFF), tx ^ ty << 6);    /* (Its dice its own: the shot's, the moment's) */
+    x = tx;                                     /* (Where it falls) */
+    y = ty;
     if ((out == O_MISS || out == O_DODGED) && (k = stray (&st)) != 0xFF) {
         hub_map (0);
         x = k == 0xFE ? HUB->pc_x : HUB->actor[k].x;   /* (A stray's: at the feet of the one it struck) */
@@ -862,7 +900,7 @@ void __fastcall__ s_mfall (unsigned char sn, unsigned sx, unsigned sy, unsigned 
         }
         hub_map (0);
         if (wroll (100) < c || !(thr = lay_body (mk, sn, x, y))) {
-            return;                             /* (Broken: lost) */
+            return 0xFF;                        /* (Broken: lost) */
         }
         p = item_at (thr);
     }
@@ -870,6 +908,7 @@ void __fastcall__ s_mfall (unsigned char sn, unsigned sx, unsigned sy, unsigned 
     p->y = y;
     p->flags = (p->flags & ~(I_HELD | I_WORN)) | I_KNOWN;
     hub_map (0);
+    return 0xFF;
 }
 
 

@@ -1051,6 +1051,7 @@ void __fastcall__ s_rob_to (unsigned char k)
 
     I_ROB_ERRAND (im) = FE_ROB;                 /* (A robbery, not an errand: slice 4.8's I_ROB a) */
     I_ROB_PURSE (im) = 0;                       /* (One helpless: what it holds too; at rest, hid_mind's RB_PURSE after) */
+    I_ROB_VICTIM (im) = 0;                      /* (The character; an actor its target, foes's after: one17's) */
     I_ROB_X (im) = md.ahx[k];
     I_ROB_Y (im) = md.ahy[k];
     I_ROB_FACTION (im) = f;
@@ -1621,6 +1622,15 @@ unsigned char __fastcall__ s_homes (unsigned char k)
 {
     unsigned char d;
 
+    hub_map (0);
+    if (HUB->dig_t[k] == TW_CAUGHT) {           /* (Caught at its filch, the world's: nothing taken, its foe awake beside
+                                                **   it; no takings home, it stands to it, one17's) */
+        HUB->dig_t[k] = 0;
+        md.akeep[k] &= ~AK_TAKE;
+        a.attitude = AT_HOSTILE;
+        a.doing = DO_WATCH;
+        return 0xFF;
+    }
     refx = md.ahx[k];
     refy = md.ahy[k];
     if (a.sn != a.hsn) {
@@ -1745,7 +1755,7 @@ static void hear (void)
             loud = E_NOISE_LOUD (m);
         } else if (dplace != dend && hub_dnext (&dplace, &m)) {   /* (The denizens': an actor's, not heard by itself) */
             if (m.kind != E_DEN || !E_DEN_LOUD (m) || (unsigned char) (E_DEN_DE (m) - DE_CLOSES) <= DE_AIMS - DE_CLOSES ||
-                (unsigned char) (E_DEN_DE (m) - DE_CRY) <= DE_FIGHTS - DE_CRY) {  /* (A cry of pain, a disengage, a fight: the character's
+                (unsigned char) (E_DEN_DE (m) - DE_CRY) <= DE_SEEM5 - DE_CRY) {  /* (A cry of pain, a disengage, a fight: the character's
                                                 **   to hear alone, as a blow is) */
                 continue;                       /* (A closing-in the character's words alone, the world's den_close:
                                                 **   no sound of its own, its steps heard as they're taken) */
@@ -2082,6 +2092,19 @@ unsigned char __fastcall__ s_foes (unsigned char k)
     q = &HUB->actor[(t - 1) & 7];
     dx = q->x - a.x;
     dy = q->y - a.y;
+    if (q->name[0] && q->state == 1 && q->sn == a.sn && apart (dx, dy) <= 1 && q->doing == DO_DOWN &&
+        (K_HELP (K) & H_ROBS) && !(md.akeep[k] & AK_TAKE) && HUB->folk[(t - 1) & 7]) {
+        rob_to (k);                             /* (Its target helpless beside it, folk (one with things to take: a beast
+                                                **   carries none), a robber: robbed, as the character helpless is (robs'),
+                                                **   and off home with it; the world's to judge, one17's) */
+        I_ROB_VICTIM (im) = t;
+        act (I_ROB, k);
+        md.akeep[k] |= AK_TAKE;
+        md.target[k] = 0;
+        a.doing = DO_FLEE;
+        a.mood &= ~AM_FOE;
+        return 0xF9;
+    }
     if (!q->name[0] || q->state != 1 || q->sn != a.sn || apart (dx, dy) > 6 ||
         (q->doing == DO_DOWN && !(K_HELP (K) & H_KILLS))) {
         md.target[k] = 0;                       /* (Gone, dead, away, or helpless and it no killer: let be) */
@@ -2095,6 +2118,21 @@ unsigned char __fastcall__ s_foes (unsigned char k)
         a.doing = DO_FIGHT;
         I_ATTACK_FOE (im) = t;
         I_ATTACK_AIM (im) = aim_of (k);
+        act (I_ATTACK, k);
+        return 0xF9;
+    }
+    j = (unsigned char) (q->x + 7 * q->y);    /* (Further off, a shot at it if it has one to be had, as at the character
+                                                **   (shoots's: its launcher or a thing to throw, AG_SHOOTS; none from here,
+                                                **   the world's AG_NOSHOT, till its mark moves): one17's, any actor's mark) */
+    d = HUB->agear[k];
+    if (md.shat[k] != j) {
+        d &= ~AG_NOSHOT;
+    }
+    if ((d & (AG_SHOOTS | AG_NOSHOT)) == AG_SHOOTS) {
+        md.shat[k] = j;
+        a.doing = DO_FIGHT;
+        I_ATTACK_FOE (im) = t;
+        I_ATTACK_AIM (im) = Z_MID | AIM_SHOT;
         act (I_ATTACK, k);
         return 0xF9;
     }
@@ -3813,33 +3851,21 @@ unsigned char __fastcall__ s_hid_mind (unsigned char k)
         return (res & SN_SMELT) != 0;           /* (A nose isn't fooled) */
     }
     if (op == HM_FILCH) {                       /* (A foe beside the character at rest, unnoticed (a rest's or a sleep's,
-                                                **   not asked): a robber robs it as it lies, the book's Legerdemain (by
-                                                **   its sheet, P_FILCH); the character's Awareness against it, at
-                                                **   half asleep (the referee's): the better, caught at it, nothing taken,
-                                                **   the rest stopped; else its coins taken, and off it goes, as a robber
-                                                **   goes from one helpless (robs'); any other strikes.  2026-11-06, the
-                                                **   user's: robbers come and rob a resting character) */
+                                                **   not asked): a robber robs it as it lies, its coins (2026-11-06, the
+                                                **   user's: robbers come and rob a resting character), and off it goes,
+                                                **   as a robber goes from one helpless (robs'); any other strikes.  Its
+                                                **   try judged by the world (one17's: the robber's Legerdemain against
+                                                **   the character's hearing, the world's for every robber); caught at it,
+                                                **   the world's TW_CAUGHT, homes') */
         if (!(K_HELP (K) & H_ROBS)) {
             return 0xFC;
         }
-        RS_TEST_PURPOSE (rq) = P_FILCH;         /* (The book's Legerdemain, the user's, 2026-11-23) */
-        RS_TEST_HOW (rq) = 0;
-        RS_TEST_STEPS (rq) = 0;
-        ask (RS_TEST, k + 1, RS_ASKER);
-        g = RS_TEST_GRADE (rq);
-        RS_TEST_PURPOSE (rq) = P_NOTICE_SOUND;
-        RS_TEST_STEPS (rq) = 0;
-        ask (RS_TEST, 0, 0);
         rob_to (k);
         hub_map (0);
-        a.doing = DO_WATCH;                     /* (Caught: beside its foe, awake now) */
-        I_ROB_PURSE (im) = RB_PURSE | RB_CAUGHT;
-        if ((signed char) RS_TEST_GRADE (rq) <= (signed char) g) {
-            I_ROB_PURSE (im) = RB_PURSE;
-            a.doing = DO_FLEE;                  /* (Off with what it takes, to its lair: robs', homes') */
-            a.attitude = AT_UNFRIENDLY;
-            md.akeep[k] |= AK_TAKE;
-        }
+        I_ROB_PURSE (im) = RB_PURSE;
+        a.doing = DO_FLEE;                      /* (Off with what it takes, to its lair: robs', homes') */
+        a.attitude = AT_UNFRIENDLY;
+        md.akeep[k] |= AK_TAKE;
         act (I_ROB, k);
         return 0xFF;
     }
@@ -4035,6 +4061,10 @@ unsigned char __fastcall__ s_ally (unsigned char k)
             I_ROB_ERRAND (im) = FE_THROW;       /* (The thing brought back, no way nearer, in the character's sight: thrown
                                                 **   over, by the character's throw: the world's, 2026-11-04, the house's) */
             I_ROB_THING (im) = i;
+            I_ROB_X (im) = pcx;                 /* (At the character's square, its mind's mark: the world's throw at a
+                                                **   square, every actor's, one17's) */
+            I_ROB_Y (im) = pcy;
+            I_ROB_HOW (im) = 0;
             act (I_ROB, k);
             md.afetch[k] = 0;
             md.aorder[k] = OR_FOLLOW;
@@ -4430,6 +4460,7 @@ static unsigned char __fastcall__ meant (const char* w)
 /* Actor k harmed by the character (a blow: the fights', and the stand-in's): it's hostile, an ally no more; its own
 ** turn against it, its lair's two steps, the rest of its faction one (and the faction's newcomers); those of factions
 ** hostile to its own that sense it think the better of it, a step (to friendly at most) */
+void __fastcall__ minded (unsigned char k);    /* (Part minds_swayed's, below) */
 void __fastcall__ s_harmed (unsigned char k)
 {
     struct actor* q = HUB->actor;
@@ -4438,6 +4469,11 @@ void __fastcall__ s_harmed (unsigned char k)
     unsigned l;
 
     hub_map (0);
+    if (fm.x[1] == FO_CAUGHT) {
+        minded (k | 0x80);                      /* (Caught robbing it, by the character: part minds_swayed's robbed_by,
+                                                **   one17b's) */
+        return;
+    }
     if ((fm.x[1] == O_HIT || fm.x[1] == O_BOTH_HIT) && !(fm.x[2] & FF_STOPPED)) {
         q[k].mood |= AM_HURT;                   /* (Wounded, as its fellows see it: part morale's field) */
     }
@@ -4660,7 +4696,7 @@ void s_sway (void)
             I_RISE_FACE (im) = q->face;
             post (I_RISE, k + 1);
         }
-        switch (q->doing == DO_DOWN && (unsigned char) (sw.kind - 1) < SW_ROB - 1 ? 0xFF : sw.kind) {
+        switch (q->doing == DO_DOWN && sw.kind ? 0xFF : sw.kind) {
         case 0xFF:
             sw.result = SR_DOWN;                /* (Senseless: it hears nothing, it takes no request, till it comes
                                                 **   round, 2026-10-29) */
@@ -4672,10 +4708,6 @@ void s_sway (void)
         case SW_ORDER:
             order (k);
             break;
-        case SW_ROB:                            /* (One robbed, the character's robbery: part minds_swayed's robbed, */
-        case SW_FILCH:                          /*   the one-path plan's stage 2, 2026-11-23; not roused, */
-            minded (k);                         /*   asleep still or senseless, or woken by it if it's */
-            goto unroused;                      /*   caught) */
         case SW_WAKE:                           /* (A sleeper woken, one goaded: part minds_swayed's provoke, */
         case SW_TAUNT:                          /*   2026-11-10) */
             minded (k);
@@ -4689,7 +4721,6 @@ void s_sway (void)
             break;
         }
         rouse (k, 1 | ROUSE_SET);               /* (It sees to what's changed at once) */
-unroused:
         md.sgen[k] = 0;
     }
     settle ();
@@ -4925,93 +4956,47 @@ void __fastcall__ s_give_name (unsigned char k)
     strcpy (q->name, sw.word2);
 }
 
-/* Actor k robbed by the character (the one-path plan's stage 2, things and robbery, 2026-11-23: ONE-PATH.md's 2.7, the
-** character's robbery and filching, the denizens' own the other way about: s_den_rob's, HM_FILCH's), beside it and
-** helpless (the user's, 2026-11-23: senseless, asleep, or held, the character's grapple's, the hub's pc_grip): SW_ROB,
-** what it holds and its coins; SW_FILCH, its coins alone.  One asleep: the character's Legerdemain (P_FILCH, the filch
-** row's test, the robber's as HM_FILCH's) against its hearing (its own sheet's), the better caught at it (SR_WONT: nothing
-** taken, it wakes, up and watching, turned to the character and drawn on to it, as a sleeper woken; its attitude moved
-** against the character by its nature, its mind's after: caught's).  Not caught, the world told (its I_ROB, FE_ROBBED:
-** the takings moved to the character by its carry, each told), a round's work, the character's.  Its kind in K */
-static void __fastcall__ caught (struct actor* q);
-static void __fastcall__ robbed (unsigned char k)
+/* Actor k caught robbing it, by the character (the world's: wfight.c's s_den_rob, one17b's; the user's, 2026-11-23, its
+** mind's to decide): its attitude moved against it by its own nature, not always to hostile: a shy kind's a step (it
+** keeps off), a bold one's or a killer's to hostile (it comes at it), any other's two steps, a mindless one's not at all;
+** an ally's requests gone, one no more; drawn on to it, roused; its attitude shown, seen (DE_SEEM0 + it: "The bandit
+** seems hostile now.") */
+static void __fastcall__ robbed_by (unsigned char k)
 {
-    struct actor* q;
-    struct req* r;
-    signed char g;
+    struct actor* q = &HUB->actor[k];
+    unsigned char j;
 
     hub_map (0);
-    q = &HUB->actor[k];
-    if (dist > 1) {
-        sw.result = SR_FAR;
-        return;
-    }
-    if (q->doing != DO_DOWN && q->doing != DO_SLEEP && (HUB->pc_grip & 0x0F) != k + 1) {
-        sw.result = SR_CANT;                    /* (Awake and free: it would stop the character) */
-        return;
-    }
-    I_ROB_PURSE (im) = sw.kind == SW_FILCH ? RB_PURSE : 0;
-    if (q->doing == DO_SLEEP) {
-        sw.grade = g = said_test (P_FILCH, 0, "");
-        hub_map (0);
-        r = DSLOT;
-        r->kind = RS_TEST;
-        r->actor = k + 1;
-        RS_TEST_PURPOSE (*r) = P_NOTICE_SOUND;
-        RS_TEST_HOW (*r) = 0;
-        RS_TEST_STEPS (*r) = 0;
-        r = hub_call (r, T_REFEREE);
-        r->state = REQ_FREE;
-        if ((signed char) RS_TEST_GRADE (*r) > g) {   /* (Its hearing's grade the better: the reply's, read as it's freed) */
-            sw.result = SR_WONT;                /* (Caught at it: it wakes, a sleeper woken's) */
-            I_ROUSE_DOING (im) = DO_WATCH;
-            I_ROUSE_FACE (im) = bearing (pcx - q->x, pcy - q->y);
-            I_ROUSE_TENTHS (im) = 1;
-            I_ROUSE_WHENEVER (im) = 1;
-            post (I_ROUSE, k + 1);
-            md.lsx[k] = pcx;
-            md.lsy[k] = pcy;
-            md.drawn[k] = DRAWN_N;
-            sw.t = 20;
-            hub_map (0);
-            caught (q);
-            if (sw.now < AT_ALLIED) {
-                md.aorder[k] = OR_NONE;         /* (An ally no more: its requests gone) */
-            }
-            return;
-        }
-    }
-    I_ROB_ERRAND (im) = FE_ROBBED;
-    I_ROB_THING (im) = 0;
-    I_DEN_DOING (im) = I_DEN_FACE (im) = 0xFF;
-    post (I_ROB, k + 1);
-    hub_map (0);
-    sw.t = HUB->round;                          /* (A round's work: the rob row's, the robber's) */
-}
-
-/* Actor q (the hub's), caught robbing it (robbed's: the user's, 2026-11-23, its mind's to decide, its attitude moved
-** against the character by its own nature, not always to hostile): a shy kind's a step (it keeps off, its mind's), a bold
-** one's or a killer's to hostile (it comes at the character), any other's two steps; a mindless one's not at all.  Its
-** kind in K; sw.now the attitude after */
-static void __fastcall__ caught (struct actor* q)
-{
-    unsigned char t = q->attitude, f;
-
+    kind_get (md.akind[k]);
     if (K.mind != M_MINDLESS) {
-        f = K.flags & K_SHY ? 1 : (K.flags & K_BOLD) || (K_HELP (K) & H_KILLS) ? AT_ALLIED : 2;
-        q->attitude = t = t > f ? t - f : AT_HOSTILE;
+        j = K.flags & K_SHY ? 1 : (K.flags & K_BOLD) || (K_HELP (K) & H_KILLS) ? AT_ALLIED : 2;
+        q->attitude = q->attitude > j ? q->attitude - j : AT_HOSTILE;
     }
-    sw.now = t;
+    if (q->attitude < AT_ALLIED) {
+        md.aorder[k] = OR_NONE;
+    }
+    md.lsx[k] = pcx;
+    md.lsy[k] = pcy;
+    md.drawn[k] = DRAWN_N;
+    md.sgen[k] = 0;
+    I_GOTO_DOING (im) = I_GOTO_FACE (im) = 0xFF;
+    I_GOTO_X (im) = q->x;
+    I_GOTO_Y (im) = q->y;
+    I_GOTO_HEARD (im) = DE_SEEM0 + q->attitude;
+    I_GOTO_LOUD (im) = 1;
+    post (I_GOTO, k + 1);
+    rouse (k, 0);
 }
 
-/* s_sway's: actor k woken or goaded (SW_WAKE, SW_TAUNT), robbed (SW_ROB, SW_FILCH); NACTORS, words to all in earshot
-** (sw.order SWO_ALL) */
+/* s_sway's: actor k woken or goaded (SW_WAKE, SW_TAUNT); NACTORS, words to all in earshot (sw.order SWO_ALL); k | 0x80, it
+** caught the character robbing it (the minds' fought, s_harmed's).  (The
+** character's robbery the world's since one17b's: its intent, wfight.c's s_den_rob; caught, taken to heart, s_harmed's) */
 void __fastcall__ s_minded (unsigned char k)
 {
     if (k == NACTORS) {
         crowd ();
-    } else if (sw.kind >= SW_ROB) {
-        robbed (k);
+    } else if (k & 0x80) {
+        robbed_by (k & 7);
     } else {
         provoke (k);
     }

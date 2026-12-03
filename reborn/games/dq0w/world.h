@@ -499,6 +499,8 @@ void __fastcall__ grow_built (struct chunk* c, const struct edges* e, unsigned l
 #define WD_DROP         0x2000                  /* (A denizen's weapon let fall: b its did) */
 #define WD_SHOT         0x3000                  /* (A missile's fall: its stray, its flight on, lost: | its shooter's
                                                 **   square, b its mark's) */
+#define WD_LINE         0x4000                  /* (A thing thrown at a square, a body it passes struck (one17b's): | its
+                                                **   thrower's square, b where it comes down) */
 void __fastcall__ wkey (unsigned a, unsigned b);
 unsigned __fastcall__ wroll (unsigned n);      /* (A roll after the key, 0 ... n - 1: a test's rig's face, else random's) */
 

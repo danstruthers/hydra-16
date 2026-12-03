@@ -264,11 +264,25 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   while the UI is behind on events (dq0stopwords' stop at 73cf5eaa, gone since: the phase); "bent on taking one alive"
   none (no mind takes captives); an engaged actor's half-move more its mind's next steps, not the disengage's own; the
   engage test between two actors only as one steps (not as one stands up beside another); both knocked senseless in one
-  blow (the referee's one w2); missiles at an actor by an actor (step 9's).
-  **Next: step 9, robbery, filch, throw, shoot** (one-path.md 4.2): the contests to the
-  world; one throw (any mark); one shot (den_shot at any actor: the referee's missile path is on_side's already). Guard:
-  dq0pcrob, dq0robheld, dq0robbed, dq0robcoins, dq0robrest, dq0throws, dq0denthrow, dq0allythrow, dq0hardthrow,
-  dq0throwheld.
+  blow (the referee's one w2).
+  **Step 9, robbery, filch, throw, shoot: built but the gift's sway** (one17, one17b: built/2026-12-02-one17.md). One
+  throw: a throw at a square every actor's (things.c's s_throw_at: the mark the request's or the intent's, I_ROB:throw;
+  its line walked and a hard throw for every thrower; the throw row's time), and a throw or a shot at an actor by any
+  actor at any actor (wshoot.c's den_shot (def, hard); the missile's blow struck by its shooter; MS_UNAWARE by the
+  defender's side; the minds' shot at an actor target, part foes). A thing thrown at a square strikes a body it passes
+  a fifth of the time, as a stray (the user's, 2026-12-02: WORLD-MODEL.md's Ac7; s_throw_at's fly, the world's WD_LINE
+  dice, wshoot.c's struck). Every robbery and filch judged by the world, the character's too (wfight.c's s_den_rob:
+  the character's "rob the bandit" its intent, I_ROB FE_ROB, hdens.c's rob_go; its takings by its carry, told E_TASK
+  TE_FETCHED; caught by an actor victim, any robber's, told as a blow, FO_CAUGHT, the victim's mind taking it to heart in
+  the minds' fought: its attitude by its nature, shown seen, "The bandit seems unfriendly now."). The minds' robbed and
+  caught, SW_ROB, SW_FILCH, FE_ROBBED, s_den_robbed, WB_CAUGHT gone. dq0throwact, dq0robact; parityknown.txt's rob beast
+  and filch beast gone. Left: **the gift's sway** (SW_GIVE, s_gift: parityknown's three give entries): its test's steps
+  are the receiver's mind's numbers (its kind's sway, its means by its standing, its hunger), which the world can't read;
+  one17b's section 13 gives the design (the minds keep a gift's welcome in the hub; the world asks every giver's test;
+  the receiver's mind moves its regard on the world's event, as robbed_by does). A shot at a square: no command makes
+  one yet (shoot names a body); the rule (Ac7) covers it when one does.
+  **Next: the gift's sway (one17b's section 13), then step 10, eat, drink, tend** (one-path.md 4.2): feed.c's and tend.c's
+  rules become world verbs; denizens may use them later. Guard: dq0feedsteps, dq0tend, plus a new parity test.
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
   both) and den_free (part den_free: a hand freed by kind, what's in that hand put home, else slung; a lit light and a
