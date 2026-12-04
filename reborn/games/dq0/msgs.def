@@ -51,6 +51,11 @@ struct msg
 
 I_DEN           x[0] doing@DO_ROAM; x[1] face          # (Not a kind: the denizens' intents' head, what it's doing now
                                                         #   and the way it faces, 0xFF either as it is)
+                                                        #   (Kept, one20's: a mind's state set with its deed, at the deed's
+                                                        #   moment and in the world's order, struct actor's one writer the
+                                                        #   world; the character has no mind to carry one)
+I_ITEM          t thing                                 # (Not a kind: the things' deeds' head, the thing handled, 0 the
+                                                        #   world's to choose where its kind says so: one20's)
 I_WAIT          a how; w1 tenths; w2(busy) task:8-15@LT_NONE what:1-7 quiet:0
                 # (a: WA_MIN, WA_SLEEP, WA_REST, WA_TREAD, WA_DIVE; w1 tenths, or minutes (WA_MIN); w2: a timed work's long task (LT_*)
                 #   and its thing's kind (0x80 | it, the long task's what), quiet 1 a thing's handling)
@@ -103,15 +108,9 @@ I_KIT           a draw; b faction; w1 x; w2 y; t id; x[0] standing; x[1] dkind; 
 I_KIT:dig       < I_DEN; a draw; b head; w1 x; w2 y; x[2] with      # (An actor's dig (KT_DIG) or build (KT_BUILD): its
                                                         #   heading, the square dug; what it digs with, DG_*)
 I_KIT:rdig      a draw; b head; w1 x; w2 y; x[0] tools; x[2] sn     # (who 0: a record's spell, untested)
-I_ROB           < I_DEN; a errand@FE_ROB; b faction; w1 x; w2 y; x[2] keep; x[3] purse; t victim
-                # (FE_ROB: the takings to w1 w2, RB_HOARD (b's faction's hoard) or RB_HIDE; RB_PURSE; its victim, 0 the
-                #   character, else an actor plus 1: one17's, the world's to judge)
-I_ROB:fetch     < I_DEN; a errand@FE_ROB; w1 x; w2 y; t thing       # (FE_TAKE: an ally's errand, where it lies)
-I_ROB:give      < I_DEN; a errand@FE_ROB; b to; w1 count; w2 kept; t thing   # (FE_GIVE, FE_GIFT: a lot's count, 0 all; kept 1; FE_GIVE's receiver, 0 the character, else an actor plus 1)
-I_ROB:rest      < I_DEN; a errand@FE_ROB; b fellow; t thing         # (FE_DROP, FE_PASS (to actor b less 1))
-I_ROB:throw     < I_DEN; a errand@FE_ROB; b how; w1 x; w2 y; t thing   # (FE_THROW: thing t thrown at square x, y; how MN_HARD, hard)
-I_ROB:eat       < I_DEN; a errand@FE_ROB; b pints; t thing         # (FE_EAT, FE_DRINK: the food or the water named, 0 the world's choice; pints drunk, | FD_VESSEL from what it carries: one18's)
-I_ROB:tend      < I_DEN; a errand==FE_TEND@FE_ROB; b patient; w1 tn           # (FE_TEND: the patient, 0 the character, else an actor plus 1; TN_*: one18b's)
+I_ROB           < I_DEN; b faction; w1 x; w2 y; x[2] keep; x[3] purse; t victim
+                # (A robbery, a filch: the takings to w1 w2, RB_HOARD (b's faction's hoard) or RB_HIDE; RB_PURSE; its victim,
+                #   0 the character, else an actor plus 1: one17's, the world's to judge.  Its a, the errand (FE_*), gone: one20's)
 I_RISE          w1 pos                                  # (POS_*, or POS_HIDE | HD_*)
 I_RISE:den      < I_DEN; w1 pos
 I_TRAVEL        b place; w1 x; w2 y; x[0] w; x[1] h; x[2] sn       # (The name's entry, TRV_IN, TRV_KIND | a room's kind)
@@ -123,6 +122,25 @@ I_LIGHT:den     < I_DEN; a lit; b dark; x[2] end        # (A light of its own li
                                                         #   dark to it as it's done, its mind's condition); LO_OUT put
                                                         #   out; LO_FILL one filled: the one-path plan's lights,
                                                         #   2026-11-23, one11's; end, the world's own: its long task's)
+I_FETCH         < I_DEN; < I_ITEM; w1 x; w2 y              # (An ally's errand: taken up where it lies)
+I_GIVE          < I_DEN; < I_ITEM; b to; w1 count; w2 kept  # (A lot's count, 0 all; kept 1; the receiver, 0 the character, else an actor plus 1)
+I_RECEIVE       < I_DEN; < I_ITEM; w1 count; w2 kept     # (The market's: the payer's coins, the goods sold, taken and kept)
+I_DROP          < I_DEN
+I_PASS          < I_DEN; b fellow; t need               # (Food it holds (need 0), or a spare PN_*, to actor fellow less 1)
+I_THROW         < I_DEN; < I_ITEM; b how; w1 x; w2 y     # (Thrown at square x, y; how MN_HARD, hard)
+I_EMPTY         < I_DEN; < I_ITEM; w1 x; w2 y           # (Its things out at its feet (x 0), or into thing x)
+I_PLACE         < I_DEN; < I_ITEM; w1 x; w2 y           # (Put down on square x, y)
+I_STOW          < I_DEN; < I_ITEM
+I_PUT           < I_DEN; < I_ITEM; w1 into; w2 on       # (In or on thing into: on 1, on it)
+I_DON           < I_DEN; < I_ITEM
+I_DOFF          < I_DEN; < I_ITEM
+I_DRAG          < I_DEN; < I_ITEM; w2 pull              # (Shoved away (pull 0), or dragged toward it)
+I_HAND          < I_DEN; < I_ITEM; w1 to; w2 need       # (To actor to less 1 beside it; thing 0, the world's to choose a spare its fellow needs, PN_*)
+I_STASH         < I_DEN; b faction; w1 x; w2 y; x[2] keep   # (Its takings put by at x, y, as I_ROB's keep says)
+I_HOLD          < I_DEN; < I_ITEM
+I_EAT           < I_DEN; < I_ITEM; b pints              # (The food or the water named, 0 the world's choice; pints drunk, | FD_VESSEL
+I_DRINK         < I_DEN; < I_ITEM; b pints              #   from what it carries: one18's)
+I_TEND          < I_DEN; b patient; w1 tn               # (The patient, 0 the character, else an actor plus 1; TG_*: one18b's)
 
 # ---- The events (E_*: the world's, what's happened; to the UI's ring (the hub's eq) and the denizens' (dq: E_DEN,
 # E_FIGHT, the limbs' E_BEAT); who 0 the character's).  A kind of many meanings has a form for each, chosen by a field's
@@ -360,7 +378,7 @@ RS_TIME         a about; b pc; w1 minutes; w2 bleeders; x[2] drowned; x[8-13] wa
                 -> result died; b health@H_FINE; grade news; w1 dead; w2 out; x[0] left; x[1] starved; x[4-7] next;
                 x[14-21] ate[]; x[22] still; x[23] killed; x[24-31] drank[]
                 # (0 at rest, 1 about, 2 at vigorous work; 1 the character's too; the actors bleeding, a bit each (fighting
-                #   none since one18b: a binding an act, FE_TEND); 3 drowned; the hub's want and the minutes, the referee's own; a meal, a ration begun; pints
+                #   none since one18b: a binding an act, I_TEND); 3 drowned; the hub's want and the minutes, the referee's own; a meal, a ration begun; pints
                 #   drunk, or a remedy (its kind bits 0-1), foul water; AK_*, its dose, AQ_*, FLM_*.  The character
                 #   dead, its health; those that died; news 2 words, 4 hurt anew, 8 a want's
                 #   level; the tenths senseless; the clock it's next asked at.  The world's (one15b, 2026-12-01): the actors

@@ -2,7 +2,7 @@
 ** tend.c - (dq0, swapped part tend: swap.inc) wounds over time, the UI's part (slice 4.3: HOUSE.md's wounds over time):
 ** first aid ("tend my wounds", "bandage my arm", "first aid", "treat the bandit": VB_TEND), its words and its patient by
 ** name (the world's to judge, every tender's one rule since one18b: wfeed.c's tend, the referee's plan asked first,
-** IO_TREAT, then its bandage got out by the reach's steps, then its intent, I_ROB FE_TEND TG_GO; its time, its outcome,
+** IO_TREAT, then its bandage got out by the reach's steps, then its intent, I_TEND TG_GO; its time, its outcome,
 ** the referee's at its end, a bandage it used up and a bleeder's tourniquet tried again the world's, told E_TASK
 ** TE_TENDED, task.c's); a dressing
 ** changed ("change the bandage on my arm": the part said a * first, the referee's, HOUSE.md's bandages, 2026-11-10;
@@ -107,7 +107,7 @@ static unsigned char patient (void)
 /* First aid (VB_TEND, overlay 2's more's): the world's plan asked (IO_TREAT: every tender's one rule, wfeed.c's tend:
 ** the patient beside it and letting it near, the referee's plan, in shock refused), its first words or why not told;
 ** its bandage got out first (the reach's steps: the command asked again as they're done, planned again); then its
-** intent, the world's (I_ROB FE_TEND TG_GO: its time, its end, a bandage used up, a bleeder's tourniquet tried again,
+** intent, the world's (I_TEND TG_GO: its time, its end, a bandage used up, a bleeder's tourniquet tried again,
 ** the words the world's, E_TASK TE_TENDED: one18b's; main.c's reach 3 and 4 before) */
 void s_tend (void)
 {
@@ -143,10 +143,9 @@ void s_tend (void)
     }
     msg (lb);                                   /* (Its first words, the referee's) */
     memset (&m, 0, sizeof m);
-    m.kind = I_ROB;
-    I_ROB_ERRAND (m) = FE_TEND;
-    I_ROB_TEND_PATIENT (m) = k;
-    I_ROB_TEND_TN (m) = TG_GO;
+    m.kind = I_TEND;
+    I_TEND_PATIENT (m) = k;
+    I_TEND_TN (m) = TG_GO;
     hub_map (0);
     if (hub_send (&m)) {
         busy = 1;

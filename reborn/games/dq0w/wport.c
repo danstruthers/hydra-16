@@ -230,15 +230,15 @@ void __fastcall__ s_den_more (const struct msg* m)
         den_light (m);
     } else if (m->kind == I_CLIMB) {
         den_flight (m);                         /* (Part flight's: wflight.c) */
-    } else if (m->kind == I_ROB) {
+    } else if (m->kind == I_ROB || m->kind >= I_FETCH) {
         hub_map (0);
-        if (I_ROB_ERRAND (*m) >= FE_EAT) {
+        if (m->kind >= I_EAT) {
             feed_act (m);                       /* (Its meal, its drink: part feed's, every eater's, one18's) */
-        } else if (I_ROB_ERRAND (*m) >= FE_EMPTY) {
+        } else if (m->kind >= I_EMPTY) {
             handout (m);                        /* (Its thing's things put out, a thing put down on a square, its things
                                                 **   handled: the character's own code, wempty.c's, wthings.c's; part
                                                 **   14's till 2026-11-23, its room) */
-        } else if (I_ROB_ERRAND (*m) >= FE_DROP) {
+        } else if (m->kind >= I_DROP) {
             den_take (m);                       /* (The things' rest, by the character's rules, their own time: part take_rule's) */
         } else {
             den_rob (m);                        /* (A robbery, judged and its round spent there, every robber's and every

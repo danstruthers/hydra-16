@@ -401,7 +401,6 @@ void s_den_tasks (void)
                                                 **   own judge, every victim's, one17's; no contest again, pr_end's) */
             pr_end = d & (PR_PICKED | PR_FORCED);
             e.kind = I_ROB;
-            I_ROB_ERRAND (e) = FE_ROB;
             I_ROB_PURSE (e) = d & PR_QUIET ? RB_PURSE : 0;
             I_ROB_VICTIM (e) = VIC_OF (d);
             den_more (&e);
@@ -409,9 +408,8 @@ void s_den_tasks (void)
         } else if (v == DT_TEND) {              /* (A wound bound, its end: the referee's roll, part feed's, every
                                                 **   tender's; one18b's) */
             HUB->dtask[k].verb = 0;
-            e.kind = I_ROB;
-            I_ROB_ERRAND (e) = FE_TEND;
-            I_ROB_TEND_TN (e) = TG_END;
+            e.kind = I_TEND;
+            I_TEND_TN (e) = TG_END;
             den_more (&e);
         } else if (v == DT_LIGHT || v == DT_FILL) {   /* (A fire-maker's try's end, a filling's: its light again, its
                                                 **   test made now, wlink.c's den_light; one11's) */

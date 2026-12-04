@@ -1,14 +1,14 @@
 /*
 ** wtake.c - (dq0w) the take rule, every actor's (Phase 3C's one path, 2026-11-02: DUNGEON.md's one path for every
 ** actor), and a denizen's own take: its mind's I_TAKE (a its wants, TW_*), the first thing lying in its reach it wants
-** taken up by the rule (wfetch.c's errands by it too, an ally's FE_TAKE), held, told; none, the nearest it sees told its
+** taken up by the rule (wfetch.c's errands by it too, an ally's I_FETCH), held, told; none, the nearest it sees told its
 ** mind (the hub's dig_t).  All of it swapped part take_rule's (../dq0/swap.inc: dq0w.cfg's SW_take_rule), called through its stubs
 ** (bank.s's: part den_doors's den_more, part errands's den_fetch).
 **
 ** And the things' rest, every actor's by the character's rules (2026-11-04: HOUSE.md's denizens handling things): what it
-** holds let fall (I_ROB's FE_DROP: the character's let fall, where it stands, no time, a shaft's head takes it), the food
-** it holds handed to a fellow beside it (FE_PASS: the taker's own hands, as the take rule's; two seconds), a thing thrown
-** at the character (FE_THROW: things.c's s_throw_at, the character's own: its reach, its bands, the referee's Throwing by
+** holds let fall (I_ROB's I_DROP: the character's let fall, where it stands, no time, a shaft's head takes it), the food
+** it holds handed to a fellow beside it (I_PASS: the taker's own hands, as the take rule's; two seconds), a thing thrown
+** at the character (I_THROW: things.c's s_throw_at, the character's own: its reach, its bands, the referee's Throwing by
 ** its sheet; two seconds, as the character's), and what it holds eaten as it's hungry (I_TAKE's TW_FOOD: five minutes,
 ** as the character's meal; its mind told, the hub's dig_t, TW_ATE).
 **
@@ -111,7 +111,7 @@ static void __fastcall__ let_go (unsigned n)
     ++HUB->den_seq;
 }
 
-/* The things' rest: its mind's I_ROB, a FE_DROP, FE_PASS, FE_THROW */
+/* The things' rest: its mind's I_DROP, I_PASS, I_THROW */
 static void __fastcall__ rest (const struct msg* m)
 {
     struct actq aq;
@@ -120,7 +120,7 @@ static void __fastcall__ rest (const struct msg* m)
     struct msg q2;
     struct item* p;
 
-    if (I_ROB_ERRAND (*m) == FE_DROP) {         /* (Let fall: the drop row's, the character's the same, one9's: none
+    if (m->kind == I_DROP) {         /* (Let fall: the drop row's, the character's the same, one9's: none
                                                 **   before) */
         for (k = 0; (n = held (0)) != 0; k = 1) {
             let_go (n);
@@ -129,35 +129,35 @@ static void __fastcall__ rest (const struct msg* m)
             act_get (aq, AC_DROP);
             bd.ready += aq.r.time;
         }
-    } else if (I_ROB_ERRAND (*m) == FE_PASS) {  /* (Food handed to a fellow beside it: none held, nothing, no time; the
-                                                **   one hand of a thing, every actor's, wthings.c's FE_HAND: the
+    } else if (m->kind == I_PASS) {  /* (Food handed to a fellow beside it: none held, nothing, no time; the
+                                                **   one hand of a thing, every actor's, wthings.c's I_HAND: the
                                                 **   receiver's take rule, the give row, 2026-11-23); or (t PN_*) a
                                                 **   spare weapon or light it needs, wthings.c's to choose */
-        n = I_ROB_THING (*m) ? 0 : held (1);
-        if (n || I_ROB_THING (*m)) {
+        n = I_PASS_NEED (*m) ? 0 : held (1);
+        if (n || I_PASS_NEED (*m)) {
             memcpy (&q2, m, sizeof q2);
-            I_ROB_ERRAND (q2) = FE_HAND;
-            I_ROB_Y (q2) = I_ROB_THING (*m);
-            I_ROB_THING (q2) = n;
-            I_ROB_X (q2) = I_ROB_FELLOW (*m);
+            q2.kind = I_HAND;
+            I_HAND_NEED (q2) = I_PASS_NEED (*m);
+            I_HAND_THING (q2) = n;
+            I_HAND_TO (q2) = I_PASS_FELLOW (*m);
             den_things (&q2);
         }
-    } else {                                    /* (FE_THROW: its own, in hand or not, at the square its mind chose (x, y),
+    } else {                                    /* (I_THROW: its own, in hand or not, at the square its mind chose (x, y),
                                                 **   thrown hard if it said so (how MN_HARD): the character's throw, its line
                                                 **   walked, the throw row's time, every actor's, one17's) */
-        p = item_at (I_ROB_THING (*m));
+        p = item_at (I_THROW_THING (*m));
         n = p->where == IW_DEN && p->owner == (unsigned char) bd.did && p->hide == bd.did >> 8;
         hub_map (0);
         if (n) {
-            tk_x = I_ROB_THING (*m);
+            tk_x = I_THROW_THING (*m);
             act_get (aq, AC_THROW);
             bd.ready += aq.r.time;
             mx = iq.x;                          /* (The character's request kept: the mark its, the actor's put in) */
             my = iq.y;
             mt = iq.to;
-            iq.x = I_ROB_X (*m);
-            iq.y = I_ROB_Y (*m);
-            iq.to = I_ROB_HOW (*m);
+            iq.x = I_THROW_X (*m);
+            iq.y = I_THROW_Y (*m);
+            iq.to = I_THROW_HOW (*m);
             throw_at (0);                       /* (Told there, as it's seen, before what it strikes on its way) */
             iq.x = mx;
             iq.y = my;
@@ -379,7 +379,7 @@ void __fastcall__ s_den_take (const struct msg* m)
     unsigned char k, f, c, d, best = 5, folk;
     int dx, dy;
 
-    if (m->kind == I_ROB) {
+    if (m->kind != I_TAKE) {
         rest (m);                               /* (The things' rest: above) */
         return;
     }
@@ -398,10 +398,9 @@ void __fastcall__ s_den_take (const struct msg* m)
                                                 **   feed's, one18's: the eat row's time, its want fed by the act); its
                                                 **   take told it's done so) */
         memset (&e, 0, sizeof e);
-        e.kind = I_ROB;
+        e.kind = I_EAT;
         e.who = bk + 1;
-        I_ROB_ERRAND (e) = FE_EAT;
-        I_ROB_THING (e) = i;
+        I_EAT_THING (e) = i;
         feed_act (&e);
         hub_map (0);
         HUB->dig_t[bk] = TW_ATE;
@@ -445,10 +444,9 @@ void __fastcall__ s_den_take (const struct msg* m)
         if (!folk) {
             memset (&e, 0, sizeof e);           /* (Meat in its reach: eaten where it lies, a meal, the world's act (part
                                                 **   feed's), its take told it's done so) */
-            e.kind = I_ROB;
+            e.kind = I_EAT;
             e.who = bk + 1;
-            I_ROB_ERRAND (e) = FE_EAT;
-            I_ROB_THING (e) = i;
+            I_EAT_THING (e) = i;
             feed_act (&e);
             hub_map (0);
             HUB->dig_t[bk] = TW_ATE;

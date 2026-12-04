@@ -1,8 +1,8 @@
 /*
 ** waid.c - (dq0w, swapped part aid: ../dq0/swap.inc) a wound bound, every tender's (one18b's, the one-path rewrite's
 ** step 10: one-path.md's 1.5; HOUSE.md's wounds over time, its first aid and bandages): the character's "tend my wounds"
-** its plan asked (IO_TREAT, the things', things.c's) then its intent (I_ROB FE_TEND TG_GO: tend.c's, the UI's words, its
-** patient by name and its bandage got out by its reach's steps), an actor's its mind's (I_ROB FE_TEND: a folk creature's
+** its plan asked (IO_TREAT, the things', things.c's) then its intent (I_TEND TG_GO: tend.c's, the UI's words, its
+** patient by name and its bandage got out by its reach's steps), an actor's its mind's (I_TEND: a folk creature's
 ** own bleeding, the minds' FO_BLEEDS), each by one rule here, routed by part feed's s_feed_act (wfeed.c: its stub).
 */
 
@@ -173,7 +173,7 @@ static void __fastcall__ begin (unsigned t)
     t_due (HUB->dtask[bk].end = (unsigned) bd.ready);
 }
 
-/* A wound bound (I_ROB FE_TEND, q; 0 the character's plan, IO_TREAT's: iq.to the patient, iq.name the part said): the
+/* A wound bound (I_TEND, q; 0 the character's plan, IO_TREAT's: iq.to the patient, iq.name the part said): the
 ** character's plan 0, or refused TD_* + 1 (iq.x); else 0 */
 unsigned char __fastcall__ s_tend_act (const struct msg* q)
 {
@@ -181,7 +181,7 @@ unsigned char __fastcall__ s_tend_act (const struct msg* q)
     struct req* r;
     char key[sizeof kbuf];
     unsigned i = 0;
-    unsigned char p = q ? I_ROB_TEND_PATIENT (*q) : (unsigned char) iq.to, tn = q ? I_ROB_TEND_TN (*q) : 0, k, g, m;
+    unsigned char p = q ? I_TEND_PATIENT (*q) : (unsigned char) iq.to, tn = q ? I_TEND_TN (*q) : 0, k, g, m;
 
     if (tn & (TG_GO | TG_END)) {
         hub_map (UI_BANK);

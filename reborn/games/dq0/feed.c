@@ -15,7 +15,7 @@
 #pragma local-strings (on)
 
 /* ---- Eating and drinking (slice 4.9: HOUSE.md's water, hunger and thirst, every ruleset's): "eat" a meal, "drink" its
-** fill, the character's intent (I_ROB FE_EAT, FE_DRINK: the world's act, every eater's by one rule, wfeed.c's, one18's:
+** fill, the character's intent (I_EAT, I_DRINK: the world's act, every eater's by one rule, wfeed.c's, one18's:
 ** the food and the water, their times, the referee told); here the words, its mind's choice (not hungry, not thirsty,
 ** fasting: refused), how much it wants, and its reach's steps (the rations, the waterskin got out first: a ration begun,
 ** pc_meals, none; water where it stands, or a well within reach, none).  A remedy drunk the referee's (RT_TAKEN) */
@@ -101,15 +101,14 @@ static void __fastcall__ feed_do (unsigned char eat)
         }
         return;
     }
-    memset (&m, 0, sizeof m);                   /* (Its intent, the world's to eat and drink by: I_ROB FE_EAT, FE_DRINK,
+    memset (&m, 0, sizeof m);                   /* (Its intent, the world's to eat and drink by: I_EAT, I_DRINK,
                                                 **   wfeed.c's, every eater's one rule, one18's) */
-    m.kind = I_ROB;
     p = 1;                                      /* (A meal) */
     if (eat) {
         if (!HUB->pc_meals && tool_out (1)) {
             return;                             /* (Got out first: the command again as it's up; 2026-11-04) */
         }
-        I_ROB_ERRAND (m) = FE_EAT;
+        m.kind = I_EAT;
     } else {
         p = (unsigned char) ((w + 359) / 360);  /* (Its fill, pints: what it wants) */
         if (!strcmp (cmd.obj.word, "waterskin") || (!HUB->pc_wet && othings (IO_FIND, "well", "", 0) != IR_OK)) {
@@ -118,9 +117,9 @@ static void __fastcall__ feed_do (unsigned char eat)
             }
             p |= FD_VESSEL;                     /* (From what it carries: none where it stands, nor a well) */
         }
-        I_ROB_ERRAND (m) = FE_DRINK;
+        m.kind = I_DRINK;
     }
-    I_ROB_PINTS (m) = p;
+    I_EAT_PINTS (m) = p;
     hub_map (0);
     if (hub_send (&m)) {
         busy = 1;

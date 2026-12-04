@@ -93,7 +93,7 @@ wallup      | 6000   | MASONRY  | 0  | 4 | WORK  | WALLS     | WORK | -     | HA
 
 # ---- Things, every actor's (the one-path plan's stage 2, things and robbery, 2026-11-23: ONE-PATH.md's 2.1 and 2.7):
 # the character's own numbers (things.c's catalogue code: its handlings' times), read by both sides (wthings.c's, an
-# actor's: its errands FE_STOW ... FE_HAND; wtake.c's and wfetch.c's take).  hold: a thing taken into a hand; put: put
+# actor's: its errands I_STOW ... I_HAND; wtake.c's and wfetch.c's take).  hold: a thing taken into a hand; put: put
 # in or on another, stowed, hung; takeout: taken from another (its levels' reach on top, part 56's R_IN each: H17);
 # don, doff: worn, taken off; strip: a worn thing taken from a body (on top of the takeout's); give: handed to another;
 # drag: a heavy thing shoved or dragged a square (its test's steps by its weight, the caller's: wdrag.c's); rob: one
@@ -122,7 +122,7 @@ douse       | 10     | -        | 0  | 0 | -     | -         | -    | -     | - 
 
 # ---- Things let fall (one9's, the one-path rewrite's step 4: one-path.md's 1.2, a drop's time every actor's).  drop:
 # what's in its hands let fall where it stands (the character's drop, things.c's ans_plan, its reach owed on top; an
-# actor's FE_DROP, wtake.c's, all it holds at once), a tenth (the character's own before, the UI's literal)
+# actor's I_DROP, wtake.c's, all it holds at once), a tenth (the character's own before, the UI's literal)
 drop        | 1      | -        | 0  | 0 | -     | -         | -    | -     | -        | 0
 
 # ---- A light filled (one11's, the one-path rewrite's step 5: things.c's s_fill, the character's; s_den_fill, an actor's).
@@ -139,7 +139,7 @@ dip         | 100    | -        | 0  | 0 | -     | -         | -    | DIP   | - 
 step        | 1 step | -        | 0  | 1 | -     | MOVED     | -    | -     | -        | 0
 
 # ---- A throw (one17's, the one-path rewrite's step 9: one-path.md's 1.4 and 5's divergence 7): a thing thrown at a square (things.c's
-# s_throw_at, every actor's: the character's "throw the dagger at the chest", an actor's FE_THROW at the square its mind chose), its
+# s_throw_at, every actor's: the character's "throw the dagger at the chest", an actor's I_THROW at the square its mind chose), its
 # line walked, thrown hard by any actor; its test the referee's Throwing by the thrower's sheet (its band's steps, the caller's).  A
 # throw at an actor is a missile's attack, a round's (wshoot.c's, every actor's at any actor)
 throw       | 20     | THROW    | 0  | 0 | -     | -         | -    | -     | -        | 1
@@ -149,13 +149,13 @@ throw       | 20     | THROW    | 0  | 0 | -     | -         | -    | -     | - 
 shoot       | 0      | -        | 0  | 0 | -     | -         | -    | -     | -        | 1
 
 # ---- Eating and drinking (one18's, the one-path rewrite's step 10: one-path.md's 1.5; wfeed.c's, every eater's: the character's
-# "eat" and "drink" its intent, I_ROB FE_EAT and FE_DRINK, an actor's its mind's).  eat: a meal, a third of a ration (the
+# "eat" and "drink" its intent, I_EAT and I_DRINK, an actor's its mind's).  eat: a meal, a third of a ration (the
 # character's five minutes, feed.c's literal before), what it holds in its mouth a beast's; drink: a pint (half a minute, the
 # same), each pint its own; from a vessel a hand (its stopper the drink's), where it stands or at a well none (B8)
 eat         | 3000   | -        | 0  | 0 | -     | -         | -    | -     | -        | 0
 drink       | 300    | -        | 0  | 0 | -     | -         | -    | -     | -        | 1
 
-# ---- Tending (wfeed.c's tend, every tender's: the character's "tend my wounds" its intent, I_ROB FE_TEND, an actor's its
+# ---- Tending (wfeed.c's tend, every tender's: the character's "tend my wounds" its intent, I_TEND, an actor's its
 # mind's; one18b's): a wound bound, its time the referee's plan (RS_TREAT: a tourniquet a minute, a dressing five minutes a
 # level, a compress 5d6 minutes ...: the row's 0), a bleeder's tourniquet tried again its own plan's minute; both hands (a
 # beast's mouth none: refused, B8); its long task LT_TEND

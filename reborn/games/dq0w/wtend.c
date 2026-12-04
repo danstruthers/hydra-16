@@ -3,7 +3,7 @@
 ** over time): the bodies' time told the referee (RS_TIME), a minute at a time while anyone bleeds or the character's
 ** poisoned, else as the referee's next watch comes (its marks: the shock's recovery, the healing of wounds), what the
 ** character was about with it (at rest, about, at vigorous work: a venom's interval, the bestiary's); an actor bleeding
-** still told its mind (E_FIGHT FO_BLEEDS: its own to bind, FE_TEND, an act, one18b's); what came of it for the character
+** still told its mind (E_FIGHT FO_BLEEDS: its own to bind, I_TEND, an act, one18b's); what came of it for the character
 ** told the UI (E_TASK's TE_BODY: its words the referee's, RS_DESCRIBE b 4's), a hurt or a death its long task stopped,
 ** hard.
 */
@@ -35,7 +35,7 @@ static unsigned char starved;                   /* (Those the bodies' time found
 /* The bodies' time (s_body_ask: the referee told the minutes gone, the bleeding's bloodloss, the character's body's,
 ** slice 4.3's); those dead of it told as a death (died (who): den_died, every cause's), as the UI says, as the
 ** character sees them; those bleeding still, their minds told, a minute gone (E_FIGHT FO_BLEEDS: to the minds alone,
-** each its own to bind or not, its act FE_TEND, Ac4: one18b's; heal.c's binding with no act before).  Part tend's
+** each its own to bind or not, its act I_TEND, Ac4: one18b's; heal.c's binding with no act before).  Part tend's
 ** since one15c (part fight_blows's before: copied in each minute anyone bled, for this and body_ask's call into this
 ** part; now one call there for a death alone) */
 void s_bled (void)

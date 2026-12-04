@@ -4824,11 +4824,10 @@ unsigned char s_work_done (void)
         return 0;
     }
     if (w == LW_TEND) {
-        m.kind = I_ROB;                         /* (A wound bound: its end, the referee's roll, part feed's, every
+        m.kind = I_TEND;                        /* (A wound bound: its end, the referee's roll, part feed's, every
                                                 **   tender's; a bleeder's tourniquet tried again, busy still: one18b's) */
         m.who = 0;
-        I_ROB_ERRAND (m) = FE_TEND;
-        I_ROB_TEND_TN (m) = TG_END;
+        I_TEND_TN (m) = TG_END;
         feed_act (&m);
         return act.work ? 2 : 0;
     }
@@ -6971,7 +6970,7 @@ static void __fastcall__ intent (struct msg* m)
         grip_moved (m);                         /* (Moving off: the hold let go, told; held, its try to break free:
                                                 **   HOUSE.md's grappling, part grapple's) */
     }
-    if ((MOVES >> m->kind & 1) && (HUB->pc_pos || (HUB->pcsum.cond & C_MOVE) || pmode) && legs (L_GO)) {
+    if (IS_MOVE (m->kind) && (HUB->pc_pos || (HUB->pcsum.cond & C_MOVE) || pmode) && legs (L_GO)) {
         return;                                 /* (Prone, its legs not whole: up first, or crawling; or no move:
                                                 **   part legs's, slice 4.1b's) */
     }
@@ -7489,6 +7488,10 @@ void __fastcall__ s_intent_more (struct msg* m)
     case I_DISENGAGE:
         disengage_go (m);                       /* (The book's disengage: part disengage's) */
         break;
+    case I_GIVE:                                /* (A gift, a meal, a drink, a wound bound: as a robbery, below) */
+    case I_EAT:
+    case I_DRINK:
+    case I_TEND:
     case I_ROB:                                 /* (A robbery, a filch: the character's, judged as any robber's, its victim
                                                 **   the intent's (wfight.c's s_den_rob, part den_store's: one17b's) */
         den_rob (m);

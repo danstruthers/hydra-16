@@ -382,8 +382,9 @@ void s_den_intents (void)
                 }
             }
             break;
-        case I_ROB:                             /* (A robbery, an errand; its things handled by the character's own
-                                                **   code, wempty.c's and wthings.c's: part den_doors's, 2026-11-23) */
+        default:                                /* (The things' deeds, I_FETCH ... I_TEND, and a robbery: its things handled
+        case I_ROB:                             **   by the character's own code, wempty.c's and wthings.c's: part den_doors's,
+                                                **   2026-11-23; their own kinds, one20's) */
         case I_RISE:                            /* (Its position, its mind's: part den_doors's, part den_bodies's room, 2026-11-03) */
         case I_LIGHT:                           /* (The rarer: a light lit, put out; a flight crossed; a robbery; */
         case I_CLIMB:

@@ -3134,7 +3134,7 @@ void s_chart_now (void)
 ** less; thrown hard, twice as far, and 10 less), the referee's Throwing test (P_THROW, the band's steps): it lands on
 ** the mark, hit or missed (a miss falls there, by it), or short of it, beyond the extreme band (along the line to it:
 ** squares it sees); out of the thrower's hands.  IR_OK (how it went in the request's qty, TH_*; where it lies in x,
-** y), IR_NONE (none carried), IR_NO (not a thing to throw).  name 0, body bd's (2026-11-04: FE_THROW, wtake.c's): thing
+** y), IR_NONE (none carried), IR_NO (not a thing to throw).  name 0, body bd's (2026-11-04: I_THROW, wtake.c's): thing
 ** tk_x, at the mark its mind chose (the request's x, y and to, wtake.c's: its line walked and thrown hard as the
 ** character's, every actor's, one17's: one-path.md 5's divergence 7); the referee's test by its sheet; its value TH_*
 ** (its reach's own, in hand or not: a denizen's reach no steps, the lump's), or IR_NO's TH_SHORT, not a thing to throw,
@@ -7517,7 +7517,7 @@ static unsigned char __fastcall__ h_doff (unsigned n)
 /* Its thing in hand handed to receiver hc (0 the character; else an actor's entry plus 1: bd itself, a gift's, or
 ** another beside it), by the receiver's take rule, every handing's: the character's its carry (a hand or its pack,
 ** HC_KEPT the pack first); an actor's takes (what it lifts, its hands full and no room), into its hand, else put away
-** (its carry's room).  Refused alike, the giver's still (FE_GIVE's set at the character's feet before, one9's).  The give
+** (its carry's room).  Refused alike, the giver's still (I_GIVE's set at the character's feet before, one9's).  The give
 ** row, an actor giver's (the character's gift's the minds' wait: dq0d's s_gift, step 9's contest) */
 static unsigned char __fastcall__ h_hand (unsigned n)
 {
@@ -7555,7 +7555,7 @@ static unsigned char __fastcall__ h_hand (unsigned n)
 
 /* Each verb's handler; a thing held, worn or put that's in a closed one at any level got out by its own way first
 ** (Ac5's way for every getting out, P3, every actor's: opened, the handling, closed again; one10's: the character's
-** refused before, "The backpack is closed.", an actor's FE_HOLD reached through), the way's time spent with the
+** refused before, "The backpack is closed.", an actor's I_HOLD reached through), the way's time spent with the
 ** handling's.  A put's own way into its holder within it (h_put's), its time its own */
 extern unsigned way_t;
 unsigned char __fastcall__ s_handle (unsigned v, unsigned n)

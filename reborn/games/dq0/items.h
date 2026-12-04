@@ -345,7 +345,7 @@ struct item {
 #define I_HIDDEN        0x08                    /* Hidden (found by searching) */
 #define I_MAGIC         0x10                    /*   by magic (found only by magical means) */
 #define I_LOOT          I_MAGIC                 /* (On a thing not hidden, a denizen's own: a robber's takings, carried
-                                                **   on its body till its lair (the user's C10, 2026-11-23: FE_STASH),
+                                                **   on its body till its lair (the user's C10, 2026-11-23: I_STASH),
                                                 **   cleared as it's put down, or taken from it, or it dies) */
 #define I_KNOWN         0x20                    /* Known to the character (seen, or found) */
 #define I_NAMED         0x40                    /* Named by the character (the UI's names: hub.h's struct tname, by
@@ -562,13 +562,13 @@ enum { DG_PUSH, DG_PULL, DG_TASTE };
                                                 **   y), IR_NO refused (not a thing that holds things, closed, locked,
                                                 **   nothing in it; the other one that holds nothing, closed, no room
                                                 **   in it), IR_NONE none.  dq0w/wempty.c's, every actor's: to TO_DEN,
-                                                **   body bd's own thing item (I_ROB's FE_EMPTY) */
+                                                **   body bd's own thing item (I_ROB's I_EMPTY) */
 #define IO_PLACE        (IO_BAR + 21)           /* A thing carried (name) put down on square x, y within reach (P5,
                                                 **   2026-11-18: "put the key in the corner"), qty the place's words
                                                 **   (PW_*: "in the corner"); out of reach, IR_NOT_HERE, the square in x, y (the
                                                 **   UI walks there first); a square nothing rests on, IR_NO.  dq0w/
                                                 **   wempty.c's, every actor's: to TO_DEN, body bd's own thing item on
-                                                **   square x, y (I_ROB's FE_PLACE) */
+                                                **   square x, y (I_ROB's I_PLACE) */
 #define TO_DEN          0x80                    /* (IO_EMPTY's and IO_PLACE's to: a denizen's, body bd's: wbody.c's) */
 #define IO_BUILD        (IO_BAR + 22)           /* A door hung, a way walled up, every actor's (the user's, 2026-11-23:
                                                 **   "The character builds anywhere, with materials"): to BD_HANG, a
@@ -584,7 +584,7 @@ enum { DG_PUSH, DG_PULL, DG_TASTE };
                                                 **   one rule, wfeed.c's): to the patient (0 itself, else an actor plus
                                                 **   1); name the part said (a * first, a dressing changed).  IR_OK planned
                                                 **   (its first words in things_text, the plan the UI bank's tplan: begun
-                                                **   by the intent, I_ROB FE_TEND TG_GO); else refused, x why (TD_*: the
+                                                **   by the intent, I_TEND TG_GO); else refused, x why (TD_*: the
                                                 **   referee's words in things_text, TD_WORDS) */
 enum { BD_ANY, BD_HANG, BD_WALL };              /* (IO_BUILD's to: what's built; the verbs' aux) */
 #define BD_REC          0x40                    /* (IO_BUILD's to: a record's, away from the character) */

@@ -148,6 +148,8 @@ void __fastcall__ grip_held (struct msg* m);    /* (Part grapple) Body bd's inte
 void __fastcall__ grip_moved (struct msg* m);   /* (Part grapple) The character's intent m, any hold at all: a move off
                                                 **   lets go of the one it holds; held, the same try */
 #define MOVES   (1UL << I_GO | 1UL << I_CLIMB | 1UL << I_GOTO | 1UL << I_STEP | 1UL << I_TAKE | 1UL << I_CLOSE |                  1UL << I_DISENGAGE | 1UL << I_TRAVEL)
+#define IS_MOVE(k) ((k) < 32 && ((unsigned char) (MOVES >> (k)) & 1))   /* (A move's kind: the kinds past 31 none, one20's, a long's shift
+                                                **   no further than its bits) */
 struct gleft {                                  /* (A blow's, for grip_left: its attacker, defender, aim, what it left */
     unsigned char   att, def, z, ff;            /*   them in) */
 };
@@ -197,11 +199,11 @@ unsigned __fastcall__ tool_of (unsigned char who, unsigned char k, unsigned id);
                                                 **   one that fits lock id: its number, or 0 (2026-11-21) */
 signed char __fastcall__ act_test (unsigned char who, unsigned char p, signed char steps);
 unsigned char __fastcall__ feed_act (const struct msg* q);   /* (Part feed: wfeed.c) Eating and drinking, every eater's
-                                                **   (I_ROB FE_EAT, FE_DRINK: q->who 0 the character, else body bd;
-                                                **   one18's); a wound bound, every tender's (FE_TEND, one18b's: the
+                                                **   (I_EAT, I_DRINK: q->who 0 the character, else body bd;
+                                                **   one18's); a wound bound, every tender's (I_TEND, one18b's: the
                                                 **   character's plan, IO_TREAT's, 0, or refused TD_* + 1) */
 void __fastcall__ den_fetch (const struct msg* m);  /* (Part errands: wfetch.c) Body bd's errand: a thing fetched taken
-                                                **   up, handed over; a gift taken (I_ROB's a: slice 4.8's) */
+                                                **   up, handed over; a gift taken (I_RECEIVE: slice 4.8's) */
 void __fastcall__ den_take (const struct msg* m);   /* (Part take_rule: wtake.c) Body bd's own take, by the take rule (I_TAKE's: a
                                                 **   its wants, TW_*; Phase 3C's one path) */
 void bled (void);                               /* (Part tend) The bleeding's bloodloss, a minute at a time */

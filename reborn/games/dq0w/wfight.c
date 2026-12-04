@@ -914,7 +914,7 @@ void __fastcall__ s_grip_moved (struct msg* m)
 {
     unsigned char h;
 
-    if (grip && (MOVES >> m->kind & 1)) {
+    if (grip && IS_MOVE (m->kind)) {
         grip_off (1);                           /* (Moving off: the hold let go, told; HOUSE.md's grappling) */
     }
     if ((h = holder (0)) != 0) {
@@ -1523,7 +1523,7 @@ void __fastcall__ s_way_close (unsigned c, unsigned a)
 #pragma rodata-name (pop)
 
 #define WSLOT           (HUB->slot[SLOT_WORLD])
-/* The robbery by body bd (its intent, I_ROB FE_ROB: part den_bodies's; a robber's, kinds.txt's ways r), or by the character
+/* The robbery by body bd (its intent, I_ROB: part den_bodies's; a robber's, kinds.txt's ways r), or by the character
 ** (its intent the UI's, who 0: "rob the bandit", "filch from the bandit", one17b's; body bd its victim then) of its victim (I_ROB's
 ** victim: 0 the character, else an actor plus 1, any actor: one17's, the one-path rewrite's step 9), judged by the world for
 ** every robber and every victim (WORLD-MODEL.md's B6, B3, B8):
@@ -1538,7 +1538,7 @@ void __fastcall__ s_way_close (unsigned c, unsigned a)
 ** alone; carried off on the robber's body (the user's C10, 2026-11-23: by the carry every actor's, wthings.c's, coins its
 ** purse, its pack, a hand; no room for it there, hung in its belt as a hung thing is (IW_ITEM, the belt its holder: T1,
 ** a thing is somewhere, never on a body in nothing: invknown.txt's loose, one16c's); one with no things of its own sets it
-** down at its feet), marked its takings (items.h's I_LOOT: put by at its lair as it gets there, its mind's FE_STASH; one
+** down at its feet), marked its takings (items.h's I_LOOT: put by at its lair as it gets there, its mind's I_STASH; one
 ** killed on the way gives them back); the referee told at once what's to hand now and the load left, each side's (RS_EQUIP
 ** 2; the user's, 2026-10-22, "Weight should be recounted immediately after a robbery").  Told: the character robbed (E_TASK
 ** TE_ROBBED, b the robber plus 1; w1's high byte the how: RB_PURSE, RB_CAUGHT, RB_ASLEEP), if anything was taken or it
@@ -1638,11 +1638,11 @@ void __fastcall__ s_den_rob (const struct msg* q)
     unsigned char* sq;
     struct item* p;
 
-    if (I_ROB_ERRAND (*q) >= FE_EAT) {
+    if (q->kind >= I_EAT) {
         feed_act (q);                           /* (The character's meal, its drink: part feed's, every eater's, one18's) */
         return;
     }
-    if (I_ROB_ERRAND (*q)) {
+    if (q->kind != I_ROB) {
         den_fetch (q);                          /* (An ally's errand, a gift: part errands's, slice 4.8's) */
         return;
     }

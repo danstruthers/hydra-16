@@ -2864,13 +2864,13 @@ module.exports = {
         this.notes = [0, 1, 2].map(g => ['WB_PICKS', 'WB_EATS', 'WB_HANDS_TO', 'WB_DROP'].map(w => w + ' ' + beats(g, w).length).join(', '));
         if (!beats(0, 'WB_PICKS').length) f.push('the hungry soldier never took up the rations');
         if (!beats(0, 'WB_EATS').length) f.push('the hungry soldier, the rations in hand, never ate (WB_EATS)');
-        if (!beats(1, 'WB_HANDS_TO').length) f.push('the fellow, hungry, was never handed the food (WB_HANDS_TO: the one hand of a thing, every actor\'s, wthings.c\'s FE_HAND, 2026-11-23; WB_HANDS before)');
+        if (!beats(1, 'WB_HANDS_TO').length) f.push('the fellow, hungry, was never handed the food (WB_HANDS_TO: the one hand of a thing, every actor\'s, wthings.c\'s I_HAND, 2026-11-23; WB_HANDS before)');
         if (!beats(2, 'WB_DROP').length) f.push('the one fleeing never let what it held fall (WB_DROP)');
         return f;
       },
     },
     {
-      name: 'dq0allythrow', outfit: true, meaning: true, near: ['denizens'], what: "Dingus Quest Zero's ally's thing thrown by the character's own throw (2026-11-04: Phase 3C's one path, the things' rest; DENIZENS.md's things handled): dq0denportc's scene, the portcullis let down between them: a dwarf miner made the character's ally, beyond it in its sight, brought back a thing of its own (its errand's state poked: OR_FETCH, taken up); no way nearer, it throws it (I_ROB FE_THROW: things.c's s_throw_at, its name 0; E_BEAT WB_THREW or WB_FELL, seen), the thing no more its own, lying on the character's square or by a band's end on the line",
+      name: 'dq0allythrow', outfit: true, meaning: true, near: ['denizens'], what: "Dingus Quest Zero's ally's thing thrown by the character's own throw (2026-11-04: Phase 3C's one path, the things' rest; DENIZENS.md's things handled): dq0denportc's scene, the portcullis let down between them: a dwarf miner made the character's ally, beyond it in its sight, brought back a thing of its own (its errand's state poked: OR_FETCH, taken up); no way nearer, it throws it (I_THROW: things.c's s_throw_at, its name 0; E_BEAT WB_THREW or WB_FELL, seen), the thing no more its own, lying on the character's square or by a band's end on the line",
       init: 't_rc', cycles: 3000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'echo hour 128 >> /ram/s.sc',
         "echo 'faction | Diggers | khuzmin | 0-0 | 96 | - | 0 | w | -' > /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -S /ram/s.sc',
@@ -3180,7 +3180,7 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0tendwho', near: ['denizens', 'heal'], what: "Dingus Quest Zero's whom a mind tends (one19's, built by one19b, 2026-12-04: WORLD-MODEL.md's Ac4, the user's of 2026-12-03: \"Folk bind a fellow's bleeding as their own when beside it and not fighting; an ally binds the character's; beasts tend none\"), each bind the one rule (waid.c's tend: I_ROB FE_TEND, the referee's plan and roll, rigged to pass), the day's hours off (every one about): a hand-written theme's small orcs by the way down (seed 3), one set beside the character senseless and bleeding (a serious wound a bleeder, the referee's scene, and the world's bleeds), a fellow of its beside it (friendly to the character: a shy kind keeps its distance from it else): the fellow binds it (its I_ROB FE_TEND, the patient the bleeder), the bleeding stopped; the character with a bleeder of its own (its file's) and a small orc its ally beside it: the ally binds the character's (FE_TEND at the character), its bleeding stopped; and the stand-in's giant rats (beasts), one bleeding, a fellow beside it: none tends it, its bleeding on",
+      name: 'dq0tendwho', near: ['denizens', 'heal'], what: "Dingus Quest Zero's whom a mind tends (one19's, built by one19b, 2026-12-04: WORLD-MODEL.md's Ac4, the user's of 2026-12-03: \"Folk bind a fellow's bleeding as their own when beside it and not fighting; an ally binds the character's; beasts tend none\"), each bind the one rule (waid.c's tend: I_TEND, the referee's plan and roll, rigged to pass), the day's hours off (every one about): a hand-written theme's small orcs by the way down (seed 3), one set beside the character senseless and bleeding (a serious wound a bleeder, the referee's scene, and the world's bleeds), a fellow of its beside it (friendly to the character: a shy kind keeps its distance from it else): the fellow binds it (its I_TEND, the patient the bleeder), the bleeding stopped; the character with a bleeder of its own (its file's) and a small orc its ally beside it: the ally binds the character's (I_TEND at the character), its bleeding stopped; and the stand-in's giant rats (beasts), one bleeding, a fellow beside it: none tends it, its bleeding on",
       init: 't_rc', cycles: 3000e6,
       machine: { input: (() => {
         const game = (c, d) => ['dq0 -p t -s 3 -c /ram/' + c + '.hm -T' + (d ? ' -d /ram/' + d : ''), 'wait', ...Array(3).fill('wait 2 minutes'), 'quit'];
@@ -3234,16 +3234,16 @@ module.exports = {
       expect: ['% echo $status'],
       check(m) {
         const T = dq0Turns(m), f = [], C = require('../../../sim/lib/dq0meaning.js').constants().names, W = m.who || {}, E = m.end || {};
-        const tends = g => T.filter(t => t.game === g).flatMap(t => t.intents).filter(i => i.kind === 'I_ROB' && i.raw && i.raw.a === C.FE_TEND);
+        const tends = g => T.filter(t => t.game === g).flatMap(t => t.intents).filter(i => i.kind === 'I_TEND');
         this.notes = [JSON.stringify({ who: W, end: E, tends: [0, 1, 2].map(g => tends(g).map(i => [i.who, i.raw.b])) })];
         if (!W[1] || !W[2] || !W[3]) return ['a scene not set: ' + JSON.stringify(W)];
         // (A fellow's: the fellow binds the senseless bleeder, its bleeding stopped)
-        if (!tends(0).some(i => i.who === W[1].b + 1 && i.raw.b === W[1].a + 1)) f.push('the fellow beside the senseless bleeder not binding it (I_ROB FE_TEND): ' + JSON.stringify(tends(0).map(i => [i.who, i.raw.b])));
+        if (!tends(0).some(i => i.who === W[1].b + 1 && i.raw.b === W[1].a + 1)) f.push('the fellow beside the senseless bleeder not binding it (I_TEND): ' + JSON.stringify(tends(0).map(i => [i.who, i.raw.b])));
         if (tends(0).some(i => i.who === W[1].a + 1)) f.push('the senseless bleeder binding');
         if (!E[1] || (E[1].bleeds >> W[1].a & 1)) f.push('the small orc bleeding still, a fellow beside it: ' + JSON.stringify(E[1]));
         // (An ally's: it binds the character's bleeding)
         if (!W[2].pc) f.push('the character not bleeding as the ally was set beside it');
-        if (!tends(1).some(i => i.who === W[2].a + 1 && i.raw.b === 0)) f.push('the ally not binding the character\'s bleeding (I_ROB FE_TEND at the character): ' + JSON.stringify(tends(1).map(i => [i.who, i.raw.b])));
+        if (!tends(1).some(i => i.who === W[2].a + 1 && i.raw.b === 0)) f.push('the ally not binding the character\'s bleeding (I_TEND at the character): ' + JSON.stringify(tends(1).map(i => [i.who, i.raw.b])));
         if (!E[2] || E[2].pc) f.push('the character bleeding still, its ally beside it: ' + JSON.stringify(E[2]));
         // (Beasts tend none)
         if (tends(2).length) f.push('a beast tending: ' + JSON.stringify(tends(2).map(i => [i.who, i.raw.b])));
@@ -3253,7 +3253,7 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0folkmeals', near: ['denizens'], what: "Dingus Quest Zero's hungry folk (one19's, built by one19b, 2026-12-04: WORLD-MODEL.md's Ac4, the user's of 2026-12-03: \"Folk eat three meals a day at their lair's larder, from it; with none there, they eat what they carry, then go out for food (forage, buy or rob, by their nature)\"): a hand-written theme's garrison of men-at-arms (seed 2, dq0daily's: their lair's larder a sack of rations at its home, outfits.txt's).  First, the day's hours off: a soldier at its lair's home, twelve hours hungry, the character's kit's rations its larder (laid at its lair's home: the lair's own not made yet), the character's other rations in its hand, its meal (I_ROB FE_EAT, posted as its mind posts it at a sitting): a ration begun from its larder (its rations one fewer), the one in hand untouched; the larder's rations put out of its reach, a meal again (its meals left of the ration begun none): the one it carries.  Then the day's hours (begun at dusk): one at its day's doings (on watch, at leisure, at work) made twenty hours hungry (past a sitting missed, the minds' W_OUT), nothing on it: it leaves them, out for food (about); and the garrison watched for a day, an hour at a time, every one twelve hours hungry as it begins, the character's rations (nine) its larder: each soldier that's an actor all day eats three meals in it (the world's, its want fed: one a sitting, as it wakes, halfway through its day or its second watch, and its supper), a watch-keeper's as other folk's",
+      name: 'dq0folkmeals', near: ['denizens'], what: "Dingus Quest Zero's hungry folk (one19's, built by one19b, 2026-12-04: WORLD-MODEL.md's Ac4, the user's of 2026-12-03: \"Folk eat three meals a day at their lair's larder, from it; with none there, they eat what they carry, then go out for food (forage, buy or rob, by their nature)\"): a hand-written theme's garrison of men-at-arms (seed 2, dq0daily's: their lair's larder a sack of rations at its home, outfits.txt's).  First, the day's hours off: a soldier at its lair's home, twelve hours hungry, the character's kit's rations its larder (laid at its lair's home: the lair's own not made yet), the character's other rations in its hand, its meal (I_EAT, posted as its mind posts it at a sitting): a ration begun from its larder (its rations one fewer), the one in hand untouched; the larder's rations put out of its reach, a meal again (its meals left of the ration begun none): the one it carries.  Then the day's hours (begun at dusk): one at its day's doings (on watch, at leisure, at work) made twenty hours hungry (past a sitting missed, the minds' W_OUT), nothing on it: it leaves them, out for food (about); and the garrison watched for a day, an hour at a time, every one twelve hours hungry as it begins, the character's rations (nine) its larder: each soldier that's an actor all day eats three meals in it (the world's, its want fed: one a sitting, as it wakes, halfway through its day or its second watch, and its supper), a watch-keeper's as other folk's",
       init: 't_rc', cycles: 6000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['echo hour 128 >> /ram/s.sc', 'echo sky 0 > /ram/t.sc', ...['g', 'h', 'i'].flatMap(d => ['mkdir /ram/' + d, "echo 'faction | Guard | manarms | 0-0 | 12 | captain | 0 | u | -' > /ram/" + d + '/theme.txt']),
         'dq0 -p t -s 2 -c /ram/c.hm -T -d /ram/g -k rations', ...Array(3).fill('wait 10 minutes'), 'quit',
@@ -3271,7 +3271,7 @@ module.exports = {
         const mine = (L, K) => { const r = []; items(L, (i, b, o) => { const [rb, ro] = root(L, K, b, o); if (b[o + L.iKind] === K.KI_RATIONS && rb[ro + L.iWhere] === K.IW_ACTOR && u16(rb, ro + L.iX) === 0) r.push(i); }); return r; };
         const lay = (L, K, i, sn, x, y) => { const [b, o] = itemAt(L, i); b[o + L.iWhere] = K.IW_SQUARE; b[o + L.iSn] = sn; w16(b, o + L.iX, x); w16(b, o + L.iY, y); b[o + L.iFlags] &= ~6; };
         const qty = (L, i) => { const [b, o] = itemAt(L, i); return b[o + L.iKind] ? b[o + L.iQty] : 0; };   // (A lot used up: its record free)
-        const eat = (h, L, K, at, k, sc) => { const ui = m.dq0.bank(K.UI_BANK); if (ui) ui[DMEAL + k] = 0; sc.want(k, { h: 720, t: 0 }); dq0Intent(h, L, K.I_ROB, k, { a: K.FE_EAT, b: 1 }); };
+        const eat = (h, L, K, at, k, sc) => { const ui = m.dq0.bank(K.UI_BANK); if (ui) ui[DMEAL + k] = 0; sc.want(k, { h: 720, t: 0 }); dq0Intent(h, L, K.I_EAT, k, { b: 1 }); };
         dq0Scene(m, [
           { g: 1, line: 'wait 10 minutes', n: 1, call: (h, L, K, at, n0, sc) => {   // (A soldier at its home, the character's rations in its hand: a meal)
             const k = soldiers(h, L, at)[0];
@@ -3700,7 +3700,7 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0thingact', outfit: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's things handled, every actor's by the same rules and the same rows (ONE-PATH.md's 2.1 and 2.7: the one-path plan's stage 2, things and robbery, 2026-11-23; the act audit's C2, C6, G-9, G-10, G-11): at seed 1 (dq0denportal's wary bandits, dq0 -k dagger, cloak, chest; the chest set a square off, room beyond it) the character drops its kit's sack, puts the dagger in it (the act table's put row and its reach, a level, part 56's R_IN), takes it from the sack (the takeout row and the level), wears the cloak (the don row), and pushes the chest a square (the drag row: its time, its noise, the referee's P_FORCE by its weight); the same scene again, each game in its own folder, the things laid down, the character a step aside, a bandit put where it stood, made its own (its dagger and cloak, IW_DEN, held), the others sent away and the minds quiet: its intents posted as its mind would (I_ROB FE_PUT, FE_TAKE, FE_DON, FE_DRAG: wthings.c's, wfetch.c's, wdrag.c's, the character's own code), each its time on its ready the character's, its noise the same row's (E_DEN DE_DRAGS, as loud as the character's E_NOISE), its test the same purpose at the same steps (its own sheet), its effect the character's (in the sack, out of it, worn, the chest a square on as its test went)",
+      name: 'dq0thingact', outfit: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's things handled, every actor's by the same rules and the same rows (ONE-PATH.md's 2.1 and 2.7: the one-path plan's stage 2, things and robbery, 2026-11-23; the act audit's C2, C6, G-9, G-10, G-11): at seed 1 (dq0denportal's wary bandits, dq0 -k dagger, cloak, chest; the chest set a square off, room beyond it) the character drops its kit's sack, puts the dagger in it (the act table's put row and its reach, a level, part 56's R_IN), takes it from the sack (the takeout row and the level), wears the cloak (the don row), and pushes the chest a square (the drag row: its time, its noise, the referee's P_FORCE by its weight); the same scene again, each game in its own folder, the things laid down, the character a step aside, a bandit put where it stood, made its own (its dagger and cloak, IW_DEN, held), the others sent away and the minds quiet: its intents posted as its mind would (I_PUT, I_FETCH, I_DON, I_DRAG: wthings.c's, wfetch.c's, wdrag.c's, the character's own code), each its time on its ready the character's, its noise the same row's (E_DEN DE_DRAGS, as loud as the character's E_NOISE), its test the same purpose at the same steps (its own sheet), its effect the character's (in the sack, out of it, worn, the chest a square on as its test went)",
       init: 't_rc', cycles: 3200e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'mkdir /ram/h', 'echo hour 128 >> /ram/s.sc',
         "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", 'cp /ram/g/theme.txt /ram/h/theme.txt',
@@ -3760,13 +3760,13 @@ module.exports = {
           });
           h[L.denSeq] = h[L.denSeq] + 1 & 255;
         };
-        const post = (what, f) => (h, L, K) => { if (S.k === null || !S.items.dagger) return; S.ready.push([what, rd(h, L)]); dq0Intent(h, L, K.I_ROB, S.k, f(K)); };
+        const post = (what, f) => (h, L, K) => { if (S.k === null || !S.items.dagger) return; S.ready.push([what, rd(h, L)]); (o => dq0Intent(h, L, o.kind, S.k, o))(f(K)); };
         const mark = (h, L) => { if (S.k !== null) S.ready.push(['end', rd(h, L)]); };
         dq0Scene(m, [{ g: 1, line: 'wait', n: 1, call: spot }, { g: 2, line: 'wait', n: 1, call: spot }, { g: 2, line: 'wait', n: 2, call: scene },
-          { g: 2, line: 'wait', n: 2, call: post('put', K => ({ a: K.FE_PUT, t: S.items.dagger, w1: S.items.sack, w2: 0 })) },
-          { g: 2, line: 'wait', n: 3, call: post('takeout', K => ({ a: K.FE_TAKE, t: S.items.dagger, w1: S.at[0], w2: S.at[1] })) },
-          { g: 2, line: 'wait', n: 4, call: post('don', K => ({ a: K.FE_DON, t: S.items.cloak })) },
-          { g: 2, line: 'wait', n: 5, call: post('drag', K => ({ a: K.FE_DRAG, t: S.items.chest, w2: 0 })) },
+          { g: 2, line: 'wait', n: 2, call: post('put', K => ({ kind: K.I_PUT, t: S.items.dagger, w1: S.items.sack, w2: 0 })) },
+          { g: 2, line: 'wait', n: 3, call: post('takeout', K => ({ kind: K.I_FETCH, t: S.items.dagger, w1: S.at[0], w2: S.at[1] })) },
+          { g: 2, line: 'wait', n: 4, call: post('don', K => ({ kind: K.I_DON, t: S.items.cloak })) },
+          { g: 2, line: 'wait', n: 5, call: post('drag', K => ({ kind: K.I_DRAG, t: S.items.chest, w2: 0 })) },
           { g: 2, line: 'wait', n: 6, call: mark }]);
       },
       expect: ['% echo $status'],
@@ -3803,7 +3803,7 @@ module.exports = {
     },
     {
       // (The gift through the receiver's take rule, every giver's: one-path.md 4.2's step 4, one8's)
-      name: 'dq0giveact', outfit: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's gift and handing over, every giver's through the receiver's one take rule (one-path.md 4.2's step 4, one8's: wtake.c's takes; wthings.c's hand its copy before, the character's gift none): at seed 1 (dq0thingact's wary bandits, dq0 -k dagger,cloak,sack) a bandit put beside the character, friendly, its own things laid at its feet and its hands full (the character's cloak and sack, made its own, held): the character's gift of its dagger refused by the bandit's take rule (FT_HANDS: its hands full, no room on it), the dagger still the character's; its rations given, one eaten as it's taken (FT_ATE, T3), the rest refused as the dagger was, still the character's (laid at the bandit's feet before, its carry failed); a hand freed (the sack laid down), the dagger taken (FT_GOT), in its hand.  The same receiver in the same scene, a second bandit beside it handing it the dagger, its own (I_ROB FE_HAND, its mind's): refused, its hands full, the dagger still the giver's; a hand freed, taken into it; the give row's time on the giver's ready, none on a refusal (Ti1).  And worn places, a denizen's as the character's (one8's: part worn's worn_at, every actor's): nine rings of its own, each worn by its intent (FE_DON), four on its left hand (a right-handed body's off hand), four on its right, the ninth refused (no room left), each place its record's",
+      name: 'dq0giveact', outfit: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's gift and handing over, every giver's through the receiver's one take rule (one-path.md 4.2's step 4, one8's: wtake.c's takes; wthings.c's hand its copy before, the character's gift none): at seed 1 (dq0thingact's wary bandits, dq0 -k dagger,cloak,sack) a bandit put beside the character, friendly, its own things laid at its feet and its hands full (the character's cloak and sack, made its own, held): the character's gift of its dagger refused by the bandit's take rule (FT_HANDS: its hands full, no room on it), the dagger still the character's; its rations given, one eaten as it's taken (FT_ATE, T3), the rest refused as the dagger was, still the character's (laid at the bandit's feet before, its carry failed); a hand freed (the sack laid down), the dagger taken (FT_GOT), in its hand.  The same receiver in the same scene, a second bandit beside it handing it the dagger, its own (I_HAND, its mind's): refused, its hands full, the dagger still the giver's; a hand freed, taken into it; the give row's time on the giver's ready, none on a refusal (Ti1).  And worn places, a denizen's as the character's (one8's: part worn's worn_at, every actor's): nine rings of its own, each worn by its intent (I_DON), four on its left hand (a right-handed body's off hand), four on its right, the ninth refused (no room left), each place its record's",
       init: 't_rc', cycles: 3200e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'mkdir /ram/h', 'echo hour 128 >> /ram/s.sc',
         "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", 'cp /ram/g/theme.txt /ram/h/theme.txt',
@@ -3852,7 +3852,7 @@ module.exports = {
           h[L.denSeq] = h[L.denSeq] + 1 & 255;
         };
         const free = (h, L, K) => store(L, (i, b, o) => { if (i === S.items.sack) lay(b, o, L, K, h[L.pcSn], u16(h, L.pcX), u16(h, L.pcY)); });   // (A hand freed: the sack laid down)
-        const hand = what => (h, L, K) => { if (S.G === null) return; S.ready.push([what, rd(h, L, S.G)]); dq0Intent(h, L, K.I_ROB, S.G, { a: K.FE_HAND, t: S.items.dagger, w1: S.R + 1 }); };
+        const hand = what => (h, L, K) => { if (S.G === null) return; S.ready.push([what, rd(h, L, S.G)]); dq0Intent(h, L, K.I_HAND, S.G, { t: S.items.dagger, w1: S.R + 1 }); };
         const PERS = [{ kind: 'TEST', a: 'P_PERSUADE', grade: 'pass' }];
         dq0Scene(m, [{ g: 1, line: 'wait', n: 1, call: scene(0) }, { g: 1, line: 'give the dagger to the bandit', n: 1, rig: PERS }, { g: 1, line: 'give the rations to the bandit', n: 1, rig: PERS },
           { g: 1, line: 'wait', n: 2, call: free }, { g: 1, line: 'give the dagger to the bandit', n: 2, rig: PERS },
@@ -3860,17 +3860,17 @@ module.exports = {
           { g: 2, line: 'wait', n: 3, call: (h, L, K) => { S.ready.push(['mid', rd(h, L, S.G)]); free(h, L, K); } }, { g: 2, line: 'wait', n: 4, call: hand('free') },
           { g: 2, line: 'wait', n: 5, call: (h, L) => S.ready.push(['end', rd(h, L, S.G)]) },
           { g: 2, line: 'wait', n: 6, call: (h, L, K) => {   // (Worn places, a denizen's as the character's: nine rings of the giver's own, carried,
-            S.rings = [];                                  //   each worn by its intent, FE_DON: four a hand, its off hand's first, then the other's, the ninth refused)
+            S.rings = [];                                  //   each worn by its intent, I_DON: four a hand, its off hand's first, then the other's, the ninth refused)
             store(L, (i, b, o) => { if (b[o + L.iKind] === K.KI_RING && b[o + L.iWhere] === K.IW_DEN && (b[o + L.iOwner] | b[o + L.iHide] << 8) === S.did.G) lay(b, o, L, K, h[L.pcSn], u16(h, L.pcX), u16(h, L.pcY)); });   // (Its own rings laid down: the kit's alone worn)
             store(L, (i, b, o) => { if (b[o + L.iKind] === K.KI_RING && S.rings.length < 9 && ofPc(L, K, b, o)) { S.rings.push(i); b[o + L.iWhere] = K.IW_DEN; b[o + L.iOwner] = S.did.G & 255; b[o + L.iHide] = S.did.G >> 8; b[o + L.iFlags] &= ~6; b[o + L.iSize] = 0; } });
-            dq0Intent(h, L, K.I_ROB, S.G, { a: K.FE_DON, t: S.rings[0] });
-          } }].concat([1, 2, 3, 4, 5, 6, 7, 8].map(j => ({ g: 2, line: 'wait', n: 6 + j, call: (h, L, K) => { if (S.rings && S.rings[j]) dq0Intent(h, L, K.I_ROB, S.G, { a: K.FE_DON, t: S.rings[j] }); } })),
+            dq0Intent(h, L, K.I_DON, S.G, { t: S.rings[0] });
+          } }].concat([1, 2, 3, 4, 5, 6, 7, 8].map(j => ({ g: 2, line: 'wait', n: 6 + j, call: (h, L, K) => { if (S.rings && S.rings[j]) dq0Intent(h, L, K.I_DON, S.G, { t: S.rings[j] }); } })),
           [{ g: 2, line: 'wait', n: 15, call: (h, L, K) => {   // (A handing to the character, its hands full and no room (one9's): its pack laid down,
-            let th = 0;                                    //   its torch in one hand and the sack in the other; the receiver's dagger handed it, FE_GIVE)
+            let th = 0;                                    //   its torch in one hand and the sack in the other; the receiver's dagger handed it, I_GIVE)
             store(L, (i, b, o) => { if (b[o + L.iKind] === K.KI_BACKPACK && ofPc(L, K, b, o)) lay(b, o, L, K, h[L.pcSn], u16(h, L.pcX), u16(h, L.pcY)); });
             store(L, (i, b, o) => { if (b[o + L.iWhere] === K.IW_ACTOR && !u16(b, o + L.iX) && (b[o + L.iFlags] & 2)) th = b[o + L.iSn] & 3 || 2; });
             store(L, (i, b, o) => { if (i === S.items.sack) { b[o + L.iWhere] = K.IW_ACTOR; w16(b, o + L.iX, 0); b[o + L.iSn] = th === 1 ? 2 : 1; b[o + L.iFlags] = (b[o + L.iFlags] & ~4) | 2; b[o + L.iOwner] = b[o + L.iHide] = 0; } });
-            dq0Intent(h, L, K.I_ROB, S.R, { a: K.FE_GIVE, t: S.items.dagger });
+            dq0Intent(h, L, K.I_GIVE, S.R, { t: S.items.dagger });
           } }]));
       },
       expect: ['% echo $status'],
@@ -3897,7 +3897,7 @@ module.exports = {
         //   body's), four on its right, the ninth refused (no room left), each place its record's (WP_AT | PB_HAND, WP_RIGHT))
         const fin = of(1, 'quit', 1), rg = (S.rings || []).map(n => fin && fin.at && fin.at.items.find(x => x.n === n)).filter(Boolean);
         const at = rg.map(x => x.flags & 4 && x.did === S.did.G ? (x.size & 0x9F) : -1), left = at.filter(v => v === 0x17).length, right = at.filter(v => v === 0x97).length;
-        // (A handing to the character, its hands full and no room: refused alike, the dagger still the giver's (FE_GIVE's set at
+        // (A handing to the character, its hands full and no room: refused alike, the dagger still the giver's (I_GIVE's set at
         //   the character's feet before, one9's: every handing by the receiver's take rule)
         const g15 = of(1, 'wait', 15);
         if (!ft(g15).includes('FT_FULL') || holder(g15, S.items.dagger) !== 'R:held') f.push('the bandit\'s handing to the character\'s full hands not refused, the giver\'s still: ' + JSON.stringify([ft(g15), holder(g15, S.items.dagger)]));
@@ -4191,7 +4191,7 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0pcrob', outfit: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's character robbing and filching a living denizen (ONE-PATH.md's 2.7: the one-path plan's stage 2, things and robbery, 2026-11-23; the denizens' own robbery the other way about): at seed 1 (dq0denportal's wary bandits) a bandit put beside the character, senseless: 'rob the bandit' (its intent, I_ROB FE_ROB: wfight.c's s_den_rob, every robber's, one17b's) goes through its things, what it holds and its coins taken into the character's hands, pack or purse by the character's carry, each told ('You take the bandit's ...'), the bandit's record no longer holding them; and a bandit put beside it asleep: 'filch from the bandit' (SW_FILCH) tests the character's Legerdemain against its hearing (the referee's P_FILCH, actor 0, the user's, 2026-11-23; P_NOTICE_SOUND, its own sheet), its coins taken if the better is the character's, else caught ('wakes as your hand finds its purse'), as the tests went; a bandit awake refuses it",
+      name: 'dq0pcrob', outfit: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's character robbing and filching a living denizen (ONE-PATH.md's 2.7: the one-path plan's stage 2, things and robbery, 2026-11-23; the denizens' own robbery the other way about): at seed 1 (dq0denportal's wary bandits) a bandit put beside the character, senseless: 'rob the bandit' (its intent, I_ROB: wfight.c's s_den_rob, every robber's, one17b's) goes through its things, what it holds and its coins taken into the character's hands, pack or purse by the character's carry, each told ('You take the bandit's ...'), the bandit's record no longer holding them; and a bandit put beside it asleep: 'filch from the bandit' (SW_FILCH) tests the character's Legerdemain against its hearing (the referee's P_FILCH, actor 0, the user's, 2026-11-23; P_NOTICE_SOUND, its own sheet), its coins taken if the better is the character's, else caught ('wakes as your hand finds its purse'), as the tests went; a bandit awake refuses it",
       init: 't_rc', cycles: 2600e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'mkdir /ram/h', 'echo hour 128 >> /ram/s.sc',
         "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", 'cp /ram/g/theme.txt /ram/h/theme.txt',
@@ -4343,7 +4343,7 @@ module.exports = {
     },
     {
       // (The minds use the new errands: the user's, 2026-11-23, things1's question 1)
-      name: 'dq0denerrands', outfit: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's denizens using their things by the character's rules (the user's, 2026-11-23: DECISIONS.md's stage 2's questions, first round: a denizen wears armour it finds that's better, stows its loot, gives a fellow food, a weapon or a light it needs, and drags furniture to brace a door), at seed 1 (dq0thingact's wary bandits).  The world's choice (I_ROB's thing 0, wthings.c's choose), its intents posted as its mind would: a bandit made the owner of a mail hauberk (hung at its belt, not worn), the character's crowns and dagger in its hands and two of its torches: FE_DON 0 wears the hauberk (worth more than any armour it wears: the don row's time), FE_STOW 0 puts the crowns in its pouch (its loot held), FE_HAND 0 to a fellow beside it with PN_ARMS hands it a spare weapon (one not in hand, got out first: two of its own at least) and with PN_LIGHT a torch (one of two, not lit).  Its mind's own: a bandit with a spare dagger of its own, a mail hauberk lying at its feet and a fellow beside it with no weapon: its look posts FE_DON 0, FE_STOW 0 and FE_PASS PN_ARMS (handed over), and takes the hauberk up (I_TAKE's TW_ARMOUR: better than it wears), wearing it at its next look.  A brace: a bandit on the square inside a shut door, a cask beside it: FE_DRAG 0 drags the cask onto its square, as its test went (a creature's test by its own dice: in this quiet scene its strength failed it at each of -R 0 to 3) (the drag row's test, P_FORCE by its weight, told as heard, E_DEN DE_DRAGS): the door braced",
+      name: 'dq0denerrands', outfit: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's denizens using their things by the character's rules (the user's, 2026-11-23: DECISIONS.md's stage 2's questions, first round: a denizen wears armour it finds that's better, stows its loot, gives a fellow food, a weapon or a light it needs, and drags furniture to brace a door), at seed 1 (dq0thingact's wary bandits).  The world's choice (I_ROB's thing 0, wthings.c's choose), its intents posted as its mind would: a bandit made the owner of a mail hauberk (hung at its belt, not worn), the character's crowns and dagger in its hands and two of its torches: I_DON 0 wears the hauberk (worth more than any armour it wears: the don row's time), I_STOW 0 puts the crowns in its pouch (its loot held), I_HAND 0 to a fellow beside it with PN_ARMS hands it a spare weapon (one not in hand, got out first: two of its own at least) and with PN_LIGHT a torch (one of two, not lit).  Its mind's own: a bandit with a spare dagger of its own, a mail hauberk lying at its feet and a fellow beside it with no weapon: its look posts I_DON 0, I_STOW 0 and I_PASS PN_ARMS (handed over), and takes the hauberk up (I_TAKE's TW_ARMOUR: better than it wears), wearing it at its next look.  A brace: a bandit on the square inside a shut door, a cask beside it: I_DRAG 0 drags the cask onto its square, as its test went (a creature's test by its own dice: in this quiet scene its strength failed it at each of -R 0 to 3) (the drag row's test, P_FORCE by its weight, told as heard, E_DEN DE_DRAGS): the door braced",
       init: 't_rc', cycles: 6000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'mkdir /ram/h', 'mkdir /ram/i', 'echo hour 128 >> /ram/s.sc',
         "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", 'cp /ram/g/theme.txt /ram/h/theme.txt', 'cp /ram/g/theme.txt /ram/i/theme.txt',
@@ -4419,7 +4419,7 @@ module.exports = {
           // (Its own hauberk-worth armour none: worn armour of its outfit taken off, the hauberk the better)
           hands(L, K, did, (i, b, o) => { if (i !== S.items.hauberk && b[o + L.iKind] === K.KI_MAIL_HAUBERK) b[o + L.iFlags] &= ~4; });
         };
-        const post = (what, f) => (h, L, K) => { if (S.a[1] === undefined || !S.items.hauberk) return; S.ready.push([what, rd(h, L, S.a[1])]); dq0Intent(h, L, K.I_ROB, S.a[1], f(K)); };
+        const post = (what, f) => (h, L, K) => { if (S.a[1] === undefined || !S.items.hauberk) return; S.ready.push([what, rd(h, L, S.a[1])]); (o => dq0Intent(h, L, o.kind, S.a[1], o))(f(K)); };
         const mark = (h, L) => { if (S.a[1] !== undefined) S.ready.push(['end', rd(h, L, S.a[1])]); };
         // (Game 2: A's mind about: a dagger of its own spare, the hauberk lying at its feet, B unarmed; its look now, and again later)
         const kit2 = (h, L, K, at, named, sc) => {
@@ -4462,13 +4462,13 @@ module.exports = {
           S.a[3] = k;
           store(L, (i, b, o) => { if (b[o + L.iKind] === K.KI_CASK && b[o + L.iWhere] === K.IW_SQUARE) { w16(b, o + L.iX, S.brace.c[0]); w16(b, o + L.iY, S.brace.c[1]); S.items.chest = i; return false; } });
           h[L.denSeq] = h[L.denSeq] + 1 & 255;
-          dq0Intent(h, L, K.I_ROB, k, { a: K.FE_DRAG, t: 0, w2: 1 });
+          dq0Intent(h, L, K.I_DRAG, k, { t: 0, w2: 1 });
         };
         dq0Scene(m, [{ g: 1, line: 'wait', n: 1, call: here(1) }, { g: 1, line: 'wait', n: 2, call: two(1, 'AT_INDIFFERENT', true) }, { g: 1, line: 'wait', n: 2, call: kit1 },
-          { g: 1, line: 'wait', n: 2, call: post('don', K => ({ a: K.FE_DON, t: 0 })) },
-          { g: 1, line: 'wait', n: 3, call: post('stow', K => ({ a: K.FE_STOW, t: 0 })) },
-          { g: 1, line: 'wait', n: 4, call: post('arms', K => ({ a: K.FE_HAND, t: 0, w1: S.b[1] + 1, w2: K.PN_ARMS })) },
-          { g: 1, line: 'wait', n: 5, call: post('light', K => ({ a: K.FE_HAND, t: 0, w1: S.b[1] + 1, w2: K.PN_LIGHT })) },
+          { g: 1, line: 'wait', n: 2, call: post('don', K => ({ kind: K.I_DON, t: 0 })) },
+          { g: 1, line: 'wait', n: 3, call: post('stow', K => ({ kind: K.I_STOW, t: 0 })) },
+          { g: 1, line: 'wait', n: 4, call: post('arms', K => ({ kind: K.I_HAND, t: 0, w1: S.b[1] + 1, w2: K.PN_ARMS })) },
+          { g: 1, line: 'wait', n: 5, call: post('light', K => ({ kind: K.I_HAND, t: 0, w1: S.b[1] + 1, w2: K.PN_LIGHT })) },
           { g: 1, line: 'wait', n: 6, call: mark },
           { g: 2, line: 'wait', n: 1, call: here(2) }, { g: 2, line: 'wait 1 minute', n: 1, call: two(2, 'AT_FRIENDLY', false) }, { g: 2, line: 'wait 1 minute', n: 1, call: kit2 },
           { g: 2, line: 'wait 1 minute', n: 5, call: again },
@@ -4485,25 +4485,25 @@ module.exports = {
           const r = Object.fromEntries(S.ready.map(([w, v], i) => [w, i + 1 < S.ready.length ? S.ready[i + 1][1] - v : 0])), [ad, bd] = S.did[1];
           notes.push('game 1 times ' + JSON.stringify(r));
           const hb = it(1, S.items.hauberk), cr = it(1, S.items.crowns);
-          if (!hb || hb.where !== 'IW_DEN' || hb.did !== ad || !(hb.flags & DQ0_I.WORN)) f.push('FE_DON 0: the hauberk not worn: ' + JSON.stringify(hb));
-          if (r.don < A.don.t) f.push('FE_DON 0: not the don row\'s time (' + A.don.t + '): ' + r.don);
+          if (!hb || hb.where !== 'IW_DEN' || hb.did !== ad || !(hb.flags & DQ0_I.WORN)) f.push('I_DON 0: the hauberk not worn: ' + JSON.stringify(hb));
+          if (r.don < A.don.t) f.push('I_DON 0: not the don row\'s time (' + A.don.t + '): ' + r.don);
           const pouch = cr && cr.where === 'IW_ITEM' && last(1).at.items.find(i => i.n === cr.x);
-          if (!pouch || pouch.name !== 'pouch' || root(1, cr).did !== ad) f.push('FE_STOW 0: the crowns not put in its pouch: ' + JSON.stringify([cr, pouch]));
-          if (r.stow < A.put.t) f.push('FE_STOW 0: not the put row\'s time (' + A.put.t + '): ' + r.stow);
+          if (!pouch || pouch.name !== 'pouch' || root(1, cr).did !== ad) f.push('I_STOW 0: the crowns not put in its pouch: ' + JSON.stringify([cr, pouch]));
+          if (r.stow < A.put.t) f.push('I_STOW 0: not the put row\'s time (' + A.put.t + '): ' + r.stow);
           const bh = last(1).at.items.filter(i => i.where === 'IW_DEN' && i.did === bd && (i.flags & DQ0_I.HELD));
-          if (!bh.some(i => ['knife', 'dagger', 'shortsword', 'spear', 'club', 'hatchet', 'falchion', 'sword', 'shortbow'].includes(i.name))) f.push('FE_HAND 0 PN_ARMS: no weapon handed the fellow: ' + JSON.stringify(bh.map(i => i.name)));
-          if (!bh.some(i => i.name === 'torch')) f.push('FE_HAND 0 PN_LIGHT: no torch handed the fellow: ' + JSON.stringify(bh.map(i => i.name)));
+          if (!bh.some(i => ['knife', 'dagger', 'shortsword', 'spear', 'club', 'hatchet', 'falchion', 'sword', 'shortbow'].includes(i.name))) f.push('I_HAND 0 PN_ARMS: no weapon handed the fellow: ' + JSON.stringify(bh.map(i => i.name)));
+          if (!bh.some(i => i.name === 'torch')) f.push('I_HAND 0 PN_LIGHT: no torch handed the fellow: ' + JSON.stringify(bh.map(i => i.name)));
           const at = [S.items.torch0, S.items.torch1].map(n => it(1, n)).filter(Boolean);
           if (at.filter(i => i.did === ad).length !== 1) f.push('PN_LIGHT: one of its two torches not kept: ' + JSON.stringify(at.map(i => [i.where, i.did])));
-          if (r.arms < A.give.t + A.takeout.t) f.push('FE_HAND 0: not got out and given (' + (A.give.t + A.takeout.t) + '): ' + r.arms);
+          if (r.arms < A.give.t + A.takeout.t) f.push('I_HAND 0: not got out and given (' + (A.give.t + A.takeout.t) + '): ' + r.arms);
         }
         // (Game 2: its mind's own)
         if (S.a[2] === undefined || !S.items.dagger2 || !S.items.hauberk2) f.push('game 2: the scene not set: ' + JSON.stringify([S.a[2], S.items]));
         else {
-          const g2 = T.filter(t => t.game === 1), mi = g2.flatMap(t => t.intents).filter(e => e.ring === 'den' && e.kind === 'I_ROB' && e.who === S.a[2] + 1);
-          const er = e => mi.filter(i => i.raw.a === e);
-          if (!er(K.FE_DON).some(i => !i.raw.t) || !er(K.FE_STOW).some(i => !i.raw.t)) f.push('game 2: its look not its FE_DON 0 and FE_STOW 0: ' + JSON.stringify(mi.map(i => [i.raw.a, i.raw.t])));
-          if (!er(K.FE_PASS).some(i => i.raw.t === K.PN_ARMS && i.raw.b === S.b[2] + 1)) f.push('game 2: its fellow\'s want of a weapon not seen: ' + JSON.stringify(mi.map(i => [i.raw.a, i.raw.b, i.raw.t])));
+          const g2 = T.filter(t => t.game === 1), mi = g2.flatMap(t => t.intents).filter(e => e.ring === 'den' && e.who === S.a[2] + 1);
+          const er = e => mi.filter(i => K[i.kind] === e);
+          if (!er(K.I_DON).some(i => !i.raw.t) || !er(K.I_STOW).some(i => !i.raw.t)) f.push('game 2: its look not its I_DON 0 and I_STOW 0: ' + JSON.stringify(mi.map(i => [i.kind, i.raw.t])));
+          if (!er(K.I_PASS).some(i => i.raw.t === K.PN_ARMS && i.raw.b === S.b[2] + 1)) f.push('game 2: its fellow\'s want of a weapon not seen: ' + JSON.stringify(mi.map(i => [i.kind, i.raw.b, i.raw.t])));
           const [ad, bd] = S.did[2], hb = it(2, S.items.hauberk2), bh = last(2).at.items.filter(i => i.where === 'IW_DEN' && i.did === bd && (i.flags & DQ0_I.HELD));
           if (!bh.length) f.push('game 2: no weapon handed its fellow');
           if (!hb || root(2, hb).did !== ad) f.push('game 2: the hauberk lying not taken up (better than it wears): ' + JSON.stringify(hb));

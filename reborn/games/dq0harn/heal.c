@@ -19,7 +19,7 @@
 ** hand (a belt, a strip of cloth: the +50 always); the treatments' bonuses by what's to hand (bandages for a dressing,
 ** a knife and bandages for surgery, no needle and thread in the game yet; a compress's water and a splint's stick
 ** taken as found); any tender's (the character's, an actor's: dress.c's, one18b's), a folk creature binding its own
-** bleeding its mind's act (the world's FE_TEND), not a minute's roll here.
+** bleeding its mind's act (the world's I_TEND), not a minute's roll here.
 */
 
 #pragma code-name ("OV6CODE")
@@ -250,7 +250,7 @@ static unsigned char __fastcall__ bleed (harn_char* c, unsigned m)
 /* RS_TIME (r a copy): w1 minutes passed; the character's (b 1) at a (0 at rest, 1 about, 2 at vigorous work: a
 ** venom's interval counted at the full, at half, at a quarter, the bestiary's), each actor in w2's bits bleeding; the
 ** clock's watches passed since the last.  The reply: w1 the actors dead of it (a bleeding bound an act now, every
-** tender's: RS_TREAT, the world's FE_TEND, one18b's), result 1 the character dead, 2 news of it (its words: RS_DESCRIBE b 4), 4 hurt anew (a venom's
+** tender's: RS_TREAT, the world's I_TEND, one18b's), result 1 the character dead, 2 news of it (its words: RS_DESCRIBE b 4), 4 hurt anew (a venom's
 ** ache: a hard stop), w2 the tenths it's senseless (0) */
 static void __fastcall__ body_time (struct req* r)
 {
