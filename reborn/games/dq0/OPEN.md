@@ -324,7 +324,9 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   loops), a turns-pace race fixed (a blaze told before the burns it brings), every changed sentence traced to its rule.
   **Left before the merge**: the head's sweeps over the base's at 37 and 91 bytes (dq0pcfelled's played "wait 1 minute"
   722,074 at 37 bytes: a den's blow round held in the line's window, one18c's stage-3 class; dq0fightcmd's "wait" 90%): the
-  report's 18.6 (a den's blow told begun before the referee works it; its strike without part blow_go copied back).
+  report's 18.6 (a den's blow told begun before the referee works it; its strike without part blow_go copied back). And
+  dq0stopwords' turns-pace game parts by the layout as dq0stopsweep's does (a stop typed mid-task on the task's words lands as
+  the code's speed has it): to be listed with dq0stopsweep, or its stop typed at a prompt (a question for the tests' owner).
   **Next: step 11, retire the leftovers.**
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
