@@ -2623,3 +2623,10 @@ After OPEN.md was triaged against WORLD-MODEL.md (docs2), the user answered its 
   they eat what they carry, then go out for food (forage, buy or rob, by their nature)." Not built yet.
 - **Whom a mind tends** (one18b's question, 14): "Folk bind a fellow's bleeding as their own when beside it and not
   fighting; an ally binds the character's; beasts tend none." Not built yet.
+
+## Rot and prey: the user's answers (2026-12-04)
+
+- **Rot** (one19's question, built/2026-12-03-one19.md 9): "Meat rots in three days (longer where it's cooler or
+  deeper); rotten meat sickens whoever eats it. A beast eats it all the same; folk won't." Not built yet.
+- **A beast's prey** (one19's question, 9): "Each beast kind lists what it preys on, by size: no bigger than itself, and
+  folk only where its nature says so (a wolf pack yes, a rat no)." Not built yet.

@@ -41,7 +41,7 @@ The numbers in brackets are lines of DECISIONS.md, where the user's own words ar
 - **B6. The helpless** are the senseless, the asleep, the held and the bound. They can be robbed, or struck without defence, and they wake by B3 (2514, 2532).
 - **B7. One clock for fatigue.** Every body tires and is burdened by the same clock.
 - **B8. A body's own means stand in for hands and tools.** An act row's hands and tool are a body's means; where a kind has its own means for the act (a burrower's claws for digging), they stand in for them (2572).
-- **B9. Hunger and thirst.** "The ruleset keeps every body's hunger and thirst, as it keeps its fatigue; the minds read it" (2620). A beast eats from prey: "A beast eats as folk do, a meal eight hours of its hunger, from prey: a kill of its prey's size is so many meals (a rat a meal, a deer a week's), eaten where it lies, the rest left to rot" (2617). (2026-12-03, not built yet.)
+- **B9. Hunger and thirst.** "The ruleset keeps every body's hunger and thirst, as it keeps its fatigue; the minds read it" (2620). A beast eats from prey: "A beast eats as folk do, a meal eight hours of its hunger, from prey: a kill of its prey's size is so many meals (a rat a meal, a deer a week's), eaten where it lies, the rest left to rot" (2617). (2026-12-03, not built yet.) Its prey by its kind: "Each beast kind lists what it preys on, by size: no bigger than itself, and folk only where its nature says so (a wolf pack yes, a rat no)" (2631). Rot: "Meat rots in three days (longer where it's cooler or deeper); rotten meat sickens whoever eats it. A beast eats it all the same; folk won't" (2629; 2026-12-04, not built yet).
 
 ## 2. Things
 
