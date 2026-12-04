@@ -105,7 +105,7 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   dq0torchwords, 96% as built: the look had run in a gap between two lines); a things answer is told by one function,
   the handler's and s_kept_end's; a denizen frees a hand for its light (B5); an actor's gear is never read half made
   (hub.h's AG_KNOWN). The looks after a hide's end (dq0darksearch, dq0it) are right: the view changed, and one1's head
-  had cut them to "only what's new" by a stale reach 4. Open from it, the engineer's: a denizen's fire-maker isn't held
+  had cut them to "only what's new" by a stale reach 4. Open from it, the engineer's: (done by one11: a denizen's fire-maker held as it lights, B5) a denizen's fire-maker isn't held
   as it lights (the character's tinderbox takes a hand); dq0gearknown holds AG_KNOWN's contract, not the race itself.
   **Not won back (one3's handover, 11.9):** dq0letwhich "2, menacing" 98% at 91 bytes (its sweep: 2 lags of 8; 91% as
   built at one lag): a denizen's intent in the quiet after a question puts the world's things parts out of its swap area,
@@ -330,7 +330,21 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   character's own blow begun and then held by the referee (0xFF: in shock) leaves its first words standing till the next
   blow's, which end them with "." (lock2's F1, the base's; never met by the suite): the same mark for its blow, the
   engineer's.
-  **Next: step 11, retire the leftovers.**
+  **Step 11, retire the leftovers: stage (a) done** (one20, built/2026-12-04-one20.md, sections 1-3). I_ROB's errands
+  (its a, FE_*, twenty) each an intent kind of its own, the character's and every actor's the same code (I_FETCH, I_GIVE,
+  I_RECEIVE, I_DROP, I_PASS, I_THROW, I_EMPTY, I_PLACE, I_STOW, I_PUT, I_DON, I_DOFF, I_DRAG, I_HAND, I_STASH, I_HOLD,
+  I_EAT, I_DRINK, I_TEND; I_ROB a robbery alone); the FE enum gone; a kind past 31 kept off the long shift's mod-32 count
+  (IS_MOVE). The I_DEN head kept (a mind's state set with its deed, in the world's order: the report's 1.2). Left, the
+  rest of step 11, each a whole family (the report's section 5, checked against the code at one20a): (b) the world-
+  changing IO_* codes to intents (some thirty: the UI's things answers and the reach's kept request move with them);
+  (c) the E_DEN act codes into one telling numbering (one-path.md 3.5: the door, dig and build outcomes told for every
+  actor by one event, the minds' and the UI's hearing with them; the sounds stay E_DEN); (d) the pc_* names (some
+  1,300 uses: the body's, the place first, a hub layout and save change); (e) digging's parity (dig and roof, folk and
+  ally: the harness's measure, not the code: with each spell run its time the ally's cells match, the folk's mind acts in
+  the gap; the beast's four a pick against claws, data), an actor's dig and build still I_KIT's KT_DIG and KT_BUILD
+  (part kit_run's, D17's), and the reach items (a dive's minute, hmove.c; a prayer's hour, hself.c: main.c's reach 3
+  and 4, their last users).
+  **Next: step 11's stages (b) to (e).**
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
   both) and den_free (part den_free: a hand freed by kind, what's in that hand put home, else slung; a lit light and a
@@ -382,6 +396,12 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   dig's and roof's narrowed to the harness's t (roof's test gone too: one15's). Left: the one begin-spend-end function
   (the slots' begin, in_place against dtask, behind one call); a parity cell for a body's own means (the four beast
   entries: a pick set against claws); dq0pardig's dig and roof t (an actor's later spells ended at once by the test).
+  one20 (step 11, its report's 5.4): the t entries read again: with each spell run its time (the den lines waits of
+  11 minutes, no forced end) the ally's dig and roof cells match the character's (18,120 tenths: the first spell's 6,120
+  with its tool got out, then 6,000 each), but the folk's mind, free between spells, notices the character and posts,
+  each spell begun again (its tool got out again: 18,360): the cell wants its actor's mind kept quiet between spells, or
+  each spell's planned end summed. An actor's dig and build are still I_KIT's KT_DIG and KT_BUILD (part kit_run's way),
+  the character's I_DIG and the things' IO_BUILD: one code (dig_spell, wbuild.c) by two records.
 - **RT1. The real paces' first letters bounded by design** (the user's, 2026-11-27; built/2026-11-26-one1.md 13.6),
   before the rewrite's step 3: keys wake the UI (base/'s console), background work in slices a key breaks off, the
   answer's parts their own swap area, news told in a real quiet. Stages 1, 2 and 4 are built (rt1, rt2,
