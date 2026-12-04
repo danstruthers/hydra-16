@@ -2851,7 +2851,7 @@ module.exports = {
           ram[ad('aloot') + m.taker] = 0;
         };
         dq0Scene(m, [
-          { g: 1, line: 'wait 1 minute', n: 1, call: set(1) },
+          { g: 1, line: 'wait 10 minutes', n: 1, call: set(1) },
           { g: 2, line: 'wait 1 minute', n: 1, call: set(2) },
           { g: 2, line: 'wait 1 minute', n: 2, call: second },
           { g: 3, line: 'wait 1 minute', n: 1, call: set(3) },
@@ -3050,10 +3050,11 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0hungry', near: ['denizens'], what: "Dingus Quest Zero's denizens' hunger (2026-10-31, the brief's every actor's body: HOUSE.md's the denizens' bodies, for review): seed 3's giant rats round the way down (dq0 -T, dq0denizens' scene: wary vermin, hunters by smell), fed lately as the game begins, none hostile through a minute's search; then each rat made very hungry as the second search is typed (its want the ruleset's, a scene's: some 36 hours), and a very hungry hunter that senses the character hunts it: hostile (its attitude in the hub), coming at it",
-      init: 't_rc', cycles: 900e6,
-      machine: { input: dq0Typed(dq0Game({ lines: ['dq0 -p t -s 3 -c /ram/c.hm -T', 'search', 'search', 'quit', 'echo $status'] })) },
-      start(m) {   // (The rats made very hungry as the second search is typed: their want the referee's, a scene's)
+      name: 'dq0hungry', near: ['denizens'], what: "Dingus Quest Zero's denizens' hunger (2026-10-31, the brief's every actor's body: HOUSE.md's the denizens' bodies, for review), and a beast's prey by its kind (the user's, 2026-12-04: \"Each beast kind lists what it preys on, by size: no bigger than itself, and folk only where its nature says so (a wolf pack yes, a rat no)\": kinds.txt's prey, one19b's): seed 3's giant rats round the way down (dq0 -T, dq0denizens' scene: wary vermin, hunters by smell), fed lately as the game begins, none hostile through a minute's search; then each rat made very hungry as the second search is typed (its want the ruleset's, a scene's: some 36 hours): folk not its prey (a rat's 1-2, no folk), none hunts the character, none hostile; and a hand-written theme's cave bear in their place, the rats' leader (its home theirs, by the way down; its prey 2-5 and folk: the character a man's size, folk), fed lately, not hostile through a search, made very hungry as a wait is typed: it hunts the character (hostile, its attitude in the hub)",
+      init: 't_rc', cycles: 1800e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['dq0 -p t -s 3 -c /ram/c.hm -T', 'search', 'search', 'quit', 'mkdir /ram/b',
+        "echo 'faction | Pack | rat | 0-0 | 3 | bear | 0 | w | -' > /ram/b/theme.txt", 'dq0 -p t -s 3 -c /ram/c.hm -T -d /ram/b', 'search', 'wait', 'quit', 'echo $status'] })) },
+      start(m) {   // (The beasts made very hungry as the first game's second search is typed, the second's wait: their want the referee's, a scene's)
         const a = m.acia, read = a.read;
         let typed = '', n = 0;
         m.hungered = [];
@@ -3061,14 +3062,14 @@ module.exports = {
           if (r === 0 && a.rdrf) {
             const c = a.rx;
             if (c === 13) {
-              if (typed === 'search' && ++n === 2 && m.dq0 && m.dq0.bank(0)) dq0SceneNow(m, (h, L, K, at, named, sc) => {   // (A scene: the referee's, its want, one19's)
+              if ((typed === 'search' && ++n === 2 || typed === 'wait') && m.dq0 && m.dq0.bank(0)) dq0SceneNow(m, (h, L, K, at, named, sc) => {   // (A scene: the referee's, its want, one19's)
                 for (let k = 0; k < L.nactors; k++) {
                   const o = L.actor + k * L.actorSize;
                   let s = '';
                   for (let i = 0; h[o + L.aName + i] && i < 12; i++) s += String.fromCharCode(h[o + L.aName + i]);
-                  if (s === 'giant rat') { sc.want(k, { h: 2185, t: 0 }); m.hungered.push(k); }
+                  if (s === 'giant rat' || s === 'cave bear') { sc.want(k, { h: 2185, t: 0 }); m.hungered.push(s); }
                 }
-              }, null, 'the rats made hungry', true);
+              }, null, 'the beasts made hungry', true);
               typed = '';
             } else if (c >= 32 && c < 127) typed += String.fromCharCode(c);
           }
@@ -3077,12 +3078,268 @@ module.exports = {
       },
       expect: ['% echo $status'],
       check(m) {
-        const T = dq0Turns(m), f = [], s1 = T.of('search'), s2 = T.of('search', s1.k + 1);
-        const rats = s => s && s.actors ? s.actors.filter(x => x.name === 'giant rat') : [];
-        if (!rats(s1.after).length) return ['no giant rats about the way down: ' + JSON.stringify(s1.after && s1.after.actors)];
-        if (rats(s1.after).some(x => x.attitude === 'AT_HOSTILE')) f.push('a rat hostile before it hungered: ' + JSON.stringify(rats(s1.after)));
-        if (!m.hungered.length) f.push('no rat made hungry');
-        if (!rats(s2.after).some(x => x.attitude === 'AT_HOSTILE')) f.push('no very hungry rat hunting the character (hostile): ' + JSON.stringify(rats(s2.after)));
+        const T = dq0Turns(m), f = [], s1 = T.of('search'), s2 = T.of('search', s1.k + 1), s3 = T.of('search', s2.k + 1), s4 = T.of('wait', s3.k + 1);
+        const of = (s, name) => s && s.actors ? s.actors.filter(x => x.name === name) : [];
+        if (!of(s1.after, 'giant rat').length) return ['no giant rats about the way down: ' + JSON.stringify(s1.after && s1.after.actors)];
+        if (of(s1.after, 'giant rat').some(x => x.attitude === 'AT_HOSTILE')) f.push('a rat hostile before it hungered: ' + JSON.stringify(of(s1.after, 'giant rat')));
+        if (!m.hungered.includes('giant rat')) f.push('no rat made hungry');
+        if (of(s2.after, 'giant rat').some(x => x.attitude === 'AT_HOSTILE')) f.push('a very hungry rat hunting the character, folk not its prey (hostile): ' + JSON.stringify(of(s2.after, 'giant rat')));
+        if (!of(s3.after, 'cave bear').length) return [...f, 'no cave bear about the way down: ' + JSON.stringify(s3.after && s3.after.actors)];
+        if (of(s3.after, 'cave bear').some(x => x.attitude === 'AT_HOSTILE')) f.push('the bear hostile before it hungered: ' + JSON.stringify(of(s3.after, 'cave bear')));
+        if (!m.hungered.includes('cave bear')) f.push('no bear made hungry');
+        if (!of(s4.after, 'cave bear').some(x => x.attitude === 'AT_HOSTILE')) f.push('no very hungry bear hunting the character, folk its prey (hostile): ' + JSON.stringify(of(s4.after, 'cave bear')));
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0prey', near: ['denizens', 'fight'], what: "Dingus Quest Zero's beast's prey and a carcass's rot (one19b, 2026-12-04: WORLD-MODEL.md's B9, the user's: \"A beast eats as folk do, a meal eight hours of its hunger, from prey: a kill of its prey's size is so many meals (a rat a meal, a deer a week's), eaten where it lies, the rest left to rot\"; \"Each beast kind lists what it preys on, by size\"; \"Meat rots in three days (longer where it's cooler or deeper); rotten meat sickens whoever eats it. A beast eats it all the same; folk won't.\"): a hand-written theme's small orcs by the way down (seed 3) with a cave bear their leader (kinds.txt's prey 2-5 and folk), the day's hours off (every one about); the bear set beside the character, friendly to it, twelve hours hungry (the ruleset's want, a scene's), a small orc beside it of another faction (the hub's, a scene's: not its fellow), senseless.  It hunts it (its prey by its kind's list: a small orc's size 3, folk) and kills it (its blow, the referee's: one senseless finished; a hunter finishes its prey, killer or not); the small orc's body lies where it fell, a kill of its size three meals (the house's, tunable: items.h's carcass, its meals its fuel); the bear eats a meal of it where it lies (its take, the world's: E_BEAT WB_EATS), the rest left: two.  Then the bear made hungry again, the body's death put 39 of the clock's high-word units back (some three days less a little: fresh on the top stratum, ROT_U 40): a meal, no toxin in it (the world's poisoned bits, the referee's); hungry again, the death put 41 back: rotten, a meal all the same (\"A beast eats it all the same\"), sickened (spoiled food's toxin, AK_FOOD by the existing exposure, the referee's to judge, B4: its first rolls rigged to fail, the bodies' time's, so the toxin stays in it as it's told).  Last, a small orc of the bear's faction hungry (twenty hours, past a sitting missed) set beside the rotten body, the bear fed: folk won't eat it (its meat left as it was)",
+      init: 't_rc', cycles: 4500e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['echo hour 128 >> /ram/s.sc', 'mkdir /ram/p', "echo 'faction | Pack | arak | 0-0 | 4 | bear | 0 | w | -' > /ram/p/theme.txt",
+        'dq0 -p t -s 3 -c /ram/c.hm -T -d /ram/p', 'wait', ...Array(3).fill('wait 30 minutes'), 'wait 20 minutes', ...Array(3).fill('wait 40 minutes'),
+        'wait 10 minutes', ...Array(3).fill('wait 41 minutes'), 'wait 11 minutes', ...Array(3).fill('wait 42 minutes'), 'quit', 'echo $status'] })) },
+      start(m) {
+        const nm = (h, L, at, k) => { let n = ''; for (let i = 0; h[at(k) + L.aName + i] && i < 12; i++) n += String.fromCharCode(h[at(k) + L.aName + i]); return n; };
+        const named = (h, L, at, n) => [...Array(L.nactors).keys()].filter(k => h[at(k) + L.aState] && nm(h, L, at, k) === n);
+        const body = (m, L, K, fn) => {            // (The body lying: its record in the item store's copy)
+          const per = Math.floor(0x2000 / L.itemSize);
+          for (let i = 0; i < L.nitems; i++) {
+            const b = m.dq0.bank(L.item0 + Math.floor(i / per)), o = (i % per) * L.itemSize;
+            if (b && b[o + L.iKind] === K.KI_BODY && b[o + L.iWhere] === K.IW_SQUARE) { fn(b, o, i); return i; }
+          }
+          return 0;
+        };
+        const rot = back => (h, L, K, at, named0, sc) => {   // (The body's death put back, its meat three meals again; the bear hungry)
+          const u = (h[L.now + 2] | h[L.now + 3] << 8) - back & 0xFFFF;
+          body(m, L, K, (b, o) => { (m.fuels || (m.fuels = [])).push(b[o + L.iFuel]); b[o + L.iSize] = u & 255; b[o + L.iThick] = u >> 8; b[o + L.iFuel] = 3; b[o + L.iFuel + 1] = 0; });
+          for (const k of named(h, L, at, 'cave bear')) sc.want(k, { h: 720, t: 0 });
+        };
+        const read = when => (h, L) => {           // (The world's poisoned bits as the line's typed: those with a toxin still)
+          const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1'), p = parseInt(/^al ([0-9A-F]+) \._poisoned$/m.exec(lbl)[1], 16);
+          (m.pois || (m.pois = {}))[when] = m.taskRam[h[L.task + 1]][p];
+        };
+        dq0Scene(m, [
+          { g: 1, line: 'wait', n: 1, name: 'cave bear', beside: 2, set: { attitude: 4 }, fuel: { torch: 6000 }, call: (h, L, K, at, n0, sc) => {
+            const b = named(h, L, at, 'cave bear')[0];
+            if (b === undefined) return;
+            m.bear = b;
+            sc.want(b, { h: 720, t: 0 });
+          } },
+          { g: 1, line: 'wait', n: 1, name: 'small orc', beside: 1, senseless: 60000, set: { faction: 2 }, call: (h, L, K, at) => {
+            const o = named(h, L, at, 'small orc')[0];
+            if (o !== undefined) m.prey = { k: o };
+          } },
+          { g: 1, line: 'wait 20 minutes', n: 1, call: rot(39) },
+          { g: 1, line: 'wait 10 minutes', n: 1, rig: [{ kind: 'TIME', faces: [100, 100, 100, 100] }], call: (h, L, K, at, n0, sc) => { read('fresh')(h, L); rot(41)(h, L, K, at, n0, sc); } },
+          { g: 1, line: 'wait 11 minutes', n: 1, rig: [], call: (h, L, K, at, n0, sc) => {   // (A fellow of the bear's, hungry, beside the rotten body; the bear fed)
+            read('rotten')(h, L);
+            for (const k of named(h, L, at, 'cave bear')) sc.want(k, { h: 0, t: 0 });
+            const i = body(m, L, K, (b, o) => { m.left = b[o + L.iFuel]; (m.fuels || (m.fuels = [])).push(m.left); m.at = [b[o + L.iX] | b[o + L.iX + 1] << 8, b[o + L.iY] | b[o + L.iY + 1] << 8]; });
+            const k = named(h, L, at, 'small orc').find(j => j !== (m.prey || {}).k && h[at(j) + L.aFaction] !== 2);
+            if (!i || k === undefined) return;
+            const R = dq0Rec(m), o = R.at(h[at(k) + L.aDen]), x = m.at[0] + 1, y = m.at[1];
+            h[at(k) + L.aX] = R.mem[o + R.X] = x & 255; h[at(k) + L.aX + 1] = R.mem[o + R.X + 1] = x >> 8;
+            h[at(k) + L.aY] = R.mem[o + R.Y] = y & 255; h[at(k) + L.aY + 1] = R.mem[o + R.Y + 1] = y >> 8;
+            h[L.denSeq] = h[L.denSeq] + 1 & 255;
+            sc.want(k, { h: 1200, t: 0 });
+            m.folk = k;
+          } },
+        ]);
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const T = dq0Turns(m), f = [], C = require('../../../sim/lib/dq0meaning.js').constants().names;
+        const items = t => (t.after && t.after.items || []).filter(i => i.name === 'body' && i.where === 'IW_SQUARE');
+        const eats = (t, k) => dq0Ev(t, 'E_BEAT', { beat: 'WB_EATS' }).filter(e => k === undefined || e.whose === k + 1);
+        this.notes = [JSON.stringify({ bear: m.bear, prey: m.prey, pois: m.pois, fuels: m.fuels, folk: m.folk })];
+        if (m.bear === undefined || !m.prey) return ['no cave bear, or no small orc, set: ' + JSON.stringify({ bear: m.bear, prey: m.prey })];
+        const first = T.of('wait 20 minutes');
+        if (first.k < 0 || T.of('wait 42 minutes').k < 0) return ['the game not played to its end: ' + T.map(t => t.line).join(' | ')];
+        const kill = T.slice(T.of('wait').k, first.k).find(t => items(t).length);
+        if (!kill) return ['the small orc not killed, no body lying: ' + JSON.stringify(T.of('wait 20 minutes').at && T.of('wait 20 minutes').at.actors)];
+        const b = items(T[first.k - 1])[0] && Object.assign({}, items(T[first.k - 1])[0], { fuel: (m.fuels || [])[0] }), p0 = (T.of('wait').at && T.of('wait').at.actors || []).find(a => a.k === m.prey.k) || {};
+        if (!b || b.x !== p0.x || b.y !== p0.y) f.push('its body not where it fell: ' + JSON.stringify(b) + ' ' + JSON.stringify(p0));
+        const bearAte = T.slice(T.of('wait').k, first.k).flatMap(t => eats(t, m.bear));
+        if (!bearAte.length) f.push('the bear not eating its kill (WB_EATS): ' + T.slice(T.of('wait').k, first.k).map(dq0Evs).join(' | '));
+        if (!b || b.fuel !== 2) f.push('the kill not three meals, one eaten where it lies, the rest left (two): ' + JSON.stringify(b));
+        if (!m.fuels || m.fuels[1] !== 2 || m.fuels[2] !== 2) f.push('the bear not eating a meal of the body again, fresh and rotten (its three meals two after each): ' + JSON.stringify(m.fuels));
+        // (Sickened: the bodies' time told its exposure (RS_TIME's body[k], AK_FOOD: spoiled food's), the referee's reply a toxin in it (still))
+        const AK_FOOD = 3, sick = (a, b) => T.slice(T.of(a).k, T.of(b).k).flatMap(t => dq0Rep(t, 'slot0', { rs: 'RS_TIME' })).filter(r => r.ask && r.ask.body && (r.ask.body[m.bear] & 7) === AK_FOOD);
+        const sf = sick('wait 20 minutes', 'wait 10 minutes'), sr = sick('wait 10 minutes', 'wait 11 minutes');
+        if (sf.length) f.push('the bear exposed to spoiled food by fresh meat (39 back): ' + JSON.stringify(sf.map(r => r.reply)));
+        if (!sr.length || !sr.some(r => r.reply && (r.reply.still >> m.bear & 1))) f.push('the bear not sickened by rotten meat (41 back): its exposure ' + sr.length + ', ' + JSON.stringify(sr.map(r => r.reply)));
+        const fresh = T.slice(first.k, T.of('wait 10 minutes').k).flatMap(t => eats(t, m.bear)), rotten = T.slice(T.of('wait 10 minutes').k, T.of('wait 11 minutes').k).flatMap(t => eats(t, m.bear));
+        if (!fresh.length || !rotten.length) f.push('the bear not eating again, fresh and rotten: ' + JSON.stringify({ fresh: fresh.length, rotten: rotten.length }));
+        if (m.folk === undefined) f.push('no small orc of the bear\'s set beside the rotten body');
+        else {
+          const last = items(T.filter(t => t.line === 'wait 42 minutes').pop())[0];
+          if (!last || last.fuel !== m.left) f.push('folk eating rotten meat: its meals ' + m.left + ' then ' + JSON.stringify(last));
+        }
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0tendwho', near: ['denizens', 'heal'], what: "Dingus Quest Zero's whom a mind tends (one19's, built by one19b, 2026-12-04: WORLD-MODEL.md's Ac4, the user's of 2026-12-03: \"Folk bind a fellow's bleeding as their own when beside it and not fighting; an ally binds the character's; beasts tend none\"), each bind the one rule (waid.c's tend: I_ROB FE_TEND, the referee's plan and roll, rigged to pass), the day's hours off (every one about): a hand-written theme's small orcs by the way down (seed 3), one set beside the character senseless and bleeding (a serious wound a bleeder, the referee's scene, and the world's bleeds), a fellow of its beside it (friendly to the character: a shy kind keeps its distance from it else): the fellow binds it (its I_ROB FE_TEND, the patient the bleeder), the bleeding stopped; the character with a bleeder of its own (its file's) and a small orc its ally beside it: the ally binds the character's (FE_TEND at the character), its bleeding stopped; and the stand-in's giant rats (beasts), one bleeding, a fellow beside it: none tends it, its bleeding on",
+      init: 't_rc', cycles: 3000e6,
+      machine: { input: (() => {
+        const game = (c, d) => ['dq0 -p t -s 3 -c /ram/' + c + '.hm -T' + (d ? ' -d /ram/' + d : ''), 'wait', ...Array(3).fill('wait 2 minutes'), 'quit'];
+        return dq0Typed(dq0Game({ lines: ['cp /ram/c.hm /ram/d.hm', 'echo inj 6 2 2 2 0 1 >> /ram/d.hm', 'echo hour 128 >> /ram/s.sc',
+          ...['p', 'q'].flatMap(d => ['mkdir /ram/' + d, "echo 'faction | Pack | arak | 0-0 | 4 | - | 0 | w | -' > /ram/" + d + '/theme.txt']),
+          ...game('c', 'p'), ...game('d', 'q'), ...game('c'), 'echo $status'] }));
+      })() },
+      start(m) {
+        const nm = (h, L, at, k) => { let n = ''; for (let i = 0; h[at(k) + L.aName + i] && i < 12; i++) n += String.fromCharCode(h[at(k) + L.aName + i]); return n; };
+        const named = (h, L, at, n) => [...Array(L.nactors).keys()].filter(k => h[at(k) + L.aState] && nm(h, L, at, k) === n);
+        const put = (h, L, at, k, d) => {          // (Actor k beside the character, heading d: the hub's and its record's)
+          const R = dq0Rec(m), o = R.at(h[at(k) + L.aDen]), x = (h[L.pcX] | h[L.pcX + 1] << 8) + [0, 1, 1, 1, 0, -1, -1, -1][d], y = (h[L.pcY] | h[L.pcY + 1] << 8) + [-1, -1, 0, 1, 1, 1, 0, -1][d];
+          h[at(k) + L.aX] = R.mem[o + R.X] = x & 255; h[at(k) + L.aX + 1] = R.mem[o + R.X + 1] = x >> 8;
+          h[at(k) + L.aY] = R.mem[o + R.Y] = y & 255; h[at(k) + L.aY + 1] = R.mem[o + R.Y + 1] = y >> 8;
+          h[at(k) + L.aSn] = R.mem[o + R.SN] = h[L.pcSn];
+          h[L.denSeq] = h[L.denSeq] + 1 & 255;
+        };
+        const wl = n => parseInt(new RegExp('^al ([0-9A-F]+) \\._' + n + '$', 'm').exec(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1'))[1], 16);
+        const bleeder = (g, kind, down) => (h, L, K, at, n0, sc) => {   // (One bleeding beside the character, a fellow beside it)
+          const [a, b] = named(h, L, at, kind);
+          if (a === undefined || b === undefined) return;
+          put(h, L, at, a, 2);
+          put(h, L, at, b, 1);
+          const R = dq0Rec(m), ob = R.at(h[at(b) + L.aDen]);   // (The fellow friendly to the character: a shy kind keeps no distance from it)
+          h[at(b) + L.aAttitude] = R.mem[ob + R.ATTITUDE] = K.AT_FRIENDLY;
+          if (down) {
+            const now = h[L.now] | h[L.now + 1] << 8 | h[L.now + 2] << 16 | h[L.now + 3] << 24, till = (now + 60000) >>> 0;
+            sc.out(a, till);
+            for (let i = 0; i < 4; i++) h[at(a) + L.aReady + i] = till >>> (8 * i) & 255;
+            h[at(a) + L.aDoing] = K.DO_DOWN; h[at(a) + L.aPos] = K.POS_PRONE;
+          }
+          sc.bleed(a, 0);
+          m.taskRam[h[L.task + 1]][wl('bleeds')] |= 1 << a;
+          (m.who || (m.who = {}))[g] = { a, b };
+        };
+        const ally = (h, L, K, at) => {
+          const [a] = named(h, L, at, 'small orc');
+          if (a === undefined) return;
+          put(h, L, at, a, 2);
+          const R = dq0Rec(m), o = R.at(h[at(a) + L.aDen]);
+          h[at(a) + L.aAttitude] = R.mem[o + R.ATTITUDE] = K.AT_ALLIED;
+          (m.who || (m.who = {}))[2] = { a, pc: (h[L.pcsum + L.sCond] | h[L.pcsum + L.sCond + 1] << 8) & K.C_BLEEDING };
+        };
+        const read = g => (h, L, K) => { (m.end || (m.end = {}))[g] = { bleeds: m.taskRam[h[L.task + 1]][wl('bleeds')], pc: (h[L.pcsum + L.sCond] | h[L.pcsum + L.sCond + 1] << 8) & K.C_BLEEDING }; };
+        const TREAT = [{ kind: 'TREAT', a: 1, grade: 'pass' }];
+        dq0Scene(m, [
+          { g: 1, line: 'wait', n: 1, rig: TREAT, call: bleeder(1, 'small orc', true) }, { g: 1, line: 'wait 2 minutes', n: 3, call: read(1) },
+          { g: 2, line: 'wait', n: 1, rig: TREAT, call: ally }, { g: 2, line: 'wait 2 minutes', n: 3, call: read(2) },
+          { g: 3, line: 'wait', n: 1, rig: TREAT, call: bleeder(3, 'giant rat', false) }, { g: 3, line: 'wait 2 minutes', n: 3, call: read(3) }]);
+      },
+      expect: ['% echo $status'],
+      check(m) {
+        const T = dq0Turns(m), f = [], C = require('../../../sim/lib/dq0meaning.js').constants().names, W = m.who || {}, E = m.end || {};
+        const tends = g => T.filter(t => t.game === g).flatMap(t => t.intents).filter(i => i.kind === 'I_ROB' && i.raw && i.raw.a === C.FE_TEND);
+        this.notes = [JSON.stringify({ who: W, end: E, tends: [0, 1, 2].map(g => tends(g).map(i => [i.who, i.raw.b])) })];
+        if (!W[1] || !W[2] || !W[3]) return ['a scene not set: ' + JSON.stringify(W)];
+        // (A fellow's: the fellow binds the senseless bleeder, its bleeding stopped)
+        if (!tends(0).some(i => i.who === W[1].b + 1 && i.raw.b === W[1].a + 1)) f.push('the fellow beside the senseless bleeder not binding it (I_ROB FE_TEND): ' + JSON.stringify(tends(0).map(i => [i.who, i.raw.b])));
+        if (tends(0).some(i => i.who === W[1].a + 1)) f.push('the senseless bleeder binding');
+        if (!E[1] || (E[1].bleeds >> W[1].a & 1)) f.push('the small orc bleeding still, a fellow beside it: ' + JSON.stringify(E[1]));
+        // (An ally's: it binds the character's bleeding)
+        if (!W[2].pc) f.push('the character not bleeding as the ally was set beside it');
+        if (!tends(1).some(i => i.who === W[2].a + 1 && i.raw.b === 0)) f.push('the ally not binding the character\'s bleeding (I_ROB FE_TEND at the character): ' + JSON.stringify(tends(1).map(i => [i.who, i.raw.b])));
+        if (!E[2] || E[2].pc) f.push('the character bleeding still, its ally beside it: ' + JSON.stringify(E[2]));
+        // (Beasts tend none)
+        if (tends(2).length) f.push('a beast tending: ' + JSON.stringify(tends(2).map(i => [i.who, i.raw.b])));
+        if (!E[3] || !(E[3].bleeds >> W[3].a & 1)) f.push('the rat\'s bleeding stopped, no tender: ' + JSON.stringify(E[3]));
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0folkmeals', near: ['denizens'], what: "Dingus Quest Zero's hungry folk (one19's, built by one19b, 2026-12-04: WORLD-MODEL.md's Ac4, the user's of 2026-12-03: \"Folk eat three meals a day at their lair's larder, from it; with none there, they eat what they carry, then go out for food (forage, buy or rob, by their nature)\"): a hand-written theme's garrison of men-at-arms (seed 2, dq0daily's: their lair's larder a sack of rations at its home, outfits.txt's).  First, the day's hours off: a soldier at its lair's home, twelve hours hungry, the character's kit's rations its larder (laid at its lair's home: the lair's own not made yet), the character's other rations in its hand, its meal (I_ROB FE_EAT, posted as its mind posts it at a sitting): a ration begun from its larder (its rations one fewer), the one in hand untouched; the larder's rations put out of its reach, a meal again (its meals left of the ration begun none): the one it carries.  Then the day's hours (begun at dusk): one at its day's doings (on watch, at leisure, at work) made twenty hours hungry (past a sitting missed, the minds' W_OUT), nothing on it: it leaves them, out for food (about); and the garrison watched for a day, an hour at a time, every one twelve hours hungry as it begins, the character's rations (nine) its larder: each soldier that's an actor all day eats three meals in it (the world's, its want fed: one a sitting, as it wakes, halfway through its day or its second watch, and its supper), a watch-keeper's as other folk's",
+      init: 't_rc', cycles: 6000e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['echo hour 128 >> /ram/s.sc', 'echo sky 0 > /ram/t.sc', ...['g', 'h', 'i'].flatMap(d => ['mkdir /ram/' + d, "echo 'faction | Guard | manarms | 0-0 | 12 | captain | 0 | u | -' > /ram/" + d + '/theme.txt']),
+        'dq0 -p t -s 2 -c /ram/c.hm -T -d /ram/g -k rations', ...Array(3).fill('wait 10 minutes'), 'quit',
+        'dq0 -p t -s 2 -c /ram/c.hm -T -d /ram/h -S /ram/t.sc', ...Array(4).fill('wait 20 minutes'), 'wait 10 minutes', 'wait 10 minutes', 'quit',
+        'dq0 -p t -s 2 -c /ram/c.hm -T -d /ram/i -S /ram/t.sc', 'wait 1 minute', ...Array(25).fill('wait 1 hour'), 'quit', 'echo $status'] })) },
+      start(m) {
+        const H = require('../../../games/dq0/hubgen.js').load(), HX = H.off('actor', 'hx'), HY = H.off('actor', 'hy'), DMEAL = H.off('uirec', 'dmeal');
+        const u16 = (b, o) => b[o] | b[o + 1] << 8, w16 = (b, o, v) => { b[o] = v & 255; b[o + 1] = v >> 8 & 255; };
+        const nm = (h, L, at, k) => { let n = ''; for (let i = 0; h[at(k) + L.aName + i] && i < 12; i++) n += String.fromCharCode(h[at(k) + L.aName + i]); return n; };
+        const soldiers = (h, L, at) => [...Array(L.nactors).keys()].filter(k => h[at(k) + L.aState] === 1 && nm(h, L, at, k) === 'soldier');
+        const items = (L, fn) => { const per = Math.floor(0x2000 / L.itemSize); for (let i = 1; i < L.nitems; i++) { const b = m.dq0.bank(L.item0 + Math.floor(i / per)), o = (i % per) * L.itemSize; if (b && b[o + L.iKind]) fn(i, b, o); } };
+        const itemAt = (L, i) => { const per = Math.floor(0x2000 / L.itemSize); return [m.dq0.bank(L.item0 + Math.floor(i / per)), (i % per) * L.itemSize]; };
+        const at0 = (L, k) => L.actor + k * L.actorSize;
+        const root = (L, K, b, o) => { for (let d = 0; b[o + L.iWhere] === K.IW_ITEM && d < 6; d++) [b, o] = itemAt(L, u16(b, o + L.iX)); return [b, o]; };
+        const mine = (L, K) => { const r = []; items(L, (i, b, o) => { const [rb, ro] = root(L, K, b, o); if (b[o + L.iKind] === K.KI_RATIONS && rb[ro + L.iWhere] === K.IW_ACTOR && u16(rb, ro + L.iX) === 0) r.push(i); }); return r; };
+        const lay = (L, K, i, sn, x, y) => { const [b, o] = itemAt(L, i); b[o + L.iWhere] = K.IW_SQUARE; b[o + L.iSn] = sn; w16(b, o + L.iX, x); w16(b, o + L.iY, y); b[o + L.iFlags] &= ~6; };
+        const qty = (L, i) => { const [b, o] = itemAt(L, i); return b[o + L.iKind] ? b[o + L.iQty] : 0; };   // (A lot used up: its record free)
+        const eat = (h, L, K, at, k, sc) => { const ui = m.dq0.bank(K.UI_BANK); if (ui) ui[DMEAL + k] = 0; sc.want(k, { h: 720, t: 0 }); dq0Intent(h, L, K.I_ROB, k, { a: K.FE_EAT, b: 1 }); };
+        dq0Scene(m, [
+          { g: 1, line: 'wait 10 minutes', n: 1, call: (h, L, K, at, n0, sc) => {   // (A soldier at its home, the character's rations in its hand: a meal)
+            const k = soldiers(h, L, at)[0];
+            if (k === undefined) return;
+            const R = dq0Rec(m), o = R.at(h[at(k) + L.aDen]), hx = u16(h, at(k) + HX), hy = u16(h, at(k) + HY), [lr, r] = mine(L, K);   // (The character's
+            if (!lr || !r) { m.meal = { k, lr, r }; return; }   //   kit's rations its larder, at its lair's home; dq0 -k's in its hand)
+            lay(L, K, lr, h[at(k) + L.aSn], hx, hy);
+            w16(h, at(k) + L.aX, hx); w16(h, at(k) + L.aY, hy); w16(R.mem, o + R.X, hx); w16(R.mem, o + R.Y, hy);
+            h[at(k) + L.aDoing] = K.DO_WAIT;
+            const [b, io] = itemAt(L, r), did = u16(h, at(k) + L.aDid);
+            b[io + L.iWhere] = K.IW_DEN; b[io + L.iOwner] = did & 255; b[io + L.iHide] = did >> 8; b[io + L.iFlags] = (b[io + L.iFlags] | 2) & ~4; b[io + L.iSn] = 2;
+            m.meal = { k, lr, r, l0: qty(L, lr), r0: b[io + L.iQty] };
+            h[L.denSeq] = h[L.denSeq] + 1 & 255;
+            eat(h, L, K, at, k, sc);
+          } },
+          { g: 1, line: 'wait 10 minutes', n: 2, call: (h, L, K, at, n0, sc) => {   // (Its larder put out of its reach: a meal again)
+            const M = m.meal;
+            if (!M || !M.lr || !M.r) return;
+            M.l1 = qty(L, M.lr); M.r1 = qty(L, M.r);
+            const [b, o] = itemAt(L, M.lr);
+            w16(b, o + L.iX, u16(b, o + L.iX) + 6);
+            eat(h, L, K, at, M.k, sc);
+          } },
+          { g: 1, line: 'wait 10 minutes', n: 3, call: (h, L) => { const M = m.meal; if (M && M.lr && M.r) { M.l2 = qty(L, M.lr); M.r2 = qty(L, M.r); } } },
+          ...[1, 2, 3, 4].map(n => ({ g: 2, line: 'wait 20 minutes', n, call: (h, L, K, at, n0, sc) => {   // (One at its day's doings (on watch, at
+            if (m.fo && m.fo.k !== undefined) return;                                                //   leisure, at work) twenty hours hungry, nothing on it)
+            const day = [K.DO_GUARD, K.DO_LEISURE, K.DO_WORK], k = soldiers(h, L, at).find(j => day.includes(h[at(j) + L.aDoing]));
+            m.fo = { k, doing: k === undefined ? null : h[at(k) + L.aDoing], n };
+            if (k === undefined) return;
+            const did = u16(h, at(k) + L.aDid);
+            items(L, (i, b, o) => { if (b[o + L.iWhere] === K.IW_DEN && (b[o + L.iOwner] | b[o + L.iHide] << 8) === did) { b[o + L.iWhere] = K.IW_SQUARE; b[o + L.iSn] = 7; } });
+            sc.want(k, { h: 1200, t: 0 });
+          } })),
+          { g: 3, line: 'wait 1 minute', n: 1, call: (h, L, K, at, n0, sc) => {   // (Its larder the character's rations, nine, at the lair's home)
+            const ks = soldiers(h, L, at), [r] = mine(L, K);
+            if (!ks.length || !r) return;
+            lay(L, K, r, h[at(ks[0]) + L.aSn], u16(h, at(ks[0]) + HX), u16(h, at(ks[0]) + HY));
+            const [b, o] = itemAt(L, r);
+            b[o + L.iQty] = 9;
+            m.homes = ks.map(k => [u16(h, at(k) + HX), u16(h, at(k) + HY)]);
+            for (const k of [...Array(L.nactors).keys()].filter(j => h[at(j) + L.aState] === 1)) sc.want(k, { h: 720, t: 0 });
+          } },
+        ]);
+      },
+      expect: ['% echo $status'],
+      check(m) {
+        const T = dq0Turns(m), f = [], C = require('../../../sim/lib/dq0meaning.js').constants().names, M = m.meal || {}, O = m.fo || {};
+        this.notes = [JSON.stringify({ meal: M, out: O })];
+        // (The larder first, then what it carries)
+        if (!M.lr || !M.r) f.push('no soldier with a larder and the character\'s rations: ' + JSON.stringify(M));
+        else {
+          if (M.l1 !== M.l0 - 1 || M.r1 !== M.r0) f.push('its meal not from its larder (a ration begun from the sack, the one in hand untouched): ' + JSON.stringify(M));
+          if (M.l2 !== M.l1 || M.r2 !== M.r1 - 1) f.push('its larder out of reach, its meal not from what it carries: ' + JSON.stringify(M));
+        }
+        // (Out for food: off its day's doings)
+        const g2 = T.filter(t => t.game === 1), last = g2[g2.length - 2], DAY = ['DO_GUARD', 'DO_LEISURE', 'DO_WORK'];
+        if (O.k === undefined) f.push('no soldier at its day\'s doings: ' + JSON.stringify(O));
+        else {
+          const a = last && last.after && last.after.actors.find(x => x.k === O.k);
+          if (!a || DAY.includes(a.doing)) f.push('the hungry one still at its day\'s doings, not out for food: ' + JSON.stringify(a));
+        }
+        // (Three meals a day: each soldier an actor all day, its sittings' meals over the day's 24 hours (the second hour's line on))
+        const g3 = T.filter(t => t.game === 2 && t.line === 'wait 1 hour').slice(1), meals = {};
+        for (const t of g3) for (const r of dq0Rep(t, 'slot0', { rs: 'RS_TIME' })) if (r.other && r.ask && r.ask.meals) meals[r.other - 1] = (meals[r.other - 1] || 0) + r.ask.meals;   // (Its meals eaten: the world's act, the ruleset's want fed)
+        const all = g3.length !== 24 ? [] : [...Array(8).keys()].filter(k => g3.every(t => t.after && t.after.actors.some(a => a.k === k && a.state === 1 && a.name === 'soldier')));
+        this.notes.push(JSON.stringify({ hours: g3.length, all, meals, homes: m.homes }));
+        if (!all.length) f.push('no soldier an actor all day: ' + g3.length + ' hours');
+        else if (all.some(k => meals[k] !== 3)) f.push('not three meals a day: ' + JSON.stringify(all.map(k => [k, meals[k] || 0])));
         return f;
       },
       sdcard: true
@@ -4578,8 +4835,8 @@ module.exports = {
           const per = Math.floor(0x2000 / L.itemSize), b = m.dq0.bank(L.item0 + Math.floor(S.torch / per)), p = (S.torch % per) * L.itemSize;
           if (b[p + L.iFlags] & 1) { b[p + L.iFuel] = 1; b[p + L.iFuel + 1] = 0; S.low = 1; }
         };
-        dq0Scene(m, [{ g: 1, line: 'look', n: 1, call: put }, { g: 1, line: 'wait', n: 1, call: look }, { g: 1, line: 'wait', n: 2, call: look }, { g: 1, line: 'wait 1 minute', n: 1, call: look },
-          { g: 1, line: 'wait 1 minute', n: 2, call: low }, { g: 1, line: 'wait 1 minute', n: 3, call: look },
+        dq0Scene(m, [{ g: 1, line: 'look', n: 1, call: put }, { g: 1, line: 'wait', n: 1, call: look }, { g: 1, line: 'wait', n: 2, call: look }, { g: 1, line: 'wait 10 minutes', n: 1, call: look },
+          { g: 1, line: 'wait 10 minutes', n: 2, call: low }, { g: 1, line: 'wait 10 minutes', n: 3, call: look },
           { g: 1, line: 'light the torch', n: 1, call: look }]);
       },
       expect: ['% echo $status'],

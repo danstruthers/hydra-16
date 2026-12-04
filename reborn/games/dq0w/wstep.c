@@ -29,6 +29,7 @@
 #include "things.h"
 #include "work.h"
 #include "wbody.h"
+#include "tstore.h"
 
 #pragma code-name ("SW_step_CODE")
 #pragma rodata-name ("SW_step_RODATA")
@@ -252,10 +253,16 @@ void __fastcall__ s_knocked (unsigned char who, unsigned t)
 /* Body bd dead (a wound's, a trap's, a fall's, drowned, bled: every cause's), every actor's way, written once (died
 ** (who), one15's: wfight.c's died its copy before): gone from the dungeon, its remains where it lies, its things on
 ** them (part den_limbs's), let go of if it was held, its bleeding over, the world to look about again (its remains
-** seen).  Told by its cause's words before (a blow's, a harm's, the bleeding's; drowned, den_drowned's) */
+** seen).  Told by its cause's words before (a blow's, a harm's, the bleeding's; drowned, den_drowned's).  Its body a
+** carcass (items.h's: its meat's meals by its size, the kinds' traces' numbers', MEALS_OF's; when it died, its rot's): a
+** kill's "so many meals (a rat a meal, a deer a week's), eaten where it lies, the rest left to rot" (B9, one19b's) */
+static const unsigned char meals_of[7] = { 1, 1, 1, 3, 7, 21, 42 };   /* (By its size: none known, tiny and small a meal, smaller
+                                                **   than a man three, a man seven, large (a deer) a week's, very large two
+                                                **   weeks': the house's, tunable) */
 void s_den_died (void)
 {
     unsigned char k = ~(1 << bk);
+    unsigned i, w;
 
     bd.state = 0;
     bleeds &= k;
@@ -268,7 +275,18 @@ void s_den_died (void)
         }
         gany |= gh[k];
     }
-    den_strip (lay_body (bd.remains, bd.sn, bd.x, bd.y));
+    i = lay_body (bd.remains, bd.sn, bd.x, bd.y);
+    if (i && bd.remains == KI_BODY) {
+        hy_bank (ovbank[OVBANKS]);              /* (Its size, the traces' kinds' numbers: 0 none known) */
+        k = THD->magic == TR_MAGIC && bd.kind < TKN->n ? TKN->size[bd.kind] : 0;
+        hub_map (0);
+        w = ((unsigned*) &HUB->now)[1];
+        item_at (i)->fuel = meals_of[k < 7 ? k : 6];
+        item_at (i)->size = w;
+        item_at (i)->thick = w >> 8;
+        hub_map (0);
+    }
+    den_strip (i);
     den_saw = 1;
 }
 

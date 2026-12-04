@@ -167,6 +167,25 @@ static void __fastcall__ fed (unsigned char meals, unsigned char pints, unsigned
     hub_map (0);
 }
 
+/* Thing t a carcass with meat in it (items.h's: KI_BODY, its meals its fuel) lying where the eater stands or beside it,
+** eaten where it lies (B9, the user's of 2026-12-03, one19b's): 1, else 0 */
+static unsigned char __fastcall__ carcass (unsigned t)
+{
+    const struct item* p;
+    unsigned x = bd.x, y = bd.y;
+    unsigned char sn = bd.sn;
+
+    hub_map (0);
+    if (!me) {
+        x = HUB->pc_x;
+        y = HUB->pc_y;
+        sn = HUB->pc_stratum;
+    }
+    p = item_at (t);
+    return p->kind == KI_BODY && p->fuel && p->where == IW_SQUARE && p->sn == sn && (unsigned) (p->x - x + 1) <= 2 &&
+        (unsigned) (p->y - y + 1) <= 2;
+}
+
 /* Told: the character's own, an actor's as it's seen (the limbs' news, E_BEAT: WB_EATS, WB_DRINKS, the vessel's kind) */
 static void __fastcall__ seen (unsigned w)
 {
@@ -207,6 +226,30 @@ unsigned char __fastcall__ s_feed_act (const struct msg* q)
     if (I_ROB_ERRAND (*q) == FE_EAT) {          /* (Its meals, each a third of a ration: one begun used up first, as the
                                                 **   character's always was, its meals left the eater's) */
         act_get (aq, AC_EAT);
+        if ((n = I_ROB_THING (*q)) != 0 && carcass (n)) {
+            hub_map (0);
+            w = ((unsigned*) &HUB->now)[1];     /* (A carcass's meat, eaten where it lies, its wanted meals or what's
+                                                **   left; rotten, its eater sickened: the existing exposure, spoiled
+                                                **   food's, the referee's to judge, B4 ("rotten meat sickens whoever eats
+                                                **   it", the user's, 2026-12-04: whose mind eats it is its own, a beast's
+                                                **   all the same, folk's never: one19b's)) */
+            p = item_at (n)->fuel < want ? item_at (n)->fuel : want;
+            item_at (n)->fuel -= p;
+            w -= BODY_DIED (item_at (n));
+            foul = (w >> 8) || (unsigned char) w >= ROT_OF (item_at (n));
+            hub_map (0);
+            if (foul) {
+                if (me) {
+                    daff[bk] = TB (AK_FOOD, 1, 0);
+                } else {
+                    HUB->pc_aff = AK_FOOD;
+                }
+            }
+            spend (me, (unsigned long) aq.r.time * p);
+            seen (WB_EATS);
+            fed (p, 0, 0);
+            goto done;
+        }
         hub_map (0);
         d = HUB->pc_meals;
         if (me) {

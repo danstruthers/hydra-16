@@ -367,9 +367,14 @@ struct dkx {
                                                 **   2026-10-31: 0 no leisure) */
 };
 enum { KP_BODY, KP_OPEN, KP_HIDDEN, KP_BOX, KP_TO_LEADER, KP_LEADER };
+#define PY_LEAST(p)     ((p) & 7)               /* (A beast's prey, kinds.txt's, a byte a kind after the dkx records: the */
+#define PY_MOST(p)      ((p) >> 3 & 7)          /*   least size, the most, folk among it; 0 none: the user's, 2026-12-04, */
+#define PY_FOLK         0x40                    /*   one19b's) */
+#define PC_FORM         (4 | NA_FOLK << 3)      /* (The character's form as prey: a man's size, folk) */
 enum { DY_ALWAYS, DY_DAY, DY_NIGHT, DY_TWILIGHT, DY_WATCHES };   /* (Its day: never asleep, diurnal, nocturnal,
                                                 **   crepuscular, keeping watches; kinds.txt's -dncw) */
-enum { SC_ABOUT, SC_SLEEP, SC_MEAL, SC_WORK, SC_WATCH, SC_LEISURE };   /* (SC_LEISURE + its pastime, PT_*) */   /* (What it does by its day now, sched's: about its
+enum { SC_ABOUT, SC_SLEEP, SC_MEAL, SC_WORK, SC_WATCH, SC_LEISURE };
+#define SC_ATE          (SC_MEAL | 0x80)        /* (An actor's aact: at its meal, had, s_daily's) */   /* (SC_LEISURE + its pastime, PT_*) */   /* (What it does by its day now, sched's: about its
                                                 **   range, asleep, at a meal, at work, on watch; DO_SLEEP on in order) */
 enum { RK_FILE, RK_CAPTAIN, RK_LORD };          /* (The rank and file; a band's head; a chieftain or a spiritual
                                                 **   leader: part morale's morale) */
@@ -1559,11 +1564,74 @@ unsigned char __fastcall__ s_dart (unsigned char k)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
+/* ---- A beast's prey (the user's, 2026-12-04: "Each beast kind lists what it preys on, by size: no bigger than itself,
+** and folk only where its nature says so (a wolf pack yes, a rat no)"; WORLD-MODEL.md's B9, one19b's): kind kd's prey
+** (kinds.txt's, make.js's byte a kind after the dkx records: PY_*; 0 none), and whether a body of form f (its size, its
+** nature: lore.h's KF_*) is among it (a living one: the dead no meat) */
+#pragma static-locals (push, off)               /* (On the C stack: the main RAM's none) */
+static unsigned char __fastcall__ prey_of (unsigned char kd)
+{
+    unsigned char p;
+
+    hy_bank (kb);
+    p = ((unsigned char*) ((struct dkx*) ((struct faction*) (KINDS + nkinds) + KINDS[0].styles) + nkinds))[kd < nkinds ?
+        kd : 0];
+    hub_map (0);
+    return p;
+}
+
+static unsigned char __fastcall__ preys (unsigned char p, unsigned char f)
+{
+    return p && KF_NATURE (f) < NA_DEAD && (KF_NATURE (f) != NA_FOLK || (p & PY_FOLK)) && KF_SIZE (f) >= PY_LEAST (p) &&
+        KF_SIZE (f) <= PY_MOST (p);
+}
+
+/* Actor k (the copy a), a beast hungry, its prey p (prey_of's): the character its prey, sensed, and it not friendly to it,
+** it hunts it (hostile, as ever: the minds' own fight with the character); else the nearest actor of its prey (by its
+** kind's size and nature) of another faction, standing on its stratum within reach of its senses (six squares, the
+** actors' fights', part foes's), its target, hunted (AM_HUNTS: its kill finished, a killer or not, part foes's; its kill
+** a blow by strike's rules, P2) */
+static void __fastcall__ hunt (unsigned char k, unsigned char p)
+{
+    struct actor* q;
+    unsigned char j, b = 7, t = 0, f;
+
+    if (md.sres[k] && a.attitude > AT_HOSTILE && a.attitude < AT_FRIENDLY && preys (p, PC_FORM)) {
+        a.attitude = AT_HOSTILE;                /* (Hunting: the character its prey) */
+        return;
+    }
+    if (md.target[k]) {
+        return;
+    }
+    for (j = 0; j < NACTORS; ++j) {
+        hub_map (0);
+        q = &HUB->actor[j];
+        if (j == k || q->state != 1 || q->sn != a.sn || q->faction == a.faction || (f = apart (q->x - a.x, q->y - a.y)) >=
+            b) {
+            continue;
+        }
+        f = q->kind;                            /* (Its kind's form: the kinds' bank in the window, the hub's not) */
+        hy_bank (kb);
+        f = KINDS[f < nkinds ? f : 0].form;
+        hub_map (0);
+        if (preys (p, f)) {
+            b = apart (q->x - a.x, q->y - a.y);
+            t = j + 1;
+        }
+    }
+    if (t) {
+        md.target[k] = t;
+        a.mood |= AM_HUNTS;
+    }
+}
+#pragma static-locals (pop)
+
 /* Actor k (the copy a, its kind K's) hungry or thirsty (its want the ruleset's, read: one19's, WANT_GET's): standing in
 ** water, it drinks its fill (its intent, I_ROB FE_DRINK: the world's act, one18's; its want fed by it, the referee's);
 ** folk eat and drink at their lair's larder and water at their meals (a slot in the day: part day_kept's s_daily, the
-** world's act); a beast ranges twice as far for prey; a very hungry hunter (a nose for prey, or a killer) that senses
-** the character hunts it (hostile).  Its wandering's reach back */
+** world's act), and range twice as far past a sitting missed, out for food; a beast hungry ranges twice as far, and hunts
+** its prey (hunt's: the character, or an actor), a kill's meat eaten where it lies (part doors's take_way, the world's).
+** Its wandering's reach back */
 unsigned char __fastcall__ s_hungry (unsigned char k)
 {
     unsigned char r = K.flags & K_LAIR ? 2 : K.range, f = KF_NATURE (K.form) == NA_FOLK, u = NOW_U, wh;
@@ -1575,11 +1643,8 @@ unsigned char __fastcall__ s_hungry (unsigned char k)
     }
     if (wh >= (f ? W_OUT : W_HUNGRY)) {
         r <<= 1;                                /* (Out for food: folk past a sitting missed, a beast for prey) */
-        if (!f) {
-            if (wh >= W_VERY && ((K.flags & K_NOSE) || (K_HELP (K) & H_KILLS)) && md.sres[k] && a.attitude > AT_HOSTILE &&
-                a.attitude < AT_FRIENDLY) {
-                a.attitude = AT_HOSTILE;        /* (Hunting: the character its prey) */
-            }
+        if (!f && a.attitude < AT_ALLIED && (f = prey_of (a.kind)) != 0) {
+            hunt (k, f);                        /* (Its prey hunted, by its kind's list: one19b's) */
         }
     }
     hub_map (0);
@@ -2068,7 +2133,7 @@ unsigned char __fastcall__ s_foes (unsigned char k)
         t = a.foe;
     }
     if (!t || t == k + 1) {
-        a.mood &= ~AM_FOE;
+        a.mood &= ~(AM_FOE | AM_HUNTS);
         return 0xFE;
     }
     hub_map (0);
@@ -2089,9 +2154,11 @@ unsigned char __fastcall__ s_foes (unsigned char k)
         return 0xF9;
     }
     if (!q->name[0] || q->state != 1 || q->sn != a.sn || apart (dx, dy) > 6 ||
-        (q->doing == DO_DOWN && !(K_HELP (K) & H_KILLS))) {
-        md.target[k] = 0;                       /* (Gone, dead, away, or helpless and it no killer: let be) */
-        a.mood &= ~AM_FOE;
+        (q->doing == DO_DOWN && !(K_HELP (K) & H_KILLS) && !(a.mood & AM_HUNTS))) {
+        md.target[k] = 0;                       /* (Gone, dead, away, or helpless and it no killer: let be; its prey
+                                                **   hunted finished all the same, AM_HUNTS: a kill, part bodies's hunt,
+                                                **   one19b's) */
+        a.mood &= ~(AM_FOE | AM_HUNTS);
         return 0xFE;
     }
     md.target[k] = t;
@@ -2750,6 +2817,17 @@ unsigned char __fastcall__ s_door_way (unsigned char k)
 ** character, the character gone, searches there once, a minute's, the character's own search, wsearch.c's; the user's,
 ** 2026-11-17, 2026-11-21).  Not an ally (its errands its own), nor a tunneller
 ** at its digging (dig_t its spell's).  Its step, or 0xFF */
+static unsigned char __fastcall__ meat_eater (unsigned char kd)   /* (Kind kd a beast with prey: part bodies's prey_of, */
+{                                               /*   this part's own: one19b's) */
+    unsigned char p;
+
+    hy_bank (kb);
+    p = ((unsigned char*) ((struct dkx*) ((struct faction*) (KINDS + nkinds) + KINDS[0].styles) + nkinds))[kd < nkinds ?
+        kd : 0];
+    hub_map (0);
+    return p;
+}
+
 unsigned char __fastcall__ s_take_way (unsigned char k)
 {
     unsigned char want = 0, d, idle = k & 0x80;
@@ -2762,6 +2840,24 @@ unsigned char __fastcall__ s_take_way (unsigned char k)
         return 0xFF;
     }
     hub_map (0);
+    if (KF_NATURE (K.form) < NA_FOLK) {         /* (A beast hungry, one with prey: meat lying, a kill's or any carcass's,
+                                                **   eaten where it lies (the world's, its take: the nearest it sees told
+                                                **   it, it goes to it), rotten or not ("A beast eats it all the same",
+                                                **   the user's, 2026-12-04: B9, one19b's); nothing else taken up */
+        w = HUB->dig_t[k];
+        if ((unsigned char) (NOW_U - (WANT_GET (k), wa)) < W_HUNGRY || !meat_eater (a.kind)) {
+            md.aloot[k] = NOW_T + 120;             /* (Not hungry, or no meat-eater: asked again in an hour, as before) */
+            return 0xFF;
+        }
+        md.aloot[k] = NOW_T + 40;                  /* (Meat looked for once in some seventeen minutes; one seen, on to it at
+                                                **   once, below) */
+        want = TW_FOOD;
+        if (w == TW_ATE) {
+            want = 0;
+            goto ask;
+        }
+        goto seen;
+    }
     if (a.attitude == AT_ALLIED || a.body != BD_TWO || KF_NATURE (K.form) != NA_FOLK) {
         md.aloot[k] = NOW_T + 120;                 /* (Not folk, or an ally: none, asked again */
         return 0xFF;                            /*   in an hour: a beast takes nothing up) */
@@ -2844,6 +2940,7 @@ unsigned char __fastcall__ s_take_way (unsigned char k)
     if (!want) {
         return 0xFF;
     }
+seen:
     if (idle && w >> 8 == TW_SEEN >> 8) {       /* (One seen out of its reach, the world's: to it) */
         x = a.x + (w & 15) - 8;
         y = a.y + (w >> 4 & 15) - 8;
@@ -6253,9 +6350,18 @@ unsigned char __fastcall__ s_sched (unsigned char k, unsigned id)
     }
     if (X.day == DY_WATCHES) {                  /* (Its third: id's, on watch the watches of its own, 0-4 and 12-16
                                                 **   o'clock the first's, asleep the next, about the next) */
-        t = (m + 720 - 240 * (id % 3)) % 720;
+        t = (m + 1440 - 240 * (id % 3)) % 1440;
+        p = t >= 720;                           /* (Its day's second turn of its watches) */
+        t %= 720;
+        if (p && t >= 120 && t < 180 && KF_NATURE (K.form) == NA_FOLK) {
+            smins = 180 - t;                    /* (A watch-keeper's third sitting, at its larder: its second watch's
+                                                **   middle hour, so three meals a day as other folk's, as evenly as its
+                                                **   watches allow (its meal as it wakes twice a day, and this, six hours
+                                                **   after the one and before the other): Ac4's Hungry, one19b's) */
+            return SC_MEAL;
+        }
         if (t < 480) {
-            smins = 240 - t % 240;
+            smins = (p && t < 120 ? 120 : 240) - t % 240;   /* (Its watch till that sitting) */
             return t < 240 ? SC_WATCH : SC_SLEEP;
         }
         t -= 480;
@@ -6273,8 +6379,9 @@ unsigned char __fastcall__ s_sched (unsigned char k, unsigned id)
         smins = 60 - t;
         return SC_MEAL;
     }
-    if (p >= 720 && KF_NATURE (K.form) == NA_FOLK && t >= p - (X.past ? 240 : 60) && t < p - (X.past ? 180 : 0)) {
-        smins = p - (X.past ? 180 : 0) - t;     /* (Its supper, its leisure's first hour or its day's last: three meals
+    m = p - (X.past ? 180 : 0);                 /* (Its supper's end: m no longer wanted) */
+    if (p >= 720 && KF_NATURE (K.form) == NA_FOLK && t >= m - 60 && t < m) {
+        smins = m - t;                          /* (Its supper, its leisure's first hour or its day's last: three meals
                                                 **   a day, folk's, at their larder (Ac4's Hungry, the user's, 2026-12-03:
                                                 **   one19's)) */
         return SC_MEAL;
@@ -6706,6 +6813,10 @@ unsigned char __fastcall__ s_daily (unsigned char k)
     if ((s = md.aact[k]) == SC_ABOUT || (s == SC_SLEEP && (int) (md.upto[k] - (unsigned) (now >> 8)) > 0)) {
         return 0xFF;                            /* (About; or woken a while, up) */
     }
+    if (s == SC_ATE) {
+        s = SC_MEAL;                            /* (At its meal, had: no more of it this sitting) */
+        was = DO_EAT;
+    }
     WANT_GET (k);
     if (s != SC_SLEEP && s != SC_MEAL && (unsigned char) (NOW_U - wa) >= W_OUT) {
         return 0xFF;                            /* (Folk past a sitting missed, none at their larder nor on them: out for
@@ -6770,6 +6881,8 @@ unsigned char __fastcall__ s_daily (unsigned char k)
         }
     } else if (s == SC_MEAL && was != DO_EAT) {
         if ((unsigned char) (NOW_U - wa) >= 2) {
+            md.aact[k] = SC_ATE;                /* (A meal a sitting: none again as its sitting's begun again, its doing
+                                                **   turned and back, one19b's) */
             FILL (k, FE_EAT, 1, 1);             /* (A meal, one of its three a day (Ac4's Hungry, one19's), hungry at all:
                                                 **   the world's act, at its larder first, else what it carries (wfeed.c's
                                                 **   choice), the larder used up as any food is (T3), its want fed by it) */
