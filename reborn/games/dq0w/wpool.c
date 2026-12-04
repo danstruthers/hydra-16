@@ -194,6 +194,22 @@ static unsigned char __fastcall__ pool_step (unsigned char who)
     return 1;
 }
 
+/* A blaze's words (the denizens' ring's, limb_news's) told before the burns it brings (the world's ring's, harm_by's):
+** the world asleep till the UI has read that ring past it (its ui_dq), an eighth of a second at most.  The UI reads the
+** world's ring before the denizens' each pass, so a burn posted before its pass came was told before the blaze that
+** lit it, as the tasks' timing fell (dq0oilpool's turns-pace game at 37 bytes: one19c's; told_wait's way, wfight.c's) */
+static void blaze_told (void)
+{
+    unsigned char d, t = HY_TICK_HZ / 8;
+
+    hub_map (0);
+    d = (unsigned char) HUB->dq_head;
+    while (hub_map (0), (signed char) (HUB->ui_dq - d) < 0 && --t) {
+        hub_ring (T_UI);
+        hub_sleep (1);
+    }
+}
+
 /* The pools' minute (the lights' minute, burn_job's): those gone made free; each set alight by a naked flame lying in
 ** it; every body standing in one alight burnt (told, burnt, once they're put back), every actor's (step 7's, one15's: a
 ** winged one over it untouched, B2) */
@@ -226,6 +242,9 @@ static void pool_time (void)
     pout ();
     if (seen) {
         limb_news (WB_BLAZE, 0);
+        if (burnt) {
+            blaze_told ();                      /* (Its words before the burns', the story's order) */
+        }
     }
     if (burnt & 1) {
         harm_by (0, HC_FIRE, 0, 2, 0);
