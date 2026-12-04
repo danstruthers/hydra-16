@@ -322,11 +322,14 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   (uirec.tplan, not saved: a tend ended as the plan's gone). one19c (the report's section 18): the sweeps' two lines of
   its brief won back (a climb's first words at the turns pace too, a fight begun's strike reckoned in main, the chooser's
   loops), a turns-pace race fixed (a blaze told before the burns it brings), every changed sentence traced to its rule.
-  **Left before the merge**: the head's sweeps over the base's at 37 and 91 bytes (dq0pcfelled's played "wait 1 minute"
-  722,074 at 37 bytes: a den's blow round held in the line's window, one18c's stage-3 class; dq0fightcmd's "wait" 90%): the
-  report's 18.6 (a den's blow told begun before the referee works it; its strike without part blow_go copied back). And
-  dq0stopwords' turns-pace game parts by the layout as dq0stopsweep's does (a stop typed mid-task on the task's words lands as
-  the code's speed has it): to be listed with dq0stopsweep, or its stop typed at a prompt (a question for the tests' owner).
+  one19d (the report's section 19): the class one18c and one19c left closed at its root: a creature's blow at the
+  character told begun as the referee works it (dq0harn marks it sure to strike, O_BEGUN, and works the rest after; the
+  UI says "The giant rat" then, its E_FIGHT the rest: blows.c's fight_begin, the character's own blow's way), so a line
+  held behind that round no longer waits on the referee's whole round; dq0stopwords' turns-pace race fixed (turn_held reads
+  the time before the news: a key come while the world waited on the CPU between its two looks went unseen). Left: the
+  character's own blow begun and then held by the referee (0xFF: in shock) leaves its first words standing till the next
+  blow's, which end them with "." (lock2's F1, the base's; never met by the suite): the same mark for its blow, the
+  engineer's.
   **Next: step 11, retire the leftovers.**
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
@@ -401,8 +404,11 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   after the UI's words), dice_pass in part names, the traces' store giving way to a command as it looks at the nine
   chunks (dq0answer's "sit" 102% at one lag as built after the first four: the same class). Under 90% at all 24 lags in
   the three layouts (dq0pcfelled's worst 83%, 85%, 86%; dq0answer's and dq0fightcmd's 8-lag sweeps 87% and 80% at most).
-  Left in this class: the felling blow's own tail's part copies (part limbs's harm_fx and drop_held, serve's) where they
-  land in a line's window, stage 3's smallest piece (that tail worked where the blow is, its parts their own swap area). rt2's open questions (its 11.11) are the
+  **This class closed** (dq0pcfelled's: a creature's round at the character in a line's window): the felling blow's
+  tail after the UI's words (one18c's told_wait at its words, built/2026-12-03-one18.md 15), and the round itself told
+  begun as the referee works it (one19d, built/2026-12-03-one19.md 19: the referee's O_BEGUN mark, the UI's "The giant
+  rat" at it): the per-line delay scans and the sweeps under 90% (dq0pcfelled's played "wait 1 minute" 722,074 at
+  ee75f489, 37 bytes, past D17; at most 533,482, 74%, in one19d's delay scan of it at the head). rt2's open questions (its 11.11) are the
   engineer's. fix5 (built/2026-11-27-fix5.md) fixed dq0stopwords' turns-pace race and dq0trade's lost name. Open from
   it: the world's turn loop copies part lockstep back after every denizen's turn (1.65M of a 66M-cycle rest, for the
   rewrite). dq0askheld's "Your is burning low." was its scene's poke, its light's kind 0: fixed by one7.
