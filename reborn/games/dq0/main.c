@@ -1086,12 +1086,16 @@ void o_fore_sync (void)
                                                 **   worked at once, not after the line's parse and on the CPU left over:
                                                 **   158,000 and 108,000 cycles of dq0fightcmd's 954,366, lock2's F1,
                                                 **   2026-11-25) */
-    if (t && c && busy && !begun && r[0] == REQ_POSTED && r[1] == RS_ATTACK && !r[4] && (hub_mem (0, q, (const void*) &HUB->ui_eq, 2),
+    if (t && c && !begun && r[0] == REQ_POSTED && r[1] == RS_ATTACK && (r[4] ? !r[5] && !out_told &&
+        (hub_mem (0, &f, (const void*) &HUB->slot[SLOT_WORLD].result, 1), f == O_BEGUN) : busy) && (hub_mem (0, q, (const void*) &HUB->ui_eq, 2),
         hub_mem (0, r, (const void*) &HUB->eq_head, 1), hub_mem (0, r + 1, (const void*) &HUB->dq_head, 1), q[0] == r[0] && q[1] == r[1])) {
         o_fore_set (FS_UI | FS_SENS | FS_CMD);      /* (The referee out of the foreground meanwhile: the
                                                 **   words out first, not a slice each by turns with its blow's work) */
         fight_begin ();                         /* (The round a line's held behind: its blow's first words now, not
-                                                **   after the referee's answer, at the real paces: blows.c's, lock2's F1) */
+                                                **   after the referee's answer, at the real paces: blows.c's, lock2's F1.
+                                                **   A creature's blow at the character too, once the referee has it sure
+                                                **   to strike (O_BEGUN, its rest still to work out: one19d), the line's
+                                                **   first letter not held behind the referee's whole round) */
     }
     f = t ? FS_UI | FS_SENS | (c ? FS_CMD : 0) | (k ? FS_REF : 0) : c ? FS_UI | FS_PARSE : 0;
                                                 /* (The turns pace: the command parser with the UI, the world not: a

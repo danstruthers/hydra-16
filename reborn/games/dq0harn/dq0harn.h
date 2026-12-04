@@ -340,6 +340,8 @@ struct side {
 extern struct side A, D;
 extern struct req* R;
 extern unsigned char nfx, prones;
+extern unsigned char fbegun;                     /* (fight.c's: a creature's blow at the character begun, sure to strike,
+                                                **   its rest to come: rf_answer's mark, O_BEGUN, then fight again) */
 extern char line[2][72];
 void __fastcall__ effect (unsigned char target, unsigned char kind, unsigned cond, unsigned char band,
     unsigned char loc, unsigned char aspect);   /* (fight.c's, through its stub) An effect of the reply's */

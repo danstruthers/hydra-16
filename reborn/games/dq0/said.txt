@@ -713,7 +713,7 @@ FIGHT.advantage         "{@blow}{obj?; you see an opening|; {dfolk?it slips|they
                         ".{@after}"
 FIGHT.any               "{@blow}.{@after}"
 FIGHT.hurt              "{au?{@A} is hurt by the {instr}: {w6}.{@after}|}"
-FIGHT.begun             "{first?{@A}|Quicker, {@a}} strike at {@d}"
+FIGHT.begun             "{first?{@A}|Quicker, {@a}}{actor? strike at {@d}|}"
 FIGHT.drowned           "{au?{@A} drowns.|}"
 FIGHT.poisoned          "{au?{@A} collapses, dead of the poison.|}"
 FIGHT.starved           "{au?{@A} collapses, dead of hunger and thirst.|}"
