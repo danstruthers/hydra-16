@@ -493,10 +493,9 @@ static unsigned char defence (void)
 ** them (fbegun): the main RAM's rf_answer marks the request begun (O_BEGUN, the UI's to tell its first words before
 ** the rest is worked out, blows.c's fight_begin) and calls again; the rest's the same work, the same dice */
 unsigned char fbegun;                           /* (dq0harn.h's: a creature's blow at the character begun, its rest to come) */
-#pragma bss-name (push, "OV2RODATA")           /* (The overlay's own: the main RAM's room) */
 static unsigned char z, ks;                     /* (Its aim, the defender's skill; its steps, the outnumbered's: */
-static int mod, dmod;                           /*   attack's, kept for attack_on) */
-#pragma bss-name (pop)
+static int mod, dmod;                           /*   attack's, kept for attack_on: the main RAM's, written as
+                                                **   the game starts, not the overlay's bank, dq0starttime's check) */
 static void attack_on (void);
 static void attack (void)
 {
@@ -838,10 +837,8 @@ static void __fastcall__ left (unsigned char shy, signed char heart, unsigned ch
 }
 
 /* r a copy of the request, in the main RAM (but its text: its words put into it) */
-#pragma bss-name (push, "OV2RODATA")
 static unsigned char shy;                       /* (o_fight's, kept through a blow begun: fbegun's) */
 static signed char heart, hearta;
-#pragma bss-name (pop)
 void __fastcall__ o_fight (struct req* r)
 {
     unsigned char sb, mi;
