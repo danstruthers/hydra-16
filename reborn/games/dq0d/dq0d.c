@@ -1621,7 +1621,6 @@ static void __fastcall__ hunt (unsigned char k, unsigned char p)
     }
     if (t) {
         md.target[k] = t;
-        a.mood |= AM_HUNTS;
     }
 }
 #pragma static-locals (pop)
@@ -1644,7 +1643,9 @@ unsigned char __fastcall__ s_hungry (unsigned char k)
     if (wh >= (f ? W_OUT : W_HUNGRY)) {
         r <<= 1;                                /* (Out for food: folk past a sitting missed, a beast for prey) */
         if (!f && a.attitude < AT_ALLIED && (f = prey_of (a.kind)) != 0) {
-            hunt (k, f);                        /* (Its prey hunted, by its kind's list: one19b's) */
+            a.mood |= AM_HUNTS;                 /* (Hunting: its prey by its kind's list, meat where it lies, take_way's;
+                                                **   its kill finished, s_foes's: one19b's) */
+            hunt (k, f);
         }
     }
     hub_map (0);
@@ -2133,7 +2134,7 @@ unsigned char __fastcall__ s_foes (unsigned char k)
         t = a.foe;
     }
     if (!t || t == k + 1) {
-        a.mood &= ~(AM_FOE | AM_HUNTS);
+        a.mood &= ~AM_FOE;
         return 0xFE;
     }
     hub_map (0);
@@ -2155,10 +2156,10 @@ unsigned char __fastcall__ s_foes (unsigned char k)
     }
     if (!q->name[0] || q->state != 1 || q->sn != a.sn || apart (dx, dy) > 6 ||
         (q->doing == DO_DOWN && !(K_HELP (K) & H_KILLS) && !(a.mood & AM_HUNTS))) {
-        md.target[k] = 0;                       /* (Gone, dead, away, or helpless and it no killer: let be; its prey
-                                                **   hunted finished all the same, AM_HUNTS: a kill, part bodies's hunt,
-                                                **   one19b's) */
-        a.mood &= ~(AM_FOE | AM_HUNTS);
+        md.target[k] = 0;                       /* (Gone, dead, away, or helpless and it no killer: let be; a hungry
+                                                **   beast hunting finishes it all the same, AM_HUNTS: a kill, part
+                                                **   bodies's, one19b's) */
+        a.mood &= ~AM_FOE;
         return 0xFE;
     }
     md.target[k] = t;
@@ -2817,17 +2818,6 @@ unsigned char __fastcall__ s_door_way (unsigned char k)
 ** character, the character gone, searches there once, a minute's, the character's own search, wsearch.c's; the user's,
 ** 2026-11-17, 2026-11-21).  Not an ally (its errands its own), nor a tunneller
 ** at its digging (dig_t its spell's).  Its step, or 0xFF */
-static unsigned char __fastcall__ meat_eater (unsigned char kd)   /* (Kind kd a beast with prey: part bodies's prey_of, */
-{                                               /*   this part's own: one19b's) */
-    unsigned char p;
-
-    hy_bank (kb);
-    p = ((unsigned char*) ((struct dkx*) ((struct faction*) (KINDS + nkinds) + KINDS[0].styles) + nkinds))[kd < nkinds ?
-        kd : 0];
-    hub_map (0);
-    return p;
-}
-
 unsigned char __fastcall__ s_take_way (unsigned char k)
 {
     unsigned char want = 0, d, idle = k & 0x80;
@@ -2840,23 +2830,21 @@ unsigned char __fastcall__ s_take_way (unsigned char k)
         return 0xFF;
     }
     hub_map (0);
-    if (KF_NATURE (K.form) < NA_FOLK) {         /* (A beast hungry, one with prey: meat lying, a kill's or any carcass's,
-                                                **   eaten where it lies (the world's, its take: the nearest it sees told
-                                                **   it, it goes to it), rotten or not ("A beast eats it all the same",
-                                                **   the user's, 2026-12-04: B9, one19b's); nothing else taken up */
-        w = HUB->dig_t[k];
-        if ((unsigned char) (NOW_U - (WANT_GET (k), wa)) < W_HUNGRY || !meat_eater (a.kind)) {
-            md.aloot[k] = NOW_T + 120;             /* (Not hungry, or no meat-eater: asked again in an hour, as before) */
-            return 0xFF;
+    if (a.mood & AM_HUNTS) {                    /* (A beast hungry, one with prey, s_hungry's: meat lying, a kill's or any
+                                                **   carcass's, eaten where it lies (the world's take: the nearest it sees
+                                                **   told it, it goes to it), rotten or not ("A beast eats it all the
+                                                **   same", the user's, 2026-12-04: B9, one19b's); nothing else taken up */
+        WANT_GET (k);
+        if ((unsigned char) (NOW_U - wa) >= W_HUNGRY) {
+            md.aloot[k] = NOW_T + 40;              /* (Looked for once in some seventeen minutes; one seen, on to it) */
+            want = TW_FOOD;
+            if ((w = HUB->dig_t[k]) == TW_ATE) {
+                want = 0;
+                goto ask;
+            }
+            goto seen;
         }
-        md.aloot[k] = NOW_T + 40;                  /* (Meat looked for once in some seventeen minutes; one seen, on to it at
-                                                **   once, below) */
-        want = TW_FOOD;
-        if (w == TW_ATE) {
-            want = 0;
-            goto ask;
-        }
-        goto seen;
+        a.mood &= ~AM_HUNTS;                    /* (Fed: its hunt over) */
     }
     if (a.attitude == AT_ALLIED || a.body != BD_TWO || KF_NATURE (K.form) != NA_FOLK) {
         md.aloot[k] = NOW_T + 120;                 /* (Not folk, or an ally: none, asked again */

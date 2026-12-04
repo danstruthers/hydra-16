@@ -2851,7 +2851,7 @@ module.exports = {
           ram[ad('aloot') + m.taker] = 0;
         };
         dq0Scene(m, [
-          { g: 1, line: 'wait 10 minutes', n: 1, call: set(1) },
+          { g: 1, line: 'wait 1 minute', n: 1, call: set(1) },
           { g: 2, line: 'wait 1 minute', n: 1, call: set(2) },
           { g: 2, line: 'wait 1 minute', n: 2, call: second },
           { g: 3, line: 'wait 1 minute', n: 1, call: set(3) },
@@ -4835,8 +4835,8 @@ module.exports = {
           const per = Math.floor(0x2000 / L.itemSize), b = m.dq0.bank(L.item0 + Math.floor(S.torch / per)), p = (S.torch % per) * L.itemSize;
           if (b[p + L.iFlags] & 1) { b[p + L.iFuel] = 1; b[p + L.iFuel + 1] = 0; S.low = 1; }
         };
-        dq0Scene(m, [{ g: 1, line: 'look', n: 1, call: put }, { g: 1, line: 'wait', n: 1, call: look }, { g: 1, line: 'wait', n: 2, call: look }, { g: 1, line: 'wait 10 minutes', n: 1, call: look },
-          { g: 1, line: 'wait 10 minutes', n: 2, call: low }, { g: 1, line: 'wait 10 minutes', n: 3, call: look },
+        dq0Scene(m, [{ g: 1, line: 'look', n: 1, call: put }, { g: 1, line: 'wait', n: 1, call: look }, { g: 1, line: 'wait', n: 2, call: look }, { g: 1, line: 'wait 1 minute', n: 1, call: look },
+          { g: 1, line: 'wait 1 minute', n: 2, call: low }, { g: 1, line: 'wait 1 minute', n: 3, call: look },
           { g: 1, line: 'light the torch', n: 1, call: look }]);
       },
       expect: ['% echo $status'],

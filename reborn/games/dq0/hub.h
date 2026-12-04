@@ -1418,8 +1418,8 @@ enum { GF_OFFER, GF_FAR, GF_DOWN, GF_NOHEED, GF_NOUSE, GF_SPURNS };   /* (The ch
 #define AM_FOE          0x40                    /*   fighting another actor, not the character: its target an
                                                 **   actor's (the minds' md.target, one16's), the look's "fighting." */
 #define AM_STALKS       0x20                    /*   a hunter by smell: it stalks what it comes at (at a walk: wbody.c's) */
-#define AM_HUNTS        0x80                    /*   a beast hunting its prey, its target (the minds' hunt: its kill finished,
-                                                **   a killer or not; one19b's, B9) */
+#define AM_HUNTS        0x80                    /*   a beast hungry, hunting (its prey its target, its kill finished,
+                                                **   a killer or not; meat where it lies eaten: the minds', one19b's, B9) */
 enum { BD_TWO, BD_FOUR, BD_SERPENT, BD_MANY, BD_WINGS, BD_NONE, NBODIES };
 enum { AT_HOSTILE, AT_UNFRIENDLY, AT_WARY, AT_INDIFFERENT, AT_FRIENDLY, AT_ALLIED };   /* An attitude, the worst
                                                 **   first (DENIZENS.md): attacks on sight; threatens, keeps off;
