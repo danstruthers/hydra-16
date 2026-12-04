@@ -7743,6 +7743,12 @@ static unsigned char turn_held (void)
 {
     static unsigned char ge, gd, gk, gb;
     static unsigned gt;
+    unsigned t = hy_ticks ();                   /* (The time first, then the news: a key come as the task was put by
+                                                **   between the two looks seen, not missed, the time after it the
+                                                **   quiet's own.  The news looked at first, the time read after it, a
+                                                **   stop's first key come while the world waited on the CPU between them
+                                                **   (126,000 cycles) went unseen and the time read after it ran the quiet
+                                                **   out: dq0stopwords' sharpening a slice on at no filler, one19d's) */
 
     hub_map (0);
     if (ge != (unsigned char) HUB->eq_head || gd != (unsigned char) HUB->dq_head || gk != HUB->ui_keys || (gk & 1) ||
@@ -7756,12 +7762,12 @@ static unsigned char turn_held (void)
         gb = tbeg;
         gd = HUB->dq_head;
         gk = HUB->ui_keys;
-        gt = hy_ticks ();                       /* (Its own tick, 0 its unset: not | 1, an even tick's a tick ahead,
+        gt = t;                                 /* (Its own tick, 0 its unset: not | 1, an even tick's a tick ahead,
                                                 **   hy_ticks () - gt 65,535 in the same tick, the quiet let by at once,
                                                 **   the slice moved on before a stop typed at its words was seen, by
                                                 **   the tick's phase: dq0stopwords' sharpening at one lag, fix5's) */
         gt += !gt;
-    } else if (!gt || (unsigned) (hy_ticks () - gt) >= TURN_QUIET) {
+    } else if (!gt || (unsigned) (t - gt) >= TURN_QUIET) {
         gt = 0;
         return 0;
     }
