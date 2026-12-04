@@ -103,8 +103,6 @@ unsigned char depth (void);
 unsigned char __fastcall__ rests (unsigned char k);
 unsigned char __fastcall__ homes (unsigned char k);   /* Part bodies_rare (a robber's takings home, 2026-11-23) */
 unsigned char __fastcall__ fends (unsigned char lim);
-unsigned char __fastcall__ want_fl (unsigned char k);
-signed char __fastcall__ fed (unsigned char k, unsigned char ate);
 void __fastcall__ dismay (unsigned char k);    /* Part morale (morale) */
 void __fastcall__ heart (unsigned char k);
 unsigned char __fastcall__ foes (unsigned char k);   /* Part foes (one16's): its target an actor, at it; 0xFE none */
@@ -157,9 +155,6 @@ struct mind {
     unsigned ahx[NACTORS], ahy[NACTORS];
     unsigned char awater[NACTORS];           /* (Each actor's, its kind's: enlist's; | WA_WINGS, a winged body's) */
     unsigned char akb[NACTORS];              /* (Each actor's faction's bit in a trap's knowers: world.h's TRAP_KB) */
-    unsigned char aate[NACTORS], adrank[NACTORS];   /* (Each actor's want: its record's ate and drank, the truth
-                                                **   while it's an actor, enlist's and write_back's; the dead's never
-                                                **   hungry, as if fed now and then: enlist's) */
     /* ---- What it knows (its senses' last, the character as it last sensed it) */
     unsigned char sgen[NACTORS], sres[NACTORS];  /* (Each actor's senses as they were last: of sense_gen, there) */
     unsigned sax[NACTORS], say[NACTORS];
@@ -301,6 +296,10 @@ static unsigned char fatt0[NFACT], frel[NFACT][NFACT];
 
 /* ---- The records (den.h's): their head kept in the main RAM, the regions' table */
 #define NOW_U           ((unsigned char) ((unsigned*) &now)[1])    /* (The want's clock: their bodies', below) */
+static unsigned char wa, wd;                    /* (An actor's want as the ruleset keeps it (one19's: WORLD-MODEL.md's B9),
+                                                **   read where the world puts it, WANT_GET's: the clock's high word as
+                                                **   its hunger was none, and its thirst) */
+#define WANT_GET(k)     (hub_map (UI_BANK), wa = UIREC->dwant.ate[k], wd = UIREC->dwant.drank[k], hub_map (0))
 static struct gw gmind;                         /* (The minds' give-way, the library's: held's) */
 #define DONE(n)         (hd.done[(n) >> 3] & 1 << ((n) & 7))
 
@@ -890,29 +889,27 @@ static struct actor a;
 ** water's depth on a square the chunk's (the maker's, world.h's: as the world's s_water_at has the character's): it
 ** goes into no water deeper than it wades unless it swims (its steps, its coarse moves, its placing, its roaming: so it
 ** goes round), its step in water the longer (a wade to half its depth half again, deeper twice; a swim twice).  Its
-** want (hunger and thirst, those that eat: not the dead), kept cheaply in its record (ate, drank: the clock's high
-** word, NOW_U, 65536 tenths, near enough 1.8 hours, as it last ate and drank), reckoned as it's wanted, never ticked */
+** want (hunger and thirst, those that eat: not the dead) the ruleset's while it's an actor (one19's: WORLD-MODEL.md's B9,
+** its levels, the fatigue they bring, death of them the referee's), read where the world puts it (the UI bank's dwant:
+** the clock's high word, NOW_U, 65536 tenths, near enough 1.8 hours, as its hunger and its thirst were none), its
+** record's while it's away (ate, drank, the same: its fending's, no body in the world), given the referee as it's enlisted
+** and back as it leaves; when to eat and drink, and how much, its mind's by it (Ac4) */
 #define WA_DEEP         0x0F
 #define WA_SWIMS        0x10
 #define WA_FLIES        0x20
 #define WA_WINGS        0x80                    /* (Not the kind's: a winged body's (hub.h's BD_WINGS), enlist's: over a
                                                 **   floor's traps, the user's, 2026-11-23) */
 #define WALKER(k)       (md.awater[k] | (unsigned) md.akb[k] << 8)   /* (Actor k's ways: wet_ok's w) */
-#define W_HUNGRY        5                       /* (Its want's levels, in NOW_U's units: hungry about 9 hours on, very */
-#define W_VERY          13                      /*   about a day, starving three days, wasting ten; thirsty about 9 */
-#define W_STARVE        40                      /*   hours, very 16, parched a day, dying two; past W_MAX held there: */
-#define W_WASTE         132                     /*   one unseen a long while has fended for itself, the house's) */
-#define T_THIRSTY       5
-#define T_VERY          9
-#define T_PARCHED       13
-#define T_DYING         26
-#define W_MAX           200
+#define W_HUNGRY        5                       /* (Its want as its mind reads it, in NOW_U's units: hungry about 9 hours */
+#define W_VERY          13                      /*   on, very about a day; thirsty about 9 hours; a record's past W_MAX */
+#define T_THIRSTY       5                       /*   held there: one unseen a long while has fended for itself, the */
+#define W_MAX           200                     /*   house's) */
 #define MEAL_U          4                       /* (A meal's measure, in NOW_U's units: eight hours of hunger off, the
                                                 **   character's, WANT_MEAL's; a pint's six of thirst: one18's) */
 #define PINT_U          3
 #define FILL(k, how, w, n)  (I_ROB_ERRAND (im) = (how), I_ROB_THING (im) = 0, I_ROB_PINTS (im) = ((unsigned char) (w) + (n) -                             1) / (n), act (I_ROB, (k)))   /* (Actor k eats or drinks its fill (how FE_EAT, FE_DRINK; w its
                                                 **   want, n its measure): its intent, the world's act (one18's), its
-                                                **   want fed by it, FO_FED; the world's to choose what from) */
+                                                **   want fed by it, the referee's (one19's); the world's to choose what from) */
 
 static unsigned char __fastcall__ deep_at (unsigned char sn, unsigned x, unsigned y)
 {
@@ -1169,8 +1166,10 @@ static void __fastcall__ write_back (unsigned char k)
     D.order = md.aorder[k];
     D.serve = a.serve;                          /* (Its bonds: part morale's) */
     D.contact = a.contact;
-    D.ate = md.aate[k];                            /* (Its want) */
-    D.drank = md.adrank[k];
+    WANT_GET (k);
+    D.ate = wa;                                 /* (Its want, the ruleset's: its record's again, its fending's while it's
+                                                **   away, one19's) */
+    D.drank = wd;
 }
 
 /* Actor k no longer one (far from the character): its record its own again, its body gone from the world's keeping
@@ -1246,8 +1245,16 @@ void __fastcall__ s_enlist (unsigned char i, unsigned char k)
                                                 **   square not in its record, following again) */
     strcpy (rq.text, K.key);
     RS_NEW_ACTOR_RECORD (rq) = i;
-    RS_NEW_ACTOR_WANT (rq) = want_fl (k);                         /* (Its want, and its fatigue levels, part bodies's: the referee's) */
+    RS_NEW_ACTOR_RATE (rq) = D.ate;             /* (Its want, its record's (its fending's while it was away): the ruleset's */
+    RS_NEW_ACTOR_RDRANK (rq) = D.drank;         /*   while it's an actor, its fatigue by it, the dead none; one19's) */
+    RS_NEW_ACTOR_NONE (rq) = KF_NATURE (K.form) >= NA_DEAD;
     ask (RS_NEW_ACTOR, k + 1, 0);
+    hub_map (UI_BANK);
+    UIREC->dwant.ate[k] = RS_NEW_ACTOR_ATE (rq);     /* (The ruleset's want of it, and its meals left of a ration begun:
+                                                **   where the minds and the world read them) */
+    UIREC->dwant.drank[k] = RS_NEW_ACTOR_DRANK (rq);
+    UIREC->dmeal[k] = RS_NEW_ACTOR_MEALS (rq);
+    hub_map (0);
     a.lead = s->lead;                           /* (Its influence and might, the referee's; its bonds its record's: part
                                                 **   6's morale) */
     a.power = s->power;
@@ -1550,27 +1557,22 @@ unsigned char __fastcall__ s_dart (unsigned char k)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* Actor k (the copy a, its kind K's) hungry or thirsty (wh, wd: its record's want now, decide's): standing in water, it
-** drinks its fill (its intent, I_ROB FE_DRINK: the world's act, one18's; its want fed by it, FO_FED); folk eat and drink
-** at their lair's larder and water at their meals (a slot in the day: part day_kept's s_daily, the world's act); a beast
-** unaware of the character finds prey now and then (by its number and the clock, as roam's: no prey a thing yet, its
-** want's own), else ranges twice as far for it; a very hungry hunter (a nose for prey, or a killer) that senses the
-** character hunts it (hostile).  Its record's want kept; its wandering's reach back */
+/* Actor k (the copy a, its kind K's) hungry or thirsty (its want the ruleset's, read: one19's, WANT_GET's): standing in
+** water, it drinks its fill (its intent, I_ROB FE_DRINK: the world's act, one18's; its want fed by it, the referee's);
+** folk eat and drink at their lair's larder and water at their meals (a slot in the day: part day_kept's s_daily, the
+** world's act); a beast ranges twice as far for prey; a very hungry hunter (a nose for prey, or a killer) that senses
+** the character hunts it (hostile).  Its wandering's reach back */
 unsigned char __fastcall__ s_hungry (unsigned char k)
 {
-    unsigned char r = K.flags & K_LAIR ? 2 : K.range, f = KF_NATURE (K.form) == NA_FOLK, u = NOW_U, wh = u - md.aate[k];
+    unsigned char r = K.flags & K_LAIR ? 2 : K.range, f = KF_NATURE (K.form) == NA_FOLK, u = NOW_U, wh;
 
-    if (KF_NATURE (K.form) >= NA_DEAD) {
-        md.aate[k] = md.adrank[k] = u;                /* (The dead want nothing) */
-        return r;
-    }
-    if ((unsigned char) (u - md.adrank[k]) >= T_THIRSTY && deep_at (a.sn, a.x, a.y)) {
-        FILL (k, FE_DRINK, u - md.adrank[k], PINT_U);   /* (Its fill where it stands: the world's act, one18's) */
+    WANT_GET (k);                               /* (Its want the ruleset's, read: one19's; the dead's none) */
+    wh = u - wa;
+    if ((unsigned char) (u - wd) >= T_THIRSTY && deep_at (a.sn, a.x, a.y)) {
+        FILL (k, FE_DRINK, u - wd, PINT_U);   /* (Its fill where it stands: the world's act, one18's) */
     }
     if (wh >= W_HUNGRY) {
-        if (!f && !md.sres[k] && !((unsigned char) (a.den * 5 + u) & 7)) {
-            md.aate[k] = u;
-        } else if (!f) {
+        if (!f) {
             r <<= 1;
             if (wh >= W_VERY && ((K.flags & K_NOSE) || (K_HELP (K) & H_KILLS)) && md.sres[k] && a.attitude > AT_HOSTILE &&
                 a.attitude < AT_FRIENDLY) {
@@ -1578,7 +1580,6 @@ unsigned char __fastcall__ s_hungry (unsigned char k)
             }
         }
     }
-    wh = u - md.aate[k];
     hub_map (0);
     HUB->gwel[k] = (HUB->gwel[k] & ~GW_HUNGER) | (wh >= W_VERY ? GW_VERY : wh >= W_HUNGRY ? GW_HUNGRY : 0);   /* (Its hunger
                                                 **   as it is now, its welcome to a gift's, the world's to read: one17c's) */
@@ -1692,46 +1693,6 @@ unsigned char s_depth (void)
     e = C->elev[cy_][cx_];
     return l > e ? l - e : 0;
 }
-#pragma code-name (pop)
-#pragma rodata-name (pop)
-
-/* Record D (its kind K's) made actor k: its want the actor's (aate, adrank), and its want's fatigue levels back (the
-** referee's, RS_NEW_ACTOR's c: HarnMaster's, the character's rf/want.c's): none hungry or thirsty, then 1, 2 and 4 for
-** each of hunger and thirst; the dead none */
-unsigned char __fastcall__ s_want_fl (unsigned char k)
-{
-    unsigned char h = NOW_U - D.ate, t = NOW_U - D.drank;
-
-    md.aate[k] = D.ate;
-    md.adrank[k] = D.drank;
-    if (KF_NATURE (K.form) >= NA_DEAD) {
-        md.aate[k] = md.adrank[k] = NOW_U;
-        return 0;
-    }
-    return (h >= W_WASTE ? 4 : h >= W_STARVE ? 2 : h >= W_VERY) + (t >= T_DYING ? 4 : t >= T_PARCHED ? 2 : t >= T_VERY);
-}
-
-/* Actor k fed by the world's act (its meal, its drink, a gift of food eaten: FO_FED's, FO_GIFT's): ate its meals | its
-** pints times 16, each by the character's measure (a meal eight hours of hunger off, a pint six of thirst: MEAL_U, PINT_U,
-** one18's), no further than none; 0 none.  The steps more it's welcome by its hunger before (hungry 2, very hungry 4) */
-#pragma code-name (push, "SW_bodies_rare_CODE")
-#pragma rodata-name (push, "SW_bodies_rare_RODATA")
-signed char __fastcall__ s_fed (unsigned char k, unsigned char ate)
-{
-    unsigned char h, n;
-
-    h = NOW_U - md.aate[k];
-    n = MEAL_U * (ate & 15);
-    md.aate[k] = h > n ? md.aate[k] + n : NOW_U;
-    n = PINT_U * (ate >> 4);
-    md.adrank[k] = (unsigned char) (NOW_U - md.adrank[k]) > n ? md.adrank[k] + n : NOW_U;
-    n = NOW_U - md.aate[k];
-    hub_map (0);
-    HUB->gwel[k] = (HUB->gwel[k] & ~GW_HUNGER) | (n >= W_VERY ? GW_VERY : n >= W_HUNGRY ? GW_HUNGRY : 0);   /* (Its
-                                                **   welcome to a gift's, one17c's) */
-    return h >= W_VERY ? 4 : h >= W_HUNGRY ? 2 : 0;
-}
-
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
@@ -2395,7 +2356,8 @@ static unsigned char __fastcall__ decide (unsigned char k)
     }
     md.anear[k] = a.sn == pcs && dist <= 3;
     rng = K.flags & K_LAIR ? 2 : K.range;       /* (Its wandering's reach) */
-    if ((unsigned char) (NOW_U - md.aate[k]) >= W_HUNGRY || (unsigned char) (NOW_U - md.adrank[k]) >= T_THIRSTY) {
+    WANT_GET (k);
+    if ((unsigned char) (NOW_U - wa) >= W_HUNGRY || (unsigned char) (NOW_U - wd) >= T_THIRSTY) {
         rng = hungry (k);                       /* (Its want, those that eat: hungry or thirsty, part bodies's, its eating,
                                                 **   drinking, hunting, ranging further) */
     }
@@ -2805,14 +2767,15 @@ unsigned char __fastcall__ s_take_way (unsigned char k)
     if (!(HUB->agear[k] & AG_ARMED)) {
         want = TW_ARMS;
     }
-    if ((unsigned char) (NOW_U - md.aate[k]) >= W_HUNGRY) {
+    WANT_GET (k);
+    if ((unsigned char) (NOW_U - wa) >= W_HUNGRY) {
         want |= TW_FOOD;
     }
     if (K_HELP (K) & H_ROBS) {
         want |= TW_LOOT;
     }
     w = HUB->dig_t[k];
-    if (w == TW_ATE) {                          /* (It's eaten what it held: fed by the world's act, FO_FED, one18's) */
+    if (w == TW_ATE) {                          /* (It's eaten what it held: fed by the world's act, the referee's) */
         want = 0;
         goto ask;
     }
@@ -2848,7 +2811,8 @@ unsigned char __fastcall__ s_take_way (unsigned char k)
             apart (q->x - a.x, q->y - a.y) > 1) {   /* (Its fellow's things not yet made: none read, AG_KNOWN) */
             continue;
         }
-        y = (unsigned char) (NOW_U - md.aate[d]) >= W_HUNGRY && !(want & TW_FOOD) ? 0 : !HUB->folk[d] || a.doing >= DO_DOWN ? 0xFF :
+        WANT_GET (d);
+        y = (unsigned char) (NOW_U - wa) >= W_HUNGRY && !(want & TW_FOOD) ? 0 : !HUB->folk[d] || a.doing >= DO_DOWN ? 0xFF :
             !(HUB->agear[d] & AG_ARMED) ? PN_ARMS : (K.flags & K_LIGHTS) && !(HUB->alight[d] & (AL_REACH | AL_KIT)) ?
             PN_LIGHT : 0xFF;
         if (y != 0xFF) {
@@ -4365,14 +4329,8 @@ void __fastcall__ s_gift (unsigned char k)
             }
             return;
         }
-        if (fm.x[1] == FO_FED) {
-            fed (k, (unsigned char) fm.w1);     /* (Its meal or drink, the world's act: its want fed, one18's) */
-            return;
-        }
-        g = E_FIGHT_GIFT_GRADE (fm);
-        if (E_FIGHT_GIFT_FOOD (fm) && g != G_BADLY) {
-            fed (k, 1);                         /* (Food taken: it eats it, part bodies_rare's) */
-        }
+        g = E_FIGHT_GIFT_GRADE (fm);            /* (Food taken: eaten, its want fed by the world's act, the ruleset's,
+                                                **   one19's) */
         if (fm.who) {
             return;
         }
@@ -6199,7 +6157,7 @@ static unsigned m0, dday;
 ** E15, 2026-11-19): every field of its mind (struct mind's, MIND_FIELDS: a field left out of it, and the build stops),
 ** so nothing's its last actor's; then s_enlist and enlist_near set what's its record's and its enlisting's.  Its
 ** target the character; its next look for a thing to loot as it first decides.  Before, a list of the arrays made fresh, the rest each set by hand */
-#define MIND_FIELDS(X)  X (akind) X (ahx) X (ahy) X (awater) X (akb) X (aate) X (adrank) X (sgen) X (sres) X (sax) X (say) \
+#define MIND_FIELDS(X)  X (akind) X (ahx) X (ahy) X (awater) X (akb) X (sgen) X (sres) X (sax) X (say) \
                         X (alert) X (lsx) X (lsy) X (fooled) X (seenfoe) X (drawn) X (intr) X (anear) X (sniffed) \
                         X (shat) X (aorder) X (afetch) X (afx) X (afy) X (akeep) X (aloot) X (aroute) X (lstep) \
                         X (steps) X (stalk) X (stq) X (stn) X (fled) X (upto) X (aact) X (atx) X (aty) X (drunk) \
@@ -6768,12 +6726,13 @@ unsigned char __fastcall__ s_daily (unsigned char k)
             }
         }
     } else if (s == SC_MEAL && was != DO_EAT) {
-        if ((unsigned char) (NOW_U - md.aate[k]) >= MEAL_U) {
-            FILL (k, FE_EAT, NOW_U - md.aate[k], MEAL_U);   /* (At its larder: its meals, the world's act (one18's:
+        WANT_GET (k);
+        if ((unsigned char) (NOW_U - wa) >= MEAL_U) {
+            FILL (k, FE_EAT, NOW_U - wa, MEAL_U);   /* (At its larder: its meals, the world's act (one18's:
                                                 **   the larder used up as any food is, T3), its want fed by it) */
         }
-        if ((unsigned char) (NOW_U - md.adrank[k]) >= PINT_U) {
-            FILL (k, FE_DRINK, NOW_U - md.adrank[k], PINT_U);   /* (And its lair's water) */
+        if ((unsigned char) (NOW_U - wd) >= PINT_U) {
+            FILL (k, FE_DRINK, NOW_U - wd, PINT_U);   /* (And its lair's water) */
         }
     } else if (s == SC_SLEEP && !random (4)) {
         d = DE_SNORE;

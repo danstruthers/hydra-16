@@ -311,6 +311,33 @@ static unsigned __fastcall__ lot (unsigned n, unsigned k)
 static const unsigned means[5] = { 4, 16, 48, 192, 960 };   /* (Farthings: a penny, 4d, 12d, 48d, 240d) */
 unsigned char __fastcall__ mix_worth (unsigned i);   /* (Part mints's: a pile's worth, hundredths) */
 void __fastcall__ den_seen (unsigned w, unsigned o);   /* (Part den_acts's) */
+/* Receiver to's meal of the gift's food, by the ruleset (one19's: B9, every eater's want the referee's, wfeed.c's way):
+** RS_TIME, no minutes, a meal of a ration begun, other the eater; the reply the actors' want, put where the minds read
+** it, the eater's meals left where the world reads them (dmeal) */
+static void __fastcall__ gift_fed (unsigned char to)
+{
+    struct req* r;
+    unsigned char e, lv;
+
+    hub_map (0);
+    r = &HUB->slot[SLOT_WORLD];
+    r->kind = RS_TIME;
+    r->actor = 0;
+    r->other = to;
+    r->a = r->b = 0;
+    RS_TIME_MINUTES (*r) = RS_TIME_BLEEDERS (*r) = 0;
+    RS_TIME_DROWNED (*r) = 0;
+    RS_TIME_MEAL (*r) = 1 | 0x80;
+    RS_TIME_DRINK (*r) = 0;
+    WANT_LIVE (r, lv);
+    r = hub_ask (SLOT_WORLD);
+    r->state = REQ_FREE;
+    e = RS_TIME_LEFT (*r);
+    WANT_PUT (r, lv);
+    hub_map (UI_BANK);
+    UIREC->dmeal[(to - 1) & 7] = e;
+}
+
 #define gift_told(how, kind)    (evb = E_TASK_GIFT_B (to, (how)), event (E_TASK, 0, E_TASK_GIFT_W1 (kind)))
 void __fastcall__ s_den_gift (const struct msg* q)
 {
@@ -408,8 +435,7 @@ void __fastcall__ s_den_gift (const struct msg* q)
         } else {
             item_at (n)->kind = 0;
         }
-        hub_map (UI_BANK);
-        UIREC->dmeal[k] += MEAL_RATION - 1;
+        gift_fed (to);                          /* (Its want fed, the ruleset's: one19's) */
     }
     if (item_at (n)->kind) {
         hwho = me;

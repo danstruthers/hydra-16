@@ -177,13 +177,11 @@ E_DEN:foe       a de==DE_BACKS,DE_FIGHTS,DE_AIMS@DE_MOVED; b loud; w1 sx; w2 sy;
                 # (A disengage, an attack begun at another actor (one16b's): seen the seen bit alone, its foe (0 the
                 #   character, else the actor plus 1), a bout begun (DX_BOUT), fleeing (DX_FLEE); a shot's aim, its mark, one17's)
 E_LEFT          w1 end                                  # (EL_WAY, EL_SKY; EL_RULE + a theme's take rule)
-E_FIGHT         a def; b loud; w1 sx; w2 sy; x[0] sn; x[1] out@O_MISS,FO_GONE,FO_BLED,FO_BOUND,FO_HURT,FO_DROWNED,FO_POISONED,FO_CAUGHT,FO_GIFT,FO_FED,FO_BLEEDS; x[2] ff; x[3] words
+E_FIGHT         a def; b loud; w1 sx; w2 sy; x[0] sn; x[1] out@O_MISS,FO_GONE,FO_BLED,FO_BOUND,FO_HURT,FO_DROWNED,FO_POISONED,FO_CAUGHT,FO_GIFT,FO_FED,FO_BLEEDS,FO_STARVED; x[2] ff; x[3] words
                 # (who the attacker, def the defender (0 the character, else the actor plus 1), at the attacker's
                 #   square; how it came out (O_*, FO_*), what it left them in (FF_*), its words in the ring, FIGHT_AT)
-E_FIGHT:gift    a def; b loud; w1 band:0-7! food:8; w2 sy; x[0] sn; x[1] out==FO_GIFT@O_MISS,FO_GONE,FO_BLED,FO_BOUND,FO_HURT,FO_DROWNED,FO_POISONED,FO_CAUGHT,FO_GIFT,FO_FED,FO_BLEEDS; x[2] ff; x[3] grade!
+E_FIGHT:gift    a def; b loud; w1 band:0-7! food:8; w2 sy; x[0] sn; x[1] out==FO_GIFT@O_MISS,FO_GONE,FO_BLED,FO_BOUND,FO_HURT,FO_DROWNED,FO_POISONED,FO_CAUGHT,FO_GIFT,FO_FED,FO_BLEEDS,FO_STARVED; x[2] ff; x[3] grade!
                 # (A gift taken or spurned, one17c's: who the giver, def the receiver; its band, its worth to the receiver, food 1 eaten; the giver's grade)
-E_FIGHT:fed     a def; b loud; w1 meals:0-3 pints:4-7; w2 sy; x[0] sn; x[1] out==FO_FED@O_MISS,FO_GONE,FO_BLED,FO_BOUND,FO_HURT,FO_DROWNED,FO_POISONED,FO_CAUGHT,FO_GIFT,FO_FED,FO_BLEEDS; x[2] ff; x[3] words
-                # (An actor's meal or drink, one18's: who and def the eater; its meals and pints, its mind's want fed by them)
 E_LIGHT         a sn; w1 sx; w2 sy
 E_TAKEN         w1 ir@IR_OK; w2 lit                     # (How it went; the light carried before, the hub's pc_light)
 E_TASK          b named@LT_NONE; w1 te:0-7@TE_STOPPED task:8-15@LT_NONE
@@ -313,8 +311,11 @@ struct req
 RS_HELLO        -  -> w1 round                          # (The ruleset's round, tenths; its name and generator the text's)
 RS_LOAD_PC      -  -> a gait@GA_CREEP; b watch; result bad
                 # (The file the text's path; the pace and watchfulness it says; 1 no character, 2 too many tongues)
-RS_NEW_ACTOR    c want; w1 record  -> result bad; x summary
-                # (Its key the text; its want and fatigue levels, its record (the denizens'); its struct rs_summary)
+RS_NEW_ACTOR    c none; w1 record; x[0] rate; x[1] rdrank  -> result bad; a ate; b drank; c meals; x summary
+                # (Its key the text; its want, its record's (the clocks' high words as its hunger and its thirst were none:
+                #   the denizens' records' ate and drank: in x, not a and b, the request's dice key as it was), none 1 it wants
+                #   nothing (the dead); its record (the denizens');
+                #   the ruleset's want of it (one19's), its meals left of a ration begun; its struct rs_summary)
 RS_TEST         a purpose@P_NOTICE_SIGHT; b how; steps  -> grade; result cant
                 # (b by purpose: P_SEARCH's, P_DISARM's HIDE_*; P_NOTICE_SIGHT's 1 a hazard underfoot.  1 it can't (by
                 #   magic alone, no picks), 2 not a tongue it speaks)
@@ -354,15 +355,19 @@ RS_HARM:struck  a cause@HC_FALL; c part; w1 impact; w2 run  -> result stop; b ba
                 # (HC_STRUCK: the striker's own part; the blow's number in a run; hurt enough to stop)
 RS_TIME         a about; b pc; w1 minutes; w2 bleeders; x[2] drowned; x[8-13] want[];
                 x[14](meal) meals:0-6 ration:7; x[15](drink) pints:0-5 taken:6=RT_TAKEN foul:7; x[16-17] spent;
-                x[18] aff@AK_NONE; x[19] dose; x[20] air; x[21] flame; x[22] poisoned; x[23-30] body[]
-                -> result died; b health@H_FINE; grade news; w1 dead; w2 out; x[4-7] next; x[22] still; x[23] killed
+                x[18] aff@AK_NONE; x[19] dose; x[20] air; x[21] flame; x[22] poisoned; x[23-30] body[]; x[31] live
+                -> result died; b health@H_FINE; grade news; w1 dead; w2 out; x[0] left; x[1] starved; x[4-7] next;
+                x[14-21] ate[]; x[22] still; x[23] killed; x[24-31] drank[]
                 # (0 at rest, 1 about, 2 at vigorous work; 1 the character's too; the actors bleeding, a bit each (fighting
                 #   none since one18b: a binding an act, FE_TEND); 3 drowned; the hub's want and the minutes, the referee's own; a meal, a ration begun; pints
                 #   drunk, or a remedy (its kind bits 0-1), foul water; AK_*, its dose, AQ_*, FLM_*.  The character
                 #   dead, its health; those that died; news 2 words, 4 hurt anew, 8 a want's
                 #   level; the tenths senseless; the clock it's next asked at.  The world's (one15b, 2026-12-01): the actors
                 #   with a toxin in them, a bit each, and each actor's body (TB_*: what it's exposed to now, its dose, what
-                #   it's about); those of them with a toxin still, and those it killed)
+                #   it's about), and those in the world, a bit each (one19's: their want, every body's the ruleset's; other
+                #   an actor eater, its meals and pints); those of them with a toxin still, and those it killed; each
+                #   one's want (the clocks' high words as its hunger and its thirst were none), the eater's meals left, those
+                #   dead of want (of w1's))
 RS_EXERT        a pace; w1 tenths  -> result tired      # (GA_*, GA_WORK, GA_REST, GA_STOOD; 1 a level more)
 RS_TREAT        a done; w2 they; x[1] band; x[2] knife  -> result cant; b wound; c how; w1 tenths; x[0] loc
                 # (other the patient, the text the part, they 1 a person: the hub's folk, its words "they", 2026-11-17.

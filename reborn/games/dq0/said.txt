@@ -656,7 +656,7 @@ SWAY.any                    "{how?|You talk with|You try to win over|You spin a 
 # the attacker's body.  A grapple's (O_HOLD ... O_LETGO): the character's hold.  (blows.c's fight_words and grip_words
 # before, overlays 6 and 19)
 
-own FIGHT gone bled bound stray hurt begun drowned poisoned caught
+own FIGHT gone bled bound stray hurt begun drowned poisoned caught starved
 
 @A          "{w4?You|{au?The {w4}|Something}}"
 @a          "{w4?you|{au?the {w4}|something}}"
@@ -716,6 +716,7 @@ FIGHT.hurt              "{au?{@A} is hurt by the {instr}: {w6}.{@after}|}"
 FIGHT.begun             "{first?{@A}|Quicker, {@a}} strike at {@d}"
 FIGHT.drowned           "{au?{@A} drowns.|}"
 FIGHT.poisoned          "{au?{@A} collapses, dead of the poison.|}"
+FIGHT.starved           "{au?{@A} collapses, dead of hunger and thirst.|}"
 
 # ---- A refusal (UK_NO: no, U_*, A_*: refuse.c's say_no, the one wording of its meaning; text the thing's name as it's
 # put in, "a door", "The giant rat"; a name not to be said, its nameless form, the next).  (refuse.c's said before,

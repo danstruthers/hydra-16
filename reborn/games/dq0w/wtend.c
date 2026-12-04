@@ -28,6 +28,9 @@ extern unsigned char pc_hit;                    /* (dq0w.c's: a hurt stops its l
 extern unsigned char pc_tired;                  /* (dq0w.c's: a soft question owed) */
 void __fastcall__ fight_told (unsigned o);     /* (Part blow_go's: wfight.c) */
 unsigned s_body_ask (void);
+#pragma bss-name (push, "SW_tend_RODATA")    /* (The part's own, wanted only as it runs: the main RAM's room) */
+static unsigned char starved;                   /* (Those the bodies' time found dead of want, one19's) */
+#pragma bss-name (pop)
 
 /* The bodies' time (s_body_ask: the referee told the minutes gone, the bleeding's bloodloss, the character's body's,
 ** slice 4.3's); those dead of it told as a death (died (who): den_died, every cause's), as the UI says, as the
@@ -44,7 +47,7 @@ void s_bled (void)
     for (k = 0; k < NACTORS; ++k) {
         if (w & 1 << k) {
             BD_GET (k);
-            fight_told (tox_dead & 1 << k ? FO_POISONED : FO_BLED);
+            fight_told (tox_dead & 1 << k ? FO_POISONED : starved & 1 << k ? FO_STARVED : FO_BLED);
             tox_dead &= ~(1 << k);
             den_died ();
             BD_PUT ();
@@ -83,8 +86,9 @@ unsigned s_body_ask (void)
     struct req* r;
     unsigned long due;
     unsigned w, n = 0;
-    unsigned char k, a, g, e = 0;
+    unsigned char k, a, g, e = 0, lv;
 
+    starved = 0;
     hub_map (UI_BANK);
     due = UIREC->wdue;                          /* (The referee's next watch: asked then, nothing bleeding) */
     hub_map (0);
@@ -123,6 +127,7 @@ unsigned s_body_ask (void)
     RS_TIME_MINUTES (*r) = n;
     RS_TIME_BLEEDERS (*r) = bleeds;
     RS_TIME_DROWNED (*r) = HUB->pc_under == 0xFF ? 3 : 0;    /* (Drowned: slice 4.9's) */
+    RS_TIME_MEAL (*r) = RS_TIME_DRINK (*r) = 0;   /* (No meal nor drink: the slot's last reply's want there, one19's) */
     RS_TIME_AFF (*r) = HUB->pc_aff;                     /* (Exposed, the air, its flame: 2026-10-31, told once) */
     RS_TIME_DOSE (*r) = HUB->pc_dose;
     RS_TIME_AIR (*r) = HUB->pc_air;
@@ -134,6 +139,7 @@ unsigned s_body_ask (void)
         RS_TIME_BODY (*r)[k] = daff[k] | (a < DO_LEISURE ? dabout[a] : 0) << 5;
         daff[k] = 0;
     }
+    WANT_LIVE (r, lv);                              /* (Every body's want the ruleset's, one19's: those in the world) */
     r = hub_ask (SLOT_WORLD);
     memcpy (&body_due, &RS_TIME_NEXT (*r), 4);   /* (The referee's next watch: the UI bank's wdue, below) */
     w = RS_TIME_DEAD (*r) | 0x100;
@@ -141,6 +147,8 @@ unsigned s_body_ask (void)
     tox_dead |= RS_TIME_KILLED (*r);            /* (Dead of it: told as a death, wfight.c's bled, whoever asked:
                                                 **   asked for till then) */
     poisoned = RS_TIME_STILL (*r) | tox_dead;
+    starved = RS_TIME_STARVED (*r);
+    WANT_PUT (r, lv);                               /* (Their want, where the minds read it) */
     r->state = REQ_FREE;
     due = body_due;
     hub_map (UI_BANK);

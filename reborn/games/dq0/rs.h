@@ -556,7 +556,9 @@ enum {
 #define SCN_HUB         8                       /*   (any actor's) the hub's header's bytes the referee writes, at w1:
                                                 **   its summary, pcsum ...; */
 #define SCN_BLEED       9                       /*   (a creature's) bleeding: a serious wound a bleeder, b its blood
-                                                **   lost already (one15c's: a bleeder's death in the bodies' time)) */
+                                                **   lost already (one15c's: a bleeder's death in the bodies' time)); */
+#define SCN_WANT        10                      /*   (a creature's) its want (one19's: the ruleset's): w1 its hunger's minutes,
+                                                **   x[4-5] its thirst's, b its meals left of a ration begun) */
 #define RD_DEITY        5                      /* (RS_DESCRIBE's b: the deity the character worships, its name) */
 
 #endif

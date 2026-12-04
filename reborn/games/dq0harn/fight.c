@@ -658,7 +658,7 @@ static void new_beast (void)
     }
     b = beast (j);
     sheet_get (n);
-    want_fl (n | (bs.kind != j + 1) << 8, RS_NEW_ACTOR_WANT (*R));    /* (Its hunger and thirst's fatigue, the minds'; a new creature
+    want_new (n | (bs.kind != j + 1) << 8, R);  /* (Its want, its record's, the ruleset's (one19's), and its fatigue; a new creature
                                                 **   rested: tire.c's) */
     if (bs.kind != j + 1) {
         memset (&bs, 0, sizeof bs);

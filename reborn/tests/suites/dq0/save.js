@@ -434,7 +434,7 @@ module.exports = {
           'echo =STARS', "dq0sg='2'", S('a') + ' -b 1 -c 4000 -w 1', 'astrology 1', 'astrology the journal', '',
           'echo =SMALL', 'dq0sg=()', S('a') + ' -b 0 -c 4000 -w 1', 'read 1', 'learn starric', '',
           'echo =TEACH', "dq0 -p t -s 70000 -c /ram/m.hm -d /ram/b -k 'jade cup'", 'u', 'dq0auto=()', 'dq0 -p t -d /ram/b', 'learn ardic', '', '', '', '', 'quit',
-          'dq0auto=1', 'cat /ram/b/pc.hm', 'cp /ram/a/life.dat /ram/life.dat', 'rm -r /ram/a', 'rm -r /ram/b',
+          'dq0auto=1', 'cat /ram/b/pc.hm', 'rm -r /ram/b', 'cp /ram/a/life.dat /ram/life.dat', 'rm -r /ram/a',   // (/ram/b gone first: the RAM disk's room, beasts.dat 2K bigger each since one19's want)
           'echo =STORE', 'cp /ram/s.hm /ram/t8.hm', "echo 'language sindarin=50' >> /ram/t8.hm", "echo 'script starric=100' >> /ram/t8.hm",
           "echo 'script sunglyph=100' >> /ram/t8.hm", "echo 'script clawmark=100' >> /ram/t8.hm", 'cp /ram/t8.hm /ram/t9.hm', "echo 'language kobold=40' >> /ram/t9.hm",
           'dq0 -p t -s 3 -c /ram/t8.hm -d /ram/c', 'sheet', 'quit', 'cat /ram/c/pc.hm', 'echo =NINE', 'dq0 -p t -s 3 -c /ram/t9.hm', 'echo =FULL', 'mkdir /ram/t', 'cp /ram/life.dat /ram/t/life.dat',
@@ -909,7 +909,7 @@ module.exports = {
         const H = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'sdk', 'c', 'include', 'harn.h'), 'latin1'), def = n => +new RegExp('#define\\s+' + n + '\\s+(\\d+)').exec(H)[1];
         const STATE = 2 * 24 + 10 + def('HARN_MEDMAX') + 2 * def('HARN_PSYMAX') + 1 + def('HARN_MAXSKILLS') + 3;
         const PCOUT = require('../../../games/dq0/hubgen.js').load().off('struct hub', 'pc_out');
-        const KOS = n => 0x800 + 0x100 + 6 * n;   // (Sheet n's entry: dq0harn.h's KOS, by sheet)
+        const KOS = n => 0x1000 + 0x100 + 6 * n;   // (Sheet n's entry: dq0harn.h's KOS, by sheet; the bodies 16 bytes each since one19's)
         const ram = () => m.taskRam[m.dq0.bank(0)[12 + 3]], u32 = (r, a) => (r[a] | r[a + 1] << 8 | r[a + 2] << 16 | r[a + 3] << 24) >>> 0;
         const fbMem = () => { const r = ram(), t = m.dq0.bank(0)[12 + 3]; return m.taskBankMem(t, r[ad('fb')]); };
         m.kept = [];
@@ -971,6 +971,41 @@ module.exports = {
             dq0Need(f, c, 'E_ARRIVE', { how: 'A_RESUMED' }, d + ': carried on (' + (k + 1) + '), not resumed');
             from = c.k + 1;
           }
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0wantkept', near: ['save', 'body'], what: "Dingus Quest Zero's denizen's want kept with the game (one19, 2026-12-03: WORLD-MODEL.md's B9, every body's hunger and thirst the ruleset's, a save change): seed 3's giant rats round the way down (dq0hungry's game), the first of them given a want by the referee's scene (some 36 hours' hunger, 10 of thirst, two meals left of a ration begun) as the first look's typed; its want as the minds read it (the UI bank's dwant, the referee's: the clock's units since its hunger and its thirst were none) and its meals left read a minute on; the game quit (kept), then carried on: the same rat, an actor again, its want and its meals left the same, a minute's more at most",
+      init: 't_rc', cycles: 3000e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['dq0 -p t -s 3 -c /ram/c.hm -T -d /ram/wk', 'look', 'wait 1 minute', 'look', 'quit', 'dq0 -p t -d /ram/wk', 'look', 'quit', 'echo $status'] })) },
+      start(m) {
+        m.wk = [];
+        const H = require('../../../games/dq0/hubgen.js').load(), ATE = H.off('uirec', 'dwant'), MEAL = H.off('uirec', 'dmeal'), NOW = H.off('hub', 'now');
+        const rat = (h, L, at, named) => [...Array(L.nactors).keys()].find(k => h[at(k) + L.aState] && named(k) === 'giant rat' && (m.did === undefined || (h[at(k) + L.aDid] | h[at(k) + L.aDid + 1] << 8) === m.did));
+        const read = when => (h, L, K, at, named) => {
+          const k = rat(h, L, at, named), ui = m.dq0.bank(K.UI_BANK);
+          if (k === undefined || !ui) { m.wk.push({ when, none: true }); return; }
+          m.wk.push({ when, k, did: h[at(k) + L.aDid] | h[at(k) + L.aDid + 1] << 8, hu: h[NOW + 2] - ui[ATE + k] & 255, tu: h[NOW + 2] - ui[ATE + 8 + k] & 255, meals: ui[MEAL + k] });
+        };
+        const set = (h, L, K, at, named, sc) => {
+          const k = rat(h, L, at, named);
+          if (k === undefined) return;
+          m.did = h[at(k) + L.aDid] | h[at(k) + L.aDid + 1] << 8;
+          sc.want(k, { h: 2185, t: 600, meals: 2 });
+        };
+        dq0Scene(m, [{ g: 1, line: 'look', n: 1, call: set }, { g: 1, line: 'look', n: 2, call: read('before') }, { g: 2, line: 'look', n: 1, call: read('after') }]);
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [], b = m.wk.find(e => e.when === 'before'), a = m.wk.find(e => e.when === 'after');
+        this.notes = [JSON.stringify(m.wk)];
+        if (!b || b.none) return ['no giant rat an actor in the first game: ' + JSON.stringify(m.wk)];
+        if (!a || a.none) return ['the rat not an actor again in the game carried on: ' + JSON.stringify(m.wk)];
+        if (b.hu < 19 || b.hu > 21 || b.tu < 5 || b.tu > 6 || b.meals !== 2) f.push('the scene\'s want not the rat\'s as the minds read it: ' + JSON.stringify(b));
+        if (a.did !== b.did) f.push('another rat: ' + JSON.stringify(a));
+        if (a.hu < b.hu || a.hu > b.hu + 1 || a.tu < b.tu || a.tu > b.tu + 1) f.push('its want not kept with the game: ' + JSON.stringify(b) + ' then ' + JSON.stringify(a));
+        if (a.meals !== b.meals) f.push('its meals left of a ration begun not kept with the game: ' + b.meals + ' then ' + a.meals);
         return f;
       },
       sdcard: true

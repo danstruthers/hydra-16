@@ -126,25 +126,35 @@ extern struct beast bs;                         /* (A sheet, copied out of the b
 
 /* A creature's body (2026-10-31, every actor's tiring: HOUSE.md's fights): its fatigue, by the character's rules
 ** (sheet.c's o_spent: a level 6000 units, strenuous work 2 a tenth, rest a unit a tenth and then a level each ten
-** minutes), kept in a bank of the referee's beside the sheets (fb: 8 bytes each, by the same number), reckoned at
+** minutes), kept in a bank of the referee's beside the sheets (fb: 16 bytes each, by the same number), reckoned at
 ** need by the clock, never ticked: each round of a fight charged as strenuous work (the book's second variant, a level
 ** each five minutes of it), the time since its last round rest */
 struct bbody {
     unsigned char   fl;                         /* Its fatigue levels (its want's among them: wfl) */
-    unsigned char   wfl;                        /* Those of its hunger and thirst (the minds', RS_NEW_ACTOR's c): not
-                                                **   rested off */
+    unsigned char   wfl;                        /* Those of its hunger and thirst (BW_FL: its want's levels', the
+                                                **   character's measure, not rested off), | its meals left of a ration
+                                                **   begun times 16 (BW_MEALS), | BW_NONE it wants nothing (the dead) */
     unsigned        ex;                         /* Its exertion toward the next level */
     unsigned long   at;                         /* The clock it was last reckoned at (its last round's end; 0 never) */
+    unsigned        h, t;                       /* Its want (one19's: WORLD-MODEL.md's B9, the ruleset's, every body's):
+                                                **   its minutes of hunger and of thirst (rf/want.c's measure), */
+    unsigned        wat;                        /*   as of the clock's minute (its low 16 bits): reckoned at need, never
+                                                **   ticked (tire.c's) */
+    unsigned char   spare[2];
 };
+#define BW_FL(w)        ((w) & 15)
+#define BW_MEALS        0x30
+#define BW_NONE         0x80
 #define BBODIES         (NSHEETS * sizeof (struct bbody))
-typedef char bbody_fits[sizeof (struct bbody) == 8 ? 1 : -1];
+typedef char bbody_fits[sizeof (struct bbody) == 16 ? 1 : -1];
 extern unsigned char sb;                        /* (The sheets' bank) */
 extern unsigned char fb;                        /* (Their bank) */
-extern struct bbody bb;                         /* (tire.c's, overlay 7's: a body, copied out) */
+extern struct bbody bb;                         /* (tire.c's, overlays 7 and 11's: a body, copied out) */
 unsigned char __fastcall__ tire (unsigned char n, unsigned w);  /* Sheet n's body brought up to now (bb), w tenths of
                                                 **   strenuous work ending now: 1 a level more (not kept) */
 unsigned char __fastcall__ worked (unsigned char who);  /* Actor who's round of a fight charged, kept: 1 a level more */
-void __fastcall__ want_fl (unsigned n, unsigned char k);    /* Sheet n's want's fatigue levels k (n | 0x100: anew) */
+void __fastcall__ want_new (unsigned n, struct req* r); /* Sheet n's want as it's an actor (n | 0x100: a new creature):
+                                                **   RS_NEW_ACTOR's (r a copy), its record's, the reply's (tire.c's) */
 extern unsigned char aden[NACTORS];             /* (Each actor's record: its sheet's number) */
 void __fastcall__ sheet_get (unsigned char n);  /* Sheet n into bs */
 void __fastcall__ sheet_put (unsigned char n);  /*   and back */
@@ -245,7 +255,8 @@ unsigned char __fastcall__ beast_flags (unsigned char kind);   /* (A sheet's kin
 
 /* heal.c (overlay 6): wounds over time (slice 4.3) */
 #define NEWS_N          120
-void __fastcall__ want (struct req* r);         /* (Overlay 7's, want.c: hunger and thirst, RS_TIME's, r a copy) */
+void __fastcall__ want (struct req* r);         /* (Overlay 11's, want.c: hunger and thirst, RS_TIME's, r a copy: the
+                                                **   character's, and every actor's, one19's) */
 extern unsigned char wantfl;                    /* (Its fatigue from want: the world's hunger and thirst, RS_TIME's
                                                 **   x[1], slice 4.9's; not rested off) */
 extern char news[NEWS_N];                       /* (What time did to the character, in words: RS_DESCRIBE b 4's) */

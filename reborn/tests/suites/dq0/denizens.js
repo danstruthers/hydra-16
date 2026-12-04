@@ -2819,15 +2819,14 @@ module.exports = {
           h[at(k) + L.aDoing] = K.DO_ROAM;
           if (fac !== undefined) h[at(k) + L.aFaction] = fac;
         };
-        const set = g => (h, L, K, at) => {
+        const set = g => (h, L, K, at, named, sc) => {
           const R = dq0Rec(m), ram = ramOf(h), px = h[L.pcX] | h[L.pcX + 1] << 8, py = h[L.pcY] | h[L.pcY + 1] << 8;
           const list = [...Array(L.nactors).keys()].filter(k => h[at(k) + L.aName] && h[at(k) + L.aState]);
-          const aate = ad('aate'), aloot = ad('aloot');
-          const now = h[L.now + 2];
+          const aloot = ad('aloot');
           list.forEach((k, n) => {
             if (!n) {
               place(h, L, K, at, R, k, px + 1, py, K.AT_FRIENDLY);
-              ram[aate + k] = (now - 20) & 255;     // (Hungry)
+              sc.want(k, { h: 2185, t: 0 });     // (Hungry: twenty of the minds' units, some 36 hours; its want the ruleset's, one19's)
               ram[aloot + k] = 0;
               m.taker = k;
             } else {
@@ -2837,14 +2836,13 @@ module.exports = {
           });
           h[L.denSeq] = h[L.denSeq] + 1 & 255;
         };
-        const second = (h, L, K, at) => {             // (Game 2: it's taken them up: fed, a fellow put beside it, hungry)
-          const R = dq0Rec(m), ram = ramOf(h), aate = ad('aate'), aloot = ad('aloot'), k = m.taker, j = m.fellow;
+        const second = (h, L, K, at, named, sc) => {   // (Game 2: it's taken them up: fed, a fellow put beside it, hungry)
+          const R = dq0Rec(m), ram = ramOf(h), aloot = ad('aloot'), k = m.taker, j = m.fellow;
           if (j === undefined) return;
           const x = (h[at(k) + L.aX] | h[at(k) + L.aX + 1] << 8), y = (h[at(k) + L.aY] | h[at(k) + L.aY + 1] << 8) + 1;
           place(h, L, K, at, R, j, x, y, K.AT_FRIENDLY);
-          const now = h[L.now + 2];
-          ram[aate + k] = now;
-          ram[aate + j] = (now - 20) & 255;
+          sc.want(k, { h: 0, t: 0 });
+          sc.want(j, { h: 2185, t: 0 });
           ram[aloot + k] = 0;
         };
         const flee = (h, L, K, at) => {
@@ -2920,14 +2918,14 @@ module.exports = {
       },
     },
     {
-      name: 'dq0denfood', near: ['denizens'], what: "Dingus Quest Zero's hungry denizen taking food (HOUSE.md's denizens taking things: what it wants, a hungry one food; dq0hungry has hunger's hunting), by the world's beats: dq0daily's garrison (seed 2, soldiers: folk, no robbers), one set beside rations the character's let fall, friendly and idle (dq0Poke's): fed lately, it leaves them; made hungry (the minds' aate, dq0hungry's way), it takes them up (E_BEAT WB_PICKS, by the take rule)",
+      name: 'dq0denfood', near: ['denizens'], what: "Dingus Quest Zero's hungry denizen taking food (HOUSE.md's denizens taking things: what it wants, a hungry one food; dq0hungry has hunger's hunting), by the world's beats: dq0daily's garrison (seed 2, soldiers: folk, no robbers), one set beside rations the character's let fall, friendly and idle (dq0Poke's): fed lately, it leaves them; made hungry (its want the ruleset's, a scene's: dq0hungry's way), it takes them up (E_BEAT WB_PICKS, by the take rule)",
       init: 't_rc', cycles: 2000e6,
       machine: { input: (() => {
         const game = d => ['dq0 -p t -s 2 -c /ram/c.hm -T -d /ram/' + d, 'drop the rations', ...Array(5).fill('wait 1 minute'), 'quit'];
         return dq0Typed(dq0Game({ lines: ['echo hour 128 >> /ram/s.sc', 'mkdir /ram/g', 'mkdir /ram/h', "echo 'faction | Guard | manarms | 0-0 | 12 | captain | 0 | u | -' > /ram/g/theme.txt", 'cp /ram/g/theme.txt /ram/h/theme.txt', ...game('g'), ...game('h'), 'echo $status'] }));
       })() },
       start(m) {
-        const set = hungry => (h, L, K, at, named) => {
+        const set = hungry => (h, L, K, at, named, sc) => {
           const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'), ad = dq0Ad(lbl), ram = dq0LaterRam(m), px = h[L.pcX] | h[L.pcX + 1] << 8, py = h[L.pcY] | h[L.pcY + 1] << 8, nowU = h[L.now + 2] | h[L.now + 3] << 8, R = dq0Rec(m);
           let n = 0;
           for (let k = 0; k < L.nactors; k++) if (h[at(k) + L.aName] && h[at(k) + L.aState]) {
@@ -2936,7 +2934,7 @@ module.exports = {
               h[at(k) + L.aX] = R.mem[o + R.X] = x & 255; h[at(k) + L.aX + 1] = R.mem[o + R.X + 1] = x >> 8; h[at(k) + L.aY] = R.mem[o + R.Y] = y & 255; h[at(k) + L.aY + 1] = R.mem[o + R.Y + 1] = y >> 8;
               h[at(k) + L.aSn] = h[L.pcSn];
               h[at(k) + L.aAttitude] = R.mem[o + R.ATTITUDE] = K.AT_FRIENDLY; h[at(k) + L.aDoing] = K.DO_ROAM;
-              ram[ad('aate') + k] = hungry ? (nowU - 20) & 255 : nowU & 255;
+              sc.want(k, { h: hungry ? 2185 : 0, t: 0 });   // (Its want the ruleset's, one19's: some 36 hours' hunger, or none)
               ram[ad('aloot') + k] = 0;
             } else {
               h[at(k) + L.aAttitude] = K.AT_FRIENDLY; h[at(k) + L.aFaction] = 7;
@@ -3052,10 +3050,10 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0hungry', near: ['denizens'], what: "Dingus Quest Zero's denizens' hunger (2026-10-31, the brief's every actor's body: HOUSE.md's the denizens' bodies, for review): seed 3's giant rats round the way down (dq0 -T, dq0denizens' scene: wary vermin, hunters by smell), fed lately as the game begins, none hostile through a minute's search; then each rat made very hungry as the second search is typed (its want, the minds' aate: the clock's high word less 20, some 36 hours), and a very hungry hunter that senses the character hunts it: hostile (its attitude in the hub), coming at it",
+      name: 'dq0hungry', near: ['denizens'], what: "Dingus Quest Zero's denizens' hunger (2026-10-31, the brief's every actor's body: HOUSE.md's the denizens' bodies, for review): seed 3's giant rats round the way down (dq0 -T, dq0denizens' scene: wary vermin, hunters by smell), fed lately as the game begins, none hostile through a minute's search; then each rat made very hungry as the second search is typed (its want the ruleset's, a scene's: some 36 hours), and a very hungry hunter that senses the character hunts it: hostile (its attitude in the hub), coming at it",
       init: 't_rc', cycles: 900e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['dq0 -p t -s 3 -c /ram/c.hm -T', 'search', 'search', 'quit', 'echo $status'] })) },
-      start(m) {   // (The rats made very hungry as the second search is typed: dq0d's aate, each actor's, by its label)
+      start(m) {   // (The rats made very hungry as the second search is typed: their want the referee's, a scene's)
         const a = m.acia, read = a.read;
         let typed = '', n = 0;
         m.hungered = [];
@@ -3063,14 +3061,12 @@ module.exports = {
           if (r === 0 && a.rdrf) {
             const c = a.rx;
             if (c === 13) {
-              if (typed === 'search' && ++n === 2 && m.dq0 && m.dq0.bank(0)) dq0SceneNow(m, (h, L) => {   // (A scene: the minds' own, dq0LaterRam's)
-                const ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'))('aate');
-                const nowU = h[L.now + 2];
+              if (typed === 'search' && ++n === 2 && m.dq0 && m.dq0.bank(0)) dq0SceneNow(m, (h, L, K, at, named, sc) => {   // (A scene: the referee's, its want, one19's)
                 for (let k = 0; k < L.nactors; k++) {
                   const o = L.actor + k * L.actorSize;
                   let s = '';
                   for (let i = 0; h[o + L.aName + i] && i < 12; i++) s += String.fromCharCode(h[o + L.aName + i]);
-                  if (s === 'giant rat') { dq0LaterRam(m)[ad + k] = nowU - 20 & 255; m.hungered.push(k); }
+                  if (s === 'giant rat') { sc.want(k, { h: 2185, t: 0 }); m.hungered.push(k); }
                 }
               }, null, 'the rats made hungry', true);
               typed = '';
@@ -4169,7 +4165,7 @@ module.exports = {
         const post = (what, f) => (h, L, K) => { if (S.a[1] === undefined || !S.items.hauberk) return; S.ready.push([what, rd(h, L, S.a[1])]); dq0Intent(h, L, K.I_ROB, S.a[1], f(K)); };
         const mark = (h, L) => { if (S.a[1] !== undefined) S.ready.push(['end', rd(h, L, S.a[1])]); };
         // (Game 2: A's mind about: a dagger of its own spare, the hauberk lying at its feet, B unarmed; its look now, and again later)
-        const kit2 = (h, L, K) => {
+        const kit2 = (h, L, K, at, named, sc) => {
           if (S.a[2] === undefined) return;
           const [did, bdid] = S.did[2], [x, y, sn] = S.p0[2];
           store(L, (i, b, o) => {
@@ -4181,8 +4177,8 @@ module.exports = {
           h[L.agear + S.b[2]] &= ~K.AG_ARMED;
           const ram = ramOf(h), now = h[L.now + 2];
           ram[ad('aloot') + S.a[2]] = 0;
-          ram[ad('aate') + S.a[2]] = now;
-          ram[ad('aate') + S.b[2]] = now;
+          sc.want(S.a[2], { h: 0, t: 0 });           // (Fed: its want the ruleset's, one19's)
+          sc.want(S.b[2], { h: 0, t: 0 });
         };
         const again = (h, L) => { if (S.a[2] !== undefined) ramOf(h)[ad('aloot') + S.a[2]] = 0; };
         // (Game 3: a door near (the start cell's has a wall beside the square inside it), the square inside it, a square
