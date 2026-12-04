@@ -307,10 +307,13 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   and wdice's copies) beside the UI's words; told_wait now asked as the blow's words are posted, before its tail (wfight.c's
   hit_told): the 8-lag sweeps 87% at most in the three layouts; a per-line delay scan's worst phase 733,038 -> 664,511 (92%,
   the round itself: stage 3's class, left). dq0p's headroom line at 91 bytes (2,039) won back: way_more to part way_record
-  (2,263 at 91 bytes). Left: a beast's prey a thing to eat (none: its want's own); an actor's rations begun and its tend's plan kept
-  with a save (uirec's, not saved: two meals at most, a tend ended as the plan gone); the remedy's 50 (feed.c's, the
-  referee's RT_TAKEN); who a mind tends besides itself (a rule-level question, the report's section 14); a dive's and a
-  prayer's reach 3 and 4 (hmove.c, hself.c: step 11's).
+  (2,263 at 91 bytes). Left: the user's four rules of 2026-12-03 (DECISIONS.md lines 2617-2624), to build: a beast's prey
+  a thing to eat, by its size (WORLD-MODEL.md B9); every body's hunger and thirst the ruleset's, the minds reading it (B9,
+  a save change); hungry folk's meals (Ac4's Hungry: three a day at the larder, then what they carry, then out for food);
+  whom a mind tends (Ac4's Tending: a fellow's bleeding, an ally the character's, beasts none). An actor's rations begun
+  and its tend's plan kept with a save (uirec's, not saved: two meals at most, a tend ended as the plan gone; B9's save
+  change may take them in); the remedy's 50 (feed.c's, the referee's RT_TAKEN); a dive's and a prayer's reach 3 and 4
+  (hmove.c, hself.c: step 11's).
   **Next: step 11, retire the leftovers.**
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
