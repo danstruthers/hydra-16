@@ -721,12 +721,12 @@ enum { SK_BEST, SK_PUNCH, SK_KICK, SK_HEAD };   /* A blow struck with (the hub's
                                                 **   no blow, nothing told: the receiver's mind's to take it to heart (the
                                                 **   minds' fought) */
 #define FO_BLEEDS       0xF6                    /*   (or an actor still bleeding, a minute gone (wtend.c's s_bled, one18b's):
-                                                **   who and def the bleeder; its mind's to bind it or not (FE_TEND); the
-                                                **   lowest FO_*) */
-#define FO_FED          0xF7                    /*   (or an actor's meal or drink (wfeed.c's, every eater's, one18's): who
-                                                **   and def the eater, w1 its meals and pints (E_FIGHT:fed's); no blow,
-                                                **   nothing told: its mind's want fed by the act (the minds' fought, as
-                                                **   a gift's); the lowest FO_*) */
+                                                **   who and def the bleeder; its mind's to bind it or not (FE_TEND)) */
+#define FO_FED          0xF7                    /*   (none since one19's: an actor's meal or drink, its want the referee's,
+                                                **   told it by the world's act, wfeed.c's; its mind reads it) */
+#define FO_STARVED      0xF5                    /*   (or dead of want, hunger or thirst, the referee's bodies' time (one19's:
+                                                **   every body's want the ruleset's): told as a death, as FO_POISONED; the
+                                                **   lowest FO_*: below it a blow's O_*) */
 #define FF_A_DOWN      0x01                    /* E_FIGHT's x[2]: the attacker knocked senseless, */
 #define FF_A_DEAD       0x02                    /*   dead, */
 #define FF_D_DOWN       0x04                    /*   the defender senseless, */
@@ -1418,6 +1418,8 @@ enum { GF_OFFER, GF_FAR, GF_DOWN, GF_NOHEED, GF_NOUSE, GF_SPURNS };   /* (The ch
 #define AM_FOE          0x40                    /*   fighting another actor, not the character: its target an
                                                 **   actor's (the minds' md.target, one16's), the look's "fighting." */
 #define AM_STALKS       0x20                    /*   a hunter by smell: it stalks what it comes at (at a walk: wbody.c's) */
+#define AM_HUNTS        0x80                    /*   a beast hungry, hunting (its prey its target, its kill finished,
+                                                **   a killer or not; meat where it lies eaten: the minds', one19b's, B9) */
 enum { BD_TWO, BD_FOUR, BD_SERPENT, BD_MANY, BD_WINGS, BD_NONE, NBODIES };
 enum { AT_HOSTILE, AT_UNFRIENDLY, AT_WARY, AT_INDIFFERENT, AT_FRIENDLY, AT_ALLIED };   /* An attitude, the worst
                                                 **   first (DENIZENS.md): attacks on sight; threatens, keeps off;
@@ -2202,7 +2204,14 @@ struct uirec {
                                                 **   size), told in order as the quiet comes (s_noise_told's) */
     unsigned char   dmeal[NACTORS];             /* Each actor's meals left of the rations it's begun (the character's the
                                                 **   referee's pc_meals): a ration used up as it's begun, three meals (the
-                                                **   world's, wfeed.c's: one18's; none as an actor comes, den_enter's) */
+                                                **   referee's, kept with its sheet, one19's: put here from its replies, the
+                                                **   world's RS_TIME, the minds' RS_NEW_ACTOR) */
+    struct dwant {                              /* Each actor's want as the ruleset keeps it (WORLD-MODEL.md's B9, one19's:
+                                                **   the referee's, put here from its replies as dmeal is): the clock's high
+                                                **   word (the minds' NOW_U) as its hunger was none, and its thirst: what
+                                                **   the minds read of it (the character's the hub's pc_hunger, pc_thirst) */
+        unsigned char ate[NACTORS], drank[NACTORS];
+    }               dwant;
     unsigned long   wdue;                       /* The referee's next watch, the bodies' time asked then with nothing
                                                 **   bleeding (the world's, wtend.c's: here, the main RAM's room, one18's) */
     struct tplan {                              /* Each tender's wound bound (the character's [0], an actor's its entry
@@ -2533,7 +2542,8 @@ struct wsave {
 **   own uirec.wkept world                                      (The UI's request kept: things.c's, IO_ASKED)
 **   own uirec.ans ui                                           (Its answer, a command's first part's: main.c's)
 **   own uirec.dkept world                                      (The actors' long tasks kept with the game: wgame.c's)
-**   own uirec.dmeal world                                      (The actors' rations begun: wfeed.c's, one18's)
+**   own uirec.dmeal world +denizens +referee                   (The actors' rations begun: the referee's, one19's)
+**   own uirec.dwant world +denizens +referee                   (The actors' want: the referee's, one19's; its scene's)
 **   own uirec.wdue world                                       (The referee's next watch: wtend.c's)
 **   own uirec.tplan world                                      (Each tender's plan: wfeed.c's, one18b's)
 **   own bank(WORLD_BANK) maker                                 (The cache's table)

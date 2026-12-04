@@ -113,6 +113,18 @@ extern unsigned long xs_seed;
 #define WANT_PINT       360                     /* (A pint: six hours of thirst off) */
 unsigned char __fastcall__ want_of (struct req* r, unsigned long now);
 void __fastcall__ want_say (const char* s);    /* (The ruleset's: words into its news, RS_DESCRIBE b 4's) */
+/* Every body's want by the same rules (one19's: WORLD-MODEL.md's B9, "The ruleset keeps every body's hunger and thirst,
+** as it keeps its fatigue; the minds read it"): a creature's kept by its referee as it keeps its sheet, in the same
+** measure (minutes of hunger and of thirst; a meal WANT_MEAL off, a pint WANT_PINT; a ration begun three meals), its
+** levels (want_lv: hunger's | thirst's << 4; want_till the minutes to the sooner next), the fatigue they bring and
+** death of them (want_fl_of).  What a referee tells the world of a
+** creature's want is the clock's high word as its hunger was none and as its thirst was (the minds' reading, rs.h's
+** RS_TIME and RS_NEW_ACTOR), its meals left of a ration begun */
+extern unsigned want_till;
+unsigned __fastcall__ want_add (unsigned v, unsigned n);    /* (v and n minutes, 65535 at most; */
+unsigned __fastcall__ want_less (unsigned v, unsigned n);   /*   v less n, none at least) */
+unsigned char __fastcall__ want_lv (unsigned h, unsigned t);
+unsigned char __fastcall__ want_fl_of (unsigned char w);
 
 /* ---- The air the character breathes (2026-10-31: HOUSE.md's bad air; rf/air.c): asked with the bodies' time (RS_TIME,
 ** the world's: a minute at a time while the character's in bad air or its head's not clear, x[20] the air where it

@@ -11,8 +11,8 @@
 ** carries (a pint of a lot used up each), or an actor's at its lair's water (its home room's cask); still water foul,
 ** the flux's (the character's told the referee, an actor's its exposure, daff: the referee's to judge, B4).  Each meal
 ** the eat row's time, each pint the drink row's (Ti1).  The eater's want kept by its keeper, fed by the act: the
-** character's the referee's (RS_TIME: the meals, the pints, foul), an actor's its mind's (E_FIGHT FO_FED, the minds'
-** fought: its meals and pints).  Told as every eater's (E_BEAT WB_EATS, WB_DRINKS: "You eat a meal.", "The bandit eats
+** character's and an actor's alike the referee's (RS_TIME: the meals, the pints, foul; one19's, B9: every body's want
+** the ruleset's, the minds reading it).  Told as every eater's (E_BEAT WB_EATS, WB_DRINKS: "You eat a meal.", "The bandit eats
 ** a meal.": the character's own, an actor's as it's seen); the character's refused told (E_TASK TE_FED), an actor's
 ** nothing.  Whether to eat or drink, and how much, is the eater's mind's (Ac4: the character's not hungry, its vow of
 ** fasting, the UI's; an actor's its mind's want).
@@ -65,8 +65,8 @@ static unsigned char __fastcall__ to_hand (unsigned i, unsigned char home)
 }
 
 /* The food or the water (water 1) the eater would take from: the thing named (t, if it's to hand and of its key), else
-** the first to hand, one in hand first, then one carried, then one lying at its lair's home: its
-** number, or 0 */
+** the first to hand: at its lair's home, what lies there (its larder), then one in hand, then one carried: its number,
+** or 0 */
 static unsigned __fastcall__ what_of (unsigned t, unsigned char water)
 {
     unsigned i = 0, best = 0;
@@ -83,7 +83,9 @@ static unsigned __fastcall__ what_of (unsigned t, unsigned char water)
         s = ip->flags & I_HELD ? 2 : 0;
         hub_map (KIND_BANK);
         if ((water ? WATER_KEY (k) : FOOD_KEY (k)) && (h = to_hand (i, home)) != 0) {
-            s |= h == 1;                        /* (Carried before what lies at its home) */
+            s |= h == 2 ? 4 : 0;                /* (At its lair's larder, its stores before what it carries: "Folk eat
+                                                **   three meals a day at their lair's larder, from it; with none there,
+                                                **   they eat what they carry", Ac4's Hungry, one19's) */
             if (!best || s > bs) {
                 best = i;
                 bs = s;
@@ -129,45 +131,59 @@ static void __fastcall__ one_gone (unsigned n)
     hub_map (0);
 }
 
-/* The eater's want fed: the character's told the referee (RS_TIME, the UI's way before: no minutes, its meals, its pints
-** | 0x80 foul), an actor's mind (E_FIGHT FO_FED: its meals and pints), its foul water's exposure (daff: the flux, the
-** referee's to judge) */
+/* The eater's want fed, every eater's by the ruleset (one19's: WORLD-MODEL.md's B9, the referee's, the character's and an
+** actor's alike): RS_TIME, no minutes, its meals (| 0x80 a ration begun) and pints (| 0x80 foul: the character's flux
+** the referee's to judge with it; an actor's its exposure, daff, told with the bodies' time), other the eater; the
+** reply the actors' want, put where the minds read it, an actor eater's meals left where the world reads them (dmeal) */
 static void __fastcall__ fed (unsigned char meals, unsigned char pints, unsigned char foul)
 {
-    struct msg m;                               /* (On the C stack: the main RAM's room) */
     struct req* r;
+    unsigned char e, lv;
+
+    hub_map (0);
+    if (me && foul) {
+        daff[bk] = TB (AK_FLUX, 1, 0);          /* (Still water drunk: exposed, told the referee with the bodies' time) */
+        foul = 0;
+    }
+    r = &HUB->slot[SLOT_WORLD];
+    r->kind = RS_TIME;
+    r->actor = 0;
+    r->other = me;
+    r->a = r->b = 0;
+    RS_TIME_MINUTES (*r) = RS_TIME_BLEEDERS (*r) = 0;
+    RS_TIME_DROWNED (*r) = 0;
+    RS_TIME_MEAL (*r) = meals;                  /* (| 0x80 a ration begun: the referee's count of its meals, pc_meals,
+                                                **   an actor's its sheet's) */
+    RS_TIME_DRINK (*r) = pints | foul;
+    WANT_LIVE (r, lv);
+    r = hub_ask (SLOT_WORLD);
+    r->state = REQ_FREE;
+    if (me) {
+        e = RS_TIME_LEFT (*r);
+        WANT_PUT (r, lv);
+        hub_map (UI_BANK);
+        UIREC->dmeal[bk] = e;
+    }
+    hub_map (0);
+}
+
+/* Thing t a carcass with meat in it (items.h's: KI_BODY, its meals its fuel) lying where the eater stands or beside it,
+** eaten where it lies (B9, the user's of 2026-12-03, one19b's): 1, else 0 */
+static unsigned char __fastcall__ carcass (unsigned t)
+{
+    const struct item* p;
+    unsigned x = bd.x, y = bd.y;
+    unsigned char sn = bd.sn;
 
     hub_map (0);
     if (!me) {
-        r = &HUB->slot[SLOT_WORLD];
-        r->kind = RS_TIME;
-        r->actor = 0;
-        r->other = 0;
-        r->a = r->b = 0;
-        RS_TIME_MINUTES (*r) = RS_TIME_BLEEDERS (*r) = 0;
-        RS_TIME_DROWNED (*r) = 0;
-        RS_TIME_MEAL (*r) = meals;              /* (| 0x80 a ration begun: the referee's count of its meals, pc_meals) */
-        RS_TIME_DRINK (*r) = pints | foul;
-        r = hub_ask (SLOT_WORLD);
-        r->state = REQ_FREE;
-        RS_TIME_MEAL (*r) = RS_TIME_DRINK (*r) = 0;   /* (None left for the bodies' time's next, wtend.c's, the world's
-                                                **   slot's: it sets the rest) */
-        hub_map (0);
-        return;
+        x = HUB->pc_x;
+        y = HUB->pc_y;
+        sn = HUB->pc_stratum;
     }
-    if (foul) {
-        daff[bk] = TB (AK_FLUX, 1, 0);          /* (Still water drunk: exposed, told the referee with the bodies' time) */
-    }
-    memset (&m, 0, sizeof m);
-    m.kind = E_FIGHT;
-    m.who = me;
-    E_FIGHT_DEF (m) = me;
-    m.w1 = E_FIGHT_FED_W1 (meals & 15, pints);
-    E_FIGHT_SY (m) = bd.y;
-    E_FIGHT_SN (m) = bd.sn;
-    E_FIGHT_OUT (m) = FO_FED;
-    m.t = HUB->now;
-    hub_devent (&m);
+    p = item_at (t);
+    return p->kind == KI_BODY && p->fuel && p->where == IW_SQUARE && p->sn == sn && (unsigned) (p->x - x + 1) <= 2 &&
+        (unsigned) (p->y - y + 1) <= 2;
 }
 
 /* Told: the character's own, an actor's as it's seen (the limbs' news, E_BEAT: WB_EATS, WB_DRINKS, the vessel's kind) */
@@ -210,12 +226,36 @@ unsigned char __fastcall__ s_feed_act (const struct msg* q)
     if (I_ROB_ERRAND (*q) == FE_EAT) {          /* (Its meals, each a third of a ration: one begun used up first, as the
                                                 **   character's always was, its meals left the eater's) */
         act_get (aq, AC_EAT);
+        if ((n = I_ROB_THING (*q)) != 0 && carcass (n)) {
+            hub_map (0);
+            w = ((unsigned*) &HUB->now)[1];     /* (A carcass's meat, eaten where it lies, its wanted meals or what's
+                                                **   left; rotten, its eater sickened: the existing exposure, spoiled
+                                                **   food's, the referee's to judge, B4 ("rotten meat sickens whoever eats
+                                                **   it", the user's, 2026-12-04: whose mind eats it is its own, a beast's
+                                                **   all the same, folk's never: one19b's)) */
+            p = item_at (n)->fuel < want ? item_at (n)->fuel : want;
+            item_at (n)->fuel -= p;
+            w -= BODY_DIED (item_at (n));
+            foul = (w >> 8) || (unsigned char) w >= ROT_OF (item_at (n));
+            hub_map (0);
+            if (foul) {
+                if (me) {
+                    daff[bk] = TB (AK_FOOD, 1, 0);
+                } else {
+                    HUB->pc_aff = AK_FOOD;
+                }
+            }
+            spend (me, (unsigned long) aq.r.time * p);
+            seen (WB_EATS);
+            fed (p, 0, 0);
+            goto done;
+        }
         hub_map (0);
         d = HUB->pc_meals;
         if (me) {
             hub_map (UI_BANK);
-            d = UIREC->dmeal[bk];               /* (An actor's rations begun: the world's, in the UI bank, the main RAM's
-                                                **   room) */
+            d = UIREC->dmeal[bk];               /* (An actor's rations begun: the referee's, put in the UI bank as it
+                                                **   tells them, one19's) */
         }
         foul = 0;
         while (p < want) {
@@ -232,10 +272,6 @@ unsigned char __fastcall__ s_feed_act (const struct msg* q)
             }
             --d;
             ++p;
-            if (me) {
-                hub_map (UI_BANK);
-                UIREC->dmeal[bk] = d;
-            }
         }
         if (!p) {
             if (!me) {

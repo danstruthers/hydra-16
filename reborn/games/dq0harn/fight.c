@@ -488,12 +488,23 @@ static unsigned char defence (void)
     return s ? HARN_DODGE : HARN_COUNTER;
 }
 
+/* A blow (RS_ATTACK's melee), in two halves: up to its strike's being sure (the attacker able, standing, armed, the
+** defender not one held from), then the rest (attack_on).  A creature's blow at the character (one19d) stops between
+** them (fbegun): the main RAM's rf_answer marks the request begun (O_BEGUN, the UI's to tell its first words before
+** the rest is worked out, blows.c's fight_begin) and calls again; the rest's the same work, the same dice */
+unsigned char fbegun;                           /* (dq0harn.h's: a creature's blow at the character begun, its rest to come) */
+static unsigned char z, ks;                     /* (Its aim, the defender's skill; its steps, the outnumbered's: */
+static int mod, dmod;                           /*   attack's, kept for attack_on: the main RAM's, written as
+                                                **   the game starts, not the overlay's bank, dq0starttime's check) */
+static void attack_on (void);
 static void attack (void)
 {
-    unsigned char z = RS_ATTACK_AIM (*R) == Z_HIGH ? HARN_HIGH : RS_ATTACK_AIM (*R) == Z_LOW ? HARN_LOW : HARN_MID, def, al, dl, res, n, k, ab, ks = D.sk;
-    int mod = STEP_PCT * (signed char) RS_ATTACK_STEPS (*R), dmod = -2 * STEP_PCT * (int) RS_ATTACK_OUTNUMBERED (*R);   /* (Outnumbered: two steps
-                                                **   worse each one more) */
+    unsigned char n, k;
 
+    z = RS_ATTACK_AIM (*R) == Z_HIGH ? HARN_HIGH : RS_ATTACK_AIM (*R) == Z_LOW ? HARN_LOW : HARN_MID;
+    ks = D.sk;
+    mod = STEP_PCT * (signed char) RS_ATTACK_STEPS (*R);
+    dmod = -2 * STEP_PCT * (int) RS_ATTACK_OUTNUMBERED (*R);   /* (Outnumbered: two steps worse each one more) */
     RS_ATTACK_WHOSE (*R) = 0;
     RS_ATTACK_AF (*R) = 0;
     if (!D.who) {
@@ -547,6 +558,18 @@ static void attack (void)
         RS_ATTACK_DEFENCE (*R) = D_NONE;
         return;
     }
+    if (A.who && !D.who) {
+        fbegun = 1;                             /* (A creature's blow at the character, sure to strike: begun, its rest
+                                                **   after rf_answer's mark) */
+        return;
+    }
+    attack_on ();
+}
+
+static void attack_on (void)
+{
+    unsigned char def, al, dl, res, n, k, ab;
+
     def = defence ();
     if (!D.who) {                               /* (The character's skill used, the defence it made: its dodge's, the
                                                 **   thing that blocked; not the weapon it holds, dodging: "You've begun
@@ -658,7 +681,7 @@ static void new_beast (void)
     }
     b = beast (j);
     sheet_get (n);
-    want_fl (n | (bs.kind != j + 1) << 8, RS_NEW_ACTOR_WANT (*R));    /* (Its hunger and thirst's fatigue, the minds'; a new creature
+    want_new (n | (bs.kind != j + 1) << 8, R);  /* (Its want, its record's, the ruleset's (one19's), and its fatigue; a new creature
                                                 **   rested: tire.c's) */
     if (bs.kind != j + 1) {
         memset (&bs, 0, sizeof bs);
@@ -814,12 +837,21 @@ static void __fastcall__ left (unsigned char shy, signed char heart, unsigned ch
 }
 
 /* r a copy of the request, in the main RAM (but its text: its words put into it) */
+static unsigned char shy;                       /* (o_fight's, kept through a blow begun: fbegun's) */
+static signed char heart, hearta;
 void __fastcall__ o_fight (struct req* r)
 {
-    unsigned char shy = RS_ATTACK_SHY (*r), sb, mi;
-    signed char heart = RS_HEART (r), hearta = RS_HEART_A (r);  /* (Read before the reply's effects take their place) */
+    unsigned char sb, mi;
     unsigned sw;
 
+    if (fbegun) {
+        fbegun = 0;                             /* (A blow begun, its rest: attack's second half, then its words) */
+        attack_on ();
+        goto told;
+    }
+    shy = RS_ATTACK_SHY (*r);
+    heart = RS_HEART (r);                       /* (Read before the reply's effects take their place) */
+    hearta = RS_HEART_A (r);
     prones = RS_ATTACK_FLAGS (*r);
     R = r;
     nfx = 0;
@@ -920,6 +952,9 @@ void __fastcall__ o_fight (struct req* r)
             grip ();                            /* (A grapple: grapple.c's, overlay 9's, 2026-11-09) */
         } else {
             attack ();
+            if (fbegun) {
+                return;                         /* (Begun: rf_answer's mark, then the rest) */
+            }
         }
         if (RS_ATTACK_OUTCOME (*r) != 0xFF && (unsigned char) (RS_ATTACK_OUTCOME (*r) - O_RISE) > O_REARM - O_RISE && !r->actor) {
                                                 /* (The character's skill used in it, for its development rolls,
@@ -930,6 +965,7 @@ void __fastcall__ o_fight (struct req* r)
             skill_used (A.sk);
         }
     }
+told:
     if (RS_ATTACK_OUTCOME (*r) != 0xFF && r->actor && !r->other) {   /* (Or the thing that blocked, its dodge: at it, a shot too) */
         skill_used (RS_ATTACK_DEFENCE (*r) != D_NONE ? D.sk : 0xFF);
     }

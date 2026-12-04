@@ -161,6 +161,15 @@ enum { CN_NONE, CN_LID, CN_TOP, CN_DRAWER, CN_POCKET, CN_BOTTOM, CN_SECRET, NCN 
                                                 **   that: the user's, 2026-11-16, "a lid's top holds by its chest's
                                                 **   size"; dq0w/make.js holds each lid's row to it) */
 #define LID_WEIGHT(b)   ((b) / 4 * 10)
+/* A carcass (KI_BODY: a denizen dead, the world's den_died; the user's, 2026-12-03 and 2026-12-04: WORLD-MODEL.md's B9, one19b's):
+** its meat's meals left in its fuel (a kill's by its size as it died, MEALS_OF's), eaten where it lies; when it died in its
+** size and thick (the clock's high word, 65536 tenths, near enough 1.8 hours), rotten after ROT_U of them where it lies on
+** the top stratum, ROT_DEEP more for each stratum below ("Meat rots in three days (longer where it's cooler or deeper)":
+** deeper is cooler, below ground; the world keeps no other warmth: the house's figures, tunable) */
+#define BODY_DIED(p)    ((p)->size | (unsigned) (p)->thick << 8)
+#define ROT_U           40                      /* (Three days) */
+#define ROT_DEEP        13                      /* (A day) */
+#define ROT_OF(p)       ((unsigned char) (ROT_U + ROT_DEEP * (p)->sn))   /* (Its rot's time where it lies) */
 
 /* The catalogue's kinds, by number (things.c's order: the maker puts them down by these) */
 enum { KI_NONE, KI_TORCH, KI_BACKPACK, KI_BELT, KI_POUCH, KI_DAGGER, KI_WATERSKIN, KI_RATIONS, KI_TINDERBOX, KI_PICK,

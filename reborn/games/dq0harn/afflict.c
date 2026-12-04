@@ -194,6 +194,8 @@ unsigned char __fastcall__ o_aff_time (struct req* r)
 ** venom's ache's time out, what dealt its injuries, its news (aff_den's) */
 static void* const kept_p[] = { &pc, &pv, &pd, &afffl, &aff_breath, &out_t, pc_by, news };
 static const unsigned char kept_n[] = { 0, sizeof pv, sizeof pd, 1, 1, 2, HARN_INJMAX, NEWS_N };
+typedef char pcsave_fits[BBODIES + 0x100 + KOSZ + sizeof pc + sizeof pv + sizeof pd + 4 + HARN_INJMAX + NEWS_N <= 0x2000 ?
+    1 : -1];                                    /* (fb whole: the bodies 16 bytes each since one19's want) */
 static void __fastcall__ aside (unsigned char back)
 {
     unsigned char* p = PCSAVE;

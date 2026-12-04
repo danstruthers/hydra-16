@@ -307,13 +307,29 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   and wdice's copies) beside the UI's words; told_wait now asked as the blow's words are posted, before its tail (wfight.c's
   hit_told): the 8-lag sweeps 87% at most in the three layouts; a per-line delay scan's worst phase 733,038 -> 664,511 (92%,
   the round itself: stage 3's class, left). dq0p's headroom line at 91 bytes (2,039) won back: way_more to part way_record
-  (2,263 at 91 bytes). Left: the user's four rules of 2026-12-03 (DECISIONS.md lines 2617-2624), to build: a beast's prey
-  a thing to eat, by its size (WORLD-MODEL.md B9); every body's hunger and thirst the ruleset's, the minds reading it (B9,
-  a save change); hungry folk's meals (Ac4's Hungry: three a day at the larder, then what they carry, then out for food);
-  whom a mind tends (Ac4's Tending: a fellow's bleeding, an ally the character's, beasts none). An actor's rations begun
-  and its tend's plan kept with a save (uirec's, not saved: two meals at most, a tend ended as the plan gone; B9's save
-  change may take them in); the remedy's 50 (feed.c's, the referee's RT_TAKEN); a dive's and a prayer's reach 3 and 4
-  (hmove.c, hself.c: step 11's).
+  (2,263 at 91 bytes). **The user's rules of 2026-12-03 and 2026-12-04 built** (one19, one19b: built/2026-12-03-one19.md):
+  every body's hunger and thirst the ruleset's, the minds reading it (B9; SAVE_FORMAT 48: beasts.dat's bodies 16 bytes, an
+  actor's rations begun kept); hungry folk (Ac4: three sittings a day, a watch-keeper's too, a meal a sitting, the larder
+  first, then what they carry, then out for food past a sitting missed); whom a mind tends (Ac4: a fellow's bleeding, an ally
+  the character's, beasts none); a beast's prey by its kind (kinds.txt's prey: sizes and folk), its kill a carcass of so many
+  meals by its size, eaten where it lies, rotten in three days and a day more a stratum deeper, rotten meat its eater's
+  spoiled food (AK_FOOD), folk's minds eating none. Left: buying food (the market a sway still); folk eating a kill's meat
+  (butchered, cooked: not built); an actor's binding of another, or of the character, told nothing yet (its own is: a
+  wording row wanted); a bat's food (insects, no body in the world: its prey none, so it starves if kept an actor for days);
+  the minds' requests' unset a and b in their dice keys (RS_NEW_ACTOR's a, b; s_stalks's RS_TEST b: the base's own, one19b's
+  section 10: their own change, moving every creature-meeting test's dice); the remedy's 50 (feed.c's, the referee's
+  RT_TAKEN); a dive's and a prayer's reach 3 and 4 (hmove.c, hself.c: step 11's); an actor's tend's plan kept with a save
+  (uirec.tplan, not saved: a tend ended as the plan's gone). one19c (the report's section 18): the sweeps' two lines of
+  its brief won back (a climb's first words at the turns pace too, a fight begun's strike reckoned in main, the chooser's
+  loops), a turns-pace race fixed (a blaze told before the burns it brings), every changed sentence traced to its rule.
+  one19d (the report's section 19): the class one18c and one19c left closed at its root: a creature's blow at the
+  character told begun as the referee works it (dq0harn marks it sure to strike, O_BEGUN, and works the rest after; the
+  UI says "The giant rat" then, its E_FIGHT the rest: blows.c's fight_begin, the character's own blow's way), so a line
+  held behind that round no longer waits on the referee's whole round; dq0stopwords' turns-pace race fixed (turn_held reads
+  the time before the news: a key come while the world waited on the CPU between its two looks went unseen). Left: the
+  character's own blow begun and then held by the referee (0xFF: in shock) leaves its first words standing till the next
+  blow's, which end them with "." (lock2's F1, the base's; never met by the suite): the same mark for its blow, the
+  engineer's.
   **Next: step 11, retire the leftovers.**
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
@@ -388,8 +404,11 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   after the UI's words), dice_pass in part names, the traces' store giving way to a command as it looks at the nine
   chunks (dq0answer's "sit" 102% at one lag as built after the first four: the same class). Under 90% at all 24 lags in
   the three layouts (dq0pcfelled's worst 83%, 85%, 86%; dq0answer's and dq0fightcmd's 8-lag sweeps 87% and 80% at most).
-  Left in this class: the felling blow's own tail's part copies (part limbs's harm_fx and drop_held, serve's) where they
-  land in a line's window, stage 3's smallest piece (that tail worked where the blow is, its parts their own swap area). rt2's open questions (its 11.11) are the
+  **This class closed** (dq0pcfelled's: a creature's round at the character in a line's window): the felling blow's
+  tail after the UI's words (one18c's told_wait at its words, built/2026-12-03-one18.md 15), and the round itself told
+  begun as the referee works it (one19d, built/2026-12-03-one19.md 19: the referee's O_BEGUN mark, the UI's "The giant
+  rat" at it): the per-line delay scans and the sweeps under 90% (dq0pcfelled's played "wait 1 minute" 722,074 at
+  ee75f489, 37 bytes, past D17; at most 533,482, 74%, in one19d's delay scan of it at the head). rt2's open questions (its 11.11) are the
   engineer's. fix5 (built/2026-11-27-fix5.md) fixed dq0stopwords' turns-pace race and dq0trade's lost name. Open from
   it: the world's turn loop copies part lockstep back after every denizen's turn (1.65M of a 66M-cycle rest, for the
   rewrite). dq0askheld's "Your is burning low." was its scene's poke, its light's kind 0: fixed by one7.

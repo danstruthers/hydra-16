@@ -126,47 +126,61 @@ unsigned char __fastcall__ o_fight_seen (const char* s, unsigned char who)
 ** standing (not a shot, a grapple, a kick or a butt, not from the floor, not at one lying senseless): its words begin
 ** so whatever comes of it (said.txt's FIGHT.begun, @blow's first words).  The first letter of a line held behind a
 ** fight's round no longer waits for the referee's RS_ATTACK, some 150,000-250,000 cycles (lock2's F1, 2026-11-25).
-** Overlay 15's (overlay 6 full) */
+** And a creature's blow at the character (one19d), the same way once the referee has marked it sure to strike (its
+** result O_BEGUN as it works the rest out): "The giant rat", the rest of the sentence its E_FIGHT's (begun BEGUN_DEN |
+** the actor): a line held behind that round no longer waits for the referee's whole round, some 120,000-235,000 cycles
+** (dq0pcfelled's felling bite, dq0fightcmd's "wait", one19c's 18.6).  Overlay 15's (overlay 6 full) */
 #pragma code-name (push, "OV15CODE")
 #pragma rodata-name (push, "OV15RODATA")
 #pragma local-strings (push, on)
 #pragma static-locals (push, off)
 void o_fight_begin (void)
 {
-    struct { unsigned char other, steps, a, b, c; unsigned w1, w2; } q;
+    struct { unsigned char actor, other, steps, a, b, c; unsigned w1, w2; unsigned char x[8]; } q;
     char nm[13];
     struct msg c;
     unsigned char k, d, u;
 
-    hub_mem (0, &q, &HUB->slot[SLOT_WORLD].other, sizeof q);
+    hub_mem (0, &q, &HUB->slot[SLOT_WORLD].actor, sizeof q);
     hub_mem (0, &k, &HUB->pc_strike, 1);
-    if ((d = q.other) == 0 || d > NACTORS || (q.w2 & (RS_MISSILE | RS_GRAPPLE | RS_PRONE_A)) || k == SK_KICK || k == SK_HEAD) {
+    if ((d = q.actor) != 0) {                   /* (A creature's blow at the character, the referee's O_BEGUN: sure to
+                                                **   strike, so its words @blow's, "The giant rat bites at you ...": its
+                                                **   name its first words.  Not one struck first, "Quicker, the giant
+                                                **   rat" (its moment none: RS_ATTACK's when, 0 for the engage test's
+                                                **   blow first), nor one from the floor; one19d) */
+        k = 0;
+        if (d > NACTORS || (q.w2 & (RS_MISSILE | RS_GRAPPLE | RS_PRONE_A)) || !(q.x[4] | q.x[5] | q.x[6] | q.x[7])) {
+            return;
+        }
+    } else if ((d = q.other) == 0 || d > NACTORS || (q.w2 & (RS_MISSILE | RS_GRAPPLE | RS_PRONE_A)) || k == SK_KICK ||
+        k == SK_HEAD) {
         return;
-    }
-    hub_mem (0, &k, &HUB->actor[d - 1].doing, 1);
-    if (k == DO_DOWN) {
-        return;
+    } else {
+        hub_mem (0, &k, &HUB->actor[d - 1].doing, 1);
+        if (k == DO_DOWN) {
+            return;
+        }
+        hub_mem (0, &k, &HUB->pc_aim, 1);
     }
     hub_mem (0, nm, HUB->actor[d - 1].name, 12);
     nm[12] = 0;
     u = !fight_seen (nm, d);
-    hub_mem (0, &k, &HUB->pc_aim, 1);
-    said_s[0] = u ? "?" : nm;
-    said_s[3] = 0;
+    said_s[0] = q.actor ? 0 : u ? "?" : nm;     /* (The one struck at: the creature, or "you") */
+    said_s[3] = q.actor ? u ? "?" : nm : 0;     /* (The one striking: the character, or the creature) */
     c.kind = UK_FIGHT;
-    c.who = 0;
+    c.who = q.actor;
     c.a = 0;
     c.b = k & FW_FIRST;
     c.w1 = SAID_FIGHT_BEGUN << 8;
     hub_mem (0, &k, &HUB->folk[d - 1], 1);
-    c.w2 = u ? 32 : k << 7;
+    c.w2 = q.actor ? (u ? 16 : k << 6) : u ? 32 : k << 7;
     said_q = 1;
     outcome_words (&c);
     said_q = 0;
     begun_n = strlen (lb);
     say (lb);
     t_flush ();
-    begun = d | (u ? 0x80 : 0);
+    begun = d | (q.actor ? BEGUN_DEN : 0) | (u ? 0x80 : 0);
 }
 #pragma static-locals (pop)
 #pragma local-strings (pop)
@@ -192,14 +206,15 @@ unsigned __fastcall__ o_fight_said (const struct msg* m)
     s = pc || (f->which & FW_STRAY) ? f->def : f->att;     /* (A stray's: the one it struck, seen or not) */
     b = begun;
     begun = 0;
-    if (b && (!pc || (b & 0x7F) != E_FIGHT_DEF (*m))) {
+    if (b && (b & 0x7F) != (pc ? E_FIGHT_DEF (*m) : m->who | BEGUN_DEN)) {  /* (Its blow: the character's at that one, or
+                                                **   that one's at it, BEGUN_DEN, one19d's) */
         say (".");                              /* (Not the blow begun, fight_begin's: its words ended) */
         b = 0;
     }
     if (*s) {
         if (b ? b & 0x80 : !o_fight_seen (s, f->which & FW_STRAY ? 0 : pc ? E_FIGHT_DEF (*m) : m->who)) {
             strcpy (s, "?");                    /* (Not seen: something; a blow begun, as its first words had it) */
-            untarget |= !pc && !E_FIGHT_DEF (*m) && !(f->which & FW_STRAY) && out < FO_CAUGHT;  /* (Struck at by it
+            untarget |= !pc && !E_FIGHT_DEF (*m) && !(f->which & FW_STRAY) && out < FO_STARVED;  /* (Struck at by it
                                                 **   (a blow, not an FO_*: one16d's): the character
                                                 **   turns, its target let go) */
         }
@@ -236,7 +251,7 @@ unsigned __fastcall__ o_fight_said (const struct msg* m)
     c.who = m->who;
     c.a = fl;
     c.b = f->which;
-    k = out == FO_GONE ? SAID_FIGHT_GONE : out == FO_BLED ? SAID_FIGHT_BLED : out == FO_BOUND ? SAID_FIGHT_BOUND : out == FO_HURT ? SAID_FIGHT_HURT : out == FO_DROWNED ? SAID_FIGHT_DROWNED : out == FO_POISONED ? SAID_FIGHT_POISONED : out == FO_CAUGHT ? SAID_FIGHT_CAUGHT :
+    k = out == FO_GONE ? SAID_FIGHT_GONE : out == FO_BLED ? SAID_FIGHT_BLED : out == FO_BOUND ? SAID_FIGHT_BOUND : out == FO_HURT ? SAID_FIGHT_HURT : out == FO_DROWNED ? SAID_FIGHT_DROWNED : out == FO_POISONED ? SAID_FIGHT_POISONED : out == FO_STARVED ? SAID_FIGHT_STARVED : out == FO_CAUGHT ? SAID_FIGHT_CAUGHT :
         out != O_RISE && (f->which & FW_STRAY) ? SAID_FIGHT_STRAY : out;
     c.w1 = k << 8 | (!*aw ? 5 : !strcmp (aw, "foot") ? 1 : !strcmp (aw, "head") ? 2 : !strcmp (aw, "bite") ? 3 :
         !strcmp (aw, "claws") ? 4 : 0) | (pc && (cmd.manner & MN_HARD) ? 8 : 0) | (harm_told & C_UNCONSCIOUS ? 16 : 0) |

@@ -984,6 +984,15 @@ fights:
         harn_ep_kept = harn_get_ep (&pc);       /* (Its encumbrance once for the blow's dozen tests: no blow */
         harn_ep_of = &pc;                       /*   changes its load or its endurance; speed12, 2026-11-22) */
         fight ((struct req*) rq);
+        if (fbegun) {                           /* (A creature's blow at the character sure to strike: marked so at the
+                                                **   real paces, the UI rung to tell its first words as the rest's worked
+                                                **   out, fight.c's attack_on; one19d) */
+            if (HUB->tpr) {
+                r->result = O_BEGUN;
+                hub_ring (T_UI);
+            }
+            fight ((struct req*) rq);
+        }
         harn_ep_of = 0;
         memcpy (r, rq, sizeof rq);
         if (r->kind != RS_WIELD) {              /* (What it would strike with changes nothing of it: no summary,

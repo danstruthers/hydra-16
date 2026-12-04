@@ -341,4 +341,15 @@ unsigned char __fastcall__ den_step (unsigned char d);   /* (Part den_bodies) Bo
                                                 **   refused, 1 stopped by its hazards, 2 on (wbody.c's) */
 #define DT_TRIP         3                       /* (den_trap's: hurried in the dark, a thing in its way stumbled over) */
 
+/* Every body's want the ruleset's (one19's: WORLD-MODEL.md's B9): the actors in the world, a bit each (RS_TIME's x[31]),
+** (lv), and what the referee's reply r says of each of them (x[14 + k], x[24 + k]) put where the minds read it (the UI
+** bank's dwant: through the C stack, the two in the one window; the rest as they were, one enlisted not yet in the world
+** its RS_NEW_ACTOR's).  A macro, each part its own: no stub in the main RAM */
+#define WANT_LIVE(r, lv) { unsigned char k_; for (k_ = (lv) = 0; k_ < NACTORS; ++k_) { \
+                            if (HUB->actor[k_].state) { (lv) |= 1 << k_; } } (r)->x[31] = (lv); }
+#define WANT_PUT(r, lv) { unsigned char w_[2 * NACTORS], k_; hub_map (UI_BANK); memcpy (w_, &UIREC->dwant, sizeof w_); \
+                          hub_map (0); for (k_ = 0; k_ < NACTORS; ++k_) { if ((lv) & 1 << k_) { w_[k_] = (r)->x[14 + k_]; \
+                          w_[NACTORS + k_] = (r)->x[24 + k_]; } } \
+                          hub_map (UI_BANK); memcpy (&UIREC->dwant, w_, sizeof w_); hub_map (0); }
+
 #endif

@@ -1,11 +1,11 @@
 /*
-** want.c - (dq0harn, overlay 7) hunger and thirst (slice 4.9: HOUSE.md's water, hunger and thirst, rf/want.c's house
-** rules), HarnMaster's way with them: the want's fatigue levels (the book's fatigue, in every test's universal
+** want.c - (dq0harn, overlay 11: every body's, one19's) hunger and thirst (slice 4.9: HOUSE.md's water, hunger and
+** thirst, rf/want.c's house rules), HarnMaster's way with them: the want's fatigue levels (the book's fatigue, in every test's universal
 ** penalty) not rested off till it eats or drinks (wantfl, sheet.c's rest), dead of it
 */
 
-#pragma code-name ("OV7CODE")
-#pragma rodata-name ("OV7RODATA")
+#pragma code-name ("OV11CODE")
+#pragma rodata-name ("OV11RODATA")
 
 #include <string.h>
 #include <harn.h>
@@ -25,7 +25,10 @@ void __fastcall__ want_say (const char* s)
 
 #include "../dq0/rshouse.h"
 
-/* RS_TIME's (r a copy, the hub's want in it: dq0harn.c's main), after the bodies' time (heal.c's) */
+void __fastcall__ want_dens (struct req* r);   /* (tire.c's: every actor's, one19's) */
+
+/* RS_TIME's (r a copy, the hub's want in it: dq0harn.c's main), after the bodies' time (heal.c's): the character's, then
+** the actors' (the world's bodies' time, or an actor's meal or drink: tire.c's, every body's by the same rules) */
 void __fastcall__ o_want (struct req* r)
 {
     unsigned char k = want_of (r, tnow);
@@ -39,4 +42,7 @@ void __fastcall__ o_want (struct req* r)
         pc.fl += k - wantfl;                    /* (Its fatigue from want: the levels more) */
     }
     wantfl = k;
+    if (r->actor == 0xFF || r->other) {
+        want_dens (r);
+    }
 }

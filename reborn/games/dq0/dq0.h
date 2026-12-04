@@ -376,6 +376,8 @@ void fore_sync (void);                          /* (Overlay 13's) The answer's t
 void o_rest_begin (void);                       /* (Overlay 13's, o_fore_sync's) A look one way's rest's lead-in told as
                                                 **   its look sees on, at the turns pace (way.c's) */
 #define BEGUN_REST      0x7F                    /* (blows.c's begun: a rest's lead-in, not a blow's, way.c's) */
+#define BEGUN_DEN       0x40                    /* (begun's: a creature's blow at the character, its actor plus 1 the low
+                                                **   bits; else the character's at that one: one19d) */
 unsigned char nap_long (void);                  /* (Overlay 13's) The UI's nap four times as long: an answer's
                                                 **   CPU its tasks' (main.c's) */
 void __fastcall__ fore_set (unsigned char on);  /* (Overlay 6's) The UI and the answer's tasks in the kernel's

@@ -86,13 +86,14 @@ function build({ dir, objdir, say = () => {} }) {
   const kinds = lines(path.join(dir, 'kinds.txt')), keys = kinds.map(f => f[1]);
   if (facs.length >= NFILE) throw new Error('dq0d/factions.txt: more than ' + (NFILE - 1) + ' factions');
   if (kinds.length >= SND_KINDS) throw new Error('dq0d/kinds.txt: more than ' + (SND_KINDS - 1) + ' kinds');
-  const out = Buffer.alloc(KREC * (kinds.length + 1) + FREC * (facs.length + 1) + XREC * (kinds.length + 1));
+  const out = Buffer.alloc(KREC * (kinds.length + 1) + FREC * (facs.length + 1) + (XREC + 1) * (kinds.length + 1));   // (And a
+                                                //   byte a kind after the dkx records: its prey, one19b's)
   out[20] = kinds.length + 1;
   out[21] = facs.length + 1;
   kinds.forEach((f, i) => {
     const at = KREC * (i + 1), pair = s => s.split('-').map(Number), fac = names.indexOf(f[11]) + 1;
     const bad = () => { throw new Error(`dq0d/kinds.txt: line ${i + 1}: ${f.join(' | ')}`); };
-    if (f.length !== 36 || !(f[35] === '-' || [...f[35]].every(c => PASTIMES.includes(c))) || DAYS.indexOf(f[33]) < 0 || !(f[34] === '-' || f[34].length === 1 && USES.includes(f[34])) || !/^([0-9]s?|f)$/.test(f[32]) || !(f[31] in RANKS) || BODIES.indexOf(f[30]) < 0 || KEEPS.indexOf(f[27]) < 0 || !/^[0-4]$/.test(f[29]) || !(f[28] === '*' || /^[a-z]{1,3}$/.test(f[28]) && [...f[28]].every(c => USES.includes(c))) || !/^[0-9]$/.test(f[22]) || !/^[0-9]$/.test(f[24]) || !/^[0-9]$/.test(f[26]) ||
+    if (f.length !== 37 || !/^(-|[1-6]-[1-6]f?)$/.test(f[36]) || !(f[35] === '-' || [...f[35]].every(c => PASTIMES.includes(c))) || DAYS.indexOf(f[33]) < 0 || !(f[34] === '-' || f[34].length === 1 && USES.includes(f[34])) || !/^([0-9]s?|f)$/.test(f[32]) || !(f[31] in RANKS) || BODIES.indexOf(f[30]) < 0 || KEEPS.indexOf(f[27]) < 0 || !/^[0-4]$/.test(f[29]) || !(f[28] === '*' || /^[a-z]{1,3}$/.test(f[28]) && [...f[28]].every(c => USES.includes(c))) || !/^[0-9]$/.test(f[22]) || !/^[0-9]$/.test(f[24]) || !/^[0-9]$/.test(f[26]) ||
         f[23].length > 23 || f[25].length > 23 || f[0].length > 11 || f[1].length > 7 || !fac || !(f[12] in MINDS) || !(f[18] in LIGHTS) ||
         !(f[19] in NATURES) || !/^[1-6]$/.test(f[15]) || !/^(body|bones)$/.test(f[21])) bad();
     out.write(f[0], at, 'latin1');
@@ -147,6 +148,11 @@ function build({ dir, objdir, say = () => {} }) {
     out[at + 9] = f[34] === '-' ? 0xFF : USES.indexOf(f[34]);   //   world.h's U_*, 0xFF none)
     out[at + 10] = f[35] === '-' ? 0 : [...f[35]].reduce((a, c) => a | 1 << PASTIMES.indexOf(c), 0);   // (Its pastimes: a bit
                                                 //   each, level.h's PT_*, 2026-10-31)
+    // (Its prey, the user's of 2026-12-04, one19b's: a byte a kind after the dkx records, the first none, dq0d.c's
+    //   PY_*: the least size, the most (no bigger than itself), folk among them; 0 none)
+    const p = /^([1-6])-([1-6])(f?)$/.exec(f[36]);
+    if (p && (+p[1] > +p[2] || +p[2] > +f[15])) throw new Error('dq0d/kinds.txt: ' + f[0] + ': its prey bigger than itself');
+    out[KREC * (kinds.length + 1) + FREC * (facs.length + 1) + XREC * (kinds.length + 1) + i + 1] = p ? +p[1] | +p[2] << 3 | (p[3] ? 0x40 : 0) : 0;
   });
 
   // The kinds' traces (dq0tr.dat): each one's name, tread, smell, nose and size, its marks' words and its scent's (each

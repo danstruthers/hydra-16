@@ -17,6 +17,7 @@
 void __fastcall__ s_scene_rs (struct req* r)
 {
     struct bbody b;
+    unsigned char sw[3];
     unsigned char n = aden[(r->actor - 1) & 7], w = RS_SCENE_WHAT (*r);
 
     if (w == SCN_RAM || w == SCN_HUB) {         /* (Its own RAM's bytes, or the hub's header's it writes) */
@@ -33,11 +34,28 @@ void __fastcall__ s_scene_rs (struct req* r)
         pc_out = RS_SCENE_TILL (*r);
         return;
     }
-    if (w == SCN_TIRE) {                        /* (Its body: its fatigue as the scene says) */
+    if (w == SCN_TIRE || w == SCN_WANT) {       /* (Its body: its fatigue as the scene says, or its want, one19's) */
         bread (fb, (struct bbody*) 0x8000 + n, &b, sizeof b);
-        b.fl = RS_SCENE_LEVEL (*r);
-        b.ex = RS_SCENE_EX (*r);
-        b.at = RS_SCENE_TILL (*r);
+        if (w == SCN_WANT) {
+            b.h = RS_SCENE_EX (*r);
+            b.t = (unsigned) RS_SCENE_TILL (*r);
+            b.wat = (unsigned) (HUB->now / 600);
+            b.wfl = (b.wfl & ~BW_MEALS) | RS_SCENE_LEVEL (*r) << 4;
+            sw[0] = (unsigned char) ((HUB->now - (unsigned long) b.h * 600) >> 16);    /* (And where the minds read it: the
+                                                **   request's read first, the hub's) */
+            sw[1] = (unsigned char) ((HUB->now - (unsigned long) b.t * 600) >> 16);
+            sw[2] = RS_SCENE_LEVEL (*r);
+            w = (r->actor - 1) & 7;
+            hub_map (UI_BANK);
+            UIREC->dwant.ate[w] = sw[0];
+            UIREC->dwant.drank[w] = sw[1];
+            UIREC->dmeal[w] = sw[2];
+            hub_map (0);
+        } else {
+            b.fl = RS_SCENE_LEVEL (*r);
+            b.ex = RS_SCENE_EX (*r);
+            b.at = RS_SCENE_TILL (*r);
+        }
         bwrite (fb, (struct bbody*) 0x8000 + n, &b, sizeof b);
         return;
     }

@@ -19,7 +19,7 @@ static const char* const want_words[10] = {
     " You're getting thirsty.", " You're very thirsty.", " You're parched.", " You're dying of thirst.",
     " You die of thirst." };
 
-static unsigned want_till;                      /* (The minutes till the next level, either's) */
+unsigned want_till;                             /* (The minutes till the next level, either's: rshouse.h's) */
 
 static unsigned char __fastcall__ want_level (unsigned m, const unsigned* l)
 {
@@ -33,12 +33,12 @@ static unsigned char __fastcall__ want_level (unsigned m, const unsigned* l)
     return k;
 }
 
-static unsigned __fastcall__ want_add (unsigned v, unsigned n)
+unsigned __fastcall__ want_add (unsigned v, unsigned n)
 {
     return v + n < v ? 0xFFFF : v + n;
 }
 
-static unsigned __fastcall__ want_less (unsigned v, unsigned n)
+unsigned __fastcall__ want_less (unsigned v, unsigned n)
 {
     return v > n ? v - n : 0;
 }
@@ -47,7 +47,7 @@ unsigned char __fastcall__ want_of (struct req* r, unsigned long now)
 {
     unsigned char* x = RS_TIME_WANT (*r);
     unsigned h = x[0] | x[1] << 8, t = x[2] | x[3] << 8, n = r->x[16] | r->x[17] << 8;
-    unsigned char w, o = x[4], k, d = 0;
+    unsigned char w, o = x[4], k;
     unsigned long due;
 
     if (RS_TIME_ABOUT (*r) == 2) {
@@ -55,15 +55,17 @@ unsigned char __fastcall__ want_of (struct req* r, unsigned long now)
     }
     h = want_add (h, n);
     t = want_add (t, n);
-    if (RS_TIME_RATION (*r)) {
-        x[5] = 3;                               /* (A day's ration begun: three meals) */
-    }
-    for (k = RS_TIME_MEALS (*r); k; --k) {
-        h = want_less (h, WANT_MEAL);
-        x[5] -= x[5] != 0;
-    }
-    for (k = RS_TIME_DRINK (*r); k; --k) {
-        t = want_less (t, WANT_PINT);
+    if (!r->other) {                            /* (The character's meals and pints: another eater's its own, one19's) */
+        if (RS_TIME_RATION (*r)) {
+            x[5] = 3;                           /* (A day's ration begun: three meals) */
+        }
+        for (k = RS_TIME_MEALS (*r); k; --k) {
+            h = want_less (h, WANT_MEAL);
+            x[5] -= x[5] != 0;
+        }
+        for (k = RS_TIME_DRINK (*r); k; --k) {
+            t = want_less (t, WANT_PINT);
+        }
     }
     want_till = 0xFFFF;
     w = want_level (h, want_hl) | want_level (t, want_tl) << 4;
@@ -75,9 +77,6 @@ unsigned char __fastcall__ want_of (struct req* r, unsigned long now)
         want_say (want_words[(w >> 4) + 4]);
         RS_TIME_NEWS (*r) |= 2 | 8;
     }
-    if ((w & 15) == 5 || (w >> 4) == 5) {
-        d = WANT_DIES;
-    }
     due = now + (unsigned long) ((want_till >> 1) + 1) * 600;
     if (due < RS_TIME_NEXT (*r)) {
         RS_TIME_NEXT (*r) = due;                /* (Asked again as its next level could come) */
@@ -87,5 +86,20 @@ unsigned char __fastcall__ want_of (struct req* r, unsigned long now)
     x[2] = (unsigned char) t;
     x[3] = t >> 8;
     x[4] = w;
-    return want_fat[w & 15] + want_fat[w >> 4] | d;
+    return want_fat[w & 15] + want_fat[w >> 4] | ((w & 15) == 5 || (w >> 4) == 5 ? WANT_DIES : 0);
 }
+
+#ifdef WANT_BODIES                              /* (A referee that keeps its creatures' want by these: dq0harn's hwant.c) */
+/* A body's want's levels (h minutes of hunger, t of thirst: hunger's | thirst's << 4), every body's (one19's: the
+** character's, a creature's sheet's); want_till the sooner for its next */
+unsigned char __fastcall__ want_lv (unsigned h, unsigned t)
+{
+    return want_level (h, want_hl) | want_level (t, want_tl) << 4;
+}
+
+/* The fatigue levels want levels w bring (HarnMaster's, every body's), | WANT_DIES dead of it */
+unsigned char __fastcall__ want_fl_of (unsigned char w)
+{
+    return want_fat[w & 15] + want_fat[w >> 4] | ((w & 15) == 5 || (w >> 4) == 5 ? WANT_DIES : 0);
+}
+#endif

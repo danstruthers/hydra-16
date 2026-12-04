@@ -192,6 +192,10 @@ enum { H_FINE, H_HURT, H_BADLY, H_CRITICAL, H_DOWN, H_DEAD };
 enum { O_MISS, O_DODGED, O_BLOCKED, O_HIT, O_BOTH_HIT, O_COUNTER_HIT, O_FUMBLE, O_STUMBLE, O_ADVANTAGE, O_CRIT,
     O_DISPATCH, O_RISE, O_REARM, O_HOLD, O_SLIP, O_THROWN, O_PINNED, O_CHOKED, O_RESISTS, O_FREE, O_STRUGGLES,
     O_LETGO };
+#define O_BEGUN         0xFE                    /* (RS_ATTACK's result while the referee works a creature's blow at the
+                                                **   character out at the real paces, its strike sure: the UI's to tell its
+                                                **   first words meanwhile, blows.c's fight_begin, one19d.  A referee's to set
+                                                **   if it will, none's needed: its final outcome over it as it replies) */
 
 /* ---- Defences: the stance the player sets (the ruleset decides what each means; auto: its best; D_OWN the ruleset's
 ** own stance, the player's word for it "counter" (HarnMaster's counterstrike: a round's defences, a block or a dodge
@@ -556,7 +560,9 @@ enum {
 #define SCN_HUB         8                       /*   (any actor's) the hub's header's bytes the referee writes, at w1:
                                                 **   its summary, pcsum ...; */
 #define SCN_BLEED       9                       /*   (a creature's) bleeding: a serious wound a bleeder, b its blood
-                                                **   lost already (one15c's: a bleeder's death in the bodies' time)) */
+                                                **   lost already (one15c's: a bleeder's death in the bodies' time)); */
+#define SCN_WANT        10                      /*   (a creature's) its want (one19's: the ruleset's): w1 its hunger's minutes,
+                                                **   x[4-5] its thirst's, b its meals left of a ration begun) */
 #define RD_DEITY        5                      /* (RS_DESCRIBE's b: the deity the character worships, its name) */
 
 #endif

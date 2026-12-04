@@ -431,8 +431,8 @@ unsigned char __fastcall__ s_pc_strike (struct bx* x)
 static void __fastcall__ told (unsigned char att, unsigned char def, unsigned char out, unsigned char f, unsigned char af)
 {
     hub_map (0);
-    if (out < FO_CAUGHT) {                      /* (A blow.  Not an FO_* (s_fight_told's: an actor's own bleeding, toxin or
-                                                **   binding, its def 0 none): nobody struck, no long task cut, nobody set
+    if (out < FO_STARVED) {                     /* (A blow.  Not an FO_* (FO_STARVED the lowest, one19's; s_fight_told's:
+                                                **   an actor's own bleeding, toxin, want or binding, its def 0 none): nobody struck, no long task cut, nobody set
                                                 **   fighting, the character's no more than any actor's (P2; S1, it may not
                                                 **   even sense it): one16d's) */
         t_cut (def);                            /* (A blow at an actor stops its long task, hard, as the character's: the
@@ -482,7 +482,8 @@ static void __fastcall__ bd_to (unsigned char s)
 
 /* Body bd (entry bk), one the bodies' time found dead of its bleeding or its toxin (out FO_BLED, FO_POISONED), or that
 ** bound its bleeding (FO_BOUND), told as a blow is (as the UI says, as the character sees it: the ring's name its own):
-** part tend's bled, one15c's (bled there, this part copied in for a death or a binding alone, not each minute).  Or
+** part tend's bled, one15c's (bled there, this part copied in for a death or a binding alone, not each minute); or dead
+** of want (FO_STARVED, one19's: every body's the ruleset's).  Or
 ** (FO_CAUGHT) a robber caught at it by its victim, an actor (one17b's: wfight.c's s_den_rob, every robber's): o (out's
 ** high byte) the victim plus 1, body bd the robber; 0, the character the robber, body bd the victim; told as a blow, the
 ** victim's mind's to take to heart as one (the minds' fought) */

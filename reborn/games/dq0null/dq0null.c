@@ -26,7 +26,8 @@
 #define BASE            60                      /* A test's chance with no steps, percent */
 #define TOUGH           10                      /* The wounds the character can take (dead at them) */
 #define BTOUGH          6                       /*   and a creature */
-#define NSHEETS         256                     /* (The creatures' records: the denizens' task's numbers) */
+#define NSHEETS         224                     /* (The creatures' records: the denizens' task's numbers, its NDENS at
+                                                **   most: one19's, the main RAM's room) */
 
 static char name[16] = "Dingus", calling[20] = "Wanderer";
 static char tongues[120] = " common";           /* The tongues it speaks, a space before each, and the scripts it
@@ -64,6 +65,12 @@ void __fastcall__ air_say (const char* s)
 {
     want_say (s);
 }
+
+/* ---- Every body's want, the simple way (one19's: WORLD-MODEL.md's B9, "The ruleset keeps every body's hunger and thirst,
+** as it keeps its fatigue; the minds read it"): dice.s's, the main RAM's room (each actor's kept while it's one as the
+** minds' records keep it, a meal four of their units off, a pint three, none dead of it, no fatigue) */
+void __fastcall__ want_new (unsigned char k, struct req* r);  /* (RS_NEW_ACTOR's: actor k's its record's) */
+void __fastcall__ want_dens (struct req* r);   /* (RS_TIME's for the actors: the eater's fed, each one's told) */
 
 /* ---- Its afflictions, the simple way (2026-10-31: HOUSE.md's poison and disease, the null ruleset's): a poison taken
 ** sickens it a while (a dart's or a smear's half an hour a point of its dose, spoiled food's two hours), a disease
@@ -681,6 +688,7 @@ void __fastcall__ rf_answer (struct req* r)
             break;
         }
         aden[k] = RS_NEW_ACTOR_RECORD (*r);
+        want_new (k, r);                        /* (Its want its record's: one19's, dice.s) */
         memset (RS_NEW_ACTOR_SUMMARY (*r), 0, sizeof (struct rs_summary));
         ((struct rs_summary*) RS_NEW_ACTOR_SUMMARY (*r))->cond = (sheet[RS_NEW_ACTOR_RECORD (*r)] >= BTOUGH ? C_DEAD : 0) | (tired (RS_NEW_ACTOR_RECORD (*r), 0) ? C_FATIGUED : 0);
         ((struct rs_summary*) RS_NEW_ACTOR_SUMMARY (*r))->health = health (sheet[RS_NEW_ACTOR_RECORD (*r)], BTOUGH);
@@ -866,6 +874,7 @@ void __fastcall__ rf_answer (struct req* r)
         }
         RS_TIME_NEWS (*r) |= strlen (news) != (unsigned char) g ? 2 : 0;
         RS_TIME_DEAD (*r) = 0;
+        want_dens (r);                          /* (The actors' want, every body's: one19's, dice.s) */
         *tp = 0;
         break;
     case RS_TREAT:                              /* (First aid, the simple way: five minutes a wound, the character's

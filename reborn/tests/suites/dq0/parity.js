@@ -1197,7 +1197,7 @@ const ROBACT = Object.assign({}, ROBS, {
 // the drink row's half minute), the same effect (a ration fewer and two meals left; a pint fewer), no test, no noise; a beast's eats
 // what it holds in its mouth, its drink from a vessel refused by the drink row's hand (B8)
 const FEED_KINDS = { rations: 'KI_RATIONS', skin: 'KI_WATERSKIN', water: 'KI_WATER' };
-const UIREC_DMEAL = HL.off('uirec', 'dmeal');
+const UIREC_DMEAL = HL.off('uirec', 'dmeal'), UIREC_ATE = HL.off('uirec', 'dwant'), UIREC_DRANK = UIREC_ATE + 8, HUB_NOW = HL.off('hub', 'now');
 const FEEDS = Object.assign({}, THINGS, {
   name: 'dq0feedact', by: 'one18', cycles: 4000e6,
   what: "eating and drinking (wfeed.c's s_feed_act, every eater's by one rule: one18's step 10): seed 1's start, the rations, then the waterskin with two pints, in the eater's hand: the character's \"eat\" and \"drink\" (hungry and thirsty as the scene sets it), folk's, a beast's and an ally's I_ROB FE_EAT and FE_DRINK; the same time, the same effect (a ration begun used up, two meals left the eater's; a pint fewer), a beast's drink from a vessel refused by the row's hand; and a wound bound (one18b's, waid.c's, every tender's): the character's \"tend my wounds\" (a bleeder in its file) and an actor's I_ROB FE_TEND at its own bleeder (the scene's), a tourniquet, the referee's roll rigged to pass: the same time (the plan's minute), the same effect (the bleeding stopped), a beast refused by the tend row's hands, an actor's told as it's seen (\"The bandit binds their bleeding wound.\")",
@@ -1241,7 +1241,11 @@ const FEEDS = Object.assign({}, THINGS, {
     const [wb, wo] = itemAt(m, L, T.water);      // (Its water: two pints in the skin, clean)
     wb[wo + L.iKind] = K.KI_WATER; wb[wo + L.iQty] = 2; wb[wo + L.iWear] = 0;
     if (pc) { w16(h, L.pcHunger, 480); w16(h, L.pcThirst, 360); h[L.pcMeals] = 0; }
-    else { const ui = m.dq0.bank(K.UI_BANK); if (ui) ui[UIREC_DMEAL + c.k] = 0; parityFree(m, L, K, did, [T.rations, T.skin], P); }
+    else {                                        // (An actor's the same: its want the referee's, its sheet's, one19's; none begun)
+      const ui = m.dq0.bank(K.UI_BANK); if (ui) ui[UIREC_DMEAL + c.k] = 0;
+      sc.want(c.k, { h: 480, t: 360, meals: 0 });
+      parityFree(m, L, K, did, [T.rations, T.skin], P);
+    }
     if (st.bleed && !pc) {                        // (An actor's bleeder: the referee's sheet, and the world's bleeds)
       sc.bleed(c.k, 0);
       m.taskRam[h[L.task + 1]][wlabel('bleeds')] |= 1 << c.k;
@@ -1257,6 +1261,11 @@ const FEEDS = Object.assign({}, THINGS, {
     out.meals = pc ? h[L.pcMeals] : ui ? ui[UIREC_DMEAL + c.k] : null;
     const w = T.water && itemAt(m, L, T.water);
     out.water = w && w[0][w[1] + L.iKind] === K.KI_WATER ? w[0][w[1] + L.iQty] : 0;
+    // (Its want after it, the ruleset's (one19's: B9, every body's kept by the same rules): hungry, thirsty still or not, the
+    //   character's its hub's minutes, an actor's as the minds read it (the clock's units, 1.8 hours, since its hunger was none):
+    //   at least half a meal's (four hours of hunger), half a pint's (three of thirst), two units; the want its act answers)
+    if (c.act.row === 'eat') out.hungry = pc ? +(u16(h, L.pcHunger) >= 240) : ui ? +((h[HUB_NOW + 2] - ui[UIREC_ATE + c.k] & 255) >= 2) : null;
+    if (c.act.row === 'drink') out.thirsty = pc ? +(u16(h, L.pcThirst) >= 180) : ui ? +((h[HUB_NOW + 2] - ui[UIREC_DRANK + c.k] & 255) >= 2) : null;
     out.bleeds = c.act.row !== 'tend' ? 0 : pc ? +!!(u16(h, L.pcsum + L.sCond) & K.C_BLEEDING) : +!!(m.taskRam[h[L.task + 1]][wlabel('bleeds')] & 1 << c.k);
     return out;
   },

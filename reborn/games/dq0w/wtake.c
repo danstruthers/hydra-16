@@ -376,7 +376,7 @@ void __fastcall__ s_den_take (const struct msg* m)
 {
     struct msg e;                               /* (On the C stack: its meal's intent, part feed's) */
     unsigned i, seen = 0;
-    unsigned char k, f, c, d, best = 5;
+    unsigned char k, f, c, d, best = 5, folk;
     int dx, dy;
 
     if (m->kind == I_ROB) {
@@ -408,17 +408,26 @@ void __fastcall__ s_den_take (const struct msg* m)
         return;
     }
 
+    hub_map (0);
+    folk = HUB->folk[bk];                       /* (A beast's food meat: a carcass lying, its meals in it, eaten where it
+                                                **   lies, a kill's or any (B9's, the user's, 2026-12-03 and 2026-12-04:
+                                                **   "A beast eats it all the same"), nothing taken up: one19b's) */
     for (i = 0; (i = items (i, IN_SQUARE | IN_ITEM, 0)) != 0; ) {
-        if ((ip->flags & I_HIDDEN) || !(c = wanted (k = ip->kind)) || !open_out (i)) {
+        if (!folk) {
+            if (ip->kind != KI_BODY || !ip->fuel || ip->where != IW_SQUARE || (ip->flags & I_HIDDEN) || !(want & TW_FOOD)) {
+                continue;
+            }
+            c = 0;
+        } else if ((ip->flags & I_HIDDEN) || !(c = wanted (k = ip->kind)) || !open_out (i)) {
             continue;                           /* (Hidden: its search's alone; not wanted; in a thing that's shut, or
                                                 **   not lying about: a thing in an open one seen in it, at any depth,
                                                 **   the one-path plan's stage 2, 2026-11-23, the user's H17; ip what
                                                 **   it's in at the last) */
         }
         if (ip->sn != bd.sn || (unsigned) ((dx = ip->x - bd.x) + 4) > 8 || (unsigned) ((dy = ip->y - bd.y) + 4) > 8 ||
-            home_near ()) {
+            (folk && home_near ())) {
             continue;                           /* (Out of its sight's four squares; at its own home, its lair's own
-                                                **   or its takings, left there) */
+                                                **   or its takings, left there; a beast's meat anywhere) */
         }
         d = dx < 0 ? -dx : dx;
         f = dy < 0 ? -dy : dy;
@@ -432,6 +441,18 @@ void __fastcall__ s_den_take (const struct msg* m)
                 seen = TW_SEEN | (dx + 8) | (dy + 8) << 4;
             }
             continue;
+        }
+        if (!folk) {
+            memset (&e, 0, sizeof e);           /* (Meat in its reach: eaten where it lies, a meal, the world's act (part
+                                                **   feed's), its take told it's done so) */
+            e.kind = I_ROB;
+            e.who = bk + 1;
+            I_ROB_ERRAND (e) = FE_EAT;
+            I_ROB_THING (e) = i;
+            feed_act (&e);
+            hub_map (0);
+            HUB->dig_t[bk] = TW_ATE;
+            return;
         }
         if (got (i, k, c)) {
             return;

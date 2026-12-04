@@ -34,7 +34,7 @@ enum { LO_NONE, LO_SOLVED, LO_LEFT, LO_DIED };  /* (A dungeon's outcome: not ove
 /* The head of a dungeon's game.dat (the UI's: main.c's the save, its versions there), what dq0life reads of it too: the dungeon's
 ** end */
 #define SAVE_MAGIC      0x5144                  /* "DQ" */
-#define SAVE_FORMAT     47                      /* The save's format, its hand part: bumped only for a change the
+#define SAVE_FORMAT     48                      /* The save's format, its hand part: bumped only for a change the
                                                 **   saved structs' layouts don't show (what's written, in what order,
                                                 **   what a number means; main.c has what each was).  (43: the theme's
                                                 **   record, theme.dat, its peoples' tongues and scripts: step 9's,
@@ -42,7 +42,9 @@ enum { LO_NONE, LO_SOLVED, LO_LEFT, LO_DIED };  /* (A dungeon's outcome: not ove
                                                 **   scholar's, step 12's; 45: the letters, game.dat's after the
                                                 **   shortcuts, kit.dat's struct kitrec's let: hub.h's designators; 46,
                                                 **   the world, the head's last: WORLDS.md's; 47, each actor's long task,
-                                                **   world.dat's after the strata: hub.h's struct dkeep, one2's) */
+                                                **   world.dat's after the strata: hub.h's struct dkeep, one2's; 48, every body's
+                                                **   want the ruleset's, beasts.dat's bodies 16 bytes each, their want and
+                                                **   rations begun after their fatigue: WORLD-MODEL.md's B9, one19's) */
 #include "dq0ver.h"                             /* SAVE_VER, the build's (games/dq0/hubgen.js's SAVED): 1 to 65,535, a
                                                 **   hash of SAVE_FORMAT and the saved structs' layouts (each change of
                                                 **   one a new version: a save of another not carried on); its low

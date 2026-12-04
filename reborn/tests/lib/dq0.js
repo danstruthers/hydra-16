@@ -634,6 +634,7 @@ function sceneBuild(m, fn) {
     rs, out: (k, till) => rs(k + 1, C.SCN_OUT, { till }), well: k => rs(k + 1, C.SCN_WELL), hurt: (k, level) => rs(k + 1, C.SCN_HURT, { level }),
     lame: k => rs(k + 1, C.SCN_LAME), bleed: (k, bl) => rs(k + 1, C.SCN_BLEED, { level: bl }), att: (k, which, level) => rs(k + 1, C.SCN_ATT, { which, level }),
     tire: (k, o) => rs(k + 1, C.SCN_TIRE, { level: o.lv, ex: o.ex, till: o.at }),
+    want: (k, o) => rs(k + 1, C.SCN_WANT, { level: o.meals || 0, ex: o.h, till: o.t }),   // (Its want, the ruleset's: minutes, one19's)
     due: what => ctx.ops.push([C.SO_DUE, { burn: C.DU_BURN, trace: C.DU_TRACE, hold: C.DU_HOLD }[what]]),
     rig: list => sceneRig(S, m.dq0.bank(0), list),
     // (An event the world posts as its own (SO_EVENT: hub_event, at the ring's head as it is then, its bytes whole before
@@ -941,14 +942,14 @@ function sceneTraps(m, T, h, L, K) {
   }
 }
 
-// The creatures' bodies in the referee's bank (dq0harn's fb: tire.c's struct bbody, 8 bytes by the sheet's number, a
+// The creatures' bodies in the referee's bank (dq0harn's fb: tire.c's struct bbody, 16 bytes (8 till one19's want) by the sheet's number, a
 // denizen's record's: 2026-10-31, every actor's tiring), to read: { mem, at(n) }, its levels at 0, wfl at 1, ex at 2, at
 // (the clock) at 4.  (A scene sets one by sc.tire)
 let dq0BodyFb = 0;
 function dq0Body(m) {
   const S = sceneLayout(), h = m.dq0.bank(0), t = h[S.task + S.referee], lbl = () => fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0harn', 'dq0harn.lbl'), 'latin1');
   const fb = dq0BodyFb || (dq0BodyFb = parseInt(/^al ([0-9A-F]+) \._fb$/m.exec(lbl())[1], 16)), mem = m.taskBankMem(t, m.taskRam[t][fb]) || new Uint8Array(0x2000);
-  return { mem, at: n => 8 * n };
+  return { mem, at: n => 16 * n };
 }
 // The character senseless for the tenths given and come round in shock (a scene's: the referee's, RS_SCENE's SCN_OUT for
 // the character, its shock rolls the book's dice, in shock or not as they fall, 2026-11-03).  RULES=null: the null
@@ -978,7 +979,7 @@ function dq0Grow(m) {
         seen[typed] = (seen[typed] || 0) + 1;
         const h = m.dq0 && m.dq0.bank(0);
         if (h && g) {
-          const B = dq0Body(m), v = Array.from(B.mem.subarray(0x800, 0x800 + 100));
+          const B = dq0Body(m), v = Array.from(B.mem.subarray(0x1000, 0x1000 + 100));   // (GROW: past the bodies, 0x1000 since one19's)
           m.grow.push({ g, line: typed, n: seen[typed], rolls: k => v[k] >> 4, uses: k => v[k] & 7 });
         }
         typed = '';

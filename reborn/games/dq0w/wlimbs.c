@@ -848,10 +848,8 @@ void __fastcall__ s_den_enter (const struct msg* m)
     poisoned = I_ENTER_POISONED (*m) ? poisoned | eq : poisoned & ~eq;    /* (A toxin in it: its course asked each
                                                 **   minute, one15b's) */
     tox_dead &= ~eq;
-    daff[bk] = 0;
-    hub_map (UI_BANK);
-    UIREC->dmeal[bk] = 0;                       /* (No ration begun: wfeed.c's, one18's) */
-    hub_map (0);
+    daff[bk] = 0;                               /* (Its want and its rations begun the referee's, put in the UI bank as
+                                                **   it's enlisted: the minds', one19's) */
     HUB->alight[bk] = 0;                        /* (Its lights none till its things are told: s_den_lsum's) */
     dlit[bk] = 0;
     HUB->dig_t[bk] = HUB->dtask[bk].verb = 0;   /* (Its entry's, the world's, its last actor's no longer: its mind told
