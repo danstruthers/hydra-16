@@ -65,8 +65,8 @@ static unsigned char __fastcall__ to_hand (unsigned i, unsigned char home)
 }
 
 /* The food or the water (water 1) the eater would take from: the thing named (t, if it's to hand and of its key), else
-** the first to hand, one in hand first, then one carried, then one lying at its lair's home: its
-** number, or 0 */
+** the first to hand: at its lair's home, what lies there (its larder), then one in hand, then one carried: its number,
+** or 0 */
 static unsigned __fastcall__ what_of (unsigned t, unsigned char water)
 {
     unsigned i = 0, best = 0;
@@ -83,7 +83,9 @@ static unsigned __fastcall__ what_of (unsigned t, unsigned char water)
         s = ip->flags & I_HELD ? 2 : 0;
         hub_map (KIND_BANK);
         if ((water ? WATER_KEY (k) : FOOD_KEY (k)) && (h = to_hand (i, home)) != 0) {
-            s |= h == 1;                        /* (Carried before what lies at its home) */
+            s |= h == 2 ? 4 : 0;                /* (At its lair's larder, its stores before what it carries: "Folk eat
+                                                **   three meals a day at their lair's larder, from it; with none there,
+                                                **   they eat what they carry", Ac4's Hungry, one19's) */
             if (!best || s > bs) {
                 best = i;
                 bs = s;

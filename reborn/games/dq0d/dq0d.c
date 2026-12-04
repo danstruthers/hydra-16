@@ -904,6 +904,8 @@ static struct actor a;
 #define W_VERY          13                      /*   on, very about a day; thirsty about 9 hours; a record's past W_MAX */
 #define T_THIRSTY       5                       /*   held there: one unseen a long while has fended for itself, the */
 #define W_MAX           200                     /*   house's) */
+#define W_OUT           9                       /* (Folk past a sitting missed, some 16 hours: none at their larder nor
+                                                **   on them, out for food: Ac4's Hungry, one19's) */
 #define MEAL_U          4                       /* (A meal's measure, in NOW_U's units: eight hours of hunger off, the
                                                 **   character's, WANT_MEAL's; a pint's six of thirst: one18's) */
 #define PINT_U          3
@@ -1571,9 +1573,9 @@ unsigned char __fastcall__ s_hungry (unsigned char k)
     if ((unsigned char) (u - wd) >= T_THIRSTY && deep_at (a.sn, a.x, a.y)) {
         FILL (k, FE_DRINK, u - wd, PINT_U);   /* (Its fill where it stands: the world's act, one18's) */
     }
-    if (wh >= W_HUNGRY) {
+    if (wh >= (f ? W_OUT : W_HUNGRY)) {
+        r <<= 1;                                /* (Out for food: folk past a sitting missed, a beast for prey) */
         if (!f) {
-            r <<= 1;
             if (wh >= W_VERY && ((K.flags & K_NOSE) || (K_HELP (K) & H_KILLS)) && md.sres[k] && a.attitude > AT_HOSTILE &&
                 a.attitude < AT_FRIENDLY) {
                 a.attitude = AT_HOSTILE;        /* (Hunting: the character its prey) */
@@ -3953,6 +3955,17 @@ unsigned char __fastcall__ s_ally (unsigned char k)
     if (md.sres[k]) {
         a.face = bearing (ddx, ddy);
     }
+    if ((HUB->pcsum.cond & C_BLEEDING) && HUB->folk[k] && pcs == a.sn && apart (pcx - a.x, pcy - a.y) <= 1 &&
+        HUB->dtask[k].verb != DT_TEND) {
+        I_ROB_ERRAND (im) = FE_TEND;            /* (The character bleeding beside it: an ally binds it, its act (FE_TEND
+                                                **   at the character, the world's: waid.c's), and waits its minute;
+                                                **   Ac4's Tending, the user's, 2026-12-03: one19's) */
+        I_ROB_TEND_PATIENT (im) = 0;
+        I_ROB_TEND_TN (im) = 0;
+        act (I_ROB, k);
+        wt = 600;
+        return 0xFE;
+    }
     if (md.aorder[k] == OR_WAIT) {
         a.doing = DO_WAIT;
         wt = 20 + random (20);
@@ -4299,6 +4312,7 @@ static unsigned char __fastcall__ leads (unsigned char k)
 void __fastcall__ s_gift (unsigned char k)
 {
     struct actor* q;
+    struct actor* p;
     signed char g;
     unsigned char t, m;
 
@@ -4318,14 +4332,28 @@ void __fastcall__ s_gift (unsigned char k)
                                                 **   (FE_TEND at themselves: heal.c's binding with no act before, a
                                                 **   folk creature's nature, Ac4, one18b's), not fighting, fleeing or
                                                 **   senseless, nor once at it, its long task) */
-            if (HUB->folk[k] && q->doing != DO_FIGHT && q->doing != DO_FLEE && q->doing != DO_DOWN &&
-                HUB->dtask[k].verb != DT_TEND) {
-                I_DEN_DOING (im) = q->doing;
-                I_DEN_FACE (im) = q->face;
+            if (q->doing == DO_FIGHT || q->doing == DO_FLEE) {
+                return;                         /* (Not while it fights or flees) */
+            }
+            for (t = 0xFF, m = 0; m <= NACTORS; ++m) {   /* (Itself first, as able; else a fellow beside it, folk, not
+                                                **   fighting: "Folk bind a fellow's bleeding as their own when beside
+                                                **   it and not fighting", Ac4's Tending, the user's, 2026-12-03,
+                                                **   one19's; beasts tend none) */
+                t = m ? m - 1 : k;
+                p = &HUB->actor[t];
+                if (HUB->folk[t] && p->state && p->doing != DO_FIGHT && p->doing != DO_FLEE && p->doing != DO_DOWN &&
+                    HUB->dtask[t].verb != DT_TEND && (t == k || (p->faction == q->faction && p->sn == q->sn &&
+                    apart (p->x - q->x, p->y - q->y) <= 1))) {
+                    break;
+                }
+            }
+            if (m <= NACTORS) {
+                I_DEN_DOING (im) = p->doing;
+                I_DEN_FACE (im) = p->face;
                 I_ROB_ERRAND (im) = FE_TEND;
                 I_ROB_TEND_PATIENT (im) = k + 1;
                 I_ROB_TEND_TN (im) = 0;
-                post (I_ROB, k + 1);
+                post (I_ROB, t + 1);
             }
             return;
         }
@@ -6243,6 +6271,12 @@ unsigned char __fastcall__ s_sched (unsigned char k, unsigned id)
         smins = 60 - t;
         return SC_MEAL;
     }
+    if (p >= 720 && KF_NATURE (K.form) == NA_FOLK && t >= p - (X.past ? 240 : 60) && t < p - (X.past ? 180 : 0)) {
+        smins = p - (X.past ? 180 : 0) - t;     /* (Its supper, its leisure's first hour or its day's last: three meals
+                                                **   a day, folk's, at their larder (Ac4's Hungry, the user's, 2026-12-03:
+                                                **   one19's)) */
+        return SC_MEAL;
+    }
     if (X.past && (p == 240 ? t < 180 : t >= p - 240)) {   /* (Its leisure: a watch-keeper's two hours after its free
                                                 **   watch's meal; a long day's last four hours; HOUSE.md's) */
         smins = (p == 240 ? 180 : p) - t;
@@ -6670,6 +6704,13 @@ unsigned char __fastcall__ s_daily (unsigned char k)
     if ((s = md.aact[k]) == SC_ABOUT || (s == SC_SLEEP && (int) (md.upto[k] - (unsigned) (now >> 8)) > 0)) {
         return 0xFF;                            /* (About; or woken a while, up) */
     }
+    WANT_GET (k);
+    if (s != SC_SLEEP && s != SC_MEAL && (unsigned char) (NOW_U - wa) >= W_OUT) {
+        return 0xFF;                            /* (Folk past a sitting missed, none at their larder nor on them: out for
+                                                **   food, about and ranging the further (s_hungry's): forage (food lying
+                                                **   taken up and eaten, s_take_way's), rob (a robber's, its nature, as it's
+                                                **   about), by their nature; Ac4's Hungry, one19's) */
+    }
     if (s == SC_LEISURE + PT_DRINK) {
         q->mood |= AM_DRUNK;                    /* (At its cups: in drink a while after, doze's) */
         md.drunk[k] = (unsigned) (now >> 8);
@@ -6726,10 +6767,10 @@ unsigned char __fastcall__ s_daily (unsigned char k)
             }
         }
     } else if (s == SC_MEAL && was != DO_EAT) {
-        WANT_GET (k);
-        if ((unsigned char) (NOW_U - wa) >= MEAL_U) {
-            FILL (k, FE_EAT, NOW_U - wa, MEAL_U);   /* (At its larder: its meals, the world's act (one18's:
-                                                **   the larder used up as any food is, T3), its want fed by it) */
+        if ((unsigned char) (NOW_U - wa) >= 2) {
+            FILL (k, FE_EAT, 1, 1);             /* (A meal, one of its three a day (Ac4's Hungry, one19's), hungry at all:
+                                                **   the world's act, at its larder first, else what it carries (wfeed.c's
+                                                **   choice), the larder used up as any food is (T3), its want fed by it) */
         }
         if ((unsigned char) (NOW_U - wd) >= PINT_U) {
             FILL (k, FE_DRINK, NOW_U - wd, PINT_U);   /* (And its lair's water) */
