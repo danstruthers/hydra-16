@@ -373,7 +373,9 @@ unsigned char __fastcall__ way_stop (unsigned ox, unsigned oy)
 /* A look one way's record r (in the bank, way.c's) of the look one way it's of (wid: its near part's own, or the whole of
 ** it at once; its far part's its near part's), what it makes out (twice as far: sight.c's), what's more: a near part's,
 ** WM_NEAR ("nothing more that way" held back, WM_HOLDN, the far part may see more, or an opening's held back); its far
-** part's, WM_FAR (WM_SAME, all as its near part had it: nothing more to tell) */
+** part's, WM_FAR (WM_SAME, all as its near part had it: nothing more to tell).  Part way_record's, its one caller's
+** (way.c's s_way_seen, the part in): the main RAM's room (one18c, 2026-12-03: 224 bytes, the senses' kept_owed's) */
+#pragma code-name (push, "SW_way_record_CODE")
 void __fastcall__ way_more (struct wayseen* r)
 {
     if (wnear || !far_next) {
@@ -395,6 +397,7 @@ void __fastcall__ way_more (struct wayseen* r)
     }
     far_next = wnear;                           /* (A near part's far part next) */
 }
+#pragma code-name (pop)
 
 /* A look one way's near part (LK_NEAR's): told from the last whole look, if it stands as it was made (its squares
 ** seen, its record: way.c's, what's beyond its openings ahead, what lies ahead, held back what the far part may yet
@@ -523,16 +526,27 @@ int main (int argc, char* argv[])
     WAY_NEAR->more = 0;                         /* (No near part yet: the UI's to tell none) */
     for (;;) {
         hub_map (0);
-        if (held) {
-            hy_sem_wait (HUB->sem[T_SENSES], 8);    /* (A denizen's ask held: looked at again each eighth tick, or
-                                                **   at once as the world asks a look: no tick's wake of its own
-                                                **   in an answer's time, a held line's two percent of the CPU,
-                                                **   2026-11-06) */
+        if (held || (kept_owed && HUB->tpr)) {
+            hy_sem_wait (HUB->sem[T_SENSES], kept_owed ? 1 : 8);    /* (A denizen's ask held: looked at again each
+                                                **   eighth tick, or at once as the world asks a look: no tick's wake
+                                                **   of its own in an answer's time, a held line's two percent of the
+                                                **   CPU, 2026-11-06; a look's memory owed, each tick till its
+                                                **   command's told, below) */
         } else {
             hy_sem_acquire (HUB->sem[T_SENSES]);    /* (Waiting costs nothing) */
         }
         if (HUB->quit) {
             break;
+        }
+        if (kept_owed && HUB->tpr && !hub_posted (&HUB->look) && !sense_held ()) {
+            kept_owed = 0;                      /* (A look one way's memory kept as its command's told, at the real
+                                                **   paces: part kept's copy not left to the next look, which may be
+                                                **   in a line's first letter, the next command's (one18b, 2026-12-03:
+                                                **   dq0answer's "go to the far side", 40,000 cycles of its 91.9%); the
+                                                **   turns pace's at its next look, as ever; held as a denizen's ask
+                                                **   is, the one give-way, sense_held's) */
+            kept (2);
+            continue;                           /* (The hub's header put back at the top) */
         }
         if (hub_posted (&HUB->look) && HUB->look.kind == LK_LIT) {
             light_events ();                    /* (A square lit or not, the world's ask: every actor's light, the

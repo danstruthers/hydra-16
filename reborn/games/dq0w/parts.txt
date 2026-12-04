@@ -153,3 +153,5 @@ den_free       -      An actor's hands made free by B5's rule, every getting int
 blow_go        -      A denizen's blow posted, its foe beside it, struck (wfight.c's s_den_blow: one16's, 2026-12-01, part fight_blows's room for strike (att, def), every pair's)
 zones          -      Engagement by mover, any pair's: the engage initiative test, the quicker's advantage, a disengage told (dq0w.c's s_engaged, wstep.c's den_first, den_broke: one16b's, 2026-12-01)
 den_gift       -      A thing handed over, every giver's gift judged, and the market's goods and coins taken (wfetch.c's s_den_gift: part errands's room, one17c's, 2026-12-02)
+feed           -      Eating and drinking, every eater's (wfeed.c's s_feed_act: one18's, 2026-12-03, the one-path rewrite's step 10)
+aid            -      A wound bound, every tender's (waid.c's s_tend_act: one18b's, 2026-12-03, the one-path rewrite's step 10; routed by part feed's)

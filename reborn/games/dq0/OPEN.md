@@ -100,7 +100,7 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   steps is kept by the world, which fires its end from the main loop (a step done, a timed work's time up: E_TASK
   TE_ASKED, the UI's IO_ASKED, its words main.c's s_kept_end). The UI's waits are spent by the world. Each actor's slot
   is kept with the game (SAVE_FORMAT 47). Left, for the steps that move their rules: the UI's own timed rules still keep
-  the command (main.c's reach 3 and 4: a dive's minute, hmove.c; a prayer, hself.c; a dressing, tend.c, step 10's).
+  the command (main.c's reach 3 and 4: a dive's minute, hmove.c; a prayer, hself.c; a dressing, tend.c, step 10's: the world's since one18b).
   one3 (section 11) closed what it left: a look an answer owes is made before the character's E_READY (D17's
   dq0torchwords, 96% as built: the look had run in a gap between two lines); a things answer is told by one function,
   the handler's and s_kept_end's; a denizen frees a hand for its light (B5); an actor's gear is never read half made
@@ -285,8 +285,33 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   an actor keeps no attitude to another yet (a gift between two actors at an indifferent one's steps, nothing
   moved): the user's rule of 2026-12-03 (WORLD-MODEL.md Ac4, DECISIONS.md line 2610), its faction's, moved by deeds, to build. A shot at a square: no command makes
   one yet (shoot names a body); the rule (Ac7) covers it when one does.
-  **Next: step 10, eat, drink, tend** (one-path.md 4.2): feed.c's and tend.c's
-  rules become world verbs; denizens may use them later. Guard: dq0feedsteps, dq0tend, plus a new parity test.
+  **Step 10, eat, drink and tend: done** (one18, one18b, one18c: built/2026-12-03-one18.md, one18b's its sections 9-14, one18c's 15). Eating and drinking one verb each,
+  every eater's (wfeed.c's s_feed_act, part feed: the character's "eat" and "drink" its intent, I_ROB FE_EAT and FE_DRINK,
+  feed.c's words, its mind's choice and its reach's steps alone; an actor's its mind's). A meal a third of a ration (a
+  ration used up as it's begun, its meals the eater's: the character's the referee's pc_meals, an actor's uirec.dmeal), a
+  pint a pint, the eat and drink rows' times (the literal 3000s gone); food the eater carries, or folk's at their lair's
+  larder (their home room's stores: the larder used up, T3, a closed sack opened and closed, Ac5); water where it stands,
+  at a well, from a vessel it carries (a hand's: a beast's mouth none, B8), still water foul (an actor's exposure, daff).
+  The minds' counters fed by the act alone (E_FIGHT FO_FED, a meal eight hours, a pint six): folk eat and drink at their
+  day's meals and drink standing in water, none fed with no act. Told one wording, every eater's (WB_EATS, WB_DRINKS).
+  **Tend** (one18b): a wound bound by one rule, every tender's (waid.c's s_tend_act, part aid: I_ROB FE_TEND; no hands
+  for it, the patient not beside it, or one that won't let it near (its mind's) refused; the referee's RS_TREAT for any
+  tender, in shock refused; its long task the world's, the character's act.work LW_TEND, an actor's dtask DT_TEND; at its
+  end the roll, a bandage the tender's used up, a bleeder's tourniquet tried again its plan's minute). The character's
+  "tend my wounds" its plan asked (IO_TREAT) then its intent; tend.c its words and its patient's name; main.c's reach 3 and
+  4 for a dressing gone. heal.c's binds () gone: a bleeder's mind told each minute (FO_BLEEDS), folk binding their own
+  (dq0d.c's s_gift). dq0feedact (eat, drink, tend: 0 divergences). The D17 miss after step 10a (dq0answer's "go to the far
+  side", 91.9% at 91 bytes, lag 41,000) won back: the senses keep a look one way's memory as its command's told (dq0p.c),
+  73.8%. one18c (the report's section 15): dq0pcfelled's played "wait 1 minute" at 91 bytes, lag 31,000, 98.6% (not a known
+  exception: one15c had won that class back) won back: the felling round at the line's Enter with the blow's tail (part limbs's
+  and wdice's copies) beside the UI's words; told_wait now asked as the blow's words are posted, before its tail (wfight.c's
+  hit_told): the 8-lag sweeps 87% at most in the three layouts; a per-line delay scan's worst phase 733,038 -> 664,511 (92%,
+  the round itself: stage 3's class, left). dq0p's headroom line at 91 bytes (2,039) won back: way_more to part way_record
+  (2,263 at 91 bytes). Left: a beast's prey a thing to eat (none: its want's own); an actor's rations begun and its tend's plan kept
+  with a save (uirec's, not saved: two meals at most, a tend ended as the plan gone); the remedy's 50 (feed.c's, the
+  referee's RT_TAKEN); who a mind tends besides itself (a rule-level question, the report's section 14); a dive's and a
+  prayer's reach 3 and 4 (hmove.c, hself.c: step 11's).
+  **Next: step 11, retire the leftovers.**
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
   both) and den_free (part den_free: a hand freed by kind, what's in that hand put home, else slung; a lit light and a

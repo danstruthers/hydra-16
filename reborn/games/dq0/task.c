@@ -339,6 +339,11 @@ unsigned char __fastcall__ o_task_words (unsigned w, unsigned char named)
             said_s[1] = lb + 370;
         }
         break;
+    case TE_TENDED:                             /* (A wound bound, its end, the world's (every tender's one rule): the
+                                                **   referee's words, the UI bank's things_text, one18b's) */
+        hub_mem (UI_BANK, lb + 300, UIREC->things_text, 99);
+        lb[399] = 0;
+        break;
     case TE_THERE:                              /* (A journey's: slice 4.2's, HOUSE.md's travel; b its place, | TRV_ON
                                                 **   under way.  Its arg: under way 2, the way in 1) */
         said_n = (named & TRV_ON ? 2 : 0) | ((named & ~TRV_ON) == TRV_IN);

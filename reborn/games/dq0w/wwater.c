@@ -32,7 +32,8 @@ extern unsigned char put_bank;
 static const unsigned char bit[8] = { 1, 2, 4, 8, 16, 32, 64, 128 };
 
 /* The water at the character's square (the chunk's: world.h's): its depth in feet (0 none), | WET_RUNS running water;
-** well, 1 if there's a well beside it (else none); WA_BODY, body bd's square's, every actor's (the step's water, one13's) */
+** well, 1 if there's a well beside it (else none); WA_BODY, body bd's square's, every actor's (the step's water, one13's;
+** WA_BODY | 1 a well beside it too, a drink's: one18's) */
 unsigned char __fastcall__ s_water_at (unsigned char well)
 {
     unsigned char r, sn;
@@ -43,11 +44,11 @@ unsigned char __fastcall__ s_water_at (unsigned char well)
     sn = HUB->pc_stratum;
     x = HUB->pc_x;
     y = HUB->pc_y;
-    if (well == WA_BODY) {
+    if (well & WA_BODY) {
         sn = bd.sn;
         x = bd.x;
         y = bd.y;
-        well = 0;
+        well &= 1;
     }
     while (well && (i = items (i, IN_SQUARE, 0)) != 0) {
         if (ip->kind == KI_WELL && ip->sn == sn && ip->x - x + 1 <= 2 && ip->y - y + 1 <= 2) {

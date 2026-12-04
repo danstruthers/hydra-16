@@ -71,9 +71,10 @@ void __fastcall__ o_blow (const struct msg* m)
     unsigned out;
     unsigned char c;
 
-    if (E_FIGHT_OUT (*m) == FO_GIFT) {
+    if (E_FIGHT_OUT (*m) == FO_GIFT || (unsigned char) (E_FIGHT_OUT (*m) - FO_BLEEDS) <= FO_FED - FO_BLEEDS) {
         return;                                 /* (A gift taken or spurned: the receiver's mind's alone, told as the
-                                                **   world tells the gift, one17c's) */
+                                                **   world tells the gift, one17c's; a meal or a drink, the eater's mind's,
+                                                **   told as WB_EATS, one18's; a bleeder's minute, its own mind's, FO_BLEEDS, one18b's) */
     }
     out = out_told ? (E_FIGHT_FF (*m) & FF_D_DOWN) && !E_FIGHT_DEF (*m) : o_fight_said (m);
 

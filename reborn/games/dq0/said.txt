@@ -277,7 +277,7 @@ BEAT.crawl          +"{whose?\nYou crawl.|}"
 BEAT.stuck          +"{whose?\nYou can't move.|}"
 BEAT.no_run         +"{whose?\nYou can't run on one leg.|}"
 BEAT.broke          +"\n{Actor}{'s} {kind thing} breaks!"
-BEAT.eats           +"\nThe {name whose} eats {its} {kind thing}."
+BEAT.eats           +"\n{Actor} eat{s} a meal."
 BEAT.hands          +"\nThe {name whose} hands {its} {kind thing} to {its} fellow."
 BEAT.threw          +"\nThe {name whose} throws you {its} {kind thing}."
 BEAT.fell           +"\nThe {name whose} throws you {its} {kind thing}; it falls short."
@@ -300,6 +300,7 @@ BEAT.trap           +"\n{tk>2?{Actor} fall{s} into a pit{tk>1?!|, onto spikes!}|
                     "| {Actor} hold{s} {its} breath and stagger{s} clear.| {Actor} choke{s} on it, and fall{s} senseless.}}"
 BEAT.holds          +"\nThe {name whose} takes {its} {kind thing} in hand."
 BEAT.fills          +"\nThe {name whose} fills {its} {kind thing}."
+BEAT.drinks         +"\n{Actor} drink{s} {thing?{its} fill|from {its} {kind thing}}."
 
 # ---- The water's (E_BEAT's WB_WATER ... WB_DOUSED, the character's: wet its band, a swim's how; water_words' before,
 # water.c, overlay 4)
@@ -406,6 +407,7 @@ TASK.gift[how=GF_DOWN]      +"\n{Obj} lies senseless: {they by?it|they} can't ta
 TASK.gift[how=GF_NOHEED]    +"\n{Obj} pays no heed: there's no mind in {they by?it|them} to sway."
 TASK.gift[how=GF_NOUSE]     +"\n{Obj} has no use for it."
 TASK.gift[how=GF_SPURNS]    +"\n{Obj} won't take it: {they by?it's|they're} offended."
+TASK.fed                    +"\nYou have nothing to {how?eat|drink}."
 TASK.robbed         +"{caught?{purse?\n{Obj} goes through your things as you lie helpless, and takes what {they by?it finds|they find}.|}"
                     "|{asleep?\nYou catch {obj} at your purse!|\nYou wake to find {obj} at your purse!}}"
 TASK.coins          "{arg?You find your coins gone: someone robbed you as you lay.|You come round to find someone has been through your things.}"
@@ -450,6 +452,7 @@ TASK.step           +"\nYou {@steps}."
 TASK.fumble         +"\nYou fumble for your {kind named}."
 TASK.packed         +"{task? Your {kind named} is in your hand.| Your {kind named} lies at your feet.}"
 TASK.kindled        "{named?It doesn't catch.|It catches.}"
+TASK.tended         "{text}"
 
 # ---- A walk's beats as it goes (E_BEAT's WB_QUIET ... WB_SPENT, the character's: beat_words' and felt_words' before,
 # task.c's overlays 16 and 17).  The UI gives its arg: in the dark (1) or not, a passage's bend's bearing (1 plus its

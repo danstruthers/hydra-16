@@ -18,7 +18,8 @@
 ** a tourniquet by the character on itself (the book lets it treat only its minor and serious wounds), by anything to
 ** hand (a belt, a strip of cloth: the +50 always); the treatments' bonuses by what's to hand (bandages for a dressing,
 ** a knife and bandages for surgery, no needle and thread in the game yet; a compress's water and a splint's stick
-** taken as found); a folk creature binds its own bleeding as a minute passes while it isn't fighting.
+** taken as found); any tender's (the character's, an actor's: dress.c's, one18b's), a folk creature binding its own
+** bleeding its mind's act (the world's FE_TEND), not a minute's roll here.
 */
 
 #pragma code-name ("OV6CODE")
@@ -246,30 +247,15 @@ static unsigned char __fastcall__ bleed (harn_char* c, unsigned m)
     return 0;
 }
 
-/* A folk creature's bleeding bound (a tourniquet: Physician +50, the house's layman's 30 its Physician, its injuries'
-** penalty off it), a minute's try; 1 if it's stopped */
-static unsigned char __fastcall__ binds (harn_char* c)
-{
-    unsigned char k;
-
-    for (k = 0; k < c->ninj; ++k) {
-        if ((c->inj[k].flags & HARN_IF_BLEEDER) && HARN_SUCCESS (harn_test (80 - 5 * harn_get_up (c)))) {
-            c->inj[k].flags &= ~HARN_IF_BLEEDER;
-            return 1;
-        }
-    }
-    return 0;
-}
-
 /* RS_TIME (r a copy): w1 minutes passed; the character's (b 1) at a (0 at rest, 1 about, 2 at vigorous work: a
-** venom's interval counted at the full, at half, at a quarter, the bestiary's), each actor in w2's bits bleeding (x[0]
-** those fighting); the clock's watches passed since the last.  The reply: w1 the actors dead of it, c those whose
-** bleeding's bound, result 1 the character dead, 2 news of it (its words: RS_DESCRIBE b 4), 4 hurt anew (a venom's
+** venom's interval counted at the full, at half, at a quarter, the bestiary's), each actor in w2's bits bleeding; the
+** clock's watches passed since the last.  The reply: w1 the actors dead of it (a bleeding bound an act now, every
+** tender's: RS_TREAT, the world's FE_TEND, one18b's), result 1 the character dead, 2 news of it (its words: RS_DESCRIBE b 4), 4 hurt anew (a venom's
 ** ache: a hard stop), w2 the tenths it's senseless (0) */
 static void __fastcall__ body_time (struct req* r)
 {
     unsigned m = RS_TIME_MINUTES (*r);
-    unsigned char k, dead = 0, bound = 0, n = strlen (news), ninj = pc.ninj, u, ag = 0, v, tk = 0;
+    unsigned char k, dead = 0, n = strlen (news), ninj = pc.ninj, u, ag = 0, v, tk = 0;
 
     out_t = 0;
     if (RS_TIME_DROWNED (*r) == 3 && pc.state != HARN_DEAD) {    /* (Drowned: the world's, slice 4.9's) */
@@ -294,9 +280,6 @@ static void __fastcall__ body_time (struct req* r)
             sheet_in (u);
             if (bleed (&cr, m)) {
                 dead |= 1 << k;
-            } else if (!(RS_TIME_FIGHTING (*r) & 1 << k) && cr.state == HARN_CONSCIOUS && bs.kind &&
-                (beast_flags (bs.kind) & BF_FOLK) && binds (&cr)) {
-                bound |= 1 << k;
             }
             sheet_out (u);
         }
@@ -331,7 +314,6 @@ static void __fastcall__ body_time (struct req* r)
         RS_TIME_STILL (*r) = u;                 /* (Those with a toxin still, and those it killed) */
         RS_TIME_KILLED (*r) = tk;
     }
-    RS_TIME_BOUND (*r) = bound;
     RS_TIME_OUT (*r) = out_t;
     RS_TIME_HEALTH (*r) = health_of (&pc);
     RS_TIME_DIED (*r) = pc.state == HARN_DEAD;

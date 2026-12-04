@@ -571,6 +571,12 @@ enum { DG_PUSH, DG_PULL, DG_TASTE };
                                                 **   Timbercraft or Masonry (P_TIMBER, P_MASONRY); the act table's hang
                                                 **   and wallup rows' times.  Its words in things_text, its time in x
                                                 **   (tenths); IR_NO refused (the words why).  dq0w/wbuild.c's */
+#define IO_TREAT        (IO_BAR + 23)           /* The character's tend planned (one18b's: the world's, every tender's
+                                                **   one rule, wfeed.c's): to the patient (0 itself, else an actor plus
+                                                **   1); name the part said (a * first, a dressing changed).  IR_OK planned
+                                                **   (its first words in things_text, the plan the UI bank's tplan: begun
+                                                **   by the intent, I_ROB FE_TEND TG_GO); else refused, x why (TD_*: the
+                                                **   referee's words in things_text, TD_WORDS) */
 enum { BD_ANY, BD_HANG, BD_WALL };              /* (IO_BUILD's to: what's built; the verbs' aux) */
 #define BD_REC          0x40                    /* (IO_BUILD's to: a record's, away from the character) */
 enum { PW_DOWN, PW_CORNER, PW_MIDDLE, PW_FAR, PW_NEAR, PW_LEFT, PW_RIGHT, PW_LEDGE, PW_PASSAGE };   /* (IO_PLACE's qty:

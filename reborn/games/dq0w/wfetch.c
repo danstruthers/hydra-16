@@ -400,13 +400,16 @@ void __fastcall__ s_den_gift (const struct msg* q)
         how = 0xFE;
         goto spent;                             /* (The store full) */
     }
-    if (food) {                                 /* (Food: eaten as it's taken, one of a lot, the rest taken by the take
-                                                **   rule; its meal's time the receiver's, the denizens' own eating's) */
+    if (food) {                                 /* (Food: a meal of it eaten as it's taken, the rest taken by the take
+                                                **   rule; its meal's time the receiver's: a ration of it begun, its meals
+                                                **   left the receiver's, every eater's (wfeed.c's, one18's) */
         if (item_at (n)->qty > 1) {
             --item_at (n)->qty;
         } else {
             item_at (n)->kind = 0;
         }
+        hub_map (UI_BANK);
+        UIREC->dmeal[k] += MEAL_RATION - 1;
     }
     if (item_at (n)->kind) {
         hwho = me;
@@ -429,11 +432,13 @@ void __fastcall__ s_den_gift (const struct msg* q)
     }
     hub_map (0);
     if (food) {
+        act_get (aq, AC_EAT);                   /* (The eat row's, the receiver's: the give row's the giver's after) */
         if (me) {
-            HUB->actor[k].ready += 3000;
+            HUB->actor[k].ready += aq.r.time;
         } else {
-            bd.ready += 3000;
+            bd.ready += aq.r.time;
         }
+        act_get (aq, AC_GIVE);
     }
     if (!me) {
         equip_now ();                           /* (What's to hand now, and its load: the referee's) */

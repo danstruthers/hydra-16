@@ -784,7 +784,8 @@ module.exports = {
         if (fum < 0) f.push('the bandit\'s fumble not told');
         else inTurn(said.slice(fum), ['The bandit drops their sword.', 'The bandit snatches up their sword.'], f, 'the bandit\'s fumble\'s words: ');
         // (Knocked senseless, it lies there doing nothing, and comes round on the floor: its first turn after, up)
-        const fights = T.filter(u => u.k > g2.k).flatMap(u => u.dens).filter(e => e.kind === 'E_FIGHT');
+        const fights = T.filter(u => u.k > g2.k).flatMap(u => u.dens).filter(e => e.kind === 'E_FIGHT' && e.out !== 'FO_BLEEDS');   // (Not the
+        //   world's word to its mind of its bleeding, a minute gone: no deed of its own, one18b's)
         const out1 = fights.findIndex(e => e.who === 0 && e.a > 0 && (e.ff & 4)), by = out1 < 0 ? 0 : fights[out1].a;
         const next = fights.slice(out1 + 1).find(e => e.who === by);
         if (out1 < 0) f.push('no bandit knocked senseless');

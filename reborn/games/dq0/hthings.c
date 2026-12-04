@@ -369,7 +369,7 @@ static void do_taste (void)
             hub_map (0);                        /* (A sip of it: feed.c's drink, foul, no pints) */
             r = &HUB->slot[SLOT_UI];
             RS_TIME_MINUTES (*r) = RS_TIME_BLEEDERS (*r) = 0;
-            RS_TIME_FIGHTING (*r) = RS_TIME_DROWNED (*r) = 0;
+            RS_TIME_DROWNED (*r) = 0;
             RS_TIME_MEAL (*r) = 0;
             RS_TIME_DRINK (*r) = 0x80;
             ask_b (RS_TIME, 0, 0)->state = REQ_FREE;

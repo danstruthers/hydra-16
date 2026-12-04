@@ -1188,6 +1188,86 @@ const ROBACT = Object.assign({}, ROBS, {
   }
 });
 
+// ---- Eating and drinking (one18, 2026-12-03: the one-path rewrite's step 10, one-path.md's 1.5; wfeed.c's s_feed_act, every eater's
+// by one rule: the character's "eat" and "drink" its intent, I_ROB FE_EAT and FE_DRINK, an actor's the same intent): seed 1's start
+// (THINGS's place), the rations in the eater's hand (eat: a meal, a third of a ration, the ration begun used up and its meals left the
+// eater's: the character's the referee's pc_meals, an actor's the world's), the waterskin with two pints of water in its hand (drink:
+// a pint from what it carries, its fill none where it stands, no well).  The character hungry and thirsty as the scene sets it (its
+// mind's, the UI's, to eat and drink: a meal, a pint); an actor's intent a meal, a pint.  The same time (the eat row's five minutes,
+// the drink row's half minute), the same effect (a ration fewer and two meals left; a pint fewer), no test, no noise; a beast's eats
+// what it holds in its mouth, its drink from a vessel refused by the drink row's hand (B8)
+const FEED_KINDS = { rations: 'KI_RATIONS', skin: 'KI_WATERSKIN', water: 'KI_WATER' };
+const UIREC_DMEAL = HL.off('uirec', 'dmeal');
+const FEEDS = Object.assign({}, THINGS, {
+  name: 'dq0feedact', by: 'one18', cycles: 4000e6,
+  what: "eating and drinking (wfeed.c's s_feed_act, every eater's by one rule: one18's step 10): seed 1's start, the rations, then the waterskin with two pints, in the eater's hand: the character's \"eat\" and \"drink\" (hungry and thirsty as the scene sets it), folk's, a beast's and an ally's I_ROB FE_EAT and FE_DRINK; the same time, the same effect (a ration begun used up, two meals left the eater's; a pint fewer), a beast's drink from a vessel refused by the row's hand; and a wound bound (one18b's, waid.c's, every tender's): the character's \"tend my wounds\" (a bleeder in its file) and an actor's I_ROB FE_TEND at its own bleeder (the scene's), a tourniquet, the referee's roll rigged to pass: the same time (the plan's minute), the same effect (the bleeding stopped), a beast refused by the tend row's hands, an actor's told as it's seen (\"The bandit binds their bleeding wound.\")",
+  game: "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k rations -S /ram/s.sc",
+  pre: [...PORTAL_PRE, 'echo inj 6 2 2 2 0 1 >> /ram/c.hm'],   // (The character a serious cut to its arm, a bleeder: its file's, one18b's)
+  lead: [], lead2: ['tend my wounds', 'step south'],   // (Its second game's bleeder bound first, unmeasured)
+  acts: [
+    // (A wound bound, every tender's (one18b's): its own bleeder, a tourniquet (the referee's plan, a minute), its roll rigged
+    //   to pass; the character's "tend my wounds", an actor's I_ROB FE_TEND at itself (a bleeder by the scene, the world's
+    //   bleeds); the same time (the plan's minute), the same effect (the bleeding stopped), a beast refused by the row's hands)
+    { row: 'tend', cmd: 'tend my wounds', st: { bleed: 1 }, task: true, fromNow: true, den: ['wait 2 minutes'], rig: [{ kind: 'TREAT', a: 1, grade: 'pass' }],
+      intent: (K, P, c) => ({ kind: K.I_ROB, a: K.FE_TEND, b: c.k + 1, w1: 0 }) },
+    { row: 'eat', cmd: 'eat', st: { rations: 'held' }, intent: (K, P, c) => ({ kind: K.I_ROB, a: K.FE_EAT, b: 1, t: 0 }) },
+    { row: 'drink', cmd: 'drink', st: { skin: 'held' }, intent: (K, P, c) => ({ kind: K.I_ROB, a: K.FE_DRINK, b: 1 | K.FD_VESSEL, t: 0 }) },
+  ],
+  kit(m, h, L, K) {                              // (The character's rations, and its outfit's waterskin full: the water's, the one it's in)
+    const out = {}, mine = i => { const r = rootOf(m, L, K, i); return r && r[0][r[1] + L.iWhere] === K.IW_ACTOR && r[0][r[1] + L.iX] === 0; };
+    store(m, L, (i, b, o) => {
+      if (b[o + L.iKind] === K.KI_RATIONS && (!out.rations || (b[o + L.iFlags] & 2)) && mine(i)) out.rations = i;   // (One in hand first: dq0 -k's)
+      if (b[o + L.iKind] === K.KI_WATER && !out.water && b[o + L.iWhere] === K.IW_ITEM && mine(i)) { out.water = i; out.skin = u16(b, o + L.iX); }
+    });
+    return out;
+  },
+  // (The rations, three of them, and the waterskin, two pints in it, each in the eater's hand as the act wants it, the other at its
+  //   feet; the character hungry (a meal's want, eight hours) and thirsty (a pint's, six), no ration begun; an actor's none begun)
+  set(m, S, P, c, h, L, K, at, sc) {
+    const pc = c.type === 'pc', T = S.kit[pc ? 0 : 1], here = pc ? P.pc : P.spot, did = pc ? 0 : u16(h, at(c.k) + L.aDid), st = c.act.st;
+    P.here = here;
+    c.things = T;
+    if (!T.rations || !T.skin || !T.water) throw new Error('no rations or no waterskin: ' + JSON.stringify(T));
+    let used = 0;                                 // (The character's hand free: its torch's the other, hands.c's marks)
+    if (pc) store(m, L, (i, b, o) => { if (b[o + L.iWhere] === K.IW_ACTOR && b[o + L.iX] === 0 && (b[o + L.iFlags] & 2) && i !== T.rations && i !== T.skin) used |= b[o + L.iSn]; });
+    for (const name of ['rations', 'skin']) {
+      const [b, o] = itemAt(m, L, T[name]);
+      if (st[name] !== 'held') { lay(b, o, L, K, P.sn, ...here); continue; }
+      if (!pc) { holdBy(b, o, L, K, did); continue; }
+      b[o + L.iWhere] = K.IW_ACTOR; w16(b, o + L.iX, 0); b[o + L.iFlags] = (b[o + L.iFlags] & ~4) | 2; b[o + L.iSn] = used & K.IH_RIGHT ? K.IH_LEFT : K.IH_RIGHT;
+    }
+    const [rb, ro] = itemAt(m, L, T.rations);
+    rb[ro + L.iQty] = 3;
+    const [wb, wo] = itemAt(m, L, T.water);      // (Its water: two pints in the skin, clean)
+    wb[wo + L.iKind] = K.KI_WATER; wb[wo + L.iQty] = 2; wb[wo + L.iWear] = 0;
+    if (pc) { w16(h, L.pcHunger, 480); w16(h, L.pcThirst, 360); h[L.pcMeals] = 0; }
+    else { const ui = m.dq0.bank(K.UI_BANK); if (ui) ui[UIREC_DMEAL + c.k] = 0; parityFree(m, L, K, did, [T.rations, T.skin], P); }
+    if (st.bleed && !pc) {                        // (An actor's bleeder: the referee's sheet, and the world's bleeds)
+      sc.bleed(c.k, 0);
+      m.taskRam[h[L.task + 1]][wlabel('bleeds')] |= 1 << c.k;
+    }
+  },
+  // (Its effect: the rations' count and the meals left of one begun (the character's pc_meals, an actor's the world's); the
+  //   water's pints in the skin)
+  effect(m, S, P, c, h, L, K, at) {
+    const pc = c.type === 'pc', T = S.kit[pc ? 0 : 1], out = {};
+    const [rb, ro] = itemAt(m, L, T.rations);
+    out.rations = rb[ro + L.iKind] === K.KI_RATIONS ? rb[ro + L.iQty] : 0;
+    const ui = m.dq0.bank(K.UI_BANK);
+    out.meals = pc ? h[L.pcMeals] : ui ? ui[UIREC_DMEAL + c.k] : null;
+    const w = T.water && itemAt(m, L, T.water);
+    out.water = w && w[0][w[1] + L.iKind] === K.KI_WATER ? w[0][w[1] + L.iQty] : 0;
+    out.bleeds = c.act.row !== 'tend' ? 0 : pc ? +!!(u16(h, L.pcsum + L.sCond) & K.C_BLEEDING) : +!!(m.taskRam[h[L.task + 1]][wlabel('bleeds')] & 1 << c.k);
+    return out;
+  },
+  extra(m, S, T, K, out) {
+    const f = /The bandit eats a meal\./.test(out) ? [] : ['an actor\'s meal not told the character as it\'s seen: "The bandit eats a meal."'];
+    if (!/You bind a tourniquet tight above [^.]*\.[^>]*The bleeding stops\./.test(out)) f.push('the character\'s tourniquet not its own words: "You bind a tourniquet tight above ...", "The bleeding stops."');
+    if (!/The bandit binds their bleeding wound\./.test(out)) f.push('an actor\'s bleeder bound not told as it\'s seen: "The bandit binds their bleeding wound."');
+    return f;
+  }
+});
+
 // ---- The step (one13, 2026-11-30: the one-path rewrite's step 6, one-path.md's 1.3 and 4.2; dq0w.c's walk, the
 // character's "step west"; wbody.c's den_step, an actor's I_STEP:den, the one step's rules, every actor's): seed 1's start
 // (THINGS's place: the actor where the character stood, the character a step south of it), the square west of it as
@@ -1422,8 +1502,8 @@ const BLEED = [
     sc.bleed(k, 200);
     const ram = m.taskRam[h[L.task + 1]], now = u32(h, L.now), put = (a, v, n) => { for (let i = 0; i < n; i++) ram[a + i] = v >>> (8 * i) & 255; };
     ram[wlabel('bleeds')] |= 1 << k;
-    put(wlabel('bled_at'), now & 0xFFFF, 2);      // (The denizens' turns' minute not due, nor the lights')
-    put(wlabel('body_at'), (now - 600) >>> 0, 4); // (A minute owed the bodies' time: the next ask's)
+    put(wlabel('body_at'), (now - 600) >>> 0, 4); // (A minute owed the bodies' time: the next ask's; the denizens' turns'
+                                                //   the same minute, bled_at its low word till one18b, the main RAM's room)
     put(wlabel('burn_due'), (now + 1200) >>> 0, 4);
   } },
 ];
@@ -1615,6 +1695,7 @@ module.exports = {
     parityTest(FLIGHT),
     parityTest(ROBS),
     parityTest(ROBACT),
+    parityTest(FEEDS),
     parityTest(STEPS),
     parityTest(HARMS),
     parityTest(HARMTOX),

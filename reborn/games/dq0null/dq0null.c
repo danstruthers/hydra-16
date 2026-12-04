@@ -824,7 +824,6 @@ void __fastcall__ rf_answer (struct req* r)
             rest_m += RS_TIME_MINUTES (*r);                    /* (At rest: toward a wound healed) */
         }
         RS_TIME_DEAD (*r) = 0;
-        RS_TIME_BOUND (*r) = 0;
         if (r->actor == 0xFF) {                 /* (A creature's toxin, the simple way (one15b): it never kills, and
                                                 **   its sickness is only words, a creature's none: none kept) */
             RS_TIME_STILL (*r) = RS_TIME_KILLED (*r) = 0;
@@ -871,7 +870,8 @@ void __fastcall__ rf_answer (struct req* r)
         break;
     case RS_TREAT:                              /* (First aid, the simple way: five minutes a wound, the character's
                                                 **   own, each tended once; its heal the sooner) */
-        if (r->other || wounds <= tended) {
+        if (r->actor || r->other || wounds <= tended) {  /* (The character's own alone: an actor tender's none,
+                                                **   one18b's) */
             RS_TREAT_CANT (*r) = 1;
             put (!r->other ? "You have no wounds that want tending." : HUB->folk[(r->other - 1) & 7] ?
                 "They have no wounds you can tend." : "It has no wounds you can tend.");    /* (A person "they": the hub's

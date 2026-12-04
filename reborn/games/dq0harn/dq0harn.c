@@ -999,8 +999,8 @@ fights:
             goto fights;                        /* (A creature's harm: its sheet's, the fights' overlay's, 2026-11-23) */
         }
         tnow = HUB->now;
-        if (r->kind == RS_TREAT) {
-            stress (r);
+        if (r->kind == RS_TREAT && !r->actor) {
+            stress (r);                         /* (The character's circumstances: an actor tender's none, one18b's) */
         }
         strncpy (tpart, r->text, sizeof tpart - 1);
         memcpy (rq, r, sizeof rq);

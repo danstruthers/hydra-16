@@ -4544,6 +4544,8 @@ unsigned char searched (void);
                                                 **   LW_REACH; 0 none) */
 #define LW_HIDE         0xFD                    /* (Hiding oneself: part hide_self's) */
 #define LW_LID          0xFB                    /* (A lock's timed work on the character's robbery's way: lid_begun's) */
+#define LW_TEND         0xFA                    /* (A wound bound, the character's (lid_begun's LT_TEND): its end part
+                                                **   feed's, every tender's, one18b's) */
 static unsigned char bat_hb, bat_f;             /* (A battering's carry, the character's slot's, as an actor's is its dtask's:
                                                 **   the striker's worst hurt; its E_OUT, E_STOPPED (their high byte's),
                                                 **   BAT_MARKED a mark made: s_batter_on's, the one door deed's) */
@@ -4580,10 +4582,20 @@ static void __fastcall__ begun (unsigned char k, unsigned char what)
 void __fastcall__ s_lid_begun (unsigned char lt, unsigned t, unsigned char how)
 {
     busy (t);
-    act.work = LW_LID;
+    act.work = lt == LT_TEND ? LW_TEND : LW_LID;    /* (Or a wound bound, the character's: wfeed.c's, every tender's, its
+                                                **   first words told already, the referee's: one18b's) */
     act_plan (AK_WORK);
     lw_x = bk;
     lw_y = how;                                 /* (Its PR_*: picked or forced, quiet) */
+    if (lt == LT_TEND) {
+        if (HUB->pc_hid) {
+            hid_op (HO_END | HW_OUT);           /* (A timed work: out of hiding, as the UI's I_WAIT's was) */
+        }
+        task (LT_TEND, t);
+        HUB->pc_task.what = 0x80;
+        act.cut = 0;
+        return;
+    }
     begun (lt, 0);
 }
 
@@ -4810,6 +4822,15 @@ unsigned char s_work_done (void)
         rob_on ((unsigned char) lw_x, (unsigned char) lw_y);   /* (A lock's work on its robbery's way done: its
                                                 **   robbery again, wthings.c's) */
         return 0;
+    }
+    if (w == LW_TEND) {
+        m.kind = I_ROB;                         /* (A wound bound: its end, the referee's roll, part feed's, every
+                                                **   tender's; a bleeder's tourniquet tried again, busy still: one18b's) */
+        m.who = 0;
+        I_ROB_ERRAND (m) = FE_TEND;
+        I_ROB_TEND_TN (m) = TG_END;
+        feed_act (&m);
+        return act.work ? 2 : 0;
     }
     if (w == LW_TRACE) {
         I_TRACE_FORM (m) = lw_x;
@@ -8291,7 +8312,7 @@ unsigned char s_kit_run (void)
             return 0;
         }
         memcpy (&km, &HUB->di[t], sizeof km);
-        if ((bleeds | poisoned) && (unsigned) HUB->now - bled_at >= 600) {
+        if ((bleeds | poisoned) && (unsigned) HUB->now - (unsigned) body_at >= 600) {
             bled ();
         }
         den_other (&km);

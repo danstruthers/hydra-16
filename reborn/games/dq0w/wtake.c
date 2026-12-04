@@ -374,7 +374,7 @@ static unsigned char __fastcall__ got (unsigned i, unsigned char k, unsigned cha
 ** place: the hidden doors, traps, things and ones hiding in its reach; what it finds uncovered), then its take as ever */
 void __fastcall__ s_den_take (const struct msg* m)
 {
-    struct item* p;
+    struct msg e;                               /* (On the C stack: its meal's intent, part feed's) */
     unsigned i, seen = 0;
     unsigned char k, f, c, d, best = 5;
     int dx, dy;
@@ -394,19 +394,17 @@ void __fastcall__ s_den_take (const struct msg* m)
                                                 **   lying is, below) */
         den_search (dark);
     }
-    if ((want & TW_FOOD) && (i = held (1)) != 0) {   /* (Hungry, with food in hand: eaten, five minutes as the character's
-                                                **   meal; a lot one less; its mind told) */
-        k = (p = item_at (i))->kind;
-        if (p->qty > 1) {
-            --p->qty;
-        } else {
-            p->kind = 0;
-        }
+    if ((want & TW_FOOD) && (i = held (1)) != 0) {   /* (Hungry, with food in hand: a meal of it, every eater's (part
+                                                **   feed's, one18's: the eat row's time, its want fed by the act); its
+                                                **   take told it's done so) */
+        memset (&e, 0, sizeof e);
+        e.kind = I_ROB;
+        e.who = bk + 1;
+        I_ROB_ERRAND (e) = FE_EAT;
+        I_ROB_THING (e) = i;
+        feed_act (&e);
         hub_map (0);
-        bd.ready += 3000;
-        news (WB_EATS | (unsigned) k << 8);
         HUB->dig_t[bk] = TW_ATE;
-        ++HUB->den_seq;
         return;
     }
 
