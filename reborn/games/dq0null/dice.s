@@ -31,7 +31,7 @@ wmeal:      .res        NACT        ; (Its meals left of a ration begun, | $80 i
             .code
 
 ; void __fastcall__ want_new (unsigned char k, struct req* r): RS_NEW_ACTOR's, actor k's want its record's (x[0], x[1];
-; c 1 it wants nothing); the reply's meals (c) none, its want (a, b) the record's
+; c 1 it wants nothing); the reply's meals (c) none, its want (w2's bytes, not a and b: one19b's) the record's
 _want_new:  sta         ptr1
             stx         ptr1 + 1
             jsr         popa
@@ -39,9 +39,13 @@ _want_new:  sta         ptr1
             ldy         #RQ_X
             lda         (ptr1),y
             sta         wate,x
-            iny
+            ldy         #RQ_W1 + 2
+            sta         (ptr1),y            ; (The reply's want, w2: the minds' reading)
+            ldy         #RQ_X + 1
             lda         (ptr1),y
             sta         wdrank,x
+            ldy         #RQ_W1 + 3
+            sta         (ptr1),y
             ldy         #RQ_B + 1
             lda         (ptr1),y            ; (None: $80 in its meals)
             beq         :+

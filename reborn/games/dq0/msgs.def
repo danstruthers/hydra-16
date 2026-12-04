@@ -311,11 +311,12 @@ struct req
 RS_HELLO        -  -> w1 round                          # (The ruleset's round, tenths; its name and generator the text's)
 RS_LOAD_PC      -  -> a gait@GA_CREEP; b watch; result bad
                 # (The file the text's path; the pace and watchfulness it says; 1 no character, 2 too many tongues)
-RS_NEW_ACTOR    c none; w1 record; x[0] rate; x[1] rdrank  -> result bad; a ate; b drank; c meals; x summary
+RS_NEW_ACTOR    c none; w1 record; x[0] rate; x[1] rdrank  -> result bad; c meals; w2(want) ate:0-7 drank:8-15; x summary
                 # (Its key the text; its want, its record's (the clocks' high words as its hunger and its thirst were none:
                 #   the denizens' records' ate and drank: in x, not a and b, the request's dice key as it was), none 1 it wants
                 #   nothing (the dead); its record (the denizens');
-                #   the ruleset's want of it (one19's), its meals left of a ration begun; its struct rs_summary)
+                #   the ruleset's want of it (one19's), its meals left of a ration begun (its want in w2, not a and b: a reply
+                #   written over them would be the next request's a and b, in its dice key, one19b's); its struct rs_summary)
 RS_TEST         a purpose@P_NOTICE_SIGHT; b how; steps  -> grade; result cant
                 # (b by purpose: P_SEARCH's, P_DISARM's HIDE_*; P_NOTICE_SIGHT's 1 a hazard underfoot.  1 it can't (by
                 #   magic alone, no picks), 2 not a tongue it speaks)

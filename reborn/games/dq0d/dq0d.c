@@ -4312,11 +4312,10 @@ static unsigned char __fastcall__ leads (unsigned char k)
 void __fastcall__ s_gift (unsigned char k)
 {
     struct actor* q;
-    struct actor* p;
     signed char g;
     unsigned char t, m;
 
-    if (k & 0x80) {                             /* (A gift taken or spurned, the world's (E_FIGHT FO_GIFT, fm: the minds'
+    if (k & 0x80) {                           /* (A gift taken or spurned, the world's (E_FIGHT FO_GIFT, fm: the minds'
                                                 **   fought), every giver's, one17c's: food eaten, it's fed; the
                                                 **   character's, its attitude moved by the giver's grade, a critical
                                                 **   success two steps, a success one, as far as friendly (a gift
@@ -4332,6 +4331,9 @@ void __fastcall__ s_gift (unsigned char k)
                                                 **   (FE_TEND at themselves: heal.c's binding with no act before, a
                                                 **   folk creature's nature, Ac4, one18b's), not fighting, fleeing or
                                                 **   senseless, nor once at it, its long task) */
+            struct actor* p;                    /* (The tender: the block's, so the function's own locals stay five
+                                                **   bytes: the runtime's decsp7 kept out of the main RAM, one19b's) */
+
             if (q->doing == DO_FIGHT || q->doing == DO_FLEE) {
                 return;                         /* (Not while it fights or flees) */
             }

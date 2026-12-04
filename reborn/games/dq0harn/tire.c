@@ -125,10 +125,10 @@ static unsigned __fastcall__ mins_of (unsigned char u)
     return (unsigned) (((unsigned long) (unsigned char) ((unsigned char) (tnow >> 16) - u) << 16 | (unsigned) tnow) / 600);
 }
 
-/* Sheet n's want as it's an actor (RS_NEW_ACTOR, r a copy; n | 0x100 a new creature, rested): its record's (a, b: the
+/* Sheet n's want as it's an actor (RS_NEW_ACTOR, r a copy; n | 0x100 a new creature, rested): its record's (x[0], x[1]: the
 ** clocks' high words as its hunger and its thirst were none, the minds' records', its fending's away from the world; c
 ** 1 it wants nothing, the dead), its own exact minutes kept where they say the same (its want since it was last an
-** actor); its fatigue by it.  The reply its want (a, b, as the record's) and its meals left of a ration begun (c, its
+** actor); its fatigue by it.  The reply its want (w2, as the record's) and its meals left of a ration begun (c, its
 ** own: kept with it, the save's beasts.dat) */
 void __fastcall__ o_want_new (unsigned n, struct req* r)
 {
@@ -153,8 +153,7 @@ void __fastcall__ o_want_new (unsigned n, struct req* r)
     }
     wm = wd = 0;
     want_body (0);
-    r->a = ago (bb.h);
-    r->b = ago (bb.t);
+    r->w2 = ago (bb.h) | (unsigned) ago (bb.t) << 8;   /* (Its want in w2, not a and b: one19b's) */
     r->c = (bb.wfl & BW_MEALS) >> 4;
     bwrite (fb, BB (n), &bb, sizeof bb);
 }
