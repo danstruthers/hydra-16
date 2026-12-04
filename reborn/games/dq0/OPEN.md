@@ -319,7 +319,12 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   the minds' requests' unset a and b in their dice keys (RS_NEW_ACTOR's a, b; s_stalks's RS_TEST b: the base's own, one19b's
   section 10: their own change, moving every creature-meeting test's dice); the remedy's 50 (feed.c's, the referee's
   RT_TAKEN); a dive's and a prayer's reach 3 and 4 (hmove.c, hself.c: step 11's); an actor's tend's plan kept with a save
-  (uirec.tplan, not saved: a tend ended as the plan's gone).
+  (uirec.tplan, not saved: a tend ended as the plan's gone). one19c (the report's section 18): the sweeps' two lines of
+  its brief won back (a climb's first words at the turns pace too, a fight begun's strike reckoned in main, the chooser's
+  loops), a turns-pace race fixed (a blaze told before the burns it brings), every changed sentence traced to its rule.
+  **Left before the merge**: the head's sweeps over the base's at 37 and 91 bytes (dq0pcfelled's played "wait 1 minute"
+  722,074 at 37 bytes: a den's blow round held in the line's window, one18c's stage-3 class; dq0fightcmd's "wait" 90%): the
+  report's 18.6 (a den's blow told begun before the referee works it; its strike without part blow_go copied back).
   **Next: step 11, retire the leftovers.**
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
