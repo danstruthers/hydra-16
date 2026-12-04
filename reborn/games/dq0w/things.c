@@ -8316,6 +8316,8 @@ static const unsigned char kit_list[NKIT][4] = {
 };
 
 unsigned char __fastcall__ look_more (unsigned n, unsigned char mode);    /* (Part look_more's: LM_KIT's kit_keep) */
+#pragma static-locals (push, off)               /* (Its locals on the C stack, once a game: 34 bytes of the main RAM,
+                                                **   blow_left's room, one19c's) */
 void s_kit (void)
 {
     unsigned made[NKIT];
@@ -8440,6 +8442,7 @@ void s_kit (void)
         hub_map (0);
     }
 }
+#pragma static-locals (pop)
 
 #pragma static-locals (pop)
 #pragma code-name (pop)

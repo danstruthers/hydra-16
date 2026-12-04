@@ -473,59 +473,69 @@ static unsigned char __fastcall__ top (unsigned char e)
 /* The entry the world's chooser would take, of those carried named w, in the state sel says (SL_*, its n times 16), for
 ** op (a light lit: not lit, not spent unless a state's said; put out: lit), in entry in less 1 (0: anywhere): held first,
 ** then on the body, then the shallower in what it carries, the store's order else; the nth, the other.  0xFF none */
+static unsigned char pe, pj, pf, pr, ps, pk;    /* (ix_pick's, this bank's: its loops' by a pointer, not ix[e]'s
+                                                **   product each time on the C stack, some 12,000 cycles of
+                                                **   dq0answer's "put the whetstone in the sack", one19c's) */
+static const struct cix* pp;
 static unsigned char __fastcall__ ix_pick (const char* w, unsigned char sel, unsigned char op, unsigned char in)
 {
-    unsigned char e, j, f, r, s = sel & 15, n = s == SL_NTH ? sel >> 4 : s == SL_OTHER ? 2 : 1;
+    unsigned char n;
+    const struct cixk* q;
 
+    ps = sel & 15;
+    n = ps == SL_NTH ? sel >> 4 : ps == SL_OTHER ? 2 : 1;
     if (!*w) {
         return 0xFF;
     }
-    for (e = 0; e < nck; ++e) {
-        cm[e] = exact ? !strcmp (ck[e].name, w) : name_is (ck[e].name, w);   /* (The word asked of each kind once: the one
+    for (pe = 0, q = ck; pe < nck; ++pe, ++q) {
+        pk = cm[pe] = exact ? !strcmp (q->name, w) : name_is (q->name, w);   /* (The word asked of each kind once: the one
                                                 **   rule, the world's, main.c's) */
-        if (op == IO_EMPTY && cm[e] && !strncmp (ck[e].name, w, j = strlen (w)) && ck[e].name[j] >= 'a') {
-            cm[e] = 0;                          /* (Emptied, poured: "water" not the waterskin, a word's start; the
+        if (op == IO_EMPTY && pk && !strncmp (q->name, w, pj = strlen (w)) && q->name[pj] >= 'a') {
+            cm[pe] = 0;                         /* (Emptied, poured: "water" not the waterskin, a word's start; the
                                                 **   world's the liquid's, wpour.c's liquid_named, H11, 2026-11-19) */
         }
     }
-    for (e = 0; e < nix; ++e) {
-        f = ix[e].flags;
-        rk[e] = 0xFF;
-        if (ix[e].kind >= nck || !cm[ix[e].kind] || (s == SL_LIT ? !(f & CX_LIT) : sel == SL_NEW ? f & (CX_HELD | CX_LIT) : s == SL_UNLIT ?
-            (f & CX_LIT) || !alight (e) : s == SL_OPEN ? !(ck[ix[e].kind].flags & CK_CLOSES) || (f & CX_SHUT) : s == SL_SHUT ? !(f & CX_SHUT) :
-            sel == SL_SPENT ? !(f & (CX_SPENT | CX_EMPTY)) : sel == SL_FULL ? (f & (CX_FILLS | CX_EMPTY)) != CX_FILLS : s == SL_EMPTY ?
-            !(f & CX_EMPTY) : op == IO_LIGHT ? ((f & CX_LIT) && (sel || !(f & CX_HELD))) || (!s && (f & (CX_SPENT | CX_LIT)) ==
-            CX_SPENT) : op == IO_DOUSE && !(f & CX_LIT))) {
+    memset (rk, 0xFF, nix);
+    for (pe = 0, pp = ix; pe < nix; ++pe, ++pp) {
+        if ((pk = pp->kind) >= nck || !cm[pk]) {
             continue;
         }
-        for (r = 1, j = e; ix[j].up && ix[j].up <= nix && ix[j].up != in; ++r) {
-            j = ix[j].up - 1;
+        pf = pp->flags;
+        if (ps == SL_LIT ? !(pf & CX_LIT) : sel == SL_NEW ? pf & (CX_HELD | CX_LIT) : ps == SL_UNLIT ?
+            (pf & CX_LIT) || !(ck[pk].flags & K_LIGHT) : ps == SL_OPEN ? !(ck[pk].flags & CK_CLOSES) || (pf & CX_SHUT) : ps == SL_SHUT ?
+            !(pf & CX_SHUT) : sel == SL_SPENT ? !(pf & (CX_SPENT | CX_EMPTY)) : sel == SL_FULL ? (pf & (CX_FILLS | CX_EMPTY)) !=
+            CX_FILLS : ps == SL_EMPTY ? !(pf & CX_EMPTY) : op == IO_LIGHT ? ((pf & CX_LIT) && (sel || !(pf & CX_HELD))) || (!ps &&
+            (pf & (CX_SPENT | CX_LIT)) == CX_SPENT) : op == IO_DOUSE && !(pf & CX_LIT)) {
+            continue;
         }
-        if (in && ix[j].up != in) {
+        for (pr = 1, pj = pe; ix[pj].up && ix[pj].up <= nix && ix[pj].up != in; ++pr) {
+            pj = ix[pj].up - 1;
+        }
+        if (in && ix[pj].up != in) {
             continue;                           /* (Not in the one said) */
         }
-        rk[e] = r == 1 && (f & CX_HELD) ? op == IO_LIGHT && (f & CX_LIT) : r + 1;   /* (A light lit in a hand, none
+        rk[pe] = pr == 1 && (pf & CX_HELD) ? op == IO_LIGHT && (pf & CX_LIT) : pr + 1;   /* (A light lit in a hand, none
                                                 **   said: after one unlit in a hand, before any other: "lit already",
                                                 **   the world's held_lit, 2026-11-07) */
-        if (op == IO_DON ? f & CX_WORN : op == IO_DOFF && !(f & CX_WORN)) {
-            rk[e] = 9;                          /* (To wear, one not worn first; to take off, one worn: the world's pick_,
+        if (op == IO_DON ? pf & CX_WORN : op == IO_DOFF && !(pf & CX_WORN)) {
+            rk[pe] = 9;                         /* (To wear, one not worn first; to take off, one worn: the world's pick_,
                                                 **   the second ring, 2026-11-10) */
         }
     }
     if (n == 1) {                               /* (The first: the least rank under 13, the first of it, in one pass, not
                                                 **   thirteen: room8, 2026-11-24, D17's) */
-        for (j = 0xFF, r = 13, e = 0; e < nix; ++e) {
-            if (rk[e] < r) {
-                r = rk[e];
-                j = e;
+        for (pj = 0xFF, pr = 13, pe = 0; pe < nix; ++pe) {
+            if (rk[pe] < pr) {
+                pr = rk[pe];
+                pj = pe;
             }
         }
-        return j;
+        return pj;
     }
-    for (r = 0; r < 13; ++r) {
-        for (e = 0; e < nix; ++e) {
-            if (rk[e] == r && !--n) {
-                return e;
+    for (pr = 0; pr < 13; ++pr) {
+        for (pe = 0; pe < nix; ++pe) {
+            if (rk[pe] == pr && !--n) {
+                return pe;
             }
         }
     }

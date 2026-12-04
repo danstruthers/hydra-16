@@ -6339,7 +6339,8 @@ static void __fastcall__ fight_begin (unsigned char k)
 ** once, at the turns pace as the clock moves on (turns_run's); its record's (the hub in the window) */
 static unsigned char ftired;                    /* (A level more tired by its fighting: asked, fight_on's) */
 static unsigned char fdef;                      /* (Its blow left to main, struck as part engage's caller returns: 1 asked,
-                                                **   2 left; part engage not copied back over part fight_blows for a return alone,
+                                                **   | 2 left, | 4 what it strikes with reckoned there first (a fight
+                                                **   begun, one19c's); part engage not copied back over part fight_blows for a return alone,
                                                 **   40,000 cycles on a mid-round line's path, speed10's, 2026-11-22) */
 
 static void __fastcall__ fight_blow (unsigned char k)
@@ -6359,7 +6360,7 @@ static void __fastcall__ fight_blow (unsigned char k)
     HUB->pc_foe = k;
     if (HUB->tpr) {
         if (fdef) {
-            fdef = 2;                           /* (Struck by main at once, its caller's return: fdef's) */
+            fdef |= 2;                          /* (Struck by main at once, its caller's return: fdef's) */
         } else {
             pc_blow ();
         }
@@ -6512,7 +6513,16 @@ engaged:
                                                 **   holds; after a command that took a fight over, turned to) */
     HUB->pc_aim = Z_MID;
     if (!pshoot) {
-        HUB->pc_strike = strike_of ();
+        if (HUB->tpr && fdef) {                 /* (Its blow main's: what it strikes with reckoned there too, before
+                                                **   the blow (blow_left's), not here, part work_done copied in over
+                                                **   this part and this part copied back for its few lines' rest:
+                                                **   38,000 cycles of dq0fightcmd's "wait" at a hostile's blow,
+                                                **   one19c's.  Its fists meanwhile: no soft thing swatted with) */
+            HUB->pc_strike = SK_BEST;
+            fdef = 4;
+        } else {
+            HUB->pc_strike = strike_of ();
+        }
     }
     fight_blow (k);
     return 2;
@@ -6892,8 +6902,10 @@ void __fastcall__ out_tell (unsigned char h)
 }
 
 /* A move's first words just told (out_tell's, link_out's): the UI given the machine to say them, the world asleep till it
-** has (ui_eq's), SAY_WAIT at most, at the real paces: their first letter's window the UI's and the console's, not the
-** move's part copies' after it (speed12's for a climb, the user's D17; a walk's and a step's too, speed13) */
+** has (ui_eq's), SAY_WAIT at most: their first letter's window the UI's and the console's, not the move's part copies'
+** after it (speed12's for a climb, the user's D17; a walk's and a step's too, speed13).  At the turns pace too (one19c's,
+** 2026-12-04: a climb's "You start down the ladder." told after part dungeon_begin's copy and the stratum below's
+** asking, 638,247 cycles of dq0fightcmd's "d"; the words the same, the world on as the UI's told them) */
 #define SAY_WAIT        6                       /* (Ticks: some 107,000 cycles) */
 static void say_wait (void)
 {
@@ -6901,7 +6913,7 @@ static void say_wait (void)
 
     for (t = hy_ticks (); (unsigned) (hy_ticks () - t) < SAY_WAIT; ) {
         hub_map (0);
-        if (!HUB->tpr || HUB->ui_eq == (unsigned char) HUB->eq_head) {
+        if (HUB->ui_eq == (unsigned char) HUB->eq_head) {
             break;
         }
         hub_ring (T_UI);
@@ -8174,10 +8186,14 @@ static unsigned char dseq_due (void)
 }
 
 /* A blow left by part engage (fdef: fight_on's, fight_go's) struck now, from the main RAM: part fight_blows copied in, and not
-** part engage back after it for its return alone (speed10's, 2026-11-22) */
+** part engage back after it for its return alone (speed10's, 2026-11-22); what it strikes with reckoned first if part
+** engage left that too (a fight begun: one19c's) */
 static void blow_left (void)
 {
-    if (fdef == 2) {
+    if (fdef & 2) {
+        if (fdef & 4) {
+            HUB->pc_strike = strike_of ();
+        }
         pc_blow ();
     }
     fdef = 0;
