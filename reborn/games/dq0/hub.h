@@ -507,6 +507,11 @@ enum {
                                                 **   changed over; a its request's kind, the hub's ireq its names, as its
                                                 **   I_DROP ... I_PLACE and its lights' I_LIGHT (a | IO_STEPS): who
                                                 **   WHO_DEED, the world's main loop's, served as the request was) */
+    I_HIDE, I_SHUT, I_USE, I_SEARCH, I_SEEK,
+    I_BUILD, I_PUZZLE, I_LOOKIN,                /* (The same (one20d's): a thing hidden or a rope tied, a thing that closes
+                                                **   worked (its timed work's end too), a thing used up, a search's
+                                                **   finds, a search's thing sought, a door hung or a way walled up, the
+                                                **   theme's puzzle's command, a thing looked into: main.c's deed_of) */
     NINTENTS
 };
 #define WHO_DEED        0xFF                    /* (An intent of the UI's who: a things deed of the character's (I_DROP ...,

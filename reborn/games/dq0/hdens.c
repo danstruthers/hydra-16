@@ -222,7 +222,6 @@ static void throw_way (void)
     HUB->ireq.x = HUB->pc_x + head_x[cmd.dir] * n;
     HUB->ireq.y = HUB->pc_y + head_y[cmd.dir] * n;
     HUB->ireq.to = cmd.manner;
-    ideed = I_THROW;                            /* (A deed: one20c's) */
     things (IO_THROW | IO_STEPS, cmd.obj.word);
     way_thrown ();
 }

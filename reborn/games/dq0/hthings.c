@@ -38,9 +38,7 @@ void __fastcall__ handle_told (unsigned char r)
 }
 
 /* A thing handled (held, stowed, put in or on another, taken from it, worn, taken off, lit, put out), by its name
-** (and the other's: y, on 1 for on it): the things' words of it said.  A deed, its intent the kind every actor's is
-** (the minds' where a mind posts it; a light's I_LIGHT, its a | IO_STEPS: one20c's) */
-static const unsigned char hkind[IO_DOUSE - IO_HOLD + 1] = { I_HOLD, I_STOW, I_PUT, I_TAKEOUT, I_DON, I_DOFF, I_LIGHT, I_LIGHT };
+** (and the other's: y, on 1 for on it): the things' words of it said */
 void __fastcall__ s_handle (unsigned char op, const char* x, const char* y, unsigned char on)
 {
     strcpy (HUB->ireq.into, y);
@@ -48,8 +46,6 @@ void __fastcall__ s_handle (unsigned char op, const char* x, const char* y, unsi
     HUB->ireq.x = cmd.other.x;                  /* (A place's square and its words' number: IO_PLACE's, sway.c's */
     HUB->ireq.y = cmd.other.y;                  /*   place_said, P5's) */
     HUB->ireq.qty = cmd.other.n;
-    ideed = op >= IO_HOLD && op <= IO_DOUSE ? hkind[op - IO_HOLD] : op == IO_EMPTY ? I_EMPTY : op == IO_PLACE ?
-        I_PLACE : op == IO_WASH ? I_WASH : op == IO_RIP ? I_RIP : 0;
     if (things (op | IO_STEPS | IO_GO, x) == IR_GONE) {
         return;                                 /* (Out of reach: walked over to it first, then again; stowed: where,
                                                 **   asked) */
@@ -106,7 +102,6 @@ static void do_drop (void)
     if (!cmd.obj.word[0]) {
         unknown (U_WHAT);
     } else {
-        ideed = I_DROP;                         /* (A deed: one20c's) */
         drop_told (things (IO_DROP | IO_STEPS | IO_GO, cmd.obj.word));
     }
 }
@@ -507,7 +502,6 @@ unsigned char __fastcall__ o_things_work (unsigned char h)
                                                 **   part thing_verbs's) */
             d |= IO_SHARP;                      /* (A blade's words: a light has no edge, the things') */
         }
-        ideed = I_LIGHT;                        /* (A deed, the minds' fill's kind: one20c's) */
         worked (othings (IO_FILL | IO_STEPS | IO_GO, cmd.obj.word, cmd.other.word, d));
         break;
     case H_LOOK_IN:                             /* (Looked into a thing, onto it: "look in the sack", "look on the */

@@ -590,8 +590,8 @@ extern unsigned char nap, what_hi, take_more, take_all, nosteps;    /* (main.c's
 extern unsigned char step_k, step_n;            /* (main.c's: the reach's step begun, its kind and thing, till the character's
                                                 **   free: a stop's words, task.c's) */
 extern char pending[16];                        /* (main.c's: a thing to take up as the character's free, "take all"'s next) */
-extern unsigned char ideed;                     /* (main.c's: the next things request a deed, its intent's kind: things ()
-                                                **   posts it, answered as the request was: one20c's, one20d's) */
+extern const unsigned char deed_of[];           /* (main.c's: a things request's deed, its intent's kind, 0 a read) */
+void __fastcall__ ask_deed (unsigned char d);      /* (main.c's: the hub's ireq asked, or posted as deed d: its reply) */
 void step_go (void);                            /* Part reach_steps: a step of the reach begun by the world (IO_STEP's) */
 void __fastcall__ kept_end (unsigned w);        /* Part reach_steps: the UI's request kept, its end come (TE_ASKED's: its kind,
                                                 **   its to times 256), asked and worded */

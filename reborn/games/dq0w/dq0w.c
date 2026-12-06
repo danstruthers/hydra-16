@@ -3752,9 +3752,11 @@ signed char __fastcall__ s_dig_spell (unsigned char who)
         strncpy (HUB->dig_tool[evb], r->text, sizeof HUB->dig_tool[0] - 1);
         HUB->dig_wear[evb] = RS_TEST_WEAR (*r);
         evb |= rk << 4 | n;
-    } else if (who != DIG_RECORD && made != 0xFF) {
+    }
+    if (who != DIG_RECORD && made != 0xFF) {
         strncpy (dig.key, r->text, sizeof dig.key - 1);   /* (Its tool: asked, the one to get out first, wdig.c's) */
-        dig.wear = ask ? 0 : RS_TEST_WEAR (*r); /* (Its own thing to wear: its caller's, things.c's wear) */
+        dig.wear = ask ? 0 : RS_TEST_WEAR (*r); /* (Its own thing to wear: its caller's, things.c's wear; the
+                                                **   character's too, s_dig_on's, one20d's) */
     }
     r->state = REQ_FREE;
     if (made == 0xFF) {
@@ -4202,6 +4204,7 @@ static void __fastcall__ cut_corner (unsigned x, unsigned y)
 
 void s_dig_on (void)
 {
+    char name[sizeof HUB->ireq.name];
     signed char g;
     unsigned char l;
     int z;
@@ -4216,6 +4219,16 @@ void s_dig_on (void)
         evb = (dig.done < DIG_TOP ? dig.mat : MAT_STONE) + 1;
         event (E_DIG, 0, D_NO_TOOL << 8 | evb);   /* (What it's into) */
         return;
+    }
+    if (dig.wear) {                             /* (Its tool worn by the spell, the world's, as an actor's is (wdig.c's),
+                                                **   not the UI's request after it (IO_WEAR's): one20d's, the one-path
+                                                **   plan's step 11.  The UI's request's name kept round it: things.c's
+                                                **   wear names the character's tool there) */
+        hub_map (0);
+        memcpy (name, HUB->ireq.name, sizeof name);
+        wear (dig.key, dig.wear);
+        hub_map (0);
+        memcpy (HUB->ireq.name, name, sizeof name);
     }
     l = pc_dig (2);      /* (A hidden door come to, two spells with nothing to show: part pc_dig's) */
     hub_map (0);
