@@ -103,7 +103,6 @@ void __fastcall__ passed (const struct msg* m); /* Part disengage */
 unsigned char toward_middle (void);            /* Part dungeon_begin */
 void __fastcall__ across (unsigned char h, unsigned char r);   /* Part across */
 void __fastcall__ intent_more (struct msg* m);  /* Part intent_more */
-void __fastcall__ intent_go (struct msg* m);    /* Part deed_serve: a things deed served, else intent_more */
 void __fastcall__ intent_few (struct msg* m);   /* Part intent_few */
 void __fastcall__ den_kit (const struct msg* m);    /* Part outfit's: 0, the outfits' file opened and read in (outfit.c) */
 unsigned char tripped (void);                   /* Part dark_way */
@@ -858,7 +857,8 @@ static void things (void)
             see (0);                            /* (The puzzle's the world's rules: wgame.c) */
         }
     }
-    hub_reply (&HUB->ireq);
+    hub_reply (&HUB->ireq);                     /* (A things deed of the character's too, its intent's: answered as the
+                                                **   request was, one20d's) */
     if (ans_op) {
         ans_go ();                              /* (A deed's: its time spent, the reply gone first: part intent_few's) */
     }
@@ -7063,7 +7063,7 @@ static void __fastcall__ intent (struct msg* m)
             break;
         }
     default:
-        intent_go (m);                          /* (The rest: part intent_more's, a things deed part deed_serve's) */
+        intent_more (m);                        /* (The rest: part intent_more's) */
         break;
     }
     if (left_lit && move.on) {
@@ -7477,78 +7477,6 @@ void s_on_way (void)
     move.face = bearing ((int) (tx_ - fx_), (int) (ty_ - fy_));
     set_off (cut_t);
 }
-
-/* A things deed of the character's (one20c's, the one-path plan's step 11: I_DROP, its request the hub's ireq as the UI
-** wrote it, its kind the intent's a): served as the things' request is (things ()'s: the chunks stocked, the things'
-** handler, s_serve), its answer told by E_TASK TE_DEED where the request's reply was (before the look the deed makes,
-** at the turns pace or not, and its time: things ()'s order); no news of its own, as a reply isn't (no turn of the
-** denizens' for it: out_tell's) */
-/* (Part deed_serve, a part of its own, small: the things' parts it calls copied in and back over it, not part
-** intent_more, its 1,800 bytes, each time: one20c's) */
-#pragma code-name (push, "SW_deed_serve_CODE")
-#pragma rodata-name (push, "SW_deed_serve_RODATA")
-static void __fastcall__ deed_serve (const struct msg* m)
-{
-    unsigned char alone;
-
-    hub_map (0);
-    HUB->ireq.kind = m->a;
-    stocks ();
-    if (things_req ()) {
-        if (HUB->tpr) {
-            den_saw = 1;
-        } else {
-            see (0);                            /* (Its look made before its answer's told, as things () made it before the
-                                                **   reply: a look typed after it sees what it did, dq0lists' "take the sack
-                                                **   and look"; its words told first all the same, the UI's deed_first) */
-        }
-    }
-    hub_map (0);
-    alone = HUB->eq_head == go_eq;
-    evb = HUB->ireq.result;
-    event (E_TASK, 0, E_TASK_W1 (TE_DEED, HUB->ireq.kind));
-    if (alone) {
-        go_eq = HUB->eq_head;
-    }
-    if (ans_op) {
-        ans_go ();
-    } else {
-        was_busy = 0;                           /* (No time: no E_READY, as a request's answer gave none; the UI free at
-                                                **   once, s_deed_told's) */
-    }
-}
-
-/* The intents intent () doesn't take itself: a things deed of the character's served here (its request's), the rest
-** part intent_more's (this part small, copied in first: not part intent_more, 1,800 bytes, copied in and back round
-** each of the things' parts a deed calls, one20c's) */
-void __fastcall__ s_intent_go (struct msg* m)
-{
-    switch (m->kind) {                          /* (A things deed of the character's: its request's, not here) */
-    case I_LIGHT:
-        if (!(m->a & IO_STEPS)) {
-            break;                              /* (The world's own after a things answer: its time and look, below) */
-        }
-    case I_FETCH:
-    case I_DROP:
-    case I_THROW:
-    case I_HOLD:
-    case I_STOW:
-    case I_PUT:
-    case I_TAKEOUT:
-    case I_DON:
-    case I_DOFF:
-    case I_EMPTY:
-    case I_PLACE:
-    case I_WASH:
-    case I_RIP:
-    case I_SWAP:
-        deed_serve (m);
-        return;
-    }
-    intent_more (m);
-}
-#pragma code-name (pop)
-#pragma rodata-name (pop)
 
 void __fastcall__ s_intent_more (struct msg* m)
 {
@@ -8177,10 +8105,7 @@ unsigned char den_held (void)
 ** on; a search's end, a room's next stop; a timed work's end (a step of the reach's); a journey's next leg, or its end,
 ** part way_out's.  What its handler says (2 busy still, 1 looked at, 0 free; batter_on's, fight_on's after it); 0 none
 ** queued */
-static unsigned char gath_on (void)
-{
-    return gath_op (GO_ON, 0);
-}
+unsigned char gath_on (void);                   /* (Part gather's: wshoot.c's) */
 
 unsigned char (* const next_[]) (void) = { take_up, gath_on, close_on, searched, work_done, travel_on };
 
@@ -8589,6 +8514,16 @@ int main (int argc, char* argv[])
                                                 **   sound, after the look's first words, its parts' copies and the senses'
                                                 **   look all in the reading's longest pause: dq0lookfar's look across,
                                                 **   93%, one14's) */
+            if (m.who) {
+                HUB->ireq.state = REQ_POSTED;   /* (A things deed of the character's (WHO_DEED: one20c's, one20d's: the one-path
+                                                **   plan's step 11): its request the hub's ireq as the UI wrote it, its
+                                                **   kind the intent's, kept to be served at the pass's end, where the
+                                                **   request was (things ()'s: the late work done first; its answer
+                                                **   the request's reply, hub_reply's: the UI rung); no E_READY
+                                                **   for it till its time's spent (ans_go's), nor a part copied in as
+                                                **   it's taken (D17's), as the request had none) */
+                continue;
+            }
             tin = 1;                            /* (The line whose intent it is: a task it begins not held for it,
                                                 **   pc_held's; a task begun in the pass its line came in, 2026-11-06) */
             lsq = HUB->cq.seq;

@@ -35,4 +35,3 @@ self_verbs     25     Prayer, fasting, swimming, following (hself.c, hmove.c: th
 minds          26     Words said, a knock, the minds swayed (minds.c: the verbs plan's B2 and B3, 2026-11-10)
 thing_verbs    19     The things' verbs: use, push, pull, touch, taste (hthings.c: 2026-11-10, the verbs plan's B4; part commands full)
 scene          -      A line's wait for a test's scene (main.c: the tests' harness's, scene1, 2026-11-24)
-deed_told      -      A things deed's answer told (main.c: one20c's, 2026-12-05, the one-path rewrite's step 11)

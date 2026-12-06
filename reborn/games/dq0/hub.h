@@ -504,11 +504,16 @@ enum {
                                                 **   w1 TG_*) */
     I_TAKEOUT, I_WASH, I_RIP, I_SWAP,           /* (The character's things deeds no mind posts yet (one20c's): a thing
                                                 **   taken from another, a cloth washed, torn up, its hands' things
-                                                **   changed over; a its request's kind,
-                                                **   the hub's ireq its names, as its I_DROP ... I_PLACE and its lights'
-                                                **   I_LIGHT (a | IO_STEPS): dq0w.c's deed_serve) */
+                                                **   changed over; a its request's kind, the hub's ireq its names, as its
+                                                **   I_DROP ... I_PLACE and its lights' I_LIGHT (a | IO_STEPS): who
+                                                **   WHO_DEED, the world's main loop's, served as the request was) */
     NINTENTS
 };
+#define WHO_DEED        0xFF                    /* (An intent of the UI's who: a things deed of the character's (I_DROP ...,
+                                                **   one20c's, one20d's), its request the hub's ireq as things () wrote it,
+                                                **   the world's main loop keeps it to serve at its pass's end and answers
+                                                **   it as the request was (the reply's state, the UI rung).  Every other
+                                                **   intent of the UI's who 0) */
 #define AIM_HARD        0x10                    /* (I_ATTACK's b: a throw, thrown hard: twice as far, 10 less) */
 #define AIM_GRAPPLE     0x08                    /* (I_ATTACK's b: a grapple, | its move, rs.h's GM_*: the referee's
                                                 **   RS_GRAPPLE; GM_LETGO the hold let go, GM_BREAK a held denizen's
@@ -845,13 +850,9 @@ enum { TE_STOPPED, TE_HIT, TE_NEAR, TE_ASK_SEEN, TE_ASK_TIRED, TE_ON, TE_NOT, TE
                                                 **   FD_*) */
        TE_TENDED,                               /* (The character's wound bound, the world's (one18b's): b TD_*, its
                                                 **   words the referee's, the UI bank's things_text) */
-       TE_PRAYED,                               /* (The character's prayer's hour up, the world's (one20's): b 0 no deity,
+       TE_PRAYED };                             /* (The character's prayer's hour up, the world's (one20's): b 0 no deity,
                                                 **   else 1-4 its Ritual test's grade, CF ... CS; the deity's name the UI
                                                 **   bank's things_text) */
-       TE_DEED };                               /* (A things deed of the character's served, the world's (one20c's: its
-                                                **   intent, I_DROP ..., its request the hub's ireq): w1's high byte the
-                                                **   reply's kind (IO_*, | IO_SPENT; IO_STEP), b its result (IR_*); its
-                                                **   words the UI bank's things_text: main.c's s_deed_told) */
                                                 /* (TE_GIFT's: b the receiver plus 1,
                                                 **   GF_* times 16; the thing's kind w1's high byte) */
                                                 /* (The missiles', slice 4.7's: no shot, b why, SH_*; a

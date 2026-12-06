@@ -155,11 +155,6 @@ unsigned char __fastcall__ o_task_words (unsigned w, unsigned char named)
         kept_end (k | (unsigned) named << 8);      /* (The UI's request kept, its end come: asked, worded, part reach_steps's) */
         return 0;
     }
-    if (p == TE_DEED) {
-        deed_told (k | (unsigned) named << 8);     /* (A things deed's answer: told before its news as a rule,
-                                                **   events ()'s deed_first, its place passed over; else here) */
-        return 0;
-    }
     if (p == TE_OUT) {
         one = k;                                /* (Another of its name burning still; one it sees: the world's) */
         k &= 0x3F;
