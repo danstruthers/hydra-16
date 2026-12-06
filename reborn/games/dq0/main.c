@@ -2086,8 +2086,9 @@ unsigned char s_missiles (void)
             HUB->ireq.x = cmd.other.x;
             HUB->ireq.y = cmd.other.y;
             HUB->ireq.to = cmd.manner;
-            deed (IO_THROW | IO_STEPS, cmd.obj.word);   /* (Its answer told_as's: throw_said's, its time's look,
-                                                **   handled's: one20c's) */
+            ideed = I_THROW;
+            things (IO_THROW | IO_STEPS, cmd.obj.word);   /* (A deed: its answer told_as's, throw_said's, its time's
+                                                **   look, handled's) */
             return 1;
         }
         throw_said ((cmd.other.word[0] ? IR_NOT_HERE : IR_FULL) | HUB->ireq.qty << 8);   /* (No mark it sees; none said) */
@@ -2154,7 +2155,8 @@ void s_limbs_cmd (void)
         return;
     }
     if (cmd.action == VB_SWAP_HANDS) {
-        deed (IO_SWAP, "");                     /* (Its answer told_as's: one20c's) */
+        ideed = I_SWAP;
+        things (IO_SWAP, "");                   /* (A deed: its answer told_as's) */
     }
 }
 
@@ -2254,6 +2256,25 @@ void __fastcall__ wset (unsigned char what, unsigned char x, unsigned char y)
 ** (reach_go: walk_a's walk); several that differ, which asked (caps.c's which_ask); either, IR_GONE.  The words and
 ** the time the verb's own.  (The request by its fixed address, its flag a static: the main RAM's room, 2026-11-07) */
 #define q   (&HUB->ireq)
+unsigned char ideed;                            /* (The next request a things deed, its intent's kind: things ()'s, posted) */
+unsigned char deed_op;                          /* (The deed out, its request as asked, | IO_GO: part deed_told's) */
+unsigned char deed_wa;                          /* (walk_a as it was posted: things () sets it again meanwhile) */
+static struct msg dm;                           /* (Its intent) */
+/* A things deed's answer come (its E_TASK TE_DEED in the world's events from this task's place on): 1.  Here, in the
+** main RAM, as it's waited for: no part copied in at each look, nor the caller's back after it */
+static unsigned char deed_come (void)
+{
+    unsigned p;
+    const struct msg* e;
+
+    for (p = place; p != HUB->eq_head; ++p) {
+        e = &HUB->eq[p % EQ_SIZE];
+        if (e->kind == E_TASK && !e->who && (unsigned char) e->w1 == TE_DEED) {
+            return 1;
+        }
+    }
+    return 0;
+}
 unsigned char __fastcall__ things (unsigned char op, const char* name)
 {
     static unsigned char go;                    /* (Nothing it calls asks the things again before it's read) */
@@ -2278,6 +2299,35 @@ unsigned char __fastcall__ things (unsigned char op, const char* name)
     if (ndes) {
         des_req (name);                         /* (A thing named by its letter, or chosen by the first words: that one,
                                                 **   "#" and its id, letters.c's; after them, sway.c's bind) */
+    }
+    if (ideed) {                                /* (A things deed of the character's, its intent's kind (the one-path plan's
+                                                **   step 11, one20c's): posted, the request its names, the world's to serve
+                                                **   it as its turn comes; its answer E_TASK TE_DEED's, part deed_told's:
+                                                **   the command kept for it; taken at once, as the request was served
+                                                **   whatever news the UI had still to see to (the world's gates wait on
+                                                **   ui_eq), that news told after the answer, deed_first's) */
+        dm.kind = ideed;
+        ideed = 0;
+        dm.a = op;
+        deed_op = op | go;
+        deed_wa = walk_a;
+        hub_map (UI_BANK);
+        memcpy (&UIREC->kept, &cmd, sizeof cmd);
+        hub_map (0);
+        HUB->ui_eq = (unsigned char) HUB->eq_head;
+        if (!hub_send (&dm)) {
+            deed_op = 0;
+            return IR_GONE;
+        }
+        busy = 1;
+        t_prompt (0);
+        while (!deed_come ()) {
+            hub_nap (1);                        /* (Asleep till its answer's told, as the request's caller slept till the
+                                                **   reply: the UI's own work not the world's rival as it serves it, the
+                                                **   user's D17; the news after it, events ()'s) */
+        }
+        deed_first ();                          /* (Told: part deed_told's, copied in once) */
+        return IR_GONE;
     }
     hub_call (q, T_WORLD);                      /* (Asleep till the world rings with the reply) */
     q->state = REQ_FREE;
@@ -2490,7 +2540,8 @@ void __fastcall__ s_take (const char* name)
     strcpy (taking, name);                      /* (name may be pending, cleared) */
     pending[0] = 0;
     walk_a = 0;
-    deed (IO_GET | IO_STEPS | IO_GO, taking);   /* (Its answer take_told's, told_as's: one20c's) */
+    ideed = I_FETCH;
+    things (IO_GET | IO_STEPS | IO_GO, taking);   /* (A deed: its answer take_told's, part deed_told's) */
 }
 
 
@@ -2543,6 +2594,10 @@ unsigned char __fastcall__ s_deal (unsigned char how)
 ** respond"), if it's the next one typed */
 static unsigned char __fastcall__ at_once (const char* l)
 {
+    if (deed_op) {
+        return 0;                               /* (A things deed's answer to come: held for it, as the request's
+                                                **   answer was had before the next line was looked at: one20c's) */
+    }
     cq_cmd (l);                                 /* (Its command: the command parser's, the line's) */
     return free_cmd (l);                        /* (1 at once; 0 held; 2 held, its fight stopped for it: task.c's) */
 }
@@ -2899,85 +2954,10 @@ void s_step_go (void)
     }
 }
 
-/* A things deed of the character's posted (the one-path plan's step 11, one20c's: a things request that changes the
-** world an intent, the character's as every actor's, its kind by the request's, I_DROP ...): its request written as things ()
-** writes it (op its kind, | IO_STEPS, | IO_GO; name the thing's), its first words told as things () tells them
-** (walk_ahead's), the command kept (its answer's words, s_deed_told's), and posted; the world serves it as its turn
-** comes (dq0w.c's deed_serve: the things' own handler, by the request), its answer told by E_TASK TE_DEED, not a
-** request's reply */
-static void __fastcall__ told_as (unsigned w, unsigned char r);
-static unsigned char deed_wa;                   /* (walk_a as the deed was posted: things () sets it again meanwhile) */
-unsigned char deed_op;                          /* (The deed's request as asked, | IO_GO: s_deed_told's) */
-void __fastcall__ s_deed (unsigned char op, const char* name)
-{
-    struct msg m;                               /* (On the C stack: the main RAM's room) */
-    unsigned char kind;
-
-    switch (op & 0x3F) {                        /* (Its intent's kind, the request's: every actor's where a mind posts it) */
-    case IO_GET:    kind = I_FETCH;     break;
-    case IO_DROP:   kind = I_DROP;      break;
-    case IO_HOLD:   kind = I_HOLD;      break;
-    case IO_STOW:   kind = I_STOW;      break;
-    case IO_PUT:    kind = I_PUT;       break;
-    case IO_TAKE:   kind = I_TAKEOUT;   break;
-    case IO_THROW:  kind = I_THROW;     break;
-    case IO_SWAP:   kind = I_SWAP;      break;
-    case IO_DON:    kind = I_DON;       break;
-    case IO_DOFF:   kind = I_DOFF;      break;
-    case IO_EMPTY:  kind = I_EMPTY;     break;
-    case IO_PLACE:  kind = I_PLACE;     break;
-    case IO_WASH:   kind = I_WASH;      break;
-    case IO_RIP:    kind = I_RIP;       break;
-    default:        kind = I_LIGHT;     /* (IO_LIGHT, IO_DOUSE, IO_FILL: a | IO_STEPS, not the world's own I_LIGHT
-                                                **   after an answer; the minds' own fill an I_LIGHT too, LO_FILL) */
-    }
-    deed_op = op;
-    deed_wa = walk_a;
-    op &= ~IO_GO;
-    HUB->ireq.kind = op | ipart;
-    ipart = 0;
-    strncpy (HUB->ireq.name, name, sizeof HUB->ireq.name - 1);
-    HUB->ireq.name[sizeof HUB->ireq.name - 1] = 0;
-    said_ahead = 0;
-    if (op == (IO_GET | IO_STEPS)) {
-        HUB->pc_lump = (HUB->pc_lump & ~(PL_MORE | PL_ALL)) | (take_more ? PL_MORE : 0) | (take_all ? PL_ALL : 0);   /* ("Take
-                                                **   all": its first and last too, the pack first: things ()'s) */
-    }
-    if (op & IO_STEPS) {
-        walk_op = op;
-        walk_ahead (name);                      /* (Its first words told now, as things () tells them) */
-    }
-    if (ndes) {
-        des_req (name);
-    }
-    hub_map (UI_BANK);
-    memcpy (&UIREC->kept, &cmd, sizeof cmd);    /* (Kept for its answer's words) */
-    hub_map (0);
-    memset (&m, 0, sizeof m);
-    m.kind = kind;
-    m.a = op;
-    HUB->ui_eq = (unsigned char) HUB->eq_head;  /* (Taken at once, as the request was served whatever news the UI had
-                                                **   still to see to (the world's gates, ui_first's and ui_state's, wait
-                                                **   on ui_eq): that news told after its answer, as it was, deed_first's) */
-    if (hub_send (&m)) {
-        busy = 1;
-        t_prompt (0);
-    }
-}
-
-/* A things deed posted from an overlay (othings' way: the hub's header in the window for it, then the overlay back),
-** its other thing's name and its to too */
-void __fastcall__ s_odeed (unsigned char op, const char* name, const char* into, unsigned char to)
-{
-    unsigned b = hub_here ();
-
-    hub_map (0);
-    strcpy (HUB->ireq.into, into);
-    HUB->ireq.to = to;
-    s_deed (op, name);
-    hub_back (b);
-}
-
+void __fastcall__ s_told_as (unsigned w, unsigned char r);
+void __fastcall__ fights (unsigned char h);     /* (hdens.c's part rare_commands: 0xFF a throw a way told) */
+#pragma code-name (push, "SW_deed_told_CODE")   /* (A part of its own, small: a deed's answer told, one20c's) */
+#pragma rodata-name (push, "SW_deed_told_RODATA")
 /* A things deed's answer come (E_TASK's TE_DEED, task.c's: w the reply's kind, | its result times 256; the reply's
 ** other fields the hub's ireq, its words the UI bank's things_text), told as things () and its caller would have: a
 ** step of the reach begun, its words (step_go's); several, which asked; out of reach, walked over to first; else the
@@ -3000,7 +2980,7 @@ void __fastcall__ s_deed_told (unsigned w)
         t_prompt (1);
     }
     if ((k & ~IO_SPENT) == IO_STEP) {
-        s_step_go ();
+        step_go ();
         hub_map (0);
         r = HUB->ireq.result;                   /* (As step_go left it: a walk off's IR_NOT_HERE its IR_NO, things ()'s) */
     }
@@ -3018,7 +2998,7 @@ void __fastcall__ s_deed_told (unsigned w)
     if ((op & 0x3F) == IO_GET) {
         things_do (IO_GET | 0x8000 | (unsigned) r << 8);   /* (take_told's: out of reach still, walked over to already) */
     } else {
-        told_as ((op & 0x3F) | (unsigned) HUB->ireq.to << 8, r);   /* (Its handler's words, by its kind as asked) */
+        s_told_as ((op & 0x3F) | (unsigned) HUB->ireq.to << 8, r);   /* (Its handler's words, by its kind as asked) */
     }
 out:
     hub_back (b);
@@ -3026,8 +3006,8 @@ out:
 
 /* A things deed's answer told before the news its serving made (a thing let fall down a shaft: "Put down." before "It
 ** falls away down the shaft ...", as a request's reply was read before any news: one20c's): the world's events from
-** this task's place on looked through for its E_TASK TE_DEED, once the world has taken its intent, told if it's come
-** (its own place in the news passed over then, s_deed_told's), 1; not yet, 0, no news taken till it comes (events ()'s) */
+** this task's place on looked through for its E_TASK TE_DEED, told if it's come (its own place in the
+** news passed over then, s_deed_told's), 1; not yet, 0, no news taken till it comes (events ()'s) */
 unsigned char s_deed_first (void)
 {
     unsigned p, h;
@@ -3044,66 +3024,9 @@ unsigned char s_deed_first (void)
     return 0;
 }
 
-/* A thing got out for its use (a bandage, first aid's, tend.c's; a meal, a drink, feed.c's: a tool's steps, the things'):
-** 1 if a step's begun first, the command asked again as it's up */
-unsigned char __fastcall__ s_tool_out (unsigned char which)
-{
-    static const char* const keys[3] = { "bandage", "food", "water" };   /* (Here: a caller's part isn't in, this one copied over it) */
-
-    unsigned char r;
-
-    if (reach == 12) {
-        reach = 6;                              /* (Got out by the reach's steps first, the world's end of them its answer:
-                                                **   the UI bank's ans, s_kept_end's) */
-        hub_mem (UI_BANK, &r, UIREC->ans, 1);
-    } else {
-        r = things (IO_USE | IO_STEPS, keys[which]);
-    }
-    return r != IR_OK;
-}
-
-/* The UI's request kept, its end come (E_TASK's TE_ASKED, task.c's: w its kind as asked, | its to's low byte times
-** 256, | IO_DONE a timed work's end): asked (IO_ASKED: the world serves it again, as it was asked, at this clock), and
-** what it did worded as the command that asked it would (the command kept for its words, step_go's): a step of the
-** reach begun, its words; else its handler's words after its answer, by its kind (a thing taken, let fall, handled,
-** thrown; a timed work begun or done; a thing hidden), the referee told what's to hand; a command whose first part it
-** was (in hand to strike with, got out for its use, taken up to hide, its end's own: reach 9) carried out again as the
-** character's free.  The one-path plan's step 2, one2's: the world fires the end as for any actor; the UI kept the
-** command and asked the things again before, reach 3 to 6 */
-void __fastcall__ fights (unsigned char h);     /* (hdens.c's part rare_commands: 0xFF a throw a way told) */
-void __fastcall__ s_kept_end (unsigned w)
-{
-    unsigned b = hub_here ();
-    unsigned char r;
-
-    hub_mem (UI_BANK, &cmd, &UIREC->kept, sizeof cmd);
-    hub_map (0);
-    HUB->ireq.kind = IO_ASKED;
-    hub_call (&HUB->ireq, T_WORLD);
-    HUB->ireq.state = REQ_FREE;
-    r = HUB->ireq.result;
-    if (HUB->ireq.kind == IO_ASKED) {
-        goto out;                               /* (None kept: stopped as it came) */
-    }
-    if (HUB->ireq.kind & IO_SPENT) {
-        busy = 1;
-        t_prompt (0);
-    }
-    if ((HUB->ireq.kind & ~IO_SPENT) == IO_STEP) {
-        s_step_go ();
-        goto out;
-    }
-    if (reach == 8) {
-        reach = 6;                              /* (Its handling done, as a command carried out again was) */
-    }
-    told_as (w, r);
-out:
-    hub_back (b);
-}
-
 /* A things answer told by its handler's words, by its kind as asked (w: its kind, | IO_PART, | its to's low byte times
 ** 256; r its result): s_kept_end's (a kept request's end) and s_deed_told's (a things deed's answer, one20c's) */
-static void __fastcall__ told_as (unsigned w, unsigned char r)
+void __fastcall__ s_told_as (unsigned w, unsigned char r)
 {
     unsigned char k = (unsigned char) w & 0x3F, t = w >> 8, a[4];
 
@@ -3181,6 +3104,66 @@ static void __fastcall__ told_as (unsigned w, unsigned char r)
         things_do (k | 0x8000 | r << 8);        /* (handle_told's: a thing handled: held, stowed, put, taken from, worn, lit ...) */
     }
 }
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* A thing got out for its use (a bandage, first aid's, tend.c's; a meal, a drink, feed.c's: a tool's steps, the things'):
+** 1 if a step's begun first, the command asked again as it's up */
+unsigned char __fastcall__ s_tool_out (unsigned char which)
+{
+    static const char* const keys[3] = { "bandage", "food", "water" };   /* (Here: a caller's part isn't in, this one copied over it) */
+
+    unsigned char r;
+
+    if (reach == 12) {
+        reach = 6;                              /* (Got out by the reach's steps first, the world's end of them its answer:
+                                                **   the UI bank's ans, s_kept_end's) */
+        hub_mem (UI_BANK, &r, UIREC->ans, 1);
+    } else {
+        r = things (IO_USE | IO_STEPS, keys[which]);
+    }
+    return r != IR_OK;
+}
+
+/* The UI's request kept, its end come (E_TASK's TE_ASKED, task.c's: w its kind as asked, | its to's low byte times
+** 256, | IO_DONE a timed work's end): asked (IO_ASKED: the world serves it again, as it was asked, at this clock), and
+** what it did worded as the command that asked it would (the command kept for its words, step_go's): a step of the
+** reach begun, its words; else its handler's words after its answer, by its kind (a thing taken, let fall, handled,
+** thrown; a timed work begun or done; a thing hidden), the referee told what's to hand; a command whose first part it
+** was (in hand to strike with, got out for its use, taken up to hide, its end's own: reach 9) carried out again as the
+** character's free.  The one-path plan's step 2, one2's: the world fires the end as for any actor; the UI kept the
+** command and asked the things again before, reach 3 to 6 */
+void __fastcall__ fights (unsigned char h);     /* (hdens.c's part rare_commands: 0xFF a throw a way told) */
+void __fastcall__ s_kept_end (unsigned w)
+{
+    unsigned b = hub_here ();
+    unsigned char r;
+
+    hub_mem (UI_BANK, &cmd, &UIREC->kept, sizeof cmd);
+    hub_map (0);
+    HUB->ireq.kind = IO_ASKED;
+    hub_call (&HUB->ireq, T_WORLD);
+    HUB->ireq.state = REQ_FREE;
+    r = HUB->ireq.result;
+    if (HUB->ireq.kind == IO_ASKED) {
+        goto out;                               /* (None kept: stopped as it came) */
+    }
+    if (HUB->ireq.kind & IO_SPENT) {
+        busy = 1;
+        t_prompt (0);
+    }
+    if ((HUB->ireq.kind & ~IO_SPENT) == IO_STEP) {
+        s_step_go ();
+        goto out;
+    }
+    if (reach == 8) {
+        reach = 6;                              /* (Its handling done, as a command carried out again was) */
+    }
+    told_as (w, r);
+out:
+    hub_back (b);
+}
+
 
 /* The reach's words (task.c's: w an E_TASK's, TE_BEGUN with a step's kind; TE_PACKED, TE_FUMBLE, TE_KINDLED; named its
 ** thing's kind): the step's first words; the pack left off, stopped part way; the world's own step's grope failed; a

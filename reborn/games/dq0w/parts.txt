@@ -155,3 +155,4 @@ zones          -      Engagement by mover, any pair's: the engage initiative tes
 den_gift       -      A thing handed over, every giver's gift judged, and the market's goods and coins taken (wfetch.c's s_den_gift: part errands's room, one17c's, 2026-12-02)
 feed           -      Eating and drinking, every eater's (wfeed.c's s_feed_act: one18's, 2026-12-03, the one-path rewrite's step 10)
 aid            -      A wound bound, every tender's (waid.c's s_tend_act: one18b's, 2026-12-03, the one-path rewrite's step 10; routed by part feed's)
+deed_serve     -      A things deed of the character's served, its answer told (dq0w.c's s_deed_serve: one20c's, 2026-12-05, the one-path rewrite's step 11)

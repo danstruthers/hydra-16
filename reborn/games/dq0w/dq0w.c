@@ -103,6 +103,7 @@ void __fastcall__ passed (const struct msg* m); /* Part disengage */
 unsigned char toward_middle (void);            /* Part dungeon_begin */
 void __fastcall__ across (unsigned char h, unsigned char r);   /* Part across */
 void __fastcall__ intent_more (struct msg* m);  /* Part intent_more */
+void __fastcall__ intent_go (struct msg* m);    /* Part deed_serve: a things deed served, else intent_more */
 void __fastcall__ intent_few (struct msg* m);   /* Part intent_few */
 void __fastcall__ den_kit (const struct msg* m);    /* Part outfit's: 0, the outfits' file opened and read in (outfit.c) */
 unsigned char tripped (void);                   /* Part dark_way */
@@ -7062,7 +7063,7 @@ static void __fastcall__ intent (struct msg* m)
             break;
         }
     default:
-        intent_more (m);                        /* (The rest: part intent_more's) */
+        intent_go (m);                          /* (The rest: part intent_more's, a things deed part deed_serve's) */
         break;
     }
     if (left_lit && move.on) {
@@ -7482,6 +7483,10 @@ void s_on_way (void)
 ** handler, s_serve), its answer told by E_TASK TE_DEED where the request's reply was (before the look the deed makes,
 ** at the turns pace or not, and its time: things ()'s order); no news of its own, as a reply isn't (no turn of the
 ** denizens' for it: out_tell's) */
+/* (Part deed_serve, a part of its own, small: the things' parts it calls copied in and back over it, not part
+** intent_more, its 1,800 bytes, each time: one20c's) */
+#pragma code-name (push, "SW_deed_serve_CODE")
+#pragma rodata-name (push, "SW_deed_serve_RODATA")
 static void __fastcall__ deed_serve (const struct msg* m)
 {
     unsigned char e, alone;
@@ -7512,11 +7517,11 @@ static void __fastcall__ deed_serve (const struct msg* m)
     }
 }
 
-void __fastcall__ s_intent_more (struct msg* m)
+/* The intents intent () doesn't take itself: a things deed of the character's served here (its request's), the rest
+** part intent_more's (this part small, copied in first: not part intent_more, 1,800 bytes, copied in and back round
+** each of the things' parts a deed calls, one20c's) */
+void __fastcall__ s_intent_go (struct msg* m)
 {
-    struct actq aq;
-    unsigned char k, d;
-
     switch (m->kind) {                          /* (A things deed of the character's: its request's, not here) */
     case I_LIGHT:
         if (!(m->a & IO_STEPS)) {
@@ -7539,6 +7544,16 @@ void __fastcall__ s_intent_more (struct msg* m)
         deed_serve (m);
         return;
     }
+    intent_more (m);
+}
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+void __fastcall__ s_intent_more (struct msg* m)
+{
+    struct actq aq;
+    unsigned char k, d;
+
     memcpy (&lw_m, m, sizeof lw_m);             /* (Kept: a tool's reach first, things.c's part room_tests) */
     if (HUB->pc_hid && m->kind != I_ATTACK && m->kind != I_CLOSE && m->kind != I_LOOK && m->kind != I_TRACE &&
         m->kind != I_RISE && !(m->kind == I_PORTAL && (I_PORTAL_ACT (*m) == PA_CHECK || I_PORTAL_ACT (*m) == PA_SEARCH))) {

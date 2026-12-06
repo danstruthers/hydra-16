@@ -593,13 +593,12 @@ extern char pending[16];                        /* (main.c's: a thing to take up
 void step_go (void);                            /* Part reach_steps: a step of the reach begun by the world (IO_STEP's) */
 void __fastcall__ kept_end (unsigned w);        /* Part reach_steps: the UI's request kept, its end come (TE_ASKED's: its kind,
                                                 **   its to times 256), asked and worded */
-void __fastcall__ deed (unsigned char op, const char* name);   /* Part reach_steps: a things deed posted, its request
-                                                **   (op, name) as things () takes it, its intent's kind by it */
-void __fastcall__ deed_told (unsigned w);       /* Part reach_steps: a things deed's answer told (TE_DEED's) */
-void __fastcall__ odeed (unsigned char op, const char* name, const char* into, unsigned char to);   /* Part
-                                                **   reach_steps: a things deed posted from an overlay, othings' way */
-unsigned char deed_first (void);                /* Part reach_steps: a things deed's answer told before its news, 1; 0 not come */
-extern unsigned char deed_op;                   /* (main.c's: a things deed's request as asked, | IO_GO, till it's told) */
+extern unsigned char ideed;                     /* (main.c's: the next things request a deed, its intent's kind: things ()
+                                                **   posts it, IR_GONE; its answer part deed_told's, one20c's) */
+void __fastcall__ deed_told (unsigned w);       /* Part deed_told: a things deed's answer told (TE_DEED's) */
+unsigned char deed_first (void);                /* Part deed_told: a things deed's answer told before its news, 1; 0 not come */
+void __fastcall__ told_as (unsigned w, unsigned char r);   /* Part deed_told: a things answer told by its kind as asked */
+extern unsigned char deed_op, deed_wa;          /* (main.c's: a things deed's request as asked, | IO_GO, till it's told) */
 void __fastcall__ reach_said (unsigned w, unsigned char named);   /* Part reach_steps: the reach's words */
 unsigned char may_den (void);                   /* (sway.c's: the thing named may be a denizen: the denizens asked) */
 extern unsigned char paced;                     /* (pace.c's: a manner said with the last pace: main.c's look at a line) */
