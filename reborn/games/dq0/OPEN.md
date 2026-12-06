@@ -344,20 +344,22 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   "d" lines' first letters over the base's worst by phase (dq0pcfelled 89% at 91 bytes, lag 0; dq0fightcmd 82%):
   the map maker's look-ahead (dq0m's o_ahead_still) in slices in the line's window, RT1's stage 3's class (a key
   breaking off background work), not this rewrite's. **Left, the rest of step 11, each a whole family** (the
-  report's sections 5 and 7): (b) the world-changing IO_* codes to intents (some thirty: a transport change, the
-  handlers one already; with them an actor's I_KIT KT_DIG and KT_BUILD, IO_BUILD's other half, and the remedy's 50);
-  (c) the E_DEN act codes into one telling numbering (the UI's, the minds' and the sound task's readers with them; the
+  report's sections 5, 7 and 9.9): (c) the E_DEN act codes into one telling numbering (the UI's, the minds' and the sound task's readers with them; the
   sounds stay E_DEN); (d) the pc_* names (some 1,300 uses: the body's, the place first, a hub layout and save change).
   Also left from OP2's lists: uirec.tplan kept with a save (a save change). The rewrite's plan is finished but for
-  these three families.
-  **Stage (b) begun** (one20c, the report's section 8): a things deed of the character's an intent on its ring
-  (things () posts it, the caller's ideed its kind; the world's part deed_serve serves it as the request was, its answer
-  E_TASK TE_DEED, told by the UI's part deed_told before its news), the plain deeds moved (drop, the handler's hold, stow,
-  put, take out, wear, take off, light, douse, empty, place, wash, rip; throw, take up, fill, swap). On branch
-  **one20c-b**, not merged: the family not whole (the chained requests, the timed works' rest, the reach's own, build,
-  wear, name, puzzle: section 8.5), dq0letwhich's which over D17 (107%: the serve taken at the pass's start beside its
-  late work), dq0w's main RAM 4 bytes (a headroom line at 91 bytes), the UI's 299 bytes, the three layouts not run.
-  **Next: stage (b) finished on one20c-b and merged whole (section 8.5), then (c) and (d).**
+  these two families and (b)'s rest (below).
+  **Stage (b) done** (one20c, one20d: the report's sections 8 and 9, merged from one20c-b): every things request that
+  changes the world is a deed of the character's, an intent on its ring (who WHO_DEED, its kind main.c's deed_of: the
+  minds' I_FETCH, I_DROP, I_HOLD ... I_PLACE, I_THROW, I_DRAG, I_LIGHT where a mind posts one; I_TAKEOUT, I_WASH, I_RIP,
+  I_SWAP, I_HIDE, I_SHUT, I_USE, I_SEARCH, I_SEEK, I_BUILD, I_PUZZLE, I_LOOKIN the character's, appended; a kept
+  request's end the deed it ends), kept by the world's take and served and answered where the request was (the pass's
+  end, a turn's wait, the lockstep's: jobs.s's ireq_due; the reply's state); a dig's tool worn by the world at the
+  character's spell, as an actor's (P2). Reads stay requests (the report's 9.4). Validated in the three layouts (585/585,
+  the turns-pace games equal, sentdiff's three past the noise a real pace's minds' timing); dq0letwhich's "take the
+  torch" 648,013 at one lag, 13 cycles past 90%, the map maker's look-ahead alone (9.6). **(b)'s rest** (9.5): the
+  IO_* names (the handler keyed on the intent kinds: a renumbering of the reads), an actor's I_KIT KT_DIG and KT_BUILD
+  (the main RAM's kit_run gate), the UI's rules after a deed (the remedy's RT_TAKEN and 50-tenth wait, the taste's Lore
+  test and flux). **Next: (c), then (d).**
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
   both) and den_free (part den_free: a hand freed by kind, what's in that hand put home, else slung; a lit light and a
@@ -412,7 +414,8 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   one20b (step 11's stage (e), its report's 6.2): dq0pardig's dig and roof t entries (folk, ally) gone: a cut spell's
   time is its planned end's, read before the harness cuts it (the cells 18,120 tenths, the character's). Left: the
   beast's four (a pick set against claws, data: no cell of the same means). An actor's dig and build are still I_KIT's KT_DIG and KT_BUILD (part kit_run's way),
-  the character's I_DIG and the things' IO_BUILD: one code (dig_spell, wbuild.c) by two records.
+  the character's I_DIG and its deed I_BUILD (one20d's: stage (b)), its dig's tool worn by the world at its spell as an
+  actor's is: one code (dig_spell, wbuild.c) by two records.
 - **RT1. The real paces' first letters bounded by design** (the user's, 2026-11-27; built/2026-11-26-one1.md 13.6),
   before the rewrite's step 3: keys wake the UI (base/'s console), background work in slices a key breaks off, the
   answer's parts their own swap area, news told in a real quiet. Stages 1, 2 and 4 are built (rt1, rt2,
