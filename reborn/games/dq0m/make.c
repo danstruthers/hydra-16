@@ -113,7 +113,11 @@ void __fastcall__ o_grow (unsigned char sn, unsigned cx, unsigned cy)
     unsigned char u;
 
     L = c = &cb;                                /* (The chunk L: place.c's dice's and streams' keys) */
-    memset (c, 0, sizeof *c);
+    for (u = 0; u < sizeof *c / 512; ++u) {     /* (Cleared a slice at a time, made ahead: RT1's stage 3) */
+        ahead_cut ();
+        memset ((char*) c + u * 512, 0, 512);
+    }
+    memset ((char*) c + u * 512, 0, sizeof *c % 512);
     c->sn = sn;
     c->cx = cx;
     c->cy = cy;
@@ -227,7 +231,8 @@ unsigned char __fastcall__ make_chunk (unsigned char sn, unsigned cx, unsigned c
 ** ahead_wanted), given up as a request comes for anything but it, the stacks it was called with put back (longjmp: the
 ** overlays' and the parts' call stacks, bank.s's ahead_mark, ahead_back) */
 static jmp_buf ajb;
-static unsigned char aheading;                  /* (A chunk being made ahead: the checkpoints look) */
+unsigned char aheading;                         /* (A chunk being made ahead: the checkpoints look; bank.s's ahead_cut
+                                                **   too) */
 unsigned char ahead_wanted (void);              /* (dq0m.c's: a request posted, or a command: 1) */
 void ahead_mark (void);                         /* (bank.s's) */
 void ahead_back (void);
@@ -252,23 +257,13 @@ void ahead_check (void)
 
 /* Chunk sn, cx, cy made ahead: grown, then into the slot ahead_room gives (ahead.c's ahead_keep), what its plan left
 ** kept with it: 1, or 0 (given up, or no room) */
-/* Own slot k's chunk (the maker's own banks: ahead.c's ahb) into cb, or (put) cb into it; the window put back */
-void __fastcall__ own_copy (unsigned char k, unsigned char put)
-{
-    unsigned w = hub_here ();
 
-    hy_bank (ahb + k / 3);
-    if (put) {
-        memcpy (CHUNK_AT (k), &cb, sizeof cb);
-    } else {
-        memcpy (&cb, CHUNK_AT (k), sizeof cb);
-    }
-    hub_back (w);
-}
-
-/* The one being grown ahead, in the hub's world record (WREC->growing: none, used 0) */
+/* The one being grown ahead, in the hub's world record (WREC->growing: none, used 0).  (Overlay 10's, the main RAM's
+** room: RT1's stage 3's slices' looks, 2026-12-06; growing () its stub) */
 static struct cslot gk;
-static void __fastcall__ growing (unsigned char on)
+#pragma code-name (push, "OV10CODE")
+#pragma rodata-name (push, "OV10RODATA")
+void __fastcall__ o_growing (unsigned char on)
 {
     gk.used = on;
     gk.sn = nsn;
@@ -276,6 +271,9 @@ static void __fastcall__ growing (unsigned char on)
     gk.cy = ncy;
     hub_put (WORLD_BANK, &WREC->growing, &gk, sizeof gk);
 }
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+void __fastcall__ growing (unsigned char on);
 
 unsigned char __fastcall__ make_ahead (unsigned char sn, unsigned cx, unsigned cy)
 {

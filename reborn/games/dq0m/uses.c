@@ -225,6 +225,7 @@ static void plan (void)
         k = R_GATE;
     }
     q = suites[k];
+    ahead_cut ();                               /* (A slice's end, made ahead: RT1's stage 3) */
     /* The main room: the largest (a gate's, the room the way in comes out in) */
     for (r = a = 0, best = 0; r < L->nrooms; ++r) {
         p = &L->room[r];
@@ -292,6 +293,7 @@ static void floors (void)
                 z->gx = z->gy = 0;
                 z->z = base + (p->kind == U_HALL && i && i + 1 == p->z0 + p->nz ? 2 : 0);
                 for (y = z->y; y < z->y + z->h; ++y) {
+                    ahead_cut ();               /* (A row a slice, made ahead: RT1's stage 3) */
                     for (x = z->x; x < z->x + z->w; ++x) {
                         L->tile[y][x] = T_FLOOR;
                         L->elev[y][x] = z->z;

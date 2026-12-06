@@ -34,6 +34,7 @@
 
 #define AH_STEPS        8
 #define AH_WAY          31                      /* (dq0p's WAY_R: a look one way's reach, at most) */
+#define KEEP_SLICE      256                     /* (A chunk kept a slice at a time: ahead_keep's) */
 
 /* The chunks made ahead, in the maker's own banks (the user's, 2026-11-18: room of its own, so a full cache doesn't stop
 ** the making ahead and no chunk a reader has is made way for): each own slot's key (its chunk's place), and its state
@@ -64,6 +65,32 @@ static unsigned char nan, seen_sum, seen_ver;   /* (As the choice last found non
 static unsigned char pc0;                       /* (The character's body in the dungeon: an[0] its) */
 static unsigned char held;                      /* (The choice given way: each's, dq0m.c's ahead_held) */
 unsigned char ahead_held (void);
+static unsigned char msem;                      /* (The maker's doorbell, the hub's: o_ahead_init's) */
+
+/* ---- The choice in slices (RT1's stage 3, the user's, 2026-12-06: the map maker's look-ahead background work a typed
+** key breaks off, so a line's first letter isn't held behind it; built/2026-11-26-one1.md's 13.6): at each slice's end
+** (an actor's, a chunk of its reach looked at, a body looked at, a stratum copied, a piece of a chunk kept) a look at
+** the keys (bank.s's ahead_key, some 50 cycles); a line's keys or its command in hand at the real paces, and the one
+** give-way holding (dq0m.c's ahead_held, giving's 1): held there, asleep on its doorbell AH_HOLD ticks at a time, till
+** the line's hold is over (its answer's first words told: the UI's ui_cmd; or its hold's time run out, gw.s's), then
+** on where it was: what it chooses the same, only when it's worked out moved.  Given way (not 0, held set: the choice
+** left for the maker's next wake), as before, as a request comes, for the game's own time, a test's scene, or for a
+** command at the turns pace.  full: the give-way looked at whatever the keys (an actor's slice, the choice's start) */
+static unsigned char __fastcall__ cut (unsigned char full)
+{
+    unsigned char r;
+
+    if (!full && !ahead_key ()) {
+        return 0;
+    }
+    while ((r = ahead_held ()) == 1 && ahead_key ()) {
+        hy_sem_wait (msem, AH_HOLD);
+    }
+    if (r) {
+        held = 1;
+    }
+    return r;
+}
 void __fastcall__ hub_set (unsigned char bank, void* to, unsigned char c, unsigned n);   /* (make.c's) */
 unsigned char nsn;                              /* (The next to make: ahead_next's) */
 unsigned ncx, ncy;
@@ -95,6 +122,7 @@ void o_ahead_init (void)
     }
     ahb = b;
     nah = n * 3;
+    hub_get (0, &HUB->sem[T_MAKER], &msem, 1);
     hub_set (WORLD_BANK, WREC->ahead, 0, sizeof WREC->ahead + sizeof WREC->growing);
 }
 
@@ -151,7 +179,7 @@ void __fastcall__ o_ahead_take (unsigned char j, unsigned char k)
     unsigned char g;
 
     (void) k;
-    own_copy (j, 0);
+    bread (ahb + j / 3, CHUNK_AT (j), &cb, sizeof cb);     /* (Its bytes: the maker's own bank's) */
     me.x1 = ah_f[j] & AH_ROCK ? 0xFF : 0;
     cstyle = ah_f[j] & AH_STYLE;
     hub_get (0, &HUB->gear, &g, 1);
@@ -165,8 +193,15 @@ void __fastcall__ o_ahead_take (unsigned char j, unsigned char k)
 /* The chunk grown ahead (cb: nsn, ncx, ncy) into own slot k (ahead_room's), what its plan left in its kept: 1 */
 unsigned char __fastcall__ o_ahead_keep (unsigned char k)
 {
+    unsigned o;
+
     memcpy (&cb.kept, &us, sizeof us);
-    own_copy (k, 1);
+    for (o = 0; o < sizeof cb; o += KEEP_SLICE) {   /* (Into the maker's own bank a slice at a time, some 4,000 cycles
+                                                **   each, held between them for a line: cut's, nothing given up) */
+        cut (0);
+        bwrite (ahb + k / 3, (char*) CHUNK_AT (k) + o, (const char*) &cb + o, sizeof cb - o < KEEP_SLICE ?
+            sizeof cb - o : KEEP_SLICE);
+    }
     ah_k[k].sn = nsn;
     ah_k[k].cx = ncx;
     ah_k[k].cy = ncy;
@@ -197,6 +232,7 @@ static unsigned char actors (void)
 
     pc0 = 0;
     for (k = 0; k <= NACTORS; ++k) {
+        cut (0);                                /* (A body's slice: held there for a line, its give-way after, each's) */
         hub_get (0, &HUB->bodies[k].state, &h, 3);
         if (h.state & 1) {                      /* (A body in the dungeon) */
             p->sn = h.sn;
@@ -305,13 +341,16 @@ static unsigned char __fastcall__ each (eachf w)
     unsigned char i, j, d;
 
     for (p = an; p < an + nan; ++p) {
-        if (ahead_held ()) {                    /* (A line or a command: given way, the choice left) */
-            held = 1;
+        if (cut (1)) {                          /* (A request, the game's own time: given way, the choice left; a line
+                                                **   at the real paces: held here) */
             return 1;
         }
         if ((p == an || !again (p)) && stands (p)) {
             for (j = 0; j < 5; ++j) {
                 for (i = 0; i < 5; ++i) {
+                    if (cut (0)) {              /* (A chunk's slice) */
+                        return 1;
+                    }
                     if ((d = within (p, i, j)) != 0xFF && w (p, acx + i - 2, acy + j - 2, d)) {
                         return 1;
                     }
@@ -406,20 +445,25 @@ unsigned char o_ahead_still (void)
 ** count's changed: ahead_none's) */
 unsigned char o_ahead_next (void)
 {
-    unsigned char s;
+    unsigned char s, k;
 
-    if (ahead_held ()) {
-        return 0;                               /* (A line or a request: given way before the actors' copy) */
+    if (cut (1)) {
+        return 0;                               /* (A request, the game's own time: given way before the actors' copy) */
     }
     s = actors ();
-    if (ahead_held ()) {
-        return 0;                               /* (And before the strata's, some 25,000 cycles) */
+    if (cut (1)) {
+        return 0;                               /* (And before the strata's) */
     }
     if (s == seen_sum && ah_ver == seen_ver) {
         return 0;                               /* (Nothing changed: the wake's few thousand cycles, not the strata's
-                                                **   copy too, some 25,000: a twentieth of the game's time asleep) */
+                                                **   copy too: a twentieth of the game's time asleep) */
     }
-    hub_get (WORLD_BANK, WREC->strata, strata, sizeof strata);
+    for (k = 0; k < MAXSTRATA; ++k) {           /* (One at a time, a slice each: each stratum's record whole) */
+        if (cut (0)) {
+            return 0;
+        }
+        hub_get (WORLD_BANK, &WREC->strata[k], &strata[k], sizeof strata[0]);
+    }
     look_cache ();
     best = 0xFF;
     held = 0;
