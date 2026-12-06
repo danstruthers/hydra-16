@@ -7489,25 +7489,26 @@ void s_on_way (void)
 #pragma rodata-name (push, "SW_deed_serve_RODATA")
 static void __fastcall__ deed_serve (const struct msg* m)
 {
-    unsigned char e, alone;
+    unsigned char alone;
 
     hub_map (0);
     HUB->ireq.kind = m->a;
     stocks ();
-    e = things_req ();
+    if (things_req ()) {
+        if (HUB->tpr) {
+            den_saw = 1;
+        } else {
+            see (0);                            /* (Its look made before its answer's told, as things () made it before the
+                                                **   reply: a look typed after it sees what it did, dq0lists' "take the sack
+                                                **   and look"; its words told first all the same, the UI's deed_first) */
+        }
+    }
     hub_map (0);
     alone = HUB->eq_head == go_eq;
     evb = HUB->ireq.result;
     event (E_TASK, 0, E_TASK_W1 (TE_DEED, HUB->ireq.kind));
     if (alone) {
         go_eq = HUB->eq_head;
-    }
-    if (e) {
-        if (HUB->tpr) {
-            den_saw = 1;
-        } else {
-            see (0);
-        }
     }
     if (ans_op) {
         ans_go ();
