@@ -204,6 +204,39 @@ _ui_state:
             txa
             rts
 
+; unsigned char ireq_due (void): dq0w.c's (its comment there): a things deed of the character's at the UI's ring's tail
+; (its who WHO_DEED) taken and its request posted (the hub's ireq, things ()'s to serve); 1 if the ireq's posted.  The
+; hub's header put in the window.  In assembly: the main RAM's room (one20d's)
+            .export     _ireq_due
+            .code
+_ireq_due:
+            jsr         _hub0
+            ldx         HUB_WINDOW + HUBO_IQTAIL
+            cpx         HUB_WINDOW + HUBO_IQHEAD
+            beq         @posted
+            txa
+            asl         a
+            asl         a
+            asl         a
+            asl         a
+            tay
+            lda         HUB_WINDOW + HUBO_IQWHO, y
+            beq         @posted                 ; (Not a deed: the main loop's take's)
+            inx
+            txa
+            and         #IQ_SIZE - 1
+            sta         HUB_WINDOW + HUBO_IQTAIL
+            lda         #REQ_POSTED
+            sta         HUB_WINDOW + HUBO_IRSTATE
+@posted:
+            ldx         #0
+            lda         HUB_WINDOW + HUBO_IRSTATE
+            cmp         #REQ_POSTED
+            beq         @yes
+            txa
+@yes:
+            rts
+
 ; void sc_put (void): dq0w.c's (its comment there, at SC_PUT): a test's scene's world part put in (part scene's scene)
 ; if it's due now: at the turns pace one no line waits for only between the denizens' turns (den_done the world's
 ; den_go).  In the main RAM, in assembly: its room (lock3's).  The hub's header in the window (its callers', as the C was)
