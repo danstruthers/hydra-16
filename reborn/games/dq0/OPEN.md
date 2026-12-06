@@ -350,7 +350,14 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   sounds stay E_DEN); (d) the pc_* names (some 1,300 uses: the body's, the place first, a hub layout and save change).
   Also left from OP2's lists: uirec.tplan kept with a save (a save change). The rewrite's plan is finished but for
   these three families.
-  **Next: step 11's stages (b), (c) and (d).**
+  **Stage (b) begun** (one20c, the report's section 8): a things deed of the character's an intent on its ring
+  (things () posts it, the caller's ideed its kind; the world's part deed_serve serves it as the request was, its answer
+  E_TASK TE_DEED, told by the UI's part deed_told before its news), the plain deeds moved (drop, the handler's hold, stow,
+  put, take out, wear, take off, light, douse, empty, place, wash, rip; throw, take up, fill, swap). On branch
+  **one20c-b**, not merged: the family not whole (the chained requests, the timed works' rest, the reach's own, build,
+  wear, name, puzzle: section 8.5), dq0letwhich's which over D17 (107%: the serve taken at the pass's start beside its
+  late work), dq0w's main RAM 4 bytes (a headroom line at 91 bytes), the UI's 299 bytes, the three layouts not run.
+  **Next: stage (b) finished on one20c-b and merged whole (section 8.5), then (c) and (d).**
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
   both) and den_free (part den_free: a hand freed by kind, what's in that hand put home, else slung; a lit light and a
