@@ -112,7 +112,7 @@ unsigned char __fastcall__ cavern (unsigned char m);    /* A great cavern's part
 ** checkpoints, in their loops: nothing as a chunk's made for a reader); one made ahead (1, or 0: given up, or no room) */
 void ahead_check (void);
 #define AH_HOLD         25                      /* (Ticks asleep at most as it gives way: dq0m.c's, ahead.c's cut) */
-unsigned char ahead_key (void);                 /* (bank.s's: a line's keys or its command in hand at the real paces) */
+unsigned char ahead_key (void);                 /* (bank.s's: a line's keys or its command in hand) */
 void ahead_cut (void);                          /* (bank.s's: a grower's slice's end, as it makes one ahead: ahead_check
                                                 **   if ahead_key; RT1's stage 3, 2026-12-06) */
 unsigned char __fastcall__ make_ahead (unsigned char sn, unsigned cx, unsigned cy);

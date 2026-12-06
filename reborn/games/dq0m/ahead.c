@@ -70,20 +70,23 @@ static unsigned char msem;                      /* (The maker's doorbell, the hu
 /* ---- The choice in slices (RT1's stage 3, the user's, 2026-12-06: the map maker's look-ahead background work a typed
 ** key breaks off, so a line's first letter isn't held behind it; built/2026-11-26-one1.md's 13.6): at each slice's end
 ** (an actor's, a chunk of its reach looked at, a body looked at, a stratum copied, a piece of a chunk kept) a look at
-** the keys (bank.s's ahead_key, some 50 cycles); a line's keys or its command in hand at the real paces, and the one
-** give-way holding (dq0m.c's ahead_held, giving's 1): held there, asleep on its doorbell AH_HOLD ticks at a time, till
-** the line's hold is over (its answer's first words told: the UI's ui_cmd; or its hold's time run out, gw.s's), then
-** on where it was: what it chooses the same, only when it's worked out moved.  Given way (not 0, held set: the choice
-** left for the maker's next wake), as before, as a request comes, for the game's own time, a test's scene, or for a
-** command at the turns pace.  full: the give-way looked at whatever the keys (an actor's slice, the choice's start) */
+** the keys (bank.s's ahead_key, some 45 cycles); a line's keys or its command in hand, and the maker's give-way holding
+** (dq0m.c's ahead_held, giving's 1): at the real paces held there (the one give-way's hold, gw.s's), asleep on its
+** doorbell AH_HOLD ticks at a time, till the line's hold is over (its answer's first words told: the UI's ui_cmd; or its
+** hold's time run out), then on where it was: what it chooses the same, only when it's worked out moved; at the turns
+** pace given way there (its hold has no end but the line's, and what the line waits on may be the maker's: a look's
+** rest), the choice left for the maker's next wake, as before at an actor.  Given way (not 0, held set) as before too
+** as a request comes, for the game's own time or a test's scene.  full: the give-way looked at whatever the keys (an
+** actor's slice, the choice's start) */
 static unsigned char __fastcall__ cut (unsigned char full)
 {
     unsigned char r;
+    unsigned tpr;
 
     if (!full && !ahead_key ()) {
         return 0;
     }
-    while ((r = ahead_held ()) == 1 && ahead_key ()) {
+    while ((r = ahead_held ()) == 1 && (hub_get (0, &HUB->tpr, &tpr, sizeof tpr), tpr) && ahead_key ()) {
         hy_sem_wait (msem, AH_HOLD);
     }
     if (r) {
@@ -342,7 +345,7 @@ static unsigned char __fastcall__ each (eachf w)
 
     for (p = an; p < an + nan; ++p) {
         if (cut (1)) {                          /* (A request, the game's own time: given way, the choice left; a line
-                                                **   at the real paces: held here) */
+                                                **   in hand: held here) */
             return 1;
         }
         if ((p == an || !again (p)) && stands (p)) {
