@@ -7783,6 +7783,14 @@ unsigned char s_ui_behind (void)
         ui_t = hy_ticks () | 1;
     }
     if ((unsigned) (hy_ticks () + 1 - ui_t) < TURN_WAIT) {
+        hub_map (0);
+        if ((k = HUB->iq_tail) != HUB->iq_head && HUB->iq[k].who) {
+            HUB->iq_tail = (k + 1) % IQ_SIZE;   /* (A things deed of the character's at the ring's tail (WHO_DEED's, the
+                                                **   main loop's take's): kept and served here, as the request was while
+                                                **   the UI was behind; the UI marks no news seen at the turns pace as
+                                                **   it waits, one20d's) */
+            HUB->ireq.state = REQ_POSTED;
+        }
         if (hub_posted (&HUB->ireq)) {
             things ();                          /* (The UI's things meanwhile, as turn's: what it does about an event
                                                 **   may ask them, a dig's tools (E_DIG's D_NO_TOOL, its to_hand), and

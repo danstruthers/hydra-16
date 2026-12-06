@@ -2271,10 +2271,11 @@ typedef char deed_of_fit[IO_SEEK == 31 && IO_HANDS == 32 && IO_TREAT == 44 && IO
 
 /* The request in the hub's ireq asked (d 0), or posted as the deed d, its intent's kind (deed_of's): its reply waited
 ** for.  A deed is sent on the intents' ring (who WHO_DEED), its names the request's (a its kind as asked); the world
-** keeps it to serve where the request was, at its pass's end, and answers it as the request (the reply's state, this
-** task rung).  Waited for asleep, as the reply was, the news marked seen meanwhile (the world's gates wait on ui_eq:
-** taken at once, as the request was served; that news told after the answer, as ever), woken by the world's events
-** and its answer, not by the ticks (a nap a tick's robbed the serve of a fifth of the CPU, D17's) */
+** keeps it to serve where the request was, at its pass's end (at the turns pace, while it waits on the UI, at once:
+** s_ui_behind's), and answers it as the request (the reply's state, this task rung).  Waited for asleep, as the reply
+** was, woken by the world's events and its answer, not by the ticks (a nap a tick's robbed the serve of a fifth of the
+** CPU, D17's); at the real paces the news marked seen meanwhile (the world's ui_first gate waits on ui_eq: taken at
+** once, as the request was served; that news told after the answer, as ever) */
 static struct msg dm = { 0, WHO_DEED };        /* (Its intent: the character's, its who WHO_DEED's mark) */
 void __fastcall__ ask_deed (unsigned char d)
 {
@@ -2289,7 +2290,9 @@ void __fastcall__ ask_deed (unsigned char d)
         hub_nap (1);
     }
     while (q->state != REQ_DONE) {
-        HUB->ui_eq = (unsigned char) HUB->eq_head;
+        if (HUB->tpr) {
+            HUB->ui_eq = (unsigned char) HUB->eq_head;   /* (The real paces: the world's ui_first gate open for it) */
+        }
         hub_nap (255);
     }
 }
