@@ -2630,3 +2630,10 @@ After OPEN.md was triaged against WORLD-MODEL.md (docs2), the user answered its 
   deeper); rotten meat sickens whoever eats it. A beast eats it all the same; folk won't." Not built yet.
 - **A beast's prey** (one19's question, 9): "Each beast kind lists what it preys on, by size: no bigger than itself, and
   folk only where its nature says so (a wolf pack yes, a rat no)." Not built yet.
+
+## RT1 stage 3, the map maker's part, brought forward: the user's answer (2026-12-06)
+
+- **The map maker's look-ahead in a line's window** (step 11's one20d, built/2026-12-04-one20.md 9): "Build RT1
+  stage 3 now": before step 11's stages (c) and (d), the map maker's look-ahead (dq0m's o_ahead_still) is
+  background work in slices a typed key breaks off, so a line's first letter isn't held behind it. The rest of RT1
+  stage 3 still waits for A1 (the user's, 2026-11-27). Not built yet.

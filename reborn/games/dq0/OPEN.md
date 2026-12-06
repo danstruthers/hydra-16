@@ -419,7 +419,9 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
 - **RT1. The real paces' first letters bounded by design** (the user's, 2026-11-27; built/2026-11-26-one1.md 13.6),
   before the rewrite's step 3: keys wake the UI (base/'s console), background work in slices a key breaks off, the
   answer's parts their own swap area, news told in a real quiet. Stages 1, 2 and 4 are built (rt1, rt2,
-  built/2026-11-27-rt1.md). Stage 3 waits for A1, after the rewrite's steps 3 to 11 (the user's, 2026-11-27):
+  built/2026-11-27-rt1.md). Stage 3 waits for A1, after the rewrite's steps 3 to 11 (the user's, 2026-11-27),
+  but for the map maker's look-ahead in slices a key breaks off, brought forward before step 11's
+  (c) and (d) (the user's, 2026-12-06):
   dq0fightcmd's "wait" (103% at 80f2939a, the suite's lag) is won back without it (one14, built/2026-11-30-one14.md:
   the UI rung as the world asks the referee with a command in hand; the maker rung once by the events, and by a test's
   scene only while its part's to do): its round's world parts (some 110,000 cycles of copies) are what stage 3 would
