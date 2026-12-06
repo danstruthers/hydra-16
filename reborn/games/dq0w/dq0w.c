@@ -84,6 +84,8 @@ void __fastcall__ step_to (unsigned char h, unsigned char n, unsigned char keep)
 void __fastcall__ door_work (unsigned char what);   /* Part door_work */
 unsigned char batter_on (void);
 unsigned char work_done (void);
+extern unsigned char tin, lsq;                  /* (Below: work_done's dive) */
+static void __fastcall__ intent (struct msg* m);
 void step_on (void);                            /* Part long_task */
 unsigned char task_news (void);
 void __fastcall__ task_word (const struct msg* m);
@@ -4546,6 +4548,10 @@ unsigned char searched (void);
 #define LW_LID          0xFB                    /* (A lock's timed work on the character's robbery's way: lid_begun's) */
 #define LW_TEND         0xFA                    /* (A wound bound, the character's (lid_begun's LT_TEND): its end part
                                                 **   feed's, every tender's, one18b's) */
+#define LW_DIVE         0xF9                    /* (A dive's minute under, a prayer's hour (I_WAIT's WA_DIVE, WA_PRAY, the
+                                                **   UI's "dive", "pray"): their ends the world's, one20's (step 11; the UI's
+                                                **   command kept and carried out again before, main.c's reach 3 and 4) */
+#define LW_PRAY         0xF8
 static unsigned char bat_hb, bat_f;             /* (A battering's carry, the character's slot's, as an actor's is its dtask's:
                                                 **   the striker's worst hurt; its E_OUT, E_STOPPED (their high byte's),
                                                 **   BAT_MARKED a mark made: s_batter_on's, the one door deed's) */
@@ -4781,6 +4787,9 @@ void s_revealed (void)
 unsigned char s_work_done (void)
 {
     struct msg m;                               /* (A trace's: on the C stack, the main RAM's room) */
+    struct req* r;
+    char d[20];                                 /* (A prayer's deity's name: on the C stack too) */
+    signed char g;
     unsigned char w = act.work;
 
     act.work = 0;
@@ -4821,6 +4830,48 @@ unsigned char s_work_done (void)
     if (w == LW_LID) {
         rob_on ((unsigned char) lw_x, (unsigned char) lw_y);   /* (A lock's work on its robbery's way done: its
                                                 **   robbery again, wthings.c's) */
+        return 0;
+    }
+    if (w == LW_DIVE) {                         /* (A dive's minute up, its timed work the world's (one20's, step 11;
+                                                **   hmove.c's reach 4 before): it strikes out for the surface (under
+                                                **   still; else it treads water), told, and treads a few moments, the
+                                                **   swim's test a tread's (WA_TREAD), as an intent the UI sent) */
+        event (E_BEAT, 0, WB_SURFACE | (HUB->pc_under ? 0x100 : 0));
+        m.kind = I_WAIT;
+        m.who = 0;
+        m.a = WA_TREAD;
+        m.w1 = 50;
+        m.w2 = I_WAIT_W2 (0, 0, 1);
+        was_busy = tin = 1;
+        lsq = HUB->cq.seq;
+        intent (&m);
+        return 2;
+    }
+    if (w == LW_PRAY) {                         /* (A prayer's hour up, its timed work the world's (one20's, step 11;
+                                                **   hself.c's reach 4 before): the deity it worships (the referee's
+                                                **   RS_DESCRIBE RD_DEITY, its name the UI bank's things_text: "" none),
+                                                **   and to one, its Ritual test (P_RITUAL, the character's slot, as the
+                                                **   UI asked it); told (E_TASK TE_PRAYED, b 0 no deity, else 1-4 by the
+                                                **   grade, CF ... CS: said.txt's words), no other effect (the user's) */
+        r = &HUB->slot[SLOT_UI];
+        r->kind = RS_DESCRIBE;
+        r->actor = 0;
+        r->a = 0;
+        r->b = RD_DEITY;
+        r->steps = 0;
+        r = hub_ask (SLOT_UI);
+        memcpy (d, r->text, sizeof d - 1);
+        d[sizeof d - 1] = 0;
+        r->state = REQ_FREE;
+        evb = 0;
+        if (*d) {
+            g = act_test (0, P_RITUAL, 0);
+            evb = g == G_BADLY ? 1 : g == G_FAIL ? 2 : g == G_PASS ? 3 : 4;
+        }
+        hub_map (UI_BANK);
+        memcpy (UIREC->things_text, d, sizeof d);
+        hub_map (0);
+        event (E_TASK, 0, E_TASK_W1 (TE_PRAYED, LT_WAIT));
         return 0;
     }
     if (w == LW_TEND) {
@@ -4918,7 +4969,7 @@ void s_stopped (void)
 ** a walk's next square come, a blow or a wound to see to).  Its next step gives way to a line entered since it began
 ** till the line's command is given (the hub's ui_keys, Enter to the line taken, and ui_giving), at the real paces,
 ** ui_first's quarter second at most: its step done, the line answered, then on (dq0hold's, 2026-11-06); not a blow */
-static unsigned char tin, lsq;                  /* (The line in hand's intent taken by the world: its own task, never
+unsigned char tin, lsq;                         /* (The line in hand's intent taken by the world: its own task, never
                                                 **   held for it; the parser's seq it was taken at: main's, each pass) */
 /* The character's long task held for a line typed since it began (the one give-way, ui_first's: its command in hand
 ** at the real paces, GW_CMD ticks at most), till the world takes the line's intent (tin: then its own, never held;
@@ -7191,6 +7242,12 @@ void __fastcall__ s_intent_few (struct msg* m)
             }
             task (I_WAIT_TASK (*m), I_WAIT_TENTHS (*m));
             HUB->pc_task.what = 0x80 | I_WAIT_WHAT (*m);
+            if (I_WAIT_HOW (*m) & (WA_DIVE | WA_PRAY)) {
+                act.work = I_WAIT_HOW (*m) & WA_DIVE ? LW_DIVE : LW_PRAY;   /* (A dive's minute, a prayer's hour: its end
+                                                **   the world's, work_done's, one20's) */
+                act_plan (AK_WORK);
+                act.cut = 0;
+            }
             break;
         }
         pc_waited = 1;                          /* (Its eyes looked to as it ends: the senses') */

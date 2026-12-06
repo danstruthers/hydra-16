@@ -891,11 +891,15 @@ function datumOf(m, h, L, sn, v) {
 const DOOR_ST = K => K.PS_OPEN | K.PS_LOCKED | K.PS_BARRED | K.PS_BROKEN | K.PS_WRECKED | K.PS_HIDDEN;
 // An actor's dig (I_KIT KT_DIG: b its heading, w1 w2 the square, x[2] what it digs with: a burrower its claws, folk its
 // things the world's to look at); a post after its first, the spell before it taken as done (its slot due now, the world's
-// to end: dtask's end, and t_end, the world's soonest, in its main RAM by its label)
+// to end: dtask's end, and t_end, the world's soonest, in its main RAM by its label), and that spell's time its planned
+// end's, read before it's cut (one20's, step 11: the post's ready the cut's otherwise, so an actor's later spells measured
+// none; the spells not run their time in the cell, its mind free in the gap to act, as the character's isn't)
 const DTASK = HL.off('hub', 'dtask'), DTASK_SIZE = HL.size('dtask');
 const digIntent = (K, P, c, j, h, L, at) => {
   const [x, y] = P[c.act.at], hd = c.act.at === 'door' ? 4 : 2, now = u32(h, L.now) & 0xFFFF;
   if (j && h[DTASK + DTASK_SIZE * c.k]) {
+    const was = c.obs.posts[j - 1], end = u16(h, DTASK + DTASK_SIZE * c.k + 2);
+    if (was) was.got = was.base + ((end - was.base) & 0xFFFF);   // (Its planned end: the spell's whole time)
     w16(h, DTASK + DTASK_SIZE * c.k + 2, now);
     const ram = c.m.taskRam[h[L.task + 1]];
     ram[wlab('t_end')] = now & 255; ram[wlab('t_end') + 1] = now >> 8;

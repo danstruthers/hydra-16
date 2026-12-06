@@ -1156,9 +1156,10 @@ unsigned char reach;                            /* (8: a step of the reach under
                                                 **   (the UI bank's) to carry out again as it's free, 10; part
                                                 **   reach_steps's step_go.  1: walking over, the command kept to carry
                                                 **   out again as it's free; 2: carried out again; 0 again as a long
-                                                **   task's stopped, task.c's, or a line's command begun; 3: a timed
-                                                **   work of the UI's own under way (a dive, a prayer, a dressing), the
-                                                **   command kept the same, 4: carried out again, its end; 6: walking
+                                                **   task's stopped, task.c's, or a line's command begun (3 and 4, a
+                                                **   timed work of the UI's own, a dive, a prayer, a dressing, its
+                                                **   command kept and carried out again at its end: gone, the world's
+                                                **   since one18b and one20); 6: walking
                                                 **   over for a command the world carries out as it gets there: a thing
                                                 **   taken, a blow.  A thing's timed work's end the world's, its request
                                                 **   kept, one2's: reach 3 and 4 before) */
@@ -3564,10 +3565,8 @@ int main (int argc, char* argv[])
             hub_ring (T_WORLD);
         }
         if (!busy && (reach & 1)) {
-            ++reach;                            /* (Walked over to its thing, or the first part of it done (9), or a
-                                                **   timed work's of the UI's own up (a dive, a prayer, a dressing):
-                                                **   the command kept carried out again, its end; till the next's,
-                                                **   s_command's) */
+            ++reach;                            /* (Walked over to its thing, or the first part of it done (9): the
+                                                **   command kept carried out again; till the next's, s_command's) */
             hub_map (0);
             HUB->ui_giving = 1;                 /* (Being given, as a line's command: ui_giving's) */
             ++HUB->ui_want;

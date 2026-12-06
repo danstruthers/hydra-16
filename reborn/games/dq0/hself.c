@@ -212,43 +212,26 @@ unsigned long fasting;                          /* (The vow's end, the clock's t
                                                 **   RAM's, not kept in a saved game) */
 
 /* A prayer (VB_PRAY, VB_PRAY_FOR the same): to the character's own deity (the referee's RS_DESCRIBE RD_DEITY: "" none),
-** an hour (a timed work, LT_WAIT's: its command kept, main.c's reach 3), its end (reach 4) the Ritual test (P_RITUAL)
-** and a calming line naming the deity, its words alone, no other effect (the user's); with no deity, the hour the same
-** and a line of its own, no test */
+** an hour (a timed work, LT_WAIT's, I_WAIT's WA_PRAY), its end the world's (dq0w.c's pray_up: the Ritual test,
+** P_RITUAL) and a calming line naming the deity (said.txt's TASK.prayed, by E_TASK TE_PRAYED), its words alone, no
+** other effect (the user's); with no deity, the hour the same and a line of its own, no test.  one20's, step 11 (the
+** UI's command kept, its end carried out again here before, main.c's reach 3 and 4) */
 void s_pray_go (void)
 {
-    static const char* const calm[4] = {        /* (By the grade: CF, MF, MS, CS) */
-        "\nYou rise from your prayers. The rites slipped from you and %s seemed far away; still, the quiet hour has eased your mind.",
-        "\nYou rise from your prayers. The words came haltingly, but you feel steadier for the hour given to %s.",
-        "\nYou rise from your prayers, calmer, sure that %s has heard you.",
-        "\nYou rise from your prayers. %s's peace settles on you, deep and sure."
-    };
     struct req* r;
-    signed char g;
     char d[20];                                 /* (On the C stack: the deity's name, the slot freed) */
 
     r = ask_b (RS_DESCRIBE, 0, RD_DEITY);
     memcpy (d, r->text, sizeof d - 1);
     d[sizeof d - 1] = 0;
     r->state = REQ_FREE;
-    if (reach != 4) {
-        if (*d) {
-            sayf ("\nYou kneel and pray to %s.", d);
-        } else {
-            msg ("You kneel and pray, though you know no god to pray to.");
-        }
-        hub_mem (UI_BANK, &UIREC->kept, &cmd, sizeof cmd);
-        reach = 3;
-        intend2 (I_WAIT, 36000U, I_WAIT_W2 (LT_WAIT, 0, 1));   /* (An hour) */
-        return;
+    if (*d) {
+        sayf ("\nYou kneel and pray to %s.", d);
+    } else {
+        msg ("You kneel and pray, though you know no god to pray to.");
     }
-    if (!*d) {
-        msg ("You rise from your prayers. If anyone heard, no sign of it came; still, the quiet hour has steadied you.");
-        return;
-    }
-    g = RS_TEST_GRADE (*ask_b (RS_TEST, P_RITUAL, 0));
-    HUB->slot[SLOT_UI].state = REQ_FREE;
-    sayf (calm[g == G_BADLY ? 0 : g == G_FAIL ? 1 : g == G_PASS ? 2 : 3], d);
+    intend_a = WA_PRAY;
+    intend2 (I_WAIT, 36000U, I_WAIT_W2 (LT_WAIT, 0, 1));   /* (An hour: its end the world's) */
 }
 
 /* The vow ended ("break my fast", "stop fasting", "stop" with no long task): told; or none to end */

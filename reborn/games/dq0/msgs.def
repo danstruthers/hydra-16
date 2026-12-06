@@ -237,7 +237,7 @@ E_BEAT:rise     b whose; w1 beat:0-7==WB_RISEN,WB_NOT_UP@WB_QUIET already:8     
                                                         #   stand on)
 E_BEAT:swat     w1 beat:0-7==WB_SWAT@WB_QUIET foe:8-15+1
 E_BEAT:rob      b whose; w1 beat:0-7==WB_ROBS@WB_QUIET foe:8-11 purse:12     # (An actor robbing another, seen: its victim plus 1, one17's; purse a filch)
-E_BEAT:water    w1 beat:0-7==WB_WATER,WB_SWIM,WB_UNDER,WB_DOUSED@WB_QUIET wet:8-9 runs:15
+E_BEAT:water    w1 beat:0-7==WB_WATER,WB_SWIM,WB_UNDER,WB_DOUSED,WB_SURFACE@WB_QUIET wet:8-9 runs:15
                 # (The water's, the character's: its band, 0 out of it ... 3 out of its depth; a swim's, 1 well, 2 up
                 #   again from under; gone under, 1 drowned; running.  said.txt's BEAT rows)
 E_BEAT:search   b touch; w1 beat:0-7==WB_SEARCH@WB_QUIET rsw:8-15@RSW_BEGUN; w2 detail; x[0] mx; x[1] my

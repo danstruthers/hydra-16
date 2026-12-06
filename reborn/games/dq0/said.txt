@@ -310,6 +310,7 @@ BEAT.water          "{wet?You wade out of the water.|You wade into the water, a 
 BEAT.swim           "{wet?You struggle to keep afloat.|You swim strongly.|You come up, gasping.}"
 BEAT.under          +"{wet?{nl}You go under!|}"
 BEAT.doused         "The water puts out your light."
+BEAT.surface        "{wet?You tread water.|You strike out for the surface.}"
 
 # ---- Harm (E_HARM, said.txt's kind: hc, HC_*; band the worst wound's, 0 unhurt; a fall's deep, shallow; out, knocked
 # out; caught, a fall stopped by a hold; a blow at a thing's stopped, the striker too hurt).  The UI gives the referee's
@@ -453,6 +454,10 @@ TASK.fumble         +"\nYou fumble for your {kind named}."
 TASK.packed         +"{task? Your {kind named} is in your hand.| Your {kind named} lies at your feet.}"
 TASK.kindled        "{named?It doesn't catch.|It catches.}"
 TASK.tended         "{text}"
+TASK.prayed         "You rise from your prayers{arg?. If anyone heard, no sign of it came; still, the quiet hour has steadied you."
+                    "|. The rites slipped from you and {text} seemed far away; still, the quiet hour has eased your mind."
+                    "|. The words came haltingly, but you feel steadier for the hour given to {text}."
+                    "|, calmer, sure that {text} has heard you.|. {text}'s peace settles on you, deep and sure.}"
 
 # ---- A walk's beats as it goes (E_BEAT's WB_QUIET ... WB_SPENT, the character's: beat_words' and felt_words' before,
 # task.c's overlays 16 and 17).  The UI gives its arg: in the dark (1) or not, a passage's bend's bearing (1 plus its

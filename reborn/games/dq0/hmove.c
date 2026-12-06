@@ -113,35 +113,31 @@ void __fastcall__ s_moving_do (unsigned h)
 ** world's water, its swimming where it's deep, water.c's words); else seen to here: out of its depth (the hub's pc_wet,
 ** five feet, the world's SWIM_FT), "swim" alone treads water, a minute's swim tested (the world's, I_WAIT's
 ** WA_TREAD: under, it strikes out for the surface); "dive", "swim down" goes under on purpose (WA_DIVE: its breath
-** held a minute, a timed work, its command kept, main.c's reach 3), and its minute up (reach 4) strikes out for the
-** surface (a tread, the swim's test: up, gasping, or under again); in shallower water or none, refused */
+** held a minute, a timed work, the world's; its minute up, it strikes out for the surface, the world's (dq0w.c's
+** dive_up: a tread, the swim's test: up, gasping, or under again; told by E_BEAT WB_SURFACE): one20's, step 11, the UI's
+** command kept and carried out again before, main.c's reach 3 and 4); in shallower water or none, refused */
 unsigned char s_swim_go (void)
 {
-    unsigned char d = cmd.dir, dive = 0;
+    unsigned char d = cmd.dir, dive;
 
-    if (reach != 4) {
-        dive = d == GO_DOWN || cmd.aux;         /* ("dive": its verb's) */
-        if (!dive && d != GO_UP && (d != 0xFF || cmd.obj.kind || (cmd.obj.word[0] && strcmp (cmd.obj.word, "water")))) {
-            return 1;
-        }
-        hub_map (0);
-        if ((HUB->pc_wet & ~WET_RUNS) < 5) {
-            msg ("There's no water deep enough.");
-            return 0;
-        }
-        if (dive) {
-            msg (HUB->pc_under ? "You swim deeper, holding your breath." : "You take a deep breath and dive under.");
-            hub_mem (UI_BANK, &UIREC->kept, &cmd, sizeof cmd);
-            reach = 3;
-            intend_a = WA_DIVE;
-            intend2 (I_WAIT, 600, I_WAIT_W2 (LT_WAIT, 0, 1));   /* (A minute under) */
-            return 0;
-        }
+    dive = d == GO_DOWN || cmd.aux;             /* ("dive": its verb's) */
+    if (!dive && d != GO_UP && (d != 0xFF || cmd.obj.kind || (cmd.obj.word[0] && strcmp (cmd.obj.word, "water")))) {
+        return 1;
     }
     hub_map (0);
+    if ((HUB->pc_wet & ~WET_RUNS) < 5) {
+        msg ("There's no water deep enough.");
+        return 0;
+    }
+    if (dive) {
+        msg (HUB->pc_under ? "You swim deeper, holding your breath." : "You take a deep breath and dive under.");
+        intend_a = WA_DIVE;
+        intend2 (I_WAIT, 600, I_WAIT_W2 (LT_WAIT, 0, 1));   /* (A minute under: its end the world's) */
+        return 0;
+    }
     msg (HUB->pc_under ? "You strike out for the surface." : "You tread water.");
     intend_a = WA_TREAD;
-    intend2 (I_WAIT, reach == 4 || HUB->pc_under ? 50 : 600, I_WAIT_W2 (0, 0, 1));   /* (A minute's; up, moments) */
+    intend2 (I_WAIT, HUB->pc_under ? 50 : 600, I_WAIT_W2 (0, 0, 1));   /* (A minute's; up, moments) */
     return 0;
 }
 

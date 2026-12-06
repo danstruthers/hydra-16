@@ -538,6 +538,7 @@ enum { SH_OK, SH_NONE, SH_SPENT, SH_RANGE, SH_LINE, SH_WAY, SH_GONE, SH_HANDS, S
 #define WA_TREAD        8                       /* (I_WAIT's a: treading water, the minute's swim tested now, the world's
                                                 **   swim_still: "swim" alone, hmove.c's, 2026-11-10; */
 #define WA_DIVE         16                      /*   under on purpose, its breath held a minute: "dive") */
+#define WA_PRAY         32                      /* (I_WAIT's a: a prayer's hour, its end the world's: "pray", one20's) */
 #define LONG_T          60000U                  /* (The tenths a duration's sixteen bits are given at most: past
                                                 **   them, 100 minutes, it's in minutes, to 65,535 of them, some 45
                                                 **   days: I_WAIT's WA_MIN, the long task's mins) */
@@ -837,8 +838,11 @@ enum { TE_STOPPED, TE_HIT, TE_NEAR, TE_ASK_SEEN, TE_ASK_TIRED, TE_ON, TE_NOT, TE
                                                 **   GF_* times 16; the thing's kind w1's high byte) */
        TE_FED,                                  /* (The character's meal, its drink refused, the world's (one18's): b
                                                 **   FD_*) */
-       TE_TENDED };                             /* (The character's wound bound, the world's (one18b's): b TD_*, its
+       TE_TENDED,                               /* (The character's wound bound, the world's (one18b's): b TD_*, its
                                                 **   words the referee's, the UI bank's things_text) */
+       TE_PRAYED };                             /* (The character's prayer's hour up, the world's (one20's): b 0 no deity,
+                                                **   else 1-4 its Ritual test's grade, CF ... CS; the deity's name the UI
+                                                **   bank's things_text) */
                                                 /* (TE_GIFT's: b the receiver plus 1,
                                                 **   GF_* times 16; the thing's kind w1's high byte) */
                                                 /* (The missiles', slice 4.7's: no shot, b why, SH_*; a
@@ -965,8 +969,10 @@ enum { WB_QUIET, WB_TURN, WB_SIDE, WB_DOOR, WB_OPENS, WB_UP, WB_DOWN, WB_CROSS, 
                                                 **   world's to judge): gone through its things, its victim plus 1 times
                                                 **   256, | 0x1000 a filch, its purse: E_BEAT:rob; caught at it, told as a
                                                 **   blow, FO_CAUGHT, one17b's) */
-       WB_DRINKS };                             /* (A denizen's drink, seen (one18's: every eater's, wfeed.c's; WB_EATS its
+       WB_DRINKS,                               /* (A denizen's drink, seen (one18's: every eater's, wfeed.c's; WB_EATS its
                                                 **   meal): "You drink your fill." the character's own) */
+       WB_SURFACE };                            /* (The water's: a dive's minute up, striking out for the surface, its b 1;
+                                                **   0 come up already, treading water: the world's, one20's) */
 enum { RSW_BEGUN, RSW_GOES_ON, RSW_ALREADY, RSW_WALL, RSW_CORNER, RSW_MIDDLE, RSW_ROUND, RSW_END, RSW_FLOOR, RSW_DONE,
        RSW_THING };                             /* (WB_SEARCH's what: b 1 by touch; it begun, gone on with, done before;
                                                 **   along a wall, round a corner, the floor inside, a room of one stop;
