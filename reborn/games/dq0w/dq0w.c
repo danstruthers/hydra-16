@@ -7477,11 +7477,68 @@ void s_on_way (void)
     set_off (cut_t);
 }
 
+/* A things deed of the character's (one20c's, the one-path plan's step 11: I_DROP, its request the hub's ireq as the UI
+** wrote it, its kind the intent's a): served as the things' request is (things ()'s: the chunks stocked, the things'
+** handler, s_serve), its answer told by E_TASK TE_DEED where the request's reply was (before the look the deed makes,
+** at the turns pace or not, and its time: things ()'s order); no news of its own, as a reply isn't (no turn of the
+** denizens' for it: out_tell's) */
+static void __fastcall__ deed_serve (const struct msg* m)
+{
+    unsigned char e, alone;
+
+    hub_map (0);
+    HUB->ireq.kind = m->a;
+    stocks ();
+    e = things_req ();
+    hub_map (0);
+    alone = HUB->eq_head == go_eq;
+    evb = HUB->ireq.result;
+    event (E_TASK, 0, E_TASK_W1 (TE_DEED, HUB->ireq.kind));
+    if (alone) {
+        go_eq = HUB->eq_head;
+    }
+    if (e) {
+        if (HUB->tpr) {
+            den_saw = 1;
+        } else {
+            see (0);
+        }
+    }
+    if (ans_op) {
+        ans_go ();
+    } else {
+        was_busy = 0;                           /* (No time: no E_READY, as a request's answer gave none; the UI free at
+                                                **   once, s_deed_told's) */
+    }
+}
+
 void __fastcall__ s_intent_more (struct msg* m)
 {
     struct actq aq;
     unsigned char k, d;
 
+    switch (m->kind) {                          /* (A things deed of the character's: its request's, not here) */
+    case I_LIGHT:
+        if (!(m->a & IO_STEPS)) {
+            break;                              /* (The world's own after a things answer: its time and look, below) */
+        }
+    case I_FETCH:
+    case I_DROP:
+    case I_THROW:
+    case I_HOLD:
+    case I_STOW:
+    case I_PUT:
+    case I_TAKEOUT:
+    case I_DON:
+    case I_DOFF:
+    case I_EMPTY:
+    case I_PLACE:
+    case I_WASH:
+    case I_RIP:
+    case I_SWAP:
+        deed_serve (m);
+        return;
+    }
     memcpy (&lw_m, m, sizeof lw_m);             /* (Kept: a tool's reach first, things.c's part room_tests) */
     if (HUB->pc_hid && m->kind != I_ATTACK && m->kind != I_CLOSE && m->kind != I_LOOK && m->kind != I_TRACE &&
         m->kind != I_RISE && !(m->kind == I_PORTAL && (I_PORTAL_ACT (*m) == PA_CHECK || I_PORTAL_ACT (*m) == PA_SEARCH))) {

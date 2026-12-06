@@ -370,6 +370,12 @@ function createRecorder() {
     hook0(k, off, v);
     if (STAMP && game) for (const a of [game.events, game.dens, game.intents, game.replies]) { const r = a[a.length - 1]; if (r && r.cyc === undefined) r.cyc = m.cpu.cyc; }
   }
+  // The things' reply in the hub's ireq at off, as the UI reads it (a request's, or a things deed's: TE_DEED's, one20c's)
+  function ireqReply(h, off) {
+    return { line: enters, req: 'ireq', kind: ioName(h[off + L.irKind] & 0x7F), spent: !!(h[off + L.irKind] & 0x80), result: name('IR_OK', h[off + L.irResult]),
+      item: w16(h, off + L.irItem), to: w16(h, off + L.irTo), name: str(h, off + L.irName, 16), into: str(h, off + L.irInto, 16),
+      x: w16(h, off + L.irX), y: w16(h, off + L.irY), qty: h[off + L.irQty] };
+  }
   function hook0(k, off, v) {
     if (off === 1 && v === (L.magic >> 8) && m) {                // (A hub made: a game begun)
       const b = m.sharedBanks()[k];
@@ -387,6 +393,8 @@ function createRecorder() {
       if (v !== ((game.eq + 1) & 0xFF)) return;
       game.eq = v;
       game.events.push(decode(h, L.eq + ((v - 1) & (L.eqSize - 1)) * L.msg, false));
+      const ev = game.events[game.events.length - 1];   // (A things deed of the character's answered, TE_DEED: its reply
+      if (ev.kind === 'E_TASK' && !ev.who && name('TE_STOPPED', ev.w1 & 0xFF) === 'TE_DEED') game.replies.push(ireqReply(h, L.ireq));   //   the hub's ireq, as a request's)
     } else if (off === L.dqHead) {
       if (v !== ((game.dq + 1) & 0xFF)) return;
       game.dq = v;
@@ -403,9 +411,7 @@ function createRecorder() {
       const kind = name('LT_NONE', h[L.pcTask + L.ltKind]), done = h[off - 1] | v << 8, t = game.tasks[game.tasks.length - 1];
       if (!t || t.kind !== kind || t.done !== done) game.tasks.push({ line: enters, kind, len: w16(h, L.pcTask + L.ltLen), done, cyc: m.cpu.cyc });
     } else if (v === 2) {                                       // (A reply: its state REQ_DONE, the rest written)
-      if (off === L.ireq) game.replies.push({ line: enters, req: 'ireq', kind: ioName(h[off + L.irKind] & 0x7F), spent: !!(h[off + L.irKind] & 0x80), result: name('IR_OK', h[off + L.irResult]),
-        item: w16(h, off + L.irItem), to: w16(h, off + L.irTo), name: str(h, off + L.irName, 16), into: str(h, off + L.irInto, 16),
-        x: w16(h, off + L.irX), y: w16(h, off + L.irY), qty: h[off + L.irQty] });
+      if (off === L.ireq) game.replies.push(ireqReply(h, off));
       else if (off === L.sway) game.replies.push({ line: enters, req: 'sway', kind: name('SW_LOOK', h[off + L.swKind]), word: str(h, off + L.swWord, 16),
         order: name('OR_NONE', h[off + L.swOrder]), result: name('SR_OK', h[off + L.swResult]), grade: s8(h[off + L.swGrade]),
         was: name('AT_HOSTILE', h[off + L.swWas]), now: name('AT_HOSTILE', h[off + L.swNow]), name: str(h, off + L.swName, 12) });

@@ -502,6 +502,11 @@ enum {
     I_TEND,                                     /* (A wound bound, every tender's (one18b's: waid.c's, part aid): b
                                                 **   the patient (0 the character, else an actor plus 1: itself too),
                                                 **   w1 TG_*) */
+    I_TAKEOUT, I_WASH, I_RIP, I_SWAP,           /* (The character's things deeds no mind posts yet (one20c's): a thing
+                                                **   taken from another, a cloth washed, torn up, its hands' things
+                                                **   changed over; a its request's kind,
+                                                **   the hub's ireq its names, as its I_DROP ... I_PLACE and its lights'
+                                                **   I_LIGHT (a | IO_STEPS): dq0w.c's deed_serve) */
     NINTENTS
 };
 #define AIM_HARD        0x10                    /* (I_ATTACK's b: a throw, thrown hard: twice as far, 10 less) */
@@ -840,9 +845,13 @@ enum { TE_STOPPED, TE_HIT, TE_NEAR, TE_ASK_SEEN, TE_ASK_TIRED, TE_ON, TE_NOT, TE
                                                 **   FD_*) */
        TE_TENDED,                               /* (The character's wound bound, the world's (one18b's): b TD_*, its
                                                 **   words the referee's, the UI bank's things_text) */
-       TE_PRAYED };                             /* (The character's prayer's hour up, the world's (one20's): b 0 no deity,
+       TE_PRAYED,                               /* (The character's prayer's hour up, the world's (one20's): b 0 no deity,
                                                 **   else 1-4 its Ritual test's grade, CF ... CS; the deity's name the UI
                                                 **   bank's things_text) */
+       TE_DEED };                               /* (A things deed of the character's served, the world's (one20c's: its
+                                                **   intent, I_DROP ..., its request the hub's ireq): w1's high byte the
+                                                **   reply's kind (IO_*, | IO_SPENT; IO_STEP), b its result (IR_*); its
+                                                **   words the UI bank's things_text: main.c's s_deed_told) */
                                                 /* (TE_GIFT's: b the receiver plus 1,
                                                 **   GF_* times 16; the thing's kind w1's high byte) */
                                                 /* (The missiles', slice 4.7's: no shot, b why, SH_*; a

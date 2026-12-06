@@ -141,6 +141,10 @@ I_HOLD          < I_DEN; < I_ITEM
 I_EAT           < I_DEN; < I_ITEM; b pints              # (The food or the water named, 0 the world's choice; pints drunk, | FD_VESSEL
 I_DRINK         < I_DEN; < I_ITEM; b pints              #   from what it carries: one18's)
 I_TEND          < I_DEN; b patient; w1 tn               # (The patient, 0 the character, else an actor plus 1; TG_*: one18b's)
+I_TAKEOUT       a op                                    # (The character's things deeds no mind posts yet: a its request's
+I_WASH          a op                                    #   kind as asked (IO_*, | IO_STEPS), its names the hub's ireq:
+I_RIP           a op                                    #   one20c's; its I_DROP ... I_PLACE, I_LIGHT the same, a's)
+I_SWAP          a op
 
 # ---- The events (E_*: the world's, what's happened; to the UI's ring (the hub's eq) and the denizens' (dq: E_DEN,
 # E_FIGHT, the limbs' E_BEAT); who 0 the character's).  A kind of many meanings has a form for each, chosen by a field's

@@ -46,11 +46,8 @@ void __fastcall__ s_handle (unsigned char op, const char* x, const char* y, unsi
     HUB->ireq.x = cmd.other.x;                  /* (A place's square and its words' number: IO_PLACE's, sway.c's */
     HUB->ireq.y = cmd.other.y;                  /*   place_said, P5's) */
     HUB->ireq.qty = cmd.other.n;
-    if (things (op | IO_STEPS | IO_GO, x) == IR_GONE) {
-        return;                                 /* (Out of reach: walked over to it first, then again; stowed: where,
-                                                **   asked) */
-    }
-    handle_told (HUB->ireq.result);
+    deed (op | IO_STEPS | IO_GO, x);            /* (Its answer handle_told's, s_deed_told's; out of reach, walked over to
+                                                **   it first, then again; several, which asked: one20c's) */
 }
 
 /* A thing put in another, or let fall in it ("drop the dagger into the well", "down the shaft", 2026-11-06; "throw
@@ -102,7 +99,7 @@ static void do_drop (void)
     if (!cmd.obj.word[0]) {
         unknown (U_WHAT);
     } else {
-        drop_told (things (IO_DROP | IO_STEPS | IO_GO, cmd.obj.word));
+        deed (IO_DROP | IO_STEPS | IO_GO, cmd.obj.word);   /* (Its answer drop_told's, s_deed_told's) */
     }
 }
 
@@ -502,7 +499,8 @@ unsigned char __fastcall__ o_things_work (unsigned char h)
                                                 **   part thing_verbs's) */
             d |= IO_SHARP;                      /* (A blade's words: a light has no edge, the things') */
         }
-        worked (othings (IO_FILL | IO_STEPS | IO_GO, cmd.obj.word, cmd.other.word, d));
+        odeed (IO_FILL | IO_STEPS | IO_GO, cmd.obj.word, cmd.other.word, d);   /* (Its answer worked's, told_as's:
+                                                **   things_work's 0x80: one20c's) */
         break;
     case H_LOOK_IN:                             /* (Looked into a thing, onto it: "look in the sack", "look on the */
                                                 /*   table", "look into the well", the user's, 2026-10-21; the */

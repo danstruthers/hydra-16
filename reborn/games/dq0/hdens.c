@@ -222,8 +222,8 @@ static void throw_way (void)
     HUB->ireq.x = HUB->pc_x + head_x[cmd.dir] * n;
     HUB->ireq.y = HUB->pc_y + head_y[cmd.dir] * n;
     HUB->ireq.to = cmd.manner;
-    things (IO_THROW | IO_STEPS, cmd.obj.word);
-    way_thrown ();
+    cmd.other.x = 0;                            /* (A way, no mark: its answer way_thrown's, told_as's by it) */
+    deed (IO_THROW | IO_STEPS, cmd.obj.word);   /* (Its answer way_thrown's, told_as's: one20c's) */
 }
 
 /* A throw a way told (the things' reply in the hub's ireq: throw_way's, or as the reach's steps before it are done,
