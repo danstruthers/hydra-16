@@ -474,6 +474,13 @@ static unsigned char gather_on (void)
     return 2;
 }
 
+/* A gathering's next, as the character's free (act_next's: dq0w.c's next_[], its stub; the main RAM's room, one20d's) */
+unsigned __fastcall__ s_gath_op (unsigned char op, unsigned char a);
+unsigned char s_gath_on (void)
+{
+    return s_gath_op (GO_ON, 0);
+}
+
 /* Part gather's calls: GO_GATHER a gathering begun (a the family); GO_ON its next */
 unsigned __fastcall__ s_gath_op (unsigned char op, unsigned char a)
 {

@@ -2257,6 +2257,45 @@ void __fastcall__ wset (unsigned char what, unsigned char x, unsigned char y)
 ** (reach_go: walk_a's walk); several that differ, which asked (caps.c's which_ask); either, IR_GONE.  The words and
 ** the time the verb's own.  (The request by its fixed address, its flag a static: the main RAM's room, 2026-11-07) */
 #define q   (&HUB->ireq)
+/* The things' requests that change the world, each a deed of the character's (the one-path plan's step 11: one20c's,
+** one20d's), the intent's kind by the request's (IO_*), every actor's where a mind posts it (I_DROP, I_HOLD ...: the
+** minds' own); 0 a read, or the game's own (the kit, the save, the theme, the reach's protocol), a request still */
+const unsigned char deed_of[IO_TREAT + 1] = {
+    0, I_FETCH, I_DROP, 0, 0, 0, 0, 0, I_SEARCH, 0, I_HIDE, 0, 0,          /* (IO_KIT ... IO_COMBINE) */
+    I_HOLD, I_STOW, I_PUT, I_TAKEOUT, I_DON, I_DOFF, I_LIGHT, I_LIGHT,      /* (IO_HOLD ... IO_DOUSE) */
+    0, 0, 0, 0, I_PUZZLE, I_THROW, I_LIGHT, I_SHUT, I_LOOKIN, 0, I_SEEK,    /* (IO_BAR ... IO_SEEK) */
+    0, I_SWAP, 0, I_USE, 0, 0, I_RIP, I_WASH, I_DRAG, I_EMPTY, I_PLACE,     /* (IO_HANDS ... IO_PLACE) */
+    I_BUILD, 0                                                              /* (IO_BUILD, IO_TREAT) */
+};
+typedef char deed_of_fit[IO_SEEK == 31 && IO_HANDS == 32 && IO_TREAT == 44 && IO_FILL == 27 && IO_PUZZLE == 25 ? 1 : -1];
+
+/* The request in the hub's ireq asked (d 0), or posted as the deed d, its intent's kind (deed_of's): its reply waited
+** for.  A deed is sent on the intents' ring (who WHO_DEED), its names the request's (a its kind as asked); the world
+** keeps it to serve where the request was, at its pass's end (at the turns pace, while it waits on the UI, at once:
+** s_ui_behind's), and answers it as the request (the reply's state, this task rung).  Waited for asleep, as the reply
+** was, woken by the world's events and its answer, not by the ticks (a nap a tick's robbed the serve of a fifth of the
+** CPU, D17's); at the real paces the news marked seen meanwhile (the world's ui_first gate waits on ui_eq: taken at
+** once, as the request was served; that news told after the answer, as ever) */
+static struct msg dm = { 0, WHO_DEED };        /* (Its intent: the character's, its who WHO_DEED's mark) */
+void __fastcall__ ask_deed (unsigned char d)
+{
+    if (!d) {
+        hub_call (q, T_WORLD);                  /* (Asleep till the world rings with the reply) */
+        return;
+    }
+    dm.kind = d;
+    dm.a = q->kind;
+    q->from = T_UI;
+    while (!hub_send (&dm)) {
+        hub_nap (1);
+    }
+    while (q->state != REQ_DONE) {
+        if (HUB->tpr) {
+            HUB->ui_eq = (unsigned char) HUB->eq_head;   /* (The real paces: the world's ui_first gate open for it) */
+        }
+        hub_nap (255);
+    }
+}
 unsigned char __fastcall__ things (unsigned char op, const char* name)
 {
     static unsigned char go;                    /* (Nothing it calls asks the things again before it's read) */
@@ -2282,7 +2321,8 @@ unsigned char __fastcall__ things (unsigned char op, const char* name)
         des_req (name);                         /* (A thing named by its letter, or chosen by the first words: that one,
                                                 **   "#" and its id, letters.c's; after them, sway.c's bind) */
     }
-    hub_call (q, T_WORLD);                      /* (Asleep till the world rings with the reply) */
+    op = q->kind & 0x3F;
+    ask_deed (op <= IO_TREAT ? deed_of[op] : 0);
     q->state = REQ_FREE;
     if (q->kind & IO_SPENT) {
         busy = 1;                               /* (A deed's time the world's, spent as it answered: busy, its E_READY to
@@ -2390,7 +2430,7 @@ void __fastcall__ s_dig_used (unsigned bk)
         }
         return;
     }
-    HUB->ireq.to = HUB->dig_wear[n];
+    HUB->ireq.to = 0;                           /* (Its name alone: its wear the world's, at the spell, one20d's) */
     things (IO_WEAR, HUB->dig_tool[n]);
     if (strcmp (dug_with, HUB->ireq.name)) {
         strcpy (dug_with, HUB->ireq.name);
@@ -2941,7 +2981,7 @@ void __fastcall__ s_kept_end (unsigned w)
     hub_mem (UI_BANK, &cmd, &UIREC->kept, sizeof cmd);
     hub_map (0);
     HUB->ireq.kind = IO_ASKED;
-    hub_call (&HUB->ireq, T_WORLD);
+    ask_deed (deed_of[(unsigned char) w & 0x3F]);  /* (The deed it ends, its kind's: one20d's) */
     HUB->ireq.state = REQ_FREE;
     r = HUB->ireq.result;
     if (HUB->ireq.kind == IO_ASKED) {

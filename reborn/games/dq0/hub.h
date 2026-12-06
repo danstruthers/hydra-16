@@ -502,8 +502,23 @@ enum {
     I_TEND,                                     /* (A wound bound, every tender's (one18b's: waid.c's, part aid): b
                                                 **   the patient (0 the character, else an actor plus 1: itself too),
                                                 **   w1 TG_*) */
+    I_TAKEOUT, I_WASH, I_RIP, I_SWAP,           /* (The character's things deeds no mind posts yet (one20c's): a thing
+                                                **   taken from another, a cloth washed, torn up, its hands' things
+                                                **   changed over; a its request's kind, the hub's ireq its names, as its
+                                                **   I_DROP ... I_PLACE and its lights' I_LIGHT (a | IO_STEPS): who
+                                                **   WHO_DEED, the world's main loop's, served as the request was) */
+    I_HIDE, I_SHUT, I_USE, I_SEARCH, I_SEEK,
+    I_BUILD, I_PUZZLE, I_LOOKIN,                /* (The same (one20d's): a thing hidden or a rope tied, a thing that closes
+                                                **   worked (its timed work's end too), a thing used up, a search's
+                                                **   finds, a search's thing sought, a door hung or a way walled up, the
+                                                **   theme's puzzle's command, a thing looked into: main.c's deed_of) */
     NINTENTS
 };
+#define WHO_DEED        0xFF                    /* (An intent of the UI's who: a things deed of the character's (I_DROP ...,
+                                                **   one20c's, one20d's), its request the hub's ireq as things () wrote it,
+                                                **   the world's main loop keeps it to serve at its pass's end and answers
+                                                **   it as the request was (the reply's state, the UI rung).  Every other
+                                                **   intent of the UI's who 0) */
 #define AIM_HARD        0x10                    /* (I_ATTACK's b: a throw, thrown hard: twice as far, 10 less) */
 #define AIM_GRAPPLE     0x08                    /* (I_ATTACK's b: a grapple, | its move, rs.h's GM_*: the referee's
                                                 **   RS_GRAPPLE; GM_LETGO the hold let go, GM_BREAK a held denizen's

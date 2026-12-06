@@ -125,8 +125,12 @@ unsigned char take_up (void);                   /* (Part game_rules) Its thing t
                                                 **   tell), 1 taken (the UI's to go on), 2 walking on to it */
 unsigned char take_rest (void);                 /* (Part game_rules: things.c) A count to take up, walked over to first, taken
                                                 **   as it gets there (IR_NONE: none) */
-unsigned char __fastcall__ fumbled (unsigned char k);  /* (dq0w.c's part engage_test) A grope while engaged, a thing of kind
-                                                **   k handled: 1 if it failed (its words in the hub's text) */
+unsigned char __fastcall__ near_sq (unsigned x, unsigned y);   /* (dq0w.c's) Anyone beside square x, y */
+unsigned char __fastcall__ fumble_try (unsigned char k);   /* (dq0w.c's part engage_test) */
+#define near_one()      (hub_map (0), near_sq (HUB->pc_x, HUB->pc_y))   /* (Anyone beside the character: zone_step's parts
+                                                **   spared; the callers' own, their parts', not the main RAM's: one20d's) */
+#define fumbled(k)      (near_one () && fumble_try (k))   /* (A grope while engaged, a thing of kind k handled: 1 if it
+                                                **   failed, its words in the hub's text: part engage_test's) */
 extern unsigned char noinit;                    /* (dq0 -I: no grope's test while engaged: the tests') */
 unsigned char __fastcall__ in_reach (unsigned n);
 unsigned char __fastcall__ carry (unsigned n, unsigned char hand_first);
@@ -285,7 +289,6 @@ unsigned char __fastcall__ water_at (unsigned char well);  /* (Part water_depth'
 void burns_now (void);                          /* (Part burning: dq0w.c) The lights burnt down by the minutes gone */
 extern unsigned long burn_due;                  /*   (when the next minute's due: the main loop's) */
 void chart_now (void);                          /* (Part item_store) */
-unsigned char near_one (void);                  /* (dq0w.c's: anyone beside the character: zone_step's parts spared) */
 extern unsigned char chart_late;                /* (things.c's: the map making's state to make again: the main loop's) */
 extern unsigned char burn_ask;                  /*   (or at once: a light's change; | TS_ASK, the time's */
 #define TS_ASK          2                       /*   alone: a wait begun or ended, a black-out ..., part time_believed's; */

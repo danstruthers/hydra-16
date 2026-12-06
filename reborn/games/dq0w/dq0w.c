@@ -104,6 +104,12 @@ unsigned char toward_middle (void);            /* Part dungeon_begin */
 void __fastcall__ across (unsigned char h, unsigned char r);   /* Part across */
 void __fastcall__ intent_more (struct msg* m);  /* Part intent_more */
 void __fastcall__ intent_few (struct msg* m);   /* Part intent_few */
+void tired_ask (void);                          /* (Part intent_few's: below) */
+unsigned char ireq_due (void);                  /* (jobs.s's: the hub's ireq posted, 1; a things deed of the character's at
+                                                **   the UI's ring's tail (its who WHO_DEED) taken and its request posted
+                                                **   first, where the request was served: the main loop's pass's end, a
+                                                **   turn's wait, the lockstep's: one20d's) */
+typedef char ireq_due_fit[REQ_POSTED == 1 && sizeof (struct msg) == 16 && IQ_SIZE == 16 ? 1 : -1];   /* (Its assembly's) */
 void __fastcall__ den_kit (const struct msg* m);    /* Part outfit's: 0, the outfits' file opened and read in (outfit.c) */
 unsigned char tripped (void);                   /* Part dark_way */
 unsigned char __fastcall__ dark_end (unsigned char how);    /* Part dark_end */
@@ -857,7 +863,8 @@ static void things (void)
             see (0);                            /* (The puzzle's the world's rules: wgame.c) */
         }
     }
-    hub_reply (&HUB->ireq);
+    hub_reply (&HUB->ireq);                     /* (A things deed of the character's too, its intent's: answered as the
+                                                **   request was, one20d's) */
     if (ans_op) {
         ans_go ();                              /* (A deed's: its time spent, the reply gone first: part intent_few's) */
     }
@@ -3751,9 +3758,11 @@ signed char __fastcall__ s_dig_spell (unsigned char who)
         strncpy (HUB->dig_tool[evb], r->text, sizeof HUB->dig_tool[0] - 1);
         HUB->dig_wear[evb] = RS_TEST_WEAR (*r);
         evb |= rk << 4 | n;
-    } else if (who != DIG_RECORD && made != 0xFF) {
+    }
+    if (who != DIG_RECORD && made != 0xFF) {
         strncpy (dig.key, r->text, sizeof dig.key - 1);   /* (Its tool: asked, the one to get out first, wdig.c's) */
-        dig.wear = ask ? 0 : RS_TEST_WEAR (*r); /* (Its own thing to wear: its caller's, things.c's wear) */
+        dig.wear = ask ? 0 : RS_TEST_WEAR (*r); /* (Its own thing to wear: its caller's, things.c's wear; the
+                                                **   character's too, s_dig_on's, one20d's) */
     }
     r->state = REQ_FREE;
     if (made == 0xFF) {
@@ -4201,6 +4210,7 @@ static void __fastcall__ cut_corner (unsigned x, unsigned y)
 
 void s_dig_on (void)
 {
+    char name[sizeof HUB->ireq.name];
     signed char g;
     unsigned char l;
     int z;
@@ -4215,6 +4225,16 @@ void s_dig_on (void)
         evb = (dig.done < DIG_TOP ? dig.mat : MAT_STONE) + 1;
         event (E_DIG, 0, D_NO_TOOL << 8 | evb);   /* (What it's into) */
         return;
+    }
+    if (dig.wear) {                             /* (Its tool worn by the spell, the world's, as an actor's is (wdig.c's),
+                                                **   not the UI's request after it (IO_WEAR's): one20d's, the one-path
+                                                **   plan's step 11.  The UI's request's name kept round it: things.c's
+                                                **   wear names the character's tool there) */
+        hub_map (0);
+        memcpy (name, HUB->ireq.name, sizeof name);
+        wear (dig.key, dig.wear);
+        hub_map (0);
+        memcpy (HUB->ireq.name, name, sizeof name);
     }
     l = pc_dig (2);      /* (A hidden door come to, two spells with nothing to show: part pc_dig's) */
     hub_map (0);
@@ -7072,6 +7092,19 @@ static void __fastcall__ intent (struct msg* m)
 
 /* ==== Part intent_few: a turn, a wait, the quit (intent's; its own part, the main RAM's room: slice 4.2's) */
 #pragma code-name (push, "SW_intent_few_CODE")
+
+/* Tired a level more by strenuous work (pc_tired): asked, soft, as it goes on (the main loop's: here, the main RAM's
+** room, one20d's) */
+void s_tired_ask (void)
+{
+    struct msg m;
+
+    m.kind = I_ASK;
+    m.who = 0;
+    I_ASK_WHY (m) = pc_tired;
+    pc_tired = 0;
+    task_word (&m);
+}
 #pragma rodata-name (push, "SW_intent_few_RODATA")
 
 /* A timed long task begun, t tenths long (a wait, a sleep; the timed work, a spell's casting to come, as they're
@@ -7666,8 +7699,8 @@ static void turn (void)
                                                 **   stuck one, thirty seconds with none) */
             t0 = hy_ticks ();
         }
-        if (hub_posted (&HUB->ireq)) {
-            things ();                          /* (The UI's things meanwhile: what's carried ...) */
+        if (ireq_due ()) {
+            things ();                          /* (The UI's things meanwhile: what's carried ...; a deed too, jobs.s's) */
         }
     }
     late = BEHIND;
@@ -7769,7 +7802,9 @@ unsigned char s_ui_behind (void)
         ui_t = hy_ticks () | 1;
     }
     if ((unsigned) (hy_ticks () + 1 - ui_t) < TURN_WAIT) {
-        if (hub_posted (&HUB->ireq)) {
+        if (ireq_due ()) {                      /* (A things deed of the character's at the ring's tail too (WHO_DEED's):
+                                                **   kept and served here, as the request was while the UI was behind; the
+                                                **   UI marks no news seen at the turns pace as it waits, one20d's) */
             things ();                          /* (The UI's things meanwhile, as turn's: what it does about an event
                                                 **   may ask them, a dig's tools (E_DIG's D_NO_TOOL, its to_hand), and
                                                 **   each waited on the other thirty seconds, the main loop's things
@@ -7977,12 +8012,6 @@ unsigned char __fastcall__ near_sq (unsigned x, unsigned y)
     return 0;
 }
 
-unsigned char near_one (void)
-{
-    hub_map (0);
-    return near_sq (HUB->pc_x, HUB->pc_y);
-}
-
 /* Square x, y stepped onto with nothing for zone_step to do (part engage's and back, a walk's every square): no one beside it,
 ** on no close-in nor in the dark, neither rubble nor water there (the hub's header in the window after) */
 unsigned char __fastcall__ quiet_sq (unsigned x, unsigned y)
@@ -7997,12 +8026,7 @@ unsigned char __fastcall__ quiet_sq (unsigned x, unsigned y)
     return k;
 }
 
-/* A grope (part engage_test's fumble_try): none with no one beside it */
-unsigned char __fastcall__ fumble_try (unsigned char k);
-unsigned char __fastcall__ fumbled (unsigned char k)
-{
-    return near_one () && fumble_try (k);
-}
+/* (A grope, part engage_test's fumble_try: none with no one beside it, things.h's fumbled) */
 
 /* A command in hand at the real paces (the hub's ui_cmd, the UI's: Enter to its answer's news): 1, the denizens'
 ** intents wait (they'd copy parts in, and draw outfits, a quarter second and more of the world's time in the
@@ -8104,10 +8128,7 @@ unsigned char den_held (void)
 ** on; a search's end, a room's next stop; a timed work's end (a step of the reach's); a journey's next leg, or its end,
 ** part way_out's.  What its handler says (2 busy still, 1 looked at, 0 free; batter_on's, fight_on's after it); 0 none
 ** queued */
-static unsigned char gath_on (void)
-{
-    return gath_op (GO_ON, 0);
-}
+unsigned char gath_on (void);                   /* (Part gather's: wshoot.c's) */
 
 unsigned char (* const next_[]) (void) = { take_up, gath_on, close_on, searched, work_done, travel_on };
 
@@ -8516,6 +8537,16 @@ int main (int argc, char* argv[])
                                                 **   sound, after the look's first words, its parts' copies and the senses'
                                                 **   look all in the reading's longest pause: dq0lookfar's look across,
                                                 **   93%, one14's) */
+            if (m.who) {
+                HUB->ireq.state = REQ_POSTED;   /* (A things deed of the character's (WHO_DEED: one20c's, one20d's: the one-path
+                                                **   plan's step 11): its request the hub's ireq as the UI wrote it, its
+                                                **   kind the intent's, kept to be served at the pass's end, where the
+                                                **   request was (things ()'s: the late work done first; its answer
+                                                **   the request's reply, hub_reply's: the UI rung); no E_READY
+                                                **   for it till its time's spent (ans_go's), nor a part copied in as
+                                                **   it's taken (D17's), as the request had none) */
+                continue;
+            }
             tin = 1;                            /* (The line whose intent it is: a task it begins not held for it,
                                                 **   pc_held's; a task begun in the pass its line came in, 2026-11-06) */
             lsq = HUB->cq.seq;
@@ -8623,13 +8654,11 @@ int main (int argc, char* argv[])
         }
         if (pc_tired) {                         /* (Tired a level more by strenuous work: asked, soft, as it goes on,
                                                 **   "You're tiring.  Keep digging?", part long_task's; a battering's bare
-                                                **   part stopped short of hurting it, its question) */
-            m.kind = I_ASK;
-            I_ASK_WHY (m) = pc_tired;
-            pc_tired = 0;
-            task_word (&m);
+                                                **   part stopped short of hurting it, its question: part intent_few's) */
+            tired_ask ();
         }
-        if (hub_posted (&HUB->ireq)) {
+        if (ireq_due ()) {                      /* (A deed of the character's come to the ring meanwhile taken now, as the
+                                                **   request was served: jobs.s's) */
             things ();                          /* (The UI's: the things; after the clock's moved on for an intent,
                                                 **   so the denizens see it moved, as before the things were here) */
         }
