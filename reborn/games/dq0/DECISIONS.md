@@ -2644,3 +2644,11 @@ After OPEN.md was triaged against WORLD-MODEL.md (docs2), the user answered its 
   stands, and the body's state the character's alone today (the water's, hiding, knocked out, the fight's, afflictions,
   hunger's copy, its light) becomes every body's as its own step after it (step 12), a family a stage, each a save
   change, play allowed to change by P2. Not built yet.
+
+## Air and the fight's choices: the user's answers (2026-12-07)
+
+- **A body short of air** (one21's question, built/2026-12-07-one21.md): "A body under water makes for the surface once
+  half its breath is held, folk and beasts alike (a swimming kind's nature apart); a body in bad air leaves it by its
+  nature, and is exposed while it's there." Not built yet.
+- **A mind's stance and aim** (one21's question): "A creature's stance and aim are its nature's; folk choose as the
+  character may, by their skill." Not built yet.
