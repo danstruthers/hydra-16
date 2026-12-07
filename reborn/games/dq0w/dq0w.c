@@ -4253,7 +4253,7 @@ void s_dig_on (void)
     }
     if (dig.done < dig.need) {
         dig_kept (0);                           /* (The feet dug kept: stopped, it goes on from here) */
-        event (E_DIG, 0, E_DIG_W1 (g == G_WELL || g == G_PASS ? D_GOOD : g == G_FAIL ? D_POOR : g == DS_ROOF ? D_ROOF : D_SLIP,
+        event (E_DIG, 0, E_DIG_W1 (DIG_HOW (g),
             dig.need - dig.done > 510 ? 255 : (dig.need - dig.done + 1) / 2));
         if (l & 1) {
             event (E_DIG, 0, E_DIG_W1 (D_PORTAL, 0xFE));   /* (Asked after it, soft) */

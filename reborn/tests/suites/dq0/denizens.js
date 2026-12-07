@@ -8,6 +8,7 @@ const { card, typed } = require('../../lib/common.js');
 const {
   T_ROCK, T_FLOOR, T_WALL, T_CORR, T_WINDOW, CHUNK_BYTES, CHUNK_KEPT, WORLD_BANK_N, CSLOT_AT, liveChunks, stratumRec,
   dq0Story, dq0Prose, inTurn, dq0Answers, dq0Turns, dq0Ev, dq0Rep, dq0Evs, dq0Need, dq0Never, dq0Carried, dq0Named, DQ0_I,
+  dq0Act, dq0Told, dq0Den, dq0DoorAct, dq0DenWord,
   dq0Typed, dq0Portal, dq0Rec, dq0Scene, dq0SceneNow, dq0PcShock, dq0Aware, dq0PortalAt, dq0OnWords, dq0Timer, dq0Alone, dq0Paces, dq0Own, dq0WhenFree,
   dq0Asks, dq0HeldPaces, dq0PlayLetters, dq0FightPause,
   dq0Ad, dq0Root, dq0Holder, dq0Intent, dq0Game
@@ -361,12 +362,12 @@ module.exports = {
       },
       expect: ['% echo $status'],
       check(m, out) {
-        const T = dq0Turns(m), f = [], s = dq0Prose(out), DE_DIG = 24, DE_DUG = 25;
+        const T = dq0Turns(m), f = [], s = dq0Prose(out), { K } = m.dq0.layout(), DIG = dq0Den(K, 'DIG.BEGUN'), DUG = dq0Den(K, 'DIG.THROUGH');
         if (!m.tun) return ['the scene not set: no dwarf miner near, or no portcullis ahead with a floor beyond it'];
-        const dens = T.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === m.tun.k + 1);
-        const digs = dens.filter(e => e.a === DE_DIG), dug = dens.filter(e => e.a === DE_DUG);
-        if (!digs.length) f.push('no spell of digging begun (E_DEN DE_DIG)');
-        if (!dug.length) f.push('never through (E_DEN DE_DUG)');
+        const dens = T.flatMap(t => t.dens).filter(e => dq0Act(K, e) >= 0 && e.who === m.tun.k + 1);
+        const digs = dens.filter(e => dq0Act(K, e) === DIG), dug = dens.filter(e => dq0Act(K, e) === DUG);
+        if (!digs.length) f.push('no spell of digging begun (E_DIG:den D_BEGUN)');
+        if (!dug.length) f.push('never through (E_DIG:den D_THROUGH)');
         for (const e of dug) {
           const t = m.tun.tile(e.w1, e.w2);
           if (t !== 4) f.push('a square dug through not a passage now: ' + [e.w1, e.w2] + ', tile ' + t);
@@ -437,13 +438,13 @@ module.exports = {
       },
       expect: ['% echo $status'],
       check(m, out) {
-        const T = dq0Turns(m), f = [], s = dq0Prose(out), DE_DIG = 24, DE_DUG = 25, DE_DIGS = 26;
+        const T = dq0Turns(m), f = [], s = dq0Prose(out), { K } = m.dq0.layout(), DUG = dq0Den(K, 'DIG.THROUGH');
         if (!m.mine || !m.mine.miners.length) return ['no dwarf miner an actor at the end: ' + JSON.stringify(m.mine)];
         const ks = new Set(m.mine.miners.map(q => q.k + 1));
-        const dens = T.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && ks.has(e.who));
-        const digs = dens.filter(e => e.a === DE_DIG || e.a === DE_DIGS), dug = dens.filter(e => e.a === DE_DUG);
-        if (!digs.length) f.push('no miner dug at its work (E_DEN DE_DIG)');
-        if (!dug.length) f.push('no square of the mine dug through (E_DEN DE_DUG)');
+        const dens = T.flatMap(t => t.dens).filter(e => dq0Act(K, e) >= 0 && ks.has(e.who));
+        const digs = dens.filter(e => e.kind === 'E_DIG' && ['D_BEGUN', 'D_GOOD', 'D_POOR', 'D_SLIP'].includes(e.out)), dug = dens.filter(e => dq0Act(K, e) === DUG);   // (Begun, or a spell after)
+        if (!digs.length) f.push('no miner dug at its work (E_DIG:den D_BEGUN, a spell)');
+        if (!dug.length) f.push('no square of the mine dug through (E_DIG:den D_THROUGH)');
         const q = m.mine.miners[0], v = dq0Vein(m.mine.seed, q.hx, q.hy);
         if (!v) f.push('no vein near the miners: ' + JSON.stringify(q));
         for (const e of dug) {
@@ -643,21 +644,22 @@ module.exports = {
       },
       expect: ['% echo $status'],
       check(m, out) {
-        const T = dq0Turns(m), f = [], s = dq0Prose(out), DE_DIG = 24, DE_DUG = 25;
+        const T = dq0Turns(m), f = [], s = dq0Prose(out), { K } = m.dq0.layout();
         if (!m.tun) return ['the scene not set: no dwarf miner near, or no portcullis ahead with a floor beyond it'];
-        const dens = T.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === m.tun.k + 1), { K } = m.dq0.layout();
-        if (!dens.some(e => e.a === K.DE_HEAVES)) f.push('the dwarf never heaved at the portcullis (E_DEN DE_HEAVES)');
-        if (!dens.some(e => e.a === K.DE_RAISES || e.a === K.DE_BENDS)) f.push('the portcullis neither raised nor its bars strained at (DE_RAISES, DE_BENDS)');
+        const dens = T.flatMap(t => t.dens).filter(e => dq0Act(K, e) >= 0 && e.who === m.tun.k + 1);
+        const HEAVES = dq0Den(K, 'TASK.HEAVE'), RAISES = dq0Den(K, 'PORTAL.RAISED'), BENDS = dq0Den(K, 'TASK.BEND');
+        if (!dens.some(e => dq0Act(K, e) === HEAVES)) f.push('the dwarf never heaved at the portcullis (E_TASK:den LT_HEAVE)');
+        if (!dens.some(e => dq0Act(K, e) === RAISES || dq0Act(K, e) === BENDS)) f.push('the portcullis neither raised nor its bars strained at (E_PORTAL:den PO_RAISED, E_TASK:den LT_BEND)');
         if (!/The dwarf miner sets to heaving at the portcullis\.|iron scraping/.test(s)) f.push('its heaving neither seen nor heard');
-        for (const [de, snd, what] of [[K.DE_RAISES, WSND.chains, 'the portcullis it raised not heard as one raised (the world sound *chains)'],
-          [K.DE_BENDS, WSND.dig, 'its strain at the bars not heard as a work noise (the world sound *dig)']]) {   // (As the character's own: 2026-11-17)
-          if (dens.some(e => e.a === de) && !m.played.some(p => p.who === m.tun.k + 1 && p.snd === snd)) f.push(what + ': ' + JSON.stringify(m.played.filter(p => p.who)));
+        for (const [de, snd, what] of [[RAISES, WSND.chains, 'the portcullis it raised not heard as one raised (the world sound *chains)'],
+          [BENDS, WSND.dig, 'its strain at the bars not heard as a work noise (the world sound *dig)']]) {   // (As the character's own: 2026-11-17)
+          if (dens.some(e => dq0Act(K, e) === de) && !m.played.some(p => p.who === m.tun.k + 1 && p.snd === snd)) f.push(what + ': ' + JSON.stringify(m.played.filter(p => p.who)));
         }
         this.notes = ['the dwarf heard as: ' + [...new Set(m.played.filter(p => p.who === m.tun.k + 1).map(p => p.snd))].join(' ')];
-        for (const e of dens.filter(e => e.a >= K.DE_OPENS)) if (e.w1 !== m.tun.door[0] || e.w2 !== m.tun.door[1]) f.push('a portal worked not the portcullis: ' + [e.a, e.w1, e.w2]);
+        for (const e of dens.filter(e => dq0DoorAct(K, e))) if (e.w1 !== m.tun.door[0] || e.w2 !== m.tun.door[1]) f.push('a portal worked not the portcullis: ' + [dq0Act(K, e), e.w1, e.w2]);
         const h = m.dq0.bank(0), lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
         if (!m.taskRam[h[12 + 2]][parseInt(/^al ([0-9A-F]+) \._rb$/m.exec(lbl)[1], 16)]) f.push('no way found (dq0d\'s rb: the ways\' bank never had)');
-        if (f.length) f.push(JSON.stringify(dens.filter(e => e.a).map(e => [e.a, e.w1, e.w2, e.t])) + ' ' + s.slice(s.indexOf('> close the door'), s.indexOf('> close the door') + 1500));
+        if (f.length) f.push(JSON.stringify(dens.filter(e => dq0Act(K, e)).map(e => [dq0Act(K, e), e.w1, e.w2, e.t])) + ' ' + s.slice(s.indexOf('> close the door'), s.indexOf('> close the door') + 1500));
         return f;
       },
       sdcard: true
@@ -706,13 +708,13 @@ module.exports = {
       },
       expect: ['% echo $status'],
       check(m, out) {
-        const T = dq0Turns(m), f = [], s = dq0Prose(out), DE_OPENS = 27, DE_SLAMS = 29;
+        const T = dq0Turns(m), f = [], s = dq0Prose(out), { K } = m.dq0.layout(), OPENS = dq0Den(K, 'PORTAL.OPENED'), SLAMS = dq0Den(K, 'PORTAL.SLAMMED');
         if (!m.door) return ['the scene not set: no bandit near, or no door ahead with a floor beyond it: ' + JSON.stringify(m.doorWhy)];
-        const dens = T.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === m.door.k + 1);
-        const opens = dens.filter(e => e.a === DE_OPENS);
-        if (!opens.length) f.push('the bandit never opened the door (E_DEN DE_OPENS)');
-        const slammed = T.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.a === DE_SLAMS && e.w1 === m.door.door[0] && e.w2 === m.door.door[1]);
-        if (!slammed.length) f.push('no bandit slammed the door shut as it fled (E_DEN DE_SLAMS)');
+        const dens = T.flatMap(t => t.dens).filter(e => dq0Act(K, e) >= 0 && e.who === m.door.k + 1);
+        const opens = dens.filter(e => dq0Act(K, e) === OPENS);
+        if (!opens.length) f.push('the bandit never opened the door (E_PORTAL:den PO_OPENED)');
+        const slammed = T.flatMap(t => t.dens).filter(e => dq0Act(K, e) === SLAMS && e.w1 === m.door.door[0] && e.w2 === m.door.door[1]);
+        if (!slammed.length) f.push('no bandit slammed the door shut as it fled (E_PORTAL:den PO_SLAMMED)');
         for (const e of [...opens, ...slammed]) if (e.w1 !== m.door.door[0] || e.w2 !== m.door.door[1]) f.push('a door worked not the one between them: ' + [e.a, e.w1, e.w2]);
         if (opens.length && slammed.length && slammed[0].t < opens[0].t) f.push('slammed before it was opened');
         if (m.door.state(...m.door.door) & 1) f.push('the door open in its chunk at the end');
@@ -736,8 +738,8 @@ module.exports = {
           else if (me[0].w1 !== dx || me[0].w2 !== dy) f.push('"' + line + '"\'s noise not at the door: ' + [me[0].w1, me[0].w2]);
         }
         if (!done) f.push('the character neither opened nor shut the door');
-        for (const [es, r] of [[opens, A.open], [slammed, A.slam]]) for (const e of es) if (e.a !== r.de || e.b !== r.loud) f.push('the bandit\'s ' + r.name + ' not by its row: ' + [e.a, e.b] + ' not ' + [r.de, r.loud]);
-        if (f.length) f.push(JSON.stringify(dens.filter(e => e.a).map(e => [e.a, e.w1, e.w2, e.t])) + ' ' + s.slice(s.indexOf('> close the door'), s.indexOf('> close the door') + 1500));
+        for (const [es, r] of [[opens, A.open], [slammed, A.slam]]) for (const e of es) if (dq0Act(K, e) !== dq0Told(r) || e.b !== r.loud) f.push('the bandit\'s ' + r.name + ' not by its row: ' + [dq0Act(K, e), e.b] + ' not ' + [dq0Told(r), r.loud]);
+        if (f.length) f.push(JSON.stringify(dens.filter(e => dq0Act(K, e)).map(e => [dq0Act(K, e), e.w1, e.w2, e.t])) + ' ' + s.slice(s.indexOf('> close the door'), s.indexOf('> close the door') + 1500));
         return f;
       },
       sdcard: true
@@ -762,10 +764,10 @@ module.exports = {
       check(m, out) {
         const T = dq0Turns(m), f = [], s = dq0Prose(out), { K } = m.dq0.layout();
         if (!m.door || !m.barred) return ['the scene not set: no bandit near, no door ahead with a floor beyond it, or not barred: ' + JSON.stringify(m.doorWhy)];
-        const dens = T.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === m.door.k + 1 && e.w1 === m.door.door[0] && e.w2 === m.door.door[1]);
-        const unbarred = dens.filter(e => e.a === K.DE_UNBARRED);
-        if (!unbarred.length) f.push('the bandit never unbarred and opened the door (E_DEN DE_UNBARRED at the door)');
-        if (dens.some(e => e.a === K.DE_UNBARS || e.a === K.DE_OPENS)) f.push('its unbarring told in two (DE_UNBARS, DE_OPENS), not as the character\'s one');
+        const dens = T.flatMap(t => t.dens).filter(e => dq0Act(K, e) >= 0 && e.who === m.door.k + 1 && e.w1 === m.door.door[0] && e.w2 === m.door.door[1]);
+        const unbarred = dens.filter(e => dq0Act(K, e) === dq0Den(K, 'PORTAL.UNBARRED'));
+        if (!unbarred.length) f.push('the bandit never unbarred and opened the door (E_PORTAL:den PO_UNBARRED at the door)');
+        if (dens.some(e => dq0Act(K, e) === dq0Den(K, 'PORTAL.LIFTED') || dq0Act(K, e) === dq0Den(K, 'PORTAL.OPENED'))) f.push('its unbarring told in two (PO_LIFTED, PO_OPENED), not as the character\'s one');
         if (!/The bandit lifts the bar and opens the door\.|a door opening/.test(s)) f.push('its unbarring neither seen ("The bandit lifts the bar and opens the door.") nor heard');
         if (unbarred.length && !m.played.some(p => p.who === m.door.k + 1 && p.snd === WSND.open)) f.push('the door it unbarred not heard opening (the world\'s *open): ' + JSON.stringify(m.played.filter(p => p.who)));
         if (m.door.state(...m.door.door) & 4) f.push('the door still barred in its chunk');
@@ -822,21 +824,21 @@ module.exports = {
         if (!m.keyed) return ['the key not made the door\'s: no door ahead, or no iron key carried'];
         if (!m.door) return ['the scene not set: no bandit near, or no door ahead with a floor beyond it: ' + JSON.stringify(m.doorWhy)];
         if (!/> lock the door[^>]*You lock the door with its key\./.test(s)) f.push('"lock the door" not "You lock the door with its key."');
-        const dens = T.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === m.door.k + 1);
-        const strains = dens.filter(e => e.a === K.DE_STRAINS), opens = dens.filter(e => e.a === K.DE_OPENS);
-        const picks = dens.filter(e => e.a === K.DE_PICKING), picked = dens.some(e => e.a === K.DE_PICKS);   // (A robber's kind picks it first, 2026-11-02)
-        if (!picks.length) f.push('the bandit never worked at the lock (E_DEN DE_PICKING: a robber\'s kind picks first)');
-        if (!picked && !strains.length) f.push('the bandit, the lock not picked, never strained at the locked door (E_DEN DE_STRAINS)');
+        const dens = T.flatMap(t => t.dens).filter(e => dq0Act(K, e) >= 0 && e.who === m.door.k + 1), D = n => e => dq0Act(K, e) === dq0Den(K, n);
+        const strains = dens.filter(D('TASK.FORCE')), opens = dens.filter(D('PORTAL.OPENED'));
+        const picks = dens.filter(D('TASK.PICK')), picked = dens.some(D('PORTAL.PICKED'));   // (A robber's kind picks it first, 2026-11-02)
+        if (!picks.length) f.push('the bandit never worked at the lock (E_TASK:den LT_PICK: a robber\'s kind picks first)');
+        if (!picked && !strains.length) f.push('the bandit, the lock not picked, never strained at the locked door (E_TASK:den LT_FORCE)');
         if (opens.length && !picked && strains.length && opens[0].t < strains[0].t) f.push('the locked door opened before it was picked or forced');
         if (!/The bandit sets to picking the lock\.|a faint scratching/.test(s)) f.push('its picking neither seen nor heard');
         if (!picked && !/The bandit sets to forcing the door\.|a door creaking/.test(s)) f.push('its forcing neither seen nor heard');
-        if (!picked && !dens.some(e => e.a === K.DE_BURSTS || e.a === K.DE_BATTERS)) f.push('its forcing neither burst the door nor, held, went on to battering');
-        const heard = (de, snd, what) => { if (dens.some(e => e.a === de) && !m.played.some(p => p.who === m.door.k + 1 && p.snd === snd)) f.push(what + ': ' + JSON.stringify(m.played.filter(p => p.who))); };
-        heard(K.DE_STRAINS, WSND.dig, 'its strain at the door not heard as a work noise (the world sound *dig)');
-        heard(K.DE_BATTERS, WSND.blow, 'its blows at the door not heard as a blow (the world sound *blow)');
-        heard(K.DE_BURSTS, WSND.open, 'the door it burst not heard opening (the world sound *open)');
-        heard(K.DE_PICKING, WSND.click, 'its picking at the lock not heard, quiet (the world sound *click: 2026-11-17)');
-        heard(K.DE_PICKS, WSND.click, 'the lock it picked not heard, quiet (the world sound *click)');
+        if (!picked && !dens.some(e => D('PORTAL.FORCED')(e) || D('DE_BATTERS')(e))) f.push('its forcing neither burst the door nor, held, went on to battering');
+        const heard = (de, snd, what) => { if (dens.some(D(de)) && !m.played.some(p => p.who === m.door.k + 1 && p.snd === snd)) f.push(what + ': ' + JSON.stringify(m.played.filter(p => p.who))); };
+        heard('TASK.FORCE', WSND.dig, 'its strain at the door not heard as a work noise (the world sound *dig)');
+        heard('DE_BATTERS', WSND.blow, 'its blows at the door not heard as a blow (the world sound *blow)');
+        heard('PORTAL.FORCED', WSND.open, 'the door it burst not heard opening (the world sound *open)');
+        heard('TASK.PICK', WSND.click, 'its picking at the lock not heard, quiet (the world sound *click: 2026-11-17)');
+        heard('PORTAL.PICKED', WSND.click, 'the lock it picked not heard, quiet (the world sound *click)');
         // (The character's own key turned in the lock: a quiet noise the minds hear, E_NOISE NZ_CLICK of 1, and played, its
         // *click: the user's, 2026-11-17, "A key, a bar and a pick make quiet sounds ... for every actor")
         const lk = T.of('lock the door');
@@ -846,13 +848,13 @@ module.exports = {
         // forcing and their ends by theirs; its forcing the referee's P_FORCE of its own sheet, the character's purpose)
         const A = dq0Acts(), mine = dq0Ev(lk, 'E_NOISE', { a: A.lock.loud, b: A.lock.nz });
         if (mine.length && (mine[0].w1 !== m.door.door[0] || mine[0].w2 !== m.door.door[1])) f.push('the key\'s noise not at the door: ' + [mine[0].w1, mine[0].w2]);
-        for (const r of [A.picking, A.picked, A.forcing, A.burst, A.held]) for (const e of dens.filter(e => e.a === r.de)) if (e.b !== r.loud) f.push('the bandit\'s ' + r.name + ' not by its row: loud ' + e.b + ' not ' + r.loud);
+        for (const r of [A.picking, A.picked, A.forcing, A.burst, A.held]) for (const e of dens.filter(e => dq0Act(K, e) === dq0Told(r))) if (e.b !== r.loud) f.push('the bandit\'s ' + r.name + ' not by its row: loud ' + e.b + ' not ' + r.loud);
         const forced = T.flatMap(t => t.replies).filter(q => q.kind === K.RS_TEST && q.a === A.forcing.p && q.actor === m.door.k + 1);
         if (strains.length && !forced.length) f.push('the bandit strained at the door with no test of its own sheet (RS_TEST P_FORCE, its actor)');
         this.notes = ['the bandit heard as: ' + [...new Set(m.played.filter(p => p.who === m.door.k + 1).map(p => p.snd))].join(' ')];
         if (process.env.DQ0SHOW) f.push(s.slice(s.indexOf('> lock the door'), s.indexOf('> lock the door') + 2500));
-        for (const e of dens.filter(e => e.a >= K.DE_OPENS)) if (e.w1 !== m.door.door[0] || e.w2 !== m.door.door[1]) f.push('a door worked not the one between them: ' + [e.a, e.w1, e.w2]);
-        if (f.length) f.push(JSON.stringify(dens.filter(e => e.a).map(e => [e.a, e.w1, e.w2, e.t])) + ' ' + s.slice(s.indexOf('> lock the door'), s.indexOf('> lock the door') + 1800));
+        for (const e of dens.filter(e => dq0DoorAct(K, e))) if (e.w1 !== m.door.door[0] || e.w2 !== m.door.door[1]) f.push('a door worked not the one between them: ' + [dq0Act(K, e), e.w1, e.w2]);
+        if (f.length) f.push(JSON.stringify(dens.filter(e => dq0Act(K, e)).map(e => [dq0Act(K, e), e.w1, e.w2, e.t])) + ' ' + s.slice(s.indexOf('> lock the door'), s.indexOf('> lock the door') + 1800));
         return f;
       },
       sdcard: true
@@ -1740,8 +1742,8 @@ module.exports = {
         const mine = all.filter(q => q.actor === 0), theirs = all.filter(q => q.actor > 0);
         if (!dq0Ev(T.and(u), 'E_NOISE', { a: A.lidpick.loud, b: A.lidpick.nz }).length) f.push('the character\'s picking made no noise by its row (E_NOISE ' + A.lidpick.loud + ', ' + A.lidpick.nz + '): ' + dq0Evs(u));
         if (!mine.length) f.push('the character\'s picking not tested (RS_TEST P_PICKLOCK, actor 0)');
-        const picks = T.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.a === A.lidpick.de);
-        if (!picks.length) f.push('the robber never picked the case\'s lock (E_DEN DE_PICKING)');
+        const picks = T.flatMap(t => t.dens).filter(e => dq0Act(K, e) === dq0Told(A.lidpick));
+        if (!picks.length) f.push('the robber never picked the case\'s lock (E_TASK:den LT_PICK)');
         for (const e of picks) if (e.b !== A.lidpick.loud) f.push('the robber\'s picking not by its row: loud ' + e.b + ' not ' + A.lidpick.loud);
         if (!theirs.length) f.push('the robber\'s picking not tested by its own sheet (RS_TEST P_PICKLOCK, its actor)');
         if (mine.length && theirs.length && mine[0].steps !== theirs[0].steps) f.push('the same case picked at different steps: the character\'s ' + mine[0].steps + ', the robber\'s ' + theirs[0].steps);
@@ -1795,8 +1797,8 @@ module.exports = {
         if (m.locked !== 1) return ['the case not locked as it was taken up'];
         if (!m.robPicks) return ['the robber not given its lockpicks as the first wait was typed'];
         const w2 = T.of('wait 2 minutes'), robbed = T.filter(t => t.k >= 0 && t.k < w2.k && t.game === w2.game);
-        const begun = robbed.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.a === A.lidpick.de);
-        if (!begun.length) f.push('the robber never set to picking the case\'s lock (E_DEN DE_PICKING)');
+        const begun = robbed.flatMap(t => t.dens).filter(e => dq0Act(K, e) === dq0Told(A.lidpick));
+        if (!begun.length) f.push('the robber never set to picking the case\'s lock (E_TASK:den LT_PICK)');
         const tests = t => t.replies.filter(q => q.kind === K.RS_TEST && q.a === A.lidpick.p && q.actor > 0);
         if (robbed.flatMap(tests).length !== 1) f.push('the robber\'s picking tested other than once as it began (its tools): ' + JSON.stringify(robbed.flatMap(tests)));
         if (!tests(w2).length) f.push('the robber\'s picking not tested at its end, a minute on');
@@ -1928,7 +1930,7 @@ module.exports = {
         for (const g of [1, 2]) {
           const G = T.filter(t => t.game === g - 1), who = g === 1 ? m.psPicker[1] + 1 : 0, sk = m.psStriker[g] + 1, nm = g === 1 ? 'the robber' : 'the character';
           const tests = G.flatMap(t => t.replies.filter(q => q.kind === K.RS_TEST && q.a === A.lidpick.p && q.actor === who));
-          const begun = g === 1 ? G.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.a === A.lidpick.de && e.who === who) : [];
+          const begun = g === 1 ? G.flatMap(t => t.dens).filter(e => dq0Act(K, e) === dq0Told(A.lidpick) && e.who === who) : [];
           if (g === 1 ? !begun.length : !/You set to picking/.test(s)) { f.push('game ' + g + ': ' + nm + ' never set to picking the case\'s lock'); continue; }
           const blow = G.flatMap(t => t.dens).find(e => e.kind === 'E_FIGHT' && e.who === sk && e.def === who);
           if (!blow) { f.push('game ' + g + ': no blow of the striker\'s at ' + nm + ' (E_FIGHT): ' + JSON.stringify(G.flatMap(t => dq0Ev(t, 'E_FIGHT', {})).map(e => [e.who, e.def, e.out]))); continue; }
@@ -2164,13 +2166,13 @@ module.exports = {
       check(m) {
         const T = dq0Turns(m), f = [], { K } = m.dq0.layout(), A = m.ally;
         if (!A) return ['the scene not set: no dwarf miner near: ' + JSON.stringify(m.allyWhy)];
-        const dens = T.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === A.k + 1 && e.a >= K.DE_OPENS);
-        const winds = dens.filter(e => e.a === K.DE_WINDS), raises = dens.filter(e => e.a === K.DE_RAISES);
-        this.notes = [A.name + ': ' + JSON.stringify(dens.map(e => [e.a, e.w1, e.w2, e.t]))];
-        if (!winds.length) f.push('the winch never wound, its work begun (E_DEN DE_WINDS): ' + JSON.stringify(dens.map(e => [e.a, e.t])));
-        if (!raises.length) f.push('the portcullis never raised (E_DEN DE_RAISES)');
+        const dens = T.flatMap(t => t.dens).filter(e => e.who === A.k + 1 && dq0DoorAct(K, e));
+        const winds = dens.filter(e => dq0Act(K, e) === dq0Den(K, 'TASK.WIND')), raises = dens.filter(e => dq0Act(K, e) === dq0Den(K, 'PORTAL.RAISED'));
+        this.notes = [A.name + ': ' + JSON.stringify(dens.map(e => [dq0Act(K, e), e.w1, e.w2, e.t]))];
+        if (!winds.length) f.push('the winch never wound, its work begun (E_TASK:den LT_WIND): ' + JSON.stringify(dens.map(e => [dq0Act(K, e), e.t])));
+        if (!raises.length) f.push('the portcullis never raised (E_PORTAL:den PO_RAISED)');
         if (winds.length && raises.length && raises[0].t - winds[0].t < 300) f.push('raised ' + (raises[0].t - winds[0].t) + ' tenths after its winding began, not half a minute');
-        for (const e of dens) if (e.w1 !== A.door[0] || e.w2 !== A.door[1]) f.push('a portal worked not the portcullis: ' + [e.a, e.w1, e.w2]);
+        for (const e of dens) if (e.w1 !== A.door[0] || e.w2 !== A.door[1]) f.push('a portal worked not the portcullis: ' + [dq0Act(K, e), e.w1, e.w2]);
         const st = dq0Portal(m, A.sn, ...A.door);
         if (!st || !(st.b[st.state] & 1)) f.push('the portcullis not up at the end');
         return f;
@@ -2246,7 +2248,7 @@ module.exports = {
         // step, a corner's a diagonal; their time its ready's, the flat's, at its jog (hostile, coming at it: half its walk))
         const from = D.at[0], to = D.at[1], w = T.of('wait');
         let x = from.x, y = from.y, nd = 0, ns = 0;
-        for (const e of w.dens) if (e.kind === 'E_DEN' && e.who === D.k + 1 && (e.sx !== x || e.sy !== y)) {
+        for (const e of w.dens) if ((e.kind === 'E_DEN' || /^E_(PORTAL|DIG|TASK)$/.test(e.kind)) && e.who === D.k + 1 && (e.sx !== x || e.sy !== y)) {   // (E_DEN, or an act's den form: its witness frame)
           if (Math.abs(e.sx - x) === 1 && Math.abs(e.sy - y) === 1) nd++; else ns++;
           x = e.sx; y = e.sy;
         }
@@ -2405,13 +2407,13 @@ module.exports = {
       },
       expect: ['% echo $status'],
       check(m, out) {
-        const T = dq0Turns(m), f = [], s = dq0Prose(out), DE_OPENS = 27;
+        const T = dq0Turns(m), f = [], s = dq0Prose(out), { K } = m.dq0.layout(), OPENS = dq0Den(K, 'PORTAL.OPENED');
         if (!m.door) return ['the scene not set: no bandit near, or no door ahead with a floor beyond it: ' + JSON.stringify(m.doorWhy)];
         const a = T.of('ask the bandit to open the door');
         if (!a || !dq0Rep(a, 'sway', { kind: 'SW_ORDER', order: 'OR_OPEN', result: 'SR_OK' }).length) f.push('the ally not asked to open the door (' + JSON.stringify(a && a.replies.filter(r => r.req === 'sway')) + ')');
         if (!/The bandit goes to the door\./.test(s)) f.push('its going not told: "The bandit goes to the door."');
-        const opens = T.filter(t => a && t.k >= a.k).flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === m.door.k + 1 && e.a === DE_OPENS);
-        if (!opens.length) f.push('the ally never opened the door (E_DEN DE_OPENS)');
+        const opens = T.filter(t => a && t.k >= a.k).flatMap(t => t.dens).filter(e => e.who === m.door.k + 1 && dq0Act(K, e) === OPENS);
+        if (!opens.length) f.push('the ally never opened the door (E_PORTAL:den PO_OPENED)');
         for (const e of opens) if (e.w1 !== m.door.door[0] || e.w2 !== m.door.door[1]) f.push('a door opened not the one asked: ' + [e.w1, e.w2]);
         if (!/The bandit opens the door\./.test(s)) f.push('its opening not seen: "The bandit opens the door."');
         if (f.length) f.push(s.slice(s.indexOf('> look'), s.indexOf('> look') + 1500));
@@ -2451,7 +2453,7 @@ module.exports = {
       },
       expect: ['% echo $status'],
       check(m, out) {
-        const T = dq0Turns(m), f = [], s = dq0Prose(out), A = dq0Acts();
+        const T = dq0Turns(m), f = [], s = dq0Prose(out), A = dq0Acts(), { K } = m.dq0.layout();
         if (!m.door || !m.par) return ['the scene not set: no bandit near, or no door ahead with a floor beyond it: ' + JSON.stringify(m.doorWhy)];
         const [dx, dy] = m.door.door;
         for (const [line, r, po] of [['unbar the door', A.lift, 'PO_LIFTED'], ['bar the door', A.bar, 'PO_REBARRED']]) {
@@ -2464,9 +2466,9 @@ module.exports = {
         if (m.par.bar === undefined) f.push('the character\'s bar not found set in the door\'s brackets as the first wait was typed');
         const a = T.of('ask the bandit to bar the door');
         if (a.k < 0 || !dq0Rep(a, 'sway', { kind: 'SW_ORDER', order: 'OR_BAR', result: 'SR_OK' }).length) f.push('the ally not asked to bar the door (' + JSON.stringify(a.replies.filter(r => r.req === 'sway')) + ')');
-        const dens = T.filter(t => a.k >= 0 && t.k >= a.k).flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === m.door.k + 1);
-        const bars = dens.filter(e => e.a === A.bar.de);
-        if (!bars.length) f.push('the ally never barred the door (E_DEN DE_BARS): ' + JSON.stringify(dens.map(e => [e.a, e.b, e.w1, e.w2])));
+        const dens = T.filter(t => a.k >= 0 && t.k >= a.k).flatMap(t => t.dens).filter(e => dq0Act(K, e) >= 0 && e.who === m.door.k + 1);
+        const bars = dens.filter(e => dq0Act(K, e) === dq0Told(A.bar));
+        if (!bars.length) f.push('the ally never barred the door (E_PORTAL:den PO_REBARRED): ' + JSON.stringify(dens.map(e => [dq0Act(K, e), e.b, e.w1, e.w2])));
         for (const e of bars) {
           if (e.b !== A.bar.loud) f.push('the ally\'s bar not by its row: loud ' + e.b + ' not ' + A.bar.loud);
           if (e.w1 !== dx || e.w2 !== dy) f.push('the ally barred a door not the one asked: ' + [e.w1, e.w2]);
@@ -2521,9 +2523,9 @@ module.exports = {
         const after = tests.filter(q => q.actor === k && a2.k >= 0 && q.line >= a2.k);
         if (!mine.length) f.push('the character\'s picking not tested (RS_TEST P_PICKLOCK, actor 0)');
         if (a1.k < 0 || !dq0Rep(a1, 'sway', { kind: 'SW_ORDER', order: 'OR_PICK', result: 'SR_OK' }).length) f.push('the ally not asked to pick the lock (' + JSON.stringify(a1.replies.filter(r => r.req === 'sway')) + ')');
-        const dens = T.filter(t => a1.k >= 0 && t.k >= a1.k && (a2.k < 0 || t.k < a2.k)).flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === k);
-        const picking = dens.filter(e => e.a === A.picking.de);
-        if (!picking.length) f.push('the ally never picked at the lock (E_DEN DE_PICKING): ' + JSON.stringify(dens.map(e => [e.a, e.b])));
+        const dens = T.filter(t => a1.k >= 0 && t.k >= a1.k && (a2.k < 0 || t.k < a2.k)).flatMap(t => t.dens).filter(e => dq0Act(K, e) >= 0 && e.who === k);
+        const picking = dens.filter(e => dq0Act(K, e) === dq0Told(A.picking));
+        if (!picking.length) f.push('the ally never picked at the lock (E_TASK:den LT_PICK): ' + JSON.stringify(dens.map(e => [dq0Act(K, e), e.b])));
         for (const e of picking) {
           if (e.b !== A.picking.loud) f.push('the ally\'s picking not by its row: loud ' + e.b + ' not ' + A.picking.loud);
           if (e.w1 !== dx || e.w2 !== dy) f.push('the ally picked at a door not the one asked: ' + [e.w1, e.w2]);
@@ -2532,7 +2534,7 @@ module.exports = {
         if (mine.length && theirs.length && mine[0].steps !== theirs[0].steps) f.push('the same lock picked at different steps: the character\'s ' + mine[0].steps + ', the ally\'s ' + theirs[0].steps);
         if (!m.par.taken) f.push('no denizen\'s lockpicks found to take as the second wait was typed');
         if (after.length) f.push('the ally picked the lock with no lockpicks (RS_TEST P_PICKLOCK after they were taken)');
-        if (a2.k >= 0 && T.filter(t => t.k >= a2.k).flatMap(t => t.dens).some(e => e.kind === 'E_DEN' && e.who === k && e.a === A.picking.de)) f.push('the ally set to picking with no lockpicks (E_DEN DE_PICKING)');
+        if (a2.k >= 0 && T.filter(t => t.k >= a2.k).flatMap(t => t.dens).some(e => e.who === k && dq0Act(K, e) === dq0Told(A.picking))) f.push('the ally set to picking with no lockpicks (E_TASK:den LT_PICK)');
         this.notes = ['steps ' + (mine[0] && mine[0].steps) + ' ' + (theirs[0] && theirs[0].steps) + '; picked: the character ' + (mine.length > 0 && mine[mine.length - 1].grade > 0) + ', the ally ' + (theirs.length > 0 && theirs[theirs.length - 1].grade > 0)];
         if (f.length) f.push(s.slice(s.indexOf('> pick the lock'), s.indexOf('> pick the lock') + 2000));
         return f;
@@ -2618,7 +2620,7 @@ module.exports = {
         if (!me.length) f.push('the slam made no noise by its row (E_NOISE ' + A.slam.loud + ', ' + A.slam.nz + '): ' + dq0Evs(t));
         else if (o.length && (me[0].w1 !== o[0].w1 || me[0].w2 !== o[0].w2)) f.push('the slam not heard at the door: ' + [me[0].w1, me[0].w2]);
         if (A.slam.loud <= A.shut.loud) f.push('the slam row no louder than the shut row');
-        if (A.slam.de !== K.DE_SLAMS) f.push('the slam row not the fleeing denizen\'s DE_SLAMS');
+        if (dq0Told(A.slam) !== dq0Den(K, 'PORTAL.SLAMMED')) f.push('the slam row not the fleeing denizen\'s E_PORTAL:den PO_SLAMMED');
         if (!m.played.some(p => p.who === 0 && p.snd === WSND.shut)) f.push('the slam not played as a door shutting (the world\'s *shut)');
         if (!/> slam the case[^>]*You close the case\./.test(s)) f.push('"slam the case" not "You close the case."');
         if (f.length) f.push(s.slice(s.indexOf('> open the door'), s.indexOf('> open the door') + 1200));
@@ -2655,12 +2657,12 @@ module.exports = {
           else win = win || [me[0].w1, me[0].w2];
         }
         if (!win) return f.concat(['no window worked by the character: ' + s.slice(s.indexOf('> look southwest'), s.indexOf('> look southwest') + 1200)]);
-        const dens = T.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.a >= K.DE_OPENS);
+        const dens = T.flatMap(t => t.dens).filter(e => dq0DoorAct(K, e));
         for (const [line, r, words] of [['ask the bandit to open the window', A.wopen, /The bandit opens the shutters\.|shutters opening/], ['ask the bandit to close the window', A.wshut, /The bandit closes the shutters\.|shutters shutting/]]) {
           const a = T.of(line);
           if (a.k < 0 || !dq0Rep(a, 'sway', { kind: 'SW_ORDER', result: 'SR_OK' }).length) f.push('"' + line + '" not taken (' + JSON.stringify(a.replies.filter(q => q.req === 'sway')) + ')');
-          const e = dens.filter(e => e.a === r.de);
-          if (!e.length) f.push('the ally never ' + r.name + ' (E_DEN ' + r.de + '): ' + JSON.stringify(dens.map(e => [e.a, e.b, e.w1, e.w2])));
+          const e = dens.filter(e => dq0Act(K, e) === dq0Told(r));
+          if (!e.length) f.push('the ally never ' + r.name + ' (its told ' + dq0Told(r) + '): ' + JSON.stringify(dens.map(e => [dq0Act(K, e), e.b, e.w1, e.w2])));
           for (const x of e) {
             if (x.b !== r.loud) f.push('the ally\'s ' + r.name + ' not by its row: loud ' + x.b + ' not ' + r.loud);
             if (x.w1 !== win[0] || x.w2 !== win[1]) f.push('the ally worked a window not the character\'s: ' + [x.w1, x.w2] + ' not ' + win);
@@ -3668,11 +3670,11 @@ module.exports = {
         if (!theirs.some(q => q.steps === 127)) f.push('the dwarf\'s dig not asked as it began (RS_DIG_QUERY, its actor): ' + JSON.stringify(theirs.map(q => q.steps)));
         if (!ts.length) f.push('the dwarf dug no spell by the referee\'s test');
         for (const q of ts) if (q.w1 !== rate(q.grade, PICK[q.b > 4 ? 1 : q.b])) f.push('the dwarf\'s spell\'s rate not the pick\'s by its grade: ' + JSON.stringify([q.b, q.grade, q.w1]));
-        const de = g2.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === by && [C.DE_DIG, C.DE_DIGS, C.DE_ROOF, C.DE_DUG].includes(e.a));
-        if (!de.length || de[0].a !== C.DE_DIG) f.push('the dwarf\'s dig not begun (DE_DIG): ' + JSON.stringify(de.map(e => [e.a, e.t])));
-        for (let i = 1; i < de.length; i++) if (de[i].t - de[i - 1].t < A.dig.t) f.push('the dwarf\'s spell sooner than the row\'s ten minutes: ' + JSON.stringify(de.map(e => [e.a, e.t])));
-        if (de.filter(e => e.a !== C.DE_DUG).some(e => e.b !== A.dig.loud)) f.push('the dwarf\'s spells\' noise not the row\'s: ' + JSON.stringify(de.map(e => [e.a, e.b])));
-        if (!de.some(e => e.a === C.DE_DUG)) f.push('the dwarf never through (DE_DUG)');
+        const de = g2.flatMap(t => t.dens).filter(e => e.who === by && e.den && e.kind === 'E_DIG' && e.out !== 'D_FOUND');   // (Begun, its spells, the roof, through)
+        if (!de.length || de[0].out !== 'D_BEGUN') f.push('the dwarf\'s dig not begun (E_DIG:den D_BEGUN): ' + JSON.stringify(de.map(e => [e.out, e.t])));
+        for (let i = 1; i < de.length; i++) if (de[i].t - de[i - 1].t < A.dig.t) f.push('the dwarf\'s spell sooner than the row\'s ten minutes: ' + JSON.stringify(de.map(e => [e.out, e.t])));
+        if (de.filter(e => e.out !== 'D_THROUGH').some(e => e.b !== A.dig.loud)) f.push('the dwarf\'s spells\' noise not the row\'s: ' + JSON.stringify(de.map(e => [e.out, e.b])));
+        if (!de.some(e => e.out === 'D_THROUGH')) f.push('the dwarf never through (E_DIG:den D_THROUGH)');
         // (The dwarf's pick as its dig ends, at the wait after its tunnel opens, not at the quit: by then the fight that
         // follows may have taken it out of the actors, the character knocked senseless (room7, 2026-11-23: climb1's minds
         // with dig1's scene))
@@ -3683,9 +3685,9 @@ module.exports = {
         if (!m.door || m.door === D2 || !m.secret) f.push('the hidden door\'s scene not set: ' + JSON.stringify([m.doorWhy, m.secret]));
         else {
           const by3 = m.door.k + 1, w3 = T.of('wait 1 minute'), g3 = T.filter(t => t.k >= w3.k);
-          const fd = g3.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === by3 && e.a === C.DE_DIGFOUND);
+          const fd = g3.flatMap(t => t.dens).filter(e => e.den && e.kind === 'E_DIG' && e.who === by3 && e.out === 'D_FOUND');
           const t3 = digs(g3.flatMap(t => t.replies)).filter(q => q.actor === by3 && q.steps === 0);
-          if (fd.length !== 1 || fd[0].w1 !== m.secret.x || fd[0].w2 !== m.secret.y) f.push('the dwarf\'s dig never found the hidden door, once, at the door (DE_DIGFOUND): ' + JSON.stringify(fd.map(e => [e.w1, e.w2, e.t])) + ' ' + JSON.stringify(m.secret) + ' its tests ' + JSON.stringify(t3.map(q => [q.b, q.grade, q.w1])));
+          if (fd.length !== 1 || fd[0].w1 !== m.secret.x || fd[0].w2 !== m.secret.y) f.push('the dwarf\'s dig never found the hidden door, once, at the door (E_DIG:den D_FOUND): ' + JSON.stringify(fd.map(e => [e.w1, e.w2, e.t])) + ' ' + JSON.stringify(m.secret) + ' its tests ' + JSON.stringify(t3.map(q => [q.b, q.grade, q.w1])));
           else {
             if (fd[0].b !== A.digfound.loud) f.push('the find not as loud as the digfound row: ' + fd[0].b);
             const st = m.door.state(m.secret.x, m.secret.y);
@@ -4695,7 +4697,7 @@ module.exports = {
           while (i < g0.length && i < gk.length && g0[i] === gk[i]) i++;
           if (i < g0.length || i < gk.length) f.push('game ' + (k + 1) + ' (' + JSON.stringify(LOCK_ERRAND_SLOW[k]) + ' slowed) not the first game\'s, from sentence ' + i + ': ' + JSON.stringify(g0.slice(i, i + 3)) + ' against ' + JSON.stringify(gk.slice(i, i + 3)));
         }
-        const evs = k => G[k].events.map(e => [e.kind, e.t, e.a, e.b, e.w1, e.w2].join(':')), dens = k => G[k].dens.map(e => [e.kind, e.de || e.beat, e.who, e.sx, e.sy, e.t].join(':'));
+        const evs = k => G[k].events.map(e => [e.kind, e.t, e.a, e.b, e.w1, e.w2].join(':')), dens = k => G[k].dens.map(e => [e.kind, dq0DenWord(e) || e.beat, e.who, e.sx, e.sy, e.t].join(':'));
         const refs = k => G[k].replies.filter(r => /^d?slot/.test(r.req)).map(r => [r.rs, r.actor, r.a, r.b, r.w1, r.result, r.grade].join(':'));
         for (const k of ks) for (const [what, w] of [['the world\'s events', evs], ['the denizens\' doings', dens], ['the referee\'s answers', refs]]) {
           const x = w(0), y = w(k);

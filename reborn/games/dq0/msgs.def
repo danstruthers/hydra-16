@@ -183,19 +183,29 @@ E_ARRIVE        w1 how:0-7@A_WALKED first:8 halted:9 mouth:10=E_MOUTH_LIT link:1
                 #   mouth a well's, its mouth lit far above)
 E_NOWAY         w1 why:0-7@N_NO_EXIT actor:8-15                     # (N_DEN: the actor in the way)
 E_VIEW          b way; w1 why@V_TURNED                  # (V_FACING, V_SETOFF: b the way it turns, sets off)
-E_DIG           < E_OUTCOME; b(spell) tool:0-1 fresh:3 rock:4-7; w1 how:8-15@D_BEGUN feet:0-7
-                # (The feet to go; a spell's b its tool's place (the hub's dig_tool), the rock (RK_*), fresh new to it)
+E_DIG           < E_OUTCOME; a told:6-7; b(spell) tool:0-1 fresh:3 rock:4-7; w1 how:8-15@D_BEGUN feet:0-7
+                # (The feet to go; a spell's b its tool's place (the hub's dig_tool), the rock (RK_*), fresh new to it;
+                #   told, 1 an actor's (the UI's: its den form's worded, said.txt's DIG rows [told=1]))
 E_DIG:notool    < E_OUTCOME; w1 how:8-15==D_NO_TOOL@D_BEGUN into:0-4 lit:5=DN_LIT hands:6=DN_HANDS
                 # (What it's into, MAT_* + 1; a light in hand, a chisel and a hammer not both in hand: b the same)
+E_DIG:den       b loud; w1 sx; w2 sy; x[0] sn; x[1] out@D_BEGUN; x[2] vis; x[3] between
+                # (An actor's dig told, the den ring's (who the actor plus 1): its outcome (the character's D_*: begun, a
+                #   spell's good, poor, slip, the roof come down, through, a door found), in E_DEN's witness frame (its
+                #   loudness, its square, stratum, seen, the walls between: E_DEN's slots, its outcome its kind's place,
+                #   a none: under DE_CLOSES, the minds' hear's one range); step 11's (c), one20f)
 E_NOISE         a loud; b what@NZ_WORK; w1 sx; w2 sy   # (How loud, 0-9; what made it; its square)
 E_LEDGE         w1 rise:0-7!                            # (Its rise, a fall less; past LEDGE_MET, what a walk met)
 E_CLIMB         < E_OUTCOME; w1 how:8-15@K_BEGUN feet:0-7
-E_PORTAL        < E_OUTCOME; a what:0-1@WB_DARK lit:2; b room; w1 pk:0-6@PK_DOOR shows:7=PO_SHOWS po:8-15@PO_NONE; w2 far:0-7
+E_PORTAL        < E_OUTCOME; a what:0-1@WB_DARK lit:2 told:6-7; b room; w1 pk:0-6@PK_DOOR shows:7=PO_SHOWS po:8-15@PO_NONE; w2 far:0-7
                 # (What came of it, the portal's kind; an opening's view told with it (shows): what the look after it
-                #   found beyond (level.h's WB_*), lit, the room's kind, how far it sees, squares)
+                #   found beyond (level.h's WB_*), lit, the room's kind, how far it sees, squares; told, an actor's,
+                #   the UI's: 1 a door's or a portcullis's, 2 a window's shutters, said.txt's PORTAL rows [told=...])
 E_PORTAL:search < E_OUTCOME; a reach; b touch; w1 pk:0-6@PK_DOOR po:8-15==PO_FOUND,PO_NOTHING,PO_FOUND_TRAP@PO_NONE
                 # (A search's: its reach (the squares searched those nearer than it, squared: the UI's things' search
                 #   the same, IO_SEARCH's to), by touch)
+E_PORTAL:den    a shutters:0; b loud; w1 sx; w2 sy; x[0] sn; x[1] out@PO_NONE; x[2] vis; x[3] between
+                # (An actor's door, portcullis or window worked, told, the den ring's (who the actor plus 1): its outcome
+                #   (the character's PO_*), a window's shutters, in E_DEN's witness frame (step 11's (c), one20f))
 E_HARM          w1 hc:0-7@HC_FALL band:8-10 deep:12=E_DEEP shallow:13=E_SHALLOW out:14=E_OUT caught:15=E_CAUGHT
                 # (Its cause, its worst wound's band (0 unhurt), knocked senseless; a fall's into water, stopped)
 E_HARM:struck   w1 hc:0-7==HC_STRUCK@HC_FALL band:8-10 out:14=E_OUT stopped:15=E_STOPPED     # (The striker too hurt)
@@ -235,6 +245,10 @@ E_TASK:shot     b shot; w1 te:0-7==TE_NO_SHOT,TE_LOADED,TE_GATHERED,TE_READIED@T
                 #   launcher's or the missile's kind, the catalogue's: said.txt's TASK rows)
 E_TASK:asked    b to; w1 te:0-7==TE_ASKED@TE_STOPPED asked:8-15    # (The UI's request kept, its end come: its kind as
                                                         #   asked, its to's low byte, | IO_DONE a timed work's end)
+E_TASK:den      a lt@LT_NONE; b loud; w1 sx; w2 sy; x[0] sn; x[1] out@TE_STOPPED; x[2] vis; x[3] between
+                # (An actor's timed work begun, told, the den ring's (who the actor plus 1): TE_BEGUN, its long task's
+                #   kind (a lock picked at, a door forced, a winch wound, a portcullis heaved at, its bars bent), in
+                #   E_DEN's witness frame (step 11's (c), one20f))
 E_BEAT          b whose; w1 beat:0-7@WB_QUIET side:8-15@WS_AHEAD
                 # (A walk's beat, its side; the body's and the limbs' whose, 0 the character, else the actor plus 1)
 E_BEAT:feel     w1 beat:0-7==WB_FEEL@WB_QUIET head:8-10 gait:12-15      # (Set out on in the dark, faster than
@@ -265,15 +279,6 @@ E_BEAT:trap     b whose; w1 beat:0-7==WB_TRAP@WB_QUIET to:8-11@TO_SPRUNG tk:12-1
 E_BEARING       w1 brg:0-7@BRG_NONE
 E_BEARING:sky   b sky; w1 brg:0-7==BRG_SKY@BRG_NONE refusal:8-15@SKP_NONE
                 # (The sky seen: b its phase, SKP_*, and what showed it; a shaft's refusal, w1's high byte, b none)
-E_DEED          a verb:0-5 seen:6 heard:7; b out; w1 obj:0-7 other:8-15; w2 sx; t sy; x[0] loud:0-3 between:4-7; x[1] sn;
-                x[2] dkind; x[3] whom
-                # (A deed, any actor's (who 0 the character, else the actor plus 1): the one telling entry, the world's told
-                #   (wport.c's; the one-path plan's envelope, one-path.md's 3.5, 2026-11-26).  Its verb (the act table's AC_*),
-                #   its outcome (the verb's own), the kinds of the thing done to and the other (the catalogue's), its
-                #   square; seen (the character sees it), heard only (loud enough, unseen), how loud and the walls between;
-                #   the actor's stratum and kind; whom, the other actor (its entry plus 1, WHOM_PC the character, 0 none).
-                #   Told only as it's perceived (the character's own always).  No verb told by it yet: they move to it verb
-                #   by verb, the one-path plan's steps 3 on)
 
 # ---- The UI's own kinds (UK_*: dq0.h's; no world's event, the UI's words of its own, a row of said.txt's each:
 # narration as data, stage 4, 2026-11-12).  The UI fills one on the C stack and has it worded (said.c's outcome_words),

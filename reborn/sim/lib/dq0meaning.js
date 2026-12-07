@@ -190,8 +190,8 @@ function createRecorder() {
       w1: w16(b, o + L.mW1), w2: w16(b, o + L.mW2), t: w32(b, o + L.mT), x: Array.from(b.subarray(o + L.mX, o + L.mX + 4)), den };
     const h = den && e.who ? bank(0) : null, ao = L.actor + ((e.who - 1) & 7) * L.actorSize;   // (Its actor's body as it's told:
     if (h) e.as = { state: h[ao + L.aState], doing: name('DO_ROAM', h[ao + L.aDoing]), name: str(h, ao + L.aName, 12) };   //   the invariants')
-    Object.assign(e, H.decode(b, o, e.kind, ''));
-    if (e.kind === 'E_DEN') e.tile = tileAt(e.sn, e.sx, e.sy);   // (The square it's on as it's told: the invariants')
+    Object.assign(e, H.decode(b, o, e.kind, den ? 'den' : ''));   // (The den ring's an act of the one set's: its kind's den form)
+    if (e.kind === 'E_DEN' || (den && /^E_(PORTAL|DIG|TASK)$/.test(e.kind))) e.tile = tileAt(e.sn, e.sx, e.sy);   // (The square it's on as it's told: the invariants')
     return e;
   }
   // An intent's record (struct msg at o of bank b, the ring's: 'ui', the hub's iq, or 'den', its di): its kind, who,
@@ -393,7 +393,7 @@ function createRecorder() {
       const b = bank(L.denBank);
       if (b) game.dens.push(decode(b, ((v - 1) & (L.dqSize - 1)) * L.msg, true));
       const e = game.dens[game.dens.length - 1];   // (One the world tells seen: its name seen this line, the invariants')
-      if (b && e && e.kind === 'E_DEN' && e.seen && e.who) seenAdd(str(h, L.actor + ((e.who - 1) & 7) * L.actorSize + L.aName, 12));
+      if (b && e && (e.kind === 'E_DEN' ? e.seen : /^E_(PORTAL|DIG|TASK)$/.test(e.kind) && e.vis) && e.who) seenAdd(str(h, L.actor + ((e.who - 1) & 7) * L.actorSize + L.aName, 12));
     } else if (off === L.iqHead || off === L.diHead) {          // (An intent shown, the UI's or the denizens': its entry
       const ui = off === L.iqHead, n = ui ? L.iqSize : L.diSize, was = ui ? game.iq : game.di;   //   written whole before)
       if (v !== (was + 1) % n) return;

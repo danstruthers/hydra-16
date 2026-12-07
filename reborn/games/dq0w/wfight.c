@@ -1009,11 +1009,11 @@ signed char __fastcall__ s_act_test (unsigned char who, unsigned char p, signed 
 }
 
 
-/* An act's noise at square x, y (the act table's row ac: its loudness, the character's NZ_*, an actor's DE_*), every
+/* An act's noise at square x, y (the act table's row ac: its loudness, the character's NZ_*, an actor's told), every
 ** actor's (acts.h's act_noise: the one sender by who, the act table's stage 1, 2026-11-19): the character's an E_NOISE
-** (the minds hear it by the one rule, the sound task plays it); an actor's, body bd's, an E_DEN (told if seen, else
-** heard: wport.c's den_told, the one sender of an actor's work; its door's square's DT_DOOR when it's not where it
-** stands).  None if the row's is none.  Its row's time (ACT_STEP's flag and all: its caller's to spend); the hub's
+** (the minds hear it by the one rule, the sound task plays it); an actor's, body bd's, told as the row says (wport.c's
+** den_told, the one sender of an actor's work: an E_DEN's DE_*, or its kind's den form, the character's own outcome,
+** den_out's if it's set; told if seen, else heard; its door's square's DT_DOOR when it's not where it stands).  None if the row's is none.  Its row's time (ACT_STEP's flag and all: its caller's to spend); the hub's
 ** header in the window after */
 unsigned __fastcall__ s_act_noise (unsigned char who, unsigned char ac, unsigned x, unsigned y)
 {
@@ -1021,12 +1021,17 @@ unsigned __fastcall__ s_act_noise (unsigned char who, unsigned char ac, unsigned
     struct msg m;
 
     act_get (q, ac);
+    if (den_out) {
+        q.r.den = den_out;                      /* (A spell's grade, wdig.c's: told by it) */
+        den_out = 0;
+    }
     if (!q.r.loud) {
         hub_map (0);
         return q.r.time;
     }
     if (who) {
-        den_told (q.r.den, q.r.loud | (x != bd.x || y != bd.y ? DT_DOOR : 0), x, y);
+        den_told (q.r.den | (unsigned) q.r.told << 8, q.r.loud | (x != bd.x || y != bd.y ? DT_DOOR : 0),
+            x, y);
         return q.r.time;
     }
     hub_map (0);

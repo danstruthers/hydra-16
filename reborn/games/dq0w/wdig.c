@@ -8,9 +8,10 @@
 ** house's table, every ruleset's; its own copy of the rates before), the rock's hardness the rate's, poor rock come
 ** down on a spell gone badly, its tool worn (its own thing's wear, as the character's is), a hidden door dug into as
 ** the wall it seems found (for every one, as the character's find); kept as it goes (the hole's change record, DUG,
-** the character's: either can carry on what the other began), loud (the act table's rows: its scraping heard, E_DEN's
-** DE_DIG, the rock carrying it where the air doesn't); and through, the square a passage (a diagonal's corners cut, as
-** the character's), told (DE_DUG: "A fresh tunnel opens ..."), the world looking about again.
+** the character's: either can carry on what the other began), loud (the act table's rows: its scraping heard, its
+** E_DIG:den, the character's own outcome, the rock carrying it where the air doesn't); and through, the square a passage
+** (a diagonal's corners cut, as the character's), told (E_DIG:den D_THROUGH: "A fresh tunnel opens ..."), the world
+** looking about again.
 **
 ** The denizens' task's minds choose where (dq0d.c's dig_way: I_KIT's KT_DIG, who the actor plus 1, b the heading,
 ** x[2] its tools, DG_*); its spell begun then, its long task the hub's dtask (DT_DIG; nothing it has bites into it, the
@@ -40,7 +41,7 @@
                                                 **   parts, which copy this one in again after) */
 
 #define DUG_LOUD        7                       /* The way through: the spoil falling (the act table's dug row's, as
-                                                **   told: DE_DUG's own den_told, its DT_SEEN) */
+                                                **   told: E_DIG:den's D_THROUGH, its own den_told, its DT_SEEN) */
 
 unsigned __fastcall__ den_lvl (unsigned c, unsigned char from);   /* (Part den_acts's: the reach, part reach's) */
 unsigned char __fastcall__ den_means (unsigned char ac);
@@ -228,7 +229,7 @@ void __fastcall__ s_den_dig (const struct msg* m)
     }
     p = at (bd.sn, dx, dy);
     t = p ? TILE (*p) : T_PIT;
-    seen = p && (*p & T_VIS) ? DT_SEEN : 0;     /* (Seen as it is, before a change: DE_DUG's) */
+    seen = p && (*p & T_VIS) ? DT_SEEN : 0;     /* (Seen as it is, before a change: D_THROUGH's) */
     if (t == T_DOOR && (q = portal_at (cx_, cy_)) != 0 && (q->state & PS_HIDDEN)) {
         t = T_WALL;                             /* (A hidden door dug at as the wall it seems, the character's:
                                                 **   HOUSE.md's) */
@@ -303,6 +304,7 @@ spell:
         store_put ();
         hub_map (0);
         if (!rd) {
+            den_out = DIG_HOW (g);             /* (Told by its grade, as the character's spell is) */
             act_noise (bk + 1, g == DS_ROOF ? AC_ROOF : AC_DIG, bd.x, bd.y);   /* (Its noise: heard by the denizens,
                                                 **   the player's told; its mind's to dig on) */
             if (g == DS_ROOF) {
@@ -324,7 +326,7 @@ spell:
     bd.doing = DO_ROAM;
     den_saw = 1;                                /* (The world to look about again: the new way seen; no time more, the
                                                 **   character's, its ten tenths before: one10's) */
-    den_told (DE_DUG, DUG_LOUD | seen, dx, dy);
+    den_told (DEN_TOLD (E_DIG, D_THROUGH), DUG_LOUD | seen, dx, dy);
     goto put;
 none:
     hub_map (0);

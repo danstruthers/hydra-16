@@ -1318,9 +1318,12 @@ static void heard (void)
         if (out_told) {
             continue;                           /* (Senseless: nothing heard nor seen, the user's, 2026-11-14) */
         }
-        if (m.kind == E_DEN && E_DEN_LOUD (m) && !(E_DEN_SEEN (m) && E_DEN_DE (m) < DE_RALLY) && E_DEN_SN (m) == HUB->pc_stratum &&
-            (rel = den_heard (&m)) < 8) {       /* (Weighed: caps.c's, the main RAM's room; a rally told seen too: its
-                                                **   words, part positions's; a snore, a word on watch, the day's) */
+        if (E_DEN_LOUD (m) && (m.kind != E_DEN || !(E_DEN_SEEN (m) && E_DEN_DE (m) < DE_RALLY)) &&
+            E_DEN_SN (m) == HUB->pc_stratum && (rel = den_heard (&m)) < 8) {   /* (E_DEN, or an act of the one set's, its
+                                                **   den form, E_DEN's witness frame (the den ring's rest, E_FIGHT and
+                                                **   E_BEAT above).  Weighed: caps.c's, the main RAM's room; a rally told
+                                                **   seen too: its words, part positions's; a snore, a word on watch, the
+                                                **   day's) */
             if (!noise_kept (&m, rel))
             noise_told (&m, rel);               /* (Told: part positions's, from the main code, the hub in the window after) */
         }
@@ -3874,9 +3877,11 @@ static void __fastcall__ kept (const struct msg* m, unsigned char rel)
 }
 
 /* A denizen's sound heard, or its doing seen (heard's, its weighing the main code's: m its event, rel which way it is),
-** told: seen, said.txt's DEN row (its actor swapped into the row's words: "The dwarf opens the door.", the character's
-** own words for it the same row's, @open); heard, in the sound's words, the sound task's if it's put them there, else
-** the DEN row's (its arg 1: the words left in lb, said_q, "a door opening"); its long task paused at the first (part
+** told: seen, said.txt's DEN row, or its kind's (an act of the one set's, its den form: its kind's row for an actor's,
+** [told=...] or the character's own, the outcome put where the rows read it; step 11's (c)) (its actor swapped into the
+** row's words: "The dwarf opens the door.", the character's own words for it the same piece's, @open); heard, in the
+** sound's words, the sound task's if it's put them there, else the row's (its arg 1: the words left in lb, said_q, "a
+** door opening"); its long task paused at the first (part
 ** 14's: seldom, the main RAM's room; main.c's door_words, part door_words's, and its own strings before, 2026-11-11) */
 void __fastcall__ s_noise_told (const struct msg* m, unsigned char rel)
 {
@@ -3884,7 +3889,8 @@ void __fastcall__ s_noise_told (const struct msg* m, unsigned char rel)
     unsigned s;
     char* p;
     const char* q;
-    struct msg km;
+    struct msg km, dm;
+    const struct msg* w;
 
     if (!m) {
         hub_map (UI_BANK);                      /* (The oldest kept: told now, its ask none: heard before its command;
@@ -3911,6 +3917,23 @@ void __fastcall__ s_noise_told (const struct msg* m, unsigned char rel)
         }
     }
     d = E_DEN_DE (*m);
+    w = m;
+    if (m->kind != E_DEN) {                     /* (An actor's act of the one set's, its den form: worded by its kind's
+                                                **   rows, its outcome where they read it, an actor's [told=1], a window's
+                                                **   shutters [told=2]; E_TASK's rows the character's own) */
+        k = d;                                  /* (Its sub: E_TASK:den's lt, E_PORTAL:den's shutters) */
+        d = E_DEN_DKIND (*m);                   /* (Its outcome) */
+        if (m->kind == E_DIG && (unsigned char) (d - D_GOOD) <= D_SLIP - D_GOOD) {
+            return;                             /* (A tunneller's spells after its first: told as it began) */
+        }
+        memset (&dm, 0, sizeof dm);
+        dm.kind = m->kind;
+        dm.who = m->who;
+        dm.a = k & 1 ? 0x80 : 0x40;             /* (E_PORTAL's told: 1 a door's, 2 a window's shutters; E_DIG's 1) */
+        dm.w1 = m->kind == E_TASK ? d | k << 8 : d << 8;
+        w = &dm;
+        d = DE_HANGS;                           /* (An act: seen, its row; heard, its row's words, as E_DEN's own acts) */
+    }
     hub_map (DEN_BANK);                         /* (Its sound's words: the sound task's, if it's put them there) */
     memcpy (heard_what, SND_AT + (E_DEN_DKIND (*m) % SND_KINDS * 2 + (d == DE_NOISE)) * SND_REC, sizeof heard_what);
     hub_map (0);
@@ -3923,27 +3946,25 @@ void __fastcall__ s_noise_told (const struct msg* m, unsigned char rel)
                                                 **   go as its denizen rises to act, seen, leisure's, tell.c's words:
                                                 **   seen, by its name, else heard; a tunneller's, a door worked, Phase
                                                 **   3C's, a portcullis, a lock picked, 2026-11-02) */
-        if (d == DE_DIGS) {
-            return;                             /* (A tunneller's spells after its first: told as it began) */
-        }
-        if (d >= DE_PASTIME && d < DE_DIG) {
+        if (d >= DE_PASTIME && d < DE_HANGS) {
             if (E_DEN_SEEN (*m) ? d < DE_UP : d >= DE_UP) {
                 return;                         /* (One seen at its pastime: the look's words say it) */
             }
             tell ((d - DE_PASTIME - PT_DICE + T_PAST_HEARD) | TELL_COPY);   /* (Its words: DEN.any's text) */
         } else {
             said_n = said_q = 1;                /* (What it sounds like: the row's heard words, into lb) */
-            outcome_words (m);
+            outcome_words (w);
             said_q = 0;
             strcpy (heard_what, lb);
         }
         said_n = 0;
         if (E_DEN_SEEN (*m) & 1) {             /* (The seen bit: DE_BACKS' and DE_FIGHTS' x[2] has more, one16b's) */
-            if (d == DE_DUG) {                  /* (Its way through seen: where, the heard words' way's) */
+            if (m->kind == E_DIG && E_DEN_DKIND (*m) == D_THROUGH) {   /* (Its way through seen: where, the heard words'
+                                                **   way's) */
                 heard_words (0, rel);
                 said_s[2] = strcpy (lb + 300, lb + 10 + strlen (heard_what));
             }
-            outcome_words (m);
+            outcome_words (w);
             return;
         }
     }

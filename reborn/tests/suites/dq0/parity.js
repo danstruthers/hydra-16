@@ -16,7 +16,8 @@
 const fs = require('fs');
 const path = require('path');
 const {
-  stratumRec, liveChunks, CHUNK_SIZE, CK_TILE, dq0Turns, dq0Typed, dq0Game, dq0Rec, dq0SceneNow, dq0Alone, dq0Intent, dq0PortalAt, dq0PcShock
+  stratumRec, liveChunks, CHUNK_SIZE, CK_TILE, dq0Turns, dq0Typed, dq0Game, dq0Rec, dq0SceneNow, dq0Alone, dq0Intent, dq0PortalAt, dq0PcShock,
+  dq0Act
 } = require('../../lib/dq0.js');
 const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder)
 const ROOT = path.join(TESTS, '..');
@@ -187,8 +188,8 @@ function parityTest(G) {
           o.ui = turns.flatMap(t => t.intents).filter(e => !e.who && e.kind !== 'I_DONE').map(e => e.kind + (e.tenths !== undefined ? ' ' + e.tenths : ''));
         } else {
           o.t = (o.posts || []).reduce((n, p) => n + (p.got === undefined ? NaN : p.got - p.base), 0);
-          o.noise = turns.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === who && (typeof c.act.dens === 'function' ? c.act.dens(K, e.a) : c.act.dens || ((e.a !== K.DE_MOVED) && e.a))).map(e => e.b & 15);
-          if (process.env.PARDEBUG) o.dens = turns.flatMap(t => t.dens).filter(e => e.who === who).map(e => [e.kind, e.a, e.b]);
+          o.noise = turns.flatMap(t => t.dens).filter(e => dq0Act(K, e) >= 0 && e.who === who && (typeof c.act.dens === 'function' ? c.act.dens(K, dq0Act(K, e)) : c.act.dens || ((dq0Act(K, e) !== K.DE_MOVED) && dq0Act(K, e)))).map(e => e.b & 15);   // (E_DEN, or an act's den form: step 11's (c))
+          if (process.env.PARDEBUG) o.dens = turns.flatMap(t => t.dens).filter(e => e.who === who).map(e => [e.kind, dq0Act(K, e), e.b]);
         }
         o.test = turns.flatMap(t => t.replies).filter(q => q.actor === who && ((q.kind === K.RS_TEST && !(q.a === K.P_BEARING && q.steps >= 64)) ||
           (G.harms && q.kind === K.RS_HARM) || (G.attacks && q.kind === K.RS_ATTACK))).map(q => q.kind === K.RS_HARM ? 'HARM ' + q.a :
@@ -907,7 +908,7 @@ const digIntent = (K, P, c, j, h, L, at) => {
   return { kind: K.I_KIT, a: K.KT_DIG, b: hd, w1: x, w2: y, x: [0xFF, 0xFF, c.type === 'beast' ? K.DG_CLAWS : 0, 0] };
 };
 const buildIntent = (K, P, c) => { const [x, y] = P[c.act.at]; return { kind: K.I_KIT, a: K.KT_BUILD, b: c.act.at === 'door' ? 4 : 2, w1: x, w2: y }; };
-const DIG_DENS = (K, a) => ['DE_DIG', 'DE_DIGS', 'DE_DUG', 'DE_ROOF', 'DE_DIGFOUND', 'DE_HANGS', 'DE_WALLS'].some(n => K[n] === a);   // (The act's own told: not its mind's after)
+const DIG_DENS = (K, a) => a >> 8 === K.E_DIG || a === K.DE_HANGS || a === K.DE_WALLS;   // (The act's own told: not its mind's after; a dig's its E_DIG:den, any outcome, dq0Act's)
 const digAct = (row, cmd, at, n, more = {}) => Object.assign({ row, cmd, at, tool: 'pick', fromNow: true, intent: digIntent, dens: DIG_DENS,
   den: Array(n).fill('wait') }, more);
 // A beast's dig with its claws (its kind's own means, kinds.txt's d: a burrower's), or nothing it does by the act table's

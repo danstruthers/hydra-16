@@ -1800,9 +1800,11 @@ static void hear (void)
             sn = pcs;
             loud = E_NOISE_LOUD (m);
         } else if (dplace != dend && hub_dnext (&dplace, &m)) {   /* (The denizens': an actor's, not heard by itself) */
-            if (m.kind != E_DEN || !E_DEN_LOUD (m) || (unsigned char) (E_DEN_DE (m) - DE_CLOSES) <= DE_AIMS - DE_CLOSES ||
-                (unsigned char) (E_DEN_DE (m) - DE_CRY) <= DE_SEEM5 - DE_CRY) {  /* (A cry of pain, a disengage, a fight: the character's
-                                                **   to hear alone, as a blow is) */
+            if (m.kind == E_FIGHT || m.kind == E_BEAT || !E_DEN_LOUD (m) || E_DEN_DE (m) >= DE_CLOSES) {   /* (E_DEN, or an
+                                                **   act of the one set's, its den form, E_DEN's witness frame (its a
+                                                **   under DE_CLOSES): the ring's rest.  A cry of pain, a disengage, a
+                                                **   fight, an aim, an attitude: the character's to hear alone, as a
+                                                **   blow is: hub.h's DE_CLOSES on) */
                 continue;                       /* (A closing-in the character's words alone, the world's den_close:
                                                 **   no sound of its own, its steps heard as they're taken) */
             }

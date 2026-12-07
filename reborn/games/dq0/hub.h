@@ -646,8 +646,6 @@ enum {
                                                 **   set right, come back into a room it knows; and the time of day it
                                                 **   believes (the hub's tb, 2026-10-31): BRG_SKY, the sky seen, b its
                                                 **   phase (SKP_*), the time it believes set by it */
-    E_DEED,                                     /* who's deed told, any actor's (msgs.def's: the one telling entry, the
-                                                **   world's deed_told; the one-path plan's envelope, 2026-11-26) */
     NEVENTS
 };
 enum { BRG_NONE, BRG_LOST, BRG_KNOWN, BRG_SKY };
@@ -678,43 +676,24 @@ enum { TG_HOURS, TG_SLEEP, TG_OUT };            /* (The hub's tb.how: the hours 
                                                 **   no idea of the hour) */
 #define TB_NONE         0xFFFF                  /* (The hub's tb.lfuel, ahung: no light, no meal, to go by) */
 enum { DE_MOVED, DE_NOISE, DE_NOTICED, DE_LOST, DE_RALLY, DE_SNORE, DE_TALK, DE_ALARM, DE_PASTIME,
-    DE_UP = 16, DE_DIG = 24, DE_DUG, DE_DIGS,
-    DE_OPENS, DE_SHUTS, DE_SLAMS, DE_UNLOCKS, DE_LOCKS, DE_BARS, DE_UNBARS, DE_STRAINS, DE_BURSTS, DE_HOLDS,
-    DE_BATTERS, DE_BREAKS,                      /* (A door worked by a denizen, Phase 3C's one path, the world's
-                                                **   wport.c: opened, shut, slammed shut as it flees, unlocked and
-                                                **   locked with its key, barred, its bar lifted out, forced (its
-                                                **   strain begun, burst open, holding), battered (a blow), broken
-                                                **   down: w1 w2 the door's square) */
-    DE_ROOF,                                    /* (Poor rock come down on a tunneller's spell gone badly, slice
-                                                **   4.11's rest: its hole two feet less, the rock showering it; told
-                                                **   as a door's are, at its square) */
-    DE_HANGS,                                   /* (A door broken down put up again by a builder: at the door's
+    DE_UP = 16, DE_HANGS = 24,                  /* (A door broken down put up again by a builder: at the door's
                                                 **   square, slice 4.11's rest) */
     DE_WALLS,                                   /* (A way dug into its home walled up by a builder: at its square) */
-    DE_WINDS, DE_HEAVES, DE_RAISES, DE_LOWERS, DE_BENDS, DE_BENT, DE_PICKING, DE_PICKS,
-                                                /* (2026-11-02: a portcullis's winch wound, heaved at, raised, let
-                                                **   fall, its bars strained at, bent apart; a lock worked at, picked) */
-    DE_UNBARRED,                                /* (A door's bar lifted and the door opened, at once: the character's
-                                                **   PO_UNBARRED, its words and its sound the door's opening, 2026-11-17) */
     DE_TURNS, DE_PRIES,                         /* (A key turned in a box's lock, a box's lid forced: wfight.c's den_pry,
-                                                **   the act table's lidkey, lidforce, heard as the character's are; the
-                                                **   work's kinds, before DE_CLOSES, the fight's, 2026-11-19) */
+                                                **   the act table's lidkey, lidforce, heard as the character's are,
+                                                **   2026-11-19) */
     DE_SEARCHES,                                /* (A search about it begun: the act table's search, its noise the
                                                 **   character's busy noise, told seen or heard: wsearch.c's, the
                                                 **   one-path plan's stage 2, 2026-11-21) */
-    DE_WOPENS, DE_WSHUTS,                       /* (A window's shutters opened, shut: the act table's wopen, wshut, a
-                                                **   door's opening's numbers, the shutters' words: the one-path plan's
-                                                **   stage 2, closures, 2026-11-21) */
-    DE_CLOSES,                                 /* (Closed with the character, its attack begun, its first blow the next:
+    DE_BATTERS,                                 /* (A blow at a door, each one, an actor's battering: wport.c's) */
+    DE_DRAGS,                                     /* (A heavy thing shoved or dragged, its strain: the act table's drag,
+                                                **   the character's, wdrag.c's, every actor's, 2026-11-23) */
+    DE_CLOSES,                                 /* (From here on, the minds deaf to it (dq0d.c's hear: one range).
+                                                **   Closed with the character, its attack begun, its first blow the next:
                                                 **   the character's own first words the other way round, the user's
                                                 **   "The bandit closes with you.", 2026-11-17) */
     DE_AIMS,                                    /* (Its shot at the character begun: "The bandit takes aim at you.", the
                                                 **   character's "You take aim at ..." the other way round, 2026-11-18) */
-    DE_DIGFOUND,                              /* (A hidden door dug into, its facing off: found, every actor's dig,
-                                                **   the act table's digfound row: at the door's square, the one-path
-                                                **   plan's digging, 2026-11-23) */
-    DE_DRAGS,                                     /* (A heavy thing shoved or dragged, its strain: the act table's drag,
-                                                **   the character's, wdrag.c's, every actor's, 2026-11-23) */
     DE_CRY, DE_CRYCUT,                            /* (A cry of pain, hurt by the world (a fall, a trap: wstep.c's
                                                 **   den_harm), and one cut short, dead of it: told only where it's
                                                 **   heard, as any noise, the user's, 2026-11-23; the minds deaf to it,
@@ -743,11 +722,23 @@ enum { DE_MOVED, DE_NOISE, DE_NOTICED, DE_LOST, DE_RALLY, DE_SNORE, DE_TALK, DE_
                                                 **   told seen or heard, as a rally); a pastime's sound, DE_PASTIME +
                                                 **   its PT_* (dice rattling, a song: heard), a pastime let go as one
                                                 **   rises to act, DE_UP + its PT_* (seen: "The bandit lets the dice
-                                                **   fall."), leisure's, 2026-10-31; a tunneller's spell of digging
-                                                **   begun (its scraping, heard; seen: "The kobold digs at the wall."),
-                                                **   and its way through (DE_DUG: w1 w2 the square dug, x[2] seen: "A
-                                                **   fresh tunnel opens ..."), its spells after the first (DE_DIGS:
-                                                **   heard by the denizens, not told the player again), slice 4.11's */
+                                                **   fall."), leisure's, 2026-10-31; and an actor's act the character's
+                                                **   same act is told by no event of the one set (its build, its lid's
+                                                **   key and forcing, its search begun, a blow at a door, its drag: the
+                                                **   character's told by its things' words or the work's beats; its
+                                                **   close-in, aim, disengage and attack begun: the character's the UI's
+                                                **   own first words; an attitude shown, a mind's).  An actor's act the
+                                                **   character's is told by an event of the one set (a door, a
+                                                **   portcullis, a window worked: E_PORTAL; a timed work begun: E_TASK
+                                                **   TE_BEGUN; a dig: E_DIG) is told by that event, its den form
+                                                **   (msgs.def's :den, E_DEN's witness frame: step 11's stage (c), one20f;
+                                                **   the DE_* codes that numbered them, DE_DIG ... DE_DIGFOUND, gone) */
+#define DEN_TOLD(k, o)  ((unsigned) (k) << 8 | (o)) /* (An actor's act told by its kind k's den form, its outcome o: the
+                                                **   world's den_told's what (an E_DEN's DE_* alone, k none); k E_PORTAL,
+                                                **   E_DIG, | DEN_W a window's shutters, or DEN_TASK | its long task's
+                                                **   LT_* an E_TASK TE_BEGUN: the act table's told, its kind's byte) */
+#define DEN_W           0x40                    /* (A window's shutters, not a door's: E_PORTAL:den's a 1) */
+#define DEN_TASK        0x80
 enum { NZ_WORK, NZ_BLOW, NZ_VOICE, NZ_KNOCK,    /* E_NOISE's b: work's (a dig's, a door forced ...), a blow at a thing
                                                 **   (a battering's, each blow: the sound task's); a voice (words said,
                                                 **   a yell, a speech: the sound task's none), a knock (I_NOISE's, 2026-11-10:
@@ -756,7 +747,7 @@ enum { NZ_WORK, NZ_BLOW, NZ_VOICE, NZ_KNOCK,    /* E_NOISE's b: work's (a dig's,
                                                 **   by, the sound task's *click and *bar, the minds' as any noise; the
                                                 **   user's, 2026-11-17, "A key, a bar and a pick make quiet sounds") */
     NZ_DOOR };                                  /* (A door opened, shut, burst or held: the minds' to hear, as an
-                                                **   actor's DE_OPENS ...; the sound task's none, E_PORTAL's its own:
+                                                **   actor's E_PORTAL:den ...; the sound task's none, E_PORTAL's its own:
                                                 **   the act table's, dq0w/acts.txt, 2026-11-19) */
 enum { SK_BEST, SK_PUNCH, SK_KICK, SK_HEAD };   /* A blow struck with (the hub's pc_strike): the best it holds (the
                                                 **   best weapon in its hands, the referee's; else the fists: the UI's
