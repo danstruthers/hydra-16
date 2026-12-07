@@ -131,10 +131,21 @@ unsigned char __fastcall__ want_fl_of (unsigned char w);
 ** stands, rs.h's AQ_*, x[21] its flame, FLM_*).  air_of's result: 1 dead of it, 2 news, 4 worse (a hard stop: its long
 ** task); air_lv the fatigue levels its breath costs it now (HarnMaster's: the book's universal penalty; the null
 ** ruleset's none); its words the ruleset's air_say's */
-extern unsigned air_m;                          /* (Minutes in the blackdamp it's in) */
-extern unsigned air_co;                         /* (Whitedamp in its blood: the doses) */
+extern unsigned char air_st[2];                 /* (Its air, every body's two bytes (step 12's): its whitedamp's doses in
+                                                **   its blood, its blackdamp's strength times 64 and its minutes in it,
+                                                **   each held at its most, 255 and AIR_MIN: past every level's mark) */
+#define AIR_MIN         63
 extern unsigned char air_lv;                    /* (Its breath's fatigue levels as last told) */
 unsigned char __fastcall__ air_of (unsigned char q, unsigned char f, unsigned m);
+#ifndef AIR_DENS
+#define AIR_DENS        air_dens
+#endif
+unsigned char __fastcall__ AIR_DENS (const unsigned char* a, unsigned char live, unsigned char* sts, unsigned m);
+                                                /* (Each creature in the world's air, RS_TIME's: its state two bytes
+                                                **   by actor, the ruleset's to keep; the bits of those dead of it:
+                                                **   step 12's) */
+unsigned char __fastcall__ air_held (unsigned char* st);   /* (A creature's breath's levels as last reckoned: its
+                                                **   fatigue's, the ruleset's that keeps them) */
 void __fastcall__ air_say (const char* s);     /* (The ruleset's: words into its news, RS_DESCRIBE b 4's) */
 
 #endif

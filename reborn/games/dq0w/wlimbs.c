@@ -865,6 +865,11 @@ void __fastcall__ s_den_enter (const struct msg* m)
         it_need (bd.hsn, (bd.hx - STRATUM (bd.hsn).x0) >> CW_BITS, (bd.hy - STRATUM (bd.hsn).y0) >> CW_BITS);
         s_den_equip ();
     }
+    if (at (bd.sn, bd.x, bd.y) && C->air) {
+        wade ((unsigned) (bk + 1) << 8);        /* (Come in a chunk with a pocket of bad air: the air it breathes where
+                                                **   it stands, as a step's (part water's), every body's, step 12's) */
+    }
+    hub_map (0);
 }
 
 /* Body bd about to strike, its hands empty of a weapon (a denizen at its ease keeps its sheathed, or hung from its

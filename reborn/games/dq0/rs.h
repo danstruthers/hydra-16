@@ -387,6 +387,11 @@ enum { AK_NONE, AK_DART, AK_CONTACT, AK_FOOD, AK_FLUX, NAK };
 enum { AQ_GOOD, AQ_BLACK, AQ_WHITE, AQ_FIRE };
 #define AQ_KIND(q)      ((q) >> 4)
 #define AQ_STR(q)       ((q) & 3)
+/* Each actor's air in RS_TIME's airs[] (x[4-7], the world's: step 12's, every body exposed to the air it breathes, the
+** user's Ac4, 2026-12-07), four bits each, actor k's in airs[k / 2]'s low four bits (k even) or high: its kind times 4,
+** its strength */
+#define AIRS_PUT(q, k)  ((AQ_KIND (q) << 2 | AQ_STR (q)) << ((k) & 1) * 4)
+#define AIRS_GET(a, k)  ((a)[(k) >> 1] >> ((k) & 1) * 4 << 2 & 0x30 | (a)[(k) >> 1] >> ((k) & 1) * 4 & 3)
 #define FLM_LIT         0x01                    /* (RS_TIME's x[21]: a naked flame lit, carried (a torch, a candle), */
 #define FLM_LAMP        0x02                    /*   a lantern lit, */
 #define FLM_NEW         0x80                    /*   the air changed as it came there (its words told: a flame's way in

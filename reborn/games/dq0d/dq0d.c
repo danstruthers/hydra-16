@@ -1287,7 +1287,6 @@ void __fastcall__ s_enlist (unsigned char i, unsigned char k)
     hub_map (WORLD_BANK);                       /* (The depth it's out of: the world's water rule, every actor's, one13's) */
     memset (&DWATER[k], 0, sizeof DWATER[k]);
     DWATER[k].out = (X.water & WA_DEEP) + 1;
-    DWATER[k].lo = ((X.water & WA_DEEP) * 3 + 7) / 5;   /* (Three fifths of it, rounded up) */
     hub_map (0);
     I_ENTER_FACE (im) = a.face;
     I_ENTER_SN (im) = a.sn;
@@ -1559,6 +1558,7 @@ unsigned char __fastcall__ s_dart (unsigned char k)
     dsy = pcy + (pcy - a.y);
     return open_sq (at (a.sn, dsx, dsy)) && wades (WALKER (k), a.sn, dsx, dsy) && !taken (k, dsx, dsy);
 }
+
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
@@ -2076,7 +2076,7 @@ static unsigned char __fastcall__ keep_off (unsigned char k)
             refy = q->y;
         }
     }
-    if ((md.target[k] || best <= 3) && (d = foes (k)) != 0xFE) {
+    if ((md.target[k] || best <= 3 || (a.move & (BM_AIR | BM_WET))) && (d = foes (k)) != 0xFE) {
         best = 5;                               /* (Its target an actor: at it, part foes's) */
     } else if (best <= 3) {
         d = step_for (k, a.attitude == AT_ALLIED ? 0xFFFF : 2 * K.range, S_AWAY);
@@ -2102,12 +2102,77 @@ static unsigned char __fastcall__ keep_off (unsigned char k)
 ** kept off as before */
 #pragma code-name (push, "SW_foes_CODE")
 #pragma rodata-name (push, "SW_foes_RODATA")
+/* ---- Short of air (the user's, 2026-12-07: WORLD-MODEL.md's Ac4, "A body under water makes for the surface once half
+** its breath is held, folk and beasts alike (a swimming kind's nature apart); a body in bad air leaves it by its nature,
+** and is exposed while it's there"): actor k (the copy a), its body's marks the world's (BM_WET, BM_AIR: in water, in bad
+** air as it last stepped; its water's record the world bank's DWATER).  Under water, half its breath held or more, not a
+** swimming kind (its own swim its nature's, its minute's test the world's): it makes for the surface, its swim tested now
+** (I_TREAD, the character's tread: the world's swim_still), 0xF8.  In its chunk's pocket of bad air (the maker's, the
+** world's: its reach of its middle): a step out of it, to a square it can walk to further from the middle than its own
+** (the minds' walks keep out of a pocket altogether, wet_ok's: the way out the one way in), the furthest, or out of it;
+** none, 0xFF.  Part foes's, keep_off's foes asked first (the main RAM's room: nothing new in decide ()) */
+#pragma static-locals (push, off)               /* (On the C stack: the main RAM's none) */
+static unsigned __fastcall__ in_air (unsigned x, unsigned y)
+{
+    int dx, dy;
+    unsigned r;
+
+    if (!at (a.sn, x, y) || !C->air) {
+        return 0;
+    }
+    dx = cx_ - C->ax;
+    dy = cy_ - C->ay;
+    r = C->ar * C->ar + 1;
+    return (unsigned) (dx * dx + dy * dy) < r ? r - (dx * dx + dy * dy) : 0;   /* (Within it: the deeper, the more) */
+}
+
+static unsigned char __fastcall__ air_out (unsigned char k)
+{
+    unsigned char d, best = 0xFF, u, b;
+    unsigned x, y, f, bf, w = WALKER (k);
+
+    if (a.move & BM_WET) {
+        hub_map (WORLD_BANK);
+        u = DWATER[k].under;
+        b = DWATER[k].breath;
+        hub_map (0);
+        if (u && u != 0xFF && u >= b >> 1 && !(w & WA_SWIMS)) {
+            act (I_TREAD, k);
+            return 0xF8;
+        }
+    }
+    if (!(a.move & BM_AIR) || !(bf = in_air (a.x, a.y))) {
+        return 0xFF;
+    }
+    for (d = 0; d < 8; ++d) {
+        x = a.x + dir_x[d];
+        y = a.y + dir_y[d];
+        if ((f = in_air (x, y)) < bf && at (a.sn, x, y) && ((w & WA_WINGS) || !known_trap (w >> 8)) &&
+            ((w & (WA_SWIMS | WA_FLIES)) || !WET_BIT (C, cx_, cy_) || depth () <= (w & WA_DEEP)) && !taken (k, x, y) &&
+            legal (d)) {
+            bf = f;                             /* (Its water, a trap its faction knows: wet_ok's, the pocket apart) */
+            best = d;
+        }
+    }
+    return best;
+}
+#pragma static-locals (pop)
+
 unsigned char __fastcall__ s_foes (unsigned char k)
 {
     struct actor* q = HUB->actor;
     unsigned char t = md.target[k], j, d;
     int dx, dy;
 
+    if (a.move & (BM_AIR | BM_WET)) {           /* (Short of air: out of it first, step 12's; else on as ever, if there's
+                                                **   a target or a foe within 3, keep_off's) */
+        if ((d = air_out (k)) != 0xFF) {
+            return d;
+        }
+        if (!t && (!a.foe || apart (refx - a.x, refy - a.y) > 3)) {
+            return 0xFE;
+        }
+    }
     hub_map (0);
     if (a.attitude == AT_HOSTILE && md.sres[k] && !pcdead) {
         a.mood &= ~AM_FOE;                      /* (Set on the character, sensing it: its foe the character first, as

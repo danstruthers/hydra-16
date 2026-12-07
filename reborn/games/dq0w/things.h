@@ -289,6 +289,8 @@ unsigned char __fastcall__ water_at (unsigned char well);  /* (Part water_depth'
                                                 **   character stands, feet, | WET_RUNS, 0 dry; well, a well beside
                                                 **   it first, 1; WA_BODY body bd's square's) */
 #define WA_BODY         2
+void __fastcall__ swim_still (unsigned char dive);   /* (Part water's: treading water, a dive; | SS_DEN body bd's tread) */
+#define SS_DEN          0x80
 void burns_now (void);                          /* (Part burning: dq0w.c) The lights burnt down by the minutes gone */
 extern unsigned long burn_due;                  /*   (when the next minute's due: the main loop's) */
 void chart_now (void);                          /* (Part item_store) */

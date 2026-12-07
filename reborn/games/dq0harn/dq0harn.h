@@ -140,7 +140,10 @@ struct bbody {
                                                 **   its minutes of hunger and of thirst (rf/want.c's measure), */
     unsigned        wat;                        /*   as of the clock's minute (its low 16 bits): reckoned at need, never
                                                 **   ticked (tire.c's) */
-    unsigned char   spare[2];
+    unsigned char   air[2];                     /* The air it's breathed (rf/air.c's air_den: its whitedamp's doses, its
+                                                **   blackdamp's strength times 64 and minutes; step 12's, every body
+                                                **   exposed, WORLD-MODEL.md's Ac4): its breath's levels held in its
+                                                **   fatigue (air_held), as the character's are */
 };
 #define BW_FL(w)        ((w) & 15)
 #define BW_MEALS        0x30
@@ -208,6 +211,10 @@ struct ctox {                                   /* A creature's toxin (one15b, 2
 unsigned char __fastcall__ aff_den (unsigned char n, unsigned char b, unsigned m);   /* (Overlay 8's: creature n's
                                                 **   toxin, its sheet in cr, its body b (TB_*), m minutes: 1 dead of
                                                 **   it, 2 a toxin in it still) */
+unsigned char __fastcall__ air_dens (const unsigned char* a, unsigned char live, unsigned char* sts, unsigned m);
+                                                /* (Overlay 11's, rf/air.c's: each creature in the world's air, its
+                                                **   bodies' states (bb's air) by actor; those dead of it: step 12's) */
+unsigned char __fastcall__ air_held (unsigned char* st);   /* (Overlay 11's: a creature's breath's levels held) */
 extern unsigned char crw;                       /* (fight.c's: the creature unpacked, its actor's entry plus 1) */
 unsigned __fastcall__ knocked_out (harn_char* c, unsigned long* o, unsigned char* f);  /* Knocked senseless: the
                                                 **   tenths till it comes round, *o its time out (AF_AGAIN in *f) */

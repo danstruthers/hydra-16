@@ -203,7 +203,11 @@ void __fastcall__ door_keys (const struct msg* m);    /* (Part robbery's, below:
 ** body) */
 void __fastcall__ s_den_more (const struct msg* m)
 {
-    if (m->kind == I_LIGHT) {
+    if (m->kind == I_TREAD) {
+        swim_still (SS_DEN);                    /* (Made for the surface, under water: its swim tested now, the
+                                                **   character's tread, part water's: step 12's) */
+        bd.ready += 10;
+    } else if (m->kind == I_LIGHT) {
         den_light (m);
     } else if (m->kind == I_CLIMB) {
         den_flight (m);                         /* (Part flight's: wflight.c) */

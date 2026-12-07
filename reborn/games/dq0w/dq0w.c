@@ -5815,7 +5815,7 @@ unsigned char __fastcall__ s_zone_step (unsigned ox, unsigned oy, unsigned x, un
     if (ox != x || oy != y) {
         hub_map (0);                            /* (Its wet and its air the hub's: at () leaves its chunk's bank in
                                                 **   the window, wade the hub's header) */
-        if (((HUB->pc.move & BM_WET) | HUB->pc_air) || ((p = at (sn_, x, y)) != 0 && (TILE (*p) == T_RUBBLE || C->wany || C->air))) {
+        if ((HUB->pc.move & (BM_WET | BM_AIR)) || ((p = at (sn_, x, y)) != 0 && (TILE (*p) == T_RUBBLE || C->wany || C->air))) {
             wade (pst);                         /* (Rubble clambered over, a step into water or in it, swimming: its
                                                 **   time the more, every actor's rule, part water's: slices 4.9's,
                                                 **   4.10's, one13's) */
@@ -5844,117 +5844,17 @@ unsigned char __fastcall__ s_zone_step (unsigned ox, unsigned oy, unsigned x, un
 #pragma code-name (push, "SW_water_CODE")
 #pragma rodata-name (push, "SW_water_RODATA")
 
-#define WADE_FT         3                       /* (Waist-deep: wading hard, the house's) */
 #define SWIM_FT         5                       /* (Over the head: swimming, the book's "deeper than their height",
-                                                **   the house's five feet) */
-static struct dwater wv = { 0, 0, 0, 0, 0, SWIM_FT, WADE_FT };   /* (The body at hand's water, a copy: wade_t's; its out
-                                                **   and its lo the depths band's by, the character's its own) */
+                                                **   the house's five feet: waist-deep, wading hard, three) */
+static struct dwater wv = { 0, 0, 0, 0, 0, SWIM_FT, 0 };   /* (The body at hand's water, a copy: wade_t's; its out the
+                                                **   depths band's by, the character's its own) */
+static unsigned char wlo;                       /* (Its waist-deep: WADE_LO of its out) */
 static unsigned char __fastcall__ band (unsigned char d)
 {
     d &= 0x7F;
-    return !d ? 0 : d < wv.lo ? 1 : d < wv.out ? 2 : 3;   /* (The character's: under WADE_FT, under SWIM_FT, deeper) */
+    return !d ? 0 : d < wlo ? 1 : d < wv.out ? 2 : 3;   /* (The character's: under three feet, under SWIM_FT, deeper) */
 }
 
-/* ---- The air (2026-10-31: DUNGEON.md's bad air, HOUSE.md's): the air where the character stands (its chunk's pocket,
-** the maker's, caves.c's air_pocket: within its reach of its middle; an explosion's afterdamp gone four of the clock's
-** high words on), thinned a step by a draught of 2 or more (the senses' air_s); as it changes, the referee told at once
-** (the bodies' time, part tend's: its flame's way in it, the breath's), its flames put out in thick blackdamp; firedamp
-** at a naked flame (a lantern's only when it's thick) bursts into flame: a burn (stones falling where the rock's
-** poor not yet), its lights out, a noise as loud as any, the pocket burnt off, its afterdamp (whitedamp) left (AIR_STATE) */
-static unsigned char air_q (void)
-{
-    unsigned char q, r, t;
-    signed char dx, dy;
-
-    hub_map (0);
-    t = ((unsigned char*) &HUB->now)[2];
-    r = HUB->air_s >> 1;
-    if (!at (HUB->pc.sn, HUB->pc.x, HUB->pc.y) || !(q = C->air)) {
-        return 0;
-    }
-    dx = cx_ - C->ax;
-    dy = cy_ - C->ay;
-    if (dx * dx + dy * dy > C->ar * C->ar || (AQ_KIND (q) == AQ_WHITE && C->aat && (unsigned char) (t - C->aat) >= 4)) {
-        return 0;
-    }
-    return AQ_STR (q) > r ? q - r : 0;
-}
-
-static void air_here (void)
-{
-    struct msg am;                              /* (On the C stack: the main RAM's room) */
-    unsigned char q = air_q (), f = 0, k, s;
-    unsigned i, x, y;
-
-    hub_map (0);
-    if (q == HUB->pc_air) {
-        return;
-    }
-    for (i = 0; (i = items (i, IN_ACTOR | IN_ITEM | IN_FLAGS, I_LIT)) != 0; ) {
-        if (on_pc (i)) {
-            k = item_at (i)->kind;
-            hub_map (KIND_BANK);
-            f |= CATALOGUE[k].flags & K_HANG ? FLM_LAMP : FLM_LIT;     /* (A lantern's flame; else a naked one) */
-        }
-    }
-    k = AQ_KIND (q);
-    s = AQ_STR (q);
-    hub_map (0);
-    if (k == AQ_FIRE && (f & FLM_LIT ? s >= 2 : f && s == 3)) {
-        if (AQ_KIND (HUB->pc_air) == AQ_FIRE) {
-            f |= FLM_BURST;
-        } else {
-            q = AQ_FIRE << 4 | 1;               /* (Its first step into it, from air that's not: the flame's warning, the
-                                                **   thin firedamp's, a step before the burst: the user's, 2026-11-03,
-                                                **   "warn before bursting"; the next step in, unless it's back out) */
-        }
-    } else if (f && k == AQ_BLACK && s == 3) {
-        f |= FLM_OUT;
-    }
-    if (f & (FLM_BURST | FLM_OUT)) {            /* (Its lights out: the swim's way) */
-        for (i = 0; (i = items (i, IN_ACTOR | IN_ITEM | IN_FLAGS, I_LIT)) != 0; ) {
-            if (on_pc (i)) {
-                item_at (i)->flags &= ~I_LIT;
-            }
-        }
-        light_now ();
-    }
-    hub_map (0);
-    HUB->pc_air = q;
-    HUB->pc_flm = f | FLM_NEW;
-    bled ();                                    /* (Its words: the referee's, rf/air.c's; any body dead of its
-                                                **   bleeding meanwhile told as a death, part fight_blows's: not the
-                                                **   bodies' time's reply let go, a bleeder's death never told, one15c's) */
-    if (f & FLM_BURST) {
-        hub_map (0);
-        am.kind = E_NOISE;                      /* (As loud as anything: the denizens hear it) */
-        am.who = 0;
-        E_NOISE_LOUD (am) = 9;
-        E_NOISE_WHAT (am) = NZ_WORK;            /* (Not a voice's: the sound task's, 2026-11-10) */
-        E_NOISE_SX (am) = x = HUB->pc.x;
-        E_NOISE_SY (am) = y = HUB->pc.y;
-        am.t = HUB->now;
-        hub_event (&am);
-        k = ((unsigned char*) &HUB->now)[2] & 0x7F;
-        q = HUB->pc.sn;                    /* (Read in the hub's header: at () puts its chunk's bank there) */
-        if (at (q, x, y)) {                     /* (Burnt off: its afterdamp left, kept) */
-            change (q, x - cx_ + C->ax, y - cy_ + C->ay, AQ_WHITE << 4 | 2, k ? k : 1, AIR_STATE);
-        }
-        harm_by (0, HC_FIRE, 0, s + 1, 0);      /* (A burn, 3d6 or 4d6: the house's; part harm's, every actor's) */
-        hub_map (0);
-        HUB->pc_air = AQ_WHITE << 4 | 2;
-    }
-}
-
-/* The water where actor who stands (0 the character; else body bd), its step's time the more (step its pace's step),
-** one rule for every actor (the one-path rewrite's step 6, one13's: the minds' wait for it before, an actor's; WORLD-MODEL.md's
-** P2): its water's depth by the depth it's out of (wout: the character's SWIM_FT, an actor's its kind's, the world's dwater):
-** wading under three fifths of it, half again; to it, twice; out of its depth, swimming: the referee's P_SWIM by its sheet,
-** as it begins and each minute after (a stream's current four steps harder), a minute's swim's squares; its flames put out
-** as it begins; sinking, under for the minute, its breath held, past it drowned (the character: the bodies' time, part
-** tend's; an actor dead of it told as a death, seen (step 7's, one15's), its remains where it sank).  The
-** character's alone: the air (air_here), its water told (WB_*), its swim's strenuous work (an actor's the one body clock's,
-** B7, to come).  Its water the world's dwater by who (step 12's, one21e's), its body's move BM_WET as it last stepped */
 static unsigned char ww;                        /* (The body: 0 the character, else actor ww - 1, body bd; */
 static unsigned wstp;                           /*   its step) */
 
@@ -5966,8 +5866,8 @@ static void wget (void)
     hub_map (0);
     if (!ww) {
         wv.out = SWIM_FT;                       /* (The character's own depths) */
-        wv.lo = WADE_FT;
     }
+    wlo = WADE_LO (wv.out);
 }
 
 static void wput (void)
@@ -5977,6 +5877,146 @@ static void wput (void)
     hub_map (0);
 }
 
+/* ---- The air (2026-10-31: DUNGEON.md's bad air, HOUSE.md's): the air where body ww stands (its chunk's pocket, the
+** maker's, caves.c's air_pocket: within its reach of its middle; an explosion's afterdamp gone four of the clock's high
+** words on), thinned a step by a draught of 2 or more (the senses' air_s, its stratum's: the character's); every body's
+** (step 12's, one21c's: P2, the user's "a body in bad air ... is exposed while it's there", Ac4), its air its water's
+** record's (wv.air, the world bank's dwater by who).  As it changes, the referee told (the bodies' time, part tend's:
+** the character's at once, its flame's way in it, the breath's, its words; an actor's with the bodies' minute), its
+** flames put out in thick blackdamp; firedamp at a naked flame (a lantern's only when it's thick) bursts into flame: a
+** burn (stones falling where the rock's poor not yet), its lights out, a noise as loud as any, the pocket burnt off,
+** its afterdamp (whitedamp) left (AIR_STATE), every body in its reach breathing it */
+static unsigned char air_q (void)
+{
+    unsigned char q, r, t;
+    signed char dx, dy;
+    struct actor* b = ww ? &bd : &HUB->pc;
+
+    hub_map (0);
+    t = ((unsigned char*) &HUB->now)[2];
+    r = b->sn == HUB->pc.sn ? HUB->air_s >> 1 : 0;
+    if (!at (b->sn, b->x, b->y) || !(q = C->air)) {
+        return 0;
+    }
+    dx = cx_ - C->ax;
+    dy = cy_ - C->ay;
+    if (dx * dx + dy * dy > C->ar * C->ar || (AQ_KIND (q) == AQ_WHITE && C->aat && (unsigned char) (t - C->aat) >= 4)) {
+        return 0;
+    }
+    return AQ_STR (q) > r ? q - r : 0;
+}
+
+/* Every body within ar of the pocket's middle x, y on stratum sn (a burst's: the pocket burnt off) given its afterdamp to
+** breathe, as the one whose flame burst it (its water's record's air, its body's BM_AIR) */
+static void __fastcall__ air_burnt (unsigned x, unsigned y, unsigned char sn, unsigned char ar)
+{
+    unsigned char k;
+    int dx, dy;
+    struct actor* b;
+
+    for (k = 0; k <= NACTORS; ++k) {
+        hub_map (0);
+        b = k ? &HUB->actor[k - 1] : &HUB->pc;
+        dx = b->x - x;
+        dy = b->y - y;
+        if (b->state && b->sn == sn && (unsigned) (dx + ar) <= 2 * ar && (unsigned) (dy + ar) <= 2 * ar &&
+            dx * dx + dy * dy <= ar * ar) {
+            b->move |= BM_AIR;
+            hub_map (WORLD_BANK);
+            WREC->dwater[k].air = AQ_WHITE << 4 | 2;
+        }
+    }
+    hub_map (0);
+}
+
+static void air_here (void)
+{
+    struct msg am;                              /* (On the C stack: the main RAM's room) */
+    unsigned char q = air_q (), f = 0, k, s;
+    unsigned i, x, y;
+
+    if (q == wv.air) {
+        return;
+    }
+    for (i = 0; (i = items (i, IN_ACTOR | IN_DEN | IN_ITEM | IN_FLAGS, I_LIT)) != 0; ) {
+        if (t_holder (i) == TO_KEY (ww)) {
+            k = item_at (i)->kind;
+            hub_map (KIND_BANK);
+            f |= CATALOGUE[k].flags & K_HANG ? FLM_LAMP : FLM_LIT;     /* (A lantern's flame; else a naked one) */
+        }
+    }
+    k = AQ_KIND (q);
+    s = AQ_STR (q);
+    if (k == AQ_FIRE && (f & FLM_LIT ? s >= 2 : f && s == 3)) {
+        if (AQ_KIND (wv.air) == AQ_FIRE) {
+            f |= FLM_BURST;
+        } else {
+            q = AQ_FIRE << 4 | 1;               /* (Its first step into it, from air that's not: the flame's warning, the
+                                                **   thin firedamp's, a step before the burst: the user's, 2026-11-03,
+                                                **   "warn before bursting"; the next step in, unless it's back out) */
+        }
+    } else if (f && k == AQ_BLACK && s == 3) {
+        f |= FLM_OUT;
+    }
+    if (f & (FLM_BURST | FLM_OUT)) {            /* (Its lights out: the swim's way) */
+        for (i = 0; (i = items (i, IN_ACTOR | IN_DEN | IN_ITEM | IN_FLAGS, I_LIT)) != 0; ) {
+            if (t_holder (i) == TO_KEY (ww)) {
+                item_at (i)->flags &= ~I_LIT;
+            }
+        }
+        if (ww) {
+            den_lights (DL_OUT);                /* (Its lights' sum, the light layer: wlink.c's) */
+        } else {
+            light_now ();
+        }
+    }
+    wv.air = q;
+    wput ();
+    if (!ww) {
+        hub_map (0);
+        HUB->pc_flm = f | FLM_NEW;
+        bled ();                                /* (Its words: the referee's, rf/air.c's; any body dead of its
+                                                **   bleeding meanwhile told as a death, part fight_blows's: not the
+                                                **   bodies' time's reply let go, a bleeder's death never told, one15c's) */
+    }
+    if (f & FLM_BURST) {
+        hub_map (0);
+        am.kind = E_NOISE;                      /* (As loud as anything: the denizens hear it) */
+        am.who = 0;
+        E_NOISE_LOUD (am) = 9;
+        E_NOISE_WHAT (am) = NZ_WORK;            /* (Not a voice's: the sound task's, 2026-11-10) */
+        x = ww ? bd.x : HUB->pc.x;
+        y = ww ? bd.y : HUB->pc.y;
+        E_NOISE_SX (am) = x;
+        E_NOISE_SY (am) = y;
+        am.t = HUB->now;
+        hub_event (&am);
+        k = ((unsigned char*) &HUB->now)[2] & 0x7F;
+        q = ww ? bd.sn : HUB->pc.sn;            /* (Read in the hub's header: at () puts its chunk's bank there) */
+        if (at (q, x, y)) {                     /* (Burnt off: its afterdamp left, kept; every body in its reach
+                                                **   breathing it) */
+            i = C->ar;
+            x = x - cx_ + C->ax;
+            y = y - cy_ + C->ay;
+            change (q, x, y, AQ_WHITE << 4 | 2, k ? k : 1, AIR_STATE);
+            air_burnt (x, y, q, i);
+        }
+        harm_by (ww, HC_FIRE, 0, s + 1, 0);     /* (A burn, 3d6 or 4d6: the house's; part harm's, every actor's) */
+        wv.air = AQ_WHITE << 4 | 2;
+        wput ();
+    }
+}
+
+/* The water where actor who stands (0 the character; else body bd), its step's time the more (step its pace's step),
+** one rule for every actor (the one-path rewrite's step 6, one13's: the minds' wait for it before, an actor's; WORLD-MODEL.md's
+** P2): its water's depth by the depth it's out of (wout: the character's SWIM_FT, an actor's its kind's, the world's dwater):
+** wading under three fifths of it, half again; to it, twice; out of its depth, swimming: the referee's P_SWIM by its sheet,
+** as it begins and each minute after (a stream's current four steps harder), a minute's swim's squares; its flames put out
+** as it begins; sinking, under for the minute, its breath held, past it drowned (the character: the bodies' time, part
+** tend's; an actor dead of it told as a death, seen (step 7's, one15's), its remains where it sank).  The air it
+** breathes too, every body's (air_here).  The character's alone: its water told (WB_*), its swim's strenuous work (an
+** actor's the one body clock's, B7, to come).  Its water the world's dwater by who (step 12's, one21e's), its body's
+** move BM_WET and BM_AIR as it last stepped */
 static unsigned wade_t (void)
 {
     struct req* r;
@@ -5985,18 +6025,21 @@ static unsigned wade_t (void)
     signed char g;
     struct actor* q = &bd;
 
+    wget ();
+    air_here ();                                /* (The air, every body's: 2026-10-31, step 12's) */
     if (ww) {
         d = water_at (WA_BODY);
     } else {
-        air_here ();                            /* (The air: 2026-10-31) */
         d = water_at (0);
         q = &HUB->pc;
     }
-    wget ();
     b = band (wv.wet);
     wv.wet = d;
-    q->move = (q->move & ~BM_WET) | (d ? BM_WET : 0);   /* (In water as it last stepped, every body's: its next step's
-                                                **   mark, wbody.c's, the walk's zone_step) */
+    hub_map (0);                                /* (water_at () leaves its chunk's bank in the window: the character's
+                                                **   body the hub's) */
+    q->move = (q->move & ~(BM_WET | BM_AIR)) | (d ? BM_WET : 0) | (wv.air ? BM_AIR : 0);   /* (In water, in bad air
+                                                **   as it last stepped, every body's: its next step's mark, wbody.c's,
+                                                **   the walk's zone_step; the minds' to leave it) */
     if (!ww && band (d) != b) {
         event (E_BEAT, 0, WB_WATER | band (d) << 8 | (d & WET_RUNS ? 0x8000 : 0));
     }
@@ -6079,10 +6122,12 @@ out:
 ** due: its grade's breath, a minute's strenuous work; a critical failure under, "You go under!"; under, up again,
 ** "You come up, gasping."); a dive, under on purpose after it (unless it sank), or deeper if it's under already: its
 ** breath held a minute more (past it drowned, the bodies' time), the minute's work three times a swim's, as a sinking's
-** (WB_UNDER, its b 1: the UI's words its own) */
+** (WB_UNDER, its b 1: the UI's words its own).  dive's SS_DEN: body bd's tread (I_TREAD, its mind's: the user's Ac4,
+** "Short of air", step 12's), the same test, every body's */
 void __fastcall__ s_swim_still (unsigned char dive)
 {
-    ww = 0;
+    ww = dive & SS_DEN ? bk + 1 : 0;
+    dive &= ~SS_DEN;
     wget ();
     if (band (wv.wet) < 3) {
         return;
@@ -8032,7 +8077,7 @@ unsigned char __fastcall__ quiet_sq (unsigned x, unsigned y)
 {
     unsigned char k, *p;
 
-    if (near_sq (x, y) || pfeel || act.foe || (HUB->pc.move & BM_WET) || HUB->pc_air) {
+    if (near_sq (x, y) || pfeel || act.foe || (HUB->pc.move & (BM_WET | BM_AIR))) {
         return 0;
     }
     k = (p = at (sn_, x, y)) != 0 && TILE (*p) != T_RUBBLE && !C->wany && !C->air;
@@ -9614,11 +9659,17 @@ void s_burns_now (void)
         left_words (bf);
     }
     hub_map (0);
-    burn_due = burn_at + (wait_on () && !HUB->pc_air && !(HUB->alight[0] && HUB->pc_fuel <= BURN_LOW + WAIT_SLICE / 600) ?
+    for (i = 0, mine = HUB->pc.move; i < NACTORS; ++i) {
+        if (HUB->actor[i].state) {
+            mine |= HUB->actor[i].move;         /* (Any body in bad air as it last stepped) */
+        }
+    }
+    burn_due = burn_at + (wait_on () && !(mine & BM_AIR) && !(HUB->alight[0] && HUB->pc_fuel <= BURN_LOW + WAIT_SLICE / 600) ?
         WAIT_SLICE : 600);                      /* (The next look a minute on; resting, ten, its light not near burning
-                                                **   low, nor the air bad: the long durations' coarser ticks, 2026-10-28;
-                                                **   the clock's slices end there, slice's) */
-    if (bleeds || poisoned || (HUB->pcsum.cond & (C_BLEEDING | C_POISONED)) || HUB->pcsum.health != H_FINE || HUB->now >= body_due) {
+                                                **   low, nor any body in bad air or water: the long durations' coarser
+                                                **   ticks, 2026-10-28; the clock's slices end there, slice's) */
+    if (bleeds || poisoned || (HUB->pcsum.cond & (C_BLEEDING | C_POISONED)) || HUB->pcsum.health != H_FINE || (mine & BM_AIR) ||
+        HUB->now >= body_due) {
         bled ();                                /* (The bodies' time with it: the bleeding, the character's wounds,
                                                 **   part tend's, slice 4.3's; nothing to tell, no part swapped in) */
     }

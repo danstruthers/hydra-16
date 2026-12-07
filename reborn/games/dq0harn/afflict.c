@@ -56,12 +56,6 @@ unsigned char aff_breath;                       /* (Its breath's, rf/air.c's: am
 
 #include "../dq0/rshouse.h"                   /* (The air: rshouse.h's air_of, hair.c's, this overlay's) */
 
-/* Words into the news (rshouse.h's air_say: the house's air) */
-void __fastcall__ air_say (const char* s)
-{
-    nput (s);
-}
-
 /* A disease's exposure (kind k, its index less d steps the worse: a dose): the book's test, its Contagion Index times
 ** the Endurance (95 at most), failed caught; nothing told (it shows on its incubation's end) */
 static void __fastcall__ expose (unsigned char k, unsigned char d)
@@ -167,7 +161,7 @@ unsigned char __fastcall__ o_aff_time (struct req* r)
         remedy (RS_TIME_DRINK (*r) & 3);
         RS_TIME_DRINK (*r) = 0;
     }
-    if (q || f || air_lv || air_co) {
+    if (q || f || air_lv || air_st[0]) {
         o = air_of (q, f, m);                   /* (The air: rshouse.h's; its breath's levels its air_lv) */
         aff_breath = air_lv;
         if (o & 1) {
@@ -395,7 +389,7 @@ void __fastcall__ o_body_line (char* l, unsigned char rd)
         v[6] = pd.kind;
         v[7] = pd.left;
         v[8] = pd.inc;
-        v[9] = air_co;
+        v[9] = air_st[0];
         v[10] = afffl;
         *(unsigned long*) (v + 11) = ko_at[0];
         v[13] = ko_n[0];
@@ -423,7 +417,8 @@ void __fastcall__ o_body_line (char* l, unsigned char rd)
     pd.kind = v[6] < NVENOMS && (venoms[v[6]].how & V_SICK) ? v[6] : VK_FLUX;
     pd.left = v[7];
     pd.inc = v[8];
-    air_co = v[9];
+    air_st[0] = v[9] > 255 ? 255 : v[9];    /* (Its whitedamp's doses: its blackdamp's none, as before) */
+    air_st[1] = 0;
     afffl = v[10];                              /* (In its fatigue already, the sheet's) */
     ko_at[0] = *(unsigned long*) (v + 11);      /* (Senseless as it was kept: an old file's none, 0) */
     ko_n[0] = v[13];
@@ -454,7 +449,7 @@ void o_body_state (void)
     }
     if (aff_breath) {
         put (aff_breath >= 6 ? "; overcome by the foul air" : "; short of breath");
-    } else if (air_co >= 30) {
+    } else if (air_st[0] >= 30) {
         put ("; your head aching");
     }
     if (pc.bl) {

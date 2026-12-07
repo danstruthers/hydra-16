@@ -153,6 +153,7 @@ I_SEEK          a op
 I_BUILD         a op
 I_PUZZLE        a op
 I_LOOKIN        a op
+I_TREAD         < I_DEN                                 # (Under water, made for the surface: its swim tested now, step 12's)
 
 # ---- The events (E_*: the world's, what's happened; to the UI's ring (the hub's eq) and the denizens' (dq: E_DEN,
 # E_FIGHT, the limbs' E_BEAT); who 0 the character's).  A kind of many meanings has a form for each, chosen by a field's
@@ -389,7 +390,7 @@ RS_HARM         a cause@HC_FALL; b ground@GR_FLOOR; c how; w1 feet; x[0] heart; 
 RS_HARM:strike  a cause@HC_FALL; b aspect@AS_BLUNT; c dice; w1 impact; w2 zone@Z_MID     # (HC_STRIKE, HC_FIRE: d6s)
 RS_HARM:struck  a cause@HC_FALL; c part; w1 impact; w2 run  -> result stop; b band; w2 out; x effects
                 # (HC_STRUCK: the striker's own part; the blow's number in a run; hurt enough to stop)
-RS_TIME         a about; b pc; w1 minutes; w2 bleeders; x[2] drowned; x[8-13] want[];
+RS_TIME         a about; b pc; w1 minutes; w2 bleeders; x[2] drowned; x[4-7] airs[]; x[8-13] want[];
                 x[14](meal) meals:0-6 ration:7; x[15](drink) pints:0-5 taken:6=RT_TAKEN foul:7; x[16-17] spent;
                 x[18] aff@AK_NONE; x[19] dose; x[20] air; x[21] flame; x[22] poisoned; x[23-30] body[]; x[31] live
                 -> result died; b health@H_FINE; grade news; w1 dead; w2 out; x[0] left; x[1] starved; x[4-7] next;

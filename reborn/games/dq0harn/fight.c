@@ -96,8 +96,9 @@ static const struct bkind* __fastcall__ unpack (unsigned char who)
     cr.state = bs.state & 3;
     cr.bl = bs.bl;
     tox_get (crn);
-    cr.fl = bb.fl + (ct.kind >> 4);             /* (Its fatigue, and a toxin's symptoms' levels held: in the
-                                                **   universal penalty, every test of its) */
+    cr.fl = bb.fl + (ct.kind >> 4) + ((bb.air[0] | bb.air[1]) ? air_held (bb.air) : 0);   /* (Its fatigue, a
+                                                **   toxin's symptoms' levels and its breath's held: in the universal
+                                                **   penalty, every test of its) */
     cr.ninj = bs.ninj;
     memcpy (cr.inj, bs.inj, sizeof bs.inj);
     crw = who;

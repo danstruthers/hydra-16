@@ -512,6 +512,10 @@ enum {
                                                 **   worked (its timed work's end too), a thing used up, a search's
                                                 **   finds, a search's thing sought, a door hung or a way walled up, the
                                                 **   theme's puzzle's command, a thing looked into: main.c's deed_of) */
+    I_TREAD,                                    /* (An actor under water making for the surface: its swim tested now,
+                                                **   the character's "swim" alone (I_WAIT's WA_TREAD), the world's
+                                                **   swim_still, every body's: the minds', the user's Ac4 "Short of
+                                                **   air", step 12's) */
     NINTENTS
 };
 #define WHO_DEED        0xFF                    /* (An intent of the UI's who: a things deed of the character's (I_DROP ...,
@@ -1321,6 +1325,9 @@ struct actor {
                                                 **   rises, falls or is wounded, the world's wfight.c, 2026-11-02) */
 #define BM_WET          0x08                    /* (Its move's: in water as it last stepped, the world's (part water's): its
                                                 **   water's time the more at its next step too, out of it, one13's) */
+#define BM_AIR          0x10                    /* (Its move's: in bad air as it last stepped, the world's (its water's
+                                                **   record's air, part water's): every body's, the minds' to leave it,
+                                                **   step 12's) */
     unsigned char   arm;                        /* Its weapon let fall, its kind (0 none), */
     unsigned        dropped;                    /*   and where it lies (an item: to take up again; | DR_OWN, its own,
                                                 **   the outfits' gear, not a thing made as it fell) */
@@ -1881,10 +1888,9 @@ struct hub {                                    /* Bank 0, at $8000 */
     unsigned char   pc_want;                    /*   their levels as last told (hunger's the low four bits, thirst's
                                                 **   the high: WANT_*) */
     unsigned char   pc_meals;                   /*   and the meals left of the day's ration it began on (0-2) */
-    /* The air where the character stands and what it's exposed to (2026-10-31: HOUSE.md's bad air, poison and
-    ** disease), the world's, told the referee with the bodies' time (RS_TIME's x[18..21]: a minute at a time while the
-    ** air's bad), the exposure and the flame's news once */
-    unsigned char   pc_air;                     /* The air (rs.h's AQ_*: its kind times 16, its strength; 0 good) */
+    /* The character's flame's news in the air (2026-10-31: HOUSE.md's bad air), the world's, told the referee once with
+    ** the bodies' time (RS_TIME's x[21]: its words the character's).  The air every body breathes is its water's
+    ** record's (the world bank's dwater, by who: step 12's, one21c's) */
     unsigned char   pc_flm;                     /* Its flame's news for the next ask (rs.h's FLM_*; what it's been exposed
                                                 **   to, every body's, the world's daff: step 12's) */
     unsigned        dig_t[NACTORS];             /* Each actor's spell of digging begun then (the clock's low word: a
@@ -2283,10 +2289,14 @@ struct wrec {
         unsigned char under, breath;            /* Seconds under water, and the most it can hold its breath */
         unsigned      swat;                     /* When its swimming's next tested (tenths, sixteen bits) */
         unsigned char out;                      /* The depth it's out of, feet: its kind's wading's and one, the minds'
-                                                **   as it's enlisted (kinds.txt's water); the character's SWIM_FT */
-        unsigned char lo;                       /* Waist-deep: three fifths of out, rounded up (the minds'; the character's
-                                                **   WADE_FT): under it a wade, half again; to out, twice */
+                                                **   as it's enlisted (kinds.txt's water); the character's SWIM_FT.
+                                                **   Waist-deep three fifths of it, rounded up (WADE_LO: the
+                                                **   character's WADE_FT): under it a wade, half again; to out, twice */
+        unsigned char air;                      /* The air it breathes, as it last stepped (rs.h's AQ_*: its kind times
+                                                **   16, its strength; 0 good): every body's, told the referee with the
+                                                **   bodies' time (RS_TIME's x[20], an actor's its airs[]), step 12's */
     } dwater[1 + NACTORS];
+#define WADE_LO(out)    (((out) * 3 + 4) / 5)   /* (dwater's waist-deep, by its out: three fifths, rounded up) */
 };
 
 /* The world's part of the save (DUNGEON.md: the save; save version 8 on): world.dat in the save folder, the world's to
@@ -2489,8 +2499,7 @@ struct wsave {
 **   own hub.pc_thirst referee +world                           (  keep with the game, world.dat: slice 4.9's)
 **   own hub.pc_want referee +world
 **   own hub.pc_meals referee +world
-**   own hub.pc_air world                                       (The air, the afflictions: 2026-10-31)
-**   own hub.pc_flm world
+**   own hub.pc_flm world                                       (The character's flame's news in the air: 2026-10-31)
 **   own hub.folk denizens                                      (Each actor a person, "they": 2026-11-17)
 **   own hub.gwel denizens                                      (Each actor's welcome to a gift: one17c's)
 **   own hub.way_want senses +maker +world                      (A look one way's rest: the user's, 2026-11-18)

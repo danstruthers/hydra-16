@@ -86,12 +86,15 @@ unsigned s_body_ask (void)
     struct req* r;
     unsigned long due;
     unsigned w, n = 0;
-    unsigned char k, a, g, e = 0, lv, sw, un;
+    unsigned char k, a, g, e = 0, lv, sw, un, aq[1 + NACTORS];
 
     starved = 0;
     hub_map (WORLD_BANK);
     sw = WREC->dwater[0].swim;                  /* (The character's water, the world's by who: step 12's) */
     un = WREC->dwater[0].under;
+    for (k = 0; k <= NACTORS; ++k) {
+        aq[k] = WREC->dwater[k].air;            /* (The air every body breathes, as it last stepped: step 12's) */
+    }
     hub_map (UI_BANK);
     due = UIREC->wdue;                          /* (The referee's next watch: asked then, nothing bleeding) */
     hub_map (0);
@@ -105,9 +108,15 @@ unsigned s_body_ask (void)
     for (k = 0; k <= NACTORS; ++k) {
         e |= daff[k];                           /* (A body exposed, every body's: told at once) */
     }
+    for (k = 0, a = aq[0]; k < NACTORS; ++k) {
+        if (!HUB->actor[k].state || !(HUB->actor[k].move & BM_AIR)) {
+            aq[k + 1] = 0;                      /* (An actor in bad air as it last stepped, in the world) */
+        }
+        a |= aq[k + 1];
+    }
     if ((!n || (!bleeds && !poisoned && !(HUB->pcsum.cond & (C_BLEEDING | C_POISONED | C_NEWS)) && HUB->pcsum.health == H_FINE &&
-        !HUB->pc_air && HUB->now < due)) && un != 0xFF && !HUB->pc_flm && !e) {   /* (Hurt:
-                                                **   its rest toward its healing told, a minute at a time; in bad air,
+        !a && HUB->now < due)) && un != 0xFF && !HUB->pc_flm && !e) {   /* (Hurt: its rest
+                                                **   toward its healing told, a minute at a time; any body in bad air,
                                                 **   the same; drowned, part water's, exposed or its flame's news, told
                                                 **   at once) */
         return 0;
@@ -134,7 +143,7 @@ unsigned s_body_ask (void)
     RS_TIME_AFF (*r) = TB_AFF (daff[0]);        /* (Exposed, the air, its flame: 2026-10-31, told once; what it's exposed
                                                 **   to its body's, daff, every body's: step 12's) */
     RS_TIME_DOSE (*r) = TB_DOSE (daff[0]);
-    RS_TIME_AIR (*r) = HUB->pc_air;
+    RS_TIME_AIR (*r) = aq[0];
     RS_TIME_FLAME (*r) = HUB->pc_flm;
     HUB->pc_flm = daff[0] = 0;
     RS_TIME_POISONED (*r) = poisoned;           /* (Each actor's toxin, its course every body's: one15b's) */
@@ -142,6 +151,10 @@ unsigned s_body_ask (void)
         a = HUB->actor[k].doing;
         RS_TIME_BODY (*r)[k] = daff[k + 1] | (a < DO_LEISURE ? dabout[a] : 0) << 5;
         daff[k + 1] = 0;
+    }
+    memset (RS_TIME_AIRS (*r), 0, 4);           /* (Each actor's air, AQ_* packed, four bits each: rs.h's AIRS_*) */
+    for (k = 0; k < NACTORS; ++k) {
+        RS_TIME_AIRS (*r)[k >> 1] |= AIRS_PUT (aq[k + 1], k);
     }
     WANT_LIVE (r, lv);                              /* (Every body's want the ruleset's, one19's: those in the world) */
     r = hub_ask (SLOT_WORLD);

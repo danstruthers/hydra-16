@@ -584,7 +584,11 @@ the black orcs' slaves and the tribes' feuds, the Gargun cowed by strength, the 
   the daily round's: its meals a slot in the day (a meal: the record's ate the clock's: daily life, above).
 - **Bad air** (2026-10-31: HOUSE.md's poison, bad air and disease): the minds know where the air's bad (a chunk's
   pocket, the maker's) and keep their steps, their placing and their roaming out of it (dq0d's wades: foul_at), the
-  dead too.
+  dead too.  Short of air (the user's, 2026-12-07: WORLD-MODEL.md's Ac4; step 12's, one21d's): one in a pocket (its
+  body's BM_AIR, as it last stepped or came) leaves it first, a step to a square it can walk to further from the
+  pocket's middle, or out (part foes's air_out, asked by keep_off); exposed while it's there, by the referee's rule for
+  every body.  One under water with half its breath held or more makes for the surface (I_TREAD: its swim tested now,
+  the character's tread), a swimming kind apart (its own swim its nature's).
 - **Hurt:** one wounded with nothing after it goes home to its lair to rest.
 
 ### Tunnellers *(2026-11-01: slice 4.11; HOUSE.md's tunnellers, for review)*

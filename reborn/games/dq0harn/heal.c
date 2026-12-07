@@ -252,6 +252,7 @@ static unsigned char __fastcall__ bleed (harn_char* c, unsigned m)
 ** clock's watches passed since the last.  The reply: w1 the actors dead of it (a bleeding bound an act now, every
 ** tender's: RS_TREAT, the world's I_TEND, one18b's), result 1 the character dead, 2 news of it (its words: RS_DESCRIBE b 4), 4 hurt anew (a venom's
 ** ache: a hard stop), w2 the tenths it's senseless (0) */
+static unsigned char bair[2 * NACTORS];         /* (The actors' bodies' air: air_dens's) */
 static void __fastcall__ body_time (struct req* r)
 {
     unsigned m = RS_TIME_MINUTES (*r);
@@ -282,6 +283,25 @@ static void __fastcall__ body_time (struct req* r)
                 dead |= 1 << k;
             }
             sheet_out (u);
+        }
+    }
+    if (r->actor == 0xFF) {                     /* (The world's: the air each creature in the world breathes, its toll
+                                                **   the character's rule (rf/air.c's air_dens: B4, P2; the user's Ac4,
+                                                **   2026-12-07), its state its body's (bb's air), dead of it) */
+        for (k = 0; k < NACTORS; ++k) {
+            bread (fb, ((struct bbody*) 0x8000 + aden[k])->air, bair + 2 * k, 2);
+        }
+        u = air_dens (RS_TIME_AIRS (*r), RS_TIME_LIVE (*r), bair, m);
+        for (k = 0; k < NACTORS; ++k) {
+            if (RS_TIME_LIVE (*r) & 1 << k) {
+                bwrite (fb, ((struct bbody*) 0x8000 + aden[k])->air, bair + 2 * k, 2);
+                if (u & 1 << k) {
+                    sheet_in (aden[k]);
+                    cr.state = HARN_DEAD;
+                    sheet_out (aden[k]);
+                    dead |= 1 << k;
+                }
+            }
         }
     }
     for (k = 0, u = 0; r->actor == 0xFF && k < NACTORS; ++k) {    /* (The world's: a creature's toxin, exposed to it now

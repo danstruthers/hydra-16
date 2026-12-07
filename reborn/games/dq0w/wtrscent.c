@@ -120,7 +120,13 @@ done:
         way &= 6;                               /* (A diagonal only a diagonal way: else the four's, as ever) */
     }
     hub_map (0);
-    return way > H_NW ? way : sniffed (way, c);
+    I_STEP_WAY (dim) = way = way > H_NW ? way : sniffed (way, c);
+    if (way > H_NW) {
+        bd.doing = DO_ROAM;                     /* (No scent its nose can follow: the trail lost) */
+        bd.ready += 10;
+        return 1;
+    }
+    return 0;
 }
 
 #pragma code-name (pop)
