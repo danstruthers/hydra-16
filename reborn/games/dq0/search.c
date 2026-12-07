@@ -82,7 +82,7 @@ unsigned char s_search_go (void)
     }
     if (k == OB_WALL) {
         f = SF_WALL;
-        h = cmd.obj.lies <= H_NW ? cmd.obj.lies : HUB->pc_face;   /* (Unsaid, the wall ahead) */
+        h = cmd.obj.lies <= H_NW ? cmd.obj.lies : HUB->pc.face;   /* (Unsaid, the wall ahead) */
     } else if (!*w) {
         f = a & SR_NEAR || d ? SF_NEAR : SF_ABOUT;
     } else if (among ("floor\0ground\0", w)) {

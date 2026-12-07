@@ -189,7 +189,7 @@ unsigned char __fastcall__ s_sconce_lights (unsigned char reach)
 {
     hub_map (0);
     return reach == 0xFF ? lights (0xFF, 0, 0, 0, 0) : reach == SL_STOCKED ? lights (rec.sn, rec.x, rec.y, CW, 1) :
-        lights (HUB->pc_stratum, HUB->pc_x - reach, HUB->pc_y - reach, 2 * reach + 1, 0);
+        lights (HUB->pc.sn, HUB->pc.x - reach, HUB->pc.y - reach, 2 * reach + 1, 0);
 }
 
 /* ==== Part kept_late's (its image in overlay 21's bank: part sconces's had no room): a stratum's populations done after chunks

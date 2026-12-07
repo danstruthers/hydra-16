@@ -105,7 +105,7 @@ static unsigned char __fastcall__ rp_near (unsigned i)
         return in_reach (i);
     }
     hub_map (0);
-    return sn == HUB->pc_stratum && x - HUB->pc_x + 1 <= 2 && y - HUB->pc_y + 1 <= 2;
+    return sn == HUB->pc.sn && x - HUB->pc.x + 1 <= 2 && y - HUB->pc.y + 1 <= 2;
 }
 
 /* The nearest thing that holds one, on the character's square or beside it (a window's bars too): its number; else a
@@ -132,9 +132,9 @@ static unsigned char __fastcall__ rp_tie (unsigned char done)
     char b[14];
 
     hub_map (0);
-    R_TSN = HUB->pc_stratum;                    /* (Where it stands: a pillar beside it, rp_anchor's) */
-    R_FX = HUB->pc_x;
-    R_FY = HUB->pc_y;
+    R_TSN = HUB->pc.sn;                    /* (Where it stands: a pillar beside it, rp_anchor's) */
+    R_FX = HUB->pc.x;
+    R_FY = HUB->pc.y;
     pil = !strcmp (iq.into, "pillar");
     R_N = *iq.name ? carried_named (iq.name) : rp_carried (KI_ROPE);
     handled = R_N;                              /* (Never put away to free a hand for its hammer: the hands' rule's, the

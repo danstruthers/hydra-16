@@ -430,11 +430,11 @@ static void listen (void)
     hub_map (0);
     hearing = HUB->pcsum.hearing;
     mask = HUB->pc_mask;
-    face = HUB->pc_face;
-    sn = HUB->pc_out ? 0xFF : HUB->pc_stratum;    /* (Senseless: nothing heard, the user's, 2026-11-14; its events let
+    face = HUB->pc.face;
+    sn = HUB->pc_out ? 0xFF : HUB->pc.sn;    /* (Senseless: nothing heard, the user's, 2026-11-14; its events let
                                                 **   go, no stratum's) */
-    px = HUB->pc_x;
-    py = HUB->pc_y;
+    px = HUB->pc.x;
+    py = HUB->pc.y;
     while (hub_next (&wplace, &m)) {
         if (sn != 0xFF && (n = world_sound (&m)) != 0xFF) {
             heard (0, n, m.kind == E_NOISE ? E_NOISE_LOUD (m) : 9, 0, 0, 0);

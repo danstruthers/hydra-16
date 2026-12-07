@@ -52,7 +52,7 @@ static unsigned char __fastcall__ stood (unsigned char sn, unsigned x, unsigned 
     unsigned char i;
 
     hub_map (0);
-    if (HUB->pc_x == x && HUB->pc_y == y && HUB->pc_stratum == sn) {
+    if (HUB->pc.x == x && HUB->pc.y == y && HUB->pc.sn == sn) {
         return 1;
     }
     for (a = HUB->actor, i = 0; i < NACTORS; ++i, ++a) {
@@ -95,10 +95,10 @@ unsigned char s_build (void)
     } else {
         who = 0;
         hub_map (0);
-        sn = HUB->pc_stratum;
-        h = HUB->pc_face & 7;                   /* (The square it faces) */
-        x = HUB->pc_x + head_x[h];
-        y = HUB->pc_y + head_y[h];
+        sn = HUB->pc.sn;
+        h = HUB->pc.face & 7;                   /* (The square it faces) */
+        x = HUB->pc.x + head_x[h];
+        y = HUB->pc.y + head_y[h];
     }
     p = at (sn, x, y);
     t = p ? TILE (*p) : T_ROCK;

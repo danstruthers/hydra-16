@@ -41,9 +41,9 @@ unsigned char __fastcall__ s_water_at (unsigned char well)
     signed char l, e;
 
     hub_map (0);
-    sn = HUB->pc_stratum;
-    x = HUB->pc_x;
-    y = HUB->pc_y;
+    sn = HUB->pc.sn;
+    x = HUB->pc.x;
+    y = HUB->pc.y;
     if (well & WA_BODY) {
         sn = bd.sn;
         x = bd.x;

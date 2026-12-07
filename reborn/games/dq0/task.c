@@ -563,7 +563,7 @@ void __fastcall__ o_turned_says (unsigned char go)
                                                 **   worded not cleared for it, 2026-11-17) */
         return;
     }
-    hub_mem (0, &f, &HUB->pc_face, 1);
+    hub_mem (0, &f, &HUB->pc.face, 1);
     hub_mem (0, &d, &HUB->pc_skew, 1);
     if (go & 8) {
         my (MY_STEP << 8 | ((go - f) & 7), 0);
@@ -594,7 +594,7 @@ void o_facing_words (void)
     if (b[1]) {
         my (MY_LIMP << 8, 0);
     }
-    hub_mem (0, &f, &HUB->pc_pos, 1);
+    hub_mem (0, &f, &HUB->pc.pos, 1);
     if ((f &= 7) != 0 && f <= 4) {              /* (Lying down, crouching, kneeling, sitting) */
         my (MY_POS << 8 | f, 0);
     }
@@ -612,7 +612,7 @@ void o_facing_words (void)
     } else if (f & ~WET_RUNS) {
         my (MY_DEEP << 8 | (f & ~WET_RUNS), 0);
     }
-    hub_mem (0, &f, &HUB->pc_face, 1);
+    hub_mem (0, &f, &HUB->pc.face, 1);
     hub_mem (0, b, &HUB->pc_skew, 2);           /* (pc_skew and pc_lost) */
     said_s[2] = head_name[(f + b[0]) & 7];
     my (MY_FACING << 8 | b[1], 0);

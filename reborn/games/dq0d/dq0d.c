@@ -5216,25 +5216,25 @@ int main (int argc, char* argv[])
         if (act || hub_posted (&HUB->sway)) {
             now = hub_now ();
             mkey (MK_MINDS, now);               /* (The minds' own dice at this moment, and the UI's ways with one) */
-            pcx = HUB->pc_x;
-            pcy = HUB->pc_y;
-            if (pcs != HUB->pc_stratum) {
-                pcs = HUB->pc_stratum;
+            pcx = HUB->pc.x;
+            pcy = HUB->pc.y;
+            if (pcs != HUB->pc.sn) {
+                pcs = HUB->pc.sn;
                 sync_strata ();                 /* (Its stratum's record in its slot: the world may have made way for
                                                 **   it there) */
                 hub_map (0);
             }
-            pcbusy = HUB->pc_ready > now;       /* (Busy: not pc_noise + 1, 0 as it's 0xFF, the senses' to reckon by
+            pcbusy = HUB->pc.ready > now;       /* (Busy: not pc_noise + 1, 0 as it's 0xFF, the senses' to reckon by
                                                 **   its pace, slice 4.5's fault: a busy character taken for idle,
                                                 **   one senseless not helpless, struck on, never robbed) */
             pcrest = pcbusy && (HUB->pc_task.kind == LT_WAIT || HUB->pc_task.kind == LT_SLEEP) && !HUB->pc_task.asking;
-            pclie = pcrest && (HUB->pc_task.kind == LT_SLEEP || (HUB->pc_pos & ~POS_CROUCHED));
+            pclie = pcrest && (HUB->pc_task.kind == LT_SLEEP || (HUB->pc.pos & ~POS_CROUCHED));
             pcdead = (HUB->pcsum.cond & C_DEAD) != 0;
             pchelp = (HUB->pcsum.cond & C_STUNNED) || ((HUB->pcsum.cond & C_UNCONSCIOUS) && (pcbusy || HUB->pc_out)) ||
                 (pcbusy && HUB->pc_out);        /* (Or knocked out by no wound, the world's alone: a gas's, one15's) */
                                                 /* (Senseless, as the world has it (pc_out) though its busy time's only
                                                 **   its next shock roll's, a round on: felled1, 2026-11-21) */
-            if ((pcfeign = pcx == fgx && pcy == fgy && HUB->pc_pos == POS_PRONE && HUB->pc_task.kind == LT_WAIT) != 0) {
+            if ((pcfeign = pcx == fgx && pcy == fgy && HUB->pc.pos == POS_PRONE && HUB->pc_task.kind == LT_WAIT) != 0) {
                 fgon = 1;                       /* (Feigning, seen so: its pretence over as it isn't, 2026-11-10) */
             } else if (fgon || pcx != fgx || pcy != fgy) {
                 fgx = fgon = 0;

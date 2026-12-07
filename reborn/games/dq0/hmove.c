@@ -85,7 +85,7 @@ void __fastcall__ s_moving_do (unsigned h)
     case H_FACE:                                /* (A turn) */
         if (cmd.dir > H_NW) {
             tell (T_WHICH_WAY_LEFT);
-        } else if (cmd.dir == HUB->pc_face) {
+        } else if (cmd.dir == HUB->pc.face) {
             sayf ("\nYou face %s already.", head_name[believed (cmd.dir)]);
         } else {
             intend (I_TURN, cmd.dir);
@@ -195,9 +195,9 @@ void s_follow_go (void)
     }
     strcpy (lb, k < NACTORS && a->name[0] < 'a' ? "" : "the ");   /* ("the giant rat", "Grub") */
     strcat (lb, k < NACTORS ? a->name : cmd.obj.word);
-    dx = (int) a->x - (int) HUB->pc_x;
-    dy = (int) a->y - (int) HUB->pc_y;
-    if (k == NACTORS || a->sn != HUB->pc_stratum || (!n && (fol_still == 3 || dx < -6 || dx > 6 || dy < -6 || dy > 6))) {
+    dx = (int) a->x - (int) HUB->pc.x;
+    dy = (int) a->y - (int) HUB->pc.y;
+    if (k == NACTORS || a->sn != HUB->pc.sn || (!n && (fol_still == 3 || dx < -6 || dx > 6 || dy < -6 || dy > 6))) {
         sayf ("\nYou've lost %s. (\"track\" may find %s trail.)", lb, k < NACTORS && HUB->folk[k] ? "their" : "its");
         return;
     }
@@ -215,14 +215,14 @@ void s_follow_go (void)
         fol_still = 1;
         intend2 (I_WAIT, HUB->round, I_WAIT_W2 (0, 0, 1));   /* (A round beside it, to see if it goes) */
     } else {
-        if ((fol_still & ~4) == 2 && fol_x == HUB->pc_x && fol_y == HUB->pc_y) {
+        if ((fol_still & ~4) == 2 && fol_x == HUB->pc.x && fol_y == HUB->pc.y) {
             sayf ("\nYou can't keep up with %s.", lb);   /* (Its last walk after it got nowhere: no way, or no
                                                 **   nearer) */
             return;
         }
         fol_still = reach != 2 ? 6 : 2;         /* (As it begins: its first walk after it, 6) */
-        fol_x = HUB->pc_x;
-        fol_y = HUB->pc_y;
+        fol_x = HUB->pc.x;
+        fol_y = HUB->pc.y;
         placing = 1;                            /* (Its arrival not "You go over to it.": "You follow" said) */
         intend_a = k + 1;
         intend2 (I_CLOSE, 1, 0);                /* (After it, re-aimed as it moves: the world's) */

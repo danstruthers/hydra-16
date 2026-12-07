@@ -39,9 +39,9 @@ static unsigned char shaft_near (void)
     static unsigned char k;
 
     hub_map (0);
-    s = &STRATUM (W_SN = HUB->pc_stratum);
-    px = HUB->pc_x;
-    py = HUB->pc_y;
+    s = &STRATUM (W_SN = HUB->pc.sn);
+    px = HUB->pc.x;
+    py = HUB->pc.y;
     for (k = 0, l = s->link; k < s->nlinks; ++k, ++l) {
         if (l->kind == O_SHAFT_DOWN && l->x - px + 1 <= 2 && l->y - py + 1 <= 2) {
             W_X = l->x;
@@ -62,9 +62,9 @@ static unsigned char pit_near (void)
     static const unsigned char* p;
 
     hub_map (0);
-    W_SN = HUB->pc_stratum;
-    px = HUB->pc_x;
-    py = HUB->pc_y;
+    W_SN = HUB->pc.sn;
+    px = HUB->pc.x;
+    py = HUB->pc.y;
     for (k = r = 0; k < 9 && !r; ++k) {
         W_X = k ? px + head_x[k - 1] : px;
         W_Y = k ? py + head_y[k - 1] : py;

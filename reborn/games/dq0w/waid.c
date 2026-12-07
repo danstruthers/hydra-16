@@ -68,12 +68,12 @@ static unsigned char __fastcall__ near_to (unsigned char p)
     if (p == me) {
         return 0;                               /* (Itself) */
     }
-    x = p ? q->x : HUB->pc_x;
-    y = p ? q->y : HUB->pc_y;
-    sn = p ? q->sn : HUB->pc_stratum;
-    x -= me ? bd.x : HUB->pc_x;
-    y -= me ? bd.y : HUB->pc_y;
-    if ((p && !q->state) || sn != (me ? bd.sn : HUB->pc_stratum) || x < -1 || x > 1 || y < -1 || y > 1) {
+    x = p ? q->x : HUB->pc.x;
+    y = p ? q->y : HUB->pc.y;
+    sn = p ? q->sn : HUB->pc.sn;
+    x -= me ? bd.x : HUB->pc.x;
+    y -= me ? bd.y : HUB->pc.y;
+    if ((p && !q->state) || sn != (me ? bd.sn : HUB->pc.sn) || x < -1 || x > 1 || y < -1 || y > 1) {
         return TD_FAR;
     }
     return (p ? q->doing == DO_DOWN || (me ? q->faction == bd.faction : q->attitude >= AT_FRIENDLY) : HUB->pc_out ||

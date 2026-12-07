@@ -154,7 +154,7 @@ void __fastcall__ s_drop_held (unsigned char h, unsigned char ring)
 
     hub_map (0);
     mh = HUB->pcsum.limbs & LB_LEFT ? IH_LEFT : IH_RIGHT;
-    sn = HUB->pc_stratum;
+    sn = HUB->pc.sn;
     bk = h & 0x80;                              /* (Broken: its pieces, not the thing, where it falls: the book's, 2026-11-03) */
     for (n = 0, i = 0; (i = items (i, IN_X | IN_ACTOR, 0)) != 0; ) {
         if (!(ip->flags & I_HELD) || !((ip->sn & IH_BOTH ? ip->sn & IH_BOTH : mh) & h)) {
@@ -162,8 +162,8 @@ void __fastcall__ s_drop_held (unsigned char h, unsigned char ring)
         }
         k = ip->kind;
         wkey (WD_FALL, i);                      /* (Its dice its own: the thing's, the moment's; the hub's bank in) */
-        x = HUB->pc_x;
-        y = HUB->pc_y;
+        x = HUB->pc.x;
+        y = HUB->pc.y;
         if ((d = 1 + wroll (10)) <= 6) {       /* (Beside it, that way, if it's open floor: dice (1, 10)'s roll, without
                                                 **   dice.c in the main RAM, 2026-10-27) */
             d = way[d - 1];
@@ -227,7 +227,7 @@ void s_harm_fx (void)
         pr |= (e->cond & C_PRONE) != 0;
     }
     if (pr) {
-        HUB->pc_pos = POS_PRONE;
+        HUB->pc.pos = POS_PRONE;
         lm.kind = E_BEAT;                       /* ("You fall.") */
         lm.who = lm.b = 0;
         lm.w1 = WB_FALLEN;

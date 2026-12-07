@@ -127,7 +127,7 @@ unsigned char take_rest (void);                 /* (Part game_rules: things.c) A
                                                 **   as it gets there (IR_NONE: none) */
 unsigned char __fastcall__ near_sq (unsigned x, unsigned y);   /* (dq0w.c's) Anyone beside square x, y */
 unsigned char __fastcall__ fumble_try (unsigned char k);   /* (dq0w.c's part engage_test) */
-#define near_one()      (hub_map (0), near_sq (HUB->pc_x, HUB->pc_y))   /* (Anyone beside the character: zone_step's parts
+#define near_one()      (hub_map (0), near_sq (HUB->pc.x, HUB->pc.y))   /* (Anyone beside the character: zone_step's parts
                                                 **   spared; the callers' own, their parts', not the main RAM's: one20d's) */
 #define fumbled(k)      (near_one () && fumble_try (k))   /* (A grope while engaged, a thing of kind k handled: 1 if it
                                                 **   failed, its words in the hub's text: part engage_test's) */

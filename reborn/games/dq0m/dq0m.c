@@ -176,7 +176,7 @@ static struct gw gmk;                           /* (The library's one give-way's
 static unsigned char giving (void)
 {
     if (HUB->starting || HUB->pc_task.kind || ((unsigned char) HUB->pcsum.cond & C_DEAD) ||
-        (!HUB->tpr && (HUB->pc_ready > HUB->now || HUB->iq_head != HUB->iq_tail || HUB->ui_giving))) {
+        (!HUB->tpr && (HUB->pc.ready > HUB->now || HUB->iq_head != HUB->iq_tail || HUB->ui_giving))) {
         return 2;
     }
     HUB->mk_nap = HUB->tpr != 0;                /* (Not rung by the events while it's awake or gives way at the real

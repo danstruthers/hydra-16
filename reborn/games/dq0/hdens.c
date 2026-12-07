@@ -120,12 +120,12 @@ static void charge (void)
     s = sight_get ();
     hub_map (0);
     for (e = k = 0, n = 0xFF, a = HUB->actor; k < NACTORS; ++k, ++a) {
-        if (a->state != 1 || a->sn != HUB->pc_stratum || a->attitude != AT_HOSTILE || a->doing == DO_DOWN) {
+        if (a->state != 1 || a->sn != HUB->pc.sn || a->attitude != AT_HOSTILE || a->doing == DO_DOWN) {
             continue;
         }
-        dx = a->x - HUB->pc_x;
-        dy = a->y - HUB->pc_y;
-        if (((REL8 (bearing (dx, dy), HUB->pc_face) + 1) & 7) > 2 || (d = span ()) >= n) {
+        dx = a->x - HUB->pc.x;
+        dy = a->y - HUB->pc.y;
+        if (((REL8 (bearing (dx, dy), HUB->pc.face) + 1) & 7) > 2 || (d = span ()) >= n) {
             continue;                           /* (Not ahead, or no nearer) */
         }
         for (q = s->den, dx = s->ndens; dx && (q->x != a->x || q->y != a->y); --dx, ++q) {
@@ -216,11 +216,11 @@ static void way_thrown (void);
 static void throw_way (void)
 {
     if (cmd.dir > H_NW) {
-        cmd.dir = HUB->pc_face;                 /* (None said: ahead) */
+        cmd.dir = HUB->pc.face;                 /* (None said: ahead) */
     }
     n = cmd.n ? cmd.n : 12;
-    HUB->ireq.x = HUB->pc_x + head_x[cmd.dir] * n;
-    HUB->ireq.y = HUB->pc_y + head_y[cmd.dir] * n;
+    HUB->ireq.x = HUB->pc.x + head_x[cmd.dir] * n;
+    HUB->ireq.y = HUB->pc.y + head_y[cmd.dir] * n;
     HUB->ireq.to = cmd.manner;
     things (IO_THROW | IO_STEPS, cmd.obj.word);
     way_thrown ();
@@ -237,8 +237,8 @@ static void way_thrown (void)
         return;
     }
     n = cmd.n ? cmd.n : 12;
-    dx = HUB->ireq.x - HUB->pc_x;
-    dy = HUB->ireq.y - HUB->pc_y;
+    dx = HUB->ireq.x - HUB->pc.x;
+    dy = HUB->ireq.y - HUB->pc.y;
     d = span ();
     sayf ("\nYou throw the %s %s", cmd.obj.word[0] ? cmd.obj.word : "thing", head_name[cmd.dir]);
     if (HUB->ireq.qty == TH_STRAY) {

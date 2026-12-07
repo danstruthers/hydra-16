@@ -119,7 +119,7 @@ static unsigned char place (void)
             return IR_NONE;
         }
         hub_map (0);
-        if (iq.x - HUB->pc_x + 1 > 2 || iq.y - HUB->pc_y + 1 > 2) {
+        if (iq.x - HUB->pc.x + 1 > 2 || iq.y - HUB->pc.y + 1 > 2) {
             HUB->ireq.x = iq.x;                 /* (Walked there first: the UI's) */
             HUB->ireq.y = iq.y;
             HUB->ireq.item = 0;
@@ -130,7 +130,7 @@ static unsigned char place (void)
             return the (item_at (E_Y)->kind, " is closed.");
         }
         hub_map (0);
-        sn = HUB->pc_stratum;
+        sn = HUB->pc.sn;
     }
     t = at (sn, iq.x, iq.y);
     k = t ? TILE (*t) : T_ROCK;
@@ -149,7 +149,7 @@ static unsigned char place (void)
             ++rsteps;
         }
         hub_map (0);
-        sn = HUB->pc_stratum;
+        sn = HUB->pc.sn;
     }
     t_down (E_N, sn, iq.x, iq.y);               /* (On a shaft's head it falls: tprim.c's) */
     k = item_at (E_N)->kind;

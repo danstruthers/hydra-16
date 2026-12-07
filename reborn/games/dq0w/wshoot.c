@@ -98,7 +98,7 @@ static unsigned char __fastcall__ someone (unsigned char sn, unsigned char me, u
     unsigned char k;
 
     hub_map (0);
-    if (me != 0xFE && tgt != 0xFE && sn == HUB->pc_stratum && ln_x == HUB->pc_x && ln_y == HUB->pc_y) {
+    if (me != 0xFE && tgt != 0xFE && sn == HUB->pc.sn && ln_x == HUB->pc.x && ln_y == HUB->pc.y) {
         return 1;
     }
     for (k = 0; k < NACTORS; ++k, ++a) {
@@ -131,7 +131,7 @@ static unsigned char __fastcall__ lof (unsigned char sn, unsigned sx, unsigned s
     ltgt = tgt;
     ld = span ((int) (tx - sx), (int) (ty - sy));
     hub_map (0);
-    ln_eye = me == 0xFE || tgt == 0xFE ? LN_EYES (HUB->pc_pos) : LN_EYE;
+    ln_eye = me == 0xFE || tgt == 0xFE ? LN_EYES (HUB->pc.pos) : LN_EYE;
     ln_way = in_way;
     r = (lback = tgt == 0xFE) != 0 ? line (sn, tx, ty, sx, sy, LN_FIRE) : line (sn, sx, sy, tx, ty, LN_FIRE);
     ln_way = 0;
@@ -249,7 +249,7 @@ static unsigned char __fastcall__ shot_reach (unsigned char k, unsigned char z)
     unsigned tx, ty;
 
     hub_map (0);
-    if (!k || !a->state || (sn = a->sn) != HUB->pc_stratum || !IS_LAUNCHER (SK_KIND (HUB->pc_strike))) {
+    if (!k || !a->state || (sn = a->sn) != HUB->pc.sn || !IS_LAUNCHER (SK_KIND (HUB->pc_strike))) {
         return 0;
     }
     d = a->doing == DO_DOWN ? 1 : 2;
@@ -259,9 +259,9 @@ static unsigned char __fastcall__ shot_reach (unsigned char k, unsigned char z)
         return 0;
     }
     hub_map (0);
-    if (span ((int) (tx - HUB->pc_x), (int) (ty - HUB->pc_y)) > (unsigned) (reach_of (sl_kind) << ((z && z < BANDS ? z :
+    if (span ((int) (tx - HUB->pc.x), (int) (ty - HUB->pc.y)) > (unsigned) (reach_of (sl_kind) << ((z && z < BANDS ? z :
         BANDS) - 1)) ||
-        lof (sn, HUB->pc_x, HUB->pc_y, tx, ty, 0xFE, (k - 1) & 7)) {
+        lof (sn, HUB->pc.x, HUB->pc.y, tx, ty, 0xFE, (k - 1) & 7)) {
         d = 0;
     }
     hub_map (0);
@@ -427,9 +427,9 @@ static unsigned char gather_on (void)
     unsigned char d, best = 0xFF, sn, k;
 
     hub_map (0);
-    sn = HUB->pc_stratum;
-    px = HUB->pc_x;
-    py = HUB->pc_y;
+    sn = HUB->pc.sn;
+    px = HUB->pc.x;
+    py = HUB->pc.y;
     for (i = 0; (i = items (i, IN_SQUARE, 0)) != 0; ) {
         x = ip->x;
         y = ip->y;
@@ -470,7 +470,7 @@ static unsigned char gather_on (void)
     }
     gcount = gcount + k > 255 ? 255 : gcount + k;
     hub_map (0);
-    HUB->pc_ready = HUB->now + 20;             /* (Stooped for and taken up: two seconds) */
+    HUB->pc.ready = HUB->now + 20;             /* (Stooped for and taken up: two seconds) */
     return 2;
 }
 
@@ -666,7 +666,7 @@ unsigned char __fastcall__ s_pc_shot (unsigned char k)
             if (HUB->actor[k].state && HUB->actor[k].attitude == AT_HOSTILE && HUB->actor[k].doing < DO_FLEE &&
                 shot_op (SO_REACH, k + 1, HUB->pc_auto) == 2) {
                 hub_map (0);
-                sn = span67 ((int) (HUB->actor[k].x - HUB->pc_x), (int) (HUB->actor[k].y - HUB->pc_y));
+                sn = span67 ((int) (HUB->actor[k].x - HUB->pc.x), (int) (HUB->actor[k].y - HUB->pc.y));
                 if (sn < why) {
                     why = sn;
                     thr = k + 1;
@@ -680,7 +680,7 @@ unsigned char __fastcall__ s_pc_shot (unsigned char k)
         return (unsigned char) thr;
     }
     tk = SK_KIND (HUB->pc_strike);
-    sn = HUB->pc_stratum;
+    sn = HUB->pc.sn;
     BD_GET (k);
     tx = bd.x;
     ty = bd.y;
@@ -716,12 +716,12 @@ unsigned char __fastcall__ s_pc_shot (unsigned char k)
                 thr = reach_done (0);
                 pextra = 0;
                 hub_map (0);
-                HUB->pc_ready += thr;
+                HUB->pc.ready += thr;
                 thr = 0;
             }
             hub_map (0);
             if (sl_kind == KI_CROSSBOW) {
-                HUB->pc_ready += HUB->round;
+                HUB->pc.ready += HUB->round;
             }
         }
     } else {
@@ -731,7 +731,7 @@ unsigned char __fastcall__ s_pc_shot (unsigned char k)
     }
     if (!why) {
         hub_map (0);
-        why = fire (0, k + 1, HUB->pc_aim, sn, HUB->pc_x, HUB->pc_y, tx, ty, thr, tk);
+        why = fire (0, k + 1, HUB->pc_aim, sn, HUB->pc.x, HUB->pc.y, tx, ty, thr, tk);
         BD_PUT ();
         ++HUB->den_seq;
     }
@@ -810,7 +810,7 @@ static unsigned char __fastcall__ stray (const struct stray* s)
     struct actor* a;
 
     hub_map (0);
-    if (HUB->pc_stratum == s->sn && span68 ((int) (HUB->pc_x - s->tx), (int) (HUB->pc_y - s->ty)) == 1) {
+    if (HUB->pc.sn == s->sn && span68 ((int) (HUB->pc.x - s->tx), (int) (HUB->pc.y - s->ty)) == 1) {
         c[n++] = 0xFE;
     }
     for (k = 0, a = HUB->actor; k < NACTORS; ++k, ++a) {
@@ -866,8 +866,8 @@ unsigned char __fastcall__ s_mfall (unsigned char sn, unsigned sx, unsigned sy, 
     y = ty;
     if ((out == O_MISS || out == O_DODGED) && (k = stray (&st)) != 0xFF) {
         hub_map (0);
-        x = k == 0xFE ? HUB->pc_x : HUB->actor[k].x;   /* (A stray's: at the feet of the one it struck) */
-        y = k == 0xFE ? HUB->pc_y : HUB->actor[k].y;
+        x = k == 0xFE ? HUB->pc.x : HUB->actor[k].x;   /* (A stray's: at the feet of the one it struck) */
+        y = k == 0xFE ? HUB->pc.y : HUB->actor[k].y;
     } else if (out == O_MISS || out == O_DODGED) {     /* (On past it, along the line) */
         dx = (tx > sx) - (tx < sx);
         dy = (ty > sy) - (ty < sy);

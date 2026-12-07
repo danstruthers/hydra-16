@@ -38,7 +38,7 @@ static unsigned char __fastcall__ held_sq (unsigned char sn, unsigned x, unsigne
     unsigned char k;
 
     hub_map (0);
-    if (sn == HUB->pc_stratum && ((x == HUB->pc_x && y == HUB->pc_y) || (x == HUB->pc_tx && y == HUB->pc_ty))) {
+    if (sn == HUB->pc.sn && ((x == HUB->pc.x && y == HUB->pc.y) || (x == HUB->pc_tx && y == HUB->pc_ty))) {
         return 1;
     }
     for (k = 0; k < NACTORS; ++k, ++q) {

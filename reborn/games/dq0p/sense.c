@@ -73,8 +73,8 @@ unsigned char s_low_far (void)
     if (!sact.pos) {
         return 0;
     }
-    d = sact.x - HUB->pc_x;
-    e = sact.y - HUB->pc_y;
+    d = sact.x - HUB->pc.x;
+    e = sact.y - HUB->pc.y;
     d = (int) d < 0 ? -d : d;
     e = (int) e < 0 ? -e : e;
     d = d > e ? d : e;
@@ -106,9 +106,9 @@ unsigned char __fastcall__ s_lit_sq (unsigned char sn, unsigned x, unsigned y)
     }
     hub_map (0);
     own = HUB->pc_light * (HUB->pcsum.nightvision ? HUB->pcsum.nightvision : 1);
-    if (own && HUB->pc_stratum == sn && (d = apart (x - HUB->pc_x, y - HUB->pc_y)) <= own) {
-        ln_eye = LN_EYES (HUB->pc_pos);
-        if (!line (sn, HUB->pc_x, HUB->pc_y, x, y, LN_SIGHT)) {
+    if (own && HUB->pc.sn == sn && (d = apart (x - HUB->pc.x, y - HUB->pc.y)) <= own) {
+        ln_eye = LN_EYES (HUB->pc.pos);
+        if (!line (sn, HUB->pc.x, HUB->pc.y, x, y, LN_SIGHT)) {
             return 1;
         }
     }
@@ -177,11 +177,11 @@ void s_sense_actor (void)
     r->light = HUB->alight[k] & AL_REACH;       /* (Its carried light: the world's alight) */
     r->flags = AS_SET;
     if (!j) {                                   /* (The target: the character) */
-        tsn = HUB->pc_stratum;
-        tx = HUB->pc_x;
-        ty = HUB->pc_y;
+        tsn = HUB->pc.sn;
+        tx = HUB->pc.x;
+        ty = HUB->pc.y;
         own = HUB->pc_light;
-        pos = HUB->pc_pos | (HUB->pc_hid ? PC_HID : 0);
+        pos = HUB->pc.pos | (HUB->pc_hid ? PC_HID : 0);
     } else {                                    /* (Or another actor: its body, its light the one it carries) */
         t = &HUB->actor[j - 1];
         tsn = (t->state & 1) ? t->sn : 0xFF;
@@ -198,7 +198,7 @@ void s_sense_actor (void)
     }
     if (!noise) {
         if (!j) {
-            if (HUB->pc_ready > hub_now ()) {
+            if (HUB->pc.ready > hub_now ()) {
                 c = (HUB->pc_going & 0x3F) - 1; /* (Busy: its steps as loud as the world says, or by its pace, a walk
                                                 **   2, a jog 3, a run 4, a sprint 5, its armour a level more; the
                                                 **   rest as a walk; asleep, softly: HOUSE.md's) */

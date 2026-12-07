@@ -1001,7 +1001,7 @@ unsigned char o_still_out (void)
     if (!c) {
         return 0;
     }
-    hub_mem (0, &r, (const void*) &HUB->pc_ready, 4);
+    hub_mem (0, &r, (const void*) &HUB->pc.ready, 4);
     if (r > out_until) {
         out_until = r;
     }
@@ -1031,7 +1031,7 @@ static unsigned char free_now (void)
         return 1;                               /* (A real pace; or senseless, its blackout the world's time: a line
                                                 **   taken as ever, refused as it was, out_line's) */
     }
-    hub_mem (0, r, (const void*) &HUB->pc_ready, 4);
+    hub_mem (0, r, (const void*) &HUB->pc.ready, 4);
     hub_mem (0, r + 1, (const void*) &HUB->now, 4);
     if (r[0] > r[1]) {
         return 1;                               /* (Free to the UI, but the world's busy with it still, a foe's blows
@@ -1205,8 +1205,8 @@ void o_status (void)
                                                 **   minutes left: task.c's) */
         hub_mem (0, n, HUB->pcstatus, sizeof n);
         strcat (right, n);                      /* (The referee's words: "UP 0" ...; prone, said: slice 4.1b's) */
-        hub_mem (0, f, &HUB->pc_pos, 1);
-        hub_mem (0, f + 1, &HUB->pc_face, 1);
+        hub_mem (0, f, &HUB->pc.pos, 1);
+        hub_mem (0, f + 1, &HUB->pc.face, 1);
         hub_mem (0, f + 2, &HUB->pc_lost, 1);
         strcat (right, posw[f[0] & 7]);         /* (Not standing, said: slices 4.1b's, 4.6's) */
         strcat (right, "  facing ");
@@ -1319,7 +1319,7 @@ static void heard (void)
             continue;                           /* (Senseless: nothing heard nor seen, the user's, 2026-11-14) */
         }
         if (E_DEN_LOUD (m) && (m.kind != E_DEN || !(E_DEN_SEEN (m) && E_DEN_DE (m) < DE_RALLY)) &&
-            E_DEN_SN (m) == HUB->pc_stratum && (rel = den_heard (&m)) < 8) {   /* (E_DEN, or an act of the one set's, its
+            E_DEN_SN (m) == HUB->pc.sn && (rel = den_heard (&m)) < 8) {   /* (E_DEN, or an act of the one set's, its
                                                 **   den form, E_DEN's witness frame (the den ring's rest, E_FIGHT and
                                                 **   E_BEAT above).  Weighed: caps.c's, the main RAM's room; a rally told
                                                 **   seen too: its words, part positions's; a snore, a word on watch, the
@@ -1391,7 +1391,7 @@ static unsigned char events (void)          /* (How many there were) */
                     tell (T_YOU_GO_OVER);
                 }
                 if (HUB->pc_task.kind == LT_TRAVEL) {
-                    lb_salt = HUB->pc_x + HUB->pc_y;    /* (A journey's leg: its look's words said of where it's
+                    lb_salt = HUB->pc.x + HUB->pc.y;    /* (A journey's leg: its look's words said of where it's
                                                 **   come to, the place told whole, its things and denizens seen
                                                 **   before once an answer, lbsaid.s's; a walk's, the room's words
                                                 **   once: "The ceiling is flat." not again across it) */
@@ -1403,7 +1403,7 @@ static unsigned char events (void)          /* (How many there were) */
                 }
                                                 /* (As a run or a sprint ends, briefly: the pace not held) */
                 look ((m.w1 >> 8 & 1) | ((k == A_WALKED || k == A_CROSSED || k == A_WENT_TO || k == A_STEPPED) &&
-                    HUB->gait > GA_JOG && !(HUB->watch & (WA_TRAPS | WA_LISTEN | WA_MAP)) && !sight_get ()->dark ? 4 :
+                    HUB->pc.gait > GA_JOG && !(HUB->watch & (WA_TRAPS | WA_LISTEN | WA_MAP)) && !sight_get ()->dark ? 4 :
                     0));
             }
             break;
@@ -1748,7 +1748,7 @@ void __fastcall__ s_news (const struct msg* m)
         if (m->w1 & E_OUT) {
             out_told |= 1;                      /* (Knocked senseless: no line taken, nothing sensed, till it comes
                                                 **   round, main's, numb's) */
-            out_until = HUB->pc_ready;
+            out_until = HUB->pc.ready;
         }
         break;
     case E_PORTAL:
@@ -2473,7 +2473,7 @@ void __fastcall__ s_lift (const char* name)
             tx = s->door[i].x;                  /* (That one: found by its part's square, faced, the feature path's) */
             ty = s->door[i].y;
             i = s->door[i].kind == PK_WINDOW ? OB_WINDOW : OB_DOOR;
-            cmd.obj.lies = bearing ((int) tx - HUB->pc_x, (int) ty - HUB->pc_y);
+            cmd.obj.lies = bearing ((int) tx - HUB->pc.x, (int) ty - HUB->pc.y);
             feature (0, FW_NONE);
             work (PA_LIFT, i);
             return;
@@ -2645,7 +2645,7 @@ void __fastcall__ s_cq_post (const char* l)
     hub_map (0);
     HUB->cq.kind = CQ_MATCH;
     HUB->cq.len = n;
-    HUB->cq.face = believed (HUB->pc_face);     /* (Its compass the north it believes in: slice 4.2's) */
+    HUB->cq.face = believed (HUB->pc.face);     /* (Its compass the north it believes in: slice 4.2's) */
     hub_post (&HUB->cq, T_COMMANDS);
     cq_st = CQ_OUT;
 }
@@ -2680,7 +2680,7 @@ signed char __fastcall__ s_cq_cmd (const char* l)
     hub_map (CMD_BANK);
     memcpy (&cmd, HUB_WINDOW + CQ_CMD, sizeof cmd);
     hub_map (0);
-    f = HUB->pc_face;
+    f = HUB->pc.face;
     d = HUB->pc_skew;
     if (cmd.dir <= H_NW) {
         cmd.dir = (cmd.dir - d) & 7;
@@ -2723,7 +2723,7 @@ void __fastcall__ s_command (char* l)
     if (!l) {                                   /* (A command kept, its thing walked over to first: reach_go's; or
                                                 **   its timed work done, words.c's) */
         hub_mem (UI_BANK, &cmd, &UIREC->kept, sizeof cmd);
-        pc_face = HUB->pc_face;
+        pc_face = HUB->pc.face;
         tx = 0;
         cl = "";
         goto again;
@@ -2735,7 +2735,7 @@ void __fastcall__ s_command (char* l)
     worded = 0;
     ok = s_cq_cmd (l);                          /* (The command the parser made: dq0c's, the grammar's verdict with
                                                 **   it) */
-    pc_face = HUB->pc_face;
+    pc_face = HUB->pc.face;
     d = choose (&cmd);                          /* (A fixture's choice asked for: this line's, the command again; a
                                                 **   thing's, a line made again by letters.c's which_in) */
     tx = 0;
@@ -3198,8 +3198,8 @@ unsigned char __fastcall__ s_feature (unsigned char obj, unsigned char how)
             return 0;
         }
         if (d) {
-            dx = (int) tx - HUB->pc_x;
-            dy = (int) ty - HUB->pc_y;
+            dx = (int) tx - HUB->pc.x;
+            dy = (int) ty - HUB->pc.y;
             s = sight_get ();
             if (!(how & FG_FAR) && (how & FG_NEAR ? (unsigned) (dx + 1) > 2 || (unsigned) (dy + 1) > 2 :
                 (k == OB_DOOR || k == OB_WINDOW || k == OB_PORTC) && dx * dx + dy * dy > 1 && !(s->where == W_ROOM &&
@@ -3218,7 +3218,7 @@ unsigned char __fastcall__ s_feature (unsigned char obj, unsigned char how)
         return 0;                               /* (A blow's thing in hand first, its door seen: no hand for it, why not
                                                 **   told) */
     }
-    if (!(how & FG_GO) && cmd.obj.lies <= H_NW && cmd.obj.lies != HUB->pc_face) {
+    if (!(how & FG_GO) && cmd.obj.lies <= H_NW && cmd.obj.lies != HUB->pc.face) {
         intend_a = cmd.obj.lies;                /* (Faced first: the world's turn, its look) */
         intend2 (I_TURN, 0, 0);
         r = 2;
@@ -3712,7 +3712,7 @@ int main (int argc, char* argv[])
                                                 **   command's only part commands, the commands') */
             k = (alias_wait || alias_said (l)) && alias_line (l) ? NL_DONE :    /* (The shortcuts': alias.c's) */
                 f & NI_LINE ? names_line (l) : NL_NONE;     /* (A name given or forgotten: the names') */
-            if (k == NL_NONE && pacing (l) > (HUB->gait == GA_WALK && !paced) && (cq_cmd (l), pace_cmd (l))) {
+            if (k == NL_NONE && pacing (l) > (HUB->pc.gait == GA_WALK && !paced) && (cq_cmd (l), pace_cmd (l))) {
                 k = NL_DONE;                    /* (The pace's, the state's, a small move's: pace.c's; "walk to the
                                                 **   door", walking plainly: nothing to change, three parts' swaps and a
                                                 **   word with the world spared, the user's D17) */
@@ -3840,9 +3840,9 @@ void s_when_free (void)
                                                 **   character stands on, beside it; what it carries anew) */
         rebar = 0;
         HUB->ireq.to = 1;
-        HUB->ireq.x = HUB->pc_x;
-        HUB->ireq.y = HUB->pc_y;
-        HUB->ireq.item = HUB->pc_stratum;
+        HUB->ireq.x = HUB->pc.x;
+        HUB->ireq.y = HUB->pc.y;
+        HUB->ireq.item = HUB->pc.sn;
         things (IO_BAR, "");
         to_hand ();
     }
@@ -4062,7 +4062,7 @@ void __fastcall__ s_bg_words (unsigned char what)
                                                 **   background's v, 2026-11-15) */
     c.who = 0;
     if (what == 2) {
-        c.b = (HUB->air_h + 4 - HUB->pc_face) & 7;
+        c.b = (HUB->air_h + 4 - HUB->pc.face) & 7;
         c.w1 = HUB->air_s ? MY_DRAUGHT << 8 | (HUB->air_s & 3) : MY_STILL << 8;
     } else if (!what) {
         c.w1 = MY_HEARD << 8 | b;

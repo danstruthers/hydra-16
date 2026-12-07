@@ -231,11 +231,11 @@ void s_draw_map (void)
     unsigned char i, j, n, c, up, ci, cj;
 
     hub_map (0);
-    sn_ = HUB->pc_stratum;
-    px = HUB->pc_x;
-    py = HUB->pc_y;
+    sn_ = HUB->pc.sn;
+    px = HUB->pc.x;
+    py = HUB->pc.y;
     north = HUB->pcsum.northsense;
-    up = north ? 0 : HUB->pc_face >> 1;         /* (The quarter it faces up, for one that doesn't know north) */
+    up = north ? 0 : HUB->pc.face >> 1;         /* (The quarter it faces up, for one that doesn't know north) */
     ufade = KEPT_UNIT (HUB->pcsum.mapfade);
     map_ = HUB->pc_map;
     now_ = KEPT_CLOCK;

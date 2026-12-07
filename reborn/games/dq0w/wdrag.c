@@ -154,7 +154,7 @@ static unsigned char __fastcall__ room_to (unsigned x, unsigned y, unsigned char
         return D_ONTO;                          /* (Body bd's own square: its drag's, bd its own copy) */
     }
     hub_map (0);
-    if (HUB->pc_x == tx && HUB->pc_y == ty && HUB->pc_stratum == D_SN) {
+    if (HUB->pc.x == tx && HUB->pc.y == ty && HUB->pc.sn == D_SN) {
         return iq.to & TO_DEN ? 0 : D_ONTO;
     }
     for (a = HUB->actor, i = 0; i < NACTORS; ++i, ++a) {
@@ -233,10 +233,10 @@ unsigned char s_drag (void)
         tp = tpe = &ok;                         /* (No words: put's room nil) */
     } else {
         hub_map (0);
-        D_SN = HUB->pc_stratum;
-        x = HUB->pc_x;
-        y = HUB->pc_y;
-        h = HUB->pc_face;
+        D_SN = HUB->pc.sn;
+        x = HUB->pc.x;
+        y = HUB->pc.y;
+        h = HUB->pc.face;
         put_bank = UI_BANK;                     /* (The things' words begun) */
         hub_map (UI_BANK);
         tp = UIREC->things_text;

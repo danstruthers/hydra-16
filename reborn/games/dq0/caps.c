@@ -584,7 +584,7 @@ unsigned char __fastcall__ o_den_heard (const struct msg* m)
     unsigned pc[2], dx, dy;
     unsigned char mask, hear, rel;
 
-    hub_mem (0, pc, &HUB->pc_x, sizeof pc);
+    hub_mem (0, pc, &HUB->pc.x, sizeof pc);
     hub_mem (0, &mask, &HUB->pc_mask, 1);
     hub_mem (0, &hear, &HUB->pcsum.hearing, 1);
     dx = E_DEN_SX (*m) - pc[0];

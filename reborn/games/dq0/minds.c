@@ -142,9 +142,9 @@ static void say_aloud (void)
     noise (loud, NZ_VOICE);
     hub_map (0);
     for (k = 0, a = HUB->actor; n && k < NACTORS; ++k, ++a) {   /* (A minded one near and facing it: its words talk) */
-        dx = HUB->pc_x - a->x;
-        dy = HUB->pc_y - a->y;
-        if (a->state && a->name[0] && a->sn == HUB->pc_stratum && a->doing != DO_SLEEP && a->doing != DO_DOWN &&
+        dx = HUB->pc.x - a->x;
+        dy = HUB->pc.y - a->y;
+        if (a->state && a->name[0] && a->sn == HUB->pc.sn && a->doing != DO_SLEEP && a->doing != DO_DOWN &&
             dx >= -loud && dx <= loud && dy >= -loud && dy <= loud && ((bearing (dx, dy) - a->face + 1) & 7) < 3) {
             den_meant = (k + 1) | SWA_MEANT;
             cmd.obj.word[0] = 0;
@@ -168,7 +168,7 @@ static void knock (void)
     struct msg m;
 
     if (k == OB_WALL) {
-        h = (cmd.obj.lies <= H_NW ? cmd.obj.lies : HUB->pc_face) & 6;   /* (Its side: the world's, by the four ways) */
+        h = (cmd.obj.lies <= H_NW ? cmd.obj.lies : HUB->pc.face) & 6;   /* (Its side: the world's, by the four ways) */
         sayf ("\nYou knock along the %s wall, listening for a hollow...", head_name[believed (h)]);
         noise (2, NZ_KNOCK);
         finds = 0xFF;                           /* (Its end awaited: what it finds told, E_PORTAL's, a search's) */
@@ -218,11 +218,11 @@ static void wake (void)
         return;
     }
     for (k = 0, a = HUB->actor; k < NACTORS; ++k, ++a) {
-        if (!a->state || !a->name[0] || a->sn != HUB->pc_stratum || !name_is (a->name, cmd.obj.word)) {
+        if (!a->state || !a->name[0] || a->sn != HUB->pc.sn || !name_is (a->name, cmd.obj.word)) {
             continue;
         }
-        dx = a->x - HUB->pc_x;
-        dy = a->y - HUB->pc_y;
+        dx = a->x - HUB->pc.x;
+        dy = a->y - HUB->pc.y;
         dx = dx < 0 ? -dx : dx;
         dy = dy < 0 ? -dy : dy;
         d = dx > 0xFE || dy > 0xFE ? 0xFE : dx > dy ? dx : dy;
@@ -313,7 +313,7 @@ static void pretend (void)
         return;
     }
     hub_map (0);
-    if (HUB->pc_pos != POS_PRONE) {
+    if (HUB->pc.pos != POS_PRONE) {
         intend2 (I_RISE, POS_PRONE, 0);         /* (Down first: the world's) */
     }
     cmd.obj.word[0] = 0;

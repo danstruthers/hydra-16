@@ -320,14 +320,14 @@ void s_sky_list (void);
 static unsigned char sky_here (void)
 {
     struct link* l;
-    unsigned char sn = HUB->pc_stratum, k, s = SKY_NONE;
+    unsigned char sn = HUB->pc.sn, k, s = SKY_NONE;
 
     T.skysn = 0xFF;
     for (k = 0; k < STRATUM (sn).nlinks; ++k) {
         l = &STRATUM (sn).link[k];
         if (l->kind == O_WAY_OUT && (HUB->way_open || sn)) {
             T.skysn = sn;
-            if (l->x - HUB->pc_x + SKY_NEAR <= 2 * SKY_NEAR && l->y - HUB->pc_y + SKY_NEAR <= 2 * SKY_NEAR) {
+            if (l->x - HUB->pc.x + SKY_NEAR <= 2 * SKY_NEAR && l->y - HUB->pc.y + SKY_NEAR <= 2 * SKY_NEAR) {
                 s = sn ? SKY_OPEN : SKY_LIGHT;
             }
         }
@@ -368,7 +368,7 @@ void s_tsense (void)
     if (HUB->pcsum.timesense) {
         set (0, 0);                             /* (Absolute timesense: it always knows) */
         T.gone = 0;
-    } else if ((HUB->pc_task.kind == LT_SLEEP && HUB->now < HUB->pc_ready) || (HUB->pcsum.cond & C_UNCONSCIOUS)) {
+    } else if ((HUB->pc_task.kind == LT_SLEEP && HUB->now < HUB->pc.ready) || (HUB->pcsum.cond & C_UNCONSCIOUS)) {
                                                 /* (Asleep till it's free: its sleep's end, the main loop's, asks
                                                 **   as it ends) */
         if (!T.gone) {
@@ -399,15 +399,15 @@ void s_tsense (void)
     if (T.unc > 720) {
         T.unc = 720;
     }
-    T.due = HUB->now + (s || T.skysn == HUB->pc_stratum ? 3000 : (60 - T.mins) * 600UL);   /* (The sky in sight,
+    T.due = HUB->now + (s || T.skysn == HUB->pc.sn ? 3000 : (60 - T.mins) * 600UL);   /* (The sky in sight,
                                                 **   or maybe: five minutes on, to see it watched) */
     T.sun = m < 300 || m >= 1140 ? 0 : m < 420 || m >= 1020 ? 2 : 4;    /* (The daylight, the senses' lamps') */
-    if (HUB->pc_stratum <= SKY_DEEP) {
+    if (HUB->pc.sn <= SKY_DEEP) {
         s_sky_list ();                          /* (Its emitters near it: the chunks made since it last came into one) */
     }
     e = m < 300 ? 300 : m < 420 ? 420 : m < 1020 ? 1020 : m < 1140 ? 1140 : 1740;     /* (Looked at again by its next
                                                 **   change, on the strata the sky's near) */
-    if (HUB->pc_stratum <= SKY_DEEP && HUB->now + (e - m) * 600UL < T.due) {
+    if (HUB->pc.sn <= SKY_DEEP && HUB->now + (e - m) * 600UL < T.due) {
         T.due = HUB->now + (e - m) * 600UL;
     }
 }

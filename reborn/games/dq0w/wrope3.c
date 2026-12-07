@@ -49,10 +49,10 @@ static unsigned char __fastcall__ rp_scan (unsigned char up)
 
     k = up;
     hub_map (0);
-    R_TSN = R_FSN = sn = HUB->pc_stratum;
-    R_TX = R_FX = x = HUB->pc_x;
-    R_TY = R_FY = y = HUB->pc_y;
-    h = HUB->pc_face & 6;
+    R_TSN = R_FSN = sn = HUB->pc.sn;
+    R_TX = R_FX = x = HUB->pc.x;
+    R_TY = R_FY = y = HUB->pc.y;
+    h = HUB->pc.face & 6;
     R_HEAD = 0;
     z = elev_at (sn, x, y);
     p = at (sn, x, y);
@@ -163,7 +163,7 @@ static unsigned char __fastcall__ rp_drop (unsigned char up)
         r = up ? R_TSN : R_FSN;
         if (!stratum_in (r)) {
             hub_map (0);
-            grow_below (HUB->pc_stratum);
+            grow_below (HUB->pc.sn);
         }
         d = STRATUM (R_TSN).datum;
         d -= STRATUM (R_FSN).datum;

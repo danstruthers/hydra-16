@@ -159,7 +159,7 @@ static void __fastcall__ rel (unsigned char h)
 {
     unsigned char f;
 
-    hub_mem (0, &f, &HUB->pc_face, 1);
+    hub_mem (0, &f, &HUB->pc.face, 1);
     h = h - f & 7;
     strcpy (sp, h == 0 || h == 1 || h == 7 ? "ahead" : h >= 3 && h <= 5 ? "behind you" : "");
     if (h != 0 && h != 4) {

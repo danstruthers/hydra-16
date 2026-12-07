@@ -15,7 +15,7 @@
 //   load   a read from the window by an instruction that names the hub's header (an absolute load, plain or indexed, a
 //          compare, a sum, a BIT, or a read-modify-write: a load and a store both), from such a line, the window's bank
 //          not the hub's header's (7a65b8eb's HUB->seed read with a chunk's bank there), the byte read in a field of the
-//          header the line names (HUB->pc_x: pc_x's two bytes; a macro, the fields its body names; an assembly line,
+//          header the line names (HUB->now: now's four bytes; a macro, the fields its body names; an assembly line,
 //          its offsets' fields): a line that names the hub and reads another bank's bytes on purpose (a chunk's, an
 //          item's: ITEM_AT (i)->...) isn't reading the hub there.
 //   swap   a task's swapped parts' calls past its swap stack (swap.inc's swsp past SWDEPTH: swstk overrun), and its
@@ -188,7 +188,7 @@ function hub() {
   const gen = path.join(ROOT, 'obj', 'gen');
   for (const f of fs.existsSync(gen) ? fs.readdirSync(gen).filter(n => /^dq0hub_.*\.inc$/.test(n)) : [])
     for (const [, n, p] of fs.readFileSync(path.join(gen, f), 'latin1').matchAll(/^(\w+)\s*=.*;\s*\(hub\.(\w+)/gm)) asm.set(n, p);
-  // The header's fields (struct hub's own, its anonymous members' too: pc_x ...): name -> [from, to)
+  // The header's fields (struct hub's own, its anonymous members' too): name -> [from, to)
   const fields = new Map();
   for (const [n, f] of Object.entries(H.S.hub.f)) if (!n.includes('.')) fields.set(n, [f[0], f[0] + f[1]]);
   // The headers' macros that name the header (their bodies HUB->, or another such), every game's .h; and the fields

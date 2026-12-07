@@ -121,7 +121,7 @@ void o_way_words (void)
     unsigned char o, sn;
 
     hub_mem (0, &o, (const void*) &HUB->way_open, 1);   /* (The world's: the puzzle's rules) */
-    hub_mem (0, &sn, (const void*) &HUB->pc_stratum, 1);
+    hub_mem (0, &sn, (const void*) &HUB->pc.sn, 1);
     if (sn) {
         msg ("A stair climbs to the open air: go up to leave.");
     } else {

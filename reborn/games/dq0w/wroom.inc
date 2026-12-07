@@ -229,7 +229,7 @@ unsigned char __fastcall__ s_room_on (unsigned char go)
         }
         if (rs_k >= rs_n) {
             rs_say (RSW_ALREADY, 0, 0, 0);
-            HUB->pc_ready = HUB->now;
+            HUB->pc.ready = HUB->now;
             return 0;
         }
         hub_map (0);
@@ -255,7 +255,7 @@ unsigned char __fastcall__ s_room_on (unsigned char go)
         pspent = 0;
         hub_map (0);
         HUB->pc_going = IDLE;
-        bound_for (HUB->pc_x, HUB->pc_y);
+        bound_for (HUB->pc.x, HUB->pc.y);
         see (0);
         if (HUB->pc_task.kind == LT_SEARCH && task_news ()) {
             return 2;                           /* (Something new seen: asked, or stopped) */

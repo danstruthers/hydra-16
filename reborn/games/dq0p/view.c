@@ -409,9 +409,9 @@ static void runs (void)
     static unsigned char* p;
 
     hub_map (0);
-    sn = HUB->pc_stratum;
-    x0 = HUB->pc_x;
-    y0 = HUB->pc_y;
+    sn = HUB->pc.sn;
+    x0 = HUB->pc.x;
+    y0 = HUB->pc.y;
     if (room_of (sn, x0, y0) != 0xFF) {
         return;                                 /* (A room's: none) */
     }
@@ -479,7 +479,7 @@ void __fastcall__ s_kept (unsigned char what)
     y = HUB->look.wy;
     d = HUB->look.wd;
     n = what & 1 ? HUB->look.wn : 0;            /* (Kept after its reply: the walk's the next look's, if any) */
-    sn = HUB->pc_stratum;
+    sn = HUB->pc.sn;
     for (j0 = 0; j0 < bw; j0 = j1) {            /* (Each chunk's rows of the view, and its columns) */
         j1 = j0 + CW - ((by0 + j0 - v_y0) & (CW - 1));
         j1 = j1 < bw ? j1 : bw;
@@ -576,7 +576,7 @@ void __fastcall__ s_view (unsigned char sn, unsigned x, unsigned y, unsigned cha
     signed char sx, sy;
 
     hub_map (0);
-    k = HUB->pc_pos;                            /* (Its eyes by its body's position: crouched, kneeling, sitting three
+    k = HUB->pc.pos;                            /* (Its eyes by its body's position: crouched, kneeling, sitting three
                                                 **   feet, prone one, HOUSE.md's, slice 4.6's) */
     j = HUB->look.first;
     own = at (sn, x, y) != 0;

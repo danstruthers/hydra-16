@@ -1622,21 +1622,13 @@ struct hub {                                    /* Bank 0, at $8000 */
     union {
         struct actor bodies[1 + NACTORS];       /* Every body, by who: bodies[0] the character's, bodies[k + 1] actor[k] */
         struct {
-            union {
-                struct actor pc;                /* Actor 0, the character's body: its stratum, square, facing, when it
+            struct actor pc;                    /* Actor 0, the character's body: its stratum, square, facing, when it
                                                 **   can act again, its position and its pace (the world's); state 1
                                                 **   from the game's start; not kept yet, the rest (its hiding pc_hid's;
-                                                **   built/2026-11-17-actor0.md) */
-                /* (Its fields by the names they had before it was actor 0, each laid over its field, so that each
-                ** task's code moves to the new ones in its own time: an old name goes once no task uses it) */
-                struct { unsigned char _a0sn[offsetof (struct actor, sn)]; volatile unsigned char pc_stratum; };
-                struct { unsigned char _a0x[offsetof (struct actor, x)]; volatile unsigned pc_x; };
-                struct { unsigned char _a0y[offsetof (struct actor, y)]; volatile unsigned pc_y; };
-                struct { unsigned char _a0face[offsetof (struct actor, face)]; volatile unsigned char pc_face; };
-                struct { unsigned char _a0ready[offsetof (struct actor, ready)]; volatile unsigned long pc_ready; };
-                struct { unsigned char _a0pos[offsetof (struct actor, pos)]; unsigned char pc_pos; };
-                struct { unsigned char _a0gait[offsetof (struct actor, gait)]; unsigned char gait; };
-            };
+                                                **   built/2026-11-17-actor0.md).  Every task reads it by its body's
+                                                **   names, HUB->pc.x ... (its old ones, pc_x, pc_y, pc_stratum,
+                                                **   pc_face, pc_ready, pc_pos and gait, laid over its fields, gone:
+                                                **   step 11's (d), one20f) */
             struct actor actor[NACTORS];        /* The denizens near the character (their bodies the world's, their
                                                 **   minds their task's): actor[k] is bodies[k + 1] */
         };
@@ -2658,12 +2650,9 @@ enum {
 #define DSLOT   ((struct req*) HUB->dslot)
 #define HUB_FREE        2048                    /* (Bank 0's room kept free, at least) */
 typedef char hub_fits[sizeof (struct hub) + HUB_FREE <= 0x2000 ? 1 : -1];   /* (The header in bank 0) */
-typedef char pc_names[sizeof HUB->pc_stratum == sizeof HUB->pc.sn && sizeof HUB->pc_x == sizeof HUB->pc.x &&
-                      sizeof HUB->pc_y == sizeof HUB->pc.y && sizeof HUB->pc_face == sizeof HUB->pc.face &&
-                      sizeof HUB->pc_ready == sizeof HUB->pc.ready && sizeof HUB->pc_pos == sizeof HUB->pc.pos &&
-                      sizeof HUB->gait == sizeof HUB->pc.gait && sizeof (HUB->bodies) == sizeof (struct actor) * (1 + NACTORS) &&
-                      offsetof (struct hub, actor) == offsetof (struct hub, bodies[1]) ? 1 : -1];   /* (Actor 0's old names
-                                                **   each the size of its field; the denizens' entries the bodies' from 1) */
+typedef char pc_body[sizeof (HUB->bodies) == sizeof (struct actor) * (1 + NACTORS) &&
+                      offsetof (struct hub, actor) == offsetof (struct hub, bodies[1]) ? 1 : -1];   /* (The denizens'
+                                                **   entries the bodies' from 1) */
 /* (What the assembly reads of the hub, where it is, and the numbers the build's make.js files and the tests want:
 ** the build's, from these headers as cc65 lays them out, games/dq0/hubgen.js: obj/gen/dq0hub_*.inc, dq0hub.json) */
 typedef char snd_fit[sizeof (struct sndhead) <= 48 && SND_QUEUE + 1024 + 128 + 512 <= 0x2000 ? 1 : -1];

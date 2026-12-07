@@ -83,10 +83,10 @@ static struct rpt cpk = { RP_OLDEST, NCSLOTS, sizeof (struct cslot), 0x3E, WREC-
 static unsigned char pick (void)
 {
     unsigned char best;
-    struct stratum* s = &STRATUM (cpk.vsn = HUB->pc_stratum);
+    struct stratum* s = &STRATUM (cpk.vsn = HUB->pc.sn);
 
-    cpk.vx = (HUB->pc_x - s->x0) / CW;
-    cpk.vy = (HUB->pc_y - s->y0) / CW;
+    cpk.vx = (HUB->pc.x - s->x0) / CW;
+    cpk.vy = (HUB->pc.y - s->y0) / CW;
     cpk.n = HUB->small ? 12 : NCSLOTS;          /* (dq0 -C: twelve slots, the tests' cache made way in soon) */
     hub_map (WORLD_BANK);
     return (best = rp_x (&cpk)) == 0xFF ? 0 : best;

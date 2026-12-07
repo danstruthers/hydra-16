@@ -177,9 +177,9 @@ static unsigned char __fastcall__ carcass (unsigned t)
 
     hub_map (0);
     if (!me) {
-        x = HUB->pc_x;
-        y = HUB->pc_y;
-        sn = HUB->pc_stratum;
+        x = HUB->pc.x;
+        y = HUB->pc.y;
+        sn = HUB->pc.sn;
     }
     p = item_at (t);
     return p->kind == KI_BODY && p->fuel && p->where == IW_SQUARE && p->sn == sn && (unsigned) (p->x - x + 1) <= 2 &&

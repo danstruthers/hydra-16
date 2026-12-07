@@ -176,7 +176,7 @@ unsigned char __fastcall__ s_den_free (unsigned n, unsigned keep)
     nw = CATALOGUE[k].craft == AP_WEAPON;      /* (Arms taken up for others: a weapon held may be hung on it,
                                                 **   2026-10-30's) */
     hub_map (0);
-    eng = bd.sn == HUB->pc_stratum && (unsigned) (bd.x - HUB->pc_x + 1) <= 2 && (unsigned) (bd.y - HUB->pc_y + 1) <= 2 &&
+    eng = bd.sn == HUB->pc.sn && (unsigned) (bd.x - HUB->pc.x + 1) <= 2 && (unsigned) (bd.y - HUB->pc.y + 1) <= 2 &&
         bd.attitude == AT_HOSTILE;
     if (bd.foe) {
         q = &HUB->bodies[bd.foe];

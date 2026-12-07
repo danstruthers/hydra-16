@@ -100,9 +100,9 @@ static unsigned char __fastcall__ in_hand (unsigned n)
         if (w == IW_ACTOR && !x) {
             return 1;
         }
-        as = HUB->pc_stratum;
-        ax = HUB->pc_x;
-        ay = HUB->pc_y;
+        as = HUB->pc.sn;
+        ax = HUB->pc.x;
+        ay = HUB->pc.y;
     }
     if (w == IW_SQUARE && sn == as && x - ax + 1 <= 2 && y - ay + 1 <= 2) {
         return 1;

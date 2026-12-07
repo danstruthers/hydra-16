@@ -482,8 +482,8 @@ unsigned char __fastcall__ s_in_reach (unsigned n)
     fetch (&rec, n);
     s = lying (&rec);
     hub_map (0);
-    x = HUB->pc_x;
-    y = HUB->pc_y;
+    x = HUB->pc.x;
+    y = HUB->pc.y;
     if (s) {
         far_x = s->x;                           /* (Where it lies: at_hand's, out of reach) */
         far_y = s->y;
@@ -782,7 +782,7 @@ unsigned __fastcall__ s_reach_done (unsigned char said)
     static unsigned t;
 
     hub_map (0);
-    if ((s = rsteps + rbody) != 0 && near_one () && zone_step (HUB->pc_x, HUB->pc_y, HUB->pc_x, HUB->pc_y)) {
+    if ((s = rsteps + rbody) != 0 && near_one () && zone_step (HUB->pc.x, HUB->pc.y, HUB->pc.x, HUB->pc.y)) {
         hub_map (0);
         rtime = s * HUB->round;
     }
@@ -898,7 +898,7 @@ static unsigned char rs_begin (void)
     }
     rs_live = s;
     hub_map (0);
-    if (near_one () && zone_step (HUB->pc_x, HUB->pc_y, HUB->pc_x, HUB->pc_y)) {
+    if (near_one () && zone_step (HUB->pc.x, HUB->pc.y, HUB->pc.x, HUB->pc.y)) {
         hub_map (0);
         rstep.time = HUB->round;
     }
@@ -1334,7 +1334,7 @@ static unsigned char s_room (void)
     hub_map (0);
     o1 = HUB->rs_nout ? HUB->rs_out[0] : 0;
     o2 = HUB->rs_nout > 1 ? HUB->rs_out[1] : 0;
-    eng = near_one () && zone_step (HUB->pc_x, HUB->pc_y, HUB->pc_x, HUB->pc_y);   /* (Engaged: its weapons kept) */
+    eng = near_one () && zone_step (HUB->pc.x, HUB->pc.y, HUB->pc.x, HUB->pc.y);   /* (Engaged: its weapons kept) */
     while ((i = items (i, IN_X | IN_ACTOR, 0)) != 0) {
         if ((ip->flags & I_HELD) && i != rs_tool && i != o1 && i != o2 && (rs_ok != 1 || i != handled) &&
             !(pair && (!strcmp (kind_at (i)->tool, "chisel") || !strcmp (kind_at (i)->tool, "hammer"))) &&
@@ -1407,7 +1407,7 @@ void __fastcall__ s_lit_back (unsigned char go)
         }
     } else {
         hub_map (0);
-        if (rec.where != IW_SQUARE || (!go && (rec.sn != HUB->pc_stratum || rec.x != HUB->pc_x || rec.y != HUB->pc_y))) {
+        if (rec.where != IW_SQUARE || (!go && (rec.sn != HUB->pc.sn || rec.x != HUB->pc.x || rec.y != HUB->pc.y))) {
             goto gone;                          /* (Where it was set: at its feet, in a sconce within reach; the walk
                                                 **   begun, it may be a step on) */
         }
@@ -1836,9 +1836,9 @@ static void rs_did (void)
         } else {
             hub_map (0);
             rec.where = IW_SQUARE;
-            rec.sn = HUB->pc_stratum;
-            rec.x = HUB->pc_x;
-            rec.y = HUB->pc_y;
+            rec.sn = HUB->pc.sn;
+            rec.x = HUB->pc.x;
+            rec.y = HUB->pc.y;
             den_saw = 1;                        /* (The world to look about again: it seen lying there, its light) */
         }
     }
@@ -1955,7 +1955,7 @@ unsigned char __fastcall__ s_reach_do (unsigned w)
             HUB->ireq.plural = w;
             HUB->ireq.y = (rstep.say == SV_BLOWDARK) | (rstep.time == HUB->round ? 2 : 0);    /* (Its question put, the UI's; 2, engaged:
                                                 **   the round's action, no long task for a blow to stop) */
-            HUB->pc_ready = HUB->now + rstep.time;    /* (Not free till the UI's wait comes: engaged, act.fight's, its end not looked at first) */
+            HUB->pc.ready = HUB->now + rstep.time;    /* (Not free till the UI's wait comes: engaged, act.fight's, its end not looked at first) */
             HUB->ireq.x = rstep.time;
             HUB->ireq.qty = rstep.say;
             HUB->ireq.item = rstep.what;
@@ -1990,7 +1990,7 @@ unsigned char __fastcall__ s_reach_do (unsigned w)
         if ((rs_ok & 3) == 2) {
             rs_for (RF_TELL | TE_FUMBLE);
             hub_map (0);
-            HUB->pc_ready = HUB->now + rstep.time;
+            HUB->pc.ready = HUB->now + rstep.time;
             rs_st = 0;
         }
         rs_for (RF_CUT);
@@ -2061,7 +2061,7 @@ unsigned char __fastcall__ s_reach_do (unsigned w)
         }
         fetch (&rec, rs_pack);
         hub_map (0);
-        if (rec.where == IW_SQUARE ? rec.x != HUB->pc_x || rec.y != HUB->pc_y : rec.where != IW_ACTOR || rec.x) {
+        if (rec.where == IW_SQUARE ? rec.x != HUB->pc.x || rec.y != HUB->pc.y : rec.where != IW_ACTOR || rec.x) {
             rs_pack = 0;
             return 0;
         }
@@ -2277,9 +2277,9 @@ unsigned char __fastcall__ s_tell_apart (unsigned n)
         goto out;
     }
     hub_map (0);
-    sn = HUB->pc_stratum;
-    x = HUB->pc_x;
-    y = HUB->pc_y;
+    sn = HUB->pc.sn;
+    x = HUB->pc.x;
+    y = HUB->pc.y;
     p = 0;
     for (i = 1; i < ihigh; ++i) {               /* (The store gone through as the chooser does: a kind passed over, some
                                                 **   70 cycles) */
@@ -2473,7 +2473,7 @@ static unsigned char __fastcall__ fetch_find (const char* fn)
 
     hub_map (0);
     g = HUB->ireq.to;
-    sn = HUB->pc_stratum;
+    sn = HUB->pc.sn;
     if (g) {                                    /* (A gift: the character's, IO_DESCRIBE's reply) */
         if ((n = pick (fn, HW_CARRIED)) != 0 && describe (fn) == IR_OK) {
             r = IR_OK;
@@ -2673,7 +2673,7 @@ unsigned char s_take_first (void)
         }                                       /* (On a surface: the surface's square, get's) */
         fetch (&rec, i);
         hub_map (0);
-        if (rec.x - HUB->pc_x + 1 <= 2 && rec.y - HUB->pc_y + 1 <= 2) {
+        if (rec.x - HUB->pc.x + 1 <= 2 && rec.y - HUB->pc.y + 1 <= 2) {
             return 0;                           /* (Within reach: serve's, s_moved's, as ever) */
         }
         HUB->ireq.x = rec.x;                    /* (Where it is, as get says it: IR_NOT_HERE's, I_TAKE's) */
@@ -3186,7 +3186,7 @@ static unsigned char __fastcall__ fly (unsigned tx, unsigned ty, unsigned char c
             continue;
         }
         hub_map (0);
-        if (who && HUB->pc_stratum == sn && HUB->pc_x == qx && HUB->pc_y == qy && wroll (100) < 20) {
+        if (who && HUB->pc.sn == sn && HUB->pc.x == qx && HUB->pc.y == qy && wroll (100) < 20) {
             r = 0xFE;
             break;
         }
@@ -3259,9 +3259,9 @@ unsigned char __fastcall__ s_throw_at (const char* name)
         px = mx = bd.x;
         py = my = bd.y;
     } else {
-        sn = HUB->pc_stratum;
-        px = mx = HUB->pc_x;
-        py = my = HUB->pc_y;
+        sn = HUB->pc.sn;
+        px = mx = HUB->pc.x;
+        py = my = HUB->pc.y;
     }
     fly (iq.x, iq.y, 0);                        /* (Stopped short on its line: the mark the UI's squares along a way,
                                                 **   "throw the dagger north", the verbs plan's B1, 2026-11-10; a mark it
@@ -3289,8 +3289,8 @@ unsigned char __fastcall__ s_throw_at (const char* name)
                                                 **   down at its feet) */
         mfall (sn, px, py, k, 0, MF_LINE, who, n);
         hub_map (0);
-        mx = k == 0xFE ? HUB->pc_x : HUB->actor[k].x;
-        my = k == 0xFE ? HUB->pc_y : HUB->actor[k].y;
+        mx = k == 0xFE ? HUB->pc.x : HUB->actor[k].x;
+        my = k == 0xFE ? HUB->pc.y : HUB->actor[k].y;
         g = TH_STRAY;
     } else if (band != 4) {
         r = &HUB->slot[SLOT_WORLD];
@@ -3461,9 +3461,9 @@ static unsigned __fastcall__ pick_ (const char* name, unsigned char how, unsigne
         return wforce;                          /* (A count's next, chosen already: a lot's part split off) */
     }
     hub_map (0);
-    sn = HUB->pc_stratum;
-    x = HUB->pc_x;
-    y = HUB->pc_y;
+    sn = HUB->pc.sn;
+    x = HUB->pc.x;
+    y = HUB->pc.y;
     for (wid = 0, t = (unsigned char*) name + 1; *name == '#' && *t; ++t) {
         wid = wid * 10 + *t - '0';            /* (A thing by its id: a name given's, a letter's, the UI's "#" and the id;
                                                 **   the records' own looked at, none copied out, 2026-11-06) */
@@ -3718,8 +3718,8 @@ static unsigned char __fastcall__ get (unsigned n)
     }                                           /* (On a surface: the surface's square) */
     fetch (&rec, i);
     hub_map (0);
-    x = HUB->pc_x;
-    y = HUB->pc_y;
+    x = HUB->pc.x;
+    y = HUB->pc.y;
     h = iq.count || (HUB->pc_lump & (PL_MORE | PL_ALL)) ? 0 : 2;   /* (In a hand, the pack with both full; by the count, "take all", the
                                                 **   pack first: the user's, 2026-11-06) */
     HUB->ireq.x = rec.x;                        /* (Where it is: IR_NOT_HERE's, IR_FIXED's; and which, I_TAKE's) */
@@ -3835,7 +3835,7 @@ static unsigned char __fastcall__ put_down_here (unsigned n)
         ++rsteps;
     }
     hub_map (0);
-    t_down (n, HUB->pc_stratum, HUB->pc_x, HUB->pc_y);   /* (At its feet; on a shaft's head it falls: tprim.c's) */
+    t_down (n, HUB->pc.sn, HUB->pc.x, HUB->pc.y);   /* (At its feet; on a shaft's head it falls: tprim.c's) */
     dropped = n;
     return IR_OK;
 }
@@ -4729,9 +4729,9 @@ void __fastcall__ s_slide (unsigned n)
     for (j = n; item_at (j)->where == IW_ITEM; j = item_at (j)->x) {
     }
     hub_map (0);
-    sn = HUB->pc_stratum;
-    x = HUB->pc_x;
-    y = HUB->pc_y;
+    sn = HUB->pc.sn;
+    x = HUB->pc.x;
+    y = HUB->pc.y;
     if ((ip = item_at (j))->where == IW_SQUARE) {
         sn = ip->sn;                            /* (Where it stands; carried, the character's square) */
         x = ip->x;
@@ -4998,11 +4998,11 @@ unsigned char s_gear_words (void)
     for (gd = 0xFF, k = 0; k < NACTORS; ++k) {  /* (The nearest of that name on its stratum) */
         hub_map (0);
         a = &HUB->actor[k];
-        if (!a->state || a->sn != HUB->pc_stratum || !strstr (a->name, iq.name)) {
+        if (!a->state || a->sn != HUB->pc.sn || !strstr (a->name, iq.name)) {
             continue;
         }
-        dx = a->x - HUB->pc_x;
-        dy = a->y - HUB->pc_y;
+        dx = a->x - HUB->pc.x;
+        dy = a->y - HUB->pc.y;
         dx = dx < 0 ? -dx : dx;
         dy = dy < 0 ? -dy : dy;
         d = dx > 250 || dy > 250 ? 250 : dx > dy ? dx : dy;
@@ -5690,10 +5690,10 @@ static void spot_at (void)
     struct trap* t;
 
     hub_map (0);
-    ox = HUB->pc_x;
-    oy = HUB->pc_y;
+    ox = HUB->pc.x;
+    oy = HUB->pc.y;
     ld = IR_NONE;
-    if (*iq.name != 't' || !at (HUB->pc_stratum, ox, oy)) {
+    if (*iq.name != 't' || !at (HUB->pc.sn, ox, oy)) {
         return;
     }
     ox -= cx_;
@@ -7502,7 +7502,7 @@ static unsigned char __fastcall__ h_doff (unsigned n)
         return h_yes (r == 1 ? SA_IN_PACK : SA_IN_HAND, h_row (AC_DOFF));
     }
     hub_map (0);
-    t_down (n, hwho ? bd.sn : HUB->pc_stratum, hwho ? bd.x : HUB->pc_x, hwho ? bd.y : HUB->pc_y);   /* (At its feet; on
+    t_down (n, hwho ? bd.sn : HUB->pc.sn, hwho ? bd.x : HUB->pc.x, hwho ? bd.y : HUB->pc.y);   /* (At its feet; on
                                                 **   a shaft's head it falls: tprim.c's) */
     if (!hwho) {
         dropped = n;
@@ -7637,9 +7637,9 @@ static unsigned char __fastcall__ scan (unsigned char seek, unsigned char r, uns
     unsigned char* t;
 
     hub_map (0);
-    sn = HUB->pc_stratum;
-    x = b ? iq.x : HUB->pc_x;
-    y = b ? iq.y : HUB->pc_y;
+    sn = HUB->pc.sn;
+    x = b ? iq.x : HUB->pc.x;
+    y = b ? iq.y : HUB->pc.y;
     while ((i = items (i, IN_SQUARE, 0)) != 0) {
         fetch (&rec, i);
         if (rec.sn != sn || (rec.flags & (I_HIDDEN | I_MAGIC)) == (I_HIDDEN | I_MAGIC) || (dx = rec.x - x + SEARCH_R) > 2 * SEARCH_R ||

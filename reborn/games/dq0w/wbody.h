@@ -37,8 +37,8 @@ unsigned __fastcall__ step_cost (unsigned char s, int dz, unsigned char how);
 
 /* Body k copied out (bd, bk; the character's place, bpx ...), and back (its body's bytes only: its mind's the
 ** denizens'); the hub's header in the window after (each part its own: BD_GET, BD_PUT) */
-#define BD_GET(k)       (bk = (k), hub_map (0), memcpy (&bd, &HUB->actor[bk], sizeof bd), bpx = HUB->pc_x, \
-                         bpy = HUB->pc_y, bps = HUB->pc_stratum)
+#define BD_GET(k)       (bk = (k), hub_map (0), memcpy (&bd, &HUB->actor[bk], sizeof bd), bpx = HUB->pc.x, \
+                         bpy = HUB->pc.y, bps = HUB->pc.sn)
 #define BD_PUT()        (hub_map (0), memcpy (&HUB->actor[bk], &bd, offsetof (struct actor, name)))
 
 /* Hiding oneself (HOUSE.md's: dq0w.c's part hide_self, hid_op's op): the character's, begun (I_RISE's POS_HIDE, the UI's), its time
