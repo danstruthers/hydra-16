@@ -374,7 +374,17 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   the fight's (pc_strike, pc_shand, pc_aim, pc_stance, pc_grip, pc_foe), the afflictions' (pc_aff, pc_dose), hunger's
   copy (pc_hunger, pc_thirst, pc_meals, pc_want), its light (pc_light, pc_lamp, pc_fuel, pc_left, pc_flm). Each a hub
   layout and save change (SAVE_FORMAT), uirec.tplan saved with the first; play may change by P2 (an actor short of air
-  swimming), each change by the rule. What stays the character's alone: the report's 11.8. **Next: step 12.**
+  swimming), each change by the rule. What stays the character's alone: the report's 11.8. **Three families done**
+  (one21, built/2026-12-07-one21.md): hiding (pc_hid gone: the character's hiding its body's state's ST_HID, every
+  body's; the senses' target, a blow's sides and a search for one hiding one code for every body; SAVE_FORMAT 49, an
+  actor's wound being bound kept with its long task, uirec.tplan in struct dkeep, dq0tendkept), the afflictions (pc_aff,
+  pc_dose gone: the world's daff by who, 0 the character's; SAVE_FORMAT 50), knocked out (pc_out gone: the character
+  senseless its body's doing DO_DOWN, as an actor; SAVE_FORMAT 51). **Left** (the report's section 6): the water's
+  (the actors' dwater in the world bank already: the character's entry 0 there), its light (alight by who), the
+  fight's (the choices in the intent), hunger's copy (the referees' own, RS_TIME's WANT_X: the largest). Bank 0 bounds
+  them: struct hub + HUB_FREE is at 8,188 of 8,192, so a byte in struct actor costs nine (6.1): each family's state
+  goes where the actors' already is, by who. Two questions (the report's section 7): a body short of air, a mind's
+  stance and aim. **Next: step 12's rest.**
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
   both) and den_free (part den_free: a hand freed by kind, what's in that hand put home, else slung; a lit light and a
