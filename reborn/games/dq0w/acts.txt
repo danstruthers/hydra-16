@@ -4,7 +4,7 @@
 # table of it as the build begins (tools/dq0build.js's generate): obj/gen/dq0acts.inc, the rows in the paged ROM's
 # library (modules/dq0lib/table.s: AC_ROW, no main RAM), and obj/gen/dq0acts.h, the rows' numbers (AC_*) and their
 # record (struct act) for the world (acts.h's act_get, a part's copy).  The world's senders read a row by its act:
-# its time (busy), its noise (E_NOISE for the character, E_DEN for an actor), its test (RS_TEST by who).
+# its time (busy), its noise (E_NOISE for the character, its told for an actor), its test (RS_TEST by who).
 #
 # A row: its name (AC_ and the name, upper case) and its fields, between bars:
 #   time      tenths of a second; "N step" N of the actor's step (a door's: its own, an actor's bd.step)
@@ -12,7 +12,10 @@
 #   steps     its test's steps the easier (signed: the act's own; a lock's, a door's make come on top, the caller's)
 #   loud      its noise, how far it carries (0-9: the one hearing rule's), 0 none
 #   noise     the character's E_NOISE's what (hub.h's NZ_*, NZ_ left out), or -
-#   den       an actor's E_DEN's what (hub.h's DE_*, DE_ left out), or -: the same act told and heard of a denizen
+#   den       an actor's told: the same act told and heard of a denizen: an E_DEN's what (hub.h's DE_*, DE_ left out),
+#             or an act the character's is told by an event of the one set, KIND.OUTCOME, its kind's den form (msgs.def's
+#             E_PORTAL:den, its PO_*, /W a window's shutters; E_TASK:den, TE_*, its task the row's; E_DIG:den, D_*: step
+#             11's (c), one20f); or -
 #   fatigue   the fatigue it costs (rs.h's GA_WORK: work), or - (the denizens' fatigue the one body clock's, to come)
 #   task      a long task's kind (hub.h's LT_*, LT_ left out): timed, its test at its end, broken off by a command or
 #             a blow; - none (done at once)
@@ -21,24 +24,24 @@
 # Rows are added at the end (the ids are their order); a row no code reads yet is the next step's, said so.
 
 # ---- Portals (wdoor.c's s_doors, every actor's through wk.who; wport.c's den_portal its actor's told and heard)
-open        | 2 step | -        | 0  | 2 | DOOR  | OPENS     | -    | -     | -        | 1
-shut        | 2 step | -        | 0  | 3 | DOOR  | SHUTS     | -    | -     | -        | 1
-slam        | 2 step | -        | 0  | 5 | DOOR  | SLAMS     | -    | -     | -        | 1
-lift        | 2 step | -        | 0  | 3 | BAR   | UNBARS    | -    | -     | -        | 2
-bar         | 2 step | -        | 0  | 3 | BAR   | BARS      | -    | -     | -        | 2
-unbar       | 2 step | -        | 0  | 3 | BAR   | UNBARRED  | -    | -     | -        | 2
-unlock      | 30     | -        | 0  | 1 | CLICK | UNLOCKS   | -    | KEY   | KEY      | 1
-lock        | 30     | -        | 0  | 1 | CLICK | LOCKS     | -    | KEY   | KEY      | 1
-picking     | 600    | PICKLOCK | 0  | 1 | CLICK | PICKING   | -    | PICK  | LOCKPICKS| 2
-picked      | 0      | -        | 0  | 1 | CLICK | PICKS     | -    | -     | -        | 2
-forcing     | 100    | FORCE    | 0  | 7 | WORK  | STRAINS   | WORK | FORCE | -        | 2
-burst       | 0      | -        | 0  | 7 | DOOR  | BURSTS    | -    | -     | -        | 2
-held        | 0      | -        | 0  | 7 | DOOR  | HOLDS     | -    | -     | -        | 2
+open        | 2 step | -        | 0  | 2 | DOOR  | PORTAL.OPENED | -    | -     | -        | 1
+shut        | 2 step | -        | 0  | 3 | DOOR  | PORTAL.CLOSED | -    | -     | -        | 1
+slam        | 2 step | -        | 0  | 5 | DOOR  | PORTAL.SLAMMED | -    | -     | -        | 1
+lift        | 2 step | -        | 0  | 3 | BAR   | PORTAL.LIFTED | -    | -     | -        | 2
+bar         | 2 step | -        | 0  | 3 | BAR   | PORTAL.REBARRED | -    | -     | -        | 2
+unbar       | 2 step | -        | 0  | 3 | BAR   | PORTAL.UNBARRED | -    | -     | -        | 2
+unlock      | 30     | -        | 0  | 1 | CLICK | PORTAL.KEYED | -    | KEY   | KEY      | 1
+lock        | 30     | -        | 0  | 1 | CLICK | PORTAL.KEY_LOCKED | -    | KEY   | KEY      | 1
+picking     | 600    | PICKLOCK | 0  | 1 | CLICK | TASK.BEGUN | -    | PICK  | LOCKPICKS| 2
+picked      | 0      | -        | 0  | 1 | CLICK | PORTAL.PICKED | -    | -     | -        | 2
+forcing     | 100    | FORCE    | 0  | 7 | WORK  | TASK.BEGUN | WORK | FORCE | -        | 2
+burst       | 0      | -        | 0  | 7 | DOOR  | PORTAL.FORCED | -    | -     | -        | 2
+held        | 0      | -        | 0  | 7 | DOOR  | PORTAL.HELD | -    | -     | -        | 2
 
 # ---- A lid, a drawer, a tie (things.c's s_shut_work, the character's; wfight.c's den_pry, an actor's reach into a box)
 lid         | 20     | -        | 0  | 0 | -     | -         | -    | -     | -        | 1
 lidkey      | 30     | -        | 0  | 1 | CLICK | TURNS     | -    | -     | KEY      | 1
-lidpick     | 600    | PICKLOCK | -1 | 1 | CLICK | PICKING   | -    | PICK  | LOCKPICKS| 2
+lidpick     | 600    | PICKLOCK | -1 | 1 | CLICK | TASK.BEGUN | -    | PICK  | LOCKPICKS| 2
 lidforce    | 100    | FORCE    | 0  | 6 | WORK  | PRIES     | WORK | FORCE | -        | 2
 
 # ---- Things (the take rule: wtake.c's, an actor's; the character's take its time the UI's I_WAIT, main.c's s_took_up:
@@ -47,13 +50,14 @@ take        | 20     | -        | 0  | 0 | -     | -         | -    | -     | - 
 
 # ---- Digging (dq0w.c's part 84's dig_spell, every actor's: the character's spell, part 1's; a tunneller's, wdig.c's):
 # its time a spell, ten minutes (the one-path plan's digging, 2026-11-23: SPELL, both sides' own, before); its noise
-# each spell (a tunneller's first digbegin, its mind's word, DE_DIG; a spell gone badly in poor rock, roof); its test
-# the referee's, its rate by the grade (dig_of, house_dig); dug, the way through, a tunneller's alone as yet (its
-# DT_SEEN: wdig.c's own den_told, its row the next step's)
-dig         | 6000   | DIG      | 0  | 6 | WORK  | DIGS      | WORK | DIG   | -        | 2
-dug         | 0      | -        | 0  | 7 | WORK  | DUG       | -    | -     | -        | 2
-digbegin    | 6000   | DIG      | 0  | 6 | WORK  | DIG       | WORK | DIG   | -        | 2
-roof        | 0      | -        | 0  | 7 | WORK  | ROOF      | -    | -     | -        | 2
+# each spell (a tunneller's first digbegin, its mind's word; a spell gone badly in poor rock, roof; an actor's told by
+# its E_DIG:den, the character's D_*: a spell's by its grade, wdig.c's den_out, dig's D_GOOD the row's); its test the
+# referee's, its rate by the grade (dig_of, house_dig); dug, the way through, a tunneller's alone as yet (its DT_SEEN:
+# wdig.c's own den_told, its row the next step's)
+dig         | 6000   | DIG      | 0  | 6 | WORK  | DIG.GOOD  | WORK | DIG   | -        | 2
+dug         | 0      | -        | 0  | 7 | WORK  | DIG.THROUGH | -    | -     | -        | 2
+digbegin    | 6000   | DIG      | 0  | 6 | WORK  | DIG.BEGUN | WORK | DIG   | -        | 2
+roof        | 0      | -        | 0  | 7 | WORK  | DIG.ROOF  | -    | -     | -        | 2
 
 # ---- Search and hide (the one-path plan's stage 2, 2026-11-21: ONE-PATH.md's 2.1 and 2.7): the same rows for the
 # character and every actor.  search: a minute about it (dq0w.c's door_work begun, the character's; wsearch.c's
@@ -72,28 +76,28 @@ track       | 600    | TRACK    | 0  | 0 | -     | -         | -    | TRACK | - 
 # ---- A portcullis's and a window's (wwin.c's portcullis and window, every actor's through wk.who; an actor's told from
 # wport.c's own table before, the character's own numbers here, its noise none where an actor's was heard: the one-path
 # plan's stage 2, closures, 2026-11-21).  A window's shutters a door's (wdoor.c's), told as shutters
-wind        | 300    | -        | 0  | 5 | WORK  | WINDS     | -    | WIND  | -        | 2
-heave       | 100    | LIFT     | -6 | 7 | DOOR  | HEAVES    | WORK | HEAVE | -        | 2
-raised      | 0      | -        | 0  | 8 | DOOR  | RAISES    | -    | -     | -        | 2
-lower       | 20     | -        | 0  | 8 | DOOR  | LOWERS    | -    | -     | -        | 1
-bend        | 100    | FORCE    | -6 | 7 | WORK  | BENDS     | WORK | BEND  | -        | 2
-bent        | 0      | -        | 0  | 8 | DOOR  | BENT      | -    | -     | -        | 2
+wind        | 300    | -        | 0  | 5 | WORK  | TASK.BEGUN | -    | WIND  | -        | 2
+heave       | 100    | LIFT     | -6 | 7 | DOOR  | TASK.BEGUN | WORK | HEAVE | -        | 2
+raised      | 0      | -        | 0  | 8 | DOOR  | PORTAL.RAISED | -    | -     | -        | 2
+lower       | 20     | -        | 0  | 8 | DOOR  | PORTAL.LOWERED | -    | -     | -        | 1
+bend        | 100    | FORCE    | -6 | 7 | WORK  | TASK.BEGUN | WORK | BEND  | -        | 2
+bent        | 0      | -        | 0  | 8 | DOOR  | PORTAL.BENT | -    | -     | -        | 2
 prise       | 300    | -        | 0  | 0 | -     | -         | -    | PRISE | -        | 2
-wopen       | 2 step | -        | 0  | 2 | DOOR  | WOPENS    | -    | -     | -        | 1
-wshut       | 2 step | -        | 0  | 3 | DOOR  | WSHUTS    | -    | -     | -        | 1
+wopen       | 2 step | -        | 0  | 2 | DOOR  | PORTAL.OPENED/W | -    | -     | -        | 1
+wshut       | 2 step | -        | 0  | 3 | DOOR  | PORTAL.CLOSED/W | -    | -     | -        | 1
 # ---- Digging and building, the rest (the one-path plan's stage 2, digging, 2026-11-23: wdig.c's, every actor's by who).
 # digfound: a hidden door dug into, its facing off (dig_spell's find, the character's E_DIG D_FOUND; an actor's told,
-# DE_DIGFOUND, at the door): the spell's noise.  hang: a door broken down put up again, a spell's work (a builder's,
+# E_DIG:den D_FOUND, at the door): the spell's noise.  hang: a door broken down put up again, a spell's work (a builder's,
 # DE_HANGS, heard hammering); wallup: a way dug walled up, an hour's work, six of the row's spells (DE_WALLS, heard
 # stones being laid).  Every actor's, the character's too (the user's, 2026-11-23: wbuild.c's): a hammer, the
 # referee's Timbercraft (hang) or Masonry (wallup), a broken door's leaf or stones
-digfound    | 0      | -        | 0  | 6 | WORK  | DIGFOUND  | -    | -     | -        | 2
+digfound    | 0      | -        | 0  | 6 | WORK  | DIG.FOUND | -    | -     | -        | 2
 hang        | 6000   | TIMBER   | 0  | 4 | WORK  | HANGS     | WORK | -     | HAMMER   | 2
 wallup      | 6000   | MASONRY  | 0  | 4 | WORK  | WALLS     | WORK | -     | HAMMER   | 2
 
 # ---- Things, every actor's (the one-path plan's stage 2, things and robbery, 2026-11-23: ONE-PATH.md's 2.1 and 2.7):
 # the character's own numbers (things.c's catalogue code: its handlings' times), read by both sides (wthings.c's, an
-# actor's: its errands FE_STOW ... FE_HAND; wtake.c's and wfetch.c's take).  hold: a thing taken into a hand; put: put
+# actor's: its errands I_STOW ... I_HAND; wtake.c's and wfetch.c's take).  hold: a thing taken into a hand; put: put
 # in or on another, stowed, hung; takeout: taken from another (its levels' reach on top, part 56's R_IN each: H17);
 # don, doff: worn, taken off; strip: a worn thing taken from a body (on top of the takeout's); give: handed to another;
 # drag: a heavy thing shoved or dragged a square (its test's steps by its weight, the caller's: wdrag.c's); rob: one
@@ -122,7 +126,7 @@ douse       | 10     | -        | 0  | 0 | -     | -         | -    | -     | - 
 
 # ---- Things let fall (one9's, the one-path rewrite's step 4: one-path.md's 1.2, a drop's time every actor's).  drop:
 # what's in its hands let fall where it stands (the character's drop, things.c's ans_plan, its reach owed on top; an
-# actor's FE_DROP, wtake.c's, all it holds at once), a tenth (the character's own before, the UI's literal)
+# actor's I_DROP, wtake.c's, all it holds at once), a tenth (the character's own before, the UI's literal)
 drop        | 1      | -        | 0  | 0 | -     | -         | -    | -     | -        | 0
 
 # ---- A light filled (one11's, the one-path rewrite's step 5: things.c's s_fill, the character's; s_den_fill, an actor's).
@@ -139,7 +143,7 @@ dip         | 100    | -        | 0  | 0 | -     | -         | -    | DIP   | - 
 step        | 1 step | -        | 0  | 1 | -     | MOVED     | -    | -     | -        | 0
 
 # ---- A throw (one17's, the one-path rewrite's step 9: one-path.md's 1.4 and 5's divergence 7): a thing thrown at a square (things.c's
-# s_throw_at, every actor's: the character's "throw the dagger at the chest", an actor's FE_THROW at the square its mind chose), its
+# s_throw_at, every actor's: the character's "throw the dagger at the chest", an actor's I_THROW at the square its mind chose), its
 # line walked, thrown hard by any actor; its test the referee's Throwing by the thrower's sheet (its band's steps, the caller's).  A
 # throw at an actor is a missile's attack, a round's (wshoot.c's, every actor's at any actor)
 throw       | 20     | THROW    | 0  | 0 | -     | -         | -    | -     | -        | 1
@@ -149,13 +153,13 @@ throw       | 20     | THROW    | 0  | 0 | -     | -         | -    | -     | - 
 shoot       | 0      | -        | 0  | 0 | -     | -         | -    | -     | -        | 1
 
 # ---- Eating and drinking (one18's, the one-path rewrite's step 10: one-path.md's 1.5; wfeed.c's, every eater's: the character's
-# "eat" and "drink" its intent, I_ROB FE_EAT and FE_DRINK, an actor's its mind's).  eat: a meal, a third of a ration (the
+# "eat" and "drink" its intent, I_EAT and I_DRINK, an actor's its mind's).  eat: a meal, a third of a ration (the
 # character's five minutes, feed.c's literal before), what it holds in its mouth a beast's; drink: a pint (half a minute, the
 # same), each pint its own; from a vessel a hand (its stopper the drink's), where it stands or at a well none (B8)
 eat         | 3000   | -        | 0  | 0 | -     | -         | -    | -     | -        | 0
 drink       | 300    | -        | 0  | 0 | -     | -         | -    | -     | -        | 1
 
-# ---- Tending (wfeed.c's tend, every tender's: the character's "tend my wounds" its intent, I_ROB FE_TEND, an actor's its
+# ---- Tending (wfeed.c's tend, every tender's: the character's "tend my wounds" its intent, I_TEND, an actor's its
 # mind's; one18b's): a wound bound, its time the referee's plan (RS_TREAT: a tourniquet a minute, a dressing five minutes a
 # level, a compress 5d6 minutes ...: the row's 0), a bleeder's tourniquet tried again its own plan's minute; both hands (a
 # beast's mouth none: refused, B8); its long task LT_TEND

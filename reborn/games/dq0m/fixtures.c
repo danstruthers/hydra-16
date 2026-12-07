@@ -91,6 +91,7 @@ void __fastcall__ o_put_window (unsigned char at)
 
     len = d == DIR_N || d == DIR_S ? q->w : q->h;
     for (k = dr (len), t = 0; t < len; ++t, k = k + 1 < len ? k + 1 : 0) {
+        ahead_cut ();                           /* (A square a slice, made ahead: RT1's stage 3, 2026-12-06) */
         x = d == DIR_N || d == DIR_S ? q->x + k : d == DIR_W ? q->x - 1 : q->x + q->w;
         y = d == DIR_W || d == DIR_E ? q->y + k : d == DIR_N ? q->y - 1 : q->y + q->h;
         if (x + dir_x[d] >= CW || y + dir_y[d] >= CW || L->tile[y][x] != T_WALL ||

@@ -6,7 +6,7 @@
 ** (wdoor.c's doors, wblow.c's blows: work.h's wk, its who the actor's), the character's own work kept round it (a
 ** battering under way, its blows' count), the referee asked of the actor (its sheet), nothing told the UI by the parts
 ** but its outcome (wk.out, or an opening's wk.open): a portcullis's and a battering's told here as the denizens' event
-** (E_DEN's DE_RAISES ...: seen, by its name; heard, a crash); a door's by wdoor.c itself, every actor's alike (the act
+** (E_PORTAL:den's PO_RAISED ...: seen, by its name; heard, a crash); a door's by wdoor.c itself, every actor's alike (the act
 ** table's rows, acts.h's act_noise: the one-path plan's stage 1, 2026-11-19).  The timed work as wdig.c's: forcing
 ** begun (its strain heard, the body busy its ten seconds) and made as its mind posts it again (t 1), the test then; a
 ** battering a blow a post (t the blows so far, a dozen at most: its mind's).  A denizen opens and shuts doors (not
@@ -114,15 +114,19 @@ static unsigned char __fastcall__ den_bar (unsigned char put)
     return w;
 }
 
-/* Body bd did what (DE_*), how loud (its low six bits): told (E_DEN) at square x, y (the dug one, a door's, or its own),
-** whether the character sees it now (the senses' marks: that square's; DT_SEEN, a dug square as it was seen, before it
-** changed; DT_DOOR, a door's work, the body's own square's too), what lies between (E_DEN's x[3]: the rock carries a
-** pick's knock, whatever the air does, a square of wall for each four between them, the house's; from the body, or
-** a door's work's from the door); the hub's header in the window after.  The one sender of a denizen's door work and a
-** tunneller's and a builder's (wdig.c's, part den_dig's, through its stub: each its own copy before, 2026-11-11, narration
-** as data's stage 3; here, not part den_dig: its bank dq0w.rop's, read in only at ropes_in); its event on the C stack */
+/* Body bd did what, how loud (its low six bits): told at square x, y (the dug one, a door's, or its own), whether the
+** character sees it now (the senses' marks: that square's; DT_SEEN, a dug square as it was seen, before it changed;
+** DT_DOOR, a door's work, the body's own square's too), what lies between (E_DEN's x[3]: the rock carries a pick's knock,
+** whatever the air does, a square of wall for each four between them, the house's; from the body, or a door's work's
+** from the door); the hub's header in the window after.  What it did: an E_DEN's DE_* (a sound, or an act the
+** character's same act has no event of the one set for), or DEN_TOLD's (hub.h's) an act of the one set's, every
+** actor's (step 11's (c), one20f): a door, a portcullis or a window worked its E_PORTAL, a timed work begun its E_TASK
+** TE_BEGUN, a dig its E_DIG, the character's own outcome, each its den form (msgs.def's), in E_DEN's witness frame.  The
+** one sender of a denizen's door work and a tunneller's and a builder's (wdig.c's, part den_dig's, through its stub: each
+** its own copy before, 2026-11-11, narration as data's stage 3; here, not part den_dig: its bank dq0w.rop's, read in only
+** at ropes_in); its event on the C stack */
 /* The one viewpoint (the character's, of body bd's act at square x, y, by loud's DT_*): seen, the low bit; how far
-** between them (a square for each four, 15 at most) the bits above.  den_told's and deed_told's, every actor's act */
+** between them (a square for each four, 15 at most) the bits above.  den_told's, every actor's act */
 static unsigned char __fastcall__ pov (unsigned x, unsigned y, unsigned char loud)
 {
     unsigned char* p;
@@ -140,11 +144,12 @@ static unsigned char __fastcall__ pov (unsigned x, unsigned y, unsigned char lou
 }
 
 unsigned char den_xs = 1;                       /* (wbody.h's) */
+unsigned char den_out;                          /* (wbody.h's) */
 
-void __fastcall__ s_den_told (unsigned char what, unsigned char loud, unsigned x, unsigned y)
+void __fastcall__ s_den_told (unsigned what, unsigned char loud, unsigned x, unsigned y)
 {
     struct msg m;
-    unsigned char s;
+    unsigned char s, k = what >> 8;
 
     E_DEN_SX (m) = x;
     E_DEN_SY (m) = y;
@@ -153,49 +158,21 @@ void __fastcall__ s_den_told (unsigned char what, unsigned char loud, unsigned x
     E_DEN_SEEN (m) = (s & den_xs & 1) | (den_xs & ~1);   /* (A fight's, a disengage's: its foe, its own bits; the foe
                                                 **   unseen, not seen: one16b's) */
     den_xs = 1;
-    m.kind = E_DEN;
     m.who = bk + 1;
+    m.kind = E_DEN;
+    E_DEN_DKIND (m) = bd.kind;
+    if (k) {                                    /* (An act of the one set's: its den form, its outcome in E_DEN's kind's
+                                                **   place, its a E_TASK:den's lt, E_PORTAL:den's shutters) */
+        m.kind = k & DEN_TASK ? E_TASK : k & ~DEN_W;
+        E_DEN_DKIND (m) = what;
+        what = k & DEN_TASK ? k & ~DEN_TASK : (k & DEN_W) != 0;
+    }
     E_DEN_DE (m) = what;
     E_DEN_LOUD (m) = loud & ~(DT_SEEN | DT_DOOR);
     E_DEN_SN (m) = bd.sn;
-    E_DEN_DKIND (m) = bd.kind;
     hub_map (0);
     m.t = HUB->now;
     hub_devent (&m);
-}
-
-/* A deed told (m, its event: E_DEED's fields the caller's, but seen, heard, between, sn and dkind; who 0 the
-** character, else body bd's, its entry plus 1), the one telling entry for every actor (one-path.md's 3.5, the plan's
-** envelope, 2026-11-26): its viewpoint the world's, pov's, at the deed's square or the body's.  The character's own
-** told always (the UI's ring); an actor's told seen, or heard (loud, unseen: the walls and the way between), else
-** not at all (the denizens' ring, as E_DEN's).  Its event on the C stack, the caller's (this part copied in for it);
-** the hub's header in the window after.  No verb's told by it yet: they come to it verb by verb, the plan's steps 3 on */
-void __fastcall__ s_deed_told (struct msg* m)
-{
-    unsigned char s = 1, l = E_DEED_LOUD (*m);
-
-    m->kind = E_DEED;
-    if (m->who) {
-        s = pov (E_DEED_SX (*m), E_DEED_SY (*m), DT_DOOR);
-        m->x[0] = E_DEED_X0 (l, s >> 1);         /* (The walls and the way between) */
-        E_DEED_SN (*m) = bd.sn;
-        E_DEED_DKIND (*m) = bd.kind;
-        s &= 1;
-        if (!s && !l) {
-            hub_map (0);
-            return;                             /* (Not perceived: not told) */
-        }
-    } else {
-        hub_map (0);
-        E_DEED_SN (*m) = HUB->pc_stratum;
-    }
-    m->a = E_DEED_A (E_DEED_VERB (*m), s, !s);   /* (Seen, or heard only) */
-    hub_map (0);
-    if (m->who) {
-        hub_devent (m);
-    } else {
-        hub_event (m);
-    }
 }
 
 /* Anyone but body bk on square x, y: the character, where its move ends, another body (wbody.c's) */
@@ -230,15 +207,15 @@ void __fastcall__ s_den_more (const struct msg* m)
         den_light (m);
     } else if (m->kind == I_CLIMB) {
         den_flight (m);                         /* (Part flight's: wflight.c) */
-    } else if (m->kind == I_ROB) {
+    } else if (m->kind == I_ROB || m->kind >= I_FETCH) {
         hub_map (0);
-        if (I_ROB_ERRAND (*m) >= FE_EAT) {
+        if (m->kind >= I_EAT) {
             feed_act (m);                       /* (Its meal, its drink: part feed's, every eater's, one18's) */
-        } else if (I_ROB_ERRAND (*m) >= FE_EMPTY) {
+        } else if (m->kind >= I_EMPTY) {
             handout (m);                        /* (Its thing's things put out, a thing put down on a square, its things
                                                 **   handled: the character's own code, wempty.c's, wthings.c's; part
                                                 **   14's till 2026-11-23, its room) */
-        } else if (I_ROB_ERRAND (*m) >= FE_DROP) {
+        } else if (m->kind >= I_DROP) {
             den_take (m);                       /* (The things' rest, by the character's rules, their own time: part take_rule's) */
         } else {
             den_rob (m);                        /* (A robbery, judged and its round spent there, every robber's and every
@@ -282,7 +259,8 @@ void __fastcall__ s_den_more (const struct msg* m)
 static void __fastcall__ den_portal (const struct msg* m)
 {
     struct portal* q;
-    unsigned char d, what = I_PORTAL_ACT (*m), o, was = 0, de = 0, loud = 0, fin, n;
+    unsigned char d, what = I_PORTAL_ACT (*m), o, was = 0, loud = 0, fin, n;
+    unsigned de = 0;
     unsigned x = I_PORTAL_X (*m), y = I_PORTAL_Y (*m);
 
     hub_map (0);
@@ -354,7 +332,7 @@ static void __fastcall__ den_portal (const struct msg* m)
     if (o == PO_BROKE_DOWN) {                   /* (A door's, a portcullis's, a window's work told by their parts,
                                                 **   every actor's, by the act table's rows: 2026-11-19, a portcullis's
                                                 **   and a window's 2026-11-21; a battering's here) */
-        de = DE_BREAKS;
+        de = DEN_TOLD (E_PORTAL, PO_BROKE_DOWN);   /* (Told as the character's is: its E_PORTAL, step 11's (c)) */
         loud = 8;
     }
     if (at (bd.sn, x, y) && (q = portal_at (cx_, cy_)) != 0 && q->state != was) {

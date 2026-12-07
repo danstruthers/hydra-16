@@ -1,7 +1,7 @@
 /*
 ** wfeed.c - (dq0w, swapped part feed: ../dq0/swap.inc) eating and drinking, every eater's (one18's, the one-path rewrite's
 ** step 10: one-path.md's 1.5; HOUSE.md's water, hunger and thirst): the character's "eat" and "drink" its intent (I_ROB
-** FE_EAT, FE_DRINK: feed.c's, the UI's words and its mind's choice, its reach's steps), an actor's its mind's, each by one
+** I_EAT, I_DRINK: feed.c's, the UI's words and its mind's choice, its reach's steps), an actor's its mind's, each by one
 ** rule here.  A meal is a third of a ration (the character's measure, HOUSE.md's: eight hours of hunger off, the referee's
 ** WANT_MEAL), eaten from food the eater carries (the thing named, else the world's choice: a lot begun first, then one in
 ** hand), or an actor's at its lair's larder (food lying in its lair's home room, its stores: the larder used up as any
@@ -177,9 +177,9 @@ static unsigned char __fastcall__ carcass (unsigned t)
 
     hub_map (0);
     if (!me) {
-        x = HUB->pc_x;
-        y = HUB->pc_y;
-        sn = HUB->pc_stratum;
+        x = HUB->pc.x;
+        y = HUB->pc.y;
+        sn = HUB->pc.sn;
     }
     p = item_at (t);
     return p->kind == KI_BODY && p->fuel && p->where == IW_SQUARE && p->sn == sn && (unsigned) (p->x - x + 1) <= 2 &&
@@ -200,8 +200,8 @@ static void __fastcall__ seen (unsigned w)
     limb_news (w, me);
 }
 
-/* Eating and drinking (I_ROB FE_EAT, FE_DRINK: q its intent), by the eater q->who: 0 the character (its intent the UI's:
-** feed.c's), else body bd (its mind's); a wound bound (FE_TEND; q 0 the character's plan, IO_TREAT's), tend's: its
+/* Eating and drinking (I_EAT, I_DRINK: q its intent), by the eater q->who: 0 the character (its intent the UI's:
+** feed.c's), else body bd (its mind's); a wound bound (I_TEND; q 0 the character's plan, IO_TREAT's), tend's: its
 ** result */
 unsigned char __fastcall__ s_feed_act (const struct msg* q)
 {
@@ -212,21 +212,21 @@ unsigned char __fastcall__ s_feed_act (const struct msg* q)
     if (!q || !q->who) {
         bk = 0xFF;                              /* (The character's: me 0) */
     }
-    if (!q || I_ROB_ERRAND (*q) == FE_TEND) {
+    if (!q || q->kind == I_TEND) {
         p = tend_act (q);                       /* (A wound bound: part aid's, waid.c, one18b's) */
         bk = kb;
         hub_map (0);
         ++HUB->den_seq;
         return p;
     }
-    want = I_ROB_PINTS (*q) & ~FD_VESSEL;
+    want = I_EAT_PINTS (*q) & ~FD_VESSEL;
     if (!want) {
         want = 1;
     }
-    if (I_ROB_ERRAND (*q) == FE_EAT) {          /* (Its meals, each a third of a ration: one begun used up first, as the
+    if (q->kind == I_EAT) {          /* (Its meals, each a third of a ration: one begun used up first, as the
                                                 **   character's always was, its meals left the eater's) */
         act_get (aq, AC_EAT);
-        if ((n = I_ROB_THING (*q)) != 0 && carcass (n)) {
+        if ((n = I_EAT_THING (*q)) != 0 && carcass (n)) {
             hub_map (0);
             w = ((unsigned*) &HUB->now)[1];     /* (A carcass's meat, eaten where it lies, its wanted meals or what's
                                                 **   left; rotten, its eater sickened: the existing exposure, spoiled
@@ -260,7 +260,7 @@ unsigned char __fastcall__ s_feed_act (const struct msg* q)
         foul = 0;
         while (p < want) {
             if (!d) {
-                if ((n = what_of (I_ROB_THING (*q), 0)) == 0 || (w = way_to (n, &s)) == WAY_NO) {
+                if ((n = what_of (I_EAT_THING (*q), 0)) == 0 || (w = way_to (n, &s)) == WAY_NO) {
                     break;
                 }
                 one_gone (n);                   /* (A ration begun: used up, its meals the eater's) */
@@ -291,7 +291,7 @@ unsigned char __fastcall__ s_feed_act (const struct msg* q)
     act_get (aq, AC_DRINK);
     k = 0;
     d = 0;
-    if (!(I_ROB_PINTS (*q) & FD_VESSEL)) {
+    if (!(I_DRINK_PINTS (*q) & FD_VESSEL)) {
         hub_map (0);
         d = me ? water_at (WA_BODY) : HUB->pc_wet;  /* (Water where it stands, its depth | WET_RUNS) */
         foul = (unsigned char) (d - 1) < 0x7F ? 0x80 : 0;   /* (Still: foul, the referee's flux, 2026-10-31) */

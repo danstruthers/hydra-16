@@ -452,6 +452,28 @@ function dq0Turns(m) {
 // A turn's events (the world's and the denizens') of a kind, with the fields given (each a value, or a test of it)
 const dq0Ev = (t, kind, want = {}) => [...t.events, ...t.dens].filter(e => e.kind === kind &&
   Object.entries(want).every(([k, v]) => (typeof v === 'function' ? v(e[k]) : e[k] === v)));
+// An actor's act told to witnesses, the den ring's (E_DEN's DE_*, or an act of the one set's told by its kind's den form:
+// E_PORTAL:den, E_DIG:den, E_TASK:den, step 11's (c), one20f) as one number, the act table's: E_DEN's its DE_*; a den
+// form's its kind's byte times 256 and its outcome (hub.h's DEN_TOLD: E_PORTAL, | DEN_W a window's shutters; E_DIG;
+// DEN_TASK | its task's LT_*, an E_TASK TE_BEGUN); -1 none (not the den ring's, or not an act's).  dq0Told (r) an act
+// table's row's told the same way (acts.js's den and told); dq0Den (K, 'PORTAL.OPENED') one by its name ('DE_HANGS',
+// 'PORTAL.OPENED/W', 'DIG.THROUGH', 'TASK.FORCE': a timed work begun, its task's)
+const dq0Act = (K, e) => !e.den ? -1 : e.kind === 'E_DEN' ? e.a : e.kind === 'E_TASK' ? (K.DEN_TASK | e.a) << 8 | e.x[1] :
+  e.kind === 'E_PORTAL' ? (K.E_PORTAL | (e.a & 1 ? K.DEN_W : 0)) << 8 | e.x[1] : e.kind === 'E_DIG' ? K.E_DIG << 8 | e.x[1] : -1;
+const dq0Told = r => r.told << 8 | r.de;
+function dq0Den(K, s) {
+  const m = /^(PORTAL|DIG|TASK)\.(\w+?)(\/W)?$/.exec(s), v = n => { if (K[n] === undefined) throw new Error('dq0Den: no ' + n); return K[n]; };
+  if (!m) return v(s);
+  if (m[1] === 'TASK') return (K.DEN_TASK | v('LT_' + m[2])) << 8 | K.TE_BEGUN;
+  return (v('E_' + m[1]) | (m[3] ? K.DEN_W : 0)) << 8 | v((m[1] === 'DIG' ? 'D_' : 'PO_') + m[2]);
+}
+// An actor's act at a door, or after (E_DEN's from DE_OPENS before step 11's (c): its own from DE_HANGS on now, a door's, a
+// portcullis's, a window's work and a timed work begun told by their den forms, and a dig's roof come down and its find)
+const dq0DoorAct = (K, e) => !!e.den && ((e.kind === 'E_DEN' && e.a >= K.DE_HANGS) || e.kind === 'E_PORTAL' || e.kind === 'E_TASK' ||
+  (e.kind === 'E_DIG' && (e.x[1] === K.D_ROOF || e.x[1] === K.D_FOUND)));
+// The den ring's event in a word, for comparing two games' (E_DEN's DE_*, a den form's kind and outcome, its task's, a
+// window's)
+const dq0DenWord = e => e.de || (e.den && /^E_(PORTAL|DIG|TASK)$/.test(e.kind) ? e.kind + '.' + e.out + (e.lt ? '.' + e.lt : '') + (e.shutters ? '/W' : '') : undefined);
 const dq0Rep = (t, req, want = {}) => t.replies.filter(e => e.req === req && Object.entries(want).every(([k, v]) => (typeof v === 'function' ? v(e[k]) : e[k] === v)));
 // A turn's events as words, for a failure's
 function dq0Evs(t) {
@@ -1539,7 +1561,7 @@ module.exports = {
   CHUNK_SIZE, CK_TILE, CK_ROOM, T_ROCK, T_FLOOR, T_WALL, T_CORR, T_WINDOW, cacheBanks, cacheChunks, caveReport,
   PK_PORTCULLIS, T_DOOR, T_STEPS, xdBytes, saidTheme, DQ0_MAKE, dq0Life, THEMEC, builtChunks, CHUNK_BYTES, CHUNK_KEPT, WORLD_BANK_N,
   CSLOT_AT, liveChunks, O_WAY_OUT, O_NOWHERE, stratumRec, dq0Made, chunkDiff, dq0StatusRows, dq0Story, dq0Prose, inTurn,
-  DQ0_REPEATS, dq0Answers, dq0Repeats, dq0Doubled, dq0Lost, dq0Check, dq0Turns, dq0Ev, dq0Rep, dq0Evs, dq0Need,
+  DQ0_REPEATS, dq0Answers, dq0Repeats, dq0Doubled, dq0Lost, dq0Check, dq0Turns, dq0Ev, dq0Rep, dq0Evs, dq0Need, dq0Act, dq0Told, dq0Den, dq0DoorAct, dq0DenWord,
   dq0Never, dq0Carried, dq0Here, dq0Named, dq0Thing, dq0Holder, dq0Root, dq0Intent, dq0View, DQ0_I, passings, dq0TypedAsk, dq0Typed, dq0Game, DQ0_CHAR,
   dq0PortalOff, dq0Portal, dq0RecPb, dq0Rec, dq0Alone, dq0Scene, dq0SceneNow, dq0BodyFb, dq0Body, dq0PcShock,
   dq0Grow, dq0Aware, dq0PortalAt, dq0OnWords, dq0Timer, dq0Median, dq0Worst, dq0Waits, dq0Held, DQ0_ANSWERS, dq0AnswerTest, WORN,

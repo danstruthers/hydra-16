@@ -86,6 +86,13 @@ DIG.found       +"\nYour {instr} strikes {feet?wood|iron-bound oak|iron|stone}: 
 DIG.portal      "{feet?{@door}|{@window}|{@bars}|{@bars}|{@bars}|{@bars}|{@door}|{@window}|This isn't getting anywhere.}"
 DIG.solid       "Beneath the shaft is only solid rock, with nothing under it to break into."
 
+# An actor's dig, seen or heard (E_DIG:den, its den form: the UI's told 1; its arg 1 heard, said_q: the words left in lb,
+# what it sounds like; its way through seen, text where: "ahead to your left."; step 11's (c), one20f, its DEN rows before)
+DIG.begun[told=1]         +"{arg?\n{@digging}.|a scraping in rock}"
+DIG.through[told=1]       +"{arg?\nA fresh tunnel opens {text} Spoil lies heaped by it.|rock falling}"
+DIG.roof[told=1]          +"{arg?\n{@roof}.|rock falling}"
+DIG.found[told=1]         +"{arg?\n{Actor} strike{s} a door behind the facing.|a scraping in rock}"
+
 # ---- Climbing (E_CLIMB: how, K_*; feet the feet to go, or climbed, or fallen).  A ledge come to (E_LEDGE: the UI's
 # rises and falls, its rise the feet; past LEDGE_MET, what a straight walk came to)
 
@@ -217,6 +224,27 @@ PORTAL.blocked          "Something heavy stands against it: it won't open."
 PORTAL.slammed[pk=PK_WINDOW,PK_SLIT]    "You slam the shutters shut."
 PORTAL.slammed          "{@slam}."
 
+# An actor's door, portcullis or window worked, seen or heard (E_PORTAL:den, its den form: the UI's told 1, a window's
+# shutters 2; its arg 1 heard, said_q: the words left in lb, what it sounds like; step 11's (c), one20f, its DEN rows
+# before)
+PORTAL.opened[told=1]     +"{arg?\n{@open}.|a door opening}"
+PORTAL.opened[told=2]     +"{arg?\n{Actor} open{s} the shutters.|shutters opening}"
+PORTAL.closed[told=1]     +"{arg?\n{@close}.|a door shutting}"
+PORTAL.closed[told=2]     +"{arg?\n{Actor} close{s} the shutters.|shutters shutting}"
+PORTAL.slammed[told=1]    +"{arg?\n{@slam}.|a door slamming}"
+PORTAL.keyed[told=1]      +"{arg?\n{@unlock}.|a key in a lock}"
+PORTAL.key_locked[told=1] +"{arg?\n{@lock}.|a key in a lock}"
+PORTAL.rebarred[told=1]   +"{arg?\n{@bar}.|a bar dropping}"
+PORTAL.lifted[told=1]     +"{arg?\n{@lift}.|a bar scraping}"
+PORTAL.unbarred[told=1]   +"{arg?\n{@unbar}.|a door opening}"
+PORTAL.forced[told=1]     +"{arg?\n{@burst}.|a door bursting}"
+PORTAL.held[told=1]       +"{arg?\n{@held}.|a door creaking}"
+PORTAL.broke_down[told=1] +"{arg?\n{@broke}.|a door crashing in}"
+PORTAL.picked[told=1]     +"{arg?\n{@picked}.|a lock clicking}"
+PORTAL.raised[told=1]     +"{arg?\n{@raise}.|chains rattling}"
+PORTAL.lowered[told=1]    +"{arg?\n{@lower}.|iron crashing down}"
+PORTAL.bent[told=1]       +"{arg?\n{@bent}.|iron groaning}"
+
 # ---- A trap (E_TRAP: to, TO_*; tk its kind, tt its trigger, touch found by it in the dark).  A timed work's outcome
 # worded to read alone after its first words
 
@@ -310,6 +338,7 @@ BEAT.water          "{wet?You wade out of the water.|You wade into the water, a 
 BEAT.swim           "{wet?You struggle to keep afloat.|You swim strongly.|You come up, gasping.}"
 BEAT.under          +"{wet?{nl}You go under!|}"
 BEAT.doused         "The water puts out your light."
+BEAT.surface        "{wet?You tread water.|You strike out for the surface.}"
 
 # ---- Harm (E_HARM, said.txt's kind: hc, HC_*; band the worst wound's, 0 unhurt; a fall's deep, shallow; out, knocked
 # out; caught, a fall stopped by a hold; a blow at a thing's stopped, the striker too hurt).  The UI gives the referee's
@@ -417,11 +446,11 @@ TASK.begun[task=LT_STUDY]   +"\nYou study the mechanism."
 TASK.begun[task=LT_TRACK]   +"\nYou cast about for tracks."
 TASK.begun[task=LT_SNIFF]   +"\nYou sniff the air."
 TASK.begun[task=LT_CLIMB]   +"\nYou set to climbing through the window."
-TASK.begun[task=LT_FORCE]   +"\n{@forcing}."
-TASK.begun[task=LT_PICK]    +"\n{@picking}."
-TASK.begun[task=LT_HEAVE]   +"\n{@heaving}."
-TASK.begun[task=LT_WIND]    +"\n{@winding}."
-TASK.begun[task=LT_BEND]    +"\n{@bending}."
+TASK.begun[task=LT_FORCE]   +"{arg?\n{@forcing}.|a door creaking}"
+TASK.begun[task=LT_PICK]    +"{arg?\n{@picking}.|a faint scratching}"
+TASK.begun[task=LT_HEAVE]   +"{arg?\n{@heaving}.|iron scraping}"
+TASK.begun[task=LT_WIND]    +"{arg?\n{@winding}.|a winch cranking}"
+TASK.begun[task=LT_BEND]    +"{arg?\n{@bending}.|iron groaning}"
 TASK.begun          +"{instr?\nYou set to {text}.|\nYou set to battering {obj} with the {instr}.}"
 TASK.bare           +"\nYou {arg?punch|punch|kick|butt} {obj} with your bare {arg?hands|hands|feet|head}, but stop short of"
                     " hurting yourself."
@@ -453,6 +482,10 @@ TASK.fumble         +"\nYou fumble for your {kind named}."
 TASK.packed         +"{task? Your {kind named} is in your hand.| Your {kind named} lies at your feet.}"
 TASK.kindled        "{named?It doesn't catch.|It catches.}"
 TASK.tended         "{text}"
+TASK.prayed         "You rise from your prayers{arg?. If anyone heard, no sign of it came; still, the quiet hour has steadied you."
+                    "|. The rites slipped from you and {text} seemed far away; still, the quiet hour has eased your mind."
+                    "|. The words came haltingly, but you feel steadier for the hour given to {text}."
+                    "|, calmer, sure that {text} has heard you.|. {text}'s peace settles on you, deep and sure.}"
 
 # ---- A walk's beats as it goes (E_BEAT's WB_QUIET ... WB_SPENT, the character's: beat_words' and felt_words' before,
 # task.c's overlays 16 and 17).  The UI gives its arg: in the dark (1) or not, a passage's bend's bearing (1 plus its
@@ -512,12 +545,12 @@ HARM.state          +"{arg? You are {text}.| You are still {text}.| You are blee
 
 # ---- A denizen's doings, seen or heard (E_DEN, said.txt's kind: de, DE_*; who the actor plus 1).  Seen, its row's
 # first words ({Actor}: "The dwarf miner", "Grub"), the actor swapped into the words every actor's are: one wording an
-# action, the character's own the same piece's (the user's, 2026-11-11: a door's work, PORTAL's; a timed work begun,
-# TASK.begun's; a dig begun and the roof come down, DIG's); heard (the UI's arg 1, said_q: the words left in lb for
-# the heard words, caps.c's), what it sounds like.  A pastime seen: text its words (tell.c's).  Its way dug through,
-# seen: text where ("ahead to your left.").  The rest the denizens' alone (a rally, a snore, its fellows talked to, the
-# alarm, a way dug through told from where it opens, a door slammed as it flees, a blow at a door, a door hung, a way
-# walled up).  (main.c's noise_told and door_words before, parts 14 and 18)
+# action, the character's own the same piece's (the user's, 2026-11-11); heard (the UI's arg 1, said_q: the words left
+# in lb for the heard words, caps.c's), what it sounds like.  A pastime seen: text its words (tell.c's).  The rest the
+# denizens' alone (a rally, a snore, its fellows talked to, the alarm, a blow at a door, a door hung, a way walled up).
+# An actor's act of the one set's (a door's, a portcullis's, a window's work; a timed work begun; a dig) told by its own
+# kind's rows, its den form's (PORTAL's and DIG's [told=...], TASK.begun's every actor's: step 11's (c), one20f).
+# (main.c's noise_told and door_words before, parts 14 and 18)
 
 kind DEN de
 
@@ -525,41 +558,15 @@ DEN.rally           +"{arg?\n{Actor} rallies {its} fellows.|a rallying shout}"
 DEN.snore           +"{arg?\n{Actor} snore{s}.|snoring}"
 DEN.talk            +"{arg?\n{Actor} says something to {its} fellow.|voices}"
 DEN.alarm           +"{arg?\n{Actor} raise{s} the alarm.|a shout of alarm}"
-DEN.dig             +"{arg?\n{@digging}.|a scraping in rock}"
-DEN.dug             +"{arg?\nA fresh tunnel opens {text} Spoil lies heaped by it.|rock falling}"
-DEN.opens           +"{arg?\n{@open}.|a door opening}"
-DEN.shuts           +"{arg?\n{@close}.|a door shutting}"
-DEN.slams           +"{arg?\n{@slam}.|a door slamming}"
-DEN.unlocks         +"{arg?\n{@unlock}.|a key in a lock}"
-DEN.locks           +"{arg?\n{@lock}.|a key in a lock}"
-DEN.bars            +"{arg?\n{@bar}.|a bar dropping}"
-DEN.unbars          +"{arg?\n{@lift}.|a bar scraping}"
-DEN.strains         +"{arg?\n{@forcing}.|a door creaking}"
-DEN.bursts          +"{arg?\n{@burst}.|a door bursting}"
-DEN.holds           +"{arg?\n{@held}.|a door creaking}"
 DEN.batters         +"{arg?\n{Actor} batter{s} at the door.|blows on a door}"
-DEN.breaks          +"{arg?\n{@broke}.|a door crashing in}"
-DEN.roof            +"{arg?\n{@roof}.|rock falling}"
 DEN.hangs           +"{arg?\n{Actor} hang{s} a new door.|hammering}"
 DEN.walls           +"{arg?\n{Actor} wall{s} up the way.|stones being laid}"
-DEN.winds           +"{arg?\n{@winding}.|a winch cranking}"
-DEN.heaves          +"{arg?\n{@heaving}.|iron scraping}"
-DEN.raises          +"{arg?\n{@raise}.|chains rattling}"
-DEN.lowers          +"{arg?\n{@lower}.|iron crashing down}"
-DEN.bends           +"{arg?\n{@bending}.|iron groaning}"
-DEN.bent            +"{arg?\n{@bent}.|iron groaning}"
-DEN.picking         +"{arg?\n{@picking}.|a faint scratching}"
-DEN.picks           +"{arg?\n{@picked}.|a lock clicking}"
-DEN.unbarred        +"{arg?\n{@unbar}.|a door opening}"
 DEN.turns           +"{arg?\n{Actor} turn{s} a key in a lock.|a key in a lock}"
 DEN.pries           +"{arg?\n{Actor} strain{s} at a locked lid.|wood creaking}"
 DEN.searches        +"{arg?\n{Actor} start{s} searching about.|rummaging}"
-DEN.wopens          +"{arg?\n{Actor} open{s} the shutters.|shutters opening}"
-DEN.wshuts          +"{arg?\n{Actor} close{s} the shutters.|shutters shutting}"
 DEN.any             +"\n{Actor} {text}."
 DEN.closes          +"{arg?\n{@closes}.|something closing in}"
 DEN.aims            +"{arg?\n{Actor} take{s} aim at {foe?you|the {name foe}}.|a bowstring drawn}"
-DEN.digfound        +"{arg?\n{Actor} strike{s} a door behind the facing.|a scraping in rock}"
 DEN.drags           +"{arg?\n{Actor} strain{s} at something heavy.|something heavy scraping}"
 DEN.cry             +"{arg?|a cry of pain}"
 DEN.crycut          +"{arg?|a cry of pain cut short}"

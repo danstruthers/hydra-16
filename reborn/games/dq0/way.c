@@ -260,12 +260,12 @@ void go_thing (void)
             say_no (A_UNSEEN, cmd.obj.word);
             return;
         }
-    } else if (x - HUB->pc_x + 1 <= 2 && y - HUB->pc_y + 1 <= 2) {
+    } else if (x - HUB->pc.x + 1 <= 2 && y - HUB->pc.y + 1 <= 2) {
         sayf ("\nThe %s is beside you.", cmd.obj.word);
         return;
     } else {
         for (k = 0, a = HUB->actor; k < NACTORS; ++k, ++a) {
-            if (a->state && a->x == x && a->y == y && a->sn == HUB->pc_stratum) {
+            if (a->state && a->x == x && a->y == y && a->sn == HUB->pc.sn) {
                 walk_says (cmd.obj.word);
                 intend_a = k + 1;
                 intend2 (I_CLOSE, 1, 0);        /* (A denizen's own: up to it as it moves, its walk not a thing's) */
@@ -411,7 +411,7 @@ unsigned char __fastcall__ s_look_way (unsigned char action)
     if (!j) {
         cmd.obj.lies = h;                       /* (A way said: that way) */
     }
-    if (j || hold_w[0] || (h <= H_NW && h != HUB->pc_face)) {
+    if (j || hold_w[0] || (h <= H_NW && h != HUB->pc.face)) {
         j = feature (j, (e == 2 ? FG_NEAR : FG_FAR) | FW_NONE);   /* (A closed door's little window, its spy-hole:
                                                 **   walked up to first) */
     } else {

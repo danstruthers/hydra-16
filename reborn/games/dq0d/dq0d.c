@@ -914,7 +914,7 @@ static struct actor a;
 #define MEAL_U          4                       /* (A meal's measure, in NOW_U's units: eight hours of hunger off, the
                                                 **   character's, WANT_MEAL's; a pint's six of thirst: one18's) */
 #define PINT_U          3
-#define FILL(k, how, w, n)  (I_ROB_ERRAND (im) = (how), I_ROB_THING (im) = 0, I_ROB_PINTS (im) = ((unsigned char) (w) + (n) -                             1) / (n), act (I_ROB, (k)))   /* (Actor k eats or drinks its fill (how FE_EAT, FE_DRINK; w its
+#define FILL(k, how, w, n)  (I_EAT_THING (im) = 0, I_EAT_PINTS (im) = ((unsigned char) (w) + (n) - 1) / (n), act ((how), (k)))   /* (Actor k eats or drinks its fill (how I_EAT, I_DRINK; w its
                                                 **   want, n its measure): its intent, the world's act (one18's), its
                                                 **   want fed by it, the referee's (one19's); the world's to choose what from) */
 
@@ -1059,7 +1059,6 @@ void __fastcall__ s_rob_to (unsigned char k)
 {
     unsigned char i, f = K.faction;
 
-    I_ROB_ERRAND (im) = FE_ROB;                 /* (A robbery, not an errand: slice 4.8's I_ROB a) */
     I_ROB_PURSE (im) = 0;                       /* (One helpless: what it holds too; at rest, hid_mind's RB_PURSE after) */
     I_ROB_VICTIM (im) = 0;                      /* (The character; an actor its target, foes's after: one17's) */
     I_ROB_X (im) = md.ahx[k];
@@ -1184,13 +1183,12 @@ static void __fastcall__ write_back (unsigned char k)
 void __fastcall__ s_retire (unsigned char k)
 {
     write_back (k);
-    if (md.akeep[k] & AK_TAKE) {                          /* (Its takings home as it goes: put by there, FE_STASH, the user's
+    if (md.akeep[k] & AK_TAKE) {                          /* (Its takings home as it goes: put by there, I_STASH, the user's
                                                 **   C10, 2026-11-23) */
         kind_get (md.akind[k]);
         rob_to (k);
-        I_ROB_ERRAND (im) = FE_STASH;
-        I_ROB_DOING (im) = I_ROB_FACE (im) = 0xFF;
-        post (I_ROB, k + 1);
+        I_STASH_DOING (im) = I_STASH_FACE (im) = 0xFF;
+        post (I_STASH, k + 1);
     }
     D.flags &= ~D_ACTOR;
     if (D.attitude == AT_ALLIED && D.order == OR_WAIT) {
@@ -1626,7 +1624,7 @@ static void __fastcall__ hunt (unsigned char k, unsigned char p)
 #pragma static-locals (pop)
 
 /* Actor k (the copy a, its kind K's) hungry or thirsty (its want the ruleset's, read: one19's, WANT_GET's): standing in
-** water, it drinks its fill (its intent, I_ROB FE_DRINK: the world's act, one18's; its want fed by it, the referee's);
+** water, it drinks its fill (its intent, I_DRINK: the world's act, one18's; its want fed by it, the referee's);
 ** folk eat and drink at their lair's larder and water at their meals (a slot in the day: part day_kept's s_daily, the
 ** world's act), and range twice as far past a sitting missed, out for food; a beast hungry ranges twice as far, and hunts
 ** its prey (hunt's: the character, or an actor), a kill's meat eaten where it lies (part doors's take_way, the world's).
@@ -1638,7 +1636,7 @@ unsigned char __fastcall__ s_hungry (unsigned char k)
     WANT_GET (k);                               /* (Its want the ruleset's, read: one19's; the dead's none) */
     wh = u - wa;
     if ((unsigned char) (u - wd) >= T_THIRSTY && deep_at (a.sn, a.x, a.y)) {
-        FILL (k, FE_DRINK, u - wd, PINT_U);   /* (Its fill where it stands: the world's act, one18's) */
+        FILL (k, I_DRINK, u - wd, PINT_U);   /* (Its fill where it stands: the world's act, one18's) */
     }
     if (wh >= (f ? W_OUT : W_HUNGRY)) {
         r <<= 1;                                /* (Out for food: folk past a sitting missed, a beast for prey) */
@@ -1697,7 +1695,7 @@ unsigned char __fastcall__ s_rests (unsigned char k)
 
 /* Actor k (the copy a, its kind K) with a robbery's takings on its body (md.akeep's AK_TAKE: the user's C10, 2026-11-23, carried
 ** home, so one killed on the way gives them back): home to its lair (its home square, on its own stratum), there to put
-** them by (I_ROB FE_STASH: its faction's hoard, hidden, or lying there, rob_to's; the world's).  The step, 0xFE there,
+** them by (I_STASH: its faction's hoard, hidden, or lying there, rob_to's; the world's).  The step, 0xFE there,
 ** or 0xFF: its way blocked (it flees a while first, FLEE_T, as a robber did, then home again), its home on another
 ** stratum (it goes about as it would, and puts them by as it's gone from the character's reach) */
 unsigned char __fastcall__ s_homes (unsigned char k)
@@ -1727,8 +1725,7 @@ unsigned char __fastcall__ s_homes (unsigned char k)
         return 0xFF;
     }
     s_rob_to (k);
-    I_ROB_ERRAND (im) = FE_STASH;
-    act (I_ROB, k);
+    act (I_STASH, k);
     md.akeep[k] &= ~AK_TAKE;
     wt = 20;
     return 0xFE;
@@ -1803,9 +1800,11 @@ static void hear (void)
             sn = pcs;
             loud = E_NOISE_LOUD (m);
         } else if (dplace != dend && hub_dnext (&dplace, &m)) {   /* (The denizens': an actor's, not heard by itself) */
-            if (m.kind != E_DEN || !E_DEN_LOUD (m) || (unsigned char) (E_DEN_DE (m) - DE_CLOSES) <= DE_AIMS - DE_CLOSES ||
-                (unsigned char) (E_DEN_DE (m) - DE_CRY) <= DE_SEEM5 - DE_CRY) {  /* (A cry of pain, a disengage, a fight: the character's
-                                                **   to hear alone, as a blow is) */
+            if (m.kind == E_FIGHT || m.kind == E_BEAT || !E_DEN_LOUD (m) || E_DEN_DE (m) >= DE_CLOSES) {   /* (E_DEN, or an
+                                                **   act of the one set's, its den form, E_DEN's witness frame (its a
+                                                **   under DE_CLOSES): the ring's rest.  A cry of pain, a disengage, a
+                                                **   fight, an aim, an attitude: the character's to hear alone, as a
+                                                **   blow is: hub.h's DE_CLOSES on) */
                 continue;                       /* (A closing-in the character's words alone, the world's den_close:
                                                 **   no sound of its own, its steps heard as they're taken) */
             }
@@ -2795,12 +2794,12 @@ unsigned char __fastcall__ s_door_way (unsigned char k)
         a.face = DH (j);
         act (I_PORTAL, k);
         if ((what == PA_CLOSE || what == PA_SLAM) && a.body == BD_TWO) {
-            I_ROB_ERRAND (im) = FE_DRAG;        /* (Shut against the character: braced, a heavy thing beside it dragged
+                   /* (Shut against the character: braced, a heavy thing beside it dragged
                                                 **   against it, if there's one (the world's, wdrag.c's brace), the
                                                 **   user's, 2026-11-23) */
-            I_ROB_THING (im) = 0;
-            I_ROB_Y (im) = 1;
-            act (I_ROB, k);
+            I_DRAG_THING (im) = 0;
+            I_DRAG_PULL (im) = 1;
+            act (I_DRAG, k);
         }
         return 0xF8;
     }
@@ -2867,22 +2866,19 @@ unsigned char __fastcall__ s_take_way (unsigned char k)
     }
     if (md.fled[k]) {                              /* (Broken, in flight: what it holds that's no weapon nor light let fall, by
                                                 **   the character's let fall: 2026-11-04, the house's) */
-        I_ROB_ERRAND (im) = FE_DROP;
-        I_ROB_DOING (im) = I_ROB_FACE (im) = 0xFF;
-        post (I_ROB, k + 1);
+        I_DROP_DOING (im) = I_DROP_FACE (im) = 0xFF;
+        post (I_DROP, k + 1);
         return 0xFF;
     }
-    I_ROB_DOING (im) = I_ROB_FACE (im) = 0xFF;  /* (A thing it wanted taken up (the world's TW_GOT): seen to, the world's
+    I_DON_DOING (im) = I_DON_FACE (im) = 0xFF;  /* (A thing it wanted taken up (the world's TW_GOT): seen to, the world's
                                                 **   to choose (t 0), nothing done if there's nothing: the armour it
                                                 **   carries that's better than it wears worn; a robber's loot held put
                                                 **   away; the user's, 2026-11-23) */
-    I_ROB_THING (im) = 0;
+    I_DON_THING (im) = 0;
     if (w == TW_GOT) {
-        I_ROB_ERRAND (im) = FE_DON;
-        post (I_ROB, k + 1);
+        post (I_DON, k + 1);
         if (want & TW_LOOT) {
-            I_ROB_ERRAND (im) = FE_STOW;
-            post (I_ROB, k + 1);
+            post (I_STOW, k + 1);
         }
     }
     if (!(HUB->agear[k] & AG_MAIL) && a.doing < DO_DOWN) {
@@ -2902,10 +2898,9 @@ unsigned char __fastcall__ s_take_way (unsigned char k)
             !(HUB->agear[d] & AG_ARMED) ? PN_ARMS : (K.flags & K_LIGHTS) && !(HUB->alight[d] & (AL_REACH | AL_KIT)) ?
             PN_LIGHT : 0xFF;
         if (y != 0xFF) {
-            I_ROB_ERRAND (im) = FE_PASS;
-            I_ROB_FELLOW (im) = d + 1;
-            I_ROB_THING (im) = y;
-            post (I_ROB, k + 1);
+            I_PASS_FELLOW (im) = d + 1;
+            I_PASS_NEED (im) = y;
+            post (I_PASS, k + 1);
             md.aloot[k] = NOW_T + 40;              /* (A fellow's need seen to (or no spare to give it): not asked again
                                                 **   for some seventeen minutes, food too (one18's: a hungry fellow's
                                                 **   asked every hundred seconds before, folk hungrier between their
@@ -4020,8 +4015,8 @@ unsigned char __fastcall__ s_draw_on (unsigned char k)
 ** HOUSE.md's fetching, gifts and reputation): part senses's */
 
 /* An ally's (actor k's, the copy's) turn: waiting where it was asked; fetching a thing (OR_FETCH: walked to where it
-** lay, taken up there, the world's I_ROB FE_TAKE; brought back to where it last sensed the character, handed over
-** beside it, FE_GIVE: the world's to tell how it went, E_TASK TE_FETCHED; none to be had, or no way nearer, tried
+** lay, taken up there, the world's I_FETCH; brought back to where it last sensed the character, handed over
+** beside it, I_GIVE: the world's to tell how it went, E_TASK TE_FETCHED; none to be had, or no way nearer, tried
 ** from where it is: the world's to refuse; then following again); else following the character, to where it last
 ** sensed it, till it's within the distance it's told (keep: beside it, unless "follow me at 3 squares").  The step,
 ** or 0xFE (its wait, wt) */
@@ -4042,12 +4037,12 @@ unsigned char __fastcall__ s_ally (unsigned char k)
     }
     if ((HUB->pcsum.cond & C_BLEEDING) && HUB->folk[k] && pcs == a.sn && apart (pcx - a.x, pcy - a.y) <= 1 &&
         HUB->dtask[k].verb != DT_TEND) {
-        I_ROB_ERRAND (im) = FE_TEND;            /* (The character bleeding beside it: an ally binds it, its act (FE_TEND
+        /* (The character bleeding beside it: an ally binds it, its act (I_TEND
                                                 **   at the character, the world's: waid.c's), and waits its minute;
                                                 **   Ac4's Tending, the user's, 2026-12-03: one19's) */
-        I_ROB_TEND_PATIENT (im) = 0;
-        I_ROB_TEND_TN (im) = 0;
-        act (I_ROB, k);
+        I_TEND_PATIENT (im) = 0;
+        I_TEND_TN (im) = 0;
+        act (I_TEND, k);
         wt = 600;
         return 0xFE;
     }
@@ -4099,11 +4094,10 @@ unsigned char __fastcall__ s_ally (unsigned char k)
         hub_map (0);
         if (w) {                                /* (Brought back: handed over beside the character) */
             if (a.sn == pcs && dist <= 1) {
-                I_ROB_ERRAND (im) = FE_GIVE;
-                I_ROB_TO (im) = 0;                      /* (To the character: no test, one17c's) */
-                I_ROB_THING (im) = i;
-                I_ROB_COUNT (im) = I_ROB_KEPT (im) = 0;   /* (Whole, into its hand first) */
-                act (I_ROB, k);
+                I_GIVE_TO (im) = 0;                      /* (To the character: no test, one17c's) */
+                I_GIVE_THING (im) = i;
+                I_GIVE_COUNT (im) = I_GIVE_KEPT (im) = 0;   /* (Whole, into its hand first) */
+                act (I_GIVE, k);
                 md.afetch[k] = 0;
                 md.aorder[k] = OR_FOLLOW;
                 wt = 5;
@@ -4124,11 +4118,10 @@ unsigned char __fastcall__ s_ally (unsigned char k)
                 refy = pcy;
             }
             if (d >= 4) {                       /* (Beside it, or no way nearer: taken up, or tried) */
-                I_ROB_ERRAND (im) = FE_TAKE;
-                I_ROB_X (im) = x;
-                I_ROB_Y (im) = y;
-                I_ROB_THING (im) = i;
-                act (I_ROB, k);
+                I_FETCH_X (im) = x;
+                I_FETCH_Y (im) = y;
+                I_FETCH_THING (im) = i;
+                act (I_FETCH, k);
                 md.afetch[k] |= FETCH_TRIED;
                 wt = 5;
                 return 0xFE;
@@ -4146,14 +4139,14 @@ unsigned char __fastcall__ s_ally (unsigned char k)
     }
     if (d >= 4) {
         if (w && a.sn == pcs && (*at (a.sn, a.x, a.y) & T_VIS)) {
-            I_ROB_ERRAND (im) = FE_THROW;       /* (The thing brought back, no way nearer, in the character's sight: thrown
+            /* (The thing brought back, no way nearer, in the character's sight: thrown
                                                 **   over, by the character's throw: the world's, 2026-11-04, the house's) */
-            I_ROB_THING (im) = i;
-            I_ROB_X (im) = pcx;                 /* (At the character's square, its mind's mark: the world's throw at a
+            I_THROW_THING (im) = i;
+            I_THROW_X (im) = pcx;                 /* (At the character's square, its mind's mark: the world's throw at a
                                                 **   square, every actor's, one17's) */
-            I_ROB_Y (im) = pcy;
-            I_ROB_HOW (im) = 0;
-            act (I_ROB, k);
+            I_THROW_Y (im) = pcy;
+            I_THROW_HOW (im) = 0;
+            act (I_THROW, k);
             md.afetch[k] = 0;
             md.aorder[k] = OR_FOLLOW;
         }
@@ -4303,8 +4296,8 @@ static void __fastcall__ entertain (unsigned char k)
 ** selling down), under a penny in farthings, a farthing at least (the user's: SW_FARTHINGS on sw.ix the reply's).  A
 ** price asked within earshot; the deal within reach, the money there (the payer's pennies; a price in farthings its
 ** farthings, a character with none a whole penny, the trader none then no deal), then its intents, the character's own
-** way with things for every actor (the world's wfetch.c: the payer's coins or the goods sold taken, FE_GIFT, kept; its
-** own handed over, FE_GIVE) */
+** way with things for every actor (the world's wfetch.c: the payer's coins or the goods sold taken, I_RECEIVE, kept; its
+** own handed over, I_GIVE) */
 static unsigned __fastcall__ pct (unsigned v, unsigned char q)   /* (v's q in a hundred, sixteen bits: no long
                                                 **   arithmetic, the main RAM's room) */
 {
@@ -4371,19 +4364,17 @@ static void __fastcall__ trade (unsigned char k)
         sw.result = sell ? SR_BROKE : SR_POOR;
         return;
     }
-    I_ROB_ERRAND (im) = FE_GIFT;                /* (The payer's coins, or the goods sold: taken, kept) */
-    I_ROB_THING (im) = sell ? sw.item : c ? SW_FCOIN (&sw) : SW_COIN (&sw);
-    I_ROB_COUNT (im) = sell ? sw.iy >> 8 : n;
-    I_ROB_KEPT (im) = 1;
-    I_ROB_DOING (im) = I_ROB_FACE (im) = 0xFF;
-    post (I_ROB, k + 1);
-    I_ROB_ERRAND (im) = FE_GIVE;                /* (Its own handed over: the goods bought, or its coins) */
-    I_ROB_TO (im) = 0;                      /* (To the character: no test, one17c's) */
-    I_ROB_THING (im) = sell ? (c ? SW_FITS (&sw) : SW_ITS (&sw)) : sw.item;
-    I_ROB_COUNT (im) = sell ? n : sw.iy >> 8;
-    I_ROB_KEPT (im) = 1;
-    I_ROB_DOING (im) = I_ROB_FACE (im) = 0xFF;
-    post (I_ROB, k + 1);
+    I_RECEIVE_THING (im) = sell ? sw.item : c ? SW_FCOIN (&sw) : SW_COIN (&sw);   /* (The payer's coins, or the goods sold: taken, kept) */
+    I_RECEIVE_COUNT (im) = sell ? sw.iy >> 8 : n;
+    I_RECEIVE_KEPT (im) = 1;
+    I_RECEIVE_DOING (im) = I_RECEIVE_FACE (im) = 0xFF;
+    post (I_RECEIVE, k + 1);
+    I_GIVE_TO (im) = 0;                      /* (Its own handed over: the goods bought, or its coins; to the character: no test, one17c's) */
+    I_GIVE_THING (im) = sell ? (c ? SW_FITS (&sw) : SW_ITS (&sw)) : sw.item;
+    I_GIVE_COUNT (im) = sell ? n : sw.iy >> 8;
+    I_GIVE_KEPT (im) = 1;
+    I_GIVE_DOING (im) = I_GIVE_FACE (im) = 0xFF;
+    post (I_GIVE, k + 1);
     settle ();
 }
 
@@ -4413,7 +4404,7 @@ void __fastcall__ s_gift (unsigned char k)
         hub_map (0);
         q = &HUB->actor[k];
         if (fm.x[1] == FO_BLEEDS) {             /* (Bleeding still, a minute gone, the world's: folk bind it, their act
-                                                **   (FE_TEND at themselves: heal.c's binding with no act before, a
+                                                **   (I_TEND at themselves: heal.c's binding with no act before, a
                                                 **   folk creature's nature, Ac4, one18b's), not fighting, fleeing or
                                                 **   senseless, nor once at it, its long task) */
             struct actor* p;                    /* (The tender: the block's, so the function's own locals stay five
@@ -4437,10 +4428,9 @@ void __fastcall__ s_gift (unsigned char k)
             if (m <= NACTORS) {
                 I_DEN_DOING (im) = p->doing;
                 I_DEN_FACE (im) = p->face;
-                I_ROB_ERRAND (im) = FE_TEND;
-                I_ROB_TEND_PATIENT (im) = k + 1;
-                I_ROB_TEND_TN (im) = 0;
-                post (I_ROB, t + 1);
+                I_TEND_PATIENT (im) = k + 1;
+                I_TEND_TN (im) = 0;
+                post (I_TEND, t + 1);
             }
             return;
         }
@@ -5226,25 +5216,25 @@ int main (int argc, char* argv[])
         if (act || hub_posted (&HUB->sway)) {
             now = hub_now ();
             mkey (MK_MINDS, now);               /* (The minds' own dice at this moment, and the UI's ways with one) */
-            pcx = HUB->pc_x;
-            pcy = HUB->pc_y;
-            if (pcs != HUB->pc_stratum) {
-                pcs = HUB->pc_stratum;
+            pcx = HUB->pc.x;
+            pcy = HUB->pc.y;
+            if (pcs != HUB->pc.sn) {
+                pcs = HUB->pc.sn;
                 sync_strata ();                 /* (Its stratum's record in its slot: the world may have made way for
                                                 **   it there) */
                 hub_map (0);
             }
-            pcbusy = HUB->pc_ready > now;       /* (Busy: not pc_noise + 1, 0 as it's 0xFF, the senses' to reckon by
+            pcbusy = HUB->pc.ready > now;       /* (Busy: not pc_noise + 1, 0 as it's 0xFF, the senses' to reckon by
                                                 **   its pace, slice 4.5's fault: a busy character taken for idle,
                                                 **   one senseless not helpless, struck on, never robbed) */
             pcrest = pcbusy && (HUB->pc_task.kind == LT_WAIT || HUB->pc_task.kind == LT_SLEEP) && !HUB->pc_task.asking;
-            pclie = pcrest && (HUB->pc_task.kind == LT_SLEEP || (HUB->pc_pos & ~POS_CROUCHED));
+            pclie = pcrest && (HUB->pc_task.kind == LT_SLEEP || (HUB->pc.pos & ~POS_CROUCHED));
             pcdead = (HUB->pcsum.cond & C_DEAD) != 0;
             pchelp = (HUB->pcsum.cond & C_STUNNED) || ((HUB->pcsum.cond & C_UNCONSCIOUS) && (pcbusy || HUB->pc_out)) ||
                 (pcbusy && HUB->pc_out);        /* (Or knocked out by no wound, the world's alone: a gas's, one15's) */
                                                 /* (Senseless, as the world has it (pc_out) though its busy time's only
                                                 **   its next shock roll's, a round on: felled1, 2026-11-21) */
-            if ((pcfeign = pcx == fgx && pcy == fgy && HUB->pc_pos == POS_PRONE && HUB->pc_task.kind == LT_WAIT) != 0) {
+            if ((pcfeign = pcx == fgx && pcy == fgy && HUB->pc.pos == POS_PRONE && HUB->pc_task.kind == LT_WAIT) != 0) {
                 fgon = 1;                       /* (Feigning, seen so: its pretence over as it isn't, 2026-11-10) */
             } else if (fgon || pcx != fgx || pcy != fgy) {
                 fgx = fgon = 0;
@@ -6871,12 +6861,12 @@ unsigned char __fastcall__ s_daily (unsigned char k)
         if ((unsigned char) (NOW_U - wa) >= 2) {
             md.aact[k] = SC_ATE;                /* (A meal a sitting: none again as its sitting's begun again, its doing
                                                 **   turned and back, one19b's) */
-            FILL (k, FE_EAT, 1, 1);             /* (A meal, one of its three a day (Ac4's Hungry, one19's), hungry at all:
+            FILL (k, I_EAT, 1, 1);             /* (A meal, one of its three a day (Ac4's Hungry, one19's), hungry at all:
                                                 **   the world's act, at its larder first, else what it carries (wfeed.c's
                                                 **   choice), the larder used up as any food is (T3), its want fed by it) */
         }
         if ((unsigned char) (NOW_U - wd) >= PINT_U) {
-            FILL (k, FE_DRINK, NOW_U - wd, PINT_U);   /* (And its lair's water) */
+            FILL (k, I_DRINK, NOW_U - wd, PINT_U);   /* (And its lair's water) */
         }
     } else if (s == SC_SLEEP && !random (4)) {
         d = DE_SNORE;

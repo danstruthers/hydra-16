@@ -120,12 +120,12 @@ static void charge (void)
     s = sight_get ();
     hub_map (0);
     for (e = k = 0, n = 0xFF, a = HUB->actor; k < NACTORS; ++k, ++a) {
-        if (a->state != 1 || a->sn != HUB->pc_stratum || a->attitude != AT_HOSTILE || a->doing == DO_DOWN) {
+        if (a->state != 1 || a->sn != HUB->pc.sn || a->attitude != AT_HOSTILE || a->doing == DO_DOWN) {
             continue;
         }
-        dx = a->x - HUB->pc_x;
-        dy = a->y - HUB->pc_y;
-        if (((REL8 (bearing (dx, dy), HUB->pc_face) + 1) & 7) > 2 || (d = span ()) >= n) {
+        dx = a->x - HUB->pc.x;
+        dy = a->y - HUB->pc.y;
+        if (((REL8 (bearing (dx, dy), HUB->pc.face) + 1) & 7) > 2 || (d = span ()) >= n) {
             continue;                           /* (Not ahead, or no nearer) */
         }
         for (q = s->den, dx = s->ndens; dx && (q->x != a->x || q->y != a->y); --dx, ++q) {
@@ -216,11 +216,11 @@ static void way_thrown (void);
 static void throw_way (void)
 {
     if (cmd.dir > H_NW) {
-        cmd.dir = HUB->pc_face;                 /* (None said: ahead) */
+        cmd.dir = HUB->pc.face;                 /* (None said: ahead) */
     }
     n = cmd.n ? cmd.n : 12;
-    HUB->ireq.x = HUB->pc_x + head_x[cmd.dir] * n;
-    HUB->ireq.y = HUB->pc_y + head_y[cmd.dir] * n;
+    HUB->ireq.x = HUB->pc.x + head_x[cmd.dir] * n;
+    HUB->ireq.y = HUB->pc.y + head_y[cmd.dir] * n;
     HUB->ireq.to = cmd.manner;
     things (IO_THROW | IO_STEPS, cmd.obj.word);
     way_thrown ();
@@ -237,8 +237,8 @@ static void way_thrown (void)
         return;
     }
     n = cmd.n ? cmd.n : 12;
-    dx = HUB->ireq.x - HUB->pc_x;
-    dy = HUB->ireq.y - HUB->pc_y;
+    dx = HUB->ireq.x - HUB->pc.x;
+    dy = HUB->ireq.y - HUB->pc.y;
     d = span ();
     sayf ("\nYou throw the %s %s", cmd.obj.word[0] ? cmd.obj.word : "thing", head_name[cmd.dir]);
     if (HUB->ireq.qty == TH_STRAY) {
@@ -254,7 +254,7 @@ static void way_thrown (void)
 
 /* The character's robbery, a filch (commands.verbs' rob, filch: AX_ROB, AX_FILCH; one17b's, the one-path rewrite's step 9): the
 ** actor named resolved as an attack's mark is (fight_target's: one it sees, by its name; out of reach the world's to
-** refuse), its intent posted (I_ROB FE_ROB, its victim, RB_PURSE a filch), the world's to judge as any robber's
+** refuse), its intent posted (I_ROB, its victim, RB_PURSE a filch), the world's to judge as any robber's
 ** (wfight.c's s_den_rob) and to tell */
 static void rob_go (void)
 {
@@ -270,7 +270,6 @@ static void rob_go (void)
     }
     memset (&m, 0, sizeof m);
     m.kind = I_ROB;
-    I_ROB_ERRAND (m) = FE_ROB;
     I_ROB_VICTIM (m) = d & 0x0F;
     I_ROB_PURSE (m) = cmd.aux == AX_FILCH ? RB_PURSE : 0;
     hub_map (0);
@@ -282,7 +281,7 @@ static void rob_go (void)
 
 /* The character's gift ("give the dagger to the bandit": H_GIVE's, errand.c's errand the thing found first, the sway's
 ** item its number, iy's high byte a count of a lot; one17c's, the one-path rewrite's step 9): the actor named resolved as
-** an attack's mark is (fight_target's), its intent posted (I_ROB FE_GIVE, to it), the world's to judge as any giver's
+** an attack's mark is (fight_target's), its intent posted (I_GIVE, to it), the world's to judge as any giver's
 ** (wfetch.c's gift: the receiver's take rule, the giver's Persuasion at the receiver's welcome) and to tell */
 static void gift_go (void)
 {
@@ -297,12 +296,11 @@ static void gift_go (void)
         return;
     }
     memset (&m, 0, sizeof m);
-    m.kind = I_ROB;
-    I_ROB_ERRAND (m) = FE_GIVE;
-    I_ROB_TO (m) = d & 0x0F;
+    m.kind = I_GIVE;
+    I_GIVE_TO (m) = d & 0x0F;
     hub_map (0);
-    I_ROB_THING (m) = HUB->sway.item;
-    I_ROB_COUNT (m) = HUB->sway.iy >> 8;
+    I_GIVE_THING (m) = HUB->sway.item;
+    I_GIVE_COUNT (m) = HUB->sway.iy >> 8;
     if (hub_send (&m)) {
         busy = 1;
         t_prompt (0);

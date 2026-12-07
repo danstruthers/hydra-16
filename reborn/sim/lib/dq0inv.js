@@ -177,7 +177,11 @@ function things(s, L, kit = new Set()) {
 }
 
 // The denizens' intents and events: a dead or senseless one's intent; a thing handed to oneself
-const DOES = /^DE_(?:MOVED|DIG|DUG|DIGS|OPENS|SHUTS|SLAMS|UNLOCKS|LOCKS|BARS|UNBARS|STRAINS|BURSTS|BATTERS|BREAKS|DRAGS)$/;   // (A body's own acts)
+const DOES = /^(?:DE_(?:MOVED|BATTERS|DRAGS)|E_DIG\.D_(?:BEGUN|GOOD|POOR|SLIP|THROUGH)|E_PORTAL\.PO_(?:OPENED|CLOSED|SLAMMED|KEYED|KEY_LOCKED|REBARRED|LIFTED|FORCED|BROKE_DOWN)|E_TASK\.LT_FORCE)$/;
+                                                // (A body's own acts: E_DEN's, and its acts of the one set's, their den forms (step 11's
+                                                //   (c): a dig begun, its spells, through; a door opened, shut, slammed, its key, its bar,
+                                                //   burst, broken down; its forcing begun), as DE_DIG ... DE_BREAKS were; not a window's)
+const doing = e => e.kind === 'E_DEN' ? e.de : e.den && e.kind === 'E_TASK' ? 'E_TASK.' + e.lt : e.den && (e.kind === 'E_DIG' || (e.kind === 'E_PORTAL' && !e.shutters)) ? e.kind + '.' + e.out : '';
 const BOOK = new Set(['I_ENTER', 'I_LEAVE', 'I_KIT', 'I_NONE', 'I_DONE', 'I_SWEPT', 'I_TROD', 'I_ROUSE']);   // (Its record's, not its body's acts)
 function acts(g) {
   const f = [];
@@ -193,7 +197,7 @@ function acts(g) {
     // its turn spent getting up, or taking its weapon up, not a blow)
     if (!e.as || e.as.doing !== 'DO_DOWN') continue;
     if (e.kind === 'E_FIGHT' && !(e.ff & 1) && !/RISE|REARM|^FO_/.test(e.out)) f.push(['acts', e.as.name + ', senseless, strikes (' + e.out + ', line ' + e.line + ')']);
-    if (e.kind === 'E_DEN' && DOES.test(e.de)) f.push(['acts', e.as.name + ', senseless, ' + e.de + ' (line ' + e.line + ')']);
+    if (DOES.test(doing(e))) f.push(['acts', e.as.name + ', senseless, ' + doing(e) + ' (line ' + e.line + ')']);
   }
   return f;
 }

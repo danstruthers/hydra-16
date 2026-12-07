@@ -419,9 +419,9 @@ module.exports = {
         const jd = dq0Turns(m).of('jump down').replies.find(q => q.rs === 'RS_HARM' && q.ask.cause === 'HC_FALL');   // (The ground its
         if (!jd || jd.ask.ground !== 'GR_HARD') f.push('the fall not onto the gatehouse\'s floor, hard: ' + JSON.stringify(jd && jd.ask));   //   room's floor's)
         if (!/tend my head I don't understand that\./.test(h)) f.push('"tend my head" not refused by the grammar');
-        const tt = dq0Turns(m).of('tend my wounds'), tw = tt.intents.find(e => e.kind === 'I_ROB' && e.errand === 'FE_TEND'),   // (Its intent by its
+        const tt = dq0Turns(m).of('tend my wounds'), tw = tt.intents.find(e => e.kind === 'I_TEND'),   // (Its intent by its
           tp = tt.replies.find(q => q.rs === 'RS_TREAT');   //   payload's names, msgs.def's: the world's, one18b's; its time the referee's plan)
-        if (!tw || tw.tn !== 2 || !tp || !tp.reply.tenths) f.push('"tend my wounds" not a timed work\'s intent, I_ROB FE_TEND TG_GO, its time the referee\'s plan: ' + JSON.stringify([tw, tp && tp.reply]));
+        if (!tw || tw.tn !== 2 || !tp || !tp.reply.tenths) f.push('"tend my wounds" not a timed work\'s intent, I_TEND TG_GO, its time the referee\'s plan: ' + JSON.stringify([tw, tp && tp.reply]));
         if (!/You hold a cold compress to the minor bruise to your right calf \(M1\)\.[^>]*It's (?:well tended|tended|tended, roughly|badly done)\./.test(h))
           f.push('no compress, nor its outcome at its end');
         if (!/Condition: hurt: 1 injury, a minor bruise to your right calf \(M1\); all tended/.test(h)) f.push('its state not "all tended"');
@@ -449,9 +449,9 @@ module.exports = {
       check(m, out) {
         const f = [], s = dq0Prose(out);
         if (!/You land hard: a minor bruise to your right calf \(M1\)\./.test(s)) return ['no bruise from the fall (the seed\'s): ' + JSON.stringify((s.match(/You land hard[^.]*\./) || [''])[0])];
-        const tt = dq0Turns(m).of('heal'), tw = tt.intents.find(e => e.kind === 'I_ROB' && e.errand === 'FE_TEND'),
+        const tt = dq0Turns(m).of('heal'), tw = tt.intents.find(e => e.kind === 'I_TEND'),
           tp = tt.replies.find(q => q.rs === 'RS_TREAT');   // (The world's, one18b's: its time the referee's plan)
-        if (!tw || tw.tn !== 2 || !tp || !tp.reply.tenths) f.push('"heal" not first aid\'s timed work, I_ROB FE_TEND TG_GO, its time the referee\'s plan: ' + JSON.stringify([tw, tp && tp.reply]));
+        if (!tw || tw.tn !== 2 || !tp || !tp.reply.tenths) f.push('"heal" not first aid\'s timed work, I_TEND TG_GO, its time the referee\'s plan: ' + JSON.stringify([tw, tp && tp.reply]));
         if (!/> heal You hold a cold compress to the minor bruise to your right calf \(M1\)\.[^>]*It's (?:well tended|tended|tended, roughly|badly done)\./.test(s))
           f.push('"heal" not the compress, nor its outcome at its end');
         if (!/Condition: hurt: 1 injury, a minor bruise to your right calf \(M1\); all tended/.test(s)) f.push('its state not "all tended"');

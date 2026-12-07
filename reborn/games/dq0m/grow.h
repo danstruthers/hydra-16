@@ -111,6 +111,10 @@ unsigned char __fastcall__ cavern (unsigned char m);    /* A great cavern's part
 /* make.c: a chunk being made ahead held as a command's in hand, given up as a request comes for another (the growers'
 ** checkpoints, in their loops: nothing as a chunk's made for a reader); one made ahead (1, or 0: given up, or no room) */
 void ahead_check (void);
+#define AH_HOLD         25                      /* (Ticks asleep at most as it gives way: dq0m.c's, ahead.c's cut) */
+unsigned char ahead_key (void);                 /* (bank.s's: a line's keys or its command in hand) */
+void ahead_cut (void);                          /* (bank.s's: a grower's slice's end, as it makes one ahead: ahead_check
+                                                **   if ahead_key; RT1's stage 3, 2026-12-06) */
 unsigned char __fastcall__ make_ahead (unsigned char sn, unsigned cx, unsigned cy);
 
 /* ahead.c (overlay 10's): the chunks made ahead, the cache's slots they're in (free to the readers): each slot's key
@@ -128,7 +132,6 @@ extern struct akey ah_k[NAHEAD];
 extern unsigned char ah_f[NAHEAD];
 extern unsigned char ahb, nah;                  /* (The maker's own banks for them: the first, the slots in them) */
 void ahead_init (void);                         /* (Its banks, as the maker starts) */
-void __fastcall__ own_copy (unsigned char k, unsigned char put);   /* (Own slot k's chunk into cb, or cb into it) */
 extern unsigned char ah_ver;                    /* (The cache's chunks changed, counted) */
 extern unsigned char nsn;
 extern unsigned ncx, ncy;

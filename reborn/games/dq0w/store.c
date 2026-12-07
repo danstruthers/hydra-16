@@ -291,13 +291,13 @@ static void look_at (void)
     hub_map (0);
     x = HUB->wreq.x;
     y = HUB->wreq.y;
-    if (at (HUB->pc_stratum, x, y) && (p = portal_at (cx_, cy_)) != 0) {
+    if (at (HUB->pc.sn, x, y) && (p = portal_at (cx_, cy_)) != 0) {
         wk.pq = *p;
         r = 0;
     }
     hub_map (0);
     if (!r) {
-        wk.pq.bar = dir_x[wk.pq.bar] * (int) (HUB->pc_x - x) + dir_y[wk.pq.bar] * (int) (HUB->pc_y - y) > 0;
+        wk.pq.bar = dir_x[wk.pq.bar] * (int) (HUB->pc.x - x) + dir_y[wk.pq.bar] * (int) (HUB->pc.y - y) > 0;
         memcpy (&HUB->pview, &wk.pq, sizeof wk.pq);
     }
     HUB->wreq.res = r;

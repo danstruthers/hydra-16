@@ -164,6 +164,7 @@ static void window (void)
 {
     Y.b = wh (0xC0 + Y.i);
     for (Y.t = 4, Y.d = Y.b & 3; Y.t; --Y.t, Y.d = (Y.d + 1) & 3) {
+        ahead_cut ();                           /* (A wall a slice, made ahead: RT1's stage 3) */
         Y.len = Y.d == DIR_N || Y.d == DIR_S ? Y.p->w : Y.p->h;
         for (Y.k = 0; Y.k < Y.len; ++Y.k) {
             Y.lx = Y.d == DIR_N || Y.d == DIR_S ? Y.p->x + Y.k : Y.d == DIR_W ? Y.p->x - 1 : Y.p->x + Y.p->w;
@@ -210,6 +211,7 @@ static void sky_chunk (void)
     }
     Y.sd = (unsigned char) STRATUM (0).seed;
     for (Y.i = 0, Y.p = L->room; Y.i < L->nrooms; ++Y.i, ++Y.p) {
+        ahead_cut ();                           /* (A room a slice, made ahead: RT1's stage 3) */
         if ((Y.f || wh (0x40 + Y.i) % 6 == 0) && L->nopen < NOPEN - 1) {
             Y.ox = Y.p->x + (Y.p->w >> 1);
             Y.oy = Y.p->y + (Y.p->h >> 1);

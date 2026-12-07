@@ -556,7 +556,7 @@ void __fastcall__ s_load_pc (struct req* r)
 void __fastcall__ s_save_pc (struct req* r)
 {
     char b[12];
-    unsigned char g = HUB->gait, w = HUB->watch;
+    unsigned char g = HUB->pc.gait, w = HUB->watch;
     int fd;
 
     RS_SAVE_FAILED (*r) = 1;
@@ -788,7 +788,7 @@ void s_age_get (void)
 void __fastcall__ s_pace_set (unsigned char a)
 {
     status ();                                  /* (Listening: its hearing) */
-    ps.gait = HUB->gait;
+    ps.gait = HUB->pc.gait;
     ps.watch = HUB->watch;
     ps.light = HUB->pc_light;
     ps.full = !a;
@@ -810,9 +810,9 @@ void __fastcall__ s_stress (struct req* r)
     unsigned dx, dy;
 
     for (k = NACTORS; k; --k, ++q) {
-        dx = q->x > HUB->pc_x ? q->x - HUB->pc_x : HUB->pc_x - q->x;
-        dy = q->y > HUB->pc_y ? q->y - HUB->pc_y : HUB->pc_y - q->y;
-        if (q->state && q->attitude == AT_HOSTILE && q->sn == HUB->pc_stratum && q->doing != DO_SLEEP && dx <= 6 && dy <= 6) {
+        dx = q->x > HUB->pc.x ? q->x - HUB->pc.x : HUB->pc.x - q->x;
+        dy = q->y > HUB->pc.y ? q->y - HUB->pc.y : HUB->pc.y - q->y;
+        if (q->state && q->attitude == AT_HOSTILE && q->sn == HUB->pc.sn && q->doing != DO_SLEEP && dx <= 6 && dy <= 6) {
             ++n;
             break;
         }

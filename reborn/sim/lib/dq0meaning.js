@@ -38,10 +38,10 @@ function layoutOf(H) {
   rqB: F('struct req', 'b'), rqC: F('struct req', 'c'), rqW1: F('struct req', 'w1'), rqW2: F('struct req', 'w2'),
   rqGrade: F('struct req', 'grade'), rqResult: F('struct req', 'result'), rqSteps: F('struct req', 'steps'), reqPosted: K('REQ_POSTED'),
   now: F('struct hub', 'now'), quit: F('struct hub', 'quit'), seed: F('struct hub', 'seed'), pcstatus: F('struct hub', 'pcstatus'),
-  pcSn: F('struct hub', 'pc_stratum'), pcX: F('struct hub', 'pc_x'), pcY: F('struct hub', 'pc_y'), pcFace: F('struct hub', 'pc_face'),
+  pcSn: F('struct hub', 'pc.sn'), pcX: F('struct hub', 'pc.x'), pcY: F('struct hub', 'pc.y'), pcFace: F('struct hub', 'pc.face'),
   pcLight: F('struct hub', 'pc_light'), pcLamp: F('struct hub', 'pc_lamp'), pcsum: F('struct hub', 'pcsum'),
-  gait: F('struct hub', 'gait'), watch: F('struct hub', 'watch'), pcPos: F('struct hub', 'pc_pos'), pcHid: F('struct hub', 'pc_hid'), pcGrip: F('struct hub', 'pc_grip'), alight: F('struct hub', 'alight'), nolurk: F('struct hub', 'nolurk'), hlook: F('struct hub', 'hlook'), pcGoing: F('struct hub', 'pc_going'),
-  pcReady: F('struct hub', 'pc_ready'), pcOut: F('struct hub', 'pc_out'), hubNow: F('struct hub', 'now'),
+  gait: F('struct hub', 'pc.gait'), watch: F('struct hub', 'watch'), pcPos: F('struct hub', 'pc.pos'), pcHid: F('struct hub', 'pc_hid'), pcGrip: F('struct hub', 'pc_grip'), alight: F('struct hub', 'alight'), nolurk: F('struct hub', 'nolurk'), hlook: F('struct hub', 'hlook'), pcGoing: F('struct hub', 'pc_going'),
+  pcReady: F('struct hub', 'pc.ready'), pcOut: F('struct hub', 'pc_out'), hubNow: F('struct hub', 'now'),
   pcChart: F('struct hub', 'pc_chart'), pcChartk: F('struct hub', 'pc_chartk'), pcMap: F('struct hub', 'pc_map'),
   pcStance: F('struct hub', 'pc_stance'), pcStrike: F('struct hub', 'pc_strike'), pcShand: F('struct hub', 'pc_shand'), pcSkew: F('struct hub', 'pc_skew'), pcLost: F('struct hub', 'pc_lost'), tbAt: F('struct hub', 'tb.at'), tbSkew: F('struct hub', 'tb.skew'), tbSkewHi: F('struct hub', 'tb.skew') + 1, tbUnc: F('struct hub', 'tb.unc'), tbUncHi: F('struct hub', 'tb.unc') + 1, tbSky: F('struct hub', 'tb.sky'), tbHour0: F('struct hub', 'tb.hour0'), tbHow: F('struct hub', 'tb.how'), tbHours: F('struct hub', 'tb.hours'), tbDue: F('struct hub', 'tb.due'), tbDue1: F('struct hub', 'tb.due') + 1, tbDue2: F('struct hub', 'tb.due') + 2, tbDue3: F('struct hub', 'tb.due') + 3, tsense: F('struct hub', 'pcsum.timesense'), wayOpen: F('struct hub', 'way_open'), digTool: F('struct hub', 'dig_tool'),
   sCond: F('struct rs_summary', 'cond'), sHealth: F('struct rs_summary', 'health'), sLoad: F('struct rs_summary', 'load'),
@@ -190,8 +190,8 @@ function createRecorder() {
       w1: w16(b, o + L.mW1), w2: w16(b, o + L.mW2), t: w32(b, o + L.mT), x: Array.from(b.subarray(o + L.mX, o + L.mX + 4)), den };
     const h = den && e.who ? bank(0) : null, ao = L.actor + ((e.who - 1) & 7) * L.actorSize;   // (Its actor's body as it's told:
     if (h) e.as = { state: h[ao + L.aState], doing: name('DO_ROAM', h[ao + L.aDoing]), name: str(h, ao + L.aName, 12) };   //   the invariants')
-    Object.assign(e, H.decode(b, o, e.kind, ''));
-    if (e.kind === 'E_DEN') e.tile = tileAt(e.sn, e.sx, e.sy);   // (The square it's on as it's told: the invariants')
+    Object.assign(e, H.decode(b, o, e.kind, den ? 'den' : ''));   // (The den ring's an act of the one set's: its kind's den form)
+    if (e.kind === 'E_DEN' || (den && /^E_(PORTAL|DIG|TASK)$/.test(e.kind))) e.tile = tileAt(e.sn, e.sx, e.sy);   // (The square it's on as it's told: the invariants')
     return e;
   }
   // An intent's record (struct msg at o of bank b, the ring's: 'ui', the hub's iq, or 'den', its di): its kind, who,
@@ -393,7 +393,7 @@ function createRecorder() {
       const b = bank(L.denBank);
       if (b) game.dens.push(decode(b, ((v - 1) & (L.dqSize - 1)) * L.msg, true));
       const e = game.dens[game.dens.length - 1];   // (One the world tells seen: its name seen this line, the invariants')
-      if (b && e && e.kind === 'E_DEN' && e.seen && e.who) seenAdd(str(h, L.actor + ((e.who - 1) & 7) * L.actorSize + L.aName, 12));
+      if (b && e && (e.kind === 'E_DEN' ? e.seen : /^E_(PORTAL|DIG|TASK)$/.test(e.kind) && e.vis) && e.who) seenAdd(str(h, L.actor + ((e.who - 1) & 7) * L.actorSize + L.aName, 12));
     } else if (off === L.iqHead || off === L.diHead) {          // (An intent shown, the UI's or the denizens': its entry
       const ui = off === L.iqHead, n = ui ? L.iqSize : L.diSize, was = ui ? game.iq : game.di;   //   written whole before)
       if (v !== (was + 1) % n) return;

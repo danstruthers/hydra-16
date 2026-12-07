@@ -377,7 +377,7 @@ static void set (void)
         n = value (v);
         map (0);
         if (!strcmp (tok[k], "gait")) {
-            HUB->gait = n;
+            HUB->pc.gait = n;
         } else if (!strcmp (tok[k], "watch")) {
             HUB->watch = n;
         } else if (!strcmp (tok[k], "going")) {

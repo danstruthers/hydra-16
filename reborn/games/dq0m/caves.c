@@ -689,6 +689,9 @@ void o_slants (void)
     static struct room* p;
 
     for (i = CW + 1; i < CW * (CW - 1) - 1; ++i) {
+        if (!(i & (CW - 1))) {
+            ahead_cut ();                       /* (A row a slice, made ahead: RT1's stage 3) */
+        }
         x = i & (CW - 1);
         y = i >> CW_BITS;
         if (!x || x == CW - 1 || TILE (L->tile[0][i]) != T_CORR) {
@@ -925,6 +928,7 @@ static void __fastcall__ rubble (unsigned char poor)
     }
     n = (n > 10 ? 10 : n) << poor;
     for (i = 0; i < 6; ++i) {
+        ahead_cut ();                           /* (A try a slice, made ahead: RT1's stage 3) */
         x = wh (40 + i) & (CW - 1);
         y = wh (50 + i) & (CW - 1);
         if (!fallen_ok (x, y) || wh (60 + i) % 20 >= n) {
@@ -954,6 +958,7 @@ void __fastcall__ o_wet_chunk (struct chunk* c, const struct edges* e)
     }
     memset (c->wlev, WL_NONE, sizeof c->wlev);
     for (r = 0; r < c->nrooms && w; ++r) {
+        ahead_cut ();                           /* (A room a slice, made ahead: RT1's stage 3) */
         p = &c->room[r];
         k = wh (r);
         d = p->kind == U_CISTERN ? 5 + (k & 3) : p->kind != U_CAVE || (p->flags & R_CAVERN) ? 0 : w & RW_LAKE ? 4 + (k & 7) : w & RW_STREAM ?
@@ -989,6 +994,7 @@ void __fastcall__ o_wet_chunk (struct chunk* c, const struct edges* e)
                                                 **   current's: the user's, 2026-11-03) */
         c->wruns = 1 << NROOMS;
         for (y = 0; y < CW; ++y) {
+            ahead_cut ();
             for (x = 0; x < CW; ++x) {
                 if (TILE (c->tile[y][x]) == T_CORR) {
                     c->wet[y][x >> 3] |= 1 << (x & 7);

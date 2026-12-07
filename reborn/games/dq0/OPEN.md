@@ -100,12 +100,12 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   steps is kept by the world, which fires its end from the main loop (a step done, a timed work's time up: E_TASK
   TE_ASKED, the UI's IO_ASKED, its words main.c's s_kept_end). The UI's waits are spent by the world. Each actor's slot
   is kept with the game (SAVE_FORMAT 47). Left, for the steps that move their rules: the UI's own timed rules still keep
-  the command (main.c's reach 3 and 4: a dive's minute, hmove.c; a prayer, hself.c; a dressing, tend.c, step 10's: the world's since one18b).
+  the command (main.c's reach 3 and 4: a dive's minute, hmove.c; a prayer, hself.c; a dressing, tend.c, step 10's: the world's since one18b; the dive and the prayer the world's since one20b, reach 3 and 4 gone).
   one3 (section 11) closed what it left: a look an answer owes is made before the character's E_READY (D17's
   dq0torchwords, 96% as built: the look had run in a gap between two lines); a things answer is told by one function,
   the handler's and s_kept_end's; a denizen frees a hand for its light (B5); an actor's gear is never read half made
   (hub.h's AG_KNOWN). The looks after a hide's end (dq0darksearch, dq0it) are right: the view changed, and one1's head
-  had cut them to "only what's new" by a stale reach 4. Open from it, the engineer's: a denizen's fire-maker isn't held
+  had cut them to "only what's new" by a stale reach 4. Open from it, the engineer's: (done by one11: a denizen's fire-maker held as it lights, B5) a denizen's fire-maker isn't held
   as it lights (the character's tinderbox takes a hand); dq0gearknown holds AG_KNOWN's contract, not the race itself.
   **Not won back (one3's handover, 11.9):** dq0letwhich "2, menacing" 98% at 91 bytes (its sweep: 2 lags of 8; 91% as
   built at one lag): a denizen's intent in the quiet after a question puts the world's things parts out of its swap area,
@@ -330,7 +330,46 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   character's own blow begun and then held by the referee (0xFF: in shock) leaves its first words standing till the next
   blow's, which end them with "." (lock2's F1, the base's; never met by the suite): the same mark for its blow, the
   engineer's.
-  **Next: step 11, retire the leftovers.**
+  **Step 11, retire the leftovers: stages (a) and (e) done** (one20, one20b, built/2026-12-04-one20.md, sections 1-3
+  and 6). (a): I_ROB's errands (its a, FE_*, twenty) each an intent kind of its own, the character's and every actor's
+  the same code (I_FETCH, I_GIVE, I_RECEIVE, I_DROP, I_PASS, I_THROW, I_EMPTY, I_PLACE, I_STOW, I_PUT, I_DON, I_DOFF,
+  I_DRAG, I_HAND, I_STASH, I_HOLD, I_EAT, I_DRINK, I_TEND; I_ROB a robbery alone); the FE enum gone; a kind past 31 kept
+  off the long shift's mod-32 count (IS_MOVE). The I_DEN head kept (a mind's state set with its deed, in the world's
+  order: the report's 1.2). (e): a dive's minute and a prayer's hour ended by the world (I_WAIT's WA_DIVE, WA_PRAY;
+  work_done's LW_DIVE, LW_PRAY: the strike out for the surface told by E_BEAT WB_SURFACE, the prayer's Ritual test in
+  the character's slot as the UI asked it, told by E_TASK TE_PRAYED): main.c's reach 3 and 4 have no user left; the
+  same words and dice (dq0pray, dq0tread). dq0pardig's dig and roof t (folk, ally) gone from parityknown.txt: the
+  harness's measure (a cut spell's time its planned end's). Validated in the three layouts at each stage (585/585,
+  sentdiff's changed sentences a real pace's minds' timing alone, the turns-pace games equal). The "d" lines' first
+  letters over the base's worst by phase there (dq0pcfelled 89% at 91 bytes, lag 0; dq0fightcmd 82%: the map maker's
+  look-ahead in the line's window, RT1 stage 3's class) **won back by one20e** (RT1 stage 3's maker part, brought
+  forward: the report's section 10, below). **Stage (c) done, and (d)'s first family** (one20f, the report's section
+  11): an actor's act the character's is told by an event of the one set is told by that event, its den form
+  (E_PORTAL:den, E_TASK:den TE_BEGUN, E_DIG:den: the character's own outcome numbering in E_DEN's witness frame), the
+  27 DE_* codes that duplicated them gone (DE_DIG ... DE_DIGFOUND but the kept), the UI's, the minds' and the sound
+  task's readers with them, the same words and sounds; E_DEN keeps the sounds and the acts the character's same act has
+  no event for (a build, a lid's key and forcing, a search begun, a blow at a door, a drag, a close-in, an aim, a
+  disengage, an attack begun, an attitude: they move when their telling does, one-path.md 3.5); one0's unused E_DEED
+  gone. (d)'s place: pc_x, pc_y, pc_stratum, pc_face, pc_ready, pc_pos and gait were actor 0's fields under old names:
+  every use reads the body's own (HUB->pc.x ...), the aliases gone, the images the same but the layouts' hash. Both
+  validated in the three layouts (585/585; the turns-pace games equal; sentdiff's three past the noise the real paces'
+  minds' timing; nothing past 90%). **Left of step 11: the rest of (d)** (the report's 11.8): the body's other state
+  (the water's, hiding, knocked out, the fight's, afflictions, hunger, its light: some 230 uses) made struct actor's,
+  every actor's, verb by verb, each a hub layout and save change (SAVE_FORMAT), uirec.tplan saved with the first; and
+  (b)'s rest (below). The rewrite's plan is finished but for these.
+  **Stage (b) done** (one20c, one20d: the report's sections 8 and 9, merged from one20c-b): every things request that
+  changes the world is a deed of the character's, an intent on its ring (who WHO_DEED, its kind main.c's deed_of: the
+  minds' I_FETCH, I_DROP, I_HOLD ... I_PLACE, I_THROW, I_DRAG, I_LIGHT where a mind posts one; I_TAKEOUT, I_WASH, I_RIP,
+  I_SWAP, I_HIDE, I_SHUT, I_USE, I_SEARCH, I_SEEK, I_BUILD, I_PUZZLE, I_LOOKIN the character's, appended; a kept
+  request's end the deed it ends), kept by the world's take and served and answered where the request was (the pass's
+  end, a turn's wait, the lockstep's: jobs.s's ireq_due; the reply's state); a dig's tool worn by the world at the
+  character's spell, as an actor's (P2). Reads stay requests (the report's 9.4). Validated in the three layouts (585/585,
+  the turns-pace games equal, sentdiff's three past the noise a real pace's minds' timing); dq0letwhich's "take the
+  torch" 648,013 at one lag, 13 cycles past 90%, the map maker's look-ahead alone (9.6; won back by one20e: 85% at
+  most). **(b)'s rest** (9.5): the
+  IO_* names (the handler keyed on the intent kinds: a renumbering of the reads), an actor's I_KIT KT_DIG and KT_BUILD
+  (the main RAM's kit_run gate), the UI's rules after a deed (the remedy's RT_TAKEN and 50-tenth wait, the taste's Lore
+  test and flux). **Next: (d)'s rest** (the report's 11.8).
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
   both) and den_free (part den_free: a hand freed by kind, what's in that hand put home, else slung; a lit light and a
@@ -382,12 +421,29 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   dig's and roof's narrowed to the harness's t (roof's test gone too: one15's). Left: the one begin-spend-end function
   (the slots' begin, in_place against dtask, behind one call); a parity cell for a body's own means (the four beast
   entries: a pick set against claws); dq0pardig's dig and roof t (an actor's later spells ended at once by the test).
+  one20b (step 11's stage (e), its report's 6.2): dq0pardig's dig and roof t entries (folk, ally) gone: a cut spell's
+  time is its planned end's, read before the harness cuts it (the cells 18,120 tenths, the character's). Left: the
+  beast's four (a pick set against claws, data: no cell of the same means). An actor's dig and build are still I_KIT's KT_DIG and KT_BUILD (part kit_run's way),
+  the character's I_DIG and its deed I_BUILD (one20d's: stage (b)), its dig's tool worn by the world at its spell as an
+  actor's is: one code (dig_spell, wbuild.c) by two records. one20f (step 11's (c)): an actor's dig told by E_DIG's den
+  form, the character's D_* (begun, a spell by its grade, the roof, through, a door found), as the character's is told;
+  its building still E_DEN's (DE_HANGS, DE_WALLS: the character's build told by its things' words).
 - **RT1. The real paces' first letters bounded by design** (the user's, 2026-11-27; built/2026-11-26-one1.md 13.6),
   before the rewrite's step 3: keys wake the UI (base/'s console), background work in slices a key breaks off, the
   answer's parts their own swap area, news told in a real quiet. Stages 1, 2 and 4 are built (rt1, rt2,
   built/2026-11-27-rt1.md). Stage 3 waits for A1, after the rewrite's steps 3 to 11 (the user's, 2026-11-27),
   but for the map maker's look-ahead in slices a key breaks off, brought forward before step 11's
-  (c) and (d) (the user's, 2026-12-06):
+  (c) and (d) (the user's, 2026-12-06). **That part is built** (one20e, built/2026-12-04-one20.md section 10): every
+  slice of the maker's look-ahead (the chooser's and the growers') ends with a look at the keys (dq0m's bank.s
+  ahead_key); a line in hand, it's held there while the maker's give-way holds, then goes on where it was (the same
+  chunks, dice and order; at the turns pace the chooser gives way instead, a grower's slice end its checkpoint). Its
+  slices 14,000 cycles at most (the base's 69,000); the maker's cycles in a line's window its wakes alone; the "d"
+  lines and "take the torch" down (dq0letwhich 84/84/85%, its delay scan 588,517 at most), nothing past 89% in the
+  sweeps. **Left of stage 3 for A1**: the other background work in a line's window, by phase (the world's burn and den
+  jobs, the minds' work and part copies, the sound task's: dq0answer a point over the base's worst in each layout,
+  dq0pcfelled two at 91 bytes, the report's 10.4; dq0letwhich's "take the torch" at five late phases of one delay
+  scan, 621,064-639,193, 10.3), the answer's parts their own swap area; and the UI's first read of a line's keys after
+  a game's start (75,000 cycles in dq0fightcmd's first "d": stage 1's class).
   dq0fightcmd's "wait" (103% at 80f2939a, the suite's lag) is won back without it (one14, built/2026-11-30-one14.md:
   the UI rung as the world asks the referee with a command in hand; the maker rung once by the events, and by a test's
   scene only while its part's to do): its round's world parts (some 110,000 cycles of copies) are what stage 3 would

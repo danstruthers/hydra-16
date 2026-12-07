@@ -37,8 +37,8 @@ unsigned __fastcall__ step_cost (unsigned char s, int dz, unsigned char how);
 
 /* Body k copied out (bd, bk; the character's place, bpx ...), and back (its body's bytes only: its mind's the
 ** denizens'); the hub's header in the window after (each part its own: BD_GET, BD_PUT) */
-#define BD_GET(k)       (bk = (k), hub_map (0), memcpy (&bd, &HUB->actor[bk], sizeof bd), bpx = HUB->pc_x, \
-                         bpy = HUB->pc_y, bps = HUB->pc_stratum)
+#define BD_GET(k)       (bk = (k), hub_map (0), memcpy (&bd, &HUB->actor[bk], sizeof bd), bpx = HUB->pc.x, \
+                         bpy = HUB->pc.y, bps = HUB->pc.sn)
 #define BD_PUT()        (hub_map (0), memcpy (&HUB->actor[bk], &bd, offsetof (struct actor, name)))
 
 /* Hiding oneself (HOUSE.md's: dq0w.c's part hide_self, hid_op's op): the character's, begun (I_RISE's POS_HIDE, the UI's), its time
@@ -148,6 +148,8 @@ void __fastcall__ grip_held (struct msg* m);    /* (Part grapple) Body bd's inte
 void __fastcall__ grip_moved (struct msg* m);   /* (Part grapple) The character's intent m, any hold at all: a move off
                                                 **   lets go of the one it holds; held, the same try */
 #define MOVES   (1UL << I_GO | 1UL << I_CLIMB | 1UL << I_GOTO | 1UL << I_STEP | 1UL << I_TAKE | 1UL << I_CLOSE |                  1UL << I_DISENGAGE | 1UL << I_TRAVEL)
+#define IS_MOVE(k) ((k) < 32 && ((unsigned char) (MOVES >> (k)) & 1))   /* (A move's kind: the kinds past 31 none, one20's, a long's shift
+                                                **   no further than its bits) */
 struct gleft {                                  /* (A blow's, for grip_left: its attacker, defender, aim, what it left */
     unsigned char   att, def, z, ff;            /*   them in) */
 };
@@ -197,21 +199,18 @@ unsigned __fastcall__ tool_of (unsigned char who, unsigned char k, unsigned id);
                                                 **   one that fits lock id: its number, or 0 (2026-11-21) */
 signed char __fastcall__ act_test (unsigned char who, unsigned char p, signed char steps);
 unsigned char __fastcall__ feed_act (const struct msg* q);   /* (Part feed: wfeed.c) Eating and drinking, every eater's
-                                                **   (I_ROB FE_EAT, FE_DRINK: q->who 0 the character, else body bd;
-                                                **   one18's); a wound bound, every tender's (FE_TEND, one18b's: the
+                                                **   (I_EAT, I_DRINK: q->who 0 the character, else body bd;
+                                                **   one18's); a wound bound, every tender's (I_TEND, one18b's: the
                                                 **   character's plan, IO_TREAT's, 0, or refused TD_* + 1) */
 void __fastcall__ den_fetch (const struct msg* m);  /* (Part errands: wfetch.c) Body bd's errand: a thing fetched taken
-                                                **   up, handed over; a gift taken (I_ROB's a: slice 4.8's) */
+                                                **   up, handed over; a gift taken (I_RECEIVE: slice 4.8's) */
 void __fastcall__ den_take (const struct msg* m);   /* (Part take_rule: wtake.c) Body bd's own take, by the take rule (I_TAKE's: a
                                                 **   its wants, TW_*; Phase 3C's one path) */
 void bled (void);                               /* (Part tend) The bleeding's bloodloss, a minute at a time */
-void __fastcall__ den_told (unsigned char what, unsigned char loud, unsigned x, unsigned y);   /* (Part den_doors: wport.c) Body
-                                                **   bd's doing (DE_*), how loud (0-9, | DT_*), at square x, y, told:
-                                                **   E_DEN, a door worked, a tunneller's, a builder's (wdig.c's) */
-void __fastcall__ deed_told (struct msg* m);   /* (Part den_doors: wport.c) A deed told, any actor's (E_DEED: who 0 the
-                                                **   character, else body bd's; the one telling entry, told as it's
-                                                **   perceived: one-path.md's 3.5) */
-#define WHOM_PC         0xFF                    /* (E_DEED's whom: the character) */
+void __fastcall__ den_told (unsigned what, unsigned char loud, unsigned x, unsigned y);   /* (Part den_doors: wport.c) Body
+                                                **   bd's doing (an E_DEN's DE_*, or hub.h's DEN_TOLD: an act of the
+                                                **   one set's, its kind's den form), how loud (0-9, | DT_*), at square
+                                                **   x, y, told: a door worked, a tunneller's, a builder's (wdig.c's) */
 #define DT_SEEN         0x80                    /* (den_told's loud |: seen whatever its square shows now: a dug square */
 #define DT_DOOR         0x40                    /*   as it was; a door's work: what lies between from the door, seen too
                                                 **   if the body's own square is) */
@@ -230,7 +229,10 @@ extern unsigned char zeng;                      /* (wbody.c's: an enemy come up 
                                                 **   plus 1, | the other (0 the character, else an actor's entry plus 1)
                                                 **   times 16) */
 extern unsigned char den_xs;                    /* (wport.c's: den_told's x[2], | the seen bit, and 1 till told:
-                                                **   DE_BREAKS', DE_FIGHTS' foe and their own bits, hub.h's DX_*) */
+                                                **   DE_BACKS', DE_FIGHTS' foe and their own bits, hub.h's DX_*) */
+extern unsigned char den_out;                   /* (wport.c's: act_noise's told outcome, an actor's, if not its row's
+                                                **   (a spell's grade, wdig.c's: the character's D_GOOD, D_POOR, D_SLIP),
+                                                **   0 the row's; 0 again once told) */
 unsigned char __fastcall__ unlit_at (unsigned char sn, unsigned x, unsigned y);  /* (dq0w.c's) A square dark to
                                                 **   a denizen: unseen lit, no room's own light (the chunk in the window) */
 void equip_now (void);                          /* (Part limbs: wlimbs.c) What's to hand told the referee at once */

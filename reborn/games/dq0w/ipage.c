@@ -66,9 +66,9 @@ static void own (void)
 static void pc_chunk (void)
 {
     hub_map (0);
-    pcs = HUB->pc_stratum;
-    pcx = (HUB->pc_x - STRATUM (pcs).x0) >> CW_BITS;
-    pcy = (HUB->pc_y - STRATUM (pcs).y0) >> CW_BITS;
+    pcs = HUB->pc.sn;
+    pcx = (HUB->pc.x - STRATUM (pcs).x0) >> CW_BITS;
+    pcy = (HUB->pc.y - STRATUM (pcs).y0) >> CW_BITS;
     rad = HUB->small ? 0 : 2;
 }
 
@@ -259,7 +259,7 @@ unsigned char s_it_near (void)
     if (IPG->lsn == pcs + 1 && IPG->lcx == pcx && IPG->lcy == pcy) {
         hub_map (0);                            /* (The sky's opening come by, by its square's mark: part shaft's, 2026-11-03;
                                                 **   in a chunk it's in already, none made for it: the look's order) */
-        if (pcs <= SKY_DEEP && at (pcs, HUB->pc_x, HUB->pc_y) && (C->tile[cy_][cx_] & T_HOLE)) {
+        if (pcs <= SKY_DEEP && at (pcs, HUB->pc.x, HUB->pc.y) && (C->tile[cy_][cx_] & T_HOLE)) {
             sky_note ();
         }
         hub_map (0);

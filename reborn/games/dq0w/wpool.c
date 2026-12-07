@@ -120,7 +120,7 @@ static unsigned char lit (void)
     hub_map (0);
     p->burns = 1;
     p->till = (unsigned) (HUB->now / 600) + BURN_T;
-    return p->sn == HUB->pc_stratum && p->x - HUB->pc_x + 8 <= 16 && p->y - HUB->pc_y + 8 <= 16;
+    return p->sn == HUB->pc.sn && p->x - HUB->pc.x + 8 <= 16 && p->y - HUB->pc.y + 8 <= 16;
 }
 
 /* Whether a naked flame (a lit thing that isn't hung in a lantern's glass: a torch, a candle) lies on pool p's square, or
@@ -158,9 +158,9 @@ static unsigned char __fastcall__ pool_step (unsigned char who)
         x = bd.x;
         y = bd.y;
     } else {
-        sn = HUB->pc_stratum;
-        x = HUB->pc_x;
-        y = HUB->pc_y;
+        sn = HUB->pc.sn;
+        x = HUB->pc.x;
+        y = HUB->pc.y;
     }
     pin ();
     b = pool_at (sn, x, y) ? 1 + p->burns : 0;
@@ -180,7 +180,7 @@ static unsigned char __fastcall__ pool_step (unsigned char who)
     if (who) {
         bd.pos = POS_PRONE;
     } else {
-        HUB->pc_pos = POS_PRONE;
+        HUB->pc.pos = POS_PRONE;
     }
     limb_news (WB_SLIP, who ? who | 0x80 : 0);  /* (Slipped in the oil and fallen: seen, or heard near, as a fall is) */
     pin ();
@@ -230,7 +230,7 @@ static void pool_time (void)
             seen |= lit ();
         }
         hub_map (0);
-        if (p->burns && p->sn == HUB->pc_stratum && p->x == HUB->pc_x && p->y == HUB->pc_y) {
+        if (p->burns && p->sn == HUB->pc.sn && p->x == HUB->pc.x && p->y == HUB->pc.y) {
             burnt |= 1;
         }
         for (j = 0, a = HUB->actor; p->burns && j < NACTORS; ++j, ++a) {
@@ -322,7 +322,7 @@ void __fastcall__ pool_op (unsigned w)
         if (w > POOL_ADD) {
             pool_add (bd.sn, bd.x, bd.y);
         } else {
-            pool_add (HUB->pc_stratum, HUB->pc_x, HUB->pc_y);
+            pool_add (HUB->pc.sn, HUB->pc.x, HUB->pc.y);
         }
         pout ();
     } else {

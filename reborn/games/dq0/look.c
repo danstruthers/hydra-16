@@ -110,7 +110,7 @@ void __fastcall__ look (unsigned char first)
     sight_copy.first |= first & 4 ? SIGHT_HURRY : 0;
     sight_light = HUB->pc_light;
     strcpy (sight_lamp, HUB->pc_lamp);
-    pc_face = HUB->pc_face;
+    pc_face = HUB->pc.face;
     if (names_n) {
         names_look (0);                         /* (Its things named marked; then the room's name: names.c's) */
     }
@@ -129,7 +129,7 @@ void __fastcall__ look (unsigned char first)
 void stir (void)
 {
     sight_get ();
-    pc_face = HUB->pc_face;
+    pc_face = HUB->pc.face;
     stir_words ();
     lb_tell ();                                 /* (Said, and kept as told: the look after, a walk stopped by it,
                                                 **   tells it not again, lbsaid.s's) */
@@ -185,11 +185,11 @@ static void __fastcall__ make_panel (const char* rules)
     pline (tname);
     num ("Depth ", -w.z, " ft");
     if (HUB->pcsum.northsense) {
-        num ("Sq ", (int) (HUB->pc_x - 32768U), ",");
-        strcat (panel[np - 1], itoa ((int) (HUB->pc_y - 32768U), b, 10));
+        num ("Sq ", (int) (HUB->pc.x - 32768U), ",");
+        strcat (panel[np - 1], itoa ((int) (HUB->pc.y - 32768U), b, 10));
     }
     strcpy (b, "Facing ");
-    strcat (b, head_abbr[(HUB->pc_face + HUB->pc_skew) & 7]);
+    strcat (b, head_abbr[(HUB->pc.face + HUB->pc_skew) & 7]);
     strcat (b, HUB->pc_lost ? "?" : "");
     pline (b);
     if (HUB->pc_light) {
@@ -327,7 +327,7 @@ void s_map_begin (void)
     unsigned char y;
 
     blank ();
-    sayf ("The map (you face %s%s; heights in tens of feet against yours):", head_name[(HUB->pc_face + HUB->pc_skew) & 7],
+    sayf ("The map (you face %s%s; heights in tens of feet against yours):", head_name[(HUB->pc.face + HUB->pc_skew) & 7],
         HUB->pc_lost ? ", or so you think" : "");
     t_flush ();
     hub_map (UI_BANK);
@@ -352,7 +352,7 @@ void __fastcall__ s_map (const char* rules)
     cq = HUB->pcsum.northsense ? 0 : HUB->pc_lost ? '?' : 'N';   /* (Turned: the compass, its N where the north it
                                                 **   believes in lies, as the map's turned: a quarter for every two
                                                 **   eighths it faces round) */
-    cn = (0 - HUB->pc_skew - ((HUB->pc_face >> 1) << 1)) & 7;
+    cn = (0 - HUB->pc_skew - ((HUB->pc.face >> 1) << 1)) & 7;
     side = tw > MAP_W + PANEL + 1;
     memset (ml, 0, sizeof ml);
     fore_set (FS_UI | FS_SENS);                 /* (The maker first as it draws, the player waiting on it: the world, the
@@ -466,9 +466,9 @@ unsigned char __fastcall__ s_actor_seen (unsigned char b)
         return 1;
     }
     a = &HUB->actor[(b - 1) & 7];
-    dx = a->x - HUB->pc_x;
-    dy = a->y - HUB->pc_y;
-    if ((b & 0x80) && (a->sn != HUB->pc_stratum || (unsigned) (dx + FALL_HEARD) > 2 * FALL_HEARD ||
+    dx = a->x - HUB->pc.x;
+    dy = a->y - HUB->pc.y;
+    if ((b & 0x80) && (a->sn != HUB->pc.sn || (unsigned) (dx + FALL_HEARD) > 2 * FALL_HEARD ||
         (unsigned) (dy + FALL_HEARD) > 2 * FALL_HEARD)) {
         b = 0;                                  /* (Too far to hear) */
     }

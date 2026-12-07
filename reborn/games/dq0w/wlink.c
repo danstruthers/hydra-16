@@ -73,7 +73,7 @@ static void lit_news (void)
     lm.t = HUB->now;
     hub_event (&lm);
     hub_map (0);
-    if (bd.sn == HUB->pc_stratum && apart (bd.x - HUB->pc_x, bd.y - HUB->pc_y) <= LAMP_NEAR) {
+    if (bd.sn == HUB->pc.sn && apart (bd.x - HUB->pc.x, bd.y - HUB->pc.y) <= LAMP_NEAR) {
         den_saw = 1;
     }
 }
@@ -392,9 +392,9 @@ unsigned __fastcall__ s_lt_flame (unsigned char who, unsigned n)
         lx = bd.x;
         ly = bd.y;
     } else {
-        lsn = HUB->pc_stratum;
-        lx = HUB->pc_x;
-        ly = HUB->pc_y;
+        lsn = HUB->pc.sn;
+        lx = HUB->pc.x;
+        ly = HUB->pc.y;
     }
     for (i = 0; (i = items (i, IN_SQUARE | IN_ACTOR | IN_DEN | IN_ITEM | IN_PORTAL, 0)) != 0; ) {
         if (i == n) {

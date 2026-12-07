@@ -264,9 +264,9 @@ void __fastcall__ s_tr_flush (unsigned char keep)
     }
     hub_map (0);
     lim = HUB->small ? 3 : NTCH;                /* (dq0 -C: a few, the tests' write-backs) */
-    pcs = HUB->pc_stratum;
-    pcx = (HUB->pc_x - STRATUM (pcs).x0) >> CW_BITS;
-    pcy = (HUB->pc_y - STRATUM (pcs).y0) >> CW_BITS;
+    pcs = HUB->pc.sn;
+    pcx = (HUB->pc.x - STRATUM (pcs).x0) >> CW_BITS;
+    pcy = (HUB->pc.y - STRATUM (pcs).y0) >> CW_BITS;
     smoke = memcmp (HUB->pc_lamp, "torch", 5) ? 2 : 5;     /* (A torch smokes; a lantern, a candle a little) */
     own ();
     if (THD->lsn != pcs + 1 || THD->lcx != pcx || THD->lcy != pcy) {
@@ -529,9 +529,9 @@ unsigned __fastcall__ s_traced (const struct msg* m)
                                                 **   the act table's, every actor's: a hunter's sniff, wtrscent.c's) */
     w = I_TRACE_TENTHS (*m) ? I_TRACE_TENTHS (*m) : how == TRC_FLOOR ? 50 : aq.r.time;
     hub_map (0);
-    ws = HUB->pc_stratum;
-    wx = HUB->pc_x;
-    wy = HUB->pc_y;
+    ws = HUB->pc.sn;
+    wx = HUB->pc.x;
+    wy = HUB->pc.y;
     now = (unsigned) (HUB->now / TQ);
     pnose = HUB->pcsum.smell >> 2;              /* (The character's nose: a quarter of its smell sense, the
                                                 **   referee's) */

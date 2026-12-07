@@ -16,6 +16,9 @@ OVL_DOT     = 0
 .define     OVL_FILE "/dq0m.ovl"
 RP_X        = 1                     ; (The record store's calls, ../dq0/rp.h's rp_x)
             .include    "../dq0/dq0lib.inc"
+            .include    "dq0hub_gw.inc"     ; (hub.h's ui_cmd, ui_keys: ahead_key's; the build's, hubgen.js)
+            .import     _hub_u, _hub_x, _hub_cur, _aheading, _ahead_check
+            .export     _hub_map, _ahead_key, _ahead_cut
 
 BANKREG     = $00                   ; The task's RAM bank register (written: the bank at $8000; read: that bank)
 OVMAX       = OVLS                  ; dq0m.cfg's overlays, the build's count (the 6th the swapped parts' images, the 7th uses.c, the 8th the great caverns, the 9th sky.c, the 10th the chunks made ahead)
@@ -113,6 +116,53 @@ copy:
             bne         @byte
 @done:      ply
             rts
+
+; void __fastcall__ hub_map (unsigned char bank): the hub's bank at $8000 (hub.c's, HUB_MAP_ASM: its U, then the bank
+; register, as hub_u and hub_x have them, the bank kept in hub_cur; as the world's and the minds', cmd1's: its C some 65
+; cycles a call)
+_hub_map:
+            sta         _hub_cur
+            tay
+            lda         _hub_u,y
+            sta         $FFF1
+            lda         _hub_x,y
+            sta         BANKREG
+            rts
+
+; unsigned char ahead_key (void): not 0, a line's keys or its command in hand (the hub's ui_keys or ui_cmd: the UI's,
+; from a line's first key to its answer's first words; at every pace); else 0.  The look-ahead's slices' looks (ahead.c's
+; cut, make.c's checkpoints by ahead_cut: RT1's stage 3, 2026-12-06), some 45 cycles: the hub's bank 0 put in the
+; window and read, the window (U and the bank register) put back as it was: an overlay's code may call it.  Modifies .A,
+; .X, .Y
+_ahead_key:
+            lda         $FFF1               ; (U and the bank, kept)
+            pha
+            ldy         BANKREG
+            lda         _hub_u
+            sta         $FFF1
+            lda         _hub_x
+            sta         BANKREG
+            lda         HUB_WINDOW + HUBO_CMD
+            ora         HUB_WINDOW + HUBO_KEYS
+            tax
+            pla
+            sta         $FFF1
+            sty         BANKREG
+            txa
+            ldx         #0
+            rts
+
+; void ahead_cut (void): a grower's slice's end, as a chunk's made ahead (make.c's aheading): a line in hand (ahead_key's),
+; its checkpoint (make.c's ahead_check: held there by ahead_wanted while the line's hold lasts, then on where it was; or
+; given up, a request come); else nothing, a requested chunk's grow as it was (RT1's stage 3, 2026-12-06)
+_ahead_cut:
+            lda         _aheading
+            beq         @no
+            jsr         _ahead_key
+            cmp         #0
+            beq         @no
+            jmp         _ahead_check
+@no:        rts
 
 ; ---- The overlays' calls
 

@@ -85,7 +85,7 @@ void __fastcall__ s_moving_do (unsigned h)
     case H_FACE:                                /* (A turn) */
         if (cmd.dir > H_NW) {
             tell (T_WHICH_WAY_LEFT);
-        } else if (cmd.dir == HUB->pc_face) {
+        } else if (cmd.dir == HUB->pc.face) {
             sayf ("\nYou face %s already.", head_name[believed (cmd.dir)]);
         } else {
             intend (I_TURN, cmd.dir);
@@ -113,35 +113,31 @@ void __fastcall__ s_moving_do (unsigned h)
 ** world's water, its swimming where it's deep, water.c's words); else seen to here: out of its depth (the hub's pc_wet,
 ** five feet, the world's SWIM_FT), "swim" alone treads water, a minute's swim tested (the world's, I_WAIT's
 ** WA_TREAD: under, it strikes out for the surface); "dive", "swim down" goes under on purpose (WA_DIVE: its breath
-** held a minute, a timed work, its command kept, main.c's reach 3), and its minute up (reach 4) strikes out for the
-** surface (a tread, the swim's test: up, gasping, or under again); in shallower water or none, refused */
+** held a minute, a timed work, the world's; its minute up, it strikes out for the surface, the world's (dq0w.c's
+** dive_up: a tread, the swim's test: up, gasping, or under again; told by E_BEAT WB_SURFACE): one20's, step 11, the UI's
+** command kept and carried out again before, main.c's reach 3 and 4); in shallower water or none, refused */
 unsigned char s_swim_go (void)
 {
-    unsigned char d = cmd.dir, dive = 0;
+    unsigned char d = cmd.dir, dive;
 
-    if (reach != 4) {
-        dive = d == GO_DOWN || cmd.aux;         /* ("dive": its verb's) */
-        if (!dive && d != GO_UP && (d != 0xFF || cmd.obj.kind || (cmd.obj.word[0] && strcmp (cmd.obj.word, "water")))) {
-            return 1;
-        }
-        hub_map (0);
-        if ((HUB->pc_wet & ~WET_RUNS) < 5) {
-            msg ("There's no water deep enough.");
-            return 0;
-        }
-        if (dive) {
-            msg (HUB->pc_under ? "You swim deeper, holding your breath." : "You take a deep breath and dive under.");
-            hub_mem (UI_BANK, &UIREC->kept, &cmd, sizeof cmd);
-            reach = 3;
-            intend_a = WA_DIVE;
-            intend2 (I_WAIT, 600, I_WAIT_W2 (LT_WAIT, 0, 1));   /* (A minute under) */
-            return 0;
-        }
+    dive = d == GO_DOWN || cmd.aux;             /* ("dive": its verb's) */
+    if (!dive && d != GO_UP && (d != 0xFF || cmd.obj.kind || (cmd.obj.word[0] && strcmp (cmd.obj.word, "water")))) {
+        return 1;
     }
     hub_map (0);
+    if ((HUB->pc_wet & ~WET_RUNS) < 5) {
+        msg ("There's no water deep enough.");
+        return 0;
+    }
+    if (dive) {
+        msg (HUB->pc_under ? "You swim deeper, holding your breath." : "You take a deep breath and dive under.");
+        intend_a = WA_DIVE;
+        intend2 (I_WAIT, 600, I_WAIT_W2 (LT_WAIT, 0, 1));   /* (A minute under: its end the world's) */
+        return 0;
+    }
     msg (HUB->pc_under ? "You strike out for the surface." : "You tread water.");
     intend_a = WA_TREAD;
-    intend2 (I_WAIT, reach == 4 || HUB->pc_under ? 50 : 600, I_WAIT_W2 (0, 0, 1));   /* (A minute's; up, moments) */
+    intend2 (I_WAIT, HUB->pc_under ? 50 : 600, I_WAIT_W2 (0, 0, 1));   /* (A minute's; up, moments) */
     return 0;
 }
 
@@ -199,9 +195,9 @@ void s_follow_go (void)
     }
     strcpy (lb, k < NACTORS && a->name[0] < 'a' ? "" : "the ");   /* ("the giant rat", "Grub") */
     strcat (lb, k < NACTORS ? a->name : cmd.obj.word);
-    dx = (int) a->x - (int) HUB->pc_x;
-    dy = (int) a->y - (int) HUB->pc_y;
-    if (k == NACTORS || a->sn != HUB->pc_stratum || (!n && (fol_still == 3 || dx < -6 || dx > 6 || dy < -6 || dy > 6))) {
+    dx = (int) a->x - (int) HUB->pc.x;
+    dy = (int) a->y - (int) HUB->pc.y;
+    if (k == NACTORS || a->sn != HUB->pc.sn || (!n && (fol_still == 3 || dx < -6 || dx > 6 || dy < -6 || dy > 6))) {
         sayf ("\nYou've lost %s. (\"track\" may find %s trail.)", lb, k < NACTORS && HUB->folk[k] ? "their" : "its");
         return;
     }
@@ -219,14 +215,14 @@ void s_follow_go (void)
         fol_still = 1;
         intend2 (I_WAIT, HUB->round, I_WAIT_W2 (0, 0, 1));   /* (A round beside it, to see if it goes) */
     } else {
-        if ((fol_still & ~4) == 2 && fol_x == HUB->pc_x && fol_y == HUB->pc_y) {
+        if ((fol_still & ~4) == 2 && fol_x == HUB->pc.x && fol_y == HUB->pc.y) {
             sayf ("\nYou can't keep up with %s.", lb);   /* (Its last walk after it got nowhere: no way, or no
                                                 **   nearer) */
             return;
         }
         fol_still = reach != 2 ? 6 : 2;         /* (As it begins: its first walk after it, 6) */
-        fol_x = HUB->pc_x;
-        fol_y = HUB->pc_y;
+        fol_x = HUB->pc.x;
+        fol_y = HUB->pc.y;
         placing = 1;                            /* (Its arrival not "You go over to it.": "You follow" said) */
         intend_a = k + 1;
         intend2 (I_CLOSE, 1, 0);                /* (After it, re-aimed as it moves: the world's) */

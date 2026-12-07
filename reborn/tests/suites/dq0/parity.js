@@ -16,7 +16,8 @@
 const fs = require('fs');
 const path = require('path');
 const {
-  stratumRec, liveChunks, CHUNK_SIZE, CK_TILE, dq0Turns, dq0Typed, dq0Game, dq0Rec, dq0SceneNow, dq0Alone, dq0Intent, dq0PortalAt, dq0PcShock
+  stratumRec, liveChunks, CHUNK_SIZE, CK_TILE, dq0Turns, dq0Typed, dq0Game, dq0Rec, dq0SceneNow, dq0Alone, dq0Intent, dq0PortalAt, dq0PcShock,
+  dq0Act
 } = require('../../lib/dq0.js');
 const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder)
 const ROOT = path.join(TESTS, '..');
@@ -187,8 +188,8 @@ function parityTest(G) {
           o.ui = turns.flatMap(t => t.intents).filter(e => !e.who && e.kind !== 'I_DONE').map(e => e.kind + (e.tenths !== undefined ? ' ' + e.tenths : ''));
         } else {
           o.t = (o.posts || []).reduce((n, p) => n + (p.got === undefined ? NaN : p.got - p.base), 0);
-          o.noise = turns.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === who && (typeof c.act.dens === 'function' ? c.act.dens(K, e.a) : c.act.dens || ((e.a !== K.DE_MOVED) && e.a))).map(e => e.b & 15);
-          if (process.env.PARDEBUG) o.dens = turns.flatMap(t => t.dens).filter(e => e.who === who).map(e => [e.kind, e.a, e.b]);
+          o.noise = turns.flatMap(t => t.dens).filter(e => dq0Act(K, e) >= 0 && e.who === who && (typeof c.act.dens === 'function' ? c.act.dens(K, dq0Act(K, e)) : c.act.dens || ((dq0Act(K, e) !== K.DE_MOVED) && dq0Act(K, e)))).map(e => e.b & 15);   // (E_DEN, or an act's den form: step 11's (c))
+          if (process.env.PARDEBUG) o.dens = turns.flatMap(t => t.dens).filter(e => e.who === who).map(e => [e.kind, dq0Act(K, e), e.b]);
         }
         o.test = turns.flatMap(t => t.replies).filter(q => q.actor === who && ((q.kind === K.RS_TEST && !(q.a === K.P_BEARING && q.steps >= 64)) ||
           (G.harms && q.kind === K.RS_HARM) || (G.attacks && q.kind === K.RS_ATTACK))).map(q => q.kind === K.RS_HARM ? 'HARM ' + q.a :
@@ -474,7 +475,7 @@ const PORTALS = portalGroup({
 const THING_KINDS = { dagger: 'KI_DAGGER', cloak: 'KI_CLOAK', sack: 'KI_SACK', chest: 'KI_CHEST', pack: 'KI_BACKPACK' };
 const MOUTH = ['take', 'takeout', 'give', 'hold'];
 const thingAct = (row, cmd, st, more = {}) => Object.assign({ row, cmd, st, applies: (type, r) => type !== 'beast' || !r.hands || (MOUTH.includes(row) && r.hands < 2 && !r.tool) }, more);
-const fe = (name, f) => (K, P, c, j, h, L, at) => Object.assign({ kind: K.I_ROB, a: K[name] }, f(c.things, P));
+const fe = (name, f) => (K, P, c, j, h, L, at) => Object.assign({ kind: K[name] }, f(c.things, P));
 const THINGS = {
   name: 'dq0parthing', cycles: 6000e6,
   what: 'things handled (things.c\'s, the character\'s; wthings.c\'s, wtake.c\'s, wfetch.c\'s, wdrag.c\'s an actor\'s errands): seed 1\'s start, the kit\'s dagger, cloak, sack and chest as each act wants them',
@@ -483,28 +484,28 @@ const THINGS = {
   lead: ['drop the chest', 'drop the sack'], lead2: ['drop the chest', 'drop the sack', 'step south'],
   acts: [
 
-    thingAct('put', 'put the dagger in the sack', { dagger: 'held', sack: 'feet' }, { intent: fe('FE_PUT', T => ({ t: T.dagger, w1: T.sack, w2: 0 })) }),
-    thingAct('takeout', 'take the dagger from the sack', { dagger: 'sack', sack: 'feet' }, { intent: fe('FE_TAKE', (T, P) => ({ t: T.dagger, w1: P.here[0], w2: P.here[1] })) }),
-    thingAct('give', 'give the dagger to the bandit', { dagger: 'held', other: 1 }, { intent: (K, P, c) => ({ kind: K.I_ROB, a: K.FE_GIVE, t: c.things.dagger, b: c.recv + 1 }), rig: RIG('P_PERSUADE', 'pass') }),   // (A gift
+    thingAct('put', 'put the dagger in the sack', { dagger: 'held', sack: 'feet' }, { intent: fe('I_PUT', T => ({ t: T.dagger, w1: T.sack, w2: 0 })) }),
+    thingAct('takeout', 'take the dagger from the sack', { dagger: 'sack', sack: 'feet' }, { intent: fe('I_FETCH', (T, P) => ({ t: T.dagger, w1: P.here[0], w2: P.here[1] })) }),
+    thingAct('give', 'give the dagger to the bandit', { dagger: 'held', other: 1 }, { intent: (K, P, c) => ({ kind: K.I_GIVE, t: c.things.dagger, b: c.recv + 1 }), rig: RIG('P_PERSUADE', 'pass') }),   // (A gift
     //   to a bandit beside it, every giver's: the world's test (one17c's), the giver's Persuasion at the receiver's welcome)
-    thingAct('take', 'take the dagger', { dagger: 'feet' }, { intent: fe('FE_TAKE', (T, P) => ({ t: T.dagger, w1: P.here[0], w2: P.here[1] })) }),
-    thingAct('hold', 'hold the cloak', { cloak: 'carried', dagger: 'feet', pack: 'worn' }, { intent: fe('FE_HOLD', T => ({ t: T.cloak })) }),   // (Carried: in
+    thingAct('take', 'take the dagger', { dagger: 'feet' }, { intent: fe('I_FETCH', (T, P) => ({ t: T.dagger, w1: P.here[0], w2: P.here[1] })) }),
+    thingAct('hold', 'hold the cloak', { cloak: 'carried', dagger: 'feet', pack: 'worn' }, { intent: fe('I_HOLD', T => ({ t: T.cloak })) }),   // (Carried: in
     //   the pack on its back, the character's as its kit has it; an actor's the character's pack, made its own, worn: one8's)
-    thingAct('don', 'wear the cloak', { cloak: 'held' }, { intent: fe('FE_DON', T => ({ t: T.cloak })) }),
-    thingAct('doff', 'take off the cloak', { cloak: 'worn' }, { intent: fe('FE_DOFF', T => ({ t: T.cloak })), norm: { cloak: v => v === 'worn' ? v : 'off' } }),
-    thingAct('drag', 'push the chest', { chest: 'beside' }, { intent: fe('FE_DRAG', T => ({ t: T.chest, w2: 0 })), rig: RIG('P_FORCE', 'pass') }),
+    thingAct('don', 'wear the cloak', { cloak: 'held' }, { intent: fe('I_DON', T => ({ t: T.cloak })) }),
+    thingAct('doff', 'take off the cloak', { cloak: 'worn' }, { intent: fe('I_DOFF', T => ({ t: T.cloak })), norm: { cloak: v => v === 'worn' ? v : 'off' } }),
+    thingAct('drag', 'push the chest', { chest: 'beside' }, { intent: fe('I_DRAG', T => ({ t: T.chest, w2: 0 })), rig: RIG('P_FORCE', 'pass') }),
     // (Ac5's way, two levels (one9's): the dagger put in the sack, the sack tied shut in the pack on its back, the pack
     //   closed: the pack opened, then the sack, the sack tied shut again first, then the pack; its own, every actor's.  A
     //   sack in a chest lying closed is no cell: what's in a closed thing lying is not perceived, the character names none
     //   of it (S1, the chooser's H17), an actor's mind none either)
-    thingAct('drop', 'drop the cloak', { cloak: 'held' }, { intent: fe('FE_DROP', () => ({})) }),   // (Let fall: the drop row, every
-    //   actor's, one9's: the character's a tenth, an actor's none before; FE_DROP's what it holds but a weapon or a light)
-    thingAct('put', 'put the dagger in the sack', { dagger: 'held', sack: 'carried', pack: 'worn' }, { variant: 'way2', closed: ['sack', 'pack'], intent: fe('FE_PUT', T => ({ t: T.dagger, w1: T.sack, w2: 0 })) }),
+    thingAct('drop', 'drop the cloak', { cloak: 'held' }, { intent: fe('I_DROP', () => ({})) }),   // (Let fall: the drop row, every
+    //   actor's, one9's: the character's a tenth, an actor's none before; I_DROP's what it holds but a weapon or a light)
+    thingAct('put', 'put the dagger in the sack', { dagger: 'held', sack: 'carried', pack: 'worn' }, { variant: 'way2', closed: ['sack', 'pack'], intent: fe('I_PUT', T => ({ t: T.dagger, w1: T.sack, w2: 0 })) }),
     // (Ac5's way for every getting out (one10's, P3): the cloak held, then worn, from the pack on its back, the pack closed:
     //   the pack opened, the cloak got out, the pack closed again, every actor's; the character's refused before ("The backpack
-    //   is closed."), an actor's FE_HOLD reached through the lid.  A beast's mouth opens no lid (B8): refused, no time)
-    thingAct('hold', 'hold the cloak', { cloak: 'carried', dagger: 'feet', pack: 'worn' }, { variant: 'shut', closed: ['pack'], applies: type => type !== 'beast', intent: fe('FE_HOLD', T => ({ t: T.cloak })) }),
-    thingAct('don', 'wear the cloak', { cloak: 'carried', pack: 'worn' }, { variant: 'shut', closed: ['pack'], intent: fe('FE_DON', T => ({ t: T.cloak })) }),
+    //   is closed."), an actor's I_HOLD reached through the lid.  A beast's mouth opens no lid (B8): refused, no time)
+    thingAct('hold', 'hold the cloak', { cloak: 'carried', dagger: 'feet', pack: 'worn' }, { variant: 'shut', closed: ['pack'], applies: type => type !== 'beast', intent: fe('I_HOLD', T => ({ t: T.cloak })) }),
+    thingAct('don', 'wear the cloak', { cloak: 'carried', pack: 'worn' }, { variant: 'shut', closed: ['pack'], intent: fe('I_DON', T => ({ t: T.cloak })) }),
   ],
   // (The place: the character's square; an actor's beside it (spot), and a way (v) the chest lies from each with a square
   //   beyond it, every one of them floor)
@@ -615,7 +616,7 @@ const THINGS = {
 // or forced on the way (the lid, lidkey, lidpick and lidforce rows)
 const LID_KINDS = { dagger: 'KI_DAGGER', case: 'KI_CASE', key: 'KI_KEY', picks: 'KI_LOCKPICKS' };
 const lidAct = (row, shut, tool, more = {}) => Object.assign({ row, cmd: 'take the dagger from the case', shut, tool, st: { dagger: 'case', case: 'feet' },
-  intent: (K, P, c) => ({ kind: K.I_ROB, a: K.FE_TAKE, t: c.things.dagger, w1: P.here[0], w2: P.here[1] }) }, more);
+  intent: (K, P, c) => ({ kind: K.I_FETCH, t: c.things.dagger, w1: P.here[0], w2: P.here[1] }) }, more);
 const LIDS = Object.assign({}, THINGS, {
   name: 'dq0parlid2', cycles: 5000e6,
   what: 'a lid (things.c\'s, the character\'s reach; wfight.c\'s den_pry, an actor\'s): the dagger taken from the case at the actor\'s feet, the case closed, locked (its key the actor\'s), locked (its lockpicks), locked (neither)',
@@ -891,11 +892,15 @@ function datumOf(m, h, L, sn, v) {
 const DOOR_ST = K => K.PS_OPEN | K.PS_LOCKED | K.PS_BARRED | K.PS_BROKEN | K.PS_WRECKED | K.PS_HIDDEN;
 // An actor's dig (I_KIT KT_DIG: b its heading, w1 w2 the square, x[2] what it digs with: a burrower its claws, folk its
 // things the world's to look at); a post after its first, the spell before it taken as done (its slot due now, the world's
-// to end: dtask's end, and t_end, the world's soonest, in its main RAM by its label)
+// to end: dtask's end, and t_end, the world's soonest, in its main RAM by its label), and that spell's time its planned
+// end's, read before it's cut (one20's, step 11: the post's ready the cut's otherwise, so an actor's later spells measured
+// none; the spells not run their time in the cell, its mind free in the gap to act, as the character's isn't)
 const DTASK = HL.off('hub', 'dtask'), DTASK_SIZE = HL.size('dtask');
 const digIntent = (K, P, c, j, h, L, at) => {
   const [x, y] = P[c.act.at], hd = c.act.at === 'door' ? 4 : 2, now = u32(h, L.now) & 0xFFFF;
   if (j && h[DTASK + DTASK_SIZE * c.k]) {
+    const was = c.obs.posts[j - 1], end = u16(h, DTASK + DTASK_SIZE * c.k + 2);
+    if (was) was.got = was.base + ((end - was.base) & 0xFFFF);   // (Its planned end: the spell's whole time)
     w16(h, DTASK + DTASK_SIZE * c.k + 2, now);
     const ram = c.m.taskRam[h[L.task + 1]];
     ram[wlab('t_end')] = now & 255; ram[wlab('t_end') + 1] = now >> 8;
@@ -903,7 +908,7 @@ const digIntent = (K, P, c, j, h, L, at) => {
   return { kind: K.I_KIT, a: K.KT_DIG, b: hd, w1: x, w2: y, x: [0xFF, 0xFF, c.type === 'beast' ? K.DG_CLAWS : 0, 0] };
 };
 const buildIntent = (K, P, c) => { const [x, y] = P[c.act.at]; return { kind: K.I_KIT, a: K.KT_BUILD, b: c.act.at === 'door' ? 4 : 2, w1: x, w2: y }; };
-const DIG_DENS = (K, a) => ['DE_DIG', 'DE_DIGS', 'DE_DUG', 'DE_ROOF', 'DE_DIGFOUND', 'DE_HANGS', 'DE_WALLS'].some(n => K[n] === a);   // (The act's own told: not its mind's after)
+const DIG_DENS = (K, a) => a >> 8 === K.E_DIG || a === K.DE_HANGS || a === K.DE_WALLS;   // (The act's own told: not its mind's after; a dig's its E_DIG:den, any outcome, dq0Act's)
 const digAct = (row, cmd, at, n, more = {}) => Object.assign({ row, cmd, at, tool: 'pick', fromNow: true, intent: digIntent, dens: DIG_DENS,
   den: Array(n).fill('wait') }, more);
 // A beast's dig with its claws (its kind's own means, kinds.txt's d: a burrower's), or nothing it does by the act table's
@@ -1042,9 +1047,9 @@ const FLIGHT = {
 
 // ---- A helpless body (par2, 2026-11-26: the strip, rob and filch rows).  strip: a wearable thing taken from a body (a
 // dead one's: KI_BODY, its things in it; things.c's take, the character's "take the cloak from the body"; wtake.c's,
-// an actor's FE_TAKE, s_den_tt's strip row on top of the takeout's).  rob, filch: one helpless beside it robbed (the
+// an actor's I_FETCH, s_den_tt's strip row on top of the takeout's).  rob, filch: one helpless beside it robbed (the
 // minds' SW_ROB and SW_FILCH, the character's "rob the bandit", "filch from the bandit", the world's FE_ROBBED on the
-// one robbed; wport.c's and wfight.c's s_den_rob, an actor's FE_ROB, its purse alone RB_PURSE): each way, the character
+// one robbed; wport.c's and wfight.c's s_den_rob, an actor's I_ROB, its purse alone RB_PURSE): each way, the character
 // robbing a bandit senseless (sc.out's) beside it, an actor robbing the character senseless (dq0PcShock's) beside it;
 // what the one robbed holds (a dagger, the kit's) and its coins (the kit's crowns), its own.  Seed 1's start, the actor where the
 // character stood (the character a step south of it), the bandit robbed south of the character.  A filch's contest
@@ -1058,16 +1063,16 @@ const holderOf = (m, L, K, i, who) => {
   const [b, o] = r, w = b[o + L.iWhere], id = w === K.IW_ACTOR && b[o + L.iX] === 0 ? 'pc' : w === K.IW_DEN ? b[o + L.iOwner] | b[o + L.iHide] << 8 : w === K.IW_SQUARE ? 'ground' : 'where ' + w;
   return id === who.robber ? 'robber' : id === who.victim ? 'victim' : id === 'ground' ? 'ground' : 'other';
 };
-const robIntent = purse => (K, P) => ({ kind: K.I_ROB, a: K.FE_ROB, b: 0, w1: P.here[0], w2: P.here[1], x: [0xFF, 0xFF, 0, purse ? K.RB_PURSE : 0] });
+const robIntent = purse => (K, P) => ({ kind: K.I_ROB, b: 0, w1: P.here[0], w2: P.here[1], x: [0xFF, 0xFF, 0, purse ? K.RB_PURSE : 0] });
 const ROBS = {
   name: 'dq0parrob', by: 'par2', cycles: 4000e6,
-  what: 'a helpless body (the strip, rob and filch rows: things.c\'s and wtake.c\'s take from a body; the minds\' SW_ROB and SW_FILCH, the world\'s FE_ROBBED, the character\'s; s_den_rob, an actor\'s FE_ROB): seed 1\'s start, a cloak in a body at the actor\'s feet; a bandit senseless beside the character, the character senseless beside an actor, a dagger in its hand and its coins',
+  what: 'a helpless body (the strip, rob and filch rows: things.c\'s and wtake.c\'s take from a body; the minds\' SW_ROB and SW_FILCH, the world\'s FE_ROBBED, the character\'s; s_den_rob, an actor\'s I_ROB): seed 1\'s start, a cloak in a body at the actor\'s feet; a bandit senseless beside the character, the character senseless beside an actor, a dagger in its hand and its coins',
   pre: PORTAL_PRE,
   game: "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k 'dagger,cloak,body,crowns' -S /ram/s.sc",
   lead: ['drop the body'], lead2: ['drop the body', 'step south'],
   acts: [
     { row: 'strip', cmd: 'take the cloak from the body', st: { cloak: 'body', body: 'feet' }, applies: (type, r) => type !== 'beast',
-      intent: (K, P, c) => ({ kind: K.I_ROB, a: K.FE_TAKE, t: c.things.cloak, w1: P.here[0], w2: P.here[1] }) },
+      intent: (K, P, c) => ({ kind: K.I_FETCH, t: c.things.cloak, w1: P.here[0], w2: P.here[1] }) },
     { row: 'rob', cmd: 'rob the bandit', robbed: 1, intent: robIntent(0) },
     { row: 'filch', cmd: 'filch from the bandit', robbed: 1, intent: robIntent(1) },
   ],
@@ -1141,12 +1146,12 @@ const ROBS = {
 // ---- A robbery and a filch by any actor of any actor (one17, 2026-12-02: the one-path rewrite's step 9, one-path.md's 1.5 and
 // 5's divergence 5; wfight.c's s_den_rob, the robbery judged by the world for every robber and every victim): dq0parrob's scene
 // and kit, the one robbed a bandit senseless beside the robber, every cell's (not the character): the character's "rob the
-// bandit", "filch from the bandit" (its intent, I_ROB FE_ROB, s_den_rob's as every robber's: one17b's); folk's, a beast's and an ally's
-// I_ROB FE_ROB at that bandit (its victim the intent's t, its entry plus 1), the character a witness two squares off, facing
+// bandit", "filch from the bandit" (its intent, I_ROB, s_den_rob's as every robber's: one17b's); folk's, a beast's and an ally's
+// I_ROB at that bandit (its victim the intent's t, its entry plus 1), the character a witness two squares off, facing
 // it.  The same round, no test (one senseless: no contest), the same effect (the dagger and the coins the robber's); a beast
 // refused by the rob row's hands, the filch row's hand (B8); each actor's told the character as it's seen ("The bandit goes
 // through the bandit's things.")
-const robVictim = purse => (K, P, c) => ({ kind: K.I_ROB, a: K.FE_ROB, b: 0, w1: P.here[0], w2: P.here[1], t: c.vk + 1, x: [0xFF, 0xFF, 0, purse ? K.RB_PURSE : 0] });
+const robVictim = purse => (K, P, c) => ({ kind: K.I_ROB, b: 0, w1: P.here[0], w2: P.here[1], t: c.vk + 1, x: [0xFF, 0xFF, 0, purse ? K.RB_PURSE : 0] });
 const ROBACT = Object.assign({}, ROBS, {
   name: 'dq0robact', by: 'one17', cycles: 4000e6,
   what: "a robbery and a filch by any actor of any actor (wfight.c's s_den_rob, judged by the world for every robber and every victim: one17's step 9): seed 1's start, a bandit senseless beside the robber, a dagger in its hand and its coins: the character's \"rob the bandit\" and \"filch from the bandit\", folk's, a beast's and an ally's I_ROB at that bandit, the character a witness; the same round, the same effect (the dagger and the coins the robber's, a filch the coins alone), a beast refused by the rows' hands, each actor's told as it's seen",
@@ -1189,7 +1194,7 @@ const ROBACT = Object.assign({}, ROBS, {
 });
 
 // ---- Eating and drinking (one18, 2026-12-03: the one-path rewrite's step 10, one-path.md's 1.5; wfeed.c's s_feed_act, every eater's
-// by one rule: the character's "eat" and "drink" its intent, I_ROB FE_EAT and FE_DRINK, an actor's the same intent): seed 1's start
+// by one rule: the character's "eat" and "drink" its intent, I_EAT and I_DRINK, an actor's the same intent): seed 1's start
 // (THINGS's place), the rations in the eater's hand (eat: a meal, a third of a ration, the ration begun used up and its meals left the
 // eater's: the character's the referee's pc_meals, an actor's the world's), the waterskin with two pints of water in its hand (drink:
 // a pint from what it carries, its fill none where it stands, no well).  The character hungry and thirsty as the scene sets it (its
@@ -1200,18 +1205,18 @@ const FEED_KINDS = { rations: 'KI_RATIONS', skin: 'KI_WATERSKIN', water: 'KI_WAT
 const UIREC_DMEAL = HL.off('uirec', 'dmeal'), UIREC_ATE = HL.off('uirec', 'dwant'), UIREC_DRANK = UIREC_ATE + 8, HUB_NOW = HL.off('hub', 'now');
 const FEEDS = Object.assign({}, THINGS, {
   name: 'dq0feedact', by: 'one18', cycles: 4000e6,
-  what: "eating and drinking (wfeed.c's s_feed_act, every eater's by one rule: one18's step 10): seed 1's start, the rations, then the waterskin with two pints, in the eater's hand: the character's \"eat\" and \"drink\" (hungry and thirsty as the scene sets it), folk's, a beast's and an ally's I_ROB FE_EAT and FE_DRINK; the same time, the same effect (a ration begun used up, two meals left the eater's; a pint fewer), a beast's drink from a vessel refused by the row's hand; and a wound bound (one18b's, waid.c's, every tender's): the character's \"tend my wounds\" (a bleeder in its file) and an actor's I_ROB FE_TEND at its own bleeder (the scene's), a tourniquet, the referee's roll rigged to pass: the same time (the plan's minute), the same effect (the bleeding stopped), a beast refused by the tend row's hands, an actor's told as it's seen (\"The bandit binds their bleeding wound.\")",
+  what: "eating and drinking (wfeed.c's s_feed_act, every eater's by one rule: one18's step 10): seed 1's start, the rations, then the waterskin with two pints, in the eater's hand: the character's \"eat\" and \"drink\" (hungry and thirsty as the scene sets it), folk's, a beast's and an ally's I_EAT and I_DRINK; the same time, the same effect (a ration begun used up, two meals left the eater's; a pint fewer), a beast's drink from a vessel refused by the row's hand; and a wound bound (one18b's, waid.c's, every tender's): the character's \"tend my wounds\" (a bleeder in its file) and an actor's I_TEND at its own bleeder (the scene's), a tourniquet, the referee's roll rigged to pass: the same time (the plan's minute), the same effect (the bleeding stopped), a beast refused by the tend row's hands, an actor's told as it's seen (\"The bandit binds their bleeding wound.\")",
   game: "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k rations -S /ram/s.sc",
   pre: [...PORTAL_PRE, 'echo inj 6 2 2 2 0 1 >> /ram/c.hm'],   // (The character a serious cut to its arm, a bleeder: its file's, one18b's)
   lead: [], lead2: ['tend my wounds', 'step south'],   // (Its second game's bleeder bound first, unmeasured)
   acts: [
     // (A wound bound, every tender's (one18b's): its own bleeder, a tourniquet (the referee's plan, a minute), its roll rigged
-    //   to pass; the character's "tend my wounds", an actor's I_ROB FE_TEND at itself (a bleeder by the scene, the world's
+    //   to pass; the character's "tend my wounds", an actor's I_TEND at itself (a bleeder by the scene, the world's
     //   bleeds); the same time (the plan's minute), the same effect (the bleeding stopped), a beast refused by the row's hands)
     { row: 'tend', cmd: 'tend my wounds', st: { bleed: 1 }, task: true, fromNow: true, den: ['wait 2 minutes'], rig: [{ kind: 'TREAT', a: 1, grade: 'pass' }],
-      intent: (K, P, c) => ({ kind: K.I_ROB, a: K.FE_TEND, b: c.k + 1, w1: 0 }) },
-    { row: 'eat', cmd: 'eat', st: { rations: 'held' }, intent: (K, P, c) => ({ kind: K.I_ROB, a: K.FE_EAT, b: 1, t: 0 }) },
-    { row: 'drink', cmd: 'drink', st: { skin: 'held' }, intent: (K, P, c) => ({ kind: K.I_ROB, a: K.FE_DRINK, b: 1 | K.FD_VESSEL, t: 0 }) },
+      intent: (K, P, c) => ({ kind: K.I_TEND, b: c.k + 1, w1: 0 }) },
+    { row: 'eat', cmd: 'eat', st: { rations: 'held' }, intent: (K, P, c) => ({ kind: K.I_EAT, b: 1, t: 0 }) },
+    { row: 'drink', cmd: 'drink', st: { skin: 'held' }, intent: (K, P, c) => ({ kind: K.I_DRINK, b: 1 | K.FD_VESSEL, t: 0 }) },
   ],
   kit(m, h, L, K) {                              // (The character's rations, and its outfit's waterskin full: the water's, the one it's in)
     const out = {}, mine = i => { const r = rootOf(m, L, K, i); return r && r[0][r[1] + L.iWhere] === K.IW_ACTOR && r[0][r[1] + L.iX] === 0; };
@@ -1588,10 +1593,10 @@ const THROWS = Object.assign({}, BLOWS, {
   what: "a throw at an actor (wshoot.c's den_shot at any actor, the character's shot's one path: one17's step 9): seed 1's start, a frail giant rat west of the thrower, each thrower a taburi in its hand, its throw rigged to land: the character's \"throw the taburi at the rat\", folk's, a beast's and an ally's I_ATTACK at the rat, a shot; the same round, the same RS_ATTACK asked at the foe, the same effect (the foe senseless, the taburi at its feet), each told by the one row",
   game: "dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k 'taburi,sling,sling stones' -S /ram/s.sc",
   acts: [
-    // (A throw at a square (things.c's s_throw_at, every actor's: the character's "throw the taburi 2 west", an actor's FE_THROW at
+    // (A throw at a square (things.c's s_throw_at, every actor's: the character's "throw the taburi 2 west", an actor's I_THROW at
     //   that square): its line walked past the rat, the throw row's time and Throwing test (rigged to pass), where it lands)
     { row: 'throw', variant: 'square', cmd: 'throw the taburi 2 west', st: {}, rig: [...RIG('P_THROW', 'pass'), { kind: 'WORLD', a: 'WD_LINE', faces: [100] }], seen: true,
-      intent: (K, P, c, j) => j ? { kind: K.I_ROB, a: K.FE_THROW, b: 0, t: c.tab, w1: P.west[0] - 1, w2: P.west[1] } : null, dens: () => false, den: ['wait 1 minute', 'look'] },
+      intent: (K, P, c, j) => j ? { kind: K.I_THROW, b: 0, t: c.tab, w1: P.west[0] - 1, w2: P.west[1] } : null, dens: () => false, den: ['wait 1 minute', 'look'] },
     // (A shot: the sling in hand, its stones carried; the character's "shoot the rat", an actor's I_ATTACK, AIM_SHOT: the
     //   missile's attack, its dice [attack, defence, impact]: a marginal success, a marginal failure to dodge, one die)
     { row: 'shoot', cmd: 'shoot the rat', st: {}, tnorm: o => o.t, rig: [{ kind: 'ATTACK', faces: [1, 99, 1] }], seen: true, shot: true,
@@ -1603,7 +1608,7 @@ const THROWS = Object.assign({}, BLOWS, {
     //   that body"; one17b's): the world's WD_LINE die rigged to strike it, its blow a stray's (the referee's MS_STRAY, one
     //   die: the rat senseless), the taburi at its feet, no Throwing test asked)
     { row: 'throw', variant: 'stray', cmd: 'throw the taburi 2 west', st: {}, rig: [{ kind: 'WORLD', a: 'WD_LINE', faces: [1] }, { kind: 'ATTACK', faces: [1, 6, 6, 6] }], seen: true,
-      intent: (K, P, c, j) => j ? { kind: K.I_ROB, a: K.FE_THROW, b: 0, t: c.tab, w1: P.west[0] - 1, w2: P.west[1] } : null, dens: () => false, den: ['wait 1 minute', 'look'] },
+      intent: (K, P, c, j) => j ? { kind: K.I_THROW, b: 0, t: c.tab, w1: P.west[0] - 1, w2: P.west[1] } : null, dens: () => false, den: ['wait 1 minute', 'look'] },
   ],
   kit(m, h, L, K) {
     let t;

@@ -8,6 +8,7 @@ const { card, typed } = require('../../lib/common.js');
 const {
   T_ROCK, T_FLOOR, T_WALL, T_CORR, T_WINDOW, CHUNK_BYTES, CHUNK_KEPT, WORLD_BANK_N, CSLOT_AT, liveChunks, stratumRec,
   dq0Story, dq0Prose, inTurn, dq0Answers, dq0Turns, dq0Ev, dq0Rep, dq0Evs, dq0Need, dq0Never, dq0Carried, dq0Named, DQ0_I,
+  dq0Act, dq0Told, dq0Den, dq0DoorAct, dq0DenWord,
   dq0Typed, dq0Portal, dq0Rec, dq0Scene, dq0SceneNow, dq0PcShock, dq0Aware, dq0PortalAt, dq0OnWords, dq0Timer, dq0Alone, dq0Paces, dq0Own, dq0WhenFree,
   dq0Asks, dq0HeldPaces, dq0PlayLetters, dq0FightPause,
   dq0Ad, dq0Root, dq0Holder, dq0Intent, dq0Game
@@ -361,12 +362,12 @@ module.exports = {
       },
       expect: ['% echo $status'],
       check(m, out) {
-        const T = dq0Turns(m), f = [], s = dq0Prose(out), DE_DIG = 24, DE_DUG = 25;
+        const T = dq0Turns(m), f = [], s = dq0Prose(out), { K } = m.dq0.layout(), DIG = dq0Den(K, 'DIG.BEGUN'), DUG = dq0Den(K, 'DIG.THROUGH');
         if (!m.tun) return ['the scene not set: no dwarf miner near, or no portcullis ahead with a floor beyond it'];
-        const dens = T.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === m.tun.k + 1);
-        const digs = dens.filter(e => e.a === DE_DIG), dug = dens.filter(e => e.a === DE_DUG);
-        if (!digs.length) f.push('no spell of digging begun (E_DEN DE_DIG)');
-        if (!dug.length) f.push('never through (E_DEN DE_DUG)');
+        const dens = T.flatMap(t => t.dens).filter(e => dq0Act(K, e) >= 0 && e.who === m.tun.k + 1);
+        const digs = dens.filter(e => dq0Act(K, e) === DIG), dug = dens.filter(e => dq0Act(K, e) === DUG);
+        if (!digs.length) f.push('no spell of digging begun (E_DIG:den D_BEGUN)');
+        if (!dug.length) f.push('never through (E_DIG:den D_THROUGH)');
         for (const e of dug) {
           const t = m.tun.tile(e.w1, e.w2);
           if (t !== 4) f.push('a square dug through not a passage now: ' + [e.w1, e.w2] + ', tile ' + t);
@@ -437,13 +438,13 @@ module.exports = {
       },
       expect: ['% echo $status'],
       check(m, out) {
-        const T = dq0Turns(m), f = [], s = dq0Prose(out), DE_DIG = 24, DE_DUG = 25, DE_DIGS = 26;
+        const T = dq0Turns(m), f = [], s = dq0Prose(out), { K } = m.dq0.layout(), DUG = dq0Den(K, 'DIG.THROUGH');
         if (!m.mine || !m.mine.miners.length) return ['no dwarf miner an actor at the end: ' + JSON.stringify(m.mine)];
         const ks = new Set(m.mine.miners.map(q => q.k + 1));
-        const dens = T.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && ks.has(e.who));
-        const digs = dens.filter(e => e.a === DE_DIG || e.a === DE_DIGS), dug = dens.filter(e => e.a === DE_DUG);
-        if (!digs.length) f.push('no miner dug at its work (E_DEN DE_DIG)');
-        if (!dug.length) f.push('no square of the mine dug through (E_DEN DE_DUG)');
+        const dens = T.flatMap(t => t.dens).filter(e => dq0Act(K, e) >= 0 && ks.has(e.who));
+        const digs = dens.filter(e => e.kind === 'E_DIG' && ['D_BEGUN', 'D_GOOD', 'D_POOR', 'D_SLIP'].includes(e.out)), dug = dens.filter(e => dq0Act(K, e) === DUG);   // (Begun, or a spell after)
+        if (!digs.length) f.push('no miner dug at its work (E_DIG:den D_BEGUN, a spell)');
+        if (!dug.length) f.push('no square of the mine dug through (E_DIG:den D_THROUGH)');
         const q = m.mine.miners[0], v = dq0Vein(m.mine.seed, q.hx, q.hy);
         if (!v) f.push('no vein near the miners: ' + JSON.stringify(q));
         for (const e of dug) {
@@ -643,21 +644,22 @@ module.exports = {
       },
       expect: ['% echo $status'],
       check(m, out) {
-        const T = dq0Turns(m), f = [], s = dq0Prose(out), DE_DIG = 24, DE_DUG = 25;
+        const T = dq0Turns(m), f = [], s = dq0Prose(out), { K } = m.dq0.layout();
         if (!m.tun) return ['the scene not set: no dwarf miner near, or no portcullis ahead with a floor beyond it'];
-        const dens = T.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === m.tun.k + 1), { K } = m.dq0.layout();
-        if (!dens.some(e => e.a === K.DE_HEAVES)) f.push('the dwarf never heaved at the portcullis (E_DEN DE_HEAVES)');
-        if (!dens.some(e => e.a === K.DE_RAISES || e.a === K.DE_BENDS)) f.push('the portcullis neither raised nor its bars strained at (DE_RAISES, DE_BENDS)');
+        const dens = T.flatMap(t => t.dens).filter(e => dq0Act(K, e) >= 0 && e.who === m.tun.k + 1);
+        const HEAVES = dq0Den(K, 'TASK.HEAVE'), RAISES = dq0Den(K, 'PORTAL.RAISED'), BENDS = dq0Den(K, 'TASK.BEND');
+        if (!dens.some(e => dq0Act(K, e) === HEAVES)) f.push('the dwarf never heaved at the portcullis (E_TASK:den LT_HEAVE)');
+        if (!dens.some(e => dq0Act(K, e) === RAISES || dq0Act(K, e) === BENDS)) f.push('the portcullis neither raised nor its bars strained at (E_PORTAL:den PO_RAISED, E_TASK:den LT_BEND)');
         if (!/The dwarf miner sets to heaving at the portcullis\.|iron scraping/.test(s)) f.push('its heaving neither seen nor heard');
-        for (const [de, snd, what] of [[K.DE_RAISES, WSND.chains, 'the portcullis it raised not heard as one raised (the world sound *chains)'],
-          [K.DE_BENDS, WSND.dig, 'its strain at the bars not heard as a work noise (the world sound *dig)']]) {   // (As the character's own: 2026-11-17)
-          if (dens.some(e => e.a === de) && !m.played.some(p => p.who === m.tun.k + 1 && p.snd === snd)) f.push(what + ': ' + JSON.stringify(m.played.filter(p => p.who)));
+        for (const [de, snd, what] of [[RAISES, WSND.chains, 'the portcullis it raised not heard as one raised (the world sound *chains)'],
+          [BENDS, WSND.dig, 'its strain at the bars not heard as a work noise (the world sound *dig)']]) {   // (As the character's own: 2026-11-17)
+          if (dens.some(e => dq0Act(K, e) === de) && !m.played.some(p => p.who === m.tun.k + 1 && p.snd === snd)) f.push(what + ': ' + JSON.stringify(m.played.filter(p => p.who)));
         }
         this.notes = ['the dwarf heard as: ' + [...new Set(m.played.filter(p => p.who === m.tun.k + 1).map(p => p.snd))].join(' ')];
-        for (const e of dens.filter(e => e.a >= K.DE_OPENS)) if (e.w1 !== m.tun.door[0] || e.w2 !== m.tun.door[1]) f.push('a portal worked not the portcullis: ' + [e.a, e.w1, e.w2]);
+        for (const e of dens.filter(e => dq0DoorAct(K, e))) if (e.w1 !== m.tun.door[0] || e.w2 !== m.tun.door[1]) f.push('a portal worked not the portcullis: ' + [dq0Act(K, e), e.w1, e.w2]);
         const h = m.dq0.bank(0), lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
         if (!m.taskRam[h[12 + 2]][parseInt(/^al ([0-9A-F]+) \._rb$/m.exec(lbl)[1], 16)]) f.push('no way found (dq0d\'s rb: the ways\' bank never had)');
-        if (f.length) f.push(JSON.stringify(dens.filter(e => e.a).map(e => [e.a, e.w1, e.w2, e.t])) + ' ' + s.slice(s.indexOf('> close the door'), s.indexOf('> close the door') + 1500));
+        if (f.length) f.push(JSON.stringify(dens.filter(e => dq0Act(K, e)).map(e => [dq0Act(K, e), e.w1, e.w2, e.t])) + ' ' + s.slice(s.indexOf('> close the door'), s.indexOf('> close the door') + 1500));
         return f;
       },
       sdcard: true
@@ -706,13 +708,13 @@ module.exports = {
       },
       expect: ['% echo $status'],
       check(m, out) {
-        const T = dq0Turns(m), f = [], s = dq0Prose(out), DE_OPENS = 27, DE_SLAMS = 29;
+        const T = dq0Turns(m), f = [], s = dq0Prose(out), { K } = m.dq0.layout(), OPENS = dq0Den(K, 'PORTAL.OPENED'), SLAMS = dq0Den(K, 'PORTAL.SLAMMED');
         if (!m.door) return ['the scene not set: no bandit near, or no door ahead with a floor beyond it: ' + JSON.stringify(m.doorWhy)];
-        const dens = T.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === m.door.k + 1);
-        const opens = dens.filter(e => e.a === DE_OPENS);
-        if (!opens.length) f.push('the bandit never opened the door (E_DEN DE_OPENS)');
-        const slammed = T.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.a === DE_SLAMS && e.w1 === m.door.door[0] && e.w2 === m.door.door[1]);
-        if (!slammed.length) f.push('no bandit slammed the door shut as it fled (E_DEN DE_SLAMS)');
+        const dens = T.flatMap(t => t.dens).filter(e => dq0Act(K, e) >= 0 && e.who === m.door.k + 1);
+        const opens = dens.filter(e => dq0Act(K, e) === OPENS);
+        if (!opens.length) f.push('the bandit never opened the door (E_PORTAL:den PO_OPENED)');
+        const slammed = T.flatMap(t => t.dens).filter(e => dq0Act(K, e) === SLAMS && e.w1 === m.door.door[0] && e.w2 === m.door.door[1]);
+        if (!slammed.length) f.push('no bandit slammed the door shut as it fled (E_PORTAL:den PO_SLAMMED)');
         for (const e of [...opens, ...slammed]) if (e.w1 !== m.door.door[0] || e.w2 !== m.door.door[1]) f.push('a door worked not the one between them: ' + [e.a, e.w1, e.w2]);
         if (opens.length && slammed.length && slammed[0].t < opens[0].t) f.push('slammed before it was opened');
         if (m.door.state(...m.door.door) & 1) f.push('the door open in its chunk at the end');
@@ -736,8 +738,8 @@ module.exports = {
           else if (me[0].w1 !== dx || me[0].w2 !== dy) f.push('"' + line + '"\'s noise not at the door: ' + [me[0].w1, me[0].w2]);
         }
         if (!done) f.push('the character neither opened nor shut the door');
-        for (const [es, r] of [[opens, A.open], [slammed, A.slam]]) for (const e of es) if (e.a !== r.de || e.b !== r.loud) f.push('the bandit\'s ' + r.name + ' not by its row: ' + [e.a, e.b] + ' not ' + [r.de, r.loud]);
-        if (f.length) f.push(JSON.stringify(dens.filter(e => e.a).map(e => [e.a, e.w1, e.w2, e.t])) + ' ' + s.slice(s.indexOf('> close the door'), s.indexOf('> close the door') + 1500));
+        for (const [es, r] of [[opens, A.open], [slammed, A.slam]]) for (const e of es) if (dq0Act(K, e) !== dq0Told(r) || e.b !== r.loud) f.push('the bandit\'s ' + r.name + ' not by its row: ' + [dq0Act(K, e), e.b] + ' not ' + [dq0Told(r), r.loud]);
+        if (f.length) f.push(JSON.stringify(dens.filter(e => dq0Act(K, e)).map(e => [dq0Act(K, e), e.w1, e.w2, e.t])) + ' ' + s.slice(s.indexOf('> close the door'), s.indexOf('> close the door') + 1500));
         return f;
       },
       sdcard: true
@@ -762,10 +764,10 @@ module.exports = {
       check(m, out) {
         const T = dq0Turns(m), f = [], s = dq0Prose(out), { K } = m.dq0.layout();
         if (!m.door || !m.barred) return ['the scene not set: no bandit near, no door ahead with a floor beyond it, or not barred: ' + JSON.stringify(m.doorWhy)];
-        const dens = T.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === m.door.k + 1 && e.w1 === m.door.door[0] && e.w2 === m.door.door[1]);
-        const unbarred = dens.filter(e => e.a === K.DE_UNBARRED);
-        if (!unbarred.length) f.push('the bandit never unbarred and opened the door (E_DEN DE_UNBARRED at the door)');
-        if (dens.some(e => e.a === K.DE_UNBARS || e.a === K.DE_OPENS)) f.push('its unbarring told in two (DE_UNBARS, DE_OPENS), not as the character\'s one');
+        const dens = T.flatMap(t => t.dens).filter(e => dq0Act(K, e) >= 0 && e.who === m.door.k + 1 && e.w1 === m.door.door[0] && e.w2 === m.door.door[1]);
+        const unbarred = dens.filter(e => dq0Act(K, e) === dq0Den(K, 'PORTAL.UNBARRED'));
+        if (!unbarred.length) f.push('the bandit never unbarred and opened the door (E_PORTAL:den PO_UNBARRED at the door)');
+        if (dens.some(e => dq0Act(K, e) === dq0Den(K, 'PORTAL.LIFTED') || dq0Act(K, e) === dq0Den(K, 'PORTAL.OPENED'))) f.push('its unbarring told in two (PO_LIFTED, PO_OPENED), not as the character\'s one');
         if (!/The bandit lifts the bar and opens the door\.|a door opening/.test(s)) f.push('its unbarring neither seen ("The bandit lifts the bar and opens the door.") nor heard');
         if (unbarred.length && !m.played.some(p => p.who === m.door.k + 1 && p.snd === WSND.open)) f.push('the door it unbarred not heard opening (the world\'s *open): ' + JSON.stringify(m.played.filter(p => p.who)));
         if (m.door.state(...m.door.door) & 4) f.push('the door still barred in its chunk');
@@ -822,21 +824,21 @@ module.exports = {
         if (!m.keyed) return ['the key not made the door\'s: no door ahead, or no iron key carried'];
         if (!m.door) return ['the scene not set: no bandit near, or no door ahead with a floor beyond it: ' + JSON.stringify(m.doorWhy)];
         if (!/> lock the door[^>]*You lock the door with its key\./.test(s)) f.push('"lock the door" not "You lock the door with its key."');
-        const dens = T.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === m.door.k + 1);
-        const strains = dens.filter(e => e.a === K.DE_STRAINS), opens = dens.filter(e => e.a === K.DE_OPENS);
-        const picks = dens.filter(e => e.a === K.DE_PICKING), picked = dens.some(e => e.a === K.DE_PICKS);   // (A robber's kind picks it first, 2026-11-02)
-        if (!picks.length) f.push('the bandit never worked at the lock (E_DEN DE_PICKING: a robber\'s kind picks first)');
-        if (!picked && !strains.length) f.push('the bandit, the lock not picked, never strained at the locked door (E_DEN DE_STRAINS)');
+        const dens = T.flatMap(t => t.dens).filter(e => dq0Act(K, e) >= 0 && e.who === m.door.k + 1), D = n => e => dq0Act(K, e) === dq0Den(K, n);
+        const strains = dens.filter(D('TASK.FORCE')), opens = dens.filter(D('PORTAL.OPENED'));
+        const picks = dens.filter(D('TASK.PICK')), picked = dens.some(D('PORTAL.PICKED'));   // (A robber's kind picks it first, 2026-11-02)
+        if (!picks.length) f.push('the bandit never worked at the lock (E_TASK:den LT_PICK: a robber\'s kind picks first)');
+        if (!picked && !strains.length) f.push('the bandit, the lock not picked, never strained at the locked door (E_TASK:den LT_FORCE)');
         if (opens.length && !picked && strains.length && opens[0].t < strains[0].t) f.push('the locked door opened before it was picked or forced');
         if (!/The bandit sets to picking the lock\.|a faint scratching/.test(s)) f.push('its picking neither seen nor heard');
         if (!picked && !/The bandit sets to forcing the door\.|a door creaking/.test(s)) f.push('its forcing neither seen nor heard');
-        if (!picked && !dens.some(e => e.a === K.DE_BURSTS || e.a === K.DE_BATTERS)) f.push('its forcing neither burst the door nor, held, went on to battering');
-        const heard = (de, snd, what) => { if (dens.some(e => e.a === de) && !m.played.some(p => p.who === m.door.k + 1 && p.snd === snd)) f.push(what + ': ' + JSON.stringify(m.played.filter(p => p.who))); };
-        heard(K.DE_STRAINS, WSND.dig, 'its strain at the door not heard as a work noise (the world sound *dig)');
-        heard(K.DE_BATTERS, WSND.blow, 'its blows at the door not heard as a blow (the world sound *blow)');
-        heard(K.DE_BURSTS, WSND.open, 'the door it burst not heard opening (the world sound *open)');
-        heard(K.DE_PICKING, WSND.click, 'its picking at the lock not heard, quiet (the world sound *click: 2026-11-17)');
-        heard(K.DE_PICKS, WSND.click, 'the lock it picked not heard, quiet (the world sound *click)');
+        if (!picked && !dens.some(e => D('PORTAL.FORCED')(e) || D('DE_BATTERS')(e))) f.push('its forcing neither burst the door nor, held, went on to battering');
+        const heard = (de, snd, what) => { if (dens.some(D(de)) && !m.played.some(p => p.who === m.door.k + 1 && p.snd === snd)) f.push(what + ': ' + JSON.stringify(m.played.filter(p => p.who))); };
+        heard('TASK.FORCE', WSND.dig, 'its strain at the door not heard as a work noise (the world sound *dig)');
+        heard('DE_BATTERS', WSND.blow, 'its blows at the door not heard as a blow (the world sound *blow)');
+        heard('PORTAL.FORCED', WSND.open, 'the door it burst not heard opening (the world sound *open)');
+        heard('TASK.PICK', WSND.click, 'its picking at the lock not heard, quiet (the world sound *click: 2026-11-17)');
+        heard('PORTAL.PICKED', WSND.click, 'the lock it picked not heard, quiet (the world sound *click)');
         // (The character's own key turned in the lock: a quiet noise the minds hear, E_NOISE NZ_CLICK of 1, and played, its
         // *click: the user's, 2026-11-17, "A key, a bar and a pick make quiet sounds ... for every actor")
         const lk = T.of('lock the door');
@@ -846,13 +848,13 @@ module.exports = {
         // forcing and their ends by theirs; its forcing the referee's P_FORCE of its own sheet, the character's purpose)
         const A = dq0Acts(), mine = dq0Ev(lk, 'E_NOISE', { a: A.lock.loud, b: A.lock.nz });
         if (mine.length && (mine[0].w1 !== m.door.door[0] || mine[0].w2 !== m.door.door[1])) f.push('the key\'s noise not at the door: ' + [mine[0].w1, mine[0].w2]);
-        for (const r of [A.picking, A.picked, A.forcing, A.burst, A.held]) for (const e of dens.filter(e => e.a === r.de)) if (e.b !== r.loud) f.push('the bandit\'s ' + r.name + ' not by its row: loud ' + e.b + ' not ' + r.loud);
+        for (const r of [A.picking, A.picked, A.forcing, A.burst, A.held]) for (const e of dens.filter(e => dq0Act(K, e) === dq0Told(r))) if (e.b !== r.loud) f.push('the bandit\'s ' + r.name + ' not by its row: loud ' + e.b + ' not ' + r.loud);
         const forced = T.flatMap(t => t.replies).filter(q => q.kind === K.RS_TEST && q.a === A.forcing.p && q.actor === m.door.k + 1);
         if (strains.length && !forced.length) f.push('the bandit strained at the door with no test of its own sheet (RS_TEST P_FORCE, its actor)');
         this.notes = ['the bandit heard as: ' + [...new Set(m.played.filter(p => p.who === m.door.k + 1).map(p => p.snd))].join(' ')];
         if (process.env.DQ0SHOW) f.push(s.slice(s.indexOf('> lock the door'), s.indexOf('> lock the door') + 2500));
-        for (const e of dens.filter(e => e.a >= K.DE_OPENS)) if (e.w1 !== m.door.door[0] || e.w2 !== m.door.door[1]) f.push('a door worked not the one between them: ' + [e.a, e.w1, e.w2]);
-        if (f.length) f.push(JSON.stringify(dens.filter(e => e.a).map(e => [e.a, e.w1, e.w2, e.t])) + ' ' + s.slice(s.indexOf('> lock the door'), s.indexOf('> lock the door') + 1800));
+        for (const e of dens.filter(e => dq0DoorAct(K, e))) if (e.w1 !== m.door.door[0] || e.w2 !== m.door.door[1]) f.push('a door worked not the one between them: ' + [dq0Act(K, e), e.w1, e.w2]);
+        if (f.length) f.push(JSON.stringify(dens.filter(e => dq0Act(K, e)).map(e => [dq0Act(K, e), e.w1, e.w2, e.t])) + ' ' + s.slice(s.indexOf('> lock the door'), s.indexOf('> lock the door') + 1800));
         return f;
       },
       sdcard: true
@@ -1740,8 +1742,8 @@ module.exports = {
         const mine = all.filter(q => q.actor === 0), theirs = all.filter(q => q.actor > 0);
         if (!dq0Ev(T.and(u), 'E_NOISE', { a: A.lidpick.loud, b: A.lidpick.nz }).length) f.push('the character\'s picking made no noise by its row (E_NOISE ' + A.lidpick.loud + ', ' + A.lidpick.nz + '): ' + dq0Evs(u));
         if (!mine.length) f.push('the character\'s picking not tested (RS_TEST P_PICKLOCK, actor 0)');
-        const picks = T.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.a === A.lidpick.de);
-        if (!picks.length) f.push('the robber never picked the case\'s lock (E_DEN DE_PICKING)');
+        const picks = T.flatMap(t => t.dens).filter(e => dq0Act(K, e) === dq0Told(A.lidpick));
+        if (!picks.length) f.push('the robber never picked the case\'s lock (E_TASK:den LT_PICK)');
         for (const e of picks) if (e.b !== A.lidpick.loud) f.push('the robber\'s picking not by its row: loud ' + e.b + ' not ' + A.lidpick.loud);
         if (!theirs.length) f.push('the robber\'s picking not tested by its own sheet (RS_TEST P_PICKLOCK, its actor)');
         if (mine.length && theirs.length && mine[0].steps !== theirs[0].steps) f.push('the same case picked at different steps: the character\'s ' + mine[0].steps + ', the robber\'s ' + theirs[0].steps);
@@ -1795,8 +1797,8 @@ module.exports = {
         if (m.locked !== 1) return ['the case not locked as it was taken up'];
         if (!m.robPicks) return ['the robber not given its lockpicks as the first wait was typed'];
         const w2 = T.of('wait 2 minutes'), robbed = T.filter(t => t.k >= 0 && t.k < w2.k && t.game === w2.game);
-        const begun = robbed.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.a === A.lidpick.de);
-        if (!begun.length) f.push('the robber never set to picking the case\'s lock (E_DEN DE_PICKING)');
+        const begun = robbed.flatMap(t => t.dens).filter(e => dq0Act(K, e) === dq0Told(A.lidpick));
+        if (!begun.length) f.push('the robber never set to picking the case\'s lock (E_TASK:den LT_PICK)');
         const tests = t => t.replies.filter(q => q.kind === K.RS_TEST && q.a === A.lidpick.p && q.actor > 0);
         if (robbed.flatMap(tests).length !== 1) f.push('the robber\'s picking tested other than once as it began (its tools): ' + JSON.stringify(robbed.flatMap(tests)));
         if (!tests(w2).length) f.push('the robber\'s picking not tested at its end, a minute on');
@@ -1928,7 +1930,7 @@ module.exports = {
         for (const g of [1, 2]) {
           const G = T.filter(t => t.game === g - 1), who = g === 1 ? m.psPicker[1] + 1 : 0, sk = m.psStriker[g] + 1, nm = g === 1 ? 'the robber' : 'the character';
           const tests = G.flatMap(t => t.replies.filter(q => q.kind === K.RS_TEST && q.a === A.lidpick.p && q.actor === who));
-          const begun = g === 1 ? G.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.a === A.lidpick.de && e.who === who) : [];
+          const begun = g === 1 ? G.flatMap(t => t.dens).filter(e => dq0Act(K, e) === dq0Told(A.lidpick) && e.who === who) : [];
           if (g === 1 ? !begun.length : !/You set to picking/.test(s)) { f.push('game ' + g + ': ' + nm + ' never set to picking the case\'s lock'); continue; }
           const blow = G.flatMap(t => t.dens).find(e => e.kind === 'E_FIGHT' && e.who === sk && e.def === who);
           if (!blow) { f.push('game ' + g + ': no blow of the striker\'s at ' + nm + ' (E_FIGHT): ' + JSON.stringify(G.flatMap(t => dq0Ev(t, 'E_FIGHT', {})).map(e => [e.who, e.def, e.out]))); continue; }
@@ -2164,13 +2166,13 @@ module.exports = {
       check(m) {
         const T = dq0Turns(m), f = [], { K } = m.dq0.layout(), A = m.ally;
         if (!A) return ['the scene not set: no dwarf miner near: ' + JSON.stringify(m.allyWhy)];
-        const dens = T.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === A.k + 1 && e.a >= K.DE_OPENS);
-        const winds = dens.filter(e => e.a === K.DE_WINDS), raises = dens.filter(e => e.a === K.DE_RAISES);
-        this.notes = [A.name + ': ' + JSON.stringify(dens.map(e => [e.a, e.w1, e.w2, e.t]))];
-        if (!winds.length) f.push('the winch never wound, its work begun (E_DEN DE_WINDS): ' + JSON.stringify(dens.map(e => [e.a, e.t])));
-        if (!raises.length) f.push('the portcullis never raised (E_DEN DE_RAISES)');
+        const dens = T.flatMap(t => t.dens).filter(e => e.who === A.k + 1 && dq0DoorAct(K, e));
+        const winds = dens.filter(e => dq0Act(K, e) === dq0Den(K, 'TASK.WIND')), raises = dens.filter(e => dq0Act(K, e) === dq0Den(K, 'PORTAL.RAISED'));
+        this.notes = [A.name + ': ' + JSON.stringify(dens.map(e => [dq0Act(K, e), e.w1, e.w2, e.t]))];
+        if (!winds.length) f.push('the winch never wound, its work begun (E_TASK:den LT_WIND): ' + JSON.stringify(dens.map(e => [dq0Act(K, e), e.t])));
+        if (!raises.length) f.push('the portcullis never raised (E_PORTAL:den PO_RAISED)');
         if (winds.length && raises.length && raises[0].t - winds[0].t < 300) f.push('raised ' + (raises[0].t - winds[0].t) + ' tenths after its winding began, not half a minute');
-        for (const e of dens) if (e.w1 !== A.door[0] || e.w2 !== A.door[1]) f.push('a portal worked not the portcullis: ' + [e.a, e.w1, e.w2]);
+        for (const e of dens) if (e.w1 !== A.door[0] || e.w2 !== A.door[1]) f.push('a portal worked not the portcullis: ' + [dq0Act(K, e), e.w1, e.w2]);
         const st = dq0Portal(m, A.sn, ...A.door);
         if (!st || !(st.b[st.state] & 1)) f.push('the portcullis not up at the end');
         return f;
@@ -2246,7 +2248,7 @@ module.exports = {
         // step, a corner's a diagonal; their time its ready's, the flat's, at its jog (hostile, coming at it: half its walk))
         const from = D.at[0], to = D.at[1], w = T.of('wait');
         let x = from.x, y = from.y, nd = 0, ns = 0;
-        for (const e of w.dens) if (e.kind === 'E_DEN' && e.who === D.k + 1 && (e.sx !== x || e.sy !== y)) {
+        for (const e of w.dens) if ((e.kind === 'E_DEN' || /^E_(PORTAL|DIG|TASK)$/.test(e.kind)) && e.who === D.k + 1 && (e.sx !== x || e.sy !== y)) {   // (E_DEN, or an act's den form: its witness frame)
           if (Math.abs(e.sx - x) === 1 && Math.abs(e.sy - y) === 1) nd++; else ns++;
           x = e.sx; y = e.sy;
         }
@@ -2405,13 +2407,13 @@ module.exports = {
       },
       expect: ['% echo $status'],
       check(m, out) {
-        const T = dq0Turns(m), f = [], s = dq0Prose(out), DE_OPENS = 27;
+        const T = dq0Turns(m), f = [], s = dq0Prose(out), { K } = m.dq0.layout(), OPENS = dq0Den(K, 'PORTAL.OPENED');
         if (!m.door) return ['the scene not set: no bandit near, or no door ahead with a floor beyond it: ' + JSON.stringify(m.doorWhy)];
         const a = T.of('ask the bandit to open the door');
         if (!a || !dq0Rep(a, 'sway', { kind: 'SW_ORDER', order: 'OR_OPEN', result: 'SR_OK' }).length) f.push('the ally not asked to open the door (' + JSON.stringify(a && a.replies.filter(r => r.req === 'sway')) + ')');
         if (!/The bandit goes to the door\./.test(s)) f.push('its going not told: "The bandit goes to the door."');
-        const opens = T.filter(t => a && t.k >= a.k).flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === m.door.k + 1 && e.a === DE_OPENS);
-        if (!opens.length) f.push('the ally never opened the door (E_DEN DE_OPENS)');
+        const opens = T.filter(t => a && t.k >= a.k).flatMap(t => t.dens).filter(e => e.who === m.door.k + 1 && dq0Act(K, e) === OPENS);
+        if (!opens.length) f.push('the ally never opened the door (E_PORTAL:den PO_OPENED)');
         for (const e of opens) if (e.w1 !== m.door.door[0] || e.w2 !== m.door.door[1]) f.push('a door opened not the one asked: ' + [e.w1, e.w2]);
         if (!/The bandit opens the door\./.test(s)) f.push('its opening not seen: "The bandit opens the door."');
         if (f.length) f.push(s.slice(s.indexOf('> look'), s.indexOf('> look') + 1500));
@@ -2451,7 +2453,7 @@ module.exports = {
       },
       expect: ['% echo $status'],
       check(m, out) {
-        const T = dq0Turns(m), f = [], s = dq0Prose(out), A = dq0Acts();
+        const T = dq0Turns(m), f = [], s = dq0Prose(out), A = dq0Acts(), { K } = m.dq0.layout();
         if (!m.door || !m.par) return ['the scene not set: no bandit near, or no door ahead with a floor beyond it: ' + JSON.stringify(m.doorWhy)];
         const [dx, dy] = m.door.door;
         for (const [line, r, po] of [['unbar the door', A.lift, 'PO_LIFTED'], ['bar the door', A.bar, 'PO_REBARRED']]) {
@@ -2464,9 +2466,9 @@ module.exports = {
         if (m.par.bar === undefined) f.push('the character\'s bar not found set in the door\'s brackets as the first wait was typed');
         const a = T.of('ask the bandit to bar the door');
         if (a.k < 0 || !dq0Rep(a, 'sway', { kind: 'SW_ORDER', order: 'OR_BAR', result: 'SR_OK' }).length) f.push('the ally not asked to bar the door (' + JSON.stringify(a.replies.filter(r => r.req === 'sway')) + ')');
-        const dens = T.filter(t => a.k >= 0 && t.k >= a.k).flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === m.door.k + 1);
-        const bars = dens.filter(e => e.a === A.bar.de);
-        if (!bars.length) f.push('the ally never barred the door (E_DEN DE_BARS): ' + JSON.stringify(dens.map(e => [e.a, e.b, e.w1, e.w2])));
+        const dens = T.filter(t => a.k >= 0 && t.k >= a.k).flatMap(t => t.dens).filter(e => dq0Act(K, e) >= 0 && e.who === m.door.k + 1);
+        const bars = dens.filter(e => dq0Act(K, e) === dq0Told(A.bar));
+        if (!bars.length) f.push('the ally never barred the door (E_PORTAL:den PO_REBARRED): ' + JSON.stringify(dens.map(e => [dq0Act(K, e), e.b, e.w1, e.w2])));
         for (const e of bars) {
           if (e.b !== A.bar.loud) f.push('the ally\'s bar not by its row: loud ' + e.b + ' not ' + A.bar.loud);
           if (e.w1 !== dx || e.w2 !== dy) f.push('the ally barred a door not the one asked: ' + [e.w1, e.w2]);
@@ -2521,9 +2523,9 @@ module.exports = {
         const after = tests.filter(q => q.actor === k && a2.k >= 0 && q.line >= a2.k);
         if (!mine.length) f.push('the character\'s picking not tested (RS_TEST P_PICKLOCK, actor 0)');
         if (a1.k < 0 || !dq0Rep(a1, 'sway', { kind: 'SW_ORDER', order: 'OR_PICK', result: 'SR_OK' }).length) f.push('the ally not asked to pick the lock (' + JSON.stringify(a1.replies.filter(r => r.req === 'sway')) + ')');
-        const dens = T.filter(t => a1.k >= 0 && t.k >= a1.k && (a2.k < 0 || t.k < a2.k)).flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === k);
-        const picking = dens.filter(e => e.a === A.picking.de);
-        if (!picking.length) f.push('the ally never picked at the lock (E_DEN DE_PICKING): ' + JSON.stringify(dens.map(e => [e.a, e.b])));
+        const dens = T.filter(t => a1.k >= 0 && t.k >= a1.k && (a2.k < 0 || t.k < a2.k)).flatMap(t => t.dens).filter(e => dq0Act(K, e) >= 0 && e.who === k);
+        const picking = dens.filter(e => dq0Act(K, e) === dq0Told(A.picking));
+        if (!picking.length) f.push('the ally never picked at the lock (E_TASK:den LT_PICK): ' + JSON.stringify(dens.map(e => [dq0Act(K, e), e.b])));
         for (const e of picking) {
           if (e.b !== A.picking.loud) f.push('the ally\'s picking not by its row: loud ' + e.b + ' not ' + A.picking.loud);
           if (e.w1 !== dx || e.w2 !== dy) f.push('the ally picked at a door not the one asked: ' + [e.w1, e.w2]);
@@ -2532,7 +2534,7 @@ module.exports = {
         if (mine.length && theirs.length && mine[0].steps !== theirs[0].steps) f.push('the same lock picked at different steps: the character\'s ' + mine[0].steps + ', the ally\'s ' + theirs[0].steps);
         if (!m.par.taken) f.push('no denizen\'s lockpicks found to take as the second wait was typed');
         if (after.length) f.push('the ally picked the lock with no lockpicks (RS_TEST P_PICKLOCK after they were taken)');
-        if (a2.k >= 0 && T.filter(t => t.k >= a2.k).flatMap(t => t.dens).some(e => e.kind === 'E_DEN' && e.who === k && e.a === A.picking.de)) f.push('the ally set to picking with no lockpicks (E_DEN DE_PICKING)');
+        if (a2.k >= 0 && T.filter(t => t.k >= a2.k).flatMap(t => t.dens).some(e => e.who === k && dq0Act(K, e) === dq0Told(A.picking))) f.push('the ally set to picking with no lockpicks (E_TASK:den LT_PICK)');
         this.notes = ['steps ' + (mine[0] && mine[0].steps) + ' ' + (theirs[0] && theirs[0].steps) + '; picked: the character ' + (mine.length > 0 && mine[mine.length - 1].grade > 0) + ', the ally ' + (theirs.length > 0 && theirs[theirs.length - 1].grade > 0)];
         if (f.length) f.push(s.slice(s.indexOf('> pick the lock'), s.indexOf('> pick the lock') + 2000));
         return f;
@@ -2618,7 +2620,7 @@ module.exports = {
         if (!me.length) f.push('the slam made no noise by its row (E_NOISE ' + A.slam.loud + ', ' + A.slam.nz + '): ' + dq0Evs(t));
         else if (o.length && (me[0].w1 !== o[0].w1 || me[0].w2 !== o[0].w2)) f.push('the slam not heard at the door: ' + [me[0].w1, me[0].w2]);
         if (A.slam.loud <= A.shut.loud) f.push('the slam row no louder than the shut row');
-        if (A.slam.de !== K.DE_SLAMS) f.push('the slam row not the fleeing denizen\'s DE_SLAMS');
+        if (dq0Told(A.slam) !== dq0Den(K, 'PORTAL.SLAMMED')) f.push('the slam row not the fleeing denizen\'s E_PORTAL:den PO_SLAMMED');
         if (!m.played.some(p => p.who === 0 && p.snd === WSND.shut)) f.push('the slam not played as a door shutting (the world\'s *shut)');
         if (!/> slam the case[^>]*You close the case\./.test(s)) f.push('"slam the case" not "You close the case."');
         if (f.length) f.push(s.slice(s.indexOf('> open the door'), s.indexOf('> open the door') + 1200));
@@ -2655,12 +2657,12 @@ module.exports = {
           else win = win || [me[0].w1, me[0].w2];
         }
         if (!win) return f.concat(['no window worked by the character: ' + s.slice(s.indexOf('> look southwest'), s.indexOf('> look southwest') + 1200)]);
-        const dens = T.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.a >= K.DE_OPENS);
+        const dens = T.flatMap(t => t.dens).filter(e => dq0DoorAct(K, e));
         for (const [line, r, words] of [['ask the bandit to open the window', A.wopen, /The bandit opens the shutters\.|shutters opening/], ['ask the bandit to close the window', A.wshut, /The bandit closes the shutters\.|shutters shutting/]]) {
           const a = T.of(line);
           if (a.k < 0 || !dq0Rep(a, 'sway', { kind: 'SW_ORDER', result: 'SR_OK' }).length) f.push('"' + line + '" not taken (' + JSON.stringify(a.replies.filter(q => q.req === 'sway')) + ')');
-          const e = dens.filter(e => e.a === r.de);
-          if (!e.length) f.push('the ally never ' + r.name + ' (E_DEN ' + r.de + '): ' + JSON.stringify(dens.map(e => [e.a, e.b, e.w1, e.w2])));
+          const e = dens.filter(e => dq0Act(K, e) === dq0Told(r));
+          if (!e.length) f.push('the ally never ' + r.name + ' (its told ' + dq0Told(r) + '): ' + JSON.stringify(dens.map(e => [dq0Act(K, e), e.b, e.w1, e.w2])));
           for (const x of e) {
             if (x.b !== r.loud) f.push('the ally\'s ' + r.name + ' not by its row: loud ' + x.b + ' not ' + r.loud);
             if (x.w1 !== win[0] || x.w2 !== win[1]) f.push('the ally worked a window not the character\'s: ' + [x.w1, x.w2] + ' not ' + win);
@@ -2864,13 +2866,13 @@ module.exports = {
         this.notes = [0, 1, 2].map(g => ['WB_PICKS', 'WB_EATS', 'WB_HANDS_TO', 'WB_DROP'].map(w => w + ' ' + beats(g, w).length).join(', '));
         if (!beats(0, 'WB_PICKS').length) f.push('the hungry soldier never took up the rations');
         if (!beats(0, 'WB_EATS').length) f.push('the hungry soldier, the rations in hand, never ate (WB_EATS)');
-        if (!beats(1, 'WB_HANDS_TO').length) f.push('the fellow, hungry, was never handed the food (WB_HANDS_TO: the one hand of a thing, every actor\'s, wthings.c\'s FE_HAND, 2026-11-23; WB_HANDS before)');
+        if (!beats(1, 'WB_HANDS_TO').length) f.push('the fellow, hungry, was never handed the food (WB_HANDS_TO: the one hand of a thing, every actor\'s, wthings.c\'s I_HAND, 2026-11-23; WB_HANDS before)');
         if (!beats(2, 'WB_DROP').length) f.push('the one fleeing never let what it held fall (WB_DROP)');
         return f;
       },
     },
     {
-      name: 'dq0allythrow', outfit: true, meaning: true, near: ['denizens'], what: "Dingus Quest Zero's ally's thing thrown by the character's own throw (2026-11-04: Phase 3C's one path, the things' rest; DENIZENS.md's things handled): dq0denportc's scene, the portcullis let down between them: a dwarf miner made the character's ally, beyond it in its sight, brought back a thing of its own (its errand's state poked: OR_FETCH, taken up); no way nearer, it throws it (I_ROB FE_THROW: things.c's s_throw_at, its name 0; E_BEAT WB_THREW or WB_FELL, seen), the thing no more its own, lying on the character's square or by a band's end on the line",
+      name: 'dq0allythrow', outfit: true, meaning: true, near: ['denizens'], what: "Dingus Quest Zero's ally's thing thrown by the character's own throw (2026-11-04: Phase 3C's one path, the things' rest; DENIZENS.md's things handled): dq0denportc's scene, the portcullis let down between them: a dwarf miner made the character's ally, beyond it in its sight, brought back a thing of its own (its errand's state poked: OR_FETCH, taken up); no way nearer, it throws it (I_THROW: things.c's s_throw_at, its name 0; E_BEAT WB_THREW or WB_FELL, seen), the thing no more its own, lying on the character's square or by a band's end on the line",
       init: 't_rc', cycles: 3000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'echo hour 128 >> /ram/s.sc',
         "echo 'faction | Diggers | khuzmin | 0-0 | 96 | - | 0 | w | -' > /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -S /ram/s.sc',
@@ -3180,7 +3182,7 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0tendwho', near: ['denizens', 'heal'], what: "Dingus Quest Zero's whom a mind tends (one19's, built by one19b, 2026-12-04: WORLD-MODEL.md's Ac4, the user's of 2026-12-03: \"Folk bind a fellow's bleeding as their own when beside it and not fighting; an ally binds the character's; beasts tend none\"), each bind the one rule (waid.c's tend: I_ROB FE_TEND, the referee's plan and roll, rigged to pass), the day's hours off (every one about): a hand-written theme's small orcs by the way down (seed 3), one set beside the character senseless and bleeding (a serious wound a bleeder, the referee's scene, and the world's bleeds), a fellow of its beside it (friendly to the character: a shy kind keeps its distance from it else): the fellow binds it (its I_ROB FE_TEND, the patient the bleeder), the bleeding stopped; the character with a bleeder of its own (its file's) and a small orc its ally beside it: the ally binds the character's (FE_TEND at the character), its bleeding stopped; and the stand-in's giant rats (beasts), one bleeding, a fellow beside it: none tends it, its bleeding on",
+      name: 'dq0tendwho', near: ['denizens', 'heal'], what: "Dingus Quest Zero's whom a mind tends (one19's, built by one19b, 2026-12-04: WORLD-MODEL.md's Ac4, the user's of 2026-12-03: \"Folk bind a fellow's bleeding as their own when beside it and not fighting; an ally binds the character's; beasts tend none\"), each bind the one rule (waid.c's tend: I_TEND, the referee's plan and roll, rigged to pass), the day's hours off (every one about): a hand-written theme's small orcs by the way down (seed 3), one set beside the character senseless and bleeding (a serious wound a bleeder, the referee's scene, and the world's bleeds), a fellow of its beside it (friendly to the character: a shy kind keeps its distance from it else): the fellow binds it (its I_TEND, the patient the bleeder), the bleeding stopped; the character with a bleeder of its own (its file's) and a small orc its ally beside it: the ally binds the character's (I_TEND at the character), its bleeding stopped; and the stand-in's giant rats (beasts), one bleeding, a fellow beside it: none tends it, its bleeding on",
       init: 't_rc', cycles: 3000e6,
       machine: { input: (() => {
         const game = (c, d) => ['dq0 -p t -s 3 -c /ram/' + c + '.hm -T' + (d ? ' -d /ram/' + d : ''), 'wait', ...Array(3).fill('wait 2 minutes'), 'quit'];
@@ -3234,16 +3236,16 @@ module.exports = {
       expect: ['% echo $status'],
       check(m) {
         const T = dq0Turns(m), f = [], C = require('../../../sim/lib/dq0meaning.js').constants().names, W = m.who || {}, E = m.end || {};
-        const tends = g => T.filter(t => t.game === g).flatMap(t => t.intents).filter(i => i.kind === 'I_ROB' && i.raw && i.raw.a === C.FE_TEND);
+        const tends = g => T.filter(t => t.game === g).flatMap(t => t.intents).filter(i => i.kind === 'I_TEND');
         this.notes = [JSON.stringify({ who: W, end: E, tends: [0, 1, 2].map(g => tends(g).map(i => [i.who, i.raw.b])) })];
         if (!W[1] || !W[2] || !W[3]) return ['a scene not set: ' + JSON.stringify(W)];
         // (A fellow's: the fellow binds the senseless bleeder, its bleeding stopped)
-        if (!tends(0).some(i => i.who === W[1].b + 1 && i.raw.b === W[1].a + 1)) f.push('the fellow beside the senseless bleeder not binding it (I_ROB FE_TEND): ' + JSON.stringify(tends(0).map(i => [i.who, i.raw.b])));
+        if (!tends(0).some(i => i.who === W[1].b + 1 && i.raw.b === W[1].a + 1)) f.push('the fellow beside the senseless bleeder not binding it (I_TEND): ' + JSON.stringify(tends(0).map(i => [i.who, i.raw.b])));
         if (tends(0).some(i => i.who === W[1].a + 1)) f.push('the senseless bleeder binding');
         if (!E[1] || (E[1].bleeds >> W[1].a & 1)) f.push('the small orc bleeding still, a fellow beside it: ' + JSON.stringify(E[1]));
         // (An ally's: it binds the character's bleeding)
         if (!W[2].pc) f.push('the character not bleeding as the ally was set beside it');
-        if (!tends(1).some(i => i.who === W[2].a + 1 && i.raw.b === 0)) f.push('the ally not binding the character\'s bleeding (I_ROB FE_TEND at the character): ' + JSON.stringify(tends(1).map(i => [i.who, i.raw.b])));
+        if (!tends(1).some(i => i.who === W[2].a + 1 && i.raw.b === 0)) f.push('the ally not binding the character\'s bleeding (I_TEND at the character): ' + JSON.stringify(tends(1).map(i => [i.who, i.raw.b])));
         if (!E[2] || E[2].pc) f.push('the character bleeding still, its ally beside it: ' + JSON.stringify(E[2]));
         // (Beasts tend none)
         if (tends(2).length) f.push('a beast tending: ' + JSON.stringify(tends(2).map(i => [i.who, i.raw.b])));
@@ -3253,7 +3255,7 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0folkmeals', near: ['denizens'], what: "Dingus Quest Zero's hungry folk (one19's, built by one19b, 2026-12-04: WORLD-MODEL.md's Ac4, the user's of 2026-12-03: \"Folk eat three meals a day at their lair's larder, from it; with none there, they eat what they carry, then go out for food (forage, buy or rob, by their nature)\"): a hand-written theme's garrison of men-at-arms (seed 2, dq0daily's: their lair's larder a sack of rations at its home, outfits.txt's).  First, the day's hours off: a soldier at its lair's home, twelve hours hungry, the character's kit's rations its larder (laid at its lair's home: the lair's own not made yet), the character's other rations in its hand, its meal (I_ROB FE_EAT, posted as its mind posts it at a sitting): a ration begun from its larder (its rations one fewer), the one in hand untouched; the larder's rations put out of its reach, a meal again (its meals left of the ration begun none): the one it carries.  Then the day's hours (begun at dusk): one at its day's doings (on watch, at leisure, at work) made twenty hours hungry (past a sitting missed, the minds' W_OUT), nothing on it: it leaves them, out for food (about); and the garrison watched for a day, an hour at a time, every one twelve hours hungry as it begins, the character's rations (nine) its larder: each soldier that's an actor all day eats three meals in it (the world's, its want fed: one a sitting, as it wakes, halfway through its day or its second watch, and its supper), a watch-keeper's as other folk's",
+      name: 'dq0folkmeals', near: ['denizens'], what: "Dingus Quest Zero's hungry folk (one19's, built by one19b, 2026-12-04: WORLD-MODEL.md's Ac4, the user's of 2026-12-03: \"Folk eat three meals a day at their lair's larder, from it; with none there, they eat what they carry, then go out for food (forage, buy or rob, by their nature)\"): a hand-written theme's garrison of men-at-arms (seed 2, dq0daily's: their lair's larder a sack of rations at its home, outfits.txt's).  First, the day's hours off: a soldier at its lair's home, twelve hours hungry, the character's kit's rations its larder (laid at its lair's home: the lair's own not made yet), the character's other rations in its hand, its meal (I_EAT, posted as its mind posts it at a sitting): a ration begun from its larder (its rations one fewer), the one in hand untouched; the larder's rations put out of its reach, a meal again (its meals left of the ration begun none): the one it carries.  Then the day's hours (begun at dusk): one at its day's doings (on watch, at leisure, at work) made twenty hours hungry (past a sitting missed, the minds' W_OUT), nothing on it: it leaves them, out for food (about); and the garrison watched for a day, an hour at a time, every one twelve hours hungry as it begins, the character's rations (nine) its larder: each soldier that's an actor all day eats three meals in it (the world's, its want fed: one a sitting, as it wakes, halfway through its day or its second watch, and its supper), a watch-keeper's as other folk's",
       init: 't_rc', cycles: 6000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['echo hour 128 >> /ram/s.sc', 'echo sky 0 > /ram/t.sc', ...['g', 'h', 'i'].flatMap(d => ['mkdir /ram/' + d, "echo 'faction | Guard | manarms | 0-0 | 12 | captain | 0 | u | -' > /ram/" + d + '/theme.txt']),
         'dq0 -p t -s 2 -c /ram/c.hm -T -d /ram/g -k rations', ...Array(3).fill('wait 10 minutes'), 'quit',
@@ -3271,7 +3273,7 @@ module.exports = {
         const mine = (L, K) => { const r = []; items(L, (i, b, o) => { const [rb, ro] = root(L, K, b, o); if (b[o + L.iKind] === K.KI_RATIONS && rb[ro + L.iWhere] === K.IW_ACTOR && u16(rb, ro + L.iX) === 0) r.push(i); }); return r; };
         const lay = (L, K, i, sn, x, y) => { const [b, o] = itemAt(L, i); b[o + L.iWhere] = K.IW_SQUARE; b[o + L.iSn] = sn; w16(b, o + L.iX, x); w16(b, o + L.iY, y); b[o + L.iFlags] &= ~6; };
         const qty = (L, i) => { const [b, o] = itemAt(L, i); return b[o + L.iKind] ? b[o + L.iQty] : 0; };   // (A lot used up: its record free)
-        const eat = (h, L, K, at, k, sc) => { const ui = m.dq0.bank(K.UI_BANK); if (ui) ui[DMEAL + k] = 0; sc.want(k, { h: 720, t: 0 }); dq0Intent(h, L, K.I_ROB, k, { a: K.FE_EAT, b: 1 }); };
+        const eat = (h, L, K, at, k, sc) => { const ui = m.dq0.bank(K.UI_BANK); if (ui) ui[DMEAL + k] = 0; sc.want(k, { h: 720, t: 0 }); dq0Intent(h, L, K.I_EAT, k, { b: 1 }); };
         dq0Scene(m, [
           { g: 1, line: 'wait 10 minutes', n: 1, call: (h, L, K, at, n0, sc) => {   // (A soldier at its home, the character's rations in its hand: a meal)
             const k = soldiers(h, L, at)[0];
@@ -3668,11 +3670,11 @@ module.exports = {
         if (!theirs.some(q => q.steps === 127)) f.push('the dwarf\'s dig not asked as it began (RS_DIG_QUERY, its actor): ' + JSON.stringify(theirs.map(q => q.steps)));
         if (!ts.length) f.push('the dwarf dug no spell by the referee\'s test');
         for (const q of ts) if (q.w1 !== rate(q.grade, PICK[q.b > 4 ? 1 : q.b])) f.push('the dwarf\'s spell\'s rate not the pick\'s by its grade: ' + JSON.stringify([q.b, q.grade, q.w1]));
-        const de = g2.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === by && [C.DE_DIG, C.DE_DIGS, C.DE_ROOF, C.DE_DUG].includes(e.a));
-        if (!de.length || de[0].a !== C.DE_DIG) f.push('the dwarf\'s dig not begun (DE_DIG): ' + JSON.stringify(de.map(e => [e.a, e.t])));
-        for (let i = 1; i < de.length; i++) if (de[i].t - de[i - 1].t < A.dig.t) f.push('the dwarf\'s spell sooner than the row\'s ten minutes: ' + JSON.stringify(de.map(e => [e.a, e.t])));
-        if (de.filter(e => e.a !== C.DE_DUG).some(e => e.b !== A.dig.loud)) f.push('the dwarf\'s spells\' noise not the row\'s: ' + JSON.stringify(de.map(e => [e.a, e.b])));
-        if (!de.some(e => e.a === C.DE_DUG)) f.push('the dwarf never through (DE_DUG)');
+        const de = g2.flatMap(t => t.dens).filter(e => e.who === by && e.den && e.kind === 'E_DIG' && e.out !== 'D_FOUND');   // (Begun, its spells, the roof, through)
+        if (!de.length || de[0].out !== 'D_BEGUN') f.push('the dwarf\'s dig not begun (E_DIG:den D_BEGUN): ' + JSON.stringify(de.map(e => [e.out, e.t])));
+        for (let i = 1; i < de.length; i++) if (de[i].t - de[i - 1].t < A.dig.t) f.push('the dwarf\'s spell sooner than the row\'s ten minutes: ' + JSON.stringify(de.map(e => [e.out, e.t])));
+        if (de.filter(e => e.out !== 'D_THROUGH').some(e => e.b !== A.dig.loud)) f.push('the dwarf\'s spells\' noise not the row\'s: ' + JSON.stringify(de.map(e => [e.out, e.b])));
+        if (!de.some(e => e.out === 'D_THROUGH')) f.push('the dwarf never through (E_DIG:den D_THROUGH)');
         // (The dwarf's pick as its dig ends, at the wait after its tunnel opens, not at the quit: by then the fight that
         // follows may have taken it out of the actors, the character knocked senseless (room7, 2026-11-23: climb1's minds
         // with dig1's scene))
@@ -3683,9 +3685,9 @@ module.exports = {
         if (!m.door || m.door === D2 || !m.secret) f.push('the hidden door\'s scene not set: ' + JSON.stringify([m.doorWhy, m.secret]));
         else {
           const by3 = m.door.k + 1, w3 = T.of('wait 1 minute'), g3 = T.filter(t => t.k >= w3.k);
-          const fd = g3.flatMap(t => t.dens).filter(e => e.kind === 'E_DEN' && e.who === by3 && e.a === C.DE_DIGFOUND);
+          const fd = g3.flatMap(t => t.dens).filter(e => e.den && e.kind === 'E_DIG' && e.who === by3 && e.out === 'D_FOUND');
           const t3 = digs(g3.flatMap(t => t.replies)).filter(q => q.actor === by3 && q.steps === 0);
-          if (fd.length !== 1 || fd[0].w1 !== m.secret.x || fd[0].w2 !== m.secret.y) f.push('the dwarf\'s dig never found the hidden door, once, at the door (DE_DIGFOUND): ' + JSON.stringify(fd.map(e => [e.w1, e.w2, e.t])) + ' ' + JSON.stringify(m.secret) + ' its tests ' + JSON.stringify(t3.map(q => [q.b, q.grade, q.w1])));
+          if (fd.length !== 1 || fd[0].w1 !== m.secret.x || fd[0].w2 !== m.secret.y) f.push('the dwarf\'s dig never found the hidden door, once, at the door (E_DIG:den D_FOUND): ' + JSON.stringify(fd.map(e => [e.w1, e.w2, e.t])) + ' ' + JSON.stringify(m.secret) + ' its tests ' + JSON.stringify(t3.map(q => [q.b, q.grade, q.w1])));
           else {
             if (fd[0].b !== A.digfound.loud) f.push('the find not as loud as the digfound row: ' + fd[0].b);
             const st = m.door.state(m.secret.x, m.secret.y);
@@ -3700,7 +3702,7 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0thingact', outfit: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's things handled, every actor's by the same rules and the same rows (ONE-PATH.md's 2.1 and 2.7: the one-path plan's stage 2, things and robbery, 2026-11-23; the act audit's C2, C6, G-9, G-10, G-11): at seed 1 (dq0denportal's wary bandits, dq0 -k dagger, cloak, chest; the chest set a square off, room beyond it) the character drops its kit's sack, puts the dagger in it (the act table's put row and its reach, a level, part 56's R_IN), takes it from the sack (the takeout row and the level), wears the cloak (the don row), and pushes the chest a square (the drag row: its time, its noise, the referee's P_FORCE by its weight); the same scene again, each game in its own folder, the things laid down, the character a step aside, a bandit put where it stood, made its own (its dagger and cloak, IW_DEN, held), the others sent away and the minds quiet: its intents posted as its mind would (I_ROB FE_PUT, FE_TAKE, FE_DON, FE_DRAG: wthings.c's, wfetch.c's, wdrag.c's, the character's own code), each its time on its ready the character's, its noise the same row's (E_DEN DE_DRAGS, as loud as the character's E_NOISE), its test the same purpose at the same steps (its own sheet), its effect the character's (in the sack, out of it, worn, the chest a square on as its test went)",
+      name: 'dq0thingact', outfit: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's things handled, every actor's by the same rules and the same rows (ONE-PATH.md's 2.1 and 2.7: the one-path plan's stage 2, things and robbery, 2026-11-23; the act audit's C2, C6, G-9, G-10, G-11): at seed 1 (dq0denportal's wary bandits, dq0 -k dagger, cloak, chest; the chest set a square off, room beyond it) the character drops its kit's sack, puts the dagger in it (the act table's put row and its reach, a level, part 56's R_IN), takes it from the sack (the takeout row and the level), wears the cloak (the don row), and pushes the chest a square (the drag row: its time, its noise, the referee's P_FORCE by its weight); the same scene again, each game in its own folder, the things laid down, the character a step aside, a bandit put where it stood, made its own (its dagger and cloak, IW_DEN, held), the others sent away and the minds quiet: its intents posted as its mind would (I_PUT, I_FETCH, I_DON, I_DRAG: wthings.c's, wfetch.c's, wdrag.c's, the character's own code), each its time on its ready the character's, its noise the same row's (E_DEN DE_DRAGS, as loud as the character's E_NOISE), its test the same purpose at the same steps (its own sheet), its effect the character's (in the sack, out of it, worn, the chest a square on as its test went)",
       init: 't_rc', cycles: 3200e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'mkdir /ram/h', 'echo hour 128 >> /ram/s.sc',
         "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", 'cp /ram/g/theme.txt /ram/h/theme.txt',
@@ -3760,13 +3762,13 @@ module.exports = {
           });
           h[L.denSeq] = h[L.denSeq] + 1 & 255;
         };
-        const post = (what, f) => (h, L, K) => { if (S.k === null || !S.items.dagger) return; S.ready.push([what, rd(h, L)]); dq0Intent(h, L, K.I_ROB, S.k, f(K)); };
+        const post = (what, f) => (h, L, K) => { if (S.k === null || !S.items.dagger) return; S.ready.push([what, rd(h, L)]); (o => dq0Intent(h, L, o.kind, S.k, o))(f(K)); };
         const mark = (h, L) => { if (S.k !== null) S.ready.push(['end', rd(h, L)]); };
         dq0Scene(m, [{ g: 1, line: 'wait', n: 1, call: spot }, { g: 2, line: 'wait', n: 1, call: spot }, { g: 2, line: 'wait', n: 2, call: scene },
-          { g: 2, line: 'wait', n: 2, call: post('put', K => ({ a: K.FE_PUT, t: S.items.dagger, w1: S.items.sack, w2: 0 })) },
-          { g: 2, line: 'wait', n: 3, call: post('takeout', K => ({ a: K.FE_TAKE, t: S.items.dagger, w1: S.at[0], w2: S.at[1] })) },
-          { g: 2, line: 'wait', n: 4, call: post('don', K => ({ a: K.FE_DON, t: S.items.cloak })) },
-          { g: 2, line: 'wait', n: 5, call: post('drag', K => ({ a: K.FE_DRAG, t: S.items.chest, w2: 0 })) },
+          { g: 2, line: 'wait', n: 2, call: post('put', K => ({ kind: K.I_PUT, t: S.items.dagger, w1: S.items.sack, w2: 0 })) },
+          { g: 2, line: 'wait', n: 3, call: post('takeout', K => ({ kind: K.I_FETCH, t: S.items.dagger, w1: S.at[0], w2: S.at[1] })) },
+          { g: 2, line: 'wait', n: 4, call: post('don', K => ({ kind: K.I_DON, t: S.items.cloak })) },
+          { g: 2, line: 'wait', n: 5, call: post('drag', K => ({ kind: K.I_DRAG, t: S.items.chest, w2: 0 })) },
           { g: 2, line: 'wait', n: 6, call: mark }]);
       },
       expect: ['% echo $status'],
@@ -3803,7 +3805,7 @@ module.exports = {
     },
     {
       // (The gift through the receiver's take rule, every giver's: one-path.md 4.2's step 4, one8's)
-      name: 'dq0giveact', outfit: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's gift and handing over, every giver's through the receiver's one take rule (one-path.md 4.2's step 4, one8's: wtake.c's takes; wthings.c's hand its copy before, the character's gift none): at seed 1 (dq0thingact's wary bandits, dq0 -k dagger,cloak,sack) a bandit put beside the character, friendly, its own things laid at its feet and its hands full (the character's cloak and sack, made its own, held): the character's gift of its dagger refused by the bandit's take rule (FT_HANDS: its hands full, no room on it), the dagger still the character's; its rations given, one eaten as it's taken (FT_ATE, T3), the rest refused as the dagger was, still the character's (laid at the bandit's feet before, its carry failed); a hand freed (the sack laid down), the dagger taken (FT_GOT), in its hand.  The same receiver in the same scene, a second bandit beside it handing it the dagger, its own (I_ROB FE_HAND, its mind's): refused, its hands full, the dagger still the giver's; a hand freed, taken into it; the give row's time on the giver's ready, none on a refusal (Ti1).  And worn places, a denizen's as the character's (one8's: part worn's worn_at, every actor's): nine rings of its own, each worn by its intent (FE_DON), four on its left hand (a right-handed body's off hand), four on its right, the ninth refused (no room left), each place its record's",
+      name: 'dq0giveact', outfit: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's gift and handing over, every giver's through the receiver's one take rule (one-path.md 4.2's step 4, one8's: wtake.c's takes; wthings.c's hand its copy before, the character's gift none): at seed 1 (dq0thingact's wary bandits, dq0 -k dagger,cloak,sack) a bandit put beside the character, friendly, its own things laid at its feet and its hands full (the character's cloak and sack, made its own, held): the character's gift of its dagger refused by the bandit's take rule (FT_HANDS: its hands full, no room on it), the dagger still the character's; its rations given, one eaten as it's taken (FT_ATE, T3), the rest refused as the dagger was, still the character's (laid at the bandit's feet before, its carry failed); a hand freed (the sack laid down), the dagger taken (FT_GOT), in its hand.  The same receiver in the same scene, a second bandit beside it handing it the dagger, its own (I_HAND, its mind's): refused, its hands full, the dagger still the giver's; a hand freed, taken into it; the give row's time on the giver's ready, none on a refusal (Ti1).  And worn places, a denizen's as the character's (one8's: part worn's worn_at, every actor's): nine rings of its own, each worn by its intent (I_DON), four on its left hand (a right-handed body's off hand), four on its right, the ninth refused (no room left), each place its record's",
       init: 't_rc', cycles: 3200e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'mkdir /ram/h', 'echo hour 128 >> /ram/s.sc',
         "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", 'cp /ram/g/theme.txt /ram/h/theme.txt',
@@ -3852,7 +3854,7 @@ module.exports = {
           h[L.denSeq] = h[L.denSeq] + 1 & 255;
         };
         const free = (h, L, K) => store(L, (i, b, o) => { if (i === S.items.sack) lay(b, o, L, K, h[L.pcSn], u16(h, L.pcX), u16(h, L.pcY)); });   // (A hand freed: the sack laid down)
-        const hand = what => (h, L, K) => { if (S.G === null) return; S.ready.push([what, rd(h, L, S.G)]); dq0Intent(h, L, K.I_ROB, S.G, { a: K.FE_HAND, t: S.items.dagger, w1: S.R + 1 }); };
+        const hand = what => (h, L, K) => { if (S.G === null) return; S.ready.push([what, rd(h, L, S.G)]); dq0Intent(h, L, K.I_HAND, S.G, { t: S.items.dagger, w1: S.R + 1 }); };
         const PERS = [{ kind: 'TEST', a: 'P_PERSUADE', grade: 'pass' }];
         dq0Scene(m, [{ g: 1, line: 'wait', n: 1, call: scene(0) }, { g: 1, line: 'give the dagger to the bandit', n: 1, rig: PERS }, { g: 1, line: 'give the rations to the bandit', n: 1, rig: PERS },
           { g: 1, line: 'wait', n: 2, call: free }, { g: 1, line: 'give the dagger to the bandit', n: 2, rig: PERS },
@@ -3860,17 +3862,17 @@ module.exports = {
           { g: 2, line: 'wait', n: 3, call: (h, L, K) => { S.ready.push(['mid', rd(h, L, S.G)]); free(h, L, K); } }, { g: 2, line: 'wait', n: 4, call: hand('free') },
           { g: 2, line: 'wait', n: 5, call: (h, L) => S.ready.push(['end', rd(h, L, S.G)]) },
           { g: 2, line: 'wait', n: 6, call: (h, L, K) => {   // (Worn places, a denizen's as the character's: nine rings of the giver's own, carried,
-            S.rings = [];                                  //   each worn by its intent, FE_DON: four a hand, its off hand's first, then the other's, the ninth refused)
+            S.rings = [];                                  //   each worn by its intent, I_DON: four a hand, its off hand's first, then the other's, the ninth refused)
             store(L, (i, b, o) => { if (b[o + L.iKind] === K.KI_RING && b[o + L.iWhere] === K.IW_DEN && (b[o + L.iOwner] | b[o + L.iHide] << 8) === S.did.G) lay(b, o, L, K, h[L.pcSn], u16(h, L.pcX), u16(h, L.pcY)); });   // (Its own rings laid down: the kit's alone worn)
             store(L, (i, b, o) => { if (b[o + L.iKind] === K.KI_RING && S.rings.length < 9 && ofPc(L, K, b, o)) { S.rings.push(i); b[o + L.iWhere] = K.IW_DEN; b[o + L.iOwner] = S.did.G & 255; b[o + L.iHide] = S.did.G >> 8; b[o + L.iFlags] &= ~6; b[o + L.iSize] = 0; } });
-            dq0Intent(h, L, K.I_ROB, S.G, { a: K.FE_DON, t: S.rings[0] });
-          } }].concat([1, 2, 3, 4, 5, 6, 7, 8].map(j => ({ g: 2, line: 'wait', n: 6 + j, call: (h, L, K) => { if (S.rings && S.rings[j]) dq0Intent(h, L, K.I_ROB, S.G, { a: K.FE_DON, t: S.rings[j] }); } })),
+            dq0Intent(h, L, K.I_DON, S.G, { t: S.rings[0] });
+          } }].concat([1, 2, 3, 4, 5, 6, 7, 8].map(j => ({ g: 2, line: 'wait', n: 6 + j, call: (h, L, K) => { if (S.rings && S.rings[j]) dq0Intent(h, L, K.I_DON, S.G, { t: S.rings[j] }); } })),
           [{ g: 2, line: 'wait', n: 15, call: (h, L, K) => {   // (A handing to the character, its hands full and no room (one9's): its pack laid down,
-            let th = 0;                                    //   its torch in one hand and the sack in the other; the receiver's dagger handed it, FE_GIVE)
+            let th = 0;                                    //   its torch in one hand and the sack in the other; the receiver's dagger handed it, I_GIVE)
             store(L, (i, b, o) => { if (b[o + L.iKind] === K.KI_BACKPACK && ofPc(L, K, b, o)) lay(b, o, L, K, h[L.pcSn], u16(h, L.pcX), u16(h, L.pcY)); });
             store(L, (i, b, o) => { if (b[o + L.iWhere] === K.IW_ACTOR && !u16(b, o + L.iX) && (b[o + L.iFlags] & 2)) th = b[o + L.iSn] & 3 || 2; });
             store(L, (i, b, o) => { if (i === S.items.sack) { b[o + L.iWhere] = K.IW_ACTOR; w16(b, o + L.iX, 0); b[o + L.iSn] = th === 1 ? 2 : 1; b[o + L.iFlags] = (b[o + L.iFlags] & ~4) | 2; b[o + L.iOwner] = b[o + L.iHide] = 0; } });
-            dq0Intent(h, L, K.I_ROB, S.R, { a: K.FE_GIVE, t: S.items.dagger });
+            dq0Intent(h, L, K.I_GIVE, S.R, { t: S.items.dagger });
           } }]));
       },
       expect: ['% echo $status'],
@@ -3897,7 +3899,7 @@ module.exports = {
         //   body's), four on its right, the ninth refused (no room left), each place its record's (WP_AT | PB_HAND, WP_RIGHT))
         const fin = of(1, 'quit', 1), rg = (S.rings || []).map(n => fin && fin.at && fin.at.items.find(x => x.n === n)).filter(Boolean);
         const at = rg.map(x => x.flags & 4 && x.did === S.did.G ? (x.size & 0x9F) : -1), left = at.filter(v => v === 0x17).length, right = at.filter(v => v === 0x97).length;
-        // (A handing to the character, its hands full and no room: refused alike, the dagger still the giver's (FE_GIVE's set at
+        // (A handing to the character, its hands full and no room: refused alike, the dagger still the giver's (I_GIVE's set at
         //   the character's feet before, one9's: every handing by the receiver's take rule)
         const g15 = of(1, 'wait', 15);
         if (!ft(g15).includes('FT_FULL') || holder(g15, S.items.dagger) !== 'R:held') f.push('the bandit\'s handing to the character\'s full hands not refused, the giver\'s still: ' + JSON.stringify([ft(g15), holder(g15, S.items.dagger)]));
@@ -4191,7 +4193,7 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0pcrob', outfit: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's character robbing and filching a living denizen (ONE-PATH.md's 2.7: the one-path plan's stage 2, things and robbery, 2026-11-23; the denizens' own robbery the other way about): at seed 1 (dq0denportal's wary bandits) a bandit put beside the character, senseless: 'rob the bandit' (its intent, I_ROB FE_ROB: wfight.c's s_den_rob, every robber's, one17b's) goes through its things, what it holds and its coins taken into the character's hands, pack or purse by the character's carry, each told ('You take the bandit's ...'), the bandit's record no longer holding them; and a bandit put beside it asleep: 'filch from the bandit' (SW_FILCH) tests the character's Legerdemain against its hearing (the referee's P_FILCH, actor 0, the user's, 2026-11-23; P_NOTICE_SOUND, its own sheet), its coins taken if the better is the character's, else caught ('wakes as your hand finds its purse'), as the tests went; a bandit awake refuses it",
+      name: 'dq0pcrob', outfit: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's character robbing and filching a living denizen (ONE-PATH.md's 2.7: the one-path plan's stage 2, things and robbery, 2026-11-23; the denizens' own robbery the other way about): at seed 1 (dq0denportal's wary bandits) a bandit put beside the character, senseless: 'rob the bandit' (its intent, I_ROB: wfight.c's s_den_rob, every robber's, one17b's) goes through its things, what it holds and its coins taken into the character's hands, pack or purse by the character's carry, each told ('You take the bandit's ...'), the bandit's record no longer holding them; and a bandit put beside it asleep: 'filch from the bandit' (SW_FILCH) tests the character's Legerdemain against its hearing (the referee's P_FILCH, actor 0, the user's, 2026-11-23; P_NOTICE_SOUND, its own sheet), its coins taken if the better is the character's, else caught ('wakes as your hand finds its purse'), as the tests went; a bandit awake refuses it",
       init: 't_rc', cycles: 2600e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'mkdir /ram/h', 'echo hour 128 >> /ram/s.sc',
         "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", 'cp /ram/g/theme.txt /ram/h/theme.txt',
@@ -4343,7 +4345,7 @@ module.exports = {
     },
     {
       // (The minds use the new errands: the user's, 2026-11-23, things1's question 1)
-      name: 'dq0denerrands', outfit: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's denizens using their things by the character's rules (the user's, 2026-11-23: DECISIONS.md's stage 2's questions, first round: a denizen wears armour it finds that's better, stows its loot, gives a fellow food, a weapon or a light it needs, and drags furniture to brace a door), at seed 1 (dq0thingact's wary bandits).  The world's choice (I_ROB's thing 0, wthings.c's choose), its intents posted as its mind would: a bandit made the owner of a mail hauberk (hung at its belt, not worn), the character's crowns and dagger in its hands and two of its torches: FE_DON 0 wears the hauberk (worth more than any armour it wears: the don row's time), FE_STOW 0 puts the crowns in its pouch (its loot held), FE_HAND 0 to a fellow beside it with PN_ARMS hands it a spare weapon (one not in hand, got out first: two of its own at least) and with PN_LIGHT a torch (one of two, not lit).  Its mind's own: a bandit with a spare dagger of its own, a mail hauberk lying at its feet and a fellow beside it with no weapon: its look posts FE_DON 0, FE_STOW 0 and FE_PASS PN_ARMS (handed over), and takes the hauberk up (I_TAKE's TW_ARMOUR: better than it wears), wearing it at its next look.  A brace: a bandit on the square inside a shut door, a cask beside it: FE_DRAG 0 drags the cask onto its square, as its test went (a creature's test by its own dice: in this quiet scene its strength failed it at each of -R 0 to 3) (the drag row's test, P_FORCE by its weight, told as heard, E_DEN DE_DRAGS): the door braced",
+      name: 'dq0denerrands', outfit: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's denizens using their things by the character's rules (the user's, 2026-11-23: DECISIONS.md's stage 2's questions, first round: a denizen wears armour it finds that's better, stows its loot, gives a fellow food, a weapon or a light it needs, and drags furniture to brace a door), at seed 1 (dq0thingact's wary bandits).  The world's choice (I_ROB's thing 0, wthings.c's choose), its intents posted as its mind would: a bandit made the owner of a mail hauberk (hung at its belt, not worn), the character's crowns and dagger in its hands and two of its torches: I_DON 0 wears the hauberk (worth more than any armour it wears: the don row's time), I_STOW 0 puts the crowns in its pouch (its loot held), I_HAND 0 to a fellow beside it with PN_ARMS hands it a spare weapon (one not in hand, got out first: two of its own at least) and with PN_LIGHT a torch (one of two, not lit).  Its mind's own: a bandit with a spare dagger of its own, a mail hauberk lying at its feet and a fellow beside it with no weapon: its look posts I_DON 0, I_STOW 0 and I_PASS PN_ARMS (handed over), and takes the hauberk up (I_TAKE's TW_ARMOUR: better than it wears), wearing it at its next look.  A brace: a bandit on the square inside a shut door, a cask beside it: I_DRAG 0 drags the cask onto its square, as its test went (a creature's test by its own dice: in this quiet scene its strength failed it at each of -R 0 to 3) (the drag row's test, P_FORCE by its weight, told as heard, E_DEN DE_DRAGS): the door braced",
       init: 't_rc', cycles: 6000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'mkdir /ram/h', 'mkdir /ram/i', 'echo hour 128 >> /ram/s.sc',
         "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", 'cp /ram/g/theme.txt /ram/h/theme.txt', 'cp /ram/g/theme.txt /ram/i/theme.txt',
@@ -4419,7 +4421,7 @@ module.exports = {
           // (Its own hauberk-worth armour none: worn armour of its outfit taken off, the hauberk the better)
           hands(L, K, did, (i, b, o) => { if (i !== S.items.hauberk && b[o + L.iKind] === K.KI_MAIL_HAUBERK) b[o + L.iFlags] &= ~4; });
         };
-        const post = (what, f) => (h, L, K) => { if (S.a[1] === undefined || !S.items.hauberk) return; S.ready.push([what, rd(h, L, S.a[1])]); dq0Intent(h, L, K.I_ROB, S.a[1], f(K)); };
+        const post = (what, f) => (h, L, K) => { if (S.a[1] === undefined || !S.items.hauberk) return; S.ready.push([what, rd(h, L, S.a[1])]); (o => dq0Intent(h, L, o.kind, S.a[1], o))(f(K)); };
         const mark = (h, L) => { if (S.a[1] !== undefined) S.ready.push(['end', rd(h, L, S.a[1])]); };
         // (Game 2: A's mind about: a dagger of its own spare, the hauberk lying at its feet, B unarmed; its look now, and again later)
         const kit2 = (h, L, K, at, named, sc) => {
@@ -4462,13 +4464,13 @@ module.exports = {
           S.a[3] = k;
           store(L, (i, b, o) => { if (b[o + L.iKind] === K.KI_CASK && b[o + L.iWhere] === K.IW_SQUARE) { w16(b, o + L.iX, S.brace.c[0]); w16(b, o + L.iY, S.brace.c[1]); S.items.chest = i; return false; } });
           h[L.denSeq] = h[L.denSeq] + 1 & 255;
-          dq0Intent(h, L, K.I_ROB, k, { a: K.FE_DRAG, t: 0, w2: 1 });
+          dq0Intent(h, L, K.I_DRAG, k, { t: 0, w2: 1 });
         };
         dq0Scene(m, [{ g: 1, line: 'wait', n: 1, call: here(1) }, { g: 1, line: 'wait', n: 2, call: two(1, 'AT_INDIFFERENT', true) }, { g: 1, line: 'wait', n: 2, call: kit1 },
-          { g: 1, line: 'wait', n: 2, call: post('don', K => ({ a: K.FE_DON, t: 0 })) },
-          { g: 1, line: 'wait', n: 3, call: post('stow', K => ({ a: K.FE_STOW, t: 0 })) },
-          { g: 1, line: 'wait', n: 4, call: post('arms', K => ({ a: K.FE_HAND, t: 0, w1: S.b[1] + 1, w2: K.PN_ARMS })) },
-          { g: 1, line: 'wait', n: 5, call: post('light', K => ({ a: K.FE_HAND, t: 0, w1: S.b[1] + 1, w2: K.PN_LIGHT })) },
+          { g: 1, line: 'wait', n: 2, call: post('don', K => ({ kind: K.I_DON, t: 0 })) },
+          { g: 1, line: 'wait', n: 3, call: post('stow', K => ({ kind: K.I_STOW, t: 0 })) },
+          { g: 1, line: 'wait', n: 4, call: post('arms', K => ({ kind: K.I_HAND, t: 0, w1: S.b[1] + 1, w2: K.PN_ARMS })) },
+          { g: 1, line: 'wait', n: 5, call: post('light', K => ({ kind: K.I_HAND, t: 0, w1: S.b[1] + 1, w2: K.PN_LIGHT })) },
           { g: 1, line: 'wait', n: 6, call: mark },
           { g: 2, line: 'wait', n: 1, call: here(2) }, { g: 2, line: 'wait 1 minute', n: 1, call: two(2, 'AT_FRIENDLY', false) }, { g: 2, line: 'wait 1 minute', n: 1, call: kit2 },
           { g: 2, line: 'wait 1 minute', n: 5, call: again },
@@ -4485,25 +4487,25 @@ module.exports = {
           const r = Object.fromEntries(S.ready.map(([w, v], i) => [w, i + 1 < S.ready.length ? S.ready[i + 1][1] - v : 0])), [ad, bd] = S.did[1];
           notes.push('game 1 times ' + JSON.stringify(r));
           const hb = it(1, S.items.hauberk), cr = it(1, S.items.crowns);
-          if (!hb || hb.where !== 'IW_DEN' || hb.did !== ad || !(hb.flags & DQ0_I.WORN)) f.push('FE_DON 0: the hauberk not worn: ' + JSON.stringify(hb));
-          if (r.don < A.don.t) f.push('FE_DON 0: not the don row\'s time (' + A.don.t + '): ' + r.don);
+          if (!hb || hb.where !== 'IW_DEN' || hb.did !== ad || !(hb.flags & DQ0_I.WORN)) f.push('I_DON 0: the hauberk not worn: ' + JSON.stringify(hb));
+          if (r.don < A.don.t) f.push('I_DON 0: not the don row\'s time (' + A.don.t + '): ' + r.don);
           const pouch = cr && cr.where === 'IW_ITEM' && last(1).at.items.find(i => i.n === cr.x);
-          if (!pouch || pouch.name !== 'pouch' || root(1, cr).did !== ad) f.push('FE_STOW 0: the crowns not put in its pouch: ' + JSON.stringify([cr, pouch]));
-          if (r.stow < A.put.t) f.push('FE_STOW 0: not the put row\'s time (' + A.put.t + '): ' + r.stow);
+          if (!pouch || pouch.name !== 'pouch' || root(1, cr).did !== ad) f.push('I_STOW 0: the crowns not put in its pouch: ' + JSON.stringify([cr, pouch]));
+          if (r.stow < A.put.t) f.push('I_STOW 0: not the put row\'s time (' + A.put.t + '): ' + r.stow);
           const bh = last(1).at.items.filter(i => i.where === 'IW_DEN' && i.did === bd && (i.flags & DQ0_I.HELD));
-          if (!bh.some(i => ['knife', 'dagger', 'shortsword', 'spear', 'club', 'hatchet', 'falchion', 'sword', 'shortbow'].includes(i.name))) f.push('FE_HAND 0 PN_ARMS: no weapon handed the fellow: ' + JSON.stringify(bh.map(i => i.name)));
-          if (!bh.some(i => i.name === 'torch')) f.push('FE_HAND 0 PN_LIGHT: no torch handed the fellow: ' + JSON.stringify(bh.map(i => i.name)));
+          if (!bh.some(i => ['knife', 'dagger', 'shortsword', 'spear', 'club', 'hatchet', 'falchion', 'sword', 'shortbow'].includes(i.name))) f.push('I_HAND 0 PN_ARMS: no weapon handed the fellow: ' + JSON.stringify(bh.map(i => i.name)));
+          if (!bh.some(i => i.name === 'torch')) f.push('I_HAND 0 PN_LIGHT: no torch handed the fellow: ' + JSON.stringify(bh.map(i => i.name)));
           const at = [S.items.torch0, S.items.torch1].map(n => it(1, n)).filter(Boolean);
           if (at.filter(i => i.did === ad).length !== 1) f.push('PN_LIGHT: one of its two torches not kept: ' + JSON.stringify(at.map(i => [i.where, i.did])));
-          if (r.arms < A.give.t + A.takeout.t) f.push('FE_HAND 0: not got out and given (' + (A.give.t + A.takeout.t) + '): ' + r.arms);
+          if (r.arms < A.give.t + A.takeout.t) f.push('I_HAND 0: not got out and given (' + (A.give.t + A.takeout.t) + '): ' + r.arms);
         }
         // (Game 2: its mind's own)
         if (S.a[2] === undefined || !S.items.dagger2 || !S.items.hauberk2) f.push('game 2: the scene not set: ' + JSON.stringify([S.a[2], S.items]));
         else {
-          const g2 = T.filter(t => t.game === 1), mi = g2.flatMap(t => t.intents).filter(e => e.ring === 'den' && e.kind === 'I_ROB' && e.who === S.a[2] + 1);
-          const er = e => mi.filter(i => i.raw.a === e);
-          if (!er(K.FE_DON).some(i => !i.raw.t) || !er(K.FE_STOW).some(i => !i.raw.t)) f.push('game 2: its look not its FE_DON 0 and FE_STOW 0: ' + JSON.stringify(mi.map(i => [i.raw.a, i.raw.t])));
-          if (!er(K.FE_PASS).some(i => i.raw.t === K.PN_ARMS && i.raw.b === S.b[2] + 1)) f.push('game 2: its fellow\'s want of a weapon not seen: ' + JSON.stringify(mi.map(i => [i.raw.a, i.raw.b, i.raw.t])));
+          const g2 = T.filter(t => t.game === 1), mi = g2.flatMap(t => t.intents).filter(e => e.ring === 'den' && e.who === S.a[2] + 1);
+          const er = e => mi.filter(i => K[i.kind] === e);
+          if (!er(K.I_DON).some(i => !i.raw.t) || !er(K.I_STOW).some(i => !i.raw.t)) f.push('game 2: its look not its I_DON 0 and I_STOW 0: ' + JSON.stringify(mi.map(i => [i.kind, i.raw.t])));
+          if (!er(K.I_PASS).some(i => i.raw.t === K.PN_ARMS && i.raw.b === S.b[2] + 1)) f.push('game 2: its fellow\'s want of a weapon not seen: ' + JSON.stringify(mi.map(i => [i.kind, i.raw.b, i.raw.t])));
           const [ad, bd] = S.did[2], hb = it(2, S.items.hauberk2), bh = last(2).at.items.filter(i => i.where === 'IW_DEN' && i.did === bd && (i.flags & DQ0_I.HELD));
           if (!bh.length) f.push('game 2: no weapon handed its fellow');
           if (!hb || root(2, hb).did !== ad) f.push('game 2: the hauberk lying not taken up (better than it wears): ' + JSON.stringify(hb));
@@ -4695,7 +4697,7 @@ module.exports = {
           while (i < g0.length && i < gk.length && g0[i] === gk[i]) i++;
           if (i < g0.length || i < gk.length) f.push('game ' + (k + 1) + ' (' + JSON.stringify(LOCK_ERRAND_SLOW[k]) + ' slowed) not the first game\'s, from sentence ' + i + ': ' + JSON.stringify(g0.slice(i, i + 3)) + ' against ' + JSON.stringify(gk.slice(i, i + 3)));
         }
-        const evs = k => G[k].events.map(e => [e.kind, e.t, e.a, e.b, e.w1, e.w2].join(':')), dens = k => G[k].dens.map(e => [e.kind, e.de || e.beat, e.who, e.sx, e.sy, e.t].join(':'));
+        const evs = k => G[k].events.map(e => [e.kind, e.t, e.a, e.b, e.w1, e.w2].join(':')), dens = k => G[k].dens.map(e => [e.kind, dq0DenWord(e) || e.beat, e.who, e.sx, e.sy, e.t].join(':'));
         const refs = k => G[k].replies.filter(r => /^d?slot/.test(r.req)).map(r => [r.rs, r.actor, r.a, r.b, r.w1, r.result, r.grade].join(':'));
         for (const k of ks) for (const [what, w] of [['the world\'s events', evs], ['the denizens\' doings', dens], ['the referee\'s answers', refs]]) {
           const x = w(0), y = w(k);

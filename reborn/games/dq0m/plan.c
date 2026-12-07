@@ -80,9 +80,15 @@ static int __fastcall__ ground (unsigned char sn, unsigned x, unsigned y)
     struct stratum* s = &STRATUM (sn);
     unsigned ox = x - s->x0, oy = y - s->y0;
     unsigned char rx = ox >> 8, ry = oy >> 8, fx = ox & 0xFF, fy = oy & 0xFF;
-    long a = corner (sn, rx, ry), b = corner (sn, rx + 1, ry), c = corner (sn, rx, ry + 1), d = corner (sn, rx + 1, ry + 1);
-    long top = a * (256 - fx) + b * fx, bottom = c * (256 - fx) + d * fx;
+    long a = corner (sn, rx, ry), b = corner (sn, rx + 1, ry), c, d, top, bottom;
 
+    ahead_cut ();                               /* (Its slices, made ahead: RT1's stage 3) */
+    c = corner (sn, rx, ry + 1);
+    d = corner (sn, rx + 1, ry + 1);
+    ahead_cut ();
+    top = a * (256 - fx) + b * fx;
+    bottom = c * (256 - fx) + d * fx;
+    ahead_cut ();
     return (int) ((top * (256 - fy) + bottom * fy) >> 16);
 }
 
@@ -504,6 +510,8 @@ void __fastcall__ o_detail (unsigned char sn, unsigned char rx, unsigned char ry
     for (todo = kw * kh - 1, steps = 0; todo && steps < 20000; ++steps) {
         if (!((unsigned char) steps & 31)) {
             ahead_check ();             /* (Each 32 steps: some 120,000 cycles, the dice the library's) */
+        } else if (!((unsigned char) steps & 3)) {
+            ahead_cut ();               /* (A line's keys each 4: RT1's stage 3, 2026-12-06) */
         }
         d = random (4);
         nx = ix + dir_x[d];
@@ -528,6 +536,7 @@ void __fastcall__ o_detail (unsigned char sn, unsigned char rx, unsigned char ry
         iy = ny;
     }
     for (iy = 0; iy < kh; ++iy) {                /* (A few more, for loops) */
+        ahead_cut ();
         for (ix = 0; ix < kw; ++ix) {
             if (iy && D.n[ix][iy] == NO_WAY && !random (4)) {
                 D.n[ix][iy] = 2 + random (CW - 4);
@@ -575,6 +584,7 @@ static unsigned char __fastcall__ edge_way (unsigned char sn, unsigned cx, unsig
 }
 
 #define ROCK_BED                                /* (Its statics the main RAM's: an overlay's bank is never written) */
+#define ROCK_SLICE()    ahead_cut ()            /* (Its work in slices, made ahead: RT1's stage 3, 2026-12-06) */
 #include "../dq0/rock.h"
 
 /* Chunk (cx, cy)'s edges: the ways across them, the ground at its corners, its squares in the bounds, the links in
@@ -586,8 +596,11 @@ void __fastcall__ o_chunk_edges (unsigned char sn, unsigned cx, unsigned cy, str
     unsigned char i;
 
     e->way[DIR_N] = edge_way (sn, cx, cy, 0);
+    ahead_cut ();                               /* (Each edge a slice, made ahead: RT1's stage 3, 2026-12-06) */
     e->way[DIR_W] = edge_way (sn, cx, cy, 1);
+    ahead_cut ();
     e->way[DIR_S] = edge_way (sn, cx, cy + 1, 0);
+    ahead_cut ();
     e->way[DIR_E] = edge_way (sn, cx + 1, cy, 1);
     ahead_check ();                             /* (A chunk made ahead: its ways, then each corner, some 45,000 each) */
     e->ground[0] = ground (sn, x, y);

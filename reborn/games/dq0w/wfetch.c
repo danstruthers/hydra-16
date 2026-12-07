@@ -1,9 +1,9 @@
 /*
 ** wfetch.c - (dq0w) an ally's errands and the character's gifts (slice 4.8, 2026-10-30: DENIZENS.md's fetching and
 ** influence; HOUSE.md's fetching and gifts), the world's part of them (the thing the UI names found, IO_FETCH, is
-** things.c's part things's): what a denizen's mind says its body does with things (I_ROB's a: FE_TAKE, the thing fetched taken up where it lies,
-** if it's still there, within its reach, light enough and its hands free; FE_GIVE, handed to the character, into its
-** hand or pack, else refused, the giver's still (one9's: set down at its feet before); FE_GIFT, the character's thing given it, taken, a count of a lot split
+** things.c's part things's): what a denizen's mind says its body does with things (its intents, each its own kind since one20's: I_FETCH, the thing fetched taken up where it lies,
+** if it's still there, within its reach, light enough and its hands free; I_GIVE, handed to the character, into its
+** hand or pack, else refused, the giver's still (one9's: set down at its feet before); I_RECEIVE, the character's thing given it, taken, a count of a lot split
 ** off), each told the UI (E_TASK TE_FETCHED).  What an actor carries for the character is its own while it does (the
 ** item store's IW_DEN, filed at its lair's home as its things are).
 **
@@ -78,8 +78,8 @@ void __fastcall__ den_hold (unsigned n, const struct actor* a, unsigned char f);
 static void fit (void);
 void __fastcall__ den_gift (const struct msg* q);   /* (Part den_gift's, below) */
 
-/* Body bd's errand (its intent, I_ROB with a: FE_TAKE, FE_GIVE, FE_GIFT; t the thing, w1 w2 where it lay; a gift's,
-** a trade's, w1 a count of a lot split off, FE_GIFT's w2 1 kept, not held: the market's coins and goods, 2026-11-02) */
+/* Body bd's errand (its intent: I_FETCH, I_GIVE, I_RECEIVE; t the thing, w1 w2 where it lay; a gift's,
+** a trade's, w1 a count of a lot split off, I_RECEIVE's w2 1 kept, not held: the market's coins and goods, 2026-11-02) */
 void __fastcall__ s_den_fetch (const struct msg* q)
 {
     struct item* p;
@@ -90,14 +90,14 @@ void __fastcall__ s_den_fetch (const struct msg* q)
         fit ();                                 /* (The character's outfit's, s_outfit's: below) */
         return;
     }
-    n = I_ROB_THING (*q);
-    how = I_ROB_ERRAND (*q);
+    n = I_ITEM_THING (*q);
+    how = q->kind;
     p = item_at (n);
     kind = p->kind;
-    if (how == FE_TAKE) {                       /* (Taken up where it lies: still there, within its reach, by the take
+    if (how == I_FETCH) {                       /* (Taken up where it lies: still there, within its reach, by the take
                                                 **   rule) */
         c = take_rule (n);
-        if (c == IR_NOT_HERE && (!kind || tk_x != I_ROB_X (*q) || tk_y != I_ROB_Y (*q) || item_at (n)->kind != kind)) {
+        if (c == IR_NOT_HERE && (!kind || tk_x != I_FETCH_X (*q) || tk_y != I_FETCH_Y (*q) || item_at (n)->kind != kind)) {
             c = 0xFF;                           /* (Gone from where it lay) */
         }
         if (c == IR_OK) {
@@ -110,22 +110,22 @@ void __fastcall__ s_den_fetch (const struct msg* q)
             FT_HEAVY, kind);
         return;
     }
-    if (how == FE_GIVE && (I_ROB_TO (*q) || !q->who)) {
+    if (how == I_GIVE && (I_GIVE_TO (*q) || !q->who)) {
         den_gift (q);                           /* (A gift to an actor, or the character's: part den_gift's, below) */
         return;
     }
-    if (how == FE_GIVE) {                       /* (Handed over, beside the character: part handle's, the receiver's
+    if (how == I_GIVE) {                       /* (Handed over, beside the character: part handle's, the receiver's
                                                 **   take rule, every handing's (its hand or its pack; kept, the market's,
                                                 **   its pack first), the give row; its own, or in a thing it carries: a
                                                 **   trade's, its coins in its pouch, a count of them split off) */
         c = n;
         if (!kind || t_holder (n) != bd.did ||  /* (Its own, however deep: tprim.c's) */
-            (I_ROB_COUNT (*q) && I_ROB_COUNT (*q) < item_at (n)->qty && !(n = elot (n, I_ROB_COUNT (*q))))) {
+            (I_GIVE_COUNT (*q) && I_GIVE_COUNT (*q) < item_at (n)->qty && !(n = elot (n, I_GIVE_COUNT (*q))))) {
             hub_map (0);
             return;
         }
         hwho = bk + 1;
-        hc = I_ROB_KEPT (*q) == 1 ? HC_KEPT : 0;
+        hc = I_GIVE_KEPT (*q) == 1 ? HC_KEPT : 0;
         if ((unsigned) (bd.x - bpx + 1) > 2 || (unsigned) (bd.y - bpy + 1) > 2 || bd.sn != bps ||
             (how = handle (HV_HAND, n)) != IR_OK) {   /* (Not beside it, or no hand and no room: refused alike, every
                                                 **   handing's, the giver's still, its lot whole again: set down at the
@@ -138,7 +138,7 @@ void __fastcall__ s_den_fetch (const struct msg* q)
             told (how == IR_FULL ? FT_FULL : FT_FAR, kind);
             return;
         }
-        if (I_ROB_KEPT (*q) == 1 && kind == KI_PENNIES) {   /* (Coins kept: joined to a pile of the character's alike, the
+        if (I_GIVE_KEPT (*q) == 1 && kind == KI_PENNIES) {   /* (Coins kept: joined to a pile of the character's alike, the
                                                 **   market's, 2026-11-02) */
             for (c = 0; (c = items (c, IN_ACTOR | IN_ITEM, 0)) != 0; ) {
                 if (c != n && item_at (c)->kind == kind && !(item_at (c)->flags & I_NAMED) && on_pc (c) &&
@@ -157,10 +157,10 @@ void __fastcall__ s_den_fetch (const struct msg* q)
         told (FT_GAVE, kind);
         return;
     }
-    if (how == FE_GIFT) {                       /* (The payer's coins, or the goods sold, taken and kept (the market's,
+    if (how == I_RECEIVE) {                       /* (The payer's coins, or the goods sold, taken and kept (the market's,
                                                 **   2026-11-02: its own on it), a count of a lot split off; a gift the
                                                 **   giver's own deed since one17c's, gift's above) */
-        if (!kind || (I_ROB_COUNT (*q) && I_ROB_COUNT (*q) < p->qty && !(n = elot (n, I_ROB_COUNT (*q))))) {
+        if (!kind || (I_RECEIVE_COUNT (*q) && I_RECEIVE_COUNT (*q) < p->qty && !(n = elot (n, I_RECEIVE_COUNT (*q))))) {
             hub_map (0);
             return;
         }
@@ -259,7 +259,7 @@ static void fit (void)
 #pragma bss-name (pop)
 
 /* ==== Part den_gift (one17c's: part errands's room): a thing handed over, every giver's, and the market's goods and coins
-** taken (I_ROB FE_GIVE, FE_GIFT: s_den_fetch's) */
+** taken (I_GIVE, I_RECEIVE: s_den_fetch's) */
 #pragma code-name (push, "SW_den_gift_CODE")
 #pragma rodata-name (push, "SW_den_gift_RODATA")
 #pragma bss-name (push, "SW_den_gift_RODATA")
@@ -291,7 +291,7 @@ static unsigned __fastcall__ lot (unsigned n, unsigned k)
     return c;
 }
 
-/* A gift (I_ROB FE_GIVE: its thing t, a count w1 of a lot (0 all), w2 1 kept, the market's) by giver me (q->who: 0 the
+/* A gift (I_GIVE: its thing t, a count w1 of a lot (0 all), w2 1 kept, the market's) by giver me (q->who: 0 the
 ** character, its intent the UI's, "give the dagger to the bandit"; else body bd) to receiver to (b: 0 the character, else
 ** an actor plus 1), every giver's (one17c's, the one-path rewrite's step 9: the minds' sway before, SW_GIVE and s_gift,
 ** the character's alone).  The giver's own, however deep (tprim.c's); the receiver beside it, else refused, no time.  A
@@ -345,8 +345,8 @@ void __fastcall__ s_den_gift (const struct msg* q)
     struct actq aq;
     struct req* r;
     const struct kind* kp;
-    unsigned n = I_ROB_THING (*q), c = n, w, v, ct = I_ROB_COUNT (*q);
-    unsigned char me = q->who, to = I_ROB_TO (*q), k = (to - 1) & 7, kind, food, el, how = 0xFF, t, mat, cs, bst;
+    unsigned n = I_GIVE_THING (*q), c = n, w, v, ct = I_GIVE_COUNT (*q);
+    unsigned char me = q->who, to = I_GIVE_TO (*q), k = (to - 1) & 7, kind, food, el, how = 0xFF, t, mat, cs, bst;
     signed char g, gr = 0;
 
     if (!me) {

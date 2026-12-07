@@ -154,7 +154,7 @@ static unsigned char __fastcall__ room_to (unsigned x, unsigned y, unsigned char
         return D_ONTO;                          /* (Body bd's own square: its drag's, bd its own copy) */
     }
     hub_map (0);
-    if (HUB->pc_x == tx && HUB->pc_y == ty && HUB->pc_stratum == D_SN) {
+    if (HUB->pc.x == tx && HUB->pc.y == ty && HUB->pc.sn == D_SN) {
         return iq.to & TO_DEN ? 0 : D_ONTO;
     }
     for (a = HUB->actor, i = 0; i < NACTORS; ++i, ++a) {
@@ -165,7 +165,7 @@ static unsigned char __fastcall__ room_to (unsigned x, unsigned y, unsigned char
     return 1;
 }
 
-/* A shut door beside body bd (the four ways) braced (its FE_DRAG of thing 0: its mind's, shut against the character, the
+/* A shut door beside body bd (the four ways) braced (its I_DRAG of thing 0: its mind's, shut against the character, the
 ** user's, 2026-11-23): a heavy thing on a square beside it (not the door's) dragged onto its own square, it a square back
 ** (room behind it), so the door's braced (s_braced's: a heavy thing on a square leading through it).  The thing (iq.item,
 ** iq.to's DG_PULL set), or 0 (no shut door beside it, braced already, nothing heavy there to drag) */
@@ -196,7 +196,7 @@ static unsigned brace (void)
 }
 
 /* A heavy thing shoved a square away (DG_PUSH) or dragged a square toward (DG_PULL) the character (iq.name, the UI's), or
-** body bd (iq.to's TO_DEN: its thing iq.item lying beside it, its errand FE_DRAG's: wthings.c's), every actor's by the
+** body bd (iq.to's TO_DEN: its thing iq.item lying beside it, its errand I_DRAG's: wthings.c's), every actor's by the
 ** act table's drag row (the one-path plan's stage 2, things and robbery, 2026-11-23): its strain's time, its noise (the
 ** character's E_NOISE, an actor's E_DEN DE_DRAGS, told seen or heard), its test (P_FORCE by the actor's own sheet, the
 ** row's steps the easier, a step the worse each 10 pounds).  A denizen's has no words of its own (its noise is its
@@ -233,10 +233,10 @@ unsigned char s_drag (void)
         tp = tpe = &ok;                         /* (No words: put's room nil) */
     } else {
         hub_map (0);
-        D_SN = HUB->pc_stratum;
-        x = HUB->pc_x;
-        y = HUB->pc_y;
-        h = HUB->pc_face;
+        D_SN = HUB->pc.sn;
+        x = HUB->pc.x;
+        y = HUB->pc.y;
+        h = HUB->pc.face;
         put_bank = UI_BANK;                     /* (The things' words begun) */
         hub_map (UI_BANK);
         tp = UIREC->things_text;

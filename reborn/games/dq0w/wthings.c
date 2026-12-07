@@ -1,26 +1,26 @@
 /*
 ** wthings.c - (dq0w) a denizen's things handled by the character's own rules and the act table's rows (the one-path
 ** plan's stage 2, things and robbery, 2026-11-23: ONE-PATH.md's 2.1 and 2.7, the act audit's C1, C6, C9, G-9, G-10,
-** G-11): its errands, I_ROB's a (FE_STOW ... FE_HAND, I_ROB:fetch's fields), through wempty.c's handout (part empty),
+** G-11): its errands, its intents (I_STOW ... I_HAND, each its own kind since one20's), through wempty.c's handout (part empty),
 ** each the character's handling's rule and its row's time on its ready, told as it's seen (E_BEAT:things, the limbs'
 ** news's way: its square in the character's sight):
-**   FE_STOW   its thing put away: coins into its purse (a pouch hanging from its belt they fit in: things.c's s_purse),
+**   I_STOW   its thing put away: coins into its purse (a pouch hanging from its belt they fit in: things.c's s_purse),
 **             a thing of a carrier's family into that carrier, else its pack (things.c's stow: the room, the weight,
 **             the form, closed: the catalogue's o_fits, the character's); the put row, and its reach (part reach's: a
 **             pack on the back off and on again, a container's level);
-**   FE_PUT    its thing put in or on another (w1; w2 1 on it), lying within its reach (the take rule's square, not
+**   I_PUT    its thing put in or on another (w1; w2 1 on it), lying within its reach (the take rule's square, not
 **             down in a pit) or its own: o_fits' rule, its compartment by the prep (things.c's cfor); refused closed,
 **             full, on a lid that's up, as the character's is; the put row and the reach;
-**   FE_DON    its thing worn: a wearable alone (the user's: "wear" only wearables), where it's worn by the character's
+**   I_DON    its thing worn: a wearable alone (the user's: "wear" only wearables), where it's worn by the character's
 **             rule (part worn's worn_at, every actor's: one of a kind worn the one way, a place with room for one worn in
 **             more than one, its place kept in its record's size, one8's); the don row;
-**   FE_DOFF   its worn thing taken off: into a hand if one's free, else at its feet (the character's rule: its pack
+**   I_DOFF   its worn thing taken off: into a hand if one's free, else at its feet (the character's rule: its pack
 **             before, one9's); the doff row;
-**   FE_DRAG   a heavy thing beside it shoved or dragged a square: wdrag.c's drag, the character's, its request's copy
+**   I_DRAG   a heavy thing beside it shoved or dragged a square: wdrag.c's drag, the character's, its request's copy
 **             (TO_DEN; w2 1 a drag);
-**   FE_HAND   its thing in hand handed to actor w1 less 1 beside it: the receiver's take rule (its hands, what it
+**   I_HAND   its thing in hand handed to actor w1 less 1 beside it: the receiver's take rule (its hands, what it
 **             lifts: wtake.c's takes, every handing's), the give row;
-**   FE_HOLD   its thing taken in hand from where it carries it (the character's hold): the hold row and its reach.
+**   I_HOLD   its thing taken in hand from where it carries it (the character's hold): the hold row and its reach.
 ** Each refused if its body lacks the means its act row wants (the act table's hands, every actor's: B5, B8; a beast's
 ** mouth a hand to carry, not to put, wear or drag), and a refusal costs nothing (Ti1: a second before, one8's).
 ** And body bd's carry (s_den_carry: the character's s_carry, every actor's): a thing it's taken, coins to its purse,
@@ -69,7 +69,7 @@ extern unsigned char den_eq_all;
 /* ---- A hand, every actor's (B5: a hand holds one thing; OPEN.md's H1, one12's): the one rule every getting into an
 ** actor's hand passes through, however the thing reaches it: the take rule's carry (s_den_carry), a hold (part handle's
 ** h_hold), a thing taken off (h_doff), a handing's receiver (s_takes, h_hand) and its giver's getting it out (part
-** den_errands's FE_HAND), a weapon drawn or a shield readied from a sheath, a belt or a sling (wlimbs.c's s_den_draws),
+** den_errands's I_HAND), a weapon drawn or a shield readied from a sheath, a belt or a sling (wlimbs.c's s_den_draws),
 ** a weapon taken up again (s_den_took, the referee's O_REARM: asked for only if a hand's to be had, s_den_reach) or
 ** taken up (wtake.c's got), a light lit (wlink.c's s_den_light).  The character's is its hands' marks (things.c's
 ** hand_for, part work_done's: every getting into its hands passes there), the same rule */
@@ -176,7 +176,7 @@ unsigned char __fastcall__ s_den_free (unsigned n, unsigned keep)
     nw = CATALOGUE[k].craft == AP_WEAPON;      /* (Arms taken up for others: a weapon held may be hung on it,
                                                 **   2026-10-30's) */
     hub_map (0);
-    eng = bd.sn == HUB->pc_stratum && (unsigned) (bd.x - HUB->pc_x + 1) <= 2 && (unsigned) (bd.y - HUB->pc_y + 1) <= 2 &&
+    eng = bd.sn == HUB->pc.sn && (unsigned) (bd.x - HUB->pc.x + 1) <= 2 && (unsigned) (bd.y - HUB->pc.y + 1) <= 2 &&
         bd.attitude == AT_HOSTILE;
     if (bd.foe) {
         q = &HUB->bodies[bd.foe];
@@ -477,7 +477,7 @@ static unsigned char __fastcall__ reachable (unsigned c)
     return r;
 }
 
-/* Its thing in hand handed to actor a less 1 beside it (FE_HAND): part handle's, the receiver's take rule and the give
+/* Its thing in hand handed to actor a less 1 beside it (I_HAND): part handle's, the receiver's take rule and the give
 ** row; never to itself (the code review's finding 4, 2026-11-24: its own hands' thing "handed" to them).  Handed, the
 ** receiver's things told the referee and its mind (its agear: den_equip as that body, the giver's put by and taken up
 ** again; one12's: a fellow armed went on looking unarmed to the giver's mind, which handed it another, and the
@@ -509,9 +509,9 @@ static unsigned char __fastcall__ hand (unsigned n, unsigned char a)
     return r;
 }
 
-/* The thing of its own an errand's done with, the world's to choose (t 0: its mind's, the user's, 2026-11-23): FE_STOW
-** its loot held (coins, jewels, its takings: no weapon, no light); FE_DON the armour it carries, not worn, worth more than
-** the best it wears and of a kind it doesn't wear (the most worth: TW_ARMOUR's "better", the world's); FE_HAND (FE_PASS's,
+/* The thing of its own an errand's done with, the world's to choose (t 0: its mind's, the user's, 2026-11-23): I_STOW
+** its loot held (coins, jewels, its takings: no weapon, no light); I_DON the armour it carries, not worn, worth more than
+** the best it wears and of a kind it doesn't wear (the most worth: TW_ARMOUR's "better", the world's); I_HAND (I_PASS's,
 ** need PN_*) a spare its fellow needs, a weapon (PN_ARMS) or a light not lit (PN_LIGHT), one of two at least of its
 ** own, one not in hand first.  Its number, or 0 */
 static unsigned __fastcall__ choose (unsigned char e, unsigned char need)
@@ -522,7 +522,7 @@ static unsigned __fastcall__ choose (unsigned char e, unsigned char need)
     if (!bd.did) {
         return 0;
     }
-    while (e == FE_DON && (i = items (i, IN_DEN, 0)) != 0) {    /* (The best it wears, its worth) */
+    while (e == I_DON && (i = items (i, IN_DEN, 0)) != 0) {    /* (The best it wears, its worth) */
         if (ip->owner == (unsigned char) bd.did && ip->hide == bd.did >> 8 && (ip->flags & I_WORN)) {
             k = ip->kind;
             hub_map (KIND_BANK);
@@ -540,17 +540,17 @@ static unsigned __fastcall__ choose (unsigned char e, unsigned char need)
         l = CATALOGUE[k].light;
         kf = CATALOGUE[k].flags;
         ok = CATALOGUE[k].form & KF_COUNT;
-        ok = e == FE_STOW ? (f & I_HELD) && c != AP_WEAPON && !l && ((f & I_LOOT) || k == KI_PENNIES || k == KI_FARTHINGS ||
-            k == KI_CROWNS || c == AP_JEWEL) : e == FE_DON ? !(f & I_WORN) && c == AP_ARMOUR && (kf & K_WEAR) && v > w &&
-            v > bv : e != FE_HAND ? 0 : need == PN_ARMS ? c == AP_WEAPON && (kf & (K_HAND | K_WEAR)) == K_HAND && !ok : need == PN_LIGHT && l;
-        if (!ok || !own (i) || (e == FE_DON && worn_at (i, bk + 1))) {   /* (Not one it can wear: one of a kind worn,
+        ok = e == I_STOW ? (f & I_HELD) && c != AP_WEAPON && !l && ((f & I_LOOT) || k == KI_PENNIES || k == KI_FARTHINGS ||
+            k == KI_CROWNS || c == AP_JEWEL) : e == I_DON ? !(f & I_WORN) && c == AP_ARMOUR && (kf & K_WEAR) && v > w &&
+            v > bv : e != I_HAND ? 0 : need == PN_ARMS ? c == AP_WEAPON && (kf & (K_HAND | K_WEAR)) == K_HAND && !ok : need == PN_LIGHT && l;
+        if (!ok || !own (i) || (e == I_DON && worn_at (i, bk + 1))) {   /* (Not one it can wear: one of a kind worn,
                                                 **   the don's own rule, part worn's; its scan of its own before, one8's) */
             continue;
         }
-        if (e != FE_HAND) {
+        if (e != I_HAND) {
             best = i;                           /* (Loot: the first; armour: the most worth) */
             bv = v;
-            if (e == FE_STOW) {
+            if (e == I_STOW) {
                 break;
             }
             continue;
@@ -561,36 +561,37 @@ static unsigned __fastcall__ choose (unsigned char e, unsigned char need)
         }
     }
     hub_map (0);
-    return e != FE_HAND || n >= 2 ? best : 0;
+    return e != I_HAND || n >= 2 ? best : 0;
 }
 
-/* Body bd's errand (its intent m, I_ROB with a FE_STOW ... FE_HAND, FE_HOLD: t its thing, w1 w2 the other and how; t
-** 0, the world's to choose, choose's: nothing to do, nothing done, no time; FE_STASH, its takings put by at its lair):
+/* Body bd's errand (its intent m, I_STOW ... I_HAND, I_HOLD: t its thing, w1 w2 the other and how; t
+** 0, the world's to choose, choose's: nothing to do, nothing done, no time; I_STASH, its takings put by at its lair):
 ** the result (IR_*), told as it's seen if done; refused (its act row's means not its body's, B8: a beast's mouth
 ** puts nothing in a thing, wears nothing, drags nothing), nothing done and no time, as the character's (Ti1; a second's
 ** pause before, one8's) */
-static const unsigned char fe_ac[] = { AC_PUT, AC_PUT, AC_DON, AC_DOFF, AC_DRAG, AC_GIVE, 0xFF, AC_HOLD };   /* (FE_STOW
-                                                **   ... FE_HOLD's rows: FE_STASH none) */
+static const unsigned char deed_ac[] = { AC_PUT, AC_PUT, AC_DON, AC_DOFF, AC_DRAG, AC_GIVE, 0xFF, AC_HOLD };   /* (I_STOW
+                                                **   ... I_HOLD's rows: I_STASH none) */
+typedef char deed_ac_fit[I_HOLD - I_STOW == sizeof deed_ac - 1 && I_STASH - I_STOW == 6 ? 1 : -1];   /* (hub.h's order) */
 unsigned char __fastcall__ s_den_things (const struct msg* m)
 {
     struct ireq k;
     struct item was;
-    unsigned n = I_ROB_THING (*m), o = 0, t, w = 0;
-    unsigned char e = I_ROB_ERRAND (*m), r, b, h;
+    unsigned n = I_ITEM_THING (*m), o = 0, t, w = 0;
+    unsigned char e = m->kind, r, b, h;
 
-    if (e == FE_STASH) {
+    if (e == I_STASH) {
         den_stash (m);                          /* (Part den_store's) */
         return IR_OK;
     }
-    if (e >= FE_STOW && (b = fe_ac[e - FE_STOW]) != 0xFF && !den_means (b)) {
+    if (e >= I_STOW && (b = deed_ac[e - I_STOW]) != 0xFF && !den_means (b)) {
         return IR_NO;
     }
-    if (!n && (e == FE_STOW || e == FE_DON || e == FE_HAND)) {
-        if (!(n = choose (e, I_ROB_Y (*m)))) {
+    if (!n && (e == I_STOW || e == I_DON || e == I_HAND)) {
+        if (!(n = choose (e, I_HAND_NEED (*m)))) {
             return IR_NONE;
         }
         memcpy (&was, item_at (n), sizeof was);
-        if (e == FE_HAND && !(was.flags & I_HELD)) {
+        if (e == I_HAND && !(was.flags & I_HELD)) {
             if (!den_free (n, 0)) {
                 return IR_FULL;                 /* (Got out to hand: a hand for it first, B5's rule, one12's; none, no
                                                 **   time) */
@@ -606,7 +607,7 @@ unsigned char __fastcall__ s_den_things (const struct msg* m)
             t = row_u (AC_TAKEOUT) + den_lvl (n, 1);   /* (Got out first, to hand: the takeout row, its reach; spent if
                                                 **   it's handed, Ti1) */
             den_hold (n, &bd, I_HELD);
-            if ((r = hand (n, I_ROB_X (*m))) != IR_OK) {
+            if ((r = hand (n, I_HAND_TO (*m))) != IR_OK) {
                 memcpy (item_at (n), &was, sizeof was);   /* (Not taken: put back where it was) */
                 hub_map (0);
                 if (o) {
@@ -621,7 +622,7 @@ unsigned char __fastcall__ s_den_things (const struct msg* m)
             }
             den_eq_all = 1;
             den_equip ();
-            den_seen (WB_HANDS_TO | (unsigned) was.kind << 8, I_ROB_X (*m));
+            den_seen (WB_HANDS_TO | (unsigned) was.kind << 8, I_HAND_TO (*m));
             return IR_OK;
         }
     }
@@ -629,43 +630,43 @@ unsigned char __fastcall__ s_den_things (const struct msg* m)
     b = item_at (n)->kind;
     hub_map (0);
     switch (e) {
-    case FE_STOW:                               /* (Put away: its home, the purse, its family's carrier, its pack) */
+    case I_STOW:                               /* (Put away: its home, the purse, its family's carrier, its pack) */
         ccomp = 0;
         r = !own (n) || (item_at (n)->flags & I_WORN) || !(hc = den_home (n, 0)) ? IR_NO : errand_do (HV_PUT, n);
         b = WB_STOWS;
         break;
-    case FE_PUT:                                /* (In or on another, its own or lying within its reach) */
-        o = I_ROB_X (*m);
+    case I_PUT:                                /* (In or on another, its own or lying within its reach) */
+        o = I_PUT_INTO (*m);
         hc = o;
-        ccomp = I_ROB_Y (*m) ? HC_ON : HC_IN;
+        ccomp = I_PUT_ON (*m) ? HC_ON : HC_IN;
         r = !own (n) || (item_at (n)->flags & I_WORN) ? IR_NO : !own (o) && !reachable (o) ? IR_NOT_HERE : errand_do (HV_PUT, n);
-        o = item_at (o)->kind | (I_ROB_Y (*m) ? 0x100 : 0);
+        o = item_at (o)->kind | (I_PUT_ON (*m) ? 0x100 : 0);
         b = WB_PUTS;
         break;
-    case FE_DON:
+    case I_DON:
         r = own (n) ? errand_do (HV_DON, n) : IR_NO;
         b = WB_DONS;
         break;
-    case FE_DOFF:
+    case I_DOFF:
         r = own (n) ? errand_do (HV_DOFF, n) : IR_NO;
         b = WB_DOFFS;
         break;
-    case FE_DRAG:                               /* (wdrag.c's, the character's own, in a request copy of its own: the
+    case I_DRAG:                               /* (wdrag.c's, the character's own, in a request copy of its own: the
                                                 **   character's kept on the C stack, wempty.c's handout's way) */
         memcpy (&k, &iq, sizeof iq);
         iq.kind = IO_DRAG;
-        iq.to = TO_DEN | (I_ROB_Y (*m) ? DG_PULL : DG_PUSH);
+        iq.to = TO_DEN | (I_DRAG_PULL (*m) ? DG_PULL : DG_PUSH);
         iq.item = n;
         r = drag ();
         memcpy (&iq, &k, sizeof iq);
         hub_map (0);
         return r;                               /* (Told by its noise: E_DEN DE_DRAGS) */
-    case FE_HAND:
-        r = hand (n, I_ROB_X (*m));
-        o = I_ROB_X (*m);
+    case I_HAND:
+        r = hand (n, I_HAND_TO (*m));
+        o = I_HAND_TO (*m);
         b = WB_HANDS_TO;
         break;
-    case FE_HOLD:
+    case I_HOLD:
         r = own (n) ? errand_do (HV_HOLD, n) : IR_NO;
         b = WB_HOLDS;
         h = 1;
@@ -677,7 +678,7 @@ unsigned char __fastcall__ s_den_things (const struct msg* m)
         hub_map (0);
         return r;
     }
-    if (h || e == FE_DON || e == FE_DOFF) {
+    if (h || e == I_DON || e == I_DOFF) {
         den_eq_all = 1;
         den_equip ();                           /* (What it holds and wears told the referee: the character's equip_now) */
     }
@@ -705,7 +706,6 @@ void __fastcall__ s_rob_on (unsigned char k, unsigned char f)
 
     m.kind = I_ROB;
     m.who = 0;
-    I_ROB_ERRAND (m) = FE_ROB;
     I_ROB_VICTIM (m) = k + 1;
     I_ROB_PURSE (m) = f & PR_QUIET ? RB_PURSE : 0;
     pr_end = f & (PR_PICKED | PR_FORCED);
@@ -713,7 +713,7 @@ void __fastcall__ s_rob_on (unsigned char k, unsigned char f)
     pr_end = 0;
 }
 
-/* Body bd home with its takings (FE_STASH, its mind's: the user's C10, 2026-11-23, a robbery's carried on its body till
+/* Body bd home with its takings (I_STASH, its mind's: the user's C10, 2026-11-23, a robbery's carried on its body till
 ** its lair): each thing of its own marked its takings (items.h's I_LOOT, however deep) put down at x, y (I_ROB's w1 w2:
 ** its lair's home square on its stratum; or, that square not to be had, where it stands), in its faction's hoard there
 ** (how RB_HOARD, by its leader's home: the hoard's container, OW_HOARD | its faction), hidden there (RB_HIDE, its kind
@@ -728,10 +728,10 @@ void __fastcall__ s_den_stash (const struct msg* q)
     unsigned char how, fac, hd = 0, n = 0, h = 0, sh, ft = 1;
     unsigned char* s;
 
-    x = I_ROB_X (*q);
-    y = I_ROB_Y (*q);
-    how = I_ROB_KEEP (*q);
-    fac = I_ROB_FACTION (*q);
+    x = I_STASH_X (*q);
+    y = I_STASH_Y (*q);
+    how = I_STASH_KEEP (*q);
+    fac = I_STASH_FACTION (*q);
     s = at (bd.sn, x, y);
     if (!s || !(TILE (*s) == T_FLOOR || TILE (*s) == T_CORR) ||
         !it_need (bd.sn, (x - STRATUM (bd.sn).x0) >> CW_BITS, (y - STRATUM (bd.sn).y0) >> CW_BITS)) {

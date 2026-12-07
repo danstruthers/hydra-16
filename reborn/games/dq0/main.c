@@ -1001,7 +1001,7 @@ unsigned char o_still_out (void)
     if (!c) {
         return 0;
     }
-    hub_mem (0, &r, (const void*) &HUB->pc_ready, 4);
+    hub_mem (0, &r, (const void*) &HUB->pc.ready, 4);
     if (r > out_until) {
         out_until = r;
     }
@@ -1031,7 +1031,7 @@ static unsigned char free_now (void)
         return 1;                               /* (A real pace; or senseless, its blackout the world's time: a line
                                                 **   taken as ever, refused as it was, out_line's) */
     }
-    hub_mem (0, r, (const void*) &HUB->pc_ready, 4);
+    hub_mem (0, r, (const void*) &HUB->pc.ready, 4);
     hub_mem (0, r + 1, (const void*) &HUB->now, 4);
     if (r[0] > r[1]) {
         return 1;                               /* (Free to the UI, but the world's busy with it still, a foe's blows
@@ -1156,9 +1156,10 @@ unsigned char reach;                            /* (8: a step of the reach under
                                                 **   (the UI bank's) to carry out again as it's free, 10; part
                                                 **   reach_steps's step_go.  1: walking over, the command kept to carry
                                                 **   out again as it's free; 2: carried out again; 0 again as a long
-                                                **   task's stopped, task.c's, or a line's command begun; 3: a timed
-                                                **   work of the UI's own under way (a dive, a prayer, a dressing), the
-                                                **   command kept the same, 4: carried out again, its end; 6: walking
+                                                **   task's stopped, task.c's, or a line's command begun (3 and 4, a
+                                                **   timed work of the UI's own, a dive, a prayer, a dressing, its
+                                                **   command kept and carried out again at its end: gone, the world's
+                                                **   since one18b and one20); 6: walking
                                                 **   over for a command the world carries out as it gets there: a thing
                                                 **   taken, a blow.  A thing's timed work's end the world's, its request
                                                 **   kept, one2's: reach 3 and 4 before) */
@@ -1204,8 +1205,8 @@ void o_status (void)
                                                 **   minutes left: task.c's) */
         hub_mem (0, n, HUB->pcstatus, sizeof n);
         strcat (right, n);                      /* (The referee's words: "UP 0" ...; prone, said: slice 4.1b's) */
-        hub_mem (0, f, &HUB->pc_pos, 1);
-        hub_mem (0, f + 1, &HUB->pc_face, 1);
+        hub_mem (0, f, &HUB->pc.pos, 1);
+        hub_mem (0, f + 1, &HUB->pc.face, 1);
         hub_mem (0, f + 2, &HUB->pc_lost, 1);
         strcat (right, posw[f[0] & 7]);         /* (Not standing, said: slices 4.1b's, 4.6's) */
         strcat (right, "  facing ");
@@ -1317,9 +1318,12 @@ static void heard (void)
         if (out_told) {
             continue;                           /* (Senseless: nothing heard nor seen, the user's, 2026-11-14) */
         }
-        if (m.kind == E_DEN && E_DEN_LOUD (m) && !(E_DEN_SEEN (m) && E_DEN_DE (m) < DE_RALLY) && E_DEN_SN (m) == HUB->pc_stratum &&
-            (rel = den_heard (&m)) < 8) {       /* (Weighed: caps.c's, the main RAM's room; a rally told seen too: its
-                                                **   words, part positions's; a snore, a word on watch, the day's) */
+        if (E_DEN_LOUD (m) && (m.kind != E_DEN || !(E_DEN_SEEN (m) && E_DEN_DE (m) < DE_RALLY)) &&
+            E_DEN_SN (m) == HUB->pc.sn && (rel = den_heard (&m)) < 8) {   /* (E_DEN, or an act of the one set's, its
+                                                **   den form, E_DEN's witness frame (the den ring's rest, E_FIGHT and
+                                                **   E_BEAT above).  Weighed: caps.c's, the main RAM's room; a rally told
+                                                **   seen too: its words, part positions's; a snore, a word on watch, the
+                                                **   day's) */
             if (!noise_kept (&m, rel))
             noise_told (&m, rel);               /* (Told: part positions's, from the main code, the hub in the window after) */
         }
@@ -1387,7 +1391,7 @@ static unsigned char events (void)          /* (How many there were) */
                     tell (T_YOU_GO_OVER);
                 }
                 if (HUB->pc_task.kind == LT_TRAVEL) {
-                    lb_salt = HUB->pc_x + HUB->pc_y;    /* (A journey's leg: its look's words said of where it's
+                    lb_salt = HUB->pc.x + HUB->pc.y;    /* (A journey's leg: its look's words said of where it's
                                                 **   come to, the place told whole, its things and denizens seen
                                                 **   before once an answer, lbsaid.s's; a walk's, the room's words
                                                 **   once: "The ceiling is flat." not again across it) */
@@ -1399,7 +1403,7 @@ static unsigned char events (void)          /* (How many there were) */
                 }
                                                 /* (As a run or a sprint ends, briefly: the pace not held) */
                 look ((m.w1 >> 8 & 1) | ((k == A_WALKED || k == A_CROSSED || k == A_WENT_TO || k == A_STEPPED) &&
-                    HUB->gait > GA_JOG && !(HUB->watch & (WA_TRAPS | WA_LISTEN | WA_MAP)) && !sight_get ()->dark ? 4 :
+                    HUB->pc.gait > GA_JOG && !(HUB->watch & (WA_TRAPS | WA_LISTEN | WA_MAP)) && !sight_get ()->dark ? 4 :
                     0));
             }
             break;
@@ -1744,7 +1748,7 @@ void __fastcall__ s_news (const struct msg* m)
         if (m->w1 & E_OUT) {
             out_told |= 1;                      /* (Knocked senseless: no line taken, nothing sensed, till it comes
                                                 **   round, main's, numb's) */
-            out_until = HUB->pc_ready;
+            out_until = HUB->pc.ready;
         }
         break;
     case E_PORTAL:
@@ -2256,6 +2260,45 @@ void __fastcall__ wset (unsigned char what, unsigned char x, unsigned char y)
 ** (reach_go: walk_a's walk); several that differ, which asked (caps.c's which_ask); either, IR_GONE.  The words and
 ** the time the verb's own.  (The request by its fixed address, its flag a static: the main RAM's room, 2026-11-07) */
 #define q   (&HUB->ireq)
+/* The things' requests that change the world, each a deed of the character's (the one-path plan's step 11: one20c's,
+** one20d's), the intent's kind by the request's (IO_*), every actor's where a mind posts it (I_DROP, I_HOLD ...: the
+** minds' own); 0 a read, or the game's own (the kit, the save, the theme, the reach's protocol), a request still */
+const unsigned char deed_of[IO_TREAT + 1] = {
+    0, I_FETCH, I_DROP, 0, 0, 0, 0, 0, I_SEARCH, 0, I_HIDE, 0, 0,          /* (IO_KIT ... IO_COMBINE) */
+    I_HOLD, I_STOW, I_PUT, I_TAKEOUT, I_DON, I_DOFF, I_LIGHT, I_LIGHT,      /* (IO_HOLD ... IO_DOUSE) */
+    0, 0, 0, 0, I_PUZZLE, I_THROW, I_LIGHT, I_SHUT, I_LOOKIN, 0, I_SEEK,    /* (IO_BAR ... IO_SEEK) */
+    0, I_SWAP, 0, I_USE, 0, 0, I_RIP, I_WASH, I_DRAG, I_EMPTY, I_PLACE,     /* (IO_HANDS ... IO_PLACE) */
+    I_BUILD, 0                                                              /* (IO_BUILD, IO_TREAT) */
+};
+typedef char deed_of_fit[IO_SEEK == 31 && IO_HANDS == 32 && IO_TREAT == 44 && IO_FILL == 27 && IO_PUZZLE == 25 ? 1 : -1];
+
+/* The request in the hub's ireq asked (d 0), or posted as the deed d, its intent's kind (deed_of's): its reply waited
+** for.  A deed is sent on the intents' ring (who WHO_DEED), its names the request's (a its kind as asked); the world
+** keeps it to serve where the request was, at its pass's end (at the turns pace, while it waits on the UI, at once:
+** s_ui_behind's), and answers it as the request (the reply's state, this task rung).  Waited for asleep, as the reply
+** was, woken by the world's events and its answer, not by the ticks (a nap a tick's robbed the serve of a fifth of the
+** CPU, D17's); at the real paces the news marked seen meanwhile (the world's ui_first gate waits on ui_eq: taken at
+** once, as the request was served; that news told after the answer, as ever) */
+static struct msg dm = { 0, WHO_DEED };        /* (Its intent: the character's, its who WHO_DEED's mark) */
+void __fastcall__ ask_deed (unsigned char d)
+{
+    if (!d) {
+        hub_call (q, T_WORLD);                  /* (Asleep till the world rings with the reply) */
+        return;
+    }
+    dm.kind = d;
+    dm.a = q->kind;
+    q->from = T_UI;
+    while (!hub_send (&dm)) {
+        hub_nap (1);
+    }
+    while (q->state != REQ_DONE) {
+        if (HUB->tpr) {
+            HUB->ui_eq = (unsigned char) HUB->eq_head;   /* (The real paces: the world's ui_first gate open for it) */
+        }
+        hub_nap (255);
+    }
+}
 unsigned char __fastcall__ things (unsigned char op, const char* name)
 {
     static unsigned char go;                    /* (Nothing it calls asks the things again before it's read) */
@@ -2281,7 +2324,8 @@ unsigned char __fastcall__ things (unsigned char op, const char* name)
         des_req (name);                         /* (A thing named by its letter, or chosen by the first words: that one,
                                                 **   "#" and its id, letters.c's; after them, sway.c's bind) */
     }
-    hub_call (q, T_WORLD);                      /* (Asleep till the world rings with the reply) */
+    op = q->kind & 0x3F;
+    ask_deed (op <= IO_TREAT ? deed_of[op] : 0);
     q->state = REQ_FREE;
     if (q->kind & IO_SPENT) {
         busy = 1;                               /* (A deed's time the world's, spent as it answered: busy, its E_READY to
@@ -2389,7 +2433,7 @@ void __fastcall__ s_dig_used (unsigned bk)
         }
         return;
     }
-    HUB->ireq.to = HUB->dig_wear[n];
+    HUB->ireq.to = 0;                           /* (Its name alone: its wear the world's, at the spell, one20d's) */
     things (IO_WEAR, HUB->dig_tool[n]);
     if (strcmp (dug_with, HUB->ireq.name)) {
         strcpy (dug_with, HUB->ireq.name);
@@ -2429,7 +2473,7 @@ void __fastcall__ s_lift (const char* name)
             tx = s->door[i].x;                  /* (That one: found by its part's square, faced, the feature path's) */
             ty = s->door[i].y;
             i = s->door[i].kind == PK_WINDOW ? OB_WINDOW : OB_DOOR;
-            cmd.obj.lies = bearing ((int) tx - HUB->pc_x, (int) ty - HUB->pc_y);
+            cmd.obj.lies = bearing ((int) tx - HUB->pc.x, (int) ty - HUB->pc.y);
             feature (0, FW_NONE);
             work (PA_LIFT, i);
             return;
@@ -2601,7 +2645,7 @@ void __fastcall__ s_cq_post (const char* l)
     hub_map (0);
     HUB->cq.kind = CQ_MATCH;
     HUB->cq.len = n;
-    HUB->cq.face = believed (HUB->pc_face);     /* (Its compass the north it believes in: slice 4.2's) */
+    HUB->cq.face = believed (HUB->pc.face);     /* (Its compass the north it believes in: slice 4.2's) */
     hub_post (&HUB->cq, T_COMMANDS);
     cq_st = CQ_OUT;
 }
@@ -2636,7 +2680,7 @@ signed char __fastcall__ s_cq_cmd (const char* l)
     hub_map (CMD_BANK);
     memcpy (&cmd, HUB_WINDOW + CQ_CMD, sizeof cmd);
     hub_map (0);
-    f = HUB->pc_face;
+    f = HUB->pc.face;
     d = HUB->pc_skew;
     if (cmd.dir <= H_NW) {
         cmd.dir = (cmd.dir - d) & 7;
@@ -2679,7 +2723,7 @@ void __fastcall__ s_command (char* l)
     if (!l) {                                   /* (A command kept, its thing walked over to first: reach_go's; or
                                                 **   its timed work done, words.c's) */
         hub_mem (UI_BANK, &cmd, &UIREC->kept, sizeof cmd);
-        pc_face = HUB->pc_face;
+        pc_face = HUB->pc.face;
         tx = 0;
         cl = "";
         goto again;
@@ -2691,7 +2735,7 @@ void __fastcall__ s_command (char* l)
     worded = 0;
     ok = s_cq_cmd (l);                          /* (The command the parser made: dq0c's, the grammar's verdict with
                                                 **   it) */
-    pc_face = HUB->pc_face;
+    pc_face = HUB->pc.face;
     d = choose (&cmd);                          /* (A fixture's choice asked for: this line's, the command again; a
                                                 **   thing's, a line made again by letters.c's which_in) */
     tx = 0;
@@ -2940,7 +2984,7 @@ void __fastcall__ s_kept_end (unsigned w)
     hub_mem (UI_BANK, &cmd, &UIREC->kept, sizeof cmd);
     hub_map (0);
     HUB->ireq.kind = IO_ASKED;
-    hub_call (&HUB->ireq, T_WORLD);
+    ask_deed (deed_of[(unsigned char) w & 0x3F]);  /* (The deed it ends, its kind's: one20d's) */
     HUB->ireq.state = REQ_FREE;
     r = HUB->ireq.result;
     if (HUB->ireq.kind == IO_ASKED) {
@@ -3154,8 +3198,8 @@ unsigned char __fastcall__ s_feature (unsigned char obj, unsigned char how)
             return 0;
         }
         if (d) {
-            dx = (int) tx - HUB->pc_x;
-            dy = (int) ty - HUB->pc_y;
+            dx = (int) tx - HUB->pc.x;
+            dy = (int) ty - HUB->pc.y;
             s = sight_get ();
             if (!(how & FG_FAR) && (how & FG_NEAR ? (unsigned) (dx + 1) > 2 || (unsigned) (dy + 1) > 2 :
                 (k == OB_DOOR || k == OB_WINDOW || k == OB_PORTC) && dx * dx + dy * dy > 1 && !(s->where == W_ROOM &&
@@ -3174,7 +3218,7 @@ unsigned char __fastcall__ s_feature (unsigned char obj, unsigned char how)
         return 0;                               /* (A blow's thing in hand first, its door seen: no hand for it, why not
                                                 **   told) */
     }
-    if (!(how & FG_GO) && cmd.obj.lies <= H_NW && cmd.obj.lies != HUB->pc_face) {
+    if (!(how & FG_GO) && cmd.obj.lies <= H_NW && cmd.obj.lies != HUB->pc.face) {
         intend_a = cmd.obj.lies;                /* (Faced first: the world's turn, its look) */
         intend2 (I_TURN, 0, 0);
         r = 2;
@@ -3564,10 +3608,8 @@ int main (int argc, char* argv[])
             hub_ring (T_WORLD);
         }
         if (!busy && (reach & 1)) {
-            ++reach;                            /* (Walked over to its thing, or the first part of it done (9), or a
-                                                **   timed work's of the UI's own up (a dive, a prayer, a dressing):
-                                                **   the command kept carried out again, its end; till the next's,
-                                                **   s_command's) */
+            ++reach;                            /* (Walked over to its thing, or the first part of it done (9): the
+                                                **   command kept carried out again; till the next's, s_command's) */
             hub_map (0);
             HUB->ui_giving = 1;                 /* (Being given, as a line's command: ui_giving's) */
             ++HUB->ui_want;
@@ -3670,7 +3712,7 @@ int main (int argc, char* argv[])
                                                 **   command's only part commands, the commands') */
             k = (alias_wait || alias_said (l)) && alias_line (l) ? NL_DONE :    /* (The shortcuts': alias.c's) */
                 f & NI_LINE ? names_line (l) : NL_NONE;     /* (A name given or forgotten: the names') */
-            if (k == NL_NONE && pacing (l) > (HUB->gait == GA_WALK && !paced) && (cq_cmd (l), pace_cmd (l))) {
+            if (k == NL_NONE && pacing (l) > (HUB->pc.gait == GA_WALK && !paced) && (cq_cmd (l), pace_cmd (l))) {
                 k = NL_DONE;                    /* (The pace's, the state's, a small move's: pace.c's; "walk to the
                                                 **   door", walking plainly: nothing to change, three parts' swaps and a
                                                 **   word with the world spared, the user's D17) */
@@ -3798,9 +3840,9 @@ void s_when_free (void)
                                                 **   character stands on, beside it; what it carries anew) */
         rebar = 0;
         HUB->ireq.to = 1;
-        HUB->ireq.x = HUB->pc_x;
-        HUB->ireq.y = HUB->pc_y;
-        HUB->ireq.item = HUB->pc_stratum;
+        HUB->ireq.x = HUB->pc.x;
+        HUB->ireq.y = HUB->pc.y;
+        HUB->ireq.item = HUB->pc.sn;
         things (IO_BAR, "");
         to_hand ();
     }
@@ -3835,9 +3877,11 @@ static void __fastcall__ kept (const struct msg* m, unsigned char rel)
 }
 
 /* A denizen's sound heard, or its doing seen (heard's, its weighing the main code's: m its event, rel which way it is),
-** told: seen, said.txt's DEN row (its actor swapped into the row's words: "The dwarf opens the door.", the character's
-** own words for it the same row's, @open); heard, in the sound's words, the sound task's if it's put them there, else
-** the DEN row's (its arg 1: the words left in lb, said_q, "a door opening"); its long task paused at the first (part
+** told: seen, said.txt's DEN row, or its kind's (an act of the one set's, its den form: its kind's row for an actor's,
+** [told=...] or the character's own, the outcome put where the rows read it; step 11's (c)) (its actor swapped into the
+** row's words: "The dwarf opens the door.", the character's own words for it the same piece's, @open); heard, in the
+** sound's words, the sound task's if it's put them there, else the row's (its arg 1: the words left in lb, said_q, "a
+** door opening"); its long task paused at the first (part
 ** 14's: seldom, the main RAM's room; main.c's door_words, part door_words's, and its own strings before, 2026-11-11) */
 void __fastcall__ s_noise_told (const struct msg* m, unsigned char rel)
 {
@@ -3845,7 +3889,8 @@ void __fastcall__ s_noise_told (const struct msg* m, unsigned char rel)
     unsigned s;
     char* p;
     const char* q;
-    struct msg km;
+    struct msg km, dm;
+    const struct msg* w;
 
     if (!m) {
         hub_map (UI_BANK);                      /* (The oldest kept: told now, its ask none: heard before its command;
@@ -3872,6 +3917,23 @@ void __fastcall__ s_noise_told (const struct msg* m, unsigned char rel)
         }
     }
     d = E_DEN_DE (*m);
+    w = m;
+    if (m->kind != E_DEN) {                     /* (An actor's act of the one set's, its den form: worded by its kind's
+                                                **   rows, its outcome where they read it, an actor's [told=1], a window's
+                                                **   shutters [told=2]; E_TASK's rows the character's own) */
+        k = d;                                  /* (Its sub: E_TASK:den's lt, E_PORTAL:den's shutters) */
+        d = E_DEN_DKIND (*m);                   /* (Its outcome) */
+        if (m->kind == E_DIG && (unsigned char) (d - D_GOOD) <= D_SLIP - D_GOOD) {
+            return;                             /* (A tunneller's spells after its first: told as it began) */
+        }
+        memset (&dm, 0, sizeof dm);
+        dm.kind = m->kind;
+        dm.who = m->who;
+        dm.a = k & 1 ? 0x80 : 0x40;             /* (E_PORTAL's told: 1 a door's, 2 a window's shutters; E_DIG's 1) */
+        dm.w1 = m->kind == E_TASK ? d | k << 8 : d << 8;
+        w = &dm;
+        d = DE_HANGS;                           /* (An act: seen, its row; heard, its row's words, as E_DEN's own acts) */
+    }
     hub_map (DEN_BANK);                         /* (Its sound's words: the sound task's, if it's put them there) */
     memcpy (heard_what, SND_AT + (E_DEN_DKIND (*m) % SND_KINDS * 2 + (d == DE_NOISE)) * SND_REC, sizeof heard_what);
     hub_map (0);
@@ -3884,27 +3946,25 @@ void __fastcall__ s_noise_told (const struct msg* m, unsigned char rel)
                                                 **   go as its denizen rises to act, seen, leisure's, tell.c's words:
                                                 **   seen, by its name, else heard; a tunneller's, a door worked, Phase
                                                 **   3C's, a portcullis, a lock picked, 2026-11-02) */
-        if (d == DE_DIGS) {
-            return;                             /* (A tunneller's spells after its first: told as it began) */
-        }
-        if (d >= DE_PASTIME && d < DE_DIG) {
+        if (d >= DE_PASTIME && d < DE_HANGS) {
             if (E_DEN_SEEN (*m) ? d < DE_UP : d >= DE_UP) {
                 return;                         /* (One seen at its pastime: the look's words say it) */
             }
             tell ((d - DE_PASTIME - PT_DICE + T_PAST_HEARD) | TELL_COPY);   /* (Its words: DEN.any's text) */
         } else {
             said_n = said_q = 1;                /* (What it sounds like: the row's heard words, into lb) */
-            outcome_words (m);
+            outcome_words (w);
             said_q = 0;
             strcpy (heard_what, lb);
         }
         said_n = 0;
         if (E_DEN_SEEN (*m) & 1) {             /* (The seen bit: DE_BACKS' and DE_FIGHTS' x[2] has more, one16b's) */
-            if (d == DE_DUG) {                  /* (Its way through seen: where, the heard words' way's) */
+            if (m->kind == E_DIG && E_DEN_DKIND (*m) == D_THROUGH) {   /* (Its way through seen: where, the heard words'
+                                                **   way's) */
                 heard_words (0, rel);
                 said_s[2] = strcpy (lb + 300, lb + 10 + strlen (heard_what));
             }
-            outcome_words (m);
+            outcome_words (w);
             return;
         }
     }
@@ -4002,7 +4062,7 @@ void __fastcall__ s_bg_words (unsigned char what)
                                                 **   background's v, 2026-11-15) */
     c.who = 0;
     if (what == 2) {
-        c.b = (HUB->air_h + 4 - HUB->pc_face) & 7;
+        c.b = (HUB->air_h + 4 - HUB->pc.face) & 7;
         c.w1 = HUB->air_s ? MY_DRAUGHT << 8 | (HUB->air_s & 3) : MY_STILL << 8;
     } else if (!what) {
         c.w1 = MY_HEARD << 8 | b;

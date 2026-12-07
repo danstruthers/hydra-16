@@ -7,7 +7,8 @@ const path = require('path');
 const { card, typed } = require('../../lib/common.js');
 const {
   CHUNK_BYTES, CHUNK_KEPT, WORLD_BANK_N, CSLOT_AT, liveChunks, stratumRec, chunkDiff, dq0Story, dq0Prose, inTurn, dq0Turns,
-  dq0Ev, dq0Rep, dq0Evs, dq0Need, dq0Never, dq0Thing, DQ0_I, dq0Typed, dq0Game, dq0Rec, dq0Alone, dq0Scene, dq0SceneNow, dq0Timer, DQ0_PLAYED
+  dq0Ev, dq0Rep, dq0Evs, dq0Need, dq0Never, dq0Thing, DQ0_I, dq0Typed, dq0Game, dq0Rec, dq0Alone, dq0Scene, dq0SceneNow, dq0Timer, DQ0_PLAYED,
+  dq0DenWord
 } = require('../../lib/dq0.js');
 const { trend, target, D17 } = require('../../lib/trends.js');
 const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder: their fixtures')
@@ -1011,7 +1012,7 @@ module.exports = {
           while (i < g0.length && i < gk.length && g0[i] === gk[i]) i++;
           if (i < g0.length || i < gk.length) f.push('game ' + (k + 1) + ' (its lines ' + [0, 37000, 211000][k] + ' cycles after their prompts) not the first game\'s, from sentence ' + i + ': ' + JSON.stringify(g0.slice(i, i + 3)) + ' against ' + JSON.stringify(gk.slice(i, i + 3)));
         }
-        const dens = k => (m.dq0.games[k] || { dens: [] }).dens.map(e => [e.de, e.who, e.sx, e.sy, e.t].join(':')).join(' ');
+        const dens = k => (m.dq0.games[k] || { dens: [] }).dens.map(e => [dq0DenWord(e), e.who, e.sx, e.sy, e.t].join(':')).join(' ');
         if (m.dq0.games.length >= 3) for (const k of [1, 2]) if (dens(k) !== dens(0)) f.push('game ' + (k + 1) + ': its denizens\' doings not the first game\'s');
         return f;
       },
@@ -1064,7 +1065,7 @@ module.exports = {
           while (i < g0.length && i < gk.length && g0[i] === gk[i]) i++;
           if (i < g0.length || i < gk.length) f.push('game ' + (k + 1) + ' (its line ' + [0, 30000, 90000][k] + ' cycles after the words) not the first game\'s, from sentence ' + i + ': ' + JSON.stringify(g0.slice(i, i + 3)) + ' against ' + JSON.stringify(gk.slice(i, i + 3)));
         }
-        const dens = k => (m.dq0.games[k] || { dens: [] }).dens.map(e => [e.de, e.who, e.sx, e.sy, e.t].join(':')).join(' ');
+        const dens = k => (m.dq0.games[k] || { dens: [] }).dens.map(e => [dq0DenWord(e), e.who, e.sx, e.sy, e.t].join(':')).join(' ');
         if (m.dq0.games.length >= 3) for (const k of [1, 2]) if (dens(k) !== dens(0)) f.push('game ' + (k + 1) + ': its denizens\' doings not the first game\'s');
         return f;
       },
@@ -1105,7 +1106,7 @@ module.exports = {
           if (i < g0.length || i < gk.length) f.push('game ' + (k + 1) + ' (its lines ' + LOCK_WAKE_LAGS[k] + ' cycles after their prompts) not the first game\'s, from sentence ' + i + ': ' + JSON.stringify(g0.slice(i, i + 3)) + ' against ' + JSON.stringify(gk.slice(i, i + 3)));
         }
         // (What happened, in order: the world's events, the denizens', the referee's answers to the slots)
-        const evs = k => G[k].events.map(e => [e.kind, e.t, e.a, e.b, e.w1, e.w2].join(':')), dens = k => G[k].dens.map(e => [e.de, e.who, e.sx, e.sy, e.t].join(':'));
+        const evs = k => G[k].events.map(e => [e.kind, e.t, e.a, e.b, e.w1, e.w2].join(':')), dens = k => G[k].dens.map(e => [dq0DenWord(e), e.who, e.sx, e.sy, e.t].join(':'));
         const refs = k => G[k].replies.filter(r => /^d?slot/.test(r.req)).map(r => [r.rs, r.actor, r.a, r.b, r.w1, r.result, r.grade].join(':'));
         for (const k of ks) for (const [what, w] of [['the world\'s events', evs], ['the denizens\' doings', dens], ['the referee\'s answers', refs]]) {
           const x = w(0), y = w(k);

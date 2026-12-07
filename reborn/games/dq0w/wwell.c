@@ -74,9 +74,9 @@ static unsigned near_well (void)
     static unsigned i, px, py;
 
     hub_map (0);
-    W_B = (W_SN = HUB->pc_stratum) + 1;
-    px = HUB->pc_x;
-    py = HUB->pc_y;
+    W_B = (W_SN = HUB->pc.sn) + 1;
+    px = HUB->pc.x;
+    py = HUB->pc.y;
     i = 0;
     while ((i = items (i, IN_SQUARE, 0)) != 0) {
         if (ip->kind == KI_WELL && ip->sn == W_SN && ip->x - px + 1 <= 2 && ip->y - py + 1 <= 2) {

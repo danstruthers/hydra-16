@@ -178,7 +178,7 @@ unsigned char s_pour_said (void)
     if (iq.to & TO_DEN) {
         out_all (bd.sn, bd.x, bd.y);
     } else {
-        out_all (HUB->pc_stratum, HUB->pc_x, HUB->pc_y);
+        out_all (HUB->pc.sn, HUB->pc.x, HUB->pc.y);
     }
     if (E_L) {
         pour_in ();

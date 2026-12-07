@@ -584,7 +584,7 @@ unsigned char __fastcall__ o_den_heard (const struct msg* m)
     unsigned pc[2], dx, dy;
     unsigned char mask, hear, rel;
 
-    hub_mem (0, pc, &HUB->pc_x, sizeof pc);
+    hub_mem (0, pc, &HUB->pc.x, sizeof pc);
     hub_mem (0, &mask, &HUB->pc_mask, 1);
     hub_mem (0, &hear, &HUB->pcsum.hearing, 1);
     dx = E_DEN_SX (*m) - pc[0];
@@ -595,6 +595,9 @@ unsigned char __fastcall__ o_den_heard (const struct msg* m)
     dx = (dx > dy ? dx : dy) + 4 * (E_DEN_BETWEEN (*m) & 15) + 2 * (E_DEN_BETWEEN (*m) >> 4);
     if ((lsn & 1) && ((rel + 1) & 7) < 3) {
         dx >>= 1;                               /* (Listened for, that way: twice as far) */
+    }
+    if (m->kind != E_DEN) {
+        goto weigh;                             /* (An act of the one set's, its den form: weighed as any act heard) */
     }
     if (E_DEN_DE (*m) == DE_AIMS && !(E_DEN_SEEN (*m) & 1)) {
         return 0xFF;                            /* (A shot's aim unseen: its shot heard as it comes, not its aim) */
@@ -611,6 +614,7 @@ unsigned char __fastcall__ o_den_heard (const struct msg* m)
         return rel;                             /* (One seen closing with the character: told as its blow is, whatever's
                                                 **   heard, the user's, 2026-11-17) */
     }
+weigh:
     if (dx * 2 > (E_DEN_LOUD (*m) > mask ? E_DEN_LOUD (*m) - mask : 0) * (hear + 3) ||   /* (The background masking it: slice 4.5's) */
         m->t < heard_at + (rel == heard_rel ? 300 : 50)) {
         return 0xFF;

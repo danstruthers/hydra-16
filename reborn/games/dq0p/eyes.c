@@ -109,7 +109,7 @@ void __fastcall__ glows (unsigned char sn, unsigned x, unsigned y, unsigned char
 
     give_way ();
     hub_map (0);
-    ln_eye = LN_EYES (HUB->pc_pos);             /* (Its eyes' height, as the look's: line.inc's lines from them) */
+    ln_eye = LN_EYES (HUB->pc.pos);             /* (Its eyes' height, as the look's: line.inc's lines from them) */
     e_ = light_at (sn, x, y);                   /* (The light where the eyes are: the layer's, its own) */
     if (light && 2 * light + 1 > e_) {
         e_ = 2 * light + 1;

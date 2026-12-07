@@ -50,9 +50,9 @@ void snd_need (void)
     static unsigned x, y;
 
     hub_map (0);
-    sn = HUB->pc_stratum;
-    x = HUB->pc_x;
-    y = HUB->pc_y;
+    sn = HUB->pc.sn;
+    x = HUB->pc.x;
+    y = HUB->pc.y;
     hub_map (SIGHT_BANK);
     if (!SNDHEAD->ok || SNDHEAD->sn != sn || SNDHEAD->x != x || SNDHEAD->y != y || sgen_ != sgen) {
         sgen_ = sgen;
@@ -117,7 +117,7 @@ unsigned char __fastcall__ s_snd_mask (unsigned x, unsigned y, unsigned char k)
     hub_map (0);
     for (n = i = 0, q = HUB->actor; !k && i < NACTORS; ++i, ++q) {   /* (A crowd the character's alone: the
                                                 **   denizens about one another hear past their own) */
-        if (q->state && q->sn == HUB->pc_stratum && q->doing != DO_DOWN && apart (x - q->x, y - q->y) <= 3) {
+        if (q->state && q->sn == HUB->pc.sn && q->doing != DO_DOWN && apart (x - q->x, y - q->y) <= 3) {
             ++n;
         }
     }

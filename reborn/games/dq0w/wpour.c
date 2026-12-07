@@ -2,7 +2,7 @@
 ** wpour.c - (dq0w) a thing's things put out, its liquid poured (P4, the user's, 2026-11-18: "empty X" puts its things
 ** down here, or on Y when named, a liquid poured away, a take's moment a handful; H11, 2026-11-19: "pour the water into
 ** the flask", "empty the waterskin into the flask", the liquid into the other, as far as there's room), every actor's by
-** the same code (DECISIONS.md's one path): the things' IO_EMPTY, a denizen's I_ROB FE_EMPTY (wempty.c's s_handout's:
+** the same code (DECISIONS.md's one path): the things' IO_EMPTY, a denizen's I_EMPTY (wempty.c's s_handout's:
 ** no mind posts it yet).  Swapped part pour's (dq0w.cfg's SW_pour: part empty's room), through its stub, pour.  Its
 ** locals the part's own (static, in its image): what lasts across a call to another part (pick's, bulk_of's,
 ** bulk_in's) is in the request's copy, iq, the main RAM's, as the drag's is (wdrag.c)
@@ -100,9 +100,9 @@ static unsigned char __fastcall__ in_hand (unsigned n)
         if (w == IW_ACTOR && !x) {
             return 1;
         }
-        as = HUB->pc_stratum;
-        ax = HUB->pc_x;
-        ay = HUB->pc_y;
+        as = HUB->pc.sn;
+        ax = HUB->pc.x;
+        ay = HUB->pc.y;
     }
     if (w == IW_SQUARE && sn == as && x - ax + 1 <= 2 && y - ay + 1 <= 2) {
         return 1;

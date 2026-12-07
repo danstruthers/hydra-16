@@ -89,7 +89,7 @@ void __fastcall__ o_blow (const struct msg* m)
         if (c) {
             out_told |= 1;                      /* (Out still, as the world has it: free as it comes round, E_READY;
                                                 **   nothing sensed till then, main.c's numb) */
-            hub_mem (0, &out_until, (const void*) &HUB->pc_ready, 4);
+            hub_mem (0, &out_until, (const void*) &HUB->pc.ready, 4);
             busy = 1;
             t_prompt (0);
         }
@@ -435,8 +435,8 @@ unsigned char __fastcall__ o_fight_target (struct cmd* c)
     if (c->obj.kind == OB_DOOR || c->obj.kind == OB_WINDOW || c->obj.kind == OB_PORTC) {
         return FT_THING;
     }
-    hub_mem (0, &pc.sn, (const void*) &HUB->pc_stratum, 1);
-    hub_mem (0, &pc.x, (const void*) &HUB->pc_x, 4);
+    hub_mem (0, &pc.sn, (const void*) &HUB->pc.sn, 1);
+    hub_mem (0, &pc.x, (const void*) &HUB->pc.x, 4);
     for (k = 0; k < NACTORS; ++k) {
         hub_mem (0, &q, &HUB->actor[k], sizeof q);
         if (q.name[0] >= 'A' && q.name[0] <= 'Z') {
@@ -526,9 +526,9 @@ unsigned char __fastcall__ o_grapple (unsigned char g)
     if ((g & GT_TRY) && (!*w || cmd.obj.kind)) {
         return 0;
     }
-    hub_mem (0, &sn, (const void*) &HUB->pc_stratum, 1);
-    hub_mem (0, &px, (const void*) &HUB->pc_x, 2);
-    hub_mem (0, &py, (const void*) &HUB->pc_y, 2);
+    hub_mem (0, &sn, (const void*) &HUB->pc.sn, 1);
+    hub_mem (0, &px, (const void*) &HUB->pc.x, 2);
+    hub_mem (0, &py, (const void*) &HUB->pc.y, 2);
     for (f = k = 0; k < NACTORS; ++k) {
         hub_mem (0, &q, &HUB->actor[k], sizeof q);
         if (q.state && q.name[0] && q.sn == sn && name_is (q.name, w)) {

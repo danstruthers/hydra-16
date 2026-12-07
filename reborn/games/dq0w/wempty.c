@@ -3,7 +3,7 @@
 ** 2026-11-18, DECISIONS.md's "The merged branches' questions": "empty X" puts its things down here, or on Y when
 ** named, a liquid poured away, a take's moment a handful; a thing put on a ledge, in a corner, the centre, a side or a
 ** passage, walked there and put down on that square), every actor's by the same code (DECISIONS.md's one path): the
-** things' IO_EMPTY and IO_PLACE (things.c's s_serve), a denizen's I_ROB FE_EMPTY and FE_PLACE (wbody.c's: no mind posts
+** things' IO_EMPTY and IO_PLACE (things.c's s_serve), a denizen's I_EMPTY and I_PLACE (wbody.c's: no mind posts
 ** them yet).  Swapped part empty's (../dq0/swap.inc: dq0w.cfg's SW_empty), through its stub, handout; the empty itself
 ** part pour's (wpour.c: its liquid poured into another, H11, 2026-11-19).  Its locals
 ** the part's own (static, in its image): what lasts across a call to another part (pick's, bulk_of's, sky_ask's) is in
@@ -119,7 +119,7 @@ static unsigned char place (void)
             return IR_NONE;
         }
         hub_map (0);
-        if (iq.x - HUB->pc_x + 1 > 2 || iq.y - HUB->pc_y + 1 > 2) {
+        if (iq.x - HUB->pc.x + 1 > 2 || iq.y - HUB->pc.y + 1 > 2) {
             HUB->ireq.x = iq.x;                 /* (Walked there first: the UI's) */
             HUB->ireq.y = iq.y;
             HUB->ireq.item = 0;
@@ -130,7 +130,7 @@ static unsigned char place (void)
             return the (item_at (E_Y)->kind, " is closed.");
         }
         hub_map (0);
-        sn = HUB->pc_stratum;
+        sn = HUB->pc.sn;
     }
     t = at (sn, iq.x, iq.y);
     k = t ? TILE (*t) : T_ROCK;
@@ -149,7 +149,7 @@ static unsigned char place (void)
             ++rsteps;
         }
         hub_map (0);
-        sn = HUB->pc_stratum;
+        sn = HUB->pc.sn;
     }
     t_down (E_N, sn, iq.x, iq.y);               /* (On a shaft's head it falls: tprim.c's) */
     k = item_at (E_N)->kind;
@@ -169,8 +169,8 @@ static unsigned char place (void)
     return IR_OK;
 }
 
-/* The things' IO_EMPTY and IO_PLACE (things.c's s_serve: m 0); a denizen's FE_EMPTY, FE_PLACE (wbody.c's: its intent
-** m, I_ROB:fetch's fields), above.  A denizen's in a request copy of its own: the character's, iq, kept on the C stack
+/* The things' IO_EMPTY and IO_PLACE (things.c's s_serve: m 0); a denizen's I_EMPTY, I_PLACE (wbody.c's: its intent
+** m, I_EMPTY, I_PLACE: their own kinds since one20's, I_ROB's errands before), above.  A denizen's in a request copy of its own: the character's, iq, kept on the C stack
 ** and put back after, so a denizen's turn that comes in the middle of the character's request (a stratum grown as a
 ** thing falls down a shaft, its populations waited for: kept_wait's den_intents) leaves it as it was */
 #pragma static-locals (push, off)
@@ -182,16 +182,16 @@ unsigned char __fastcall__ s_handout (const struct msg* m)
     if (!m) {
         return iq.kind == IO_EMPTY ? pour () : place ();
     }
-    if (I_ROB_ERRAND (*m) > FE_PLACE) {
+    if (m->kind > I_PLACE) {
         return den_things (m);                  /* (Its things handled by the character's rules, the act table's rows:
                                                 **   wthings.c's, part den_acts's, the one-path plan's stage 2, 2026-11-23) */
     }
     memcpy (&k, &iq, sizeof iq);
-    iq.kind = I_ROB_ERRAND (*m) == FE_EMPTY ? IO_EMPTY : IO_PLACE;
+    iq.kind = m->kind == I_EMPTY ? IO_EMPTY : IO_PLACE;
     iq.to = TO_DEN;
-    iq.item = I_ROB_THING (*m);
-    iq.x = I_ROB_X (*m);
-    iq.y = I_ROB_Y (*m);
+    iq.item = I_PLACE_THING (*m);
+    iq.x = I_PLACE_X (*m);
+    iq.y = I_PLACE_Y (*m);
     r = iq.kind == IO_EMPTY ? pour () : place ();
     memcpy (&iq, &k, sizeof iq);
     return r;

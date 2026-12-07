@@ -38,7 +38,7 @@ unsigned char dens_seen (void)
             memcpy (&sact, a, SACT);
             g = HUB->agear[k] & ~AG_KNOWN;      /* (Its things at a look: the world's, AG_*; the hub in the window.
                                                 **   Their being made isn't seen: AG_KNOWN the minds', one3's) */
-            if (sact.sn == HUB->pc_stratum && n < SEE_DENS && (p = at (sact.sn, sact.x, sact.y)) != 0 && (*p & T_VIS) &&
+            if (sact.sn == HUB->pc.sn && n < SEE_DENS && (p = at (sact.sn, sact.x, sact.y)) != 0 && (*p & T_VIS) &&
                 !(sact.pos && (hub_map (0), HUB->pcsum.darkvision) && low_far ())) {
                 if ((a->mood & AM_FOE) && sact.doing == DO_FIGHT) {
                     sact.doing = DO_LEISURE + NPAST + 1;   /* (Fighting another actor: the look's "fighting.", one16's) */

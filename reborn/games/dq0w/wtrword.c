@@ -100,7 +100,7 @@ unsigned __fastcall__ s_tr_words (unsigned w)
     UIREC->trtext[0] = 0;
     hub_map (0);
     n = 0;
-    face = HUB->pc_face;
+    face = HUB->pc.face;
     if (trfd < 0) {
         hy_bank (ovbank[OVBANKS]);              /* (The kinds' words: the lib folder's dq0tr.dat, opened the first
                                                 **   time and kept open: an open on the card some 700,000 cycles) */

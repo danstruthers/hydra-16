@@ -49,9 +49,9 @@ static void __fastcall__ rp_coil (unsigned n)
     unsigned char sn;
 
     hub_map (0);
-    sn = HUB->pc_stratum;
-    x = HUB->pc_x;
-    y = HUB->pc_y;
+    sn = HUB->pc.sn;
+    x = HUB->pc.x;
+    y = HUB->pc.y;
     --HUB->ropes;
     p = item_at (n);
     p->kind = KI_ROPE;
@@ -89,9 +89,9 @@ static unsigned char rp_untie (void)
     signed char g;
 
     hub_map (0);
-    sn = HUB->pc_stratum;
-    x = HUB->pc_x;
-    y = HUB->pc_y;
+    sn = HUB->pc.sn;
+    x = HUB->pc.x;
+    y = HUB->pc.y;
     for (k = 0; k < 9 && !i; ++k) {
         i = rp_on (sn, k ? x + head_x[k - 1] : x, k ? y + head_y[k - 1] : y);
     }

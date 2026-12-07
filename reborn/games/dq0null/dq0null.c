@@ -318,7 +318,7 @@ static void __fastcall__ save_pc (struct req* r)
     put_line ("name ", name);
     put_line ("occupation ", calling);
     strcpy (b, "0 0 0");                        /* (The pace and watchfulness, the hub's: dq0harn's line) */
-    b[0] += HUB->gait;
+    b[0] += HUB->pc.gait;
     b[2] += HUB->watch;
     put_line ("pace ", b);
     put_line ("wounds ", itoa (wounds, b, 10));
@@ -639,7 +639,7 @@ static void __fastcall__ state (unsigned char a)
     hub_map (SIGHT_BANK);
     dark = SIGHT->dark;
     hub_map (0);
-    h = house_pace (HUB->gait, HUB->watch, dark && !(HUB->pc_going & GOING_BOLD));   /* (Said outright in the dark:
+    h = house_pace (HUB->pc.gait, HUB->watch, dark && !(HUB->pc_going & GOING_BOLD));   /* (Said outright in the dark:
                                                 **   held to nothing there) */
     put (" (");
     putn (SQ_FT * HUB->round / step[h]);

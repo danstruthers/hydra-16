@@ -84,7 +84,7 @@ static unsigned char __fastcall__ rule (unsigned char verb, unsigned char a, uns
 static unsigned char near_out (void)
 {
     hub_map (0);
-    return !HUB->pc_stratum && STRATUM (0).link[0].x - HUB->pc_x + 2 <= 4 && STRATUM (0).link[0].y - HUB->pc_y + 2 <= 4;
+    return !HUB->pc.sn && STRATUM (0).link[0].x - HUB->pc.x + 2 <= 4 && STRATUM (0).link[0].y - HUB->pc.y + 2 <= 4;
 }
 
 /* Rule r done: kept, and its effect: the way out opened, the mission's, whichever it is (E_LEFT as it goes up) */
@@ -261,10 +261,10 @@ unsigned char s_take_up (void)
     if (take_only) {                            /* (Walked over to alone: within reach of its square, or as near as
                                                 **   it gets; the UI's command again, as the character's free) */
         hub_map (0);
-        if (((unsigned) (take_x - HUB->pc_x + 1) > 2 || (unsigned) (take_y - HUB->pc_y + 1) > 2) &&
-            (HUB->pc_x != take_fx || HUB->pc_y != take_fy)) {
-            take_fx = HUB->pc_x;
-            take_fy = HUB->pc_y;
+        if (((unsigned) (take_x - HUB->pc.x + 1) > 2 || (unsigned) (take_y - HUB->pc.y + 1) > 2) &&
+            (HUB->pc.x != take_fx || HUB->pc.y != take_fy)) {
+            take_fx = HUB->pc.x;
+            take_fy = HUB->pc.y;
             go_near = take_only & 2 ? 3 : 0;    /* (Gone to: beside it, as near as it gets, and on as it gets nearer) */
             go_to (take_x, take_y);
             r = go_near;
@@ -285,9 +285,9 @@ unsigned char s_take_up (void)
         r = IR_NONE;
     } else if (!in_reach (n)) {
         hub_map (0);
-        if (HUB->pc_x != take_fx || HUB->pc_y != take_fy) {
-            take_fx = HUB->pc_x;                /* (Nearer: on again) */
-            take_fy = HUB->pc_y;
+        if (HUB->pc.x != take_fx || HUB->pc.y != take_fy) {
+            take_fx = HUB->pc.x;                /* (Nearer: on again) */
+            take_fy = HUB->pc.y;
             go_to (take_x, take_y);
             return 2;
         }
@@ -350,8 +350,8 @@ void __fastcall__ s_take_go (const struct msg* m)
     take_x = I_TAKE_X (*m);
     take_y = I_TAKE_Y (*m);
     hub_map (0);
-    take_fx = HUB->pc_x;
-    take_fy = HUB->pc_y;
+    take_fx = HUB->pc.x;
+    take_fy = HUB->pc.y;
     go_near = take_only & 2;                    /* (a 2: gone to, "go to the pot", stopping beside it: the UI's way.c) */
     go_to (take_x, take_y);
     go_near = 0;
@@ -405,13 +405,13 @@ void s_world_keep (void)
     hub_map (0);
     w.magic = WSAVE_MAGIC;
     w.version = 4;
-    w.sn = HUB->pc_stratum;
-    w.face = HUB->pc_face;
-    w.pos = HUB->pc_pos;
+    w.sn = HUB->pc.sn;
+    w.face = HUB->pc.face;
+    w.pos = HUB->pc.pos;
     w.hid = HUB->pc_hid;
-    w.x = HUB->pc_x;
-    w.y = HUB->pc_y;
-    w.gait = HUB->gait;
+    w.x = HUB->pc.x;
+    w.y = HUB->pc.y;
+    w.gait = HUB->pc.gait;
     w.watch = HUB->watch;
     w.open = HUB->way_open;
     w.done = done_;
@@ -477,13 +477,13 @@ static void world_back (void)
         HUB->now = w.now;
         ++HUB->tick;
         __asm__ ("jsr %w", HY_PREEMPT_ON);
-        HUB->pc_stratum = w.sn;
-        HUB->pc_x = w.x;
-        HUB->pc_y = w.y;
-        HUB->pc_face = w.face;
-        HUB->pc_pos = w.pos;
+        HUB->pc.sn = w.sn;
+        HUB->pc.x = w.x;
+        HUB->pc.y = w.y;
+        HUB->pc.face = w.face;
+        HUB->pc.pos = w.pos;
         HUB->pc_hid = w.hid;
-        HUB->gait = w.gait;
+        HUB->pc.gait = w.gait;
         HUB->watch = w.watch;
         HUB->way_open = w.open;
         HUB->pc_skew = w.skew;                  /* (Its bearings as they were: slice 4.2's) */
@@ -502,7 +502,7 @@ static void world_back (void)
                                                 **   rolls asked as main goes round, its bearings off already (the
                                                 **   user's K16, 2026-11-21) */
             pc_down = HUB->pc_out = 1;
-            HUB->pc_ready = HUB->now;
+            HUB->pc.ready = HUB->now;
         }
         hub_map (WORLD_BANK);
         read (fd, WREC->strata, sizeof WREC->strata);
@@ -529,7 +529,7 @@ void s_pc_asked (void)
         HUB->tpr = tprs[HUB->wreq.y & 3];
         HUB->nolurk = noinit = (HUB->wreq.y & WY_NO_INIT) != 0;   /* (dq0 -I: the tests') */
         nobear = (HUB->wreq.y & WY_NO_BEAR) != 0;   /* (dq0 -N: the tests') */
-        HUB->gait = HUB->wreq.a;
+        HUB->pc.gait = HUB->wreq.a;
         HUB->watch = HUB->wreq.b;
         HUB->pc.state = 1;                      /* (Its body in the dungeon: actor 0's, the bodies' first, as a
                                                 **   denizen's is as it comes in; its hiding still pc_hid's) */
@@ -541,12 +541,12 @@ void s_pc_asked (void)
     switch (HUB->wreq.a) {
     case WS_PACE:
         if (x != 0xFF) {
-            HUB->gait = x & 7;
+            HUB->pc.gait = x & 7;
             pmode = x & (GA_CRAWL | GA_HOP);    /* (The legs' way said: dq0w.c's part legs, slice 4.1b's) */
             bold_ = 0;
             if (x & GA_SAID) {                  /* (Said outright in the dark, or blind: gone at there, its dangers,
                                                 **   dq0w.c's paced; said in the light, the dark's walk cautious) */
-                x = *at (HUB->pc_stratum, HUB->pc_x, HUB->pc_y) & T_VIS;
+                x = *at (HUB->pc.sn, HUB->pc.x, HUB->pc.y) & T_VIS;
                 hub_map (0);
                 bold_ = !x || (HUB->pcsum.cond & C_BLINDED) != 0;
             }

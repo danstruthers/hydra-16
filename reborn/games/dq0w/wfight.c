@@ -103,9 +103,9 @@ static void __fastcall__ side_of (unsigned char s)
 
     hub_map (0);
     if (!s) {
-        spos = HUB->pc_pos;
+        spos = HUB->pc.pos;
         sslp = HUB->pc_task.kind == LT_SLEEP && !(npools & PC_WOKE);
-        sout = HUB->pc_out && HUB->now < HUB->pc_ready;
+        sout = HUB->pc_out && HUB->now < HUB->pc.ready;
         shid = HUB->pc_hid;
         sun = 1;
         sdrk = stim = sfolk = sht = 0;
@@ -328,10 +328,10 @@ unsigned char __fastcall__ s_strike (unsigned char att, unsigned char def, unsig
         }
     }
     if (!att) {
-        HUB->pc_pos = pa;
+        HUB->pc.pos = pa;
     }
     if (!def) {
-        HUB->pc_pos = pd;
+        HUB->pc.pos = pd;
     }
     x->pa = xpos[0] = pa;
     x->pd = xpos[1] = pd;
@@ -377,8 +377,8 @@ unsigned char __fastcall__ s_strike (unsigned char att, unsigned char def, unsig
                                                 **   it means done till it comes round, its long task's stop not
                                                 **   cutting it short, its eyes and the time it believes looked to
                                                 **   then, as a wait's end; the UI's wait for it none, 2026-11-13) */
-        if (HUB->pc_ready < xbt) {
-            HUB->pc_ready = xbt;                /* (The character senseless: busy till it comes round, so nothing's
+        if (HUB->pc.ready < xbt) {
+            HUB->pc.ready = xbt;                /* (The character senseless: busy till it comes round, so nothing's
                                                 **   done meanwhile, however the UI's events come; come round already
                                                 **   by the clock, if the blow was meant that long before it: free) */
         }
@@ -438,7 +438,7 @@ static void __fastcall__ told (unsigned char att, unsigned char def, unsigned ch
         t_cut (def);                            /* (A blow at an actor stops its long task, hard, as the character's: the
                                                 **   one-path plan's step 2, 2026-11-26; the hub's header in the window) */
         if (!def) {
-            if (HUB->pc_pos != POS_PRONE || (HUB->pcsum.limbs & (LB_LEG_L | LB_LEG_R)) != (LB_LEG_L | LB_LEG_R)) {
+            if (HUB->pc.pos != POS_PRONE || (HUB->pcsum.limbs & (LB_LEG_L | LB_LEG_R)) != (LB_LEG_L | LB_LEG_R)) {
                 act.fight |= 1;                     /* (A hostile one fought, fighting on's, as the character's free; but
                                                 **   not one down with no leg to stand on: no blow to come, its word said) */
             }
@@ -646,9 +646,9 @@ static unsigned char __fastcall__ near_by (unsigned char def)
         x = q->x;
         y = q->y;
     } else {
-        s = HUB->pc_stratum == bd.sn;
-        x = HUB->pc_x;
-        y = HUB->pc_y;
+        s = HUB->pc.sn == bd.sn;
+        x = HUB->pc.x;
+        y = HUB->pc.y;
     }
     return s && (unsigned) (x - bd.x + 1) <= 2 && (unsigned) (y - bd.y + 1) <= 2;
 }
@@ -701,7 +701,7 @@ void __fastcall__ s_den_blow (unsigned char def, unsigned char z)
     hub_map (0);
     q = &HUB->actor[(def - 1) & 7];             /* (Its foe on its feet, awake and aware: engaged with it, a weapon drawn
                                                 **   or taken up a grope, every actor's: one16b's) */
-    dfight = def ? q->pos != POS_PRONE && q->doing < DO_DOWN && q->doing != DO_ROAM : HUB->pc_pos != POS_PRONE && !HUB->pc_out;
+    dfight = def ? q->pos != POS_PRONE && q->doing < DO_DOWN && q->doing != DO_ROAM : HUB->pc.pos != POS_PRONE && !HUB->pc_out;
     if (dfight && bd.arm && den_reach () && !G_OK (act_test (bk + 1, P_GROPE, 0))) {
         limb_news (WB_FUMBLES | (unsigned) bd.arm << 8, bk + 1);   /* (Its weapon let fall taken up a grope, before the
                                                 **   referee's asked: failed, its round wasted, it lies there still) */
@@ -914,7 +914,7 @@ void __fastcall__ s_grip_moved (struct msg* m)
 {
     unsigned char h;
 
-    if (grip && (MOVES >> m->kind & 1)) {
+    if (grip && IS_MOVE (m->kind)) {
         grip_off (1);                           /* (Moving off: the hold let go, told; HOUSE.md's grappling) */
     }
     if ((h = holder (0)) != 0) {
@@ -1009,11 +1009,11 @@ signed char __fastcall__ s_act_test (unsigned char who, unsigned char p, signed 
 }
 
 
-/* An act's noise at square x, y (the act table's row ac: its loudness, the character's NZ_*, an actor's DE_*), every
+/* An act's noise at square x, y (the act table's row ac: its loudness, the character's NZ_*, an actor's told), every
 ** actor's (acts.h's act_noise: the one sender by who, the act table's stage 1, 2026-11-19): the character's an E_NOISE
-** (the minds hear it by the one rule, the sound task plays it); an actor's, body bd's, an E_DEN (told if seen, else
-** heard: wport.c's den_told, the one sender of an actor's work; its door's square's DT_DOOR when it's not where it
-** stands).  None if the row's is none.  Its row's time (ACT_STEP's flag and all: its caller's to spend); the hub's
+** (the minds hear it by the one rule, the sound task plays it); an actor's, body bd's, told as the row says (wport.c's
+** den_told, the one sender of an actor's work: an E_DEN's DE_*, or its kind's den form, the character's own outcome,
+** den_out's if it's set; told if seen, else heard; its door's square's DT_DOOR when it's not where it stands).  None if the row's is none.  Its row's time (ACT_STEP's flag and all: its caller's to spend); the hub's
 ** header in the window after */
 unsigned __fastcall__ s_act_noise (unsigned char who, unsigned char ac, unsigned x, unsigned y)
 {
@@ -1021,12 +1021,17 @@ unsigned __fastcall__ s_act_noise (unsigned char who, unsigned char ac, unsigned
     struct msg m;
 
     act_get (q, ac);
+    if (den_out) {
+        q.r.den = den_out;                      /* (A spell's grade, wdig.c's: told by it) */
+        den_out = 0;
+    }
     if (!q.r.loud) {
         hub_map (0);
         return q.r.time;
     }
     if (who) {
-        den_told (q.r.den, q.r.loud | (x != bd.x || y != bd.y ? DT_DOOR : 0), x, y);
+        den_told (q.r.den | (unsigned) q.r.told << 8, q.r.loud | (x != bd.x || y != bd.y ? DT_DOOR : 0),
+            x, y);
         return q.r.time;
     }
     hub_map (0);
@@ -1200,7 +1205,7 @@ done:
         wk.tt = s_act_noise (who, ac, bd.x, bd.y);   /* (Its row: its noise as it's done, its time) */
     } else {
         hub_map (0);
-        wk.tt = s_act_noise (0, ac, HUB->pc_x, HUB->pc_y);
+        wk.tt = s_act_noise (0, ac, HUB->pc.x, HUB->pc.y);
     }
     hub_map (0);
     return say;
@@ -1523,7 +1528,7 @@ void __fastcall__ s_way_close (unsigned c, unsigned a)
 #pragma rodata-name (pop)
 
 #define WSLOT           (HUB->slot[SLOT_WORLD])
-/* The robbery by body bd (its intent, I_ROB FE_ROB: part den_bodies's; a robber's, kinds.txt's ways r), or by the character
+/* The robbery by body bd (its intent, I_ROB: part den_bodies's; a robber's, kinds.txt's ways r), or by the character
 ** (its intent the UI's, who 0: "rob the bandit", "filch from the bandit", one17b's; body bd its victim then) of its victim (I_ROB's
 ** victim: 0 the character, else an actor plus 1, any actor: one17's, the one-path rewrite's step 9), judged by the world for
 ** every robber and every victim (WORLD-MODEL.md's B6, B3, B8):
@@ -1538,7 +1543,7 @@ void __fastcall__ s_way_close (unsigned c, unsigned a)
 ** alone; carried off on the robber's body (the user's C10, 2026-11-23: by the carry every actor's, wthings.c's, coins its
 ** purse, its pack, a hand; no room for it there, hung in its belt as a hung thing is (IW_ITEM, the belt its holder: T1,
 ** a thing is somewhere, never on a body in nothing: invknown.txt's loose, one16c's); one with no things of its own sets it
-** down at its feet), marked its takings (items.h's I_LOOT: put by at its lair as it gets there, its mind's FE_STASH; one
+** down at its feet), marked its takings (items.h's I_LOOT: put by at its lair as it gets there, its mind's I_STASH; one
 ** killed on the way gives them back); the referee told at once what's to hand now and the load left, each side's (RS_EQUIP
 ** 2; the user's, 2026-10-22, "Weight should be recounted immediately after a robbery").  Told: the character robbed (E_TASK
 ** TE_ROBBED, b the robber plus 1; w1's high byte the how: RB_PURSE, RB_CAUGHT, RB_ASLEEP), if anything was taken or it
@@ -1573,19 +1578,19 @@ static unsigned char __fastcall__ rob_judge (unsigned char me, unsigned char v)
     }
     if (v) {
         q = &HUB->actor[(v - 1) & 7];
-        s = q->state && q->sn == (me ? bd.sn : HUB->pc_stratum);
+        s = q->state && q->sn == (me ? bd.sn : HUB->pc.sn);
         x = q->x;
         y = q->y;
         h |= q->doing == DO_DOWN;
         i = q->doing == DO_SLEEP;
     } else {
-        s = HUB->pc_stratum == bd.sn;
-        x = HUB->pc_x;
-        y = HUB->pc_y;
+        s = HUB->pc.sn == bd.sn;
+        x = HUB->pc.x;
+        y = HUB->pc.y;
         h |= HUB->pc_out || (HUB->pcsum.cond & (C_STUNNED | C_UNCONSCIOUS));
-        i = HUB->pc_task.kind == LT_SLEEP || (HUB->pc_task.kind == LT_WAIT && (HUB->pc_pos & ~POS_CROUCHED));
+        i = HUB->pc_task.kind == LT_SLEEP || (HUB->pc_task.kind == LT_WAIT && (HUB->pc.pos & ~POS_CROUCHED));
     }
-    if (!s || (unsigned) (x - (me ? bd.x : HUB->pc_x) + 1) > 2 || (unsigned) (y - (me ? bd.y : HUB->pc_y) + 1) > 2) {
+    if (!s || (unsigned) (x - (me ? bd.x : HUB->pc.x) + 1) > 2 || (unsigned) (y - (me ? bd.y : HUB->pc.y) + 1) > 2) {
         return 0xFE;                            /* (Not beside it: gone, apart) */
     }
     if (h) {
@@ -1638,11 +1643,11 @@ void __fastcall__ s_den_rob (const struct msg* q)
     unsigned char* sq;
     struct item* p;
 
-    if (I_ROB_ERRAND (*q) >= FE_EAT) {
+    if (q->kind >= I_EAT) {
         feed_act (q);                           /* (The character's meal, its drink: part feed's, every eater's, one18's) */
         return;
     }
-    if (I_ROB_ERRAND (*q)) {
+    if (q->kind != I_ROB) {
         den_fetch (q);                          /* (An ally's errand, a gift: part errands's, slice 4.8's) */
         return;
     }
@@ -1711,7 +1716,7 @@ void __fastcall__ s_den_rob (const struct msg* q)
             t = rtime;
             if (!carry (i, 1)) {
                 hub_map (0);
-                t_down (i, HUB->pc_stratum, HUB->pc_x, HUB->pc_y);
+                t_down (i, HUB->pc.sn, HUB->pc.x, HUB->pc.y);
             }
             rsteps = j;
             rbody = f;

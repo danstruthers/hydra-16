@@ -54,16 +54,16 @@ unsigned char hod, hn, hok;                     /*   its way on and its squares;
 static void pc (void)
 {
     hub_map (0);
-    face = HUB->pc_face;
+    face = HUB->pc.face;
     own = HUB->pc_light;
     light = HUB->pc_light * (HUB->pcsum.nightvision ? HUB->pcsum.nightvision : 1);  /* (Night vision: further) */
     eye = HUB->pcsum.sight;                     /* (What it makes out at a distance: sight.c's, things.c's) */
     sight = HUB->pcsum.cond & C_BLINDED || HUB->pc_task.kind == LT_SLEEP ? 0xFF : eye;   /* (Asleep, its eyes shut: as a
                                                 **   denizen's, the book's, the user's, 2026-11-03) */
     dark = HUB->pcsum.darkvision;               /* (Ultravision's reach, in squares) */
-    sn = HUB->pc_stratum;
-    x = HUB->pc_x;
-    y = HUB->pc_y;
+    sn = HUB->pc.sn;
+    x = HUB->pc.x;
+    y = HUB->pc.y;
     range = sight == 0xFF ? 0xFF : 4 + 2 * (sight > 9 ? 9 : sight);   /* (view.c's) */
 }
 
@@ -86,7 +86,7 @@ static void lk_now (void)                       /* (lkn: as they are now, pc ()'
     lkn.light = light;
     lkn.sight = sight;
     lkn.dark = dark;
-    lkn.pos = HUB->pc_pos;
+    lkn.pos = HUB->pc.pos;
     lkn.gen = sgen;
 }
 

@@ -32,10 +32,14 @@ unsigned char mx, my;                           /* (The middle: where passages m
 /* The stratum's ground at a square of the chunk: its corners', evenly between (pass.c has its own) */
 static int __fastcall__ gz (unsigned char x, unsigned char y)
 {
-    long top = (long) E->ground[0] * (CW - 1 - x) + (long) E->ground[1] * x;
-    long bottom = (long) E->ground[2] * (CW - 1 - x) + (long) E->ground[3] * x;
+    long top = (long) E->ground[0] * (CW - 1 - x) + (long) E->ground[1] * x, bottom;
 
-    return (int) ((top * (CW - 1 - y) + bottom * y) / ((CW - 1) * (CW - 1)));
+    ahead_cut ();                               /* (Its long sums in slices, made ahead: RT1's stage 3, 2026-12-06) */
+    bottom = (long) E->ground[2] * (CW - 1 - x) + (long) E->ground[3] * x;
+    ahead_cut ();
+    top = top * (CW - 1 - y) + bottom * y;
+    ahead_cut ();
+    return (int) (top / ((CW - 1) * (CW - 1)));
 }
 
 static signed char __fastcall__ clampz (int z)
@@ -62,6 +66,8 @@ static unsigned char __fastcall__ fits (unsigned char x, unsigned char y, unsign
     for (j = y0; j <= y1; ++j) {
         if (!(j & 3)) {
             ahead_check ();                     /* (Made ahead: each 4 rows looked at, 2026-11-18) */
+        } else {
+            ahead_cut ();                       /* (A line's keys each row: RT1's stage 3) */
         }
         for (i = x0; i <= x1; ++i) {
             if (L->tile[j][i] != T_ROCK) {
@@ -85,6 +91,7 @@ static void __fastcall__ put_room (unsigned char x, unsigned char y, unsigned ch
                                                 **   it's kept, fixtures.c's) */
     r->kind = random (8);
     for (j = y - 1; j <= y + h; ++j) {
+        ahead_cut ();                           /* (A row a slice, made ahead: RT1's stage 3, 2026-12-06) */
         for (i = x - 1; i <= x + w; ++i) {
             L->tile[j][i] = j < y || j == y + h || i < x || i == x + w ? T_WALL : T_FLOOR;
         }
@@ -180,6 +187,7 @@ static void __fastcall__ steps (unsigned char across, unsigned char k, unsigned 
     unsigned char s;
 
     for (s = s0; s <= s1; ++s) {
+        ahead_cut ();                           /* (A step a slice, made ahead: RT1's stage 3) */
         if (across) {
             L->elev[k][s] = za + (zb - za) * (s - s0 + 1) / n;
             L->tile[k][s] = T_STEPS;
@@ -211,6 +219,7 @@ static void __fastcall__ zones (unsigned char r)
     side = across ? p->h : p->w;
     zz = gz (p->x + p->w / 2, p->y + p->h / 2) + (int) random (7) - 3;
     for (i = 0; i < k; ++i) {
+        ahead_cut ();                           /* (A zone a slice, made ahead: RT1's stage 3) */
         z = &L->zone[L->nzones++];
         z->room = r;
         at = i * part;
@@ -234,6 +243,7 @@ static void __fastcall__ zones (unsigned char r)
         for (y = z->y; y < z->y + z->h; ++y) {
             ahead_check ();                     /* (A row at a time: a zone's floor some 150,000 cycles) */
             for (x = z->x; x < z->x + z->w; ++x) {
+                ahead_cut ();                   /* (A line's keys each square, some 2,500 cycles: RT1's stage 3) */
                 L->elev[y][x] = clampz (z->z + (z->gx * (x - z->x) + z->gy * (y - z->y)) / 4);
             }
         }
@@ -242,6 +252,7 @@ static void __fastcall__ zones (unsigned char r)
     for (i = 1; i < k; ++i) {
         at = (across ? p->x : p->y) + i * part;    /* (Zone i's first column, or row) */
         worst = 0;
+        ahead_cut ();
         for (m = 0; m < side; ++m) {
             dz = across ? L->elev[p->y + m][at] - L->elev[p->y + m][at - 1] :
                 L->elev[at][p->x + m] - L->elev[at - 1][p->x + m];
@@ -299,6 +310,8 @@ static unsigned char connected (void)
     while (sn) {
         if (!(++ack & 3)) {                     /* (A chunk being made ahead: given up as a request comes, or a command) */
             ahead_check ();
+        } else {
+            ahead_cut ();                       /* (A line's keys each square: RT1's stage 3) */
         }
         --sn;
         x = sx[sn];
@@ -355,7 +368,14 @@ static unsigned char connected (void)
 
 static void clear (void)
 {
-    memset (&L->nrooms, 0, sizeof *L - ((unsigned char*) &L->nrooms - (unsigned char*) L));
+    unsigned char* p = &L->nrooms;
+    unsigned n = sizeof *L - (p - (unsigned char*) L);
+
+    for (; n > 512; n -= 512, p += 512) {       /* (A slice at a time, made ahead: RT1's stage 3, 2026-12-06) */
+        ahead_cut ();
+        memset (p, 0, 512);
+    }
+    memset (p, 0, n);
 }
 
 void __fastcall__ o_grow_built (struct chunk* c, const struct edges* e, unsigned long seed)
@@ -384,6 +404,7 @@ void __fastcall__ o_grow_built (struct chunk* c, const struct edges* e, unsigned
             rooms ();
         }
         sort ();
+        ahead_cut ();                           /* (A slice's end, made ahead: RT1's stage 3) */
         uses (US_PLAN, 0);                      /* (Their uses: the stratum's plan's) */
         for (r = 0; r < L->nrooms; ++r) {
             ahead_check ();
