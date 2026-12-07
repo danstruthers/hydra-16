@@ -343,11 +343,20 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   sentdiff's changed sentences a real pace's minds' timing alone, the turns-pace games equal). The "d" lines' first
   letters over the base's worst by phase there (dq0pcfelled 89% at 91 bytes, lag 0; dq0fightcmd 82%: the map maker's
   look-ahead in the line's window, RT1 stage 3's class) **won back by one20e** (RT1 stage 3's maker part, brought
-  forward: the report's section 10, below). **Left, the rest of step 11, each a whole family** (the
-  report's sections 5, 7 and 9.9): (c) the E_DEN act codes into one telling numbering (the UI's, the minds' and the sound task's readers with them; the
-  sounds stay E_DEN); (d) the pc_* names (some 1,300 uses: the body's, the place first, a hub layout and save change).
-  Also left from OP2's lists: uirec.tplan kept with a save (a save change). The rewrite's plan is finished but for
-  these two families and (b)'s rest (below).
+  forward: the report's section 10, below). **Stage (c) done, and (d)'s first family** (one20f, the report's section
+  11): an actor's act the character's is told by an event of the one set is told by that event, its den form
+  (E_PORTAL:den, E_TASK:den TE_BEGUN, E_DIG:den: the character's own outcome numbering in E_DEN's witness frame), the
+  27 DE_* codes that duplicated them gone (DE_DIG ... DE_DIGFOUND but the kept), the UI's, the minds' and the sound
+  task's readers with them, the same words and sounds; E_DEN keeps the sounds and the acts the character's same act has
+  no event for (a build, a lid's key and forcing, a search begun, a blow at a door, a drag, a close-in, an aim, a
+  disengage, an attack begun, an attitude: they move when their telling does, one-path.md 3.5); one0's unused E_DEED
+  gone. (d)'s place: pc_x, pc_y, pc_stratum, pc_face, pc_ready, pc_pos and gait were actor 0's fields under old names:
+  every use reads the body's own (HUB->pc.x ...), the aliases gone, the images the same but the layouts' hash. Both
+  validated in the three layouts (585/585; the turns-pace games equal; sentdiff's three past the noise the real paces'
+  minds' timing; nothing past 90%). **Left of step 11: the rest of (d)** (the report's 11.8): the body's other state
+  (the water's, hiding, knocked out, the fight's, afflictions, hunger, its light: some 230 uses) made struct actor's,
+  every actor's, verb by verb, each a hub layout and save change (SAVE_FORMAT), uirec.tplan saved with the first; and
+  (b)'s rest (below). The rewrite's plan is finished but for these.
   **Stage (b) done** (one20c, one20d: the report's sections 8 and 9, merged from one20c-b): every things request that
   changes the world is a deed of the character's, an intent on its ring (who WHO_DEED, its kind main.c's deed_of: the
   minds' I_FETCH, I_DROP, I_HOLD ... I_PLACE, I_THROW, I_DRAG, I_LIGHT where a mind posts one; I_TAKEOUT, I_WASH, I_RIP,
@@ -360,7 +369,7 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   most). **(b)'s rest** (9.5): the
   IO_* names (the handler keyed on the intent kinds: a renumbering of the reads), an actor's I_KIT KT_DIG and KT_BUILD
   (the main RAM's kit_run gate), the UI's rules after a deed (the remedy's RT_TAKEN and 50-tenth wait, the taste's Lore
-  test and flux). **Next: (c), then (d).**
+  test and flux). **Next: (d)'s rest** (the report's 11.8).
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
   both) and den_free (part den_free: a hand freed by kind, what's in that hand put home, else slung; a lit light and a
@@ -416,7 +425,9 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   time is its planned end's, read before the harness cuts it (the cells 18,120 tenths, the character's). Left: the
   beast's four (a pick set against claws, data: no cell of the same means). An actor's dig and build are still I_KIT's KT_DIG and KT_BUILD (part kit_run's way),
   the character's I_DIG and its deed I_BUILD (one20d's: stage (b)), its dig's tool worn by the world at its spell as an
-  actor's is: one code (dig_spell, wbuild.c) by two records.
+  actor's is: one code (dig_spell, wbuild.c) by two records. one20f (step 11's (c)): an actor's dig told by E_DIG's den
+  form, the character's D_* (begun, a spell by its grade, the roof, through, a door found), as the character's is told;
+  its building still E_DEN's (DE_HANGS, DE_WALLS: the character's build told by its things' words).
 - **RT1. The real paces' first letters bounded by design** (the user's, 2026-11-27; built/2026-11-26-one1.md 13.6),
   before the rewrite's step 3: keys wake the UI (base/'s console), background work in slices a key breaks off, the
   answer's parts their own swap area, news told in a real quiet. Stages 1, 2 and 4 are built (rt1, rt2,
