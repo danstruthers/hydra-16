@@ -552,7 +552,7 @@ unsigned __fastcall__ s_traced (const struct msg* m)
         R.result = TRR_NOSE;
         goto done;
     }
-    k = HUB->pc_light;                          /* (Its own flame's smoke about it: no other's told) */
+    k = HUB->alight[0];                          /* (Its own flame's smoke about it: no other's told) */
     if (how == TRC_SMELL) {
         sniff ();
     } else {

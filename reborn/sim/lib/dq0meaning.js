@@ -39,7 +39,7 @@ function layoutOf(H) {
   rqGrade: F('struct req', 'grade'), rqResult: F('struct req', 'result'), rqSteps: F('struct req', 'steps'), reqPosted: K('REQ_POSTED'),
   now: F('struct hub', 'now'), quit: F('struct hub', 'quit'), seed: F('struct hub', 'seed'), pcstatus: F('struct hub', 'pcstatus'),
   pcSn: F('struct hub', 'pc.sn'), pcX: F('struct hub', 'pc.x'), pcY: F('struct hub', 'pc.y'), pcFace: F('struct hub', 'pc.face'),
-  pcLight: F('struct hub', 'pc_light'), pcLamp: F('struct hub', 'pc_lamp'), pcsum: F('struct hub', 'pcsum'),
+  pcLight: F('struct hub', 'alight'), pcLamp: F('struct hub', 'pc_lamp'), pcsum: F('struct hub', 'pcsum'),
   gait: F('struct hub', 'pc.gait'), watch: F('struct hub', 'watch'), pcPos: F('struct hub', 'pc.pos'), pcGrip: F('struct hub', 'pc_grip'), alight: F('struct hub', 'alight'), nolurk: F('struct hub', 'nolurk'), hlook: F('struct hub', 'hlook'), pcGoing: F('struct hub', 'pc_going'),
   pcReady: F('struct hub', 'pc.ready'), pcOut: F('struct hub', 'pc.doing'), hubNow: F('struct hub', 'now'),
   pcChart: F('struct hub', 'pc_chart'), pcChartk: F('struct hub', 'pc_chartk'), pcMap: F('struct hub', 'pc_map'),

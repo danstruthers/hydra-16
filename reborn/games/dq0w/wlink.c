@@ -270,7 +270,7 @@ void __fastcall__ s_den_light (const struct msg* m)
     goto none;
 nofire:
     hub_map (0);
-    HUB->alight[bk] |= AL_NOFIRE;
+    DLIGHT[bk] |= AL_NOFIRE;
 none:
     den_lsum (0);
 out:

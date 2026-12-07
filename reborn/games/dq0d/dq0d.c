@@ -2392,7 +2392,7 @@ static unsigned char __fastcall__ decide (unsigned char k)
     memcpy (&a, &HUB->actor[k], sizeof a);
     of = a.face;
     ag = HUB->agear[k];                         /* (Its things, the world's: a launcher, a shot, slice 4.7's) */
-    al = HUB->alight[k];                        /* (Its lights, the world's: the one-path plan's, 2026-11-23) */
+    al = DLIGHT[k];                             /* (Its lights, the world's: the one-path plan's, 2026-11-23) */
     md.aflight[k] = 0;                          /* (Across, if it was crossing a flight) */
     stayed (k);
     wt = 0;
@@ -2895,7 +2895,7 @@ unsigned char __fastcall__ s_take_way (unsigned char k)
         }
         WANT_GET (d);
         y = (unsigned char) (NOW_U - wa) >= W_HUNGRY && !(want & TW_FOOD) ? 0 : !HUB->folk[d] || a.doing >= DO_DOWN ? 0xFF :
-            !(HUB->agear[d] & AG_ARMED) ? PN_ARMS : (K.flags & K_LIGHTS) && !(HUB->alight[d] & (AL_REACH | AL_KIT)) ?
+            !(HUB->agear[d] & AG_ARMED) ? PN_ARMS : (K.flags & K_LIGHTS) && !(DLIGHT[d] & (AL_REACH | AL_KIT)) ?
             PN_LIGHT : 0xFF;
         if (y != 0xFF) {
             I_PASS_FELLOW (im) = d + 1;
@@ -5239,7 +5239,7 @@ int main (int argc, char* argv[])
             } else if (fgon || pcx != fgx || pcy != fgy) {
                 fgx = fgon = 0;
             }
-            if (!(pclit = HUB->pc_light != 0) && DONE (pcs) && (p = at (pcs, pcx, pcy)) != 0) {
+            if (!(pclit = HUB->alight[0] != 0) && DONE (pcs) && (p = at (pcs, pcx, pcy)) != 0) {
                 pclit = (*p & T_VIS) != 0;      /* (Lit where it stands: a room's light, a lamp put down) */
             }
             hub_map (0);

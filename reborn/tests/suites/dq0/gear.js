@@ -71,7 +71,7 @@ function gearKnown(tests) {
     machine: Object.assign({}, base.machine, { input: base.machine.input.replace('\u0101echo sky 0 >> /ram/s.sc\r', '\u0101echo sky 0 >> /ram/s.sc\r\u0101echo gearknown > /ram/gk\r') }),   // (Its own run, not dq0kit's taken again)
     start(m) {
       if (base.start) base.start.call(this, m);
-      const H = require('../../../games/dq0/hubgen.js').load(), AG = H.off('struct hub', 'agear'), DT = H.off('struct hub', 'dtask'), AL = H.off('struct hub', 'alight');
+      const H = require('../../../games/dq0/hubgen.js').load(), AG = H.off('struct hub', 'agear'), DT = H.off('struct hub', 'dtask'), AL = H.off('struct hub', 'alight') + 1;   // (The actors' entries, by who: the character's first)
       const N = H.C.NACTORS, KNOWN = H.C.AG_KNOWN, W = m.gearW = { seq: [], bad: [], made: 0, entries: 0 }, last = [], al = [], dt = [];
       m.dq0Watch = (k, off, v, T) => {   // (The world's writes alone: the UI's making of a new game's hub not the gear's)
         const h = m.dq0 && m.dq0.bank(0);

@@ -659,7 +659,7 @@ static void __fastcall__ state (unsigned char a)
         put ("unhurt");
     }
     put (".");
-    house_light (HUB->pc_light, HUB->pc_lamp, dark);
+    house_light (HUB->alight[0], HUB->pc_lamp, dark);
 }
 
 /* ---- A request answered */

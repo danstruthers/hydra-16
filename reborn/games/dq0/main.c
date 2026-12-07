@@ -2533,7 +2533,7 @@ void __fastcall__ take_told (unsigned r)
 ** portal's part lifted out first; one fixed where it stands, the things' words */
 void __fastcall__ s_take (const char* name)
 {
-    unsigned char was = HUB->pc_light, r;
+    unsigned char was = HUB->alight[0], r;
 
     strcpy (taking, name);                      /* (name may be pending, cleared) */
     pending[0] = 0;

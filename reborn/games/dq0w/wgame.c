@@ -277,7 +277,7 @@ unsigned char s_take_up (void)
         return 0;
     }
     hub_map (0);
-    was = HUB->pc_light;
+    was = HUB->alight[0];
     p = item_at (n);
     k = p->kind;
     w = p->where;

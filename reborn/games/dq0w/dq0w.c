@@ -5136,7 +5136,7 @@ static void __fastcall__ pc_trod (unsigned char h)
     hub_map (0);
     s.kind = 0;
     s.sn = HUB->pc.sn;
-    s.head = h | (HUB->pc_light ? TS_LIT : 0);
+    s.head = h | (HUB->alight[0] ? TS_LIT : 0);
     s.x = HUB->pc.x;
     s.y = HUB->pc.y;
     trod (&s);
@@ -7161,7 +7161,7 @@ static void rest_dark (void)
     sn = HUB->pc.sn;
     x = HUB->pc.x;
     y = HUB->pc.y;
-    if (!HUB->pc_light && !(*at (sn, x, y) & T_VIS)) {
+    if (!HUB->alight[0] && !(*at (sn, x, y) & T_VIS)) {
         hub_map (0);
         return;                                 /* (None carried, its square unlit: no light burns within its reach,
                                                 **   the store not gone through, the rest begun as soon as ever) */
@@ -7229,9 +7229,9 @@ void s_ans_go (void)
     m.kind = I_WAIT;
     if (op == ANS_WAIT) {
         m.w2 = ans_w2;
-    } else if (op == IO_LIGHT || op == IO_DOUSE || HUB->pc_light != ans_was) {
+    } else if (op == IO_LIGHT || op == IO_DOUSE || HUB->alight[0] != ans_was) {
         m.kind = I_LIGHT;
-        m.a = op == IO_LIGHT || HUB->pc_light > ans_was;
+        m.a = op == IO_LIGHT || HUB->alight[0] > ans_was;
         m.w1 = ans_t || op == IO_LIGHT ? ans_t : 1;   /* (A light lit, its handling's: the kindle row's from a flame, its
                                                 **   tries spent as they went; 3 steps more before, one11's) */
         m.w2 = 0;
@@ -7344,7 +7344,7 @@ void s_draw_test (void)
     unsigned i = 0, id = HUB->pc_map;
 
     here ();
-    if (!HUB->pc_light && dark ()) {
+    if (!HUB->alight[0] && dark ()) {
         return;                                 /* (No light to draw by, none of its own and its square unseen as it
                                                 **   last looked: nothing drawn, nothing used up, HOUSE.md's the map
                                                 **   kept, 2026-10-26) */
@@ -9303,7 +9303,7 @@ void __fastcall__ s_hid_op (unsigned char op)
         c = HW_ALREADY;
         if (HUB->pc.state < 2) {
             c = HW_LIGHT;
-            if (!HUB->pc_light) {
+            if (!HUB->alight[0]) {
                 c = HW_BARE;
                 for (k = 0, q = HUB->actor; k < NACTORS; ++k, ++q) {   /* (The book: not in the sight of one watching) */
                     hub_map (0);
@@ -9335,8 +9335,8 @@ void __fastcall__ s_hid_op (unsigned char op)
         HUB->pc.ready = HUB->now;
         return;
     case HO_DONE:
-        if (HUB->pc_light || !((c = h_here ()) & 7)) {
-            h_said (HUB->pc_light ? HW_LIGHT : HW_BARE);
+        if (HUB->alight[0] || !((c = h_here ()) & 7)) {
+            h_said (HUB->alight[0] ? HW_LIGHT : HW_BARE);
             return;
         }
         HUB->pc.state = 1 | (1 + (c & 7)) << 1;
@@ -9420,7 +9420,7 @@ static void __fastcall__ left_words (unsigned f)
     char* e = HUB->pc_left;
 
     *e = 0;
-    if (!HUB->pc_light || f == 0xFFFF) {
+    if (!HUB->alight[0] || f == 0xFFFF) {
         return;
     }
     strncpy (e, HUB->pc_lamp, 12);
@@ -9578,7 +9578,7 @@ void s_burns_now (void)
             memcpy (ln, CATALOGUE[out].name, sizeof ln);
             hub_map (0);
             HUB->pc_left[0] = 0;                /* (Its words too, the next time round) */
-            same = HUB->pc_light && !strncmp (HUB->pc_lamp, ln, sizeof ln) ? TO_ANOTHER : 0;   /* (Another of its name lit
+            same = HUB->alight[0] && !strncmp (HUB->pc_lamp, ln, sizeof ln) ? TO_ANOTHER : 0;   /* (Another of its name lit
                                                 **   still: "One of your torches ...") */
         }
         see (0);                                /* (Looked about in the new light) */
@@ -9598,7 +9598,7 @@ void s_burns_now (void)
         left_words (bf);
     }
     hub_map (0);
-    burn_due = burn_at + (wait_on () && !HUB->pc_air && !(HUB->pc_light && HUB->pc_fuel <= BURN_LOW + WAIT_SLICE / 600) ?
+    burn_due = burn_at + (wait_on () && !HUB->pc_air && !(HUB->alight[0] && HUB->pc_fuel <= BURN_LOW + WAIT_SLICE / 600) ?
         WAIT_SLICE : 600);                      /* (The next look a minute on; resting, ten, its light not near burning
                                                 **   low, nor the air bad: the long durations' coarser ticks, 2026-10-28;
                                                 **   the clock's slices end there, slice's) */

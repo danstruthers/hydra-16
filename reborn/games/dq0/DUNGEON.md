@@ -91,7 +91,7 @@ by a request or an intent.
   beneath its clothes hidden (found by searching its body, as it lies dead); a key fits one lock, its own (the locked
   thing's number in the key's size and thick); the senses read the records for what the character perceives, and the world
   makes a thing its own (its number, its make: no two alike) as a look first sees it, after the look, in the order seen.
-  The character's light (pc_light, pc_lamp) is the world's, worked out as what it carries changes.  The records (744, in
+  The character's light (its reach the hub's alight[0], every body's by who; pc_lamp) is the world's, worked out as what it carries changes.  The records (744, in
   two of the hub's banks) are a cache: what the character carries, and the things of the chunks round it, a chunk's all
   or none, the rest in the save folder by region; kept with the game (items.dat).
 - **The bodies and the blows** are the world's: every body in the dungeon, the character's and the denizens' near it
@@ -672,7 +672,7 @@ carried or another flame (one carried, or lit within reach), put out (douse X); 
 hand first; "light a new torch" the old one in a hand let fall first, a spare got out by the reach's steps (HOUSE.md's a
 new light; "new", "fresh", "another" a selector of any handling).  Put down lit, it lights the squares round it it has a clear line to (the senses' light layer: perception
 as layers, below), seen from where the character stands, and its own glow is seen much further off in the dark; the
-room's words name what gives its light ("by the light of your candle").  The world keeps it in the hub (pc_light,
+room's words name what gives its light ("by the light of your candle").  The world keeps it in the hub (alight[0],
 pc_lamp), its item store's; it takes the time and looks again (I_LIGHT).
 
 **Fuel** (slice 4.1; the user's "lights burning down at their own rates", D5; HOUSE.md's light and traces): every

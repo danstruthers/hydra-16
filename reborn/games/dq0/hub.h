@@ -337,7 +337,7 @@ enum {
                                                 **   | I_JUMP, down: jumped (a ledge, a shaft: a fall) */
     I_TURN,                                     /* a: the heading to face (H_N ... H_NW) */
     I_LIGHT,                                    /* a: 1 a light of the character's lit, 0 put out (its light the
-                                                **   things' already, pc_light: the world takes the time, looks) */
+                                                **   things' already, alight[0]: the world takes the time, looks) */
     I_DIG,                                      /* a: a direction (DIR_N ... DIR_W, DIR_DOWN) */
     I_PORTAL,                                   /* a: what's done to the door it faces (PA_*); b: which (PW_*: a
                                                 **   door or a portcullis, a window or a slit, either); w1, w2: the
@@ -636,7 +636,7 @@ enum {
                                                 **   went (items.h's IR_*: IR_OK taken, its time and its light the UI's
                                                 **   to ask, as for any thing handled, no E_READY till then; IR_FIXED a
                                                 **   portal's part, or a thing fixed where it stands, the UI's to see
-                                                **   to), w2 the light it carried before (the hub's pc_light) */
+                                                **   to), w2 the light it carried before (the hub's alight[0]) */
     E_TASK,                                     /* who's long task (the hub's pc_task): w1 what came of it (TE_*), its
                                                 **   kind (LT_*) times 256; b (TE_NOT's) the kind the stop named */
     E_BEAT,                                     /* who's walk, as it goes (DUNGEON.md: moving): w1 the beat (WB_*), its
@@ -1562,9 +1562,8 @@ struct hub {                                    /* Bank 0, at $8000 */
     char            pcstatus[16];               /* The character's state, the referee's words ("UP 3") */
                                                 /* (Where it is, the way it faces, when it can act again: its body's,
                                                 **   actor 0's, the bodies' below: pc_stratum, pc_x ... their old names) */
-    volatile unsigned char pc_light;            /* The light it carries: how far it reaches, in tiles (0: none:
-                                                **   the world's, from the lit things it holds: its item store's), */
-    char            pc_lamp[14];                /*   and the brightest of them, named (its minutes left: pc_fuel) */
+    char            pc_lamp[14];                /* The brightest light the character carries, named (its reach the
+                                                **   world's alight[0]; its minutes left pc_fuel: the status line's) */
     struct rs_summary pcsum;                    /* The character's summary (the referee's: its senses ...) */
     /* A look about asked of the senses (dq0p: the world asks, as the character's moved, turned, lit a light; kind
     ** LK_*): the squares it sees marked, what it perceives recorded in the senses' bank's sight, the denizens it sees
@@ -1929,12 +1928,15 @@ struct hub {                                    /* Bank 0, at $8000 */
     volatile unsigned char ui_enter;            /* The UI's: a count of the lines entered (and of a held line taken up
                                                 **   again), each its own hold in the one give-way from its Enter, its
                                                 **   seq not yet posted (gw.s's: gw2, 2026-11-19) */
-    unsigned char   alight[NACTORS];            /* Each actor's lights (the world's, as its things change: the one-path
-                                                **   plan's lights, 2026-11-23): its carried light's reach, squares, the
-                                                **   brightest lit thing it carries (AL_REACH; 0 none: the senses' lamp at
-                                                **   its square, its sens light), | AL_KIT a light of its own it could
-                                                **   light, | AL_NOFIRE none of them lit for want of a flame (its mind
-                                                **   asks no more till its things change) */
+    volatile unsigned char alight[1 + NACTORS]; /* Each body's lights, by who (alight[0] the character's, alight[k + 1]
+                                                **   actor k's: the world's, as its things change: the one-path plan's
+                                                **   lights, 2026-11-23; step 12's, one21b's): its carried light's reach,
+                                                **   squares, the brightest lit thing it carries (AL_REACH; 0 none: the
+                                                **   senses' lamp at its square, its sens light), | AL_KIT a light of its
+                                                **   own it could light, | AL_NOFIRE none of them lit for want of a flame
+                                                **   (its mind asks no more till its things change: a mind's asks, so
+                                                **   never the character's, its mind the player's; its entry its reach
+                                                **   alone) */
     unsigned char   pc_grip;                    /* The actor the character holds, plus 1 (0 none), | GH_PIN pinned (the
                                                 **   world's grip, as its grapple leaves it: the minds' to know one held
                                                 **   is helpless to a robbery, the user's, 2026-11-23) */
@@ -2013,6 +2015,7 @@ enum { LO_OUT, LO_LIT, LO_FILL };               /* (I_LIGHT's a, an actor's: its
 #define AL_REACH        0x1F
 #define AL_NOFIRE       0x40
 #define AL_KIT          0x80
+#define DLIGHT          (HUB->alight + 1)       /* (alight's actors' entries: DLIGHT[k] actor k's, its address folded) */
 enum { WW_NONE, WW_WANTED, WW_MADE };           /* (way_want's st) */
 #define AS_LISTEN       0x01                    /* (sens' flags: listening as it goes, hearing 2 better: the character's
                                                 **   WA_LISTEN, HOUSE.md's) */
@@ -2332,7 +2335,7 @@ struct wsave {
 ** UI's hub_create (the hub's banks cleared, its header made) and a task's own task[] entry aren't counted.
 ** The moves (the plan's): 2.2 the maker made pure (done: M_WORK and the change records the world's, the plans'
 ** strata records the world's to write back, from the maker's wrec.grown); 2.3 the item store the world's (done: the
-** items' banks, the catalogue, pc_light and pc_lamp; a chunk's things the maker's list, wrec.stock, a body the
+** items' banks, the catalogue, alight[0] and pc_lamp; a chunk's things the maker's list, wrec.stock, a body the
 ** denizens' intent); 2.4 bodies and blows (done: the actors' bodies the world's, the denizens their minds, saying
 ** what each means to do, their intents; den_seq, pc_foe, every blow struck, the denizens' events and the fights'
 ** words in DEN_BANK);
@@ -2369,7 +2372,6 @@ struct wsave {
 **   own hub.seed ui
 **   own hub.dice ui
 **   own hub.pcstatus referee                                   (The referee's words)
-**   own hub.pc_light world
 **   own hub.pc_lamp world
 **   own hub.pc_fuel world                                      (Its light's minutes left: slice 4.1's)
 **   own hub.pc_left world
@@ -2432,7 +2434,7 @@ struct wsave {
 **   own hub.dsave denizens +ui
 **   own hub.den_seq world
 **   own hub.agear world                                        (Each actor's things at a look: 2026-10-27)
-**   own hub.alight world                                       (Each actor's lights: the one-path plan's, 2026-11-23)
+**   own hub.alight world                                       (Each body's lights: the one-path plan's, 2026-11-23)
 **   own hub.pc_tx world
 **   own hub.pc_ty world
 **   own hub.dq_head world                                      (The denizens' events: the world's)

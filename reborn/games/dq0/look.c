@@ -108,7 +108,7 @@ void __fastcall__ look (unsigned char first)
     sight_close = first & 58;                   /* (The theme's words for a place's first sight: later) */
     sight_get ();
     sight_copy.first |= first & 4 ? SIGHT_HURRY : 0;
-    sight_light = HUB->pc_light;
+    sight_light = HUB->alight[0];
     strcpy (sight_lamp, HUB->pc_lamp);
     pc_face = HUB->pc.face;
     if (names_n) {
@@ -192,8 +192,8 @@ static void __fastcall__ make_panel (const char* rules)
     strcat (b, head_abbr[(HUB->pc.face + HUB->pc_skew) & 7]);
     strcat (b, HUB->pc_lost ? "?" : "");
     pline (b);
-    if (HUB->pc_light) {
-        num ("Light ", HUB->pc_light * SQ_FT, " ft");
+    if (HUB->alight[0]) {
+        num ("Light ", HUB->alight[0] * SQ_FT, " ft");
     } else {
         pline ("No light");
     }

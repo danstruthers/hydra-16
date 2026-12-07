@@ -790,7 +790,7 @@ void __fastcall__ s_pace_set (unsigned char a)
     status ();                                  /* (Listening: its hearing) */
     ps.gait = HUB->pc.gait;
     ps.watch = HUB->watch;
-    ps.light = HUB->pc_light;
+    ps.light = HUB->alight[0];
     ps.full = !a;
     memcpy (ps.lamp, HUB->pc_lamp, sizeof ps.lamp);
     a = HUB->pc_going & GOING_BOLD;             /* (A pace said outright in the dark: held to nothing there) */
@@ -817,7 +817,7 @@ void __fastcall__ s_stress (struct req* r)
             break;
         }
     }
-    if (!HUB->pc_light) {
+    if (!HUB->alight[0]) {
         hub_map (SIGHT_BANK);
         n += SIGHT->dark != 0;
         hub_map (0);

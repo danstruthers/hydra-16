@@ -848,7 +848,7 @@ void __fastcall__ s_den_enter (const struct msg* m)
     tox_dead &= ~eq;
     daff[bk + 1] = 0;                               /* (Its want and its rations begun the referee's, put in the UI bank as
                                                 **   it's enlisted: the minds', one19's) */
-    HUB->alight[bk] = 0;                        /* (Its lights none till its things are told: s_den_lsum's) */
+    DLIGHT[bk] = 0;                             /* (Its lights none till its things are told: s_den_lsum's) */
     dlit[bk] = 0;
     HUB->dig_t[bk] = HUB->dtask[bk].verb = 0;   /* (Its entry's, the world's, its last actor's no longer: its mind told
                                                 **   nothing seen, eaten nor begun, no long task) */
@@ -1055,7 +1055,7 @@ void __fastcall__ s_den_lsum (unsigned char nf)
         }
     }
     hub_map (0);
-    HUB->alight[bk] = (r > AL_REACH ? AL_REACH : r) | (kit ? AL_KIT : 0) | (nf ? 0 : HUB->alight[bk] & AL_NOFIRE);
+    DLIGHT[bk] = (r > AL_REACH ? AL_REACH : r) | (kit ? AL_KIT : 0) | (nf ? 0 : DLIGHT[bk] & AL_NOFIRE);
     dlit[bk] = r;
 }
 

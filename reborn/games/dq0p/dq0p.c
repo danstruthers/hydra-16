@@ -55,8 +55,8 @@ static void pc (void)
 {
     hub_map (0);
     face = HUB->pc.face;
-    own = HUB->pc_light;
-    light = HUB->pc_light * (HUB->pcsum.nightvision ? HUB->pcsum.nightvision : 1);  /* (Night vision: further) */
+    own = HUB->alight[0];
+    light = HUB->alight[0] * (HUB->pcsum.nightvision ? HUB->pcsum.nightvision : 1);  /* (Night vision: further) */
     eye = HUB->pcsum.sight;                     /* (What it makes out at a distance: sight.c's, things.c's) */
     sight = HUB->pcsum.cond & C_BLINDED || HUB->pc_task.kind == LT_SLEEP ? 0xFF : eye;   /* (Asleep, its eyes shut: as a
                                                 **   denizen's, the book's, the user's, 2026-11-03) */

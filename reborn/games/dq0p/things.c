@@ -271,7 +271,7 @@ void __fastcall__ s_things_lamps (unsigned char sn, unsigned x, unsigned y)
                                                 **   lights, 2026-11-23) */
         hub_map (0);
         a = &HUB->actor[i];
-        if ((r = HUB->alight[i] & AL_REACH) != 0 && (a->state & 1) && a->sn == sn && a->x - x + LAMP_FAR <= 2 * LAMP_FAR &&
+        if ((r = DLIGHT[i] & AL_REACH) != 0 && (a->state & 1) && a->sn == sn && a->x - x + LAMP_FAR <= 2 * LAMP_FAR &&
             a->y - y + LAMP_FAR <= 2 * LAMP_FAR) {
             lamp_put (a->x, a->y, r);
         }

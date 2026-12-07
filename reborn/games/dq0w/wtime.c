@@ -175,7 +175,7 @@ static void clues (void)
 {
     unsigned f, b, e;
 
-    f = HUB->pc_light ? HUB->pc_fuel : 0;
+    f = HUB->alight[0] ? HUB->pc_fuel : 0;
     e = n - T.lat;
     if (f && f != 0xFFFF) {
         b = T.lfuel - f;

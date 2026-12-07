@@ -4778,7 +4778,7 @@ module.exports = {
         'look', 'd', 'put out the torch',
         'wait', 'wait', 'wait 2 minutes', 'wait 1 minute', 'wait 1 minute', 'wait 1 minute', 'light the torch', 'quit', 'echo $status'] })) },
       start(m) {
-        const S = m.lit = { al: [] }, H = require(path.join(TESTS, '..', 'games', 'dq0', 'hubgen.js')).load(), AL = H.off('struct hub', 'alight');
+        const S = m.lit = { al: [] }, H = require(path.join(TESTS, '..', 'games', 'dq0', 'hubgen.js')).load(), AL = H.off('struct hub', 'alight') + 1;   // (The actors' entries, by who: the character's first)
         const own = (h, L, K, did) => {   // (The bandit's own things and what's in them: the store's records)
           const per = Math.floor(0x2000 / L.itemSize), rec = i => ({ b: m.dq0.bank(L.item0 + Math.floor(i / per)), o: (i % per) * L.itemSize });
           const top = [], inn = [];
