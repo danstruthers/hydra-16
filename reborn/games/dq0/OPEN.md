@@ -340,10 +340,10 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   the character's slot as the UI asked it, told by E_TASK TE_PRAYED): main.c's reach 3 and 4 have no user left; the
   same words and dice (dq0pray, dq0tread). dq0pardig's dig and roof t (folk, ally) gone from parityknown.txt: the
   harness's measure (a cut spell's time its planned end's). Validated in the three layouts at each stage (585/585,
-  sentdiff's changed sentences a real pace's minds' timing alone, the turns-pace games equal). **Not won back**: the
-  "d" lines' first letters over the base's worst by phase (dq0pcfelled 89% at 91 bytes, lag 0; dq0fightcmd 82%):
-  the map maker's look-ahead (dq0m's o_ahead_still) in slices in the line's window, RT1's stage 3's class (a key
-  breaking off background work), not this rewrite's. **Left, the rest of step 11, each a whole family** (the
+  sentdiff's changed sentences a real pace's minds' timing alone, the turns-pace games equal). The "d" lines' first
+  letters over the base's worst by phase there (dq0pcfelled 89% at 91 bytes, lag 0; dq0fightcmd 82%: the map maker's
+  look-ahead in the line's window, RT1 stage 3's class) **won back by one20e** (RT1 stage 3's maker part, brought
+  forward: the report's section 10, below). **Left, the rest of step 11, each a whole family** (the
   report's sections 5, 7 and 9.9): (c) the E_DEN act codes into one telling numbering (the UI's, the minds' and the sound task's readers with them; the
   sounds stay E_DEN); (d) the pc_* names (some 1,300 uses: the body's, the place first, a hub layout and save change).
   Also left from OP2's lists: uirec.tplan kept with a save (a save change). The rewrite's plan is finished but for
@@ -356,7 +356,8 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   end, a turn's wait, the lockstep's: jobs.s's ireq_due; the reply's state); a dig's tool worn by the world at the
   character's spell, as an actor's (P2). Reads stay requests (the report's 9.4). Validated in the three layouts (585/585,
   the turns-pace games equal, sentdiff's three past the noise a real pace's minds' timing); dq0letwhich's "take the
-  torch" 648,013 at one lag, 13 cycles past 90%, the map maker's look-ahead alone (9.6). **(b)'s rest** (9.5): the
+  torch" 648,013 at one lag, 13 cycles past 90%, the map maker's look-ahead alone (9.6; won back by one20e: 85% at
+  most). **(b)'s rest** (9.5): the
   IO_* names (the handler keyed on the intent kinds: a renumbering of the reads), an actor's I_KIT KT_DIG and KT_BUILD
   (the main RAM's kit_run gate), the UI's rules after a deed (the remedy's RT_TAKEN and 50-tenth wait, the taste's Lore
   test and flux). **Next: (c), then (d).**
@@ -421,7 +422,17 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   answer's parts their own swap area, news told in a real quiet. Stages 1, 2 and 4 are built (rt1, rt2,
   built/2026-11-27-rt1.md). Stage 3 waits for A1, after the rewrite's steps 3 to 11 (the user's, 2026-11-27),
   but for the map maker's look-ahead in slices a key breaks off, brought forward before step 11's
-  (c) and (d) (the user's, 2026-12-06):
+  (c) and (d) (the user's, 2026-12-06). **That part is built** (one20e, built/2026-12-04-one20.md section 10): every
+  slice of the maker's look-ahead (the chooser's and the growers') ends with a look at the keys (dq0m's bank.s
+  ahead_key); a line in hand, it's held there while the maker's give-way holds, then goes on where it was (the same
+  chunks, dice and order; at the turns pace the chooser gives way instead, a grower's slice end its checkpoint). Its
+  slices 14,000 cycles at most (the base's 69,000); the maker's cycles in a line's window its wakes alone; the "d"
+  lines and "take the torch" down (dq0letwhich 84/84/85%, its delay scan 588,517 at most), nothing past 89% in the
+  sweeps. **Left of stage 3 for A1**: the other background work in a line's window, by phase (the world's burn and den
+  jobs, the minds' work and part copies, the sound task's: dq0answer a point over the base's worst in each layout,
+  dq0pcfelled two at 91 bytes, the report's 10.4; dq0letwhich's "take the torch" at five late phases of one delay
+  scan, 621,064-639,193, 10.3), the answer's parts their own swap area; and the UI's first read of a line's keys after
+  a game's start (75,000 cycles in dq0fightcmd's first "d": stage 1's class).
   dq0fightcmd's "wait" (103% at 80f2939a, the suite's lag) is won back without it (one14, built/2026-11-30-one14.md:
   the UI rung as the world asks the referee with a command in hand; the maker rung once by the events, and by a test's
   scene only while its part's to do): its round's world parts (some 110,000 cycles of copies) are what stage 3 would
