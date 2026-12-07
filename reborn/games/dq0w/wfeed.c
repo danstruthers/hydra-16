@@ -142,7 +142,7 @@ static void __fastcall__ fed (unsigned char meals, unsigned char pints, unsigned
 
     hub_map (0);
     if (me && foul) {
-        daff[bk] = TB (AK_FLUX, 1, 0);          /* (Still water drunk: exposed, told the referee with the bodies' time) */
+        daff[me] = TB (AK_FLUX, 1, 0);          /* (Still water drunk: exposed, told the referee with the bodies' time) */
         foul = 0;
     }
     r = &HUB->slot[SLOT_WORLD];
@@ -239,11 +239,7 @@ unsigned char __fastcall__ s_feed_act (const struct msg* q)
             foul = (w >> 8) || (unsigned char) w >= ROT_OF (item_at (n));
             hub_map (0);
             if (foul) {
-                if (me) {
-                    daff[bk] = TB (AK_FOOD, 1, 0);
-                } else {
-                    HUB->pc_aff = AK_FOOD;
-                }
+                daff[me] = TB (AK_FOOD, 1, 0);  /* (Every eater's, told the referee with the bodies' time) */
             }
             spend (me, (unsigned long) aq.r.time * p);
             seen (WB_EATS);

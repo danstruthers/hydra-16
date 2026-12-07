@@ -34,7 +34,7 @@ unsigned bpx, bpy;
 unsigned char bps;
 struct msg bev;
 unsigned char bleeds;
-unsigned char poisoned, daff[NACTORS], hband, tox_dead;   /* (wbody.h's: one15b's) */
+unsigned char poisoned, daff[1 + NACTORS], hband, tox_dead;   /* (wbody.h's: one15b's) */
 unsigned char bclimb[NACTORS];                  /* (wbody.h's: each body's climb out of its pit so far, feet) */
 
 

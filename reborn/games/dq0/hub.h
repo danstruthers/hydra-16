@@ -1888,9 +1888,8 @@ struct hub {                                    /* Bank 0, at $8000 */
     ** disease), the world's, told the referee with the bodies' time (RS_TIME's x[18..21]: a minute at a time while the
     ** air's bad), the exposure and the flame's news once */
     unsigned char   pc_air;                     /* The air (rs.h's AQ_*: its kind times 16, its strength; 0 good) */
-    unsigned char   pc_flm;                     /* Its flame's news for the next ask (rs.h's FLM_*), */
-    unsigned char   pc_aff;                     /*   and what it's been exposed to (rs.h's AK_*; 0 none), */
-    unsigned char   pc_dose;                    /*   its dose */
+    unsigned char   pc_flm;                     /* Its flame's news for the next ask (rs.h's FLM_*; what it's been exposed
+                                                **   to, every body's, the world's daff: step 12's) */
     unsigned        dig_t[NACTORS];             /* Each actor's spell of digging begun then (the clock's low word: a
                                                 **   tunneller's, I_KIT's KT_DIG, slice 4.11's: the world's; last, the
                                                 **   rest where they were) */
@@ -2500,8 +2499,6 @@ struct wsave {
 **   own hub.pc_swat world
 **   own hub.pc_air world                                       (The air, the afflictions: 2026-10-31)
 **   own hub.pc_flm world
-**   own hub.pc_aff world
-**   own hub.pc_dose world
 **   own hub.pc_out world                                       (Senseless: 2026-11-13)
 **   own hub.folk denizens                                      (Each actor a person, "they": 2026-11-17)
 **   own hub.gwel denizens                                      (Each actor's welcome to a gift: one17c's)

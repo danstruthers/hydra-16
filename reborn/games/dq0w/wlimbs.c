@@ -846,7 +846,7 @@ void __fastcall__ s_den_enter (const struct msg* m)
     poisoned = I_ENTER_POISONED (*m) ? poisoned | eq : poisoned & ~eq;    /* (A toxin in it: its course asked each
                                                 **   minute, one15b's) */
     tox_dead &= ~eq;
-    daff[bk] = 0;                               /* (Its want and its rations begun the referee's, put in the UI bank as
+    daff[bk + 1] = 0;                               /* (Its want and its rations begun the referee's, put in the UI bank as
                                                 **   it's enlisted: the minds', one19's) */
     HUB->alight[bk] = 0;                        /* (Its lights none till its things are told: s_den_lsum's) */
     dlit[bk] = 0;

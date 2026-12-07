@@ -99,11 +99,11 @@ unsigned s_body_ask (void)
         body_at += 600;
         ++n;
     }
-    for (k = 0; k < NACTORS; ++k) {
-        e |= daff[k];                           /* (An actor exposed: told at once, as the character's pc_aff) */
+    for (k = 0; k <= NACTORS; ++k) {
+        e |= daff[k];                           /* (A body exposed, every body's: told at once) */
     }
     if ((!n || (!bleeds && !poisoned && !(HUB->pcsum.cond & (C_BLEEDING | C_POISONED | C_NEWS)) && HUB->pcsum.health == H_FINE &&
-        !HUB->pc_air && HUB->now < due)) && HUB->pc_under != 0xFF && !HUB->pc_aff && !HUB->pc_flm && !e) {   /* (Hurt:
+        !HUB->pc_air && HUB->now < due)) && HUB->pc_under != 0xFF && !HUB->pc_flm && !e) {   /* (Hurt:
                                                 **   its rest toward its healing told, a minute at a time; in bad air,
                                                 **   the same; drowned, part water's, exposed or its flame's news, told
                                                 **   at once) */
@@ -128,16 +128,17 @@ unsigned s_body_ask (void)
     RS_TIME_BLEEDERS (*r) = bleeds;
     RS_TIME_DROWNED (*r) = HUB->pc_under == 0xFF ? 3 : 0;    /* (Drowned: slice 4.9's) */
     RS_TIME_MEAL (*r) = RS_TIME_DRINK (*r) = 0;   /* (No meal nor drink: the slot's last reply's want there, one19's) */
-    RS_TIME_AFF (*r) = HUB->pc_aff;                     /* (Exposed, the air, its flame: 2026-10-31, told once) */
-    RS_TIME_DOSE (*r) = HUB->pc_dose;
+    RS_TIME_AFF (*r) = TB_AFF (daff[0]);        /* (Exposed, the air, its flame: 2026-10-31, told once; what it's exposed
+                                                **   to its body's, daff, every body's: step 12's) */
+    RS_TIME_DOSE (*r) = TB_DOSE (daff[0]);
     RS_TIME_AIR (*r) = HUB->pc_air;
     RS_TIME_FLAME (*r) = HUB->pc_flm;
-    HUB->pc_aff = HUB->pc_flm = 0;
+    HUB->pc_flm = daff[0] = 0;
     RS_TIME_POISONED (*r) = poisoned;           /* (Each actor's toxin, its course every body's: one15b's) */
     for (k = 0; k < NACTORS; ++k) {
         a = HUB->actor[k].doing;
-        RS_TIME_BODY (*r)[k] = daff[k] | (a < DO_LEISURE ? dabout[a] : 0) << 5;
-        daff[k] = 0;
+        RS_TIME_BODY (*r)[k] = daff[k + 1] | (a < DO_LEISURE ? dabout[a] : 0) << 5;
+        daff[k + 1] = 0;
     }
     WANT_LIVE (r, lv);                              /* (Every body's want the ruleset's, one19's: those in the world) */
     r = hub_ask (SLOT_WORLD);

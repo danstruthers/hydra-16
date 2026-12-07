@@ -18,8 +18,9 @@ void __fastcall__ event (unsigned char kind, unsigned char who, unsigned w1);
 extern unsigned char bleeds;                    /* The bodies bleeding: bit k, entry k */
 extern unsigned char poisoned;                  /* The bodies with a toxin in them (the referee's: RS_TIME's still), bit k,
                                                 **   entry k, and those exposed to one now (one15b, 2026-12-01: B4) */
-extern unsigned char daff[NACTORS];             /* What each is exposed to now (rs.h's TB: AK_*, its dose), told the
-                                                **   referee with the bodies' time, as the character's pc_aff is */
+extern unsigned char daff[1 + NACTORS];         /* What each body is exposed to now (rs.h's TB: AK_*, its dose), by who
+                                                **   (0 the character's, an actor's its entry plus 1), told the referee
+                                                **   with the bodies' time (every body's: step 12's, one21) */
 extern unsigned char hband;                     /* The last harm's worst wound's band (part harm's body_harm, every
                                                 **   body's: 0 unhurt) */
 extern unsigned char tox_dead;                  /* Those the bodies' time found dead of a toxin (part tend's) */
