@@ -393,9 +393,15 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   window, so the base's games turned on stock's byte; fixed (4db011e1), and its class's other site found by a
   pointer check over the JS core (dq0p's dens_seen, an actor's mood read with a chunk's bank there): dq0noise's and
   dq0trapheart's portcullis now let fall by the rule in every layout, the base with the fix the same. The guards can't
-  see the class cheaply (a pointer's bank is its provenance's). **Next: the air** (the report's 9.5: its patch in
-  one21c's scratch, untested; first, room in dq0null's main RAM, 169 bytes free against some 630 needed, and dq0w's
-  part den_bodies), then the fight's, then hunger's copy.
+  see the class cheaply (a pointer's bank is its provenance's). **The air done** (one21d, the report's section 10,
+  73bd7c6c): pc_air gone, every body's air its water's record's (the world bank's dwater by who) and its body's
+  BM_AIR; RS_TIME's airs each actor's, rf/air.c's air_toll one rule for every body in both referees (a creature's in its
+  body, beasts.dat); the minds' two rules (part foes's air_out: out of bad air first; half its breath held under
+  water, I_TREAD, the character's tread, a swimming kind apart); SAVE_FORMAT 54; dq0null's tiring in a bank of its own;
+  a write of stage e's with a chunk's bank in the window fixed (wade_t's move). **Left** (the report's 10.7), each a
+  stage: the fight's (the choices in the intent, RS_ATTACK each side's stance, folk choosing stance and aim by their
+  skill), then hunger's copy (RS_TIME's WANT_X, both referees' saves). Two questions (10.8): whether the dead breathe,
+  and whether a beast leaves bad air hurried.
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
   both) and den_free (part den_free: a hand freed by kind, what's in that hand put home, else slung; a lit light and a
