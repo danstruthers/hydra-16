@@ -353,10 +353,8 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   gone. (d)'s place: pc_x, pc_y, pc_stratum, pc_face, pc_ready, pc_pos and gait were actor 0's fields under old names:
   every use reads the body's own (HUB->pc.x ...), the aliases gone, the images the same but the layouts' hash. Both
   validated in the three layouts (585/585; the turns-pace games equal; sentdiff's three past the noise the real paces'
-  minds' timing; nothing past 90%). **Left of step 11: the rest of (d)** (the report's 11.8): the body's other state
-  (the water's, hiding, knocked out, the fight's, afflictions, hunger, its light: some 230 uses) made struct actor's,
-  every actor's, verb by verb, each a hub layout and save change (SAVE_FORMAT), uirec.tplan saved with the first; and
-  (b)'s rest (below). The rewrite's plan is finished but for these.
+  minds' timing; nothing past 90%). **Step 11 merged** into reborn-commands (2026-12-07), the rewrite's plan finished
+  but for (b)'s rest (below) and the body's state, its own step now (the user's, 2026-12-07: step 12, below).
   **Stage (b) done** (one20c, one20d: the report's sections 8 and 9, merged from one20c-b): every things request that
   changes the world is a deed of the character's, an intent on its ring (who WHO_DEED, its kind main.c's deed_of: the
   minds' I_FETCH, I_DROP, I_HOLD ... I_PLACE, I_THROW, I_DRAG, I_LIGHT where a mind posts one; I_TAKEOUT, I_WASH, I_RIP,
@@ -369,7 +367,14 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   most). **(b)'s rest** (9.5): the
   IO_* names (the handler keyed on the intent kinds: a renumbering of the reads), an actor's I_KIT KT_DIG and KT_BUILD
   (the main RAM's kit_run gate), the UI's rules after a deed (the remedy's RT_TAKEN and 50-tenth wait, the taste's Lore
-  test and flux). **Next: (d)'s rest** (the report's 11.8).
+  test and flux).
+  **Step 12, the body's state every body's** (the user's, 2026-12-07; step 11's (d) rest, built/2026-12-04-one20.md
+  11.8): the body's state the character's alone today made struct actor's, every actor's by the one code (P2), a
+  family a stage: the water's (pc_wet, pc_under, pc_air, pc_breath, pc_swim), hiding (pc_hid), knocked out (pc_out),
+  the fight's (pc_strike, pc_shand, pc_aim, pc_stance, pc_grip, pc_foe), the afflictions' (pc_aff, pc_dose), hunger's
+  copy (pc_hunger, pc_thirst, pc_meals, pc_want), its light (pc_light, pc_lamp, pc_fuel, pc_left, pc_flm). Each a hub
+  layout and save change (SAVE_FORMAT), uirec.tplan saved with the first; play may change by P2 (an actor short of air
+  swimming), each change by the rule. What stays the character's alone: the report's 11.8. **Next: step 12.**
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
   both) and den_free (part den_free: a hand freed by kind, what's in that hand put home, else slung; a lit light and a

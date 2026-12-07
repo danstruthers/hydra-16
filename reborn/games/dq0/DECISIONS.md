@@ -2637,3 +2637,10 @@ After OPEN.md was triaged against WORLD-MODEL.md (docs2), the user answered its 
   stage 3 now": before step 11's stages (c) and (d), the map maker's look-ahead (dq0m's o_ahead_still) is
   background work in slices a typed key breaks off, so a line's first letter isn't held behind it. The rest of RT1
   stage 3 still waits for A1 (the user's, 2026-11-27). Not built yet.
+
+## The body's state, its own step: the user's answer (2026-12-07)
+
+- **Step 11's (d) rest** (one20f, built/2026-12-04-one20.md 11.8): "Merge now, new step": step 11 is merged as it
+  stands, and the body's state the character's alone today (the water's, hiding, knocked out, the fight's, afflictions,
+  hunger's copy, its light) becomes every body's as its own step after it (step 12), a family a stage, each a save
+  change, play allowed to change by P2. Not built yet.
