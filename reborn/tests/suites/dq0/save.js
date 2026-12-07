@@ -7,7 +7,7 @@ const path = require('path');
 const { card, typed } = require('../../lib/common.js');
 const {
   xdBytes, saidTheme, DQ0_MAKE, dq0Life, dq0Turns, dq0Rep, dq0Need, dq0Carried, dq0Here, dq0Holder, dq0View, dq0TypedAsk,
-  dq0Typed, dq0Game, dq0Scene, dq0SceneNow
+  dq0Typed, dq0Game, dq0Scene, dq0SceneNow, dq0Rec
 } = require('../../lib/dq0.js');
 
 // (A game with a save's folder: the rc variable dq0auto, so the time between two dungeons, dq0acct's, waits for nothing; dq0TypedAsk has it wait)
@@ -859,7 +859,7 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0savebytes', meaning: true, near: ['save', 'body'], what: 'Dingus Quest Zero\'s save byte for byte (ONE-PATH.md\'s stage 1, the character as actor 0: its record moved in the hub, the save\'s bytes as they were), over five seeds (dq0 -T, the turns pace): the character turned, a step, a jog, crouched, its torch put out and hidden, quit (the world\'s world.dat, the denizens\' dens.dat dumped), carried on and quit again (world.dat dumped again; the folder gone after, so the RAM disk keeps its room): the first world.dat the hub\'s state as it quit (its stratum, square, facing, position, hiding, pace and watchfulness), the game carried on from it, and written back the same (all but the time believed\'s next reckoning, made again as it goes on); the dumps the old build\'s and the new\'s alike (their transcripts compared); and the character\'s body actor 0, the hub\'s bodies[0] (its old names, pc_x ..., on its fields; the denizens\' entries the bodies\' from 1), in the dungeon (its state 1) as each game begins and is carried on',
+      name: 'dq0savebytes', meaning: true, near: ['save', 'body'], what: 'Dingus Quest Zero\'s save byte for byte (ONE-PATH.md\'s stage 1, the character as actor 0: its record moved in the hub, the save\'s bytes as they were), over five seeds (dq0 -T, the turns pace): the character turned, a step, a jog, crouched, its torch put out and hidden, quit (the world\'s world.dat, the denizens\' dens.dat dumped), carried on and quit again (world.dat dumped again; the folder gone after, so the RAM disk keeps its room): the first world.dat the hub\'s state as it quit (its stratum, square, facing, position, hiding, pace and watchfulness), the game carried on from it, and written back the same (all but the time believed\'s next reckoning, made again as it goes on); the dumps the old build\'s and the new\'s alike (their transcripts compared); and the character\'s body actor 0, the hub\'s bodies[0] (its old names, pc_x ..., on its fields; the denizens\' entries the bodies\' from 1), in the dungeon (its state 1, | its hiding: ST_HID, step 12\'s) as each game begins and is carried on',
       init: 't_rc', cycles: 7800e6,
       machine: { input: dq0Typed(dq0Game({ lines: [...[1, 2, 3, 6, 21].flatMap(s => [
         'dq0 -p t -s ' + s + ' -c /ram/c.hm -T -d /ram/k' + s, 'turn right', 'step forward', 'jog', 'crouch', 'douse the torch', 'hide', 'quit',
@@ -887,11 +887,11 @@ module.exports = {
           if (num(w1, 'magic') !== H.C.WSAVE_MAGIC || num(w1, 'version') !== 4) f.push(s + ': world.dat\'s head ' + num(w1, 'magic') + ' ' + num(w1, 'version'));
           const pc = q.at && q.at.pc;                     // (The hub's, as the quit was typed: the character as it was kept)
           for (const [k, n] of Object.entries(PC)) if (!pc || num(w1, n) !== pc[k]) f.push(s + ': world.dat\'s ' + n + ' ' + num(w1, n) + ', the hub\'s ' + (pc && pc[k]));
-          if (!pc || pc.state !== 1) f.push(s + ': the character\'s body, actor 0, not in the dungeon: its state ' + (pc && pc.state));
+          if (!pc || (pc.state & 1) !== 1) f.push(s + ': the character\'s body, actor 0, not in the dungeon: its state ' + (pc && pc.state));
           dq0Need(f, c, 'E_ARRIVE', { how: 'A_RESUMED' }, s + ': not carried on');
           const b = q2.at && q2.at.pc;                    // (The hub's as the game was carried on: the save read back)
           for (const [k, n] of Object.entries(PC)) if (!b || num(w1, n) !== b[k]) f.push(s + ': carried on, the hub\'s ' + k + ' ' + (b && b[k]) + ', world.dat\'s ' + num(w1, n));
-          if (!b || b.state !== 1) f.push(s + ': carried on, the character\'s body, actor 0, not in the dungeon: its state ' + (b && b.state));
+          if (!b || (b.state & 1) !== 1) f.push(s + ': carried on, the character\'s body, actor 0, not in the dungeon: its state ' + (b && b.state));
           for (const n of KEPT) if (num(w2, n) !== num(w1, n)) f.push(s + ': written back, world.dat\'s ' + n + ' ' + num(w2, n) + ', not ' + num(w1, n));
           if (!xdBytes(out, 'xd /ram/k' + s + '/d1/dens.dat').length) f.push(s + ': no dens.dat');
         }
@@ -1006,6 +1006,68 @@ module.exports = {
         if (a.did !== b.did) f.push('another rat: ' + JSON.stringify(a));
         if (a.hu < b.hu || a.hu > b.hu + 1 || a.tu < b.tu || a.tu > b.tu + 1) f.push('its want not kept with the game: ' + JSON.stringify(b) + ' then ' + JSON.stringify(a));
         if (a.meals !== b.meals) f.push('its meals left of a ration begun not kept with the game: ' + b.meals + ' then ' + a.meals);
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0tendkept', near: ['save', 'denizens', 'heal'], what: "Dingus Quest Zero's actor's wound being bound kept with the game (step 12's, one21, 2026-12-07: Ti3, the save the whole state; the UI bank's tplan, struct dkeep's, SAVE_FORMAT 49): dq0tendwho's first scene (seed 3, a hand-written pack of small orcs, one of them senseless and bleeding beside the character, a fellow friendly beside it), the fellow binding its bleeding (its long task DT_TEND, its plan the referee's: a tourniquet, a minute, begun a minute on); the game quit as it binds (kept, ten seconds on), then carried on: the fellow an actor again, its long task the same, its plan the same (the wound, the treatment, where, its time), its patient the bleeder by its denizen's number, in its new entry; the bind ended by that plan (the referee's roll rigged to pass), the bleeding stopped, no new I_TEND posted for it (before one21 the plan was lost with the game, the bind's end the referee's plan gone, the fellow's mind posting another)",
+      init: 't_rc', cycles: 3000e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['echo hour 128 >> /ram/s.sc', 'mkdir /ram/tk', "echo 'faction | Pack | arak | 0-0 | 4 | - | 0 | w | -' > /ram/tk/theme.txt",
+        'dq0 -p t -s 3 -c /ram/c.hm -T -d /ram/tk', 'wait', 'wait 1 minute', 'wait', 'quit', 'dq0 -p t -d /ram/tk', 'look', 'wait 2 minutes', 'quit', 'echo $status'] })) },
+      start(m) {
+        const H = require('../../../games/dq0/hubgen.js').load(), TP = H.off('uirec', 'tplan'), TPZ = H.size('tplan'), DT = H.off('hub', 'dtask'), DTZ = H.size('dtask');
+        const nm = (h, L, at, k) => { let n = ''; for (let i = 0; h[at(k) + L.aName + i] && i < 12; i++) n += String.fromCharCode(h[at(k) + L.aName + i]); return n; };
+        const did = (h, L, at, k) => h[at(k) + L.aDid] | h[at(k) + L.aDid + 1] << 8;
+        const put = (h, L, at, k, d) => {          // (Actor k beside the character, heading d: the hub's and its record's)
+          const R = dq0Rec(m), o = R.at(h[at(k) + L.aDen]), x = (h[L.pcX] | h[L.pcX + 1] << 8) + [0, 1, 1, 1, 0, -1, -1, -1][d], y = (h[L.pcY] | h[L.pcY + 1] << 8) + [-1, -1, 0, 1, 1, 1, 0, -1][d];
+          h[at(k) + L.aX] = R.mem[o + R.X] = x & 255; h[at(k) + L.aX + 1] = R.mem[o + R.X + 1] = x >> 8;
+          h[at(k) + L.aY] = R.mem[o + R.Y] = y & 255; h[at(k) + L.aY + 1] = R.mem[o + R.Y + 1] = y >> 8;
+          h[at(k) + L.aSn] = R.mem[o + R.SN] = h[L.pcSn];
+          h[L.denSeq] = h[L.denSeq] + 1 & 255;
+        };
+        const wl = n => parseInt(new RegExp('^al ([0-9A-F]+) \\._' + n + '$', 'm').exec(fs.readFileSync(path.join(__dirname, '..', '..', '..', 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1'))[1], 16);
+        const bleeder = (h, L, K, at, n0, sc) => {   // (One bleeding beside the character, senseless, a fellow beside it)
+          const [a, b] = [...Array(L.nactors).keys()].filter(k => h[at(k) + L.aState] && nm(h, L, at, k) === 'small orc');
+          if (a === undefined || b === undefined) return;
+          put(h, L, at, a, 2);
+          put(h, L, at, b, 1);
+          const R = dq0Rec(m), ob = R.at(h[at(b) + L.aDen]);
+          h[at(b) + L.aAttitude] = R.mem[ob + R.ATTITUDE] = K.AT_FRIENDLY;
+          const now = h[L.now] | h[L.now + 1] << 8 | h[L.now + 2] << 16 | h[L.now + 3] << 24, till = (now + 60000) >>> 0;
+          sc.out(a, till);
+          for (let i = 0; i < 4; i++) h[at(a) + L.aReady + i] = till >>> (8 * i) & 255;
+          h[at(a) + L.aDoing] = K.DO_DOWN; h[at(a) + L.aPos] = K.POS_PRONE;
+          sc.bleed(a, 0);
+          m.taskRam[h[L.task + 1]][wl('bleeds')] |= 1 << a;
+          m.tk = { a: did(h, L, at, a), b: did(h, L, at, b) };
+        };
+        const read = when => (h, L, K, at) => {
+          const ui = m.dq0.bank(K.UI_BANK), e = { when, now: h[L.now] | h[L.now + 1] << 8 | h[L.now + 2] << 16 };
+          if (!m.tk || !ui) { (m.tr || (m.tr = [])).push(e); return; }
+          for (let k = 0; k < L.nactors; k++) if (h[at(k) + L.aState]) { if (did(h, L, at, k) === m.tk.a) e.a = k; if (did(h, L, at, k) === m.tk.b) e.b = k; }
+          if (e.b !== undefined) { e.plan = Array.from(ui.subarray(TP + (e.b + 1) * TPZ, TP + (e.b + 2) * TPZ)); e.task = Array.from(h.subarray(DT + e.b * DTZ, DT + (e.b + 1) * DTZ)); }
+          e.bleeds = m.taskRam[h[L.task + 1]][wl('bleeds')];
+          (m.tr || (m.tr = [])).push(e);
+        };
+        dq0Scene(m, [{ g: 1, line: 'wait', n: 1, call: bleeder }, { g: 1, line: 'quit', n: 1, call: read('before') }, 
+          { g: 2, line: 'look', n: 1, call: read('after') }, { g: 2, line: 'wait 2 minutes', n: 1, rig: [{ kind: 'TREAT', a: 1, grade: 'pass' }] },
+          { g: 2, line: 'quit', n: 1, call: read('end') }]);
+      },
+      expect: ['% echo $status'],
+      check(m) {
+        const T = dq0Turns(m), f = [], K = require('../../../sim/lib/dq0meaning.js').constants().names, R = m.tr || [], b = R.find(e => e.when === 'before'), a = R.find(e => e.when === 'after'), e = R.find(e => e.when === 'end');
+        this.notes = [JSON.stringify({ tk: m.tk, tr: R })];
+        if (!m.tk || !b || b.b === undefined || !a || a.b === undefined || !e) return ['the scene not set, or the fellow not an actor again: ' + JSON.stringify({ tk: m.tk, tr: R })];
+        const DT_TEND = 0xFA;
+        if (b.task[0] !== DT_TEND) return ['the fellow not binding as the game was quit (its long task ' + b.task[0] + ')'];
+        if ((b.plan[0] & 0x7F) !== b.a + 1) f.push('the fellow\'s plan not the bleeder\'s: ' + JSON.stringify(b));
+        if (a.task[0] !== DT_TEND || a.task[2] !== b.task[2] || a.task[3] !== b.task[3]) f.push('its long task not kept with the game: ' + JSON.stringify(b.task) + ' then ' + JSON.stringify(a.task));
+        if (a.a === undefined || (a.plan[0] & 0x7F) !== a.a + 1) f.push('its patient not the bleeder in its new entry: ' + JSON.stringify(a));
+        if (JSON.stringify(a.plan.slice(1)) !== JSON.stringify(b.plan.slice(1)) || (a.plan[0] & 0x80) !== (b.plan[0] & 0x80)) f.push('its plan not kept with the game: ' + JSON.stringify(b.plan) + ' then ' + JSON.stringify(a.plan));
+        if (a.a !== undefined && (e.bleeds >> a.a & 1)) f.push('the bleeder bleeding still, its bind ended: ' + JSON.stringify(e));
+        const again = T.filter(t => t.game === 1).flatMap(t => t.intents).filter(i => i.kind === 'I_TEND');
+        if (again.length) f.push('the fellow binding anew in the game carried on (its plan lost?): ' + JSON.stringify(again.map(i => [i.who, i.raw.b])));
         return f;
       },
       sdcard: true

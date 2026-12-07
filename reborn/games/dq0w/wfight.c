@@ -86,11 +86,12 @@ static unsigned char xatt, xdef, xff, xc, xwh, xsl, xst, xpos[2], xmv[2];   /* (
 static unsigned long xbt;
 #pragma bss-name (pop)
 
-/* Actor s's body (its entry plus 1): body bd's copy if it's bd's, else the hub's record.  The hub's header in the window */
+/* Body s's (0 the character's, else an actor's entry plus 1): body bd's copy if it's bd's, else the hub's record.  The
+** hub's header in the window */
 static struct actor* __fastcall__ body (unsigned char s)
 {
     hub_map (0);
-    return s == bk + 1 ? &bd : &HUB->actor[(s - 1) & 7];
+    return s == bk + 1 ? &bd : &HUB->bodies[s];
 }
 
 #pragma register-vars (push, on)               /* (The register bank's pointers: the part's room, one16's) */
@@ -102,20 +103,18 @@ static void __fastcall__ side_of (unsigned char s)
     register const struct actor* q;
 
     hub_map (0);
+    q = body (s);                               /* (Every body's: its position, its hiding its state's, ST_HID) */
+    spos = q->pos;
+    shid = q->state > 1;
     if (!s) {
-        spos = HUB->pc.pos;
         sslp = HUB->pc_task.kind == LT_SLEEP && !(npools & PC_WOKE);
         sout = HUB->pc_out && HUB->now < HUB->pc.ready;
-        shid = HUB->pc_hid;
         sun = 1;
         sdrk = stim = sfolk = sht = 0;
         return;
     }
-    q = body (s);
-    spos = q->pos;
     sslp = q->doing == DO_SLEEP;
     sout = q->doing == DO_DOWN && q->ready > HUB->now;
-    shid = q->state > 1;
     sun = DO_UNAWARE (q->doing);
     sdrk = q->mood & AM_DRUNK;
     stim = q->timid;
@@ -264,7 +263,7 @@ unsigned char __fastcall__ s_strike (unsigned char att, unsigned char def, unsig
         if (shid) {
             body (def)->state = 1;
         }
-    } else if (HUB->pc_hid || bd.state > 1) {
+    } else if (HUB->pc.state > 1 || bd.state > 1) {
         hid_op (me == att ? HO_BLOW : HO_BLOWN);   /* (Out of hiding: part hide_self's) */
     }
     hub_map (0);

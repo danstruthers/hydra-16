@@ -793,8 +793,8 @@ hidden: by the place (a floor's dust and corners) and the concealer's test of th
 **Concealment**: one skill for hiding a thing and for hiding oneself, which a ruleset's referee maps to its own
 (HarnMaster has no skill of that name: its Stealth): rs.h's P_CONCEAL for a thing, P_STEALTH for oneself.  The
 character hides a thing where it stands (hide, conceal, stash X), and knows where it hid it; a search finds a thing by a
-test whose steps are its difficulty's.  Hiding oneself (hide; hide behind X): HOUSE.md's Hiding oneself, every actor's (the
-hub's pc_hid, an actor's state's ST_HID): a look at one hidden by the senses' SN_LOOK and the looker's mind's test.
+test whose steps are its difficulty's.  Hiding oneself (hide; hide behind X): HOUSE.md's Hiding oneself, every actor's (its
+body's state's ST_HID, the character's too): a look at one hidden by the senses' SN_LOOK and the looker's mind's test.
 
 **No two things alike**: each item has its own number, never another's; its quality (0 crude ... 9 a master's, most
 middling); its material (a kind's as a rule, but a blade of steel if it's well made, of bronze if crudely), whose

@@ -2618,7 +2618,7 @@ unsigned char s_take_which (void)
 unsigned char s_take_prep (void)
 {
     hub_map (0);
-    if ((HUB->ireq.kind & ~IO_STEPS) != IO_GET || HUB->pc_hid || HUB->ireq.count || HUB->ireq.sel ||
+    if ((HUB->ireq.kind & ~IO_STEPS) != IO_GET || ST_HID (HUB->pc.state) || HUB->ireq.count || HUB->ireq.sel ||
         !*HUB->ireq.name) {
         return 0;
     }
@@ -2825,7 +2825,7 @@ unsigned char s_serve (void)
     handled = 0;                                /* (This request's own, as it's found: an earlier one's never kept from
                                                 **   the hands' rule, a falchion drawn before a bandage got out, the play
                                                 **   test's, 2026-11-17) */
-    if (HUB->pc_hid) {
+    if (ST_HID (HUB->pc.state)) {
         hid_op (HO_THING);                      /* (A thing handled: out of hiding, part hide_self's) */
     }
     iq.result = IR_OK;

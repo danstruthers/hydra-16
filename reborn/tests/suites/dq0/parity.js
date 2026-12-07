@@ -836,7 +836,7 @@ const SEARCH = {
   effect(m, S, P, c, h, L, K, at) {
     const pc = c.type === 'pc', T = S.kit[pc ? 0 : 1], t = itemAt(m, L, T.dagger), out = {};
     if (t) { const [b, o] = t, f = b[o + L.iFlags]; out.dagger = (b[o + L.iWhere] === K.IW_SQUARE ? 'lying' : 'taken') + (f & 8 ? ' hidden ' + b[o + L.iHide] : '') + (f & 0x20 ? ' known' : ''); }
-    out.hid = pc ? (h[L.pcHid] ? 'hidden' : '') : h[at(c.k) + L.aState] > 1 ? 'hidden' : '';
+    out.hid = pc ? (h[L.pcBody + L.aState] > 1 ? 'hidden' : '') : h[at(c.k) + L.aState] > 1 ? 'hidden' : '';
     return out;
   }
 };

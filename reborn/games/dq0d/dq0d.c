@@ -1420,7 +1420,7 @@ static unsigned char __fastcall__ senses (unsigned char k)
     HUB->dsense.state = REQ_FREE;
     if (!loud) {
         md.slk[k] = HUB->dsense.slack;
-        if (HUB->pc_hid) {
+        if (ST_HID (HUB->pc.state)) {
             return hid_mind (k);                /* (The character hidden: its look tested, part hiding's) */
         }
     }
@@ -3906,7 +3906,7 @@ unsigned char __fastcall__ s_hid_mind (unsigned char k)
             HUB->hlook[k] = 0;                  /* (Out of its sight: a fresh look, next) */
         } else if ((lv = h_near (dist)) > HUB->hlook[k]) {
             HUB->hlook[k] = lv;                 /* (Once each nearer: not every step of its) */
-            g = HUB->pc_hid + (DO_UNAWARE (HUB->actor[k].doing) ? 2 : 0);    /* (About its business, 2 easier) */
+            g = ST_HID (HUB->pc.state) + (DO_UNAWARE (HUB->actor[k].doing) ? 2 : 0);    /* (About its business, 2 easier) */
             if (h_found (0, k + 1, g, lv)) {
                 I_RISE_POS (im) = POS_HIDE | HD_FOUND;
                 act (I_RISE, k);
@@ -4781,7 +4781,7 @@ void s_sway (void)
         kind_get (md.akind[k]);
         sw.beast = K.mind == M_BEAST;
         sw.actor = k + 1;
-        if (sw.kind != SW_LOOK && HUB->pc_hid) {
+        if (sw.kind != SW_LOOK && ST_HID (HUB->pc.state)) {
             I_RISE_POS (im) = POS_HIDE | HD_FOUND;   /* (Words to one: it knows where it is, HOUSE.md's hiding oneself) */
             I_RISE_DOING (im) = q->doing;
             I_RISE_FACE (im) = q->face;
@@ -5258,7 +5258,8 @@ int main (int argc, char* argv[])
                 pcstay = TR_MORE ((unsigned char) (nowq - pcq + 1));
             }
         }
-        ln = pclit | pcstay << 1 | (HUB->pc_going != 0) << 3 | (HUB->pc_task.kind == LT_SLEEP) << 4 | (HUB->pc_hid != 0) << 5;
+        ln = pclit | pcstay << 1 | (HUB->pc_going != 0) << 3 | (HUB->pc_task.kind == LT_SLEEP) << 4 |
+            ((HUB->pc.state + 0x1E) & 0x20);    /* (Hidden: its state's ST_HID not 0, the state 3 to 17, | 0x20) */
         if (act && (pcx != lpx || pcy != lpy || ln != lpl ||
             (HUB->pc_going && HUB->pc_noise != lpn))) {   /* (Moving or not, and how loud: what the senses hear of
                                                 **   it, asleep the quieter, slice 4.5's; not its being busy, a turn's, a word's: its

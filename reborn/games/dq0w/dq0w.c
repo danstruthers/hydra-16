@@ -509,7 +509,7 @@ static void paced (void)
     HUB->pc_noise = 0xFF;                       /* (Its steps by its pace, the senses' to reckon; but creeping, or its
                                                 **   legs not whole, not standing: part legs's, slices 4.5, 4.6) */
     if (dk || (HUB->pcsum.cond & C_STUNNED) || HUB->pc.pos || HUB->pcsum.limp || (HUB->pcsum.limbs & (LB_LEG_L | LB_LEG_R)) ||
-        pmode || lsaid || !g || (HUB->pc_clank == 0xFF && HUB->pc_hid)) {
+        pmode || lsaid || !g || (HUB->pc_clank == 0xFF && ST_HID (HUB->pc.state))) {
         legs (L_PACE);                          /* (In the dark, in shock, its legs not whole, or not standing: part legs's,
                                                 **   slice 4.1b's) */
     } else if (HUB->pc_clank == 0xFF) {         /* (Its armour alone to weigh, after what's worn or held has changed: here,
@@ -2678,7 +2678,7 @@ void s_arrive_b (void)
 {
     unsigned char first = ar_first, how = ar_how, bn = ar_bn, dw = ar_dw;
 
-    if (HUB->pc_hid) {
+    if (ST_HID (HUB->pc.state)) {
         hid_op (HO_MOVED);                      /* (Crept on, hidden: cover here, or the dark, or out of hiding) */
     }
     sn_ = HUB->pc.sn;
@@ -4614,7 +4614,7 @@ void __fastcall__ s_lid_begun (unsigned char lt, unsigned t, unsigned char how)
     lw_x = bk;
     lw_y = how;                                 /* (Its PR_*: picked or forced, quiet) */
     if (lt == LT_TEND) {
-        if (HUB->pc_hid) {
+        if (ST_HID (HUB->pc.state)) {
             hid_op (HO_END | HW_OUT);           /* (A timed work: out of hiding, as the UI's I_WAIT's was) */
         }
         task (LT_TEND, t);
@@ -5764,7 +5764,7 @@ static unsigned char __fastcall__ engager (unsigned x, unsigned y)
     for (k = 0; k < NACTORS; ++k) {
         hub_map (0);
         a = &HUB->actor[k];
-        if (!a->state || a->sn != HUB->pc.sn || a->pos == POS_PRONE || a->doing == DO_DOWN || a->state > 1 || HUB->pc_hid ||
+        if (!a->state || a->sn != HUB->pc.sn || a->pos == POS_PRONE || a->doing == DO_DOWN || a->state > 1 || ST_HID (HUB->pc.state) ||
             DO_UNAWARE (a->doing) || a->attitude > AT_UNFRIENDLY) {
             continue;                           /* (Not one that hasn't noticed the character: roaming, its mind's
                                                 **   doing as it doesn't sense it, DENIZENS.md's; every actor's) */
@@ -6635,7 +6635,7 @@ unsigned char __fastcall__ s_engaged (unsigned char eng, unsigned char def)
         s = i ? def : eng;
         hub_map (0);
         if (!s) {
-            if (HUB->pc_hid || (move.on && move.how == A_CLIMBING)) {
+            if (ST_HID (HUB->pc.state) || (move.on && move.how == A_CLIMBING)) {
                 return 0;
             }
             x[i] = HUB->pc.x;
@@ -7270,7 +7270,7 @@ void __fastcall__ s_intent_few (struct msg* m)
         }
         if (I_WAIT_TASK (*m)) {                 /* (A timed work of the UI's, the things': its long task, its end
                                                 **   the UI's as the character's free, not stopped) */
-            if (HUB->pc_hid) {
+            if (ST_HID (HUB->pc.state)) {
                 hid_op (HO_END | HW_OUT);
             }
             task (I_WAIT_TASK (*m), I_WAIT_TENTHS (*m));
@@ -7516,7 +7516,7 @@ void __fastcall__ s_intent_more (struct msg* m)
     unsigned char k, d;
 
     memcpy (&lw_m, m, sizeof lw_m);             /* (Kept: a tool's reach first, things.c's part room_tests) */
-    if (HUB->pc_hid && m->kind != I_ATTACK && m->kind != I_CLOSE && m->kind != I_LOOK && m->kind != I_TRACE &&
+    if (ST_HID (HUB->pc.state) && m->kind != I_ATTACK && m->kind != I_CLOSE && m->kind != I_LOOK && m->kind != I_TRACE &&
         m->kind != I_RISE && !(m->kind == I_PORTAL && (I_PORTAL_ACT (*m) == PA_CHECK || I_PORTAL_ACT (*m) == PA_SEARCH))) {
         hid_op (HO_END | HW_OUT);               /* (Doing a thing: out of hiding, HOUSE.md's; a look, a blow, a position,
                                                 **   a walk its own) */
@@ -9013,7 +9013,7 @@ unsigned char s_limbs_go (void)
 void __fastcall__ s_pose_pc (unsigned char pos)
 {
     hub_map (0);
-    if (HUB->pc_hid && pos == POS_STANDING) {
+    if (ST_HID (HUB->pc.state) && pos == POS_STANDING) {
         hid_op (HO_END | HW_OUT);               /* (Up: out of hiding) */
     }
     if (pos == POS_STANDING || (HUB->pc.pos == POS_PRONE && pos != POS_PRONE)) {
@@ -9132,7 +9132,7 @@ void s_step_loud (void)
     clank_weigh ();                             /* (Its armour weighed, if it's to be: the main RAM's, paced's too) */
     g = pace_;
     q = HUB->pc_qp;
-    if (HUB->pc_hid && g != GA_CREEP) {
+    if (ST_HID (HUB->pc.state) && g != GA_CREEP) {
         hid_op (HO_END | HW_OUT);               /* (Moving at any pace but a creep: out of hiding) */
     }
     if (g == GA_CREEP) {
@@ -9248,7 +9248,7 @@ void __fastcall__ s_hid_op (unsigned char op)
 
     hub_map (0);
     if (op & HO_STOP) {
-        if ((op & 0x7F) == LT_HIDE && HUB->pc_hid) {
+        if ((op & 0x7F) == LT_HIDE && ST_HID (HUB->pc.state)) {
             op = HO_END | HW_OUT;
         } else {
             event (E_TASK, 0, TE_IDLE);
@@ -9276,7 +9276,7 @@ void __fastcall__ s_hid_op (unsigned char op)
             return;
         }
         if (k == HD_FOUND) {
-            if (HUB->pc_hid) {
+            if (ST_HID (HUB->pc.state)) {
                 HUB->pc_hw = bk + 1;
                 pc_hit = 1;                     /* (Its long task stopped, hard) */
                 op = HO_END | HW_FOUND;
@@ -9291,8 +9291,8 @@ void __fastcall__ s_hid_op (unsigned char op)
         }
     }
     if (op & HO_END) {
-        if (HUB->pc_hid) {
-            HUB->pc_hid = 0;
+        if (ST_HID (HUB->pc.state)) {
+            HUB->pc.state = 1;
             h_said (op & 0x1F);
         }
         return;
@@ -9300,7 +9300,7 @@ void __fastcall__ s_hid_op (unsigned char op)
     switch (op) {
     case HO_GO:
         c = HW_ALREADY;
-        if (!HUB->pc_hid) {
+        if (HUB->pc.state < 2) {
             c = HW_LIGHT;
             if (!HUB->pc_light) {
                 c = HW_BARE;
@@ -9338,7 +9338,7 @@ void __fastcall__ s_hid_op (unsigned char op)
             h_said (HUB->pc_light ? HW_LIGHT : HW_BARE);
             return;
         }
-        HUB->pc_hid = 1 + (c & 7);
+        HUB->pc.state = 1 | (1 + (c & 7)) << 1;
         if (HUB->pc.pos == POS_STANDING) {
             HUB->pc.pos = POS_CROUCHED;
         }
@@ -9347,10 +9347,10 @@ void __fastcall__ s_hid_op (unsigned char op)
         return;
     case HO_MOVED:
         if (!((c = h_here ()) & 7)) {
-            HUB->pc_hid = 0;
+            HUB->pc.state = 1;
             h_said (HW_OPEN);
         } else {
-            HUB->pc_hid = 1 + (c & 7);
+            HUB->pc.state = 1 | (1 + (c & 7)) << 1;
         }
         return;
     case HO_SEARCH:                             /* (A hidden denizen seen to, the search's Awareness at its cover's steps) */
@@ -9378,8 +9378,8 @@ void __fastcall__ s_hid_op (unsigned char op)
         }
         /* (fall through) */
     case HO_BLOWN:
-        if (HUB->pc_hid) {
-            HUB->pc_hid = 0;
+        if (ST_HID (HUB->pc.state)) {
+            HUB->pc.state = 1;
             HUB->pc_hw = bk + 1;
             h_said (op == HO_BLOW ? HW_FOUND : HW_STRIKE);
         }

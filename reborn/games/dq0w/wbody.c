@@ -183,7 +183,7 @@ static unsigned char zones (void)
         return 0;
     }
     hub_map (0);
-    if (bd.attitude <= AT_UNFRIENDLY && bps == bd.sn && !help && !HUB->pc_hid && HUB->pc.pos != POS_PRONE) {
+    if (bd.attitude <= AT_UNFRIENDLY && bps == bd.sn && !help && HUB->pc.state < 2 && HUB->pc.pos != POS_PRONE) {
         zx = bpx;
         zy = bpy;
         o = zone_by (0);

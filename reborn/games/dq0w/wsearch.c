@@ -101,15 +101,16 @@ void __fastcall__ s_den_search (unsigned char dark)
     hub_map (0);
     if (!touch) {                               /* (One hiding it sees in its reach: the character's own search's test of
                                                 **   a hidden denizen, part hide_self's HO_SEARCH; by sight alone, as that) */
-        if (HUB->pc_hid && bps == bd.sn && in_srch (bpx, bpy, r) &&
-            act_test (bk + 1, P_SEARCH, FIND_STEPS (HUB->pc_hid)) >= G_PASS) {
-            s_hid_op (HO_DEN | HD_FOUND);       /* (The character's hiding ended: "found", its long task stopped) */
-        }
-        for (k = 0; k < NACTORS; ++k) {
+        for (k = 0; k <= NACTORS; ++k) {        /* (Every body hidden, the character's the first: its hiding its
+                                                **   state's, ST_HID, every body's) */
             hub_map (0);
-            o = &HUB->actor[k];
-            if (k != bk && o->state > 1 && o->sn == bd.sn && o->faction != bd.faction && in_srch (o->x, o->y, r) &&
-                act_test (bk + 1, P_SEARCH, FIND_STEPS (ST_HID (o->state))) >= G_PASS) {
+            o = &HUB->bodies[k];
+            if (k != bk + 1 && o->state > 1 && o->sn == bd.sn && (!k || o->faction != bd.faction) &&
+                in_srch (o->x, o->y, r) && act_test (bk + 1, P_SEARCH, FIND_STEPS (ST_HID (o->state))) >= G_PASS) {
+                if (!k) {
+                    s_hid_op (HO_DEN | HD_FOUND);   /* (The character's hiding ended: "found", its long task stopped) */
+                    continue;
+                }
                 hub_map (0);
                 o->state = 1;
                 ++HUB->den_seq;

@@ -176,8 +176,8 @@ function dq0StateSelTest() {
 // in by let down behind it), the character's lantern lit, a step back from the bars; a dwarf miner held (wary,
 // watching) four squares ahead, at the far end of the passage beyond them.  The character sees it through the bars
 // (the look's line, cast.s: a portcullis is seen through, up or down), and a missile would pass them (the world's line
-// of fire, wshoot.c's), so the dwarf would see the character too: the character held hidden as it waits (the hub's
-// pc_hid poked, so silent: the dwarf's hearing, which answers before its eyes are asked, is out of it), dsense's
+// of fire, wshoot.c's), so the dwarf would see the character too: the character held hidden as it waits (its body's
+// state poked, 3: ST_HID 1, so silent: the dwarf's hearing, which answers before its eyes are asked, is out of it), dsense's
 // SN_LOOK (it would see it but for that) every time it's asked.  Till 2026-11-08 the denizens' line (eyes.c's
 // clear_line) took a lowered portcullis for a shut door: nothing.  DQ0_LINE=1 prints the replies
 function dq0LineTest() {
@@ -215,8 +215,8 @@ function dq0LineTest() {
         m.line = { k, x, y, px, py, tiles: [1, 2, 3, 4].map(i => tile(px + i * dx, py + i * dy)) };
       };
       const p = [];
-      for (let n = 1; n <= 3; n++) p.push({ g: 1, line: 'wait 1 minute', n, call: (h, L, K, at, named) => { scene(h, L, K, at, named); h[L.pcHid] = 1; } });
-      p.push({ g: 1, line: 'look', n: 1, call: (h, L, K, at, named) => { scene(h, L, K, at, named); h[L.pcHid] = 0; } });
+      for (let n = 1; n <= 3; n++) p.push({ g: 1, line: 'wait 1 minute', n, call: (h, L, K, at, named) => { scene(h, L, K, at, named); h[L.pcBody + L.aState] = 3; } });
+      p.push({ g: 1, line: 'look', n: 1, call: (h, L, K, at, named) => { scene(h, L, K, at, named); h[L.pcBody + L.aState] = 1; } });
       dq0Scene(m, p);
     },
     expect: ['% echo $status'],

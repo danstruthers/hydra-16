@@ -20,8 +20,8 @@
 ** air, slice 4.5's): within a third of its nose's keenness in still air (squares: a hound's three), downwind the
 ** further, upwind the less or not at all (by the draught's strength: sound.c's snd_wind), the way the air goes (the
 ** sound layer's, no shut door on it; past it, a line the air passes: line.inc's).  A far one (beyond all of them) is
-** answered coarsely, no line cast: how far it may go with the answer standing (slack).  The character hidden (the hub's
-** pc_hid: HOUSE.md's hiding oneself): still, no sound of it; in sight's reach, SN_LOOK, not seen: its mind's to test the
+** answered coarsely, no line cast: how far it may go with the answer standing (slack).  A body hidden (its state's
+** ST_HID: HOUSE.md's hiding oneself): still, no sound of it; in sight's reach, SN_LOOK, not seen: its mind's to test the
 ** look (dq0d's part hiding); smelt all the same.  Another actor the target: its body and its light (the hub's sens),
 ** its steps heard while it's busy along the straight line, the air's (no rock nor shut door on it: the user's,
 ** 2026-11-17; exact, the sound layer's way, whenever the character is at either end), smelt the same.  Seen only
@@ -176,20 +176,14 @@ void s_sense_actor (void)
     r->nose = nose;
     r->light = HUB->alight[k] & AL_REACH;       /* (Its carried light: the world's alight) */
     r->flags = AS_SET;
-    if (!j) {                                   /* (The target: the character) */
-        tsn = HUB->pc.sn;
-        tx = HUB->pc.x;
-        ty = HUB->pc.y;
-        own = HUB->pc_light;
-        pos = HUB->pc.pos | (HUB->pc_hid ? PC_HID : 0);
-    } else {                                    /* (Or another actor: its body, its light the one it carries) */
-        t = &HUB->actor[j - 1];
-        tsn = (t->state & 1) ? t->sn : 0xFF;
-        tx = t->x;
-        ty = t->y;
-        own = HUB->alight[j - 1] & AL_REACH;    /* (The world's: the one-path plan's lights, 2026-11-23) */
-        pos = t->pos | (t->state > 1 ? PC_HID : 0);
-    }
+    t = &HUB->bodies[j];                        /* (The target: the character, body 0, or another actor: its body, every
+                                                **   body's the same, its hiding its state's, ST_HID) */
+    tsn = (t->state & 1) ? t->sn : 0xFF;
+    tx = t->x;
+    ty = t->y;
+    pos = t->pos | (t->state > 1 ? PC_HID : 0);
+    own = !j ? HUB->pc_light : HUB->alight[j - 1] & AL_REACH;  /* (The light it carries: the world's alight, the
+                                                **   one-path plan's lights, 2026-11-23) */
     res = 0;
     if (sact.sn != tsn) {
         HUB->dsense.res = 0;

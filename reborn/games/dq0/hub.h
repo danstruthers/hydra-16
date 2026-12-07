@@ -1306,8 +1306,9 @@ struct actor {
     /* Its body (the world's) */
     volatile unsigned char state;               /* 1: a body in the dungeon (from the denizens' I_ENTER till it's
                                                 **   gone: I_LEAVE, or dead); 0 none; | its hiding times 2 (ST_HID:
-                                                **   HOUSE.md's hiding oneself, as the character's pc_hid; the senses
-                                                **   leave one not 1 out of what the character sees) */
+                                                **   HOUSE.md's hiding oneself, every body's, the character's too: step
+                                                **   12's, one21; the senses leave one not 1 out of what the character
+                                                **   sees) */
     unsigned char   sn, face;
     unsigned long   ready;                      /* When it can act again */
     unsigned char   step;                       /* Tenths of a second to walk a square (a hurried step half that) */
@@ -1624,8 +1625,9 @@ struct hub {                                    /* Bank 0, at $8000 */
         struct {
             struct actor pc;                    /* Actor 0, the character's body: its stratum, square, facing, when it
                                                 **   can act again, its position and its pace (the world's); state 1
-                                                **   from the game's start; not kept yet, the rest (its hiding pc_hid's;
-                                                **   built/2026-11-17-actor0.md).  Every task reads it by its body's
+                                                **   from the game's start, | its hiding (ST_HID, every body's: step
+                                                **   12's, one21); not kept yet, the rest (built/2026-11-17-actor0.md).
+                                                **   Every task reads it by its body's
                                                 **   names, HUB->pc.x ... (its old ones, pc_x, pc_y, pc_stratum,
                                                 **   pc_face, pc_ready, pc_pos and gait, laid over its fields, gone:
                                                 **   step 11's (d), one20f) */
@@ -1857,8 +1859,6 @@ struct hub {                                    /* Bank 0, at $8000 */
                                                 **   tested in (0xFF none yet), */
     signed char     pc_qg;                      /*   the grade, */
     unsigned        pc_qat;                     /*   when (tenths, sixteen bits) */
-    unsigned char   pc_hid;                     /* Hidden (the world's: HOUSE.md's hiding oneself, the actor's hid the
-                                                **   same): 0 not; else 1 + its cover's steps */
     unsigned char   pc_hw;                      /* (The words of it, E_BEAT WB_POSED's HW_*: the thing it's behind, its
                                                 **   kind; who found it, who was spotted, the actor plus 1) */
     unsigned char   nolurk;                     /* (dq0 -I, the tests', the world's: no robber lies in wait, HOUSE.md's hiding
@@ -1980,11 +1980,19 @@ struct hub {                                    /* Bank 0, at $8000 */
         unsigned        end;                    /* When it's done (the clock's low word) */
     } dtask[NACTORS];
 };
+struct tplan {                                  /* A tender's wound bound (the UI bank's tplan): the referee's plan */
+    unsigned char   pat;                        /*   its patient (RS_TREAT's other), | TP_TOLD a bleeder's still told, */
+    unsigned char   b, c, x;                    /*   the wound, the treatment, where (RS_TREAT's), */
+    unsigned        t;                          /*   its time (tenths) */
+};
 struct dkeep {                                  /* An actor's long task kept with the game (world.dat's, after the strata:
                                                 **   wgame.c's; the UI bank's dkept as it's read back, till its actor comes
                                                 **   again, wlimbs.c's den_enter): */
     unsigned        did;                        /*   its denizen's number (struct actor's did; 0 none), */
-    struct dtask    t;                          /*   its task as it was */
+    struct dtask    t;                          /*   its task as it was, */
+    struct tplan    p;                          /*   and a wound it was binding, its plan (DT_TEND's: the UI bank's
+                                                **   tplan, Ti3; one21's, SAVE_FORMAT 49), */
+    unsigned        pdid;                       /*   its patient by its denizen's number (0 the character) */
 };
 #define DT_BLOWS(a)     ((a) >> 2 & 15)
 #define DT_MARKED       0x40
@@ -2229,13 +2237,9 @@ struct uirec {
     }               dwant;
     unsigned long   wdue;                       /* The referee's next watch, the bodies' time asked then with nothing
                                                 **   bleeding (the world's, wtend.c's: here, the main RAM's room, one18's) */
-    struct tplan {                              /* Each tender's wound bound (the character's [0], an actor's its entry
-                                                **   plus 1): the referee's plan, kept for its end (the world's, wfeed.c's,
-                                                **   one18b's) */
-        unsigned char pat;                      /*   its patient (RS_TREAT's other), | TP_TOLD a bleeder's still told, */
-        unsigned char b, c, x;                  /*   the wound, the treatment, where (RS_TREAT's), */
-        unsigned    t;                          /*   its time (tenths) */
-    }               tplan[NACTORS + 1];
+    struct tplan    tplan[NACTORS + 1];         /* Each tender's wound bound (the character's [0], an actor's its entry
+                                                **   plus 1): the referee's plan, kept for its end (the world's, waid.c's,
+                                                **   one18b's); an actor's kept with the game (struct dkeep's, one21's) */
 };
 #define TP_TOLD         0x80
 #define WN_STOW         0x80                    /* (which_n's: a stow's where, lower-case letters; */
@@ -2295,7 +2299,7 @@ struct wrec {
 struct wsave {
     unsigned        magic;
     unsigned char   version;                    /* (2: the bearings, slice 4.2's; 4: the time believed, tb) */
-    unsigned char   hid;                        /* Hidden (the hub's pc_hid) */
+    unsigned char   hid;                        /* Hidden (the character's body's state's hiding, ST_HID) */
     unsigned char   sn, face, pos;              /* The character's place (its stratum, its facing, its body's
                                                 **   position), */
     unsigned        x, y;                       /*   its square, */
@@ -2402,7 +2406,7 @@ struct wsave {
 **   own hub.slot[SLOT_UI] referee +ui +world +denizens         (The UI's, lent to those asking for it)
 **   own hub.dslot referee +denizens
 **   own hub.pc world                                           (The character's body, actor 0: the world's, its
-**                                                                old names too, pc_x ... gait; a game carried on, its
+**                                                                hiding its state's, ST_HID; a game carried on, its
 **                                                                world.dat's; its pace the UI's request, WQ_SET)
 **   own hub.actor[*] world                                     (A denizen's body: the world's)
 **   own hub.actor[*].name denizens                             (Its mind, its record: the denizens')
@@ -2481,7 +2485,6 @@ struct wsave {
 **   own hub.pc_clank world                                     (The character's armour, its creep's Stealth: the
 **   own hub.pc_qp world                                        (world's, slice 4.6's)
 **   own hub.pc_qg world
-**   own hub.pc_hid world                                       (Hiding oneself: 2026-11-04)
 **   own hub.pc_hw world
 **   own hub.nolurk world
 **   own hub.hlook denizens +world                              (Its looks the minds', cleared as it hides)

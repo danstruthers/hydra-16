@@ -598,8 +598,8 @@ void o_facing_words (void)
     if ((f &= 7) != 0 && f <= 4) {              /* (Lying down, crouching, kneeling, sitting) */
         my (MY_POS << 8 | f, 0);
     }
-    hub_mem (0, &f, &HUB->pc_hid, 1);
-    if (f) {
+    hub_mem (0, &f, &HUB->pc.state, 1);     /* (Its body's state: | its hiding, ST_HID) */
+    if (f > 1) {
         my (MY_HIDDEN << 8, 0);
     }
     hub_mem (0, &f, &HUB->pc_wet, 1);
