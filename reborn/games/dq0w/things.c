@@ -7980,7 +7980,7 @@ void s_held_kinds (void)
     hub_map (0);
 }
 
-/* The hand that holds the thing that strikes (s, the hub's pc_strike: SK_OF its kind), for the hub's pc_shand: the
+/* The hand that holds the thing that strikes (s, the world's fstrike: SK_OF its kind), for the world's fshand: the
 ** main hand's, if it holds one of that kind, else the other's; 0 none (a part of it, or the best it holds: the
 ** referee's) */
 unsigned char __fastcall__ s_shand_of (unsigned char s)

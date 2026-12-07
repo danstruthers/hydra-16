@@ -1877,7 +1877,7 @@ hand's (Combat 3), the fumble and stumble rolls (Skills 21-22) and a grievous li
   better of two" (an earlier draft): a sword in the off hand and a torch in the main, the torch strikes, till
   the player says "with the sword".  A thing named strikes in the hand that holds it (the main hand's first, if both
   hold one of its kind), or the hand said ("attack the rat with the dagger in my left hand": taken into that hand
-  first, if it isn't there).  (choose.c's wield, RS_WIELD's x[0] the main hand's; the hub's pc_shand.)
+  first, if it isn't there).  (choose.c's wield, RS_WIELD's x[0] the main hand's; the world's fshand, RS_ATTACK's hand.)
 - **A thing in one hand, the book's one-handed penalty** (Combat 3's HM: a spear's and a staff's 10; the game's tools
   none, a pick or a shovel always in both); **a weapon in the off hand, the book's 10 more**, but a shield's, and none
   if it's ambidextrous.  (gear.c's hand_pen.)

@@ -329,12 +329,12 @@ unsigned char __fastcall__ o_task_words (unsigned w, unsigned char named)
         if (p == LT_TRAVEL) {                   /* (A journey: slice 4.2's) */
             journeyed = 1;
             strcpy (lb + 300, place (named));
-        } else if (p == LT_BATTER && (n & SK_WITH)) {   /* (Struck with the thing named: "with the bar", the hub's
-                                                **   pc_strike's; its what the portal's kind plus 1) */
+        } else if (p == LT_BATTER && (n & SK_WITH)) {   /* (Struck with the thing named: "with the bar", its kind the
+                                                **   long task's foe (step 12's); its what the portal's kind plus 1) */
             p = (n & 15) - 1;
             said_s[0] = strcpy (lb + 340, p == PK_PORTCULLIS ? "the portcullis" : p == PK_DOOR ? "the door" : "the window");
-            hub_mem (0, &p, &HUB->pc_strike, 1);
-            hub_mem (KIND_BANK, lb + 370, CATALOGUE[SK_KIND (p)].name, sizeof CATALOGUE[0].name);
+            hub_mem (0, &p, &HUB->pc_task.foe, 1);
+            hub_mem (KIND_BANK, lb + 370, CATALOGUE[p].name, sizeof CATALOGUE[0].name);
             lb[370 + sizeof CATALOGUE[0].name] = 0;
             said_s[1] = lb + 370;
         }

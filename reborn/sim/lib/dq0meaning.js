@@ -40,10 +40,10 @@ function layoutOf(H) {
   now: F('struct hub', 'now'), quit: F('struct hub', 'quit'), seed: F('struct hub', 'seed'), pcstatus: F('struct hub', 'pcstatus'),
   pcSn: F('struct hub', 'pc.sn'), pcX: F('struct hub', 'pc.x'), pcY: F('struct hub', 'pc.y'), pcFace: F('struct hub', 'pc.face'),
   pcLight: F('struct hub', 'alight'), pcLamp: F('struct hub', 'pc_lamp'), pcsum: F('struct hub', 'pcsum'),
-  gait: F('struct hub', 'pc.gait'), watch: F('struct hub', 'watch'), pcPos: F('struct hub', 'pc.pos'), pcGrip: F('struct hub', 'pc_grip'), alight: F('struct hub', 'alight'), nolurk: F('struct hub', 'nolurk'), hlook: F('struct hub', 'hlook'), pcGoing: F('struct hub', 'pc_going'),
+  gait: F('struct hub', 'pc.gait'), watch: F('struct hub', 'watch'), pcPos: F('struct hub', 'pc.pos'), alight: F('struct hub', 'alight'), nolurk: F('struct hub', 'nolurk'), hlook: F('struct hub', 'hlook'), pcGoing: F('struct hub', 'pc_going'),
   pcReady: F('struct hub', 'pc.ready'), pcOut: F('struct hub', 'pc.doing'), hubNow: F('struct hub', 'now'),
   pcChart: F('struct hub', 'pc_chart'), pcChartk: F('struct hub', 'pc_chartk'), pcMap: F('struct hub', 'pc_map'),
-  pcStance: F('struct hub', 'pc_stance'), pcStrike: F('struct hub', 'pc_strike'), pcShand: F('struct hub', 'pc_shand'), pcSkew: F('struct hub', 'pc_skew'), pcLost: F('struct hub', 'pc_lost'), tbAt: F('struct hub', 'tb.at'), tbSkew: F('struct hub', 'tb.skew'), tbSkewHi: F('struct hub', 'tb.skew') + 1, tbUnc: F('struct hub', 'tb.unc'), tbUncHi: F('struct hub', 'tb.unc') + 1, tbSky: F('struct hub', 'tb.sky'), tbHour0: F('struct hub', 'tb.hour0'), tbHow: F('struct hub', 'tb.how'), tbHours: F('struct hub', 'tb.hours'), tbDue: F('struct hub', 'tb.due'), tbDue1: F('struct hub', 'tb.due') + 1, tbDue2: F('struct hub', 'tb.due') + 2, tbDue3: F('struct hub', 'tb.due') + 3, tsense: F('struct hub', 'pcsum.timesense'), wayOpen: F('struct hub', 'way_open'), digTool: F('struct hub', 'dig_tool'),
+  pcSkew: F('struct hub', 'pc_skew'), pcLost: F('struct hub', 'pc_lost'), tbAt: F('struct hub', 'tb.at'), tbSkew: F('struct hub', 'tb.skew'), tbSkewHi: F('struct hub', 'tb.skew') + 1, tbUnc: F('struct hub', 'tb.unc'), tbUncHi: F('struct hub', 'tb.unc') + 1, tbSky: F('struct hub', 'tb.sky'), tbHour0: F('struct hub', 'tb.hour0'), tbHow: F('struct hub', 'tb.how'), tbHours: F('struct hub', 'tb.hours'), tbDue: F('struct hub', 'tb.due'), tbDue1: F('struct hub', 'tb.due') + 1, tbDue2: F('struct hub', 'tb.due') + 2, tbDue3: F('struct hub', 'tb.due') + 3, tsense: F('struct hub', 'pcsum.timesense'), wayOpen: F('struct hub', 'way_open'), digTool: F('struct hub', 'dig_tool'),
   sCond: F('struct rs_summary', 'cond'), sHealth: F('struct rs_summary', 'health'), sLoad: F('struct rs_summary', 'load'),
   sSight: F('struct rs_summary', 'sight'), sStep: F('struct rs_summary', 'step'), sGstep: F('struct rs_summary', 'gstep'), ngaits: K('NGAITS'),
   sLimbs: F('struct rs_summary', 'limbs'), sLimp: F('struct rs_summary', 'limp'), sNorth: F('struct rs_summary', 'northsense'),
@@ -222,6 +222,18 @@ function createRecorder() {
     }
     return -1;
   }
+  // The character's fight's choices, the world's own (dq0w.c's fstance, fstrike, fshand: its intent's, step 12's), read
+  // from the world's main RAM by its labels (obj/games/dq0w/dq0w.lbl)
+  let fightLbl = null;
+  function fight(n) {
+    if (!fightLbl) {
+      const t = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1');
+      fightLbl = {};
+      for (const k of ['fstance', 'fstrike', 'fshand']) { const x = new RegExp('^al ([0-9A-F]+) \\._' + k + '$', 'm').exec(t); fightLbl[k] = x ? parseInt(x[1], 16) : null; }
+    }
+    const r = m.taskRam && m.taskRam[bank(0)[L.task + 1]];
+    return r && fightLbl[n] !== null ? r[fightLbl[n]] : 0;
+  }
   // The state as it is now (the hub's records): see the comment at the top
   function snap() {
     const h = bank(0);
@@ -229,7 +241,7 @@ function createRecorder() {
     const s = { line: enters, game: games.length - 1, cyc: m.cpu.cyc, now: w32(h, L.now), quit: h[L.quit], wayOpen: h[L.wayOpen],
       status: str(h, L.pcstatus, 16), digTool: [0, 1, 2, 3].map(i => str(h, L.digTool + i * 8, 8)),
       pc: { sn: h[L.pcSn], x: w16(h, L.pcX), y: w16(h, L.pcY), face: h[L.pcFace], light: h[L.pcLight], lamp: str(h, L.pcLamp, 14), fuel: w16(h, L.pcFuel), left: str(h, L.pcLeft, 20),
-        pos: h[L.pcPos], hid: h[L.pcBody + L.aState] >> 1, gait: h[L.gait], watch: h[L.watch], going: h[L.pcGoing], stance: name('D_NONE', h[L.pcStance]), strike: name('SK_BEST', h[L.pcStrike]), shand: h[L.pcShand],
+        pos: h[L.pcPos], hid: h[L.pcBody + L.aState] >> 1, gait: h[L.gait], watch: h[L.watch], going: h[L.pcGoing], stance: name('D_NONE', fight('fstance')), strike: name('SK_BEST', fight('fstrike')), shand: fight('fshand'),
         tb: { at: w16(h, L.tbAt), due: (w16(h, L.tbDue) | w16(h, L.tbDue + 2) * 65536), skew: w16(h, L.tbSkew) << 16 >> 16, unc: w16(h, L.tbUnc), sky: h[L.tbSky], hour0: h[L.tbHour0], how: h[L.tbHow], hours: w16(h, L.tbHours), tsense: h[L.tsense] },
         skew: h[L.pcSkew], lost: h[L.pcLost], noise: h[L.pcNoise], mask: h[L.pcMask], bg: h[L.pcBg], airH: h[L.airH], airS: h[L.airS],
         task: { kind: name('LT_NONE', h[L.pcTask]), asking: h[L.pcTask + 1], len: w16(h, L.pcTask + 2), done: w16(h, L.pcTask + 4), foe: h[L.pcTask + L.ltFoe] - 1, mins: h[L.pcTask + L.ltMins] },

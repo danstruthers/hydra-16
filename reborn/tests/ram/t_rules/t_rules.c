@@ -66,6 +66,8 @@ static void __fastcall__ map (unsigned char b)
 ** doorbell, as hub_wait does), copied to out with the hub's summary and status after it */
 
 static struct req q, rep, dq;                   /* A request; the last reply; RS_DICE's */
+static unsigned char tstance, tstrike, tshand;  /* (The character's fight's choices, set's: the world's, told with each
+                                                **   blow, RS_ATTACK's, step 12's) */
 static char prev[REQ_TEXT];                     /* (The reply before the last's words) */
 static struct rs_summary sum;
 static char status[16];
@@ -77,6 +79,15 @@ static void __fastcall__ ask (const struct req* r, struct req* out)
 
     map (0);
     memcpy ((char*) s + 1, (const char*) r + 1, sizeof *s - 1);     /* (All but its state, */
+    if (s->kind == RS_ATTACK) {                 /* (Each side's choices, as the world tells them: the character's its
+                                                **   own, an actor's SK_BEST, 0, D_AUTO) */
+        RS_ATTACK_STRIKE (*s) = s->actor ? SK_BEST : tstrike;
+        RS_ATTACK_HAND (*s) = s->actor ? 0 : tshand;
+        RS_ATTACK_DSTRIKE (*s) = s->other ? SK_BEST : tstrike;
+        RS_ATTACK_DHAND (*s) = s->other ? 0 : tshand;
+        RS_ATTACK_STANCE (*s) = s->other ? D_AUTO : tstance;
+        RS_ATTACK_FIRST (*s) = 0;
+    }
     s->from = T_WORLD;
     s->seq = ++seq;
     s->state = REQ_POSTED;                      /*   then that) */
@@ -383,11 +394,11 @@ static void set (void)
         } else if (!strcmp (tok[k], "going")) {
             HUB->pc_going = n;
         } else if (!strcmp (tok[k], "stance")) {
-            HUB->pc_stance = n;
+            tstance = n;
         } else if (!strcmp (tok[k], "strike")) {
-            HUB->pc_strike = n;
+            tstrike = n;
         } else if (!strcmp (tok[k], "shand")) {
-            HUB->pc_shand = n;
+            tshand = n;
         } else if (!strcmp (tok[k], "now")) {
             HUB->now = n;
         } else if (!strcmp (tok[k], "hunger")) {

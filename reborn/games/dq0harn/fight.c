@@ -442,8 +442,11 @@ static void __fastcall__ hit (struct side* s, struct side* t, unsigned char n, u
 }
 
 /* The defender's defence (HARN_BLOCK ...), every body's by one rule (one16's, step 8: the user's, 2026-10-20, the
-** character's, HOUSE.md's): its stance (the character's its typed word's, pc_stance; a creature's its nature's, a
-** counterstrike if it's the better at it, as the book advises for animals; else its best), each of its defences once a
+** character's, HOUSE.md's): its stance (the character's its typed word's, RS_ATTACK's; a creature's its nature's, a
+** counterstrike if it's the better at it, as the book advises for animals; else its best; folk's as the character may
+** choose it, by their skill, the user's Ac4, 2026-12-07: the stance their best of the three favours, counter, block or
+** dodge, then the character's rule, gear.c's pc_defence: its first choice, then the better of a block and the dodge
+** left, a block's the dodge, a dodge's a block, never a counterstrike but by its stance), each of its defences once a
 ** round, to one foe, a foe met this round meeting the same again: a counterstrike its weapon's for the round, a block
 ** its shield's (a creature's: the book's Block, Combat 9, its words the shield's, AF_SHIELD), the dodge; none left, none.
 ** The character's gear.c's pc_defence; a creature's here, its round's in overlay 2's bank (dfoe: to whom each went, its
@@ -471,10 +474,13 @@ static unsigned char defence (void)
     for (s = 0; s < 3 && u[s] != f; ++s) {
     }
     if (s == 3) {                               /* (A foe not met yet this round) */
-        s = D.dslot && !u[1] && D.dml >= D.aml && D.dml >= D.dodge ? 1 : D.aml >= D.dodge && !u[0] ? 0 :
-            D.dslot && !u[1] && D.dml >= D.dodge ? 1 : !u[2] ? 2 : D.dslot && !u[1] ? 1 : 3;   /* (Its block if it's the
-                                                **   best of the three; its counterstrike, its stance's; the better of a
-                                                **   block and the dodge left; a counterstrike never but by its stance) */
+        s = D.dslot && !u[1] && D.dml >= D.aml && D.dml >= D.dodge ? 1 : D.aml >= D.dodge && !u[0] &&
+            !(D.they && D.dslot && D.dml >= D.aml) ? 0 : D.dslot && !u[1] && D.dml >= D.dodge ? 1 : !u[2] ? 2 :
+            D.dslot && !u[1] ? 1 : 3;           /* (Its block if it's the best of the three; its counterstrike; the
+                                                **   better of a block and the dodge left.  Folk's the same, their
+                                                **   stance their best's, but a block's stance never a counterstrike
+                                                **   after it: the character's D_BLOCK, the dodge left; a counter's
+                                                **   stance and a dodge's as the beasts' already are) */
         if (s == 3) {
             return HARN_IGNORE;                 /* (Every defence spent this round) */
         }

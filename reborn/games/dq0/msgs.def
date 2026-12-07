@@ -262,7 +262,7 @@ E_BEAT:limb     b whose; w1 beat:0-7==WB_DROP,WB_PICKS,WB_DRAWS,WB_READIES,WB_BR
                 # (The limbs': b whose, 0 the character, else the actor plus 1, | 0x80 a fall unseen; the thing's kind)
 E_BEAT:rise     b whose; w1 beat:0-7==WB_RISEN,WB_NOT_UP@WB_QUIET already:8     # (On its feet already; no leg to
                                                         #   stand on)
-E_BEAT:swat     w1 beat:0-7==WB_SWAT@WB_QUIET foe:8-15+1
+E_BEAT:swat     b swung; w1 beat:0-7==WB_SWAT@WB_QUIET foe:8-15+1     # (The thing swung, its kind)
 E_BEAT:rob      b whose; w1 beat:0-7==WB_ROBS@WB_QUIET foe:8-11 purse:12     # (An actor robbing another, seen: its victim plus 1, one17's; purse a filch)
 E_BEAT:water    w1 beat:0-7==WB_WATER,WB_SWIM,WB_UNDER,WB_DOUSED,WB_SURFACE@WB_QUIET wet:8-9 runs:15
                 # (The water's, the character's: its band, 0 out of it ... 3 out of its depth; a swim's, 1 well, 2 up
@@ -367,11 +367,16 @@ RS_TEST:bearing -> grade; result drift                  # (P_BEARING's: a failur
 RS_TEST:draw    -> grade; result opened                 # (P_DRAW's: 1 Drawing opened by it)
 RS_CONTEST      a purpose@P_NOTICE_SIGHT; b against@P_NOTICE_SIGHT; steps; c osteps  -> grade; c ograde; result better
                 # (The other's purpose and steps (signed); its grade; 1 the actor did better, 2 the other, 0 alike)
-RS_ATTACK       a aim@Z_MID; b aspect@AS_BLUNT; c outnumbered; steps; w2(flags) shy:0 asleep:7=RS_ASLEEP; x[0] heart; x[4-7] when
+RS_ATTACK       a aim@Z_MID; b aspect@AS_BLUNT; c outnumbered; steps; w2(flags) shy:0 asleep:7=RS_ASLEEP; x[0] heart; x[4-7] when;
+                x[8] strike@SK_BEST; x[9] hand; x[10] dstrike@SK_BEST; x[11] dhand; x[12] stance@D_AUTO; x[13] first
                 -> result outcome@O_MISS; a whose; b defence@D_AUTO; c af; w1(health) hatt:0-7@H_FINE hdef:8-15@H_FINE;
                 w2 out; grade left; x effects
                 # (A blow.  flags RS_PRONE_A ... RS_ASLEEP, MS_*, shy a shy creature's; heart RS_HEART's; when its
-                #   moment, the clock's tenths (a denizen's its intent's; 0 the clock as it's asked).  whose a fumble
+                #   moment, the clock's tenths (a denizen's its intent's; 0 the clock as it's asked).  Each side's
+                #   choices, every form's (step 12's, one21e): what the attacker strikes with and its hand (SK_*,
+                #   IH_*), the defender's, and the defender's stance (D_*): the character's its own (its intent's, the
+                #   world's), an actor's SK_BEST, 0 and D_AUTO, its sheet's and its nature's (the ruleset's); first
+                #   FW_FIRST, a blow struck first (the engage test's: its words').  whose a fumble
                 #   or a stumble was; af AF_*; their healths; the tenths one's out for; left FF_*; its struct rs_effects)
 RS_ATTACK:missile a aim@Z_MID; b band; c missile; steps; w1 range; w2(flags) shy:0; x[4-7] when
                 # (RS_MISSILE's: its range's band, the kind shot or thrown, the squares; the reply a blow's)

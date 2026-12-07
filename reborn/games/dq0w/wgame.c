@@ -583,7 +583,7 @@ void s_pc_asked (void)
         }
         break;
     case WS_STANCE:
-        HUB->pc_stance = x;
+        fstance = x;
         break;
     case WS_AUTO:
         HUB->pc_auto = x;                       /* (The auto-target range, the player's: 2026-10-30) */

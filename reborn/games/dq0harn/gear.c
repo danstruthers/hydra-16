@@ -2,13 +2,13 @@
 ** gear.c - (overlay 3, the referee's: called through bank.s's stubs) the character's gear in a fight (and since
 ** 2026-10-27 the denizens', their things told: the outfits' gear, below): what it strikes
 ** with and blocks with (what it holds: RS_EQUIP's marks, the tools' keys; its own hands, feet and head, the Unarmed
-** skill's, as it's asked: the hub's pc_strike), and the armour it wears.
+** skill's, as it's asked: RS_ATTACK's strike), and the armour it wears.
 **
 ** Its weapons are the book's where it has them (Combat 3: a knife the dagger, a blade the broadsword, a torch a
 ** stick; a hand, a foot, a head the book's unarmed rows, by Unarmed), the tools' the game's; the best it holds by its
 ** attack mastery (its skill's EML and the weapon's attack class), its fists if it holds none.  A punch is the better
 ** for gauntlets, a kick for hobnailed boots (a point of impact: the book's "enhanced", Skills 18; the game's
-** numbers).  A thing named (the hub's pc_strike, SK_OF: the user's, 2026-10-22, "A bar should just be treated as a
+** numbers).  A thing named (RS_ATTACK's strike, SK_OF: the user's, 2026-10-22, "A bar should just be treated as a
 ** club or stick, no?") strikes and no other: a weapon of the table's as itself (by its kind's key), anything else as
 ** the book treats a thing swung that isn't a melee weapon (Combat 8: a bow in melee a stick, a staff or a club), by its
 ** kind's data (rshouse.h's, the house's): a light thing the book's stick, a hefty one its club; nothing named, what it
@@ -16,7 +16,7 @@
 ** (pc_wield's).  Armour (Combat 4-5) by its pieces: each one's material's protection where it covers, a poor piece
 ** (quality 0-2) a point less, a fine one (7-9) a point more; footwear's soles their own (what a kick at a thing does
 ** to the foot: the game's).  Each thing it holds the worse for its hand (slice 4.1b's: RS_EQUIP's marks, the hub's
-** pc_shand for the thing that strikes): in one hand, the book's one-handed penalty (Combat 3's HM: a spear's, a staff's
+** RS_ATTACK's hand for the thing that strikes): in one hand, the book's one-handed penalty (Combat 3's HM: a spear's, a staff's
 ** 10); in the off hand a weapon's special penalty, 10, but a shield's, none if it's ambidextrous (Combat 3); its arm's
 ** hurt, the house's (each level of the injuries to that arm a step, in both hands the worse arm's); a useless arm's
 ** thing none of its (the world's to put down).
@@ -444,7 +444,7 @@ void __fastcall__ o_pc_side (struct side* s)
         named = 1;
         best = j;
         att = eml (&pc, weapons[j].sk) + weapons[j].wac - hand_pen ((pc_hand & IH_LEFT ? T_LEFT : 0) |
-            (pc_hand & IH_RIGHT ? T_RIGHT : 0), j);    /* (In the hand that holds it, the hub's pc_shand) */
+            (pc_hand & IH_RIGHT ? T_RIGHT : 0), j);    /* (In the hand that holds it, RS_ATTACK's hand) */
         for (s->aslot = BARE_ARM, k = 0; k < NTOOLS; ++k) {
             if (wk.tool[0] && !strcmp (tools[k], wk.tool)) {
                 s->aslot = k;
@@ -519,7 +519,7 @@ void __fastcall__ o_pc_wield (struct req* q)
 #pragma code-name (push, "OV7CODE")             /* (Overlay 7's: overlay 5's room for part names's, one15c's; overlay 3's room, 2026-11-03) */
 #pragma rodata-name (push, "OV7RODATA")
 /* The hands that let go of what side s fumbled (the melee table's fumble: rs.h's DH_*, the referee's X_DROP's; 0 none):
-** the character's attack's thing (its slot's hand; a thing named, the hub's pc_shand's) or its block's (att 0); a
+** the character's attack's thing (its slot's hand; a thing named, RS_ATTACK's hand's) or its block's (att 0); a
 ** creature's weapon, held, in its right; a part of it (a fist, a bite) none */
 unsigned char __fastcall__ o_fumbled (const struct side* s, unsigned char att)
 {

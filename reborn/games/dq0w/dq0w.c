@@ -16,7 +16,7 @@
 ** (the hub's actors, wbody.c, wfight.c): the denizens say what each means to do (their intents, the hub's di) and
 ** the world does it by the character's rules, as it does the character's, and tells what they do (the denizens'
 ** events); it keeps the character out of their squares, and looks again at those it sees as they change (den_seq).
-** Every blow is the world's to strike, the character's at one (I_ATTACK: a round of its time, the hub's pc_foe) and
+** Every blow is the world's to strike, the character's at one (I_ATTACK: a round of its time, the world's ffoe) and
 ** theirs at it (the referee asked, in the world's slot).
 **
 ** The pace (DUNGEON.md: moving): the player's (the hub's gait), held to a slow walk while it searches as it goes or
@@ -228,7 +228,8 @@ static void __fastcall__ path_add (unsigned char h, unsigned long t);
 static unsigned pspent;                         /* (A walk's tenths the referee's tired the character by so far) */
 static unsigned char paim, pstrike, pfd;        /* (A blow's close-in, I_CLOSE's (its target act.foe): the blow's aim,
                                                 **   what it strikes with; how far off it was as the walk last set out) */
-static unsigned char pshand;                    /* (The hand that holds what it strikes with: the hub's pc_shand) */
+static unsigned char pshand;                    /* (The hand that holds what it strikes with, its close-in's) */
+unsigned char ffoe, faim, fstrike, fshand, fstance;     /* (wbody.h's: the character's fight's choices, its intent's) */
 
 /* The character busy for t tenths (a long wait's hours too: the clock's and pc_ready's 32 bits): free again at
 ** pc_ready (the turns pace: the clock moved on to it a slice at a time, turns_run), standing where it is unless a
@@ -4586,7 +4587,7 @@ unsigned char dkeep_n;                          /* (A game carried on's actors' 
                                                 **   world_back, wlimbs.c's den_enter) */
 
 /* A door (or a portcullis, a window, a slit) the character faces worked, walked up to first; or about it: a search,
-** a trap in reach disarmed (else the door ahead's) (part door_work's); broken with a soft thing (the hub's pc_strike, the
+** a trap in reach disarmed (else the door ahead's) (part door_work's); broken with a soft thing (the world's fstrike, the
 ** house's: rshouse.h's), one attempt, no harm, a blow's time, told (barw_ 1, wblow.c's: the user's, 2026-10-22) */
 #pragma code-name (push, "SW_door_work_CODE")
 #pragma rodata-name (push, "SW_door_work_RODATA")
@@ -4598,6 +4599,9 @@ static void __fastcall__ begun (unsigned char k, unsigned char what)
 {
     task (k, k == LT_BATTER ? BLOWS : went);
     HUB->pc_task.what = what;
+    if (k == LT_BATTER) {
+        HUB->pc_task.foe = SK_KIND (fstrike);   /* (A battering's thing named, its kind: the UI's words, step 12's) */
+    }
     act.cut = 0;
     evb = what;
     event (E_TASK, 0, E_TASK_W1 (TE_BEGUN, k));
@@ -4640,7 +4644,7 @@ void __fastcall__ s_door_work (unsigned char what)
     unsigned char p;
 
     hub_map (0);
-    if (what == PA_BREAK && SK_IS_KIND (p = HUB->pc_strike)) {
+    if (what == PA_BREAK && SK_IS_KIND (p = fstrike)) {
         hub_map (KIND_BANK);
         barw_ = door_swing (CATALOGUE + SK_KIND (p)) == IM_SOFT;
         hub_map (0);
@@ -4702,7 +4706,7 @@ void __fastcall__ s_door_work (unsigned char what)
         lw_y = py_;
         lw_d = pd_;
         bat_hb = bat_f = 0;                     /* (Its slot's carry: no blow yet, no mark, unhurt) */
-        begun (LT_BATTER,p | (SK_IS_KIND (HUB->pc_strike) ? SK_WITH : HUB->pc_strike << 4));    /* (Battering: a long
+        begun (LT_BATTER,p | (SK_IS_KIND (fstrike) ? SK_WITH : fstrike << 4));    /* (Battering: a long
                                                 **   task, a blow at a time as it's free, its first words at once, the
                                                 **   user's: the striker's, a part of it or the thing named) */
     } else if (wk.task) {
@@ -5405,7 +5409,7 @@ void __fastcall__ s_task_word (const struct msg* m)
         if (k == LT_FIGHT) {                    /* (A command taking over: fought on after it, if an enemy engages
                                                 **   it still; the player's stop: those engaging it now left be.  The
                                                 **   round's blow posted, the turns pace's, struck first: told first) */
-            if (HUB->pc_foe) {
+            if (ffoe) {
                 pc_blow ();
             }
             if (I_STOP_OVER (*m)) {
@@ -6199,7 +6203,7 @@ static unsigned char __fastcall__ fight_swing (const struct kind* k)
     return HOUSE_SWING (k);
 }
 
-/* The thing named that strikes (the hub's pc_strike) a soft one (the house's: the user's, 2026-10-22, "if it is
+/* The thing named that strikes (the world's fstrike) a soft one (the house's: the user's, 2026-10-22, "if it is
 ** something soft ... it should reply with something like 'You attempt to batter the door with the noodle, but it seems
 ** ineffectual'"): its blow at k (the actor plus 1) one attempt, no harm, a round's time, told (E_BEAT's WB_SWAT), no
 ** fight begun of it; 1 if it was (the hub in the window after) */
@@ -6208,7 +6212,7 @@ static unsigned char __fastcall__ swatted (unsigned char k)
     unsigned char s;
 
     hub_map (0);
-    if (!SK_IS_KIND (s = HUB->pc_strike)) {
+    if (!SK_IS_KIND (s = fstrike)) {
         return 0;
     }
     hub_map (KIND_BANK);
@@ -6218,13 +6222,14 @@ static unsigned char __fastcall__ swatted (unsigned char k)
         return 0;
     }
     busy (HUB->round);
+    evb = SK_KIND (fstrike);                    /* (The thing swung: its words', step 12's) */
     event (E_BEAT, 0, E_BEAT_SWAT_W1 (k));
     return 1;
 }
 
 /* What it fights back with unbidden (the user's, 2026-10-22: what's in its hands): the thing it holds the referee
 ** would strike with (RS_WIELD: its main hand's first, slice 4.1b's), as a thing named is (SK_OF), but a soft one;
-** else the best it holds (SK_BEST: its fists, its hands empty); its hand the hub's pc_shand */
+** else the best it holds (SK_BEST: its fists, its hands empty); its hand the world's fshand */
 unsigned char in_hand (void);                   /* (Part work_done's: s_in_hand, below: the kind it would strike with, 0 its
                                                 **   fists, or the best it holds) */
 #pragma code-name (push, "SW_work_done_CODE")
@@ -6253,11 +6258,11 @@ unsigned char s_in_hand (void)
         r->state = REQ_FREE;
         wkh[2] = s + 1;
     }
-    HUB->pc_shand = 0;
+    fshand = 0;
     if (!s) {
         return 0;
     }
-    HUB->pc_shand = held_h[s - 1];
+    fshand = held_h[s - 1];
     return held_k[s - 1];                       /* (Its kind: engage's strike_of, a soft one none) */
 }
 
@@ -6325,9 +6330,9 @@ unsigned char s_close_on (void)
             if (paim == AIM_NONE) {
                 return 0;                       /* (Gone up to it, no blow) */
             }
-            HUB->pc_strike = pstrike;
-            HUB->pc_shand = pshand;
-            HUB->pc_aim = paim;
+            fstrike = pstrike;
+            fshand = pshand;
+            faim = paim;
             fheld = 0;
             if (swatted (++k)) {
                 return 2;                       /* (A soft thing's: one attempt, no fight) */
@@ -6464,7 +6469,7 @@ static void __fastcall__ fight_begin (unsigned char k)
     event (E_TASK, 0, E_TASK_ENGAGED_W1 (TE_FIGHT, LT_FIGHT));
 }
 
-/* Its blow at k: the character busy its round, the blow posted (the hub's pc_foe) and struck, at the real paces at
+/* Its blow at k: the character busy its round, the blow posted (the world's ffoe) and struck, at the real paces at
 ** once, at the turns pace as the clock moves on (turns_run's); its record's (the hub in the window) */
 static unsigned char ftired;                    /* (A level more tired by its fighting: asked, fight_on's) */
 static unsigned char fdef;                      /* (Its blow left to main, struck as part engage's caller returns: 1 asked,
@@ -6486,7 +6491,7 @@ static void __fastcall__ fight_blow (unsigned char k)
     hub_map (0);
     HUB->pc_task.foe = k;
     ++HUB->pc_task.done;
-    HUB->pc_foe = k;
+    ffoe = k;
     if (HUB->tpr) {
         if (fdef) {
             fdef |= 2;                          /* (Struck by main at once, its caller's return: fdef's) */
@@ -6503,9 +6508,9 @@ void __fastcall__ s_fight_go (const struct msg* m)
     pshand = I_ATTACK_HAND (*m) ? I_ATTACK_HAND (*m) : shand_of (I_ATTACK_STRIKE (*m));   /* (The hand that holds it: said, else the main hand's
                                                 **   first, slice 4.1b's) */
     hub_map (0);
-    HUB->pc_strike = I_ATTACK_STRIKE (*m);
-    HUB->pc_shand = pshand;
-    HUB->pc_aim = I_ATTACK_AIM (*m) & ~AIM_SHOT;
+    fstrike = I_ATTACK_STRIKE (*m);
+    fshand = pshand;
+    faim = I_ATTACK_AIM (*m) & ~AIM_SHOT;
     pshoot = (I_ATTACK_AIM (*m) & AIM_SHOT) != 0;   /* (A shot or a throw: part missiles's, fought on as a blow is) */
     fheld = 0;
     if (HUB->pc_task.kind == LT_FIGHT && !act.cut) {
@@ -6565,7 +6570,7 @@ over:
                                                 **   a bow the book's stick; else on with its missiles) */
             pshoot = 0;
             if (!(pshoot = !fight_foe ())) {
-                HUB->pc_strike = strike_of ();
+                fstrike = strike_of ();
             }
         }
         h = fight_reach (k = HUB->pc_task.foe);
@@ -6640,17 +6645,17 @@ engaged:
     }
     fight_begin (h & 2 ? k | TE_STILL : k);    /* (A hostile engaging it: fought back, at the middle, with what it
                                                 **   holds; after a command that took a fight over, turned to) */
-    HUB->pc_aim = Z_MID;
+    faim = Z_MID;
     if (!pshoot) {
         if (HUB->tpr && fdef) {                 /* (Its blow main's: what it strikes with reckoned there too, before
                                                 **   the blow (blow_left's), not here, part work_done copied in over
                                                 **   this part and this part copied back for its few lines' rest:
                                                 **   38,000 cycles of dq0fightcmd's "wait" at a hostile's blow,
                                                 **   one19c's.  Its fists meanwhile: no soft thing swatted with) */
-            HUB->pc_strike = SK_BEST;
+            fstrike = SK_BEST;
             fdef = 4;
         } else {
-            HUB->pc_strike = strike_of ();
+            fstrike = strike_of ();
         }
     }
     fight_blow (k);
@@ -6739,15 +6744,15 @@ unsigned char __fastcall__ s_engaged (unsigned char eng, unsigned char def)
         }
         return f;
     }
-    f = HUB->pc_foe;                            /* (The character's blow first, at the middle: one it had posted
+    f = ffoe;                            /* (The character's blow first, at the middle: one it had posted
                                                 **   kept) */
-    z = HUB->pc_aim;
-    HUB->pc_foe = eng;
-    HUB->pc_aim = Z_MID | FW_FIRST;
+    z = faim;
+    ffoe = eng;
+    faim = Z_MID | FW_FIRST;
     pc_blow ();
     hub_map (0);
-    HUB->pc_foe = f;
-    HUB->pc_aim = z;
+    ffoe = f;
+    faim = z;
     pc_hit = 1;
     act.fight |= 1;                                 /* (And fought on, a hostile one: part engage's) */
     return 1;
@@ -7606,8 +7611,8 @@ void __fastcall__ s_intent_more (struct msg* m)
     case I_PORTAL:
         k = I_PORTAL_HAND (*m) ? I_PORTAL_HAND (*m) : shand_of (I_PORTAL_STRIKE (*m));
         hub_map (0);
-        HUB->pc_strike = I_PORTAL_STRIKE (*m);  /* (What it strikes with: the parser's; its hand, said or found) */
-        HUB->pc_shand = k;
+        fstrike = I_PORTAL_STRIKE (*m);  /* (What it strikes with: the parser's; its hand, said or found) */
+        fshand = k;
         want_ = I_PORTAL_WHICH (*m);
         tgx = I_PORTAL_X (*m);
         tgy = I_PORTAL_Y (*m);
@@ -7960,7 +7965,7 @@ unsigned char s_turns_run (void)
         return 1;                               /* (A turn of its long task: a line typed at what it's told taken first) */
     }
     d = HUB->pc.ready - HUB->now;
-    if (HUB->pc_foe) {
+    if (ffoe) {
         pc_blow ();
     }
     hub_map (0);
@@ -8338,7 +8343,7 @@ static void blow_left (void)
 {
     if (fdef & 2) {
         if (fdef & 4) {
-            HUB->pc_strike = strike_of ();
+            fstrike = strike_of ();
         }
         pc_blow ();
     }

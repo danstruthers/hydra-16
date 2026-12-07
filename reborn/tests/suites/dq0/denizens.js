@@ -4270,7 +4270,7 @@ module.exports = {
     {
       // (Things and robbery, the user's decisions of 2026-11-23: robbing one held or asleep; a filch the character's
       //   Legerdemain; one that catches it, its attitude moved by its nature)
-      name: 'dq0robheld', outfit: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's character robbing one held or asleep, as well as one senseless (the user's, 2026-11-23: DECISIONS.md's stage 2's questions, first round), a filch its Legerdemain against the victim's hearing, and one that catches it moved against it by its own nature: at seed 1 (dq0pcrob's wary bandits) a bandit put beside the character, awake and free: 'rob the bandit' refused ('isn't helpless'); the same bandit held (the world's grip and the hub's pc_grip, the character's grapple's, poked): 'rob the bandit' goes through its things (its I_ROB FE_ROBBED let through the hold, not made a try to break free), what it holds and its coins taken, each told; a bandit asleep beside it, robbed, each game its own (the character's Legerdemain 5, twice, the first game's dice rigged to catch it, then 95), caught in one game at least and not in another: the character's Legerdemain (the referee's P_FILCH, actor 0) against its hearing (P_NOTICE_SOUND, its own sheet), the better caught: 'wakes as you go through their things!', its attitude two steps the worse (a bandit neither shy nor bold nor a killer: kinds.txt's ways fr), told ('They seem ... now'); else its things taken, its attitude as it was",
+      name: 'dq0robheld', outfit: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's character robbing one held or asleep, as well as one senseless (the user's, 2026-11-23: DECISIONS.md's stage 2's questions, first round), a filch its Legerdemain against the victim's hearing, and one that catches it moved against it by its own nature: at seed 1 (dq0pcrob's wary bandits) a bandit put beside the character, awake and free: 'rob the bandit' refused ('isn't helpless'); the same bandit held (the world's grip and the world's gh[0], the character's grapple's, poked): 'rob the bandit' goes through its things (its I_ROB FE_ROBBED let through the hold, not made a try to break free), what it holds and its coins taken, each told; a bandit asleep beside it, robbed, each game its own (the character's Legerdemain 5, twice, the first game's dice rigged to catch it, then 95), caught in one game at least and not in another: the character's Legerdemain (the referee's P_FILCH, actor 0) against its hearing (P_NOTICE_SOUND, its own sheet), the better caught: 'wakes as you go through their things!', its attitude two steps the worse (a bandit neither shy nor bold nor a killer: kinds.txt's ways fr), told ('They seem ... now'); else its things taken, its attitude as it was",
       init: 't_rc', cycles: 5000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['cp /ram/c.hm /ram/d.hm', 'echo ml leg 5 >> /ram/c.hm',
         'echo ml leg 95 >> /ram/d.hm', 'mkdir /ram/g', 'mkdir /ram/h1', 'mkdir /ram/h2', 'mkdir /ram/i', 'echo hour 128 >> /ram/s.sc',
@@ -4293,9 +4293,8 @@ module.exports = {
           const R = dq0Rec(m), q = R.at(h[at(k) + L.aDen]);
           h[at(k) + L.aAttitude] = R.mem[q + R.ATTITUDE] = K.AT_INDIFFERENT;
         };
-        const held = (h, L) => {                    // (Held: the character's grapple's hold, the world's and the hub's)
+        const held = (h, L) => {                    // (Held: the character's grapple's hold, the world's: gh by who, step 12's)
           if (S.k[1] === undefined) return;
-          h[L.pcGrip] = S.k[1] + 1;
           dq0LaterRam(m, 1)[grip] = dq0LaterRam(m, 1)[gany] = S.k[1] + 1;
           far(h, L, S.k[1]);
         };

@@ -343,7 +343,7 @@ enum {
                                                 **   door or a portcullis, a window or a slit, either); w1, w2: the
                                                 **   one meant (its square: 0, the one it faces); x[0]: PA_BAR's bar
                                                 **   to hand, its width (the things': 0, none); x[1] what it strikes
-                                                **   a thing with (SK_*: the hub's pc_strike, the world's to set) */
+                                                **   a thing with (SK_*: the world's fstrike, the world's to set) */
     I_GOTO,                                     /* w1, w2: a square in its room it sees, walked up to */
     I_STEP,                                     /* w1: a heading (H_N ... H_NW), | STEP_KEEP its facing kept; w2:
                                                 **   squares */
@@ -351,11 +351,11 @@ enum {
                                                 **   task ends, the world first) */
     I_ATTACK,                                   /* a: the actor struck at (its entry plus 1), b: the aim (Z_*): a
                                                 **   round's (the world's: the character busy for it, the blow posted
-                                                **   in the hub's pc_foe, and struck: the referee asked, E_FIGHT), and
+                                                **   in the world's ffoe, and struck: the referee asked, E_FIGHT), and
                                                 **   fighting on (LT_FIGHT: a blow each round after it); while it
                                                 **   fights, its target changed, struck at as it's next free; x[1]
-                                                **   what it strikes with (SK_*: the hub's pc_strike), x[2] the hand
-                                                **   it's in, if that's said (IH_*: the hub's pc_shand; 0, the world's
+                                                **   what it strikes with (SK_*: the world's fstrike), x[2] the hand
+                                                **   it's in, if that's said (IH_*: the world's fshand; 0, the world's
                                                 **   to find; I_PORTAL's and I_CLOSE's x[2] the same) */
     I_ENTER,                                    /* (The denizens' own, below) A body come into the world's keeping */
     I_LEAVE,                                    /*   gone from it (no longer an actor) */
@@ -753,7 +753,7 @@ enum { NZ_WORK, NZ_BLOW, NZ_VOICE, NZ_KNOCK,    /* E_NOISE's b: work's (a dig's,
     NZ_DOOR };                                  /* (A door opened, shut, burst or held: the minds' to hear, as an
                                                 **   actor's E_PORTAL:den ...; the sound task's none, E_PORTAL's its own:
                                                 **   the act table's, dq0w/acts.txt, 2026-11-19) */
-enum { SK_BEST, SK_PUNCH, SK_KICK, SK_HEAD };   /* A blow struck with (the hub's pc_strike): the best it holds (the
+enum { SK_BEST, SK_PUNCH, SK_KICK, SK_HEAD };   /* A blow struck with (the world's fstrike): the best it holds (the
                                                 **   best weapon in its hands, the referee's; else the fists: the UI's
                                                 **   with nothing named, its hands empty), a fist, a foot, the head */
 #define SK_OF(k)        ((unsigned char) ((k) + SK_HEAD))    /* (A kind, the catalogue's, as a striker: the thing named,
@@ -765,7 +765,7 @@ enum { SK_BEST, SK_PUNCH, SK_KICK, SK_HEAD };   /* A blow struck with (the hub's
 #define SK_IS_KIND(s)   ((unsigned char) (s) > SK_HEAD)
 #define SK_KIND(s)      ((unsigned char) ((s) - SK_HEAD))
 #define SK_WITH         0x40                    /* (The long task's what, a battering's: its striker the thing named,
-                                                **   the hub's pc_strike's kind, not a part of it times 16) */
+                                                **   the world's fstrike's kind, not a part of it times 16) */
 #define FO_GONE         0xFF
 #define FO_BLED         0xFE                    /* (E_FIGHT's x[1]: no blow, but the attacker dead of its bleeding) */
 #define FO_BOUND        0xFD                    /*   (or its bleeding bound, the referee's: slice 4.3's) */
@@ -919,7 +919,7 @@ enum { WB_QUIET, WB_TURN, WB_SIDE, WB_DOOR, WB_OPENS, WB_UP, WB_DOWN, WB_CROSS, 
                                                 **   256, its gait times 4096; gone over an edge, a drop's or a pit's
                                                 **   (FA_*), the fall after; stopped short at it); */
        WB_SWAT,                                 /* (The world's: a blow at a denizen with a soft thing, one attempt, no
-                                                **   harm, the actor plus 1 times 256, the thing the hub's pc_strike's:
+                                                **   harm, the actor plus 1 times 256, the thing the world's fstrike's:
                                                 **   "You swat at the rat with the cloak, but it seems ineffectual.",
                                                 **   the user's, 2026-10-22); */
        WB_SPENT,                                /* (The world's: a thing used up, its kind times 256, HOUSE.md's things
@@ -1073,7 +1073,7 @@ enum { PO_NONE, PO_OPENED, PO_CLOSED, PO_IS_OPEN, PO_IS_SHUT, PO_LOCKED, PO_BARR
        PO_BLOCKED,                              /* (A heavy thing stands against it, beside it on its way through: it
                                                 **   won't open, every actor's; the verbs plan's B4, wdrag.c's braced) */
        PO_SLAMMED };                            /* (Slammed shut, every actor's: PA_SLAM's, 2026-11-21) */                               /*   a blow at it with a soft thing, one attempt, no harm (the thing
-                                                **   the hub's pc_strike's, the user's, 2026-10-22) */
+                                                **   the world's fstrike's, the user's, 2026-10-22) */
 #define PO_SHOWS        0x80                    /* (E_PORTAL's w1, an opening's: what it shows beyond told with it, as
                                                 **   the look after it found it, 2026-10-22: a what, WB_*, | 4 lit; b
                                                 **   the room's kind; w2 how far it's seen, squares: the world's
@@ -1678,17 +1678,10 @@ struct hub {                                    /* Bank 0, at $8000 */
                                                 **   dq0w.c's part climb_on) */
     volatile unsigned char pc_going;            /* The pace it's going at plus 1 (0: not moving), | GOING_DARK: by
                                                 **   feel; not moving, GOING_BOLD, a pace said outright in the dark */
-    /* A fight: the character's blow, posted by the world (I_ATTACK) as it takes the round for it, and struck (the
-    ** referee asked, E_FIGHT told), and the character's stance (rs.h's D_*: the referee's defence for it) */
-    volatile unsigned char pc_foe;              /* The actor struck at, plus 1 (0: none posted) */
-    unsigned char   pc_aim;                     /* Its aim (Z_*) */
-    unsigned char   pc_stance;                  /* (The world's: the UI's request, WQ_SET) */
-    unsigned char   pc_strike;                  /* What it strikes with (SK_*: the parser's, as it's told: the world's,
-                                                **   from the blow's intent, I_ATTACK's, I_PORTAL's x[1]; SK_OF a
-                                                **   kind, a thing; fighting back unbidden, what it holds: RS_WIELD's) */
-    unsigned char   pc_shand;                   /*   and the hand that holds it (items.h's IH_*: the world's, the blow's
-                                                **   x[2] if it's said, else its hand that holds one of that kind, the
-                                                **   main hand's first; 0, a part of it: slice 4.1b's) */
+    /* (A fight's choices, every body's, are its intent's (step 12's, one21e): the character's blow posted, its aim, what
+    ** it strikes with, its hand and its stance the world's (dq0w.c's pfoe, paim, pstrike, pshand, pstance, from its
+    ** I_ATTACK, I_CLOSE and I_PORTAL and the UI's WQ_SET), an actor's its intent's and its arm; each side's told the
+    ** referee in its blow's request, RS_ATTACK's strike, hand and stance, rs.h's) */
     /* The character's bearings (slice 4.2's: DUNGEON.md's bearings underground): the north it believes in against the
     ** true one, the world's to keep from the referee's tests (P_BEARING) and a landmark's setting it right; every
     ** task that works the place uses the true facing, the UI's words, the parser's compass and the map the believed */
@@ -1822,7 +1815,7 @@ struct hub {                                    /* Bank 0, at $8000 */
         unsigned char what;                     /* What it's done to, for its words (the world's, as it's begun: a
                                                 **   timed work's, a battering's): a portal's kind plus 1 (world.h's
                                                 **   PK_*), and a battering's striker (SK_*) times 16, or SK_WITH (the
-                                                **   thing named: the hub's pc_strike's kind); 0x80 | a thing's
+                                                **   thing named: the world's fstrike's kind); 0x80 | a thing's
                                                 **   kind (the catalogue's); 0 none (a trap's, the place's) */
         unsigned char mins;                     /* 1: len and done in minutes (a long duration's: over 100
                                                 **   minutes, as tenths won't go in 16 bits; the world's task_for) */
@@ -1936,9 +1929,6 @@ struct hub {                                    /* Bank 0, at $8000 */
                                                 **   (its mind asks no more till its things change: a mind's asks, so
                                                 **   never the character's, its mind the player's; its entry its reach
                                                 **   alone) */
-    unsigned char   pc_grip;                    /* The actor the character holds, plus 1 (0 none), | GH_PIN pinned (the
-                                                **   world's grip, as its grapple leaves it: the minds' to know one held
-                                                **   is helpless to a robbery, the user's, 2026-11-23) */
     unsigned char   scene;                      /* A test's scene posted (SCENE_AT's: the tests' harness writes it, its
                                                 **   number here), */
     unsigned char   scene_w;                    /*   the world's part of it carried out (that number then), */
@@ -2341,13 +2331,13 @@ struct wsave {
 ** strata records the world's to write back, from the maker's wrec.grown); 2.3 the item store the world's (done: the
 ** items' banks, the catalogue, alight[0] and pc_lamp; a chunk's things the maker's list, wrec.stock, a body the
 ** denizens' intent); 2.4 bodies and blows (done: the actors' bodies the world's, the denizens their minds, saying
-** what each means to do, their intents; den_seq, pc_foe, every blow struck, the denizens' events and the fights'
+** what each means to do, their intents; den_seq, the blow posted, every blow struck, the denizens' events and the fights'
 ** words in DEN_BANK);
 ** 2.5 the senses for every actor, by layers, and their memory (done: the chunks' tiles' seen and visible marks and
 ** R_VISITED the senses', the world's changes to a square keeping them; the denizens seen the senses' to decide, in
 ** sight; each denizen's senses asked of them, dsense; DUNGEON.md's perception as layers); 2.6 game logic out of the UI
 ** (done: way_open, the theme's puzzle judged by the world, IO_PUZZLE; a thing walked over to and taken up, I_TAKE); 2.7
-** the character's state home (done: gait, watch, pc_stance, pc_strike, the UI's requests, WQ_SET, and the blow's
+** the character's state home (done: gait, watch, the stance, what it strikes with, the UI's requests, WQ_SET, and the blow's
 ** intents; the body's position the world's, pc_pos and each actor's; the game begun, WQ_START: round, tpr, pace; a
 ** game carried on the world's to read back, its world.dat: now, the character's place, the strata's records; paused,
 ** WQ_SET; quit, I_QUIT).  The known ones are none: Phase 2's goal for the writer check.
@@ -2455,12 +2445,7 @@ struct wsave {
 **   own hub.rhi world
 **   own hub.watch world
 **   own hub.pc_going world
-**   own hub.pc_foe world
-**   own hub.pc_aim world
-**   own hub.pc_stance world
 **   own hub.pc_auto world
-**   own hub.pc_strike world                                    (The blow's intent's)
-**   own hub.pc_shand world
 **   own hub.pc_skew world                                      (Its bearings: the world's, by the referee's tests)
 **   own hub.pc_lost world
 **   own hub.pc_sides world                                     (What a dark walk's felt either side, its beats' WB_SIDES)
@@ -2506,7 +2491,6 @@ struct wsave {
 **   own hub.sens senses                                        (Each actor's senses: one path, 2026-11-19)
 **   own hub.dsense_whom denizens +world                        (A sense's target: the asker's)
 **   own hub.ui_enter ui                                        (Each line's Enter: the give-way's, 2026-11-19)
-**   own hub.pc_grip world                                      (The one the character holds: 2026-11-23)
 **   own banks(1,PLAN_BANKS) maker                              (The plans: grown from the seed)
 **   own banks(CACHE_BANK(0),CACHE_BANKS) none                  (The chunks' cache: its room past three chunks)
 **   own chunk maker                                            (A chunk: made from the seed)

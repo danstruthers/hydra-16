@@ -182,14 +182,14 @@ static void status (void)
     s->mapfade = 40;
 }
 
-/* What the character strikes with (the hub's pc_strike): its fists, a foot, the head (bare 1), the thing named
+/* What the character strikes with (s, its side's in the blow's request, RS_ATTACK's strike: step 12's): its fists, a foot, the head (bare 1), the thing named
 ** (SK_OF: its kind's name, the catalogue's), or the first thing it holds (the words the UI knows: RULESETS.md) */
 static unsigned char bare;
 static char wname[sizeof ((struct kind*) 0)->name];
 
-static const char* weapon (void)
+static const char* __fastcall__ weapon (unsigned char s)
 {
-    unsigned char k, s = HUB->pc_strike;
+    unsigned char k;
 
     if (SK_IS_KIND (s)) {
         bare = 0;
@@ -556,6 +556,7 @@ static void __fastcall__ attack (struct req* r)
 {
     struct rs_effect* e = (struct rs_effect*) RS_ATTACK_EFFECTS (*r);
     unsigned char a = r->actor, d = r->other, f = RS_ATTACK_FLAGS (*r), n, k, t, w, sh = 0, rr = 0;
+    unsigned char ws, wd;                       /* (Each side's strike, RS_ATTACK's: the effects' over them) */
     unsigned char* dw;
     unsigned mw = RS_ATTACK_FLAGS (*r);
     unsigned char mk = RS_ATTACK_MISSILE (*r);
@@ -568,13 +569,16 @@ static void __fastcall__ attack (struct req* r)
     for (k = 1, t = RS_ATTACK_RESIST (*r)[0]; k < 3; ++k) {      /* (At a thing: its least resistance to a blow) */
         t = RS_ATTACK_RESIST (*r)[k] < t ? RS_ATTACK_RESIST (*r)[k] : t;
     }
+    dw = &RS_ATTACK_STRIKE (*r);
+    ws = dw[0];
+    wd = dw[2];
     memset (RS_ATTACK_EFFECTS (*r), 0, sizeof RS_ATTACK_EFFECTS (*r));
     RS_ATTACK_WHOSE (*r) = RS_ATTACK_AF (*r) = RS_ATTACK_LEFT (*r) = 0;
     RS_ATTACK_DEFENCE (*r) = D_AUTO;
     RS_ATTACK_OUT (*r) = 0;
     if (d == RS_THING) {
         RS_ATTACK_HARM (*r) = t < 6 ? 6 - t : 0;
-        put (weapon ());
+        put (weapon (ws));
         RS_ATTACK_STRUCK (*r) = bare ? 2 : 0;               /* (A part of it struck the thing) */
         return;
     }
@@ -619,10 +623,10 @@ static void __fastcall__ attack (struct req* r)
         memcpy (wname, CATALOGUE[mk < NKINDS ? mk : 0].name, sizeof wname);
         hub_map (0);
     }
-    put (a ? (mw & RS_MISSILE ? wname : "") : weapon ());   /* (Its words: the attacker's weapon, the defender's, the
+    put (a ? (mw & RS_MISSILE ? wname : "") : weapon (ws));   /* (Its words: the attacker's weapon, the defender's, the
                                                 **   strike's) */
     put ("\n");
-    put (sh ? shw[sh - 1] : d ? "" : weapon ());
+    put (sh ? shw[sh - 1] : d ? "" : weapon (wd));
     put ("\n");
     if (f & RS_PRONE_A) {
         RS_ATTACK_OUTCOME (*r) = O_RISE;                     /* (Fallen: it gets up, its turn spent) */

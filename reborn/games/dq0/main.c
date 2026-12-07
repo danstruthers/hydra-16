@@ -1642,13 +1642,13 @@ static unsigned char __fastcall__ beat_arg (struct msg* c)
         hub_mem (KIND_BANK, &k, &CATALOGUE[b].flags, 1);
         said_n = (k & K_PLURAL) != 0;
         break;
-    case WB_SWAT:                               /* (A blow at a denizen with a soft thing: its name, the thing the hub's
-                                                **   pc_strike's) */
+    case WB_SWAT:                               /* (A blow at a denizen with a soft thing: its name, the thing swung, its
+                                                **   kind the event's b: step 12's) */
         strcpy (lb + 300, HUB->actor[(b - 1) & 7].name);
         said_s[0] = lb + 340;
         strcpy (lb + 340, lb[300] >= 'a' ? "the " : "");
         strcat (lb + 340, lb + 300);
-        hub_mem (KIND_BANK, lb + 370, CATALOGUE[SK_KIND (HUB->pc_strike)].name, sizeof CATALOGUE[0].name);
+        hub_mem (KIND_BANK, lb + 370, CATALOGUE[c->b].name, sizeof CATALOGUE[0].name);
         lb[370 + sizeof CATALOGUE[0].name] = 0;
         said_s[1] = lb + 370;
         break;
@@ -1759,9 +1759,9 @@ void __fastcall__ s_news (const struct msg* m)
             finds = things (IO_SEARCH, "");
         }
         if (!finds || k != PO_NOTHING) {
-            if (k == PO_SOFT) {                 /* (A blow with a soft thing, the hub's pc_strike's: its name, the
-                                                **   thing struck with) */
-                hub_mem (KIND_BANK, lb + 300, CATALOGUE[SK_KIND (HUB->pc_strike)].name, sizeof CATALOGUE[0].name);
+            if (k == PO_SOFT) {                 /* (A blow with a soft thing: its name, the thing struck with, its kind
+                                                **   the event's instr: step 12's) */
+                hub_mem (KIND_BANK, lb + 300, CATALOGUE[m->x[2]].name, sizeof CATALOGUE[0].name);
                 lb[300 + sizeof CATALOGUE[0].name] = 0;
                 said_s[1] = lb + 300;
             }

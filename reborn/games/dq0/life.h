@@ -34,7 +34,7 @@ enum { LO_NONE, LO_SOLVED, LO_LEFT, LO_DIED };  /* (A dungeon's outcome: not ove
 /* The head of a dungeon's game.dat (the UI's: main.c's the save, its versions there), what dq0life reads of it too: the dungeon's
 ** end */
 #define SAVE_MAGIC      0x5144                  /* "DQ" */
-#define SAVE_FORMAT     54                      /* The save's format, its hand part: bumped only for a change the
+#define SAVE_FORMAT     55                      /* The save's format, its hand part: bumped only for a change the
                                                 **   saved structs' layouts don't show (what's written, in what order,
                                                 **   what a number means; main.c has what each was).  (43: the theme's
                                                 **   record, theme.dat, its peoples' tongues and scripts: step 9's,
@@ -57,7 +57,10 @@ enum { LO_NONE, LO_SOLVED, LO_LEFT, LO_DIED };  /* (A dungeon's outcome: not ove
                                                 **   pc_swat gone; 54, the hub's, wrec's and beasts.dat's layouts:
                                                 **   the air every body's, dwater's air by who, pc_air gone, a
                                                 **   creature's air kept in its body, the null referee's tiring in a
-                                                **   bank of its own) */
+                                                **   bank of its own; 55, the hub's layout: the fight's choices
+                                                **   every body's, each side's told with its blow (RS_ATTACK's strike,
+                                                **   hand, stance), the world's the character's, pc_foe ... pc_grip
+                                                **   gone) */
 #include "dq0ver.h"                             /* SAVE_VER, the build's (games/dq0/hubgen.js's SAVED): 1 to 65,535, a
                                                 **   hash of SAVE_FORMAT and the saved structs' layouts (each change of
                                                 **   one a new version: a save of another not carried on); its low

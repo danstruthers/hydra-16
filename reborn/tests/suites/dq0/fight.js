@@ -2241,8 +2241,9 @@ module.exports = {
         this.timer = dq0Timer(m);
         dq0Asks(m, [3]);
         const D_DODGE = require('../../../sim/lib/dq0meaning.js').constants().names.D_DODGE;
+        const fstance = parseInt(/^al ([0-9A-F]+) ._fstance$/m.exec(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1'))[1], 16);   // (The character's stance, the world's own: step 12's)
         dq0Scene(m, [1, 2, 3].map(g => ({ g, line: 'inventory', n: 1, k: 0, beside: 'face', engage: true, hurt: 8,   // (A rat before it, fighting it, its every shock roll failed)
-          hub: { pcStance: D_DODGE }, rig: [{ kind: 'ATTACK', actor: -1, uses: 1, faces: [1, 99, 1] }, { kind: 'ATTACK', faces: [99, 99] }] })));
+          call: (h, L) => { m.taskRam[h[L.task + 1]][fstance] = D_DODGE; }, rig: [{ kind: 'ATTACK', actor: -1, uses: 1, faces: [1, 99, 1] }, { kind: 'ATTACK', faces: [99, 99] }] })));
         // (The character's first blow a light hit, AH(1) and a 1: the rat felled, not killed, dice2's keyed dice had its counterstrike
         // kill it.  And the rat's bites before it nothing: a marginal failure dodged by a marginal failure, a miss (the character's
         // stance a dodge, the rat untouched by its defence).  As keyed, a bite the sword fended off struck the rat back, hurt so that

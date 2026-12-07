@@ -206,7 +206,7 @@ enum { D_AUTO, D_BLOCK, D_DODGE, D_OWN, D_NONE };
 ** in hand (the character's: RS_EQUIP's, the best weapon held; else its fists) or its own (a creature's claws, bite
 ** ...): a its aim (Z_*), b its aspect (AS_*, AS_BEST: what it does best), c the others engaged with the defender
 ** besides the attacker (outnumbered), steps the circumstances.  The defence is the ruleset's: the character's by its
-** stance (the hub's pc_stance, D_*), a creature's by its nature; one senseless is finished (the character by a
+** stance (RS_ATTACK's stance, D_*), a creature's by its nature; one senseless is finished (the character by a
 ** killer alone, RS_KILLER: no blow, result 0xFF, else).  The reply: result how it
 ** came out (O_*; 0xFF: none struck), a whose a fumble or a stumble was (1 the attacker's, 2 the defender's, 3
 ** both's), b the defence (D_*), c AF_*, its effects (x: X_WOUND, X_DEATH, X_COND_ON: C_PRONE, C_UNCONSCIOUS;
@@ -221,15 +221,15 @@ enum { D_AUTO, D_BLOCK, D_DODGE, D_OWN, D_NONE };
 ** C_PRONE effect, the world's to lay it down); the reply's grade what it left
 ** them in (hub.h's FF_*: the creature's courage tested if it was wounded and stands, RS_MORALE's: FF_FLEES, or
 ** AF_CAUTIOUS).  The character strikes with what the
-** hub's pc_strike says (SK_*: the best it holds, a fist, a foot, the head: Unarmed's, the book's hand, foot and head;
+** RS_ATTACK's strike says (SK_*: the best it holds, a fist, a foot, the head: Unarmed's, the book's hand, foot and head;
 ** SK_OF a kind, that thing and no other, the catalogue's (items.h's struct kind, in the hub's CAT_BANK: the
 ** referee's to read), a weapon of the ruleset's as itself, anything else as the ruleset treats a thing swung, by its
 ** kind's data, its words the kind's name; a soft one never asked of, the world's: rshouse.h's HOUSE_SWING), in the
-** hand the hub's pc_shand says (its hand's own: the off hand's penalty, one-handed, an arm hurt: slice 4.1b's).
+** hand RS_ATTACK's hand says (its hand's own: the off hand's penalty, one-handed, an arm hurt: slice 4.1b's).
 **
 ** At a thing (other RS_THING: a door, a portcullis's bars, a window's shutters or glass; the maker's), which ignores it
 ** (the book's Ignore defence): x[0..3] the thing's resistance to blunt, edge, point and fire (its armour), c the blow's
-** number in a run of them; struck with what the hub's pc_strike says, as at a denizen.  The reply: w1 the harm the
+** number in a run of them; struck with what RS_ATTACK's strike says, as at a denizen.  The reply: w1 the harm the
 ** thing takes (the impact past its resistance, its aspect the best against it: b), result 2 if a part of the striker
 ** struck it (its words in the text, the striker's weapon), and its own hurt if the
 ** blow went wrong (a part only, the house's Unarmed test, HOUSE.md's battering: a marginal failure harms neither, a

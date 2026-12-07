@@ -183,8 +183,8 @@ void __fastcall__ s_drop_held (unsigned char h, unsigned char ring)
             p->kind = KI_WRECK;
         }
         hub_map (0);
-        if (HUB->pc_strike == SK_OF (k)) {
-            HUB->pc_strike = SK_BEST;           /* (What struck let go of: what's in its hands now strikes, the fight's
+        if (fstrike == SK_OF (k)) {
+            fstrike = SK_BEST;           /* (What struck let go of: what's in its hands now strikes, the fight's
                                                 **   next blow) */
         }
         lm.kind = E_BEAT;
@@ -554,7 +554,6 @@ void __fastcall__ s_den_strip (unsigned body)
         }
     }
     hub_map (0);
-    HUB->pc_grip = grip;                        /* (Held, let go dead: the minds' to know, 2026-11-23) */
 }
 
 /* Its weapon let fall still lying in its reach (its square or beside it), a hand to be had for it (B5, the one hands

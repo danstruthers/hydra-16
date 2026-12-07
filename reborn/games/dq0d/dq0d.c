@@ -1872,7 +1872,7 @@ heard:
 
 /* ---- Fights (the referee's, RS_ATTACK: the ruleset's melee): the world's to strike, every blow.  A hostile actor
 ** beside the character, sensing it, strikes at it a round at a time (its intent, I_ATTACK: the referee's round), as
-** the character strikes at one (the world's own, I_ATTACK: the hub's pc_foe); each blow told (E_FIGHT, in the
+** the character strikes at one (the world's own, I_ATTACK: the world's ffoe); each blow told (E_FIGHT, in the
 ** denizens' events: its words in their ring, FIGHT_AT, the world's, for the UI; played, the sound task's) and what it
 ** left the body in kept (senseless, fleeing, holding back, bleeding, dead: its remains the world's to put down); and
 ** here taken to heart (fought): one broken flees a while (or a shy one shaken), and fights after only if it's

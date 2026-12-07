@@ -124,7 +124,17 @@ unsigned char __fastcall__ t_cut_k (unsigned char kind);  /* (dq0w.c's: body bd'
                                                 **   kind kind, not a door's) */
 void den_tasks (void);                          /* (Part den_limbs: wlimbs.c) The actors' long tasks come to their end done */
 void pc_blow (void);                            /* (wfight.c's, the main RAM's: parts fight_blows, blow_go, one16d's) The
-                                                **   character's blow at the actor it's posted (the hub's pc_foe) */
+                                                **   character's blow at the actor it's posted (ffoe) */
+extern unsigned char ffoe, faim, fstrike, fshand, fstance;   /* (dq0w.c's: the character's fight's choices, its intent's,
+                                                **   as an actor's are its intent's and its arm (step 12's, one21e): its
+                                                **   blow posted, the actor struck at plus 1 (0 none); its aim (Z_*);
+                                                **   what it strikes with (SK_*: the parser's, I_ATTACK's, I_CLOSE's,
+                                                **   I_PORTAL's x[1]; SK_OF a kind, a thing; fighting back unbidden,
+                                                **   what it holds: RS_WIELD's) and the hand that holds it (items.h's
+                                                **   IH_*: the intent's x[2] if it's said, else its hand that holds one
+                                                **   of that kind, the main hand's first; 0, a part of it); its stance
+                                                **   (rs.h's D_*: the UI's WQ_SET).  Told the referee with each blow,
+                                                **   RS_ATTACK's strike, hand and stance, as an actor's are) */
 void __fastcall__ den_blow (unsigned char def, unsigned char z);  /* (Part blow_go) Body bd's blow at def (I_ATTACK's: the
                                                 **   character, or any actor, one16's) */
 void __fastcall__ den_close (unsigned char def, unsigned char z);  /* (Part grapple: wfight.c) Body bd's attack begun at def,
@@ -136,7 +146,7 @@ extern unsigned char gh[NACTORS + 1];           /* (wfight.c's: each body's hold
                                                 **   k's): whom it holds (an actor's entry plus 1, GH_PC the character;
                                                 **   0 none), | the rounds it's been choked times 16 (GH_CHOKED), | GH_PIN
                                                 **   pinned */
-#define grip            gh[0]                   /* (The character's: the hub's pc_grip, the minds' to know) */
+#define grip            gh[0]                   /* (The character's, every body's gh by who) */
 #define GH_PC           0x0F
 #define GH_CHOKED       0x70
 #define GRIP_OF(g)      ((g) & 0x0F)

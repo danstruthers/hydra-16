@@ -102,7 +102,7 @@ by a request or an intent.
   I_ENTER, I_LEAVE, I_DONE; DENIZENS.md, minds and bodies).  The **world** carries them out by the character's rules
   (dq0w/wbody.c: a square it can walk, no one on it, its time by its step and the slopes), tells what the bodies do
   in the denizens' events (E_DEN, E_FIGHT), and strikes every blow (dq0w/wfight.c), the character's (I_ATTACK,
-  pc_foe) and a denizen's alike: the **referee** asked in the world's slot, what the blow did kept by the world
+  ffoe) and a denizen's alike: the **referee** asked in the world's slot, what the blow did kept by the world
   (senseless, fleeing, bleeding, dead: the remains an item), its words put by the world in the fights' ring.  The
   referee writes nothing of the hub's but its own replies and records (the sheets, pcstatus, pcsum).  The denizens
   take each blow to heart as they read it (their courage, RS_MORALE in their own slot; their attitudes), and keep
@@ -157,7 +157,7 @@ by a request or an intent.
 - **The character's state** is the world's: its pace and watchfulness (the hub's gait and watch: the UI's request as
   the player says, the hub's wreq, WQ_SET's WS_PACE; the referee words them, RS_DESCRIBE b 3, and reads a character's
   file's for a new game, RS_LOAD_PC's reply), its stance (WS_STANCE), what it strikes with (sent with the blow,
-  I_ATTACK's and I_PORTAL's x[1]: the hub's pc_strike), and its **body's position**: standing or prone (crouched,
+  I_ATTACK's and I_PORTAL's x[1]: the world's fstrike, told the referee in each blow's RS_ATTACK, each side's), and its **body's position**: standing or prone (crouched,
   kneeling and sitting are named, hub.h's POS_*, but nothing takes them yet), the hub's pc_pos for the character and
   each actor's pos (and its gait) for the denizens' bodies, the world's records; since slice 4.6 the character's
   crouched, kneeling and sitting too, as the player says (I_RISE's position: a low walk crouched, up first from
