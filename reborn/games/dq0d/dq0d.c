@@ -1285,9 +1285,9 @@ void __fastcall__ s_enlist (unsigned char i, unsigned char k)
     I_ENTER_DOING (im) = s->cond & C_UNCONSCIOUS ? DO_DOWN : esl ? DO_SLEEP : 0;   /* (Left senseless, and senseless still: it lies
                                                 **   there) */
     hub_map (WORLD_BANK);                       /* (The depth it's out of: the world's water rule, every actor's, one13's) */
-    memset (&WREC->dwater[k], 0, sizeof WREC->dwater[k]);
-    WREC->dwater[k].out = (X.water & WA_DEEP) + 1;
-    WREC->dwater[k].lo = ((X.water & WA_DEEP) * 3 + 7) / 5;   /* (Three fifths of it, rounded up) */
+    memset (&DWATER[k], 0, sizeof DWATER[k]);
+    DWATER[k].out = (X.water & WA_DEEP) + 1;
+    DWATER[k].lo = ((X.water & WA_DEEP) * 3 + 7) / 5;   /* (Three fifths of it, rounded up) */
     hub_map (0);
     I_ENTER_FACE (im) = a.face;
     I_ENTER_SN (im) = a.sn;

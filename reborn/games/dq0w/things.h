@@ -131,6 +131,9 @@ unsigned char __fastcall__ fumble_try (unsigned char k);   /* (dq0w.c's part eng
                                                 **   spared; the callers' own, their parts', not the main RAM's: one20d's) */
 #define fumbled(k)      (near_one () && fumble_try (k))   /* (A grope while engaged, a thing of kind k handled: 1 if it
                                                 **   failed, its words in the hub's text: part engage_test's) */
+extern unsigned char wet0_;                     /* (WET0's: the character's water where it stands, the world
+                                                **   bank's dwater[0] by who, step 12's; the hub's header back after) */
+#define WET0()          (hub_map (WORLD_BANK), wet0_ = WREC->dwater[0].wet, hub_map (0), wet0_)
 extern unsigned char noinit;                    /* (dq0 -I: no grope's test while engaged: the tests') */
 unsigned char __fastcall__ in_reach (unsigned n);
 unsigned char __fastcall__ carry (unsigned n, unsigned char hand_first);

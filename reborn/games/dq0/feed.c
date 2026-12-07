@@ -54,7 +54,7 @@ static void __fastcall__ feed_do (unsigned char eat)
     struct msg m;                               /* (On the C stack: the main RAM's room) */
     struct req* r;
     unsigned w;
-    unsigned char p;
+    unsigned char p, wt;
 
     if (!strcmp (cmd.obj.word, "antidote") || !strcmp (cmd.obj.word, "remedy")) {   /* (A remedy taken, 2026-11-02:
                                                 **   HOUSE.md's remedies; the referee's to judge, RT_TAKEN) */
@@ -111,7 +111,8 @@ static void __fastcall__ feed_do (unsigned char eat)
         m.kind = I_EAT;
     } else {
         p = (unsigned char) ((w + 359) / 360);  /* (Its fill, pints: what it wants) */
-        if (!strcmp (cmd.obj.word, "waterskin") || (!HUB->pc_wet && othings (IO_FIND, "well", "", 0) != IR_OK)) {
+        hub_mem (WORLD_BANK, &wt, &WREC->dwater[0].wet, 1);   /* (Water where it stands: the world's, by who) */
+        if (!strcmp (cmd.obj.word, "waterskin") || (!wt && othings (IO_FIND, "well", "", 0) != IR_OK)) {
             if (tool_out (2)) {
                 return;
             }

@@ -3187,7 +3187,7 @@ The book has an ally fetch nothing and says little of gifts: Rhetoric "in the ta
 - **Hunger and thirst** *(every ruleset's: the book has none; the user's of 2026-10-21, DECISIONS.md's)*: counted in
   minutes of want as the bodies' time goes (the referee's, every one's the same rules, rf/want.c: the world tells it the
   minutes gone, a minute at a time while anything's to tell, else as its next level could come; twice as fast at
-  vigorous work: running, fighting, swimming (whatever its pace: wtend.c's pc_swim), digging, climbing).  Thirst: thirsty at 8 hours, very thirsty at 16, parched at 24, dying of it
+  vigorous work: running, fighting, swimming (whatever its pace: wtend.c's, its dwater's swim), digging, climbing).  Thirst: thirsty at 8 hours, very thirsty at 16, parched at 24, dying of it
   at 48, dead at 72.  Hunger: hungry at 8 hours, very hungry at 24, starving at 3 days, wasting away at 10, dead at
   30.  Each told as it comes ("You're getting thirsty."), a long task (a wait, a sleep, a walk) asked about then, soft
   ("Keep waiting?"), as another soft interruption is, shown on the status line once it matters ("thirsty",

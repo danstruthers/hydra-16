@@ -875,6 +875,7 @@ function sceneThing(m, L, kn) {
 function scenePoke(m, p, h, L, K, at, named, sc) {
   const w16 = (o, v) => { h[o] = v & 255; h[o + 1] = v >> 8 & 255; }, off = f => L['a' + f[0].toUpperCase() + f.slice(1)];   // (An actor's field by its name)
   for (const [f, v] of Object.entries(p.hub || {})) h[L[f]] = v;   // (The hub's own bytes, by the layout's names: pcSkew)
+  for (const [f, v] of Object.entries(p.wrec || {})) m.dq0.bank(L.worldBank)[L[f]] = v;   // (The world bank's: pcWet, dwater[0]'s)
   for (const [kn, v] of Object.entries(p.fuel || {})) { const t = sceneThing(m, L, kn); if (t) { t.b[t.o + L.iFuel] = v & 255; t.b[t.o + L.iFuel + 1] = v >> 8 & 255; } }
   for (const [kn, v] of Object.entries(p.wear || {})) { const t = sceneThing(m, L, kn); if (t) t.b[t.o + L.iWear] = v; }
   for (const [kn, v] of Object.entries(p.item || {})) {

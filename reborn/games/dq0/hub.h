@@ -1881,13 +1881,6 @@ struct hub {                                    /* Bank 0, at $8000 */
     unsigned char   pc_want;                    /*   their levels as last told (hunger's the low four bits, thirst's
                                                 **   the high: WANT_*) */
     unsigned char   pc_meals;                   /*   and the meals left of the day's ration it began on (0-2) */
-    /* The water where the character is (slice 4.9: DUNGEON.md's water), the world's as it moves: how deep it is, its
-    ** swimming (the referee's P_SWIM: its squares a minute), its breath held (the seconds it's been under, the most it
-    ** can hold it: the referee's) */
-    unsigned char   pc_wet;                     /* The water's depth where it stands, feet (0: dry), | WET_RUNS */
-    unsigned char   pc_swim;                    /* Swimming: its squares a minute (0: not swimming) */
-    unsigned char   pc_under, pc_breath;        /* Seconds under water, and the most it can hold its breath */
-    unsigned        pc_swat;                    /* When its swimming's next tested (tenths, sixteen bits) */
     /* The air where the character stands and what it's exposed to (2026-10-31: HOUSE.md's bad air, poison and
     ** disease), the world's, told the referee with the bodies' time (RS_TIME's x[18..21]: a minute at a time while the
     ** air's bad), the exposure and the flame's news once */
@@ -2023,7 +2016,8 @@ enum { WW_NONE, WW_WANTED, WW_MADE };           /* (way_want's st) */
 #define WANT_HUNGER(w)  ((w) & 0x0F)            /* (pc_want's hunger level, and its thirst's: 0 none, 1 hungry or */
 #define WANT_THIRST(w)  ((w) >> 4)              /*   thirsty, 2 very, 3 starving or parched, 4 dying of it; */
 #define WANT_DEAD       5                       /*   WANT_DEAD dead of it) */
-#define WET_RUNS        0x80                    /* (pc_wet's: running water, a stream's) */
+#define WET_RUNS        0x80                    /* (dwater's wet: running water, a stream's) */
+#define DWATER          (WREC->dwater + 1)      /* (dwater's actors' entries: DWATER[k] actor k's) */
 enum { BG_NONE, BG_WATER, BG_WIND, BG_CROWD };  /* (The hub's pc_bg: water, wind in a shaft, a crowd about) */
 #define AG_ARMED        0x01                    /* (An actor's agear: a weapon in hand or at its belt, */
 #define AG_ARMOUR       0x02                    /*   armour worn, */
@@ -2279,20 +2273,20 @@ struct wrec {
     unsigned char   pools[26];                  /* Lamp oil's pools on the floor (the world's: wpool.c's struct pool,
                                                 **   three; the user's H15, 2026-11-21), then the things' numbers as an
                                                 **   outfit's begun (its flasks filled after: H16's) */
-    /* Each actor's water (the one-path rewrite's step 6, one13's: the step's water every actor's, part water's wade_t by
-    ** who): laid out as the character's pc_wet ... pc_swat are (the hub's), the one rule reading either (wade_t's).  Not
-    ** kept with the game, as an actor's climb out of its pit isn't (bclimb): its body comes again from its record, its swim
-    ** tested again */
+    /* Each body's water, by who (the one-path rewrite's step 6, one13's: the step's water every actor's, part water's
+    ** wade_t by who; step 12's, one21e's: dwater[0] the character's, DWATER[k] actor k's, the hub's pc_wet ... pc_swat
+    ** gone).  Not kept with the game, as an actor's climb out of its pit isn't (bclimb): its body comes again from its
+    ** record, its swim tested again; the character's neither (it never was: struct wsave) */
     struct dwater {
-        unsigned char wet;                      /* The water's depth where it stands, feet, | WET_RUNS (pc_wet's) */
-        unsigned char swim;                     /* Swimming: its squares a minute (pc_swim's) */
-        unsigned char under, breath;            /* (pc_under's, pc_breath's) */
-        unsigned      swat;                     /* (pc_swat's) */
+        unsigned char wet;                      /* The water's depth where it stands, feet (0: dry), | WET_RUNS */
+        unsigned char swim;                     /* Swimming: its squares a minute (0: not swimming) */
+        unsigned char under, breath;            /* Seconds under water, and the most it can hold its breath */
+        unsigned      swat;                     /* When its swimming's next tested (tenths, sixteen bits) */
         unsigned char out;                      /* The depth it's out of, feet: its kind's wading's and one, the minds'
                                                 **   as it's enlisted (kinds.txt's water); the character's SWIM_FT */
         unsigned char lo;                       /* Waist-deep: three fifths of out, rounded up (the minds'; the character's
                                                 **   WADE_FT): under it a wade, half again; to out, twice */
-    } dwater[NACTORS];
+    } dwater[1 + NACTORS];
 };
 
 /* The world's part of the save (DUNGEON.md: the save; save version 8 on): world.dat in the save folder, the world's to
@@ -2495,11 +2489,6 @@ struct wsave {
 **   own hub.pc_thirst referee +world                           (  keep with the game, world.dat: slice 4.9's)
 **   own hub.pc_want referee +world
 **   own hub.pc_meals referee +world
-**   own hub.pc_wet world
-**   own hub.pc_swim world
-**   own hub.pc_under world
-**   own hub.pc_breath world
-**   own hub.pc_swat world
 **   own hub.pc_air world                                       (The air, the afflictions: 2026-10-31)
 **   own hub.pc_flm world
 **   own hub.folk denizens                                      (Each actor a person, "they": 2026-11-17)
@@ -2571,7 +2560,7 @@ struct wsave {
 **   own wrec.cstamp world
 **   own wrec.cgen world
 **   own wrec.pools world                                       (Lamp oil's pools on the floor: wpool.c's, H15)
-**   own wrec.dwater world +denizens                            (Each actor's water: its out the minds', one13's)
+**   own wrec.dwater world +denizens                            (Each body's water: its out the minds', one13's)
 **   own banks(CHANGE_BANK(0),CHANGE_BANKS) world
 **   own bank(CMD_BANK) ui                                      (The commands text: the UI writes it, dq0c reads it)
 **   own bank(CMD_BANK,HUB_WINDOW+CQ_CMD,HUB_WINDOW+CQ_CMD+CMD_SIZE) commands  (dq0c's reply: a line's command)

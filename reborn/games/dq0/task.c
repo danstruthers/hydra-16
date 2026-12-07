@@ -602,9 +602,8 @@ void o_facing_words (void)
     if (f > 1) {
         my (MY_HIDDEN << 8, 0);
     }
-    hub_mem (0, &f, &HUB->pc_wet, 1);
-    hub_mem (0, b, &HUB->pc_swim, 1);
-    hub_mem (0, b + 1, &HUB->pc_under, 1);
+    hub_mem (WORLD_BANK, &f, &WREC->dwater[0].wet, 1);  /* (Its water: the world's, by who) */
+    hub_mem (WORLD_BANK, b, &WREC->dwater[0].swim, 2);  /* (Its swimming, its breath held) */
     if (b[1]) {
         my (MY_UNDER << 8, 0);
     } else if (b[0]) {

@@ -289,7 +289,8 @@ unsigned char __fastcall__ s_feed_act (const struct msg* q)
     d = 0;
     if (!(I_DRINK_PINTS (*q) & FD_VESSEL)) {
         hub_map (0);
-        d = me ? water_at (WA_BODY) : HUB->pc_wet;  /* (Water where it stands, its depth | WET_RUNS) */
+        d = me ? water_at (WA_BODY) : WET0 ();  /* (Water where it stands, its depth | WET_RUNS: the character's the
+                                                **   world's dwater[0]) */
         foul = (unsigned char) (d - 1) < 0x7F ? 0x80 : 0;   /* (Still: foul, the referee's flux, 2026-10-31) */
         if (!d) {
             d = water_at (me ? WA_BODY | 1 : 1);    /* (A well beside it) */

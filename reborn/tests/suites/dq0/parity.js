@@ -1364,7 +1364,7 @@ const STEPS = {
     const out = { at: [x - P.spot[0], y - P.spot[1]] };
     const q = c.trapAt !== undefined && chunkAt(m, P.sn, ...P.west);
     if (q) { const r = q.base + CK_TRAP + c.trapAt * TRAP_SIZE, s = q.b[r + 4]; out.pit = { known: pc ? !(s & 0x20) : !!(q.b[r + TRAP_KNOW] & c.kb), sprung: !!(s & 1) }; }
-    if (c.act.swim) out.alive = pc ? h[L.pcUnder] !== 255 : !!(h[at(c.k) + L.aState] && h[at(c.k) + L.aName]);
+    if (c.act.swim) out.alive = pc ? m.dq0.bank(L.worldBank)[L.pcUnder] !== 255 : !!(h[at(c.k) + L.aState] && h[at(c.k) + L.aName]);
     return out;
   }
 };
@@ -1430,8 +1430,7 @@ const HARMS = Object.assign({}, STEPS, {
     if (c.type === 'pc') h[L.pcPos] = K.POS_STANDING;   // (Up again, the last cell's fall undone: an actor's the scene's)
     else c.did = u16(h, at(c.k) + L.aDid);
     if (st.under) {                               // (Its breath spent already: the next minute under drowns it)
-      if (c.type === 'pc') h[L.pcUnder] = st.under;
-      else m.dq0.bank(WORLD_BANK)[DWATER_AT + c.k * DWATER_SIZE + 2] = st.under;
+      m.dq0.bank(WORLD_BANK)[DWATER_AT + (c.type === 'pc' ? 0 : c.k + 1) * DWATER_SIZE + 2] = st.under;   // (Every body's water by who: step 12's)
     }
   },
   // (Its effect: where it stands, prone or not, alive; the trap known or set off)
@@ -1442,7 +1441,7 @@ const HARMS = Object.assign({}, STEPS, {
                                                 //   key the moment's; where it is after its mind's (a beast hurt may flee): its harm asked, the tests' field)
     if (dart || c.act.st.far) delete out.at;
     out.prone = (pc ? h[L.pcPos] : h[at(c.k) + L.aPos]) === K.POS_PRONE;
-    out.alive = pc ? !(h[L.pcsum + L.sCond] & K.C_DEAD) && h[L.pcUnder] !== 255 : !!h[at(c.k) + L.aState] && u16(h, at(c.k) + L.aDid) === c.did;
+    out.alive = pc ? !(h[L.pcsum + L.sCond] & K.C_DEAD) && m.dq0.bank(L.worldBank)[L.pcUnder] !== 255 : !!h[at(c.k) + L.aState] && u16(h, at(c.k) + L.aDid) === c.did;
     if (!out.alive || dart || c.act.st.far) delete out.prone;
     if (!out.alive) delete out.at;   // (Dead: its body gone, its slot another's)
     return out;

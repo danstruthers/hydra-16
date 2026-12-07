@@ -154,8 +154,7 @@ unsigned char s_textile (void)
         return told (SA_EMPTY_FIRST, "");
     }
     if (op == IO_WASH) {
-        hub_map (0);
-        b = HUB->pc_wet;
+        b = WET0 ();                            /* (Where it stands: its water the world's, by who) */
         if (!(b & WET_RUNS) && (b || !water_at (1))) {
             return told (b ? SA_FOUL : SA_NO_WASH, "");
         }

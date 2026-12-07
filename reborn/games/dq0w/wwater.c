@@ -114,12 +114,12 @@ static unsigned char fill_skin (void)
         return wsaid (SA_SKIN_FULL, 0);    /* (Why it seemed to start empty: the user's,
                                                 **   2026-11-03) */
     }
-    hub_map (0);
-    if (!HUB->pc_wet && !water_at (1)) {
+    still = WET0 ();                            /* (Where it stands: its water the world's, by who) */
+    if (!still && !water_at (1)) {
         return wsaid (SA_NO_WATER, 0);
     }
     hub_map (0);
-    still = (unsigned char) (HUB->pc_wet - 1) < 0x7F;   /* (Still water in it: drunk, the flux's risk, as where it stood:
+    still = (unsigned char) (still - 1) < 0x7F;   /* (Still water in it: drunk, the flux's risk, as where it stood:
                                                 **   the user's, 2026-11-03; mixed with clean, still foul) */
     if (items (0, IN_ITEM | IN_X, sk) && ip->kind == KI_WATER) {
         p = ip;

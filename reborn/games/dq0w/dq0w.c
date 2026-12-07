@@ -140,6 +140,7 @@ struct work wk;
 unsigned char den_done;                         /* (wbody.h's) */
 unsigned char den_saw;
 unsigned char kit_off;
+unsigned char wet0_;
 unsigned char noinit;                           /* (dq0 -I: no engage initiative test, nor a grope's; the UI's
                                                 **   WQ_START, wgame.c's) */
 unsigned char nobear;                           /* (dq0 -N: the character's bearings never tested, as one that knows
@@ -1627,7 +1628,7 @@ static void climb_round_on (void)
         see (0);
         return;
     }
-    if (g == G_FAIL && !cl.done && cl.up == 1 && (HUB->pc_wet & 0x7F) >= 5) {
+    if (g == G_FAIL && !cl.done && cl.up == 1 && (WET0 () & 0x7F) >= 5) {
         event (E_CLIMB, 0, E_CLIMB_W1 (K_NOHOLD, cl.need > 255 ? 255 : cl.need));
         HUB->rhi = 0;                           /* (Up out of deep water, a well's foot: no hold found, the climb ends, a
                                                 **   swimmer can't cling on; the player's to try again: 2026-11-06) */
@@ -4857,7 +4858,10 @@ unsigned char s_work_done (void)
                                                 **   hmove.c's reach 4 before): it strikes out for the surface (under
                                                 **   still; else it treads water), told, and treads a few moments, the
                                                 **   swim's test a tread's (WA_TREAD), as an intent the UI sent) */
-        event (E_BEAT, 0, WB_SURFACE | (HUB->pc_under ? 0x100 : 0));
+        hub_map (WORLD_BANK);
+        w = WREC->dwater[0].under;              /* (Under still: its water the world's, by who) */
+        hub_map (0);
+        event (E_BEAT, 0, WB_SURFACE | (w ? 0x100 : 0));
         m.kind = I_WAIT;
         m.who = 0;
         m.a = WA_TREAD;
@@ -5632,11 +5636,12 @@ unsigned char __fastcall__ s_dark_end (unsigned char how)
     unsigned x, y, out = 0;
     int z;
 
-    hub_map (0);
-    if (HUB->pc_swim || (HUB->pc_wet & 0x7F) >= 3) {
+    hub_map (WORLD_BANK);
+    if (WREC->dwater[0].swim || (WREC->dwater[0].wet & 0x7F) >= 3) {
         prush = 0;                              /* (Come into deep water on the way: no running into anything, its hands
-                                                **   first: told as they meet it) */
+                                                **   first: told as they meet it; its water the world's, by who) */
     }
+    hub_map (0);
     if (how == A_CROSSED) {
         how = A_STEPPED;                        /* (Across a room it doesn't see: no "You cross the room.") */
     }
@@ -5810,7 +5815,7 @@ unsigned char __fastcall__ s_zone_step (unsigned ox, unsigned oy, unsigned x, un
     if (ox != x || oy != y) {
         hub_map (0);                            /* (Its wet and its air the hub's: at () leaves its chunk's bank in
                                                 **   the window, wade the hub's header) */
-        if ((HUB->pc_wet | HUB->pc_air) || ((p = at (sn_, x, y)) != 0 && (TILE (*p) == T_RUBBLE || C->wany || C->air))) {
+        if (((HUB->pc.move & BM_WET) | HUB->pc_air) || ((p = at (sn_, x, y)) != 0 && (TILE (*p) == T_RUBBLE || C->wany || C->air))) {
             wade (pst);                         /* (Rubble clambered over, a step into water or in it, swimming: its
                                                 **   time the more, every actor's rule, part water's: slices 4.9's,
                                                 **   4.10's, one13's) */
@@ -5949,10 +5954,28 @@ static void air_here (void)
 ** as it begins; sinking, under for the minute, its breath held, past it drowned (the character: the bodies' time, part
 ** tend's; an actor dead of it told as a death, seen (step 7's, one15's), its remains where it sank).  The
 ** character's alone: the air (air_here), its water told (WB_*), its swim's strenuous work (an actor's the one body clock's,
-** B7, to come) */
-static struct dwater* wp;                       /* (wv's own: the character's the hub's pc_wet ..., in bank 0; an actor's */
-static unsigned char wb, wn, ww;                /*   the world's dwater, in its bank, wb; its bytes; ww the actor, 0 the */
-static unsigned wstp;                           /*   character; its step) */
+** B7, to come).  Its water the world's dwater by who (step 12's, one21e's), its body's move BM_WET as it last stepped */
+static unsigned char ww;                        /* (The body: 0 the character, else actor ww - 1, body bd; */
+static unsigned wstp;                           /*   its step) */
+
+/* Body ww's water copied in (wv), and back */
+static void wget (void)
+{
+    hub_map (WORLD_BANK);
+    memcpy (&wv, &WREC->dwater[ww], sizeof wv);
+    hub_map (0);
+    if (!ww) {
+        wv.out = SWIM_FT;                       /* (The character's own depths) */
+        wv.lo = WADE_FT;
+    }
+}
+
+static void wput (void)
+{
+    hub_map (WORLD_BANK);
+    memcpy (&WREC->dwater[ww], &wv, sizeof wv);
+    hub_map (0);
+}
 
 static unsigned wade_t (void)
 {
@@ -5960,29 +5983,21 @@ static unsigned wade_t (void)
     unsigned i;
     unsigned char d, b, sq;
     signed char g;
+    struct actor* q = &bd;
 
-    wb = 0;
-    wn = offsetof (struct dwater, out);
-    wp = (struct dwater*) &HUB->pc_wet;
     if (ww) {
         d = water_at (WA_BODY);
-        wb = WORLD_BANK;
-        wn = sizeof wv;
-        wp = &WREC->dwater[ww - 1];
     } else {
         air_here ();                            /* (The air: 2026-10-31) */
         d = water_at (0);
-        wv.out = SWIM_FT;
-        wv.lo = WADE_FT;
+        q = &HUB->pc;
     }
-    hub_map (wb);
-    memcpy (&wv, wp, wn);
-    hub_map (0);
+    wget ();
     b = band (wv.wet);
     wv.wet = d;
-    if (ww) {
-        bd.move = (bd.move & ~BM_WET) | (d ? BM_WET : 0);   /* (In water as it last stepped: wbody.c's next step's mark) */
-    } else if (band (d) != b) {
+    q->move = (q->move & ~BM_WET) | (d ? BM_WET : 0);   /* (In water as it last stepped, every body's: its next step's
+                                                **   mark, wbody.c's, the walk's zone_step) */
+    if (!ww && band (d) != b) {
         event (E_BEAT, 0, WB_WATER | band (d) << 8 | (d & WET_RUNS ? 0x8000 : 0));
     }
     i = 0;
@@ -6050,9 +6065,7 @@ static unsigned wade_t (void)
     i = 600 / wv.swim;
     i = i > wstp ? i - wstp : 0;
 out:
-    hub_map (wb);
-    memcpy (wp, &wv, wn);
-    hub_map (0);
+    wput ();
     if (wv.under == 0xFF && !ww) {
         bled ();                                /* (Drowned: the bodies' time tells the referee, part tend's; any body
                                                 **   dead of its bleeding meanwhile told, part fight_blows's) */
@@ -6069,27 +6082,27 @@ out:
 ** (WB_UNDER, its b 1: the UI's words its own) */
 void __fastcall__ s_swim_still (unsigned char dive)
 {
-    hub_map (0);
-    wv.out = SWIM_FT;
-    wv.lo = WADE_FT;
-    if (band (HUB->pc_wet) < 3) {
+    ww = 0;
+    wget ();
+    if (band (wv.wet) < 3) {
         return;
     }
-    if (!dive || !HUB->pc_under) {
-        HUB->pc_swat = (unsigned) HUB->now;
-        ww = 0;
+    if (!dive || !wv.under) {
+        wv.swat = (unsigned) HUB->now;
+        wput ();
         wstp = 0;
         wade_t ();
-        hub_map (0);
-        if (!dive || HUB->pc_under) {
+        if (!dive || wv.under) {
             return;                             /* (A tread; or the dive's test sank it, under already) */
         }
     }
-    if ((HUB->pc_under += 60) > HUB->pc_breath || HUB->pc_under < 60) {
-        HUB->pc_under = 0xFF;                   /* (Drowned: the bodies' time tells the referee, as a sinking's) */
+    if ((wv.under += 60) > wv.breath || wv.under < 60) {
+        wv.under = 0xFF;                        /* (Drowned: the bodies' time tells the referee, as a sinking's) */
+        wput ();
         bled ();
         return;
     }
+    wput ();
     exert (GA_WORK, 1200);
     hub_map (0);
     event (E_BEAT, 0, WB_UNDER | 0x100);
@@ -8019,7 +8032,7 @@ unsigned char __fastcall__ quiet_sq (unsigned x, unsigned y)
 {
     unsigned char k, *p;
 
-    if (near_sq (x, y) || pfeel || act.foe || HUB->pc_wet || HUB->pc_air) {
+    if (near_sq (x, y) || pfeel || act.foe || (HUB->pc.move & BM_WET) || HUB->pc_air) {
         return 0;
     }
     k = (p = at (sn_, x, y)) != 0 && TILE (*p) != T_RUBBLE && !C->wany && !C->air;
@@ -9057,7 +9070,10 @@ void s_limbs_pace (void)
     }
     /* In the dark, a walk or faster gone at: its words and its dangers (dark_way, s_dark_end), by that pace; none crawling,
     ** hopping or crouched, nor in water to the waist or swimming, whose hands go first (the user's, 2026-11-04) */
-    rush_ = feel_ && pace_ > GA_SLOW && pace_ < NGAITS && !HUB->pc_swim && (HUB->pc_wet & 0x7F) < 3 ? pace_ : 0;
+    hub_map (WORLD_BANK);
+    rush_ = WREC->dwater[0].swim || (WREC->dwater[0].wet & 0x7F) >= 3;   /* (Its water, the world's by who) */
+    hub_map (0);
+    rush_ = feel_ && pace_ > GA_SLOW && pace_ < NGAITS && !rush_ ? pace_ : 0;
     s_step_loud ();                             /* (How loud its steps are: slice 4.5's) */
 }
 

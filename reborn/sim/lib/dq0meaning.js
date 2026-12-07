@@ -122,7 +122,8 @@ function layoutOf(H) {
   // (Hunger and thirst, the water: slice 4.9's; a sixteen-bit field's high byte its name's Hi, for dq0Poke's hub bytes)
   pcHunger: F('struct hub', 'pc_hunger'), pcHungerHi: F('struct hub', 'pc_hunger') + 1, pcThirst: F('struct hub', 'pc_thirst'),
   pcThirstHi: F('struct hub', 'pc_thirst') + 1, pcWant: F('struct hub', 'pc_want'), pcMeals: F('struct hub', 'pc_meals'),
-  pcWet: F('struct hub', 'pc_wet'), pcSwim: F('struct hub', 'pc_swim'), pcUnder: F('struct hub', 'pc_under'), pcBreath: F('struct hub', 'pc_breath'),
+  pcWet: F('struct wrec', 'dwater') + F('struct dwater', 'wet'), pcSwim: F('struct wrec', 'dwater') + F('struct dwater', 'swim'),   // (The character's water: the world bank's dwater[0], step 12's)
+  pcUnder: F('struct wrec', 'dwater') + F('struct dwater', 'under'), pcBreath: F('struct wrec', 'dwater') + F('struct dwater', 'breath'),
   pcTask: F('struct hub', 'pc_task'), ltKind: F('struct ltask', 'kind'), ltLen: F('struct ltask', 'len'), ltDone: F('struct ltask', 'done'),
   ltFoe: F('struct ltask', 'foe'), ltMins: F('struct ltask', 'mins'),
   keptAt: K('KEPT_AT') - 0x8000, kpN: F('struct kept', 'n'), kpGen: F('struct kept', 'gen'), kpAt: F('struct kept', 'at'),

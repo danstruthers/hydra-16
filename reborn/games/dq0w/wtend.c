@@ -86,9 +86,12 @@ unsigned s_body_ask (void)
     struct req* r;
     unsigned long due;
     unsigned w, n = 0;
-    unsigned char k, a, g, e = 0, lv;
+    unsigned char k, a, g, e = 0, lv, sw, un;
 
     starved = 0;
+    hub_map (WORLD_BANK);
+    sw = WREC->dwater[0].swim;                  /* (The character's water, the world's by who: step 12's) */
+    un = WREC->dwater[0].under;
     hub_map (UI_BANK);
     due = UIREC->wdue;                          /* (The referee's next watch: asked then, nothing bleeding) */
     hub_map (0);
@@ -103,7 +106,7 @@ unsigned s_body_ask (void)
         e |= daff[k];                           /* (A body exposed, every body's: told at once) */
     }
     if ((!n || (!bleeds && !poisoned && !(HUB->pcsum.cond & (C_BLEEDING | C_POISONED | C_NEWS)) && HUB->pcsum.health == H_FINE &&
-        !HUB->pc_air && HUB->now < due)) && HUB->pc_under != 0xFF && !HUB->pc_flm && !e) {   /* (Hurt:
+        !HUB->pc_air && HUB->now < due)) && un != 0xFF && !HUB->pc_flm && !e) {   /* (Hurt:
                                                 **   its rest toward its healing told, a minute at a time; in bad air,
                                                 **   the same; drowned, part water's, exposed or its flame's news, told
                                                 **   at once) */
@@ -113,7 +116,7 @@ unsigned s_body_ask (void)
     g = HUB->pc_going & 0x3F;
     a = k == LT_WAIT || k == LT_SLEEP ? 0 : g ? (g > GA_JOG + 1 ? 2 : 1) : k == LT_FIGHT || k == LT_DIG ||
         k == LT_BATTER || k == LT_CLIMB || k == LT_FORCE || k == LT_HEAVE || k == LT_BEND ? 2 : k == LT_NONE ? 0 : 1;
-    if (HUB->pc_swim) {
+    if (sw) {
         a = 2;                                  /* (Swimming, the walk's pace or none: strenuous) */
     }                                           /* (At rest
                                                 **   standing still, or waiting, asleep; vigorous at a run, or at
@@ -126,7 +129,7 @@ unsigned s_body_ask (void)
     RS_TIME_PC (*r) = 1;
     RS_TIME_MINUTES (*r) = n;
     RS_TIME_BLEEDERS (*r) = bleeds;
-    RS_TIME_DROWNED (*r) = HUB->pc_under == 0xFF ? 3 : 0;    /* (Drowned: slice 4.9's) */
+    RS_TIME_DROWNED (*r) = un == 0xFF ? 3 : 0;    /* (Drowned: slice 4.9's) */
     RS_TIME_MEAL (*r) = RS_TIME_DRINK (*r) = 0;   /* (No meal nor drink: the slot's last reply's want there, one19's) */
     RS_TIME_AFF (*r) = TB_AFF (daff[0]);        /* (Exposed, the air, its flame: 2026-10-31, told once; what it's exposed
                                                 **   to its body's, daff, every body's: step 12's) */

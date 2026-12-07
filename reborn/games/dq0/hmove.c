@@ -110,7 +110,7 @@ void __fastcall__ s_moving_do (unsigned h)
 #pragma rodata-name (push, "SW_self_verbs_RODATA")
 
 /* A swim (VB_SWIM; "dive", "tread water" the parser's): 1 a way or a thing said, swum to (the caller's H_GO: the
-** world's water, its swimming where it's deep, water.c's words); else seen to here: out of its depth (the hub's pc_wet,
+** world's water, its swimming where it's deep, water.c's words); else seen to here: out of its depth (the world's dwater[0],
 ** five feet, the world's SWIM_FT), "swim" alone treads water, a minute's swim tested (the world's, I_WAIT's
 ** WA_TREAD: under, it strikes out for the surface); "dive", "swim down" goes under on purpose (WA_DIVE: its breath
 ** held a minute, a timed work, the world's; its minute up, it strikes out for the surface, the world's (dq0w.c's
@@ -118,26 +118,26 @@ void __fastcall__ s_moving_do (unsigned h)
 ** command kept and carried out again before, main.c's reach 3 and 4); in shallower water or none, refused */
 unsigned char s_swim_go (void)
 {
-    unsigned char d = cmd.dir, dive;
+    unsigned char d = cmd.dir, dive, w[3];
 
     dive = d == GO_DOWN || cmd.aux;             /* ("dive": its verb's) */
     if (!dive && d != GO_UP && (d != 0xFF || cmd.obj.kind || (cmd.obj.word[0] && strcmp (cmd.obj.word, "water")))) {
         return 1;
     }
-    hub_map (0);
-    if ((HUB->pc_wet & ~WET_RUNS) < 5) {
+    hub_mem (WORLD_BANK, w, &WREC->dwater[0], 3);   /* (Its water, the world's by who: its depth, swimming, under) */
+    if ((w[0] & ~WET_RUNS) < 5) {
         msg ("There's no water deep enough.");
         return 0;
     }
     if (dive) {
-        msg (HUB->pc_under ? "You swim deeper, holding your breath." : "You take a deep breath and dive under.");
+        msg (w[2] ? "You swim deeper, holding your breath." : "You take a deep breath and dive under.");
         intend_a = WA_DIVE;
         intend2 (I_WAIT, 600, I_WAIT_W2 (LT_WAIT, 0, 1));   /* (A minute under: its end the world's) */
         return 0;
     }
-    msg (HUB->pc_under ? "You strike out for the surface." : "You tread water.");
+    msg (w[2] ? "You strike out for the surface." : "You tread water.");
     intend_a = WA_TREAD;
-    intend2 (I_WAIT, HUB->pc_under ? 50 : 600, I_WAIT_W2 (0, 0, 1));   /* (A minute's; up, moments) */
+    intend2 (I_WAIT, w[2] ? 50 : 600, I_WAIT_W2 (0, 0, 1));   /* (A minute's; up, moments) */
     return 0;
 }
 
