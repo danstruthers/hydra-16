@@ -204,19 +204,19 @@ void fore_again (void)
     hub_back (w);
 }
 
-/* The chooser's give-way (ahead.c's ahead_next and ahead_still, at each slice's end: its cut): 2, a request posted, or
-** a test's scene the maker's part of which is to do (main's: a line may wait on it, its keys in hand); else giving's (1,
-** a command in hand or a line being typed; 2, the game's own time), the choice left to be looked at again as the maker
-** next wakes, or (1) held where it is (cut's, RT1's stage 3, 2026-12-06); else 0.  Called from the
-** overlay's code: the window put back as it was (2026-11-17: the chooser ran on into a line's answer, 26,000-36,000
-** cycles of a turn's first letter) */
+/* The chooser's give-way (ahead.c's ahead_next and ahead_still, at each slice's end: its cut): 2, the game's end
+** (quit: its line's command in hand to the end, the maker's to end with it), a request posted, or a test's scene the
+** maker's part of which is to do (main's: a line may wait on it, its keys in hand); else giving's (1, a command in hand
+** or a line being typed; 2, the game's own time), the choice left to be looked at again as the maker next wakes, or (1)
+** held where it is (cut's, RT1's stage 3, 2026-12-06); else 0.  Called from the overlay's code: the window put back as
+** it was (2026-11-17: the chooser ran on into a line's answer, 26,000-36,000 cycles of a turn's first letter) */
 unsigned char ahead_held (void)
 {
     unsigned w = hub_here ();
     unsigned char r;
 
     hub_map (0);
-    r = asked () || HUB->scene_w != HUB->scene_m ? 2 : giving ();
+    r = HUB->quit || asked () || HUB->scene_w != HUB->scene_m ? 2 : giving ();
     hub_back (w);
     return r;
 }
