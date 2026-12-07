@@ -2765,12 +2765,12 @@ unsigned char __fastcall__ s_door_way (unsigned char k)
             }
         } else {                                /* (Shut against the character: it's beyond the door, sensed; or one
                                                 **   left open, the character's handling, found on its rounds) */
-            if (!(s & PS_OPEN) || taken (k, x, y)) {
-                continue;
-            }
-            if (pc && (mode != 2 || q->bar != ((j + 2) & 3))) {
+            if (!(s & PS_OPEN) || (pc && (mode != 2 || q->bar != ((j + 2) & 3))) ||
+                (mode != 2 && !(q->parts & PP_KNOWN)) || taken (k, x, y)) {
                 continue;                       /* (A portcullis let fall only from its winch's side, against the
-                                                **   character) */
+                                                **   character.  The door's read before taken (), which leaves the
+                                                **   hub's header in the window: its bar read after it was the hub's
+                                                **   bytes, not the chunk's, an outcome the layout's: one21c's) */
             }
             if (mode == 2) {
                 dx = pcx - x;
@@ -2778,8 +2778,6 @@ unsigned char __fastcall__ s_door_way (unsigned char k)
                 if (dx * dir_x[j] + dy * dir_y[j] <= 0 || apart (dx, dy) > 8) {
                     continue;                   /* (The character on its own side, or far: left open) */
                 }
-            } else if (!(q->parts & PP_KNOWN)) {
-                continue;
             } else {
                 md.alert[k] = now + 600;           /* (Alert a while: still, looking about, a minute) */
             }
