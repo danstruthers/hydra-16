@@ -1327,7 +1327,12 @@ struct actor {
 #define DR_OWN          0x8000
     unsigned        x, y;                       /* (These, its doing and its name as struct sight's den: copied whole) */
     unsigned char   doing;                      /* What it's doing (DO_*: watching, coming, keeping off: it senses the
-                                                **   character) */
+                                                **   character); DO_DOWN as it lies senseless, every body's (the
+                                                **   character's, actor 0's, that or DO_ROAM alone, its mind the
+                                                **   player's: knocked out by a blow or a harm, the world's, till it
+                                                **   comes round and is free; no intent of the UI's taken meanwhile but
+                                                **   the quit, and the UI takes no line, 2026-11-13, the user's; step
+                                                **   12's, one21) */
     /* Its mind (the denizens') */
     char            name[12];                   /* ("": the entry free) */
     unsigned char   den;                        /* Its record (the denizens' task's) */
@@ -1893,10 +1898,6 @@ struct hub {                                    /* Bank 0, at $8000 */
     unsigned        dig_t[NACTORS];             /* Each actor's spell of digging begun then (the clock's low word: a
                                                 **   tunneller's, I_KIT's KT_DIG, slice 4.11's: the world's; last, the
                                                 **   rest where they were) */
-    volatile unsigned char pc_out;              /* The character lies senseless (the world's: knocked out by a blow or a
-                                                **   harm, till it comes round and is free): no intent of the UI's taken
-                                                **   meanwhile but the quit, and the UI takes no line (2026-11-13, the
-                                                **   user's) */
     unsigned char   folk[NACTORS];              /* Each actor one of the speaking peoples (kinds.txt's nature f: dwarves,
                                                 **   elves, men, kobolds, the gargun), said "they" ("their", "them"): 1;
                                                 **   a beast, the dead, "it": 0 (the user's, 2026-11-17; the denizens', as
@@ -2499,7 +2500,6 @@ struct wsave {
 **   own hub.pc_swat world
 **   own hub.pc_air world                                       (The air, the afflictions: 2026-10-31)
 **   own hub.pc_flm world
-**   own hub.pc_out world                                       (Senseless: 2026-11-13)
 **   own hub.folk denizens                                      (Each actor a person, "they": 2026-11-17)
 **   own hub.gwel denizens                                      (Each actor's welcome to a gift: one17c's)
 **   own hub.way_want senses +maker +world                      (A look one way's rest: the user's, 2026-11-18)

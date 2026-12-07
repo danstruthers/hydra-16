@@ -975,14 +975,14 @@ function dq0Body(m) {
 }
 // The character senseless for the tenths given and come round in shock (a scene's: the referee's, RS_SCENE's SCN_OUT for
 // the character, its shock rolls the book's dice, in shock or not as they fall, 2026-11-03).  RULES=null: the null
-// referee's out, and the world's pc_out and pc_ready as a blow's knockout sets them (no shock: up as its time's come)
+// referee's out, and the world's (its body's doing DO_DOWN, its ready) as a blow's knockout sets them (no shock: up as its time's come)
 function dq0PcShock(m, tenths) {
   if (!SCTX) throw new Error('dq0PcShock: only in a scene (dq0Scene\'s call)');
   const h = m.dq0.bank(0), { L } = m.dq0.layout(), C = sceneLayout().C;
   const till = ((h[L.now] | h[L.now + 1] << 8 | h[L.now + 2] << 16 | h[L.now + 3] << 24) + tenths) >>> 0;
   SCTX.ops.push([C.SO_RS, 0, C.SCN_OUT, 0, 0, 0, 0, ...[0, 8, 16, 24].map(i => till >>> i & 255)]);
   if (process.env.RULES === 'null') {
-    h[L.pcOut] = 1;                             // (And the world's, as a blow's knockout leaves it: wfight.c's, its busy time's end)
+    h[L.pcOut] = C.DO_DOWN;                     // (And the world's, as a blow's knockout leaves it: wfight.c's, its body's doing, its busy time's end)
     for (let i = 0; i < 4; i++) h[L.pcReady + i] = till >>> (8 * i) & 255;
   }
 }

@@ -85,7 +85,7 @@ void __fastcall__ o_blow (const struct msg* m)
         }
         ending (END_DIED);                         /* (The game's end, as harm's is) */
     } else if (out) {
-        hub_mem (0, &c, (const void*) &HUB->pc_out, 1);
+        hub_mem (0, &c, (const void*) &HUB->pc.doing, 1);
         if (c) {
             out_told |= 1;                      /* (Out still, as the world has it: free as it comes round, E_READY;
                                                 **   nothing sensed till then, main.c's numb) */

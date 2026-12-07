@@ -431,7 +431,7 @@ static void listen (void)
     hearing = HUB->pcsum.hearing;
     mask = HUB->pc_mask;
     face = HUB->pc.face;
-    sn = HUB->pc_out ? 0xFF : HUB->pc.sn;    /* (Senseless: nothing heard, the user's, 2026-11-14; its events let
+    sn = HUB->pc.doing ? 0xFF : HUB->pc.sn;    /* (Senseless: nothing heard, the user's, 2026-11-14; its events let
                                                 **   go, no stratum's) */
     px = HUB->pc.x;
     py = HUB->pc.y;

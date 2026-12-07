@@ -997,7 +997,7 @@ unsigned char o_still_out (void)
     unsigned char c;
     unsigned long r;
 
-    hub_mem (0, &c, (const void*) &HUB->pc_out, 1);
+    hub_mem (0, &c, (const void*) &HUB->pc.doing, 1);
     if (!c) {
         return 0;
     }
@@ -1026,7 +1026,7 @@ static unsigned char free_now (void)
         return !held;
     }
     hub_mem (0, p, (const void*) &HUB->pace, 1);
-    hub_mem (0, p + 1, (const void*) &HUB->pc_out, 1);
+    hub_mem (0, p + 1, (const void*) &HUB->pc.doing, 1);
     if ((p[0] & 3) != 3 || p[1]) {
         return 1;                               /* (A real pace; or senseless, its blackout the world's time: a line
                                                 **   taken as ever, refused as it was, out_line's) */
@@ -1281,7 +1281,7 @@ unsigned char __fastcall__ o_noise_kept (const struct msg* m, unsigned char rel)
         return 0;
     }
     hub_mem (0, t, (const void*) &HUB->pc_task.kind, 1);
-    hub_mem (0, t + 1, (const void*) &HUB->pc_out, 1);
+    hub_mem (0, t + 1, (const void*) &HUB->pc.doing, 1);
     if ((busy && t[0] && !asked && !t[1]) || !o_news_wait ()) {
         return 0;
     }
@@ -2609,7 +2609,7 @@ static unsigned char __fastcall__ at_once (const char* l)
 void s_out_line (void)
 {
     hub_map (0);
-    if (!HUB->pc_out) {
+    if (!HUB->pc.doing) {
         return;
     }
     if (cq_cmd (t_next ()) > 0 && (cmd.action == VB_META_QUIT || cmd.action == VB_META_HELP)) {
@@ -3902,7 +3902,7 @@ void __fastcall__ s_noise_told (const struct msg* m, unsigned char rel)
         --snd_kept;
         m = &km;
     } else {
-        a = busy && HUB->pc_task.kind && !asked && !HUB->pc_out;
+        a = busy && HUB->pc_task.kind && !asked && !HUB->pc.doing;
         if (!a && snd_kept < SNDQ && news_wait ()) {   /* (At the real paces kept for a real quiet: news_wait's, rt2's) */
             kept (m, rel);
             return;

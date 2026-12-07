@@ -76,7 +76,7 @@ static unsigned char __fastcall__ near_to (unsigned char p)
     if ((p && !q->state) || sn != (me ? bd.sn : HUB->pc.sn) || x < -1 || x > 1 || y < -1 || y > 1) {
         return TD_FAR;
     }
-    return (p ? q->doing == DO_DOWN || (me ? q->faction == bd.faction : q->attitude >= AT_FRIENDLY) : HUB->pc_out ||
+    return (p ? q->doing == DO_DOWN || (me ? q->faction == bd.faction : q->attitude >= AT_FRIENDLY) : HUB->pc.doing ||
         bd.attitude >= AT_FRIENDLY) ? 0 : TD_NEAR;
 }
 

@@ -103,18 +103,18 @@ static void __fastcall__ side_of (unsigned char s)
     register const struct actor* q;
 
     hub_map (0);
-    q = body (s);                               /* (Every body's: its position, its hiding its state's, ST_HID) */
+    q = body (s);                               /* (Every body's: its position, its hiding its state's, ST_HID, its
+                                                **   senselessness its doing's, DO_DOWN, till it's ready) */
     spos = q->pos;
     shid = q->state > 1;
+    sout = q->doing == DO_DOWN && q->ready > HUB->now;
     if (!s) {
         sslp = HUB->pc_task.kind == LT_SLEEP && !(npools & PC_WOKE);
-        sout = HUB->pc_out && HUB->now < HUB->pc.ready;
         sun = 1;
         sdrk = stim = sfolk = sht = 0;
         return;
     }
     sslp = q->doing == DO_SLEEP;
-    sout = q->doing == DO_DOWN && q->ready > HUB->now;
     sun = DO_UNAWARE (q->doing);
     sdrk = q->mood & AM_DRUNK;
     stim = q->timid;
@@ -371,7 +371,8 @@ unsigned char __fastcall__ s_strike (unsigned char att, unsigned char def, unsig
                                                 **   stop comes, struck as a sleeper no more meanwhile: K11's) */
     }
     if (xff & (!def ? FF_D_DOWN : !att ? FF_A_DOWN : 0)) {
-        pc_ko = pc_waited = HUB->pc_out = 1;    /* (Its bearings tested as main next looks, though it's come round
+        HUB->pc.doing = DO_DOWN;
+        pc_ko = pc_waited = 1;    /* (Its bearings tested as main next looks, though it's come round
                                                 **   by then: not as the passes fall, 2026-11-13.  Senseless: nothing
                                                 **   it means done till it comes round, its long task's stop not
                                                 **   cutting it short, its eyes and the time it believes looked to
@@ -700,7 +701,7 @@ void __fastcall__ s_den_blow (unsigned char def, unsigned char z)
     hub_map (0);
     q = &HUB->actor[(def - 1) & 7];             /* (Its foe on its feet, awake and aware: engaged with it, a weapon drawn
                                                 **   or taken up a grope, every actor's: one16b's) */
-    dfight = def ? q->pos != POS_PRONE && q->doing < DO_DOWN && q->doing != DO_ROAM : HUB->pc.pos != POS_PRONE && !HUB->pc_out;
+    dfight = def ? q->pos != POS_PRONE && q->doing < DO_DOWN && q->doing != DO_ROAM : HUB->pc.pos != POS_PRONE && !HUB->pc.doing;
     if (dfight && bd.arm && den_reach () && !G_OK (act_test (bk + 1, P_GROPE, 0))) {
         limb_news (WB_FUMBLES | (unsigned) bd.arm << 8, bk + 1);   /* (Its weapon let fall taken up a grope, before the
                                                 **   referee's asked: failed, its round wasted, it lies there still) */
@@ -1586,7 +1587,7 @@ static unsigned char __fastcall__ rob_judge (unsigned char me, unsigned char v)
         s = HUB->pc.sn == bd.sn;
         x = HUB->pc.x;
         y = HUB->pc.y;
-        h |= HUB->pc_out || (HUB->pcsum.cond & (C_STUNNED | C_UNCONSCIOUS));
+        h |= HUB->pc.doing || (HUB->pcsum.cond & (C_STUNNED | C_UNCONSCIOUS));
         i = HUB->pc_task.kind == LT_SLEEP || (HUB->pc_task.kind == LT_WAIT && (HUB->pc.pos & ~POS_CROUCHED));
     }
     if (!s || (unsigned) (x - (me ? bd.x : HUB->pc.x) + 1) > 2 || (unsigned) (y - (me ? bd.y : HUB->pc.y) + 1) > 2) {

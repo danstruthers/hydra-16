@@ -524,7 +524,8 @@ static void world_back (void)
         if (HUB->pcsum.cond & C_UNCONSCIOUS) {  /* (Kept senseless, the referee's file read: out still, its shock
                                                 **   rolls asked as main goes round, its bearings off already (the
                                                 **   user's K16, 2026-11-21) */
-            pc_down = HUB->pc_out = 1;
+            pc_down = 1;
+            HUB->pc.doing = DO_DOWN;
             HUB->pc.ready = HUB->now;
         }
         hub_map (WORLD_BANK);

@@ -1118,7 +1118,7 @@ const ROBS = {
       holdBy(cr[0], cr[1], L, K, vdid); cr[0][cr[1] + L.iFlags] &= ~2;   // (The kit's crowns its own, carried)
     } else {                                      // (The character robbed: senseless, the dagger in its hand, its light kept)
       dq0PcShock(m, 3000);
-      h[L.pcOut] = 1;                             // (And the world's, as a blow's knockout leaves it (wfight.c's, dq0PcShock's null
+      h[L.pcOut] = K.DO_DOWN;                     // (And the world's, as a blow's knockout leaves it (wfight.c's, dq0PcShock's null
                                                 //   referee's): the world's judge of the one robbed its, one17's)
       w32(h, L.pcReady, (u32(h, L.now) + 3000) >>> 0);
       parityFree(m, L, K, did, [], P);

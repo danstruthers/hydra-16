@@ -245,7 +245,7 @@ void __fastcall__ s_knocked (unsigned char who, unsigned t)
         return;
     }
     pc_hit = 1;
-    HUB->pc_out = 1;
+    HUB->pc.doing = DO_DOWN;
     bearings_off (BO_OUT);                      /* (Prone, its black-out's time gone: part bearings's, slice 4.2's) */
     hub_map (0);
 }

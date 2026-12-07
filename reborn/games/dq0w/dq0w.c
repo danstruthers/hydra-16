@@ -2884,7 +2884,8 @@ void __fastcall__ s_bearings_off (unsigned feet)
     if (!feet) {
         if (W_SLOT.w2) {
             feet = BO_OUT;
-            pc_down = HUB->pc_out = 1;          /* (Not again, as main sees it out, if it does; senseless: nothing
+            pc_down = 1;
+            HUB->pc.doing = DO_DOWN;          /* (Not again, as main sees it out, if it does; senseless: nothing
                                                 **   it means done till it comes round, main's) */
         } else if (W_SLOT.a == HC_FALL && W_SLOT.result != 1) {
             feet = W_SLOT.w1;
@@ -2926,7 +2927,7 @@ unsigned __fastcall__ s_out_still (unsigned char who)
                                                 **   as every actor's, 2026-10-29) */
             hub_map (0);
         }
-        if (!HUB->pc_out || HUB->now < HUB->pc.ready) {
+        if (!HUB->pc.doing || HUB->now < HUB->pc.ready) {
             return 0;
         }
     }
@@ -3552,7 +3553,7 @@ void __fastcall__ s_start (const char* dir)
         }
         stocks ();                              /* (Last: what the rest had made stocked too) */
     } while ((chart_late || START_BURN ()) && !HUB->ui_keys && (unsigned) (hy_ticks () - t0) < START_WORK);
-    if ((HUB->pace & 3) == 3 && !HUB->pc_out && HUB->now >= HUB->pc.ready) {
+    if ((HUB->pace & 3) == 3 && !HUB->pc.doing && HUB->now >= HUB->pc.ready) {
         was_busy = 1;                           /* (At the turns pace, free, its E_READY the main loop's, after the denizens'
                                                 **   first turn at what the start told and the jobs that made due: the
                                                 **   first line not behind them, the lockstep's quiet near; lock2's.  Not
@@ -5031,11 +5032,11 @@ static void stepping (void)
 static unsigned long pask;                      /* (When the question was put) */
 static unsigned long prem;                      /* (When it was to be free then) */
 
-/* Free now, its long task stopped (halt's, stop's): not as it lies senseless (the hub's pc_out), busy till it comes
+/* Free now, its long task stopped (halt's, stop's): not as it lies senseless (its body's DO_DOWN), busy till it comes
 ** round (wfight.c's, 2026-11-13) */
 static void free_now (void)
 {
-    if (!HUB->pc_out) {
+    if (!HUB->pc.doing) {
         HUB->pc.ready = HUB->now;
     }
 }
@@ -7237,7 +7238,7 @@ void s_ans_go (void)
     }
     was_busy = tin = 1;                         /* (As an intent the UI sent: its E_READY as it's free, its own task) */
     lsq = HUB->cq.seq;
-    if (!HUB->pc_out) {
+    if (!HUB->pc.doing) {
         intent (&m);                            /* (Senseless, none: as the main loop's) */
     }
     if (kst & KS_TIMED) {
@@ -8557,7 +8558,7 @@ int main (int argc, char* argv[])
                                                 **   twice, the soak's seed 141, 2026-11-06.  A question's yes, I_GO_ON,
                                                 **   comes only as its task is paused, asking: its E_READY still to come) */
             }
-            if (!HUB->pc_out || m.kind == I_QUIT) {
+            if (!HUB->pc.doing || m.kind == I_QUIT) {
                 intent (&m);
                 blow_left ();                   /* (Senseless, nothing it means is done: the UI's line, typed before
                                                 **   it knew, not taken; its E_READY as it comes round.  The quit taken,
@@ -8591,9 +8592,9 @@ int main (int argc, char* argv[])
         if (move.on && ready_now () && !HUB->pc_task.asking && !pc_held ()) {
             arrive ();
         }
-        if ((was_busy || (act.fight & 1) || HUB->pc_out) && !move.on && ready_now () && !HUB->pc_task.asking &&
+        if ((was_busy || (act.fight & 1) || HUB->pc.doing) && !move.on && ready_now () && !HUB->pc_task.asking &&
             !pc_held ()) {
-            HUB->pc_out = 0;                    /* (Come round, if it was out: told as it's free, E_READY) */
+            HUB->pc.doing = DO_ROAM;                    /* (Come round, if it was out: told as it's free, E_READY) */
             if (pc_waited & 1) {
                 pc_waited = 2;                  /* (2: its body's time owed as it's free, below) */
                 tsense ();                      /* (Its time believed: woken, part time_believed's, before it's free) */

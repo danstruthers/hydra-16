@@ -908,7 +908,7 @@ module.exports = {
         const ad = n => parseInt(new RegExp('^al ([0-9A-F]+) \\._' + n + '$', 'm').exec(lbl())[1], 16);
         const H = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'sdk', 'c', 'include', 'harn.h'), 'latin1'), def = n => +new RegExp('#define\\s+' + n + '\\s+(\\d+)').exec(H)[1];
         const STATE = 2 * 24 + 10 + def('HARN_MEDMAX') + 2 * def('HARN_PSYMAX') + 1 + def('HARN_MAXSKILLS') + 3;
-        const PCOUT = require('../../../games/dq0/hubgen.js').load().off('struct hub', 'pc_out');
+        const PCOUT = require('../../../games/dq0/hubgen.js').load().off('struct hub', 'pc.doing');   // (The world's: the character's body's doing, DO_DOWN as it lies senseless: step 12's)
         const KOS = n => 0x1000 + 0x100 + 6 * n;   // (Sheet n's entry: dq0harn.h's KOS, by sheet; the bodies 16 bytes each since one19's)
         const ram = () => m.taskRam[m.dq0.bank(0)[12 + 3]], u32 = (r, a) => (r[a] | r[a + 1] << 8 | r[a + 2] << 16 | r[a + 3] << 24) >>> 0;
         const fbMem = () => { const r = ram(), t = m.dq0.bank(0)[12 + 3]; return m.taskBankMem(t, r[ad('fb')]); };
@@ -937,7 +937,7 @@ module.exports = {
         if (b.n !== a.n) f.push('its shock rolls made not read back as kept: ' + a.n + ' then ' + b.n);
         if (b.out !== a.out) f.push('its time out not read back as kept: ' + a.out + ' then ' + b.out);
         if (b.state !== 3) f.push('not senseless still, carried on: its state ' + b.state);
-        if (!b.hubOut) f.push('the world not holding it senseless, carried on (pc_out)');
+        if (b.hubOut !== require('../../../games/dq0/hubgen.js').load().C.DO_DOWN) f.push('the world not holding it senseless, carried on (the doing of its body ' + b.hubOut + ')');
         if (JSON.stringify(b.kos) !== JSON.stringify(a.kos)) f.push('a creature\'s fall and rolls (KOS) not read back from beasts.dat: ' + JSON.stringify(a.kos) + ' then ' + JSON.stringify(b.kos));
         return f;
       },
