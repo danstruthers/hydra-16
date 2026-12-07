@@ -388,10 +388,14 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   every body's, an actor in bad air exposed by the referees' RS_TIME, leaving it by its nature; surfacing at half its
   breath, a swimming kind apart), the fight's (the choices in the intent; folk choosing stance and aim by their skill),
   hunger's copy (the referees' own, RS_TIME's WANT_X: the largest). Bank 0: struct hub 6,134 + HUB_FREE 2,048, 10
-  bytes to spare; the world bank's struct wrec 8,179 of 8,192. Not settled (the report's 8.7): dq0noise's and
-  dq0trapheart's turns-pace games move with where struct hub's stock request sits in bank 0 (a read at 109 or 10A
-  meant for another bank, likely: the base's fault, met by stage d's layout). **Next: 8.7's read found and fixed, then
-  step 12's rest, the air first.**
+  bytes to spare; the world bank's struct wrec 8,179 of 8,192. **8.7 settled** (one21c, the report's 9.1-9.2):
+  dq0d's s_door_way read a door's bar (a chunk's struct portal) after taken (), which leaves the hub's header in the
+  window, so the base's games turned on stock's byte; fixed (4db011e1), and its class's other site found by a
+  pointer check over the JS core (dq0p's dens_seen, an actor's mood read with a chunk's bank there): dq0noise's and
+  dq0trapheart's portcullis now let fall by the rule in every layout, the base with the fix the same. The guards can't
+  see the class cheaply (a pointer's bank is its provenance's). **Next: the air** (the report's 9.5: its patch in
+  one21c's scratch, untested; first, room in dq0null's main RAM, 169 bytes free against some 630 needed, and dq0w's
+  part den_bodies), then the fight's, then hunger's copy.
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
   both) and den_free (part den_free: a hand freed by kind, what's in that hand put home, else slung; a lit light and a
