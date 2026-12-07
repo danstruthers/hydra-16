@@ -379,12 +379,19 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   body's; the senses' target, a blow's sides and a search for one hiding one code for every body; SAVE_FORMAT 49, an
   actor's wound being bound kept with its long task, uirec.tplan in struct dkeep, dq0tendkept), the afflictions (pc_aff,
   pc_dose gone: the world's daff by who, 0 the character's; SAVE_FORMAT 50), knocked out (pc_out gone: the character
-  senseless its body's doing DO_DOWN, as an actor; SAVE_FORMAT 51). **Left** (the report's section 6): the water's
-  (the actors' dwater in the world bank already: the character's entry 0 there), its light (alight by who), the
-  fight's (the choices in the intent), hunger's copy (the referees' own, RS_TIME's WANT_X: the largest). Bank 0 bounds
-  them: struct hub + HUB_FREE is at 8,188 of 8,192, so a byte in struct actor costs nine (6.1): each family's state
-  goes where the actors' already is, by who. Two questions (the report's section 7): a body short of air, a mind's
-  stance and aim. **Next: step 12's rest.**
+  senseless its body's doing DO_DOWN, as an actor; SAVE_FORMAT 51). **Two more** (one21b, the report's section 8): its
+  light (pc_light gone: the hub's alight by who, the character's entry its reach; the senses' lit square and a target's
+  light one code for every body; SAVE_FORMAT 52) and the water's (pc_wet, pc_swim, pc_under, pc_breath, pc_swat gone:
+  the world bank's dwater by who, the character's entry 0, wade_t one way for every body, the character's body's
+  BM_WET; SAVE_FORMAT 53). The two questions answered (the user's, 2026-12-07: Ac4's "Short of air", "Stance and
+  aim"). **Left** (the report's 8.6), each a stage: the air and the water's two rules for the minds (pc_air, pc_flm
+  every body's, an actor in bad air exposed by the referees' RS_TIME, leaving it by its nature; surfacing at half its
+  breath, a swimming kind apart), the fight's (the choices in the intent; folk choosing stance and aim by their skill),
+  hunger's copy (the referees' own, RS_TIME's WANT_X: the largest). Bank 0: struct hub 6,134 + HUB_FREE 2,048, 10
+  bytes to spare; the world bank's struct wrec 8,179 of 8,192. Not settled (the report's 8.7): dq0noise's and
+  dq0trapheart's turns-pace games move with where struct hub's stock request sits in bank 0 (a read at 109 or 10A
+  meant for another bank, likely: the base's fault, met by stage d's layout). **Next: 8.7's read found and fixed, then
+  step 12's rest, the air first.**
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
   both) and den_free (part den_free: a hand freed by kind, what's in that hand put home, else slung; a lit light and a
