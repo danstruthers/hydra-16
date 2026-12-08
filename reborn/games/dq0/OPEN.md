@@ -398,10 +398,15 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   BM_AIR; RS_TIME's airs each actor's, rf/air.c's air_toll one rule for every body in both referees (a creature's in its
   body, beasts.dat); the minds' two rules (part foes's air_out: out of bad air first; half its breath held under
   water, I_TREAD, the character's tread, a swimming kind apart); SAVE_FORMAT 54; dq0null's tiring in a bank of its own;
-  a write of stage e's with a chunk's bank in the window fixed (wade_t's move). **Left** (the report's 10.7), each a
-  stage: the fight's (the choices in the intent, RS_ATTACK each side's stance, folk choosing stance and aim by their
-  skill), then hunger's copy (RS_TIME's WANT_X, both referees' saves). Two questions (10.8): whether the dead breathe,
-  and whether a beast leaves bad air hurried.
+  a write of stage e's with a chunk's bank in the window fixed (wade_t's move). **The fight's done** (one21e, the
+  report's section 11, 4aa5a920): pc_foe, pc_aim, pc_stance, pc_strike, pc_shand and pc_grip gone; each side's choices
+  told with its blow (RS_ATTACK's strike, hand, dstrike, dhand, stance, first: an actor's SK_BEST, 0, D_AUTO, the
+  character's its intent's, the world's ffoe ... fstance), both referees reading the request; pc_grip was never read
+  (gh by who every body's hold); folk's stance by their skill then the character's rule (Ac4), a beast's its nature's,
+  the aim as the character may (the middle or a hold); SAVE_FORMAT 55; no game in the suite changed. **Left** (the
+  report's 11.6): hunger's copy, the last family (pc_hunger, pc_thirst, pc_meals, pc_want: the referees' own state and
+  saves, RS_TIME's WANT_X, world.dat's want gone, the readers on the actors' copy), and a rules-harness test of a
+  creature's defence. Two questions (10.8): whether the dead breathe, and whether a beast leaves bad air hurried.
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
   both) and den_free (part den_free: a hand freed by kind, what's in that hand put home, else slung; a lit light and a
