@@ -34,7 +34,7 @@ unsigned bpx, bpy;
 unsigned char bps;
 struct msg bev;
 unsigned char bleeds;
-unsigned char poisoned, daff[NACTORS], hband, tox_dead;   /* (wbody.h's: one15b's) */
+unsigned char poisoned, daff[1 + NACTORS], hband, tox_dead;   /* (wbody.h's: one15b's) */
 unsigned char bclimb[NACTORS];                  /* (wbody.h's: each body's climb out of its pit so far, feet) */
 
 
@@ -183,7 +183,7 @@ static unsigned char zones (void)
         return 0;
     }
     hub_map (0);
-    if (bd.attitude <= AT_UNFRIENDLY && bps == bd.sn && !help && !HUB->pc_hid && HUB->pc.pos != POS_PRONE) {
+    if (bd.attitude <= AT_UNFRIENDLY && bps == bd.sn && !help && HUB->pc.state < 2 && HUB->pc.pos != POS_PRONE) {
         zx = bpx;
         zy = bpy;
         o = zone_by (0);
@@ -235,9 +235,11 @@ unsigned char __fastcall__ s_den_step (unsigned char d)
         z = elev_at (bd.sn, bd.x, bd.y);
         p = at (bd.sn, sx, sy);
         z = C->elev[cy_][cx_] - z;
-        bfl = TILE (*p) == T_RUBBLE || (C->wany && (C->wet[cy_][cx_ >> 3] & bit8[cx_ & 7])) || (bd.move & BM_WET) ? BF_WET : 0;
-                                                /* (BF_WET: rubble, water there, or in water as it last stepped (part
-                                                **   water's mark): its time the more, part water's, den_hz's) */
+        bfl = TILE (*p) == T_RUBBLE || (C->wany && (C->wet[cy_][cx_ >> 3] & bit8[cx_ & 7])) || C->air ||
+            (bd.move & (BM_WET | BM_AIR)) ? BF_WET : 0;   /* (BF_WET: rubble, water there, a pocket of bad air in its
+                                                **   chunk, or in water or bad air as it last stepped (part water's
+                                                **   marks): its time the more and its air, part water's, den_hz's,
+                                                **   the character's zone_step's, step 12's) */
         c = (TILE (*p) == T_STEPS) | (d & 1 ? SC_DIAG : 0);
         s = bd.step;                            /* (Its walk, or hurried its jog, and the louder for it (the user's,
                                                 **   2026-11-03, "walk unless hurried, and closing in to attack should
@@ -362,10 +364,9 @@ void s_den_intents (void)
                                                 **   stamp; a denizen fallen behind the clock catches up in full, no
                                                 **   CATCHUP's few seconds, the user's, 2026-11-19) */
             }
-            if (I_STEP_SCENT (m) && (I_STEP_WAY (m) = tr_scent (I_STEP_NOSE (m))) > H_NW) {
-                bd.doing = DO_ROAM;             /* (No scent its nose can follow: the trail lost) */
-                bd.ready += 10;
-                break;
+            if (I_STEP_SCENT (m) && tr_scent (I_STEP_NOSE (m))) {
+                break;                          /* (No scent its nose can follow: the trail lost, part scent's, part
+                                                **   den_bodies's room) */
             }
             stc = (I_STEP_COARSE (m) ? ST_COARSE : 0) | (I_STEP_FEELS (m) ? ST_FEELS : 0);
             if ((d = s_den_step (I_STEP_HEAD (m))) == 0) {

@@ -6,7 +6,7 @@
 ** surface, hung from the belt, taken out again, worn, taken off; lit, put out; a light renewed, a lantern filled, a
 ** torch dipped: slice 4.1's), listed (what the character carries,
 ** worded into the hub's text for the UI to say); the character's light, from the lit things it carries (the hub's
-** pc_light and pc_lamp); a chunk's things put down as the maker listed them stocking it (the world bank's stock, its
+** alight[0] and pc_lamp); a chunk's things put down as the maker listed them stocking it (the world bank's stock, its
 ** slot CS_FRESH), a denizen's remains as it dies (the world's: wbody.c); the things a look saw made their own.  The
 ** senses read the records (what the character perceives: dq0p/things.c), the UI a thing's it sees; only the world
 ** writes them, so there's no lock.  Paged (ipage.c): the records a cache of the things carried and the chunks'
@@ -2447,7 +2447,7 @@ void s_light_now (void)
     }
     ix_make ();
     hub_map (0);
-    HUB->pc_light = best;
+    HUB->alight[0] = best;
     strcpy (HUB->pc_lamp, lamp);
     if (HUB->tpr) {
         chart_late |= 1;                        /* (Its map making: the main loop's at the real paces, a command's answer
@@ -2618,7 +2618,7 @@ unsigned char s_take_which (void)
 unsigned char s_take_prep (void)
 {
     hub_map (0);
-    if ((HUB->ireq.kind & ~IO_STEPS) != IO_GET || HUB->pc_hid || HUB->ireq.count || HUB->ireq.sel ||
+    if ((HUB->ireq.kind & ~IO_STEPS) != IO_GET || ST_HID (HUB->pc.state) || HUB->ireq.count || HUB->ireq.sel ||
         !*HUB->ireq.name) {
         return 0;
     }
@@ -2791,7 +2791,7 @@ unsigned char s_serve (void)
     }
     rclear10 ();                                /* (No reach owed yet) */
     hub_map (0);
-    lit0 = HUB->pc_light;                       /* (The light it carried: ans_plan's) */
+    lit0 = HUB->alight[0];                       /* (The light it carried: ans_plan's) */
     if ((HUB->ireq.kind & IO_STEPS) && !(kst & KS_RE)) {
         memcpy (&iq, &HUB->ireq, sizeof iq);    /* (The UI's request by the steps, kept as it came (the UI bank's wkept):
                                                 **   asked again by the world itself as a step's done, or its timed work's
@@ -2825,7 +2825,7 @@ unsigned char s_serve (void)
     handled = 0;                                /* (This request's own, as it's found: an earlier one's never kept from
                                                 **   the hands' rule, a falchion drawn before a bandage got out, the play
                                                 **   test's, 2026-11-17) */
-    if (HUB->pc_hid) {
+    if (ST_HID (HUB->pc.state)) {
         hid_op (HO_THING);                      /* (A thing handled: out of hiding, part hide_self's) */
     }
     iq.result = IR_OK;
@@ -7980,7 +7980,7 @@ void s_held_kinds (void)
     hub_map (0);
 }
 
-/* The hand that holds the thing that strikes (s, the hub's pc_strike: SK_OF its kind), for the hub's pc_shand: the
+/* The hand that holds the thing that strikes (s, the world's fstrike: SK_OF its kind), for the world's fshand: the
 ** main hand's, if it holds one of that kind, else the other's; 0 none (a part of it, or the best it holds: the
 ** referee's) */
 unsigned char __fastcall__ s_shand_of (unsigned char s)

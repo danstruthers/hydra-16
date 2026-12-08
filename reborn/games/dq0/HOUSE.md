@@ -1877,7 +1877,7 @@ hand's (Combat 3), the fumble and stumble rolls (Skills 21-22) and a grievous li
   better of two" (an earlier draft): a sword in the off hand and a torch in the main, the torch strikes, till
   the player says "with the sword".  A thing named strikes in the hand that holds it (the main hand's first, if both
   hold one of its kind), or the hand said ("attack the rat with the dagger in my left hand": taken into that hand
-  first, if it isn't there).  (choose.c's wield, RS_WIELD's x[0] the main hand's; the hub's pc_shand.)
+  first, if it isn't there).  (choose.c's wield, RS_WIELD's x[0] the main hand's; the world's fshand, RS_ATTACK's hand.)
 - **A thing in one hand, the book's one-handed penalty** (Combat 3's HM: a spear's and a staff's 10; the game's tools
   none, a pick or a shovel always in both); **a weapon in the off hand, the book's 10 more**, but a shield's, and none
   if it's ambidextrous.  (gear.c's hand_pen.)
@@ -3183,17 +3183,20 @@ The book has an ally fetch nothing and says little of gifts: Rhetoric "in the ta
 - **Drowning** *(the book's)*: the breath held Endurance times 10 seconds (the null ruleset's two minutes); under
   longer than that, it drowns: dead (the bodies' time, RS_TIME's x[2] 3: "You drown.").  The house's: there's no one
   to revive it, so it's death at once rather than the book's Endurance times 20 seconds.  Coming up again is told
-  ("You come up, gasping.").
+  ("You come up, gasping.").  The dead hold no breath and never drown (the user's, 2026-12-08: "The dead don't
+  breathe: bad air and deep water don't harm them, and they neither leave bad air nor make for the surface").
 - **Hunger and thirst** *(every ruleset's: the book has none; the user's of 2026-10-21, DECISIONS.md's)*: counted in
   minutes of want as the bodies' time goes (the referee's, every one's the same rules, rf/want.c: the world tells it the
   minutes gone, a minute at a time while anything's to tell, else as its next level could come; twice as fast at
-  vigorous work: running, fighting, swimming (whatever its pace: wtend.c's pc_swim), digging, climbing).  Thirst: thirsty at 8 hours, very thirsty at 16, parched at 24, dying of it
+  vigorous work: running, fighting, swimming (whatever its pace: wtend.c's, its dwater's swim), digging, climbing).  Thirst: thirsty at 8 hours, very thirsty at 16, parched at 24, dying of it
   at 48, dead at 72.  Hunger: hungry at 8 hours, very hungry at 24, starving at 3 days, wasting away at 10, dead at
   30.  Each told as it comes ("You're getting thirsty."), a long task (a wait, a sleep, a walk) asked about then, soft
   ("Keep waiting?"), as another soft interruption is, shown on the status line once it matters ("thirsty",
   "hungry"; the referee's news, RS_DESCRIBE b 4's).  The want's fatigue (HarnMaster's): no level at the first, then 1, 2 and 4 fatigue
   levels for each of hunger and thirst, not rested off until it eats or drinks (HarnMaster's: a fatigue level the
-  universal penalty's, in every test; the null ruleset none).
+  universal penalty's, in every test; the null ruleset none).  Kept with the game by the referee, in the character's
+  file (its levels as last told and their fatigue with them: a game carried on tells neither again; step 12's); a
+  dungeon begun with none (fed between, the account's).
 - **Eating** *(every ruleset's)*: a day's rations is three meals; "eat" takes a meal (five minutes), eight hours of
   hunger off; a new day's ration begun (one of the lot used up) when the last one's meals are eaten.  Not hungry
   (under two hours of want), refused.
@@ -3551,8 +3554,9 @@ incubation, a universal penalty of 20 till healed).  What the house adds, every 
   dig into a pocket's rock comes into it as it steps there.  *Not yet*: old mines' own (their works still to come), the
   angles' diagonal ways and the draughts meeting.
 - **The denizens** *(for review)*: they know where the air's bad and keep out of it (the minds' steps, their placing,
-  their roaming: dq0d.c's wades), the dead too.  *Not yet*: one that blunders in (hunting the character into it) choking
-  or dying of it; their own poisons and diseases (none bites another; a lair's sickness spreading among its folk, by
+  their roaming: dq0d.c's wades), the dead too.  One in it is exposed as the character is and leaves it first, a beast
+  fleeing it hurried, folk walking out (the user's, 2026-12-07 and 2026-12-08: step 12's).  The dead don't breathe:
+  bad air doesn't harm them, and they don't leave it (the user's, 2026-12-08).  *Not yet*: their own poisons and diseases (none bites another; a lair's sickness spreading among its folk, by
   the clock, at need, the plan's); the explosion's harm to those near.
 - **The null ruleset's simple way** (dq0null.c): a poison sickens it a while (a dart's or a smear's half an hour a point
   of its dose, spoiled food's two hours: "You feel sick: there was poison in it.", "The sickness passes."), the flux

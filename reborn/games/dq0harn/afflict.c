@@ -56,12 +56,6 @@ unsigned char aff_breath;                       /* (Its breath's, rf/air.c's: am
 
 #include "../dq0/rshouse.h"                   /* (The air: rshouse.h's air_of, hair.c's, this overlay's) */
 
-/* Words into the news (rshouse.h's air_say: the house's air) */
-void __fastcall__ air_say (const char* s)
-{
-    nput (s);
-}
-
 /* A disease's exposure (kind k, its index less d steps the worse: a dose): the book's test, its Contagion Index times
 ** the Endurance (95 at most), failed caught; nothing told (it shows on its incubation's end) */
 static void __fastcall__ expose (unsigned char k, unsigned char d)
@@ -167,7 +161,7 @@ unsigned char __fastcall__ o_aff_time (struct req* r)
         remedy (RS_TIME_DRINK (*r) & 3);
         RS_TIME_DRINK (*r) = 0;
     }
-    if (q || f || air_lv || air_co) {
+    if (q || f || air_lv || air_st[0]) {
         o = air_of (q, f, m);                   /* (The air: rshouse.h's; its breath's levels its air_lv) */
         aff_breath = air_lv;
         if (o & 1) {
@@ -357,13 +351,15 @@ void __fastcall__ tongue_out (char* l);
 /* The save's line of the body (the character's file's "body": its venom, its rest toward its healing in minutes, its
 ** disease, its breath; and senseless, its fall, the shock rolls made since and its time out, each long in two halves,
 ** low first (sheet.c's ko_at[0], ko_n[0], pc_out: a game kept mid black-out goes on where it was, the user's K16,
-** 2026-11-21), "body 3 14 0 25 1200 0 0 0 0 0 0 0 0 0 0 0"), into l (rd 0); or read back from l (rd 1: after "body ").
+** 2026-11-21); and its hunger and thirst, their minutes, their levels as last told, its meals left of a ration begun and
+** its fatigue from them (rf/want.c's want_pc, wantfl: the referee's own, step 12's), "body 3 14 0 25 1200 0 0 0 0 0
+** 0 0 0 0 0 0 480 120 1 2 0"), into l (rd 0); or read back from l (rd 1: after "body ").
 ** And its skills' growth, "body u..." lines (skills.c's: rd 2 the next made, rd 3 cleared, rd 1 its u read), and after
 ** them its tongues' and scripts' lines (rd 2 on; rd 3 cleared, its own alone; rd 4 a line of the file's, l whole) */
 void __fastcall__ o_body_line (char* l, unsigned char rd)
 {
     char b[8];
-    unsigned v[16];
+    unsigned v[21];
     unsigned char k;
 
     if (rd == 4) {
@@ -395,20 +391,25 @@ void __fastcall__ o_body_line (char* l, unsigned char rd)
         v[6] = pd.kind;
         v[7] = pd.left;
         v[8] = pd.inc;
-        v[9] = air_co;
+        v[9] = air_st[0];
         v[10] = afffl;
         *(unsigned long*) (v + 11) = ko_at[0];
         v[13] = ko_n[0];
         *(unsigned long*) (v + 14) = pc_out;
+        v[16] = want_pc.hunger;
+        v[17] = want_pc.thirst;
+        v[18] = want_pc.levels;
+        v[19] = want_pc.meals;
+        v[20] = wantfl;
         strcpy (l, "body");
-        for (k = 0; k < 16; ++k) {
+        for (k = 0; k < 21; ++k) {
             strcat (l, " ");
             strcat (l, utoa (v[k], b, 10));
         }
         return;
     }
     memset (v, 0, sizeof v);
-    for (k = 0; l && k < 16; ++k) {
+    for (k = 0; l && k < 21; ++k) {
         v[k] = atoi (l);
         if ((l = strchr (l, ' ')) != 0) {
             ++l;
@@ -423,11 +424,17 @@ void __fastcall__ o_body_line (char* l, unsigned char rd)
     pd.kind = v[6] < NVENOMS && (venoms[v[6]].how & V_SICK) ? v[6] : VK_FLUX;
     pd.left = v[7];
     pd.inc = v[8];
-    air_co = v[9];
+    air_st[0] = v[9] > 255 ? 255 : v[9];    /* (Its whitedamp's doses: its blackdamp's none, as before) */
+    air_st[1] = 0;
     afffl = v[10];                              /* (In its fatigue already, the sheet's) */
     ko_at[0] = *(unsigned long*) (v + 11);      /* (Senseless as it was kept: an old file's none, 0) */
     ko_n[0] = v[13];
     pc_out = *(unsigned long*) (v + 14);
+    want_pc.hunger = v[16];                     /* (Its want as it was kept: an old file's none) */
+    want_pc.thirst = v[17];
+    want_pc.levels = v[18];
+    want_pc.meals = v[19];
+    wantfl = v[20];
     aff_breath = air_lv = 0;
 }
 
@@ -454,7 +461,7 @@ void o_body_state (void)
     }
     if (aff_breath) {
         put (aff_breath >= 6 ? "; overcome by the foul air" : "; short of breath");
-    } else if (air_co >= 30) {
+    } else if (air_st[0] >= 30) {
         put ("; your head aching");
     }
     if (pc.bl) {

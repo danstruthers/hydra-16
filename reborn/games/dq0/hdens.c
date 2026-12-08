@@ -41,7 +41,7 @@ static void do_missile (void)
     if (cmd.action == VB_THROW_OBJECT && grip_go (GM_THROW | GT_TRY)) {
         return;                                 /* ("Throw the goblin": a denizen beside, thrown, a grapple's) */
     }
-    d = HUB->pc_light;
+    d = HUB->alight[0];
     if (missiles () == 2) {                     /* (Thrown at a thing: part missiles's) */
         handled ();                             /* (Its time the world's, a light thrown its look in the new light) */
     }

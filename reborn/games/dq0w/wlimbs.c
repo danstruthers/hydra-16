@@ -183,8 +183,8 @@ void __fastcall__ s_drop_held (unsigned char h, unsigned char ring)
             p->kind = KI_WRECK;
         }
         hub_map (0);
-        if (HUB->pc_strike == SK_OF (k)) {
-            HUB->pc_strike = SK_BEST;           /* (What struck let go of: what's in its hands now strikes, the fight's
+        if (fstrike == SK_OF (k)) {
+            fstrike = SK_BEST;           /* (What struck let go of: what's in its hands now strikes, the fight's
                                                 **   next blow) */
         }
         lm.kind = E_BEAT;
@@ -554,7 +554,6 @@ void __fastcall__ s_den_strip (unsigned body)
         }
     }
     hub_map (0);
-    HUB->pc_grip = grip;                        /* (Held, let go dead: the minds' to know, 2026-11-23) */
 }
 
 /* Its weapon let fall still lying in its reach (its square or beside it), a hand to be had for it (B5, the one hands
@@ -846,9 +845,9 @@ void __fastcall__ s_den_enter (const struct msg* m)
     poisoned = I_ENTER_POISONED (*m) ? poisoned | eq : poisoned & ~eq;    /* (A toxin in it: its course asked each
                                                 **   minute, one15b's) */
     tox_dead &= ~eq;
-    daff[bk] = 0;                               /* (Its want and its rations begun the referee's, put in the UI bank as
+    daff[bk + 1] = 0;                               /* (Its want and its rations begun the referee's, put in the UI bank as
                                                 **   it's enlisted: the minds', one19's) */
-    HUB->alight[bk] = 0;                        /* (Its lights none till its things are told: s_den_lsum's) */
+    DLIGHT[bk] = 0;                             /* (Its lights none till its things are told: s_den_lsum's) */
     dlit[bk] = 0;
     HUB->dig_t[bk] = HUB->dtask[bk].verb = 0;   /* (Its entry's, the world's, its last actor's no longer: its mind told
                                                 **   nothing seen, eaten nor begun, no long task) */
@@ -865,6 +864,11 @@ void __fastcall__ s_den_enter (const struct msg* m)
         it_need (bd.hsn, (bd.hx - STRATUM (bd.hsn).x0) >> CW_BITS, (bd.hy - STRATUM (bd.hsn).y0) >> CW_BITS);
         s_den_equip ();
     }
+    if (at (bd.sn, bd.x, bd.y) && C->air) {
+        wade ((unsigned) (bk + 1) << 8);        /* (Come in a chunk with a pocket of bad air: the air it breathes where
+                                                **   it stands, as a step's (part water's), every body's, step 12's) */
+    }
+    hub_map (0);
 }
 
 /* Body bd about to strike, its hands empty of a weapon (a denizen at its ease keeps its sheathed, or hung from its
@@ -1055,7 +1059,7 @@ void __fastcall__ s_den_lsum (unsigned char nf)
         }
     }
     hub_map (0);
-    HUB->alight[bk] = (r > AL_REACH ? AL_REACH : r) | (kit ? AL_KIT : 0) | (nf ? 0 : HUB->alight[bk] & AL_NOFIRE);
+    DLIGHT[bk] = (r > AL_REACH ? AL_REACH : r) | (kit ? AL_KIT : 0) | (nf ? 0 : DLIGHT[bk] & AL_NOFIRE);
     dlit[bk] = r;
 }
 

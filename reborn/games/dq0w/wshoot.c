@@ -249,7 +249,7 @@ static unsigned char __fastcall__ shot_reach (unsigned char k, unsigned char z)
     unsigned tx, ty;
 
     hub_map (0);
-    if (!k || !a->state || (sn = a->sn) != HUB->pc.sn || !IS_LAUNCHER (SK_KIND (HUB->pc_strike))) {
+    if (!k || !a->state || (sn = a->sn) != HUB->pc.sn || !IS_LAUNCHER (SK_KIND (fstrike))) {
         return 0;
     }
     d = a->doing == DO_DOWN ? 1 : 2;
@@ -532,8 +532,8 @@ static unsigned char __fastcall__ fire (unsigned char att, unsigned char def, un
             }
         } else {
             hub_map (0);
-            if (thr && HUB->pc_strike == SK_OF (tk)) {
-                HUB->pc_strike = SK_BEST;       /* (What it threw no longer what it strikes with: drop_held's) */
+            if (thr && fstrike == SK_OF (tk)) {
+                fstrike = SK_BEST;       /* (What it threw no longer what it strikes with: drop_held's) */
             }
             equip_now ();                       /* (What's to hand, its load the lighter: the referee's) */
             if (thr) {
@@ -624,8 +624,8 @@ none:
     bd.ready = blow_t ? blow_t : HUB->now;      /* (At its blow's moment, its intent's: 2026-11-13) */
 }
 
-/* The character's shot at actor k (part fight_blows's pc_blow, pshoot's: the hub's pc_strike SK_OF what it shoots with,
-** a launcher, or the thing it throws; its aim pc_aim): the shot, its missile, its time (a crossbow's load a round
+/* The character's shot at actor k (part fight_blows's pc_blow, pshoot's: the world's fstrike SK_OF what it shoots with,
+** a launcher, or the thing it throws; its aim faim): the shot, its missile, its time (a crossbow's load a round
 ** more, a missile not handy its reach); one carried not in hand taken up first (its round's, TE_READIED); not to be shot, told (E_TASK
 ** TE_NO_SHOT, b why: SH_*) and the fight given up */
 unsigned char __fastcall__ s_pc_shot (unsigned char k)
@@ -646,7 +646,7 @@ unsigned char __fastcall__ s_pc_shot (unsigned char k)
         return 0;
     }
     hub_map (0);
-    ar = HUB->pc_strike;
+    ar = fstrike;
     if (k == PS_AUTO) {                         /* (Its auto-target range set, the player's, and none beside it to
                                                 **   fight: fighting on's, part engage's; its launcher and a missile for it
                                                 **   to hand, what it shoots with, the foe found) */
@@ -654,7 +654,7 @@ unsigned char __fastcall__ s_pc_shot (unsigned char k)
             return 0;
         }
         hub_map (0);
-        HUB->pc_strike = SK_OF (sl_kind);
+        fstrike = SK_OF (sl_kind);
         k = 0xFF;
     }
     if (k == 0xFF) {                            /* (The foe it turns its missiles to: the nearest hostile it can shoot
@@ -675,11 +675,11 @@ unsigned char __fastcall__ s_pc_shot (unsigned char k)
         }
         hub_map (0);
         if (!thr) {
-            HUB->pc_strike = ar;                /* (None: what it shoots with as it was) */
+            fstrike = ar;                /* (None: what it shoots with as it was) */
         }
         return (unsigned char) thr;
     }
-    tk = SK_KIND (HUB->pc_strike);
+    tk = SK_KIND (fstrike);
     sn = HUB->pc.sn;
     BD_GET (k);
     tx = bd.x;
@@ -689,7 +689,7 @@ unsigned char __fastcall__ s_pc_shot (unsigned char k)
     } else if (IS_LAUNCHER (tk)) {
         why = !(ar = shot_op (SO_ARMS, 0, 0)) ? SH_NONE : !sm_item ? SH_SPENT : 0;
         hub_map (0);
-        HUB->pc_strike = SK_OF (sl_kind);       /* (What it shoots with: the referee's, the words') */
+        fstrike = SK_OF (sl_kind);       /* (What it shoots with: the referee's, the words') */
         if (!why && ar < 2) {                 /* (Carried, not in hand: taken up, both hands but a sling's, if
                                                 **   they're free, its round's grope, the book's; its shot the next) */
             for (thr = 0; (thr = items (thr, IN_FLAGS | IN_ACTOR, I_HELD)) != 0 && ip->x; ) {
@@ -703,7 +703,7 @@ unsigned char __fastcall__ s_pc_shot (unsigned char k)
                 p->sn = tk = sl_kind == KI_SLING ? IH_RIGHT : IH_BOTH;
                 p->flags = (p->flags & ~I_WORN) | I_HELD;
                 hub_map (0);
-                HUB->pc_shand = tk;
+                fshand = tk;
                 equip_now ();
                 ix_make ();                     /* (In hand now: the UI's first words') */
                 why = 0xFF;                     /* (Told: TE_READIED, its kind) */
@@ -731,7 +731,7 @@ unsigned char __fastcall__ s_pc_shot (unsigned char k)
     }
     if (!why) {
         hub_map (0);
-        why = fire (0, k + 1, HUB->pc_aim, sn, HUB->pc.x, HUB->pc.y, tx, ty, thr, tk);
+        why = fire (0, k + 1, faim, sn, HUB->pc.x, HUB->pc.y, tx, ty, thr, tk);
         BD_PUT ();
         ++HUB->den_seq;
     }
@@ -742,7 +742,7 @@ unsigned char __fastcall__ s_pc_shot (unsigned char k)
             pshoot = 0;
             HUB->pc_task.foe = 0;               /* (No shot: the fight given up, told why; one fought on after it with
                                                 **   what it holds) */
-            HUB->pc_strike = SK_BEST;
+            fstrike = SK_BEST;
             m.w1 = TE_NO_SHOT;
         }
         m.kind = E_TASK;

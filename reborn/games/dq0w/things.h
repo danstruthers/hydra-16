@@ -131,6 +131,9 @@ unsigned char __fastcall__ fumble_try (unsigned char k);   /* (dq0w.c's part eng
                                                 **   spared; the callers' own, their parts', not the main RAM's: one20d's) */
 #define fumbled(k)      (near_one () && fumble_try (k))   /* (A grope while engaged, a thing of kind k handled: 1 if it
                                                 **   failed, its words in the hub's text: part engage_test's) */
+extern unsigned char wet0_;                     /* (WET0's: the character's water where it stands, the world
+                                                **   bank's dwater[0] by who, step 12's; the hub's header back after) */
+#define WET0()          (hub_map (WORLD_BANK), wet0_ = WREC->dwater[0].wet, hub_map (0), wet0_)
 extern unsigned char noinit;                    /* (dq0 -I: no grope's test while engaged: the tests') */
 unsigned char __fastcall__ in_reach (unsigned n);
 unsigned char __fastcall__ carry (unsigned n, unsigned char hand_first);
@@ -286,6 +289,8 @@ unsigned char __fastcall__ water_at (unsigned char well);  /* (Part water_depth'
                                                 **   character stands, feet, | WET_RUNS, 0 dry; well, a well beside
                                                 **   it first, 1; WA_BODY body bd's square's) */
 #define WA_BODY         2
+void __fastcall__ swim_still (unsigned char dive);   /* (Part water's: treading water, a dive; | SS_DEN body bd's tread) */
+#define SS_DEN          0x80
 void burns_now (void);                          /* (Part burning: dq0w.c) The lights burnt down by the minutes gone */
 extern unsigned long burn_due;                  /*   (when the next minute's due: the main loop's) */
 void chart_now (void);                          /* (Part item_store) */

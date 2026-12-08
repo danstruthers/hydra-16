@@ -197,12 +197,11 @@ static void __fastcall__ spring (unsigned char on)
                                                 **   referee told with the bodies' time, at its next minute, part
                                                 **   tend's; every body's, one15b's: B4, an actor's daff, its course
                                                 **   the character's rules; a door's needle not yet: part doors's room) */
-            if (!wk.who) {
-                HUB->pc_aff = AK_DART;
-                HUB->pc_dose = 2;
-            } else if (bd.state) {
-                daff[bk] = TB (AK_DART, 2, 0);
-                poisoned |= 1 << bk;
+            if (!wk.who || bd.state) {
+                daff[wk.who] = TB (AK_DART, 2, 0);  /* (Every body's, by who: step 12's) */
+                if (wk.who) {
+                    poisoned |= 1 << bk;
+                }
             }
         }
 #endif

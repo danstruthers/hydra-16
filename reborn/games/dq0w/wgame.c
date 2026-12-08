@@ -277,7 +277,7 @@ unsigned char s_take_up (void)
         return 0;
     }
     hub_map (0);
-    was = HUB->pc_light;
+    was = HUB->alight[0];
     p = item_at (n);
     k = p->kind;
     w = p->where;
@@ -382,7 +382,8 @@ static int __fastcall__ world_dat (unsigned char out)
 unsigned char __fastcall__ look_more (unsigned n, unsigned char mode);    /* (Part look_more's: its LM_KIT, kit.dat) */
 
 /* The world's part of the game kept (WQ_SAVE's, after the change records): struct wsave, the strata's records, then each
-** actor's long task (the hub's dtask, by its denizen's number: struct dkeep's; one2's, SAVE_FORMAT 47) */
+** actor's long task (the hub's dtask, by its denizen's number: struct dkeep's; one2's, SAVE_FORMAT 47) and a wound it's
+** binding (the UI bank's tplan, its patient by its denizen's number: one21's, SAVE_FORMAT 49) */
 #pragma code-name (push, "SW_world_keep_CODE")  /* (Part world_keep's: part game_rules's room, one2's) */
 #pragma rodata-name (push, "SW_world_keep_RODATA")
 void s_world_keep (void)
@@ -408,7 +409,7 @@ void s_world_keep (void)
     w.sn = HUB->pc.sn;
     w.face = HUB->pc.face;
     w.pos = HUB->pc.pos;
-    w.hid = HUB->pc_hid;
+    w.hid = ST_HID (HUB->pc.state);
     w.x = HUB->pc.x;
     w.y = HUB->pc.y;
     w.gait = HUB->pc.gait;
@@ -418,9 +419,6 @@ void s_world_keep (void)
     w.now = HUB->now;
     w.skew = HUB->pc_skew;
     w.lost = HUB->pc_lost;
-    w.hunger = HUB->pc_hunger;
-    w.thirst = HUB->pc_thirst;
-    w.meals = HUB->pc_meals;
     w.ropes = HUB->ropes;
     memcpy (&w.tb, &HUB->tb, sizeof w.tb);
     write (fd, &w, sizeof w);
@@ -428,8 +426,12 @@ void s_world_keep (void)
     write (fd, WREC->strata, sizeof WREC->strata);
     hub_map (0);
     for (k = 0; k < NACTORS; ++k) {
+        hub_map (UI_BANK);
+        memcpy (&d[k].p, &UIREC->tplan[k + 1], sizeof d[k].p);
+        hub_map (0);
         d[k].did = HUB->dtask[k].verb && HUB->actor[k].state ? HUB->actor[k].did : 0;
         memcpy (&d[k].t, &HUB->dtask[k], sizeof d[k].t);
+        d[k].pdid = (d[k].p.pat & 0x7F) ? HUB->actor[(d[k].p.pat - 1) & 7].did : 0;
     }
     write (fd, d, sizeof d);
     close (fd);
@@ -437,17 +439,35 @@ void s_world_keep (void)
 }
 
 /* Body bd come again (wlimbs.c's den_enter), a game carried on: its long task as the game kept it (the UI bank's dkept,
-** world_back's), the hub's dtask again, its end at its time (Ti3: the save is the whole state; one2's) */
+** world_back's), the hub's dtask again, its end at its time (Ti3: the save is the whole state; one2's); a wound it was
+** binding, its plan the UI bank's tplan again, its patient by its denizen's number among the actors here (the character
+** 0; not come again yet, the plan the referee's gone: its wound none, the referee's own check, one21's) */
 void s_den_keep (void)
 {
     struct dtask t;
-    unsigned char k;
+    struct tplan pl;
+    unsigned pd;
+    unsigned char k, j;
 
     for (k = 0; k < NACTORS; ++k) {
         hub_map (UI_BANK);
         if (UIREC->dkept[k].did == bd.did && UIREC->dkept[k].t.verb) {
             memcpy (&t, &UIREC->dkept[k].t, sizeof t);
+            memcpy (&pl, &UIREC->dkept[k].p, sizeof pl);
+            pd = UIREC->dkept[k].pdid;
             UIREC->dkept[k].t.verb = 0;
+            if (t.verb == DT_TEND) {
+                hub_map (0);
+                for (j = 0; pd && j < NACTORS && (j == bk ? bd.did : HUB->actor[j].state ? HUB->actor[j].did : 0) != pd;
+                     ++j) {                     /* (Its own, bd's, the body come: its entry's not written back yet) */
+                }
+                pl.pat = (pl.pat & TP_TOLD) | (pd && j < NACTORS ? j + 1 : 0);
+                if (pd && j == NACTORS) {
+                    pl.b = 0xFF;                /* (Its patient not here: no such wound, the plan gone) */
+                }
+                hub_map (UI_BANK);
+                memcpy (&UIREC->tplan[bk + 1], &pl, sizeof pl);
+            }
             hub_map (0);
             memcpy (&HUB->dtask[bk], &t, sizeof t);
             t_due (t.end);
@@ -482,15 +502,12 @@ static void world_back (void)
         HUB->pc.y = w.y;
         HUB->pc.face = w.face;
         HUB->pc.pos = w.pos;
-        HUB->pc_hid = w.hid;
+        HUB->pc.state = 1 | w.hid << 1;
         HUB->pc.gait = w.gait;
         HUB->watch = w.watch;
         HUB->way_open = w.open;
         HUB->pc_skew = w.skew;                  /* (Its bearings as they were: slice 4.2's) */
         HUB->pc_lost = w.lost;
-        HUB->pc_hunger = w.hunger;              /* (Its hunger and thirst: slice 4.9's) */
-        HUB->pc_thirst = w.thirst;
-        HUB->pc_meals = w.meals;
         HUB->ropes = w.ropes;
         if (w.ropes) {
             look_more (0, LM_ROPES);            /* (Its parts read in, to climb it: things.c's) */
@@ -501,7 +518,8 @@ static void world_back (void)
         if (HUB->pcsum.cond & C_UNCONSCIOUS) {  /* (Kept senseless, the referee's file read: out still, its shock
                                                 **   rolls asked as main goes round, its bearings off already (the
                                                 **   user's K16, 2026-11-21) */
-            pc_down = HUB->pc_out = 1;
+            pc_down = 1;
+            HUB->pc.doing = DO_DOWN;
             HUB->pc.ready = HUB->now;
         }
         hub_map (WORLD_BANK);
@@ -532,7 +550,7 @@ void s_pc_asked (void)
         HUB->pc.gait = HUB->wreq.a;
         HUB->watch = HUB->wreq.b;
         HUB->pc.state = 1;                      /* (Its body in the dungeon: actor 0's, the bodies' first, as a
-                                                **   denizen's is as it comes in; its hiding still pc_hid's) */
+                                                **   denizen's is as it comes in, not hidden: ST_HID 0) */
         if (HUB->resume) {
             world_back ();
         }
@@ -559,7 +577,7 @@ void s_pc_asked (void)
         }
         break;
     case WS_STANCE:
-        HUB->pc_stance = x;
+        fstance = x;
         break;
     case WS_AUTO:
         HUB->pc_auto = x;                       /* (The auto-target range, the player's: 2026-10-30) */

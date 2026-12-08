@@ -543,7 +543,7 @@ function msgsMake(forms, named, defs, names) {
 // spacing apart: what's in it, not what its dimensions' names come to).  A struct written to a save that isn't here
 // fails the build (savedChecked)
 const SAVED = {
-  layout: ['save', 'quest', 'wsave', 'stratum', 'item', 'change', 'vfh', 'kept', 'tname', 'talias', 'clue', 'uirec:low-cap', 'dkeep'],
+  layout: ['save', 'quest', 'wsave', 'stratum', 'item', 'change', 'vfh', 'kept', 'tname', 'talias', 'clue', 'uirec:low-cap', 'dkeep', 'tplan'],
   counts: ['TNAMES', 'NITEMS', 'ITEM_BANKS', 'MAXSTRATA', 'NLET'],
   source: [['dq0d/den.h', 'den'], ['dq0d/den.h', 'lair'], ['dq0m/changes.c', 'seen'], ['dq0w/outfit.h', 'kitrec'],
     ['dq0w/things.h', 'igroup'], ['dq0w/things.h', 'ires'], ['dq0w/tstore.h', 'trace'], ['dq0w/tstore.h', 'tgroup']],

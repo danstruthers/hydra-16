@@ -15,7 +15,7 @@
 ** sheet), RS_EXERT (fatigue, by the pace moved at or strenuous work, and rest); RS_DESCRIBE b 3 (its state,
 ** the status command's, the hub's pace and watchfulness); RS_WIELD (what the character would strike with, nothing
 ** named: of what it holds, else the best it carries, gear.c's); P_BEARING, the bearings underground (bearing.c's,
-** overlay 3: its own dice).  A thing named that strikes (the hub's pc_strike,
+** overlay 3: its own dice).  A thing named that strikes (RS_ATTACK's strike,
 ** SK_OF) its kind read from the hub's catalogue (kind_in: wk).  Its summary gives each pace's step, and the notice
 ** tests go by the character's pace and state.  The sheet's words and the harm are overlay 1's (sheet.c), the
 ** fights overlay 2's (fight.c): DIR/dq0harn.ovl, read into banks of its own as it starts.  Its slots: the hub's
@@ -92,7 +92,7 @@ unsigned char nobreak;                          /* (dq0 -I's, the tests': no wea
 unsigned char pc_might;
 unsigned char fresh;
 
-/* A thing's kind, the catalogue's (in the hub's bank: the thing that strikes, the hub's pc_strike's; RS_WIELD's, each
+/* A thing's kind, the catalogue's (in the hub's bank: the thing that strikes, RS_ATTACK's strike's; RS_WIELD's, each
 ** held in turn), copied into wk; the window put back (gear.c's, the overlay's, too) */
 struct kind wk;
 
@@ -513,8 +513,9 @@ static void __fastcall__ own_line (char* l)
     }
 }
 
-static char path[80];                           /* (The file's path read, and a line of it written: s_save_pc's line too, the
-                                                **   main RAM's room for the tongues, the plan's step 12) */
+static char path[132];                          /* (The file's path read, and a line of it written: s_save_pc's line too, the
+                                                **   main RAM's room for the tongues, the plan's step 12; its "body" line
+                                                **   21 numbers, five digits at most) */
 
 void __fastcall__ s_load_pc (struct req* r)
 {
@@ -790,7 +791,7 @@ void __fastcall__ s_pace_set (unsigned char a)
     status ();                                  /* (Listening: its hearing) */
     ps.gait = HUB->pc.gait;
     ps.watch = HUB->watch;
-    ps.light = HUB->pc_light;
+    ps.light = HUB->alight[0];
     ps.full = !a;
     memcpy (ps.lamp, HUB->pc_lamp, sizeof ps.lamp);
     a = HUB->pc_going & GOING_BOLD;             /* (A pace said outright in the dark: held to nothing there) */
@@ -817,7 +818,7 @@ void __fastcall__ s_stress (struct req* r)
             break;
         }
     }
-    if (!HUB->pc_light) {
+    if (!HUB->alight[0]) {
         hub_map (SIGHT_BANK);
         n += SIGHT->dark != 0;
         hub_map (0);
@@ -901,6 +902,7 @@ unsigned char __fastcall__ s_dice_pass (unsigned n)
 /* ---- A request answered */
 
 static unsigned char rq[offsetof (struct req, text)];  /* (A request's copy, for the overlay: but its text) */
+#define RQ              (*(struct req*) rq)
 /* One side of two actors' tests (RS_CONTEST): who's test of purpose p, at the steps: the character's here (one
 ** senseless, or in shock, tests nothing: a critical failure), a creature's by its sheet (overlay 2's, in a copy) */
 signed char __fastcall__ side (unsigned char who, unsigned char p, signed char steps);
@@ -973,14 +975,24 @@ fights:
         tnow = r->kind == RS_ATTACK && RS_ATTACK_WHEN (*r) ? RS_ATTACK_WHEN (*r) : HUB->now;   /* (A blow at its
                                                 **   moment, the world's: a denizen's its intent's, 2026-11-13) */
         nobreak = HUB->pc_lump & PL_NOFACE;
-        stance = HUB->pc_stance;
-        pc_way = HUB->pc_strike;
-        pc_hand = HUB->pc_shand;
+        memcpy (rq, r, sizeof rq);
+        pc_way = pc_hand = stance = 0;          /* (SK_BEST, D_AUTO; a blow's its own: the character's side's choices,
+                                                **   its defender's if it defends, and its stance, RS_ATTACK's, every
+                                                **   body's: step 12's) */
+        if (RQ.kind == RS_ATTACK) {
+            if (!RQ.actor) {
+                pc_way = RS_ATTACK_STRIKE (RQ);
+                pc_hand = RS_ATTACK_HAND (RQ);
+            } else if (!RQ.other) {
+                pc_way = RS_ATTACK_DSTRIKE (RQ);
+                pc_hand = RS_ATTACK_DHAND (RQ);
+            }
+            stance = RS_ATTACK_STANCE (RQ);
+        }
         if (SK_IS_KIND (pc_way)) {
             kind_in (SK_KIND (pc_way));            /* (The thing named that strikes: its kind, for the overlay) */
         }
         gseed = HUB->seed;
-        memcpy (rq, r, sizeof rq);
         harn_ep_kept = harn_get_ep (&pc);       /* (Its encumbrance once for the blow's dozen tests: no blow */
         harn_ep_of = &pc;                       /*   changes its load or its endurance; speed12, 2026-11-22) */
         fight ((struct req*) rq);
@@ -1013,12 +1025,11 @@ fights:
         }
         strncpy (tpart, r->text, sizeof tpart - 1);
         memcpy (rq, r, sizeof rq);
-        memcpy (rq + offsetof (struct req, x) + WANT_X, &HUB->pc_hunger, 6);    /* (The hub's want: slice 4.9's) */
         memcpy (rq + offsetof (struct req, x) + 16, &r->w1, 2);     /* (Its minutes, the reply's w1 after) */
         body_req ((struct req*) rq);
         if (r->kind == RS_TIME) {
-            want ((struct req*) rq);            /* (Hunger and thirst: overlay 7's, want.c) */
-            memcpy (&HUB->pc_hunger, rq + offsetof (struct req, x) + WANT_X, 6);
+            want ((struct req*) rq);            /* (Hunger and thirst: overlay 11's, want.c; the character's its own,
+                                                **   rf/want.c's want_pc, told in the reply: step 12's) */
         }
         memcpy (r, rq, sizeof rq);
         status_now ();                          /* (Its own summary in the reply, the rest after it) */
@@ -1030,7 +1041,14 @@ fights:
         hello_words ();
         break;
     case RS_LOAD_PC:
+        k = RS_LOAD_PC_KEPT (*r);
         load_pc (r);
+        if (!k) {                               /* (Its hunger and thirst none, a dungeon begun: fed between, the
+                                                **   account's; a game carried on, its file's: step 12's) */
+            memset (&want_pc, 0, sizeof want_pc);
+            wantfl = 0;
+        }
+        memcpy (RS_LOAD_PC_WANT (*r), &want_pc, sizeof want_pc);   /* (Told the UI: its copy's, the UI bank's pcwant) */
         break;
     case RS_TEST:
         if (!r->actor && RS_TEST_PURPOSE (*r) > P_NOTICE_SMELL) {

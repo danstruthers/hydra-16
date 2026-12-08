@@ -87,11 +87,12 @@ unsigned char __fastcall__ s_braced (unsigned char sn, unsigned x, unsigned y)
 static unsigned char taste (void)
 {
     static unsigned n;
+    unsigned char d = WET0 ();                  /* (Where it stands: its water the world's, by who) */
 
     hub_map (0);
-    if (HUB->pc_wet && !strcmp (iq.name, "water")) {
+    if (d && !strcmp (iq.name, "water")) {
         HUB->ireq.x = HUB->ireq.y = KI_WATER;
-        HUB->ireq.qty = (unsigned char) (HUB->pc_wet - 1) < 0x7F;
+        HUB->ireq.qty = (unsigned char) (d - 1) < 0x7F;
         return IR_OK;
     }
     if (!(n = at_hand (iq.name))) {

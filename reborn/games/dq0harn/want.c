@@ -27,7 +27,8 @@ void __fastcall__ want_say (const char* s)
 
 void __fastcall__ want_dens (struct req* r);   /* (tire.c's: every actor's, one19's) */
 
-/* RS_TIME's (r a copy, the hub's want in it: dq0harn.c's main), after the bodies' time (heal.c's): the character's, then
+/* RS_TIME's (r a copy: dq0harn.c's main; the character's want its own, rf/want.c's want_pc, told in the reply's
+** x[8-13]: step 12's), after the bodies' time (heal.c's): the character's, then
 ** the actors' (the world's bodies' time, or an actor's meal or drink: tire.c's, every body's by the same rules) */
 void __fastcall__ o_want (struct req* r)
 {

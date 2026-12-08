@@ -2,7 +2,7 @@
 ** wblow.c - (dq0w) portals broken by blows (break: the user's, 2026-10-15): a door battered down, a portcullis's bars
 ** broken through, a window's shutters, its glass, its bars (DUNGEON.md: portals).  Each blow an attack the part
 ** ignores (the referee's RS_ATTACK at RS_THING: the user's, 2026-10-16, "model it after unarmed combat"), with what
-** the character strikes with (the hub's pc_strike: the thing named or in its hands, the UI's, 2026-10-22; a fist, a
+** the character strikes with (the world's fstrike: the thing named or in its hands, the UI's, 2026-10-22; a fist, a
 ** foot, its head), its impact less the material's resistance to it (the less, the worse the part's state) taken off its body
 ** (body.h's, by its material, size, thickness and state: fixtures.c's as it made it), the harm kept (PORTAL_HARM); a
 ** door broken down open for good (PS_WRECKED), a portcullis a way through for good, jammed.  A fist, a foot or a head
@@ -38,6 +38,7 @@
 #define W_SPRING
 #include "workpart.h"
 #include "body.h"
+extern unsigned char fstrike, fshand;           /* (dq0w.c's: the character's fight's choices, wbody.h's) */
 void __fastcall__ drop_held (unsigned char h, unsigned char ring);   /* (Part limbs's: wbody.h) */
 
 /* The next blow at the portal's part (its material mat, PM_* or 4 glass; its body), if the battering goes on: a dozen
@@ -69,6 +70,9 @@ static unsigned char __fastcall__ batter (unsigned char mat, unsigned char body)
     r->other = RS_THING;
     RS_ATTACK_RUN (*r) = n;
     RS_ATTACK_WHEN (*r) = 0;                    /* (At the clock as it's asked) */
+    RS_ATTACK_STRIKE (*r) = wk.who ? SK_BEST : fstrike;     /* (What it strikes with: the character's its intent's, an
+                                                **   actor's its own, its sheet's: step 12's, one21e) */
+    RS_ATTACK_HAND (*r) = wk.who ? 0 : fshand;
     RS_ATTACK_FLAGS (*r) = !wk.who && wk.qs == wk.sn + 1 && wk.qx == wk.px && wk.qy == wk.py ? 0 : RS_SHORT;  /* (A bare
                                                 **   part's hurt stopped short of, but at the door the character was
                                                 **   warned at: its player asked, wk.qs its own) */
@@ -182,6 +186,8 @@ gone:
                                                 **   long task, dq0w.c's door_work: the user's, 2026-10-22) */
             wk.tt = BLOW_T;
             wk.what = PA_BREAK;
+            wk.m.x[2] = SK_KIND (fstrike);      /* (The thing struck with, its kind: E_OUTCOME's instr, its words', step
+                                                **   12's) */
             tail (PO_SOFT);
             return;
         }

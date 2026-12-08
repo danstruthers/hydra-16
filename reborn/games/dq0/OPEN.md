@@ -288,7 +288,7 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   **Step 10, eat, drink and tend: done** (one18, one18b, one18c: built/2026-12-03-one18.md, one18b's its sections 9-14, one18c's 15). Eating and drinking one verb each,
   every eater's (wfeed.c's s_feed_act, part feed: the character's "eat" and "drink" its intent, I_ROB FE_EAT and FE_DRINK,
   feed.c's words, its mind's choice and its reach's steps alone; an actor's its mind's). A meal a third of a ration (a
-  ration used up as it's begun, its meals the eater's: the character's the referee's pc_meals, an actor's uirec.dmeal), a
+  ration used up as it's begun, its meals the eater's, the referee's: uirec.dmeal by who, the character's [0]), a
   pint a pint, the eat and drink rows' times (the literal 3000s gone); food the eater carries, or folk's at their lair's
   larder (their home room's stores: the larder used up, T3, a closed sack opened and closed, Ac5); water where it stands,
   at a well, from a vessel it carries (a hand's: a beast's mouth none, B8), still water foul (an actor's exposure, daff).
@@ -374,7 +374,51 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   the fight's (pc_strike, pc_shand, pc_aim, pc_stance, pc_grip, pc_foe), the afflictions' (pc_aff, pc_dose), hunger's
   copy (pc_hunger, pc_thirst, pc_meals, pc_want), its light (pc_light, pc_lamp, pc_fuel, pc_left, pc_flm). Each a hub
   layout and save change (SAVE_FORMAT), uirec.tplan saved with the first; play may change by P2 (an actor short of air
-  swimming), each change by the rule. What stays the character's alone: the report's 11.8. **Next: step 12.**
+  swimming), each change by the rule. What stays the character's alone: the report's 11.8. **Three families done**
+  (one21, built/2026-12-07-one21.md): hiding (pc_hid gone: the character's hiding its body's state's ST_HID, every
+  body's; the senses' target, a blow's sides and a search for one hiding one code for every body; SAVE_FORMAT 49, an
+  actor's wound being bound kept with its long task, uirec.tplan in struct dkeep, dq0tendkept), the afflictions (pc_aff,
+  pc_dose gone: the world's daff by who, 0 the character's; SAVE_FORMAT 50), knocked out (pc_out gone: the character
+  senseless its body's doing DO_DOWN, as an actor; SAVE_FORMAT 51). **Two more** (one21b, the report's section 8): its
+  light (pc_light gone: the hub's alight by who, the character's entry its reach; the senses' lit square and a target's
+  light one code for every body; SAVE_FORMAT 52) and the water's (pc_wet, pc_swim, pc_under, pc_breath, pc_swat gone:
+  the world bank's dwater by who, the character's entry 0, wade_t one way for every body, the character's body's
+  BM_WET; SAVE_FORMAT 53). The two questions answered (the user's, 2026-12-07: Ac4's "Short of air", "Stance and
+  aim"). **Left** (the report's 8.6), each a stage: the air and the water's two rules for the minds (pc_air, pc_flm
+  every body's, an actor in bad air exposed by the referees' RS_TIME, leaving it by its nature; surfacing at half its
+  breath, a swimming kind apart), the fight's (the choices in the intent; folk choosing stance and aim by their skill),
+  hunger's copy (the referees' own, RS_TIME's WANT_X: the largest). Bank 0: struct hub 6,134 + HUB_FREE 2,048, 10
+  bytes to spare; the world bank's struct wrec 8,179 of 8,192. **8.7 settled** (one21c, the report's 9.1-9.2):
+  dq0d's s_door_way read a door's bar (a chunk's struct portal) after taken (), which leaves the hub's header in the
+  window, so the base's games turned on stock's byte; fixed (4db011e1), and its class's other site found by a
+  pointer check over the JS core (dq0p's dens_seen, an actor's mood read with a chunk's bank there): dq0noise's and
+  dq0trapheart's portcullis now let fall by the rule in every layout, the base with the fix the same. The guards can't
+  see the class cheaply (a pointer's bank is its provenance's). **The air done** (one21d, the report's section 10,
+  73bd7c6c): pc_air gone, every body's air its water's record's (the world bank's dwater by who) and its body's
+  BM_AIR; RS_TIME's airs each actor's, rf/air.c's air_toll one rule for every body in both referees (a creature's in its
+  body, beasts.dat); the minds' two rules (part foes's air_out: out of bad air first; half its breath held under
+  water, I_TREAD, the character's tread, a swimming kind apart); SAVE_FORMAT 54; dq0null's tiring in a bank of its own;
+  a write of stage e's with a chunk's bank in the window fixed (wade_t's move). **The fight's done** (one21e, the
+  report's section 11, 4aa5a920): pc_foe, pc_aim, pc_stance, pc_strike, pc_shand and pc_grip gone; each side's choices
+  told with its blow (RS_ATTACK's strike, hand, dstrike, dhand, stance, first: an actor's SK_BEST, 0, D_AUTO, the
+  character's its intent's, the world's ffoe ... fstance), both referees reading the request; pc_grip was never read
+  (gh by who every body's hold); folk's stance by their skill then the character's rule (Ac4), a beast's its nature's,
+  the aim as the character may (the middle or a hold); SAVE_FORMAT 55; no game in the suite changed. Left of it: a
+  rules-harness test of a creature's defence (the report's 11.6). **The dead and bad air** (one21e, the report's
+  section 12, a133d811): 10.8's two questions answered
+  (the user's Ac4, 2026-12-08) and built. The dead don't breathe: the world's breathes () (neither folk nor a beast,
+  by the minds' did and folk) keeps them unmarked in bad air and untold to the referee, and holds no breath as they
+  sink; part foes's air_out leaves them be. A beast leaves bad air fleeing (DO_FLEE: hurried, a jog), folk walking.
+  SAVE_FORMAT 55 still; no game in the suite changed but dq0airact's new scene. **Hunger's copy done** (one21f, the
+  report's section 13, 7d7df521): pc_hunger, pc_thirst, pc_want and pc_meals gone, and world.dat's want. The
+  character's want is its referee's own (rf/want.c's want_pc), kept with its file (dq0harn's body line, the null's
+  want line), its levels as told and its fatigue from want with it, so a game carried on no longer tells them again
+  (Ti3: the base's fault). RS_TIME's and RS_LOAD_PC's replies tell it (RS_LOAD_PC's a: a game carried on; a dungeon
+  begun none), the asker putting it in the UI bank (pcwant, dmeal[0]: dmeal by who) where the UI and the world read
+  it. Its minutes stay minutes (its words' hours, its readers'), an actor's the clock's units. SAVE_FORMAT 56.
+  **Step 12 done** (the report's section 14): 21 fields gone from struct hub (6,144 -> 6,121: bank 0 23 bytes to
+  spare under HUB_FREE); what stays the character's is the telling's: its light's words (pc_lamp, pc_fuel, pc_left),
+  its flame's news (pc_flm), its want's levels as told. Left: a rules-harness test of a creature's defence.
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
   both) and den_free (part den_free: a hand freed by kind, what's in that hand put home, else slung; a lit light and a
@@ -389,7 +433,11 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
 - **Ti4: closed** (one1): at the turns pace a turn of the character's long task is held while something told is
   quiet less than a quarter second or a line's keys come (dq0w.c's turn_held), so a line typed during a long task is
   taken at the turn after what it was typed at, whatever the CPU's timing. dq0locktask holds it (dq0antidote's game,
-  the line typed 0, 120,000 and 360,000 cycles after the words: the same game; it fails at def56099).
+  the line typed 0, 120,000 and 360,000 cycles after the words: the same game; it fails at def56099). one21f: held
+  too while a line's entered and the UI hasn't taken it up (ui_keys 2; 4 held for the character): a quiet more
+  after the Enter raced the UI's taking it, 150,000 to 400,000 cycles, by the ticks' phase (dq0locktask's second
+  game at 91 bytes stopped before the blow the others struck first); its games strike first in every layout now,
+  as at the base, by the rule (the report's 13.3).
 - **F3. Carriers for takings and stock** (T5: a creature carries what its life needs). Sellers and robbers get a sack
   or a pack in their outfits, so what they take or are given goes in it, not "hung at the belt"; then invknown.txt's
   loose entry goes. Watch dq0trade, dq0farthing and dq0hoard.

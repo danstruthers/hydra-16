@@ -102,12 +102,13 @@ extern unsigned long xs_seed;
 /* ---- Hunger and thirst (slice 4.9: HOUSE.md's water, hunger and thirst; rf/want.c): asked with the bodies' time
 ** (RS_TIME, the world's: w1 the minutes gone, copied into x[16..17] by the referee before its reply's w1; a what the
 ** character was about, 2 vigorous work: twice the want) and as it eats and drinks (RS_TIME, the UI's: w1 0, x[14] the
-** meals eaten, | 0x80 a day's ration begun, x[15] the pints drunk); the hub's want in x[8..13] (pc_hunger, pc_thirst,
-** pc_want, pc_meals: the referee's own, copied in and back by its main code), anew; its levels' rising told (its words
-** the ruleset's want_say's, news: grade 2, and 8, the world's long task asked about, soft); the clock's next ask (the
-** reply's x[4..7]) the sooner for its next level.  want_of's result: the fatigue levels from want, | WANT_DIES dead of
-** it (its words told) */
-#define WANT_X          8                       /* (The request's x: the hub's want, from pc_hunger on) */
+** meals eaten, | 0x80 a day's ration begun, x[15] the pints drunk); its want the referee's own (want_pc, hub.h's struct
+** pwant: kept here and saved with the character's file, step 12's), anew, and told in the reply's x[8..13] (the asker's
+** to put where the others read it: the UI bank's pcwant); its levels' rising told (its words the ruleset's want_say's,
+** news: grade 2, and 8, the world's long task asked about, soft); the clock's next ask (the reply's x[4..7]) the sooner
+** for its next level.  want_of's result: the fatigue levels from want, | WANT_DIES dead of it (its words told) */
+#define WANT_X          8                       /* (The reply's x: the character's want, a struct pwant) */
+extern struct pwant want_pc;                    /* (The character's, its referee's own: rf/want.c's) */
 #define WANT_DIES       0x80
 #define WANT_MEAL       480                     /* (A meal: eight hours of hunger off) */
 #define WANT_PINT       360                     /* (A pint: six hours of thirst off) */
@@ -131,10 +132,21 @@ unsigned char __fastcall__ want_fl_of (unsigned char w);
 ** stands, rs.h's AQ_*, x[21] its flame, FLM_*).  air_of's result: 1 dead of it, 2 news, 4 worse (a hard stop: its long
 ** task); air_lv the fatigue levels its breath costs it now (HarnMaster's: the book's universal penalty; the null
 ** ruleset's none); its words the ruleset's air_say's */
-extern unsigned air_m;                          /* (Minutes in the blackdamp it's in) */
-extern unsigned air_co;                         /* (Whitedamp in its blood: the doses) */
+extern unsigned char air_st[2];                 /* (Its air, every body's two bytes (step 12's): its whitedamp's doses in
+                                                **   its blood, its blackdamp's strength times 64 and its minutes in it,
+                                                **   each held at its most, 255 and AIR_MIN: past every level's mark) */
+#define AIR_MIN         63
 extern unsigned char air_lv;                    /* (Its breath's fatigue levels as last told) */
 unsigned char __fastcall__ air_of (unsigned char q, unsigned char f, unsigned m);
+#ifndef AIR_DENS
+#define AIR_DENS        air_dens
+#endif
+unsigned char __fastcall__ AIR_DENS (const unsigned char* a, unsigned char live, unsigned char* sts, unsigned m);
+                                                /* (Each creature in the world's air, RS_TIME's: its state two bytes
+                                                **   by actor, the ruleset's to keep; the bits of those dead of it:
+                                                **   step 12's) */
+unsigned char __fastcall__ air_held (unsigned char* st);   /* (A creature's breath's levels as last reckoned: its
+                                                **   fatigue's, the ruleset's that keeps them) */
 void __fastcall__ air_say (const char* s);     /* (The ruleset's: words into its news, RS_DESCRIBE b 4's) */
 
 #endif

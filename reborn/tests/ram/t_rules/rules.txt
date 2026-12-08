@@ -2345,7 +2345,7 @@ ask EQUIP a=2 text=""
 want status="UP 3 SHOCK" sum.cond&C_UNCONSCIOUS=0 sum.cond&C_STUNNED=C_STUNNED
 set stance=D_AUTO
 
-# ---- What strikes (HOUSE.md's fights, the user's, 2026-10-22): a thing named (the hub's pc_strike, SK_THING and its
+# ---- What strikes (HOUSE.md's fights, the user's, 2026-10-22): a thing named (RS_ATTACK's strike, SK_THING and its
 # kind, the catalogue's) strikes as itself if it's one of the referee's weapons, else as the book's stick or club by
 # its weight (the house's: rshouse.h's), its words its name; nothing named, what's in its hands (RS_WIELD: its main
 # hand's, x0, slice 4.1b's; a soft thing the least, the other's then), its
@@ -2402,7 +2402,7 @@ want result=0 b=AS_POINT text="dagger"
 set strike=SK_BEST
 
 # ---- The hands (slice 4.1b): each thing held in its hand (RS_EQUIP's marks: < the left, > the right, * both), the
-# thing that strikes in the hand the hub's pc_shand says; in the off hand a weapon's special penalty, 10 (Combat 3),
+# thing that strikes in the hand RS_ATTACK's hand says; in the off hand a weapon's special penalty, 10 (Combat 3),
 # none if she's ambidextrous (Character 9, her file's med 4); her main hand the right, the left if she's left-handed
 # (med 15).  A sword named at a door (its resistances: edge 1, the rest 9): Sword 80, its class 15, 95; a d100's 88
 # a marginal success (three dice) in her main hand, a marginal failure in her off hand (85: the Ignore table's one die)

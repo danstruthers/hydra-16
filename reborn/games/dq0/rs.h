@@ -206,7 +206,7 @@ enum { D_AUTO, D_BLOCK, D_DODGE, D_OWN, D_NONE };
 ** in hand (the character's: RS_EQUIP's, the best weapon held; else its fists) or its own (a creature's claws, bite
 ** ...): a its aim (Z_*), b its aspect (AS_*, AS_BEST: what it does best), c the others engaged with the defender
 ** besides the attacker (outnumbered), steps the circumstances.  The defence is the ruleset's: the character's by its
-** stance (the hub's pc_stance, D_*), a creature's by its nature; one senseless is finished (the character by a
+** stance (RS_ATTACK's stance, D_*), a creature's by its nature; one senseless is finished (the character by a
 ** killer alone, RS_KILLER: no blow, result 0xFF, else).  The reply: result how it
 ** came out (O_*; 0xFF: none struck), a whose a fumble or a stumble was (1 the attacker's, 2 the defender's, 3
 ** both's), b the defence (D_*), c AF_*, its effects (x: X_WOUND, X_DEATH, X_COND_ON: C_PRONE, C_UNCONSCIOUS;
@@ -221,15 +221,15 @@ enum { D_AUTO, D_BLOCK, D_DODGE, D_OWN, D_NONE };
 ** C_PRONE effect, the world's to lay it down); the reply's grade what it left
 ** them in (hub.h's FF_*: the creature's courage tested if it was wounded and stands, RS_MORALE's: FF_FLEES, or
 ** AF_CAUTIOUS).  The character strikes with what the
-** hub's pc_strike says (SK_*: the best it holds, a fist, a foot, the head: Unarmed's, the book's hand, foot and head;
+** RS_ATTACK's strike says (SK_*: the best it holds, a fist, a foot, the head: Unarmed's, the book's hand, foot and head;
 ** SK_OF a kind, that thing and no other, the catalogue's (items.h's struct kind, in the hub's CAT_BANK: the
 ** referee's to read), a weapon of the ruleset's as itself, anything else as the ruleset treats a thing swung, by its
 ** kind's data, its words the kind's name; a soft one never asked of, the world's: rshouse.h's HOUSE_SWING), in the
-** hand the hub's pc_shand says (its hand's own: the off hand's penalty, one-handed, an arm hurt: slice 4.1b's).
+** hand RS_ATTACK's hand says (its hand's own: the off hand's penalty, one-handed, an arm hurt: slice 4.1b's).
 **
 ** At a thing (other RS_THING: a door, a portcullis's bars, a window's shutters or glass; the maker's), which ignores it
 ** (the book's Ignore defence): x[0..3] the thing's resistance to blunt, edge, point and fire (its armour), c the blow's
-** number in a run of them; struck with what the hub's pc_strike says, as at a denizen.  The reply: w1 the harm the
+** number in a run of them; struck with what RS_ATTACK's strike says, as at a denizen.  The reply: w1 the harm the
 ** thing takes (the impact past its resistance, its aspect the best against it: b), result 2 if a part of the striker
 ** struck it (its words in the text, the striker's weapon), and its own hurt if the
 ** blow went wrong (a part only, the house's Unarmed test, HOUSE.md's battering: a marginal failure harms neither, a
@@ -387,6 +387,11 @@ enum { AK_NONE, AK_DART, AK_CONTACT, AK_FOOD, AK_FLUX, NAK };
 enum { AQ_GOOD, AQ_BLACK, AQ_WHITE, AQ_FIRE };
 #define AQ_KIND(q)      ((q) >> 4)
 #define AQ_STR(q)       ((q) & 3)
+/* Each actor's air in RS_TIME's airs[] (x[4-7], the world's: step 12's, every body exposed to the air it breathes, the
+** user's Ac4, 2026-12-07), four bits each, actor k's in airs[k / 2]'s low four bits (k even) or high: its kind times 4,
+** its strength */
+#define AIRS_PUT(q, k)  ((AQ_KIND (q) << 2 | AQ_STR (q)) << ((k) & 1) * 4)
+#define AIRS_GET(a, k)  ((a)[(k) >> 1] >> ((k) & 1) * 4 << 2 & 0x30 | (a)[(k) >> 1] >> ((k) & 1) * 4 & 3)
 #define FLM_LIT         0x01                    /* (RS_TIME's x[21]: a naked flame lit, carried (a torch, a candle), */
 #define FLM_LAMP        0x02                    /*   a lantern lit, */
 #define FLM_NEW         0x80                    /*   the air changed as it came there (its words told: a flame's way in
@@ -448,9 +453,11 @@ enum {
                                                 **   the ruleset's words, a line each: the state C_STUNNED is ("in
                                                 **   shock"), the word for its own stance, D_OWN ("counter": "" none),
                                                 **   and that stance told ("You will strike back first.") */
-    RS_LOAD_PC,                                 /* A character file -> its name, calling, summary; a and b the pace
-                                                **   and the watchfulness its file says (GA_WALK and 0 if none: the
-                                                **   world's to set, a new game's) */
+    RS_LOAD_PC,                                 /* A character file (a 1: a game carried on, its hunger and thirst the
+                                                **   file's; else none, a dungeon begun) -> its name, calling, summary;
+                                                **   a and b the pace and the watchfulness its file says (GA_WALK and 0
+                                                **   if none: the world's to set, a new game's); x[8-13] its want, the
+                                                **   referee's own (step 12's: the UI bank's pcwant its copy) */
     RS_NEW_ACTOR,                               /* A creature by key (and its tier, size, kind) -> its summary:
                                                 **   actor its entry plus 1, the key in the text, w1 its record (the
                                                 **   denizens' task's: its sheet's, kept and saved with the game; made
@@ -561,8 +568,10 @@ enum {
                                                 **   its summary, pcsum ...; */
 #define SCN_BLEED       9                       /*   (a creature's) bleeding: a serious wound a bleeder, b its blood
                                                 **   lost already (one15c's: a bleeder's death in the bodies' time)); */
-#define SCN_WANT        10                      /*   (a creature's) its want (one19's: the ruleset's): w1 its hunger's minutes,
-                                                **   x[4-5] its thirst's, b its meals left of a ration begun) */
+#define SCN_WANT        10                      /*   (any body's) its want (one19's: the ruleset's): w1 its hunger's minutes,
+                                                **   x[4-5] its thirst's, b its meals left of a ration begun; the
+                                                **   character's c its levels as last told (step 12's: the referee's
+                                                **   want_pc; the UI bank's copy the scene's)) */
 #define RD_DEITY        5                      /* (RS_DESCRIBE's b: the deity the character worships, its name) */
 
 #endif

@@ -1,6 +1,6 @@
 /*
 ** wfight.c - (dq0w) the blows (DENIZENS.md: fights), every one the world's to strike: the character's at a denizen
-** (I_ATTACK, the UI's: a round of its time, the hub's pc_foe) and a denizen's at the character (its intent, I_ATTACK:
+** (I_ATTACK, the UI's: a round of its time, the world's ffoe) and a denizen's at the character (its intent, I_ATTACK:
 ** a round of its own) alike.  The referee asked in the world's own slot (RS_ATTACK: the ruleset's melee), its words
 ** put in the fights' ring in the denizens' events' bank (FIGHT_AT, the world's: the UI words them), what the blow left
 ** the body in kept (senseless a while, fleeing, holding back a round, bleeding, dead: its remains put down, the item
@@ -84,13 +84,15 @@ unsigned char __fastcall__ strike (unsigned char att, unsigned char def, unsigne
 static unsigned char spos, sslp, sout, shid, sun, sdrk, stim, sfolk, sht;   /* (A side as side_of read it) */
 static unsigned char xatt, xdef, xff, xc, xwh, xsl, xst, xpos[2], xmv[2];   /* (A blow's outcome, side_fx's) */
 static unsigned long xbt;
+static unsigned char sx[6];                     /* (A blow's sides' choices, s_strike's) */
 #pragma bss-name (pop)
 
-/* Actor s's body (its entry plus 1): body bd's copy if it's bd's, else the hub's record.  The hub's header in the window */
+/* Body s's (0 the character's, else an actor's entry plus 1): body bd's copy if it's bd's, else the hub's record.  The
+** hub's header in the window */
 static struct actor* __fastcall__ body (unsigned char s)
 {
     hub_map (0);
-    return s == bk + 1 ? &bd : &HUB->actor[(s - 1) & 7];
+    return s == bk + 1 ? &bd : &HUB->bodies[s];
 }
 
 #pragma register-vars (push, on)               /* (The register bank's pointers: the part's room, one16's) */
@@ -102,20 +104,18 @@ static void __fastcall__ side_of (unsigned char s)
     register const struct actor* q;
 
     hub_map (0);
+    q = body (s);                               /* (Every body's: its position, its hiding its state's, ST_HID, its
+                                                **   senselessness its doing's, DO_DOWN, till it's ready) */
+    spos = q->pos;
+    shid = q->state > 1;
+    sout = q->doing == DO_DOWN && q->ready > HUB->now;
     if (!s) {
-        spos = HUB->pc.pos;
         sslp = HUB->pc_task.kind == LT_SLEEP && !(npools & PC_WOKE);
-        sout = HUB->pc_out && HUB->now < HUB->pc.ready;
-        shid = HUB->pc_hid;
         sun = 1;
         sdrk = stim = sfolk = sht = 0;
         return;
     }
-    q = body (s);
-    spos = q->pos;
     sslp = q->doing == DO_SLEEP;
-    sout = q->doing == DO_DOWN && q->ready > HUB->now;
-    shid = q->state > 1;
     sun = DO_UNAWARE (q->doing);
     sdrk = q->mood & AM_DRUNK;
     stim = q->timid;
@@ -225,6 +225,20 @@ unsigned char __fastcall__ s_strike (unsigned char att, unsigned char def, unsig
     }
     RS_ATTACK_WHEN (*r) = blow_t;
     RS_ATTACK_FLAGS (*r) = fl;
+    memset (sx, 0, sizeof sx);                  /* (Each side's choices, RS_ATTACK's strike, hand, dstrike, dhand, stance
+                                                **   and first: an actor's its sheet's and its nature's, SK_BEST, 0,
+                                                **   D_AUTO; the character's its intent's: step 12's, one21e) */
+    if (!att) {
+        sx[0] = fstrike;
+        sx[1] = fshand;
+    }
+    if (!def) {
+        sx[2] = fstrike;
+        sx[3] = fshand;
+        sx[4] = fstance;
+    }
+    sx[5] = z & FW_FIRST;                       /* (Struck first, the engage test's: its words', the UI's) */
+    memcpy (&RS_ATTACK_STRIKE (*r), sx, sizeof sx);
     g = z & AIM_GRAPPLE ? z & 7 : GM_NONE;      /* (A grapple: its move, HOUSE.md's grappling, 2026-11-09; any holder, any
                                                 **   held, one16b's) */
     if (g) {
@@ -264,7 +278,7 @@ unsigned char __fastcall__ s_strike (unsigned char att, unsigned char def, unsig
         if (shid) {
             body (def)->state = 1;
         }
-    } else if (HUB->pc_hid || bd.state > 1) {
+    } else if (HUB->pc.state > 1 || bd.state > 1) {
         hid_op (me == att ? HO_BLOW : HO_BLOWN);   /* (Out of hiding: part hide_self's) */
     }
     hub_map (0);
@@ -372,7 +386,8 @@ unsigned char __fastcall__ s_strike (unsigned char att, unsigned char def, unsig
                                                 **   stop comes, struck as a sleeper no more meanwhile: K11's) */
     }
     if (xff & (!def ? FF_D_DOWN : !att ? FF_A_DOWN : 0)) {
-        pc_ko = pc_waited = HUB->pc_out = 1;    /* (Its bearings tested as main next looks, though it's come round
+        HUB->pc.doing = DO_DOWN;
+        pc_ko = pc_waited = 1;    /* (Its bearings tested as main next looks, though it's come round
                                                 **   by then: not as the passes fall, 2026-11-13.  Senseless: nothing
                                                 **   it means done till it comes round, its long task's stop not
                                                 **   cutting it short, its eyes and the time it believes looked to
@@ -387,7 +402,7 @@ unsigned char __fastcall__ s_strike (unsigned char att, unsigned char def, unsig
 }
 #pragma register-vars (pop)
 
-/* The character's blow at the actor it's posted (the hub's pc_foe, I_ATTACK's: a round of its time), struck if the
+/* The character's blow at the actor it's posted (the world's ffoe, I_ATTACK's: a round of its time), struck if the
 ** actor's still beside it (gone, nothing: the UI found it there), body bd the actor's: strike's result, its outcome in x
 ** to be told (0: pc_told's, part blow_go's), 0xFF none.  Main's pc_blow calls this part and then that, neither calling
 ** the other: two part copies for the character's blow, not three (one16d's: dq0fightcmd's "wait" at 37 bytes, 92%) */
@@ -396,8 +411,8 @@ unsigned char __fastcall__ s_pc_strike (struct bx* x)
     unsigned char k, i, r = 0xFF;
 
     hub_map (0);
-    k = (HUB->pc_foe - 1) & 7;
-    HUB->pc_foe = 0;
+    k = (ffoe - 1) & 7;
+    ffoe = 0;
     if (pshoot) {
         pc_shot (k);                            /* (A shot, fought on as a blow is: part shots's) */
     } else {
@@ -405,13 +420,13 @@ unsigned char __fastcall__ s_pc_strike (struct bx* x)
                                                 **   grappling, every held one's, one16b's) */
             if ((gh[i] & (GH_PIN | GH_PC)) == (GH_PIN | GH_PC)) {
                 k = i - 1;
-                HUB->pc_aim = AIM_GRAPPLE | GM_BREAK;
+                faim = AIM_GRAPPLE | GM_BREAK;
                 break;
             }
         }
         BD_GET (k);
         if (bd.state && bd.sn == bps && (unsigned) (bd.x - bpx + 1) <= 2 && (unsigned) (bd.y - bpy + 1) <= 2 &&
-            (r = strike (0, k + 1, HUB->pc_aim, x)) != 0xFF && r) {
+            (r = strike (0, k + 1, faim, x)) != 0xFF && r) {
             hub_map (0);                        /* (A turn spent, getting up, told: nothing more to tell, body bd as it
                                                 **   was got, the referee's alone asked) */
             ++HUB->den_seq;
@@ -701,7 +716,7 @@ void __fastcall__ s_den_blow (unsigned char def, unsigned char z)
     hub_map (0);
     q = &HUB->actor[(def - 1) & 7];             /* (Its foe on its feet, awake and aware: engaged with it, a weapon drawn
                                                 **   or taken up a grope, every actor's: one16b's) */
-    dfight = def ? q->pos != POS_PRONE && q->doing < DO_DOWN && q->doing != DO_ROAM : HUB->pc.pos != POS_PRONE && !HUB->pc_out;
+    dfight = def ? q->pos != POS_PRONE && q->doing < DO_DOWN && q->doing != DO_ROAM : HUB->pc.pos != POS_PRONE && !HUB->pc.doing;
     if (dfight && bd.arm && den_reach () && !G_OK (act_test (bk + 1, P_GROPE, 0))) {
         limb_news (WB_FUMBLES | (unsigned) bd.arm << 8, bk + 1);   /* (Its weapon let fall taken up a grope, before the
                                                 **   referee's asked: failed, its round wasted, it lies there still) */
@@ -721,7 +736,7 @@ void __fastcall__ s_den_blow (unsigned char def, unsigned char z)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* The character's blow at the actor it's posted (the hub's pc_foe): struck (pc_strike, part fight_blows), then told
+/* The character's blow at the actor it's posted (the world's ffoe): struck (pc_strike, part fight_blows), then told
 ** (pc_told, part blow_go), each part called from here, the main RAM's, neither the other: two part copies for it, not
 ** the three of part blow_go's calling part fight_blows and copied back after it (one16d, 2026-12-01: dq0fightcmd's
 ** "wait" at 37 bytes, lag 23,000, 92% of D17, its fight-on blow struck in the line's window from the main loop) */
@@ -794,7 +809,7 @@ void __fastcall__ s_den_close (unsigned char def, unsigned char z)
     den_told (DE_FIGHTS, LOUD_FIGHT, bd.x, bd.y);
 }
 
-/* Every hold's bits together (gany), and the character's the minds' to know (the hub's pc_grip: a robbery's, 2026-11-23) */
+/* Every hold's bits together (gany), and the character's the minds' to know (the world's gh[0]: a robbery's, 2026-11-23) */
 static void gset (void)
 {
     unsigned char i, n = 0;
@@ -804,7 +819,6 @@ static void gset (void)
     }
     gany = n;
     hub_map (0);
-    HUB->pc_grip = grip;
 }
 
 /* Side s (0 the character, else an actor's entry plus 1) holder i's held one: 1 */
@@ -1587,7 +1601,7 @@ static unsigned char __fastcall__ rob_judge (unsigned char me, unsigned char v)
         s = HUB->pc.sn == bd.sn;
         x = HUB->pc.x;
         y = HUB->pc.y;
-        h |= HUB->pc_out || (HUB->pcsum.cond & (C_STUNNED | C_UNCONSCIOUS));
+        h |= HUB->pc.doing || (HUB->pcsum.cond & (C_STUNNED | C_UNCONSCIOUS));
         i = HUB->pc_task.kind == LT_SLEEP || (HUB->pc_task.kind == LT_WAIT && (HUB->pc.pos & ~POS_CROUCHED));
     }
     if (!s || (unsigned) (x - (me ? bd.x : HUB->pc.x) + 1) > 2 || (unsigned) (y - (me ? bd.y : HUB->pc.y) + 1) > 2) {

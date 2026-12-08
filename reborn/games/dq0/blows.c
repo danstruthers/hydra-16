@@ -85,7 +85,7 @@ void __fastcall__ o_blow (const struct msg* m)
         }
         ending (END_DIED);                         /* (The game's end, as harm's is) */
     } else if (out) {
-        hub_mem (0, &c, (const void*) &HUB->pc_out, 1);
+        hub_mem (0, &c, (const void*) &HUB->pc.doing, 1);
         if (c) {
             out_told |= 1;                      /* (Out still, as the world has it: free as it comes round, E_READY;
                                                 **   nothing sensed till then, main.c's numb) */
@@ -136,13 +136,13 @@ unsigned char __fastcall__ o_fight_seen (const char* s, unsigned char who)
 #pragma static-locals (push, off)
 void o_fight_begin (void)
 {
-    struct { unsigned char actor, other, steps, a, b, c; unsigned w1, w2; unsigned char x[8]; } q;
+    struct { unsigned char actor, other, steps, a, b, c; unsigned w1, w2; unsigned char x[14]; } q;
     char nm[13];
     struct msg c;
     unsigned char k, d, u;
 
     hub_mem (0, &q, &HUB->slot[SLOT_WORLD].actor, sizeof q);
-    hub_mem (0, &k, &HUB->pc_strike, 1);
+    k = RS_ATTACK_STRIKE (q);                   /* (What the character strikes with, the blow's own: step 12's) */
     if ((d = q.actor) != 0) {                   /* (A creature's blow at the character, the referee's O_BEGUN: sure to
                                                 **   strike, so its words @blow's, "The giant rat bites at you ...": its
                                                 **   name its first words.  Not one struck first, "Quicker, the giant
@@ -160,7 +160,7 @@ void o_fight_begin (void)
         if (k == DO_DOWN) {
             return;
         }
-        hub_mem (0, &k, &HUB->pc_aim, 1);
+        k = RS_ATTACK_FIRST (q);                /* (Struck first, the engage test's: the blow's own) */
     }
     hub_mem (0, nm, HUB->actor[d - 1].name, 12);
     nm[12] = 0;
@@ -321,7 +321,7 @@ void __fastcall__ o_fight_note (unsigned char n)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-/* The character's stance (the hub's pc_stance, rs.h's D_*: the referee's defence for it, the world's to set: wset)
+/* The character's stance (the world's fstance, rs.h's D_*: the referee's defence for it, the world's to set: wset)
 ** set by its word (dodge, block, the ruleset's own (rs_own, RS_HELLO's: HarnMaster's counter; none, ""), none; else
 ** the best: each by its first letter), told in lb */
 static void __fastcall__ stance (const char* w, unsigned char d)
@@ -413,7 +413,7 @@ static unsigned char __fastcall__ found (const struct cmd* c, unsigned char d)
 
 /* VB_ATTACK_OBJECT's denizen beside the character to strike at (one whose name has the command's word, if it's
 ** given; the one that way, a heading, if that is), struck with what the verb says (its aux: SK_*, main.c's strike,
-** sent with the blow for the hub's pc_strike): its entry plus 1; or 0, and why not in lb; at a door, a window, a
+** sent with the blow for the world's fstrike): its entry plus 1; or 0, and why not in lb; at a door, a window, a
 ** portcullis, FT_THING: a blow at it (main.c's: broken).  VB_DEFEND's stance set (the word said, else the verb's:
 ** "defend dodge", "dodge"): 0 */
 unsigned char __fastcall__ o_fight_target (struct cmd* c)

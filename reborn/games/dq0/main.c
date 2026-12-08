@@ -395,8 +395,10 @@ static void load_pc (void)
     struct req* r;
     char* at;
     char* l;
+    unsigned char w[sizeof (struct pwant)];
 
-    r = referee (RS_LOAD_PC, 0);
+    r = referee (RS_LOAD_PC, resumed);         /* (Its hunger and thirst its file's, a game carried on; a dungeon
+                                                **   begun none: step 12's) */
     if (RS_LOAD_PC_BAD (*r)) {
         at = (char*) (RS_LOAD_PC_BAD (*r) == 2 ? "dq0: too many tongues and scripts in its file" : "dq0: no character in its file");
         t_end ();
@@ -413,7 +415,10 @@ static void load_pc (void)
     }
     pc_gait = RS_LOAD_PC_GAIT (*r);                             /* (A new game's, the world's to set) */
     pc_watch = RS_LOAD_PC_WATCH (*r);
+    memcpy (w, RS_LOAD_PC_WANT (*r), sizeof w);
     r->state = REQ_FREE;
+    hub_mem (UI_BANK, &UIREC->pcwant, w, sizeof w);    /* (Its want, the referee's own: the UI bank's copy, its
+                                                **   meals dmeal[0] after it, step 12's) */
 }
 
 #pragma code-name (pop)
@@ -997,7 +1002,7 @@ unsigned char o_still_out (void)
     unsigned char c;
     unsigned long r;
 
-    hub_mem (0, &c, (const void*) &HUB->pc_out, 1);
+    hub_mem (0, &c, (const void*) &HUB->pc.doing, 1);
     if (!c) {
         return 0;
     }
@@ -1026,7 +1031,7 @@ static unsigned char free_now (void)
         return !held;
     }
     hub_mem (0, p, (const void*) &HUB->pace, 1);
-    hub_mem (0, p + 1, (const void*) &HUB->pc_out, 1);
+    hub_mem (0, p + 1, (const void*) &HUB->pc.doing, 1);
     if ((p[0] & 3) != 3 || p[1]) {
         return 1;                               /* (A real pace; or senseless, its blackout the world's time: a line
                                                 **   taken as ever, refused as it was, out_line's) */
@@ -1281,7 +1286,7 @@ unsigned char __fastcall__ o_noise_kept (const struct msg* m, unsigned char rel)
         return 0;
     }
     hub_mem (0, t, (const void*) &HUB->pc_task.kind, 1);
-    hub_mem (0, t + 1, (const void*) &HUB->pc_out, 1);
+    hub_mem (0, t + 1, (const void*) &HUB->pc.doing, 1);
     if ((busy && t[0] && !asked && !t[1]) || !o_news_wait ()) {
         return 0;
     }
@@ -1642,13 +1647,13 @@ static unsigned char __fastcall__ beat_arg (struct msg* c)
         hub_mem (KIND_BANK, &k, &CATALOGUE[b].flags, 1);
         said_n = (k & K_PLURAL) != 0;
         break;
-    case WB_SWAT:                               /* (A blow at a denizen with a soft thing: its name, the thing the hub's
-                                                **   pc_strike's) */
+    case WB_SWAT:                               /* (A blow at a denizen with a soft thing: its name, the thing swung, its
+                                                **   kind the event's b: step 12's) */
         strcpy (lb + 300, HUB->actor[(b - 1) & 7].name);
         said_s[0] = lb + 340;
         strcpy (lb + 340, lb[300] >= 'a' ? "the " : "");
         strcat (lb + 340, lb + 300);
-        hub_mem (KIND_BANK, lb + 370, CATALOGUE[SK_KIND (HUB->pc_strike)].name, sizeof CATALOGUE[0].name);
+        hub_mem (KIND_BANK, lb + 370, CATALOGUE[c->b].name, sizeof CATALOGUE[0].name);
         lb[370 + sizeof CATALOGUE[0].name] = 0;
         said_s[1] = lb + 370;
         break;
@@ -1759,9 +1764,9 @@ void __fastcall__ s_news (const struct msg* m)
             finds = things (IO_SEARCH, "");
         }
         if (!finds || k != PO_NOTHING) {
-            if (k == PO_SOFT) {                 /* (A blow with a soft thing, the hub's pc_strike's: its name, the
-                                                **   thing struck with) */
-                hub_mem (KIND_BANK, lb + 300, CATALOGUE[SK_KIND (HUB->pc_strike)].name, sizeof CATALOGUE[0].name);
+            if (k == PO_SOFT) {                 /* (A blow with a soft thing: its name, the thing struck with, its kind
+                                                **   the event's instr: step 12's) */
+                hub_mem (KIND_BANK, lb + 300, CATALOGUE[m->x[2]].name, sizeof CATALOGUE[0].name);
                 lb[300 + sizeof CATALOGUE[0].name] = 0;
                 said_s[1] = lb + 300;
             }
@@ -2533,7 +2538,7 @@ void __fastcall__ take_told (unsigned r)
 ** portal's part lifted out first; one fixed where it stands, the things' words */
 void __fastcall__ s_take (const char* name)
 {
-    unsigned char was = HUB->pc_light, r;
+    unsigned char was = HUB->alight[0], r;
 
     strcpy (taking, name);                      /* (name may be pending, cleared) */
     pending[0] = 0;
@@ -2609,7 +2614,7 @@ static unsigned char __fastcall__ at_once (const char* l)
 void s_out_line (void)
 {
     hub_map (0);
-    if (!HUB->pc_out) {
+    if (!HUB->pc.doing) {
         return;
     }
     if (cq_cmd (t_next ()) > 0 && (cmd.action == VB_META_QUIT || cmd.action == VB_META_HELP)) {
@@ -3554,9 +3559,11 @@ int main (int argc, char* argv[])
                                                 **   senses and the maker free as with nothing in hand, the answer's
                                                 **   first key a hold of its own) */
         }
-        HUB->ui_keys = inn ? kseq : t_next () ? 2 : (signed char) which_on < 0 ? kseq : 0;  /* (Keys still on the line
-                                                **   typed (odd), or a line entered held for the character, its first word
-                                                **   still to come; else its Enter's ui_cmd now, or none.  A question put to
+        HUB->ui_keys = inn ? kseq : t_next () ? (held ? 4 : 2) : (signed char) which_on < 0 ? kseq : 0;   /* (Keys still on
+                                                **   the line typed (odd), or a line entered not taken up yet (2: the
+                                                **   turns pace's turn held for it, dq0w.c's turn_held, one21f's) or held
+                                                **   for the character (4), its first word still to come; else its Enter's
+                                                **   ui_cmd now, or none.  A question put to
                                                 **   the character at the real paces (which_on's Q_HOLD, dq0.h's ask_put:
                                                 **   which one, stow it where, drop what, a shortcut's): its answer's line
                                                 **   begun, held for as a line's keys are (gw.s's, the world's long jobs),
@@ -3902,7 +3909,7 @@ void __fastcall__ s_noise_told (const struct msg* m, unsigned char rel)
         --snd_kept;
         m = &km;
     } else {
-        a = busy && HUB->pc_task.kind && !asked && !HUB->pc_out;
+        a = busy && HUB->pc_task.kind && !asked && !HUB->pc.doing;
         if (!a && snd_kept < SNDQ && news_wait ()) {   /* (At the real paces kept for a real quiet: news_wait's, rt2's) */
             kept (m, rel);
             return;

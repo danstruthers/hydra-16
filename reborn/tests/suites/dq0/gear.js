@@ -71,7 +71,7 @@ function gearKnown(tests) {
     machine: Object.assign({}, base.machine, { input: base.machine.input.replace('\u0101echo sky 0 >> /ram/s.sc\r', '\u0101echo sky 0 >> /ram/s.sc\r\u0101echo gearknown > /ram/gk\r') }),   // (Its own run, not dq0kit's taken again)
     start(m) {
       if (base.start) base.start.call(this, m);
-      const H = require('../../../games/dq0/hubgen.js').load(), AG = H.off('struct hub', 'agear'), DT = H.off('struct hub', 'dtask'), AL = H.off('struct hub', 'alight');
+      const H = require('../../../games/dq0/hubgen.js').load(), AG = H.off('struct hub', 'agear'), DT = H.off('struct hub', 'dtask'), AL = H.off('struct hub', 'alight') + 1;   // (The actors' entries, by who: the character's first)
       const N = H.C.NACTORS, KNOWN = H.C.AG_KNOWN, W = m.gearW = { seq: [], bad: [], made: 0, entries: 0 }, last = [], al = [], dt = [];
       m.dq0Watch = (k, off, v, T) => {   // (The world's writes alone: the UI's making of a new game's hub not the gear's)
         const h = m.dq0 && m.dq0.bank(0);
@@ -108,7 +108,7 @@ function gearKnown(tests) {
 module.exports = {
   tests: [
     {
-      name: 'dq0highkinds', near: ['gear'], sdcard: true, what: "Dingus Quest Zero's kinds past 127 (the margins' pass, 2026-11-03: a kind's number a whole byte everywhere, 60 more in the catalogue's room, items.h's NKINDS; HOUSE.md's digging): a mang in hand, struck with (the hub's pc_strike SK_OF its kind, its name in the words), a mattock kept in a save and read back; a mang in a long task named by its kind; a mattock on a denizen's arm, let fall and taken up (the actor's arm, E_BEAT WB_PICKS); a wood chisel no use on stone, told so, a stone chisel with a hammer a chisel's dig, a spade and a mattock told as a shovel is",
+      name: 'dq0highkinds', near: ['gear'], sdcard: true, what: "Dingus Quest Zero's kinds past 127 (the margins' pass, 2026-11-03: a kind's number a whole byte everywhere, 60 more in the catalogue's room, items.h's NKINDS; HOUSE.md's digging): a mang in hand, struck with (the world's fstrike SK_OF its kind, its name in the words), a mattock kept in a save and read back; a mang in a long task named by its kind; a mattock on a denizen's arm, let fall and taken up (the actor's arm, E_BEAT WB_PICKS); a wood chisel no use on stone, told so, a stone chisel with a hammer a chisel's dig, a spade and a mattock told as a shovel is",
       init: 't_rc', cycles: 3900e6,
       machine: { input: dq0Typed(dq0Game({ char: 'hmchar -q -s 26 -u feudal -c hunter -o /ram/c.hm', lines: ['echo ml dge 90 >> /ram/c.hm', 'echo ml swd 60 >> /ram/c.hm',
         'dq0 -p t -s 14 -c /ram/c.hm -d /ram/s -k mang,mattock', 'inventory', 'hit the door with the mang', 'quit', 'dq0 -d /ram/s', 'inventory', 'quit',
@@ -1500,13 +1500,13 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0dress', near: ['body', 'parser'], what: "Dingus Quest Zero's dressings (the user's, 2026-11-10: \"A bandage's location should be known\", dressings soil over days and are changed, wash, not boil; HOUSE.md's bandages): a serious stab to the left forearm and one to the right, tended, its dressing soiled (the character's file's: its \"dressed\" line; the days' soiling dq0rules'), five clean linen bandages carried, stowed in the pack (the old dressing kept there; one in hand, at its feet); \"bandage my left arm\" a dressing (its grade the best bandage's, 9: the referee's bonus whole), one bandage used up; the sheet's \"dressed in linen, clean\" at the left forearm (its cloth named: the user's, 2026-11-11), \"dressed, soiled\" at the right (the file's line from before cloths were kept: its grade's words); \"change the bandage on my right arm\" five minutes, the fresh one on, the old kept, a bloody bandage, the sheet's \"dressed in linen, clean\" at both; washing it with no water about refused; at running water (the hub's pc_wet poked) it's washed, worn, not clean, a lot of its own",
+      name: 'dq0dress', near: ['body', 'parser'], what: "Dingus Quest Zero's dressings (the user's, 2026-11-10: \"A bandage's location should be known\", dressings soil over days and are changed, wash, not boil; HOUSE.md's bandages): a serious stab to the left forearm and one to the right, tended, its dressing soiled (the character's file's: its \"dressed\" line; the days' soiling dq0rules'), five clean linen bandages carried, stowed in the pack (the old dressing kept there; one in hand, at its feet); \"bandage my left arm\" a dressing (its grade the best bandage's, 9: the referee's bonus whole), one bandage used up; the sheet's \"dressed in linen, clean\" at the left forearm (its cloth named: the user's, 2026-11-11), \"dressed, soiled\" at the right (the file's line from before cloths were kept: its grade's words); \"change the bandage on my right arm\" five minutes, the fresh one on, the old kept, a bloody bandage, the sheet's \"dressed in linen, clean\" at both; washing it with no water about refused; at running water (the world's dwater[0] poked) it's washed, worn, not clean, a lot of its own",
       init: 't_rc', cycles: 3000e6,
       machine: { input: dq0Typed(dq0Game({ char: 'hmchar -q -s 3 -u feudal -c hunter -o /ram/c.hm', lines: ['echo inj 6 2 2 2 0 0 >> /ram/c.hm', 'echo inj 134 2 2 2 5 4 >> /ram/c.hm', 'echo dressed Eig >> /ram/c.hm', 'echo ml phy 60 >> /ram/c.hm',
         "dq0 -p t -s 3 -c /ram/c.hm -T -k 'bandages'", ...DRESSLINES, 'quit', 'echo $status'] })) },
       start(m) {   // (Five bandages, the kit's one made so; the water at the second wash running)
         dq0Scene(m, [{ g: 1, line: 'inventory', n: 1, item: { bandages: { qty: 5 } } },
-          { g: 1, line: 'wash the bandages', n: 1, hub: { pcWet: 0 } }, { g: 1, line: 'wash the bandages', n: 2, hub: { pcWet: 0x81 } }]);
+          { g: 1, line: 'wash the bandages', n: 1, wrec: { pcWet: 0 } }, { g: 1, line: 'wash the bandages', n: 2, wrec: { pcWet: 0x81 } }]);
       },
       expect: ['% echo $status'],
       check(m, out) {

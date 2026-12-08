@@ -91,7 +91,7 @@ by a request or an intent.
   beneath its clothes hidden (found by searching its body, as it lies dead); a key fits one lock, its own (the locked
   thing's number in the key's size and thick); the senses read the records for what the character perceives, and the world
   makes a thing its own (its number, its make: no two alike) as a look first sees it, after the look, in the order seen.
-  The character's light (pc_light, pc_lamp) is the world's, worked out as what it carries changes.  The records (744, in
+  The character's light (its reach the hub's alight[0], every body's by who; pc_lamp) is the world's, worked out as what it carries changes.  The records (744, in
   two of the hub's banks) are a cache: what the character carries, and the things of the chunks round it, a chunk's all
   or none, the rest in the save folder by region; kept with the game (items.dat).
 - **The bodies and the blows** are the world's: every body in the dungeon, the character's and the denizens' near it
@@ -102,7 +102,7 @@ by a request or an intent.
   I_ENTER, I_LEAVE, I_DONE; DENIZENS.md, minds and bodies).  The **world** carries them out by the character's rules
   (dq0w/wbody.c: a square it can walk, no one on it, its time by its step and the slopes), tells what the bodies do
   in the denizens' events (E_DEN, E_FIGHT), and strikes every blow (dq0w/wfight.c), the character's (I_ATTACK,
-  pc_foe) and a denizen's alike: the **referee** asked in the world's slot, what the blow did kept by the world
+  ffoe) and a denizen's alike: the **referee** asked in the world's slot, what the blow did kept by the world
   (senseless, fleeing, bleeding, dead: the remains an item), its words put by the world in the fights' ring.  The
   referee writes nothing of the hub's but its own replies and records (the sheets, pcstatus, pcsum).  The denizens
   take each blow to heart as they read it (their courage, RS_MORALE in their own slot; their attitudes), and keep
@@ -157,7 +157,7 @@ by a request or an intent.
 - **The character's state** is the world's: its pace and watchfulness (the hub's gait and watch: the UI's request as
   the player says, the hub's wreq, WQ_SET's WS_PACE; the referee words them, RS_DESCRIBE b 3, and reads a character's
   file's for a new game, RS_LOAD_PC's reply), its stance (WS_STANCE), what it strikes with (sent with the blow,
-  I_ATTACK's and I_PORTAL's x[1]: the hub's pc_strike), and its **body's position**: standing or prone (crouched,
+  I_ATTACK's and I_PORTAL's x[1]: the world's fstrike, told the referee in each blow's RS_ATTACK, each side's), and its **body's position**: standing or prone (crouched,
   kneeling and sitting are named, hub.h's POS_*, but nothing takes them yet), the hub's pc_pos for the character and
   each actor's pos (and its gait) for the denizens' bodies, the world's records; since slice 4.6 the character's
   crouched, kneeling and sitting too, as the player says (I_RISE's position: a low walk crouched, up first from
@@ -609,13 +609,22 @@ a pocket is kept in the change records (AIR_STATE: on its middle square, its air
 afterdamp clears hours on).  A test sets its own (the environment's dq0air: "0" none, "KS" every chunk one of kind K
 and strength S from end to end).
 
-The world looks at the air where the character stands as it steps in a chunk with a pocket, or out of one (dq0w.c's
-part 73, the water's: air_here): within the pocket's reach it breathes it, a draught of 2 or more thinning it a step
-(the senses' air_s); as it changes the referee is told at once (the bodies' time, RS_TIME's x[20], its flame x[21]:
-the hub's pc_air, pc_flm), then a minute at a time while it's bad.  Its lights go out in thick blackdamp; firedamp at a
-naked flame bursts: a burn (RS_HARM's HC_FIRE), its lights out, a noise as loud as any (E_NOISE 9), the pocket
-burnt off and its afterdamp left (AIR_STATE).  What the character feels and its flame's warnings are the referee's
-words, every ruleset's (rsair.h: HOUSE.md's bad air).  The denizens keep out of it (dq0d.c's wades).
+The world looks at the air where every body stands as it steps in a chunk with a pocket, or out of one, or comes
+into the world in one (dq0w.c's part water: air_here, body ww's; step 12's, one21d's: P2, B4): within the pocket's
+reach it breathes it (the dead don't: the user's Ac4, 2026-12-08, "The dead don't breathe: bad air and deep water
+don't harm them"; part water's breathes (), never marked in it nor told the referee, no breath held as they sink,
+never drowned), a draught of 2 or more thinning it a step (the senses' air_s, the stratum's); its air as it
+last stepped is its water's record's (the world bank's dwater by who: its air, AQ_*) and its body's mark (BM_AIR).
+As the character's changes the referee is told at once (the bodies' time, RS_TIME's x[20], its flame x[21], the hub's
+pc_flm: its words); every body's, the actors' four bits each in x[4-7] (airs), a minute at a time while any body's
+is bad.  Each referee keeps every body's air the same way (rf/air.c's air_toll: its whitedamp's doses, its
+blackdamp's strength and minutes; a creature's in its body, dq0harn's beasts.dat, the null's by its entry), its
+breath's levels a creature's fatigue as the character's are, dead of it RS_TIME's dead.  Its lights go out in thick
+blackdamp; firedamp at a naked flame bursts: a burn (RS_HARM's HC_FIRE), its lights out, a noise as loud as any
+(E_NOISE 9), the pocket burnt off and its afterdamp left (AIR_STATE), every body in its reach breathing it.  What the
+character feels and its flame's warnings are the referee's words, every ruleset's (rsair.h: HOUSE.md's bad air).
+The denizens keep out of it (dq0d.c's wades); one in it leaves it, a beast fleeing it hurried, folk walking (the
+user's Ac4, "Short of air", 2026-12-07, and "Leaving bad air", 2026-12-08: DENIZENS.md's bad air).
 
 ### Items: the dungeon's layer of things
 
@@ -672,7 +681,7 @@ carried or another flame (one carried, or lit within reach), put out (douse X); 
 hand first; "light a new torch" the old one in a hand let fall first, a spare got out by the reach's steps (HOUSE.md's a
 new light; "new", "fresh", "another" a selector of any handling).  Put down lit, it lights the squares round it it has a clear line to (the senses' light layer: perception
 as layers, below), seen from where the character stands, and its own glow is seen much further off in the dark; the
-room's words name what gives its light ("by the light of your candle").  The world keeps it in the hub (pc_light,
+room's words name what gives its light ("by the light of your candle").  The world keeps it in the hub (alight[0],
 pc_lamp), its item store's; it takes the time and looks again (I_LIGHT).
 
 **Fuel** (slice 4.1; the user's "lights burning down at their own rates", D5; HOUSE.md's light and traces): every
@@ -793,8 +802,8 @@ hidden: by the place (a floor's dust and corners) and the concealer's test of th
 **Concealment**: one skill for hiding a thing and for hiding oneself, which a ruleset's referee maps to its own
 (HarnMaster has no skill of that name: its Stealth): rs.h's P_CONCEAL for a thing, P_STEALTH for oneself.  The
 character hides a thing where it stands (hide, conceal, stash X), and knows where it hid it; a search finds a thing by a
-test whose steps are its difficulty's.  Hiding oneself (hide; hide behind X): HOUSE.md's Hiding oneself, every actor's (the
-hub's pc_hid, an actor's state's ST_HID): a look at one hidden by the senses' SN_LOOK and the looker's mind's test.
+test whose steps are its difficulty's.  Hiding oneself (hide; hide behind X): HOUSE.md's Hiding oneself, every actor's (its
+body's state's ST_HID, the character's too): a look at one hidden by the senses' SN_LOOK and the looker's mind's test.
 
 **No two things alike**: each item has its own number, never another's; its quality (0 crude ... 9 a master's, most
 middling); its material (a kind's as a rule, but a blade of steel if it's well made, of bronze if crudely), whose
@@ -1017,8 +1026,8 @@ or a shaft can be jumped down (jump down: a fall of its height).
   feet a round; the watchfulness; the condition (well or hurt, its wounds in brief, bleeding, shock or
   senseless; its fatigue levels, and how much is hunger's and thirst's; its load's encumbrance; the penalties they make); its
   light (what gives it, or none: by feel); then, every referee's alike, from the hub (overlay 19's o_facing_words): its hunger
-  and thirst in the game's words (the user's, 2026-11-03), a limb useless, a limp, its position if it isn't standing, the
-  water it's in; and the way it believes it faces.
+  and thirst in the game's words (the user's, 2026-11-03; the levels its referee last told, the UI bank's copy: step
+  12's), a limb useless, a limp, its position if it isn't standing, the water it's in; and the way it believes it faces.
 - **Small moves** ("move left one space", "step forward", "go north 20 feet", "back up two squares", "sidestep
   right"): a square at a time (5 feet: "a space", "a square" and "a step" each one, feet and yards made squares, at
   least one), by the character's facing (forward, back, left, right, between) or the compass; the distance by the

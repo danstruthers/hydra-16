@@ -644,6 +644,17 @@ function msgOf(L, kind, who, f, x0) {
   return b;
 }
 
+// The null referee's own label's address (obj/games/dq0null/dq0null.lbl's, its C name)
+const dq0NullAts = {};
+function dq0NullAt(name) {
+  if (dq0NullAts[name] === undefined) {
+    const x = new RegExp('^al ([0-9A-F]+) \\._' + name + '$', 'm').exec(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0null', 'dq0null.lbl'), 'latin1'));
+    if (!x) throw new Error('dq0null.lbl: no _' + name);
+    dq0NullAts[name] = parseInt(x[1], 16);
+  }
+  return dq0NullAts[name];
+}
+
 // A scene built (fn (sc): the test's own code, its writes to the copies; sc its ops by name) and its ops: [[kind, ...payload]]
 function sceneBuild(m, fn) {
   const S = sceneLayout(), C = S.C, rbank = m.dq0.bank, rshared = m.sharedBanks, live = rshared(), copies = new Map();
@@ -656,7 +667,17 @@ function sceneBuild(m, fn) {
     rs, out: (k, till) => rs(k + 1, C.SCN_OUT, { till }), well: k => rs(k + 1, C.SCN_WELL), hurt: (k, level) => rs(k + 1, C.SCN_HURT, { level }),
     lame: k => rs(k + 1, C.SCN_LAME), bleed: (k, bl) => rs(k + 1, C.SCN_BLEED, { level: bl }), att: (k, which, level) => rs(k + 1, C.SCN_ATT, { which, level }),
     tire: (k, o) => rs(k + 1, C.SCN_TIRE, { level: o.lv, ex: o.ex, till: o.at }),
-    want: (k, o) => rs(k + 1, C.SCN_WANT, { level: o.meals || 0, ex: o.h, till: o.t }),   // (Its want, the ruleset's: minutes, one19's)
+    want: (k, o) => {   // (Its want, the ruleset's: minutes, one19's; the character's (k -1) its levels as last told too, o.lv, and
+      //   its copy the UI bank's pcwant, the world's bytes, at once: step 12's.  The null referee's (RULES=null, or o.ref 'null': a
+      //   game of its own) its own RAM's want_pc, SCN_RAM's, as it keeps it: it has no SCN_WANT, its RS_SCENE SCN_OUT's alone)
+      const b = [o.h & 255, o.h >> 8 & 255, o.t & 255, o.t >> 8 & 255, o.lv || 0, o.meals || 0];
+      if (k < 0 && (o.ref || process.env.RULES) === 'null') {
+        const r = m.taskRam[m.dq0.bank(0)[S.task + S.referee]], a = dq0NullAt('want_pc');
+        if (r) b.forEach((v, i) => { r[a + i] = v; });
+      } else rs(k + 1, C.SCN_WANT, { level: o.meals || 0, ex: o.h, till: o.t, which: o.lv || 0 });
+      const u = k < 0 && m.dq0.bank(m.dq0.layout().K.UI_BANK), p = S.H.off('uirec', 'pcwant');
+      if (u) b.forEach((v, i) => { u[p + i] = v; });
+    },
     due: what => ctx.ops.push([C.SO_DUE, { burn: C.DU_BURN, trace: C.DU_TRACE, hold: C.DU_HOLD }[what]]),
     rig: list => sceneRig(S, m.dq0.bank(0), list),
     // (An event the world posts as its own (SO_EVENT: hub_event, at the ring's head as it is then, its bytes whole before
@@ -875,6 +896,7 @@ function sceneThing(m, L, kn) {
 function scenePoke(m, p, h, L, K, at, named, sc) {
   const w16 = (o, v) => { h[o] = v & 255; h[o + 1] = v >> 8 & 255; }, off = f => L['a' + f[0].toUpperCase() + f.slice(1)];   // (An actor's field by its name)
   for (const [f, v] of Object.entries(p.hub || {})) h[L[f]] = v;   // (The hub's own bytes, by the layout's names: pcSkew)
+  for (const [f, v] of Object.entries(p.wrec || {})) m.dq0.bank(L.worldBank)[L[f]] = v;   // (The world bank's: pcWet, dwater[0]'s)
   for (const [kn, v] of Object.entries(p.fuel || {})) { const t = sceneThing(m, L, kn); if (t) { t.b[t.o + L.iFuel] = v & 255; t.b[t.o + L.iFuel + 1] = v >> 8 & 255; } }
   for (const [kn, v] of Object.entries(p.wear || {})) { const t = sceneThing(m, L, kn); if (t) t.b[t.o + L.iWear] = v; }
   for (const [kn, v] of Object.entries(p.item || {})) {
@@ -975,14 +997,14 @@ function dq0Body(m) {
 }
 // The character senseless for the tenths given and come round in shock (a scene's: the referee's, RS_SCENE's SCN_OUT for
 // the character, its shock rolls the book's dice, in shock or not as they fall, 2026-11-03).  RULES=null: the null
-// referee's out, and the world's pc_out and pc_ready as a blow's knockout sets them (no shock: up as its time's come)
+// referee's out, and the world's (its body's doing DO_DOWN, its ready) as a blow's knockout sets them (no shock: up as its time's come)
 function dq0PcShock(m, tenths) {
   if (!SCTX) throw new Error('dq0PcShock: only in a scene (dq0Scene\'s call)');
   const h = m.dq0.bank(0), { L } = m.dq0.layout(), C = sceneLayout().C;
   const till = ((h[L.now] | h[L.now + 1] << 8 | h[L.now + 2] << 16 | h[L.now + 3] << 24) + tenths) >>> 0;
   SCTX.ops.push([C.SO_RS, 0, C.SCN_OUT, 0, 0, 0, 0, ...[0, 8, 16, 24].map(i => till >>> i & 255)]);
   if (process.env.RULES === 'null') {
-    h[L.pcOut] = 1;                             // (And the world's, as a blow's knockout leaves it: wfight.c's, its busy time's end)
+    h[L.pcOut] = C.DO_DOWN;                     // (And the world's, as a blow's knockout leaves it: wfight.c's, its body's doing, its busy time's end)
     for (let i = 0; i < 4; i++) h[L.pcReady + i] = till >>> (8 * i) & 255;
   }
 }

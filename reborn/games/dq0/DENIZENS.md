@@ -268,7 +268,7 @@ denizens' task is their minds.
   steeply down, on steps, as the character's.  It tells what the bodies do (E_DEN, the denizens' events), and bumps
   den_seq for the senses to look at them again (those the character sees in what it perceives).  A denizen doesn't
   set off a trap underfoot, nor a door's as it opens it.  A door it works by the character's parts (its doors, below).
-- **The blows** (dq0w/wfight.c): the character's (I_ATTACK, the hub's pc_foe: struck at once at the real paces; at
+- **The blows** (dq0w/wfight.c): the character's (I_ATTACK, the world's ffoe: struck at once at the real paces; at
   the turns pace as the clock moves on, before it, so the denizens see it first in the slice) and a denizen's (its
   I_ATTACK) alike, the referee asked RS_ATTACK in the world's own slot.  The world keeps what the blow left the body
   in (senseless, the time it's out; fleeing; shaken, a round held back; bleeding; dead: its remains, a body or a
@@ -458,7 +458,7 @@ the black orcs' slaves and the tribes' feuds, the Gargun cowed by strength, the 
   strikes at it, a round at a time (the referee's round: at the turns pace a slice; at the real paces as the clock
   runs); an unfriendly one only when the character is beside it; a hostile one comes towards it.  The character
   strikes at one beside it ("attack the rat", "hit", "fight": a round of its time, the world's I_ATTACK, the blow
-  posted, pc_foe) with the best weapon it holds (else its fists; or a fist, a foot, its head as it says: punch, kick,
+  posted, ffoe) with the best weapon it holds (else its fists; or a fist, a foot, its head as it says: punch, kick,
   head butt the rat, by Unarmed, the book's hand, foot and head), defending as the referee chooses each blow (a
   round's defences, HOUSE.md's: a block or a dodge, each once a round; its stance, "defend dodge", "block", "counter",
   "none", "best", puts one first, a counterstrike only so); its armour is what it wears (the things tell the referee
@@ -584,7 +584,16 @@ the black orcs' slaves and the tribes' feuds, the Gargun cowed by strength, the 
   the daily round's: its meals a slot in the day (a meal: the record's ate the clock's: daily life, above).
 - **Bad air** (2026-10-31: HOUSE.md's poison, bad air and disease): the minds know where the air's bad (a chunk's
   pocket, the maker's) and keep their steps, their placing and their roaming out of it (dq0d's wades: foul_at), the
-  dead too.
+  dead too.  Short of air (the user's, 2026-12-07: WORLD-MODEL.md's Ac4; step 12's, one21d's): one in a pocket (its
+  body's BM_AIR, as it last stepped or came) leaves it first, a step to a square it can walk to further from the
+  pocket's middle, or out (part foes's air_out, asked by keep_off); exposed while it's there, by the referee's rule for
+  every body.  One under water with half its breath held or more makes for the surface (I_TREAD: its swim tested now,
+  the character's tread), a swimming kind apart (its own swim its nature's).  A beast leaves bad air fleeing it,
+  hurried (its doing DO_FLEE: the world's jog); folk walk out of it (the user's Ac4, 2026-12-08: "A beast leaves bad air
+  as it flees a foe, hurried; folk walk out of it"; step 12's, one21e's).  The dead don't breathe (the user's Ac4,
+  2026-12-08): the world never marks them in bad air nor holds their breath under water (part water's breathes ()), so
+  they're never exposed nor drowned, and they neither leave bad air nor make for the surface (air_out leaves them be,
+  by their nature too).
 - **Hurt:** one wounded with nothing after it goes home to its lair to rest.
 
 ### Tunnellers *(2026-11-01: slice 4.11; HOUSE.md's tunnellers, for review)*

@@ -245,7 +245,7 @@ void __fastcall__ s_knocked (unsigned char who, unsigned t)
         return;
     }
     pc_hit = 1;
-    HUB->pc_out = 1;
+    HUB->pc.doing = DO_DOWN;
     bearings_off (BO_OUT);                      /* (Prone, its black-out's time gone: part bearings's, slice 4.2's) */
     hub_map (0);
 }
@@ -268,7 +268,7 @@ void s_den_died (void)
     bleeds &= k;
     poisoned &= k;
     tox_dead &= k;
-    daff[bk] = 0;
+    daff[bk + 1] = 0;
     for (k = gany = 0; k <= NACTORS; ++k) {     /* (Every hold it was in let go, holding or held: one16b's) */
         if (k == bk + 1 || GRIP_OF (gh[k]) == bk + 1) {
             gh[k] = 0;
@@ -499,7 +499,7 @@ unsigned char __fastcall__ s_den_rare (unsigned char op)
     if (op == RA_LEAVE) {                      /* (Gone from the character's keeping: its bleeding, its toxin not asked
                                                 **   for while it's away) */
         bd.state = 0;
-        daff[bk] = 0;
+        daff[bk + 1] = 0;
         op = ~(1 << bk);
         bleeds &= op;
         poisoned &= op;

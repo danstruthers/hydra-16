@@ -329,12 +329,12 @@ unsigned char __fastcall__ o_task_words (unsigned w, unsigned char named)
         if (p == LT_TRAVEL) {                   /* (A journey: slice 4.2's) */
             journeyed = 1;
             strcpy (lb + 300, place (named));
-        } else if (p == LT_BATTER && (n & SK_WITH)) {   /* (Struck with the thing named: "with the bar", the hub's
-                                                **   pc_strike's; its what the portal's kind plus 1) */
+        } else if (p == LT_BATTER && (n & SK_WITH)) {   /* (Struck with the thing named: "with the bar", its kind the
+                                                **   long task's foe (step 12's); its what the portal's kind plus 1) */
             p = (n & 15) - 1;
             said_s[0] = strcpy (lb + 340, p == PK_PORTCULLIS ? "the portcullis" : p == PK_DOOR ? "the door" : "the window");
-            hub_mem (0, &p, &HUB->pc_strike, 1);
-            hub_mem (KIND_BANK, lb + 370, CATALOGUE[SK_KIND (p)].name, sizeof CATALOGUE[0].name);
+            hub_mem (0, &p, &HUB->pc_task.foe, 1);
+            hub_mem (KIND_BANK, lb + 370, CATALOGUE[p].name, sizeof CATALOGUE[0].name);
             lb[370 + sizeof CATALOGUE[0].name] = 0;
             said_s[1] = lb + 370;
         }
@@ -409,7 +409,8 @@ void __fastcall__ o_bar_text (char* s, unsigned done, unsigned len)
         strcat (s, t);
         strcat (s, "  ");
     }
-    hub_mem (0, &i, &HUB->pc_want, 1);          /* (Hunger and thirst once they matter: slice 4.9's) */
+    hub_mem (UI_BANK, &i, &UIREC->pcwant.levels, 1);    /* (Hunger and thirst once they matter: slice 4.9's; the
+                                                **   referee's, its copy, step 12's) */
     if (i && strlen (s) <= 24) {
         strcat (s, i >= 0x10 ? "thirsty  " : "hungry  ");
     }
@@ -582,7 +583,7 @@ void o_facing_words (void)
 {
     unsigned char f, b[2], w;
 
-    hub_mem (0, &w, &HUB->pc_want, 1);
+    hub_mem (UI_BANK, &w, &UIREC->pcwant.levels, 1);
     my (MY_WANT << 8 | WANT_HUNGER (w), WANT_THIRST (w));
     hub_mem (0, b, &HUB->pcsum.limbs, 1);
     hub_mem (0, b + 1, &HUB->pcsum.limp, 1);
@@ -598,13 +599,12 @@ void o_facing_words (void)
     if ((f &= 7) != 0 && f <= 4) {              /* (Lying down, crouching, kneeling, sitting) */
         my (MY_POS << 8 | f, 0);
     }
-    hub_mem (0, &f, &HUB->pc_hid, 1);
-    if (f) {
+    hub_mem (0, &f, &HUB->pc.state, 1);     /* (Its body's state: | its hiding, ST_HID) */
+    if (f > 1) {
         my (MY_HIDDEN << 8, 0);
     }
-    hub_mem (0, &f, &HUB->pc_wet, 1);
-    hub_mem (0, b, &HUB->pc_swim, 1);
-    hub_mem (0, b + 1, &HUB->pc_under, 1);
+    hub_mem (WORLD_BANK, &f, &WREC->dwater[0].wet, 1);  /* (Its water: the world's, by who) */
+    hub_mem (WORLD_BANK, b, &WREC->dwater[0].swim, 2);  /* (Its swimming, its breath held) */
     if (b[1]) {
         my (MY_UNDER << 8, 0);
     } else if (b[0]) {
@@ -823,7 +823,7 @@ void __fastcall__ o_time_said (unsigned w, unsigned char b);
 /* A wait (VB_WAIT, VB_PASS) or a sleep or a rest (VB_SLEEP) begun (chores'): as long as the line says (wait_of); a
 ** wait or a pass with none said a round; a sleep or a rest a night's, eight hours, or a short one's, half an hour
 ** (the house's); its intent in tenths, or in minutes past 100 of them (WA_MIN), asleep for a sleep (WA_SLEEP).  A sleep
-** or a rest with a light carried burning (the hub's pc_light): its words as its E_TIME comes, after the world's of the
+** or a rest with a light carried burning (the hub's alight[0]): its words as its E_TIME comes, after the world's of the
 ** lights put out first (the user's, 2026-11-17: "A rest puts a burning light out first"); none carried, at once, as ever
 ** (one lying within reach put out too, L6, the world's words after these: the UI's last look too stale to judge by, its
 ** wait for the world a want's words twice in one answer, dq0tend's) */
@@ -843,7 +843,7 @@ void __fastcall__ o_wait_go (unsigned char action)
             m = cmd.aux & 2 ? 30 : 480;
         }
         a = rest_ ? WA_SLEEP | WA_REST : WA_SLEEP;
-        hub_mem (0, &lit, (const void*) &HUB->pc_light, 1);
+        hub_mem (0, &lit, (const void*) &HUB->alight[0], 1);
     }
     if (m > 100) {
         a |= WA_MIN;

@@ -43,11 +43,21 @@ unsigned long pc_out;                           /* (The character senseless till
 static unsigned rest_m;                         /* (Its rest toward the next wound healed: minutes, RS_TIME's) */
 static char news[72];                           /* (What time did to it: RS_DESCRIBE b 4's) */
 static unsigned char sheet[NSHEETS];
-static unsigned char sround[NSHEETS];           /* (Each creature's rounds fought, toward its tiring: the null's simple
-                                                **   way, 2026-10-31: a level each 30, a step the worse in its tests; */
-static unsigned slast[NSHEETS];                 /*   the clock's minute of its last, 30 rounds rested off each ten
-                                                **   minutes since) */
+static unsigned char nair[NACTORS][2];          /* (Each actor's air, rf/air.c's air_den: step 12's, every body exposed to
+                                                **   the air it breathes, dead of it; the null's simple way, by its entry,
+                                                **   none kept past it, as its toxin's) */
+static unsigned char ndead;                      /* (Those dead of it, RS_TIME's) */
+static unsigned char tb;                        /* (A bank of its own, at $8000 as it's put in: each creature's rounds
+                                                **   fought, toward its tiring (the null's simple way, 2026-10-31: a level
+                                                **   each 30, a step the worse in its tests), and the clock's minute of its
+                                                **   last, 30 rounds rested off each ten minutes since; by its record.  Out
+                                                **   of the main RAM: step 12's room, every body's air) */
+#define SROUND          ((unsigned char*) 0x8000)
+#define SLAST           ((unsigned*) (0x8000 + NSHEETS))
+#define STIRE           (3 * NSHEETS)           /* (Their bytes) */
 #define TIRE_N          30
+unsigned char getbank (void);                   /* (dice.s's) */
+void __fastcall__ setbank (unsigned char b);
 static unsigned char aden[NACTORS];             /* (Each actor's record) */
 static char hurt[80];                           /* The last harm's words */
 static const unsigned char step[NGAITS] = { 45, 30, 15, 8, 4, 3 };    /* Tenths a square at each pace */
@@ -172,14 +182,14 @@ static void status (void)
     s->mapfade = 40;
 }
 
-/* What the character strikes with (the hub's pc_strike): its fists, a foot, the head (bare 1), the thing named
+/* What the character strikes with (s, its side's in the blow's request, RS_ATTACK's strike: step 12's): its fists, a foot, the head (bare 1), the thing named
 ** (SK_OF: its kind's name, the catalogue's), or the first thing it holds (the words the UI knows: RULESETS.md) */
 static unsigned char bare;
 static char wname[sizeof ((struct kind*) 0)->name];
 
-static const char* weapon (void)
+static const char* __fastcall__ weapon (unsigned char s)
 {
-    unsigned char k, s = HUB->pc_strike;
+    unsigned char k;
 
     if (SK_IS_KIND (s)) {
         bare = 0;
@@ -219,11 +229,34 @@ static unsigned char __fastcall__ speaks (const char* t)
     return 0;
 }
 
-/* ---- The character's file: its lines read (name, occupation, pace, language, wounds), the rest passed over */
+/* ---- The character's file: its lines read (name, occupation, pace, language, wounds, want), the rest passed over */
 
 static int fd;
 static char buf[128], line[64];
 static unsigned char bn, bi;
+
+/* Its want, its "want" line's (step 12's: rf/want.c's want_pc, the referee's own, kept in its file): its three words,
+** its hunger's and thirst's minutes and its levels as last told plus 256 times its meals left, "want 480 120 513";
+** read from the line l (want_in), or made in line (want_out: " 480 120 513") */
+static void __fastcall__ want_in (char* l)
+{
+    static char* p;
+    static unsigned char k;
+
+    for (p = l, k = 0; k < 6 && (p = strchr (p, ' ')) != 0; k += 2) {
+        *(unsigned*) ((char*) &want_pc + k) = atoi (++p);
+    }
+}
+
+static void want_out (void)
+{
+    static unsigned char k;
+
+    for (*line = 0, k = 0; k < 6; k += 2) {
+        strcat (line, " ");
+        utoa (*(unsigned*) ((char*) &want_pc + k), strchr (line, 0), 10);
+    }
+}
 
 static char* get_line (void)
 {
@@ -275,6 +308,8 @@ static void __fastcall__ load_pc (struct req* r)
                 watch = l[7] - '0';
             } else if (!strncmp (l, "wounds ", 7)) {
                 wounds = atoi (l + 7);
+            } else if (!strncmp (l, "want ", 5)) {
+                want_in (l);
             } else if (!strncmp (l, "language ", 9) || !strncmp (l, "script ", 7)) {
                 l = *l == 's' ? (l[5] = ' ', l[6] = '*', l + 5) : l + 8;
                 if (++ntongue <= 8 && strlen (tongues) + strlen (l) < sizeof tongues) {   /* (Eight past its own at most:
@@ -322,6 +357,8 @@ static void __fastcall__ save_pc (struct req* r)
     b[2] += HUB->watch;
     put_line ("pace ", b);
     put_line ("wounds ", itoa (wounds, b, 10));
+    want_out ();
+    put_line ("want", line);
     for (p = tongues + 7; *p; p = e) {          /* (Its tongues but common; its scripts) */
         e = strchr (p + 1, ' ');
         e = e ? e : p + strlen (p);
@@ -338,15 +375,28 @@ static void __fastcall__ save_pc (struct req* r)
 ** file opened by its sheets_open) */
 void __fastcall__ rf_sheets (unsigned char back)
 {
+    unsigned i;
+    unsigned char b, t[48];                     /* (STIRE's fourteenth) */
+
     if ((fd = sheets_open (back)) >= 0) {
         if (back) {
             read (fd, sheet, sizeof sheet);
-            read (fd, sround, sizeof sround);   /* (A save before them: none, rested) */
-            read (fd, slast, sizeof slast);
         } else {
             write (fd, sheet, sizeof sheet);
-            write (fd, sround, sizeof sround);
-            write (fd, slast, sizeof slast);
+        }
+        for (i = 0; i < STIRE; i += sizeof t) { /* (Their tiring, its bank's, by way of the C stack; a save before
+                                                **   them: none, rested) */
+            memset (t, 0, sizeof t);
+            if (back) {
+                read (fd, t, sizeof t);
+            }
+            b = getbank ();
+            setbank (tb);
+            memcpy (back ? SROUND + i : t, back ? t : SROUND + i, sizeof t);
+            setbank (b);
+            if (!back) {
+                write (fd, t, sizeof t);
+            }
         }
         close (fd);
     }
@@ -359,6 +409,8 @@ static void __fastcall__ wound_words (unsigned char n)
     put (n >= 4 ? "a grave wound" : n >= 2 ? "a wound" : "a light wound");
 }
 
+#pragma static-locals (push, on)              /* (Its locals the BSS's: shorter code, the main RAM's room, step 12's; none
+                                                **   of them called again inside itself) */
 static void __fastcall__ harm (struct req* r)
 {
     struct rs_effect* e = (struct rs_effect*) RS_HARM_EFFECTS (*r);
@@ -398,6 +450,7 @@ static void __fastcall__ harm (struct req* r)
                                                 **   2026-11-23) */
     }
 }
+#pragma static-locals (pop)
 
 /* ---- Shields (2026-10-29): the shields' keys (the catalogue's tools: a round shield, a buckler, a knight shield, a
 ** kite and a tower shield) and their words; each actor's held (RS_EQUIP 2's marks, the world's for an actor: its row
@@ -466,19 +519,25 @@ static unsigned char pc_shield (void)
 ** (30 each ten minutes since its last), and a round more (w 1: a round of a fight); its fatigue levels after */
 static unsigned char __fastcall__ tired (unsigned char n, unsigned char w)
 {
-    unsigned m = (unsigned) (HUB->now / 600), d = m - slast[n];
+    unsigned m = (unsigned) (HUB->now / 600), d;
+    unsigned char b = getbank (), s;
 
+    setbank (tb);                               /* (Its bank: nothing of the hub's read till it's back) */
+    d = m - SLAST[n];
+    s = SROUND[n];
     if (d >= 10) {
         d /= 10;
-        sround[n] = d >= TIRE_N || d * TIRE_N >= sround[n] ? 0 : sround[n] - d * TIRE_N;
+        s = d >= TIRE_N || d * TIRE_N >= s ? 0 : s - d * TIRE_N;
     }
     if (w) {
-        if (sround[n] < 255) {
-            ++sround[n];
+        if (s < 255) {
+            ++s;
         }
-        slast[n] = m;
+        SLAST[n] = m;
     }
-    return sround[n] / TIRE_N;
+    SROUND[n] = s;
+    setbank (b);
+    return s / TIRE_N;
 }
 
 /* A grapple (RS_GRAPPLE: HOUSE.md's grappling, 2026-11-09), the null's simple way: a flat test at the steps (the held
@@ -518,10 +577,13 @@ static unsigned char __fastcall__ round_out (unsigned char a, signed char h)
     return tired (k, 1) > n && !G_OK (flat (h - n - 1));
 }
 
+#pragma static-locals (push, on)              /* (Its locals the BSS's: shorter code, the main RAM's room, step 12's; none
+                                                **   of them called again inside itself) */
 static void __fastcall__ attack (struct req* r)
 {
     struct rs_effect* e = (struct rs_effect*) RS_ATTACK_EFFECTS (*r);
     unsigned char a = r->actor, d = r->other, f = RS_ATTACK_FLAGS (*r), n, k, t, w, sh = 0, rr = 0;
+    unsigned char ws, wd;                       /* (Each side's strike, RS_ATTACK's: the effects' over them) */
     unsigned char* dw;
     unsigned mw = RS_ATTACK_FLAGS (*r);
     unsigned char mk = RS_ATTACK_MISSILE (*r);
@@ -534,13 +596,16 @@ static void __fastcall__ attack (struct req* r)
     for (k = 1, t = RS_ATTACK_RESIST (*r)[0]; k < 3; ++k) {      /* (At a thing: its least resistance to a blow) */
         t = RS_ATTACK_RESIST (*r)[k] < t ? RS_ATTACK_RESIST (*r)[k] : t;
     }
+    dw = &RS_ATTACK_STRIKE (*r);
+    ws = dw[0];
+    wd = dw[2];
     memset (RS_ATTACK_EFFECTS (*r), 0, sizeof RS_ATTACK_EFFECTS (*r));
     RS_ATTACK_WHOSE (*r) = RS_ATTACK_AF (*r) = RS_ATTACK_LEFT (*r) = 0;
     RS_ATTACK_DEFENCE (*r) = D_AUTO;
     RS_ATTACK_OUT (*r) = 0;
     if (d == RS_THING) {
         RS_ATTACK_HARM (*r) = t < 6 ? 6 - t : 0;
-        put (weapon ());
+        put (weapon (ws));
         RS_ATTACK_STRUCK (*r) = bare ? 2 : 0;               /* (A part of it struck the thing) */
         return;
     }
@@ -585,10 +650,10 @@ static void __fastcall__ attack (struct req* r)
         memcpy (wname, CATALOGUE[mk < NKINDS ? mk : 0].name, sizeof wname);
         hub_map (0);
     }
-    put (a ? (mw & RS_MISSILE ? wname : "") : weapon ());   /* (Its words: the attacker's weapon, the defender's, the
+    put (a ? (mw & RS_MISSILE ? wname : "") : weapon (ws));   /* (Its words: the attacker's weapon, the defender's, the
                                                 **   strike's) */
     put ("\n");
-    put (sh ? shw[sh - 1] : d ? "" : weapon ());
+    put (sh ? shw[sh - 1] : d ? "" : weapon (wd));
     put ("\n");
     if (f & RS_PRONE_A) {
         RS_ATTACK_OUTCOME (*r) = O_RISE;                     /* (Fallen: it gets up, its turn spent) */
@@ -629,6 +694,7 @@ static void __fastcall__ attack (struct req* r)
 healths:
     RS_ATTACK_HEALTH (*r) = health (a ? sheet[aden[(a - 1) & 7]] : wounds, a ? BTOUGH : TOUGH) | health (*dw, t) << 8;
 }
+#pragma static-locals (pop)
 
 /* ---- The character's state in words (RS_DESCRIBE b 3: the house's, and its wounds) */
 
@@ -659,13 +725,15 @@ static void __fastcall__ state (unsigned char a)
         put ("unhurt");
     }
     put (".");
-    house_light (HUB->pc_light, HUB->pc_lamp, dark);
+    house_light (HUB->alight[0], HUB->pc_lamp, dark);
 }
 
 /* ---- A request answered */
 
 /* (The skeleton's rf_answer, ../dq0/referee.h's: tp and tend at its text, its result 0; the creatures' sheets read back
 ** before a creature's asked for, written after the character, the skeleton's) */
+#pragma static-locals (push, on)              /* (Its locals the BSS's: shorter code, the main RAM's room, step 12's; none
+                                                **   of them called again inside itself) */
 void __fastcall__ rf_answer (struct req* r)
 {
     unsigned char k, m, t;
@@ -679,7 +747,13 @@ void __fastcall__ rf_answer (struct req* r)
                                                 **   C_STUNNED's words, never set; no stance of its own) */
         break;
     case RS_LOAD_PC:
+        k = RS_LOAD_PC_KEPT (*r);
         load_pc (r);
+        if (!k) {                               /* (Its hunger and thirst none, a dungeon begun: fed between, the
+                                                **   account's; a game carried on, its file's: step 12's) */
+            memset (&want_pc, 0, sizeof want_pc);
+        }
+        memcpy (RS_LOAD_PC_WANT (*r), &want_pc, sizeof want_pc);   /* (Told the UI: its copy's, the UI bank's pcwant) */
         status ();
         break;
     case RS_NEW_ACTOR:
@@ -688,6 +762,7 @@ void __fastcall__ rf_answer (struct req* r)
             break;
         }
         aden[k] = RS_NEW_ACTOR_RECORD (*r);
+        nair[k][0] = nair[k][1] = 0;
         want_new (k, r);                        /* (Its want its record's: one19's, dice.s) */
         memset (RS_NEW_ACTOR_SUMMARY (*r), 0, sizeof (struct rs_summary));
         ((struct rs_summary*) RS_NEW_ACTOR_SUMMARY (*r))->cond = (sheet[RS_NEW_ACTOR_RECORD (*r)] >= BTOUGH ? C_DEAD : 0) | (tired (RS_NEW_ACTOR_RECORD (*r), 0) ? C_FATIGUED : 0);
@@ -819,6 +894,10 @@ void __fastcall__ rf_answer (struct req* r)
                                                 **   4.3's simple way) */
         r->x[16] = (unsigned char) RS_TIME_MINUTES (*r);
         r->x[17] = RS_TIME_MINUTES (*r) >> 8;
+        ndead = r->actor == 0xFF ? air_dens (RS_TIME_AIRS (*r), RS_TIME_LIVE (*r), nair[0], RS_TIME_MINUTES (*r)) : 0;
+                                                /* (The air each creature in the world breathes, its toll the
+                                                **   character's rule, dead of it: step 12's, the user's Ac4; read
+                                                **   before the reply's clock over its airs) */
         if (r->actor != 0xFF) {                 /* (The UI's: a drink of still water, the flux's; no air, nothing else,
                                                 **   2026-10-31) */
             RS_TIME_AFF (*r) = RS_TIME_FOUL (*r) ? ((RS_TIME_DRINK (*r) & 0x3F) || random (10) == 0 ? AK_FLUX : 0) :
@@ -853,17 +932,16 @@ void __fastcall__ rf_answer (struct req* r)
         }
         RS_TIME_HEALTH (*r) = health (wounds, TOUGH);
         RS_TIME_NEXT (*r) = HUB->now + 36000UL;
-        memcpy (RS_TIME_WANT (*r), &HUB->pc_hunger, 6);    /* (Hunger and thirst, rf/want.c's: no fatigue, the null
-                                                **   ruleset's, but dead of it) */
-        if (want_of (r, HUB->now) & WANT_DIES) {
+        if (want_of (r, HUB->now) & WANT_DIES) {    /* (Hunger and thirst, rf/want.c's, the character's its own (want_pc,
+                                                **   told in the reply: step 12's): no fatigue, the null ruleset's, but
+                                                **   dead of it.  Asked an hour on, nothing bleeding, unhurt) */
             RS_TIME_DIED (*r) = 1;
         }
-        memcpy (&HUB->pc_hunger, RS_TIME_WANT (*r), 6);     /* (Asked an hour on, nothing bleeding, unhurt) */
         RS_TIME_MINUTES (*r) = r->x[16] | r->x[17] << 8;
         g = strlen (news);
         aff_null (r);                           /* (Its afflictions, the simple way; the air it breathes, every
                                                 **   ruleset's: rf/air.c's, dead of it) */
-        if (RS_TIME_AIR (*r) || RS_TIME_FLAME (*r) || air_lv || air_co) {
+        if (RS_TIME_AIR (*r) || RS_TIME_FLAME (*r) || air_lv || air_st[0]) {
             k = air_of (RS_TIME_AIR (*r), RS_TIME_FLAME (*r), RS_TIME_MINUTES (*r));
             if (k & 1) {
                 wounds = TOUGH;
@@ -874,6 +952,12 @@ void __fastcall__ rf_answer (struct req* r)
         }
         RS_TIME_NEWS (*r) |= strlen (news) != (unsigned char) g ? 2 : 0;
         RS_TIME_DEAD (*r) = 0;
+        g = RS_TIME_DEAD (*r) = ndead;
+        for (k = 0; k < NACTORS; ++k, g >>= 1) {
+            if (g & 1) {
+                sheet[aden[k]] = BTOUGH;
+            }
+        }
         want_dens (r);                          /* (The actors' want, every body's: one19's, dice.s) */
         *tp = 0;
         break;
@@ -996,13 +1080,24 @@ void __fastcall__ rf_answer (struct req* r)
         break;
     }
 }
+#pragma static-locals (pop)
 
 /* Its start (the skeleton's rf_start: its arguments SEG ROLE), its beginning (nothing of its own), and its arguments'
 ** numbers (atoi's: no game's library here) */
 unsigned char __fastcall__ rf_start (int argc, char* argv[])
 {
+    int n;
+    unsigned char b;
+
     (void) argv;
-    return argc < 3;
+    if (argc < 3 || (n = hy_banks_alloc (1)) < 0) {
+        return 1;
+    }
+    b = getbank ();                             /* (Its tiring's bank, cleared: none tired) */
+    setbank (tb = n);
+    memset (SROUND, 0, STIRE);
+    setbank (b);
+    return 0;
 }
 
 void rf_begin (void)

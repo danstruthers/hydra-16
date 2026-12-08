@@ -32,7 +32,7 @@ module.exports = {
         };
         const foot = name => (h, L) => {             // (At the foot: its squares about it, and each way's line of them)
           const sn = h[L.pcSn], x = h[L.pcX] | h[L.pcX + 1] << 8, y = h[L.pcY] | h[L.pcY + 1] << 8;
-          const r = { name, sn, x, y, wet: h[L.pcWet], swim: h[L.pcSwim], here: sq(sn, x, y), about: [], ways: [] };
+          const wb = m.dq0.bank(L.worldBank), r = { name, sn, x, y, wet: wb[L.pcWet], swim: wb[L.pcSwim], here: sq(sn, x, y), about: [], ways: [] };
           for (const [dx, dy] of [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]]) r.about.push(sq(sn, x + dx, y + dy));
           for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) { const w = []; for (let k = 1; k <= 14; k++) w.push(sq(sn, x + dx * k, y + dy * k)); r.ways.push(w); }
           (m.feet = m.feet || []).push(r);
@@ -143,10 +143,10 @@ module.exports = {
       }
     },
     {
-      name: 'dq0swim', near: ['body'], what: 'Dingus Quest Zero\'s water (slice 4.9: DUNGEON.md\'s water, HOUSE.md\'s water: the plan\'s lakes, a chunk\'s water), by the words told and the hub: at seed 2 down the way down (the natural stratum below, a flooded chamber north of its landing, five feet deep), north into it: out of its depth, swimming (its depth in the hub\'s pc_wet, its squares a minute the referee\'s P_SWIM in pc_swim, its breath pc_breath), told "You\'re out of your depth: you swim.", its torch put out ("The water puts out your light."), its swimming told by the referee\'s grade ("You struggle to keep afloat."): in the dark then, the walk stopped',
+      name: 'dq0swim', near: ['body'], what: 'Dingus Quest Zero\'s water (slice 4.9: DUNGEON.md\'s water, HOUSE.md\'s water: the plan\'s lakes, a chunk\'s water), by the words told and the hub: at seed 2 down the way down (the natural stratum below, a flooded chamber north of its landing, five feet deep), north into it: out of its depth, swimming (its depth in the world\'s dwater[0], its squares a minute the referee\'s P_SWIM its swim, its breath its breath), told "You\'re out of your depth: you swim.", its torch put out ("The water puts out your light."), its swimming told by the referee\'s grade ("You struggle to keep afloat."): in the dark then, the walk stopped',
       init: 't_rc', cycles: 2500e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['dq0 -p t -s 2 -c /ram/c.hm -T', 'd', 'n', 'look', 'wait 2 minutes', 'quit', 'echo $status'] })) },
-      start(m) {   // (The character's water, as each line's typed: the hub's pc_wet, pc_swim, pc_breath)
+      start(m) {   // (The character's water, as each line's typed: the world's dwater[0]: its wet, swim, breath)
         const a = m.acia, read = a.read;
         let typed = '';
         m.wet = [];
@@ -157,7 +157,8 @@ module.exports = {
               const h = m.dq0 && m.dq0.bank(0);
               if (h) {
                 const { L } = m.dq0.layout();
-                m.wet.push({ line: typed, wet: h[L.pcWet], swim: h[L.pcSwim], breath: h[L.pcBreath] });
+                const wb = m.dq0.bank(L.worldBank);   // (The character's water: the world's dwater[0])
+                m.wet.push({ line: typed, wet: wb[L.pcWet], swim: wb[L.pcSwim], breath: wb[L.pcBreath] });
                 if (typed === 'wait 2 minutes') dq0SceneNow(m, (h, L) => { h[L.pcsum + L.sCond] |= require('../../../games/dq0/hubgen.js').load().C.C_BLEEDING; }, null, 'dq0swim\'s bleeding', true);   // (The referee's summary: a scene's, RS_SCENE SCN_HUB)   // (rs.h's C_BLEEDING: its time told as it goes, a minute at a time)
               }
               typed = '';
@@ -176,7 +177,7 @@ module.exports = {
         if (!ns.includes('The water puts out your light.')) f.push('swimming, its torch not put out');
         if (!/You swim strongly\.|You struggle to keep afloat\./.test(ns)) f.push('its swimming not told (the referee\'s test)');
         const w = (m.wet || []).find(e => e.line === 'look');
-        if (!w || (w.wet & 0x7F) < 5 || !w.swim || !w.breath) f.push('swimming not in the hub (pc_wet, pc_swim, pc_breath): ' + JSON.stringify(w));
+        if (!w || (w.wet & 0x7F) < 5 || !w.swim || !w.breath) f.push('swimming not in the world\'s dwater[0] (wet, swim, breath): ' + JSON.stringify(w));
         // (Swimming is vigorous for hunger and thirst, whatever its pace: the bodies' time told so, a 2, wtend.c's; HOUSE.md's want, the check of 2026-11-03)
         const K = m.dq0.layout().K, tm = dq0Turns(m).of('wait 2 minutes').replies.filter(r => /^slot/.test(r.req) && r.rs === 'RS_TIME');
         if (!tm.length || !tm.every(r => r.ask.about === 2)) f.push('a swimmer\'s time not told as vigorous: ' + JSON.stringify(tm.map(r => r.ask.about)));
@@ -397,7 +398,7 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0tend', what: "Dingus Quest Zero's first aid and healing (slice 4.3: HOUSE.md's wounds over time; Physician 2-4), both referees (its hunger and thirst poked low at each sleep: dq0Poke's, slice 4.9's): at seed 517 the kobold warren's gatehouse, its ledge jumped down onto the gatehouse's hard floor (the referee's GR_HARD: its room's, the passages' till the load guard found s_fall reading its square in a chunk's bank), a minor bruise to the calf (dq0harm's); \"tend my head\" not the grammar's (no such thing); \"tend my wounds\" the book's treatment for a minor bruise, a cold compress (5d6 minutes: a timed work, its long task LT_TEND, its words at once and its outcome at its end), its healing rate on the wound (the sheet's \"tended\", the state's \"all tended\"), \"first aid\" again nothing to tend (one treatment roll a wound); then a night's sleep, again and again (its torch put out first), till five days' rest have gone by: the book's five-day healing roll (its rate times its Endurance), the wound healed, told as it wakes (\"The minor bruise to your right calf (M1) has healed.\"), the sheet's injuries none; and the null referee's simple way, a light wound tended (\"You clean and bind a wound.\") and healed by eight hours' rest (\"A wound has healed.\")",
+      name: 'dq0tend', what: "Dingus Quest Zero's first aid and healing (slice 4.3: HOUSE.md's wounds over time; Physician 2-4), both referees (its hunger and thirst set low at each sleep: the referee's, its scene's, slice 4.9's): at seed 517 the kobold warren's gatehouse, its ledge jumped down onto the gatehouse's hard floor (the referee's GR_HARD: its room's, the passages' till the load guard found s_fall reading its square in a chunk's bank), a minor bruise to the calf (dq0harm's); \"tend my head\" not the grammar's (no such thing); \"tend my wounds\" the book's treatment for a minor bruise, a cold compress (5d6 minutes: a timed work, its long task LT_TEND, its words at once and its outcome at its end), its healing rate on the wound (the sheet's \"tended\", the state's \"all tended\"), \"first aid\" again nothing to tend (one treatment roll a wound); then a night's sleep, again and again (its torch put out first), till five days' rest have gone by: the book's five-day healing roll (its rate times its Endurance), the wound healed, told as it wakes (\"The minor bruise to your right calf (M1) has healed.\"), the sheet's injuries none; and the null referee's simple way, a light wound tended (\"You clean and bind a wound.\") and healed by eight hours' rest (\"A wound has healed.\")",
       init: 't_rc', cycles: 2600e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['dq0 -p t -s 517 -c /ram/c.hm -d /ram/hurt', 'ne', 'e', 'u', 'u',
         'turn around', 'jump down', 'tend my head', 'tend my wounds', 'status', 'sheet', 'first aid', 'douse the torch', ...Array(20).fill('sleep'), 'sheet', 'quit',
@@ -406,9 +407,10 @@ module.exports = {
       //  at times (the bodies' time run by the lights' minute after the world's E_READY), typed at once falling into the
       //  next answer; the world now brings the body up to its waking first, 2026-11-18)
       start(m) {   // (Its water and food: a five days\' rest without them its death of thirst, slice 4.9\'s; so the scene\'s want
-        // set low as each sleep\'s typed, its levels as they are at eight hours, none to rise: the wounds\' healing the test\'s)
-        const want = { pcHunger: 0, pcHungerHi: 0, pcThirst: 0, pcThirstHi: 0, pcWant: 0x11 };
-        dq0Scene(m, [...Array(20).keys()].map(k => ({ g: 1, line: 'sleep', n: k + 1, hub: want })).concat([{ g: 2, line: 'sleep', n: 1, hub: want },
+        // set low as each sleep\'s typed, its levels as they are at eight hours, none to rise: the wounds\' healing the test\'s;
+        // the referee\'s own, its scene\'s, step 12\'s)
+        const want = ref => (h, L, K, at, named, sc) => sc.want(-1, { h: 0, t: 0, lv: 0x11, ref });
+        dq0Scene(m, [...Array(20).keys()].map(k => ({ g: 1, line: 'sleep', n: k + 1, call: want() })).concat([{ g: 2, line: 'sleep', n: 1, call: want('null') },
           { g: 1, line: 'jump down', n: 1, rig: [{ kind: 'HARM', a: 'HC_FALL', uses: 1, faces: [1, 1, 92] }] }]));   // (The fall's dice rigged, dice2: 2 on
           //   the hard floor's two d6, a mid strike's 92 the right calf: the bruise the test tends)
       },

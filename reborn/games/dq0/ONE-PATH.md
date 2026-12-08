@@ -127,7 +127,7 @@ its area's rows narrowed, below.)
 - **Left in this area:** see built/2026-11-23-things1.md's open questions (C10's takings carried home, the grope for
   a denizen, worn places for a denizen, the minds' use of the new errands, the character's take-up time the UI's).
 - **Then (branch things2, 2026-11-23; built/2026-11-23-things2.md), the user's decisions of 2026-11-23:** the character
-  robs one held (its grapple's: the hub's pc_grip) or asleep, as well as one senseless; a filch is the character's
+  robs one held (its grapple's: the world's gh by who) or asleep, as well as one senseless; a filch is the character's
   Legerdemain (a new purpose, P_FILCH: both referees; a creature's its Dexterity, the denizens' filch of the character
   the same row's) against the victim's hearing; one that catches it has its attitude moved against the character by its
   nature (dq0d's caught); a robber carries its takings home on its body (items.h's I_LOOT, the carry's), put by at its

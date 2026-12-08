@@ -58,7 +58,7 @@ extern unsigned char hheld;                     /* (The character's hands that h
                                                 **   requests, RS_ATTACK's RS_THEY, RS_TREAT's w2 (one source, 2026-11-17) */
 #define conditions()    cond_of (&pc)           /* The character's */
 unsigned char __fastcall__ health_of (const harn_char* c); /* Its health (rs.h's H_*) */
-extern struct kind wk;                          /* A thing's kind, the catalogue's (the hub's pc_strike's, SK_OF;
+extern struct kind wk;                          /* A thing's kind, the catalogue's (RS_ATTACK's strike's, SK_OF;
                                                 **   RS_WIELD's, each held in turn), */
 void __fastcall__ kind_in (unsigned char k);    /*   copied in (from an overlay too: the window put back) */
 signed char __fastcall__ grade (unsigned char level);   /* A level of success (harn.h's) as rs.h's grade */
@@ -75,7 +75,7 @@ extern unsigned tired, rested;                  /* The character's exertion towa
                                                 **   toward the next gone (sheet.c's units) */
 extern unsigned char spent_at;
 extern unsigned long tnow;                      /* (The clock, the hub's, as a request's answered) */
-extern unsigned char stance;                    /* (The character's stance, the hub's pc_stance, the same) */
+extern unsigned char stance;                    /* (The character's stance, RS_ATTACK's, the same) */
 extern unsigned long gseed;                     /* (The game's seed) */
 extern unsigned wealth;                         /* (The family's wealth, its file's: 0 none; RS_OUTFIT's) */
 extern char bkey[8];                            /* (RS_NEW_ACTOR's key, from the request's text) */
@@ -140,7 +140,10 @@ struct bbody {
                                                 **   its minutes of hunger and of thirst (rf/want.c's measure), */
     unsigned        wat;                        /*   as of the clock's minute (its low 16 bits): reckoned at need, never
                                                 **   ticked (tire.c's) */
-    unsigned char   spare[2];
+    unsigned char   air[2];                     /* The air it's breathed (rf/air.c's air_den: its whitedamp's doses, its
+                                                **   blackdamp's strength times 64 and minutes; step 12's, every body
+                                                **   exposed, WORLD-MODEL.md's Ac4): its breath's levels held in its
+                                                **   fatigue (air_held), as the character's are */
 };
 #define BW_FL(w)        ((w) & 15)
 #define BW_MEALS        0x30
@@ -208,6 +211,10 @@ struct ctox {                                   /* A creature's toxin (one15b, 2
 unsigned char __fastcall__ aff_den (unsigned char n, unsigned char b, unsigned m);   /* (Overlay 8's: creature n's
                                                 **   toxin, its sheet in cr, its body b (TB_*), m minutes: 1 dead of
                                                 **   it, 2 a toxin in it still) */
+unsigned char __fastcall__ air_dens (const unsigned char* a, unsigned char live, unsigned char* sts, unsigned m);
+                                                /* (Overlay 11's, rf/air.c's: each creature in the world's air, its
+                                                **   bodies' states (bb's air) by actor; those dead of it: step 12's) */
+unsigned char __fastcall__ air_held (unsigned char* st);   /* (Overlay 11's: a creature's breath's levels held) */
 extern unsigned char crw;                       /* (fight.c's: the creature unpacked, its actor's entry plus 1) */
 unsigned __fastcall__ knocked_out (harn_char* c, unsigned long* o, unsigned char* f);  /* Knocked senseless: the
                                                 **   tenths till it comes round, *o its time out (AF_AGAIN in *f) */
@@ -258,7 +265,9 @@ unsigned char __fastcall__ beast_flags (unsigned char kind);   /* (A sheet's kin
 void __fastcall__ want (struct req* r);         /* (Overlay 11's, want.c: hunger and thirst, RS_TIME's, r a copy: the
                                                 **   character's, and every actor's, one19's) */
 extern unsigned char wantfl;                    /* (Its fatigue from want: the world's hunger and thirst, RS_TIME's
-                                                **   x[1], slice 4.9's; not rested off) */
+                                                **   x[1], slice 4.9's; not rested off; kept in its file's "body" line) */
+extern struct pwant want_pc;                    /* (Its hunger and thirst, the referee's own: ../dq0/rf/want.c's, kept in
+                                                **   its file's "body" line, step 12's) */
 extern char news[NEWS_N];                       /* (What time did to the character, in words: RS_DESCRIBE b 4's) */
 extern char tpart[16];                          /* (RS_TREAT's part said: its text's, copied) */
 struct venom {                                  /* (The character's toxin, a venom or a poison: its healing rate, 0 none;
@@ -391,9 +400,9 @@ void __fastcall__ den_side (struct side* s, unsigned char k);  /* Its blow by th
                                                 **   and word its kind's own weapon's) */
 unsigned char __fastcall__ den_armour (unsigned char k, unsigned char loc, unsigned char aspect);  /* Its armour at
                                                 **   loc against an aspect, its pieces' (the last named in arm) */
-extern unsigned char pc_way;                    /* (The hub's pc_strike, as a request's answered: SK_*; SK_OF a
+extern unsigned char pc_way;                    /* (RS_ATTACK's strike, the character's side's, as a request's answered: SK_*; SK_OF a
                                                 **   kind, its kind in wk) */
-extern unsigned char pc_hand;                   /* (The hub's pc_shand: the hand that holds it, items.h's IH_*) */
+extern unsigned char pc_hand;                   /* (RS_ATTACK's hand: the hand that holds it, items.h's IH_*) */
 
 /* bank.s */
 void __fastcall__ setbank (unsigned char b);

@@ -335,7 +335,7 @@ static void __fastcall__ gift_fed (unsigned char to)
     e = RS_TIME_LEFT (*r);
     WANT_PUT (r, lv);
     hub_map (UI_BANK);
-    UIREC->dmeal[(to - 1) & 7] = e;
+    DMEAL[(to - 1) & 7] = e;
 }
 
 #define gift_told(how, kind)    (evb = E_TASK_GIFT_B (to, (how)), event (E_TASK, 0, E_TASK_GIFT_W1 (kind)))

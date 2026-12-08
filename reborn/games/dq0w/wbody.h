@@ -18,8 +18,9 @@ void __fastcall__ event (unsigned char kind, unsigned char who, unsigned w1);
 extern unsigned char bleeds;                    /* The bodies bleeding: bit k, entry k */
 extern unsigned char poisoned;                  /* The bodies with a toxin in them (the referee's: RS_TIME's still), bit k,
                                                 **   entry k, and those exposed to one now (one15b, 2026-12-01: B4) */
-extern unsigned char daff[NACTORS];             /* What each is exposed to now (rs.h's TB: AK_*, its dose), told the
-                                                **   referee with the bodies' time, as the character's pc_aff is */
+extern unsigned char daff[1 + NACTORS];         /* What each body is exposed to now (rs.h's TB: AK_*, its dose), by who
+                                                **   (0 the character's, an actor's its entry plus 1), told the referee
+                                                **   with the bodies' time (every body's: step 12's, one21) */
 extern unsigned char hband;                     /* The last harm's worst wound's band (part harm's body_harm, every
                                                 **   body's: 0 unhurt) */
 extern unsigned char tox_dead;                  /* Those the bodies' time found dead of a toxin (part tend's) */
@@ -123,7 +124,17 @@ unsigned char __fastcall__ t_cut_k (unsigned char kind);  /* (dq0w.c's: body bd'
                                                 **   kind kind, not a door's) */
 void den_tasks (void);                          /* (Part den_limbs: wlimbs.c) The actors' long tasks come to their end done */
 void pc_blow (void);                            /* (wfight.c's, the main RAM's: parts fight_blows, blow_go, one16d's) The
-                                                **   character's blow at the actor it's posted (the hub's pc_foe) */
+                                                **   character's blow at the actor it's posted (ffoe) */
+extern unsigned char ffoe, faim, fstrike, fshand, fstance;   /* (dq0w.c's: the character's fight's choices, its intent's,
+                                                **   as an actor's are its intent's and its arm (step 12's, one21e): its
+                                                **   blow posted, the actor struck at plus 1 (0 none); its aim (Z_*);
+                                                **   what it strikes with (SK_*: the parser's, I_ATTACK's, I_CLOSE's,
+                                                **   I_PORTAL's x[1]; SK_OF a kind, a thing; fighting back unbidden,
+                                                **   what it holds: RS_WIELD's) and the hand that holds it (items.h's
+                                                **   IH_*: the intent's x[2] if it's said, else its hand that holds one
+                                                **   of that kind, the main hand's first; 0, a part of it); its stance
+                                                **   (rs.h's D_*: the UI's WQ_SET).  Told the referee with each blow,
+                                                **   RS_ATTACK's strike, hand and stance, as an actor's are) */
 void __fastcall__ den_blow (unsigned char def, unsigned char z);  /* (Part blow_go) Body bd's blow at def (I_ATTACK's: the
                                                 **   character, or any actor, one16's) */
 void __fastcall__ den_close (unsigned char def, unsigned char z);  /* (Part grapple: wfight.c) Body bd's attack begun at def,
@@ -135,7 +146,7 @@ extern unsigned char gh[NACTORS + 1];           /* (wfight.c's: each body's hold
                                                 **   k's): whom it holds (an actor's entry plus 1, GH_PC the character;
                                                 **   0 none), | the rounds it's been choked times 16 (GH_CHOKED), | GH_PIN
                                                 **   pinned */
-#define grip            gh[0]                   /* (The character's: the hub's pc_grip, the minds' to know) */
+#define grip            gh[0]                   /* (The character's, every body's gh by who) */
 #define GH_PC           0x0F
 #define GH_CHOKED       0x70
 #define GRIP_OF(g)      ((g) & 0x0F)
@@ -353,5 +364,9 @@ unsigned char __fastcall__ den_step (unsigned char d);   /* (Part den_bodies) Bo
                           hub_map (0); for (k_ = 0; k_ < NACTORS; ++k_) { if ((lv) & 1 << k_) { w_[k_] = (r)->x[14 + k_]; \
                           w_[NACTORS + k_] = (r)->x[24 + k_]; } } \
                           hub_map (UI_BANK); memcpy (&UIREC->dwant, w_, sizeof w_); hub_map (0); }
+/* And the character's (step 12's: its referee's own, told in the reply's x[8-13], a struct pwant) put where it's read,
+** the UI bank's pcwant and dmeal[0]: as minutes pass, as it eats and drinks */
+#define WANT_PC(r)      { unsigned char p_[sizeof (struct pwant)]; memcpy (p_, RS_TIME_WANT (*(r)), sizeof p_); \
+                          hub_map (UI_BANK); memcpy (&UIREC->pcwant, p_, sizeof p_); hub_map (0); }
 
 #endif

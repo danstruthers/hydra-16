@@ -25,6 +25,16 @@ void __fastcall__ s_scene_rs (struct req* r)
         return;
     }
     if (!r->actor) {
+        if (w == SCN_WANT) {                    /* (Its want, the referee's own, as a creature's (step 12's: rf/want.c's
+                                                **   want_pc): its minutes, its levels as last told, its meals left; the
+                                                **   UI bank's copy the scene's own, the world's bytes; the null
+                                                **   referee's its RAM's, SCN_RAM's) */
+            want_pc.hunger = RS_SCENE_EX (*r);
+            want_pc.thirst = (unsigned) RS_SCENE_TILL (*r);
+            want_pc.levels = RS_SCENE_WHICH (*r);
+            want_pc.meals = RS_SCENE_LEVEL (*r);
+            return;
+        }
         if (w != SCN_OUT) {
             r->result = 0xFF;
             return;
@@ -49,7 +59,7 @@ void __fastcall__ s_scene_rs (struct req* r)
             hub_map (UI_BANK);
             UIREC->dwant.ate[w] = sw[0];
             UIREC->dwant.drank[w] = sw[1];
-            UIREC->dmeal[w] = sw[2];
+            DMEAL[w] = sw[2];
             hub_map (0);
         } else {
             b.fl = RS_SCENE_LEVEL (*r);

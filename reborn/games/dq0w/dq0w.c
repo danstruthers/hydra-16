@@ -16,7 +16,7 @@
 ** (the hub's actors, wbody.c, wfight.c): the denizens say what each means to do (their intents, the hub's di) and
 ** the world does it by the character's rules, as it does the character's, and tells what they do (the denizens'
 ** events); it keeps the character out of their squares, and looks again at those it sees as they change (den_seq).
-** Every blow is the world's to strike, the character's at one (I_ATTACK: a round of its time, the hub's pc_foe) and
+** Every blow is the world's to strike, the character's at one (I_ATTACK: a round of its time, the world's ffoe) and
 ** theirs at it (the referee asked, in the world's slot).
 **
 ** The pace (DUNGEON.md: moving): the player's (the hub's gait), held to a slow walk while it searches as it goes or
@@ -140,6 +140,7 @@ struct work wk;
 unsigned char den_done;                         /* (wbody.h's) */
 unsigned char den_saw;
 unsigned char kit_off;
+unsigned char wet0_;
 unsigned char noinit;                           /* (dq0 -I: no engage initiative test, nor a grope's; the UI's
                                                 **   WQ_START, wgame.c's) */
 unsigned char nobear;                           /* (dq0 -N: the character's bearings never tested, as one that knows
@@ -227,7 +228,8 @@ static void __fastcall__ path_add (unsigned char h, unsigned long t);
 static unsigned pspent;                         /* (A walk's tenths the referee's tired the character by so far) */
 static unsigned char paim, pstrike, pfd;        /* (A blow's close-in, I_CLOSE's (its target act.foe): the blow's aim,
                                                 **   what it strikes with; how far off it was as the walk last set out) */
-static unsigned char pshand;                    /* (The hand that holds what it strikes with: the hub's pc_shand) */
+static unsigned char pshand;                    /* (The hand that holds what it strikes with, its close-in's) */
+unsigned char ffoe, faim, fstrike, fshand, fstance;     /* (wbody.h's: the character's fight's choices, its intent's) */
 
 /* The character busy for t tenths (a long wait's hours too: the clock's and pc_ready's 32 bits): free again at
 ** pc_ready (the turns pace: the clock moved on to it a slice at a time, turns_run), standing where it is unless a
@@ -509,7 +511,7 @@ static void paced (void)
     HUB->pc_noise = 0xFF;                       /* (Its steps by its pace, the senses' to reckon; but creeping, or its
                                                 **   legs not whole, not standing: part legs's, slices 4.5, 4.6) */
     if (dk || (HUB->pcsum.cond & C_STUNNED) || HUB->pc.pos || HUB->pcsum.limp || (HUB->pcsum.limbs & (LB_LEG_L | LB_LEG_R)) ||
-        pmode || lsaid || !g || (HUB->pc_clank == 0xFF && HUB->pc_hid)) {
+        pmode || lsaid || !g || (HUB->pc_clank == 0xFF && ST_HID (HUB->pc.state))) {
         legs (L_PACE);                          /* (In the dark, in shock, its legs not whole, or not standing: part legs's,
                                                 **   slice 4.1b's) */
     } else if (HUB->pc_clank == 0xFF) {         /* (Its armour alone to weigh, after what's worn or held has changed: here,
@@ -1627,7 +1629,7 @@ static void climb_round_on (void)
         see (0);
         return;
     }
-    if (g == G_FAIL && !cl.done && cl.up == 1 && (HUB->pc_wet & 0x7F) >= 5) {
+    if (g == G_FAIL && !cl.done && cl.up == 1 && (WET0 () & 0x7F) >= 5) {
         event (E_CLIMB, 0, E_CLIMB_W1 (K_NOHOLD, cl.need > 255 ? 255 : cl.need));
         HUB->rhi = 0;                           /* (Up out of deep water, a well's foot: no hold found, the climb ends, a
                                                 **   swimmer can't cling on; the player's to try again: 2026-11-06) */
@@ -2678,7 +2680,7 @@ void s_arrive_b (void)
 {
     unsigned char first = ar_first, how = ar_how, bn = ar_bn, dw = ar_dw;
 
-    if (HUB->pc_hid) {
+    if (ST_HID (HUB->pc.state)) {
         hid_op (HO_MOVED);                      /* (Crept on, hidden: cover here, or the dark, or out of hiding) */
     }
     sn_ = HUB->pc.sn;
@@ -2884,7 +2886,8 @@ void __fastcall__ s_bearings_off (unsigned feet)
     if (!feet) {
         if (W_SLOT.w2) {
             feet = BO_OUT;
-            pc_down = HUB->pc_out = 1;          /* (Not again, as main sees it out, if it does; senseless: nothing
+            pc_down = 1;
+            HUB->pc.doing = DO_DOWN;          /* (Not again, as main sees it out, if it does; senseless: nothing
                                                 **   it means done till it comes round, main's) */
         } else if (W_SLOT.a == HC_FALL && W_SLOT.result != 1) {
             feet = W_SLOT.w1;
@@ -2926,7 +2929,7 @@ unsigned __fastcall__ s_out_still (unsigned char who)
                                                 **   as every actor's, 2026-10-29) */
             hub_map (0);
         }
-        if (!HUB->pc_out || HUB->now < HUB->pc.ready) {
+        if (!HUB->pc.doing || HUB->now < HUB->pc.ready) {
             return 0;
         }
     }
@@ -3552,7 +3555,7 @@ void __fastcall__ s_start (const char* dir)
         }
         stocks ();                              /* (Last: what the rest had made stocked too) */
     } while ((chart_late || START_BURN ()) && !HUB->ui_keys && (unsigned) (hy_ticks () - t0) < START_WORK);
-    if ((HUB->pace & 3) == 3 && !HUB->pc_out && HUB->now >= HUB->pc.ready) {
+    if ((HUB->pace & 3) == 3 && !HUB->pc.doing && HUB->now >= HUB->pc.ready) {
         was_busy = 1;                           /* (At the turns pace, free, its E_READY the main loop's, after the denizens'
                                                 **   first turn at what the start told and the jobs that made due: the
                                                 **   first line not behind them, the lockstep's quiet near; lock2's.  Not
@@ -4584,7 +4587,7 @@ unsigned char dkeep_n;                          /* (A game carried on's actors' 
                                                 **   world_back, wlimbs.c's den_enter) */
 
 /* A door (or a portcullis, a window, a slit) the character faces worked, walked up to first; or about it: a search,
-** a trap in reach disarmed (else the door ahead's) (part door_work's); broken with a soft thing (the hub's pc_strike, the
+** a trap in reach disarmed (else the door ahead's) (part door_work's); broken with a soft thing (the world's fstrike, the
 ** house's: rshouse.h's), one attempt, no harm, a blow's time, told (barw_ 1, wblow.c's: the user's, 2026-10-22) */
 #pragma code-name (push, "SW_door_work_CODE")
 #pragma rodata-name (push, "SW_door_work_RODATA")
@@ -4596,6 +4599,9 @@ static void __fastcall__ begun (unsigned char k, unsigned char what)
 {
     task (k, k == LT_BATTER ? BLOWS : went);
     HUB->pc_task.what = what;
+    if (k == LT_BATTER) {
+        HUB->pc_task.foe = SK_KIND (fstrike);   /* (A battering's thing named, its kind: the UI's words, step 12's) */
+    }
     act.cut = 0;
     evb = what;
     event (E_TASK, 0, E_TASK_W1 (TE_BEGUN, k));
@@ -4614,7 +4620,7 @@ void __fastcall__ s_lid_begun (unsigned char lt, unsigned t, unsigned char how)
     lw_x = bk;
     lw_y = how;                                 /* (Its PR_*: picked or forced, quiet) */
     if (lt == LT_TEND) {
-        if (HUB->pc_hid) {
+        if (ST_HID (HUB->pc.state)) {
             hid_op (HO_END | HW_OUT);           /* (A timed work: out of hiding, as the UI's I_WAIT's was) */
         }
         task (LT_TEND, t);
@@ -4638,7 +4644,7 @@ void __fastcall__ s_door_work (unsigned char what)
     unsigned char p;
 
     hub_map (0);
-    if (what == PA_BREAK && SK_IS_KIND (p = HUB->pc_strike)) {
+    if (what == PA_BREAK && SK_IS_KIND (p = fstrike)) {
         hub_map (KIND_BANK);
         barw_ = door_swing (CATALOGUE + SK_KIND (p)) == IM_SOFT;
         hub_map (0);
@@ -4700,7 +4706,7 @@ void __fastcall__ s_door_work (unsigned char what)
         lw_y = py_;
         lw_d = pd_;
         bat_hb = bat_f = 0;                     /* (Its slot's carry: no blow yet, no mark, unhurt) */
-        begun (LT_BATTER,p | (SK_IS_KIND (HUB->pc_strike) ? SK_WITH : HUB->pc_strike << 4));    /* (Battering: a long
+        begun (LT_BATTER,p | (SK_IS_KIND (fstrike) ? SK_WITH : fstrike << 4));    /* (Battering: a long
                                                 **   task, a blow at a time as it's free, its first words at once, the
                                                 **   user's: the striker's, a part of it or the thing named) */
     } else if (wk.task) {
@@ -4856,7 +4862,10 @@ unsigned char s_work_done (void)
                                                 **   hmove.c's reach 4 before): it strikes out for the surface (under
                                                 **   still; else it treads water), told, and treads a few moments, the
                                                 **   swim's test a tread's (WA_TREAD), as an intent the UI sent) */
-        event (E_BEAT, 0, WB_SURFACE | (HUB->pc_under ? 0x100 : 0));
+        hub_map (WORLD_BANK);
+        w = WREC->dwater[0].under;              /* (Under still: its water the world's, by who) */
+        hub_map (0);
+        event (E_BEAT, 0, WB_SURFACE | (w ? 0x100 : 0));
         m.kind = I_WAIT;
         m.who = 0;
         m.a = WA_TREAD;
@@ -5031,11 +5040,11 @@ static void stepping (void)
 static unsigned long pask;                      /* (When the question was put) */
 static unsigned long prem;                      /* (When it was to be free then) */
 
-/* Free now, its long task stopped (halt's, stop's): not as it lies senseless (the hub's pc_out), busy till it comes
+/* Free now, its long task stopped (halt's, stop's): not as it lies senseless (its body's DO_DOWN), busy till it comes
 ** round (wfight.c's, 2026-11-13) */
 static void free_now (void)
 {
-    if (!HUB->pc_out) {
+    if (!HUB->pc.doing) {
         HUB->pc.ready = HUB->now;
     }
 }
@@ -5135,7 +5144,7 @@ static void __fastcall__ pc_trod (unsigned char h)
     hub_map (0);
     s.kind = 0;
     s.sn = HUB->pc.sn;
-    s.head = h | (HUB->pc_light ? TS_LIT : 0);
+    s.head = h | (HUB->alight[0] ? TS_LIT : 0);
     s.x = HUB->pc.x;
     s.y = HUB->pc.y;
     trod (&s);
@@ -5400,7 +5409,7 @@ void __fastcall__ s_task_word (const struct msg* m)
         if (k == LT_FIGHT) {                    /* (A command taking over: fought on after it, if an enemy engages
                                                 **   it still; the player's stop: those engaging it now left be.  The
                                                 **   round's blow posted, the turns pace's, struck first: told first) */
-            if (HUB->pc_foe) {
+            if (ffoe) {
                 pc_blow ();
             }
             if (I_STOP_OVER (*m)) {
@@ -5631,11 +5640,12 @@ unsigned char __fastcall__ s_dark_end (unsigned char how)
     unsigned x, y, out = 0;
     int z;
 
-    hub_map (0);
-    if (HUB->pc_swim || (HUB->pc_wet & 0x7F) >= 3) {
+    hub_map (WORLD_BANK);
+    if (WREC->dwater[0].swim || (WREC->dwater[0].wet & 0x7F) >= 3) {
         prush = 0;                              /* (Come into deep water on the way: no running into anything, its hands
-                                                **   first: told as they meet it) */
+                                                **   first: told as they meet it; its water the world's, by who) */
     }
+    hub_map (0);
     if (how == A_CROSSED) {
         how = A_STEPPED;                        /* (Across a room it doesn't see: no "You cross the room.") */
     }
@@ -5764,7 +5774,7 @@ static unsigned char __fastcall__ engager (unsigned x, unsigned y)
     for (k = 0; k < NACTORS; ++k) {
         hub_map (0);
         a = &HUB->actor[k];
-        if (!a->state || a->sn != HUB->pc.sn || a->pos == POS_PRONE || a->doing == DO_DOWN || a->state > 1 || HUB->pc_hid ||
+        if (!a->state || a->sn != HUB->pc.sn || a->pos == POS_PRONE || a->doing == DO_DOWN || a->state > 1 || ST_HID (HUB->pc.state) ||
             DO_UNAWARE (a->doing) || a->attitude > AT_UNFRIENDLY) {
             continue;                           /* (Not one that hasn't noticed the character: roaming, its mind's
                                                 **   doing as it doesn't sense it, DENIZENS.md's; every actor's) */
@@ -5809,7 +5819,7 @@ unsigned char __fastcall__ s_zone_step (unsigned ox, unsigned oy, unsigned x, un
     if (ox != x || oy != y) {
         hub_map (0);                            /* (Its wet and its air the hub's: at () leaves its chunk's bank in
                                                 **   the window, wade the hub's header) */
-        if ((HUB->pc_wet | HUB->pc_air) || ((p = at (sn_, x, y)) != 0 && (TILE (*p) == T_RUBBLE || C->wany || C->air))) {
+        if ((HUB->pc.move & (BM_WET | BM_AIR)) || ((p = at (sn_, x, y)) != 0 && (TILE (*p) == T_RUBBLE || C->wany || C->air))) {
             wade (pst);                         /* (Rubble clambered over, a step into water or in it, swimming: its
                                                 **   time the more, every actor's rule, part water's: slices 4.9's,
                                                 **   4.10's, one13's) */
@@ -5838,32 +5848,58 @@ unsigned char __fastcall__ s_zone_step (unsigned ox, unsigned oy, unsigned x, un
 #pragma code-name (push, "SW_water_CODE")
 #pragma rodata-name (push, "SW_water_RODATA")
 
-#define WADE_FT         3                       /* (Waist-deep: wading hard, the house's) */
 #define SWIM_FT         5                       /* (Over the head: swimming, the book's "deeper than their height",
-                                                **   the house's five feet) */
-static struct dwater wv = { 0, 0, 0, 0, 0, SWIM_FT, WADE_FT };   /* (The body at hand's water, a copy: wade_t's; its out
-                                                **   and its lo the depths band's by, the character's its own) */
+                                                **   the house's five feet: waist-deep, wading hard, three) */
+static struct dwater wv = { 0, 0, 0, 0, 0, SWIM_FT, 0 };   /* (The body at hand's water, a copy: wade_t's; its out the
+                                                **   depths band's by, the character's its own) */
+static unsigned char wlo;                       /* (Its waist-deep: WADE_LO of its out) */
 static unsigned char __fastcall__ band (unsigned char d)
 {
     d &= 0x7F;
-    return !d ? 0 : d < wv.lo ? 1 : d < wv.out ? 2 : 3;   /* (The character's: under WADE_FT, under SWIM_FT, deeper) */
+    return !d ? 0 : d < wlo ? 1 : d < wv.out ? 2 : 3;   /* (The character's: under three feet, under SWIM_FT, deeper) */
 }
 
-/* ---- The air (2026-10-31: DUNGEON.md's bad air, HOUSE.md's): the air where the character stands (its chunk's pocket,
-** the maker's, caves.c's air_pocket: within its reach of its middle; an explosion's afterdamp gone four of the clock's
-** high words on), thinned a step by a draught of 2 or more (the senses' air_s); as it changes, the referee told at once
-** (the bodies' time, part tend's: its flame's way in it, the breath's), its flames put out in thick blackdamp; firedamp
-** at a naked flame (a lantern's only when it's thick) bursts into flame: a burn (stones falling where the rock's
-** poor not yet), its lights out, a noise as loud as any, the pocket burnt off, its afterdamp (whitedamp) left (AIR_STATE) */
+static unsigned char ww;                        /* (The body: 0 the character, else actor ww - 1, body bd; */
+static unsigned wstp;                           /*   its step) */
+
+/* Body ww's water copied in (wv), and back */
+static void wget (void)
+{
+    hub_map (WORLD_BANK);
+    memcpy (&wv, &WREC->dwater[ww], sizeof wv);
+    hub_map (0);
+    if (!ww) {
+        wv.out = SWIM_FT;                       /* (The character's own depths) */
+    }
+    wlo = WADE_LO (wv.out);
+}
+
+static void wput (void)
+{
+    hub_map (WORLD_BANK);
+    memcpy (&WREC->dwater[ww], &wv, sizeof wv);
+    hub_map (0);
+}
+
+/* ---- The air (2026-10-31: DUNGEON.md's bad air, HOUSE.md's): the air where body ww stands (its chunk's pocket, the
+** maker's, caves.c's air_pocket: within its reach of its middle; an explosion's afterdamp gone four of the clock's high
+** words on), thinned a step by a draught of 2 or more (the senses' air_s, its stratum's: the character's); every body's
+** (step 12's, one21c's: P2, the user's "a body in bad air ... is exposed while it's there", Ac4), its air its water's
+** record's (wv.air, the world bank's dwater by who).  As it changes, the referee told (the bodies' time, part tend's:
+** the character's at once, its flame's way in it, the breath's, its words; an actor's with the bodies' minute), its
+** flames put out in thick blackdamp; firedamp at a naked flame (a lantern's only when it's thick) bursts into flame: a
+** burn (stones falling where the rock's poor not yet), its lights out, a noise as loud as any, the pocket burnt off,
+** its afterdamp (whitedamp) left (AIR_STATE), every body in its reach breathing it */
 static unsigned char air_q (void)
 {
     unsigned char q, r, t;
     signed char dx, dy;
+    struct actor* b = ww ? &bd : &HUB->pc;
 
     hub_map (0);
     t = ((unsigned char*) &HUB->now)[2];
-    r = HUB->air_s >> 1;
-    if (!at (HUB->pc.sn, HUB->pc.x, HUB->pc.y) || !(q = C->air)) {
+    r = b->sn == HUB->pc.sn ? HUB->air_s >> 1 : 0;
+    if (!at (b->sn, b->x, b->y) || !(q = C->air)) {
         return 0;
     }
     dx = cx_ - C->ax;
@@ -5874,18 +5910,50 @@ static unsigned char air_q (void)
     return AQ_STR (q) > r ? q - r : 0;
 }
 
+/* Whether body who (0 the character, else an actor's entry plus 1) breathes: all but the dead, neither folk nor a beast
+** (the minds' did and folk, by its kind's nature: hub.h's DID_BEAST).  The user's Ac4, 2026-12-08: "The dead don't
+** breathe: bad air and deep water don't harm them" (step 12's).  The hub's header in the window */
+static unsigned char __fastcall__ breathes (unsigned char who)
+{
+    return !who-- || HUB->folk[who] || (HUB->actor[who].did & DID_BEAST);
+}
+
+/* Every body within ar of the pocket's middle x, y on stratum sn (a burst's: the pocket burnt off) given its afterdamp to
+** breathe, as the one whose flame burst it (its water's record's air, its body's BM_AIR: the dead's none, breathes) */
+static void __fastcall__ air_burnt (unsigned x, unsigned y, unsigned char sn, unsigned char ar)
+{
+    unsigned char k;
+    int dx, dy;
+    struct actor* b;
+
+    for (k = 0; k <= NACTORS; ++k) {
+        hub_map (0);
+        b = k ? &HUB->actor[k - 1] : &HUB->pc;
+        dx = b->x - x;
+        dy = b->y - y;
+        if (b->state && b->sn == sn && (unsigned) (dx + ar) <= 2 * ar && (unsigned) (dy + ar) <= 2 * ar &&
+            dx * dx + dy * dy <= ar * ar) {
+            if (breathes (k)) {
+                b->move |= BM_AIR;
+            }
+            hub_map (WORLD_BANK);
+            WREC->dwater[k].air = AQ_WHITE << 4 | 2;
+        }
+    }
+    hub_map (0);
+}
+
 static void air_here (void)
 {
     struct msg am;                              /* (On the C stack: the main RAM's room) */
     unsigned char q = air_q (), f = 0, k, s;
     unsigned i, x, y;
 
-    hub_map (0);
-    if (q == HUB->pc_air) {
+    if (q == wv.air) {
         return;
     }
-    for (i = 0; (i = items (i, IN_ACTOR | IN_ITEM | IN_FLAGS, I_LIT)) != 0; ) {
-        if (on_pc (i)) {
+    for (i = 0; (i = items (i, IN_ACTOR | IN_DEN | IN_ITEM | IN_FLAGS, I_LIT)) != 0; ) {
+        if (t_holder (i) == TO_KEY (ww)) {
             k = item_at (i)->kind;
             hub_map (KIND_BANK);
             f |= CATALOGUE[k].flags & K_HANG ? FLM_LAMP : FLM_LIT;     /* (A lantern's flame; else a naked one) */
@@ -5893,9 +5961,8 @@ static void air_here (void)
     }
     k = AQ_KIND (q);
     s = AQ_STR (q);
-    hub_map (0);
     if (k == AQ_FIRE && (f & FLM_LIT ? s >= 2 : f && s == 3)) {
-        if (AQ_KIND (HUB->pc_air) == AQ_FIRE) {
+        if (AQ_KIND (wv.air) == AQ_FIRE) {
             f |= FLM_BURST;
         } else {
             q = AQ_FIRE << 4 | 1;               /* (Its first step into it, from air that's not: the flame's warning, the
@@ -5906,37 +5973,51 @@ static void air_here (void)
         f |= FLM_OUT;
     }
     if (f & (FLM_BURST | FLM_OUT)) {            /* (Its lights out: the swim's way) */
-        for (i = 0; (i = items (i, IN_ACTOR | IN_ITEM | IN_FLAGS, I_LIT)) != 0; ) {
-            if (on_pc (i)) {
+        for (i = 0; (i = items (i, IN_ACTOR | IN_DEN | IN_ITEM | IN_FLAGS, I_LIT)) != 0; ) {
+            if (t_holder (i) == TO_KEY (ww)) {
                 item_at (i)->flags &= ~I_LIT;
             }
         }
-        light_now ();
+        if (ww) {
+            den_lights (DL_OUT);                /* (Its lights' sum, the light layer: wlink.c's) */
+        } else {
+            light_now ();
+        }
     }
-    hub_map (0);
-    HUB->pc_air = q;
-    HUB->pc_flm = f | FLM_NEW;
-    bled ();                                    /* (Its words: the referee's, rf/air.c's; any body dead of its
+    wv.air = q;
+    wput ();
+    if (!ww) {
+        hub_map (0);
+        HUB->pc_flm = f | FLM_NEW;
+        bled ();                                /* (Its words: the referee's, rf/air.c's; any body dead of its
                                                 **   bleeding meanwhile told as a death, part fight_blows's: not the
                                                 **   bodies' time's reply let go, a bleeder's death never told, one15c's) */
+    }
     if (f & FLM_BURST) {
         hub_map (0);
         am.kind = E_NOISE;                      /* (As loud as anything: the denizens hear it) */
         am.who = 0;
         E_NOISE_LOUD (am) = 9;
         E_NOISE_WHAT (am) = NZ_WORK;            /* (Not a voice's: the sound task's, 2026-11-10) */
-        E_NOISE_SX (am) = x = HUB->pc.x;
-        E_NOISE_SY (am) = y = HUB->pc.y;
+        x = ww ? bd.x : HUB->pc.x;
+        y = ww ? bd.y : HUB->pc.y;
+        E_NOISE_SX (am) = x;
+        E_NOISE_SY (am) = y;
         am.t = HUB->now;
         hub_event (&am);
         k = ((unsigned char*) &HUB->now)[2] & 0x7F;
-        q = HUB->pc.sn;                    /* (Read in the hub's header: at () puts its chunk's bank there) */
-        if (at (q, x, y)) {                     /* (Burnt off: its afterdamp left, kept) */
-            change (q, x - cx_ + C->ax, y - cy_ + C->ay, AQ_WHITE << 4 | 2, k ? k : 1, AIR_STATE);
+        q = ww ? bd.sn : HUB->pc.sn;            /* (Read in the hub's header: at () puts its chunk's bank there) */
+        if (at (q, x, y)) {                     /* (Burnt off: its afterdamp left, kept; every body in its reach
+                                                **   breathing it) */
+            i = C->ar;
+            x = x - cx_ + C->ax;
+            y = y - cy_ + C->ay;
+            change (q, x, y, AQ_WHITE << 4 | 2, k ? k : 1, AIR_STATE);
+            air_burnt (x, y, q, i);
         }
-        harm_by (0, HC_FIRE, 0, s + 1, 0);      /* (A burn, 3d6 or 4d6: the house's; part harm's, every actor's) */
-        hub_map (0);
-        HUB->pc_air = AQ_WHITE << 4 | 2;
+        harm_by (ww, HC_FIRE, 0, s + 1, 0);     /* (A burn, 3d6 or 4d6: the house's; part harm's, every actor's) */
+        wv.air = AQ_WHITE << 4 | 2;
+        wput ();
     }
 }
 
@@ -5946,42 +6027,36 @@ static void air_here (void)
 ** wading under three fifths of it, half again; to it, twice; out of its depth, swimming: the referee's P_SWIM by its sheet,
 ** as it begins and each minute after (a stream's current four steps harder), a minute's swim's squares; its flames put out
 ** as it begins; sinking, under for the minute, its breath held, past it drowned (the character: the bodies' time, part
-** tend's; an actor dead of it told as a death, seen (step 7's, one15's), its remains where it sank).  The
-** character's alone: the air (air_here), its water told (WB_*), its swim's strenuous work (an actor's the one body clock's,
-** B7, to come) */
-static struct dwater* wp;                       /* (wv's own: the character's the hub's pc_wet ..., in bank 0; an actor's */
-static unsigned char wb, wn, ww;                /*   the world's dwater, in its bank, wb; its bytes; ww the actor, 0 the */
-static unsigned wstp;                           /*   character; its step) */
-
+** tend's; an actor dead of it told as a death, seen (step 7's, one15's), its remains where it sank).  The air it
+** breathes too, every body's (air_here), but the dead's: they don't breathe (the user's Ac4, 2026-12-08: breathes), not
+** marked in bad air, no breath held as they sink, never drowned.  The character's alone: its water told (WB_*), its
+** swim's strenuous work (an actor's the one body clock's, B7, to come).  Its water the world's dwater by who (step 12's,
+** one21e's), its body's move BM_WET and BM_AIR as it last stepped */
 static unsigned wade_t (void)
 {
     struct req* r;
     unsigned i;
-    unsigned char d, b, sq;
+    unsigned char d, b, sq, nb;
     signed char g;
+    struct actor* q = &bd;
 
-    wb = 0;
-    wn = offsetof (struct dwater, out);
-    wp = (struct dwater*) &HUB->pc_wet;
+    wget ();
+    nb = !breathes (ww);                        /* (The dead don't breathe) */
+    air_here ();                                /* (The air, every body's: 2026-10-31, step 12's) */
     if (ww) {
         d = water_at (WA_BODY);
-        wb = WORLD_BANK;
-        wn = sizeof wv;
-        wp = &WREC->dwater[ww - 1];
     } else {
-        air_here ();                            /* (The air: 2026-10-31) */
         d = water_at (0);
-        wv.out = SWIM_FT;
-        wv.lo = WADE_FT;
+        q = &HUB->pc;
     }
-    hub_map (wb);
-    memcpy (&wv, wp, wn);
-    hub_map (0);
     b = band (wv.wet);
     wv.wet = d;
-    if (ww) {
-        bd.move = (bd.move & ~BM_WET) | (d ? BM_WET : 0);   /* (In water as it last stepped: wbody.c's next step's mark) */
-    } else if (band (d) != b) {
+    hub_map (0);                                /* (water_at () leaves its chunk's bank in the window: the character's
+                                                **   body the hub's) */
+    q->move = (q->move & ~(BM_WET | BM_AIR)) | (d ? BM_WET : 0) | (wv.air && !nb ? BM_AIR : 0);   /* (In water, in bad
+                                                **   air as it last stepped, every body's: its next step's mark, wbody.c's,
+                                                **   the walk's zone_step; the minds' to leave it.  The dead breathe none) */
+    if (!ww && band (d) != b) {
         event (E_BEAT, 0, WB_WATER | band (d) << 8 | (d & WET_RUNS ? 0x8000 : 0));
     }
     i = 0;
@@ -6026,7 +6101,7 @@ static unsigned wade_t (void)
         wv.swat = (unsigned) HUB->now + 600;
         if (!sq) {                              /* (It sinks: under for the minute, the book's) */
             wv.swim = 1;
-            if ((wv.under += 60) > wv.breath || wv.under < 60) {
+            if (!nb && ((wv.under += 60) > wv.breath || wv.under < 60)) {   /* (The dead hold no breath) */
                 wv.under = 0xFF;                /* (Drowned) */
                 if (ww) {
                     den_drowned ();             /* (Dead of it, told as a death (seen, its cry heard), its remains
@@ -6049,9 +6124,7 @@ static unsigned wade_t (void)
     i = 600 / wv.swim;
     i = i > wstp ? i - wstp : 0;
 out:
-    hub_map (wb);
-    memcpy (wp, &wv, wn);
-    hub_map (0);
+    wput ();
     if (wv.under == 0xFF && !ww) {
         bled ();                                /* (Drowned: the bodies' time tells the referee, part tend's; any body
                                                 **   dead of its bleeding meanwhile told, part fight_blows's) */
@@ -6065,30 +6138,32 @@ out:
 ** due: its grade's breath, a minute's strenuous work; a critical failure under, "You go under!"; under, up again,
 ** "You come up, gasping."); a dive, under on purpose after it (unless it sank), or deeper if it's under already: its
 ** breath held a minute more (past it drowned, the bodies' time), the minute's work three times a swim's, as a sinking's
-** (WB_UNDER, its b 1: the UI's words its own) */
+** (WB_UNDER, its b 1: the UI's words its own).  dive's SS_DEN: body bd's tread (I_TREAD, its mind's: the user's Ac4,
+** "Short of air", step 12's), the same test, every body's */
 void __fastcall__ s_swim_still (unsigned char dive)
 {
-    hub_map (0);
-    wv.out = SWIM_FT;
-    wv.lo = WADE_FT;
-    if (band (HUB->pc_wet) < 3) {
+    ww = dive & SS_DEN ? bk + 1 : 0;
+    dive &= ~SS_DEN;
+    wget ();
+    if (band (wv.wet) < 3) {
         return;
     }
-    if (!dive || !HUB->pc_under) {
-        HUB->pc_swat = (unsigned) HUB->now;
-        ww = 0;
+    if (!dive || !wv.under) {
+        wv.swat = (unsigned) HUB->now;
+        wput ();
         wstp = 0;
         wade_t ();
-        hub_map (0);
-        if (!dive || HUB->pc_under) {
+        if (!dive || wv.under) {
             return;                             /* (A tread; or the dive's test sank it, under already) */
         }
     }
-    if ((HUB->pc_under += 60) > HUB->pc_breath || HUB->pc_under < 60) {
-        HUB->pc_under = 0xFF;                   /* (Drowned: the bodies' time tells the referee, as a sinking's) */
+    if ((wv.under += 60) > wv.breath || wv.under < 60) {
+        wv.under = 0xFF;                        /* (Drowned: the bodies' time tells the referee, as a sinking's) */
+        wput ();
         bled ();
         return;
     }
+    wput ();
     exert (GA_WORK, 1200);
     hub_map (0);
     event (E_BEAT, 0, WB_UNDER | 0x100);
@@ -6140,7 +6215,7 @@ static unsigned char __fastcall__ fight_swing (const struct kind* k)
     return HOUSE_SWING (k);
 }
 
-/* The thing named that strikes (the hub's pc_strike) a soft one (the house's: the user's, 2026-10-22, "if it is
+/* The thing named that strikes (the world's fstrike) a soft one (the house's: the user's, 2026-10-22, "if it is
 ** something soft ... it should reply with something like 'You attempt to batter the door with the noodle, but it seems
 ** ineffectual'"): its blow at k (the actor plus 1) one attempt, no harm, a round's time, told (E_BEAT's WB_SWAT), no
 ** fight begun of it; 1 if it was (the hub in the window after) */
@@ -6149,7 +6224,7 @@ static unsigned char __fastcall__ swatted (unsigned char k)
     unsigned char s;
 
     hub_map (0);
-    if (!SK_IS_KIND (s = HUB->pc_strike)) {
+    if (!SK_IS_KIND (s = fstrike)) {
         return 0;
     }
     hub_map (KIND_BANK);
@@ -6159,13 +6234,14 @@ static unsigned char __fastcall__ swatted (unsigned char k)
         return 0;
     }
     busy (HUB->round);
+    evb = SK_KIND (fstrike);                    /* (The thing swung: its words', step 12's) */
     event (E_BEAT, 0, E_BEAT_SWAT_W1 (k));
     return 1;
 }
 
 /* What it fights back with unbidden (the user's, 2026-10-22: what's in its hands): the thing it holds the referee
 ** would strike with (RS_WIELD: its main hand's first, slice 4.1b's), as a thing named is (SK_OF), but a soft one;
-** else the best it holds (SK_BEST: its fists, its hands empty); its hand the hub's pc_shand */
+** else the best it holds (SK_BEST: its fists, its hands empty); its hand the world's fshand */
 unsigned char in_hand (void);                   /* (Part work_done's: s_in_hand, below: the kind it would strike with, 0 its
                                                 **   fists, or the best it holds) */
 #pragma code-name (push, "SW_work_done_CODE")
@@ -6194,11 +6270,11 @@ unsigned char s_in_hand (void)
         r->state = REQ_FREE;
         wkh[2] = s + 1;
     }
-    HUB->pc_shand = 0;
+    fshand = 0;
     if (!s) {
         return 0;
     }
-    HUB->pc_shand = held_h[s - 1];
+    fshand = held_h[s - 1];
     return held_k[s - 1];                       /* (Its kind: engage's strike_of, a soft one none) */
 }
 
@@ -6266,9 +6342,9 @@ unsigned char s_close_on (void)
             if (paim == AIM_NONE) {
                 return 0;                       /* (Gone up to it, no blow) */
             }
-            HUB->pc_strike = pstrike;
-            HUB->pc_shand = pshand;
-            HUB->pc_aim = paim;
+            fstrike = pstrike;
+            fshand = pshand;
+            faim = paim;
             fheld = 0;
             if (swatted (++k)) {
                 return 2;                       /* (A soft thing's: one attempt, no fight) */
@@ -6405,7 +6481,7 @@ static void __fastcall__ fight_begin (unsigned char k)
     event (E_TASK, 0, E_TASK_ENGAGED_W1 (TE_FIGHT, LT_FIGHT));
 }
 
-/* Its blow at k: the character busy its round, the blow posted (the hub's pc_foe) and struck, at the real paces at
+/* Its blow at k: the character busy its round, the blow posted (the world's ffoe) and struck, at the real paces at
 ** once, at the turns pace as the clock moves on (turns_run's); its record's (the hub in the window) */
 static unsigned char ftired;                    /* (A level more tired by its fighting: asked, fight_on's) */
 static unsigned char fdef;                      /* (Its blow left to main, struck as part engage's caller returns: 1 asked,
@@ -6427,7 +6503,7 @@ static void __fastcall__ fight_blow (unsigned char k)
     hub_map (0);
     HUB->pc_task.foe = k;
     ++HUB->pc_task.done;
-    HUB->pc_foe = k;
+    ffoe = k;
     if (HUB->tpr) {
         if (fdef) {
             fdef |= 2;                          /* (Struck by main at once, its caller's return: fdef's) */
@@ -6444,9 +6520,9 @@ void __fastcall__ s_fight_go (const struct msg* m)
     pshand = I_ATTACK_HAND (*m) ? I_ATTACK_HAND (*m) : shand_of (I_ATTACK_STRIKE (*m));   /* (The hand that holds it: said, else the main hand's
                                                 **   first, slice 4.1b's) */
     hub_map (0);
-    HUB->pc_strike = I_ATTACK_STRIKE (*m);
-    HUB->pc_shand = pshand;
-    HUB->pc_aim = I_ATTACK_AIM (*m) & ~AIM_SHOT;
+    fstrike = I_ATTACK_STRIKE (*m);
+    fshand = pshand;
+    faim = I_ATTACK_AIM (*m) & ~AIM_SHOT;
     pshoot = (I_ATTACK_AIM (*m) & AIM_SHOT) != 0;   /* (A shot or a throw: part missiles's, fought on as a blow is) */
     fheld = 0;
     if (HUB->pc_task.kind == LT_FIGHT && !act.cut) {
@@ -6506,7 +6582,7 @@ over:
                                                 **   a bow the book's stick; else on with its missiles) */
             pshoot = 0;
             if (!(pshoot = !fight_foe ())) {
-                HUB->pc_strike = strike_of ();
+                fstrike = strike_of ();
             }
         }
         h = fight_reach (k = HUB->pc_task.foe);
@@ -6581,17 +6657,17 @@ engaged:
     }
     fight_begin (h & 2 ? k | TE_STILL : k);    /* (A hostile engaging it: fought back, at the middle, with what it
                                                 **   holds; after a command that took a fight over, turned to) */
-    HUB->pc_aim = Z_MID;
+    faim = Z_MID;
     if (!pshoot) {
         if (HUB->tpr && fdef) {                 /* (Its blow main's: what it strikes with reckoned there too, before
                                                 **   the blow (blow_left's), not here, part work_done copied in over
                                                 **   this part and this part copied back for its few lines' rest:
                                                 **   38,000 cycles of dq0fightcmd's "wait" at a hostile's blow,
                                                 **   one19c's.  Its fists meanwhile: no soft thing swatted with) */
-            HUB->pc_strike = SK_BEST;
+            fstrike = SK_BEST;
             fdef = 4;
         } else {
-            HUB->pc_strike = strike_of ();
+            fstrike = strike_of ();
         }
     }
     fight_blow (k);
@@ -6635,7 +6711,7 @@ unsigned char __fastcall__ s_engaged (unsigned char eng, unsigned char def)
         s = i ? def : eng;
         hub_map (0);
         if (!s) {
-            if (HUB->pc_hid || (move.on && move.how == A_CLIMBING)) {
+            if (ST_HID (HUB->pc.state) || (move.on && move.how == A_CLIMBING)) {
                 return 0;
             }
             x[i] = HUB->pc.x;
@@ -6680,15 +6756,15 @@ unsigned char __fastcall__ s_engaged (unsigned char eng, unsigned char def)
         }
         return f;
     }
-    f = HUB->pc_foe;                            /* (The character's blow first, at the middle: one it had posted
+    f = ffoe;                            /* (The character's blow first, at the middle: one it had posted
                                                 **   kept) */
-    z = HUB->pc_aim;
-    HUB->pc_foe = eng;
-    HUB->pc_aim = Z_MID | FW_FIRST;
+    z = faim;
+    ffoe = eng;
+    faim = Z_MID | FW_FIRST;
     pc_blow ();
     hub_map (0);
-    HUB->pc_foe = f;
-    HUB->pc_aim = z;
+    ffoe = f;
+    faim = z;
     pc_hit = 1;
     act.fight |= 1;                                 /* (And fought on, a hostile one: part engage's) */
     return 1;
@@ -7160,7 +7236,7 @@ static void rest_dark (void)
     sn = HUB->pc.sn;
     x = HUB->pc.x;
     y = HUB->pc.y;
-    if (!HUB->pc_light && !(*at (sn, x, y) & T_VIS)) {
+    if (!HUB->alight[0] && !(*at (sn, x, y) & T_VIS)) {
         hub_map (0);
         return;                                 /* (None carried, its square unlit: no light burns within its reach,
                                                 **   the store not gone through, the rest begun as soon as ever) */
@@ -7228,16 +7304,16 @@ void s_ans_go (void)
     m.kind = I_WAIT;
     if (op == ANS_WAIT) {
         m.w2 = ans_w2;
-    } else if (op == IO_LIGHT || op == IO_DOUSE || HUB->pc_light != ans_was) {
+    } else if (op == IO_LIGHT || op == IO_DOUSE || HUB->alight[0] != ans_was) {
         m.kind = I_LIGHT;
-        m.a = op == IO_LIGHT || HUB->pc_light > ans_was;
+        m.a = op == IO_LIGHT || HUB->alight[0] > ans_was;
         m.w1 = ans_t || op == IO_LIGHT ? ans_t : 1;   /* (A light lit, its handling's: the kindle row's from a flame, its
                                                 **   tries spent as they went; 3 steps more before, one11's) */
         m.w2 = 0;
     }
     was_busy = tin = 1;                         /* (As an intent the UI sent: its E_READY as it's free, its own task) */
     lsq = HUB->cq.seq;
-    if (!HUB->pc_out) {
+    if (!HUB->pc.doing) {
         intent (&m);                            /* (Senseless, none: as the main loop's) */
     }
     if (kst & KS_TIMED) {
@@ -7270,7 +7346,7 @@ void __fastcall__ s_intent_few (struct msg* m)
         }
         if (I_WAIT_TASK (*m)) {                 /* (A timed work of the UI's, the things': its long task, its end
                                                 **   the UI's as the character's free, not stopped) */
-            if (HUB->pc_hid) {
+            if (ST_HID (HUB->pc.state)) {
                 hid_op (HO_END | HW_OUT);
             }
             task (I_WAIT_TASK (*m), I_WAIT_TENTHS (*m));
@@ -7343,7 +7419,7 @@ void s_draw_test (void)
     unsigned i = 0, id = HUB->pc_map;
 
     here ();
-    if (!HUB->pc_light && dark ()) {
+    if (!HUB->alight[0] && dark ()) {
         return;                                 /* (No light to draw by, none of its own and its square unseen as it
                                                 **   last looked: nothing drawn, nothing used up, HOUSE.md's the map
                                                 **   kept, 2026-10-26) */
@@ -7516,7 +7592,7 @@ void __fastcall__ s_intent_more (struct msg* m)
     unsigned char k, d;
 
     memcpy (&lw_m, m, sizeof lw_m);             /* (Kept: a tool's reach first, things.c's part room_tests) */
-    if (HUB->pc_hid && m->kind != I_ATTACK && m->kind != I_CLOSE && m->kind != I_LOOK && m->kind != I_TRACE &&
+    if (ST_HID (HUB->pc.state) && m->kind != I_ATTACK && m->kind != I_CLOSE && m->kind != I_LOOK && m->kind != I_TRACE &&
         m->kind != I_RISE && !(m->kind == I_PORTAL && (I_PORTAL_ACT (*m) == PA_CHECK || I_PORTAL_ACT (*m) == PA_SEARCH))) {
         hid_op (HO_END | HW_OUT);               /* (Doing a thing: out of hiding, HOUSE.md's; a look, a blow, a position,
                                                 **   a walk its own) */
@@ -7547,8 +7623,8 @@ void __fastcall__ s_intent_more (struct msg* m)
     case I_PORTAL:
         k = I_PORTAL_HAND (*m) ? I_PORTAL_HAND (*m) : shand_of (I_PORTAL_STRIKE (*m));
         hub_map (0);
-        HUB->pc_strike = I_PORTAL_STRIKE (*m);  /* (What it strikes with: the parser's; its hand, said or found) */
-        HUB->pc_shand = k;
+        fstrike = I_PORTAL_STRIKE (*m);  /* (What it strikes with: the parser's; its hand, said or found) */
+        fshand = k;
         want_ = I_PORTAL_WHICH (*m);
         tgx = I_PORTAL_X (*m);
         tgy = I_PORTAL_Y (*m);
@@ -7830,8 +7906,12 @@ unsigned char s_ui_behind (void)
 ** acia.js's PROMPT_QUIET, 300,000 cycles: a hold no line's prompt) (no more told, no key, the line held or entered);
 ** then on.
 ** So a line typed as a long task goes is taken at the turn after what it was typed at, whatever the CPU's timing (the
-** round the world was in as its keys came before: even4's 11.2, OPEN.md's Ti4; the one-path plan's step 2).  1 as it
-** holds (a tick's sleep, the UI rung) */
+** round the world was in as its keys came before: even4's 11.2, OPEN.md's Ti4; the one-path plan's step 2).  Held too
+** while its line's entered and the UI hasn't taken it up (ui_keys 2: its echo, its parse, then its command given or
+** held for the character, 4, its stop asked), not a quiet more: the UI took it 150,000 to 400,000 cycles after its
+** Enter, before the quiet's end or after it as the ticks' phase fell, the line taken at that turn or the next
+** (dq0locktask's antidote at 91 bytes of filler: its second game's stop before the blow the others had first,
+** one21f's).  1 as it holds (a tick's sleep, the UI rung) */
 #define TURN_QUIET      (HY_TICK_HZ / 25)       /* (A twenty-fifth of a second, 143,000 cycles: the console's words out at
                                                 **   the line's rate, a player's first key at them, the UI's nap) */
 static unsigned char turn_held (void)
@@ -7847,7 +7927,7 @@ static unsigned char turn_held (void)
 
     hub_map (0);
     if (ge != (unsigned char) HUB->eq_head || gd != (unsigned char) HUB->dq_head || gk != HUB->ui_keys || (gk & 1) ||
-        gb != tbeg) {
+        gk == 2 || gb != tbeg) {
         ge = HUB->eq_head;                      /* (Something new: its quiet from now.  A long task begun is news too,
                                                 **   its first words the UI's from the things' reply (a timed work's:
                                                 **   no event told): its first slice not moved on at once, before the
@@ -7901,7 +7981,7 @@ unsigned char s_turns_run (void)
         return 1;                               /* (A turn of its long task: a line typed at what it's told taken first) */
     }
     d = HUB->pc.ready - HUB->now;
-    if (HUB->pc_foe) {
+    if (ffoe) {
         pc_blow ();
     }
     hub_map (0);
@@ -8018,7 +8098,7 @@ unsigned char __fastcall__ quiet_sq (unsigned x, unsigned y)
 {
     unsigned char k, *p;
 
-    if (near_sq (x, y) || pfeel || act.foe || HUB->pc_wet || HUB->pc_air) {
+    if (near_sq (x, y) || pfeel || act.foe || (HUB->pc.move & (BM_WET | BM_AIR))) {
         return 0;
     }
     k = (p = at (sn_, x, y)) != 0 && TILE (*p) != T_RUBBLE && !C->wany && !C->air;
@@ -8279,7 +8359,7 @@ static void blow_left (void)
 {
     if (fdef & 2) {
         if (fdef & 4) {
-            HUB->pc_strike = strike_of ();
+            fstrike = strike_of ();
         }
         pc_blow ();
     }
@@ -8557,7 +8637,7 @@ int main (int argc, char* argv[])
                                                 **   twice, the soak's seed 141, 2026-11-06.  A question's yes, I_GO_ON,
                                                 **   comes only as its task is paused, asking: its E_READY still to come) */
             }
-            if (!HUB->pc_out || m.kind == I_QUIT) {
+            if (!HUB->pc.doing || m.kind == I_QUIT) {
                 intent (&m);
                 blow_left ();                   /* (Senseless, nothing it means is done: the UI's line, typed before
                                                 **   it knew, not taken; its E_READY as it comes round.  The quit taken,
@@ -8591,9 +8671,9 @@ int main (int argc, char* argv[])
         if (move.on && ready_now () && !HUB->pc_task.asking && !pc_held ()) {
             arrive ();
         }
-        if ((was_busy || (act.fight & 1) || HUB->pc_out) && !move.on && ready_now () && !HUB->pc_task.asking &&
+        if ((was_busy || (act.fight & 1) || HUB->pc.doing) && !move.on && ready_now () && !HUB->pc_task.asking &&
             !pc_held ()) {
-            HUB->pc_out = 0;                    /* (Come round, if it was out: told as it's free, E_READY) */
+            HUB->pc.doing = DO_ROAM;                    /* (Come round, if it was out: told as it's free, E_READY) */
             if (pc_waited & 1) {
                 pc_waited = 2;                  /* (2: its body's time owed as it's free, below) */
                 tsense ();                      /* (Its time believed: woken, part time_believed's, before it's free) */
@@ -9013,7 +9093,7 @@ unsigned char s_limbs_go (void)
 void __fastcall__ s_pose_pc (unsigned char pos)
 {
     hub_map (0);
-    if (HUB->pc_hid && pos == POS_STANDING) {
+    if (ST_HID (HUB->pc.state) && pos == POS_STANDING) {
         hid_op (HO_END | HW_OUT);               /* (Up: out of hiding) */
     }
     if (pos == POS_STANDING || (HUB->pc.pos == POS_PRONE && pos != POS_PRONE)) {
@@ -9056,7 +9136,10 @@ void s_limbs_pace (void)
     }
     /* In the dark, a walk or faster gone at: its words and its dangers (dark_way, s_dark_end), by that pace; none crawling,
     ** hopping or crouched, nor in water to the waist or swimming, whose hands go first (the user's, 2026-11-04) */
-    rush_ = feel_ && pace_ > GA_SLOW && pace_ < NGAITS && !HUB->pc_swim && (HUB->pc_wet & 0x7F) < 3 ? pace_ : 0;
+    hub_map (WORLD_BANK);
+    rush_ = WREC->dwater[0].swim || (WREC->dwater[0].wet & 0x7F) >= 3;   /* (Its water, the world's by who) */
+    hub_map (0);
+    rush_ = feel_ && pace_ > GA_SLOW && pace_ < NGAITS && !rush_ ? pace_ : 0;
     s_step_loud ();                             /* (How loud its steps are: slice 4.5's) */
 }
 
@@ -9132,7 +9215,7 @@ void s_step_loud (void)
     clank_weigh ();                             /* (Its armour weighed, if it's to be: the main RAM's, paced's too) */
     g = pace_;
     q = HUB->pc_qp;
-    if (HUB->pc_hid && g != GA_CREEP) {
+    if (ST_HID (HUB->pc.state) && g != GA_CREEP) {
         hid_op (HO_END | HW_OUT);               /* (Moving at any pace but a creep: out of hiding) */
     }
     if (g == GA_CREEP) {
@@ -9248,7 +9331,7 @@ void __fastcall__ s_hid_op (unsigned char op)
 
     hub_map (0);
     if (op & HO_STOP) {
-        if ((op & 0x7F) == LT_HIDE && HUB->pc_hid) {
+        if ((op & 0x7F) == LT_HIDE && ST_HID (HUB->pc.state)) {
             op = HO_END | HW_OUT;
         } else {
             event (E_TASK, 0, TE_IDLE);
@@ -9276,7 +9359,7 @@ void __fastcall__ s_hid_op (unsigned char op)
             return;
         }
         if (k == HD_FOUND) {
-            if (HUB->pc_hid) {
+            if (ST_HID (HUB->pc.state)) {
                 HUB->pc_hw = bk + 1;
                 pc_hit = 1;                     /* (Its long task stopped, hard) */
                 op = HO_END | HW_FOUND;
@@ -9291,8 +9374,8 @@ void __fastcall__ s_hid_op (unsigned char op)
         }
     }
     if (op & HO_END) {
-        if (HUB->pc_hid) {
-            HUB->pc_hid = 0;
+        if (ST_HID (HUB->pc.state)) {
+            HUB->pc.state = 1;
             h_said (op & 0x1F);
         }
         return;
@@ -9300,9 +9383,9 @@ void __fastcall__ s_hid_op (unsigned char op)
     switch (op) {
     case HO_GO:
         c = HW_ALREADY;
-        if (!HUB->pc_hid) {
+        if (HUB->pc.state < 2) {
             c = HW_LIGHT;
-            if (!HUB->pc_light) {
+            if (!HUB->alight[0]) {
                 c = HW_BARE;
                 for (k = 0, q = HUB->actor; k < NACTORS; ++k, ++q) {   /* (The book: not in the sight of one watching) */
                     hub_map (0);
@@ -9334,11 +9417,11 @@ void __fastcall__ s_hid_op (unsigned char op)
         HUB->pc.ready = HUB->now;
         return;
     case HO_DONE:
-        if (HUB->pc_light || !((c = h_here ()) & 7)) {
-            h_said (HUB->pc_light ? HW_LIGHT : HW_BARE);
+        if (HUB->alight[0] || !((c = h_here ()) & 7)) {
+            h_said (HUB->alight[0] ? HW_LIGHT : HW_BARE);
             return;
         }
-        HUB->pc_hid = 1 + (c & 7);
+        HUB->pc.state = 1 | (1 + (c & 7)) << 1;
         if (HUB->pc.pos == POS_STANDING) {
             HUB->pc.pos = POS_CROUCHED;
         }
@@ -9347,10 +9430,10 @@ void __fastcall__ s_hid_op (unsigned char op)
         return;
     case HO_MOVED:
         if (!((c = h_here ()) & 7)) {
-            HUB->pc_hid = 0;
+            HUB->pc.state = 1;
             h_said (HW_OPEN);
         } else {
-            HUB->pc_hid = 1 + (c & 7);
+            HUB->pc.state = 1 | (1 + (c & 7)) << 1;
         }
         return;
     case HO_SEARCH:                             /* (A hidden denizen seen to, the search's Awareness at its cover's steps) */
@@ -9378,8 +9461,8 @@ void __fastcall__ s_hid_op (unsigned char op)
         }
         /* (fall through) */
     case HO_BLOWN:
-        if (HUB->pc_hid) {
-            HUB->pc_hid = 0;
+        if (ST_HID (HUB->pc.state)) {
+            HUB->pc.state = 1;
             HUB->pc_hw = bk + 1;
             h_said (op == HO_BLOW ? HW_FOUND : HW_STRIKE);
         }
@@ -9419,7 +9502,7 @@ static void __fastcall__ left_words (unsigned f)
     char* e = HUB->pc_left;
 
     *e = 0;
-    if (!HUB->pc_light || f == 0xFFFF) {
+    if (!HUB->alight[0] || f == 0xFFFF) {
         return;
     }
     strncpy (e, HUB->pc_lamp, 12);
@@ -9577,7 +9660,7 @@ void s_burns_now (void)
             memcpy (ln, CATALOGUE[out].name, sizeof ln);
             hub_map (0);
             HUB->pc_left[0] = 0;                /* (Its words too, the next time round) */
-            same = HUB->pc_light && !strncmp (HUB->pc_lamp, ln, sizeof ln) ? TO_ANOTHER : 0;   /* (Another of its name lit
+            same = HUB->alight[0] && !strncmp (HUB->pc_lamp, ln, sizeof ln) ? TO_ANOTHER : 0;   /* (Another of its name lit
                                                 **   still: "One of your torches ...") */
         }
         see (0);                                /* (Looked about in the new light) */
@@ -9597,11 +9680,17 @@ void s_burns_now (void)
         left_words (bf);
     }
     hub_map (0);
-    burn_due = burn_at + (wait_on () && !HUB->pc_air && !(HUB->pc_light && HUB->pc_fuel <= BURN_LOW + WAIT_SLICE / 600) ?
+    for (i = 0, mine = HUB->pc.move; i < NACTORS; ++i) {
+        if (HUB->actor[i].state) {
+            mine |= HUB->actor[i].move;         /* (Any body in bad air as it last stepped) */
+        }
+    }
+    burn_due = burn_at + (wait_on () && !(mine & BM_AIR) && !(HUB->alight[0] && HUB->pc_fuel <= BURN_LOW + WAIT_SLICE / 600) ?
         WAIT_SLICE : 600);                      /* (The next look a minute on; resting, ten, its light not near burning
-                                                **   low, nor the air bad: the long durations' coarser ticks, 2026-10-28;
-                                                **   the clock's slices end there, slice's) */
-    if (bleeds || poisoned || (HUB->pcsum.cond & (C_BLEEDING | C_POISONED)) || HUB->pcsum.health != H_FINE || HUB->now >= body_due) {
+                                                **   low, nor any body in bad air or water: the long durations' coarser
+                                                **   ticks, 2026-10-28; the clock's slices end there, slice's) */
+    if (bleeds || poisoned || (HUB->pcsum.cond & (C_BLEEDING | C_POISONED)) || HUB->pcsum.health != H_FINE || (mine & BM_AIR) ||
+        HUB->now >= body_due) {
         bled ();                                /* (The bodies' time with it: the bleeding, the character's wounds,
                                                 **   part tend's, slice 4.3's; nothing to tell, no part swapped in) */
     }
