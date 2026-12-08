@@ -419,7 +419,9 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   **Step 12 done** (the report's section 14): 21 fields gone from struct hub (6,144 -> 6,121: bank 0 23 bytes to
   spare under HUB_FREE); what stays the character's is the telling's: its light's words (pc_lamp, pc_fuel, pc_left),
   its flame's news (pc_flm), its want's levels as told. Left: a rules-harness test of a creature's defence.
-  **Step 12 merged** (2026-12-08, 48d3a4f2).
+  **Step 12 merged** (2026-12-08, 48d3a4f2); its test of a creature's defence added after (t_rules's "A creature's
+  defence": a bandit with a shield, its block spent, met by a rat's bite the same round: folk dodge, the same sheet
+  told as no folk counterstrikes; dq0rules fails without fight.c's folk rule).
 - **H1. The hands invariant in a fight: closed** (one12, built/2026-11-30-one12.md). One rule for every getting into an
   actor's hand (B5, P2), in wthings.c: den_grip (part den_acts: the hands a thing wants free, a two-handed thing
   both) and den_free (part den_free: a hand freed by kind, what's in that hand put home, else slung; a lit light and a

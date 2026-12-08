@@ -2295,6 +2295,56 @@ dice
 ask EQUIP a=2 text=""
 want result=0
 
+# ---- A creature's defence (the user's Ac4, "Stance and aim", 2026-12-07: a creature's stance and aim its nature's;
+# folk choose as the character may, by their skill; fight.c's defence, step 12's): a bandit (its sword's 50, its
+# Dodge 45) holding a sword and a shield (the world's RS_EQUIP for it: its block 70, the shield's defence class 20 on
+# its sword's), its block the best of the three, struck at by the character (her sword) and then by a giant rat the
+# same round, a blow between two actors.  Folk (the request's RS_THEY): its block, then the dodge left (a block's
+# stance never a counterstrike after it: the character's D_BLOCK's rule); the same sheet told as no folk, a beast's
+# nature (the book's advice for animals: a counterstrike if it's the better at it): its block, then its counterstrike
+# (its 50 the better of the dodge's 45).  Each blow's first die the attacker's (her 96 against Sword 95, the rat's 81
+# against its 75: marginal failures), its second the defence's; the rest the generator's (b doesn't hang on them)
+
+char
+end
+dice
+ask NEW_ACTOR actor=1 w1=15 text="bandit"
+want result=0
+dice
+ask NEW_ACTOR actor=2 w1=16 text="rat"
+want result=0
+dice
+ask EQUIP actor=1 text=">blade5<shield5"
+dice
+ask EQUIP a=2 text=">blade5"
+want result=0
+set now=6000 stance=D_AUTO
+case folk: the bandit struck at by the character, its shield's block (70, the best of the three)
+dice 100:96 100:2 ...
+ask ATTACK actor=0 other=1 a=Z_MID b=AS_BEST w2=RS_THEY
+want b=D_BLOCK
+case folk: a rat's bite at it the same round, its block spent: the dodge (never a counterstrike after a block)
+dice 100:81 100:2 ...
+ask ATTACK actor=2 other=1 a=Z_MID b=AS_BEST w2=RS_THEY
+want b=D_DODGE
+set now=7000
+case no folk, a round on: the same sheet's block at the character's blow
+dice 100:96 100:2 ...
+ask ATTACK actor=0 other=1 a=Z_MID b=AS_BEST
+want b=D_BLOCK
+case no folk, a beast's nature: the rat's bite the same round met by its counterstrike (50, the better of the dodge)
+dice 100:81 100:2 ...
+ask ATTACK actor=2 other=1 a=Z_MID b=AS_BEST
+want b=D_OWN
+# (Its shock rolls as their time comes, any of the blows' rest of the dice brought round, the next case's dice its own)
+dice 6:1*
+ask ROUSE actor=1
+dice 6:1*
+ask ROUSE actor=2
+dice
+ask EQUIP a=2 text=""
+want result=0
+
 # ---- Knocked senseless, then struck at as she lies (HOUSE.md's knocked senseless; a helpless character, the user's,
 # 2026-10-21: finished where she lies, as she finishes a creature, the book's dispatch; the denizens' minds strike at
 # one down only by a killer's nature): a fresh rat's bite (75: 41 a marginal success), undefended (defend none: the
