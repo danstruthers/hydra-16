@@ -37,8 +37,9 @@ The SPI headers have six pins:
 | 6 | GND | Ground |
 
 The Hydra's SPI bus works at 5 volts, but SD cards work at 3.3 volts. So a card needs an **SD card module** between
-them. This is a small board with a card socket, a voltage regulator and a level shifter. Modules sold for 5-volt
-boards, like the Arduino, are just right. Connect each of the module's pins to the header's pin with the same job:
+them. This is a small board with a card socket, a voltage regulator and a level shifter. Choose one sold for 5-volt
+boards, like the Arduino, that can share an SPI bus (see "More than one card", below). Connect each of the module's
+pins to the header's pin with the same job:
 
 <figure>
 <img src="figures/sdwire.svg" alt="Six wires from the Hydra's SPI header J18 to an SD card module's pins">
@@ -52,6 +53,16 @@ boards, like the Arduino, are just right. Connect each of the module's pins to t
 | J20 ... J25 | 2 ... 7 | `2` ... `7` | `/sd/2` ... `/sd/7` |
 | On cards in the slots | 8 ... 15 | `8` ... `f` | `/sd/8` ... `/sd/f` |
 | The Vera X's socket | | `v` | `/sd/v` |
+
+**More than one card.** All the SPI headers share one MISO wire, which carries data back to the Hydra. While the
+Hydra talks to one card, every other module has to let go of that wire. Many cheap modules never do. Their level
+shifter drives MISO all the time, even when the module isn't chosen and even with no card in it. A module like that
+works fine on its own. But with two of them on the Hydra, they talk over each other, and neither card works.
+
+So use modules that are made to share an SPI bus. A module's listing often says whether it can, or says it has a
+tri-state buffer on MISO. Changing a module that can't is hard, because its level shifter is a tiny surface-mount
+chip. To test a module, plug it in with no card in it while a working card is on another header. If the working
+card stops working, the module can't share the bus.
 
 The card in device 0 is special. The namespace looks there for programs, in `/sd/0/bin`, and for libraries and
 settings, in `/sd/0/lib`. So it's the best place for your own.

@@ -75,7 +75,7 @@ from.
 | An ATX power supply | 1 | Any desktop PC's; second-hand ones are fine |
 | A power switch, a reset button, an LED | 1 each | The switch must be one that stays on |
 | A USB to RS-232 adapter | 1 | With a 9-pin plug. It must *not* be a "TTL" adapter (section 5.1) |
-| An SD card module, and a small SD card | 1 each | A 5-volt module. It isn't strictly needed, but without it nothing can be saved on the Hydra itself |
+| An SD card module, and a small SD card | 1 each | A 5-volt module that can share an SPI bus (section 14.2). It isn't strictly needed, but without it nothing can be saved on the Hydra itself |
 | A PC, to be the terminal | 1 | Anything with a USB port |
 | For Lab 14 and Project 6 | | LEDs, 2.2K resistors, hook-up wire, a push button |
 | A Vera X video card | Optional | It isn't part of the kit. The emulator has one |
