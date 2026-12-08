@@ -2652,3 +2652,10 @@ After OPEN.md was triaged against WORLD-MODEL.md (docs2), the user answered its 
   nature, and is exposed while it's there." Not built yet.
 - **A mind's stance and aim** (one21's question): "A creature's stance and aim are its nature's; folk choose as the
   character may, by their skill." Not built yet.
+
+## The dead and bad air, beasts leaving it: the user's answers (2026-12-08)
+
+- **Whether the dead breathe** (one21d's question, built/2026-12-07-one21.md 10.8): "The dead don't breathe: bad air
+  and deep water don't harm them, and they neither leave bad air nor make for the surface." Not built yet.
+- **How a beast leaves bad air** (one21d's question, 10.8): "A beast leaves bad air as it flees a foe, hurried; folk
+  walk out of it." Not built yet.
