@@ -1196,13 +1196,13 @@ const ROBACT = Object.assign({}, ROBS, {
 // ---- Eating and drinking (one18, 2026-12-03: the one-path rewrite's step 10, one-path.md's 1.5; wfeed.c's s_feed_act, every eater's
 // by one rule: the character's "eat" and "drink" its intent, I_EAT and I_DRINK, an actor's the same intent): seed 1's start
 // (THINGS's place), the rations in the eater's hand (eat: a meal, a third of a ration, the ration begun used up and its meals left the
-// eater's: the character's the referee's pc_meals, an actor's the world's), the waterskin with two pints of water in its hand (drink:
+// eater's: the referee's, where the world reads them, dmeal by who), the waterskin with two pints of water in its hand (drink:
 // a pint from what it carries, its fill none where it stands, no well).  The character hungry and thirsty as the scene sets it (its
 // mind's, the UI's, to eat and drink: a meal, a pint); an actor's intent a meal, a pint.  The same time (the eat row's five minutes,
 // the drink row's half minute), the same effect (a ration fewer and two meals left; a pint fewer), no test, no noise; a beast's eats
 // what it holds in its mouth, its drink from a vessel refused by the drink row's hand (B8)
 const FEED_KINDS = { rations: 'KI_RATIONS', skin: 'KI_WATERSKIN', water: 'KI_WATER' };
-const UIREC_DMEAL = HL.off('uirec', 'dmeal'), UIREC_ATE = HL.off('uirec', 'dwant'), UIREC_DRANK = UIREC_ATE + 8, HUB_NOW = HL.off('hub', 'now');
+const UIREC_DMEAL = HL.off('uirec', 'dmeal'), UIREC_PCWANT = HL.off('uirec', 'pcwant'), UIREC_ATE = HL.off('uirec', 'dwant'), UIREC_DRANK = UIREC_ATE + 8, HUB_NOW = HL.off('hub', 'now');
 const FEEDS = Object.assign({}, THINGS, {
   name: 'dq0feedact', by: 'one18', cycles: 4000e6,
   what: "eating and drinking (wfeed.c's s_feed_act, every eater's by one rule: one18's step 10): seed 1's start, the rations, then the waterskin with two pints, in the eater's hand: the character's \"eat\" and \"drink\" (hungry and thirsty as the scene sets it), folk's, a beast's and an ally's I_EAT and I_DRINK; the same time, the same effect (a ration begun used up, two meals left the eater's; a pint fewer), a beast's drink from a vessel refused by the row's hand; and a wound bound (one18b's, waid.c's, every tender's): the character's \"tend my wounds\" (a bleeder in its file) and an actor's I_TEND at its own bleeder (the scene's), a tourniquet, the referee's roll rigged to pass: the same time (the plan's minute), the same effect (the bleeding stopped), a beast refused by the tend row's hands, an actor's told as it's seen (\"The bandit binds their bleeding wound.\")",
@@ -1245,9 +1245,9 @@ const FEEDS = Object.assign({}, THINGS, {
     rb[ro + L.iQty] = 3;
     const [wb, wo] = itemAt(m, L, T.water);      // (Its water: two pints in the skin, clean)
     wb[wo + L.iKind] = K.KI_WATER; wb[wo + L.iQty] = 2; wb[wo + L.iWear] = 0;
-    if (pc) { w16(h, L.pcHunger, 480); w16(h, L.pcThirst, 360); h[L.pcMeals] = 0; }
+    if (pc) sc.want(-1, { h: 480, t: 360, meals: 0 });   // (The character's want the referee's own, step 12's)
     else {                                        // (An actor's the same: its want the referee's, its sheet's, one19's; none begun)
-      const ui = m.dq0.bank(K.UI_BANK); if (ui) ui[UIREC_DMEAL + c.k] = 0;
+      const ui = m.dq0.bank(K.UI_BANK); if (ui) ui[UIREC_DMEAL + 1 + c.k] = 0;   // (dmeal by who: the character's [0])
       sc.want(c.k, { h: 480, t: 360, meals: 0 });
       parityFree(m, L, K, did, [T.rations, T.skin], P);
     }
@@ -1256,21 +1256,21 @@ const FEEDS = Object.assign({}, THINGS, {
       m.taskRam[h[L.task + 1]][wlabel('bleeds')] |= 1 << c.k;
     }
   },
-  // (Its effect: the rations' count and the meals left of one begun (the character's pc_meals, an actor's the world's); the
+  // (Its effect: the rations' count and the meals left of one begun (the referee's, where the world reads them: dmeal by who); the
   //   water's pints in the skin)
   effect(m, S, P, c, h, L, K, at) {
     const pc = c.type === 'pc', T = S.kit[pc ? 0 : 1], out = {};
     const [rb, ro] = itemAt(m, L, T.rations);
     out.rations = rb[ro + L.iKind] === K.KI_RATIONS ? rb[ro + L.iQty] : 0;
     const ui = m.dq0.bank(K.UI_BANK);
-    out.meals = pc ? h[L.pcMeals] : ui ? ui[UIREC_DMEAL + c.k] : null;
+    out.meals = ui ? ui[UIREC_DMEAL + (pc ? 0 : 1 + c.k)] : null;
     const w = T.water && itemAt(m, L, T.water);
     out.water = w && w[0][w[1] + L.iKind] === K.KI_WATER ? w[0][w[1] + L.iQty] : 0;
     // (Its want after it, the ruleset's (one19's: B9, every body's kept by the same rules): hungry, thirsty still or not, the
-    //   character's its hub's minutes, an actor's as the minds read it (the clock's units, 1.8 hours, since its hunger was none):
+    //   character's its minutes (the UI bank's copy, step 12's), an actor's as the minds read it (the clock's units, 1.8 hours, since its hunger was none):
     //   at least half a meal's (four hours of hunger), half a pint's (three of thirst), two units; the want its act answers)
-    if (c.act.row === 'eat') out.hungry = pc ? +(u16(h, L.pcHunger) >= 240) : ui ? +((h[HUB_NOW + 2] - ui[UIREC_ATE + c.k] & 255) >= 2) : null;
-    if (c.act.row === 'drink') out.thirsty = pc ? +(u16(h, L.pcThirst) >= 180) : ui ? +((h[HUB_NOW + 2] - ui[UIREC_DRANK + c.k] & 255) >= 2) : null;
+    if (c.act.row === 'eat') out.hungry = pc ? ui ? +(u16(ui, UIREC_PCWANT) >= 240) : null : ui ? +((h[HUB_NOW + 2] - ui[UIREC_ATE + c.k] & 255) >= 2) : null;
+    if (c.act.row === 'drink') out.thirsty = pc ? ui ? +(u16(ui, UIREC_PCWANT + 2) >= 180) : null : ui ? +((h[HUB_NOW + 2] - ui[UIREC_DRANK + c.k] & 255) >= 2) : null;
     out.bleeds = c.act.row !== 'tend' ? 0 : pc ? +!!(u16(h, L.pcsum + L.sCond) & K.C_BLEEDING) : +!!(m.taskRam[h[L.task + 1]][wlabel('bleeds')] & 1 << c.k);
     return out;
   },

@@ -345,8 +345,10 @@ struct req
 # (a request's path or key, a reply's words).  What each means at length is rs.h's, beside its kind
 
 RS_HELLO        -  -> w1 round                          # (The ruleset's round, tenths; its name and generator the text's)
-RS_LOAD_PC      -  -> a gait@GA_CREEP; b watch; result bad
-                # (The file the text's path; the pace and watchfulness it says; 1 no character, 2 too many tongues)
+RS_LOAD_PC      a kept  -> a gait@GA_CREEP; b watch; result bad; x[8-13] want[]
+                # (The file the text's path; kept 1 a game carried on, its want the file's, else none (a dungeon begun:
+                #   fed between, the account's); the pace and watchfulness it says; 1 no character, 2 too many tongues;
+                #   its want, the referee's own (hub.h's struct pwant: step 12's), for the UI bank's pcwant)
 RS_NEW_ACTOR    c none; w1 record; x[0] rate; x[1] rdrank  -> result bad; c meals; w2(want) ate:0-7 drank:8-15; x summary
                 # (Its key the text; its want, its record's (the clocks' high words as its hunger and its thirst were none:
                 #   the denizens' records' ate and drank: in x, not a and b, the request's dice key as it was), none 1 it wants
@@ -395,17 +397,18 @@ RS_HARM         a cause@HC_FALL; b ground@GR_FLOOR; c how; w1 feet; x[0] heart; 
 RS_HARM:strike  a cause@HC_FALL; b aspect@AS_BLUNT; c dice; w1 impact; w2 zone@Z_MID     # (HC_STRIKE, HC_FIRE: d6s)
 RS_HARM:struck  a cause@HC_FALL; c part; w1 impact; w2 run  -> result stop; b band; w2 out; x effects
                 # (HC_STRUCK: the striker's own part; the blow's number in a run; hurt enough to stop)
-RS_TIME         a about; b pc; w1 minutes; w2 bleeders; x[2] drowned; x[4-7] airs[]; x[8-13] want[];
+RS_TIME         a about; b pc; w1 minutes; w2 bleeders; x[2] drowned; x[4-7] airs[];
                 x[14](meal) meals:0-6 ration:7; x[15](drink) pints:0-5 taken:6=RT_TAKEN foul:7; x[16-17] spent;
                 x[18] aff@AK_NONE; x[19] dose; x[20] air; x[21] flame; x[22] poisoned; x[23-30] body[]; x[31] live
                 -> result died; b health@H_FINE; grade news; w1 dead; w2 out; x[0] left; x[1] starved; x[4-7] next;
-                x[14-21] ate[]; x[22] still; x[23] killed; x[24-31] drank[]
+                x[8-13] want[]; x[14-21] ate[]; x[22] still; x[23] killed; x[24-31] drank[]
                 # (0 at rest, 1 about, 2 at vigorous work; 1 the character's too; the actors bleeding, a bit each (fighting
-                #   none since one18b: a binding an act, I_TEND); 3 drowned; the hub's want and the minutes, the referee's own; a meal, a ration begun; pints
+                #   none since one18b: a binding an act, I_TEND); 3 drowned; the minutes, the referee's own; a meal, a ration begun; pints
                 #   drunk, or a remedy (its kind bits 0-1), foul water; AK_*, its dose, AQ_*, FLM_*.  The character
                 #   dead, its health; those that died; news 2 words, 4 hurt anew, 8 a want's
-                #   level; the tenths senseless; the clock it's next asked at.  The world's (one15b, 2026-12-01): the actors
-                #   with a toxin in them, a bit each, and each actor's body (TB_*: what it's exposed to now, its dose, what
+                #   level; the tenths senseless; the clock it's next asked at; the character's want, the referee's own
+                #   (hub.h's struct pwant, step 12's: the asker's to put where it's read, the UI bank's pcwant).  The
+                #   world's (one15b, 2026-12-01): the actors with a toxin in them, a bit each, and each actor's body (TB_*: what it's exposed to now, its dose, what
                 #   it's about), and those in the world, a bit each (one19's: their want, every body's the ruleset's; other
                 #   an actor eater, its meals and pints); those of them with a toxin still, and those it killed; each
                 #   one's want (the clocks' high words as its hunger and its thirst were none), the eater's meals left, those

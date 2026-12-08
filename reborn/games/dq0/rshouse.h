@@ -102,12 +102,13 @@ extern unsigned long xs_seed;
 /* ---- Hunger and thirst (slice 4.9: HOUSE.md's water, hunger and thirst; rf/want.c): asked with the bodies' time
 ** (RS_TIME, the world's: w1 the minutes gone, copied into x[16..17] by the referee before its reply's w1; a what the
 ** character was about, 2 vigorous work: twice the want) and as it eats and drinks (RS_TIME, the UI's: w1 0, x[14] the
-** meals eaten, | 0x80 a day's ration begun, x[15] the pints drunk); the hub's want in x[8..13] (pc_hunger, pc_thirst,
-** pc_want, pc_meals: the referee's own, copied in and back by its main code), anew; its levels' rising told (its words
-** the ruleset's want_say's, news: grade 2, and 8, the world's long task asked about, soft); the clock's next ask (the
-** reply's x[4..7]) the sooner for its next level.  want_of's result: the fatigue levels from want, | WANT_DIES dead of
-** it (its words told) */
-#define WANT_X          8                       /* (The request's x: the hub's want, from pc_hunger on) */
+** meals eaten, | 0x80 a day's ration begun, x[15] the pints drunk); its want the referee's own (want_pc, hub.h's struct
+** pwant: kept here and saved with the character's file, step 12's), anew, and told in the reply's x[8..13] (the asker's
+** to put where the others read it: the UI bank's pcwant); its levels' rising told (its words the ruleset's want_say's,
+** news: grade 2, and 8, the world's long task asked about, soft); the clock's next ask (the reply's x[4..7]) the sooner
+** for its next level.  want_of's result: the fatigue levels from want, | WANT_DIES dead of it (its words told) */
+#define WANT_X          8                       /* (The reply's x: the character's want, a struct pwant) */
+extern struct pwant want_pc;                    /* (The character's, its referee's own: rf/want.c's) */
 #define WANT_DIES       0x80
 #define WANT_MEAL       480                     /* (A meal: eight hours of hunger off) */
 #define WANT_PINT       360                     /* (A pint: six hours of thirst off) */

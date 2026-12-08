@@ -1,8 +1,10 @@
 /*
 ** want.c - (the house's rules, ../rshouse.h's) hunger and thirst: the want's levels by the time gone, what's eaten and
-** drunk; its words the ruleset's want_say's
+** drunk; its words the ruleset's want_say's.  The character's kept here (want_pc: its referee's own, saved with the
+** character's file; step 12's), told the asker in the reply
 */
 
+#include <string.h>
 #include "../hub.h"
 #include "../rs.h"
 #include "../referee.h"
@@ -20,6 +22,7 @@ static const char* const want_words[10] = {
     " You die of thirst." };
 
 unsigned want_till;                             /* (The minutes till the next level, either's: rshouse.h's) */
+struct pwant want_pc;                           /* (The character's want: hub.h's, rshouse.h's) */
 
 static unsigned char __fastcall__ want_level (unsigned m, const unsigned* l)
 {
@@ -45,9 +48,8 @@ unsigned __fastcall__ want_less (unsigned v, unsigned n)
 
 unsigned char __fastcall__ want_of (struct req* r, unsigned long now)
 {
-    unsigned char* x = RS_TIME_WANT (*r);
-    unsigned h = x[0] | x[1] << 8, t = x[2] | x[3] << 8, n = r->x[16] | r->x[17] << 8;
-    unsigned char w, o = x[4], k;
+    unsigned h = want_pc.hunger, t = want_pc.thirst, n = r->x[16] | r->x[17] << 8;
+    unsigned char w, o = want_pc.levels, k;
     unsigned long due;
 
     if (RS_TIME_ABOUT (*r) == 2) {
@@ -57,11 +59,11 @@ unsigned char __fastcall__ want_of (struct req* r, unsigned long now)
     t = want_add (t, n);
     if (!r->other) {                            /* (The character's meals and pints: another eater's its own, one19's) */
         if (RS_TIME_RATION (*r)) {
-            x[5] = 3;                           /* (A day's ration begun: three meals) */
+            want_pc.meals = 3;                  /* (A day's ration begun: three meals) */
         }
         for (k = RS_TIME_MEALS (*r); k; --k) {
             h = want_less (h, WANT_MEAL);
-            x[5] -= x[5] != 0;
+            want_pc.meals -= want_pc.meals != 0;
         }
         for (k = RS_TIME_DRINK (*r); k; --k) {
             t = want_less (t, WANT_PINT);
@@ -81,11 +83,10 @@ unsigned char __fastcall__ want_of (struct req* r, unsigned long now)
     if (due < RS_TIME_NEXT (*r)) {
         RS_TIME_NEXT (*r) = due;                /* (Asked again as its next level could come) */
     }
-    x[0] = (unsigned char) h;
-    x[1] = h >> 8;
-    x[2] = (unsigned char) t;
-    x[3] = t >> 8;
-    x[4] = w;
+    want_pc.hunger = h;
+    want_pc.thirst = t;
+    want_pc.levels = w;
+    memcpy (RS_TIME_WANT (*r), &want_pc, sizeof want_pc);   /* (Told the asker: its copy's, the UI bank's pcwant) */
     return want_fat[w & 15] + want_fat[w >> 4] | ((w & 15) == 5 || (w >> 4) == 5 ? WANT_DIES : 0);
 }
 

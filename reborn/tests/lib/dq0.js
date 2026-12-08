@@ -644,6 +644,17 @@ function msgOf(L, kind, who, f, x0) {
   return b;
 }
 
+// The null referee's own label's address (obj/games/dq0null/dq0null.lbl's, its C name)
+const dq0NullAts = {};
+function dq0NullAt(name) {
+  if (dq0NullAts[name] === undefined) {
+    const x = new RegExp('^al ([0-9A-F]+) \\._' + name + '$', 'm').exec(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0null', 'dq0null.lbl'), 'latin1'));
+    if (!x) throw new Error('dq0null.lbl: no _' + name);
+    dq0NullAts[name] = parseInt(x[1], 16);
+  }
+  return dq0NullAts[name];
+}
+
 // A scene built (fn (sc): the test's own code, its writes to the copies; sc its ops by name) and its ops: [[kind, ...payload]]
 function sceneBuild(m, fn) {
   const S = sceneLayout(), C = S.C, rbank = m.dq0.bank, rshared = m.sharedBanks, live = rshared(), copies = new Map();
@@ -656,7 +667,17 @@ function sceneBuild(m, fn) {
     rs, out: (k, till) => rs(k + 1, C.SCN_OUT, { till }), well: k => rs(k + 1, C.SCN_WELL), hurt: (k, level) => rs(k + 1, C.SCN_HURT, { level }),
     lame: k => rs(k + 1, C.SCN_LAME), bleed: (k, bl) => rs(k + 1, C.SCN_BLEED, { level: bl }), att: (k, which, level) => rs(k + 1, C.SCN_ATT, { which, level }),
     tire: (k, o) => rs(k + 1, C.SCN_TIRE, { level: o.lv, ex: o.ex, till: o.at }),
-    want: (k, o) => rs(k + 1, C.SCN_WANT, { level: o.meals || 0, ex: o.h, till: o.t }),   // (Its want, the ruleset's: minutes, one19's)
+    want: (k, o) => {   // (Its want, the ruleset's: minutes, one19's; the character's (k -1) its levels as last told too, o.lv, and
+      //   its copy the UI bank's pcwant, the world's bytes, at once: step 12's.  The null referee's (RULES=null, or o.ref 'null': a
+      //   game of its own) its own RAM's want_pc, SCN_RAM's, as it keeps it: it has no SCN_WANT, its RS_SCENE SCN_OUT's alone)
+      const b = [o.h & 255, o.h >> 8 & 255, o.t & 255, o.t >> 8 & 255, o.lv || 0, o.meals || 0];
+      if (k < 0 && (o.ref || process.env.RULES) === 'null') {
+        const r = m.taskRam[m.dq0.bank(0)[S.task + S.referee]], a = dq0NullAt('want_pc');
+        if (r) b.forEach((v, i) => { r[a + i] = v; });
+      } else rs(k + 1, C.SCN_WANT, { level: o.meals || 0, ex: o.h, till: o.t, which: o.lv || 0 });
+      const u = k < 0 && m.dq0.bank(m.dq0.layout().K.UI_BANK), p = S.H.off('uirec', 'pcwant');
+      if (u) b.forEach((v, i) => { u[p + i] = v; });
+    },
     due: what => ctx.ops.push([C.SO_DUE, { burn: C.DU_BURN, trace: C.DU_TRACE, hold: C.DU_HOLD }[what]]),
     rig: list => sceneRig(S, m.dq0.bank(0), list),
     // (An event the world posts as its own (SO_EVENT: hub_event, at the ring's head as it is then, its bytes whole before

@@ -398,7 +398,7 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0tend', what: "Dingus Quest Zero's first aid and healing (slice 4.3: HOUSE.md's wounds over time; Physician 2-4), both referees (its hunger and thirst poked low at each sleep: dq0Poke's, slice 4.9's): at seed 517 the kobold warren's gatehouse, its ledge jumped down onto the gatehouse's hard floor (the referee's GR_HARD: its room's, the passages' till the load guard found s_fall reading its square in a chunk's bank), a minor bruise to the calf (dq0harm's); \"tend my head\" not the grammar's (no such thing); \"tend my wounds\" the book's treatment for a minor bruise, a cold compress (5d6 minutes: a timed work, its long task LT_TEND, its words at once and its outcome at its end), its healing rate on the wound (the sheet's \"tended\", the state's \"all tended\"), \"first aid\" again nothing to tend (one treatment roll a wound); then a night's sleep, again and again (its torch put out first), till five days' rest have gone by: the book's five-day healing roll (its rate times its Endurance), the wound healed, told as it wakes (\"The minor bruise to your right calf (M1) has healed.\"), the sheet's injuries none; and the null referee's simple way, a light wound tended (\"You clean and bind a wound.\") and healed by eight hours' rest (\"A wound has healed.\")",
+      name: 'dq0tend', what: "Dingus Quest Zero's first aid and healing (slice 4.3: HOUSE.md's wounds over time; Physician 2-4), both referees (its hunger and thirst set low at each sleep: the referee's, its scene's, slice 4.9's): at seed 517 the kobold warren's gatehouse, its ledge jumped down onto the gatehouse's hard floor (the referee's GR_HARD: its room's, the passages' till the load guard found s_fall reading its square in a chunk's bank), a minor bruise to the calf (dq0harm's); \"tend my head\" not the grammar's (no such thing); \"tend my wounds\" the book's treatment for a minor bruise, a cold compress (5d6 minutes: a timed work, its long task LT_TEND, its words at once and its outcome at its end), its healing rate on the wound (the sheet's \"tended\", the state's \"all tended\"), \"first aid\" again nothing to tend (one treatment roll a wound); then a night's sleep, again and again (its torch put out first), till five days' rest have gone by: the book's five-day healing roll (its rate times its Endurance), the wound healed, told as it wakes (\"The minor bruise to your right calf (M1) has healed.\"), the sheet's injuries none; and the null referee's simple way, a light wound tended (\"You clean and bind a wound.\") and healed by eight hours' rest (\"A wound has healed.\")",
       init: 't_rc', cycles: 2600e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['dq0 -p t -s 517 -c /ram/c.hm -d /ram/hurt', 'ne', 'e', 'u', 'u',
         'turn around', 'jump down', 'tend my head', 'tend my wounds', 'status', 'sheet', 'first aid', 'douse the torch', ...Array(20).fill('sleep'), 'sheet', 'quit',
@@ -407,9 +407,10 @@ module.exports = {
       //  at times (the bodies' time run by the lights' minute after the world's E_READY), typed at once falling into the
       //  next answer; the world now brings the body up to its waking first, 2026-11-18)
       start(m) {   // (Its water and food: a five days\' rest without them its death of thirst, slice 4.9\'s; so the scene\'s want
-        // set low as each sleep\'s typed, its levels as they are at eight hours, none to rise: the wounds\' healing the test\'s)
-        const want = { pcHunger: 0, pcHungerHi: 0, pcThirst: 0, pcThirstHi: 0, pcWant: 0x11 };
-        dq0Scene(m, [...Array(20).keys()].map(k => ({ g: 1, line: 'sleep', n: k + 1, hub: want })).concat([{ g: 2, line: 'sleep', n: 1, hub: want },
+        // set low as each sleep\'s typed, its levels as they are at eight hours, none to rise: the wounds\' healing the test\'s;
+        // the referee\'s own, its scene\'s, step 12\'s)
+        const want = ref => (h, L, K, at, named, sc) => sc.want(-1, { h: 0, t: 0, lv: 0x11, ref });
+        dq0Scene(m, [...Array(20).keys()].map(k => ({ g: 1, line: 'sleep', n: k + 1, call: want() })).concat([{ g: 2, line: 'sleep', n: 1, call: want('null') },
           { g: 1, line: 'jump down', n: 1, rig: [{ kind: 'HARM', a: 'HC_FALL', uses: 1, faces: [1, 1, 92] }] }]));   // (The fall's dice rigged, dice2: 2 on
           //   the hard floor's two d6, a mid strike's 92 the right calf: the bruise the test tends)
       },

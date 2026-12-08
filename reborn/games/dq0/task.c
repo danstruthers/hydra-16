@@ -409,7 +409,8 @@ void __fastcall__ o_bar_text (char* s, unsigned done, unsigned len)
         strcat (s, t);
         strcat (s, "  ");
     }
-    hub_mem (0, &i, &HUB->pc_want, 1);          /* (Hunger and thirst once they matter: slice 4.9's) */
+    hub_mem (UI_BANK, &i, &UIREC->pcwant.levels, 1);    /* (Hunger and thirst once they matter: slice 4.9's; the
+                                                **   referee's, its copy, step 12's) */
     if (i && strlen (s) <= 24) {
         strcat (s, i >= 0x10 ? "thirsty  " : "hungry  ");
     }
@@ -582,7 +583,7 @@ void o_facing_words (void)
 {
     unsigned char f, b[2], w;
 
-    hub_mem (0, &w, &HUB->pc_want, 1);
+    hub_mem (UI_BANK, &w, &UIREC->pcwant.levels, 1);
     my (MY_WANT << 8 | WANT_HUNGER (w), WANT_THIRST (w));
     hub_mem (0, b, &HUB->pcsum.limbs, 1);
     hub_mem (0, b + 1, &HUB->pcsum.limp, 1);

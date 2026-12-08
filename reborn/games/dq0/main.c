@@ -395,8 +395,10 @@ static void load_pc (void)
     struct req* r;
     char* at;
     char* l;
+    unsigned char w[sizeof (struct pwant)];
 
-    r = referee (RS_LOAD_PC, 0);
+    r = referee (RS_LOAD_PC, resumed);         /* (Its hunger and thirst its file's, a game carried on; a dungeon
+                                                **   begun none: step 12's) */
     if (RS_LOAD_PC_BAD (*r)) {
         at = (char*) (RS_LOAD_PC_BAD (*r) == 2 ? "dq0: too many tongues and scripts in its file" : "dq0: no character in its file");
         t_end ();
@@ -413,7 +415,10 @@ static void load_pc (void)
     }
     pc_gait = RS_LOAD_PC_GAIT (*r);                             /* (A new game's, the world's to set) */
     pc_watch = RS_LOAD_PC_WATCH (*r);
+    memcpy (w, RS_LOAD_PC_WANT (*r), sizeof w);
     r->state = REQ_FREE;
+    hub_mem (UI_BANK, &UIREC->pcwant, w, sizeof w);    /* (Its want, the referee's own: the UI bank's copy, its
+                                                **   meals dmeal[0] after it, step 12's) */
 }
 
 #pragma code-name (pop)
@@ -3554,9 +3559,11 @@ int main (int argc, char* argv[])
                                                 **   senses and the maker free as with nothing in hand, the answer's
                                                 **   first key a hold of its own) */
         }
-        HUB->ui_keys = inn ? kseq : t_next () ? 2 : (signed char) which_on < 0 ? kseq : 0;  /* (Keys still on the line
-                                                **   typed (odd), or a line entered held for the character, its first word
-                                                **   still to come; else its Enter's ui_cmd now, or none.  A question put to
+        HUB->ui_keys = inn ? kseq : t_next () ? (held ? 4 : 2) : (signed char) which_on < 0 ? kseq : 0;   /* (Keys still on
+                                                **   the line typed (odd), or a line entered not taken up yet (2: the
+                                                **   turns pace's turn held for it, dq0w.c's turn_held, one21f's) or held
+                                                **   for the character (4), its first word still to come; else its Enter's
+                                                **   ui_cmd now, or none.  A question put to
                                                 **   the character at the real paces (which_on's Q_HOLD, dq0.h's ask_put:
                                                 **   which one, stow it where, drop what, a shortcut's): its answer's line
                                                 **   begun, held for as a line's keys are (gw.s's, the world's long jobs),

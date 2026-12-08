@@ -453,9 +453,11 @@ enum {
                                                 **   the ruleset's words, a line each: the state C_STUNNED is ("in
                                                 **   shock"), the word for its own stance, D_OWN ("counter": "" none),
                                                 **   and that stance told ("You will strike back first.") */
-    RS_LOAD_PC,                                 /* A character file -> its name, calling, summary; a and b the pace
-                                                **   and the watchfulness its file says (GA_WALK and 0 if none: the
-                                                **   world's to set, a new game's) */
+    RS_LOAD_PC,                                 /* A character file (a 1: a game carried on, its hunger and thirst the
+                                                **   file's; else none, a dungeon begun) -> its name, calling, summary;
+                                                **   a and b the pace and the watchfulness its file says (GA_WALK and 0
+                                                **   if none: the world's to set, a new game's); x[8-13] its want, the
+                                                **   referee's own (step 12's: the UI bank's pcwant its copy) */
     RS_NEW_ACTOR,                               /* A creature by key (and its tier, size, kind) -> its summary:
                                                 **   actor its entry plus 1, the key in the text, w1 its record (the
                                                 **   denizens' task's: its sheet's, kept and saved with the game; made
@@ -566,8 +568,10 @@ enum {
                                                 **   its summary, pcsum ...; */
 #define SCN_BLEED       9                       /*   (a creature's) bleeding: a serious wound a bleeder, b its blood
                                                 **   lost already (one15c's: a bleeder's death in the bodies' time)); */
-#define SCN_WANT        10                      /*   (a creature's) its want (one19's: the ruleset's): w1 its hunger's minutes,
-                                                **   x[4-5] its thirst's, b its meals left of a ration begun) */
+#define SCN_WANT        10                      /*   (any body's) its want (one19's: the ruleset's): w1 its hunger's minutes,
+                                                **   x[4-5] its thirst's, b its meals left of a ration begun; the
+                                                **   character's c its levels as last told (step 12's: the referee's
+                                                **   want_pc; the UI bank's copy the scene's)) */
 #define RD_DEITY        5                      /* (RS_DESCRIBE's b: the deity the character worships, its name) */
 
 #endif

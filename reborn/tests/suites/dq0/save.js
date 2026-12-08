@@ -870,7 +870,7 @@ module.exports = {
       check(m, out) {
         const T = dq0Turns(m), f = [], H = require('../../../games/dq0/hubgen.js').load(), o = n => H.off('wsave', n), z = n => H.size('wsave', n);
         const num = (b, n) => { let v = 0; for (let i = z(n) - 1; i >= 0; i--) v = v * 256 + b[o(n) + i]; return v; };
-        const KEPT = ['sn', 'x', 'y', 'face', 'pos', 'hid', 'gait', 'watch', 'skew', 'lost', 'hunger', 'thirst', 'meals', 'ropes'];
+        const KEPT = ['sn', 'x', 'y', 'face', 'pos', 'hid', 'gait', 'watch', 'skew', 'lost', 'ropes'];   // (Its hunger and thirst its referee's, kept in its file: step 12's, dq0pcwantkept's)
         const PC = { sn: 'sn', x: 'x', y: 'y', face: 'face', pos: 'pos', hid: 'hid', gait: 'gait', watch: 'watch', skew: 'skew', lost: 'lost' };
         const L = m.dq0.layout().L;                       // (Actor 0: the character's body the bodies' first, its old names on its fields,
         if (L.pcBody !== L.bodies || L.actor !== L.bodies + L.actorSize)   //   the denizens' entries the bodies' from 1)
@@ -986,7 +986,7 @@ module.exports = {
         const read = when => (h, L, K, at, named) => {
           const k = rat(h, L, at, named), ui = m.dq0.bank(K.UI_BANK);
           if (k === undefined || !ui) { m.wk.push({ when, none: true }); return; }
-          m.wk.push({ when, k, did: h[at(k) + L.aDid] | h[at(k) + L.aDid + 1] << 8, hu: h[NOW + 2] - ui[ATE + k] & 255, tu: h[NOW + 2] - ui[ATE + 8 + k] & 255, meals: ui[MEAL + k] });
+          m.wk.push({ when, k, did: h[at(k) + L.aDid] | h[at(k) + L.aDid + 1] << 8, hu: h[NOW + 2] - ui[ATE + k] & 255, tu: h[NOW + 2] - ui[ATE + 8 + k] & 255, meals: ui[MEAL + 1 + k] });
         };
         const set = (h, L, K, at, named, sc) => {
           const k = rat(h, L, at, named);
@@ -1006,6 +1006,54 @@ module.exports = {
         if (a.did !== b.did) f.push('another rat: ' + JSON.stringify(a));
         if (a.hu < b.hu || a.hu > b.hu + 1 || a.tu < b.tu || a.tu > b.tu + 1) f.push('its want not kept with the game: ' + JSON.stringify(b) + ' then ' + JSON.stringify(a));
         if (a.meals !== b.meals) f.push('its meals left of a ration begun not kept with the game: ' + b.meals + ' then ' + a.meals);
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0pcwantkept', near: ['save', 'body'], what: "Dingus Quest Zero's character's hunger and thirst kept with the game, both referees' (step 12's, one21f, 2026-12-08: WORLD-MODEL.md's B9, every body's hunger and thirst the ruleset's; Ti3, the save the whole state; SAVE_FORMAT 56): seed 3, a minute waited (the bodies' time begun), the character given a want by the referee's scene as the first look's typed (some 36 hours' hunger, 10 of thirst, two meals left of a ration begun, its levels none yet told; the world's next watch now, its body_due and uirec.wdue, so the referee's asked as the minute's waited), a minute waited (its levels risen, told: very hungry, thirsty; HarnMaster's fatigue from them, a level), its want read in the referee's own RAM (rf/want.c's want_pc; dq0harn's wantfl, the fatigue levels its want's, and its sheet's fatigue) and in the UI bank's copy (pcwant, dmeal[0]); the game quit (kept: the referee's file, dq0harn's body line, the null's want line), then carried on: its want, its levels as last told and its meals left the same, a minute's more at most, the copy the referee's; dq0harn's fatigue from want kept, not counted again (its sheet's fatigue the same); then the null referee's the same, its own character",
+      init: 't_rc', cycles: 4000e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['dq0 -p t -s 3 -c /ram/c.hm -T -d /ram/pw', 'wait 1 minute', 'look', 'wait 1 minute', 'look', 'quit', 'dq0 -p t -d /ram/pw', 'look', 'quit',
+        'dq0 -r null -p t -s 3 -T -d /ram/pn', 'wait 1 minute', 'look', 'wait 1 minute', 'look', 'quit', 'dq0 -p t -d /ram/pn', 'look', 'quit', 'echo $status'] })) },
+      start(m) {
+        m.pw = [];
+        const lbl = p => fs.readFileSync(path.join(__dirname, '..', '..', '..', 'obj', 'games', p, p + '.lbl'), 'latin1');
+        const ad = (p, n) => parseInt(new RegExp('^al ([0-9A-F]+) \\._' + n + '$', 'm').exec(lbl(p))[1], 16);
+        const H = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'sdk', 'c', 'include', 'harn.h'), 'latin1'), def = n => +new RegExp('#define\\s+' + n + '\\s+(\\d+)').exec(H)[1];
+        const FL = 2 * 24 + 10 + def('HARN_MEDMAX') + 2 * def('HARN_PSYMAX') + 1 + def('HARN_MAXSKILLS');   // (harn_char's fl: its volatiles' first)
+        const U = require('../../../games/dq0/hubgen.js').load(), PW = U.off('uirec', 'pcwant'), WDUE = U.off('uirec', 'wdue');
+        const u16 = (b, a) => b[a] | b[a + 1] << 8;
+        const read = (when, p) => (h, L, K) => {   // (The referee's own, its RAM's; the UI bank's copy)
+          const r = m.taskRam[h[12 + 3]], ui = m.dq0.bank(K.UI_BANK), w = ad(p, 'want_pc');
+          if (!r || !ui) { m.pw.push({ when, p, none: true }); return; }
+          const e = { when, p, h: u16(r, w), t: u16(r, w + 2), lv: r[w + 4], meals: r[w + 5], uh: u16(ui, PW), ut: u16(ui, PW + 2), ulv: ui[PW + 4], umeals: ui[PW + 5] };
+          if (p === 'dq0harn') { e.wantfl = r[ad(p, 'wantfl')]; e.fat = r[ad(p, 'pc') + FL]; }
+          m.pw.push(e);
+        };
+        const set = ref => (h, L, K, at, named, sc) => {
+          sc.want(-1, { h: 2185, t: 600, meals: 2, ref });
+          const ui = m.dq0.bank(K.UI_BANK), w = m.taskRam[h[12 + 1]], due = ad('dq0w', 'body_due');   // (The referee's next watch
+          if (ui) for (let i = 0; i < 4; i++) ui[WDUE + i] = 0;                                         //   now: the world's, asked as
+          if (w) for (let i = 0; i < 4; i++) w[due + i] = 0;                                            //   the next minute's gone)
+        };
+        dq0Scene(m, [{ g: 1, line: 'look', n: 1, call: set() }, { g: 1, line: 'look', n: 2, call: read('before', 'dq0harn') }, { g: 2, line: 'look', n: 1, call: read('after', 'dq0harn') },
+          { g: 3, line: 'look', n: 1, call: set('null') }, { g: 3, line: 'look', n: 2, call: read('before', 'dq0null') }, { g: 4, line: 'look', n: 1, call: read('after', 'dq0null') }]);
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [];
+        this.notes = [JSON.stringify(m.pw)];
+        for (const p of ['dq0harn', 'dq0null']) {
+          const b = m.pw.find(e => e.when === 'before' && e.p === p), a = m.pw.find(e => e.when === 'after' && e.p === p);
+          if (!b || b.none || !a || a.none) { f.push(p + ': its want not read: ' + JSON.stringify(m.pw)); continue; }
+          if (b.h < 2186 || b.h > 2188 || b.t < 601 || b.t > 603 || b.meals !== 2 || b.lv !== 0x12) f.push(p + ': the scene\'s want not the referee\'s a minute on, its levels not risen (very hungry, thirsty): ' + JSON.stringify(b));
+          if (p === 'dq0harn' && (b.wantfl !== 1 || b.fat < 1)) f.push(p + ': its fatigue from want not a level (very hungry\'s): ' + JSON.stringify(b));
+          for (const e of [b, a]) if (Math.abs(e.uh - e.h) > 1 || Math.abs(e.ut - e.t) > 1 || e.ulv !== e.lv || e.umeals !== e.meals) f.push(p + ': the UI bank\'s copy not the referee\'s (' + e.when + '): ' + JSON.stringify(e));
+          if (a.h < b.h || a.h > b.h + 2 || a.t < b.t || a.t > b.t + 2) f.push(p + ': its hunger and thirst not kept with the game: ' + JSON.stringify(b) + ' then ' + JSON.stringify(a));
+          if (a.lv !== b.lv) f.push(p + ': its levels as last told not kept (told again as it\'s carried on): ' + b.lv + ' then ' + a.lv);
+          if (a.meals !== b.meals) f.push(p + ': its meals left of a ration begun not kept: ' + b.meals + ' then ' + a.meals);
+          if (p === 'dq0harn' && (a.wantfl !== b.wantfl || a.fat !== b.fat)) f.push(p + ': its fatigue from want not kept, or counted again: ' + JSON.stringify(b) + ' then ' + JSON.stringify(a));
+        }
         return f;
       },
       sdcard: true

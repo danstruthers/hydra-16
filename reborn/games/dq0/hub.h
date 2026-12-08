@@ -1773,8 +1773,8 @@ struct hub {                                    /* Bank 0, at $8000 */
                                                 **   the UI answering at once, the world's answers its) */
     volatile unsigned char ui_keys;             /* The UI's: a line being typed, from its first key (odd, each line's
                                                 **   own: a hold begun again as it changes, a line typed again after the
-                                                **   last let go though the gap went unseen, 2026-11-06), or entered and held for
-                                                **   the character, 2 (else its Enter's ui_cmd: the turns pace's turn
+                                                **   last let go though the gap went unseen, 2026-11-06), or entered, not taken up
+                                                **   yet, 2, or held for the character, 4 (else its Enter's ui_cmd: the turns pace's turn
                                                 **   held for a line being typed alone, dq0w.c's turn_held, one1's): the world's long jobs hold back, ui_long's, a typist's own
                                                 **   time and so no answer's first letter behind one (2026-11-04); the
                                                 **   denizens' intents, the minds' deciding and the senses' answers to
@@ -1875,14 +1875,8 @@ struct hub {                                    /* Bank 0, at $8000 */
                                                 **   "autotarget at medium range"): a missile weapon's bands, 1 short
                                                 **   ... 4 extreme, 0 off; fighting on with missiles turns to a hostile
                                                 **   within it (2026-10-30: dq0w.c's fight_on, wshoot.c's pc_shot) */
-    /* Hunger and thirst (slice 4.9: HOUSE.md's hunger and thirst, every ruleset's), the referee's to count as the
-    ** bodies' time goes (RS_TIME's, the world's: rf/want.c, a minute at a time, faster at vigorous work) and to set right
-    ** as the character eats and drinks (RS_TIME's, the UI's: tend.c's feed), its levels' rising its news; kept with
-    ** the game (the world's world.dat), shown on the status line once they matter (the UI's) */
-    unsigned        pc_hunger, pc_thirst;       /* Minutes of want since it last ate its fill, drank its fill */
-    unsigned char   pc_want;                    /*   their levels as last told (hunger's the low four bits, thirst's
-                                                **   the high: WANT_*) */
-    unsigned char   pc_meals;                   /*   and the meals left of the day's ration it began on (0-2) */
+    /* (Hunger and thirst: the referee's own, every body's, step 12's: rf/want.c's want_pc, the UI bank's pcwant its
+    ** copy) */
     /* The character's flame's news in the air (2026-10-31: HOUSE.md's bad air), the world's, told the referee once with
     ** the bodies' time (RS_TIME's x[21]: its words the character's).  The air every body breathes is its water's
     ** record's (the world bank's dwater, by who: step 12's, one21c's) */
@@ -2011,9 +2005,21 @@ enum { WW_NONE, WW_WANTED, WW_MADE };           /* (way_want's st) */
 #define AS_LISTEN       0x01                    /* (sens' flags: listening as it goes, hearing 2 better: the character's
                                                 **   WA_LISTEN, HOUSE.md's) */
 #define AS_SET          0x80                    /*   the record kept (0: none yet) */
-#define WANT_HUNGER(w)  ((w) & 0x0F)            /* (pc_want's hunger level, and its thirst's: 0 none, 1 hungry or */
+#define WANT_HUNGER(w)  ((w) & 0x0F)            /* (A want's levels: hunger's, and its thirst's: 0 none, 1 hungry or */
 #define WANT_THIRST(w)  ((w) >> 4)              /*   thirsty, 2 very, 3 starving or parched, 4 dying of it; */
 #define WANT_DEAD       5                       /*   WANT_DEAD dead of it) */
+/* The character's want (slice 4.9: HOUSE.md's hunger and thirst, every ruleset's; WORLD-MODEL.md's B9, "The ruleset
+** keeps every body's hunger and thirst, as it keeps its fatigue"): its referee's own (rf/want.c's want_pc, kept and
+** saved by it with the character's file, as a creature's is with its sheet: step 12's), counted as the bodies' time
+** goes (RS_TIME's, the world's: a minute at a time, faster at vigorous work) and set right as it eats and drinks
+** (RS_TIME's: wfeed.c's), its levels' rising its news.  Told whoever asks in the reply (RS_TIME's and RS_LOAD_PC's
+** x[8-13]), put where the others read it (the UI bank's pcwant and dmeal[0]) */
+struct pwant {
+    unsigned        hunger, thirst;             /* Minutes of want since it last ate its fill, drank its fill */
+    unsigned char   levels;                     /*   their levels as last told (hunger's the low four bits, thirst's
+                                                **   the high: WANT_*) */
+    unsigned char   meals;                      /*   and the meals left of the day's ration it began on (0-2) */
+};
 #define WET_RUNS        0x80                    /* (dwater's wet: running water, a stream's) */
 #define DWATER          (WREC->dwater + 1)      /* (dwater's actors' entries: DWATER[k] actor k's) */
 enum { BG_NONE, BG_WATER, BG_WIND, BG_CROWD };  /* (The hub's pc_bg: water, wind in a shaft, a crowd about) */
@@ -2220,14 +2226,23 @@ struct uirec {
     char            snd_q[SNDQ][20];            /* The sounds kept for a real quiet at the real paces (main.c's snd_kept
                                                 **   of them, the oldest first: each its event, then its way; heard_what's
                                                 **   size), told in order as the quiet comes (s_noise_told's) */
-    unsigned char   dmeal[NACTORS];             /* Each actor's meals left of the rations it's begun (the character's the
-                                                **   referee's pc_meals): a ration used up as it's begun, three meals (the
+    struct pcwant {                             /* The character's want as its referee last told it (struct pwant's but
+                                                **   its meals, dmeal[0] after it: the reply's six bytes in one), put here
+                                                **   from its replies by whoever asked (the world's RS_TIME, the UI's
+                                                **   RS_LOAD_PC), as an actor's dwant is; read by the character's own
+                                                **   readings, to the minute (the UI's "not hungry", its pints, the status
+                                                **   line's words; the world's time sense), never written back: step 12's */
+        unsigned    hunger, thirst;
+        unsigned char levels;
+    }               pcwant;
+    unsigned char   dmeal[1 + NACTORS];         /* Each body's meals left of the rations it's begun (the character's [0],
+                                                **   DMEAL[k] actor k's): a ration used up as it's begun, three meals (the
                                                 **   referee's, kept with its sheet, one19's: put here from its replies, the
-                                                **   world's RS_TIME, the minds' RS_NEW_ACTOR) */
+                                                **   world's RS_TIME, the minds' RS_NEW_ACTOR; the character's its want's) */
     struct dwant {                              /* Each actor's want as the ruleset keeps it (WORLD-MODEL.md's B9, one19's:
                                                 **   the referee's, put here from its replies as dmeal is): the clock's high
                                                 **   word (the minds' NOW_U) as its hunger was none, and its thirst: what
-                                                **   the minds read of it (the character's the hub's pc_hunger, pc_thirst) */
+                                                **   the minds read of it (the character's its pcwant, to the minute) */
         unsigned char ate[NACTORS], drank[NACTORS];
     }               dwant;
     unsigned long   wdue;                       /* The referee's next watch, the bodies' time asked then with nothing
@@ -2236,6 +2251,8 @@ struct uirec {
                                                 **   plus 1): the referee's plan, kept for its end (the world's, waid.c's,
                                                 **   one18b's); an actor's kept with the game (struct dkeep's, one21's) */
 };
+#define DMEAL           (UIREC->dmeal + 1)      /* (dmeal's actors' entries: DMEAL[k] actor k's, its address folded) */
+typedef char pcwant_fits[sizeof (struct pcwant) + 1 == sizeof (struct pwant) ? 1 : -1];  /* (pcwant, dmeal[0]: a pwant) */
 #define TP_TOLD         0x80
 #define WN_STOW         0x80                    /* (which_n's: a stow's where, lower-case letters; */
 #define WN_PLACE        0x20                    /* (choose.c's, of doors and openings: each which_w a few words, its
@@ -2308,9 +2325,8 @@ struct wsave {
                                                 **   each); */
     unsigned long   now;                        /* the clock; */
     unsigned char   skew, lost;                 /* the character's bearings (the hub's pc_skew, pc_lost: slice 4.2's); */
-    unsigned        hunger, thirst;             /* its hunger and thirst, the meals left of its ration (slice 4.9's); */
-    unsigned char   meals;
-    unsigned char   ropes;                      /* the ropes in place (the hub's ropes); */
+    unsigned char   ropes;                      /* the ropes in place (the hub's ropes); its hunger and thirst its
+                                                **   referee's, kept with its file (step 12's); */
     struct tbelief  tb;                         /* the time of day it believes (the hub's tb: 2026-10-31) */
 };
 
@@ -2483,10 +2499,6 @@ struct wsave {
 **   own hub.nolurk world
 **   own hub.hlook denizens +world                              (Its looks the minds', cleared as it hides)
 **   own hub.pc_qat world
-**   own hub.pc_hunger referee +world                           (Hunger and thirst, the referee's, the world's to
-**   own hub.pc_thirst referee +world                           (  keep with the game, world.dat: slice 4.9's)
-**   own hub.pc_want referee +world
-**   own hub.pc_meals referee +world
 **   own hub.pc_flm world                                       (The character's flame's news in the air: 2026-10-31)
 **   own hub.folk denizens                                      (Each actor a person, "they": 2026-11-17)
 **   own hub.gwel denizens                                      (Each actor's welcome to a gift: one17c's)
@@ -2544,7 +2556,8 @@ struct wsave {
 **   own uirec.wkept world                                      (The UI's request kept: things.c's, IO_ASKED)
 **   own uirec.ans ui                                           (Its answer, a command's first part's: main.c's)
 **   own uirec.dkept world                                      (The actors' long tasks kept with the game: wgame.c's)
-**   own uirec.dmeal world +denizens +referee                   (The actors' rations begun: the referee's, one19's)
+**   own uirec.pcwant world +ui                                 (The character's want: the referee's, step 12's)
+**   own uirec.dmeal world +denizens +referee +ui               (Each body's rations begun: the referee's, one19's)
 **   own uirec.dwant world +denizens +referee                   (The actors' want: the referee's, one19's; its scene's)
 **   own uirec.wdue world                                       (The referee's next watch: wtend.c's)
 **   own uirec.tplan world                                      (Each tender's plan: wfeed.c's, one18b's)

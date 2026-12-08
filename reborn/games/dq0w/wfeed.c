@@ -134,7 +134,8 @@ static void __fastcall__ one_gone (unsigned n)
 /* The eater's want fed, every eater's by the ruleset (one19's: WORLD-MODEL.md's B9, the referee's, the character's and an
 ** actor's alike): RS_TIME, no minutes, its meals (| 0x80 a ration begun) and pints (| 0x80 foul: the character's flux
 ** the referee's to judge with it; an actor's its exposure, daff, told with the bodies' time), other the eater; the
-** reply the actors' want, put where the minds read it, an actor eater's meals left where the world reads them (dmeal) */
+** reply the actors' want, put where the minds read it, an actor eater's meals left where the world reads them (dmeal);
+** the character eater's its want, its meals left among it (step 12's: its referee's own, the UI bank's pcwant, dmeal[0]) */
 static void __fastcall__ fed (unsigned char meals, unsigned char pints, unsigned char foul)
 {
     struct req* r;
@@ -152,17 +153,19 @@ static void __fastcall__ fed (unsigned char meals, unsigned char pints, unsigned
     r->a = r->b = 0;
     RS_TIME_MINUTES (*r) = RS_TIME_BLEEDERS (*r) = 0;
     RS_TIME_DROWNED (*r) = 0;
-    RS_TIME_MEAL (*r) = meals;                  /* (| 0x80 a ration begun: the referee's count of its meals, pc_meals,
-                                                **   an actor's its sheet's) */
+    RS_TIME_MEAL (*r) = meals;                  /* (| 0x80 a ration begun: the referee's count of its meals, the
+                                                **   character's its want's, an actor's its sheet's) */
     RS_TIME_DRINK (*r) = pints | foul;
     WANT_LIVE (r, lv);
     r = hub_ask (SLOT_WORLD);
     r->state = REQ_FREE;
-    if (me) {
+    if (!me) {
+        WANT_PC (r);
+    } else {
         e = RS_TIME_LEFT (*r);
         WANT_PUT (r, lv);
         hub_map (UI_BANK);
-        UIREC->dmeal[bk] = e;
+        UIREC->dmeal[me] = e;
     }
     hub_map (0);
 }
@@ -246,13 +249,10 @@ unsigned char __fastcall__ s_feed_act (const struct msg* q)
             fed (p, 0, 0);
             goto done;
         }
-        hub_map (0);
-        d = HUB->pc_meals;
-        if (me) {
-            hub_map (UI_BANK);
-            d = UIREC->dmeal[bk];               /* (An actor's rations begun: the referee's, put in the UI bank as it
+        hub_map (UI_BANK);
+        d = UIREC->dmeal[me];                   /* (The eater's rations begun, every eater's (the character's [0], its
+                                                **   want's, step 12's): the referee's, put in the UI bank as it
                                                 **   tells them, one19's) */
-        }
         foul = 0;
         while (p < want) {
             if (!d) {

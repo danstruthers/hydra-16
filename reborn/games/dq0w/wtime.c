@@ -193,7 +193,9 @@ static void clues (void)
         }
         T.lfuel = TB_NONE;
     }
-    f = HUB->pc_hunger;
+    hub_map (UI_BANK);
+    f = UIREC->pcwant.hunger;                   /* (Its hunger as its referee last told it: step 12's) */
+    hub_map (0);
     if (f < T.hung) {
         T.ahung = f;                            /* (It's eaten: its belief set by its meal) */
         T.askew = T.skew;
@@ -292,14 +294,17 @@ void __fastcall__ s_sky_seen (unsigned char kind)
 static void begun (void)
 {
     char* p;
+    unsigned f;
     unsigned char h = HUB->sc_said & SC_HOUR ? HUB->sc_hour : HUB->pc_lump & PL_DUSK ? TB_START : (unsigned) HUB->seed % 24;
 
     hub_map (THEME_BANK);
     p = (char*) (THEME->mission & TM_FELL);
+    hub_map (UI_BANK);
+    f = UIREC->pcwant.hunger;                   /* (Its hunger as its referee told it: step 12's) */
     hub_map (0);
     T.hour0 = h;
     T.lfuel = T.ahung = TB_NONE;
-    T.hung = HUB->pc_hunger;
+    T.hung = f;
     if (p) {
         T.gone = FELL;
         T.how = TG_OUT;

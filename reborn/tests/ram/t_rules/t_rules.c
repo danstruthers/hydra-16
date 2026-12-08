@@ -12,7 +12,8 @@
 **                              /ram/t.hm and loaded (RS_LOAD_PC)
 **   case WORDS                 the next case's name: its checks one line, "ok - WORDS" or "not ok - WORDS: why"
 **   set FIELD=V ...            the hub's, the world's own: gait watch going (pc_going) stance strike shand; and
-**                              hunger thirst want (pc_hunger, pc_thirst, pc_want: the referee's, slice 4.9's)
+**                              hunger thirst want (its minutes, its levels as last told: the referee's own, slice
+**                              4.9's, told it as a test's scene, RS_SCENE's SCN_WANT, as the set's made: step 12's)
 **   dice S:F ... [S:F*] [...]  the next request's dice, in turn: each one's sides and the face it's to show (S:F*:
 **                              that face for every die after; ...: more dice after them, not held to anything); no
 **                              words: no dice at all.  Without it, the dice fall as the seed has them
@@ -68,6 +69,8 @@ static void __fastcall__ map (unsigned char b)
 static struct req q, rep, dq;                   /* A request; the last reply; RS_DICE's */
 static unsigned char tstance, tstrike, tshand;  /* (The character's fight's choices, set's: the world's, told with each
                                                 **   blow, RS_ATTACK's, step 12's) */
+static unsigned twant[3];                       /* (Its want, set's: its hunger's and thirst's minutes, its levels; the
+                                                **   referee's own, told it as a scene, step 12's) */
 static char prev[REQ_TEXT];                     /* (The reply before the last's words) */
 static struct rs_summary sum;
 static char status[16];
@@ -375,7 +378,7 @@ static void character (void)
 
 static void set (void)
 {
-    unsigned char k;
+    unsigned char k, w = 0;
     char* v;
     long n;
 
@@ -402,13 +405,28 @@ static void set (void)
         } else if (!strcmp (tok[k], "now")) {
             HUB->now = n;
         } else if (!strcmp (tok[k], "hunger")) {
-            HUB->pc_hunger = n;
+            twant[0] = n;
+            w = 1;
         } else if (!strcmp (tok[k], "thirst")) {
-            HUB->pc_thirst = n;
+            twant[1] = n;
+            w = 1;
         } else if (!strcmp (tok[k], "want")) {
-            HUB->pc_want = n;
+            twant[2] = n;
+            w = 1;
         } else {
             bads ("set: no %s", tok[k]);
+        }
+    }
+    if (w) {                                    /* (Its want, the referee's: a scene, as the tests' world posts one) */
+        memset (&dq, 0, sizeof dq);
+        dq.kind = RS_SCENE;
+        RS_SCENE_WHAT (dq) = SCN_WANT;
+        RS_SCENE_EX (dq) = twant[0];
+        RS_SCENE_TILL (dq) = twant[1];
+        RS_SCENE_WHICH (dq) = (unsigned char) twant[2];
+        ask (&dq, &dq);
+        if (dq.result) {
+            badn ("set: the want's scene refused (%ld)", dq.result, 0);
         }
     }
 }

@@ -419,9 +419,6 @@ void s_world_keep (void)
     w.now = HUB->now;
     w.skew = HUB->pc_skew;
     w.lost = HUB->pc_lost;
-    w.hunger = HUB->pc_hunger;
-    w.thirst = HUB->pc_thirst;
-    w.meals = HUB->pc_meals;
     w.ropes = HUB->ropes;
     memcpy (&w.tb, &HUB->tb, sizeof w.tb);
     write (fd, &w, sizeof w);
@@ -511,9 +508,6 @@ static void world_back (void)
         HUB->way_open = w.open;
         HUB->pc_skew = w.skew;                  /* (Its bearings as they were: slice 4.2's) */
         HUB->pc_lost = w.lost;
-        HUB->pc_hunger = w.hunger;              /* (Its hunger and thirst: slice 4.9's) */
-        HUB->pc_thirst = w.thirst;
-        HUB->pc_meals = w.meals;
         HUB->ropes = w.ropes;
         if (w.ropes) {
             look_more (0, LM_ROPES);            /* (Its parts read in, to climb it: things.c's) */

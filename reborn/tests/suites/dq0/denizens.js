@@ -3273,7 +3273,7 @@ module.exports = {
         const mine = (L, K) => { const r = []; items(L, (i, b, o) => { const [rb, ro] = root(L, K, b, o); if (b[o + L.iKind] === K.KI_RATIONS && rb[ro + L.iWhere] === K.IW_ACTOR && u16(rb, ro + L.iX) === 0) r.push(i); }); return r; };
         const lay = (L, K, i, sn, x, y) => { const [b, o] = itemAt(L, i); b[o + L.iWhere] = K.IW_SQUARE; b[o + L.iSn] = sn; w16(b, o + L.iX, x); w16(b, o + L.iY, y); b[o + L.iFlags] &= ~6; };
         const qty = (L, i) => { const [b, o] = itemAt(L, i); return b[o + L.iKind] ? b[o + L.iQty] : 0; };   // (A lot used up: its record free)
-        const eat = (h, L, K, at, k, sc) => { const ui = m.dq0.bank(K.UI_BANK); if (ui) ui[DMEAL + k] = 0; sc.want(k, { h: 720, t: 0 }); dq0Intent(h, L, K.I_EAT, k, { b: 1 }); };
+        const eat = (h, L, K, at, k, sc) => { const ui = m.dq0.bank(K.UI_BANK); if (ui) ui[DMEAL + 1 + k] = 0; sc.want(k, { h: 720, t: 0 }); dq0Intent(h, L, K.I_EAT, k, { b: 1 }); };
         dq0Scene(m, [
           { g: 1, line: 'wait 10 minutes', n: 1, call: (h, L, K, at, n0, sc) => {   // (A soldier at its home, the character's rations in its hand: a meal)
             const k = soldiers(h, L, at)[0];

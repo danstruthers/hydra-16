@@ -229,11 +229,34 @@ static unsigned char __fastcall__ speaks (const char* t)
     return 0;
 }
 
-/* ---- The character's file: its lines read (name, occupation, pace, language, wounds), the rest passed over */
+/* ---- The character's file: its lines read (name, occupation, pace, language, wounds, want), the rest passed over */
 
 static int fd;
 static char buf[128], line[64];
 static unsigned char bn, bi;
+
+/* Its want, its "want" line's (step 12's: rf/want.c's want_pc, the referee's own, kept in its file): its three words,
+** its hunger's and thirst's minutes and its levels as last told plus 256 times its meals left, "want 480 120 513";
+** read from the line l (want_in), or made in line (want_out: " 480 120 513") */
+static void __fastcall__ want_in (char* l)
+{
+    static char* p;
+    static unsigned char k;
+
+    for (p = l, k = 0; k < 6 && (p = strchr (p, ' ')) != 0; k += 2) {
+        *(unsigned*) ((char*) &want_pc + k) = atoi (++p);
+    }
+}
+
+static void want_out (void)
+{
+    static unsigned char k;
+
+    for (*line = 0, k = 0; k < 6; k += 2) {
+        strcat (line, " ");
+        utoa (*(unsigned*) ((char*) &want_pc + k), strchr (line, 0), 10);
+    }
+}
 
 static char* get_line (void)
 {
@@ -285,6 +308,8 @@ static void __fastcall__ load_pc (struct req* r)
                 watch = l[7] - '0';
             } else if (!strncmp (l, "wounds ", 7)) {
                 wounds = atoi (l + 7);
+            } else if (!strncmp (l, "want ", 5)) {
+                want_in (l);
             } else if (!strncmp (l, "language ", 9) || !strncmp (l, "script ", 7)) {
                 l = *l == 's' ? (l[5] = ' ', l[6] = '*', l + 5) : l + 8;
                 if (++ntongue <= 8 && strlen (tongues) + strlen (l) < sizeof tongues) {   /* (Eight past its own at most:
@@ -332,6 +357,8 @@ static void __fastcall__ save_pc (struct req* r)
     b[2] += HUB->watch;
     put_line ("pace ", b);
     put_line ("wounds ", itoa (wounds, b, 10));
+    want_out ();
+    put_line ("want", line);
     for (p = tongues + 7; *p; p = e) {          /* (Its tongues but common; its scripts) */
         e = strchr (p + 1, ' ');
         e = e ? e : p + strlen (p);
@@ -720,7 +747,13 @@ void __fastcall__ rf_answer (struct req* r)
                                                 **   C_STUNNED's words, never set; no stance of its own) */
         break;
     case RS_LOAD_PC:
+        k = RS_LOAD_PC_KEPT (*r);
         load_pc (r);
+        if (!k) {                               /* (Its hunger and thirst none, a dungeon begun: fed between, the
+                                                **   account's; a game carried on, its file's: step 12's) */
+            memset (&want_pc, 0, sizeof want_pc);
+        }
+        memcpy (RS_LOAD_PC_WANT (*r), &want_pc, sizeof want_pc);   /* (Told the UI: its copy's, the UI bank's pcwant) */
         status ();
         break;
     case RS_NEW_ACTOR:
@@ -899,12 +932,11 @@ void __fastcall__ rf_answer (struct req* r)
         }
         RS_TIME_HEALTH (*r) = health (wounds, TOUGH);
         RS_TIME_NEXT (*r) = HUB->now + 36000UL;
-        memcpy (RS_TIME_WANT (*r), &HUB->pc_hunger, 6);    /* (Hunger and thirst, rf/want.c's: no fatigue, the null
-                                                **   ruleset's, but dead of it) */
-        if (want_of (r, HUB->now) & WANT_DIES) {
+        if (want_of (r, HUB->now) & WANT_DIES) {    /* (Hunger and thirst, rf/want.c's, the character's its own (want_pc,
+                                                **   told in the reply: step 12's): no fatigue, the null ruleset's, but
+                                                **   dead of it.  Asked an hour on, nothing bleeding, unhurt) */
             RS_TIME_DIED (*r) = 1;
         }
-        memcpy (&HUB->pc_hunger, RS_TIME_WANT (*r), 6);     /* (Asked an hour on, nothing bleeding, unhurt) */
         RS_TIME_MINUTES (*r) = r->x[16] | r->x[17] << 8;
         g = strlen (news);
         aff_null (r);                           /* (Its afflictions, the simple way; the air it breathes, every

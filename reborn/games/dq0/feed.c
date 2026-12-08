@@ -18,7 +18,8 @@
 ** fill, the character's intent (I_EAT, I_DRINK: the world's act, every eater's by one rule, wfeed.c's, one18's:
 ** the food and the water, their times, the referee told); here the words, its mind's choice (not hungry, not thirsty,
 ** fasting: refused), how much it wants, and its reach's steps (the rations, the waterskin got out first: a ration begun,
-** pc_meals, none; water where it stands, or a well within reach, none).  A remedy drunk the referee's (RT_TAKEN) */
+** dmeal[0], none; water where it stands, or a well within reach, none).  Its want the referee's (rf/want.c's want_pc),
+** read in the UI bank's copy, pcwant (step 12's).  A remedy drunk the referee's (RT_TAKEN) */
 /* The thing named for eating or drinking (cmd.obj's word) one that is: food, a meal; water, a waterskin, the well; or one
 ** to hand whose kind's key is food, or water.  1 so, or none named; else 0, refused by its name ("You can't eat the
 ** pot.", "You have no apples.": dq0sweep2's, 2026-11-07, the rule that a command's answer names its thing) */
@@ -53,6 +54,7 @@ static void __fastcall__ feed_do (unsigned char eat)
 {
     struct msg m;                               /* (On the C stack: the main RAM's room) */
     struct req* r;
+    struct pwant pw;
     unsigned w;
     unsigned char p, wt;
 
@@ -90,8 +92,9 @@ static void __fastcall__ feed_do (unsigned char eat)
     if (!fed_on (eat)) {
         return;
     }
+    hub_mem (UI_BANK, &pw, &UIREC->pcwant, sizeof pw);     /* (Its want and its meals left: the referee's, its copy) */
     hub_map (0);
-    w = eat ? HUB->pc_hunger : HUB->pc_thirst;
+    w = eat ? pw.hunger : pw.thirst;
     if (w < (eat ? 120 : 60)) {                 /* (Not hungry, not thirsty: its mind's choice, Ac4) */
         if (cmd.obj.word[0]) {                  /* (Named: its answer names it) */
             sayf (eat ? "\nYou're not hungry. You leave the %s be." :
@@ -105,7 +108,7 @@ static void __fastcall__ feed_do (unsigned char eat)
                                                 **   wfeed.c's, every eater's one rule, one18's) */
     p = 1;                                      /* (A meal) */
     if (eat) {
-        if (!HUB->pc_meals && tool_out (1)) {
+        if (!pw.meals && tool_out (1)) {
             return;                             /* (Got out first: the command again as it's up; 2026-11-04) */
         }
         m.kind = I_EAT;

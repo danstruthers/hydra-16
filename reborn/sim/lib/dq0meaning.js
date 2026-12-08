@@ -119,9 +119,8 @@ function layoutOf(H) {
   dsWho: F('struct hub', 'dsense.who'), dsWhom: F('struct hub', 'dsense_whom'), dsNoise: F('struct hub', 'dsense.noise'), dsRes: F('struct hub', 'dsense.res'),
   dsCost: F('struct hub', 'dsense.cost'), pcNoise: F('struct hub', 'pc_noise'), pcMask: F('struct hub', 'pc_mask'),
   pcBg: F('struct hub', 'pc_bg'), airH: F('struct hub', 'air_h'), airS: F('struct hub', 'air_s'),
-  // (Hunger and thirst, the water: slice 4.9's; a sixteen-bit field's high byte its name's Hi, for dq0Poke's hub bytes)
-  pcHunger: F('struct hub', 'pc_hunger'), pcHungerHi: F('struct hub', 'pc_hunger') + 1, pcThirst: F('struct hub', 'pc_thirst'),
-  pcThirstHi: F('struct hub', 'pc_thirst') + 1, pcWant: F('struct hub', 'pc_want'), pcMeals: F('struct hub', 'pc_meals'),
+  // (Hunger and thirst, slice 4.9's: the referee's own, step 12's; its copy the UI bank's pcwant, its meals dmeal[0] after it)
+  uPcwant: F('struct uirec', 'pcwant'), uDmeal: F('struct uirec', 'dmeal'),
   pcWet: F('struct wrec', 'dwater') + F('struct dwater', 'wet'), pcSwim: F('struct wrec', 'dwater') + F('struct dwater', 'swim'),   // (The character's water: the world bank's dwater[0], step 12's)
   pcUnder: F('struct wrec', 'dwater') + F('struct dwater', 'under'), pcBreath: F('struct wrec', 'dwater') + F('struct dwater', 'breath'),
   pcTask: F('struct hub', 'pc_task'), ltKind: F('struct ltask', 'kind'), ltLen: F('struct ltask', 'len'), ltDone: F('struct ltask', 'done'),

@@ -364,5 +364,9 @@ unsigned char __fastcall__ den_step (unsigned char d);   /* (Part den_bodies) Bo
                           hub_map (0); for (k_ = 0; k_ < NACTORS; ++k_) { if ((lv) & 1 << k_) { w_[k_] = (r)->x[14 + k_]; \
                           w_[NACTORS + k_] = (r)->x[24 + k_]; } } \
                           hub_map (UI_BANK); memcpy (&UIREC->dwant, w_, sizeof w_); hub_map (0); }
+/* And the character's (step 12's: its referee's own, told in the reply's x[8-13], a struct pwant) put where it's read,
+** the UI bank's pcwant and dmeal[0]: as minutes pass, as it eats and drinks */
+#define WANT_PC(r)      { unsigned char p_[sizeof (struct pwant)]; memcpy (p_, RS_TIME_WANT (*(r)), sizeof p_); \
+                          hub_map (UI_BANK); memcpy (&UIREC->pcwant, p_, sizeof p_); hub_map (0); }
 
 #endif

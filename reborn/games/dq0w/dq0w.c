@@ -7906,8 +7906,12 @@ unsigned char s_ui_behind (void)
 ** acia.js's PROMPT_QUIET, 300,000 cycles: a hold no line's prompt) (no more told, no key, the line held or entered);
 ** then on.
 ** So a line typed as a long task goes is taken at the turn after what it was typed at, whatever the CPU's timing (the
-** round the world was in as its keys came before: even4's 11.2, OPEN.md's Ti4; the one-path plan's step 2).  1 as it
-** holds (a tick's sleep, the UI rung) */
+** round the world was in as its keys came before: even4's 11.2, OPEN.md's Ti4; the one-path plan's step 2).  Held too
+** while its line's entered and the UI hasn't taken it up (ui_keys 2: its echo, its parse, then its command given or
+** held for the character, 4, its stop asked), not a quiet more: the UI took it 150,000 to 400,000 cycles after its
+** Enter, before the quiet's end or after it as the ticks' phase fell, the line taken at that turn or the next
+** (dq0locktask's antidote at 91 bytes of filler: its second game's stop before the blow the others had first,
+** one21f's).  1 as it holds (a tick's sleep, the UI rung) */
 #define TURN_QUIET      (HY_TICK_HZ / 25)       /* (A twenty-fifth of a second, 143,000 cycles: the console's words out at
                                                 **   the line's rate, a player's first key at them, the UI's nap) */
 static unsigned char turn_held (void)
@@ -7923,7 +7927,7 @@ static unsigned char turn_held (void)
 
     hub_map (0);
     if (ge != (unsigned char) HUB->eq_head || gd != (unsigned char) HUB->dq_head || gk != HUB->ui_keys || (gk & 1) ||
-        gb != tbeg) {
+        gk == 2 || gb != tbeg) {
         ge = HUB->eq_head;                      /* (Something new: its quiet from now.  A long task begun is news too,
                                                 **   its first words the UI's from the things' reply (a timed work's:
                                                 **   no event told): its first slice not moved on at once, before the

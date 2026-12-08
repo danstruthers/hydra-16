@@ -3194,7 +3194,9 @@ The book has an ally fetch nothing and says little of gifts: Rhetoric "in the ta
   ("Keep waiting?"), as another soft interruption is, shown on the status line once it matters ("thirsty",
   "hungry"; the referee's news, RS_DESCRIBE b 4's).  The want's fatigue (HarnMaster's): no level at the first, then 1, 2 and 4 fatigue
   levels for each of hunger and thirst, not rested off until it eats or drinks (HarnMaster's: a fatigue level the
-  universal penalty's, in every test; the null ruleset none).
+  universal penalty's, in every test; the null ruleset none).  Kept with the game by the referee, in the character's
+  file (its levels as last told and their fatigue with them: a game carried on tells neither again; step 12's); a
+  dungeon begun with none (fed between, the account's).
 - **Eating** *(every ruleset's)*: a day's rations is three meals; "eat" takes a meal (five minutes), eight hours of
   hunger off; a new day's ration begun (one of the lot used up) when the last one's meals are eaten.  Not hungry
   (under two hours of want), refused.

@@ -165,7 +165,8 @@ unsigned s_body_ask (void)
                                                 **   asked for till then) */
     poisoned = RS_TIME_STILL (*r) | tox_dead;
     starved = RS_TIME_STARVED (*r);
-    WANT_PUT (r, lv);                               /* (Their want, where the minds read it) */
+    WANT_PUT (r, lv);                               /* (Their want, where the minds read it; */
+    WANT_PC (r);                                    /*   the character's, where it's read: step 12's) */
     r->state = REQ_FREE;
     due = body_due;
     hub_map (UI_BANK);

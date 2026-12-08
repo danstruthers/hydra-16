@@ -513,8 +513,9 @@ static void __fastcall__ own_line (char* l)
     }
 }
 
-static char path[80];                           /* (The file's path read, and a line of it written: s_save_pc's line too, the
-                                                **   main RAM's room for the tongues, the plan's step 12) */
+static char path[132];                          /* (The file's path read, and a line of it written: s_save_pc's line too, the
+                                                **   main RAM's room for the tongues, the plan's step 12; its "body" line
+                                                **   21 numbers, five digits at most) */
 
 void __fastcall__ s_load_pc (struct req* r)
 {
@@ -1024,12 +1025,11 @@ fights:
         }
         strncpy (tpart, r->text, sizeof tpart - 1);
         memcpy (rq, r, sizeof rq);
-        memcpy (rq + offsetof (struct req, x) + WANT_X, &HUB->pc_hunger, 6);    /* (The hub's want: slice 4.9's) */
         memcpy (rq + offsetof (struct req, x) + 16, &r->w1, 2);     /* (Its minutes, the reply's w1 after) */
         body_req ((struct req*) rq);
         if (r->kind == RS_TIME) {
-            want ((struct req*) rq);            /* (Hunger and thirst: overlay 7's, want.c) */
-            memcpy (&HUB->pc_hunger, rq + offsetof (struct req, x) + WANT_X, 6);
+            want ((struct req*) rq);            /* (Hunger and thirst: overlay 11's, want.c; the character's its own,
+                                                **   rf/want.c's want_pc, told in the reply: step 12's) */
         }
         memcpy (r, rq, sizeof rq);
         status_now ();                          /* (Its own summary in the reply, the rest after it) */
@@ -1041,7 +1041,14 @@ fights:
         hello_words ();
         break;
     case RS_LOAD_PC:
+        k = RS_LOAD_PC_KEPT (*r);
         load_pc (r);
+        if (!k) {                               /* (Its hunger and thirst none, a dungeon begun: fed between, the
+                                                **   account's; a game carried on, its file's: step 12's) */
+            memset (&want_pc, 0, sizeof want_pc);
+            wantfl = 0;
+        }
+        memcpy (RS_LOAD_PC_WANT (*r), &want_pc, sizeof want_pc);   /* (Told the UI: its copy's, the UI bank's pcwant) */
         break;
     case RS_TEST:
         if (!r->actor && RS_TEST_PURPOSE (*r) > P_NOTICE_SMELL) {

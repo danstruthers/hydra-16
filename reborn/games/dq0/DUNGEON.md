@@ -1026,8 +1026,8 @@ or a shaft can be jumped down (jump down: a fall of its height).
   feet a round; the watchfulness; the condition (well or hurt, its wounds in brief, bleeding, shock or
   senseless; its fatigue levels, and how much is hunger's and thirst's; its load's encumbrance; the penalties they make); its
   light (what gives it, or none: by feel); then, every referee's alike, from the hub (overlay 19's o_facing_words): its hunger
-  and thirst in the game's words (the user's, 2026-11-03), a limb useless, a limp, its position if it isn't standing, the
-  water it's in; and the way it believes it faces.
+  and thirst in the game's words (the user's, 2026-11-03; the levels its referee last told, the UI bank's copy: step
+  12's), a limb useless, a limp, its position if it isn't standing, the water it's in; and the way it believes it faces.
 - **Small moves** ("move left one space", "step forward", "go north 20 feet", "back up two squares", "sidestep
   right"): a square at a time (5 feet: "a space", "a square" and "a step" each one, feet and yards made squares, at
   least one), by the character's facing (forward, back, left, right, between) or the compass; the distance by the

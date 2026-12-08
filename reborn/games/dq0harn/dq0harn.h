@@ -265,7 +265,9 @@ unsigned char __fastcall__ beast_flags (unsigned char kind);   /* (A sheet's kin
 void __fastcall__ want (struct req* r);         /* (Overlay 11's, want.c: hunger and thirst, RS_TIME's, r a copy: the
                                                 **   character's, and every actor's, one19's) */
 extern unsigned char wantfl;                    /* (Its fatigue from want: the world's hunger and thirst, RS_TIME's
-                                                **   x[1], slice 4.9's; not rested off) */
+                                                **   x[1], slice 4.9's; not rested off; kept in its file's "body" line) */
+extern struct pwant want_pc;                    /* (Its hunger and thirst, the referee's own: ../dq0/rf/want.c's, kept in
+                                                **   its file's "body" line, step 12's) */
 extern char news[NEWS_N];                       /* (What time did to the character, in words: RS_DESCRIBE b 4's) */
 extern char tpart[16];                          /* (RS_TREAT's part said: its text's, copied) */
 struct venom {                                  /* (The character's toxin, a venom or a poison: its healing rate, 0 none;

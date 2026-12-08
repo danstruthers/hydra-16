@@ -1258,7 +1258,7 @@ void __fastcall__ s_enlist (unsigned char i, unsigned char k)
     UIREC->dwant.ate[k] = RS_NEW_ACTOR_ATE (rq);     /* (The ruleset's want of it, and its meals left of a ration begun:
                                                 **   where the minds and the world read them) */
     UIREC->dwant.drank[k] = RS_NEW_ACTOR_DRANK (rq);
-    UIREC->dmeal[k] = RS_NEW_ACTOR_MEALS (rq);
+    DMEAL[k] = RS_NEW_ACTOR_MEALS (rq);
     hub_map (0);
     a.lead = s->lead;                           /* (Its influence and might, the referee's; its bonds its record's: part
                                                 **   6's morale) */
