@@ -588,7 +588,12 @@ the black orcs' slaves and the tribes' feuds, the Gargun cowed by strength, the 
   body's BM_AIR, as it last stepped or came) leaves it first, a step to a square it can walk to further from the
   pocket's middle, or out (part foes's air_out, asked by keep_off); exposed while it's there, by the referee's rule for
   every body.  One under water with half its breath held or more makes for the surface (I_TREAD: its swim tested now,
-  the character's tread), a swimming kind apart (its own swim its nature's).
+  the character's tread), a swimming kind apart (its own swim its nature's).  A beast leaves bad air fleeing it,
+  hurried (its doing DO_FLEE: the world's jog); folk walk out of it (the user's Ac4, 2026-12-08: "A beast leaves bad air
+  as it flees a foe, hurried; folk walk out of it"; step 12's, one21e's).  The dead don't breathe (the user's Ac4,
+  2026-12-08): the world never marks them in bad air nor holds their breath under water (part water's breathes ()), so
+  they're never exposed nor drowned, and they neither leave bad air nor make for the surface (air_out leaves them be,
+  by their nature too).
 - **Hurt:** one wounded with nothing after it goes home to its lair to rest.
 
 ### Tunnellers *(2026-11-01: slice 4.11; HOUSE.md's tunnellers, for review)*

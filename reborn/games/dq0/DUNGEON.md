@@ -611,7 +611,9 @@ and strength S from end to end).
 
 The world looks at the air where every body stands as it steps in a chunk with a pocket, or out of one, or comes
 into the world in one (dq0w.c's part water: air_here, body ww's; step 12's, one21d's: P2, B4): within the pocket's
-reach it breathes it, a draught of 2 or more thinning it a step (the senses' air_s, the stratum's); its air as it
+reach it breathes it (the dead don't: the user's Ac4, 2026-12-08, "The dead don't breathe: bad air and deep water
+don't harm them"; part water's breathes (), never marked in it nor told the referee, no breath held as they sink,
+never drowned), a draught of 2 or more thinning it a step (the senses' air_s, the stratum's); its air as it
 last stepped is its water's record's (the world bank's dwater by who: its air, AQ_*) and its body's mark (BM_AIR).
 As the character's changes the referee is told at once (the bodies' time, RS_TIME's x[20], its flame x[21], the hub's
 pc_flm: its words); every body's, the actors' four bits each in x[4-7] (airs), a minute at a time while any body's
@@ -621,8 +623,8 @@ breath's levels a creature's fatigue as the character's are, dead of it RS_TIME'
 blackdamp; firedamp at a naked flame bursts: a burn (RS_HARM's HC_FIRE), its lights out, a noise as loud as any
 (E_NOISE 9), the pocket burnt off and its afterdamp left (AIR_STATE), every body in its reach breathing it.  What the
 character feels and its flame's warnings are the referee's words, every ruleset's (rsair.h: HOUSE.md's bad air).
-The denizens keep out of it (dq0d.c's wades); one in it leaves it (the user's Ac4, "Short of air", 2026-12-07:
-DENIZENS.md's bad air).
+The denizens keep out of it (dq0d.c's wades); one in it leaves it, a beast fleeing it hurried, folk walking (the
+user's Ac4, "Short of air", 2026-12-07, and "Leaving bad air", 2026-12-08: DENIZENS.md's bad air).
 
 ### Items: the dungeon's layer of things
 

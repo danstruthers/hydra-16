@@ -1327,7 +1327,8 @@ struct actor {
                                                 **   water's time the more at its next step too, out of it, one13's) */
 #define BM_AIR          0x10                    /* (Its move's: in bad air as it last stepped, the world's (its water's
                                                 **   record's air, part water's): every body's, the minds' to leave it,
-                                                **   step 12's) */
+                                                **   step 12's; never the dead's, who don't breathe: the world's
+                                                **   breathes (), part water's) */
     unsigned char   arm;                        /* Its weapon let fall, its kind (0 none), */
     unsigned        dropped;                    /*   and where it lies (an item: to take up again; | DR_OWN, its own,
                                                 **   the outfits' gear, not a thing made as it fell) */
@@ -1360,7 +1361,8 @@ struct actor {
 #define DID_BEAST       0x8000                  /* (A beast's did: its own, as the folk's, the things it takes up its
                                                 **   own, its mouth full with one, 2026-11-24; but no outfit made, its
                                                 **   lair's home not read in for it: the code review's finding 1, all
-                                                **   beasts' did 0, one beast's things every beast's) */
+                                                **   beasts' did 0, one beast's things every beast's.  Neither it nor
+                                                **   folk: the dead, who don't breathe, the world's breathes ()) */
     unsigned        hx, hy;                     /*   its lair's home square, where its things are filed (the store's
                                                 **   chunk there kept while it's an actor: ipage.c's), */
     unsigned char   hsn;                        /*   on this stratum */
@@ -2282,9 +2284,10 @@ struct wrec {
                                                 **   as it's enlisted (kinds.txt's water); the character's SWIM_FT.
                                                 **   Waist-deep three fifths of it, rounded up (WADE_LO: the
                                                 **   character's WADE_FT): under it a wade, half again; to out, twice */
-        unsigned char air;                      /* The air it breathes, as it last stepped (rs.h's AQ_*: its kind times
-                                                **   16, its strength; 0 good): every body's, told the referee with the
-                                                **   bodies' time (RS_TIME's x[20], an actor's its airs[]), step 12's */
+        unsigned char air;                      /* The air it breathes (the dead: where they stand, for their flames),
+                                                **   as it last stepped (rs.h's AQ_*: its kind times 16, its strength; 0
+                                                **   good): every body's, told the referee with the bodies' time
+                                                **   (RS_TIME's x[20], an actor's its airs[], but the dead's), step 12's */
     } dwater[1 + NACTORS];
 #define WADE_LO(out)    (((out) * 3 + 4) / 5)   /* (dwater's waist-deep, by its out: three fifths, rounded up) */
 };

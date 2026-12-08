@@ -1706,7 +1706,10 @@ const HARMTOX = Object.assign({}, HARMS, {
 // mind free: its first deed a step out of it (keep_off's, part foes's air_out), none a wait; then the same bandit on the
 // square again, the pocket gone, the water there six feet deep, sunk (its under 100 of its breath's 150, its next
 // minute's test a minute off), its mind free: it makes for the surface (I_TREAD), its swim tested (P_SWIM, rigged to
-// pass), up (its under 0)
+// pass), up (its under 0).  By their nature (one21e, 2026-12-08: the user's Ac4, "A beast leaves bad air as it flees a foe,
+// hurried; folk walk out of it"): the bandit's step out not fleeing, at a walk (its body's gait as the world writes it);
+// then a giant rat in the pocket of reach one, its mind free: its first deed a step out before any wait, fleeing it (its
+// I_STEP's doing DO_FLEE: keep_off's, part foes's), hurried (its gait a jog as it steps)
 const DW_AIR = HL.off('dwater', 'air'), DW_UNDER = HL.off('dwater', 'under'), PC_AT = HL.off('hub', 'pc'), BM_AIR = 0x10, BM_WET = 0x08;
 const SHORT = [
   { line: 'wait 1 minute', scene(m, S, h, L, K, at, named, sc) {   // (Exposed: a bandit senseless in the pocket a minute)
@@ -1730,9 +1733,11 @@ const SHORT = [
     dq0Alone(m, h, L, K, at, k);
     airPut(m, S, P, h, L, K, at, k, 1);
     w32(h, at(k) + L.aReady, u32(h, L.now));      // (Its mind free now)
+    gaitWatch(m, S, h, L, at, k, 'folk');           // (Its pace as it goes: a walk, one21e's)
   } },
   { line: 'wait 1 minute', scene(m, S, h, L, K, at, named, sc) {   // (Sunk in deep water, half its breath held)
     const P = S.P[1], k = S.leaver;
+    S.gw = null;
     if (!P || k === undefined) return;
     const o = at(k), Rr = dq0Rec(m), q = Rr.at(h[o + L.aDen]), [x, y] = P.west;
     if (!h[o + L.aState] || u16(h, o + L.aDid) !== S.leaverDid) { S.errs.push('the diver: the leaver gone'); return; }
@@ -1749,6 +1754,14 @@ const SHORT = [
     w32(h, o + L.aReady, now);
     h[L.denSeq] = h[L.denSeq] + 1 & 255;
     sc.rig(RIG('P_SWIM', 'pass'));
+  } },
+  { line: 'wait 1 minute', scene(m, S, h, L, K, at, named, sc) {   // (A beast in bad air, its mind free: fleeing it, one21e's)
+    const P = S.P[1], k = S.k.beast;
+    if (!P || k === undefined) return;
+    dq0Alone(m, h, L, K, at, k);
+    airPut(m, S, P, h, L, K, at, k, 1);
+    w32(h, at(k) + L.aReady, u32(h, L.now));
+    gaitWatch(m, S, h, L, at, k, 'beast');
   } },
 ];
 // (Actor k put on the place's west square, standing, indifferent, in a pocket of blackdamp (strength 2) there of reach r, its
@@ -1768,7 +1781,7 @@ function airPut(m, S, P, h, L, K, at, k, r) {
 }
 const AIRS = Object.assign({}, STEPS, {
   name: 'dq0airact', by: 'one21d', cycles: 5000e6, post2: SHORT,
-  what: 'bad air and short of air (step 12\'s: the air every body\'s, the user\'s Ac4 "Short of air"): seed 1\'s start, the square west of the actor in a pocket of blackdamp, each body stepping into it: its time, its air as it last stepped (the world bank\'s dwater by who) and its body\'s BM_AIR the character\'s, the referee told each actor\'s; then a bandit in a pocket leaving it first, and sunk in deep water, half its breath held, making for the surface (I_TREAD, its swim tested)',
+  what: 'bad air and short of air (step 12\'s: the air every body\'s, the user\'s Ac4 "Short of air"): seed 1\'s start, the square west of the actor in a pocket of blackdamp, each body stepping into it: its time, its air as it last stepped (the world bank\'s dwater by who) and its body\'s BM_AIR the character\'s, the referee told each actor\'s; then a bandit in a pocket leaving it first, and sunk in deep water, half its breath held, making for the surface (I_TREAD, its swim tested); leaving bad air by its nature (the user\'s Ac4, 2026-12-08): the bandit walking out of it, a giant rat fleeing it at a jog',
   acts: [
     { row: 'step', variant: 'air', cmd: 'step west', st: { air: 1 }, tnorm: tstep(() => 0), intent: (K, P) => ({ kind: K.I_STEP, a: K.DE_MOVED, b: 1, w1: 6, w2: 1 }) },
   ],
@@ -1786,18 +1799,120 @@ const AIRS = Object.assign({}, STEPS, {
   },
   extra(m, S, T, K, out) {
     const f = [];
-    const j = S.sleeper, k = S.leaver, l0 = S.post2 && T[S.post2[0]], l1 = S.post2 && T[S.post2[1]], l2 = S.post2 && T[S.post2[2]];
-    if (j === undefined || k === undefined || !l0 || !l1 || !l2) return [...f, 'the scenes not run: ' + JSON.stringify([j, k, S.post2])];
+    const j = S.sleeper, k = S.leaver, l0 = S.post2 && T[S.post2[0]], l1 = S.post2 && T[S.post2[1]], l2 = S.post2 && T[S.post2[2]], l3 = S.post2 && T[S.post2[3]];
+    if (j === undefined || k === undefined || !l0 || !l1 || !l2 || !l3) return [...f, 'the scenes not run: ' + JSON.stringify([j, k, S.post2])];
     const airs = l0.replies.filter(q => q.kind === K.RS_TIME && q.actor === 255).map(q => q.ask.airs);
     if (!airs.some(a => a && ((Array.isArray(a) ? a[j >> 1] : a >> 8 * (j >> 1)) >> 4 * (j & 1) & 15))) f.push('senseless in the pocket a minute, its air not told the referee (RS_TIME airs): ' + JSON.stringify(airs));
     const mine = t => t.intents.filter(e => e.who === k + 1 && e.kind !== 'I_DONE');
     const i1 = mine(l1).map(e => e.kind), st = i1.indexOf('I_STEP'), wt = i1.indexOf('I_WAIT');
     if (st < 0 || (wt >= 0 && wt < st)) f.push('in bad air, no step out of it before a wait: ' + JSON.stringify(i1));
+    else if (mine(l1)[st].raw.x[0] === K.DO_FLEE) f.push('the bandit\'s step out of bad air fleeing it, not walking');   // (By their nature, one21e's)
+    const g = S.gaits || {};
+    if (!g.folk || g.folk.includes(GA_JOG) || !g.folk.includes(GA_WALK)) f.push('the bandit not walking out of bad air (its gaits ' + JSON.stringify(g.folk) + ')');
+    const b = S.k.beast, i3 = b === undefined ? [] : l3.intents.filter(e => e.who === b + 1 && e.kind !== 'I_DONE'), s3 = i3.findIndex(e => e.kind === 'I_STEP'), w3 = i3.findIndex(e => e.kind === 'I_WAIT');
+    if (s3 < 0 || (w3 >= 0 && w3 < s3)) f.push('the giant rat in bad air, no step out of it before a wait: ' + JSON.stringify(i3.map(e => e.kind)));
+    else if (i3[s3].raw.x[0] !== K.DO_FLEE) f.push('the giant rat\'s step out of bad air not fleeing it (its doing ' + i3[s3].raw.x[0] + ')');
+    if (!g.beast || !g.beast.includes(GA_JOG)) f.push('the giant rat\'s step out of bad air not hurried (its gaits ' + JSON.stringify(g.beast) + ')');
     const i2 = mine(l2);
     if (!i2.some(e => e.kind === 'I_TREAD')) f.push('sunk, half its breath held, not making for the surface (I_TREAD): ' + JSON.stringify(i2.map(e => e.kind)));
     if (!l2.replies.some(q => q.kind === K.RS_TEST && q.actor === k + 1)) f.push('its swim not tested as it made for the surface (RS_TEST)');
     const w = m.dq0.bank(WORLD_BANK);
     if (w && w[DWATER_AT + (k + 1) * DWATER_SIZE + DW_UNDER] === 100) f.push('still under, its breath held 100, after making for the surface');
+    return f;
+  }
+});
+
+// ---- The dead and bad air (one21e, 2026-12-08: the one-path rewrite's step 12; the user's Ac4, "The dead don't breathe:
+// bad air and deep water don't harm them, and they neither leave bad air nor make for the surface"): the step's scene
+// (STEPS's; its theme's factions brigands, the dead (skeletons) and vermin: a skeleton among the actors as the game
+// begins), no cells; after the second game's look: a skeleton stepping into a pocket of blackdamp on the place's west
+// square (the square alone, dq0airact's cell's): there, not marked in it (its body's BM_AIR clear; its water's record's
+// air the pocket's, its flames'), its air never told the referee (RS_TIME's airs); then, the pocket gone, stepping into
+// water six feet deep, its breath spent (its under 200 seconds, dq0harmact's drowning's), its swim rigged to a critical
+// failure: sunk (its swim 1), alive, its under not counted; then its mind free a minute, sunk so: no I_TREAD (a breathing
+// body makes for the surface, dq0airact's).  A beast leaving bad air fleeing it, folk walking, are dq0airact's scenes
+const GA_WALK = 2, GA_JOG = 3;
+const deadOf = (h, L, at, named) => [...Array(L.nactors).keys()].find(k => h[at(k) + L.aState] && h[at(k) + L.aName] && named(k) === 'skeleton');
+// (Actor k's gait as the world writes its body, each value written, till the next scene's: S.gaits[key])
+function gaitWatch(m, S, h, L, at, k, key) {
+  const g = (S.gaits = S.gaits || {})[key] = [];
+  S.gw = key;
+  parityWatch(m, at(k) + L.aGait, (v, i) => { if (S.gw !== key) return true; if (i === 0) g.push(v & 255); return false; });
+}
+// (Actor k on the place, standing, indifferent, its mind quiet (its ready far), the square west of it as st has it (STEPS's
+//   set: plain, or water st.wet deep), its step west posted; the character a step south of the place, as the game left it)
+function deadStep(m, S, P, h, L, K, at, k, st, sc) {
+  const o = at(k), Rr = dq0Rec(m), q = Rr.at(h[o + L.aDen]), [x, y] = P.spot;
+  STEPS.set.call(AIRDEAD, m, S, P, { type: 'beast', k, act: { st }, obs: {} }, h, L, K, at);
+  w16(h, L.pcX, P.pc[0]); w16(h, L.pcY, P.pc[1]);   // (The character off the place: where it stood, a step south)
+  w16(h, o + L.aX, x); w16(h, o + L.aY, y); h[o + L.aSn] = P.sn; h[o + L.aState] = 1; h[o + L.aPos] = K.POS_STANDING; h[o + L.aDoing] = K.DO_WAIT;
+  h[o + L.aFace] = 6;
+  h[o + L.aAttitude] = Rr.mem[q + Rr.ATTITUDE] = K.AT_INDIFFERENT;
+  Rr.mem[q + Rr.X] = x & 255; Rr.mem[q + Rr.X + 1] = x >> 8; Rr.mem[q + Rr.Y] = y & 255; Rr.mem[q + Rr.Y + 1] = y >> 8; Rr.mem[q + Rr.SN] = P.sn;
+  h[o + L.aMove] &= ~(BM_AIR | BM_WET);
+  w32(h, o + L.aReady, (u32(h, L.now) + 9000) >>> 0);
+  h[L.denSeq] = h[L.denSeq] + 1 & 255;
+  dq0Intent(h, L, K.I_STEP, k, { a: K.DE_MOVED, b: 1, w1: 6, w2: 1 });
+}
+// (What a scene leaves of the skeleton: where it stands from the place, its marks, its water's record)
+function deadRead(m, S, P, h, L, at) {
+  const k = S.dead, o = at(k), w = m.dq0.bank(WORLD_BANK), d = DWATER_AT + (k + 1) * DWATER_SIZE;
+  return { at: [u16(h, o + L.aX) - P.spot[0], u16(h, o + L.aY) - P.spot[1]], alive: !!(h[o + L.aState] && u16(h, o + L.aDid) === S.deadDid),
+    air: !!(h[o + L.aMove] & BM_AIR), wet: !!(h[o + L.aMove] & BM_WET), kind: w ? w[d + DW_AIR] >> 4 : -1, swim: w ? w[d + 1] : -1, under: w ? w[d + DW_UNDER] : -1 };
+}
+const DEADS = [
+  { line: 'wait 1 minute', scene(m, S, h, L, K, at, named, sc) {   // (The dead stepping into bad air)
+    const P = S.P[1], k = deadOf(h, L, at, named);
+    if (!P) return;
+    if (k === undefined) { S.errs.push('no skeleton alive for the dead\'s scenes: ' + JSON.stringify(S.names)); return; }
+    S.dead = k; S.deadDid = u16(h, at(k) + L.aDid);
+    dq0Alone(m, h, L, K, at, k);
+    deadStep(m, S, P, h, L, K, at, k, {}, sc);
+    const c = chunkAt(m, P.sn, ...P.west);        // (Its pocket: the square alone, blackdamp of strength 2: dq0airact's)
+    c.b[c.base + CK_AIR] = 1 << 4 | 2; c.b[c.base + CK_AX] = c.lx; c.b[c.base + CK_AY] = c.ly; c.b[c.base + CK_AR] = 0; c.b[c.base + CK_AAT] = 0;
+  } },
+  { line: 'wait 1 minute', scene(m, S, h, L, K, at, named, sc) {   // (The dead stepping into deep water, its breath spent)
+    const P = S.P[1], k = S.dead;
+    if (!P || k === undefined) return;
+    S.deadAir = deadRead(m, S, P, h, L, at);
+    if (!S.deadAir.alive) { S.errs.push('the skeleton gone before its water'); return; }
+    const c = chunkAt(m, P.sn, ...P.west);
+    c.b[c.base + CK_AIR] = 0;                     // (The pocket gone)
+    dq0Alone(m, h, L, K, at, k);
+    deadStep(m, S, P, h, L, K, at, k, { wet: 6 }, sc);
+    const w = m.dq0.bank(WORLD_BANK), d = DWATER_AT + (k + 1) * DWATER_SIZE;
+    w[d] = 0; w[d + 1] = 0; w[d + DW_UNDER] = 200; w[d + DW_AIR] = 0;   // (Dry, not swimming, its breath spent: 200 seconds under)
+    sc.rig(RIG('P_SWIM', 'badly'));               // (A critical failure: it sinks, dq0harmact's drowning's)
+  } },
+  { line: 'wait 1 minute', scene(m, S, h, L, K, at, named, sc) {   // (Sunk, its mind free a minute)
+    const P = S.P[1], k = S.dead;
+    if (!P || k === undefined || !S.deadAir) return;
+    S.deadSunk = deadRead(m, S, P, h, L, at);
+    if (!S.deadSunk.alive) return;
+    w32(h, at(k) + L.aReady, u32(h, L.now));
+    h[L.denSeq] = h[L.denSeq] + 1 & 255;
+  } },
+];
+const AIRDEAD = Object.assign({}, STEPS, {
+  name: 'dq0airdead', by: 'one21e', cycles: 4000e6, post2: DEADS, acts: [],
+  pre: ['mkdir /ram/g', 'echo hour 128 >> /ram/s.sc', "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt",
+    "echo 'faction | Dead | skel | 0-0 | 10 | - | 0 | w | -' >> /ram/g/theme.txt", "echo 'faction | Vermin | rat | 0-0 | 30 | - | 0 | w | -' >> /ram/g/theme.txt"],
+  what: 'the dead and bad air (step 12\'s: the user\'s Ac4, "The dead don\'t breathe: bad air and deep water don\'t harm them, and they neither leave bad air nor make for the surface"): seed 1\'s start, skeletons among the actors; a skeleton stepping into a pocket of blackdamp, not marked in it nor its air told the referee; then into deep water, its breath spent, its swim a critical failure: sunk and alive, its under not counted, and not making for the surface',
+  extra(m, S, T, K, out) {
+    const f = [], l = j => S.post2 && T[S.post2[j]];
+    if (!l(2)) return ['the scenes not run: ' + JSON.stringify(S.post2)];
+    const mine = (t, k) => t.intents.filter(e => e.who === k + 1 && e.kind !== 'I_DONE');
+    const k = S.dead, a = S.deadAir, w = S.deadSunk;
+    if (k === undefined || !a || !w) return [...f, 'the dead\'s scenes not run: ' + JSON.stringify([k, a, w])];
+    if (a.at[0] !== -1 || a.at[1] !== 0) f.push('the skeleton not stepped into the pocket: ' + JSON.stringify(a));
+    else if (a.air || a.kind !== 1) f.push('the skeleton in the pocket marked in bad air, or its air not the pocket\'s: ' + JSON.stringify(a));
+    const airs = l(0).replies.filter(q => q.kind === K.RS_TIME && q.actor === 255).map(q => q.ask.airs);
+    if (airs.some(x => x && ((Array.isArray(x) ? x[k >> 1] : x >> 8 * (k >> 1)) >> 4 * (k & 1) & 15))) f.push('the skeleton\'s air told the referee (RS_TIME airs): ' + JSON.stringify(airs));
+    if (!w.alive) f.push('the skeleton drowned, sunk with its breath spent');
+    else if (w.at[0] !== -1 || w.swim !== 1 || w.under !== 200) f.push('the skeleton not sunk in the deep water, its under not as it was (200): ' + JSON.stringify(w));
+    if (l(1).dens.some(e => e.kind === 'E_FIGHT' && e.who === k + 1 && (e.out === FO_DROWNED || e.out === 'FO_DROWNED'))) f.push('the skeleton told drowned');
+    if (!l(1).replies.some(q => q.kind === K.RS_TEST && q.actor === k + 1)) f.push('the skeleton\'s swim not tested as it stepped into the deep water');
+    if (mine(l(2), k).some(e => e.kind === 'I_TREAD')) f.push('the skeleton made for the surface (I_TREAD)');
     return f;
   }
 });
@@ -1823,5 +1938,6 @@ module.exports = {
     parityTest(BLOWS),
     parityTest(THROWS),
     parityTest(AIRS),
+    parityTest(AIRDEAD),
   ]
 };

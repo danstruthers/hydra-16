@@ -2053,12 +2053,14 @@ void __fastcall__ s_feel (unsigned char k)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-unsigned char __fastcall__ foes (unsigned char k);   /* (Part foes's, one16's: below) */
+unsigned char __fastcall__ foes (unsigned char k);   /* (Part foes's, one16's: below; k | FOES_KEEP keep_off's) */
+#define FOES_KEEP       0x80                    /* (foes's k: keep_off's, its doing foes's to set, as keep_off's) */
 unsigned char __fastcall__ aim_of (unsigned char k);    /* (Part foes's, one16b's: below) */
 
 /* Actor k (the copy) near an actor of a faction hostile to its own (its foe: the nearest, within 4 squares): faced by
 ** morale, or fighting an actor already, its target (foes's: a blow posted, 0xF9, or a step toward it); else kept off it, a
-** step away while it's within 3.  The step, or 0xFF */
+** step away while it's within 3.  The step, or 0xFF; with no target, its doing the watch's (sensing the character) or
+** the roam's, but out of bad air (foes's: a beast fleeing it) */
 static unsigned char __fastcall__ keep_off (unsigned char k)
 {
     struct actor* q = HUB->actor;
@@ -2076,10 +2078,13 @@ static unsigned char __fastcall__ keep_off (unsigned char k)
             refy = q->y;
         }
     }
-    if ((md.target[k] || best <= 3 || (a.move & (BM_AIR | BM_WET))) && (d = foes (k)) != 0xFE) {
-        best = 5;                               /* (Its target an actor: at it, part foes's) */
-    } else if (best <= 3) {
-        d = step_for (k, a.attitude == AT_ALLIED ? 0xFFFF : 2 * K.range, S_AWAY);
+    if ((md.target[k] || best <= 3 || (a.move & (BM_AIR | BM_WET))) && (d = foes (k | FOES_KEEP)) != 0xFE) {
+                                                /* (Its target an actor: at it; out of bad air: part foes's, its doing
+                                                **   too) */
+    } else if (best <= 3 && (d = step_for (k, a.attitude == AT_ALLIED ? 0xFFFF : 2 * K.range, S_AWAY)) != 0xFF) {
+        if (!md.target[k]) {
+            a.doing = md.sres[k] ? DO_WATCH : DO_ROAM;
+        }
     } else {
         d = 0xFF;
     }
@@ -2110,7 +2115,9 @@ static unsigned char __fastcall__ keep_off (unsigned char k)
 ** (I_TREAD, the character's tread: the world's swim_still), 0xF8.  In its chunk's pocket of bad air (the maker's, the
 ** world's: its reach of its middle): a step out of it, to a square it can walk to further from the middle than its own
 ** (the minds' walks keep out of a pocket altogether, wet_ok's: the way out the one way in), the furthest, or out of it;
-** none, 0xFF.  Part foes's, keep_off's foes asked first (the main RAM's room: nothing new in decide ()) */
+** none, 0xFF.  The dead neither (the user's Ac4, "The dead don't breathe: ... they neither leave bad air nor make for
+** the surface", 2026-12-08: the world marks them in neither, its breathes (); nor their minds, by their nature).
+** Part foes's, keep_off's foes asked first (the main RAM's room: nothing new in decide ()) */
 #pragma static-locals (push, off)               /* (On the C stack: the main RAM's none) */
 static unsigned __fastcall__ in_air (unsigned x, unsigned y)
 {
@@ -2131,6 +2138,9 @@ static unsigned char __fastcall__ air_out (unsigned char k)
     unsigned char d, best = 0xFF, u, b;
     unsigned x, y, f, bf, w = WALKER (k);
 
+    if (KF_NATURE (K.form) >= NA_DEAD) {
+        return 0xFF;
+    }
     if (a.move & BM_WET) {
         hub_map (WORLD_BANK);
         u = DWATER[k].under;
@@ -2161,13 +2171,15 @@ static unsigned char __fastcall__ air_out (unsigned char k)
 unsigned char __fastcall__ s_foes (unsigned char k)
 {
     struct actor* q = HUB->actor;
-    unsigned char t = md.target[k], j, d;
+    unsigned char t, j, d, o = k & FOES_KEEP;
     int dx, dy;
 
+    k &= ~FOES_KEEP;
+    t = md.target[k];
     if (a.move & (BM_AIR | BM_WET)) {           /* (Short of air: out of it first, step 12's; else on as ever, if there's
                                                 **   a target or a foe within 3, keep_off's) */
         if ((d = air_out (k)) != 0xFF) {
-            return d;
+            goto kept;
         }
         if (!t && (!a.foe || apart (refx - a.x, refy - a.y) > 3)) {
             return 0xFE;
@@ -2216,7 +2228,8 @@ unsigned char __fastcall__ s_foes (unsigned char k)
         md.target[k] = 0;
         a.doing = DO_FLEE;
         a.mood &= ~AM_FOE;
-        return 0xF9;
+        d = 0xF9;
+        goto kept;
     }
     if (!q->name[0] || q->state != 1 || q->sn != a.sn || apart (dx, dy) > 6 ||
         (q->doing == DO_DOWN && !(K_HELP (K) & H_KILLS) && !(a.mood & AM_HUNTS))) {
@@ -2259,6 +2272,18 @@ unsigned char __fastcall__ s_foes (unsigned char k)
     d = step_for (k, 2 * K.range + 8, S_TOWARD);
     refx = dx;
     refy = dy;
+    return d;
+kept:                                           /* (Out of bad air, or robbed: asked by keep_off, no target, its doing
+                                                **   the watch's (sensing the character) or the roam's, keep_off's as
+                                                **   ever; a beast's step out of bad air fleeing it, hurried (the world's,
+                                                **   wbody.c's), folk walking out of it: the user's Ac4, "A beast leaves
+                                                **   bad air as it flees a foe, hurried; folk walk out of it", 2026-12-08) */
+    if (o && !md.target[k]) {
+        a.doing = md.sres[k] ? DO_WATCH : DO_ROAM;
+    }
+    if (d < 8 && KF_NATURE (K.form) < NA_FOLK) {
+        a.doing = DO_FLEE;
+    }
     return d;
 }
 
@@ -2523,9 +2548,7 @@ static unsigned char __fastcall__ decide (unsigned char k)
         d = 0xFA;                               /* (A foe it senses further off, a shot: part sway's, slice 4.7's; asked
                                                 **   only of one with a launcher, the part's copy the dearer) */
     } else if ((d = keep_off (k)) != 0xFF) {
-        if (!md.target[k]) {
-            a.doing = md.sres[k] ? DO_WATCH : DO_ROAM;
-        }
+                                                /* (Its doing keep_off's: watching, at its target, out of bad air) */
     } else if (md.sres[k] && DO_UNAWARE (was) && (K_HELP (K) & H_ROBS) && hid_mind (k | HM_AMBUSH)) {
         d = 0xFE;                               /* (A robber that's heard it coming lies in wait: part hiding's) */
         wt = 10;

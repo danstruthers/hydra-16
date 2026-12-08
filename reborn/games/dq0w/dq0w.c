@@ -5910,8 +5910,16 @@ static unsigned char air_q (void)
     return AQ_STR (q) > r ? q - r : 0;
 }
 
+/* Whether body who (0 the character, else an actor's entry plus 1) breathes: all but the dead, neither folk nor a beast
+** (the minds' did and folk, by its kind's nature: hub.h's DID_BEAST).  The user's Ac4, 2026-12-08: "The dead don't
+** breathe: bad air and deep water don't harm them" (step 12's).  The hub's header in the window */
+static unsigned char __fastcall__ breathes (unsigned char who)
+{
+    return !who-- || HUB->folk[who] || (HUB->actor[who].did & DID_BEAST);
+}
+
 /* Every body within ar of the pocket's middle x, y on stratum sn (a burst's: the pocket burnt off) given its afterdamp to
-** breathe, as the one whose flame burst it (its water's record's air, its body's BM_AIR) */
+** breathe, as the one whose flame burst it (its water's record's air, its body's BM_AIR: the dead's none, breathes) */
 static void __fastcall__ air_burnt (unsigned x, unsigned y, unsigned char sn, unsigned char ar)
 {
     unsigned char k;
@@ -5925,7 +5933,9 @@ static void __fastcall__ air_burnt (unsigned x, unsigned y, unsigned char sn, un
         dy = b->y - y;
         if (b->state && b->sn == sn && (unsigned) (dx + ar) <= 2 * ar && (unsigned) (dy + ar) <= 2 * ar &&
             dx * dx + dy * dy <= ar * ar) {
-            b->move |= BM_AIR;
+            if (breathes (k)) {
+                b->move |= BM_AIR;
+            }
             hub_map (WORLD_BANK);
             WREC->dwater[k].air = AQ_WHITE << 4 | 2;
         }
@@ -6018,18 +6028,20 @@ static void air_here (void)
 ** as it begins and each minute after (a stream's current four steps harder), a minute's swim's squares; its flames put out
 ** as it begins; sinking, under for the minute, its breath held, past it drowned (the character: the bodies' time, part
 ** tend's; an actor dead of it told as a death, seen (step 7's, one15's), its remains where it sank).  The air it
-** breathes too, every body's (air_here).  The character's alone: its water told (WB_*), its swim's strenuous work (an
-** actor's the one body clock's, B7, to come).  Its water the world's dwater by who (step 12's, one21e's), its body's
-** move BM_WET and BM_AIR as it last stepped */
+** breathes too, every body's (air_here), but the dead's: they don't breathe (the user's Ac4, 2026-12-08: breathes), not
+** marked in bad air, no breath held as they sink, never drowned.  The character's alone: its water told (WB_*), its
+** swim's strenuous work (an actor's the one body clock's, B7, to come).  Its water the world's dwater by who (step 12's,
+** one21e's), its body's move BM_WET and BM_AIR as it last stepped */
 static unsigned wade_t (void)
 {
     struct req* r;
     unsigned i;
-    unsigned char d, b, sq;
+    unsigned char d, b, sq, nb;
     signed char g;
     struct actor* q = &bd;
 
     wget ();
+    nb = !breathes (ww);                        /* (The dead don't breathe) */
     air_here ();                                /* (The air, every body's: 2026-10-31, step 12's) */
     if (ww) {
         d = water_at (WA_BODY);
@@ -6041,9 +6053,9 @@ static unsigned wade_t (void)
     wv.wet = d;
     hub_map (0);                                /* (water_at () leaves its chunk's bank in the window: the character's
                                                 **   body the hub's) */
-    q->move = (q->move & ~(BM_WET | BM_AIR)) | (d ? BM_WET : 0) | (wv.air ? BM_AIR : 0);   /* (In water, in bad air
-                                                **   as it last stepped, every body's: its next step's mark, wbody.c's,
-                                                **   the walk's zone_step; the minds' to leave it) */
+    q->move = (q->move & ~(BM_WET | BM_AIR)) | (d ? BM_WET : 0) | (wv.air && !nb ? BM_AIR : 0);   /* (In water, in bad
+                                                **   air as it last stepped, every body's: its next step's mark, wbody.c's,
+                                                **   the walk's zone_step; the minds' to leave it.  The dead breathe none) */
     if (!ww && band (d) != b) {
         event (E_BEAT, 0, WB_WATER | band (d) << 8 | (d & WET_RUNS ? 0x8000 : 0));
     }
@@ -6089,7 +6101,7 @@ static unsigned wade_t (void)
         wv.swat = (unsigned) HUB->now + 600;
         if (!sq) {                              /* (It sinks: under for the minute, the book's) */
             wv.swim = 1;
-            if ((wv.under += 60) > wv.breath || wv.under < 60) {
+            if (!nb && ((wv.under += 60) > wv.breath || wv.under < 60)) {   /* (The dead hold no breath) */
                 wv.under = 0xFF;                /* (Drowned) */
                 if (ww) {
                     den_drowned ();             /* (Dead of it, told as a death (seen, its cry heard), its remains

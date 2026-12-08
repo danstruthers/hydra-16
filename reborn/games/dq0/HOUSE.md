@@ -3183,7 +3183,8 @@ The book has an ally fetch nothing and says little of gifts: Rhetoric "in the ta
 - **Drowning** *(the book's)*: the breath held Endurance times 10 seconds (the null ruleset's two minutes); under
   longer than that, it drowns: dead (the bodies' time, RS_TIME's x[2] 3: "You drown.").  The house's: there's no one
   to revive it, so it's death at once rather than the book's Endurance times 20 seconds.  Coming up again is told
-  ("You come up, gasping.").
+  ("You come up, gasping.").  The dead hold no breath and never drown (the user's, 2026-12-08: "The dead don't
+  breathe: bad air and deep water don't harm them, and they neither leave bad air nor make for the surface").
 - **Hunger and thirst** *(every ruleset's: the book has none; the user's of 2026-10-21, DECISIONS.md's)*: counted in
   minutes of want as the bodies' time goes (the referee's, every one's the same rules, rf/want.c: the world tells it the
   minutes gone, a minute at a time while anything's to tell, else as its next level could come; twice as fast at
@@ -3551,8 +3552,9 @@ incubation, a universal penalty of 20 till healed).  What the house adds, every 
   dig into a pocket's rock comes into it as it steps there.  *Not yet*: old mines' own (their works still to come), the
   angles' diagonal ways and the draughts meeting.
 - **The denizens** *(for review)*: they know where the air's bad and keep out of it (the minds' steps, their placing,
-  their roaming: dq0d.c's wades), the dead too.  *Not yet*: one that blunders in (hunting the character into it) choking
-  or dying of it; their own poisons and diseases (none bites another; a lair's sickness spreading among its folk, by
+  their roaming: dq0d.c's wades), the dead too.  One in it is exposed as the character is and leaves it first, a beast
+  fleeing it hurried, folk walking out (the user's, 2026-12-07 and 2026-12-08: step 12's).  The dead don't breathe:
+  bad air doesn't harm them, and they don't leave it (the user's, 2026-12-08).  *Not yet*: their own poisons and diseases (none bites another; a lair's sickness spreading among its folk, by
   the clock, at need, the plan's); the explosion's harm to those near.
 - **The null ruleset's simple way** (dq0null.c): a poison sickens it a while (a dart's or a smear's half an hour a point
   of its dose, spoiled food's two hours: "You feel sick: there was poison in it.", "The sickness passes."), the flux
