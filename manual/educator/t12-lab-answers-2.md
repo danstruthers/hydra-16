@@ -31,7 +31,7 @@ terminal serial
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 14524 KB of 16380 KB
+free 14512 KB of 16380 KB
 /> cat /dev/time
 2000-01-01 00:00:06
 ```
@@ -114,7 +114,7 @@ s/
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 14524 KB of 16380 KB
+free 14512 KB of 16380 KB
 /> cat /dev/sd/x/ctl
 rom 4 MB 8192 blocks
 hydrafs label=ROM
@@ -153,7 +153,7 @@ file takes one, and a file of 4,097 bytes takes two.
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14524 KB    HYDRA-16
+0     sdhc   16380 KB    14512 KB    HYDRA-16
 x     rom    735 KB      2 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
@@ -162,7 +162,7 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2000-01-01 00:00 /sd/0/tiny
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14520 KB    HYDRA-16
+0     sdhc   16380 KB    14508 KB    HYDRA-16
 x     rom    735 KB      2 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
@@ -216,7 +216,7 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 /> echo start 16 >/dev/sd/s/ctl
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14524 KB    HYDRA-16
+0     sdhc   16380 KB    14512 KB    HYDRA-16
 x     rom    735 KB      2 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   127 KB      127 KB      SRAM
