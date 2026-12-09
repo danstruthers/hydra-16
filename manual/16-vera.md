@@ -68,6 +68,7 @@ terminal that has gone blank.
 | `bitmap 320` *d* | A bitmap under the text: 320 by 240 dots, *d* bits a dot (1, 2, 4 or 8: 2, 4, 16 or 256 colours); the text becomes 40 by 30 |
 | `bitmap 640` *d* | A bitmap of 640 by 480 dots (*d*: 1 or 2); the text 80 by 60 |
 | `bitmap off` | No bitmap |
+| `text off`, `text on` | The text hidden, so the bitmap is seen alone, and shown again (the console works on under it; `bitmap off`, `mode` and `reset` show it too) |
 | `output vga` | The picture for a VGA monitor (as it starts) |
 | `output ntsc` [`mono`] [`240p`] | For a TV: `mono` without colour, `240p` without interlace |
 | `output rgb` [`240p`] | For an RGB monitor |
@@ -88,6 +89,7 @@ mode 80x60
 cursor blink
 border 0
 bitmap off
+text on
 output vga
 claimed
 ```

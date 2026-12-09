@@ -9,7 +9,8 @@
 ** its pixels, -4096 to 4095 (what falls off it isn't drawn).  vid_palette, vid_sprite, vid_sprite_at and vid_sprite_off write the palette and the
 ** sprites' attributes; vera_write, vera_read and vera_load VRAM (a 17-bit address); vera_wait_frame waits for the
 ** next frame (59.5 a second); vid_mouse and vid_mouse_wait read the mouse (Plan 9's: x and y in the screen's pixels,
-** the buttons 1 left, 2 middle, 4 right).  Each is a request to the driver; they return 0, or -1 with errno set
+** the buttons 1 left, 2 middle, 4 right); vid_showtext (0) hides the console's text over the bitmap, (1) shows it.
+** Each is a request to the driver; they return 0, or -1 with errno set
 ** (EINVAL: a bad number, or no bitmap; EBUSY: the chip's claimed).
 **
 ** The chip itself: vera_claim makes it the program's (every register; with all, every byte of VRAM too) till
@@ -115,6 +116,7 @@ int vera_load (const char* path, unsigned long addr);                   /* A fil
 
 /* The bitmap, and drawing on it (vid's /dev/vid/draw) */
 int __fastcall__ vid_bitmap (unsigned width, unsigned char depth);      /* width 0: off */
+int __fastcall__ vid_showtext (unsigned char on);                       /* 0: the console's text hidden */
 int __fastcall__ vid_pen (unsigned char colour);
 int __fastcall__ vid_plot (int x, int y);
 int __fastcall__ vid_line (int x0, int y0, int x1, int y1);

@@ -458,7 +458,10 @@ const CNUM_LINES = [
 // a font from the ROM disk; a bad command
 const SCREEN_LINES = [
   ["ls /dev/vid", "ctl\nterm\nvram\npal\nsprites\nfont\nframe\npsg\npcm\npcmctl\nmouse\nmousein\nmousectl\ndraw"],
-  ["cat /dev/vid/ctl", "vera 47.0.2\nmode 80x60\ncursor blink\nborder 0\nbitmap off\noutput vga\nclaimed"],
+  ["cat /dev/vid/ctl", "vera 47.0.2\nmode 80x60\ncursor blink\nborder 0\nbitmap off\ntext on\noutput vga\nclaimed"],
+  ["echo text off >/dev/vid/ctl; grep text /dev/vid/ctl; echo text on >/dev/vid/ctl; grep text /dev/vid/ctl", "text off\ntext on"],
+  ["echo text dim >/dev/vid/ctl", "echo: write error: invalid argument"],
+  ["echo text off >/dev/vid/ctl; echo bitmap off >/dev/vid/ctl; grep text /dev/vid/ctl", "text on"],
   ["grep terminal /dev/consctl", "terminal both"],
   ["echo serial >/dev/consctl; echo z^zz; grep -c 'z[z]z' /dev/vid/term; echo both >/dev/consctl", "zzz\n0"],
   ["grep -c 'z[z]z' /dev/vid/term", "1"],
@@ -1725,11 +1728,13 @@ const DRAW_FORTH = [
   ['640 4 bitmap', 'invalid argument'], ['320 8 bitmap  cs 7 pen 50 fd 90 rt 40 fd heading .', '90 '],
   ['95 320 * 160 + 0 vpeek .  70 320 * 180 + 0 vpeek .', '7 7 '], ['200 $F00 palette!  2 100 50 sprite-at', ''],
   ['0 pen clear  6 pen 0 0 s" Hi" text  1 0 vpeek .  0 0 vpeek .  3 320 * 3 + 0 vpeek .', '6 0 6 '],
+  ['text-off', ''], ['grep text /dev/vid/ctl', 'text off'], ['text-on', ''], ['grep text /dev/vid/ctl', 'text on'],
   ['echo pen 4 >/dev/vid/draw; cat /dev/vid/draw', 'pen 4'],
 ];
 const DRAW_HY = [['(use "video")', 'NIL'], ['(pen 9)', 'NIL'], ['(plot 30 30)', 'NIL'], ['(vpeek (+ (* 30 320) 30))', '9'], ['(cs)', 'NIL'],
   ['(pen 11)', 'NIL'], ['(fd 30)', 'NIL'], ['(vpeek (+ (* 95 320) 160))', '11'], ['(heading)', '0'],
-  ['(text 0 10 "H")', 'NIL'], ['(vpeek (+ (* 10 320) 1))', '11']];
+  ['(text 0 10 "H")', 'NIL'], ['(vpeek (+ (* 10 320) 1))', '11'],
+  ['(text-off)', 'NIL'], ['(text-on)', 'NIL']];
 
 // The vsd test's card: a HydraFS volume (hello.txt) on the VERA's own SD port, its writes kept; and its lines
 function veraCard() {

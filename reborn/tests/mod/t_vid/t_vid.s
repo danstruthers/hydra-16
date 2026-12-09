@@ -3,7 +3,7 @@
 ; (E_NODEV: the test 'vid-none'); with one, ctl's state; the terminal (/term): text written and read back, a CSI
 ; move, a line erased, a line's end wrapping, BS and TAB, the screen scrolling (70 lines), the colours (SGR: read in
 ; the map's cells through /vram), the cursor's sprite (/sprites); /frame's count and its rate; /vram written and read
-; back, /pal, /font, the files' lengths (STAT); ctl's commands (mode, cursor, border, bitmap, and bad ones); a claim
+; back, /pal, /font, the files' lengths (STAT); ctl's commands (mode, cursor, border, bitmap, text, bad ones); a claim
 ; (a write to the terminal E_BUSY meanwhile), claim all (the font back at the release), and a claim
 ; another task holds (E_BUSY) ended by its end.  Its report goes out on the serial port raw (#c/ser), past the screen.  Its child ("t_vid c") claims the chip and holds it half a second.
 ; (It reads a register or two of the chip itself, as a check: VSCROLL, for the map's top row; DC_VIDEO, DC_BORDER
@@ -413,10 +413,25 @@ main:
             EXPECT_A    0, "ctl: mode 40x30, bitmap 320 8, cursor off, border 6"
             lda         VERA_L0_CONFIG
             EXPECT_A    $07, "layer 0: a bitmap, 8 bits a pixel"
+            CTL         "text off"
+            EXPECT_OK   "text off"
+            lda         VERA_DC_VIDEO
+            and         #VERA_DC_LAYER1 | VERA_DC_LAYER0
+            EXPECT_A    VERA_DC_LAYER0, "text off: layer 1 off, layer 0 (the bitmap) on"
+            CTL         "text on"
+            lda         VERA_DC_VIDEO
+            and         #VERA_DC_LAYER1
+            EXPECT_A    VERA_DC_LAYER1, "text on: layer 1 on"
+            CTL         "text dim"
+            EXPECT_ERR  E_INVAL, "text dim: E_INVAL"
+            CTL         "text off"
             CTL         "bitmap 320 3"
             EXPECT_ERR  E_INVAL, "bitmap 320 3: E_INVAL"
             CTL         "bitmap off"
             EXPECT_OK   "bitmap off"
+            lda         VERA_DC_VIDEO
+            and         #VERA_DC_LAYER1 | VERA_DC_LAYER0
+            EXPECT_A    VERA_DC_LAYER1, "bitmap off: layer 0 off, the text (off before it) on"
             CTL         "mode 80x60"
             PUT         tw, t_clear, t_clear_n
             EXPECT_ERR  E_BUSY, "the first write to /term after a mode: E_BUSY, once (the console paints again)"
@@ -614,10 +629,10 @@ s_font:     .byte       "#v/font", 0
 s_frame:    .byte       "#v/frame", 0
 s_me:       .byte       "#m/t_vid", 0
 s_c:        .byte       "c", 0, 0
-s_state0:   .byte       "vera 47.0.2", LF, "mode 80x60", LF, "cursor blink", LF, "border 0", LF, "bitmap off", LF, "output vga", LF, "claimed", LF, 0
-s_state1:   .byte       "vera 47.0.2", LF, "mode 80x30", LF, "cursor blink", LF, "border 0", LF, "bitmap off", LF, "output vga", LF, "claimed", LF, 0
-s_state2:   .byte       "vera 47.0.2", LF, "mode 40x30", LF, "cursor off", LF, "border 6", LF, "bitmap 320 8", LF, "output vga", LF, "claimed", LF, 0
-s_state3:   .byte       "vera 47.0.2", LF, "mode 80x60", LF, "cursor blink", LF, "border 0", LF, "bitmap off", LF, "output vga", LF, "claimed 1", LF, 0
+s_state0:   .byte       "vera 47.0.2", LF, "mode 80x60", LF, "cursor blink", LF, "border 0", LF, "bitmap off", LF, "text on", LF, "output vga", LF, "claimed", LF, 0
+s_state1:   .byte       "vera 47.0.2", LF, "mode 80x30", LF, "cursor blink", LF, "border 0", LF, "bitmap off", LF, "text on", LF, "output vga", LF, "claimed", LF, 0
+s_state2:   .byte       "vera 47.0.2", LF, "mode 40x30", LF, "cursor off", LF, "border 6", LF, "bitmap 320 8", LF, "text on", LF, "output vga", LF, "claimed", LF, 0
+s_state3:   .byte       "vera 47.0.2", LF, "mode 80x60", LF, "cursor blink", LF, "border 0", LF, "bitmap off", LF, "text on", LF, "output vga", LF, "claimed 1", LF, 0
 s_hello:    .byte       "hello ", 0
 s_world:    .byte       "world", 0
 s_ab:       .byte       "AB  ", 0

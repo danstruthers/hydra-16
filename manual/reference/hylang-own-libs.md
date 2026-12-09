@@ -575,6 +575,7 @@ sprites and mouse.
 |---|---|
 | `(bitmap w d)` | Turns on a bitmap under the console's text: *w* is 320 or 640 dots across, and *d* the bits for each dot, 1, 2, 4 or 8 (640 across allows only 1 or 2) |
 | `(bitmap-off)` | Turns it off |
+| `(text-off)`, `(text-on)` | Hides the console's text, so the bitmap is seen alone, and shows it again (`(bitmap-off)` shows it too) |
 | `(pen c)` | The colour drawn in from now on: a palette number |
 | `(plot x y)` | One dot |
 | `(line x0 y0 x1 y1)` | A line |

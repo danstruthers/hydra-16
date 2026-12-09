@@ -270,6 +270,7 @@ mode 80x60
 cursor blink
 border 0
 bitmap off
+text on
 output vga
 ```
 

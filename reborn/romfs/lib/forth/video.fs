@@ -2,6 +2,7 @@
 \ A bitmap under the console's text (layer 0: ctl's bitmap), drawn on by vid itself (/dev/vid/draw), so the console
 \ stays on the screen over it:
 \   bitmap ( width depth -- )   320 or 640 across, 1, 2, 4 or 8 bits a pixel (640: 1 or 2); bitmap-off ( -- )
+\   text-off ( -- )  text-on ( -- )  the console's text hidden over it, and shown (ctl's text: bitmap-off shows it)
 \   pen ( colour -- )           the colour drawn in (vid's, one for all)
 \   plot ( x y -- )  line ( x0 y0 x1 y1 -- )  box ( x0 y0 x1 y1 -- )  bar ( x0 y0 x1 y1 -- ) (filled)
 \   circle ( x y r -- )  disc ( x y r -- ) (filled)  clear ( -- )
@@ -43,6 +44,8 @@ variable vid-w   320 vid-w !   variable vid-h   240 vid-h !   \ The bitmap's siz
 : bitmap ( width depth -- )
   over dup vid-w ! 320 = if 240 else 480 then vid-h !  vid{ s" bitmap" vid+ swap vid+n vid+n vid} vid-ctl ;
 : bitmap-off ( -- ) s" bitmap off" vid-ctl ;
+: text-off ( -- ) s" text off" vid-ctl ;
+: text-on ( -- ) s" text on" vid-ctl ;
 : border ( colour -- ) vid{ s" border" vid+ vid+n vid} vid-ctl ;
 
 \ Drawing on it

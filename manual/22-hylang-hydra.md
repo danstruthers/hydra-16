@@ -201,10 +201,10 @@ hylang> (tune {{"C4" 1} {"E4" 1} {"G4" 2}})
 
 ## 22.7 Drawing
 
-`(use "video")` has the same drawing words as HyForth's (section 20.7): `bitmap`, `bitmap-off`, `pen`, `plot`,
-`line`, `box`, `bar`, `circle`, `disc`, `clear`, `text`, `border`; the turtle's `cs`, `home`, `fd`, `bk`, `rt`, `lt`,
-`pu`, `pd`, `heading` and `seth`; and `vpoke`, `vpeek`, `vram!`, `vram@`, `palette!`, `sprite!`, `sprite-at`,
-`sprite-off`, `vsync`, `mouse` and `mouse-wait`.
+`(use "video")` has the same drawing words as HyForth's (section 20.7): `bitmap`, `bitmap-off`, `text-off`,
+`text-on`, `pen`, `plot`, `line`, `box`, `bar`, `circle`, `disc`, `clear`, `text`, `border`; the turtle's `cs`,
+`home`, `fd`, `bk`, `rt`, `lt`, `pu`, `pd`, `heading` and `seth`; and `vpoke`, `vpeek`, `vram!`, `vram@`,
+`palette!`, `sprite!`, `sprite-at`, `sprite-off`, `vsync`, `mouse` and `mouse-wait`.
 
 ```text
 (use "video")
