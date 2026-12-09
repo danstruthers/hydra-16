@@ -58,7 +58,7 @@ const S_BANKS: usize = 34; const S_PROMLEN: usize = 35; const S_TR: usize = 36; 
 const S_PROM: usize = 39; const S_OSROM: usize = 40; const S_VEC: usize = 41; const S_RING: usize = 42; const S_FLAGS: usize = 43;
 const S_STACKLOW: usize = 48;
 const S_GWATCH: usize = 28; const S_GUARD: usize = 44; const S_GCODE: usize = 45; const S_GSTORE: usize = 46; const S_GHUBK: usize = 47;
-const S_GLOAD: usize = 64;
+const S_GLOAD: usize = 64; const S_GROM: usize = 65;
 const G_SLOTS: usize = 513;                                   // (A task's code table: its banks, 256 shared, none)
 const G_WATCHES: u32 = 2 | 4 | 8;                             // (The watched bytes: the stacks' (4), the tables' part (2, 8))
 const F_CYC: usize = 0; const F_LIMIT: usize = 1; const F_DEVNEXT: usize = 2; const F_LASTSTART: usize = 3; const F_IOFFAT: usize = 4; const F_IOAT: usize = 5;
@@ -246,7 +246,7 @@ struct Mach {
   banks: u32, prom_len: u32, shared_on: bool, shared_u: u32, noshared: bool, hook: bool, rtc: bool,
   c0: u64,                                                    // (The instruction's first cycle)
   cur: *const Regs,
-  gflags: u32, gcode: usize, gstore: usize, gload: usize, gwatch: usize, ghubk: i32,   // (The guards: S_GUARD's ...)
+  gflags: u32, gcode: usize, gstore: usize, gload: usize, gwatch: usize, ghubk: i32, grom: usize,   // (The guards: S_GUARD's ...)
   gw: [u32; 4], gwk: [u32; 4],                                // (The task's watched bytes, kind << 8 | limit)
 }
 impl Mach {
@@ -306,29 +306,53 @@ impl Mach {
       self.gwk[i] = k << 8 | lim;
     }
   }
-  // A watched byte written: past its limit (or any write, kind 3's), by the task's own code (below $8000), said
+  // A PC's byte in the stores' and loads' tables, or none: the task's own code's (below $8000; its code in the paged
+  // ROM, $A000-$DFFF, with its own bank there: S_GROM's, the address of its _romb, 0 none; the bank 0 not yet found),
+  // the ROM's marks after every task's main RAM's, 2048 bytes a task (machine.js's markAt, the same)
+  #[inline(always)] fn mark_at(&self, pc: u32) -> Option<usize> {
+    let t = self.t as usize;
+    if pc < 0x8000 { return Some(t * 4096 + (pc >> 3) as usize); }
+    if pc < 0xA000 || pc >= 0xE000 { return None; }
+    let at = (self.b(self.grom + t * 2) | self.b(self.grom + t * 2 + 1) << 8) as usize;
+    if at == 0 { return None; }
+    let k = self.b(self.tr + t * 0x8000 + at);
+    if k == 0 || self.b(self.tr + t * 0x8000 + 1) != k { return None; }
+    Some(16 * 4096 + t * 2048 + ((pc - 0xA000) >> 3) as usize)
+  }
+  // A jump or a call (JSR, JMP) from the task's main RAM, at from, into the paged ROM, its bank there not its own code's,
+  // it having some (a routine the game's library called back reaching the task's code in the ROM; or its code there
+  // called before its bank's found): the bank there (machine.js's romCheck, the same)
+  fn rom_jump(&self, from: u32) -> Option<u32> {
+    let t = self.t as usize;
+    let at = (self.b(self.grom + t * 2) | self.b(self.grom + t * 2 + 1) << 8) as usize;
+    if at == 0 { return None; }
+    let base = self.tr + t * 0x8000;
+    let (k, r1, op) = (self.b(base + at), self.b(base + 1), self.b(base + from as usize));
+    if (k == 0 || r1 != k) && (op == 0x20 || op == 0x4C || op == 0x6C || op == 0x7C) { Some(r1) } else { None }
+  }
+  // A watched byte written: past its limit (or any write, kind 3's), by the task's own code (mark_at's), said
   #[inline(never)] fn watch_write(&mut self, a: u32, v: u32) {
-    if unsafe { (*self.cur).last_pc } >= 0x8000 { return; }
+    if self.mark_at(unsafe { (*self.cur).last_pc }).is_none() { return; }
     for i in 0..4 {
       if self.gw[i] != a { continue; }
       let (k, lim) = (self.gwk[i] >> 8, self.gwk[i] & 0xFF);
       if (k == 1 && v > lim) || (k == 2 && v < lim) || k == 3 { self.out(); unsafe { guard_hit(2, a, v); } return; }
     }
   }
-  // A write into the window: by an instruction the stores' table marks (the hub's header named, below $8000), not
+  // A write into the window: by an instruction the stores' table marks (the hub's header named, its own code's), not
   // into the hub's header's bank (S_GHUBK), said
   #[inline(always)] fn store_check(&mut self, a: u32, v: u32, b: u32) {
     let pc = unsafe { (*self.cur).last_pc };
-    if pc >= 0x8000 || self.b(self.gstore + (self.t as usize) * 4096 + (pc >> 3) as usize) & (1 << (pc & 7)) == 0 { return; }
+    match self.mark_at(pc) { Some(o) if self.b(self.gstore + o) & (1 << (pc & 7)) != 0 => {}, _ => return }
     if b >= 0xF0 && self.shared_on && (self.u * 16 + (b & 15)) as i32 == self.ghubk { return; }
     self.store_hit(a, v);
   }
   #[inline(never)] fn store_hit(&mut self, a: u32, v: u32) { self.out(); unsafe { guard_hit(1, a, v); self.ghubk = SI[S_GHUBK]; } }
-  // A read in the window (v, the byte read): by an instruction the loads' table marks (the hub's header named, below
-  // $8000), not in the hub's header's bank, said
+  // A read in the window (v, the byte read): by an instruction the loads' table marks (the hub's header named, its own
+  // code's), not in the hub's header's bank, said
   #[inline(always)] fn load_check(&mut self, a: u32, v: u32, b: u32) -> u32 {
     let pc = unsafe { (*self.cur).last_pc };
-    if pc >= 0x8000 || self.b(self.gload + (self.t as usize) * 4096 + (pc >> 3) as usize) & (1 << (pc & 7)) == 0 { return v; }
+    match self.mark_at(pc) { Some(o) if self.b(self.gload + o) & (1 << (pc & 7)) != 0 => {}, _ => return v }
     if b >= 0xF0 && self.shared_on && (self.u * 16 + (b & 15)) as i32 == self.ghubk { return v; }
     self.load_hit(a, v);
     v
@@ -413,7 +437,7 @@ pub extern "C" fn run(skip: u32) -> u32 {
       shared_on: false, shared_u: SI[S_SHAREDU] as u32, noshared: SI[S_NOSHARED] != 0, hook: SI[S_HOOK] != 0, rtc: SI[S_RTC] != 0,
       c0: 0, cur: core::ptr::null(),
       gflags: SI[S_GUARD] as u32, gcode: SI[S_GCODE] as usize, gstore: SI[S_GSTORE] as usize, gload: SI[S_GLOAD] as usize, gwatch: SI[S_GWATCH] as usize,
-      ghubk: SI[S_GHUBK], gw: [0xFFFF_FFFF; 4], gwk: [0; 4],
+      ghubk: SI[S_GHUBK], grom: SI[S_GROM] as usize, gw: [0xFFFF_FFFF; 4], gwk: [0; 4],
     };
     m.set_u(SI[S_REGU] as u32);
     if m.gflags & G_WATCHES != 0 { m.load_watch(); }
@@ -466,6 +490,12 @@ pub extern "C" fn run(skip: u32) -> u32 {
           c.m.cur = &c.r as *const Regs; c.m.out(); SI[S_RINGAT] = ring_at as i32; SI[S_RINGN] = ring_n as i32;
           guard_hit(0, c.r.pc, slot as u32);
           if SI[S_HALTED] != 0 { why = 5; break; }             // (Stopped there: the instruction not run)
+        }
+      } else if gfetch && c.r.pc >= 0xA000 && c.r.pc < 0xE000 && c.r.last_pc < 0x8000 {   // (Into the paged ROM from its
+        if let Some(k) = c.m.rom_jump(c.r.last_pc) {                                       //   main RAM: its own bank?)
+          c.m.cur = &c.r as *const Regs; c.m.out(); SI[S_RINGAT] = ring_at as i32; SI[S_RINGN] = ring_n as i32;
+          guard_hit(4, c.r.pc, k);
+          if SI[S_HALTED] != 0 { why = 5; break; }
         }
       }
       let w = c.step();

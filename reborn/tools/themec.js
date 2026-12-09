@@ -28,7 +28,8 @@ function compile(themes, opt = {}) {
   const themec = fs.readFileSync(at('obj', 'games', 'themec.hyx')), beasts = fs.readFileSync(at('obj', 'games', 'bestiary.dat'));
   const styles = fs.readFileSync(at('obj', 'games', 'styles.dat'));
   const { readManifest } = require('../../base/build.js');
-  const names = readManifest(at('modules', 'rom.txt')).modules.filter(n => n !== 'hysnap');
+  const names = readManifest(at('modules', 'rom.txt')).modules.filter(n => n !== 'hysnap' && !/^dq0\w*rom$/.test(n));   // (Not the
+                                                                //   games' code in the paged ROM, build.js's gameRoms)
   const mods = [...names.map(n => ({ file: n, data: fs.readFileSync(at('obj', 'modules', n + '.bin')) })),
     { file: 't_rc', data: fs.readFileSync(at('obj', 'tests', 't_rc.bin')) }];
   const key = crypto.createHash('sha1').update(themec).update(beasts).update(styles).update(opt.out === false ? 'check' : 'out');

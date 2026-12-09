@@ -355,6 +355,72 @@ function windowChecked(sources) {
   return n;
 }
 
+// A game's task's code in the paged ROM (its config's ROMCODE: games/dq0/OPEN.md's A1; its bank at $A000 for the
+// task's life, dq0lib.inc's ovl_load) checked in the compiler's output (objdir's .s of each .c): nothing the game's
+// library calls back may be there or reach it, as the library's own bank is at $A000 while it calls: at.s's imports
+// (the library's own vectors and tables: its hub_map, ask_maker ...), a function whose address is put in line.h's
+// ln_way or walk.h's wk_reach, a record store's keep routine (a struct rpt's: rp.h's); each followed through its calls
+// (a part's through its stub, NAME to s_NAME) and the functions whose addresses it takes.  Nor main (it runs before
+// ovl_load has found the bank: itself, not what it calls after).  Only code goes there: no ROMRODATA (the ROM's bytes read with another bank at
+// $A000 by the library or the kernel, through a pointer).  Throws, with each.  OUT: the ROM's functions, counted
+function romChecked(dir, sources, objdir, cfg) {
+  if (!/^\s*ROMCODE\s*:/m.test(cfg)) return 0;
+  if (/^\s*ROMRODATA\s*:/m.test(cfg)) throw new Error(path.basename(dir) + '.cfg: ROMRODATA in the paged ROM, only code goes there (build.js\'s romChecked)');
+  const fns = new Map(), rpts = new Set(), roots = new Map();
+  for (const c of sources.filter(f => f.endsWith('.c'))) {
+    for (const [, n] of fs.readFileSync(c, 'latin1').matchAll(/\bstruct\s+rpt\s+(\w+)\s*[=;[]/g)) rpts.add('_' + n);
+    const s = path.join(objdir, path.basename(c, '.c') + '.s');
+    let seg = 'CODE', fn = null, data = '', took = null, since = 99, m;
+    for (const l of fs.readFileSync(s, 'latin1').split(/\r?\n/)) {
+      const code = l.replace(/;.*/, '');
+      if ((m = /^\s*\.segment\s+"(\w+)"/.exec(code))) { seg = m[1]; data = ''; continue; }
+      if ((m = /^\.proc\s+(\w+)/.exec(code))) { fn = { name: m[1], seg, calls: new Set(), file: path.basename(c) }; fns.set(fn.name, fn); continue; }
+      if (/^\.endproc/.test(code)) { fn = null; continue; }
+      if (!fn) {                                                // (Data: a struct rpt's initializer's routines)
+        if ((m = /^(\w+):/.exec(code))) data = m[1];
+        if (rpts.has(data)) for (const [, n] of code.matchAll(/^\s*\.(?:addr|word)\s+(.*)$/g)) n.split(',').forEach(x => /^_\w+$/.test(x.trim()) && roots.set(x.trim(), 'a struct rpt\'s keep (' + data + ')'));
+        continue;
+      }
+      if ((m = /\b(?:jsr|jmp)\s+(_\w+)/.exec(code))) fn.calls.add(m[1]);
+      if ((m = /#[<>]\(\s*(_\w+)/.exec(code))) { fn.calls.add(m[1]); took = m[1]; since = 0; } else since++;
+      if ((m = /\bst[axyz]\s+(_\w+)/.exec(code)) && took && since <= 4) {
+        if (/^_(ln_way|wk_reach)$/.test(m[1])) roots.set(took, m[1].slice(1));
+        else if (rpts.has(m[1])) roots.set(took, 'a struct rpt\'s keep (' + m[1] + ')');
+      }
+    }
+  }
+  const at = path.join(dir, 'at.s');
+  if (fs.existsSync(at)) for (const l of fs.readFileSync(at, 'latin1').split(/\r?\n/)) {
+    const m = /^\s*\.import\s+([^;]*)/.exec(l);
+    if (m) m[1].split(',').map(x => x.trim()).filter(x => fns.has(x)).forEach(x => roots.set(x, 'at.s\'s, the library\'s'));
+  }
+  const faults = [], seen = new Map();
+  if (fns.has('_main') && fns.get('_main').seg === 'ROMCODE') faults.push(fns.get('_main').file + ' main, in the ROM: it runs before ovl_load has found the bank');
+  for (const [r, why] of roots) {
+    const q = [[r, r.replace(/^_/, '') + ' (' + why + ')']];
+    while (q.length) {
+      const [n, way] = q.shift(), f = fns.get(n) || (!fns.has(n) && fns.get(n.replace(/^_/, '_s_')));
+      if (!f || seen.has(f.name)) continue;
+      seen.set(f.name, way);
+      if (f.seg === 'ROMCODE') faults.push(f.file + ' ' + f.name.replace(/^_/, '') + ', in the ROM, reached: ' + way);
+      for (const c of f.calls) q.push([c, way + ' -> ' + c.replace(/^_/, '')]);
+    }
+  }
+  if (faults.length) throw new Error('a task\'s code in the paged ROM that the game\'s library may reach as it calls back, its own bank at $A000 then ' +
+    '(build.js\'s romChecked):\n  ' + faults.join('\n  '));
+  return [...fns.values()].filter(f => f.seg === 'ROMCODE').length;
+}
+
+// A link's stamp for its code in the paged ROM (romChecked's): its config's and objects' bytes' hash, 16 bits, not 0;
+// the module's HX_VERSION and the task's (games/dq0/dq0lib.inc's ovl_load: a ROM and a card of one build).  OUT: ld65's
+// -D for it
+function romStamp(cfg, objs) {
+  const h = require('crypto').createHash('sha1');
+  for (const f of [cfg, ...objs]) h.update(fs.readFileSync(f));
+  const k = h.digest().readUInt16LE(0) || 1;
+  return ['-D', '__ROMSTAMP__=$' + k.toString(16).toUpperCase().padStart(4, '0')];
+}
+
 // The games' room: each C program of games/ (its map, obj/games/NAME/NAME.map, and its link, its own NAME.cfg or
 // sdk/c/hydra.cfg): its main RAM free, from its BSS's end to its swapped parts' area (__SWAP_START__: games/dq0/
 // swap.inc), or, with none, to the C stack's least room (__RAMTOP__ - __STACKMIN__); each overlay's bytes free (OVn,
@@ -473,8 +539,9 @@ function cprog(dir, objdir, out, extra = []) {
   }
   if (fs.existsSync(own)) partsChecked(csources(dir), objdir, fs.readFileSync(own, 'latin1'));
   if (fs.existsSync(own)) windowChecked(csources(dir));
+  const rom = fs.existsSync(own) && romChecked(dir, csources(dir), objdir, fs.readFileSync(own, 'latin1')) ? romStamp(own, objs) : [];
   run(LD65, ['-C', fs.existsSync(own) ? own : at('sdk', 'c', 'hydra.cfg'), '-o', out, '-m', path.join(objdir, name + '.map'), '-Ln', path.join(objdir, name + '.lbl'),
-    ...objs, at('obj', 'sdk', 'c', 'hydra.lib')]);
+    ...rom, ...objs, at('obj', 'sdk', 'c', 'hydra.lib')]);
   exportsOf.set(name, writeExports(path.join(objdir, name + '.map'), out.replace(/\.hyx$/, '') + '.exp'));
   const data = fs.readFileSync(out);
   check.checkModule(name, data, 0x0800);
@@ -743,6 +810,13 @@ function buildGames(opt = {}) {
   const games = gamesMade(say, images.bios(ROOT, was.acia), defines);
   childrenMade();
   roomChecked(games, say);
+  const roms = gameRoms();
+  if (Object.keys(roms).length) {                       // (A game's code in the paged ROM: the image made again with
+    const manifest = readManifest(at('modules', 'rom.txt')), modules = {};   //   it, the rest the whole build's)
+    for (const n of manifest.modules) if (fs.existsSync(at('obj', 'modules', n + '.bin'))) modules[n] = fs.readFileSync(at('obj', 'modules', n + '.bin'));
+    const r = promWritten(Object.assign(modules, roms), manifest, hwtest(), images.bios(ROOT, was.acia));
+    say('Paged ROM: made again with the games\' code (' + Object.keys(roms).join(', ') + '): ' + r.banks + ' banks of 256');
+  }
   const card = sdcard.build(ROOT);
   say('SD card: ' + card.files.length + ' files, ' + card.bytes + ' bytes: bin/sdcard.img, ' + card.size / 1048576 + ' MB');
   const page = require('./sim/web.js').build(at('bin', 'hydra-16.html'));
@@ -750,6 +824,34 @@ function buildGames(opt = {}) {
   const said = base.cacheDone(c);
   if (said) say(said);
   return { games };
+}
+
+// A game's code in the paged ROM (A1, 2026-12-08: games/dq0/OPEN.md's A1): a task's link's ROM area (its NAME.cfg's
+// ROM, file "%O.rom": obj/games/NAME.hyx.rom), a library module whose header its own code makes (games/dq0w/rom.s);
+// rom.txt lists it by its header's name, after the system's; obj/modules/NAME.bin its image, as a module's is.  OUT: {
+// its name: its image }
+function gameRoms() {
+  const dir = at('obj', 'games'), out = {};
+  for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.hyx.rom')) : []) {
+    const data = fs.readFileSync(path.join(dir, f));
+    if (data.length < 48 || data.toString('latin1', 0, 4) !== 'HYX2') throw new Error('obj/games/' + f + ': no module header (ROMHDR first)');
+    const name = data.toString('latin1', 36, 48).replace(/\0.*$/s, '');
+    out[name] = data;
+    fs.writeFileSync(at('obj', 'modules', name + '.bin'), data);   // (Where the tests' images find it: sim/test.js's)
+  }
+  return out;
+}
+
+// The paged ROM's image (romimg.js's) from the modules in rom.txt's order, written to bin/prom0.bin ...: the whole
+// build's, and the games' (a game's code in the paged ROM, gameRoms: made again with it).  OUT: romimg.build's
+function promWritten(modules, manifest, hwt, bios) {
+  for (const n of manifest.modules) if (!modules[n]) throw new Error('modules/rom.txt: no module ' + n);
+  const r = romimg.build({ modules: manifest.modules.map(n => ({ file: n, data: modules[n] })), init: manifest.init,
+    hwtest: hwt, bios, romfs: romfs.manifest(at('romfs', 'romfs.txt')) });
+  const { retry } = require('../base/tools/images.js');   // (An image held a moment, by a reader or a scanner: again)
+  for (const f of fs.readdirSync(at('bin')).filter(f => /^prom\d*\.bin$/.test(f))) retry(() => fs.rmSync(at('bin', f)));   // (The last build's)
+  for (let k = 0; k < r.chips; k++) retry(() => fs.writeFileSync(at('bin', 'prom' + k + '.bin'), r.image.subarray(k * romimg.CHIP, (k + 1) * romimg.CHIP)));
+  return r;
 }
 
 function build(opt = {}) {
@@ -798,6 +900,7 @@ function build(opt = {}) {
   const games = gamesMade(say, fs.readFileSync(at('bin', 'bios.bin')), defines);
   childrenMade();
   roomChecked(games, say);
+  Object.assign(modules, gameRoms());                       // (A game's code in the paged ROM: rom.txt names its module)
   sdk();
   const card = sdcard.build(ROOT);                          // The SD card's image (bin/sdcard.img): the samples, the songs, the benchmarks
 
@@ -821,11 +924,7 @@ function build(opt = {}) {
     modules[n] = base.relinkModule(dir, objdir, at('obj', 'modules'), page, modules[n].length);
   }
   if (!hwt) say('(no ' + path.relative(ROOT, HWTEST_IMAGE) + ': the paged ROM has no hardware test)');
-  const { image, entries, disk, banks, chips } = romimg.build({ modules: manifest.modules.map(n => ({ file: n, data: modules[n] })), init: manifest.init,
-    hwtest: hwt, bios, romfs: romfs.manifest(at('romfs', 'romfs.txt')) });
-  const { retry } = require('../base/tools/images.js');   // (An image held a moment, by a reader or a scanner: again)
-  for (const f of fs.readdirSync(at('bin')).filter(f => /^prom\d*\.bin$/.test(f))) retry(() => fs.rmSync(at('bin', f)));   // (The last build's)
-  for (let k = 0; k < chips; k++) retry(() => fs.writeFileSync(at('bin', 'prom' + k + '.bin'), image.subarray(k * romimg.CHIP, (k + 1) * romimg.CHIP)));
+  const { entries, disk, banks, chips } = promWritten(modules, manifest, hwt, bios);
   fs.writeFileSync(at('obj', 'build.json'), JSON.stringify({ clock: opt.clock || 1, acia: opt.acia || 'rockwell' }) + '\n');
 
   const report = budget.report(base.ROOT, { modules, tests, progs, programs, samples, games, entries });

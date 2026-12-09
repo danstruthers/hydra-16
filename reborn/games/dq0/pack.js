@@ -168,10 +168,12 @@ function pieces({ lsts, asm, sizes }) {
 
 // The compiled files' calls routed by part (each .s rewritten in place): a reference to s_NAME from outside its part
 // (the main code's, an overlay's, another part's) the stub's, NAME; a call (jsr, jmp) of NAME from inside s_NAME's part
-// s_NAME's own, no stub's work.  So where a function's called from needn't say where it is: its pragma alone.  OUT:
-// Map s_ function's NAME → its part (the C's)
+// s_NAME's own, no stub's work.  So where a function's called from needn't say where it is: its pragma alone.  And an
+// s_NAME in the paged ROM's code (a segment ROM...: the task's NAME.cfg's ROM area, A1's, 2026-12-08) called and named
+// s_NAME from anywhere (its .imports too): it has no stub, the ROM's code called as the main RAM's is.  OUT: Map
+// s_ function's NAME → its part (the C's)
 function route(files) {
-  const where = new Map(), text = new Map();
+  const where = new Map(), text = new Map(), rom = new Set();
   for (const f of files) {
     const t = fs.readFileSync(f, 'latin1');
     text.set(f, t);
@@ -180,6 +182,7 @@ function route(files) {
       let m;
       if ((m = /^\s*\.segment\s+"(\w+)"/.exec(l))) seg = m[1];
       else if ((m = /^\.proc\s+_s_(\w+)/.exec(l)) && partOf(seg)) where.set(m[1], partOf(seg));
+      else if ((m = /^\.proc\s+_s_(\w+)/.exec(l)) && /^ROM/.test(seg)) rom.add(m[1]);
     }
   }
   for (const f of files) {
@@ -188,10 +191,15 @@ function route(files) {
     const out = t.split(/\r?\n/).map(l => {
       const m = /^\s*\.segment\s+"(\w+)"/.exec(l);
       if (m) { seg = m[1]; return l; }
+      const im = rom.size && /^\s*\.import\s+_(\w+)\s*$/.exec(l);
+      if (im && rom.has(im[1])) {                         // (A ROM function's import: s_NAME's, none if it's the
+        changed = true;                                   //   file's own)
+        return new RegExp('^\\.proc\\s+_s_' + im[1] + '\\b', 'm').test(t) ? ';' + l : l.replace('_' + im[1], '_s_' + im[1]);
+      }
       if (/^\s*\./.test(l) || /^\s*;/.test(l)) return l;
       const p = partOf(seg), call = /^\s*(\w+:)?\s*(jsr|jmp)\b/.test(l);
       const r = l.replace(/\b_s_(\w+)\b/g, (x, n) => where.has(n) && where.get(n) !== p ? '_' + n : x)
-        .replace(/\b_(\w+)\b/g, (x, n) => call && p && where.get(n) === p && !/^s_/.test(n) ? '_s_' + n : x);
+        .replace(/\b_(\w+)\b/g, (x, n) => (call && p && where.get(n) === p && !/^s_/.test(n)) || rom.has(n) ? '_s_' + n : x);
       if (r !== l) changed = true;
       return r;
     });

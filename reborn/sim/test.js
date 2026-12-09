@@ -47,7 +47,12 @@ const dq0inv = require('./lib/dq0inv.js');
 const ROOT = path.join(__dirname, '..');
 const bin = (dir, n) => fs.readFileSync(path.join(ROOT, 'obj', dir, n + '.bin'));
 
+// A test's image (t.rom(image): its own changes to it, a copy's, after it's made or kept: dq0romstale's)
 function image(t) {
+  const img = imageOf(t);
+  return t.rom ? t.rom(Buffer.from(img)) : img;
+}
+function imageOf(t) {
   const sys = readManifest(path.join(ROOT, 'modules', 'rom.txt')).modules.filter(n => !(t.without || []).includes(n));
   const own = [...(t.modules || [])];
   if (!sys.includes(t.init) && !own.includes(t.init)) own.unshift(t.init);

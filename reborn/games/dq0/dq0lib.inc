@@ -21,9 +21,19 @@
 ;   unsigned __fastcall__ rp_x (void* a)                   the record store's entry a's first byte (rp.h's RP_*),
 ;                                                           a its block (struct rpf, struct rpt), in r0: its result
 ;                                                           (RP_X defined before it's included: a task with a store)
+; With ROM_MODULE defined and ROM_NAME (.define ROM_NAME "NAMErom": games/dq0/OPEN.md's A1, 2026-12-08), the task's
+; code in the paged ROM found as the library is (its module of that name: the link's ROM area, NAME.cfg's ROMHDR and
+; ROMCODE) and its bank put at $A000-$DFFF ($01) for the task's life: its code called as the main RAM's is, by jsr; an
+; XCALL puts it back as it returns (the kernel's K_XCALL).  _romb its bank (0: none found).  The module's HX_VERSION
+; the link's stamp (__ROMSTAMP__, build.js's: its objects'), the task's the same, else ovl_load 2: a ROM and a card of
+; two builds (the board's ROM not flashed again).  Nothing the game's library calls back (lnzp.inc's vectors, at.s's
+; ats, a store's keep) may be in it or reach it, the library's bank at $A000 then: build.js's romChecked
 
             .export     _ovl_load, _num, dq0x, _lib_x
             .import     __SWAP_START__
+.ifdef ROM_MODULE
+            .import     __ROMSTAMP__
+.endif
 
 .scope dql
 MODINFO     = $F857                                         ; (hydra.inc's)
@@ -44,6 +54,10 @@ NUM         = $33                                           ;   the high)
 .pushseg
 .bss
 dq0lib:     .res        2                                   ; The library's bank, and its page's high byte ($A0 on)
+.ifdef ROM_MODULE
+            .export     _romb
+_romb:      .res        1                                   ; (The task's code's ROM bank: ROM_NAME's)
+.endif
 
 .code
 ; ovl_load (dir): the library found (its directory's entries in the parts' area, none there yet), then its OVL_LOAD
@@ -59,12 +73,20 @@ find:
             lda         __SWAP_START__ + 18
             inc         __SWAP_START__ + 18
             jsr         dql::MODINFO
+.ifdef ROM_MODULE
+            bcs         past                                ; (Past the last: both found?)
+.else
             bcs         none                                ; (Past the last: no library, C = 1)
+.endif
             ldx         #6
 name:
             lda         lib,x
             cmp         __SWAP_START__ + dql::ME_NAME,x
+.ifdef ROM_MODULE
+            bne         rom
+.else
             bne         find
+.endif
             dex
             bpl         name
             lda         __SWAP_START__ + dql::ME_BANK
@@ -73,6 +95,32 @@ name:
             clc
             adc         #$A0
             sta         dq0lib + 1
+.ifdef ROM_MODULE
+            bra         find                                ; (On: the task's ROM module may come after it)
+rom:
+            ldx         #.strlen(ROM_NAME)
+:
+            lda         romname,x
+            cmp         __SWAP_START__ + dql::ME_NAME,x
+            bne         find
+            dex
+            bpl         :-
+            lda         __SWAP_START__ + dql::ME_BANK
+            sta         _romb
+            sta         $01                                 ; (The task's ROM bank: its code's, for good)
+            bra         find
+past:
+            lda         dq0lib + 1                          ; (Both found: dq0lib's page, the code's bank)
+            beq         none
+            lda         _romb
+            beq         none
+            lda         $A000 + 34                          ; (Its HX_VERSION: this link's stamp?)
+            cmp         #<__ROMSTAMP__
+            bne         stale
+            lda         $A000 + 35
+            cmp         #>__ROMSTAMP__
+            bne         stale
+.endif
             lda         #<file                              ; Its OVL_LOAD: the path made in the parts' area
             sta         dql::r1
             lda         #>file
@@ -102,7 +150,20 @@ none:
             pla
             pla
             bra         done
+.ifdef ROM_MODULE
+stale:
+            stz         $01                                 ; (Not this build's: no code at $A000, 2 said)
+            stz         _romb
+            pla
+            pla
+            lda         #2
+            ldx         #0
+            rts
+.endif
 lib:        .byte       "dq0lib", 0
+.ifdef ROM_MODULE
+romname:    .byte       ROM_NAME, 0
+.endif
 file:       .byte       OVL_FILE, 0
 .endproc
 

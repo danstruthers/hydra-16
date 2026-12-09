@@ -23,6 +23,10 @@ const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder)
 //   stack  a write of the C library's to cc65's sp's high byte (sta, stx, sty, inc, dec sp+1: its first, crt0's as
 //          the world starts) made to write the page under its floor (the register or the byte put so before it), what
 //          it should have written put right after
+// And the world's code in the paged ROM (games/dq0/OPEN.md's A1: its bank at $A000, dq0wrom), if it has some: a store
+// and a load of its code there that name the hub's header run the same way (romstore, romload), and a JSR from its
+// main RAM into it made to land with another bank at $A000 (the library's, as a routine it called back would: the
+// fetch guard's, romjump), its own bank put back before the instruction there runs
 // Each in the JS CPU (cpu.step's), the guards' JS ways; the WebAssembly core's are every other test's
 function dq0GuardsTest() {
   const lines = ['bind -a /sd/0/games /bin', 'hmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm', 'dq0 -p t -s 3 -c /ram/c.hm -T',
@@ -50,7 +54,8 @@ function dq0GuardsTest() {
         const k = m.U * 16 + (b & 15), bank = m.sharedBanks()[k];
         return bank && bank[0] === (H.HUB_MAGIC & 255) && bank[1] === H.HUB_MAGIC >> 8 ? { k, bank } : null;
       };
-      let rts = null;
+      let rts = null, back = null;
+      const rom = this.rom = !!f.romb && f.stores.main.some(p => p >= 0xA000) && f.loads.main.some(e => e[0] >= 0xA000);
       cpu.step = v => {
         if (world < 0) {                                      // (The world's task, once the game's begun)
           if (!(m.dq0 && m.dq0.games.length)) return step(v);
@@ -59,6 +64,16 @@ function dq0GuardsTest() {
         }
         if (m.T !== world) return step(v);
         const r = m.taskRam[world], pc = cpu.PC;
+        if (back) { r[1] = back; back = null; return step(v); }   // (romjump: its own bank back, the guard's look had)
+        const own = rom && pc >= 0xA000 && pc < 0xE000 && r[1] && r[1] === r[f.romb];   // (Its code in the ROM, its bank
+        const rd = a => a < 0x8000 ? r[a] : m.rd(a), st = own ? 'romstore' : 'store', ld = own ? 'romload' : 'load';   //   there)
+        if (rom && !R.romjump && pc < 0x8000 && r[pc] === 0x20 && r[pc + 2] >= 0xA0 && r[pc + 2] < 0xE0 && r[1] && r[1] === r[f.romb]) {
+          const out = step(v);                                // (romjump: a JSR into its code in the ROM, landing with
+          back = r[1];                                        //   another bank there)
+          r[1] = back - 1;
+          R.romjump = { pc, to: cpu.PC, bank: back - 1 };
+          return out;
+        }
         if (pc === swCall && incAt < 0) {                     // (Its code's places, its code there: its first part call)
           for (let a = swCall; a < swCall + 64 && incAt < 0; a++) if (r[a] === 0xE6 && r[a + 1] === f.swsp) incAt = a;   // (inc swsp)
         }
@@ -73,35 +88,35 @@ function dq0GuardsTest() {
           R.fetch = { from: pc, to: cpu.PC };
           return;                                             // (Not stepped: the next is the fetch, the guards' look first)
         }
-        if (!R.store && stores.has(pc) && PLAIN[r[pc]] !== undefined && header()) {   // (store: a bank of its own)
+        if (!R[st] && stores.has(pc) && (pc < 0x8000 || own) && PLAIN[rd(pc)] !== undefined && header()) {   // (store: a bank of its own)
           let free = -1;
           for (let b = 0x2F; b > 0 && free < 0; b--) if (!m.taskBankMem(world, b)) free = b;
           if (free > 0) {
-            const { bank } = header(), was = r[0], op = r[pc], a = (r[pc + 1] | r[pc + 2] << 8) + (PLAIN[op] === 'X' ? cpu.X : PLAIN[op] === 'Y' ? cpu.Y : 0);
+            const { bank } = header(), was = r[0], op = rd(pc), a = (rd(pc + 1) | rd(pc + 2) << 8) + (PLAIN[op] === 'X' ? cpu.X : PLAIN[op] === 'Y' ? cpu.Y : 0);
             r[0] = free;
             const out = step(v);
             r[0] = was;
             const v1 = m.taskBankMem(world, free)[a - 0x8000];
             bank[a - 0x8000] = v1;                            // (The byte where it belonged)
-            R.store = { pc, a, v: v1, bank: free };
+            R[st] = { pc, a, v: v1, bank: free };
             return out;
           }
         }
-        if (!R.load && loads.has(pc) && LOADS[r[pc]] && header()) {   // (load: a bank of its own, the register
+        if (!R[ld] && loads.has(pc) && (pc < 0x8000 || own) && LOADS[rd(pc)] && header()) {   // (load: a bank of its own, the register
           let free = -1;                                               //   and flags the hub's byte's after)
           for (let b = 0x2F; b > 0 && free < 0; b--) if (!m.taskBankMem(world, b)) free = b;
           if (free > 0) {
-            const { bank } = header(), was = r[0], reg = LOADS[r[pc]], a = r[pc + 1] | r[pc + 2] << 8;
+            const { bank } = header(), was = r[0], reg = LOADS[rd(pc)], a = rd(pc + 1) | rd(pc + 2) << 8;
             r[0] = free;
             const out = step(v);
             r[0] = was;
-            R.load = { pc, a, read: cpu[reg], v: bank[a - 0x8000], bank: free };
+            R[ld] = { pc, a, read: cpu[reg], v: bank[a - 0x8000], bank: free };
             cpu[reg] = bank[a - 0x8000];
             cpu.P = (cpu.P & ~0x82) | (cpu[reg] & 0x80) | (cpu[reg] ? 0 : 2);
             return out;
           }
         }
-        if (!R.rmw && loads.has(pc) && stores.has(pc) && RMW[r[pc]] && header()) {   // (read-modify-write: the same,
+        if (!R.rmw && pc < 0x8000 && loads.has(pc) && stores.has(pc) && RMW[r[pc]] && header()) {   // (read-modify-write: the same,
           let free = -1;                                                             //   the hub's byte stepped after)
           for (let b = 0x2F; b > 0 && free < 0; b--) if (!m.taskBankMem(world, b)) free = b;
           if (free > 0) {
@@ -147,9 +162,11 @@ function dq0GuardsTest() {
     },
     check(m, out) {
       const f = [], R = this.R, s = dq0Prose(out);
-      for (const k of ['fetch', 'store', 'load', 'rmw', 'swap', 'stack']) if (!R[k]) f.push('the ' + k + ' poke never made');
+      for (const k of ['fetch', 'store', 'load', 'rmw', 'swap', 'stack', ...(this.rom ? ['romstore', 'romload', 'romjump'] : [])]) if (!R[k]) f.push('the ' + k + ' poke never made');
       const hits = m.guard ? m.guard.hits() : null, at = p => '$' + p.toString(16).toUpperCase().padStart(4, '0') + ')';   // (sim/test.js's
-      if (hits && R.load && !hits.some(e => e.kind === 'load' && e.text.includes(at(R.load.pc)))) f.push('the load poke not heard');   //   guard;
+      if (hits && R.load && !hits.some(e => e.kind === 'load' && e.text.includes(at(R.load.pc)))) f.push('the load poke not heard');
+      for (const k of ['romstore', 'romload']) if (hits && R[k] && !hits.some(e => e.kind === k.slice(3) && e.text.includes(at(R[k].pc)))) f.push('the ' + k + ' poke not heard');
+      if (hits && R.romjump && !hits.some(e => e.kind === 'fetch' && e.text.includes('to $' + R.romjump.to.toString(16).toUpperCase().padStart(4, '0') + ' in the paged ROM'))) f.push('the romjump poke not heard');   //   guard;
       if (hits && R.rmw) for (const k of ['load', 'store']) if (!hits.some(e => e.kind === k && e.text.includes(at(R.rmw.pc)))) f.push('the read-modify-write not heard as a ' + k);   //   GUARDS=0 none)
       if (!/> quit[^%]*% echo \$status/.test(s) || /rc: (look|quit|turn|step): not found/.test(s)) f.push('the game ended before its quit');
       if (!/You carry/.test(s)) f.push('no inventory: the game not unharmed');
@@ -160,8 +177,37 @@ function dq0GuardsTest() {
   };
 }
 
+// dq0romstale: the world's code in the paged ROM another build's (dq0wrom's HX_VERSION, the link's stamp, made
+// another: a board's ROM not flashed again after a build, games/dq0/OPEN.md's A1): the world says so as it starts
+// (dq0w.c's ROM_STALE, dq0lib.inc's ovl_load 2) and runs none of that code (a jump into it the fetch guard's)
+function dq0RomStaleTest() {
+  const A = a => (a - 0xA000) ^ 0x2000, bank = b => ((b & 0xF3) | ((b & 0x04) << 1) | ((b & 0x08) >> 1)) * 0x4000;   // (The
+  return {                                                                                  //   image's: base's run.js)
+    name: 'dq0romstale', near: ['dq0'], scene: false,
+    what: "Dingus Quest Zero's world's code in the paged ROM another build's (games/dq0/OPEN.md's A1, 2026-12-08: dq0wrom, the stamp of the link that made it, HX_VERSION, not the world's own, as a board's ROM not flashed again after a build changed the world's code): the world started says so (\"its code in the paged ROM (dq0wrom) is another build's: the ROM's to be flashed again\") and runs none of it (the fetch guard's ROM jump)",
+    init: 't_rc', cycles: 600e6,
+    machine: { input: dq0Typed(['bind -a /sd/0/games /bin', 'hmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm', 'dq0 -p t -s 3 -c /ram/c.hm -T', 'quit', 'echo $status']) },
+    rom(img) {                                        // (Its stamp's low byte made another, in the module directory's bank)
+      const at = a => img[bank(0) + A(a)];
+      for (let e = 0; e < at(0xA205); e++) {
+        const b = 0xA208 + e * 16;
+        let name = '';
+        for (let i = 0; i < 12 && at(b + 4 + i); i++) name += String.fromCharCode(at(b + 4 + i));
+        if (name === 'dq0wrom') { img[bank(at(b)) + A(0xA000 + 34)] ^= 0x5A; this.stamped = true; }
+      }
+      return img;
+    },
+    expect: ["dq0w: its code in the paged ROM (dq0wrom) is another build's: the ROM's to be flashed again"],
+    check() {
+      return this.stamped ? [] : ['no dq0wrom in the paged ROM: its stamp not made another'];
+    },
+    sdcard: true
+  };
+}
+
 module.exports = {
   tests: [
     { name: 'dq0guards', ...dq0GuardsTest() },
+    { name: 'dq0romstale', ...dq0RomStaleTest() },
   ]
 };

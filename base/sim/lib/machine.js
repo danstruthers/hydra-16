@@ -96,9 +96,10 @@ function createMachine(opt) {
   const guard = opt.guard || null, gFlags = guard ? (guard.flags === undefined ? 15 : guard.flags) : 0;
   const gFetch = (gFlags & 1) !== 0, gStoreOn = (gFlags & 2) !== 0, gWatchOn = (gFlags & 14) !== 0, gLoadOn = (gFlags & 8) !== 0;
   const gCode = core ? new Uint32Array(core.buf, core.GCODE, 16 * G_SLOTS) : new Uint32Array(16 * G_SLOTS);
-  const gStore = core ? new Uint8Array(core.buf, core.GSTORE, 16 * 4096) : new Uint8Array(16 * 4096);
-  const gLoad = core ? new Uint8Array(core.buf, core.GLOAD, 16 * 4096) : new Uint8Array(16 * 4096);
-  const gWatch = core ? new Uint8Array(core.buf, core.GWATCH, 256) : new Uint8Array(256);
+  const gStore = core ? new Uint8Array(core.buf, core.GSTORE, 16 * 6144) : new Uint8Array(16 * 6144);   // (A task's
+  const gLoad = core ? new Uint8Array(core.buf, core.GLOAD, 16 * 6144) : new Uint8Array(16 * 6144);     //   32K PCs, then
+  const gWatch = core ? new Uint8Array(core.buf, core.GWATCH, 256) : new Uint8Array(256);              //   each's 16K in
+  const gRom = core ? new Uint8Array(core.buf, core.GROM, 32) : new Uint8Array(32);                    //   the paged ROM)
   let gHubKey = -1, gw0 = -1, gw1 = -1, gw2 = -1, gw3 = -1;
 
   // ---- memory, the pseudo-registers, the devices (in this order: the power-up's random numbers)
@@ -188,26 +189,43 @@ function createMachine(opt) {
   }
   // The guards' ways, for the JS's CPU (the core's are lib.rs's, the same): a fetch from the window, the slot's page
   // not code (the guard asked); a write or a read in the window by a marked PC, not in the hub's header's bank; a
-  // watched byte written past its limit by the task's own code
+  // watched byte written past its limit by the task's own code.  The task's own code: below $8000, and its code in the
+  // paged ROM ($A000-$DFFF) with its own bank there (gRom: the address of the byte that holds the bank, its _romb, 0
+  // none; the bank 0 not yet found), its marks after every task's main RAM's, 2048 bytes a task
   function fetchCheck() {
     const b = bankRam[0], slot = b >= 0xF0 ? (sharedOn ? 256 + U * 16 + (b & 15) : 512) : b < bankLimit ? b : 512;
     if (!(gCode[T * G_SLOTS + slot] >>> ((cpu.PC >> 8) & 31) & 1)) guard.hit(m, 0, cpu.PC, slot);
   }
+  // A jump or a call from the task's main RAM into the paged ROM (JSR, JMP), its bank there not its own code's, it
+  // having some (a routine the game's library called back, its bank at $A000, reaching the task's code in the ROM; or
+  // its code there called before its bank's found, _romb still 0): the guard's kind 4, a fetch's
+  function romCheck(pc) {
+    const at = gRom[T * 2] | gRom[T * 2 + 1] << 8;
+    if (!at) return;
+    const r = taskRam[T], k = r[at], op = r[cpu.lastPC];
+    if ((!k || r[1] !== k) && (op === 0x20 || op === 0x4C || op === 0x6C || op === 0x7C)) guard.hit(m, 4, pc, r[1]);
+  }
+  const markAt = pc => {                                      // (A PC's byte in the marks' tables, -1 not the task's)
+    if (pc < 0x8000) return T * 4096 + (pc >> 3);
+    if (pc < 0xA000 || pc >= 0xE000) return -1;
+    const at = gRom[T * 2] | gRom[T * 2 + 1] << 8, r = taskRam[T];
+    return at && r[at] && r[1] === r[at] ? 16 * 4096 + T * 2048 + ((pc - 0xA000) >> 3) : -1;
+  };
   function storeCheck(a, v, b) {
-    const pc = cpu.lastPC;
-    if (pc >= 0x8000 || !(gStore[T * 4096 + (pc >> 3)] >> (pc & 7) & 1)) return;
+    const pc = cpu.lastPC, o = markAt(pc);
+    if (o < 0 || !(gStore[o] >> (pc & 7) & 1)) return;
     if (b >= 0xF0 && sharedOn && U * 16 + (b & 15) === gHubKey) return;
     guard.hit(m, 1, a, v);
   }
   function loadCheck(a, v, b) {
-    const pc = cpu.lastPC;
-    if (pc >= 0x8000 || !(gLoad[T * 4096 + (pc >> 3)] >> (pc & 7) & 1)) return v;
+    const pc = cpu.lastPC, o = markAt(pc);
+    if (o < 0 || !(gLoad[o] >> (pc & 7) & 1)) return v;
     if (b >= 0xF0 && sharedOn && U * 16 + (b & 15) === gHubKey) return v;
     guard.hit(m, 3, a, v);
     return v;
   }
   function watchWrite(a, v) {
-    if (cpu.lastPC >= 0x8000) return;
+    if (markAt(cpu.lastPC) < 0) return;
     const o = T * 16;
     for (let i = 0; i < 4; i++) {
       if ((gWatch[o + i * 4] | gWatch[o + i * 4 + 1] << 8) !== a || !gWatch[o + i * 4 + 2]) continue;
@@ -491,6 +509,7 @@ function createMachine(opt) {
       if (pcWatches.length) for (const w of pcWatches) if (w.pc === PC && (w.page < 0 || w.page === W))
         log('pc: ' + hx(W, 1) + ':' + hx(PC, 4) + ' T=' + hx(T, 1) + ' A=' + hx(cpu.A) + ' X=' + hx(cpu.X) + ' Y=' + hx(cpu.Y) + ' S=' + hx(cpu.S) + ' P=' + hx(P) + ' at cycle ' + cpu.cyc);
       if (gFetch && (PC & 0xE000) === 0x8000) { fetchCheck(); if (cpu.halted) break; }
+      else if (gFetch && PC >= 0xA000 && PC < 0xE000 && cpu.lastPC < 0x8000) { romCheck(PC); if (cpu.halted) break; }
       const pT = T, pW = W, c0 = cpu.cyc;                      // (The profile's: the instruction's task, page and cycles)
       cpu.step(irqVector);
       if (opt.pcHist) { const k = W * 65536 + cpu.PC; pcHist.set(k, (pcHist.get(k) || 0) + 1); }
@@ -528,6 +547,7 @@ function createMachine(opt) {
           log('pc: ' + hx(W, 1) + ':' + hx(PC, 4) + ' T=' + hx(T, 1) + ' A=' + hx(cpu.A) + ' X=' + hx(cpu.X) + ' Y=' + hx(cpu.Y) + ' S=' + hx(cpu.S) + ' P=' + hx(cpu.P) + ' at cycle ' + cyc); }
       }
       if (gFetch && (cpu.PC & 0xE000) === 0x8000) { fetchCheck(); if (cpu.halted) return; }
+      else if (gFetch && cpu.PC >= 0xA000 && cpu.PC < 0xE000 && cpu.lastPC < 0x8000) { romCheck(cpu.PC); if (cpu.halted) return; }
       cpu.step(irqVector);
     }
   }
@@ -548,7 +568,7 @@ function createMachine(opt) {
     si[30] = sharedWrite ? 1 : 0; si[31] = rtc ? 1 : 0;
     si[32] = opt.sharedU > 0 ? Math.min(16, Math.ceil(opt.sharedU)) : 0; si[33] = 0;
     for (let i = 0; i < 16; i++) si[48 + i] = stackLow[i];
-    si[28] = core.GWATCH; si[44] = gFlags; si[45] = core.GCODE; si[46] = core.GSTORE; si[47] = gHubKey; si[64] = core.GLOAD;
+    si[28] = core.GWATCH; si[44] = gFlags; si[45] = core.GCODE; si[46] = core.GSTORE; si[47] = gHubKey; si[64] = core.GLOAD; si[65] = core.GROM;
     sf[0] = cpu.cyc; sf[1] = limit; sf[2] = devNext; sf[3] = devSeen; sf[4] = iOffAt; sf[5] = cpu.ioAt;
   }
   function fromCore() {
@@ -674,7 +694,7 @@ function createMachine(opt) {
     quick();
   }
   // (The guards' tables and the hub's header's bank, for opt.guard's sync and hit)
-  const guards = { flags: gFlags, slots: G_SLOTS, code: gCode, store: gStore, load: gLoad, watch: gWatch,
+  const guards = { flags: gFlags, slots: G_SLOTS, code: gCode, store: gStore, load: gLoad, watch: gWatch, rom: gRom,
     get hubKey() { return gHubKey; }, set hubKey(k) { gHubKey = k; if (core) core.si[47] = k; } };
   Object.assign(m, { cpu, acia, via, i2c, smc, ym, vera, audio, rtc, taskRam, vecRam, pcHist, iOffTop, stackLow, stackLowAt, profHist, profCyc, profTask, run, hwReset, rd, taskBankMem, sharedBanks, state, restore, guards });
   Object.defineProperties(m, {                                // (The pseudo-registers, the trace and the profile's count, as they are now)
