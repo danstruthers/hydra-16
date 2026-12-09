@@ -177,29 +177,29 @@ function dq0GuardsTest() {
   };
 }
 
-// dq0romstale: the world's code in the paged ROM another build's (dq0wrom's HX_VERSION, the link's stamp, made
-// another: a board's ROM not flashed again after a build, games/dq0/OPEN.md's A1): the world says so as it starts
-// (dq0w.c's ROM_STALE, dq0lib.inc's ovl_load 2) and runs none of that code (a jump into it the fetch guard's)
-function dq0RomStaleTest() {
+// dq0romstale, dq0romstaleui: a task's code in the paged ROM another build's (mod's HX_VERSION, its bytes' stamp,
+// made another: a board's ROM not flashed again after a build, games/dq0/OPEN.md's A1): the task says so as it starts
+// (said: dq0w.c's ROM_STALE, main.c's ovl_in; dq0lib.inc's ovl_load 2) and runs none of that code (a jump into it the
+// fetch guard's); status: the words of the shell's $status as the task's game ends (the UI's: it exits)
+function dq0RomStaleTest(mod, said, what, status) {
   const A = a => (a - 0xA000) ^ 0x2000, bank = b => ((b & 0xF3) | ((b & 0x04) << 1) | ((b & 0x08) >> 1)) * 0x4000;   // (The
   return {                                                                                  //   image's: base's run.js)
-    name: 'dq0romstale', near: ['dq0'], scene: false,
-    what: "Dingus Quest Zero's world's code in the paged ROM another build's (games/dq0/OPEN.md's A1, 2026-12-08: dq0wrom, the stamp of the link that made it, HX_VERSION, not the world's own, as a board's ROM not flashed again after a build changed the world's code): the world started says so (\"its code in the paged ROM (dq0wrom) is another build's: the ROM's to be flashed again\") and runs none of it (the fetch guard's ROM jump)",
+    near: ['dq0'], scene: false, what,
     init: 't_rc', cycles: 600e6,
-    machine: { input: dq0Typed(['bind -a /sd/0/games /bin', 'hmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm', 'dq0 -p t -s 3 -c /ram/c.hm -T', 'quit', 'echo $status']) },
+    machine: { input: dq0Typed(['bind -a /sd/0/games /bin', 'hmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm', 'dq0 -p t -s 3 -c /ram/c.hm -T', ...(status ? [] : ['quit']), 'echo $status']) },
     rom(img) {                                        // (Its stamp's low byte made another, in the module directory's bank)
       const at = a => img[bank(0) + A(a)];
       for (let e = 0; e < at(0xA205); e++) {
         const b = 0xA208 + e * 16;
         let name = '';
         for (let i = 0; i < 12 && at(b + 4 + i); i++) name += String.fromCharCode(at(b + 4 + i));
-        if (name === 'dq0wrom') { img[bank(at(b)) + A(0xA000 + 34)] ^= 0x5A; this.stamped = true; }
+        if (name === mod) { img[bank(at(b)) + A(0xA000 + 34)] ^= 0x5A; this.stamped = true; }
       }
       return img;
     },
-    expect: ["dq0w: its code in the paged ROM (dq0wrom) is another build's: the ROM's to be flashed again"],
+    expect: status ? [said, '% echo $status\n' + status] : [said],
     check() {
-      return this.stamped ? [] : ['no dq0wrom in the paged ROM: its stamp not made another'];
+      return this.stamped ? [] : ['no ' + mod + ' in the paged ROM: its stamp not made another'];
     },
     sdcard: true
   };
@@ -208,6 +208,9 @@ function dq0RomStaleTest() {
 module.exports = {
   tests: [
     { name: 'dq0guards', ...dq0GuardsTest() },
-    { name: 'dq0romstale', ...dq0RomStaleTest() },
+    { name: 'dq0romstale', ...dq0RomStaleTest('dq0wrom', "dq0w: its code in the paged ROM (dq0wrom) is another build's: the ROM's to be flashed again",
+      "Dingus Quest Zero's world's code in the paged ROM another build's (games/dq0/OPEN.md's A1, 2026-12-08: dq0wrom's stamp, HX_VERSION, its bytes' hash, not the world's own, as a board's ROM not flashed again after a build changed the world's code): the world started says so (\"its code in the paged ROM (dq0wrom) is another build's: the ROM's to be flashed again\") and runs none of it (the fetch guard's ROM jump)") },
+    { name: 'dq0romstaleui', ...dq0RomStaleTest('dq0rom', "dq0: its code in the paged ROM (dq0rom) is another build's: the ROM's to be flashed again",
+      "Dingus Quest Zero's UI's code in the paged ROM another build's (games/dq0/OPEN.md's A1's stage 2, 2026-12-08: dq0rom's stamp, HX_VERSION, not the UI's own): the game says so as it starts (\"dq0: its code in the paged ROM (dq0rom) is another build's: the ROM's to be flashed again\"), before any other task's started, and runs none of it (the fetch guard's ROM jump); the shell's $status \"dq0: ROM another build's\"", "dq0: ROM another build's") },
   ]
 };

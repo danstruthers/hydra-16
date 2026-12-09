@@ -8,6 +8,7 @@
 ** entered, as a look's sentences are made, and an answer's first words: t_flush, so they're out while the rest is
 ** worked out): no stdio, no printf (sayf is this file's own, with %s %d %u %c).  The keys are this file's too
 ** (conio's kbhit and cgetc, and its screensize, without the stdio they take in): read raw from the window's console.
+** Its main code is in the paged ROM (ROMCODE, dq0rom: games/dq0/OPEN.md's A1), its parts' and overlays' as they were.
 */
 
 #include <fcntl.h>
@@ -42,6 +43,9 @@ unsigned char t_parts;                          /* (The parts parts_in queued fo
 unsigned char t_owed;                           /* The queue's last parts whose lines are told as they come up, the turns
                                                 **   pace's (their words the UI bank's echo_q: t_enter's, echo_due's) */
 static char taken[INMAX + 1];                   /* (The line t_line took; a line's words told as it's taken, echo_due's) */
+
+#pragma code-name (push, "ROMCODE")    /* (The UI's code in the paged ROM, dq0rom: A1's, 2026-12-08: the
+                                        **   main RAM's room, called by jsr as it was) */
 
 /* ---- Output */
 
@@ -781,3 +785,4 @@ unsigned char __fastcall__ ask (const char* keys)
         }
     }
 }
+#pragma code-name (pop)

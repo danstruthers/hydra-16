@@ -25,8 +25,8 @@
 ; code in the paged ROM found as the library is (its module of that name: the link's ROM area, NAME.cfg's ROMHDR and
 ; ROMCODE) and its bank put at $A000-$DFFF ($01) for the task's life: its code called as the main RAM's is, by jsr; an
 ; XCALL puts it back as it returns (the kernel's K_XCALL).  _romb its bank (0: none found).  The module's HX_VERSION
-; the link's stamp (__ROMSTAMP__, build.js's: its objects'), the task's the same, else ovl_load 2: a ROM and a card of
-; two builds (the board's ROM not flashed again).  Nothing the game's library calls back (lnzp.inc's vectors, at.s's
+; the ROM's stamp (__ROMSTAMP__, build.js's romStamp: its bytes'), the task's the same, else ovl_load 2: a ROM and a
+; card of two builds (the board's ROM not flashed again).  Nothing the game's library calls back (lnzp.inc's vectors, at.s's
 ; ats, a store's keep) may be in it or reach it, the library's bank at $A000 then: build.js's romChecked
 
             .export     _ovl_load, _num, dq0x, _lib_x

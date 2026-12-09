@@ -411,13 +411,14 @@ function romChecked(dir, sources, objdir, cfg) {
   return [...fns.values()].filter(f => f.seg === 'ROMCODE').length;
 }
 
-// A link's stamp for its code in the paged ROM (romChecked's): its config's and objects' bytes' hash, 16 bits, not 0;
-// the module's HX_VERSION and the task's (games/dq0/dq0lib.inc's ovl_load: a ROM and a card of one build).  OUT: ld65's
-// -D for it
-function romStamp(cfg, objs) {
-  const h = require('crypto').createHash('sha1');
-  for (const f of [cfg, ...objs]) h.update(fs.readFileSync(f));
-  const k = h.digest().readUInt16LE(0) || 1;
+// A link's stamp for its code in the paged ROM (romChecked's): the hash of the ROM's own bytes as a first link made them
+// (rom: its file, the stamp 0 in it), 16 bits, not 0; the module's HX_VERSION and the task's, the link made again with
+// it (games/dq0/dq0lib.inc's ovl_load: the ROM's code the card's task's).  The same bytes, the same stamp: a build that
+// leaves the ROM's code as it was (a part's change, an overlay's) leaves the board's ROM good, no new flashing (A1's,
+// 2026-12-08: the ROM's code holds every address of the main RAM it uses, so its bytes the same are the task's the
+// same).  OUT: ld65's -D for it
+function romStamp(rom) {
+  const k = require('crypto').createHash('sha1').update(fs.readFileSync(rom)).digest().readUInt16LE(0) || 1;
   return ['-D', '__ROMSTAMP__=$' + k.toString(16).toUpperCase().padStart(4, '0')];
 }
 
@@ -539,9 +540,11 @@ function cprog(dir, objdir, out, extra = []) {
   }
   if (fs.existsSync(own)) partsChecked(csources(dir), objdir, fs.readFileSync(own, 'latin1'));
   if (fs.existsSync(own)) windowChecked(csources(dir));
-  const rom = fs.existsSync(own) && romChecked(dir, csources(dir), objdir, fs.readFileSync(own, 'latin1')) ? romStamp(own, objs) : [];
-  run(LD65, ['-C', fs.existsSync(own) ? own : at('sdk', 'c', 'hydra.cfg'), '-o', out, '-m', path.join(objdir, name + '.map'), '-Ln', path.join(objdir, name + '.lbl'),
-    ...rom, ...objs, at('obj', 'sdk', 'c', 'hydra.lib')]);
+  const link = stamp => run(LD65, ['-C', fs.existsSync(own) ? own : at('sdk', 'c', 'hydra.cfg'), '-o', out, '-m', path.join(objdir, name + '.map'),
+    '-Ln', path.join(objdir, name + '.lbl'), ...stamp, ...objs, at('obj', 'sdk', 'c', 'hydra.lib')]);
+  link([]);
+  if (fs.existsSync(own) && romChecked(dir, csources(dir), objdir, fs.readFileSync(own, 'latin1'))) link(romStamp(out + '.rom'));   // (Its code in
+                                                        //   the paged ROM: linked again with its ROM's stamp, romStamp's)
   exportsOf.set(name, writeExports(path.join(objdir, name + '.map'), out.replace(/\.hyx$/, '') + '.exp'));
   const data = fs.readFileSync(out);
   check.checkModule(name, data, 0x0800);

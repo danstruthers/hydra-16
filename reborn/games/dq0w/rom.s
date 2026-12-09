@@ -20,7 +20,7 @@
             .word       0, 0, 0, 0                          ; HX_MAIN, HX_SERVE, HX_IRQ, HX_STOP
             .byte       0                                   ; HX_DEVICE
             .byte       1                                   ; HX_BANKS
-            .word       __ROMSTAMP__                        ; HX_VERSION: the link's stamp (build.js's, its objects'),
+            .word       __ROMSTAMP__                        ; HX_VERSION: its stamp (build.js's romStamp: its bytes'),
                                                             ;   the task's the same (../dq0/dq0lib.inc's ovl_load)
             .byte       "dq0wrom"                           ; HX_NAME (12 bytes)
             .res        12 - 7, 0

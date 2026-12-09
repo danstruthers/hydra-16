@@ -21,3 +21,4 @@ module      asm         ; (the W65C02S's instructions as as writes them: spec/as
 module      unpack      ; (Packed banks unpacked in place: dq0's overlays, games/dq0/ovlpack.js)
 module      dq0lib      ; (Dingus Quest Zero's own library: its tasks' shared code, games/dq0/dq0lib.inc)
 module      dq0wrom     ; (Dingus Quest Zero's world's code in the paged ROM: games/dq0w's link's ROM area, A1's, build.js's gameRoms)
+module      dq0rom      ; (Its UI's code in the paged ROM: games/dq0's link's ROM area, A1's stage 2)

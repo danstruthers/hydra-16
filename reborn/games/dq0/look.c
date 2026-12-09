@@ -45,6 +45,9 @@ unsigned char sight_light;                      /*   and the character's light, 
 char sight_lamp[14];                            /*   what gives it, named */
 unsigned char sight_close;                      /*   and a close look (look's first 2) */
 
+#pragma code-name (push, "ROMCODE")    /* (The UI's code in the paged ROM, dq0rom: A1's, 2026-12-08: the
+                                        **   main RAM's room, called by jsr as it was) */
+
 /* A look's words so far said (words.c's, seen.c's and dens.c's lb_out: lbsaid.s's lb_said), a sentence at a time as the
 ** next begins; a look with names given its room's name put in its first sentence as that's said (names_look's: part
 ** names_said's, the hub in the window for it, the overlay's put back after).  Made whole, not streamed, till fix3,
@@ -134,6 +137,8 @@ void stir (void)
     lb_tell ();                                 /* (Said, and kept as told: the look after, a walk stopped by it,
                                                 **   tells it not again, lbsaid.s's) */
 }
+
+#pragma code-name (pop)
 
 /* ---- The map, and beside it (under it, if the screen's too narrow) the character's state: where it is (its
 ** stratum, its depth, its square), the way it faces, its light, its senses as they are now (the summary's, whatever
