@@ -769,7 +769,7 @@ A square, a filled circle, and the turtle's hexagon:
 
 ```text
 lib video
-320 8 bitmap
+320 8 bitmap  clear
 5 pen  10 10 100 100 box  200 60 30 disc
 cs  : hexagon  6 0 do 40 fd 60 rt loop ;  hexagon
 bitmap-off

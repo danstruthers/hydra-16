@@ -640,6 +640,8 @@ hylang> (use "video")
 => NIL
 hylang> (bitmap 320 8)
 => NIL
+hylang> (clear)
+=> NIL
 hylang> (pen 5)
 => NIL
 hylang> (box 10 10 100 100)
