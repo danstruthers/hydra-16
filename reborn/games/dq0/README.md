@@ -295,7 +295,7 @@ peoples.txt and deities.txt.
 - each task's parts.inc, ovfn.inc (its overlays' stubs), parts.json, link config and placed.txt (parts.js, pack.js);
 - the .dat files above.
 
-bin/prom*.bin and bin/sdcard.img are build outputs that are kept in git: rebuild and commit them with a change to
+bin/prom*.bin, bin/gamerom.bin and bin/sdcard.img are build outputs that are kept in git: rebuild and commit them with a change to
 what's in them (reborn/.gitignore:1-2).
 
 ## 4. Build, run and test

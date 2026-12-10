@@ -89,7 +89,7 @@ The ROM images are already built, in the repository:
 
 | System | BIOS ROM (U6, SST39SF010A) | Paged ROM (SST39SF040) |
 | :----- | :------------------------- | :--------------------- |
-| **HydraOS** (`reborn/bin/`) | `bios_rockwell.bin` or `bios_wdc.bin` | `prom0.bin` in **U31**, `prom1.bin` in **U32**, `prom2.bin` in **U34** |
+| **HydraOS** (`reborn/bin/`) | `bios_rockwell.bin` or `bios_wdc.bin` | `prom0.bin` in **U31**, `prom1.bin` in **U32**, `prom2.bin` in **U34**, and the game's `gamerom.bin` in **U36** |
 | **The base alone** (`base/bin/`) | `bios_rockwell.bin` or `bios_wdc.bin` | `prom0.bin` in **U31** |
 
 The BIOS ROM is the one image that depends on the serial chip in U3: `bios_rockwell.bin` for a **Rockwell R65C51**,
