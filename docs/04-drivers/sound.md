@@ -102,7 +102,7 @@ then).  Claiming a channel another task has gives `E_BUSY`, and claims nothing. 
 | Command | What it does |
 | :------ | :----------- |
 | `play [-l] song.zsm [n]` | A **ZSM song** (the X16's format; Furnace exports it) on the YM2151, and with a Vera X its PSG and PCM parts: once, its loop n more times, or `-l` until Ctrl-C |
-| `play [-l] score.mml` | A **score** ([below](#scores)), compiled as it plays |
+| `play [-l] score.mml` | A **score** ([below](#scores)), compiled as it plays, ahead of it ([how far](#scores)) |
 | `play -o score.mml song.zsm` | The score compiled into a ZSM file instead |
 | `play file.wav` | A **WAV file** on the Vera X's PCM: 8 or 16 bits, mono or stereo, up to 48,828 Hz (from a card, 8 bits mono to about 11 kHz) |
 | `play [-l] -m ch MML ...` | A line of MML on channel ch: `play -m 0 t180 o4 l8 c d e f g` |
@@ -142,6 +142,21 @@ silence).  `x`, `M`, `L` and `N` are the YM2151's alone.
 
 A score is read whole into memory (about 17K at most); a mistake is reported with its channel (`play: x.mml: channel 2:
 no such drum`).  `/sd/0/songs/vera.mml` uses both chips.
+
+**How far ahead it compiles.**  `play` compiles a score into the RAM left past it (some 15K of compiled song), for up to
+2 seconds before the first note, and then whenever it's waiting for the next tick.  A busy passage takes longer to
+compile than to play, and is played from what was compiled ahead in the quieter ones; `vera.mml` (10.5K compiled) keeps
+its time throughout.  A score busier than that for longer (`/sd/0/songs/stress.mml`: every channel at once, 138K
+compiled for 80 seconds) falls behind its time.  Compile such a score first, and play the ZSM file from the RAM disk:
+
+```
+play -o /sd/0/songs/stress.mml /ram/stress.zsm
+play /ram/stress.zsm
+```
+
+The first takes almost 4 minutes on the Hydra (`hysong.js` makes the same file on the PC at once: copy it to the card).
+From the RAM disk, `stress.zsm` keeps its time to a frame or two.  From a card it runs late in its busiest part: reading
+the card takes a fifth of the CPU.
 
 ---
 

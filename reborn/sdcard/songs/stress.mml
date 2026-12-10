@@ -1,0 +1,246 @@
+; stress.mml - a test of the YM2151 and the Vera X's PSG together, as hard as a score can push them: all 24
+; channels (A-H the YM2151's, I-X the PSG's 16 voices), in eight sections of 40 bars (80 s at #tempo 120):
+;   1 (bars 1-8)    the YM2151's roll call: each channel a bar alone (H its noise), in turn
+;   2 (bars 9-16)   the PSG's roll call: each voice half a bar alone, every waveform and envelope
+;   3 (bars 17-18)  all 24 at once: a held chord, then another
+;   4 (bars 19-26)  the groove: every channel busy (16ths, 32nds, 64ths, slides, legato, an LFO, noise, pans)
+;   5 (bars 27-30)  slides and legato on every channel at once, transposed and detuned apart
+;   6 (bars 31-34)  a new pan and volume every eighth on every channel, staccato
+;   7 (bars 35-38)  triplets, 24ths, 48ths, 64ths, detune both ways, a deep LFO
+;   8 (bars 39-40)  everything loud, the PSG's long releases ringing on
+; Listen for: each channel of the roll calls sounding (a silent one is a channel lost), the beat steady through 4-7
+; (a slowing or hurrying beat is a player behind its time), no clicks or dropouts.  It's too much to compile as
+; it plays (138K of register writes, some 800 a second, more in section 4): compile it first, and play that from
+; the RAM disk (from a card, the card's reads take a fifth of the CPU, and section 4 runs late):
+;   play -o /sd/0/songs/stress.mml /ram/stress.zsm        (almost 4 minutes)
+;   play /ram/stress.zsm
+; (With a Vera X; without one the PSG's part is silent.)  sim/tools/hysong.js makes the same ZSM on the PC at once.
+#tempo 120
+#title Stress
+
+@bass    { gm 33 }
+@epiano  { gm 4 }
+@strings { gm 48 }
+@brass   { gm 61 }
+@lead    { gm 81 }
+@pluck   { gm 24 }
+@organ   { gm 16 }
+@hatfm   { gm 0 }
+@bell    { alg 5 fb 6 m1 mul 2 tl 28 ar 31 d1r 10 d2r 4 d1l 5 rr 6 m2 mul 7 tl 0 ar 31 d1r 12 d1l 4 rr 7
+           c1 mul 1 tl 0 ar 31 d1r 8 d1l 3 rr 7 c2 mul 3 tl 0 ar 31 d1r 9 d1l 4 rr 7 }
+@sq      { wave pulse 63  env 0 6 10 6 }
+@pw      { wave pulse 16  env 1 8 12 8 }
+@saw     { wave saw  env 0 10 8 12 }
+@tri     { wave triangle  env 0 0 0 6 }
+@noi     { wave noise  env 0 3 40 1 }
+@pad     { wave saw  env 40 30 10 80 }
+@pluckp  { wave pulse 32  env 0 12 40 2 }
+@flat    { wave triangle }
+
+; 1. the roll call (YM2151)
+A @bass o3 l8 c e g > c < g e c4 [r1]7
+B [r1]1 l8 x36 8 x42 8 x38 8 x42 8 x36 8 x36 8 x38 8 x42 8 [r1]6
+C [r1]2 @epiano o4 l8 c e g > c < g e c4 [r1]5
+D [r1]3 @strings o4 l8 c e g > c < g e c4 [r1]4
+E [r1]4 @lead o5 l8 c e g > c < g e c4 [r1]3
+F [r1]5 @pluck o4 l8 c e g > c < g e c4 [r1]2
+G [r1]6 @bell o5 l8 c e g > c < g e c4 [r1]1
+H [r1]7 @hatfm o4 N 24 l8 q 3 c c c c c c c c N- q 7
+I [r1]8
+J [r1]8
+K [r1]8
+L [r1]8
+M [r1]8
+N [r1]8
+O [r1]8
+P [r1]8
+Q [r1]8
+R [r1]8
+S [r1]8
+T [r1]8
+U [r1]8
+V [r1]8
+W [r1]8
+X [r1]8
+
+; 2. the roll call (PSG)
+A [r1]8
+B [r1]8
+C [r1]8
+D [r1]8
+E [r1]8
+F [r1]8
+G [r1]8
+H [r1]8
+I @sq v110 o5 l16 c e g > c < g e c r [r2]15
+J [r2]1 @pw v110 o5 l16 c e g > c < g e c r [r2]14
+K [r2]2 @saw v110 o5 l16 c e g > c < g e c r [r2]13
+L [r2]3 @tri v110 o5 l16 c e g > c < g e c r [r2]12
+M [r2]4 @noi v110 o6 l16 c e g > c < g e c r [r2]11
+N [r2]5 @pad v110 o5 l16 c e g > c < g e c r [r2]10
+O [r2]6 @pluckp v110 o5 l16 c e g > c < g e c r [r2]9
+P [r2]7 @flat v110 o5 l16 c e g > c < g e c r [r2]8
+Q [r2]8 @sq v110 o5 l16 c e g > c < g e c r [r2]7
+R [r2]9 @pw v110 o5 l16 c e g > c < g e c r [r2]6
+S [r2]10 @saw v110 o5 l16 c e g > c < g e c r [r2]5
+T [r2]11 @tri v110 o5 l16 c e g > c < g e c r [r2]4
+U [r2]12 @noi v110 o6 l16 c e g > c < g e c r [r2]3
+V [r2]13 @pad v110 o5 l16 c e g > c < g e c r [r2]2
+W [r2]14 @pluckp v110 o5 l16 c e g > c < g e c r [r2]1
+X [r2]15 @flat v110 o5 l16 c e g > c < g e c r
+
+; 3. all at once
+A @bass v100 o2 c1 < a-1
+B v100 x49 1 x57 1
+C @strings v100 o3 g1 a-1
+D @strings v100 o4 c1 c1
+E @brass v100 o4 e-1 e-1
+F @epiano v100 o4 g1 a-1
+G @organ v100 o5 c1 c1
+H @organ v100 o5 e-1 e-1
+I @pad v100 o3 c1 c1
+J @pad v100 o4 e-1 e-1
+K @pad v100 o4 g1 a-1
+L @pad v100 o5 b-1 b-1
+M @pad v100 o5 c1 c1
+N @pad v100 o6 e-1 e-1
+O @pad v100 o3 g1 a-1
+P @pad v100 o4 b-1 b-1
+Q @tri v100 o4 c1 c1
+R @tri v100 o5 e-1 e-1
+S @tri v100 o5 g1 a-1
+T @tri v100 o6 b-1 b-1
+U @tri v100 o3 c1 c1
+V @tri v100 o4 e-1 e-1
+W @tri v100 o4 g1 a-1
+X @tri v100 o5 b-1 b-1
+
+; 4. the groove
+A @bass v115 o2 l8 [c c > c < c c c > c < c a- a- > a- < a- b- b- > b- < b-]4
+B v110 [x36 16 x42 16 x42 16 x42 16 x38 16 x42 16 x36 16 x42 16 x36 16 x42 16 x42 16 x36 16 x38 16 x42 16 x46 16 x42 16]8
+C @strings v90 M 2,1 L 190,30,10,2 o4 [g1 e-2 f2]4
+D @strings v90 M 2,1 o4 [e-1 c2 d2]4
+E @lead v105 o5 l8 [g4 _b-8 g8 f4 e-4 c4 _d8 e-8 f4 _g4]4
+F @pluck v95 l32 [[o4 c g > c e- g e- c < g]4 [o4 c e- a- > c e- c < a- e-]2 [o4 d f b- > d f d < b- f]2]4
+G @organ v80 o3 [c1 a-2 b-2]4
+H @hatfm v90 N 28 o4 l16 q2 [c c c c]32 N-
+I @sq v100 p l l16 [[o5 c e- g > c]4 [o5 c e- a- > c]2 [o5 d f b- > d]2]4
+J @sq v100 p r l16 [[o5 c < g e- c]4 [o5 c < a- e- c]2 [o5 d < b- f d]2]4
+K @saw v90 p c o4 l8 [g a- & g f e- & d e- f]8
+L @tri v110 o3 l4 [c c c c a- a- b- b-]4
+M @noi v90 o6 l8 [r c]32
+N @noi v70 o7 l32 [c c c c c c c c]32
+O @pw v80 o4 [g1 a-2 b-2]4
+P @pw v80 o4 [e-1 c2 d2]4
+Q @pluckp v90 p l o6 l16 [g e- c e- g > c < g e-]16
+R @pluckp v90 p r o6 l16 [e- c < g > c e- g e- c]16
+S @sq v90 o5 l4 [c _g e- _c]8
+T @saw v80 D 12 o5 l4 [c _g e- _c]8 D 0
+U @tri v100 o5 l12 [c e- g c e- g c e- g c e- g]8
+V @pw v90 [o6 l64 [c d e- d]16 r1]4
+W @pad v90 o3 l1 [g f]4
+X @noi v110 o2 l4 [c r c r]8
+
+; 5. slides and legato
+A k 0 o2 l2 [c _g]4 k 0
+B [x45 16 x47 16 x48 16 x50 16]16
+C k 4 o3 l2 [c _g]4 k 0
+D k 7 o3 l2 [c _g]4 k 0
+E o5 l8 [c & d & e- & f & g & f & e- & d]4
+F k 3 o4 l2 [c _g]4 k 0
+G k 10 o4 l2 [c _g]4 k 0
+H @lead o4 l2 [c & g]4
+I @saw v90 k 0 D -30 l4 [o4 c _e- _g > _c]4 k 0 D 0
+J @saw v90 k 1 D -26 l4 [o4 c _e- _g > _c]4 k 0 D 0
+K @saw v90 k 2 D -22 l4 [o4 c _e- _g > _c]4 k 0 D 0
+L @saw v90 k 3 D -18 l4 [o4 c _e- _g > _c]4 k 0 D 0
+M @saw v90 k 4 D -14 l4 [o4 c _e- _g > _c]4 k 0 D 0
+N @saw v90 k 5 D -10 l4 [o4 c _e- _g > _c]4 k 0 D 0
+O @saw v90 k 6 D -6 l4 [o4 c _e- _g > _c]4 k 0 D 0
+P @saw v90 k 7 D -2 l4 [o4 c _e- _g > _c]4 k 0 D 0
+Q @saw v90 k 8 D 2 l4 [o4 c _e- _g > _c]4 k 0 D 0
+R @saw v90 k 9 D 6 l4 [o4 c _e- _g > _c]4 k 0 D 0
+S @saw v90 k 10 D 10 l4 [o4 c _e- _g > _c]4 k 0 D 0
+T @saw v90 k 11 D 14 l4 [o4 c _e- _g > _c]4 k 0 D 0
+U @saw v90 k 12 D 18 l4 [o4 c _e- _g > _c]4 k 0 D 0
+V @saw v90 k 13 D 22 l4 [o4 c _e- _g > _c]4 k 0 D 0
+W @saw v90 k 14 D 26 l4 [o4 c _e- _g > _c]4 k 0 D 0
+X @saw v90 k 15 D 30 l4 [o4 c _e- _g > _c]4 k 0 D 0
+
+; 6. pans and volumes
+A @bass o2 q 4 l8 [p l v120 c p r v100 c p c v80 c p l v60 c p r v40 c p c v60 c p l v80 c p r v100 c]4 p c q 7
+B q 4 [v120 x36 8 v50 x42 8 v90 x38 8 v50 x42 8]8 q 7
+C o4 q 4 l8 [p l v120 g p r v100 g p c v80 g p l v60 g p r v40 g p c v60 g p l v80 g p r v100 g]4 p c q 7
+D o5 q 4 l8 [p l v120 c p r v100 c p c v80 c p l v60 c p r v40 c p c v60 c p l v80 c p r v100 c]4 p c q 7
+E o2 q 4 l8 [p l v120 e- p r v100 e- p c v80 e- p l v60 e- p r v40 e- p c v60 e- p l v80 e- p r v100 e-]4 p c q 7
+F o3 q 4 l8 [p l v120 g p r v100 g p c v80 g p l v60 g p r v40 g p c v60 g p l v80 g p r v100 g]4 p c q 7
+G o4 q 4 l8 [p l v120 c p r v100 c p c v80 c p l v60 c p r v40 c p c v60 c p l v80 c p r v100 c]4 p c q 7
+H @epiano o5 q 4 l8 [p l v120 e- p r v100 e- p c v80 e- p l v60 e- p r v40 e- p c v60 e- p l v80 e- p r v100 e-]4 p c q 7
+I @sq o4 q 4 l8 [p l v120 c p r v100 c p c v80 c p l v60 c p r v40 c p c v60 c p l v80 c p r v100 c]4 p c q 7
+J @pw o5 q 4 l8 [p l v120 e- p r v100 e- p c v80 e- p l v60 e- p r v40 e- p c v60 e- p l v80 e- p r v100 e-]4 p c q 7
+K @saw o6 q 4 l8 [p l v120 g p r v100 g p c v80 g p l v60 g p r v40 g p c v60 g p l v80 g p r v100 g]4 p c q 7
+L @tri o4 q 4 l8 [p l v120 b- p r v100 b- p c v80 b- p l v60 b- p r v40 b- p c v60 b- p l v80 b- p r v100 b-]4 p c q 7
+M @noi o5 q 4 l8 [p l v120 c p r v100 c p c v80 c p l v60 c p r v40 c p c v60 c p l v80 c p r v100 c]4 p c q 7
+N @pad o6 q 4 l8 [p l v120 e- p r v100 e- p c v80 e- p l v60 e- p r v40 e- p c v60 e- p l v80 e- p r v100 e-]4 p c q 7
+O @pluckp o4 q 4 l8 [p l v120 g p r v100 g p c v80 g p l v60 g p r v40 g p c v60 g p l v80 g p r v100 g]4 p c q 7
+P @flat o5 q 4 l8 [p l v120 b- p r v100 b- p c v80 b- p l v60 b- p r v40 b- p c v60 b- p l v80 b- p r v100 b-]4 p c q 7
+Q @sq o6 q 4 l8 [p l v120 c p r v100 c p c v80 c p l v60 c p r v40 c p c v60 c p l v80 c p r v100 c]4 p c q 7
+R @pw o4 q 4 l8 [p l v120 e- p r v100 e- p c v80 e- p l v60 e- p r v40 e- p c v60 e- p l v80 e- p r v100 e-]4 p c q 7
+S @saw o5 q 4 l8 [p l v120 g p r v100 g p c v80 g p l v60 g p r v40 g p c v60 g p l v80 g p r v100 g]4 p c q 7
+T @tri o6 q 4 l8 [p l v120 b- p r v100 b- p c v80 b- p l v60 b- p r v40 b- p c v60 b- p l v80 b- p r v100 b-]4 p c q 7
+U @noi o4 q 4 l8 [p l v120 c p r v100 c p c v80 c p l v60 c p r v40 c p c v60 c p l v80 c p r v100 c]4 p c q 7
+V @pad o5 q 4 l8 [p l v120 e- p r v100 e- p c v80 e- p l v60 e- p r v40 e- p c v60 e- p l v80 e- p r v100 e-]4 p c q 7
+W @pluckp o6 q 4 l8 [p l v120 g p r v100 g p c v80 g p l v60 g p r v40 g p c v60 g p l v80 g p r v100 g]4 p c q 7
+X @flat o4 q 4 l8 [p l v120 b- p r v100 b- p c v80 b- p l v60 b- p r v40 b- p c v60 b- p l v80 b- p r v100 b-]4 p c q 7
+
+; 7. triplets, 64ths, detune
+A @bass v110 o3 l6 [c g > c < g c g]4
+B v110 [x38 12 x38 12 x38 12 x36 4 x42 4 x38 4]4
+C @epiano v90 o4 l24 [c e- g > c < g e-]16
+D @strings v80 D 32 o4 l1 c c c c D 0
+E @lead v90 o5 l64 [c d e- f g f e- d]32
+F @pluck v90 o5 l48 [c e- g c e- g]32
+G @organ v90 M 7,3 L 220,127,60,0 o4 l1 g g g g M 0,0 L 0,0,0,0
+H @hatfm v90 N 10 o4 l12 [c c c]16 N-
+I @sq v90 k 0 l24 [o4 c e- g o5 c e- g]16 k 0
+J @sq v90 k 3 l24 [o4 c e- g o5 c e- g]16 k 0
+K @sq v90 k 7 l24 [o4 c e- g o5 c e- g]16 k 0
+L @sq v90 k 10 l24 [o4 c e- g o5 c e- g]16 k 0
+M @tri v90 o6 l48 [c g]96
+N @pw v80 o6 l64 [c d]128
+O @saw v80 D 16 o5 l1 c c c c D 0
+P @saw v80 D -16 o5 l1 c c c c D 0
+Q @noi v80 o7 l16 [c c r c]16
+R @noi v80 o7 l16 [c c r c]16
+S @noi v80 o7 l16 [c c r c]16
+T @noi v80 o7 l16 [c c r c]16
+U @tri v90 k 0 o3 l2 [c > _c <]4 k 0
+V @tri v90 k 5 o3 l2 [c > _c <]4 k 0
+W @tri v90 k 7 o3 l2 [c > _c <]4 k 0
+X @tri v90 k 12 o3 l2 [c > _c <]4 k 0
+
+; 8. the end
+A v127 @bass o2 c1 c1
+B v127 x49 2 x36 2 x57 1
+C v127 @brass o3 c1 c1
+D v127 @brass o3 g1 g1
+E v127 @brass o4 e-1 c1
+F v127 @strings o4 g1 g1
+G v127 @strings o5 c1 c1
+H v127 @organ o5 e-1 e-1
+I @pad v120 o3 c1 c1
+J @pad v120 o4 e-1 e-1
+K @pad v120 o4 g1 g1
+L @pad v120 o5 b-1 b-1
+M @pad v120 o5 c1 c1
+N @pad v120 o6 e-1 e-1
+O @pad v120 o3 g1 g1
+P @pad v120 o4 b-1 b-1
+Q @pad v120 o4 c1 c1
+R @pad v120 o5 e-1 e-1
+S @pad v120 o5 g1 g1
+T @pad v120 o6 b-1 b-1
+U @pad v120 o3 c1 c1
+V @pad v120 o4 e-1 e-1
+W @pad v120 o4 g1 g1
+X @pad v120 o5 b-1 b-1

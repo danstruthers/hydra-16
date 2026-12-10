@@ -523,25 +523,41 @@ start:
             stz         eof
             lda         loops
             sta         rloops
-            lda         mml                                 ; (A score: compiled ahead, the ring full)
-            beq         :++
+            lda         mml                                 ; (A score: compiled ahead, the ring full or M_LEAD's
+            beq         :+                                  ;   time spent, mml_idle's: then as it plays)
             jsr         mml_start
-:
-            jsr         m_step
-            bcc         :-
+            jsr         TICKS
+            clc
+            adc         #<M_LEAD
+            sta         m_tick
+            txa
+            adc         #>M_LEAD
+            sta         m_tick + 1
+            jsr         mml_idle
 :
             jsr         stage_read
             jsr         unstage
             jmp         stage_read
 
-; What was read ahead (stage) into inbuf, which is empty
+; What was read ahead (stage) into inbuf, which is empty: its bytes only (a score behind its time stages a step's
+; few bytes at a time, and 256 copied for each took a quarter of the CPU: the song fell further behind)
 unstage:
             ldx         #0
+            lda         staged + 1                          ; (256: all of it)
+            beq         @some
 :
             lda         stage,X
             sta         inbuf,X
             inx
             bne         :-
+            bra         @copied
+@some:
+            lda         stage,X
+            sta         inbuf,X
+            inx
+            cpx         staged
+            bne         @some
+@copied:
             MOVR        in_left, staged
             stz         in_pos
             stz         staged
