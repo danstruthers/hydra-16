@@ -90,6 +90,7 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   same across a world change and a UI change. A U36 of another build, or none, is said as the game starts
   (dq0romstale, dq0romstaleui, dq0romnone); the hardware test passes with U36 or without it. Left: bin/gamerom.bin
   to be committed with the next refresh of the images; the report's open question 2 (U36's own directory?).
+  **Merged** (2026-12-09, ebc84585): the suite 594 of 594 on the merged head, the four books' checks clean.
 - **S2c. The tests' scenes, what's left** (built/2026-11-24-scene1.md, its open questions 1 and 2):
   - the senses get a scene part, by the rule that every task owning state a test sets has one (dq0heading pokes the
     senses' RAM; dq0p is 242 bytes over its floor);
