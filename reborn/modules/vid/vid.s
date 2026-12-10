@@ -10,9 +10,11 @@
 ;             shows the text 40x30, 640 80x60); output vga, output ntsc [mono] [240p], output rgb [240p] (DC_VIDEO's
 ;             output: the card brings out what it has; mono, NTSC without colour; 240p, progressive); claim, claim all,
 ;             release (the chip, for direct access: below); reset (the chip set up again for the console, the screen
-;             cleared).  It reads as the state, a line each: "vera 47.0.2" (the
-;             gateware's version; "vera 0.9" without one), "mode 80x60", "cursor blink", "border 0", "bitmap off",
-;             "output vga", and "claimed", with the claimer's task (and "all") if the chip's claimed
+;             cleared); text off, text on (layer 1, the console's text, hidden or shown: the console runs on under it,
+;             its cursor hidden too; bitmap off, mode and reset show it again).  It reads as the state, a line each:
+;             "vera 47.0.2" (the gateware's version; "vera 0.9" without one), "mode 80x60", "cursor blink", "border
+;             0", "bitmap off", "text on", "output vga", and "claimed", with the claimer's task (and "all") if the
+;             chip's claimed
 ;   /term     the screen's console: a write's bytes shown as an ANSI terminal shows them (below); a read gives the
 ;             screen's characters, a line a row: its columns, then an LF.  cons draws the window shown here (its
 ;             screen, the console's cells: consctl's screen, serial, both).  While the chip's claimed, a write is
@@ -182,6 +184,7 @@ border:     .res        1
 mode:       .res        1                                   ; 0 80x60, 1 80x30, 2 40x30
 bitmap:     .res        1                                   ; Layer 0's bitmap: 0 off, 1 320 across, 2 640 ...
 bmdepth:    .res        1                                   ;   its depth (0-3: 1, 2, 4, 8 bits)
+textoff:    .res        1                                   ; ctl's text: 1 off (layer 1 hidden), 0 on
 claimer:    .res        1                                   ; The task + 1 that has the chip (0: nobody) ...
 claim_all:  .res        1                                   ;   <> 0: all of VRAM
 t_stale:    .res        1                                   ; <> 0: the screen changed under the console (a mode, a
@@ -221,6 +224,7 @@ init:
             stz         claimer
             stz         t_stale
             stz         bitmap
+            stz         textoff
             stz         mode
             stz         border
             lda         #2
@@ -483,7 +487,11 @@ setup:
             sta         VERA_DC_BORDER
             jsr         layer0_set                          ; ---- Layer 0 (a bitmap, or nothing), the scales, the
             jsr         mode_set                            ;   screen's size
-            lda         #VERA_DC_LAYER1 | VERA_DC_SPRITES   ; ---- On, ctl's output (the cursor's sprite: cursor_show)
+            lda         #VERA_DC_SPRITES                    ; ---- On, ctl's output (the cursor's sprite: cursor_show)
+            ldx         textoff                             ;   and the text, unless ctl's text off
+            bne         :+
+            ora         #VERA_DC_LAYER1
+:
             ora         outv
             ldx         bitmap
             beq         :+
@@ -1458,6 +1466,8 @@ cursor_show:
             bne         @done
             lda         cur_mode
             beq         @off
+            lda         textoff                             ; (Hidden with the text)
+            bne         @off
             lda         cur_on
             beq         @off
             lda         #<(SPRITE0 + 2)                     ; Its place: the cell's, in the layer's pixels
@@ -2917,6 +2927,14 @@ gen_ctl:
             ldx         #0
             jsr         srv_tputdec
 @claimed:
+            lda         #<s_nl_text                         ; text on (off)
+            ldx         #>s_nl_text
+            jsr         srv_tputs
+            lda         textoff
+            eor         #1
+            ldx         #<onoff_names
+            ldy         #>onoff_names
+            jsr         tput_name
             lda         #<s_nl_output                       ; output vga (ntsc mono 240p ...)
             ldx         #>s_nl_output
             jsr         srv_tputs
@@ -3128,6 +3146,8 @@ c_mode:
             sta         t_stale
             jsr         mode_set
             jsr         layer0_off
+            lda         #0                                  ; (The text shown again, as the bitmap goes)
+            jsr         text_set
             jsr         cls
             jsr         cursor_show
             clc
@@ -3169,7 +3189,9 @@ inval:
 ; bitmap off | 320 D | 640 D
 c_bitmap:
             jsr         console_has
-            bcs         @done
+            bcc         :+
+            rts
+:
             lda         z:srv_argn
             beq         @inval
             ldy         #0
@@ -3179,6 +3201,8 @@ c_bitmap:
             bne         @on
             stz         bitmap
             jsr         layer0_off
+            lda         #0                                  ; (The text shown again)
+            jsr         text_set
             clc
             rts
 
@@ -3251,6 +3275,36 @@ layer0_off:
             plp
             rts
 
+; text off | on: layer 1, the console's text, hidden or shown (the console runs on under it)
+c_textlayer:
+            jsr         console_has
+            bcs         @done
+            lda         #<onoff_names
+            ldx         #>onoff_names
+            jsr         arg_which
+            bcs         @done
+            eor         #1                                  ; (off 0, on 1: textoff 1, 0)
+            jsr         text_set
+            clc
+@done:
+            rts
+
+; textoff = .A (0 or 1): layer 1 on or off in DC_VIDEO, the cursor shown or hidden with it.  Modifies .A, .X
+text_set:
+            sta         textoff
+            php
+            sei
+            lda         dcv
+            ora         #VERA_DC_LAYER1
+            ldx         textoff
+            beq         :+
+            and         #<~VERA_DC_LAYER1
+:
+            sta         dcv
+            sta         VERA_DC_VIDEO
+            plp
+            jmp         cursor_show
+
 ; claim, claim all: the chip the writer's (E_BUSY if it's another's)
 c_claim:
             jsr         others
@@ -3304,6 +3358,7 @@ c_release:
 c_reset:
             jsr         console_has
             bcs         :+
+            stz         textoff                             ; (The text shown again)
             jsr         setup_all
             jsr         irq_on
             jsr         cursor_show
@@ -3487,6 +3542,7 @@ ctl_cmds:
             .word       s_release, c_release
             .word       s_reset, c_reset
             .word       s_output, c_output
+            .word       s_text, c_textlayer
             .word       0
 
 mousein_cmds:
@@ -3683,6 +3739,7 @@ s_nl_cursor: .byte      LF, "cursor ", 0
 s_nl_border: .byte      LF, "border ", 0
 s_nl_bitmap: .byte      LF, "bitmap ", 0
 s_nl_output: .byte      LF, "output ", 0
+s_nl_text:  .byte       LF, "text ", 0
 s_output:   .byte       "output", 0
 s_vga:      .byte       "vga", 0
 s_ntsc:     .byte       "ntsc", 0

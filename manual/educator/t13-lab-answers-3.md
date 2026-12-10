@@ -732,7 +732,7 @@ lib sound
 : ceg ( -- ) 0 0 snd-patch  0 60 snd-note 400 ms  0 64 snd-note 400 ms  0 67 snd-note 400 ms  0 snd-off ;
 
 lib video
-320 8 bitmap  12 pen  60 40 260 200 box  160 120 60 circle
+320 8 bitmap  clear  12 pen  60 40 260 200 box  160 120 60 circle
 ```
 
 **In hylang.**
@@ -763,7 +763,7 @@ Go!
 (tune {{"C4" 1} {"E4" 1} {"G4" 1}})
 
 (use "video")
-(do (bitmap 320 8) (pen 12) (box 60 40 260 200) (circle 160 120 60))
+(do (bitmap 320 8) (clear) (pen 12) (box 60 40 260 200) (circle 160 120 60))
 ```
 
 **In HyBASIC.**

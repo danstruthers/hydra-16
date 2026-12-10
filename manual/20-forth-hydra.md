@@ -299,6 +299,7 @@ With a Vera X, `lib video` draws on the screen (section 16.4):
 |---|---|---|
 | `bitmap` | ( *width depth* -- ) | A bitmap under the text, 320 or 640 dots across, with 1, 2, 4 or 8 bits a dot |
 | `bitmap-off` | ( -- ) | No bitmap |
+| `text-off`, `text-on` | ( -- ) | The text hidden, so the bitmap is seen alone; shown again |
 | `pen` | ( *colour* -- ) | The colour to draw in |
 | `plot` | ( *x y* -- ) | A dot |
 | `line`, `box`, `bar` | ( *x0 y0 x1 y1* -- ) | A line, a rectangle, a filled rectangle |

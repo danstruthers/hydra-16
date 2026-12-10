@@ -46,7 +46,7 @@ From the easiest:
 
 | File | Read | Write |
 | :--- | :--- | :---- |
-| `ctl` | The state, a line each: `vera 47.0.2` (the gateware's version), `mode 80x60`, `cursor blink`, `border 0`, `bitmap off`, `output vga`, `claimed` (and the claimer's task, and `all`) | `mode 80x60`, `mode 80x30`, `mode 40x30`; `cursor blink`, `cursor on`, `cursor off`; `border N`; `bitmap 320 D`, `bitmap 640 D`, `bitmap off`; `output vga`, `output ntsc [mono] [240p]`, `output rgb [240p]`; `claim`, `claim all`, `release`; `reset` |
+| `ctl` | The state, a line each: `vera 47.0.2` (the gateware's version), `mode 80x60`, `cursor blink`, `border 0`, `bitmap off`, `text on`, `output vga`, `claimed` (and the claimer's task, and `all`) | `mode 80x60`, `mode 80x30`, `mode 40x30`; `cursor blink`, `cursor on`, `cursor off`; `border N`; `bitmap 320 D`, `bitmap 640 D`, `bitmap off`; `text off`, `text on`; `output vga`, `output ntsc [mono] [240p]`, `output rgb [240p]`; `claim`, `claim all`, `release`; `reset` |
 | `term` | The screen's characters, a line a row | Bytes shown as an ANSI terminal shows them (the console writes here) |
 | `vram` | VRAM: the offset is the address, `$00000-$1FFFF` | VRAM |
 | `pal` | The palette (256 entries of 2 bytes: `$GB`, `$0R`) | The palette |
@@ -77,7 +77,9 @@ echo bitmap 320 8 >/dev/vid/ctl
 ```
 
 shows it on layer 0, under the console's text (layer 1, whose background colour 0 lets layer 0 show through; `bitmap
-320` makes the text 40 x 30, as the picture is shown doubled).  `echo bitmap off >/dev/vid/ctl` takes it away.  (`cp`
+320` makes the text 40 x 30, as the picture is shown doubled).  `echo bitmap off >/dev/vid/ctl` takes it away, and
+`echo text off >/dev/vid/ctl` hides the text over it (the console runs on, unseen; `text on`, `bitmap off`, `mode`
+and `reset` show it again).  (`cp`
 won't write a device's file: it makes the file it copies to, and a device's files are there already.  Use `cat` and `>`.)
 A bitmap 640 across is 1 or 2 bits a pixel: at 4 or 8 it would be more VRAM than a program has.
 
@@ -86,7 +88,7 @@ A bitmap 640 across is 1 or 2 bits a pixel: at 4 or 8 it would be more VRAM than
 ## Drawing
 
 `/dev/vid/draw` draws on the bitmap, the driver doing the work in its own code, so it's quick (a line of 300 pixels is
-some 60,000 cycles) and the console stays on the screen over it:
+some 160,000 cycles, 45 ms) and the console stays on the screen over it:
 
 | Command | What it draws |
 | :------ | :------------ |
@@ -99,12 +101,13 @@ some 60,000 cycles) and the console stays on the screen over it:
 | `clear [C]` | All of the bitmap, in colour 0 or C |
 
 Coordinates are the bitmap's pixels (320 x 240, or 640 x 480), each -4096 to 4095; what falls off isn't drawn.  With no
-bitmap a command is `E_INVAL`; while the chip's claimed, `E_BUSY`.  With the gateware's FX, a line at 8 or 4 bits a pixel
-uses the chip's line helper, and `clear` its 32-bit cache writes.
+bitmap a command is `E_INVAL`; while the chip's claimed, `E_BUSY`.  With the gateware's FX, `clear` uses the chip's
+32-bit cache writes; a line is drawn a pixel at a time.  VRAM powers up random, and `bitmap` shows what's there (a
+picture written to `vram` first, say), so `clear` a new bitmap before drawing on it.
 
 ```
 echo bitmap 320 8 >/dev/vid/ctl
-echo pen 4 >/dev/vid/draw; echo circle 160 120 50 >/dev/vid/draw; echo text 120 116 Hydra >/dev/vid/draw
+echo clear >/dev/vid/draw; echo pen 4 >/dev/vid/draw; echo circle 160 120 50 >/dev/vid/draw; echo text 120 116 Hydra >/dev/vid/draw
 ```
 
 Each language has the same words, and more:
@@ -112,6 +115,7 @@ Each language has the same words, and more:
 | What | rc (`/dev/vid/draw`) | HyForth (`lib video`) | hylang (`(use "video")`) | C (`vera.h`) |
 | :--- | :--- | :--- | :--- | :--- |
 | The bitmap | `echo bitmap 320 8 >/dev/vid/ctl` | `bitmap ( width depth -- )`, `bitmap-off` | `(bitmap 320 8)`, `(bitmap-off)` | `vid_bitmap (320, 8)` (0: off) |
+| The text over it | `echo text off >/dev/vid/ctl` | `text-off`, `text-on` | `(text-off)`, `(text-on)` | `vid_showtext (0)` (1: on) |
 | The pen | `pen C` | `pen ( c -- )` | `(pen c)` | `vid_pen (c)` |
 | A point, a line | `plot X Y`, `line X0 Y0 X1 Y1` | `plot ( x y -- )`, `line ( x0 y0 x1 y1 -- )` | `(plot x y)`, `(line x0 y0 x1 y1)` | `vid_plot`, `vid_line` |
 | A box, a bar | `box`, `bar X0 Y0 X1 Y1` | `box`, `bar ( x0 y0 x1 y1 -- )` | `(box ...)`, `(bar ...)` | `vid_box`, `vid_bar` |
