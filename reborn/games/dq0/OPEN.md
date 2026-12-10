@@ -61,15 +61,23 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
 - **W9 (its bug).** The ruleset isn't carried to the next dungeon: without -r, a later dungeon goes back to
   HarnMaster. Source: built/2026-11-21-world1.md.
 - **G17.** dq0answer's things lines at 81-87%: a speed branch of their own (ix_pick, o_pacing)? A referee's blow giving
-  way to a typed line? Source: speed13 1, 2.
+  way to a typed line? Source: speed13 1, 2. RT1's stage 3 (rt3, 2026-12-10, built/2026-12-09-rt3.md sections 4
+  and 8) didn't change the whetstone's own work (its worst window's foreground 562,325 cycles, the base's 562,060; no
+  part copied in it, before or after): its worst 618,971 (86%) at one lag of eight at layout 0, the sound's step and
+  T12 in its window by phase (55,974), 95.2% of its bound. Its own work, up to 557,900 cycles, is over the 524,000
+  that D17 holds for by design: what's left between the bound and D17 is this item's.
 - **G18.** 4-byte stubs in the UI too (194 bytes, where it's 99 over its floor). Source: room7 1. (Its poke race was closed
   by scene1's scenes, 2026-11-24: dq0scene proves it.) Not needed for room since A1's stage 2 (2026-12-08: the UI
-  7,551 free, 4,551 over its floor), unless RT1's stage 3 takes a second swap area (3,150 left then).
+  7,551 free, 4,551 over its floor), unless RT1's stage 3 takes a second swap area (3,150 left then). RT1's stage 3
+  (rt3, 2026-12-10) took none, but put s_pace_cmd in the UI's main RAM and the rest of its hot parts in dq0rom: the UI
+  3,528 free, 528 over its floor (3,437 at 91 bytes, against 2,900), dq0rom 332 bytes left.
 - **R7.** Room and time:
   - a spare of its own for the minds' and the UI's banks;
   - the most-read said rows in the first two banks;
   - 4-byte stubs in dq0harn and dq0p;
-  - s_pace_cmd in a smaller part ("step forward" 86.7%, "put the whetstone" 87.4%);
+  - s_pace_cmd in a smaller part ("step forward" 86.7%, "put the whetstone" 87.4%): **done another way** by rt3's
+    stage (a) (2026-12-09, built/2026-12-09-rt3.md 1): s_pace_cmd in the UI's main RAM, its copies gone (dq0rom's
+    2,208 bytes left were too few); travel stays in part pace;
   - the minds' part 14 split (door_way, take_way, about 31K a door).
 
   Source: room8 1-5. A1 (2026-12-08, built/2026-12-08-a1.md) gives the last three a second way: a task's ROM module
@@ -504,22 +512,31 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
 - **RT1. The real paces' first letters bounded by design** (the user's, 2026-11-27; built/2026-11-26-one1.md 13.6),
   before the rewrite's step 3: keys wake the UI (base/'s console), background work in slices a key breaks off, the
   answer's parts their own swap area, news told in a real quiet. Stages 1, 2 and 4 are built (rt1, rt2,
-  built/2026-11-27-rt1.md). Stage 3 waits for A1, after the rewrite's steps 3 to 11 (the user's, 2026-11-27),
-  but for the map maker's look-ahead in slices a key breaks off, brought forward before step 11's
-  (c) and (d) (the user's, 2026-12-06). **That part is built** (one20e, built/2026-12-04-one20.md section 10): every
-  slice of the maker's look-ahead (the chooser's and the growers') ends with a look at the keys (dq0m's bank.s
-  ahead_key); a line in hand, it's held there while the maker's give-way holds, then goes on where it was (the same
-  chunks, dice and order; at the turns pace the chooser gives way instead, a grower's slice end its checkpoint). Its
-  slices 14,000 cycles at most (the base's 69,000); the maker's cycles in a line's window its wakes alone; the "d"
-  lines and "take the torch" down (dq0letwhich 84/84/85%, its delay scan 588,517 at most), nothing past 89% in the
-  sweeps. **Left of stage 3 for A1**: the other background work in a line's window, by phase (the world's burn and den
-  jobs, the minds' work and part copies, the sound task's: dq0answer a point over the base's worst in each layout,
-  dq0pcfelled two at 91 bytes, the report's 10.4; dq0letwhich's "take the torch" at five late phases of one delay
-  scan, 621,064-639,193, 10.3), the answer's parts their own swap area; and the UI's first read of a line's keys after
-  a game's start (75,000 cycles in dq0fightcmd's first "d": stage 1's class). **A1 has made stage 3's room**
-  (2026-12-08, built/2026-12-08-a1.md section 9): a second swap area fits (the world 2,229 left after one of 3,229,
-  the UI 3,150 after 4,401); or the hot parts' code goes in the paged ROM (serve, things, ways and commands: their
-  copies gone, no second area; dq0wrom 85% of its bank then), A1's recommendation wherever romChecked allows.
+  built/2026-11-27-rt1.md). Stage 3's maker part was brought forward (the user's, 2026-12-06) and built by one20e
+  (built/2026-12-04-one20.md section 10: each slice of the maker's look-ahead ends with a look at the keys, bank.s's
+  ahead_key; its slices 14,000 cycles at most). **The rest of stage 3 is built** (rt3, 2026-12-10,
+  built/2026-12-09-rt3.md), on A1's room: (a) the answer's hot parts' code in the paged ROM (dq0wrom: serve, answer,
+  step_to, rest_go, lockstep, intent_few, legs; dq0rom: commands, look_way, missiles, news, game_args's s_place_go) or
+  the main RAM (ways, take_which, s_pace_cmd), no second swap area: the four sweep tests' part copies in a line's
+  window 708 -> 156; (b) the world's den, burn and trace jobs' first part copies in slices a line's Enter breaks off
+  (jobs.s's sw_pre), a held time-believed pass at the next free pass, the den job's intents not called while held,
+  and at the turns pace the UI alone in the foreground while the world waits on the player (dq0fightcmd's first "d"
+  493,172 -> 452,079); the minds' slices (rt1), the sound's steps and the maker's (one20e) left as they were, the
+  lockstep's copy back gone with (a); (c) the bound, from the design: a line's window W <= E + 9/8 x (F + J), E a tick
+  (17,900), F the answer's own foreground work, J one job piece (100,000 at most: a den job's copies), the
+  background a ninth while the foreground can run, so about 130,000 + 9/8 x F; D17 by design for an answer under
+  524,000 cycles of its own work; for the four sweep tests' answers 758,038 at most (105%: the whetstone with a
+  whole job piece); every one of 1,199 windows within it but a test's scene's (102.2%: the harness's scene waits on
+  the minds and the maker). The 8-lag sweeps: nothing past 90% in the three layouts (87% at most, the base's 88%),
+  past 85% 3 (the base's 9), the means down; two worsts over the base's, each at one lag of eight at layout 0:
+  dq0answer's "put the whetstone in the sack" 618,971 (G17's; its own work the base's) and dq0fightcmd's "wait"
+  573,691 (a rat's blow in its window: the referee's round, parts work_done and fight_blows copied). **Left of RT1**:
+  part ui_requests in dq0wrom (it broke seven tests' choosers there: the report's open question 1); the parts with
+  no room (the UI's where and tend, the world's intent_more and across: dq0rom 332 bytes left, dq0wrom 1,425, the
+  main RAMs 528 and 395 over their floors; a second module past a bank changes prom0); strike_of with in_hand and
+  held_kinds to dq0wrom (a few hundred bytes: the blow's work_done copy); the take walked on after a denizen's stop,
+  told twice (open question 2); the maker's grower passes, 150,000 to 180,000 cycles between their looks (open
+  question 3).
   dq0fightcmd's "wait" (103% at 80f2939a, the suite's lag) is won back without it (one14, built/2026-11-30-one14.md:
   the UI rung as the world asks the referee with a command in hand; the maker rung once by the events, and by a test's
   scene only while its part's to do): its round's world parts (some 110,000 cycles of copies) are what stage 3 would
@@ -544,8 +561,9 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   rat" at it): the per-line delay scans and the sweeps under 90% (dq0pcfelled's played "wait 1 minute" 722,074 at
   ee75f489, 37 bytes, past D17; at most 533,482, 74%, in one19d's delay scan of it at the head). rt2's open questions (its 11.11) are the
   engineer's. fix5 (built/2026-11-27-fix5.md) fixed dq0stopwords' turns-pace race and dq0trade's lost name. Open from
-  it: the world's turn loop copies part lockstep back after every denizen's turn (1.65M of a 66M-cycle rest, for the
-  rewrite). dq0askheld's "Your is burning low." was its scene's poke, its light's kind 0: fixed by one7.
+  it: the world's turn loop copied part lockstep back after every denizen's turn (1.65M of a 66M-cycle rest): gone
+  with rt3 (part lockstep's code in dq0wrom). dq0askheld's "Your is burning low." was its scene's poke, its light's
+  kind 0: fixed by one7.
 
 ## On hold: the between-dungeons work
 
