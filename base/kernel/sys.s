@@ -7,7 +7,8 @@
 .segment "KCODE"
 
 ; REBOOT: the system started again, as the reset button does: IRQs off, the VIA's and ACIA's interrupts quieted
-; (only the button resets the chips: the boot takes them as it finds them), the reset entry.  .A = REBOOT_HWTEST:
+; (only the button resets the chips: the boot quiets the VIA's and the VERA's again itself), the reset entry.
+; .A = REBOOT_HWTEST:
 ; "HWT!" in the kernel task's RAM first, which POST takes as a T typed
 K_REBOOT:
             sei

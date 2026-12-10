@@ -3426,6 +3426,20 @@ module.exports = {
       expect: ['% hwtest\nhwtest: the system starts again, into the hardware test\n', 'HydraOS 1.0', 'Hydra-16 hardware test'],
     },
     {
+      name: 'hwtreset', what: "the hardware test's R with a VERA: a restart in software (a jump to the reset vector, the chips as vid left them) comes up again, the boot turning the VERA's VSYNC interrupt off before IRQs go on (its line has no owner till vid starts)",
+      init: 'init', cycles: 150e6,
+      get machine() { return { vera: true, sd: shellCard('/bin/rc -l', 'shellrc2'), input: 'āhwtest\r' + 'Ā'.repeat(10) + 'R' + 'āecho again\r' }; },
+      expect: ['Hydra-16 hardware test', '> R\nResetting\n', 'echo again', '\nagain\n'],
+      start(m) {                                                // (The hardware test and the second boot run with IRQs off,
+        const run = m.run;                                      //   from REBOOT to BOOT_DONE: a boot's stretch, not a
+        m.run = (...a) => {                                     //   driver's; the shorter ones are still judged)
+          const r = run.apply(m, a);
+          for (let i = m.iOffTop.length - 1; i >= 0; i--) if (m.iOffTop[i][0] > 1e6) m.iOffTop.splice(i, 1);
+          return r;
+        };
+      },
+    },
+    {
       name: 'task', what: 'tasks and the scheduler: SPAWN, EXITS, WAIT, SLEEP, preemption, PAUSE and WAKE, orphans',
       init: 't_task', modules: ['t_child'], without: ['cons', 'storage', 'snd', 'vid'], cycles: 60e6,
     },
