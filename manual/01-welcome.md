@@ -150,7 +150,8 @@ any program can use, a piece at a time.
 the **kernel**. The kernel is the heart of HydraOS, the part that runs the other programs.
 
 **The paged ROM (U30 to U37).** Eight sockets along the bottom right hold up to eight more ROM chips, 512K each.
-They hold the rest of HydraOS: its drivers, shells, languages and tools, and a whole disk's worth of files.
+They hold the rest of HydraOS: its drivers, shells, languages and tools, and a whole disk's worth of files. One of
+them, the game ROM chip in U36, holds the code of the game on the SD card.
 
 **The registers and mirrors.** The rows of smaller chips in the middle of the board are the Hydra's special trick.
 Four of them are labelled **T**, **U**, **V** and **W Register**. Between them, they choose which task's memory the

@@ -5,5 +5,6 @@
 !/bin/bios_rockwell.bin
 !/bin/bios_wdc.bin
 !/bin/prom*.bin
+!/bin/gamerom*.bin
 !/bin/sdcard.img
 !/bin/hydra-16.html

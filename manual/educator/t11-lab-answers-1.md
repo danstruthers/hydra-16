@@ -248,7 +248,7 @@ with other cards.
 /> ps
 task  state   parent     cpu group  name
    0  ready   -          1.5     0  kernel
-   1  ready   -          0.4     1  forth
+   1  ready   -          0.5     1  forth
   12  idle    -          0.0    12  snd
   13  idle    -          0.1    13  kdev
   14  idle    -          1.4    14  storage
@@ -604,7 +604,7 @@ d-r--r--r-- fx        0 2000-01-01 00:00 songs
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14512 KB    HYDRA-16
+0     sdhc   16380 KB    14508 KB    HYDRA-16
 x     rom    735 KB      2 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM

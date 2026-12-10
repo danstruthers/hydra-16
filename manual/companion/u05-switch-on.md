@@ -9,7 +9,7 @@
 | ☐ | Check (section 4.9) | Checked by |
 |---|---|---|
 | ☐ | Every chip is in the right socket, the right way round, with no legs bent. | |
-| ☐ | The programmed ROM chips are in U6, U31, U32 and U34. | |
+| ☐ | The programmed ROM chips are in U6, U31, U32, U34 and U36. | |
 | ☐ | There's one clock jumper, on J7. The J30 jumper is on pins 1 and 2. | |
 | ☐ | The memory card is plugged in, with its module jumper set. | |
 | ☐ | The power supply is plugged into J11, and the power switch into J10. | |

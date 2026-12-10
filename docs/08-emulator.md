@@ -33,7 +33,7 @@ From `reborn/` (HydraOS) or `base/` (the base alone):
 $ node sim/run.js -i
 ```
 
-boots the system's images (`bin/bios_rockwell.bin`, or `bios_wdc.bin` with `--acia wdc`, and `bin/prom*.bin`) in **real time**, with your terminal as the Hydra's serial
+boots the system's images (`bin/bios_rockwell.bin`, or `bios_wdc.bin` with `--acia wdc`, and `bin/prom*.bin`, `bin/gamerom.bin`) in **real time**, with your terminal as the Hydra's serial
 console.  Without `-i`, it runs for a while (30 million cycles: 8.4 s of the Hydra's time, as fast as the PC can) and
 **reports**: the console's output, each task's state, the longest stretches with interrupts off, the stacks' depths,
 and the last instructions run.
@@ -211,7 +211,7 @@ $ node build.js
 ```
 
 builds the base first, then HydraOS: the BIOS ROM, one for each serial chip (`bin/bios_rockwell.bin` and
-`bin/bios_wdc.bin`: the kernel is built twice), the paged ROM's chips (`bin/prom0.bin` ...: the same for both), the ROM
+`bin/bios_wdc.bin`: the kernel is built twice), the paged ROM's chips (`bin/prom0.bin` ..., and the game's `bin/gamerom.bin`: the same for both), the ROM
 disk, the SD card's image (`bin/sdcard.img`), the SDKs (`bin/sdk`), and a report of each part's size and room left.  It
 needs cc65's `ca65`, `ld65`, `cc65`, `ar65` and `od65`, found in `$CC65_BIN`, `$CC65_HOME/bin`, on Windows in the
 repository (`base/tools/cc65/win64_hydra`: cc65 with the project's four fixes; its README says how to build it

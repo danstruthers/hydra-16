@@ -63,7 +63,8 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
 - **G17.** dq0answer's things lines at 81-87%: a speed branch of their own (ix_pick, o_pacing)? A referee's blow giving
   way to a typed line? Source: speed13 1, 2.
 - **G18.** 4-byte stubs in the UI too (194 bytes, where it's 99 over its floor). Source: room7 1. (Its poke race was closed
-  by scene1's scenes, 2026-11-24: dq0scene proves it.)
+  by scene1's scenes, 2026-11-24: dq0scene proves it.) Not needed for room since A1's stage 2 (2026-12-08: the UI
+  7,551 free, 4,551 over its floor), unless RT1's stage 3 takes a second swap area (3,150 left then).
 - **R7.** Room and time:
   - a spare of its own for the minds' and the UI's banks;
   - the most-read said rows in the first two banks;
@@ -71,9 +72,24 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   - s_pace_cmd in a smaller part ("step forward" 86.7%, "put the whetstone" 87.4%);
   - the minds' part 14 split (door_way, take_way, about 31K a door).
 
-  Source: room8 1-5.
+  Source: room8 1-5. A1 (2026-12-08, built/2026-12-08-a1.md) gives the last three a second way: a task's ROM module
+  (its link's ROM area, a rom.s, bank.s's ROM_MODULE and a line in modules/rom.txt, a bank of the 13 left): dq0harn's
+  and dq0p's room by main code moved there instead of the stubs; s_pace_cmd's and part 14's copies ended by their
+  code in the ROM, wherever romChecked allows (nothing the library calls back). Each costs the board a flash of the
+  ROM when that code changes.
 - **A1.** Game code in the paged ROM, for good: "tried for one module, measured, then decided" (DECISIONS.md:2274).
-  It is bank placement, the engineer's under section 8: run the trial, then report the measure and the choice.
+  **Decided and built** (a1, 2026-12-08, built/2026-12-08-a1.md): the paged ROM, for good. The world and the UI each
+  have a ROM module (dq0wrom, dq0rom), its bank at $A000 for the task's life; a function goes there by
+  `#pragma code-name "ROMCODE"`, called by jsr as before (no copy). Code only, never main nor anything the game's
+  library calls back (build.js's romChecked fails the build); a ROM of another build is caught by its stamp and said.
+  Main RAM free: the world 2,156 -> 5,458, the UI 3,306 -> 7,551, the room RT1's stage 3 asked for (5,478
+  and 7,567 since a1b's shorter messages). Its open
+  question 1, the board's flashing, **answered by the user** (2026-12-09, DECISIONS.md) **and built** (a1b, the
+  report's section 13): the game's ROM modules in a chip of their own, U36 (rom.txt's `game` lines; banks $60-$7F,
+  dq0lib 96, dq0wrom 97, dq0rom 98; bin/gamerom.bin). A game change reprograms U36 alone: prom0-2 byte for byte the
+  same across a world change and a UI change. A U36 of another build, or none, is said as the game starts
+  (dq0romstale, dq0romstaleui, dq0romnone); the hardware test passes with U36 or without it. Left: bin/gamerom.bin
+  to be committed with the next refresh of the images; the report's open question 2 (U36's own directory?).
 - **S2c. The tests' scenes, what's left** (built/2026-11-24-scene1.md, its open questions 1 and 2):
   - the senses get a scene part, by the rule that every task owning state a test sets has one (dq0heading pokes the
     senses' RAM; dq0p is 242 bytes over its floor);
@@ -499,7 +515,10 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   jobs, the minds' work and part copies, the sound task's: dq0answer a point over the base's worst in each layout,
   dq0pcfelled two at 91 bytes, the report's 10.4; dq0letwhich's "take the torch" at five late phases of one delay
   scan, 621,064-639,193, 10.3), the answer's parts their own swap area; and the UI's first read of a line's keys after
-  a game's start (75,000 cycles in dq0fightcmd's first "d": stage 1's class).
+  a game's start (75,000 cycles in dq0fightcmd's first "d": stage 1's class). **A1 has made stage 3's room**
+  (2026-12-08, built/2026-12-08-a1.md section 9): a second swap area fits (the world 2,229 left after one of 3,229,
+  the UI 3,150 after 4,401); or the hot parts' code goes in the paged ROM (serve, things, ways and commands: their
+  copies gone, no second area; dq0wrom 85% of its bank then), A1's recommendation wherever romChecked allows.
   dq0fightcmd's "wait" (103% at 80f2939a, the suite's lag) is won back without it (one14, built/2026-11-30-one14.md:
   the UI rung as the world asks the referee with a command in hand; the maker rung once by the events, and by a test's
   scene only while its part's to do): its round's world parts (some 110,000 cycles of copies) are what stage 3 would

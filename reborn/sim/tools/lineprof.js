@@ -110,8 +110,9 @@ function profiler(name, from, to) {
     const at = n => { const x = lab[p].find(y => y[1] === n); return x ? x[0] : -1; };
     const sa = (/^al ([0-9A-F]+) \.__SWAP_START__$/m.exec(fs.existsSync(path.join(ROOT, 'obj', 'games', p, p + '.lbl')) ? fs.readFileSync(path.join(ROOT, 'obj', 'games', p, p + '.lbl'), 'latin1') : '') || [])[1];
     parts[p] = Object.assign(byPart(lab[p], segsOf(path.join(ROOT, 'obj', 'games', p)), sa ? parseInt(sa, 16) : 0x8000,
-      require('../../games/dq0/parts.js').names(path.join(ROOT, 'obj', 'games', p))), { ovbank: at('_ovbank'), swapped: at('swapped'), swap: sa ? parseInt(sa, 16) : 0x8000 });
-  }
+      require('../../games/dq0/parts.js').names(path.join(ROOT, 'obj', 'games', p))), { ovbank: at('_ovbank'), swapped: at('swapped'), swap: sa ? parseInt(sa, 16) : 0x8000,
+      romb: at('_romb'), rom: lab[p].filter(x => x[0] >= 0xA000 && x[0] < 0xE000) });   // (Its code in the paged ROM, A1's: the bank its
+  }                                                   //   _romb names, dq0lib.inc's)
   const bios = dbgBanks(path.join(BASE, 'obj', 'kernel', 'bios.dbg'), s => { const b = /bank=(\d+)/.exec(s); return b ? +b[1] : null; });
   const mod = n => dbgBanks(path.join(ROOT, 'obj', 'modules', n, n + '.dbg'), s => { const o = /ooffs=(\d+)/.exec(s); return o ? Math.floor(+o[1] / 16384) : null; });
   const cons = mod('cons'), lib = mod('dq0lib');
@@ -126,6 +127,10 @@ function profiler(name, from, to) {
   };
   const fnOf = (T, W, pc, bk) => {
     if (pc >= 0xE000) return 'bios' + W + ':' + near(bios[W] || [], pc);
+    if (pc >= 0xA000 && T !== CONS_T) {               // (A task's own code in the paged ROM: its bank in, _romb's)
+      const p = taskOf()[T], q = p && parts[p];
+      if (q && q.romb >= 0 && bk && bk === m.taskRam[T][q.romb]) return near(q.rom, pc) + '(rom)';
+    }
     if (pc >= 0xA000) return T === CONS_T ? 'cons:' + near(cons[bk - b0] || [], pc) : 'lib:' + near(lib[0] || [], pc);
     const p = taskOf()[T];
     if (!p) return '?' + pc.toString(16);

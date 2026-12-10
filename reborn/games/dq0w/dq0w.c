@@ -34,7 +34,7 @@
 **
 ** Its code that's seldom called is in swapped parts (../dq0/swap.inc: run in the main RAM's top, a part at a time,
 ** copied there from the overlays' file's banks, LIBDIR/dq0w.ovl, as it's called; bank.s's stubs): part dig_spell, digging;
-** part climb, climbing; part dungeon_begin, the dungeon begun and the strata below grown; part ui_requests, the change records' rarer work
+** part dungeon_begin, the dungeon begun and the strata below grown; part ui_requests, the change records' rarer work
 ** (store.c); the work: part doors doors (wdoor.c), 6 blows (wblow.c), 7 portcullises and windows (wwin.c), 8 traps and
 ** searches (wtrap.c), a command's work all in one of them; part walks, the walks (go, go_to, step_to: I_GO, I_GOTO,
 ** I_STEP, each a command's one part); the item store's, parts things, things_listed and item_store (things.c); part door_work, a door's work begun
@@ -71,7 +71,7 @@ extern unsigned char pshoot;                    /* (The character's fight a miss
 
 void __fastcall__ start_dig (unsigned char d);  /* Part engage_test */
 void dig_on (void);
-void __fastcall__ climb (unsigned char d);      /* Part climb */
+void __fastcall__ climb (unsigned char d);      /* The ROM's (dq0wrom: A1's) */
 unsigned __fastcall__ fall (unsigned feet, unsigned char how);
 void begin (void);                              /* Part dungeon_begin */
 void __fastcall__ grow_below (unsigned char n);
@@ -148,6 +148,9 @@ unsigned char nobear;                           /* (dq0 -N: the character's bear
 
 static unsigned last;                           /* The tick count at the last look */
 static unsigned acc;                            /* Real ticks times round, not yet game time */
+
+#pragma code-name (push, "ROMCODE")    /* (The world's code in the paged ROM, dq0wrom: A1's, 2026-12-08:
+                                        **   the main RAM's room, called by jsr as it was) */
 
 /* The clock moved on by d tenths, written so that a reader sees it whole (hub_now); the CPU held meanwhile (PREEMPT_OFF:
 ** some 60 cycles), so a reader never finds it half written and waits on it: a reader in the kernel's foreground, the
@@ -544,6 +547,8 @@ static void clank_weigh (void)
         HUB->pc_clank = q;                      /* (Weighed once as what's worn changes: wlimbs.c's equip_now) */
     }
 }
+
+#pragma code-name (pop)
 
 /* A square's time to walk into, tenths of a second, every actor's (one body rule, GAME-CRITIQUE.md's E4, 2026-11-17:
 ** the character's here, a denizen's wbody.c's): its step s, more uphill (half again a foot of rise), a little more
@@ -1355,8 +1360,9 @@ static void climb_round (void)
     in_place (A_CLIMBING, ROUND_T);
 }
 
-#pragma code-name (push, "SW_climb_CODE")
-#pragma rodata-name (push, "SW_climb_RODATA")
+/* ==== Climbing (part climb's till A1, 2026-12-08: the world's code in the paged ROM, its module dq0wrom, rom.s's; called
+** by jsr, no part copied in: ../dq0/OPEN.md's A1) */
+#pragma code-name (push, "ROMCODE")
 
 /* In a pit (its square's T_PIT: fallen in, a slip back to its floor): climbed out of again (its depth its record's),
 ** to where it came from (a slip's: cl's), else the square it faces; 0 if it isn't in one (or faces no floor) */
@@ -1436,7 +1442,6 @@ static unsigned char __fastcall__ start_ledge (unsigned char up, unsigned char f
 }
 
 #pragma code-name (pop)
-#pragma rodata-name (pop)
 
 /* ==== Part climb_on (2026-11-04: part climb's till then, its room; overlay 30's, in dq0w.rop, read as it's first wanted: things.c's ropes_in): climbing, a round at a time; a rope's help (the
 ** user's A16: HOUSE.md's rope and grapples; wrope.c's the rest) */
@@ -2402,8 +2407,7 @@ void __fastcall__ s_grow_below (unsigned char n)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-#pragma code-name (push, "SW_climb_CODE")
-#pragma rodata-name (push, "SW_climb_RODATA")
+#pragma code-name (push, "ROMCODE")
 
 #include "flight.inc"                           /* (FLIGHT_T's, s_climb's copy: room7's, 2026-11-23) */
 
@@ -2565,7 +2569,6 @@ void __fastcall__ s_climb (unsigned char d)
 }
 
 #pragma code-name (pop)
-#pragma rodata-name (pop)
 
 #pragma code-name (push, "SW_dungeon_begin_CODE")
 #pragma rodata-name (push, "SW_dungeon_begin_RODATA")
@@ -7079,9 +7082,8 @@ static void __fastcall__ set_out (unsigned char h)
 ** its b 64 | k: the UI's turned_says), before the stratum below's grown and the walk to it (the user's, 2026-11-17: every
 ** command's first words at once); its words alone, no turn of the denizens' for them (set_out's).  A light the hands'
 ** rule left burning, no hand free for it: told left behind first ("You leave the torch behind.", part hands_free's, as a walk's
-** is), not again as the climb's begun.  Part climb's, s_climb's */
-#pragma code-name (push, "SW_climb_CODE")
-#pragma rodata-name (push, "SW_climb_RODATA")
+** is), not again as the climb's begun.  The ROM's, s_climb's */
+#pragma code-name (push, "ROMCODE")
 static void __fastcall__ link_out (unsigned char k)
 {
     unsigned char alone;
@@ -7100,7 +7102,6 @@ static void __fastcall__ link_out (unsigned char k)
     say_wait ();
 }
 #pragma code-name (pop)
-#pragma rodata-name (pop)
 
 static void __fastcall__ intent (struct msg* m)
 {
@@ -7998,6 +7999,9 @@ unsigned char s_turns_run (void)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
+#pragma code-name (push, "ROMCODE")    /* (The world's code in the paged ROM, dq0wrom: A1's, 2026-12-08:
+                                        **   the main RAM's room, called by jsr as it was) */
+
 /* A long wait or a sleep under way, not asking (a wait longer than a round: its long task) */
 typedef char WAIT_ON[LT_SLEEP == LT_WAIT + 1 ? 1 : -1];
 static unsigned char __fastcall__ wait_on (void)
@@ -8420,6 +8424,8 @@ static unsigned char burn_due_ (void)
     return HUB->round && (burn_ask || HUB->now >= burn_due);
 }
 
+#pragma code-name (pop)
+
 /* The lights' minute (burn_due: a minute on, a rest's ten; or at once, burn_ask: a light's change, the time it believes
 ** alone, TS_ASK, the sconces' pass, BA_SCONCES), once the game's begun (WQ_START's, its clock a game carried on's) */
 #pragma code-name (push, "SW_burning_CODE")     /* (burns_now's: the main RAM's room, 2026-11-18) */
@@ -8550,12 +8556,17 @@ void __fastcall__ jobs (unsigned rows);        /* (jobs.s: the rows from the fir
 /* (jobs.s's lockstep, the turns pace's quiet, reads these: the table's rows, move's on its first) */
 typedef char LS_READS[sizeof jobs_due == 14 ? 1 : -1];
 
+#define ROM_STALE "dq0w: the game ROM chip (U36) doesn't match this game: program it again\r\n"   /* (a1b's) */
+
 int main (int argc, char* argv[])
 {
     static struct msg m;
     static unsigned char took;                  /* (Static: the main RAM's room, 2026-11-06; was_busy too, look_due's) */
 
-    if (argc < 4 || ovl_load (argv[3]) || wstart (argv)) {
+    if (argc < 4 || (took = ovl_load (argv[3])) != 0 || wstart (argv)) {
+        if (took == 2) {                        /* (Its code in the paged ROM another build's: dq0lib.inc's) */
+            write (2, ROM_STALE, sizeof ROM_STALE - 1);
+        }
         return 1;                               /* (Attached, and started: part dungeon_begin's) */
     }
     while (hub_map (0), !HUB->quit) {         /* (The hub at $8000 again, each time round) */

@@ -232,7 +232,7 @@ Lists the disks that have started, with each one's kind, size, free space and la
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14512 KB    HYDRA-16
+0     sdhc   16380 KB    14508 KB    HYDRA-16
 x     rom    735 KB      2 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
@@ -644,7 +644,7 @@ SD card before you use the card with the Hydra (Chapter 14). The words after the
 /> mkfs s
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14512 KB    HYDRA-16
+0     sdhc   16380 KB    14508 KB    HYDRA-16
 x     rom    735 KB      2 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      511 KB
@@ -679,12 +679,15 @@ bank   type     name
  24-25 library  numbers
  26-28 library  math
  30    library  asm
- 34    library  unpack
- 33    library  dq0lib
+ 33    library  unpack
+ 96    library  dq0lib
+ 97    library  dq0wrom
+ 98    library  dq0rom
 ```
 
-The last two are libraries too. `unpack` unpacks code that a program keeps packed in a file, straight into the
-program's RAM banks. `dq0lib` is a game's own library, which this book doesn't cover.
+The last four are libraries too. `unpack` unpacks code that a program keeps packed in a file, straight into the
+program's RAM banks. The other three are a game's own code, which this book doesn't cover. They're in banks 96 and
+up, on the game ROM chip (section 4.4).
 
 ## more: a screen at a time
 

@@ -1,6 +1,6 @@
 # Topic 6. Running a Build
 
-A Hydra is 2,234 solder joints on the main board, 240 on a memory card, 59 chips to seat, and a day or two of
+A Hydra is 2,234 solder joints on the main board, 240 on a memory card, 60 chips to seat, and a day or two of
 fault-finding. One determined adult can do it in a week of evenings. A class sharing one board can do it in a term.
 A class with a board for each group takes longer, and this topic shows how much.
 

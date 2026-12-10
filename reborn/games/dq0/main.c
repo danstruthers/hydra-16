@@ -212,12 +212,22 @@ static int find_dirs (void)
 ** of it the game's library's (modules/dq0lib's OVL_LOAD, dq0lib.inc's ovl_load: 2026-11-09), the file closed, the
 ** window's bank put back.  The game's start's first words before it (the screen not made yet: 2026-10-30, the start's
 ** progress shown), and a dot halfway (the overlays read in two runs, a dot after the first twelve banks, bank.s's
-** OVL_DOT: the screen's silence under its 36M cycles, 2026-11-06, the designators' overlay 23) */
+** OVL_DOT: the screen's silence under its 36M cycles, 2026-11-06, the designators' overlay 23); the UI's code in the
+** paged ROM found with it (dq0rom, OPEN.md's A1: another build's, or no chip, said: the game ROM chip, U36, a1b's) */
 static void __fastcall__ ovl_in (int fd)
 {
+    static const char stale[] = "\r\ndq0: the game ROM chip (U36) doesn't match this game: program it again\r\n";
+    static unsigned char took;
+
     write (1, "Dingus Quest Zero is starting ...", 33);
-    if (fd < 0 || ovl_load (fd)) {
+    if (fd < 0 || (took = ovl_load (fd)) == 1) {
         hy_exits ("dq0: no overlays (lib/dq0/dq0.ovl, the dq0lib and unpack libraries), or no RAM banks");
+    }
+    if (took) {                                 /* (Its code in the paged ROM another build's, dq0lib.inc's 2: said,
+                                                **   as the world says its own; the exit's status short, the kernel
+                                                **   keeping 31 characters of it) */
+        write (2, stale, sizeof stale - 1);
+        hy_exits ("dq0: U36 chip doesn't match");
     }
 }
 
@@ -1299,6 +1309,9 @@ unsigned char __fastcall__ o_noise_kept (const struct msg* m, unsigned char rel)
 #pragma rodata-name (pop)
 unsigned char __fastcall__ noise_kept (const struct msg* m, unsigned char rel);   /* (Its stub) */
 
+#pragma code-name (push, "ROMCODE")    /* (The UI's code in the paged ROM, dq0rom: A1's, 2026-12-08: the
+                                        **   main RAM's room, called by jsr as it was) */
+
 static void heard (void)
 {
     static struct msg m;
@@ -1542,6 +1555,8 @@ static unsigned char events (void)          /* (How many there were) */
     }
     return n;
 }
+
+#pragma code-name (pop)
 
 /* The character come down or up a way between strata (E_ARRIVE's A_DOWN, A_UP: the link's kind in w1's high four bits:
 ** a ladder, a stairway, a shaft, a long slope, slice 4.10's), told, and the game kept (main's events' till 2026-11-02:

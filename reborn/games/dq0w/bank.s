@@ -23,6 +23,8 @@ OVL_BANKS   = OVBANKS + 6           ; (The game's library, ../dq0/dq0lib.inc: ov
 OVL_DOT     = 0                     ;   the world's own six banks)
 .define     OVL_FILE "/dq0w.ovl"
 RP_X        = 1                     ; (The record store's calls, ../dq0/rp.h's rp_x)
+ROM_MODULE  = 1                     ; (Its code in the paged ROM, rom.s's module: found as the library is, A1's)
+.define     ROM_NAME "dq0wrom"
             .include    "../dq0/dq0lib.inc"
 
 BANKREG     = $00                   ; The task's RAM bank register (written: the bank at $8000; read: that bank)

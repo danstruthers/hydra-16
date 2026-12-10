@@ -8,6 +8,10 @@
 //          bank's bytes those of the area's file: obj/games/NAME.hyx.ovl ...), or a module of the kernel's code cache
 //          (a bank program run in place, a child: the task's TK_RCACHE banks, their directories).  79083a98's crash
 //          ("look in the side pocket" returned into the hub's bytes as overlay 1's code) stops at its first byte.
+//          And a jump or a call (JSR, JMP) from the task's main RAM into the paged ROM ($A000-$DFFF) with a bank there
+//          not its own code's, it having code there (games/dq0/OPEN.md's A1: its _romb's bank): a routine the game's
+//          library called back (its bank at $A000) reaching the task's code in the ROM, or its code there called
+//          before its bank's found (_romb 0: dq0lib.inc's ovl_load not yet run).
 //   store  a write into the window by an instruction that names the hub's header (an absolute store, plain or
 //          indexed, its address in struct hub, from a C line with HUB-> or a macro that means it, or an assembly line
 //          with a hub.* offset's name: obj/gen/dq0hub_*.inc), the window's bank not the hub's header's (79083a98's
@@ -30,7 +34,9 @@
 // SWDEPTH, DEPTH; every .lst's stores and loads, their C lines), overlay files; the kernel's (base/include/layout.inc: a
 // task's name, its code cache); the hub's (obj/gen/dq0hub.json: struct hub's fields).  A task's program is known by its
 // name (TA_NAME).  The stores' and loads' tables a task's swap area's PCs are its part's in use (swap.inc's swapped,
-// watched: each part copied in, its own put there).
+// watched: each part copied in, its own put there); its code's in the paged ROM, its own, only as its own bank's there
+// (its _romb's: machine.js's markAt).  The store, load and stack guards' instructions are the task's own code's: its
+// main RAM's, and its code's in the ROM with its own bank there.
 // KNOWN: what the guards take as it is, each with its reason: a program whose own banks hold code it makes as it runs
 // (banks: 'own': their pages taken as code, nothing said), or a hit known and not yet mended (at: its function: noted,
 // not failed).
@@ -40,7 +46,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..', '..');                // (reborn/)
 const BASE = path.join(ROOT, '..', 'base');
-const VERSION = 4;                                            // (The facts' form: a change, all made again)
+const VERSION = 5;                                            // (The facts' form: a change, all made again)
 const KNOWN = [
   { kind: 'fetch', prog: 'hylang', banks: 'own', why: 'hylang compiles a function\'s bytecode to the 65C02\'s own code in its arena, banks of its own (modules/hylang/vmx.inc), and runs it there: code made as it runs, no build output says where' },
   { kind: 'fetch', prog: 'forth', banks: 'own', why: 'HyForth is subroutine threaded: a colon definition is 65C02 code, compiled into its code banks (modules/forth/fcomp.inc) and run there' },
@@ -362,7 +368,7 @@ function make(p) {
   const text = fs.readFileSync(path.join(p.dir, p.name + '.map'), 'latin1'), L = labelsOf(path.join(p.dir, p.name + '.lbl')).by;
   const segs = segments(text), mods = modules(text);
   const f = { name: p.name, sp: null, floor: null, alt: [], swsp: null, swdepth: null, ovsp: null, depth: null, swapped: null, swap: null, ovbank: null,
-    areas: [], stores: { main: [], parts: {}, window: [] }, loads: { main: [], parts: {}, window: [] }, spans: [], lines: [], procs: [] };
+    romb: null, areas: [], stores: { main: [], parts: {}, window: [] }, loads: { main: [], parts: {}, window: [] }, spans: [], lines: [], procs: [] };
   for (const [o, s] of Object.entries(mods))                // (A C stack of the C library's own: signal.s's handler's, in its
     if (/\(signal\.o\)$/.test(o) && s.BSS !== undefined && segs.BSS) f.alt.push([segs.BSS.start + s.BSS, segs.BSS.start + s.BSS + s.sizes.BSS]);   //   BSS: the stack it runs on, not under the floor)
   const bank = fs.existsSync(path.join(p.dir, 'bank.lst')) ? fs.readFileSync(path.join(p.dir, 'bank.lst'), 'latin1') : '';
@@ -377,6 +383,7 @@ function make(p) {
   if (L.ovsp !== undefined && eq('DEPTH') !== null) { f.ovsp = L.ovsp; f.depth = eq('DEPTH'); }
   if (L.swapped !== undefined) f.swapped = L.swapped;
   if (L._ovbank !== undefined) f.ovbank = L._ovbank;
+  if (L._romb !== undefined) f.romb = L._romb;              // (Its code in the paged ROM: the byte its bank's in, dq0lib.inc's)
   const cfg = cfgOf(p);
   if (cfg) f.areas = areas(p, cfg, segs);
   if (/^dq0/.test(p.name) && fs.existsSync(path.join(ROOT, 'obj', 'gen', 'dq0hub.json'))) {   // (The hub's: Dingus Quest Zero's)
@@ -419,19 +426,25 @@ function createGuard(opt = {}) {
   const images = new Map();
   const image = (f, file) => { const n = f.out + file; if (!images.has(n)) images.set(n, fs.readFileSync(n)); return images.get(n); };
   const nameOf = T => { const r = m.taskRam[T]; let s = ''; for (let i = 0; i < 16 && r[k.TA_NAME + i]; i++) s += String.fromCharCode(r[k.TA_NAME + i]); return s; };
-  // A task's program's facts into the tables: its stores' and loads' PCs (the main code's, and its swap area's part's
-  // in use), its watched bytes (the stacks', and the part's in use: swapped); its code slots forgotten
+  // A task's program's facts into the tables: its stores' and loads' PCs (the main code's, its code's in the paged ROM
+  // (its own bank there, the one its _romb holds: machine.js's markAt), and its swap area's part's in use), its
+  // watched bytes (the stacks', and the part's in use: swapped); its code slots forgotten
+  const markOf = (T, pc) => pc < 0x8000 ? T * 4096 + (pc >> 3) : pc >= 0xA000 && pc < 0xE000 ? 16 * 4096 + T * 2048 + ((pc - 0xA000) >> 3) : -1;
   function load(T) {
     const G = m.guards, f = facts(names[T] = nameOf(T));
     progs[T] = f;
     parts[T] = null;
     G.store.fill(0, T * 4096, T * 4096 + 4096);
     G.load.fill(0, T * 4096, T * 4096 + 4096);
+    G.store.fill(0, 16 * 4096 + T * 2048, 16 * 4096 + T * 2048 + 2048);
+    G.load.fill(0, 16 * 4096 + T * 2048, 16 * 4096 + T * 2048 + 2048);
+    G.rom[T * 2] = G.rom[T * 2 + 1] = 0;
     G.watch.fill(0, T * 16, T * 16 + 16);
     G.code.fill(0, T * G.slots, (T + 1) * G.slots);
     if (!f) return;
-    for (const pc of f.stores.main) G.store[T * 4096 + (pc >> 3)] |= 1 << (pc & 7);
-    for (const [pc] of f.loads.main) G.load[T * 4096 + (pc >> 3)] |= 1 << (pc & 7);
+    if (f.romb) { G.rom[T * 2] = f.romb & 255; G.rom[T * 2 + 1] = f.romb >> 8; }
+    for (const pc of f.stores.main) { const o = markOf(T, pc); if (o >= 0) G.store[o] |= 1 << (pc & 7); }
+    for (const [pc] of f.loads.main) { const o = markOf(T, pc); if (o >= 0) G.load[o] |= 1 << (pc & 7); }
     let i = 0;
     const watch = (a, kind, lim) => { const o = T * 16 + 4 * i++; G.watch[o] = a & 255; G.watch[o + 1] = a >> 8; G.watch[o + 2] = kind; G.watch[o + 3] = lim; };
     if (flags & 4) {
@@ -534,6 +547,14 @@ function createGuard(opt = {}) {
       return report('fetch', prog, where(f, last, partAt(last)), 'task ' + T + ' (' + prog + '): an instruction fetched at ' + hx(a) + ' in the bank window, ' +
         bankWords(T, f, v) + ', no code there; after the instruction at ' + where(f, last, partAt(last)), 'fetch ' + prog + ' ' + bankWords(T, f, v));
     }
+    if (kind === 4) {                                         // (A jump from its main RAM into the paged ROM, bank v there)
+      const last = m.cpu.lastPC, own = f && f.romb ? m.taskRam[T][f.romb] : 0;
+      return report('fetch', prog, where(f, last, partAt(last)), 'task ' + T + ' (' + prog + '): a jump from ' + where(f, last, partAt(last)) + ' to ' + hx(a) +
+        ' in the paged ROM with bank ' + hx(v, 2) + ' there, ' + (own ? 'not its own code\'s (' + hx(own, 2) + '): a routine the game\'s library called back,' +
+        ' its bank at $A000, reaching the task\'s code in the ROM?' : 'its own code\'s bank not found yet (dq0lib.inc\'s ovl_load): its code in the ROM called' +
+        ' before it') + callers(T, f, partAt),
+        'rom ' + prog + ' ' + hx(a));
+    }
     if (kind === 2 && f && a === f.swapped) { partIn(T, f, v); return; }   // (A part copied in: its PCs in the tables)
     const pc = m.cpu.lastPC, part = partAt(pc);
     if (kind === 3) {                                         // (A load that names the hub's header)
@@ -580,12 +601,12 @@ function createGuard(opt = {}) {
       'watch ' + prog + ' ' + hx(a) + ' ' + where(f, pc, part));
   }
   // The calls that reached the instruction, for the words: the 6502 stack's return addresses, each after a JSR in the
-  // task's main RAM (the first few found; a swapped part's as its part's in the area now, so a guess)
+  // task's main RAM or its code in the paged ROM (the first few found; a swapped part's as its part's in the area now, so a guess)
   function callers(T, f, partAt) {
     const r = m.taskRam[T], out = [];
     for (let i = m.cpu.S + 1; i < 0xFF && out.length < 3; i++) {
       const at = ((r[0x100 + i] | r[0x101 + i] << 8) - 2) & 0xFFFF;
-      if (at >= 0x200 && at < 0x8000 && r[at] === 0x20) { out.push(where(f, at, partAt(at))); i++; }
+      if ((at >= 0x200 && at < 0x8000 && r[at] === 0x20) || (at >= 0xA000 && at < 0xE000 && m.rd(at) === 0x20)) { out.push(where(f, at, partAt(at))); i++; }
     }
     return out.length ? '; called from ' + out.join(', from ') : '';
   }

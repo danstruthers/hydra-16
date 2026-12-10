@@ -15,6 +15,8 @@
 OVL_BANKS   = OVMAX                 ; (The game's library, dq0lib.inc: the overlays' banks, a '.' after the first
 OVL_DOT     = 12                    ;   twelve, the screen's silence under its 36M cycles; the file find_dirs'
 .define     OVL_FILE ""             ;   opened: ovl_load's, num's, dnum's)
+ROM_MODULE  = 1                     ; (Its code in the paged ROM, rom.s's module: found as the library is, A1's)
+.define     ROM_NAME "dq0rom"
             .include    "dq0lib.inc"
             .export     _dnum
 _dnum       = _num

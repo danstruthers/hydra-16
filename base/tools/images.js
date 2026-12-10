@@ -7,7 +7,10 @@
 // older tree's bin/bios.bin too.
 //   file(root, name, acia)      the path of image NAME (bios, prom0 ...) for acia ('rockwell' or 'wdc'), or null
 //   bios(root, acia)            the BIOS ROM's bytes
-//   chipList(root, acia)        the paged ROM's chips, socket 0 on: [Buffer]
+//   chipList(root, acia)        the paged ROM's chips, socket 0 on: [Buffer] (an empty socket before the last
+//                               chip there, the game's U36 after the system's two: all $FF, as the board reads it)
+//   chipFile(k)                 chip k's image's name: promK, or gamerom for the game's chip (U36, romimg.js's
+//                               GAME_CHIP: a game's modules, rom.txt's "game" lines)
 //   built(root)                 the chip the last build left its objects for (obj/build.json's acia: the tests')
 //   write(dir, made, names)     made: { rockwell: { file: Buffer }, wdc: { ... } } (each build's images, by their
 //                               plain file names): each written as one file, or a file for each chip if they
@@ -20,6 +23,11 @@ const fs = require('fs');
 const path = require('path');
 
 const ACIAS = ['rockwell', 'wdc'];
+const { GAME_CHIP, CHIP } = require('./romimg.js'), SOCKETS = 8;
+
+function chipFile(k) {
+  return k === GAME_CHIP ? 'gamerom' : 'prom' + k;
+}
 
 const HELD = new Set(['UNKNOWN', 'EBUSY', 'EPERM', 'EACCES']);
 function retry(fn, tries = 20) {
@@ -47,9 +55,13 @@ function bios(root, acia) {
 
 function chipList(root, acia) {
   const out = [];
-  for (let k = 0, p; (p = file(root, 'prom' + k, acia)); k++) out.push(fs.readFileSync(p));
-  if (!out.length) throw new Error('no ' + path.join('bin', 'prom0.bin') + ': node build.js');
-  return out;
+  for (let k = 0; k < SOCKETS; k++) {
+    const p = file(root, chipFile(k), acia);
+    out.push(p ? fs.readFileSync(p) : null);
+  }
+  while (out.length && !out[out.length - 1]) out.pop();
+  if (!out[0]) throw new Error('no ' + path.join('bin', 'prom0.bin') + ': node build.js');
+  return out.map(c => c || Buffer.alloc(CHIP, 0xFF));
 }
 
 function built(root) {
@@ -76,4 +88,4 @@ function write(dir, made, names) {
   return [...keep].sort();
 }
 
-module.exports = { ACIAS, file, bios, chipList, built, write, retry };
+module.exports = { ACIAS, file, bios, chipList, chipFile, built, write, retry };

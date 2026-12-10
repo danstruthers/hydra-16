@@ -434,6 +434,17 @@ module.exports = {
       init: 'init', cycles: 3e6, machine: { input: 'T' },
       expect: ['Hydra-16 hardware test'],
     },
+    ...[['hwtestrom', 'with the game ROM chip (U36) in its socket', null],
+      ['hwtestnogame', 'with U36 empty (a board built before it, or with no game: its banks all $FF)', img => {
+        const { GAME_CHIP, CHIP } = require('../../tools/romimg.js');
+        return img.fill(0xFF, GAME_CHIP * CHIP, (GAME_CHIP + 1) * CHIP);
+      }]].map(([name, how, rom]) => ({
+      name, what: 'the hardware test\'s paged ROM test (8) ' + how + ': each bank of the system\'s first two chips (U31, U32) as its ' +
+        'table in bank 1 has it, and the bank lines; the game\'s chip never in the table (romimg.js\'s sums: the system\'s banks; ' +
+        'a1b, 2026-12-09), so a game\'s change leaves prom0 as it was and the test passes either way',
+      init: 'init', cycles: 120e6, machine: { input: 'Tā8' }, ...(rom ? { rom } : {}),
+      expect: ['Hydra-16 hardware test', 'paged ROM .......... ok\nhwtest: all passed'],
+    })),
     {
       name: 'hwtool', what: 'hwtest at rc: the system starts again (REBOOT), and POST takes REBOOT_HWTEST\'s word as a T',
       init: 'init', cycles: 60e6, get machine() { return { sd: shellCard('/bin/rc -l', 'shellrc2'), input: 'āhwtest\r' }; },

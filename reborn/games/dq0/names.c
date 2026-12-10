@@ -16,7 +16,7 @@
 ** ("You are in the Mausoleum, a small crypt": names_look's).  A room's name is the way to it: room_named finds one
 ** in a line's words (DUNGEON.md's names, for the orientation's travel).
 **
-** Its table's reading the main code's; its commands a swapped part's (part names_given: swap.inc), its words another's (part
+** Its table's reading the main code's (in the paged ROM, dq0rom: OPEN.md's A1); its commands a swapped part's (part names_given: swap.inc), its words another's (part
 ** 6), called through bank.s's stubs; their data and BSS the main RAM's.  A line's first look, whether it may be
 ** either part's (names_in: so an ordinary command copies neither in), is overlay 10's.
 */
@@ -52,6 +52,9 @@ static unsigned char nw;
 static char dn[NAME_LEN];                       /* A name as it's said */
 
 #define NM_ANY          0xFF                    /* (find's: any entry in use) */
+
+#pragma code-name (push, "ROMCODE")    /* (The UI's code in the paged ROM, dq0rom: A1's, 2026-12-08: the
+                                        **   main RAM's room, called by jsr as it was) */
 
 /* ---- The table */
 
@@ -136,6 +139,8 @@ static void count (void)
         }
     }
 }
+
+#pragma code-name (pop)
 
 /* Text t begun with key k (the case aside) up to a word's end there: its length, or 0 (part names_said's alone: the main RAM's
 ** room, 2026-11-01) */

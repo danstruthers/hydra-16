@@ -21,7 +21,8 @@ Node.js 18 or later, and cc65 (`ca65`, `ld65`, `od65`, and for the C programs `c
 ```
 node build.js                       the BIOS ROM (bin/bios_rockwell.bin, bios_wdc.bin), the paged ROM (bin/prom0.bin, prom1.bin ...: a 512K
                                     image for each socket it fills; the modules, the old hardware test in bank 1, the
-                                    ROM disk), the budget report
+                                    ROM disk; the game's modules in a chip of their own, bin/gamerom.bin, U36's),
+                                    the budget report
 node sim/run.js                     boot them in the emulator for a while, then report (the output, the tasks)
 node sim/run.js -i                  the Hydra's serial console, live (Ctrl-A x quits, Ctrl-A h helps)
 node sim/run.js -i --sd card.img    the same with a card in SD device 0 (an image: sim/tools/hydrafs.js)

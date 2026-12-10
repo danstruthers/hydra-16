@@ -349,7 +349,7 @@ buying, so read it before you order. A few parts need care:
 | The 74LS219s, IC1 to IC8 | Out of production, but easy to find as surplus. The 74LS189 looks the same and **won't** do |
 | The sound chips, U38 and U41 | Fake YM2151s are common. Buy from a seller with a good record, and let the hardware test check them (section 5.7). Or fit an **OPM2151**, a modern pin-compatible replacement, with its own DAC board in U41's socket |
 | The logic chips | Buy the families Appendix I names (74F, 74LS, 74ACT). Don't use 74HC or 74HCT parts instead, because they are slower |
-| The ROM chips | Three SST39SF040 and one SST39SF010A, all current. You also need a programmer with a PLCC-32 adapter (section 4.4) |
+| The ROM chips | Four SST39SF040 and one SST39SF010A, all current. The fourth SST39SF040 is the game ROM chip, which only the game needs. You also need a programmer with a PLCC-32 adapter (section 4.4) |
 
 The Hydra works without its sound chips, without an SD card reader and without a Vera X. If a part is hard to find,
 build without it and add it later.

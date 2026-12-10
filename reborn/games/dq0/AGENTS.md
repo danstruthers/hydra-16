@@ -34,7 +34,7 @@ is built; OPEN.md holds the open questions; ../../tests/TESTING.md says which te
   ASCII, and read a doc's diff for mangled characters before committing.
 - **Generated files** (obj/gen, the .dat files, parts.inc, ovfn.inc, dq0cover.txt) are the build's: change their
   sources.
-- **The images.** Don't commit reborn/bin's images (prom*.bin, sdcard.img) with a change: they are rebuilt and
+- **The images.** Don't commit reborn/bin's images (prom*.bin, gamerom.bin, sdcard.img) with a change: they are rebuilt and
   committed on their own once the work is merged (as c7a8c5b7 did).
 
 ## Memory
@@ -47,8 +47,9 @@ is built; OPEN.md holds the open questions; ../../tests/TESTING.md says which te
   - 512 bytes in themec and themegen.
 
   At names1 (2026-11-24): dq0 3,262; dq0w 2,326; dq0d 2,406; dq0p 2,290; dq0m 2,208; dq0harn 2,182. The build
-  fails a task below its floor (build.js's FLOORS). The UI's main RAM is the tightest room in the game: put new code
-  in overlays and swapped parts, not there.
+  fails a task below its floor (build.js's FLOORS). At a1 (2026-12-08): dq0 7,551 and dq0w 5,458, the room A1 made
+  for RT1's stage 3 (built/2026-12-08-a1.md section 9): keep it for that. Put new code in overlays, swapped parts or
+  the paged ROM, not in main RAM.
 - **The headroom rule** (the user's, 2026-11-17): a part or bank under 64 bytes free, or a measure past 90% of its
   target, has its room or time won back before the next feature. The build lists the first (its "headroom" lines),
   the suite the second (after the tests).
@@ -56,6 +57,15 @@ is built; OPEN.md holds the open questions; ../../tests/TESTING.md says which te
   OVBANKS in the world, and ovbank[]), and fails a count kept by hand (build.js's overlaysCounted). A function goes in
   overlay n by `#pragma code-name ("OVnCODE")`; one named o_NAME and called as NAME gets its OVFN stub from the build
   (parts.js's ovstubs: obj/games/TASK/ovfn.inc). Write no stub.
+- **Code in the paged ROM** (A1, 2026-12-08: built/2026-12-08-a1.md). The world and the UI each have a ROM module
+  (dq0wrom, dq0rom: their .cfg's ROM area, rom.s), its bank at $A000 for the task's life. A function goes there by
+  `#pragma code-name (push, "ROMCODE")`: called by jsr as before, a part's code with no stub and no copy. Only code:
+  its rodata, data and BSS stay in RAM. Never main or what runs before ovl_load, nor anything the game's library calls
+  back or reaches (at.s's imports, ln_way's and wk_reach's functions, a struct rpt's keep), nor a file another task
+  compiles (level.c): build.js's romChecked fails the build and names it. The ROM modules are the game's (rom.txt's
+  "game" lines), in a chip of their own, U36 (bin/gamerom.bin, banks $60-$7F; a1b, 2026-12-09): a card whose game
+  changed needs that chip programmed again, never prom0-2 (the hardware test's checksums leave U36 out). A chip of
+  another build, or none, is caught by its stamp and said (dq0romstale, dq0romstaleui, dq0romnone).
 - **The fill rule.** An overlay followed by another in the same file needs `fill = yes, fillval = $FF` in its .cfg
   line. Without it the banks after it load shifted. Only the world's make.js checks this, so check it in the others.
 - **Swapped parts** are named, not numbered. parts.txt has a line a part, `NAME WISH what`; the C and the assembly

@@ -9,7 +9,6 @@
 # parts allow (64 without).
 spare 104   # (Each bank 104 free, not the headroom rule's 64: the next round's room spread over them; room8, 2026-11-24; 112, one1's: 128 no longer fits every bank, overlay 33 left 2; 104, one21f's: 112 no longer fits, overlay 1 left 30)
 dig_spell      22     Digging, and the rock it's into (overlay 22's, slice 4.10's); one spell of digging, every actor's (2026-11-23)
-climb          3      Climbing
 dungeon_begin  1      The dungeon begun, the strata below grown
 ui_requests    2      The change records' rarer work (store.c), the UI's requests; a thing of several, things moved by the count, what closes worked (things.c)
 doors          16     Doors (wdoor.c)
