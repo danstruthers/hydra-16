@@ -2935,6 +2935,15 @@ unsigned __fastcall__ s_out_still (unsigned char who)
         if (!HUB->pc.doing || HUB->now < HUB->pc.ready) {
             return 0;
         }
+        if ((unsigned char) HUB->pcsum.cond & C_DEAD) {
+            HUB->pc.ready = HUB->now + 0xFFFF;  /* (Dead as it lay (the referee's summary): never come round, rs.h's
+                                                **   RS_ROUSE, and not asked, as a dead denizen isn't (its mind gone, no
+                                                **   intent, den_down's): its ask raced the UI's end, its sheet
+                                                **   (RS_DESCRIBE), at the referee as the tasks' timing fell, the
+                                                **   referee's answers in another order at the turns pace (dq0lockwake's,
+                                                **   rt3's, 2026-12-10) */
+            return 0;
+        }
     }
     W_SLOT.kind = RS_ROUSE;
     W_SLOT.actor = who;
@@ -6968,8 +6977,8 @@ void scene (void);                              /* (Part scene's: a test's scene
 
 /* An intent carried out, the UI's: a step, a walk, a climb (each answered at once: the main RAM's); a turn, a wait
 ** and the quit part intent_few's (intent_few: slice 4.2's, the main RAM's room); the rest part intent_more's (intent_more) */
-#pragma code-name (push, "SW_step_to_CODE")
-#pragma rodata-name (push, "SW_step_to_RODATA")
+#pragma code-name (push, "ROMCODE")
+#pragma rodata-name (push, "RODATA")
 /* A way word's walk or step (h: its heading, | 16 a walk, | 8 a step; intent's: out_told 2), its pace known and the
 ** character's square (here, paced): its first words before its way's worked out, if its first square's walkable and no
 ** denizen's on it, where the UI can't say them at once (the dark, a light at its feet; in the light the UI's said them, the
@@ -7198,8 +7207,8 @@ static void __fastcall__ task_for (unsigned char kind, unsigned long t)
 ** load's tiring on its feet, the referee's (HOUSE.md's a load borne: standing or crouched, GA_STOOD; lying, sitting,
 ** kneeling, asleep or senseless, GA_REST).  Part rest_go's, small, its own (even2's, 2026-11-25: part intent_few's, 3,000 bytes
 ** copied in before a climb or any intent not its, 17,000 cycles of dq0pcfelled's "d"'s first letter, F1) */
-#pragma code-name (push, "SW_rest_go_CODE")
-#pragma rodata-name (push, "SW_rest_go_RODATA")
+#pragma code-name (push, "ROMCODE")
+#pragma rodata-name (push, "RODATA")
 void s_rest_go (void)
 {
     if (HUB->pc_task.kind == LT_SLEEP && HUB->now >= HUB->pc.ready && !HUB->pc_task.asking) {
@@ -7794,8 +7803,8 @@ static void turn (void)
                                                 **   recovery) */
 static unsigned char __fastcall__ wait_on (void);
 
-#pragma code-name (push, "SW_lockstep_CODE")     /* (Part lockstep's, turns_run's alone: the main RAM's room, one1's) */
-#pragma rodata-name (push, "SW_lockstep_RODATA")
+#pragma code-name (push, "ROMCODE")     /* (Part lockstep's, turns_run's alone: the main RAM's room, one1's) */
+#pragma rodata-name (push, "RODATA")
 static unsigned slice (void)
 {
     struct actor* a = HUB->actor;
@@ -7857,8 +7866,8 @@ unsigned char ui_behind (void);                 /* (Part lockstep's, below: s_ui
 unsigned char ui_stuck;                         /* (ui_behind's: the UI stuck, let by: TURN_WAIT waited, till it's seen to the
                                                 **   events) */
 unsigned char turns_run (void);                 /* (Part lockstep's, below: s_turns_run) */
-#pragma code-name (push, "SW_lockstep_CODE")     /* (Part lockstep, with jobs.s's quiet: the main RAM's room, even1's) */
-#pragma rodata-name (push, "SW_lockstep_RODATA")
+#pragma code-name (push, "ROMCODE")     /* (Part lockstep, with jobs.s's quiet: the main RAM's room, even1's) */
+#pragma rodata-name (push, "RODATA")
 unsigned char s_lockstep (void);
 
 /* ui_state's 1 waited out a tick at a time, the UI's things served meanwhile and nothing else: 1 as it waits.  A stuck
@@ -8763,9 +8772,10 @@ int main (int argc, char* argv[])
     return 0;
 }
 
-/* ==== Part ways: the ways across a room worked out (way's: see the way across a room, above) */
-#pragma code-name (push, "SW_ways_CODE")
-#pragma rodata-name (push, "SW_ways_RODATA")
+/* ==== The ways across a room worked out (way's: see the way across a room, above): the main RAM's, part ways's till
+** rt3's, 2026-12-09 (its copy in a climb's window gone, RT1's stage 3; the paged ROM's room part serve's) */
+#pragma code-name (push, "CODE")
+#pragma rodata-name (push, "RODATA")
 
 /* A climb's ways (the room's, from where the character stands) worked out before its part's swapped in (I_CLIMB's:
 ** s_climb's link_here asks them first), here in part ways with ways_go, called from the main code: no part to put back
@@ -8809,7 +8819,9 @@ static struct trap* __fastcall__ trap_at21 (unsigned char x, unsigned char y)
 
 /* Square wk_v reached from wk_u by way wk_e (walk.h's wk_reach), its floor wk_dz above u's: its time from the start
 ** (u's and the step's, by the pace: cost's, more on steps; a diagonal seven feet), and the first trap on its way (u's,
-** else its own, WC_TRAP) */
+** else its own, WC_TRAP).  The main RAM's: the library calls it back, its own bank at $A000 (romChecked's), the rest
+** of part ways the paged ROM's (rt3's, 2026-12-09: its copy in a climb's window gone, RT1's stage 3) */
+#pragma code-name (push, "CODE")
 static void reached (void)
 {
     static unsigned t, c;
@@ -8819,6 +8831,7 @@ static void reached (void)
     WAYS_T[wk_v] = t + c < t || t + c > 0xFFFE ? 0xFFFE : t + c;
     WAYS_TRAP[wk_v] = (t = WAYS_TRAP[wk_u]) != 0xFFFF ? t : wk_v8 & WC_TRAP ? wk_v : 0xFFFF;
 }
+#pragma code-name (pop)
 
 /* The ways from (fx, fy) to every square of room r's floor and walls it can walk to (walk.h's search, a step at a
 ** time, in the four ways' order: the first way to each found kept, as the one way's search was), in the ways' bank;
@@ -8826,11 +8839,11 @@ static void reached (void)
 ** way (WK_HANDS: walked up to; one it has handled opened as it goes, across's), along a passage none (WK_NODOOR: the
 ** walk stops at its doors); no square a denizen's on, nor one with a trap it knows of (it goes round), one hidden on
 ** it the way's (WC_TRAP: it stops there, on_way's) */
-#pragma bss-name (push, "SW_ways_RODATA")       /* (A row of squares read in: the part's own, while it runs) */
+#pragma bss-name (push, "BSS")       /* (A row of squares read in: the part's own, while it runs) */
 static unsigned char wrow[CW], wdoor[CW];
 static signed char werow[CW];
 #pragma bss-name (pop)
-#pragma bss-name (push, "SW_ways_RODATA")       /* (Its locals its part's own: no part swapped in while it runs;
+#pragma bss-name (push, "BSS")       /* (Its locals its part's own: no part swapped in while it runs;
                                                 **   the main RAM's room, 2026-11-18) */
 void __fastcall__ s_ways_go (unsigned char r, unsigned char fx, unsigned char fy)
 {

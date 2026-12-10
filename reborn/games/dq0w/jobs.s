@@ -63,7 +63,7 @@ _jobs:
 ; read, is under way by the second finding (ui_giving, an intent in the ring, its news), or done (lock2's, the main
 ; RAM's room: lock1's ls_w read first).  In assembly, a part of its own (its stub's, parts.txt's): the main RAM's room.
 ; The hub's header in the window
-            .export     _s_lockstep
+            .export     _s_lockstep, _lockstep
             .import     _pc_tired, _was_busy, _move, _hub_ring, _hub0, _hub_map, _hub_sleep
             .include    "dq0hub_jobs.inc"       ; (hub.h's: the build's, ../dq0/hubgen.js)
 
@@ -74,7 +74,9 @@ ls_on:      .res        1                       ; (Found quiet once: its places'
 ls_fp:      .res        1
 ls_mb:      .res        1
 
-            .segment    "SW_lockstep_CODE"      ; (Part lockstep: the main RAM's room, lock2's)
+            .segment    "ROMCODE"              ; (The paged ROM's, dq0wrom: part lockstep's till rt3's, 2026-12-09, its
+                                                ;   copy back after each denizen's turn gone, fix5's; lock2's part)
+_lockstep:                                      ; (Called as lockstep, no stub)
 _s_lockstep:
             lda         HUB_WINDOW + HUBO_PACE  ; The turns pace alone
             and         #3

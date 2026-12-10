@@ -14,8 +14,8 @@
 #include "cmds.h"
 
 #pragma local-strings (on)                      /* (A function's strings beside it: a part's in it) */
-#pragma code-name (push, "SW_commands_CODE")
-#pragma rodata-name (push, "SW_commands_RODATA")
+#pragma code-name (push, "ROMCODE")
+#pragma rodata-name (push, "RODATA")
 
 /* A portal worked (pa: PA_*; cmd.obj.kind a door, a window, or either): found, walked up to, its blow's thing in hand,
 ** faced, its first words (part missiles's feature; or which, asked; walked up to first, then again), then the world's work */

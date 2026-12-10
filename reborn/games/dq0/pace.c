@@ -20,8 +20,9 @@
 #include "level.h"
 
 #pragma local-strings (on)
-#pragma code-name (push, "SW_pace_CODE")
-#pragma rodata-name (push, "SW_pace_RODATA")
+#pragma code-name (push, "CODE")       /* (A pace's command: the UI's main RAM, part pace's till rt3's, 2026-12-09:
+                                        **   its copy in a small move's window gone, RT1's stage 3; the paged ROM full) */
+#pragma rodata-name (push, "RODATA")
 
 #define NW      12
 unsigned char paced;
@@ -275,6 +276,11 @@ unsigned char __fastcall__ s_pace_cmd (const char* l)
     }
     return !k;
 }
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+#pragma code-name (push, "SW_pace_CODE")        /* (Travel's: part pace's) */
+#pragma rodata-name (push, "SW_pace_RODATA")
 
 /* The words p (one or more, a space between) among the line's, one after another: 1 if so (split's) */
 static unsigned char __fastcall__ said (const char* p)

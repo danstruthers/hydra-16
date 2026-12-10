@@ -13,8 +13,8 @@
 #include "cmds.h"
 
 #pragma local-strings (on)                      /* (A function's strings beside it: a part's in it) */
-#pragma code-name (push, "SW_commands_CODE")
-#pragma rodata-name (push, "SW_commands_RODATA")
+#pragma code-name (push, "ROMCODE")
+#pragma rodata-name (push, "RODATA")
 
 /* A grapple's move g (rs.h's GM_*, | GT_TRY: blows.c's grapple, overlay 19's: HOUSE.md's grappling, 2026-11-09) sent
 ** (I_ATTACK, its b AIM_GRAPPLE | the move), or why not said; GT_TRY's none beside, 0, nothing said */
