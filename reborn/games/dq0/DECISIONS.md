@@ -2659,3 +2659,12 @@ After OPEN.md was triaged against WORLD-MODEL.md (docs2), the user answered its 
   and deep water don't harm them, and they neither leave bad air nor make for the surface." Not built yet.
 - **How a beast leaves bad air** (one21d's question, 10.8): "A beast leaves bad air as it flees a foe, hurried; folk
   walk out of it." Not built yet.
+
+## Game code in the paged ROM, and its own chip: the user's answers (2026-12-09)
+
+- **Game code in the paged ROM, for good** (A1, built/2026-12-08-a1.md 4): the trial measured, the user kept it: the
+  world's and the UI's code in ROM modules of their own (dq0wrom, dq0rom), the board's ROM programmed again when
+  that code changes. The user chose "Keep it".
+- **The game's ROM modules in a chip of their own** (a1's open question 1): in the empty socket U36, so a game
+  change reprograms that chip alone and never prom0 or prom1 (the system's, and the hardware test's checksums). The
+  user chose "Own chip in U36". Not built yet.
