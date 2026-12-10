@@ -15,8 +15,8 @@
 
 #pragma local-strings (on)                      /* (A function's strings beside it: a part's in it, an overlay's in it) */
 
-#pragma code-name (push, "SW_commands_CODE")
-#pragma rodata-name (push, "SW_commands_RODATA")
+#pragma code-name (push, "ROMCODE")
+#pragma rodata-name (push, "RODATA")
 
 /* After a thing's handled (taken up, put down ...): what's to hand told the referee.  Its time, and its look in a new
 ** light, the world's, spent as it answered (things.c's ans_plan: the one-path plan's step 1, 2026-11-26; this was

@@ -1112,10 +1112,22 @@ void o_fore_sync (void)
                                                 **   to strike (O_BEGUN, its rest still to work out: one19d), the line's
                                                 **   first letter not held behind the referee's whole round) */
     }
-    f = t ? FS_UI | FS_SENS | (c ? FS_CMD : 0) | (k ? FS_REF : 0) : c ? FS_UI | FS_PARSE : 0;
+    f = t ? FS_UI | FS_SENS | (c ? FS_CMD : 0) | (k ? FS_REF : 0) : c ? FS_UI | FS_PARSE :
+        (hub_mem (0, r, (const void*) &HUB->ui_want, 2), hub_mem (0, r + 2, (const void*) &HUB->ui_keys, 1),
+        r[0] == r[1] && !r[2]) ? FS_UI : 0;
                                                 /* (The turns pace: the command parser with the UI, the world not: a
                                                 **   line's parse in the background some 260,000 cycles of its 165,000,
-                                                **   dq0answer's "put the whetstone in the sack", speed8, 2026-11-21) */
+                                                **   dq0answer's "put the whetstone in the sack", speed8, 2026-11-21.
+                                                **   And the UI alone while the world's quiet for it (ui_want, w_idle:
+                                                **   the lockstep's), waiting on the player for a line's first key: one
+                                                **   that wakes it (the console's wake) seen at once, not after the
+                                                **   maker's look-ahead and the world's passes had their turns, 50,000
+                                                **   cycles of a line's first letter, dq0fightcmd's first "d": rt3's,
+                                                **   2026-12-09, RT1's stage 3.  Asleep, it takes nothing from them.
+                                                **   Not as the line's typed (ui_keys): its keys' echo the foreground's
+                                                **   then, eight ticks of a fast typist's line, the world's quiet passes
+                                                **   not had (a test's scene posted at its first key put after its
+                                                **   Enter, not before: dq0stirtyped's look, rt3's, 2026-12-10)) */
     if (f != fored) {
         o_fore_set (f);
     }
@@ -1589,8 +1601,9 @@ void __fastcall__ s_came (const struct msg* m)
 
 /* ==== Part news: the rarer news of the world's, worded (events()'s, the character's: a dig, a ledge, a climb, a harm, a
 ** portal worked; its own part, the main RAM's room: slice 4.1b's) */
-#pragma code-name (push, "SW_news_CODE")
-#pragma rodata-name (push, "SW_news_RODATA")
+#pragma code-name (push, "ROMCODE")     /* (Part news's till rt3's, 2026-12-10: dq0rom's, its copies in a
+                                                **   line's window gone, RT1's stage 3) */
+#pragma rodata-name (push, "RODATA")
 
 /* The state a harm leaves the character in (shock, bleeding, a leg or an arm useless: rs.h's C_*, cond its low byte),
 ** said.txt's HARM.state: each once an answer, then "still" (a second harm's: a door battered, its trap after; task.c's
@@ -2009,8 +2022,8 @@ unsigned char s_hold_first (void)
 #pragma rodata-name (pop)
 
 /* ==== Part missiles (slice 4.7's): the missiles (overlay 1's bank, after its own) */
-#pragma code-name (push, "SW_missiles_CODE")
-#pragma rodata-name (push, "SW_missiles_RODATA")
+#pragma code-name (push, "ROMCODE")
+#pragma rodata-name (push, "RODATA")
 
 /* ---- The missiles (slice 4.7's: DUNGEON.md's fights complete), s_command's: a shot ("shoot the bandit", "fire the
 ** bow at the rat", "shoot at the rat with my bow"; "shoot", the target), a throw at a denizen ("throw the dagger at
@@ -2158,10 +2171,10 @@ unsigned char s_missiles (void)
 
 #pragma code-name (pop)
 #pragma rodata-name (pop)
-#pragma code-name (push, "SW_commands_CODE")  /* (Part commands's, its caller's (hself.c's s_self_do), one17c's: part
+#pragma code-name (push, "ROMCODE")  /* (Part commands's, its caller's (hself.c's s_self_do), one17c's: part
                                                 **   news copied in and part commands back after it, 69,000 cycles of a
                                                 **   position's first letter, "sit": part news's before) */
-#pragma rodata-name (push, "SW_commands_RODATA")
+#pragma rodata-name (push, "RODATA")
 
 /* The hands' and limbs' commands (s_command's: slice 4.1b's): what's in its hands changed over ("swap hands", "switch
 ** hands": the things' IO_SWAP, its words, its time); getting up ("get up", "stand", "rise": the world's I_RISE, the
@@ -2211,8 +2224,8 @@ void __fastcall__ intend2 (unsigned char kind, unsigned w1, unsigned w2)
     hub_back (b);
 }
 
-#pragma code-name (push, "SW_commands_CODE")
-#pragma rodata-name (push, "SW_commands_RODATA")
+#pragma code-name (push, "ROMCODE")
+#pragma rodata-name (push, "RODATA")
 
 /* An intent sent: the character's busy with it */
 static void __fastcall__ sent (struct msg* m)
@@ -2472,8 +2485,8 @@ void __fastcall__ s_dig_used (unsigned bk)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
-#pragma code-name (push, "SW_commands_CODE")
-#pragma rodata-name (push, "SW_commands_RODATA")
+#pragma code-name (push, "ROMCODE")
+#pragma rodata-name (push, "RODATA")
 
 /* A portal's part, fixed in it (a door's bar, a window's pane or its bars: IR_FIXED, its square in the request's x,
 ** y): the portal at it or beside it faced, and the part lifted out (the maker's: a bar only from its side), then taken
@@ -2617,8 +2630,8 @@ static unsigned char __fastcall__ at_once (const char* l)
     return free_cmd (l);                        /* (1 at once; 0 held; 2 held, its fight stopped for it: task.c's) */
 }
 
-#pragma code-name (push, "SW_commands_CODE")
-#pragma rodata-name (push, "SW_commands_RODATA")
+#pragma code-name (push, "ROMCODE")
+#pragma rodata-name (push, "RODATA")
 
 /* A line typed as the character lies senseless, or waiting as it was knocked out (main's, out_told: told so): not
 ** taken, nor any behind it, its refusal said once (the user's, 2026-11-13: no commands queued through a black-out, to
@@ -2831,8 +2844,8 @@ static unsigned long seed;                      /* (Its seed: the clock's, as th
 static const char* file = "";                   /* (-c's: the character's file) */
 static const char* rules = "harn";              /* (The ruleset, if none's given: HarnMaster's) */
 
-#pragma code-name (push, "SW_missiles_CODE")    /* (Part missiles's since 2026-11-02: part game_args's room) */
-#pragma rodata-name (push, "SW_missiles_RODATA")
+#pragma code-name (push, "ROMCODE")    /* (Part missiles's since 2026-11-02: part game_args's room) */
+#pragma rodata-name (push, "RODATA")
 
 #pragma code-name (push, "SW_reach_steps_CODE")
 #pragma rodata-name (push, "SW_reach_steps_RODATA")
@@ -3270,8 +3283,9 @@ void s_go_up_to (void)
 
 #pragma code-name (pop)
 #pragma rodata-name (pop)
-#pragma code-name (push, "SW_game_args_CODE")
-#pragma rodata-name (push, "SW_game_args_RODATA")
+#pragma code-name (push, "ROMCODE")    /* (The UI's paged ROM, dq0rom: part game_args's till rt3's, 2026-12-09, its
+                                        **   copy in "go to"'s window gone: RT1's stage 3) */
+#pragma rodata-name (push, "RODATA")
 
 /* A place in the room the character's in (its square: sway.c's place_said, overlay 14's place_sq, P5's puts there too,
 ** 2026-11-18): the square there walked to (I_GOTO, a 1: the nearest the way reaches, a cave's rock about it); in the
@@ -3308,6 +3322,11 @@ unsigned char __fastcall__ s_place_go (const struct cmd* c)
     }
     return 1;
 }
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+#pragma code-name (push, "SW_game_args_CODE")
+#pragma rodata-name (push, "SW_game_args_RODATA")
 
 /* A test's scene file (dq0 -S FILE: hub.h's sc_said and its numbers): a line a fact, its word and its number, "hour 128",
 ** "sky 0", "air 21", "well 2", "furn 0" (a word known by its first letter), into scn, the hub's as it's made */

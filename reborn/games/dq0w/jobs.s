@@ -63,7 +63,7 @@ _jobs:
 ; read, is under way by the second finding (ui_giving, an intent in the ring, its news), or done (lock2's, the main
 ; RAM's room: lock1's ls_w read first).  In assembly, a part of its own (its stub's, parts.txt's): the main RAM's room.
 ; The hub's header in the window
-            .export     _s_lockstep
+            .export     _s_lockstep, _lockstep
             .import     _pc_tired, _was_busy, _move, _hub_ring, _hub0, _hub_map, _hub_sleep
             .include    "dq0hub_jobs.inc"       ; (hub.h's: the build's, ../dq0/hubgen.js)
 
@@ -74,7 +74,9 @@ ls_on:      .res        1                       ; (Found quiet once: its places'
 ls_fp:      .res        1
 ls_mb:      .res        1
 
-            .segment    "SW_lockstep_CODE"      ; (Part lockstep: the main RAM's room, lock2's)
+            .segment    "ROMCODE"              ; (The paged ROM's, dq0wrom: part lockstep's till rt3's, 2026-12-09, its
+                                                ;   copy back after each denizen's turn gone, fix5's; lock2's part)
+_lockstep:                                      ; (Called as lockstep, no stub)
 _s_lockstep:
             lda         HUB_WINDOW + HUBO_PACE  ; The turns pace alone
             and         #3
@@ -168,6 +170,114 @@ _s_lockstep:
             lda         #T_DENIZENS
             jsr         _hub_ring
             jmp         @nap
+
+; unsigned char __fastcall__ sw_pre (const void* stub): a key breaks a job's work off (rt3's, 2026-12-10, RT1 stage 3 (b):
+; D17's window, a line's Enter to its first letter): the part the stub's call will copy in (its part, the stubs' tables')
+; copied in before that call, in slices; at the real paces broken off between them by a line's Enter since it began
+; (the hub's ui_enter moved on: the UI's answer waits on the world, not on the copy and the job after it).  0, broken
+; off: the area holds none (swapped 0, the next call's copy whole), the job not run, due still, run as its give-way lets
+; it.  Else 1: the part's there (copied; or there already; or the turns pace, the stub's own copy, as ever; or a part's
+; call going on, swsp, the stub's copy then: none from a part's code), the call finds it.  The window as it was.  A
+; job's own call, from the main RAM's code or the paged ROM's, before anything of its work's done (den_run's, burn_run's,
+; trace_job's: dq0w.c)
+            .export     _sw_pre, sw_brk
+            .importzp   swapped, ptr1
+            .import     swload, sw_call2, sw_stubbank, __SWSTP_LOAD__, _hub_u, _hub_x, swbank
+            .bss
+pre_on:     .res        1                       ; (A copy of sw_pre's going on, at a real pace)
+pre_en:     .res        1                       ; (The hub's ui_enter as it began)
+pre_s:      .res        1                       ; (The stack as sw_pre called swload)
+pre_bk:     .res        1                       ; (The window's bank as sw_pre was called)
+            .segment    "ROMCODE"
+_sw_pre:
+            ldy         swsp                    ; (A part's call going on: the stub's copy)
+            bne         @yes
+            sta         ptr1
+            stx         ptr1 + 1
+            lda         $00
+            sta         pre_bk
+            ldy         #3                      ; Its part: the stub's number, the tables' page its call's
+            lda         (ptr1),y
+            tax
+            lda         sw_stubbank
+            sta         $00
+            ldy         #1
+            lda         (ptr1),y
+            cmp         #<sw_call2
+            bne         @one
+            iny
+            lda         (ptr1),y
+            cmp         #>sw_call2
+            bne         @one
+            ldy         __SWSTP_LOAD__ + 256,x
+            bra         @got
+@one:
+            ldy         __SWSTP_LOAD__,x
+@got:
+            cpy         swapped
+            beq         @back                   ; (There already)
+            lda         $FFF1                   ; The hub's header: its pace, its ui_enter now
+            pha
+            lda         _hub_u
+            sta         $FFF1
+            lda         _hub_x
+            sta         $00
+            lda         HUB_WINDOW + HUBO_ENTER
+            sta         pre_en
+            lda         HUB_WINDOW + HUBO_TPR
+            ora         HUB_WINDOW + HUBO_TPR + 1
+            sta         pre_on                  ; (Armed at the real paces alone)
+            pla
+            sta         $FFF1
+            lda         pre_bk
+            sta         $00
+            lda         pre_on
+            beq         @yes                    ; (The turns pace: the stub's copy, as ever)
+            tsx
+            stx         pre_s
+            jsr         swload                  ; (Its copy, sw_brk's looks between its slices)
+            stz         pre_on
+@back:
+            lda         pre_bk
+            sta         $00
+@yes:
+            lda         #1
+            ldx         #0
+            rts
+
+; sw_brk: swload's look between its slices (../dq0/swap.inc's SWBREAK): in sw_pre's copy alone (pre_on), a line's Enter
+; since it began: the copy broken off, back out to sw_pre's caller, its 0.  Else the image's bank put back (swbank).
+; Keeps .X and .Y
+sw_brk:
+            lda         pre_on
+            beq         @on
+            lda         $FFF1
+            pha
+            lda         _hub_u
+            sta         $FFF1
+            lda         _hub_x
+            sta         $00
+            lda         HUB_WINDOW + HUBO_ENTER
+            cmp         pre_en
+            bne         @off
+            pla
+            sta         $FFF1
+            lda         swbank
+            sta         $00
+@on:
+            rts
+@off:
+            pla
+            sta         $FFF1
+            ldx         pre_s                   ; (The stack as sw_pre called swload: swload's own pushes let go)
+            txs
+            stz         pre_on
+            stz         swapped                 ; (The area holds none)
+            lda         pre_bk
+            sta         $00
+            lda         #0
+            tax
+            rts                                 ; (sw_pre's return)
 
 ; unsigned char ui_state (void): dq0w.c's (its comment there): at the turns pace the events told the UI hasn't seen to
 ; yet, 1; 2 no turn either (a real pace, paused, held, a command being given, dead); 0 quitting, or none.  In the main

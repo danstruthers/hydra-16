@@ -2167,8 +2167,8 @@ unsigned char s_ask_serve (void)
 
 /* ==== Part serve (part things's till 2026-11-03: every call a handling makes out to another part comes back here, and part things
 ** all its 3,600 bytes each time: the user's D17): a request of the things served */
-#pragma code-name (push, "SW_serve_CODE")
-#pragma rodata-name (push, "SW_serve_RODATA")
+#pragma code-name (push, "ROMCODE")
+#pragma rodata-name (push, "RODATA")
 
 /* (Part serve's own: none owed, serve's) */
 static void rclear10 (void)
@@ -2241,8 +2241,8 @@ void s_tools (void)
     HUB->ireq.y = hh;
 }
 
-#pragma code-name (push, "SW_serve_CODE")
-#pragma rodata-name (push, "SW_serve_RODATA")
+#pragma code-name (push, "ROMCODE")
+#pragma rodata-name (push, "RODATA")
 
 /* What's in the character's hands (IO_HANDS: a blow with nothing named, the UI's), their kinds in the request's x, its
 ** main hand's (or a thing's in both), and y, its other's (0 none: held_kinds') */
@@ -2526,9 +2526,10 @@ static char take_nm[16];                        /* (A count to take up, walked o
 static unsigned char take_sel, take_cnt;
 extern unsigned char tk_n;                      /* (Part inventory's: the kinds taken, s_moved's) */
 
-#pragma code-name (push, "SW_take_which_CODE")   /* (A part of its own, even4's: part serve's copies, every request's, not
-                                                **   the bigger for it) */
-#pragma rodata-name (push, "SW_take_which_RODATA")
+#pragma code-name (push, "CODE")      /* (A part of its own, even4's: part serve's copies, every request's, not
+                                                **   the bigger for it; the main RAM's since rt3's, 2026-12-09, its copies in
+                                                **   a take's window gone, RT1's stage 3) */
+#pragma rodata-name (push, "RODATA")
 /* ---- Which one (the user's playtest, 2026-11-06: "if all three are on the ground, I should get a prompt for which one,
 ** with longer descriptions of each"; the designators' step 5): of those lying about that a take's name fits (none
 ** chosen by a selector, a count, a letter, "take all"), all found in the take's own pass (pick's wlist, their numbers in
@@ -2536,7 +2537,7 @@ extern unsigned char tk_n;                      /* (Part inventory's: the kinds 
 ** those alike once: two or more that differ, each one's id, kind, count and state (WS_*) into the text for the UI to
 ** word and ask ("12 7 1 1|13 7 1 2|"), IR_WHICH; else 0 (one, or all alike: the chooser's, as ever) */
 #define NWHICH          4
-#pragma bss-name (push, "SW_take_which_RODATA") /* (Its locals the part's own: the main RAM's room) */
+#pragma bss-name (push, "BSS") /* (Its locals the part's own: the main RAM's room) */
 static unsigned char which (void)
 {
     static unsigned id[NWHICH], q[NWHICH];

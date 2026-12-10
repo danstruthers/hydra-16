@@ -597,8 +597,9 @@ static unsigned long walk_t;                    /* (walk's: the time it takes) *
 void __fastcall__ walk (unsigned char d);       /* (Part walks's, its stub: across's, part across's) */
 
 
-#pragma code-name (push, "SW_intent_few_CODE")  /* (The main RAM's room, 2026-11-03) */
-#pragma rodata-name (push, "SW_intent_few_RODATA")
+#pragma code-name (push, "ROMCODE")     /* (Part intent_few's till rt3's, 2026-12-10: dq0wrom's, its copies in a turn's
+                                                **   window gone, RT1's stage 3; the main RAM's room, 2026-11-03) */
+#pragma rodata-name (push, "RODATA")
 void __fastcall__ no_way (unsigned why);
 
 /* Stopped by a denizen in its way before it's gone a square (told: the actor's) */
@@ -2935,6 +2936,15 @@ unsigned __fastcall__ s_out_still (unsigned char who)
         if (!HUB->pc.doing || HUB->now < HUB->pc.ready) {
             return 0;
         }
+        if ((unsigned char) HUB->pcsum.cond & C_DEAD) {
+            HUB->pc.ready = HUB->now + 0xFFFF;  /* (Dead as it lay (the referee's summary): never come round, rs.h's
+                                                **   RS_ROUSE, and not asked, as a dead denizen isn't (its mind gone, no
+                                                **   intent, den_down's): its ask raced the UI's end, its sheet
+                                                **   (RS_DESCRIBE), at the referee as the tasks' timing fell, the
+                                                **   referee's answers in another order at the turns pace (dq0lockwake's,
+                                                **   rt3's, 2026-12-10) */
+            return 0;
+        }
     }
     W_SLOT.kind = RS_ROUSE;
     W_SLOT.actor = who;
@@ -3491,9 +3501,12 @@ unsigned char __fastcall__ s_wstart (char** argv)
 static void things (void);
 static void chart_job (void);
 static unsigned char burn_due_ (void);
-void burn_job (void);
+static void burn_run (void);                    /* (The lights' row's job: the time believed's pass its own, rt3's) */
+static unsigned char burn_held;                 /* (Its time believed's pass held, or its copy broken off: burn_run's,
+                                                **   the start's look, rt3's) */
 #define START_WORK      (2 * HY_TICK_HZ)        /* (The start's own work's longest: s_start's) */
-#define START_BURN()    (HUB->tpr && burn_due_ ())  /* (The lights' first minute, the start's: the real paces') */
+static unsigned char start_burn (void);
+#define START_BURN()    start_burn ()           /* (The lights' first minute, the start's: the real paces') */
 void __fastcall__ s_start (const char* dir)
 {
     unsigned t0;
@@ -3554,7 +3567,8 @@ void __fastcall__ s_start (const char* dir)
             chart_job ();
         }
         if (START_BURN ()) {
-            burn_job ();
+            burn_run ();                        /* (Its time believed's pass its own, rt3's: held, left
+                                                **   to the main loop's next pass that's free, start_burn's) */
         }
         stocks ();                              /* (Last: what the rest had made stocked too) */
     } while ((chart_late || START_BURN ()) && !HUB->ui_keys && (unsigned) (hy_ticks () - t0) < START_WORK);
@@ -6968,8 +6982,8 @@ void scene (void);                              /* (Part scene's: a test's scene
 
 /* An intent carried out, the UI's: a step, a walk, a climb (each answered at once: the main RAM's); a turn, a wait
 ** and the quit part intent_few's (intent_few: slice 4.2's, the main RAM's room); the rest part intent_more's (intent_more) */
-#pragma code-name (push, "SW_step_to_CODE")
-#pragma rodata-name (push, "SW_step_to_RODATA")
+#pragma code-name (push, "ROMCODE")
+#pragma rodata-name (push, "RODATA")
 /* A way word's walk or step (h: its heading, | 16 a walk, | 8 a step; intent's: out_told 2), its pace known and the
 ** character's square (here, paced): its first words before its way's worked out, if its first square's walkable and no
 ** denizen's on it, where the UI can't say them at once (the dark, a light at its feet; in the light the UI's said them, the
@@ -7168,7 +7182,7 @@ static void __fastcall__ intent (struct msg* m)
 }
 
 /* ==== Part intent_few: a turn, a wait, the quit (intent's; its own part, the main RAM's room: slice 4.2's) */
-#pragma code-name (push, "SW_intent_few_CODE")
+#pragma code-name (push, "ROMCODE")     /* (dq0wrom's since rt3's, 2026-12-10) */
 
 /* Tired a level more by strenuous work (pc_tired): asked, soft, as it goes on (the main loop's: here, the main RAM's
 ** room, one20d's) */
@@ -7182,7 +7196,7 @@ void s_tired_ask (void)
     pc_tired = 0;
     task_word (&m);
 }
-#pragma rodata-name (push, "SW_intent_few_RODATA")
+#pragma rodata-name (push, "RODATA")
 
 /* A timed long task begun, t tenths long (a wait, a sleep; the timed work, a spell's casting to come, as they're
 ** longer): its length in tenths, or in minutes past what sixteen bits of them hold (LONG_T, 100 minutes: the long
@@ -7198,8 +7212,8 @@ static void __fastcall__ task_for (unsigned char kind, unsigned long t)
 ** load's tiring on its feet, the referee's (HOUSE.md's a load borne: standing or crouched, GA_STOOD; lying, sitting,
 ** kneeling, asleep or senseless, GA_REST).  Part rest_go's, small, its own (even2's, 2026-11-25: part intent_few's, 3,000 bytes
 ** copied in before a climb or any intent not its, 17,000 cycles of dq0pcfelled's "d"'s first letter, F1) */
-#pragma code-name (push, "SW_rest_go_CODE")
-#pragma rodata-name (push, "SW_rest_go_RODATA")
+#pragma code-name (push, "ROMCODE")
+#pragma rodata-name (push, "RODATA")
 void s_rest_go (void)
 {
     if (HUB->pc_task.kind == LT_SLEEP && HUB->now >= HUB->pc.ready && !HUB->pc_task.asking) {
@@ -7794,8 +7808,8 @@ static void turn (void)
                                                 **   recovery) */
 static unsigned char __fastcall__ wait_on (void);
 
-#pragma code-name (push, "SW_lockstep_CODE")     /* (Part lockstep's, turns_run's alone: the main RAM's room, one1's) */
-#pragma rodata-name (push, "SW_lockstep_RODATA")
+#pragma code-name (push, "ROMCODE")     /* (Part lockstep's, turns_run's alone: the main RAM's room, one1's) */
+#pragma rodata-name (push, "RODATA")
 static unsigned slice (void)
 {
     struct actor* a = HUB->actor;
@@ -7857,8 +7871,8 @@ unsigned char ui_behind (void);                 /* (Part lockstep's, below: s_ui
 unsigned char ui_stuck;                         /* (ui_behind's: the UI stuck, let by: TURN_WAIT waited, till it's seen to the
                                                 **   events) */
 unsigned char turns_run (void);                 /* (Part lockstep's, below: s_turns_run) */
-#pragma code-name (push, "SW_lockstep_CODE")     /* (Part lockstep, with jobs.s's quiet: the main RAM's room, even1's) */
-#pragma rodata-name (push, "SW_lockstep_RODATA")
+#pragma code-name (push, "ROMCODE")     /* (Part lockstep, with jobs.s's quiet: the main RAM's room, even1's) */
+#pragma rodata-name (push, "RODATA")
 unsigned char s_lockstep (void);
 
 /* ui_state's 1 waited out a tick at a time, the UI's things served meanwhile and nothing else: 1 as it waits.  A stuck
@@ -8257,9 +8271,14 @@ static unsigned char trace_due (void)
 
 /* The passings journalled taken into the traces' store: part trace_store's, giving way as a command comes; 160,000 cycles of
 ** the world's and a part's swap, on whichever answer it fell: 2026-11-03 */
+unsigned char __fastcall__ sw_pre (const void* stub);   /* (jobs.s's: the job's first part copied in, in slices a line's
+                                                **   Enter breaks off at the real paces; 0 broken off, the job let be,
+                                                **   due still: rt3's, 2026-12-10, RT1 stage 3 (b)) */
 static void trace_job (void)
 {
-    tr_flush (TF_SOME);
+    if (sw_pre ((const void*) tr_flush)) {
+        tr_flush (TF_SOME);
+    }
 }
 
 /* The soonest an actor's long task is done (the hub's dtask, t_live one's under way: the one-path plan's step 2,
@@ -8424,10 +8443,18 @@ static unsigned char burn_due_ (void)
     return HUB->round && (burn_ask || HUB->now >= burn_due);
 }
 
+static unsigned char start_burn (void)          /* (START_BURN's: the start's, the real paces'; not once its time
+                                                **   believed's pass is held, burn_held: the main loop's next pass that's
+                                                **   free then, rt3's) */
+{
+    return HUB->tpr && burn_due_ () && !burn_held;
+}
+
 #pragma code-name (pop)
 
 /* The lights' minute (burn_due: a minute on, a rest's ten; or at once, burn_ask: a light's change, the time it believes
-** alone, TS_ASK, the sconces' pass, BA_SCONCES), once the game's begun (WQ_START's, its clock a game carried on's) */
+** alone, TS_ASK, the sconces' pass, BA_SCONCES), once the game's begun (WQ_START's, its clock a game carried on's).
+** The time it believes alone not here: burn_run's, part burning not copied in for it (rt3's) */
 #pragma code-name (push, "SW_burning_CODE")     /* (burns_now's: the main RAM's room, 2026-11-18) */
 #pragma rodata-name (push, "SW_burning_RODATA")
 void s_burn_job (void)
@@ -8436,19 +8463,6 @@ void s_burn_job (void)
                                                 **   its passes of the store, a command coming between, 2026-11-04) */
         burn_ask &= ~BA_SCONCES;
         sconce_lights (0xFF);
-    } else if (burn_ask == TS_ASK && HUB->now < burn_due) {
-        HUB->tb.due = 0;                        /* (The time it believes alone, if the burning's look isn't due: no light
-                                                **   looked at, its next look as it was, so nothing else moves for it; a
-                                                **   command in hand, its answer first, at the next look) */
-        burn_ask = 0;
-        if (!gw_held (&gburn, GW_LOOK | GW_ALL)) {    /* (The one give-way, 2026-11-19: at the
-                                                **   turns pace not held, at the real paces while anything's in hand) */
-            tsense ();                          /* (At the real paces; the turns pace's by its clock alone.  Not while
-                                                **   a line's typed either: its Enter came as it began, the UI not yet
-                                                **   round to it, and the command waited on it, 200,000 cycles, the
-                                                **   menacing turn's first letter 713,000; nor while a look one way's
-                                                **   rest is awaited, the senses' and the maker's, 2026-11-19) */
-        }
     } else {
         burns_now ();                           /* (The lights burnt down, a game minute's: part burning's; a command's answer
                                                 **   first, some 200,000 cycles of the world's) */
@@ -8462,6 +8476,34 @@ void s_burn_job (void)
 #pragma rodata-name (pop)
 void burn_job (void);                           /* (Its stub, bank.s's) */
 
+/* The lights' row's job (rt3's, 2026-12-10, RT1 stage 3 (b)): the time it believes alone (TS_ASK), if the burning's
+** look isn't due, its own pass (tsense, part time_believed): no light looked at, its next look as it was, so nothing
+** else moves for it, part burning not copied in for it; else part burning copied in, then its work (s_burn_job's).
+** Each part's copy in slices a line's Enter breaks off at the real paces (sw_pre): broken off, the rest not done, its
+** due as it was (burn_ask).  The time believed held by the one give-way (2026-11-19: at the turns pace not held, at
+** the real paces while anything's in hand: a line's typed, its Enter come as it began and the command waiting on it,
+** 200,000 cycles, the menacing turn's first letter 713,000; a command; a look one way's rest awaited, the senses' and
+** the maker's), or its copy broken off: asked again at the next pass that's free (GW_ALL's), nothing copied while it
+** waits.  It was the next minute's look: the game's first rest since it began (the referee's RS_EXERT, rest_go's,
+** minutes of it) left to the first line's intent, in its window (dq0pcfelled's played and normal first "d", the time
+** believed's pass held as the UI told the start: 40,000 to 60,000 cycles, rt3's, 2026-12-10) */
+static void burn_run (void)
+{
+    burn_held = 0;
+    if (burn_ask == TS_ASK && HUB->now < burn_due) {
+        if (gw_held (&gburn, GW_LOOK | GW_ALL) || !sw_pre ((const void*) tsense)) {
+            burn_held = 1;
+            return;
+        }
+        HUB->tb.due = 0;
+        burn_ask = 0;
+        tsense ();
+        hub_map (0);
+    } else if (sw_pre ((const void*) burn_job)) {
+        burn_job ();
+    }
+}
+
 /* The denizens' intents carried out (part den_bodies's den_intents); but a denizen's things to make (I_KIT) at the
 ** ring's tail made by part kit_run, part den_bodies not copied in for it, nor back after it as it gives way to a
 ** command come (its intent left in the ring, kit_off's): a small part's copy instead, 3,000 cycles.  Part den_bodies's
@@ -8472,11 +8514,20 @@ static void den_run (void)
 {
     hub_map (0);
     if (tasks_due ()) {
+        if (!sw_pre ((const void*) den_tasks)) {
+            return;                             /* (Its copy broken off by a line's Enter: the job due still, rt3's) */
+        }
         den_tasks ();                           /* (The actors' long tasks come to their end: part den_limbs's) */
         hub_map (0);
     }
-    if (DEN_INTENTS () && (HUB->di[HUB->di_tail].kind != I_KIT || kit_run ())) {
-        den_intents ();
+    if (DEN_INTENTS () && (HUB->di[HUB->di_tail].kind != I_KIT || kit_run ()) && sw_pre ((const void*) den_intents)
+        && !den_held ()) {
+        den_intents ();                         /* (Part den_bodies copied in first, in slices a line's Enter breaks
+                                                **   off: sw_pre's, rt3's.  Its give-way looked at again after the
+                                                **   copy, as den_intents looks before each intent: a line's first key
+                                                **   come as it was copied, none taken, the job due still; called, it
+                                                **   would only have looked and gone back (dq0hold's line typed again,
+                                                **   its first key in the copy at 37 bytes, rt3's, 2026-12-10) */
     }
 }
 
@@ -8546,7 +8597,7 @@ void (* const jobs_run[]) (void) = {
     stocks,                                     /* (Their things put down, marked so) */
     chart_job, trace_job,
     den_run,                                    /* (The denizens' intents carried out) */
-    look_job, dseq_job, burn_job
+    look_job, dseq_job, burn_run                /* (burn_run: burn_job's, its copies broken off by an Enter, rt3's) */
 };
 #define JOBS_EARLY      (0 | 8 << 8)            /* (jobs' rows: the first's offset, the end's times 256, 2 a row) */
 #define JOBS_LATE       (8 | 14 << 8)
@@ -8763,9 +8814,10 @@ int main (int argc, char* argv[])
     return 0;
 }
 
-/* ==== Part ways: the ways across a room worked out (way's: see the way across a room, above) */
-#pragma code-name (push, "SW_ways_CODE")
-#pragma rodata-name (push, "SW_ways_RODATA")
+/* ==== The ways across a room worked out (way's: see the way across a room, above): the main RAM's, part ways's till
+** rt3's, 2026-12-09 (its copy in a climb's window gone, RT1's stage 3; the paged ROM's room part serve's) */
+#pragma code-name (push, "CODE")
+#pragma rodata-name (push, "RODATA")
 
 /* A climb's ways (the room's, from where the character stands) worked out before its part's swapped in (I_CLIMB's:
 ** s_climb's link_here asks them first), here in part ways with ways_go, called from the main code: no part to put back
@@ -8809,7 +8861,9 @@ static struct trap* __fastcall__ trap_at21 (unsigned char x, unsigned char y)
 
 /* Square wk_v reached from wk_u by way wk_e (walk.h's wk_reach), its floor wk_dz above u's: its time from the start
 ** (u's and the step's, by the pace: cost's, more on steps; a diagonal seven feet), and the first trap on its way (u's,
-** else its own, WC_TRAP) */
+** else its own, WC_TRAP).  The main RAM's: the library calls it back, its own bank at $A000 (romChecked's), the rest
+** of part ways the paged ROM's (rt3's, 2026-12-09: its copy in a climb's window gone, RT1's stage 3) */
+#pragma code-name (push, "CODE")
 static void reached (void)
 {
     static unsigned t, c;
@@ -8819,6 +8873,7 @@ static void reached (void)
     WAYS_T[wk_v] = t + c < t || t + c > 0xFFFE ? 0xFFFE : t + c;
     WAYS_TRAP[wk_v] = (t = WAYS_TRAP[wk_u]) != 0xFFFF ? t : wk_v8 & WC_TRAP ? wk_v : 0xFFFF;
 }
+#pragma code-name (pop)
 
 /* The ways from (fx, fy) to every square of room r's floor and walls it can walk to (walk.h's search, a step at a
 ** time, in the four ways' order: the first way to each found kept, as the one way's search was), in the ways' bank;
@@ -8826,11 +8881,11 @@ static void reached (void)
 ** way (WK_HANDS: walked up to; one it has handled opened as it goes, across's), along a passage none (WK_NODOOR: the
 ** walk stops at its doors); no square a denizen's on, nor one with a trap it knows of (it goes round), one hidden on
 ** it the way's (WC_TRAP: it stops there, on_way's) */
-#pragma bss-name (push, "SW_ways_RODATA")       /* (A row of squares read in: the part's own, while it runs) */
+#pragma bss-name (push, "BSS")       /* (A row of squares read in: the part's own, while it runs) */
 static unsigned char wrow[CW], wdoor[CW];
 static signed char werow[CW];
 #pragma bss-name (pop)
-#pragma bss-name (push, "SW_ways_RODATA")       /* (Its locals its part's own: no part swapped in while it runs;
+#pragma bss-name (push, "BSS")       /* (Its locals its part's own: no part swapped in while it runs;
                                                 **   the main RAM's room, 2026-11-18) */
 void __fastcall__ s_ways_go (unsigned char r, unsigned char fx, unsigned char fy)
 {
@@ -8964,8 +9019,9 @@ unsigned char __fastcall__ s_ways_near (unsigned char* tx, unsigned char* ty)
 ** first, or crawling; not at all); how fast its legs go (paced's: a limp the referee's steps, a hop a crawl's pace and
 ** strenuous work, a crutch a walk at most, a crawl), each way told once as it changes.  Its own part, the main RAM's
 ** room (HOUSE.md's hands and limbs) */
-#pragma code-name (push, "SW_legs_CODE")
-#pragma rodata-name (push, "SW_legs_RODATA")
+#pragma code-name (push, "ROMCODE")     /* (Part legs's till rt3's, 2026-12-10: dq0wrom's, its copies in a
+                                                **   line's window gone, RT1's stage 3) */
+#pragma rodata-name (push, "RODATA")
 
 #define POSE_T          10                      /* (Tenths: a body's position changed, but the Rise) */
 static unsigned char lfast;                     /* (A faster pace refused, told: lsaid the legs' way last told) */

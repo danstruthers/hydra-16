@@ -169,9 +169,9 @@ function pieces({ lsts, asm, sizes }) {
 // The compiled files' calls routed by part (each .s rewritten in place): a reference to s_NAME from outside its part
 // (the main code's, an overlay's, another part's) the stub's, NAME; a call (jsr, jmp) of NAME from inside s_NAME's part
 // s_NAME's own, no stub's work.  So where a function's called from needn't say where it is: its pragma alone.  And an
-// s_NAME in the paged ROM's code (a segment ROM...: the task's NAME.cfg's ROM area, A1's, 2026-12-08) called and named
-// s_NAME from anywhere (its .imports too): it has no stub, the ROM's code called as the main RAM's is.  OUT: Map
-// s_ function's NAME → its part (the C's)
+// s_NAME in the paged ROM's code (a segment ROM...: the task's NAME.cfg's ROM area, A1's, 2026-12-08), or in the main
+// RAM's (CODE: a part's hot function kept there, rt3's, 2026-12-09), called and named s_NAME from anywhere (its
+// .imports too): it has no stub, called as the main RAM's code is.  OUT: Map s_ function's NAME → its part (the C's)
 function route(files) {
   const where = new Map(), text = new Map(), rom = new Set();
   for (const f of files) {
@@ -182,7 +182,7 @@ function route(files) {
       let m;
       if ((m = /^\s*\.segment\s+"(\w+)"/.exec(l))) seg = m[1];
       else if ((m = /^\.proc\s+_s_(\w+)/.exec(l)) && partOf(seg)) where.set(m[1], partOf(seg));
-      else if ((m = /^\.proc\s+_s_(\w+)/.exec(l)) && /^ROM/.test(seg)) rom.add(m[1]);
+      else if ((m = /^\.proc\s+_s_(\w+)/.exec(l)) && (/^ROM/.test(seg) || seg === 'CODE')) rom.add(m[1]);
     }
   }
   for (const f of files) {

@@ -112,6 +112,9 @@ swload:
             sta         swbank              ; (Put back after each slice's look: sw_slice's)
             stz         swblk + 7           ; (Not rung yet in this copy: SW_SLICE's)
 .endif
+.ifdef SWBREAK
+            sta         swbank              ; (Put back after each slice's look: sw_brk's)
+.endif
             lda         SWREC(1)            ; Where its image is, in the window,
             sta         @src + 1
             sta         @src2 + 1
@@ -134,7 +137,7 @@ swload:
             bne         @quad
             jmp         @part
 @quad:      cpx         #4                  ; (Four pages a pass, while there are four: SWFAST's)
-.ifdef SWSLICE
+.if .defined(SWSLICE) .or .defined(SWBREAK)
             bcs         :+                  ; (sw_slice's call: past a branch's reach)
             jmp         @src
 :
@@ -190,11 +193,14 @@ swload:
 .ifdef SWSLICE
             jsr         sw_slice            ; (Between slices: the copy may wait, sw_slice's)
 .endif
+.ifdef SWBREAK
+            jsr         sw_brk              ; (Between slices: the copy may be broken off, sw_brk's)
+.endif
             txa
             sec
             sbc         #4
             tax
-.ifdef SWSLICE
+.if .defined(SWSLICE) .or .defined(SWBREAK)
             beq         @part
             jmp         @quad
 .else
@@ -215,6 +221,9 @@ swload:
 .ifdef SWSLICE
             jsr         sw_slice            ; (Between slices: the copy may wait, sw_slice's)
 .endif
+.ifdef SWBREAK
+            jsr         sw_brk              ; (Between slices: the copy may be broken off, sw_brk's)
+.endif
             dex
             bne         @src
 @part:      ldx         tmp1
@@ -227,6 +236,17 @@ swload:
 @done:      pla
             sta         BANKREG
             rts
+
+.ifdef SWBREAK
+; A job's first part copied in before its call, in slices a line's Enter breaks off (SWBREAK: the world's, rt3's,
+; 2026-12-10, RT1 stage 3 (b)): between them (four pages, or one) sw_brk looks (jobs.s's sw_pre and sw_brk, the paged
+; ROM's), only in sw_pre's copy; it keeps .X and .Y, and puts the image's bank back (swbank) after its look
+            .export     swbank, swload
+            .import     sw_brk
+            .bss
+swbank:     .res        1                   ; (The image's bank, swload's)
+            .code
+.endif
 
 .ifdef SWSLICE
 ; A background task's copy in slices (SWSLICE: the denizens' minds; rt1's, 2026-11-27, the real paces' D17 windows
