@@ -78,6 +78,8 @@ games/lib/dq0/dq0life ../obj/games/dq0life.hyx ; dq0life, the record of a life (
 songs/test.zsm      songs/test.zsm              ; Songs (play /sd/0/songs/test.zsm): the old system's test song
 songs/vera.mml      songs/vera.mml              ;   (os_rom/songs/test.mml), and a score for both chips (the PSG's
                                                 ;   with a Vera X); scom.zsm stays in the ROM (/rom/songs)
+songs/stress.mml    songs/stress.mml            ; A test of both chips together, as hard as a score can push them
+                                                ;   (all 24 channels, 80 s; play -o it, and play that from /ram)
 bench/bench.hl      bench/bench.hl      ; hylang's, HyForth's and BASIC's benchmarks (sim/bench.js compares them)
 bench/bench.fs      bench/bench.fs
 bench/bench.bas     bench/bench.bas
