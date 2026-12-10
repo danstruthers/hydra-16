@@ -1,0 +1,310 @@
+# commands.words - Dingus Quest Zero's words, for what a command means to the game: the parser (games/dq0c, dq0c.s)
+# makes the game's command (hub.h's struct cmd) by them and the verbs (commands.verbs: each verb's words, its actions),
+# from the words of a line the grammar (commands.ebnf) has taken, and sim/tools/commandwords.js does the same on the
+# host (the tests' reference).  They began as the old parser's tables (games/dq0/parse.c, 2026-10-19), word for word;
+# what changed is marked "(new)".
+#
+# A section a kind of word; a line a word (or words) = its meaning, the names dq0.h, hub.h and level.h give (OR_*,
+# H_*, OB_*, PR_*, HOW_*, SL_*).  A word is looked for as it was typed, then as the root its alias gives
+# (commands.aliases), so an alias the player makes means what its root means.
+#   [orders]   a request to an ally (an order's: the first)
+#   [dirs]     a way: by the compass (H_*), as the character faces (REL n: an eighth turn n), GO_UP, GO_DOWN; two
+#              together are the way between them
+#   [things]   a kind of thing it can see (OB_*); PART: a part of one, its own word the thing's word too
+#   [preps]    after the first thing, the other's: in it, on it, from it
+#   [how]      up to it (HOW_TO) or through it (HOW_THROUGH)
+#   [special]  words the meaning turns on: WITH (the other thing, used: whatever came before), WAY_OUT (the way out),
+#              AWAY (put away: stowed), BACK (put back: not a way), HALF (a half turn), AROUND (turned or looked
+#              round), BAR (put the bar ...: barred)
+#   [selectors] which of several things the thing is (SL_*: the closest, the second, all of them; it, the last thing
+#              named) (new)
+#   [manners]  how it's done (MN_*: carefully, hard ...) (new)
+#   [aspects]  what's judged of a thing, after a verb that takes them (commands.verbs' aspects): the command's aux,
+#              EX_*, dq0.h's ("examine the value of the sword", "check the chest for traps") (new, 2026-10-22)
+#   [numbers]  a number in words ("move left one space") (new)
+#   [little]   passed over
+
+[orders]
+follow = OR_FOLLOW
+come = OR_FOLLOW
+heel = OR_FOLLOW
+wait = OR_WAIT
+stay = OR_WAIT
+halt = OR_WAIT
+stop = OR_WAIT
+remain = OR_WAIT
+guard = OR_WAIT
+go = OR_HOME
+leave = OR_HOME
+home = OR_HOME
+dismiss = OR_HOME
+fetch = OR_FETCH
+bring = OR_FETCH
+get = OR_FETCH
+retrieve = OR_FETCH
+open = OR_OPEN                              # (new, 2026-11-02: an ally's errands at a door, "ask the dwarf to
+close = OR_CLOSE                            #   open the door", its one path: the minds' I_PORTAL)
+shut = OR_CLOSE
+unlock = OR_UNLOCK
+
+[dirs]
+n = H_N
+north = H_N
+ne = H_NE
+northeast = H_NE
+e = H_E
+east = H_E
+se = H_SE
+southeast = H_SE
+s = H_S
+south = H_S
+sw = H_SW
+southwest = H_SW
+w = H_W
+west = H_W
+nw = H_NW
+northwest = H_NW
+f = REL 0
+fwd = REL 0
+forward = REL 0
+forwards = REL 0
+ahead = REL 0
+front = REL 0
+fr = REL 1
+r = REL 2
+right = REL 2
+br = REL 3
+b = REL 4
+back = REL 4
+backward = REL 4
+backwards = REL 4
+behind = REL 4
+bl = REL 5
+l = REL 6
+left = REL 6
+fl = REL 7
+u = GO_UP
+up = GO_UP
+above = GO_UP
+overhead = GO_UP
+upward = GO_UP
+upwards = GO_UP
+d = GO_DOWN
+down = GO_DOWN
+below = GO_DOWN
+under = GO_DOWN
+underneath = GO_DOWN
+beneath = GO_DOWN
+downward = GO_DOWN
+downwards = GO_DOWN
+
+[things]
+door = OB_DOOR
+doors = OB_DOOR
+doorway = OB_DOOR
+gate = OB_DOOR
+portal = OB_DOOR
+passage = OB_PASSAGE
+tunnel = OB_PASSAGE
+corridor = OB_PASSAGE
+opening = OB_PASSAGE
+hallway = OB_PASSAGE
+stairs = OB_STAIRS
+stair = OB_STAIRS
+stairway = OB_STAIRS
+staircase = OB_STAIRS
+steps = OB_STAIRS
+ladder = OB_LADDER
+shaft = OB_SHAFT
+skylight = OB_SHAFT
+hole = OB_SHAFT
+ledge = OB_LEDGE
+exit = OB_WAY_OUT
+wall = OB_WALL
+portcullis = OB_PORTC
+window = OB_WINDOW
+shutters = OB_WINDOW
+shutter = OB_WINDOW
+glass = OB_WINDOW PART
+bars = OB_WINDOW PART
+pane = OB_WINDOW PART
+bar = OB_DOOR PART
+brackets = OB_DOOR
+bracket = OB_DOOR
+slit = OB_WINDOW
+room = OB_ROOM
+chamber = OB_ROOM
+hall = OB_ROOM
+cave = OB_ROOM
+cell = OB_ROOM
+vault = OB_ROOM
+ceiling = OB_ROOM
+trap = OB_TRAP
+plate = OB_TRAP
+wire = OB_TRAP
+tripwire = OB_TRAP
+pit = OB_TRAP
+corner = OB_CORNER                          # (new: "look around the corner", "around the pillar")
+corners = OB_CORNER
+pillar = OB_PILLAR
+pillars = OB_PILLAR
+column = OB_PILLAR
+centre = OB_CENTRE                          # (new, slice 4.0: a place in the room, "go to the centre of the room")
+center = OB_CENTRE
+middle = OB_CENTRE
+side = OB_SIDE                              # ("the far side", "the other side", "the left side", "the far end")
+sides = OB_SIDE
+end = OB_SIDE
+
+[preps]
+in = PR_IN
+into = PR_IN
+inside = PR_IN
+on = PR_ON
+onto = PR_ON
+upon = PR_ON
+from = PR_FROM
+out = PR_FROM
+off = PR_FROM
+at = PR_AT                                  # (new: "throw the apple at the goblin", "give the sword to
+to = PR_TO                                  #   the rat": the other thing, after the first)
+
+[how]
+to = HOW_TO
+toward = HOW_TO
+towards = HOW_TO
+at = HOW_TO
+near = HOW_TO
+by = HOW_TO
+through = HOW_THROUGH
+into = HOW_THROUGH
+for = HOW_TO                                # (new, 2026-11-02: "head for the pot")
+beside = HOW_TO
+across = HOW_ACROSS                         # (new, 2026-11-02: "cross the room", "go across the hall": its far side)
+in = HOW_THROUGH
+out = HOW_THROUGH
+thru = HOW_THROUGH
+
+[special]
+with = WITH
+using = WITH                                # (new, 2026-10-22: "strike the rat using the sword")
+way out = WAY_OUT
+away = AWAY
+back = BACK
+half = HALF
+around = AROUND
+about = AROUND
+bar = BAR
+
+[selectors]
+closest = SL_CLOSEST
+nearest = SL_CLOSEST
+largest = SL_LARGEST
+biggest = SL_LARGEST
+smallest = SL_SMALLEST
+lead = SL_LEAD
+leading = SL_LEAD
+first = SL_NTH 1
+second = SL_NTH 2
+third = SL_NTH 3
+fourth = SL_NTH 4
+fifth = SL_NTH 5
+all = SL_ALL
+every = SL_ALL
+each = SL_ALL
+everything = SL_ALL
+any = SL_ANY
+it = SL_IT
+them = SL_IT
+him = SL_IT
+her = SL_IT
+me = SL_ME
+myself = SL_ME
+self = SL_ME
+other = SL_OTHER                            # (new, slice 4.1's: the user's, 2026-10-21: "put the sack in the
+lit = SL_LIT                                #   other sack", "drop the lit torch", "take the empty sack": which of
+burning = SL_LIT                            #   several, the world's to choose, by its state)
+unlit = SL_UNLIT
+open = SL_OPEN
+closed = SL_SHUT
+shut = SL_SHUT
+empty = SL_EMPTY
+new = SL_NEW                                # (2026-11-02, the user's "light a new torch": not in a hand, not burning)
+fresh = SL_NEW
+another = SL_NEW
+spent = SL_SPENT                            # (new, 2026-11-06: the user's "drop the spent torch", "take spent torch from
+burnt = SL_SPENT                            #   backpack": a light or a fuel burnt out, for every verb, carried or not;
+burned = SL_SPENT                           #   full, a container with something in it, a fuel not empty)
+used = SL_SPENT
+full = SL_FULL
+
+[manners]
+carefully = MN_CAREFUL
+careful = MN_CAREFUL
+slowly = MN_SLOW
+quickly = MN_QUICK
+quietly = MN_QUIET
+softly = MN_QUIET
+hard = MN_HARD
+gently = MN_GENTLE
+lightly = MN_GENTLE
+firmly = MN_FIRM
+
+[aspects]
+value = EX_VALUE
+worth = EX_VALUE
+price = EX_VALUE
+quality = EX_QUALITY
+make = EX_QUALITY
+weight = EX_WEIGHT
+lock = EX_LOCK
+traps = EX_TRAPS
+condition = EX_COND
+damage = EX_COND
+
+[numbers]
+one = 1
+two = 2
+three = 3
+four = 4
+five = 5
+six = 6
+seven = 7
+eight = 8
+nine = 9
+ten = 10
+both = 2                                    # (new, slice 4.1's: "drop both sacks")
+
+[little]
+next
+for
+the
+a
+an
+this
+that
+these
+those
+of
+my
+your
+off
+direction
+dir
+and
+please
+on
+over
+head
+then
+now
+way
+here
+there
+its
+by
+
+space
+spaces
+square
+squares

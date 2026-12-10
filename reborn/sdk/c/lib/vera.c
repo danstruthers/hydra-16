@@ -144,6 +144,11 @@ int __fastcall__ vid_bitmap (unsigned width, unsigned char depth)
     return vera_ctl (line);
 }
 
+int __fastcall__ vid_showtext (unsigned char on)
+{
+    return vera_ctl (on ? "text on" : "text off");
+}
+
 int __fastcall__ vid_pen (unsigned char colour)
 {
     return draw ("pen", 1, colour, 0, 0, 0);

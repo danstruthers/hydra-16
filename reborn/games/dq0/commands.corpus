@@ -1,0 +1,699 @@
+# Dingus Quest Zero: the command corpus. One case per line, five tab-separated fields:
+#   input <TAB> expected <TAB> roles <TAB> context <TAB> note
+# expected: a VB_* action from commands.actions, or ERROR:/QUESTION:/ALIAS: codes from its [results].
+# roles: key=value pairs separated by ';' ('-' for none). context: key=value pairs separated by ';':
+#   last=<thing>  near=<a,b,...>  facing=<N|E|S|W|...>  pending=<kind:...>  ('-' for none).
+# The checker (sim/tools/commandcorpus.js) checks the format, the actions and codes, and coverage.
+
+# --- looking ---
+look	VB_OBSERVE_LOCALE	place=here	-	bare look
+look around	VB_OBSERVE_LOCALE	place=here	-	around the place
+look here	VB_OBSERVE_LOCALE	place=here	-	here is the place
+peer	VB_OBSERVE_LOCALE	place=here	-	synonym
+gaze	VB_OBSERVE_LOCALE	place=here	-	synonym
+gander	VB_OBSERVE_LOCALE	place=here	-	synonym
+take a gander	VB_OBSERVE_LOCALE	place=here	-	gander as a phrase
+take a look	VB_OBSERVE_LOCALE	place=here	-	question 4
+look north	VB_OBSERVE_DIRECTION	direction=N	-	a compass look
+look to the north	VB_OBSERVE_DIRECTION	direction=N	-	with 'to the'
+look left	VB_OBSERVE_DIRECTION	direction=L	facing=N	relative to facing
+look ahead	VB_OBSERVE_DIRECTION	direction=F	facing=N	relative
+look down	VB_OBSERVE_DIRECTION	direction=D	-	vertical
+look at the wall	VB_OBSERVE_OBJECT	object=wall	near=wall	question 3: a glance
+look the torch over	VB_OBSERVE_OBJECT	object=torch	near=torch	a look at it, over (2026-10-22)
+look over the torch	VB_OBSERVE_OBJECT	object=torch	near=torch	over first
+look at me	VB_OBSERVE_OBJECT	object=me	-	'me' only
+look through the window	VB_OBSERVE_THROUGH	object=window	near=window	through an opening
+look around the corner	VB_OBSERVE_AROUND	object=corner	near=corner	orientation point
+look under the table	VB_OBSERVE_OBJECT	object=table	near=table	locative look
+look in the sack	VB_OBSERVE_IN	object=sack	near=sack	into a thing (slice 4.1)
+look inside the pouch	VB_OBSERVE_IN	object=pouch	near=pouch	inside is in
+look into the well	VB_OBSERVE_IN	object=well	near=well	into
+look on the table	VB_OBSERVE_IN	object=table	near=table	onto a surface
+look at the dragon	ERROR:NOT_PERCEIVED	-	near=wall	not in sight
+look at you	ERROR:NOT_UNDERSTOOD	-	-	question 14: 'you' is refused
+
+# --- examining (question 1, 2) ---
+examine the box	VB_EXAMINE_OBJECT	object=box	near=box	synonym of inspect
+inspect the box	VB_EXAMINE_OBJECT	object=box	near=box	synonym of examine
+look closely at the box	VB_EXAMINE_OBJECT	object=box	near=box	close look
+close look at the box	VB_EXAMINE_OBJECT	object=box	near=box	close look, adjective order
+take a close look at the box	VB_EXAMINE_OBJECT	object=box	near=box	close look
+really look at the box	VB_EXAMINE_OBJECT	object=box	near=box	question 1: 'really' kept
+examine	VB_EXAMINE_LOCALE	place=here	-	examine the place
+look closely	VB_EXAMINE_LOCALE	place=here	-	close look, the place
+examine me	VB_EXAMINE_OBJECT	object=me	-	self
+examine you	ERROR:NOT_UNDERSTOOD	-	-	question 14
+
+# --- a thing judged, the aspect asked for (2026-10-22, the user's: "examine value [of] item", "quality [of] item") ---
+check the chest	VB_EXAMINE_OBJECT	object=chest	near=chest	check: a closer look
+study the chest	VB_EXAMINE_OBJECT	object=chest	near=chest	study: a closer look
+assess the sword	VB_EXAMINE_OBJECT	object=sword;aspect=value	near=sword	assess: its value
+value the sword	VB_EXAMINE_OBJECT	object=sword;aspect=value	near=sword	value: its value
+price the sword	VB_EXAMINE_OBJECT	object=sword;aspect=value	near=sword	price: its value
+what is the sword worth	VB_EXAMINE_OBJECT	object=sword;aspect=value	near=sword	what it is worth
+value of the sword	VB_EXAMINE_OBJECT	object=sword;aspect=value	near=sword	the aspect first
+assess the value of the sword	VB_EXAMINE_OBJECT	object=sword;aspect=value	near=sword	the aspect said
+determine the value of the sword	VB_EXAMINE_OBJECT	object=sword;aspect=value	near=sword	determine: the aspect said
+examine the value of the sword	VB_EXAMINE_OBJECT	object=sword;aspect=value	near=sword	examine: the aspect said
+judge the sword	VB_EXAMINE_OBJECT	object=sword;aspect=quality	near=sword	judge: its quality
+judge the quality of the sword	VB_EXAMINE_OBJECT	object=sword;aspect=quality	near=sword	the aspect said
+quality of the sword	VB_EXAMINE_OBJECT	object=sword;aspect=quality	near=sword	the aspect first
+how well made is the sword	VB_EXAMINE_OBJECT	object=sword;aspect=quality	near=sword	how well made
+appraise the sword	VB_EXAMINE_OBJECT	object=sword;aspect=both	near=sword	appraise: its value and its quality
+heft the sack	VB_EXAMINE_OBJECT	object=sack;aspect=weight	near=sack	heft: its weight
+weigh the sack	VB_EXAMINE_OBJECT	object=sack;aspect=weight	near=sack	weigh: its weight
+examine the lock of the chest	VB_EXAMINE_OBJECT	object=chest;aspect=lock	near=chest	a lock looked at
+study the lock of the door	VB_EXAMINE_OBJECT	object=door;aspect=lock	near=door	a door's
+examine the lock	VB_EXAMINE_LOCALE	aspect=lock	-	a lock: what's in front
+check the chest for traps	VB_EXAMINE_OBJECT	object=chest;aspect=traps	near=chest	a thing searched for traps
+check the condition of the sword	VB_EXAMINE_OBJECT	object=sword;aspect=condition	near=sword	its condition
+condition of the sword	VB_EXAMINE_OBJECT	object=sword;aspect=condition	near=sword	the aspect first
+check its condition	VB_EXAMINE_LOCALE	aspect=condition	-	its: the last thing named
+search the chest for traps	VB_SEARCH	object=chest;aspect=traps	near=chest	that thing alone, for traps
+search for traps	VB_SEARCH	aspect=traps	-	about it, for traps
+
+# --- what a command is done with (2026-10-22: refused when it isn't to hand) ---
+hit the door with the bar	VB_ATTACK_OBJECT	object=door;instrument=bar	near=door,bar	a blow with a thing
+strike the rat using the sword	VB_ATTACK_OBJECT	object=rat;instrument=sword	near=rat,sword	using
+break the door with the bar	VB_BREAK_OBJECT	object=door;instrument=bar	near=door,bar	break with
+batter the door	VB_BREAK_OBJECT	object=door	near=door	batter: break
+force the door with the bar	VB_FORCE_OBJECT	object=door;instrument=bar	near=door,bar	force with
+dig down with the shovel	VB_DIG	direction=D;instrument=shovel	near=shovel	dig with
+light the torch with the tinderbox	VB_LIGHT_OBJECT	object=torch;instrument=tinderbox	near=torch,tinderbox	light with
+pick the lock of the chest with the lockpicks	VB_UNLOCK_OBJECT	object=chest;instrument=lockpicks	near=chest,lockpicks	a lock picked with
+open the chest with the bar	VB_OPEN_OBJECT	object=chest;instrument=bar	near=chest,bar	open with
+
+# --- handling (question 2: close and open) ---
+get the sword	VB_RETRIEVE_OBJECT	object=sword	near=sword	the core case
+take the sword	VB_RETRIEVE_OBJECT	object=sword	near=sword	take
+grab the sword	VB_RETRIEVE_OBJECT	object=sword	near=sword	grab
+pick up the sword	VB_RETRIEVE_OBJECT	object=sword	near=sword	pick up is one token
+get the sword from the chest	VB_RETRIEVE_OBJECT	object=sword;source=chest	near=sword,chest	from a source
+take the lamp off the hook	VB_RETRIEVE_OBJECT	object=lamp;source=hook	near=lamp,hook	from, with 'off'
+take the torch from the floor	VB_RETRIEVE_OBJECT	object=torch;source=floor	near=torch	the floor a source: the UI takes it up (the user's playtest, 2026-11-06)
+take torch from the ground	VB_RETRIEVE_OBJECT	object=torch;source=ground	near=torch	the ground the same
+take the spent torch from the backpack	VB_RETRIEVE_OBJECT	object=torch;source=backpack	near=torch	a state said (spent), from a source
+drop the spent torch	VB_DROP_OBJECT	object=torch	near=torch	a state said: spent (2026-11-06)
+take	VB_RETRIEVE_OBJECT	object=sword	last=sword	bare take, last named (question 8)
+take	ERROR:NOTHING_HERE	-	-	bare take, nothing near (question 8)
+take all	VB_RETRIEVE_OBJECT	object=all-near	near=sword,rat	take all
+drop the sword	VB_DROP_OBJECT	object=sword	near=sword	drop
+drop the map	VB_DROP_OBJECT	object=map	near=map	the map a thing, not the map command (slice 4.2)
+look at the map	VB_OBSERVE_OBJECT	object=map	near=map	a map carried looked at (slice 4.2)
+put down the sword	VB_DROP_OBJECT	object=sword	near=sword	put down
+put the sword in the chest	VB_PUT_OBJECT	object=sword;container=chest	near=sword,chest	put in
+put the sack in the other sack	VB_PUT_OBJECT	object=sack;container=sack	near=sack	the other of two alike (slice 4.1)
+put the first sack in the second sack	VB_PUT_OBJECT	object=sack;container=sack	near=sack	ordinals for both things
+drop the lit torch	VB_DROP_OBJECT	object=torch	near=torch	which by its state
+take the empty sack	VB_RETRIEVE_OBJECT	object=sack	near=sack	which by its state: empty
+drop two sacks	VB_DROP_OBJECT	object=sacks	near=sacks	a count of things alike
+take 4 rations	VB_RETRIEVE_OBJECT	object=rations	near=rations	part of a lot
+drop all the sacks	VB_DROP_OBJECT	object=sacks	near=sacks	all of them
+drop half the rations	VB_DROP_OBJECT	object=rations	near=rations	half a lot
+drop two of the sacks	VB_DROP_OBJECT	object=sacks	near=sacks	a count, of the
+drop both sacks	VB_DROP_OBJECT	object=sacks	near=sacks	both: two
+put the apple under the table	VB_PUT_OBJECT	object=apple;container=table	near=apple,table	under as a container
+use the key	VB_USE_OBJECT	object=key	near=key	use
+use the key on the door	VB_USE_OBJECT	object=key;target=door	near=key,door	use on
+make use of the key	VB_USE_OBJECT	object=key	near=key	make use of
+ready the sword	VB_EQUIP_OBJECT	object=sword	near=sword	question 6: ready is equip
+equip the helm	VB_EQUIP_OBJECT	object=helm	near=helm	equip
+doff the helm	VB_UNEQUIP_OBJECT	object=helm	-	doff
+take off the helm	VB_UNEQUIP_OBJECT	object=helm	-	take off is one token
+put on the helm	VB_EQUIP_OBJECT	object=helm	near=helm	put on is one token (2026-10-26)
+store the sword	VB_UNEQUIP_OBJECT	object=sword	-	store
+stow the sword	VB_UNEQUIP_OBJECT	object=sword	-	stow, a synonym of unequip
+put away the sword	VB_UNEQUIP_OBJECT	object=sword	-	put away, a synonym of unequip
+put the sword away	VB_UNEQUIP_OBJECT	object=sword	-	put <object> away, the same as put away <object>
+open the door	VB_OPEN_OBJECT	object=door	near=door	question 2
+open the right door	VB_OPEN_OBJECT	object=door;adj=right	near=door	adjective, not direction
+close the door	VB_CLOSE_OBJECT	object=door	near=door	question 2: a close action
+close the lid	VB_CLOSE_OBJECT	object=lid	near=lid	question 2
+close the door carefully	VB_CLOSE_OBJECT	object=door;manner=carefully	near=door	manner
+
+# --- moving and facing ---
+move north	VB_MOVE_DIRECTION	direction=N	-	move
+walk north	VB_MOVE_DIRECTION	direction=N	-	walk
+go north	VB_MOVE_DIRECTION	direction=N	-	go
+north	VB_MOVE_DIRECTION	direction=N	-	bare direction
+n	VB_MOVE_DIRECTION	direction=N	-	question 5: single letter
+f	VB_MOVE_DIRECTION	direction=F	facing=N	question 5
+move left one space	VB_MOVE_DIRECTION	direction=L;distance=1	facing=N	one square
+run north	VB_MOVE_DIRECTION	direction=N;pace=run	-	run
+crawl north	VB_MOVE_DIRECTION	direction=N;pace=crawl	-	crawl
+hop north	VB_MOVE_DIRECTION	direction=N;pace=hop	-	hop: on one good leg (slice 4.1b)
+move to the door	VB_MOVE_TOWARD	object=door	near=door	toward
+walk toward the goblin	VB_MOVE_TOWARD	object=goblin	near=goblin	toward
+turn left	VB_FACE_DIRECTION	direction=L	facing=N	turn
+face north	VB_FACE_DIRECTION	direction=N	-	face
+change facing to the east	VB_FACE_DIRECTION	direction=E	-	change facing
+facing south	VB_FACE_DIRECTION	direction=S	-	facing
+jump	VB_JUMP	-	-	jump
+jump north	VB_JUMP	direction=N	-	jump with a direction
+jump over the pit	VB_JUMP	object=pit	near=pit	jump over
+swim north	VB_SWIM	direction=N	-	swim
+swim to the far bank	VB_SWIM	object=bank	near=bank	swim toward
+
+# --- fighting and throwing ---
+attack the rat	VB_ATTACK_OBJECT	object=rat	near=rat	attack
+fight the rat	VB_ATTACK_OBJECT	object=rat	near=rat	fight
+slash the rat with the sword	VB_ATTACK_OBJECT	object=rat;instrument=sword;manner=edge	near=rat,sword	edge
+bash the rat with the club	VB_ATTACK_OBJECT	object=rat;instrument=club;manner=blunt	near=rat,club	blunt
+stab the goblin with the dagger	VB_ATTACK_OBJECT	object=goblin;instrument=dagger;manner=point	near=goblin,dagger	point
+punch the rat	VB_ATTACK_OBJECT	object=rat;manner=unarmed	near=rat	unarmed
+kick the door	VB_ATTACK_OBJECT	object=door;manner=unarmed	near=door	kick
+bite the rat	VB_ATTACK_OBJECT	object=rat;manner=unarmed	near=rat	bite, no instrument
+headbutt the rat	VB_ATTACK_OBJECT	object=rat;manner=unarmed	near=rat	headbutt
+attack the rat with Linda	VB_ATTACK_OBJECT	object=rat;instrument=Linda	near=rat;names=Linda	a named weapon
+grapple the goblin	VB_GRAPPLE_OBJECT	object=goblin	near=goblin;engaged=goblin	grapple
+wrestle the goblin	VB_GRAPPLE_OBJECT	object=goblin	near=goblin;engaged=goblin	wrestle
+throw the apple hard at the goblin	VB_THROW_OBJECT	object=apple;target=goblin;manner=hard	near=apple,goblin	throw with manner
+sling the stone at the goblin	VB_THROW_OBJECT	object=stone;target=goblin;instrument=sling	near=stone,goblin	sling
+fire the bow at the goblin	VB_SHOOT_OBJECT	instrument=bow;target=goblin	near=bow,goblin	fire
+shoot the goblin	VB_SHOOT_OBJECT	target=goblin	near=goblin	shoot
+draw the bow	VB_LOAD_OBJECT	object=bow	near=bow	draw
+load the crossbow	VB_LOAD_OBJECT	object=crossbow	near=crossbow	load
+
+# --- speech and the other actions ---
+say "hello"	VB_SAY	text=hello	-	say with quotes
+"hello"	VB_SAY	text=hello	-	quoted alone is said aloud (question 11)
+say hello	ERROR:QUOTES_REQUIRED	-	-	question 11: no quotes
+tell the goblin to wait	VB_TELL_OBJECT	object=goblin;topic=wait	near=goblin	a phrase as the words
+tell the goblin "wait"	VB_TELL_OBJECT	object=goblin;text=wait	near=goblin	quoted words
+ask the goblin about the key	VB_TELL_OBJECT	object=goblin;topic=key	near=goblin,key	ask about
+cast the light spell	VB_CAST_SPELL	spell=light	-	cast
+prepare the spell	VB_CAST_SPELL	-	-	prepare, the spell in use
+concentrate	VB_CAST_SPELL	-	-	concentrate, the spell in use
+eat the rations	VB_EAT_OBJECT	object=rations	near=rations	eat
+consume the rations	VB_EAT_OBJECT	object=rations	near=rations	consume
+drink	VB_DRINK	-	-	drink
+drink from the waterskin	VB_DRINK	object=waterskin	near=waterskin	from
+find the key	VB_FIND_OBJECT	object=key	-	find (question 10)
+where is the key	VB_FIND_OBJECT	object=key	-	where is
+search	VB_SEARCH	-	-	search (question 10)
+search the wall	VB_SEARCH	object=wall	near=wall	search an object
+listen	VB_LISTEN	-	-	listen
+listen at the door	VB_LISTEN	object=door	near=door	listen at
+listen north	VB_LISTEN	direction=N	-	listen a way
+sniff at the grating	VB_SMELL	object=grating	near=grating	sniff at
+smell the smoke	VB_SMELL	object=smoke	-	smell
+track	VB_TRACK	-	-	track
+track the rats	VB_TRACK	object=rats	-	track things
+examine the floor	VB_TRACK	-	-	the floor looked at, its traces (slice 4.1)
+look for tracks	VB_TRACK	-	-	tracking as a phrase
+target the goblin	VB_TARGET_SET	object=goblin	near=goblin	target
+aim at the goblin	VB_TARGET_SET	object=goblin	near=goblin	aim at
+clear target	VB_TARGET_CLEAR	-	-	clear
+wait	VB_WAIT	duration=1min	-	wait, a minute
+wait an hour	VB_WAIT	duration=60min	-	wait with duration
+rest	VB_SLEEP	-	-	rest is sleep: the player unaware
+sleep	VB_SLEEP	-	-	sleep
+stop	VB_STOP	task=current	-	stop, any task (question 9)
+stop digging	VB_STOP	task=digging	-	stop, named (question 9)
+stop walking	VB_STOP	task=walking	-	stop, named: a walk (slice 4.0's long tasks)
+stop battering	VB_STOP	task=battering	-	stop, named: a door battered (slice 4.0's long tasks)
+stop picking	VB_STOP	task=picking	-	stop, named: a lock picked (the timed work's long tasks, 2026-10-22)
+stop kicking	VB_STOP	task=kicking	-	stop, named: a door kicked (a battering's striker)
+
+# --- naming and meta-commands (question 15) ---
+name the sword Linda	VB_NAME_OBJECT	object=sword;name=Linda	near=sword	name a thing
+call the room the Mausoleum	VB_NAME_PLACE	place=room;name=Mausoleum	-	call a place
+alias the sword as Linda	ERROR:USE_NAME	-	near=sword	question 15: refused, points to name
+status	VB_META_STATUS	-	-	status
+help	VB_META_HELP	-	-	help
+help fighting	VB_META_HELP	topic=fighting	-	help by topic
+inventory	VB_META_INVENTORY	-	-	inventory
+i	VB_META_INVENTORY	-	-	short inventory
+map	VB_META_MAP	-	-	map
+m	VB_META_MAP	-	-	the map's short form (the user's, 2026-10-21: not a thing's, the mail hauberk)
+save	VB_META_SAVE	-	-	save
+quit	VB_META_QUIT	-	-	quit
+
+# --- aliases (question 15, the alias design) ---
+alias zz is take off	ALIAS:DEFINE	alias=zz;substitution=take off	-	define with 'is'
+alias zz = take off	ALIAS:DEFINE	alias=zz;substitution=take off	-	define with '='
+alias look	ERROR:BUILT_IN_WORD	alias=look	-	a built-in word
+alias zz	ALIAS:SHOW	alias=zz	-	show a meaning
+alias	ALIAS:LIST	-	-	list all
+unalias zz	ALIAS:REMOVE	alias=zz	-	remove
+forget alias zz	ALIAS:REMOVE	alias=zz	-	remove, the longer form
+alias zz is take off	QUESTION:OVERWRITE	alias=zz;current=take up;new=take off	zz=take up	overwrite asks first
+yes	ALIAS:REPLACE	alias=zz	pending=overwrite:zz:take up:take off	the answer to the overwrite question
+no	ALIAS:KEEP	alias=zz	pending=overwrite:zz:take up:take off	the answer to the overwrite question
+n	ALIAS:KEEP	alias=zz	pending=overwrite:zz:take up:take off	'n' answers the question, not north
+zz sword	VB_UNEQUIP_OBJECT	object=sword	zz=take off	an alias expands once, trailing words added
+
+# --- answers, pronouns, selectors, and questions ---
+take it	VB_RETRIEVE_OBJECT	object=sword	last=sword	it: the last thing of any kind (question 7)
+take them	VB_RETRIEVE_OBJECT	object=group	last=group	them: the last group
+attack the goblin	QUESTION:WHICH	choices=goblin1,goblin2	near=goblin1,goblin2	two goblins: which?
+2	VB_ATTACK_OBJECT	object=goblin2	pending=which:attack:goblin1,goblin2	a number answers the question (question 13)
+the closest	VB_ATTACK_OBJECT	object=goblin1	pending=which:attack:goblin1,goblin2;distances=3,9	a selector answers the question
+Grub	VB_ATTACK_OBJECT	object=Grub	pending=which:attack:goblin1,Grub	a name answers the question
+attack the closest goblin	VB_ATTACK_OBJECT	object=goblin1	near=goblin1,goblin2;distances=3,9	selector without a question
+go	QUESTION:DIRECTION	-	-	move with no direction
+take the moon	ERROR:NO_SUCH_THING	-	-	no such thing exists
+xyzzy	ERROR:NOT_UNDERSTOOD	-	-	no reading at all
+wait the sword	ERROR:BAD_ROLE	-	-	wait takes no object
+throw n	QUESTION:DISTANCE	direction=N	-	no object: the thing in hand; distance asked (QUESTION:DISTANCE) (the distance is asked first)
+throw f	QUESTION:DISTANCE	direction=F	facing=N	forward, a floor square some distance off (the distance is asked first)
+throw it around the corner	QUESTION:DISTANCE	object=apple;direction=around-corner	last=apple	round a corner (the distance is asked first)
+throw the apple north	QUESTION:DISTANCE	object=apple;direction=N	near=apple	named object, a direction (the distance is asked first)
+throw the apple hard north	QUESTION:DISTANCE	object=apple;direction=N;manner=hard	near=apple	manner (the distance is asked first)
+throw the apple at the goblin	VB_THROW_OBJECT	object=apple;target=goblin	near=apple,goblin	still a target
+throw	QUESTION:WHICH	-	near=apple,stone	no object and no direction: which thing
+3	VB_THROW_DIRECTION	distance=3	pending=distance:throw:max=6	the answer to the distance question (5 ft squares, up to the strength limit)
+f 1	VB_MOVE_DIRECTION	direction=F;distance=1	facing=N	one square forward
+n 3	VB_MOVE_DIRECTION	direction=N;distance=3	-	three squares north
+left 2	VB_MOVE_DIRECTION	direction=L;distance=2	facing=N	two squares left
+f	VB_MOVE_DIRECTION	direction=F	facing=N	no distance: until something changes
+step r	VB_STEP_DIRECTION	direction=R	facing=N	one square right, still facing north
+step north	VB_STEP_DIRECTION	direction=N	-	one square north
+pace run	VB_SET_PACE	pace=run	-	sets the default pace
+pace crawl	VB_SET_PACE	pace=crawl	-	the quarter speed
+pace slow walk	VB_SET_PACE	pace=slowwalk	-	half speed
+pace trot	VB_SET_PACE	pace=trot	-	one and a half
+pace sprint	VB_SET_PACE	pace=sprint	-	three times
+trot north	VB_MOVE_DIRECTION	direction=N;pace=trot	-	this move only
+slow walk north	VB_MOVE_DIRECTION	direction=N;pace=slowwalk	-	this move only
+double time!	VB_SET_PACE	pace=run	-	change to a run
+charge!	VB_CHARGE	direction=facing;pace=run;text=Charge!	facing=N;near=goblin	the closest enemy ahead
+charge!	ERROR:NO_TARGET	-	facing=N	no enemy ahead
+fast charge!	VB_CHARGE	direction=facing;pace=sprint;text=Charge!	facing=N;near=goblin	fast is a sprint
+yell "Help!"	VB_SAY	text=Help!;volume=loud	-	yell
+scream "Help!"	VB_SAY	text=Help!;volume=loud	-	scream, as loud as yell
+whisper "Psst"	VB_SAY	text=Psst;volume=quiet	-	whisper
+w"You are doomed."	VB_SAY	text=You are doomed.;volume=quiet	-	whisper by prefix
+y"Here we come!"	VB_SAY	text=Here we come!;volume=loud	-	yell by prefix
+"Charge!"	VB_SAY	text=Charge!;volume=loud	-	ending in ! is yelled
+"Hello."	VB_SAY	text=Hello.;volume=normal	-	plain quoted text: said aloud
+sleep for an hour	VB_SLEEP	duration=60min	-	sleep with a duration
+sleep 8 hours	VB_SLEEP	duration=480min	-	sleep with a duration, its for unsaid (the long durations, 2026-10-28)
+rest 2 hours	VB_SLEEP	duration=120min	-	rest with a duration, its for unsaid
+wait 8 hours	VB_WAIT	duration=480min	-	a night's wait: past 100 minutes, in minutes (the long durations)
+wait 3 hours 20 minutes	VB_WAIT	duration=200min	-	a duration's spans added up
+wait 3 hours and 20 minutes	VB_WAIT	duration=200min	-	its spans joined by and, one duration (not a sequence)
+wait half an hour	VB_WAIT	duration=30min	-	half an hour
+wait for an hour and 5 minutes	VB_WAIT	duration=65min	-	an hour and minutes
+wait 10 minutes	VB_WAIT	duration=10min	-	a long task, stopped by stop
+wait	VB_WAIT	duration=1min	-	bare wait: a minute
+stop waiting	VB_STOP	task=waiting	-	stops the wait
+sleep	VB_SLEEP	-	-	length not typed: the rest is set by the character's state
+short rest	VB_SLEEP	short=yes	-	a short rest: 30 to 60 minutes, may become a full sleep
+short sleep	VB_SLEEP	short=yes	-	the same as short rest
+sleep until dawn	VB_SLEEP	short=no	-	until an hour the character believes (the UI reads it from the line, 2026-10-31)
+wait until morning	VB_WAIT	duration=1min	-	a wait until an hour (the UI's length, from the line)
+watch the sun	VB_WAIT	duration=1min	-	a wait in the sky's sight (the UI's: a quarter of an hour)
+rest	VB_SLEEP	short=no	-	a full rest, not short
+chuck the apple north	QUESTION:DISTANCE	object=apple;direction=N	near=apple	chuck: a synonym of throw
+hurl the stone at the goblin	VB_THROW_OBJECT	object=stone;target=goblin	near=stone,goblin	hurl: a synonym of throw
+quaff the potion	VB_DRINK	object=potion	near=potion	quaff: a synonym of drink
+light the torch	VB_LIGHT_OBJECT	object=torch	near=torch	light
+start the torch	VB_LIGHT_OBJECT	object=torch	near=torch	start
+start a fire	VB_LIGHT_OBJECT	object=fire	-	start a fire
+light a fire	VB_LIGHT_OBJECT	object=fire	-	light a fire
+put out the torch	VB_EXTINGUISH_OBJECT	object=torch	near=torch	put out
+light the torch in the sconce	VB_LIGHT_OBJECT	object=torch;container=sconce	near=torch,sconce	the one in another: a sconce's torch
+put out the torch in the sconce	VB_EXTINGUISH_OBJECT	object=torch;container=sconce	near=torch,sconce	the one in another
+quench the fire	VB_EXTINGUISH_OBJECT	object=fire	-	quench
+target	VB_TARGET_SHOW	target=goblin	target=goblin	alone: echoes the current target
+target	VB_TARGET_SHOW	target=none	-	alone with no target: says there is none
+pace	VB_PACE_SHOW	pace=run	pace=run	alone: shows the current pace
+pace	VB_PACE_SHOW	pace=walk	-	alone with no pace set: the default is walk
+sit	VB_SIT	-	-	posture
+sit down	VB_SIT	-	-	posture, down
+stand	VB_STAND	-	-	posture
+stand up	VB_STAND	-	-	posture, up
+get up	VB_STAND	-	-	a stand, not a get with a direction
+rise	VB_STAND	-	-	the book's Rise: getting up, prone (slice 4.1b)
+lie down	VB_LIE_DOWN	-	-	posture
+lay down	VB_LIE_DOWN	-	-	the same, lay
+go prone	VB_LIE_DOWN	-	-	prone is lying down
+pretend dead	VB_PRETEND	state=dead	-	a state the player does not have
+feign ignorance	VB_PRETEND	state=ignorance	-	feign, a stated state
+pretend to be asleep	VB_PRETEND	state=asleep	-	the to be form
+stop pretending	VB_STOP	task=pretending	-	stops a pretence
+hit the rat	VB_ATTACK_OBJECT	object=rat	near=rat	hit: a synonym of attack
+shout "Help!"	VB_SAY	text=Help!;volume=loud	-	shout: a synonym of yell
+
+enter the room	VB_ENTER	object=room	near=room	enter a place
+enter	VB_ENTER	-	-	enter with no place named
+exit north	VB_LEAVE	direction=N	-	exit by a direction
+leave	VB_LEAVE	-	-	leave, no place
+go outside	VB_LEAVE	-	-	leave in plain words
+go out	VB_LEAVE	-	-	leave in plain words
+leave the room	VB_LEAVE	object=room	near=room	leave a place
+climb the wall	VB_CLIMB	object=wall	near=wall	climb an object
+climb up the rope	VB_CLIMB	direction=U;object=rope	near=rope	climb a direction and an object
+dig down	VB_DIG	direction=D	-	dig in a direction
+dig	VB_DIG	-	-	dig, here
+dig the wall	VB_DIG	object=wall	near=wall	dig an object
+wake up	VB_WAKE	-	-	wake oneself
+wake the goblin	VB_WAKE	object=goblin	near=goblin	wake another
+crouch	VB_CROUCH	-	-	posture
+kneel down	VB_CROUCH	-	-	posture, kneel
+hide	VB_HIDE	-	-	hide, no cover named
+hide behind the table	VB_HIDE	container=table	near=table	the locative as cover
+sneak north	VB_SNEAK	direction=N	-	sneak a way
+creep west	VB_SNEAK	direction=W	-	creep, a synonym of sneak
+knock on the door	VB_KNOCK_OBJECT	object=door	near=door	knock with on
+push the door	VB_PUSH_OBJECT	object=door	near=door	push
+pull the lever	VB_PULL_OBJECT	object=lever	near=lever	pull
+give the apple to the goblin	VB_GIVE_OBJECT	object=apple;target=goblin	near=apple,goblin	give
+hold the torch	VB_HOLD_OBJECT	object=torch	near=torch	hold
+hold the sword in my left hand	VB_HOLD_OBJECT	object=sword	near=sword	the hand said (slice 4.1b)
+take the torch in my right hand	VB_RETRIEVE_OBJECT	object=torch	near=torch	taken into the hand said (the UI's: a hold)
+put the dagger in my other hand	VB_PUT_OBJECT	object=dagger	near=dagger	into its other hand (the UI's: a hold)
+hold the spear in both hands	VB_HOLD_OBJECT	object=spear	near=spear	in both hands
+wield the sword in my off hand	VB_EQUIP_OBJECT	object=sword	near=sword	the off hand
+attack the rat with the dagger in my left hand	VB_ATTACK_OBJECT	object=rat;instrument=dagger	near=rat,dagger	struck with the left hand's
+swap hands	VB_SWAP_HANDS	-	-	what's in the hands changed over (slice 4.1b)
+switch hands	VB_SWAP_HANDS	-	-	switch: swap
+change hands	VB_SWAP_HANDS	-	-	change hands
+swap	VB_SWAP_HANDS	-	-	swap alone
+first aid	VB_TEND	-	-	first aid, its own wounds (slice 4.3)
+tend	VB_TEND	-	-	tend alone: its own
+treat the bandit	VB_TEND	object=bandit	near=bandit	another's wounds
+bandage the bandit	VB_TEND	object=bandit	near=bandit	bandage: tend
+first aid for the bandit	VB_TEND	object=bandit	near=bandit	first aid for
+lock the door	VB_LOCK_OBJECT	object=door	near=door	lock
+unlock the door with the key	VB_UNLOCK_OBJECT	object=door;instrument=key	near=door,key	unlock with a key
+pick the lock of the chest	VB_UNLOCK_OBJECT	object=chest	near=chest	a thing's lock picked (slice 4.1)
+fill the waterskin	VB_FILL_OBJECT	object=waterskin	near=waterskin	fill
+fill the waterskin from the chest	VB_FILL_OBJECT	object=waterskin;source=chest	near=waterskin,chest	fill from a source
+fill the lantern with oil	VB_FILL_OBJECT	object=lantern;source=oil	near=lantern,oil	fill with a fuel (slice 4.1)
+dip the torch in the oil	VB_FILL_OBJECT	object=torch;source=oil	near=torch,oil	a torch renewed (slice 4.1)
+soak the torch in pitch	VB_FILL_OBJECT	object=torch;source=pitch	near=torch,pitch	soak is dip
+refill the lantern	VB_FILL_OBJECT	object=lantern	near=lantern	refill is fill
+dip the torch	VB_FILL_OBJECT	object=torch	near=torch	the first fuel carried (2026-11-02)
+refresh the torch	VB_FILL_OBJECT	object=torch	near=torch	refresh is fill
+redip the torch	VB_FILL_OBJECT	object=torch	near=torch	redip is fill
+sharpen the sword	VB_FILL_OBJECT	object=sword	near=sword	sharpen is fill: a whetstone's (2026-11-02)
+read the sign	VB_READ_OBJECT	object=sign	near=sign	read
+copy the sign	VB_READ_OBJECT	object=sign	near=sign	copy
+taste the potion	VB_TASTE_OBJECT	object=potion	near=potion	taste
+touch the wall	VB_TOUCH_OBJECT	object=wall	near=wall	touch
+feel the wall	VB_TOUCH_OBJECT	object=wall	near=wall	feel, a synonym of touch
+dodge	VB_DEFEND	defence=dodge	-	a defence stance
+parry	VB_DEFEND	defence=parry	-	parry
+flee	VB_FLEE	-	-	flee, no way
+flee north	VB_FLEE	direction=N	-	flee a way
+run away	VB_FLEE	-	-	run away is flee, not a move
+run north	VB_MOVE_DIRECTION	direction=N;pace=run	-	run is still a move
+follow the goblin	VB_FOLLOW_OBJECT	object=goblin	near=goblin	follow
+again	VB_REPEAT	-	-	repeat the last command
+repeat	VB_REPEAT	-	-	repeat, a synonym of again
+where am I	VB_WHERE	-	-	where am I
+eat the rations then north	VB_SEQUENCE	steps=VB_EAT_OBJECT,VB_MOVE_DIRECTION;1.object=rations;2.direction=N	near=rations	two steps, in order
+take the sword then wait	VB_SEQUENCE	steps=VB_RETRIEVE_OBJECT,VB_WAIT;1.object=sword;2.duration=1min	near=sword	a take, then a wait
+n then f 1	VB_SEQUENCE	steps=VB_MOVE_DIRECTION,VB_MOVE_DIRECTION;1.direction=N;2.direction=F;2.distance=1	facing=N	two bare directions
+go north then charge!	VB_SEQUENCE	steps=VB_MOVE_DIRECTION,VB_CHARGE;1.direction=N;2.pace=run	facing=N;near=goblin	a move, then a charge
+"hello" then north	VB_SEQUENCE	steps=VB_SAY,VB_MOVE_DIRECTION;1.text=hello;2.direction=N	-	speech is a part too
+stop then pace run	VB_SEQUENCE	steps=VB_STOP,VB_SET_PACE;2.pace=run	-	a stop, then a pace
+eat the rations then north then eat the apple	VB_SEQUENCE	steps=VB_EAT_OBJECT,VB_MOVE_DIRECTION,VB_EAT_OBJECT;3.object=apple	near=rations,apple	three steps
+wait then	ERROR:NOT_UNDERSTOOD	-	-	a then with nothing after is not a sequence
+throw then north	ERROR:NOTHING_HERE	-	-	a part that fails stops the line with its error
+take the sword and the shield	VB_SEQUENCE	steps=VB_RETRIEVE_OBJECT,VB_RETRIEVE_OBJECT;1.object=sword;2.object=shield	near=sword,shield	a list: one take for each object
+put the apple and the pear in the chest	VB_SEQUENCE	steps=VB_PUT_OBJECT,VB_PUT_OBJECT;1.object=apple;1.container=chest;2.object=pear;2.container=chest	near=apple,pear,chest	a list in the first object
+drop the sword and the lamp	VB_SEQUENCE	steps=VB_DROP_OBJECT,VB_DROP_OBJECT;2.object=lamp	near=sword,lamp	a drop list
+take the sword and the shield then wait	VB_SEQUENCE	steps=VB_RETRIEVE_OBJECT,VB_RETRIEVE_OBJECT,VB_WAIT;3.duration=1min	near=sword,shield	a list inside a sequence is flattened
+take the sword and	ERROR:NOT_UNDERSTOOD	-	near=sword	a dangling and is not a list
+take the sword and the moon	ERROR:NO_SUCH_THING	-	near=sword	a list stops at its first failing object
+take a and b	VB_SEQUENCE	steps=VB_RETRIEVE_OBJECT,VB_RETRIEVE_OBJECT;1.object=a;2.object=b	near=a,b	the user's example: names a and b
+attack the rat then the goblin	VB_SEQUENCE	steps=VB_ATTACK_OBJECT,VB_ATTACK_OBJECT;1.object=rat;1.engage=yes;2.object=goblin;2.engage=yes	near=rat,goblin	then: the second part repeats the verb
+attack the rat and the goblin	VB_ATTACK_SPLIT	targets=rat,goblin	near=rat,goblin	and: one attack per turn, split between the two
+attack the rat and the goblin	VB_ATTACK_SPLIT	targets=rat,goblin	near=rat,goblin;engaged=rat,goblin	split, both already engaged
+punch the goblin	VB_ATTACK_OBJECT	object=goblin;manner=unarmed;blow=punch;engage=yes	near=goblin	an unarmed blow, engaging first
+elbow the goblin	VB_ATTACK_OBJECT	object=goblin;manner=unarmed;blow=elbow	near=goblin;engaged=goblin	an elbow, already engaged
+knee the rat	VB_ATTACK_OBJECT	object=rat;manner=unarmed;blow=knee	near=rat;engaged=rat	a knee
+slap the rat	VB_ATTACK_OBJECT	object=rat;manner=unarmed;blow=slap	near=rat;engaged=rat	a slap
+butt the goblin	VB_ATTACK_OBJECT	object=goblin;manner=unarmed;blow=butt	near=goblin;engaged=goblin	a butt, the headbutt
+knock the shit out of the rat	VB_ATTACK_OBJECT	object=rat;manner=unarmed;blow=knock out	near=rat;engaged=rat	the slang knock-out
+knock out the rat	VB_ATTACK_OBJECT	object=rat;manner=unarmed;blow=knock out	near=rat;engaged=rat	knock out
+engage the goblin	VB_ENGAGE	object=goblin	near=goblin	a half-move to engage
+engage the goblin	ERROR:ALREADY_ENGAGED	-	near=goblin;engaged=goblin	already engaged with it
+disengage	VB_DISENGAGE	-	engaged=goblin	withdraw from the engagement
+withdraw north	VB_DISENGAGE	direction=N	engaged=goblin	disengage in a direction
+disengage	ERROR:NOT_ENGAGED	-	-	nothing to disengage from
+north	ERROR:ENGAGED	-	engaged=goblin	a move while engaged: disengage first
+walk north	ERROR:ENGAGED	-	engaged=goblin	a walk is a move too
+rest	ERROR:ENGAGED	-	engaged=goblin	rest is for the unengaged only
+sit down	ERROR:ENGAGED	-	engaged=goblin	sitting is a rest
+sneak north	ERROR:ENGAGED	-	engaged=goblin	a sneak is a move
+flee north	VB_DISENGAGE	direction=N;pace=run	engaged=goblin	fleeing while engaged is a run out of the zone
+pass	VB_PASS	-	engaged=goblin	forfeit the turn, defend normally
+pass	ERROR:NOT_ENGAGED	-	-	pass alone is for engaged characters only
+wrestle the goblin	ERROR:NOT_ENGAGED	-	near=goblin	a grapple needs an engaged opponent
+tackle the goblin	VB_GRAPPLE_OBJECT	object=goblin;maneuver=tackle	near=goblin;engaged=goblin	a grapple maneuver
+pin the goblin	VB_GRAPPLE_OBJECT	object=goblin;maneuver=pin	near=goblin;engaged=goblin	pin
+choke the goblin	VB_GRAPPLE_OBJECT	object=goblin;maneuver=choke	near=goblin;engaged=goblin	choke
+put the goblin in a headlock	VB_GRAPPLE_OBJECT	object=goblin;maneuver=headlock	near=goblin;engaged=goblin	a head lock
+toss the goblin	VB_GRAPPLE_OBJECT	object=goblin;maneuver=throw	near=goblin;engaged=goblin	toss a creature: a grapple throw
+throw the goblin	VB_GRAPPLE_OBJECT	object=goblin;maneuver=throw	near=goblin;engaged=goblin	throw a creature: a grapple throw
+hold the goblin	VB_GRAPPLE_OBJECT	object=goblin;maneuver=hold	near=goblin;engaged=goblin	hold a creature engaged: a grapple
+hold the torch	VB_HOLD_OBJECT	object=torch	near=torch;engaged=goblin	hold an item: carry it
+grab the goblin	VB_GRAPPLE_OBJECT	object=goblin;maneuver=grab	near=goblin;engaged=goblin	grab a creature engaged
+grab the sword	VB_RETRIEVE_OBJECT	object=sword	near=sword;engaged=goblin	grab an item: get it
+hold the goblin	VB_HOLD_OBJECT	object=goblin	near=goblin	hold a creature not engaged: no grapple, so it is carried (the runtime may refuse a creature)
+wait	ERROR:ENGAGED	-	engaged=goblin	wait is a long idle: not in combat
+pass the time	VB_WAIT	duration=1min	-	pass the time is a wait
+pass the time	ERROR:ENGAGED	-	engaged=goblin	so is wait: not in combat
+pray	VB_PRAY	-	-	an hour of prayer: piety
+pray for a bonus to climbing	VB_PRAY_FOR	task=a bonus to climbing	-	a prayer that spends piety on an endeavour
+call on peoni for help	VB_CALL_INTERVENTION	deity=peoni;intent=help	deities=peoni	a call for divine intervention
+beseech larani	VB_CALL_INTERVENTION	deity=larani	deities=larani	beseech is a call
+invoke divination	VB_INVOKE	invocation=divination	-	a ritual, not a spell
+perform blessing	VB_INVOKE	invocation=blessing	-	perform: a synonym of invoke
+chant exorcism on the goblin	VB_INVOKE	invocation=exorcism;target=goblin	near=goblin	an invocation on a target
+baptise the goblin	VB_INVOKE	invocation=baptism;target=goblin	near=goblin	baptism: converting a willing convert
+convert the goblin to peoni	VB_INVOKE	invocation=baptism;target=goblin;deity=peoni	near=goblin;deities=peoni	convert is baptism
+learn divination	VB_LEARN_INVOCATION	invocation=divination	-	learned, not cast
+learn divination from the goblin	VB_LEARN_INVOCATION	invocation=divination;source=goblin	near=goblin	from a mentor
+fast	VB_FASTING	-	-	a day of fasting
+memorize the light spell	VB_MEMORIZE	spell=light	-	a mage memorizes a spell
+unmemorize light	VB_UNMEMORIZE	spell=light	-	instant
+learn the light spell	VB_LEARN_SPELL	spell=light	-	a spell, learned
+research the light spell	VB_RESEARCH	spell=light	-	research a new spell
+counter the light spell	VB_COUNTER	spell=light	-	a defensive counter
+dispel the door	VB_DISPEL	target=door	near=door	dispel an enchantment
+release the stone	VB_RELEASE_PRINCIPLE	object=stone	near=stone	let a stored principle out
+heal the goblin	VB_USE_TALENT	talent=heal;target=goblin	near=goblin	a psionic talent
+mental bolt the goblin	VB_USE_TALENT	talent=mental bolt;target=goblin	near=goblin	a talent of two words
+telepathy the goblin	VB_USE_TALENT	talent=telepathy;target=goblin	near=goblin	a talent
+possess the rat	VB_POSSESS	target=rat	near=rat	mental conflict
+link minds with the goblin	VB_LINK_MIND	target=goblin	near=goblin	the benign mind link
+activate the lamp	VB_ACTIVATE	object=lamp	near=lamp	an artifact may resist
+intimidate the goblin	VB_INTIMIDATE	target=goblin	near=goblin	Intimidation
+command the goblin to wait	VB_ORDER	target=goblin;action=wait	near=goblin	Command
+persuade the goblin to surrender	VB_PERSUADE	target=goblin;topic=surrender	near=goblin	Rhetoric: to do something
+convince the goblin to leave	VB_PERSUADE	target=goblin;topic=leave	near=goblin	convince is persuade
+orate about the bridge	VB_ORATE	topic=the bridge	-	Oratory: a speech
+address the goblin	VB_ORATE	audience=goblin	near=goblin	address an audience
+negotiate with the goblin	VB_NEGOTIATE	target=goblin	near=goblin	Diplomacy
+fast talk the goblin about the key	VB_FAST_TALK	target=goblin;topic=the key	near=goblin	Rhetoric: persuade them to believe you
+bluff the goblin	VB_FAST_TALK	target=goblin	near=goblin	bluff is fast-talk
+lie to the goblin about the key	VB_FAST_TALK	target=goblin;topic=the key	near=goblin	a lie is fast-talk
+taunt the goblin	VB_TAUNT	target=goblin	near=goblin	Rhetoric: persuade them to attack
+taunt the goblin to attack	VB_TAUNT	target=goblin;topic=attack	near=goblin	the same, with the words
+sense a lie from the goblin	VB_JUDGE_SINCERITY	target=goblin	near=goblin	Diplomacy: is it bluffing? (judge: a quality judged now)
+sense a lie from the goblin	VB_JUDGE_SINCERITY	target=goblin	near=goblin	the same, another word
+call on peoni for help	ERROR:NOT_UNDERSTOOD	-	-	no deity in this world: no call
+take and stow the sword	VB_SEQUENCE	steps=VB_RETRIEVE_OBJECT,VB_UNEQUIP_OBJECT;1.object=sword;2.object=sword	near=sword	two verbs, one object, in order
+take and drop the sword	VB_SEQUENCE	steps=VB_RETRIEVE_OBJECT,VB_DROP_OBJECT;1.object=sword;2.object=sword	near=sword	take, then drop
+take and stow and drop the sword	VB_SEQUENCE	steps=VB_RETRIEVE_OBJECT,VB_UNEQUIP_OBJECT,VB_DROP_OBJECT;3.object=sword	near=sword	a chain of verbs
+take and the shield	ERROR:NOT_UNDERSTOOD	-	near=shield	the second word is no verb
+alias yyy is zz	ALIAS:DEFINE	alias=yyy;substitution=take	zz=take	an alias of an alias points at the core word
+alias zz	ALIAS:SHOW	alias=zz;substitution=take	zz=take	show a meaning
+alias	ALIAS:LIST	zz=take;yyy=take	zz=take;yyy=take	list: the core word, not the alias
+yyy sword	VB_RETRIEVE_OBJECT	object=sword	near=sword;yyy=take	the chained alias takes the core verb
+pick the sword up	VB_RETRIEVE_OBJECT	object=sword	near=sword	the particle after the object
+put the sword down	VB_DROP_OBJECT	object=sword	near=sword	put down with the object between
+take the helm off	VB_UNEQUIP_OBJECT	object=helm	near=helm	take off with the object between
+wake the goblin up	VB_WAKE	object=goblin	near=goblin	wake up with the object between
+turn it on	VB_LIGHT_OBJECT	object=lamp	last=lamp	turn on, a pronoun
+turn it off	VB_EXTINGUISH_OBJECT	object=lamp	last=lamp	turn off, a pronoun
+use the key with the lock	VB_USE_OBJECT	object=key;target=lock	near=key,lock	use with
+shoot at the goblin	VB_SHOOT_OBJECT	target=goblin	near=goblin	shoot at, with no object first
+shoot at the goblin with the bow	VB_SHOOT_OBJECT	target=goblin	near=goblin,bow	shoot at, the launcher after (slice 4.7: the bow the meaning's other, cmdmean.s's)
+nock an arrow	VB_LOAD_OBJECT	object=arrow	near=arrow	nock: an alias of draw, load (slice 4.7)
+gather the arrows	VB_GATHER_OBJECT	object=arrows	near=arrows	gather: the missiles lying about (slice 4.7)
+collect the bolts	VB_GATHER_OBJECT	object=bolts	near=bolts	collect: an alias of gather
+gather	VB_GATHER_OBJECT	-	-	gather alone: any missiles lying about
+cast light on the goblin	VB_CAST_SPELL	spell=light;target=goblin	near=goblin	cast on
+listen to the door	VB_LISTEN	object=door	near=door	listen to
+look for the key	VB_FIND_OBJECT	object=key	near=key	look for is find
+search for the key	VB_SEARCH	object=key	near=key	search for
+search nearby	VB_SEARCH	object=nearby	near=nearby	within reach (2026-10-22: the search's forms, search.c)
+search around	VB_SEARCH	-	-	within reach, "around" alone
+search the east wall	VB_SEARCH	-	-	a wall's squares, by the compass
+search the left wall	VB_SEARCH	-	-	a wall by the facing
+search the wall to my left	VB_SEARCH	object=wall	near=wall	a wall where it lies
+search around for a dagger	VB_SEARCH	object=dagger	near=dagger	for a thing, till it's found
+search around on the floor	VB_SEARCH	object=floor	near=floor	the floor nearby
+search on the table	VB_SEARCH	object=table	near=table	on a surface: what's on it
+search the room	VB_SEARCH	object=room	near=room	the whole room, wall by wall and thing by thing (2026-11-02: wroom.inc)
+feel around	VB_SEARCH	-	-	by feel: within reach
+feel about for the key	VB_SEARCH	object=key	near=key	by feel, for a thing
+grope about	VB_SEARCH	-	-	by feel
+walk quickly north	VB_MOVE_DIRECTION	direction=N	-	a pace said outright with the move (the dark's, 2026-10-22)
+jog north	VB_MOVE_DIRECTION	direction=N	-	a jog with the move, as a run is
+wait for 10 minutes	VB_WAIT	duration=10min	-	wait for a duration
+rest for an hour	VB_SLEEP	short=no;duration=60min	-	rest for a duration
+sit on the bed	VB_SIT	-	near=bed	sit on a surface
+climb over the wall	VB_CLIMB	object=wall	near=wall	climb over
+go into the cave	VB_MOVE_TOWARD	object=cave	near=cave	into
+walk past the goblin	VB_MOVE_TOWARD	object=goblin	near=goblin	past
+tell the goblin that the bridge is out	VB_TELL_OBJECT	object=goblin;topic=the bridge is out	near=goblin	tell that
+go northeast	VB_MOVE_DIRECTION	direction=NE	-	a diagonal, long form
+ne	VB_MOVE_DIRECTION	direction=NE	-	a diagonal, short form
+go north east	VB_MOVE_DIRECTION	direction=NE	-	a diagonal, two words
+turn around	VB_FACE_DIRECTION	direction=B	facing=N	a half turn
+take the sword out of the chest	VB_RETRIEVE_OBJECT	object=sword;source=chest	near=sword,chest	out of
+hit him	VB_ATTACK_OBJECT	object=goblin	near=goblin;person=goblin	a pronoun for a person
+talk to her	VB_TELL_OBJECT	object=goblin	near=goblin;person=goblin	talk to, a pronoun
+put the lamp out	VB_EXTINGUISH_OBJECT	object=lamp	near=lamp	put out, the object between
+w"hello"	VB_SAY	text=hello;volume=quiet	-	a w prefix is part of the quote
+y"Here!"	VB_SAY	text=Here!;volume=loud	-	a y prefix is part of the quote
+"Hello"!	VB_SAY	text=Hello;volume=loud	-	a bang after the quote is a yell
+sleep in the bed	VB_SLEEP	short=no	near=bed	sleep in
+drop it	VB_DROP_OBJECT	object=sword	last=sword	it
+# --- the game's own verbs (the old parser's commands) ---
+break the window	VB_BREAK_OBJECT	object=window	near=window	break
+break	VB_BREAK_OBJECT	-	-	break alone: what is in front
+smash the window	VB_BREAK_OBJECT	object=window	near=window	smash an alias of break
+raise the portcullis	VB_RAISE_OBJECT	object=portcullis	near=portcullis	raise
+winch the portcullis	VB_RAISE_OBJECT	object=portcullis	near=portcullis	winch an alias of raise
+lower the portcullis	VB_LOWER_OBJECT	object=portcullis	near=portcullis	lower
+bend the bars	VB_BEND_OBJECT	object=bars	near=bars	bend
+force the door	VB_FORCE_OBJECT	object=door	near=door	force
+force the door ahead	VB_FORCE_OBJECT	object=door;lies=F	near=door	where it lies
+open the door to my left	VB_OPEN_OBJECT	object=door;lies=L	near=door	where it lies, relative
+close the door to the north	VB_CLOSE_OBJECT	object=door;lies=N	near=door	where it lies, compass
+open the door ahead to my right	VB_OPEN_OBJECT	object=door;lies=FR	near=door	ahead and to one side
+open	VB_OPEN_OBJECT	-	-	open alone: what is in front
+disarm the trap	VB_DISARM_OBJECT	object=trap	near=trap	disarm
+disable the trap	VB_DISARM_OBJECT	object=trap	near=trap	disable an alias of disarm
+bar the door	VB_BAR_OBJECT	object=door	near=door	bar an alias of rebar
+tie the rope to the ring	VB_TIE_OBJECT	object=rope;support=ring	near=rope,ring	a rope tied off (2026-11-04)
+tie off the rope	VB_TIE_OBJECT	object=rope	near=rope	tied to what holds
+let down the rope	VB_TIE_OBJECT	object=rope	near=rope	let down
+let the rope down	VB_TIE_OBJECT	object=rope	near=rope	let down, its word after
+tie the grapple to the rope	VB_TIE_OBJECT	object=grapple;support=rope	near=grapple,rope	one thing
+untie the rope	VB_UNTIE_OBJECT	object=rope	near=rope	untied
+untie the sack	VB_UNTIE_OBJECT	object=sack	near=sack	a tie's
+hang the quiver on my belt	VB_HANG_OBJECT	object=quiver;support=belt	near=quiver,belt	hang
+sheathe the sword	VB_HANG_OBJECT	object=sword	near=sword	sheathe an alias of hang
+combine the sunstone with the moonstone	VB_COMBINE_OBJECT	object=sunstone;other=moonstone	near=sunstone,moonstone	combine
+join the pieces	VB_COMBINE_OBJECT	object=pieces	near=pieces	join an alias of combine
+approach the altar	VB_APPROACH_OBJECT	object=altar	near=altar	approach
+approach the door to the east	VB_APPROACH_OBJECT	object=door;lies=E	near=door	approach where it lies
+deceive the guard	VB_DECEIVE	target=guard	near=guard	deceive
+trick the guard	VB_DECEIVE	target=guard	near=guard	trick an alias of deceive
+threaten the guard	VB_THREATEN	target=guard	near=guard	threaten
+scare the goblin	VB_THREATEN	target=goblin	near=goblin	scare an alias of threaten
+calm the dog	VB_CALM	target=dog	near=dog	calm
+soothe the dog	VB_CALM	target=dog	near=dog	soothe an alias of calm
+befriend the dog	VB_BEFRIEND	target=dog	near=dog	befriend
+tame the dog	VB_BEFRIEND	target=dog	near=dog	tame an alias of befriend
+come	VB_ALLY_COME	-	-	an ally called
+come here	VB_ALLY_COME	-	-	come here
+heel	VB_ALLY_COME	-	-	heel
+stay	VB_ALLY_STAY	-	-	an ally told to stay
+halt	VB_STOP	task=current	-	halt is a stop (2026-11-06: the stop's kind, at once)
+enough	VB_STOP	task=current	-	a stop, at once (2026-11-06)
+dismiss the dog	VB_ALLY_DISMISS	target=dog	near=dog	an ally dismissed
+sheet	VB_META_SHEET	-	-	the character sheet
+skills	VB_META_SHEET	-	-	skills an alias of sheet
+pause	VB_META_PAUSE	-	-	the clock paused
+time	VB_META_TIME	-	-	the time of day as the character believes it (2026-10-31)
+what time is it	VB_META_TIME	-	-	the same, asked
+turn half left	VB_FACE_DIRECTION	direction=L;half=1	facing=N	an eighth turn
+defend parry	VB_DEFEND	defence=parry	-	defend with a stance
+hide the pouch	VB_HIDE	object=pouch	near=pouch	a thing hidden
+wear the mail hauberk	VB_EQUIP_OBJECT	object=hauberk	near=hauberk	a name of two words: a noun before it
+get the small brass key	VB_RETRIEVE_OBJECT	object=key	near=key	an adjective, then a noun
+drop the brass key	VB_DROP_OBJECT	object=key	near=key	a noun before the name
+go down the stairs	VB_MOVE_DIRECTION	direction=D	near=stairs	down a stairway: a way down
+climb up the ladder	VB_CLIMB	object=ladder;direction=U	near=ladder	up a ladder: a climb
+go up the ladder	VB_MOVE_DIRECTION	direction=U	near=ladder	up a ladder, gone
+walk down the corridor	VB_MOVE_TOWARD	object=corridor	near=corridor	along a passage, not down it
+back away	VB_DISENGAGE	-	engaged=goblin	backing away from a fight
+go to the centre of the room	VB_MOVE_TOWARD	object=centre	near=centre	a place in the room (slice 4.0): the room said after it
+go to the far left corner	VB_MOVE_TOWARD	object=corner	near=corner	a corner, by the way it lies as the character faces
+walk forward to the other side	VB_MOVE_TOWARD	object=side;direction=F	near=side	straight ahead to the far wall
+go to the near side	VB_MOVE_TOWARD	object=side	near=side	near: the side behind
+go to the far end of the hall	VB_MOVE_TOWARD	object=end	near=end	the far end: the far side
+
+# --- going to anything, crossing, leaving (the user's, 2026-11-02: HOUSE.md's straight walks and going to anything) ---
+approach the pot	VB_APPROACH_OBJECT	object=pot	near=pot	up to a thing
+go to the pot	VB_MOVE_TOWARD	object=pot	near=pot	a thing gone to
+walk to the pot	VB_MOVE_TOWARD	object=pot	near=pot	the pace's word a verb here
+walk over to the pot	VB_MOVE_TOWARD	object=pot	near=pot	over to
+go up to the pot	VB_MOVE_TOWARD	object=pot	near=pot	up to
+head for the pot	VB_MOVE_TOWARD	object=pot	near=pot	head: walk's alias; for
+move to the rat	VB_MOVE_TOWARD	object=rat	near=rat	move: walk's alias; a denizen, no blow
+cross the room	VB_MOVE_TOWARD	object=room	near=room	cross: its far side
+go across the room	VB_MOVE_TOWARD	object=room	near=room	across it
+walk to the door on the left	VB_MOVE_TOWARD	object=door;lies=L	near=door	where it lies
+leave	VB_LEAVE	-	-	out of the room, which asked
+
+unbar the door	VB_BAR_OBJECT	object=door	near=door	its bar lifted out
+unbar	VB_BAR_OBJECT	-	-	the door in front
+
+# --- travel to a place it knows (slice 4.2: the UI makes a move to a room named, or the way in, a journey) ---
+go back to the mausoleum	VB_MOVE_TOWARD	object=mausoleum;direction=B	names=mausoleum	a room named, gone back to
+go to the mausoleum	VB_MOVE_TOWARD	object=mausoleum	names=mausoleum	a room named, gone to
+return to the mausoleum	VB_MOVE_TOWARD	object=mausoleum	names=mausoleum	return: walk's alias
+head back to the mausoleum	VB_MOVE_TOWARD	object=mausoleum;direction=B	names=mausoleum	head: walk's alias
+walk back to the mausoleum	VB_MOVE_TOWARD	object=mausoleum;direction=B	names=mausoleum	walked back to
+travel to the entrance	VB_MOVE_TOWARD	object=entrance	names=entrance	travel: walk's alias; the way in
+make my way back to the mausoleum	VB_MOVE_TOWARD	object=mausoleum;direction=B	names=mausoleum	make my way: a move
+find my way back to the way out	VB_MOVE_TOWARD	object=way out;direction=B	-	the way out, gone back to
+
+# --- the parser's fixes (2026-10-22: a review of the commands) ---
+defend counter	VB_DEFEND	defence=counter	-	the help's stance: a counterstrike
+defend best	VB_DEFEND	defence=best	-	the help's stance: the best each time
+hang the pouch on your belt	VB_HANG_OBJECT	object=pouch;support=belt	near=pouch,belt	your as my (the game says "your belt")
+pick the sword	VB_RETRIEVE_OBJECT	object=sword	near=sword	pick alone is pick up, not a lock picked
+ignite the torch	VB_LIGHT_OBJECT	object=torch	near=torch	ignite lights it
+bolt the door	VB_BAR_OBJECT	object=door	near=door	bolt bars it
+lie on the bed	VB_LIE_DOWN	object=bed	near=bed	lying on a thing, not a lie told
+give the goblin the apple	VB_GIVE_OBJECT	object=apple;target=goblin	near=apple,goblin	give without to: the one given it first (2026-11-02)
+offer the goblin my apple	VB_GIVE_OBJECT	object=apple;target=goblin	near=apple,goblin	offer, my
+# --- the market and entertaining (2026-11-02) ---
+buy the rope from the goblin	VB_TRADE	object=rope;source=goblin	near=rope,goblin	bought from one
+buy the rope	VB_TRADE	object=rope	near=rope	from whoever has it
+sell the apple to the goblin	VB_TRADE	object=apple;source=goblin	near=apple,goblin	sold to one
+sell my apple	VB_TRADE	object=apple	near=apple	sold, my
+how much for the rope	VB_TRADE	object=rope	near=rope	its price asked
+how much is the rope	VB_TRADE	object=rope	near=rope	its price asked, is
+what will you give for the apple	VB_TRADE	object=apple	near=apple	what one would give
+haggle for the rope with the goblin	VB_TRADE	object=rope;source=goblin	near=rope,goblin	haggled over
+bargain over the rope	VB_TRADE	object=rope	near=rope	bargain, haggle
+entertain the goblin	VB_TRADE	object=goblin	near=goblin	one entertained
+sing to the goblin	VB_TRADE	object=goblin	near=goblin	sung to
+dance	VB_TRADE	-	-	danced for the nearest
+ask the goblin to open the door	VB_TELL_OBJECT	object=goblin;topic=open the door	near=goblin,door	an errand at a door
+stop honing	VB_STOP	task=honing	-	any word after stop: the UI's stop_kind knows the tasks (2026-11-04)
+shrug off the pack	VB_DROP_OBJECT	object=pack	near=pack	shrug off: the user's word, drop's (C20)
+shrug the pack off	VB_DROP_OBJECT	object=pack	near=pack	the object between
+# --- a well's shaft (2026-11-06: the user's "a real shaft"; HOUSE.md's a well's shaft)
+climb down the well	VB_CLIMB	object=well;direction=D	near=well	down a well: its shaft climbed, the curb within reach
+climb into the well	VB_CLIMB	object=well	near=well	into it: down
+climb in the well	VB_CLIMB	object=well	near=well	in it: down
+go down the well	VB_MOVE_TOWARD	object=well	near=well	a move down it: the UI climbs it
+enter the well	VB_ENTER	object=well	near=well	entered: climbed down
+climb out	VB_CLIMB	-	-	out of a well, at its foot: up its shaft
+climb out of the well	VB_CLIMB	object=well	near=well	out of it, named
+jump into the well	VB_JUMP	object=well	near=well	a fall down it, into its water
+jump down the well	VB_JUMP	object=well;direction=D	near=well	down it, jumped
+put the dagger in the well	VB_PUT_OBJECT	object=dagger;container=well	near=dagger,well	a thing let fall down it
+drop the dagger into the well	VB_DROP_OBJECT	object=dagger;container=well	near=dagger,well	dropped into it: put in it
+throw the dagger into the well	VB_THROW_OBJECT	object=dagger;target=well	near=dagger,well	thrown into it: let fall down it
+tie the rope to the well	VB_TIE_OBJECT	object=rope;support=well	near=rope,well	its curb holds a rope, let down its shaft
+drop the dagger down the well	VB_DROP_OBJECT	object=dagger;container=well	near=dagger,well	down it: into it, the thing kept (the meaning's, 2026-11-06)
+throw the dagger down the well	VB_THROW_OBJECT	object=dagger;target=well	near=dagger,well	thrown down it: let fall
+put the dagger down the shaft	VB_PUT_OBJECT	object=dagger;container=shaft	near=dagger,shaft	any shaft: a thing let fall down it
+drop the rope down the shaft	VB_DROP_OBJECT	object=rope;container=shaft	near=rope,shaft	dropped down a shaft
+throw the dagger down	QUESTION:DISTANCE	object=dagger;direction=D	near=dagger	down alone, nothing after it: a way, as before

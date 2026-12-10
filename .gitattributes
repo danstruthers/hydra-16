@@ -40,3 +40,22 @@ reborn/tests/basic/** -text
 reborn/tests/speed/** -text
 # The manual's shell tools (manual/tools: figures.sh, shot.sh): LF line ends on every checkout, as sh needs
 manual/tools/*.sh text eol=lf
+# Dingus Quest Zero's old save for the tests (reborn/tests/dq0/v7save: a version 7 save folder, as the game wrote it): bytes
+reborn/tests/dq0/v7save/** binary
+# And its version 8 save (reborn/tests/dq0/v8save: a version 8 save folder, kept by the game before move 2.8): bytes
+reborn/tests/dq0/v8save/** binary
+# cc65's fixes the build's cc65 has (base/tools/cc65, applied by the CI to upstream's source): cc65's own LF bytes
+base/tools/cc65/*.patch binary
+# The patched cc65 the build uses on Windows (base/tools/cc65/README.md): its files exactly as built, not converted
+base/tools/cc65/win64_hydra/** -text
+# Dingus Quest Zero's text files the SD card has byte for byte (the stand-in themes, the inhabitants written by hand, hmchar in
+# hylang and in HyForth): CR LF on every checkout, as on Windows, where reborn/bin's images are made (a checkout with
+# LF line ends, Linux's, made another card)
+reborn/games/dq0d/inhabit.txt text eol=crlf
+reborn/games/dq0/themes/*.txt text eol=crlf
+reborn/games/hmchar/hmchar.hl text eol=crlf
+reborn/games/hmchar/hmchar.fs text eol=crlf
+# Dingus Quest Zero's help, copied to the card as it is: CR LF everywhere
+reborn/games/dq0/help.txt text eol=crlf
+# And its own shortcut words (the parser's commands.aliases), on the card as aliases.txt
+reborn/games/dq0/commands.aliases text eol=crlf

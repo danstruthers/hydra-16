@@ -30,7 +30,9 @@
 ;               serial port's terminal's columns and rows: 80 x 24 as it starts; terminal size alone asks it, ESC [
 ;               18 t, and its answer sets it, as the PC tool's report does, ESC [ 8 ; R ; C t, sent as its window
 ;               changes).  It reads as the state, with the window's size (size C R): the smaller of the terminals
-;               it's shown on, each whole (the screen's from vid's ctl, mode CxR), 127 x 64 at most
+;               it's shown on, each whole (the screen's from vid's ctl, mode CxR), 127 x 64 at most; and keyboard
+;               screen once the console's keyboard (/kbin's) has typed: the screen has one, so a program may take
+;               it alone (terminal screen: dq0) without leaving its user blind (none: the serial port's the only one)
 ;   /wctl       new (a window), current N (window N shown); the chrome (W4): bar top, bar bottom, bar off, bar FORMAT
 ;               (console-wide), header FORMAT, footer FORMAT, header on|off, footer on|off, chrome screen|serial|both
 ;               on|off [bar] [header] [footer], status TEXT, monitor on|off (the window's), default header FORMAT,
@@ -262,6 +264,12 @@ cnt:        .res        1
 .bss
 rx_buf:     .res        RX_PAGES * 256
 tx_buf:     .res        256
+
+.segment "BSSPAGE"                                          ; (On a page of its own: the irq entry's look crosses none)
+rx_kind:    .res        256                                 ; Each byte's kind, the irq entry's: 0, a key; a note's bit
+                                                            ;   (Ctrl-C, Ctrl-\); $80, the prefix (kb_pfx)
+
+.bss
 inq:        .res        WIN_MAX * INQ_SIZE                  ; Each window's keys
 lines:      .res        WIN_MAX * (LINE_MAX + 1)            ; Each window's line, while another's is loaded
 hist:       .res        WIN_MAX * HIST_N * HIST_SIZE        ; Each window's history
@@ -378,9 +386,8 @@ cr_ga:      .res        1                                   ;   and the renditio
 cr_gf:      .res        1
 cr_k:       .res        1                                   ; (Scratch)
 chr_pass:   .res        1                                   ; A drawing of the chrome (vt.s's: the time read once)
-tm_pass:    .res        1                                   ; The time read (#t/time): the drawing it's for ...
+tm_pass:    .res        1                                   ; The time made (tm_get): the drawing it's for ...
 tm_buf:     .res        TM_LEN + 1                          ;   its text ...
-tm_fd:      .res        1
 clk_on:     .res        1                                   ; <> 0: the chrome has shown the time (drawn again as the
 clk_due:    .res        2                                   ;   minute changes: this tick)
 ti_buf:     .res        TI_SIZE                             ; A task's TASKINFO (%p: its name)
@@ -412,6 +419,8 @@ ki_tail:    .res        1                                   ;   and distribute's
 ki_pfx:     .res        1                                   ;   <> 0: h_kbin's last key was the prefix (pfx's, the
                                                             ;   irq entry's, for the keyboard)
 ki_wait:    .res        1                                   ; <> 0: a /kbin writer waits for the ring's room
+ki_seen:    .res        1                                   ; <> 0: the keyboard has typed (consctl's keyboard
+                                                            ;   screen: a program may take the screen alone)
 ki_buf:     .res        KI_SIZE                             ; The keyboard's ring
 bell:       .res        1                                   ; <> 0: a BEL the shown window sent (ring's) ...
 bell_st:    .res        1                                   ;   #a/bell: 0 not opened yet, 1 open, 2 none ...
@@ -469,6 +478,7 @@ pc_crc:     .res        2                                   ;   a CRC
 .assert     PC_TX_SIZE <= 256 .and PC_RX_SIZE <= 256, error, "/pc's frames: 8-bit indexes"
 .assert     RQ_NAMELEN < RQ_SIZE .and RQ_FLAGS < RQ_NAMELEN, error, "/pc: pc_same's fields"
 .assert     INQ_SIZE = 64 .and WIN_MAX <= 16, error, "iq_at: 64 bytes a window, 4 a page"
+.assert     <rx_kind = 0, lderror, "rx_kind: on a page of its own (the irq entry's look, no page crossed)"
 
 .code
 ; ****************************************************************************
@@ -521,6 +531,17 @@ init:
             stz         scr_rows
             stz         scr_chk
             stz         kw_st
+            ldx         #0                                  ; The irq entry's kinds (rx_kind): keys, but Ctrl-C
+:                                                           ;   and Ctrl-\ (their notes) and the prefix
+            stz         rx_kind,X
+            inx
+            bne         :-
+            lda         #1 << (NOTE_INTERRUPT - 1)
+            sta         rx_kind + CTRL_C
+            lda         #1 << (NOTE_KILL - 1)
+            sta         rx_kind + CTRL_BSL
+            lda         #$80
+            sta         rx_kind + CTRL_RB
             lda         #CTRL_RB                            ; The keys: the defaults (kb_def's)
             sta         kb_pfx
             ldx         #127
@@ -683,8 +704,8 @@ irq_mark:                                                   ; Full: the byte's d
             cpx         rx_mark                             ;   XOFF is asked of timer 2, started to run out soon
             beq         irq_drop                            ;   (serial.inc's FL_POKE: its count, the request, and
             stx         rx_mark                             ;   this entry's answer, no task switch).  No
-            sty         rx_head                             ;   TASK_EVENT, to keep this as short as a Ctrl-C's
-            lda         #FL_POKE                            ;   path: timer 2's idle counts one.  (fl_poke: the
+            sty         rx_head                             ;   TASK_EVENT, to keep this short, the longest of the
+            lda         #FL_POKE                            ;   keys' paths: timer 2's idle counts one.  (fl_poke: the
 fl_poke     = * - 1                                         ;   WDC's count put in as it starts)
             sta         fl_send
             sta         VIA_T2CH
@@ -706,18 +727,15 @@ irq:
             and         #ACIA_ST_RDRF | ACIA_ST_OVR | $03   ; A byte, and no overrun, framing or parity error: on
             cmp         #ACIA_ST_RDRF                       ;   (else @odd: the error counted, off the short path)
             bne         @odd
-@byte:
             lda         ACIA_DATA
             ldx         pfx
             bne         @after
-            cmp         #CTRL_C
-            beq         @intr
-            cmp         #CTRL_BSL
-            beq         @kill
-            cmp         kb_pfx
-            bne         @store
-            sta         pfx                                 ; (Ctrl-]: it goes into the ring too)
-@store:
+            tax                                             ; Its kind (rx_kind): a key, a note's (Ctrl-C, Ctrl-\),
+            ldy         rx_kind,X                           ;   or the prefix (kb_pfx).  One look, not three
+            beq         @store
+            bpl         @note                               ; (.Y: the note's bit)
+            sta         pfx                                 ; (Ctrl-]: it goes into the ring too.  On into @store:
+@store:                                                     ;   no bra, the mark's path the longest of the keys')
             ldy         rx_head                             ; Into the ring
             sta         rx_buf,Y
             iny
@@ -729,50 +747,45 @@ irq:
             lda         #0
             rts
 
-@odd:                                                       ; No byte, or an error with or without one: counted (an
-            tax                                             ;   overrun, else a framing or parity error), and the
-            beq         @none                               ;   byte, if there is one, taken
-            and         #ACIA_ST_OVR
-            beq         @fe
-            inc         rx_ovr
-            bne         @counted
-            inc         rx_ovr + 1
-            bra         @counted
-@fe:
-            inc         rx_fe
-            bne         @counted
-            inc         rx_fe + 1
-@counted:
-            txa
-            and         #ACIA_ST_RDRF
-            beq         @none
-            bra         @byte
-
 @after:                                                     ; (pfx $FF: /ser's, the bytes as they are)
             bmi         @ser
-            stz         pfx                                 ; The key after Ctrl-]: a digit is the window that has
-            tax                                             ;   the keys now (its note group Ctrl-C's: the serve
-            eor         #'0'                                ;   entry acts on the rest).  ($30-$39 alone give 0-9)
+            stz         pfx                                 ; The key after Ctrl-], into the ring, then a digit is
+            ldy         rx_head                             ;   the window that has the keys now (its note group
+            sta         rx_buf,Y                            ;   Ctrl-C's: the serve entry acts on the rest; and on
+            iny                                             ;   this, grp_set, when the ring's at its mark: no
+            cpy         rx_mark                             ;   look here then, to keep the mark's path short).
+            beq         irq_mark                            ;   ($30-$39 alone give 0-9)
+            sty         rx_head
+            inc         TASK_EVENT
+            eor         #'0'
             cmp         #10
-            bcs         :+
+            bcs         @none
             tay
             lda         w_group,Y
             sta         win_grp
-:
-            txa
-            bra         @store
+            bra         @none
 
-@intr:                                                      ; The notes, to the shown window's group
-            lda         #1 << (NOTE_INTERRUPT - 1)
-            bra         @note
+@odd:                                                       ; No byte, or an error with or without one: counted (an
+            tax                                             ;   overrun, else a framing or parity error), and the
+            beq         @none                               ;   byte, if there is one, taken and dropped: a damaged
+            and         #ACIA_ST_OVR                        ;   one's no use, and a byte's gone in an overrun anyway
+            beq         @fe                                 ;   (into the ring it'd be over the budget for IRQs off)
+            inc         rx_ovr
+            bne         @took
+            inc         rx_ovr + 1
+            bra         @took
+@fe:
+            inc         rx_fe
+            bne         @took
+            inc         rx_fe + 1
+@took:
+            lda         ACIA_DATA
+            bra         @none
 
-@kill:
-            lda         #1 << (NOTE_KILL - 1)
-@note:
+@note:                                                      ; The notes, to the shown window's group (NOTE_QUEUE's
+            tya                                             ;   .A = 0 is this entry's answer)
             ldx         win_grp
-            jsr         NOTE_QUEUE
-            lda         #0
-            rts
+            jmp         NOTE_QUEUE
 
 @ser:                                                       ; /ser's: into the ring, all its pages
             ldy         rx_head
@@ -803,8 +816,11 @@ irq:
             cmp         rx_tp + 1
             beq         @full
 :
-            sta         rx_hp + 1
-            bra         @put
+            sta         rx_hp + 1                           ; (@put's, here: no bra, the longest of the
+            sty         rx_head                             ;   entry's paths)
+            inc         TASK_EVENT
+            lda         #0
+            rts
 
 .code
 
@@ -3648,14 +3664,17 @@ h_kbdin:
 ; taken the write's count done: the kernel sends the rest in the next request.  Each is taken as the irq entry takes
 ; the serial port's: Ctrl-C and Ctrl-\ notes to the shown window's group at once, the rest into the ring (the prefix
 ; and a digit: the digit's window's group the notes' from then on), for distribute.  No room: E_AGAIN, the writer
-; waiting till distribute takes them (ki_wait)
+; waiting till distribute takes them (ki_wait); and the keyboard's been seen (ki_seen: consctl's keyboard screen).
+; Its writer is kdev, busy with its look while it waits for the answer: so the console calls kdev for nothing, ever
+; (the time's the kernel's: tm_get), or the two could each wait for the other for good
 h_kbin:
             cmp         #R_WRITE
             beq         :+
             clc
             rts
 :
-            lda         ki_tail                             ; The ring's room (a key's place kept free) ...
+            sta         ki_seen                             ; (R_WRITE: not 0)
+            lda         ki_tail                            ; The ring's room (a key's place kept free) ...
             clc
             sbc         ki_head
             and         #KI_SIZE - 1
@@ -6004,6 +6023,192 @@ cr_progx:                                                   ; Window .X's progra
 
 .code
 
+; tm_buf: the time ("2026-10-07 20:41:05"), once a drawing (chr_pass), from the kernel's clock (TIME: seconds since
+; 2000), the calendar kdev's #t/time has (a leap year every fourth, but 2100; 2000-2199); clk_due, the next minute's
+; tick.  Not #t/time itself: kdev's input, busy with its look, writes /kbin, and a call to kdev then (from the pump
+; after any request: the chrome drawn again as the clock's minute passes) would have each waiting for the other for
+; good (the user's freezes, 2026-10-16: one in the pump after the /kbin write, one after dq0's consctl write).
+; Modifies .A, .X, .Y, r0-r3 (TIME's), m
+tm_get:
+            lda         chr_pass
+            cmp         tm_pass
+            bne         :+
+            rts
+:
+            sta         tm_pass
+            ldx         #TM_LEN - 1                         ; (The separators)
+:
+            lda         s_tm_none,X
+            sta         tm_buf,X
+            dex
+            bpl         :-
+            jsr         TIME                                ; (r0, r1: the seconds, 32 bits)
+            lda         #60
+            jsr         tm_div
+            ldy         #17                                 ; The seconds ...
+            jsr         tm_two
+            lda         #60
+            jsr         tm_div
+            ldy         #14                                 ;   the minutes ...
+            jsr         tm_two
+            lda         #24
+            jsr         tm_div
+            ldy         #11                                 ;   the hours; r0 the days
+            jsr         tm_two
+            ldx         #0                                  ; The year (.X since 2000): each one's days off
+@year:
+            ldy         #0                                  ; (m + 1: 1 in a leap year)
+            txa
+            and         #3
+            bne         :+
+            cpx         #100
+            beq         :+
+            iny
+:
+            sty         m + 1
+            tya
+            clc
+            adc         #<365
+            sta         m
+            lda         r0
+            cmp         m
+            lda         r0 + 1
+            sbc         #>365
+            bcc         @mon
+            lda         r0
+            sbc         m
+            sta         r0
+            lda         r0 + 1
+            sbc         #>365
+            sta         r0 + 1
+            inx
+            bra         @year
+@mon:
+            lda         #'2'                                ; (20YY, 21YY)
+            sta         tm_buf
+            txa
+            ldy         #'0'
+            cmp         #100
+            bcc         :+
+            sbc         #100
+            ldy         #'1'
+:
+            sty         tm_buf + 1
+            ldy         #2
+            jsr         tm_two
+            ldx         #0                                  ; The month (.X from 0): the same way
+@month:
+            lda         tm_mdays,X
+            cpx         #1
+            bne         :+
+            clc
+            adc         m + 1                               ; (February's, a leap year's 29)
+:
+            sta         m
+            lda         r0 + 1
+            bne         :+
+            lda         r0
+            cmp         m
+            bcc         @date
+:
+            lda         r0
+            sec
+            sbc         m
+            sta         r0
+            bcs         :+
+            dec         r0 + 1
+:
+            inx
+            bra         @month
+@date:
+            inx
+            txa
+            ldy         #5
+            jsr         tm_two
+            lda         r0
+            inc         a
+            ldy         #8
+            jsr         tm_two
+@due:
+            lda         tm_buf + 17                         ; The next minute: (60 - its seconds) seconds on
+            and         #$0F
+            asl
+            sta         m
+            asl
+            asl
+            adc         m
+            sta         m
+            lda         tm_buf + 18
+            and         #$0F
+            adc         m
+            cmp         #60
+            bcc         :+
+            lda         #59
+:
+            eor         #$FF
+            sec
+            adc         #60                                 ; (60 - it: 1-60)
+            tax
+            stz         m                                   ; (* TICK_HZ)
+            stz         m + 1
+:
+            clc
+            lda         m
+            adc         #<TICK_HZ
+            sta         m
+            lda         m + 1
+            adc         #>TICK_HZ
+            sta         m + 1
+            dex
+            bne         :-
+            jsr         TICKS
+            clc
+            adc         m
+            sta         clk_due
+            txa
+            adc         m + 1
+            sta         clk_due + 1
+@done:
+            rts
+
+; r0-r1 (32 bits) /= .A (2-255); the remainder in .A.  Modifies .X, m
+tm_div:
+            sta         m
+            lda         #0
+            ldx         #32
+@bit:
+            asl         r0
+            rol         r0 + 1
+            rol         r1
+            rol         r1 + 1
+            rol         a
+            cmp         m
+            bcc         :+
+            sbc         m
+            inc         r0
+:
+            dex
+            bne         @bit
+            rts
+
+; .A (0-99) as two digits at tm_buf + .Y.  Keeps .X, .Y
+tm_two:
+            phx
+            ldx         #'0' - 1
+            sec
+:
+            inx
+            sbc         #10
+            bcs         :-
+            adc         #10 + '0'
+            sta         tm_buf + 1,Y
+            txa
+            sta         tm_buf,Y
+            plx
+            rts
+
+.code
+
 ; m = window .A's label (lbl_buf: LBL_SIZE a window)
 lbl_ptr:
             stz         m + 1
@@ -6096,74 +6301,6 @@ fmt_same:
             cmp         #0
             bne         :-
 :
-            rts
-
-; tm_buf: the time ("2026-10-07 20:41:05"), read from #t/time once a drawing (chr_pass); clk_due, the next minute's
-; tick.  Modifies .A, .X, .Y, r0-r2, m
-tm_get:
-            lda         chr_pass
-            cmp         tm_pass
-            bne         :+
-            rts
-:
-            sta         tm_pass
-            ldx         #TM_LEN - 1                         ; (Not read: ?s)
-:
-            lda         s_tm_none,X
-            sta         tm_buf,X
-            dex
-            bpl         :-
-            LDR         r0, s_time
-            lda         #O_READ
-            jsr         OPEN
-            bcs         @due
-            sta         tm_fd
-            LDR         r0, tm_buf
-            LDR         r1, TM_LEN
-            lda         tm_fd
-            jsr         READ
-            lda         tm_fd
-            jsr         CLOSE
-@due:
-            lda         tm_buf + 17                         ; The next minute: (60 - its seconds) seconds on
-            and         #$0F
-            asl
-            sta         m
-            asl
-            asl
-            adc         m
-            sta         m
-            lda         tm_buf + 18
-            and         #$0F
-            adc         m
-            cmp         #60
-            bcc         :+
-            lda         #59
-:
-            eor         #$FF
-            sec
-            adc         #60                                 ; (60 - it: 1-60)
-            tax
-            stz         m                                   ; (* TICK_HZ)
-            stz         m + 1
-:
-            clc
-            lda         m
-            adc         #<TICK_HZ
-            sta         m
-            lda         m + 1
-            adc         #>TICK_HZ
-            sta         m + 1
-            dex
-            bne         :-
-            jsr         TICKS
-            clc
-            adc         m
-            sta         clk_due
-            txa
-            adc         m + 1
-            sta         clk_due + 1
-@done:
             rts
 
 ; The chrome's time: drawn again once its minute's past (clk_due); timer 2's rounds bring the readers back meanwhile
@@ -6989,7 +7126,12 @@ c_key:
             beq         @inval
             cmp         #LF
             beq         @inval
-            sta         kb_pfx
+            ldx         kb_pfx                              ; (The irq entry's kinds: the old prefix a key again,
+            stz         rx_kind,X                           ;   the new one the prefix)
+            tax
+            lda         #$80
+            sta         rx_kind,X
+            stx         kb_pfx
             clc
             rts
 @inval:
@@ -7258,7 +7400,8 @@ c_group:
             clc
             rts
 
-; consctl's state: "rawon" or "rawoff", "keys ...", "scroll ...", "group N", "window N", "size C R", "terminal ..."
+; consctl's state: "rawon" or "rawoff", "keys ...", "scroll ...", "group N", "window N", "size C R", "terminal ...",
+; "keyboard screen" (once the keyboard's typed)
 gen_consctl:
             lda         z:srv_id
             jsr         load
@@ -7348,6 +7491,12 @@ gen_consctl:
             tax
             pla
             jsr         srv_tputs
+            lda         ki_seen                             ; keyboard screen: the keyboard's typed (h_kbin)
+            beq         :+
+            lda         #<s_keyboard
+            ldx         #>s_keyboard
+            jsr         srv_tputs
+:
             lda         #LF
             jsr         srv_tputc
             clc
@@ -8594,14 +8743,15 @@ s_m_vt:     .byte       " vt", 0
 s_m_mods:   .byte       " mods", 0
 s_m_held:   .byte       " held", 0
 .rodata
-s_time:     .byte       "#t/time", 0
-s_tm_none:  .byte       "????-??-?? ??:??:??"
 s_bar_def:  .byte       "%[7] %G%=%t"                       ; The chrome's formats as the console starts (as
             .res        FMT_SIZE - (* - s_bar_def), 0       ;   /rom/lib/windows has them)
 s_head_def: .byte       "%[1]%n %l%=%w"
             .res        FMT_SIZE - (* - s_head_def), 0
 s_foot_def: .byte       "%s"
             .res        FMT_SIZE - (* - s_foot_def), 0
+.rodata
+s_tm_none:  .byte       "????-??-?? ??:??:??"                ; (tm_get's separators)
+tm_mdays:   .byte       31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
 .segment "RODATA3"
 cr_codes:   .byte       "nglpswGcrmtdL=[%y"                 ; chr_render's codes, and theirs
 CRC_N       = * - cr_codes
@@ -8621,6 +8771,7 @@ s_seats_w:  .byte       "seats", 0
 term_names: .word       s_serial_w, s_screen_w, s_both_w, s_seats_w ; (term 1-3; seats)
 term_bits:  .byte       CH_ALL, CH_ALL << 4, CH_ALL | (CH_ALL << 4) ; (chrome's terminals: serial, screen, both)
 s_terminal: .byte       LF, "terminal ", 0
+s_keyboard: .byte       LF, "keyboard screen", 0
 s_scr:      .byte       "#v/term", 0
 s_scr_ctl:  .byte       "#v/ctl", 0
 s_mode_w:   .byte       "mode ", 0

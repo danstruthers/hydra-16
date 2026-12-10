@@ -1,7 +1,8 @@
 ; video.hl - the Vera X's screen, by its files (#v, /dev/vid): (use "video").  HyForth's video library's names.  A
 ; bitmap under the console's text (layer 0: ctl's bitmap), drawn on by vid itself (/dev/vid/draw), so the console
 ; stays on the screen over it: (bitmap 320 8) (320 or 640 across; 1, 2, 4 or 8 bits a pixel, 640's 1 or 2),
-; (bitmap-off), (pen c) (the colour drawn in: vid's, one for all), (plot x y), (line x0 y0 x1 y1), (box x0 y0 x1 y1),
+; (bitmap-off), (text-off) and (text-on) (the console's text hidden over it, and shown), (pen c) (the colour drawn
+; in: vid's, one for all), (plot x y), (line x0 y0 x1 y1), (box x0 y0 x1 y1),
 ; (bar x0 y0 x1 y1) (filled), (circle x y r), (disc x y r) (filled), (clear), (text x y s) (the console's font, 8 x
 ; 8: 40 characters at most).  Turtle graphics, Logo's: (cs), (home),
 ; (fd n), (bk n), (rt degrees), (lt degrees), (pu), (pd), (heading), (seth degrees).  The chip's parts: (vpoke addr
@@ -33,6 +34,8 @@
   (set! {video.h} (if (== w 320) 240 480))
   (video.ctl (format "bitmap {} {}" w d))})
 (fun {bitmap-off} {video.ctl "bitmap off"})
+(fun {text-off} {video.ctl "text off"})
+(fun {text-on} {video.ctl "text on"})
 (fun {border c} {video.ctl (format "border {}" c)})
 
 ; Drawing on it

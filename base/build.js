@@ -12,6 +12,8 @@
 //   4. the paged ROM       modules/rom.txt -> bin/prom0.bin (tools/romimg.js): the module directory, the hardware
 //                          test in bank 1, the modules (one 512K chip, as few banks as it needs; the rest $FF)
 //   5. the budgets         the BIOS ROM's pages, the modules: used, and room left (tools/budget.js)
+// And first, once, the emulator's WebAssembly core (sim/core65/make.js: sim/lib/core65.js, in Git), built again only
+// when its source has changed and Rust is here (cargo, with the wasm32-unknown-unknown target); else the committed one.
 // All of it twice, once for each serial chip U3 can be (ACIA_CHIP, the kernel's alone: Rockwell's R65C51, WDC's
 // W65C51N), and the images named for the chip where the two builds' differ (tools/images.js): the BIOS ROM's,
 // bin/bios_rockwell.bin and bios_wdc.bin.  The paged ROM comes out the same for both (its drivers ask the BIOS, and
@@ -20,8 +22,14 @@
 // HydraOS (../reborn/build.js) runs this first, and builds its modules, its paged ROM and its SDKs with what this
 // gives: buildModule (a module, or a RAM program, with the base's includes: sdk/asm, include, obj/gen, lib),
 // assemble, the cc65 tools, the hardware test, readManifest (a rom.txt).
-// The cc65 tools: $CC65_BIN, else $CC65_HOME/bin (as the repository's CI sets it), else
-// C:/source/cc65/win64_snapshot/bin, else the PATH.
+// The cc65 tools: $CC65_BIN, else $CC65_HOME/bin (as the repository's CI sets it), else CC65_DIR/bin (on Windows),
+// else the PATH.  CC65_DIR (below) is the one place the toolchain's folder is named: tools/cc65/win64_hydra, in the
+// repository, cc65 as the Hydra builds with it, upstream's 6bd01e8a5 (October 2026) with four fixes of its code
+// generator and optimizer (tools/cc65/*.patch: the cc65 clone's branch hydra-optfix), built for 64-bit Windows (its
+// VERSION.txt says how; tools/cc65/README.md how to make it again).  Elsewhere, cc65 built from the same source with
+// those patches (as the CI builds it), by CC65_HOME or the PATH.  Its ca65 knows WAI and STP as the W65C02's (--cpu
+// W65C02), not the 65C02's (Rockwell's) as 2.19's did.  reborn/build.js, old/build.js and the tools (sim/lib/hubown.js,
+// sim/tools/nprof.js) find the tools by tool () here, or the same way.
 //
 // Usage: node build.js [--clock 1|2] [--acia rockwell|wdc] [--quiet]
 //   --clock 2: for a 7.16 MHz board (jumper J8); --acia: the chip whose build is the last, its objects left in obj/
@@ -42,8 +50,11 @@ const images = require('./tools/images.js');
 const ROOT = __dirname;
 const at = (...p) => path.join(ROOT, ...p);
 
+const CC65_DIR = at('tools', 'cc65', 'win64_hydra');
+
 function tool(name) {
-  for (const dir of [process.env.CC65_BIN, process.env.CC65_HOME && path.join(process.env.CC65_HOME, 'bin'), 'C:/source/cc65/win64_snapshot/bin']) {
+  for (const dir of [process.env.CC65_BIN, process.env.CC65_HOME && path.join(process.env.CC65_HOME, 'bin'),
+    process.platform === 'win32' && path.join(CC65_DIR, 'bin')]) {
     if (!dir) continue;
     for (const f of [path.join(dir, name + '.exe'), path.join(dir, name)]) if (fs.existsSync(f)) return f;
   }
@@ -63,7 +74,7 @@ function assemble(files, objdir, includes, defines) {
   mkdir(objdir);
   return files.map(f => {
     const o = path.join(objdir, path.basename(f, '.s') + '.o');
-    run(CA65, ['--cpu', '65C02', '-g', ...includes.flatMap(i => ['-I', i]), ...defines.flatMap(d => ['-D', d]),
+    run(CA65, ['--cpu', 'W65C02', '-g', ...includes.flatMap(i => ['-I', i]), ...defines.flatMap(d => ['-D', d]),
       '-l', o.replace(/\.o$/, '.lst'), '-o', o, f]);
     return o;
   });
@@ -231,6 +242,8 @@ function takeImages(dir, names) {
 // written for both (images.js).  dirs: each folder of images (the base's bin; HydraOS's adds its own) and its names.
 // OUT: the last build's result
 function buildBoth(opt = {}, buildOne = build, dirs = [[at('bin'), IMAGE_NAMES]]) {
+  const core = require('./sim/core65/make.js').make();         // (The emulator's core: said when it was built, or couldn't be)
+  if (core) console.log(core);
   const last = opt.acia || 'rockwell';
   if (!images.ACIAS.includes(last)) throw new Error('--acia rockwell or wdc');
   const order = [images.ACIAS.find(a => a !== last), last], made = dirs.map(() => ({}));
@@ -255,4 +268,4 @@ if (require.main === module) {
   }
   try { buildBoth(opt); } catch (e) { console.error('build: ' + e.message); process.exit(1); }
 }
-module.exports = { build, buildBoth, fixSums, kernelDefines, takeImages, IMAGE_NAMES, buildModule, packable, relinkModule, assemble, run, tool, sources, readManifest, hwtest, definesOf, moduleCfg, INCLUDES, CA65, LD65, ROOT, HWTEST_IMAGE };
+module.exports = { build, buildBoth, fixSums, kernelDefines, takeImages, IMAGE_NAMES, buildModule, packable, relinkModule, assemble, run, tool, sources, readManifest, hwtest, definesOf, moduleCfg, INCLUDES, CA65, LD65, ROOT, HWTEST_IMAGE, CC65_DIR };

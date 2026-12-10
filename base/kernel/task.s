@@ -333,6 +333,8 @@ K_TASK_SETUP:
             stz         TK_WOKEN
             stz         TK_EVENT
             stz         TK_STEPHIT                          ; (No step out: debug.s)
+            stz         TK_RFRAME + 1                       ; (Nothing running in place: run.s)
+            stz         TK_RNOTE
             stz         TA_NOTIFY + 1
             stz         T_REGISTER                          ; ---- Back (a moment)
             plp
@@ -383,6 +385,8 @@ K_TASK_SETUP:
             iny
             lda         (r0),Y
             sta         TA_IRQVEC + 1
+            lda         #OP_JMP                             ; (The dispatcher's jsr TA_IRQJMP)
+            sta         TA_IRQJMP
             lda         TA_SERVEVEC + 1                     ; No serve entry: it serves no calls
             bne         :+
             lda         #BUSY_NOSERVE
@@ -707,6 +711,10 @@ K_INIT_RUN:
 ; they've started (K_BOOT_STARTED), init (the directory's MD_INIT: K_TASK_BOOT_INIT).  Each said on the console:
 ; "task F: cons", or "module NAME: error $xx"
 K_TASK_BOOT:
+            ldx         #K0_SCHED_END - K0_FORES - 1        ; (The scheduler's bytes, POST's till now: no
+:           stz         K0_FORES,X                          ;   foreground yet, its place task 0's)
+            dex
+            bpl         :-
             jsr         K_MD_VALID
             bcc         :+
             TPRINT      T_S_NOMODS
@@ -1132,6 +1140,7 @@ K_EXEC:
             stz         TK_DUE
             stz         TK_INNOTE
             stz         TK_STEPHIT
+            stz         TK_RFRAME + 1                       ; (Its runs in place gone: run.s)
             stz         TA_NOTIFY
             stz         TA_NOTIFY + 1
             stz         TA_SERVEVEC                         ; (A program: no calls served, no interrupts)
@@ -1165,8 +1174,13 @@ K_EXEC:
             stz         TA_ENTRY + 1
             jmp         K_TASK_LOAD
 
-; EXITS: end this task.  IN: .A = the exit code; r0 = a message (31 characters at most), or 0.  Doesn't return
+; EXITS: end this task.  IN: .A = the exit code; r0 = a message (31 characters at most), or 0.  Doesn't return.  (In a
+; program running in place, RUN's, its run ends: run.s)
 K_EXITS:
+            ldx         TK_RFRAME + 1
+            beq         :+
+            jmp         K_RUN_EXIT
+:
             pha
             FARCALL     K_CLOSE_ALL                         ; Its fds (file.s: the last of a channel clunks it)
             pla

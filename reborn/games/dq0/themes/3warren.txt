@@ -1,0 +1,67 @@
+# 3warren.txt - (dq0) a stand-in theme: a kobold warren, mines under a ruin (1crypt.txt has the format).  Its
+# mission either: out by the warren's own key, or to rule the kobolds by their totem on the chieftain's throne.  Its
+# character fallen in, through a ruin's floor (its story's): come round below, its bearings off (slice 4.2's).
+
+theme    | the Kobold Warren
+mission  | both
+start    | fell
+story    | You fell through the floor of a ruin into the warren of the kobolds, and the hole has been stopped up
+           behind you.  The warren's gate is locked with brass, and the kobolds keep its key in pieces; and they
+           obey whoever sets their totem on the bone throne of their chieftains.
+stratum  | Warren Mouth | x | keep
+stratum  | Dung Tunnels | m | works
+stratum  | Kobold Mines | mx | works
+stratum  | the Chieftain's Den | mn | keep
+stratum  | Old Diggings | mn | works
+rooms    | den | burrow | pen | midden | lair | gallery | cave | storeroom
+uses     | cookpit | larder | warriors' den | armoury | shrine | sleeping burrow | chieftain's den | well | cistern
+           | gatehouse | guardroom | workshop
+light    | lit by smoky tallow lamps
+denizens | kobold rat spider bear
+
+region   | the Scarps | hills | slate | springs | cold
+mint     | Scarholt | Scarholtan | now | l
+mint     | Brannoch | Brannochan | now | -
+mint     | Ostmark | Ostmarkan | now | h
+mint     | Kharzad | Kharzadan | now | gp
+people   | warren-kin | kobolds | 5 | rough | kobold | clawmark
+era      | warren-kin | mine | held | 0 | stores | The kobolds came up through the old diggings and took the
+           ruin above for their own, and they keep it still.
+
+faction  | kobolds  | kobold | 1-7 | 9 | kobold | 3 | u | vermin h
+faction  | vermin   | rat | 0-7 | 7 | - | 0 | w | crawlers h, kobolds h, beasts w
+faction  | crawlers | spider | 2-7 | 3 | - | 2 | h | vermin h, kobolds w
+faction  | beasts   | bear | 3-7 | 1 | - | 4 | w | kobolds w
+
+kind     | map scrap | - | 0 | 0 | 5 | other | book | 2
+kind     | key bow | - | 1 | 0 | 5 | bronze | metal | 10
+kind     | key blade | - | 1 | 0 | 5 | bronze | metal | 10
+kind     | brass key | - | 1 | 0 | 5 | bronze | metal | 30
+kind     | totem | h | 6 | 4 | 15 | wood | wood | 50
+kind     | bone throne | sf | 120 | 120 | 35 | bone | bone | 0 | 30 | 150
+
+piece    | map scrap | 0-0 | - | 1
+piece    | key bow | 1-1 | 2 | 1
+piece    | key blade | 1-2 | - | 1
+piece    | totem | 2-3 | 6 | 1
+piece    | bone throne | 3-3 | - | 1
+
+rule     | read | map scrap | Scratched on the hide in soot: the gate, a key in two pieces, the bow and the blade;
+           and far below, a throne with a stick-figure on it, kneeling kobolds round.
+rule     | combine | key bow + key blade = brass key | The bow and the blade of the key screw together into one
+           brass key.
+rule     | out | brass key | open | The brass key turns in the gate's lock with a squeal, and the gate swings open.
+rule     | put | totem | bone throne | rule | You set the totem on the bone throne.  From every tunnel comes the
+           yapping of the kobolds, and then a hush: they come, one by one, and kneel, and the gate is opened.
+
+lock     | The way out is shut fast. Whatever opens it is somewhere below.  A gate of iron bars, its lock of brass.
+opened   | The gate stands open on the ruin above: go up to leave.
+ending   | escaped | You climb up through the gate and out of the ruin into the open air.  The Kobold Warren yaps
+           behind you.  You have escaped.
+wayout   | 3
+ending   | ruled | The kobolds are yours, every one, and the warren and all its diggings with them.  Long live the
+           chieftain!
+ending   | left | You climb out of the ruin into the open air, and the Kobold Warren yaps behind you.
+ending   | died | The kobolds pick your bones, and argue over your boots.
+reward   | 30 | 1 | - | The farmers whose hens the kobolds steal give you 30 pennies to hear that someone has been down
+           among them and come back.

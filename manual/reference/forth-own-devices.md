@@ -302,8 +302,8 @@ The commands `df`, `fsck` and `label`; Chapter 14.
 /> char x disk-ctl type
 rom 4 MB 8192 blocks
 hydrafs label=ROM
-partition at block 1024
-free 11 KB of 623 KB
+partition at block 1056
+free 1 KB of 735 KB
 /> cards .
 1
 ```
@@ -769,10 +769,43 @@ A square, a filled circle, and the turtle's hexagon:
 
 ```text
 lib video
-320 8 bitmap
+320 8 bitmap  clear
 5 pen  10 10 100 100 box  200 60 30 disc
 cs  : hexagon  6 0 do 40 fd 60 rt loop ;  hexagon
 bitmap-off
+```
+
+## text-off, text-on
+
+The screen; in the `video` library (`lib video`).
+
+#### Stack
+
+```text
+text-off   ( -- )
+text-on    ( -- )
+```
+
+#### Description
+
+`text-off` hides the console's text, so the bitmap under it is seen alone; `text-on` shows it again. The console
+goes on working while its text is hidden: what is typed still reaches the program, and is there to see when the
+text comes back. The cursor is hidden with it. `bitmap-off`, a new text mode (`mode` in `/dev/vid/ctl`) and
+`reset` show the text again too, so the screen is never left with nothing to type at.
+
+#### See also
+
+`bitmap`, `clear`; Chapter 16.
+
+#### Example
+
+A disc with nothing over it, then the text back (typed unseen):
+
+```text
+lib video
+320 8 bitmap  clear  12 pen  160 120 60 disc
+text-off
+text-on  bitmap-off
 ```
 
 ## pen, border

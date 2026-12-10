@@ -8,7 +8,8 @@
 ; The boot, in task 0 (the kernel task), with IRQs off:
 ;   1. every task's OS zero page and bank registers, and the kernel task's tables
 ;   2. the bring-up console, the banner, POST (page 4: post.s), which finds the RAM modules
-;   3. the IRQ vectors and the lines' owners (the VIA's line is the kernel's: the tick)
+;   3. the devices' interrupts off (the VIA's, the VERA's), the IRQ vectors and the lines' owners (the VIA's line
+;      is the kernel's: the tick)
 ;   4. the boot drivers (tasks F, E ...: task.s, K_TASK_BOOT)
 ;   5. the tick, IRQs on; once the drivers have started, init (task 1); and task 0 becomes the idle task
 
@@ -123,6 +124,8 @@ BOOT:
             sta         TK_SP
             stz         TA_IRQVEC + 1                       ; (No irq entry, no serve entry)
             stz         TA_SERVEVEC + 1
+            lda         #OP_JMP                             ; (The dispatcher's jsr TA_IRQJMP: a JMP to the entry)
+            sta         TA_IRQJMP
             ldy         #LINES - 1                          ; Its copy of the lines' owners: nobody; its fds closed
             lda         #$FF
 :
@@ -212,7 +215,17 @@ BOOT:
             jsr         K_PUTHEX
             KPRINT      K_STR_CRLF
 
-; 3. Interrupts: the vectors, the owners; the VIA is the kernel's
+; 3. Interrupts: the devices quiet, the vectors, the owners; the VIA is the kernel's.  Only the button resets the
+; chips: after a restart in software (REBOOT, the hardware test's R, a jump to the reset vector) a device can still be
+; interrupting as its driver left it, and its line has no owner till the driver starts, after IRQs go on, so it would
+; come straight back (IRQ_STRAY can't quiet it).  So every VIA interrupt off, and the VERA's (vid's VSYNC; AFLOW
+; goes only with its bit in IEN): with no VERA in slot 0 the writes go nowhere
+            lda         #$7F
+            sta         VIA_IER
+            sta         VIA_IFR
+            stz         VERA_IEN
+            lda         #$FF                                ; (VSYNC's, LINE's and SPRCOL's flags cleared)
+            sta         VERA_ISR
             jsr         IRQ_INIT
 
 ; 4. The boot drivers (they run when IRQs go on: page 1)

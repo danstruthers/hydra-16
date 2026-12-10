@@ -1910,7 +1910,7 @@ hylang> (use "disk")
 hylang> (map (fn {d} {d :disk}) (disks))
 => {"0" "r" "s" "x"}
 hylang> (map (fn {d} {list (d :label) (d :size)}) (df))
-=> {{"HYDRA-16" 16380} {"RAM" 255} {"SRAM" 511} {"ROM" 623}}
+=> {{"HYDRA-16" 16380} {"RAM" 255} {"SRAM" 511} {"ROM" 735}}
 hylang> (cards)
 => {0}
 ```
@@ -5547,7 +5547,7 @@ hylang> ((task-env (pid)) "prog")
 hylang> (fst (task-ns (pid)))
 => "bind '#/' /"
 hylang> (hex ((task-regs 1) :pc) 4)
-=> "EAA0"
+=> "EB6F"
 ```
 
 ## qexpr?, sexpr?, function?, error?
@@ -5960,8 +5960,10 @@ with no line end still counts. An empty file is `""`, and `NIL`.
 
 #### Description
 
-The file is opened, read and closed in the one call. The whole of it must fit in hylang's memory: for a
-large file, `open` it and read it a line at a time.
+The file is opened, read and closed in the one call. `read-file`'s string can be 8,184 bytes long at most,
+as any string can. `read-lines` reads the file a piece at a time, so the file can be as long as hylang's
+memory has room for its lines, each of them 8,184 bytes at most. For a file too large for that, `open` it and
+read it a line at a time.
 
 Devices are files, so these read them too: `(read-file "/dev/time")` is the date and time.
 
@@ -5971,6 +5973,7 @@ Devices are files, so these read them too: `(read-file "/dev/time")` is the date
 |---|---|
 | *path*`: not found` | There is no such file (and the system's other messages, for its other errors) |
 | `'read-file' expects a path` | *path* is not a string |
+| `Too long: a string of more than 8184 bytes` | `read-file`: the file is longer than that; `read-lines`: one of its lines is |
 
 #### See also
 
@@ -6653,7 +6656,7 @@ hylang> (sh-out "echo hi")
 hylang> (sh-out "cat" "from input")
 => "from input"
 hylang> (str-split (str-trim (sh-out "ls /rom/lib | head -3")) "\n")
-=> {"as/" "basic/" "edit/"}
+=> {"as/" "bank/" "basic/"}
 ```
 
 ## shl, shr, bit?
@@ -8427,6 +8430,7 @@ sprites and mouse.
 |---|---|
 | `(bitmap w d)` | Turns on a bitmap under the console's text: *w* is 320 or 640 dots across, and *d* the bits for each dot, 1, 2, 4 or 8 (640 across allows only 1 or 2) |
 | `(bitmap-off)` | Turns it off |
+| `(text-off)`, `(text-on)` | Hides the console's text, so the bitmap is seen alone, and shows it again (`(bitmap-off)` shows it too) |
 | `(pen c)` | The colour drawn in from now on: a palette number |
 | `(plot x y)` | One dot |
 | `(line x0 y0 x1 y1)` | A line |
@@ -8491,6 +8495,8 @@ A square, a filled circle, and a turtle's hexagon:
 hylang> (use "video")
 => NIL
 hylang> (bitmap 320 8)
+=> NIL
+hylang> (clear)
 => NIL
 hylang> (pen 5)
 => NIL

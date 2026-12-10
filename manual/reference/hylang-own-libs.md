@@ -261,7 +261,7 @@ hylang> (use "disk")
 hylang> (map (fn {d} {d :disk}) (disks))
 => {"0" "r" "s" "x"}
 hylang> (map (fn {d} {list (d :label) (d :size)}) (df))
-=> {{"HYDRA-16" 16380} {"RAM" 255} {"SRAM" 511} {"ROM" 623}}
+=> {{"HYDRA-16" 16380} {"RAM" 255} {"SRAM" 511} {"ROM" 735}}
 hylang> (cards)
 => {0}
 ```
@@ -319,7 +319,7 @@ hylang> ((task-env (pid)) "prog")
 hylang> (fst (task-ns (pid)))
 => "bind '#/' /"
 hylang> (hex ((task-regs 1) :pc) 4)
-=> "EAA0"
+=> "EB6F"
 ```
 
 ## pc library
@@ -575,6 +575,7 @@ sprites and mouse.
 |---|---|
 | `(bitmap w d)` | Turns on a bitmap under the console's text: *w* is 320 or 640 dots across, and *d* the bits for each dot, 1, 2, 4 or 8 (640 across allows only 1 or 2) |
 | `(bitmap-off)` | Turns it off |
+| `(text-off)`, `(text-on)` | Hides the console's text, so the bitmap is seen alone, and shows it again (`(bitmap-off)` shows it too) |
 | `(pen c)` | The colour drawn in from now on: a palette number |
 | `(plot x y)` | One dot |
 | `(line x0 y0 x1 y1)` | A line |
@@ -639,6 +640,8 @@ A square, a filled circle, and a turtle's hexagon:
 hylang> (use "video")
 => NIL
 hylang> (bitmap 320 8)
+=> NIL
+hylang> (clear)
 => NIL
 hylang> (pen 5)
 => NIL

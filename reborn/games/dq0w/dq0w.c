@@ -1,0 +1,8029 @@
+/*
+** dq0w.c - Dingus Quest Zero's world: a task of its own, started by the UI (dq0w SEG ROLE LIBDIR: the hub's segment,
+** its role there, hub.h, and the game's lib folder, for its overlays' file).  It owns the game's clock, takes the
+** actors' intents and carries them out, and tells what happened as events.  It keeps the dungeon (world.h: strata grown
+** whole in outline as anyone first comes to them, plan.c; made a chunk at a time as anyone comes near, chunk.c and
+** built.c), and moves the character through it: a move takes its time (the referee's walking rate, the slopes), and the
+** character's there when the time's up.  What it sees is worked out as it gets there, turns, or its light changes, and
+** what it perceives recorded in the hub for the UI to word, by the senses (games/dq0p, asked).  It carries out digging,
+** a spell of work at a time (the referee's tests), and keeps what it changes: the change records (store.c, world.h's),
+** its alone to write, which the maker lays over a chunk it makes again.  It works the portals and the traps (work.h:
+** doors, portcullises, windows, a trap set off, disarmed, a search; the referee asked), and answers the UI's
+** requests of it (the hub's wreq: the save, a close look at a portal).  It keeps the item store (things.c: the
+** things, their places and states, its alone to write), answering the UI's requests of the things (the hub's ireq:
+** what's carried, a thing taken up, put down, handled), putting down a chunk's things as the maker listed them
+** stocking it.  The denizens near the character are minds (their task, games/dq0d) and bodies, the bodies the world's
+** (the hub's actors, wbody.c, wfight.c): the denizens say what each means to do (their intents, the hub's di) and
+** the world does it by the character's rules, as it does the character's, and tells what they do (the denizens'
+** events); it keeps the character out of their squares, and looks again at those it sees as they change (den_seq).
+** Every blow is the world's to strike, the character's at one (I_ATTACK: a round of its time, the hub's pc_foe) and
+** theirs at it (the referee asked, in the world's slot).
+**
+** The pace (DUNGEON.md: moving): the player's (the hub's gait), held to a slow walk while it searches as it goes or
+** in the dark, a walk while it listens; a square's time that pace's step (the referee's), the time moved at it, the
+** time at strenuous work (a climb's rounds, a dig's spells, a battering's blows: GA_WORK) and the time stood still
+** the referee's to tire the character by and rest it (RS_EXERT).  Searching as it goes, it
+** searches about each place it stops (a search's, quietly, in no more time); a trap underfoot noticed, by the
+** referee's chance (a search's).  A small move (I_STEP): a square at a time, by the heading, as far
+** as it's told or its pace takes it.
+**
+** The clock (main.c's once): each real tick (200 a second) is round tenths of game time over tpr ticks (the pace:
+** a round in tpr ticks); paused (Escape) or held (the UI asking something), it stands.  At the turns pace (tpr 0)
+** it moves only as the character acts: on to when the character's free again, a slice at a time as the denizens
+** keep up (turns_run).
+**
+** Its code that's seldom called is in swapped parts (../dq0/swap.inc: run in the main RAM's top, a part at a time,
+** copied there from the overlays' file's banks, LIBDIR/dq0w.ovl, as it's called; bank.s's stubs): part 1, digging;
+** part 2, climbing; part 3, the dungeon begun and the strata below grown; part 4, the change records' rarer work
+** (store.c); the work: part 5 doors (wdoor.c), 6 blows (wblow.c), 7 portcullises and windows (wwin.c), 8 traps and
+** searches (wtrap.c), a command's work all in one of them; part 9, the walks (go, go_to, step_to: I_GO, I_GOTO,
+** I_STEP, each a command's one part); the item store's, parts 10, 11 and 13 (things.c); part 12, a door's work begun
+** (door_work: the door walked up to, its part's work asked); part 14, the denizens' bodies (wbody.c), part 15 the
+** blows (wfight.c); part 16, the game's own rules (wgame.c: the theme's puzzle judged, IO_PUZZLE; a thing walked over
+** to and taken up, I_TAKE; the game begun, the character's state set, the UI's WQ_START and WQ_SET; world.dat); part
+** 27, the lights burning down (a game minute at a time: slice 4.1's).
+*/
+
+#include <fcntl.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <dice.h>
+#include <hydra.h>
+#include "../dq0/hub.h"
+#include "hub0.h"
+#include "world.h"
+#include "work.h"
+#include "things.h"
+
+/* The missiles (wshoot.c's, parts 65 and 66: slice 4.7's; their calls wbody.h's) */
+extern unsigned char pshoot, gath;              /* (The character's fight a missile's; a gathering under way) */
+#include "wbody.h"
+#include "trace.h"
+
+#pragma local-strings (on)                      /* (A function's strings beside it: a swapped part's in it) */
+
+/* ---- The swapped parts' stubs (bank.s's) */
+
+void __fastcall__ start_dig (unsigned char d);  /* Part 1 */
+void dig_on (void);
+void __fastcall__ climb (unsigned char d);      /* Part 2 */
+unsigned __fastcall__ fall (unsigned feet, unsigned char how);
+void begin (void);                              /* Part 3 */
+void __fastcall__ grow_below (unsigned char n);
+void __fastcall__ go (unsigned char h);         /* Part 9 */
+void __fastcall__ go_to (unsigned x, unsigned y);
+void __fastcall__ step_to (unsigned char h, unsigned char n, unsigned char keep);
+void __fastcall__ door_work (unsigned char what);   /* Part 12 */
+unsigned char batter_on (void);
+unsigned char work_done (void);
+void step_on (void);                            /* Part 23 */
+unsigned char task_news (void);
+void __fastcall__ task_word (const struct msg* m);
+void __fastcall__ path_ways (unsigned char tx, unsigned char ty);
+void __fastcall__ close_go (const struct msg* m);
+unsigned char close_on (void);
+unsigned char __fastcall__ near_sq (unsigned x, unsigned y);
+unsigned char __fastcall__ quiet_sq (unsigned x, unsigned y);
+unsigned char __fastcall__ zone_step (unsigned ox, unsigned oy, unsigned x, unsigned y);
+void __fastcall__ fight_go (const struct msg* m);
+unsigned char __fastcall__ fight_on (unsigned char idle);
+void __fastcall__ disengage_go (const struct msg* m);    /* Part 26 */
+unsigned char flee_on (void);                   /* Part 26 */
+void __fastcall__ passed (const struct msg* m); /* Part 26 */
+unsigned char toward_middle (void);            /* Part 3 */
+void __fastcall__ across (unsigned char h, unsigned char r);   /* Part 33 */
+void __fastcall__ intent_more (struct msg* m);  /* Part 37 */
+void __fastcall__ intent_few (struct msg* m);   /* Part 53 */
+unsigned char tripped (void);                   /* Part 43 */
+unsigned char __fastcall__ dark_end (unsigned char how);    /* Part 44 */
+unsigned char __fastcall__ bearings (unsigned w);   /* Part 52 */
+void __fastcall__ bearings_off (unsigned feet); /* (wbody.h's) */
+unsigned char arrive_a (void);                  /* Part 93 */
+void __fastcall__ hid_op (unsigned char op);    /* Part 94: hiding oneself (wbody.h's HO_*) */
+void arrive_b (void);
+void tsense (void);                             /* Part 76 (wtime.c) */
+void rest_go (void);
+void __fastcall__ travel_go (const struct msg* m);  /* Part 55 */
+unsigned char travel_on (void);
+void way_out (void);                            /* Part 54 */
+#define TRV_TOOL        0xFF                    /* (trav: no journey, a dig's tool to put away, travel_on's) */
+unsigned char trav;                             /* (A journey under way: part 54's, its next leg as the last is done) */
+unsigned char __fastcall__ room_on (unsigned char go);   /* Part 82 (wroom.inc): a room searched whole */
+unsigned char __fastcall__ room_tests (unsigned char touch);   /* Part 83 (wroom.c) */
+void __fastcall__ make_own (unsigned i);        /* (Part 13's) */
+unsigned char __fastcall__ look_more (unsigned n, unsigned char mode);    /* (Part 40's) */
+unsigned char rs_said;                          /* (A room searched whole's: what came of a thing asked, things.c's) */
+unsigned char kowed;                            /* (A stratum's populations owed at a real pace, its number plus 1:
+                                                **   wkept.c's, its kept rooms lit as they're done, kept_late: the
+                                                **   lights' minute's) */
+static unsigned char pc_down;                   /* (The character senseless: main's, its bearings off as it is) */
+struct work wk;
+extern char _SWAP_START__[];
+unsigned char den_done;                         /* (wbody.h's) */
+unsigned char den_saw;
+unsigned char kit_off;
+unsigned char noinit;                           /* (dq0 -I: no engage initiative test, nor a grope's; the UI's
+                                                **   WQ_START, wgame.c's) */
+unsigned char nobear;                           /* (dq0 -N: the character's bearings never tested, as one that knows
+                                                **   north's: the tests', wgame.c's) */
+
+static unsigned last;                           /* The tick count at the last look */
+static unsigned acc;                            /* Real ticks times round, not yet game time */
+
+/* The clock moved on by d tenths, written so that a reader sees it whole (hub_now); the CPU held meanwhile (PREEMPT_OFF:
+** some 60 cycles), so a reader never finds it half written and waits on it: a reader in the kernel's foreground, the
+** UI's, waited for the world's next turn, a third of a million cycles, 2026-10-30) */
+static void __fastcall__ advance (unsigned long d)
+{
+    __asm__ ("jsr %w", HY_PREEMPT_OFF);
+    ++HUB->tick;
+    HUB->now += d;
+    ++HUB->tick;
+    __asm__ ("jsr %w", HY_PREEMPT_ON);
+}
+
+static unsigned char evb;                       /* (The next event's b: then 0) */
+extern unsigned char pc_hit;
+unsigned char cl_hold;                          /* (A climb struck or hurt part way: its next test to keep its grip) */
+static void __fastcall__ event (unsigned char kind, unsigned char who, unsigned w1)
+{
+    static struct msg m;
+
+    m.kind = kind;
+    m.who = who;
+    m.b = evb;
+    evb = 0;
+    m.w1 = w1;
+    m.t = HUB->now;
+    hub_event (&m);
+    if (kind == E_HARM && !who) {
+        pc_hit = 1;                             /* (A wound: its long task stopped, hard) */
+    }
+}
+
+/* What the character sees, changed (E_VIEW's why: V_*), told the UI */
+static void __fastcall__ view (unsigned w)
+{
+    event (E_VIEW, 0, w);
+}
+
+/* ---- A move's way, a square at a time (HOUSE.md's long tasks, slice 4.0): each square's heading and its time from
+** the start kept as it's worked out (path_add, path_ways: in the ways' bank, after their queue), and walked as the
+** clock goes (stepping): the character on each square in its turn, its long task's part done, its words as it goes
+** (E_BEAT), what it meets on the way (a denizen in it, a blow, something new seen) */
+#define PATH_MAX        250
+static unsigned char npath, pnext, pwalk0, pon; /* (Its squares; the next to step onto; where a walk's passage begins;
+                                                **   a walk on it under way) */
+static unsigned long pt0, pbase, pdue;          /* (When it set out; the time a part of it begins, path_add's; when
+                                                **   its next square comes, stepping's) */
+static void __fastcall__ path_add (unsigned char h, unsigned long t);
+static unsigned pspent;                         /* (A walk's tenths the referee's tired the character by so far) */
+static unsigned char pfoe, paim, pstrike, pfd;  /* (A blow's close-in, I_CLOSE's: its target plus 1, 0 none; the
+                                                **   blow's aim, what it strikes with; how far off it was as the walk
+                                                **   last set out) */
+static unsigned char pshand;                    /* (The hand that holds what it strikes with: the hub's pc_shand) */
+
+/* The character busy for t tenths (a long wait's hours too: the clock's and pc_ready's 32 bits): free again at
+** pc_ready (the turns pace: the clock moved on to it a slice at a time, turns_run), standing where it is unless a
+** move says where it's going (bound_for) */
+static unsigned char late;                      /* (The turns pace's: the denizens' task slow to keep up) */
+
+unsigned long free_at;                          /* (When it was last free of work: its rest from then, RS_EXERT's) */
+static unsigned went;                           /* (The last thing's time: a move's, as it's done) */
+
+unsigned pextra;                                /* (A move's time more: getting up first, part 50's; a thing's reach,
+                                                **   the item store's as a handling's done, things.c's reach_done) */
+static void __fastcall__ busy (unsigned long t)
+{
+    went = t > LONG_T ? LONG_T : (unsigned) t;  /* (The last thing's time, sixteen bits: a long wait's its whole
+                                                **   in pc_ready) */
+    free_at = HUB->pc_ready = HUB->now + t + pextra;
+    pextra = 0;
+    HUB->pc_tx = HUB->pc_x;
+    HUB->pc_ty = HUB->pc_y;
+    late = 0;
+}
+
+static void __fastcall__ bound_for (unsigned x, unsigned y)
+{
+    HUB->pc_tx = x;
+    HUB->pc_ty = y;
+}
+
+/* The denizens the character sees now, by the look's marks (as the senses' dens.c decides): a bit an actor */
+static unsigned char seen_now (void)
+{
+    struct actor* a;
+    unsigned char k, s = 0, sn;
+    unsigned char* p;
+    unsigned x, y;
+
+    for (k = 0; k < NACTORS; ++k) {
+        hub_map (0);
+        a = &HUB->actor[k];
+        if (!a->state || (sn = a->sn) != HUB->pc_stratum) {
+            continue;
+        }
+        x = a->x;
+        y = a->y;
+        if ((p = at (sn, x, y)) != 0 && (*p & T_VIS)) {
+            s |= 1 << k;
+        }
+    }
+    hub_map (0);
+    return s;
+}
+
+/* The character's long task begun (HOUSE.md's long tasks: the hub's pc_task, the UI's bar): its kind, its length in
+** its own units; what disturbs it from now on (a blow, a wound: pc_hit; a denizen not seen till now: pseen) */
+unsigned char pc_hit;                           /* (A blow at the character, or a wound: wfight.c's too) */
+unsigned char fwant;                            /* (Fighting on's, part 24's: an enemy may engage the character, looked
+                                                **   at as it's free: | 1 a blow at it, wfight.c's, or its walk stopped
+                                                **   in a zone, looked at at once; 2 a command taking over a fight) */
+unsigned char flast;                            /* (The last to strike at the character, plus 1: wfight.c's) */
+static unsigned char fheld;                     /* (The enemies the player stopped fighting, a bit each: part 24's) */
+static unsigned char pseen;                     /* (The denizens seen as it began, and since) */
+unsigned char pc_tired;                         /* (Strenuous work done tired it a level more: asked, the main loop's,
+                                                **   TE_ASK_TIRED; or TE_ASK_SHORT, a battering's) */
+static void __fastcall__ task (unsigned char kind, unsigned len)
+{
+    pseen = seen_now ();
+    HUB->pc_task.kind = kind;
+    HUB->pc_task.asking = 0;
+    HUB->pc_task.len = len;
+    HUB->pc_task.done = 0;
+    HUB->pc_task.foe = 0;
+    HUB->pc_task.what = 0;
+    HUB->pc_task.mins = 0;
+    pc_hit = 0;
+    pt0 = HUB->now;
+}
+
+
+/* A walk set out on, its way the path's: the character busy for t tenths, its long task a walk of the path's
+** squares, stepped as the clock goes (stepping) */
+static unsigned char pquiet, plast, pfull, pprev; /* (pprev: the square before, stepped from, in a passage) */
+static unsigned char proom;                     /* (The squares of a room walked, as it goes: beat's, a room crossed) */
+static unsigned char bbends, bdark, bout;       /* (A move's, for its bearings, part 52's: its passage's bends, a room
+                                                **   crossed in the dark, a passage's square walked: beat's) */
+unsigned char bold_;                            /* (A pace said outright in the dark: wgame.c's WS_PACE; gone as a move
+                                                **   begins in the light: paced's) */
+static unsigned char feel_, rush_;              /* (The move's, paced's: in the dark; its gait faster than feeling its
+                                                **   way there) */
+#define IDLE            (bold_ ? GOING_BOLD : 0)    /* (The hub's pc_going, not moving: its pace said outright in the
+                                                **   dark, the referees' words of it) */
+static unsigned char pfeel, prush;              /* (The walk under way's: in the dark, feel_; its gait faster than
+                                                **   feeling its way there, rush_) */
+unsigned char pthing, pthk, pcut;               /* (Part 43's: a faster walk's thing in the way, its square's place in
+                                                **   the path plus 1, and its kind; a cautious one's, stopped short of
+                                                **   it, its kind plus 1) */
+unsigned pthi;                                  /*   (its item) */
+unsigned long dt_;                              /* (The walk's time, dark_way's to cut) */
+unsigned char __fastcall__ dark_way (void);     /* (Part 43's) */
+static void __fastcall__ set_off (unsigned long t)
+{
+    pfeel = feel_;
+    prush = rush_;
+    pthing = pcut = 0;
+    if (feel_) {
+        dt_ = t;
+        if (dark_way ()) {
+            return;                             /* (Its foot on a thing at once, told: no walk) */
+        }
+        t = dt_;
+    }
+    busy (t);
+    task (trav ? LT_TRAVEL : LT_WALK, npath);   /* (A journey's leg a journey's: part 54's) */
+    pnext = 0;
+    pquiet = 0;
+    pfull = npath;
+    pon = 1;
+    pprev = proom = 0;
+    pdue = 0;                                   /* (Its first square looked for at once) */
+    pspent = 0;
+    plast = HUB->pc_face;
+}
+
+/* ---- The denizens in the character's way: the actors' squares on its stratum, as a move's worked out (dens_where)
+** and made; none is walked onto, nor walked through */
+
+static unsigned char nden, dk[NACTORS], blocked;    /* (blocked: the actor that stopped it, plus 1; or 0) */
+static unsigned dsx[NACTORS], dsy[NACTORS];
+static unsigned rx0, ry0;                       /* (The room's chunk's first square, in the frame: the ways') */
+
+static void dens_where (void)
+{
+    struct actor* q;
+    unsigned char k;
+
+    hub_map (0);
+    for (k = nden = 0, q = HUB->actor; k < NACTORS; ++k, ++q) {
+        if (q->state && q->sn == HUB->pc_stratum && k + 1 != pfoe) {   /* (Not a close-in's target: walked up to) */
+            dk[nden] = k;
+            dsx[nden] = q->x;
+            dsy[nden++] = q->y;
+        }
+    }
+    blocked = 0;
+}
+
+/* The actor on square x, y (dens_where's), plus 1; or 0 */
+static unsigned char __fastcall__ den_on (unsigned x, unsigned y)
+{
+    unsigned char i;
+
+    for (i = 0; i < nden; ++i) {
+        if (dsx[i] == x && dsy[i] == y) {
+            return dk[i] + 1;
+        }
+    }
+    return 0;
+}
+
+/* ---- The character's moves: worked out as they start (where to, how long), and made when they're done */
+
+static struct {
+    unsigned char   on;                         /* A move under way */
+    unsigned char   how;                        /* A_* */
+    unsigned char   dir;                        /* (A_WALKED's: the passage's way out of the room, or on) */
+    unsigned char   face;                       /* The heading it'll face */
+    unsigned char   sn;                         /* Where its walk begins (A_WALKED's), or where it ends */
+    unsigned        x, y;
+    signed char     ledge;                      /* (A_CROSSED's: the ledge that stopped it, or 0) */
+    unsigned char   den;                        /* (The denizen that stopped it, dens_where's blocked; or 0) */
+} move;
+
+static unsigned char sn_, mface;                /* (The character's stratum; a walk's heading as it ends) */
+static unsigned char stept = 10;                /* (The referee's step, tenths a square: from the hub as a move
+                                                **   starts, for the chunks are in the window as it's walked) */
+static unsigned mx, my;                         /* (A walk's square) */
+static unsigned kfade, know;                    /* (The character's memory's fade, KEPT_UNIT's of the summary's
+                                                **   mapfade, and the clock, KEPT_CLOCK's: kept_left's, as here ()
+                                                **   found them, for the chunks are in the window as it's walked) */
+
+/* Where the character is, as a move or a piece of work starts: its stratum, its square, its step */
+static void here (void)
+{
+    sn_ = HUB->pc_stratum;
+    mx = HUB->pc_x;
+    my = HUB->pc_y;
+    stept = HUB->pcsum.step ? HUB->pcsum.step : 10;
+    kfade = KEPT_UNIT (HUB->pcsum.mapfade);
+    know = KEPT_CLOCK;
+}
+
+/* What the character keeps of a chunk now (k: its kept, the chunk's in the window), 0-100: its quality then, a tenth
+** lost each fade since (its passings' points, TR_MORE's, the fade twice as slow for each): the map's rule (dq0m/map.c's
+** memory, the senses' kept: HOUSE.md's the map kept); under KEPT_GONE, forgotten */
+static unsigned char __fastcall__ kept_left (const struct ckept* k)
+{
+    unsigned age = know - k->m, u = kfade;
+    unsigned char left = k->q, n = k->n;
+
+    if (n >= 4) {
+        u <<= 1;
+    }
+    if (n >= 12) {
+        u <<= 1;
+    }
+    for (; age >= u && left; age -= u) {
+        left = left > 10 ? left - 10 : 0;
+    }
+    return left;
+}
+
+/* The pace a move goes at (from where it stands: here ()'s), the hub's pc_going from now till it's there and has
+** looked about: the player's, held to a slow walk while it searches or maps as it goes or feels its way (dark ()), a
+** walk while it listens; its step (pst: a slower pace's a walk's, its time mul_ times as much, the referee's: a slow
+** walk's twice a walk's, as the dark's always was, a creep's three times).  In the dark (the user's, 2026-10-22:
+** HOUSE.md's walking in the dark) it walks by what it knows (feel_: the walk's way, go's doors), cautiously, feeling
+** ahead, unless a faster pace was said outright there (bold_: the UI's WS_PACE, GA_SAID; rush_ that pace, a walk or
+** faster, its dangers part 43's) */
+static unsigned char pace_, mul_ = 1, searching;
+static unsigned char lim_ = 250;                /* (A walk's squares at most: a small move's, I_STEP's, fewer) */
+static unsigned char pst = 10;
+extern unsigned char pmode;                     /* (The legs' way said: GA_CRAWL, GA_HOP; part 50's) */
+static unsigned char lsaid;                     /* (The legs' way last told: part 50's) */
+unsigned char __fastcall__ legs (unsigned char op);  /* (Part 50's, one stub, the main RAM's room: L_PACE how fast its
+                                                **   legs go and how loud its steps are; L_GO a move's start; 0x80 |
+                                                **   a position said; 0 or 1 getting up, untimed or timed) */
+#define L_PACE          0x40
+#define L_GO            0x41
+
+
+static unsigned char runs;                      /* (A flight's: at a run, whatever the player's pace: part 24's) */
+
+static unsigned char dark (void);
+
+static void paced (void)
+{
+    unsigned char dk = dark (), g, w;
+
+    hub_map (0);
+    g = runs ? GA_RUN : HUB->gait;
+    w = HUB->watch;
+    searching = w & WA_TRAPS;
+    if (!dk) {
+        bold_ = 0;
+    }
+    if (((dk && !bold_) || (w & (WA_TRAPS | WA_MAP))) && g > GA_SLOW) {
+        g = GA_SLOW;
+    } else if ((w & WA_LISTEN) && g > GA_WALK) {
+        g = GA_WALK;
+    }
+    feel_ = dk;
+    rush_ = 0;
+    pace_ = g;
+    mul_ = g < GA_WALK ? GA_WALK + 1 - g : 1;
+    w = HUB->pcsum.gstep[g < GA_WALK ? GA_WALK : g];
+    pst = w ? w : 10;
+    HUB->pc_going = g + 1 | (dk ? GOING_DARK : 0);
+    if (g) {
+        HUB->pc_qp = 0xFF;                      /* (Not moving quietly: tested again as it begins, D15's) */
+    }
+    HUB->pc_noise = 0xFF;                       /* (Its steps by its pace, the senses' to reckon; but creeping, or its
+                                                **   legs not whole, not standing: part 50's, slices 4.5, 4.6) */
+    if (dk || (HUB->pcsum.cond & C_STUNNED) || HUB->pc_pos || HUB->pcsum.limp || (HUB->pcsum.limbs & (LB_LEG_L | LB_LEG_R)) ||
+        pmode || lsaid || !g || HUB->pc_clank == 0xFF) {
+        legs (L_PACE);                          /* (In the dark, in shock, its legs not whole, or not standing: part 50's,
+                                                **   slice 4.1b's) */
+    }
+}
+
+/* A square's time to walk into, tenths of a second: the pace's step (the referee's, its summary's gstep), more uphill
+** (half again a foot of rise), a little more steeply downhill (a quarter a foot past the first), more on steps (half
+** again); a slower pace's (a slow walk's: feeling the way in the dark) times as many */
+static unsigned __fastcall__ cost (int dz, unsigned char steps)
+{
+    unsigned base = pst, c = base;
+
+    if (dz > 0) {
+        c += base * dz / 2;
+    } else if (dz < -1) {
+        c += base * (-dz - 1) / 4;
+    }
+    if (steps) {
+        c += base / 2;
+    }
+    return c * mul_;
+}
+
+/* A square of chunk C (its tile t) known to the character: seen now, or before (T_SEEN, the map remembered), or felt,
+** walked in the dark (the senses' felt: T_SEEN too), and its chunk not forgotten (HOUSE.md's travel: what's kept now) */
+static unsigned char __fastcall__ kept_tile (unsigned char t)
+{
+    return (t & T_VIS) || ((t & T_SEEN) && kept_left (&C->kept) >= KEPT_GONE);
+}
+
+/* Square x, y known to the character (kept_tile's) */
+static unsigned char __fastcall__ known_at (unsigned x, unsigned y)
+{
+    unsigned char* p = at (sn_, x, y);
+
+    return p && kept_tile (*p);
+}
+
+static unsigned tgx, tgy;                       /* (The door meant: go's, below) */
+static unsigned char walked;
+static unsigned long walk_t;                    /* (walk's: the time it takes) */
+void __fastcall__ walk (unsigned char d);       /* (Part 9's, its stub: across's, part 33's) */
+
+
+#pragma code-name (push, "SW53CODE")            /* (Part 53's: the main RAM's room, 2026-11-03) */
+#pragma rodata-name (push, "SW53RODATA")
+void __fastcall__ no_way (unsigned why);
+
+/* Stopped by a denizen in its way before it's gone a square (told: the actor's) */
+void den_way (void);
+void s_den_way (void)
+{
+    no_way (N_DEN | (unsigned) (blocked - 1) << 8);
+}
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* ---- Traps on the way (DUNGEON.md: traps; set off by the world's work, wtrap.c): a walk worked out stops at the
+** first it would set off (a plate's, a wire's, on a room's floor), and goes round one the character knows of */
+
+static unsigned tx_, ty_, fx_, fy_;             /* (The trap's square, and the one it's walked onto from) */
+static unsigned char cut;                       /* (The way worked out last stops at it, cut_t tenths on) */
+static unsigned long cut_t;
+void on_way (void);                             /* (Part 37's) */
+void draw_test (void);                          /* (Part 7's: a stretch of the map drawn, slice 4.2's) */
+void stopped (void);                            /* (Part 40's) */
+
+
+/* ---- The way across a room, round its ledges: the squares of its chunk (in the window) from the room's floor to
+** one of its doors or openings, by steps that can be walked; the time it takes.  The ways from a square of the room
+** to all its squares (its floor and its walls, as big as the chunk lets it be: no fixed room's size) worked out at
+** once (ways: as the first of them is looked up, part 21's ways_go, a search of the squares a step at a time, the
+** first way to each found kept, each square's time from the start and the first trap on its way, in the world's own
+** bank: struct wcell), then each way the caller wants to know looked up there (way) */
+
+struct wcell {
+    unsigned char   from;                       /* The way it was come into from the one before (4: the start; 0xFF
+                                                **   none: not reached) */
+    unsigned        t;                          /* Its time from the start (tenths, at most 0xFFFE) */
+    unsigned        trap;                       /* The first square on its way with a trap that's set (that would
+                                                **   be set off: its place in the chunk, y times 32 and x; 0xFFFF
+                                                **   none) */
+};
+#define WAYS_AT         ((struct wcell*) 0x8000)    /* (The ways' bank, the world's own: ovbank[OVBANKS + 1]: the
+                                                **   chunk's squares' cells, then the search's queue) */
+#define WAYS_Q          ((unsigned*) (WAYS_AT + CW * CW))
+typedef char ways_fit[CW * CW * (sizeof (struct wcell) + 2) <= 0x2000 ? 1 : -1];
+static unsigned char wox, woy, wow, woh;        /* (The ways' room: its walls' first square, its size with them) */
+extern unsigned char at_bank;                   /* (chunk.c's: at ()'s chunk's bank, C's) */
+static unsigned char last_d;                    /* (way's: the way into its square) */
+void __fastcall__ ways_go (unsigned char r, unsigned char fx, unsigned char fy);    /* (Part 21's) */
+unsigned char __fastcall__ ways_near (unsigned char* tx, unsigned char* ty);
+unsigned char __fastcall__ s_ways_near (unsigned char* tx, unsigned char* ty);
+unsigned char go_near;                          /* (I_GOTO's a: the nearest square the way reaches, if it can't reach
+                                                **   the one said: a place in the room, the UI's; 2 the square before
+                                                **   it, beside it: a thing gone to, I_TAKE's a 2, wgame.c's) */
+static unsigned char wr, wfx, wfy, wneed;       /* (The ways wanted: worked out as the first is looked up) */
+
+/* ---- The path (above: a move's way, a square at a time) kept in the ways' bank, after their queue: three bytes a
+** square, its heading and its time from the start (the chunk in the window again after) */
+#define PATH_AT         ((unsigned char*) (WAYS_Q + CW * CW))
+typedef char path_fits[CW * CW * (sizeof (struct wcell) + 2) + 3 * PATH_MAX <= 0x2000 ? 1 : -1];
+
+static void __fastcall__ path_add (unsigned char h, unsigned long t)
+{
+    unsigned char* p;
+
+    if (npath < PATH_MAX) {
+        if (t > 0xFFFE) {
+            t = 0xFFFE;
+        }
+        hy_bank (ovbank[OVBANKS + 1]);
+        p = PATH_AT + 3 * npath++;
+        p[0] = h;
+        p[1] = (unsigned char) t;
+        p[2] = (unsigned char) (t >> 8);
+        (hub_map) (at_bank);
+    }
+}
+
+
+static void __fastcall__ ways (unsigned char r, unsigned char fx, unsigned char fy)
+{
+    wr = r;
+    wfx = fx;
+    wfy = fy;
+    wneed = 1;
+}
+
+/* The way worked out (ways) to (tx, ty) of the room's floor and walls (chunk squares): its time, or 0xFFFFFFFF (no
+** way); cut 1 if a trap's on it (the first on it: tx_, ty_ its square, fx_, fy_ the one before, cut_t the time to
+** it), last_d the way into its square; the chunk back in the window after */
+static unsigned long __fastcall__ way (unsigned char tx, unsigned char ty)
+{
+    struct wcell* w = &WAYS_AT[(unsigned) ty * CW + tx];
+    unsigned long t = 0xFFFFFFFFUL;
+    unsigned q;
+
+    if (wneed) {                                /* (Worked out as the first is wanted: none, if none's wanted) */
+        wneed = 0;
+        ways_go (wr, wfx, wfy);
+    }
+    cut = 0;
+    if ((unsigned char) (tx - wox) < wow && (unsigned char) (ty - woy) < woh) {
+        hy_bank (ovbank[OVBANKS + 1]);
+        if ((last_d = w->from) != 0xFF) {
+            t = w->t;
+            if ((q = w->trap) != 0xFFFF) {
+                cut = 1;
+                cut_t = WAYS_AT[q].t;
+                tx_ = q & (CW - 1);
+                ty_ = q >> CW_BITS;
+                q = WAYS_AT[q].from;
+                fx_ = tx_ - dir_x[q];
+                fy_ = ty_ - dir_y[q];
+            }
+        }
+        (hub_map) (at_bank);
+    }
+    return t;
+}
+
+/* The character in the dark: its square unseen (the room's own light, its own, a lamp lying near would show it), or
+** the character blind (the referee's summary, C_BLINDED: the one place a blindness, however it comes, takes it) */
+static unsigned char dark (void)
+{
+    unsigned char d = !(*at (sn_, mx, my) & T_VIS);
+
+    hub_map (0);
+    return d || (HUB->pcsum.cond & C_BLINDED) != 0;
+}
+
+/* ---- Feeling the way in the dark (HOUSE.md's walking in the dark): what's on heading h from (mx, my) that stops a
+** walk there, as the character's hands (or its foot, its staff) find it: FA_* (FA_NONE, the way on open), the chunk in
+** the window after (ahead); told (E_BEAT's WB_FELT, the hub's header in the window after: "Your hands meet a wall."),
+** and the walk's stopped there, facing it (felt_stop: 0 if there was nothing to tell, or it isn't dark); no way on in a
+** passage, said either way (no_exit: go's).  Part 45's (the main RAM's room), but a square it knows and a thing found
+** by touch, the main RAM's */
+#define UNKNOWN(t)      unknown_ (t)            /* (In the dark, a square of chunk C it doesn't know: a door or a
+                                                **   passage's mouth it neither sees nor has seen, or has forgotten) */
+static unsigned char __fastcall__ unknown_ (unsigned char t)
+{
+    return feel_ && !kept_tile (t);
+}
+
+unsigned char __fastcall__ ahead (unsigned char h);     /* (Part 45's stubs) */
+unsigned char __fastcall__ felt_stop (unsigned char h);
+void __fastcall__ no_exit (unsigned char h);
+
+#pragma code-name (push, "SW45CODE")
+#pragma rodata-name (push, "SW45RODATA")
+
+static void __fastcall__ see (unsigned char first);
+
+unsigned char __fastcall__ s_ahead (unsigned char h)
+{
+    unsigned char* p = at (sn_, mx, my);
+    unsigned char s, t;
+    struct portal* q;
+    int dz;
+
+    if (!p) {
+        return FA_WALL;
+    }
+    s = TILE (*p) == T_STEPS;
+    dz = C->elev[cy_][cx_];
+    if (!(p = at (sn_, mx + head_x[h], my + head_y[h]))) {
+        return FA_WALL;
+    }
+    if ((t = TILE (*p)) == T_PIT) {
+        return FA_PIT;
+    }
+    if (t == T_DOOR) {
+        return !(q = portal_at (cx_, cy_)) || (q->state & PS_OPEN) ? FA_NONE : q->state & PS_HIDDEN ? FA_WALL :
+            q->kind == PK_PORTCULLIS ? FA_BARS : FA_DOOR;
+    }
+    if (!T_PASS (t)) {
+        return FA_WALL;
+    }
+    dz = C->elev[cy_][cx_] - dz;
+    s = s || t == T_STEPS ? STAIR_MAX : STEP_MAX;
+    return dz > s ? FA_RISE : -dz > s ? FA_DROP : FA_NONE;
+}
+
+unsigned char __fastcall__ s_felt_stop (unsigned char h)
+{
+    unsigned char k = feel_ ? s_ahead (h) : 0;
+
+    hub_map (0);
+    if (k) {
+        event (E_BEAT, 0, WB_FELT | k << 8);
+        HUB->pc_face = h;
+        HUB->pc_ready = HUB->now;
+        HUB->pc_going = IDLE;
+        see (0);                                /* (Its hands' words as it faces now) */
+    }
+    return k;
+}
+
+/* Square x, y of stratum sn dark to a denizen (wbody.c's: its kind with no darkvision feels its way there): not seen
+** lit by the character, nor in a room's own light (the chunk in the window after) */
+unsigned char __fastcall__ s_unlit_at (unsigned char sn, unsigned x, unsigned y)
+{
+    unsigned char* p = at (sn, x, y), r;
+
+    return p && !(*p & T_VIS) && ((r = room_of (sn, x, y)) == 0xFF || !(C->room[r].flags & R_LIT));
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* The denizens the character sees looked at again (the senses asked: their bodies the world's, which are seen the
+** senses' to decide, into what it perceives): 1 if one's come into sight, gone from it, or doing otherwise */
+static unsigned char __fastcall__ ask_look (unsigned char kind)
+{
+    hub_map (0);
+    HUB->look.kind = kind;
+    hub_call (&HUB->look, T_SENSES);
+    HUB->look.state = REQ_FREE;
+    HUB->look.kind = LK_LOOK;
+    return HUB->look.ch;
+}
+#define dens_seen()     ask_look (LK_DENS)
+
+
+/* ---- The things (the item store: things.c): the UI's request of them answered (the chunks stocked first: what it
+** asks about there), looked about again if what lies about has changed (as the senses did; the denizens it sees
+** with it); while a look's waited for, the senses' request (a chunk's things put down, before they see
+** them) and what the UI asks that wants no look (what's carried, the tools, a tool's wear: the hub's header in the
+** window after each) */
+static void clock_run (void);
+static unsigned char __fastcall__ looked (unsigned char first);
+static void __fastcall__ see (unsigned char first);
+static void things (void)
+{
+    stocks ();
+    if (HUB->ireq.kind == IO_PUZZLE ? puzzle () : things_req ()) {
+        if (HUB->tpr) {
+            den_saw = 1;                        /* (Looked about as the main loop comes round, the reply first: "Put down."
+                                                **   waited 1,400,000 cycles on a torch's new light, the user's D17) */
+        } else {
+            see (0);                            /* (The puzzle's the world's rules: wgame.c) */
+        }
+    }
+    hub_reply (&HUB->ireq);
+}
+
+static void waiting (void)
+{
+    unsigned char op;
+
+    clock_run ();
+    if (hub_posted (&HUB->stock)) {
+        stocks ();
+        hub_reply (&HUB->stock);
+    }
+    op = HUB->ireq.kind;
+    if (hub_posted (&HUB->ireq) && (op == IO_LIST || op == IO_TOOLS || op == IO_WEAR)) {
+        things_req ();
+        hub_reply (&HUB->ireq);
+    }
+}
+
+/* The senses asked to look about (the denizens it sees with it), and waited for, the things it saw made their own;
+** the first time there, the reply's (LF_ARRIVE: by the senses' memory of the room) */
+static unsigned npx, npy;
+static unsigned char nps;
+static unsigned char __fastcall__ looked (unsigned char first)
+{
+    hub_map (0);
+    if (HUB->pc_x != npx || HUB->pc_y != npy || HUB->pc_stratum != nps) {
+        npx = HUB->pc_x;
+        npy = HUB->pc_y;
+        nps = HUB->pc_stratum;
+        it_near ();
+    }
+    HUB->look.first = first;
+    den_saw = 0;
+    if ((HUB->look.wn || (first & LF_ARRIVE) || !HUB->pc_drawn) && (HUB->watch & WA_MAP) && (HUB->pc_chart & CH_DRAW) &&
+        HUB->pc_map) {
+        draw_test ();                           /* (Mapping as it goes on paper: a way walked, a room come into, or
+                                                **   the first look, drawn: how true, part 7's) */
+    }
+    hub_post (&HUB->look, T_SENSES);
+    while (!hub_wait_t (&HUB->look, HUB->starting ? 40 : 4) && !HUB->quit) {   /* (Asleep meanwhile, a request rung waking it: the
+                                                **   senses' stock, the UI's things; else four ticks, the clock on from
+                                                **   the ticks gone: a tick's, a fifth of the CPU a look took from it; as
+                                                **   the game starts, no clock to keep: 2M cycles of the start's.  The
+                                                **   game ending, the senses may be gone: no reply to wait for, a look's
+                                                **   after the death's quit in the same round, the fight soak's hang) */
+        waiting ();
+        hub_map (0);
+    }
+    HUB->look.state = REQ_FREE;
+    HUB->look.wn = 0;
+    first = HUB->look.first;
+    owned ();
+    return first;
+}
+
+/* What the character sees, made again, and what it perceives recorded: the senses asked (dq0p), and waited for (the
+** clock going on meanwhile, at the real paces: asleep on the doorbell a tick at a time), the denizens it sees added
+** (the hub's header in the window as it ends); moved, the things round it in the item store first (its paging's, as
+** it comes into a chunk: ipage.c) */
+static void __fastcall__ see (unsigned char first)
+{
+    looked (first);
+    sn_ = HUB->pc_stratum;
+}
+
+/* Straight across room r on heading h (every way word's, the user's, 2026-11-02: HOUSE.md's straight walks): as far as
+** its floor can be walked, what stops it told as it gets there (a ledge, or LEDGE_MET and what it met, ahead's: a wall,
+** a closed door, a pit's edge; a trap it knows of; a denizen); an open door or a passage's mouth straight ahead, on
+** through it; a shut door it has handled opened as it goes, as a door meant was (s_go's).  Refused only with what stops
+** it directly in front.  A small move's (I_STEP's) no more than lim_ squares, and not on through (part 33's: the main
+** RAM's room, the traces', slice 4.1; part 9's walks calling it, once a move) */
+#pragma code-name (push, "SW33CODE")
+#pragma rodata-name (push, "SW33RODATA")
+
+/* C's trap on its square x, y that's set, and set off as it's walked on; or NULL (part 33's own, and part 21's: the main RAM's room, slice 4.2's) */
+static struct trap* __fastcall__ trap_at (unsigned char x, unsigned char y)
+{
+    struct trap* t = C->trap;
+    unsigned char n;
+
+    for (n = C->ntraps; n; --n, ++t) {
+        if (t->x == x && t->y == y && TS_SET (t->state) && t->trigger != TT_DOOR) {
+            return t;
+        }
+    }
+    return 0;
+}
+
+/* What's on heading h of (mx, my) to its hands (sides' above, a dark walk's): 0 nothing, 1 a wall, 2 a shut door */
+static unsigned char __fastcall__ side_k (unsigned char h)
+{
+    unsigned char* p = at (sn_, mx + head_x[h], my + head_y[h]);
+    struct portal* o;
+
+    if (!p) {
+        return 1;
+    }
+    if (TILE (*p) == T_DOOR && (o = portal_at (cx_, cy_)) != 0 && !(o->state & PS_OPEN)) {
+        return o->state & PS_HIDDEN ? 1 : 2;
+    }
+    return !T_PASS (*p) && TILE (*p) != T_PIT;
+}
+
+/* Square nx, ny a shut door it has handled (at ()'s square, and in the chunk's window): opened as it goes, its time */
+static unsigned __fastcall__ door_on (unsigned nx, unsigned ny)
+{
+    struct portal* o;
+    unsigned char s, d;
+
+    if (TILE (C->tile[cy_][cx_]) != T_DOOR || !(o = portal_at (cx_, cy_)) || (o->state & PS_OPEN) || o->kind != PK_DOOR ||
+        !(o->parts & PP_KNOWN) || (o->state & (PS_LOCKED | PS_BARRED | PS_WARDED | PS_HIDDEN))) {
+        return 0;
+    }
+    s = o->state;
+    d = o->parts;
+    change (sn_, nx, ny, s | PS_OPEN, d, PORTAL_STATE);
+    event (E_PORTAL, 0, PO_OPENED);
+    return 2 * stept;
+}
+
+void __fastcall__ s_no_exit (unsigned char h)
+{
+    unsigned char k;
+
+    if ((h & 1) || !felt_stop (h)) {
+        k = ahead (h);                          /* (A shut door straight on along a passage: says so, 2026-11-02) */
+        hub_map (0);
+        no_way (k == FA_DOOR ? N_DOOR : k == FA_BARS ? N_CLOSED : N_NO_EXIT);
+    }
+}
+
+void __fastcall__ s_across (unsigned char h, unsigned char r)
+{
+    unsigned long t = 0;
+    unsigned char n = 0, st, k = 0, e, cav;
+    signed char ledge = 0;
+    unsigned char* p;
+    struct trap* q;
+    unsigned nx, ny;
+    int z, dz;
+
+    if (r == 0xFE) {                            /* (Part 24's: a step of a dark walk, what its hands find as it changes) */
+        mx = HUB->pc_x;
+        my = HUB->pc_y;
+        h = HUB->pc_face;
+        n = side_k ((h + 6) & 7);
+        n |= side_k ((h + 2) & 7) << 2;
+        hub_map (0);
+        st = HUB->pc_sides;
+        HUB->pc_sides = n | h << 4;
+        if (st >> 4 == h && (st & 15) != n && pnext > 1) {
+            event (E_BEAT, 0, WB_SIDES | (unsigned) (n | st << 4) << 8);
+        }
+        return;
+    }
+    if (r == 0xFF) {                            /* (Part 9's: along a passage, a shut door straight on) */
+        nx = mx + head_x[h];
+        ny = my + head_y[h];
+        walk_t = at (sn_, nx, ny) ? door_on (nx, ny) : 0;
+        return;
+    }
+    if (tgx && lim_ == 250 && (blocked = den_on (tgx, tgy)) != 0) {
+        den_way ();                             /* (s_go's: a door meant, no way to it, and a denizen standing in it: it's
+                                                **   in the way, no walk over the room to the wall beside it; a step's
+                                                **   lim_ its own, tgx not its) */
+        return;
+    }
+    blocked = 0;
+    while (n < lim_) {
+        nx = mx + head_x[h];
+        ny = my + head_y[h];
+        p = at (sn_, mx, my);
+        st = TILE (*p) == T_STEPS;
+        z = C->elev[cy_][cx_];
+        cav = C->room[r].flags & R_CAVERN;
+        e = room_of (sn_, nx, ny);
+        if (e != r && e != 0xFF && cav && (C->room[e].flags & R_CAVERN)) {
+            r = e;                              /* (A great cavern's part in the next chunk: the one room, on
+                                                **   across it, slice 4.10's) */
+        }
+        if (!(p = at (sn_, nx, ny)) || e != r || !T_PASS (*p) || TILE (*p) == T_DOOR) {
+            if (lim_ == 250 && p) {
+                t += door_on (nx, ny);          /* (Shut, and it has handled it: opened as it goes, the user's) */
+            }
+            if (lim_ == 250 && p && step8 (sn_, mx, my, h)) {
+                hub_map (0);                    /* (An open door, a passage's mouth: on through it, to the next place;
+                                                **   a diagonal way's too) */
+                move.on = 1;
+                move.how = A_WALKED;
+                move.dir = h;
+                move.sn = sn_;
+                move.x = mx;
+                move.y = my;
+                pbase = t;
+                walk (h);
+                t += walk_t;
+                pbase = 0;
+                move.face = mface;
+                hub_map (0);
+                if (!n && blocked && mx == move.x && my == move.y) {
+                    move.on = 0;
+                    den_way ();
+                    return;
+                }
+                set_off (t);
+                bound_for (mx, my);
+                return;
+            }
+            break;
+        }
+        dz = C->elev[cy_][cx_] - z;
+        st |= TILE (*p) == T_STEPS;
+        if ((dz < 0 ? -dz : dz) > (st ? STAIR_MAX : STEP_MAX)) {
+            ledge = dz > 120 ? 120 : dz < -120 ? -120 : dz;
+            break;
+        }
+        if ((blocked = den_on (nx, ny)) != 0) {
+            break;
+        }
+        if ((q = trap_at (cx_, cy_)) != 0) {
+            if (!(q->state & TS_HIDDEN)) {
+                k = FA_TRAP;
+                break;                          /* (A trap it knows of: it stops short of it, told) */
+            }
+            cut_t = t + cost (dz, st);
+            tx_ = cx_;
+            ty_ = cy_;
+            fx_ = cx_ - head_x[h];
+            fy_ = cy_ - head_y[h];
+            path_add (h, cut_t);
+            on_way ();
+            return;
+        }
+        t += (unsigned long) cost (dz, st) * ((h & 1) ? 7 : 5) / 5;
+        mx = nx;
+        my = ny;
+        ++n;
+        path_add (h, t);
+    }
+    if (!ledge && !blocked && !k && n < lim_ && !feel_) {
+        k = ahead (h);                          /* (What stopped it, in the light: told) */
+    }
+    hub_map (0);
+    ledge = ledge ? ledge : k ? LEDGE_MET + k : 0;
+    if (!n) {
+        if (!blocked && feel_ && felt_stop (h)) {
+            return;                             /* (In the dark: what its hands meet there, told) */
+        }
+        if (HUB->pc_face != h && (blocked || k != FA_WALL)) {
+            HUB->pc_face = h;                   /* (It turns to face what's stopped it, the look with it; not a bare wall:
+                                                **   its left and right as they were) */
+            see (0);
+        }
+        if (blocked) {
+            den_way ();
+        } else if (k && k < FA_DROP) {          /* (A wall, a door: refused, directly in front) */
+            no_way (k == FA_DOOR ? N_DOOR : k == FA_BARS ? N_CLOSED : N_NO_EXIT);
+        } else if (ledge) {
+            event (E_LEDGE, 0, (unsigned char) ledge);
+            HUB->pc_ready = HUB->now;
+        } else {
+            no_way (N_NO_EXIT);
+        }
+        return;
+    }
+    move.on = 1;
+    move.how = n < 3 ? A_STEPPED : A_CROSSED;   /* (A step or two: no "You cross the room.") */
+    move.sn = sn_;
+    move.x = mx;
+    move.y = my;
+    move.face = h;
+    move.ledge = ledge;
+    move.den = blocked;
+    set_off (t);
+    bound_for (mx, my);
+}
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+#pragma code-name (push, "SW78CODE")            /* (Part 78's since 2026-10-31: part 9's room for the walk) */
+#pragma rodata-name (push, "SW78RODATA")
+
+/* Up to square (x, y) of the character's room (a door's or a passage's mouth: the room's square before it), by the
+** way it can walk */
+void __fastcall__ s_go_to (unsigned x, unsigned y)
+{
+    unsigned char r, tx, ty, d, t, fx, fy;
+    unsigned long tt;
+    unsigned char* p;
+
+    dens_where ();
+    here ();
+    paced ();
+    npath = 0;
+    r = room_of (sn_, mx, my);                  /* (0xFF: a passage, the ways about it, ways_go's) */
+    if (x - (mx - cx_) >= CW || y - (my - cy_) >= CW) {
+        hub_map (0);
+        no_way (N_NO_EXIT);
+        return;
+    }
+    fx = cx_;
+    fy = cy_;
+    rx0 = mx - fx;
+    ry0 = my - fy;
+    tx = x - (mx - cx_);
+    ty = y - (my - cy_);
+    t = TILE (C->tile[ty][tx]);
+    if (t == T_DOOR || t == T_WINDOW || (r != 0xFF && t == T_CORR)) {  /* (Up to it: the room's square before it; in a
+                                                **   passage the passage's, on the character's side) */
+        for (d = 0; d < 4; ++d) {
+            p = &C->tile[ty - dir_y[d]][tx - dir_x[d]];
+            if (r != 0xFF ? T_INSIDE (*p) : TILE (*p) == T_CORR &&
+                abs ((int) (tx - dir_x[d]) - fx) + abs ((int) (ty - dir_y[d]) - fy) < abs ((int) tx - fx) + abs ((int) ty - fy)) {
+                tx -= dir_x[d];
+                ty -= dir_y[d];
+                break;
+            }
+        }
+    }
+    ways (r, fx, fy);
+    if ((tt = way (tx, ty)) == 0xFFFFFFFFUL) {
+        if (go_near && s_ways_near (&tx, &ty)) {
+            tt = way (tx, ty);                  /* (A place it can't stand on itself: the nearest it can) */
+        }
+    } else if (go_near >= 2 && last_d < 8) {    /* (A thing gone to: the square before it on the way, beside it) */
+        tx -= dir_x[last_d];
+        ty -= dir_y[last_d];
+        tt = way (tx, ty);
+    }
+    if (tt == 0xFFFFFFFFUL) {
+        d = nden;                               /* (A way, but for the denizens: one's in the way) */
+        nden = 0;
+        ways (r, fx, fy);
+        tt = way (tx, ty);
+        nden = d;
+        blocked = d ? dk[0] + 1 : 0;
+        hub_map (0);
+        if (tt != 0xFFFFFFFFUL && blocked) {
+            den_way ();
+        } else {
+            no_way (N_NO_EXIT);
+        }
+        return;
+    }
+    if (cut) {
+        path_ways (tx_, ty_);
+        on_way ();                              /* (A trap on its way) */
+        return;
+    }
+    if (go_near >= 2 && !tt) {
+        hub_map (0);                            /* (Gone to, and it can't get any nearer) */
+        if (go_near == 3) {                     /* (A later leg of it, no nearer: that walk's done, take_up's) */
+            go_near = 0xFF;
+            return;
+        }
+        no_way (N_NO_EXIT);
+        return;
+    }
+    path_ways (tx, ty);
+    hub_map (0);
+    move.on = 1;
+    move.how = A_WENT_TO;
+    move.sn = sn_;
+    move.x = mx - fx + tx;
+    move.y = my - fy + ty;
+    move.face = tx == x - (mx - fx) && ty == y - (my - fy) ? HUB->pc_face : bearing ((int) x - move.x, (int) y - move.y);
+    move.ledge = 0;
+    set_off (tt);
+    bound_for (move.x, move.y);
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* ---- Climbing a ledge (the referee's P_CLIMB: feet of progress a test, a test a round, the game's choice, HOUSE.md;
+** a hard climb, rough stone: 20 feet on a critical success, 10 on a success, 5 back on a marginal failure,
+** and on a critical failure a fall, the referee's harm); or jumping down one */
+
+#define ROUND_T         HUB->round              /* Tenths: a round, the ruleset's (RS_HELLO's: the hub's header in
+                                                **   the window) */
+
+#pragma code-name (push, "SW2CODE")
+#pragma rodata-name (push, "SW2RODATA")
+
+/* A fall of the character's (the referee's harm, rs.h's HC_FALL): feet, onto the floor where it lands (the maker's
+** material for it: earth, flags or masonry hard, stone broken rock), how (HF_*); the UI told (E_HARM).  The tenths
+** it's out for (knocked senseless), or 0xFFFF: a hold grabbed, no fall (its stub's: part 43's too, a fall in the
+** dark) */
+unsigned __fastcall__ s_fall (unsigned feet, unsigned char how)
+{
+    struct req* r;
+    unsigned out;
+    unsigned char k, m = MAT_STONE;
+
+    hub_map (0);
+    if (at (sn_, HUB->pc_x, HUB->pc_y)) {
+        k = room_of (sn_, HUB->pc_x, HUB->pc_y);
+        m = C->mat[k == 0xFF ? NROOMS : k][MP_FLOOR];
+    }
+    hub_map (0);
+    r = &HUB->slot[SLOT_WORLD];
+    r->kind = RS_HARM;
+    r->actor = 0;
+    r->other = 0;
+    r->a = HC_FALL;
+    r->b = how & HF_DEEP ? GR_DEEP_WATER : how & HF_SHALLOW ? GR_SHALLOW_WATER : m == MAT_EARTH || m == MAT_SOIL ?
+        GR_FLOOR : m == MAT_STONE ? GR_ROCKY : GR_HARD;     /* (Into a well's water, its foot's: wwell.c's) */
+    r->c = how & (HF_CLEAR | HF_HOLDS);
+    r->w1 = feet;
+    r = hub_ask (SLOT_WORLD);
+    out = r->result == 1 ? 0xFFFF : r->w2;
+    event (E_HARM, 0, HC_FALL | r->b << 8 | (r->result == 1 ? E_CAUGHT : 0) | (r->w2 ? E_OUT : 0) |
+        (how & HF_DEEP ? E_DEEP : how & HF_SHALLOW ? E_SHALLOW : 0));
+    harm_fx ();                                 /* (What it dropped, fallen prone: part 49's, slice 4.1b's) */
+    hub_map (0);
+    r->state = REQ_FREE;
+    return out;
+}
+
+static struct {
+    unsigned char   up;
+    unsigned        need, done;                 /* Feet */
+    unsigned        x, y;                       /* The square at its top (up) or its foot (down) */
+    unsigned char   sh;                         /* (A shaft's: its link and one, the climb's end another stratum) */
+    unsigned char   wet;                        /* (A well's: the water a fall lands in, HF_DEEP, HF_SHALLOW) */
+} cl;
+unsigned char __fastcall__ climb_on (unsigned w);   /* (Part 97's: a round, or what's asked of a climb's rope, CG_*) */
+#define CG_AID          0x8000
+#define CG_HERE         0x4000
+#define CG_DOWN         0x2000
+#define CG_FACE         0x1000
+#define climb_go(w)     climb_on (w)
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* The referee asked about the character (kind, a, b; its w1 ww1, its steps wsteps, 0 after): the reply's grade (wres
+** its result) */
+unsigned char wres;
+signed char wsteps;
+static unsigned ww1;
+signed char __fastcall__ ask_w (unsigned char kind, unsigned char a, unsigned char b)
+{
+    struct req* r;
+    signed char g;
+
+    hub_map (0);
+    r = &HUB->slot[SLOT_WORLD];
+    r->kind = kind;
+    r->actor = wk.who;                          /* (The character's work, or an actor's: wport.c's) */
+    r->a = a;
+    r->b = b;
+    r->w1 = ww1;
+    r->steps = wsteps;
+    wsteps = 0;
+    r = hub_ask (SLOT_WORLD);
+    g = r->grade;
+    wres = r->result;
+    r->state = REQ_FREE;
+    return g;
+}
+
+#define test_w(p, b)    ask_w (RS_TEST, (p), (b))
+
+/* A spell of work where the character stands (how: A_CLIMBING, A_DIGGING), t tenths */
+static void __fastcall__ in_place (unsigned char how, unsigned t)
+{
+    move.on = 1;
+    move.how = how;
+    move.sn = sn_;
+    move.x = HUB->pc_x;
+    move.y = HUB->pc_y;
+    move.face = HUB->pc_face;
+    busy (t);
+}
+
+static void climb_round (void)
+{
+    in_place (A_CLIMBING, ROUND_T);
+}
+
+#pragma code-name (push, "SW2CODE")
+#pragma rodata-name (push, "SW2RODATA")
+
+/* In a pit (its square's T_PIT: fallen in, a slip back to its floor): climbed out of again (its depth its record's),
+** to where it came from (a slip's: cl's), else the square it faces; 0 if it isn't in one (or faces no floor) */
+static unsigned char __fastcall__ pit_climb (unsigned char face)
+{
+    struct trap* q;
+    unsigned char* p;
+    unsigned char n;
+    unsigned x, y;
+
+    hub_map (0);
+    x = HUB->pc_x;
+    y = HUB->pc_y;
+    if (!(p = at (sn_, x, y)) || TILE (*p) != T_PIT) {
+        return 0;
+    }
+    for (n = C->ntraps, q = C->trap; n && (q->x != cx_ || q->y != cy_); --n, ++q) {
+    }
+    cl.need = n && q->power ? q->power : 10;
+    if (cl.up != 2) {
+        cl.x = x + head_x[face];
+        cl.y = y + head_y[face];
+        if (!(p = at (sn_, cl.x, cl.y)) || !T_PASS (*p)) {
+            return 0;
+        }
+    }
+    cl.up = 3;
+    cl.done = 0;
+    hub_map (0);
+    if (HUB->ropes) {
+        climb_go (CG_HERE);
+    }
+    event (E_CLIMB, 0, K_BEGUN << 8 | cl.need);
+    task (LT_CLIMB, cl.need);
+    climb_round ();
+    return 1;
+}
+
+/* The ledge ahead of the character, up (or down): its climb begun (jump: jumped down it), or 0 (none) */
+static unsigned char __fastcall__ start_ledge (unsigned char up, unsigned char face, unsigned char jump)
+{
+    unsigned char* p;
+    unsigned nx, ny;
+    int z, dz;
+
+    nx = mx + head_x[face];
+    ny = my + head_y[face];
+    z = elev_at (sn_, mx, my);
+    if (!(p = at (sn_, nx, ny)) || !T_PASS (*p)) {
+        return 0;
+    }
+    dz = C->elev[cy_][cx_] - z;
+    if (up ? dz <= STEP_MAX : dz >= -STEP_MAX) {
+        return 0;
+    }
+    cl.up = up;
+    cl.need = dz < 0 ? -dz : dz;
+    cl.done = 0;
+    cl.x = nx;
+    cl.y = ny;
+    hub_map (0);
+    if (jump && !up) {                          /* (Jumped: a fall to its foot) */
+        event (E_CLIMB, 0, K_JUMPED << 8 | (cl.need > 255 ? 255 : cl.need));
+        HUB->pc_x = nx;
+        HUB->pc_y = ny;
+        busy (stept + fall (cl.need, HF_CLEAR));
+        see (0);
+        return 1;
+    }
+    if (HUB->ropes) {
+        climb_go (CG_HERE);
+    }
+    event (E_CLIMB, 0, K_BEGUN << 8 | (cl.need > 255 ? 255 : cl.need));
+    task (LT_CLIMB, cl.need);
+    climb_round ();
+    return 1;
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* ==== Part 97 (2026-11-04: part 2's till then, its room; overlay 29's, in dq0w.rop, read as it's first wanted: things.c's ropes_in): climbing, a round at a time; a rope's help (the
+** user's A16: HOUSE.md's rope and grapples; wrope.c's the rest) */
+#pragma code-name (push, "SW97CODE")
+#pragma rodata-name (push, "SW97RODATA")
+
+#define ROPE_AID        3                       /* (Steps better on a rope: the book's good climbing gear, 10 to 20
+                                                **   points, Skills 8, its middle) */
+#define ROPE_REACH      9                       /* (Feet: its end in reach from the floor, SHAFT_REACH's) */
+
+/* A rope in place on square x, y of the character's stratum: its record's number, ip it; or 0 */
+static unsigned __fastcall__ rope_on (unsigned x, unsigned y)
+{
+    unsigned i = 0;
+
+    while ((i = items (i, IN_SQUARE | IN_X, x)) != 0) {
+        if (ip->y == y && ip->sn == sn_ && (ip->kind == KI_TIED || ip->kind == KI_HUNG)) {
+            return i;
+        }
+    }
+    return 0;
+}
+
+/* The climb's rope, on square x, y, its help set (HUB->rlo, HUB->rhi): 1; its end out of reach of the floor, its grapple giving as
+** the weight comes on it (all told, rope and grapple coming down), none: 0 */
+static unsigned char __fastcall__ rope_ready (unsigned x, unsigned y)
+{
+    unsigned i = rope_on (x, y);
+    unsigned char s = 0, r = 0, e, h;
+
+    if (i) {
+        e = ip->owner;
+        h = ip->fuel >> 8;
+        if (ip->fuel & RK_SLIP) {
+            rope2 (RA_LOOSE | i);
+            s = SKP_GAVE;
+        } else if (ip->kind == KI_HUNG && e > ROPE_REACH) {
+            s = SKP_NO_ROPE;
+        } else {
+            r = 1;
+        }
+    }
+    hub_map (0);
+    HUB->rhi = 0;
+    if (r) {
+        HUB->rlo = e;
+        HUB->rhi = h;
+    }
+    if (s) {
+        event (E_BEARING, 0, BRG_SKY | (unsigned) s << 8);
+    }
+    return r;
+}
+
+/* (Asked by the stub of a round's, s_climb_on's: CG_AID | a link: the rope at that shaft's square; CG_HERE: at the character's own, its
+** words; CG_DOWN: one tied within reach, "climb the rope" at its top, no way up; CG_FACE | a way, DIR_UP, DIR_DOWN: a rope on its own
+** square that goes that way, over a ledge or a pit: its heading plus 1, 0 none; into a pit climbed down, begun: 0xFF) */
+static unsigned char __fastcall__ climb_go_ (unsigned w)
+{
+    unsigned i;
+    unsigned char k, h, how, tied;
+
+    if (w & CG_AID) {
+        return rope_ready (STRATUM (sn_).link[(unsigned char) w].x, STRATUM (sn_).link[(unsigned char) w].y);
+    }
+    if (w & CG_HERE) {
+        if (rope_ready (mx, my)) {
+            event (E_BEARING, 0, BRG_SKY | (unsigned) SKP_ROPE << 8);
+        }
+        return 0;
+    }
+    if (w & CG_DOWN) {
+        for (k = 0; k < 9; ++k) {
+            i = rope_on (k ? mx + head_x[k - 1] : mx, k ? my + head_y[k - 1] : my);
+            if (i && ip->kind == KI_TIED) {
+                h = 1;
+                break;
+            }
+            h = 0;
+        }
+        hub_map (0);
+        return h;
+    }
+    if (!(i = rope_on (mx, my))) {
+        hub_map (0);
+        return 0;
+    }
+    how = ip->fuel & RK_HOW;
+    h = ip->fuel >> 4 & 7;
+    tied = ip->kind == KI_TIED;
+    k = ip->fuel >> 8;
+    hub_map (0);
+    if ((how != RK_LEDGE && how != RK_PIT) || tied != ((unsigned char) w == DIR_DOWN)) {
+        return 0;
+    }
+    if (tied && how == RK_PIT) {                /* (Into the pit, down the rope) */
+        cl.up = 0;
+        cl.need = k;
+        cl.done = 0;
+        cl.x = mx + head_x[h];
+        cl.y = my + head_y[h];
+        HUB->pc_face = h;
+        rope_ready (mx, my);
+        event (E_BEARING, 0, BRG_SKY | (unsigned) SKP_ROPE << 8);
+        event (E_CLIMB, 0, K_BEGUN << 8 | k);
+        task (LT_CLIMB, k);
+        climb_round ();
+        return 0xFF;
+    }
+    return h + 1;
+}
+
+/* A spell of digging done (part 1's dig_on), a round of climbing (climb_round's): its test, then its time the
+** referee's, strenuous work, HOUSE.md's tiring; a fatigue level more asked of if the next is begun (arrive's: part
+** 2's since 2026-11-01, the main RAM's room, the tunnellers') */
+static void climb_round_on (void);
+void __fastcall__ spend (unsigned char a, unsigned long t);
+unsigned char __fastcall__ s_climb_on (unsigned how)
+{
+    unsigned t = went;
+
+    if (how >= CG_FACE) {
+        return climb_go_ (how);
+    }
+    if (how == A_DIGGING) {
+        dig_on ();
+    } else {
+        climb_round_on ();
+    }
+    spend (GA_WORK, t);
+    if (!pc_tired) {                            /* (A dig's own question first: nothing to show) */
+        pc_tired = wres && move.on ? TE_ASK_TIRED : 0;
+    }
+    return 0;
+}
+
+/* A round of climbing done: its test, and on, back, fallen, or there */
+static void climb_round_on (void)
+{
+    signed char g;
+    unsigned t;
+
+    sn_ = HUB->pc_stratum;
+    t = cl.up ? cl.done : cl.need - cl.done;    /* (On the rope's length, as high as it's got: the book's good climbing
+                                                **   gear, Skills 8) */
+    if (HUB->rhi && t >= HUB->rlo && t <= HUB->rhi) {
+        wsteps = ROPE_AID;                      /* (A step's 5 points: Skills 8's 10 to 20, its middle) */
+    }
+    g = test_w (P_CLIMB, 0);
+    hub_map (0);
+    if (cl_hold) {                              /* (Struck or hurt part way: a test to keep its grip, HOUSE.md's) */
+        cl_hold = 0;
+        if (g == G_MS || g == G_CS) {
+            event (E_CLIMB, 0, K_HELD << 8 | (cl.need - cl.done > 255 ? 255 : cl.need - cl.done));
+            climb_round ();
+            return;
+        }
+        g = G_CF;                               /* (Its grip lost: a fall, from as high as it got) */
+    }
+    if (g == G_CF && !(cl.up ? cl.done : cl.need - cl.done)) {
+        g = G_MF;                               /* (Not off the ground yet: nothing to fall) */
+    }
+    if (g == G_CF) {                            /* (A fall: from as high as it got, up; to the foot, down) */
+        t = cl.up ? cl.done : cl.need - cl.done;
+        event (E_CLIMB, 0, K_FELL << 8 | t);
+        if ((t = fall (t, HF_CLEAR | HF_HOLDS | (cl.sh ? cl.wet : 0))) == 0xFFFF) {
+            climb_round ();                     /* (Caught on the way down: the climb goes on) */
+            return;
+        }
+        hub_map (0);
+        HUB->rhi = 0;
+        if (!cl.up) {
+            if (cl.sh) {
+                sky_ask (SA_END | O_FELL);      /* (Down a shaft: at its foot, the stratum below, part 89's) */
+                busy (t);
+                return;
+            }
+            HUB->pc_x = cl.x;
+            HUB->pc_y = cl.y;
+        }
+        busy (t);
+        see (0);
+        return;
+    }
+    if (g == G_MF && cl.done && cl.up == 3) {   /* (A slip climbing out of a pit: the climb ends, back on its floor,
+                                                **   the player's to say what next: D13's, slice 4.4's) */
+        cl.up = 2;                              /* (Its top kept: climbed again, pit_climb's) */
+        cl.done = HUB->rhi = 0;
+        event (E_CLIMB, 0, K_SLID << 8 | (cl.need > 255 ? 255 : cl.need));
+        see (0);
+        return;
+    }
+    if (g == G_MF && !cl.done && cl.up == 1 && (HUB->pc_wet & 0x7F) >= 5) {
+        event (E_CLIMB, 0, K_NOHOLD << 8 | (cl.need > 255 ? 255 : cl.need));
+        HUB->rhi = 0;                           /* (Up out of deep water, a well's foot: no hold found, the climb ends, a
+                                                **   swimmer can't cling on; the player's to try again: 2026-11-06) */
+        see (0);
+        return;
+    }
+    t = g != G_MF ? K_ON : cl.done ? K_BACK : K_NOHOLD;   /* (A slip: back, if it's off the ground) */
+    cl.done = g == G_CS ? cl.done + 20 : g == G_MS ? cl.done + 10 : cl.done > 5 ? cl.done - 5 : 0;
+    HUB->pc_task.done = cl.done < cl.need ? cl.done : cl.need;
+    if (cl.done < cl.need) {
+        event (E_CLIMB, 0, t << 8 | (cl.need - cl.done > 255 ? 255 : cl.need - cl.done));
+        climb_round ();
+        return;
+    }
+    HUB->rhi = 0;
+    if (cl.sh) {                                /* (A shaft climbed: the stratum at its end, or out of it, the way out's) */
+        if (sky_ask (SA_END)) {
+            busy (stept);
+        }
+        return;
+    }
+    HUB->pc_x = cl.x;
+    HUB->pc_y = cl.y;
+    event (E_CLIMB, 0, (cl.up ? K_UP : K_DOWN) << 8);
+    see (0);
+}
+
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* The door or the passage's mouth the UI means (I_GO's and I_PORTAL's w1, w2: its square, the frame's; tgx 0, any:
+** the nearest that way, the one faced) */
+#define TARGET(x, y)    (tgx ? (x) != tgx || (y) != tgy : 0)   /* (Square x, y not the one meant) */
+
+#pragma code-name (push, "SW9CODE")
+#pragma rodata-name (push, "SW9RODATA")
+
+/* A way off to the side of the passage at (mx, my), heading h, that the character knows of: 1 (a fork it knows) */
+static unsigned char __fastcall__ side_known (unsigned char h)
+{
+    unsigned char e = (h + 2) & 7, k;
+
+    for (k = 0; k < 2; ++k, e ^= 4) {
+        if (way_ok (sn_, mx, my, e) && known_at (mx + head_x[e], my + head_y[e])) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* From (mx, my), heading d (of the eight: a diagonal way's too), to the next place: the time it takes (mx, my where it ends, mface its heading; walked
+** its squares: the senses remember them felt, the look's walk).  In the dark (feel_), by what the character knows:
+** straight on the way said, stopped by a way off it it knows of; round a bend only one it knows (else it meets the
+** wall ahead: told as it gets there, part 43's), never toward an opening it hasn't seen or felt (the senses' felt
+** goes the same way: the look's wd | 0x80) */
+void __fastcall__ s_walk (unsigned char d)
+{
+    unsigned long t = 0;
+    unsigned char n = 0, inside, cross, h0 = d, nd;
+    unsigned char* p;
+    unsigned c;
+    int z;
+
+    pwalk0 = npath;
+    way_room = 0xFF;
+    cross = room_of (sn_, mx, my) == 0xFF && ways_from (sn_, mx, my, d) > 1 ? 3 : 0;   /* (Set out from a fork:
+                                                **   three squares the way said, a wide one crossed, not each of its
+                                                **   squares a fork again) */
+    while (n < lim_) {
+        if (!STEP8 (sn_, mx, my, d) || (blocked = den_on (mx + head_x[d], my + head_y[d])) != 0) {
+            break;
+        }
+        z = elev_at (sn_, mx, my);
+        mx += head_x[d];
+        my += head_y[d];
+        ++n;
+        p = at (sn_, mx, my);
+        c = cost (C->elev[cy_][cx_] - z, TILE (*p) == T_STEPS);
+        t += d & 1 ? c + (c << 1) / 5 : c;      /* (A diagonal: seven feet) */
+        path_add (d, pbase + t);
+        inside = TILE (*p) != T_DOOR && room_of (sn_, mx, my) != 0xFF;
+        if (inside) {                           /* (Through a door, into a room) */
+            break;
+        }
+        if (TILE (*at (sn_, mx, my)) == T_DOOR) {
+            continue;
+        }
+        if (feel_) {                            /* (In the dark: on as it goes, by what it knows) */
+            if (STEP8 (sn_, mx, my, d)) {
+                if (side_known (d)) {
+                    break;
+                }
+                continue;
+            }
+            if (ways_from (sn_, mx, my, d) == 1 && known_at (mx + head_x[way_on], my + head_y[way_on])) {
+                d = way_on;
+                continue;
+            }
+            break;
+        }
+        if (cross && (--cross, STEP8 (sn_, mx, my, h0))) {
+            d = h0;
+            continue;
+        }
+        if ((nd = ways_from (sn_, mx, my, d)) == 1) {
+            d = way_on;                         /* (On: its one way, a wide passage's breadth none) */
+        } else if (nd || !STEP8 (sn_, mx, my, d)) {
+            break;                              /* (A fork, or the passage's end: a wide one's last squares on to
+                                                **   it) */
+        }
+    }
+    mface = d;
+    walked = n;
+    walk_t = t;
+}
+
+/* The character sets out on heading h (north, northeast ...): its time, and where it'll be.  From a room: straight
+** across it (across's, every way word alike: the user's, 2026-11-02); the UI's door or mouth, if it means one (tgx: "go
+** through the door", a journey's leg), by the way it can walk to it, a shut one it hasn't handled walked up to first
+** (told), refused only beside it.  A passage goes only by the four */
+void __fastcall__ s_go (unsigned char h)
+{
+    unsigned char r, d = h >> 1, k, best = 0xFF, bx = 0, by = 0, wx, wy;
+    unsigned long t, bt = 0xFFFFFFFFUL;
+    unsigned ox, oy;
+    struct portal* q;
+
+    dens_where ();
+    here ();
+    paced ();
+    npath = 0;
+    if ((r = room_of (sn_, mx, my)) != 0xFF) {
+        if (!tgx) {
+            across (h, r);                      /* (A way word alone: straight on) */
+            return;
+        }
+        rx0 = ox = mx - cx_;                    /* (The chunk's first square, in the frame) */
+        ry0 = oy = my - cy_;
+        wx = cx_;
+        wy = cy_;
+        ways (r, wx, wy);
+        for (k = 0; k < 4; ++k) {               /* (The door meant) */
+            for (d = 0; wall_tile (&C->room[r], k, d); ++d) {
+                if (TILE (C->tile[wall_y][wall_x]) != T_DOOR || TARGET (ox + wall_x, oy + wall_y) ||
+                    (portal_at (wall_x, wall_y) && (portal_at (wall_x, wall_y)->state & PS_HIDDEN)) ||
+                    UNKNOWN (C->tile[wall_y][wall_x])) {
+                    continue;                   /* (In the dark, only a door it knows of) */
+                }
+                if ((t = way (wall_x, wall_y)) < bt) {
+                    bt = t;
+                    best = k;
+                    bx = wall_x;
+                    by = wall_y;
+                }
+            }
+        }
+        if (best == 0xFF) {                     /* (No door: the passage's mouth meant) */
+            for (by = C->room[r].y ? C->room[r].y - 1 : 0; by <= C->room[r].y + C->room[r].h && by < CW; ++by) {
+                for (bx = C->room[r].x ? C->room[r].x - 1 : 0; bx <= C->room[r].x + C->room[r].w && bx < CW; ++bx) {
+                    if (TILE (C->tile[by][bx]) != T_CORR || TARGET (ox + bx, oy + by) || UNKNOWN (C->tile[by][bx]) ||
+                        (t = way (bx, by)) >= bt) {
+                        continue;
+                    }
+                    bt = t;
+                    best = last_d;              /* (The way on from it) */
+                    k = bx;
+                    d = by;
+                }
+            }
+            if (best == 0xFF) {                 /* (None: across the room; a denizen in the door meant told, its part's) */
+                across (h, r);
+                return;
+            }
+            if (way (k, d), cut) {
+                path_ways (tx_, ty_);
+                on_way ();                      /* (A trap on its way to it) */
+                return;
+            }
+            path_ways (k - dir_x[best], d - dir_y[best]);
+            mx = ox + k - dir_x[best];          /* (From the room's square before it, walked on) */
+            my = oy + d - dir_y[best];
+            d = DH (best);
+            move.x = mx;
+            move.y = my;
+            pbase = bt;
+            s_walk (d);
+            t = bt + walk_t;
+            pbase = 0;
+            goto set_out;
+        }
+        if ((q = portal_at (bx, by)) != 0 && !(q->state & PS_OPEN)) {
+            k = q->state;                       /* (Shut: a door it has handled opened again, as it goes; another
+                                                **   it must open itself, the user's; a portcullis down, raised) */
+            d = q->parts;
+            if (q->kind != PK_DOOR || !(d & PP_KNOWN) || (k & (PS_LOCKED | PS_BARRED | PS_WARDED))) {
+                k = q->kind == PK_PORTCULLIS ? N_CLOSED : N_DOOR;    /* (Read while its chunk's in the window) */
+                hub_map (0);
+                if ((unsigned char) (bx - wx + 1) > 2 || (unsigned char) (by - wy + 1) > 2) {
+                    go_to (ox + bx, oy + by);   /* (Not beside it: walked up to it, told as it gets there) */
+                    hub_map (0);
+                    if (move.on && move.how == A_WENT_TO) {
+                        move.how = A_STEPPED;   /* (A journey's leg: the next leg's refusal says so) */
+                        move.ledge = trav ? 0 : LEDGE_MET + (k == N_CLOSED ? FA_BARS : FA_DOOR);
+                    }
+                    return;
+                }
+                HUB->pc_face = H_OF (best);     /* (Faced, as it's told) */
+                see (0);
+                no_way (k);
+                return;
+            }
+            change (sn_, ox + bx, oy + by, k | PS_OPEN, d, PORTAL_STATE);
+            event (E_PORTAL, 0, PO_OPENED);
+            bt += 2 * stept;
+        }
+        if (way (bx, by), cut) {
+            path_ways (tx_, ty_);
+            on_way ();
+            return;
+        }
+        path_ways (bx, by);
+        mx = ox + bx;
+        my = oy + by;
+        d = H_OF (best);
+        move.x = mx;
+        move.y = my;
+        pbase = bt;
+        s_walk (d);
+        t = bt + walk_t;
+        pbase = 0;
+    } else if (across (h, 0xFF), t = walk_t, !STEP8 (sn_, mx, my, h)) {   /* (A shut door it has handled opened: its time) */
+        no_exit (h);                            /* (In the dark: what its hands meet, told) */
+        return;
+    } else {
+        move.x = mx;
+        move.y = my;
+        pbase = t;
+        s_walk (d = h);
+        t += walk_t;
+        pbase = 0;
+        if (blocked && mx == move.x && my == move.y) {
+            hub_map (0);
+            den_way ();
+            return;
+        }
+    }
+set_out:
+    hub_map (0);
+    move.on = 1;
+    move.how = A_WALKED;
+    move.dir = d;
+    move.sn = sn_;
+    move.face = mface;
+    set_off (t);
+    bound_for (mx, my);
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* ---- The strata: the one below a link, begun when anyone first takes it */
+
+#pragma code-name (push, "SW3CODE")
+#pragma rodata-name (push, "SW3RODATA")
+
+/* Stratum n's plan grown by the maker (its record set in the world bank's strata first), and its record as grown
+** (the maker's wrec.grown) written into the strata's, the world's; then its populations waited for (the hub's header
+** in the window after) */
+static void __fastcall__ planned (unsigned char n)
+{
+    ask_maker (M_PLAN, n, 0, 0);
+    hub_map (WORLD_BANK);
+    memcpy ((char*) &WREC->strata[SLOT (n)] + 1, (char*) &WREC->grown + 1, sizeof WREC->grown - 1);
+    WREC->strata[SLOT (n)].made = WREC->grown.made;     /* (Its made last: the denizens, looking as it's copied, see a
+                                                **   record whole or not made, never a half: 2026-10-27, dq0kept's
+                                                **   seed 535, a lair placed by a stratum's regions not yet there) */
+    sync_strata ();
+    kept_wait (n);                              /* (Its populations, wkept.c's) */
+}
+
+static unsigned char vast;                      /* (dq0 -T -T -T -T's: the strata below vast) */
+
+/* A stand-in for the theme's say: a stratum's bounds round the squares it must hold (the links down to it), its
+** size picked from a few classes: a cellar (a few squares), a modest one (a few hundred feet), a great one (a mile
+** or two) */
+static void __fastcall__ bounds (struct stratum* s, unsigned lx0, unsigned ly0, unsigned lx1, unsigned ly1)
+{
+    unsigned char k = random (20);
+    unsigned w = k < 5 ? 4 + random (5) : k < 12 ? 60 + random (140) : 400 + random (1600), h;
+
+    h = k < 5 ? 4 + random (5) : k < 12 ? 60 + random (140) : 400 + random (1600);
+    if (vast) {
+        w = h = 27 * RW;                        /* (dq0 -T -T -T -T: the stratum below the top 27 regions each way,
+                                                **   its plan more than PLAN_MAX: paged, the maker's) */
+    }
+    if (w < lx1 - lx0 + 8) {
+        w = lx1 - lx0 + 8;
+    }
+    if (h < ly1 - ly0 + 8) {
+        h = ly1 - ly0 + 8;
+    }
+    s->w = w;
+    s->h = h;
+    s->x0 = lx0 - 3 - random (w - (lx1 - lx0) - 6);
+    s->y0 = ly0 - 3 - random (h - (ly1 - ly0) - 6);
+}
+
+/* Stratum m's slot in the hub's strata's records (world.h's MAXSTRATA: m & 7) made way for: the stratum there, if
+** it's another's and made, put out (the chunks the maker's stocked marked first; its things' chunks out of the item
+** store, it_flush; its record to its file, st_out: stSS.dat), the slot free: 1, or 0 (no save folder: it stays) */
+static unsigned char __fastcall__ slot_for (unsigned char m)
+{
+    struct stratum* s = &STRATUM (m);
+    unsigned char o = s->n;
+
+    if (!s->made || o == m) {
+        return 1;
+    }
+    hub_map (0);
+    if (!HUB->savedir[0]) {
+        return 0;
+    }
+    stocks ();
+    it_flush (o);
+    if (!st_out (o)) {
+        return 0;
+    }
+    hub_map (WORLD_BANK);
+    WREC->strata[SLOT (m)].made = 0;
+    sync_strata ();
+    return 1;
+}
+
+/* ==== Part 89 (2026-11-03: overlay 27's; HOUSE.md's what shows the sky, climbing and falling, for review): a shaft's
+** going (its mouth, its foot, a climb's beginning and end), a thing let fall down one, the daylight's emitters near the
+** character */
+#pragma code-name (push, "SW89CODE")
+#pragma rodata-name (push, "SW89RODATA")
+#pragma bss-name (push, "SW89RODATA")
+#pragma static-locals (push, on)
+#define SHAFT_REACH     9                       /* (Feet: a roof's height a mouth in it's reached at, a jump and a pull) */
+#define SKY_SHAFT       20                      /* (Feet: a shaft from the top stratum to the surface) */
+
+/* (Part 76's since 2026-11-04, the swap study's: the time of day's reckoning asks these twice each time, and part 89 and
+** part 76 put each other out for it: the world's dearest pair) */
+#pragma code-name (push, "SW76CODE")
+#pragma rodata-name (push, "SW76RODATA")
+#pragma bss-name (push, "SW76RODATA")
+
+/* The sky's opening within a square of the character (a window with shutters open, a skylight, a shaft open to the sky):
+** SKS_*, 0 none */
+unsigned char s_sky_near (void)
+{
+    static struct opening* o;
+    static struct portal* q;
+    static unsigned char k, s, sn;
+
+    hub_map (0);
+    sn = HUB->pc_stratum;
+    s = 0;
+    if (sn <= SKY_DEEP && at (sn, HUB->pc_x, HUB->pc_y)) {
+        for (k = C->nopen, o = C->open; k; --k, ++o) {
+            if ((unsigned char) (o->x - cx_ + 1) <= 2 && (unsigned char) (o->y - cy_ + 1) <= 2) {
+                if (o->kind == O_WINDOW) {
+                    q = &C->portal[o->sill];
+                    if (!(q->parts & PP_SHUTTERS) || (q->state & (PS_OPEN | PS_WRECKED))) {
+                        s = SKS_WINDOW;
+                    }
+                } else if (o->kind == O_SKYLIGHT) {
+                    s = SKS_SKYLIGHT;
+                } else if (o->kind == O_SKYSHAFT) {
+                    s = sn ? SKS_DEEP : SKS_SHAFT;
+                }
+            }
+        }
+    }
+    hub_map (0);
+    return s;
+}
+
+/* The emitters of the daylight near the character, the hub's (tb.skx): the shafts open to the sky on its stratum (its
+** links'), and on the top stratum the skylights and the windows on the surface, shutters open, in the four chunks
+** nearest it the cache has (none made for them: the maker's order the look's) */
+void s_sky_list (void)
+{
+    static struct stratum* s;
+    static struct link* l;
+    static struct opening* o;
+    static struct cslot* c;
+    static const signed char dxs[5] = { 0, -16, 16, -16, 16 }, dys[5] = { 0, -16, -16, 16, 16 };
+    static unsigned lx[SKY_LAMPS], ly[SKY_LAMPS], x, y, px, py, ox, oy, ax, ay;
+    static unsigned char n, k, sn, t;
+
+    hub_map (0);
+    n = 0;
+    sn = HUB->pc_stratum;
+    x = HUB->pc_x;
+    y = HUB->pc_y;
+    if (sn <= SKY_DEEP) {
+        s = &STRATUM (sn);
+        for (k = s->nlinks, l = s->link; k; --k, ++l) {
+            if (l->kind == O_SHAFT_UP && l->dug == LD_SKY && n < SKY_LAMPS && l->x - x + 32 <= 64 && l->y - y + 32 <= 64) {
+                lx[n] = l->x;
+                ly[n++] = l->y;
+            }
+        }
+        ax = (x - s->x0) >> CW_BITS;
+        ay = (y - s->y0) >> CW_BITS;
+        for (t = 0; !sn && t < 5; ++t) {        /* (Its own chunk first) */
+            px = x + dxs[t];
+            py = y + dys[t];
+            ox = (px - s->x0) >> CW_BITS;
+            oy = (py - s->y0) >> CW_BITS;
+            if (t && ox == ax && oy == ay) {
+                continue;
+            }
+            hub_map (WORLD_BANK);
+            for (k = NCSLOTS, c = WREC->cslot; k && (!c->used || c->sn || c->cx != ox || c->cy != oy); --k, ++c) {
+            }
+            if (!k || !at (0, px, py)) {
+                continue;
+            }
+            for (k = C->nopen, o = C->open; k; --k, ++o) {
+                if (n < SKY_LAMPS && (o->kind == O_SKYLIGHT || (o->kind == O_WINDOW &&
+                    (!(C->portal[o->sill].parts & PP_SHUTTERS) || (C->portal[o->sill].state & (PS_OPEN | PS_WRECKED)))))) {
+                    lx[n] = px - cx_ + o->x;
+                    ly[n++] = py - cy_ + o->y;
+                }
+            }
+        }
+    }
+    hub_map (0);
+    HUB->tb.nsky = n;
+    while (n--) {
+        HUB->tb.skx[n] = lx[n];
+        HUB->tb.sky_[n] = ly[n];
+    }
+}
+
+/* Come by one, its square's mark, as it's looked at (part 17's): kept for the reckoning, and that at once if it isn't told */
+void s_sky_note (void)
+{
+    unsigned char w;
+
+    if ((w = s_sky_near ()) != 0) {
+        HUB->tb.nigh = w;
+        if (!HUB->tb.told) {
+            burn_ask |= TS_ASK;
+        }
+    }
+}
+
+#pragma bss-name (pop)
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* A shaft open to the sky's down its foot: the stratum below in its slot (grown now, if it isn't yet), and a link there
+** on its square, the maker's sky_links', or none: choked.  A dug one's always there */
+static unsigned char __fastcall__ shaft_foot (const struct link* lk)
+{
+    static unsigned char k;
+
+    if (!stratum_in (lk->to)) {
+        grow_below (HUB->pc_stratum);
+    }
+    if (lk->dug != LD_SKY) {
+        return 1;
+    }
+    for (k = STRATUM (lk->to).nlinks; k--; ) {
+        if (STRATUM (lk->to).link[k].x == lk->x && STRATUM (lk->to).link[k].y == lk->y) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Thing n, just put down: on a square with a shaft down in it, it falls to the shaft's foot (told; a shaft choked, or
+** a thing with no room in the store below: it lies where it is); any shaft's, a dug one's too */
+#pragma static-locals (push, off)               /* (A stub called: the part copied back, its statics as they were) */
+
+/* The water at the foot of shaft l of the character's stratum, down it or up it (its foot the stratum below's square, or
+** this one's): a fall's landing, the book's deep water (three feet or more) or shallow (HF_DEEP, HF_SHALLOW), or 0: a
+** well's, 2026-11-06, any shaft's alike */
+static unsigned char __fastcall__ shaft_wet (unsigned char l)
+{
+    const struct link* k = &STRATUM (sn_).link[l];
+    unsigned char b = k->kind == O_SHAFT_DOWN ? k->to : sn_, r;
+    signed char d = 0;
+
+    if (b != 0xFF && stratum_in (b) && at (b, k->x, k->y) && WET_BIT (C, cx_, cy_)) {
+        r = room_of (b, k->x, k->y);
+        r = r == 0xFF ? NROOMS : r;
+        d = C->wlev[r];
+        if (!(C->wruns & 1 << r)) {
+            d -= C->elev[cy_][cx_];
+        }
+    }
+    hub_map (0);
+    return d >= 3 ? HF_DEEP : d > 0 ? HF_SHALLOW : 0;
+}
+
+static void __fastcall__ let_fall (unsigned n)
+{
+    struct opening* o;
+    struct stratum* b;
+    struct link* lk;
+    unsigned x, y;
+    unsigned char k;
+
+    hub_map (0);
+    k = HUB->pc_stratum;
+    x = HUB->pc_x;
+    y = HUB->pc_y;
+    lk = 0;
+    if (at (k, x, y) && TILE (C->tile[cy_][cx_]) == T_DOWN) {
+        b = &STRATUM (k);
+        for (k = C->nopen, o = C->open; k; --k, ++o) {
+            if (o->kind == O_SHAFT_DOWN && o->x == cx_ && o->y == cy_) {
+                lk = &b->link[o->link];
+            }
+        }
+    }
+    hub_map (0);
+    if (lk && shaft_foot (lk)) {
+        b = &STRATUM (lk->to);
+        if (it_need (lk->to, (x - b->x0) >> CW_BITS, (y - b->y0) >> CW_BITS)) {
+            item_at (n)->sn = lk->to;
+            hub_map (0);
+            event (E_BEARING, 0, BRG_SKY | (unsigned) SKP_LET_FALL << 8);
+        }
+    }
+    hub_map (0);
+}
+
+/* A climb up or down shaft link l begun (w's its bits: SA_UP, SA_JUMP): a shaft open to the sky its mouth out of reach
+** over a high roof, at the top barred till the way out's open, below choked if its foot isn't there; any shaft climbed
+** as a ledge is, a round at a time (the rules that exist).  1 if that's all (told, or a climb begun), 0 if it's on as
+** it was (a jump down, a way that's no shaft) */
+static unsigned char __fastcall__ shaft_go (unsigned w)
+{
+    struct link* lk = &STRATUM (sn_).link[(unsigned char) w];
+    unsigned char r = 0, up = (w & SA_UP) != 0, z, a = 0, high = 0;
+
+    if (!(w & SA_JUMP) && HUB->ropes) {
+        a = climb_go (CG_AID | (unsigned char) w);   /* (A rope there, part 97's, its end in reach) */
+    }
+    if (lk->dug == LD_SKY) {
+        if (up) {
+            if ((z = room_of (sn_, mx, my)) == 0xFF || C->zone[C->room[z].z0].cmid > SHAFT_REACH) {
+                hub_map (0);
+                if (a) {
+                    high = HUB->rhi;            /* (Up the rope to its mouth first: A16's) */
+                } else {
+                    r = SKP_TOO_HIGH;
+                }
+            }
+        } else if (!shaft_foot (lk)) {
+            r = SKP_CHOKED;
+        }
+    }
+    hub_map (0);
+    if (r) {
+        event (E_BEARING, 0, BRG_SKY | (unsigned) r << 8);
+        HUB->pc_ready = HUB->now;
+        HUB->pc_going = IDLE;
+        return 1;
+    }
+    if (w & SA_JUMP || (lk->kind != O_SHAFT_UP && lk->kind != O_SHAFT_DOWN)) {
+        return 0;
+    }
+    if (lk->to != 0xFF && !stratum_in (lk->to)) {
+        grow_below (sn_);
+    }
+    hub_map (0);
+    cl.up = up;
+    cl.need = lk->to == 0xFF ? SKY_SHAFT : abs (STRATUM (sn_).datum - STRATUM (lk->to).datum);
+    if (high && high != cl.need) {
+        cl.need += high;                        /* (A grapple in its mouth, over the roof: up to it first) */
+    }
+    cl.done = 0;
+    cl.sh = (unsigned char) w + 1;
+    cl.wet = shaft_wet ((unsigned char) w);     /* (A fall into the water at its foot, a well's: 2026-11-06) */
+    if (a) {
+        event (E_BEARING, 0, BRG_SKY | (unsigned) SKP_ROPE << 8);
+    }
+    event (E_CLIMB, 0, K_BEGUN << 8 | (cl.need > 255 ? 255 : cl.need));
+    task (LT_CLIMB, cl.need);
+    climb_round ();
+    return 1;
+}
+#pragma static-locals (pop)
+
+/* A shaft climbed to its end (dir, its way down fallen: O_FELL; 0 the link's kind): the move to its other stratum, or out
+** of the dungeon, the way out's: 1 if it's a move (the climb's arrive), 0 out */
+static unsigned char __fastcall__ shaft_end (unsigned char dir)
+{
+    static struct link* lk;
+    static unsigned char* p;
+
+    lk = &STRATUM (sn_).link[cl.sh - 1];
+    cl.sh = 0;
+    hub_map (0);
+    if (dir == O_FELL) {
+        HUB->pc_task.kind = LT_NONE;            /* (Fallen: the climb over, it arrives below whatever struck it) */
+        pc_hit = 0;
+    }
+    if (lk->to == 0xFF) {
+        event (E_LEFT, 0, EL_SKY);              /* (Out by a shaft to the sky: solved or not, the UI's) */
+        return 0;
+    }
+    move.on = 1;
+    move.how = cl.up ? A_UP : A_DOWN;
+    move.sn = lk->to;
+    move.x = lk->x;
+    move.y = lk->y;
+    move.face = HUB->pc_face;
+    move.dir = dir ? dir : lk->kind;
+    if (lk->dug == LD_WELL) {                   /* (A well's: told as its own, E_ARRIVE's O_WELL; down, its mouth lit or
+                                                **   not, its room's light; up, out beside its curb) */
+        move.dir = dir ? O_WELL_FELL : O_WELL;
+        if (!cl.up) {
+            if ((dir = room_of (sn_, mx, my)) != 0xFF && (C->room[dir].flags & R_LIT)) {
+                move.dir |= 0x10;
+            }
+        } else {
+            for (dir = 0; dir < 8; dir += 2) {
+                if ((p = at (lk->to, lk->x + head_x[dir], lk->y + head_y[dir])) != 0 && T_PASS (*p) &&
+                    TILE (*p) != T_UP && TILE (*p) != T_DOWN) {
+                    move.x += head_x[dir];
+                    move.y += head_y[dir];
+                    break;
+                }
+            }
+        }
+        hub_map (0);                            /* (The window as it was: the caller's busy, its header) */
+    }
+    return 1;
+}
+
+/* The way between strata on the character's own square, up or down (w's SA_UP), in a passage (a room's record not made for
+** it: a shaft's foot beside another way): its link, or 0xFF */
+static unsigned char __fastcall__ way_here (unsigned w)
+{
+    const struct opening* o;
+    unsigned char k, m;
+
+    at (sn_, mx, my);
+    for (k = C->nopen, o = C->open; k; --k, ++o) {
+        m = o->kind;
+        if (o->x == cx_ && o->y == cy_ && o->link != 0xFF && !(w & SA_UP) == !(m == O_STAIRS_UP || m == O_LADDER_UP ||
+            m == O_WAY_OUT || m == O_SHAFT_UP || m == O_SKYSHAFT || m == O_RAMP_UP)) {
+            return o->link;
+        }
+    }
+    return 0xFF;
+}
+
+/* (Its stub's, the one: SA_HERE a way on its own square; SA_GO a shaft's going; SA_END a climb's end; SA_WET the water at
+** a shaft's foot; else thing w let fall) */
+unsigned char __fastcall__ s_sky_ask (unsigned w)
+{
+    if (w & SA_WET) {
+        return shaft_wet ((unsigned char) w);
+    }
+    if (w & SA_HERE) {
+        return way_here (w);
+    }
+    if (w & SA_GO) {
+        return shaft_go (w);
+    }
+    if (w & SA_END) {
+        return shaft_end ((unsigned char) w);
+    }
+    let_fall (w);
+    return 0;
+}
+#pragma static-locals (pop)
+#pragma bss-name (pop)
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* Stratum m in its slot (the character or a shaft come to it): its record read back from its file if it's been put
+** out (the one there put out for it: slot_for; the maker told, its plan grown again, M_SLOT): 1, or 0 (not made yet,
+** the slot free for it: the caller grows it; or no room, no folder) */
+unsigned char __fastcall__ s_stratum_in (unsigned char m)
+{
+    if (STRATUM (m).made && STRATUM (m).n == m) {
+        return 1;
+    }
+    if (!slot_for (m) || !st_in (m)) {
+        return 0;
+    }
+    sync_strata ();
+    ask_maker (M_SLOT, m, 0, 0);
+    return 1;
+}
+
+/* Stratum n + 1 begun, under stratum n's links down: its record (in the hub: its bounds round them, a link up at
+** each, in its slot: the stratum there put out first), then its plan the maker's */
+void __fastcall__ s_grow_below (unsigned char n)
+{
+    struct stratum* s = &STRATUM (n);
+    struct stratum* b;
+    struct link* l;
+    struct link* k;
+    unsigned lx0 = 0xFFFF, ly0 = 0xFFFF, lx1 = 0, ly1 = 0, x, y;
+    unsigned char i, st;
+
+    if (!slot_for (n + 1)) {
+        return;
+    }
+    hub_map (WORLD_BANK);                       /* (The strata's records the world bank's: it in the window) */
+    b = &WREC->strata[SLOT (n + 1)];
+    rseed (s->seed + 977);
+    memset (b, 0, sizeof *b);
+    b->n = n + 1;
+    b->seed = s->seed * 69069UL + 1;
+    i = random (2);                             /* (The theme's say: one of the stratum's styles) */
+    hub_map (THEME_BANK);
+    st = THEME->style[n + 1 < TSTRATA ? n + 1 : TSTRATA - 1][i];   /* (Past the theme's strata, its deepest's) */
+    hub_map (WORLD_BANK);
+    b->style = st;
+    b->age = 1 + random (40);
+    random (8);                                 /* (Its name the theme's, by its depth: the dice as they were) */
+    b->name = n + 1;
+    b->datum = s->datum - 30 - random (40);
+    for (i = s->nlinks, l = s->link, k = b->link; i; --i, ++l) {   /* (A link up under each link down to it) */
+        if (l->to != n + 1 || (l->dug & LD_SKY)) {
+            continue;                           /* (A shaft open to the sky: no bounds go round it, its foot the maker's,
+                                                **   sky_links, if the stratum's plan reaches it) */
+        }
+        x = l->x;
+        y = l->y;
+        lx0 = x < lx0 ? x : lx0;
+        ly0 = y < ly0 ? y : ly0;
+        lx1 = x > lx1 ? x : lx1;
+        ly1 = y > ly1 ? y : ly1;
+        k->kind = l->kind == O_LADDER_DOWN ? O_LADDER_UP : l->kind == O_SHAFT_DOWN ? O_SHAFT_UP : l->kind == O_RAMP_DOWN ?
+            O_RAMP_UP : O_STAIRS_UP;
+        k->dug = l->dug;
+        k->to = n;
+        k->x = x;
+        k++->y = y;
+        ++b->nlinks;
+    }
+    bounds (b, lx0, ly0, lx1, ly1);
+    planned (n + 1);
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+#pragma code-name (push, "SW2CODE")
+#pragma rodata-name (push, "SW2RODATA")
+
+/* The link in the character's room the way d (up or down): its index in the stratum, the time to walk to it, or
+** 0xFF; its way walked out again, so cut says if a trap's on it (the other walks' rule: one it knows of gone round) */
+static unsigned char __fastcall__ link_here (unsigned char d, unsigned long* t)
+{
+    unsigned char r, k, kind, best = 0xFF, bk = 0;
+    unsigned long bt = 0xFFFFFFFFUL, u;
+
+    cut = 0;
+    if ((r = room_of (sn_, mx, my)) == 0xFF) {
+        *t = 0;                                 /* (A passage's: only one where it stands, part 89's) */
+        return sky_ask (SA_HERE | (d == DIR_UP ? SA_UP : 0));
+    }
+    ways (r, cx_, cy_);
+    for (k = 0; k < C->nopen; ++k) {
+        kind = C->open[k].kind;
+        if (C->open[k].link == 0xFF || (d == DIR_UP) != (kind == O_STAIRS_UP || kind == O_LADDER_UP || kind == O_WAY_OUT ||
+            kind == O_SHAFT_UP || kind == O_SKYSHAFT || kind == O_RAMP_UP)) {
+            continue;                           /* (A skylight, a window on the surface: no way anywhere) */
+        }
+        if ((u = way (C->open[k].x, C->open[k].y)) < bt) {
+            bt = u;
+            best = C->open[k].link;
+            bk = k;
+        }
+        at (sn_, mx, my);                       /* (Its chunk in the window again) */
+    }
+    if (best != 0xFF) {
+        way (C->open[bk].x, C->open[bk].y);     /* (Its way again: a trap on it?) */
+        at (sn_, mx, my);
+    }
+    *t = bt;
+    return best;
+}
+
+/* The stairway or ladder in the room, and up or down it (I_JUMP: down a shaft, or a ledge, jumped) */
+void __fastcall__ s_climb (unsigned char d)
+{
+    unsigned long t;
+    unsigned char l, face, jump = d & I_JUMP, wl = d & I_WELL, k;
+    unsigned feet;
+    struct link* lk;
+
+    here ();
+    face = HUB->pc_face;
+    paced ();
+    d &= ~(I_JUMP | I_WELL);
+    hub_map (0);
+    cl.sh = HUB->rhi = 0;
+    if (HUB->ropes) {                           /* (A rope here that goes this way, over a ledge or a pit: that way) */
+        if ((l = climb_go (CG_FACE | d)) == 0xFF) {
+            return;
+        }
+        if (l && !jump) {
+            face = HUB->pc_face = l - 1;
+            if (d == DIR_DOWN) {
+                start_ledge (0, face, 0);
+                return;
+            }
+        }
+    }
+    if (d == DIR_UP && pit_climb (face)) {
+        return;                                 /* (In a pit: climbed out of, D13's) */
+    }
+    if (d == DIR_UP && start_ledge (1, face, 0)) {
+        return;                                 /* (A ledge just ahead, faced: climbed before the room's way up, as its
+                                                **   words say, u) */
+    }
+    l = link_here (d, &t);
+    if (d == DIR_DOWN && (wl || l == 0xFF || t == 0xFFFFFFFFUL)) {   /* (A well within reach, named or the only way down:
+                                                **   its shaft, part 103's, read in first: 2026-11-06) */
+        look_more (0, LM_ROPES);
+        if ((k = well (WL_DOWN)) < 0xFE) {
+            l = k;
+            t = cut = 0;
+        } else if (k == 0xFE || wl) {
+            if (k == 0xFF) {
+                no_way (N_NO_STAIRS);           /* (A well named, none within reach) */
+                return;
+            }
+            hub_map (0);                        /* (Choked: told) */
+            HUB->pc_ready = HUB->now;
+            HUB->pc_going = IDLE;
+            return;
+        }
+    }
+    if (l == 0xFF || t == 0xFFFFFFFFUL) {
+        if (!start_ledge (d == DIR_UP, face, jump)) { /* (No way up or down here: a ledge ahead, climbed) */
+            hub_map (0);
+            if (d == DIR_UP && HUB->ropes && climb_go (CG_DOWN)) {
+                s_climb (DIR_DOWN);             /* ("Climb the rope" at its top: no way up here, so down it) */
+                return;
+            }
+            no_way (N_NO_STAIRS);
+        }
+        return;
+    }
+    if (cut) {
+        on_way ();                              /* (A trap on its way to it: stopped there, as the other walks are) */
+        return;
+    }
+    hub_map (0);
+    lk = &STRATUM (sn_).link[l];
+    if (lk->kind == O_WAY_OUT) {                /* (The way out: shut, unless its theme's way in stands open, till the theme's
+                                                **   mission opens it; another, below the top, open: theme.h's exit_sn) */
+        if (HUB->way_open || sn_) {
+            event (E_LEFT, 0, EL_WAY);
+        } else {
+            no_way (N_SHUT);
+        }
+        return;
+    }
+    if (lk->dug == LD_SKY || lk->kind == O_SHAFT_UP || lk->kind == O_SHAFT_DOWN) {   /* (A shaft: part 89's) */
+        if (sky_ask (SA_GO | (d == DIR_UP ? SA_UP : 0) | (jump ? SA_JUMP : 0) | l)) {
+            return;
+        }
+        hub_map (0);
+        lk = &STRATUM (sn_).link[l];
+    }
+    if (!stratum_in (lk->to)) {                 /* (Its record in its slot: from its file, or grown now) */
+        grow_below (sn_);
+    }
+    move.on = 1;
+    move.how = d == DIR_UP ? A_UP : A_DOWN;
+    move.sn = lk->to;
+    move.x = lk->x;
+    move.y = lk->y;
+    move.face = HUB->pc_face;
+    move.dir = lk->kind;
+    /* (The flight: the drop between the floors, a step's time a foot on a stairway, twice on a ladder) */
+    feet = abs (STRATUM (sn_).datum - STRATUM (lk->to).datum);
+    if (lk->kind >= O_RAMP_UP) {                /* (A long slope, four feet along a foot of the drop, walked: eight
+                                                **   tenths of a step's time a foot down, thirteen up, the climb's
+                                                **   half a step a foot strenuous work: HOUSE.md's long slopes,
+                                                **   slice 4.10's) */
+        t += (unsigned long) (feet + 1) * stept * (d == DIR_UP ? 13 : 8) / 10;
+        if (d == DIR_UP) {
+            spend (GA_WORK, (unsigned) ((feet + 1) * stept) >> 1);
+            hub_map (0);
+        }
+    } else {
+    t += (unsigned long) (feet + 1) * stept *
+        (lk->kind == O_LADDER_DOWN || lk->kind == O_LADDER_UP ? 2 : lk->kind == O_SHAFT_DOWN ||
+        lk->kind == O_SHAFT_UP ? 3 : 1) / (d == DIR_UP ? 1 : 2);
+    }
+    if (jump && lk->kind == O_SHAFT_DOWN) {     /* (Jumped down the shaft: a fall to its foot, told as fallen) */
+        event (E_CLIMB, 0, K_JUMPED << 8 | (feet > 255 ? 255 : feet));
+        t = stept + fall (feet, HF_CLEAR | sky_ask (SA_WET | l));   /* (Into the water at its foot, a well's: part 89's) */
+        move.dir = lk->dug == LD_WELL ? O_WELL_FELL : O_FELL;
+    }
+    hub_map (0);
+    busy (t);
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+#pragma code-name (push, "SW3CODE")
+#pragma rodata-name (push, "SW3RODATA")
+
+/* The heading from (mx, my) to the middle of its room (as the character comes into a stratum: it looks in; part 3's,
+** the main RAM's room) */
+unsigned char s_toward_middle (void)
+{
+    unsigned char r = room_of (sn_, mx, my);
+    int dx, dy;
+
+    if (r == 0xFF) {
+        return H_S;
+    }
+    dx = (int) (C->room[r].x + C->room[r].w / 2) - cx_;
+    dy = (int) (C->room[r].y + C->room[r].h / 2) - cy_;
+    return dx || dy ? bearing (dx, dy) : H_S;
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+
+/* Time spent (RS_EXERT: the referee's fatigue, by the pace; GA_WORK, at strenuous work; GA_REST, standing still), t
+** tenths: wres 1 if it tired the character a level more */
+void __fastcall__ spend (unsigned char a, unsigned long t)
+{
+    do {                                        /* (A long rest's in pieces: RS_EXERT's w1 sixteen bits) */
+        ww1 = t > LONG_T ? LONG_T : (unsigned) t;
+        t -= ww1;
+        ask_w (RS_EXERT, a, 0);
+    } while (t);
+    ww1 = 0;
+}
+
+/* Searching as it went (the hub's watch, WA_TRAPS): about where it's stopped, a search (the hidden doors and traps
+** within a few squares it sees, each the referee's P_SEARCH: wtrap.c's), quietly (told only if it finds something)
+** and in no more time (the slow walk paid for it) */
+static unsigned char barw_;
+unsigned char __fastcall__ work (unsigned char what, unsigned x, unsigned y, unsigned char d);   /* (Part 48's) */
+void __fastcall__ worked (unsigned long t);
+
+
+/* A move done: the character there, what it saw seen, and the UI told; the time it took at its pace the referee's */
+static void turn (void);
+
+static unsigned char went_cut;                 /* (A walk over to a thing stopped short: halt's, its arrival
+                                                **   not "You go over to it.") */
+static unsigned char ar_first, ar_how, ar_bn, ar_dw;   /* (arrive's, through its parts' calls) */
+#pragma code-name (push, "SW93CODE")           /* (Part 93's since 2026-11-03: the main RAM's room, once a walk) */
+#pragma rodata-name (push, "SW93RODATA")
+unsigned char s_arrive_a (void)
+{
+    unsigned char how = move.how, dw = pon && pfeel;
+
+    move.on = 0;
+    if (how == A_DIGGING || how == A_CLIMBING) {
+        if (!HUB->rope_in) {
+            look_more (0, LM_ROPES);            /* (Climbing's part read in, the first time: things.c's) */
+        }
+        climb_on (how);                         /* (A spell of digging done, a round of climbing: part 2's) */
+        return 1;
+    }
+    spend (pace_, went > pspent ? went - pspent : 0);    /* (As it begins, or carries on: none; a walk's, what's
+                                                **   left of it) */
+    pspent = 0;
+    sn_ = move.sn;
+    mx = move.x;
+    my = move.y;
+    dens_where ();
+    if (pon) {                                  /* (A walk, stepped: where it's got to, stopped short if a denizen's
+                                                **   come into its way; a walk's passage squares the senses', felt:
+                                                **   the look's walk) */
+        pon = 0;
+        hub_map (0);
+        mx = HUB->pc_x;
+        my = HUB->pc_y;
+        walked = pnext > pwalk0 ? pnext - pwalk0 : 0;
+        if (pnext < pfull) {
+            move.face = HUB->pc_face;           /* (Stopped short: facing as it went) */
+        }
+        if (move.den) {
+            blocked = den_on (mx + head_x[move.face], my + head_y[move.face]);
+        }
+        npath = 0;
+    } else if (how <= A_START) {                /* (Down, up, begun: looking into the room) */
+        move.face = toward_middle ();
+    }
+    hub_map (0);
+    if (how == A_WALKED) {
+        HUB->look.wx = move.x;
+        HUB->look.wy = move.y;
+        HUB->look.wd = move.dir | (pfeel ? 0x80 : 0);  /* (In the dark: the senses' felt as it went) */
+        HUB->look.wn = walked;
+    }
+    HUB->pc_stratum = sn_;
+    HUB->pc_x = mx;
+    HUB->pc_y = my;
+    HUB->pc_face = move.face;
+    bound_for (mx, my);
+    if (dw) {
+        how = dark_end (how);                   /* (In the dark: what it met told, or blundered into, part 44's; a room
+                                                **   crossed told as a move alone, unseen) */
+    }
+    ar_how = how;
+    ar_dw = dw;
+    return 0;
+}
+
+void s_arrive_b (void)
+{
+    unsigned char first = ar_first, how = ar_how, bn = ar_bn, dw = ar_dw;
+
+    if (HUB->pc_hid) {
+        hid_op (HO_MOVED);                      /* (Crept on, hidden: cover here, or the dark, or out of hiding) */
+    }
+    sn_ = HUB->pc_stratum;
+    if (searching && (unsigned char) (how - A_DOWN) > A_UP - A_DOWN && how != A_STOPPED) {   /* (Not up or down) */
+        barw_ = 1;                              /* (Quietly: the search's link; what it finds seen) */
+        if (work (PA_SEARCH, NO_SQ, NO_SQ, dw ? SF_NEAR | SF_TOUCH : 0)) {    /* (In the dark: by touch, within
+                                                **   reach) */
+            see (first);
+        }
+        barw_ = 0;
+    }
+    event (E_ARRIVE, 0, how | first << 8 | (how == A_UP || how == A_DOWN ? (unsigned) move.dir << 12 |
+        (move.dir & 0x10 ? E_MOUTH_LIT : 0) : 0) | (how == A_WENT_TO && went_cut ? 0x200 : 0));
+    went_cut = 0;
+    if ((how == A_UP || how == A_DOWN) && at (sn_, mx, my) && WET_BIT (C, cx_, cy_)) {
+        wade (0);                               /* (Come into water by a way between strata, a well's foot: its depth told,
+                                                **   swimming, part 73's) */
+    }
+    hub_map (0);
+    if (bn) {
+        event (E_BEARING, 0, bn);
+    }
+    if ((how == A_CROSSED || how == A_STEPPED) && move.ledge) {
+        event (E_LEDGE, 0, (unsigned char) move.ledge);
+    }
+    if (how == A_STOPPED) {
+        stopped ();
+    }
+    if (blocked) {
+        den_way ();
+    }
+    hub_map (0);
+    HUB->pc_going = IDLE;
+}
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* (Its look, its turn: here, between part 93's two, so a part they swap in stays there through them) */
+static void arrive (void)
+{
+    if (arrive_a ()) {
+        return;
+    }
+    ar_first = looked (LF_ARRIVE);              /* (What it sees: the denizens there, at the turns pace, given their
+                                                **   turn first, the chunks round it made, so it sees them as it gets
+                                                **   there; the first time in a room, the senses' memory's) */
+    ar_bn = bearings (move.how | ar_first << 8);    /* (Its bearings, by the way it came: part 52's, told after it) */
+    if (!HUB->tpr && !HUB->paused && !HUB->hold) {
+        turn ();
+    }
+    dens_seen ();
+    arrive_b ();
+}
+
+/* ==== Part 52: the character's bearings underground (slice 4.2's: DUNGEON.md's bearings underground, HOUSE.md's; the
+** user's, 2026-10-16 and 23).  Its true facing the world's, which every task that works the place goes by; the north it
+** believes in the hub's pc_skew (eighths of a turn: the heading it believes it faces the true one and the skew, & 7)
+** and pc_lost (it knows it's lost them), the world's to keep, kept with the game (world.dat).  At a move's end
+** (arrive's): come into a room it has been in before (the senses' R_VISITED) from elsewhere (a passage walked, another
+** room, another stratum), a landmark, its bearings set right (told, E_BEARING); else, after a walk along a passage
+** that bent (its bends counted as it went: beat's) or across a room in the dark (felt, not seen: two of its squares or
+** more, on out of it or to its far side), the referee's P_BEARING at HOUSE.md's steps: a success changes nothing, a
+** marginal failure drifts the belief an eighth (the referee's result its way), unknown to it, a critical failure a
+** quarter, and it knows (told).  What disorients it (bearings_off): come round below from a fall as the game begins
+** (the theme's start, TM_FELL), knocked senseless (main's: whatever did it), a fall of ten feet or more (harm_fx's, part
+** 49's): the test the harder, a failure leaving its north anywhere (a fall's, the drift).  One whose species knows
+** north (the referee's summary's northsense) is never tested, never astray.  Its own part (its
+** image in overlay 16's bank, travel's, slice 4.2's) */
+#define BEAR_OUT        10                      /* (Come round from a fall, or senseless: the steps the harder) */
+#define BEAR_FAMILIAR   4                       /* (A way walked often, each of its passings' points: familiar's) */
+#define BEAR_KNOWN      127                     /* (So often, no test) */
+static unsigned char bsn = 0xFF, broom, bcx, bcy;   /* (The room it was in at the last move's end: 0xFF none) */
+static unsigned char bast;                      /* (btest's: astray) */
+#define W_SLOT          HUB->slot[SLOT_WORLD]   /* (The world's referee slot: a harm's request and its reply) */
+#define KNOWS_NORTH     (HUB->pcsum.northsense | nobear)    /* (Its species', or dq0 -N's, the tests') */
+
+#pragma code-name (push, "SW52CODE")
+#pragma rodata-name (push, "SW52RODATA")
+
+/* The test, at the steps: a failure's drift an eighth (a critical failure's a quarter), its way the referee's result
+** (the bearings' own d8 less one: odd the other way); or astray (bast), the north it believes in anywhere, by the d8
+** (the true one too, by chance).  BRG_LOST if it knows now it's lost them (a critical failure), else 0 (part 52's
+** again, its image in overlay 16's bank: travel's, slice 4.2's) */
+static unsigned char __fastcall__ btest (signed char steps)
+{
+    signed char g, k;
+
+    wsteps = steps;
+    g = test_w (P_BEARING, 0);
+    hub_map (0);
+    if (G_OK (g)) {
+        return 0;
+    }
+    k = g == G_CF ? 2 : 1;
+    if (wres & 1) {
+        k = -k;
+    }
+    HUB->pc_skew = (bast ? wres : HUB->pc_skew + k) & 7;
+    if (g != G_CF || HUB->pc_lost) {
+        return 0;
+    }
+    HUB->pc_lost = 1;
+    return BRG_LOST;
+}
+
+/* The ways walked often (the user's, 2026-10-23: "familiar ways should be easier"): the steps a test about square x, y
+** of stratum sn is the easier for the times the character's passed through that part of the dungeon, by the map's
+** count of its chunk's passings (the senses', as it looks about: world.h's KEPT_KNOWN), its points TR_MORE's, a
+** trace's rule (HOUSE.md's: 4 passings or more BEAR_FAMILIAR steps the easier, 12 or more no test at all, BEAR_KNOWN).
+** And a map that shows the way (the user's, 2026-10-16: "Orientation checks would be aided if good maps are used"):
+** that chunk drawn on the map it carries, and the walk not in the dark (light to read it by), BEAR_MAP steps the easier
+** (HOUSE.md's travel: drawn at a marginal failure half that, at a critical failure none) */
+#define BEAR_MAP        4
+static signed char __fastcall__ familiar (unsigned char sn, unsigned x, unsigned y)
+{
+    static unsigned char n;
+    unsigned map;
+    signed char g = 0;
+
+    hub_map (0);
+    map = HUB->pc_map;
+    n = KEPT_KNOWN (sn, x, y);
+    if (n && map && C->kept.map == map && !pfeel) {   /* (Seen, so its chunk in the window: KEPT_KNOWN's) */
+        g = C->kept.dq == G_CF ? 0 : C->kept.dq == G_MF ? BEAR_MAP / 2 : BEAR_MAP;
+    }
+    hub_map (0);
+    n = TR_MORE (n);
+    return n > 1 ? BEAR_KNOWN : n * BEAR_FAMILIAR + g;
+}
+
+/* A move's end (arrive's: w its how, A_*, the first time there times 256): its bearings, by the way it came; the news
+** (BRG_*, 0 none) for arrive to tell after the arrival */
+unsigned char __fastcall__ s_bearings (unsigned w)
+{
+    static unsigned char how, r, sn, cx, cy, k, n;
+    static signed char e;
+
+    how = (unsigned char) w;
+    hub_map (0);
+    sn = HUB->pc_stratum;
+    r = room_of (sn, HUB->pc_x, HUB->pc_y);
+    cx = (unsigned char) C->cx;
+    cy = (unsigned char) C->cy;
+    hub_map (0);
+    k = bast = 0;
+    if (how == A_CROSSED && pfeel && proom >= 2) {
+        bdark = 1;                              /* (A room felt across in the dark, to its far side) */
+    }
+    n = bbends + bdark;
+    if (how == A_START) {
+        HUB->pc_skew = HUB->pc_lost = 0;        /* (Walked in by the way in from the surface: north known) */
+        hub_map (THEME_BANK);
+        bast = THEME->mission & TM_FELL;
+        hub_map (0);
+        if (bast && !KNOWS_NORTH) {
+            k = btest (-BEAR_OUT);              /* (Come round below from a fall: astray, maybe) */
+        }
+    } else if (!KNOWS_NORTH) {                  /* (One that knows north: never tested, never astray) */
+        if (how != A_RESUMED && r != 0xFF && !(w >> 8) &&
+            (bout || r != broom || sn != bsn || cx != bcx || cy != bcy)) {
+            if (HUB->pc_skew | HUB->pc_lost) {
+                HUB->pc_skew = HUB->pc_lost = 0;    /* (Come back into a room it knows: a landmark) */
+                k = BRG_KNOWN;
+            }
+        } else if (n && (e = familiar (sn, HUB->pc_x, HUB->pc_y)) != BEAR_KNOWN) {
+            k = btest (6 - 2 * (n > 12 ? 12 : n) - (pfeel ? 4 : 0) + e);
+        }                                       /* (One bend four steps the easier, each one more two the harder,
+                                                **   a room crossed in the dark as a bend; the dark four the harder) */
+    }
+    if (sn != bsn) {
+        burn_ask |= TS_ASK;                     /* (Another stratum: the time it believes looked at, the sky, part 76's) */
+    }
+    bsn = sn;
+    broom = r;
+    bcx = cx;
+    bcy = cy;
+    bbends = bdark = bout = 0;
+    return k;
+}
+
+/* What disorients it (main's, harm_fx's, part 49's): BO_OUT knocked senseless (a blow's: the referee's summary, as
+** main sees it), its bearings astray as it comes round (BEAR_OUT steps the harder); else (0) a harm's, the world's
+** slot's request and its reply: one that knocked it senseless (its w2, the time out: a fall's, a trap's, a dark
+** wall's, its time the move's, not the summary's) the same, main's watch told so; a fall of ten feet or more (no hold
+** caught), its tumble's drift, a step the harder each five feet (BEAR_OUT at most); told if it knows it's lost them */
+void __fastcall__ s_bearings_off (unsigned feet)
+{
+    static unsigned char k;
+
+    if (feet == BO_OUT) {                       /* (Main's: knocked senseless, fallen) */
+        pc_down = 1;
+        hub_map (0);
+        HUB->pc_pos = POS_PRONE;
+    }
+    burn_ask |= TS_ASK;                         /* (The time it believes looked at: a black-out, part 76's) */
+    hub_map (0);
+    if (!feet) {
+        if (W_SLOT.w2) {
+            feet = BO_OUT;
+            pc_down = 1;                        /* (Not again, as main sees it out, if it does) */
+        } else if (W_SLOT.a == HC_FALL && W_SLOT.result != 1) {
+            feet = W_SLOT.w1;
+        }
+    }
+    if (KNOWS_NORTH || feet < 10) {
+        return;
+    }
+    bast = feet == BO_OUT;
+    if ((k = btest (bast || feet >= 5 * BEAR_OUT ? -BEAR_OUT : -(signed char) (feet / 5))) != 0) {
+        event (E_BEARING, 0, k);
+    }
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* ==== Part 54: travel to a place it knows (slice 4.2's: HOUSE.md's travel; the user's, 2026-10-16: "name this room
+** "The Mausoleum" and then you could say "I want to go back to the mausoleum" and you would be on your way, and the game
+** would move you at your current rate of speed back toward that named place, as long as your direction
+** sense/orientation checks held up").  The UI's I_TRAVEL: a room named (its square, its floor), the way in (the top
+** stratum's way out, where the character began: TRV_IN), the last room of a kind it was in that it remembers
+** (TRV_KIND).  Refused if it's on another stratum, if the character knows it's lost its bearings (the hub's pc_lost:
+** it can't tell which way the place lies), or if it doesn't remember the place (its chunk's memory under a tenth,
+** KEPT_GONE) and carries no map that shows it (its room drawn on the map it carries, and light to read it by).  Then a
+** leg at a time, each a walk (go's, I_GO's: at its pace, its bearings tested as any walk's, the traps, the denizens, the
+** dark, all as they are), out of each place (a room, a fork, a passage's end) by the way that lies nearest where it
+** believes the place to be: as its map shows it (drawn, off as it was drawn), else as its memory keeps it (off as it's
+** faded, for one that doesn't know north: the map's rule, dq0m/map.c's), the way taken by the north it believes in, so
+** a belief gone wrong takes it astray; a way it hasn't taken on this journey before one it has, and not back the way it
+** came if there's another; once it sees the place, straight there.  It ends there (told), as its memory of the place
+** goes, as it knows it's lost its bearings, after forty legs (lost), as a leg's walk ends short (a denizen in its way,
+** a trap, a fall, a ledge: told as they are), or a way's shut (told: go's); stopped as any long task is (a wound, a
+** hostile near, a question answered no, the player's "stop", any command: the UI's).  Its state the main RAM's (tv),
+** the ways out it's taken the ways' bank's, after the path (TRAV_TK) */
+#define TRAV_LEGS       40                      /* (Its legs at most: lost then) */
+static struct {
+    unsigned        x, y;                       /* Where to: a room's floor's northwest square (or a square alone, */
+    unsigned char   sn, w, h, what;             /*   on stratum sn), its floor's size; I_TRAVEL's b */
+    unsigned char   legs, room, drawn;          /* The legs set out on; its room in its chunk (0xFF: none); drawn on the
+                                                **   map carried (as last read) */
+    unsigned char   kcx, kcy;                   /* Its chunk (the low bytes), and its memory of it as last read (the */
+    struct ckept    k;                          /*   cache may let the chunk go meanwhile) */
+    unsigned        lx, ly;                     /* The leg's end, as it set out (0xFFFF: none, a trap on its way) */
+} tv;
+static int tvx, tvy;                            /* (A leg's: where it believes the place is, from where it stands; */
+static unsigned tbx, tby, tex, tey, ted;        /*   the way it came, the way out chosen, how far that is from where
+                                                **   it believes the place is; */
+static unsigned char ter, teh;                  /*   its rank, 1 taken before, 2 back; its heading) */
+#define TRAV_TK         ((unsigned (*)[2]) (PATH_AT + 3 * PATH_MAX))   /* (Each way out by its first square) */
+typedef char trav_fits[CW * CW * (sizeof (struct wcell) + 2) + 3 * PATH_MAX + 4 * TRAV_LEGS <= 0x2000 ? 1 : -1];
+
+#pragma code-name (push, "SW55CODE")
+#pragma rodata-name (push, "SW55RODATA")
+
+/* The journey's end, or its refusal (te: TE_*, told, b its place, | TRV_ON under way; 0, nothing): the character free */
+static void __fastcall__ trav_end (unsigned char te)
+{
+    trav = 0;
+    if (te) {
+        evb = tv.what | (tv.legs ? TRV_ON : 0);
+        event (E_TASK, 0, te | LT_TRAVEL << 8);
+    }
+    hub_map (0);
+    HUB->pc_ready = HUB->now;
+    HUB->pc_going = IDLE;
+}
+
+/* The place read, its chunk in the hub's cache (a look about's) or the journey begun (at () may have the maker make
+** it): its memory kept as it is (the cache may let it go); 1 if any of it's seen now (its floor, or its square) */
+static unsigned char looked_at (void)
+{
+    struct stratum* s = &STRATUM (tv.sn);
+    unsigned cx = (tv.x - s->x0) >> CW_BITS, cy = (tv.y - s->y0) >> CW_BITS;
+    struct cslot* c;
+    unsigned char i, j, t = 0;
+
+    if (tv.legs) {
+        hub_map (WORLD_BANK);
+        for (i = 0, c = WREC->cslot; i < NCSLOTS && !(c->used && c->sn == tv.sn && c->cx == cx && c->cy == cy); ++i, ++c) {
+        }
+        hub_map (0);
+        if (i == NCSLOTS) {
+            return 0;                           /* (Not in the cache: not seen) */
+        }
+    }
+    at (tv.sn, tv.x, tv.y);
+    memcpy (&tv.k, &C->kept, sizeof tv.k);
+    tv.kcx = (unsigned char) C->cx;
+    tv.kcy = (unsigned char) C->cy;
+    for (j = 0; j < tv.h; ++j) {
+        for (i = 0; i < tv.w; ++i) {
+            t |= C->tile[cy_ + j][cx_ + i];     /* (Its floor's squares' marks together) */
+        }
+    }
+    tv.drawn = t & T_DRAWN;
+    hub_map (0);
+    return t & T_VIS;
+}
+
+/* Where the character believes the place is, from where it stands (tvx, tvy: here ()'s square, mx, my): seen now,
+** where it is; else drawn on the map it carries, in light to read it by, where the map has it (put off as it was
+** drawn: map.c's); else as it's kept, put off for one that doesn't know north as its memory's faded (map.c's); the way
+** by the north it believes in (turned back by its skew: astray as it's wrong; its memory's by the north it believed in
+** as it last saw the place, so only as far as its belief's gone since).  How it knows it: 3 seen, 2 by its map,
+** 1 by its memory, 0 forgotten */
+static const unsigned char doffs54[5] = { 3, 1, 0, 0, 0 };  /* (map.c's doffs: by the grade, G_CF on) */
+static unsigned char where (void)
+{
+    unsigned char n, w, g, how, skew, dk;
+    int t;
+
+    here ();
+    dk = dark ();
+    tvx = tv.x + (tv.w >> 1) - mx;
+    tvy = tv.y + (tv.h >> 1) - my;
+    if (looked_at ()) {
+        return 3;
+    }
+    skew = HUB->pc_skew;                        /* (A map read by the north it believes in now) */
+    if (HUB->pc_map && tv.k.map == HUB->pc_map && tv.drawn && !dk) {   /* (On its map: as it was drawn there) */
+        how = 2;
+        n = (tv.k.dsk + 4) & 7;
+        g = (unsigned char) (tv.k.dq + 2);
+        n = doffs54[g < 5 ? g : 2] + 2 * (n < 4 ? 4 - n : n - 4);
+        w = tv.kcx * 5 + tv.kcy * 3 + tv.k.dq + tv.k.dsk;
+    } else if ((g = kept_left (&tv.k)) >= KEPT_GONE) {     /* (In its mind: as it's kept it) */
+        how = 1;
+        skew -= tv.k.sk;                        /* (Its mind's by the north it believed in then: off as far as its
+                                                **   belief's gone since) */
+        n = KNOWS_NORTH ? 0 : (unsigned char) (6 * (tv.k.q - g) / tv.k.q);
+        w = tv.kcx * 3 + tv.kcy * 5 + (unsigned char) tv.k.m;
+    } else {
+        return 0;
+    }
+    w &= 7;
+    tvx += head_x[w] * (int) n;
+    tvy += head_y[w] * (int) n;
+    for (skew = (8 - skew) & 7; skew >= 2; skew -= 2) {   /* (The way it believes in the true one: turned back by its
+                                                **   skew, a quarter at a time clockwise, then an eighth) */
+        t = tvx;
+        tvx = -tvy;
+        tvy = t;
+    }
+    if (skew) {
+        t = tvx;                                /* (An eighth: its length no matter, only its way) */
+        tvx -= tvy;
+        tvy += t;
+    }
+    return how;
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* ---- (Part 54: the way out, as a leg's worked out: part 55's way_out) */
+#pragma code-name (push, "SW54CODE")
+#pragma rodata-name (push, "SW54RODATA")
+
+/* A way out of where the character stands (its first square, ex ey; from mx, my), weighed: a way it hasn't taken on
+** this journey before one it has, any before the way it came (tbx, tby), then the nearest where it believes the place
+** is (as the crow flies, near enough: the further way and half the other); kept if it's the best so far (tex ...) */
+static void __fastcall__ weigh (unsigned ex, unsigned ey)
+{
+    unsigned char r = 0, i;
+    int dx = tvx - (int) (ex - mx), dy = tvy - (int) (ey - my);
+    unsigned d;
+
+    hy_bank (ovbank[OVBANKS + 1]);
+    for (i = 0; i < tv.legs && (TRAV_TK[i][0] != ex || TRAV_TK[i][1] != ey); ++i) {
+    }
+    (hub_map) (at_bank);                          /* (The chunk back in the window) */
+    r = (i < tv.legs) + (ex == tbx && ey == tby ? 2 : 0);
+    if (dx < 0) {
+        dx = -dx;
+    }
+    if (dy < 0) {
+        dy = -dy;
+    }
+    d = dx > dy ? dx + (dy >> 1) : dy + (dx >> 1);
+    if (r < ter || (r == ter && d < ted)) {
+        ter = r;
+        ted = d;
+        tex = ex;
+        tey = ey;
+    }
+}
+
+/* The way out chosen (weigh's: none, ter 0xFF), from a room by its doors and passages' mouths (as go sees them: a door
+** hidden no way, in the dark only one it knows; the ways across it to them), from a passage by its ways on and its
+** doors, shut or not (in the dark only those it knows): the way it came the square behind it (as it faces, come in) */
+void s_way_out (void)
+{
+    unsigned char r, k, d, bx, by, face, t;
+    struct room q;
+    struct portal* p;
+    unsigned char* sq;
+    unsigned ox, oy, nx, ny;
+
+    dens_where ();
+    here ();
+    paced ();                                   /* (In the dark or not: feel_, as the walk will be) */
+    hub_map (0);
+    face = HUB->pc_face;
+    ter = 0xFF;
+    tbx = tby = 0;                              /* (Set out from here: no way it came) */
+    if (tv.legs) {
+        tbx = mx - head_x[face];
+        tby = my - head_y[face];
+    }
+    if ((r = room_of (sn_, mx, my)) != 0xFF) {
+        memcpy (&q, &C->room[r], sizeof q);
+        rx0 = ox = mx - cx_;
+        ry0 = oy = my - cy_;
+        ways (r, cx_, cy_);
+        for (k = 0; k < 4; ++k) {
+            for (d = 0; wall_tile (&q, k, d); ++d) {
+                bx = wall_x;
+                by = wall_y;
+                t = C->tile[by][bx];
+                if (TILE (t) == T_DOOR && !((p = portal_at (bx, by)) != 0 && (p->state & PS_HIDDEN)) && !UNKNOWN (t) &&
+                    way (bx, by) != 0xFFFFFFFFUL) {
+                    weigh (ox + bx, oy + by);
+                }
+            }
+        }
+        for (by = q.y ? q.y - 1 : 0; by <= q.y + q.h && by < CW; ++by) {
+            for (bx = q.x ? q.x - 1 : 0; bx <= q.x + q.w && bx < CW; ++bx) {
+                if (TILE (t = C->tile[by][bx]) == T_CORR && !UNKNOWN (t) && way (bx, by) != 0xFFFFFFFFUL) {
+                    weigh (ox + bx, oy + by);
+                }
+            }
+        }
+        teh = bearing ((int) (tex - mx), (int) (tey - my));
+    } else {
+        for (d = 0; d < 8; ++d) {               /* (The four, then the diagonal ways: 4 to 7, dir_x's) */
+            nx = mx + dir_x[d];
+            ny = my + dir_y[d];
+            t = d < 4 && (sq = at (sn_, nx, ny)) != 0 && TILE (*sq) == T_DOOR;   /* (A door that way, shut or not:
+                                                **   a passage's, the walk stopped before it) */
+            if ((t || way_ok (sn_, mx, my, DH (d))) && (!feel_ || known_at (nx, ny))) {
+                weigh (nx, ny);
+                if (tex == nx && tey == ny) {
+                    teh = DH (d);               /* (Its heading, if it's the one) */
+                }
+            }
+        }
+    }
+    hub_map (0);
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+#pragma code-name (push, "SW55CODE")
+#pragma rodata-name (push, "SW55RODATA")
+
+/* The next leg set out on, or the journey's end told: 1 if it's under way */
+static unsigned char leg (void)
+{
+    unsigned char how;
+
+    how = where ();
+    hub_map (0);
+    how = !how ? TE_FORGOT : how < 3 && HUB->pc_lost ? TE_UNSURE : tv.legs >= TRAV_LEGS ? TE_ASTRAY : 0;
+    if (!how) {                                 /* (Forgotten, or no longer; its bearings lost, known: which way?;
+                                                **   forty legs: lost) */
+        way_out ();
+        if (ter == 0xFF) {
+            how = TE_ASTRAY;                    /* (No way on it knows of) */
+        }
+    }
+    if (how) {
+        trav_end (how);
+        return 0;
+    }
+    if (!tv.legs) {
+        evb = tv.what;
+        event (E_TASK, 0, TE_BEGUN | LT_TRAVEL << 8);  /* ("You head back toward the Mausoleum.") */
+    }
+    if ((tgx = room_of (sn_, mx, my) != 0xFF ? tex : 0) == 0 && !step8 (sn_, mx, my, teh)) {
+        at (sn_, tex, tey);                     /* (A passage's door that way, shut: open it first, as a room's that
+                                                **   it hasn't handled, the walk's) */
+        how = portal_at (cx_, cy_) && portal_at (cx_, cy_)->kind == PK_PORTCULLIS ? N_CLOSED : N_DOOR;
+        no_way (how);
+        trav_end (0);
+        return 0;
+    }
+    tgy = tey;                                  /* (A room's door or mouth meant; a passage's way its heading) */
+    trav = 1;                                   /* (On a journey as its leg's walk sets out: its long task a journey's
+                                                **   from its first moment, set_off's, so a line typed as a leg
+                                                **   begins stops it, the UI's free_cmd) */
+    go (teh);
+    hub_map (0);
+    if (!move.on) {
+        trav_end (0);                           /* (Its way shut, or a denizen in it: go's, told) */
+        return 0;
+    }
+    HUB->pc_task.kind = LT_TRAVEL;
+    tv.lx = move.how == A_STOPPED ? 0xFFFF : HUB->pc_tx;
+    tv.ly = HUB->pc_ty;
+    hy_bank (ovbank[OVBANKS + 1]);
+    TRAV_TK[tv.legs][0] = tex;
+    TRAV_TK[tv.legs++][1] = tey;
+    hub_map (0);
+    return 1;
+}
+
+/* The character in the place (its room in its chunk; or on its square, one that isn't a room's) */
+static unsigned char there (void)
+{
+    unsigned char r;
+
+    hub_map (0);
+    if (HUB->pc_stratum != tv.sn) {
+        return 0;
+    }
+    r = room_of (tv.sn, HUB->pc_x, HUB->pc_y);
+    r = tv.room == 0xFF ? 0 : r == tv.room && (unsigned char) C->cx == tv.kcx && (unsigned char) C->cy == tv.kcy;
+    hub_map (0);
+    return r || (HUB->pc_x == tv.x && HUB->pc_y == tv.y);
+}
+
+/* The room of kind n it was in last that it remembers (TRV_KIND's: the senses' R_VISITED, in the chunks of its stratum
+** in the cache, the one it saw last; not the one it's in): its floor's northwest square in tv; 0 none (but the one it's
+** in, if that's of the kind: there already, tv's that) */
+static unsigned char __fastcall__ of_kind (unsigned char n)
+{
+    struct cslot c;
+    struct stratum* s = &STRATUM (sn_);
+    unsigned best = 0xFFFF, age, ox, oy;
+    unsigned char k, r, pr;
+
+    tv.x = mx;
+    tv.y = my;
+    if ((pr = room_of (sn_, mx, my)) != 0xFF && C->room[pr].kind == n) {
+        best = 0xFFFE;                          /* (The room it's in, if there's no other) */
+    }
+    ox = C->cx;
+    oy = C->cy;
+    for (k = 0; k < NCSLOTS; ++k) {
+        hub_map (WORLD_BANK);
+        memcpy (&c, &WREC->cslot[k], sizeof c);
+        if (!c.used || c.sn != sn_ || !at (sn_, s->x0 + (c.cx << CW_BITS), s->y0 + (c.cy << CW_BITS)) ||
+            (age = know - C->kept.m) >= best || kept_left (&C->kept) < KEPT_GONE) {
+            continue;
+        }
+        for (r = 0; r < C->nrooms; ++r) {
+            if (C->room[r].kind == n && (C->room[r].flags & R_VISITED) && (r != pr || c.cx != ox || c.cy != oy)) {
+                best = age;
+                tv.x = s->x0 + (c.cx << CW_BITS) + C->room[r].x;
+                tv.y = s->y0 + (c.cy << CW_BITS) + C->room[r].y;
+                break;
+            }
+        }
+    }
+    hub_map (0);
+    return best != 0xFFFF;
+}
+
+/* A journey begun (the UI's I_TRAVEL): where to, and whether it can go there; its first leg */
+void __fastcall__ s_travel_go (const struct msg* m)
+{
+    struct room* q;
+    unsigned char b = m->b;
+
+    memset (&tv, 0, sizeof tv);
+    tv.what = b;
+    here ();
+    hub_map (0);
+    tv.sn = sn_;
+    tv.x = m->w1;
+    tv.y = m->w2;
+    if (b == TRV_IN) {
+        tv.sn = 0;                              /* (The way in: the top stratum's way out, where it began) */
+        tv.x = STRATUM (0).link[0].x;
+        tv.y = STRATUM (0).link[0].y;
+    } else if (!(b & TRV_KIND)) {
+        tv.sn = m->x[2];
+    } else if (!of_kind (b & ~TRV_KIND)) {
+        trav_end (TE_FORGOT);                   /* (None it remembers) */
+        return;
+    }
+    if (tv.sn != sn_) {
+        trav_end (TE_ELSEWHERE);
+        return;
+    }
+    tv.w = tv.h = 1;
+    tv.room = room_of (tv.sn, tv.x, tv.y);
+    tv.kcx = (unsigned char) C->cx;             /* (Its chunk: there's, before it's looked at) */
+    tv.kcy = (unsigned char) C->cy;
+    if (tv.room != 0xFF) {
+        q = &C->room[tv.room];                  /* (Its room's floor: the way in's too) */
+        tv.x += q->x - cx_;
+        tv.y += q->y - cy_;
+        tv.w = q->w;
+        tv.h = q->h;
+    }
+    hub_map (0);
+    if (there ()) {
+        trav_end (TE_THERE);                    /* (There already) */
+        return;
+    }
+    leg ();
+}
+
+/* A journey's leg done (the main loop's, as the character's free): there (told), or the next leg; or its end, a leg
+** that ended short (a denizen, a trap, a fall: told), stopped (the player, a hard stop: told).  2 if a leg's set out */
+unsigned char s_travel_on (void)
+{
+    hub_map (0);
+    if (trav == TRV_TOOL) {
+        trav = 0;
+        return reach_do (RO_END);
+    }
+    if (HUB->pc_task.kind != LT_TRAVEL || HUB->pc_x != tv.lx || HUB->pc_y != tv.ly || HUB->pc_stratum != tv.sn) {
+        trav_end (0);                           /* (Stopped, or short of the leg's end) */
+        return 0;
+    }
+    if (there ()) {
+        trav_end (TE_THERE);                    /* ("You're back in the Mausoleum.") */
+        return 0;
+    }
+    return leg () ? 2 : 0;
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+#pragma code-name (push, "SW3CODE")
+#pragma rodata-name (push, "SW3RODATA")
+
+/* The dungeon begun: the top stratum's record (a stand-in for the theme's say: a few hundred feet each way), its way
+** in; its plan the maker's */
+extern unsigned long body_at;                   /* (wtend.c's: the bodies' time from the game's start, slice 4.9's) */
+void s_begin (void)
+{
+    struct stratum* s;
+    unsigned long seed;
+    unsigned char k;
+    unsigned o;
+    struct tplace* p;
+
+    hub_map (0);
+    body_at = HUB->now | 1;
+    if (HUB->resume) {                          /* (Carried on: the save's strata, the change records' generation,
+                                                **   the maker's seen maps back) */
+        rseed (HUB->seed ^ HUB->now ^ 0x52534D45UL);    /* (Its dice from the game's seed and its clock: unseeded, a
+                                                **   carried-on game's first roll (a thing let fall, where it lies) was
+                                                **   the library's, from the real clock and the ticks, and the turns
+                                                **   pace no longer the seed's and the commands' alone: the life soak's
+                                                **   -same, seed 11, 2026-11-06) */
+        move.how = A_RESUMED;
+        move.sn = HUB->pc_stratum;
+        move.x = HUB->pc_x;
+        move.y = HUB->pc_y;
+        move.face = HUB->pc_face;
+        sync_strata ();
+        store_begin (1);
+        ask_maker (M_RESTORE, 0, 0, 0);
+        kept_wait (move.sn);                    /* (The places kept read back, the denizens') */
+        return;
+    }
+    store_begin (0);                            /* (A new game's generation: the folder's files of another not read) */
+    seed = HUB->seed;
+    hub_map (WORLD_BANK);                       /* (The strata's records the world bank's: it in the window) */
+    s = &WREC->strata[SLOT (0)];
+    rseed (seed ^ 0x57524C44UL);
+    memset (s, 0, sizeof *s);
+    s->seed = seed * 2654435761UL + 12345;
+    hub_map (THEME_BANK);                       /* (The theme's say: its top stratum's first style) */
+    k = THEME->style[0][0];
+    hub_map (WORLD_BANK);
+    s->style = k;
+    s->age = 1 + random (20);
+    random (8);                                 /* (Its name the theme's first: the dice as they were) */
+    s->w = 120 + random (180);
+    s->h = 80 + random (120);
+    s->x0 = 32768U - s->w / 2;
+    s->y0 = 32768U - s->h / 2;
+    s->nlinks = 1;
+    s->link[0].kind = O_WAY_OUT;
+    o = 4 + random (s->w - 8);                  /* (Off its chunk's edges: world.h's INSET) */
+    s->link[0].x = s->x0 + INSET (o);
+    o = 4 + random (s->h - 8);
+    s->link[0].y = s->y0 + INSET (o);
+    planned (0);
+    move.how = A_START;                         /* (The character at the foot of the way in) */
+    move.sn = 0;
+    move.x = STRATUM (0).link[0].x;
+    move.y = STRATUM (0).link[0].y;
+    hub_map (THEME_BANK);
+    k = THEME->mission & TM_OPEN;
+    hub_map (0);
+    HUB->way_open = k;                          /* (The way in open behind it, if its theme says: Q1's) */
+    if (HUB->test_start && STRATUM (0).nlinks > 1) {  /* (dq0 -T: at the first way down, for the tests) */
+        move.x = STRATUM (0).link[1].x;
+        move.y = STRATUM (0).link[1].y;
+    }
+    if (HUB->test_start == 2) {                 /* (dq0 -T -T: on the theme's first piece on the top stratum, put down
+                                                **   as its chunk is made) */
+        hub_map (THEME_BANK);
+        for (k = NPIECES, p = THEME_PLACE; k && p->sn; --k, ++p) {
+        }
+        if (k) {
+            at (0, (p->cx << CW_BITS) + STRATUM (0).x0, (p->cy << CW_BITS) + STRATUM (0).y0);
+            hub_map (THEME_BANK);
+            if (p->x) {
+                move.x = p->x;
+                move.y = p->y;
+            }
+        }
+        hub_map (0);
+    }
+    vast = HUB->test_start == 4;
+    if (HUB->test_start == 3) {                 /* (dq0 -T -T -T: four strata grown below the top, one under
+                                                **   another, then the character at the foot of the second's way up:
+                                                **   with dq0 -C's two slots, the deepest two in them, the second's
+                                                **   record read back into its slot, the fourth's put out) */
+        for (k = 0; k < 3 && STRATUM (k).made && STRATUM (k).n == k; ++k) {
+            s_grow_below (k);
+        }
+        s_stratum_in (1);
+        move.sn = 1;
+        move.x = STRATUM (1).link[0].x;
+        move.y = STRATUM (1).link[0].y;
+        hub_map (0);
+    }
+}
+
+/* A number, an argument's (atoi's, without the C library's ctype: the main RAM's room, slice 4.2's; part 3's, the
+** start-up's, 2026-10-29) */
+static unsigned char __fastcall__ num (const char* s)
+{
+    unsigned char n = 0;
+
+    while (*s >= '0' && *s <= '9') {
+        n = n * 10 + *s++ - '0';
+    }
+    return n;
+}
+
+/* The world begun (main's, its arguments: the hub's segment, its role, its lib folder): attached to the hub, its long
+** task none yet, started (s_start); 1 if it can't be attached.  Part 3's, as the world's start-up is (the main
+** RAM's room, 2026-10-29) */
+void __fastcall__ s_start (const char* dir);
+unsigned char __fastcall__ s_wstart (char** argv)
+{
+    if (hub_attach (num (argv[1]), num (argv[2]))) {
+        return 1;
+    }
+    memset (&HUB->pc_task, 0, sizeof HUB->pc_task);     /* (No long task yet) */
+    HUB->ldir = argv[3];                        /* (Its lib folder: rope and climbing's file, read late, things.c's) */
+    s_start (argv[3]);                          /* (The things asked as the game starts, the dungeon begun) */
+    return 0;
+}
+
+/* The world's start (main's, dir its lib folder: the item store's catalogue there), once it's attached: the things
+** asked as the game starts (the theme's kinds, the kit ...) till the UI's begun it, then the dungeon begun, the
+** character arrived, and the UI told (part 3's: the main RAM's room) */
+static void things (void);
+void __fastcall__ s_start (const char* dir)
+{
+    unsigned char k;
+
+    chunks_init (ASK_WORLD);
+    items_begin (dir);                          /* (The item store: the catalogue, a game carried on its things) */
+    hy_bank (ovbank[OVBANKS]);
+    strcpy (TR_DIR, dir);                       /* (The traces' kinds' words, the lib folder's: wtrace.c's) */
+    for (k = 0; hub_map (0), !HUB->quit && k != IO_BEGIN; ) {
+        hy_sem_wait (HUB->sem[T_WORLD], 25);    /* (Woken by what's asked; the quit looked for an eighth of a second on,
+                                                **   not a fiftieth: the start's time, 2026-11-03) */
+        hub_map (0);
+        if (hub_posted (&HUB->ireq)) {
+            k = HUB->ireq.kind;
+            things ();
+        }
+        if (hub_posted (&HUB->wreq)) {
+            answer ();                          /* (The game begun: WQ_START, its pace, a game carried on) */
+        }
+    }
+    hub_map (0);
+    stept = HUB->pcsum.step ? HUB->pcsum.step : 10;
+    s_begin ();
+    tr_flush (0);                               /* (The traces' store begun as the game starts, not at its first flush:
+                                                **   its two banks cleared, its kinds read, some 1.2M cycles, a command's
+                                                **   answer kept waiting behind it, 2026-10-27: dq0answer's normal pace,
+                                                **   the null referee's) */
+    arrive ();                                  /* (Its look the first: the things round it in the item store first, its
+                                                **   paging's) */
+    event (E_READY, 0, 0);                      /* (The UI waits for it: its commands, the world started) */
+    HUB->starting = 0;
+    last = hy_ticks ();
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+#pragma code-name (push, "SW22CODE")            /* (Part 22's, sfile.c's: its bank's room) */
+#pragma rodata-name (push, "SW22RODATA")
+
+/* A look one way (I_LOOK's: HOUSE.md's looking one way): the senses' look about, and twice as far in the quarter
+** ahead, their own record of it too (LK_WAY), t tenths; told the UI, E_VIEW V_LOOKED */
+void __fastcall__ s_look_way (unsigned t)
+{
+    busy (t);
+    HUB->look.kind = LK_WAY;
+    see (0);
+    hub_map (0);
+    HUB->look.kind = LK_LOOK;
+    view (V_LOOKED);
+}
+void __fastcall__ look_way (unsigned t);        /* (Its stub, bank.s's) */
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* ---- Digging (DUNGEON.md: changing the dungeon): a wall or the rock beside the character, or a shaft down through
+** its floor; a spell of work at a time (ten minutes), the referee's test of it (P_DIG: the house's tools) the feet
+** it makes (a critical success three, a success two, a marginal failure one, a critical failure none), loud (a noise
+** each spell, for the denizens); through, the square's a passage, or the shaft a way down to the stratum below (a
+** link, both its ends: the stratum below grown if no one has been there; or solid rock beneath, if the stratum
+** below doesn't reach under it).  The feet dug kept as it goes (a change record, DUG: HOUSE.md's what stopping
+** costs, a hole half dug stays half dug), so a dig stopped and begun again on its square, the same way, goes on */
+
+#define SPELL           6000                    /* Tenths: ten minutes' work */
+
+struct dig dig;                                 /* (work.h's: wdig.c's too, a tunneller's rock asked, part 1's) */
+/* The half-feet of what it's into (mat) before the rock: a shaft's floor (earth or soil two feet, flags or masonry
+** one, stone none: the rock's at once); a wall, all of it (2026-10-31: worked out, its byte the rock's) */
+#define DIG_TOP         (dig.d != DIR_DOWN ? 0xFF : dig.mat == MAT_EARTH || dig.mat == MAT_SOIL ? 4 : \
+                         dig.mat == MAT_STONE ? 0 : 2)
+unsigned char __fastcall__ dig_kept (unsigned char begin);   /* (Part 19's: the hole's record, DUG) */
+#define DIG_DIR(d)      ((d) >= 6 ? (d) - 2 : (d))  /* (A dig's way, dig.d, dir_x's: 6 to 9 the diagonals, the UI's) */
+#define WK_NAMED        0x80                    /* (A wall looked at, dig.rock's for its words: its rock named; too */
+#define WK_DARK         0xF0                    /*   dark to see; no wall near enough; masonry: wall_look's) */
+#define WK_NONE         0xF1
+#define WK_MASONRY      0xF2
+#define WK_DOOR         0xF3                    /*   (a shut door before any wall) */
+#define WK_DOOR         0xF3                    /*   (a shut door before any wall) */
+
+#pragma code-name (push, "SW1CODE")
+#pragma rodata-name (push, "SW1RODATA")
+
+/* ---- The rock a dig's into (../dq0/rock.h, slice 4.10's: its kinds where they lie, from the game's seed): its
+** hardness the dig's rate on it (the referee's rate in stone, in quarters by it: HOUSE.md's), told as it's come to (E_DIG's b), and poor rock
+** coming down on a dig that goes badly in it (part 1's; its statics in the part, used only within a call) */
+#pragma data-name (push, "SW1RODATA")
+#define ROCK_CODE
+#include "../dq0/rock.h"
+static const unsigned char rk_hard[NRK] = RK_HARDNESS;
+static const unsigned char rk_quarters[4] = RK_QUARTERS;
+static unsigned char rk = 0;                    /* (The rock of the spell under way: test_dig's; and the feet it
+                                                **   made, made: both read in the same call of the part) */
+static unsigned char made = 0;
+
+/* The rock at the dig's point h half-feet in (RK_*; RK_NONE where it's not the rock: a floor's flags or earth, a
+** wall's masonry): a shaft's, its depth that far below the floor, under the floor's own; a wall's or the rock's, at
+** the height of the character's middle */
+static unsigned char __fastcall__ dig_rock (unsigned h)
+{
+    int d;
+
+    if (dig.d == DIR_DOWN) {
+        if (h < DIG_TOP) {
+            return RK_NONE;
+        }
+        d = (int) ((h - DIG_TOP) >> 1) - elev_at (sn_, dig.x, dig.y);
+    } else {
+        if (dig.mat != MAT_STONE) {
+            return RK_NONE;
+        }
+        d = -3 - elev_at (sn_, mx, my);
+    }
+    hub_map (0);
+    return rock_kind (HUB->seed, d - STRATUM (sn_).datum, dig.x, dig.y);
+}
+#pragma data-name (pop)
+
+/* The referee's test of the character's digging (by what it has equipped): its grade, and the feet it made (made
+** 0xFF: nothing it has can dig that); the rock (rk), and the next event's b: the tool's and its wear's place (the
+** low two bits), the rock's kind times 16, and 8 if it's other than the half-foot's before (a shaft come down to the
+** rock, or into another bed of it) */
+static signed char test_dig (void)
+{
+    struct req* r;
+    signed char g;
+    unsigned char n;
+
+    rk = dig_rock (dig.done);
+    n = rk && rk != dig.rock ? 8 : 0;           /* (A rock new to it: told) */
+    dig.rock = rk;
+    hub_map (0);
+    r = &HUB->slot[SLOT_WORLD];
+    r->kind = RS_TEST;
+    r->actor = 0;
+    r->a = P_DIG;
+    r->b = dig.done < DIG_TOP ? dig.mat : MAT_STONE;     /* (Through the floor: the stratum's rock) */
+    r->steps = 0;
+    strcpy (r->text, HUB->dig_name);            /* (The tool named, or "" the best to hand) */
+    r = hub_ask (SLOT_WORLD);
+    g = r->grade;
+    made = r->result ? 0xFF : r->w1;
+    if (rk && !r->result) {                     /* (The rock's hardness: the rate in it, every ruleset's, HOUSE.md's
+                                                **   rock's kinds and hardness) */
+        made = (unsigned char) ((unsigned char) (made * rk_quarters[rk_hard[rk]] + 3) >> 2);
+    }
+    evb = dig.done & 3;                           /* (Its tool and its wear, for the next event: E_DIG's) */
+    strncpy (HUB->dig_tool[evb], r->text, sizeof HUB->dig_tool[0] - 1);
+    HUB->dig_wear[evb] = r->w2;
+    evb |= rk << 4 | n;
+    r->state = REQ_FREE;
+    return g;
+}
+
+/* A noise where the character is: how loud (0-9), for the denizens (the hub's header in the window) */
+#pragma bss-name (push, "SW1RODATA")            /* (Its message the part's own: the main RAM's room, 2026-11-02) */
+static void __fastcall__ noise (unsigned char loud)
+{
+    static struct msg m;
+
+    hub_map (0);
+    m.kind = E_NOISE;
+    m.who = 0;
+    m.a = loud;
+    m.w1 = HUB->pc_x;
+    m.w2 = HUB->pc_y;
+    m.t = HUB->now;
+    hub_event (&m);
+}
+#pragma bss-name (pop)
+
+static void spell (void)
+{
+    in_place (A_DIGGING, SPELL);
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+#pragma code-name (push, "SW25CODE")           /* (Part 25's: part 1's room, the rock's, 2026-10-31) */
+#pragma rodata-name (push, "SW25RODATA")
+
+/* A link added to stratum sn's record (the world bank's: it in the window after), its index */
+static unsigned char __fastcall__ add_link (unsigned char sn, unsigned char kind, unsigned char to, unsigned x,
+    unsigned y)
+{
+    struct stratum* s;
+    struct link* l;
+
+    hub_map (WORLD_BANK);
+    s = &WREC->strata[SLOT (sn)];
+    if (s->nlinks >= NLINKS) {
+        return 0xFF;
+    }
+    l = &s->link[s->nlinks];
+    l->kind = kind;
+    l->to = to;
+    l->x = x;
+    l->y = y;
+    l->dug = 1;
+    return s->nlinks++;
+}
+
+/* The shaft through (s_dig_on's, part 1's, by start_dig (0xFE): its room, 2026-10-31): a way down, if the
+** stratum below reaches under it */
+static void shaft_through (void)
+{
+    struct stratum* b;
+    struct link* q;
+    unsigned char l, u, k;
+    unsigned char* p;
+    int z;
+
+    stratum_in (sn_ + 1);
+    b = &STRATUM (sn_ + 1);
+    if (b->made && (dig.x - b->x0 >= b->w || dig.y - b->y0 >= b->h)) {
+        hub_map (0);
+        event (E_DIG, 0, D_SOLID << 8);
+        return;
+    }
+    l = add_link (sn_, O_SHAFT_DOWN, sn_ + 1, dig.x, dig.y);
+    if (l == 0xFF) {
+        hub_map (0);
+        event (E_DIG, 0, D_SOLID << 8);
+        return;
+    }
+    sync_strata ();
+    z = elev_at (sn_, dig.x, dig.y);
+    change (sn_, dig.x, dig.y, T_DOWN, z, l);   /* (Its head) */
+    if (!b->made) {
+        grow_below (sn_);                       /* (Grown round it: a link up under each link down, this one's) */
+        for (u = 0xFF, k = 0, q = b->link; k < b->nlinks; ++k, ++q) {
+            if (q->x == dig.x && q->y == dig.y) {
+                u = k;
+            }
+        }
+    } else {
+        u = add_link (sn_ + 1, O_SHAFT_UP, sn_, dig.x, dig.y);
+        sync_strata ();
+    }
+    if (u != 0xFF) {                            /* (Its foot: a hole in the ceiling below, into what's there) */
+        z = (p = at (sn_ + 1, dig.x, dig.y)) != 0 && T_PASS (*p) ? C->elev[cy_][cx_] : 0;
+        change (sn_ + 1, dig.x, dig.y, T_UP, z, u);
+    }
+    hub_map (0);
+    event (E_DIG, 0, D_THROUGH << 8 | 1);
+    see (0);
+}
+
+/* A wall looked at, worded (wall_look's, part 1's: its dig.rock, WK_* or the rock's RK_* | WK_NAMED): into the UI
+** bank's trtext, told (E_VIEW's V_TRACED), as the floor's are (wtrword.c's) */
+#pragma data-name (push, "SW25RODATA")
+static char wall_w[64] = "";
+#pragma data-name (pop)
+static void wall_words (void)
+{
+    static const char rocks[] = "shale\0flaky\0sandstone\0buff\0limestone\0pale grey\0slate\0blue-grey\0marble\0"
+        "white\0granite\0speckled grey\0basalt\0black\0quartz\0white-veined\0ironstone\0rusty red\0copper ore\0"
+        "green-stained";
+    const char* r;
+    unsigned char k = dig.rock, n = k & WK_NAMED;
+
+    dig.rock = RK_NONE;
+    strcpy (wall_w, k == WK_DARK ? "It's too dark to make out the wall." : k == WK_NONE ?
+        "There's no wall near enough ahead to make out." : k == WK_DOOR ? "That's a door: shut, and no wall." :
+        "The wall's masonry: dressed stone, set in mortar.");
+    if (k < WK_DARK) {
+        for (r = rocks, k &= ~WK_NAMED; --k; r += strlen (r) + 1) {   /* (Its name, then its looks) */
+            r += strlen (r) + 1;
+        }
+        strcpy (wall_w, "The wall's the bare rock, ");
+        strcat (wall_w, r + strlen (r) + 1);
+        if (n) {
+            strcat (wall_w, ": ");
+            strcat (wall_w, r);
+        }
+        strcat (wall_w, ".");
+    }
+    hub_map (UI_BANK);
+    strcpy (UIREC->trtext, wall_w);
+    hub_map (0);
+    event (E_VIEW, 0, V_TRACED);
+}
+
+void __fastcall__ s_start_dig (unsigned char d)
+{
+    unsigned char* p;
+    unsigned char t, k;
+
+    here ();
+    if (d >= 0xFC) {                            /* (Part 1's, the room's: the shaft through, a wall's words) */
+        if (d == 0xFE) {
+            shaft_through ();
+        } else {
+            wall_words ();
+        }
+        return;
+    }
+    if (d >= 8) {                               /* (A heading, the UI's: N, E, S, W 0 to 3, a diagonal 6 to 9) */
+        d = (d & 1 ? 6 : 0) + (d - 8 >> 1);
+    }
+    dig.d = d;
+    dig.done = 0;
+    if (d == DIR_DOWN) {
+        if (sn_ == 0xFE || sn_ + 1 >= MAXSTRATA && (hub_map (0), !HUB->savedir[0]) ||
+            room_of (sn_, mx, my) == 0xFF) {    /* (Past the hub's strata's slots, none to put out without a folder) */
+            hub_map (0);
+            no_way (N_NO_DIG);                  /* (A shaft from a room's floor, and not from the deepest) */
+            return;
+        }
+        dig.x = mx;
+        dig.y = my;
+        if (TILE (*at (sn_, mx, my)) != T_FLOOR) {  /* (On a stairway, a doorway: a plain floor beside it) */
+            for (t = 0; t < 8; ++t) {
+                if ((p = at (sn_, mx + head_x[t], my + head_y[t])) != 0 && TILE (*p) == T_FLOOR &&
+                    room_of (sn_, mx + head_x[t], my + head_y[t]) != 0xFF) {
+                    dig.x = mx + head_x[t];
+                    dig.y = my + head_y[t];
+                    break;
+                }
+            }
+            if (t == 8) {
+                hub_map (0);
+                no_way (N_NO_DIG);
+                return;
+            }
+            hub_map (0);
+            HUB->pc_x = dig.x;                  /* (It steps aside to dig) */
+            HUB->pc_y = dig.y;
+        }
+        dig.mat = C->mat[room_of (sn_, dig.x, dig.y)][MP_FLOOR];    /* (The room's floor: the maker's) */
+        if (pc_dig (0)) {
+            return;
+        }
+        if (!stratum_in (sn_ + 1)) {
+            grow_below (sn_);                   /* (Grown now: the shaft goes down to its floors, if it reaches under) */
+            mx = dig.x;
+            my = dig.y;
+        }
+        dig.need = 2 * abs (STRATUM (sn_).datum - STRATUM (sn_ + 1).datum);
+    } else {
+        d = DIG_DIR (d);                        /* (A diagonal, 6 to 9: dir_x's 4 to 7) */
+        dig.x = mx + dir_x[d];
+        dig.y = my + dir_y[d];
+        if ((k = room_of (sn_, mx, my)) == 0xFF) {  /* (A wall's room: its side's, or the far side's; in its chunk) */
+            k = room_of (sn_, dig.x + dir_x[d], dig.y + dir_y[d]);
+        }
+        p = at (sn_, dig.x, dig.y);
+        t = p ? TILE (*p) : T_PIT;
+        if (t == T_DOOR || t == T_WINDOW) {     /* (A hidden door's as the wall it seems, HOUSE.md's: s_dig_on finds
+                                                **   it; a portal in sight's no thing to dig: told what it is) */
+            if (pc_dig (3)) {
+                return;
+            }
+            t = T_WALL;
+            at (sn_, dig.x, dig.y);
+        }
+        if (t != T_WALL && t != T_ROCK && t != T_RUBBLE && t != T_CUT) {
+            hub_map (0);
+            no_way (N_NO_DIG);
+            return;
+        }
+        dig.need = t == T_WALL ? 4 : t == T_RUBBLE ? 4 : d >= 4 ? 14 : 10;  /* (A wall, two feet; a square of rock,
+                                                **   five, corner to corner seven; rubble cleared, two) */
+        dig.mat = t == T_RUBBLE ? MAT_SOIL : C->mat[t == T_WALL && k != 0xFF ? k : NROOMS][MP_WALL];   /* (Its
+                                                **   room's walls, or the rock; rubble shifted as loose soil is,
+                                                **   slice 4.10's) */
+        if (pc_dig (0)) {
+            return;
+        }
+    }
+    if (rs_for (RF_DIGGERS)) {
+        return;                                 /* (A digger's tool got out first, the world's steps, HOUSE.md's handy
+                                                **   tools: its intent asked again, lw_m) */
+    }
+    if (rs_after_on) {
+        trav = TRV_TOOL;                        /* (Put away, the pack on, as the dig's over: travel_on's) */
+    }
+    dig.rock = RK_NONE;
+    dig_kept (1);                               /* (Told, begun: on from where it was left, a hole begun before) */
+    in_place (A_DIGGING, SPELL);               /* (Its first spell: spell ()'s, part 1's) */
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* The character's dig's own (part 84's, overlay 22's, through its stub, HOUSE.md's digging, 2026-11-02).  0, a dig begun:
+** nothing it has bites into dig.mat (the referee's RS_DIG_QUERY: no dice, no wear), or its best a chisel and no hammer,
+** or an arm useless (the UI to word it, by what it carries): 1.  2, a spell's feet added (dig.done, the hub's
+** pc_task.done as it was): into a hidden door, as the wall it seems, its facing off (half a foot wooden, a foot
+** iron-bound, two feet else): found, its state's record, 0x10 | its stuff; hidden by magic: no mark made, 0x20; two spells running with nothing to show (the hub's foe a dig's count): asked, soft, 1.  3, a dig begun at a portal's
+** square (dig.x, dig.y): 0 one hidden, as the wall it seems; else what it is, its kind plus 1 */
+#pragma code-name (push, "SW84CODE")
+#pragma rodata-name (push, "SW84RODATA")
+unsigned char __fastcall__ on_pc (unsigned i);  /* (Part 10's stub) */
+
+/* A dig that won't begin, told why (E_DIG's w1): no time spent */
+static void __fastcall__ dig_no (unsigned w)
+{
+    event (E_DIG, 0, w);
+    HUB->pc_ready = HUB->now;
+    HUB->pc_going = IDLE;
+}
+
+
+char dig_key[9];                                /* (The tool the referee chose, its key, the reach's to get out: the
+                                                **   tool it'll use, not the first of them: part 87's; "" none) */
+unsigned char __fastcall__ s_pc_dig (unsigned char w)
+{
+    struct req* r;
+    struct portal* q;
+    unsigned char n, st, pt, hm, sn;
+    unsigned char* p;
+    unsigned i = 0;
+
+    hub_map (0);
+    if (!w) {
+        n = HUB->dig_kind;                      /* (The tool named, its key: a thing that's no tool the kind's name, a
+                                                **   digger of none; none named, "": the best to hand) */
+        HUB->dig_name[0] = 0;
+        if (n) {
+            hub_map (KIND_BANK);
+            strcpy (dig_key, CATALOGUE[n].tool);
+            hub_map (0);
+            strcpy (HUB->dig_name, dig_key[0] ? dig_key : "-");
+        }
+        r = &HUB->slot[SLOT_WORLD];
+        r->kind = RS_TEST;
+        r->actor = 0;
+        r->a = P_DIG;
+        r->b = dig.mat;
+        r->steps = RS_DIG_QUERY;
+        strcpy (r->text, HUB->dig_name);
+        r = hub_ask (SLOT_WORLD);
+        n = r->result;
+        r->state = REQ_FREE;
+        st = 0;
+        strcpy (HUB->dig_better, r->text + DIG_BETTER);    /* (A better one to hand than the one named: told once, as
+                                                **   the dig's begun; the named one used, the user's, 2026-11-03) */
+        strcpy (dig_key, r->text[0] == 'p' || r->text[0] == 's' || r->text[0] == 'c' || r->text[0] == 'm' ? r->text : "");
+        if (r->text[0] == 'c' && !n) {          /* (A chisel: a hammer in the other hand, the user's, 2026-11-03: "hammer
+                                                **   and chisel in each hand"; carried isn't enough) */
+            n = HUB->pcsum.limbs & (LB_ARM_L | LB_ARM_R);
+            pt = 0;
+            while (!n && (i = items (i, IN_ACTOR | IN_ITEM, 0)) != 0) {
+                if (on_pc (i)) {
+                    hm = item_at (i)->flags & I_HELD;
+                    sn = item_at (i)->kind;
+                    if (sn == KI_HAMMER) {
+                        pt |= hm ? 3 : 1;
+                    } else if (sn == KI_CHISEL) {
+                        pt |= hm ? 4 : 0;
+                    } else if (hm && (item_at (i)->flags & I_LIT)) {
+                        pt |= 8;
+                    }
+                }
+            }
+            if (!n && !(pt & 1)) {
+                n = 1;                          /* (No hammer: got out with it, its hands made free: the user's, 2026-11-03) */
+            }
+        }
+        hub_map (0);
+        if (n) {
+            evb = (dig.mat + 1) | st;
+            dig_no (D_NO_TOOL << 8 | evb);
+        } else if (HUB->dig_better[0] && !rs_live) {
+            event (E_DIG, 0, D_BETTER << 8);    /* (Once: not each time it's asked again, a tool's steps done) */
+        }
+        return n;
+    }
+    sn = HUB->pc_stratum;
+    p = at (sn, dig.x, dig.y);
+    q = p && TILE (*p) == T_DOOR ? portal_at (cx_, cy_) : 0;
+    if (w == 3) {
+        n = q ? (q->state & PS_HIDDEN ? 0 : q->kind + 1) : PK_WINDOW + 1;
+        hub_map (0);
+        if (n) {
+            dig_no (D_PORTAL << 8 | n - 1);
+        }
+        return n;
+    }
+    n = 0;
+    if (dig.d != DIR_DOWN && q) {
+        st = q->state;
+        pt = q->parts;
+        hm = q->mat;
+        hub_map (0);
+        if (st & PS_MAGIC) {
+            dig.done = HUB->pc_task.done;
+            n = 0x20;
+        } else if (st & PS_HIDDEN && dig.done >= (hm == PM_WOOD ? 1 : hm == PM_IRONBOUND ? 2 : 4)) {
+            change (sn, dig.x, dig.y, st & ~PS_HIDDEN, pt | PP_KNOWN, PORTAL_STATE);   /* (Handled, as a search's find) */
+            return 0x10 | hm;
+        }
+    }
+    hub_map (0);
+    st = HUB->pc_task.foe;                      /* (Spells running with nothing to show; 3, asked: once a dig) */
+    if (dig.done != HUB->pc_task.done) {
+        st = st == 3 ? 3 : 0;
+    } else if (st < 3) {
+        if (++st == 2) {
+            st = 3;
+            n |= 1;
+        }
+    }
+    HUB->pc_task.foe = st;
+    return n;
+}
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+
+#pragma code-name (push, "SW1CODE")
+#pragma rodata-name (push, "SW1RODATA")
+
+/* A wall looked at (I_TRACE's TRC_WALL: part 37's, dig.rock 0xFF for it, the dig's part the rock's): the first wall
+** or rock ahead, within six squares: masonry, or the bare rock, its kind and whether a miner's eye knows it (the
+** referee's P_APPRAISE, AP_ROCK: Mining), dig.rock's (WK_*, or its RK_* | WK_NAMED) for part 25's words (start_dig
+** 0xFC: wall_words) */
+static void wall_look (void)
+{
+    unsigned char i, t = T_FLOOR, h = HUB->pc_face, k;
+    unsigned x = mx, y = my;
+    unsigned char* p = 0;
+    const struct portal* q;
+
+    hub_map (SIGHT_BANK);
+    dig.rock = SIGHT->dark ? WK_DARK : WK_NONE;
+    for (i = 0; dig.rock == WK_NONE && i < 6; ++i) {
+        x += head_x[h];
+        y += head_y[h];
+        if (!(p = at (sn_, x, y)) || (t = TILE (*p)) == T_WALL || t == T_ROCK) {
+            break;
+        }
+        if (t == T_DOOR && (q = portal_at (cx_, cy_)) != 0) {
+            if (q->state & PS_HIDDEN) {
+                t = T_WALL;
+                break;
+            }
+            if (q->kind == PK_DOOR && !(q->state & PS_OPEN)) {
+                dig.rock = WK_DOOR;             /* (A shut door: it says so, nothing told through it) */
+            }
+        }
+    }
+    if (dig.rock == WK_NONE && p && i < 6) {
+        if ((k = room_of (sn_, mx, my)) == 0xFF) {
+            k = room_of (sn_, x + head_x[h], y + head_y[h]);
+        }
+        at (sn_, x, y);
+        dig.rock = WK_MASONRY;
+        if (C->mat[t == T_WALL && k != 0xFF ? k : NROOMS][MP_WALL] != MAT_MASONRY) {
+            ww1 = x ^ y;                        /* (The first answer kept for this wall, till the skill improves, as a
+                                                **   thing appraised: the user's, 2026-11-03) */
+            dig.rock = rock_kind (HUB->seed, -3 - elev_at (sn_, mx, my) - STRATUM (sn_).datum, x, y) |
+                (G_OK (test_w (P_APPRAISE, AP_ROCK)) ? WK_NAMED : 0);
+            ww1 = 0;
+        }
+    }
+    start_dig (0xFC);
+}
+
+/* The roof come down on the digger (D_ROOF's, poor rock's: HOUSE.md's rock's kinds and hardness): dodged (the
+** referee's P_DODGE_HAZARD, as a trap's), else a blunt strike from no one at its head and shoulders, the book's
+** falling (Skills 8: 1d6 a ten feet's fall: the house's 1d6, stones off the roof a few feet over it), the referee's (RS_HARM's HC_STRIKE), told (E_HARM), the
+** time it's out for taken; the dig goes on, unless it's knocked senseless */
+static void roof_harm (void)
+{
+    unsigned out;
+
+    if (G_OK (test_w (P_DODGE_HAZARD, 0))) {
+        return;                                 /* (Out of its way in time, as from a trap's: the referee's) */
+    }
+    hub_map (0);
+    HUB->slot[SLOT_WORLD].kind = RS_HARM;
+    HUB->slot[SLOT_WORLD].actor = 0;
+    HUB->slot[SLOT_WORLD].other = 0;
+    HUB->slot[SLOT_WORLD].a = HC_STRIKE;
+    HUB->slot[SLOT_WORLD].b = AS_BLUNT;
+    HUB->slot[SLOT_WORLD].c = 1;
+    HUB->slot[SLOT_WORLD].w1 = 0;
+    HUB->slot[SLOT_WORLD].w2 = Z_HIGH;
+    HUB->slot[SLOT_WORLD].text[0] = 0;
+    hub_ask (SLOT_WORLD);
+    out = HUB->slot[SLOT_WORLD].w2;
+    event (E_HARM, 0, HC_STRIKE | HUB->slot[SLOT_WORLD].b << 8 | (out ? E_OUT : 0));
+    hub_map (0);
+    HUB->slot[SLOT_WORLD].state = REQ_FREE;
+    harm_fx ();
+    if (out) {
+        busy (out);
+    } else {
+        pc_hit = 0;                             /* (A knock the dig goes on through, unless it's knocked senseless:
+                                                **   the roof's own spell, the house's) */
+    }
+}
+
+/* A spell of work done: its test, its noise, and on, or through (or a wall looked at: wall_look) */
+/* A diagonal dig's corner, square x, y, cut (T_CUT) if it's rock or a wall: the way through walked corner to corner
+** (chunk.c's slant) */
+static void __fastcall__ cut_corner (unsigned x, unsigned y)
+{
+    unsigned char* p = at (sn_, x, y);
+
+    if (p && (TILE (*p) == T_ROCK || TILE (*p) == T_WALL)) {
+        change (sn_, x, y, T_CUT, C->elev[cy_][cx_], 0xFF);
+    }
+}
+
+void s_dig_on (void)
+{
+    signed char g;
+    unsigned char l;
+    int z;
+
+    if (dig.rock == DIG_ROCK) {                 /* (A tunneller's: the rock at dig.x, dig.y, dig.need's depth, part
+                                                **   79's, wdig.c's) */
+        hub_map (0);
+        dig.rock = rock_kind (HUB->seed, (int) dig.need, dig.x, dig.y);
+        return;
+    }
+    here ();
+    if (dig.rock == 0xFF) {
+        wall_look ();
+        return;
+    }
+    g = test_dig ();
+    if (made == 0xFF) {                         /* (Nothing it has will bite into it) */
+        hub_map (0);
+        evb = (dig.done < DIG_TOP ? dig.mat : MAT_STONE) + 1;
+        event (E_DIG, 0, D_NO_TOOL << 8 | evb);   /* (What it's into) */
+        return;
+    }
+    l = dig.d == DIR_DOWN ? DIG_TOP : 0;        /* (Where the rock begins) */
+    if (g == G_CF && RK_POOR (rk) && dig.done > l) {
+        dig.done -= dig.done - l > 4 ? 4 : dig.done - l;    /* (Poor rock: the roof come down on a spell gone badly,
+                                                **   two feet of the hole in the rock filled again, HOUSE.md's) */
+        g = 0x7F;
+    }
+    dig.done += made;
+    l = pc_dig (2);      /* (A hidden door come to, two spells with nothing to show: part 79's) */
+    hub_map (0);
+    HUB->pc_task.done = dig.done;
+    noise (6);
+    if (l & 0x10) {
+        event (E_DIG, 0, D_FOUND << 8 | l & 3); /* (Its facing dug off: the door behind it, a find) */
+        see (0);
+        return;
+    }
+    if (l & 0x20) {
+        g = G_CF;                               /* (Hidden by magic: it turned the tool) */
+    }
+    if (dig.done < dig.need) {
+        dig_kept (0);                           /* (The feet dug kept: stopped, it goes on from here) */
+        event (E_DIG, 0, (g == G_CS || g == G_MS ? D_GOOD : g == G_MF ? D_POOR : g == 0x7F ? D_ROOF : D_SLIP) << 8 |
+            (dig.need - dig.done > 510 ? 255 : (dig.need - dig.done + 1) / 2));
+        if (l & 1) {
+            event (E_DIG, 0, D_PORTAL << 8 | 0xFE);   /* (Asked after it, soft) */
+        }
+        if (g == 0x7F && dig.d != DIR_DOWN) {
+            roof_harm ();                       /* (A tunnel's roof come down on the digger too; a shaft's sides
+                                                **   fall into the hole below it) */
+        }
+        spell ();
+        if (l & 1) {
+            pc_tired = TE_ASK_SHORT;
+        }
+        return;
+    }
+    if (dig.d != DIR_DOWN) {                    /* (Through: the square a passage, at the character's floor) */
+        z = elev_at (sn_, mx, my);
+        change (sn_, dig.x, dig.y, T_CORR, z, 0xFF);
+        if (dig.d >= 6) {
+            cut_corner (dig.x, my);             /* (A diagonal: its corners cut, the way walked corner to corner) */
+            cut_corner (mx, dig.y);
+        }
+        hub_map (0);
+        event (E_DIG, 0, D_THROUGH << 8);
+        see (0);
+        return;
+    }
+    start_dig (0xFE);                           /* (The shaft through: part 25's shaft_through, the room's) */
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+#pragma code-name (push, "SW19CODE")           /* (Part 19's: the room of its bank and its area) */
+#pragma rodata-name (push, "SW19RODATA")
+
+extern struct change rec;                       /* (store.c's: the record written, or found) */
+unsigned char store_get (void);                 /* (Part 19's, wfile.c's) */
+
+/* The hole's record (DUG, a change record: its half-feet dug, the way it's dug), kept as a spell's done (begin 0); or
+** (begin 1) looked up as the dig begins, on from where it was left if it's a hole begun before and dug the same way;
+** and told (E_DIG: D_AGAIN and the feet to go, or D_BEGUN and its feet), its long task begun, its bar the part done
+** (the hub's header in the window after); or (begin 2, a tunneller's: wdig.c's) the record rec's looked up, 1 found */
+unsigned char __fastcall__ s_dig_kept (unsigned char begin)
+{
+    if (begin == 2) {
+        return store_get ();
+    }
+    rec.sn = sn_;
+    rec.x = dig.x;
+    rec.y = dig.y;
+    rec.tile = dig.done < 255 ? dig.done : 255;
+    rec.elev = dig.d;
+    rec.link = DUG;
+    if (!begin) {
+        store_put ();
+        return 0;
+    }
+    if (store_get () && rec.elev == dig.d && rec.tile < dig.need) {
+        dig.done = rec.tile;
+    }
+    hub_map (0);
+    event (E_DIG, 0, dig.done ? D_AGAIN << 8 | (dig.need - dig.done > 510 ? 255 : (dig.need - dig.done + 1) / 2) :
+        D_BEGUN << 8 | (dig.need > 510 ? 255 : dig.need / 2));     /* (Told in feet: to go, or of it) */
+    task (LT_DIG, dig.need);
+    HUB->pc_task.done = dig.done;
+    return 0;
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* ---- Doors (DUNGEON.md: portals), and the other portals (portcullises, windows, arrow slits) and the traps: the one
+** the character faces walked up to, and worked (work.h's parts: opened, closed, a lock picked, forced; raised,
+** lowered; broken, climbed through; a trap disarmed, a search), its changes kept (store.c's) */
+
+static unsigned px_, py_;                       /* (The door's square, in the frame) */
+static unsigned char pd_;                       /* (The way from where the character stands to it) */
+static unsigned char want_;                     /* (What's to be worked, I_PORTAL's b: PW_*) */
+                                                /* (barw_: a bar to set in a door's brackets, I_PORTAL's x[0]: its width;
+                                                **   a door broken, 1 its striker a soft thing, door_work's;
+                                                **   1, a search's quietly) */
+#define WANTED(t)       ((TILE (t) == T_DOOR && want_ != PW_WINDOW) || (TILE (t) == T_WINDOW && want_ != PW_DOOR))
+
+#pragma code-name (push, "SW12CODE")             /* (Part 12's: the main RAM's room) */
+#pragma rodata-name (push, "SW12RODATA")
+
+/* The door the character faces, walked up to (its time), its square in px_, py_: the door's record (in the window),
+** or NULL */
+static struct portal* __fastcall__ door_ahead (unsigned long* tt)
+{
+    unsigned char r, k, d, face = HUB->pc_face, bx = 0, by = 0, wx, wy, bd = 0;
+    unsigned long t, bt = 0xFFFFFFFFUL;
+    unsigned ox, oy;
+    unsigned char* p;
+
+    here ();
+    paced ();
+    *tt = 0;
+    dens_where ();                              /* (Walked up to round the denizens) */
+    cut = 0;
+    if ((r = room_of (sn_, mx, my)) == 0xFF) {  /* (A passage: a door beside it, the way it faces first) */
+        for (k = 0; k < 4; ++k) {
+            d = (k + (face >> 1)) & 3;
+            if ((p = at (sn_, mx + dir_x[d], my + dir_y[d])) != 0 && WANTED (*p) &&
+                !TARGET (mx + dir_x[d], my + dir_y[d]) &&
+                !(portal_at (cx_, cy_) && (portal_at (cx_, cy_)->state & PS_HIDDEN))) {
+                px_ = mx + dir_x[d];
+                py_ = my + dir_y[d];
+                pd_ = d;
+                at (sn_, px_, py_);
+                return portal_at (cx_, cy_);
+            }
+        }
+        return 0;
+    }
+    rx0 = ox = mx - cx_;
+    ry0 = oy = my - cy_;
+    wx = cx_;
+    wy = cy_;
+    ways (r, wx, wy);
+    for (k = 0; k < 4; ++k) {                   /* (Its room's doors that way: the quickest to walk up to) */
+        for (d = 0; wall_tile (&C->room[r], k, d); ++d) {
+            if (!WANTED (C->tile[wall_y][wall_x]) || (tgx ? TARGET (ox + wall_x, oy + wall_y) :
+                bearing ((int) wall_x - wx, (int) wall_y - wy) != face && k != (face >> 1)) ||
+                (portal_at (wall_x, wall_y) && (portal_at (wall_x, wall_y)->state & PS_HIDDEN))) {
+                continue;
+            }
+            if ((t = way (wall_x - dir_x[k], wall_y - dir_y[k])) < bt) {
+                bt = t;
+                bx = wall_x;
+                by = wall_y;
+                bd = k;
+            }
+        }
+    }
+    if (bt == 0xFFFFFFFFUL) {
+        return 0;
+    }
+    way (bx - dir_x[bd], by - dir_y[bd]);   /* (Its way again: a trap on it?) */
+    *tt = bt;
+    px_ = ox + bx;
+    py_ = oy + by;
+    pd_ = bd;
+    mx = px_ - dir_x[bd];                       /* (Up to it: the room's square before it) */
+    my = py_ - dir_y[bd];
+    at (sn_, px_, py_);
+    return portal_at (cx_, cy_);
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* ==== Part 48: the work done and what came of it (work, worked: a command's, its own part, the main RAM's room for
+** the hands and limbs, slice 4.1b) */
+#pragma code-name (push, "SW48CODE")
+#pragma rodata-name (push, "SW48RODATA")
+
+/* What (PA_*, or W_STEP) worked at x, y (or about the character, NO_SQ) from where the character stands (mx, my), d
+** the way from there to it, by the part whose work it is (a command's all one part's: a door's, its shutters', a
+** bar's the doors'; any portal's blows the blows'; a portcullis's, a window's the portals'; a trap's, a search's the
+** traps'): 1 if there was nothing there to work */
+unsigned char __fastcall__ s_work (unsigned char what, unsigned x, unsigned y, unsigned char d)
+{
+    struct portal* p;
+    unsigned char k, shut;
+
+    wk.sn = sn_;
+    wk.pd = d;
+    wk.px = x;
+    wk.py = y;
+    wk.fx = mx;
+    wk.fy = my;
+    wk.link = barw_;                            /* (PA_BAR's: the bar to hand, its width; 0 none) */
+    wk.tt = 0;
+    wk.climb = 0;
+    wk.res = 0;
+    wk.task = 0;
+    wk.open = 0;                                /* (No opening held: a timed work's begun shows nothing) */
+    if (x == NO_SQ || what == W_STEP || what == PA_SEARCH || what == PA_DISARM || what == PA_CHECK) {
+        wk.what = what;
+        traps ();
+    } else {
+        at (sn_, x, y);
+        p = portal_at (cx_, cy_);               /* (The world found it: it's there) */
+        k = p->kind;
+        shut = (p->parts & PP_SHUTTERS) && !(p->state & PS_OPEN);
+        if (what == PA_BEND && k != PK_PORTCULLIS) {
+            what = PA_FORCE;                    /* (A window's bars bent, a door: forced) */
+        }
+        wk.what = what;
+        if (what == PA_BREAK || (k != PK_DOOR && k != PK_PORTCULLIS && what == PA_FORCE && !shut &&
+            !(p->parts & PP_BARS))) {
+            blows ();                           /* (Broken; a window forced, nothing shut or barred: its glass) */
+        } else if (k == PK_DOOR || what == PA_BAR || (k != PK_PORTCULLIS && (what <= PA_UNLOCK || (what == PA_FORCE &&
+            shut)))) {
+            doors ();                           /* (A door's; a window's shutters, as a door's) */
+        } else {
+            portals ();
+        }
+    }
+    hub_map (0);
+    return wk.res;
+}
+
+/* What came of it (the work's): the character where it says, busy t more and the time it took; or in a pit,
+** climbing out to there */
+void __fastcall__ s_worked (unsigned long t)
+{
+    hub_map (0);
+    t += wk.tt > 60000UL ? 60000U : (unsigned) wk.tt;
+    HUB->pc_x = wk.fx;
+    HUB->pc_y = wk.fy;
+    if (wk.climb) {
+        cl.up = 3;                              /* (A pit's: a slip ends it, D13's) */
+        cl.need = wk.climb;
+        cl.done = 0;
+        cl.x = wk.fx;
+        cl.y = wk.fy;
+        HUB->pc_x = tx_;                        /* (At the pit's foot) */
+        HUB->pc_y = ty_;
+        event (E_CLIMB, 0, K_BEGUN << 8 | cl.need);
+        climb_round ();
+        t += t ? ROUND_T : 0;
+    }
+    if (t) {
+        busy (t);
+    }
+    t = wk.res;
+    see (0);
+    if (wk.open) {
+        revealed ();                            /* (An opening told, with what the look found beyond it: part 12's) */
+    }
+    if (t) {
+        event (E_ARRIVE, 0, A_CLIMBED);         /* (Through a window: somewhere new) */
+    }
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* A search's end (the long task's: its time done, or stopped): the walls about it searched, the nearest first as far
+** as its time went (HOUSE.md: a search cut short covers the part done, wtrap.c's), told (E_PORTAL: the UI's things'
+** search after it, as far); 0, done */
+static unsigned char srch;
+unsigned char srch_form;                        /* (Its form, SF_*, | SF_TOUCH, | the wall's heading times 16: the
+                                                **   things' search's too, things.c's) */
+#pragma code-name (push, "SW37CODE")           /* (Part 37's, overlay 15's room, 2026-11-02; part 48's till then) */
+#pragma rodata-name (push, "SW37RODATA")
+unsigned char s_searched (void)
+{
+    if (srch == 2) {
+        return room_on (0);                     /* (A room searched whole: part 82's, stop by stop) */
+    }
+    srch = 0;
+    here ();
+    work (PA_SEARCH, NO_SQ, NO_SQ, srch_form);
+    wk.tt = 0;                                  /* (Its minute spent already, the long task's) */
+    worked (0);
+    hid_op (HO_SEARCH);                         /* (One hidden, found by it: part 94's) */
+    return lwork ? work_done () : 0;            /* (A pack off to search it: back on, the reach's) */
+}
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+unsigned char searched (void);
+
+/* ---- The timed work (HOUSE.md's long tasks, the user's, 2026-10-22: "it would be better if the first half ... comes
+** out first, followed by, as the task timer expires, the second part"): work that spends time and whose outcome is a
+** test, or comes of the work (a trap's mechanism made out, a trap disarmed, a lock picked, a door forced, a
+** portcullis heaved up or wound up, bars bent, a pane worked free, a window climbed through; the traces read, a track
+** or a smell), begun by its part with no test made (wk.plan) and a long task of its kind (LT_*: its first words at
+** once, TE_BEGUN, its bar its time), done as its time's up (work_done: the test made then, the world changed then,
+** its outcome told then), or stopped first (pc_cut: no outcome, the stop told).  The things' own (a chest's lock, a
+** light filled) the UI's (I_WAIT's kind) */
+unsigned char lwork;                            /* (What's to be done at its end: PA_*, LW_TRACE, LW_REACH; 0 none) */
+#define LW_TRACE        0xFF
+#define LW_HIDE         0xFD                    /* (Hiding oneself: part 94's) */
+static unsigned char lw_d;                      /* (Its portal's way from the character, its square: NO_SQ, about it; */
+unsigned lw_x, lw_y;                            /*   a trace's I_TRACE w1 and w2; things.c's rs_old, rs_down) */
+struct msg lw_m;                                /* (A trace's; an intent kept through the reach's steps, things.c's) */
+
+/* A door (or a portcullis, a window, a slit) the character faces worked, walked up to first; or about it: a search,
+** a trap in reach disarmed (else the door ahead's) (part 12's); broken with a soft thing (the hub's pc_strike, the
+** house's: rshouse.h's), one attempt, no harm, a blow's time, told (barw_ 1, wblow.c's: the user's, 2026-10-22) */
+#pragma code-name (push, "SW12CODE")
+#pragma rodata-name (push, "SW12RODATA")
+
+/* The timed work (or a battering) begun: its long task of kind k (the time the character's busy for, its length), its
+** thing's words (what: the long task's), its first words told; its end what x, y, d say (lwork's).  Part 12's (the main
+** RAM's room, 2026-11-02: a trace's its own, part 37's) */
+static void __fastcall__ begun (unsigned char k, unsigned char what)
+{
+    task (k, k == LT_BATTER ? BLOWS : went);
+    HUB->pc_task.what = what;
+    pc_cut = 0;
+    evb = what;
+    event (E_TASK, 0, TE_BEGUN | k << 8);
+}
+
+#define RS_HOUSE_SWING  door_swing
+#include "../dq0/rshouse.h"
+#undef RS_HOUSE_SWING
+
+void __fastcall__ s_door_work (unsigned char what)
+{
+    unsigned long t;
+    unsigned char p;
+
+    hub_map (0);
+    if (what == PA_BREAK && SK_IS_KIND (p = HUB->pc_strike)) {
+        hub_map (KIND_BANK);
+        barw_ = door_swing (CATALOGUE + SK_KIND (p)) == IM_SOFT;
+        hub_map (0);
+    }
+    here ();
+    if (what == PA_SEARCH) {                    /* (A long task: a minute's, what it finds told as it ends; a search for
+                                                **   a thing, till it's found, I_PORTAL's w1: its form the UI's, by touch
+                                                **   in the dark) */
+        if (want_ == SF_ROOM) {
+            room_on (1);                        /* (The whole room: part 82's) */
+            return;
+        }
+        srch_form = want_ | (dark () ? SF_TOUCH : 0);
+        if ((srch_form & (7 | SF_TOUCH)) == (SF_WALL | SF_TOUCH) && (unsigned char) (ahead (srch_form >> 4) - FA_WALL) >
+            FA_BARS - FA_WALL) {
+            hub_map (0);
+            event (E_BEAT, 0, WB_FELT);         /* (By touch, no wall within reach that way: told, no search) */
+            HUB->pc_ready = HUB->now;
+            return;
+        }
+        t = tgx ? tgx : 600;
+        task (LT_SEARCH, t);
+        busy (t);
+        srch = 1;
+        return;
+    }
+    wk.plan = what == PA_DISARM;                /* (Its test, if it's timed work, at its end: work_done's) */
+    if (wk.plan && (p = work (what, NO_SQ, NO_SQ, 0), wk.plan = 0, !p)) {
+        worked (0);
+        if (wk.task) {                          /* (A trap in reach: its mechanism made out, or disarmed) */
+            lwork = what;
+            lw_x = NO_SQ;
+            begun (wk.task, 0);
+        }
+        return;
+    }
+    if (!door_ahead (&t)) {
+        hub_map (0);
+        event (what == PA_DISARM ? E_TRAP : E_PORTAL, 0, what == PA_DISARM ? TO_NONE << 8 : want_ == PW_WINDOW ?
+            PO_NONE | PK_WINDOW << 8 : PO_NONE);
+        HUB->pc_ready = HUB->now;
+        return;
+    }
+    if (cut) {
+        on_way ();                              /* (A trap on its way up to it) */
+        return;
+    }
+    wk.plan = 1;
+    work (what, px_, py_, pd_);
+    wk.plan = 0;
+    HUB->pc_face = H_OF (pd_);
+    worked (t);
+    p = wk.pq.kind + 1;                         /* (Its words: a door's, a portcullis's, a window's) */
+    if (wk.what == W_BLOW) {
+        begun (LT_BATTER, p | (SK_IS_KIND (HUB->pc_strike) ? SK_WITH : HUB->pc_strike << 4));    /* (Battering: a long
+                                                **   task, a blow at a time as it's free, its first words at once, the
+                                                **   user's: the striker's, a part of it or the thing named) */
+    } else if (wk.task) {
+        if ((wk.task == LT_PICK || wk.task == LT_KEY) && rs_for (wk.task == LT_KEY ? RF_DOORKEY : RF_PICKS)) {
+            return;                             /* (The lockpicks, the door's key, got out first, the world's steps: lw_m
+                                                **   again) */
+        }
+        lwork = what;                           /* (The timed work: done as its time's up, work_done) */
+        lw_x = px_;
+        lw_y = py_;
+        lw_d = pd_;
+        begun (wk.task, what == PA_DISARM ? 0 : p);
+    }
+}
+
+/* An opening the character's made told (wk's open, its PO_*: a door opened, unbarred, forced, broken down; a window's
+** shutters opened, burst, smashed; a portcullis raised), with what the look after it shows beyond it (the user's,
+** 2026-10-22: "You open the door, revealing a dark corridor ..."; the look one way's words, dq0p's way_seen, the
+** model): from the portal's square on, the way from the character through it, along the squares the eye sees past
+** (no rock, no wall, no shut door), straight on through the dark, round a bend only where it sees the square, as far
+** as a look one way reaches; how far it sees (the last square it sees now, T_VIS); the first square of a room but the
+** character's own ends it, the room's kind and its light noted.  E_PORTAL, the opening's | PO_SHOWS: a what (WB_*) |
+** 4 lit, b the room's kind, w2 the squares seen (part 41's, its own: the main RAM's room) */
+#pragma code-name (push, "SW41CODE")
+#pragma rodata-name (push, "SW41RODATA")
+#pragma static-locals (push, on)
+void s_revealed (void)
+{
+    struct portal* o;
+    struct room* q;
+    unsigned char* p;
+    unsigned x = px_, y = py_, rx, ry;
+    unsigned char d = pd_, n = 0, k, w, r, what = WB_DARK, dist = 0, kind = 0, lit = 0;
+
+    hub_map (0);
+    rx = HUB->pc_x;                             /* (The character's room: its floor's first square) */
+    ry = HUB->pc_y;
+    if ((r = room_of (sn_, rx, ry)) != 0xFF) {
+        q = &C->room[r];
+        rx = rx - cx_ + q->x;
+        ry = ry - cy_ + q->y;
+    } else {
+        rx = ry = 0xFFFF;
+    }
+    while (n < 31) {
+        for (k = 0, w = 0xFF; k < 4; ++k) {     /* (Straight on, else the first way seen that isn't back) */
+            if (k != ((d + 2) & 3) && (w == 0xFF || k == d) && (p = at (sn_, x + dir_x[k], y + dir_y[k])) != 0 &&
+                T_CLEAR (*p) && !((TILE (*p) == T_DOOR || TILE (*p) == T_WINDOW) && (o = portal_at (cx_, cy_)) != 0 &&
+                !(o->state & PS_OPEN) && o->kind != PK_PORTCULLIS) && (k == d || (*p & T_VIS))) {
+                w = k;
+            }
+        }
+        if (w == 0xFF) {
+            break;
+        }
+        x += dir_x[d = w];
+        y += dir_y[d];
+        ++n;
+        if (!(*at (sn_, x, y) & T_VIS)) {
+            continue;                           /* (Dark: on, as the eye goes) */
+        }
+        dist = n;
+        what = WB_PASSAGE;
+        if ((r = room_of (sn_, x, y)) != 0xFF) {
+            q = &C->room[r];
+            if (x - cx_ + q->x != rx || y - cy_ + q->y != ry) {    /* (Not the character's own) */
+                what = WB_ROOM;
+                kind = q->kind;
+                lit = (q->flags & R_LIT) != 0;
+                break;
+            }
+        }
+    }
+    hub_map (0);
+    wk.m.kind = E_PORTAL;
+    wk.m.who = 0;
+    wk.m.a = what | lit << 2;
+    wk.m.b = kind;
+    wk.m.w1 = wk.open | wk.pq.kind << 8 | (wk.pq.parts & PP_SKY ? 0 : PO_SHOWS);   /* (A window on the surface: its sky
+                                                **   told by part 76's, as it's reckoned) */
+    wk.m.w2 = dist;
+    wk.m.t = HUB->now;
+    hub_event (&wk.m);
+    wk.open = 0;
+}
+#pragma static-locals (pop)
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* The timed work's end, its time up (the main loop's, as the character's free, lwork's): its test made and its
+** outcome told now, what it changes changed now (the work's part again, wk.plan 0: no time more but what came of it,
+** a trap's gas); the traces read now; stopped first (pc_cut), nothing.  The long task over: 2 while it's busy still,
+** 0 once it's free */
+unsigned char s_work_done (void)
+{
+    struct msg m;                               /* (A trace's: on the C stack, the main RAM's room) */
+    unsigned char w = lwork;
+
+    lwork = 0;
+    if (w == LW_REACH) {
+        if ((w = reach_do (RO_END)) != 3) {     /* (A step of the reach, things.c's part 83) */
+            return w;
+        }
+        intent_more (&lw_m);                    /* (Its tool got out: the dig, the lock, asked again) */
+        return 2;
+    }
+    if (pc_cut) {
+        goto last;                              /* (Stopped first: no outcome, the stop told) */
+    }
+    here ();
+    HUB->pc_task.kind = LT_NONE;
+    if (w == LW_HIDE) {
+        hid_op (HO_DONE);                       /* (Hidden: part 94's) */
+        return 0;
+    }
+    if (w == LW_TRACE) {
+        m.w1 = lw_x;
+        m.w2 = lw_y;
+        tr_flush (0);
+        traced (&m);                            /* (Its time spent already: the reading now) */
+        return 0;
+    }
+    work (w, lw_x, lw_y, lw_d);
+    w = wk.tt != 0;
+    worked (0);
+    if (!rs_after_on) {
+        return w << 1;
+    }
+last:
+    if (rs_after_on) {
+        lwork = LW_REACH;                       /* (A tool's use over: put away, the pack back on: things.c's) */
+        return 2;
+    }
+    return 0;
+}
+
+/* A battering's next blow as the character's free (the main loop's, while its long task's LT_BATTER: part 6's
+** blows), the character busy its time; or, done, what came of the blows told and seen, the long task over, and the
+** character busy for the time a trap it set off took: 2 while it's busy, 0 once it's free */
+unsigned char s_batter_on (void)
+{
+    wk.tt = 0;
+    blows ();
+    hub_map (0);
+    if (wk.what != W_BLOW && wk.what != W_GONE) {
+        HUB->pc_task.kind = LT_NONE;
+        see (0);
+        if (wk.open) {
+            revealed ();                        /* (Broken down: told with what it shows beyond, part 41's) */
+        }
+    } else {                                    /* (A blow struck: strenuous work, HOUSE.md's tiring; a fatigue level
+                                                **   more asked of if more are to come; a bare part's blow stopped
+                                                **   short of hurting it asked of first, once a door) */
+        spend (GA_WORK, BLOW_T);
+        pc_tired = wk.ask ? TE_ASK_SHORT : wres && wk.what == W_BLOW ? TE_ASK_TIRED : 0;
+        wk.ask = 0;
+    }
+    if (!wk.tt) {
+        return 0;
+    }
+    busy (wk.tt);
+    return 2;
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* On the trap on its way (A_STOPPED): set off (wtrap.c's).  Part 40's (the main RAM's room, 2026-10-31) */
+#pragma code-name (push, "SW40CODE")
+#pragma rodata-name (push, "SW40RODATA")
+void s_stopped (void)
+{
+    mx = fx_;
+    my = fy_;
+    work (W_STEP, tx_, ty_, 0);
+    worked (0);
+}
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+
+/* The character's long task as the clock goes: its part done, if it's a wait; its work, if there's any (part 23's:
+** a walk's next square come, a blow or a wound to see to).  Its next step gives way to a line entered since it began
+** till the line's command is given (the hub's ui_keys, Enter to the line taken, and ui_giving), at the real paces,
+** ui_first's quarter second at most: its step done, the line answered, then on (dq0hold's, 2026-11-06); not a blow */
+static unsigned char tsq;                       /* (The parser's request's seq as it began, or as an intent was last
+                                                **   taken: its own line's, never held for it: main's) */
+static void stepping (void)
+{
+    unsigned char k;
+
+    hub_map (0);
+    if (!(k = HUB->pc_task.kind)) {
+        tsq = HUB->cq.seq;
+        return;
+    }
+    if (HUB->pc_task.asking || (!pc_hit && tsq != HUB->cq.seq && (HUB->ui_keys | HUB->ui_giving) && ui_first ())) {
+        return;
+    }
+    if ((k == LT_WAIT || k == LT_SLEEP || k == LT_SEARCH || k >= LT_STUDY || lwork) && !HUB->pc_task.mins) {
+        HUB->pc_task.done = (unsigned) (HUB->now - pt0);    /* (A timed work's its time, a window's climb's; a
+                                                **   long one's minutes the burning's, part 27's, as they go by) */
+    }
+    if (pc_hit || (pon && pnext < npath && HUB->now >= pdue)) {
+        step_on ();
+    }
+}
+
+#pragma code-name (push, "SW23CODE")
+#pragma rodata-name (push, "SW23RODATA")
+
+/* ---- The long task as it goes (HOUSE.md's long tasks): a walk stepped a square at a time as the clock goes, what
+** it meets told; any task stopped, hard (a blow or a wound: all wounds, the user's; a hostile in sight within 30
+** feet), or put to the player, soft (something else new seen: "Keep walking?"), or stopped as the player asks */
+static unsigned long pask;                      /* (When the question was put) */
+static unsigned long prem;                      /* (When it was to be free then) */
+
+static void __fastcall__ halt (unsigned char why)
+{
+    hub_map (0);
+    npath = pnext;                              /* (A walk: its way's end where it's got to) */
+    move.den = blocked;
+    went = (unsigned) (HUB->now - pt0);
+    HUB->pc_ready = HUB->now;
+    HUB->pc_task.asking = 0;
+    if (why != 0xFF) {
+        take_n = 0;                             /* (Stopped, hard or by the player: what it walked for dropped, a
+                                                **   thing to take up, a blow's close-in, a gathering) */
+        pfoe = 0;
+        gath = 0;
+        went_cut = move.how == A_WENT_TO;       /* (Not got there: its arrival not told as over to it) */
+        event (E_TASK, 0, why | HUB->pc_task.kind << 8);
+        HUB->pc_task.kind = LT_NONE;            /* (Its task over, told: a blow after it no second stop) */
+    }
+}
+
+unsigned char pc_cut;                           /* (work.h's) */
+static void __fastcall__ stop (unsigned char why)
+{
+    pc_cut = 1;
+    if (pon) {
+        halt (why);
+        return;
+    }
+    hub_map (0);
+    if (move.on) {                              /* (Work in place given up, a spell of digging: the part of it done
+                                                **   strenuous work all the same, the referee's; free_at its end) */
+        spend (GA_WORK, went - ((unsigned) free_at - (unsigned) HUB->now));
+    }
+    move.on = 0;                                /* (A spell of digging given up, or a wait cut short) */
+    if (HUB->pc_task.kind != LT_FIGHT) {
+        HUB->pc_ready = HUB->now;               /* (A fight's blow struck: its round out first) */
+    }
+    HUB->pc_task.asking = 0;
+    pc_hit = 0;                                 /* (A blow taken as it was asked: no second stop after the answer's) */
+    if (why != TE_OUT) {
+        evb = HUB->pc_task.what;                /* (Its words: what it was done to; a light's its kind) */
+    }
+    event (E_TASK, 0, why | HUB->pc_task.kind << 8);
+}
+
+static void __fastcall__ ask (unsigned char why)
+{
+    hub_map (0);
+    HUB->pc_task.asking = 1;
+    pask = HUB->now;
+    prem = HUB->pc_ready;
+    HUB->pc_ready = HUB->now;                   /* (The clock still at the turns pace till it's answered) */
+    if (!evb) {
+        evb = HUB->pc_task.what;                /* (Its words: what it's done to; a fight's its health) */
+    }
+    event (E_TASK, 0, why | HUB->pc_task.kind << 8);
+}
+
+/* Something new seen as it goes: a hostile within 30 feet stops it (6 squares), anything else asks; 1 if so */
+static unsigned char news (void)
+{
+    unsigned char n = seen_now (), k, nigh = 0;
+    struct actor* a;
+    unsigned dx, dy;
+
+    n &= ~pseen;
+    pseen |= n;
+    if (!n || !HUB->pc_task.kind || HUB->pc_task.kind == LT_FIGHT) {
+        return 0;                               /* (A fight's not stopped by one come into sight, nor asked) */
+    }
+    for (k = 0, a = HUB->actor; k < NACTORS; ++k, ++a) {
+        if (n & 1 << k) {
+            dx = a->x > HUB->pc_x ? a->x - HUB->pc_x : HUB->pc_x - a->x;
+            dy = a->y > HUB->pc_y ? a->y - HUB->pc_y : HUB->pc_y - a->y;
+            nigh |= a->attitude == AT_HOSTILE && dx <= 6 && dy <= 6;
+        }
+    }
+    view (V_STIR);                              /* (What it sees now, worded first) */
+    if (nigh) {
+        stop (TE_NEAR);
+    } else {
+        ask (TE_ASK_SEEN);
+    }
+    return 1;
+}
+
+/* The character's passing journalled as it leaves its square heading h (the traces': trod.inc's; the way it went from
+** there, a tracker's; a flame it carries, its smoke) */
+#include "trod.inc"
+
+static void __fastcall__ pc_trod (unsigned char h)
+{
+    struct tstep s;
+
+    hub_map (0);
+    s.kind = 0;
+    s.sn = HUB->pc_stratum;
+    s.head = h | (HUB->pc_light ? TS_LIT : 0);
+    s.x = HUB->pc_x;
+    s.y = HUB->pc_y;
+    trod (&s);
+}
+
+/* The run the walk's step i is in (../dq0/run.h's: a passage's real heading, the user's, 2026-10-31): its bearing in
+** sixteenths, the walk's passage (from its first step, pwalk0) cut into runs from its start, each its steps on the
+** path as far as the walk goes; a last one or two steps of the walk, of the run before's two headings, its own (too
+** few to show a shape of their own: a staircase's last step not a turn) */
+#include "../dq0/run.h"
+#pragma bss-name (push, "SW23RODATA")            /* (Its state the part's own: none kept from one call to the next) */
+static unsigned char __fastcall__ run_at (unsigned char i)
+{
+    static unsigned char j, n, r, a, b, k;
+    static unsigned char* p;
+
+    hy_bank (ovbank[OVBANKS + 1]);
+    for (j = pwalk0 <= i ? pwalk0 : i, a = 0xFF; ; j += run_n) {
+        for (n = 0, p = PATH_AT + 3 * j; n < RUN_MAX && j + n < npath; ++n, p += 3) {
+            run_s[n] = *p;
+        }
+        if (n < 3 && j + n == npath && a != 0xFF) {
+            for (k = 0; k < n && (run_s[k] == a || run_s[k] == b); ++k) {
+            }
+            if (k == n) {
+                return r;                       /* (A tail of the run before) */
+            }
+        }
+        r = run_of (n);
+        if (j + run_n > i) {
+            return r;
+        }
+        for (a = b = run_s[0], k = 1; k < run_n; ++k) {
+            if (run_s[k] != a) {
+                b = run_s[k];                   /* (Its two headings, for a tail after it) */
+            }
+        }
+    }
+}
+#pragma bss-name (pop)
+
+/* A walk's beat as it comes onto square x, y heading h (in a passage: E_BEAT): it turns or bends (its runs', the
+** user's: a staircase of steps one slant), goes through a doorway, rises or falls, or a quiet stretch (6 squares, 30
+** feet); 1 if one's told */
+static signed char pz;                          /* (The floor where the last beat was told, or the room's: a rise or a
+                                                **   fall counted from it, an incline's, slice 4.10's) */
+static unsigned char __fastcall__ beat (unsigned x, unsigned y, unsigned char h)
+{
+    unsigned char b = 0xFF, s = WS_AHEAD, t;
+    unsigned char* p;
+    signed char z, dz;
+
+    p = at (sn_, x, y);
+    t = p ? TILE (*p) : T_CORR;
+    z = elev_at (sn_, x, y);
+    dz = z - pz;
+    if (room_of (sn_, x, y) == 0xFF) {
+        if (proom >= 2) {                       /* (A room crossed, as the walk leaves it, to a door or a passage:
+                                                **   told as it goes, the user's) */
+            hub_map (0);
+            event (E_BEAT, 0, WB_CROSS);
+            bdark |= pfeel;                     /* (Felt across in the dark: its bearings', part 52's) */
+        }
+        proom = 0;
+        bout = 1;
+        h = run_at (pnext - 1);                 /* (The passage's run the step's in: its bearing, sixteenths) */
+        if ((z = (h - plast) & 15) != 0 && pprev) {    /* (A turn or a bend between two runs of the passage walked:
+                                                **   a staircase of steps one slant, HOUSE.md's a passage's heading) */
+            b = WB_TURN;
+            s = z < 8 ? WS_RIGHT : WS_LEFT;
+            if ((z = z < 8 ? z : 16 - z) >= 2) {
+                ++bbends;                       /* (A bend of an eighth or more: its bearings') */
+            }
+            if (z < 3) {
+                s = 0x10 | h;                   /* (A bend, not a turn: its new bearing told, believed by the UI, "The
+                                                **   passage bends away north-northeast") */
+            }
+        } else if (t == T_DOOR) {
+            b = WB_DOOR;
+        } else if ((unsigned char) (dz + 3) > 6 || t == T_STEPS) {     /* (Steps; or 4 feet or more risen or
+                                                **   fallen since the last beat: an incline, slice 4.10's) */
+            b = dz > 0 ? WB_UP : WB_DOWN;
+            if (dz > 0) {
+                spend (GA_WORK, pst << 1);      /* (Its climb, 4 feet told at a time: half a step a foot strenuous
+                                                **   work, HOUSE.md's moving and tiring) */
+            }
+        } else if (++pquiet >= 6) {
+            b = WB_QUIET;
+        }
+        pprev = 1;
+        plast = h;
+    } else {
+        pprev = 0;
+        ++proom;
+        pz = z;
+    }
+    hub_map (0);
+    if (b == 0xFF) {
+        return 0;
+    }
+    pz = z;
+    pquiet = 0;
+    event (E_BEAT, 0, b | s << 8);
+    return 1;
+}
+
+/* The character's long task as the clock goes (stepping's, as there's work for it): a walk's squares stepped as
+** their times come, a look every third square or at a beat (what's new seen); a task in place (a dig, a climb, a
+** wait) disturbed hard at once */
+void s_step_on (void)
+{
+    static unsigned char h, b, e;
+    static unsigned t, x, y, ox, oy;
+    unsigned char* p;
+
+    hub_map (0);
+    if (!HUB->pc_task.kind || HUB->pc_task.asking) {
+        return;
+    }
+    if (!pon) {                                 /* (In place) */
+        if (pc_hit) {
+            pc_hit = 0;
+            if (move.on && move.how == A_CLIMBING) {
+                cl_hold = 1;                    /* (Its grip tested at once: the round's end now) */
+                HUB->pc_ready = HUB->now;
+            } else if (HUB->pc_task.kind != LT_FIGHT && ((HUB->pc_task.kind != LT_WALK && HUB->pc_task.kind !=
+                LT_TRAVEL) || npath > pnext)) {
+                stop (TE_HIT);                  /* (A fight's blows at it no stop; nor a walk's stopped already,
+                                                **   come into a zone: told once; a journey's leg's the same) */
+            }
+        }
+        return;
+    }
+    if (pc_hit) {
+        pc_hit = 0;                             /* (Struck as it closes with its target, beside it: no stop, the
+                                                **   blow back as it arrives) */
+        hub_map (0);
+        halt (pfoe && zone_step (HUB->pc_x, HUB->pc_y, HUB->pc_x, HUB->pc_y) == 0xFF ? 0xFF : TE_HIT);
+        return;
+    }
+    dens_where ();
+    while (pnext < npath) {
+        hy_bank (ovbank[OVBANKS + 1]);
+        p = PATH_AT + 3 * pnext;
+        h = p[0];
+        t = p[1] | p[2] << 8;
+        hub_map (0);
+        if (HUB->now < pt0 + t) {
+            pdue = pt0 + t;                     /* (When the next comes: stepping looks for it) */
+            break;
+        }
+        x = HUB->pc_x + head_x[h];
+        y = HUB->pc_y + head_y[h];
+        if ((blocked = den_on (x, y)) != 0) {
+            HUB->pc_face = h;
+            halt (0xFF);                        /* (A denizen come into its way: stopped short, told as it arrives) */
+            return;
+        }
+        if (pthing == pnext + 1 && tripped ()) {
+            HUB->pc_face = h;                   /* (Over a thing in its way in the dark, fallen, prone: up again a
+                                                **   round, the next move's or "get up", part 43's, slice 4.1b's) */
+            halt (0xFF);
+            return;
+        }
+        if (!pnext) {
+            pz = elev_at (sn_, HUB->pc_x, HUB->pc_y);
+        }
+        pc_trod (h);                            /* (The square it leaves journalled: the traces', the way it went
+                                                **   from it) */
+        ox = HUB->pc_x;
+        oy = HUB->pc_y;
+        HUB->pc_x = x;
+        HUB->pc_y = y;
+        HUB->pc_face = h;
+        ++pnext;
+        if (!srch) {                            /* (A room searched whole's leg: its bar its whole time, stepping's) */
+            HUB->pc_task.done = pnext;
+        }
+        if ((e = quiet_sq (x, y) ? 0 : zone_step (ox, oy, x, y)) != 0) {    /* (HOUSE.md's engagement, part 24's; no one
+                                                **   near, nothing underfoot, its swaps spared, a square's) */
+            if (e != 0xFF) {
+                evb = e;                        /* (Come into an enemy's zone, or a square on in one: stopped; a
+                                                **   hostile one fought, part 24's fighting on) */
+                fwant |= 1;
+            }
+            halt (e == 0xFF ? 0xFF : TE_ENGAGED);   /* (0xFF: a close-in beside its target, the blow as it arrives) */
+            engaged (0, e);                     /* (Newly engaged by its walk: the engage initiative test, part 25's) */
+            return;
+        }
+        b = beat (x, y, h);
+        if (pnext < npath && (b || pnext % 3 == 0)) {
+            see (0);                            /* (Looking about as it goes: what's come into sight) */
+            if (news ()) {
+                return;
+            }
+            hub_map (0);
+            t = (unsigned) (HUB->now - pt0);    /* (Its exertion so far the referee's: a fatigue level more, asked) */
+            spend (pace_, t - pspent);
+            pspent = t;
+            if (wres) {
+                ask (TE_ASK_TIRED);
+                return;
+            }
+        }
+    }
+}
+
+/* Something new seen as a task in place goes (a dig, a wait: the denizens' bodies changed, stirred's) */
+unsigned char s_task_news (void)
+{
+    return news ();
+}
+
+/* A soft question answered: the task on as it was, its end as much later as the question took */
+static void go_on (void)
+{
+    unsigned long d = HUB->now - pask;
+
+    HUB->pc_task.asking = 0;
+    pt0 += d;
+    HUB->pc_ready = prem + d;
+}
+
+/* The player's stop (I_STOP: a its kind named, or none) and a soft question's answer (I_GO_ON) */
+void __fastcall__ s_task_word (const struct msg* m)
+{
+    unsigned char k;
+
+    hub_map (0);
+    k = HUB->pc_task.kind;
+    if (m->kind == I_ASK) {                     /* (A sound the UI heard: asked, if there's a task going; a fight only
+                                                **   its own, badly hurt or tiring, part 24's) */
+        if (k && !HUB->pc_task.asking && (k != LT_FIGHT || m->w1 != TE_ASK_HEARD)) {
+            ask ((unsigned char) m->w1);
+        }
+        return;
+    }
+    if (m->kind == I_GO_ON) {
+        if (HUB->pc_task.asking) {
+            go_on ();
+            event (E_TASK, 0, TE_ON | k << 8);
+        }
+        return;
+    }
+    if (!k) {
+        if (!m->w1) {
+            hid_op (m->a | HO_STOP);            /* (The player's stop, nothing to stop; a command's, nothing said:
+                                                **   "stop hiding", out of it: part 94's) */
+        }
+    } else if (m->a && m->a != k && (m->a != LT_WALK || k != LT_TRAVEL)) {
+        evb = m->a;                             /* (The one named: its b; "stop walking", a journey's leg too) */
+        event (E_TASK, 0, TE_NOT | k << 8);
+    } else if (k == LT_CLIMB) {
+        event (E_TASK, 0, TE_CANT | k << 8);   /* (Part way up: no stopping; asked, "no", it goes on all the same) */
+        if (HUB->pc_task.asking) {
+            go_on ();
+        }
+    } else {
+        if (k == LT_FIGHT) {                    /* (A command taking over: fought on after it, if an enemy engages
+                                                **   it still; the player's stop: those engaging it now left be.  The
+                                                **   round's blow posted, the turns pace's, struck first: told first) */
+            if (HUB->pc_foe) {
+                pc_blow ();
+            }
+            if (m->w1) {
+                fwant = 2;
+            } else {
+                fheld = 0xFF;
+            }
+        }
+        stop (TE_STOPPED);
+    }
+}
+
+/* The character's light gone out (part 27's: its fuel burnt, b its kind, the UI's to word), and it's in the dark:
+** its long task stopped hard with it (HOUSE.md's long tasks: the light going out), told as one (TE_OUT, its kind);
+** but a climb, part way up, and a fight go on, the light's going told alone */
+void __fastcall__ s_task_out (unsigned char b)
+{
+    hub_map (0);
+    evb = b;
+    if (HUB->pc_task.kind == LT_SLEEP) {        /* (Its eyes shut: unseen, it sleeps on, HOUSE.md's) */
+        return;
+    }
+    if (!HUB->pc_task.kind || HUB->pc_task.kind == LT_CLIMB || HUB->pc_task.kind == LT_FIGHT) {
+        event (E_TASK, 0, TE_OUT);
+    } else {
+        stop (TE_OUT);
+    }
+}
+
+#pragma code-name (push, "SW78CODE")            /* (Part 78's, go_to's with it: part 23's room for the walk's runs,
+                                                **   2026-11-01) */
+#pragma rodata-name (push, "SW78RODATA")
+/* The way across the room to its chunk's square tx, ty (the ways as worked out last), its squares added to the path
+** from where it began, in order */
+void __fastcall__ s_path_ways (unsigned char tx, unsigned char ty)
+{
+    static unsigned i;
+    static unsigned char n, k, d;
+    struct wcell* w;
+    unsigned char* p;
+
+    hy_bank (ovbank[OVBANKS + 1]);
+    for (n = 0, i = (unsigned) ty * CW + tx; (d = WAYS_AT[i].from) < 8 && n < PATH_MAX; ++n) {
+        i -= dir_x[d] + (int) dir_y[d] * CW;
+    }
+    if (npath + n > PATH_MAX) {
+        n = PATH_MAX - npath;
+    }
+    npath = k = npath + n;
+    for (i = (unsigned) ty * CW + tx; n && (d = (w = &WAYS_AT[i])->from) < 8; --n) {
+        p = PATH_AT + 3 * --k;
+        p[0] = DH (d);
+        p[1] = (unsigned char) w->t;
+        p[2] = (unsigned char) (w->t >> 8);
+        i -= dir_x[d] + (int) dir_y[d] * CW;
+    }
+    (hub_map) (at_bank);
+}
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+#include "wroom.inc"
+
+/* ==== Parts 43 and 44: the walk in the dark (the user's, 2026-10-22: HOUSE.md's walking in the dark), their own: its
+** way gone over as it sets out, a thing stumbled over as it goes (43's), what it meets where it ends, felt, or at a
+** faster pace blundered into (44's) */
+#pragma code-name (push, "SW43CODE")
+#pragma rodata-name (push, "SW43RODATA")
+#pragma static-locals (push, on)
+
+#define NBIG            6                       /* (The things in the way looked for, at most) */
+#define BIG_BULK        20                      /* (A thing in the way, felt or stumbled over: its bulk, pints, at
+                                                **   least, a chair's, a backpack's; */
+#define HEAVY_BULK      60                      /*   a heavy one, the book's heavy obstruction, a table's, a chest's) */
+
+/* Thing i known to the character: found by touch (as found things are) */
+static void __fastcall__ known (unsigned i)
+{
+    item_at (i)->flags |= I_KNOWN;
+    hub_map (0);
+}
+#pragma bss-name (push, "SW43RODATA")            /* (What's in the way, wanted only as a walk's worked out: dark_way's alone; the
+                                                **   main RAM's room, 2026-11-02) */
+static unsigned bigx[NBIG], bigy[NBIG], bigi[NBIG];
+static unsigned char bigk[NBIG], bigb[NBIG], nbig;
+#pragma bss-name (pop)
+static unsigned char pheavy;
+
+
+/* The walk worked out, in the dark (set_off's: feel_), its way gone over from where it sets out: the first thing on it
+** big enough to be in the way (BIG_BULK) that the character doesn't know of (lying on a square: the item store's); a
+** cautious walk stopped short of it, its foot finding it there (told as it gets there: pcut), a faster one to stumble
+** over it as it comes to it (pthing: tripped's).  Told as it sets out ("You feel your way north.", "You run north into
+** the dark.": a walk's, not a small move's).  1 if the thing's right before it, told (no walk) */
+unsigned char s_dark_way (void)
+{
+    struct item* p;
+    unsigned x, y, i;
+    unsigned char n, j, h = 0, h0 = move.face, b, sn = sn_;   /* (h0: the way it goes, as it'll face at its end: not
+                                                **   its first step's, a door's way round the room) */
+
+    hub_map (0);
+    x = HUB->pc_x;
+    y = HUB->pc_y;
+    for (i = nbig = 0; nbig < NBIG && (i = items (i, IN_SQUARE, 0)) != 0; ) {
+        p = ip;
+        if (p->sn != sn || (p->flags & I_KNOWN) || p->x - x + npath > 2 * npath || p->y - y + npath > 2 * npath) {
+            continue;                           /* (Not on its way's ground, or known: gone round, as in the light) */
+        }
+        bigx[nbig] = p->x;
+        bigy[nbig] = p->y;
+        j = p->kind;
+        hub_map (KIND_BANK);
+        if ((b = CATALOGUE[j].bulk) >= BIG_BULK) {
+            bigk[nbig] = j;
+            bigb[nbig] = b;
+            bigi[nbig++] = i;
+        }
+    }
+    for (n = 0; nbig && n < npath; ++n) {
+        hy_bank (ovbank[OVBANKS + 1]);          /* (The path, after the ways' queue: its headings) */
+        h = PATH_AT[3 * n];
+        x += head_x[h];
+        y += head_y[h];
+        for (j = 0; j < nbig && (bigx[j] != x || bigy[j] != y); ++j) {
+        }
+        if (j < nbig) {
+            break;
+        }
+    }
+    if (nbig && n < npath) {                    /* (Square n of its way: the thing's, j) */
+        if (!rush_) {                           /* (Cautious: stopped short of it, its foot on it) */
+            pcut = bigk[j] + 1;
+            pthi = bigi[j];
+            if (!n) {
+                known (pthi);
+                event (E_BEAT, 0, WB_THING | bigk[j] << 8);
+                move.on = pcut = 0;
+                HUB->pc_face = h;
+                HUB->pc_ready = HUB->now;
+                HUB->pc_going = IDLE;
+                return 1;
+            }
+            npath = n;
+            hy_bank (ovbank[OVBANKS + 1]);
+            dt_ = PATH_AT[3 * n - 2] | (unsigned) PATH_AT[3 * n - 1] << 8;   /* (To the square before it) */
+            mx = x - head_x[h];                 /* (Where it ends, for its bound_for: a walk's move.x, y its passage's
+                                                **   start, the senses' felt) */
+            my = y - head_y[h];
+            move.face = h;
+            move.ledge = 0;
+            move.den = 0;
+            if (move.how == A_STOPPED) {
+                move.how = A_STEPPED;           /* (A trap past it not come to) */
+            }
+        } else {
+            pthing = n + 1;                     /* (Faster: stumbled over, as it comes to it) */
+            pthk = bigk[j];
+            pthi = bigi[j];
+            pheavy = bigb[j] >= HEAVY_BULK;
+        }
+    }
+    hub_map (0);
+    if (lim_ == 250 && npath) {                 /* (Not a walk of no steps: a close-in's later leg already where it can
+                                                **   get, "You run northeast into the dark." told again for nothing, the
+                                                **   fight soak's seed 31, 2026-11-06) */
+        event (E_BEAT, 0, WB_FEEL | (unsigned) (h0 | rush_ << 4) << 8);
+    }
+    return 0;
+}
+
+/* Over a thing in its way at a faster pace in the dark (step_on's, as it comes to it: pthing): the book's stumble roll
+** (the referee's P_STUMBLE: steps the darkness's 4 worse, the thing's 2, a heavy one's 4, a run's 2, a sprint's 4);
+** failed, fallen over it (the walk stopped short of it, a round to rise: step_on's), else stumbled and on.  Told, and
+** the thing known (its foot found it).  1 if it fell */
+unsigned char s_tripped (void)
+{
+    signed char g;
+
+    known (pthi);
+    wsteps = -(4 + (pheavy ? 4 : 2) + (prush >= GA_SPRINT ? 4 : prush >= GA_RUN ? 2 : 0));
+    g = test_w (P_STUMBLE, 0);
+    hub_map (0);
+    event (E_BEAT, 0, (G_OK (g) ? WB_STUMBLE : WB_TRIP) | pthk << 8);
+    if (!G_OK (g)) {
+        hub_map (0);
+        HUB->pc_pos = POS_PRONE;                /* (Fallen over it: prone, slice 4.1b's) */
+    }
+    pthing = 0;
+    return !G_OK (g);
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+#pragma code-name (push, "SW44CODE")
+#pragma rodata-name (push, "SW44RODATA")
+
+/* (Its own copy: the main RAM's room) */
+static void __fastcall__ known44 (unsigned i)
+{
+    item_at (i)->flags |= I_KNOWN;
+    hub_map (0);
+}
+
+/* A blunt blow from no one (rs.h's HC_STRIKE: b its aspect, | its place (Z_*) times 32; its dice, more), the UI told
+** (E_HARM): the tenths it's out for */
+static unsigned __fastcall__ struck (unsigned char b, unsigned char c, unsigned char w1)
+{
+    struct req* r;
+    unsigned out;
+
+    hub_map (0);
+    r = &HUB->slot[SLOT_WORLD];
+    r->kind = RS_HARM;
+    r->actor = 0;
+    r->other = 0;
+    r->a = HC_STRIKE;
+    r->b = b & 3;
+    r->c = c;
+    r->w1 = w1;
+    r->w2 = b >> 5;
+    r->text[0] = 0;
+    r = hub_ask (SLOT_WORLD);
+    out = r->w2;
+    event (E_HARM, 0, HC_STRIKE | r->b << 8 | (out ? E_OUT : 0));
+    harm_fx ();                                 /* (What it dropped, fallen prone: part 49's) */
+    hub_map (0);
+    r->state = REQ_FREE;
+    return out;
+}
+
+/* The walk in the dark ended (arrive's, how its A_*, the character where it got to: mx, my): if it went its whole way
+** and met something there (a walk on, across or a small move; a walk to a place or a thing went where it meant to),
+** what: cautious, felt and told ("Your hands meet a wall.", "Your foot finds something on the floor: a chest.", "The
+** floor falls away before you."); faster, blundered into: a wall, a door, bars or a rise run into (a blunt blow to the
+** head, a jog's a die, a run's two, a sprint's three; a walk's none; a door's or bars' a thump the denizens hear), an
+** edge (a drop, a pit's) stopped short at by a test of the character's dodging (a walk's 4 steps the easier, a jog's
+** none, a run's 4 the harder, a sprint's 8), or gone over: a fall (a drop's height, a pit's depth, and a spiked pit's
+** spikes), and a pit climbed out of */
+static const signed char edge_[4] = { 4, 0, -4, -8 };
+unsigned char __fastcall__ s_dark_end (unsigned char how)
+{
+    struct trap* q;
+    unsigned char k, d = move.face, n, feet;
+    unsigned x, y, out = 0;
+    int z;
+
+    hub_map (0);
+    if (HUB->pc_swim || (HUB->pc_wet & 0x7F) >= 3) {
+        prush = 0;                              /* (Come into deep water on the way: no running into anything, its hands
+                                                **   first: told as they meet it) */
+    }
+    if (how == A_CROSSED) {
+        how = A_STEPPED;                        /* (Across a room it doesn't see: no "You cross the room.") */
+    }
+    if (pnext < pfull) {
+        pcut = 0;
+        return how;                             /* (Stopped short: a denizen, a blow, the player, a stumble: told) */
+    }
+    if (pcut) {
+        known44 (pthi);
+        event (E_BEAT, 0, WB_THING | (pcut - 1) << 8);
+        pcut = 0;
+        return how;
+    }
+    if ((how != A_WALKED && how != A_STEPPED) || !(k = ahead (d))) {
+        hub_map (0);
+        return how;
+    }
+    move.ledge = 0;                             /* (Its ledge felt: no E_LEDGE, its height unseen) */
+    hub_map (0);
+    if (!prush) {
+        event (E_BEAT, 0, WB_FELT | k << 8);
+        return how;
+    }
+    if (k != FA_DROP && k != FA_PIT) {          /* (Run into it) */
+        event (E_BEAT, 0, WB_HIT | k << 8 | prush << 12);
+        if (k == FA_DOOR || k == FA_BARS) {
+            wk.m.kind = E_NOISE;                /* (A thump: the denizens hear it; the work's event, its room) */
+            wk.m.who = 0;
+            wk.m.a = 2 + prush;
+            wk.m.b = NZ_BLOW;
+            wk.m.w1 = HUB->pc_x;
+            wk.m.w2 = HUB->pc_y;
+            wk.m.t = HUB->now;
+            hub_event (&wk.m);
+            wk.m.b = 0;
+        }
+        if (prush > GA_WALK) {
+            busy (stept + struck (AS_BLUNT | Z_HIGH << 5, prush - GA_WALK, 0));
+        }
+        return how;
+    }
+    wsteps = edge_[(prush - GA_WALK) & 3];      /* (At the edge: stopped short, or over it) */
+    if (G_OK (test_w (P_DODGE_HAZARD, 0))) {
+        hub_map (0);
+        event (E_BEAT, 0, WB_SHORT | k << 8);
+        return how;
+    }
+    hub_map (0);
+    event (E_BEAT, 0, WB_OFF | k << 8);
+    x = mx + head_x[d];
+    y = my + head_y[d];
+    z = elev_at (sn_, mx, my) - elev_at (sn_, x, y);
+    feet = z > 120 ? 120 : z;
+    q = 0;
+    if (k == FA_PIT) {                          /* (A pit's depth: its record's) */
+        at (sn_, x, y);
+        for (n = C->ntraps, q = C->trap; n && (q->x != cx_ || q->y != cy_); --n, ++q) {
+        }
+        feet = n && q->power ? q->power : 10;
+        k = n ? q->kind : TK_PIT;
+    }
+    hub_map (0);
+    HUB->pc_x = x;
+    HUB->pc_y = y;
+    bound_for (x, y);
+    out = fall (feet, 0);
+    if (q) {                                    /* (In a pit: its spikes, and climbed out of to where it came from) */
+        if (k == TK_SPIKED) {
+            out += struck (AS_POINT | Z_LOW << 5, 1 + feet / 10, feet / 5);
+        }
+        hub_map (0);
+        cl.up = 3;                              /* (A pit's: a slip ends it, D13's) */
+        cl.need = feet;
+        cl.done = 0;
+        cl.x = mx;
+        cl.y = my;
+        event (E_CLIMB, 0, K_BEGUN << 8 | feet);
+        climb_round ();
+        if (out) {
+            busy (out + ROUND_T);
+        }
+        return how;
+    }
+    busy (stept + out);
+    mx = x;
+    my = y;
+    return how;
+}
+
+#pragma static-locals (pop)
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* ==== Part 24: engagement, and a blow's close-in */
+#pragma code-name (push, "SW24CODE")
+#pragma rodata-name (push, "SW24RODATA")
+
+/* ---- Engagement (HOUSE.md's, the book's engagement zones): an enemy on its feet and conscious (a hostile or
+** unfriendly denizen: one that strikes at a character beside it) has a zone, its square and the eight round it, but
+** not round a corner (a diagonal with solid squares on both sides); one lying down only its own square, one senseless
+** none.  The denizens move a square at a time and a hostile one stops beside the character to strike, so the rule
+** holds for them as they are; the character's walks are stopped by it (step_on) */
+
+/* Square ax, ay beside square x, y, not round a corner (the chunk in the window after) */
+static unsigned char __fastcall__ beside (unsigned x, unsigned y, unsigned ax, unsigned ay)
+{
+    static unsigned char* p;
+    int dx = ax - x, dy = ay - y;
+
+    if (dx < -1 || dx > 1 || dy < -1 || dy > 1 || (!dx && !dy)) {
+        return 0;
+    }
+    if (dx && dy && (!(p = at (sn_, x + dx, y)) || !T_CLEAR (*p)) && (!(p = at (sn_, x, y + dy)) || !T_CLEAR (*p))) {
+        return 0;
+    }
+    return 1;
+}
+
+/* The enemy whose zone square x, y is in: it plus 1, or 0 (the hub in the window after) */
+static unsigned char __fastcall__ engager (unsigned x, unsigned y)
+{
+    static unsigned char k;
+    struct actor* a;
+    unsigned ax, ay;
+
+    for (k = 0; k < NACTORS; ++k) {
+        hub_map (0);
+        a = &HUB->actor[k];
+        if (!a->state || a->sn != HUB->pc_stratum || a->pos == POS_PRONE || a->doing == DO_DOWN || a->state > 1 || HUB->pc_hid ||
+            DO_UNAWARE (a->doing) || a->attitude > AT_UNFRIENDLY) {
+            continue;                           /* (Not one that hasn't noticed the character: roaming, its mind's
+                                                **   doing as it doesn't sense it, DENIZENS.md's; every actor's) */
+        }
+        ax = a->x;
+        ay = a->y;
+        if (beside (x, y, ax, ay)) {
+            hub_map (0);
+            return k + 1;
+        }
+    }
+    hub_map (0);
+    return 0;
+}
+
+/* The close-in's target beside square x, y (on its feet or not: it's walked up to) */
+static unsigned char __fastcall__ near_foe (unsigned x, unsigned y)
+{
+    struct actor* a;
+    unsigned ax, ay;
+
+    hub_map (0);
+    a = &HUB->actor[(pfoe - 1) & 7];
+    if (!a->state || a->sn != HUB->pc_stratum) {
+        return 0;
+    }
+    ax = a->x;
+    ay = a->y;
+    return beside (x, y, ax, ay);
+}
+
+/* A walk's square stepped onto (x, y, from ox, oy: step_on's): 0xFF beside a close-in's target; the enemy whose zone
+** it's come into plus 1, | TE_STILL if it was in it already; 0 neither */
+unsigned char __fastcall__ s_zone_step (unsigned ox, unsigned oy, unsigned x, unsigned y)
+{
+    unsigned char e, *p;
+
+    if (pfeel) {
+        across (0, 0xFE);                       /* (In the dark: as what its hands find changes, told) */
+    }
+
+    if (ox != x || oy != y) {
+        if ((p = at (sn_, x, y)) != 0 && TILE (*p) == T_RUBBLE) {
+            wade (pst | WADE_MORE);             /* (Rubble clambered over: twice the step's time, slice 4.10's) */
+        }
+        if (HUB->pc_wet || HUB->pc_air || (at (sn_, x, y) && (C->wany || C->air))) {
+            wade (pst);                         /* (A walk's step into water, or in it: its time the more, swimming,
+                                                **   part 73's, slice 4.9's) */
+        }
+    }
+    hub_map (0);
+    if (pfoe && near_foe (x, y)) {
+        return 0xFF;
+    }
+    if ((e = engager (x, y)) != 0 && e == engager (ox, oy)) {
+        e |= TE_STILL;
+    }
+    return e;
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* ==== Part 73 (slice 4.9's: DUNGEON.md's water, HOUSE.md's water): the character come onto its square as it walks
+** (part 24's zone_step, as its chunk has water or it was in water): the water's told as it comes into it, deeper,
+** shallower, out of it (WB_WATER, its band times 256, | 0x8000 running); the time more its step takes (tenths: the walk's
+** step its pace's, step): wading a foot or two, half again; waist-deep, twice; out of its depth, swimming, a minute's
+** swim's squares (the referee's P_SWIM, tested as it begins and each minute after: its grade's distance, a minute's
+** strenuous work, its flames put out as it begins); sinking, under for the minute, its breath held (the referee's: its
+** seconds), past it drowned (the bodies' time, part 70's: dead of it) */
+#pragma code-name (push, "SW73CODE")
+#pragma rodata-name (push, "SW73RODATA")
+
+unsigned char __fastcall__ on_pc (unsigned i);  /* (Part 10's stub) */
+#define WADE_FT         3                       /* (Waist-deep: wading hard, the house's) */
+#define SWIM_FT         5                       /* (Over the head: swimming, the book's "deeper than their height",
+                                                **   the house's five feet) */
+static unsigned char __fastcall__ band (unsigned char d)
+{
+    d &= 0x7F;
+    return !d ? 0 : d < WADE_FT ? 1 : d < SWIM_FT ? 2 : 3;
+}
+
+/* ---- The air (2026-10-31: DUNGEON.md's bad air, HOUSE.md's): the air where the character stands (its chunk's pocket,
+** the maker's, caves.c's air_pocket: within its reach of its middle; an explosion's afterdamp gone four of the clock's
+** high words on), thinned a step by a draught of 2 or more (the senses' air_s); as it changes, the referee told at once
+** (the bodies' time, part 70's: its flame's way in it, the breath's), its flames put out in thick blackdamp; firedamp
+** at a naked flame (a lantern's only when it's thick) bursts into flame: a burn (stones falling where the rock's
+** poor not yet), its lights out, a noise as loud as any, the pocket burnt off, its afterdamp (whitedamp) left (AIR_STATE) */
+static unsigned char air_q (void)
+{
+    unsigned char q, r, t;
+    signed char dx, dy;
+
+    hub_map (0);
+    t = ((unsigned char*) &HUB->now)[2];
+    r = HUB->air_s >> 1;
+    if (!at (HUB->pc_stratum, HUB->pc_x, HUB->pc_y) || !(q = C->air)) {
+        return 0;
+    }
+    dx = cx_ - C->ax;
+    dy = cy_ - C->ay;
+    if (dx * dx + dy * dy > C->ar * C->ar || (AQ_KIND (q) == AQ_WHITE && C->aat && (unsigned char) (t - C->aat) >= 4)) {
+        return 0;
+    }
+    return AQ_STR (q) > r ? q - r : 0;
+}
+
+void __fastcall__ air_harm (unsigned char a, unsigned char b, unsigned char c);
+#pragma code-name (push, "SW74CODE")            /* (Part 74's: part 73's room, 2026-11-03) */
+#pragma rodata-name (push, "SW74RODATA")
+void __fastcall__ s_air_harm (unsigned char a, unsigned char b, unsigned char c)
+{
+    struct req* r;
+
+    hub_map (0);
+    r = &HUB->slot[SLOT_WORLD];
+    r->kind = RS_HARM;
+    r->actor = r->other = 0;
+    r->a = a;
+    r->b = b;
+    r->c = c;
+    r->w1 = 0;
+    r->w2 = Z_HIGH;
+    r->text[0] = 0;
+    r = hub_ask (SLOT_WORLD);
+    b = r->b;
+    r->state = REQ_FREE;
+    event (E_HARM, 0, a | b << 8);
+    harm_fx ();                                 /* (What it dropped, fallen: part 49's) */
+}
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+static void air_here (void)
+{
+    struct msg am;                              /* (On the C stack: the main RAM's room) */
+    unsigned char q = air_q (), f = 0, k, s;
+    unsigned i, x, y;
+
+    hub_map (0);
+    if (q == HUB->pc_air) {
+        return;
+    }
+    for (i = 0; (i = items (i, IN_ACTOR | IN_ITEM | IN_FLAGS, I_LIT)) != 0; ) {
+        if (on_pc (i)) {
+            k = item_at (i)->kind;
+            hub_map (KIND_BANK);
+            f |= CATALOGUE[k].flags & K_HANG ? FLM_LAMP : FLM_LIT;     /* (A lantern's flame; else a naked one) */
+        }
+    }
+    k = AQ_KIND (q);
+    s = AQ_STR (q);
+    hub_map (0);
+    if (k == AQ_FIRE && (f & FLM_LIT ? s >= 2 : f && s == 3)) {
+        if (AQ_KIND (HUB->pc_air) == AQ_FIRE) {
+            f |= FLM_BURST;
+        } else {
+            q = AQ_FIRE << 4 | 1;               /* (Its first step into it, from air that's not: the flame's warning, the
+                                                **   thin firedamp's, a step before the burst: the user's, 2026-11-03,
+                                                **   "warn before bursting"; the next step in, unless it's back out) */
+        }
+    } else if (f && k == AQ_BLACK && s == 3) {
+        f |= FLM_OUT;
+    }
+    if (f & (FLM_BURST | FLM_OUT)) {            /* (Its lights out: the swim's way) */
+        for (i = 0; (i = items (i, IN_ACTOR | IN_ITEM | IN_FLAGS, I_LIT)) != 0; ) {
+            if (on_pc (i)) {
+                item_at (i)->flags &= ~I_LIT;
+            }
+        }
+        light_now ();
+    }
+    hub_map (0);
+    HUB->pc_air = q;
+    HUB->pc_flm = f | FLM_NEW;
+    body_ask ();                                /* (Its words: the referee's, rsair.h's) */
+    if (f & FLM_BURST) {
+        hub_map (0);
+        am.kind = E_NOISE;                      /* (As loud as anything: the denizens hear it) */
+        am.who = 0;
+        am.a = 9;
+        am.w1 = x = HUB->pc_x;
+        am.w2 = y = HUB->pc_y;
+        am.t = HUB->now;
+        hub_event (&am);
+        k = ((unsigned char*) &HUB->now)[2] & 0x7F;
+        if (at (HUB->pc_stratum, x, y)) {       /* (Burnt off: its afterdamp left, kept) */
+            change (HUB->pc_stratum, x - cx_ + C->ax, y - cy_ + C->ay, AQ_WHITE << 4 | 2, k ? k : 1, AIR_STATE);
+        }
+        air_harm (HC_FIRE, 0, s + 1);           /* (A burn, 3d6 or 4d6: the house's) */
+        hub_map (0);
+        HUB->pc_air = AQ_WHITE << 4 | 2;
+    }
+}
+
+static unsigned __fastcall__ wade_t (unsigned step)
+{
+    struct req* r;
+    unsigned i;
+    unsigned char d, b, sq;
+    signed char g;
+
+    air_here ();                                /* (The air: 2026-10-31) */
+    d = water_at (0);
+    hub_map (0);
+    b = band (HUB->pc_wet);
+    HUB->pc_wet = d;
+    if (band (d) != b) {
+        event (E_BEAT, 0, WB_WATER | band (d) << 8 | (d & WET_RUNS ? 0x8000 : 0));
+    }
+    if ((b = band (d)) < 3) {
+        HUB->pc_swim = HUB->pc_under = 0;
+        return b == 2 ? step : b ? step / 2 : 0;
+    }
+    if (!HUB->pc_swim || (int) ((unsigned) HUB->now - HUB->pc_swat) >= 0) {
+        if (!HUB->pc_swim) {                    /* (Its flames out as it swims: HOUSE.md's) */
+            for (i = 0, b = 0; (i = items (i, IN_ACTOR | IN_ITEM | IN_FLAGS, I_LIT)) != 0; ) {
+                if (on_pc (i)) {
+                    item_at (i)->flags &= ~I_LIT;
+                    b = 1;
+                }
+            }
+            if (b) {
+                light_now ();
+                hub_map (0);
+                event (E_BEAT, 0, WB_DOUSED);
+            }
+        }
+        wsteps = d & WET_RUNS ? -4 : 0;         /* (A stream's current: four steps harder) */
+        g = ask_w (RS_TEST, P_SWIM, 0);
+        r = &HUB->slot[SLOT_WORLD];             /* (Its reply's w1 its squares, w2 its breath: the slot's still) */
+        sq = r->w1 > 60 ? 60 : (unsigned char) r->w1;
+        HUB->pc_breath = r->w2 > 255 ? 255 : (unsigned char) r->w2;
+        spend (GA_WORK, sq ? 600 : 1800);       /* (A minute's strenuous work; under, three times the book's) */
+        hub_map (0);
+        HUB->pc_swat = (unsigned) HUB->now + 600;
+        if (!sq) {                              /* (It sinks: under for the minute, the book's) */
+            HUB->pc_swim = 1;
+            if ((HUB->pc_under += 60) > HUB->pc_breath || HUB->pc_under < 60) {
+                HUB->pc_under = 0xFF;           /* (Drowned: the bodies' time tells the referee, part 70's) */
+                body_ask ();
+                return 0;
+            }
+            event (E_BEAT, 0, WB_UNDER);
+        } else {
+            if (HUB->pc_under || !HUB->pc_swim) {
+                event (E_BEAT, 0, WB_SWIM | (G_OK (g) ? 0x100 : 0) | (HUB->pc_under ? 0x200 : 0));
+            }
+            HUB->pc_under = 0;
+            HUB->pc_swim = sq;
+        }
+    }
+    i = 600 / HUB->pc_swim;
+    return i > step ? i - step : 0;
+}
+
+/* A step's time the more (the water's as it goes on through it, wade_t; WADE_MORE, its own, rubble's): the walk's next
+** square the later and its end too, so a walk gets all the way, and a step's own time is spent (2026-11-03: dq0streamswim) */
+unsigned __fastcall__ s_wade (unsigned step)
+{
+    step = step & WADE_MORE ? step & ~WADE_MORE : wade_t (step);
+    hub_map (0);
+    pt0 += step;
+    HUB->pc_ready += step;
+    free_at += step;
+    return step;
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+#pragma code-name (push, "SW24CODE")
+#pragma rodata-name (push, "SW24RODATA")
+
+unsigned char s_close_on (void);
+static void __fastcall__ fight_begin (unsigned char k);
+static void __fastcall__ fight_blow (unsigned char k);
+
+/* What a thing swung does (rshouse.h's, the house's) */
+#define RS_HOUSE_SWING  fight_swing
+#include "../dq0/rshouse.h"
+#undef RS_HOUSE_SWING
+
+/* The thing named that strikes (the hub's pc_strike) a soft one (the house's: the user's, 2026-10-22, "if it is
+** something soft ... it should reply with something like 'You attempt to batter the door with the noodle, but it seems
+** ineffectual'"): its blow at k (the actor plus 1) one attempt, no harm, a round's time, told (E_BEAT's WB_SWAT), no
+** fight begun of it; 1 if it was (the hub in the window after) */
+static unsigned char __fastcall__ swatted (unsigned char k)
+{
+    unsigned char s;
+
+    hub_map (0);
+    if (!SK_IS_KIND (s = HUB->pc_strike)) {
+        return 0;
+    }
+    hub_map (KIND_BANK);
+    s = fight_swing (CATALOGUE + SK_KIND (s));
+    hub_map (0);
+    if (s != IM_SOFT) {
+        return 0;
+    }
+    busy (HUB->round);
+    event (E_BEAT, 0, WB_SWAT | k << 8);
+    return 1;
+}
+
+/* What it fights back with unbidden (the user's, 2026-10-22: what's in its hands): the thing it holds the referee
+** would strike with (RS_WIELD: its main hand's first, slice 4.1b's), as a thing named is (SK_OF), but a soft one;
+** else the best it holds (SK_BEST: its fists, its hands empty); its hand the hub's pc_shand */
+static unsigned char in_hand (void)
+{
+    struct req* r;
+    unsigned char n, s;
+
+    held_kinds ();
+    r = &HUB->slot[SLOT_WORLD];
+    r->kind = RS_WIELD;
+    r->actor = 0;
+    r->b = 0;
+    r->x[0] = held_k[0];
+    r->x[1] = held_k[1];
+    r = hub_ask (SLOT_WORLD);
+    s = r->result;
+    r->state = REQ_FREE;
+    HUB->pc_shand = 0;
+    if (!s) {
+        return SK_BEST;
+    }
+    HUB->pc_shand = held_h[s - 1];
+    s = held_k[s - 1];
+    hub_map (KIND_BANK);
+    n = fight_swing (CATALOGUE + s);
+    hub_map (0);
+    return n == IM_SOFT ? SK_BEST : SK_OF (s);
+}
+
+#define AIM_NONE        0xFF                    /* (A close-in's aim: no blow, walked up to) */
+/* A blow's close-in begun (I_CLOSE: walked up to its target, then struck; engaged already, refused, the user's) */
+void __fastcall__ s_close_go (const struct msg* m)
+{
+    unsigned char e;
+
+    hub_map (0);
+    if ((e = engager (HUB->pc_x, HUB->pc_y)) != 0 && e != m->a) {
+        evb = e | TE_STILL;
+        event (E_TASK, 0, TE_ENGAGED);
+        return;
+    }
+    pfoe = m->a;
+    paim = m->w1 ? AIM_NONE : m->b;             /* (w1: walked up to, no blow: "go to the rat", the UI's) */
+    pstrike = m->x[1];
+    pshand = m->x[2] ? m->x[2] : shand_of (pstrike);
+    pfd = 0xFF;
+    s_close_on ();
+}
+
+/* The close-in as the character's free (its walk done, or begun): beside its target, the blow struck (I_ATTACK's: a
+** round); nearer than it was as it last set out, on again (it's moved); else out of reach still (told, TE_FAR).  2 if
+** it's walking or striking, 0 if it's done */
+unsigned char s_close_on (void)
+{
+    static unsigned x, y, px, py, dx, dy;
+    static unsigned char k, leg;
+    struct actor* a;
+
+    hub_map (0);
+    k = (pfoe - 1) & 7;
+    a = &HUB->actor[k];
+    px = HUB->pc_x;
+    py = HUB->pc_y;
+    if (a->state && a->sn == HUB->pc_stratum) {
+        x = a->x;
+        y = a->y;
+        if (beside (px, py, x, y)) {
+            hub_map (0);
+            pfoe = 0;
+            if (paim == AIM_NONE) {
+                return 0;                       /* (Gone up to it, no blow) */
+            }
+            HUB->pc_strike = pstrike;
+            HUB->pc_shand = pshand;
+            HUB->pc_aim = paim;
+            fheld = 0;
+            if (swatted (++k)) {
+                return 2;                       /* (A soft thing's: one attempt, no fight) */
+            }
+            fight_begin (k | TE_QUIET);         /* (The walk over: the blow's round, and fighting on after it) */
+            fight_blow (k);
+            return 2;
+        }
+        dx = x > px ? x - px : px - x;
+        dy = y > py ? y - py : py - y;
+        if (dy > dx) {
+            dx = dy;
+        }
+        if (dx < pfd) {
+            leg = pfd != 0xFF;                  /* (A later leg: its target moved on) */
+            pfd = dx > 0xFE ? 0xFE : (unsigned char) dx;
+            go_near = 1;                        /* (The nearest square it can reach, if the way can't reach its
+                                                **   target's: out of reach still, TE_FAR, as it gets there) */
+            go_to (x, y);                       /* (No way at all: told, the walk's words) */
+            go_near = 0;
+            if (!move.on) {
+                pfoe = 0;
+            } else if (leg) {
+                move.how = A_WALKED;            /* (Walked on: "You go over to it." told of its first leg alone) */
+            }
+            return move.on ? 2 : 0;
+        }
+    }
+    pfoe = 0;
+    evb = k + 1;
+    event (E_TASK, 0, TE_FAR);
+    return 0;
+}
+
+/* ---- Fighting on (HOUSE.md's, the user's, 2026-10-20: "once engaged in combat, you should continue to attack your
+** target as you can, without actively having to say "attack" each time"): a long task of its own (LT_FIGHT, the
+** hub's pc_task: its foe the target plus 1, its done the blows struck), begun as the character attacks (I_ATTACK, a
+** close-in come beside its target) and as a hostile enemy engages it (one striking at it, or one whose zone stops
+** its walk: fwant, looked at as it's free; not one that isn't hostile, a wary rat keeping its distance; not while
+** it's senseless, but as it comes round, if it's engaged still).  As it's free, a blow at its target with what it
+** holds, while the target's within reach and able; its target beaten (dead, senseless, out of reach), the next
+** enemy engaging it, turned to (fight_foe: the one that struck at it last, else the first); none, the task over,
+** told ("No foe is left beside you.": a senseless one left lying, "attack the rat" finishes it).  A command that
+** takes time takes over (the UI's I_STOP, w1 1: its round out, then the command; fought on after it if an enemy
+** engages it still), the player's stop ends it (the enemies engaging it then left be, fheld, till they've left it or
+** it attacks); the free commands are the UI's, and an attack as it fights its target changed (fight_go).  Badly hurt
+** as it fights (its health's band worse: rs.h's H_BADLY, H_CRITICAL), asked ("You're badly hurt.  Keep fighting?"),
+** the blows going on at the real paces (a pause in a real-time fight would only cost it), the clock still at the
+** turns pace till it's answered.  Tiring as it fights isn't decided: none yet.
+**
+** The forms to come (the user's, 2026-10-20) the same task: a missile weapon's, its target within range, seen, a
+** clear line (fight_reach's), its next missile taken before each shot, none left the task over (fight_on's, by the
+** blow), the next foe one in range (fight_foe's), an enemy engaging the character ending it, the melee's taking over
+** (fight_on's, as it begins one); a setting of the player's widening where it begins ("autoengage with sword at close
+** range": the zone and a square more, closed with; a missile weapon's bands), fight_foe's; an ally's, by its actor */
+static unsigned char fhurt;                     /* (Its health's band as it began, or as it was last asked of) */
+static unsigned char fsaid;                     /* (The next blow the player's: at its target whatever its state, if
+                                                **   it's within reach, "attack the rat": one senseless finished) */
+
+/* Its target k (the actor plus 1) within reach (beside the character, round no corner; a missile weapon's, to
+** come: within range, seen, a clear line): 2, and able (on its stratum, conscious); 1, senseless; 0 neither (the hub
+** in the window after) */
+static unsigned char __fastcall__ fight_reach (unsigned char k)
+{
+    struct actor* a;
+    unsigned ax, ay;
+    unsigned char d;
+
+    if (pshoot) {
+        return shot_op (SO_REACH, k, 0);        /* (A missile's: within range, seen, a clear line, part 65's) */
+    }
+    hub_map (0);
+    a = &HUB->actor[(k - 1) & 7];
+    if (!k || !a->state || a->sn != HUB->pc_stratum) {
+        return 0;
+    }
+    d = a->doing == DO_DOWN ? 1 : 2;
+    ax = a->x;
+    ay = a->y;
+    if (!beside (HUB->pc_x, HUB->pc_y, ax, ay)) {
+        d = 0;
+    }
+    hub_map (0);
+    return d;
+}
+
+/* The foe it turns to, or begins on: a hostile enemy engaging the character (in its zone: on its feet, conscious,
+** beside it round no corner; sensing it, not fleeing), not one the player's stopped fighting (fheld's, its bit let go
+** once it isn't one); the one that struck at it last, else the first.  It plus 1, or 0 (the hub in the window after).
+** (A setting of the player's, to come, widens it: a hostile within its range) */
+static unsigned char fight_foe (void)
+{
+    static unsigned char k, f, b;
+    struct actor* a;
+    unsigned ax, ay;
+
+    if (pshoot) {
+        return pc_shot (0xFF);                  /* (A missile's: the nearest hostile it can shoot at, part 67's) */
+    }
+    for (k = f = 0; k < NACTORS; ++k) {
+        hub_map (0);
+        a = &HUB->actor[k];
+        b = 1 << k;
+        if (a->state == 1 && a->sn == HUB->pc_stratum && a->attitude == AT_HOSTILE && a->pos != POS_PRONE &&
+            a->doing != DO_ROAM && a->doing < DO_FLEE) {
+            ax = a->x;
+            ay = a->y;
+            if (beside (HUB->pc_x, HUB->pc_y, ax, ay)) {
+                if (!(fheld & b) && (!f || k + 1 == flast)) {
+                    f = k + 1;
+                }
+                continue;
+            }
+        }
+        fheld &= ~b;
+    }
+    hub_map (0);
+    return f;
+}
+
+/* Fighting on begun at k (the actor plus 1, | TE_QUIET: begun by the player's blow, not worded): the long task, its
+** target, told (the UI busy till it's done, a line it holds taking it over: TE_FIGHT); the hub in the window */
+static void __fastcall__ fight_begin (unsigned char k)
+{
+    task (LT_FIGHT, 0);
+    HUB->pc_task.foe = k & 0x0F;
+    fhurt = HUB->pcsum.health;
+    fsaid = 0;
+    pc_cut = 0;
+    evb = k;
+    event (E_TASK, 0, TE_FIGHT | LT_FIGHT << 8);
+}
+
+/* Its blow at k: the character busy its round, the blow posted (the hub's pc_foe) and struck, at the real paces at
+** once, at the turns pace as the clock moves on (turns_run's); its record's (the hub in the window) */
+static unsigned char ftired;                    /* (A level more tired by its fighting: asked, fight_on's) */
+
+static void __fastcall__ fight_blow (unsigned char k)
+{
+    if (!pshoot && swatted (k)) {               /* (Its target changed as it fought, struck with a soft thing: one
+                                                **   attempt, the fight over) */
+        pc_cut = 1;
+        return;
+    }
+    busy (HUB->round);
+    spend (GA_WORK, HUB->round);                /* (A round of fighting strenuous work: the user's, 2026-10-21, the
+                                                **   book's second variant, a level each five minutes of it) */
+    ftired |= wres;
+    hub_map (0);
+    HUB->pc_task.foe = k;
+    ++HUB->pc_task.done;
+    HUB->pc_foe = k;
+    if (HUB->tpr) {
+        pc_blow ();
+    }
+}
+
+/* The player's blow (I_ATTACK: a the one struck at, b the aim, x[1] what it strikes with): while it fights, its target
+** changed, struck at as the character's next free; else struck now, a round of its time, and fought on after it */
+void __fastcall__ s_fight_go (const struct msg* m)
+{
+    pshand = m->x[2] ? m->x[2] : shand_of (m->x[1]);    /* (The hand that holds it: said, else the main hand's
+                                                **   first, slice 4.1b's) */
+    hub_map (0);
+    HUB->pc_strike = m->x[1];
+    HUB->pc_shand = pshand;
+    HUB->pc_aim = m->b & ~AIM_SHOT;
+    pshoot = (m->b & AIM_SHOT) != 0;            /* (A shot or a throw: part 65's, fought on as a blow is) */
+    fheld = 0;
+    if (HUB->pc_task.kind == LT_FIGHT && !pc_cut) {
+        HUB->pc_task.foe = m->a;
+        fsaid = 1;
+        return;
+    }
+    if (!pshoot && swatted (m->a)) {
+        return;                                 /* (A soft thing's: one attempt, no fight) */
+    }
+    fight_begin (m->a | TE_QUIET);
+    fight_blow (m->a);
+}
+
+#define FW_RUN          0x80                    /* (fwant's: a flight's run on, as it's free: disengage_go's) */
+static unsigned char fleeh;                     /* (Its way) */
+
+/* Fighting on as the character's free (the main loop's, while its long task's LT_FIGHT, or as an enemy may engage it,
+** fwant; idle 1, it wasn't busy: the UI at its prompt): fighting, a blow at its target if it's within reach and able
+** (or the player's own, at one within reach), else at the next foe, turned to; none, the fight over, told.  Not
+** fighting, a hostile engaging it begins it, told (after a command that took a fight over, fwant 2, turned to).
+** 2 if it's striking (or asking), 0 if it's done (E_READY), 3 if it was idle and still is */
+unsigned char __fastcall__ s_fight_on (unsigned char idle)
+{
+    struct msg q;                               /* (Not static: a part's statics the main RAM's) */
+    static unsigned char k, h;
+
+    if (rs_live) {
+        return idle ? 3 : 0;                    /* (The reach's steps under way, its command asked again first) */
+    }
+    hub_map (0);
+    if (HUB->pc_task.kind == LT_FIGHT) {
+        if (pc_cut) {
+            goto over;                          /* (Stopped, the player's or a command's: its round out, told as it
+                                                **   stopped) */
+        }
+        if (HUB->pcsum.cond & C_STUNNED) {      /* (In shock, come round: in no state to fight, the referee's; the
+                                                **   fight over, told) */
+            evb = 1;
+            event (E_TASK, 0, TE_NO_FOE | LT_FIGHT << 8);
+over:
+            HUB->pc_task.foe = 0;
+            return 0;
+        }
+        if (pshoot) {                           /* (Shooting, an enemy engaging it: the melee's, with what it holds,
+                                                **   a bow the book's stick; else on with its missiles) */
+            pshoot = 0;
+            if (!(pshoot = !fight_foe ())) {
+                HUB->pc_strike = in_hand ();
+            }
+        }
+        h = fight_reach (k = HUB->pc_task.foe);
+        if (h != 2 && (!h || !fsaid)) {
+            if (!(k = fight_foe ())) {          /* (Its target beaten: the next, or none: told, but after a blow alone,
+                                                **   its words enough, "You finish the giant rat where it lies.") */
+                if (HUB->pc_task.done > 1) {
+                    evb = pshoot << 1;          /* (A missile's: "No foe is left in your sights.") */
+                    event (E_TASK, 0, TE_NO_FOE | LT_FIGHT << 8);
+                }
+                HUB->pc_task.foe = 0;
+                fwant = 0;
+                return 0;
+            }
+            evb = k | TE_STILL;
+            event (E_TASK, 0, TE_FIGHT | LT_FIGHT << 8);
+        }
+        fsaid = 0;
+        if ((h = HUB->pcsum.health) > fhurt && h >= H_BADLY && h <= H_CRITICAL) {
+            fhurt = h;                          /* (Badly hurt as it fights: asked) */
+            evb = h;
+            if (!HUB->tpr) {
+                q.kind = I_ASK;                 /* (The clock still at the turns pace till it's answered: then the
+                                                **   blow) */
+                q.w1 = TE_ASK_HURT;
+                task_word (&q);
+                return 2;
+            }
+            event (E_TASK, 0, TE_ASK_HURT | LT_FIGHT << 8);     /* (The blows on as it asks) */
+        }
+        if (ftired) {                           /* (A level more tired: asked as a hurt's is, the blows on as it
+                                                **   asks; the clock still at the turns pace) */
+            ftired = 0;
+            if (!HUB->tpr) {
+                q.kind = I_ASK;
+                q.w1 = TE_ASK_TIRED;
+                task_word (&q);
+                return 2;
+            }
+            event (E_TASK, 0, TE_ASK_TIRED | LT_FIGHT << 8);
+        }
+        fight_blow (k);                         /* (A missile weapon's, to come: its next missile taken first) */
+        return 2;
+    }
+    if (fwant & FW_RUN) {                       /* (A flight disengaged, free of them: a run on that way, part 26's) */
+        fwant &= ~FW_RUN;
+        if (!engager (HUB->pc_x, HUB->pc_y) && flee_on ()) {
+            return 2;
+        }
+    }
+    if (!((h = fwant) & 1) && idle) {
+        return 3;
+    }
+    fwant = 0;
+    pshoot = 0;
+    if (!(k = fight_foe ()) && HUB->pc_auto && (k = pc_shot (PS_AUTO)) != 0) {
+        pshoot = 1;                             /* (None beside it, its auto-target range set: a hostile within it
+                                                **   shot at, what it shoots with taken, part 67's; 2026-10-30) */
+    }
+    if (!k || (HUB->pcsum.cond & C_STUNNED)) {
+        return idle ? 3 : 0;                    /* (None; or it's in shock, in no state to fight) */
+    }
+    fight_begin (h & 2 ? k | TE_STILL : k);    /* (A hostile engaging it: fought back, at the middle, with what it
+                                                **   holds; after a command that took a fight over, turned to) */
+    HUB->pc_aim = Z_MID;
+    if (!pshoot) {
+        HUB->pc_strike = in_hand ();
+    }
+    fight_blow (k);
+    return 2;
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* ==== Part 25: the engage initiative test, and a grope's */
+#pragma code-name (push, "SW25CODE")
+#pragma rodata-name (push, "SW25RODATA")
+
+/* ---- The engage initiative test (HOUSE.md's, the user's, 2026-10-20; the book's optional rule): as one engages
+** another (eng the one whose move did it, def the other: 0 the character, else an actor's entry plus 1, the actor
+** beside the character, on its feet), both test their quickness (the referee's RS_CONTEST, P_INITIATIVE each), and a
+** defender that does better gains a tactical advantage, an action more at once: it strikes first (a blow before the
+** engager's, told so: FW_FIRST), or an actor that would rather, one not hostile, disengages (a square back out of
+** reach, wbody.c's: told, TE_AWAY; cornered, it strikes).  The character's blow first stops its long task, as a blow
+** at it does.  Its callers': a walk come into an enemy's zone, a close-in come beside its target (step_on's), an enemy
+** come up beside the character (wbody.c's: def 0); none under dq0 -I (the tests'), nor while the character climbs.
+** The walk's (eng 0) def is zone_step's: an enemy plus 1 (| TE_STILL, engaged with it already: none), 0xFF the
+** close-in's target.  1 if the defender struck first, 2 if it backed away, 0 neither */
+unsigned char __fastcall__ s_engaged (unsigned char eng, unsigned char def)
+{
+    struct req* r;
+    struct actor* a;
+    unsigned char k, f, z;
+
+    if (def == 0xFF) {
+        def = pfoe;
+    }
+    if (def & TE_STILL) {
+        return 0;
+    }
+    k = ((eng ? eng : def) - 1) & 7;
+    hub_map (0);
+    a = &HUB->actor[k];
+    if (noinit || HUB->pc_hid || (move.on && move.how == A_CLIMBING) || !a->state || a->sn != HUB->pc_stratum ||
+        a->pos == POS_PRONE || (unsigned char) (a->doing - DO_DOWN) < 2 || (unsigned) (a->x - HUB->pc_x + 1) > 2 ||
+        (unsigned) (a->y - HUB->pc_y + 1) > 2) {
+        return 0;
+    }
+    r = &HUB->slot[SLOT_WORLD];
+    r->kind = RS_CONTEST;
+    r->actor = eng;
+    r->other = def;
+    r->a = r->b = P_INITIATIVE;
+    r->steps = 0;
+    r->c = 0;
+    r = hub_ask (SLOT_WORLD);
+    f = r->result;
+    r->state = REQ_FREE;
+    if (f != 2) {
+        return 0;                               /* (The engager as quick, or quicker: as it was) */
+    }
+    if (def) {
+        if ((f = den_first (k, HUB->actor[k].attitude > AT_HOSTILE)) == 2) {
+            pfoe = 0;                           /* (Backed away: a close-in on it given up, the player's to say
+                                                **   what next) */
+            evb = def;
+            event (E_TASK, 0, TE_AWAY);
+        }
+        pc_hit = 0;                             /* (Its walk stopped already: a blow at it first no stop more) */
+        return f;
+    }
+    f = HUB->pc_foe;                            /* (The character's blow first, at the middle: one it had posted
+                                                **   kept) */
+    z = HUB->pc_aim;
+    HUB->pc_foe = eng;
+    HUB->pc_aim = Z_MID | FW_FIRST;
+    pc_blow ();
+    hub_map (0);
+    HUB->pc_foe = f;
+    HUB->pc_aim = z;
+    pc_hit = 1;
+    fwant |= 1;                                 /* (And fought on, a hostile one: part 24's) */
+    return 1;
+}
+
+/* ---- A grope (HOUSE.md's, the user's, 2026-10-20; the book's: a thing handled in a fight): a thing of kind k taken
+** up, drawn or put away while the character's engaged (part 24's zone) is a test of its hands (the referee's
+** P_GROPE); 1 if it failed, its words in the hub's text ("You fumble for the sword.": the round wasted, the caller's),
+** 0 if it went, or the character isn't engaged (dq0 -I: never tested); the hub in the window after */
+unsigned char __fastcall__ s_fumble_try (unsigned char k)
+{
+    char w[16];
+    struct req* r;
+    signed char g;
+
+    hub_map (0);
+    if (noinit || rs_live || !zone_step (HUB->pc_x, HUB->pc_y, HUB->pc_x, HUB->pc_y)) {
+        return 0;                               /* (rs_live: the reach's steps' last, tested as each began) */
+    }
+    hub_map (0);
+    r = &HUB->slot[SLOT_WORLD];
+    r->kind = RS_TEST;
+    r->actor = 0;
+    r->a = P_GROPE;
+    r->b = 0;
+    r->steps = 0;
+    r = hub_ask (SLOT_WORLD);
+    g = r->grade;
+    r->state = REQ_FREE;
+    if (G_OK (g)) {
+        return 0;
+    }
+    hub_map (KIND_BANK);
+    strcpy (w, CATALOGUE[k].name);
+    hub_map (UI_BANK);
+    strcpy (UIREC->things_text, "You fumble for the ");
+    strcat (UIREC->things_text, w);
+    strcat (UIREC->things_text, ".");
+    hub_map (0);
+    return 1;
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* ==== Part 26: disengaging */
+#pragma code-name (push, "SW26CODE")
+#pragma rodata-name (push, "SW26RODATA")
+
+/* ---- Disengaging (HOUSE.md's, the user's, 2026-10-21: the book's, Combat 7): an engaged character moves a square,
+** then, if it's no longer engaged, a half-move more (its walk's squares a round), straight on (step_to's: a wall, a
+** ledge, a denizen stops it; another enemy's zone, step_on's), with no blow that round; the only way an engaged one
+** moves.  The way the player's, else away from the foe engaging it (the nearest way open to that: straight away, half
+** left or right, then aside; a passage's four alone).  A flight the same, then, free of them, a run on that way
+** (fight_on's, FW_RUN); not engaged, a run from the nearest foe near.  Engaged still after it, fought on (fwant's) */
+
+/* The nearest foe within a dozen squares of the character (hostile or unfriendly, on its feet), plus 1; or 0 */
+static unsigned char near_foe12 (void)
+{
+    unsigned char k, f, d, best;                /* (Not static: a part's statics the main RAM's) */
+    struct actor* a;
+    unsigned dx, dy;
+
+    for (k = f = 0, best = 13; k < NACTORS; ++k) {
+        hub_map (0);
+        a = &HUB->actor[k];
+        if (!a->state || a->sn != HUB->pc_stratum || a->pos == POS_PRONE || (unsigned char) (a->doing - DO_DOWN) < 2 ||
+            a->attitude > AT_UNFRIENDLY || !(*at (a->sn, a->x, a->y) & T_VIS)) {
+            continue;                           /* (One it can't see isn't fled from: nothing given away, 2026-11-03) */
+        }
+        hub_map (0);
+        dx = a->x > HUB->pc_x ? a->x - HUB->pc_x : HUB->pc_x - a->x;
+        dy = a->y > HUB->pc_y ? a->y - HUB->pc_y : HUB->pc_y - a->y;
+        d = dx > dy ? (dx > 12 ? 13 : (unsigned char) dx) : (dy > 12 ? 13 : (unsigned char) dy);
+        if (d < best) {
+            best = d;
+            f = k + 1;
+        }
+    }
+    hub_map (0);
+    return f;
+}
+
+/* The square beside the character on heading h open to step onto (its floor passable, no denizen on it; in a
+** passage, the four ways alone): 1 (dens_where's first) */
+static unsigned char __fastcall__ open_to (unsigned char h)
+{
+    unsigned x, y;
+    unsigned char* p;
+    unsigned char sn;
+
+    hub_map (0);
+    sn = HUB->pc_stratum;
+    x = HUB->pc_x + head_x[h];
+    y = HUB->pc_y + head_y[h];
+    return ((h & 1) == 0 || room_of (sn, HUB->pc_x, HUB->pc_y) != 0xFF) && (p = at (sn, x, y)) != 0 && T_PASS (*p) &&
+        !den_on (x, y);
+}
+
+/* A flight's run on, free of the foes after its disengage (fight_on's): the way on open, a run that way, 1 */
+unsigned char s_flee_on (void)
+{
+    dens_where ();
+    if (!open_to (fleeh)) {
+        return 0;                               /* (Cornered: the disengage enough) */
+    }
+    fwant = 0;
+    runs = 1;
+    step_to (fleeh, 250, 0);
+    runs = 0;
+    hub_map (0);
+    return move.on;
+}
+
+/* I_DISENGAGE (w1 the way, H_*, 0xFF away; w2 1 a flight): begun, told (E_TASK TE_BREAK), or none (TE_FREE) */
+void __fastcall__ s_disengage_go (const struct msg* m)
+{
+    static const unsigned char off[5] = { 0, 1, 7, 2, 6 };
+    unsigned char e, h, k, n, f;
+    unsigned x, y;
+
+    dens_where ();
+    hub_map (0);
+    x = HUB->pc_x;
+    y = HUB->pc_y;
+    f = m->w2 != 0;
+    e = zone_step (x, y, x, y);                 /* (The enemy engaging it, part 24's: a close-in's target beside it,
+                                                **   that one) */
+    if (!(e = e == 0xFF ? pfoe : e & 0x3F)) {
+        if (!f || !(e = near_foe12 ())) {
+            evb = f;                            /* (Not engaged; or a flight with none near to flee) */
+            event (E_TASK, 0, TE_FREE);
+            return;
+        }
+        f = 2;                                  /* (A run from one not engaging it) */
+    }
+    h = m->w1;
+    if (h > H_NW) {                             /* (Away from it: the nearest way open) */
+        hub_map (0);
+        h = bearing ((int) x - HUB->actor[(e - 1) & 7].x, (int) y - HUB->actor[(e - 1) & 7].y);
+        for (k = 0; k < sizeof off && !open_to (n = (h + off[k]) & 7); ++k) {
+        }
+        if (k == sizeof off) {
+            evb = 2;                            /* (No way back open) */
+            event (E_TASK, 0, TE_FREE);
+            return;
+        }
+        h = n;
+    }
+    hub_map (0);
+    n = HUB->pcsum.gstep[GA_WALK];
+    n = f == 2 ? 250 : 1 + HUB->round / (n ? n : 10);    /* (A square, a half-move more: the walk's squares a round) */
+    evb = e;
+    event (E_TASK, 0, TE_BREAK | (unsigned) f << 8);
+    fleeh = h;
+    fwant |= f == 1 ? FW_RUN | 1 : 1;           /* (Free of them, a flight's run on: fight_on's; engaged still,
+                                                **   fought on) */
+    runs = f == 2;
+    step_to (h, n, !f);                         /* (Backing away facing the foe; a flight turned to run) */
+    runs = 0;
+}
+
+/* A wait begun (I_WAIT's, part 53's, its time busy): engaged (not a sleep, nor a timed work), a pass (the book's,
+** Combat 7), its round active combat, strenuous work as a round fought is (the book's second variant of combat
+** fatigue: every round of it, whatever's done in it; HOUSE.md's fighting on, 2026-10-31), a longer wait's rest after
+** its first round */
+void __fastcall__ s_passed (const struct msg* m)
+{
+    unsigned t;
+
+    hub_map (0);
+    if (m->w2 || (m->a & WA_SLEEP) || !zone_step (HUB->pc_x, HUB->pc_y, HUB->pc_x, HUB->pc_y)) {
+        return;
+    }
+    hub_map (0);
+    t = HUB->round;
+    if (!(m->a & WA_MIN) && m->w1 && m->w1 < t) {
+        t = m->w1;                              /* (A wait of less than a round said) */
+    }
+    free_at += t;
+    spend (GA_WORK, t);
+    hub_map (0);
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+static unsigned char pc_waited;
+
+/* An intent carried out, the UI's: a step, a walk, a climb (each answered at once: the main RAM's); a turn, a wait
+** and the quit part 53's (intent_few: slice 4.2's, the main RAM's room); the rest part 37's (intent_more) */
+#pragma code-name (push, "SW47CODE")
+#pragma rodata-name (push, "SW47RODATA")
+/* A small move (I_STEP: DUNGEON.md's; part 47's since 2026-11-03, a small part's copies for part 9's): n squares on heading h (the UI's: by the words, else by the pace), its facing
+** kept if keep (backing up, a step aside); in a room straight
+** across its floor (across's rules: its edge, a ledge, a denizen or a trap stops it), in a passage along it (go's,
+** walk's: a fork, a door or a denizen stops it) */
+void __fastcall__ s_step_to (unsigned char h, unsigned char n, unsigned char keep)
+{
+    unsigned char r;
+
+    dens_where ();
+    here ();
+    paced ();
+    npath = 0;
+    lim_ = n;
+    move.on = 0;
+    if ((r = room_of (sn_, mx, my)) != 0xFF) {
+        across (h, r);
+    } else {
+        go (h);
+    }
+    lim_ = 250;
+    hub_map (0);
+    if (move.on && (move.how == A_CROSSED || move.how == A_WALKED || move.how == A_STEPPED)) {
+        move.how = A_STEPPED;
+        if (keep) {
+            move.face = HUB->pc_face;
+        }
+    }
+}
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* A way set out on, a plain step's or a walk's (the heading, | 8 a step, | 16 a walk: E_VIEW V_SETOFF's b), told as it begins: its first
+** words at once, its look as it gets there (the user's D17: a step's first letter was its look's, a second on; only one
+** that's under way, what stops it at once its own words) */
+static unsigned go_eq;                          /* (turn's, turns_run's: the events the denizens have had their turn at) */
+static void __fastcall__ set_out (unsigned char h)
+{
+    if (move.on) {
+        hub_map (0);
+        h = (h & 0x7F) | (HUB->eq_head == go_eq ? 0x80 : 0);
+        evb = h & 0x7F;
+        view (V_SETOFF);
+        if (h & 0x80) {
+            hub_map (0);
+            go_eq = HUB->eq_head;               /* (Its words alone: no turn of the denizens' for them, turns_run's) */
+        }
+    }
+}
+
+static void __fastcall__ intent (struct msg* m)
+{
+    if ((unsigned char) (m->kind - I_STOP) < 3) {   /* (I_STOP, I_GO_ON, I_ASK) */
+        task_word (m);                          /* (The long task's: no rest begun) */
+        return;
+    }
+    if ((HUB->pcsum.cond & C_FATIGUED || (HUB->pcsum.load & 2)) && HUB->now > free_at) {
+        rest_go ();                             /* (Stood still since it was last free: rest, or a load's tiring, the
+                                                **   referee's: part 76's) */
+    }
+    free_at = HUB->now;
+#define MOVES   (1UL << I_GO | 1UL << I_CLIMB | 1UL << I_GOTO | 1UL << I_STEP | 1UL << I_TAKE | 1UL << I_CLOSE | \
+                 1UL << I_DISENGAGE | 1UL << I_TRAVEL)
+    if ((MOVES >> m->kind & 1) && (HUB->pc_pos || (HUB->pcsum.cond & C_MOVE) || pmode) && legs (L_GO)) {
+        return;                                 /* (Prone, its legs not whole: up first, or crawling; or no move:
+                                                **   part 50's, slice 4.1b's) */
+    }
+    switch (m->kind) {
+    case I_GO:
+        tgx = m->w1;
+        tgy = m->w2;
+        go (m->a & 7);
+        set_out ((m->a & 7) | 16);
+        break;
+    case I_CLIMB:
+        climb (m->a);
+        break;
+    case I_STEP:
+        step_to (m->w1 & 7, m->w2, (m->w1 & STEP_KEEP) != 0);
+        set_out ((m->w1 & 7) | 8);
+        break;
+    case I_WAIT:
+    case I_TURN:
+        intent_few (m);                         /* (Part 53's) */
+        break;
+    default:
+        intent_more (m);                        /* (The rest: part 37's) */
+        break;
+    }
+}
+
+/* ==== Part 53: a turn, a wait, the quit (intent's; its own part, the main RAM's room: slice 4.2's) */
+#pragma code-name (push, "SW53CODE")
+#pragma rodata-name (push, "SW53RODATA")
+
+/* A timed long task begun, t tenths long (a wait, a sleep; the timed work, a spell's casting to come, as they're
+** longer): its length in tenths, or in minutes past what sixteen bits of them hold (LONG_T, 100 minutes: the long
+** task's mins, its part done counted in minutes too, the lights' burning's, part 27's).  Part 53's (the main RAM's
+** room) */
+static void __fastcall__ task_for (unsigned char kind, unsigned long t)
+{
+    task (kind, t > LONG_T ? (unsigned) (t / 600) : (unsigned) t);
+    HUB->pc_task.mins = t > LONG_T;
+}
+
+/* Stood still since it was last free (free_at: an intent's, and as the time it believes is seen to, part 76's): rest, or a
+** load's tiring on its feet, the referee's (HOUSE.md's a load borne: standing or crouched, GA_STOOD; lying, sitting,
+** kneeling, asleep or senseless, GA_REST) */
+void s_rest_go (void)
+{
+    if (HUB->pc_task.kind == LT_SLEEP && HUB->now >= HUB->pc_ready && !HUB->pc_task.asking) {
+        HUB->pc_task.kind = LT_NONE;            /* (Woken, its eyes open: what it sees now, what's come told) */
+        spend (GA_REST, 0);
+        looked (0);
+        if (HUB->look.ch) {
+            view (V_STIR);
+        }
+        hub_map (0);
+    }
+    if (HUB->now > free_at) {
+        spend (HUB->pc_pos & ~POS_CROUCHED ? GA_REST : GA_STOOD, HUB->now - free_at);
+        hub_map (0);
+        free_at = HUB->now;
+    }
+}
+
+void __fastcall__ s_intent_few (struct msg* m)
+{
+    unsigned long t;
+
+    hub_map (0);                                /* (Asked again by the things, the reach's own: a chunk's bank in the window
+                                                **   then, and its time written there, 2026-11-04, the life soak's seed 71) */
+    switch (m->kind) {
+    case I_WAIT:                                /* (w1 tenths, or minutes, WA_MIN's: a long wait's, a sleep's) */
+        t = m->a & WA_MIN ? (unsigned long) m->w1 * 600 : m->w1 ? m->w1 : HUB->round;
+        busy (t);
+        if (m->w2 >> 8) {                       /* (A timed work of the UI's, the things': its long task, its end
+                                                **   the UI's as the character's free, not stopped) */
+            if (HUB->pc_hid) {
+                hid_op (HO_END | HW_OUT);
+            }
+            task (m->w2 >> 8, m->w1);
+            HUB->pc_task.what = 0x80 | (m->w2 >> 1 & 0x7F);
+            break;
+        }
+        pc_waited = 1;                          /* (Its eyes looked to as it ends: the senses') */
+        burn_ask |= TS_ASK;                     /* (And the time it believes, as it begins and ends: part 76's) */
+        if ((m->a & WA_SLEEP) && (HUB->pc_pos == POS_STANDING || HUB->pc_pos == POS_CROUCHED)) {
+            HUB->pc_pos = POS_PRONE;            /* (A sleeper lies down, every actor's: its load borne no more, up by
+                                                **   the Rise as it goes on, the user's, 2026-11-03) */
+        }
+        if (!m->w2 && t > HUB->round) {
+            task_for ((m->a & (WA_SLEEP | WA_REST)) == WA_SLEEP ? LT_SLEEP : LT_WAIT, t);  /* (A wait longer than a round,
+                                                **   or a sleep: a long task, in minutes past 100 of them; a rest awake) */
+            if (HUB->pc_task.kind == LT_SLEEP) {
+                looked (0);                     /* (Its eyes shut: the senses' look sees nothing as it sleeps, HOUSE.md's) */
+                spend (GA_REST, 0);             /* (And its hearing at half: the referee's summary) */
+                hub_map (0);
+            }
+        }
+        free_at = HUB->now;                     /* (Waiting: rest; engaged, a pass: part 26's) */
+        passed (m);
+        if (!m->w2) {
+            evb = m->a;                         /* (Its unit and its sleep, for the words: E_TIME's b) */
+            event (E_TIME, 0, m->w1 ? m->w1 : HUB->round);
+        }
+        break;
+    case I_TURN:
+        HUB->pc_face = m->a & 7;
+        busy (stept);
+        view (V_FACING);                        /* (Its first words told at once, the look after: V_TURNED's) */
+        see (0);
+        view (V_TURNED);
+        break;
+    }
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* ==== Part 7 (wwin.c's, its room): a stretch of the map drawn as the character goes (slice 4.2's) */
+#pragma code-name (push, "SW7CODE")
+#pragma rodata-name (push, "SW7RODATA")
+
+/* How true what it draws now is (the hub's pc_drawn: the referee's P_DRAW test, HOUSE.md's the map kept; a skill
+** opened by it told, E_TASK's TE_LEARNT); its map's make the better or the worse for it (its quality, the mean of
+** the last and this test's: a critical success 9, a marginal 6, a marginal failure 3, a critical 0); what it draws
+** with used up by it (drawn_down's) */
+static void drawn_down (void);
+void s_draw_test (void)
+{
+    struct req* r = &HUB->slot[SLOT_WORLD];
+    signed char g;
+    unsigned char opened, q;
+    unsigned i = 0, id = HUB->pc_map;
+
+    here ();
+    if (!HUB->pc_light && dark ()) {
+        return;                                 /* (No light to draw by, none of its own and its square unseen as it
+                                                **   last looked: nothing drawn, nothing used up, HOUSE.md's the map
+                                                **   kept, 2026-10-26) */
+    }
+    r->kind = RS_TEST;
+    r->actor = 0;
+    r->a = P_DRAW;
+    r->b = 0;
+    r->steps = 0;
+    r->result = 0;
+    r = hub_ask (SLOT_WORLD);
+    g = r->grade;
+    opened = r->result;
+    r->state = REQ_FREE;
+    HUB->pc_drawn = g;
+    if (opened) {
+        event (E_TASK, 0, TE_LEARNT);           /* ("You start to learn drawing.": the UI's) */
+    }
+    q = g == G_CS ? 9 : g == G_MS ? 6 : g == G_MF ? 3 : 0;
+    while ((i = items (i, IN_ACTOR | IN_ITEM, 0)) != 0) {
+        if (ip->id == id) {
+            ip->quality = (ip->quality + q + 1) >> 1;
+            break;
+        }
+    }
+    drawn_down ();
+    hub_map (0);
+}
+
+/* ---- Things used up (HOUSE.md's, the user's, 2026-10-23: "Ink, pencils, charcoal, etc., should be used up
+** eventually"), one way for every kind, by its data (as a light's fuel is: the item's fuel, its minutes left, its whole
+** life the catalogue's burns, FU_DRAW's): thing n used up by minutes (by), or, by none, one of a lot (qty: a missile's,
+** slice 4.7's to call, its stub to come); used up, gone, told ("Your charcoal is worn to nothing.": E_BEAT's WB_SPENT, its
+** kind): 1, else 0 */
+static struct item* up;
+static unsigned char upk;
+unsigned char __fastcall__ s_use_up (unsigned n, unsigned char by)
+{
+    up = item_at (n);
+    if (!(upk = up->kind)) {
+        return 0;                               /* (Gone already) */
+    }
+    if (by && up->fuel > by) {
+        up->fuel -= by;
+        return 0;
+    }
+    if (!by && --up->qty) {
+        return 0;
+    }
+    up->kind = 0;
+    hub_map (0);
+    event (E_BEAT, 0, WB_SPENT | upk << 8);
+    return 1;
+}
+
+/* A thing used up by its key (IO_USE, the UI's first aid: a bandage a dressing takes, slice 4.3's), the first the
+** character carries: one of its lot used up (s_use_up's); IR_OK, or IR_NONE (none) */
+unsigned char __fastcall__ on_pc (unsigned i);  /* (Part 10's stub) */
+unsigned char __fastcall__ s_use_key (const char* key)
+{
+    unsigned i = 0;
+    unsigned char kd;
+
+    while ((i = items (i, IN_ACTOR | IN_ITEM, 0)) != 0) {
+        kd = item_at (i)->kind;
+        hub_map (KIND_BANK);
+        if (!strcmp (CATALOGUE[kd].tool, key) && on_pc (i)) {
+            kd = item_at (i)->wear;             /* (Water's wear: from still water, the flux's, feed.c's) */
+            s_use_up (i, 0);
+            hub_map (0);
+            HUB->ireq.x = kd;
+            return IR_OK;
+        }
+    }
+    return IR_NONE;
+}
+
+/* A drawing's minutes (DRAW_USE: a room come into, a way walked, mapping on paper) off what it draws with (the map
+** making's, chart_w: things.c's chart_now, as the light's made, the handy ones by their keys): a point (charcoal,
+** chalk, a pencil), else its quill and its ink; one spent, the map making made again (light_now's) */
+#define DRAW_USE        2
+static void drawn_down (void)
+{
+    if (chart_w[2] ? s_use_up (chart_w[2], DRAW_USE) : s_use_up (chart_w[3], DRAW_USE) | s_use_up (chart_w[4],
+        DRAW_USE)) {
+        light_now ();
+    }
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* ==== Part 37: the rest of the UI's intents carried out (intent's; its own part, the main RAM's room: slice 4.1's) */
+#pragma code-name (push, "SW37CODE")
+#pragma rodata-name (push, "SW37RODATA")
+
+/* The walk worked out last stops at the trap on its way (tx_, ty_, from fx_, fy_: its chunk's, C's, made the
+** frame's), to be set off as it gets there (or noticed in time: wtrap.c's): part 37's (the main RAM's room, slice
+** 4.2's: only as a walk's worked out with a trap on its way) */
+void s_on_way (void)
+{
+    unsigned ox = STRATUM (sn_).x0 + C->cx * CW, oy = STRATUM (sn_).y0 + C->cy * CW;
+
+    tx_ += ox;
+    ty_ += oy;
+    fx_ += ox;
+    fy_ += oy;
+    hub_map (0);
+    move.on = 1;
+    move.how = A_STOPPED;
+    move.sn = sn_;
+    move.x = tx_;
+    move.y = ty_;
+    move.face = bearing ((int) (tx_ - fx_), (int) (ty_ - fy_));
+    set_off (cut_t);
+}
+
+void __fastcall__ s_intent_more (struct msg* m)
+{
+    unsigned char k, d;
+
+    memcpy (&lw_m, m, sizeof lw_m);             /* (Kept: a tool's reach first, things.c's part 83) */
+    if (HUB->pc_hid && m->kind != I_ATTACK && m->kind != I_CLOSE && m->kind != I_LOOK && m->kind != I_TRACE &&
+        m->kind != I_RISE && !(m->kind == I_PORTAL && (m->a == PA_CHECK || m->a == PA_SEARCH))) {
+        hid_op (HO_END | HW_OUT);               /* (Doing a thing: out of hiding, HOUSE.md's; a look, a blow, a position,
+                                                **   a walk its own) */
+    }
+    switch (m->kind) {
+    case I_QUIT:
+        hub_map (0);
+        HUB->quit = 1;
+        break;
+    case I_GOTO:                                /* (Here since 2026-11-04: the main RAM's room) */
+        go_near = m->a;
+        go_to (m->w1, m->w2);
+        go_near = 0;
+        break;
+    case I_DIG:
+        look_more (0, LM_ROPES);                /* (The dig's own part read in, the first time: things.c's) */
+        start_dig (m->a);
+        break;
+    case I_TAKE:
+        take_go (m);                            /* (Walked over to it, then taken up: wgame.c) */
+        break;
+    case I_CLOSE:
+        close_go (m);                           /* (Walked up to it, then struck: part 23's) */
+        break;
+    case I_PORTAL:
+        k = m->x[2] ? m->x[2] : shand_of (m->x[1]);
+        hub_map (0);
+        HUB->pc_strike = m->x[1];               /* (What it strikes with: the parser's; its hand, said or found) */
+        HUB->pc_shand = k;
+        want_ = m->b;
+        tgx = m->w1;
+        tgy = m->w2;
+        barw_ = m->x[0];
+        door_work (m->a);
+        break;
+    case I_LIGHT:
+        burn_ask = 1;                           /* (Its light's minutes left, the hub's, at once: part 27's) */
+        busy (m->w1 ? m->w1 : 3 * stept);
+        see (0);
+        view (m->a ? V_LIT : V_DARK);
+        break;
+    case I_LOOK:
+        look_way (m->w1);                       /* (A look one way: part 3's) */
+        break;
+    case I_ATTACK:                              /* (A round's blow, struck: at once; at the turns pace, as the clock
+                                                **   moves on, the denizens' slice's first: turns_run; then fought on,
+                                                **   part 24's) */
+        fight_go (m);
+        break;
+    case I_DISENGAGE:
+        disengage_go (m);                       /* (The book's disengage: part 26's) */
+        break;
+    case I_LOAD:                                /* (A launcher loaded, the missiles gathered: part 66's, slice 4.7's) */
+        busy (load_go ());
+        break;
+    case I_GATHER:
+        gath_op (GO_GATHER, m->a);
+        break;
+    case I_RISE:                                /* (Getting up, or down: part 50's; hiding oneself: part 94's) */
+        if (m->w1 & POS_HIDE) {
+            hid_op (HO_GO);                     /* (Hiding oneself: part 94's) */
+            break;
+        }
+        legs (0x80 | m->w1);
+        break;
+    case I_TRAVEL:                              /* (A journey to a place named: part 54's) */
+        look_more (0, LM_ROPES);                /* (Its part read in, the first time: things.c's) */
+        travel_go (m);
+        break;
+    case I_TRACE:
+        tr_flush (0);                           /* (The traces read, the journal taken in first, then the time it
+                                                **   takes: parts 28's, 29's) */
+        k = (unsigned char) m->w1;
+        hub_map (SIGHT_BANK);
+        d = SIGHT->dark;
+        hub_map (0);
+        if (k == TRC_WALL) {                    /* (A wall looked at, its rock: the dig's part's wall_look, slice
+                                                **   4.10's; three seconds) */
+            dig.rock = 0xFF;
+            dig_on ();
+            busy (30);
+            break;
+        }
+        if (k != TRC_FLOOR && (k == TRC_SMELL ? HUB->pcsum.smell != 0 : !d)) {
+            busy (m->w2 ? m->w2 : k == TRC_SMELL ? 30 : 600);   /* (A track's minute, a sniff's three seconds: a
+                                                **   timed work, its test, the reading, at its end: work_done's;
+                                                **   too dark to see the floor, no nose, told at once) */
+            lwork = LW_TRACE;
+            lw_x = m->w1;
+            lw_y = m->w2;
+            k = k == TRC_SMELL ? LT_SNIFF : LT_TRACK;   /* (Begun, as part 12's begun: its first words told) */
+            task (k, went);
+            HUB->pc_task.what = 0;
+            pc_cut = 0;
+            evb = 0;
+            event (E_TASK, 0, TE_BEGUN | k << 8);
+            break;
+        }
+        busy (traced (m));
+        break;
+    }
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* At the turns pace, the character busy: the clock moved on to when it's free, TURN_SLICE tenths at a time, the
+** denizens given their turn at each (the hub's den_go, rung: they act, and say when they've done, I_DONE), and at the
+** same clock after work of its own (an event told since their last: the character arrived, its work done, free
+** again), so they act through all the time what it does takes, and the game's the same whatever the tasks' timing;
+** waited for each time (their intents carried out as they come, the world asleep on its doorbell between), for as long
+** as they take: thirty seconds at most without an intent from them, by the clock, not by its wakes (each intent
+** rings it: a turn of many denizens woke it a thousand times, and a turn cut short at a count made the game turn
+** on the tasks' timing); one
+** that stuck is left to catch up as it can, late, till the character's next command.  The character's blow struck as the clock
+** moves on, before it (its round's: the slice's first, seen by the denizens as they see the slice).  1 if it moved it
+** on or gave them a turn */
+#define TURN_WAIT       (30 * HY_TICK_HZ)       /* (The longest a turn's waited for: a stuck task's, not a slow one's) */
+
+
+#define BEHIND          (den_done != HUB->den_go)
+
+static void turn (void)
+{
+    unsigned t0;
+
+    go_eq = HUB->eq_head;
+    ++HUB->den_go;
+    hub_ring (T_DENIZENS);
+    for (t0 = hy_ticks (); !late && BEHIND && (unsigned) (hy_ticks () - t0) < TURN_WAIT; ) {
+        hub_sleep (1);                          /* (Waited for here, a tick at a time at most) */
+        if (DEN_INTENTS ()) {
+            den_intents ();                     /* (Their intents carried out as they come: on its way, the wait
+                                                **   begun again, so a long turn that's going isn't left late, only a
+                                                **   stuck one, thirty seconds with none) */
+            t0 = hy_ticks ();
+        }
+        if (hub_posted (&HUB->ireq)) {
+            things ();                          /* (The UI's things meanwhile: what's carried ...) */
+        }
+    }
+    late = BEHIND;
+}
+
+/* A turn's slice of the clock: TURN_SLICE; a long wait's or a sleep's, on to the next actor's moment (the soonest of
+** their ready: none acts before it, the slices between theirs with nothing to do; resting, the actors' idle ways the
+** coarser, the denizens' decide's), WAIT_SLICE at most (nothing near: the denizens away from it moved coarsely as
+** ever, a move each when due; the lights burning down the slice's minutes at once), and no further than the lights'
+** next look (burn_due: ten minutes on as it rests, a minute while the light it carries is near burning low, so it's
+** told as it happens, the wait stopped as it goes out, at its minute) */
+#define WAIT_SLICE      6000                    /* (Ten minutes: the book's rest a fatigue level, Skills' fatigue
+                                                **   recovery) */
+static unsigned char __fastcall__ wait_on (void);
+
+static unsigned slice (void)
+{
+    struct actor* a = HUB->actor;
+    unsigned long r;
+    unsigned char k;
+
+    if (!wait_on ()) {
+        return TURN_SLICE;
+    }
+    if ((r = HUB->now + WAIT_SLICE) > burn_due && HUB->round) {
+        r = burn_due;                           /* (On to the lights' next look, a minute's or a rest's ten: a light
+                                                **   burning low or out at its moment) */
+    }
+    for (k = NACTORS; k; --k, ++a) {
+        if (a->state && a->ready < r) {
+            r = a->ready;                       /* (A denizen about it: on to its moment) */
+        }
+    }
+    return r < HUB->now + TURN_SLICE ? TURN_SLICE : (unsigned) (r - HUB->now);
+}
+
+static unsigned char turns_run (void)
+{
+    static unsigned ui_t;
+    unsigned long d;
+    unsigned s;
+
+    if (HUB->tpr || HUB->paused || HUB->hold || HUB->ui_giving || HUB->iq_head != HUB->iq_tail ||
+        ((unsigned char) HUB->pcsum.cond & C_DEAD)) {
+        return 0;                               /* (A command being given, or an intent of it not taken yet: no turn,
+                                                **   the clock where it is, ui_giving's, 2026-10-31; dead, no more of
+                                                **   them either, the game's end its words') */
+    }
+    if (!HUB->quit && (HUB->ui_eq != (unsigned char) HUB->eq_head || HUB->ui_dq != (unsigned char) HUB->dq_head)) {
+        if (!ui_t) {
+            ui_t = hy_ticks () | 1;             /* (Events the UI hasn't seen to yet: what it does about them, a question
+                                                **   of a sound, a senseless wait, at this moment of the game whatever the
+                                                **   tasks' timing, 2026-11-04.  A stuck task's let go by, as a turn's) */
+        }
+        if ((unsigned) (hy_ticks () - ui_t) < TURN_WAIT) {
+            hub_ring (T_UI);
+            hub_sleep (1);
+            return 1;
+        }
+    } else {
+        ui_t = 0;
+    }
+    if (HUB->eq_head != go_eq) {
+        turn ();                                /* (Its own work told: the denizens' turn at it, at this clock) */
+        return 1;
+    }
+    if (HUB->pc_ready <= HUB->now) {
+        return 0;                               /* (Free) */
+    }
+    d = HUB->pc_ready - HUB->now;
+    if (HUB->pc_foe) {
+        pc_blow ();
+    }
+    hub_map (0);
+    s = slice ();
+    advance (d < s ? d : s);
+    stepping ();                                /* (Its walk on, square by square, before the denizens' turn) */
+    turn ();
+    return 1;
+}
+
+/* A long wait or a sleep under way, not asking (a wait longer than a round: its long task) */
+static unsigned char __fastcall__ wait_on (void)
+{
+    unsigned char k = HUB->pc_task.kind;
+
+    return (k == LT_WAIT || k == LT_SLEEP) && !HUB->pc_task.asking;
+}
+
+/* A long wait or a sleep at the real paces (longer than a round, and not asking): run as the turns pace runs it, as
+** fast as the tasks go, the denizens given their turns (the house's, HOUSE.md's long waits: an hour's wait no hour of
+** the player's, nor a night's sleep a night), the pace's real ticks a round kept meanwhile (tpr 0: every task's turns
+** pace), put back as it ends, is stopped or asks */
+static unsigned tpr_kept;
+
+static void wait_pace (void)
+{
+    static unsigned char was;
+
+    if (wait_on () != was) {
+        was ^= 1;
+        burn_ask = 1;                           /* (The lights' burning looked to at once: its cadence a rest's, or
+                                                **   no longer, part 27's) */
+    }
+    if (was) {
+        if (HUB->tpr) {
+            tpr_kept = HUB->tpr;
+            HUB->tpr = 0;
+        }
+    } else if (tpr_kept) {
+        HUB->tpr = tpr_kept;
+        tpr_kept = 0;
+    }
+}
+
+/* The real clock's ticks since the last look, made game time at the pace */
+static void clock_run (void)
+{
+    unsigned t = hy_ticks (), d = t - last;
+
+    last = t;
+    if (HUB->paused || HUB->hold || !HUB->tpr) {
+        return;
+    }
+    while (d) {                                 /* (64 ticks at a time: in 16 bits, cc65's longs slow, and this
+                                                **   each time round) */
+        t = d > 64 ? 64 : d;
+        d -= t;
+        acc += t * HUB->round;
+        if (acc >= HUB->tpr) {
+            advance (acc / HUB->tpr);
+            acc %= HUB->tpr;
+        }
+    }
+}
+
+unsigned char __fastcall__ wstart (char** argv);   /* (Part 3's: the start-up, attached and started) */
+
+/* The swapped parts' images read into banks of its own (dir/dq0w.ovl: dq0w.cfg's OV1 ..., 8K each, as make.js
+** packs them, ../dq0/ovlpack.js: each bank packed, read and unpacked in place by the unpack library, the linker's fill
+** ($FF) put back after its bytes: ../dq0/ovunpack.inc): 0, or -1 */
+unsigned char __fastcall__ ovl_unpack (unsigned fb);   /* (../dq0/ovunpack.inc: the file's fd, the banks at most) */
+static int __fastcall__ ovl_load (const char* dir)
+{
+    unsigned char* b = (unsigned char*) _SWAP_START__;  /* (Its path in the parts' area: none in it yet) */
+    int fd, n;
+
+    strcpy ((char*) b, dir);
+    strcat ((char*) b, "/dq0w.ovl");
+    if ((fd = open ((char*) b, O_RDONLY)) < 0 || (n = hy_banks_alloc (OVBANKS + 4)) < 0) {
+        return -1;
+    }
+    ovbank[0] = n;                              /* (The rest after it: ovl_unpack's) */
+    n = ovl_unpack (fd | ((OVBANKS + 4) << 8));
+    close (fd);
+    return -n;
+}
+
+
+int trfd = -1;                                  /* (The traces' kinds' words, kept open: wtrword.c's, trace.h) */
+
+/* (The main RAM's again, 2026-11-03: every refusal's words, two parts' copies spared before them) */
+void __fastcall__ no_way (unsigned why)
+{
+    hub_map (0);                                /* (A chunk may be in the window, its portal just read: a journey's leg's,
+                                                **   a step's: told to the hub's, not into the chunk) */
+    event (E_NOWAY, 0, why);
+    HUB->pc_ready = HUB->now;
+    HUB->pc_going = IDLE;
+}
+
+/* Anyone beside the character, in its zone or not (zone_step's first look, its part's swaps spared: a thing handled, no
+** one near, has no grope to ask, every handling's own, three parts' copies: the user's D17, 2026-11-03) (the hub's header
+** in the window after) */
+unsigned char __fastcall__ near_sq (unsigned x, unsigned y)
+{
+    const struct actor* a;
+    unsigned char k;
+
+    hub_map (0);
+    for (k = NACTORS, a = HUB->actor; k; --k, ++a) {
+        if (a->state && a->sn == HUB->pc_stratum && a->x - x + 1 <= 2 && a->y - y + 1 <= 2) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+unsigned char near_one (void)
+{
+    hub_map (0);
+    return near_sq (HUB->pc_x, HUB->pc_y);
+}
+
+/* Square x, y stepped onto with nothing for zone_step to do (part 24's and back, a walk's every square): no one beside it,
+** on no close-in nor in the dark, neither rubble nor water there (the hub's header in the window after) */
+unsigned char __fastcall__ quiet_sq (unsigned x, unsigned y)
+{
+    unsigned char k, *p;
+
+    if (near_sq (x, y) || pfeel || pfoe || HUB->pc_wet || HUB->pc_air) {
+        return 0;
+    }
+    k = (p = at (sn_, x, y)) != 0 && TILE (*p) != T_RUBBLE && !C->wany && !C->air;
+    hub_map (0);
+    return k;
+}
+
+/* A grope (part 25's fumble_try): none with no one beside it */
+unsigned char __fastcall__ fumble_try (unsigned char k);
+unsigned char __fastcall__ fumbled (unsigned char k)
+{
+    return near_one () && fumble_try (k);
+}
+
+/* A command in hand at the real paces (the hub's ui_cmd, the UI's: Enter to its answer's news): 1, the denizens'
+** intents wait (they'd copy parts in, and draw outfits, a quarter second and more of the world's time in the
+** kernel's foreground with the UI's), a quarter second at most, each line's own; then 0, on with them (wbody.c's
+** den_intents looks between them).  A long job's free pass (keys_hold's) goes before it, the second time.  The hub's
+** header in the window */
+static unsigned char kfree, kcut;
+unsigned char ui_first (void)
+{
+    static unsigned t0;
+    static unsigned char sq;
+
+    if ((HUB->pace & 3) == 3 || !HUB->ui_cmd) { /* (The real paces: its pace's, not tpr, 0 in a long wait as well,
+                                                **   2026-11-03: a line typed then its answer first too) */
+        t0 = 0;
+        return 0;
+    }
+    if (kfree == 2) {
+        return 0;
+    }
+    kcut |= kfree;
+    if (HUB->cq.seq != sq) {
+        sq = HUB->cq.seq;                       /* (Each line's own quarter second: a line typed as the last's answer
+                                                **   was still owed had its kits drawn meanwhile, 2026-10-30) */
+        t0 = 0;
+    }
+    if (!t0) {
+        t0 = (hy_ticks () - 1) | 1;             /* (Not 0, and not ahead of the ticks: an even tick's | 1 made the time
+                                                **   gone 65,535 till the next, a job let through as a command came) */
+    }
+    return (unsigned) (hy_ticks () - t0) < 50;
+}
+
+/* The world's long jobs (HOUSE.md's holding back: a denizen's things drawn, the traces' journal taken in, the lights'
+** minute and the sconces, the map making's things, a look about as a body falls: each a tenth of a second of the
+** world's time and more; not a denizen's plain intent, a word of the game's own) hold back for a line being typed
+** too, from its first key (the hub's ui_keys; the turns pace never, the game turning on no one's typing), so none's
+** under way as its Enter comes.  KEY_HOLD ticks at most from the first one held back, those ticks running on through a
+** line's answer, a steady typist's lines one hold; then a pass of the main loop goes free (kfree, main's): what's
+** begun in it isn't stopped by keys; an Enter stops it, its answer first, but that once (kcut): the next free pass
+** isn't stopped by one either, a kit given way to being drawn again from the start, and a steady typist's Enters
+** stopping each try for good otherwise (the denizens behind it in the ring with it).  Then they hold back again:
+** late by that, not starved.  1, it waits for the keys (a command's own ui_first's, a quarter second).  The hub's
+** header in the window */
+#define KEY_HOLD        600
+static unsigned kt0;
+static unsigned char keys_hold (void)
+{
+    if ((HUB->pace & 3) == 3 || !(HUB->ui_keys | HUB->ui_cmd)) {
+        return 0;
+    }
+    if (!kt0) {
+        kt0 = (hy_ticks () - 1) | 1;            /* (ui_first's t0's) */
+    } else if (!kfree && (unsigned) (hy_ticks () - kt0) >= KEY_HOLD) {
+        kfree = 1 + kcut;
+        kcut = 0;
+    }
+    return !kfree && !HUB->ui_cmd;
+}
+
+/* A long job, as it's due and as it goes: 1, it gives way (a command in hand, or a line being typed) */
+unsigned char ui_long (void)
+{
+    hub_map (0);
+    return keys_hold () || ui_first ();
+}
+
+/* The denizens' intents held for a line being typed too (dq0hold's, 2026-11-06), as the minds and the senses hold:
+** from the first key KEY_HOLD ticks at most, then on till its Enter (its command's hold ui_first's) or the keys let
+** go; not keys_hold's free pass and hold again, the denizens three seconds behind at most, not slowed while the keys
+** go on.  1, held */
+static unsigned char dst;
+static unsigned dt0;
+static unsigned char den_held (void)
+{
+    hub_map (0);
+    if ((HUB->pace & 3) == 3 || !HUB->ui_keys || HUB->ui_cmd) {
+        dst = 0;
+        return ui_first ();
+    }
+    if (!dst) {
+        dst = 1;
+        dt0 = hy_ticks ();
+    } else if ((unsigned) (hy_ticks () - dt0) >= KEY_HOLD) {
+        dst = 2;
+    }
+    return dst == 1;
+}
+
+int main (int argc, char* argv[])
+{
+    static struct msg m;
+    static unsigned char uf, was_busy, dseq, took;  /* (Static: the main RAM's room, 2026-11-06) */
+
+    if (argc < 4 || ovl_load (argv[3]) || wstart (argv)) {
+        return 1;                               /* (Attached, and started: part 3's) */
+    }
+    while (hub_map (0), !HUB->quit) {         /* (The hub at $8000 again, each time round) */
+        while (hy_sem_try (HUB->sem[T_WORLD]) == 0) {
+        }
+        if (!(HUB->ui_keys | HUB->ui_cmd)) {
+            kcut = 0;                           /* (Nothing in hand: all begun again) */
+            kfree = kt0 = 0;
+        } else if (kfree && !burn_ask) {
+            kfree = kt0 = 0;                    /* (Its free pass over, a minute's passes all of it: the keys' hold
+                                                **   again, keys_hold's) */
+        }
+        uf = ui_first ();                       /* (The UI's command in hand at the real paces, its answer first: the
+                                                **   world's own periodic work waits for it, a quarter second at most:
+                                                **   ui_first's; the long jobs, as they fall due, ui_long's: a line being
+                                                **   typed too, and looked at then, this pass perhaps long since begun) */
+        stocks ();                              /* (The chunks the maker stocked: their things put down, marked so) */
+        if (chart_late && !ui_long ()) {
+            if (chart_late & 2) {
+                chart_late &= ~2;
+                sconce_lights (1);              /* (A sconce's light, a thing handled: wkept.c's) */
+            }
+            if (chart_late & 1) {
+                chart_late &= ~1;               /* (It may give way, and so be late again) */
+                chart_now ();                   /* (The map making's things, as what it carries has changed: part 13's) */
+            }
+        }
+        if (tr_n >= TR_FLUSH && !ui_long ()) {
+            tr_flush (TF_SOME);                 /* (The passings journalled taken into the traces' store: part 28's,
+                                                **   giving way as a command comes; 160,000 cycles of the world's and a
+                                                **   part's swap, on whichever answer it fell: 2026-11-03) */
+        }
+        if (DEN_INTENTS () && !den_held ()) {
+            den_intents ();                     /* (The denizens' intents carried out; not while the UI's command is
+                                                **   in hand at the real paces, its answer first: ui_first's; nor while
+                                                **   a line's typed, from its first key three seconds at most: den_held's,
+                                                **   none of it its parts' swaps each time round, nor its news told as
+                                                **   the Enter comes (a denizen's things only, keys_hold's, till
+                                                **   2026-11-06: dq0hold's, the senses' and the minds' with it) */
+        }
+        while (hub_take (&m)) {
+            tsq = HUB->cq.seq;                  /* (The line whose intent it is: a task it begins not held for it,
+                                                **   stepping's; a task begun in the pass its line came in, 2026-11-06) */
+            if (m.kind != I_ASK) {
+                was_busy = 1;                   /* (Its E_READY as it's free; but a sound's question (I_ASK, the UI's
+                                                **   as a task goes) none, the task's own has it: one come as a step's
+                                                **   time was up made a second E_READY, the step asked for and told
+                                                **   twice, the soak's seed 141, 2026-11-06.  A question's yes, I_GO_ON,
+                                                **   comes only as its task is paused, asking: its E_READY still to come) */
+            }
+            intent (&m);
+        }
+        if (hub_posted (&HUB->wreq)) {
+            answer ();                          /* (The UI's: the save, a close look) */
+        }
+        clock_run ();
+        stepping ();                            /* (The long task as the clock goes: a walk a square at a time) */
+        if (den_saw && !move.on && !ui_long ()) {
+            den_saw = 0;                        /* (A body fallen: looked at again, the things too) */
+            see (0);
+        }
+        if (HUB->den_seq != dseq && !uf) {      /* (Not while the UI's command is in hand at the real paces:
+                                                **   the senses' look of them after its answer's begun, 2026-11-01) */
+            hub_map (0);
+            dseq = HUB->den_seq;
+            if ((!move.on || move.how == A_DIGGING) && dens_seen ()) {  /* (The denizens' bodies' changes: what it
+                                                **   sees of them, looked at again, the UI told if it sees them
+                                                **   otherwise, not on its way somewhere: once stirred's) */
+                hub_map (0);
+                if (!HUB->pc_task.kind || pon || HUB->pc_task.asking || !task_news ()) {
+                    view (V_STIR);              /* (Something new seen as it digs or waits: told, then asked) */
+                }
+            }
+            hub_map (0);
+        }
+        if (HUB->round && (burn_ask || HUB->now >= burn_due) && !ui_long ()) {
+            if (burn_ask & BA_SCONCES) {        /* (A minute in two passes: the sconces' on their own, a part's swap and
+                                                **   its passes of the store, a command coming between; part 27 not
+                                                **   copied for it, 2026-11-04) */
+                burn_ask &= ~BA_SCONCES;
+                sconce_lights (0xFF);
+            } else if (burn_ask == TS_ASK && HUB->now < burn_due) {
+                HUB->tb.due = 0;                /* (The time it believes alone, if the burning's look isn't due: no
+                                                **   light looked at, its next look as it was, so nothing else moves
+                                                **   for it; a command in hand, its answer first, at the next look) */
+                burn_ask = 0;
+                if (!HUB->tpr || !HUB->ui_cmd) {
+                    tsense ();                  /* (At the real paces; the turns pace's by its clock alone) */
+                }
+            } else {
+                burns_now ();                   /* (The lights burnt down, a game minute's: part 27's; once the game's
+                                                **   begun, WQ_START's, its clock a game carried on's; a command's
+                                                **   answer first, some 200,000 cycles of the world's) */
+            }
+            hub_map (0);
+        }
+        if (!((unsigned char) HUB->pcsum.cond & C_UNCONSCIOUS)) {
+            pc_down = 0;
+        } else if (!pc_down) {
+            bearings_off (BO_OUT);              /* (Knocked senseless: its bearings astray as it comes round, part
+                                                **   52's) */
+            /* (And fallen: up again as it comes round, the book's Rise, as every
+                                                **   actor's, 2026-10-29) */
+        }
+        ++HUB->beat[T_WORLD];
+        wait_pace ();                           /* (A long wait at the real paces: as fast as the turns pace goes) */
+        if (turns_run ()) {
+            continue;                           /* (The turns pace: the denizens catching up) */
+        }
+        if (move.on && HUB->now >= HUB->pc_ready && !HUB->pc_task.asking) {
+            arrive ();
+        }
+        if ((was_busy || (fwant & 1)) && !move.on && HUB->now >= HUB->pc_ready && !HUB->pc_task.asking) {
+            if (pc_waited) {
+                pc_waited = 0;
+                tsense ();                      /* (Its time believed: woken, part 76's, before it's free) */
+                ask_look (LK_EYES);             /* (A wait's end: its eyes, as time's gone, the senses') */
+            }
+            took = take_n ? take_up () : gath ? gath_op (GO_ON, 0) : pfoe ? close_on () : srch ? searched () : lwork ?
+                work_done () : trav ? travel_on () : 0;     /* (A thing walked over to: taken up, or walked on to; a
+                                                **   gathering's next, part 66's; a blow's
+                                                **   close-in: struck, or walked on; a timed work's end; a journey's
+                                                **   next leg, or its end, part 54's) */
+            if (!took && HUB->pc_task.kind == LT_BATTER) {
+                took = batter_on ();            /* (A battering's next blow, or what came of it told) */
+            }
+            if (!took && (HUB->pc_task.kind == LT_FIGHT || fwant)) {
+                took = fight_on (!was_busy);    /* (Fighting on's next blow, or begun: part 24's; 3, idle still) */
+            }
+            if (took == 1) {
+                see (0);
+            } else if (!took) {
+                HUB->pc_task.kind = LT_NONE;    /* (Its long task over) */
+                if (!HUB->tpr && !HUB->paused && !HUB->hold && HUB->eq_head != go_eq) {
+                    turn ();                    /* (The turns pace: the denizens' turn at what's told first, as its
+                                                **   line may come at once: a line typed fast finding them where a slow
+                                                **   one doesn't, 2026-11-04, the life soak's) */
+                    if ((fwant & 1) || HUB->pc_ready > HUB->now) {
+                        was_busy = 1;           /* (Struck in it: not free yet, fought on or not, then told) */
+                        continue;
+                    }
+                }
+                took = HUB->eq_head == go_eq;
+                event (E_READY, 0, 0);          /* (The character free again: the UI takes its next line) */
+                if (took) {
+                    go_eq = HUB->eq_head;       /* (Its word alone: no turn for it) */
+                }
+                took = 0;
+            }
+            was_busy = took == 2;
+        }
+        if (pc_tired) {                         /* (Tired a level more by strenuous work: asked, soft, as it goes on,
+                                                **   "You're tiring.  Keep digging?", part 23's; a battering's bare
+                                                **   part stopped short of hurting it, its question) */
+            m.kind = I_ASK;
+            m.w1 = pc_tired;
+            pc_tired = 0;
+            task_word (&m);
+        }
+        if (hub_posted (&HUB->ireq)) {
+            things ();                          /* (The UI's: the things; after the clock's moved on for an intent,
+                                                **   so the denizens see it moved, as before the things were here) */
+        }
+        hub_sleep (uf ? 8 : move.on || was_busy ? 2 : 4);  /* (Nothing under way: asleep on the doorbell, an intent
+                                                **   waking it at once; the clock on from the ticks gone.  The UI's
+                                                **   command in hand at the real paces: its jobs and its steps held
+                                                **   (ui_first's), the longer, its requests and intents waking it as
+                                                **   ever: fewer passes of its own in the answer's time, 2026-11-06) */
+    }
+    event (E_BYE, 0, 0);
+    return 0;
+}
+
+/* ==== Part 21: the ways across a room worked out (way's: see the way across a room, above) */
+#pragma code-name (push, "SW21CODE")
+#pragma rodata-name (push, "SW21RODATA")
+
+/* C's trap on its square x, y that's set, and set off as it's walked on; or NULL (part 21's own: part 33's trap_at) */
+static struct trap* __fastcall__ trap_at21 (unsigned char x, unsigned char y)
+{
+    struct trap* t = C->trap;
+    unsigned char n;
+
+    for (n = C->ntraps; n; --n, ++t) {
+        if (t->x == x && t->y == y && TS_SET (t->state) && t->trigger != TT_DOOR) {
+            return t;
+        }
+    }
+    return 0;
+}
+
+/* The step from chunk square x, y the way d, if it can be walked (into the room's walls and floor: wox ...): its
+** time, or 0xFFFF (it can't: rock, a wall, a ledge too high, a denizen on it, a trap known of); wtrap 1 if there's
+** one that's set on the square stepped onto (the chunk in the window) */
+static unsigned char wtrap;
+extern const unsigned char cornk[16];           /* (slant.s's: a diagonal's corner by its kind, 0 stood on, 2 cut) */
+static unsigned __fastcall__ step_by (unsigned char x, unsigned char y, unsigned char d)
+{
+    unsigned char nx = x + dir_x[d], ny = y + dir_y[d], t = C->tile[y][x], u;
+    struct trap* q;
+    int dz;
+
+    if (nx >= CW || ny >= CW || (unsigned char) (nx - wox) >= wow || (unsigned char) (ny - woy) >= woh) {
+        return 0xFFFF;
+    }
+    if (d >= 4) {                               /* (A diagonal only a diagonal way: slant.s's corners, in the chunk) */
+        u = cornk[TILE (C->tile[y][nx])];
+        t = cornk[TILE (C->tile[ny][x])];
+        if (!u || !t || !((u | t) & 2)) {
+            return 0xFFFF;
+        }
+        t = C->tile[y][x];
+    }
+    u = C->tile[ny][nx];
+    q = trap_at21 (nx, ny);
+    if (!T_PASS (u) || den_on (rx0 + nx, ry0 + ny) || (q && !(q->state & TS_HIDDEN)) || (wr == 0xFF && TILE (u) == T_DOOR)) {
+        return 0xFFFF;                          /* (Nor onto a denizen, nor a trap it knows of: it goes round) */
+    }
+    wtrap = q != 0;
+    dz = C->elev[ny][nx] - C->elev[y][x];
+    if ((dz < 0 ? -dz : dz) > (TILE (t) == T_STEPS || TILE (u) == T_STEPS ? STAIR_MAX : STEP_MAX)) {
+        return 0xFFFF;
+    }
+    dz = cost (dz, TILE (u) == T_STEPS);
+    return d >= 4 ? dz + (dz << 1) / 5 : dz;    /* (A diagonal: seven feet) */
+}
+
+/* The ways from (fx, fy) to every square of room r's floor and walls it can walk to (a search a step at a time, in the
+** four ways' order: the first way to each found kept, as the one way's search was), in the ways' bank; the chunk in
+** the window after */
+void __fastcall__ s_ways_go (unsigned char r, unsigned char fx, unsigned char fy)
+{
+    static unsigned c[8];
+    static unsigned char tr[8];
+    struct room* p;
+    struct wcell* w;
+    unsigned head = 0, tail = 0, i, n, t, q;
+    unsigned char x, y, d, b = ovbank[OVBANKS + 1];
+
+    if (r == 0xFF) {                            /* (In a passage: the squares within 12 of it, the chunk's: the box kept
+                                                **   in the chunk, its corner never wrapped below it) */
+        wox = fx > 12 ? fx - 12 : 0;
+        woy = fy > 12 ? fy - 12 : 0;
+        wow = wox + 25 > CW ? CW - wox : 25;
+        woh = woy + 25 > CW ? CW - woy : 25;
+    } else {
+        p = &C->room[r];
+        wox = p->x - 1;
+        woy = p->y - 1;
+        wow = p->w + 2;
+        woh = p->h + 2;
+    }
+    hy_bank (b);
+    for (y = 0; y < woh; ++y) {                 /* (None reached yet) */
+        for (x = 0; x < wow; ++x) {
+            if ((unsigned char) (wox + x) < CW && (unsigned char) (woy + y) < CW) {
+                WAYS_AT[(unsigned) (woy + y) * CW + wox + x].from = 0xFF;
+            }
+        }
+    }
+    i = (unsigned) fy * CW + fx;
+    w = &WAYS_AT[i];
+    w->from = 8;
+    w->t = 0;
+    w->trap = 0xFFFF;
+    WAYS_Q[tail++] = i;
+    while (head < tail) {
+        i = WAYS_Q[head++];
+        t = WAYS_AT[i].t;
+        q = WAYS_AT[i].trap;
+        x = i & (CW - 1);
+        y = i >> CW_BITS;
+        (hub_map) (at_bank);
+        for (d = 0; d < 8; ++d) {
+            c[d] = step_by (x, y, d);
+            tr[d] = wtrap;
+        }
+        hy_bank (b);
+        for (d = 0; d < 8; ++d) {
+            if (c[d] == 0xFFFF) {
+                continue;
+            }
+            n = i + dir_x[d] + (int) dir_y[d] * CW;
+            w = &WAYS_AT[n];
+            if (w->from != 0xFF) {
+                continue;
+            }
+            w->from = d;
+            w->t = t + c[d] < t || t + c[d] > 0xFFFE ? 0xFFFE : t + c[d];
+            w->trap = q != 0xFFFF ? q : tr[d] ? n : 0xFFFF;
+            WAYS_Q[tail++] = n;
+        }
+    }
+    (hub_map) (at_bank);
+}
+
+#pragma code-name (push, "SW78CODE")            /* (go_to's own part's, 2026-10-31: part 21's room) */
+#pragma rodata-name (push, "SW78RODATA")
+/* The square the ways reach nearest chunk square *tx, *ty (go_to's: a place the character can't stand on itself, a
+** cave's rock about its middle): 1, it in *tx, *ty; 0 none (the chunk in the window after) */
+unsigned char __fastcall__ s_ways_near (unsigned char* tx, unsigned char* ty)
+{
+    unsigned char x, y, qx, qy, bx = 0xFF, by = 0, d, dy, best = 0xFF;
+
+    hy_bank (ovbank[OVBANKS + 1]);
+    for (y = 0; y < woh; ++y) {
+        qy = woy + y;
+        for (x = 0; x < wow; ++x) {
+            qx = wox + x;
+            if (qx >= CW || qy >= CW || WAYS_AT[(unsigned) qy * CW + qx].from == 0xFF) {
+                continue;
+            }
+            d = qx > *tx ? qx - *tx : *tx - qx;
+            dy = qy > *ty ? qy - *ty : *ty - qy;
+            if (dy > d) {
+                d = dy;
+            }
+            if (d < best) {
+                best = d;
+                bx = qx;
+                by = qy;
+            }
+        }
+    }
+    (hub_map) (at_bank);
+    if (bx == 0xFF) {
+        return 0;
+    }
+    *tx = bx;
+    *ty = by;
+    return 1;
+}
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* ==== Part 50: the character's legs (slice 4.1b; the user's, 2026-10-21: "A serious fracture to the leg should make
+** it more difficult to walk ... don't forget stumbles and falling prone with leg wounds"; 2026-10-22: "For a leg or
+** hip, that means no walking, but crawling may still be possible if one arm and one leg still work"; "You can stand and
+** hop with one good leg.  Hopping would be quite slow (crawl speed), and would tire you at the strenuous work rate.  A
+** crutch could be used to move at walk speed"; "No good arms makes crawling impossible, and both arms are required if
+** both legs are unusable.  Also, getting up with no good arms would be difficult, should probably require an agility
+** check"): getting up, prone (the book's Rise, the referee's P_RISE); a move's start, prone or its legs not whole (up
+** first, or crawling; not at all); how fast its legs go (paced's: a limp the referee's steps, a hop a crawl's pace and
+** strenuous work, a crutch a walk at most, a crawl), each way told once as it changes.  Its own part, the main RAM's
+** room (HOUSE.md's hands and limbs) */
+#pragma code-name (push, "SW50CODE")
+#pragma rodata-name (push, "SW50RODATA")
+
+#define POSE_T          10                      /* (Tenths: a body's position changed, but the Rise) */
+static unsigned char lfast;                     /* (A faster pace refused, told: lsaid the legs' way last told) */
+static unsigned char lgood, agood;              /* (Its legs it can stand on, its arms that work: limbs_now's) */
+unsigned char pmode;                            /* (The way said: GA_CRAWL, GA_HOP; 0 the best it can: wgame.c's) */
+
+static void limbs_now (void)
+{
+    unsigned char l;
+
+    hub_map (0);
+    l = HUB->pcsum.limbs;
+    lgood = 2 - ((l & LB_LEG_L) != 0) - ((l & LB_LEG_R) != 0);
+    agood = 2 - ((l & LB_ARM_L) != 0) - ((l & LB_ARM_R) != 0);
+}
+
+/* The legs' way told, once it changes (E_BEAT: w its WB_* and more; 0, walking whole again: nothing) */
+static void __fastcall__ legs_told (unsigned w)
+{
+    if ((unsigned char) w != lsaid) {
+        lsaid = w;
+        if (w) {
+            event (E_BEAT, 0, w);
+        }
+    }
+}
+
+/* Getting up, prone (the book's Rise, I_RISE's and a move's): the referee's (P_RISE: always, or its test,
+** HarnMaster's house's for one seriously or grievously hurt, or with no good arm); none, no leg to stand on.  Timed, a
+** round of its time; told (WB_RISEN, | 256 on its feet already; WB_NOT_UP, | 256 its legs won't bear it); 1 on its
+** feet.  (In a fight, the referee's own: RS_ATTACK's O_RISE) */
+void __fastcall__ s_pose_pc (unsigned char pos);
+unsigned char s_limbs_go (void);
+void s_limbs_pace (void);
+unsigned char __fastcall__ s_rise_pc (unsigned char timed);
+
+/* Part 50's one stub (the main RAM's room): what's asked, op (L_*, a position said, getting up) */
+unsigned char __fastcall__ s_legs (unsigned char op)
+{
+    if (op == L_PACE) {
+        s_limbs_pace ();
+        return 0;
+    }
+    if (op == L_GO) {
+        return s_limbs_go ();
+    }
+    if (op & 0x80) {
+        s_pose_pc (op & 7);                     /* (A position said: I_RISE's, slice 4.6's) */
+        return 0;
+    }
+    return s_rise_pc (op);
+}
+
+unsigned char __fastcall__ s_rise_pc (unsigned char timed)
+{
+    unsigned char ok;
+
+    limbs_now ();
+    hub_map (0);
+    if (HUB->pc_pos != POS_PRONE) {             /* (Crouched, kneeling, sitting: up, a moment; no test) */
+        if (HUB->pc_pos && lgood) {
+            HUB->pc_pos = POS_STANDING;
+            event (E_BEAT, 0, WB_RISEN);
+            if (timed) {
+                busy (POSE_T);
+            } else {
+                pextra = POSE_T;
+            }
+            return 1;
+        }
+        event (E_BEAT, 0, HUB->pc_pos ? WB_NOT_UP | 0x100 : WB_RISEN | 0x100);
+        HUB->pc_ready = HUB->now;
+        return !HUB->pc_pos;
+    }
+    if (!lgood) {
+        event (E_BEAT, 0, WB_NOT_UP | 0x100);   /* (No leg to stand on: no time) */
+        HUB->pc_ready = HUB->now;
+        return 0;
+    }
+    ok = G_OK (test_w (P_RISE, 0));             /* (The ruleset's: always, or a test) */
+    hub_map (0);
+    if (timed) {
+        busy (ROUND_T);
+    }
+    if (ok) {
+        HUB->pc_pos = POS_STANDING;
+        event (E_BEAT, 0, WB_RISEN);
+        return 1;
+    }
+    event (E_BEAT, 0, WB_NOT_UP);
+    return 0;
+}
+
+/* A move's start (intent's: a walk, a step, a climb, walking over to a thing or a foe, a disengage), the character
+** prone or its limbs not whole: not at all (no leg to stand on, nor arms enough to crawl: told); prone, up first (the
+** move a round the later), unless it crawls (said, or it can't stand: no leg, standing it falls), failing it no move;
+** on one leg, a crawl said, down to crawl.  1 if there's no move */
+unsigned char s_limbs_go (void)
+{
+    limbs_now ();
+    hub_map (0);
+    if (HUB->pcsum.cond & C_STUCK) {
+        event (E_BEAT, 0, WB_STUCK);
+        HUB->pc_ready = HUB->now;
+        return 1;
+    }
+    if (!lgood && HUB->pc_pos != POS_PRONE) {
+        HUB->pc_pos = POS_PRONE;                /* (No leg to stand on: down, to crawl) */
+        event (E_BEAT, 0, WB_FALLEN);
+    }
+    if (HUB->pc_pos == POS_PRONE) {
+        if (!lgood || (pmode == GA_CRAWL && agood && (lgood || agood == 2))) {
+            return 0;                           /* (Crawling: it can't stand, or it's said, and it can) */
+        }
+        if (!s_rise_pc (0)) {
+            busy (ROUND_T);                     /* (Still down: its round spent, no move) */
+            return 1;
+        }
+        pextra = ROUND_T;
+        return 0;
+    }
+    if (HUB->pc_pos >= POS_KNEELING) {
+        return !s_rise_pc (0);                  /* (Kneeling, sitting: up first, a moment) */
+    }
+    if (pmode == GA_CRAWL && lgood < 2 && agood) {
+        HUB->pc_pos = POS_PRONE;                /* (On one leg, a crawl said: down to crawl) */
+    }
+    return 0;
+}
+
+/* The character's body's position changed as it says (I_RISE's: "crouch", "kneel", "sit", "lie down", "stand"; the
+** hub's pc_pos to pos, POS_*: HOUSE.md's body position): up (standing) the Rise from prone (s_rise_pc), a moment
+** else; down to another a moment (POSE_T: crouched, kneeling, sitting; prone), from prone the Rise first; there
+** already, told so, no time; no leg to stand on, up to none but prone.  Told (E_BEAT WB_POSED, its position times 256,
+** | 0x8000 there already) */
+void __fastcall__ s_pose_pc (unsigned char pos)
+{
+    hub_map (0);
+    if (HUB->pc_hid && pos == POS_STANDING) {
+        hid_op (HO_END | HW_OUT);               /* (Up: out of hiding) */
+    }
+    if (pos == POS_STANDING || (HUB->pc_pos == POS_PRONE && pos != POS_PRONE)) {
+        if (s_rise_pc (1) && pos != POS_STANDING) {
+            hub_map (0);
+            HUB->pc_pos = pos;                  /* (Up from prone, its round the Rise's) */
+            event (E_BEAT, 0, WB_POSED | (unsigned) pos << 8);
+        }
+        return;                                 /* (Up, or still down: told) */
+    }
+    if (HUB->pc_pos == pos) {
+        event (E_BEAT, 0, WB_POSED | (unsigned) pos << 8 | 0x8000);
+        HUB->pc_ready = HUB->now;
+        return;
+    }
+    HUB->pc_pos = pos;
+    event (E_BEAT, 0, WB_POSED | (unsigned) pos << 8);
+    busy (POSE_T);
+}
+
+/* How fast its legs go (paced's, the character prone or its legs not whole, or a way said): prone, a crawl (a crawl's
+** pace: three times a walk's time a square, the house's; tiring as a walk does); one leg, a crutch held (a thing long and
+** sturdy: its kind's KF_LONG) a walk at most, else a hop (a crawl's pace, tiring as strenuous work does, GA_WORK); no
+** faster pace (told); a limp (its legs hurt: the referee's steps the slower already) told; each way told once */
+void s_step_loud (void);
+static void legs_pace (void);
+
+void s_limbs_pace (void)
+{
+    hub_map (0);
+    if ((HUB->pcsum.cond & C_STUNNED) && pace_ > GA_WALK) {
+        pace_ = GA_WALK;                        /* (In shock: a run is that walk, HOUSE.md's) */
+        pst = HUB->pcsum.gstep[GA_WALK];
+    }
+    legs_pace ();
+    hub_map (0);
+    if (pace_ < NGAITS) {                       /* (The pace it's really going at, for all that asks and tells: a limit's
+                                                **   above, in legs_pace; hopping is a crawl's pace, GA_WORK's tiring) */
+        HUB->pc_going = pace_ + 1 | (HUB->pc_going & GOING_DARK);
+    }
+    /* In the dark, a walk or faster gone at: its words and its dangers (dark_way, s_dark_end), by that pace; none crawling,
+    ** hopping or crouched, nor in water to the waist or swimming, whose hands go first (the user's, 2026-11-04) */
+    rush_ = feel_ && pace_ > GA_SLOW && pace_ < NGAITS && !HUB->pc_swim && (HUB->pc_wet & 0x7F) < 3 ? pace_ : 0;
+    s_step_loud ();                             /* (How loud its steps are: slice 4.5's) */
+}
+
+static void legs_pace (void)
+{
+    unsigned i = 0;
+    unsigned w;
+    unsigned char k = 0;
+
+    limbs_now ();
+    hub_map (0);
+    w = HUB->pcsum.gstep[GA_WALK] * 3;
+    w = w > 255 ? 255 : w;
+    if (HUB->pc_pos == POS_CROUCHED) {          /* (Crouched: a low walk, a slow walk's pace at most: the house's) */
+        if (pace_ > GA_SLOW) {
+            pace_ = GA_SLOW;
+            pst = HUB->pcsum.gstep[GA_WALK];
+            mul_ = 2;
+        }
+        return;
+    }
+    if (HUB->pc_pos == POS_PRONE) {
+        pst = w;
+        mul_ = 1;
+        pace_ = GA_CREEP;
+        legs_told (WB_CRAWL);
+        return;
+    }
+    if (lgood == 2) {
+        legs_told (HUB->pcsum.limp ? WB_LIMP : 0);
+        return;
+    }
+    while (pmode != GA_HOP && (i = items (i, IN_X | IN_ACTOR, 0)) != 0) {
+        if ((ip->flags & I_HELD) && (k = ip->kind) != 0) {
+            hub_map (KIND_BANK);
+            if (CATALOGUE[k].form & KF_LONG) {
+                break;                          /* (A crutch: held, long and sturdy) */
+            }
+            k = 0;
+        }
+    }
+    hub_map (0);
+    if (pace_ > GA_WALK && !lfast) {
+        event (E_BEAT, 0, WB_NO_RUN);           /* (No faster than a walk on one leg) */
+    }
+    lfast = pace_ > GA_WALK;
+    if (pace_ > GA_WALK) {
+        pace_ = GA_WALK;
+        pst = HUB->pcsum.gstep[GA_WALK];
+    }
+    if (i && k) {
+        legs_told (WB_CRUTCH | (unsigned) k << 8);
+        return;
+    }
+    pst = w;
+    mul_ = 1;
+    pace_ = GA_WORK;                            /* (Hopping: strenuous work, the user's) */
+    legs_told (WB_HOP);
+}
+
+/* How loud the character's steps are, as a move starts (paced's, the pace it goes at: the hub's pc_noise, HOUSE.md's
+** sound and stealth, every actor's): a slow walk or a walk 2, a jog 3, a run 4, a sprint 5, hopping 3; a creep (a
+** crawl, a low creep) moving quietly, by its Stealth (the book's, Skills 9; D15: tested as it starts, again as its
+** position or its stratum changes or after QUIET_T, the grade setting the steps' loudness): a critical success 0, a
+** marginal one 1, a marginal failure 2, a critical one 3; low the easier (crouched a step, prone two); metal armour
+** worn (six pounds of it or more: mail, plate) a level more */
+#define QUIET_T         3000                    /* (Tenths: five minutes) */
+
+void s_step_loud (void)
+{
+    unsigned char l, g, q, k;                   /* (On the C stack: the main RAM's none) */
+    unsigned i;
+
+    hub_map (0);
+    for (i = 0, q = 0; HUB->pc_clank == 0xFF && (i = items (i, IN_X | IN_ACTOR, 0)) != 0; ) {
+        if ((ip->flags & I_WORN) && (unsigned char) (ip->mat - MT_IRON) < 3 && (k = ip->kind) != 0) {
+            hub_map (KIND_BANK);
+            q |= CATALOGUE[k].weight >= 24;     /* (Metal armour worn, six pounds of it: mail, plate) */
+        }
+        hub_map (0);
+    }
+    hub_map (0);
+    if (HUB->pc_clank == 0xFF) {
+        HUB->pc_clank = q;                      /* (Weighed once as what's worn changes: wlimbs.c's equip_now) */
+    }
+    g = pace_;
+    q = HUB->pc_qp;
+    if (HUB->pc_hid && g != GA_CREEP) {
+        hid_op (HO_END | HW_OUT);               /* (Moving at any pace but a creep: out of hiding) */
+    }
+    if (g == GA_CREEP) {
+        l = HUB->pc_stratum << 3 | HUB->pc_pos; /* (Its position and its stratum, D15's: a stair tested anew) */
+        if (q != l || !HUB->pc_qg || (unsigned) HUB->now - HUB->pc_qat >= QUIET_T) {
+            HUB->pc_qp = l;
+            q = HUB->pc_pos;
+            HUB->pc_qat = (unsigned) HUB->now;
+            wsteps = q == POS_PRONE ? 2 : q == POS_CROUCHED ? 1 : 0;
+            l = test_w (P_STEALTH, 0);
+            hub_map (0);
+            HUB->pc_qg = l;
+        }
+        l = HUB->pc_qg;
+        l = (signed char) l == G_CS ? 0 : (signed char) l == G_MS ? 1 : (signed char) l == G_MF ? 2 : 3;
+    } else {
+        HUB->pc_qp = 0xFF;                      /* (Not moving quietly: tested again as it begins) */
+        l = g == GA_WORK ? 3 : g < GA_WALK ? 2 : g;
+    }
+    HUB->pc_noise = l + HUB->pc_clank;          /* (Mail's chink, plate's clank: wlimbs.c's equip_now's) */
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* ==== Part 94: hiding oneself (A12, 2026-11-04: HOUSE.md's hiding oneself; the book's Stealth, Skills 9: it presumes
+** reasonable cover, or poor light; it can't be tried in the sight of one watching).  Every actor's by this code: where
+** it can hide (cover_of), hidden, out again; the looks at one hidden are the denizens' (dq0d's part 20), the character's
+** own at a denizen too, the senses leaving it out of what it sees (dq0p's dens.c) */
+#pragma code-name (push, "SW94CODE")
+#pragma rodata-name (push, "SW94RODATA")
+#pragma static-locals (push, off)
+#define HIDE_T          100                     /* (Tenths: ten seconds to get out of sight) */
+#define COVER_BULK      40                      /* (A thing big enough to hide behind: pints.  A cask, a table, a chest; */
+#define HEAP_BULK       8                       /*   a heap to get into: straw, furs) */
+
+static void __fastcall__ h_said (unsigned char w)
+{
+    event (E_BEAT, 0, WB_POSED | HW_WORDS | (unsigned) w << 8);
+}
+
+/* The cover on square x, y (a thing big enough on it or beside it, a heap on it, a doorway it stands in, rubble beside
+** it), and the dark (lit, 0: its square unlit): its steps, the low three bits, 0 none: neither; what it is (HW_*)
+** times 8, the thing's kind in the hub's pc_hw */
+static unsigned char __fastcall__ cover_of (unsigned char sn, unsigned x, unsigned y, unsigned char lit)
+{
+    unsigned i = 0;
+    unsigned char how = HW_SHADOW, s = 0, j, b, c, f, kp;
+    unsigned dx, dy;
+    unsigned char* p;
+
+    while ((i = items (i, IN_SQUARE, 0)) != 0) {
+        if (ip->sn != sn || (ip->flags & I_HIDDEN) || (dx = ip->x - x + 1) > 2 || (dy = ip->y - y + 1) > 2) {
+            continue;
+        }
+        j = ip->kind;
+        hub_map (KIND_BANK);
+        b = CATALOGUE[j].bulk;
+        c = CATALOGUE[j].cap_bulk;
+        f = CATALOGUE[j].flags;
+        kp = CATALOGUE[j].keeps;
+        hub_map (0);
+        if (b >= COVER_BULK) {
+            how = HW_BEHIND;
+            HUB->pc_hw = j;
+            s = 2;
+            break;
+        }
+        if (dx == 1 && dy == 1 && b >= HEAP_BULK && c && !(f & K_CONTAINER) && !(kp & KF_ON)) {
+            how = HW_HEAP;
+            HUB->pc_hw = j;
+            s = 2;
+            break;
+        }
+    }
+    if (!s) {
+        p = at (sn, x, y);
+        if (p && TILE (*p) == T_DOOR) {
+            how = HW_DOORWAY;
+            s = 1;
+        }
+        for (j = 0; !s && j < 8; ++j) {
+            p = at (sn, x + head_x[j], y + head_y[j]);
+            if (p && TILE (*p) == T_RUBBLE) {
+                how = HW_RUBBLE;
+                s = 1;
+            }
+        }
+    }
+    hub_map (0);
+    if (!lit) {
+        s += 2;
+    }
+    return s | how << 3;
+}
+
+static unsigned char h_here (void)
+{
+    unsigned char d;
+
+    hub_map (SIGHT_BANK);
+    d = SIGHT->dark;
+    hub_map (0);
+    return cover_of (HUB->pc_stratum, HUB->pc_x, HUB->pc_y, !d);
+}
+
+void __fastcall__ s_hid_op (unsigned char op)
+{
+    unsigned char k, c;
+    struct actor* q;
+    unsigned char* p;
+
+    hub_map (0);
+    if (op & HO_STOP) {
+        if ((op & 0x7F) == LT_HIDE && HUB->pc_hid) {
+            op = HO_END | HW_OUT;
+        } else {
+            event (E_TASK, 0, TE_IDLE);
+            return;
+        }
+    }
+    if (op == HO_THING) {
+        k = HUB->ireq.kind;
+        if (k != IO_GET && k != IO_DROP && k != IO_SHUT && k != IO_FILL && k != IO_HIDE && k != IO_COMBINE && k != IO_THROW &&
+            (k < IO_HOLD || k > IO_DOUSE)) {
+            return;
+        }
+        op = HO_END | HW_OUT;
+    }
+    if (op & HO_DEN) {                          /* (Body bd's, its mind's) */
+        k = op & 7;
+        if (k == HD_IN) {
+            if (bd.state == 1 && (c = cover_of (bd.sn, bd.x, bd.y, !unlit_at (bd.sn, bd.x, bd.y))) & 7) {
+                bd.state = 1 | (1 + (c & 7)) << 1;
+            }
+            hub_map (0);
+            bd.ready += HIDE_T;
+            return;
+        }
+        if (k == HD_FOUND) {
+            if (HUB->pc_hid) {
+                HUB->pc_hw = bk + 1;
+                pc_hit = 1;                     /* (Its long task stopped, hard) */
+                op = HO_END | HW_FOUND;
+            }
+        } else {
+            bd.state = 1;
+            if (k == HD_SPOT) {
+                HUB->pc_hw = bk + 1;
+                h_said (HW_SPOT);
+            }
+            return;
+        }
+    }
+    if (op & HO_END) {
+        if (HUB->pc_hid) {
+            HUB->pc_hid = 0;
+            h_said (op & 0x1F);
+        }
+        return;
+    }
+    switch (op) {
+    case HO_GO:
+        c = HW_ALREADY;
+        if (!HUB->pc_hid) {
+            c = HW_LIGHT;
+            if (!HUB->pc_light) {
+                c = HW_BARE;
+                for (k = 0, q = HUB->actor; k < NACTORS; ++k, ++q) {   /* (The book: not in the sight of one watching) */
+                    hub_map (0);
+                    if (q->state && q->sn == HUB->pc_stratum && !DO_UNAWARE (q->doing) && q->doing != DO_DOWN &&
+                        q->attitude < AT_ALLIED && (p = at (q->sn, q->x, q->y)) != 0 && (*p & T_VIS)) {
+                        hub_map (0);
+                        HUB->pc_hw = k + 1;
+                        c = HW_SEEN;
+                        break;
+                    }
+                }
+                hub_map (0);
+                if (c == HW_BARE && (h_here () & 7)) {
+                    busy (HIDE_T);              /* (Begun, as part 12's begun: its first words told) */
+                    lwork = LW_HIDE;
+                    task (LT_HIDE, went);
+                    HUB->pc_task.what = 0;
+                    pc_cut = 0;
+                    evb = 0;
+                    event (E_TASK, 0, TE_BEGUN | LT_HIDE << 8);
+                    return;
+                }
+            }
+        }
+        h_said (c);
+        hub_map (0);
+        HUB->pc_ready = HUB->now;
+        return;
+    case HO_DONE:
+        if (HUB->pc_light || !((c = h_here ()) & 7)) {
+            h_said (HUB->pc_light ? HW_LIGHT : HW_BARE);
+            return;
+        }
+        HUB->pc_hid = 1 + (c & 7);
+        if (HUB->pc_pos == POS_STANDING) {
+            HUB->pc_pos = POS_CROUCHED;
+        }
+        memset (HUB->hlook, 0, NACTORS);
+        h_said (c >> 3);
+        return;
+    case HO_MOVED:
+        if (!((c = h_here ()) & 7)) {
+            HUB->pc_hid = 0;
+            h_said (HW_OPEN);
+        } else {
+            HUB->pc_hid = 1 + (c & 7);
+        }
+        return;
+    case HO_SEARCH:                             /* (A hidden denizen seen to, the search's Awareness at its cover's steps) */
+        for (k = 0, q = HUB->actor; k < NACTORS; ++k, ++q) {
+            hub_map (0);
+            if (q->state > 1 && q->sn == HUB->pc_stratum && (p = at (q->sn, q->x, q->y)) != 0 && (*p & T_VIS)) {
+                hub_map (0);
+                wsteps = 1 - ST_HID (q->state);
+                if (G_OK (test_w (P_SEARCH, 0))) {
+                    hub_map (0);
+                    q->state = 1;
+                    ++HUB->den_seq;
+                    HUB->pc_hw = k + 1;
+                    h_said (HW_SPOT);
+                }
+            }
+        }
+        hub_map (0);
+        return;
+    case HO_BLOW:                               /* (bd struck, from hiding or at one hiding) */
+        if (bd.state > 1) {
+            bd.state = 1;
+            HUB->pc_hw = bk + 1;
+            h_said (HW_LEAP);
+        }
+        /* (fall through) */
+    case HO_BLOWN:
+        if (HUB->pc_hid) {
+            HUB->pc_hid = 0;
+            HUB->pc_hw = bk + 1;
+            h_said (op == HO_BLOW ? HW_FOUND : HW_STRIKE);
+        }
+        return;
+    }
+}
+#pragma static-locals (pop)
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* ==== Part 27: the lights burning (slice 4.1's: DUNGEON.md's light, HOUSE.md's burning) */
+#pragma code-name (push, "SW27CODE")
+#pragma rodata-name (push, "SW27RODATA")
+
+/* Every light lit burns down as the clock goes, wherever it is (carried, put down, set in a sconce: but not one its
+** keepers tend, I_TENDED, nor one that never burns down, a glow, the theme's), a game minute at a time: the store's
+** few lit records gone through once a minute (burn_due, the main loop's), the minutes since the last taken off each
+** one's fuel (a chunk's things paged out caught up as they're read in: ipage.c's).  So no lighting, putting out or
+** filling has any work for it, nor the record any room (a minute's pass of the store, in assembly, and this part's
+** swap: off every hot path).  In its last ten minutes it's burning low, told if it's the character's; at none it goes
+** out (a candle burnt away, gone; a lantern dry, a torch burnt out, kept to be renewed), told if it's the
+** character's, or one it sees (E_TASK's TE_LOW, TE_OUT: b its kind, TO_SEEN not the character's), the light layer
+** about one lying there out of date (E_LIGHT: the senses'); the character's light made again and looked about in (its
+** only light gone, in the dark: its long task stopped hard, part 23's task_out); and the minutes left of the light it
+** carries in the hub (pc_fuel: the status line's) */
+void __fastcall__ task_out (unsigned char b);   /* (Part 23's) */
+unsigned long burn_due;
+unsigned char burn_ask;                         /* (The minutes left made again at once: a light's change) */
+static unsigned char burn_on;                   /* (The first minute begun) */
+static unsigned long burn_at;                   /* (The minutes burnt up to: the last one's end) */
+
+/* The character's light's minutes left (f, its brightest's: 0xFFFF it never burns down), in words for the status
+** line, the hub's pc_left ("torch 40m", "lantern 5h59m"; "" none: the UI's main RAM's room, as the referee's
+** words, pcstatus, are its) */
+static void __fastcall__ left_words (unsigned f)
+{
+    char* e = HUB->pc_left;
+
+    *e = 0;
+    if (!HUB->pc_light || f == 0xFFFF) {
+        return;
+    }
+    strncpy (e, HUB->pc_lamp, 12);
+    e[12] = 0;
+    e += strlen (e);
+    *e++ = ' ';
+    if (f >= 60) {
+        utoa (f / 60, e, 10);
+        strcat (e, f % 60 < 10 ? "h0" : "h");
+        e += strlen (e);
+    }
+    utoa (f % 60, e, 10);
+    strcat (e, "m");
+}
+
+void s_burns_now (void)
+{
+    struct msg lm;                              /* (On the C stack: the main RAM's room) */
+    struct item q;
+    const struct burn* b;
+    struct item* p;
+    unsigned char* sq;
+    unsigned i, j, d, left, bf, wx, wy;
+    unsigned char mine, r, best, out, seen, ww, ws, low = 0, more = 0, same = 0, asked = burn_ask;
+    char ln[14];
+
+    hub_map (0);
+    burn_ask = 0;
+    if (!burn_on) {
+        burn_on = 1;                            /* (The first: a minute from now, the game begun or carried on) */
+        burn_at = HUB->now;
+    }
+    for (d = 0; HUB->now >= burn_at + 600; ++d) {   /* (The minutes gone, a minute at a time: no long division; none,
+                                                **   a light's change, I_LIGHT's, the minutes left made again) */
+        burn_at += 600;
+    }
+    if (HUB->pc_task.mins) {
+        HUB->pc_task.done = (unsigned) ((HUB->now - pt0) / 600);   /* (A long task's minutes done, as they go by) */
+    }
+    best = out = seen = 0;
+    bf = 0xFFFF;
+    for (i = 0; (i = items (i, IN_FLAGS | IN_SQUARE | IN_ACTOR | IN_ITEM | IN_PORTAL, I_LIT)) != 0; ) {
+        memcpy (&q, ip, sizeof q);
+        for (j = i; (p = item_at (j))->where == IW_ITEM; j = p->x) {   /* (Up to whoever has it, or where it lies) */
+        }
+        ww = p->where;                          /* (Copied: the window moves) */
+        ws = p->sn;
+        wx = p->x;
+        wy = p->y;
+        mine = ww == IW_ACTOR && !wx;
+        hub_map (KIND_BANK);
+        r = mine ? CATALOGUE[q.kind].light : 0;
+        if (!q.id || (q.flags & I_TENDED) || !(b = burn_of (q.kind))) {
+            more |= mine;                       /* (A light of its own lit that lasts: no other's burning low told) */
+            if (r > best) {                     /* (The brightest it carries: never burning down) */
+                best = r;
+                bf = 0xFFFF;
+            }
+            continue;
+        }
+        left = q.fuel > d ? q.fuel - d : 0;
+        item_at (i)->fuel = left;
+        if (r > best) {
+            best = r;
+            bf = left;
+        }
+        if (left) {
+            if (mine && left > BURN_LOW) {
+                more = 1;                       /* (Another of its lights lit with more left) */
+            } else if (mine && q.fuel > BURN_LOW) {
+                low = q.kind;                   /* (Burning low now: told below, if it's the last of them) */
+            }
+            continue;
+        }
+        burn_ask = 1;                           /* (Its minutes left made again, the next time round) */
+        if (!b->fuels) {
+            item_at (i)->kind = 0;              /* (Burnt away: a candle gone) */
+        } else {
+            item_at (i)->flags &= ~I_LIT;       /* (A lantern dry, a torch burnt out: to be renewed) */
+        }
+        if (mine) {
+            out = q.kind;                       /* (The character's: its light made again, below) */
+            continue;
+        }
+        if (ww != IW_SQUARE && ww != IW_PORTAL) {
+            continue;                           /* (An actor's: the denizens' lights, to come) */
+        }
+        lm.kind = E_LIGHT;                      /* (One lying there: the light layer about it out of date) */
+        lm.a = ws;
+        lm.w1 = wx;
+        lm.w2 = wy;
+        hub_map (0);
+        lm.t = HUB->now;
+        hub_event (&lm);
+        if (lm.a == HUB->pc_stratum && (sq = at (lm.a, lm.w1, lm.w2)) != 0 && (*sq & T_VIS)) {
+            hub_map (0);
+            evb = q.kind;                       /* ("The torch gutters and goes out.": one it sees) */
+            event (E_TASK, 0, TE_OUT | (unsigned) TO_SEEN << 8);
+            seen = 1;
+        }
+    }
+    if (low && !more) {
+        hub_map (0);
+        evb = low;
+        event (E_TASK, 0, TE_LOW);              /* ("Your torch is burning low.": the last lit it carries; one of two,
+                                                **   once the other is too, or out) */
+    }
+    if (d) {
+        if (kowed && !HUB->ui_cmd) {
+            hub_map (DEN_BANK);
+            mine = KEPT_DONE (KEPT_AT, kowed - 1);
+            hub_map (0);
+            if (mine) {
+                kept_late (kowed - 1);          /* (A stratum's populations owed, a real pace's: its kept rooms lit as
+                                                **   they're done, wkept.c's, a minute's look; not while a command's
+                                                **   in hand, its answer first) */
+            }
+        }
+        hub_map (0);
+        if (HUB->tpr) {
+            burn_ask |= BA_SCONCES;             /* (The rooms' lights by their sconces, a minute's: one burnt out, its
+                                                **   keepers gone: wkept.c's; next time round at the real paces, not in
+                                                **   a long wait) */
+        } else {
+            sconce_lights (0xFF);
+        }
+    }
+    if (out || seen) {
+        if (out) {
+            light_now ();                       /* (Its light made again: another lit still, or none) */
+            hub_map (KIND_BANK);
+            memcpy (ln, CATALOGUE[out].name, sizeof ln);
+            hub_map (0);
+            HUB->pc_left[0] = 0;                /* (Its words too, the next time round) */
+            same = HUB->pc_light && !strncmp (HUB->pc_lamp, ln, sizeof ln) ? TO_ANOTHER : 0;   /* (Another of its name lit
+                                                **   still: "One of your torches ...") */
+        }
+        see (0);                                /* (Looked about in the new light) */
+        hub_map (0);
+        if (out && (sq = at (HUB->pc_stratum, HUB->pc_x, HUB->pc_y)) != 0 && !(*sq & T_VIS)) {
+            task_out (out);                     /* (In the dark: its long task stopped, part 23's) */
+        } else if (out) {
+            hub_map (0);
+            evb = out;
+            event (E_TASK, 0, TE_OUT | same << 8);  /* ("Your torch gutters and goes out.": another lit still, or a
+                                                **   room's own light) */
+        }
+        view (V_DARK);
+    } else {
+        hub_map (0);
+        HUB->pc_fuel = bf;
+        left_words (bf);
+    }
+    hub_map (0);
+    burn_due = burn_at + (wait_on () && !HUB->pc_air && !(HUB->pc_light && HUB->pc_fuel <= BURN_LOW + WAIT_SLICE / 600) ?
+        WAIT_SLICE : 600);                      /* (The next look a minute on; resting, ten, its light not near burning
+                                                **   low, nor the air bad: the long durations' coarser ticks, 2026-10-28;
+                                                **   the clock's slices end there, slice's) */
+    if (bleeds || (HUB->pcsum.cond & (C_BLEEDING | C_POISONED)) || HUB->pcsum.health != H_FINE || HUB->now >= body_due) {
+        bled ();                                /* (The bodies' time with it: the bleeding, the character's wounds,
+                                                **   part 70's, slice 4.3's; nothing to tell, no part swapped in) */
+    }
+    hub_map (0);
+    if (asked || HUB->now >= HUB->tb.due) {
+        if (HUB->tpr) {
+            burn_ask |= TS_ASK;                 /* (A pass of its own at the real paces: the next time round) */
+        } else {
+            tsense ();                          /* (The time of day it believes brought up to now, at its due or at
+                                                **   once: a light's change, a wait, a black-out ... part 76's) */
+        }
+    }
+}
+
+#pragma code-name (pop)
+#pragma rodata-name (pop)

@@ -1,0 +1,2084 @@
+/*
+** hub.h - Dingus Quest Zero's tasks' meeting place: a shared segment (hy_seg_create) the UI makes and the others
+** attach to (its number an argument of theirs), its bank 0 the header and the queues between the tasks, its other
+** banks the world's state.  Every task keeps it at $8000 (hub_map), but for the moments an overlay's or a bank of
+** its own is there (bank.s's stubs and copies put it back).
+**
+** The tasks (each a program): the UI (dq0: the screen, the keys, the words), the world (dq0w: the clock, the
+** dungeon, the rules of the place), the denizens (dq0d), the referee (a program a ruleset: dq0harn ...: every rules
+** question), the sound (dq0s), the maker (dq0m), the senses (dq0p), the command parser (dq0c: assembly, a line's
+** verdict).  Each queue has one task that writes it and one that reads it, so none needs a lock: an entry is written
+** whole, then the index that shows it.  A task waiting for its queues waits on its doorbell, a counting semaphore its
+** writers release.
+**
+** The clock is the world's: now, in tenths of a second of game time; a round of the ruleset's (round tenths) takes
+** tpr real ticks (200 a second) at the pace the player chose.
+*/
+
+#ifndef _HUB_H
+#define _HUB_H
+
+#include <stddef.h>
+#include "rs.h"
+#include "level.h"
+#include "../dq0w/world.h"
+#include "items.h"
+#include "theme.h"
+
+#define HUB_MAGIC       0x5144                  /* "DQ" */
+#define HUB_VERSION     55                    /* (2: the command parser's role and request, dq0c; 3: its meaning;
+                                                **   4: the catalogue's kinds in rs.h's units, 37 bytes; 5: the
+                                                **   parser's command, struct cmd, and P_THROW's ability; 6: the
+                                                **   character's long task, pc_task, I_STOP, E_TASK; 7: I_CLOSE,
+                                                **   I_TAKE's walk alone, TE_ENGAGED, TE_FAR; 8: I_LOOK, V_LOOKED,
+                                                **   LK_WAY, a look one way's record, WAY_SEEN; 9: fighting on,
+                                                **   LT_FIGHT, the long task's foe, TE_ASK_HURT, TE_FIGHT, TE_NO_FOE,
+                                                **   I_STOP's w1; 10: the lights burning, pc_fuel, pc_left, TE_LOW,
+                                                **   TE_OUT; the items' records' fuel; the traces, I_TRACE, I_TROD,
+                                                **   I_SWEPT, V_TRACED, the traces' journal, TJ_AT, the UI bank's
+                                                **   tread, dsense's nose; the places kept lit, KEPT_AT; 11: the
+                                                **   things' requests' selectors and count, IO_SHUT, IO_INSIDE,
+                                                **   PA_LOCK, the selectors SL_OTHER ... SL_EMPTY, the items'
+                                                **   records' shut, WB_CROSS; 12: the traces' stays, TS_STAY, a
+                                                **   trail's strength; 13: the timed work's long tasks, LT_STUDY ... LT_HIDE, the long
+                                                **   task's what, TE_BEGUN, TE_ASK_SHORT, I_WAIT's kind, a battering's beats, WB_TELLS ...;
+                                                **   14: the player's shortcuts, ALIAS_AT; 15: the dark's walks and the search's forms, WB_FEEL ...
+                                                **   WB_SHORT, FA_*, GA_SAID, GOING_BOLD, SF_*, PA_SEARCH's b and w1, IO_SEEK, STEP_FEELS, rs.h's
+                                                **   P_STUMBLE; 16: the hands and limbs, pc_shand, the blows' x[2],
+                                                **   items.h's IH_*, IO_SWAP, rs.h's summary's limbs and limp, P_RISE,
+                                                **   C_LAME ..., I_RISE, the actors' move, arm and dropped, RS_REARM,
+                                                **   O_REARM; 17: the bearings, pc_skew, pc_lost; 18: the map making,
+                                                **   pc_chart, pc_map; 19: the bearings' E_BEARING; 20: the kinds in
+                                                **   a bank of their own, KIND_BANK, NKINDS 128; 21: the outfits, gear,
+                                                **   GE_OLD, rs.h's RS_OUTFIT; 22: the denizens' gear, I_KIT, the
+                                                **   actors' did, hx, hy, hsn, WB_DRAWS; 23: their belongings, I_KIT's
+                                                **   a and b, I_ROB's x[2], the actors' agear; 24: the long durations,
+                                                **   I_WAIT's a (WA_MIN, WA_SLEEP), E_TIME's b, the long task's mins;
+                                                **   25: the sound and the air, pc_noise, pc_mask, pc_bg, air_h,
+                                                **   air_s, dsense's noise and cost, the sound layer's grid, SND_*,
+                                                **   I_RISE's w1 a body's position; 26: an actor's body, BD_*;
+                                                **   27: morale, an actor's heart, lead, power, mood, serve and
+                                                **   contact, AM_*, rs.h's summary's lead, RS_ATTACK's x[0]; 28, its bonds,
+                                                **   AM_LEADS, DE_RALLY: succession; 30, the auto-target range,
+                                                **   pc_auto, WS_AUTO; a stray's FW_STRAY; 31: an ally's errands and gifts,
+                                                **   the sway's item, ix, iy and actor, SW_GIVE, I_ROB's a (FE_*),
+                                                **   TE_FETCHED; 32: ui_giving; 33, hunger and thirst,
+                                                **   the water, pc_hunger ... pc_swat, WB_WATER ... WB_DOUSED; 34, the air and
+                                                **   the afflictions, pc_air ... pc_dose; 35, the time of day believed,
+                                                **   tb, BRG_SKY, rs.h's TIME_STEPS and timesense; 36, the
+                                                **   tunnellers, I_KIT's KT_DIG, DG_*, dig_t, DE_DIG, DE_DUG, AG_PICK,
+                                                **   AG_SPADE, DO_DIG; 37, the market's: the sway's word2 its coins
+                                                **   (SW_COIN ...), SW_BUY ... SW_ENTERTAIN, OR_OPEN ..., SR_WONT ...;
+                                                **   39, a room searched whole: SF_ROOM, SF_TRAPS, WB_SEARCH, RSW_*, RC_*,
+                                                **   IOS_*; 53, LT_DIP, SL_SPENT, SL_FULL, the UI bank's ix (what's
+                                                **   carried: the UI's first words), a thing told apart, AW_*; 54, the letters: the UI bank's low and
+                                                **   cap, struct cix's let, NLET, LT_REC, struct ucap, CW_*;
+                                                **   55, the denizens' capitals: struct sden's den) */
+#define HUB_BANKS       (1 + PLAN_BANKS + CACHE_BANKS + 1 + ITEM_BANKS + 6 + CHANGE_BANKS + 1 + 1)   /* Bank 0: the header, the
+                                                **   clock, the doorbells, the rings and the requests' slots; then the
+                                                **   plans' banks and the chunks' (world.h); the catalogue's, and the
+                                                **   items' (items.h); the denizens' events; the senses' look
+                                                **   (LOOK_BANK); the theme (THEME_BANK); the records the tasks share,
+                                                **   each bank its keeper's: the senses' (SIGHT_BANK), the UI's
+                                                **   (UI_BANK), the world's (WORLD_BANK); the change records' pages
+                                                **   (CHANGE_BANK: world.h's, the world's); the commands' text (CMD_BANK:
+                                                **   the UI's, the command parser's to read); the kinds (KIND_BANK) */
+#define KIND_BANK       (1 + PLAN_BANKS + CACHE_BANKS)  /* The catalogue's kinds, in a bank of their own (the outfits'
+                                                **   room, 2026-10-27: NKINDS records at $8000, items.h's struct kind),
+                                                **   every task's to read, a kind's record copied out (beside bank 0,
+                                                **   its U the header's: a task that puts back the bank register alone
+                                                **   finds the header again); */
+#define CAT_BANK        (CMD_BANK + 1)          /*   the rest of the catalogue: how lights burn, what's thrown how
+                                                **   far, the things' words and the code that handles things (the
+                                                **   world's alone: dq0w.cfg's CAT, its window put back by hub_map) */
+#define CATALOGUE       ((struct kind*) 0x8000)
+#define ITEM_BANK(i)    (KIND_BANK + 1 + (i) / (0x2000 / sizeof (struct item)))
+#define ITEM_AT(i)      ((struct item*) 0x8000 + (i) % (0x2000 / sizeof (struct item)))
+#define HUB_WINDOW      ((unsigned char*) 0x8000)
+#define DEN_BANK        (KIND_BANK + 1 + ITEM_BANKS)     /* The denizens' events (DQ_SIZE of them, a ring: the world's) */
+#define DQ_SIZE         64
+#define DQ_AT           ((struct msg*) 0x8000)
+#define SND_AT          ((char*) 0x8000 + DQ_SIZE * sizeof (struct msg))    /* The sounds (SOUND.md), after them: the
+                                                **   sound task's table (dq0s.dat), SND_REC bytes a sound, its words
+                                                **   first ("a scurrying", 0-ended; "": none): each kind's two (the
+                                                **   denizens' task's kinds by number: its step, its noise), then the
+                                                **   world's; the UI clears it, the sound task puts it there */
+#define LOOK_BANK       (DEN_BANK + 1)  /* The senses' own (dq0p/view.c): the squares round the character as a look
+                                                **   about works them out, a grid of them (cast.s's): no other task's */
+#define THEME_BANK      (LOOK_BANK + 1)  /* The game's theme (theme.h: the UI's, read in as it starts), and its pieces'
+                                                **   places (the maker's), the player's shortcuts (ALIAS_AT) and the names given (NAMES_AT) */
+#define ALIAS_AT        ((struct talias*) 0x9080)   /* The player's shortcuts (the UI's: struct talias, TALIASES of
+                                                **   them and one more), in the theme bank after its pieces' places */
+#define NAMES_AT        ((struct tname*) 0x9800)    /* The names the character's given (the UI's: struct tname, TNAMES
+                                                **   of them), in the theme bank after its pieces' places */
+#define SND_REC         32
+#define SND_WORDS       20
+#define SND_KINDS       32
+#define SND_WORLD       16
+#define DTEXT           160                     /* (The denizens' referee slot's text: hub.h's dslot) */
+#define NFIGHTS         8                       /* The fights' words (the world's, after the sounds: a ring of them,
+                                                **   an E_FIGHT's x[3] which; the UI words what it reads) */
+#define FIGHT_AT        ((struct fight*) (SND_AT + (2 * SND_KINDS + SND_WORLD) * SND_REC))
+struct fight {
+    char            att[12], def[12];           /* The attacker's name and the defender's ("": the character) */
+    unsigned        out;                        /* The tenths one knocked senseless is out for */
+    unsigned char   which;                      /* Whose a fumble or a stumble was (RS_ATTACK's a), | FW_FIRST */
+    char            text[DTEXT - 27];           /* The referee's words (RS_ATTACK's four lines) */
+};
+#define FW_FIRST        0x80                    /* (which's: a tactical advantage's blow, struck first: the engage
+                                                **   initiative test's, the striker the quicker) */
+#define FW_SHIELD       0x20                    /* (which's: the defender, a creature, blocked with its shield: rs.h's
+                                                **   AF_SHIELD, "it fends off the blow with its buckler", 2026-10-29) */
+#define FW_MISSILE      0x10                    /* (which's: a missile's, shot: rs.h's RS_MISSILE, slice 4.7's; */
+#define FW_THROWN       0x08                    /*   | FW_THROWN, a thing thrown; */
+#define FW_STRAY        0x04                    /*   | FW_STRAY, a miss's stray at one beside the mark: rs.h's
+                                                **   MS_STRAY, 2026-10-30) */
+#define FW_AGAIN        0x40                    /* (which's: the one knocked senseless out already, struck as it
+                                                **   lay: rs.h's AF_AGAIN, no new black-out told) */
+
+/* The traces' journal (slice 4.1, DUNGEON.md's traces on the floor): each passing over a square as it's made, the
+** world's (a square of the character's walk, an actor's step, a coarse move's), in the denizens' events' bank after
+** the fights' words, in two rings, the denizens' and the character's own, each passing written whole, then its count.
+** The world's traces' store (dq0w/wtrace.c, in banks of its own) takes them in as it can; the denizens read the
+** character's, to follow its scent (dq0d.c's: a hunter by smell).  A stay is journalled as passings (TR_MORE's): a
+** denizen's as it stands or rests (I_TROD's TS_STAY: no passing, its TQs there in stay), and a lair's keepers' where
+** they live (each a passing and the most stays), the minds'; the character's is its time on a square, from the
+** passing in its ring before (the one that brought it there) to the one that took it off, as the store takes it in */
+#define NJOURNAL        64                      /* (The denizens' passings in the ring) */
+#define NTRAIL          64                      /* (The character's) */
+struct tstep {
+    unsigned char   kind;                       /* Whose: the denizens' task's kind (kinds.txt's, by number); 0 the
+                                                **   character */
+    unsigned char   sn;
+    unsigned char   head;                       /* The way it went (H_*), | TS_NOWAY: none known (a coarse move's,
+                                                **   come from somewhere else), | TS_LIT: a flame carried (its smoke),
+                                                **   | TS_STAY: a stay only, no passing */
+    unsigned char   stay;                       /* A denizen's stay there, in TQs (the denizens' ring's; the
+                                                **   character's ring's not kept: found as the store takes it in) */
+    unsigned        x, y;
+    unsigned long   t;                          /* When it passed */
+};
+#define TS_STAY         0x20
+#define TS_NOWAY        0x40
+#define TS_LIT          0x80
+struct tjournal {
+    volatile unsigned n, pn;                    /* The passings written so far: the denizens', the character's (each
+                                                **   at its count's place in its ring) */
+    struct tstep    e[NJOURNAL];
+    struct tstep    p[NTRAIL];
+};
+#define TJ_AT           ((struct tjournal*) (FIGHT_AT + NFIGHTS))
+
+/* The traces read (I_TRACE's reply: the world's, the UI bank's tread, struct uirec's): the floor where the character
+** stands, and the kinds' traces about it, the clearest first, as much of them as the referee's grade reads; and its
+** words (the world's, as the things' are: the UI's overlays have no room for them), said by the UI as E_VIEW's V_TRACED
+** comes (words.c's, overlay 2: look (16)) */
+#define NTRAILS         3
+#define TR_TEXT         400
+struct trail {
+    char            name[12];                   /* Its kind's name ("": the character's own) */
+    char            what[24];                   /* Its marks' words ("small clawed feet"), or its scent's ("a musky
+                                                **   smell") */
+    unsigned char   n;                          /* How many passings: TP_* (the world's own, as it's read: its count) */
+    unsigned char   ago;                        /* How long since the last: TA_* */
+    unsigned char   head;                       /* The way the last went (H_*; 0xFF not known) */
+    unsigned char   big;                        /* 1: its kind large (a heavy tread, a strong smell) */
+    unsigned char   kind;                       /* Whose (the denizens' kinds' number: 0 the character) */
+    unsigned char   strength;                   /* How clearly it shows, or how strongly it smells, now (its
+                                                **   clearest square's, as it's read: TR_MORE's passings in it) */
+    unsigned        age;                        /* (The world's: how long since, in its TQs, four minutes) */
+};
+#define TR_HEAVY        6                       /* (A scent's strength that hangs heavy, the words') */
+enum { TRC_FLOOR, TRC_TRACK, TRC_SMELL, TRC_WALL };    /* I_TRACE's how: the floor looked at (sight, no test), the
+                                                **   Tracking test, a smell (a notice test of smell); the wall ahead
+                                                **   looked at (its rock, slice 4.10's: dq0w.c's part 1, wall_look) */
+enum { TRR_OK, TRR_DARK, TRR_NOSE, TRR_NONE };  /* Its result: read; too dark to see the floor; no sense of smell;
+                                                **   nothing found */
+enum { TP_ONE, TP_FEW, TP_SEVERAL, TP_MANY };   /* (A trail's passings: one, two or three, up to eleven, more) */
+enum { TA_NOW, TA_RECENT, TA_HOURS, TA_DAY, TA_LONG };  /* (Since the last: under five minutes, an hour, ten hours,
+                                                **   two days; longer) */
+#define TD_SWEPT        7                       /* (The floor's dust: swept clean) */
+struct tread {
+    unsigned char   how;                        /* TRC_* */
+    unsigned char   result;                     /* TRR_* */
+    signed char     grade;                      /* The referee's (G_*: 0, no test) */
+    unsigned char   floor;                      /* The floor's material (rs.h's MAT_*) */
+    unsigned char   dust;                       /* Its dust: 0 none ... 6 deep; TD_SWEPT, swept clean */
+    unsigned char   trod;                       /* 1: its dust or its earth disturbed (marks the eye sees) */
+    unsigned char   smoke;                      /* Smoke on the air (a smell's): 0 none, 1 faint, 2 strong */
+    unsigned char   ntr;
+    struct trail    tr[NTRAILS];
+};
+
+/* The places kept lit (DUNGEON.md: light kept), in DEN_BANK after the traces' journal: the denizens' task's, written as
+** it decides a stratum's populations (each lair of a kind that keeps lights, kinds.txt's f: its chunk, its keepers'
+** range, how many of them live), read by the maker as it first stocks a chunk (a room within a keeping's range has a
+** sconce, its torch lit and tended: stock.c's) and by the world (a keeping gone, its torches no longer tended: they
+** burn down from then).  Each stratum marked as its populations are decided: the world waits for that before a
+** stratum's first chunk is made, so a chunk's always stocked the same.  Kept with the game (the denizens' dens.dat,
+** after their bank) */
+#define NKEPT           64
+struct keep {
+    unsigned char   sn;                         /* Its stratum */
+    unsigned char   range;                      /* The squares about its chunk's middle its keepers keep lit (their
+                                                **   kind's range, kinds.txt's) */
+    unsigned char   live;                       /* Its keepers alive (0: gone, all dead: kept no longer) */
+    unsigned char   cx, cy;                     /* Its lair's chunk */
+    unsigned        lid;                        /* Its lair's number (the denizens' records') */
+};
+struct kept {
+    unsigned char   done[32];                   /* Each stratum's populations decided (a bit each: KEPT_DONE) */
+    unsigned char   n;                          /* The keepings */
+    unsigned char   gen;                        /* Counted on as one's gone */
+    struct keep     at[NKEPT];
+};
+#define KEPT_AT         ((struct kept*) (TJ_AT + 1))
+#define KEPT_DONE(k, n) ((k)->done[(n) >> 3] & 1 << ((n) & 7))
+
+/* A name the character's given (the UI's, dq0/names.c: DUNGEON.md's names), in the theme bank (NAMES_AT): a thing
+** ("name my sword Linda": by its id, struct item's, never another's), a room ("call this room the Mausoleum": by
+** its floor), an ally (the denizens' task's own name, "name the rat Grub", recorded here too, so no other name takes
+** it).  Kept in the save (game.dat's end).  Any task may read it (the theme bank in the window): a room's name the
+** way to it (the UI's room_named finds one in a line's words) */
+/* A shortcut the player's made (the UI's, dq0/alias.c: "alias x is dig down"), in the theme bank (ALIAS_AT): a word
+** standing for a line; TALIASES of them, then one more, a replacement asked about.  Kept in the save */
+#define TALIASES        16
+struct talias {
+    char            word[16];                   /* The word ("x"; "": a free entry) */
+    char            line[96];                   /* The line it stands for ("dig down") */
+};
+typedef char talias_fit[(char*) (ALIAS_AT + TALIASES + 1) <= (char*) NAMES_AT ? 1 : -1];
+
+#define TNAMES          48
+#define NAME_LEN        20
+struct tname {
+    unsigned char   what;                       /* NM_* (NM_NONE: a free entry) */
+    unsigned char   sn;                         /* A room's: its stratum, */
+    unsigned        x, y;                       /*   its floor's northwest square (the frame's: struct sight's rx,
+                                                **   ry), a square in it; a thing's: x its id */
+    unsigned char   w, h;                       /*   its floor, in squares (struct sight's rw, rh) */
+    char            kind[14];                   /* What it is: a thing's kind's name ("sword"), an ally's ("giant
+                                                **   rat") */
+    char            name[NAME_LEN];             /* The name as it's said ("Linda", "the Mausoleum"): its words
+                                                **   capitalised; matched without its "the", the case aside */
+};
+enum { NM_NONE, NM_ITEM, NM_ROOM, NM_DEN };
+typedef char names_fit[TNAMES * sizeof (struct tname) <= 0x800 ? 1 : -1];  /* (The theme bank's last 2K) */
+
+/* The records the tasks share, out of bank 0 (it keeps the header, the clock, the doorbells, the rings and the
+** requests' slots), each in a bank of its own at $8000: a reader copies out what it needs (hub_get's, or its own
+** hub_mem ...: the bank in the window, the bytes copied, the header back), so no pointer into one outlives the next
+** hub_map; a writer puts it back the same way, or writes it in place with the bank in the window and nothing else
+** read meanwhile */
+#define SIGHT_BANK      (THEME_BANK + 1)        /* The senses': what the character perceives (struct sight: the
+                                                **   senses' after each look about, the denizens it sees the world's) */
+#define SIGHT           ((struct sight*) HUB_WINDOW)
+#define WAY_AT          0x1000
+#define WAY_SEEN        ((struct wayseen*) (HUB_WINDOW + WAY_AT))  /* (A look one way's own, after it: level.h's) */
+/* The sound layer (slice 4.5's: DUNGEON.md's perception as layers), the senses', in SIGHT_BANK after a look one way's
+** own: a pulse from the character's square over the squares round it (SND_R each way), how far a sound goes between
+** it and each square it reaches, round corners, through what lets sound through (a shut door or a closed window
+** muffling it, DOOR_SND squares more; a room's wall four a square of it, SOUND.md's; not the rock), a square's byte its
+** squares (SND_COST), SND_AIR if a shut door, a closed window or a wall was on the way (the air doesn't pass: the air
+** layer's), SND_NONE not reached; the
+** background's sources with it (water, wind: their squares and levels).  Worked out as a denizen's senses ask and it's
+** out of date (ok 0: the character moved, the world's doors or squares changed, E_LIGHT); any task reads it while
+** it's ok (the world's E_DEN, what lies between: wbody.c's between) */
+#define SOUND_AT        0x1100
+#define SND_R           20
+#define SND_W           (2 * SND_R + 3)         /* (A row: a border square each side, never reached) */
+#define DOOR_SND        2                       /* (A shut door's squares more: SOUND.md's) */
+#define SND_NONE        0xFF
+#define SND_AIR         0x40
+#define SND_COST(c)     ((c) & 0x3F)
+#define NBGS            8
+struct sndhead {
+    unsigned char   ok;                         /* 1: worked out, for the character on sn at x, y */
+    unsigned char   sn;
+    unsigned        x, y;
+    unsigned char   nbg;                        /* The background's sources: their squares, their levels (and their */
+    struct { unsigned x, y; unsigned char lv; } bg[NBGS];  /*   kinds, BG_*, times 16) */
+};
+#define SNDHEAD         ((struct sndhead*) (HUB_WINDOW + SOUND_AT))
+#define SND_GRID        ((unsigned char*) (HUB_WINDOW + SOUND_AT + 48))
+#define SND_SQ(dx, dy)  (SND_GRID[((dy) + SND_R + 1) * SND_W + (dx) + SND_R + 1])  /* (dx, dy from x, y: SND_R at most) */
+#define SND_QUEUE       (SOUND_AT + 48 + SND_W * SND_W)    /* (The pulse's queues, its own) */
+#define UI_BANK         (SIGHT_BANK + 1)        /* The UI's (struct uirec): the map, the things' words */
+#define UIREC           ((struct uirec*) HUB_WINDOW)
+#define WORLD_BANK      (UI_BANK + 1)           /* The world's (struct wrec): the strata's records, the chunks' cache's
+                                                **   table */
+#define WREC            ((struct wrec*) HUB_WINDOW)
+#define CHANGE_BANK(p)  (WORLD_BANK + 1 + (p) / 32)    /* The change records' page p's bank (world.h's CHANGE_AT: the
+                                                **   world writes them, under the hub's change_lock) */
+#define CMD_BANK        (WORLD_BANK + 1 + CHANGE_BANKS)    /* The commands' text (the hub's cq: a line, or the world's
+                                                **   words, at $8000: the UI writes it, dq0c reads it) */
+
+/* The tasks, and so their doorbells */
+enum { T_UI, T_WORLD, T_DENIZENS, T_REFEREE, T_SOUND, T_MAKER, T_SENSES, T_COMMANDS, NTASKS };
+
+/* An entry of a queue: an intent (to the world), or an event (from it) */
+#define KT_ROLE         0x01                    /* (I_KIT's a: its role's things, */
+#define KT_LAIR         0x02                    /*   its lair's own, */
+#define KT_PURSE        0x04                    /*   its personal things) */
+#define KT_DIG          0x80                    /* (I_KIT's a, slice 4.11's: no things, but a tunneller's dig, the
+                                                **   denizens' ring's: who the actor plus 1, b the heading it digs
+                                                **   (H_*), x[2] what it digs with (DG_*), x[0] x[1] as its other
+                                                **   intents'; a spell of digging at a time, the world's, by the
+                                                **   character's rules: dq0w/wdig.c; w1 w2 the square it digs.  Who
+                                                **   0, a record's, away from the character: its spell at once,
+                                                **   untested, x[2] its stratum, x[0] its tools, slice 4.11's rest) */
+#define KT_BUILD        0xC0                    /* (I_KIT's a, a builder's (slice 4.11's rest): a door broken down put
+                                                **   up again, or a way dug in walled up: w1 w2 its square, b the
+                                                **   heading to it; who as KT_DIG's, a record's x[2] its stratum: the
+                                                **   world's wdig.c, a spell, a wall six) */
+#define DG_CLAWS        0x01                    /* (KT_DIG's x[2]: its claws, a burrower's (kinds.txt's ways d), */
+#define DG_PICK         0x02                    /*   a pick it carries, */
+#define DG_SPADE        0x04                    /*   a shovel, a spade or a mattock it carries) */
+#define RB_HIDE         1                       /* (I_ROB's x[2]: the takings hidden at its home, */
+#define RB_HOARD        2                       /*   or put in its faction's hoard there) */
+#define RB_PURSE        1                       /* (I_ROB's x[3]: the character at rest robbed unawares, its coins
+                                                **   alone (the book's Legerdemain: a purse cut), the mind's; */
+#define RB_CAUGHT       2                       /*   caught at it (its Awareness the better), nothing taken; */
+#define RB_ASLEEP       4                       /*   the world's, to the UI: E_TASK TE_ROBBED's w1 high byte, asleep) */
+struct msg {
+    unsigned char   kind;                       /* I_* or E_* */
+    unsigned char   who;                        /* The actor (0: the character) */
+    unsigned char   a, b;                       /* By kind */
+    unsigned        w1, w2;
+    unsigned long   t;                          /* An event's game time */
+    unsigned char   x[4];
+};
+
+/* Intents: what an actor means to do (the UI's for the character, the denizens' for theirs) */
+enum {
+    I_NONE, I_WAIT,                             /* w1: tenths (0: a round), or minutes (a's WA_MIN: a long duration,
+                                                **   over 100 minutes, 65,535 at most); a | WA_SLEEP: asleep (the
+                                                **   long task LT_SLEEP); w2: 1, quietly (a thing's handling);
+                                                **   | a long task's kind times 256, a timed work's (LT_*: the
+                                                **   things', HOUSE.md's long tasks, its words begun the UI's, its
+                                                **   end the UI's again as the character's free, not stopped), and
+                                                **   its thing's kind times 2 (the catalogue's: the long task's
+                                                **   what, 0x80 | it) */
+    I_GO,                                       /* a: a heading (level.h's H_N ... H_NW); w1, w2: the door or the
+                                                **   passage's mouth that way meant (a square it sees: 0, any) */
+    I_CLIMB,                                    /* a: DIR_UP or DIR_DOWN (the stairway or ladder in the room);
+                                                **   | I_JUMP, down: jumped (a ledge, a shaft: a fall) */
+    I_TURN,                                     /* a: the heading to face (H_N ... H_NW) */
+    I_LIGHT,                                    /* a: 1 a light of the character's lit, 0 put out (its light the
+                                                **   things' already, pc_light: the world takes the time, looks) */
+    I_DIG,                                      /* a: a direction (DIR_N ... DIR_W, DIR_DOWN) */
+    I_PORTAL,                                   /* a: what's done to the door it faces (PA_*); b: which (PW_*: a
+                                                **   door or a portcullis, a window or a slit, either); w1, w2: the
+                                                **   one meant (its square: 0, the one it faces); x[0]: PA_BAR's bar
+                                                **   to hand, its width (the things': 0, none); x[1] what it strikes
+                                                **   a thing with (SK_*: the hub's pc_strike, the world's to set) */
+    I_GOTO,                                     /* w1, w2: a square in its room it sees, walked up to */
+    I_STEP,                                     /* w1: a heading (H_N ... H_NW), | STEP_KEEP its facing kept; w2:
+                                                **   squares */
+    I_QUIT,                                     /* The game's end (the UI's: the hub's quit, the world's to set; every
+                                                **   task ends, the world first) */
+    I_ATTACK,                                   /* a: the actor struck at (its entry plus 1), b: the aim (Z_*): a
+                                                **   round's (the world's: the character busy for it, the blow posted
+                                                **   in the hub's pc_foe, and struck: the referee asked, E_FIGHT), and
+                                                **   fighting on (LT_FIGHT: a blow each round after it); while it
+                                                **   fights, its target changed, struck at as it's next free; x[1]
+                                                **   what it strikes with (SK_*: the hub's pc_strike), x[2] the hand
+                                                **   it's in, if that's said (IH_*: the hub's pc_shand; 0, the world's
+                                                **   to find; I_PORTAL's and I_CLOSE's x[2] the same) */
+    I_ENTER,                                    /* (The denizens' own, below) A body come into the world's keeping */
+    I_LEAVE,                                    /*   gone from it (no longer an actor) */
+    I_ROUSE,                                    /*   its wait cut short */
+    I_DONE,                                     /*   the denizens' turn done (the turns pace's: the hub's den_go) */
+    I_TAKE,                                     /* A thing taken up, walked over to first (the UI's, the thing out of
+                                                **   reach: IO_GET's IR_NOT_HERE): w1, w2 the square it lies on (as
+                                                **   I_GOTO's), t the thing (its item: the reply's); the world walks
+                                                **   there (again, as long as the walk gets it nearer) and takes it up,
+                                                **   E_TAKEN.  a 1: walked over to it alone (any other command whose
+                                                **   thing is out of reach, IR_NOT_HERE: the UI's to carry it out
+                                                **   again, as the character's free; no E_TAKEN) */
+    I_STOP,                                     /* The character's long task stopped (the player's "stop"): a its kind
+                                                **   named (LT_*: "stop digging"; LT_NONE whatever it is); w1 1, a
+                                                **   command taking over (a fight's: fought on after it, if an enemy
+                                                **   engages it still); E_TASK */
+    I_GO_ON,                                    /* A soft interruption answered: go on (E_TASK's TE_ASK*: "yes") */
+    I_ASK,                                      /* A soft interruption the UI perceived itself (a sound heard): w1 its
+                                                **   kind (TE_ASK_HEARD); the long task paused, asked (E_TASK) */
+    I_CLOSE,                                    /* A blow at a denizen out of reach (as I_ATTACK's: a the actor plus
+                                                **   1, b the aim, x[1] what it strikes with): walked up to first, a
+                                                **   walk (HOUSE.md's engagement: it ends beside it, or engaged by
+                                                **   another, no blow), then struck; engaged already, refused (E_TASK
+                                                **   TE_ENGAGED) */
+    I_LOOK,                                     /* A look one way (HOUSE.md's, slice 4.0: "look north", "look at the
+                                                **   door"): ahead, as the character faces (the UI turns it first),
+                                                **   w1 tenths; the senses asked (LK_WAY), E_VIEW V_LOOKED */
+    I_DISENGAGE,                                /* Away from the foes engaging the character (HOUSE.md's, the book's
+                                                **   disengage): w1 the way (H_*; 0xFF, away from them), w2 1 a
+                                                **   flight (run on, once free of them; not engaged, a run from the
+                                                **   nearest foe); E_TASK TE_BREAK, or TE_FREE */
+    I_TRACE,                                    /* The traces about the character read (slice 4.1, DUNGEON.md's traces
+                                                **   on the floor): w1 how (TRC_*: the floor looked at, the Tracking
+                                                **   test, a smell), and a sniff's way times 256 (H_*; 0xFF about
+                                                **   it), w2 the tenths it takes (0: the world's own); the UI bank's
+                                                **   tread, E_VIEW V_TRACED, then the time */
+    I_TROD,                                     /* (The denizens', who 0: for one out but not an actor, or an
+                                                **   actor's stay) A passing kept, a coarse move's (roam's): w1 w2
+                                                **   its square, x[2] its stratum, x[1] its kind, a the way it
+                                                **   faces; b the TQs it stayed there (a lair's keepers' where they
+                                                **   live); a | TS_STAY, a stay alone, no passing (an actor's,
+                                                **   standing or resting) */
+    I_SWEPT,                                    /* (The denizens', who 0) A chunk kept swept (a lair of a kind that
+                                                **   sweeps its floors, K_SWEEPS, placed): w1 w2 a square in it, x[2]
+                                                **   its stratum */
+    I_KIT,                                      /* (The denizens', who 0, after I_SWEPT: part 14's test) A denizen's things made as its lair's placed
+                                                **   (the outfits' gear, 2026-10-27: games/dq0/outfits.txt's role
+                                                **   by its kind, the world's draw): x[1] its kind, t its number (the
+                                                **   denizens' id), w1 w2 its lair's home square, x[2] its stratum;
+                                                **   its things filed there (items.h's IW_DEN) till it dies; a what
+                                                **   it's drawn (KT_*: its role's things, as its lair's placed; its
+                                                **   lair's own, with its first denizen's; its personal things, as
+                                                **   it's first met), b its kind's faction (a hoard's), x[0] its
+                                                **   standing (its personal things': kinds.txt's) */
+    I_ROB,                                      /* (The denizens', a robber's: kinds.txt's ways r) The character,
+                                                **   helpless beside it, robbed: what it holds (but a light lit) and
+                                                **   its pennies taken off to w1 w2 (its lair's home square, on its
+                                                **   stratum: or where it stands), a round's work; E_TASK TE_ROBBED;
+                                                **   x[2] RB_HOARD, w1 w2 its faction's leader's home (its hoard
+                                                **   there, b its kind's faction: the takings in it), RB_HIDE, hidden
+                                                **   at its home (kinds.txt's keeps), 2026-10-27; a FE_ROB; x[3]
+                                                **   RB_PURSE, the character at rest robbed unawares, its coins
+                                                **   alone, | RB_CAUGHT, caught at it: nothing, its rest stopped
+                                                **   (2026-11-06; TE_ROBBED's w1 high byte the how).  Or (a,
+                                                **   slice 4.8's) an ally's errand: FE_TAKE, t the thing fetched taken
+                                                **   up where it lies (w1, w2), its own then; FE_GIVE, handed to
+                                                **   the character; FE_GIFT, the character's thing t given it, taken;
+                                                **   E_TASK TE_FETCHED */
+    I_RISE,                                     /* Getting up, prone ("get up", "stand", "rise": the book's Rise, a
+                                                **   round, the referee's P_RISE; E_BEAT WB_RISEN or WB_NOT_UP: slice
+                                                **   4.1b's); or to the body's position w1 (POS_*: "crouch", "kneel",
+                                                **   "sit", "lie down", a moment; E_BEAT WB_POSED: slice 4.6's) */
+    I_TRAVEL,                                   /* A journey to a place the character knows ("go back to the
+                                                **   Mausoleum": HOUSE.md's travel, slice 4.2's): w1 w2 its square
+                                                **   (a room named, its floor's northwest square: the names' struct
+                                                **   tname), x[2] its stratum, x[0] x[1] its floor's size; b the
+                                                **   name's entry (NAMES_AT's), TRV_IN the way in (the world's to
+                                                **   find), TRV_KIND | a room's kind (the last of that kind it was in,
+                                                **   the world's to find); a leg at a time, each a walk (LT_TRAVEL);
+                                                **   E_TASK TE_BEGUN, TE_THERE ..., b the same */
+    I_LOAD,                                     /* A launcher loaded ("nock an arrow", "load the crossbow": slice
+                                                **   4.7's): the one in hand, a missile of its family carried set to
+                                                **   it, its load's time; E_TASK TE_LOADED (b 1 already), or
+                                                **   TE_NO_SHOT (b SH_NONE, SH_SPENT) */
+    I_GATHER,                                   /* The missiles lying about gathered again ("gather the arrows":
+                                                **   slice 4.7's): a their family (items.h's FM_*: 0 any), each one
+                                                **   seen within twelve squares walked over to and taken up, into its
+                                                **   carrier (a quiver); E_TASK TE_GATHERED, b how many */
+    NINTENTS
+};
+#define AIM_HARD        0x10                    /* (I_ATTACK's b: a throw, thrown hard: twice as far, 10 less) */
+#define AIM_SHOT        0x40                    /* (I_ATTACK's b, | the aim: a shot or a throw, not a blow (slice
+                                                **   4.7's: the world's missiles, the referee's RS_MISSILE), the
+                                                **   UI's with x[1] SK_OF the launcher's kind or the thing
+                                                **   thrown's; a denizen's, its mind's, with what it carries) */
+enum { SH_OK, SH_NONE, SH_SPENT, SH_RANGE, SH_LINE, SH_WAY, SH_GONE, SH_HANDS, SH_CANT };   /* (E_TASK TE_NO_SHOT's b:
+                                                **   why no shot: nothing to shoot with, no missile for it, out of
+                                                **   range, no clear line (a wall, a door, glass), someone in the way,
+                                                **   the target gone, its hands full for the launcher, the referee's
+                                                **   none) */
+#define TRV_IN          0x3F                    /* (I_TRAVEL's b, E_TASK's: the way in, where the character began; */
+#define TRV_KIND        0x80                    /*   | a room's kind (world.h's U_*); */
+#define TRV_ON          0x40                    /*   E_TASK's | under way, not as it begins) */
+/* The denizens' intents (their ring, the hub's di: the minds', for their actors' bodies, the world's to carry out
+** by the character's rules): who the actor's entry plus 1; x[0] what it's doing now (DO_*: the world keeps it, and
+** tells as one notices the character or loses it), x[1] the heading it faces (0xFF: either, as it is).  I_STEP: a
+** square (w1 the heading, H_*, | STEP_COARSE: no time, nothing heard, a coarse move's; w2 1, | STEP_FEELS its kind
+** with no darkvision: in the dark it feels its way, its step's time twice, the world's, 2026-10-22), a what it's heard as
+** (DE_MOVED, DE_NOISE), b how loud; I_GOTO: a dash, to w1 w2 (two squares off at most: past the character), a and b
+** as I_STEP's; I_CLIMB: come along with the character up or down, to w1 w2 beside it, x[2] its stratum; I_WAIT: w1
+** tenths; I_ATTACK: a the one struck at (0 the character), b the aim (Z_*); I_ENTER: w1 w2 its square, x[2] its
+** stratum, a its step, b 1 if it's bleeding, t when it's ready; I_LEAVE; I_ROUSE: free w1 tenths from now (w2 1:
+** whenever it was free; 0: if it was later); I_DONE (who 0): w1 the turn it's done (the hub's den_go: the turns
+** pace's, the world going on once it's in), t the clock then */
+#define WA_MIN          1                       /* (I_WAIT's a, E_TIME's b: w1 in minutes, a long duration's) */
+#define WA_SLEEP        2                       /* (I_WAIT's a, E_TIME's b: asleep, LT_SLEEP's; */
+#define WA_REST         4                       /*   with it, a rest: its words a sleep's, lying down, but awake, LT_WAIT's:
+                                                **   the user's, 2026-11-03) */
+#define LONG_T          60000U                  /* (The tenths a duration's sixteen bits are given at most: past
+                                                **   them, 100 minutes, it's in minutes, to 65,535 of them, some 45
+                                                **   days: I_WAIT's WA_MIN, the long task's mins) */
+#define STEP_COARSE     0x200
+#define STEP_FEELS      2                       /* (I_STEP's w2: a kind that can't see in the dark, HOUSE.md's) */
+#define STEP_SCENT      0x400                   /* (I_STEP's w1, the heading none: the way the character's scent goes,
+                                                **   the world's to find, x[2] the hunter's nose; none found, a wait, its
+                                                **   doing DO_ROAM) */
+
+/* A scent (slice 4.1, HOUSE.md's traces: the user's, 2026-10-21, "some denizens have rather keen sense of smell, and
+** may be able to follow a scent for much longer than an hour"): left by a kind of its smell's strength s (kinds.txt's
+** smell, 0-9: the character's own its sweat's), read by a nose n (kinds.txt's nose; the character's, its smell sense
+** over 3), it lasts SCENT_LIFE TQs (four minutes each: a hound's of the character's days, a rat's most of a day, a
+** man's of a rat's an hour), its strength halving each doubling of its age; one rule, the world's (its reading,
+** wtrace.c's faded) and the minds' (a hunter's trail, dq0d.c's scent), and the place rain and running water will speed
+** it (slice 4.9) */
+#define TQ              2400                    /* (Four minutes, in tenths: the traces' time) */
+#define SCENT_LOG(s, n) ((unsigned char) ((s) + (n)) < 3 ? 1 : (unsigned char) ((s) + (n)) > 16 ? 14 : (s) + (n) - 2)
+#define SCENT_LIFE(s, n) (1U << SCENT_LOG (s, n))
+
+/* A trace strengthened by its passings (the user's, 2026-10-22: "repeated passage or occupancy should enhance prior
+** smells"; the numbers the user's to think about): a point more at 4, another at 12.  A print's clearness by the
+** passings over its square; a scent's strength (s above, each point its life doubled) by its passings and its stays
+** there, a passing each TQ spent on the square (the character's time there, a denizen standing or resting, a lair's
+** keepers where they live: the traces' journal's).  One rule, wherever a trace is reckoned: the world's reading
+** (wtrace.c's found, and its words by the strength: TR_HEAVY), a hunter's way on the store's trail (wtrscent.c; the
+** minds' on the journal's, dq0d.c's scent, the fresh part of it, the store's older trail the rest), and the
+** character smelt in still air (its reach the further by its stay where it stands: dq0d.c's senses) */
+#define TR_MORE(n)      (((n) >= 4) + ((n) >= 12))
+
+/* Events: what's happened, in the world's terms (the UI words them; the denizens and the sound hear them) */
+enum {
+    E_NONE, E_TIME,                             /* Time passed for who: w1 tenths, or minutes (b's WA_MIN: the
+                                                **   character's wait, its I_WAIT's a as b, WA_SLEEP too) */
+    E_READY,                                    /* who can act again */
+    E_BYE,                                      /* The world's ending */
+    E_ARRIVE,                                   /* who's somewhere new: w1 how (A_*), 256 the first time there,
+                                                **   and (up or down) the link's kind (O_*) times 4096 */
+    E_NOWAY,                                    /* who can't: w1 why (N_*) */
+    E_VIEW,                                     /* What who sees has changed: w1 why (V_*) */
+    E_DIG,                                      /* who's digging: w1 how it goes (D_*) times 256, and the feet to go
+                                                **   (D_NO_TOOL: what it's into, MAT_* + 1); a spell's b its tool's
+                                                **   place (the hub's dig_tool: the low two bits), the rock it's in
+                                                **   (rock.h's RK_*) times 16, and 8 if that's new to it */
+    E_NOISE,                                    /* A noise: a how loud (0-9), b what made it (NZ_*), w1 w2 its square
+                                                **   (the denizens') */
+    E_LEDGE,                                    /* who's come to a ledge: w1 its rise (a signed char: a fall less) */
+    E_CLIMB,                                    /* who's climbing: w1 how it goes (K_*) times 256, and the feet to go */
+    E_PORTAL,                                   /* who's worked a door: w1 what came of it (PO_*), and the
+                                                **   portal's kind (PK_*) times 256; a search's a its reach (the
+                                                **   squares searched those nearer than it, squared: the UI's things'
+                                                **   search the same, IO_SEARCH's to) */
+    E_HARM,                                     /* who's been harmed (the referee's RS_HARM): w1 its cause (HC_*),
+                                                **   its worst wound's band times 256 (0: unhurt), E_OUT, E_CAUGHT; a fall's E_DEEP,
+                                                **   E_SHALLOW, into water */
+    E_TRAP,                                     /* A trap and who: w1 its kind (TK_*) and its trigger (TT_*) times
+                                                **   16, what came of it (TO_*) times 256 */
+    E_DEN,                                      /* (The denizens' own, their queue's: DENIZENS.md's events) A
+                                                **   denizen's done something: who the actor plus 1, a what (DE_*),
+                                                **   b how loud (0 silent ... 9), w1 w2 its square, x[0] its stratum,
+                                                **   x[1] its kind (the denizens' task's), x[2] 1 if it's on a square
+                                                **   the character sees now (the senses' marks), x[3] what lies
+                                                **   between it and the character, of a loud one on its stratum (the
+                                                **   squares of wall and rock on the line, 15 at most, and the shut
+                                                **   doors times 16: SOUND.md) */
+    E_LEFT,                                     /* who's gone up the way out, open (w1 EL_WAY), or a shaft to the sky (EL_SKY):
+                                                **   out of the dungeon, solved or not; or (EL_RULE + the rule) a theme's
+                                                **   take rule done as the thing's taken up: the UI's words (theme.c's) */
+    E_FIGHT,                                    /* (The denizens' too, their queue's) A blow struck: who the attacker
+                                                **   (0 the character, else the actor plus 1), a the defender (the
+                                                **   same), b how loud, w1 w2 the attacker's square, x[0] its stratum,
+                                                **   x[1] how it came out (O_*; FO_GONE: the one struck at out of
+                                                **   reach), x[2] what it left them in (FF_*), x[3] its words (the
+                                                **   ring's: FIGHT_AT) */
+    E_LIGHT,                                    /* A light or an obstruction changed (the senses' light layer out of
+                                                **   date near it: DUNGEON.md's perception as layers): a door opened
+                                                **   or shut, a square dug (the world's change records), a its
+                                                **   stratum, w1 w2 its square */
+    E_TAKEN,                                    /* who's walked over to a thing and taken it up (I_TAKE's): w1 how it
+                                                **   went (items.h's IR_*: IR_OK taken, its time and its light the UI's
+                                                **   to ask, as for any thing handled, no E_READY till then; IR_FIXED a
+                                                **   portal's part, or a thing fixed where it stands, the UI's to see
+                                                **   to), w2 the light it carried before (the hub's pc_light) */
+    E_TASK,                                     /* who's long task (the hub's pc_task): w1 what came of it (TE_*), its
+                                                **   kind (LT_*) times 256; b (TE_NOT's) the kind the stop named */
+    E_BEAT,                                     /* who's walk, as it goes (DUNGEON.md: moving): w1 the beat (WB_*), its
+                                                **   side (WS_*) times 256; or its battering's (WB_TELLS ...) */
+    E_BEARING,                                  /* who's bearings (slice 4.2's: the hub's pc_skew and pc_lost, the
+                                                **   world's): w1 BRG_LOST, it knows now it's lost them; BRG_KNOWN,
+                                                **   set right, come back into a room it knows; and the time of day it
+                                                **   believes (the hub's tb, 2026-10-31): BRG_SKY, the sky seen, b its
+                                                **   phase (SKP_*), the time it believes set by it */
+    NEVENTS
+};
+enum { BRG_NONE, BRG_LOST, BRG_KNOWN, BRG_SKY };
+#define EL_WAY          0x10                    /* (E_LEFT's w1: past the UI's ending's END_*, its own stub: theme.c's) */
+#define EL_SKY          0x11
+#define EL_RULE         0x12
+enum { SKP_NONE, SKP_DAWN, SKP_DAY, SKP_DUSK, SKP_NIGHT, SKP_SUN, SKP_STARS, SKP_HIGH, SKP_LOW, SKP_SUN_WATCHED,
+    SKP_STARS_WATCHED,                          /* (E_BEARING BRG_SKY's b: the sky seen, the time read by it: grey light
+                                                **   above, daylight, the light fading, the dark; the sun read by the
+                                                **   north it believes in, the stars; the sun high, low, its bearings
+                                                **   lost; the sun or the stars watched a while, their way across the
+                                                **   sky: the time, and north, known; b's high four bits, SKS_*, what
+                                                **   showed it */
+    SKP_TOO_HIGH, SKP_CHOKED, SKP_LET_FALL, SKP_ROPE,
+    SKP_GAVE = 0x10, SKP_NO_ROPE = 0x20 };      /* (Past the phases' four bits: a rope's, 2026-11-04, a phase of none with
+                                                **   a way shown: time.c's) */    /* (And, w1's high byte, b none, a shaft's refusals, the
+                                                **   time.c words' room: its mouth too high to reach, barred at the top,
+                                                **   choked below; a thing let fall down it) */
+#define SKY_LAMPS       4
+enum { SKS_WAY, SKS_WINDOW, SKS_SKYLIGHT, SKS_SHAFT, SKS_DEEP };    /* (What shows the sky, E_BEARING BRG_SKY's b's high
+                                                **   four bits: the way out, a window on the surface, a skylight, a shaft
+                                                **   from the top stratum, one below it: its light alone) */
+enum { SKY_NONE, SKY_LIGHT, SKY_OPEN };         /* (The hub's tb.sky: a sky in sight, a test's poke: none; its light
+                                                **   alone, from deep below or overcast, light or dark; the open sky,
+                                                **   the sun or the stars in it) */
+enum { TG_HOURS, TG_SLEEP, TG_OUT };            /* (The hub's tb.how: the hours awake; a sleep, a black-out) */
+#define TB_LOST         360                     /* (The hub's tb.unc: minutes off either way it may be, at which it has
+                                                **   no idea of the hour) */
+#define TB_NONE         0xFFFF                  /* (The hub's tb.lfuel, ahung: no light, no meal, to go by) */
+enum { DE_MOVED, DE_NOISE, DE_NOTICED, DE_LOST, DE_RALLY, DE_SNORE, DE_TALK, DE_ALARM, DE_PASTIME,
+    DE_UP = 16, DE_DIG = 24, DE_DUG, DE_DIGS,
+    DE_OPENS, DE_SHUTS, DE_SLAMS, DE_UNLOCKS, DE_LOCKS, DE_BARS, DE_UNBARS, DE_STRAINS, DE_BURSTS, DE_HOLDS,
+    DE_BATTERS, DE_BREAKS,                      /* (A door worked by a denizen, Phase 3C's one path, the world's
+                                                **   wport.c: opened, shut, slammed shut as it flees, unlocked and
+                                                **   locked with its key, barred, its bar lifted out, forced (its
+                                                **   strain begun, burst open, holding), battered (a blow), broken
+                                                **   down: w1 w2 the door's square) */
+    DE_ROOF,                                    /* (Poor rock come down on a tunneller's spell gone badly, slice
+                                                **   4.11's rest: its hole two feet less, the rock showering it; told
+                                                **   as a door's are, at its square) */
+    DE_HANGS,                                   /* (A door broken down put up again by a builder: at the door's
+                                                **   square, slice 4.11's rest) */
+    DE_WALLS,                                   /* (A way dug into its home walled up by a builder: at its square) */
+    DE_WINDS, DE_HEAVES, DE_RAISES, DE_LOWERS, DE_BENDS, DE_BENT, DE_PICKING, DE_PICKS };
+                                                /* (2026-11-02: a portcullis's winch wound, heaved at, raised, let
+                                                **   fall, its bars strained at, bent apart; a lock worked at, picked) */
+                                                /* E_DEN's what: a step, a
+                                                **   noise of its own (a squeak, a growl), the character sensed, lost
+                                                **   (its senses' own); a successor rallying its fellows at its post
+                                                **   (the denizens', a shout: told seen or heard, the UI's, 2026-10-30);
+                                                **   a sleeper's snore, those on watch talking as they go, the alarm
+                                                **   raised by one on its rounds finding a body (the day's, 2026-10-31:
+                                                **   told seen or heard, as a rally); a pastime's sound, DE_PASTIME +
+                                                **   its PT_* (dice rattling, a song: heard), a pastime let go as one
+                                                **   rises to act, DE_UP + its PT_* (seen: "The bandit lets the dice
+                                                **   fall."), leisure's, 2026-10-31; a tunneller's spell of digging
+                                                **   begun (its scraping, heard; seen: "The kobold digs at the wall."),
+                                                **   and its way through (DE_DUG: w1 w2 the square dug, x[2] seen: "A
+                                                **   fresh tunnel opens ..."), its spells after the first (DE_DIGS:
+                                                **   heard by the denizens, not told the player again), slice 4.11's */
+enum { NZ_WORK, NZ_BLOW };                      /* E_NOISE's b: work's (a dig's, a door forced ...), a blow at a thing
+                                                **   (a battering's, each blow: the sound task's) */
+enum { SK_BEST, SK_PUNCH, SK_KICK, SK_HEAD };   /* A blow struck with (the hub's pc_strike): the best it holds (the
+                                                **   best weapon in its hands, the referee's; else the fists: the UI's
+                                                **   with nothing named, its hands empty), a fist, a foot, the head */
+#define SK_OF(k)        ((unsigned char) ((k) + SK_HEAD))    /* (A kind, the catalogue's, as a striker: the thing named,
+                                                **   or the one in its hands the UI chose, and no other: a weapon of the
+                                                **   referee's as itself, anything else as the referee treats it; a
+                                                **   soft thing one attempt, no harm, the world's: HOUSE.md's fights and
+                                                **   portals, 2026-10-22.  Past the parts of it, so any kind fits,
+                                                **   2026-11-03: not a flag and seven bits) */
+#define SK_IS_KIND(s)   ((unsigned char) (s) > SK_HEAD)
+#define SK_KIND(s)      ((unsigned char) ((s) - SK_HEAD))
+#define SK_WITH         0x40                    /* (The long task's what, a battering's: its striker the thing named,
+                                                **   the hub's pc_strike's kind, not a part of it times 16) */
+#define FO_GONE         0xFF
+#define FO_BLED         0xFE                    /* (E_FIGHT's x[1]: no blow, but the attacker dead of its bleeding) */
+#define FO_BOUND        0xFD                    /*   (or its bleeding bound, the referee's: slice 4.3's) */
+#define FF_A_DOWN       0x01                    /* E_FIGHT's x[2]: the attacker knocked senseless, */
+#define FF_A_DEAD       0x02                    /*   dead, */
+#define FF_D_DOWN       0x04                    /*   the defender senseless, */
+#define FF_D_DEAD       0x08                    /*   dead, */
+#define FF_FLEES        0x10                    /*   a denizen in it fleeing now, */
+#define FF_PRONE        0x20                    /*   one fallen (a stumble), */
+#define FF_STOPPED      0x40                    /*   a strike stopped by armour (rs.h's AF_STOPPED, AF_STOPPED_D), */
+#define FF_FUMBLE       0x80                    /*   a weapon fumbled */
+#define I_JUMP          0x80
+#define I_WELL          0x40                    /* (I_CLIMB's: a well named, down its shaft: wwell.c's, 2026-11-06) */
+#define STEP_KEEP       0x100                   /* (I_STEP's: backing up, a step aside) */
+#define E_OUT           0x4000                  /* (E_HARM's: knocked senseless a while) */
+#define E_DEEP          0x1000                  /* (E_HARM's, a fall's: into deep water, shallow: 2026-11-06, a well's foot */
+#define E_SHALLOW       0x2000                  /*   or any shaft's with water at it) */
+#define E_CAUGHT        0x8000                  /*   (and a fall stopped, a hold grabbed) */
+#define E_STOPPED       0x8000                  /*   (an HC_STRUCK's: the blows stopped, the striker too hurt) */
+#define O_FELL          15                      /* (E_ARRIVE's link kind: fallen down a shaft, jumped; a kind of its
+                                                **   own since the long slopes, 8 and 9, 2026-11-02) */
+#define O_WELL          12                      /* (And a well's shaft climbed, down or up; fallen or jumped down it into */
+#define O_WELL_FELL     13                      /*   its water: the user's "a real shaft", 2026-11-06; E_ARRIVE's w1 |
+                                                **   E_MOUTH_LIT, down it, its mouth far above in a lit room) */
+#define E_MOUTH_LIT     0x400
+
+enum { A_WALKED, A_DOWN, A_UP, A_START, A_DIGGING, A_CROSSED, A_CLIMBING, A_CLIMBED, A_WENT_TO, A_RESUMED,
+       A_STOPPED, A_STEPPED };                  /* E_ARRIVE's how (A_DIGGING, A_CLIMBING: the world's own, a spell
+                                                **   of work, a round's climbing; A_STOPPED: on its way, at a trap;
+                                                **   A_STEPPED: a small move, I_STEP's) */
+enum { N_NO_EXIT, N_SHUT, N_NO_STAIRS, N_NO_DIG, N_CLOSED, N_DEN, N_DOOR };    /* E_NOWAY's why: no way that way, the way out
+                                                **   shut, no stairs, nothing to dig there, the portcullis that way
+                                                **   down, a denizen in the way (the actor times 256) */
+enum { V_TURNED, V_LIT, V_DARK, V_STIR, V_FACING, V_SETOFF, V_LOOKED = 8, V_TRACED = 16 };   /* E_VIEW's why (V_STIR: a
+                                                **   denizen come into sight, gone from it, or doing something else;
+                                                **   V_FACING: a turn begun, its look to come, V_TURNED; V_LOOKED: a
+                                                **   look one way's, I_LOOK's: 8, look.c's look (8); V_TRACED: the
+                                                **   traces read, I_TRACE's, the UI bank's tread: look (16)) */
+#define DN_HANDS        0x40                    /* (D_NO_TOOL's: a chisel and a hammer carried, not both in hand; */
+#define DN_LIT          0x20                    /*   and a light in hand, to set down first) */
+enum { D_BEGUN, D_GOOD, D_POOR, D_SLIP, D_THROUGH, D_SOLID, D_NO_TOOL, D_AGAIN, D_ROOF, D_FOUND, D_PORTAL, D_BETTER };  /* E_DIG's how (D_AGAIN: begun on
+                                                **   a hole dug part way before, the world's DUG record's; D_ROOF:
+                                                **   a spell gone badly in poor rock, the roof come down on the hole,
+                                                **   two feet of it in the rock filled again: slice 4.10's) */
+enum { TE_STOPPED, TE_HIT, TE_NEAR, TE_ASK_SEEN, TE_ASK_TIRED, TE_ON, TE_NOT, TE_IDLE, TE_CANT, TE_ASK_HEARD,
+       TE_ENGAGED, TE_FAR, TE_AWAY, TE_ASK_HURT, TE_FIGHT, TE_NO_FOE, TE_BREAK, TE_FREE, TE_LOW, TE_OUT, TE_ROBBED,
+       TE_BEGUN, TE_ASK_SHORT, TE_LEARNT, TE_THERE, TE_FORGOT, TE_UNSURE, TE_ASTRAY, TE_ELSEWHERE,
+       TE_BODY,                                 /* (TE_BODY: what time did to its body, a venom's course, a wound
+                                                **   healed, the bleeding: the referee's words, RS_DESCRIBE b 4's,
+                                                **   slice 4.3's) */
+       TE_NO_SHOT, TE_LOADED, TE_GATHERED, TE_READIED,
+       TE_PACKED, TE_FUMBLE, TE_KINDLED,        /* (The reach's: a pack left off as it's stopped part way, b its kind,
+                                                **   0x80 at its feet; a step's grope failed, the world's own, b its kind;
+                                                **   a fire-maker's try's end, b 1 it caught) */
+       TE_FETCHED };                            /* (An ally's fetching, a gift taken, slice 4.8's: b the actor plus 1, FT_*
+                                                **   times 16; the thing's kind w1's high byte) */    /* (The missiles', slice 4.7's: no shot, b why, SH_*; a
+                                                **   launcher loaded, b 1 if it was already; the missiles gathered, b how
+                                                **   many; a launcher taken up to shoot, its kind times 256) */
+                                                /* (The last five a journey's, I_TRAVEL's, slice 4.2's, b its place,
+                                                **   | TRV_ON under way: there, or there already; the place or the way
+                                                **   there not remembered, or no longer; its bearings lost, known, so
+                                                **   it can't tell which way it lies; lost its way, forty legs gone,
+                                                **   or no way on that it knows of; on another stratum) */
+                                                /* E_TASK's: stopped as
+                                                **   the player asked; stopped hard, by a wound or a blow (HOUSE.md:
+                                                **   all wounds), by a hostile in sight within 30 feet; asking, soft
+                                                **   (something new seen, tiring); carried on, the answer yes; not
+                                                **   the task named (its kind the hub's pc_task's); no task to stop;
+                                                **   one that can't be stopped now (a climb part way); asking, a
+                                                **   sound heard (the UI's, I_ASK); stopped hard, come into an enemy's
+                                                **   zone (HOUSE.md's engagement: b the enemy plus 1, | TE_STILL if it
+                                                **   was engaged with it already, or a close-in refused, engaged); a
+                                                **   close-in's target out of reach still (b it plus 1); an enemy
+                                                **   newly engaged the quicker, backing away (b it plus 1: the engage
+                                                **   initiative test's tactical advantage, a disengage); asking, a
+                                                **   fight's, badly hurt (b its health, rs.h's H_*: "You're badly
+                                                **   hurt.  Keep fighting?"); fighting on begun (b the foe plus 1, a
+                                                **   hostile engaging it; | TE_STILL, turned to it, its target beaten;
+                                                **   | TE_QUIET, begun by the player's blow, unworded); a fight's end,
+                                                **   no foe left (b 1: in shock, in no state to fight); a disengage
+                                                **   begun (b the foe plus 1; w's high byte 0 backing away, 1 a
+                                                **   flight, 2 a run from one not engaging it); none (b 0 not
+                                                **   engaged, 1 nothing near to flee, 2 no way back open); a light
+                                                **   the character carries burning low, its last ten minutes (b its
+                                                **   kind; slice 4.1's: told, no question); a light gone out, its
+                                                **   fuel burnt (b its kind; w's high byte: TO_SEEN, one it sees lying
+                                                **   there, TO_ANOTHER, another of its name burning still; its own,
+                                                **   its only light, its long task stopped hard with it, | the task's
+                                                **   kind: a climb's and a fight's go on); robbed as
+                                                **   it lay helpless (I_ROB's: b the robber plus 1; told only if
+                                                **   something was taken); a timed work begun, a battering (HOUSE.md's
+                                                **   long tasks: its first words at once, its outcome as its time's
+                                                **   done: the world's), b its what (the long task's: so b of a stop
+                                                **   or a question of a task with one, TE_STOPPED ... TE_NEAR,
+                                                **   TE_ASK_SEEN, TE_ASK_TIRED, TE_ASK_HEARD, TE_ASK_SHORT); asking,
+                                                **   a battering's, a bare part's blow that would hurt it stopped
+                                                **   short (once a door: "Keep at it?"); a skill opened as it's used
+**   (the referee's: Drawing, by the first map drawn, slice 4.2's;
+**   told, no question) */
+#define TE_STILL        0x80
+#define TO_ANOTHER      0x80                    /* (TE_OUT's w's high byte: another of its name lit still, */
+#define TO_SEEN         0x40                    /*   one it sees lying there; the task's kind below them) */
+#define TE_QUIET        0x40
+enum { WB_QUIET, WB_TURN, WB_SIDE, WB_DOOR, WB_OPENS, WB_UP, WB_DOWN, WB_CROSS,     /* E_BEAT's: a quiet stretch
+                                                **   (HOUSE.md: every 30 feet), the way turns, a side passage, a door
+                                                **   passed, it opens out, it rises, it falls; a room crossed, as the
+                                                **   walk leaves it (to a door, a passage's mouth: the user's); */
+       WB_TELLS, WB_GIVES, WB_ON,                /*   a battering's as it goes (the user's, 2026-10-22): the first blow
+                                                **   that marks it, the one that leaves it giving, every fourth blow
+                                                **   else; */
+       WB_FEEL, WB_FELT, WB_THING, WB_TRIP, WB_STUMBLE, WB_HIT, WB_OFF, WB_SHORT, WB_SIDES,     /* (The dark's, 2026-10-22:
+                                                **   HOUSE.md's walking in the dark: a walk set out on, its heading
+                                                **   times 256 and its gait faster than feeling its way times 4096 (0:
+                                                **   feeling its way); what its hands met, FA_* times 256; its foot on a
+                                                **   thing in its way, its kind times 256 (the catalogue's); fallen over
+                                                **   it, stumbled over it and on; run into what's there, FA_* times
+                                                **   256, its gait times 4096; gone over an edge, a drop's or a pit's
+                                                **   (FA_*), the fall after; stopped short at it); */
+       WB_SWAT,                                 /* (The world's: a blow at a denizen with a soft thing, one attempt, no
+                                                **   harm, the actor plus 1 times 256, the thing the hub's pc_strike's:
+                                                **   "You swat at the rat with the cloak, but it seems ineffectual.",
+                                                **   the user's, 2026-10-22); */
+       WB_SPENT,                                /* (The world's: a thing used up, its kind times 256, HOUSE.md's things
+                                                **   used up: "Your charcoal is worn to nothing.", 2026-10-26); */
+       WB_DROP, WB_PICKS, WB_DRAWS, WB_READIES, /* (The hands and limbs', slice 4.1b's, every actor's: b whose, 0 the
+                                                **   character, else the actor plus 1: a thing let go of, fumbled, its
+                                                **   kind times 256 (the catalogue's), told after the blow's words (in
+                                                **   the denizens' ring, a fight's) or the harm's; a weapon a denizen
+                                                **   let go of taken up again, its kind times 256; a denizen's weapon
+                                                **   drawn (from its belt, its carrier: the outfits', 2026-10-27); a
+                                                **   denizen's shield taken in hand from its back, its kind times 256
+                                                **   (2026-10-29); */
+       WB_RISEN, WB_NOT_UP, WB_FALLEN,          /*   got to its feet (the book's Rise), struggling and still down, fallen
+                                                **   prone (a stumble failed, a leg giving way); */
+       WB_LIMP, WB_HOP, WB_CRUTCH, WB_CRAWL, WB_STUCK, WB_NO_RUN,     /* the character's walk: limping, its legs
+                                                **   hurt; hopping on its one good leg; walking with a crutch, its kind
+                                                **   times 256; crawling; not able to move; no faster than a walk on
+                                                **   one leg; */
+       WB_POSED,                                /*   its body's position changed as it said, the position times 256,
+                                                **   | 0x8000 there already: slice 4.6's); */
+       WB_WATER, WB_SWIM, WB_UNDER, WB_DOUSED,  /* (The water's, slice 4.9's, the character's: come into
+                                                **   it, its band times 256 (0 out of it, 1 a foot or two, 2 waist-deep, 3
+                                                **   out of its depth), | 0x8000 running; swimming, | 0x100 well, | 0x200
+                                                **   up again from under; gone under, | 0x100 drowned; its flames put out) */
+       WB_BROKE,                                /* (A weapon or a shield broken, its kind times 256: every actor's, the book's) */
+       WB_SEARCH,                               /* (A room searched whole, as it goes, 2026-11-02: RSW_* times 256,
+                                                **   search.c's words: dq0w's wroom.inc) */
+       WB_EATS, WB_HANDS, WB_THREW, WB_FELL };  /* (A denizen's: what it holds eaten, handed to its fellow, thrown to the
+                                                **   character, falling short of it, its kind times 256: wtake.c's, 2026-11-04) */
+enum { RSW_BEGUN, RSW_GOES_ON, RSW_ALREADY, RSW_WALL, RSW_CORNER, RSW_MIDDLE, RSW_ROUND, RSW_END, RSW_FLOOR, RSW_DONE,
+       RSW_THING };                             /* (WB_SEARCH's what: b 1 by touch; it begun, gone on with, done before;
+                                                **   along a wall, round a corner, the floor inside, a room of one stop;
+                                                **   a thing's time up, w2 its item, the UI to ask the things; the block's,
+                                                **   w2, x[0..1] its middle; it done; a thing begun, w2 its kind, RC_*
+                                                **   times 16 with it) */
+enum { RC_PLAIN, RC_HEAP, RC_HOLDS, RC_BODY };  /* (What a thing is, to a search: nothing in it, looked over; things hidden
+                                                **   in it, a kind that isn't a container or a surface with a size it
+                                                **   hides, its cap_bulk; a container; a body) */
+#define IOS_THING       0x200                   /* (IO_SEARCH's to, a room searched whole's, | SF_TOUCH: a thing's item, what
+                                                **   came of going through it, its things found; */
+#define IOS_FLOOR       0x100                   /*   the things hidden about square x, y) */
+enum { FA_NONE, FA_WALL, FA_DOOR, FA_BARS, FA_DROP, FA_RISE, FA_PIT, FA_TRAP };   /* (What stops a walk, met: the world's
+                                                **   ahead, in the dark, or a straight walk's end; FA_TRAP, one it knows
+                                                **   of, across's) */
+#define LEDGE_MET       120                     /* (E_LEDGE's w1, as a signed byte, past it: what a straight walk came
+                                                **   to, FA_* (2026-11-02); a ledge's feet at most it) */
+enum { WS_AHEAD, WS_LEFT, WS_RIGHT };           /* E_BEAT's side (or a turn's way) */
+enum { K_BEGUN, K_ON, K_BACK, K_FELL, K_UP, K_DOWN, K_JUMPED, K_NOHOLD, K_HELD, K_SLID };    /* E_CLIMB's how: begun, on, slipped
+                                                **   back, fallen, up, down; jumped down (a ledge, a shaft); no hold
+                                                **   found yet (at its foot: nothing to slip back, nor to fall); its
+                                                **   grip kept, struck or hurt part way (HOUSE.md: holding on); slid back
+                                                **   to a pit's floor, the climb ended (D13's, slice 4.4's) */
+enum { PA_OPEN, PA_CLOSE, PA_UNLOCK, PA_FORCE, PA_SEARCH,     /* I_PORTAL's: what's done (a door's opened, ... */
+       PA_RAISE, PA_LOWER, PA_BREAK, PA_THROUGH, PA_DISARM,    /*   a portcullis raised, a window's glass broken,
+                                                **   climbed through, a trap disarmed: one in reach, or the door's; */
+       PA_LIFT,                                 /*   a door's bar lifted out, a window's pane or its bent bars; */
+       PA_EXAMINE,                              /*   looked at closely: the UI's own (the hub's wreq, WQ_EXAMINE:
+                                                **   its record copied into the hub's pview); */
+       PA_BAR, PA_BEND,                         /*   a door barred again (a bar carried, or in reach, set in its
+                                                **   brackets); bars bent (a portcullis's; a window's, forced); */
+       PA_LOCK,                                 /*   a thing's lock locked (IO_SHUT's); */
+       PA_CHECK };                              /*   a door gone over for traps, its own (2026-10-22: a search's test,
+                                                **   10 seconds) */
+enum { WQ_SAVE, WQ_EXAMINE, WQ_START, WQ_SET }; /* The hub's wreq's kinds */
+#define WY_NO_INIT      0x100                   /* (WQ_START's y: dq0 -I, the tests', no engage initiative test nor
+                                                **   a grope's test while engaged: their fights' dice as they were) */
+#define WY_NO_BEAR      0x200                   /* (And dq0 -N, the tests': the character's bearings never tested, as
+                                                **   one that knows north's: their compass words where they went) */
+enum { WS_PACE, WS_STANCE, WS_PAUSE, WS_AUTO }; /* WQ_SET's what: the character's pace (x, GA_*: 0xFF as it is; |
+                                                **   GA_SAID, said outright) and its watchfulness (y, WA_*); its stance
+                                                **   (x, rs.h's D_*); the game paused (x 1) or going on (x 0) */
+#define GA_SAID         0x80                    /* (A pace said outright, faster than feeling the way: a jog, a run, a
+                                                **   sprint, "walk quickly"; said in the dark, the walk goes at it there,
+                                                **   its dangers, 2026-10-22) */
+#define GA_CRAWL        0x40                    /* (And the way its legs go said: crawling, "crawl", prone or on one leg; */
+#define GA_HOP          0x20                    /*   hopping, "hop"; neither, the best it can: slice 4.1b's) */
+enum { PW_ANY, PW_DOOR, PW_WINDOW };            /* I_PORTAL's b: a door or a portcullis, a window or a slit */
+enum { SF_ABOUT, SF_NEAR, SF_WALL, SF_FLOOR, SF_FOR, SF_ON, SF_ROOM };   /* (PA_SEARCH's b, 2026-10-22: the search's form,
+                                                **   HOUSE.md's searching: about it, as far as it sees; within reach, nearby; a
+                                                **   wall's, the heading it's on times 16; the floor nearby; for a
+                                                **   thing (the things' IO_SEEK's name, the time to find it I_PORTAL's
+                                                **   w1); on or in a thing (IO_SEEK's): the world's, | SF_TOUCH in the
+                                                **   dark, by touch) */
+#define SF_TOUCH        0x08
+#define SF_TRAPS        0x10                    /* (SF_ON's: for traps, said: a thing's traps told) */
+enum { PO_NONE, PO_OPENED, PO_CLOSED, PO_IS_OPEN, PO_IS_SHUT, PO_LOCKED, PO_BARRED, PO_UNBARRED, PO_PICKED,
+       PO_NOT_PICKED, PO_NO_PICKS, PO_NO_LOCK, PO_FORCED, PO_HELD, PO_FOUND, PO_NOTHING,   /* E_PORTAL's (a door's, */
+       PO_RAISED, PO_HEAVED, PO_LOWERED, PO_IS_UP, PO_IS_DOWN, PO_NO_WINCH, PO_TOO_HEAVY, PO_NOT_PORTC,   /* a
+                                                **   portcullis's: by its winch, by hand; */
+       PO_NO_SHUTTERS, PO_BENT, PO_BARS_HOLD, PO_SHATTERED, PO_SMASHED, PO_NOTHING_THERE, PO_IN_WAY, PO_SLIT,
+       PO_CLIMBED, PO_NO_CLIMB, PO_SLIPPED, PO_NOT_WINDOW,  /*   a window's: its bars bent, its glass broken, its
+                                                **   shutters smashed, climbed through; */
+       PO_TRAPPED, PO_FOUND_TRAP,               /*   a known trap on a door; a search's traps, told as found; */
+       PO_BROKE_DOWN, PO_GIVING, PO_HOLDING, PO_NO_MARK,   /*   blows at it: it gives way, it's giving, it holds
+                                                **   (marked), they make no mark; */
+       PO_WRECKED, PO_LIFTED, PO_BAR_FAR, PO_NO_BAR, PO_SET_FAST, PO_PANE_OUT, PO_BARS_OUT, PO_BARS_BROKEN,
+                                                /*   broken down: it won't shut; a bar lifted out, one on the far
+                                                **   side, none to lift; bars set fast; a pane worked out, bent bars
+                                                **   lifted out, bars broken out; */
+       PO_REBARRED, PO_NO_BRACKETS, PO_IS_BARRED, PO_SHUT_FIRST, PO_BURST, PO_NO_BAR_HELD, PO_BAR_SHORT,
+                                                /*   a bar set in its brackets again, none this side, barred already,
+                                                **   open, burst open once (it won't bar), no bar to hand, one too
+                                                **   short to span it; */
+       PO_GAP, PO_JAMMED,                       /*   a portcullis's bars broken through, its bars forced apart (it
+                                                **   won't move); */
+       PO_SOFT,
+       PO_KEYED, PO_KEY_LOCKED, PO_NO_KEY, PO_IS_LOCKED };  /* (A door's key, every actor's, Phase 3C's: unlocked
+                                                **   with its key, locked with it, no key that fits (a lock), locked
+                                                **   already) */                               /*   a blow at it with a soft thing, one attempt, no harm (the thing
+                                                **   the hub's pc_strike's, the user's, 2026-10-22) */
+#define PO_SHOWS        0x8000                  /* (E_PORTAL's w1, an opening's: what it shows beyond told with it, as
+                                                **   the look after it found it, 2026-10-22: a what, WB_*, | 4 lit; b
+                                                **   the room's kind; w2 how far it's seen, squares: the world's
+                                                **   revealed) */
+enum { TO_SPRUNG, TO_DODGED, TO_RESISTED, TO_CHOKED, TO_OPENED, TO_NOTICED, TO_FOUND, TO_DISARMED, TO_NOT_YET,
+       TO_FUMBLED, TO_CANT, TO_PIT, TO_NONE, TO_ASSESSED, TO_PUZZLED, TO_CLEAN, TO_KNOWN };   /* (TO_CLEAN, TO_KNOWN:
+                                                **   PA_CHECK's, 2026-10-22: none found on the door, one known of) */  /* E_TRAP's: set off, dodged, its gas resisted or choked on, a pit's
+                                                **   cover fallen in (no one on it); noticed in passing, found by a
+                                                **   search; disarmed, not yet, set off disarming it, no means to
+                                                **   (magic), a pit (gone round, not disarmed), none in reach */
+
+/* The requests between the tasks: one protocol.  Each request is in bank 0, its owner's slot (the referee's slots,
+** the maker's mreq, the world's ireq and stock, the senses' look, the denizens' sway and dsave, the maker's mapq),
+** and begins with the same header (struct rqh: level.h's RQH).  The asker writes the request, then hub_post: from
+** (itself), its seq, state REQ_POSTED, and the owner's doorbell rung; then hub_wait: asleep on its own doorbell
+** (never spinning) till the reply's there (a ring for something else, taken meanwhile, rung again once it's there).
+** The owner, rung, answers what's posted (hub_posted), then hub_reply: REQ_DONE, and the asker's doorbell rung.  The
+** asker takes the reply and sets REQ_FREE.  A task that asks on another's behalf, in its slot, while that one waits
+** (the maker in the world's referee slot, the world's things in the UI's) is the one rung */
+#define REQ_FREE        0
+#define REQ_POSTED      1
+#define REQ_DONE        2
+struct rqh {
+    RQH;
+};
+
+/* The command parser's request (dq0c, games/dq0c: assembly, its offsets games/dq0c/hub.inc's, held to these below):
+** the UI's.  Its text is in CMD_BANK at $8000 (len bytes, a 0 after): a line to match (CQ_MATCH), the world's words
+** (CQ_WORLD: three lists, each 0-ended: the words the world names things by, the names given, the deities'), or
+** nothing (CQ_NONE: the round trip alone, timed).  The reply's res: 1 the line parses, 0 it doesn't, -1 too long
+** or nesting too deep; 0 for the others.  A line's reply has the command it makes too: its struct cmd (below,
+** CMD_SIZE bytes) in CMD_BANK at $8000 + CQ_CMD, made as the character faces face (its ways as it faces kept so:
+** CQ_REL | n, the UI's to make the compass's as the command's carried out; but one with a way by the compass, made by
+** face) */
+enum { CQ_NONE, CQ_MATCH, CQ_WORLD };
+#define CQ_WORDS        1024                    /* The world's words' text, at most (dq0c keeps that much) */
+#define CQ_CMD          0x1000                  /* (Past the text) */
+#define CMD_SIZE        61
+#define CQ_REL          0x10                    /* A way as the character faces (CQ_REL | 0 ahead, 2 its right ...) */
+struct cq {
+    RQH;                                        /* (kind: CQ_*) */
+    unsigned char   bank;                       /* CMD_BANK (the UI's, as it makes the hub: dq0c finds it here) */
+    unsigned        len;                        /* The text's bytes */
+    signed char     res;                        /* The reply's */
+    unsigned char   face;                       /* A line's: the way the character faces (H_N ... H_NW) */
+};
+
+/* A command: what an actor means to do, one structure whoever's it is (a line the player typed, the command
+** parser's: dq0c, by the verbs, commands.verbs; a denizen's mind's), for the world to apply to what it names, the same
+** way for every actor: an action (actions.h's VB_*, the catalogue's: commands.actions) and its roles.  A thing a role
+** names is said as the player said it (its word, its kind, which of several, where it lies) and found among those
+** the actor perceives as the command's carried out (the UI's, for the character) */
+struct cthing {
+    unsigned char   kind;                       /* OB_* (dq0.h's): a part of the place (a door, the stairs ...);
+                                                **   OB_NONE: a thing, by its word */
+    unsigned char   sel;                        /* SL_*: which of several (SL_THE: none said) */
+    unsigned char   n;                          /*   (SL_NTH's: the second 2) */
+    unsigned char   lies;                       /* The way it lies, if that's said ("the door to my left": CQ_REL | 6;
+                                                **   0xFF: none) */
+    unsigned        x, y;                       /* Its square, once it's found (0, 0: not yet) */
+    char            word[16];                   /* Its word as typed ("sword"; "#12", a thing named: names.c's), or
+                                                **   "" */
+};
+enum { SL_THE, SL_ANY, SL_IT, SL_ALL, SL_CLOSEST, SL_LARGEST, SL_SMALLEST, SL_LEAD, SL_NTH, SL_ME,
+    SL_OTHER, SL_LIT, SL_UNLIT, SL_OPEN, SL_SHUT, SL_EMPTY,
+    SL_NEW = 28, SL_SPENT = 31, SL_FULL = 47 };  /* (SL_SPENT, "the spent torch": a light or a fuel burnt out; SL_FULL,
+                                                **   "the full sack": SL_EMPTY's low bits, the n 1, 2; 2026-11-06) */                              /* (SL_NEW, "a new torch", "a fresh torch", "another torch" (the user's,
+                                                **   2026-11-02): not in a hand, not burning: the world's, its low bits
+                                                **   SL_UNLIT, the request's n 1) */
+                                                /* (Which: the one there is, or the one meant; any one; it, the last
+                                                **   thing named; all of them; the closest, the largest, the smallest,
+                                                **   the one in the lead; the nth; the character; the other, one not
+                                                **   the one named first; by its state, lit, not lit, open, closed,
+                                                **   with nothing in it: the things', the world's to choose) */
+enum { DF_NONE, DF_PLACE, DF_LAST, DF_NEAR, DF_FRONT, DF_TARGET, DF_HAND };   /* The thing a verb takes when none's
+                                                **   said (commands.verbs' unsaid): none (it must be said), where the
+                                                **   character is, the last thing named, that or else what's near
+                                                **   (which, asked), what's in front, the target (else the nearest
+                                                **   foe), what's in hand */
+enum { LT_NONE, LT_WALK, LT_CLIMB, LT_DIG, LT_SEARCH, LT_WAIT, LT_SLEEP, LT_TALK, LT_BATTER, LT_FIGHT,  /* A long
+                                                **   task's kind (a verb's: commands.verbs' task); LT_FIGHT fighting
+                                                **   on, the world's (HOUSE.md's); */
+       LT_TRAVEL,                               /*   a journey to a place named, a leg at a time (I_TRAVEL's: each leg
+                                                **   a walk, slice 4.2's); */
+       LT_STUDY, LT_DISARM, LT_PICK, LT_FORCE, LT_HEAVE, LT_BEND, LT_WIND, LT_PRISE, LT_TRACK, LT_SNIFF, LT_FILL,
+       LT_HIDE, LT_TIE, LT_TEND,                /* (LT_TIE: a rope tied off and let down, 2026-11-04; LT_TEND: first aid, a wound treated, the UI's timed work: slice
+                                                **   4.3's) */
+       LT_KEY,                                  /* (A door's key turned, got out by a tool's steps first, 2026-11-04) */
+       LT_DIP,                                  /* (A torch dipped: LT_FILL a lantern's, each its own words, 2026-11-06) */
+       LT_PACKOFF, LT_PACKDOWN, LT_REACHIN, LT_OPENUP, LT_GETOUT, LT_PACKON, LT_LETFALL, LT_LETBURN, LT_PUTAWAY, LT_BLOWOUT, LT_BLOWDARK, LT_LIGHTFROM, LT_SETDOWN, LT_TAKEUP, LT_HONE,
+       LT_KINDLE, LT_GETNEW, LT_PUTOLD, LT_TAKENEW, LT_DOWNNEW, LT_BLOWOLD, LT_LIGHTNEW, LT_DIPOLD, LT_LETOLD,
+       LT_SHEATHE, LT_SLING, LT_SCONCE, LT_LAYLIT, LT_INPACK, LT_LAYLIT2, LT_INPACK2, LT_DOWN2, LT_UP2 };   /* (The reach's
+                                                **   steps, each its own time, HOUSE.md's: a pack on the back taken off,
+                                                **   into a hand, or set at its feet; a container's level reached into,
+                                                **   held open, a thing got out; the pack put back on: things.c's part
+                                                **   82; the old light let fall, lit or not, "light a new torch") */
+                                                /*   the timed work (HOUSE.md's long tasks, the user's, 2026-10-22:
+                                                **   its first words at once, its outcome as its time's done, decided
+                                                **   then): a trap's mechanism made out, a trap disarmed, a lock
+                                                **   picked, a door forced (or a chest, a window's shutters), a
+                                                **   portcullis heaved up, bars bent, a winch wound, a window's pane
+                                                **   worked free, a track read, a smell, a light filled, a thing
+                                                **   hidden; a window climbed through LT_CLIMB's (no stopping it part
+                                                **   way) */
+#define MN_CAREFUL      0x01                    /* (struct cmd's manner: carefully, slowly, quickly, quietly, hard, */
+#define MN_SLOW         0x02                    /*   gently, firmly) */
+#define MN_QUICK        0x04
+#define MN_QUIET        0x08
+#define MN_HARD         0x10
+#define MN_GENTLE       0x20
+#define MN_FIRM         0x40
+#define CF_NOVERB       0x01                    /* (struct cmd's flags: no verb said: a way, or a thing, alone; */
+#define CF_HALF         0x02                    /*   a half turn, "turn half left": an eighth; */
+#define CF_UNSAID       0x04                    /*   its thing not said: its verb's (dflt) to fill; */
+#define CF_STRANGE      0x08                    /*   no verb, and the line's first word one the game doesn't know:
+                                                **   "bribe the goblin", a verb it hasn't; */
+#define CF_ASKED        0x10                    /*   the UI's: a blow's question put, its command kept, not carried
+                                                **   out now: choose.c's) */
+struct cmd {
+    unsigned char   action;                     /* VB_* */
+    unsigned char   actor;                      /* Whose: 0 the character, an actor's entry plus 1 */
+    unsigned char   flags;                      /* CF_* */
+    unsigned char   dir;                        /* A way: a heading (level.h's H_*), GO_UP, GO_DOWN, CQ_REL | n; 0xFF */
+    unsigned char   how;                        /* HOW_* (dq0.h's): up to the thing, through it */
+    unsigned char   prep;                       /* PR_* (dq0.h's): the other thing's part (in it, on it, from it,
+                                                **   with it, at it, to it) */
+    unsigned char   aux;                        /* The verb's own (commands.verbs' aux): the things' request it is
+                                                **   (IO_*), a door's work (PA_*), the denizens' sway (SW_*), what a
+                                                **   blow strikes with (SK_*), a stance (D_*) */
+    unsigned char   manner;                     /* MN_*: how (the adverbs said: "carefully", "hard") */
+    unsigned char   order;                      /* An ally's request (OR_*: the first said) */
+    unsigned char   dflt;                       /* DF_*: the thing its verb takes unsaid */
+    unsigned char   skill;                      /* The skill it tests (rs.h's P_* plus 1; 0 none) */
+    unsigned char   task;                       /* LT_*: a long task's kind */
+    unsigned char   n;                          /* A number said ("move south 4 squares"; "1", a choice) */
+    struct cthing   obj, other;                 /* The thing it's done to, and the other */
+};
+typedef char cmd_fits[sizeof (struct cmd) == CMD_SIZE ? 1 : -1];   /* (dq0c's, games/dq0c/cmdmean.s's CM_*) */
+
+/* A referee slot: a request (rs.h's RS_*) and its reply, and the reply's words.  Slot 0 is the world's (its
+** requests change things), slot 1 the UI's; the denizens' task's its own (dslot: DSLOT, DTEXT of its text) */
+#define REQ_TEXT        1024
+struct req {
+    RQH;                                        /* (kind: RS_*) */
+    unsigned char   actor, other;               /* Who asks about whom */
+    signed char     steps;                      /* The circumstances (rs.h's steps): + better, - worse */
+    unsigned char   a, b, c;
+    unsigned        w1, w2;
+    unsigned char   x[32];                      /* By kind: a reply's effects (rs.h's), a summary ... */
+    signed char     grade;                      /* The reply's: G_CF ... G_CS */
+    unsigned char   result;
+    char            text[REQ_TEXT];             /* A request's path, or a reply's words (lines, a 0 at the end) */
+};
+enum { SLOT_WORLD, SLOT_UI, NSLOTS };
+
+/* An actor: a denizen near the character, a mind and a body.  Its mind is the denizens' task's (dq0d: its records
+** its own, in its own banks): it decides what the actor means to do, and says so (its intents, the hub's di: hub.h's
+** the denizens' intents).  Its body is the world's, as the character's is: the world carries out its intents by the
+** character's rules (a square at a time, its time added to ready; a blow, the referee asked), keeps the character
+** out of its way, adds it to what the character perceives, tells what it does (the denizens' events), and bumps
+** den_seq as it changes what the character may see of them.  At the turns pace the world moves the clock on through
+** what the character does a slice at a time (TURN_SLICE tenths), and gives the denizens their turn (the hub's
+** den_go, rung) at each, and at the same clock after work of its own (events told: the character arrived, its work
+** done); they act only then, and say when they've done (I_DONE), the world carrying out their intents meanwhile and
+** going on once it's in: the same game whatever the tasks' timing */
+#define NACTORS         8
+#define TURN_SLICE      100
+#define ST_HID(s)       ((s) >> 1)              /* (An actor's state's hiding: 0 not hidden; else 1 + its cover's steps) */
+struct actor {
+    /* Its body (the world's) */
+    volatile unsigned char state;               /* 1: a body in the dungeon (from the denizens' I_ENTER till it's
+                                                **   gone: I_LEAVE, or dead); 0 none; | its hiding times 2 (ST_HID:
+                                                **   HOUSE.md's hiding oneself, as the character's pc_hid; the senses
+                                                **   leave one not 1 out of what the character sees) */
+    unsigned char   sn, face;
+    unsigned long   ready;                      /* When it can act again */
+    unsigned char   step;                       /* Tenths of a second to walk a square (a hurried step half that) */
+    unsigned char   pos;                        /* Its body's position (POS_*: standing, prone ...) */
+    unsigned char   gait;                       /* The pace it goes at (rs.h's GA_*: a walk, till their paces come) */
+    unsigned char   move;                       /* How its legs move it (rs.h's C_MOVE bits, the referee's, down 12: 1
+                                                **   lame, half its pace; 2 crawling or hopping, a third; 4 stuck: slice
+                                                **   4.1b's) */
+#define BM_NOT_UP       0x80                    /* (Its move's: down, a failed try to rise told: not again till it
+                                                **   rises, falls or is wounded, the world's wfight.c, 2026-11-02) */
+    unsigned char   arm;                        /* Its weapon let fall, its kind (0 none), */
+    unsigned        dropped;                    /*   and where it lies (an item: to take up again; | DR_OWN, its own,
+                                                **   the outfits' gear, not a thing made as it fell) */
+#define DR_OWN          0x8000
+    unsigned        x, y;                       /* (These, its doing and its name as struct sight's den: copied whole) */
+    unsigned char   doing;                      /* What it's doing (DO_*: watching, coming, keeping off: it senses the
+                                                **   character) */
+    /* Its mind (the denizens') */
+    char            name[12];                   /* ("": the entry free) */
+    unsigned char   den;                        /* Its record (the denizens' task's) */
+    unsigned char   attitude;                   /* Its attitude to the character (AT_*, its record's: the denizens'
+                                                **   task's; a hostile one fights it) */
+    unsigned char   faction;                    /* Its faction (the denizens' task's: kinds.txt's, the theme's) */
+    unsigned char   foe;                        /* An actor of a faction hostile to its own, met (near, sensed): it
+                                                **   plus 1, or 0 (till they fight, they keep off one another) */
+    unsigned char   kind;                       /* Its kind (kinds.txt's, by number: the sounds' table's, SND_AT) */
+    unsigned char   remains;                    /* What it leaves dead (items.h's KI_BODY, KI_BONES) */
+    unsigned char   timid;                      /* 1: a shy kind (the referee's: shaken, it flees); | RS_KILLER, a killer
+                                                **   (the referee's: it finishes one senseless; kinds.txt's ways k) */
+    unsigned        did;                        /* Its denizen's number (the denizens' record's id: its things',
+                                                **   items.h's IW_DEN, the outfits' denizens' gear, 2026-10-27; 0
+                                                **   none), */
+    unsigned        hx, hy;                     /*   its lair's home square, where its things are filed (the store's
+                                                **   chunk there kept while it's an actor: ipage.c's), */
+    unsigned char   hsn;                        /*   on this stratum */
+    unsigned char   body;                       /* Its body (BD_*, its kind's: kinds.txt's): how it gets up, fails to,
+                                                **   and falls, worded (the UI's) */
+    /* Its heart (the denizens': HOUSE.md's morale, the field and the bonds, the user's, 2026-10-29) */
+    signed char     heart;                      /* Its morale's steps as last reckoned (the field about it and its
+                                                **   bonds to its leaders: as it engages, and as one near it falls):
+                                                **   the world's blow carries it to the referee (RS_ATTACK's x[0]), its
+                                                **   courage tested with it as it's wounded */
+    unsigned char   lead;                       /* Its influence skill (the referee's summary's lead) */
+    unsigned char   power;                      /* How mighty (the referee's summary's power: a foe's fearsomeness) */
+    unsigned char   mood;                       /* How it's doing, as its fellows see it (AM_*) */
+    unsigned char   serve;                      /* Its record's (the truth while it's an actor): the weeks it had served
+                                                **   its leaders as the game began (a leader's, it had led), */
+    unsigned char   contact;                    /*   and how much it's been with them, 0-255 (its bonds' growth) */
+    unsigned char   bonds;                      /* Its bonds to its leaders as last reckoned (points: the denizens', to
+                                                **   see; 2026-10-30) */
+};
+#define TW_ARMS         0x01                    /* (A denizen's I_TAKE's a, what it wants, Phase 3C's one path: a weapon
+                                                **   in hand, it having none; */
+#define TW_FOOD         0x02                    /*   food, hungry; */
+#define TW_LOOT         0x04                    /*   coins, jewels, a robber's: the world's to choose the first lying in
+                                                **   its reach by the take rule, wfetch.c's; none, the nearest within
+                                                **   four squares told its mind in the hub's dig_t, TW_SEEN | its
+                                                **   offsets, dx + 8 and dy + 8 times 16) */
+#define TW_SEEN         0xFE00
+#define TW_ATE          0xFD00                  /* (The hub's dig_t: it's eaten what it held, the world's: its mind's to
+                                                **   know, and clear by an I_TAKE of no wants) */
+enum { FE_ROB, FE_TAKE, FE_GIVE, FE_GIFT,       /* (I_ROB's a: a robbery; an ally's fetching, the thing (t) taken up
+                                                **   where it lies (w1, w2), handed to the character; a gift, the
+                                                **   character's thing (t) taken by the actor: slice 4.8's) */
+       FE_DROP, FE_PASS, FE_THROW };            /* (Phase 3C's one path, the things' rest, 2026-11-04: what it holds, no
+                                                **   weapon, no light, let fall where it stands, no time; the food it holds
+                                                **   handed to actor b less 1, beside it; thing t thrown at the character,
+                                                **   by the character's throw: wtake.c's) */
+enum { FT_TOOK, FT_GAVE, FT_GONE, FT_HEAVY, FT_HANDS, FT_FEET, FT_GOT, FT_FAR };   /* (E_TASK TE_FETCHED's b's high
+                                                **   bits: taken up, handed over, gone from where it lay, too heavy
+                                                **   for it, its hands full, set down at the character's feet (its own
+                                                **   hands full), a gift taken, no way to it) */
+#define AM_HURT         0x01                    /* (An actor's mood: wounded, */
+#define AM_BERSERK      0x02                    /*   berserk, its courage's test's; */
+#define AM_LEADS        0x04                    /*   a successor at its leader's post: succession's, 2026-10-30; */
+#define AM_STEADY       0x08                    /*   steady: its heart whole, its courage never tested (a scene's
+                                                **   setting, a test's: the fights' kin that stands, 2026-10-30); */
+#define AM_DRUNK        0x10                    /*   in drink, from its leisure's cups a while (its blows two steps
+                                                **   worse, struck at two easier: the world's, 2026-10-31); */
+#define AM_STALKS       0x20                    /*   a hunter by smell: it stalks what it comes at (at a walk: wbody.c's) */
+enum { BD_TWO, BD_FOUR, BD_SERPENT, BD_MANY, BD_WINGS, BD_NONE, NBODIES };
+enum { AT_HOSTILE, AT_UNFRIENDLY, AT_WARY, AT_INDIFFERENT, AT_FRIENDLY, AT_ALLIED };   /* An attitude, the worst
+                                                **   first (DENIZENS.md): attacks on sight; threatens, keeps off;
+                                                **   watches, won't help; minds its own business; talks, helps; comes
+                                                **   with the character, takes its requests */
+
+/* The character's way with a denizen (the UI asks the denizens' task: the hub's sway, REQ_*, its doorbell; the
+** denizens' task finds the one meant, among those the character sees, by its name or its kind's, and asks the
+** referee in the UI's slot, lent it while the UI waits): words to sway it (the referee's test, by the kind's mind:
+** an animal's by P_ANIMALS alone; words want a tongue in common), a request to an ally, a name given to one, a
+** look at how it seems, a blow (a stand-in for the fights) */
+enum { SW_LOOK, SW_TALK, SW_PERSUADE, SW_DECEIVE, SW_THREATEN, SW_CALM, SW_BEFRIEND, SW_ATTACK, SW_ORDER, SW_NAME,
+       SW_GIVE,                                 /* (SW_GIVE: a gift, slice 4.8's: the thing's worth and food in the
+                                                **   request, the attitude moved by it; taken, the UI's to hand over) */
+       SW_BUY, SW_SELL, SW_PRICE, SW_OFFER, SW_HAGGLE,  /* (The market, 2026-11-02: a thing bought from one, sold to
+                                                **   one, its price asked, what it would give, haggled over (order 1:
+                                                **   the character's, sold); the goods the sway's item, its worth ix
+                                                **   (farthings, its condition's), its count iy; the coins, each side's
+                                                **   pennies, coin and its, their counts ncoin and nits; the reply's ix
+                                                **   the price, pennies) */
+       SW_ENTERTAIN };                          /* (One entertained: sung to, played or danced for, the referee's
+                                                **   performing skill by the order: PF_*) */
+enum { PF_ANY, PF_SING, PF_PLAY, PF_DANCE };    /* (SW_ENTERTAIN's order: the best of them, or the one said) */
+enum { OR_NONE, OR_FOLLOW, OR_WAIT, OR_HOME, OR_FETCH, OR_OPEN, OR_CLOSE, OR_UNLOCK };   /* An ally's request (SW_ORDER's):
+                                                **   follow the character, wait where it is, go back to its own ways,
+                                                **   fetch a thing; a door opened, shut, unlocked (its square ix, iy:
+                                                **   2026-11-02, the minds' I_PORTAL) */
+enum { SR_OK, SR_NONE, SR_FAR, SR_TONGUE, SR_BEAST, SR_MINDLESS, SR_AS_FAR, SR_NOT_ALLY, SR_CANT, SR_DOWN,
+       SR_WONT, SR_NO_GOODS, SR_POOR, SR_BROKE, SR_SPURNED };   /* (The market's, 2026-11-02: it won't trade with the
+                                                **   character, it has no such thing to sell, the character hasn't
+                                                **   the money, it hasn't, it takes offence at the haggling) */
+                                                /* A sway's result: done (a test's: grade, was, now), none such in
+                                                **   sight, too far (an animal's out of reach), no tongue in common,
+                                                **   an animal (words don't reach it), mindless, as far as that way
+                                                **   goes, not an ally, it can't (yet), senseless (it hears nothing) */
+struct sway {
+    RQH;                                        /* (kind: SW_*) */
+    char            word[16];                   /* The one meant (a name, a kind's word; "": the nearest, or every
+                                                **   ally, an order's) */
+    unsigned char   prep;                       /* (The command's: struct cmd's prep, other's word, order) */
+    char            word2[16];                  /* A name given; a thing to fetch */
+    unsigned char   order;                      /* OR_* (SW_ORDER's) */
+    unsigned char   result;                     /* (The reply's:) SR_* */
+    signed char     grade;                      /*   the referee's (G_*: 0, no test) */
+    unsigned char   was, now;                   /*   its attitude before and after (AT_*) */
+    unsigned char   beast;                      /*   its mind: 1 an animal */
+    char            name[12];                   /*   its name (an ally's own, capitalised; else its kind's) */
+    unsigned        t;                          /*   the tenths it took the character */
+    unsigned        item, ix, iy;               /* (The UI's: a thing to fetch, its item and where it lies; a gift's
+                                                **   worth in farthings, ix, and 1 if it's food, iy; slice 4.8's) */
+    unsigned char   actor;                      /* (The reply's: the actor it was, plus 1; the market's request: the
+                                                **   one the goods were found on, plus 1; another's, the one a
+                                                **   capital named, plus 1, | SWA_MEANT: the UI's den_meant) */
+};
+#define SWA_MEANT       0x80
+#define SW_COIN(s)      (((unsigned*) (s)->word2)[0])   /* (The market's, in word2, its words the UI's own: the */
+#define SW_ITS(s)       (((unsigned*) (s)->word2)[1])   /*   character's pennies and the actor's, their counts: */
+#define SW_NCOIN(s)     ((s)->word2[4])                 /*   2026-11-02, the denizens' main RAM's room) */
+#define SW_NITS(s)      ((s)->word2[5])
+#define SW_FCOIN(s)     (((unsigned*) (s)->word2)[3])   /* (And their farthings, a price under a penny's: 2026-11-03) */
+#define SW_FITS(s)      (((unsigned*) (s)->word2)[4])
+#define SW_NFCOIN(s)    ((s)->word2[10])
+#define SW_NFITS(s)     ((s)->word2[11])
+#define SW_FARTHINGS    0x8000                  /* (sw.ix's reply: the price in farthings, not pennies) */
+
+#define IQ_SIZE         16                      /* The UI's intents */
+#define DI_SIZE         8                       /* The denizens' (their actors': hub.h's struct actor) */
+#define EQ_SIZE         128                     /* The world's events (each reader its own place) */
+
+struct hub {                                    /* Bank 0, at $8000 */
+    unsigned        magic;
+    unsigned char   version;
+    unsigned char   seg;
+    unsigned char   sem[NTASKS];                /* Each task's doorbell */
+    unsigned char   task[NTASKS];               /* Each task's number (0: none) */
+    unsigned char   beat[NTASKS];               /* Each task's heartbeat: bumped as it works */
+    struct cq       cq;                         /* The command parser's request (dq0c's: hub.inc's offsets) */
+    /* The clock (the world's: tick, then now, then tick again, so a reader sees it whole: hub_now) */
+    volatile unsigned char tick;
+    volatile unsigned long now;
+    volatile unsigned long pc_ready;            /* When the character can act again */
+    unsigned        round;                      /* The ruleset's round, tenths of a second */
+    unsigned        tpr;                        /* Real ticks a round, at the pace (0: turns; and while a long wait
+                                                **   or a sleep runs as the turns pace does, the world's wait_pace) */
+    volatile unsigned char paused, hold, quit;  /* Paused (Escape: the UI's request, WQ_SET), held (a question), ending
+                                                **   (the UI's I_QUIT): the world's */
+    unsigned char   pace;
+    unsigned char   test_start;                 /* (dq0 -T: the character begins at a way down, for the tests; 2,
+                                                **   -T twice: by the theme's first piece on the top stratum) */
+    unsigned char   resume;                     /* A game carried on from its save (the world restores, not begins) */
+    char            savedir[39];                /* The dungeon's folder in the save's (dq0 -d: life.h's), or "" (none) */
+    unsigned char   dice;                       /* (dq0 -R n, the tests': the dice's own offset, the game's seed's the
+                                                **   same: every task's streams mixed with it, the dungeon not) */
+    unsigned long   seed;
+    char            pcstatus[16];               /* The character's state, the referee's words ("UP 3") */
+    volatile unsigned char pc_stratum;          /* Where the character is (the world's): its stratum, */
+    volatile unsigned pc_x, pc_y;               /*   its square (the dungeon's frame, world.h's), */
+    volatile unsigned char pc_face;             /*   the way it faces (a heading: H_N ... H_NW), */
+    volatile unsigned char pc_light;            /*   the light it carries: how far it reaches, in tiles (0: none:
+                                                **   the world's, from the lit things it holds: its item store's), */
+    char            pc_lamp[14];                /*   and the brightest of them, named (its minutes left: pc_fuel) */
+    struct rs_summary pcsum;                    /* The character's summary (the referee's: its senses ...) */
+    /* A look about asked of the senses (dq0p: the world asks, as the character's moved, turned, lit a light; kind
+    ** LK_*): the squares it sees marked, what it perceives recorded in the senses' bank's sight, the denizens it sees
+    ** with it (the world's bodies, the senses deciding which are seen); the senses' memory theirs to keep (the
+    ** squares seen, a room come into, R_VISITED: DUNGEON.md's perception as layers) */
+    struct {
+        RQH;
+        unsigned char first;                    /* The first time there (| LF_ARRIVE: come into a room, the senses
+                                                **   to say if it's the first time, by their memory; the reply's) */
+        unsigned char ch;                       /* (The reply's: 1 a denizen come into sight, gone, doing otherwise) */
+        unsigned    wx, wy;                     /* A walk's start (the squares walked felt, remembered: LK_LOOK's), */
+        unsigned char wd, wn;                   /*   its first way (DIR_*) and its squares (0: none) */
+    }               look;
+    /* The map: the UI asks the maker, which draws its window round the character into the UI bank's map (each row a
+    ** line, 0-ended) */
+    struct rqh      mapq;
+    /* The dungeon (world.h): the maker's requests (the strata's records and the cache's table the world bank's) */
+    struct mreq     mreq[NASK];
+    /* The things (items.h: the item store, the world's alone): a request of them (the UI's: what's carried, a thing
+    ** handled ...), their words for the UI (what's carried); and a chunk's things put down (the senses' request, as a
+    ** look comes to one the maker's stocked and the world hasn't yet: the world bank's stock) */
+    struct ireq     ireq;                       /* (Their words the UI bank's things_text) */
+    struct rqh      stock;
+    struct portal   pview;                      /* A portal looked at closely (PA_EXAMINE's: the world's record of
+                                                **   it, but bar: 1 the character's on its bar's side) */
+    /* The change records' lock (a semaphore: the world writes them, the maker reads them: world.h's), and a request
+    ** to the world (the UI's: WQ_*): the game kept (WQ_SAVE: the change records, and the world's own, world.dat,
+    ** written to the save folder); a portal looked at closely (WQ_EXAMINE: x, y its square on the character's stratum,
+    ** its record into pview; res 1 if there's none there); the game begun (WQ_START, before the UI's things: x the
+    ** ruleset's round, y the pace, | WY_NO_INIT dq0 -I's, a and b a new game's pace and watchfulness, the
+    ** character's file's: the world sets the clock's, and a game carried on, the hub's resume, is the save's
+    ** world.dat's); the character's state or the game's set (WQ_SET: a what, WS_*, x and y its values) */
+    unsigned char   change_lock;
+    struct {
+        RQH;
+        unsigned    x, y;
+        unsigned char res;
+        unsigned char a, b;
+    }               wreq;
+    char            dig_name[8];                /* A dig's tool named (its key, "-" a thing that's no tool; "": the best
+                                                **   to hand), the world's from dig_kind as the dig begins, */
+    char            dig_better[8];              /*   a better one to hand than that (told once: 2026-11-03), */
+    unsigned char   dig_kind;                   /*   and the kind named, the UI's ("with the knife": 0 none) */
+    char            dig_tool[4][8];             /* A dig's spells' tools, the referee's choices (their keys), in turn */
+    unsigned char   dig_wear[4];                /*   and the wear each spell did (E_DIG's b, which: the world runs on */
+                                                /*   ahead of the UI's reading of its events, the turns pace) */
+    /* The UI's intents to the world */
+    volatile unsigned char iq_head, iq_tail;    /* Written at head (the UI), read at tail (the world) */
+    struct msg      iq[IQ_SIZE];
+    /* The world's events, to everyone: each reader keeps its own place */
+    volatile unsigned eq_head;                  /* Events written so far (the world's) */
+    struct msg      eq[EQ_SIZE];
+    /* The referee's slots: the world's, the UI's, and the denizens' task's (a short one: DTEXT of its text) */
+    struct req      slot[NSLOTS];
+    unsigned char   dslot[sizeof (struct req) - REQ_TEXT + DTEXT];
+    /* The denizens near the character (their minds the denizens' task's, their bodies the world's), and a save asked
+    ** of the denizens' task (its records written to the save folder's dens.dat) */
+    struct actor    actor[NACTORS];
+    struct rqh      dsave;
+    volatile unsigned char den_seq;             /* Bumped as the world changes what the character may see of the
+                                                **   actors */
+    volatile unsigned pc_tx, pc_ty;             /* Where the character's move ends (the world's: no denizen goes
+                                                **   there, nor onto the character) */
+    /* The denizens' events (E_DEN, E_FIGHT: what their bodies do), to everyone: the world writes them in their own
+    ** bank (DEN_BANK), each reader keeps its own place, as in the world's; nobody waits for them, and each perceives
+    ** them or not by its own senses (DENIZENS.md) */
+    volatile unsigned dq_head;                  /* Events written so far (the world's) */
+    /* The theme's puzzle (theme.h: the theme in THEME_BANK): the way out opened (the world's, as it judges a command
+    ** of the puzzle's by the theme's rules: items.h's IO_PUZZLE) */
+    volatile unsigned char way_open;
+    struct sway     sway;                       /* The character's way with a denizen (the UI's request) */
+    /* The character's pace and watchfulness (DUNGEON.md: moving; the world's, set as the player says, the UI's request
+    ** WQ_SET, and kept with the game, world.dat; the referee's to word, RS_DESCRIBE b 3), the pace it's going at now
+    ** (the world's: as a move starts, till it's there and has looked about), and its body's position (the world's, as
+    ** the referee says it's fallen, or got up: POS_*) */
+    unsigned char   gait;                       /* rs.h's GA_* */
+    unsigned char   watch;                      /* WA_* */
+    unsigned char   pc_lump;                    /* (dq0 -J, the tests': the reach in one lump, no steps, things.c's part 85, PL_*) */
+    unsigned        rs_out[2], rs_home[2], rs_place;   /* (The tools a use got out, the world's, part 87's, each where it came from, 0 anywhere;
+                                                **   the place a thing's being put away in: A25's, 2026-11-03) */
+    unsigned char   rs_nout;
+    unsigned char   ropes;                      /* (Ropes in place in the dungeon, the world's: 0, none looked for as a climb starts:
+                                                **   wrope.c's, kept with the game) */
+    unsigned char   rope_in;                    /* (The last two overlays read from their file, dq0w.rop: the world's, as a climb, a dig
+                                                **   or a rope's first wanted them: wrope.c's, the start's time, 2026-11-04) */
+    const char*     ldir;                       /* (The game's lib folder, the world's argument: its own memory) */
+    unsigned char   rlo, rhi;                   /* (The climb's rope's help: the feet above the foot it runs between; rhi 0, none:
+                                                **   dq0w.c's part 97) */
+    unsigned char   pc_pos;                     /* POS_* */
+    volatile unsigned char pc_going;            /* The pace it's going at plus 1 (0: not moving), | GOING_DARK: by
+                                                **   feel; not moving, GOING_BOLD, a pace said outright in the dark */
+    /* A fight: the character's blow, posted by the world (I_ATTACK) as it takes the round for it, and struck (the
+    ** referee asked, E_FIGHT told), and the character's stance (rs.h's D_*: the referee's defence for it) */
+    volatile unsigned char pc_foe;              /* The actor struck at, plus 1 (0: none posted) */
+    unsigned char   pc_aim;                     /* Its aim (Z_*) */
+    unsigned char   pc_stance;                  /* (The world's: the UI's request, WQ_SET) */
+    unsigned char   pc_strike;                  /* What it strikes with (SK_*: the parser's, as it's told: the world's,
+                                                **   from the blow's intent, I_ATTACK's, I_PORTAL's x[1]; SK_OF a
+                                                **   kind, a thing; fighting back unbidden, what it holds: RS_WIELD's) */
+    unsigned char   pc_shand;                   /*   and the hand that holds it (items.h's IH_*: the world's, the blow's
+                                                **   x[2] if it's said, else its hand that holds one of that kind, the
+                                                **   main hand's first; 0, a part of it: slice 4.1b's) */
+    /* The character's bearings (slice 4.2's: DUNGEON.md's bearings underground): the north it believes in against the
+    ** true one, the world's to keep from the referee's tests (P_BEARING) and a landmark's setting it right; every
+    ** task that works the place uses the true facing, the UI's words, the parser's compass and the map the believed */
+    unsigned char   pc_skew;                    /* Eighths of a turn: its believed heading the true one plus this, & 7
+                                                **   (0 for one that knows north: the referee's summary's northsense) */
+    unsigned char   pc_lost;                    /*   and 1 if it knows it's lost its bearings ("facing NE?"): right after
+                                                **   pc_skew, task.c's o_facing_words reads the two at once */
+    unsigned char   pc_sides;                   /* A dark walk's: what its hands found at its last step, left and right
+                                                **   (2 bits each, 0 nothing, 1 a wall, 2 a shut door) and its heading (bits
+                                                **   4-6): E_BEAT's WB_SIDES as they change (2026-11-02) */
+    /* The character's time of day believed (DUNGEON.md's the time of day believed; the user's, 2026-10-31: "Timekeeping
+    ** should also be a fuzzy thing, unless there is some place where you can actually see outside"): the hour it
+    ** believes it is against the true one (the world's clock and the hour the game began), the world's to keep from the
+    ** referee's tests (rs.h's TIME_STEPS) as the hours go by awake, a sleep, a black-out, and from the clues (its light's burning,
+    ** its hunger, the sky seen); kept with the game (world.dat).  The UI's words of the time, and its waits "until
+    ** dawn", go by it; the clock, the denizens' days and what happens, by the true one */
+    struct tbelief {
+        int         skew;                       /* Minutes: the hour it believes it is the true one plus this (-720 on,
+                                                **   under 720) */
+        unsigned    unc;                        /*   and how far off it knows it may be, either way (0: it knows;
+                                                **   TB_LOST or more: it has no idea) */
+        unsigned long due;                      /* The clock (tenths) of its next reckoning (the world's part 76: an hour
+                                                **   on, five minutes where the sky may be seen, a minute while it's gone;
+                                                **   or at once, the burning's burn_ask: a light's change, a wait begun
+                                                **   or ended, a black-out, another stratum, the way out opened) */
+        unsigned    at;                         /* The clock's minute it was last reckoned at (0: not yet, a new game) */
+        unsigned    gone;                       /* The clock's minute it fell asleep or senseless at (0: awake) */
+        unsigned    mins;                       /* Minutes awake since its last hour's test */
+        unsigned    hours;                      /* Hours since it last knew the time (the drift's growth) */
+        unsigned    lfuel;                      /* Its light's minutes left as its belief was set by it (TB_NONE: no
+                                                **   light of its own burning down), the clock's minute then, */
+        unsigned    lat;
+        int         lskew;                      /*   and its belief then */
+        unsigned    lunc;
+        unsigned    ahung;                      /* Its hunger as its belief was set by its meal (TB_NONE: none yet), */
+        int         askew;                      /*   and its belief then */
+        unsigned    aunc;
+        unsigned    hung;                       /* Its hunger as last reckoned (a meal seen as it falls) */
+        unsigned char hour0;                    /* The hour of the day the game began (the environment's dq0hour, else
+                                                **   dusk, as dq0d's; 0x80 and more, the denizens' no day: dusk) */
+        unsigned char sky;                      /* A sky in sight by a test's poke (SKY_*; 0: the world's own look) */
+        unsigned char skysn;                    /* The stratum the sky may be seen from (0xFF none): the character's */
+        unsigned char told;                     /* The sky's phase last told (SKP_*: 0, none in sight) */
+        unsigned char watched;                  /* Minutes it's watched the sky (in sight through a wait) */
+        unsigned char how;                      /* What last clouded it (TG_*: TG_HOURS the hours, or a fix since) */
+        unsigned char sun;                      /* The daylight's reach now, squares (0 night; 2 dawn, dusk; 4 day: the
+                                                **   lamps' at the skylights, the windows and the shafts, the senses',
+                                                **   as the true clock has it: part 76's, at the parts' edges) */
+        unsigned char nsky;                     /* The sky's openings near it, as it last moved (part 17's: the emitters */
+        unsigned    skx[SKY_LAMPS], sky_[SKY_LAMPS];    /*   of the daylight falling in: their squares, the senses' lamps) */
+        unsigned char nigh;                     /* The sky's opening it's come by since the last reckoning, SKS_*, as a
+                                                **   move ended or a look went by it (0 none; part 17's) */
+    } tb;
+    /* The denizens' intents to the world (their actors' bodies': hub.h's the denizens' intents), a ring: written at
+    ** di_head (the denizens' task: a full one waited on), read at di_tail as each is carried out (the world: it rings
+    ** the denizens as it has) */
+    volatile unsigned char di_head, di_tail;
+    struct msg      di[DI_SIZE];
+    volatile unsigned char den_go;              /* The denizens' turn, at the turns pace (the world's: bumped as it
+                                                **   gives them one, a slice's or its own work's) */
+    /* An actor's senses (DUNGEON.md's perception as layers: the senses answer for every actor; the denizens ask, for
+    ** their minds, as one decides): whether it senses the character, seen by the light layer (the character lit,
+    ** by its own light or where it stands: the kind's sight, else its darkvision, the less as its eyes are still
+    ** used to more light than is there, its eyes' adapting the senses' to keep at the kind's rate; a line clear),
+    ** heard (as it works, within the kind's hearing); and how far it may move with the answer standing (a far one's:
+    ** the coarse answer, no line cast) */
+    struct {
+        RQH;
+        unsigned char who;                      /* The actor (its entry) */
+        unsigned char sight, dark, hear, eyes;  /* Its kind's (kinds.txt's): squares it sees the character lit, and
+                                                **   unlit; it hears it; its eyes' adapting to the dark (tenths to a
+                                                **   16th of a level darker; 0: at once) */
+        unsigned char nose;                     /*   and how far it smells it in still air (squares: its kind's nose
+                                                **   over 3, slice 4.1's, and the character's stay's points, TR_MORE's;
+                                                **   the air layer's to carry further downwind) */
+        unsigned char noise;                    /*   a noise of the character's (the world's E_NOISE: its loudness,
+                                                **   1-9), heard or not (SN_HEARD alone); 0: the character as it is,
+                                                **   its own noise (pc_noise) as it's busy (slice 4.5's) */
+        unsigned char res;                      /* (The reply's) SN_* */
+        unsigned char slack;                    /* (The reply's) squares it may go, the answer standing (0: none) */
+        unsigned char cost;                     /* (The reply's) how far a sound goes from the character to it, the
+                                                **   sound layer's (round corners, a shut door DOOR_SND squares more;
+                                                **   0xFF past it) */
+    }               dsense;
+    volatile unsigned char ui_cmd;              /* The UI's: a line taken and its command in hand (its words not yet
+                                                **   all out): the senses' look gives way to it a while (dq0prompt:
+                                                **   the UI answering at once, the world's answers its) */
+    volatile unsigned char ui_keys;             /* The UI's: a line being typed, from its first key (odd, each line's
+                                                **   own: a hold begun again as it changes, a line typed again after the
+                                                **   last let go though the gap went unseen, 2026-11-06), or entered and held for
+                                                **   the character (else its Enter's ui_cmd): the world's long jobs hold back, ui_long's, a typist's own
+                                                **   time and so no answer's first letter behind one (2026-11-04); the
+                                                **   denizens' intents, the minds' deciding and the senses' answers to
+                                                **   them too, three seconds at most while the keys go on (2026-11-06) */
+    unsigned char   starting;                   /* The game's still starting (the UI's, till the world's first look):
+                                                **   nothing yet to hear, the sound's naps the longer: the start's
+                                                **   time, 2026-11-03 */
+    volatile unsigned char ui_giving;           /* The UI's: a line's command being given, its intents not all sent
+                                                **   (from the line taken till its command's done: a throw's taking
+                                                **   in hand, then the throw).  At the turns pace the world gives no
+                                                **   turn and moves its clock on meanwhile, nor with an intent in its
+                                                **   ring: so the game turns on its commands, not on how the tasks'
+                                                **   timing falls between a command's intents (2026-10-31) */
+    volatile unsigned char ui_eq, ui_dq;        /* The UI's: the world's events and the denizens' it's told and done what
+                                                **   it does about (their counts' low bytes, as a pass of its loop ends: a
+                                                **   question asked of a sound heard, senselessness waited out).  At the
+                                                **   turns pace the world waits for them, the clock and the character's next
+                                                **   step alike: so what the UI does about them falls at the same moment
+                                                **   of the game whatever the tasks' timing (2026-11-04, the life soak's) */
+    /* The save folder's region files' versions (world.h's struct vfh: DUNGEON.md's no fixed size), the world's, as it
+    ** begins a game and as it keeps one (WQ_SAVE, the save's last step): every file stamped up to vsaved is the last
+    ** save's, every one stamped past vbase (this session's floor, the stamps an earlier session may have given at
+    ** most) this session's, any other a session's that ended without its save (a crash): never read.  A writer (the
+    ** world, the denizens, the maker) stamps a file past vlo, up to vhi (vfile.c's) */
+    unsigned long   vsaved, vbase, vlo, vhi;
+    unsigned char   small;                      /* dq0 -C (the tests'): the caches small, so a short game pages them */
+    /* The character's long task (HOUSE.md's long tasks: anything it does that takes more than a round), the world's
+    ** to keep for every actor alike, the character's here for the UI: its bar on the status line, its words; the
+    ** player's stop and a soft interruption's answer the world's intents (I_STOP, I_GO_ON) */
+    struct ltask {
+        unsigned char kind;                     /* LT_*: none, a walk, a climb, a dig, a search, a wait, a battering,
+                                                **   a fight */
+        unsigned char asking;                   /* A soft interruption put to the player (E_TASK's TE_ASK*): 1 */
+        unsigned    len, done;                  /* Its length and its part done, its own units (a walk's squares, a
+                                                **   dig's half-feet, a climb's feet, a wait's tenths, a battering's
+                                                **   blows; a fight's none, its blows struck so far); a timed one's
+                                                **   (a wait, a sleep, a search, the timed work) in minutes if mins */
+        unsigned char foe;                      /* A fight's target, the actor plus 1 (the status line's "Fighting
+                                                **   the giant rat"; 0 none) */
+        unsigned char what;                     /* What it's done to, for its words (the world's, as it's begun: a
+                                                **   timed work's, a battering's): a portal's kind plus 1 (world.h's
+                                                **   PK_*), and a battering's striker (SK_*) times 16, or SK_WITH (the
+                                                **   thing named: the hub's pc_strike's kind); 0x80 | a thing's
+                                                **   kind (the catalogue's); 0 none (a trap's, the place's) */
+        unsigned char mins;                     /* 1: len and done in minutes (a long duration's: over 100
+                                                **   minutes, as tenths won't go in 16 bits; the world's task_for) */
+    }               pc_task;
+    volatile unsigned pc_fuel;                  /* The character's light's minutes left (pc_lamp's: 0xFFFF, it never
+                                                **   burns down; the world's as its lights burn, slice 4.1's), */
+    char            pc_left[20];                /*   in words, for the status line ("torch 40m"; "" none, or one
+                                                **   that never burns down: the world's, as the referee's are its) */
+    /* The character's map making (slice 4.2's: DUNGEON.md, the map kept), the world's, as what it carries changes
+    ** (s_light_now's): what it can draw with, and the map it carries (the senses draw on it, mapping as it goes; the
+    ** maker shows its squares drawn) */
+    unsigned char   pc_chart;                   /* CH_* */
+    unsigned char   pc_chartk;                  /* (CH_PACKED's: the kind they're in) */
+    unsigned        pc_map;                     /*   and its map's item's id (the first map it carries; 0 none), */
+    signed char     pc_drawn;                   /*   and how true it's drawing it, mapping as it goes on paper: the
+                                                **   referee's grade (rs.h's G_*: P_DRAW's, asked as it comes into a
+                                                **   room or walks a way; the senses' for the chunks they draw) */
+    unsigned char   gear;                       /* dq0 -K (the tests'): GE_OLD, the kit as it was before the outfits,
+                                                **   and the denizens with none of theirs (the outfits drawn else:
+                                                **   games/dq0/outfits.txt, the world's) */
+    unsigned char   agear[NACTORS];             /* Each actor's things as anyone sees them at a look (AG_*: the world's,
+                                                **   as it tells the referee what it holds and wears; the senses' to
+                                                **   copy with its body, the UI's look to word: "a bandit, armed and
+                                                **   armoured", the user's three levels, 2026-10-27) */
+    /* The sound and the air (slices 4.5 and 4.6: DUNGEON.md's perception as layers, the sound layer and the air):
+    ** how loud the character is as it's busy (the world's, as it sets about a thing: its steps by its pace, its
+    ** armour, its body's position and, moving quietly, its Stealth's grade; else a quiet thing's), the background
+    ** where it stands that masks quieter sounds (the senses', as they work the sound layer out: its level and its
+    ** kind), and the draught on its stratum (the senses': the way the air goes, from the stratum's way up towards its
+    ** way down, and how strongly) */
+    unsigned char   pc_noise;                   /* 0-9 (HOUSE.md's sound and stealth: its steps' loudness as the world
+                                                **   reckoned it, a creep's, a crawl's, a hop's ...; 0xFF the senses' to
+                                                **   reckon by its pace, pc_going, and its armour) */
+    unsigned char   pc_mask;                    /* 0-9, */
+    unsigned char   pc_bg;                      /*   BG_* */
+    unsigned char   air_h;                      /* The heading the draught blows toward (H_*) */
+    unsigned char   air_s;                      /*   and its strength: 0 still air ... 3 a strong draught */
+    unsigned char   pc_clank;                   /* The character's metal armour worn, 1 (the world's: its steps a level
+                                                **   the louder; weighed as what's worn changes) */
+    unsigned char   pc_qp;                      /* Moving quietly (the world's, its Stealth: D15's): the position it was
+                                                **   tested in (0xFF none yet), */
+    signed char     pc_qg;                      /*   the grade, */
+    unsigned        pc_qat;                     /*   when (tenths, sixteen bits) */
+    unsigned char   pc_hid;                     /* Hidden (the world's: HOUSE.md's hiding oneself, the actor's hid the
+                                                **   same): 0 not; else 1 + its cover's steps */
+    unsigned char   pc_hw;                      /* (The words of it, E_BEAT WB_POSED's HW_*: the thing it's behind, its
+                                                **   kind; who found it, who was spotted, the actor plus 1) */
+    unsigned char   nolurk;                     /* (dq0 -I, the tests', the world's: no robber lies in wait, HOUSE.md's hiding
+                                                **   oneself; only the soak and those with initiative: true play them) */
+    unsigned char   hlook[NACTORS];             /* (Each actor's last look at the one hidden, the denizens': how near it
+                                                **   was, 1 far ... 4 beside it; 0 none yet: a look nearer tested anew) */
+    unsigned char   pc_auto;                    /* The auto-target range (the world's, WQ_SET's WS_AUTO, the player's
+                                                **   "autotarget at medium range"): a missile weapon's bands, 1 short
+                                                **   ... 4 extreme, 0 off; fighting on with missiles turns to a hostile
+                                                **   within it (2026-10-30: dq0w.c's fight_on, wshoot.c's pc_shot) */
+    /* Hunger and thirst (slice 4.9: HOUSE.md's hunger and thirst, every ruleset's), the referee's to count as the
+    ** bodies' time goes (RS_TIME's, the world's: rswant.h, a minute at a time, faster at vigorous work) and to set right
+    ** as the character eats and drinks (RS_TIME's, the UI's: tend.c's feed), its levels' rising its news; kept with
+    ** the game (the world's world.dat), shown on the status line once they matter (the UI's) */
+    unsigned        pc_hunger, pc_thirst;       /* Minutes of want since it last ate its fill, drank its fill */
+    unsigned char   pc_want;                    /*   their levels as last told (hunger's the low four bits, thirst's
+                                                **   the high: WANT_*) */
+    unsigned char   pc_meals;                   /*   and the meals left of the day's ration it began on (0-2) */
+    /* The water where the character is (slice 4.9: DUNGEON.md's water), the world's as it moves: how deep it is, its
+    ** swimming (the referee's P_SWIM: its squares a minute), its breath held (the seconds it's been under, the most it
+    ** can hold it: the referee's) */
+    unsigned char   pc_wet;                     /* The water's depth where it stands, feet (0: dry), | WET_RUNS */
+    unsigned char   pc_swim;                    /* Swimming: its squares a minute (0: not swimming) */
+    unsigned char   pc_under, pc_breath;        /* Seconds under water, and the most it can hold its breath */
+    unsigned        pc_swat;                    /* When its swimming's next tested (tenths, sixteen bits) */
+    /* The air where the character stands and what it's exposed to (2026-10-31: HOUSE.md's bad air, poison and
+    ** disease), the world's, told the referee with the bodies' time (RS_TIME's x[18..21]: a minute at a time while the
+    ** air's bad), the exposure and the flame's news once */
+    unsigned char   pc_air;                     /* The air (rs.h's AQ_*: its kind times 16, its strength; 0 good) */
+    unsigned char   pc_flm;                     /* Its flame's news for the next ask (rs.h's FLM_*), */
+    unsigned char   pc_aff;                     /*   and what it's been exposed to (rs.h's AK_*; 0 none), */
+    unsigned char   pc_dose;                    /*   its dose */
+    unsigned        dig_t[NACTORS];             /* Each actor's spell of digging begun then (the clock's low word: a
+                                                **   tunneller's, I_KIT's KT_DIG, slice 4.11's: the world's; last, the
+                                                **   rest where they were) */
+};
+#define WANT_HUNGER(w)  ((w) & 0x0F)            /* (pc_want's hunger level, and its thirst's: 0 none, 1 hungry or */
+#define WANT_THIRST(w)  ((w) >> 4)              /*   thirsty, 2 very, 3 starving or parched, 4 dying of it; */
+#define WANT_DEAD       5                       /*   WANT_DEAD dead of it) */
+#define WET_RUNS        0x80                    /* (pc_wet's: running water, a stream's) */
+enum { BG_NONE, BG_WATER, BG_WIND, BG_CROWD };  /* (The hub's pc_bg: water, wind in a shaft, a crowd about) */
+#define AG_ARMED        0x01                    /* (An actor's agear: a weapon in hand or at its belt, */
+#define AG_ARMOUR       0x02                    /*   armour worn, */
+#define AG_MAIL         0x04                    /*   mail worn over its body: a byrnie, a hauberk, metal body armour,
+                                                **   2026-10-29: "a dwarf in mail") */
+#define AG_SHOOTS       0x10                    /* (A launcher among its things, and its missiles: its mind's to shoot,
+                                                **   slice 4.7's; */
+#define AG_NOSHOT       0x20                    /*   no shot to be had from where it stood, the world's: its mind's
+                                                **   till the character moves; */
+#define AG_PICK         0x40                    /*   a pick among its things: a miner's to dig rock with; */
+#define AG_SPADE        0x80                    /*   a shovel, a spade or a mattock: earth and soil, slice 4.11's) */
+#define GE_OLD          0x01
+#define GE_DRY          0x02                    /* (dq0 -W, the tests': no water in the chunks, the maker's, slice 4.9's) */
+#define GE_MIXED        0x04                    /* (dq0 -M, the tests': every built stratum mixed, part natural, the
+                                                **   maker's, slice 4.10's) */
+#define GE_UNFALLEN     0x08                    /* (dq0 -U, the tests': no rubble, the passages as they were made
+                                                **   before slice 4.10, the maker's) */
+#define GE_SLANT        0x10                    /* (dq0 -A, the tests': every built stratum's passages on the diagonal,
+                                                **   the maker's, 2026-11-01: ways off the compass, step 3) */
+#define GE_CAVERN       0x20                    /* (dq0 -V, the tests': a great cavern in every region of a natural
+                                                **   stratum, its middle by the region's way between strata, the
+                                                **   maker's, slice 4.10's: caves.c's) */
+#define GE_RAMP         0x40                    /* (dq0 -P, the tests': every stairway down a long slope, any style's, every chunk a sloping way,
+                                                **   the maker's, slice 4.10's: plan.c's links_down) */
+#define GE_DIAMOND      0x80                    /* (dq0 -D, the tests': every built stratum's rooms at 45 degrees, the
+                                                **   maker's, ways off the compass, step 3's rest: caves.c's diamonds) */
+#define GE_FLAGS        "KWMUAVPD"             /* (dq0's flags for them, a bit each in order: main.c's) */
+#define CH_DRAW         0x01                    /* (pc_chart's: the things to draw a map with to hand, the catalogue's
+                                                **   by their keys: a sheet (paper, parchment) or its map, a pencil or
+                                                **   charcoal or a quill and ink, and a hand free; HOUSE.md's the map
+                                                **   kept) */
+#define CH_PACKED       0x02                    /* (Or, not handy, in something: its kind pc_chartk, the UI's to tell
+                                                **   once, mapping as it goes: HOUSE.md's handy tools, 2026-10-26) */
+#define SN_SEEN         0x01                    /* (dsense's res: the character seen, */
+#define SN_HEARD        0x02                    /*   heard, */
+#define SN_SMELT        0x04                    /*   smelt: slice 4.1's, still air, within its nose's reach) */
+#define SN_LOOK         0x08                    /* (Hidden: it would see it, but for that: its look's test the mind's) */
+#define WA_TRAPS        0x01                    /* Searching as it goes: traps underfoot, hidden doors beside */
+#define WA_LISTEN       0x02                    /* Listening as it goes */
+#define WA_MAP          0x04                    /* Mapping as it goes (the map's side the orientation's: its
+                                                **   materials to hand) */
+#define GOING_DARK      0x80
+#define GOING_BOLD      0x40                    /* (Not moving: its pace said outright in the dark, held to nothing
+                                                **   there: the world's bold_, the referees' words of the pace) */
+enum { POS_STANDING, POS_PRONE, POS_CROUCHED, POS_KNEELING, POS_SITTING };   /* A body's position (the hub's pc_pos,
+                                                **   an actor's pos: the world's; the referee's to judge by, and to
+                                                **   say it's fallen, rs.h's RS_ATTACK; crouched, kneeling and
+                                                **   sitting the player's, slice 4.6's: a low walk crouched, up first
+                                                **   from the others; kneeling and sitting, prone in a fight) */
+#define POS_LOW(p)      ((p) == POS_PRONE || (p) >= POS_KNEELING)   /* (Prone in a fight: the house's) */
+#define POS_HIDE        0x40                    /* (I_RISE's w1, | one of HD_*: hiding oneself, HOUSE.md's, not a position:
+                                                **   every actor's by the one code) */
+enum { HD_IN, HD_OUT, HD_SPOT, HD_FOUND };      /* (Hidden; out of hiding; it's spotted by the character; it finds the
+                                                **   character hidden) */
+#define HW_WORDS        0xC000                  /* (E_BEAT WB_POSED's w, its high two bits both: the words of hiding, HW_* times 256) */
+enum { HW_BEHIND, HW_HEAP, HW_DOORWAY, HW_RUBBLE, HW_SHADOW, HW_OUT, HW_OPEN, HW_FOUND, HW_SPOT, HW_LEAP, HW_STRIKE, HW_ALREADY,
+    HW_LIGHT, HW_SEEN, HW_BARE };               /* (The hub's pc_hw says of what: HW_BEHIND, HW_HEAP its kind; HW_FOUND, HW_SPOT, HW_LEAP,
+                                                **   HW_SEEN the actor plus 1) */
+
+enum { LK_LOOK, LK_DENS, LK_EYES, LK_WAY };      /* The look's kinds: a look about; the denizens seen looked at again;
+                                                **   the eyes only, as time's gone (the lights seen far off: a wait's);
+                                                **   a look one way (I_LOOK's: a look about, and twice as far in the
+                                                **   quarter ahead; its own record, WAY_SEEN) */
+#define LF_ARRIVE       0x40                    /* (The look's first: arrived, R_VISITED the senses') */
+
+/* A thing the character carries (the UI bank's ix): its kind, what it's in (that one's entry plus 1; 0 none: held, worn,
+** hung from the belt), its state (CX_*) */
+#define NIX             40
+struct cix {
+    unsigned char   kind, up, flags;            /* (kind: its place in ixks, its kinds; 0xFF past them) */
+    unsigned char   let;                        /* (Its letter: its place in the UI bank's low plus 1; 0 none) */
+};
+#define CX_HELD         0x01                    /* (In a hand) */
+#define CX_WORN         0x02                    /* (Worn) */
+#define CX_LIT          0x04                    /* (Lit) */
+#define CX_SPENT        0x08                    /* (A light or a fuel burnt out: SL_SPENT's) */
+#define CX_EMPTY        0x10                    /* (A container or a surface with nothing in it, a fuel empty) */
+#define CX_SHUT         0x20                    /* (Closed) */
+#define CX_BACK         0x40                    /* (A pack worn on the back: taken off to reach into) */
+#define CX_HOLDS        0x80                    /* (A container or a surface) */
+#define NIXK            24
+struct cixk {                                   /* (The kinds of what it carries: each kind once, its flags, K_*, its name:
+                                                **   the UI's first words read no catalogue, the user's D17) */
+    unsigned char   kind, flags;
+    char            name[14];
+};
+enum { AW_NONE, AW_LIT, AW_UNLIT, AW_SPENT, AW_EMPTY };   /* (A thing told apart from another of its kind at hand by its
+                                                **   state: the world's apart, "the spent torch", the user's, 2026-11-06) */
+
+/* The designators (the user's design, 2026-11-06: DECISIONS.md's designators): a letter for a thing carried or worn
+** (lower case, the UI bank's low: the world's), a capital for a thing in sight (the UI bank's cap: the UI's), shown in
+** brackets, "(a) a torch", "(C) a sack"; a letter typed where a thing's name goes names it (letters.c: the line's
+** letters made the things' names before it's parsed, each one's id the world's to choose by).  A letter's text, by its
+** place n: 0 ... 25 one letter, 26 ... 51 two, the first an a (or an A) */
+#define NLET            52
+#define LT_REC          0x8000                  /* (A low entry's: a thing with no id yet, by its record's number) */
+struct ucap {
+    unsigned        id;                         /* The thing's id (0: the capital free) */
+    unsigned char   what;                       /* CW_*: a thing's; a denizen's (the plan's step 4: its id the
+                                                **   denizen's, its did) */
+    unsigned char   kind;                       /* Its kind (the catalogue's: a capital typed made its name) */
+    unsigned        t;                          /* When it was last told or named (the clock's minutes: the longest
+                                                **   ago given up first) */
+};
+enum { CW_NONE, CW_THING, CW_DEN };
+#define CAP_DEN(r)      (0xFF00U | (r))         /* (A denizen's capital's id: its actor's record, struct sden's den; never
+                                                **   a thing's, under 0x8000, nor a thing's record's, LT_REC's) */
+
+/* The UI's bank's records (UI_BANK) */
+struct uirec {
+    char            map[MAP_H][MAP_W + 1];      /* The map's rows (the maker's, as the UI asks: mapq; maplay their
+                                                **   squares' layers) */
+    char            things_text[1024];          /* The things' words for the UI (what's carried: ireq's reply; said in pieces
+                                                **   of lb's size, list_say's: a soldier's kit runs past 400, its list
+                                                **   one a line with their letters past 700), and
+                                                **   the UI's to the things (dq0 -k's: the things more) */
+    unsigned        before[SEE_ITEMS + SEE_DENS];   /* What it saw as the command began (resolve.c's): the things' numbers,
+                                                **   the denizens' first letters; a walk over for it tells only what's
+                                                **   new (way.c's, 2026-11-02) */
+    struct cmd      kept;                       /* A command whose thing was out of reach, kept while the character
+                                                **   walks over to it (the UI's reach_go) */
+    struct tread    tread;                      /* The traces read (I_TRACE's reply: the world's), */
+    char            trtext[TR_TEXT];            /*   and its words, for the UI to say ("The floor here is flagged, grey
+                                                **   with dust. ...") */
+    unsigned char   maplay[MAP_H][MAP_W];       /* The map's squares' layers (ML_*: the maker's, with its rows: the UI
+                                                **   colours them, slice 4.2's) */
+    unsigned char   ixn;                        /* What the character carries, for the UI's first words (the world's as
+                                                **   what it carries changes, the store's order: things.c's ix_make; the
+                                                **   user's playtest, 2026-11-06), how many, */
+    struct cix      ix[NIX];                    /*   and each, */
+    unsigned char   ixk;                        /*   and their kinds, how many, */
+    struct cixk     ixks[NIXK];                 /*   and each */
+    unsigned        low[NLET];                  /* The letters of what the character carries (the user's designators,
+                                                **   2026-11-06: "lower-case letters for items carried/worn"): each
+                                                **   letter's thing, a, b ... z, then aa ... az (its id; its record's
+                                                **   number | LT_REC while it has none; 0 the letter free), given as it
+                                                **   first comes to the character, kept while it's carried, given back
+                                                **   as it's taken up again; a new one, of a ... z the first free, else
+                                                **   the one whose thing was let go of longest ago, then of aa ... az
+                                                **   (the world's: things.c's ix_make);
+                                                **   kept in the save (game.dat, the UI's) and in kit.dat (struct
+                                                **   kitrec's let) */
+    unsigned        lowt[NLET];                 /*   and when each one's thing was last carried (the clock's tenths
+                                                **   over 1024: the world's, as it makes ix) */
+    struct ucap     cap[NLET];                  /* The capitals of what the character's seen (the UI's: A ... Z, then
+                                                **   AA ... AZ), given as each is first told, kept while it's
+                                                **   remembered: given up only as a new one's wanted and none is free,
+                                                **   the one told longest ago that isn't in sight; a thing put down its
+                                                **   own again.  Kept in the save (game.dat's) */
+    char            which_l[101];               /* A take asked which of (the world's IR_WHICH: the designators' step 5,
+                                                **   the UI's): its line (dq0.h's INMAX), */
+    char            which_o[16];                /*   its thing's word, */
+    unsigned char   which_n;                    /*   how many it asked of, */
+    char            which_w[4][24];             /*   and each one's words (the inventory's: "a torch (spent)"), its
+                                                **   capital in the last byte */
+};
+enum { ML_NOW, ML_KEPT, ML_DRAWN, ML_PC, ML_COMPASS };   /* (A map's square: seen now; remembered; drawn on the map
+                                                **   carried; the character; the compass) */
+
+/* The world's bank's records (WORLD_BANK): the dungeon's (world.h) */
+struct wrec {
+    struct stratum  strata[MAXSTRATA];          /* The strata's records (each task keeps a copy: sync_strata) */
+    struct cslot    cslot[NCSLOTS];             /* The chunks' cache's table */
+    unsigned        stamp;
+    unsigned char   inuse[NASK];                /* The slot each task that reads the chunks is reading (the maker
+                                                **   never makes way for it) */
+    struct cpage    cpage[NCPAGES];             /* The change records' pages (world.h's: the world's) */
+    unsigned        cstamp;                     /*   their regions' clock, */
+    unsigned        cgen;                       /*   and the game's generation (a region's file of another game's
+                                                **   in the folder isn't read) */
+    struct stratum  grown;                      /* A stratum's record as the maker's grown its plan (M_PLAN's: the
+                                                **   world writes it into strata) */
+    struct stock    stock[NCSLOTS];             /* Each slot's chunk's things, as the maker stocked it (items.h's: its
+                                                **   slot CS_FRESH, the world puts them down) */
+};
+
+/* The world's part of the save (DUNGEON.md: the save; save version 8 on): world.dat in the save folder, the world's to
+** write (WQ_SAVE) and read back (WQ_START, the hub's resume): this record, then its strata's records (struct wrec's
+** strata) */
+#define WSAVE_MAGIC     0x5744                  /* "DW" */
+struct wsave {
+    unsigned        magic;
+    unsigned char   version;                    /* (2: the bearings, slice 4.2's; 4: the time believed, tb) */
+    unsigned char   hid;                        /* Hidden (the hub's pc_hid) */
+    unsigned char   sn, face, pos;              /* The character's place (its stratum, its facing, its body's
+                                                **   position), */
+    unsigned        x, y;                       /*   its square, */
+    unsigned char   gait, watch;                /*   its pace and watchfulness; */
+    unsigned char   open, done;                 /* the theme's puzzle: the way out opened, its rules done (a bit
+                                                **   each); */
+    unsigned long   now;                        /* the clock; */
+    unsigned char   skew, lost;                 /* the character's bearings (the hub's pc_skew, pc_lost: slice 4.2's); */
+    unsigned        hunger, thirst;             /* its hunger and thirst, the meals left of its ration (slice 4.9's); */
+    unsigned char   meals;
+    unsigned char   ropes;                      /* the ropes in place (the hub's ropes); */
+    struct tbelief  tb;                         /* the time of day it believes (the hub's tb: 2026-10-31) */
+};
+
+/* Who writes what (Phase 2: one authority on state).  Each region of the hub has an owner, the one task that writes
+** it; another changes it by asking the owner (an intent, a request), never by writing it.  The test runner holds the
+** game to it: every write to the hub's banks in a dq0 test, by the task that made it, checked against these lines
+** (sim/lib/hubown.js reads them; sim/test.js, HUBOWN=1 for every violation and a summary).  A line, its words apart:
+**   own REGION OWNER [+TASK ...] [2.N:TASK,...] (words)
+** REGION: hub.FIELD (bank 0's struct hub; FIELD as offsetof takes it, [*] each element), sight.FIELD, uirec.FIELD,
+** wrec.FIELD (their banks' records), chunk.FIELD (each slot of the chunks' cache), item.FIELD (each item), and
+** bank(B), bank(B,FROM,TO) (bank B's whole window, or its bytes from FROM up to TO), banks(B,N) (N banks from B):
+** C's expressions, no spaces.  A line laid over those before it.  OWNER, TASK: ui world denizens referee sound maker
+** senses, or each (element i of a [*] the task T_* i's), or none.  +TASK: one that writes it by design (a request's
+** asker: the protocol's header and its request; a ring's reader: its own place; a chunk's reader: the cache's
+** stamps).  2.N:TASK: one that writes it still, till Phase 2's move 2.N makes it the owner's alone: a write that
+** isn't the owner's, a + task's or a known one fails the test, and the moves shrink the known ones to none.  The
+** UI's hub_create (the hub's banks cleared, its header made) and a task's own task[] entry aren't counted.
+** The moves (the plan's): 2.2 the maker made pure (done: M_WORK and the change records the world's, the plans'
+** strata records the world's to write back, from the maker's wrec.grown); 2.3 the item store the world's (done: the
+** items' banks, the catalogue, pc_light and pc_lamp; a chunk's things the maker's list, wrec.stock, a body the
+** denizens' intent); 2.4 bodies and blows (done: the actors' bodies the world's, the denizens their minds, saying
+** what each means to do, their intents; den_seq, pc_foe, every blow struck, the denizens' events and the fights'
+** words in DEN_BANK);
+** 2.5 the senses for every actor, by layers, and their memory (done: the chunks' tiles' seen and visible marks and
+** R_VISITED the senses', the world's changes to a square keeping them; the denizens seen the senses' to decide, in
+** sight; each denizen's senses asked of them, dsense; DUNGEON.md's perception as layers); 2.6 game logic out of the UI
+** (done: way_open, the theme's puzzle judged by the world, IO_PUZZLE; a thing walked over to and taken up, I_TAKE); 2.7
+** the character's state home (done: gait, watch, pc_stance, pc_strike, the UI's requests, WQ_SET, and the blow's
+** intents; the body's position the world's, pc_pos and each actor's; the game begun, WQ_START: round, tpr, pace; a
+** game carried on the world's to read back, its world.dat: now, the character's place, the strata's records; paused,
+** WQ_SET; quit, I_QUIT).  The known ones are none: Phase 2's goal for the writer check.
+**
+**   own bank(0) none                                           (The header's room: what no line below names)
+**   own hub.magic ui
+**   own hub.version ui
+**   own hub.seg ui
+**   own hub.sem ui
+**   own hub.task[*] each                                       (Each task's own number, as it attaches)
+**   own hub.beat[*] each
+**   own hub.cq commands +ui                                    (The command parser's: the UI's request)
+**   own hub.tick world                                         (The clock: the world's alone)
+**   own hub.now world
+**   own hub.pc_ready world
+**   own hub.round world                                        (The game begun: the UI's WQ_START)
+**   own hub.tpr world
+**   own hub.paused world                                       (The UI's pause and quit: its requests, WQ_SET, I_QUIT)
+**   own hub.hold world
+**   own hub.quit world
+**   own hub.pace world
+**   own hub.pc_lump ui                                         (dq0 -J, the tests's: the reach in one lump)
+**   own hub.test_start ui                                      (The game's start: dq0's arguments)
+**   own hub.resume ui
+**   own hub.savedir ui
+**   own hub.seed ui
+**   own hub.dice ui
+**   own hub.pcstatus referee                                   (The referee's words)
+**   own hub.pc_stratum world                                   (The character's body: the world's; a game carried
+**                                                                on, its world.dat's)
+**   own hub.pc_x world
+**   own hub.pc_y world
+**   own hub.pc_face world
+**   own hub.pc_light world
+**   own hub.pc_lamp world
+**   own hub.pc_fuel world                                      (Its light's minutes left: slice 4.1's)
+**   own hub.pc_left world
+**   own hub.pc_chartk world                                    (What the things to draw with are in)
+**   own hub.pc_chart world                                     (Its map making, by what it carries: slice 4.2's)
+**   own hub.pc_map world
+**   own hub.pc_drawn world
+**   own hub.pcsum referee
+**   own hub.look senses +world                                 (The world's look asked)
+**   own hub.mapq maker +ui
+**   own hub.mreq[ASK_WORLD] maker +world
+**   own hub.mreq[ASK_DENIZENS] maker +denizens
+**   own hub.mreq[ASK_SENSES] maker +senses
+**   own hub.mreq[ASK_UI] maker +ui
+**   own hub.change_lock ui                                     (The change records' lock: made with the hub)
+**   own hub.wreq world +ui                                     (The UI's requests of the world)
+**   own hub.ireq world +ui                                     (The UI's requests of the things)
+**   own hub.stock world +senses                                (The senses' request: a chunk's things put down)
+**   own hub.pview world                                        (A portal looked at closely: the UI's wreq's)
+**   own hub.dig_name world
+**   own hub.dig_better world
+**   own hub.dig_kind ui
+**   own hub.dig_tool world
+**   own hub.dig_wear world
+**   own hub.dig_t world
+**   own hub.iq_head ui                                         (The UI's intents: its ring)
+**   own hub.iq ui
+**   own hub.iq_tail world                                      (Its reader's place)
+**   own hub.eq_head world                                      (The world's events)
+**   own hub.eq world
+**   own hub.slot[SLOT_WORLD] referee +world
+**   own hub.slot[SLOT_UI] referee +ui +world +denizens         (The UI's, lent to those asking for it)
+**   own hub.dslot referee +denizens
+**   own hub.actor[*] world                                     (A denizen's body: the world's)
+**   own hub.actor[*].name denizens                             (Its mind, its record: the denizens')
+**   own hub.actor[*].den denizens
+**   own hub.actor[*].attitude denizens
+**   own hub.actor[*].faction denizens
+**   own hub.actor[*].foe denizens
+**   own hub.actor[*].kind denizens
+**   own hub.actor[*].remains denizens
+**   own hub.actor[*].timid denizens
+**   own hub.actor[*].did denizens                              (Its things', the outfits' gear: 2026-10-27)
+**   own hub.actor[*].hx denizens
+**   own hub.actor[*].hy denizens
+**   own hub.actor[*].hsn denizens
+**   own hub.actor[*].body denizens                             (Its kind's body: the words for its getting up, 26)
+**   own hub.actor[*].heart denizens                            (Its morale: the field and its bonds, 27)
+**   own hub.actor[*].lead denizens
+**   own hub.actor[*].power denizens
+**   own hub.actor[*].mood denizens
+**   own hub.actor[*].serve denizens
+**   own hub.actor[*].contact denizens
+**   own hub.actor[*].bonds denizens                            (Its bonds as last reckoned, 28)
+**   own hub.dsave denizens +ui
+**   own hub.den_seq world
+**   own hub.agear world                                        (Each actor's things at a look: 2026-10-27)
+**   own hub.pc_tx world
+**   own hub.pc_ty world
+**   own hub.dq_head world                                      (The denizens' events: the world's)
+**   own hub.way_open world                                     (The puzzle's: the world's, by the theme's rules)
+**   own hub.sway denizens +ui
+**   own hub.gait world                                         (The character's state: the world's, WQ_SET)
+**   own hub.rs_out world                                       (The tools a use got out, part 87's, 90's: 2026-11-03)
+**   own hub.rs_home world
+**   own hub.rs_place world
+**   own hub.rs_nout world
+**   own hub.ropes world
+**   own hub.rope_in world
+**   own hub.ldir world
+**   own hub.rlo world
+**   own hub.rhi world
+**   own hub.watch world
+**   own hub.pc_pos world                                       (Its body's position: the world's, as the referee says)
+**   own hub.pc_going world
+**   own hub.pc_foe world
+**   own hub.pc_aim world
+**   own hub.pc_stance world
+**   own hub.pc_auto world
+**   own hub.pc_strike world                                    (The blow's intent's)
+**   own hub.pc_shand world
+**   own hub.pc_skew world                                      (Its bearings: the world's, by the referee's tests)
+**   own hub.pc_lost world
+**   own hub.pc_sides world                                     (What a dark walk's felt either side, its beats' WB_SIDES)
+**   own hub.tb world                                           (The time of day it believes: the world's, 2026-10-31)
+**   own hub.di_head denizens                                   (The denizens' intents: their ring)
+**   own hub.di denizens
+**   own hub.di_tail world                                      (Its reader's place)
+**   own hub.den_go world                                       (The denizens' turn: the turns pace's)
+**   own hub.dsense senses +denizens                            (An actor's senses: the denizens' request)
+**   own hub.ui_cmd ui                                          (A command in hand: the look and the minds give way)
+**   own hub.ui_keys ui                                         (A line being typed: the world's long jobs hold back)
+**   own hub.starting ui +world                                 (The game's start: the sound naps)
+**   own hub.ui_giving ui                                       (A command being given: the turns pace waits)
+**   own hub.ui_eq ui                                           (The events it's seen to: the turns pace waits)
+**   own hub.ui_dq ui                                           (And the denizens')
+**   own hub.vsaved world                                       (The region files' versions: the world's, as it
+**   own hub.vbase world                                        (begins and keeps a game)
+**   own hub.vlo world
+**   own hub.vhi world
+**   own hub.small ui                                           (dq0 -C)
+**   own hub.gear ui                                            (dq0 -K)
+**   own hub.pc_task world                                      (The character's long task: slice 4.0's)
+**   own hub.pc_noise world                                     (How loud it is: slice 4.5's, the world's)
+**   own hub.pc_mask senses                                     (The background where it is, the senses' sound
+**   own hub.pc_bg senses                                       (layer's; the stratum's draught, the air's)
+**   own hub.air_h senses
+**   own hub.air_s senses
+**   own hub.pc_clank world                                     (The character's armour, its creep's Stealth: the
+**   own hub.pc_qp world                                        (world's, slice 4.6's)
+**   own hub.pc_qg world
+**   own hub.pc_hid world                                       (Hiding oneself: 2026-11-04)
+**   own hub.pc_hw world
+**   own hub.nolurk world
+**   own hub.hlook denizens +world                              (Its looks the minds', cleared as it hides)
+**   own hub.pc_qat world
+**   own hub.pc_hunger referee +world                           (Hunger and thirst, the referee's, the world's to
+**   own hub.pc_thirst referee +world                           (  keep with the game, world.dat: slice 4.9's)
+**   own hub.pc_want referee +world
+**   own hub.pc_meals referee +world
+**   own hub.pc_wet world
+**   own hub.pc_swim world
+**   own hub.pc_under world
+**   own hub.pc_breath world
+**   own hub.pc_swat world
+**   own hub.pc_air world                                       (The air, the afflictions: 2026-10-31)
+**   own hub.pc_flm world
+**   own hub.pc_aff world
+**   own hub.pc_dose world
+**   own banks(1,PLAN_BANKS) maker                              (The plans: grown from the seed)
+**   own banks(CACHE_BANK(0),CACHE_BANKS) none                  (The chunks' cache: its room past three chunks)
+**   own chunk maker                                            (A chunk: made from the seed)
+**   own chunk.tile maker +senses +world                        (Its squares: the senses' memory in them, seen and
+**                                                                seen now, drawn; the world's changes, a square dug, a
+**                                                                pit opened, store.c's change, the seen marks kept)
+**   own chunk.kept maker +senses                               (The character's memory of it: the senses', as it
+**                                                                looks about; the maker's, its seen maps')
+**   own chunk.room[*].flags maker +senses +world               (A room's: R_VISITED, the senses' memory, come into;
+**                                                                R_LIT, its sconce's light, the world's ROOM_LIT)
+**   own chunk.portal maker +world                              (Made from the seed; worked by the world, each change
+**   own chunk.trap maker +world                                (made in the chunk as it keeps its record: a state,
+**   own chunk.elev maker +world                                (a harm, a square dug, an opening: dq0w/store.c)
+**   own chunk.nopen maker +world
+**   own chunk.open maker +world
+**   own chunk.air maker +world                                 (Its bad air: AIR_STATE, store.c's, 2026-10-31)
+**   own chunk.aat maker +world
+**   own chunk.wet maker +world                                 (A well's water at its foot: WELL_WET, store.c's, 2026-11-06)
+**   own chunk.wlev maker +world
+**   own chunk.wany maker +world
+**   own bank(CAT_BANK) world                                   (The catalogue: the world's)
+**   own bank(KIND_BANK) world                                  (Its kinds: the world's, the theme's after them)
+**   own banks(KIND_BANK+1,ITEM_BANKS) world                    (The items' places and states)
+**   own bank(DEN_BANK) world                                   (The denizens' events)
+**   own bank(DEN_BANK,SND_AT,FIGHT_AT) sound +ui               (The sounds: the UI clears them)
+**   own bank(DEN_BANK,FIGHT_AT,FIGHT_AT+NFIGHTS) world         (The fights' words)
+**   own bank(DEN_BANK,TJ_AT,TJ_AT+1) world                     (The traces' journal: the passings, slice 4.1's)
+**   own bank(DEN_BANK,KEPT_AT,KEPT_AT+1) denizens +ui           (The places kept lit: the UI clears them)
+**   own bank(LOOK_BANK) senses
+**   own bank(THEME_BANK) ui                                    (The theme, the shortcuts and the names given)
+**   own bank(THEME_BANK,THEME_PLACE,ALIAS_AT) maker            (The pieces' places)
+**   own bank(SIGHT_BANK) senses                                (What the character perceives, the denizens seen too;
+**                                                                a look one way's own, WAY_SEEN)
+**   own bank(UI_BANK) ui
+**   own uirec.map maker +ui
+**   own uirec.maplay maker +ui                                 (Its squares' layers: slice 4.2's)
+**   own uirec.things_text world +ui
+**   own uirec.ixn world                                        (What it carries: the UI's first words, 2026-11-06)
+**   own uirec.ix world +ui                                     (Its letters swapped: "letter d as t", caps.c's)
+**   own uirec.ixk world
+**   own uirec.ixks world
+**   own uirec.low world +ui                                    (The letters of what it carries: the save's, the UI's)
+**   own uirec.lowt world +ui
+**   own uirec.cap ui                                           (The capitals of what it's seen)
+**   own uirec.tread world                                      (The traces read: I_TRACE's reply)
+**   own uirec.trtext world                                     (Their words)
+**   own bank(WORLD_BANK) maker                                 (The cache's table)
+**   own wrec.strata world                                    (The strata's records: the world's dungeon)
+**   own wrec.grown maker                                       (A stratum's record as its plan's grown: M_PLAN's)
+**   own wrec.stock maker                                       (A chunk's things: the maker's list, the world's)
+**   own wrec.cpage world                                       (The change records' pages: the world's, store.c)
+**   own wrec.cstamp world
+**   own wrec.cgen world
+**   own banks(CHANGE_BANK(0),CHANGE_BANKS) world
+**   own bank(CMD_BANK) ui                                      (The commands text: the UI writes it, dq0c reads it)
+**   own bank(CMD_BANK,HUB_WINDOW+CQ_CMD,HUB_WINDOW+CQ_CMD+CMD_SIZE) commands  (dq0c's reply: a line's command)
+**   own wrec.cslot[*].used maker +world                        (A chunk stocked, CS_FRESH: the world's mark taken)
+**   own wrec.cslot[*].stamp maker +world +denizens +senses +ui     (Each chunk's reader's stamp, as it finds it)
+**   own wrec.stamp maker +world +denizens +senses +ui
+**   own wrec.inuse[ASK_WORLD] world
+**   own wrec.inuse[ASK_DENIZENS] denizens
+**   own wrec.inuse[ASK_SENSES] senses
+**   own wrec.inuse[ASK_UI] ui
+*/
+
+#define HUB     ((struct hub*) HUB_WINDOW)
+#define DSLOT   ((struct req*) HUB->dslot)
+#define HUB_FREE        2048                    /* (Bank 0's room kept free, at least) */
+typedef char hub_fits[sizeof (struct hub) + HUB_FREE <= 0x2000 ? 1 : -1];   /* (The header in bank 0) */
+/* What dq0c (assembly) reads of the hub, where it is (games/dq0c/hub.inc's HUBO_* and CQO_*: its make.js holds them
+** to these numbers, and these hold them to the structs) */
+#define HUBO_SEM        4
+#define HUBO_TASK       12
+#define HUBO_BEAT       20
+#define HUBO_CQ         28
+#define HUBO_QUIT       52
+#define CQO_BANK        4
+#define CQO_LEN         5
+#define CQO_RES         7
+#define CQO_FACE        8
+typedef char dq0c_fits[offsetof (struct hub, sem) == HUBO_SEM && offsetof (struct hub, task) == HUBO_TASK &&
+                       offsetof (struct hub, beat) == HUBO_BEAT && offsetof (struct hub, cq) == HUBO_CQ &&
+                       offsetof (struct hub, quit) == HUBO_QUIT && offsetof (struct cq, bank) == CQO_BANK &&
+                       offsetof (struct cq, len) == CQO_LEN && offsetof (struct cq, res) == CQO_RES &&
+                       offsetof (struct cq, face) == CQO_FACE && NTASKS == 8 ? 1 : -1];
+typedef char snd_fit[sizeof (struct sndhead) <= 48 && SND_QUEUE + 1024 + 128 + 512 <= 0x2000 ? 1 : -1];
+typedef char recs_fit[sizeof (struct sight) <= 0x1000 && sizeof (struct uirec) <= 0x2000 &&
+                      sizeof (struct wrec) <= 0x2000 ? 1 : -1];
+typedef char snd_fits[(char*) (KEPT_AT + 1) - (char*) 0x8000 <= 0x2000 ? 1 : -1];   /* (DEN_BANK's: the places
+                                                **   kept last) */
+
+/* hub.c */
+int __fastcall__ hub_create (unsigned char banks);      /* The UI's: the segment, its doorbells: 0, or -1 */
+int __fastcall__ hub_attach (unsigned char seg, unsigned char me);    /* A child's: 0, or -1 */
+void __fastcall__ hub_map (unsigned char bank);         /* The hub's bank at $8000 */
+unsigned hub_here (void);                               /* Where the window is (for hub_back) */
+void __fastcall__ hub_back (unsigned w);                /* The window put back where hub_here found it */
+unsigned long hub_now (void);                           /* The clock, read whole */
+void __fastcall__ hub_ring (unsigned char t);           /* Task t's doorbell rung */
+unsigned char __fastcall__ hub_send (const struct msg* m);  /* An intent to the world (the UI's): 1 sent, 0 full */
+unsigned char __fastcall__ hub_take (struct msg* m);    /* An intent (the world's): 1, or 0 none */
+void __fastcall__ hub_event (const struct msg* m);      /* An event (the world's) */
+unsigned char __fastcall__ hub_next (unsigned* place, struct msg* m);  /* The next event after place: 1, or 0 */
+void __fastcall__ hub_devent (const struct msg* m);     /* A denizens' event (the denizens' task's) */
+unsigned char __fastcall__ hub_dnext (unsigned* place, struct msg* m);  /* The next denizens' event: 1, or 0 */
+int __fastcall__ hub_spawn (const char* path, unsigned char t, const char* more);   /* A task of the game's */
+int __fastcall__ hub_run (const char* path, const char* args);  /* A program (its arguments each 0-ended, then an
+                                                        **   empty one): its task, or -1 (hy_spawn without stdio) */
+int __fastcall__ hub_join (unsigned char task);         /* A task waited for: its status, or -1 */
+void __fastcall__ hub_post (void* q, unsigned char t);  /* A request (struct rqh first) posted to task t, rung */
+unsigned char __fastcall__ hub_wait_t (void* q, unsigned char ticks);   /* Its reply waited for, ticks at most (0:
+                                                        **   till it's there): 1 there, 0 not yet (or the game's end) */
+#define hub_wait(q)     hub_wait_t ((q), 0)
+#define hub_posted(q)   ((q)->state == REQ_POSTED)      /* (The owner's: a request there to answer) */
+void __fastcall__ hub_reply (void* q);                  /* A request answered (the owner's): the asker rung */
+void __fastcall__ hub_sleep (unsigned char ticks);      /* This task asleep on its doorbell, ticks at most */
+void __fastcall__ hub_nap (unsigned char ticks);        /* (The UI's) The same, the rings that came with it taken */
+void* __fastcall__ hub_call (void* q, unsigned char t);  /* hub_post, then hub_wait: the request (set REQ_FREE
+                                                        **   when its reply's taken) */
+#define hub_ask(s)      ((struct req*) hub_call (&HUB->slot[s], T_REFEREE))     /* (The referee asked, slot s) */
+
+#endif

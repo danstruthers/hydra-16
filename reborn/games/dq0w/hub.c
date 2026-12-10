@@ -1,0 +1,12 @@
+/*
+** hub.c - (dq0w) the hub's code, the UI's file (games/dq0/hub.c): every task of the game's compiles the same.
+*/
+
+#define HUB_ZERO                                /* (hub0.h's) */
+#define HUB_ATTACHED                            /* (Attached, not made: no hub_create, no hub_spawn) */
+#define HUB_DWRITE                              /* (The denizens' events: the world's to write, its bodies') */
+#define HUB_NO_ISEND                            /* (Intents taken, none sent: the world's room, 2026-10-27; */
+#define HUB_NO_NEXT                             /*   events written, none read; */
+#define HUB_NO_NOW                              /*   the clock its own) */
+#define HUB_ATTACH_SW3                          /* (hub_attach in part 3, the start-up's: dq0w.c's s_begin) */
+#include "../dq0/hub.c"

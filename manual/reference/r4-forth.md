@@ -1495,7 +1495,7 @@ A square, a filled circle, and the turtle's hexagon:
 
 ```text
 lib video
-320 8 bitmap
+320 8 bitmap  clear
 5 pen  10 10 100 100 box  200 60 30 disc
 cs  : hexagon  6 0 do 40 fd 60 rt loop ;  hexagon
 bitmap-off
@@ -2872,7 +2872,7 @@ The commands `df`, `fsck` and `label`; Chapter 14.
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1056
-free 11 KB of 623 KB
+free 1 KB of 735 KB
 /> cards .
 1
 ```
@@ -3039,8 +3039,8 @@ bytes in hex, and then the same bytes as characters, with a dot for any that can
 ```session
 /> create msg  char H c, char y c, char d c, char r c, char a c, 0 c, 1 c, 255 c, 16 c,
 /> msg 9 dump
-3967: 48 79 64 72 61 00 01 FF  Hydra...
-396F: 10                       .
+3A62: 48 79 64 72 61 00 01 FF  Hydra...
+3A6A: 10                       .
 ```
 
 ## ?dup
@@ -8307,6 +8307,39 @@ Text drawn this way is part of the picture: unlike what `type` prints, it does n
 #### See also
 
 `type`, `at-xy`, `pen`.
+
+## text-off, text-on
+
+The screen; in the `video` library (`lib video`).
+
+#### Stack
+
+```text
+text-off   ( -- )
+text-on    ( -- )
+```
+
+#### Description
+
+`text-off` hides the console's text, so the bitmap under it is seen alone; `text-on` shows it again. The console
+goes on working while its text is hidden: what is typed still reaches the program, and is there to see when the
+text comes back. The cursor is hidden with it. `bitmap-off`, a new text mode (`mode` in `/dev/vid/ctl`) and
+`reset` show the text again too, so the screen is never left with nothing to type at.
+
+#### See also
+
+`bitmap`, `clear`; Chapter 16.
+
+#### Example
+
+A disc with nothing over it, then the text back (typed unseen):
+
+```text
+lib video
+320 8 bitmap  clear  12 pen  160 120 60 disc
+text-off
+text-on  bitmap-off
+```
 
 ## throw
 

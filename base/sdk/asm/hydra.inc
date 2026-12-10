@@ -20,8 +20,8 @@ EXITS           = $F830       ; .A = the exit code (0: success); r0 = a message 
                               ; -> (doesn't return)
 WAIT            = $F833       ; .A = a task this one started, or $FF for any; r0 = a buffer for the message (32 bytes), or 0
                               ; -> .A = the task that ended; .X = its exit code; its message in r0's buffer ("" for none)
-SPAWN           = $F836       ; r0 = the program's path (through the namespace: /bin/NAME; or #m/NAME, a module in the paged ROM); r1 = its arguments (zero-terminated strings, an empty one after the last: 176 bytes at most), or 0; .A = flags (SPAWN_NEWGROUP, SPAWN_NEWNS, SPAWN_FDMAP, SPAWN_NOENV, SPAWN_STOPPED); r2 = an fd map (with SPAWN_FDMAP)
-                              ; -> .A = the new task
+SPAWN           = $F836       ; r0 = the program's path (through the namespace: /bin/NAME; or #m/NAME, a module in the paged ROM); r1 = its arguments (zero-terminated strings, an empty one after the last: 176 bytes at most), or 0; .A = flags (SPAWN_NEWGROUP, SPAWN_NEWNS, SPAWN_FDMAP, SPAWN_NOENV, SPAWN_STOPPED, SPAWN_RUN, RUN_LEND); r2 = an fd map (with SPAWN_FDMAP)
+                              ; -> .A = the new task (SPAWN_RUN: this one, if the program ran in it)
 GETPID          = $F839       ; -
                               ; -> .A = this task's number
 YIELD           = $F83C       ; -
@@ -55,6 +55,10 @@ SEM_RELEASE     = $F875       ; .A = a semaphore
 SEM_FREE        = $F878       ; .A = a semaphore
 EXEC            = $F87B       ; r0 = the program's path (as SPAWN's); r1 = its arguments (as SPAWN's: 176 bytes at most), or 0
                               ; -> (doesn't return, once the program is found: it runs in this task's place)
+SEM_WAIT        = $F87E       ; .A = a semaphore; .X = the most ticks to wait (TICK_HZ a second; 0: none, as SEM_TRY)
+RUN             = $F881       ; r0 = a bank program's path (as SPAWN's); r1 = its arguments (as SPAWN's), or 0; .A = flags (SPAWN_FDMAP, RUN_LEND); r2 = an fd map (with SPAWN_FDMAP, as SPAWN's).  None of them in the window ($8000-$9FFF)
+                              ; -> .A = its exit code; r0 = its exit message (31 characters at most: TA_SCRATCH, "" for none)
+TASKFORE        = $F884       ; .A = a task: this one, or one it started; .X = 1 to put it in the foreground, 0 to take it out
 
 ; ---- memory: Memory: the break, pages, banks, shared segments (phase 1.8)
 BREAK           = $F890       ; r0 = the new end of the program's data (the first byte past it), or 0 to ask
@@ -79,6 +83,9 @@ BANKS_ALLOC_IN  = $F8B1       ; .A = how many; .X = the lowest bank it may take;
                               ; -> .A = the first
 SEG_CREATE_IN   = $F8B4       ; .A = how many banks (1-128); .X = the lowest shared bank ID it may take; .Y = the highest (U << 4 | the bank's low nibble; segments have $80-$FF)
                               ; -> .A = the segment
+BANK_LOAD       = $F8B7       ; r0 = a child's path (an o65 module, linked at $8000: sdk/c/child.cfg); r1 = its caller's exports (NAME.exp), or 0; .A = where its zero page goes; .X = the bytes there it may have.  None of them in the window
+                              ; -> .A = its bank; .X = its directory entry (RB_DIR + 16 x .X in its bank: RE_GEN its load, RE_TABLE its table)
+BANK_FLUSH      = $F8BA       ; .A = the banks the code cache may have from now on (RC_BANKS to start with), or 0 (as it was)
 
 ; ---- file: Files (phase 2)
 OPEN            = $F8C0       ; r0 = a path; .A = the mode (O_READ, O_WRITE, O_RDWR; | O_TRUNC, O_NONBLOCK)
@@ -144,7 +151,7 @@ SRV_REPLY       = $F9C5       ; TASK_INBOX's RQ_FID, RQ_DONE, RQ_PERM, RQ_EVENT:
 CLIENT_READ     = $F9C8       ; r0 = here; r1 = there, in the client's view; r2 = a count
 CLIENT_WRITE    = $F9CB       ; r0 = here (the data); r1 = there, in the client's view; r2 = a count
 NOTE_QUEUE      = $F9CE       ; IRQs off; .X = a note group (0-15); .A = the note's bit: 1 << (note - 1), for a note 1-8
-                              ; -> .X kept
+                              ; -> .A = 0; .X kept
 ROMREAD         = $F9D1       ; .A = a paged ROM bank; r0 = where in it ($A000-$DFFF); r1 = a buffer (not at $A000-$DFFF); r2 = a count
                               ; -> the bytes in the buffer
 TASKMEM         = $F9D4       ; .A = a task; .X = TM_READ or TM_WRITE, | TM_BANK; r0 = a buffer; r1 = an address in the task's view, $0000-$DFFF (with TM_BANK: $8000-$9FFF, in its RAM bank r3); r2 = a count (the range ends at $E000, or with TM_BANK at $A000, at most)
@@ -200,6 +207,22 @@ TICK_HZ         = 200         ; Ticks a second
 INIT_TASK       = 1           ; init's task (and its note group: the console's foreground at first)
 PROG_ZP         = $22         ; A program's own zero page: $22-$7F
 PROG_ZP_END     = $80         
+RB_DIR          = $9F00       ; A code cache bank's directory (BANK_LOAD): its entries at RB_DIR + 16 x n, n 1-15
+RE_START        = 0           ; A cache directory entry: where its module is (2)
+RE_END          = 2           ; A cache directory entry: the first byte past it (2)
+RE_TABLE        = 4           ; A cache directory entry: a child's exports' table (2)
+RE_GEN          = 6           ; A cache directory entry: its load's number (0: free)
+RE_FLAGS        = 7           ; A cache directory entry: RF_*
+RE_STAMP        = 8           ; A cache directory entry: when it was last used (TK_RCLOCK) (2)
+TK_RCLOCK       = $EC         ; A task's code cache's uses counted (2): its zero page's
+RC_BANKS        = 8           ; A task's code cache's banks at most, to start with (BANK_FLUSH)
+BL_FILE         = 2           ; BANK_LOAD's why (.X): its file not there, or not read
+BL_FORMAT       = 3           ; BANK_LOAD's why (.X): not a child (o65, linked at $8000, in a bank)
+BL_ZP           = 4           ; BANK_LOAD's why (.X): its zero page more than the caller gives
+BL_EXPORTS      = 5           ; BANK_LOAD's why (.X): the caller's exports' file not there, or not of its form
+BL_IMPORT       = 6           ; BANK_LOAD's why (.X): an import the caller hasn't (its name in TA_SCRATCH)
+BL_BANK         = 7           ; BANK_LOAD's why (.X): no bank, or no room in one
+TA_SCRATCH      = $0280       ; A task's call scratch (32 bytes): an exit message, BANK_LOAD's missing import
 TASK_ARGS       = $0350       ; A task's arguments: zero-terminated strings, an empty one after the last (176 bytes at most)
 ARGS_MAX        = 176         ; SPAWN's arguments: their bytes at most (each string's 0, and the empty one that ends them)
 TASK_NAME       = $0230       ; A task's name, zero-terminated
@@ -212,6 +235,8 @@ HT_DRIVER       = 2
 HT_LIBRARY      = 3           
 HF_INPLACE      = $01         ; HYX2 flags: runs in place in the paged ROM
 HF_BOOT         = $02         ; HYX2 flags: a driver the kernel starts at boot
+HF_BANK         = $04         ; HYX2 flags: a bank program: an o65 module after the header, run in a RAM bank (RUN)
+HF_TASK         = $08         ; HYX2 flags: a bank program that runs only in a task of its own (not in place: RUN)
 HX_MAGIC        = 0           ; The HYX2 header (HX_SIZE bytes, a program's first): HYX2
 HX_HSIZE        = 4           ; HYX2: the header's size (48)
 HX_TYPE         = 5           ; HYX2: the type (HT_*)
@@ -242,9 +267,12 @@ ME_NAME         = 4           ; MODINFO: its name (11 bytes, zero-padded: 10 cha
 ME_PAGE         = 15          ; MODINFO: its header's page in its first bank, 0-63 ($A000 + 256 * it: a module of a bank, packed with others)
 ME_SIZE         = 16          
 TI_STATE        = 0           ; TASKINFO's answer: the task's state (0: free, 1 ready, 2 wait, 3 call, 4 idle, 5 new, 6 sleep, 7 blocked, 8 event)
-TI_FLAGS        = 1           ; TASKINFO: its flags (TF_DRIVER, TF_STOPPED)
+TI_FLAGS        = 1           ; TASKINFO: its flags (TF_DRIVER, TF_FORE, TF_STOPPED)
 TF_DRIVER       = $01         ; TI_FLAGS: a driver
 TF_STOPPED      = $80         ; TI_FLAGS: stopped (/proc's ctl: TASKSTOP)
+TF_FORE         = $02         ; TI_FLAGS: in the foreground (TASKFORE): the scheduler picks it first
+FORE_RUN        = 8           ; The foreground's turn at most, in ticks (TASKFORE): then the background has the rest of a tick
+FORE_SRV        = 2           ; A driver's time in the foreground from a foreground task's call to it, in ticks (TASKFORE)
 TI_PARENT       = 2           ; TASKINFO: its parent ($FF: none)
 TI_CPU          = 3           ; TASKINFO: its CPU time, in ticks (3 bytes)
 TI_BANK         = 6           ; TASKINFO: its module's paged ROM bank ($FF: none)
@@ -267,6 +295,8 @@ SPAWN_NEWNS     = $02         ; SPAWN's flags: the child starts with an empty na
 SPAWN_FDMAP     = $04         ; SPAWN's flags: the child's fds are r2's map (else the caller's 0, 1 and 2)
 SPAWN_NOENV     = $08         ; SPAWN's flags: the child starts with an empty environment (else a copy of its parent's)
 SPAWN_STOPPED   = $10         ; SPAWN's flags: the child stops at its entry point, for the debugger (/proc/N/ctl's step)
+SPAWN_RUN       = $20         ; SPAWN's flags: a bank program that runs in place does, in this task (RUN), and SPAWN gives this task back
+RUN_LEND        = $40         ; RUN's flags (and SPAWN_RUN's): the program may move the break past the caller's
 ENV_SIZE        = 1024        ; TASKREAD's TR_ENV: its buffer, an environment's first variables, whole, and a 0
 ENV_MAX         = 8192        ; An environment's bytes at most: each variable its name's length, its name, its value's length (2), its value; a 0
 ENV_NAME_MAX    = 31          ; A variable's name's length at most

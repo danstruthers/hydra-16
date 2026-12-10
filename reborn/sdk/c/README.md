@@ -16,12 +16,14 @@ The SDK is this folder; `node build.js` builds the library and also copies the S
 | `include/num.h` | The Hydra's numbers, the number libraries' (hylang's, HyForth's and BASIC's): exact integers of any size, fixed decimals, rationals and complex numbers; their arithmetic, conversions, text in every base, bits, and the math functions (below) |
 | `numdefs.h` | The number libraries' constants (`NUM_MAX`, the errors `NE_`, the kinds `NK_` ...).  Made from `spec/numbers.def` by the build, and kept in Git; `num.h` includes it |
 | `include/asm.h` | The W65C02S's instructions: `dis_insn`, one disassembled as `as` writes it (the asm library's, `db`'s and `dis`'s), and symbol files (`lbl_load`: ld65's and `as -l`'s labels, `hydra.inc`'s calls; `lbl_at`, `lbl_label`, `lbl_near`, `lbl_addr`) |
+| `include/dice.h` | Dice for games, danlang's `lib/dice.dl` in C: `die`, `die_plus`, `d6` ... `d100`, `dice`, `dice_plus`, `sumrolls`, `special_die`, the open-ended dice (`oe_die` ...), `roll`, `best_of_rolls`, `worst_of_rolls`, the D&D attribute rolls; and the numbers they're rolled with, hylang's and HyForth's (`rand16`, `rand32`, `rseed`, `random`: xorshift32, the same numbers for the same seed); a test's hook, `dice_hook` (every die rolled by a function of the program's: the faces fixed, the dice seen) |
+| `include/harn.h` | HârnMaster (third edition, 3.5) characters and their rules, the C version of danlang's `lib/harn.dl`: a character made as the book's Character article makes one (`harn_create`: birth, sunsign, culture and class, family, appearance, the attributes with their modifiers, medical traits; a template fixes any part), the Skill Data table (`harn_skills`: 91 skills, a program's own after them) and a skill's SB, OML and development, the penalties (UP, EP, PP), tests (`harn_test`'s CF, MF, MS, CS; EMLs; attribute, shock, stumble and fumble rolls), the combat tables (melee, missile, strike location, injury), armour, weapons, a wound taken (`harn_wound`: kill and shock rolls, bleeding, amputation), healing, and a character in a file (`harn_write`, `harn_read`: text, a line a thing, which games/hmchar writes) |
 | `asmdefs.h` | The asm library's constants (`DIS_MAX`, `DF_PAD`, the kinds `DK_`).  Made from `spec/asm.def` by the build, and kept in Git; `asm.h` includes it |
 | `hydracalls.h` | Every system call's address, error code and constant, each with `HY_` before its name.  Made from `base/spec/` by the build, and kept in Git; never edit it.  `hydra.h` includes it |
-| `hydra.cfg` | The link: the header, code and data from `$0800`, the BSS after them, the heap, and the C stack (2K) down from `$7F00` |
+| `hydra.cfg` | The link: the header, code and data from `$0800`, the BSS after them, the heap, and the C stack (2K) down from `$7F00`; a program whose BSS ends within `__STACKMIN__` (768 bytes) of `$7F00` fails to link, rather than its stack running over its BSS |
 | `lib/hydra.lib` | The library: cc65's `none.lib`, with the modules of `lib/` in place of cc65's that a target gives (the build: `obj/sdk/c/hydra.lib`) |
-| `lib/` | Its sources: `crt0.s` (the header, the start, `exit`), the files and stdio's buffers, the environment, `system`, `signal`, `time` and `clock`, conio, errors; `num.h`'s functions (`num.s`, and `numcall.s`, which finds the libraries); `asm.h`'s (`dis.s`, `lbl.c`); `printf`'s and `scanf`'s cores, cc65's `_printf.s` and `_scanf.c` with the Hydra's numbers added |
-| `samples/` | `hello` (arguments), `upper` (a filter), `code` (exit statuses), `keys` (conio: the screen and raw keys), `tones` (sound: `snd.h`), `jukebox` (a song in the background: `snd_play`), `sketch` (the screen and the mouse: `vera.h`), `shapes` (cc65's TGI), `ctest` (the library's test); the multitasking demos (below): `race`, `chorus`, `philo`, `prodcons`, `round`, `ntest` (`num.h`'s test: numbers, and `printf`'s and `scanf`'s) |
+| `lib/` | Its sources: `crt0.s` (the header, the start, `exit`), the files and stdio's buffers, the environment, `system`, `signal`, `time` and `clock`, conio, errors; `num.h`'s functions (`num.s`, and `numcall.s`, which finds the libraries); `asm.h`'s (`dis.s`, `lbl.c`); `dice.h`'s (`xorshift.s`, `diceseed.c` its first seed, `dice.c`, `dicemore.c`, `dicebest.c`) and `harn.h`'s (`harn.c` the skills and penalties, `harnname.c` the names, `harnkey.c` the skills' keys, `harnsp.c` their specialties, `harnfile.c` a character's file, `harngen.c` a character made, `harntest.c` the tests, `harncmbt.c` the combat tables and wounds, `harnarm.c` armour, `harnwpn.c` weapons, `harnheal.c` healing, `harnfall.c` falling: each part a file, so a program links only what it uses); `printf`'s and `scanf`'s cores, cc65's `_printf.s` and `_scanf.c` with the Hydra's numbers added |
+| `samples/` | `hello` (arguments), `upper` (a filter), `code` (exit statuses), `keys` (conio: the screen and raw keys), `tones` (sound: `snd.h`), `jukebox` (a song in the background: `snd_play`), `sketch` (the screen and the mouse: `vera.h`), `shapes` (cc65's TGI), `ctest` (the library's test), `harn` (a HârnMaster character made and shown as a Character Profile has it, a blow struck at it, and some dice: `harn.h`, `dice.h`); the multitasking demos (below): `race`, `chorus`, `philo`, `prodcons`, `round`, `ntest` (`num.h`'s test: numbers, and `printf`'s and `scanf`'s) |
 
 ## A program
 
@@ -76,6 +78,47 @@ int main (int argc, char* argv[])
 * Its RAM: `$0800` to `$7F00`, for the program, its BSS, the heap (`malloc`) and the C stack (2K); its own RAM
   banks at `$8000`-`$9FFF` (`hy_banks_alloc`, `hy_bank`).  The 6502's stack is 256 bytes: deep recursion runs
   out of it.  cc65's runtime has the zero page from `$22` (26 bytes); the program's own goes after it, to `$7F`.
+
+## Dice and HârnMaster
+
+`dice.h` is danlang's `lib/dice.dl`, function for function, by the same names where C allows (`die+` is
+`die_plus`, `oe-dice` is `oe_dice`).  `harn.h` is HârnMaster, third edition (3.5): the C version of danlang's
+`lib/harn.dl`, both following the book, by harn.dl's names (`harn.get-sb` is `harn_get_sb`) and the book's.
+
+```
+#include <stdio.h>
+#include <harn.h>
+
+int main (void)
+{
+    static harn_char h;
+
+    harn_create (&h, NULL);
+    printf ("%s, %s; endurance %u, dodge %u\n", harn_species_name (h.att[HARN_SP]),
+        harn_sunsign_name (h.att[HARN_SS]), harn_end (&h), h.ml[HARN_DGE]);
+    return 0;
+}
+```
+
+* The numbers are hylang's and HyForth's (`lib random`): `rseed (42)` gives the same `rand16` and `random` as
+  `42 0 rseed` gives HyForth's `rand` and `random`.  With no `rseed` the first number seeds the generator from
+  the clock and the ticks.  `random (n)` is from 0 to n - 1; `die (6)` from 1 to 6.
+* A character's attributes are `att[]`, by `HARN_SP` ... (in the book's order of generation); its birthday is
+  `(month << 8) | day`; its skills' masteries `ml[]`, by `HARN_ACR` ... (the Skill Data table's order;
+  Dodge, the book's quasi-skill, is `HARN_DGE`, Agility times 5).  `harn_create` opens the automatic skills at
+  their OML, and Ritual for a deity the template gives.
+* `harn_template` makes a template that rolls everything; set what it should fix (an `att[]`, `culture`, a
+  medical trait ...) and pass it to `harn_create`.
+* EML: `harn_eml` is ML less five times the physical penalty (physical and combat skills) or the universal penalty
+  (the rest); `harn_test` rolls d100 against an EML (kept from 5 to 95) and gives `HARN_CF` ... `HARN_CS`.
+* Combat: `harn_melee_result` (or `harn_missile_result`) of the two parties' success levels gives a strike
+  (`HARN_R_AH` and its dice ...), a block, a fumble, a stumble or a tactical advantage; `harn_strike_location` a
+  location; the impact less `harn_armour_at` there is the effective impact, and `harn_wound` makes it an injury
+  and does what follows (the kill roll, shock, bleeding, amputation).
+* A program's own skills go after the book's (`harn_own_skills`: skill numbers `HARN_NSKILLS` on, up to
+  `HARN_MAXSKILLS`), and every skill function works on them.
+* Left out: occupations, contacts, aging, psionics, magic, religion's rituals and mounted combat.  The tables are
+  big: `harn.h` whole, with `printf`, leaves a program little room (the sample writes with `fputs`).
 
 ## Numbers
 
@@ -136,6 +179,42 @@ cc65 -t none --cpu 65C02 -O -I sdk/c/include hello.c
 ca65 --cpu 65C02 hello.s
 ld65 -C sdk/c/hydra.cfg -o hello.hyx hello.o sdk/c/lib/hydra.lib
 ```
+
+## Bank programs
+
+A bank program (a child) is a subroutine kept in a RAM bank of its caller's own, not a task: it's called like any
+function, on the caller's C stack, and works on the caller's RAM.  A program has some 30K of main RAM; its children
+each have a bank's 8K more, loaded from a file the first time they're called, and kept loaded till a bank is wanted
+(`bankprog.h`):
+
+```c
+#include <bankprog.h>
+
+struct bank_fn* make;
+int n;
+
+bank_setup ("/lib/me.exp", 0x60, 16);           /* Once: my exports, and my children's zero page */
+make = bank_fn ("/lib/maker.bp", "make");      /* maker.bp's make (NULL: bank_err says why) */
+n = bank_call (make, int (*)(char*, int), buf, 10);
+```
+
+A child's folder (its `.c` and `.s` files) builds into `NAME.bp`: an o65 module linked at $8000
+(`sdk/c/child.cfg`), what it uses of its caller (cc65's runtime's helpers, the caller's functions and data) its
+imports, its globals its entries.  In this repository a child is `bank/NAME` (its `parents` file names the
+programs that call it: the build fails if one of them hasn't something the child uses), and every C program's
+exports, `NAME.exp`, are written beside its `NAME.hyx`.  The kernel loads a child (`BANK_LOAD`) into the code
+cache it keeps a task's bank programs in (the kernel's "Bank programs", `docs/03-base/kernel.md`): its imports
+found in its caller's exports by name, its own zero page put where `bank_setup` says, its text and data read into
+the first gap they fit in a bank of the cache's (several children to a bank) and relocated there, its BSS cleared.
+A call maps the child's bank at $8000 (the bank register alone: the hub's shared bank comes back as it was), checks
+it's still the load it was, marks it used, and costs some 160 cycles more than a JSR; when the cache has no room
+(`BANK_BANKS` banks, fewer if `bank_limit` says, or the kernel's banks all taken) the child used least lately is
+given up, and loaded again as it's next called.
+
+What a child can't do: it has the $8000 window while it runs, so it can't map another bank there, nor call another
+child; it can call only its caller's main RAM's code (not its overlays nor its swapped parts); its code, data and BSS
+fit one bank.  `bankrun [-n N] CHILD [ARG ...]` runs one from the shell (its `run (int argc, char** argv)`), lending
+it cc65's whole runtime and the C library's usual functions: `bankrun /rom/lib/bank/hello.bp one two`.
 
 ## Running it
 

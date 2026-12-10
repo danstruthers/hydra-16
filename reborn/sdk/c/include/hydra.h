@@ -80,6 +80,9 @@ void __fastcall__ hy_exits (const char* msg);               /* End with a messag
 int __fastcall__ hy_note (int task, unsigned char note);    /* A note (HY_NOTE_*) to a task (HY_NOTE_GROUP |
                                                             **   a group: its tasks) */
 unsigned char hy_parent (void);                             /* The task that started this one (0xFF: none) */
+int __fastcall__ hy_taskfore (unsigned char task, unsigned char on);   /* Task (this one, or one it started) in
+                                                            **   the foreground (on 1) or not (0): TASKFORE, the
+                                                            **   scheduler's first pick: 0, or -1 */
 
 /* ---- Semaphores: every task's, by number; a mutex (HY_SEM_MUTEX) is given back only by the task that took it */
 
@@ -87,6 +90,8 @@ int __fastcall__ hy_sem_new (unsigned char count, unsigned char flags);  /* One:
 int __fastcall__ hy_sem_acquire (unsigned char sem);        /* Take one, waiting till there's one (a note ends
                                                             **   the wait: -1, EINTR) */
 int __fastcall__ hy_sem_try (unsigned char sem);            /* Take one if there's one (none: -1, EAGAIN) */
+int __fastcall__ hy_sem_wait (unsigned char sem, unsigned char ticks);  /* Take one, waiting ticks at most (the
+                                                            **   time come with none: -1, EAGAIN; a note: EINTR) */
 int __fastcall__ hy_sem_release (unsigned char sem);        /* Give one back, and wake its waiters */
 int __fastcall__ hy_sem_free (unsigned char sem);           /* Free it (its waiters' waits end: -1) */
 

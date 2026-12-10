@@ -5,7 +5,7 @@
 // time budgets (IRQ latency, SCALL, kcopy, load times) are measured by the tests: sim/test.js.
 //
 // Usage: node tools/budget.js          (after a build)
-// From Node: report(root, { modules, tests, progs, programs, samples, entries }) gives { text, page0Free, ... }.
+// From Node: report(root, { modules, tests, progs, programs, samples, games, entries }) gives { text, page0Free, ... }.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -65,11 +65,17 @@ function report(root, built = {}) {
     if (names.length) lines.push(title);
     for (const n of names) {
       const d = set[n], load = d.readUInt16LE(8), top = d.readUInt16LE(22), bss = d.readUInt16LE(20);
+      if (d[6] & 0x04) {                                        // (A bank program: its o65 module's sizes)
+        const o = 48, w = i => d.readUInt16LE(o + i), task = d[6] & 0x08 ? ', a task of its own' : '';
+        lines.push('  ' + n.padEnd(12) + String(d.length).padStart(6) + ' bytes   bank program: ' + (w(10) + w(14)) + ' of image, BSS ' + w(18) + ', zero page ' + w(22) + task);
+        continue;
+      }
       lines.push('  ' + n.padEnd(12) + String(d.length).padStart(6) + ' bytes   RAM ' + hx(load) + '-' + hx(top - 1) + ' (BSS ' + bss + ')');
     }
   };
   rams('The ROM disk\'s programs (/rom/bin):', built.programs);
   rams('The SDK\'s samples (/rom/sample):', built.samples);
+  rams('The games (on the SD card):', built.games);
   rams('Test RAM programs:', built.progs);
   if (page0Free < 512) lines.push('WARNING: under 512 bytes left on BIOS ROM page 0');
   return { text: lines.join('\n'), page0Free, kernelEnd, segments: seg };

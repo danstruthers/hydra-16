@@ -20,7 +20,9 @@
 //                          each socket it fills, in order, as many as it needs; with the hardware test in bank 1
 //                          (from ../os_rom/bin/paged_rom_C02.bin) and the ROMs' checksums for it, and the ROM
 //                          disk's volume after the modules (romfs/romfs.txt: tools/romfs.js), each file read back
-//   5. the budgets         sizes, and room left (../base/tools/budget.js)
+//   5. the budgets         sizes, and room left (../base/tools/budget.js); and the games' room (headroom: each C
+//                          game's main RAM free, its overlays' and swapped parts'): the build failed if one of
+//                          Dingus Quest Zero's tasks has under HEADROOM bytes of main RAM free
 //   6. the SDK             bin/sdk/asm: the assembly SDK whole, to take away (sdk/asm, the generated hydra.inc and
 //                          numbers.inc, asmlib.inc, the samples' sources); the C library, obj/sdk/c/hydra.lib (cc65's none.lib
 //                          with sdk/c/lib's modules), and bin/sdk/c: the C SDK whole (sdk/c, the generated
@@ -40,9 +42,9 @@
 //        node build.js prog DIR
 //   a RAM program from DIR/*.s (with the SDK: sdk/asm/README.md), or DIR/*.c and *.s (a C program: sdk/c/README.md),
 //   into DIR/NAME.hyx, NAME the folder's
-// The cc65 tools: $CC65_BIN, else $CC65_HOME/bin (as the repository's CI sets it), else
-// C:/source/cc65/win64_snapshot/bin, else the PATH; cc65's own folders (include, asminc, lib): $CC65_HOME, else the
-// folder above its tools'.
+// The cc65 tools: the base's (../base/build.js's tool (): $CC65_BIN, else $CC65_HOME/bin, else its CC65_DIR's bin on
+// Windows, ../base/tools/cc65/win64_hydra/bin in the repository, else the PATH); cc65's own folders (include, asminc,
+// lib): $CC65_HOME, else the folder above its tools'.  The assembler's CPU is the W65C02 (WAI, STP), the compiler's the 65C02.
 // From Node: require('./build.js').buildBoth(opts) does the same, and gives what the last build made; build(opts)
 // builds for opts.acia alone, its images bin/bios.bin, prom0.bin ... (buildBoth names them).
 'use strict';
@@ -63,14 +65,8 @@ const ROOT = __dirname;
 const at = (...p) => path.join(ROOT, ...p);
 const atBase = (...p) => path.join(base.ROOT, ...p);
 
-function tool(name) {
-  for (const dir of [process.env.CC65_BIN, process.env.CC65_HOME && path.join(process.env.CC65_HOME, 'bin'), 'C:/source/cc65/win64_snapshot/bin']) {
-    if (!dir) continue;
-    for (const f of [path.join(dir, name + '.exe'), path.join(dir, name)]) if (fs.existsSync(f)) return f;
-  }
-  return name;
-}
-const CA65 = tool('ca65'), LD65 = tool('ld65'), CC65 = tool('cc65'), AR65 = tool('ar65');
+const tool = base.tool;
+const CA65 = tool('ca65'), LD65 = tool('ld65'), CC65 = tool('cc65'), AR65 = tool('ar65'), OD65 = tool('od65');
 
 // cc65's home: $CC65_HOME, else the folder above the one its tools are in
 function cc65Home() {
@@ -95,7 +91,7 @@ function assemble(files, objdir, includes, defines) {
   mkdir(objdir);
   return files.map(f => {
     const o = path.join(objdir, path.basename(f, '.s') + '.o');
-    run(CA65, ['--cpu', '65C02', '-g', ...includes.flatMap(i => ['-I', i]), ...defines.flatMap(d => ['-D', d]),
+    run(CA65, ['--cpu', 'W65C02', '-g', ...includes.flatMap(i => ['-I', i]), ...defines.flatMap(d => ['-D', d]),
       '-l', o.replace(/\.o$/, '.lst'), '-o', o, f]);
     return o;
   });
@@ -117,7 +113,7 @@ function cflags() {
   const home = cc65Home(), own = d => fs.existsSync(path.join(home, d)) ? ['-I', path.join(home, d)] : [];
   return {
     cc: ['-g', '-t', 'none', '--cpu', '65C02', '-O', '-I', at('sdk', 'c', 'include'), ...own('include')],
-    as: ['-g', '--cpu', '65C02', '-I', at('sdk', 'asm'), '-I', atBase('sdk', 'asm'), '-I', at('sdk', 'c', 'lib'), '-I', at('sdk', 'c', 'include'), ...own('asminc')],
+    as: ['-g', '--cpu', 'W65C02', '-I', at('sdk', 'asm'), '-I', atBase('sdk', 'asm'), '-I', at('sdk', 'c', 'lib'), '-I', at('sdk', 'c', 'include'), ...own('asminc')],
   };
 }
 
@@ -152,16 +148,256 @@ function clib() {
   return lib;
 }
 
+// A bank program (docs/design/plans/RUN.md: dir/bank says so, "run", or "task" for one that runs only in a task of its
+// own): dir/*.s assembled with HYX2_BANK and linked by sdk/asm/bank.cfg into an o65 module at $8000, its file
+// (objdir/NAME.hyx) a copy of its own HYX2 header (HF_BANK set, and HF_TASK) then the module.  OUT: its file's bytes
+const HF_BANK = 0x04, HF_TASK = 0x08;
+function bankProgram(dir, objdir, defines) {
+  const name = path.basename(dir), od = path.join(objdir, name), kind = fs.readFileSync(path.join(dir, 'bank'), 'latin1').trim().split(/\s+/)[0];
+  if (kind !== 'run' && kind !== 'task') throw new Error(name + '/bank: "run" or "task", not "' + kind + '"');
+  const objs = base.assemble(sources(dir), od, [...INCLUDES, dir, path.dirname(dir)], [...defines, 'HYX2_BANK']);
+  const o65 = path.join(od, name + '.o65');
+  run(LD65, ['-C', atBase('sdk', 'asm', 'bank.cfg'), '-o', o65, '-m', path.join(od, name + '.map'), '-Ln', path.join(od, name + '.lbl'), ...objs]);
+  const m = fs.readFileSync(o65);
+  let p = 26;                                                   // (Its text: past the o65 header and its options)
+  while (m[p]) p += m[p];
+  const hdr = Buffer.from(m.subarray(p + 1, p + 49));
+  if (hdr.toString('latin1', 0, 4) !== 'HYX2') throw new Error(name + ': a bank program\'s text starts with its HYX2 header');
+  hdr[6] |= HF_BANK | (kind === 'task' ? HF_TASK : 0);
+  const w = i => m[i] | m[i + 1] << 8, room = w(10) + w(14) + w(18) + 41 + w(22) + w(14);   // (In its bank: its image, BSS,
+  hdr.writeUInt16LE(48 + 27 + w(10) + w(14), 10);               // (HX_LENGTH: its file's bytes to its data's end)
+  if (room > 0x1E00) throw new Error(name + ": a bank program, its frame and its data's copy are " + room + " bytes, past a bank's 7,680");   //   frame and data's copy)
+  const out = Buffer.concat([hdr, o65Bare(m)]);
+  fs.writeFileSync(path.join(objdir, name + '.hyx'), out);
+  return out;
+}
+
+// A game's swapped parts (its own NAME.cfg's SWn segments: code in the main RAM's area only while it's called,
+// through its stub; games/dq0/swap.inc) checked in its sources: the compiler's output (objdir's .s of each .c) and
+// its own assembly (the folder's .s, and what they .include of its own: ../dq0w/at.s ...): no reference to a
+// function or data of one from outside it (the main code's, an overlay's, another part's), which would find another
+// part's there; a label's part the segment it's defined in, the C's and the assembly's together (a C function in
+// the main RAM calling a part's assembly, cast.s's, or the assembly a part's C).  The stubs (swap.inc's SWFN: the
+// macro builds the part's name) and what's in a macro's body aren't references.  Throws, with each
+function partsChecked(sources, objdir) {
+  const part = seg => (/^SW\d+/.exec(seg) || [])[0] || '';
+  const read = (file, seen) => {                        // (An assembly source's lines, its own .includes in place)
+    if (seen.has(file)) return [];
+    seen.add(file);
+    const out = [];
+    fs.readFileSync(file, 'latin1').split(/\r?\n/).forEach((l, i) => {
+      const m = /^\s*\.include\s+"([^"]+)"/.exec(l), inc = m && path.resolve(path.dirname(file), m[1]);
+      if (inc && fs.existsSync(inc)) out.push(...read(inc, seen));
+      else out.push({ l, at: path.basename(file) + ' line ' + (i + 1) });
+    });
+    return out;
+  };
+  const files = sources.map(f => {                      // (Each label's segment: a C function's own, in its .proc;
+    const asm = f.endsWith('.s');                       //   the file's; the program's, exported)
+    const lines = asm ? read(f, new Set()) : fs.readFileSync(path.join(objdir, path.basename(f, '.c') + '.s'), 'latin1').split(/\r?\n/)
+      .map((l, i) => ({ l, at: path.basename(f, '.c') + '.s line ' + (i + 1) }));
+    const defs = new Map(), exported = new Set(), procOf = [], segOf = [], stack = [];
+    let seg = 'CODE', proc = null, inMacro = false;
+    lines.forEach(({ l }, i) => {
+      let m;
+      if (/^\s*\.macro\b/i.test(l)) inMacro = true;
+      else if (/^\s*\.endmacro\b/i.test(l)) { inMacro = false; segOf[i] = null; return; }
+      if (inMacro) { segOf[i] = null; return; }
+      if ((m = /^\s*\.segment\s+"(\w+)"/.exec(l))) seg = m[1];
+      else if ((m = /^\s*\.(code|rodata|data|bss|zeropage)\b/i.exec(l))) seg = m[1].toUpperCase();
+      else if (/^\s*\.pushseg\b/i.test(l)) stack.push(seg);
+      else if (/^\s*\.popseg\b/i.test(l)) seg = stack.pop() || 'CODE';
+      else if ((m = /^\s*\.export\s+(.*)/.exec(l))) m[1].replace(/;.*/, '').split(',').forEach(n => exported.add(n.trim()));
+      else if ((m = /^\.proc\s+(\w+)/.exec(l))) { defs.set(m[1], seg); proc = new Map(); }
+      else if (/^\.endproc/.test(l)) proc = null;
+      else if ((m = /^(\w+)\s*:/.exec(l))) (proc || defs).set(m[1], seg);
+      procOf[i] = proc;
+      segOf[i] = seg;
+    });
+    return { f, asm, lines, defs, exported, procOf, segOf };
+  });
+  const global = new Map();
+  for (const { defs, exported } of files) for (const [n, s] of defs) if (exported.has(n)) global.set(n, s);
+  const faults = [];
+  for (const { f, asm, lines, defs, procOf, segOf } of files) {
+    lines.forEach(({ l, at: where }, i) => {
+      const seg = segOf[i];
+      if (seg === null || /^\s*\.(dbg|proc|endproc|export|import|importzp|exportzp|fopt|setcpu|smart|autoimport|case|debuginfo|macpack|forceimport|segment|include|global|globalzp)\b/i.test(l)) return;
+      const body = l.replace(/^\w+\s*:=?/, '').replace(/^\s*@\w+\s*:/, '').replace(/;.*/, '').replace(/"[^"]*"/g, '');
+      if (asm && /^\s*(SWFN|SWPART)\b/.test(body)) return;      // (The stubs, the parts' records: swap.inc's)
+      for (const [, n] of body.matchAll(asm ? /\b([A-Za-z_]\w*)\b/g : /\b(_\w+|[LMS][0-9A-F]{4})\b/g)) {
+        const own = procOf[i], s = own && own.has(n) ? own.get(n) : defs.has(n) ? defs.get(n) : global.get(n), p = part(s || '');
+        if (p && p !== part(seg)) faults.push(path.basename(f) + ': ' + n + ' (' + s + '\'s) used from ' + seg + ' (' + where + ')');
+      }
+    });
+  }
+  if (faults.length) throw new Error('a swapped part\'s code or data reached from outside it, not through its stub:\n  ' + faults.join('\n  '));
+}
+
+// The games' room: each C program of games/ (its map, obj/games/NAME/NAME.map, and its link, its own NAME.cfg or
+// sdk/c/hydra.cfg): its main RAM free, from its BSS's end to its swapped parts' area (__SWAP_START__: games/dq0/
+// swap.inc), or, with none, to the C stack's least room (__RAMTOP__ - __STACKMIN__); each overlay's bytes free (OVn,
+// of its own size: 8K as a rule) and each swapped part's (SWn, of the area's: __SWAPSIZE__).  One table of them all;
+// a task of Dingus Quest Zero (dq0 and dq0*: they run together, and grow) with under HEADROOM bytes free fails the
+// build; an overlay or a part with under ROOM_LOW free, or another game's program short of HEADROOM (hmchar: run
+// alone, most of it the harn library's), only a warning.  Nothing else of a task's is past its BSS's end: no heap
+// (a dq0 task that takes in malloc fails: cc65's heap runs from the BSS's end to the stack's, over the swap area,
+// and isn't counted), the C stack's least room (__STACKMIN__) above the measure's top, its arguments at TASK_ARGS
+// ($0350).  OUT: { text, faults }
+const HEADROOM = 2048, ROOM_LOW = 512;
+function headroom(names) {
+  const rows = [], faults = [], warns = [], lows = [], hex = n => '$' + n.toString(16).toUpperCase();
+  const byNumber = (a, b) => parseInt(a[0].slice(2)) - parseInt(b[0].slice(2));
+  for (const name of names) {
+    const map = at('obj', 'games', name, name + '.map'), own = at('games', name, name + '.cfg');
+    if (!fs.existsSync(map) || !isC(at('games', name))) continue;   // (An assembly program's room: its own, hyx2.cfg's)
+    const m = fs.readFileSync(map, 'latin1'), cfg = fs.readFileSync(fs.existsSync(own) ? own : at('sdk', 'c', 'hydra.cfg'), 'latin1');
+    const seg = {}, sym = {}, size = {}, load = {}, run = {};
+    const list = (m.split('Segment list:')[1] || '').split('Exports list')[0];
+    for (const [, n, e, z] of list.matchAll(/^(\w+)\s+[0-9A-F]{6}\s+([0-9A-F]{6})\s+([0-9A-F]{6})/gm)) seg[n] = { end: parseInt(e, 16), size: parseInt(z, 16) };
+    for (const [, n, v] of m.matchAll(/\b(__\w+__)\s+([0-9A-F]{6})\s+R/g)) sym[n] = parseInt(v, 16);
+    const block = k => (cfg.split(new RegExp('^' + k + '\\s*\\{', 'm'))[1] || '').split('}')[0];
+    for (const [, n, z] of block('MEMORY').matchAll(/^\s*(\w+):[^;]*\bsize\s*=\s*\$([0-9A-Fa-f]+)/gm)) size[n] = parseInt(z, 16);
+    for (const [, n, l, r] of block('SEGMENTS').matchAll(/^\s*(\w+):\s*load\s*=\s*(\w+)(?:,\s*run\s*=\s*(\w+))?/gm)) { load[n] = l; if (r) run[n] = r; }
+    if (!seg.BSS || sym.__RAMTOP__ === undefined) throw new Error('games/' + name + ': no BSS, or no __RAMTOP__, in its map');
+    const top = sym.__SWAP_START__ !== undefined ? sym.__SWAP_START__ : sym.__RAMTOP__ - sym.__STACKMIN__;
+    const free = top - (seg.BSS.end + 1), task = /^dq0/.test(name);
+    if (/\((_heap|malloc|calloc|realloc|free|_heapadd)\.o\)/.test(m) && task)   // (cc65's heap: from the BSS's end
+      faults.push(name + ' takes in the heap (malloc: from its BSS\'s end up, into the swap area, uncounted)');   //   to the stack's)
+    const used = by => { const u = {}; for (const [n, s] of Object.entries(seg)) if (by[n]) u[by[n]] = (u[by[n]] || 0) + s.size; return u; };
+    const ov = Object.entries(used(load)).filter(([a]) => /^OV\d+$/.test(a) && size[a]).sort(byNumber);
+    const sw = Object.entries(used(run)).filter(([a]) => /^SW\d+$/.test(a)).sort(byNumber);
+    const short = [];                                   // (Its overlays and parts under ROOM_LOW)
+    const room = (what, list, of) => {
+      const s = [];
+      const text = list.map(([a, u]) => {
+        const left = of(a) - u;
+        if (left < ROOM_LOW) s.push(a.slice(2));
+        return a.slice(2) + ' ' + left + (of(a) !== 0x2000 && what === 'overlay' ? ' of ' + of(a) : '') + (left < ROOM_LOW ? '!' : '');
+      }).join(', ');
+      if (s.length) short.push(what + (s.length > 1 ? 's ' : ' ') + s.join(', '));
+      return text;
+    };
+    if (free < HEADROOM) (task ? faults : warns).push(name + "'s main RAM: " + free + ' bytes free, under ' + HEADROOM);
+    rows.push('  ' + name.padEnd(9) + String(free).padStart(6) + (free < HEADROOM ? '!' : ' ') + ' (' + hex(seg.BSS.end + 1) + '-' +
+      hex(top - 1) + (sw.length ? '; the swap area ' + hex(top) + ', ' + sym.__SWAPSIZE__ + ' bytes)' : ')'));
+    if (ov.length) rows.push('             overlays (of 8192):  ' + room('overlay', ov, a => size[a]));
+    if (sw.length) rows.push('             parts (of ' + sym.__SWAPSIZE__ + '):' + ' '.repeat(Math.max(1, 6 - String(sym.__SWAPSIZE__).length)) + room('part', sw, () => sym.__SWAPSIZE__));
+    if (short.length) lows.push(name + "'s " + short.join(' and '));
+  }
+  if (lows.length) warns.push('under ' + ROOM_LOW + ' bytes free: ' + lows.join('; '));
+  const text = ["The games' room (bytes free: the main RAM's, from the BSS's end; at least " + HEADROOM + " for dq0's tasks; ! short, or an " +
+    'overlay or a part under ' + ROOM_LOW + '):', ...rows, ...warns.map(w => '  warning: ' + w)].join('\n');
+  return { text, faults };
+}
+
 // A C program: dir's .c and .s files, linked with the C library and sdk/c/hydra.cfg into out (a RAM program; its
-// map and labels in objdir).  OUT: its image
+// map and labels in objdir); or with the folder's own NAME.cfg, if it has one (a game's, with its overlays: files
+// beside out that the cfg names).  OUT: its image
 function cprog(dir, objdir, out, extra) {
-  const name = path.basename(out).replace(/\.hyx$/, '');
+  const name = path.basename(out).replace(/\.hyx$/, ''), own = path.join(dir, path.basename(dir) + '.cfg');
   const objs = compileC(csources(dir), objdir, extra);
-  run(LD65, ['-C', at('sdk', 'c', 'hydra.cfg'), '-o', out, '-m', path.join(objdir, name + '.map'), '-Ln', path.join(objdir, name + '.lbl'),
+  if (fs.existsSync(own)) partsChecked(csources(dir), objdir);
+  run(LD65, ['-C', fs.existsSync(own) ? own : at('sdk', 'c', 'hydra.cfg'), '-o', out, '-m', path.join(objdir, name + '.map'), '-Ln', path.join(objdir, name + '.lbl'),
     ...objs, at('obj', 'sdk', 'c', 'hydra.lib')]);
+  exportsOf.set(name, writeExports(path.join(objdir, name + '.map'), out.replace(/\.hyx$/, '') + '.exp'));
   const data = fs.readFileSync(out);
   check.checkModule(name, data, 0x0800);
   return data;
+}
+
+// A C program's exports by name, for the bank programs it calls (bankprog.h: their imports found in them as they're
+// loaded): NAME.exp beside NAME.hyx, from its link's map: "BX", 1, then each its name's length, its name and its
+// address (two bytes), a 0 after the last.  OUT: the names (exportsOf keeps each program's, for buildChild's check)
+const exportsOf = new Map();
+function writeExports(map, out) {
+  const t = fs.readFileSync(map, 'latin1'), a = t.indexOf('Exports list by name:'), b = t.indexOf('Exports list by value:');
+  const parts = [Buffer.from([0x42, 0x58, 1])], names = new Set();
+  for (const [, n, v] of t.slice(a, b).matchAll(/([A-Za-z_.][\w.]*)\s+([0-9A-F]{6})\s+R\w*/g)) {
+    const x = parseInt(v, 16);
+    if (names.has(n) || n.length > 31 || x > 0xFFFF) continue;
+    names.add(n);
+    parts.push(Buffer.from([n.length]), Buffer.from(n, 'latin1'), Buffer.from([x & 255, x >> 8]));
+  }
+  parts.push(Buffer.from([0]));
+  fs.writeFileSync(out, Buffer.concat(parts));
+  return names;
+}
+
+// A child's o65 file as the o65 spec has it: an import's HIGH relocation entry given the low byte ld65 leaves out
+// (the spec has one after every HIGH entry, whatever its segment, and the loader reads one: without it the table's
+// misread from there on, and the child refused, BE_FORMAT); every other entry kept as it is, so a loader may put the
+// child anywhere.  OUT: the file's bytes
+function childRelocs(bp) {
+  const w = o => bp[o] | bp[o + 1] << 8;
+  let p = 26;
+  while (bp[p]) p += bp[p];
+  p += 1 + w(10) + w(14);                               // (Past its options, its text and data)
+  const nimp = w(p);
+  p += 2;
+  for (let i = 0; i < nimp; i++) { while (bp[p]) p++; p++; }   // (Past its imports' names)
+  const head = bp.subarray(0, p), tables = [];
+  for (let k = 0; k < 2; k++) {                         // (Its text's table, then its data's)
+    const out = [];
+    for (;;) {
+      let c = bp[p++];
+      out.push(c);
+      if (!c) break;
+      while (c === 255) { c = bp[p++]; out.push(c); }
+      const t = bp[p++], seg = t & 15, extra = (seg === 0 ? 2 : 0) + ((t & 0xE0) === 0x40 && seg !== 0 ? 1 : 0);
+      out.push(t, ...bp.subarray(p, p + extra));
+      p += extra;
+      if (seg === 0 && (t & 0xE0) === 0x40) out.push(0);     // (An import's HIGH: its low byte, 0, the guard's: an
+    }                                                   //   offset's low byte is 0, buildChild's check)
+    tables.push(Buffer.from(out));
+  }
+  return Buffer.concat([head, ...tables, bp.subarray(p)]);
+}
+
+// An o65 file's bytes without ld65's options (its name and version, and the time: an image the same each build; a
+// bank program's loader, in its own task, reads its header and text at once)
+function o65Bare(m) {
+  let p = 26;
+  while (m[p]) p += m[p];
+  return Buffer.concat([m.subarray(0, 26), Buffer.from([0]), m.subarray(p + 1)]);
+}
+
+// A bank program (a child: sdk/c/include/bankprog.h, sdk/c/child.cfg), dir's .c and .s files, into objdir/NAME.bp:
+// an o65 module at $8000, its imports what its objects use and don't have (od65's --dump-imports), its exports
+// their globals (--dump-exports); checked against each caller its parents file names (its exports: exportsOf), the
+// build failing if one hasn't something the child uses.  OUT: its file's bytes
+function buildChild(dir, objdir) {
+  const name = path.basename(dir), od = path.join(objdir, name);
+  const objs = compileC(csources(dir), od);
+  const names = (opt, re) => [...new Set(objs.flatMap(o => [...execFileSync(OD65, [opt, o], { encoding: 'latin1' }).matchAll(re)].map(m => m[1])))];
+  const exps = names('--dump-exports', /Name:\s+"([^"]+)"/g), own = new Set(exps);
+  const imps = names('--dump-imports', /Name:\s+"([^"]+)"/g).filter(n => !own.has(n));
+  const hi = [];                                        // (The high byte of an import's address and an offset whose
+  for (const f of csources(dir)) {                      //   low byte isn't 0: ld65's o65 has no room for that low
+    const s = f.endsWith('.c') ? path.join(od, path.basename(f).replace(/\.c$/, '.s')) : f;   //   byte, so the loader
+    for (const [x, n, sg, v] of fs.readFileSync(s, 'latin1').matchAll(/>\(\s*([A-Za-z_.@][\w.@]*)\s*([+-])\s*(\$?[0-9A-Fa-f]+)\s*\)/g))
+      if (imps.includes(n) && (sg === '-' || parseInt(v.replace('$', ''), v.startsWith('$') ? 16 : 10) % 256)) hi.push(path.basename(s) + ': ' + x);
+  }                                                     //   can't carry from it: refused)
+  if (hi.length) throw new Error('bank program ' + name + ': the high byte of an import\'s address and an offset, which o65 can\'t carry: ' + [...new Set(hi)].join(', '));
+  const list = [...exps.map(n => 'export = ' + n), ...imps.map(n => 'import = ' + n)];
+  const cfg = fs.readFileSync(at('sdk', 'c', 'child.cfg'), 'latin1').replace(', IMPORTS_AND_EXPORTS;', list.length ? ', ' + list.join(', ') + ';' : ';');
+  fs.writeFileSync(path.join(od, name + '.cfg'), cfg);
+  const out = path.join(objdir, name + '.bp');
+  run(LD65, ['-C', path.join(od, name + '.cfg'), '-o', out, ...objs]);   // (No map: ld65's fails on an o65's imports)
+  const bp = o65Bare (fs.readFileSync(out));           // (ld65's options gone: its date of making and its own version,
+                                                        //   "V2.19" or "V2.19 - Git ..." as it was built, the images
+                                                        //   the same each build, on every machine)
+  fs.writeFileSync(out, childRelocs(bp));
+  const parents = path.join(dir, 'parents');
+  if (fs.existsSync(parents)) {
+    for (const p of fs.readFileSync(parents, 'latin1').split(/\s+/).filter(Boolean)) {
+      const has = exportsOf.get(p);
+      if (!has) throw new Error('bank program ' + name + ': its caller ' + p + ' isn\'t built (or isn\'t a C program)');
+      const lack = imps.filter(n => !has.has(n));
+      if (lack.length) throw new Error('bank program ' + name + ': its caller ' + p + ' hasn\'t ' + lack.join(', '));
+    }
+  }
+  return fs.readFileSync(out);
 }
 
 // bin/sdk/asm: the assembly SDK, to take away: sdk/asm's files, the generated hydra.inc, the samples' sources
@@ -181,7 +417,7 @@ function sdk() {
   const c = at('bin', 'sdk', 'c');
   fs.rmSync(c, { recursive: true, force: true });
   for (const d of ['include', 'lib', 'samples']) mkdir(path.join(c, d));
-  for (const f of ['README.md', 'hydra.cfg']) fs.copyFileSync(at('sdk', 'c', f), path.join(c, f));
+  for (const f of ['README.md', 'hydra.cfg', 'child.cfg']) fs.copyFileSync(at('sdk', 'c', f), path.join(c, f));
   for (const f of fs.readdirSync(at('sdk', 'c', 'include'))) fs.copyFileSync(at('sdk', 'c', 'include', f), path.join(c, 'include', f));
   fs.copyFileSync(at('obj', 'sdk', 'c', 'hydra.lib'), path.join(c, 'lib', 'hydra.lib'));
   for (const d of fs.readdirSync(at('sdk', 'c', 'samples'), { withFileTypes: true }).filter(d => d.isDirectory())) {
@@ -199,6 +435,10 @@ function prog(dir) {
   if (isC(dir)) {
     if (!fs.existsSync(at('obj', 'sdk', 'c', 'hydra.lib'))) clib();
     cprog(dir, od, bin, (process.env.HYC_CFLAGS || '').split(/\s+/).filter(Boolean));
+    return bin;
+  }
+  if (fs.existsSync(path.join(dir, 'bank'))) {                // (A bank program: dir/bank says so)
+    fs.writeFileSync(bin, bankProgram(dir, path.dirname(od), []));
     return bin;
   }
   const objs = assemble(sources(dir), od, [at('sdk', 'asm'), ...base.INCLUDES, dir], ['HYX2_RAM']);
@@ -223,8 +463,8 @@ function build(opt = {}) {
   // The C library (the C programs need it), the modules, the test modules and the test RAM programs
   clib();
   const ram = (dir, objdir) => isC(dir) ? cprog(dir, path.join(objdir, path.basename(dir)), path.join(objdir, path.basename(dir) + '.hyx'))
-    : buildModule(dir, objdir, defines, true);
-  const modules = {}, tests = {}, progs = {}, programs = {}, samples = {};
+    : fs.existsSync(path.join(dir, 'bank')) ? bankProgram(dir, objdir, defines) : buildModule(dir, objdir, defines, true);
+  const modules = {}, tests = {}, progs = {}, programs = {}, samples = {}, games = {};
   mkdir(at('obj', 'modules'));                          // The base's modules (kdev, ser, wozmon) as HydraOS's too: in
   for (const [n, data] of Object.entries(baseBuilt.modules)) {  //   obj/modules with its own, for the tools that read them there
     modules[n] = data;
@@ -250,6 +490,20 @@ function build(opt = {}) {
   }
   for (const d of fs.readdirSync(at('sdk', 'c', 'samples'), { withFileTypes: true }).filter(d => d.isDirectory()))
     samples['c/' + d.name] = ram(at('sdk', 'c', 'samples', d.name), at('obj', 'samples', 'c'));
+  if (fs.existsSync(at('games')))                       // The games (games/NAME: on the SD card), each a C program,
+    for (const d of fs.readdirSync(at('games'), { withFileTypes: true }).filter(d => d.isDirectory())) {   //   and its make.js's
+      games[d.name] = ram(at('games', d.name), at('obj', 'games'));                                         //   data files, if
+      const make = at('games', d.name, 'make.js');                                                          //   it has one
+      if (fs.existsSync(make)) require(make).build({ dir: at('games', d.name), objdir: at('obj', 'games', d.name), say });
+    }
+  const children = {};                                  // The bank programs (children: bankprog.h), their callers
+  for (const [src, od] of [[at('tests', 'bank'), at('obj', 'tests')], [at('bank'), at('obj', 'bank')]])   //   built:
+    if (fs.existsSync(src))                                                                                 //   the tests',
+      for (const d of fs.readdirSync(src, { withFileTypes: true }).filter(d => d.isDirectory()))           //   then the
+        children[d.name] = buildChild(path.join(src, d.name), od);                                         //   system's
+  const room = headroom(Object.keys(games));            // (Their room: a dq0 task short of HEADROOM fails the build)
+  say(room.text);
+  if (room.faults.length) throw new Error('a game\'s task short of main RAM (HEADROOM ' + HEADROOM + '): ' + room.faults.join('; '));
   sdk();
   const card = sdcard.build(ROOT);                          // The SD card's image (bin/sdcard.img): the samples, the songs, the benchmarks
   forthlib.build({ root: ROOT, modules, assemble: (files, od, inc) => assemble(files, od, inc, defines), ld65: args => run(LD65, args) });
@@ -280,7 +534,7 @@ function build(opt = {}) {
   for (let k = 0; k < chips; k++) fs.writeFileSync(at('bin', 'prom' + k + '.bin'), image.subarray(k * romimg.CHIP, (k + 1) * romimg.CHIP));
   fs.writeFileSync(at('obj', 'build.json'), JSON.stringify({ clock: opt.clock || 1, acia: opt.acia || 'rockwell' }) + '\n');
 
-  const report = budget.report(base.ROOT, { modules, tests, progs, programs, samples, entries });
+  const report = budget.report(base.ROOT, { modules, tests, progs, programs, samples, games, entries });
   say(report.text);
   if (disk) {
     const bytes = disk.files.reduce((n, f) => n + f.size, 0), used = disk.volume.length / 512, first = disk.start / 32;
@@ -290,7 +544,7 @@ function build(opt = {}) {
   say('SD card: ' + card.files.length + ' files, ' + card.bytes + ' bytes (the samples, the songs, the benchmarks): bin/sdcard.img, ' + card.size / 1048576 + ' MB');
   say('Paged ROM: ' + banks + ' banks of 256, ' + chips + ' chip' + (chips === 1 ? '' : 's') + ' of 512K: ' +
     [...Array(chips)].map((_, k) => 'bin/prom' + k + '.bin').join(', '));
-  return { modules, tests, progs, programs, samples, manifest, report };
+  return { modules, tests, progs, programs, samples, games, manifest, report };
 }
 
 // Both chips' builds, and their images (the base's buildBoth): HydraOS's bin (its card's image too) and the base's
@@ -300,6 +554,20 @@ function buildBoth(opt = {}) {
   const page = require('./sim/web.js').build(at('bin', 'hydra-16.html'));   // (The emulator in one page, from them)
   if (!opt.quiet) console.log('The emulator in a browser: bin/hydra-16.html, ' + (page.size / 1048576).toFixed(1) + ' MB (sim/web.js)');
   return r;
+}
+
+// The last build's failure kept (obj/build.failed, its error), so no test, tier or soak runs on the images it left
+// behind, the last good build's (sim/test.js's and soak.js's built check, 2026-11-06: the lead's, 47 tests run on a
+// stale dq0); a good build takes it away.  A C, assembler or linker error fails the build (run's: their tools' status)
+function failed(why) {
+  const f = at('obj', 'build.failed');
+  if (why === null) { if (fs.existsSync(f)) fs.unlinkSync(f); return; }
+  mkdir(at('obj'));
+  fs.writeFileSync(f, why + '\n');
+}
+function lastBuildFailed() {
+  const f = at('obj', 'build.failed');
+  return fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n')[0] : null;
 }
 
 if (require.main === module) {
@@ -315,7 +583,8 @@ if (require.main === module) {
     else if (a[i] === '--quiet') opt.quiet = true;
     else { console.error('usage: node build.js [--clock 1|2] [--acia rockwell|wdc] [--quiet]'); process.exit(2); }
   }
-  try { buildBoth(opt); } catch (e) { console.error('build: ' + e.message); process.exit(1); }
+  try { buildBoth(opt); } catch (e) { failed(e.message); console.error('build: ' + e.message); process.exit(1); }
+  failed(null);
 }
 
-module.exports = { build, buildBoth, buildModule, readManifest, hwtest, prog, clib, cprog };
+module.exports = { build, buildBoth, buildModule, readManifest, hwtest, prog, clib, cprog, headroom, lastBuildFailed };

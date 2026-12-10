@@ -1,0 +1,136 @@
+# kinds.txt - (dq0d) the denizens' kinds: the game's bestiary, modelled on the HarnWorld Bestiary's range of creatures
+# that suit a dungeon (its numbers the game's own, in its own words; the referee's sheet for each, a ruleset's, is
+# the referee's: games/dq0harn/fight.c's bestiary, by the key).  make.js makes it the denizens' task's data file
+# (lib/dq0/dq0d.dat: 40 bytes a kind, the first none; then the factions, factions.txt's), which it reads into a bank
+# of its own as it starts; the history's generator chooses a region's inhabitants by the habitats (land, climate,
+# light, the strata and styles), the nature and the size, and the population's generator (popgen) groups them by
+# their lairs.
+#
+# A line a kind, its fields between bars:
+#   name      what the character sees it as (11 letters at most)
+#   key       the referee's creature (7 at most)
+#   ways      letters: s shy (it keeps its distance from the character), a bold (it comes towards it), l it keeps
+#             to its lair, w its lairs are by the stratum's ways in and out (where everyone passes), f it keeps
+#             lights (a mind that uses fire, needing light: its lair's rooms kept lit, DUNGEON.md), t it keeps its
+#             lair's floors swept (no dust there, its traces scattered); and its way with a foe it has brought down
+#             (the character helpless: senseless, or in shock), by its nature (the user's, 2026-10-21): k it
+#             finishes it (a killer, a predator, the dead), r it robs it (takes what it holds, but a light, and its
+#             pennies, off to its lair) and leaves it (cunning folk), neither it only defended itself, and goes; or -
+#             none of them; and its digging (slice 4.11's): d it digs by nature with its claws (a burrower: soil,
+#             earth, the soft rock), m it digs with the tools it carries (a miner: a pick, a shovel)
+#   styles    the strata's styles it lives in: b built, n natural, m mine, x mixed
+#   strata    the strata it lives in, from the top (0) down: first-last
+#   group     how many in a lair: least-most
+#   lairs     lairs a stratum, at most
+#   range     feet from its lair it goes (its distances in feet, in fives: the map's squares, rs.h's units)
+#   sight     feet it sees the character by the character's light, and with none (its darkvision)
+#   hearing   feet it hears the character
+#   step      tenths of a second it takes to walk a square (5 feet): 200 / its Move, as the character's walk (2026-11-03,
+#             the user's: "walk unless hurried"); hurried (chasing, fleeing, closing in to attack, but a cautious one), its
+#             jog, half that (the world's wbody.c, STEP_HURRY: the minds' to say)
+#   faction   its faction (factions.txt's, a stand-in theme's): its tongue, its attitude to the character as it
+#             first meets it, and to the other factions; a theme's factions (the theme file's inhabitants) take
+#             their place, and speak the tongue of their first kind's
+#   mind      m mindless (nothing sways it), b a beast (the animals' test only), l low (easily fooled, hard to reason
+#             with), a average, c cunning (hard to fool)
+#   sway      steps (rs.h's, each 5%) for or against swaying it, besides its attitude and mind: a bear's hard to calm
+#   eyes      its eyes' adapting to the dark (the senses keep each actor's: DUNGEON.md's perception as layers): tenths
+#             of a second to a 16th of a light level darker (a man's 19: a torch's light to the dark in some 4.5
+#             minutes); 0 at once (the dead's sight isn't the eyes').  Its darkvision (sight's second) is the less as
+#             its eyes are still used to more light than there is
+#   size      1 tiny (a bat), 2 small (a rat, a snake), 3 smaller than a man (a kobold), 4 a man, 5 large (a bear),
+#             6 very large (the greatest beasts)
+#   land      the lands of the regions it's found under: m mountains, h hills, f forest, s marsh, c coast, p open
+#             land (plains, heath); * any
+#   climate   c cold, t temperate, w warm; * any
+#   light     d it keeps to the dark (deep, or out only by night), l it wants light (it carries its own: folk), *
+#             either
+#   nature    a an animal, v vermin, m a monster (a beast of old magic), f folk (it speaks, uses tools and
+#             builds), d the dead
+#   arms      how it fights: bite, claws, sting, crush (it squeezes or hugs), horns (or tusks), talons, touch (a
+#             draining touch), weapon (one held)
+#   remains   what it leaves dead: body, or bones
+#   tread     how heavily it treads, 0-9 (0: it leaves no prints, a flier, a shade): how clearly its marks show in the
+#             dust and the earth (DUNGEON.md's traces on the floor: slice 4.1)
+#   marks     the words for its marks (23 letters at most; - none): "small clawed feet"
+#   smell     how strongly it smells, 0-9: how long its scent lingers (a quarter of an hour a point: HOUSE.md's)
+#   scent     the words for its smell (23 letters at most): "a musky smell"
+#   nose      its own sense of smell, 0-9 (0 none: the dead, by the eye alone): 6 or more, a hunter by smell, a
+#             hostile one following the character's scent where it can't see it (dq0d.c's K_NOSE)
+#   keeps     its way with what it doesn't carry (the outfits' plan, denizens.md's beds; 2026-10-27, HOUSE.md's the
+#             denizens' belongings): b all on its body, o open at its bed (its mates trusted), h hidden at its bed
+#             (a stash), c in a locked box at its bed, l given to its leader (a robber's takings to its faction's
+#             hoard), H a leader (its lair keeps its faction's hoard); a robber's takings go to its faction's hoard if
+#             it has one placed on the stratum, else hidden at its home if it hides its things, else there
+#   home      the uses of the rooms it makes its lair's home in, the best liked first (three at most; * any room):
+#             c chamber, h hall, l cell, v vault, y crypt, g gallery, a cave, s store, k kitchen, p pantry, b
+#             barracks, r armoury, e chapel, q quarters, o solar, w well, i cistern, t gatehouse, d guardroom, f
+#             workshop (world.h's U_*); none of them in its chunk, any
+#   standing  0-4, its means (denizens.md's): 0 none, 1 tribal, 2 common folk, 3 people of standing, 4 lords; its
+#             personal things', as it's first met: outfits.txt's [purse KEY], else its [standing N]
+#   body      its body, how it gets up, fails to and falls (the words: "The cave adder coils itself up again"): two
+#             legs, four, serpent (no legs), many (legs: a spider's), wings (a bat's, on the floor), none (a shade's)
+#   rank      its rank in its faction (HOUSE.md's morale, 2026-10-30): - the rank and file, c a captain (a band's
+#             head: a black orc over the brown, the soldiers' captain), l a lord (a chieftain: a kind that leads its
+#             faction), s a spiritual leader (as a lord: a high priest, a shade over the dead); a leader its influence
+#             on its band and its faction the more, the bonds of those under it to it (beasts' ranks none: they have
+#             no influence)
+#   water     its way with water (2026-10-31, HOUSE.md's the denizens' bodies): the deepest it wades, feet (0: it
+#             keeps out of water altogether), and s if it swims deeper (the bestiary's swimmers: rats, bears, snakes,
+#             the lindworm, the elves); f it flies over it (a bat, a shade); deeper than it wades, and no swimmer, it
+#             goes round
+#   day       its day (DENIZENS.md's daily life, 2026-10-31; HOUSE.md's, for review): d diurnal (up at dawn, asleep at
+#             night), n nocturnal (asleep by day), c crepuscular (about at dawn and dusk, asleep at midday and
+#             midnight), w it keeps watches (a third of a lair on watch, walking its rounds, a third asleep, a third
+#             about, by turns, the watch changing every four hours), - it never sleeps (the dead); a meal as it wakes,
+#             and another halfway through its day
+#   work      the use of the room it works in while it's about (a smith at its forge, a priest at its altar: the
+#             letters as home's), if its lair's chunk has one; - none (it goes about its range)
+#   pastimes  its leisure's pastimes (folk's: the user's, 2026-10-31; HOUSE.md's leisure, for review): r reading, d
+#             dicing (dice, cards, knucklebones: chance), g a board game (skill), t talking (stories), s singing, k
+#             drinking, m mending its gear, w whittling; - none (no leisure: about its range as ever)
+#
+# The first six's paces (2026-11-04, the user's A9: the book's figures) by the book's Move, of the rat (18), the adder
+# (12, for the cave spider), the grave-wight (7, the ghoul), the black bear (28), the wight (the skeleton's kin) and the
+# small orc (the kobold's kin).  The kinds after the first six came in with the history (Phase 3D), each modelled on a
+# creature of the HarnWorld Bestiary (the page its entry's on): the bat (Bats 1, p10), the adder (Snakes 3, p88), the basilisk (Dragons 13,
+# p36), the lindworm (Dragons 14, p37), the wight (the death god's mindless dead, Morvrin 5, p78), the shade (its
+# willing dead, Morvrin 3, p76); and folk of the game's own: the kobolds' lord, bandits and their lord, cultists and
+# their priest.  Phase 4's peoples (2026-10-29, the user's answer 11: the HarnWorld Bestiary's denizens with the
+# Khuzdul, the Sindarin, men and the Gargun): the five Gargun (HarnMaster 3.5's Gargun 4-8: the small orc, Gargu-arak;
+# the brown orc, Gargu-hyeka; the black orc, Gargu-khanu; the white orc, Gargu-kyani; the red orc, Gargu-viasal) and
+# their king (the house's); the Khuzdul (a warrior, a miner, an elder: their halls and works, HarnWorld's Azadmere); a
+# Sindarin warden; men-at-arms and their captain (a keep's garrison).  Their numbers by the books where they speak
+# (the Gargun's senses, night vision, pace and groups; the species' modifiers, Character 7-8), the house's else
+# (HOUSE.md's the peoples, for review).
+#
+# name      | key     | ways | styles | strata | group | lairs | range | sight | hearing | step | faction  | mind | sway | eyes | size | land   | climate | light | nature | arms              | remains | tread | marks                   | smell | scent                   | nose | keeps | home | standing | body | rank | water | day | work | pastimes
+giant rat   | rat     | swd  | bnmx   | 0-7    | 2-5   | 2     | 50    | 40-15 | 30      | 11   | vermin   | b    | 0    | 4    | 2    | *      | *       | *     | v      | bite              | body    | 1     | small clawed feet       | 4     | a musky smell           | 7 | b     | a    | 0 | four | - | 2s | n   | - | -
+cave spider | spider  | l    | nx     | 1-7    | 1-2   | 2     | 15    | 20-20 | 15      | 17   | crawlers | b    | -2   | 4    | 2    | *      | tw      | d     | v      | bite              | body    | 1     | many tiny legs          | 2     | a sour, dry smell       | 3 | b     | a    | 0 | many | - | 0 | n   | - | -
+ghoul       | ghoul   | akd  | bx     | 1-7    | 2-4   | 2     | 120   | 50-40 | 40      | 29   | dead     | l    | -4   | 0    | 4    | *      | *       | d     | d      | claws bite        | body    | 4     | long bare feet          | 7     | a reek of carrion       | 7 | b     | yv   | 0 | two | - | 4 | n   | - | -
+skeleton    | skel    | lk   | b      | 0-7    | 2-5   | 1     | 20    | 40-40 | 20      | 22   | dead     | m    | 0    | 0    | 4    | *      | *       | *     | d      | weapon            | bones   | 3     | bony feet               | 1     | a dry, dead smell       | 0 | b     | y    | 0 | two | - | 4 | -   | - | -
+cave bear   | bear    | ak   | n      | 1-7    | 1-1   | 1     | 100   | 30-10 | 40      | 7    | beasts   | b    | -2   | 12   | 5    | mhf    | ct      | *     | a      | claws bite        | body    | 8     | great clawed paws       | 8     | a rank animal smell     | 8 | b     | a    | 0 | four | - | 4s | c   | - | -
+kobold      | kobold  | frm  | m      | 1-7    | 3-6   | 2     | 150   | 50-30 | 40      | 16   | kobolds  | c    | 0    | 6    | 3    | mh     | *       | *     | f      | weapon            | body    | 2     | three-toed feet         | 5     | a smell of smoke        | 5 | l     | *    | 1 | two | - | 2 | w   | f | dtkmw
+bat         | bat     | s    | nx     | 0-5    | 3-8   | 2     | 100   | 10-30 | 60      | 6    | vermin   | b    | 0    | 0    | 1    | *      | tw      | d     | a      | bite              | body    | 0     | -                       | 3     | a sharp smell of guano  | 4 | b     | a    | 0 | wings | - | f | n   | - | -
+cave adder  | adder   | l    | nmx    | 0-4    | 1-2   | 3     | 15    | 30-10 | 15      | 20   | crawlers | b    | -2   | 6    | 2    | mhs    | tw      | *     | a      | bite              | body    | 1     | a sinuous trail         | 2     | a faint musky smell     | 7 | b     | a    | 0 | serpent | - | 1s | c   | - | -
+basilisk    | basilsk | lak  | bn     | 2-7    | 1-1   | 1     | 40    | 40-30 | 15      | 16   | beasts   | b    | -4   | 8    | 5    | mh     | tw      | d     | m      | bite              | body    | 6     | heavy clawed feet       | 5     | a dry reptile smell     | 5 | b     | a    | 0 | four | - | 3 | d   | - | -
+lindworm    | lindwrm | lak  | nx     | 3-7    | 1-1   | 1     | 60    | 60-20 | 50      | 12   | beasts   | b    | -4   | 8    | 6    | fsc    | ct      | *     | m      | claws bite crush  | body    | 7     | a broad dragging trail  | 7     | a reptile reek          | 6 | b     | a    | 0 | serpent | - | 4s | c   | - | -
+wight       | wight   | lak  | bx     | 2-7    | 2-6   | 2     | 30    | 40-40 | 30      | 22   | dead     | m    | 0    | 0    | 4    | *      | *       | d     | d      | touch claws       | body    | 3     | shuffling feet          | 4     | a smell of the grave    | 0 | b     | y    | 0 | two | - | 4 | -   | - | -
+shade       | shade   | k    | b      | 3-7    | 1-1   | 1     | 50    | 50-50 | 40      | 20   | dead     | c    | -2   | 0    | 4    | *      | *       | d     | d      | weapon touch      | body    | 0     | -                       | 2     | a cold, stale smell     | 0 | b     | yv   | 3 | none | s | f | -   | - | -
+kobold lord | koblord | fr   | m      | 1-7    | 1-1   | 1     | 100   | 50-30 | 40      | 20   | kobolds  | c    | -1   | 6    | 3    | mh     | *       | *     | f      | weapon            | body    | 3     | three-toed feet         | 5     | a smell of smoke        | 5 | H     | *    | 1 | two | l | 2 | n   | o | dtk
+bandit      | bandit  | fr   | bx     | 0-2    | 2-5   | 2     | 100   | 50-10 | 40      | 20   | outlaws  | a    | 0    | 19   | 4    | *      | *       | l     | f      | weapon            | body    | 4     | booted feet             | 3     | a smell of sweat        | 2 | c     | qbd  | 2 | two | - | 4 | w   | - | dtskm
+bandit lord | banlord | fr   | bx     | 0-2    | 1-1   | 1     | 60    | 50-10 | 40      | 20   | outlaws  | c    | -1   | 19   | 4    | *      | *       | l     | f      | weapon            | body    | 4     | booted feet             | 3     | a smell of sweat        | 2 | H     | oqh  | 3 | two | l | 4 | d   | o | rdk
+cultist     | cultist | ftk  | b      | 1-5    | 2-4   | 2     | 60    | 50-10 | 40      | 20   | cult     | a    | -1   | 19   | 4    | *      | *       | l     | f      | weapon            | body    | 3     | sandalled feet          | 3     | a smell of incense      | 2 | o     | lqe  | 2 | two | - | 4 | d   | e | tsm
+high priest | priest  | ftk  | b      | 1-5    | 1-1   | 1     | 40    | 50-10 | 40      | 20   | cult     | c    | -2   | 19   | 4    | *      | *       | l     | f      | weapon            | body    | 3     | sandalled feet          | 4     | a smell of incense      | 2 | H     | eoq  | 3 | two | s | 4 | d   | e | rt
+small orc   | arak    | skw  | bnx    | 0-2    | 2-5   | 1     | 200   | 50-40 | 60      | 16   | gargun   | a    | -1   | 6    | 3    | fhm    | *       | d     | f      | weapon            | body    | 2     | small clawed bare feet  | 5     | a rank, meaty smell     | 6 | h     | ac   | 1 | two | - | 2 | n   | - | dtw
+brown orc   | hyeka   | rm   | mnx    | 1-7    | 3-6   | 2     | 150   | 50-40 | 40      | 20   | gargun   | c    | -1   | 6    | 3    | mhf    | *       | d     | f      | weapon            | body    | 3     | broad clawed bare feet  | 5     | a rank, meaty smell     | 3 | h     | agb  | 1 | two | - | 3 | w   | - | dtkm
+black orc   | khanu   | ak   | bnmx   | 1-7    | 1-3   | 1     | 150   | 50-40 | 40      | 20   | gargun   | l    | -3   | 6    | 3    | mhf    | *       | d     | f      | weapon            | body    | 3     | broad clawed bare feet  | 5     | a rank, meaty smell     | 3 | b     | hba  | 1 | two | c | 3 | n   | - | dk
+white orc   | kyani   | -    | nm     | 1-6    | 2-4   | 1     | 150   | 50-40 | 40      | 20   | gargun   | a    | 1    | 6    | 3    | m      | c       | d     | f      | weapon            | body    | 3     | furred bare feet        | 4     | a smell of wet fur      | 3 | o     | acq  | 1 | two | - | 3 | n   | - | tmw
+red orc     | viasal  | ak   | nmx    | 1-7    | 2-5   | 1     | 150   | 50-40 | 40      | 20   | gargun   | l    | -2   | 6    | 3    | mhf    | *       | d     | f      | weapon            | body    | 3     | broad clawed bare feet  | 5     | a rank, meaty smell     | 3 | h     | abc  | 1 | two | - | 3 | n   | - | dk
+orc king    | garking | ar   | bnmx   | 1-7    | 1-1   | 1     | 60    | 50-40 | 40      | 20   | gargun   | c    | -2   | 6    | 3    | mhf    | *       | d     | f      | weapon            | body    | 4     | broad clawed bare feet  | 5     | a rank, meaty smell     | 3 | H     | hoc  | 1 | two | l | 3 | n   | o | dkt
+dwarf       | khuzwar | lft  | bmx    | 1-7    | 2-5   | 2     | 100   | 50-10 | 50      | 22   | dwarves  | c    | -1   | 19   | 4    | mh     | *       | l     | f      | weapon            | body    | 5     | heavy booted feet       | 3     | a smell of lamp oil     | 3 | c     | bdq  | 3 | two | - | 3 | w   | f | gtskm
+dwarf miner | khuzmin | lfm  | mx     | 1-7    | 2-4   | 2     | 150   | 50-10 | 50      | 22   | dwarves  | c    | -1   | 19   | 4    | mh     | *       | l     | f      | weapon            | body    | 5     | heavy booted feet       | 4     | a smell of rock dust    | 3 | c     | fsq  | 2 | two | - | 3 | d   | f | gtskw
+dwarf elder | khuzeld | lft  | bmx    | 1-7    | 1-1   | 1     | 40    | 50-10 | 50      | 22   | dwarves  | c    | -2   | 19   | 4    | mh     | *       | l     | f      | weapon            | body    | 5     | heavy booted feet       | 3     | a smell of lamp oil     | 3 | H     | ohq  | 4 | two | l | 3 | d   | o | rgt
+elf         | sindwar | sf   | bn     | 0-5    | 2-4   | 1     | 150   | 60-15 | 50      | 18   | elves    | c    | -2   | 19   | 4    | fh     | t       | l     | f      | weapon            | body    | 2     | light booted feet       | 2     | a smell of green leaves | 4 | o     | hcq  | 3 | two | - | 4s | w   | - | rstw
+soldier     | manarms | lft  | b      | 0-3    | 2-5   | 2     | 80    | 50-10 | 40      | 20   | soldiers | a    | 0    | 19   | 4    | *      | *       | l     | f      | weapon            | body    | 4     | booted feet             | 3     | a smell of leather      | 2 | c     | bdt  | 2 | two | - | 4 | w   | - | dgtskm
+captain     | captain | lft  | b      | 0-3    | 1-1   | 1     | 60    | 50-10 | 40      | 20   | soldiers | c    | -1   | 19   | 4    | *      | *       | l     | f      | weapon            | body    | 4     | booted feet             | 3     | a smell of leather      | 2 | H     | oqd  | 3 | two | c | 4 | d   | d | rgk
