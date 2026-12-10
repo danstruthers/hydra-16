@@ -2668,3 +2668,13 @@ After OPEN.md was triaged against WORLD-MODEL.md (docs2), the user answered its 
 - **The game's ROM modules in a chip of their own** (a1's open question 1): in the empty socket U36, so a game
   change reprograms that chip alone and never prom0 or prom1 (the system's, and the hardware test's checksums). The
   user chose "Own chip in U36". Not built yet.
+
+## A walk stopped by a denizen, and a second game ROM module: the user's answers (2026-12-10)
+
+- **A walk to a thing stopped by a denizen still in the way** (rt3's open question 2, built/2026-12-09-rt3.md 3): a
+  take's walk cut short by a denizen walks on only if the way has cleared since the stop; a denizen still in the way
+  ends the take, told once ("A giant rat is in the way."). For every actor. The user chose "Stop if still blocked".
+  Not built yet.
+- **No second game ROM module now** (rt3's follow-up, built/2026-12-09-rt3.md 12): the four parts with no room (the
+  UI's where and tend, the world's intent_more and across) stay parts; looked at again if a sweep nears 90%, or when
+  new game code needs the ROM's room. The user chose "Not now".

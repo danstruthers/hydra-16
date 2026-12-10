@@ -531,12 +531,14 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   past 85% 3 (the base's 9), the means down; two worsts over the base's, each at one lag of eight at layout 0:
   dq0answer's "put the whetstone in the sack" 618,971 (G17's; its own work the base's) and dq0fightcmd's "wait"
   573,691 (a rat's blow in its window: the referee's round, parts work_done and fight_blows copied). **Left of RT1**:
-  part ui_requests in dq0wrom (it broke seven tests' choosers there: the report's open question 1); the parts with
-  no room (the UI's where and tend, the world's intent_more and across: dq0rom 332 bytes left, dq0wrom 1,425, the
-  main RAMs 528 and 395 over their floors; a second module past a bank changes prom0); strike_of with in_hand and
-  held_kinds to dq0wrom (a few hundred bytes: the blow's work_done copy); the take walked on after a denizen's stop,
-  told twice (open question 2); the maker's grower passes, 150,000 to 180,000 cycles between their looks (open
-  question 3). **Merged** (2026-12-10, 384b9fe6): the suite 594 of 594 on the merged head (one trend noted: dq0answer's
+  part ui_requests in dq0wrom (it broke seven tests' choosers there: the report's open question 1, the engineer's);
+  the parts with no room (the UI's where and tend, the world's intent_more and across: dq0rom 332 bytes left, dq0wrom
+  1,425, the main RAMs 528 and 395 over their floors): no second game ROM module now (the user's, 2026-12-10,
+  DECISIONS.md), looked at again if a sweep nears 90%; strike_of with in_hand and held_kinds to dq0wrom (a few
+  hundred bytes: the blow's work_done copy); the take walked on after a denizen's stop, told twice: to build by the
+  user's rule (2026-12-10, DECISIONS.md): it walks on only if the way has cleared, a denizen still there ends the
+  take, told once, for every actor; the maker's grower passes, 150,000 to 180,000 cycles between their looks (open
+  question 3, the engineer's). **Merged** (2026-12-10, 384b9fe6): the suite 594 of 594 on the merged head (one trend noted: dq0answer's
   turns "inventory" first letter 218,220, 5.8% over its 206,189), the four books' checks clean (the card's free
   space, 20 KB more), the game chip's image alone changed.
   dq0fightcmd's "wait" (103% at 80f2939a, the suite's lag) is won back without it (one14, built/2026-11-30-one14.md:
