@@ -114,7 +114,7 @@ const WORDS = {
 };
 
 // The tests that see the ROM's layout (its modules and banks, the ROM disk's files and sizes)
-const LAYOUT = ['boot', 'init', 'rom', 'bootsize', 'tools', 'rc', 'hwtest', 'hwtool', 'standing', 'bankrun'];
+const LAYOUT = ['boot', 'init', 'rom', 'bootsize', 'tools', 'rc', 'hwtest', 'hwtestrom', 'hwtestnogame', 'hwtool', 'standing', 'bankrun'];
 
 // The game's finer areas (--near AREA, an agent's working loop): by the dq0 tests' names (a test's near: [...] too)
 const NEAR = {

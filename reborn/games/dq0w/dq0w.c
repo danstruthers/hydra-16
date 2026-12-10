@@ -8556,7 +8556,7 @@ void __fastcall__ jobs (unsigned rows);        /* (jobs.s: the rows from the fir
 /* (jobs.s's lockstep, the turns pace's quiet, reads these: the table's rows, move's on its first) */
 typedef char LS_READS[sizeof jobs_due == 14 ? 1 : -1];
 
-#define ROM_STALE "dq0w: its code in the paged ROM (dq0wrom) is another build's: the ROM's to be flashed again\r\n"
+#define ROM_STALE "dq0w: the game ROM chip (U36) doesn't match this game: program it again\r\n"   /* (a1b's) */
 
 int main (int argc, char* argv[])
 {

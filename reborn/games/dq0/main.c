@@ -213,10 +213,10 @@ static int find_dirs (void)
 ** window's bank put back.  The game's start's first words before it (the screen not made yet: 2026-10-30, the start's
 ** progress shown), and a dot halfway (the overlays read in two runs, a dot after the first twelve banks, bank.s's
 ** OVL_DOT: the screen's silence under its 36M cycles, 2026-11-06, the designators' overlay 23); the UI's code in the
-** paged ROM found with it (dq0rom, OPEN.md's A1: another build's, said) */
+** paged ROM found with it (dq0rom, OPEN.md's A1: another build's, or no chip, said: the game ROM chip, U36, a1b's) */
 static void __fastcall__ ovl_in (int fd)
 {
-    static const char stale[] = "\r\ndq0: its code in the paged ROM (dq0rom) is another build's: the ROM's to be flashed again\r\n";
+    static const char stale[] = "\r\ndq0: the game ROM chip (U36) doesn't match this game: program it again\r\n";
     static unsigned char took;
 
     write (1, "Dingus Quest Zero is starting ...", 33);
@@ -227,7 +227,7 @@ static void __fastcall__ ovl_in (int fd)
                                                 **   as the world says its own; the exit's status short, the kernel
                                                 **   keeping 31 characters of it) */
         write (2, stale, sizeof stale - 1);
-        hy_exits ("dq0: ROM another build's");
+        hy_exits ("dq0: U36 chip doesn't match");
     }
 }
 

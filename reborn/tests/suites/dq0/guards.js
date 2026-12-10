@@ -178,9 +178,11 @@ function dq0GuardsTest() {
 }
 
 // dq0romstale, dq0romstaleui: a task's code in the paged ROM another build's (mod's HX_VERSION, its bytes' stamp,
-// made another: a board's ROM not flashed again after a build, games/dq0/OPEN.md's A1): the task says so as it starts
-// (said: dq0w.c's ROM_STALE, main.c's ovl_in; dq0lib.inc's ovl_load 2) and runs none of that code (a jump into it the
-// fetch guard's); status: the words of the shell's $status as the task's game ends (the UI's: it exits)
+// made another: a board's game ROM chip, U36, not programmed again after a build, games/dq0/OPEN.md's A1): the task
+// says so as it starts (said: dq0w.c's ROM_STALE, main.c's ovl_in; dq0lib.inc's ovl_load 2) and runs none of that code
+// (a jump into it the fetch guard's); status: the words of the shell's $status as the task's game ends (the UI's: it
+// exits).  dq0romnone (mod null): no game ROM chip at all, U36 empty (a board built before a1b, 2026-12-09), its banks
+// all $FF as the board reads them: the same said, none of its code run, dq0lib's either
 function dq0RomStaleTest(mod, said, what, status) {
   const A = a => (a - 0xA000) ^ 0x2000, bank = b => ((b & 0xF3) | ((b & 0x04) << 1) | ((b & 0x08) >> 1)) * 0x4000;   // (The
   return {                                                                                  //   image's: base's run.js)
@@ -188,6 +190,11 @@ function dq0RomStaleTest(mod, said, what, status) {
     init: 't_rc', cycles: 600e6,
     machine: { input: dq0Typed(['bind -a /sd/0/games /bin', 'hmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm', 'dq0 -p t -s 3 -c /ram/c.hm -T', ...(status ? [] : ['quit']), 'echo $status']) },
     rom(img) {                                        // (Its stamp's low byte made another, in the module directory's bank)
+      const { GAME_CHIP, CHIP } = require('../../../tools/romimg.js');
+      if (!mod) {                                     // (U36 empty: its 512K all $FF)
+        if (img.length >= (GAME_CHIP + 1) * CHIP) { img.fill(0xFF, GAME_CHIP * CHIP, (GAME_CHIP + 1) * CHIP); this.stamped = true; }
+        return img;
+      }
       const at = a => img[bank(0) + A(a)];
       for (let e = 0; e < at(0xA205); e++) {
         const b = 0xA208 + e * 16;
@@ -199,7 +206,7 @@ function dq0RomStaleTest(mod, said, what, status) {
     },
     expect: status ? [said, '% echo $status\n' + status] : [said],
     check() {
-      return this.stamped ? [] : ['no ' + mod + ' in the paged ROM: its stamp not made another'];
+      return this.stamped ? [] : [mod ? 'no ' + mod + ' in the paged ROM: its stamp not made another' : 'no game ROM chip (U36) in the image to empty'];
     },
     sdcard: true
   };
@@ -208,9 +215,11 @@ function dq0RomStaleTest(mod, said, what, status) {
 module.exports = {
   tests: [
     { name: 'dq0guards', ...dq0GuardsTest() },
-    { name: 'dq0romstale', ...dq0RomStaleTest('dq0wrom', "dq0w: its code in the paged ROM (dq0wrom) is another build's: the ROM's to be flashed again",
-      "Dingus Quest Zero's world's code in the paged ROM another build's (games/dq0/OPEN.md's A1, 2026-12-08: dq0wrom's stamp, HX_VERSION, its bytes' hash, not the world's own, as a board's ROM not flashed again after a build changed the world's code): the world started says so (\"its code in the paged ROM (dq0wrom) is another build's: the ROM's to be flashed again\") and runs none of it (the fetch guard's ROM jump)") },
-    { name: 'dq0romstaleui', ...dq0RomStaleTest('dq0rom', "dq0: its code in the paged ROM (dq0rom) is another build's: the ROM's to be flashed again",
-      "Dingus Quest Zero's UI's code in the paged ROM another build's (games/dq0/OPEN.md's A1's stage 2, 2026-12-08: dq0rom's stamp, HX_VERSION, not the UI's own): the game says so as it starts (\"dq0: its code in the paged ROM (dq0rom) is another build's: the ROM's to be flashed again\"), before any other task's started, and runs none of it (the fetch guard's ROM jump); the shell's $status \"dq0: ROM another build's\"", "dq0: ROM another build's") },
+    { name: 'dq0romstale', ...dq0RomStaleTest('dq0wrom', "dq0w: the game ROM chip (U36) doesn't match this game: program it again",
+      "Dingus Quest Zero's world's code in the paged ROM another build's (games/dq0/OPEN.md's A1, 2026-12-08: dq0wrom's stamp, HX_VERSION, its bytes' hash, not the world's own, as a board's game ROM chip, U36, not programmed again after a build changed the world's code, a1b's): the world started says so (\"the game ROM chip (U36) doesn't match this game: program it again\") and runs none of it (the fetch guard's ROM jump)") },
+    { name: 'dq0romstaleui', ...dq0RomStaleTest('dq0rom', "dq0: the game ROM chip (U36) doesn't match this game: program it again",
+      "Dingus Quest Zero's UI's code in the paged ROM another build's (games/dq0/OPEN.md's A1's stage 2, 2026-12-08: dq0rom's stamp, HX_VERSION, not the UI's own, a1b's U36): the game says so as it starts (\"dq0: the game ROM chip (U36) doesn't match this game: program it again\"), before any other task's started, and runs none of it (the fetch guard's ROM jump); the shell's $status \"dq0: U36 chip doesn't match\" (the kernel keeps 31 characters of it)", "dq0: U36 chip doesn't match") },
+    { name: 'dq0romnone', ...dq0RomStaleTest(null, "dq0: the game ROM chip (U36) doesn't match this game: program it again",
+      "Dingus Quest Zero with no game ROM chip (U36 empty, a board built before a1b, 2026-12-09: its banks all $FF, the module directory in U31 still naming dq0lib, dq0wrom and dq0rom there): the game says so as it starts, the stamp it reads $FFFF (build.js's romStamp never makes it), and runs none of U36's code, dq0lib's either (the fetch guard's ROM jump); the shell's $status \"dq0: U36 chip doesn't match\"", "dq0: U36 chip doesn't match") },
   ]
 };

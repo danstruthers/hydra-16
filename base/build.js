@@ -168,16 +168,18 @@ function hwtest() {
   return fs.existsSync(HWTEST_IMAGE) ? fs.readFileSync(HWTEST_IMAGE) : null;
 }
 
-// A rom.txt: { init, modules: [names] }
+// A rom.txt: { init, modules: [names], game: [names] } ("game NAME": a game's module, in modules too, in its own
+// chip, U36: romimg.js's game)
 function readManifest(file) {
-  const m = { init: null, modules: [] };
+  const m = { init: null, modules: [], game: [] };
   fs.readFileSync(file, 'latin1').split(/\r?\n/).forEach((raw, i) => {
     const line = raw.replace(/;.*/, '').trim();
     if (!line) return;
     const [what, name] = line.split(/\s+/);
     if (what === 'init') m.init = name;
     else if (what === 'module') m.modules.push(name);
-    else throw new Error(file + ':' + (i + 1) + ': "init NAME" or "module NAME"');
+    else if (what === 'game') { m.modules.push(name); m.game.push(name); }
+    else throw new Error(file + ':' + (i + 1) + ': "init NAME", "module NAME" or "game NAME"');
   });
   return m;
 }

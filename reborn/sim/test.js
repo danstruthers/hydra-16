@@ -81,7 +81,8 @@ function imageOf(t) {
 // The image tools' sources (an image kept is theirs: a change to them, every image made again)
 let toolsHash = null;
 function imageTools() {
-  return toolsHash || (toolsHash = crypto.createHash('sha1').update(['tools/romimg.js', '../base/tools/romimg.js', 'tools/romfs.js', 'sim/tools/hydrafs.js']
+  return toolsHash || (toolsHash = crypto.createHash('sha1').update(['tools/romimg.js', '../base/tools/romimg.js', 'tools/romfs.js', 'sim/tools/hydrafs.js',
+    'modules/rom.txt']
     .map(f => fs.readFileSync(path.join(ROOT, f), 'latin1')).join('\0')).digest('hex'));
 }
 

@@ -15,6 +15,13 @@
 //                         one of a bank at $A000 + 256 * its page (where it's linked: its header's load address),
 //                         in bank 0 after the directory, the free top of another's bank, or a bank of its own
 //   the banks after them  the ROM disk's HydraFS volume (/rom), as big as its files need (whole banks)
+//   banks $60-$7F         a game's modules (build's game: their names, rom.txt's "game" lines), in a chip of their
+//                         own, U36 (GAME_CHIP: the board's 74F138, U24, selects it for bank bits 7-5 011, its ~Y3,
+//                         nBROMC3_S, at U36's ~CE: board/BankedROM.kicad_sch, ZPMirrorRAM.kicad_sch).  Each at its
+//                         page of a bank of its own (its banks in a row), in their order from bank $60: so a game's
+//                         change is U36's bytes alone (the user's, 2026-12-09: DECISIONS.md), the module
+//                         directory's entries as they were while each keeps its banks.  The system's modules and its
+//                         ROM disk stay below it, in the first three sockets; the hardware test's sums leave it out
 // A small module isn't a bank's: plan() finds each one that's linked at $A000 (and may move) the first bank with room,
 // at the lowest page there, and the build links it at that page; build() then places it there again (the same way).
 // Banks in socket order: the Nth bank used is the CPU's bank N (socketBank, once a swap of bits 6 and 7 that the
@@ -25,14 +32,15 @@
 // the V1 board a bank number's bits 2 and 3 trade places before they reach the chips (bits 6 and 7 reach the
 // chip select straight: measured on the board, 2026-10-13), so bank b sits at bank swap(b)'s place
 // (sim/lib/machine.js: romBank).  It's whole chips, as many as what's there needs: chip k
-// is its 512K from k * 512K (build.js writes each to bin/promK.bin).
+// is its 512K from k * 512K (build.js writes each to bin/promK.bin, the game's chip to bin/gamerom.bin: images.js's
+// chipFile).
 //
 // Usage: node tools/romimg.js OUT.bin --init NAME [--hwtest OLD_PAGED_ROM.bin --bios BIOS.bin] [--romfs MANIFEST
-//        --romfs-lib ROMFS.js] MODULE.bin ...  (--list: what's where)
-// From Node: build({ modules: [Buffer, ...], init: 'name', hwtest, bios, romfs: romfs.js's files, romfsLib: romfs.js })
-// gives { image,
-// entries, disk, banks, chips } (disk: the ROM disk, its files read back from the image: romfs.js's readBack, or
-// null; banks: the banks used, in socket order; chips: the image's 512K chips).
+//        --romfs-lib ROMFS.js] [--game NAME ...] MODULE.bin ...  (--list: what's where)
+// From Node: build({ modules: [Buffer, ...], init: 'name', hwtest, bios, romfs: romfs.js's files, romfsLib: romfs.js,
+// game: [the game's modules' names] }) gives { image, entries, disk, banks, chips, sysChips } (disk: the ROM disk,
+// its files read back from the image: romfs.js's readBack, or null; banks: the system's banks used, in socket order;
+// chips: the image's 512K chips, U36's with a game; sysChips: the system's, from chip 0).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -46,6 +54,7 @@ const SIGNATURE = 'Hydra-16 reborn paged ROM: block 0 this and the ROM disk\'s p
   'bank 1 the hardware test; the modules from bank 2, then the ROM disk\'s volume\r\n';
 const BLOCKS_PER_BANK = BANK / 512, ROM_BANKS = 256, CHIP = 32 * BANK, CPU_SUMMED = 64;
 const HWT_BANK = 1, HWT_SUMS = 0xDF00, HWT_SUMS_SIZE = 256, FIRST_MODULE_BANK = 2;
+const GAME_CHIP = 3, GAME_BANK = GAME_CHIP * 32, GAME_BANKS = 32;   // (A game's modules: U36, banks $60-$7F)
 const romBank = b => (b & 0xF3) | ((b & 0x04) << 1) | ((b & 0x08) >> 1);     // (Bank b's place in the chips: bits 2 and 3 crossed)
 const socketBank = n => n;                                  // (The Nth bank in socket order is the CPU's bank N: bits 6 and 7 go straight)
 
@@ -85,7 +94,9 @@ function readHeader(data, what) {
 // bank 0 after the directory, one of those before it (the top of a module's last bank, or of a module of a bank's),
 // or a new one.  plan: a module with e.pack gets the lowest page with room, in the first bank that has it (so, linked
 // there, it's placed there again).  Only the room after each module's end is used: a module's banks before its last
-// are filled out to 16K by the link, and their ends can't be told.  OUT: the banks used (socket order)
+// are filled out to 16K by the link, and their ends can't be told.  A game's module (e.game) isn't the system's: each
+// in turn from GAME_BANK (U36's first), at its page of a bank of its own, its banks in a row, so none moves while
+// each keeps its banks.  OUT: the system's banks used (socket order)
 function place(entries, plan = false) {
   const banks = [];                                           // Each bank's pages in use: { n (socket order), used }
   const open = n => { const b = { n, used: new Uint8Array(PAGES) }; banks.push(b); return b; };
@@ -93,14 +104,15 @@ function place(entries, plan = false) {
   const fits = (b, page, pages) => page + pages <= PAGES && !b.used.subarray(page, page + pages).some(x => x);
   take(open(0), 0, MD_PAGES);
   let next = FIRST_MODULE_BANK;
-  for (const e of entries.filter(e => e.banks > 1)) {
+  const sys = entries.filter(e => !e.game);
+  for (const e of sys.filter(e => e.banks > 1)) {
     if (next % 64 + e.banks > 64) next += 64 - next % 64;    // (Banks N, N + 1 ... to the CPU as well: in a 64)
     e.bank = socketBank(next);
     if (e.page) throw new Error(e.name + ': a module of ' + e.banks + ' banks is at $A000');
     take(open(next + e.banks - 1), 0, Math.ceil(e.length / 256));
     next += e.banks;
   }
-  const small = entries.filter(e => e.banks === 1).sort((a, b) => b.length - a.length || (a.name < b.name ? -1 : 1));
+  const small = sys.filter(e => e.banks === 1).sort((a, b) => b.length - a.length || (a.name < b.name ? -1 : 1));
   for (const e of small) {
     const pages = Math.ceil(e.length / 256);
     let to = null;
@@ -114,13 +126,23 @@ function place(entries, plan = false) {
     take(to, e.page, pages);
     e.bank = socketBank(to.n);
   }
+  let g = GAME_BANK;
+  for (const e of entries.filter(e => e.game)) {
+    if (e.banks > 1 && e.page) throw new Error(e.name + ': a module of ' + e.banks + ' banks is at $A000');
+    e.bank = socketBank(g);
+    g += e.banks;
+  }
+  if (g > GAME_BANK + GAME_BANKS) throw new Error('the game\'s modules need ' + (g - GAME_BANK) + ' banks: its chip (U36) has ' + GAME_BANKS);
   return next;
 }
 
 // The pages the modules of a bank that may move are to be linked at (each with pack set: build.js's), for a paged
-// ROM of these modules, in this order.  OUT: { name: page }
-function plan(modules) {
-  const entries = modules.map((m, i) => Object.assign(readHeader(m.data, m.file || 'module ' + i), { pack: !!m.pack }));
+// ROM of these modules, in this order (game: the game's modules' names, never moved).  OUT: { name: page }
+function plan(modules, game = []) {
+  const entries = modules.map((m, i) => {
+    const e = readHeader(m.data, m.file || 'module ' + i);
+    return Object.assign(e, { game: game.includes(e.name), pack: !!m.pack && !game.includes(e.name) });
+  });
   for (const e of entries) if (e.pack) { if (e.banks !== 1) throw new Error(e.name + ': only a module of a bank moves'); e.page = 0; }
   place(entries, true);
   return Object.fromEntries(entries.filter(e => e.pack).map(e => [e.name, e.page]));
@@ -136,19 +158,21 @@ function put(image, bank, addr, bytes) {
 
 // hwtest: the old system's paged ROM image (its bank 1 is the hardware test), or none; bios: the BIOS ROM image,
 // for the checksums (with hwtest)
-function build({ modules, init, hwtest, bios, romfs: files, romfsLib: romfs }) {
+function build({ modules, init, hwtest, bios, romfs: files, romfsLib: romfs, game = [] }) {
   if (files && !romfs) throw new Error('a ROM disk needs its builder (romfsLib: HydraOS\'s tools/romfs.js)');
   const entries = modules.map((m, i) => readHeader(m.data || m, m.file || 'module ' + i));
+  for (const e of entries) e.game = game.includes(e.name);
+  const games = entries.some(e => e.game), top = games ? GAME_BANK : ROM_BANKS;   // (The system's banks end at U36's)
   if (entries.length > MD_MAX) throw new Error(entries.length + ' modules: ' + MD_MAX + ' at most');
   const names = new Set();
   for (const e of entries) { if (names.has(e.name)) throw new Error('two modules named ' + e.name); names.add(e.name); }
   let initIndex = 0xFF;
   if (init) { initIndex = entries.findIndex(e => e.name === init); if (initIndex < 0) throw new Error('no module ' + init + ' for init'); }
   if (initIndex !== 0xFF && entries[initIndex].type !== 1) throw new Error(init + ' is not a program');
-  let bank = place(entries);                                  // (The banks used, in socket order)
+  let bank = place(entries);                                  // (The system's banks used, in socket order)
   let disk = null;                                           // The ROM disk: its volume in the banks after them,
-  if (files && bank < ROM_BANKS) {                            //   whole banks, as many as its files need
-    const start = bank * BLOCKS_PER_BANK, most = ROM_BANKS * BLOCKS_PER_BANK - start;   // (From the blocks written: a
+  if (files && bank < top) {                                  //   whole banks, as many as its files need
+    const start = bank * BLOCKS_PER_BANK, most = top * BLOCKS_PER_BANK - start;   // (From the blocks written: a
     let blocks = Math.ceil(romfs.volume(files, most).length / BANK) * BLOCKS_PER_BANK, volume = null;  //   file's last
     while (!volume) {                                         //   zeros aren't, but they're its)
       try { volume = romfs.volume(files, blocks); }
@@ -157,8 +181,9 @@ function build({ modules, init, hwtest, bios, romfs: files, romfsLib: romfs }) {
     disk = { start, blocks, volume };
     bank += blocks / BLOCKS_PER_BANK;
   }
-  if (bank > ROM_BANKS) throw new Error('the modules and the ROM disk need ' + bank + ' banks: ' + ROM_BANKS + ' at most');
-  const chips = Math.ceil(bank * BANK / CHIP);
+  if (bank > top) throw new Error('the modules and the ROM disk need ' + bank + ' banks: ' + top + ' at most' +
+    (games ? ' (from bank ' + GAME_BANK + ', U36, the game\'s)' : ''));
+  const sysChips = Math.ceil(bank * BANK / CHIP), chips = games ? GAME_CHIP + 1 : sysChips;
   const image = Buffer.alloc(chips * CHIP, 0xFF);
   const block0 = disk ? romfs.table(disk.start, disk.blocks) : Buffer.alloc(512, 0);
   if (SIGNATURE.length > 0x1BE) throw new Error('the signature reaches the partition table');
@@ -190,13 +215,14 @@ function build({ modules, init, hwtest, bios, romfs: files, romfsLib: romfs }) {
     const block = n => { const b = Buffer.alloc(512); for (let i = 0; i < 512; i++) b[i] = read(image, socketBank(Math.floor(n / BLOCKS_PER_BANK)), WINDOW + (n % BLOCKS_PER_BANK) * 512 + i); return b; };
     disk.files = romfs.readBack(block, disk.start + disk.volume.length / 512, files);
   }
-  return { image, entries, disk, banks: bank, chips };
+  return { image, entries, disk, banks: bank, chips, sysChips };
 }
 
 // The hardware test's table of the ROMs' checksums (os_rom/tools/romsum.js): the BIOS pages (1 byte), the paged
 // banks (1), then a CRC of each page ($E000-$FEFF) and of each bank as the CPU sees it ($A000-$DEFF), low first.
 // The banks are 0 to banks - 1, as the CPU selects them: the first two sockets' at most (CPU_SUMMED), as the
-// socket order goes on at bank 128 (the old test counts banks in a row)
+// socket order goes on at bank 128 (the old test counts banks in a row); the system's (build's), never a game's
+// chip's (U36, from bank $60), so the table, and prom0, are the same for any game
 function sums(bios, image, banks) {
   const pages = bios.length / PAGE;
   if (2 + 2 * (pages + banks) > HWT_SUMS_SIZE) throw new Error('too many pages and banks for the hardware test\'s table');
@@ -218,6 +244,7 @@ function read(image, bank, addr) {
 function main(argv) {
   const out = argv[0], mods = [];
   let init = null, list = false, hwtest = null, bios = null, files = null, romfs = null;
+  const game = [];
   for (let i = 1; i < argv.length; i++) {
     if (argv[i] === '--init') init = argv[++i];
     else if (argv[i] === '--list') list = true;
@@ -225,12 +252,13 @@ function main(argv) {
     else if (argv[i] === '--bios') bios = fs.readFileSync(argv[++i]);
     else if (argv[i] === '--romfs') files = argv[++i];
     else if (argv[i] === '--romfs-lib') romfs = require(path.resolve(argv[++i]));
+    else if (argv[i] === '--game') game.push(argv[++i]);
     else mods.push(argv[i]);
   }
-  if (!out || !mods.length) { console.error('usage: romimg.js OUT.bin [--init NAME] [--hwtest OLD.bin --bios BIOS.bin] [--romfs MANIFEST --romfs-lib ROMFS.js] [--list] MODULE.bin ...'); process.exit(2); }
+  if (!out || !mods.length) { console.error('usage: romimg.js OUT.bin [--init NAME] [--hwtest OLD.bin --bios BIOS.bin] [--romfs MANIFEST --romfs-lib ROMFS.js] [--game NAME ...] [--list] MODULE.bin ...'); process.exit(2); }
   if (files && !romfs) throw new Error('--romfs: with --romfs-lib (HydraOS\'s tools/romfs.js)');
   const { image, entries, disk } = build({ modules: mods.map(f => ({ file: f, data: fs.readFileSync(f) })), init, hwtest, bios,
-    romfs: files && romfs.manifest(files), romfsLib: romfs });
+    romfs: files && romfs.manifest(files), romfsLib: romfs, game });
   fs.writeFileSync(out, image);
   if (list) for (const e of entries)
     console.log('bank ' + e.bank.toString(16).padStart(2, '0') + (e.page ? ' +$' + (e.page * 256).toString(16).toUpperCase().padStart(4, '0') : '       ') + '  ' + TYPES[e.type].padEnd(8) + e.name.padEnd(12) + e.data.length + ' bytes' + (e.name === init ? '  (init)' : ''));
@@ -241,4 +269,4 @@ function main(argv) {
 if (require.main === module) {
   try { main(process.argv.slice(2)); } catch (e) { console.error('romimg: ' + e.message); process.exit(1); }
 }
-module.exports = { build, plan, place, read, readHeader, romBank, socketBank, sums, crc16, CHIP, PAGE };
+module.exports = { build, plan, place, read, readHeader, romBank, socketBank, sums, crc16, CHIP, PAGE, GAME_CHIP, GAME_BANK };

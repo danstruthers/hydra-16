@@ -2,6 +2,9 @@
 ; build.js reads it; tools/romimg.js puts them in banks 1 on.  Only what must run in place is here: the drivers and
 ; what starts at boot, rc (a new one for each line typed at HyForth's prompt), the languages and the libraries;
 ; the tools are RAM programs on the ROM disk (programs/, romfs/romfs.txt: /rom/bin).
+; "game NAME" is a game's module: in the game ROM chip, U36 (banks $60-$7F, bin/gamerom.bin), not the system's three,
+; so a game's change is that chip's alone (the user's, 2026-12-09: DECISIONS.md; ../base/tools/romimg.js's game).
+; This file is the one place that says which modules are the game's.
 init        init
 module      init
 module      cons
@@ -19,6 +22,6 @@ module      numbers     ; (the number libraries: spec/numbers.def)
 module      math        ; (its math functions, in the same bank of RAM: numbers's registers)
 module      asm         ; (the W65C02S's instructions as as writes them: spec/asm.def; db, disasm and dis disassemble with it)
 module      unpack      ; (Packed banks unpacked in place: dq0's overlays, games/dq0/ovlpack.js)
-module      dq0lib      ; (Dingus Quest Zero's own library: its tasks' shared code, games/dq0/dq0lib.inc)
-module      dq0wrom     ; (Dingus Quest Zero's world's code in the paged ROM: games/dq0w's link's ROM area, A1's, build.js's gameRoms)
-module      dq0rom      ; (Its UI's code in the paged ROM: games/dq0's link's ROM area, A1's stage 2)
+game        dq0lib      ; (Dingus Quest Zero's own library: its tasks' shared code, games/dq0/dq0lib.inc)
+game        dq0wrom     ; (Dingus Quest Zero's world's code in the paged ROM: games/dq0w's link's ROM area, A1's, build.js's gameRoms)
+game        dq0rom      ; (Its UI's code in the paged ROM: games/dq0's link's ROM area, A1's stage 2)

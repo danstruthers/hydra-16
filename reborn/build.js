@@ -19,7 +19,9 @@
 //   4. the paged ROM       modules/rom.txt -> bin/prom0.bin, prom1.bin ... (../base/tools/romimg.js): a 512K image for
 //                          each socket it fills, in order, as many as it needs; with the hardware test in bank 1
 //                          (from ../os_rom/bin/paged_rom_C02.bin) and the ROMs' checksums for it, and the ROM
-//                          disk's volume after the modules (romfs/romfs.txt: tools/romfs.js), each file read back
+//                          disk's volume after the modules (romfs/romfs.txt: tools/romfs.js), each file read back;
+//                          rom.txt's game modules in the game ROM chip, U36: bin/gamerom.bin (a game's change that
+//                          chip's alone)
 //   5. the budgets         sizes, and room left (../base/tools/budget.js); and the games' room (headroom: each C
 //                          game's main RAM free, its overlays' and swapped parts'): the build failed if one of
 //                          Dingus Quest Zero's tasks, or the theme compiler or generator, has less main RAM free
@@ -36,7 +38,7 @@
 // rest once (GAME-CRITIQUE.md's 7.2, 2026-11-17: before, all of it twice, the rest coming out the same), and the images
 // named for the chip where they differ (../base/tools/images.js): the BIOS ROM's, bin/bios_rockwell.bin and
 // bios_wdc.bin, and the base's the same way in ../base/bin; the rest one file each (prom0.bin, prom1.bin, prom2.bin,
-// sdcard.img).  obj/ is the last build's: the Rockwell one's, unless --acia wdc.
+// gamerom.bin, sdcard.img).  obj/ is the last build's: the Rockwell one's, unless --acia wdc.
 // cc65's, ca65's and od65's runs are kept in obj/cache (../base/tools/objcache.js: each by a hash of everything it
 // read, the tool's own file, its flags and the environment it reads), and a run whose inputs are all as they were
 // isn't run again; cc65 and ca65 are given the repository's files by their names from here (../base's, from there),
@@ -416,10 +418,14 @@ function romChecked(dir, sources, objdir, cfg) {
 // it (games/dq0/dq0lib.inc's ovl_load: the ROM's code the card's task's).  The same bytes, the same stamp: a build that
 // leaves the ROM's code as it was (a part's change, an overlay's) leaves the board's ROM good, no new flashing (A1's,
 // 2026-12-08: the ROM's code holds every address of the main RAM it uses, so its bytes the same are the task's the
-// same).  OUT: ld65's -D for it
+// same).  With them the game ROM chip's libraries (rom.txt's game modules built from modules/: dq0lib), as they're in
+// that chip too (a1b, 2026-12-09: its own chip, U36): a chip of another build said, whichever of its modules changed.
+// Not $FFFF either, an empty socket's.  OUT: ld65's -D for it
 function romStamp(rom) {
-  const k = require('crypto').createHash('sha1').update(fs.readFileSync(rom)).digest().readUInt16LE(0) || 1;
-  return ['-D', '__ROMSTAMP__=$' + k.toString(16).toUpperCase().padStart(4, '0')];
+  const h = require('crypto').createHash('sha1').update(fs.readFileSync(rom));
+  for (const n of romimg.game()) if (fs.existsSync(at('modules', n))) h.update(fs.readFileSync(at('obj', 'modules', n + '.bin')));
+  const k = h.digest().readUInt16LE(0), stamp = k === 0 || k === 0xFFFF ? 1 : k;
+  return ['-D', '__ROMSTAMP__=$' + stamp.toString(16).toUpperCase().padStart(4, '0')];
 }
 
 // The games' room: each C program of games/ (its map, obj/games/NAME/NAME.map, and its link, its own NAME.cfg or
@@ -818,7 +824,7 @@ function buildGames(opt = {}) {
     const manifest = readManifest(at('modules', 'rom.txt')), modules = {};   //   it, the rest the whole build's)
     for (const n of manifest.modules) if (fs.existsSync(at('obj', 'modules', n + '.bin'))) modules[n] = fs.readFileSync(at('obj', 'modules', n + '.bin'));
     const r = promWritten(Object.assign(modules, roms), manifest, hwtest(), images.bios(ROOT, was.acia));
-    say('Paged ROM: made again with the games\' code (' + Object.keys(roms).join(', ') + '): ' + r.banks + ' banks of 256');
+    say('Paged ROM: made again with the games\' code (' + Object.keys(roms).join(', ') + '): ' + romSaid(r));
   }
   const card = sdcard.build(ROOT);
   say('SD card: ' + card.files.length + ' files, ' + card.bytes + ' bytes: bin/sdcard.img, ' + card.size / 1048576 + ' MB');
@@ -845,16 +851,29 @@ function gameRoms() {
   return out;
 }
 
-// The paged ROM's image (romimg.js's) from the modules in rom.txt's order, written to bin/prom0.bin ...: the whole
-// build's, and the games' (a game's code in the paged ROM, gameRoms: made again with it).  OUT: romimg.build's
+// The paged ROM's image (romimg.js's) from the modules in rom.txt's order, written to bin/prom0.bin ... (the system's
+// chips, U31, U32, U34) and bin/gamerom.bin (the game ROM chip, U36: rom.txt's game modules; images.js's chipFile):
+// the whole build's, and the games' (a game's code in the paged ROM, gameRoms: made again with it).  An empty socket
+// between them has no file.  OUT: romimg.build's
 function promWritten(modules, manifest, hwt, bios) {
   for (const n of manifest.modules) if (!modules[n]) throw new Error('modules/rom.txt: no module ' + n);
   const r = romimg.build({ modules: manifest.modules.map(n => ({ file: n, data: modules[n] })), init: manifest.init,
     hwtest: hwt, bios, romfs: romfs.manifest(at('romfs', 'romfs.txt')) });
-  const { retry } = require('../base/tools/images.js');   // (An image held a moment, by a reader or a scanner: again)
-  for (const f of fs.readdirSync(at('bin')).filter(f => /^prom\d*\.bin$/.test(f))) retry(() => fs.rmSync(at('bin', f)));   // (The last build's)
-  for (let k = 0; k < r.chips; k++) retry(() => fs.writeFileSync(at('bin', 'prom' + k + '.bin'), r.image.subarray(k * romimg.CHIP, (k + 1) * romimg.CHIP)));
+  const { retry, chipFile } = require('../base/tools/images.js');   // (An image held a moment, by a reader or a scanner: again)
+  for (const f of fs.readdirSync(at('bin')).filter(f => /^(prom\d*|gamerom)\.bin$/.test(f))) retry(() => fs.rmSync(at('bin', f)));   // (The last build's)
+  for (let k = 0; k < r.chips; k++) if (k < r.sysChips || k === romimg.GAME_CHIP)
+    retry(() => fs.writeFileSync(at('bin', chipFile(k) + '.bin'), r.image.subarray(k * romimg.CHIP, (k + 1) * romimg.CHIP)));
   return r;
+}
+
+// What the paged ROM's image holds, said (romimg.build's): its chips, their files and sockets
+function romSaid(r) {
+  const { chipFile } = require('../base/tools/images.js'), SOCKETS = ['U31', 'U32', 'U34'];
+  const sys = [...Array(r.sysChips)].map((_, k) => 'bin/' + chipFile(k) + '.bin (' + (SOCKETS[k] || '?') + ')').join(', ');
+  const game = r.entries.filter(e => e.game);
+  if (!game.length) return r.banks + ' banks of 256, ' + r.chips + ' chip' + (r.chips === 1 ? '' : 's') + ' of 512K: ' + sys;
+  return 'the system\'s ' + r.banks + ' banks of ' + romimg.GAME_BANK + ' in ' + sys + '; the game\'s ' + game.reduce((n, e) => n + e.banks, 0) +
+    ' of 32 (' + game.map(e => e.name).join(', ') + ') in bin/' + chipFile(romimg.GAME_CHIP) + '.bin, the game ROM chip (U36)';
 }
 
 function build(opt = {}) {
@@ -927,7 +946,7 @@ function build(opt = {}) {
     modules[n] = base.relinkModule(dir, objdir, at('obj', 'modules'), page, modules[n].length);
   }
   if (!hwt) say('(no ' + path.relative(ROOT, HWTEST_IMAGE) + ': the paged ROM has no hardware test)');
-  const { entries, disk, banks, chips } = promWritten(modules, manifest, hwt, bios);
+  const rom = promWritten(modules, manifest, hwt, bios), { entries, disk } = rom;
   fs.writeFileSync(at('obj', 'build.json'), JSON.stringify({ clock: opt.clock || 1, acia: opt.acia || 'rockwell' }) + '\n');
 
   const report = budget.report(base.ROOT, { modules, tests, progs, programs, samples, games, entries });
@@ -938,13 +957,12 @@ function build(opt = {}) {
       first + '-' + (first + disk.blocks / 32 - 1) + ', in socket order); every file read back as its source');
   }
   say('SD card: ' + card.files.length + ' files, ' + card.bytes + ' bytes (the samples, the songs, the benchmarks): bin/sdcard.img, ' + card.size / 1048576 + ' MB');
-  say('Paged ROM: ' + banks + ' banks of 256, ' + chips + ' chip' + (chips === 1 ? '' : 's') + ' of 512K: ' +
-    [...Array(chips)].map((_, k) => 'bin/prom' + k + '.bin').join(', '));
+  say('Paged ROM: ' + romSaid(rom));
   return { modules, tests, progs, programs, samples, games, manifest, report };
 }
 
 // Both chips' builds, and their images (the base's buildBoth): HydraOS's bin (its card's image too) and the base's
-const IMAGE_NAMES = /^(bios|prom\d+)(_(rockwell|wdc))?\.bin$|^sdcard(_(rockwell|wdc))?\.img$/;
+const IMAGE_NAMES = /^(bios|prom\d+|gamerom)(_(rockwell|wdc))?\.bin$|^sdcard(_(rockwell|wdc))?\.img$/;
 function buildBoth(opt = {}) {
   const c = base.useCache(at('obj', 'cache'), opt);
   const r = base.buildBoth(opt, build, [[at('bin'), IMAGE_NAMES], [atBase('bin'), base.IMAGE_NAMES]]);
