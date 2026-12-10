@@ -538,9 +538,9 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   hundred bytes: the blow's work_done copy); the take walked on after a denizen's stop, told twice: to build by the
   user's rule (2026-12-10, DECISIONS.md): it walks on only if the way has cleared, a denizen still there ends the
   take, told once, for every actor; the maker's grower passes, 150,000 to 180,000 cycles between their looks (open
-  question 3, the engineer's). **Merged** (2026-12-10, 384b9fe6): the suite 594 of 594 on the merged head (one trend noted: dq0answer's
-  turns "inventory" first letter 218,220, 5.8% over its 206,189), the four books' checks clean (the card's free
-  space, 20 KB more), the game chip's image alone changed.
+  question 3, the engineer's). **Merged** (2026-12-10, 384b9fe6): the suite 594 of 594 on the merged head (one
+  trend noted: dq0answer's turns "inventory" first letter 218,220, 5.8% over its 206,189), the four books' checks
+  clean (the card's free space, 20 KB more), the game chip's image alone changed.
   dq0fightcmd's "wait" (103% at 80f2939a, the suite's lag) is won back without it (one14, built/2026-11-30-one14.md:
   the UI rung as the world asks the referee with a command in hand; the maker rung once by the events, and by a test's
   scene only while its part's to do): its round's world parts (some 110,000 cycles of copies) are what stage 3 would
