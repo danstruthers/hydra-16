@@ -82,9 +82,14 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   have a ROM module (dq0wrom, dq0rom), its bank at $A000 for the task's life; a function goes there by
   `#pragma code-name "ROMCODE"`, called by jsr as before (no copy). Code only, never main nor anything the game's
   library calls back (build.js's romChecked fails the build); a ROM of another build is caught by its stamp and said.
-  Main RAM free: the world 2,156 -> 5,458, the UI 3,306 -> 7,551, the room RT1's stage 3 asked for. Left: its open
-  question 1, the board's flashing (prom1, and prom0 for the hardware test's checksums, with nearly every card;
-  a chip of the game's own?).
+  Main RAM free: the world 2,156 -> 5,458, the UI 3,306 -> 7,551, the room RT1's stage 3 asked for (5,478
+  and 7,567 since a1b's shorter messages). Its open
+  question 1, the board's flashing, **answered by the user** (2026-12-09, DECISIONS.md) **and built** (a1b, the
+  report's section 13): the game's ROM modules in a chip of their own, U36 (rom.txt's `game` lines; banks $60-$7F,
+  dq0lib 96, dq0wrom 97, dq0rom 98; bin/gamerom.bin). A game change reprograms U36 alone: prom0-2 byte for byte the
+  same across a world change and a UI change. A U36 of another build, or none, is said as the game starts
+  (dq0romstale, dq0romstaleui, dq0romnone); the hardware test passes with U36 or without it. Left: bin/gamerom.bin
+  to be committed with the next refresh of the images; the report's open question 2 (U36's own directory?).
 - **S2c. The tests' scenes, what's left** (built/2026-11-24-scene1.md, its open questions 1 and 2):
   - the senses get a scene part, by the rule that every task owning state a test sets has one (dq0heading pokes the
     senses' RAM; dq0p is 242 bytes over its floor);
