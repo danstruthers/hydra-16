@@ -597,8 +597,9 @@ static unsigned long walk_t;                    /* (walk's: the time it takes) *
 void __fastcall__ walk (unsigned char d);       /* (Part walks's, its stub: across's, part across's) */
 
 
-#pragma code-name (push, "SW_intent_few_CODE")  /* (The main RAM's room, 2026-11-03) */
-#pragma rodata-name (push, "SW_intent_few_RODATA")
+#pragma code-name (push, "ROMCODE")     /* (Part intent_few's till rt3's, 2026-12-10: dq0wrom's, its copies in a turn's
+                                                **   window gone, RT1's stage 3; the main RAM's room, 2026-11-03) */
+#pragma rodata-name (push, "RODATA")
 void __fastcall__ no_way (unsigned why);
 
 /* Stopped by a denizen in its way before it's gone a square (told: the actor's) */
@@ -7181,7 +7182,7 @@ static void __fastcall__ intent (struct msg* m)
 }
 
 /* ==== Part intent_few: a turn, a wait, the quit (intent's; its own part, the main RAM's room: slice 4.2's) */
-#pragma code-name (push, "SW_intent_few_CODE")
+#pragma code-name (push, "ROMCODE")     /* (dq0wrom's since rt3's, 2026-12-10) */
 
 /* Tired a level more by strenuous work (pc_tired): asked, soft, as it goes on (the main loop's: here, the main RAM's
 ** room, one20d's) */
@@ -7195,7 +7196,7 @@ void s_tired_ask (void)
     pc_tired = 0;
     task_word (&m);
 }
-#pragma rodata-name (push, "SW_intent_few_RODATA")
+#pragma rodata-name (push, "RODATA")
 
 /* A timed long task begun, t tenths long (a wait, a sleep; the timed work, a spell's casting to come, as they're
 ** longer): its length in tenths, or in minutes past what sixteen bits of them hold (LONG_T, 100 minutes: the long
@@ -9018,8 +9019,9 @@ unsigned char __fastcall__ s_ways_near (unsigned char* tx, unsigned char* ty)
 ** first, or crawling; not at all); how fast its legs go (paced's: a limp the referee's steps, a hop a crawl's pace and
 ** strenuous work, a crutch a walk at most, a crawl), each way told once as it changes.  Its own part, the main RAM's
 ** room (HOUSE.md's hands and limbs) */
-#pragma code-name (push, "SW_legs_CODE")
-#pragma rodata-name (push, "SW_legs_RODATA")
+#pragma code-name (push, "ROMCODE")     /* (Part legs's till rt3's, 2026-12-10: dq0wrom's, its copies in a
+                                                **   line's window gone, RT1's stage 3) */
+#pragma rodata-name (push, "RODATA")
 
 #define POSE_T          10                      /* (Tenths: a body's position changed, but the Rise) */
 static unsigned char lfast;                     /* (A faster pace refused, told: lsaid the legs' way last told) */

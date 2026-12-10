@@ -1601,8 +1601,9 @@ void __fastcall__ s_came (const struct msg* m)
 
 /* ==== Part news: the rarer news of the world's, worded (events()'s, the character's: a dig, a ledge, a climb, a harm, a
 ** portal worked; its own part, the main RAM's room: slice 4.1b's) */
-#pragma code-name (push, "SW_news_CODE")
-#pragma rodata-name (push, "SW_news_RODATA")
+#pragma code-name (push, "ROMCODE")     /* (Part news's till rt3's, 2026-12-10: dq0rom's, its copies in a
+                                                **   line's window gone, RT1's stage 3) */
+#pragma rodata-name (push, "RODATA")
 
 /* The state a harm leaves the character in (shock, bleeding, a leg or an arm useless: rs.h's C_*, cond its low byte),
 ** said.txt's HARM.state: each once an answer, then "still" (a second harm's: a door battered, its trap after; task.c's
