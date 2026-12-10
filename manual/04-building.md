@@ -213,8 +213,8 @@ go on. Appendix I and Chapter 5's troubleshooting section can help.
 
 ## 4.4 Programming the ROM chips
 
-HydraOS lives in four flash ROM chips. If your kit's ROM chips came already programmed, they should have labels on
-them. Then skip to section 4.5.
+HydraOS lives in four flash ROM chips. The game on its SD card has a fifth, the **game ROM chip**. If your kit's ROM
+chips came already programmed, they should have labels on them. Then skip to section 4.5.
 
 To program them yourself, you need a **flash programmer** that connects to your PC by USB and supports SST39SF
 chips, and its software. The XGecu TL866II Plus and the T48 both do. For the PLCC chip you'll also need the
@@ -228,8 +228,10 @@ The files are in the HydraOS folder `reborn/bin` (see Chapter 2):
 | `prom0.bin` | SST39SF040 (512K, DIP-32) | **U31** | The paged ROM, part 1 |
 | `prom1.bin` | SST39SF040 (512K, DIP-32) | **U32** | The paged ROM, part 2 |
 | `prom2.bin` | SST39SF040 (512K, DIP-32) | **U34** | The paged ROM, part 3 |
+| `gamerom.bin` | SST39SF040 (512K, DIP-32) | **U36** | The game ROM chip: the game's own code |
 
-Together, the three paged ROM chips hold the drivers, the shells, the languages and the ROM disk's files.
+Together, the first three paged ROM chips hold the drivers, the shells, the languages and the ROM disk's files. The
+game ROM chip holds only the game's code. The game in `/sd/0/games` needs it, and nothing else does.
 
 > **CAUTION:** Look at the serial chip, U3, before you program U6. The Hydra was designed for Rockwell's
 > **R65C51**, and for that chip you program `bios_rockwell.bin`. But Rockwell stopped making it long ago, so your
@@ -249,8 +251,12 @@ For each chip:
 4. **Program** the chip, with *Verify* turned on. The software erases it, writes it, and reads it back to check.
 5. Put a **label** on the chip with its file's name and its place, for example "prom1 → U32".
 
-> **NOTE:** The other five paged ROM sockets, U30, U33, U35, U36 and U37, stay empty. They are there for HydraOS to
-> grow into. The board can hold up to 4 MB of ROM.
+> **NOTE:** When the game changes, program the game ROM chip again, with the new `gamerom.bin`. The other chips stay
+> as they are. If the chip doesn't match the game on the SD card, the game says so as it starts, and stops. With no
+> game ROM chip at all, HydraOS works just the same. Only the game won't start.
+
+> **NOTE:** The other four paged ROM sockets, U30, U33, U35 and U37, stay empty. They are there for HydraOS to grow
+> into. The board can hold up to 4 MB of ROM.
 
 > **TIP:** You may only be able to get a 512K SST39SF040 in a PLCC package for U6. You can use it instead of the
 > 128K SST39SF010A, but you must program the kernel's file into it **four times**: at addresses $00000, $20000,
@@ -281,6 +287,7 @@ Put each chip in the socket with its reference:
 | SST39SF010A, programmed with the kernel ROM for U3's chip: `bios_rockwell.bin` or `bios_wdc.bin` | U6 |
 | HM628512 (task RAM), or a DS1747 for a real-time clock | U7 |
 | SST39SF040, programmed with `prom0.bin`, `prom1.bin`, `prom2.bin` | U31, U32, U34 |
+| SST39SF040, programmed with `gamerom.bin` (the game ROM chip) | U36 |
 | YM2151 (sound) | U38 |
 | YM3012 (sound converter) | U41 |
 | TL074 (op-amps) | U42 |
@@ -482,7 +489,7 @@ pins are in the other:
 Before you switch on for the first time, check:
 
 * Every chip is in the right socket, the right way round, with no legs bent.
-* The ROM chips are programmed and in U6, U31, U32 and U34.
+* The ROM chips are programmed and in U6, U31, U32, U34 and U36.
 * One clock jumper is on J7, and the J30 jumper is on pins 1 and 2.
 * The memory card is plugged in, with its module jumper set.
 * The power supply is plugged into J11, and the power switch into J10.

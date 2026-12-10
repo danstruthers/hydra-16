@@ -53,7 +53,7 @@ fits them, with a box to tick as each one goes in. Then it says what each chip d
 | ☐ | U21, U49, U51, U53, U55, U58, U60 | 20 pins | 74F541 |
 | ☐ | U22 | 20 pins | 74ACT240 |
 | ☐ | U26 | 16 pins | 74F139 |
-| ☐ | U30 to U37 | 32 pins, wide | SST39SF040 (U31, U32 and U34 programmed; the rest empty) |
+| ☐ | U30 to U37 | 32 pins, wide | SST39SF040 (U31, U32, U34 and U36 programmed; the rest empty) |
 | ☐ | U38 | 24 pins, wide | YM2151 |
 | ☐ | U39 | 14 pins | 74ACT14 |
 | ☐ | U40 | 16 pins | 74F191 |

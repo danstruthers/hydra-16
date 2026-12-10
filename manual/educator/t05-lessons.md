@@ -238,7 +238,7 @@ new-window
 /> ps
 task  state   parent     cpu group  name
    0  ready   -          2.6     0  kernel
-   1  event   -          0.4     1  forth
+   1  event   -          0.5     1  forth
    3  ready   -          0.3     3  forth
   12  idle    -          0.0    12  snd
   13  idle    -          0.1    13  kdev

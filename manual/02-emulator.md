@@ -364,6 +364,7 @@ images to `reborn/bin`:
 * `bios_rockwell.bin` and `bios_wdc.bin` are for the kernel ROM. There's one for each kind of serial chip a Hydra
   can have (section 4.4).
 * `prom0.bin`, `prom1.bin` and `prom2.bin` are for the paged ROM chips.
+* `gamerom.bin` is for the game ROM chip, the paged ROM chip that holds the game's code.
 
 The emulator uses the new images the next time you start it. Chapter 4 shows you how to put them into a real
 Hydra's ROM chips.

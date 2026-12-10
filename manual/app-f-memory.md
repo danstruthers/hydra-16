@@ -48,7 +48,9 @@ with `SEG_CREATE`.
 The ROM bank register chooses one of 256 banks of 16K. That's 4 MB, in eight sockets, U30 to U37, of 512K (32 banks)
 each. HydraOS comes on three chips, in U31, U32 and U34 (section 4.4). They hold its modules, which are the drivers,
 the shells, the languages and the libraries, and then the ROM disk. A big module has banks of its own. A small one
-shares a bank with others, each in its own part of it. `mods` lists the modules and their banks (Chapter 11).
+shares a bank with others, each in its own part of it. `mods` lists the modules and their banks (Chapter 11). The
+game's modules are in a chip of their own, the game ROM chip in U36: banks 96 to 127. A new version of the game
+changes that chip alone.
 
 ## F.5 The I/O ports
 

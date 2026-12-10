@@ -54,6 +54,7 @@ are the same for both.
 | ☐ | ☐ | ☐ | | `prom0.bin` | SST39SF040 | U31 |
 | ☐ | ☐ | ☐ | | `prom1.bin` | SST39SF040 | U32 |
 | ☐ | ☐ | ☐ | | `prom2.bin` | SST39SF040 | U34 |
+| ☐ | ☐ | ☐ | | `gamerom.bin`, the game ROM chip | SST39SF040 | U36 |
 
 ✎ Which programmer did you use? On what date were the ROM images built, and from which version of HydraOS? You'll
 want to know this when you program them again.
@@ -77,6 +78,7 @@ socket.
 | | | SST39SF010A, programmed with the kernel ROM for U3's chip: `bios_rockwell.bin` or `bios_wdc.bin` | U6 | 1 |
 | | | HM628512 (task RAM), or a DS1747 for a real-time clock | U7 | 1 |
 | | | SST39SF040, programmed with `prom0.bin`, `prom1.bin`, `prom2.bin` | U31, U32, U34 | 3 |
+| | | SST39SF040, programmed with `gamerom.bin` (the game ROM chip) | U36 | 1 |
 | | | YM2151 (sound) | U38 | 1 |
 | | | YM3012 (sound converter) | U41 | 1 |
 | | | TL074 (op-amps) | U42 | 1 |
@@ -109,7 +111,7 @@ socket.
 | ☐ | Afterwards |
 |---|---|
 | ☐ | I looked along every chip from the side. No leg is bent under, or outside its socket. |
-| ☐ | The five empty sockets are U30, U33, U35, U36 and U37, and nothing else is empty. |
+| ☐ | The four empty sockets are U30, U33, U35 and U37, and nothing else is empty. |
 
 ✎ Does your Hydra have a DS1747 clock chip in U7, or an HM628512? And an R65C51 in U3, or a W65C51N?
 

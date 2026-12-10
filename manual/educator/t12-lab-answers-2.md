@@ -31,7 +31,7 @@ terminal serial
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 14512 KB of 16380 KB
+free 14508 KB of 16380 KB
 /> cat /dev/time
 2000-01-01 00:00:06
 ```
@@ -114,11 +114,11 @@ s/
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 14512 KB of 16380 KB
+free 14508 KB of 16380 KB
 /> cat /dev/sd/x/ctl
 rom 4 MB 8192 blocks
 hydrafs label=ROM
-partition at block 1120
+partition at block 1088
 free 2 KB of 735 KB
 /> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
@@ -153,7 +153,7 @@ file takes one, and a file of 4,097 bytes takes two.
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14512 KB    HYDRA-16
+0     sdhc   16380 KB    14508 KB    HYDRA-16
 x     rom    735 KB      2 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
@@ -162,7 +162,7 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2000-01-01 00:00 /sd/0/tiny
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14508 KB    HYDRA-16
+0     sdhc   16380 KB    14504 KB    HYDRA-16
 x     rom    735 KB      2 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
@@ -216,7 +216,7 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 /> echo start 16 >/dev/sd/s/ctl
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14512 KB    HYDRA-16
+0     sdhc   16380 KB    14508 KB    HYDRA-16
 x     rom    735 KB      2 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   127 KB      127 KB      SRAM
@@ -388,7 +388,7 @@ can give out.
 
 ```session
 /> cat /proc/1/status
-forth call - 100 1
+forth call - 104 1
 /> cat /proc/1/fd
 /
 0 rw #c 368 #c/cons
@@ -455,12 +455,12 @@ Without a real Hydra, do the task names instead:
 ```session
 % for(t in /proc/*) cat $t/status
 kernel ready - 464 0
-forth wait - 96 1
+forth wait - 100 1
 snd idle - 5 12
-kdev ready - 40 13
-storage idle - 298 14
-cons event - 107 15
-rc call 1 42 1
+kdev ready - 42 13
+storage idle - 299 14
+cons event - 105 15
+rc call 1 40 1
 ```
 
 ## Lab 15. Numbers and Bases

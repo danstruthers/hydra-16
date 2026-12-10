@@ -99,7 +99,7 @@ extra *before* you start.
 | ☐ | Ceramic capacitors | 78 | | |
 | ☐ | Electrolytic capacitors | 13 | | |
 | ☐ | Chip sockets, of all sizes | 64 | | |
-| ☐ | Chips for the sockets. Five ROM sockets stay empty. | 59 | | |
+| ☐ | Chips for the sockets. Four ROM sockets stay empty. | 60 | | |
 | ☐ | The crystal and the reset chip | 2 | | |
 | ☐ | Pin headers and pin sockets | 19 | | |
 | ☐ | Connectors: serial, audio, power and six slots | 9 | | |
