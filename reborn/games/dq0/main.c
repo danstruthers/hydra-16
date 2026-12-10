@@ -1112,10 +1112,22 @@ void o_fore_sync (void)
                                                 **   to strike (O_BEGUN, its rest still to work out: one19d), the line's
                                                 **   first letter not held behind the referee's whole round) */
     }
-    f = t ? FS_UI | FS_SENS | (c ? FS_CMD : 0) | (k ? FS_REF : 0) : c ? FS_UI | FS_PARSE : 0;
+    f = t ? FS_UI | FS_SENS | (c ? FS_CMD : 0) | (k ? FS_REF : 0) : c ? FS_UI | FS_PARSE :
+        (hub_mem (0, r, (const void*) &HUB->ui_want, 2), hub_mem (0, r + 2, (const void*) &HUB->ui_keys, 1),
+        r[0] == r[1] && !r[2]) ? FS_UI : 0;
                                                 /* (The turns pace: the command parser with the UI, the world not: a
                                                 **   line's parse in the background some 260,000 cycles of its 165,000,
-                                                **   dq0answer's "put the whetstone in the sack", speed8, 2026-11-21) */
+                                                **   dq0answer's "put the whetstone in the sack", speed8, 2026-11-21.
+                                                **   And the UI alone while the world's quiet for it (ui_want, w_idle:
+                                                **   the lockstep's), waiting on the player for a line's first key: one
+                                                **   that wakes it (the console's wake) seen at once, not after the
+                                                **   maker's look-ahead and the world's passes had their turns, 50,000
+                                                **   cycles of a line's first letter, dq0fightcmd's first "d": rt3's,
+                                                **   2026-12-09, RT1's stage 3.  Asleep, it takes nothing from them.
+                                                **   Not as the line's typed (ui_keys): its keys' echo the foreground's
+                                                **   then, eight ticks of a fast typist's line, the world's quiet passes
+                                                **   not had (a test's scene posted at its first key put after its
+                                                **   Enter, not before: dq0stirtyped's look, rt3's, 2026-12-10)) */
     if (f != fored) {
         o_fore_set (f);
     }

@@ -37,6 +37,10 @@ SWTABOV     = 2                     ; (Their records in overlay 2's bank, dq0w.c
 SWSTUBOV    = 33                    ; (The stubs' tables in overlay 33's bank, dq0w.cfg's SWSTP ...: a stub 4 bytes, not
                                     ;   6, the main RAM's room, room7, 2026-11-23)
 SWSTUB2     = 1                     ; (More than 256 stubs: the tables' second page, sw_call2's)
+SWBREAK     = 1                     ; (A job's first part copied in slices a line's Enter breaks off: jobs.s's sw_pre,
+                                    ;   ../dq0/swap.inc's swload and sw_brk; rt3's, 2026-12-10)
+            .exportzp   swapped             ; (jobs.s's sw_pre and sw_brk: the part in the area, the stubs' tables)
+            .export     sw_call2, sw_stubbank
 OVBANKS    = OVLS                  ; The overlays (dq0w.cfg's OV1 ...: the build's count, OVLS; things.h's OVBANKS)
 
             .zeropage
@@ -109,5 +113,6 @@ go:
             jmp         (fn)
 
             .include    "../dq0/swap.inc"
+sw_stubbank = _ovbank + SWSTUBOV - 1      ; (The stubs' tables' bank: sw_pre's)
 
             .include    "parts.inc"         ; (The parts and their stubs, the build's: parts.txt, ../dq0/parts.js)

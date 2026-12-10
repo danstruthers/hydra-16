@@ -3500,9 +3500,12 @@ unsigned char __fastcall__ s_wstart (char** argv)
 static void things (void);
 static void chart_job (void);
 static unsigned char burn_due_ (void);
-void burn_job (void);
+static void burn_run (void);                    /* (The lights' row's job: the time believed's pass its own, rt3's) */
+static unsigned char burn_held;                 /* (Its time believed's pass held, or its copy broken off: burn_run's,
+                                                **   the start's look, rt3's) */
 #define START_WORK      (2 * HY_TICK_HZ)        /* (The start's own work's longest: s_start's) */
-#define START_BURN()    (HUB->tpr && burn_due_ ())  /* (The lights' first minute, the start's: the real paces') */
+static unsigned char start_burn (void);
+#define START_BURN()    start_burn ()           /* (The lights' first minute, the start's: the real paces') */
 void __fastcall__ s_start (const char* dir)
 {
     unsigned t0;
@@ -3563,7 +3566,8 @@ void __fastcall__ s_start (const char* dir)
             chart_job ();
         }
         if (START_BURN ()) {
-            burn_job ();
+            burn_run ();                        /* (Its time believed's pass its own, rt3's: held, left
+                                                **   to the main loop's next pass that's free, start_burn's) */
         }
         stocks ();                              /* (Last: what the rest had made stocked too) */
     } while ((chart_late || START_BURN ()) && !HUB->ui_keys && (unsigned) (hy_ticks () - t0) < START_WORK);
@@ -8266,9 +8270,14 @@ static unsigned char trace_due (void)
 
 /* The passings journalled taken into the traces' store: part trace_store's, giving way as a command comes; 160,000 cycles of
 ** the world's and a part's swap, on whichever answer it fell: 2026-11-03 */
+unsigned char __fastcall__ sw_pre (const void* stub);   /* (jobs.s's: the job's first part copied in, in slices a line's
+                                                **   Enter breaks off at the real paces; 0 broken off, the job let be,
+                                                **   due still: rt3's, 2026-12-10, RT1 stage 3 (b)) */
 static void trace_job (void)
 {
-    tr_flush (TF_SOME);
+    if (sw_pre ((const void*) tr_flush)) {
+        tr_flush (TF_SOME);
+    }
 }
 
 /* The soonest an actor's long task is done (the hub's dtask, t_live one's under way: the one-path plan's step 2,
@@ -8433,10 +8442,18 @@ static unsigned char burn_due_ (void)
     return HUB->round && (burn_ask || HUB->now >= burn_due);
 }
 
+static unsigned char start_burn (void)          /* (START_BURN's: the start's, the real paces'; not once its time
+                                                **   believed's pass is held, burn_held: the main loop's next pass that's
+                                                **   free then, rt3's) */
+{
+    return HUB->tpr && burn_due_ () && !burn_held;
+}
+
 #pragma code-name (pop)
 
 /* The lights' minute (burn_due: a minute on, a rest's ten; or at once, burn_ask: a light's change, the time it believes
-** alone, TS_ASK, the sconces' pass, BA_SCONCES), once the game's begun (WQ_START's, its clock a game carried on's) */
+** alone, TS_ASK, the sconces' pass, BA_SCONCES), once the game's begun (WQ_START's, its clock a game carried on's).
+** The time it believes alone not here: burn_run's, part burning not copied in for it (rt3's) */
 #pragma code-name (push, "SW_burning_CODE")     /* (burns_now's: the main RAM's room, 2026-11-18) */
 #pragma rodata-name (push, "SW_burning_RODATA")
 void s_burn_job (void)
@@ -8445,19 +8462,6 @@ void s_burn_job (void)
                                                 **   its passes of the store, a command coming between, 2026-11-04) */
         burn_ask &= ~BA_SCONCES;
         sconce_lights (0xFF);
-    } else if (burn_ask == TS_ASK && HUB->now < burn_due) {
-        HUB->tb.due = 0;                        /* (The time it believes alone, if the burning's look isn't due: no light
-                                                **   looked at, its next look as it was, so nothing else moves for it; a
-                                                **   command in hand, its answer first, at the next look) */
-        burn_ask = 0;
-        if (!gw_held (&gburn, GW_LOOK | GW_ALL)) {    /* (The one give-way, 2026-11-19: at the
-                                                **   turns pace not held, at the real paces while anything's in hand) */
-            tsense ();                          /* (At the real paces; the turns pace's by its clock alone.  Not while
-                                                **   a line's typed either: its Enter came as it began, the UI not yet
-                                                **   round to it, and the command waited on it, 200,000 cycles, the
-                                                **   menacing turn's first letter 713,000; nor while a look one way's
-                                                **   rest is awaited, the senses' and the maker's, 2026-11-19) */
-        }
     } else {
         burns_now ();                           /* (The lights burnt down, a game minute's: part burning's; a command's answer
                                                 **   first, some 200,000 cycles of the world's) */
@@ -8471,6 +8475,34 @@ void s_burn_job (void)
 #pragma rodata-name (pop)
 void burn_job (void);                           /* (Its stub, bank.s's) */
 
+/* The lights' row's job (rt3's, 2026-12-10, RT1 stage 3 (b)): the time it believes alone (TS_ASK), if the burning's
+** look isn't due, its own pass (tsense, part time_believed): no light looked at, its next look as it was, so nothing
+** else moves for it, part burning not copied in for it; else part burning copied in, then its work (s_burn_job's).
+** Each part's copy in slices a line's Enter breaks off at the real paces (sw_pre): broken off, the rest not done, its
+** due as it was (burn_ask).  The time believed held by the one give-way (2026-11-19: at the turns pace not held, at
+** the real paces while anything's in hand: a line's typed, its Enter come as it began and the command waiting on it,
+** 200,000 cycles, the menacing turn's first letter 713,000; a command; a look one way's rest awaited, the senses' and
+** the maker's), or its copy broken off: asked again at the next pass that's free (GW_ALL's), nothing copied while it
+** waits.  It was the next minute's look: the game's first rest since it began (the referee's RS_EXERT, rest_go's,
+** minutes of it) left to the first line's intent, in its window (dq0pcfelled's played and normal first "d", the time
+** believed's pass held as the UI told the start: 40,000 to 60,000 cycles, rt3's, 2026-12-10) */
+static void burn_run (void)
+{
+    burn_held = 0;
+    if (burn_ask == TS_ASK && HUB->now < burn_due) {
+        if (gw_held (&gburn, GW_LOOK | GW_ALL) || !sw_pre ((const void*) tsense)) {
+            burn_held = 1;
+            return;
+        }
+        HUB->tb.due = 0;
+        burn_ask = 0;
+        tsense ();
+        hub_map (0);
+    } else if (sw_pre ((const void*) burn_job)) {
+        burn_job ();
+    }
+}
+
 /* The denizens' intents carried out (part den_bodies's den_intents); but a denizen's things to make (I_KIT) at the
 ** ring's tail made by part kit_run, part den_bodies not copied in for it, nor back after it as it gives way to a
 ** command come (its intent left in the ring, kit_off's): a small part's copy instead, 3,000 cycles.  Part den_bodies's
@@ -8481,11 +8513,20 @@ static void den_run (void)
 {
     hub_map (0);
     if (tasks_due ()) {
+        if (!sw_pre ((const void*) den_tasks)) {
+            return;                             /* (Its copy broken off by a line's Enter: the job due still, rt3's) */
+        }
         den_tasks ();                           /* (The actors' long tasks come to their end: part den_limbs's) */
         hub_map (0);
     }
-    if (DEN_INTENTS () && (HUB->di[HUB->di_tail].kind != I_KIT || kit_run ())) {
-        den_intents ();
+    if (DEN_INTENTS () && (HUB->di[HUB->di_tail].kind != I_KIT || kit_run ()) && sw_pre ((const void*) den_intents)
+        && !den_held ()) {
+        den_intents ();                         /* (Part den_bodies copied in first, in slices a line's Enter breaks
+                                                **   off: sw_pre's, rt3's.  Its give-way looked at again after the
+                                                **   copy, as den_intents looks before each intent: a line's first key
+                                                **   come as it was copied, none taken, the job due still; called, it
+                                                **   would only have looked and gone back (dq0hold's line typed again,
+                                                **   its first key in the copy at 37 bytes, rt3's, 2026-12-10) */
     }
 }
 
@@ -8555,7 +8596,7 @@ void (* const jobs_run[]) (void) = {
     stocks,                                     /* (Their things put down, marked so) */
     chart_job, trace_job,
     den_run,                                    /* (The denizens' intents carried out) */
-    look_job, dseq_job, burn_job
+    look_job, dseq_job, burn_run                /* (burn_run: burn_job's, its copies broken off by an Enter, rt3's) */
 };
 #define JOBS_EARLY      (0 | 8 << 8)            /* (jobs' rows: the first's offset, the end's times 256, 2 a row) */
 #define JOBS_LATE       (8 | 14 << 8)
