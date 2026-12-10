@@ -143,20 +143,24 @@ silence).  `x`, `M`, `L` and `N` are the YM2151's alone.
 A score is read whole into memory (about 17K at most); a mistake is reported with its channel (`play: x.mml: channel 2:
 no such drum`).  `/sd/0/songs/vera.mml` uses both chips.
 
-**How far ahead it compiles.**  `play` compiles a score into the RAM left past it (some 15K of compiled song), for up to
-2 seconds before the first note, and then whenever it's waiting for the next tick.  A busy passage takes longer to
-compile than to play, and is played from what was compiled ahead in the quieter ones; `vera.mml` (10.5K compiled) keeps
-its time throughout.  A score busier than that for longer (`/sd/0/songs/stress.mml`: every channel at once, 138K
-compiled for 80 seconds) falls behind its time.  Compile such a score first, and play the ZSM file from the RAM disk:
+**How far ahead it reads and compiles.**  `play` keeps the song ahead of it in the RAM left past it (some 15K): a
+score compiled, a ZSM file read.  It fills that before the first note (the whole song, if it's shorter), and then, as it
+plays, compiles whenever it's waiting for the next tick, or reads 512 bytes more when the next tick is 50 ms or more
+away (or that much has gone).  So a song of up to 15K plays from memory wherever it came from, `/pc` included (that's
+slow, some 600 bytes a second: `vera.zsm`, 10.5K, waits some 18 seconds before it starts).  A busy passage takes
+longer to compile than to play, and is played from what was compiled ahead in the quieter ones; `vera.mml` (10.5K
+compiled) keeps its time throughout.  A score busier than that for longer (`/sd/0/songs/stress.mml`: every channel at
+once, 138K compiled for 80 seconds) falls behind its time.  Compile such a score first, and play the ZSM file from the
+RAM disk:
 
 ```
 play -o /sd/0/songs/stress.mml /ram/stress.zsm
 play /ram/stress.zsm
 ```
 
-The first takes almost 4 minutes on the Hydra (`hysong.js` makes the same file on the PC at once: copy it to the card).
-From the RAM disk, `stress.zsm` keeps its time to a frame or two.  From a card it runs late in its busiest part: reading
-the card takes a fifth of the CPU.
+The first takes about 2 minutes on the Hydra (`hysong.js` makes the same file on the PC at once: copy it to the card).
+From the RAM disk, `stress.zsm` keeps its time to a frame or two.  From a card it runs late in its busiest parts:
+reading the card takes some 13% of the CPU, and those parts need all of it.
 
 ---
 

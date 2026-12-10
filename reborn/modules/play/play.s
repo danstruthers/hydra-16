@@ -18,8 +18,9 @@
 ; come between them); then it sleeps to the next tick by the system's tick (TICK_HZ a second: SLEEP_UNTIL), keeping
 ; a fraction, so the tempo is exact on average, if not each tick.  It holds the CPU for the song (PREEMPT_OFF): a
 ; task switch comes only as it sleeps or waits, so a tick's work isn't cut in two by another task's slice.  It reads
-; the file ahead as it waits, 256 bytes at a time.  Its end, or Ctrl-C, closes /dev/snd, which gives its channels
-; back, keyed off.
+; the file ahead into the RAM past it (mml.inc's ring, some 15K: a score's compiled bytes go there): till that's full
+; before the song's time starts, then 512 bytes at a time as it waits, when there's the time (zsm_idle).  Its end, or
+; Ctrl-C, closes /dev/snd, which gives its channels back, keyed off.
 ;   Its status: none; "usage"; the song's error ("play: song: why"); "not a song", "no sound", "channels busy"; a
 ; score's error ("channel 2: a note before an instrument" ...).
 
@@ -39,6 +40,8 @@ H_FM            = 9             ;   the FM channels ...
 H_PSG           = 10            ;   the PSG's (2) ...
 H_RATE          = 12            ;   the tick rate (2)
 FRAME_MAX       = 254           ; A tick's pairs, a write's at most (127 of them)
+ZSM_CHUNK       = 512           ; A ZSM file's read into the ring (as it plays: zsm_idle) ...
+ZSM_GAP         = TICK_HZ / 20  ;   with the next tick this far away (50 ms), if the ring's above a quarter
 FOREVER         = $FF           ; loops: the loop till it's stopped
 F_LOOP          = $01           ; -l
 F_OUT           = $02           ; -o
@@ -523,18 +526,19 @@ start:
             stz         eof
             lda         loops
             sta         rloops
-            lda         mml                                 ; (A score: compiled ahead, the ring full or M_LEAD's
-            beq         :+                                  ;   time spent, mml_idle's: then as it plays)
+            lda         mml                                 ; (A score: compiled ahead, the ring full or the song
+            beq         @zsm                                ;   done, before its time starts; then as it plays)
             jsr         mml_start
-            jsr         TICKS
-            clc
-            adc         #<M_LEAD
-            sta         m_tick
-            txa
-            adc         #>M_LEAD
-            sta         m_tick + 1
-            jsr         mml_idle
 :
+            jsr         m_step
+            bcc         :-
+            bra         @staged
+@zsm:
+            jsr         ring_open                           ; (A ZSM file: read ahead the same way, as a score's
+:                                                           ;   compiled, then as it plays: zsm_idle)
+            jsr         zsm_chunk
+            bcc         :-
+@staged:
             jsr         stage_read
             jsr         unstage
             jmp         stage_read
@@ -564,9 +568,8 @@ unstage:
             stz         staged + 1
             rts
 
-; Read ahead into stage, 256 bytes, if nothing's there yet; at the file's end, on from the loop point if the loop
-; is to be played again (rloops: so the stream finds it there after its $80, with no wait for a seek and a read).
-; OUT: staged (0: the end); eof at the file's end, or an error
+; Read ahead into stage, 256 bytes at most, if nothing's there yet: from the ring (a score's compiled, mml_stage;
+; a ZSM file's read, zsm_chunk: from the file now only if the ring's empty).  OUT: staged (0: the end)
 stage_read:
             lda         mml
             beq         :+
@@ -574,17 +577,110 @@ stage_read:
 :
             lda         staged
             ora         staged + 1
-            ora         eof
             bne         @done
-            LDR         r0, stage
-            LDR         r1, 256
+@fill:
+            lda         m_rn                                ; Something there?
+            ora         m_rn + 1
+            beq         :+
+            jmp         ring_take
+:
+            lda         eof                                 ; Empty: read now, or the end
+            bne         @done
+            jsr         zsm_chunk
+            bra         @fill
+@done:
+            rts
+
+; As the player waits for its next tick, with a ZSM file: a chunk of it read into the ring, if there's room for one
+; and the ring's below a quarter full, or the tick's ZSM_GAP or more away (a read's time: a card's block some 25 ms,
+; /pc's longer).  A song of up to the ring's size (some 15K) was read whole before its time started
+zsm_idle:
+            lda         eof
+            bne         @done
+            lda         m_rpages                            ; Below a quarter?
+            lsr
+            lsr
+            cmp         m_rn + 1
+            bcs         zsm_chunk
+            jsr         TICKS                               ; The tick ZSM_GAP or more away?
+            sta         t
+            stx         t + 1
+            sec
+            lda         next + 2
+            sbc         t
+            tax
+            lda         next + 3
+            sbc         t + 1
+            bmi         @done                               ; (Late already)
+            bne         zsm_chunk
+            cpx         #ZSM_GAP
+            bcs         zsm_chunk
+@done:
+            rts
+
+; A chunk of the ZSM file (ZSM_CHUNK bytes, or to the ring's end) read into the ring at its newest, if there's room
+; for one; at the file's end, on from the loop point if the loop is to be played again (rloops: so the stream finds
+; it there after its $80, with no wait for a seek and a read).  OUT: C = 0, read (or the loop's seek); C = 1, no room,
+; or the file's end (eof; or an error)
+zsm_chunk:
+            lda         eof
+            bne         @no
+            sec                                             ; Room: its size - m_rn >= ZSM_CHUNK?
+            lda         #0
+            sbc         m_rn
+            lda         m_rpages
+            sbc         m_rn + 1
+            cmp         #>ZSM_CHUNK
+            bcc         @no
+            LDR         r1, ZSM_CHUNK                       ; r1: ZSM_CHUNK, or the bytes to the ring's end
+            sec
+            lda         #0
+            sbc         m_rt
+            sta         t
+            lda         m_rpages
+            sbc         m_rt + 1
+            sta         t + 1
+            cmp         #>ZSM_CHUNK
+            bcs         :+
+            MOVR        r1, t
+:
+            lda         m_rt                                ; r0: the newest's place
+            sta         r0
+            clc
+            lda         m_rt + 1
+            adc         m_rbase
+            sta         r0 + 1
             lda         fd
             jsr         READ
             bcs         @end
-            sta         staged
-            stx         staged + 1
-            ora         staged + 1
-            bne         @done
+            sta         t
+            stx         t + 1
+            ora         t + 1
+            beq         @eof
+            clc                                             ; Read: the ring on by it
+            lda         m_rn
+            adc         t
+            sta         m_rn
+            lda         m_rn + 1
+            adc         t + 1
+            sta         m_rn + 1
+            clc
+            lda         m_rt
+            adc         t
+            sta         m_rt
+            lda         m_rt + 1
+            adc         t + 1
+            cmp         m_rpages                            ; (At its end: its start)
+            bcc         :+
+            lda         #0
+:
+            sta         m_rt + 1
+            clc
+            rts
+@no:
+            sec
+            rts
+@eof:
             lda         rloops                              ; The file's end: on at the loop point, if it's
             beq         @end                                ;   played again
             cmp         #FOREVER
@@ -601,11 +697,13 @@ stage_read:
             ldx         #0
             lda         fd
             jsr         SEEK
-            bcc         stage_read
+            bcs         @end
+            clc
+            rts
 @end:
             lda         #1
             sta         eof
-@done:
+            sec
             rts
 
 ; The tick's register pairs to /dev/snd (one write), and its PSG writes to /dev/psg (another), if there are any.
@@ -674,8 +772,11 @@ delay:
             FAR2        zpcm_feed
 :
             jsr         stage_read                          ; (Read ahead: this is the time for it)
-            lda         mml                                 ; (A score: compiled ahead till the tick before)
-            beq         :+
+            lda         mml                                 ; (A score: compiled ahead till the tick before; a
+            bne         :+                                  ;   ZSM file: a chunk read, if there's the time)
+            jsr         zsm_idle
+            bra         :++
+:
             sec
             lda         next + 2
             sbc         #1
