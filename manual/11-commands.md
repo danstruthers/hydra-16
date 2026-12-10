@@ -793,7 +793,7 @@ list.
 /> ps -a
 task  state   parent     cpu group  name
    0  ready   -          1.5     0  kernel
-   1  ready   -          0.4     1  forth -l
+   1  ready   -          0.5     1  forth -l
   12  idle    -          0.0    12  snd
   13  idle    -          0.1    13  kdev
   14  idle    -          1.4    14  storage

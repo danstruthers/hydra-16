@@ -389,7 +389,7 @@ can give out.
 
 ```session
 /> cat /proc/1/status
-forth call - 104 1
+forth call - 111 1
 /> cat /proc/1/fd
 /
 0 rw #c 368 #c/cons
@@ -455,12 +455,12 @@ Without a real Hydra, do the task names instead:
 
 ```session
 % for(t in /proc/*) cat $t/status
-kernel ready - 464 0
-forth wait - 100 1
-snd idle - 5 12
-kdev ready - 42 13
-storage idle - 299 14
-cons event - 105 15
+kernel ready - 459 0
+forth wait - 107 1
+snd idle - 6 12
+kdev ready - 43 13
+storage idle - 294 14
+cons event - 108 15
 rc call 1 40 1
 ```
 

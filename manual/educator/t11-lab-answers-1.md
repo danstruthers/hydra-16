@@ -287,7 +287,7 @@ task  state   parent     cpu group  name
 /> kill 2
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          3.6     0  kernel
+   0  ready   -          3.5     0  kernel
    1  ready   -          0.6     1  forth
   12  idle    -          0.0    12  snd
   13  idle    -          0.1    13  kdev
