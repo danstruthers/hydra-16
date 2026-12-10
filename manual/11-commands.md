@@ -232,7 +232,7 @@ Lists the disks that have started, with each one's kind, size, free space and la
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14508 KB    HYDRA-16
+0     sdhc   16380 KB    14528 KB    HYDRA-16
 x     rom    735 KB      2 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
@@ -644,7 +644,7 @@ SD card before you use the card with the Hydra (Chapter 14). The words after the
 /> mkfs s
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14508 KB    HYDRA-16
+0     sdhc   16380 KB    14528 KB    HYDRA-16
 x     rom    735 KB      2 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      511 KB
