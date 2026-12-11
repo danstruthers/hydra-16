@@ -155,7 +155,15 @@ function wayArm(m) {
 // the way's n as it's under way: narrow a passage's (else a room's floor: a way round the rat), off the rat gone again as
 // the walk stops before it, foe the walk a close-in to the other rat; first the rat on the way's first square before it's
 // typed, the walk refused at its first step; door the UI's walk to a feature, its own lines: seed 3's passage outside the
-// cell (dq0doorfar's), 'hit the door', the closed one two squares west, a rat on the square between)
+// cell (dq0doorfar's), 'hit the door', the closed one two squares west, a rat on the square between.  see: turned round
+// twice as it's put at its way's end, so it sees the rat on its way (its look made there: the senses' record from where
+// it stood before the scene till then).  dark: the lit torch left at the way's far end, the rat on its way (its square at)
+// before it's typed not seen: the walk sets out and meets it, "Something is in the way." (WORLD-MODEL.md's S1, bw's,
+// 2026-12-11).  feat: the UI's walk to a feature on a room's floor (featRun's: a door on a room two squares deep, walked
+// up to first from six squares along its wall; the scene's rat comes some three squares into a walk, wayArm's, so a walk
+// of six, and a lantern lit, its reach six squares, the door seen from there), a rat put on its way's square at as it's
+// under way: a way round it, walked round and the door examined; wall, another put across the room beside it: no way
+// round, its end, told once)
 const WAY_GAMES = [
   { id: 'take', kit: ' -k sword', narrow: true, n: 12, at: 7, drop: ['drop the sword'], cmd: 'take the sword' },
   { id: 'round', kit: ' -k sword', narrow: false, n: 9, at: 6, drop: ['drop the sword'], cmd: 'take the sword' },
@@ -164,12 +172,66 @@ const WAY_GAMES = [
   { id: 'goto', kit: ' -k sword', narrow: true, n: 12, at: 7, drop: ['drop the sword'], cmd: 'go to the sword' },
   { id: 'close', kit: '', narrow: true, n: 12, at: 7, foe: true, drop: ['drop the lit torch'], cmd: 'go to the rat' },
   { id: 'gather', kit: ' -k arrows', narrow: true, n: 12, at: 7, drop: ['drop the arrows', 'drop the lit torch'], cmd: 'gather the arrows' },
-  { id: 'take1', kit: ' -k sword', narrow: true, n: 12, at: 1, first: true, drop: ['drop the sword'], cmd: 'take the sword' },
-  { id: 'kept1', kit: '', narrow: true, n: 12, at: 1, first: true, drop: ['drop the backpack'], cmd: 'search the backpack' },
-  { id: 'close1', kit: '', narrow: true, n: 12, at: 1, first: true, foe: true, drop: ['drop the lit torch'], cmd: 'go to the rat' },
-  { id: 'gather1', kit: ' -k arrows', narrow: true, n: 12, at: 1, first: true, drop: ['drop the arrows', 'drop the lit torch'], cmd: 'gather the arrows' },
+  { id: 'take1', kit: ' -k sword', narrow: true, n: 12, at: 1, first: true, see: true, drop: ['drop the sword'], cmd: 'take the sword' },
+  { id: 'kept1', kit: '', narrow: true, n: 12, at: 1, first: true, see: true, drop: ['drop the backpack'], cmd: 'search the backpack' },
+  { id: 'close1', kit: '', narrow: true, n: 12, at: 1, first: true, dark: true, foe: true, drop: ['drop the lit torch'], cmd: 'go to the rat' },
+  { id: 'gather1', kit: ' -k arrows', narrow: true, n: 12, at: 1, first: true, dark: true, drop: ['drop the arrows', 'drop the lit torch'], cmd: 'gather the arrows' },
   { id: 'door1', kit: '', narrow: true, at: 1, first: true, door: [32721, 32724], cmd: '1', lines: ['look', 'step west', 's', 'look', 'hit the door', '1', 'look', 'inventory'] },
+  { id: 'dark', kit: ' -k sword', narrow: true, n: 12, at: 2, first: true, dark: true, drop: ['drop the sword', 'drop the lit torch'], cmd: 'take the sword' },
+  { id: 'feat', kit: ' -k lantern', feat: true, at: 5, see: true, drop: ['light the lantern'], cmd: 'examine the door ahead' },
+  { id: 'featx', kit: ' -k lantern', feat: true, wall: true, at: 5, see: true, drop: ['light the lantern'], cmd: 'examine the door ahead' },
 ];
+// (dq0wayheld's feat games: a door on the character's stratum's live chunks (world.h's T_DOOR, 3), its room's square
+// before it (F), F and six floor squares on from it along the wall (d), no one on them, a way round them (F + d's square
+// across the room the room's last, a wall beyond it and beside F + d in the door's wall, so a body on each walls it off:
+// the ways the room's, way's), the door the only one ahead of F + 6d facing along the wall to it (within 15 degrees of
+// it; any other door on its room's walls more than 30 off: 'the door ahead'); { win: the door, run: [F + 6d ... F],
+// across: F + d's across, park: two squares off them (two or more from each, and from the door) for the rats till
+// they're put }, or null.  The nearest the character)
+function featRun(m, h, L) {
+  const u16 = o => h[o] | h[o + 1] << 8, sn = h[L.pcSn], S = stratumRec(m, sn), C = S && liveChunks(m, sn), T_DOOR = 3;
+  if (!C) return null;
+  const tile = (x, y) => { const b = C[((x - S.x0) >> 5) + ',' + ((y - S.y0) >> 5)]; return b ? b[CK_TILE + ((y - S.y0) & 31) * 32 + ((x - S.x0) & 31)] & 15 : -1; };
+  const taken = (x, y) => [...Array(L.nactors).keys()].some(k => { const o = L.actor + k * L.actorSize; return h[o + L.aState] && h[o + L.aSn] === sn && u16(o + L.aX) === x && u16(o + L.aY) === y; });
+  const px = u16(L.pcX), py = u16(L.pcY), D = [[1, 0], [0, 1], [-1, 0], [0, -1]], free = (x, y) => tile(x, y) === T_FLOOR && !taken(x, y);
+  const doors = [];
+  for (let y = py - 24; y <= py + 24; y++) for (let x = px - 24; x <= px + 24; x++) if (tile(x, y) === T_DOOR) doors.push([x, y]);
+  const room = (x, y) => {                                 // (The room's floor about (x, y), its squares' box with its walls)
+    const seen = new Set([x + ',' + y]), q = [[x, y]], b = [x, y, x, y];
+    while (q.length && seen.size < 400) {
+      const [a, c] = q.pop();
+      b[0] = Math.min(b[0], a); b[1] = Math.min(b[1], c); b[2] = Math.max(b[2], a); b[3] = Math.max(b[3], c);
+      for (const [i, j] of D) if ([T_FLOOR, 5, 7, 8].includes(tile(a + i, c + j)) && !seen.has((a + i) + ',' + (c + j))) { seen.add((a + i) + ',' + (c + j)); q.push([a + i, c + j]); }
+    }
+    return ([u, v]) => u >= b[0] - 1 && u <= b[2] + 1 && v >= b[1] - 1 && v <= b[3] + 1;
+  };
+  const off = ([x, y], [dx, dy], [qx, qy]) => {            // (Degrees off the way faced, (dx, dy), from (x, y) to (qx, qy))
+    const vx = qx - x, vy = qy - y;
+    return Math.abs(Math.atan2(dx * vy - dy * vx, dx * vx + dy * vy)) * 180 / Math.PI;
+  };
+  let best = null;
+  for (const [x, y] of doors) {
+    for (const [nx, ny] of D) {
+      const fx = x + nx, fy = y + ny;
+      if (!free(fx, fy)) continue;
+      for (const [dx, dy] of D.filter(([a, b]) => a * nx + b * ny === 0)) {
+        const run = [0, 1, 2, 3, 4, 5, 6].map(k => [fx + k * dx, fy + k * dy]), ax = fx + dx + nx, ay = fy + dy + ny;
+        if (!run.every(([a, b]) => free(a, b)) || !free(ax, ay) || tile(ax + nx, ay + ny) !== T_WALL || tile(fx + dx - nx, fy + dy - ny) !== T_WALL) continue;
+        const from = run[6], face = [-dx, -dy], walls = room(fx, fy);
+        if (off(from, face, [x, y]) > 15 || doors.some(q => (q[0] !== x || q[1] !== y) && walls(q) && off(from, face, q) <= 30)) continue;
+        const d = Math.abs(fx - px) + Math.abs(fy - py);
+        if (!best || d < best.d) best = { d, win: [x, y], run: run.reverse(), across: [ax, ay] };
+      }
+    }
+  }
+  if (!best) return null;
+  const [sx, sy] = best.run[0], apart = (x, y) => [...best.run, best.across, best.win].every(([a, b]) => Math.max(Math.abs(a - x), Math.abs(b - y)) >= 2);
+  best.park = [];
+  for (let r = 2; r <= 8 && best.park.length < 2; r++) for (let y = sy - r; y <= sy + r; y++) for (let x = sx - r; x <= sx + r; x++) {
+    if (Math.max(Math.abs(x - sx), Math.abs(y - sy)) === r && best.park.length < 2 && [T_FLOOR, T_CORR].includes(tile(x, y)) && !taken(x, y) && apart(x, y)) best.park.push([x, y]);
+  }
+  return best.park.length === 2 ? best : null;
+}
 // The world's act table's rows by name (games/dq0w/acts.txt, acts.js's read: the one-path plan's stage 1, 2026-11-19): each
 // act's time, test, noise (loud; nz the character's E_NOISE's what, de an actor's E_DEN's), the same for every actor
 const dq0Acts = () => Object.fromEntries(require(path.join(TESTS, '..', 'games', 'dq0w', 'acts.js')).read(require(path.join(TESTS, '..', 'games', 'dq0', 'hubgen.js')).load()).map(r => [r.name, r]));
@@ -1039,10 +1101,10 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0wayheld', near: ['denizens', 'gear'], what: "Dingus Quest Zero's walk over cut short by a denizen walked on only if the way has cleared since the stop (the user's, 2026-12-10: \"a take's walk cut short by a denizen walks on only if the way has cleared since the stop; a denizen still in the way ends the take, told once ('A giant rat is in the way.'). For every actor.\"): twelve games at seed 3 (WAY_GAMES), each its thing dropped at one end of a straight way of the character's (wayRun's: a passage's, no way round a body on it; or a room's floor, one), two giant rats kept (dq0Alone), the character put at the other end, creeping, and the walk over typed; as it gets under way (its first step, the hub's: wayArm's scene) a rat put on the way's eighth square: a take ('take the sword') ends at the square before it, told once and last, nothing taken; on the room's floor it walks round it and takes the sword (as ever); the rat gone again as the walk stops before it (the stop's free_now), nothing told, the sword taken; a search of a thing lying off ('search the backpack', its walk over kept) ends, told once, not 'You can't get near enough to it.' after; 'go to the sword' stops, told once; a close-in ('go to the rat', its later legs) ends, told once, not 'You can't get near enough to the giant rat.' after; a gather ('gather the arrows') ends, told once, not 'You find nothing to gather.' after. Each stop's one E_NOWAY (N_DEN), the character on the square before the rat; each one ended taking no longer than the go-to's own walk and stop. And a walk refused at its first step (the user's answer of 2026-12-10, the same class: a walk cut short at no squares, the denizen still there; a rat put on the way's first square before it's typed): a take, a search of a thing lying off, a close-in and a gather, each told once and last, nothing after (not 'You can't get near enough to it.', 'You find nothing to gather.'), the character not moved, no time spent; and the UI's walk to a feature (seed 3's passage outside the cell, dq0doorfar's: 'hit the door', the closed door two squares west, chosen; a rat on the square between): told once and last, not 'You can't get near enough to it.' after, its command let go",
-      init: 't_rc', cycles: 16000e6,
+      name: 'dq0wayheld', near: ['denizens', 'gear'], what: "Dingus Quest Zero's walk over cut short by a denizen walked on only if the way has cleared since the stop (the user's, 2026-12-10: \"a take's walk cut short by a denizen walks on only if the way has cleared since the stop; a denizen still in the way ends the take, told once ('A giant rat is in the way.'). For every actor.\"): fifteen games at seed 3 (WAY_GAMES), each its thing dropped at one end of a straight way of the character's (wayRun's: a passage's, no way round a body on it; or a room's floor, one), two giant rats kept (dq0Alone), the character put at the other end, creeping, and the walk over typed; as it gets under way (its first step, the hub's: wayArm's scene) a rat put on the way's eighth square: a take ('take the sword') ends at the square before it, told once and last, nothing taken; on the room's floor it walks round it and takes the sword (as ever); the rat gone again as the walk stops before it (the stop's free_now), nothing told, the sword taken; a search of a thing lying off ('search the backpack', its walk over kept) ends, told once, not 'You can't get near enough to it.' after; 'go to the sword' stops, told once; a close-in ('go to the rat', its later legs) ends, told once, not 'You can't get near enough to the giant rat.' after; a gather ('gather the arrows') ends, told once, not 'You find nothing to gather.' after. Each stop's one E_NOWAY (N_DEN), the character on the square before the rat; each one ended taking no longer than the go-to's own walk and stop. And a walk refused at its first step for a body the character sees (the user's answer of 2026-12-11, built/2026-12-10-bw.md's: a walk whose only way is past a denizen doesn't set out; a rat put on the way's first square before it's typed, the character turned round twice so its look sees it): a take and a search of a thing lying off, each told once and last, nothing after (not 'You can't get near enough to it.'), the character not moved, no time spent; and the UI's walk to a feature (seed 3's passage outside the cell, dq0doorfar's: 'hit the door', the closed door two squares west, chosen; a rat on the square between): told once and last, not 'You can't get near enough to it.' after, its command let go. A body it doesn't know of isn't its walk's to refuse for (WORLD-MODEL.md's S1, bw's, 2026-12-11): the lit torch left at the far end, a rat in the dark passage between (on its first square, a close-in's and a gather's; on its second, a take's) sets out and is stopped where it meets it, told 'Something is in the way.' once and last (not its name: unseen), nothing after (not 'You can't get near enough to the giant rat.', 'You find nothing to gather.'), nothing taken, its time spent. And the UI's walk to a feature on a room's floor (featRun's: a room of seed 3's two squares deep, 'examine the door ahead' from six squares along its wall, walked up to first; a lantern lit, its reach six squares, so the door's seen from there), a rat put on its way's fifth square as it's under way: told once, it walks round it and the door's examined; another put across the room beside it (no way round): told once and last, its end, not 'You can't get near enough to it.' after, the character on the square before them",
+      init: 't_rc', cycles: 20000e6,
       machine: { input: dq0Typed(dq0Game({ lines: [
-        ...WAY_GAMES.flatMap(w => ['dq0 -p t -s 3 -c /ram/c.hm -T' + w.kit, ...(w.lines || ['look', ...w.drop, 'creep', 'wait', 'look', w.cmd, 'look', 'inventory']), 'quit']),
+        ...WAY_GAMES.flatMap(w => ['dq0 -p t -s 3 -c /ram/c.hm -T' + w.kit, ...(w.lines || ['look', ...w.drop, 'creep', 'wait', ...(w.see ? ['turn around', 'turn around'] : []), 'look', w.cmd, 'look', 'inventory']), 'quit']),
         'echo $status'] })) },
       start(m) {
         const self = this, a = m.acia, read = a.read, arm = wayArm(m);
@@ -1065,6 +1127,19 @@ module.exports = {
                   w.run = [[G.door[0] + 1, G.door[1]], G.door];
                   w.put = true;
                 }, null, 'a rat in the passage outside the cell, the others off', true);
+                else if (typed === 'look' && seen[typed] === 1 && G.feat) dq0SceneNow(m, (h, L, K, at, named) => {
+                  const rats = [...Array(L.nactors).keys()].filter(k => h[at(k) + L.aState] && named(k) === 'giant rat');
+                  dq0Alone(m, h, L, K, at, rats.slice(0, 2));
+                  if (rats.length < 2) return;
+                  const den = h[at(rats[0]) + L.aDen], fden = h[at(rats[1]) + L.aDen];
+                  DEN_AT(m, den, 32712, 32790)(h, L, K, at);   // (Off its floor a moment, then parked near, off the way: put in
+                  DEN_AT(m, fden, 32713, 32790)(h, L, K, at);  // it as the walk's under way; far, out of the world's live ones)
+                  const fr = featRun(m, h, L);           // (The cell's floor as it is with them gone)
+                  if (!fr) return;
+                  DEN_AT(m, den, ...fr.park[0])(h, L, K, at);
+                  DEN_AT(m, fden, ...fr.park[1])(h, L, K, at);
+                  Object.assign(w, { run: fr.run, win: fr.win, across: fr.across, den, fden });
+                }, null, 'a door to walk up to along its room\'s wall, two rats off', true);
                 else if (typed === 'look' && seen[typed] === 1) dq0SceneNow(m, (h, L, K, at, named) => {
                   const rats = [...Array(L.nactors).keys()].filter(k => h[at(k) + L.aState] && named(k) === 'giant rat');
                   const run = wayRun(m, h, L, G.n + 1, G.narrow);
@@ -1076,7 +1151,7 @@ module.exports = {
                   w.fden = h[at(rats[1]) + L.aDen];
                   const end = G.foe ? G.n - 2 : G.n - 1;
                   PC_AT(...w.run[end], ...w.run[end - 1])(h, L);
-                  DEN_AT(m, w.den, ...(G.first && !G.foe ? w.run[1] : w.park))(h, L, K, at);   // (first: on its walk's first square)
+                  DEN_AT(m, w.den, ...(G.first && !G.foe ? w.run[G.at] : w.park))(h, L, K, at);   // (first: on its walk's square at)
                   w.put = G.first && !G.foe || undefined;
                   if (G.foe) DEN_AT(m, w.fden, ...w.run[G.n - 1])(h, L, K, at);
                   else dq0Alone(m, h, L, K, at, [rats[0]]);
@@ -1084,7 +1159,7 @@ module.exports = {
                 if (typed === 'wait' && w.run) dq0SceneNow(m, PC_AT(...w.run[0], ...w.run[1]), null, 'the character at the other end of the way', true);
                 if (typed === G.cmd && w.run && G.first && G.foe) dq0SceneNow(m, (...s) => { w.put = BODY_AT(w.den, ...w.run[1])(...s); }, null,
                   'a rat on the way\'s first square as the close-in\'s typed (its target the other rat, the one the character sees)', true);
-                if (typed === G.cmd && w.run && !G.first) arm({ fn: (...s) => { w.put = BODY_AT(w.den, ...w.run[G.at])(...s); }, why: 'a rat in the way',
+                if (typed === G.cmd && w.run && !G.first) arm({ fn: (...s) => { w.put = BODY_AT(w.den, ...w.run[G.at])(...s); if (G.wall) w.wall = BODY_AT(w.fden, ...w.across)(...s); }, why: 'a rat in the way',
                   then: G.off && { at: w.run[G.at - 1], fn: (...s) => { w.off = BODY_AT(w.den, ...w.park)(...s); }, why: 'the rat gone from the way' } });
               }
               typed = '';
@@ -1097,33 +1172,42 @@ module.exports = {
       check(m, out) {
         const f = [], A = dq0Answers(out), T = dq0Turns(m), said = A.filter(x => WAY_GAMES.some(G => G.cmd === x.cmd)), invs = A.filter(x => x.cmd === 'inventory');
         const cmds = T.filter(t => WAY_GAMES.some(G => G.cmd === t.line)), took = t => t && t.at && t.after ? t.after.pc.now - t.at.pc.now : -1;
-        const STOP = 'A giant rat is in the way.', walks = {};
+        const STOP = 'A giant rat is in the way.', DARK = 'Something is in the way.', walks = {};
         WAY_GAMES.forEach((G, i) => {
           const w = this.ways[i] || {}, ans = (said[i] || { text: '' }).text;
           const inv = (invs[i] || { text: '' }).text, t = cmds[i], id = G.id + " ('" + G.cmd + "'): ";
-          if (!w.run) return f.push(id + 'the scene not set: no way of ' + (G.n + 1) + ' squares near, or no two giant rats');
+          if (!w.run) return f.push(id + 'the scene not set: ' + (G.feat ? 'no door with a way of seven squares along its wall near' : 'no way of ' + (G.n + 1) + ' squares near') + ', or no two giant rats');
+          if (G.wall && !w.wall) return f.push(id + 'no second rat put across the room');
           if (!w.put) return f.push(id + 'no rat put in the way: the walk never under way');
           if (!t) return f.push(id + 'its turn not found');
-          const told = ans.split(STOP).length - 1, stops = dq0Ev(t, 'E_NOWAY', { why: 'N_DEN' }).length;
+          const said1 = G.dark ? DARK : STOP, told = ans.split(said1).length - 1, stops = dq0Ev(t, 'E_NOWAY', { why: 'N_DEN' }).length;
           const pc = t.after && t.after.pc, at = pc ? [pc.x, pc.y] : null, stop = w.run[G.at - 1];
           walks[G.id] = took(t);
           if (G.off) {
             if (!w.off) f.push(id + 'the rat not taken away again as the walk stopped before it');
             if (told || stops) f.push(id + 'told "' + STOP + '" (' + told + ', ' + stops + ' E_NOWAY), the way clear again since the stop: ' + ans);
-          } else if (told !== 1 || stops !== 1) f.push(id + 'not told "' + STOP + '" once (' + told + ' times, ' + stops + ' E_NOWAY N_DEN): ' + ans);
-          if (G.off || !G.narrow) {
+          } else if (told !== 1 || stops !== 1) f.push(id + 'not told "' + said1 + '" once (' + told + ' times, ' + stops + ' E_NOWAY N_DEN): ' + ans);
+          if (G.dark && ans.includes(STOP)) f.push(id + 'the rat in the dark named, not seen: ' + ans);
+          if (G.feat && !G.wall) {               // (A way round it: walked round, up to the door, the command again)
+            const near = at && Math.abs(at[0] - w.win[0]) <= 1 && Math.abs(at[1] - w.win[1]) <= 1;
+            if (ans.endsWith(STOP) || !near) f.push(id + 'not walked round the rat up to the door ' + JSON.stringify(w.win) + ' (after: ' + JSON.stringify(at) + '): ' + ans);
+            if (!/door/i.test(ans.slice(ans.indexOf(STOP) + STOP.length))) f.push(id + 'the door not examined after the stop: ' + ans);
+            return;
+          }
+          if (G.off || !G.narrow && !G.feat) {
             if (!/Taken\.$/.test(ans)) f.push(id + 'the sword not taken, its walk on (' + (G.off ? 'the way clear again' : 'a way round the rat') + '): ' + ans);
             if (!/\bsword\b/.test(inv)) f.push(id + 'no sword in hand after: ' + inv);
             return;
           }
-          if (!ans.endsWith(STOP)) f.push(id + 'told more after "' + STOP + '": ' + ans);
+          if (!ans.endsWith(said1)) f.push(id + 'told more after "' + said1 + '": ' + ans);
           if (!at || at[0] !== stop[0] || at[1] !== stop[1]) f.push(id + 'the character not on the square before the rat ' + JSON.stringify(stop) + ' after: ' + JSON.stringify(at));
-          if (/^take1?$/.test(G.id) && /\bsword\b/.test(inv)) f.push(id + 'the sword taken all the same: ' + inv);
+          if (/^(take1?|dark)$/.test(G.id) && /\bsword\b/.test(inv)) f.push(id + 'the sword taken all the same: ' + inv);
           if (/can't get near enough|find nothing to gather|out of reach/.test(ans)) f.push(id + 'its own refusal told after the stop: ' + ans);
-          if (G.first && (!t.at || t.at.pc.x !== stop[0] || t.at.pc.y !== stop[1])) f.push(id + 'not from the square before the rat ' + JSON.stringify(stop) + ': ' + JSON.stringify(t.at && [t.at.pc.x, t.at.pc.y]));
-          if (G.first && took(t) !== 0) f.push(id + 'refused as it set out, but ' + took(t) + ' tenths spent: no walk, no time');
+          if (G.first && (!t.at || t.at.pc.x !== w.run[0][0] || t.at.pc.y !== w.run[0][1])) f.push(id + 'not from its way\'s start ' + JSON.stringify(w.run[0]) + ': ' + JSON.stringify(t.at && [t.at.pc.x, t.at.pc.y]));
+          if (G.first && !G.dark && took(t) !== 0) f.push(id + 'refused as it set out, but ' + took(t) + ' tenths spent: no walk, no time');
+          if (G.dark && !(took(t) > 0)) f.push(id + 'a rat it doesn\'t see, but no time spent (' + took(t) + ' tenths): refused as it set out, not met');
         });
-        for (const G of WAY_GAMES.filter(G => G.narrow && !G.off && G.id !== 'goto')) {
+        for (const G of WAY_GAMES.filter(G => G.narrow && !G.off && !G.dark && G.id !== 'goto')) {   // (Lit: the dark's its own pace)
           if (walks[G.id] >= 0 && walks.goto >= 0 && walks[G.id] > walks.goto) f.push(G.id + ': its walk ended took longer (' + walks[G.id] + ' tenths) than the go-to walk and its stop (' + walks.goto + ')');
         }
         return f;
