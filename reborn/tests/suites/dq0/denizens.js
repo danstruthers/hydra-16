@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { card, typed } = require('../../lib/common.js');
 const {
-  T_ROCK, T_FLOOR, T_WALL, T_CORR, T_WINDOW, CHUNK_BYTES, CHUNK_KEPT, WORLD_BANK_N, CSLOT_AT, liveChunks, stratumRec,
+  T_ROCK, T_FLOOR, T_WALL, T_CORR, T_WINDOW, CHUNK_BYTES, CHUNK_KEPT, WORLD_BANK_N, CSLOT_AT, CK_TILE, liveChunks, stratumRec,
   dq0Story, dq0Prose, inTurn, dq0Answers, dq0Turns, dq0Ev, dq0Rep, dq0Evs, dq0Need, dq0Never, dq0Carried, dq0Named, DQ0_I,
   dq0Act, dq0Told, dq0Den, dq0DoorAct, dq0DenWord,
   dq0Typed, dq0Portal, dq0Rec, dq0Scene, dq0SceneNow, dq0PcShock, dq0Aware, dq0PortalAt, dq0OnWords, dq0Timer, dq0Alone, dq0Paces, dq0Own, dq0WhenFree,
@@ -61,6 +61,108 @@ const BANDIT_AT_K = (m, h, L, K, at, k, x, y) => {
   R.mem[q + R.X] = x & 255; R.mem[q + R.X + 1] = x >> 8; R.mem[q + R.Y] = y & 255; R.mem[q + R.Y + 1] = y >> 8; R.mem[q + R.SN] = h[L.pcSn];
   h[L.denSeq] = h[L.denSeq] + 1 & 255;
 };
+// (dq0wayheld's and dq0denwayheld's: the user's rule of 2026-12-10, a walk cut short by a denizen walked on only if the
+// way has cleared since the stop) A straight way of n squares on the character's stratum (its live chunks), level, no one
+// on it, the nearest the character: narrow, a passage's (each square a passage's, the two beside it across the way
+// neither floor nor passage: no way round a body on it); else a room's floor, floor on one side or both, no one on it (a
+// way round one); [[x, y], ...] in order, or null
+function wayRun(m, h, L, n, narrow) {
+  const u16 = o => h[o] | h[o + 1] << 8, sn = h[L.pcSn], S = stratumRec(m, sn), C = S && liveChunks(m, sn);
+  if (!C) return null;
+  const at = (x, y, o) => { const b = C[((x - S.x0) >> 5) + ',' + ((y - S.y0) >> 5)]; return b ? b[o + ((y - S.y0) & 31) * 32 + ((x - S.x0) & 31)] : -1; };
+  const tile = (x, y) => { const t = at(x, y, CK_TILE); return t < 0 ? -1 : t & 15; }, open = (x, y) => [T_FLOOR, T_CORR].includes(tile(x, y));
+  const taken = (x, y) => [...Array(L.nactors).keys()].some(k => { const o = L.actor + k * L.actorSize; return h[o + L.aState] && h[o + L.aSn] === sn && u16(o + L.aX) === x && u16(o + L.aY) === y; });
+  const px = u16(L.pcX), py = u16(L.pcY);
+  let best = null;
+  for (const key of Object.keys(C)) {
+    const [cx, cy] = key.split(',').map(Number);
+    for (let j = 0; j < 32 * 32; j++) {
+      const x0 = S.x0 + cx * 32 + (j & 31), y0 = S.y0 + cy * 32 + (j >> 5), z = at(x0, y0, CK_TILE + 1024);
+      for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+        const sq = [];
+        for (let s = 0; s < n; s++) {
+          const x = x0 + s * dx, y = y0 + s * dy, a = open(x + dy, y + dx), b = open(x - dy, y - dx);
+          if (tile(x, y) !== (narrow ? T_CORR : T_FLOOR) || at(x, y, CK_TILE + 1024) !== z || taken(x, y) ||
+            (narrow ? a || b : !(a && !taken(x + dy, y + dx)) && !(b && !taken(x - dy, y - dx)))) break;
+          sq.push([x, y]);
+        }
+        const d = Math.abs(x0 - px) + Math.abs(y0 - py);
+        if (sq.length === n && (!best || d < best.d)) best = { d, sq };
+      }
+    }
+  }
+  return best && best.sq;
+}
+// (A scene's: the character put on x, y, facing the way to tx, ty)
+const PC_AT = (x, y, tx, ty) => (h, L) => {
+  h[L.pcX] = x & 255; h[L.pcX + 1] = x >> 8; h[L.pcY] = y & 255; h[L.pcY + 1] = y >> 8;
+  h[L.pcFace] = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]].findIndex(([dx, dy]) => dx === Math.sign(tx - x) && dy === Math.sign(ty - y));
+};
+// (A scene's: denizen den (its actor's slot as the scene's built) put on x, y of the character's stratum, its record and its
+// body, standing, friendly, about its business and not free again for some five minutes, so it stays where it's put;
+// BODY_AT its body alone, the world's part of a scene (one at once, as a walk's under way: the minds' records the hub's
+// again as they're next written back), true if it's put)
+const denSlot = (h, L, den) => [...Array(L.nactors).keys()].find(k => h[L.actor + k * L.actorSize + L.aState] && h[L.actor + k * L.actorSize + L.aDen] === den);
+const DEN_AT = (m, den, x, y, tenths = 3000) => (h, L, K, at) => {
+  const k = denSlot(h, L, den);
+  if (k === undefined) return;
+  const R = dq0Rec(m), q = R.at(den), far = tenths + (h[L.now] | h[L.now + 1] << 8 | h[L.now + 2] << 16);
+  BANDIT_AT_K(m, h, L, K, at, k, x, y);
+  h[at(k) + L.aAttitude] = R.mem[q + R.ATTITUDE] = K.AT_FRIENDLY;
+  h[at(k) + L.aDoing] = K.DO_ROAM;
+  for (let i = 0; i < 4; i++) h[at(k) + L.aReady + i] = far >>> (8 * i) & 255;
+};
+const BODY_AT = (den, x, y) => (h, L, K, at) => {
+  const k = denSlot(h, L, den);
+  if (k === undefined) return;
+  const o = at(k);
+  h[o + L.aX] = x & 255; h[o + L.aX + 1] = x >> 8; h[o + L.aY] = y & 255; h[o + L.aY + 1] = y >> 8; h[o + L.aSn] = h[L.pcSn];
+  h[o + L.aPos] = K.POS_STANDING;
+  h[L.denSeq] = h[L.denSeq] + 1 & 255;
+  return true;
+};
+// (A test's own hub-write hook (the recorder's, m.dq0.hook): a scene posted (p: { fn, why }) as the character first moves
+// off its square after arm(p), a walk under way: the hub's own write of its square; then, if p.then ({ at, fn, why }),
+// another as the walk stops with the character on square at: the hub's write of its ready, the stop's free_now)
+function wayArm(m) {
+  let armed = null;
+  return p => {
+    armed = p;
+    if (m.dq0.wayHook) return;
+    const h0 = m.dq0.hook;
+    m.dq0.hook = (k, off, v, T) => {
+      h0(k, off, v, T);
+      if (!armed || !m.dq0.layout) return;
+      const { L } = m.dq0.layout();
+      if (m.sharedBanks()[k] !== m.dq0.bank(0)) return;
+      if (armed.halt) {                         // (The walk's stop: its ready, free_now's, as it stands before the body)
+        const h = m.dq0.bank(0), p = armed.halt.at;
+        if (off !== L.pcReady || (h[L.pcX] | h[L.pcX + 1] << 8) !== p[0] || (h[L.pcY] | h[L.pcY + 1] << 8) !== p[1]) return;
+        const q = armed.halt;
+        armed = null;
+        dq0SceneNow(m, q.fn, null, q.why);
+        return;
+      }
+      if (off !== L.pcX && off !== L.pcY) return;
+      const q = armed;
+      armed = null;
+      dq0SceneNow(m, q.fn, q.then ? () => { armed = { halt: q.then }; } : null, q.why);
+    };
+    m.dq0.wayHook = true;
+  };
+}
+// (dq0wayheld's games: each its own walk over (cmd) to a thing dropped (drop; dq0 -k's kit), a rat put on square at of
+// the way's n as it's under way: narrow a passage's (else a room's floor: a way round the rat), off the rat gone again as
+// the walk stops before it, foe the walk a close-in to the other rat)
+const WAY_GAMES = [
+  { id: 'take', kit: ' -k sword', narrow: true, n: 12, at: 7, drop: ['drop the sword'], cmd: 'take the sword' },
+  { id: 'round', kit: ' -k sword', narrow: false, n: 9, at: 6, drop: ['drop the sword'], cmd: 'take the sword' },
+  { id: 'off', kit: ' -k sword', narrow: true, n: 12, at: 7, off: true, drop: ['drop the sword'], cmd: 'take the sword' },
+  { id: 'kept', kit: '', narrow: true, n: 12, at: 7, drop: ['drop the backpack'], cmd: 'search the backpack' },
+  { id: 'goto', kit: ' -k sword', narrow: true, n: 12, at: 7, drop: ['drop the sword'], cmd: 'go to the sword' },
+  { id: 'close', kit: '', narrow: true, n: 12, at: 7, foe: true, drop: ['drop the lit torch'], cmd: 'go to the rat' },
+  { id: 'gather', kit: ' -k arrows', narrow: true, n: 12, at: 7, drop: ['drop the arrows', 'drop the lit torch'], cmd: 'gather the arrows' },
+];
 // The world's act table's rows by name (games/dq0w/acts.txt, acts.js's read: the one-path plan's stage 1, 2026-11-19): each
 // act's time, test, noise (loud; nz the character's E_NOISE's what, de an actor's E_DEN's), the same for every actor
 const dq0Acts = () => Object.fromEntries(require(path.join(TESTS, '..', 'games', 'dq0w', 'acts.js')).read(require(path.join(TESTS, '..', 'games', 'dq0', 'hubgen.js')).load()).map(r => [r.name, r]));
@@ -925,6 +1027,155 @@ module.exports = {
         if (picks.length && !sword) f.push('the thing taken not the bandit\'s own in the store (IW_DEN, its number)');
         if (sword && !(sword.flags & K.I_HELD)) f.push('the sword not held');
         if (f.length) f.push(JSON.stringify(picks) + ' ' + s.slice(s.indexOf('> drop the sword'), s.indexOf('> drop the sword') + 1200));
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0wayheld', near: ['denizens', 'gear'], what: "Dingus Quest Zero's walk over cut short by a denizen walked on only if the way has cleared since the stop (the user's, 2026-12-10: \"a take's walk cut short by a denizen walks on only if the way has cleared since the stop; a denizen still in the way ends the take, told once ('A giant rat is in the way.'). For every actor.\"): seven games at seed 3 (WAY_GAMES), each its thing dropped at one end of a straight way of the character's (wayRun's: a passage's, no way round a body on it; or a room's floor, one), two giant rats kept (dq0Alone), the character put at the other end, creeping, and the walk over typed; as it gets under way (its first step, the hub's: wayArm's scene) a rat put on the way's eighth square: a take ('take the sword') ends at the square before it, told once and last, nothing taken; on the room's floor it walks round it and takes the sword (as ever); the rat gone again as the walk stops before it (the stop's free_now), nothing told, the sword taken; a search of a thing lying off ('search the backpack', its walk over kept) ends, told once, not 'You can't get near enough to it.' after; 'go to the sword' stops, told once; a close-in ('go to the rat', its later legs) ends, told once, not 'You can't get near enough to the giant rat.' after; a gather ('gather the arrows') ends, told once, not 'You find nothing to gather.' after. Each stop's one E_NOWAY (N_DEN), the character on the square before the rat; each one ended taking no longer than the go-to's own walk and stop",
+      init: 't_rc', cycles: 9000e6,
+      machine: { input: dq0Typed(dq0Game({ lines: [
+        ...WAY_GAMES.flatMap(w => ['dq0 -p t -s 3 -c /ram/c.hm -T' + w.kit, 'look', ...w.drop, 'creep', 'wait', 'look', w.cmd, 'look', 'inventory', 'quit']),
+        'echo $status'] })) },
+      start(m) {
+        const self = this, a = m.acia, read = a.read, arm = wayArm(m);
+        let typed = '', g = 0, seen = {};
+        self.ways = [];
+        a.read = (r, t) => {
+          if (r === 0 && a.rdrf) {
+            const c = a.rx;
+            if (c === 13) {
+              if (/^dq0 /.test(typed)) { ++g; seen = {}; }
+              seen[typed] = (seen[typed] || 0) + 1;
+              const G = WAY_GAMES[g - 1], w = self.ways[g - 1] || (self.ways[g - 1] = { g });
+              if (G && m.dq0 && m.dq0.bank(0)) {
+                if (typed === 'look' && seen[typed] === 1) dq0SceneNow(m, (h, L, K, at, named) => {
+                  const rats = [...Array(L.nactors).keys()].filter(k => h[at(k) + L.aState] && named(k) === 'giant rat');
+                  const run = wayRun(m, h, L, G.n + 1, G.narrow);
+                  dq0Alone(m, h, L, K, at, rats.slice(0, 2));
+                  if (!run || rats.length < 2) return;
+                  w.park = run[0];
+                  w.run = run.slice(1);
+                  w.den = h[at(rats[0]) + L.aDen];
+                  w.fden = h[at(rats[1]) + L.aDen];
+                  const end = G.foe ? G.n - 2 : G.n - 1;
+                  PC_AT(...w.run[end], ...w.run[end - 1])(h, L);
+                  DEN_AT(m, w.den, ...w.park)(h, L, K, at);
+                  if (G.foe) DEN_AT(m, w.fden, ...w.run[G.n - 1])(h, L, K, at);
+                  else dq0Alone(m, h, L, K, at, [rats[0]]);
+                }, null, 'the character at one end of a way, two rats by it, the others off', true);
+                if (typed === 'wait' && w.run) dq0SceneNow(m, PC_AT(...w.run[0], ...w.run[1]), null, 'the character at the other end of the way', true);
+                if (typed === G.cmd && w.run) arm({ fn: (...s) => { w.put = BODY_AT(w.den, ...w.run[G.at])(...s); }, why: 'a rat in the way',
+                  then: G.off && { at: w.run[G.at - 1], fn: (...s) => { w.off = BODY_AT(w.den, ...w.park)(...s); }, why: 'the rat gone from the way' } });
+              }
+              typed = '';
+            } else if (c >= 32 && c < 127) typed += String.fromCharCode(c);
+          }
+          return read(r, t);
+        };
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [], A = dq0Answers(out), T = dq0Turns(m), said = A.filter(x => WAY_GAMES.some(G => G.cmd === x.cmd)), invs = A.filter(x => x.cmd === 'inventory');
+        const cmds = T.filter(t => WAY_GAMES.some(G => G.cmd === t.line)), took = t => t && t.at && t.after ? t.after.pc.now - t.at.pc.now : -1;
+        const STOP = 'A giant rat is in the way.', walks = {};
+        WAY_GAMES.forEach((G, i) => {
+          const w = this.ways[i] || {}, ans = (said[i] || { text: '' }).text;
+          const inv = (invs[i] || { text: '' }).text, t = cmds[i], id = G.id + " ('" + G.cmd + "'): ";
+          if (!w.run) return f.push(id + 'the scene not set: no way of ' + (G.n + 1) + ' squares near, or no two giant rats');
+          if (!w.put) return f.push(id + 'no rat put in the way: the walk never under way');
+          if (!t) return f.push(id + 'its turn not found');
+          const told = ans.split(STOP).length - 1, stops = dq0Ev(t, 'E_NOWAY', { why: 'N_DEN' }).length;
+          const pc = t.after && t.after.pc, at = pc ? [pc.x, pc.y] : null, stop = w.run[G.at - 1];
+          walks[G.id] = took(t);
+          if (G.off) {
+            if (!w.off) f.push(id + 'the rat not taken away again as the walk stopped before it');
+            if (told || stops) f.push(id + 'told "' + STOP + '" (' + told + ', ' + stops + ' E_NOWAY), the way clear again since the stop: ' + ans);
+          } else if (told !== 1 || stops !== 1) f.push(id + 'not told "' + STOP + '" once (' + told + ' times, ' + stops + ' E_NOWAY N_DEN): ' + ans);
+          if (G.off || !G.narrow) {
+            if (!/Taken\.$/.test(ans)) f.push(id + 'the sword not taken, its walk on (' + (G.off ? 'the way clear again' : 'a way round the rat') + '): ' + ans);
+            if (!/\bsword\b/.test(inv)) f.push(id + 'no sword in hand after: ' + inv);
+            return;
+          }
+          if (!ans.endsWith(STOP)) f.push(id + 'told more after "' + STOP + '": ' + ans);
+          if (!at || at[0] !== stop[0] || at[1] !== stop[1]) f.push(id + 'the character not on the square before the rat ' + JSON.stringify(stop) + ' after: ' + JSON.stringify(at));
+          if (G.id === 'take' && /\bsword\b/.test(inv)) f.push(id + 'the sword taken all the same: ' + inv);
+          if (/can't get near enough|find nothing to gather/.test(ans)) f.push(id + 'its own refusal told after the stop: ' + ans);
+        });
+        for (const G of WAY_GAMES.filter(G => G.narrow && !G.off && G.id !== 'goto')) {
+          if (walks[G.id] >= 0 && walks.goto >= 0 && walks[G.id] > walks.goto) f.push(G.id + ': its walk ended took longer (' + walks[G.id] + ' tenths) than the go-to walk and its stop (' + walks.goto + ')');
+        }
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0denwayheld', near: ['denizens'], what: "Dingus Quest Zero's denizen's own walk over to a thing it wants cut short by another, walked on only if the way has cleared (the user's, 2026-12-10: \"a take's walk cut short by a denizen walks on only if the way has cleared since the stop; a denizen still in the way ends the take ... For every actor.\": dq0d.c's s_take_way, its TW_SEEN walk a step at a time, step_for's, each onto a square no one's on): seed 1's bandits and a theme's giant rats, the character given a sword (dq0 -k), on a straight passage of fourteen squares (wayRun's: no way round a body on it), the sword and the lit torch dropped at its end, a giant rat (a beast: it takes nothing up) three squares before them, a bandit four before the sword, its weapon not to hand (agear's AG_ARMED off) and facing them, the character in the dark at the passage's other end, out of the bandit's hearing, waiting a minute at a time: the bandit walks to the square before the rat and no further while it stands there (nine minutes), the sword not snatched up (no E_BEAT WB_PICKS of the bandit's); the rat sent off (dq0Alone), the bandit walks on past where it stopped",
+      init: 't_rc', cycles: 4000e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'echo hour 128 >> /ram/s.sc',
+        "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", "echo 'faction | Vermin | rat | 0-0 | 30 | - | 0 | w | -' >> /ram/g/theme.txt",
+        'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k sword -S /ram/s.sc',
+        'look', 'drop the sword', 'drop the lit torch', 'wait', ...Array(16).fill('wait 1 minute'), 'quit', 'echo $status'] })) },
+      start(m) {
+        const a = m.acia, read = a.read, w = this.way = {};
+        let typed = '', mins = 0;
+        a.read = (r, t) => {
+          if (r === 0 && a.rdrf) {
+            const c = a.rx;
+            if (c === 13) {
+              if (typed === 'wait 1 minute') ++mins;
+              if (m.dq0 && m.dq0.bank(0)) {
+                if (typed === 'look') dq0SceneNow(m, (h, L, K, at, named) => {
+                  const one = n => [...Array(L.nactors).keys()].find(k => h[at(k) + L.aState] && named(k) === n);
+                  const k = one('bandit'), rk = one('giant rat'), run = wayRun(m, h, L, 14, true);
+                  dq0Alone(m, h, L, K, at, [k, rk].filter(j => j !== undefined));
+                  if (!run || k === undefined || rk === undefined) return;
+                  w.run = run;
+                  w.den = h[at(k) + L.aDen];
+                  w.rden = h[at(rk) + L.aDen];
+                  PC_AT(...run[13], ...run[12])(h, L);
+                  DEN_AT(m, w.den, ...run[9])(h, L, K, at);
+                  DEN_AT(m, w.rden, ...run[12], 12000)(h, L, K, at);
+                }, null, 'the character at the end of a passage, a bandit and a giant rat on it, the others off', true);
+                if (typed === 'wait' && w.run) dq0SceneNow(m, PC_AT(...w.run[0], ...w.run[1]), null, 'the character at the passage\'s other end, in the dark', true);
+                if (typed === 'wait 1 minute' && mins === 1 && w.run) dq0SceneNow(m, (h, L, K, at) => {
+                  const k = denSlot(h, L, w.den), soon = 50 + (h[L.now] | h[L.now + 1] << 8 | h[L.now + 2] << 16);
+                  if (k === undefined) return;
+                  for (let i = 0; i < 4; i++) h[at(k) + L.aReady + i] = soon >>> (8 * i) & 255;
+                  h[L.agear + k] &= ~1;           // (AG_ARMED: none to hand)
+                  h[at(k) + L.aFace] = 4 * (w.run[1][1] > w.run[0][1]) + 2 * (w.run[1][0] > w.run[0][0]) + 6 * (w.run[1][0] < w.run[0][0]);
+                  w.k = k;
+                  w.rk = denSlot(h, L, w.rden);
+                }, null, 'the bandit free in five seconds, its weapon not to hand, facing the sword', true);
+                if (typed === 'wait 1 minute' && mins === 10 && w.k !== undefined) dq0SceneNow(m, (h, L, K, at) => {
+                  dq0Alone(m, h, L, K, at, [denSlot(h, L, w.den)]);
+                  w.gone = true;
+                }, null, 'the giant rat sent off', true);
+              }
+              typed = '';
+            } else if (c >= 32 && c < 127) typed += String.fromCharCode(c);
+          }
+          return read(r, t);
+        };
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [], w = this.way, W = dq0Turns(m).filter(t => t.line === 'wait 1 minute'), A = dq0Answers(out).filter(x => x.cmd === 'wait 1 minute');
+        if (!w.run) return ['the scene not set: no passage of fourteen squares near, or no bandit and giant rat'];
+        if (w.k === undefined || w.rk === undefined || !w.gone) return ['the scene not set: ' + JSON.stringify({ k: w.k, rk: w.rk, gone: w.gone })];
+        if (W.length !== 16 || A.length !== 16) return ['the minutes not all waited: ' + W.length + ' turns, ' + A.length + ' answers'];
+        // (Its square along the passage, from the character's end: its distance in squares, -1 off the passage's line)
+        const R = w.run, dx = R[1][0] - R[0][0], dy = R[1][1] - R[0][1];
+        const on = (t, k) => ((t.after && t.after.actors) || []).find(a => a.state && a.k === k);
+        const along = a => !a ? -1 : (a.x - R[0][0]) * dy - (a.y - R[0][1]) * dx ? -1 : (a.x - R[0][0]) * dx + (a.y - R[0][1]) * dy;
+        const picks = t => [...t.events, ...t.dens].filter(e => e.kind === 'E_BEAT' && e.beat === 'WB_PICKS' && e.b === w.k + 1);
+        const held = W.slice(0, 8), pos = held.map(t => along(on(t, w.k))), past = W.slice(9).map(t => along(on(t, w.k)));
+        if (!held.every(t => along(on(t, w.rk)) === 12)) f.push('the giant rat not kept in the way (the passage\'s thirteenth square): ' + JSON.stringify(held.map(t => on(t, w.rk))));
+        if (!pos.includes(11)) f.push('the bandit never walked over to the square before the giant rat (its walk to the sword not under way): ' + JSON.stringify(pos));
+        if (pos.some(p => p >= 12)) f.push('the bandit got past the giant rat still in its way: ' + JSON.stringify(pos));
+        if (W.slice(0, 9).some(t => picks(t).length) || A.slice(0, 9).some(x => /snatches up/.test(x.text)))
+          f.push('the sword snatched up with the giant rat still in the way: ' + JSON.stringify(W.slice(0, 9).map(picks)) + ' ' + JSON.stringify(A.slice(0, 9).map(x => x.text)));
+        if (!past.some(p => p >= 12)) f.push('the bandit never walked on past where it stopped, the way clear again: ' + JSON.stringify(past));
         return f;
       },
       sdcard: true
