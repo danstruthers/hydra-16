@@ -68,11 +68,15 @@ function dq0SceneTest() {
         if (armed === 'burn' && cpu.PC === BURN && m.T === m.dq0.bank(0)[m.dq0.layout().L.task + m.dq0.layout().K.T_WORLD]) {
           const h = m.dq0.bank(0), { L } = m.dq0.layout(), now = h[L.now] | h[L.now + 1] << 8 | h[L.now + 2] << 16 | h[L.now + 3] << 24;
           if (!st) {
-            st = { g, now };                      // (A minute under way: made due again)
+            const ram = m.taskRam[m.T], due = (ram[DUE] | ram[DUE + 1] << 8 | ram[DUE + 2] << 16 | ram[DUE + 3] << 24) >>> 0;
+            st = { g, now, end: Math.min(now, due) + 600 };   // (A minute under way: made due again.  Its passes before the
+                                                  //   next minute's own, a minute on from its due as it began: begun a tenth
+                                                  //   late at the real pace, the next minute's first came 599 on, not 601,
+                                                  //   and was counted as the poke's (layout 0, bw's, 2026-12-10))
             r.minutes++;
-            if (g === 3) { const ram = m.taskRam[m.T]; ram[DUE] = ram[DUE + 1] = ram[DUE + 2] = ram[DUE + 3] = 0; }
+            if (g === 3) ram[DUE] = ram[DUE + 1] = ram[DUE + 2] = ram[DUE + 3] = 0;
             else dq0SceneNow(m, (hh, LL, KK, at, named, sc) => sc.due('burn'), null, 'dq0scene\'s minute');
-          } else if (now - st.now < 600) {
+          } else if (now < st.end) {
             const e = r.burn.find(x => x.g === g) || (r.burn.push({ g, how: g === 3 ? 'poke' : 'scene', runs: 0 }), r.burn[r.burn.length - 1]);
             e.runs++;                             // (The job's passes in the same minute after it: a minute's own second
                                                   //   pass, its sconces', in both; a minute more in the scene's)
