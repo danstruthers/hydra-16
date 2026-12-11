@@ -6,8 +6,8 @@
 	(paper "USLetter")
 	(title_block
 		(title "Card-edge and SPI Device Connectors")
-		(date "2026-10-09")
-		(rev "1.8D")
+		(date "2026-12-11")
+		(rev "1.9A")
 		(company "Data Tuning")
 		(comment 1 "Hydra 16")
 	)
@@ -8693,12 +8693,6 @@
 		(uuid "33a0d5ea-92e8-4bd9-b877-f53c990cc0cd")
 	)
 	(junction
-		(at 255.27 130.81)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "37bd728c-180e-4d55-9de7-cc3b48111ae0")
-	)
-	(junction
 		(at 190.5 147.32)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -8925,6 +8919,25 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "f7d3e24a-3c47-4539-82a6-3cdcac71f616")
+	)
+	(no_connect
+		(at 247.65 130.81)
+		(uuid "61724706-eb45-44f8-bc46-03792935d6ec")
+	)
+	(no_connect
+		(at 247.65 154.94)
+		(uuid "da80e1e7-b8a2-4a91-b612-41e015a015c4")
+	)
+	(text "1.9A: CA2 is SPI_DIR (the SPI sheet),\nso J27 pin 12 and J28 pin 11 are\nunconnected"
+		(exclude_from_sim no)
+		(at 215.9 167.64 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "292a7e66-59cb-47a8-957e-62bb0fb4b3cb")
 	)
 	(no_connect
 		(at 170.18 50.8)
@@ -10678,16 +10691,6 @@
 	)
 	(wire
 		(pts
-			(xy 255.27 130.81) (xy 247.65 130.81)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "12c1080c-04e2-4180-8ce7-673442b4dede")
-	)
-	(wire
-		(pts
 			(xy 26.67 25.4) (xy 27.94 25.4)
 		)
 		(stroke
@@ -10705,16 +10708,6 @@
 			(type default)
 		)
 		(uuid "14022e2c-257d-43ff-b4c3-3a9ff247f465")
-	)
-	(wire
-		(pts
-			(xy 255.27 154.94) (xy 255.27 130.81)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "14079b25-3d95-41df-bea4-4c5a5e764b32")
 	)
 	(wire
 		(pts
@@ -12585,16 +12578,6 @@
 			(type default)
 		)
 		(uuid "669906cc-0081-4a15-86c2-d56bf54c5045")
-	)
-	(wire
-		(pts
-			(xy 247.65 154.94) (xy 255.27 154.94)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "66cfbd13-02b2-4ec8-97d3-535a5b7d3db9")
 	)
 	(wire
 		(pts
@@ -16258,16 +16241,6 @@
 	)
 	(wire
 		(pts
-			(xy 256.54 130.81) (xy 255.27 130.81)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f7980f80-5d6c-4175-9ef0-d066ccbd6d6d")
-	)
-	(wire
-		(pts
 			(xy 110.49 123.19) (xy 123.19 123.19)
 		)
 		(stroke
@@ -19845,28 +19818,6 @@
 		(uuid "57f0d1d3-d6ce-4c3d-9e20-bfe91e660f24")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 36.0052 81.28 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-				(hide yes)
-			)
-		)
-	)
-	(global_label "CA2"
-		(shape input)
-		(at 256.54 130.81 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "5938ac2e-48a6-47fe-83ba-64c4ff4c53d1")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 263.0933 130.81 0)
 			(effects
 				(font
 					(size 1.27 1.27)

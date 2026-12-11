@@ -1,0 +1,50 @@
+Name      DECB ;
+PartNo    U64 ;
+Date      2026-12-11 ;
+Revision  1.9A ;
+Designer  Hydra-16 ;
+Company   Hydra-16 ;
+Assembly  Hydra-16 main board ;
+Location  U64 ;
+Device    g22v10 ;
+
+/*
+ * Address decode, second stage (ATF22V10C): the selects in $FFFx,
+ * the OS ROM's and the bank registers' writes, from U63 (DECA) and
+ * A3-A0.  Pins 8-11 and 13 are not used and are tied to ground.
+ */
+
+/* Inputs */
+PIN 1  = !SYS ;    /* from U63: $FFF0-$FFFF while PHI2          */
+PIN 2  = !ROMH ;   /* from U63: $E000-$FEFF while PHI2          */
+PIN 3  = !ZPW ;    /* from U63: a write to $0000-$000F, PHI2    */
+PIN 4  = A3 ;
+PIN 5  = A2 ;
+PIN 6  = A1 ;
+PIN 7  = A0 ;
+
+/* Outputs, all active low */
+PIN 23 = !OSR ;    /* nOSR_S: the OS ROM (U6), $E000-$FEFF and $FFFA-$FFFD */
+PIN 22 = !FFF0 ;   /* nFFF0_S: T                                         */
+PIN 21 = !FFF1 ;   /* nFFF1_S: U                                         */
+PIN 20 = !FFF2 ;   /* nFFF2_S: V                                         */
+PIN 19 = !FFF3 ;   /* nFFF3_S: W                                         */
+PIN 18 = !FFFE ;   /* nFFFE_S: the vector RAM's low byte (IC5, IC6)      */
+PIN 17 = !FFFF ;   /* nFFFF_S: the vector RAM's high byte (IC7, IC8)     */
+PIN 16 = !BKW0 ;   /* IC1/IC2 R/W: a write to $0000 (bank register 0)    */
+PIN 15 = !BKW1 ;   /* IC3/IC4 R/W: a write to $0001 (bank register 1)    */
+/* Pin 14 is not used. */
+
+OSR  = ROMH
+     # SYS & A3 & !A2 & A1
+     # SYS & A3 & A2 & !A1 ;
+
+FFF0 = SYS & !A3 & !A2 & !A1 & !A0 ;
+FFF1 = SYS & !A3 & !A2 & !A1 &  A0 ;
+FFF2 = SYS & !A3 & !A2 &  A1 & !A0 ;
+FFF3 = SYS & !A3 & !A2 &  A1 &  A0 ;
+FFFE = SYS &  A3 &  A2 &  A1 & !A0 ;
+FFFF = SYS &  A3 &  A2 &  A1 &  A0 ;
+
+BKW0 = ZPW & !A3 & !A2 & !A1 & !A0 ;
+BKW1 = ZPW & !A3 & !A2 & !A1 &  A0 ;

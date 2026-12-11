@@ -6,8 +6,8 @@
 	(paper "USLetter")
 	(title_block
 		(title "Sound, Clocks, and Power")
-		(date "2026-10-09")
-		(rev "1.8D")
+		(date "2026-12-11")
+		(rev "1.9A")
 		(company "Data Tuning")
 		(comment 1 "Hydra 16")
 	)

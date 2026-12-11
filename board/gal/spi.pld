@@ -1,0 +1,42 @@
+Name      SPI ;
+PartNo    U62 ;
+Date      2026-12-11 ;
+Revision  1.9A ;
+Designer  Hydra-16 ;
+Company   Hydra-16 ;
+Assembly  Hydra-16 main board ;
+Location  U62 ;
+Device    g16v8 ;
+
+/*
+ * The SPI glue (ATF16V8B): the VIA's shift register (CB1, CB2) and
+ * its bit-banged port lines share the SPI bus; SPI_DIR (CA2) says
+ * which way CB2 goes.
+ *   SPI_DIR high: MOSI from VIA_MOSI (PB), MISO driven onto CB2
+ *                 through R36 (shift in, or bit-banged).
+ *   SPI_DIR low:  MOSI from CB2 (shift out); MISO_BUF off.
+ * The clock is VIA_SCLK AND CB1: each idles high while the other works.
+ * Pins 7-9 and 11 are not used and are tied to ground.
+ */
+
+/* Inputs */
+PIN 1  = VIA_SCLK ;
+PIN 2  = CB1 ;
+PIN 3  = SPI_DIR ;
+PIN 4  = VIA_MOSI ;
+PIN 5  = SPI_MISO ;
+PIN 6  = CB2 ;
+
+/* Outputs */
+PIN 19 = SPI_CLK ;
+PIN 18 = SPI_MOSI ;
+PIN 17 = MISO_BUF ;  /* to CB2 through R36 (470) */
+/* Pins 12-16 are not used. */
+
+SPI_CLK  = VIA_SCLK & CB1 ;
+
+SPI_MOSI = SPI_DIR & VIA_MOSI
+         # !SPI_DIR & CB2 ;
+
+MISO_BUF    = SPI_MISO ;
+MISO_BUF.OE = SPI_DIR ;

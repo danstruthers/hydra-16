@@ -832,6 +832,10 @@
     [
       "18057e61-facc-4a14-82c5-5f534ac6d8bb",
       "Sound"
+    ],
+    [
+      "1d13e64c-c7d3-400d-b345-2ff818112474",
+      "SPI"
     ]
   ],
   "text_variables": {}

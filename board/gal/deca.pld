@@ -1,0 +1,62 @@
+Name      DECA ;
+PartNo    U63 ;
+Date      2026-12-11 ;
+Revision  1.9A ;
+Designer  Hydra-16 ;
+Company   Hydra-16 ;
+Assembly  Hydra-16 main board ;
+Location  U63 ;
+Device    g22v10 ;
+
+/*
+ * Address decode, first stage (ATF22V10C): A15-A4, PHI2 and RWB.
+ * With U64 (DECB) it replaces U8, U9, U10, U12, U13, U14, U15, U16,
+ * U20 and U56 of revision 1.8D; it also drives the RAMs' /WE (RWB_M),
+ * gated with PHI2, which U61B buffered from RWB in 1.8D.
+ * The 1.8D logic gated its selects with PHI1 (PHI2 inverted); the
+ * selects here are gated with PHI2 itself, which is the same thing
+ * a gate's delay sooner.
+ */
+
+/* Inputs */
+PIN 1  = PHI2 ;
+PIN 2  = RWB ;
+PIN 3  = A15 ;
+PIN 4  = A14 ;
+PIN 5  = A13 ;
+PIN 6  = A12 ;
+PIN 7  = A11 ;
+PIN 8  = A10 ;
+PIN 9  = A9 ;
+PIN 10 = A8 ;
+PIN 11 = A7 ;
+PIN 13 = A6 ;
+PIN 14 = A5 ;
+PIN 15 = A4 ;
+
+/* Outputs, all active low */
+PIN 23 = !IO ;     /* nIO_S:  $FF00-$FFFF while PHI2 (U19, the slots)   */
+PIN 22 = !BRA ;    /* nBRA_S: $8000-$9FFF while PHI2 (banked RAM, U23)  */
+PIN 21 = !BRO ;    /* nBRO_S: $A000-$DFFF while PHI2 (banked ROM, U24)  */
+PIN 20 = !ROMH ;   /* to U64: $E000-$FEFF while PHI2                    */
+PIN 19 = !SYS ;    /* to U64: $FFF0-$FFFF while PHI2                    */
+PIN 18 = !ZPW ;    /* to U64: a write to $0000-$000F while PHI2         */
+PIN 17 = !MWE ;    /* RWB_M: the RAMs' /WE, low for a write while PHI2  */
+/* Pin 16 is not used. */
+
+IO   = PHI2 & A15 & A14 & A13 & A12 & A11 & A10 & A9 & A8 ;
+
+BRA  = PHI2 & A15 & !A14 & !A13 ;
+
+BRO  = PHI2 & A15 & A14 & !A13
+     # PHI2 & A15 & !A14 & A13 ;
+
+ROMH = PHI2 & A15 & A14 & A13 & !(A12 & A11 & A10 & A9 & A8) ;
+
+SYS  = PHI2 & A15 & A14 & A13 & A12 & A11 & A10 & A9 & A8
+            & A7 & A6 & A5 & A4 ;
+
+ZPW  = PHI2 & !RWB & !A15 & !A14 & !A13 & !A12 & !A11 & !A10 & !A9 & !A8
+            & !A7 & !A6 & !A5 & !A4 ;
+
+MWE  = PHI2 & !RWB ;

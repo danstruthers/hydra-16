@@ -6,11 +6,11 @@
 	(paper "USLetter")
 	(title_block
 		(title "CPU, VIA, ACIA, O/S ROM, Task RAM and Banked RAM Header")
-		(date "2026-10-09")
-		(rev "1.8D")
+		(date "2026-12-11")
+		(rev "1.9A")
 		(company "Data Tuning")
 		(comment 1 "Hydra 16")
-		(comment 2 "1.8D: reliability changes only; runs 1.8C's software unchanged")
+		(comment 2 "1.9A: the SPI through the VIA's shift register too (SPI sheet)")
 	)
 	(lib_symbols
 		(symbol "65XX:6522"
@@ -16570,7 +16570,7 @@
 			)
 		)
 	)
-	(global_label "CA2"
+	(global_label "SPI_DIR"
 		(shape output)
 		(at 92.71 152.4 0)
 		(fields_autoplaced yes)
@@ -17186,7 +17186,7 @@
 			)
 		)
 	)
-	(global_label "SPI_CLK"
+	(global_label "VIA_SCLK"
 		(shape output)
 		(at 110.49 121.92 0)
 		(fields_autoplaced yes)
@@ -18594,7 +18594,7 @@
 			)
 		)
 	)
-	(global_label "SPI_MOSI"
+	(global_label "VIA_MOSI"
 		(shape output)
 		(at 110.49 124.46 0)
 		(fields_autoplaced yes)
@@ -22493,6 +22493,48 @@
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c"
 					(page "6")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 228.6 95.25)
+		(size 21.59 6.35)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "1d13e64c-c7d3-400d-b345-2ff818112474")
+		(property "Sheetname" "SPI"
+			(at 228.6 94.5384 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "SPI.kicad_sch"
+			(at 228.6 102.1846 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c"
+					(page "12")
 				)
 			)
 		)

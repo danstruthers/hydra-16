@@ -5,8 +5,8 @@
 	(uuid "68425311-a4b4-4b0b-ab3e-48554695469d")
 	(paper "A4")
 	(title_block
-		(date "2026-10-09")
-		(rev "1.8D")
+		(date "2026-12-11")
+		(rev "1.9A")
 		(company "Data Tuning")
 		(comment 1 "Hydra 16")
 	)
