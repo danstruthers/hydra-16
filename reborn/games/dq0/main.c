@@ -1515,6 +1515,12 @@ static unsigned char events (void)          /* (How many there were) */
             if (E_NOWAY_WHY (m) == N_DEN) {
                 strcpy (lb, HUB->actor[E_NOWAY_ACTOR (m) & 7].name);  /* (A denizen's: its name, for overlay 4) */
                 den_way ();
+                if (reach == 1 && walk_feat) {
+                    reach = 0;                  /* (A walk to a feature for a command kept, cut short by a body in its
+                                                **   way, or refused as it set out: told once, its end; the command not
+                                                **   again ("You can't get near enough to it.").  The world's walk to a
+                                                **   feature is one walk, none on after it: the user's, 2026-12-10) */
+                }
             } else if (m.w1 == N_SHUT) {
                 way_words ();                   /* (The theme's: its lock) */
             } else {
@@ -3176,6 +3182,7 @@ void __fastcall__ s_reach_said (unsigned w, unsigned char named)
 static struct msg pm;                           /* (reach_go's, place_go's) */
 static unsigned char pm_kind = I_TAKE;          /* (reach_go's walk: feature's I_GOTO, to the door's square) */
 unsigned char walk_a = 1;
+unsigned char walk_feat;
 
 unsigned char s_reach_go (void)
 {
@@ -3204,6 +3211,7 @@ unsigned char s_reach_go (void)
             if (a < 2) {
                 reach = a ? 1 : 6;
             }
+            walk_feat = pm_kind == I_GOTO;
             t_prompt (0);
         }
     }

@@ -229,6 +229,7 @@ void s_follow_go (void)
     }
     hub_mem (UI_BANK, &UIREC->kept, &cmd, sizeof cmd);
     reach = 1;
+    walk_feat = 0;
 }
 
 #pragma code-name (pop)

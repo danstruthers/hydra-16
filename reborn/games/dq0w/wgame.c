@@ -255,11 +255,12 @@ unsigned char s_puzzle (void)
 ** way walks on only if the way has cleared since the stop (a way to it that no body stands on, go_to's); a body still in
 ** the way ends the take, told once ("A giant rat is in the way."), the take's own words not after it: the user's,
 ** 2026-12-10, every walk over to a thing (the UI's command kept, let go: E_TAKEN's out of reach) */
-extern unsigned char way_told, walk_on;         /* (dq0w.c's: a body in its way told; go_to's walk on) */
+extern unsigned char way_told, walk_on, way_den;    /* (dq0w.c's: a body in its way told; go_to's walk on; go_to's
+                                                **   refusal for a body in its way) */
 
 /* On again to its square, from where it's got to (take_up's: nearer than it was as it last set out): 2 if it's on its
 ** way (or refused, told: done as it's free again, no nearer); 1 if its walk was cut short at a body still in its way
-** (told once: go_to's walk on); 0 if its walk's done, as near as it gets (a later leg of a walk gone to) */
+** (told once: go_to's way_den); 0 if its walk's done, as near as it gets (a later leg of a walk gone to) */
 static unsigned char take_walk (void)
 {
     unsigned char r;
@@ -269,7 +270,7 @@ static unsigned char take_walk (void)
     take_fy = HUB->pc.y;
     walk_on = way_told != 0;                    /* (Cut short at a body, told: on only if the way's cleared) */
     go_to (take_x, take_y);
-    r = walk_on == 2 ? 1 : go_near == 0xFF ? 0 : 2;
+    r = way_den ? 1 : go_near == 0xFF ? 0 : 2;
     go_near = walk_on = 0;
     return r;
 }
@@ -287,14 +288,15 @@ unsigned char s_take_up (void)
         if ((unsigned) (take_x - HUB->pc.x + 1) > 2 || (unsigned) (take_y - HUB->pc.y + 1) > 2) {
             if (HUB->pc.x != take_fx || HUB->pc.y != take_fy) {
                 go_near = take_only & 2 ? 3 : 0;    /* (Gone to: beside it, as near as it gets, and on as it gets nearer) */
-                if ((r = take_walk ()) == 2) {
+                if (take_walk () == 2) {
                     return 2;
                 }
-                if (r) {
-                    r = IR_NOT_HERE;            /* (A body still in its way, told: the take's end, nothing more told,
-                                                **   the UI's command kept let go) */
-                    goto told;
-                }
+            }
+            if (way_told) {
+                r = IR_NOT_HERE;                /* (A body still in its way, told (its walk cut short, or refused as it
+                                                **   set out): the take's end, nothing more told, the UI's command kept
+                                                **   let go, not "You can't get near enough to it.") */
+                goto told;
             }
         }
         act.take = 0;

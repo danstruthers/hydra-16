@@ -415,14 +415,15 @@ static unsigned char __fastcall__ into_carrier (unsigned n)
 ** taken up is, things.c's carry: put back in the quiver by the player, "put the arrows in the quiver"), the
 ** nearest first, a lot it can't get to passed by (two at most); none left, told how many (TE_GATHERED, the last's kind
 ** times 256, b the count).  As it's free (the main loop's, act.gath): 2 walking or taking up, 0 done.  A walk to a lot
-** cut short at a body walks on only if the way has cleared since the stop; a body still in its way ends the gathering,
-** told once, what it gathered told, nothing else (the user's, 2026-12-10, every walk over to a thing).  Its state the
-** main RAM's (kept through the parts it calls) */
+** cut short at a body walks on only if the way has cleared since the stop; a body still in its way (or one that refuses
+** it as it sets out) ends the gathering, told once, what it gathered told, nothing else (the user's, 2026-12-10, every
+** walk over to a thing).  Its state the main RAM's (kept through the parts it calls) */
 #define GATHER_D        12
 static unsigned char gcount, glast;          /* (act.gath: the family, FM_*, plus 0x80) */
 static unsigned char gat;                       /* (Where it was as it last set out, a hash) */
 static unsigned gtried[1];                      /* (The lot passed by) */
-extern unsigned char way_told, walk_on;         /* (dq0w.c's: a body in its way told; go_to's walk on) */
+extern unsigned char way_told, walk_on, way_den;    /* (dq0w.c's: a body in its way told; go_to's walk on; go_to's
+                                                **   refusal for a body in its way) */
 
 static unsigned char gather_on (void)
 {
@@ -466,7 +467,7 @@ gathered:
             gat = px + (py << 4);
             walk_on = way_told != 0;            /* (Cut short at a body, told: on only if the way's cleared) */
             go_to (x, y);
-            if (walk_on == 2) {
+            if (way_den) {
                 walk_on = act.gath = 0;         /* (A body still in its way, told: the gathering's end) */
                 if (gcount) {
                     goto gathered;

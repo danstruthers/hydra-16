@@ -585,6 +585,8 @@ unsigned char reach_go (void);
 extern unsigned char walk_a;                    /* (main.c's: reach_go's next walk, I_TAKE's a: 1, the command kept and
                                                 **   again; 0, the world takes it up as it gets there, take's; 2, gone to,
                                                 **   nothing after, a "go to": way.c's) */
+extern unsigned char walk_feat;                 /* (main.c's: the command kept walked over to a feature first (reach_go's
+                                                **   I_GOTO), as reach is 1: a body in its way, told, lets it go) */
 unsigned char __fastcall__ tool_out (unsigned char which);    /* Part reach_steps: a thing got out for its use (0 a bandage, 1 food, 2 water), a tool's steps */
 extern unsigned char nap, what_hi, take_more, take_all, nosteps;    /* (main.c's) */
 extern unsigned char step_k, step_n;            /* (main.c's: the reach's step begun, its kind and thing, till the character's

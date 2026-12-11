@@ -153,7 +153,9 @@ function wayArm(m) {
 }
 // (dq0wayheld's games: each its own walk over (cmd) to a thing dropped (drop; dq0 -k's kit), a rat put on square at of
 // the way's n as it's under way: narrow a passage's (else a room's floor: a way round the rat), off the rat gone again as
-// the walk stops before it, foe the walk a close-in to the other rat)
+// the walk stops before it, foe the walk a close-in to the other rat; first the rat on the way's first square before it's
+// typed, the walk refused at its first step; door the UI's walk to a feature, its own lines: seed 3's passage outside the
+// cell (dq0doorfar's), 'hit the door', the closed one two squares west, a rat on the square between)
 const WAY_GAMES = [
   { id: 'take', kit: ' -k sword', narrow: true, n: 12, at: 7, drop: ['drop the sword'], cmd: 'take the sword' },
   { id: 'round', kit: ' -k sword', narrow: false, n: 9, at: 6, drop: ['drop the sword'], cmd: 'take the sword' },
@@ -162,6 +164,11 @@ const WAY_GAMES = [
   { id: 'goto', kit: ' -k sword', narrow: true, n: 12, at: 7, drop: ['drop the sword'], cmd: 'go to the sword' },
   { id: 'close', kit: '', narrow: true, n: 12, at: 7, foe: true, drop: ['drop the lit torch'], cmd: 'go to the rat' },
   { id: 'gather', kit: ' -k arrows', narrow: true, n: 12, at: 7, drop: ['drop the arrows', 'drop the lit torch'], cmd: 'gather the arrows' },
+  { id: 'take1', kit: ' -k sword', narrow: true, n: 12, at: 1, first: true, drop: ['drop the sword'], cmd: 'take the sword' },
+  { id: 'kept1', kit: '', narrow: true, n: 12, at: 1, first: true, drop: ['drop the backpack'], cmd: 'search the backpack' },
+  { id: 'close1', kit: '', narrow: true, n: 12, at: 1, first: true, foe: true, drop: ['drop the lit torch'], cmd: 'go to the rat' },
+  { id: 'gather1', kit: ' -k arrows', narrow: true, n: 12, at: 1, first: true, drop: ['drop the arrows', 'drop the lit torch'], cmd: 'gather the arrows' },
+  { id: 'door1', kit: '', narrow: true, at: 1, first: true, door: [32721, 32724], cmd: '1', lines: ['look', 'step west', 's', 'look', 'hit the door', '1', 'look', 'inventory'] },
 ];
 // The world's act table's rows by name (games/dq0w/acts.txt, acts.js's read: the one-path plan's stage 1, 2026-11-19): each
 // act's time, test, noise (loud; nz the character's E_NOISE's what, de an actor's E_DEN's), the same for every actor
@@ -1032,10 +1039,10 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0wayheld', near: ['denizens', 'gear'], what: "Dingus Quest Zero's walk over cut short by a denizen walked on only if the way has cleared since the stop (the user's, 2026-12-10: \"a take's walk cut short by a denizen walks on only if the way has cleared since the stop; a denizen still in the way ends the take, told once ('A giant rat is in the way.'). For every actor.\"): seven games at seed 3 (WAY_GAMES), each its thing dropped at one end of a straight way of the character's (wayRun's: a passage's, no way round a body on it; or a room's floor, one), two giant rats kept (dq0Alone), the character put at the other end, creeping, and the walk over typed; as it gets under way (its first step, the hub's: wayArm's scene) a rat put on the way's eighth square: a take ('take the sword') ends at the square before it, told once and last, nothing taken; on the room's floor it walks round it and takes the sword (as ever); the rat gone again as the walk stops before it (the stop's free_now), nothing told, the sword taken; a search of a thing lying off ('search the backpack', its walk over kept) ends, told once, not 'You can't get near enough to it.' after; 'go to the sword' stops, told once; a close-in ('go to the rat', its later legs) ends, told once, not 'You can't get near enough to the giant rat.' after; a gather ('gather the arrows') ends, told once, not 'You find nothing to gather.' after. Each stop's one E_NOWAY (N_DEN), the character on the square before the rat; each one ended taking no longer than the go-to's own walk and stop",
-      init: 't_rc', cycles: 9000e6,
+      name: 'dq0wayheld', near: ['denizens', 'gear'], what: "Dingus Quest Zero's walk over cut short by a denizen walked on only if the way has cleared since the stop (the user's, 2026-12-10: \"a take's walk cut short by a denizen walks on only if the way has cleared since the stop; a denizen still in the way ends the take, told once ('A giant rat is in the way.'). For every actor.\"): twelve games at seed 3 (WAY_GAMES), each its thing dropped at one end of a straight way of the character's (wayRun's: a passage's, no way round a body on it; or a room's floor, one), two giant rats kept (dq0Alone), the character put at the other end, creeping, and the walk over typed; as it gets under way (its first step, the hub's: wayArm's scene) a rat put on the way's eighth square: a take ('take the sword') ends at the square before it, told once and last, nothing taken; on the room's floor it walks round it and takes the sword (as ever); the rat gone again as the walk stops before it (the stop's free_now), nothing told, the sword taken; a search of a thing lying off ('search the backpack', its walk over kept) ends, told once, not 'You can't get near enough to it.' after; 'go to the sword' stops, told once; a close-in ('go to the rat', its later legs) ends, told once, not 'You can't get near enough to the giant rat.' after; a gather ('gather the arrows') ends, told once, not 'You find nothing to gather.' after. Each stop's one E_NOWAY (N_DEN), the character on the square before the rat; each one ended taking no longer than the go-to's own walk and stop. And a walk refused at its first step (the user's answer of 2026-12-10, the same class: a walk cut short at no squares, the denizen still there; a rat put on the way's first square before it's typed): a take, a search of a thing lying off, a close-in and a gather, each told once and last, nothing after (not 'You can't get near enough to it.', 'You find nothing to gather.'), the character not moved, no time spent; and the UI's walk to a feature (seed 3's passage outside the cell, dq0doorfar's: 'hit the door', the closed door two squares west, chosen; a rat on the square between): told once and last, not 'You can't get near enough to it.' after, its command let go",
+      init: 't_rc', cycles: 16000e6,
       machine: { input: dq0Typed(dq0Game({ lines: [
-        ...WAY_GAMES.flatMap(w => ['dq0 -p t -s 3 -c /ram/c.hm -T' + w.kit, 'look', ...w.drop, 'creep', 'wait', 'look', w.cmd, 'look', 'inventory', 'quit']),
+        ...WAY_GAMES.flatMap(w => ['dq0 -p t -s 3 -c /ram/c.hm -T' + w.kit, ...(w.lines || ['look', ...w.drop, 'creep', 'wait', 'look', w.cmd, 'look', 'inventory']), 'quit']),
         'echo $status'] })) },
       start(m) {
         const self = this, a = m.acia, read = a.read, arm = wayArm(m);
@@ -1049,7 +1056,16 @@ module.exports = {
               seen[typed] = (seen[typed] || 0) + 1;
               const G = WAY_GAMES[g - 1], w = self.ways[g - 1] || (self.ways[g - 1] = { g });
               if (G && m.dq0 && m.dq0.bank(0)) {
-                if (typed === 'look' && seen[typed] === 1) dq0SceneNow(m, (h, L, K, at, named) => {
+                if (typed === 'look' && seen[typed] === 1 && G.door) dq0SceneNow(m, (h, L, K, at, named) => {
+                  const rats = [...Array(L.nactors).keys()].filter(k => h[at(k) + L.aState] && named(k) === 'giant rat');
+                  dq0Alone(m, h, L, K, at, rats.slice(0, 1));
+                  if (!rats.length) return;
+                  w.den = h[at(rats[0]) + L.aDen];
+                  DEN_AT(m, w.den, ...G.door)(h, L, K, at);   // (On the passage's square west of where the character comes out)
+                  w.run = [[G.door[0] + 1, G.door[1]], G.door];
+                  w.put = true;
+                }, null, 'a rat in the passage outside the cell, the others off', true);
+                else if (typed === 'look' && seen[typed] === 1) dq0SceneNow(m, (h, L, K, at, named) => {
                   const rats = [...Array(L.nactors).keys()].filter(k => h[at(k) + L.aState] && named(k) === 'giant rat');
                   const run = wayRun(m, h, L, G.n + 1, G.narrow);
                   dq0Alone(m, h, L, K, at, rats.slice(0, 2));
@@ -1060,12 +1076,15 @@ module.exports = {
                   w.fden = h[at(rats[1]) + L.aDen];
                   const end = G.foe ? G.n - 2 : G.n - 1;
                   PC_AT(...w.run[end], ...w.run[end - 1])(h, L);
-                  DEN_AT(m, w.den, ...w.park)(h, L, K, at);
+                  DEN_AT(m, w.den, ...(G.first && !G.foe ? w.run[1] : w.park))(h, L, K, at);   // (first: on its walk's first square)
+                  w.put = G.first && !G.foe || undefined;
                   if (G.foe) DEN_AT(m, w.fden, ...w.run[G.n - 1])(h, L, K, at);
                   else dq0Alone(m, h, L, K, at, [rats[0]]);
                 }, null, 'the character at one end of a way, two rats by it, the others off', true);
                 if (typed === 'wait' && w.run) dq0SceneNow(m, PC_AT(...w.run[0], ...w.run[1]), null, 'the character at the other end of the way', true);
-                if (typed === G.cmd && w.run) arm({ fn: (...s) => { w.put = BODY_AT(w.den, ...w.run[G.at])(...s); }, why: 'a rat in the way',
+                if (typed === G.cmd && w.run && G.first && G.foe) dq0SceneNow(m, (...s) => { w.put = BODY_AT(w.den, ...w.run[1])(...s); }, null,
+                  'a rat on the way\'s first square as the close-in\'s typed (its target the other rat, the one the character sees)', true);
+                if (typed === G.cmd && w.run && !G.first) arm({ fn: (...s) => { w.put = BODY_AT(w.den, ...w.run[G.at])(...s); }, why: 'a rat in the way',
                   then: G.off && { at: w.run[G.at - 1], fn: (...s) => { w.off = BODY_AT(w.den, ...w.park)(...s); }, why: 'the rat gone from the way' } });
               }
               typed = '';
@@ -1099,8 +1118,10 @@ module.exports = {
           }
           if (!ans.endsWith(STOP)) f.push(id + 'told more after "' + STOP + '": ' + ans);
           if (!at || at[0] !== stop[0] || at[1] !== stop[1]) f.push(id + 'the character not on the square before the rat ' + JSON.stringify(stop) + ' after: ' + JSON.stringify(at));
-          if (G.id === 'take' && /\bsword\b/.test(inv)) f.push(id + 'the sword taken all the same: ' + inv);
-          if (/can't get near enough|find nothing to gather/.test(ans)) f.push(id + 'its own refusal told after the stop: ' + ans);
+          if (/^take1?$/.test(G.id) && /\bsword\b/.test(inv)) f.push(id + 'the sword taken all the same: ' + inv);
+          if (/can't get near enough|find nothing to gather|out of reach/.test(ans)) f.push(id + 'its own refusal told after the stop: ' + ans);
+          if (G.first && (!t.at || t.at.pc.x !== stop[0] || t.at.pc.y !== stop[1])) f.push(id + 'not from the square before the rat ' + JSON.stringify(stop) + ': ' + JSON.stringify(t.at && [t.at.pc.x, t.at.pc.y]));
+          if (G.first && took(t) !== 0) f.push(id + 'refused as it set out, but ' + took(t) + ' tenths spent: no walk, no time');
         });
         for (const G of WAY_GAMES.filter(G => G.narrow && !G.off && G.id !== 'goto')) {
           if (walks[G.id] >= 0 && walks.goto >= 0 && walks[G.id] > walks.goto) f.push(G.id + ': its walk ended took longer (' + walks[G.id] + ' tenths) than the go-to walk and its stop (' + walks.goto + ')');
