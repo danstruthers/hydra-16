@@ -8692,6 +8692,7 @@
 			)
 			(embedded_fonts no)
 		)
+
 	)
 	(text "TASK RAM"
 		(exclude_from_sim no)
@@ -8713,7 +8714,7 @@
 		)
 		(uuid "9a9f3db4-bdce-4ca9-824b-bf97ad7c9f51")
 	)
-	(text "J30 (1.8D): ACIA CTS\n1-2 RS-232, 2-3 on"
+	(text "J4 (1.8D's J30): ACIA CTS\n1-2 RS-232, 2-3 on"
 		(exclude_from_sim no)
 		(at 168.91 164.084 0)
 		(effects
@@ -16483,7 +16484,7 @@
 		(uuid "fed96b0e-f750-4594-90cc-7e75fe54aec2")
 	)
 	(global_label "CB2"
-		(shape output)
+		(shape bidirectional)
 		(at 91.44 182.88 0)
 		(fields_autoplaced yes)
 		(effects
@@ -16570,7 +16571,7 @@
 			)
 		)
 	)
-	(global_label "SPI_DIR"
+	(global_label "CA2"
 		(shape output)
 		(at 92.71 152.4 0)
 		(fields_autoplaced yes)
@@ -18683,7 +18684,7 @@
 		)
 	)
 	(global_label "CB1"
-		(shape output)
+		(shape bidirectional)
 		(at 91.44 180.34 0)
 		(fields_autoplaced yes)
 		(effects
@@ -22178,7 +22179,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "f476c9f0-b22d-45fc-8315-56fc797012df")
-		(property "Reference" "J30"
+		(property "Reference" "J4"
 			(at 130.302 53.848 0)
 			(effects
 				(font
@@ -22235,7 +22236,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c"
-					(reference "J30")
+					(reference "J4")
 					(unit 1)
 				)
 			)
@@ -22498,8 +22499,8 @@
 		)
 	)
 	(sheet
-		(at 228.6 95.25)
-		(size 21.59 6.35)
+		(at 228.6 96.52)
+		(size 21.59 3.81)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -22514,7 +22515,7 @@
 		)
 		(uuid "1d13e64c-c7d3-400d-b345-2ff818112474")
 		(property "Sheetname" "SPI"
-			(at 228.6 94.5384 0)
+			(at 228.6 95.8084 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -22523,7 +22524,7 @@
 			)
 		)
 		(property "Sheetfile" "SPI.kicad_sch"
-			(at 228.6 102.1846 0)
+			(at 228.6 100.9146 0)
 			(effects
 				(font
 					(size 1.27 1.27)

@@ -1,15 +1,15 @@
 
 CUPL(WM)        5.0a  Serial# MW-10400000
 Device          g22v10  Library DLIB-h-40-1
-Created         Fri Dec 11 09:15:03 2026
+Created         Fri Dec 11 14:11:28 2026
 Name            IRQ 
-Partno          U65 
+Partno          U10 
 Revision        1.9A 
 Date            2026-12-11 
 Designer        Hydra-16 
 Company         Hydra-16 
 Assembly        Hydra-16 main board 
-Location        U65 
+Location        U10 
 *QP24 
 *QF5892 
 *G0 
@@ -65,6 +65,6 @@ Location        U65
 *L02944 11110111011101110111011101110101
 *L02976 01010101010101010000000000000000
 *L05792 00000000000000000011111111010101
-*L05824 01010101010100110110001101010010
-*CA683
-*E97C
+*L05824 01010101010100110001001100000010
+*CA67B
+*E972

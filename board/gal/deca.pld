@@ -1,18 +1,19 @@
 Name      DECA ;
-PartNo    U63 ;
+PartNo    U8 ;
 Date      2026-12-11 ;
 Revision  1.9A ;
 Designer  Hydra-16 ;
 Company   Hydra-16 ;
 Assembly  Hydra-16 main board ;
-Location  U63 ;
+Location  U8 ;
 Device    g22v10 ;
 
 /*
  * Address decode, first stage (ATF22V10C): A15-A4, PHI2 and RWB.
- * With U64 (DECB) it replaces U8, U9, U10, U12, U13, U14, U15, U16,
- * U20 and U56 of revision 1.8D; it also drives the RAMs' /WE (RWB_M),
- * gated with PHI2, which U61B buffered from RWB in 1.8D.
+ * With U9 (DECB) it replaces 1.8D's U8, U9, U10, U12, U13, U14, U15,
+ * U16, U20 and U56; it also drives the RAMs' /WE (RWB_M),
+ * gated with PHI2, which U46B (1.8D's U61B) buffered from RWB, and the
+ * data transceiver U20's direction (DDIR_S), which U11B made in 1.8D.
  * The 1.8D logic gated its selects with PHI1 (PHI2 inverted); the
  * selects here are gated with PHI2 itself, which is the same thing
  * a gate's delay sooner.
@@ -34,19 +35,21 @@ PIN 13 = A6 ;
 PIN 14 = A5 ;
 PIN 15 = A4 ;
 
-/* Outputs, all active low */
+/* Outputs, all active low but DDIR */
 PIN 23 = !IO ;     /* nIO_S:  $FF00-$FFFF while PHI2 (U19, the slots)   */
-PIN 22 = !BRA ;    /* nBRA_S: $8000-$9FFF while PHI2 (banked RAM, U23)  */
+PIN 22 = !BRA ;    /* nBRA_S: $8000-$9FFF, not gated (banked RAM, U23)  */
 PIN 21 = !BRO ;    /* nBRO_S: $A000-$DFFF while PHI2 (banked ROM, U24)  */
-PIN 20 = !ROMH ;   /* to U64: $E000-$FEFF while PHI2                    */
-PIN 19 = !SYS ;    /* to U64: $FFF0-$FFFF while PHI2                    */
-PIN 18 = !ZPW ;    /* to U64: a write to $0000-$000F while PHI2         */
+PIN 20 = !ROMH ;   /* nROMH_S, to U9: $E000-$FEFF while PHI2           */
+PIN 19 = !SYS ;    /* nSYS_S, to U9: $FFF0-$FFFF while PHI2            */
+PIN 18 = !ZPW ;    /* nZPW_S, to U9: a write to $0000-$000F, PHI2 high */
 PIN 17 = !MWE ;    /* RWB_M: the RAMs' /WE, low for a write while PHI2  */
-/* Pin 16 is not used. */
+PIN 16 = DDIR ;    /* DDIR_S: U20's direction, high for a write while PHI2 */
 
 IO   = PHI2 & A15 & A14 & A13 & A12 & A11 & A10 & A9 & A8 ;
 
-BRA  = PHI2 & A15 & !A14 & !A13 ;
+/* Not gated with PHI2: the banked RAMs' /CS follows the address, and the
+   gated /WE (MWE) times their writes, as the task RAM (U7, CE = A15) does. */
+BRA  = A15 & !A14 & !A13 ;
 
 BRO  = PHI2 & A15 & A14 & !A13
      # PHI2 & A15 & !A14 & A13 ;
@@ -60,3 +63,5 @@ ZPW  = PHI2 & !RWB & !A15 & !A14 & !A13 & !A12 & !A11 & !A10 & !A9 & !A8
             & !A7 & !A6 & !A5 & !A4 ;
 
 MWE  = PHI2 & !RWB ;
+
+DDIR = PHI2 & !RWB ;

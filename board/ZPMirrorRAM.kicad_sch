@@ -1703,6 +1703,7 @@
 			(embedded_fonts no)
 		)
 
+
 	)
 	(junction
 		(at 81.28 83.82)
@@ -2999,16 +3000,6 @@
 			(type default)
 		)
 		(uuid "b919de9b-575d-44c9-92a2-75afc8edd55c")
-	)
-	(wire
-		(pts
-			(xy 165.1 59.69) (xy 167.64 59.69)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b9b49c07-d372-42d5-a5ef-8934100696dd")
 	)
 	(wire
 		(pts
@@ -4492,28 +4483,6 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
-				(hide yes)
-			)
-		)
-	)
-	(global_label "PHI1"
-		(shape input)
-		(at 165.1 59.69 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "8c10ccb8-21b6-4762-a253-c056761bbd84")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 157.7 59.69 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
 				(hide yes)
 			)
 		)
@@ -6778,5 +6747,101 @@
 				(hide yes)
 			)
 		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 165.1 62.23 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "c127353b-4f4c-4440-a8af-1077510e6c37")
+		(property "Reference" "#PWR0145"
+			(at 165.1 68.58 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 165.1 66.04 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 165.1 62.23 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 165.1 62.23 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 165.1 62.23 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "0dc47f82-b255-4b1e-8942-c57364832100")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/b525633b-f72d-4f83-aa63-6fabb8850756"
+					(reference "#PWR0145")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(text "1.9A: nZPR0_W and nZPR1_W, the bank registers' write strobes, come from U9\n(Address Decode), where 1.8D's U16 made them. U23's ~E1 is tied low (PHI1 in 1.8D):\nnBRA_S follows the address, so the banked RAMs' /CS does too, and the gated\n/WE (RWB_M) times their writes, as it does the task RAM's (U7)."
+		(exclude_from_sim no)
+		(at 27.94 167.64 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "80ef35d5-6ac0-4634-986b-d67a31d31814")
+	)
+	(wire
+		(pts
+			(xy 167.64 59.69) (xy 165.1 59.69)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1fc85cb5-85af-4017-9b58-6dda93e71c7a")
+	)
+	(wire
+		(pts
+			(xy 165.1 59.69) (xy 165.1 62.23)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7dea887a-f77a-4cd4-81fe-9d8f39cf4d84")
 	)
 )

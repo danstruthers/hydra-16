@@ -1,16 +1,20 @@
 # Hydra-16 V1.9A: what changed from 1.8D
 
-Two things:
+Three things:
 
 * **The SPI bus can run through the VIA's shift register** (CB1 its clock, CB2 its data) in both directions, as well as
-  bit-banged on port B as before. A byte takes about 16 PHI2 cycles in the shift register, against some 130-170
-  bit-banged. With CA2 left as an input (as at reset), the SPI is wired as 1.8D's.
+  bit-banged on port B as before. A byte takes at least 16 PHI2 cycles in the shift register (about 18-22 in a real
+  loop), against some 130-145 bit-banged (a card block's loops; 220-300 a byte at a time). The direction comes from the VIA's own ACR, which the SPI glue copies off the
+  bus, so no other VIA line is used: CA2 stays the user port's. With the shift register off (as at reset), the SPI is
+  wired as 1.8D's.
 * **GALs replace the glue logic:** the address decode, the IRQ priority encoder and the SPI glue are four programmable
-  parts (three ATF22V10C, one ATF16V8B) in place of thirteen TTL chips. They give the same selects at the same
-  addresses and the same IRQ priorities and vectors, so the same ROMs and software run on both boards. The RAMs' /WE is
-  now gated with PHI2.
+  parts (ATF22V10C) in place of thirteen TTL chips. They give the same selects at the same
+  addresses and the same IRQ priorities and vectors, so the same ROMs and software run on both boards.
+* **The RAMs' writes are timed by /WE:** `RWB_M` (/WE) is gated with PHI2, and the banked RAMs' select is no longer
+  gated, so it follows the address as the task RAM's does.
 
-Everything else is 1.8D's.
+Everything else is 1.8D's. The schematic's spare gates are tied off one way throughout, and each IC has one 100 nF
+capacitor.
 
 ## The GALs
 
@@ -18,127 +22,231 @@ The sources, fuse maps and a checker are in `gal/` (see `gal/README.md`).
 
 | Part | Chip | Source | Sheet | Replaces (1.8D) |
 | :--- | :--- | :--- | :--- | :--- |
-| U63 | ATF22V10C | `deca.pld` | AddressDecode | the decode from A15-A4 and PHI2: U8, U9 (74LS260), U10 (74F20), U12 (74F86), U13 (74F32), U14 (74F30), U15 (74F00), U16 (74F32), U20 (74F138); also drives `RWB_M` |
-| U64 | ATF22V10C | `decb.pld` | AddressDecode | with U63: the selects in $FFFx, the OS ROM's select and the bank registers' write strobes, and U56 (74F32) |
-| U65 | ATF22V10C | `irq.pld` | IRQ_P_E | the IRQ priority encoder: U17, U18 (74LS148) and U44 (74F00) |
-| U62 | ATF16V8B | `spi.pld` | SPI | the SPI glue (a 74HCT00 and a 74HCT126 in the first 1.9A draft) |
+| U8 | ATF22V10C**-7** | `deca.pld` | AddressDecode | the decode from A15-A4 and PHI2: 1.8D's U8, U9 (74LS260), U10 (74F20), U12 (74F86), U13 (74F32), U14 (74F30), U15 (74F00), U16 (74F32), U20 (74F138); also `RWB_M` (U46B's) and `DDIR_S` (U11B's) |
+| U9 | ATF22V10C | `decb.pld` | AddressDecode | with U8: the selects in $FFFx, the OS ROM's select and the bank registers' write strobes, and 1.8D's U56 (74F32) |
+| U10 | ATF22V10C | `irq.pld` | IRQ_P_E | the IRQ priority encoder: 1.8D's U17, U18 (74LS148) and U44 (74F00) |
+| U47 | ATF22V10C | `spi.pld` | SPI | the SPI glue (a 74HCT00 and a 74HCT126 in the first 1.9A draft), and its copy of the VIA's ACR bit 4 |
 
-`node gal/verify.js` checks each fuse map over every input combination against a gate-by-gate model of the 1.8D logic it
-replaces (2^18 cases for the decode pair, 2^16 for the IRQ encoder, 2^6 for the SPI glue).
+`node gal/verify.js` checks each fuse map over every input combination: the decode pair (2^18 cases) and the IRQ encoder
+(2^16) against a gate-by-gate model of the 1.8D logic they replace, the SPI glue (2^15, its latch's state among them)
+against the VIA's ACR as the VIA keeps it. It also checks that the SPI's latch and `SPI_MOSI` have no static hazard.
 
-**Parts gone:** U8, U9, U10, U12, U13, U14, U15, U16, U17, U18, U20, U44 and U56, and the capacitors C17, C18, C20, C21,
-C22 and C72. C13 and C16 (AddressDecode) stay as U63's and U64's decoupling, C59 (IRQ_P_E) as U65's, and C94 (SPI) is
-U62's.
+**Parts gone (1.8D's numbers):** U8, U9, U10, U12, U13, U14, U15, U16, U17, U18, U20, U44 and U56, and the capacitors
+C13, C16, C17, C18, C19, C20, C21, C22, C59 and C72. Each sheet has one 100 nF capacitor an IC: AddressDecode's six (C14,
+C15, C23-C26) for U8, U9, U11, U19, U21 and U22; IRQ_P_E's six (C57, C58, C60-C63) for IC5-IC8, U10 and U45; C72 for
+U47. Place them at the GALs when the PCB is updated.
+
+### Renumbered
+
+Part numbers in this document are 1.9A's; a part that is gone is named as 1.8D's ("1.8D's U8"). The 1.9A numbers have
+no gaps: U1-U50, C1-C82, R1-R29, J1-J29. To close them, only the parts numbered above each count moved, each into a gap
+(the GALs into the numbers of the decode and IRQ chips they replace), so every other part keeps its 1.8D number:
+
+| Prefix | 1.8D or first 1.9A draft → 1.9A |
+| :--- | :--- |
+| U | U63 → U8, U64 → U9, U65 → U10 (the GALs); U51 → U12, U52 → U13, U53 → U14, U54 → U15, U55 → U16, U57 → U17 (FFF_Registers); U58 → U18, U59 → U20, U60 → U44, U61 → U46 (Buffers); U62 → U47 (SPI) |
+| C | C83 → C11, C84 → C13, C85 → C16, C86-C89 → C17-C20, C90 → C21, C91 → C22, C92 → C59, C93 → C65 (all 1.8D's); C94 → C72 (SPI) |
+| R | R30-R33 → R8-R11 (Sound); R34 → R12, R36 → R14, R37 → R15, R38 → R16, R39 → R17 (SPI); R40 → R18 (Buffers) |
+| J | J30 → J4 (the ACIA's CTS jumper; 1.8C's J4 was RDY's jumper, which R28 replaced in 1.8D) |
+
+The docs (`docs/`, `manual/`) describe the 1.8D board and keep its numbers.
 
 ### Signals
 
-* **U63** makes `nIO_S`, `nBRA_S` and `nBRO_S` (as U8-U16 did), and three partial selects that only U64 uses: `nROMH`
-  (PHI2 high, $E000-$FEFF), `nSYS` (PHI2 high, $FFF0-$FFFF) and `nZPW` (a write to $0000-$000F, PHI2 high).
-* **U64** makes `nOSR_S`, `nFFF0_S`-`nFFF3_S`, `nFFFE_S` and `nFFFF_S` (as U20 and U56 did) and `nZPR0_W` and `nZPR1_W`,
-  the bank registers' write strobes on ZPMirrorRAM (U16's units 2 and 4 in 1.8D). Its spare inputs are tied low; pin 14
+* **U8** makes `nIO_S`, `nBRA_S` and `nBRO_S` (as 1.8D's U8-U16 did), and three partial selects that only U9 uses:
+  `nROMH_S` (PHI2 high, $E000-$FEFF), `nSYS_S` (PHI2 high, $FFF0-$FFFF) and `nZPW_S` (a write to $0000-$000F, PHI2
+  high). `nBRA_S` ($8000-$9FFF) is not gated with PHI2 (below). It also makes `RWB_M` (below) and `DDIR_S`, the
+  data transceiver U20's direction (PHI2 AND NOT RWB, as U11B made it).
+* **U9** makes `nOSR_S`, `nFFF0_S`-`nFFF3_S`, `nFFFE_S` and `nFFFF_S` (as 1.8D's U20 and U56 did) and `nZPR0_W` and `nZPR1_W`,
+  the bank registers' write strobes on ZPMirrorRAM (1.8D's U16, units 2 and 4). Its spare inputs are tied low; pin 14
   is unused.
-* **U65** takes `nIRQ0`-`nIRQ15` and gives `IRQ` (high while any line is asserted, as U44 gave it) and `IRQE0`-`IRQE3`,
-  the vector index (the most urgent line's number XOR 7), into U45 (74F157) as U17's and U18's outputs went.
-* **U62** (SPI): `SPI_CLK = VIA_SCLK AND CB1`; `SPI_MOSI` is `VIA_MOSI` while `SPI_DIR` is high, else CB2;
-  `MISO_BUF` (to CB2 through R36) is `SPI_MISO`, driven only while `SPI_DIR` is high.
-* **U22**'s !A0 and !A3 outputs are unused now (no-connect marks). U22 still inverts RWB, DMAB, PHI2 and IRQ.
-* **U11C and U11D** (74ACT08) are spares: inputs to GND, outputs unconnected.
-* **`nIOP15_S`**, U19's last output, went to U16 in 1.8D only to be ORed away. It is a dangling label now, kept for a later
-  I/O device.
-* The address lines reach U63 and U64 as they reached the 1.8D chips: A15-A4 by local labels off the `A[0..15]` bus, A3-A0
+* **U10** takes `nIRQ0`-`nIRQ15` and gives `IRQ` (high while any line is asserted, as 1.8D's U44 gave it) and `IRQE0`-`IRQE3`,
+  the vector index (the most urgent line's number XOR 7), into U45 (74F157) as the outputs of 1.8D's U17 and U18 went.
+* **U47** (SPI): `SR_OUT` (pin 19, not brought out) is a copy of the VIA's ACR bit 4, the shift register's direction (1:
+  a shift-out mode, the VIA drives CB2). U47 takes D4 at each CPU write to the ACR ($FF0B: `nIOP0_S` low, A3-A0 1011,
+  RWB low, PHI2 high), as the VIA does, and RESB clears it, as the VIA's reset clears its ACR. `SPI_CLK = VIA_SCLK AND
+  CB1`; `SPI_MOSI` is CB2 while `SR_OUT` is 1, else `VIA_MOSI`; `MISO_BUF` (to CB2 through R14) is `SPI_MISO`, driven
+  only while `SR_OUT` is 0. Consensus terms (`D4 AND SR_OUT`, `VIA_MOSI AND CB2`) hold the latch steady as PHI2 falls
+  and `SPI_MOSI` steady while `SR_OUT` changes.
+* **`nIOP15_S`**, U19's last output, went to 1.8D's U16 only to be ORed away. U19 pin 17 has a no-connect mark now.
+* The address lines reach U8 and U9 as they reached the 1.8D chips: A15-A4 by local labels off the `A[0..15]` bus, A3-A0
   by global labels.
 
-### The RAMs' /WE
+### Spares
 
-In 1.8D, `RWB_M`, the RAMs' /WE (U7, U25, U27, U28, U29 and the memory card's J1 pin 13), was RWB through U61B (74F125).
-Now U63 drives it directly: `/WE = NOT (PHI2 AND NOT RWB)`, so a write happens only while PHI2 is high and the address
-is stable. U61B is a spare (input to GND, output unconnected).
+Every unused gate is drawn and tied off the same way: its inputs to a rail, its output with a no-connect mark.
 
-The 65C02 holds the address and data for 10 ns after PHI2 falls (tAH, tDHW), and /WE has to be back high by then. An
-ATF22V10C-7 (7.5 ns) does that with some margin; a -10 is at the limit. **Fit a -7 in U63.** U64's selects come through
-U63 and then U64 (15 ns with two -7s), so a -7 is the safe choice there too. U65 can be a -10 or -15, and U62 an
-ATF16V8B-15 or quicker.
+* **U11B, U11C, U11D** (74ACT08): inputs to GND. U11A is still the CPU's clock gate (`P_PHI0` = DMAB AND PHI2), which
+  wants the ACT part's CMOS levels.
+* **U22** (74ACT240): the !A0 and !A3 buffers' inputs (pins 13 and 17) to GND, their outputs (7 and 3) unconnected. U22
+  still inverts RWB, DMAB, PHI2 and IRQ.
+* **U46B, U46D** (74F125): input and /OE to +5V (off).
+
+### The RAMs' writes
+
+In 1.8D, `RWB_M`, the RAMs' /WE (U7, U25, U27, U28, U29 and the memory card's J1 pin 13), was RWB through U46B (1.8D's
+U61B), and the banked RAMs' /CS was gated twice: by PHI2 in `nBRA_S` and by PHI1 at U23's ~E1. Now:
+
+* **/WE is gated:** U8 drives `RWB_M = NOT (PHI2 AND NOT RWB)`, so a write happens only while PHI2 is high.
+* **The banked RAMs' /CS follows the address:** `nBRA_S` is not gated, and U23's ~E1 is tied to GND. The write is the
+  overlap of /CS and /WE, so it is now /WE's whole pulse, as it always was for the task RAM U7 (its CE is A15).
+
+With /CS still gated, the gated /WE would have cut the banked RAMs' write window to about 14 ns worst case (40 typical)
+on the board and about 4 ns on the memory card, against tWP 40-50. With /CS on the address, the window is PHI2's high
+time less U8's delay, some 60 ns, and banked-RAM reads get the whole cycle too.
+
+The 65C02 holds the address and data for 10 ns after PHI2 falls (tAH, tDHW), and /WE has to be back high by then. On
+its load (some 130-150 pF: five RAMs, J1 and the card's RAMs) an ATF22V10C-7 is back at PHI2's fall + 9.5-11.5 ns,
+before the address can move (+12.5 ns at the RAMs); a -10 is not. **U8 must be an ATF22V10C-7 (DIP: -7PX).** U9's
+selects come through U8 and then U9 (15 ns with two -7s), so a -7 is the better choice there too; a -10 still beats
+1.8D. U10 and U47 can be a -10 or -15.
+
+U47's latch has the VIA's own timing: it takes D4 until PHI2 falls, and the 65C02 holds D4 for 10 ns after that, as the
+VIA needs it held too. What matters is that PHI2 doesn't reach U47 later than D4 changes, not U47's speed.
+
+**R18** (10K) pulls RWB up. U46A lets go of RWB while a DMA master has the bus; in 1.8D the floating RWB went into
+U46B (U61B then), an F125, whose open input reads high, but now it goes into U8, and an input left near the threshold could make /WE
+chatter.
 
 The memory card (`MemoryDaughterCard`) uses J1 pin 13 only as its RAMs' /WE, so it takes the gated signal unchanged.
+
+**A side effect:** a banked RAM now drives the bus in PHI1 after a read, as U7 always has. When a banked read is followed
+by a read of U7 (the next opcode, most often), the banked RAM lets go of the bus up to its select's delay plus tCHZ after
+the address moves, and U7 can start driving 10 ns (tCLZ) after it. They overlap for some 10 ns typically, at worst about
+50. 1.8D had the same overlap at worst (about 57 ns: the banked RAMs' /CS rose late, after PHI1's RC and the LS154), but
+little of it typically.
 
 ### Levels
 
 The GALs' outputs are TTL-level (2.4 V minimum high). Everything they drive takes that: the 74LS, 74F and 74ACT parts,
-the HM628512 RAMs, the SST39SF ROMs and the W65C22N. A **W65C22S** (CMOS inputs, 0.8 VDD for a high) on CB2 would want
-`MISO_BUF` checked on a scope. At so light a load the GAL's output goes close to 5 V, but that is not guaranteed.
+the HM628512 RAMs (VIH 2.2 V), the SST39SF ROMs and the W65C22N. A **W65C22S** (CMOS inputs, 0.8 VDD for a high) on CB2
+would want `MISO_BUF` checked on a scope. At so light a load the GAL's output goes close to 5 V, but that is not
+guaranteed.
+
+The four GALs draw some 0.2-0.3 A more than the TTL they replace (an ATF22V10C: 65 mA typical, 115 mA at most).
 
 ## SPI: the new sheet (`SPI.kicad_sch`)
 
 | Part | Value | What |
 | :--- | :--- | :--- |
-| U62 | ATF16V8B | `SPI_CLK`, `SPI_MOSI` and `MISO_BUF`, as above. |
-| R34 | 10K | CB1 pulled up: while the shift register is off, CB1 is an input and `SPI_CLK` follows PB0. |
-| R35 | 10K | `SPI_DIR` (CA2) pulled up: 1 at reset, and while a 1.8D ROM leaves CA2 an input. |
-| R36 | 470 | `MISO_BUF` to CB2. Its only job is to limit the current if CB2 drives while U62 does (a software mistake). |
-| R37 | 10K | `SPI_MISO` pulled up: an idle line reads 1, and U62's input never floats. |
-| C94 | 100 nF | U62's decoupling. |
+| U47 | ATF22V10C | `SPI_CLK`, `SPI_MOSI`, `MISO_BUF` and `SR_OUT`, as above. |
+| R12 | 10K | CB1 pulled up: while the shift register is off, CB1 is an input and `SPI_CLK` follows PB0. |
+| R14 | 470 Ω (471) | `MISO_BUF` to CB2. It limits the current if CB2 drives while U47 does (a software mistake), and slows the edge at CB2, which helps the shift-in's hold. |
+| R15 | 47K (473) | `SPI_MISO` pulled up: an idle line reads 1. 47K feeds little current into a 3.3 V device's output. |
+| R16, R17 | 33 Ω (330) | In series with `SPI_CLK` and `SPI_MOSI` at U47's outputs. The GAL's edges (2-3 ns) are quicker than PB0's were, into six slots, eight headers and their cables: unterminated, they can ring and clock a card twice. |
+| C72 | 100 nF | U47's decoupling. |
 
-The ATF16V8B's inputs have TTL thresholds, so a 3.3 V card's MISO reads as a 1.
+Resistor values are in the board's three-digit code (471 = 470 Ω). U47's inputs have TTL thresholds, so a 3.3 V card's
+MISO reads as a 1.
 
 ### How it works
 
-| `SPI_DIR` (CA2) | Shift register (ACR bits 4-2) | `SPI_CLK` | `SPI_MOSI` | CB2 | |
+| Shift register (ACR bits 4-2) | `SR_OUT` | `SPI_CLK` | `SPI_MOSI` | CB2 | |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | off (000) | PB0 | PB2 | `SPI_MISO` | bit-banged, as 1.8D (MISO read on PB7) |
-| 1 | shift in under PHI2 (010) | CB1 | PB2 (held 1: the card is sent $FF) | `SPI_MISO` | a read |
-| 0 | shift out under PHI2 (110) | CB1 | CB2 | the VIA drives it | a write |
+| off (000) | 0 | PB0 | PB2 | `SPI_MISO` | bit-banged, as 1.8D (MISO read on PB7) |
+| shift in under PHI2 (010) | 0 | CB1 | PB2 (held 1: the card is sent $FF) | `SPI_MISO` | a read |
+| shift out under PHI2 (110) | 1 | CB1 | CB2 | the VIA drives it | a write |
 
-* In both shift modes PB0 is held high, so `SPI_CLK` is CB1. CB1 idles high, so the shift register runs SPI mode 3. SD cards
-  take mode 0 or 3; bit-banging stays mode 0.
-* **Switching direction:** to write, take CA2 low first, then set the ACR to shift out. To read, set the ACR to shift in
-  first, then take CA2 high. Done in the other order, U62 and CB2 drive each other for a moment, through R36.
-* **Switching between bit-banging and the shift register:** do it only with every device deselected (PB1 high). Bit-banging
-  leaves PB0 low, and PB0 going high is a rising edge on `SPI_CLK`.
-* Card start-up (400 kHz or less) can stay bit-banged, or use the T2-controlled shift modes (001, 101).
+* In both shift modes PB0 is held high, so `SPI_CLK` is CB1. CB1 idles high, so the shift register runs SPI mode 3. SD
+  cards are specified for mode 0; most take mode 3 as well, but not every card is bound to. Bit-banging stays mode 0.
+* **Direction:** the ACR alone sets it. U47 copies bit 4 in the same write the VIA takes it from, so CB2 changes hands
+  in one bus cycle. Going to shift out (110), U47 lets go of CB2 while PHI2 is high, before the VIA drives it from
+  PHI2's fall. Going back (010 or 000), U47 drives CB2 once the data is on the bus, and the VIA lets go at PHI2's
+  fall: some 35-70 ns with both driving, through R14.
+* **Write the ACR only between bytes.** While a write to $FF0B has PHI2 high, U47's copy follows D4 before the CPU's
+  data is on the bus. In an `sta $FF0B` the bus still holds $FF, the address's high byte, so a value with bit 4 clear
+  makes `SR_OUT` 1 for up to some 30 ns. Between bytes nothing clocks and it doesn't matter. During a byte, `SPI_MOSI`
+  could glitch at a clock edge, or CB2 lose `SPI_MISO` as the VIA samples it.
+* **Switching between bit-banging and the shift register:** do it only with every device deselected (PB1 high).
+  Mode-0 bit-banging leaves PB0 low, and PB0 going high is a rising edge on `SPI_CLK`. (A mode-3 bit-bang path, PB0 high
+  between bytes, would switch with no edge.)
+* **Bytes:** reading or writing SR starts 8 bits, and IFR bit 2 sets when they're done. In mode 010 a read of SR starts
+  the next byte too: to collect the last byte without 8 more clocks, set the ACR to 000 first. Don't touch SR, or change
+  the ACR's mode, before IFR bit 2 is set: switched to 000 mid-byte, CB1 becomes an input and R12 pulls it up, a stray
+  clock edge.
+* **PCR:** while the shift register is off, CB2's field must be an input mode (U47 drives CB2 from `SPI_MISO` then). CA2
+  is free: the user port's, as in 1.8D.
+* **Card start-up** (400 kHz or less) stays bit-banged. The T2-controlled shift modes (001, 101) would do it too, but
+  timer 2 is the console's and the serial driver's (`LINE_VIA_T2`): a driver using them would have to own that line for
+  the whole transfer.
 * A full-duplex device, one that answers during the bits it is still being sent (an MCP3008-style ADC), still works
   bit-banged.
 
 ### Wiring
 
-* U2's PB0 is `VIA_SCLK` and its PB2 `VIA_MOSI`, both only into the SPI sheet. `SPI_CLK` and `SPI_MOSI` are U62's
-  outputs.
+* U2's PB0 is `VIA_SCLK` and its PB2 `VIA_MOSI`, both only into the SPI sheet. `SPI_CLK` and `SPI_MOSI` are U47's
+  outputs, through R16 and R17.
 * U2's CB1 and CB2 (unconnected in 1.8D) go to the SPI sheet.
-* U2's CA2 is `SPI_DIR`. It no longer goes to the user port: **J27 pin 12 and J28 pin 11 are unconnected** (no-connect
-  marks on Connectors).
+* U47 reads the VIA's own select (`nIOP0_S`), register select (A0-A3), D4, RWB, PHI2 and RESB: the nets the VIA reads.
+* U2's CA2 goes to the user port, J27 pin 12 and J28 pin 11, as in 1.8D.
 * `SPI_MISO` still goes to PB7.
 * Every sheet's revision is 1.9A. The root sheet has an SPI box, between SharedMemory and FFF_Registers.
 
 ## Checked
 
-* The netlist differs from 1.8D's only by the changes above, checked net by net (every kept part's pins keep their
-  partners; each GAL pin is on the net it should be on).
-* ERC: 121 messages against 1.8D's 127. Gone: CB1's and CB2's dangling labels and CB1's undriven pin (the SPI), and the
-  `nIOB12_S` and `nIOB13_S` dangling labels and U8's and U9's library mismatches (the decode). New: the `nIOP15_S`
-  dangling label (above). None names U62-U65.
+* **The logic, pin by pin:** every kept part's gates (from the 1.8D netlist) and the GALs (from their `.jed` fuse maps)
+  simulated over every input combination (2^18 for the decode, 2^16 for the IRQs), on both boards, and every pin of every
+  kept part compared. The only differences are the ones meant: `RWB_M` high while PHI2 is low, `nBRA_S` low at
+  $8000-$9FFF while PHI2 is low, and U23's ~E1 low. `DDIR_S`, now from U8, matches U11B's in every case. The SPI glue,
+  which 1.8D hasn't, is checked by `verify.js` (above), and each of U47's pins is on the net `spi.pld` gives it.
+* **The netlist** differs from 1.8D's only by the changes above (every kept part's pins keep their partners; each GAL pin
+  is on the net it should be on).
+* **ERC:** 120 messages against 1.8D's 127. Gone: CB1's and CB2's dangling labels and CB1's undriven pin (the SPI), the
+  `nIOB12_S` and `nIOB13_S` dangling labels and the library mismatches of 1.8D's U8 and U9 (the decode). None names U8, U9,
+  U10 or U47.
+* **The fuse maps:** both checksums (the fuses' and the file's) are right in all four. `.gitattributes` keeps the `.jed`
+  files CR LF on every checkout, as CUPL wrote them, since the file's checksum counts the line ends.
+* **The leading edges:** every select is as quick as 1.8D's or quicker (the I/O, banked and ROM selects some 10-30 ns).
 
-## Not changed
+## On the bench
 
+Check these on a scope at 7.16 MHz, with slot cards in:
+
+* **PHI2 at U8 pin 1 and U47 pin 1.** R26 (22 Ω) drives PHI2 into six slots, the VIA, the ACIA, U22, U11, U47 and
+  U8; PHI2 now gates /WE directly and closes U47's latch, and the GALs' inputs have no hysteresis. If its edges are slow
+  or ring, try 33-47 Ω for R26.
+* **`SR_OUT` (U47 pin 19)** should follow ACR bit 4: PHI2, D4 and pin 19 across writes to $FF0B, with no change after
+  PHI2 falls.
+* **`SPI_CLK` at the far header**, with a card on its cable: one clean edge each way.
+* **The shift-in's hold:** PHI2, CB1, CB2 and the card's DO together. The read's set-up has a wide margin (some 280 ns,
+  less the round trip); the hold at the sample edge is only the round trip itself (CB1's delay, U47, the card, U47, R14).
+  The write side gives the card some 35-55 ns of set-up: plenty for an SD card, but check a slower device.
+* **The VIA's CS hold** (10 ns after PHI2 falls): `nIO_S` now ends 3-7.5 ns after PHI2 falls, plus the LS154, sooner
+  than 1.8D's.
+
+## Parts
+
+* **U8: ATF22V10C-7PX** (a must, above). U9 -7 or -10, U10 and U47 -10 or -15. One part for all four: -7PX.
+* **IC1-IC8 (74LS219)**, the bank and vector registers, are past their datasheet at 7.16 MHz on both boards: they want a
+  70 ns write and 60 ns of data set-up, and the strobe is at most about 70 ns, with some 32 ns of set-up at worst (55
+  typical; 1.8D about 62). The **74F219** (same pinout) needs a few ns; or keep the LS parts, as 1.8D did.
+* **U2's value** is still R65C22-P2 (a 2 MHz Rockwell part, from 1.8D); the timing above is a W65C22N's.
+
+## Not changed (as 1.8D)
+
+* **IRQ vector mixing.** If a more urgent line asserts between the CPU's reads of $FFFE and $FFFF, U10's index changes
+  and the two bytes come from different vectors. That is harmless while all 16 vectors share a high byte. U10's spare
+  pin 23 could latch the index when $FFFE is read.
+* **Reads are close at 7.16 MHz.** The DIP SST39SF040 is sold only as -70 (tCE 70 ns, against a gated window of 69.8),
+  so the ROMs run on typical parts, not worst case. 1.9A's quicker selects help.
 * **The PCB** (`hydra-16.kicad_pcb`) isn't updated. In KiCad, *Tools > Update PCB from Schematic* removes the parts listed
-  above and brings in U62 (DIP-20), U63, U64 and U65 (DIP-24), R34-R37 and C94, to be placed and routed, with C13, C16
-  and C59 moved next to U63, U64 and U65. It also removes J27 pin 12's and J28 pin 11's track to CA2. The BOM
+  above and brings in U8, U9, U10 and U47 (DIP-24), R12 and R14-R18, and C72, to be placed and routed. The BOM
   (`hydra-16-1.8D.csv`) comes from the PCB, so it is made again after that.
-* **SPI timing:** at 7.16 MHz a shift-register bit is 2 PHI2 cycles (280 ns), and the card's MISO has to reach CB2 in
-  time for the VIA's shift-in set-up: the clock out through U62, the card, and MISO back through U62 and R36. That should
-  leave a good margin, but check it on a scope at 7.16 MHz with the card on its cable. If it is short, the T2-controlled
-  modes are slower but use the same wiring.
 
 ## Software
 
-Nothing has to change: the decode and the IRQs are 1.8D's, and with CA2 an input the SPI is 1.8D's too. To use the shift
-register:
+The decode and the IRQs are 1.8D's, and with the shift register off (as at reset) the SPI is 1.8D's too, so the same
+ROMs run, gpio's `ca2` with them. But:
 
-* **The storage driver** needs a shift-register path for reads and writes. It must also find out whether the board has
-  one. CB1 and CB2 float on a 1.8D board, so a check that just reads the shift register isn't safe. One way: after the
-  card starts (bit-banged), send CMD8 bit-banged and read its five-byte answer ($01 $00 $00 $01 $AA) through the
-  shift register. Only a 1.9A board gives it back.
-* **gpio** must stop offering `ca2 0` / `ca2 1` / `ca2 in` on a 1.9A board: CA2 is the SPI's direction now. Driving it low
-  while something is bit-banged would hand `SPI_MOSI` to CB2.
+* **The kernel's `T2_ON`** (`base/kernel/irq.s`) writes the ACR each time a task takes timer 2, to clear bit 5 (pulse
+  counting), which nothing sets. It can come in the middle of a shift-register byte (see *Write the ACR only between
+  bytes*). Drop the write: the boot (`reset.s`) already clears bit 5. Then only the storage driver writes the ACR after
+  the boot.
+* **The storage driver** needs a shift-register path for reads and writes, and a way to know it works. Try it once a
+  card has started (bit-banged): send a command that answers at once, such as CMD58, through the shift register, then
+  read up to 8 bytes for its R1. A 1.9A board gets the answer (bit 7 clear). A 1.8D board gets $FF: CB1 and CB2 go
+  nowhere there, so no clock reaches the card, and CB2 floats where the command's last bit (an end bit, 1) left it.
+  The same test finds a card that won't take mode 3, which stays bit-banged too.
 * **The emulator** would need the VIA's shift register and the SPI glue to test a 1.9A path.
-* **The docs:** `docs/02-hardware/devices.md` says CB1 and CB2 aren't brought out and lists CA2 on J27 pin 12;
-  `docs/04-drivers/gpio.md` describes the `ca2` commands; `docs/02-hardware/architecture.md` says the board has no
-  programmable logic and lists the TTL decode chips.
+* **The docs** that mention CB1 and CB2 or the board's TTL decode: `docs/02-hardware/devices.md` (CB1 and CB2 not
+  brought out) and `architecture.md` (no programmable logic; the TTL decode chips).

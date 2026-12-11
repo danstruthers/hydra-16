@@ -29,7 +29,8 @@ function load(name) {
     const out = {};
     for (const [n, terms] of Object.entries(eqs)) {
       if (n.endsWith('.oe')) continue;
-      const p = pins[n]; const val = ev(terms);
+      const p = pins[n]; if (!p) continue;        // (an intermediate, as SPI's ACRW: expanded where it's used)
+      const val = ev(terms);
       const oe = eqs[n + '.oe'] ? ev(eqs[n + '.oe']) : true;
       out[p.pin] = oe ? +(p.neg ? !val : val) : 'Z';
     }
@@ -39,7 +40,7 @@ function load(name) {
 
 const J = require('./jedsim'), useJed = !process.argv.includes('--doc');
 const deca = useJed ? J.g22v10('DECA.jed') : load('deca'), decb = useJed ? J.g22v10('DECB.jed') : load('decb');
-const irq = useJed ? J.g22v10('IRQ.jed') : load('irq'), spi = useJed ? J.g16v8('SPI.jed') : load('spi');
+const irq = useJed ? J.g22v10('IRQ.jed') : load('irq'), spi = useJed ? J.g22v10('SPI.jed') : load('spi');
 console.log(useJed ? 'checking the JEDEC fuse maps' : 'checking the .doc equations');
 let bad = 0;
 const fail = (what, ctx) => { if (bad++ < 20) console.log('MISMATCH', what, JSON.stringify(ctx)); };
@@ -64,7 +65,9 @@ for (let x = 0; x < (1 << 18); x++) {
   const u15c = n(A(3) & u12d), nOSRV = nIOP15 | u15c;
   const u11c = u10b & nOSRV;
   const ref = {
-    nIO, nBRO: n(u12c & u11d), nBRA: n(u11d & u9y2), nOSR: PHI1 | u11c,
+    nIO, nBRO: n(u12c & u11d), nOSR: PHI1 | u11c,
+    nBRA: n(A(15) & u9y2),                // 1.9A: not gated (1.8D: n(u11d & u9y2), with PHI2)
+    DDIR: PHI2 & nRWB,                    // U11B in 1.8D
     IC1RW: (u10a | PHI1) | A(0), IC3RW: (u10a | PHI1) | n(A(0)),
     nFFF0: nIOP15 | nIOB(0), nFFF1: nIOP15 | nIOB(1), nFFF2: nIOP15 | nIOB(2), nFFF3: nIOP15 | nIOB(3),
     nFFFE, nFFFF, nMWE: n(PHI2 & nRWB),   // nMWE: new in 1.9A (was RWB)
@@ -74,7 +77,7 @@ for (let x = 0; x < (1 << 18); x++) {
   const oa = deca(pa);
   const ob = decb({ 1: oa[19], 2: oa[20], 3: oa[18], 4: A(3), 5: A(2), 6: A(1), 7: A(0) });
   const got = {
-    nIO: oa[23], nBRA: oa[22], nBRO: oa[21], nMWE: oa[17], nOSR: ob[23],
+    nIO: oa[23], nBRA: oa[22], nBRO: oa[21], nMWE: oa[17], DDIR: oa[16], nOSR: ob[23],
     nFFF0: ob[22], nFFF1: ob[21], nFFF2: ob[20], nFFF3: ob[19], nFFFE: ob[18], nFFFF: ob[17],
     IC1RW: ob[16], IC3RW: ob[15],
   };
@@ -107,11 +110,29 @@ for (let x = 0; x < (1 << 16); x++) {
 console.log('irq: 65536 cases checked');
 
 // ---- SPI ----
-for (let x = 0; x < 64; x++) {
-  const [SCLK, CB1, DIR, MOSIB, MISO, CB2] = [0, 1, 2, 3, 4, 5].map(i => (x >> i) & 1);
-  const ref = { 19: SCLK & CB1, 18: DIR ? MOSIB : CB2, 17: DIR ? MISO : 'Z' };
-  const o = spi({ 1: SCLK, 2: CB1, 3: DIR, 4: MOSIB, 5: MISO, 6: CB2 });
-  for (const k of [19, 18, 17]) if (o[k] !== ref[k]) fail('spi ' + k, { x, ref: ref[k], got: o[k] });
+// Its inputs by pin, and pin 19 (SR_OUT) fed back: the latch's present state Q.  Against: the VIA's ACR bit 4 as the
+// VIA keeps it (written from D4 by a write to $FF0B while PHI2 is high, cleared by RESB), and the 1.9A SPI it selects.
+const SPI_IN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 19];
+const spiPins = x => Object.fromEntries(SPI_IN.map((p, i) => [p, (x >> i) & 1]));
+for (let x = 0; x < (1 << SPI_IN.length); x++) {
+  const v = spiPins(x);
+  const [PHI2, RWB, nIOP0, D4, RESB, SCLK, CB1, MOSIB, CB2, MISO, Q] = [1, 2, 3, 8, 9, 10, 11, 15, 14, 13, 19].map(p => v[p]);
+  const A = v[4] | v[5] << 1 | v[6] << 2 | v[7] << 3;
+  const acrw = !nIOP0 && A === 0xB && !RWB && PHI2;
+  const ref = { 19: RESB ? (acrw ? D4 : Q) : 0, 23: SCLK & CB1, 22: Q ? CB2 : MOSIB, 21: Q ? 'Z' : MISO };
+  const o = spi(v);
+  for (const k of [19, 23, 22, 21]) if (o[k] !== ref[k]) fail('spi ' + k, { pins: v, ref: ref[k], got: o[k] });
+  if (!useJed) continue;
+  // No static hazard on SR_OUT or SPI_MOSI: when one input changes and the output is 1 before and after, one product
+  // term is true throughout (the latch's D4 AND SR_OUT, MOSI's VIA_MOSI AND CB2)
+  for (const pin of [19, 22]) {
+    if (o.pol[pin] !== 1) fail('spi ' + pin + ' polarity', {});
+    if (o[pin] !== 1) continue;
+    for (let b = 0; b < SPI_IN.length; b++) {
+      const o2 = spi(spiPins(x ^ (1 << b)));
+      if (o2[pin] === 1 && !o.terms[pin].some(t => o2.terms[pin].includes(t))) fail('spi hazard ' + pin, { pins: v, input: SPI_IN[b] });
+    }
+  }
 }
-console.log('spi: 64 cases checked');
+console.log('spi: ' + (1 << SPI_IN.length) + ' cases checked' + (useJed ? ', and their hazards' : ''));
 console.log(bad ? bad + ' MISMATCHES' : 'all match');

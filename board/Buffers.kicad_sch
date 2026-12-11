@@ -2187,8 +2187,132 @@
 			(embedded_fonts no)
 		)
 
+		(symbol "Device:R"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "R"
+				(at 2.032 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "R"
+				(at 0 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at -1.778 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "~"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Resistor"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "R res resistor"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "R_*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "R_0_1"
+				(rectangle
+					(start -1.016 -2.54)
+					(end 1.016 2.54)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "R_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 1.27)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 1.27)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 	)
-	(text "RN4 (1.8D): 10K pull-ups on D0-D7, so a read that\nnothing answers (an empty slot) gives $FF.\nU59 is a 74ACT245: CMOS highs into the CPU."
+	(text "RN4 (1.8D): 10K pull-ups on D0-D7, so a read that\nnothing answers (an empty slot) gives $FF.\nU20 is a 74ACT245: CMOS highs into the CPU."
 		(exclude_from_sim no)
 		(at 195.58 71.12 0)
 		(effects
@@ -2222,12 +2346,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "2253d7e4-49ca-4367-8f9d-e30d96520486")
-	)
-	(junction
-		(at 121.92 109.22)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "2a9c9fe7-d36f-474c-8c94-3d1c751c9991")
 	)
 	(junction
 		(at 46.99 96.52)
@@ -2998,16 +3116,6 @@
 			(type default)
 		)
 		(uuid "1fb3f19e-4f89-4f2a-8249-fbbfb126d1c1")
-	)
-	(wire
-		(pts
-			(xy 121.92 109.22) (xy 151.13 109.22)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "2345d291-6b20-4ea5-aa0c-c2d501c30cb6")
 	)
 	(wire
 		(pts
@@ -4239,16 +4347,6 @@
 		)
 		(uuid "e7752b1d-7737-4c72-a89b-ec9c99baafc5")
 	)
-	(wire
-		(pts
-			(xy 129.54 101.6) (xy 129.54 152.4)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "e930d0fe-f7bb-4de9-b5fd-3837831b6a6e")
-	)
 	(bus
 		(pts
 			(xy 107.95 40.64) (xy 110.49 40.64)
@@ -5294,7 +5392,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "06f63c9d-7487-474f-bc05-b592ce2b3f61")
-		(property "Reference" "U59"
+		(property "Reference" "U20"
 			(at 76.2 115.316 90)
 			(effects
 				(font
@@ -5400,7 +5498,7 @@
 		(instances
 			(project ""
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
-					(reference "U59")
+					(reference "U20")
 					(unit 1)
 				)
 			)
@@ -5415,7 +5513,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "152308a8-c3ae-4b60-a453-e45d8dbebbf4")
-		(property "Reference" "U61"
+		(property "Reference" "U46"
 			(at 151.638 120.142 0)
 			(effects
 				(font
@@ -5503,7 +5601,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
-					(reference "U61")
+					(reference "U46")
 					(unit 3)
 				)
 			)
@@ -5742,7 +5840,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "6e5659c7-ae85-4d12-98c6-85c9b60834c7")
-		(property "Reference" "U60"
+		(property "Reference" "U44"
 			(at 116.586 49.784 90)
 			(effects
 				(font
@@ -5848,7 +5946,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
-					(reference "U60")
+					(reference "U44")
 					(unit 1)
 				)
 			)
@@ -5928,7 +6026,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "78a71040-3ad8-4ddd-8c35-63a74050d115")
-		(property "Reference" "U61"
+		(property "Reference" "U46"
 			(at 151.638 92.456 0)
 			(effects
 				(font
@@ -6016,7 +6114,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
-					(reference "U61")
+					(reference "U46")
 					(unit 2)
 				)
 			)
@@ -6101,7 +6199,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "8b47c8ed-b323-45c1-9ee5-e5bb6fd7ca85")
-		(property "Reference" "U61"
+		(property "Reference" "U46"
 			(at 151.13 68.326 0)
 			(effects
 				(font
@@ -6189,7 +6287,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
-					(reference "U61")
+					(reference "U46")
 					(unit 1)
 				)
 			)
@@ -6205,7 +6303,7 @@
 		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "95a1e154-7318-444f-91b2-4ccc9e7a090a")
-		(property "Reference" "U61"
+		(property "Reference" "U46"
 			(at 107.95 118.1099 0)
 			(effects
 				(font
@@ -6295,7 +6393,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
-					(reference "U61")
+					(reference "U46")
 					(unit 5)
 				)
 			)
@@ -6310,7 +6408,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "cc24fbed-4068-4051-87af-dd01f58313a8")
-		(property "Reference" "U58"
+		(property "Reference" "U18"
 			(at 67.564 49.53 90)
 			(effects
 				(font
@@ -6416,7 +6514,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
-					(reference "U58")
+					(reference "U18")
 					(unit 1)
 				)
 			)
@@ -6501,7 +6599,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "e944d1cb-1174-4d68-9f1a-36553ded866f")
-		(property "Reference" "U61"
+		(property "Reference" "U46"
 			(at 151.638 144.526 0)
 			(effects
 				(font
@@ -6589,7 +6687,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
-					(reference "U61")
+					(reference "U46")
 					(unit 4)
 				)
 			)
@@ -6731,17 +6829,51 @@
 			)
 		)
 	)
+	(no_connect
+		(at 158.75 100.33)
+		(uuid "5279cf23-81d1-46b9-87d8-34cf924add3c")
+	)
+	(junction
+		(at 129.54 109.22)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "c7d172a4-9e69-48b4-b1c1-372bdcb52f61")
+	)
+	(junction
+		(at 139.7 109.22)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "79193bd3-e563-4d66-8974-1e5d93af5f2f")
+	)
 	(symbol
-		(lib_id "power:GND")
-		(at 140.97 102.87 0)
+		(lib_id "Device:R")
+		(at 185.42 81.28 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "5e7d80c6-0f3f-4698-9d55-905cb0e17a7a")
-		(property "Reference" "#PWR0142"
-			(at 140.97 109.22 0)
+		(uuid "55356b55-e3e8-437c-b174-53e055833d6f")
+		(property "Reference" "R18"
+			(at 187.96 80.01 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "103"
+			(at 187.96 82.55 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P5.08mm_Horizontal"
+			(at 185.42 81.28 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -6749,16 +6881,8 @@
 				(hide yes)
 			)
 		)
-		(property "Value" "GND"
-			(at 140.97 106.68 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 140.97 102.87 0)
+		(property "Datasheet" "~"
+			(at 185.42 81.28 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -6766,17 +6890,8 @@
 				(hide yes)
 			)
 		)
-		(property "Datasheet" ""
-			(at 140.97 102.87 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" ""
-			(at 140.97 102.87 0)
+		(property "Description" "RWB pulled up: high while U46A is off (DMA), so the RAMs' /WE (from U8) cannot float low"
+			(at 185.42 81.28 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -6785,22 +6900,108 @@
 			)
 		)
 		(pin "1"
-			(uuid "4c4146ff-e790-42d2-ac00-520c8fbf52d8")
+			(uuid "617eb4ea-ce67-4d2c-b7fe-d6a5e159089d")
+		)
+		(pin "2"
+			(uuid "d11b5574-5600-40ef-b0db-b75e9d33c8d3")
 		)
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
-					(reference "#PWR0142")
+					(reference "R18")
 					(unit 1)
 				)
 			)
 		)
 	)
-	(no_connect
-		(at 158.75 100.33)
-		(uuid "5279cf23-81d1-46b9-87d8-34cf924add3c")
+	(symbol
+		(lib_id "power:+5V")
+		(at 185.42 77.47 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "cc85e10c-5412-4e10-8fad-2fb726765104")
+		(property "Reference" "#PWR0144"
+			(at 185.42 71.12 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+5V"
+			(at 185.42 73.66 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 185.42 77.47 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 185.42 77.47 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 185.42 77.47 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "64263e50-48d0-41f9-a6f0-754b88bdaf7a")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
+					(reference "#PWR0144")
+					(unit 1)
+				)
+			)
+		)
 	)
-	(text "1.9A: U61B is a spare (input low). RWB_M, the RAMs' /WE, comes from U63\n(Address Decode): low for a write while PHI2 is high, with no buffer's\ndelay after PHI2 falls (the 65C02 holds address and data 10 ns)."
+	(global_label "RWB"
+		(shape input)
+		(at 185.42 87.63 270)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "04661b7a-ed88-4589-a5e6-9d285c2377e8")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 185.42 95.25 270)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
+	)
+	(text "1.9A: U46B is a spare, off as U46D is. RWB_M, the RAMs' /WE, comes from U8\n(Address Decode): low for a write while PHI2 is high, with no buffer's\ndelay after PHI2 falls (the 65C02 holds address and data 10 ns). R18 holds\nRWB high while U46A is off (DMA), since RWB now makes /WE."
 		(exclude_from_sim no)
 		(at 172.72 109.22 0)
 		(effects
@@ -6809,26 +7010,76 @@
 			)
 			(justify left top)
 		)
-		(uuid "5518367b-e5d9-4071-a5ec-d14dce808957")
+		(uuid "a91cbba8-4f70-4437-ab6a-2c60676c78e5")
 	)
 	(wire
 		(pts
-			(xy 143.51 100.33) (xy 140.97 100.33)
+			(xy 129.54 101.6) (xy 129.54 109.22)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "b9a3e24c-cc00-43f2-9fca-086c59ed758d")
+		(uuid "7d5d58d5-c52d-4ae3-a7fd-92fdced864d6")
 	)
 	(wire
 		(pts
-			(xy 140.97 100.33) (xy 140.97 102.87)
+			(xy 129.54 109.22) (xy 129.54 152.4)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "09fd7a9b-da10-479a-9b35-32759a8607c5")
+		(uuid "31ca6e5b-66ca-4307-952c-4d073484f349")
+	)
+	(wire
+		(pts
+			(xy 151.13 109.22) (xy 139.7 109.22)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9c26e5b4-048e-427f-b722-a87a324537b6")
+	)
+	(wire
+		(pts
+			(xy 139.7 109.22) (xy 129.54 109.22)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c95800fc-735a-4a60-a583-7b5256462aaf")
+	)
+	(wire
+		(pts
+			(xy 143.51 100.33) (xy 139.7 100.33)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b96ea964-64e3-4675-9872-34b1fd1dc93e")
+	)
+	(wire
+		(pts
+			(xy 139.7 100.33) (xy 139.7 109.22)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "99007e95-7293-4d4a-87f1-31538d1d8e99")
+	)
+	(wire
+		(pts
+			(xy 185.42 85.09) (xy 185.42 87.63)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2a279ce1-bd32-4e51-9ec0-cfafeab95fa2")
 	)
 )

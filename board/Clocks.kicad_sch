@@ -3904,7 +3904,7 @@
 		)
 		(uuid "185dbf3f-a49b-4b90-bd93-f88cda436b8b")
 	)
-	(text "Bulk on +5 V (1.8D): C86-C89, 47 uF each, placed apart:\nby the slots, the ROM bank and the decode logic"
+	(text "Bulk on +5 V (1.8D): C17-C20, 47 uF each, placed apart:\nby the slots, the ROM bank and the decode logic"
 		(exclude_from_sim no)
 		(at 167.64 128.27 0)
 		(effects
@@ -7877,7 +7877,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "407f911d-0c7f-451f-8648-e273077ccb0f")
-		(property "Reference" "C87"
+		(property "Reference" "C18"
 			(at 181.61 143.51 0)
 			(effects
 				(font
@@ -7931,7 +7931,7 @@
 		(instances
 			(project ""
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9a593a77-f18f-43cb-9fdd-893618b7b90a"
-					(reference "C87")
+					(reference "C18")
 					(unit 1)
 				)
 			)
@@ -10576,7 +10576,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "e754b114-7c16-48c8-b83c-70091fa369cc")
-		(property "Reference" "C89"
+		(property "Reference" "C20"
 			(at 196.85 143.51 0)
 			(effects
 				(font
@@ -10630,7 +10630,7 @@
 		(instances
 			(project ""
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9a593a77-f18f-43cb-9fdd-893618b7b90a"
-					(reference "C89")
+					(reference "C20")
 					(unit 1)
 				)
 			)
@@ -10645,7 +10645,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "ebd7f8d3-d4c7-49a7-b989-a32a7353d094")
-		(property "Reference" "C88"
+		(property "Reference" "C19"
 			(at 189.23 143.51 0)
 			(effects
 				(font
@@ -10699,7 +10699,7 @@
 		(instances
 			(project ""
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9a593a77-f18f-43cb-9fdd-893618b7b90a"
-					(reference "C88")
+					(reference "C19")
 					(unit 1)
 				)
 			)
@@ -10714,7 +10714,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "ecb557af-3c87-4c19-9b5b-f0365a81084d")
-		(property "Reference" "C86"
+		(property "Reference" "C17"
 			(at 173.99 143.51 0)
 			(effects
 				(font
@@ -10768,7 +10768,7 @@
 		(instances
 			(project ""
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9a593a77-f18f-43cb-9fdd-893618b7b90a"
-					(reference "C86")
+					(reference "C17")
 					(unit 1)
 				)
 			)

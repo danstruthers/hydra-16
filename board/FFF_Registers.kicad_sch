@@ -9434,7 +9434,7 @@
 		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "588e6688-a575-4b0a-aeea-99f265e03b67")
-		(property "Reference" "U57"
+		(property "Reference" "U17"
 			(at 243.84 53.3399 0)
 			(effects
 				(font
@@ -9524,7 +9524,7 @@
 		(instances
 			(project ""
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9c3f9893-75ea-4823-afb7-35bb324a2c9f"
-					(reference "U57")
+					(reference "U17")
 					(unit 5)
 				)
 			)
@@ -9673,7 +9673,7 @@
 		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "67018139-42c2-4b0b-a0fa-6611d493665a")
-		(property "Reference" "U53"
+		(property "Reference" "U14"
 			(at 108.8233 100.33 0)
 			(effects
 				(font
@@ -9781,7 +9781,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9c3f9893-75ea-4823-afb7-35bb324a2c9f"
-					(reference "U53")
+					(reference "U14")
 					(unit 1)
 				)
 			)
@@ -9797,7 +9797,7 @@
 		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "70d0dc05-9c3d-4cdb-afa6-08189334e341")
-		(property "Reference" "U57"
+		(property "Reference" "U17"
 			(at 215.9 107.95 0)
 			(effects
 				(font
@@ -9885,7 +9885,7 @@
 		(instances
 			(project ""
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9c3f9893-75ea-4823-afb7-35bb324a2c9f"
-					(reference "U57")
+					(reference "U17")
 					(unit 2)
 				)
 			)
@@ -9969,7 +9969,7 @@
 		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "8dd5001b-7718-4827-8cf2-99533d6ab369")
-		(property "Reference" "U52"
+		(property "Reference" "U13"
 			(at 63.1033 100.33 0)
 			(effects
 				(font
@@ -10077,7 +10077,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9c3f9893-75ea-4823-afb7-35bb324a2c9f"
-					(reference "U52")
+					(reference "U13")
 					(unit 1)
 				)
 			)
@@ -10223,7 +10223,7 @@
 		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "9f4554f1-753e-4bf7-84a5-b52de8c45278")
-		(property "Reference" "U51"
+		(property "Reference" "U12"
 			(at 204.0733 34.29 0)
 			(effects
 				(font
@@ -10331,7 +10331,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9c3f9893-75ea-4823-afb7-35bb324a2c9f"
-					(reference "U51")
+					(reference "U12")
 					(unit 1)
 				)
 			)
@@ -10347,7 +10347,7 @@
 		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "a10bbf46-ebed-4168-9946-a1f79f879a66")
-		(property "Reference" "U57"
+		(property "Reference" "U17"
 			(at 215.9 92.71 0)
 			(effects
 				(font
@@ -10435,7 +10435,7 @@
 		(instances
 			(project ""
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9c3f9893-75ea-4823-afb7-35bb324a2c9f"
-					(reference "U57")
+					(reference "U17")
 					(unit 1)
 				)
 			)
@@ -10581,7 +10581,7 @@
 		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "b90b4d3b-187f-4208-91ec-f437daa70edc")
-		(property "Reference" "U57"
+		(property "Reference" "U17"
 			(at 215.9 123.19 0)
 			(effects
 				(font
@@ -10669,7 +10669,7 @@
 		(instances
 			(project ""
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9c3f9893-75ea-4823-afb7-35bb324a2c9f"
-					(reference "U57")
+					(reference "U17")
 					(unit 3)
 				)
 			)
@@ -10685,7 +10685,7 @@
 		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "bf3a8579-bbca-4091-82c8-fdd66cb76e08")
-		(property "Reference" "U54"
+		(property "Reference" "U15"
 			(at 63.1033 152.4 0)
 			(effects
 				(font
@@ -10793,7 +10793,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9c3f9893-75ea-4823-afb7-35bb324a2c9f"
-					(reference "U54")
+					(reference "U15")
 					(unit 1)
 				)
 			)
@@ -10877,7 +10877,7 @@
 		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "dbc7f5ea-11b3-4bb9-bea3-2734a0bb6851")
-		(property "Reference" "U55"
+		(property "Reference" "U16"
 			(at 108.8233 152.4 0)
 			(effects
 				(font
@@ -10985,7 +10985,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9c3f9893-75ea-4823-afb7-35bb324a2c9f"
-					(reference "U55")
+					(reference "U16")
 					(unit 1)
 				)
 			)
@@ -11001,7 +11001,7 @@
 		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "e1f61a1d-dd44-4d94-92d1-ebb58c93c33d")
-		(property "Reference" "U57"
+		(property "Reference" "U17"
 			(at 215.9 138.43 0)
 			(effects
 				(font
@@ -11089,7 +11089,7 @@
 		(instances
 			(project ""
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9c3f9893-75ea-4823-afb7-35bb324a2c9f"
-					(reference "U57")
+					(reference "U17")
 					(unit 4)
 				)
 			)
@@ -11287,7 +11287,7 @@
 			)
 		)
 	)
-	(text "1.9A: nFFF0_S-nFFF3_S come from U64, a GAL on the\nAddress Decode sheet; U56 (74F32) is gone."
+	(text "1.9A: nFFF0_S-nFFF3_S come from U9, a GAL on the\nAddress Decode sheet; 1.8D's 1.8D's 1.8D's 1.8D's 1.8D's 1.8D's U56 (74F32) is gone."
 		(exclude_from_sim no)
 		(at 162.56 157.48 0)
 		(effects

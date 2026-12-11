@@ -1,15 +1,15 @@
 Name      IRQ ;
-PartNo    U65 ;
+PartNo    U10 ;
 Date      2026-12-11 ;
 Revision  1.9A ;
 Designer  Hydra-16 ;
 Company   Hydra-16 ;
 Assembly  Hydra-16 main board ;
-Location  U65 ;
+Location  U10 ;
 Device    g22v10 ;
 
 /*
- * The IRQ priority encoder (ATF22V10C); replaces U17, U18 and U44.
+ * The IRQ priority encoder (ATF22V10C); replaces 1.8D's U17, U18 and U44.
  * Line 0 is the most urgent.  With L the most urgent line asserted,
  * E3-E0 = L ^ 7 (the vector RAM's index, as the two 74LS148s and the
  * 74F00 gave it), and IRQ is high while any line is.  When no line

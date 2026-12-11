@@ -2141,6 +2141,7 @@
 			)
 			(embedded_fonts no)
 		)
+
 	)
 	(junction
 		(at 152.4 177.8)
@@ -2269,12 +2270,6 @@
 		(uuid "7e1fd97e-907d-4e29-b65e-096428ea3761")
 	)
 	(junction
-		(at 119.38 20.32)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "7efd4099-a3be-428c-941a-fb451172feae")
-	)
-	(junction
 		(at 36.83 175.26)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -2393,12 +2388,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "e7848520-578a-4441-ae65-8b2b22363ea3")
-	)
-	(junction
-		(at 68.58 20.32)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "e7b41dd1-d2a3-4157-9f9f-f3d1c5445d20")
 	)
 	(junction
 		(at 175.26 118.11)
@@ -6508,72 +6497,6 @@
 		)
 	)
 	(symbol
-		(lib_id "power:GND")
-		(at 68.58 25.4 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "9d65c2fe-a2a1-4d3e-b1f0-952d21294ee9")
-		(property "Reference" "#PWR040"
-			(at 68.58 31.75 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Value" "GND"
-			(at 68.58 30.48 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 68.58 25.4 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" ""
-			(at 68.58 25.4 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 68.58 25.4 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "307f6431-b276-447f-9de9-a45d9edcaf2b")
-		)
-		(instances
-			(project "hydra-16"
-				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/fe0e8ec7-a78c-48fc-a3b0-2611c8b506ac"
-					(reference "#PWR040")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "power:+5V")
 		(at 227.33 115.57 0)
 		(unit 1)
@@ -7024,142 +6947,6 @@
 		)
 	)
 	(symbol
-		(lib_id "power:GND")
-		(at 119.38 25.4 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "ba053b60-f30e-4fcb-a29b-d1bbbc8dc147")
-		(property "Reference" "#PWR044"
-			(at 119.38 31.75 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Value" "GND"
-			(at 119.38 30.48 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 119.38 25.4 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" ""
-			(at 119.38 25.4 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 119.38 25.4 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "1b6007c4-1020-48a1-a0e9-25245ec3f758")
-		)
-		(instances
-			(project "hydra-16"
-				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/fe0e8ec7-a78c-48fc-a3b0-2611c8b506ac"
-					(reference "#PWR044")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:C_Small")
-		(at 68.58 22.86 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "c517b2c3-2aee-4cde-9b5e-f538c7428fc5")
-		(property "Reference" "C19"
-			(at 71.12 21.5962 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "104"
-			(at 71.12 24.1362 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
-			(at 68.58 22.86 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 68.58 22.86 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" "Unpolarized capacitor, small symbol"
-			(at 68.58 22.86 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "74ec25b1-86bb-4ca2-9aa0-66d66010d8c7")
-		)
-		(pin "2"
-			(uuid "4fab8df5-481e-4c08-9472-a191838758d3")
-		)
-		(instances
-			(project "hydra-16"
-				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/fe0e8ec7-a78c-48fc-a3b0-2611c8b506ac"
-					(reference "C19")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Device:C_Small")
 		(at 180.34 162.56 90)
 		(unit 1)
@@ -7426,76 +7213,6 @@
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/fe0e8ec7-a78c-48fc-a3b0-2611c8b506ac"
 					(reference "C57")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:C_Small")
-		(at 119.38 22.86 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "eb062395-114b-4b09-af55-03b628b6cc7c")
-		(property "Reference" "C59"
-			(at 121.92 21.5962 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "104"
-			(at 121.92 24.1362 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
-			(at 119.38 22.86 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 119.38 22.86 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" "Unpolarized capacitor, small symbol"
-			(at 119.38 22.86 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "a072166d-b417-4a72-a220-2eccceb2c5d7")
-		)
-		(pin "2"
-			(uuid "16a7234a-6452-45f2-bdcb-9e93792c87e6")
-		)
-		(instances
-			(project "hydra-16"
-				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/fe0e8ec7-a78c-48fc-a3b0-2611c8b506ac"
-					(reference "C59")
 					(unit 1)
 				)
 			)
@@ -7891,7 +7608,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "ed0d5c8e-dc26-40b3-8404-c0b9a18c909f")
-		(property "Reference" "U65"
+		(property "Reference" "U10"
 			(at 69.85 34.29 0)
 			(effects
 				(font
@@ -8009,7 +7726,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/fe0e8ec7-a78c-48fc-a3b0-2611c8b506ac"
-					(reference "U65")
+					(reference "U10")
 					(unit 1)
 				)
 			)
@@ -8567,7 +8284,7 @@
 		(at 76.2 45.72)
 		(uuid "7a9eac03-0e30-44d5-9863-5bc6997fbd18")
 	)
-	(text "1.9A: U65, a GAL (ATF22V10C, irq.pld), is the priority encoder that\nU17 and U18 (74LS148) and U44 (74F00) were: IRQ0 the most urgent;\nwith L the most urgent line asserted, IRQE3-0 = L ^ 7 (the vector\nRAM's index) and IRQ is high while any line is."
+	(text "1.9A: U10, a GAL (ATF22V10C, irq.pld), is the priority encoder that\n1.8D's U17 and U18 (74LS148) and U44 (74F00) were: IRQ0 the most urgent;\nwith L the most urgent line asserted, IRQE3-0 = L ^ 7 (the vector\nRAM's index) and IRQ is high while any line is."
 		(exclude_from_sim no)
 		(at 25.4 86.36 0)
 		(effects
