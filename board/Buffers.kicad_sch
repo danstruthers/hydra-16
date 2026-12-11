@@ -2311,6 +2311,7 @@
 			)
 			(embedded_fonts no)
 		)
+
 	)
 	(text "RN4 (1.8D): 10K pull-ups on D0-D7, so a read that\nnothing answers (an empty slot) gives $FF.\nU20 is a 74ACT245: CMOS highs into the CPU."
 		(exclude_from_sim no)
@@ -2358,12 +2359,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "51bd55c2-85e9-45e0-92e0-c31561efbbe2")
-	)
-	(junction
-		(at 129.54 152.4)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "5c750d3f-7328-45ac-9b15-dd097bdcda30")
 	)
 	(junction
 		(at 34.29 60.96)
@@ -3047,16 +3042,6 @@
 		)
 		(uuid "17a074ad-6701-438f-9c41-0f6e227ae187")
 	)
-	(wire
-		(pts
-			(xy 121.92 137.16) (xy 151.13 137.16)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "1827d339-c9b6-4bec-8091-80425d76b6ed")
-	)
 	(bus
 		(pts
 			(xy 92.71 82.55) (xy 95.25 82.55)
@@ -3606,16 +3591,6 @@
 			(type default)
 		)
 		(uuid "705b383e-dd2c-47f5-b914-63ab28c3ed92")
-	)
-	(wire
-		(pts
-			(xy 160.02 128.27) (xy 158.75 128.27)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "71094bb8-610f-4953-b01d-b679def07ebd")
 	)
 	(wire
 		(pts
@@ -4419,16 +4394,6 @@
 	)
 	(wire
 		(pts
-			(xy 142.24 128.27) (xy 143.51 128.27)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f3228a6b-1b26-451f-8691-004c436064e9")
-	)
-	(wire
-		(pts
 			(xy 107.95 73.66) (xy 107.95 80.01)
 		)
 		(stroke
@@ -5031,28 +4996,6 @@
 			)
 		)
 	)
-	(global_label "!RWB_M"
-		(shape output)
-		(at 160.02 128.27 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "1ea2b530-986f-4ce1-b44a-c52ef5a3b29d")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 170.0204 128.27 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-				(hide yes)
-			)
-		)
-	)
 	(global_label "A[0..15]"
 		(shape tri_state)
 		(at 115.57 40.64 0)
@@ -5225,28 +5168,6 @@
 					(size 1.27 1.27)
 				)
 				(justify right)
-				(hide yes)
-			)
-		)
-	)
-	(global_label "!RWB"
-		(shape input)
-		(at 142.24 128.27 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "abc0727d-a6df-4dc6-b23c-e2a0b1b5d473")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 149.8214 128.27 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
 				(hide yes)
 			)
 		)
@@ -6834,12 +6755,6 @@
 		(uuid "5279cf23-81d1-46b9-87d8-34cf924add3c")
 	)
 	(junction
-		(at 129.54 109.22)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "c7d172a4-9e69-48b4-b1c1-372bdcb52f61")
-	)
-	(junction
 		(at 139.7 109.22)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -7001,17 +6916,6 @@
 			)
 		)
 	)
-	(text "1.9A: U46B is a spare, off as U46D is. RWB_M, the RAMs' /WE, comes from U8\n(Address Decode): low for a write while PHI2 is high, with no buffer's\ndelay after PHI2 falls (the 65C02 holds address and data 10 ns). R18 holds\nRWB high while U46A is off (DMA), since RWB now makes /WE."
-		(exclude_from_sim no)
-		(at 172.72 109.22 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left top)
-		)
-		(uuid "a91cbba8-4f70-4437-ab6a-2c60676c78e5")
-	)
 	(wire
 		(pts
 			(xy 129.54 101.6) (xy 129.54 109.22)
@@ -7021,16 +6925,6 @@
 			(type default)
 		)
 		(uuid "7d5d58d5-c52d-4ae3-a7fd-92fdced864d6")
-	)
-	(wire
-		(pts
-			(xy 129.54 109.22) (xy 129.54 152.4)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "31ca6e5b-66ca-4307-952c-4d073484f349")
 	)
 	(wire
 		(pts
@@ -7081,5 +6975,92 @@
 			(type default)
 		)
 		(uuid "2a279ce1-bd32-4e51-9ec0-cfafeab95fa2")
+	)
+	(junction
+		(at 129.54 137.16)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "aa26630e-0d1b-4407-8cde-76b8a980b5bc")
+	)
+	(junction
+		(at 139.7 137.16)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "533b8d18-9205-42ee-8787-0cd1966e7814")
+	)
+	(no_connect
+		(at 158.75 128.27)
+		(uuid "d58b57cc-32b0-4149-bd36-c68e0ac8614a")
+	)
+	(text "1.9A: U46B and U46C are spares, off as U46D is. RWB_M, the RAMs' /WE, comes\nfrom U8 and !RWB_M, their /OE, from U9 (Address Decode), both gated with PHI2:\n/WE is low for a write while PHI2 is high, /OE for a read, so no RAM drives the\nbus while PHI2 is low, and /WE rises with no buffer's delay after PHI2 falls\n(the 65C02 holds address and data 10 ns). R18 holds RWB high while U46A is off\n(DMA), since RWB now makes /WE and /OE."
+		(exclude_from_sim no)
+		(at 172.72 109.22 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "0674c65b-f6f1-402e-b7aa-450cc38472d6")
+	)
+	(wire
+		(pts
+			(xy 129.54 109.22) (xy 129.54 137.16)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "315ca900-9707-4e99-bc28-f5e101dd7b5b")
+	)
+	(wire
+		(pts
+			(xy 129.54 137.16) (xy 129.54 152.4)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "29833e8e-6adc-429c-b02c-885fcae1098e")
+	)
+	(wire
+		(pts
+			(xy 129.54 137.16) (xy 139.7 137.16)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1c69b889-d0bc-4a18-a7fb-25feaa5d218b")
+	)
+	(wire
+		(pts
+			(xy 139.7 137.16) (xy 151.13 137.16)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d519faff-cfe1-4610-adef-770d7de277a4")
+	)
+	(wire
+		(pts
+			(xy 143.51 128.27) (xy 139.7 128.27)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "33695400-5215-4bad-816b-d581a0dd1792")
+	)
+	(wire
+		(pts
+			(xy 139.7 128.27) (xy 139.7 137.16)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "627b03f4-d10e-4601-8ad6-ff3e8cc2968d")
 	)
 )

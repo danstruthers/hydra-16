@@ -3494,6 +3494,7 @@
 			(embedded_fonts no)
 		)
 
+
 	)
 	(text "1.8D: U11 and U22 are 74ACT (CMOS highs on the\nCPU's clock and IRQB); U22's spare inputs tied\nlow; R27, 22 ohms in PHI1"
 		(exclude_from_sim no)
@@ -8604,10 +8605,6 @@
 			)
 		)
 	)
-	(no_connect
-		(at 241.3 73.66)
-		(uuid "dfaac5bd-ecc8-444f-b691-b9ac51d65639")
-	)
 	(global_label "nZPR1_W"
 		(shape output)
 		(at 246.38 71.12 0)
@@ -8805,18 +8802,6 @@
 				(hide yes)
 			)
 		)
-	)
-	(junction
-		(at 208.28 71.12)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "d3d613e7-8555-4bb6-b53c-bfffa5bc5cf2")
-	)
-	(junction
-		(at 208.28 73.66)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "89a91a2e-8d98-4fc9-82dd-feaff6e030a0")
 	)
 	(junction
 		(at 208.28 76.2)
@@ -9732,26 +9717,6 @@
 	)
 	(wire
 		(pts
-			(xy 210.82 68.58) (xy 208.28 68.58)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ed92e073-7976-41af-8c47-ab30bfa1afa3")
-	)
-	(wire
-		(pts
-			(xy 210.82 71.12) (xy 208.28 71.12)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "29a86a2e-c359-4fff-b9fa-6edfedbe1dad")
-	)
-	(wire
-		(pts
 			(xy 210.82 73.66) (xy 208.28 73.66)
 		)
 		(stroke
@@ -9769,26 +9734,6 @@
 			(type default)
 		)
 		(uuid "7ff43e15-e1af-4e67-90c0-3507bf1d1c91")
-	)
-	(wire
-		(pts
-			(xy 208.28 68.58) (xy 208.28 71.12)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "baa3de37-7a48-42aa-90f9-4d9afd026a86")
-	)
-	(wire
-		(pts
-			(xy 208.28 71.12) (xy 208.28 73.66)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f933bbf9-1c41-48a5-86e0-7df7d692f5dc")
 	)
 	(wire
 		(pts
@@ -9909,18 +9854,6 @@
 			(type default)
 		)
 		(uuid "1e9cb66f-1ec1-4b7d-b10d-524eb9184d1c")
-	)
-	(junction
-		(at 185.42 123.19)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "d246c374-c913-48b2-8e1d-44c6c08ab515")
-	)
-	(junction
-		(at 185.42 128.27)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "e5db4f6c-daca-461d-8143-09e62144697e")
 	)
 	(junction
 		(at 71.12 194.31)
@@ -10056,17 +9989,6 @@
 		(at 146.05 83.82)
 		(uuid "6ee235ba-aa78-45c1-b293-aaa97624e4f5")
 	)
-	(text "1.9A: U8 and U9, GALs (ATF22V10C; deca.pld,\ndecb.pld), are the decode 1.8D's U8-U10, U12-U16,\nU20 and U56 were. U8 also drives RWB_M, the RAMs'\n/WE, gated with PHI2 (RWB through U46B,\n1.8D's U61B), and DDIR_S (U11B's in 1.8D). nBRA_S\nis not gated with PHI2. U8 must be a -7: /WE rises\nwithin the 65C02's 10 ns hold. Spares: U11B-U11D\nand U22's B half, inputs low; U19's S15 is unused."
-		(exclude_from_sim no)
-		(at 210.82 137.16 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left top)
-		)
-		(uuid "4d17945b-b367-4cd9-a0b5-02a4a1ae7a5b")
-	)
 	(wire
 		(pts
 			(xy 185.42 125.73) (xy 185.42 123.19)
@@ -10166,5 +10088,112 @@
 			(type default)
 		)
 		(uuid "f5cfbf52-a6a5-48c6-803b-bca3669f44d5")
+	)
+	(global_label "PHI2"
+		(shape input)
+		(at 205.74 68.58 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "39392920-d440-4459-98da-9ab9f4925efa")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 196.85 68.58 180)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "RWB"
+		(shape input)
+		(at 205.74 71.12 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "584e0afe-d274-4112-b4e9-503e60e0d42f")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 198.12 71.12 180)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "!RWB_M"
+		(shape output)
+		(at 246.38 73.66 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "f4cc5542-4ddb-485b-a574-6194cd44c120")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 257.81 73.66 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+	)
+	(text "1.9A: U8 and U9, GALs (ATF22V10C; deca.pld,\ndecb.pld), are the decode 1.8D's U8-U10, U12-U16,\nU20 and U56 were. U8 also drives RWB_M, the RAMs'\n/WE, and U9 !RWB_M, their /OE, both gated with\nPHI2 (RWB through U46B and !RWB through U46C in\n1.8D, its U61B and U61C), and U8 DDIR_S (U11B's\nin 1.8D). nBRA_S is not gated with PHI2. U8 must\nbe a -7: /WE rises within the 65C02's 10 ns hold.\nSpares: U11B-U11D and U22's B half, inputs low;\nU19's S15 is unused."
+		(exclude_from_sim no)
+		(at 210.82 137.16 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "cdf0ea9b-4ab3-4267-a496-7a3a24e00c31")
+	)
+	(wire
+		(pts
+			(xy 210.82 68.58) (xy 205.74 68.58)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "006968a4-9669-4f7b-b387-01d40e4d6a73")
+	)
+	(wire
+		(pts
+			(xy 210.82 71.12) (xy 205.74 71.12)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "76fef5d6-ee4d-4d83-b511-bed9e808819d")
+	)
+	(wire
+		(pts
+			(xy 241.3 73.66) (xy 246.38 73.66)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5b11ad1e-a0d1-4412-bd21-62f713bd6c79")
 	)
 )

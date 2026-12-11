@@ -11,7 +11,8 @@ Device    g22v10 ;
 /*
  * Address decode, second stage (ATF22V10C): the selects in $FFFx,
  * the OS ROM's and the bank registers' writes, from U8 (DECA) and
- * A3-A0.  Pins 8-11 and 13 are not used and are tied to ground.
+ * A3-A0; and the RAMs' /OE, gated with PHI2.  Pins 10, 11 and 13
+ * are not used and are tied to ground.
  */
 
 /* Inputs */
@@ -22,6 +23,8 @@ PIN 4  = A3 ;
 PIN 5  = A2 ;
 PIN 6  = A1 ;
 PIN 7  = A0 ;
+PIN 8  = PHI2 ;
+PIN 9  = RWB ;
 
 /* Outputs, all active low */
 PIN 23 = !OSR ;    /* nOSR_S: the OS ROM (U6), $E000-$FEFF and $FFFA-$FFFD */
@@ -33,7 +36,8 @@ PIN 18 = !FFFE ;   /* nFFFE_S: the vector RAM's low byte (IC5, IC6)      */
 PIN 17 = !FFFF ;   /* nFFFF_S: the vector RAM's high byte (IC7, IC8)     */
 PIN 16 = !BKW0 ;   /* nZPR0_W: IC1/IC2 R/W, a write to $0000 (bank reg 0) */
 PIN 15 = !BKW1 ;   /* nZPR1_W: IC3/IC4 R/W, a write to $0001 (bank reg 1) */
-/* Pin 14 is not used. */
+PIN 14 = !RAMOE ;  /* !RWB_M: the RAMs' /OE (U7, U25, U27-U29, J1 pin 14), */
+                   /* low for a read while PHI2 is high (U46C's in 1.8D)   */
 
 OSR  = ROMH
      # SYS & A3 & !A2 & A1
@@ -48,3 +52,8 @@ FFFF = SYS &  A3 &  A2 &  A1 &  A0 ;
 
 BKW0 = ZPW & !A3 & !A2 & !A1 & !A0 ;
 BKW1 = ZPW & !A3 & !A2 & !A1 &  A0 ;
+
+/* No RAM drives the bus while PHI2 is low: it lets go of it by PHI2's
+   fall + this output's delay + tOHZ (25 ns), long before the next
+   driver starts, after PHI2 rises again. */
+RAMOE = PHI2 & RWB ;

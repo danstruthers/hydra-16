@@ -2290,6 +2290,7 @@
 			(embedded_fonts no)
 		)
 
+
 	)
 	(junction
 		(at 207.01 134.62)
@@ -11287,7 +11288,7 @@
 			)
 		)
 	)
-	(text "1.9A: nFFF0_S-nFFF3_S come from U9, a GAL on the\nAddress Decode sheet; 1.8D's 1.8D's 1.8D's 1.8D's 1.8D's 1.8D's U56 (74F32) is gone."
+	(text "1.9A: nFFF0_S-nFFF3_S come from U9, a GAL on the\nAddress Decode sheet; 1.8D's U56 (74F32) is gone."
 		(exclude_from_sim no)
 		(at 162.56 157.48 0)
 		(effects
@@ -11296,6 +11297,6 @@
 			)
 			(justify left top)
 		)
-		(uuid "db36bd39-268b-44ed-96e0-b51ffbb596dd")
+		(uuid "0fde250c-881f-400f-8e10-e7bca794524d")
 	)
 )
