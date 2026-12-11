@@ -160,8 +160,9 @@ play /ram/stress.zsm
 ```
 
 The first takes about 2 minutes on the Hydra (`hysong.js` makes the same file on the PC at once: copy it to the card).
-From the RAM disk, `stress.zsm` keeps its time to a frame or two.  From a card it runs late in its busiest parts (by
-up to a second near its end): reading the card takes some 13% of the CPU, and those parts need all of it.
+From the RAM disk, `stress.zsm` keeps its time to a frame or two, and from the Vera X's card (`/sd/v`: the VERA's SPI
+controller) nearly as well.  From a card on the board's SPI (`/sd/0`) it runs late in its busiest parts (by up to
+0.7 s near its end): reading that card takes some 9% of the CPU, and those parts need all of it.
 
 ---
 
