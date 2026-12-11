@@ -1513,7 +1513,8 @@ static unsigned char events (void)          /* (How many there were) */
                 break;
             }
             if (E_NOWAY_WHY (m) == N_DEN) {
-                strcpy (lb, HUB->actor[E_NOWAY_ACTOR (m) & 7].name);  /* (A denizen's: its name, for overlay 4) */
+                strcpy (lb, E_NOWAY_UNSEEN (m) ? "" : HUB->actor[E_NOWAY_ACTOR (m) & 7].name);  /* (A denizen's: its
+                                                **   name, for overlay 4; one not seen none, "Something") */
                 den_way ();
             } else if (m.w1 == N_SHUT) {
                 way_words ();                   /* (The theme's: its lock) */
@@ -1546,6 +1547,10 @@ static unsigned char events (void)          /* (How many there were) */
             break;
         case E_TAKEN:                           /* (A thing walked over to and taken up: the world's, I_TAKE) */
             if (m.who == 0) {
+                if ((unsigned char) E_TAKEN_IR (m) == IR_NOT_HERE && reach == 1) {
+                    reach = 0;                  /* (A walk over ended at a body still in its way, told: the command
+                                                **   kept let go, not again; a follow's too.  The user's, 2026-12-10) */
+                }
                 took_up (E_TAKEN_IR (m) | E_TAKEN_LIT (m) << 8);
             }
             break;
@@ -4093,7 +4098,8 @@ void __fastcall__ s_pose_words (unsigned w)
 
 /* The background and the air, worded (way.c's, slices 4.5's: the senses' sound layer's, the hub's pc_bg, air_h,
 ** air_s): a listen's end (what 0: heard nothing, what it hears behind it all; 1, heard something, the background
-** after it), a sniff's start (2: the draught, from where, or the air still) */
+** after it), a sniff's start (2 | its face times 8: the draught, from where, or the air still; the face it had as the
+** sniff began, not the hub's, which the world's turn to the way sniffed may have changed by now) */
 void __fastcall__ s_bg_words (unsigned char what)
 {
     struct msg c;
@@ -4102,8 +4108,8 @@ void __fastcall__ s_bg_words (unsigned char what)
     c.kind = UK_SELF;                           /* (Its words said.txt's SELF rows, draught, still, heard and behind: the
                                                 **   background's v, 2026-11-15) */
     c.who = 0;
-    if (what == 2) {
-        c.b = (HUB->air_h + 4 - HUB->pc.face) & 7;
+    if ((what & 7) == 2) {
+        c.b = (HUB->air_h + 4 - (what >> 3)) & 7;
         c.w1 = HUB->air_s ? MY_DRAUGHT << 8 | (HUB->air_s & 3) : MY_STILL << 8;
     } else if (!what) {
         c.w1 = MY_HEARD << 8 | b;

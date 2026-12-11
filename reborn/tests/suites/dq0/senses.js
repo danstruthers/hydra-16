@@ -740,10 +740,10 @@ module.exports = {
       start(m) {
         const a = m.acia, read = a.read;
         let typed = '', looks = 0, invs = 0;
-        const stirred = doing => dq0SceneNow(m, (h, L, K, at) => {   // (A scene's: the world's, its doing)
-          h[at(0) + L.aDoing] = K[doing];
-          h[L.denSeq] = h[L.denSeq] + 1 & 255;
-        }, null, 'dq0stirtyped\'s ' + doing);
+        const stirred = doing => dq0SceneNow(m, (h, L, K, at) => {   // (A scene's: the world's, its doing.  Tied to its
+          h[at(0) + L.aDoing] = K[doing];                          //   line's Enter (SCENE_LINE: the line waits for it,
+          h[L.denSeq] = h[L.denSeq] + 1 & 255;                     //   main.c's scene_wait), not left to the world's next
+        }, null, 'dq0stirtyped\'s ' + doing, true);                //   pass: at 37 that came after the look was answered, bw's)
         dq0Scene(m, [{ g: 1, line: 'wait', n: 1, call: (h, L, K, at) => dq0Alone(m, h, L, K, at, 0) }, { g: 1, line: 'wait', n: 1, k: 0, beside: 2, set: { attitude: 3, doing: 0 } }]);
         const read2 = a.read;
         a.read = (r, t) => {

@@ -15,12 +15,13 @@
 #include "hub.h"
 #include "level.h"
 
-/* A denizen in the character's way (an E_NOWAY's N_DEN: its name in lb): "A giant rat is in the way." */
+/* A denizen in the character's way (an E_NOWAY's N_DEN: its name in lb): "A giant rat is in the way."; one it doesn't
+** see (lb ""), "Something is in the way." (WORLD-MODEL.md's telling: only seen names are used) */
 void o_den_way (void)
 {
     static char b[32];
 
-    strcpy (b, lb[0] < 'a' ? "" : strchr ("aeiou", lb[0]) ? "An " : "A ");    /* (A name: Grub) */
+    strcpy (b, !lb[0] ? "Something" : lb[0] < 'a' ? "" : strchr ("aeiou", lb[0]) ? "An " : "A ");    /* (A name: Grub) */
     strcat (b, lb);
     strcat (b, " is in the way.");
     msg (b);

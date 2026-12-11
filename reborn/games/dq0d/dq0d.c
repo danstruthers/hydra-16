@@ -1791,7 +1791,8 @@ static void hear (void)
         hub_map (0);
         if (wplace != wend && hub_next (&wplace, &m)) {           /* (The world's: a noise of the character's, on its stratum) */
             if (m.kind == E_NOWAY && E_NOWAY_WHY (m) == N_DEN) {
-                aside (E_NOWAY_ACTOR (m) & 7);          /* (One in its way: aside, if it will: D10's) */
+                aside (E_NOWAY_ACTOR (m));              /* (One in its way: aside, if it will: D10's.  Its
+                                                **   actor 0 to 7, the unseen bit apart: no mask more) */
             }
             if (m.kind != E_NOISE) {
                 continue;
