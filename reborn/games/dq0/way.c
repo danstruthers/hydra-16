@@ -343,7 +343,7 @@ static unsigned char peep (void)
 
 unsigned char __fastcall__ s_look_way (unsigned char action)
 {
-    unsigned char h, k, j, e = 1;
+    unsigned char h, k, j, f, e = 1;
     unsigned x0 = pick_x, y0 = pick_y;
 
     if (action == VB_EXAMINE_OBJECT) {
@@ -411,6 +411,8 @@ unsigned char __fastcall__ s_look_way (unsigned char action)
     if (!j) {
         cmd.obj.lies = h;                       /* (A way said: that way) */
     }
+    f = HUB->pc.face;                           /* (Its face as it begins, before a turn to the way: the draught's, a
+                                                **   sniff's; the world's turn not raced, bw's, 2026-12-10) */
     if (j || hold_w[0] || (h <= H_NW && h != HUB->pc.face)) {
         j = feature (j, (e == 2 ? FG_NEAR : FG_FAR) | FW_NONE);   /* (A closed door's little window, its spy-hole:
                                                 **   walked up to first) */
@@ -444,7 +446,8 @@ unsigned char __fastcall__ s_look_way (unsigned char action)
             sayf ("\nYou sniff toward the %s.", way_noun[cmd.obj.kind & 15]);   /* ("Smell the stairs": named, its
                                                 **   answer the air's that way: 2026-11-07, dq0sweep's) */
         }
-        bg_words (2);                           /* (The draught, the air's: part news's, slice 4.5's) */
+        bg_words (2 | f << 3);                  /* (The draught, the air's, from where it faced: part news's, slice
+                                                **   4.5's) */
         intend2 (I_TRACE, I_TRACE_W1 (TRC_SMELL, h), WAY_T);   /* (The world's: the smell read, worded, then
                                                 **   its time) */
         return 0;

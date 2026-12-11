@@ -4097,7 +4097,8 @@ void __fastcall__ s_pose_words (unsigned w)
 
 /* The background and the air, worded (way.c's, slices 4.5's: the senses' sound layer's, the hub's pc_bg, air_h,
 ** air_s): a listen's end (what 0: heard nothing, what it hears behind it all; 1, heard something, the background
-** after it), a sniff's start (2: the draught, from where, or the air still) */
+** after it), a sniff's start (2 | its face times 8: the draught, from where, or the air still; the face it had as the
+** sniff began, not the hub's, which the world's turn to the way sniffed may have changed by now) */
 void __fastcall__ s_bg_words (unsigned char what)
 {
     struct msg c;
@@ -4106,8 +4107,8 @@ void __fastcall__ s_bg_words (unsigned char what)
     c.kind = UK_SELF;                           /* (Its words said.txt's SELF rows, draught, still, heard and behind: the
                                                 **   background's v, 2026-11-15) */
     c.who = 0;
-    if (what == 2) {
-        c.b = (HUB->air_h + 4 - HUB->pc.face) & 7;
+    if ((what & 7) == 2) {
+        c.b = (HUB->air_h + 4 - (what >> 3)) & 7;
         c.w1 = HUB->air_s ? MY_DRAUGHT << 8 | (HUB->air_s & 3) : MY_STILL << 8;
     } else if (!what) {
         c.w1 = MY_HEARD << 8 | b;
