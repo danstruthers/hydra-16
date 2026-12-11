@@ -60,6 +60,27 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   be done. Source: built/2026-11-17-text.md, its open question 3.
 - **W9 (its bug).** The ruleset isn't carried to the next dungeon: without -r, a later dungeon goes back to
   HarnMaster. Source: built/2026-11-21-world1.md.
+- **W10. Walks, after bw** (built/2026-12-10-bw.md section 11):
+  - **The denizens' walk over to a thing aims past it** (its own brief: it moves turns-pace games). dq0d.c's
+    s_take_way adds the TW_SEEN offsets (wtake.c's s_den_take: from the square it asked from) to where it stands
+    now, so the aim moves a square on with every step and "ask again beside it" never comes. Keep the asked-from
+    square, or have the world rewrite the offsets, or re-ask each step. Tests: dq0denwayheld's take checked, a new
+    one in a passage going on past the thing, and the TW_SEEN tests (dq0dentake, dq0denfound, dq0denfood,
+    dq0hungry, dq0prey, dq0folkmeals).
+  - **door_ahead** (the door work's walk up to a door on a room's walls) still plans round every body, seen or not,
+    and doesn't step: fixing it moves every turns-pace game that opens or closes such a door.
+  - **The sight record holds four bodies** (SEE_DENS): a fifth in sight is met, not refused or gone round.
+  - **A walk to a place it can't stand on** (not a door's, a window's or a portal's) with a body nearer than its
+    nearest place walks up to the body and says the act's own refusal: the ruling's class, untested.
+  - **go_to's refusal names the first body on its list**, not the one on the way (the base's, now more walks').
+  - **The denizens' turn in a typed line's window** (part den_bodies copied back, some 40,000 cycles): dq0letwhich's
+    "take the torch" over the base's worst at layout 0 (586,282, 81%, against 570,187) by phase.
+  - **The noise list**: dq0askhold, dq0soundkept and dq0scene's real-pace games move with the minds' timing.
+
+  bw **merged** 2026-12-11 (bfbf4dfc): the suite 596 of 596 on the merged head, the books clean, the game chip's image
+  alone changed. Trends noted: dq0answer's turns "dig down" first letter 272,506 (7.1% over its 254,521), its menacing
+  look's longest pause 311,991 (36.6% over its 228,356; D17's pause is 1.79M), dq0lookfar's played "turn left" first
+  letter 592,873 (10.5% over its 536,618; 82% of D17).
 - **G17.** dq0answer's things lines at 81-87%: a speed branch of their own (ix_pick, o_pacing)? A referee's blow giving
   way to a typed line? Source: speed13 1, 2. RT1's stage 3 (rt3, 2026-12-10, built/2026-12-09-rt3.md sections 4
   and 8) didn't change the whetstone's own work (its worst window's foreground 562,325 cycles, the base's 562,060; no
@@ -535,9 +556,9 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   the parts with no room (the UI's where and tend, the world's intent_more and across: dq0rom 332 bytes left, dq0wrom
   1,425, the main RAMs 528 and 395 over their floors): no second game ROM module now (the user's, 2026-12-10,
   DECISIONS.md), looked at again if a sweep nears 90%; strike_of with in_hand and held_kinds to dq0wrom (a few
-  hundred bytes: the blow's work_done copy); the take walked on after a denizen's stop, told twice: to build by the
-  user's rule (2026-12-10, DECISIONS.md): it walks on only if the way has cleared, a denizen still there ends the
-  take, told once, for every actor; the maker's grower passes, 150,000 to 180,000 cycles between their looks (open
+  hundred bytes: the blow's work_done copy); the take walked on after a denizen's stop, told twice: **built** by the
+  user's rules (2026-12-10 and 2026-12-11, DECISIONS.md) in bw (built/2026-12-10-bw.md; its follow-ups W10); the
+  maker's grower passes, 150,000 to 180,000 cycles between their looks (open
   question 3, the engineer's). **Merged** (2026-12-10, 384b9fe6): the suite 594 of 594 on the merged head (one
   trend noted: dq0answer's turns "inventory" first letter 218,220, 5.8% over its 206,189), the four books' checks
   clean (the card's free space, 20 KB more), the game chip's image alone changed.
