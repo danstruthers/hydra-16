@@ -2678,3 +2678,10 @@ After OPEN.md was triaged against WORLD-MODEL.md (docs2), the user answered its 
 - **No second game ROM module now** (rt3's follow-up, built/2026-12-09-rt3.md 12): the four parts with no room (the
   UI's where and tend, the world's intent_more and across) stay parts; looked at again if a sweep nears 90%, or when
   new game code needs the ROM's room. The user chose "Not now".
+
+## A walk whose only way is past a denizen: the user's answer (2026-12-11)
+
+- **A walk whose only way is past a denizen doesn't set out** (bw's open question 2, built/2026-12-10-bw.md 10):
+  told at once ("A giant rat is in the way."), the actor where it was, no time spent; every walk (a take, "go to",
+  a walk to a door or the stairs, a close-in), as a take always did, and every actor. The user chose "Don't set
+  out".
