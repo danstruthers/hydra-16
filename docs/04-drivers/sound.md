@@ -40,6 +40,7 @@ and its headphone jack ([the audio path](../02-hardware/devices.md#the-ym2151-an
 | `sndctl` | The state: `volume 100`, `channels 24`, then `claimed` and the channels claimed | Commands, a line each ([below](#the-commands)) |
 | `snd` | The YM2151's registers as they were written (256 bytes: the chip's can't be read) | Register/value byte pairs, for the YM2151 |
 | `psg` | The PSG's 64 registers as written | Register/value pairs for the PSG (0-63), as ZSM songs write them |
+| `zsm` | | A ZSM song's writes for both chips in one, as the file has them (a song player's tick: [below](#how-it-works)) |
 | `bell` | | Any write: a short beep on channel 7 (the console rings it at a BEL) |
 
 ---
@@ -159,8 +160,8 @@ play /ram/stress.zsm
 ```
 
 The first takes about 2 minutes on the Hydra (`hysong.js` makes the same file on the PC at once: copy it to the card).
-From the RAM disk, `stress.zsm` keeps its time to a frame or two.  From a card it runs late in its busiest parts:
-reading the card takes some 13% of the CPU, and those parts need all of it.
+From the RAM disk, `stress.zsm` keeps its time to a frame or two.  From a card it runs late in its busiest parts (by
+up to a second near its end): reading the card takes some 13% of the CPU, and those parts need all of it.
 
 ---
 
@@ -187,6 +188,11 @@ reading the card takes some 13% of the CPU, and those parts need all of it.
 * **The PSG** belongs to the video driver (the VERA is `vid`'s): `snd` keeps the PSG's registers as written and sends
   each request's changes to `vid` in one write (`#v/psg`).  A note sets its voice's frequency and full volume; off sets
   the volume to 0; volumes have the same attenuation as the YM2151's.
+* **`/zsm`** takes a ZSM stream's writes as they are, both chips' in one request: `$00-$3F` a PSG write (the register,
+  then its value), `$41-$7F` n YM2151 register/value pairs, in the order they come; an extension (`$40`, its bytes) is
+  skipped, and the end and the delays (`$80-$FF`) are nothing, the writer keeping the time.  A command can cross the
+  driver's 64-byte parts; one the write cuts off is dropped.  `play` writes each tick there: one request a tick, not
+  one to `/snd` and another to `/psg` (`stress.zsm` from a card: half as late: its median note 85 ms, not 181).
 * **No interrupts**: the driver owns no line.  The YM2151's timer B didn't keep its period on the board
   ([the quirks](../02-hardware/quirks.md#the-ym2151s-timer-b)), so `play` times songs by the system's tick.
 * **In the emulator**, `node sim/run.js -i --sound` plays it in a browser, and `--wav FILE` records it ([the

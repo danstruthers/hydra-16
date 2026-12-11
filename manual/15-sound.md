@@ -224,6 +224,11 @@ the chip doesn't have, from $02 to $0E (but $08, key on), are the driver's own c
 | 4*v* + 2 | Bit 7 the right speaker, bit 6 the left; bits 5-0 the volume (0 to 63) |
 | 4*v* + 3 | Bits 7-6 the wave (0 pulse, 1 saw, 2 triangle, 3 noise); bits 5-0 a pulse's width |
 
+**/dev/zsm** takes a ZSM song's writes for both chips at once, the bytes just as the song file has them: a byte from
+$00 to $3F is a PSG register, and the next byte its value; a byte from $41 to $7F says how many YM2151 register and
+value pairs come after it. The song's other bytes (its waits, its end, and the extensions, $40 and their bytes) are
+skipped: the program writing keeps the time. `play` writes each tick of a song there, in one write.
+
 **/dev/bell** rings the bell: a short beep on channel 7, unless a program has claimed channel 7. The console writes
 it when a program prints the BEL character (7).
 

@@ -81,7 +81,7 @@ bound at `/dev`, so its `time` file is `/dev/time`.
 | `#S` | storage | `/dev/spi` | 14, 17 |
 | `#d` | storage | `/dev/sd` | 14 |
 | `#f` | storage | `/sd`, `/rom`, `/ram`, `/sram` | 14 |
-| `#a` | snd | `/dev`: `snd`, `sndctl`, `psg`, `bell` | 15 |
+| `#a` | snd | `/dev`: `snd`, `sndctl`, `psg`, `zsm`, `bell` | 15 |
 | `#v` | vid | `/dev/vid` | 16 |
 | `#g` | kdev | `/dev/gpio` | 17 |
 | `#i` | kdev | `/dev/i2c` | 17 |
