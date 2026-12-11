@@ -251,33 +251,55 @@ unsigned char s_puzzle (void)
 /* ---- A thing walked over to and taken up (I_TAKE's, as the walk's done and the character's free): 0 if it wasn't
 ** (E_TAKEN told: none, out of reach still, a portal's part or a thing fixed where it stands, its hands full; E_READY
 ** after), 2 if it was (told, its time spent: ans_go's, the light rule's, as for any thing handled) or if it's walking
-** on to it (nearer than it was: a denizen moved out of its way, the walk cut short) */
+** on to it (nearer than it was: a denizen moved out of its way, the walk cut short).  A walk cut short at a body in its
+** way walks on only if the way has cleared since the stop (a way to it that no body stands on, go_to's); a body still in
+** the way ends the take, told once ("A giant rat is in the way."), the take's own words not after it: the user's,
+** 2026-12-10, every walk over to a thing (the UI's command kept, let go: E_TAKEN's out of reach) */
+extern unsigned char way_told, walk_on;         /* (dq0w.c's: a body in its way told; go_to's walk on) */
+
+/* On again to its square, from where it's got to (take_up's: nearer than it was as it last set out): 2 if it's on its
+** way (or refused, told: done as it's free again, no nearer); 1 if its walk was cut short at a body still in its way
+** (told once: go_to's walk on); 0 if its walk's done, as near as it gets (a later leg of a walk gone to) */
+static unsigned char take_walk (void)
+{
+    unsigned char r;
+
+    hub_map (0);
+    take_fx = HUB->pc.x;
+    take_fy = HUB->pc.y;
+    walk_on = way_told != 0;                    /* (Cut short at a body, told: on only if the way's cleared) */
+    go_to (take_x, take_y);
+    r = walk_on == 2 ? 1 : go_near == 0xFF ? 0 : 2;
+    go_near = walk_on = 0;
+    return r;
+}
+
 unsigned char s_take_up (void)
 {
     unsigned n = act.take;
     unsigned char r, was, k, w;
     const struct item* p;
 
+    hub_map (0);
+    was = HUB->alight[0];
     if (take_only) {                            /* (Walked over to alone: within reach of its square, or as near as
                                                 **   it gets; the UI's command again, as the character's free) */
-        hub_map (0);
-        if (((unsigned) (take_x - HUB->pc.x + 1) > 2 || (unsigned) (take_y - HUB->pc.y + 1) > 2) &&
-            (HUB->pc.x != take_fx || HUB->pc.y != take_fy)) {
-            take_fx = HUB->pc.x;
-            take_fy = HUB->pc.y;
-            go_near = take_only & 2 ? 3 : 0;    /* (Gone to: beside it, as near as it gets, and on as it gets nearer) */
-            go_to (take_x, take_y);
-            r = go_near;
-            go_near = 0;
-            if (r != 0xFF) {
-                return 2;
+        if ((unsigned) (take_x - HUB->pc.x + 1) > 2 || (unsigned) (take_y - HUB->pc.y + 1) > 2) {
+            if (HUB->pc.x != take_fx || HUB->pc.y != take_fy) {
+                go_near = take_only & 2 ? 3 : 0;    /* (Gone to: beside it, as near as it gets, and on as it gets nearer) */
+                if ((r = take_walk ()) == 2) {
+                    return 2;
+                }
+                if (r) {
+                    r = IR_NOT_HERE;            /* (A body still in its way, told: the take's end, nothing more told,
+                                                **   the UI's command kept let go) */
+                    goto told;
+                }
             }
         }
         act.take = 0;
         return 0;
     }
-    hub_map (0);
-    was = HUB->alight[0];
     p = item_at (n);
     k = p->kind;
     w = p->where;
@@ -285,11 +307,8 @@ unsigned char s_take_up (void)
         r = IR_NONE;
     } else if (!in_reach (n)) {
         hub_map (0);
-        if (HUB->pc.x != take_fx || HUB->pc.y != take_fy) {
-            take_fx = HUB->pc.x;                /* (Nearer: on again) */
-            take_fy = HUB->pc.y;
-            go_to (take_x, take_y);
-            return 2;
+        if ((HUB->pc.x != take_fx || HUB->pc.y != take_fy) && take_walk () == 2) {
+            return 2;                           /* (Nearer: on again) */
         }
         r = IR_NOT_HERE;
     } else {
@@ -317,6 +336,7 @@ unsigned char s_take_up (void)
         }
         light_now ();                           /* (Its light: what it holds lit) */
     }
+told:
     act.take = 0;
     hub_map (0);
     wk.m.kind = E_TAKEN;                        /* (Told: the work's event record) */

@@ -375,6 +375,12 @@ static void __fastcall__ set_off (unsigned long t)
 ** and made; none is walked onto, nor walked through */
 
 static unsigned char nden, dk[NACTORS], blocked;    /* (blocked: the actor that stopped it, plus 1; or 0) */
+unsigned char way_told;                         /* (Its last walk cut short at a body, told (arrive_b's): the actor plus
+                                                **   1, 0 none; till its next arrival, or it's free) */
+unsigned char walk_on;                          /* (A walk on after such a stop, a thing's, a blow's, a gathering's (the
+                                                **   user's, 2026-12-10: on only if the way has cleared since the stop): 1
+                                                **   as go_to's asked; 2 back, none but through a body still in the way:
+                                                **   not walked, nothing more told) */
 static unsigned dsx[NACTORS], dsy[NACTORS];
 static unsigned rx0, ry0;                       /* (The room's chunk's first square, in the frame: the ways') */
 
@@ -1171,8 +1177,23 @@ void __fastcall__ s_across (unsigned char h, unsigned char r)
 #pragma code-name (push, "SW_go_to_CODE")       /* (Part go_to's since 2026-10-31: part walks's room for the walk) */
 #pragma rodata-name (push, "SW_go_to_RODATA")
 
+/* The way to chunk square (tx, ty) as if no body stood on the ways (the ways asked for last, worked out again so): its
+** time, or 0xFFFFFFFF */
+static unsigned long __fastcall__ way_bare (unsigned char tx, unsigned char ty)
+{
+    unsigned long t;
+    unsigned char d = nden;
+
+    nden = 0;
+    wneed = 1;
+    t = way (tx, ty);
+    nden = d;
+    return t;
+}
+
 /* Up to square (x, y) of the character's room (a door's or a passage's mouth: the room's square before it), by the
-** way it can walk */
+** way it can walk.  A walk on after a stop at a body (walk_on 1: a thing's, a blow's, a gathering's) with none but
+** through a body: not walked, nothing told (the stop's words told once), walk_on 2 */
 void __fastcall__ s_go_to (unsigned x, unsigned y)
 {
     unsigned char r, tx, ty, d, t, fx, fy;
@@ -1210,6 +1231,15 @@ void __fastcall__ s_go_to (unsigned x, unsigned y)
     }
     ways (r, fx, fy);
     if ((tt = way (tx, ty)) == 0xFFFFFFFFUL) {
+        if (walk_on && !den_on (x, y)) {
+            if ((tt = way_bare (tx, ty)) != 0xFFFFFFFFUL) {
+                goto in_way;                    /* (A walk on: a way, but through a body (not one on its square itself,
+                                                **   beside it the nearest place), before the nearest place it can
+                                                **   stand: the way not cleared since the stop) */
+            }
+            wneed = 1;
+            way (tx, ty);                       /* (The bodies' squares out of the ways again: ways_near's) */
+        }
         if (go_near && s_ways_near (&tx, &ty)) {
             tt = way (tx, ty);                  /* (A place it can't stand on itself: the nearest it can) */
         }
@@ -1219,15 +1249,17 @@ void __fastcall__ s_go_to (unsigned x, unsigned y)
         tt = way (tx, ty);
     }
     if (tt == 0xFFFFFFFFUL) {
-        d = nden;                               /* (A way, but for the denizens: one's in the way) */
-        nden = 0;
-        ways (r, fx, fy);
-        tt = way (tx, ty);
-        nden = d;
-        blocked = d ? dk[0] + 1 : 0;
+        tt = way_bare (tx, ty);                 /* (A way, but for the denizens: one's in the way) */
+in_way:
+        blocked = nden ? dk[0] + 1 : 0;
         hub_map (0);
         if (tt != 0xFFFFFFFFUL && blocked) {
-            den_way ();
+            if (walk_on) {
+                walk_on = 2;                    /* (Its walk's end, the take's, the blow's, the gathering's: the stop's
+                                                **   words told once, nothing more, the user's, 2026-12-10) */
+            } else {
+                den_way ();
+            }
         } else {
             no_way (N_NO_EXIT);
         }
@@ -2713,9 +2745,10 @@ void s_arrive_b (void)
     if (how == A_STOPPED) {
         stopped ();
     }
-    if (blocked) {
-        den_way ();
+    if (blocked && blocked != way_told) {
+        den_way ();                             /* (A body in its way, told once: a walk on stopped by it again not) */
     }
+    way_told = blocked;
     hub_map (0);
     HUB->pc_going = IDLE;
 }
@@ -6337,8 +6370,9 @@ void __fastcall__ s_close_go (const struct msg* m)
 }
 
 /* The close-in as the character's free (its walk done, or begun): beside its target, the blow struck (I_ATTACK's: a
-** round); nearer than it was as it last set out, on again (it's moved); else out of reach still (told, TE_FAR).  2 if
-** it's walking or striking, 0 if it's done */
+** round); nearer than it was as it last set out, on again (it's moved); else out of reach still (told, TE_FAR).  A leg
+** cut short at a third body walks on only if the way has cleared since the stop; a body still in its way ends it, told
+** once, nothing more (the user's, 2026-12-10).  2 if it's walking or striking, 0 if it's done */
 unsigned char s_close_on (void)
 {
     static unsigned x, y, px, py, dx, dy;
@@ -6380,8 +6414,19 @@ unsigned char s_close_on (void)
             pfd = dx > 0xFE ? 0xFE : (unsigned char) dx;
             go_near = 1;                        /* (The nearest square it can reach, if the way can't reach its
                                                 **   target's: out of reach still, TE_FAR, as it gets there) */
+            walk_on = leg && way_told;          /* (A later leg after a stop at a third body a walk on: none but
+                                                **   through a body still in its way, its end) */
             go_to (x, y);                       /* (No way at all: told, the walk's words) */
             go_near = 0;
+            if (walk_on == 2) {
+                walk_on = 0;                    /* (Cut short at a body still in its way, told: its end, nothing more
+                                                **   told; the UI's command kept, a follow's, let go: the user's,
+                                                **   2026-12-10) */
+                act.foe = 0;
+                event (E_TAKEN, 0, IR_NOT_HERE);
+                return 0;
+            }
+            walk_on = 0;
             if (!move.on) {
                 act.foe = 0;
             } else if (leg) {
@@ -8785,6 +8830,7 @@ int main (int argc, char* argv[])
                 }
                 took = HUB->eq_head == go_eq;
                 event (E_READY, 0, 0);          /* (The character free again: the UI takes its next line) */
+                way_told = 0;                   /* (A body in its way told in that answer, not this one's) */
                 free_t = hy_ticks ();
                 if (took) {
                     go_eq = HUB->eq_head;       /* (Its word alone: no turn for it) */

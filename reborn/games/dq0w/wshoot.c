@@ -414,12 +414,15 @@ static unsigned char __fastcall__ into_carrier (unsigned n)
 ** within GATHER_D squares, of the family said (FM_*, 0 any), each walked over to and taken up in turn (as a thing
 ** taken up is, things.c's carry: put back in the quiver by the player, "put the arrows in the quiver"), the
 ** nearest first, a lot it can't get to passed by (two at most); none left, told how many (TE_GATHERED, the last's kind
-** times 256, b the count).  As it's free (the main loop's, act.gath): 2 walking or taking up, 0 done.  Its state the main
-** RAM's (kept through the parts it calls) */
+** times 256, b the count).  As it's free (the main loop's, act.gath): 2 walking or taking up, 0 done.  A walk to a lot
+** cut short at a body walks on only if the way has cleared since the stop; a body still in its way ends the gathering,
+** told once, what it gathered told, nothing else (the user's, 2026-12-10, every walk over to a thing).  Its state the
+** main RAM's (kept through the parts it calls) */
 #define GATHER_D        12
 static unsigned char gcount, glast;          /* (act.gath: the family, FM_*, plus 0x80) */
 static unsigned char gat;                       /* (Where it was as it last set out, a hash) */
 static unsigned gtried[1];                      /* (The lot passed by) */
+extern unsigned char way_told, walk_on;         /* (dq0w.c's: a body in its way told; go_to's walk on) */
 
 static unsigned char gather_on (void)
 {
@@ -447,6 +450,7 @@ static unsigned char gather_on (void)
     hub_map (0);
     if (!n) {
         act.gath = 0;
+gathered:
         told (TE_GATHERED | (unsigned) glast << 8, gcount);
         return 0;
     }
@@ -460,7 +464,16 @@ static unsigned char gather_on (void)
             gtried[0] = n;            /* (No nearer: passed by) */
         } else {
             gat = px + (py << 4);
+            walk_on = way_told != 0;            /* (Cut short at a body, told: on only if the way's cleared) */
             go_to (x, y);
+            if (walk_on == 2) {
+                walk_on = act.gath = 0;         /* (A body still in its way, told: the gathering's end) */
+                if (gcount) {
+                    goto gathered;
+                }
+                return 0;
+            }
+            walk_on = 0;
         }
         return 2;
     }

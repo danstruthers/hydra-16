@@ -1546,6 +1546,10 @@ static unsigned char events (void)          /* (How many there were) */
             break;
         case E_TAKEN:                           /* (A thing walked over to and taken up: the world's, I_TAKE) */
             if (m.who == 0) {
+                if ((unsigned char) E_TAKEN_IR (m) == IR_NOT_HERE && reach == 1) {
+                    reach = 0;                  /* (A walk over ended at a body still in its way, told: the command
+                                                **   kept let go, not again; a follow's too.  The user's, 2026-12-10) */
+                }
                 took_up (E_TAKEN_IR (m) | E_TAKEN_LIT (m) << 8);
             }
             break;
