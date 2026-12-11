@@ -210,8 +210,8 @@ HWT_T_IRQS:
             jsr         HWT_IRQ_WAIT
             bcs         @vectors
             jsr         HWT_FAIL
-            .byte       "an IRQ line is held active", 0
-            rts
+            .byte       "an IRQ line is held active:", 0
+            jmp         HWT_IRQ_LINE                        ; (" IRQ on line N": which)
 
 @vectors:
             stz         HWT_T3                              ; Each entry: (entry x $11) ^ HWT_T3, and that ^ $A5; then again

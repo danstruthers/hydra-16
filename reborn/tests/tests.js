@@ -3440,15 +3440,16 @@ module.exports = {
       expect: ['% hwtest\nhwtest: the system starts again, into the hardware test\n', 'HydraOS 1.0', 'Hydra-16 hardware test'],
     },
     {
-      name: 'hwtreset', what: "the hardware test's R with a VERA: a restart in software (a jump to the reset vector, the chips as vid left them) comes up again, the boot turning the VERA's VSYNC interrupt off before IRQs go on (its line has no owner till vid starts)",
+      name: 'hwtreset', what: "the hardware test with a VERA, started from rc (vid's VSYNC interrupt still on): its interrupt test passes (the test quiets the VERA as it starts, as it does the VIA, the ACIA and the YM2151: 'an IRQ line is held active' before, 2026-12-10); its R: a restart in software (a jump to the reset vector, the chips as vid left them) comes up again, the boot turning the VERA's VSYNC interrupt off before IRQs go on (its line has no owner till vid starts)",
       init: 'init', cycles: 150e6,
-      get machine() { return { vera: true, sd: shellCard('/bin/rc -l', 'shellrc2'), input: 'āhwtest\r' + 'Ā'.repeat(10) + 'R' + 'āecho again\r' }; },
-      expect: ['Hydra-16 hardware test', '> R\nResetting\n', 'echo again', '\nagain\n'],
+      get machine() { return { vera: true, sd: shellCard('/bin/rc -l', 'shellrc2'), input: 'āhwtest\r' + 'Ā'.repeat(10) + 'I' + 'Ā'.repeat(10) + 'R' + 'āecho again\r' }; },
+      expect: ['Hydra-16 hardware test', '> I\ninterrupts .........   ok\n', '> R\nResetting\n', 'echo again', '\nagain\n'],
       start(m) {                                                // (The hardware test and the second boot run with IRQs off,
         const run = m.run;                                      //   from REBOOT to BOOT_DONE: a boot's stretch, not a
-        m.run = (...a) => {                                     //   driver's; the shorter ones are still judged)
-          const r = run.apply(m, a);
-          for (let i = m.iOffTop.length - 1; i >= 0; i--) if (m.iOffTop[i][0] > 1e6) m.iOffTop.splice(i, 1);
+        m.run = (...a) => {                                     //   driver's; the shorter ones are still judged.  Its I
+          const r = run.apply(m, a);                            //   lets interrupts in a moment at a time: the stretches
+          const hwt = e => e[4] >> 16 === 4 && (e[4] & 0xFFFF) >= 0xA000 && (e[4] & 0xFFFF) < 0xE000;   // between, from
+          for (let i = m.iOffTop.length - 1; i >= 0; i--) if (m.iOffTop[i][0] > 1e6 || hwt(m.iOffTop[i])) m.iOffTop.splice(i, 1);   //   its bank with POST's W page (4), are its own
           return r;
         };
       },
