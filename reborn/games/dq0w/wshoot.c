@@ -461,8 +461,8 @@ gathered:
     glast = item_at (n)->kind;
     hub_map (0);
     if (!in_reach (n)) {
-        if (gat == (unsigned char) (px + (py << 4))) {
-            gtried[0] = n;            /* (No nearer: passed by) */
+        if (gat == (unsigned char) (px + (py << 4)) && !way_told) {
+            gtried[0] = n;            /* (No nearer: passed by; cut short at a body, on only if the way's cleared) */
         } else {
             gat = px + (py << 4);
             walk_on = way_told != 0;            /* (Cut short at a body, told: on only if the way's cleared) */

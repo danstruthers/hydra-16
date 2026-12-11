@@ -36,7 +36,11 @@ extern unsigned handled;                        /* (things.c's: the thing a requ
 static unsigned take_x, take_y;                 /*   its square, */
 static unsigned take_fx, take_fy;               /*   and where the walk to it began */
 static unsigned char tk_hand;                   /* (carry's: 2 a hand first, said if it goes in the pack; 0 "take all"'s, the pack first) */
-static unsigned char take_only;                 /*   1: walked over to alone (I_TAKE's a: the UI's command again) */
+static unsigned char take_only;                 /*   1: walked over to alone (I_TAKE's a: the UI's command again); 2
+                                                **   gone to; TK_SQUARE, a square walked to (I_GOTO's: a feature's, a
+                                                **   place's), TK_NEAR its a (as near as it gets) */
+#define TK_SQUARE       4
+#define TK_NEAR         8
 static unsigned char done_;                     /* (The rules done, a bit each: the save's, the UI's quest) */
 extern unsigned char bold_;                     /* (dq0w.c's: a pace said outright, for the dark) */
 static char an[16], bn[16];                     /* (The things named) */
@@ -254,7 +258,9 @@ unsigned char s_puzzle (void)
 ** on to it (nearer than it was: a denizen moved out of its way, the walk cut short).  A walk cut short at a body in its
 ** way walks on only if the way has cleared since the stop (a way to it that no body stands on, go_to's); a body still in
 ** the way ends the take, told once ("A giant rat is in the way."), the take's own words not after it: the user's,
-** 2026-12-10, every walk over to a thing (the UI's command kept, let go: E_TAKEN's out of reach) */
+** 2026-12-10, every walk over to a thing (the UI's command kept, let go: E_TAKEN's out of reach).  A square walked to
+** (I_GOTO's: a feature's, the UI's command kept walked up to it first; a place's) the same: its one walk, and on after a
+** stop at a body only if the way has cleared (the user's rule's "cleared", one rule for every walk: bw's, 2026-12-11) */
 extern unsigned char way_told, walk_on, way_den;    /* (dq0w.c's: a body in its way told; go_to's walk on; go_to's
                                                 **   refusal for a body in its way) */
 
@@ -286,8 +292,11 @@ unsigned char s_take_up (void)
     if (take_only) {                            /* (Walked over to alone: within reach of its square, or as near as
                                                 **   it gets; the UI's command again, as the character's free) */
         if ((unsigned) (take_x - HUB->pc.x + 1) > 2 || (unsigned) (take_y - HUB->pc.y + 1) > 2) {
-            if (HUB->pc.x != take_fx || HUB->pc.y != take_fy) {
-                go_near = take_only & 2 ? 3 : 0;    /* (Gone to: beside it, as near as it gets, and on as it gets nearer) */
+            if (way_told || ((HUB->pc.x != take_fx || HUB->pc.y != take_fy) && !(take_only & TK_SQUARE))) {
+                go_near = take_only & 2 ? 3 : take_only >> 3;   /* (Gone to: beside it, as near as it gets, and on as it
+                                                **   gets nearer; a square walked to, one walk; either, cut short at a
+                                                **   body, nearer or not, on only if the way's cleared: its own go_near,
+                                                **   TK_NEAR's) */
                 if (take_walk () == 2) {
                     return 2;
                 }
@@ -309,8 +318,8 @@ unsigned char s_take_up (void)
         r = IR_NONE;
     } else if (!in_reach (n)) {
         hub_map (0);
-        if ((HUB->pc.x != take_fx || HUB->pc.y != take_fy) && take_walk () == 2) {
-            return 2;                           /* (Nearer: on again) */
+        if ((way_told || HUB->pc.x != take_fx || HUB->pc.y != take_fy) && take_walk () == 2) {
+            return 2;                           /* (Nearer: on again; cut short at a body, on if the way's cleared) */
         }
         r = IR_NOT_HERE;
     } else {
@@ -359,22 +368,29 @@ told:
     return 2;                                   /* (Busy with it: its E_READY as it's free) */
 }
 
-/* I_TAKE's walk begun (its intent: the square the thing lies on, its item) */
+/* I_TAKE's walk begun (its intent: the square the thing lies on, its item); I_GOTO's, a square walked to (a feature's,
+** a place's: its a, as near as it gets), the same */
 void __fastcall__ s_take_go (const struct msg* m)
 {
     if ((unsigned) m < NTKINDS) {
         took ((unsigned char) m);               /* (things.h's: its one stub) */
         return;
     }
-    take_only = I_TAKE_ALONE (*m);
-    act.take = I_TAKE_THING (*m) ? (unsigned) I_TAKE_THING (*m) : 1;   /* (Walked over to alone: its square's, perhaps no thing's) */
+    if (m->kind == I_GOTO) {
+        take_only = I_GOTO_NEAR (*m) ? TK_SQUARE | TK_NEAR : TK_SQUARE;
+        act.take = 1;                           /* (Its square's alone) */
+    } else {
+        take_only = I_TAKE_ALONE (*m);
+        act.take = I_TAKE_THING (*m) ? (unsigned) I_TAKE_THING (*m) : 1;   /* (Walked over to alone: its square's, perhaps no thing's) */
+    }
     act_plan (AK_TAKE);
-    take_x = I_TAKE_X (*m);
+    take_x = I_TAKE_X (*m);                     /* (I_GOTO's the same: its w1, w2) */
     take_y = I_TAKE_Y (*m);
     hub_map (0);
     take_fx = HUB->pc.x;
     take_fy = HUB->pc.y;
-    go_near = take_only & 2;                    /* (a 2: gone to, "go to the pot", stopping beside it: the UI's way.c) */
+    go_near = take_only & TK_SQUARE ? take_only >> 3 : take_only & 2;   /* (a 2: gone to, "go to the pot", stopping beside
+                                                **   it: the UI's way.c; a square's, its own) */
     go_to (take_x, take_y);
     go_near = 0;
 }

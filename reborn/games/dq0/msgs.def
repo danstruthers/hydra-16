@@ -182,7 +182,8 @@ E_BYE           -
 E_ARRIVE        w1 how:0-7@A_WALKED first:8 halted:9 mouth:10=E_MOUTH_LIT link:12-15
                 # (First: the first time there; halted, A_WENT_TO's: stopped short; up or down, the link's kind (O_*),
                 #   mouth a well's, its mouth lit far above)
-E_NOWAY         w1 why:0-7@N_NO_EXIT actor:8-15                     # (N_DEN: the actor in the way)
+E_NOWAY         w1 why:0-7@N_NO_EXIT actor:8-14 unseen:15           # (N_DEN: the actor in the way; unseen, not seen by
+                # the character: "Something is in the way.")
 E_VIEW          b way; w1 why@V_TURNED                  # (V_FACING, V_SETOFF: b the way it turns, sets off)
 E_DIG           < E_OUTCOME; a told:6-7; b(spell) tool:0-1 fresh:3 rock:4-7; w1 how:8-15@D_BEGUN feet:0-7
                 # (The feet to go; a spell's b its tool's place (the hub's dig_tool), the rock (RK_*), fresh new to it;
