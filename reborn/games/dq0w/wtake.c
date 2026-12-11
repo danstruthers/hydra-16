@@ -359,15 +359,18 @@ static unsigned char __fastcall__ got (unsigned i, unsigned char k, unsigned cha
     }
     hub_map (0);
     ++HUB->den_seq;
-    if (!w && bd.doing != DO_DIG) {
-        HUB->dig_t[bk] = TW_GOT;                /* (Its mind's to see to it: worn, put away, 2026-11-23) */
+    if (bd.doing != DO_DIG) {
+        HUB->dig_t[bk] = w ? 0 : TW_GOT;        /* (Its mind's to see to it: worn, put away, 2026-11-23; a weapon in
+                                                **   hand, nothing: no thing seen told it still, the one it took
+                                                **   perhaps, aim's) */
     }
     return 1;
 }
 
 /* Body bd's own take (its mind's I_TAKE, Phase 3C's one path: a its wants, TW_*): the first thing lying within its
 ** reach it wants (wanted's), by the take rule, got (held, told); none, the nearest one lying within four squares told
-** its mind (the hub's dig_t, TW_SEEN | its offsets: it goes to it, and asks again).  Only what it senses (the user's,
+** its mind (the hub's dig_t, TW_SEEN | its offsets from the square it asked from, which the mind keeps: it goes to the
+** thing's square, and asks again beside it).  Only what it senses (the user's,
 ** 2026-11-17): nothing hidden, a thing's square sensed (sensed's: by light or its darkvision, I_TAKE's b, a line clear
 ** between; or underfoot).  Its own search first, if it's asked (TW_SEARCH: a robber where it last sensed the
 ** character): the character's search about it, wsearch.c's (a minute's, by its sheet, where it sees or feels the
@@ -435,7 +438,8 @@ void __fastcall__ s_den_take (const struct msg* m)
             continue;                           /* (Unseen: in the dark, beyond a wall, a shut door) */
         }
         if (d > 1) {
-            if (d < best) {                     /* (Out of its reach: the nearest, told its mind) */
+            if (d < best) {                     /* (Out of its reach: the nearest, told its mind, its offsets from
+                                                **   where it asked from: the mind keeps that square, aim's) */
                 best = d;
                 seen = TW_SEEN | (dx + 8) | (dy + 8) << 4;
             }
