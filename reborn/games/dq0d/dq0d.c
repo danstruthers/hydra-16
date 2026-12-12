@@ -2898,12 +2898,23 @@ unsigned char __fastcall__ s_door_way (unsigned char k)
 ** if there's one, and nothing else changes: the actor goes on with what it decided, its doing and its face kept): a
 ** weapon, a folk denizen with none (its agear's AG_ARMED); food, hungry; coins and jewels, a robber (kinds.txt's ways r).
 ** None in its reach, the world tells it the nearest it sees within four squares (the hub's dig_t, TW_SEEN | its
-** offsets): idle (k's high bit: no step decided), it steps toward it, and asks again beside it.  What it senses alone,
+** offsets from the square it asked from, kept in afx, afy, an ally's errand's, so the square is the thing's own
+** wherever it's gone since): idle (k's high bit: no step decided), it steps toward that square, and asks
+** again beside it (the world's take: taken if it's still there and sensed).  It asks again too where it can't get
+** nearer (no step nearer: a wall, a body), and where it's walked off since (a fight, a flight, its rounds) further than
+** its sight's four squares from it: what it knows is what it sensed (the user's, 2026-11-17), so it goes back for one
+** it saw near, and looks again from where it stands for one further off.  Its walk there not on its home's leash (a
+** creature goes a few squares past its haunt for a thing it wants and sees: WORLD-MODEL.md's P1, aim's second round;
+** kept near by those four squares alone).  What it senses alone,
 ** the world's: seen by light or by its darkvision (I_TAKE's b, its kind's), a line clear between, or underfoot; what's
 ** hidden found only by its own search (TW_SEARCH: a robber, or one hostile hunting it, come to where it last sensed the
 ** character, the character gone, searches there once, a minute's, the character's own search, wsearch.c's; the user's,
-** 2026-11-17, 2026-11-21).  Not an ally (its errands its own), nor a tunneller
-** at its digging (dig_t its spell's).  Its step, or 0xFF */
+** 2026-11-17, 2026-11-21).  Not an ally (its errands its own, their square afx, afy: what it saw before it was won
+** over forgotten at its first look as one, a take of nothing, and as an errand's given, order's: never read from an
+** errand's square; nor a hunter, s_hungry's AM_HUNTS its decision's own, never an ally's), nor a tunneller at its
+** digging (dig_t its spell's); a
+** flight crossed, the world forgets it (wflight.c's: a square of the stratum left).  Its step, or 0xFF */
+typedef char afy_follows[offsetof (struct mind, afy) == offsetof (struct mind, afx) + sizeof md.afx ? 1 : -1];
 unsigned char __fastcall__ s_take_way (unsigned char k)
 {
     unsigned char want = 0, d, idle = k & 0x80;
@@ -2919,22 +2930,30 @@ unsigned char __fastcall__ s_take_way (unsigned char k)
     if (a.mood & AM_HUNTS) {                    /* (A beast hungry, one with prey, s_hungry's: meat lying, a kill's or any
                                                 **   carcass's, eaten where it lies (the world's take: the nearest it sees
                                                 **   told it, it goes to it), rotten or not ("A beast eats it all the
-                                                **   same", the user's, 2026-12-04: B9, one19b's); nothing else taken up */
+                                                **   same", the user's, 2026-12-04: B9, one19b's); nothing else taken up.
+                                                **   Never an ally's: s_hungry sets it on the copy as it decides, not
+                                                **   for one allied, and the hub's mood never has it, so a hunt's over as
+                                                **   it's won over, by any way (aim's second round) */
         WANT_GET (k);
         if ((unsigned char) (NOW_U - wa) >= W_HUNGRY) {
             md.aloot[k] = NOW_T + 40;              /* (Looked for once in some seventeen minutes; one seen, on to it) */
             want = TW_FOOD;
             if ((w = HUB->dig_t[k]) == TW_ATE) {
                 want = 0;
-                goto ask;
             }
             goto seen;
         }
         a.mood &= ~AM_HUNTS;                    /* (Fed: its hunt over) */
     }
+    w = HUB->dig_t[k];
     if (a.attitude == AT_ALLIED || a.body != BD_TWO || KF_NATURE (K.form) != NA_FOLK) {
         md.aloot[k] = NOW_T + 120;                 /* (Not folk, or an ally: none, asked again */
-        return 0xFF;                            /*   in an hour: a beast takes nothing up) */
+        if (w >> 8 == TW_SEEN >> 8) {           /*   in an hour: a beast takes nothing up) */
+            goto tell;                          /* (A thing it saw before, an ally's before it was won over, a beast's
+                                                **   as it hunted: forgotten, a take of nothing, the world's (its dig_t
+                                                **   cleared, as after a meal); afx, afy an ally's errand's, kept) */
+        }
+        return 0xFF;
     }
     if (!(HUB->agear[k] & AG_ARMED)) {
         want = TW_ARMS;
@@ -2946,10 +2965,9 @@ unsigned char __fastcall__ s_take_way (unsigned char k)
     if (K_HELP (K) & H_ROBS) {
         want |= TW_LOOT;
     }
-    w = HUB->dig_t[k];
     if (w == TW_ATE) {                          /* (It's eaten what it held: fed by the world's act, the referee's) */
         want = 0;
-        goto ask;
+        goto seen;
     }
     if (md.fled[k]) {                              /* (Broken, in flight: what it holds that's no weapon nor light let fall, by
                                                 **   the character's let fall: 2026-11-04, the house's) */
@@ -3005,36 +3023,44 @@ unsigned char __fastcall__ s_take_way (unsigned char k)
                                                 **   minute, the character's own search: its hidden doors, traps,
                                                 **   things, and one hiding there) */
         want |= TW_SEARCH;
-        goto ask;
+        idle = 0;                               /* (Its search asked for, no walk to a thing seen) */
+        goto seen;
     }
     if (!want) {
         return 0xFF;
     }
 seen:
-    if (idle && w >> 8 == TW_SEEN >> 8) {       /* (One seen out of its reach, the world's: to it) */
-        x = a.x + (w & 15) - 8;
-        y = a.y + (w >> 4 & 15) - 8;
-        if (apart (x - a.x, y - a.y) > 1) {
-            refx = x;
-            refy = y;
-            d = step_for (k, 2 * K.range + 8, S_TOWARD);
-            refx = pcx;
-            refy = pcy;
+    x = (unsigned) &md.afx[k];                  /* (Every ask's way: its square kept there) */
+    if (idle && w >> 8 == TW_SEEN >> 8) {       /* (One seen out of its reach, the world's: to its square, its offsets
+                                                **   from where it asked, afx, afy, wherever it's gone since) */
+        refx = *(unsigned*) x + (w & 15) - 8;
+        refy = ((unsigned*) x)[NACTORS] + (w >> 4 & 15) - 8;   /* (afy's) */
+        d = 0xFF;
+        if (apart (refx - a.x, refy - a.y) - 2 < 3) {   /* (Beside it: asked again, taken; walked off since further than
+                                                **   its sight's four squares: asked again, what it sees from here) */
+            d = step_for (k, 0xFFFF, S_TOWARD);   /* (No leash: a few squares past its haunt for a thing it sees,
+                                                **   WORLD-MODEL.md's P1, aim's second round; a fight's walk's
+                                                **   2 * K.range + 8 before) */
             a.doing = DO_ROAM;
-            if (d != 0xFF) {
-                md.aloot[k] = NOW_T;               /* (On to it as it decides next; no way nearer, tried */
-            }                                   /*   again later: the world's dig_t its own) */
-            return d;
         }
+        refx = pcx;
+        refy = pcy;
+        if (d != 0xFF) {
+            md.aloot[k] = NOW_T;                   /* (On to it as it decides next) */
+            return d;
+        }                                       /* (No step nearer, a wall or a body: asked again from where it stands,
+                                                **   tried again at its next look if it's told it still) */
     }
 #undef q
-ask:
+    *(unsigned*) x = I_TAKE_X (im) = a.x;       /* (The square it asks from, afx and afy: what it's told it sees, by */
+    ((unsigned*) x)[NACTORS] = I_TAKE_Y (im) = a.y;   /*   its offsets, is gone to from here; not an ally's, its
+                                                **   errand's square these) */
+tell:                                           /* (A take of nothing's: its square no matter, the world's take from
+                                                **   where it stands) */
     I_TAKE_WANT (im) = want;
     I_TAKE_DARK (im) = K.dark;                  /* (What it sees by in the dark, its kind's: the world's to know what it
                                                 **   sees, 2026-11-17) */
     I_TAKE_THING (im) = 0;
-    I_TAKE_X (im) = a.x;
-    I_TAKE_Y (im) = a.y;
     I_TAKE_DOING (im) = I_TAKE_FACE (im) = 0xFF;   /* (Its doing and its face as they are) */
     post (I_TAKE, k + 1);
     return 0xFF;
@@ -4812,6 +4838,13 @@ static void __fastcall__ order (unsigned char k)
         md.afetch[k] = sw.item;                    /* (A thing to fetch: the UI's, where it lay; a door's errand, its */
         md.afx[k] = sw.ix;                         /*   square: 2026-11-02) */
         md.afy[k] = sw.iy;
+        I_TAKE_WANT (im) = 0;                      /* (What it saw lying before forgotten, a take of nothing, the world's:
+                                                **   its dig_t cleared, its offsets from a square of its own take's in
+                                                **   afx, afy, its errand's now; however it's let go after, never read
+                                                **   from its errand's square: take_way's, aim's second round) */
+        I_TAKE_THING (im) = 0;
+        I_TAKE_DOING (im) = I_TAKE_FACE (im) = 0xFF;
+        post (I_TAKE, k + 1);
     }
     if (sw.order == OR_HOME) {
         q->attitude = sw.now = AT_FRIENDLY;

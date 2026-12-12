@@ -118,6 +118,8 @@ unsigned char __fastcall__ s_den_flight (const struct msg* m)
     t = (unsigned long) bu * bd.step + FLIGHT_T (k, bd.step, feet, up);   /* (Its walk to its foot, and the flight: the
                                                 **   character's own, at its step) */
     hub_map (0);
+    HUB->dig_t[bk] = 0;                         /* (What it saw lying on the stratum it leaves forgotten: its mind's
+                                                **   take, a square there, gone to no more; asked again, aim's) */
     if (bd.ready < HUB->now) {
         bd.ready = HUB->now;
     }
