@@ -1,6 +1,6 @@
 Name      SPI ;
 PartNo    U47 ;
-Date      2026-12-11 ;
+Date      2026-12-12 ;
 Revision  1.9A ;
 Designer  Hydra-16 ;
 Company   Hydra-16 ;
@@ -20,7 +20,12 @@ Device    g22v10 ;
  *             R14 (shift in, or bit-banged).
  *   SR_OUT 1: MOSI from CB2 (shift out); MISO_BUF off.
  * The clock is VIA_SCLK AND CB1: each idles high while the other works.
- * Pins 16-18 and 20 are not used.  SR_OUT is on pin 19, for a probe.
+ *
+ * U47 also puts the CPU's RWB (P_RWB) onto the bus's RWB, and lets go
+ * of it while DMAB is low (a DMA master has the bus; R18 pulls RWB
+ * up): 1.8D's U61A, a 74F125 with DMA, DMAB inverted, on its /OE.
+ *
+ * Pin 20 is not used.  SR_OUT is on pin 19, for a probe.
  */
 
 /* Inputs */
@@ -38,12 +43,15 @@ PIN 11 = CB1 ;
 PIN 13 = SPI_MISO ;
 PIN 14 = CB2 ;
 PIN 15 = VIA_MOSI ;
+PIN 16 = DMAB ;      /* low: a DMA master has the bus */
+PIN 17 = P_RWB ;     /* the CPU's RWB */
 
 /* Outputs */
 PIN 23 = SPI_CLK ;
 PIN 22 = SPI_MOSI ;
 PIN 21 = MISO_BUF ;  /* to CB2 through R14 (470 ohms) */
 PIN 19 = SR_OUT ;    /* the copy of ACR bit 4; fed back */
+PIN 18 = RWB_BUF ;   /* drives RWB (pin 2 reads it back) */
 
 /* A CPU write to the ACR, while PHI2 is high (the VIA takes D4 as PHI2 falls) */
 ACRW = IOP0 & A3 & !A2 & A1 & A0 & !RWB & PHI2 ;
@@ -65,3 +73,7 @@ SPI_MOSI = !SR_OUT & VIA_MOSI
 
 MISO_BUF    = SPI_MISO ;
 MISO_BUF.OE = !SR_OUT ;
+
+/* The CPU's RWB onto the bus, off while a DMA master has it */
+RWB_BUF    = P_RWB ;
+RWB_BUF.OE = DMAB ;

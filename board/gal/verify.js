@@ -70,9 +70,9 @@ for (let x = 0; x < (1 << 18); x++) {
     DDIR: PHI2 & nRWB,                    // U11B in 1.8D
     IC1RW: (u10a | PHI1) | A(0), IC3RW: (u10a | PHI1) | n(A(0)),
     nFFF0: nIOP15 | nIOB(0), nFFF1: nIOP15 | nIOB(1), nFFF2: nIOP15 | nIOB(2), nFFF3: nIOP15 | nIOB(3),
-    nVEC: nFFFE & nFFFF,                  // nVEC: 1.9A, both of 1.8D's (U55 takes A0)
+    nVEC: nFFFE & nFFFF,                  // nVEC: 1.9A, both of 1.8D's (U46 takes A0)
     nMWE: n(PHI2 & nRWB),   // nMWE: new in 1.9A (was RWB)
-    nMOE: n(PHI2 & RWB),                  // nMOE (!RWB_M): new in 1.9A (was !RWB, U46C)
+    nMOE: n(PHI2 & RWB),                  // nMOE (!RWB_M): new in 1.9A (was !RWB, 1.8D's U61C)
   };
   // 1.9A
   const pa = { 1: PHI2, 2: RWB, 3: A(15), 4: A(14), 5: A(13), 6: A(12), 7: A(11), 8: A(10), 9: A(9), 10: A(8), 11: A(7), 13: A(6), 14: A(5), 15: A(4) };
@@ -113,17 +113,18 @@ console.log('irq: 65536 cases checked');
 
 // ---- SPI ----
 // Its inputs by pin, and pin 19 (SR_OUT) fed back: the latch's present state Q.  Against: the VIA's ACR bit 4 as the
-// VIA keeps it (written from D4 by a write to $FF0B while PHI2 is high, cleared by RESB), and the 1.9A SPI it selects.
-const SPI_IN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 19];
+// VIA keeps it (written from D4 by a write to $FF0B while PHI2 is high, cleared by RESB), and the 1.9A SPI it selects;
+// and RWB, the CPU's P_RWB while DMAB is high, off while it is low (1.8D's U61A, a 74F125 with DMA on its /OE).
+const SPI_IN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 19];
 const spiPins = x => Object.fromEntries(SPI_IN.map((p, i) => [p, (x >> i) & 1]));
 for (let x = 0; x < (1 << SPI_IN.length); x++) {
   const v = spiPins(x);
   const [PHI2, RWB, nIOP0, D4, RESB, SCLK, CB1, MOSIB, CB2, MISO, Q] = [1, 2, 3, 8, 9, 10, 11, 15, 14, 13, 19].map(p => v[p]);
   const A = v[4] | v[5] << 1 | v[6] << 2 | v[7] << 3;
   const acrw = !nIOP0 && A === 0xB && !RWB && PHI2;
-  const ref = { 19: RESB ? (acrw ? D4 : Q) : 0, 23: SCLK & CB1, 22: Q ? CB2 : MOSIB, 21: Q ? 'Z' : MISO };
+  const ref = { 19: RESB ? (acrw ? D4 : Q) : 0, 23: SCLK & CB1, 22: Q ? CB2 : MOSIB, 21: Q ? 'Z' : MISO, 18: v[16] ? v[17] : 'Z' };
   const o = spi(v);
-  for (const k of [19, 23, 22, 21]) if (o[k] !== ref[k]) fail('spi ' + k, { pins: v, ref: ref[k], got: o[k] });
+  for (const k of [19, 23, 22, 21, 18]) if (o[k] !== ref[k]) fail('spi ' + k, { pins: v, ref: ref[k], got: o[k] });
   if (!useJed) continue;
   // No static hazard on SR_OUT or SPI_MOSI: when one input changes and the output is 1 before and after, one product
   // term is true throughout (the latch's D4 AND SR_OUT, MOSI's VIA_MOSI AND CB2)

@@ -8692,7 +8692,6 @@
 			)
 			(embedded_fonts no)
 		)
-
 	)
 	(text "TASK RAM"
 		(exclude_from_sim no)
@@ -22457,48 +22456,6 @@
 		)
 	)
 	(sheet
-		(at 127 181.61)
-		(size 21.59 6.35)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(stroke
-			(width 0.1524)
-			(type solid)
-		)
-		(fill
-			(color 0 0 0 0.0000)
-		)
-		(uuid "9a593a77-f18f-43cb-9fdd-893618b7b90a")
-		(property "Sheetname" "Clocks"
-			(at 127 180.8984 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left bottom)
-			)
-		)
-		(property "Sheetfile" "Clocks.kicad_sch"
-			(at 127 188.5446 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left top)
-			)
-		)
-		(instances
-			(project "hydra-16"
-				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c"
-					(page "6")
-				)
-			)
-		)
-	)
-	(sheet
 		(at 228.6 96.52)
 		(size 21.59 3.81)
 		(exclude_from_sim no)
@@ -22536,6 +22493,48 @@
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c"
 					(page "12")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 127 181.61)
+		(size 21.59 6.35)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "9a593a77-f18f-43cb-9fdd-893618b7b90a")
+		(property "Sheetname" "Clocks"
+			(at 127 180.8984 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "Clocks.kicad_sch"
+			(at 127 188.5446 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c"
+					(page "6")
 				)
 			)
 		)

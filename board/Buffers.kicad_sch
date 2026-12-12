@@ -12,407 +12,6 @@
 		(comment 1 "Hydra 16")
 	)
 	(lib_symbols
-		(symbol "74xx:74LS125"
-			(pin_names
-				(offset 1.016)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(property "Reference" "U"
-				(at 0 1.27 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Value" "74LS125"
-				(at 0 -1.27 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Footprint" ""
-				(at 0 0 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(property "Datasheet" "http://www.ti.com/lit/gpn/sn74LS125"
-				(at 0 0 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(property "Description" "Quad buffer 3-State outputs"
-				(at 0 0 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(property "ki_locked" ""
-				(at 0 0 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_keywords" "TTL buffer 3State"
-				(at 0 0 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(property "ki_fp_filters" "DIP*W7.62mm*"
-				(at 0 0 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(symbol "74LS125_1_0"
-				(polyline
-					(pts
-						(xy -3.81 3.81) (xy -3.81 -3.81) (xy 3.81 0) (xy -3.81 3.81)
-					)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type background)
-					)
-				)
-				(pin input line
-					(at -7.62 0 0)
-					(length 3.81)
-					(name "~"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin input inverted
-					(at 0 -6.35 90)
-					(length 4.445)
-					(name "~"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin tri_state line
-					(at 7.62 0 180)
-					(length 3.81)
-					(name "~"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "3"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(symbol "74LS125_2_0"
-				(polyline
-					(pts
-						(xy -3.81 3.81) (xy -3.81 -3.81) (xy 3.81 0) (xy -3.81 3.81)
-					)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type background)
-					)
-				)
-				(pin input line
-					(at -7.62 0 0)
-					(length 3.81)
-					(name "~"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "5"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin input inverted
-					(at 0 -6.35 90)
-					(length 4.445)
-					(name "~"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "4"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin tri_state line
-					(at 7.62 0 180)
-					(length 3.81)
-					(name "~"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "6"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(symbol "74LS125_3_0"
-				(polyline
-					(pts
-						(xy -3.81 3.81) (xy -3.81 -3.81) (xy 3.81 0) (xy -3.81 3.81)
-					)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type background)
-					)
-				)
-				(pin input line
-					(at -7.62 0 0)
-					(length 3.81)
-					(name "~"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "9"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin input inverted
-					(at 0 -6.35 90)
-					(length 4.445)
-					(name "~"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "10"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin tri_state line
-					(at 7.62 0 180)
-					(length 3.81)
-					(name "~"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "8"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(symbol "74LS125_4_0"
-				(polyline
-					(pts
-						(xy -3.81 3.81) (xy -3.81 -3.81) (xy 3.81 0) (xy -3.81 3.81)
-					)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type background)
-					)
-				)
-				(pin input line
-					(at -7.62 0 0)
-					(length 3.81)
-					(name "~"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "12"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin input inverted
-					(at 0 -6.35 90)
-					(length 4.445)
-					(name "~"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "13"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin tri_state line
-					(at 7.62 0 180)
-					(length 3.81)
-					(name "~"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "11"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(symbol "74LS125_5_0"
-				(pin power_in line
-					(at 0 12.7 270)
-					(length 5.08)
-					(name "VCC"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "14"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin power_in line
-					(at 0 -12.7 90)
-					(length 5.08)
-					(name "GND"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "7"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(symbol "74LS125_5_1"
-				(rectangle
-					(start -5.08 7.62)
-					(end 5.08 -7.62)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type background)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
 		(symbol "74xx:74LS245"
 			(pin_names
 				(offset 1.016)
@@ -1519,6 +1118,130 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Device:R"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "R"
+				(at 2.032 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "R"
+				(at 0 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at -1.778 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "~"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Resistor"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "R res resistor"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "R_*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "R_0_1"
+				(rectangle
+					(start -1.016 -2.54)
+					(end 1.016 2.54)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "R_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 1.27)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 1.27)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Device:R_Network08_US"
 			(pin_names
 				(offset 0)
@@ -2187,130 +1910,6 @@
 			(embedded_fonts no)
 		)
 
-		(symbol "Device:R"
-			(pin_numbers
-				(hide yes)
-			)
-			(pin_names
-				(offset 0)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(property "Reference" "R"
-				(at 2.032 0 90)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Value" "R"
-				(at 0 0 90)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Footprint" ""
-				(at -1.778 0 90)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(property "Datasheet" "~"
-				(at 0 0 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(property "Description" "Resistor"
-				(at 0 0 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(property "ki_keywords" "R res resistor"
-				(at 0 0 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(property "ki_fp_filters" "R_*"
-				(at 0 0 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(symbol "R_0_1"
-				(rectangle
-					(start -1.016 -2.54)
-					(end 1.016 2.54)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-			)
-			(symbol "R_1_1"
-				(pin passive line
-					(at 0 3.81 270)
-					(length 1.27)
-					(name "~"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 0 -3.81 90)
-					(length 1.27)
-					(name "~"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
 
 	)
 	(text "RN4 (1.8D): 10K pull-ups on D0-D7, so a read that\nnothing answers (an empty slot) gives $FF.\nU20 is a 74ACT245: CMOS highs into the CPU."
@@ -2337,12 +1936,6 @@
 		(uuid "11343fe3-ecca-440c-9c77-82dd61525aaa")
 	)
 	(junction
-		(at 121.92 137.16)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "136983c6-e78a-4664-be75-7013796cccb2")
-	)
-	(junction
 		(at 115.57 85.09)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -2353,12 +1946,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "4fb8bbb5-61bf-430e-859a-77316a5d9a15")
-	)
-	(junction
-		(at 118.11 85.09)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "51bd55c2-85e9-45e0-92e0-c31561efbbe2")
 	)
 	(junction
 		(at 34.29 60.96)
@@ -2391,18 +1978,6 @@
 		(uuid "a207a3dc-e3ae-48e9-86b7-7d1f32a2c269")
 	)
 	(junction
-		(at 101.6 87.63)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "a6d806b3-b8cd-46ae-9332-6ddcfbab1adf")
-	)
-	(junction
-		(at 101.6 101.6)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "c9c36f41-85a6-471d-b202-e480b4164f64")
-	)
-	(junction
 		(at 46.99 87.63)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -2425,10 +2000,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "f4af342e-745a-4492-8177-9247ba7ff99a")
-	)
-	(no_connect
-		(at 158.75 152.4)
-		(uuid "a67af338-ff8b-4baa-b050-c204889bbab4")
 	)
 	(bus_entry
 		(at 57.15 105.41)
@@ -2864,36 +2435,6 @@
 	)
 	(wire
 		(pts
-			(xy 142.24 76.2) (xy 143.51 76.2)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "00f69c7a-5aec-48fd-b9c5-c35f7794f122")
-	)
-	(wire
-		(pts
-			(xy 129.54 160.02) (xy 129.54 152.4)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "01d214ba-2495-4a20-beed-80e5e1935061")
-	)
-	(wire
-		(pts
-			(xy 85.09 87.63) (xy 101.6 87.63)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "028ce449-811f-428a-b6cd-cb5fdb13c49b")
-	)
-	(wire
-		(pts
 			(xy 95.25 73.66) (xy 95.25 80.01)
 		)
 		(stroke
@@ -3032,16 +2573,6 @@
 		)
 		(uuid "1795f4f3-0bef-4239-96d5-d318a20964b1")
 	)
-	(wire
-		(pts
-			(xy 151.13 160.02) (xy 129.54 160.02)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "17a074ad-6701-438f-9c41-0f6e227ae187")
-	)
 	(bus
 		(pts
 			(xy 92.71 82.55) (xy 95.25 82.55)
@@ -3071,16 +2602,6 @@
 			(type default)
 		)
 		(uuid "1e522807-1e10-406b-842f-aa64b6f531a6")
-	)
-	(wire
-		(pts
-			(xy 121.92 92.71) (xy 121.92 96.52)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "1ef49ab4-e3b5-4c23-a81a-4f59a19e014a")
 	)
 	(wire
 		(pts
@@ -3114,13 +2635,13 @@
 	)
 	(wire
 		(pts
-			(xy 118.11 85.09) (xy 151.13 85.09)
+			(xy 185.42 85.09) (xy 185.42 87.63)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "2442072a-ef34-4726-8114-c40c6c575e33")
+		(uuid "2a279ce1-bd32-4e51-9ec0-cfafeab95fa2")
 	)
 	(wire
 		(pts
@@ -3361,16 +2882,6 @@
 			(type default)
 		)
 		(uuid "4ebcde17-4257-4eca-83b1-7c2aed4b6dd9")
-	)
-	(wire
-		(pts
-			(xy 101.6 101.6) (xy 129.54 101.6)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4fc5ceb7-b7cc-4ce2-a993-a3c64b85dda7")
 	)
 	(wire
 		(pts
@@ -3662,16 +3173,6 @@
 		)
 		(uuid "794959e5-df73-4329-9f10-ba3807c3aad4")
 	)
-	(wire
-		(pts
-			(xy 151.13 82.55) (xy 151.13 85.09)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "7ab71d99-d2f2-4106-957d-4c1ea2396c09")
-	)
 	(bus
 		(pts
 			(xy 48.26 82.55) (xy 50.8 82.55)
@@ -3701,16 +3202,6 @@
 			(type default)
 		)
 		(uuid "7e504ad3-8be2-4eec-b100-a6a270a436f0")
-	)
-	(wire
-		(pts
-			(xy 151.13 134.62) (xy 151.13 137.16)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "80219987-ff77-46b8-8591-bce32e38c80e")
 	)
 	(bus
 		(pts
@@ -3751,16 +3242,6 @@
 			(type default)
 		)
 		(uuid "83233c7c-ded5-458d-903a-3df4aade78bd")
-	)
-	(wire
-		(pts
-			(xy 151.13 109.22) (xy 151.13 106.68)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "84b35ba3-9f11-44d0-a67a-a612f05d89d9")
 	)
 	(wire
 		(pts
@@ -3854,16 +3335,6 @@
 	)
 	(wire
 		(pts
-			(xy 158.75 76.2) (xy 160.02 76.2)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "96d50720-bcb0-4fef-977f-b96b393c660b")
-	)
-	(wire
-		(pts
 			(xy 54.61 107.95) (xy 54.61 114.3)
 		)
 		(stroke
@@ -3912,26 +3383,6 @@
 		)
 		(uuid "9bf0ed67-f55a-410e-bcd4-4024faa88f73")
 	)
-	(wire
-		(pts
-			(xy 101.6 132.08) (xy 101.6 137.16)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "9d227452-8a1e-4924-8c44-7ec994490bf0")
-	)
-	(wire
-		(pts
-			(xy 121.92 137.16) (xy 121.92 140.97)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "a049036d-1e12-490d-ae0d-c150fbdecbd9")
-	)
 	(bus
 		(pts
 			(xy 105.41 82.55) (xy 107.95 82.55)
@@ -3954,16 +3405,6 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 109.22) (xy 121.92 137.16)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "a6de01ea-6930-4a80-92f0-eeef3510c051")
-	)
-	(wire
-		(pts
 			(xy 55.88 73.66) (xy 55.88 80.01)
 		)
 		(stroke
@@ -3974,16 +3415,6 @@
 	)
 	(wire
 		(pts
-			(xy 101.6 137.16) (xy 121.92 137.16)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ab979822-65d9-4759-bee1-850a7b5b641a")
-	)
-	(wire
-		(pts
 			(xy 110.49 43.18) (xy 110.49 48.26)
 		)
 		(stroke
@@ -3991,16 +3422,6 @@
 			(type default)
 		)
 		(uuid "ad1180c4-858a-49f4-abb4-d16c588ef6ed")
-	)
-	(wire
-		(pts
-			(xy 101.6 87.63) (xy 121.92 87.63)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ad3177a0-a973-4e21-a822-a9689f2bea2b")
 	)
 	(bus
 		(pts
@@ -4031,26 +3452,6 @@
 			(type default)
 		)
 		(uuid "b13d8d64-152e-4d65-b2de-13fd9e78547b")
-	)
-	(wire
-		(pts
-			(xy 101.6 101.6) (xy 101.6 106.68)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b8e4c1bd-6373-4229-bc5e-27e1bd441b78")
-	)
-	(wire
-		(pts
-			(xy 151.13 160.02) (xy 151.13 158.75)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ba22e53a-c5ec-4370-a92a-a3e9fb69b910")
 	)
 	(bus
 		(pts
@@ -4354,16 +3755,6 @@
 	)
 	(wire
 		(pts
-			(xy 101.6 87.63) (xy 101.6 101.6)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "eeb3c582-93fc-45e7-9d77-cabcad3f7ee8")
-	)
-	(wire
-		(pts
 			(xy 85.09 60.96) (xy 85.09 87.63)
 		)
 		(stroke
@@ -4432,16 +3823,6 @@
 		)
 		(uuid "f656775c-bea1-4252-a3e3-cf18f4f8c8d4")
 	)
-	(wire
-		(pts
-			(xy 129.54 152.4) (xy 143.51 152.4)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f75b1967-6c09-4c8d-9285-daf163f3e883")
-	)
 	(bus
 		(pts
 			(xy 50.8 82.55) (xy 53.34 82.55)
@@ -4461,16 +3842,6 @@
 			(type default)
 		)
 		(uuid "fb59db34-8eb8-4839-90e0-83af3becb9c6")
-	)
-	(wire
-		(pts
-			(xy 121.92 96.52) (xy 121.92 109.22)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "fddf7283-ec20-4c05-a32a-27dbc94c8d55")
 	)
 	(label "PA6"
 		(at 58.42 78.74 90)
@@ -4974,6 +4345,28 @@
 			)
 		)
 	)
+	(global_label "RWB"
+		(shape input)
+		(at 185.42 87.63 270)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "04661b7a-ed88-4589-a5e6-9d285c2377e8")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 185.42 95.25 270)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
+	)
 	(global_label "D7"
 		(shape input)
 		(at 228.6 99.06 270)
@@ -5018,28 +4411,6 @@
 			)
 		)
 	)
-	(global_label "P_RWB"
-		(shape input)
-		(at 142.24 76.2 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "2f58035c-40ab-4ce3-b834-6741d31ac46c")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 133.0258 76.2 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-				(hide yes)
-			)
-		)
-	)
 	(global_label "DDIR_S"
 		(shape input)
 		(at 46.99 152.4 180)
@@ -5080,28 +4451,6 @@
 					(size 1.27 1.27)
 				)
 				(justify right)
-				(hide yes)
-			)
-		)
-	)
-	(global_label "RWB"
-		(shape output)
-		(at 160.02 76.2 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "47b6755c-8e03-4437-a199-6a3d413560f3")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 166.9966 76.2 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
 				(hide yes)
 			)
 		)
@@ -5426,109 +4775,6 @@
 		)
 	)
 	(symbol
-		(lib_id "74xx:74LS125")
-		(at 151.13 128.27 0)
-		(unit 3)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "152308a8-c3ae-4b60-a453-e45d8dbebbf4")
-		(property "Reference" "U46"
-			(at 151.638 120.142 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "74F125"
-			(at 151.638 122.682 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Package_DIP:DIP-14_W7.62mm_Socket_LongPads"
-			(at 151.13 128.27 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "http://www.ti.com/lit/gpn/sn74LS125"
-			(at 151.13 128.27 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" "Quad buffer 3-State outputs"
-			(at 151.13 128.27 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "3"
-			(uuid "e102a228-dd39-4e03-8cde-fc9da82c5066")
-		)
-		(pin "11"
-			(uuid "a5cfe5f6-588e-4144-805b-adf6550038de")
-		)
-		(pin "5"
-			(uuid "8f1b6443-942d-4477-87b3-14e316cd36b4")
-		)
-		(pin "8"
-			(uuid "c66df056-6f56-4e4b-8689-fbaae2a83ed9")
-		)
-		(pin "13"
-			(uuid "15bbfe80-d057-4eb7-8e13-fab4a07c3c51")
-		)
-		(pin "6"
-			(uuid "a57865b4-23a8-4af4-81e9-b1486bdbdd61")
-		)
-		(pin "7"
-			(uuid "caf7cb64-840b-447e-ac4f-53517e1229c8")
-		)
-		(pin "10"
-			(uuid "8813a8fa-07fb-4e70-b776-1888cbff7bb8")
-		)
-		(pin "4"
-			(uuid "8573db04-892d-48a3-bb3a-c30a23317e16")
-		)
-		(pin "2"
-			(uuid "a08c926c-e6d0-462a-8f20-709942519f2b")
-		)
-		(pin "12"
-			(uuid "8ff7c672-03ff-4400-aae9-a2b80c601ade")
-		)
-		(pin "9"
-			(uuid "38521075-32ef-42db-aa71-9da7ec631276")
-		)
-		(pin "1"
-			(uuid "dd0d7c43-e407-49f8-93d6-e669d652582e")
-		)
-		(pin "14"
-			(uuid "7d326785-6b83-4b5a-8f12-1d5a4b1000c6")
-		)
-		(instances
-			(project "hydra-16"
-				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
-					(reference "U46")
-					(unit 3)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Device:R_Network08_US")
 		(at 220.98 91.44 0)
 		(unit 1)
@@ -5753,6 +4999,75 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:R")
+		(at 185.42 81.28 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "55356b55-e3e8-437c-b174-53e055833d6f")
+		(property "Reference" "R18"
+			(at 187.96 80.01 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "103"
+			(at 187.96 82.55 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P5.08mm_Horizontal"
+			(at 185.42 81.28 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 185.42 81.28 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "RWB pulled up: high while U46A is off (DMA), so the RAMs' /WE (from U8) cannot float low"
+			(at 185.42 81.28 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "617eb4ea-ce67-4d2c-b7fe-d6a5e159089d")
+		)
+		(pin "2"
+			(uuid "d11b5574-5600-40ef-b0db-b75e9d33c8d3")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
+					(reference "R18")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "74xx:74LS541")
 		(at 105.41 60.96 90)
 		(unit 1)
@@ -5875,7 +5190,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 121.92 140.97 0)
+		(at 121.92 101.6 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -5883,7 +5198,7 @@
 		(dnp no)
 		(uuid "78765e2b-63fc-490f-84a5-4f69314547e1")
 		(property "Reference" "#PWR062"
-			(at 121.92 147.32 0)
+			(at 121.92 107.95 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -5892,7 +5207,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 121.92 146.05 0)
+			(at 121.92 106.68 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -5900,7 +5215,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 121.92 140.97 0)
+			(at 121.92 101.6 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -5909,7 +5224,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 121.92 140.97 0)
+			(at 121.92 101.6 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -5918,7 +5233,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 121.92 140.97 0)
+			(at 121.92 101.6 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -5934,388 +5249,6 @@
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
 					(reference "#PWR062")
 					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "74xx:74LS125")
-		(at 151.13 100.33 0)
-		(unit 2)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "78a71040-3ad8-4ddd-8c35-63a74050d115")
-		(property "Reference" "U46"
-			(at 151.638 92.456 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "74F125"
-			(at 151.638 94.742 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Package_DIP:DIP-14_W7.62mm_Socket_LongPads"
-			(at 151.13 100.33 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "http://www.ti.com/lit/gpn/sn74LS125"
-			(at 151.13 100.33 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" "Quad buffer 3-State outputs"
-			(at 151.13 100.33 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "3"
-			(uuid "e102a228-dd39-4e03-8cde-fc9da82c5067")
-		)
-		(pin "11"
-			(uuid "a5cfe5f6-588e-4144-805b-adf6550038df")
-		)
-		(pin "5"
-			(uuid "8f1b6443-942d-4477-87b3-14e316cd36b5")
-		)
-		(pin "8"
-			(uuid "c66df056-6f56-4e4b-8689-fbaae2a83eda")
-		)
-		(pin "13"
-			(uuid "15bbfe80-d057-4eb7-8e13-fab4a07c3c52")
-		)
-		(pin "6"
-			(uuid "a57865b4-23a8-4af4-81e9-b1486bdbdd62")
-		)
-		(pin "7"
-			(uuid "caf7cb64-840b-447e-ac4f-53517e1229c9")
-		)
-		(pin "10"
-			(uuid "8813a8fa-07fb-4e70-b776-1888cbff7bb9")
-		)
-		(pin "4"
-			(uuid "8573db04-892d-48a3-bb3a-c30a23317e17")
-		)
-		(pin "2"
-			(uuid "a08c926c-e6d0-462a-8f20-709942519f2c")
-		)
-		(pin "12"
-			(uuid "8ff7c672-03ff-4400-aae9-a2b80c601adf")
-		)
-		(pin "9"
-			(uuid "38521075-32ef-42db-aa71-9da7ec631277")
-		)
-		(pin "1"
-			(uuid "dd0d7c43-e407-49f8-93d6-e669d652582f")
-		)
-		(pin "14"
-			(uuid "7d326785-6b83-4b5a-8f12-1d5a4b1000c7")
-		)
-		(instances
-			(project "hydra-16"
-				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
-					(reference "U46")
-					(unit 2)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:C_Small")
-		(at 121.92 90.17 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "82ce13f9-f955-4c76-af33-28b755f183a6")
-		(property "Reference" "C79"
-			(at 124.46 88.9062 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "104"
-			(at 124.46 91.4462 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
-			(at 121.92 90.17 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 121.92 90.17 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" "Unpolarized capacitor, small symbol"
-			(at 121.92 90.17 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "b6337b65-fdee-4300-833b-43e373949fa0")
-		)
-		(pin "2"
-			(uuid "4b25ddcb-fcc5-4733-971a-d7f649160b5c")
-		)
-		(instances
-			(project "hydra-16"
-				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
-					(reference "C79")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "74xx:74LS125")
-		(at 151.13 76.2 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "8b47c8ed-b323-45c1-9ee5-e5bb6fd7ca85")
-		(property "Reference" "U46"
-			(at 151.13 68.326 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "74F125"
-			(at 151.384 70.358 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Package_DIP:DIP-14_W7.62mm_Socket_LongPads"
-			(at 151.13 76.2 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "http://www.ti.com/lit/gpn/sn74LS125"
-			(at 151.13 76.2 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" "Quad buffer 3-State outputs"
-			(at 151.13 76.2 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "3"
-			(uuid "e102a228-dd39-4e03-8cde-fc9da82c5068")
-		)
-		(pin "11"
-			(uuid "a5cfe5f6-588e-4144-805b-adf6550038e0")
-		)
-		(pin "5"
-			(uuid "8f1b6443-942d-4477-87b3-14e316cd36b6")
-		)
-		(pin "8"
-			(uuid "c66df056-6f56-4e4b-8689-fbaae2a83edb")
-		)
-		(pin "13"
-			(uuid "15bbfe80-d057-4eb7-8e13-fab4a07c3c53")
-		)
-		(pin "6"
-			(uuid "a57865b4-23a8-4af4-81e9-b1486bdbdd63")
-		)
-		(pin "7"
-			(uuid "caf7cb64-840b-447e-ac4f-53517e1229ca")
-		)
-		(pin "10"
-			(uuid "8813a8fa-07fb-4e70-b776-1888cbff7bba")
-		)
-		(pin "4"
-			(uuid "8573db04-892d-48a3-bb3a-c30a23317e18")
-		)
-		(pin "2"
-			(uuid "a08c926c-e6d0-462a-8f20-709942519f2d")
-		)
-		(pin "12"
-			(uuid "8ff7c672-03ff-4400-aae9-a2b80c601ae0")
-		)
-		(pin "9"
-			(uuid "38521075-32ef-42db-aa71-9da7ec631278")
-		)
-		(pin "1"
-			(uuid "dd0d7c43-e407-49f8-93d6-e669d6525830")
-		)
-		(pin "14"
-			(uuid "7d326785-6b83-4b5a-8f12-1d5a4b1000c8")
-		)
-		(instances
-			(project "hydra-16"
-				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
-					(reference "U46")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "74xx:74LS125")
-		(at 101.6 119.38 0)
-		(unit 5)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "95a1e154-7318-444f-91b2-4ccc9e7a090a")
-		(property "Reference" "U46"
-			(at 107.95 118.1099 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "74F125"
-			(at 107.95 120.6499 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Package_DIP:DIP-14_W7.62mm_Socket_LongPads"
-			(at 101.6 119.38 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "http://www.ti.com/lit/gpn/sn74LS125"
-			(at 101.6 119.38 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" "Quad buffer 3-State outputs"
-			(at 101.6 119.38 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "3"
-			(uuid "e102a228-dd39-4e03-8cde-fc9da82c5069")
-		)
-		(pin "11"
-			(uuid "a5cfe5f6-588e-4144-805b-adf6550038e1")
-		)
-		(pin "5"
-			(uuid "8f1b6443-942d-4477-87b3-14e316cd36b7")
-		)
-		(pin "8"
-			(uuid "c66df056-6f56-4e4b-8689-fbaae2a83edc")
-		)
-		(pin "13"
-			(uuid "15bbfe80-d057-4eb7-8e13-fab4a07c3c54")
-		)
-		(pin "6"
-			(uuid "a57865b4-23a8-4af4-81e9-b1486bdbdd64")
-		)
-		(pin "7"
-			(uuid "caf7cb64-840b-447e-ac4f-53517e1229cb")
-		)
-		(pin "10"
-			(uuid "8813a8fa-07fb-4e70-b776-1888cbff7bbb")
-		)
-		(pin "4"
-			(uuid "8573db04-892d-48a3-bb3a-c30a23317e19")
-		)
-		(pin "2"
-			(uuid "a08c926c-e6d0-462a-8f20-709942519f2e")
-		)
-		(pin "12"
-			(uuid "8ff7c672-03ff-4400-aae9-a2b80c601ae1")
-		)
-		(pin "9"
-			(uuid "38521075-32ef-42db-aa71-9da7ec631279")
-		)
-		(pin "1"
-			(uuid "dd0d7c43-e407-49f8-93d6-e669d6525831")
-		)
-		(pin "14"
-			(uuid "7d326785-6b83-4b5a-8f12-1d5a4b1000c9")
-		)
-		(instances
-			(project "hydra-16"
-				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
-					(reference "U46")
-					(unit 5)
 				)
 			)
 		)
@@ -6442,6 +5375,71 @@
 		)
 	)
 	(symbol
+		(lib_id "power:+5V")
+		(at 185.42 77.47 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "cc85e10c-5412-4e10-8fad-2fb726765104")
+		(property "Reference" "#PWR0144"
+			(at 185.42 71.12 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+5V"
+			(at 185.42 73.66 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 185.42 77.47 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 185.42 77.47 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 185.42 77.47 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "64263e50-48d0-41f9-a6f0-754b88bdaf7a")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
+					(reference "#PWR0144")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "Device:C_Small")
 		(at 85.09 90.17 0)
 		(unit 1)
@@ -6507,109 +5505,6 @@
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
 					(reference "C77")
 					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "74xx:74LS125")
-		(at 151.13 152.4 0)
-		(unit 4)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "e944d1cb-1174-4d68-9f1a-36553ded866f")
-		(property "Reference" "U46"
-			(at 151.638 144.526 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "74F125"
-			(at 151.638 147.066 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Package_DIP:DIP-14_W7.62mm_Socket_LongPads"
-			(at 151.13 152.4 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "http://www.ti.com/lit/gpn/sn74LS125"
-			(at 151.13 152.4 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" "Quad buffer 3-State outputs"
-			(at 151.13 152.4 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "3"
-			(uuid "e102a228-dd39-4e03-8cde-fc9da82c506a")
-		)
-		(pin "11"
-			(uuid "a5cfe5f6-588e-4144-805b-adf6550038e2")
-		)
-		(pin "5"
-			(uuid "8f1b6443-942d-4477-87b3-14e316cd36b8")
-		)
-		(pin "8"
-			(uuid "c66df056-6f56-4e4b-8689-fbaae2a83edd")
-		)
-		(pin "13"
-			(uuid "15bbfe80-d057-4eb7-8e13-fab4a07c3c55")
-		)
-		(pin "6"
-			(uuid "a57865b4-23a8-4af4-81e9-b1486bdbdd65")
-		)
-		(pin "7"
-			(uuid "caf7cb64-840b-447e-ac4f-53517e1229cc")
-		)
-		(pin "10"
-			(uuid "8813a8fa-07fb-4e70-b776-1888cbff7bbc")
-		)
-		(pin "4"
-			(uuid "8573db04-892d-48a3-bb3a-c30a23317e1a")
-		)
-		(pin "2"
-			(uuid "a08c926c-e6d0-462a-8f20-709942519f2f")
-		)
-		(pin "12"
-			(uuid "8ff7c672-03ff-4400-aae9-a2b80c601ae2")
-		)
-		(pin "9"
-			(uuid "38521075-32ef-42db-aa71-9da7ec63127a")
-		)
-		(pin "1"
-			(uuid "dd0d7c43-e407-49f8-93d6-e669d6525832")
-		)
-		(pin "14"
-			(uuid "7d326785-6b83-4b5a-8f12-1d5a4b1000ca")
-		)
-		(instances
-			(project "hydra-16"
-				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
-					(reference "U46")
-					(unit 4)
 				)
 			)
 		)
@@ -6750,249 +5645,7 @@
 			)
 		)
 	)
-	(no_connect
-		(at 158.75 100.33)
-		(uuid "5279cf23-81d1-46b9-87d8-34cf924add3c")
-	)
-	(junction
-		(at 139.7 109.22)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "79193bd3-e563-4d66-8974-1e5d93af5f2f")
-	)
-	(symbol
-		(lib_id "Device:R")
-		(at 185.42 81.28 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "55356b55-e3e8-437c-b174-53e055833d6f")
-		(property "Reference" "R18"
-			(at 187.96 80.01 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "103"
-			(at 187.96 82.55 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P5.08mm_Horizontal"
-			(at 185.42 81.28 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 185.42 81.28 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" "RWB pulled up: high while U46A is off (DMA), so the RAMs' /WE (from U8) cannot float low"
-			(at 185.42 81.28 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "617eb4ea-ce67-4d2c-b7fe-d6a5e159089d")
-		)
-		(pin "2"
-			(uuid "d11b5574-5600-40ef-b0db-b75e9d33c8d3")
-		)
-		(instances
-			(project "hydra-16"
-				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
-					(reference "R18")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:+5V")
-		(at 185.42 77.47 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "cc85e10c-5412-4e10-8fad-2fb726765104")
-		(property "Reference" "#PWR0144"
-			(at 185.42 71.12 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Value" "+5V"
-			(at 185.42 73.66 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 185.42 77.47 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" ""
-			(at 185.42 77.47 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" ""
-			(at 185.42 77.47 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "64263e50-48d0-41f9-a6f0-754b88bdaf7a")
-		)
-		(instances
-			(project "hydra-16"
-				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
-					(reference "#PWR0144")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(global_label "RWB"
-		(shape input)
-		(at 185.42 87.63 270)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "04661b7a-ed88-4589-a5e6-9d285c2377e8")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 185.42 95.25 270)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-				(hide yes)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 129.54 101.6) (xy 129.54 109.22)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "7d5d58d5-c52d-4ae3-a7fd-92fdced864d6")
-	)
-	(wire
-		(pts
-			(xy 151.13 109.22) (xy 139.7 109.22)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "9c26e5b4-048e-427f-b722-a87a324537b6")
-	)
-	(wire
-		(pts
-			(xy 139.7 109.22) (xy 129.54 109.22)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c95800fc-735a-4a60-a583-7b5256462aaf")
-	)
-	(wire
-		(pts
-			(xy 143.51 100.33) (xy 139.7 100.33)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b96ea964-64e3-4675-9872-34b1fd1dc93e")
-	)
-	(wire
-		(pts
-			(xy 139.7 100.33) (xy 139.7 109.22)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "99007e95-7293-4d4a-87f1-31538d1d8e99")
-	)
-	(wire
-		(pts
-			(xy 185.42 85.09) (xy 185.42 87.63)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "2a279ce1-bd32-4e51-9ec0-cfafeab95fa2")
-	)
-	(junction
-		(at 129.54 137.16)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "aa26630e-0d1b-4407-8cde-76b8a980b5bc")
-	)
-	(junction
-		(at 139.7 137.16)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "533b8d18-9205-42ee-8787-0cd1966e7814")
-	)
-	(no_connect
-		(at 158.75 128.27)
-		(uuid "d58b57cc-32b0-4149-bd36-c68e0ac8614a")
-	)
-	(text "1.9A: U46B and U46C are spares, off as U46D is. RWB_M, the RAMs' /WE, comes\nfrom U8 and !RWB_M, their /OE, from U9 (Address Decode), both gated with PHI2:\n/WE is low for a write while PHI2 is high, /OE for a read, so no RAM drives the\nbus while PHI2 is low, and /WE rises with no buffer's delay after PHI2 falls\n(the 65C02 holds address and data 10 ns). R18 holds RWB high while U46A is off\n(DMA), since RWB now makes /WE and /OE."
+	(text "1.9A: RWB_M, the RAMs' /WE, comes from U8 and !RWB_M, their /OE, from U9 (Address\nDecode), both gated with PHI2: /WE is low for a write while PHI2 is high, /OE for a\nread, so no RAM drives the bus while PHI2 is low, and /WE rises with no buffer's delay\nafter PHI2 falls (the 65C02 holds address and data 10 ns). The CPU's RWB (P_RWB)\nreaches RWB through U47 (SPI), as it did through 1.8D's U61A (74F125); U47 lets go\nof it while DMAB is low, and R18 holds RWB high then, since RWB now makes /WE and /OE."
 		(exclude_from_sim no)
 		(at 172.72 109.22 0)
 		(effects
@@ -7001,66 +5654,16 @@
 			)
 			(justify left top)
 		)
-		(uuid "0674c65b-f6f1-402e-b7aa-450cc38472d6")
+		(uuid "2ae3cd7a-0bc3-4059-82e6-690c8987ad60")
 	)
 	(wire
 		(pts
-			(xy 129.54 109.22) (xy 129.54 137.16)
+			(xy 121.92 96.52) (xy 121.92 101.6)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "315ca900-9707-4e99-bc28-f5e101dd7b5b")
-	)
-	(wire
-		(pts
-			(xy 129.54 137.16) (xy 129.54 152.4)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "29833e8e-6adc-429c-b02c-885fcae1098e")
-	)
-	(wire
-		(pts
-			(xy 129.54 137.16) (xy 139.7 137.16)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "1c69b889-d0bc-4a18-a7fb-25feaa5d218b")
-	)
-	(wire
-		(pts
-			(xy 139.7 137.16) (xy 151.13 137.16)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "d519faff-cfe1-4610-adef-770d7de277a4")
-	)
-	(wire
-		(pts
-			(xy 143.51 128.27) (xy 139.7 128.27)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "33695400-5215-4bad-816b-d581a0dd1792")
-	)
-	(wire
-		(pts
-			(xy 139.7 128.27) (xy 139.7 137.16)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "627b03f4-d10e-4601-8ad6-ff3e8cc2968d")
+		(uuid "b29c45ff-0f85-4636-904e-55496e729b29")
 	)
 )

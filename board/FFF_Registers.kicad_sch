@@ -2289,8 +2289,17 @@
 			)
 			(embedded_fonts no)
 		)
-
-
+	)
+	(text "1.9A: nFFF0_S-nFFF3_S come from U9, a GAL on the\nAddress Decode sheet; 1.8D's U56 (74F32) is gone."
+		(exclude_from_sim no)
+		(at 162.56 157.48 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "0fde250c-881f-400f-8e10-e7bca794524d")
 	)
 	(junction
 		(at 207.01 134.62)
@@ -6020,16 +6029,6 @@
 		)
 		(uuid "aabedfc5-75b2-4986-8398-a0d007e904fd")
 	)
-	(wire
-		(pts
-			(xy 133.35 140.97) (xy 133.35 151.13)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ab1a1ca1-fab9-47b2-935a-396f40fe387e")
-	)
 	(bus
 		(pts
 			(xy 127 82.55) (xy 130.81 82.55)
@@ -6212,7 +6211,7 @@
 	)
 	(wire
 		(pts
-			(xy 133.35 151.13) (xy 133.35 193.04)
+			(xy 133.35 140.97) (xy 133.35 193.04)
 		)
 		(stroke
 			(width 0)
@@ -11287,16 +11286,5 @@
 				)
 			)
 		)
-	)
-	(text "1.9A: nFFF0_S-nFFF3_S come from U9, a GAL on the\nAddress Decode sheet; 1.8D's U56 (74F32) is gone."
-		(exclude_from_sim no)
-		(at 162.56 157.48 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left top)
-		)
-		(uuid "0fde250c-881f-400f-8e10-e7bca794524d")
 	)
 )

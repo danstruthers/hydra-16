@@ -12,7 +12,7 @@ Device    g22v10 ;
  * Address decode, first stage (ATF22V10C): A15-A4, PHI2 and RWB.
  * With U9 (DECB) it replaces 1.8D's U8, U9, U10, U12, U13, U14, U15,
  * U16, U20 and U56; it also drives the RAMs' /WE (RWB_M),
- * gated with PHI2, which U46B (1.8D's U61B) buffered from RWB, and the
+ * gated with PHI2, which 1.8D's U61B buffered from RWB, and the
  * data transceiver U20's direction (DDIR_S), which U11B made in 1.8D.
  * The 1.8D logic gated its selects with PHI1 (PHI2 inverted); the
  * selects here are gated with PHI2 itself, which is the same thing

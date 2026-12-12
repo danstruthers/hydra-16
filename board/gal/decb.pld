@@ -32,13 +32,13 @@ PIN 22 = !FFF0 ;   /* nFFF0_S: T                                         */
 PIN 21 = !FFF1 ;   /* nFFF1_S: U                                         */
 PIN 20 = !FFF2 ;   /* nFFF2_S: V                                         */
 PIN 19 = !FFF3 ;   /* nFFF3_S: W                                         */
-PIN 18 = !VEC ;    /* nVEC_S: the vector RAM (U55), $FFFE-$FFFF; A0 picks */
+PIN 18 = !VEC ;    /* nVEC_S: the vector RAM (U46), $FFFE-$FFFF; A0 picks */
                    /* the byte (1.8D: nFFFE_S and nFFFF_S, IC5-IC8)     */
 /* Pin 17 is not used. */
 PIN 16 = !BKW0 ;   /* nZPR0_W: IC1/IC2 R/W, a write to $0000 (bank reg 0) */
 PIN 15 = !BKW1 ;   /* nZPR1_W: IC3/IC4 R/W, a write to $0001 (bank reg 1) */
 PIN 14 = !RAMOE ;  /* !RWB_M: the RAMs' /OE (U7, U25, U27-U29, J1 pin 14), */
-                   /* low for a read while PHI2 is high (U46C's in 1.8D)   */
+                   /* low for a read while PHI2 is high (1.8D's U61C)      */
 
 OSR  = ROMH
      # SYS & A3 & !A2 & A1
