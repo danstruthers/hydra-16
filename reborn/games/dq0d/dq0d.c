@@ -2908,7 +2908,9 @@ unsigned char __fastcall__ s_door_way (unsigned char k)
 ** hidden found only by its own search (TW_SEARCH: a robber, or one hostile hunting it, come to where it last sensed the
 ** character, the character gone, searches there once, a minute's, the character's own search, wsearch.c's; the user's,
 ** 2026-11-17, 2026-11-21).  Not an ally (its errands its own, their square afx, afy: what it saw before it was won
-** over forgotten at its first look as one, a take of nothing), nor a tunneller at its digging (dig_t its spell's); a
+** over forgotten at its first look as one, a take of nothing, and as an errand's given, order's: never read from an
+** errand's square; nor a hunter, s_hungry's AM_HUNTS its decision's own, never an ally's), nor a tunneller at its
+** digging (dig_t its spell's); a
 ** flight crossed, the world forgets it (wflight.c's: a square of the stratum left).  Its step, or 0xFF */
 typedef char afy_follows[offsetof (struct mind, afy) == offsetof (struct mind, afx) + sizeof md.afx ? 1 : -1];
 unsigned char __fastcall__ s_take_way (unsigned char k)
@@ -2926,7 +2928,10 @@ unsigned char __fastcall__ s_take_way (unsigned char k)
     if (a.mood & AM_HUNTS) {                    /* (A beast hungry, one with prey, s_hungry's: meat lying, a kill's or any
                                                 **   carcass's, eaten where it lies (the world's take: the nearest it sees
                                                 **   told it, it goes to it), rotten or not ("A beast eats it all the
-                                                **   same", the user's, 2026-12-04: B9, one19b's); nothing else taken up */
+                                                **   same", the user's, 2026-12-04: B9, one19b's); nothing else taken up.
+                                                **   Never an ally's: s_hungry sets it on the copy as it decides, not
+                                                **   for one allied, and the hub's mood never has it, so a hunt's over as
+                                                **   it's won over, by any way (aim's second round) */
         WANT_GET (k);
         if ((unsigned char) (NOW_U - wa) >= W_HUNGRY) {
             md.aloot[k] = NOW_T + 40;              /* (Looked for once in some seventeen minutes; one seen, on to it) */
@@ -4829,6 +4834,13 @@ static void __fastcall__ order (unsigned char k)
         md.afetch[k] = sw.item;                    /* (A thing to fetch: the UI's, where it lay; a door's errand, its */
         md.afx[k] = sw.ix;                         /*   square: 2026-11-02) */
         md.afy[k] = sw.iy;
+        I_TAKE_WANT (im) = 0;                      /* (What it saw lying before forgotten, a take of nothing, the world's:
+                                                **   its dig_t cleared, its offsets from a square of its own take's in
+                                                **   afx, afy, its errand's now; however it's let go after, never read
+                                                **   from its errand's square: take_way's, aim's second round) */
+        I_TAKE_THING (im) = 0;
+        I_TAKE_DOING (im) = I_TAKE_FACE (im) = 0xFF;
+        post (I_TAKE, k + 1);
     }
     if (sw.order == OR_HOME) {
         q->attitude = sw.now = AT_FRIENDLY;
