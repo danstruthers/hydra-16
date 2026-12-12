@@ -2903,7 +2903,9 @@ unsigned char __fastcall__ s_door_way (unsigned char k)
 ** again beside it (the world's take: taken if it's still there and sensed).  It asks again too where it can't get
 ** nearer (no step nearer: a wall, a body), and where it's walked off since (a fight, a flight, its rounds) further than
 ** its sight's four squares from it: what it knows is what it sensed (the user's, 2026-11-17), so it goes back for one
-** it saw near, and looks again from where it stands for one further off.  What it senses alone,
+** it saw near, and looks again from where it stands for one further off.  Its walk there not on its home's leash (a
+** creature goes a few squares past its haunt for a thing it wants and sees: WORLD-MODEL.md's P1, aim's second round;
+** kept near by those four squares alone).  What it senses alone,
 ** the world's: seen by light or by its darkvision (I_TAKE's b, its kind's), a line clear between, or underfoot; what's
 ** hidden found only by its own search (TW_SEARCH: a robber, or one hostile hunting it, come to where it last sensed the
 ** character, the character gone, searches there once, a minute's, the character's own search, wsearch.c's; the user's,
@@ -3036,7 +3038,9 @@ seen:
         d = 0xFF;
         if (apart (refx - a.x, refy - a.y) - 2 < 3) {   /* (Beside it: asked again, taken; walked off since further than
                                                 **   its sight's four squares: asked again, what it sees from here) */
-            d = step_for (k, 2 * K.range + 8, S_TOWARD);
+            d = step_for (k, 0xFFFF, S_TOWARD);   /* (No leash: a few squares past its haunt for a thing it sees,
+                                                **   WORLD-MODEL.md's P1, aim's second round; a fight's walk's
+                                                **   2 * K.range + 8 before) */
             a.doing = DO_ROAM;
         }
         refx = pcx;
