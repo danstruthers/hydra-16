@@ -193,20 +193,27 @@ const WAY_GAMES = [
 // walk, the walk alone; the stale ones, as the world first tells it it sees the thing (TW_SEEN, denTrack's): hid, the
 // thing hidden (unsensed as it comes); back, the denizen put three squares past it (walked off within its sight's four
 // squares); off, five short of it, two behind where it set out (walked off beyond them), its next look due at once.
+// Aim's second round's: short, the walk with its home's leash ending on square WALK_AT (its home lim squares behind
+// it, walkLeash's: the thing beyond its leash, the walk unleashed, WORLD-MODEL.md's P1); free, as it's told it sees the
+// thing its look and its turn put off, then won over (allied, following), sent to fetch the chalk lying on WALK_CHALK
+// (its errand's square in afx, afy, order's), let go (dismissed: friendly, no errand), and put on WALK_FREE, its look
+// due at once (what it saw before its errand forgotten as it was given, never read from the errand's square).
 // walkVis: the passage's squares the character sees now (T_VIS), a string of 1s and 0s
 const WALK_N = 14, WALK_AT = 6, WALK_THING = 9, WALK_LIGHT = 8, WALK_SEEN = [WALK_THING - 5, WALK_THING + 3];
+const WALK_CHALK = WALK_THING + 3, WALK_FREE = WALK_THING + 2;
 const walkVis = (m, h, L, run) => {
   const sn = h[L.pcSn], S = stratumRec(m, sn), C = S && liveChunks(m, sn);
   return run.map(([x, y]) => { const b = C && C[((x - S.x0) >> 5) + ',' + ((y - S.y0) >> 5)]; return b ? (b[CK_TILE + ((y - S.y0) & 31) * 32 + ((x - S.x0) & 31)] & 0x40 ? 1 : 0) : 0; }).join('');
 };
-const WALK_GAMES = [{ id: 'walk' }, { id: 'hid', hid: true }, { id: 'back', put: 3 }, { id: 'off', put: -5 }];
+const WALK_GAMES = [{ id: 'walk' }, { id: 'hid', hid: true }, { id: 'back', put: 3 }, { id: 'off', put: -5 }, { id: 'short', leash: true }, { id: 'free', free: true }];
 const now32 = (h, L) => (h[L.now] | h[L.now + 1] << 8 | h[L.now + 2] << 16) + h[L.now + 3] * 16777216;
 const faceTo = (a, b) => [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]].findIndex(([dx, dy]) => dx === Math.sign(b[0] - a[0]) && dy === Math.sign(b[1] - a[1]));
 // (A test's own hub-write hook, one for its games: m.walkCur's actor (its w.k) as the world writes the hub, in order:
 // its square as it changes (read as another byte's written, its square's bytes all written by then: { pos, now }),
 // the hub's dig_t of it (its take's news, the world's: { dig, now, afx, afy }, its mind's afx and afy as the world
 // reads its take, the square it asked from; a word's two bytes written one after the other one record, its value the
-// word's once both are); w.seen () called as the world first tells it TW_SEEN, w.told the records' count then)
+// word's once both are); w.seen () called as the world first tells it TW_SEEN, w.told the records' count then; w.af
+// set, each square's record its mind's afx and afy too, as it comes there: { pos, now, afx, afy })
 function denTrack(m) {
   if (m.walkHook) return;
   m.walkHook = true;
@@ -221,10 +228,11 @@ function denTrack(m) {
     const { L } = m.dq0.layout(), o = L.actor + w.k * L.actorSize, d = L.digT + 2 * w.k;
     if (off === o + L.aX || off === o + L.aX + 1 || off === o + L.aY || off === o + L.aY + 1) return;
     const x = h[o + L.aX] | h[o + L.aX + 1] << 8, y = h[o + L.aY] | h[o + L.aY + 1] << 8, now = now32(h, L);
-    if (!w.at || w.at[0] !== x || w.at[1] !== y) w.tr.push({ pos: w.at = [x, y], now });
+    const u = q => { const ram = dq0LaterRam(m); return ram[q] | ram[q + 1] << 8; };
+    if (!w.at || w.at[0] !== x || w.at[1] !== y) w.tr.push(Object.assign({ pos: w.at = [x, y], now }, w.af ? { afx: u(ad('afx') + 2 * w.k), afy: u(ad('afy') + 2 * w.k) } : {}));
     const n = ++w.n, prev = w.dig;
     if (off !== d && off !== d + 1) return;
-    const c = [h[d], h[d + 1]], ram = dq0LaterRam(m), u = q => ram[q] | ram[q + 1] << 8;
+    const c = [h[d], h[d + 1]];
     c[off - d] = v;
     if (prev && prev.n === n - 1 && prev.off !== off) { prev.e.dig = c[0] | c[1] << 8; w.dig = null; }
     else w.tr.push((w.dig = { n, off, e: { dig: c[0] | c[1] << 8, now, afx: u(ad('afx') + 2 * w.k), afy: u(ad('afy') + 2 * w.k) } }).e);
@@ -239,6 +247,13 @@ function denTrack(m) {
 const walkHome = (m, k, p) => {
   const ram = dq0LaterRam(m), ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
   ['ahx', 'ahy'].forEach((f, i) => { ram[ad(f) + 2 * k] = p[i] & 255; ram[ad(f) + 2 * k + 1] = p[i] >> 8; });
+};
+// (Kind name's leash for its walks toward a foe (step_for's lim, a fight's: twice its range and 8 squares from its home,
+// its range kinds.txt's feet in the map's squares, make.js's sq), or undefined)
+const walkLeash = name => {
+  const SQ_FT = require(path.join(TESTS, '..', 'games', 'dq0', 'hubgen.js')).load().C.SQ_FT;
+  const f = fs.readFileSync(path.join(TESTS, '..', 'games', 'dq0d', 'kinds.txt'), 'latin1').split(/\r?\n/).filter(l => l && l[0] !== '#').map(l => l.split('|').map(s => s.trim())).find(r => r[0] === name);
+  return f ? 2 * (+f[7] / SQ_FT) + 8 : undefined;
 };
 // (A walk game's turns: the dq0 line's first, to the next's)
 const walkTurns = (T, g) => { const s = T.map((t, i) => /^dq0 /.test(t.line) ? i : -1).filter(i => i >= 0); return T.slice(s[g], s[g + 1] === undefined ? T.length : s[g + 1]); };
@@ -1376,12 +1391,12 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0denwalkto', near: ['denizens'], what: "Dingus Quest Zero's denizen's own walk over to a thing it wants ends beside the thing, and it takes it there (aim's, 2026-12-11: OPEN.md's W10, bw's follow-up; the user's P2, the character's walk over the same for every actor: dq0d.c's s_take_way, the world's TW_SEEN its offsets from the square the denizen asked from, kept by its mind, the thing's own square gone to wherever it's gone since, asked again beside it): seed 1's bandits (dq0dentake's theme, each game's own folder), the character given a sword (dq0 -k), on a straight passage of fourteen squares that goes on four past the thing (wayRun's: no way round a body on it), the sword dropped on its tenth square, the lit torch on the square before it (its light reaching every square the games use, in the character's sight: the turns pace moves one out of sight coarsely), a bandit put three squares before them, its weapon not to hand (agear's AG_ARMED off), facing them, its home there (its mind's: its leash's, no bar to the walk), the character in the dark at the passage's other end, turned about twice (its view of the passage fresh), waiting a minute at a time, twelve: the bandit walks to the square beside the sword and takes it up there (E_BEAT WB_PICKS of the bandit's; the sword its own after, IW_DEN, none lying; what it saw forgotten as it takes it, the world's: no step after, the character resting, no idle wandering in its sight), never further on (its squares as the world writes them, from its first step to the take).  The stale ones, as the world first tells it it sees the sword (its dig_t TW_SEEN): the sword hidden (I_HIDDEN, unsensed as it comes): it walks to the square beside where it lay and asks there, nothing taken, never further on; put three squares past the sword (walked off, within its sight's four squares): it goes back to the square beside it on its side and takes it up there, never nearer before; put five short of it, two behind where it set out (walked off beyond its sight), its next look due at once: it asks again from where it stands, no nearer the sword first (its mind's square for its take that square as the world reads it), the world telling it nothing (the sword out of its sight)",
+      name: 'dq0denwalkto', near: ['denizens'], what: "Dingus Quest Zero's denizen's own walk over to a thing it wants ends beside the thing, and it takes it there (aim's, 2026-12-11: OPEN.md's W10, bw's follow-up; the user's P2, the character's walk over the same for every actor: dq0d.c's s_take_way, the world's TW_SEEN its offsets from the square the denizen asked from, kept by its mind, the thing's own square gone to wherever it's gone since, asked again beside it): seed 1's bandits (dq0dentake's theme, each game's own folder), the character given a sword (dq0 -k), on a straight passage of fourteen squares that goes on four past the thing (wayRun's: no way round a body on it), the sword dropped on its tenth square, the lit torch on the square before it (its light reaching every square the games use, in the character's sight: the turns pace moves one out of sight coarsely), a bandit put three squares before them, its weapon not to hand (agear's AG_ARMED off), facing them, its home there (its mind's: its leash's, no bar to the walk), the character in the dark at the passage's other end, turned about twice (its view of the passage fresh), waiting a minute at a time, twelve: the bandit walks to the square beside the sword and takes it up there (E_BEAT WB_PICKS of the bandit's; the sword its own after, IW_DEN, none lying; what it saw forgotten as it takes it, the world's: no step after, the character resting, no idle wandering in its sight), never further on (its squares as the world writes them, from its first step to the take).  The stale ones, as the world first tells it it sees the sword (its dig_t TW_SEEN): the sword hidden (I_HIDDEN, unsensed as it comes): it walks to the square beside where it lay and asks there, nothing taken, never further on; put three squares past the sword (walked off, within its sight's four squares): it goes back to the square beside it on its side and takes it up there, never nearer before; put five short of it, two behind where it set out (walked off beyond its sight), its next look due at once: it asks again from where it stands, no nearer the sword first (its mind's square for its take that square as the world reads it), the world telling it nothing (the sword out of its sight).  Aim's second round's: its home's leash ending where it stands (its home twice its range and 8 squares behind it, kinds.txt's range: the leash a fight's walk has): it walks on past its leash to the square beside the sword and takes it up there (its walk to a thing it sees not on its leash, WORLD-MODEL.md's P1); and the chalk dropped three squares past the sword too (dq0 -k), the bandit's look and its turn put off as the world first tells it it sees the sword, then won over (allied, following: influence's), sent to fetch the chalk (its errand's square its mind's afx and afy, order's) and let go (\"tell the bandit to leave\": friendly, no errand), put two squares past the sword facing it, its look due at once: what it saw before its errand forgotten as the errand was given (its dig_t no TW_SEEN as it's let go: the world's take of nothing, order's), its first look a take asked from where it stands, no step first toward the errand's square plus its old offsets; then it goes to the square beside the sword on its side and takes it up there",
       init: 't_rc', cycles: 8000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'echo hour 128 >> /ram/s.sc',
         "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt",
-        ...WALK_GAMES.flatMap((G, i) => ['mkdir /ram/g' + i, 'cp /ram/g/theme.txt /ram/g' + i + '/theme.txt', 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g' + i + ' -k sword -S /ram/s.sc', 'look', 'drop the sword', 'drop the lit torch', 'wait',
-          'turn around', 'turn around', ...Array(12).fill('wait 1 minute'), 'quit']), 'echo $status'] })) },
+        ...WALK_GAMES.flatMap((G, i) => ['mkdir /ram/g' + i, 'cp /ram/g/theme.txt /ram/g' + i + '/theme.txt', 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g' + i + ' -k sword' + (G.free ? ',chalk' : '') + ' -S /ram/s.sc', 'look', 'drop the sword', 'drop the lit torch', ...(G.free ? ['drop the chalk'] : []), 'wait',
+          'turn around', 'turn around', 'wait 1 minute', ...(G.free ? ['tell the bandit to fetch the chalk', 'tell the bandit to leave'] : []), ...Array(11).fill('wait 1 minute'), 'quit', 'rm -r /ram/g' + i]), 'echo $status'] })) },
       start(m) {
         const self = this, a = m.acia, read = a.read;
         let typed = '', g = 0, mins = 0;
@@ -1404,6 +1419,7 @@ module.exports = {
                   DEN_AT(m, w.den, ...run[WALK_AT])(h, L, K, at);
                 }, null, 'the character on a passage\'s square, a bandit three short of it, the others off', true);
                 if (typed === 'drop the lit torch' && w.run) dq0SceneNow(m, PC_AT(...w.run[WALK_LIGHT], ...w.run[WALK_LIGHT - 1]), null, 'the character on the square before the sword', true);
+                if (typed === 'drop the chalk' && w.run) dq0SceneNow(m, PC_AT(...w.run[WALK_CHALK], ...w.run[WALK_CHALK - 1]), null, 'the character on the square three past the sword', true);
                 if (typed === 'wait' && w.run) dq0SceneNow(m, PC_AT(...w.run[0], ...w.run[1]), null, 'the character at the passage\'s end, in the dark', true);
                 if (typed === 'wait 1 minute' && mins === 1 && w.run) dq0SceneNow(m, (h, L, K, at) => {
                   const k = denSlot(h, L, w.den), soon = 50 + now32(h, L);
@@ -1412,8 +1428,20 @@ module.exports = {
                   h[L.agear + k] &= ~1;           // (AG_ARMED: none to hand)
                   h[at(k) + L.aFace] = faceTo(w.run[WALK_AT], w.run[WALK_THING]);
                   w.vis = walkVis(m, h, L, w.run);
-                  walkHome(m, k, w.run[WALK_AT]);
+                  const R = w.run, dx = Math.sign(R[1][0] - R[0][0]), dy = Math.sign(R[1][1] - R[0][1]), lim = G.leash ? walkLeash('bandit') : 0;
+                  if (G.leash && !lim) return;
+                  const home = G.leash ? [R[WALK_AT][0] - lim * dx, R[WALK_AT][1] - lim * dy] : R[WALK_AT];   // (Short: its leash's edge where it stands)
+                  walkHome(m, k, home);
+                  if (G.leash) Object.assign(w, { lim, home });
                   Object.assign(w, { k, did: h[at(k) + L.aDid] | h[at(k) + L.aDid + 1] << 8, from: now32(h, L) });
+                  if (G.free) w.seen = () => dq0SceneNow(m, (h, L, K, at) => {   // (Free: its look and its turn put off ten minutes, as the world first tells it it sees the sword)
+                    const j = denSlot(h, L, w.den), far = 6000 + now32(h, L);
+                    if (j === undefined) return;
+                    const ram = dq0LaterRam(m), ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
+                    ram[ad('aloot') + j] = h[L.now + 1] + 100 & 255;
+                    for (let i = 0; i < 4; i++) h[at(j) + L.aReady + i] = far >>> (8 * i) & 255;
+                    w.frozen = now32(h, L);
+                  }, null, 'the bandit\'s look and its turn put off ten minutes, as it\'s told it sees the sword', false);
                   if (G.hid || G.put) w.seen = () => dq0SceneNow(m, (h, L, K, at) => {   // (Stale: as the world first tells it it sees the sword)
                     if (G.hid) {
                       const per = Math.floor(0x2000 / L.itemSize);
@@ -1435,7 +1463,26 @@ module.exports = {
                   }, null, G.hid ? 'the sword hidden as the bandit sets out for it' : 'the bandit put ' + Math.abs(G.put) + (G.put > 0 ? ' squares past the sword' : ' squares short of the sword'), false);
                   m.walkCur = w;
                   denTrack(m);
-                }, null, 'the bandit free in five seconds, its weapon not to hand, facing the sword, its home where it stands', true);
+                }, null, 'the bandit free in five seconds, its weapon not to hand, facing the sword, its home ' + (G.leash ? 'its leash behind it' : 'where it stands'), true);
+                if (G.free && typed === 'tell the bandit to fetch the chalk' && w.frozen) dq0SceneNow(m, (h, L, K, at) => {   // (Won over: influence's, allied and following)
+                  const j = denSlot(h, L, w.den), R = dq0Rec(m);
+                  if (j === undefined) return;
+                  const ram = dq0LaterRam(m), ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
+                  h[at(j) + L.aAttitude] = R.mem[R.at(w.den) + R.ATTITUDE] = K.AT_ALLIED;
+                  ram[ad('aorder') + j] = K.OR_FOLLOW;
+                  w.won = now32(h, L);
+                }, null, 'the bandit won over: allied, following', true);
+                if (G.free && typed === 'wait 1 minute' && mins === 2 && w.won) dq0SceneNow(m, (h, L, K, at) => {   // (Let go: put two past the sword, its look due)
+                  const j = denSlot(h, L, w.den), p = w.run[WALK_FREE], soon = 50 + now32(h, L);
+                  if (j === undefined) return;
+                  const ram = dq0LaterRam(m), ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1')), u = q => ram[q] | ram[q + 1] << 8;
+                  Object.assign(w, { relDig: h[L.digT + 2 * j] | h[L.digT + 2 * j + 1] << 8, relAf: [u(ad('afx') + 2 * j), u(ad('afy') + 2 * j)], relAtt: h[at(j) + L.aAttitude], relOrder: ram[ad('aorder') + j], relAlly: h[at(j) + L.aAttitude] === K.AT_ALLIED || ram[ad('aorder') + j] !== K.OR_NONE });
+                  if (!BODY_AT(w.den, ...p)(h, L, K, at)) return;
+                  h[at(j) + L.aFace] = faceTo(p, w.run[WALK_THING]);
+                  ram[ad('aloot') + j] = h[L.now + 1];
+                  for (let i = 0; i < 4; i++) h[at(j) + L.aReady + i] = soon >>> (8 * i) & 255;
+                  Object.assign(w, { rel: now32(h, L), freed: p });
+                }, null, 'the bandit, let go, put two squares past the sword, facing it, its look due, free in five seconds', true);
               }
               typed = '';
             } else if (c >= 32 && c < 127) typed += String.fromCharCode(c);
@@ -1463,6 +1510,29 @@ module.exports = {
           };
           if (G.id === 'walk') {
             took(walkCheck(f, id, w, ts, { beat: 'WB_PICKS', what: 'took up the sword' }));
+          } else if (G.leash) {                    // (Its leash's edge where it stood: the walk past it, unleashed)
+            const ap = p => Math.max(Math.abs(p[0] - w.home[0]), Math.abs(p[1] - w.home[1]));
+            this.notes.push(id + 'its home ' + w.home + ', its leash ' + w.lim + ' squares: square ' + WALK_AT + ' ' + ap(w.run[WALK_AT]) + ' from it, the sword ' + ap(w.run[WALK_THING]));
+            if (ap(w.run[WALK_AT]) !== w.lim || ap(w.run[WALK_AT + 1]) <= w.lim) f.push(id + 'its leash not ending where it stood: ' + ap(w.run[WALK_AT]) + ' of ' + w.lim);
+            took(walkCheck(f, id, w, ts, { beat: 'WB_PICKS', what: 'took up the sword' }));
+          } else if (G.free) {                     // (Let go after its errand: what it saw before never read from the errand's square)
+            const sw = (line, order) => { const t = ts.find(x => x.line === line); if (!t || !dq0Rep(t, 'sway', { kind: 'SW_ORDER', order, result: 'SR_OK' }).length) f.push(id + 'not ' + line + ': ' + JSON.stringify(t && t.replies.filter(r => r.req === 'sway'))); };
+            if (!w.frozen || !w.won) return f.push(id + 'the bandit not held, or not won over, as it was told it sees the sword');
+            sw('tell the bandit to fetch the chalk', 'OR_FETCH');
+            sw('tell the bandit to leave', 'OR_HOME');
+            if (w.rel === undefined) return f.push(id + 'the bandit not put two past the sword once let go');
+            const ck = w.run[WALK_CHALK], p = w.freed, hx = v => v.toString(16);
+            this.notes.push(id + 'let go at ' + w.rel + ': its attitude ' + w.relAtt + ', its order ' + w.relOrder + ', its mind\'s square ' + w.relAf + ' (the chalk on ' + ck + '), its dig_t ' + hx(w.relDig));
+            if (w.relAlly) f.push(id + 'still allied, or on an errand, as it was let go: ' + w.relAtt + ', ' + w.relOrder);
+            if (w.relAf[0] !== ck[0] || w.relAf[1] !== ck[1]) f.push(id + 'its mind\'s square not its errand\'s (the chalk\'s) as it was let go: ' + w.relAf);
+            if (w.relDig >> 8 === 0xFE) f.push(id + 'what it saw before its errand not forgotten as the errand was given (its dig_t ' + hx(w.relDig) + ' as it\'s let go, its offsets read from the errand\'s square)');
+            const i0 = w.tr.findIndex(e => e.now >= w.rel && e.pos && e.pos[0] === p[0] && e.pos[1] === p[1]), tr = i0 < 0 ? [] : w.tr.slice(i0 + 1);
+            const first = tr.find(e => e.dig !== undefined || e.pos);
+            if (i0 < 0) return f.push(id + 'never on the square it was put on');
+            if (!first || first.dig === undefined) f.push(id + 'a step before its first take once let go (an aim from its errand\'s square): ' + JSON.stringify(tr.slice(0, 6)));
+            else if (first.afx !== p[0] || first.afy !== p[1]) f.push(id + 'its first take once let go not asked from where it stood (its mind\'s ' + [first.afx, first.afy] + ', it stood on ' + p + ')');
+            w.notes = w.notes || [];
+            took(walkCheck(f, id, Object.assign({}, w, { tr: w.tr.slice(i0) }), ts, { beat: 'WB_PICKS', what: 'took up the sword', dir: -1 }));   // (From its put: the clock stands still between lines at the turns pace)
           } else if (G.hid) {
             if (!w.hid) return f.push(id + 'the sword not hidden');
             walkCheck(f, id, w, ts, { beat: 'WB_PICKS', no: true });
@@ -1555,6 +1625,61 @@ module.exports = {
         this.notes = w.notes;
         const last = T.filter(t => /^wait/.test(t.line)).pop(), body = (last && last.after && last.after.items || []).find(t => t.n === w.body);
         if (!body || body.fuel !== 2 || body.where !== 'IW_SQUARE') f.push('the body not a meal less, lying where it lay: ' + JSON.stringify(body));
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0denallyhunt', near: ['denizens'], what: "Dingus Quest Zero's beast won over hunts no more, its errand's square its own (aim's second round, 2026-12-11: allies don't hunt, s_hungry's AM_HUNTS, a decision's own, never an ally's; a hunter's take, s_take_way's, keeps the square it asks from in afx and afy, an ally's errand square): dq0fetch's game (seed 21, a giant rat befriended, won over and named Grub), the character given a body too (dq0 -k), the rations and the body put down together, the character three squares off and turned round; Grub twelve hours hungry (the ruleset's want, a scene's: a beast with prey, hungry, hunts if it's no ally), its look for things due, its turn put off a minute (its next the order's rouse), the body fresh (three meals), told to fetch the rations: it walks to them, its mind's errand square (afx and afy) theirs on every square it comes to, picks them up (E_TASK TE_FETCHED FT_TOOK) and hands them over (FT_GAVE), as dq0fetch's Grub does; no hunter's take asked of it (no dig_t TW_SEEN nor TW_ATE of its), the body not eaten (three meals after)",
+      init: 't_rc', cycles: 1600e6,
+      machine: { input: dq0Typed(dq0Game({ char: 'hmchar -q -s 5 -u feudal -c hunter -o /ram/a.hm', lines: ['echo ml ani 90 >> /ram/a.hm', 'dq0 -p t -s 21 -c /ram/a.hm -T -k body',
+        'befriend the rat', 'befriend the rat', 'name the rat grub', 'drop 2 rations', 'drop the body', 'move east 3 squares', 'turn around', 'tell grub to fetch the rations', 'wait', 'wait',
+        'inventory', 'quit', 'echo $status'] })) },
+      start(m) {
+        const w = this.walk = { tr: [], af: true };
+        dq0Scene(m, [{ g: 1, line: 'befriend the rat', n: 1, rig: RAT_WON }, { g: 1, line: 'befriend the rat', n: 2, call: COAXED(m) },
+          { g: 1, line: 'tell grub to fetch the rations', n: 1, call: (h, L, K, at, named, sc) => {   // (Hungry, its look due, the body fresh)
+            const k = [...Array(L.nactors).keys()].find(j => h[at(j) + L.aState] && h[at(j) + L.aAttitude] === K.AT_ALLIED && named(j).toLowerCase() === 'grub');
+            if (k === undefined) return;
+            const per = Math.floor(0x2000 / L.itemSize), u = h[L.now + 2] | h[L.now + 3] << 8, far = 600 + now32(h, L), u16 = (b, o) => b[o] | b[o + 1] << 8;
+            for (let i = 1; i < L.nitems; i++) {
+              const b = m.dq0.bank(L.item0 + Math.floor(i / per)), o = (i % per) * L.itemSize;
+              if (!b || b[o + L.iWhere] !== K.IW_SQUARE) continue;
+              if (b[o + L.iKind] === K.KI_BODY) { b[o + L.iFuel] = 3; b[o + L.iFuel + 1] = 0; b[o + L.iSize] = u & 255; b[o + L.iThick] = u >> 8; w.body = i; }
+              if (b[o + L.iKind] === K.KI_RATIONS) w.at0 = [u16(b, o + L.iX), u16(b, o + L.iY)];
+            }
+            sc.want(k, { h: 720, t: 0 });
+            const ram = dq0LaterRam(m), ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
+            ram[ad('aloot') + k] = h[L.now + 1];
+            for (let i = 0; i < 4; i++) h[at(k) + L.aReady + i] = far >>> (8 * i) & 255;
+            const p0 = [u16(h, at(k) + L.aX), u16(h, at(k) + L.aY)];
+            Object.assign(w, { k, p0, from: now32(h, L), dist: w.at0 ? Math.max(Math.abs(p0[0] - w.at0[0]), Math.abs(p0[1] - w.at0[1])) : -1 });
+            m.walkCur = w;
+            denTrack(m);
+          } }]);
+      },
+      expect: ['% echo $status'],
+      check(m) {
+        const T = dq0Turns(m), f = [], w = this.walk;
+        if (!T.filter(t => t.line === 'befriend the rat').some(t => dq0Rep(t, 'sway', { now: 'AT_ALLIED' }).length)) return ['the rat not won over'];
+        if (w.k === undefined) return ['the scene not set: no Grub, allied'];
+        if (!w.body || !w.at0) return ['the scene not set: no body, or no rations, lying'];
+        if (w.dist < 2) return ['the scene not set: Grub within reach of the rations as it was sent (' + w.dist + ' squares)'];
+        const fe = T.of('tell grub to fetch the rations');
+        if (!dq0Rep(fe, 'sway', { kind: 'SW_ORDER', order: 'OR_FETCH', result: 'SR_OK' }).length) f.push('Grub not sent to fetch the rations (' + JSON.stringify(fe.replies.filter(r => r.req === 'sway')) + ')');
+        const ev = T.filter(t => t.k >= fe.k).flatMap(t => dq0Ev(t, 'E_TASK', { te: 'TE_FETCHED' })), took = ev.find(e => e.ft === 'FT_TOOK');
+        if (!took) f.push('Grub never picked the rations up (' + JSON.stringify(ev) + ')');
+        if (!ev.some(e => e.ft === 'FT_GAVE')) f.push('Grub never handed the rations over (' + JSON.stringify(ev) + ')');
+        const end = took && took.t !== undefined ? took.t : Infinity;
+        const sq = w.tr.filter(e => e.pos && e.now >= w.from && e.now <= end && (e.pos[0] !== w.p0[0] || e.pos[1] !== w.p0[1]));
+        this.notes = ['Grub ' + w.dist + ' squares from the rations (on ' + w.at0 + ') as it was sent, at ' + w.from + '; its squares to FT_TOOK (at ' + end + '), its mind\'s errand square: ' + sq.map(e => e.pos + ' (' + e.afx + ',' + e.afy + ')').join(' ')];
+        if (!sq.length) f.push('Grub never walked to the rations');
+        const off = sq.filter(e => e.afx !== w.at0[0] || e.afy !== w.at0[1]);
+        if (off.length) f.push('its errand\'s square not kept as it went (its mind\'s afx and afy): ' + JSON.stringify(off));
+        const hunt = w.tr.filter(e => e.dig !== undefined && (e.dig >> 8 === 0xFE || e.dig === 0xFD00));
+        if (hunt.length) f.push('a hunter\'s take asked of it, an ally (its dig_t): ' + JSON.stringify(hunt));
+        const inv = T.of('inventory'), body = inv && inv.after && inv.after.items.find(t => t.n === w.body);
+        if (!body || body.fuel !== 3) f.push('the body eaten of (its meals): ' + JSON.stringify(body));
         return f;
       },
       sdcard: true
