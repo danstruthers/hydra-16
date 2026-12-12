@@ -309,12 +309,14 @@ Check these on a scope at 7.16 MHz, with slot cards in:
   pin 23 could latch the index when $FFFE is read.
 * **Reads are close at 7.16 MHz.** The DIP SST39SF040 is sold only as -70 (tCE 70 ns, against a gated window of 69.8),
   so the ROMs run on typical parts, not worst case. 1.9A's quicker selects help.
-* **The PCB** (`hydra-16.kicad_pcb`) isn't updated. In KiCad, *Tools > Update PCB from Schematic* removes the parts listed
-  above and brings in U8, U9, U10 and U47 (DIP-24), U51, U53 and U55 (DIP-28), U52 and U54 (DIP-20), R12 and R14-R18,
-  and C27-C30, C57 and C72 at their new chips, to be placed and routed. Sound's C80-C82 become C58, C60 and C61, and
-  IC9 IC1. `!RWB_M` moves
-  from U46 pin 8 to U9 pin 14 and U46 pins 9 and 10 go to +5V. The BOM
-  (`hydra-16-1.8D.csv`) comes from the PCB, so it is made again after that.
+* **The PCB** (`hydra-16.kicad_pcb`) is updated from the schematic, as *Tools > Update PCB from Schematic* does (parts
+  matched by their symbols' UUIDs), but not yet placed or routed. The parts listed above are gone; U8, U9, U10 and U47
+  (DIP-24), U51, U53 and U55 (DIP-28), U52 and U54 (DIP-20), C27-C30, C57 and C72 (at their new chips), and R12 and
+  R14-R18 wait in two rows under the board's bottom edge. The renumbered parts (Sound's C80-C82 now C58, C60 and C61,
+  IC9 IC1, and the rest) keep their places and tracks, and a net whose name changed keeps its tracks. The tracks
+  of the parts that are gone are left, dangling, for KiCad's *Cleanup Tracks & Vias*; some still reach a pad whose net
+  changed (U11's and U46's spare inputs, now on GND or +5V) and show as shorts in DRC. The BOM (`hydra-16-1.8D.csv`)
+  comes from the PCB, so it is made again once the board is done.
 
 ## Software
 
