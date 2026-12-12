@@ -61,12 +61,8 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
 - **W9 (its bug).** The ruleset isn't carried to the next dungeon: without -r, a later dungeon goes back to
   HarnMaster. Source: built/2026-11-21-world1.md.
 - **W10. Walks, after bw** (built/2026-12-10-bw.md section 11):
-  - **The denizens' walk over to a thing aims past it** (its own brief: it moves turns-pace games). dq0d.c's
-    s_take_way adds the TW_SEEN offsets (wtake.c's s_den_take: from the square it asked from) to where it stands
-    now, so the aim moves a square on with every step and "ask again beside it" never comes. Keep the asked-from
-    square, or have the world rewrite the offsets, or re-ask each step. Tests: dq0denwayheld's take checked, a new
-    one in a passage going on past the thing, and the TW_SEEN tests (dq0dentake, dq0denfound, dq0denfood,
-    dq0hungry, dq0prey, dq0folkmeals).
+  - (The denizens' walk over to a thing aimed past it: **fixed** in aim, 2026-12-11, built/2026-12-11-aim.md. Its
+    follow-ups are W11.)
   - **door_ahead** (the door work's walk up to a door on a room's walls) still plans round every body, seen or not,
     and doesn't step: fixing it moves every turns-pace game that opens or closes such a door.
   - **The sight record holds four bodies** (SEE_DENS): a fifth in sight is met, not refused or gone round.
@@ -81,6 +77,32 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   alone changed. Trends noted: dq0answer's turns "dig down" first letter 272,506 (7.1% over its 254,521), its menacing
   look's longest pause 311,991 (36.6% over its 228,356; D17's pause is 1.79M), dq0lookfar's played "turn left" first
   letter 592,873 (10.5% over its 536,618; 82% of D17).
+- **W11. Denizens' walks, after aim** (built/2026-12-11-aim.md sections 9 and 10). The first is next in line:
+  - **One past its leash can't step back inside it.** dq0d.c's may() refuses any square further than the walk's lim
+    from home, even one nearer home. So one left past its leash can't step for that walk: past its range no wander,
+    past twice its range and 8 no day's walk (to bed, a meal, its watch). The base's for one that fled (its flight
+    goes four times its range and 8) and an ally let go far from home; aim's lift (a walk to a thing seen is off the
+    leash, P1) adds one whose walk to a thing took it up to three squares past. The fix: may() lets a step nearer home
+    through whatever the leash. It's every walk's, so it moves turns-pace games after flights: its own brief.
+  - **Memory beyond sight** (decided by S3 and Ac4, 2026-12-11, not asked): a denizen remembers the square of a wanted
+    thing it saw, goes back for it within its leash, and forgets it when it perceives it gone. It needs a memory the
+    world's ask doesn't wipe (the ask carrying the remembered square, or the like). aim's four squares (beyond them
+    it looks again from where it stands) are the interim, short of S3.
+  - **Wants out of sight at the turns pace** (decided by P1, P2 and P7, not asked): the coarse move for a denizen the
+    character can't see must change how it's computed, never what happens. Today an unseen denizen never walks to a
+    thing it wants (a bandit out of sight leaves a sword beside it all day). A brief on all the coarse move drops.
+  - **AM_FOE never reaches the hub** (one16's): it's set on decide's copy of the actor, never the hub's mood, so the
+    look's "fighting." can't show. In dq0factionfight a bandit that struck down a rat and never comes at the
+    character is told "fighting you." The fix: decide copies the bit to the hub's mood.
+  - **A mind writes the world's dig_t**: s_homes clears TW_CAUGHT itself (`HUB->dig_t[k] = 0;`, one17's filch),
+    which the hub's owner table forbids. No test reaches it (the hub-writer check counts 0).
+
+  aim **merged** 2026-12-11 (91a8a39a): the suite 600 of 600 on the merged head; against bw's merge only dq0denwayheld
+  (+ "The bandit snatches up their sword.", the fix) and dq0scene's real-pace noise past the noise list; the books
+  clean; no ROM chip changed (dq0d and the world's take load from the SD card). Trends noted: dq0answer's menacing
+  look's longest pause 325,150 (42.4% over its 228,356; D17's pause 1.79M), dq0starttime's seed 123456789 start
+  326,514,548 (5.2% over its 310,518,303). dq0letwhich's sweep (aim's, section 7): worsts 550,189 / 553,271 /
+  565,413 at layouts 0 / 37 / 91, the last 3,789 over bw's, the denizens' turn landing in its window (W10).
 - **G17.** dq0answer's things lines at 81-87%: a speed branch of their own (ix_pick, o_pacing)? A referee's blow giving
   way to a typed line? Source: speed13 1, 2. RT1's stage 3 (rt3, 2026-12-10, built/2026-12-09-rt3.md sections 4
   and 8) didn't change the whetstone's own work (its worst window's foreground 562,325 cycles, the base's 562,060; no
