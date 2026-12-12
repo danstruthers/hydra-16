@@ -1,6 +1,6 @@
 # Hydra-16 V1.9A: what changed from 1.8D
 
-Three things:
+Four things:
 
 * **The SPI bus can run through the VIA's shift register** (CB1 its clock, CB2 its data) in both directions, as well as
   bit-banged on port B as before. A byte takes at least 16 PHI2 cycles in the shift register (about 18-22 in a real
@@ -13,6 +13,9 @@ Three things:
 * **The RAMs' /WE and /OE are gated with PHI2:** `RWB_M` (/WE) times their writes, and the banked RAMs' select is no
   longer gated, so it follows the address as the task RAM's does; `!RWB_M` (/OE) lets a RAM drive the bus only while
   PHI2 is high, so two RAMs never drive it at once as the address changes.
+* **SRAMs replace the 74LS219s** (1.8D's IC1-IC8, hard to find now): the tasks' bank registers are two CY7C199s, each
+  with a 74ACT541, and the IRQ vectors one CY7C199. They are the same registers at the same addresses, read and
+  written the same way, so the software doesn't change.
 
 Everything else is 1.8D's. The schematic's spare gates are tied off one way throughout, and each IC has one 100 nF
 capacitor.
@@ -32,23 +35,26 @@ The sources, fuse maps and a checker are in `gal/` (see `gal/README.md`).
 (2^16) against a gate-by-gate model of the 1.8D logic they replace, the SPI glue (2^15, its latch's state among them)
 against the VIA's ACR as the VIA keeps it. It also checks that the SPI's latch and `SPI_MOSI` have no static hazard.
 
-**Parts gone (1.8D's numbers):** U8, U9, U10, U12, U13, U14, U15, U16, U17, U18, U20, U44 and U56, and the capacitors
-C13, C16, C17, C18, C19, C20, C21, C22, C59 and C72. Each sheet has one 100 nF capacitor an IC: AddressDecode's six (C14,
-C15, C23-C26) for U8, U9, U11, U19, U21 and U22; IRQ_P_E's six (C57, C58, C60-C63) for IC5-IC8, U10 and U45; C72 for
-U47. Place them at the GALs when the PCB is updated.
+**Parts gone (1.8D's numbers):** U8, U9, U10, U12, U13, U14, U15, U16, U17, U18, U20, U44 and U56, IC1-IC8, and the
+capacitors C13, C16, C17, C18, C19, C20, C21, C22, C58, C59, C60, C61 and C72. Each sheet has one 100 nF capacitor an
+IC: AddressDecode's six (C14, C15, C23-C26) for U8, U9, U11, U19, U21 and U22; ZPMirrorRAM's C27-C30 for U51-U54;
+IRQ_P_E's three (C57, C62, C63) for U55, U10 and U45; C72 for U47. Place them at their chips when the PCB is updated.
 
 ### Renumbered
 
 Part numbers in this document are 1.9A's; a part that is gone is named as 1.8D's ("1.8D's U8"). The 1.9A numbers have
-no gaps: U1-U50, C1-C82, R1-R29, J1-J29. To close them, only the parts numbered above each count moved, each into a gap
+no gaps: U1-U55, C1-C79, R1-R29, J1-J29, IC1. To close them, only the parts numbered above each count moved, each into a gap
 (the GALs into the numbers of the decode and IRQ chips they replace), so every other part keeps its 1.8D number:
 
 | Prefix | 1.8D or first 1.9A draft → 1.9A |
 | :--- | :--- |
 | U | U63 → U8, U64 → U9, U65 → U10 (the GALs); U51 → U12, U52 → U13, U53 → U14, U54 → U15, U55 → U16, U57 → U17 (FFF_Registers); U58 → U18, U59 → U20, U60 → U44, U61 → U46 (Buffers); U62 → U47 (SPI) |
-| C | C83 → C11, C84 → C13, C85 → C16, C86-C89 → C17-C20, C90 → C21, C91 → C22, C92 → C59, C93 → C65 (all 1.8D's); C94 → C72 (SPI) |
+| C | C83 → C11, C84 → C13, C85 → C16, C86-C89 → C17-C20, C90 → C21, C91 → C22, C92 → C59, C93 → C65 (all 1.8D's); C94 → C72 (SPI); C80 → C58, C81 → C60, C82 → C61 (Sound) |
 | R | R30-R33 → R8-R11 (Sound); R34 → R12, R36 → R14, R37 → R15, R38 → R16, R39 → R17 (SPI); R40 → R18 (Buffers) |
 | J | J30 → J4 (the ACIA's CTS jumper; 1.8C's J4 was RDY's jumper, which R28 replaced in 1.8D) |
+| IC | IC9 → IC1 (the mixer's NJM4556A, on Sound: 1.8D's IC1-IC8 are gone) |
+
+U51-U55 are new: the bank and vector registers' SRAMs and buffers.
 
 The docs (`docs/`, `manual/`) describe the 1.8D board and keep its numbers.
 
@@ -58,7 +64,8 @@ The docs (`docs/`, `manual/`) describe the 1.8D board and keep its numbers.
   `nROMH_S` (PHI2 high, $E000-$FEFF), `nSYS_S` (PHI2 high, $FFF0-$FFFF) and `nZPW_S` (a write to $0000-$000F, PHI2
   high). `nBRA_S` ($8000-$9FFF) is not gated with PHI2 (below). It also makes `RWB_M` (below) and `DDIR_S`, the
   data transceiver U20's direction (PHI2 AND NOT RWB, as U11B made it).
-* **U9** makes `nOSR_S`, `nFFF0_S`-`nFFF3_S`, `nFFFE_S` and `nFFFF_S` (as 1.8D's U20 and U56 did) and `nZPR0_W` and `nZPR1_W`,
+* **U9** makes `nOSR_S`, `nFFF0_S`-`nFFF3_S` (as 1.8D's U20 and U56 did), `nVEC_S` (pin 18: $FFFE-$FFFF while PHI2 is
+  high, 1.8D's `nFFFE_S` and `nFFFF_S` in one, for U55; pin 17 is unused) and `nZPR0_W` and `nZPR1_W`,
   the bank registers' write strobes on ZPMirrorRAM (1.8D's U16, units 2 and 4), and `!RWB_M`, the RAMs' /OE, from PHI2
   and RWB (pins 8 and 9; *The RAMs' reads*, below). Its spare inputs (pins 10, 11 and 13) are tied low.
 * **U10** takes `nIRQ0`-`nIRQ15` and gives `IRQ` (high while any line is asserted, as 1.8D's U44 gave it) and `IRQE0`-`IRQE3`,
@@ -136,6 +143,44 @@ the slots' selects are, so nothing drives the data bus while PHI2 is low but U20
   pull-ups, far too weak to move it in 10 ns) holds the level. That is how the ROMs, whose selects end as PHI2 falls,
   have always been read on this board.
 
+### The bank and vector registers
+
+1.8D's eight 74LS219s (16 x 4 RAMs, their data in and out on separate pins) are three CY7C199s (32K x 8 SRAMs, data in
+and out on the same pins) and two 74ACT541s. Only 16 or 32 bytes of each SRAM are used; the address lines above them
+are tied low.
+
+**The bank registers** (ZPMirrorRAM): U51 holds the tasks' RAM banks and U53 their ROM banks, one byte a task, at the
+address T0-T3. /CE is tied low, so each one's I/O drives `RAMB0`-`RAMB7` (or `ROMB0`-`ROMB7`) all the time, as the
+LS219s' outputs did. A write to $0000 (or $0001) takes `nZPR0_W` (`nZPR1_W`) low while PHI2 is high; that is U51's
+/OE and /WE, and U52's (U54's) enable, so U52 puts D0-D7 on U51's I/O while U51's outputs are off, and U51 stores them
+as the strobe ends. D2 goes to bit 3 and D3 to bit 2, as on 1.8D (U52's and U54's inputs are crossed, as IC1's and
+IC3's were).
+
+* **During the strobe** the bank lines carry the byte being written, not the old one. That is harmless: a cycle that
+  writes $0000 or $0001 selects neither bank window.
+* **The write's timing:** the CPU's data is on D0-D7 some 34 ns after PHI2 rises (tMDS 25 ns, U20 9) and at U51 9 ns
+  after that (the ACT541); /WE rises as PHI2 falls, plus U8 and U9: some 25 ns of set-up, against tSD 15-20 ns for a
+  -35. The write pulse is some 55 ns against tPWE 20-30.
+* **As the strobe starts,** U51 turns its outputs off (tHZOE, up to some 15 ns for a -35) as U52 turns its on (2-9
+  ns), so the two can both drive for a few ns, with different values if the register changes. As it ends, U51 drives
+  again the byte U52 was driving, so they agree.
+* **A task switch** (a write to T) changes the bank lines tAA after T settles: 35 ns for a -35 (the LS219: 35-50).
+
+**The vectors** (IRQ_P_E): U55 holds 16 vectors at A1-A4 = q0-q3 (U45: V, or the IRQ index while IRQ is high), A0 the
+byte ($FFFE the low, $FFFF the high). /CE is `nVEC_S` ($FFFE-$FFFF while PHI2 is high), /OE `!RWB`, and /WE `RWB_M`,
+the RAMs' gated /WE.
+
+* **A read:** `nVEC_S` falls up to 15 ns after PHI2 rises (U8, then U9), the data are on the bus tACE later and at
+  the CPU 9 ns after that (U20): 49 ns with a -25, against the 59.8 ns PHI2's high time leaves after the CPU's 10 ns
+  of set-up (and the CPU's clock is U11A's delay later still). **U55 should be a -25 or faster:** a -35 leaves only
+  some 1-2 ns at worst case.
+* **A write:** A0 picks the byte, and it is the CPU's address line, so the write has to end before A0 can move. /WE
+  is `RWB_M`, which is back high 9.5-11.5 ns after PHI2 falls, before the address moves (12.5 ns at the RAMs), as
+  for the other RAMs; /CE (`nVEC_S`) may stay low a few ns longer, which is only a read. /OE is `!RWB`, so U55's
+  outputs stay off through a write cycle.
+* As on 1.8D, a vector is written at the entry V selects only while no IRQ line is active (the kernel's `IRQ_INIT`
+  does that): with a line active, q is that line's index.
+
 ### Levels
 
 The GALs' outputs are TTL-level (2.4 V minimum high). Everything they drive takes that: the 74LS, 74F and 74ACT parts,
@@ -143,7 +188,10 @@ the HM628512 RAMs (VIH 2.2 V), the SST39SF ROMs and the W65C22N. A **W65C22S** (
 would want `MISO_BUF` checked on a scope. At so light a load the GAL's output goes close to 5 V, but that is not
 guaranteed.
 
-The four GALs draw some 0.2-0.3 A more than the TTL they replace (an ATF22V10C: 65 mA typical, 115 mA at most).
+The four GALs draw some 0.2-0.3 A more than the TTL they replace (an ATF22V10C: 65 mA typical, 115 mA at most). The
+CY7C199s' outputs and inputs are TTL-level too (VIH 2.2 V). U51 and U53 are always selected, so they draw their
+operating current (see the datasheet's ICC for the grade used); U55 is in standby but while $FFFE-$FFFF is read or
+written.
 
 ## SPI: the new sheet (`SPI.kicad_sch`)
 
@@ -207,11 +255,14 @@ MISO reads as a 1.
 * **The logic, pin by pin:** every kept part's gates (from the 1.8D netlist) and the GALs (from their `.jed` fuse maps)
   simulated over every input combination (2^18 for the decode, 2^16 for the IRQs), on both boards, and every pin of every
   kept part compared. The only differences are the ones meant: `RWB_M` and `!RWB_M` high while PHI2 is low, `nBRA_S` low at
-  $8000-$9FFF while PHI2 is low, and U23's ~E1 low. `DDIR_S`, now from U8, matches U11B's in every case. The SPI glue,
+  $8000-$9FFF while PHI2 is low, U23's ~E1 low, and `nVEC_S` for `nFFFE_S` and `nFFFF_S`. `DDIR_S`, now from U8,
+  matches U11B's in every case. The SPI glue,
   which 1.8D hasn't, is checked by `verify.js` (above), and each of U47's pins is on the net `spi.pld` gives it.
 * **The netlist** differs from 1.8D's only by the changes above (every kept part's pins keep their partners; each GAL pin
-  is on the net it should be on).
-* **ERC:** 120 messages against 1.8D's 127. Gone: CB1's and CB2's dangling labels and CB1's undriven pin (the SPI), the
+  is on the net it should be on). The SRAMs' pins were checked one by one: each bank bit comes from the same data line
+  as through 1.8D's LS219s (bits 2 and 3 crossed), and every unused address line is on GND.
+* **ERC:** 112 messages against 1.8D's 127 (eight more gone with the LS219s, whose symbol KiCad's library no longer
+  has). Gone: CB1's and CB2's dangling labels and CB1's undriven pin (the SPI), the
   `nIOB12_S` and `nIOB13_S` dangling labels and the library mismatches of 1.8D's U8 and U9 (the decode). None names U8, U9,
   U10 or U47.
 * **The fuse maps:** both checksums (the fuses' and the file's) are right in all four. `.gitattributes` keeps the `.jed`
@@ -227,6 +278,10 @@ Check these on a scope at 7.16 MHz, with slot cards in:
   or ring, try 33-47 Ω for R26.
 * **A banked RAM's read:** PHI2 at U11A pin 3 (the CPU's clock), `!RWB_M` (U9 pin 14) and a data line at the CPU
   (U1) for a read of $8000-$9FFF, the memory card in and out: the data steady 10 ns before the CPU's clock falls.
+* **A bank register's write:** `nZPR0_W` (U9 pin 16), a bank line (U51 pin 11) and D0 for a write to $0000: the new
+  byte on the bank line as the strobe ends, and only a few ns of U51 and U52 both driving as it starts.
+* **A vector read:** PHI2 at U11A pin 3, `nVEC_S` (U9 pin 18) and a data line at the CPU while an IRQ is taken: the
+  data steady 10 ns before the CPU's clock falls.
 * **`SR_OUT` (U47 pin 19)** should follow ACR bit 4: PHI2, D4 and pin 19 across writes to $FF0B, with no change after
   PHI2 falls.
 * **`SPI_CLK` at the far header**, with a card on its cable: one clean edge each way.
@@ -241,9 +296,10 @@ Check these on a scope at 7.16 MHz, with slot cards in:
 * **U8 and U9: ATF22V10C-7PX** (U8 a must; U9 for the reads' margin, above). U10 and U47 -10 or -15. One part for all
   four: -7PX. Each is a standard-power 22V10, on the order of 100 mA (see its datasheet's ICC); each has its 100 nF
   capacitor.
-* **IC1-IC8 (74LS219)**, the bank and vector registers, are past their datasheet at 7.16 MHz on both boards: they want a
-  70 ns write and 60 ns of data set-up, and the strobe is at most about 70 ns, with some 32 ns of set-up at worst (55
-  typical; 1.8D about 62). The **74F219** (same pinout) needs a few ns; or keep the LS parts, as 1.8D did.
+* **U51, U53: CY7C199-35PC** (or faster), the bank registers. **U55: CY7C199-25PC or faster**, the vectors (above).
+  The footprint is a 300 mil DIP-28; check the parts' width. (1.8D's 74LS219s were past their datasheet at 7.16 MHz
+  besides: a 70 ns write and 60 ns of data set-up wanted, against a strobe of at most some 70 ns and 32 ns of set-up.)
+* **U52, U54: 74ACT541** (the ACT part for its speed: the bank registers' data set-up, above).
 * **U2's value** is still R65C22-P2 (a 2 MHz Rockwell part, from 1.8D); the timing above is a W65C22N's.
 
 ## Not changed (as 1.8D)
@@ -254,7 +310,9 @@ Check these on a scope at 7.16 MHz, with slot cards in:
 * **Reads are close at 7.16 MHz.** The DIP SST39SF040 is sold only as -70 (tCE 70 ns, against a gated window of 69.8),
   so the ROMs run on typical parts, not worst case. 1.9A's quicker selects help.
 * **The PCB** (`hydra-16.kicad_pcb`) isn't updated. In KiCad, *Tools > Update PCB from Schematic* removes the parts listed
-  above and brings in U8, U9, U10 and U47 (DIP-24), R12 and R14-R18, and C72, to be placed and routed. `!RWB_M` moves
+  above and brings in U8, U9, U10 and U47 (DIP-24), U51, U53 and U55 (DIP-28), U52 and U54 (DIP-20), R12 and R14-R18,
+  and C27-C30, C57 and C72 at their new chips, to be placed and routed. Sound's C80-C82 become C58, C60 and C61, and
+  IC9 IC1. `!RWB_M` moves
   from U46 pin 8 to U9 pin 14 and U46 pins 9 and 10 go to +5V. The BOM
   (`hydra-16-1.8D.csv`) comes from the PCB, so it is made again after that.
 

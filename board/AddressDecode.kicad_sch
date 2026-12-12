@@ -3495,6 +3495,7 @@
 		)
 
 
+
 	)
 	(text "1.8D: U11 and U22 are 74ACT (CMOS highs on the\nCPU's clock and IRQB); U22's spare inputs tied\nlow; R27, 22 ohms in PHI1"
 		(exclude_from_sim no)
@@ -8649,29 +8650,7 @@
 			)
 		)
 	)
-	(global_label "nFFFF_S"
-		(shape output)
-		(at 246.38 66.04 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "0eaccc20-2c7f-437b-929d-b2bd44cae735")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 259.08 66.04 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-				(hide yes)
-			)
-		)
-	)
-	(global_label "nFFFE_S"
+	(global_label "nVEC_S"
 		(shape output)
 		(at 246.38 63.5 0)
 		(fields_autoplaced yes)
@@ -9647,16 +9626,6 @@
 	)
 	(wire
 		(pts
-			(xy 241.3 66.04) (xy 246.38 66.04)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "eff08b3f-aeb3-4e8d-97eb-f6aed011b4c4")
-	)
-	(wire
-		(pts
 			(xy 241.3 63.5) (xy 246.38 63.5)
 		)
 		(stroke
@@ -10195,5 +10164,9 @@
 			(type default)
 		)
 		(uuid "5b11ad1e-a0d1-4412-bd21-62f713bd6c79")
+	)
+	(no_connect
+		(at 241.3 66.04)
+		(uuid "09880743-fe07-4958-bb7e-e48061f92334")
 	)
 )

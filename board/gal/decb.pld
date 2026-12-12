@@ -32,8 +32,9 @@ PIN 22 = !FFF0 ;   /* nFFF0_S: T                                         */
 PIN 21 = !FFF1 ;   /* nFFF1_S: U                                         */
 PIN 20 = !FFF2 ;   /* nFFF2_S: V                                         */
 PIN 19 = !FFF3 ;   /* nFFF3_S: W                                         */
-PIN 18 = !FFFE ;   /* nFFFE_S: the vector RAM's low byte (IC5, IC6)      */
-PIN 17 = !FFFF ;   /* nFFFF_S: the vector RAM's high byte (IC7, IC8)     */
+PIN 18 = !VEC ;    /* nVEC_S: the vector RAM (U55), $FFFE-$FFFF; A0 picks */
+                   /* the byte (1.8D: nFFFE_S and nFFFF_S, IC5-IC8)     */
+/* Pin 17 is not used. */
 PIN 16 = !BKW0 ;   /* nZPR0_W: IC1/IC2 R/W, a write to $0000 (bank reg 0) */
 PIN 15 = !BKW1 ;   /* nZPR1_W: IC3/IC4 R/W, a write to $0001 (bank reg 1) */
 PIN 14 = !RAMOE ;  /* !RWB_M: the RAMs' /OE (U7, U25, U27-U29, J1 pin 14), */
@@ -47,8 +48,7 @@ FFF0 = SYS & !A3 & !A2 & !A1 & !A0 ;
 FFF1 = SYS & !A3 & !A2 & !A1 &  A0 ;
 FFF2 = SYS & !A3 & !A2 &  A1 & !A0 ;
 FFF3 = SYS & !A3 & !A2 &  A1 &  A0 ;
-FFFE = SYS &  A3 &  A2 &  A1 & !A0 ;
-FFFF = SYS &  A3 &  A2 &  A1 &  A0 ;
+VEC  = SYS &  A3 &  A2 &  A1 ;
 
 BKW0 = ZPW & !A3 & !A2 & !A1 & !A0 ;
 BKW1 = ZPW & !A3 & !A2 & !A1 &  A0 ;

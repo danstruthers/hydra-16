@@ -70,7 +70,8 @@ for (let x = 0; x < (1 << 18); x++) {
     DDIR: PHI2 & nRWB,                    // U11B in 1.8D
     IC1RW: (u10a | PHI1) | A(0), IC3RW: (u10a | PHI1) | n(A(0)),
     nFFF0: nIOP15 | nIOB(0), nFFF1: nIOP15 | nIOB(1), nFFF2: nIOP15 | nIOB(2), nFFF3: nIOP15 | nIOB(3),
-    nFFFE, nFFFF, nMWE: n(PHI2 & nRWB),   // nMWE: new in 1.9A (was RWB)
+    nVEC: nFFFE & nFFFF,                  // nVEC: 1.9A, both of 1.8D's (U55 takes A0)
+    nMWE: n(PHI2 & nRWB),   // nMWE: new in 1.9A (was RWB)
     nMOE: n(PHI2 & RWB),                  // nMOE (!RWB_M): new in 1.9A (was !RWB, U46C)
   };
   // 1.9A
@@ -79,7 +80,7 @@ for (let x = 0; x < (1 << 18); x++) {
   const ob = decb({ 1: oa[19], 2: oa[20], 3: oa[18], 4: A(3), 5: A(2), 6: A(1), 7: A(0), 8: PHI2, 9: RWB, 10: 0, 11: 0, 13: 0 });
   const got = {
     nIO: oa[23], nBRA: oa[22], nBRO: oa[21], nMWE: oa[17], DDIR: oa[16], nOSR: ob[23],
-    nFFF0: ob[22], nFFF1: ob[21], nFFF2: ob[20], nFFF3: ob[19], nFFFE: ob[18], nFFFF: ob[17],
+    nFFF0: ob[22], nFFF1: ob[21], nFFF2: ob[20], nFFF3: ob[19], nVEC: ob[18],
     IC1RW: ob[16], IC3RW: ob[15], nMOE: ob[14],
   };
   for (const k of Object.keys(ref)) if (ref[k] !== got[k]) fail('decode ' + k, { addr: (x & 0xffff).toString(16), PHI2, RWB, ref: ref[k], got: got[k] });
