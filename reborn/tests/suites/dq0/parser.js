@@ -179,7 +179,10 @@ function dq0StateSelTest() {
 // of fire, wshoot.c's), so the dwarf would see the character too: the character held hidden as it waits (its body's
 // state poked, 3: ST_HID 1, so silent: the dwarf's hearing, which answers before its eyes are asked, is out of it), dsense's
 // SN_LOOK (it would see it but for that) every time it's asked.  Till 2026-11-08 the denizens' line (eyes.c's
-// clear_line) took a lowered portcullis for a shut door: nothing.  DQ0_LINE=1 prints the replies
+// clear_line) took a lowered portcullis for a shut door: nothing.  DQ0_LINE=1 prints the replies.  Its dice offset 12 (leash's,
+// 2026-12-14; 1 before): at 1 a dwarf miner placed past its lair's two squares now goes back within them and stands in
+// the guardroom's doorway as the character comes, so it never comes in; at 2 (the base's too) the dwarf's eyes miss the
+// character once as it's held
 function dq0LineTest() {
   const lines = ['open the door', 'go through it', 'turn around', 'close the door ahead', 'light the lantern', 'step back',
     'wait 1 minute', 'wait 1 minute', 'wait 1 minute', 'look'];
@@ -189,7 +192,7 @@ function dq0LineTest() {
       'would see the character too',
     init: 't_rc', cycles: 600e6 + lines.length * 60e6,
     machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'echo hour 128 >> /ram/s.sc',
-      "echo 'faction | Diggers | khuzmin | 0-0 | 96 | - | 0 | w | -' > /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -k lantern -T -d /ram/g -R 1 -S /ram/s.sc',
+      "echo 'faction | Diggers | khuzmin | 0-0 | 96 | - | 0 | w | -' > /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -k lantern -T -d /ram/g -R 12 -S /ram/s.sc',
       ...lines, 'quit', 'echo $status'] })) },
     start(m) {
       const scene = (h, L, K, at, named) => {
