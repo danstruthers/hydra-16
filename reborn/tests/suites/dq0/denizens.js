@@ -280,6 +280,57 @@ function walkCheck(f, id, w, ts, o) {
   (w.notes || (w.notes = [])).push(id + 'its squares ' + ps.join(' ') + ', the thing on ' + along(at) + (beats.length ? ', ' + o.beat + ' at ' + beats[0].t : ''));
   return { beats, ps, along };
 }
+// (dq0denleash's, leash's, 2026-12-14: OPEN.md's W11, decided by WORLD-MODEL.md's P1: "a creature away from its haunt
+// makes its way back; the leash bounds how far it goes out, never whether it can come home") A denizen left past its
+// leash: on a straight passage (wayRun's, n squares, LEASH_N if none's given; no way round a body on it), the character in
+// the dark at its square 0, the denizen put on square at, its home (the minds' ahx, ahy: walkHome's) on the passage's line
+// home squares beyond its far end (less than 0: behind its near end, the character's), the others sent off.  lit: the lit
+// torch dropped on LEASH_LIGHT (its light four squares each way: the denizen in the character's sight, its idle wander
+// step_for's while the character searches, a minute at a time, not resting), else the torch doused (out of its sight:
+// the turns pace's coarse moves, s_coarse's); fled: its flight poked as it's freed (the minds' fled, that many of its
+// decisions: away from the character, past its leash); ally: won over as it's freed (allied, following), then let go
+// ("tell the rat to leave": friendly, no errand); day: seed 2's garrison (dq0daily's theme), the game at 18 o'clock (the
+// scene's hour), a soldier whose day then is its bed (its number's: a watch-keeper's third, asleep from 18 o'clock; its bed
+// its home), its day asked again as it's freed, the character 10 squares or more behind it (leashAway's: out of its
+// senses), waiting half an hour at a time.  Each rat fed (its want: no hunter's range)
+const LEASH_N = 14, LEASH_LIGHT = 10;
+const LEASH_GAMES = [
+  { id: 'wander', seed: 3, kind: 'giant rat', at: 7, home: 6, lit: true },
+  { id: 'flight', seed: 3, kind: 'giant rat', at: 3, home: -2, lit: true, fled: 12 },
+  { id: 'ally', seed: 3, kind: 'giant rat', at: 7, home: 6, lit: true, ally: true },
+  { id: 'coarse', seed: 3, kind: 'giant rat', at: 7, home: 6 },
+  { id: 'day', seed: 2, kind: 'soldier', n: 9, at: 4, home: 38, day: true },
+];
+// (dq0digleash's: dq0tunnel's dwarf miner, its home a square past its leash on the line through the door: near, behind the
+// character (a way dug round the door nearer home); else behind the dwarf (the way round further from home))
+const DIG_LEASH = [{ id: 'near', near: true }, { id: 'far' }];
+// (A square of floor or passage for the character out of a denizen's senses: on the stratum's live chunks, no one on it,
+// 10 to 20 squares from p, behind it (against the way (dx, dy)), the nearest; [x, y] or null)
+function leashAway(m, h, L, p, dx, dy) {
+  const u16 = o => h[o] | h[o + 1] << 8, sn = h[L.pcSn], S = stratumRec(m, sn), C = S && liveChunks(m, sn);
+  const tile = (x, y) => { const b = C && C[((x - S.x0) >> 5) + ',' + ((y - S.y0) >> 5)]; return b ? b[CK_TILE + ((y - S.y0) & 31) * 32 + ((x - S.x0) & 31)] & 15 : -1; };
+  const taken = (x, y) => [...Array(L.nactors).keys()].some(k => { const o = L.actor + k * L.actorSize; return h[o + L.aState] && h[o + L.aSn] === sn && u16(o + L.aX) === x && u16(o + L.aY) === y; });
+  for (let r = 10; r <= 20; r++) for (let y = p[1] - r; y <= p[1] + r; y++) for (let x = p[0] - r; x <= p[0] + r; x++) {
+    if (Math.max(Math.abs(x - p[0]), Math.abs(y - p[1])) === r && (x - p[0]) * dx + (y - p[1]) * dy < 0 && [T_FLOOR, T_CORR].includes(tile(x, y)) && !taken(x, y)) return [x, y];
+  }
+  return null;
+}
+// (A leash's checks, f its failures: the denizen's distances from its home (the squares apart, the leash's measure) from
+// where it was freed (its squares as the world writes them, denTrack's), each step's; from the furthest (a flight's, its
+// end) back within lim squares of home, and no step further from home while it's past them)
+const leashDs = w => {                          // (Its distances from home, the squares apart: from its start's square on, the scene's own writes before it left out, till w.to)
+  const ap = p => Math.max(Math.abs(p[0] - w.home[0]), Math.abs(p[1] - w.home[1]));
+  const tr = w.tr.filter(e => e.pos && e.now >= w.from && !(e.now >= w.to)), j0 = tr.findIndex(e => e.pos[0] === w.start[0] && e.pos[1] === w.start[1]);
+  return [w.start, ...tr.slice(j0 + 1).map(e => e.pos)].map(ap);
+};
+function leashBack(f, id, w, lim, from) {
+  const ds = leashDs(w), i0 = from ? ds.indexOf(Math.max(...ds)) : 0, back = ds.slice(i0);
+  (w.notes || (w.notes = [])).push(id + 'its home ' + w.home + ', its leash ' + lim + ' squares: its distances from home ' + ds.join(' '));
+  if (ds[i0] <= lim) return f.push(id + 'not past its leash (' + lim + ' squares of home) as it ' + (from ? 'fled' : 'was freed') + ': ' + ds.join(' '));
+  if (!back.some(d => d <= lim)) f.push(id + 'never back within its leash (' + lim + ' squares of home)' + (from ? ' once its flight was over' : '') + ': ' + back.join(' '));
+  if (back.some((d, j) => j && back[j - 1] > lim && d > back[j - 1])) f.push(id + 'a step further from home while past its leash: ' + back.join(' '));
+  return ds;
+}
 // (dq0wayheld's feat games: a door on the character's stratum's live chunks (world.h's T_DOOR, 3), its room's square
 // before it (F), F and six floor squares on from it along the wall (d), no one on them, a way round them (F + d's square
 // across the room the room's last, a wall beyond it and beside F + d in the door's wall, so a body on each walls it off:
@@ -1391,12 +1442,12 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0denwalkto', near: ['denizens'], what: "Dingus Quest Zero's denizen's own walk over to a thing it wants ends beside the thing, and it takes it there (aim's, 2026-12-11: OPEN.md's W10, bw's follow-up; the user's P2, the character's walk over the same for every actor: dq0d.c's s_take_way, the world's TW_SEEN its offsets from the square the denizen asked from, kept by its mind, the thing's own square gone to wherever it's gone since, asked again beside it): seed 1's bandits (dq0dentake's theme, each game's own folder), the character given a sword (dq0 -k), on a straight passage of fourteen squares that goes on four past the thing (wayRun's: no way round a body on it), the sword dropped on its tenth square, the lit torch on the square before it (its light reaching every square the games use, in the character's sight: the turns pace moves one out of sight coarsely), a bandit put three squares before them, its weapon not to hand (agear's AG_ARMED off), facing them, its home there (its mind's: its leash's, no bar to the walk), the character in the dark at the passage's other end, turned about twice (its view of the passage fresh), waiting a minute at a time, twelve: the bandit walks to the square beside the sword and takes it up there (E_BEAT WB_PICKS of the bandit's; the sword its own after, IW_DEN, none lying; what it saw forgotten as it takes it, the world's: no step after, the character resting, no idle wandering in its sight), never further on (its squares as the world writes them, from its first step to the take).  The stale ones, as the world first tells it it sees the sword (its dig_t TW_SEEN): the sword hidden (I_HIDDEN, unsensed as it comes): it walks to the square beside where it lay and asks there, nothing taken, never further on; put three squares past the sword (walked off, within its sight's four squares): it goes back to the square beside it on its side and takes it up there, never nearer before; put five short of it, two behind where it set out (walked off beyond its sight), its next look due at once: it asks again from where it stands, no nearer the sword first (its mind's square for its take that square as the world reads it), the world telling it nothing (the sword out of its sight).  Aim's second round's: its home's leash ending where it stands (its home twice its range and 8 squares behind it, kinds.txt's range: the leash a fight's walk has): it walks on past its leash to the square beside the sword and takes it up there (its walk to a thing it sees not on its leash, WORLD-MODEL.md's P1); and the chalk dropped three squares past the sword too (dq0 -k), the bandit's look and its turn put off as the world first tells it it sees the sword, then won over (allied, following: influence's), sent to fetch the chalk (its errand's square its mind's afx and afy, order's) and let go (\"tell the bandit to leave\": friendly, no errand), put two squares past the sword facing it, its look due at once: what it saw before its errand forgotten as the errand was given (its dig_t no TW_SEEN as it's let go: the world's take of nothing, order's), its first look a take asked from where it stands, no step first toward the errand's square plus its old offsets; then it goes to the square beside the sword on its side and takes it up there",
+      name: 'dq0denwalkto', near: ['denizens'], what: "Dingus Quest Zero's denizen's own walk over to a thing it wants ends beside the thing, and it takes it there (aim's, 2026-12-11: OPEN.md's W10, bw's follow-up; the user's P2, the character's walk over the same for every actor: dq0d.c's s_take_way, the world's TW_SEEN its offsets from the square the denizen asked from, kept by its mind, the thing's own square gone to wherever it's gone since, asked again beside it): seed 1's bandits (dq0dentake's theme, each game's own folder), the character given a sword (dq0 -k), on a straight passage of fourteen squares that goes on four past the thing (wayRun's: no way round a body on it), the sword dropped on its tenth square, the lit torch on the square before it (its light reaching every square the games use, in the character's sight: the turns pace moves one out of sight coarsely), a bandit put three squares before them, its weapon not to hand (agear's AG_ARMED off), facing them, its home there (its mind's: its leash's, no bar to the walk), the character in the dark at the passage's other end, turned about twice (its view of the passage fresh), waiting a minute at a time, twelve: the bandit walks to the square beside the sword and takes it up there (E_BEAT WB_PICKS of the bandit's; the sword its own after, IW_DEN, none lying; what it saw forgotten as it takes it, the world's: no step after, the character resting, no idle wandering in its sight), never further on (its squares as the world writes them, from its first step to the take).  The stale ones, as the world first tells it it sees the sword (its dig_t TW_SEEN): the sword hidden (I_HIDDEN, unsensed as it comes): it walks to the square beside where it lay and asks there, nothing taken, never further on; put three squares past the sword (walked off, within its sight's four squares): it goes back to the square beside it on its side and takes it up there, never nearer before; put five short of it, two behind where it set out (walked off beyond its sight), its next look due at once: it asks again from where it stands, no nearer the sword first (its mind's square for its take that square as the world reads it), the world telling it nothing (the sword out of its sight).  Aim's second round's: its home's leash ending where it stands (its home twice its range and 8 squares behind it, kinds.txt's range: the leash a fight's walk has): it walks on past its leash to the square beside the sword and takes it up there (its walk to a thing it sees not on its leash, WORLD-MODEL.md's P1); and the chalk dropped three squares past the sword too (dq0 -k), the bandit's look and its turn put off as the world first tells it it sees the sword, then won over (allied, following: influence's), sent to fetch the chalk (its errand's square its mind's afx and afy, order's) and let go (\"tell the bandit to leave\": friendly, no errand), put two squares past the sword facing it, its look due at once: what it saw before its errand forgotten as the errand was given (its dig_t no TW_SEEN as it's let go: the world's take of nothing, order's), its first look a take asked from where it stands, no step first toward the errand's square plus its old offsets; then it goes to the square beside the sword on its side and takes it up there.  Leash's (2026-12-14, W11: WORLD-MODEL.md's P1, \"the leash bounds how far it goes out, never whether it can come home\"): the short one, the sword taken two squares past its leash, then the character turned away (the bandit out of its sight: the turns pace's coarse moves) and waiting two hours, an hour at a time: it comes back within its leash, never a step further from home while past it (today it stands where it took the sword, every step from there past its leash refused)",
       init: 't_rc', cycles: 8000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'echo hour 128 >> /ram/s.sc',
         "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt",
         ...WALK_GAMES.flatMap((G, i) => ['mkdir /ram/g' + i, 'cp /ram/g/theme.txt /ram/g' + i + '/theme.txt', 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g' + i + ' -k sword' + (G.free ? ',chalk' : '') + ' -S /ram/s.sc', 'look', 'drop the sword', 'drop the lit torch', ...(G.free ? ['drop the chalk'] : []), 'wait',
-          'turn around', 'turn around', 'wait 1 minute', ...(G.free ? ['tell the bandit to fetch the chalk', 'tell the bandit to leave'] : []), ...Array(11).fill('wait 1 minute'), 'quit', 'rm -r /ram/g' + i]), 'echo $status'] })) },
+          'turn around', 'turn around', 'wait 1 minute', ...(G.free ? ['tell the bandit to fetch the chalk', 'tell the bandit to leave'] : []), ...Array(11).fill('wait 1 minute'), ...(G.leash ? ['turn around', 'wait 1 hour', 'wait 1 hour'] : []), 'quit', 'rm -r /ram/g' + i]), 'echo $status'] })) },
       start(m) {
         const self = this, a = m.acia, read = a.read;
         let typed = '', g = 0, mins = 0;
@@ -1408,6 +1459,11 @@ module.exports = {
               if (/^dq0 /.test(typed)) { ++g; mins = 0; m.walkCur = null; }
               if (typed === 'wait 1 minute') ++mins;
               const G = WALK_GAMES[g - 1], w = self.walks[g - 1] || (self.walks[g - 1] = { g, tr: [] });
+              if (G && G.leash && w.k !== undefined && m.dq0 && m.dq0.bank(0)) {   // (Short's: the character turned away, the bandit out of its sight)
+                const h = m.dq0.bank(0), { L } = m.dq0.layout();
+                if (typed === 'turn around' && mins) w.away = now32(h, L);
+                if (typed === 'wait 1 hour' && w.awayVis === undefined) w.awayVis = walkVis(m, h, L, w.run);
+              }
               if (G && m.dq0 && m.dq0.bank(0)) {
                 if (typed === 'look') dq0SceneNow(m, (h, L, K, at, named) => {
                   const k = [...Array(L.nactors).keys()].find(j => h[at(j) + L.aState] && named(j) === 'bandit'), run = wayRun(m, h, L, WALK_N, true);
@@ -1502,7 +1558,7 @@ module.exports = {
           if (!w.told) return f.push(id + 'the world never told the bandit it sees the sword (TW_SEEN): ' + JSON.stringify(w.tr.filter(e => e.dig !== undefined)));
           const last = ts.filter(t => /^wait/.test(t.line)).pop(), items = (last && last.after && last.after.items || []).filter(t => t.name === 'sword');
           const took = r => {                     // (r walkCheck's: after the take no step on, what it saw forgotten as it takes it)
-            const t0 = r.beats.length ? r.beats[0].t : Infinity, on = w.tr.filter(e => e.pos && e.now > t0).map(e => r.along(e.pos));
+            const t0 = r.beats.length ? r.beats[0].t : Infinity, on = w.tr.filter(e => e.pos && e.now > t0 && !(e.now >= w.away)).map(e => r.along(e.pos));   // (Short's: till it's out of sight)
             w.notes.push(id + 'its squares after the take: ' + (on.join(' ') || 'none'));
             if (on.length) f.push(id + 'walked on after it took up the sword (what it saw kept, a stale aim): its squares ' + JSON.stringify(on));
             if (!items.some(t => t.where === 'IW_DEN' && t.did === w.did)) f.push(id + 'the sword not the bandit\'s own after (IW_DEN): ' + JSON.stringify(items));
@@ -1514,7 +1570,15 @@ module.exports = {
             const ap = p => Math.max(Math.abs(p[0] - w.home[0]), Math.abs(p[1] - w.home[1]));
             this.notes.push(id + 'its home ' + w.home + ', its leash ' + w.lim + ' squares: square ' + WALK_AT + ' ' + ap(w.run[WALK_AT]) + ' from it, the sword ' + ap(w.run[WALK_THING]));
             if (ap(w.run[WALK_AT]) !== w.lim || ap(w.run[WALK_AT + 1]) <= w.lim) f.push(id + 'its leash not ending where it stood: ' + ap(w.run[WALK_AT]) + ' of ' + w.lim);
-            took(walkCheck(f, id, w, ts, { beat: 'WB_PICKS', what: 'took up the sword' }));
+            const r = walkCheck(f, id, w, ts, { beat: 'WB_PICKS', what: 'took up the sword' });
+            took(r);
+            if (w.away === undefined || w.awayVis === undefined) f.push(id + 'the character not turned away after the take');
+            else {                                 // (Leash's: back within its leash after, out of the character's sight)
+              const t0 = r.beats.length ? r.beats[0].t : Infinity, at = w.tr.filter(e => e.pos && e.now <= t0).pop();
+              const sq = at && r.along(at.pos);
+              if (sq === undefined || w.awayVis[sq] !== '0') f.push(id + 'the bandit still in the character\'s sight once it turned away (T_VIS): ' + w.awayVis + ', the bandit on ' + sq);
+              else leashBack(f, id, Object.assign({}, w, { start: at.pos, from: w.away }), w.lim);
+            }
           } else if (G.free) {                     // (Let go after its errand: what it saw before never read from the errand's square)
             const sw = (line, order) => { const t = ts.find(x => x.line === line); if (!t || !dq0Rep(t, 'sway', { kind: 'SW_ORDER', order, result: 'SR_OK' }).length) f.push(id + 'not ' + line + ': ' + JSON.stringify(t && t.replies.filter(r => r.req === 'sway'))); };
             if (!w.frozen || !w.won) return f.push(id + 'the bandit not held, or not won over, as it was told it sees the sword');
@@ -1625,6 +1689,165 @@ module.exports = {
         this.notes = w.notes;
         const last = T.filter(t => /^wait/.test(t.line)).pop(), body = (last && last.after && last.after.items || []).find(t => t.n === w.body);
         if (!body || body.fuel !== 2 || body.where !== 'IW_SQUARE') f.push('the body not a meal less, lying where it lay: ' + JSON.stringify(body));
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0denleash', near: ['denizens'], what: "Dingus Quest Zero's denizen left past its leash makes its way back (leash's, 2026-12-14: OPEN.md's W11, decided by WORLD-MODEL.md's P1: \"a creature away from its haunt makes its way back; the leash bounds how far it goes out, never whether it can come home\": a step that takes it no further from home than it stands always within its leash, a step further from home past it refused; dq0d.c's leash, every walk's test by it): a straight passage (wayRun's: no way round a body on it), the character in the dark at its end, a denizen put on it with its home (its mind's) on the passage's line, past its leash, the others sent off, each fed.  Seed 3's giant rats on fourteen squares (the stand-in's; a rat's idle leash its range, kinds.txt's ten squares): one on its eighth square, its home six squares beyond its far end (twelve squares off: two past its leash), the lit torch on its eleventh (the rat in the character's sight), the character searching six times, a minute at a time (not resting: an idler in its sight wanders): it wanders back within its leash, never a step further from home while past it; one on its fourth square, its home two squares behind the character, put to flight (the minds' fled, twelve of its turns: away from the character, past its leash): its flight over, it comes back within its leash; one as the first, won over (allied, following) and let go (\"tell the rat to leave\": friendly, no errand): it makes its way back within its leash; one as the first, the torch doused (the rat out of the character's sight: the turns pace's coarse moves): it comes back within its leash, a few squares at a time.  Seed 2's garrison (dq0daily's theme) on nine squares, the game at 18 o'clock (the scene's hour): a soldier whose day then is its bed (its number's: a watch-keeper's third, asleep from 18 o'clock till about 20; its bed its home), on the passage's fifth square, its home 38 squares beyond its far end (42 squares off: two past its day's leash, twice its range and eight squares, kinds.txt's), its day asked again, the character ten squares or more behind it in the dark (out of its senses), waiting half an hour at a time, four times: it walks toward its bed, back within its leash, and sleeps as near as it gets (its way on shut), never asleep past its leash.  Today none of them comes back: every step from where it stands past its leash refused (asleep where it stands, the soldier, no way nearer within its leash)",
+      init: 't_rc', cycles: 6000e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['echo hour 128 >> /ram/s.sc', 'echo hour 18 > /ram/d.sc', 'mkdir /ram/s2',
+        "echo 'faction | Guard | manarms | 0-0 | 12 | captain | 0 | u | -' > /ram/s2/theme.txt",
+        ...LEASH_GAMES.flatMap((G, i) => ['mkdir /ram/l' + i, ...(G.day ? ['cp /ram/s2/theme.txt /ram/l' + i + '/theme.txt'] : []),
+          'dq0 -p t -s ' + G.seed + ' -c /ram/c.hm -T -d /ram/l' + i + (G.day ? ' -S /ram/d.sc' : ' -S /ram/s.sc'), 'look', G.lit ? 'drop the lit torch' : 'douse the torch', 'wait',
+          'turn around', 'turn around', ...(G.ally ? ['tell the rat to leave'] : []), ...Array(G.day ? 4 : 6).fill(G.day ? 'wait 30 minutes' : 'search'), 'quit', 'rm -r /ram/l' + i]), 'echo $status'] })) },
+      start(m) {
+        const self = this, a = m.acia, read = a.read;
+        let typed = '', g = 0, n = 0;
+        self.games = [];
+        a.read = (r, t) => {
+          if (r === 0 && a.rdrf) {
+            const c = a.rx;
+            if (c === 13) {
+              if (/^dq0 /.test(typed)) { ++g; n = 0; m.walkCur = null; }
+              const G = LEASH_GAMES[g - 1], w = self.games[g - 1] || (self.games[g - 1] = { g, tr: [] });
+              if (G && m.dq0 && m.dq0.bank(0)) {
+                if (typed === 'look') dq0SceneNow(m, (h, L, K, at, named) => {
+                  const R = dq0Rec(m), id = j => { const q = R.at(h[at(j) + L.aDen]); return R.mem[q + R.ID] | R.mem[q + R.ID + 1] << 8; };
+                  const k = [...Array(L.nactors).keys()].find(j => h[at(j) + L.aState] && named(j) === G.kind && (!G.day || id(j) % 3 === 0)), run = wayRun(m, h, L, G.n || LEASH_N, true);
+                  dq0Alone(m, h, L, K, at, k === undefined ? [] : [k]);
+                  if (!run || k === undefined) return;
+                  w.den = h[at(k) + L.aDen];
+                  if (G.day && !(w.pc = leashAway(m, h, L, run[G.at], Math.sign(run[1][0] - run[0][0]), Math.sign(run[1][1] - run[0][1])))) return;
+                  if (G.lit) PC_AT(...run[LEASH_LIGHT], ...run[LEASH_LIGHT - 1])(h, L);
+                  else PC_AT(...(w.pc || run[0]), ...run[1])(h, L);
+                  DEN_AT(m, w.den, ...run[G.at])(h, L, K, at);
+                  w.run = run;
+                }, null, 'the character on a passage\'s square, a ' + G.kind + ' on it, the others off', true);
+                if (typed === 'wait' && w.run) dq0SceneNow(m, PC_AT(...(w.pc || w.run[0]), ...w.run[1]), null, 'the character at the passage\'s end, in the dark' + (w.pc ? ', or out of the soldier\'s senses' : ''), true);
+                if (['search', 'wait 30 minutes', 'tell the rat to leave'].includes(typed) && !n++ && w.run) dq0SceneNow(m, (h, L, K, at, named, sc) => {
+                  const k = denSlot(h, L, w.den), soon = 50 + now32(h, L), P = w.run, dx = Math.sign(P[1][0] - P[0][0]), dy = Math.sign(P[1][1] - P[0][1]);
+                  if (k === undefined) return;
+                  const e = P[G.home < 0 ? 0 : P.length - 1], home = [e[0] + G.home * dx, e[1] + G.home * dy];
+                  const ram = dq0LaterRam(m), ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
+                  for (let i = 0; i < 4; i++) h[at(k) + L.aReady + i] = soon >>> (8 * i) & 255;
+                  h[at(k) + L.aFace] = faceTo(P[G.at], home);
+                  walkHome(m, k, home);
+                  if (!G.day) sc.want(k, { h: 0, t: 0 });   // (Fed: no hunter's range)
+                  if (G.fled) ram[ad('fled') + k] = G.fled;
+                  if (G.ally) {                         // (Won over: influence's, allied and following)
+                    const R = dq0Rec(m);
+                    h[at(k) + L.aAttitude] = R.mem[R.at(w.den) + R.ATTITUDE] = K.AT_ALLIED;
+                    ram[ad('aorder') + k] = K.OR_FOLLOW;
+                  }
+                  if (G.day) { const d = now32(h, L) >>> 8; ram[ad('aday') + 2 * k] = d & 255; ram[ad('aday') + 2 * k + 1] = d >> 8 & 255; }   // (Its day asked again: its bed its home)
+                  Object.assign(w, { k, home, start: P[G.at], did: h[at(k) + L.aDid] | h[at(k) + L.aDid + 1] << 8, from: now32(h, L), vis: walkVis(m, h, L, P) });
+                  m.walkCur = w;
+                  denTrack(m);
+                }, null, 'the ' + G.kind + ' free in five seconds, its home past its leash' + (G.fled ? ', put to flight' : G.ally ? ', won over' : G.day ? ', its day asked again' : ''), true);
+              }
+              typed = '';
+            } else if (c >= 32 && c < 127) typed += String.fromCharCode(c);
+          }
+          return read(r, t);
+        };
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [], T = dq0Turns(m);
+        this.notes = [];
+        LEASH_GAMES.forEach((G, i) => {
+          const w = this.games[i] || {}, id = G.id + ': ', ts = walkTurns(T, i);
+          if (!w.run) return f.push(id + 'the scene not set: no passage of ' + (G.n || LEASH_N) + ' squares near, or no ' + G.kind);
+          if (w.k === undefined) return f.push(id + 'the ' + G.kind + ' not freed');
+          if ((w.vis[G.fled ? w.run.length - 1 : G.at] === '1') !== !!G.lit) return f.push(id + (G.fled ? 'the passage\'s far end' : 'the ' + G.kind) + (G.lit ? ' not' : '') + ' in the character\'s sight as it\'s freed (T_VIS): ' + w.vis);   // (A flight's: where it flees to)
+          const lim = G.day ? walkLeash(G.kind) : (walkLeash(G.kind) - 8) / 2;   // (Its day's walk's; else idle, its range)
+          if (G.ally) {
+            const t = ts.find(x => x.line === 'tell the rat to leave');
+            if (!t || !dq0Rep(t, 'sway', { kind: 'SW_ORDER', order: 'OR_HOME', result: 'SR_OK' }).length) f.push(id + 'not let go: ' + JSON.stringify(t && t.replies.filter(r => r.req === 'sway')));
+          }
+          leashBack(f, id, w, lim, G.fled);
+          if (G.day) {                            // (Its bed: never asleep past its leash, as it would be where it stood)
+            const ap = p => Math.max(Math.abs(p[0] - w.home[0]), Math.abs(p[1] - w.home[1]));
+            const me = ts.filter(t => t.line === 'wait 30 minutes').map(t => t.after && t.after.actors.find(x => x.state && x.did === w.did)).filter(Boolean);
+            w.notes.push(id + 'its doings ' + me.map(x => x.doing + ' ' + ap([x.x, x.y])).join(', '));
+            if (!me.length) f.push(id + 'the soldier not about the character as it waits');
+            if (me.some(x => x.doing === 'DO_SLEEP' && ap([x.x, x.y]) > lim)) f.push(id + 'asleep past its leash (' + lim + ' squares of home): ' + me.map(x => x.doing + ' ' + ap([x.x, x.y])).join(', '));
+            if (!me.some(x => x.doing === 'DO_SLEEP' || x.doing === 'DO_ROAM')) f.push(id + 'not on its way to its bed nor asleep: ' + me.map(x => x.doing).join(', '));
+          }
+          this.notes.push(...(w.notes || []));
+        });
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0digleash', outfit: true, near: ['denizens', 'map'], what: "Dingus Quest Zero's tunneller past its leash digs only nearer home (leash's, 2026-12-14: OPEN.md's W11, decided by WORLD-MODEL.md's P1: \"the leash bounds how far it goes out, never whether it can come home\": dq0d.c's dig_way by its leash, a fight's reach of home, twice its range and eight squares (kinds.txt's: 68 squares a dwarf miner's), past it no square further from home than it stands): dq0tunnel's scene (a hand-written theme's dwarf miners, seed 1; the character in their guardroom, the portcullis it came in by let down behind it; one of them put in the passage beyond it, hostile, drawn on to where it last sensed the character, its tries at the portcullis given up), twice, its home (its mind's) on the line through the door, three squares past its leash: behind the character (the way round the door dug nearer home): it digs its way round (E_DEN's DIG.THROUGH, the square dug a square nearer home than where it stood, still past its leash; today none: every square to dig past its leash), never a step further from home while past it (its walk and its digging, till the character waits after); behind the dwarf (the way round further from home): no dig begun, never a step further from home",
+      init: 't_rc', cycles: 4000e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'echo hour 128 >> /ram/s.sc',
+        "echo 'faction | Diggers | khuzmin | 0-0 | 96 | - | 0 | w | -' > /ram/g/theme.txt",
+        ...DIG_LEASH.flatMap((G, i) => ['mkdir /ram/g' + i, 'cp /ram/g/theme.txt /ram/g' + i + '/theme.txt', 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g' + i + ' -S /ram/s.sc',
+          'open the door', 'go through it', 'turn around', 'close the door ahead', 'wait', 'wait 2 hours', 'wait', 'quit', 'rm -r /ram/g' + i]), 'echo $status'] })) },
+      start(m) {
+        dq0OnWords(m, DIG_LEASH.map((G, i) => ({ g: i + 1, line: 'wait 2 hours', n: 1, words: 'A fresh tunnel opens', text: 'stop\r' })));
+        const self = this, others = (h, L) => { for (let k = 0; k < L.nactors; k++) if (h[L.actor + k * L.actorSize + L.aName] && (!m.walkCur || k !== m.walkCur.k)) h[L.actor + k * L.actorSize + L.aAttitude] = 3; };
+        dq0Scene(m, DIG_LEASH.flatMap((G, i) => ['wait 2 hours', 'stop'].map(line => ({ g: i + 1, line, n: 1, call: others }))));   // (The other miners let be)
+        const a = m.acia, read = a.read;
+        let typed = '', g = 0, done = false;
+        self.games = [];
+        a.read = (r, t) => {
+          if (r === 0 && a.rdrf) {
+            const c = a.rx;
+            if (c === 13) {
+              if (/^dq0 /.test(typed)) { ++g; done = false; m.walkCur = null; }
+              const G = DIG_LEASH[g - 1], w = self.games[g - 1] || (self.games[g - 1] = { g, tr: [] });
+              if (G && typed === 'wait' && done && w.k !== undefined && w.to === undefined && m.dq0 && m.dq0.bank(0)) { const h = m.dq0.bank(0), { L } = m.dq0.layout(); w.to = now32(h, L); }   // (Its walk and its dig till then: a fight after, its own leash's)
+              if (G && typed === 'wait' && !done && m.dq0 && m.dq0.bank(0)) dq0SceneNow(m, (h, L, K, at, named) => {   // (dq0tunnel's scene: one dwarf miner beyond the shut door ahead, hostile, drawn on; its home past its leash)
+                const u16 = o => h[o] | h[o + 1] << 8, w16 = (o, v) => { h[o] = v & 255; h[o + 1] = v >> 8 & 255; };
+                const px = u16(L.pcX), py = u16(L.pcY), sn = h[L.pcSn], S = stratumRec(m, sn), ch = liveChunks(m, sn);
+                const tile = (x, y) => { const b = S && ch[((x - S.x0) >> 5) + ',' + ((y - S.y0) >> 5)]; return b ? b[443 + ((y - S.y0) & 31) * 32 + ((x - S.x0) & 31)] & 15 : -1; };
+                const f = h[L.pcFace], dx = [0, 1, 1, 1, 0, -1, -1, -1][f], dy = [-1, -1, 0, 1, 1, 1, 0, -1][f];
+                const k = [...Array(L.nactors).keys()].find(j => named(j) === 'dwarf miner'), lim = walkLeash('dwarf miner');
+                done = true;
+                if (k === undefined || !ch || tile(px + dx, py + dy) !== 3 || ![1, 4].includes(tile(px + 2 * dx, py + 2 * dy))) return;
+                const x = px + 2 * dx, y = py + 2 * dy, o = at(k), home = G.near ? [px - (lim + 1) * dx, py - (lim + 1) * dy] : [x + (lim + 3) * dx, y + (lim + 3) * dy];
+                w16(o + L.aX, x); w16(o + L.aY, y); h[o + L.aSn] = sn; h[o + L.aAttitude] = K.AT_HOSTILE; h[o + L.aDoing] = 0;
+                const R = dq0Rec(m), q = R.at(h[o + L.aDen]);
+                R.mem[q + R.X] = x & 255; R.mem[q + R.X + 1] = x >> 8; R.mem[q + R.Y] = y & 255; R.mem[q + R.Y + 1] = y >> 8; R.mem[q + R.SN] = sn; R.mem[q + R.ATTITUDE] = K.AT_HOSTILE;
+                const ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1')), ram = dq0LaterRam(m);
+                ram[ad('drawn') + k] = 8;
+                ram[ad('atry') + k] = ((f >> 1) + 2 & 3) | 3 << 2;   // (Its tries at the portcullis given up already: dq0tunnel's)
+                ram[ad('lsx') + 2 * k] = px & 255; ram[ad('lsx') + 2 * k + 1] = px >> 8;
+                ram[ad('lsy') + 2 * k] = py & 255; ram[ad('lsy') + 2 * k + 1] = py >> 8;
+                walkHome(m, k, home);
+                h[L.denSeq] = h[L.denSeq] + 1 & 255;
+                Object.assign(w, { k, home, lim, start: [x, y], from: now32(h, L), pc: [px, py] });
+                m.walkCur = w;
+                denTrack(m);
+              }, null, 'the dwarf beyond the door, its home three squares past its leash ' + (G.near ? 'behind the character' : 'behind it'), true);
+              typed = '';
+            } else if (c >= 32 && c < 127) typed += String.fromCharCode(c);
+          }
+          return read(r, t);
+        };
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const T = dq0Turns(m), f = [], { K } = m.dq0.layout(), DIG = dq0Den(K, 'DIG.BEGUN'), DUG = dq0Den(K, 'DIG.THROUGH');
+        this.notes = [];
+        DIG_LEASH.forEach((G, i) => {
+          const w = this.games[i] || {}, id = G.id + ': ', ts = walkTurns(T, i);
+          if (w.k === undefined) return f.push(id + 'the scene not set: no dwarf miner near, or no portcullis ahead with a floor beyond it');
+          const ap = p => Math.max(Math.abs(p[0] - w.home[0]), Math.abs(p[1] - w.home[1])), d0 = ap(w.start);
+          const dens = ts.flatMap(t => t.dens).filter(e => e.who === w.k + 1), digs = dens.filter(e => dq0Act(K, e) === DIG), dug = dens.filter(e => dq0Act(K, e) === DUG).map(e => [e.w1, e.w2]);
+          const ds = leashDs(w);                // (Its squares from its start, its dig's spells, till the character waits after)
+          this.notes.push(id + 'its home ' + w.home + ', its leash ' + w.lim + ': its distances from home ' + ds.join(' ') + '; dug through ' + dug.map(p => p + ' (' + ap(p) + ')').join(', ') + '; spells begun ' + digs.length);
+          if (d0 <= w.lim) return f.push(id + 'not past its leash as it was put: ' + d0 + ' of ' + w.lim);
+          if (ds.some((d, j) => j && ds[j - 1] > w.lim && d > ds[j - 1])) f.push(id + 'a step further from home while past its leash: ' + ds.join(' '));
+          if (dug.some(p => ap(p) >= d0)) f.push(id + 'a square dug no nearer home than it stood (' + d0 + '): ' + dug.map(p => p + ' (' + ap(p) + ')').join(', '));
+          if (G.near && !dug.length) f.push(id + 'no way dug round the door, nearer home (E_DEN DIG.THROUGH): its distances ' + ds.join(' ') + ', spells begun ' + digs.length);
+          if (!G.near && digs.length) f.push(id + 'a dig all the same, further from home: ' + digs.length + ' spells begun');
+        });
         return f;
       },
       sdcard: true
