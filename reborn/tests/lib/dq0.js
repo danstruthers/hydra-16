@@ -1564,7 +1564,7 @@ function dq0Ad(lbl) {
     if (v !== null) return v;
     if (!dq0MindOff) {
       const c = fs.readFileSync(path.join(__dirname, '..', '..', 'games', 'dq0d', 'dq0d.c'), 'latin1');
-      const body = c.slice(c.indexOf('struct mind {'), c.indexOf('static struct mind md;')).replace(/\/\*[^]*?\*\//g, '');
+      const s0 = c.indexOf('struct mind {'), body = c.slice(s0, c.indexOf('\n};', s0)).replace(/\/\*[^]*?\*\//g, '');
       const N = dq0Hub().value('NACTORS');
       dq0MindOff = {};
       let o = 0;

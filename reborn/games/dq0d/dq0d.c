@@ -219,7 +219,9 @@ struct mind {
     unsigned char   aflight[NACTORS];           /* (Each one crossing a flight, its time on its ready the world's: not
                                                 **   roused, its legs on the stairs; till it decides again) */
 };
-static struct mind md;
+struct mind md;                                 /* (Not static: apart.s's leash reads ahx, ahy) */
+typedef char leash_md[offsetof (struct mind, ahx) == 8 && offsetof (struct mind, ahy) == 24 ? 1 : -1];   /* (apart.s's
+                                                **   MD_AHX, MD_AHY) */
 #define AK_TAKE         0x80
 #define WAY_HOLD(t)     ((unsigned char) (NOW_T + (t)) | 2)
 static unsigned wlim;                           /* (step_for's lim, for way's) */
@@ -483,6 +485,7 @@ static unsigned long nextq;                     /* (When the next TQ's gone by) 
 
 unsigned __fastcall__ apart (int dx, int dy);  /* |dx| or |dy|, the more (apart.s: in assembly, asked of every
                                                 **   square the minds weigh) */
+unsigned __fastcall__ toward (int dx, int dy);  /* |dx| and |dy| together (apart.s's: the main RAM's room, leash's) */
 
 /* ---- Populations: stratum n's decided as its plan is grown (its record and links whole: the hub's STRATUM (n),
 ** copied): for each kind that lives in its style at its depth, its lairs (by the stratum's ways, if it lairs there;
@@ -887,7 +890,7 @@ unsigned char s_nearby (void)
 #define ACT_R           24                      /* Squares from the character a denizen's an actor */
 #define NEAR            16
 
-static struct actor a;
+struct actor a;                                 /* (Not static: apart.s's leash reads its square) */
 
 /* ---- Their bodies (2026-10-31, every actor's: HOUSE.md's the denizens' bodies).  Water: each kind's way with it
 ** (kinds.txt's water, the dkx's: the deepest it wades, feet, WA_DEEP; and whether it swims deeper, or flies over), the
@@ -1426,15 +1429,35 @@ static unsigned char __fastcall__ senses (unsigned char k)
     return (HUB->dsense.res & (SN_SEEN | SN_HEARD | SN_SMELT)) != 0;
 }
 
-/* A step for actor k (the copy): a way it can walk to a square no one's on, within lim squares of its home; how:
+/* A step for actor k (the copy): a way it can walk to a square no one's on, within lim squares of its home (or no
+** further from it than it stands: leash's); how:
 ** S_ANY (the way it faces, or another), S_AWAY (only one that takes it further from refx, refy (the character, or a
 ** foe): the furthest; close by it, cornered, one no nearer: a way round it, out), S_TOWARD (only one that takes it
 ** nearer, by the squares across and down together, so a step that's no nearer as the crow flies still counts: the
 ** nearest).  Its direction (4 to 7: a diagonal way's, dir_x's), or 0xFF */
 enum { S_ANY, S_AWAY, S_TOWARD };
-static unsigned __fastcall__ toward (int dx, int dy)
+
+/* A walk's leash, lim squares of actor k's home (the copy a's), never short of how far it stands from it: the leash
+** bounds how far it goes out, never whether it can come home (OPEN.md's W11, decided by WORLD-MODEL.md's P1; leash's,
+** 2026-12-14).  One past it (a flight's end, an ally let go far off, a walk to a thing it saw, a lair keeper put further
+** than its two squares) steps nowhere further from home than it stands: nearer, or round it on its ring (round what's
+** in its way), never further out; within it, lim as ever.  Every leash's test (may's, step_for's and the ways' by it,
+** the coarse moves', a tunneller's dig) by this one measure, the squares apart (apart's).  Its home on another stratum:
+** the strata share one frame (a link up under each link down, the world's s_grow_below), so the measure is from the
+** square above or below it, as ever.  apart.s's (the main RAM's room) */
+unsigned __fastcall__ leash (unsigned char k, unsigned lim);
+
+/* step_for's measure of square x, y from refx, refy (wmeas: 0 the squares apart; 1 the squares across and down
+** together, S_TOWARD's; 2 both added, S_TOWARD's diagonal ways'): one copy of it, the main RAM's room for leash's */
+static unsigned char wmeas;
+static unsigned __fastcall__ gauge (unsigned x, unsigned y)
 {
-    return (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
+    static int dx, dy;
+
+    dx = x - refx;
+    dy = y - refy;
+    x = wmeas != 1 ? apart (dx, dy) : 0;
+    return wmeas ? x + toward (dx, dy) : x;
 }
 
 /* Actor a's diagonal d (4 to 7, dir_x's) worth slant's look (part enlist_near's): within its own chunk, one of its corners
@@ -1450,7 +1473,8 @@ static unsigned char __fastcall__ cut_by (unsigned char d)
 /* The one test of actor k's (the copy a's) step d (0-7, dir_x's), the minds' (step_for's, the coarse moves', a way's
 ** followed; 2026-11-09: each had its own): the step itself by the world's rule (legal: step_ok's, a diagonal a
 ** diagonal way's, slant's: walk.h's rule, a step at a time), and the square it comes to x, y its own (may: within
-** lim squares of its home, no one on it, no deeper water than it wades nor bad air, wades's) */
+** lim squares of its home (its walk's leash, its callers' by leash: never short of where it stands), no one on it, no
+** deeper water than it wades nor bad air, wades's) */
 static unsigned char __fastcall__ legal (unsigned char d)
 {
     return d < 4 ? step_ok (a.sn, a.x, a.y, d) : cut_by (d) && slant (a.sn, a.x, a.y, DH (d));
@@ -1468,29 +1492,28 @@ static unsigned char __fastcall__ step_for (unsigned char k, unsigned lim, unsig
 
     best = 0xFF;
     s = random (2) ? a.face >> 1 : random (4);
-    wlim = lim;
+    wlim = lim = leash (k, lim);                /* (Past its leash: no further out than it stands, leash's) */
     if (how == S_TOWARD && md.aroute[k] == 1 && (d = way (k)) != 0xFF) {
         return d;                               /* (On a way found: its field's step, part ways's; the dice as ever) */
     }
-    bf = how == S_TOWARD ? toward (a.x - refx, a.y - refy) : apart (a.x - refx, a.y - refy);
+    wmeas = how == S_TOWARD;
+    bf = gauge (a.x, a.y);
 
     for (j = 0; j < 8; ++j) {
         if (j == 4) {
             if (best != 0xFF) {
                 break;                          /* (The diagonal ways only where the four give none: their cost) */
             }
-            if (how == S_TOWARD) {
-                bf += apart (a.x - refx, a.y - refy);   /* (A diagonal nearer as the crow flies too, as near across
-                                                **   and down: past a corner, round a door, a tunneller's way dug
-                                                **   round it, slice 4.11's) */
-            }
+            wmeas <<= 1;
+            bf = gauge (a.x, a.y);              /* (S_TOWARD's: a diagonal nearer as the crow flies too, as near
+                                                **   across and down: past a corner, round a door, a tunneller's way
+                                                **   dug round it, slice 4.11's; the others' as they were) */
         }
         d = j < 4 ? (s + j) & 3 : j;            /* (The four, then the diagonal ways: slant's, within its own chunk,
                                                 **   no other made for it) */
         nx = a.x + dir_x[d];
         ny = a.y + dir_y[d];
-        f = how == S_TOWARD ? toward (nx - refx, ny - refy) + (j >= 4 ? apart (nx - refx, ny - refy) : 0) :
-            apart (nx - refx, ny - refy);       /* (The walk's own test last: it's the dearest) */
+        f = gauge (nx, ny);                     /* (The walk's own test last: it's the dearest) */
         if ((how == S_AWAY && (f < bf || (f == bf && bf > 2))) || (how == S_TOWARD && f >= bf) ||
             !may (k, nx, ny, lim) || !legal (d)) {
             continue;
@@ -1526,8 +1549,8 @@ void __fastcall__ s_coarse (unsigned char k, unsigned lim)
         }
         x = a.x + dir_x[d];
         y = a.y + dir_y[d];
-        if (!may (k, x, y, lim)) {
-            continue;
+        if (!may (k, x, y, leash (k, lim))) {
+            continue;                           /* (Past its leash: no further out than it stands, each step's) */
         }
         a.x = x;
         a.y = y;
@@ -3368,10 +3391,12 @@ static unsigned char __fastcall__ dug_as (const unsigned char* p)
 unsigned char __fastcall__ s_dig_way (unsigned char k)
 {
     unsigned char j, best = 0xFF, g, t, h;
-    unsigned nx, ny, f, bf, b0;
+    unsigned nx, ny, f, bf, b0, r;
     unsigned char* p;
 
     hub_map (0);
+    r = leash (k, 2 * K.range + 8);             /* (Its reach of home, a fight's: past it, no further out than it
+                                                **   stands, leash's) */
     t = HUB->agear[k];
     g = (K.styles & K_DIGS ? DG_CLAWS : 0) | (K.styles & K_MINES ? (t & AG_PICK ? DG_PICK : 0) |
         (t & AG_SPADE ? DG_SPADE : 0) : 0);
@@ -3389,7 +3414,7 @@ unsigned char __fastcall__ s_dig_way (unsigned char k)
         nx = a.x + dir_x[j];
         ny = a.y + dir_y[j];
         if ((f = toward (nx - refx, ny - refy) + apart (nx - refx, ny - refy)) >= (DH (j) == h ? b0 : bf) || apart (nx - md.ahx[k], ny - md.ahy[k]) >
-            2 * K.range + 8 || !(p = at (a.sn, nx, ny)) ||
+            r || !(p = at (a.sn, nx, ny)) ||
             ((t = dug_as (p)) != T_WALL && t != T_ROCK && t != T_RUBBLE) || (t != T_RUBBLE && g == DG_CLAWS &&
             !s_claws_bite (t))) {
             continue;                           /* (No nearer, too far from home, not a thing it digs: claws alone
