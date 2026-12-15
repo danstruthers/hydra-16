@@ -233,6 +233,104 @@ function dq0LookFarTest(turns) {
   };
 }
 
+// dq0lookkeys: a look one way's rest at the turns pace told the same whatever the keys (hold's, 2026-12-14: WORLD-MODEL.md's Ti4,
+// "a look ahead's rest is told before the prompt"; the senses' look at the hub's ui_keys, dq0p.c's v_may): dq0lookrest's game,
+// its look at once's scene for the first look ahead (put 4 squares from a chunk's edge, facing it, on a straight run of floor,
+// the chunk past it not made nor made ahead, its light 12 squares, its sight 0), played five times, "listen" typed after the
+// prompt in the first and in the look's answer in the others, its first key 0, 30,000, 90,000 and 130,000 cycles after "You peer
+// ahead" is out: the rest ("Peering on, ...") told in the look's own answer, before the listen's, in each, and the five games'
+// sentences the same, the line typed and its echo left out (the base's too: the rest's chunk made by the time its look runs)
+const LOOK_KEYS_LAGS = [0, 30000, 90000, 130000];
+function dq0LookKeysTest() {
+  const pre = ['bind -a /sd/0/games /bin', 'hmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm', 'echo b115200 >/dev/serctl'], game = 'dq0 -p t -s 3 -c /ram/c.hm -T';
+  const N = LOOK_KEYS_LAGS.length + 1, lines = [...pre, ...Array.from({ length: N }, (x, g) => [game, 'look ahead', ...(g ? [] : ['listen']), 'quit']).flat(), 'echo $status'];
+  return {
+    name: 'dq0lookkeys', near: ['senses', 'time'], meaning: true, outfit: true,
+    what: "Dingus Quest Zero's look one way's rest at the turns pace told the same whatever the keys (hold's, 2026-12-14: WORLD-MODEL.md's Ti4, \"a look ahead's rest is told before the prompt\"; the senses' look at the hub's ui_keys, dq0p.c's v_may, its rest's own chunk left out of its look while a line was begun, at every pace: at the turns pace now only the real paces'): dq0lookrest's game (seed 3, a hunter), its look at once's scene set for the first look ahead (put 4 squares from a chunk's edge, facing it, on a straight run of floor, the chunk past it not made nor made ahead, its light 12 squares, its sight 0), played five times, \"listen\" typed after the prompt in the first and in the look's answer in the others, its first key 0, 30,000, 90,000 and 130,000 cycles after \"You peer ahead\" is out: the look's rest (\"Peering on, ...\") told in its own answer, before the listen's, in each, and the five games' sentences the same, the line as it's typed and its echo left out.  (A look's rest is one of the kinds of news a line is typed at, Ti4's hold's; the base passes it too: here the rest's own chunk is made by the time its look runs, so v_may's keys aren't asked)",
+    init: 't_rc', cycles: 3000e6,
+    machine: { input: dq0Typed(lines) },
+    start(m) {
+      const a = m.acia, read = a.read, shown = a.shown, norm = x => x.replace(/\s+/g, ' ');
+      let typed = '', g = -1, armed = false, story = '';
+      a.read = (r, t) => {
+        if (r === 0 && a.rdrf) {
+          const c = a.rx;
+          if (c === 13) { if (/^dq0 -p t/.test(typed)) ++g; if (typed === 'look ahead' && g >= 1 && g < N) { armed = true; story = ''; } typed = ''; }
+          else if (c >= 32 && c < 127) typed += String.fromCharCode(c);
+        }
+        return read(r, t);
+      };
+      a.shown = (v, t) => {
+        shown(v, t);
+        if (!armed) return;
+        story = norm(story + (v < 0x20 ? ' ' : String.fromCharCode(v))).slice(-200);
+        if (story.includes('You peer ahead')) {
+          armed = false;                        // (Typed in the look's answer, its first key so many cycles after its first words)
+          a.rxQueue.unshift(...'listen\r');
+          a.rxDelay = Math.max(1, LOOK_KEYS_LAGS[g - 1]);
+          a.promptFrom = -1;
+        }
+      };
+      const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0m', 'dq0m.lbl'), 'latin1');
+      const sym = n => parseInt(new RegExp('^al ([0-9A-F]+) \\.' + n + '$', 'm').exec(lbl)[1], 16);
+      const ahK = sym('_ah_k'), ahF = sym('_ah_f'), nSn = sym('_nsn'), nCx = sym('_ncx'), nCy = sym('_ncy'), put = this.put = {};
+      // (The chunks the maker's made ahead and not finished, and the one it's making or chose last: ahead.c's, its own RAM)
+      const ahead = (h, sn) => {
+        const r = m.taskRam[h[12 + 5]], u16 = o => r[o] | r[o + 1] << 8, s = new Set();
+        for (let k = 0; k < 24; k++) if (r[ahF + k] & 0x80 && r[ahK + k * 5] === sn) s.add(u16(ahK + k * 5 + 1) + ',' + u16(ahK + k * 5 + 3));
+        if (r[nSn] === sn) s.add(u16(nCx) + ',' + u16(nCy));
+        return s;
+      };
+      // (dq0lookrest's: the character put 4 squares from a chunk's edge, facing it, on a straight run of floor to it, the
+      // chunk past it not made and none in skip)
+      const place = (h, L, g, skip) => {
+        const sn = h[L.pcSn], S = stratumRec(m, sn), live = liveChunks(m, sn), TILE = 443, FACE = { E: 2, W: 6, N: 0, S: 4 };
+        const open = (b, x, y) => { const t = b[TILE + y * 32 + x] & 15; return t === 1 || t === 4; };
+        for (const k of Object.keys(live)) {
+          const [cx, cy] = k.split(',').map(Number), b = live[k];
+          for (const [nm, dx, dy] of [['E', 1, 0], ['W', -1, 0], ['S', 0, 1], ['N', 0, -1]]) {
+            const to = (cx + dx) + ',' + (cy + dy);
+            if (live[to] || skip.has(to) || cx + dx < 0 || cy + dy < 0 || (cx + dx + 1) * 32 > S.w || (cy + dy + 1) * 32 > S.h) continue;
+            for (let o = 2; o < 30 && !put[g]; o++) {
+              let run = true;
+              for (let d = 0; d <= 4 && run; d++) { const x = dx ? (dx > 0 ? 31 - d : d) : o, y = dy ? (dy > 0 ? 31 - d : d) : o; run = open(b, x, y) && (b[1467 + y * 32 + x] === b[1467 + (dy ? (dy > 0 ? 31 : 0) : y) * 32 + (dx ? (dx > 0 ? 31 : 0) : x)]); }
+              if (!run) continue;
+              const x = S.x0 + cx * 32 + (dx ? (dx > 0 ? 27 : 4) : o), y = S.y0 + cy * 32 + (dy ? (dy > 0 ? 27 : 4) : o);
+              h[L.pcX] = x & 255; h[L.pcX + 1] = x >> 8; h[L.pcY] = y & 255; h[L.pcY + 1] = y >> 8; h[L.pcFace] = FACE[nm];
+              put[g] = { k, to, x, y, nm };
+            }
+          }
+        }
+      };
+      dq0Scene(m, Array.from({ length: N }, (x, g) => ({ g: g + 1, line: 'look ahead', n: 1, call: (h, L) => { place(h, L, g, ahead(h, h[L.pcSn])); h[L.pcLight] = 12; h[L.pcsum + L.sSight] = 0; } })));
+    },
+    expect: ['% echo $status'],
+    check(m, out) {
+      const f = [], notes = this.notes = [], typing = /\x1b\[\d+;(?:1H\x1b\[K(?:\x1b\[\?25h)?|\d+H(?:\x1b\[K)?\x1b\[\?25h)[^\x1b\n]*/g;
+      const s = dq0Prose(out.replace(typing, '')).replace(/> listen\b/g, ' '), gs = [];   // (The line, as it's drawn and as it's entered, left out)
+      for (let i = s.indexOf('D I N G U S'); i >= 0; i = s.indexOf('D I N G U S', i + 1)) gs.push(i);
+      if (gs.length !== N) return ['not ' + N + ' games: ' + gs.length];
+      const game = k => { const t = s.slice(gs[k], k + 1 < gs.length ? gs[k + 1] : s.length); return t.slice(0, t.indexOf('> quit')); };
+      const sents = t => t.replace(/ ?\.{3,}/g, ' ...').replace(/(?:\s+\.)+/g, ' ...').split(/(?<=[.!?:])\s+/).map(x => x.trim()).filter(Boolean);
+      const g0 = sents(game(0));
+      for (let k = 0; k < N; k++) {
+        const t = game(k), at = k ? 'its line ' + LOOK_KEYS_LAGS[k - 1] + ' cycles after the look\'s first words' : 'its line after the prompt';
+        const look = t.lastIndexOf('You peer ahead'), rest = t.indexOf('Peering on, ', look), heard = t.indexOf('You listen', look);
+        notes.push('game ' + (k + 1) + ' (' + at + '): put ' + JSON.stringify((this.put || {})[k] || null));
+        if (!this.put || !this.put[k]) f.push('game ' + (k + 1) + ': no straight run to a chunk\'s edge not made, the scene not set');
+        if (look < 0 || rest < 0 || heard < 0 || rest > heard || / > Peering on, /.test(t)) f.push('game ' + (k + 1) + ' (' + at + '): the look\'s rest not told in its answer before the listen\'s (look ' + look + ', rest ' + rest + ', the listen\'s ' + heard + ')');
+        if (!k) continue;
+        const gk = sents(t);
+        let i = 0;
+        while (i < g0.length && i < gk.length && g0[i] === gk[i]) i++;
+        if (i < g0.length || i < gk.length) f.push('game ' + (k + 1) + ' (' + at + ') not the first game\'s, from sentence ' + i + ': ' + JSON.stringify(g0.slice(i, i + 3)) + ' against ' + JSON.stringify(gk.slice(i, i + 3)));
+      }
+      return f;
+    },
+    sdcard: true
+  };
+}
+
 // dq0looknear: a look one way tells what's near first and goes on as the rest is worked out (the user's, 2026-11-17: the D17
 // targets rethought; HOUSE.md's looking one way), by the hub's events, the senses' two records (WAY_NEAR, its near part's;
 // WAY_SEEN, the whole) and the words.  Seed 7's dark hall below the lit kitchen (dq0lookway's scene: the kitchen lit by its
@@ -772,6 +870,7 @@ module.exports = {
     },
     dq0LookFarTest(),
     dq0LookFarTest(true),
+    dq0LookKeysTest(),
     dq0LookNearTest(),
     dq0AskHeldTest(),
     dq0RestBusyTest(),

@@ -15,6 +15,11 @@ const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder: their f
 // (dq0lockstep's lines: the rats about the way down at seed 3 moving as the character waits, turns and looks)
 // (dq0lockwake's: dq0wakeblow's sleeper among the cultists, put to sleep in the dark; each game's lines' lag)
 const LOCK_WAKE = ['douse the torch', 'sleep'], LOCK_WAKE_LAGS = [0, 9000, 37000, 211000];
+// (dq0lockquiet's: dq0locktask's scene at these dice offsets, each game's line's first key so many cycles after the venom's
+// words, the last just inside the quiet, hub.h's TURN_QUIET, 143,000; dq0lockpast's, a line's first key well past it)
+const HUSH_R = [4, 7, 10, 13], HUSH_LAGS = [0, 30000, 90000, 130000], HUSH_PAST = 2000000;
+const HUSH_TYPING = /\x1b\[\d+;(?:1H\x1b\[K(?:\x1b\[\?25h)?|\d+H(?:\x1b\[K)?\x1b\[\?25h)[^\x1b\n]*/g;   // (The line typed as it's drawn: its row's,
+                                                // dq0Answers', or its keys from its cursor, shown, after words between)
 const LOCK_LINES = ['look', 'wait 1 minute', 'turn around', 'wait 30 seconds', 'look', 'inventory', 'wait 1 minute', 'turn left', 'wait 2 minutes', 'look'];
 
 // Dingus Quest Zero's tasks' overlays as they are in their banks (at the first prompt: dq0starttime's), each the same as
@@ -66,8 +71,8 @@ function dq0JobsTest() {
   const games = [game, game.replace(' -p n', ' -p m'), DQ0_PLAYED + game], sfx = ['', ', menacing', ', played'];
   const free = 20, gaps = [1, 2, 3, 1, 4, 2];
   const play = [...each.map(() => LINE), ...Array(free).fill(LINE)];
-  const input = [...pre.map(l => 'ā' + l + '\r'), ...games.flatMap(g => ['ā' + g + '\r', 'ālook\r',
-    ...play.map((l, k) => 'ā' + 'Ā'.repeat(k < each.length ? 3 : gaps[k % gaps.length]) + l + '\r'), 'āquit\r']), 'āecho $status\r'].join('');
+  const input = [...pre.map(l => 'Ä' + l + '\r'), ...games.flatMap(g => ['Ä' + g + '\r', 'Älook\r',
+    ...play.map((l, k) => 'Ä' + 'Ä'.repeat(k < each.length ? 3 : gaps[k % gaps.length]) + l + '\r'), 'Äquit\r']), 'Äecho $status\r'].join('');
   return {
     name: 'dq0jobs', what: 'Dingus Quest Zero\'s periodic work giving way to a command (the user\'s D17, a command\'s first letter within 720,000 cycles): the lights\' minute and the traces\' journal made due a set time before an Enter, each answer within its budget and each job run after it; and what\'s carried asked at waits that move the phase',
     meaning: true, outfit: true,
@@ -147,15 +152,15 @@ function dq0JobsTest() {
 function dq0HoldTest() {
   const LONG = 'look about the room for a while', LINE = 'inventory', WANT = 'You carry', MAX = D17.first, HELD = 8000000, LIMIT = 16000000, FREE = 1200000;
   const pre = ['bind -a /sd/0/games /bin', 'hmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm', 'echo b115200 >/dev/serctl'];
-  const slow = [...LONG].join('Ā');
+  const slow = [...LONG].join('Ä');
   // (At the normal pace the long line let go part way, as the denizens are about (seed 3's: a mind deciding, the senses and
   // their intents some 30M cycles on), and typed again from its "room": a line's first key as they're at it, its hold theirs)
-  const slow1 = [...LONG.slice(0, 14)].join('Ā') + 'Ā\x15Ā' + [...LONG.slice(15)].join('Ā');
+  const slow1 = [...LONG.slice(0, 14)].join('Ä') + 'Ä\x15Ä' + [...LONG.slice(15)].join('Ä');
   const lines = [...pre, 'dq0 -p n -s 3 -c /ram/c.hm -T', LINE, 'quit', 'dq0 -p t -s 3 -c /ram/c.hm -T', 'quit', 'echo $status'];
   // (And the normal pace's typed again at the menacing pace, and as the game is played (the user's, 2026-11-17: without the
   // runner's switches, DQ0_PLAYED), inventory's first letter held as the normal pace's)
-  const more = ['dq0 -p m -s 3 -c /ram/c.hm -T', DQ0_PLAYED + 'dq0 -p n -s 3 -c /ram/c.hm -T'].map(g => 'ā' + g + '\r' + 'ā' + slow1 + 'Ā\x15ĀĀ' + LINE + '\rāquit\r').join('');
-  const input = pre.map(l => 'ā' + l + '\r').join('') + 'ā' + lines[3] + '\r' + 'ā' + slow1 + 'Ā\x15ĀĀ' + LINE + '\rā' + 'quit\r' + 'ā' + lines[6] + '\r' + 'ā' + slow + '\x15Ā' + 'quit\r' + more + 'āecho $status\r';
+  const more = ['dq0 -p m -s 3 -c /ram/c.hm -T', DQ0_PLAYED + 'dq0 -p n -s 3 -c /ram/c.hm -T'].map(g => 'Ä' + g + '\r' + 'Ä' + slow1 + 'Ä\x15ÄÄ' + LINE + '\rÄquit\r').join('');
+  const input = pre.map(l => 'Ä' + l + '\r').join('') + 'Ä' + lines[3] + '\r' + 'Ä' + slow1 + 'Ä\x15ÄÄ' + LINE + '\rÄ' + 'quit\r' + 'Ä' + lines[6] + '\r' + 'Ä' + slow + '\x15Ä' + 'quit\r' + more + 'Äecho $status\r';
   return {
     name: 'dq0hold', what: 'Dingus Quest Zero\'s world\'s long jobs waiting from a line\'s first key to its answer\'s first word at the real paces, three seconds at most while keys go on (the user\'s "hold back"): the lights\' minute and the traces\' journal made due as a long line is typed slowly, as it\'s let go, and as a line\'s typed fast; at the turns pace not held',
     meaning: true, outfit: true,
@@ -373,7 +378,7 @@ module.exports = {
         'dq0 -p t -s 3 -c /ram/c.hm -k pick -T', 'dig down', '!stop walking', '!stop digging', 'quit',
         ...['yes', 'no', 'look'].flatMap(ans => ['dq0 -p t -s 21 -c /ram/c.hm -T', 'd', 'wait 30 minutes', ans, 'quit']),
         'dq0 -p t -s 3 -c /ram/c.hm -T -d /ram/g', 'wait 10 minutes', 'quit', 'echo done']
-        .map(l => (l[0] === '!' ? l.slice(1) : 'ā' + l) + '\r').join('') },
+        .map(l => (l[0] === '!' ? l.slice(1) : 'Ä' + l) + '\r').join('') },
       expect: ['% echo done'],
       check(m, out) {
         const T = dq0Turns(m), f = [], ev = (t, k, want) => dq0Ev(t, k, want);
@@ -918,11 +923,11 @@ module.exports = {
       name: 'dq0tiring', asks: true, what: 'Dingus Quest Zero\'s strenuous work tiring the character (the user\'s, 2026-10-20: "Tiring work includes swimming, climbing, running, battering down a door"; HOUSE.md\'s moving and tiring: the world\'s RS_EXERT at GA_WORK, the referee\'s rate the book\'s for strenuous activity, a level each five minutes) and a search cut short (the user\'s: the part done, the nearest squares first, each at the full chance), by the world\'s events and the referee\'s replies and summary (HarnMaster\'s, at these seeds): at seed 3 a pick\'s shaft (dq0 -T), each ten-minute spell two fatigue levels, a level more asked of ("You\'re tiring.  Keep digging?"), yes going on, no stopping it (nothing more charged), and a spell stopped part way tiring for the part of it done; one nearly a level tired (pc.hm\'s pace line) climbing seed 517\'s ledge (dq0harm\'s: a round without a hold first), its first round tiring it a level more, asked of, no refused part way up and the climb on up; the same battering seed 14\'s door (dq0battering\'s, the torch put down first, the pick taken), its first blow tiring it a level more, asked of, and each blow heard (a noise a blow, E_NOISE\'s NZ_BLOW); then (seed 7\'s thief by the door with a hidden dart trap, dq0traps\', at the menacing pace) two whole searches reaching every square (E_PORTAL\'s reach, 19), a third stopped at once reaching only the character\'s own square (the trap beside it not found), and in the same game again a third stopped part way reaching the door, the trap found (at the full chance: the third search\'s, as dq0traps\' whole one finds it), each search\'s reach its part done\'s',
       init: 't_rc', cycles: 2700e6,
       machine: { input: ['bind -a /sd/0/games /bin', 'hmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm', 'cp /ram/c.hm /ram/t.hm', 'echo pace 2 0 5990 >> /ram/t.hm',
-        'dq0 -p t -s 3 -c /ram/c.hm -k pick -T', 'dig down', 'yes', 'no', 'dig down', '!' + 'Ā'.repeat(3) + 'stop', 'quit',
+        'dq0 -p t -s 3 -c /ram/c.hm -k pick -T', 'dig down', 'yes', 'no', 'dig down', '!' + 'Ä'.repeat(3) + 'stop', 'quit',
         'dq0 -p t -s 517 -c /ram/t.hm', 'ne', 'e', 'u', 'no', 'quit', 'dq0 -p t -s 14 -c /ram/t.hm -k pick -a', 'drop the torch', 'break the door', 'quit',
         'hmchar -q -s 1 -u feudal -c thief -o /ram/th.hm', 'echo ml lck 95 >> /ram/th.hm',
-        ...['!stop', '!' + 'Ā'.repeat(6) + 'stop'].flatMap(st => ['dq0 -p m -s 7 -c /ram/th.hm -a', 'search', 'search', 'search', st, 'quit']), 'echo $status']
-        .map(l => (l[0] === '!' ? l.slice(1) : 'ā' + l) + '\r').join('') },
+        ...['!stop', '!' + 'Ä'.repeat(6) + 'stop'].flatMap(st => ['dq0 -p m -s 7 -c /ram/th.hm -a', 'search', 'search', 'search', st, 'quit']), 'echo $status']
+        .map(l => (l[0] === '!' ? l.slice(1) : 'Ä' + l) + '\r').join('') },
       start(m) {   // (2026-11-08, one line of sight: seed 3's rats sent off as the digs begin, dq0Alone's: one in the passage
         // below, out of the character's sight now as the character's out of its, wanders in and out of view, its stirring
         // stopping the spell short)
@@ -1019,10 +1024,10 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0locktask', meaning: true, near: ['time', 'body', 'fight'], what: "Dingus Quest Zero's lockstep turns pace with a line typed during a long task (the one-path plan's step 2, one1's, 2026-11-26: WORLD-MODEL.md's Ti4, nothing the player sees depends on how fast they type; OPEN.md's Ti4, even4's 11.2: a line typed as a long task went was taken at the round the world was in as its keys came, whatever the CPU's timing gave): dq0antidote's first game (seed 1's hostile cave adders; the character tough, an antidote stowed) at dice offset 5 (leash's round 2, 2026-12-14: at dq0antidote's 7 the adders, keeping to their lair's room, bite with venom at the fight's first exchange, and the games parted: the world's hold of the turn, turn_held's, its quiet counted from the last news, ran out some 114,000 cycles after the venom's words, before the UI marked the keys typed 50,000 and 110,000 cycles after them, so the second and third games' line was taken a turn after the first's; at 10 too, and at 4 and 13 in the suite's other layouts (4's second game at layout 37, its third at 91; 13's second and third at 37): a hole in Ti4's hold, the leash report's section 11; at 5 and 9 the scene holds and the games agree in all three layouts) played three times with the same lines, 'drink the antidote' typed in the fight as \"there's venom in it.\" is told, its first key 0, 30,000 and 90,000 cycles after those words: the world holds each turn of the long task till the UI's had its quiet (dq0w.c's turn_held), so the line is taken at the turn after what it was typed at, the three games' stories the same, sentence for sentence, and the denizens' doings in them",
+      name: 'dq0locktask', meaning: true, near: ['time', 'body', 'fight'], what: "Dingus Quest Zero's lockstep turns pace with a line typed during a long task (the one-path plan's step 2, one1's, 2026-11-26: WORLD-MODEL.md's Ti4, nothing the player sees depends on how fast they type; OPEN.md's Ti4, even4's 11.2: a line typed as a long task went was taken at the round the world was in as its keys came, whatever the CPU's timing gave): dq0antidote's first game (seed 1's hostile cave adders, its dice offset 7, dq0antidote's; the character tough, an antidote stowed) played three times with the same lines, 'drink the antidote' typed in the fight as \"there's venom in it.\" is told, its first key 0, 30,000 and 90,000 cycles after those words (and a key's 20,000): the world holds each turn of the long task till the UI has seen the quiet after its words (dq0w.c's turn_held, hush.s's: TURN_QUIET from their being out on the console to a look at its keys with none on the line), so the line is taken at the turn after what it was typed at, the three games' stories the same, sentence for sentence, and the denizens' doings in them.  (The quiet was the world's own, from the news it saw, while the console was still sending the words: it ran out some 114,000 cycles after the venom's words were out, before the UI marked the keys typed 50,000 and 110,000 cycles after them, and the second and third games' line was taken a turn after the first's; at dice offsets 4, 10 and 13 too, in one layout or another: the leash report's section 11, hold's fix, 2026-12-14; dq0lockquiet holds the class)",
       init: 't_rc', cycles: 4000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['echo att str 99 >> /ram/c.hm', 'echo att sta 99 >> /ram/c.hm', 'echo att wil 99 >> /ram/c.hm', ...['g', 'h', 'i'].flatMap(d => ['mkdir /ram/' + d, "echo 'faction | Serpents | adder | 0-0 | 96 | - | 0 | h | -' > /ram/" + d + '/theme.txt']),
-        ...['g', 'h', 'i'].flatMap(d => ['dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/' + d + ' -k antidote,remedy -R 5', 'stow the antidote', 'open the door', 'south', 'inventory', 'drink the remedy', 'quit']), 'echo $status'] })) },
+        ...['g', 'h', 'i'].flatMap(d => ['dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/' + d + ' -k antidote,remedy -R 7', 'stow the antidote', 'open the door', 'south', 'inventory', 'drink the remedy', 'quit']), 'echo $status'] })) },
       start(m) {
         const a = m.acia, read = a.read, shown = a.shown, lags = [0, 30000, 90000], norm = x => x.replace(/\s+/g, ' ');
         let typed = '', g = -1, armed = false, story = '';
@@ -1067,6 +1072,121 @@ module.exports = {
         }
         const dens = k => (m.dq0.games[k] || { dens: [] }).dens.map(e => [dq0DenWord(e), e.who, e.sx, e.sy, e.t].join(':')).join(' ');
         if (m.dq0.games.length >= 3) for (const k of [1, 2]) if (dens(k) !== dens(0)) f.push('game ' + (k + 1) + ': its denizens\' doings not the first game\'s');
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0lockquiet', meaning: true, near: ['time', 'body', 'fight'], what: "Dingus Quest Zero's turns pace's quiet after the words (WORLD-MODEL.md's Ti4: at the turns pace nothing the player sees depends on how fast they type; hold's, 2026-12-14): a line whose first key comes within the quiet after the last words the player was told are out on the console is taken at the turn after those words, whatever the layout, the dice, the ticks' phase or when the UI happens to look at its keys (the world holds each turn of the long task till the UI has seen the quiet after its words: dq0w.c's turn_held, hush.s's, TURN_QUIET from their being out to a look at the keys with none on the line; the quiet was the world's own, from the news it saw, and a line typed 50,000 cycles after the venom's words was taken a turn later than one typed at 20,000: dq0locktask at dice offset 7, and at 4, 10 and 13 in one layout or another, the leash report's section 11).  dq0locktask's scene (seed 1's hostile cave adders; the character tough, an antidote stowed) at dice offsets 4, 7, 10 and 13, each played four times with the same lines, 'drink the antidote' typed in the fight as \"there's venom in it.\" is told, its first key 0, 30,000, 90,000 and 130,000 cycles after those words (the last just inside the quiet, 143,000 cycles from the words' last byte); at each offset the four games' stories the same, sentence for sentence, and the denizens' doings in them.  The line itself, as it's typed and as it's entered (its echo), left out: where it lands among words told as it's typed (a denizen's stir, the world's look at the bodies its intents changed, at the CPU's moment in the turn) is the player's typing, not the game (at dice offset 10 the stir told before the echo or after it, the game the same)",
+      init: 't_rc', cycles: 20000e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['echo att str 99 >> /ram/c.hm', 'echo att sta 99 >> /ram/c.hm', 'echo att wil 99 >> /ram/c.hm',
+        ...HUSH_R.flatMap(r => HUSH_LAGS.flatMap(() => ['mkdir /ram/g', "echo 'faction | Serpents | adder | 0-0 | 96 | - | 0 | h | -' > /ram/g/theme.txt",
+          'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k antidote,remedy -R ' + r, 'stow the antidote', 'open the door', 'south', 'inventory', 'drink the remedy', 'quit', 'rm -r /ram/g'])), 'echo $status'] })) },
+      start(m) {
+        const a = m.acia, read = a.read, shown = a.shown, n = HUSH_R.length * HUSH_LAGS.length, norm = x => x.replace(/\s+/g, ' ');
+        let typed = '', g = -1, armed = false, story = '';
+        a.read = (r, t) => {
+          if (r === 0 && a.rdrf) {
+            const c = a.rx;
+            if (c === 13) { if (/^dq0 -p t/.test(typed)) ++g; if (typed === 'south' && g >= 0 && g < n) { armed = true; story = ''; } typed = ''; }
+            else if (c >= 32 && c < 127) typed += String.fromCharCode(c);
+          }
+          return read(r, t);
+        };
+        a.shown = (v, t) => {
+          shown(v, t);
+          if (!armed) return;
+          story = norm(story + (v < 0x20 ? ' ' : String.fromCharCode(v))).slice(-200);
+          if (story.includes("there's venom in it.")) {
+            armed = false;                      // (Typed at those words, its first key so many cycles after their last byte)
+            a.rxQueue.unshift(...'drink the antidote\r');
+            a.rxDelay = Math.max(1, HUSH_LAGS[g % HUSH_LAGS.length]);
+            a.promptFrom = -1;
+          }
+        };
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [], s = dq0Prose(out.replace(HUSH_TYPING, '')).replace(/> drink the antidote/g, ' '), gs = [], L = HUSH_LAGS.length, n = HUSH_R.length * L;   // (The line, as it's drawn and as it's entered, left out: where its keys and its echo fall among the words the player's typing's, not the game's)
+        for (let i = s.indexOf('D I N G U S'); i >= 0; i = s.indexOf('D I N G U S', i + 1)) gs.push(i);
+        if (gs.length !== n || m.dq0.games.length !== n) return ['not ' + n + ' games: ' + gs.length + ', ' + m.dq0.games.length];
+        const game = k => { const t = s.slice(gs[k], k + 1 < gs.length ? gs[k + 1] : s.length); return t.slice(0, t.indexOf('> quit')); };
+        const sents = t => t.replace(/ ?\.{3,}/g, ' ...').replace(/(?:\s+\.)+/g, ' ...').split(/(?<=[.!?:])\s+/).map(x => x.trim()).filter(Boolean);
+        const dens = k => m.dq0.games[k].dens.map(e => [dq0DenWord(e), e.who, e.sx, e.sy, e.t].join(':')).join(' ');
+        for (let k = 0; k < n; k++) {
+          const t = game(k), at = '-R ' + HUSH_R[Math.floor(k / L)] + ' at ' + HUSH_LAGS[k % L];
+          if (!/there's venom in it\./.test(t)) f.push(at + ': no venom, the scene not set');
+          if (!/You drink the antidote\./.test(t)) f.push(at + ': the antidote not drunk');
+        }
+        for (let r = 0; r < HUSH_R.length; r++) {
+          const g0 = sents(game(r * L)), d0 = dens(r * L);
+          for (let j = 1; j < L; j++) {
+            const k = r * L + j, gk = sents(game(k));
+            let i = 0;
+            while (i < g0.length && i < gk.length && g0[i] === gk[i]) i++;
+            if (i < g0.length || i < gk.length) f.push('-R ' + HUSH_R[r] + ': the game with its line ' + HUSH_LAGS[j] + ' cycles after the words not the one at 0, from sentence ' + i + ': ' + JSON.stringify(g0.slice(i, i + 3)) + ' against ' + JSON.stringify(gk.slice(i, i + 3)));
+            if (dens(k) !== d0) f.push('-R ' + HUSH_R[r] + ' at ' + HUSH_LAGS[j] + ': its denizens\' doings not the game at 0\'s');
+          }
+        }
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0lockpast', meaning: true, near: ['time', 'body', 'fight'], what: "Dingus Quest Zero's turns pace's quiet bounded (WORLD-MODEL.md's Ti4; hold's, 2026-12-14: dq0lockquiet's other side): the world holds a turn of the long task only till the UI has seen the quiet after its words (TURN_QUIET from their being out on the console to a look at its keys with none on the line, dq0w.c's turn_held, hush.s's), not for a line that may come after it.  dq0locktask's game (seed 1's hostile cave adders at dice offset 7; the character tough, an antidote stowed) played twice, 'drink the antidote' typed in the fight as \"there's venom in it.\" is told, its first key at once and 2,000,000 cycles after those words (some fourteen quiets): the later's fight goes on meanwhile, more of it told before its first key came, and its line taken at a later turn, the fight's stop (\"You stop fighting.\") told later after the venom than in the first, the antidote drunk after it in each; the two games the same till the venom's words",
+      init: 't_rc', cycles: 3000e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['echo att str 99 >> /ram/c.hm', 'echo att sta 99 >> /ram/c.hm', 'echo att wil 99 >> /ram/c.hm',
+        ...[0, 1].flatMap(() => ['mkdir /ram/g', "echo 'faction | Serpents | adder | 0-0 | 96 | - | 0 | h | -' > /ram/g/theme.txt",
+          'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k antidote,remedy -R 7', 'stow the antidote', 'open the door', 'south', 'inventory', 'drink the remedy', 'quit', 'rm -r /ram/g']), 'echo $status'] })) },
+      start(m) {
+        const a = m.acia, read = a.read, shown = a.shown, norm = x => x.replace(/\s+/g, ' ');
+        let typed = '', g = -1, armed = false, story = '', after = null;
+        this.before = [];                       // (Each game's story told after the venom's words as its line's first key came)
+        a.read = (r, t) => {
+          if (r === 0 && a.rdrf) {
+            const c = a.rx;
+            if (after !== null && g >= 0 && g < 2 && this.before[g] === undefined) this.before[g] = after;
+            if (c === 13) { if (/^dq0 -p t/.test(typed)) ++g; if (typed === 'south' && g >= 0 && g < 2) { armed = true; story = ''; after = null; } typed = ''; }
+            else if (c >= 32 && c < 127) typed += String.fromCharCode(c);
+          }
+          return read(r, t);
+        };
+        a.shown = (v, t) => {
+          shown(v, t);
+          if (after !== null && this.before[g] === undefined && after.length < 20000) after += String.fromCharCode(v);   // (As sent: dq0Prose's)
+          if (!armed) return;
+          story = norm(story + (v < 0x20 ? ' ' : String.fromCharCode(v))).slice(-200);
+          if (story.includes("there's venom in it.")) {
+            armed = false;
+            after = '';
+            a.rxQueue.unshift(...'drink the antidote\r');
+            a.rxDelay = g ? HUSH_PAST : 1;
+            a.promptFrom = -1;
+          }
+        };
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [], s = dq0Prose(out.replace(HUSH_TYPING, '')).replace(/> drink the antidote/g, ' '), gs = [];   // (The line, as it's drawn and as it's entered, left out: its sentences the game's)
+        for (let i = s.indexOf('D I N G U S'); i >= 0; i = s.indexOf('D I N G U S', i + 1)) gs.push(i);
+        if (gs.length !== 2) return ['not two games: ' + gs.length];
+        const game = k => { const t = s.slice(gs[k], k + 1 < gs.length ? gs[k + 1] : s.length); return t.slice(0, t.indexOf('> quit')); };
+        const sents = t => t.replace(/ ?\.{3,}/g, ' ...').replace(/(?:\s+\.)+/g, ' ...').split(/(?<=[.!?:])\s+/).map(x => x.trim()).filter(Boolean);
+        const told = t => sents(t).filter(x => /[a-z]/.test(x) && /[.!?]$/.test(x)).length;
+        const parts = [0, 1].map(k => {
+          const gk = sents(game(k)), v = gk.findIndex(x => /there's venom in it\.$/.test(x)), after = re => gk.findIndex((x, i) => i > v && re.test(x));
+          const stop = after(/^You stop fighting\.$/), d = after(/^You drink the antidote\.$/);
+          if (v < 0) f.push('game ' + (k + 1) + ': no venom, the scene not set');
+          if (stop < 0 || d < stop) f.push('game ' + (k + 1) + ': the fight not stopped after it, the antidote drunk after that');
+          return { gk, v, stop };
+        });
+        if (f.length) return f;
+        const [p0, p1] = parts;
+        if (p0.v !== p1.v || p0.gk.slice(0, p0.v + 1).join(' ') !== p1.gk.slice(0, p1.v + 1).join(' ')) f.push('the two games not the same till the venom\'s words');
+        const b = this.before || [];
+        if (b[1] === undefined) f.push('the later line\'s first key not seen');
+        else if (told(dq0Prose(b[1])) < 1) f.push('nothing more told in the fight before the later line\'s first key came, 2,000,000 cycles after the venom\'s words: held for it (' + JSON.stringify(dq0Prose(b[1]).slice(0, 200)) + ')');
+        if (p1.stop - p1.v <= p0.stop - p0.v) f.push('the later line taken no later: ' + (p1.stop - p1.v - 1) + ' sentences between the venom and the fight\'s stop, against ' + (p0.stop - p0.v - 1) + ' with its first key at once');
         return f;
       },
       sdcard: true
