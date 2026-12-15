@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { card, typed } = require('../../lib/common.js');
 const {
-  T_ROCK, T_FLOOR, T_WALL, T_CORR, T_WINDOW, CHUNK_BYTES, CHUNK_KEPT, WORLD_BANK_N, CSLOT_AT, CK_TILE, liveChunks, stratumRec,
+  T_ROCK, T_FLOOR, T_WALL, T_CORR, T_WINDOW, CHUNK_BYTES, CHUNK_KEPT, WORLD_BANK_N, CSLOT_AT, CK_TILE, CK_ROOM, liveChunks, stratumRec,
   dq0Story, dq0Prose, inTurn, dq0Answers, dq0Turns, dq0Ev, dq0Rep, dq0Evs, dq0Need, dq0Never, dq0Carried, dq0Named, DQ0_I,
   dq0Act, dq0Told, dq0Den, dq0DoorAct, dq0DenWord,
   dq0Typed, dq0Portal, dq0Rec, dq0Scene, dq0SceneNow, dq0PcShock, dq0Aware, dq0PortalAt, dq0OnWords, dq0Timer, dq0Alone, dq0Paces, dq0Own, dq0WhenFree,
@@ -302,8 +302,128 @@ const LEASH_GAMES = [
   { id: 'day', seed: 2, kind: 'soldier', n: 9, at: 4, home: 38, day: true },
 ];
 // (dq0digleash's: dq0tunnel's dwarf miner, its home a square past its leash on the line through the door: near, behind the
-// character (a way dug round the door nearer home); else behind the dwarf (the way round further from home))
+// character (a way dug round the door nearer home); else behind the dwarf (the way round further from home).  -R 4
+// (leash's round 2): at the seed's own dice the guardroom's dwarves, about their lair's room now (P1), have one on the
+// square just inside its portcullis as the character goes through it, so it stops on the portcullis's square and the
+// door it shuts is another (-R 1 to 3 and 6 the same); 4 and 5 give the scene, dq0tunnel's 4)
 const DIG_LEASH = [{ id: 'near', near: true }, { id: 'far' }];
+// (dq0denbend's, leash's round 2: a bend on the character's stratum's live chunks for a walker whose leash is lim: a
+// square p (floor or passage, no one on it) lim + 2 squares from a home square (the same), every way in from p going
+// further out first (from p, the squares a walk reaches whose every step is no further from home than where it stands,
+// over every square not rock, wall or window, the eight ways: none within lim of home); a way home (the four ways over
+// floor, passage and doors, level, no one on it, within the ways' field for p and home: dq0d.c's rorg, RW_W's 32 squares
+// each way) of 40 steps at most, none shorter over every square not rock, wall or window (steps, a rise); and the
+// character's square (floor or passage, no one on it, 10 to 22 squares from each of the way's: in the dark out of its
+// senses, near enough that it stays an actor, ACT_R's).  The doors on the way opened (the scene's: PS_OPEN, unlocked,
+// unbarred, a beast's way; a portcullis raised); a hidden one none of them.  { p, home, ds: the way's steps from home
+// ('x,y' -> n), way: its squares, p to home, pc, opened: the doors opened }, home the nearest the character, or null
+function bendWay(m, h, L, lim) {
+  const u16 = o => h[o] | h[o + 1] << 8, sn = h[L.pcSn], S = stratumRec(m, sn), C = S && liveChunks(m, sn);
+  if (!C) return null;
+  const at = (x, y, o) => { const b = C[((x - S.x0) >> 5) + ',' + ((y - S.y0) >> 5)]; return b ? b[o + ((y - S.y0) & 31) * 32 + ((x - S.x0) & 31)] : -1; };
+  const tile = (x, y) => { const t = at(x, y, CK_TILE); return t < 0 ? -1 : t & 15; }, open = (x, y) => [T_FLOOR, T_CORR].includes(tile(x, y));
+  const pass = (x, y) => { const t = tile(x, y); return t >= 0 && t !== T_ROCK && t !== T_WALL && t !== T_WINDOW; };
+  const taken = (x, y) => [...Array(L.nactors).keys()].some(k => { const o = L.actor + k * L.actorSize; return h[o + L.aState] && h[o + L.aSn] === sn && u16(o + L.aX) === x && u16(o + L.aY) === y; });
+  const px = u16(L.pcX), py = u16(L.pcY), D4 = [[1, 0], [0, 1], [-1, 0], [0, -1]], D8 = [...D4, [1, 1], [1, -1], [-1, 1], [-1, -1]], r = lim + 2;
+  const rorg = (a, t) => { const d = t - a; return d >= -30 && d <= 30 ? a + Math.trunc(d / 2) - 15 : d > 0 ? a - 1 : a - 30; };
+  const free = (x, y) => open(x, y) && !taken(x, y), sq = [], door = (x, y) => { const q = tile(x, y) === 3 && dq0Portal(m, sn, x, y), st = q ? q.b[q.state] : 0; return !!q && !(st & 0x20) && q; };
+  for (const key of Object.keys(C)) {
+    const [cx, cy] = key.split(',').map(Number);
+    for (let j = 0; j < 1024; j++) { const x = S.x0 + cx * 32 + (j & 31), y = S.y0 + cy * 32 + (j >> 5); if (free(x, y)) sq.push([x, y]); }
+  }
+  sq.sort((a, b) => Math.max(Math.abs(a[0] - px), Math.abs(a[1] - py)) - Math.max(Math.abs(b[0] - px), Math.abs(b[1] - py)));
+  const steps = (hx, hy, x, y, ok, box) => {                   // (Steps from home to x, y by the four ways over ok squares: ds)
+    const ds = new Map([[hx + ',' + hy, 0]]), q = [[hx, hy]];
+    for (let i = 0; i < q.length && !ds.has(x + ',' + y); i++) {
+      const [a, b] = q[i], n = ds.get(a + ',' + b);
+      for (const [di, dj] of D4) {
+        const u = a + di, v = b + dj;
+        if (u < box[0] || u >= box[0] + 32 || v < box[1] || v >= box[1] + 32 || ds.has(u + ',' + v) || !ok(u, v, a, b)) continue;
+        ds.set(u + ',' + v, n + 1); q.push([u, v]);
+      }
+    }
+    return ds;
+  };
+  for (const [hx, hy] of sq) {
+    const ap = (x, y) => Math.max(Math.abs(x - hx), Math.abs(y - hy));
+    for (let i = 0; i < 8 * r; i++) {                          // (Its ring of r squares)
+      const s = i % (2 * r), side = Math.floor(i / (2 * r)), x = hx + [-r + s, r, r - s, -r][side], y = hy + [-r, -r + s, r, r - s][side];
+      if (!free(x, y)) continue;
+      const seen = new Set([x + ',' + y]), st = [[x, y]];      // (Its ring's squares and nearer, step by step: the base's walks, leash's first round's)
+      let near = false;
+      while (st.length && !near) {
+        const [a, b] = st.pop();
+        for (const [di, dj] of D8) {
+          const u = a + di, v = b + dj;
+          if (seen.has(u + ',' + v) || !pass(u, v) || ap(u, v) > Math.max(lim, ap(a, b))) continue;
+          if (ap(u, v) <= lim) { near = true; break; }
+          seen.add(u + ',' + v); st.push([u, v]);
+        }
+      }
+      if (near) continue;
+      const box = [rorg(x, hx), rorg(y, hy)], ds = steps(hx, hy, x, y, (u, v, a, b) => (free(u, v) || door(u, v) && !taken(u, v)) && at(u, v, CK_TILE + 1024) === at(a, b, CK_TILE + 1024), box);
+      if (!ds.has(x + ',' + y) || ds.get(x + ',' + y) > 40 || steps(hx, hy, x, y, pass, box).get(x + ',' + y) < ds.get(x + ',' + y)) continue;
+      const way = [[x, y]];
+      while (ds.get(way[way.length - 1].join(',')) > 0) { const [a, b] = way[way.length - 1], n = ds.get(a + ',' + b); way.push(D4.map(([di, dj]) => [a + di, b + dj]).find(([u, v]) => ds.get(u + ',' + v) === n - 1)); }
+      const pc = sq.find(([u, v]) => way.every(([a, b]) => Math.max(Math.abs(u - a), Math.abs(v - b)) >= 10 && Math.max(Math.abs(u - a), Math.abs(v - b)) <= 22));
+      if (!pc) continue;
+      const opened = way.filter(([u, v]) => tile(u, v) === 3 && !(door(u, v).b[door(u, v).state] & 0x81));
+      opened.forEach(([u, v]) => { const q = door(u, v); q.b[q.state] = (q.b[q.state] & ~0x06) | 1; });   // (Its way's doors opened (a portcullis raised), unlocked, unbarred)
+      return { p: [x, y], home: [hx, hy], ds, way, pc, opened };
+    }
+  }
+  return null;
+}
+// (dq0lairroom's games: far, put on its room's square furthest from home; out, put out of its room; the guardroom's room, its
+// squares across)
+const LAIR_ROOM = [{ id: 'far' }, { id: 'out', out: true }], LAIR_W = 10, LAIR_N = 10;
+// (dq0lairroom's, leash's round 2: the room of stratum sn's live chunks home is in (its chunk's rooms, struct chunk's:
+// a lair's room, its home its middle, dq0d.c's s_place; the minds' ahr its squares across and down): [x0, y0, w, h], or
+// null; inRoom (R, p) true if p is one of its squares)
+const lairRoom = (m, sn, home) => {
+  const S = stratumRec(m, sn), C = S && liveChunks(m, sn), b = C && C[((home[0] - S.x0) >> 5) + ',' + ((home[1] - S.y0) >> 5)];
+  for (let r = 0; b && r < b[5]; r++) {
+    const q = CK_ROOM + r * 8, x0 = S.x0 + ((home[0] - S.x0) & ~31) + b[q], y0 = S.y0 + ((home[1] - S.y0) & ~31) + b[q + 1], R = [x0, y0, b[q + 2], b[q + 3]];
+    if (inRoom(R, home)) return R;
+  }
+  return null;
+};
+const inRoom = (R, p) => p[0] >= R[0] && p[0] < R[0] + R[2] && p[1] >= R[1] && p[1] < R[1] + R[3];
+// (dq0lairroom's: on the character's stratum's live chunks, from home (the four ways over every square not rock, wall or
+// window; a door only open, or one it opens: not locked, barred, warded nor hidden, no portcullis down), the first square
+// out of room R (floor or passage, no one on it) 6 to 12 steps from home; and the character's square (floor or passage, no
+// one on it), 11 squares or more from every square of R and the way to it (out of a dwarf's hearing, in the dark), 20 at
+// most from home (an actor still, ACT_R's): { out, steps, pc } (out null: none sought), or null)
+function lairOut(m, h, L, home, R, out) {
+  const u16 = o => h[o] | h[o + 1] << 8, sn = h[L.pcSn], S = stratumRec(m, sn), C = S && liveChunks(m, sn);
+  if (!C) return null;
+  const tile = (x, y) => { const b = C[((x - S.x0) >> 5) + ',' + ((y - S.y0) >> 5)]; return b ? b[CK_TILE + ((y - S.y0) & 31) * 32 + ((x - S.x0) & 31)] & 15 : -1; };
+  const taken = (x, y) => [...Array(L.nactors).keys()].some(k => { const o = L.actor + k * L.actorSize; return h[o + L.aState] && h[o + L.aSn] === sn && u16(o + L.aX) === x && u16(o + L.aY) === y; });
+  const door = (x, y) => { const q = dq0Portal(m, sn, x, y), st = q ? q.b[q.state] : 0; return !!q && (!!(st & 0x81) || q.kind === 0 && !(st & 0x2E)); };   // (Open, or a door it opens: PS_OPEN, PS_WRECKED; PK_DOOR, not locked, barred, warded nor hidden)
+  const free = (x, y) => [T_FLOOR, T_CORR].includes(tile(x, y)) && !taken(x, y), pass = (x, y) => { const t = tile(x, y); return t === 3 ? door(x, y) : t >= 0 && t !== T_ROCK && t !== T_WALL && t !== T_WINDOW; };
+  const sqs = [];
+  for (let y = R[1]; y < R[1] + R[3]; y++) for (let x = R[0]; x < R[0] + R[2]; x++) sqs.push([x, y]);
+  let o = null, steps = 0;
+  if (out) {
+    const ds = new Map([[home.join(','), 0]]), q = [home], via = new Map();
+    for (let i = 0; i < q.length && !o; i++) {
+      const [a, b] = q[i], n = ds.get(a + ',' + b);
+      for (const [di, dj] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+        const u = a + di, v = b + dj;
+        if (ds.has(u + ',' + v) || !pass(u, v) || n >= 12) continue;
+        ds.set(u + ',' + v, n + 1); via.set(u + ',' + v, [a, b]); q.push([u, v]);
+        if (!o && n + 1 >= 6 && !inRoom(R, [u, v]) && free(u, v)) { o = [u, v]; steps = n + 1; }
+      }
+    }
+    if (!o) return null;
+    for (let p = o; p; p = via.get(p.join(','))) sqs.push(p);
+  }
+  let pc = null;
+  for (let r = 1; r <= 20 && !pc; r++) for (let y = home[1] - r; y <= home[1] + r && !pc; y++) for (let x = home[0] - r; x <= home[0] + r && !pc; x++) {
+    if (Math.max(Math.abs(x - home[0]), Math.abs(y - home[1])) === r && free(x, y) && sqs.every(([a, b]) => Math.max(Math.abs(x - a), Math.abs(y - b)) >= 11)) pc = [x, y];
+  }
+  return pc ? { out: o, steps, pc } : null;
+}
 // (A square of floor or passage for the character out of a denizen's senses: on the stratum's live chunks, no one on it,
 // 10 to 20 squares from p, behind it (against the way (dx, dy)), the nearest; [x, y] or null)
 function leashAway(m, h, L, p, dx, dy) {
@@ -620,10 +740,10 @@ function lightHands(tests) {
 module.exports = {
   tests: [
     {
-      name: 'dq0tunnel', outfit: true, meaning: true, near: ['denizens', 'map'], what: "Dingus Quest Zero's tunnellers (slice 4.11, 2026-11-01: DENIZENS.md's tunnellers and builders, HOUSE.md's tunnellers, for review): a hand-written theme's dwarf miners (seed 1, south of the start, wary; a miner digs with the tools it carries, kinds.txt's ways m: its pick, outfits.txt's [role khuzmin]), the character in their guardroom, the portcullis it came in by let down behind it ('close the door'); one of them put in the passage beyond it, hostile, drawn on to where it last sensed the character (the scene set as the first wait's typed: the hub's actor and its record, the minds' drawn and last-sensed square poked).  A portcullis it can't raise, no way nearer: it digs its way round it (dq0d's dig_way, a diagonal round the door: nearer as the crow flies; I_KIT's KT_DIG, the world's wdig.c a spell of ten minutes at a time by the character's rules: a pick's rate on the wall, a Strength test by its sheet), its first spell seen through the portcullis (E_DEN's DE_DIG: \"The dwarf miner digs into the wall.\", or heard, a scraping in rock), the hole kept as it goes (DUG), and through (DE_DUG: the square a passage, told seen, \"A fresh tunnel opens ...\", or heard, rock falling); the dwarf come through it after; both referees",
+      name: 'dq0tunnel', outfit: true, meaning: true, near: ['denizens', 'map'], what: "Dingus Quest Zero's tunnellers (slice 4.11, 2026-11-01: DENIZENS.md's tunnellers and builders, HOUSE.md's tunnellers, for review): a hand-written theme's dwarf miners (seed 1, its dice offset 4 (leash's round 2, 2026-12-14: at the seed's own dice the guardroom's dwarves keep to it, their lair's room (WORLD-MODEL.md's P1), and one stands on the square just inside the portcullis as the character's walk comes to it, so the walk ends on the portcullis's square and the door 'close the door ahead' finds is another, an ordinary door, the dwarf put beyond it opening it; of 1 to 8, 4, 5 and 8 give the scene), south of the start, wary; a miner digs with the tools it carries, kinds.txt's ways m: its pick, outfits.txt's [role khuzmin]), the character in their guardroom, the portcullis it came in by let down behind it ('close the door'); one of them put in the passage beyond it, hostile, drawn on to where it last sensed the character (the scene set as the first wait's typed: the hub's actor and its record, the minds' drawn and last-sensed square poked).  A portcullis it can't raise, no way nearer: it digs its way round it (dq0d's dig_way, a diagonal round the door: nearer as the crow flies; I_KIT's KT_DIG, the world's wdig.c a spell of ten minutes at a time by the character's rules: a pick's rate on the wall, a Strength test by its sheet), its first spell seen through the portcullis (E_DEN's DE_DIG: \"The dwarf miner digs into the wall.\", or heard, a scraping in rock), the hole kept as it goes (DUG), and through (DE_DUG: the square a passage, told seen, \"A fresh tunnel opens ...\", or heard, rock falling); the dwarf come through it after; both referees",
       init: 't_rc', cycles: 3000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'echo hour 128 >> /ram/s.sc',
-        "echo 'faction | Diggers | khuzmin | 0-0 | 96 | - | 0 | w | -' > /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -S /ram/s.sc',
+        "echo 'faction | Diggers | khuzmin | 0-0 | 96 | - | 0 | w | -' > /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -S /ram/s.sc -R 4',
         'open the door', 'go through it', 'turn around', 'close the door ahead', 'wait', 'wait 2 hours', 'wait', 'quit', 'echo $status'] })) },
       start(m) {
         dq0OnWords(m, [{ g: 1, line: 'wait 2 hours', n: 1, words: 'A fresh tunnel opens', text: 'stop\r' }]);   // (Stopped as it's told: 2026-11-03)
@@ -905,10 +1025,10 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0denportc', outfit: true, meaning: true, near: ['denizens'], what: "Dingus Quest Zero's portcullis worked by a denizen (2026-11-02: the minds' leftovers of Phase 3C's one path, DENIZENS.md's a portcullis and a lock, HOUSE.md's denizens and doors, for review): dq0tunnel's scene, the dwarf's tries at the portcullis not given up: kept from the character by the portcullis let down (from the character's side, its winch's), it heaves at it from the far side (E_DEN DE_HEAVES, the character's code: wwin.c's heave, P_LIFT by its sheet), and raises it (DE_RAISES) or, held twice, strains at its bars (DE_BENDS), each told seen or heard, and each heard as the character's own would be (the user's, 2026-11-17, GAME-CRITIQUE.md's 4.2: the sound task's), a portcullis raised (the world's *chains), a strain a work noise (*dig); its way there found (the minds' ways: a field made, dq0d's rb).  [dq0tunnel's what, for the scene:] Dingus Quest Zero's tunnellers (slice 4.11, 2026-11-01: DENIZENS.md's tunnellers and builders, HOUSE.md's tunnellers, for review): a hand-written theme's dwarf miners (seed 1, south of the start, wary; a miner digs with the tools it carries, kinds.txt's ways m: its pick, outfits.txt's [role khuzmin]), the character in their guardroom, the portcullis it came in by let down behind it ('close the door'); one of them put in the passage beyond it, hostile, drawn on to where it last sensed the character (the scene set as the first wait's typed: the hub's actor and its record, the minds' drawn and last-sensed square poked).  A portcullis it can't raise, no way nearer: it digs its way round it (dq0d's dig_way, a diagonal round the door: nearer as the crow flies; I_KIT's KT_DIG, the world's wdig.c a spell of ten minutes at a time by the character's rules: a pick's rate on the wall, a Strength test by its sheet), its first spell seen through the portcullis (E_DEN's DE_DIG: \"The dwarf miner digs into the wall.\", or heard, a scraping in rock), the hole kept as it goes (DUG), and through (DE_DUG: the square a passage, told seen, \"A fresh tunnel opens ...\", or heard, rock falling); the dwarf come through it after; both referees",
+      name: 'dq0denportc', outfit: true, meaning: true, near: ['denizens'], what: "Dingus Quest Zero's portcullis worked by a denizen (2026-11-02: the minds' leftovers of Phase 3C's one path, DENIZENS.md's a portcullis and a lock, HOUSE.md's denizens and doors, for review): dq0tunnel's scene (its dice offset 4, dq0tunnel's), the dwarf's tries at the portcullis not given up: kept from the character by the portcullis let down (from the character's side, its winch's), it heaves at it from the far side (E_DEN DE_HEAVES, the character's code: wwin.c's heave, P_LIFT by its sheet), and raises it (DE_RAISES) or, held twice, strains at its bars (DE_BENDS), each told seen or heard, and each heard as the character's own would be (the user's, 2026-11-17, GAME-CRITIQUE.md's 4.2: the sound task's), a portcullis raised (the world's *chains), a strain a work noise (*dig); its way there found (the minds' ways: a field made, dq0d's rb).  [dq0tunnel's what, for the scene:] Dingus Quest Zero's tunnellers (slice 4.11, 2026-11-01: DENIZENS.md's tunnellers and builders, HOUSE.md's tunnellers, for review): a hand-written theme's dwarf miners (seed 1, south of the start, wary; a miner digs with the tools it carries, kinds.txt's ways m: its pick, outfits.txt's [role khuzmin]), the character in their guardroom, the portcullis it came in by let down behind it ('close the door'); one of them put in the passage beyond it, hostile, drawn on to where it last sensed the character (the scene set as the first wait's typed: the hub's actor and its record, the minds' drawn and last-sensed square poked).  A portcullis it can't raise, no way nearer: it digs its way round it (dq0d's dig_way, a diagonal round the door: nearer as the crow flies; I_KIT's KT_DIG, the world's wdig.c a spell of ten minutes at a time by the character's rules: a pick's rate on the wall, a Strength test by its sheet), its first spell seen through the portcullis (E_DEN's DE_DIG: \"The dwarf miner digs into the wall.\", or heard, a scraping in rock), the hole kept as it goes (DUG), and through (DE_DUG: the square a passage, told seen, \"A fresh tunnel opens ...\", or heard, rock falling); the dwarf come through it after; both referees",
       init: 't_rc', cycles: 7000e6,   // (2026-11-08, one line of sight: the dwarf sees the character through the bars, heaves the portcullis up and comes at it, knocking it out: the game runs on till it comes round, 6.1G cycles; 3000e6 before)
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'echo hour 128 >> /ram/s.sc',
-        "echo 'faction | Diggers | khuzmin | 0-0 | 96 | - | 0 | w | -' > /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -S /ram/s.sc',
+        "echo 'faction | Diggers | khuzmin | 0-0 | 96 | - | 0 | w | -' > /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -S /ram/s.sc -R 4',
         'open the door', 'go through it', 'turn around', 'close the door ahead', 'wait', 'wait', 'wait 1 minute', 'quit', 'echo $status'] })), ymLog: true },
       start(m) {
         m.portc = true;
@@ -1365,7 +1485,7 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0denwayheld', near: ['denizens'], what: "Dingus Quest Zero's denizen's own walk over to a thing it wants cut short by another, walked on only if the way has cleared (the user's, 2026-12-10: \"a take's walk cut short by a denizen walks on only if the way has cleared since the stop; a denizen still in the way ends the take ... For every actor.\": dq0d.c's s_take_way, its TW_SEEN walk a step at a time, step_for's, each onto a square no one's on): seed 1's bandits and a theme's giant rats, the character given a sword (dq0 -k), on a straight passage of fourteen squares (wayRun's: no way round a body on it), the sword and the lit torch dropped at its end, a giant rat (a beast: it takes nothing up) three squares before them, a bandit four before the sword, its weapon not to hand (agear's AG_ARMED off) and facing them, the character in the dark at the passage's other end, out of the bandit's hearing, waiting a minute at a time: the bandit walks to the square before the rat and no further while it stands there (nine minutes), the sword not snatched up (no E_BEAT WB_PICKS of the bandit's); the rat sent off (dq0Alone), the bandit walks on past where it stopped, to the square beside the sword, and takes it up (aim's, 2026-12-11: E_BEAT WB_PICKS of the bandit's, the sword its own after, IW_DEN, none lying)",
+      name: 'dq0denwayheld', near: ['denizens'], what: "Dingus Quest Zero's denizen's own walk over to a thing it wants cut short by another, walked on only if the way has cleared (the user's, 2026-12-10: \"a take's walk cut short by a denizen walks on only if the way has cleared since the stop; a denizen still in the way ends the take ... For every actor.\": dq0d.c's s_take_way, its TW_SEEN walk a step at a time, step_for's, each onto a square no one's on): seed 1's bandits and a theme's giant rats, the character given a sword (dq0 -k), on a straight passage of fourteen squares (wayRun's: no way round a body on it), the sword and the lit torch dropped at its end, a giant rat (a beast: it takes nothing up) three squares before them (its home, the minds' ahx and ahy, held there too since leash's round 2, 2026-12-14: one past its idle reach walks home, and the rat left the way when it was roused), a bandit four before the sword, its weapon not to hand (agear's AG_ARMED off) and facing them, the character in the dark at the passage's other end, out of the bandit's hearing, waiting a minute at a time: the bandit walks to the square before the rat and no further while it stands there (nine minutes), the sword not snatched up (no E_BEAT WB_PICKS of the bandit's); the rat sent off (dq0Alone, its home where it's sent), the bandit walks on past where it stopped, to the square beside the sword, and takes it up (aim's, 2026-12-11: E_BEAT WB_PICKS of the bandit's, the sword its own after, IW_DEN, none lying)",
       init: 't_rc', cycles: 4000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'echo hour 128 >> /ram/s.sc',
         "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", "echo 'faction | Vermin | rat | 0-0 | 30 | - | 0 | w | -' >> /ram/g/theme.txt",
@@ -1391,6 +1511,7 @@ module.exports = {
                   PC_AT(...run[13], ...run[12])(h, L);
                   DEN_AT(m, w.den, ...run[9])(h, L, K, at);
                   DEN_AT(m, w.rden, ...run[12], 12000)(h, L, K, at);
+                  walkHome(m, rk, run[12]);       // (Its home there too, so it stays: one past its leash walks home, leash's round 2)
                 }, null, 'the character at the end of a passage, a bandit and a giant rat on it, the others off', true);
                 if (typed === 'wait' && w.run) dq0SceneNow(m, PC_AT(...w.run[0], ...w.run[1]), null, 'the character at the passage\'s other end, in the dark', true);
                 if (typed === 'wait 1 minute' && mins === 1 && w.run) dq0SceneNow(m, (h, L, K, at) => {
@@ -1405,6 +1526,8 @@ module.exports = {
                 }, null, 'the bandit free in five seconds, its weapon not to hand, facing the sword', true);
                 if (typed === 'wait 1 minute' && mins === 10 && w.k !== undefined) dq0SceneNow(m, (h, L, K, at) => {
                   dq0Alone(m, h, L, K, at, [denSlot(h, L, w.den)]);
+                  const rk = denSlot(h, L, w.rden), u16 = o => h[o] | h[o + 1] << 8;
+                  if (rk !== undefined) walkHome(m, rk, [u16(at(rk) + L.aX), u16(at(rk) + L.aY)]);   // (At home where it's sent)
                   w.gone = true;
                 }, null, 'the giant rat sent off', true);
               }
@@ -1786,7 +1909,7 @@ module.exports = {
       init: 't_rc', cycles: 4000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'echo hour 128 >> /ram/s.sc',
         "echo 'faction | Diggers | khuzmin | 0-0 | 96 | - | 0 | w | -' > /ram/g/theme.txt",
-        ...DIG_LEASH.flatMap((G, i) => ['mkdir /ram/g' + i, 'cp /ram/g/theme.txt /ram/g' + i + '/theme.txt', 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g' + i + ' -S /ram/s.sc',
+        ...DIG_LEASH.flatMap((G, i) => ['mkdir /ram/g' + i, 'cp /ram/g/theme.txt /ram/g' + i + '/theme.txt', 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g' + i + ' -S /ram/s.sc -R 4',
           'open the door', 'go through it', 'turn around', 'close the door ahead', 'wait', 'wait 2 hours', 'wait', 'quit', 'rm -r /ram/g' + i]), 'echo $status'] })) },
       start(m) {
         dq0OnWords(m, DIG_LEASH.map((G, i) => ({ g: i + 1, line: 'wait 2 hours', n: 1, words: 'A fresh tunnel opens', text: 'stop\r' })));
@@ -1847,6 +1970,118 @@ module.exports = {
           if (dug.some(p => ap(p) >= d0)) f.push(id + 'a square dug no nearer home than it stood (' + d0 + '): ' + dug.map(p => p + ' (' + ap(p) + ')').join(', '));
           if (G.near && !dug.length) f.push(id + 'no way dug round the door, nearer home (E_DEN DIG.THROUGH): its distances ' + ds.join(' ') + ', spells begun ' + digs.length);
           if (!G.near && digs.length) f.push(id + 'a dig all the same, further from home: ' + digs.length + ' spells begun');
+        });
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0denbend', near: ['denizens'], what: "Dingus Quest Zero's denizen past its leash comes home round a bend (leash's round 2, 2026-12-14: WORLD-MODEL.md's P1, \"the leash bounds how far it goes out, never whether it can come home\"; coming home is never refused: one past its leash with nothing else to do walks home by its way (dq0d.c's part idle), the way followed wherever it goes, out round a bend too (apart.s's wayleash, s_way's), and past its leash nothing else takes it further out): seed 3's giant rats (the stand-in's; a rat's idle leash its range, kinds.txt's ten squares), the others sent off at each wait, one put on a square twelve squares from a home square (its mind's) where every way in goes further out first (every walk from it whose steps are no further from home than where it stands staying past ten squares of home, the eight ways over every square not rock, wall or window), its way home 40 steps at most within the ways' field (the four ways over floor and passage, level, none shorter through a door or steps), fed, its day as it comes, the character in the dark ten squares or more from its way (out of its senses), waiting a quarter of an hour at a time, four times: it comes back within its leash, each step further from home as the crow flies a step nearer home by its way (the scene's way, its steps from home).  Today it never comes within its leash: every walk from where it stands that keeps no further from home stays past it, so it shuffles about its ring",
+      init: 't_rc', cycles: 3000e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['echo hour 128 >> /ram/s.sc', 'mkdir /ram/b', 'dq0 -p t -s 3 -c /ram/c.hm -T -d /ram/b -S /ram/s.sc', 'look', 'douse the torch', 'wait',
+        ...Array(4).fill('wait 15 minutes'), 'quit', 'echo $status'] })) },
+      start(m) {
+        const w = this.walk = { tr: [] }, lim = (walkLeash('giant rat') - 8) / 2;
+        dq0Scene(m, [{ g: 1, line: 'look', n: 1, call: (h, L, K, at, named) => {   // (The rat on the bend, the others off, the character out of its senses)
+          const k = [...Array(L.nactors).keys()].find(j => h[at(j) + L.aState] && named(j) === 'giant rat');
+          if (k === undefined) return;
+          dq0Alone(m, h, L, K, at, [k]);
+          const B = bendWay(m, h, L, lim);
+          if (!B) return;
+          Object.assign(w, B, { den: h[at(k) + L.aDen], lim });
+          PC_AT(...B.pc, ...B.p)(h, L);
+          DEN_AT(m, w.den, ...B.p)(h, L, K, at);
+        } }, ...[1, 2, 3, 4].map(n => ({ g: 1, line: 'wait 15 minutes', n, call: (h, L, K, at, named, sc) => {
+          const k = denSlot(h, L, w.den);
+          if (k === undefined || !w.p) return;
+          dq0Alone(m, h, L, K, at, [k]);                // (The others off again: free after five minutes)
+          if (n > 1) return;
+          const soon = 50 + now32(h, L);                // (Free in five seconds, its home past its leash, fed)
+          for (let i = 0; i < 4; i++) h[at(k) + L.aReady + i] = soon >>> (8 * i) & 255;
+          walkHome(m, k, w.home);
+          sc.want(k, { h: 0, t: 0 });
+          Object.assign(w, { k, start: w.p, from: now32(h, L) });
+          m.walkCur = w;
+          denTrack(m);
+        } }))]);
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [], w = this.walk || {};
+        this.notes = [];
+        if (!w.p) return ['the scene not set: no giant rat, or no bend near the character for it'];
+        if (w.k === undefined) return ['the rat not freed'];
+        const ap = p => Math.max(Math.abs(p[0] - w.home[0]), Math.abs(p[1] - w.home[1])), wd = p => w.ds.has(p.join(',')) ? w.ds.get(p.join(',')) : Infinity;
+        const tr = w.tr.filter(e => e.pos && e.now >= w.from), j0 = tr.findIndex(e => e.pos[0] === w.start[0] && e.pos[1] === w.start[1]), ps = [w.start, ...tr.slice(j0 + 1).map(e => e.pos)];
+        const out1 = ps.map((p, j) => j && ap(ps[j - 1]) > w.lim && ap(p) > ap(ps[j - 1]) ? j : 0).filter(Boolean);
+        this.notes.push('its home ' + w.home + ', its leash ' + w.lim + ', put on ' + w.p + ' (' + ap(w.p) + ' from home, ' + wd(w.p) + ' steps by its way: ' + w.way.map(ap).join(' ') + '), the doors on its way opened ' + (w.opened.join(' ') || 'none') + ', the character on ' + w.pc,
+          'its distances from home ' + ps.map(ap).join(' '), 'its steps from home by its way ' + ps.map(p => wd(p) === Infinity ? '-' : wd(p)).join(' '));
+        if (!ps.some(p => ap(p) <= w.lim)) f.push('never back within its leash (' + w.lim + ' squares of home): ' + ps.map(ap).join(' '));
+        out1.filter(j => !(wd(ps[j]) < wd(ps[j - 1]))).forEach(j => f.push('a step further from home past its leash, not nearer home by its way: ' + ps[j - 1] + ' to ' + ps[j] + ' (' + ap(ps[j - 1]) + ' to ' + ap(ps[j]) + ', by its way ' + wd(ps[j - 1]) + ' to ' + wd(ps[j]) + ')'));
+        if (ps.some(p => ap(p) <= w.lim) && !out1.length) f.push('back within its leash with no step further out: the scene not a bend');
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      name: 'dq0lairroom', near: ['denizens'], what: "Dingus Quest Zero's lair keeper keeps to its lair's room (leash's round 2, 2026-12-14: by WORLD-MODEL.md's P1, a lair keeper's haunt its lair; a lair keeper's (kinds.txt's l) idle reach its lair's room, its record's (s_place's, the minds' ahr), its leash's measure as it idles (apart.s's fromhome: a square out of the room past it); out of it, it walks home by its way, part idle's): dq0tunnel's dwarf miners (a hand-written theme's, seed 1), the guardroom's lair (its room ten squares by three about its home), the others sent off at each search, a dwarf of it fed, its day put off (its idle choice alone), the character in the dark eleven squares or more from the room (out of its hearing), searching ten times, a minute at a time (not resting: while the character rests its coarse moves come ten or twenty minutes apart).  Far: put on the room's square furthest from home: it goes about the room (its coarse moves: four squares of it or more), never out of it, and isn't drawn to the room's heart (further than two squares from home again after it first comes within them).  Out: put on the first square out of the room six or more steps from home: it comes back into the room, and keeps to it after.  Today the first never moves (every square past its two squares of home) and the second stands",
+      init: 't_rc', cycles: 4000e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['echo hour 128 >> /ram/s.sc', 'mkdir /ram/g', "echo 'faction | Diggers | khuzmin | 0-0 | 96 | - | 0 | w | -' > /ram/g/theme.txt",
+        ...LAIR_ROOM.flatMap((G, i) => ['mkdir /ram/g' + i, 'cp /ram/g/theme.txt /ram/g' + i + '/theme.txt', 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g' + i + ' -S /ram/s.sc', 'look', 'douse the torch', 'wait',
+          ...Array(LAIR_N).fill('search'), 'quit', 'rm -r /ram/g' + i]), 'echo $status'] })) },
+      start(m) {
+        const self = this, ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'));
+        self.games = LAIR_ROOM.map((G, i) => ({ g: i + 1, tr: [] }));
+        dq0Scene(m, LAIR_ROOM.flatMap((G, i) => {
+          const w = self.games[i];
+          return [{ g: i + 1, line: 'look', n: 1, call: (h, L, K, at, named) => {   // (A dwarf of the guardroom put, the others off, the character out of its hearing)
+            const ram = dq0LaterRam(m), u16 = (b, o) => b[o] | b[o + 1] << 8, home = k => [u16(ram, ad('ahx') + 2 * k), u16(ram, ad('ahy') + 2 * k)];
+            const k = [...Array(L.nactors).keys()].find(j => h[at(j) + L.aState] && named(j) === 'dwarf miner' && (lairRoom(m, h[L.pcSn], home(j)) || [])[2] === LAIR_W);
+            if (k === undefined) return;
+            dq0Alone(m, h, L, K, at, [k]);
+            const H = home(k), R = lairRoom(m, h[L.pcSn], H), F = lairOut(m, h, L, H, R, G.out);
+            if (!F) return;
+            Object.assign(w, { den: h[at(k) + L.aDen], home: H, room: R, start: G.out ? F.out : [R[0], R[1]], steps: F.steps, pc: F.pc });
+            PC_AT(...F.pc, ...H)(h, L);
+            DEN_AT(m, w.den, ...w.start)(h, L, K, at);
+          } }, ...[...Array(LAIR_N).keys()].map(j => ({ g: i + 1, line: 'search', n: j + 1, call: (h, L, K, at, named, sc) => {
+            const k = denSlot(h, L, w.den);
+            if (k === undefined || !w.start) return;
+            dq0Alone(m, h, L, K, at, [k]);              // (The others off again: free after five minutes)
+            if (j) return;
+            const ram = dq0LaterRam(m), soon = 50 + now32(h, L), d = (now32(h, L) >>> 8) + 1000;
+            for (let b = 0; b < 4; b++) h[at(k) + L.aReady + b] = soon >>> (8 * b) & 255;
+            ram[ad('aday') + 2 * k] = d & 255; ram[ad('aday') + 2 * k + 1] = d >> 8 & 255; ram[ad('aact') + k] = 0;   // (Its day put off: its idle choice alone)
+            sc.want(k, { h: 0, t: 0 });
+            Object.assign(w, { k, from: now32(h, L) });
+            m.walkCur = w;
+            denTrack(m);
+          } }))];
+        }));
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [];
+        this.notes = [];
+        LAIR_ROOM.forEach((G, i) => {
+          const w = this.games[i] || {}, id = G.id + ': ';
+          if (!w.start) return f.push(id + 'the scene not set: no dwarf of the guardroom (its room ' + LAIR_W + ' squares across), or no square ' + (G.out ? 'out of it, or none ' : '') + 'for the character');
+          if (w.k === undefined) return f.push(id + 'the dwarf not freed');
+          const ap = p => Math.max(Math.abs(p[0] - w.home[0]), Math.abs(p[1] - w.home[1])), R = w.room;
+          const tr = w.tr.filter(e => e.pos && e.now >= w.from), j0 = tr.findIndex(e => e.pos[0] === w.start[0] && e.pos[1] === w.start[1]), ps = [w.start, ...tr.slice(j0 + 1).map(e => e.pos)];
+          const ins = ps.map(p => inRoom(R, p) ? 1 : 0).join('');
+          this.notes.push(id + 'its home ' + w.home + ', its room ' + R[2] + ' by ' + R[3] + ' from ' + R[0] + ',' + R[1] + ', put on ' + w.start + (G.out ? ' (' + w.steps + ' steps from home)' : '') + ', the character on ' + w.pc,
+            id + 'its distances from home ' + ps.map(ap).join(' '), id + 'in its room ' + ins);
+          if (G.out) {
+            const j = ins.indexOf('1');
+            if (j < 0) f.push(id + 'never back in its room: ' + ins);
+            else if (ins.slice(j).includes('0')) f.push(id + 'out of its room again after it came back in: ' + ins);
+            return;
+          }
+          if (ins.includes('0')) f.push(id + 'out of its room: ' + ins);
+          if (new Set(ps.map(p => p.join(','))).size < 4) f.push(id + 'not about its room (four squares of it or more): ' + ps.map(ap).join(' '));
+          const j2 = ps.findIndex(p => ap(p) <= 2);
+          if (j2 >= 0 && ps.slice(j2).every(p => ap(p) <= 2)) f.push(id + 'drawn to its room\'s heart (within two squares of home from ' + ps[j2] + ' on): ' + ps.map(ap).join(' '));
         });
         return f;
       },
@@ -3175,10 +3410,10 @@ module.exports = {
     },
     {
       // (DECISIONS.md's "Opening a portcullis", its open question 1: a denizen's opening a raise, timed, as the character's)
-      name: 'dq0allyportc', meaning: true, near: ['denizens', 'map'], what: "Dingus Quest Zero's portcullis opened by a denizen as the character's is (2026-11-17: DECISIONS.md's \"Opening a portcullis\", its open question 1: a denizen's PA_OPEN at a portcullis raised it at once, untimed), by the denizens' events and the portcullis's state: at seed 1 (dq0denportc's wary dwarf miners in their guardroom) the portcullis the character came in by let down behind it by its winch, the character a step back from it; a dwarf put before it on the winch's side, an ally sent to open it (the minds' aorder OR_OPEN, its square, an errand's: \"ask it to open the door\"): it winds the winch, its long work begun (E_DEN DE_WINDS: the world's timed raise, the character's own, half a minute), and raises it as it's asked again, its time up (DE_RAISES), the portcullis up; then follows again",
+      name: 'dq0allyportc', meaning: true, near: ['denizens', 'map'], what: "Dingus Quest Zero's portcullis opened by a denizen as the character's is (2026-11-17: DECISIONS.md's \"Opening a portcullis\", its open question 1: a denizen's PA_OPEN at a portcullis raised it at once, untimed), by the denizens' events and the portcullis's state: at seed 1 (dq0denportc's wary dwarf miners in their guardroom; its dice offset 4, dq0tunnel's: at the seed's own dice since leash's round 2, 2026-12-14, the dwarves keeping to their guardroom, their lair's room, one stands behind the character as it lets the portcullis down, and its step back meets \"A dwarf miner is in the way.\", so the dwarf's put before another door) the portcullis the character came in by let down behind it by its winch, the character a step back from it; a dwarf put before it on the winch's side, an ally sent to open it (the minds' aorder OR_OPEN, its square, an errand's: \"ask it to open the door\"): it winds the winch, its long work begun (E_DEN DE_WINDS: the world's timed raise, the character's own, half a minute), and raises it as it's asked again, its time up (DE_RAISES), the portcullis up; then follows again",
       init: 't_rc', cycles: 1500e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'echo hour 128 >> /ram/s.sc',
-        "echo 'faction | Diggers | khuzmin | 0-0 | 96 | - | 0 | w | -' > /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -S /ram/s.sc',
+        "echo 'faction | Diggers | khuzmin | 0-0 | 96 | - | 0 | w | -' > /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -S /ram/s.sc -R 4',
         'open the door', 'go through it', 'turn around', 'close the door ahead', 'step back', 'wait', 'wait', 'wait', 'wait', 'quit', 'echo $status'] })) },
       start(m) {
         m.ally = null;
@@ -3914,10 +4149,10 @@ module.exports = {
       },
     },
     {
-      name: 'dq0allythrow', outfit: true, meaning: true, near: ['denizens'], what: "Dingus Quest Zero's ally's thing thrown by the character's own throw (2026-11-04: Phase 3C's one path, the things' rest; DENIZENS.md's things handled): dq0denportc's scene, the portcullis let down between them: a dwarf miner made the character's ally, beyond it in its sight, brought back a thing of its own (its errand's state poked: OR_FETCH, taken up); no way nearer, it throws it (I_THROW: things.c's s_throw_at, its name 0; E_BEAT WB_THREW or WB_FELL, seen), the thing no more its own, lying on the character's square or by a band's end on the line",
+      name: 'dq0allythrow', outfit: true, meaning: true, near: ['denizens'], what: "Dingus Quest Zero's ally's thing thrown by the character's own throw (2026-11-04: Phase 3C's one path, the things' rest; DENIZENS.md's things handled): dq0denportc's scene (its dice offset 4, dq0tunnel's), the portcullis let down between them: a dwarf miner made the character's ally, beyond it in its sight, brought back a thing of its own (its errand's state poked: OR_FETCH, taken up); no way nearer, it throws it (I_THROW: things.c's s_throw_at, its name 0; E_BEAT WB_THREW or WB_FELL, seen), the thing no more its own, lying on the character's square or by a band's end on the line",
       init: 't_rc', cycles: 3000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'echo hour 128 >> /ram/s.sc',
-        "echo 'faction | Diggers | khuzmin | 0-0 | 96 | - | 0 | w | -' > /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -S /ram/s.sc',
+        "echo 'faction | Diggers | khuzmin | 0-0 | 96 | - | 0 | w | -' > /ram/g/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -S /ram/s.sc -R 4',
         'open the door', 'go through it', 'turn around', 'close the door ahead', 'wait', 'wait', 'wait 1 minute', 'quit', 'echo $status'] })) },
       start(m) {
         const lbl = () => fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1');
@@ -4054,11 +4289,11 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0peoples', outfit: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's peoples (Phase 4: the user's answer 11, the HarnWorld Bestiary's Khuzdul, Sindarin, men and Gargun; DENIZENS.md's the peoples, HOUSE.md's for review), each in a hand-written theme's faction on the top stratum (seed 1, south of the start): dwarves wary, seen in mail and armed (\"A dwarf in mail, armed, ...\", \"Two dwarves\" (or three, as many as are told together: the dice by who asks, 2026-10-30): AG_MAIL, the plural), examined their arms and mail (outfits.txt's [role khuzwar]), deaf to the common tongue (\"doesn't speak any tongue you know\"), heard by a character who speaks khuzdul (its file's language line: the faction's tongue, factions.txt's); a tribe of brown orcs and black orcs under a king, hostile, seen armed, their own weapons made (a mankar or a mang: the catalogue's, Combat 3's (G)); elves keeping their distance (shy), a longknife at the belt and a hartbow worn; every one's sheet the referee's from its own key (RS_NEW_ACTOR answered 0: the bestiary's, beasts.c's).  The scene set (since the denizens' day, 2026-10-31: the dwarves, the brown orcs and the elves keep watches, the black orcs asleep by day): no day (the environment's dq0hour=128, rc's, before its games: dq0d's), every one about as before; and an elf put beside the character, keeping its distance, as it first waits (dq0Poke, 2026-11-01: the elves' wariness, not where a walk's beats happen to look about: the walk south, its jog told as one bend since a passage's heading, step 2 of the ways off the compass, met them at another moment)",
+      name: 'dq0peoples', outfit: true, near: ['denizens', 'gear'], what: "Dingus Quest Zero's peoples (Phase 4: the user's answer 11, the HarnWorld Bestiary's Khuzdul, Sindarin, men and Gargun; DENIZENS.md's the peoples, HOUSE.md's for review), each in a hand-written theme's faction on the top stratum (seed 1, south of the start; the dwarves' first game at dice offset 8, leash's round 2, 2026-12-14: at the seed's own dice the dwarves, keeping to their guardroom, their lair's room (WORLD-MODEL.md's P1), stand apart as the character comes in and waits, no two at one bearing and distance, so none are told together; of 1 to 14, 8, 10, 11 and 14 tell two together): dwarves wary, seen in mail and armed (\"A dwarf in mail, armed, ...\", \"Two dwarves\" (or three, as many as are told together: the dice by who asks, 2026-10-30): AG_MAIL, the plural), examined their arms and mail (outfits.txt's [role khuzwar]), deaf to the common tongue (\"doesn't speak any tongue you know\"), heard by a character who speaks khuzdul (its file's language line: the faction's tongue, factions.txt's); a tribe of brown orcs and black orcs under a king, hostile, seen armed, their own weapons made (a mankar or a mang: the catalogue's, Combat 3's (G)); elves keeping their distance (shy), a longknife at the belt and a hartbow worn; every one's sheet the referee's from its own key (RS_NEW_ACTOR answered 0: the bestiary's, beasts.c's).  The scene set (since the denizens' day, 2026-10-31: the dwarves, the brown orcs and the elves keep watches, the black orcs asleep by day): no day (the environment's dq0hour=128, rc's, before its games: dq0d's), every one about as before; and an elf put beside the character, keeping its distance, as it first waits (dq0Poke, 2026-11-01: the elves' wariness, not where a walk's beats happen to look about: the walk south, its jog told as one bend since a passage's heading, step 2 of the ways off the compass, met them at another moment)",
       init: 't_rc', cycles: 4000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['cp /ram/c.hm /ram/k.hm', 'echo hour 128 >> /ram/s.sc', 'echo language khuzdul >> /ram/k.hm',
         'mkdir /ram/g', 'mkdir /ram/g2', 'mkdir /ram/h', 'mkdir /ram/e',
-        "echo 'faction | Hold | khuzwar | 0-0 | 96 | khuzeld | 0 | w | -' > /ram/g/theme.txt", 'cp /ram/g/theme.txt /ram/g2/theme.txt', 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -S /ram/s.sc',
+        "echo 'faction | Hold | khuzwar | 0-0 | 96 | khuzeld | 0 | w | -' > /ram/g/theme.txt", 'cp /ram/g/theme.txt /ram/g2/theme.txt', 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -S /ram/s.sc -R 8',
         'open the door', 'south', 'wait', 'examine the dwarf', 'talk to the dwarf', 'quit',
         'dq0 -p t -s 1 -c /ram/k.hm -T -d /ram/g2 -S /ram/s.sc', 'open the door', 'south', 'wait', 'talk to the dwarf', 'quit',
         "echo 'faction | Tribe | hyeka khanu | 0-0 | 96 | garking | 0 | h | -' > /ram/h/theme.txt", 'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/h -S /ram/s.sc',
@@ -4297,12 +4532,12 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0folkmeals', near: ['denizens'], what: "Dingus Quest Zero's hungry folk (one19's, built by one19b, 2026-12-04: WORLD-MODEL.md's Ac4, the user's of 2026-12-03: \"Folk eat three meals a day at their lair's larder, from it; with none there, they eat what they carry, then go out for food (forage, buy or rob, by their nature)\"): a hand-written theme's garrison of men-at-arms (seed 2, dq0daily's: their lair's larder a sack of rations at its home, outfits.txt's).  First, the day's hours off: a soldier at its lair's home, twelve hours hungry, the character's kit's rations its larder (laid at its lair's home: the lair's own not made yet), the character's other rations in its hand, its meal (I_EAT, posted as its mind posts it at a sitting): a ration begun from its larder (its rations one fewer), the one in hand untouched; the larder's rations put out of its reach, a meal again (its meals left of the ration begun none): the one it carries.  Then the day's hours (begun at dusk): one at its day's doings (on watch, at leisure, at work) made twenty hours hungry (past a sitting missed, the minds' W_OUT), nothing on it: it leaves them, out for food (about); and the garrison watched for a day, an hour at a time, every one twelve hours hungry as it begins, the character's rations (nine) its larder: each soldier that's an actor all day eats three meals in it (the world's, its want fed: one a sitting, as it wakes, halfway through its day or its second watch, and its supper), a watch-keeper's as other folk's",
+      name: 'dq0folkmeals', near: ['denizens'], what: "Dingus Quest Zero's hungry folk (one19's, built by one19b, 2026-12-04: WORLD-MODEL.md's Ac4, the user's of 2026-12-03: \"Folk eat three meals a day at their lair's larder, from it; with none there, they eat what they carry, then go out for food (forage, buy or rob, by their nature)\"): a hand-written theme's garrison of men-at-arms (seed 2, dq0daily's: their lair's larder a sack of rations at its home, outfits.txt's).  First, the day's hours off: a soldier at its lair's home, twelve hours hungry, the character's kit's rations its larder (laid at its lair's home: the lair's own not made yet), the character's other rations in its hand, its meal (I_EAT, posted as its mind posts it at a sitting): a ration begun from its larder (its rations one fewer), the one in hand untouched; the larder's rations put out of its reach, a meal again (its meals left of the ration begun none): the one it carries.  Then the day's hours (begun at dusk): one at its day's doings (on watch, at leisure, at work) made twenty hours hungry (past a sitting missed, the minds' W_OUT), nothing on it: it leaves them, out for food (about); and the garrison watched for a day (its game at dice offset 6, leash's round 2, 2026-12-14: at the seed's own dice, the soldiers about their whole room now (their lair's, WORLD-MODEL.md's P1), two each miss a sitting at the room's east end, their way to the larder through a fellow sitting or asleep on the square beside it, the way's step and the greedy step back taking each to and fro between two squares till the sitting's over (the leash report's section 11); of 1 to 8, 1 and 6 give three meals each here, and 2, 5 and 6 on the base, where at 1, 3, 4, 7 and 8 a soldier misses a sitting or has four in the day's hours), an hour at a time, every one twelve hours hungry as it begins, the character's rations (nine) its larder: each soldier that's an actor all day eats three meals in it (the world's, its want fed: one a sitting, as it wakes, halfway through its day or its second watch, and its supper), a watch-keeper's as other folk's",
       init: 't_rc', cycles: 6000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['echo hour 128 >> /ram/s.sc', 'echo sky 0 > /ram/t.sc', ...['g', 'h', 'i'].flatMap(d => ['mkdir /ram/' + d, "echo 'faction | Guard | manarms | 0-0 | 12 | captain | 0 | u | -' > /ram/" + d + '/theme.txt']),
         'dq0 -p t -s 2 -c /ram/c.hm -T -d /ram/g -k rations', ...Array(3).fill('wait 10 minutes'), 'quit',
         'dq0 -p t -s 2 -c /ram/c.hm -T -d /ram/h -S /ram/t.sc', ...Array(4).fill('wait 20 minutes'), 'wait 10 minutes', 'wait 10 minutes', 'quit',
-        'dq0 -p t -s 2 -c /ram/c.hm -T -d /ram/i -S /ram/t.sc', 'wait 1 minute', ...Array(25).fill('wait 1 hour'), 'quit', 'echo $status'] })) },
+        'dq0 -p t -s 2 -c /ram/c.hm -T -d /ram/i -S /ram/t.sc -R 6', 'wait 1 minute', ...Array(25).fill('wait 1 hour'), 'quit', 'echo $status'] })) },
       start(m) {
         const H = require('../../../games/dq0/hubgen.js').load(), HX = H.off('actor', 'hx'), HY = H.off('actor', 'hy'), DMEAL = H.off('uirec', 'dmeal');
         const u16 = (b, o) => b[o] | b[o + 1] << 8, w16 = (b, o, v) => { b[o] = v & 255; b[o + 1] = v >> 8 & 255; };
@@ -4654,12 +4889,12 @@ module.exports = {
     },
     {
       // (Digging, every actor's: the one-path plan's stage 2, 2026-11-23, ONE-PATH.md's 2.1 and 2.7, the act audit's E1, G-13)
-      name: 'dq0digact', outfit: true, meaning: true, near: ['denizens', 'map'], what: "Dingus Quest Zero's digging, every actor's by the same code (ONE-PATH.md's 2.1 and 2.7: the one-path plan's stage 2, digging, 2026-11-23; the user's, 2026-11-17: \"the player and any agent's interaction with the world are handled the same, in all cases\"): the character with a pick digs the wall north of seed 374's start (\"dig north\": asked as it begins whether anything it has bites, the referee's RS_DIG_QUERY, actor 0; each spell the act table's dig row, ten minutes, its noise the row's, the referee's P_DIG test by its sheet, its rate the house's pick's by the grade, the pick worn), and dq0tunnel's dwarf miner digs round the portcullis let down (seed 1: its own dig, the same spell, dq0w.c's dig_spell: asked as it begins, actor its own; each spell the row's ten minutes on its ready, its noise told at the row's loudness, the same test by its own sheet, the same rate by the grade for the same tool chosen by the referee among its things, its own pick worn); and a dwarf miner kept from the character by its cell's door made secret (its portal's state, PS_HIDDEN, poked; its search done already, the minds' asrch, so it's the dig that finds it) digs at the door as the wall it seems, and finds it as its facing comes off (E_DEN DE_DIGFOUND at the door, the act table's digfound row: the door no longer hidden, a find for every one, as the character's own dig finds one)",
+      name: 'dq0digact', outfit: true, meaning: true, near: ['denizens', 'map'], what: "Dingus Quest Zero's digging, every actor's by the same code (ONE-PATH.md's 2.1 and 2.7: the one-path plan's stage 2, digging, 2026-11-23; the user's, 2026-11-17: \"the player and any agent's interaction with the world are handled the same, in all cases\"): the character with a pick digs the wall north of seed 374's start (\"dig north\": asked as it begins whether anything it has bites, the referee's RS_DIG_QUERY, actor 0; each spell the act table's dig row, ten minutes, its noise the row's, the referee's P_DIG test by its sheet, its rate the house's pick's by the grade, the pick worn), and dq0tunnel's dwarf miner digs round the portcullis let down (seed 1, dq0tunnel's dice offset 4: its own dig, the same spell, dq0w.c's dig_spell: asked as it begins, actor its own; each spell the row's ten minutes on its ready, its noise told at the row's loudness, the same test by its own sheet, the same rate by the grade for the same tool chosen by the referee among its things, its own pick worn); and a dwarf miner kept from the character by its cell's door made secret (its portal's state, PS_HIDDEN, poked; its search done already, the minds' asrch, so it's the dig that finds it) digs at the door as the wall it seems, and finds it as its facing comes off (E_DEN DE_DIGFOUND at the door, the act table's digfound row: the door no longer hidden, a find for every one, as the character's own dig finds one)",
       init: 't_rc', cycles: 4500e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'mkdir /ram/h', 'echo hour 128 >> /ram/s.sc',
         "echo 'faction | Diggers | khuzmin | 0-0 | 96 | - | 0 | w | -' > /ram/g/theme.txt", 'cp /ram/g/theme.txt /ram/h/theme.txt',
         'dq0 -p t -s 374 -c /ram/c.hm -k pick -T -S /ram/s.sc', 'dig north', 'quit',
-        'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -S /ram/s.sc', 'open the door', 'go through it', 'turn around', 'close the door ahead', 'wait', 'wait 2 hours', 'wait', 'quit',
+        'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -S /ram/s.sc -R 4', 'open the door', 'go through it', 'turn around', 'close the door ahead', 'wait', 'wait 2 hours', 'wait', 'quit',
         'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/h -S /ram/s.sc', 'open the door', 'close the door', 'wait 1 minute', 'wait 30 minutes', 'wait 30 minutes', 'look', 'quit',
         'echo $status'] })) },
       start(m) {
