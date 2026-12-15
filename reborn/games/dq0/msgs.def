@@ -229,16 +229,16 @@ E_TAKEN         w1 ir@IR_OK; w2 lit                     # (How it went; the ligh
 E_TASK          b named@LT_NONE; w1 te:0-7@TE_STOPPED task:8-15@LT_NONE
                 # (What came of the long task, its kind; b, TE_NOT's: the kind the stop named; the rest's below)
 E_TASK:engaged  b by:0-5+1 quiet:6=TE_QUIET still:7=TE_STILL; w1 te:0-7==TE_ENGAGED,TE_FAR,TE_AWAY,TE_FIGHT@TE_STOPPED
-                task:8-15@LT_NONE                       # (The enemy, its entry plus 1)
+                task:8-15@LT_NONE; x[2] seen            # (The enemy, its entry plus 1; seen, the world's beat_seen as it's posted)
 E_TASK:hurt     b health@H_FINE; w1 te:0-7==TE_ASK_HURT@TE_STOPPED task:8-15@LT_NONE
 E_TASK:nofoe    b shock; w1 te:0-7==TE_NO_FOE@TE_STOPPED task:8-15@LT_NONE  # (In shock, in no state to fight)
-E_TASK:break    b by:0-5+1; w1 te:0-7==TE_BREAK@TE_STOPPED how:8-15@back/flight/run
+E_TASK:break    b by:0-5+1; w1 te:0-7==TE_BREAK@TE_STOPPED how:8-15@back/flight/run; x[2] seen
 E_TASK:free     b none@engaged/near/way; w1 te:0-7==TE_FREE@TE_STOPPED task:8-15@LT_NONE
 E_TASK:light    b lamp; w1 te:0-7==TE_LOW,TE_OUT@TE_STOPPED task:8-13@LT_NONE seen:14 another:15
                 # (The light's kind; one it sees lying there, another of its name lit still: TO_SEEN, TO_ANOTHER)
-E_TASK:robbed   b by+1; w1 te:0-7==TE_ROBBED@TE_STOPPED purse:8 caught:9 asleep:10     # (RB_PURSE ... RB_ASLEEP)
-E_TASK:fetched  b by:0-3+1 ft:4-7@FT_TOOK; w1 te:0-7==TE_FETCHED@TE_STOPPED thing:8-15
-E_TASK:gift     b by:0-3+1 how:4-7@GF_OFFER; w1 te:0-7==TE_GIFT@TE_STOPPED thing:8-15     # (The character's gift, one17c's)
+E_TASK:robbed   b by+1; w1 te:0-7==TE_ROBBED@TE_STOPPED purse:8 caught:9 asleep:10; x[2] seen     # (RB_PURSE ... RB_ASLEEP)
+E_TASK:fetched  b by:0-3+1 ft:4-7@FT_TOOK; w1 te:0-7==TE_FETCHED@TE_STOPPED thing:8-15; x[2] seen
+E_TASK:gift     b by:0-3+1 how:4-7@GF_OFFER; w1 te:0-7==TE_GIFT@TE_STOPPED thing:8-15; x[2] seen     # (The character's gift, one17c's)
 E_TASK:fed      b how@FD_NOFOOD; w1 te:0-7==TE_FED@TE_STOPPED       # (The character's meal, its drink refused, the world's: one18's)
 E_TASK:tended   b how@TD_BEGUN; w1 te:0-7==TE_TENDED@TE_STOPPED     # (The character's wound bound, the world's: its words the UI bank's things_text, one18b's)
 E_TASK:begun    b what; w1 te:0-7==TE_BEGUN,TE_ASK_SHORT@TE_STOPPED task:8-15@LT_NONE  # (What it's done to)

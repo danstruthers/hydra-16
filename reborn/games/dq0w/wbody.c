@@ -117,15 +117,13 @@ static void __fastcall__ den_trod (unsigned h)
     }
 }
 
-/* Body bd did what (DE_*), how loud (0-9): told (E_DEN), where it is, whether the character sees its square now (the
-** senses' marks), what lies between, if it's heard; the hub's header in the window after */
+/* Body bd did what (DE_*), how loud (0-9): told (E_DEN), where it is, whether the character sees it now (beat_seen's:
+** the senses' own rule in full, their list's, hold round 4's P1), what lies between, if it's heard; the hub's header
+** in the window after */
 static void __fastcall__ told_den (unsigned char what, unsigned char loud)
 {
-    unsigned char* p;
-
     E_DEN_BETWEEN (bev) = loud ? between () : 0;
-    p = at (bd.sn, bd.x, bd.y);
-    E_DEN_SEEN (bev) = p && (*p & T_VIS);
+    E_DEN_SEEN (bev) = beat_seen (bk + 1);
     bev.kind = E_DEN;
     bev.who = bk + 1;
     E_DEN_DE (bev) = what;

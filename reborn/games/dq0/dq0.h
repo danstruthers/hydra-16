@@ -261,9 +261,13 @@ void __fastcall__ throw_said (unsigned r);      /* A throw told (the things' IO_
                                                 **   IR_NOT_HERE, no mark it sees; IR_FULL, none said): THROW's rows */
 extern unsigned char untarget;                  /* (main.c's: the target let go at the next command: the character
                                                 **   made to turn, by a trap set off, a blow from one it doesn't see) */
-extern unsigned char close_who, close_seq;      /* (main.c's: the last told seen closing with the character, its actor
-                                                **   plus 1, and the senses' look's seq then: its blows named by it, the
-                                                **   look a step behind; caps.c's, blows.c's) */
+extern unsigned char told_seen, task_seen;      /* (main.c's: each actor (bit k, entry k) as the world last told it,
+                                                **   seen or not, by its own mark as each was posted (E_TASK's seen, a
+                                                **   blow's EF_A_SEEN and EF_D_SEEN): the foe's name, the status line's
+                                                **   "Fighting the ...", not the senses' last look (hold round 4's P3);
+                                                **   and the mark of the E_TASK in hand, task.c's) */
+#define TOLD_MARK(b, s) ((b) ? told_seen = (s) ? told_seen | 1 << (((b) - 1) & 7) : told_seen & ~(1 << (((b) - 1) & 7)) : 0)
+                                                /* (Actor b's mark s told: b its entry plus 1, 0 the character's, none) */
 
 /* ---- theme.c (overlay 5): the theme's words and its puzzle (theme.h), from its copy in the overlay's bank */
 
@@ -673,8 +677,6 @@ extern unsigned char said_ahead, walk_op, worded, placing;       /* (main.c's: i
 void __fastcall__ blow (const struct msg* m);    /* (Overlay 6's, blows.c: an E_FIGHT worded, and what comes of it) */
 void fight_begin (void);                         /* (Overlay 15's, blows.c: the character's blow's first words, as its
                                                 **   referee's answer is worked out: o_fore_sync's, lock2's F1) */
-unsigned char __fastcall__ fight_seen (const char* s, unsigned char who);   /* (Overlay 6's, blows.c: one named s seen by the
-                                                **   character, as a blow's words have it) */
 extern unsigned char begun, begun_n, said_skip; /* (blows.c's: the blow begun, its first words' length; said.c's
                                                 **   skip of them as its sentence is said whole) */
 void __fastcall__ walk_says (const char* name);    /* (A walk over told as it begins, at once: "You go over to the pot."; 0: the command's thing) */

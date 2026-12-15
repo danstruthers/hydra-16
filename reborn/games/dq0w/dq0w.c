@@ -171,10 +171,24 @@ static void __fastcall__ advance (unsigned long d)
 unsigned char evb;                              /* (The next event's b: then 0) */
 extern unsigned char pc_hit;
 unsigned char cl_hold;                          /* (A climb struck or hurt part way: its next test to keep its grip) */
+static const unsigned char te_by[] = { TE_ENGAGED, TE_FAR, TE_AWAY, TE_FIGHT, TE_BREAK, TE_FETCHED, TE_GIFT };
+                                                /* (E_TASK's forms that name an actor, b's low four bits its entry plus
+                                                **   1: each one's seen mark, x[2], the world's judgment as it's posted,
+                                                **   beat_seen's, not the senses' last look; hold round 4's P3) */
 void __fastcall__ event (unsigned char kind, unsigned char who, unsigned w1)
 {
     static struct msg m;
+    static unsigned char k;
 
+    m.x[2] = 0;
+    if (kind == E_TASK) {
+        for (k = sizeof te_by; k--; ) {
+            if (te_by[k] == (unsigned char) w1) {
+                m.x[2] = beat_seen (evb & 0x0F);
+                break;
+            }
+        }
+    }
     hub_map (0);                                /* (A part's call: the hub's header wherever its window was) */
     m.kind = kind;
     m.who = who;
@@ -845,9 +859,13 @@ unsigned char __fastcall__ s_felt_stop (unsigned char h)
 ** a carried light within its reach with a line clear; ONE-PATH.md's 2.2, 2026-11-19), the look's walk and its reply kept
 ** as they were.  The look itself posted (its wait's clock moving the bodies: the senses may be waiting on the world),
 ** or the game ending (the senses may be gone), not asked: what the character saw lit (T_VIS), or a room's own light,
-** as before.  The hub's header in the window after */
+** as before.  With low_pos (beat_seen's: a body of that position there, in the character's sight), its darkvision's
+** cut instead, as the senses' list cuts one (LK_LOW: dens.c's low_far, the one rule, hold round 4's P1), 1 cut; the
+** senses not to be asked, their rule but the light layer's, a room's own light for it.  The hub's header in the
+** window after */
 static unsigned char __fastcall__ ask_look (unsigned char kind);
 static unsigned char dseq;                      /* (The denizens' bodies' sequence last looked at: dseq_job's, a look's) */
+unsigned char low_pos;                          /* (A low body's position, its darkvision's cut asked: beat_seen's) */
 #pragma bss-name (push, "SW_dark_ahead_RODATA") /* (Its locals its part's own: no part swapped in while it runs;
                                                 **   the main RAM's room, 2026-11-21) */
 unsigned char __fastcall__ s_unlit_at (unsigned char sn, unsigned x, unsigned y)
@@ -858,8 +876,19 @@ unsigned char __fastcall__ s_unlit_at (unsigned char sn, unsigned x, unsigned y)
 
     hub_map (0);
     if (HUB->look.state != REQ_FREE || HUB->quit) {
+        r = 0;
+        if (low_pos) {                          /* (Past its reach for it, the character's own light short of it) */
+            wx = x - HUB->pc.x;
+            wy = y - HUB->pc.y;
+            wx = (int) wx < 0 ? -wx : wx;
+            wy = (int) wy < 0 ? -wy : wy;
+            wx = wx > wy ? wx : wy;
+            wy = HUB->alight[0] * (HUB->pcsum.nightvision ? HUB->pcsum.nightvision : 1);
+            ch = HUB->pcsum.darkvision;
+            r = !(wy && wx <= wy) && wx > (low_pos == POS_PRONE ? ch >> 1 : ch - (ch >> 2));
+        }
         p = at (sn, x, y);
-        r = p && !(*p & T_VIS) && ((r = room_of (sn, x, y)) == 0xFF || !(C->room[r].flags & R_LIT));
+        r = p && (r || !(*p & T_VIS)) && ((r = room_of (sn, x, y)) == 0xFF || !(C->room[r].flags & R_LIT));
         hub_map (0);
         return r;
     }
@@ -870,7 +899,8 @@ unsigned char __fastcall__ s_unlit_at (unsigned char sn, unsigned x, unsigned y)
     HUB->look.wx = x;
     HUB->look.wy = y;
     HUB->look.wd = sn;
-    r = !ask_look (LK_LIT);
+    HUB->look.ch = low_pos;
+    r = !ask_look (low_pos ? LK_LOW : LK_LIT);
     HUB->look.wx = wx;
     HUB->look.wy = wy;
     HUB->look.wd = wd;
@@ -7294,37 +7324,66 @@ static void __fastcall__ intent (struct msg* m)
 ** beat of another's alike): 1 seen, its square in the character's sight (the senses' marks, T_VIS: told_den's witness
 ** rule, E_DEN's seen; wthings.c's things seen), the body not hidden, on the character's stratum; 2 heard, a fall unseen
 ** within FALL_HEARD squares there ("You hear something fall.": said.txt's BEAT.unseen); else 0; the character's own 0.
-** E_BEAT's sensed, the UI's to read (main.c's heard, its one judgment of the news).  The hub's header in the window
-** after */
+** E_BEAT's sensed, the UI's to read (main.c's heard, its one judgment of the news).  Seen by the senses' own rule in
+** full (hold round 4, P1: the darkvision's edge one judgment; dens.c's dens_seen): its square in sight, a low body
+** not past the character's darkvision's reach unlit (low_far's, the senses asked: unlit_at's LK_LOW), and among the
+** first SEE_DENS so seen (the senses' list holds no more), so that nothing's told seen that the list leaves out.  The
+** hub's header in the window after */
 #define FALL_HEARD      8
 #pragma code-name (push, "ROMCODE")
-unsigned char __fastcall__ beat_seen (unsigned char b)
+static unsigned bx, by;                         /* (in_sight's: the body's square; bsn its stratum) */
+static unsigned char bsn;
+
+/* Entry k's body (the body in hand its own copy, bd) in the character's sight as the senses' list would have it, its
+** rank aside: not hidden, on the character's stratum, its square seen, and (a low one, the character with
+** darkvision) not cut by its reach unlit */
+static unsigned char __fastcall__ in_sight (unsigned char k)
 {
     static const struct actor* a;
-    static unsigned x, y;
-    static unsigned char k, s, st;
+    static unsigned char st, pos;
     unsigned char* p;
+
+    hub_map (0);
+    a = k == bk ? &bd : &HUB->actor[k & 7];
+    bx = a->x;
+    by = a->y;
+    bsn = a->sn;
+    st = a->state;
+    pos = a->pos;
+    if (st != 1 || bsn != HUB->pc.sn || !(p = at (bsn, bx, by)) || !(*p & T_VIS)) {
+        hub_map (0);
+        return 0;
+    }
+    hub_map (0);
+    if (pos && HUB->pcsum.darkvision) {
+        low_pos = pos;
+        st = unlit_at (bsn, bx, by);
+        low_pos = 0;
+        return !st;
+    }
+    return 1;
+}
+
+unsigned char __fastcall__ beat_seen (unsigned char b)
+{
+    static unsigned char k, j, n, s;
 
     if (!(k = b & 0x7F)) {
         return 0;
     }
-    hub_map (0);
-    a = --k == bk ? &bd : &HUB->actor[k & 7];
-    x = a->x;
-    y = a->y;
-    st = a->state;
-    s = 0;
-    if (a->sn == HUB->pc.sn) {
-        if ((b & 0x80) && (unsigned) (x - HUB->pc.x + FALL_HEARD) <= 2 * FALL_HEARD &&
-            (unsigned) (y - HUB->pc.y + FALL_HEARD) <= 2 * FALL_HEARD) {
-            s = 2;
-        }
-        if (st == 1 && (p = at (HUB->pc.sn, x, y)) != 0 && (*p & T_VIS)) {
-            s = 1;
-        }
+    s = in_sight (--k);
+    n = 0;                                      /* (A fall unseen, heard near) */
+    if ((b & 0x80) && bsn == HUB->pc.sn && (unsigned) (bx - HUB->pc.x + FALL_HEARD) <= 2 * FALL_HEARD &&
+        (unsigned) (by - HUB->pc.y + FALL_HEARD) <= 2 * FALL_HEARD) {
+        n = 2;
     }
-    hub_map (0);
-    return s;
+    if (s && k >= SEE_DENS) {                   /* (Past the list's room: SEE_DENS others before it in it) */
+        for (j = 0, s = 0; j < k; ++j) {
+            s += in_sight (j);
+        }
+        s = s < SEE_DENS;
+    }
+    return s ? 1 : n;
 }
 
 /* A blow's seen marks (E_FIGHT's words: EF_A_SEEN, EF_D_SEEN), its attacker's and its defender's (w's low byte and high:
@@ -7334,6 +7393,16 @@ unsigned char __fastcall__ beat_seen (unsigned char b)
 unsigned char __fastcall__ ef_seen (unsigned w)
 {
     return (beat_seen ((unsigned char) w) == 1 ? EF_A_SEEN : 0) | (beat_seen (w >> 8) == 1 ? EF_D_SEEN : 0);
+}
+
+/* A blow asked (RS_ATTACK, in the world's slot), w its attacker and its defender (ef_seen's): each side's seen marks as
+** it begins first, where it's struck (the hub's w_bseen: the UI's fight_begin names them by it, its first words before
+** the referee's answer; hold round 4's P3); the reply */
+struct req* __fastcall__ blow_ask (unsigned w)
+{
+    HUB->w_bseen = ef_seen (w);
+    hub_map (0);
+    return hub_ask (SLOT_WORLD);
 }
 #pragma code-name (pop)
 

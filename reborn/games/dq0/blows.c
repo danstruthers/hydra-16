@@ -96,30 +96,6 @@ void __fastcall__ o_blow (const struct msg* m)
     }
 }
 
-/* Whether the character sees one named s (who: its actor plus 1, 0 a stray's): told seen as it closed with it, the
-** senses' look not since, by its name as it was told then (2026-11-24); else among those the senses' last look saw
-** (a step behind it), or one of its name: 1, or 0.  Overlay 6's; overlay 15's fight_begin through its stub, fight_seen */
-#pragma static-locals (push, off)               /* (On the C stack, the main RAM: hub_mem's copies) */
-unsigned char __fastcall__ o_fight_seen (const char* s, unsigned char who)
-{
-    char at[12];
-    unsigned char k, n;
-
-    hub_mem (SIGHT_BANK, &k, &SIGHT->seq, 1);
-    if (k == close_seq && close_who && close_who == who) {
-        return 1;
-    }
-    hub_mem (SIGHT_BANK, &n, &SIGHT->ndens, 1);
-    for (k = n; k--; ) {
-        hub_mem (SIGHT_BANK, at, SIGHT->den[k].name, sizeof at);
-        if (!strcmp (at, s)) {
-            return 1;
-        }
-    }
-    return 0;
-}
-#pragma static-locals (pop)
-
 /* The character's blow begun (o_fore_sync's: a line in hand held behind its round, the world's slot its RS_ATTACK at an
 ** actor posted, every event told): its first words said before the referee works the blow out, "You strike at the giant
 ** rat", the rest of the sentence its E_FIGHT's (o_fight_said's: begun, said_skip).  Only a melee blow struck at one
@@ -164,7 +140,9 @@ void o_fight_begin (void)
     }
     hub_mem (0, nm, HUB->actor[d - 1].name, 12);
     nm[12] = 0;
-    u = !fight_seen (nm, d);
+    hub_mem (0, &u, (const void*) &HUB->w_bseen, 1);   /* (Seen as the world judged it where the blow's struck, as it
+                                                **   asked it: its mark, not the senses' last look; hold round 4's P3) */
+    u = !(u & (q.actor ? EF_A_SEEN : EF_D_SEEN));
     said_s[0] = q.actor ? 0 : u ? "?" : nm;     /* (The one struck at: the creature, or "you") */
     said_s[3] = q.actor ? u ? "?" : nm : 0;     /* (The one striking: the character, or the creature) */
     c.kind = UK_FIGHT;
@@ -214,6 +192,8 @@ unsigned __fastcall__ o_fight_said (const struct msg* m)
     k = E_FIGHT_WORDS (*m);                     /* (Each seen where it was, as the world told it: its EF_A_SEEN, EF_D_SEEN,
                                                 **   not the senses' last look's list, a step behind it: the blow judged
                                                 **   as the trap's strike, the fall and the cry are, hold round 3's) */
+    TOLD_MARK (m->who, k & EF_A_SEEN);          /* (Each as the world last told it: the foe's name, the status line's) */
+    TOLD_MARK (E_FIGHT_DEF (*m), k & EF_D_SEEN);
     if (*s) {
         if (b ? b & 0x80 : !(k & (pc || (f->which & FW_STRAY) ? EF_D_SEEN : EF_A_SEEN))) {
             strcpy (s, "?");                    /* (Not seen: something; a blow begun, as its first words had it) */

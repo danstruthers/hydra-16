@@ -295,6 +295,8 @@ unsigned char __fastcall__ beat_seen (unsigned char b);    /* (dq0w.c's, the pag
                                                 **   heard near, 0 neither (E_BEAT's sensed; the character's 0) */
 unsigned char __fastcall__ ef_seen (unsigned w);  /* (dq0w.c's, the paged ROM's) A blow's seen marks, E_FIGHT's words':
                                                 **   its attacker's (w's low byte) EF_A_SEEN, its defender's EF_D_SEEN */
+struct req* __fastcall__ blow_ask (unsigned w);  /* (dq0w.c's, the paged ROM's) A blow asked (RS_ATTACK, the world's
+                                                **   slot), its seen marks as it begins first (the hub's w_bseen) */
 unsigned char __fastcall__ engaged (unsigned char eng, unsigned char def);  /* (dq0w.c's part engage_test) The engage
                                                 **   initiative test: eng engaging def (0 the character, else an
                                                 **   actor's entry plus 1) */

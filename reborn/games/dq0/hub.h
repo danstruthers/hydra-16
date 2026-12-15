@@ -1820,6 +1820,10 @@ struct hub {                                    /* Bank 0, at $8000 */
                                                 **   a turn of it held for a line's keys (turn_held's), as a long task's
                                                 **   is, the UI's key gate's (main.c's kshut: the keys drawn at once in
                                                 **   a short task, none held for them; hold round 3) */
+    volatile unsigned char w_bseen;             /* The world's: a blow's seen marks as it begins (EF_A_SEEN, EF_D_SEEN:
+                                                **   ef_seen's, the world's judgment where the blow is struck), set as
+                                                **   it asks the blow (RS_ATTACK), the UI's fight_begin to read for the
+                                                **   begun words' names (hold round 4, P3, 2026-12-15) */
     /* The save folder's region files' versions (world.h's struct vfh: DUNGEON.md's no fixed size), the world's, as it
     ** begins a game and as it keeps one (WQ_SAVE, the save's last step): every file stamped up to vsaved is the last
     ** save's, every one stamped past vbase (this session's floor, the stamps an earlier session may have given at
@@ -2111,7 +2115,7 @@ enum { HW_BEHIND, HW_HEAP, HW_DOORWAY, HW_RUBBLE, HW_SHADOW, HW_OUT, HW_OPEN, HW
     HW_LIGHT, HW_SEEN, HW_BARE };               /* (The hub's pc_hw says of what: HW_BEHIND, HW_HEAP its kind; HW_FOUND, HW_SPOT, HW_LEAP,
                                                 **   HW_SEEN the actor plus 1) */
 
-enum { LK_LOOK, LK_DENS, LK_EYES, LK_WAY, LK_PEEK, LK_NEAR, LK_REST, LK_LIT };  /* The look's kinds: a look about; the denizens seen
+enum { LK_LOOK, LK_DENS, LK_EYES, LK_WAY, LK_PEEK, LK_NEAR, LK_REST, LK_LIT, LK_LOW };  /* The look's kinds: a look about; the denizens seen
                                                 **   looked at again; the eyes only, as time's gone (the lights seen far
                                                 **   off: a wait's); a look one way (I_LOOK's: a look about, and twice as
                                                 **   far in the quarter ahead; its own record, WAY_SEEN); the same
@@ -2124,7 +2128,10 @@ enum { LK_LOOK, LK_DENS, LK_EYES, LK_WAY, LK_PEEK, LK_NEAR, LK_REST, LK_LIT };  
                                                 **   look one way's rest, the chunk its eyes reached made since (way_want's:
                                                 **   the user's, 2026-11-18), the reply's ch LC_FAR if there's more to tell */
                                                 /* (LK_LIT: square wx, wy of stratum wd lit, for every
-                                                **   actor alike, the reply's ch 1: the world's unlit_at, ONE-PATH.md's 2.2) */
+                                                **   actor alike, the reply's ch 1: the world's unlit_at, ONE-PATH.md's 2.2;
+                                                **   LK_LOW: a body there of position ch, in the character's sight, kept
+                                                **   or cut by its darkvision's reach as the senses' list would (low_far,
+                                                **   dens.c's), the reply's ch 1 kept: the world's beat_seen, hold round 4) */
 #define LC_FAR          2                       /* (The look's reply's ch, LK_NEAR's: its near part told, the far's next;
                                                 **   LK_REST's: its rest to tell) */
 #define LC_WHOLE        4                       /* (LK_NEAR's: its last look not standing, the whole look one way done
@@ -2510,6 +2517,7 @@ struct wsave {
 **   own hub.ui_hush ui                                         (and the UI's quiet after it seen: hold's)
 **   own hub.w_line world                                       (The news before a line all posted: its keys drawn)
 **   own hub.w_fight world                                      (Its fight under way: a line's keys held for)
+**   own hub.w_bseen world                                      (A blow's seen marks as it begins: fight_begin's)
 **   own hub.vsaved world                                       (The region files' versions: the world's, as it
 **   own hub.vbase world                                        (begins and keeps a game)
 **   own hub.vlo world

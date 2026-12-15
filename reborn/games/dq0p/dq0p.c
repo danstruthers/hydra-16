@@ -552,7 +552,7 @@ int main (int argc, char* argv[])
             kept (2);
             continue;                           /* (The hub's header put back at the top) */
         }
-        if (hub_posted (&HUB->look) && HUB->look.kind == LK_LIT) {
+        if (hub_posted (&HUB->look) && HUB->look.kind >= LK_LIT) {    /* (Or LK_LOW's: a low body cut or kept) */
             light_events ();                    /* (A square lit or not, the world's ask: every actor's light, the
                                                 **   one rule, sense.c's; unlit_at's that was, ONE-PATH.md's 2.2) */
             lit_ask ();

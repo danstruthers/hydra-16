@@ -41,23 +41,18 @@ typedef char doing_all[NDOING == NLT + SV_KEEP + 1 - SV_OFF ? 1 : -1];   /* (Eve
                                                 **   word, SM_*, its first words' alone) */
 
 /* An enemy the character's met (E_TASK's b, TE_ENGAGED's, TE_FAR's: its entry plus 1), as it's said: "the giant
-** rat" (the first letter a capital, cap), or "something" if it isn't seen */
+** rat" (the first letter a capital, cap), or "something" if it isn't seen: as the world last told it (told_seen, its
+** own mark as each was posted: an E_TASK's, a blow's), not by the senses' last look (hold round 4's P3) */
 static char fn[20];
 static const char* __fastcall__ foe (unsigned char b, unsigned char cap)
 {
-    static char at[12], seen[12];
-    unsigned char k, n;
+    static char at[12];
+    unsigned char k;
 
     hub_mem (0, at, HUB->actor[(b - 1) & 7].name, sizeof at);
-    hub_mem (SIGHT_BANK, &n, &SIGHT->ndens, 1);
-    for (k = n; k--; ) {
-        hub_mem (SIGHT_BANK, seen, SIGHT->den[k].name, sizeof seen);
-        if (!strcmp (seen, at)) {
-            break;
-        }
-    }
-    strcpy (fn, k == 0xFF ? "something" : at[0] >= 'A' && at[0] <= 'Z' ? "" : "the ");
-    if (k != 0xFF) {
+    k = told_seen >> ((b - 1) & 7) & 1;
+    strcpy (fn, !k ? "something" : at[0] >= 'A' && at[0] <= 'Z' ? "" : "the ");
+    if (k) {
         strcat (fn, at);
     }
     if (cap && fn[0] >= 'a') {
@@ -258,7 +253,9 @@ unsigned char __fastcall__ o_task_words (unsigned w, unsigned char named)
     case TE_GIFT:                               /* (The character's gift, the world's: one17c's) */
     case TE_ROBBED:                             /* (Helpless, robbed: a robber's way, the denizens'.  At rest, 2026-11-06:
                                                 **   caught at it, or its coins taken unawares, told as it's up) */
-        said_s[0] = foe (k == TE_FETCHED || k == TE_GIFT ? n & 15 : named, 0);
+        n = k == TE_FETCHED || k == TE_GIFT ? n & 15 : named;
+        TOLD_MARK (n, task_seen);               /* (Seen or not as the world told it, posted: hold round 4's P3) */
+        said_s[0] = foe (n, 0);
         if (k == TE_ROBBED && !(w >> 8 & RB_CAUGHT) && ((w >> 8 & RB_PURSE) || out_told)) {
             pursed = out_told ? 2 : 1;          /* (Senseless, robbed: not seen, found as it comes round, the user's,
                                                 **   2026-11-14: TASK.coins' arg 1) */
@@ -276,6 +273,7 @@ unsigned char __fastcall__ o_task_words (unsigned w, unsigned char named)
                                                 **   once, as the follow begins, its first walk after it: fol_still 6, the
                                                 **   user's, 2026-11-17, "A follow out of reach says so once, when it
                                                 **   starts") */
+            TOLD_MARK (named, task_seen);
             say_no (A_NEARER, foe (named, 0));
         }
         return 0;

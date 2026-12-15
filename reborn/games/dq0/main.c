@@ -1197,8 +1197,8 @@ unsigned char walk_op, worded;                  /* (The things' request it's ask
 unsigned char placing;                          /* (A place in the room walked to: place_go's, or a walk told as it began,
                                                 **   walk_says': its arrival not "over to it") */
 unsigned char untarget;                         /* (The target let go at the next command: resolve.c's) */
-unsigned char close_who, close_seq;             /* (The last told seen closing with the character, its actor plus 1,
-                                                **   and the senses' look then: caps.c's, blows.c's) */
+unsigned char told_seen, task_seen;             /* (Each actor as the world last told it, seen or not; the mark of the
+                                                **   E_TASK in hand: task.c's, blows.c's, hold round 4's P3) */
 
 /* The heading the character believes h is (the hub's pc_skew: its bearings, the world's, slice 4.2's: the north it
 ** believes in, the compass's words and the status line's), from the true one */
@@ -1480,6 +1480,8 @@ static unsigned char events (void)          /* (How many there were) */
                 if (E_TASK_TE (m) == TE_BODY) {
                     heard ();                   /* (The blow that brought it told first: a venomous bite's) */
                 }
+                task_seen = m.x[2];             /* (Its actor's seen mark, the world's as it was posted: the forms'
+                                                **   that name one, task.c's) */
                 k = task_words (m.w1, m.b);
                 if (k & 2) {
                     intend2 (I_GO_ON, 0, 0);    /* (dq0 -a's: on, unasked) */

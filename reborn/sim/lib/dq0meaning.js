@@ -446,7 +446,8 @@ function createRecorder() {
   // (A blow's and a beat's own word, the world's, judged where it happened as it's posted (hold round 3's: E_FIGHT's
   // EF_A_SEEN 0x10 and EF_D_SEEN 0x20 in its words, its attacker who and its defender def, each 0 the character, else
   // the actor plus 1; E_BEAT's sensed 1, its whose, | 0x80 a fall): those it tells seen are seen this line, as an
-  // E_DEN's seen is.  The UI names them by that word, not by the senses' last look)
+  // E_DEN's seen is; and an E_TASK's that names an actor (its by, the entry), its seen, x[2] (hold round 4's).  The
+  // UI names them by that word, not by the senses' last look)
   function toldSeen(h, e) {
     if (!h || !e) return;
     const nm = w => w ? str(h, L.actor + ((w - 1) & 7) * L.actorSize + L.aName, 12) : '';
@@ -454,6 +455,7 @@ function createRecorder() {
       if (e.words & 0x10) seenAdd(nm(e.who));
       if (e.words & 0x20) seenAdd(nm(e.def));
     } else if (e.kind === 'E_BEAT' && e.sensed === 1 && e.whose) seenAdd(nm(e.whose & 0x7F));
+    else if (e.kind === 'E_TASK' && e.by !== undefined && e.seen) seenAdd(nm((e.by + 1) & 0x0F));
   }
   function seenNow() {
     sightDirty = false;

@@ -126,13 +126,24 @@ unsigned char __fastcall__ s_lit_sq (unsigned char sn, unsigned x, unsigned y)
     return 0;
 }
 
-/* The world's ask (the hub's look, LK_LIT: square wx, wy of stratum wd), answered (its ch) */
+/* The world's ask (the hub's look, LK_LIT: square wx, wy of stratum wd), answered (its ch); or LK_LOW's, a body of
+** position ch there, in the character's sight: kept (1), or cut by its darkvision's reach as the senses' list cuts
+** one, low_far the one rule (beat_seen's, the world's judgment of what's told seen: hold round 4, P1); a chunk not
+** here, kept */
 void s_lit_ask (void)
 {
     static unsigned char c;
 
     hub_map (0);
-    c = s_lit_sq (HUB->look.wd, HUB->look.wx, HUB->look.wy);
+    if (HUB->look.kind == LK_LOW) {
+        sact.sn = HUB->look.wd;
+        sact.x = HUB->look.wx;
+        sact.y = HUB->look.wy;
+        sact.pos = HUB->look.ch;
+        c = !(cached (sact.sn, sact.x, sact.y) && (hub_map (0), s_low_far ()));
+    } else {
+        c = s_lit_sq (HUB->look.wd, HUB->look.wx, HUB->look.wy);
+    }
     hub_map (0);
     HUB->look.ch = c;
     hub_reply (&HUB->look);
