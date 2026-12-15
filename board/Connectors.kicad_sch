@@ -5,7 +5,7 @@
 	(uuid "e58e01ea-74df-4416-b7e2-f1d7963ce877")
 	(paper "USLetter")
 	(title_block
-		(title "Card-edge and SPI Device Connectors")
+		(title "Buffers, SPI & Mixer")
 		(date "2026-12-11")
 		(rev "1.9A")
 		(company "Data Tuning")

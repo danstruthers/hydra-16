@@ -5,7 +5,7 @@
 	(uuid "492e7973-3149-47c0-a25e-a8f2f6ed2943")
 	(paper "USLetter")
 	(title_block
-		(title "IRQ Priority Logic and Vector Memory")
+		(title "Buffers, SPI & Mixer")
 		(date "2026-12-11")
 		(rev "1.9A")
 		(company "Data Tuning")
@@ -2311,7 +2311,28 @@
 			)
 			(embedded_fonts no)
 		)
-
+	)
+	(text "1.9A: the vector memory is U46, a CY7C199 SRAM, in\nplace of 1.8D's IC5-IC8 (74LS219): 16 vectors, A1-A4 =\nq0-q3 (U45: V, or the IRQ index while nIRQ is low), A0\nthe byte ($FFFE the low, $FFFF the high). /CE is nVEC_S\n($FFFE-$FFFF while PHI2 is high, from U9), /OE !RWB_M,\nthe RAMs' gated /OE, and /WE RWB_M, their gated /WE: a\nwrite ends 9.5-11.5 ns after PHI2 falls, before A0 can\nmove (12.5). It wants a -25 or faster: its data reach\nthe CPU by tACE + 24 ns."
+		(exclude_from_sim no)
+		(at 101.6 127 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "41fc302c-17e3-4535-8f3b-cad03765510d")
+	)
+	(text "1.9A: U10, a GAL (ATF22V10C, irq.pld), is the priority encoder that\n1.8D's U17 and U18 (74LS148) and U44 (74F00) were: IRQ0 the most urgent;\nwith L the most urgent line asserted, IRQE3-0 = L ^ 7 (the vector\nRAM's index) and nIRQ is low while any line is (U45's select, and IRQB\nthrough U11B). Lines 0-14: pin 17 takes DMAB and pin 23 drives DMA, the\nbus buffers' enable, as 1.8D's U22 (74ACT240) did (nIRQ15 went nowhere)."
+		(exclude_from_sim no)
+		(at 25.4 86.36 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "b9f63f90-0be5-4338-b153-97bf0a4d5cc0")
 	)
 	(junction
 		(at 218.44 125.73)
@@ -2391,6 +2412,20 @@
 		(color 0 0 0 0)
 		(uuid "cff22862-beeb-401d-b630-f8ae86d51469")
 	)
+	(no_connect
+		(at 241.3 147.32)
+		(uuid "c09f6015-b2e0-4d5e-b07c-d19256d35623")
+	)
+	(wire
+		(pts
+			(xy 198.12 78.74) (xy 193.04 78.74)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "00056171-b686-4004-b23d-1685183bd4eb")
+	)
 	(wire
 		(pts
 			(xy 227.33 118.11) (xy 227.33 135.89)
@@ -2440,6 +2475,16 @@
 			(type default)
 		)
 		(uuid "119a3e0d-6bc9-4904-9cd3-8c889989665c")
+	)
+	(wire
+		(pts
+			(xy 198.12 99.06) (xy 193.04 99.06)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "12fe3904-2caa-45a5-8350-115280c28fa2")
 	)
 	(wire
 		(pts
@@ -2690,6 +2735,26 @@
 			(type default)
 		)
 		(uuid "47ad1e50-ddfd-4a27-bcc0-b7e26949f51d")
+	)
+	(wire
+		(pts
+			(xy 198.12 88.9) (xy 193.04 88.9)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4b906ad8-3d6a-4b78-93fe-45fdf5e5553b")
+	)
+	(wire
+		(pts
+			(xy 76.2 45.72) (xy 91.44 45.72)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4c185000-c213-4fe3-bee4-2309085868f1")
 	)
 	(wire
 		(pts
@@ -3000,6 +3065,16 @@
 			(type default)
 		)
 		(uuid "b9e570e1-5689-4623-9299-d3dacdc5cb3b")
+	)
+	(wire
+		(pts
+			(xy 198.12 68.58) (xy 193.04 68.58)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "bc347bad-d874-43a3-bc85-719c1c9fd6de")
 	)
 	(wire
 		(pts
@@ -3361,6 +3436,16 @@
 		)
 		(uuid "fe63d160-c741-4050-9fa6-f422e2fd72f4")
 	)
+	(label "IRQE3"
+		(at 193.04 99.06 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "021cb891-b6e4-405f-927e-5ccf49baaf18")
+	)
 	(label "IRQE1"
 		(at 81.28 50.8 0)
 		(effects
@@ -3372,6 +3457,16 @@
 		(uuid "139456c5-2172-41a0-babe-76092102410f")
 	)
 	(label "IRQE0"
+		(at 193.04 68.58 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "29d99aa8-c950-4f9e-a27a-e2d215d144c9")
+	)
+	(label "IRQE0"
 		(at 81.28 48.26 0)
 		(effects
 			(font
@@ -3380,6 +3475,16 @@
 			(justify left bottom)
 		)
 		(uuid "4e778680-2721-43d1-94af-5c8822f178ed")
+	)
+	(label "IRQE1"
+		(at 193.04 78.74 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "50d828b5-00ae-4cd3-aa1f-dd4e3705ba17")
 	)
 	(label "IRQE3"
 		(at 81.28 55.88 0)
@@ -3400,6 +3505,16 @@
 			(justify left bottom)
 		)
 		(uuid "ce66efa1-24df-46ea-967f-3bd98f7663a1")
+	)
+	(label "IRQE2"
+		(at 193.04 88.9 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "f668f82e-a9f9-4047-a373-9397fb14ce3f")
 	)
 	(global_label "A0"
 		(shape input)
@@ -3643,6 +3758,28 @@
 			)
 		)
 	)
+	(global_label "DMA"
+		(shape output)
+		(at 91.44 45.72 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "2a7068eb-736f-4137-b055-8f58e9539e9f")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 99.06 45.72 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+	)
 	(global_label "nIRQ10"
 		(shape input)
 		(at 40.64 71.12 180)
@@ -3863,6 +4000,28 @@
 			)
 		)
 	)
+	(global_label "V0"
+		(shape input)
+		(at 193.04 73.66 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "6d303ed8-031c-4af6-9790-c124c91a1d5d")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 186.69 73.66 180)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
+	)
 	(global_label "nIRQ8"
 		(shape input)
 		(at 243.84 157.48 0)
@@ -3929,6 +4088,28 @@
 			)
 		)
 	)
+	(global_label "V1"
+		(shape input)
+		(at 193.04 83.82 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "79d93290-e1cc-46ef-997f-f8f70be642c8")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 186.69 83.82 180)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
+	)
 	(global_label "nIRQ7"
 		(shape input)
 		(at 243.84 118.11 0)
@@ -3991,6 +4172,28 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "V3"
+		(shape input)
+		(at 193.04 104.14 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "81760b55-05f7-499b-a358-6e434bd66458")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 186.69 104.14 180)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
 				(hide yes)
 			)
 		)
@@ -4426,6 +4629,28 @@
 		(uuid "d84366b1-157d-411d-909d-99bec8bb88cd")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 29.21 137.16 180)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "V2"
+		(shape input)
+		(at 193.04 93.98 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "da6f0b5a-0746-4d0c-aea8-286cc560c45c")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 186.69 93.98 180)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -6122,235 +6347,5 @@
 				)
 			)
 		)
-	)
-	(global_label "DMA"
-		(shape output)
-		(at 91.44 45.72 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "2a7068eb-736f-4137-b055-8f58e9539e9f")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 99.06 45.72 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-				(hide yes)
-			)
-		)
-	)
-	(no_connect
-		(at 241.3 147.32)
-		(uuid "c09f6015-b2e0-4d5e-b07c-d19256d35623")
-	)
-	(label "IRQE0"
-		(at 193.04 68.58 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "29d99aa8-c950-4f9e-a27a-e2d215d144c9")
-	)
-	(global_label "V0"
-		(shape input)
-		(at 193.04 73.66 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "6d303ed8-031c-4af6-9790-c124c91a1d5d")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 186.69 73.66 180)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-				(hide yes)
-			)
-		)
-	)
-	(label "IRQE1"
-		(at 193.04 78.74 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "50d828b5-00ae-4cd3-aa1f-dd4e3705ba17")
-	)
-	(global_label "V1"
-		(shape input)
-		(at 193.04 83.82 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "79d93290-e1cc-46ef-997f-f8f70be642c8")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 186.69 83.82 180)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-				(hide yes)
-			)
-		)
-	)
-	(label "IRQE2"
-		(at 193.04 88.9 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "f668f82e-a9f9-4047-a373-9397fb14ce3f")
-	)
-	(global_label "V2"
-		(shape input)
-		(at 193.04 93.98 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "da6f0b5a-0746-4d0c-aea8-286cc560c45c")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 186.69 93.98 180)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-				(hide yes)
-			)
-		)
-	)
-	(label "IRQE3"
-		(at 193.04 99.06 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "021cb891-b6e4-405f-927e-5ccf49baaf18")
-	)
-	(global_label "V3"
-		(shape input)
-		(at 193.04 104.14 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "81760b55-05f7-499b-a358-6e434bd66458")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 186.69 104.14 180)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-				(hide yes)
-			)
-		)
-	)
-	(text "1.9A: U10, a GAL (ATF22V10C, irq.pld), is the priority encoder that\n1.8D's U17 and U18 (74LS148) and U44 (74F00) were: IRQ0 the most urgent;\nwith L the most urgent line asserted, IRQE3-0 = L ^ 7 (the vector\nRAM's index) and nIRQ is low while any line is (U45's select, and IRQB\nthrough U11B). Lines 0-14: pin 17 takes DMAB and pin 23 drives DMA, the\nbus buffers' enable, as 1.8D's U22 (74ACT240) did (nIRQ15 went nowhere)."
-		(exclude_from_sim no)
-		(at 25.4 86.36 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left top)
-		)
-		(uuid "b9f63f90-0be5-4338-b153-97bf0a4d5cc0")
-	)
-	(text "1.9A: the vector memory is U46, a CY7C199 SRAM, in\nplace of 1.8D's IC5-IC8 (74LS219): 16 vectors, A1-A4 =\nq0-q3 (U45: V, or the IRQ index while nIRQ is low), A0\nthe byte ($FFFE the low, $FFFF the high). /CE is nVEC_S\n($FFFE-$FFFF while PHI2 is high, from U9), /OE !RWB_M,\nthe RAMs' gated /OE, and /WE RWB_M, their gated /WE: a\nwrite ends 9.5-11.5 ns after PHI2 falls, before A0 can\nmove (12.5). It wants a -25 or faster: its data reach\nthe CPU by tACE + 24 ns."
-		(exclude_from_sim no)
-		(at 101.6 127 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left top)
-		)
-		(uuid "41fc302c-17e3-4535-8f3b-cad03765510d")
-	)
-	(wire
-		(pts
-			(xy 76.2 45.72) (xy 91.44 45.72)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4c185000-c213-4fe3-bee4-2309085868f1")
-	)
-	(wire
-		(pts
-			(xy 198.12 68.58) (xy 193.04 68.58)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "bc347bad-d874-43a3-bc85-719c1c9fd6de")
-	)
-	(wire
-		(pts
-			(xy 198.12 78.74) (xy 193.04 78.74)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "00056171-b686-4004-b23d-1685183bd4eb")
-	)
-	(wire
-		(pts
-			(xy 198.12 88.9) (xy 193.04 88.9)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4b906ad8-3d6a-4b78-93fe-45fdf5e5553b")
-	)
-	(wire
-		(pts
-			(xy 198.12 99.06) (xy 193.04 99.06)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "12fe3904-2caa-45a5-8350-115280c28fa2")
 	)
 )

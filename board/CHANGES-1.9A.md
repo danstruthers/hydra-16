@@ -33,7 +33,7 @@ The sources, fuse maps and a checker are in `gal/` (see `gal/README.md`).
 | U8 | ATF22V10C**-7** | `deca.pld` | AddressDecode | the decode from A15-A4 and PHI2: 1.8D's U8, U9 (74LS260), U10 (74F20), U12 (74F86), U13 (74F32), U14 (74F30), U15 (74F00), U16 (74F32), U20 (74F138); also `RWB_M` (1.8D's U61B) and `DDIR_S` (U11B's) |
 | U9 | ATF22V10C**-7** | `decb.pld` | AddressDecode | with U8: the selects in $FFFx, the OS ROM's select and the bank registers' write strobes, and 1.8D's U56 (74F32); also `!RWB_M` (1.8D's U61C), and the FFF registers' write strobes and read select (1.8D's U57, 74F02) |
 | U10 | ATF22V10C | `irq.pld` | IRQ_P_E | the IRQ priority encoder: 1.8D's U17, U18 (74LS148) and U44 (74F00); also `DMA` from `DMAB` (1.8D's U22, 74ACT240, in part) |
-| U47 | ATF22V10C | `spi.pld` | SPI | the SPI glue (a 74HCT00 and a 74HCT126 in the first 1.9A draft), and its copy of the VIA's ACR bit 4; also the CPU's RWB onto the bus: 1.8D's U61 (74F125); and PHI1 (the rest of 1.8D's U22) |
+| U47 | ATF22V10C | `spi.pld` | Buffers | the SPI glue (a 74HCT00 and a 74HCT126 in the first 1.9A draft), and its copy of the VIA's ACR bit 4; also the CPU's RWB onto the bus: 1.8D's U61 (74F125); and PHI1 (the rest of 1.8D's U22) |
 
 `node gal/verify.js` checks each fuse map over every input combination: the decode pair (2^18 cases) and the IRQ encoder
 (2^16) against a gate-by-gate model of the 1.8D logic they replace, the SPI glue (2^17, its latch's state among them)
@@ -41,23 +41,23 @@ against the VIA's ACR as the VIA keeps it, and its RWB buffer against 1.8D's U61
 
 **Parts gone (1.8D's numbers):** U8, U9, U10, U12, U13, U14, U15, U16, U17, U18, U20, U44, U56 and U61, IC1-IC8; the
 FFF registers' U48-U55 and U57; U22 (74ACT240), U39 (74ACT14) and U40 (74F191); the crystal Y1 with R1, R22, C47 and
-C48; and the capacitors C13, C16-C22, C26, C58-C61, C66-C75 and C79. Some of these numbers are used again (*Renumbered*,
+C48; and the capacitors C13, C16-C22, C26, C46, C58-C61, C66-C75 and C79. Some of these numbers are used again (*Renumbered*,
 below). Each IC has one 100 nF capacitor: AddressDecode's five (C14, C15, C23-C25) for U8, U9, U11, U19 and U21;
 ZPMirrorRAM's C27-C30 for U16, U17, U39 and U40; FFF_Registers' C66-C69 for U12-U15; IRQ_P_E's three (C57, C62, C63)
-for U46, U10 and U45; C70 for U47; Clocks' C64 and C46 for U22 and Y1. Place each at its chip when the PCB is laid
+for U46, U10 and U45; C70 for U47; Clocks' C64 for U22 (the oscillator, Y1, has none of its own). Place each at its chip when the PCB is laid
 out.
 
 ### Renumbered
 
 Part numbers in this document are 1.9A's; a part that is gone is named as 1.8D's ("1.8D's U8"). The 1.9A numbers have
-no gaps: U1-U47, C1-C70, R1-R27, J1-J29, Y1, IC1. To close them, only the parts numbered above each count moved, each into a gap
+no gaps but C46 (Y1's capacitor, taken out after the renumbering): U1-U47, C1-C70, R1-R27, J1-J29, Y1, IC1. To close them, only the parts numbered above each count moved, each into a gap
 (the GALs into the numbers of the decode and IRQ chips they replace), so every other part keeps its 1.8D number:
 
 | Prefix | 1.8D or first 1.9A draft → 1.9A |
 | :--- | :--- |
-| U | U63 → U8, U64 → U9, U65 → U10 (the GALs); U58 → U18, U59 → U20, U60 → U44 (Buffers); U62 → U47 (SPI); the bank registers (ZPMirrorRAM; U51-U54 in the first CY7C199 draft) into the FFF registers' and the clock's old numbers: U16 and U17 (the RAM banks' SRAM and 74ACT541), U39 and U40 (the ROM banks'); U55 → U46 (IRQ_P_E's vector SRAM) |
-| C | C83 → C11, C84 → C13, C85 → C16, C86-C89 → C17-C20, C90 → C21, C91 → C22, C92 → C59, C93 → C65 (all 1.8D's); C94 → C70 (SPI); C80 → C58, C81 → C60, C82 → C61 (Sound); C76 → C48, C77 → C47, C78 → C26 (Buffers) |
-| R | R30-R33 → R8-R11 (Sound); R34 → R12, R36 → R14, R37 → R15, R38 → R16, R39 → R17 (SPI); R40 → R18 (Buffers); R28 → R22 (RDY's pull-up, Clocks); R29 → R1 (GNDA's tie to GND, Sound) |
+| U | U63 → U8, U64 → U9, U65 → U10 (the GALs); U58 → U18, U59 → U20, U60 → U44, U62 → U47 (Buffers); the bank registers (ZPMirrorRAM; U51-U54 in the first CY7C199 draft) into the FFF registers' and the clock's old numbers: U16 and U17 (the RAM banks' SRAM and 74ACT541), U39 and U40 (the ROM banks'); U55 → U46 (IRQ_P_E's vector SRAM) |
+| C | C83 → C11, C84 → C13, C85 → C16, C86-C89 → C17-C20, C90 → C21, C91 → C22, C92 → C59, C93 → C65 (all 1.8D's); C94 → C70 (U47's, Buffers); C80 → C58, C81 → C60, C82 → C61 (Sound); C76 → C48, C77 → C47, C78 → C26 (Buffers) |
+| R | R30-R33 → R8-R11 (Sound); R34 → R12, R36 → R14, R37 → R15, R38 → R16, R39 → R17, R40 → R18 (Buffers); R28 → R22 (RDY's pull-up, Clocks); R29 → R1 (GNDA's tie to GND, Sound) |
 | J | J30 → J4 (the ACIA's CTS jumper; 1.8C's J4 was RDY's jumper, which 1.8D's R28, now R22, replaced) |
 | IC | IC9 → IC1 (the mixer's NJM4556A, on Sound: 1.8D's IC1-IC8 are gone) |
 
@@ -85,7 +85,7 @@ The docs (`docs/`, `manual/`) describe the 1.8D board and keep its numbers.
   match: the index on I0, V on I1) and, through U11B, to IRQB. Pin 17 takes `DMAB` and pin 23 gives `DMA`, the bus
   buffers' enable, as U22 did. `nIRQ15` had no source (RN3's pull-up only; RN3 pin 9 is unconnected now), so IRQs 0-14
   are all the board's, as before.
-* **U47** (SPI): `SR_OUT` (pin 19, not brought out) is a copy of the VIA's ACR bit 4, the shift register's direction (1:
+* **U47** (Buffers): `SR_OUT` (pin 19, not brought out) is a copy of the VIA's ACR bit 4, the shift register's direction (1:
   a shift-out mode, the VIA drives CB2). U47 takes D4 at each CPU write to the ACR ($FF0B: `nIOP0_S` low, A3-A0 1011,
   RWB low, PHI2 high), as the VIA does, and RESB clears it, as the VIA's reset clears its ACR. `SPI_CLK = VIA_SCLK AND
   CB1`; `SPI_MOSI` is CB2 while `SR_OUT` is 1, else `VIA_MOSI`; `MISO_BUF` (to CB2 through R14) is `SPI_MISO`, driven
@@ -218,7 +218,7 @@ CY7C199s' outputs and inputs are TTL-level too (VIH 2.2 V). U16 and U39 are alwa
 operating current (see the datasheet's ICC for the grade used); U46 is in standby but while $FFFE-$FFFF is read or
 written.
 
-## SPI: the new sheet (`SPI.kicad_sch`)
+## SPI: the new parts (on Buffers)
 
 | Part | Value | What |
 | :--- | :--- | :--- |
@@ -267,15 +267,17 @@ MISO reads as a 1.
 
 ### Wiring
 
-* U2's PB0 is `VIA_SCLK` and its PB2 `VIA_MOSI`, both only into the SPI sheet. `SPI_CLK` and `SPI_MOSI` are U47's
+* U2's PB0 is `VIA_SCLK` and its PB2 `VIA_MOSI`, both only into U47. `SPI_CLK` and `SPI_MOSI` are U47's
   outputs, through R16 and R17.
-* U2's CB1 and CB2 (unconnected in 1.8D) go to the SPI sheet.
+* U2's CB1 and CB2 (unconnected in 1.8D) go to U47 (pins 11 and 14);
+  R12 pulls CB1 up, and R14 drives CB2 from `MISO_BUF`.
 * U47 reads the VIA's own select (`nIOP0_S`), register select (A0-A3), D4, RWB, PHI2 and RESB: the nets the VIA reads.
 * U2's CA2 goes to the user port, J27 pin 12 and J28 pin 11, as in 1.8D.
 * `SPI_MISO` still goes to PB7.
 * The CPU's RWB (`P_RWB`, U1 pin 34) and `DMAB` go to U47 (pins 17 and 16), and U47 pin 18 drives `RWB`, where 1.8D's
   U61A did (on Buffers).
-* Every sheet's revision is 1.9A. The root sheet has an SPI box, between SharedMemory and FFF_Registers.
+* Every sheet's revision is 1.9A. The SPI's parts (U47, R12, R14-R17 and C70) are on Buffers, now "Buffers, SPI &
+  Mixer"; the first drafts had them on a sheet of their own.
 
 ## Fewer TTL chips
 
@@ -413,21 +415,10 @@ Check these on a scope at 7.16 MHz, with slot cards in:
   the index when $FFFE is read would want a spare GAL output, and none is left (U10's pin 23 is `DMA` now).
 * **Reads are close at 7.16 MHz.** The DIP SST39SF040 is sold only as -70 (tCE 70 ns, against a gated window of 69.8),
   so the ROMs run on typical parts, not worst case. 1.9A's quicker selects help.
-* **The PCB** (`hydra-16.kicad_pcb`) is updated from the schematic as *Tools > Update PCB from Schematic* does
-  (parts matched by their symbols' UUIDs), once before *Fewer TTL chips* and again after it; nothing is placed or
-  routed. The parts gone are deleted. The new ones wait in rows under the board's bottom edge: from the first update
-  U8, U9, U10 and U47 (DIP-24), the registers' CY7C199s (U16, U39 and U46, DIP-28) and 74ACT541s (U17 and U40,
-  DIP-20), C27-C30, C57, C70, R12 and R14-R18; under those, from the second, the 74F543s (U12-U15, DIP-24), the
-  74ACT161 (U22, DIP-16), the oscillator (Y1, DIP-8) and C66-C69. The renumbered parts (Sound's C80-C82 now C58, C60
-  and C61, IC9 IC1, Buffers' C76-C78 now C48, C47 and C26, and the rest) keep their places and tracks. A net whose
-  name changed keeps its tracks (`IRQ` is `nIRQ` now, `nFFF0_S`-`nFFF3_S` are `nFFF0_W`-`nFFF3_W`), and where a
-  deleted part's pad split a net's copper, each piece took the net of the pads it still reaches: the tracks between
-  the ROMs' pins 24 (/OE) are GND now. The tracks of the parts that are gone are left, dangling, for KiCad's
-  *Cleanup Tracks & Vias*; some still reach a pad whose net changed (U11's pins 4 and 6, now U11B's; U11's spare
-  inputs, on GND) and show as shorts in DRC. Copper that is GND now breaks the GND class's 0.3 mm clearance in
-  places, and the zones are not filled again (U26's pins 13-15 changed nets inside them): DRC finds 282 violations
-  and 499 unconnected pads (1.8D none). The BOM (`hydra-16-1.8D.csv`) comes from the PCB, so it is made again once
-  the board is done.
+* **The PCB** (`hydra-16.kicad_pcb`) is updated from the schematic (parts matched by their symbols' UUIDs, as
+  *Tools > Update PCB from Schematic* does) and placed for 1.9A: every part is on the board, and the old routing is
+  cleared but for the slots' bus on F.Cu, to be routed again; the zones are not filled. The BOM (`hydra-16-1.8D.csv`)
+  comes from the PCB, so it is made again once the board is done.
 
 ## Software
 

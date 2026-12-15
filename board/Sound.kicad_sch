@@ -5,6 +5,7 @@
 	(uuid "68425311-a4b4-4b0b-ab3e-48554695469d")
 	(paper "A4")
 	(title_block
+		(title "Buffers, SPI & Mixer")
 		(date "2026-12-11")
 		(rev "1.9A")
 		(company "Data Tuning")
@@ -3451,7 +3452,6 @@
 			)
 			(embedded_fonts no)
 		)
-
 	)
 	(text "Decoupling (1.8D): C58 at the YM2151, C60 at the YM3012, C61/C11 at U42's\n+12 V/-12 V, C13/C16 at IC1's. R29 (0 ohms, or a ferrite bead) joins GNDA\nto GND here, beside the YM3012: before, they met only inside the supply."
 		(exclude_from_sim no)

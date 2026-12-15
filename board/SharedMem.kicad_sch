@@ -5,7 +5,7 @@
 	(uuid "b969dcb7-e8b6-435c-b2b5-830c0f20c16b")
 	(paper "USLetter")
 	(title_block
-		(title "Shared RAM Banks")
+		(title "Buffers, SPI & Mixer")
 		(date "2026-12-11")
 		(rev "1.9A")
 		(company "Data Tuning")
@@ -1411,7 +1411,17 @@
 			)
 			(embedded_fonts no)
 		)
-
+	)
+	(text "U26B (1.9A) is on the FFF Registers\nsheet: the registers' read selects"
+		(exclude_from_sim no)
+		(at 71.12 166.37 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "7d351b49-e0f0-4b0f-8861-7f58ef070a99")
 	)
 	(junction
 		(at 93.98 36.83)
@@ -8239,16 +8249,5 @@
 				)
 			)
 		)
-	)
-	(text "U26B (1.9A) is on the FFF Registers\nsheet: the registers' read selects"
-		(exclude_from_sim no)
-		(at 71.12 166.37 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left top)
-		)
-		(uuid "7d351b49-e0f0-4b0f-8861-7f58ef070a99")
 	)
 )
