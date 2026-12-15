@@ -150,8 +150,9 @@ function dq0JobsTest() {
 // fast with both due from its first key: neither before its first letter, both after it.  At the turns pace nothing held,
 // the same typing and a job run with the keys on the line: a turns-pace game turns on no one's typing.  The denizens' own
 // work held the same way (2026-11-06): no mind deciding (dq0d), no senses' answer to its ask (dq0p) and no intents of
-// theirs carried out (the world's) in the long line's first HELD cycles of keys nor from inventory's first key to its first
-// letter; some of it run as the long line's keys go on past LIMIT
+// theirs carried out (the world's: one taken from their ring to be carried out, a kit too, hold's round 6) in the long
+// line's first HELD cycles of keys nor from inventory's first key to its first letter; some of it run as the long line's
+// keys go on past LIMIT
 function dq0HoldTest() {
   const LONG = 'look about the room for a while', LINE = 'inventory', WANT = 'You carry', MAX = D17.first, HELD = 8000000, LIMIT = 16000000, FREE = 1200000;
   const pre = ['bind -a /sd/0/games /bin', 'hmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm', 'echo b115200 >/dev/serctl'];
@@ -177,10 +178,20 @@ function dq0HoldTest() {
       const burn = at('_burn_job'), flush = at('_tr_flush');
       const a = m.acia, cpu = m.cpu, step = cpu.step.bind(cpu), read = a.read, R = this.R = {};
       // (The background's own work, each run's cycle at the normal pace: a mind deciding, the senses answering a mind's ask,
-      // the denizens' intents carried out, by their first addresses in their tasks: dq0d, dq0p, the world)
+      // by their first addresses in their tasks (dq0d, dq0p); and the denizens' intents carried out, the world's: each one
+      // taken from their ring, copied out of it to be carried out (the world's memcpy, its source an entry of HUB->di:
+      // s_den_intents' past its look at den_held, before each intent; s_kit_run's past its own, before each kit).  Hold's
+      // round 6 (the coordinator's, 2026-12-15): till then the den_intents stub's first address was counted, a proxy.  At
+      // layout 91 in hold's round 5 the world, den_run's look past (no key yet), was preempted before its call; the line's
+      // first key came, and the stub was entered after it, but s_den_intents' own look found the line held and took nothing
+      // out: counted all the same.  And the kits (part kit_run, through its own stub) weren't counted at all.  Not den_held's
+      // answers to the loops' looks either: a loop without its look would be counted nothing (round 6's scratch build).  The
+      // stub's entries are kept as a note)
       const atIn = (p, n) => parseInt(new RegExp('^al ([0-9A-F]+) \\.' + n + '$', 'm').exec(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', p, p + '.lbl'), 'latin1'))[1], 16);
-      const BG = [['decide', 'dq0d', 2, '_decide'], ['sense', 'dq0p', 6, '_sense_actor'], ['intents', 'dq0w', 1, '_den_intents']].map(([k, p, t, n]) => ({ k, t, pc: atIn(p, n) }));
-      const runs = this.runs = { decide: [], sense: [], intents: [] };
+      const BG = [['decide', 'dq0d', 2, '_decide'], ['sense', 'dq0p', 6, '_sense_actor'], ['intents', 'dq0w', 1, null]].map(([k, p, t, n]) => ({ k, t, pc: n ? atIn(p, n) : -1 }));
+      const runs = this.runs = { decide: [], sense: [], intents: [] }, stub = this.stub = [], IB = BG[2];
+      const stubAt = at('_den_intents'), copy = at('_memcpy'), csp = at('sp');   // (cc65's memcpy, and its C stack's pointer)
+      let ring = -1;                            // (HUB->di as the world sees it: the hub's first bank at 0x8000)
       let world = -1, game = 0, typed = '';
       const plan = [], wants = { burn: null, trace: null };
       // (A job made due so many cycles from now, and looked for by its first address, every run of it its name's)
@@ -222,6 +233,15 @@ function dq0HoldTest() {
           }
         }
         for (const b of BG) if (m.T === b.task && cpu.PC === b.pc) runs[b.k].push(c);
+        if (m.T === IB.task) {                  // (The intents: their stub entered, a note; one copied out of their ring, taken)
+          if (cpu.PC === stubAt) stub.push(c);
+          else if (cpu.PC === copy) {           // (memcpy (dest, src, n): src on the C stack's top, below the task's 0x8000)
+            const r = m.taskRam[m.T], s = r[csp] | r[csp + 1] << 8, L = m.dq0.layout().L;
+            if (ring < 0) ring = 0x8000 + L.diAt;
+            const src = s < 0x7FFF ? r[s] | r[s + 1] << 8 : -1;
+            if (src >= ring && src < ring + L.diSize * L.msgSize && (src - ring) % L.msgSize === 0) runs.intents.push(c);
+          }
+        }
         for (const k of ['l', 'r', 'i']) if (R['key' + k] && !R['seen' + k] && m.dq0.bank(0)[m.dq0.layout().L.uiKeys]) R['seen' + k] = c;   // (The first key as the UI has it)
         return step(v);
       };
@@ -266,7 +286,10 @@ function dq0HoldTest() {
         if (!R.seenr || again) f.push(k + ': ' + again + ' run(s) in the first ' + HELD + ' cycles of the line typed again: not held back');
         if (!R.seeni || r.first === null || fast) f.push(k + ': ' + fast + ' run(s) from inventory\'s first key to its first letter: not held back');
       }
+      const sin = (a, b) => this.stub.filter(c => c >= a && c < b).length;   // (The intents' stub entered: a note, not a check; an entry whose own look holds carries nothing out)
+      notes.push('the intents\' stub entered ' + this.stub.length + ' times; the long line\'s first ' + HELD + ' cycles ' + sin(R.seenl, R.seenl + HELD) + '; the line typed again\'s first ' + HELD + ' cycles ' + sin(R.seenr, R.seenr + HELD) + '; inventory\'s first key to its first letter ' + sin(R.seeni, end) + ' (a note: the intents\' count is of those taken from their ring)');
       if (!ran) f.push('the denizens\' work: none run as the long line\'s keys went on past ' + LIMIT + ' cycles: starved');
+      if (!runs.intents.length) f.push('intents: none taken from their ring at all: the count of them blind');
       return f;
     },
     sdcard: true
