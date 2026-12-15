@@ -78,7 +78,8 @@ const char* t_next (void);                      /* The next t_line will give, le
 unsigned char __fastcall__ ask (const char* keys);      /* One of keys typed, waiting (the world stopped): which */
 unsigned char t_haskey (void);                  /* A key's come (conio's kbhit) */
 extern unsigned char t_wrote;                   /* Something out since the keys were last looked for (t_haskey's) */
-void __fastcall__ t_sent (unsigned char n);     /* (The turns pace's quiet, Ti4's hold, hush.s's: n bytes to the console, */
+void t_begin (void);                            /* (The turns pace's quiet, Ti4's hold, hush.s's: its clock begun, s_size's; */
+void __fastcall__ t_sent (unsigned char n);     /*   n bytes to the console, */
 void t_look (void);                             /*   term.c's; the look at the keys begun, main's, and its quiet seen */
 void t_hush (void);                             /*   after it, the world's news's ui_hush; a byte's time on the line, */
 extern unsigned t_rate;                         /*   s_size's) */

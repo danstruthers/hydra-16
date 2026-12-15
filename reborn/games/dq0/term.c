@@ -247,6 +247,8 @@ void s_size (void)
                                                 **   the driver's idle one, serial.inc's (two at 115200: the R65C51's);
                                                 **   9600's, the bring-up console's, else serctl's "bN"; 1 the Vera X's
                                                 **   screen alone, s_t_init's) */
+        t_begin ();                             /* (Its words out by now, the ticks' signed differences from
+                                                **   here: hush.s's) */
         t_rate = 61;
         if ((fd = _hy_open (serctl, HY_O_READ)) >= 0) {
             n = read (fd, b, sizeof b - 1);

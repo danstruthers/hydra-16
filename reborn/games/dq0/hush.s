@@ -5,6 +5,10 @@
 ; hub's ui_hush the w_hush it read then).  So a line whose first key comes in the quiet after the words is taken at the
 ; turn after them, whenever the UI looks: a key come in it is on the line at that look, and no turn goes on while it's
 ; on its way.
+;   t_begin (): as the game starts (term.c's s_size, t_rate's first reading): t_out this tick, none out after it.
+;     The ticks are 16 bits (200 a second: round in 328 seconds) and every test here is their signed difference, so
+;     t_out must start near them: left 0, a game begun in the ticks' upper half saw t_out ahead of it till they came
+;     round, no quiet seen, each turn held TURN_WAIT (dq0lockpast's second game, hold's).
 ;   t_sent (n): n bytes just written to the console (term.c's t_flush, its write back once they're all in the send
 ;     ring, the line sending them one after another at the rate's time each, the driver's timer 2): t_out, when
 ;     they're all out by, in ticks and 256ths (the tick after this one, or the last's out, then t_rate each: the
@@ -20,7 +24,7 @@
 ; ****************************************************************************
 
             .setcpu     "65C02"
-            .export     _t_sent, _t_look, _t_hush, _t_rate
+            .export     _t_begin, _t_sent, _t_look, _t_hush, _t_rate
             .import     _hy_ticks, _pace, _begun
 
             .include    "zeropage.inc"
@@ -33,6 +37,14 @@ t_out:      .res        3               ; (The words all out by: 256ths, then th
 lq:         .res        2               ; (The look's tick less TURN_QUIET)
 
             .segment    "ROMCODE"
+
+; void t_begin (void)
+_t_begin:
+            jsr         _hy_ticks
+            sta         t_out + 1
+            stx         t_out + 2
+            stz         t_out
+            rts
 
 ; void __fastcall__ t_sent (unsigned char n)
 _t_sent:
