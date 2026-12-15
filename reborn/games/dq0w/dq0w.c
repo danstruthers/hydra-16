@@ -5102,18 +5102,20 @@ unsigned char tin, lsq;                         /* (The line in hand's intent ta
 ** from its Enter, its seq posted some 50,000 cycles after, so not told by the seq alone):
 ** a walk's next square, and a fight's, a battering's or a queued task's next as the character's free (fight_on's
 ** blow beside a command typed mid-fight: 837,757 cycles to its first letter at the menacing pace, gw1's dq0letdens;
-** gw2, 2026-11-19).  At the turns pace (Ti4's), while a line's command is being given (ui_giving) or an intent of the
-** UI's is in the ring not taken yet: the line first, its intents at the next pass's top.  turns_run let them by (0: the
-** intent taken first, at once), and the pass went on to its next blow, fight_on's, before the stop of a line typed in
-** the quiet after the venom's words was taken, the world's pass come to its turn after the intent was posted as the
-** denizens' intents were carried out: dq0lockquiet's -R 4 at 37 and 91 bytes of filler, hold's, 2026-12-14.  In the
-** paged ROM (the main RAM's room).  1, held */
+** gw2, 2026-11-19).  At the turns pace (Ti4's), a long task under way, while a line's command is being given (ui_giving)
+** or an intent of the UI's is in the ring not taken yet: the line first, its intents at the next pass's top.  turns_run
+** let them by (0: the intent taken first, at once), and the pass went on to its next blow, fight_on's, before the stop
+** of a line typed in the quiet after the venom's words was taken, the world's pass come to its turn after the intent was
+** posted as the denizens' intents were carried out: dq0lockquiet's -R 4 at 37 and 91 bytes of filler, hold's,
+** 2026-12-14.  None under way, the character free, its ready moment as ever: a hostile engaging it turned to as a line
+** held for it is given (dq0reachflee's fight's round between the reach's steps, its ghoul engaging it as the reach
+** began: held, the reach's first step came first).  In the paged ROM (the main RAM's room).  1, held */
 #pragma code-name (push, "ROMCODE")
 #pragma rodata-name (push, "RODATA")
 static unsigned char pc_held (void)
 {
     return !tin && HUB->ui_cmd && ui_first () ||
-        (HUB->pace & 3) == 3 && (HUB->iq_head != HUB->iq_tail || HUB->ui_giving);
+        (HUB->pace & 3) == 3 && HUB->pc_task.kind && (HUB->iq_head != HUB->iq_tail || HUB->ui_giving);
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)
@@ -8069,6 +8071,21 @@ static unsigned char turn_held (void)
         gt = 0;                                 /* (The UI's quiet seen at the turns pace; a real pace's long wait,
                                                 **   its own quiet from the news it saw; or a stuck UI let by) */
         return 0;
+    }
+    if ((HUB->pace & 3) == 3) {                 /* (At the turns pace the UI's things served meanwhile, as turn's wait and
+                                                **   ui_behind's are: it may be waiting on one in the midst of what it
+                                                **   tells or of the line it's taking up (a thing's name), its words and
+                                                **   its quiet not come till it's answered: held for its line (ui_keys 2)
+                                                **   the world waited on it for ever, dq0reachflee's "flee" as the pack
+                                                **   came off, "You stop taking off the" and no more, hold's.  Its save or
+                                                **   close look too.  Not at a real pace's wait: its hold the world's own
+                                                **   quiet, as ever) */
+        if (ireq_due ()) {
+            things ();
+        }
+        if (hub_posted (&HUB->wreq)) {
+            answer ();
+        }
     }
     hub_ring (T_UI);
     hub_sleep (1);
