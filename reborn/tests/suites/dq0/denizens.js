@@ -737,6 +737,42 @@ function lightHands(tests) {
   return tests;
 }
 
+// (dq0seeroom's: a blow's outcomes told "... bites at you", rs.h's)
+const SEEROOM_BLOWS = ['O_MISS', 'O_DODGED', 'O_BLOCKED', 'O_HIT', 'O_BOTH_HIT', 'O_COUNTER_HIT', 'O_ADVANTAGE', 'O_CRIT'];
+
+// (dq0steptrap's and dq0trapknow's: actor k, fallen into the pit at tr beside the character, its square in sight through
+// the change of its kind (hold round 4's P1, the coordinator's Q4 of 2026-12-15: a square in sight stays in sight through
+// a change of its kind; the pit's cover giving way doesn't take it out of the character's sight, the senses' next look
+// deciding from there): the fall told seen, not heard ("The giant rat falls into a pit!", not "You hear something
+// fall.": its E_BEAT's sensed 1, the world's mark); each blow between it and the character from its fall till it steps
+// off the pit's square (the den ring's order: its line's ends come after the fight) marked seen by the world (E_FIGHT's
+// EF_A_SEEN, EF_D_SEEN), its square in sight, the body standing, nothing else hiding it: the senses have it; their list
+// as the fall's line ends has it; and the blows' words name it from its fall to the fight's end ("No foe is left beside
+// you."), no "something" (round 3's: the square's mark dropped at the change, store.c's, the fall heard, the blows
+// something's).  gm the game's turns, s its prose; its failures in f
+function pitSeen(f, gm, k, tr, s) {
+  const at = (gm.find(t => t.at && t.at.actors.some(a => a.k === k)) || {}).at, nm = at ? at.actors.find(a => a.k === k).name : '';
+  if (!nm) { f.push('the one in the pit (actor ' + k + ') not found in the game\'s records'); return; }
+  const The = (/^[A-Z]/.test(nm) ? '' : 'The ') + nm, fall = s.indexOf(The + ' falls into a pit!'), w = k + 1;
+  if (fall < 0 || s.includes('You hear something fall.')) f.push('the ' + nm + '\'s fall into the pit beside the character not told seen ("' + The + ' falls into a pit!")');
+  const fell = e => e.kind === 'E_BEAT' && e.whose === (w | 0x80), t = gm.find(u => u.dens.some(fell));
+  if (!t) { f.push('the ' + nm + '\'s fall into the pit not told the UI (E_BEAT, its whose | 0x80)'); return; }
+  const d = t.dens, i0 = d.findIndex(fell);
+  if (d[i0].sensed !== 1) f.push('the ' + nm + '\'s fall not marked seen by the world (E_BEAT\'s sensed: ' + d[i0].sensed + ')');
+  let n = 0;
+  for (const e of d.slice(i0 + 1)) {
+    if (e.kind === 'E_DEN' && e.who === w && e.de === 'DE_MOVED' && (e.sx !== tr.x || e.sy !== tr.y)) break;   // (Off the pit's square)
+    if (e.kind !== 'E_FIGHT' || e.words === undefined || /^FO_/.test(String(e.out)) || !((e.who === w && !e.def) || (!e.who && e.def === w))) continue;
+    n++;
+    if (!(e.words & (e.who ? 0x10 : 0x20))) f.push('a blow between the ' + nm + ' in the pit and the character not marked seen by the world (line ' + t.k + ': ' + JSON.stringify({ who: e.who, def: e.def, out: e.out, words: e.words }) + ')');
+  }
+  if (!n) f.push('no blow between the ' + nm + ' in the pit and the character (the scene not played as written)');
+  if (!(t.after && t.after.sight && t.after.sight.dens.some(q => q.name === nm))) f.push('the senses\' list as the fall\'s line ends without the ' + nm);
+  const end = s.indexOf('No foe is left beside you.', fall), fight = fall < 0 ? '' : s.slice(fall, end < 0 ? undefined : end);
+  if (!new RegExp(The + ' (bites|strikes) at you').test(fight)) f.push('the ' + nm + '\'s blows from the pit not told by its name');
+  if (/Something (bites|strikes)|at something/.test(fight)) f.push('the ' + nm + ' in the pit told as something in its fight: ' + fight.slice(0, 400));
+}
+
 module.exports = {
   tests: [
     {
@@ -5191,7 +5227,7 @@ module.exports = {
     },
     {
       // (The step and its hazards, every actor's: the one-path plan's stage 2, 2026-11-23, ONE-PATH.md's 2.1 and 2.7)
-      name: 'dq0steptrap', outfit: true, near: ['denizens', 'map'], what: "Dingus Quest Zero's trap underfoot, every actor's by the same code (ONE-PATH.md's 2.1 and 2.7: the one-path plan's stage 2, the step and its hazards, 2026-11-23; the act audit's G1 and G3): at seed 1 (wary giant rats) a covered pit, hidden at 20 and 6 feet deep, poked into the square ahead of the character (its chunk's trap records); the character steps onto it: the referee's P_NOTICE_SIGHT (a passing glance's, b 1) at its hiding's steps, then, not noticed, the pit given way (TRAP_STATE sprung) and the character's fall into it (RS_HARM HC_FALL, the floor, a clear fall, its depth); and the same scene with giant rats (hostile, no bow), one put two squares ahead, the pit between: coming on, the same test asked of it (its actor's, by its sheet), and, not noticed, the same pit given way and the same harm asked of it (RS_HARM at its actor: its sheet's wound, a blow's), told if seen ('The giant rat falls into a pit!'); in the pit, it climbs out a round at a time when it would leave it (the referee's P_CLIMB, its actor's), unless it fights from it, or lies senseless or dead",
+      name: 'dq0steptrap', outfit: true, near: ['denizens', 'map'], what: "Dingus Quest Zero's trap underfoot, every actor's by the same code (ONE-PATH.md's 2.1 and 2.7: the one-path plan's stage 2, the step and its hazards, 2026-11-23; the act audit's G1 and G3): at seed 1 (wary giant rats) a covered pit, hidden at 20 and 6 feet deep, poked into the square ahead of the character (its chunk's trap records); the character steps onto it: the referee's P_NOTICE_SIGHT (a passing glance's, b 1) at its hiding's steps, then, not noticed, the pit given way (TRAP_STATE sprung) and the character's fall into it (RS_HARM HC_FALL, the floor, a clear fall, its depth); and the same scene with giant rats (hostile, no bow), one put two squares ahead, the pit between: coming on, the same test asked of it (its actor's, by its sheet), and, not noticed, the same pit given way and the same harm asked of it (RS_HARM at its actor: its sheet's wound, a blow's), told if seen ('The giant rat falls into a pit!'): the pit beside the character, its square in sight through the change of its kind (hold round 4's, the coordinator's Q4: a square in sight stays in sight through a change of its kind), the fall told seen, and the rat fighting from the pit named in its blows (the world's marks, EF_A_SEEN and EF_D_SEEN) for as long as the senses' list has it; in the pit, it climbs out a round at a time when it would leave it (the referee's P_CLIMB, its actor's), unless it fights from it, or lies senseless or dead",
       init: 't_rc', cycles: 9000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'mkdir /ram/h', 'echo hour 128 >> /ram/s.sc', 'echo sky 0 >> /ram/s.sc',
         "echo 'faction | Gnawers | rat | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", 'cp /ram/g/theme.txt /ram/h/theme.txt',
@@ -5282,14 +5318,14 @@ module.exports = {
         const climbs = asks(games[1], who[1], 'RS_TEST', q => q.purpose === 'P_CLIMB');
         this.notes.push('the rat\'s climb rounds: ' + climbs.map(r => r.grade).join(' ') + (fought ? ' (it fought from the pit)' : ''));
         if (fell && !h1[4] && h1[3] < 4 && !fought && !climbs.length) f.push('the rat in the pit, not fighting, not climbing out (P_CLIMB, its actor\'s)');
-        if (fell && !/The giant rat falls into a pit!|You hear something fall\./.test(s)) f.push('the rat\'s fall into the pit not told: ' + s.slice(-600));
+        if (fell) pitSeen(f, games[1], S.foe, S.trap[2], s.slice(s.lastIndexOf('dq0 -p t -s 1')));   // (Told seen, named in its blows: hold round 4's)
         return f;
       },
       sdcard: true
     },
     {
       // (The step and its hazards' second round, the user's answers of 2026-11-23: each faction knows its own traps, a winged body over them)
-      name: 'dq0trapknow', near: ['denizens', 'map'], what: "Dingus Quest Zero's traps known by faction, and a winged body over a floor's traps (the user's, 2026-11-23: \"each faction knows its own traps: its own walked round from the start; another's known only once found\"; \"a winged body passes over floor traps, pits and spilt oil\"): at seed 1 (a theme's Brigands, bandits; then its Bats) a covered pit, hidden at 20 and 6 feet deep, poked into the square beside the character with floor beyond it, as dq0steptrap's; a hostile bandit put two squares off, the pit between, drawn on to the character (dq0 -K: the denizens' kit none, so it comes on, no bow).  The pit its faction's own (its knowers' bit, struct trap's know: dq0d's wet_ok, ktrap.s): its ways go round it, no notice test asked of it at the pit, never on it, the pit left set.  Another's (know 0): the bandit coming on asked the passing glance's notice test at the pit's hiding (P_NOTICE_SIGHT, b 1, -20: its actor's), and, noticed, the pit its faction's to know from then on (TRAP_STATE, its bit in the knowers, still hidden from the character), else fallen into.  A bat (its body winged) drawn on across the same pit (know 0): no test, no fall, the pit left set.  And a lair of folk placed, the minds' I_KIT KT_TRAPS (its faction, its home square) sent the world (wstep.c's own_traps: the traps underfoot in its chunk its faction's)",
+      name: 'dq0trapknow', near: ['denizens', 'map'], what: "Dingus Quest Zero's traps known by faction, and a winged body over a floor's traps (the user's, 2026-11-23: \"each faction knows its own traps: its own walked round from the start; another's known only once found\"; \"a winged body passes over floor traps, pits and spilt oil\"): at seed 1 (a theme's Brigands, bandits; then its Bats) a covered pit, hidden at 20 and 6 feet deep, poked into the square beside the character with floor beyond it, as dq0steptrap's; a hostile bandit put two squares off, the pit between, drawn on to the character (dq0 -K: the denizens' kit none, so it comes on, no bow).  The pit its faction's own (its knowers' bit, struct trap's know: dq0d's wet_ok, ktrap.s): its ways go round it, no notice test asked of it at the pit, never on it, the pit left set.  Another's (know 0): the bandit coming on asked the passing glance's notice test at the pit's hiding (P_NOTICE_SIGHT, b 1, -20: its actor's), and, noticed, the pit its faction's to know from then on (TRAP_STATE, its bit in the knowers, still hidden from the character), else fallen into: told seen, the pit beside the character in its sight through the change of its kind, and named in its blows from the pit for as long as the senses' list has it (hold round 4's, as dq0steptrap's).  A bat (its body winged) drawn on across the same pit (know 0): no test, no fall, the pit left set.  And a lair of folk placed, the minds' I_KIT KT_TRAPS (its faction, its home square) sent the world (wstep.c's own_traps: the traps underfoot in its chunk its faction's)",
       init: 't_rc', cycles: 9000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'mkdir /ram/h', 'mkdir /ram/j', 'echo hour 128 >> /ram/s.sc', 'echo sky 0 >> /ram/s.sc',
         "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", 'cp /ram/g/theme.txt /ram/h/theme.txt',
@@ -5379,12 +5415,109 @@ module.exports = {
             if (h.length) f.push(name[i] + ' noticed the pit, but fell into it');
             if (!ch.some(c => (c.elev & S.kb[2]) && (c.tile & 0x20) && !(c.tile & 1))) f.push(name[i] + '\'s find not kept its faction\'s (TRAP_STATE: its bit in the knowers, still hidden from the character): ' + JSON.stringify(ch));
           } else if (h.length !== 1 || !sprung) f.push(name[i] + ' not fallen into the pit it didn\'t notice');
+          else {
+            const p = dq0Prose(out), g2 = p.indexOf('dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/h');
+            pitSeen(f, gm, S.foe[2], tr, p.slice(g2, p.indexOf('dq0 -p t -s 1', g2 + 1)));   // (Told seen, named in its blows: hold round 4's)
+          }
         });
         // (A lair of folk placed: its traps its faction's, the minds' I_KIT KT_TRAPS)
         const kt = games[0].flatMap(t => t.intents).filter(e => e.kind === 'I_KIT' && (e.draw === 'KT_TRAPS' || e.draw === 0x40));
         notes.push('KT_TRAPS: ' + JSON.stringify(kt.map(e => [e.faction, e.x, e.y])));
         if (!kt.length) f.push('no lair of the Brigands told the world its traps (I_KIT KT_TRAPS)');
         else if (kt.some(e => (1 << (e.faction & 7)) !== S.kb[1])) f.push('a KT_TRAPS not the bandits\' faction: ' + JSON.stringify(kt));
+        this.notes = notes;
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      // (Hold round 4's, the coordinator's of 2026-12-15: the world's mark the senses' own rule in full, the list's room too)
+      name: 'dq0seeroom', outfit: true, near: ['denizens', 'map'], what: "Dingus Quest Zero's blows judged seen by the senses' own rule in full, the room in their list too (hold round 4's, the coordinator's P1 of 2026-12-15: the darkvision edge is one judgment, the world's judge applying the senses' rule in full, so no event is told seen where the senses' list leaves the body out): at seed 1 (giant rats, a theme's Gnawers) the live bodies taken in their slots' order, the first four put standing on floor or passage in the character's sight (T_VIS) near it, friendly, about their business and not free again for a while, the fifth put beside it, hostile, drawn on to it, the rest sent far off; the senses' list holds four (SEE_DENS, dens.c's dens_seen: the first four in sight by their slots), so the fifth is left out of it though its square is in sight: each blow between it and the character marked unseen by the world (E_FIGHT's EF_A_SEEN, EF_D_SEEN clear: beat_seen's rank, the first four in sight before it), told as something's ('Something bites at you.', each blow at the character marked unseen; the four join their kin's fight, named), and the list as the line ends the four, not it.  The same scene with three put in sight: the attacker the fourth in the list, its blows marked seen and told by its name",
+      init: 't_rc', cycles: 6000e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'mkdir /ram/h', 'echo hour 128 >> /ram/s.sc', 'echo sky 0 >> /ram/s.sc',
+        "echo 'faction | Gnawers | rat | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", 'cp /ram/g/theme.txt /ram/h/theme.txt',
+        'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -S /ram/s.sc', 'wait', 'wait', 'wait', 'wait', 'quit',
+        'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/h -S /ram/s.sc', 'wait', 'wait', 'wait', 'wait', 'quit', 'echo $status'] })) },
+      start(m) {
+        const S = m.step = { g: {} };
+        const HEAD_X = [0, 1, 1, 1, 0, -1, -1, -1], HEAD_Y = [-1, -1, 0, 1, 1, 1, 0, -1];
+        // (Game g's scene: the live bodies by their slots' order; the first n of them put standing on floor in the character's
+        // sight (T_VIS) nearest it, friendly, about their business, not free again for some five minutes (DEN_AT's);
+        // the fifth beside it (ahead if it can be), in sight, hostile, drawn on to it (dq0steptrap's ahead); the rest sent far off)
+        const scene = (g, n) => (h, L, K, at, named) => {
+          const ks = [...Array(L.nactors).keys()].filter(j => h[at(j) + L.aState] === 1 && named(j));
+          const sn = h[L.pcSn], St = stratumRec(m, sn), C = St && liveChunks(m, sn);
+          if (ks.length < 5 || !C) return;
+          const u16 = o => h[o] | h[o + 1] << 8, px = u16(L.pcX), py = u16(L.pcY), d0 = h[L.pcFace] & 7;
+          const tile = (x, y) => { const b = C[((x - St.x0) >> 5) + ',' + ((y - St.y0) >> 5)]; return b ? b[CK_TILE + ((y - St.y0) & 31) * 32 + ((x - St.x0) & 31)] : -1; };
+          const sees = (x, y) => { const t = tile(x, y); return t >= 0 && [T_FLOOR, T_CORR].includes(t & 15) && !!(t & 0x40); };
+          const near = [...Array(8).keys()].map(i => (d0 + i) & 7).map(d => [px + HEAD_X[d], py + HEAD_Y[d]]).find(([x, y]) => sees(x, y));
+          if (!near) return;
+          const far = [];
+          for (let r = 1; r <= 8; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++)
+            if (Math.max(Math.abs(dx), Math.abs(dy)) === r && sees(px + dx, py + dy) && (px + dx !== near[0] || py + dy !== near[1])) far.push([px + dx, py + dy]);
+          if (far.length < n) return;
+          const a = ks[4], by = ks.slice(0, n), R = dq0Rec(m), ready = 3000 + (h[L.now] | h[L.now + 1] << 8 | h[L.now + 2] << 16);
+          dq0Alone(m, h, L, K, at, [...by, a]);
+          by.forEach((k, i) => {
+            const q = R.at(h[at(k) + L.aDen]);
+            BANDIT_AT_K(m, h, L, K, at, k, far[i][0], far[i][1]);
+            h[at(k) + L.aAttitude] = R.mem[q + R.ATTITUDE] = K.AT_FRIENDLY;
+            h[at(k) + L.aDoing] = K.DO_ROAM;
+            for (let j = 0; j < 4; j++) h[at(k) + L.aReady + j] = ready >>> (8 * j) & 255;
+          });
+          const q = R.at(h[at(a) + L.aDen]);
+          BANDIT_AT_K(m, h, L, K, at, a, near[0], near[1]);
+          h[at(a) + L.aAttitude] = R.mem[q + R.ATTITUDE] = K.AT_HOSTILE;
+          h[at(a) + L.aDoing] = 0;
+          const ad = dq0Ad(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1')), ram = dq0LaterRam(m);
+          ram[ad('drawn') + a] = 8;
+          ram[ad('lsx') + 2 * a] = px & 255; ram[ad('lsx') + 2 * a + 1] = px >> 8;
+          ram[ad('lsy') + 2 * a] = py & 255; ram[ad('lsy') + 2 * a + 1] = py >> 8;
+          S.g[g] = { k: a, by, at: near, put: far.slice(0, n) };
+        };
+        dq0Scene(m, [{ g: 1, line: 'wait', n: 1, call: scene(1, 4) }, { g: 2, line: 'wait', n: 1, call: scene(2, 3) }]);
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const T = dq0Turns(m), f = [], S = m.step, s = dq0Prose(out), notes = [];
+        if (!S.g[1] || !S.g[2]) return ['the scenes not set: ' + JSON.stringify(S)];
+        const games = [], g = [];
+        for (const t of T) { if (/^dq0 /.test(t.line)) games.push(g.splice(0)); g.push(t); }
+        games.push(g.splice(0)); games.shift();
+        if (games.length !== 2) return ['the two games not played: ' + games.length];
+        const g1 = s.indexOf('dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g'), g2 = s.indexOf('dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/h');
+        const prose = [s.slice(g1, g2), s.slice(g2)];
+        for (let i = 0; i < 2; i++) {
+          const gm = games[i], G = S.g[i + 1], w = G.k + 1, seen = i === 1, tag = 'game ' + (i + 1) + ' (' + G.by.length + ' put in sight before it): ';
+          const t0 = gm.find(t => t.at && t.at.actors.some(a => a.k === G.k)), nm = t0 ? t0.at.actors.find(a => a.k === G.k).name : '';
+          if (!nm) { f.push(tag + 'the attacker (actor ' + G.k + ') not found in the game\'s records'); continue; }
+          const The = (/^[A-Z]/.test(nm) ? '' : 'The ') + nm;
+          // (Each blow between it and the character: the world's marks, the rank's)
+          const blows = gm.flatMap(t => t.dens.map(e => [t, e])).filter(([, e]) => e.kind === 'E_FIGHT' && e.words !== undefined && !/^FO_/.test(String(e.out)) &&
+            ((e.who === w && !e.def) || (!e.who && e.def === w)));
+          notes.push(tag + blows.length + ' blows, marks ' + blows.map(([, e]) => e.words & (e.who ? 0x10 : 0x20) ? 1 : 0).join(''));
+          if (!blows.length) f.push(tag + 'no blow between the ' + nm + ' and the character (the scene not played as written)');
+          for (const [t, e] of blows) if (!!(e.words & (e.who ? 0x10 : 0x20)) !== seen)
+            f.push(tag + 'a blow between the ' + nm + ' and the character marked ' + (seen ? 'unseen' : 'seen') + ' by the world (line ' + t.k + ': ' + JSON.stringify({ who: e.who, def: e.def, out: e.out, words: e.words }) + ')');
+          // (The senses' list as the scene's line ends: the four, not it; or the three and it)
+          const t1 = gm.find(t => t.line === 'wait'), A = t1 && t1.after, list = A && A.sight ? A.sight.dens : null, me = A && A.actors.find(a => a.k === G.k);
+          if (!list || !me) f.push(tag + 'no look as the scene\'s line ends');
+          else {
+            const has = (x, y) => list.some(d => d.x === x && d.y === y);
+            notes.push(tag + 'the list ' + JSON.stringify(list.map(d => [d.x, d.y])) + ', it at ' + [me.x, me.y]);
+            const put = G.by.map(k => A.actors.find(a => a.k === k)).filter(Boolean);
+            if (put.length !== G.by.length || put.some(a => !has(a.x, a.y))) f.push(tag + 'the senses\' list without those put in sight: ' + JSON.stringify(list));
+            if (me.state === 1 && has(me.x, me.y) !== seen) f.push(tag + 'the senses\' list ' + (seen ? 'without' : 'with') + ' the ' + nm + ': ' + JSON.stringify(list));
+          }
+          // (Its blows told by its name, or as something's: each blow at the character the world marked unseen told "Something
+          // bites at you.", the rest by name (those put in sight join their kin's fight, in the list: named))
+          const unseen = gm.flatMap(t => t.dens).filter(e => e.kind === 'E_FIGHT' && e.who && !e.def && SEEROOM_BLOWS.includes(e.out) && !(e.words & 0x10)).length;
+          const some = (prose[i].match(/Something \w+s at you/g) || []).length, named = new RegExp(The + ' \\w+s at you').test(prose[i]);
+          notes.push(tag + unseen + ' blows at the character marked unseen, ' + some + ' told as something\'s');
+          if (seen && (some || !named)) f.push(tag + 'the ' + nm + '\'s blows not told by its name: ' + prose[i].slice(0, 600));
+          if (!seen && (!some || some !== unseen)) f.push(tag + 'the ' + nm + '\'s blows not told as something\'s (' + unseen + ' marked unseen, ' + some + ' told so): ' + prose[i].slice(0, 600));
+        }
         this.notes = notes;
         return f;
       },
