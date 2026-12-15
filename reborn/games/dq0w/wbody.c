@@ -118,7 +118,7 @@ static void __fastcall__ den_trod (unsigned h)
 }
 
 /* Body bd did what (DE_*), how loud (0-9): told (E_DEN), where it is, whether the character sees it now (beat_seen's:
-** the senses' own rule in full, their list's, hold round 4's P1), what lies between, if it's heard; the hub's header
+** the senses' own rules of perception, hold round 4's P1), what lies between, if it's heard; the hub's header
 ** in the window after */
 static void __fastcall__ told_den (unsigned char what, unsigned char loud)
 {

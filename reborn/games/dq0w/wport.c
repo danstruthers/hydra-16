@@ -127,8 +127,8 @@ static unsigned char __fastcall__ den_bar (unsigned char put)
 ** at ropes_in); its event on the C stack */
 /* The one viewpoint (the character's, of body bd's act at square x, y, by loud's DT_*): seen, the low bit; how far
 ** between them (a square for each four, 15 at most) the bits above.  den_told's, every actor's act.  The body itself
-** seen by beat_seen's rule, the senses' own in full (an act at its own square, or a door's worked from beside it:
-** hold round 4's P1); another square (a door's, a square dug or built) by its mark, T_VIS */
+** seen by beat_seen's rule, the senses' own rules of perception (an act at its own square, or a door's worked from
+** beside it: hold round 4's P1); another square (a door's, a square dug or built) by its mark, T_VIS */
 static unsigned char __fastcall__ pov (unsigned x, unsigned y, unsigned char loud)
 {
     unsigned char* p;

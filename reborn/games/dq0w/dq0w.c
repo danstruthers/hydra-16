@@ -7324,19 +7324,20 @@ static void __fastcall__ intent (struct msg* m)
 ** beat of another's alike): 1 seen, its square in the character's sight (the senses' marks, T_VIS: told_den's witness
 ** rule, E_DEN's seen; wthings.c's things seen), the body not hidden, on the character's stratum; 2 heard, a fall unseen
 ** within FALL_HEARD squares there ("You hear something fall.": said.txt's BEAT.unseen); else 0; the character's own 0.
-** E_BEAT's sensed, the UI's to read (main.c's heard, its one judgment of the news).  Seen by the senses' own rule in
-** full (hold round 4, P1: the darkvision's edge one judgment; dens.c's dens_seen): its square in sight, a low body
-** not past the character's darkvision's reach unlit (low_far's, the senses asked: unlit_at's LK_LOW), and among the
-** first SEE_DENS so seen (the senses' list holds no more), so that nothing's told seen that the list leaves out.  The
-** hub's header in the window after */
+** E_BEAT's sensed, the UI's to read (main.c's heard, its one judgment of the news).  Seen by the senses' own rules of
+** perception (hold round 4, P1: the darkvision's edge one judgment; dens.c's dens_seen): its square in sight, a low
+** body not past the character's darkvision's reach unlit (low_far's, the senses asked: unlit_at's LK_LOW).  Not by the
+** sight record's room (SEE_DENS, the look's list's four: OPEN.md's W10, a defect of the record, not a rule of sight;
+** hold round 5's, the coordinator's of 2026-12-15, section 7 and P1): a body in plain view is seen, however many others
+** are.  The hub's header in the window after */
 #define FALL_HEARD      8
 #pragma code-name (push, "ROMCODE")
 static unsigned bx, by;                         /* (in_sight's: the body's square; bsn its stratum) */
 static unsigned char bsn;
 
-/* Entry k's body (the body in hand its own copy, bd) in the character's sight as the senses' list would have it, its
-** rank aside: not hidden, on the character's stratum, its square seen, and (a low one, the character with
-** darkvision) not cut by its reach unlit */
+/* Entry k's body (the body in hand its own copy, bd) in the character's sight by the senses' rules: not hidden, on
+** the character's stratum, its square seen, and (a low one, the character with darkvision) not cut by its reach
+** unlit */
 static unsigned char __fastcall__ in_sight (unsigned char k)
 {
     static const struct actor* a;
@@ -7366,7 +7367,7 @@ static unsigned char __fastcall__ in_sight (unsigned char k)
 
 unsigned char __fastcall__ beat_seen (unsigned char b)
 {
-    static unsigned char k, j, n, s;
+    static unsigned char k, n, s;
 
     if (!(k = b & 0x7F)) {
         return 0;
@@ -7376,12 +7377,6 @@ unsigned char __fastcall__ beat_seen (unsigned char b)
     if ((b & 0x80) && bsn == HUB->pc.sn && (unsigned) (bx - HUB->pc.x + FALL_HEARD) <= 2 * FALL_HEARD &&
         (unsigned) (by - HUB->pc.y + FALL_HEARD) <= 2 * FALL_HEARD) {
         n = 2;
-    }
-    if (s && k >= SEE_DENS) {                   /* (Past the list's room: SEE_DENS others before it in it) */
-        for (j = 0, s = 0; j < k; ++j) {
-            s += in_sight (j);
-        }
-        s = s < SEE_DENS;
     }
     return s ? 1 : n;
 }
@@ -9807,6 +9802,9 @@ void __fastcall__ s_hid_op (unsigned char op)
                 if (G_OK (test_w (P_SEARCH, 0))) {
                     hub_map (0);
                     q->state = 1;
+                    if (k == bk) {
+                        bd.state = 1;           /* (The body last in hand's copy too: beat_seen reads it, hold round 5's) */
+                    }
                     ++HUB->den_seq;
                     HUB->pc_hw = k + 1;
                     h_said (HW_SPOT);
