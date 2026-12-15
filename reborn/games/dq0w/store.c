@@ -185,7 +185,7 @@ void __fastcall__ s_change (unsigned char sn, unsigned x, unsigned y, unsigned c
             }
             C->wany = 1;
         } else {                                /* (The square: its kind, its floor, and (a link) its opening) */
-            *p = (*p & (T_SEEN | T_DRAWN)) | tile;
+            *p = (*p & (T_SEEN | T_VIS | T_DRAWN)) | tile;  /* (In sight through its change: the senses' next look decides) */
             C->elev[cy_][cx_] = elev;
             if (link != 0xFF && C->nopen < NOPEN) {
                 o = &C->open[C->nopen++];

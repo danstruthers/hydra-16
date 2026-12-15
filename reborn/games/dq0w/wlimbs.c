@@ -110,6 +110,8 @@ void __fastcall__ s_limb_news (unsigned w, unsigned char b)
     hub_map (0);
     lm.kind = E_BEAT;
     lm.who = 0;
+    E_BEAT_SENSED (lm) = beat_seen (b);  /* (Where it happens, now: dq0w.c's) */
+    hub_map (0);
     E_BEAT_WHOSE (lm) = b;
     lm.w1 = w;
     lm.t = HUB->now;
@@ -188,7 +190,7 @@ void __fastcall__ s_drop_held (unsigned char h, unsigned char ring)
                                                 **   next blow) */
         }
         lm.kind = E_BEAT;
-        lm.who = 0;
+        lm.who = lm.a = 0;
         E_BEAT_WHOSE (lm) = 0;             /* (The character's: else the actor's plus 1) */
         lm.w1 = E_BEAT_LIMB_W1 (bk ? WB_BROKE : WB_DROP, k);
         lm.t = HUB->now;
@@ -229,7 +231,7 @@ void s_harm_fx (void)
     if (pr) {
         HUB->pc.pos = POS_PRONE;
         lm.kind = E_BEAT;                       /* ("You fall.") */
-        lm.who = lm.b = 0;
+        lm.who = lm.a = lm.b = 0;
         lm.w1 = WB_FALLEN;
         lm.t = HUB->now;
         hub_event (&lm);

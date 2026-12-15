@@ -281,8 +281,7 @@ unsigned char __fastcall__ s_strike (unsigned char att, unsigned char def, unsig
     } else if (HUB->pc.state > 1 || bd.state > 1) {
         hid_op (me == att ? HO_BLOW : HO_BLOWN);   /* (Out of hiding: part hide_self's) */
     }
-    hub_map (0);
-    r = hub_ask (SLOT_WORLD);
+    r = blow_ask (att | def << 8);              /* (Each side seen as the blow begins first: dq0w.c's) */
     if ((out = RS_ATTACK_OUTCOME (*r)) == 0xFF) {
         r->state = REQ_FREE;
         return 0xFF;
@@ -470,7 +469,7 @@ static void __fastcall__ told (unsigned char att, unsigned char def, unsigned ch
     E_FIGHT_SN (bev) = bd.sn;
     E_FIGHT_OUT (bev) = out;
     E_FIGHT_FF (bev) = f;
-    E_FIGHT_WORDS (bev) = fring | af;
+    E_FIGHT_WORDS (bev) = fring | af | ef_seen (att | def << 8);   /* (Seen where each is now: dq0w.c's) */
     hub_devent (&bev);
     if (!att || !def) {
         hub_ring (T_UI);                        /* (The UI woken to tell it: the denizens' events ring nobody, and a
@@ -788,7 +787,6 @@ static unsigned char engaged_by (void)          /* (Its engaging told in the wor
 void __fastcall__ s_den_close (unsigned char def, unsigned char z)
 {
     const struct actor* q = &HUB->actor[(def - 1) & 7];
-    unsigned char* p;
     unsigned char b;
 
     hub_map (0);
@@ -804,8 +802,7 @@ void __fastcall__ s_den_close (unsigned char def, unsigned char z)
     b = q->doing != DO_FIGHT ? DX_BOUT | def << 4 : def << 4;    /* (Another actor: "The bandit closes with the giant
                                                 **   rat.", seen, both; heard, at the bout's start alone, "You hear
                                                 **   fighting ahead.", the user's, 2026-12-01: one16b's) */
-    p = at (q->sn, q->x, q->y);
-    den_xs = b | (p && (*p & T_VIS));
+    den_xs = b | (beat_seen (def) == 1);       /* (Its foe seen by the senses' own rule: dq0w.c's, hold round 4's) */
     den_told (DE_FIGHTS, LOUD_FIGHT, bd.x, bd.y);
 }
 
@@ -967,7 +964,7 @@ void __fastcall__ s_grip_off (unsigned char t)
     E_FIGHT_SN (bev) = a->sn;
     E_FIGHT_OUT (bev) = O_LETGO;
     E_FIGHT_FF (bev) = 0;
-    E_FIGHT_WORDS (bev) = fring;
+    E_FIGHT_WORDS (bev) = fring | ef_seen (h | k << 8);
     f = FIGHT_AT + fring;
     hub_map (DEN_BANK);
     memset (f, 0, sizeof *f);
@@ -1654,7 +1651,6 @@ void __fastcall__ s_den_rob (const struct msg* q)
     unsigned i, n, did, t;
     unsigned char kind, f, pur, r = 0, vic, me, j, ok;
     struct about ab;
-    unsigned char* sq;
     struct item* p;
 
     if (q->kind >= I_EAT) {
@@ -1817,8 +1813,8 @@ void __fastcall__ s_den_rob (const struct msg* q)
     hub_map (0);
     if (!me) {
     } else if (vic) {
-        sq = at (bd.sn, bd.x, bd.y);            /* (Told as it's seen: the limbs' news) */
-        if (!(pur & RB_CAUGHT) && sq && (*sq & T_VIS)) {
+        if (!(pur & RB_CAUGHT) && beat_seen (me) == 1) {   /* (Told as it's seen, the robber by the senses' own rule:
+                                                **   the limbs' news; dq0w.c's, hold round 4's) */
             limb_news (WB_ROBS | (unsigned) vic << 8 | (pur ? 0x1000 : 0), me);
         }
     } else {
@@ -1826,6 +1822,7 @@ void __fastcall__ s_den_rob (const struct msg* q)
         m.who = 0;
         E_TASK_ROBBED_BY (m) = me;
         m.w1 = TE_ROBBED | (pur | (HUB->pc_task.kind == LT_SLEEP ? RB_ASLEEP : 0)) << 8;   /* (How, to the UI) */
+        E_TASK_ROBBED_SEEN (m) = beat_seen (me);   /* (The robber seen as it's told, the world's judgment: dq0w.c's) */
         m.t = HUB->now;
         hub_event (&m);
     }

@@ -68,6 +68,8 @@ unsigned char __fastcall__ believed (unsigned char h);  /* (main.c) True heading
                                                 **   overlay's, the hub not in the window) */
 void inl_show (void);                           /* The line typed drawn again */
 void __fastcall__ t_prompt (unsigned char ready);   /* The character free (1: the prompt "> ") or busy (0) */
+void __fastcall__ t_gate (unsigned char open);  /* The world quiet for a line (1), at the turns pace, or not (0): the
+                                                **   prompt with it (main's kgate's) */
 extern unsigned char t_ready;
 #define INMAX       100
 extern char inl[INMAX + 1];                     /* The line being typed, */
@@ -78,6 +80,11 @@ const char* t_next (void);                      /* The next t_line will give, le
 unsigned char __fastcall__ ask (const char* keys);      /* One of keys typed, waiting (the world stopped): which */
 unsigned char t_haskey (void);                  /* A key's come (conio's kbhit) */
 extern unsigned char t_wrote;                   /* Something out since the keys were last looked for (t_haskey's) */
+void t_begin (void);                            /* (The turns pace's quiet, Ti4's hold, hush.s's: its clock begun, s_size's; */
+void __fastcall__ t_sent (unsigned char n);     /*   n bytes to the console, */
+void t_look (void);                             /*   term.c's; the look at the keys begun, main's, and its quiet seen */
+void t_hush (void);                             /*   after it, the world's news's ui_hush; a byte's time on the line, */
+extern unsigned t_rate;                         /*   s_size's) */
 unsigned char t_getkey (void);                  /* The next key, waiting (conio's cgetc: Enter '
 ') */
 void __fastcall__ consctl (const char* what);   /* (main.c, ov. 13) A line to the window's consctl (rawon, rawoff) */
@@ -254,9 +261,13 @@ void __fastcall__ throw_said (unsigned r);      /* A throw told (the things' IO_
                                                 **   IR_NOT_HERE, no mark it sees; IR_FULL, none said): THROW's rows */
 extern unsigned char untarget;                  /* (main.c's: the target let go at the next command: the character
                                                 **   made to turn, by a trap set off, a blow from one it doesn't see) */
-extern unsigned char close_who, close_seq;      /* (main.c's: the last told seen closing with the character, its actor
-                                                **   plus 1, and the senses' look's seq then: its blows named by it, the
-                                                **   look a step behind; caps.c's, blows.c's) */
+extern unsigned char told_seen, task_seen;      /* (main.c's: each actor (bit k, entry k) as the world last told it,
+                                                **   seen or not, by its own mark as each was posted (E_TASK's seen, a
+                                                **   blow's EF_A_SEEN and EF_D_SEEN): the foe's name, the status line's
+                                                **   "Fighting the ...", not the senses' last look (hold round 4's P3);
+                                                **   and the mark of the E_TASK in hand, task.c's) */
+#define TOLD_MARK(b, s) ((b) ? told_seen = (s) ? told_seen | 1 << (((b) - 1) & 7) : told_seen & ~(1 << (((b) - 1) & 7)) : 0)
+                                                /* (Actor b's mark s told: b its entry plus 1, 0 the character's, none) */
 
 /* ---- theme.c (overlay 5): the theme's words and its puzzle (theme.h), from its copy in the overlay's bank */
 
@@ -577,9 +588,8 @@ extern unsigned char cq_again;                  /* (The line changed since it wa
 void __fastcall__ take (const char* name);      /* Part commands: a thing taken up, by its name */
 extern char where_w[34];                        /* (Where in its room a thing lies: part where's words) */
 extern unsigned char reach;                     /* (main.c's: a command's thing walked over to first) */
-unsigned char room_where (void);
+unsigned char room_where (void);                               /* Part where: the character's place in the room, and the room's size */
 unsigned char __fastcall__ den_seen (unsigned x, unsigned y);   /* Part where: an actor's square in sight */
-unsigned char __fastcall__ actor_seen (unsigned char b);        /* Part where: an event's actor seen (b: 0 the character) */                /* Part where: the character's place in the room, and the room's size */
 unsigned char __fastcall__ lie_words (unsigned char i);   /* Part where: a thing's place in the room (its sight_copy's) */
 unsigned char reach_go (void);
 extern unsigned char walk_a;                    /* (main.c's: reach_go's next walk, I_TAKE's a: 1, the command kept and
@@ -667,8 +677,6 @@ extern unsigned char said_ahead, walk_op, worded, placing;       /* (main.c's: i
 void __fastcall__ blow (const struct msg* m);    /* (Overlay 6's, blows.c: an E_FIGHT worded, and what comes of it) */
 void fight_begin (void);                         /* (Overlay 15's, blows.c: the character's blow's first words, as its
                                                 **   referee's answer is worked out: o_fore_sync's, lock2's F1) */
-unsigned char __fastcall__ fight_seen (const char* s, unsigned char who);   /* (Overlay 6's, blows.c: one named s seen by the
-                                                **   character, as a blow's words have it) */
 extern unsigned char begun, begun_n, said_skip; /* (blows.c's: the blow begun, its first words' length; said.c's
                                                 **   skip of them as its sentence is said whole) */
 void __fastcall__ walk_says (const char* name);    /* (A walk over told as it begins, at once: "You go over to the pot."; 0: the command's thing) */

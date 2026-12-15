@@ -88,6 +88,9 @@ const ASM = {
   },
   walk: { CW: 'CW', T_DOOR: 'T_DOOR', T_STEPS: 'T_STEPS', STEP_MAX: 'STEP_MAX', STAIR_MAX: 'STAIR_MAX', PS_HIDDEN: 'PS_HIDDEN', PS_OPEN: 'PS_OPEN' },   // modules/dq0lib/walk.s
   lbsaid: { TOLD: 'TOLD' },
+  hush: { HUB_WINDOW: 'HUB_WINDOW', HUBO_KEYS: 'hub.ui_keys', HUBO_WHUSH: 'hub.w_hush', HUBO_UIHUSH: 'hub.ui_hush',
+    HUBO_UIEQ: 'hub.ui_eq', HUBO_UIDQ: 'hub.ui_dq', HUBO_EQHEAD: 'hub.eq_head', HUBO_DQHEAD: 'hub.dq_head',   // games/dq0/hush.s:
+    TURN_QUIET: 'TURN_QUIET', PACE_TURNS: 'PACE_TURNS' },                                                           //   Ti4's hold, hold's
   gw: {                                                         // modules/dq0lib/gw.s: the one give-way
     HUB_WINDOW: 'HUB_WINDOW', HUBO_PACE: 'hub.pace', HUBO_TPR: 'hub.tpr', HUBO_CMD: 'hub.ui_cmd', HUBO_KEYS: 'hub.ui_keys',
     HUBO_CQ: 'hub.cq', RQ_SEQ: 'rqh.seq', GW_CMD: 'GW_CMD', GW_KEYS: 'GW_KEYS', GW_PACE: 'GW_PACE', GW_NOKEYS: 'GW_NOKEYS',

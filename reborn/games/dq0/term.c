@@ -54,7 +54,9 @@ unsigned char t_wrote;                          /* (Something out since the keys
 void t_flush (void)
 {
     if (on) {
-        write (1, ob, on);
+        write (1, ob, on);                      /* (Back once it's all in the send ring, its last out at the line's
+                                                **   rate after it) */
+        t_sent (on);                            /* (When they're out by: the turns pace's quiet from then, hush.s's) */
         on = 0;
         t_wrote = 1;
     }
@@ -205,6 +207,8 @@ static unsigned char both, kbd, whole;          /* (Both; the keyboard; the scre
 #pragma code-name (push, "SW_start_end_CODE")   /* (The UI's part start_end: as the terminal's set up) */
 #pragma rodata-name (push, "SW_start_end_RODATA")
 
+static const char serctl[] = "/dev/serctl";     /* (In the part, not the main RAM's RODATA, as a string's) */
+
 void s_size (void)
 {
     char b[100];                                /* (On the C stack: called from the main loop and the start alone, not
@@ -212,6 +216,7 @@ void s_size (void)
     char* p;
     char eb[8];
     int fd, n = 0;
+    unsigned r;
 
     tw = 80;
     th = 24;
@@ -234,6 +239,29 @@ void s_size (void)
             tw = dnum (p + 5);
             if ((p = strchr (p + 5, ' ')) != 0) {
                 th = dnum (p + 1);
+            }
+        }
+    }
+    if (!t_rate) {                              /* (A byte's time on the line, the turns pace's quiet's, hush.s's,
+                                                **   as the game starts: 256ths of a tick, rounded up, its 10 bits and
+                                                **   the driver's idle one, serial.inc's (two at 115200: the R65C51's);
+                                                **   9600's, the bring-up console's, else serctl's "bN"; 1 the Vera X's
+                                                **   screen alone, s_t_init's) */
+        t_begin ();                             /* (Its words out by now, the ticks' differences taken round
+                                                **   from here: hush.s's) */
+        t_rate = 61;
+        if ((fd = _hy_open (serctl, HY_O_READ)) >= 0) {
+            n = read (fd, b, sizeof b - 1);
+            close (fd);
+            if (n > 1 && *b == 'b') {
+                b[n] = 0;
+                if ((r = dnum (b + 1) / 300) > 64) {
+                    t_rate = 6;                 /* (115200's: past dnum's 16 bits) */
+                } else {
+                    for (t_rate = 1934; r > 1; r >>= 1) {
+                        t_rate = (t_rate + 1) >> 1;     /* (300's, halved for each doubling, rounded up) */
+                    }
+                }
             }
         }
     }
@@ -271,6 +299,8 @@ void s_t_init (void)
             consctl ("terminal screen");
             whole = 1;
             size ();
+            t_rate = 1;                         /* (The serial port's not the player's: the words out as they're
+                                                **   written, near enough, the turns pace's quiet from then) */
         }
     }
     if (tw < 40) {
@@ -550,18 +580,7 @@ void sayf (const char* f, ...)
     say (b);
 }
 
-/* ---- The line being typed */
-
-void __fastcall__ t_prompt (unsigned char ready)
-{
-    if (ready != t_ready) {
-        t_ready = ready;
-        if (!away) {
-            away = 1;                           /* (Drawn again at t_done; the cursor at the story's place left there,
-                                                **   away 2: not sent there again for the next words, 2026-11-12) */
-        }
-    }
-}
+/* ---- The line being typed (t_prompt: the main RAM's, below) */
 
 void inl_show (void)
 {
@@ -786,3 +805,27 @@ unsigned char __fastcall__ ask (const char* keys)
     }
 }
 #pragma code-name (pop)
+
+/* The prompt (the line typed's row, nothing typed on it): "> " as the character can act (ready, its callers': 1 free,
+** or asked) and the world is quiet for a line (open, main's kgate each pass: at the turns pace every event read and
+** the world's lockstep quiet, the line's keys drawn and echoed only then, after the news before the line, Ti4's; a
+** test's next line not typed at a prompt drawn before that, its keys left to wait: hold round 3's, 2026-12-15); else
+** "  ".  Drawn again at t_done as either changes (the cursor at the story's place left there, away 2: not sent there
+** again for the next words, 2026-11-12).  In the main RAM (dq0rom's room) */
+static unsigned char t_want, t_open = 1;
+void __fastcall__ t_prompt (unsigned char ready)
+{
+    t_want = ready;
+    if ((ready = ready && t_open) != t_ready) {
+        t_ready = ready;
+        if (!away) {
+            away = 1;
+        }
+    }
+}
+
+void __fastcall__ t_gate (unsigned char open)
+{
+    t_open = open;
+    t_prompt (t_want);
+}

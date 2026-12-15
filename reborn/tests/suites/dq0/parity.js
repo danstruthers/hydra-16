@@ -17,7 +17,7 @@ const fs = require('fs');
 const path = require('path');
 const {
   stratumRec, liveChunks, CHUNK_SIZE, CK_TILE, dq0Turns, dq0Typed, dq0Game, dq0Rec, dq0SceneNow, dq0Alone, dq0Intent, dq0PortalAt, dq0PcShock,
-  dq0Act
+  dq0Act, dq0Prose
 } = require('../../lib/dq0.js');
 const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder)
 const ROOT = path.join(TESTS, '..');
@@ -1531,7 +1531,7 @@ const BLEED = [
 // giant rat ...", "The giant rat bites at the giant rat ...")
 const BLOWS = Object.assign({}, STEPS, {
   name: 'dq0blowact', by: 'one16', cycles: 4000e6, attacks: true,
-  what: "a blow (wfight.c's s_strike, strike (att, def) for every pair: one16's step 8; the referees' actor against actor): seed 1's start, a frail giant rat west of the attacker, each attacker bare-handed, its blow rigged to land: the character's \"attack the rat\", folk's, a beast's and an ally's I_ATTACK at the rat; the same round, the same RS_ATTACK asked at the foe, the same effect (the foe senseless), each told by the one row",
+  what: "a blow (wfight.c's s_strike, strike (att, def) for every pair: one16's step 8; the referees' actor against actor): seed 1's start, a frail giant rat west of the attacker, each attacker bare-handed, its blow rigged to land: the character's \"attack the rat\", folk's, a beast's and an ally's I_ATTACK at the rat; the same round, the same RS_ATTACK asked at the foe, the same effect (the foe senseless), each told by the one row; and each actor's blow told after its close-in, the act that led to it (at the turns pace the news in the story's order, WORLD-MODEL.md's 7: hold round 3's order check)",
   lead: [], lead2: ['step south'],
   acts: [
     { row: 'step', variant: 'blow', cmd: 'attack the rat', st: {}, tnorm: o => o.t, rig: [{ kind: 'ATTACK', faces: [1, 100, 1, 1] }], seen: true,
@@ -1575,6 +1575,16 @@ const BLOWS = Object.assign({}, STEPS, {
     const f = [];
     for (const [type, re] of [['pc', /You strike at the giant rat with your [a-z]+/], ['folk', /The bandit strikes at the giant rat with (?:its|their) fists/], ['beast', /The giant rat bites at the giant rat/]]) {
       if (!re.test(out)) f.push(type + "'s blow not told: " + re);
+    }
+    // (The order's: each actor's blow told after its close-in, the act that led to it, since the blow before (the turns
+    // pace's news in the story's order, WORLD-MODEL.md's 7, hold round 3's: round 2's 21a46a51 kept the act heard as a
+    // line was answered and told it after the answer, "The bandit closes with the giant rat." after its blow, in the next
+    // cell's game)
+    const p = dq0Prose(out), blow = /(You|The bandit|The giant rat) (?:strikes?|bites?) at the giant rat\b/g;
+    let mm, from = 0;
+    while ((mm = blow.exec(p))) {
+      if (mm[1] !== 'You' && p.lastIndexOf(mm[1] + ' closes with the giant rat.', mm.index) < from) f.push('a blow told before its close-in, the act that led to it: "' + mm[0] + '", no "' + mm[1] + ' closes with the giant rat." since the blow before: ' + JSON.stringify(p.slice(Math.max(from, mm.index - 300), mm.index + 60)));
+      from = mm.index + mm[0].length;
     }
     return f;
   }

@@ -126,19 +126,21 @@ static unsigned char __fastcall__ den_bar (unsigned char put)
 ** its own copy before, 2026-11-11, narration as data's stage 3; here, not part den_dig: its bank dq0w.rop's, read in only
 ** at ropes_in); its event on the C stack */
 /* The one viewpoint (the character's, of body bd's act at square x, y, by loud's DT_*): seen, the low bit; how far
-** between them (a square for each four, 15 at most) the bits above.  den_told's, every actor's act */
+** between them (a square for each four, 15 at most) the bits above.  den_told's, every actor's act.  The body itself
+** seen by beat_seen's rule, the senses' own rules of perception (an act at its own square, or a door's worked from
+** beside it: hold round 4's P1); another square (a door's, a square dug or built) by its mark, T_VIS */
 static unsigned char __fastcall__ pov (unsigned x, unsigned y, unsigned char loud)
 {
     unsigned char* p;
     unsigned e;
-    unsigned char s;
+    unsigned char s, own;
 
     e = loud & DT_DOOR ? apart (x - bpx, y - bpy) >> 2 : apart (bd.x - bpx, bd.y - bpy) >> 2;
+    own = x == bd.x && y == bd.y;
     p = at (bd.sn, x, y);
-    s = (p && (*p & T_VIS)) || (loud & DT_SEEN);
-    if (loud & DT_DOOR) {
-        p = at (bd.sn, bd.x, bd.y);
-        s |= p && (*p & T_VIS);
+    s = (!own && p && (*p & T_VIS)) || (loud & DT_SEEN);
+    if (own || (loud & DT_DOOR)) {
+        s |= beat_seen (bk + 1) == 1;
     }
     return s | (e > 15 ? 15 : e) << 1;
 }

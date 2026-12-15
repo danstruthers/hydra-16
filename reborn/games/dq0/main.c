@@ -1197,8 +1197,8 @@ unsigned char walk_op, worded;                  /* (The things' request it's ask
 unsigned char placing;                          /* (A place in the room walked to: place_go's, or a walk told as it began,
                                                 **   walk_says': its arrival not "over to it") */
 unsigned char untarget;                         /* (The target let go at the next command: resolve.c's) */
-unsigned char close_who, close_seq;             /* (The last told seen closing with the character, its actor plus 1,
-                                                **   and the senses' look then: caps.c's, blows.c's) */
+unsigned char told_seen, task_seen;             /* (Each actor as the world last told it, seen or not; the mark of the
+                                                **   E_TASK in hand: task.c's, blows.c's, hold round 4's P3) */
 
 /* The heading the character believes h is (the hub's pc_skew: its bearings, the world's, slice 4.2's: the north it
 ** believes in, the compass's words and the status line's), from the true one */
@@ -1336,10 +1336,11 @@ static void heard (void)
             continue;
         }
         if (m.kind == E_BEAT) {
-            if ((E_BEAT_BEAT (m) == WB_DRAWS || actor_seen (E_BEAT_WHOSE (m))) && (!out_told || !E_BEAT_WHOSE (m))) {
+            if ((E_BEAT_BEAT (m) == WB_DRAWS || !E_BEAT_WHOSE (m) || E_BEAT_SENSED (m)) && (!out_told || !E_BEAT_WHOSE (m))) {
                 news (&m);                      /* (A fight's limbs' news, after its blow's words: part news's, a thing
                                                 **   let go of, a fall; another's only if it's seen, not in the dark
-                                                **   or out of sight; a weapon drawn to strike, beside it, as its blow
+                                                **   or out of sight, as the world judged it where it happened (E_BEAT's
+                                                **   sensed: hold round 3's); a weapon drawn to strike, beside it, as its blow
                                                 **   is, the outfits' gear; senseless, its own alone: its torch
                                                 **   dropped as it falls) */
             }
@@ -1479,6 +1480,8 @@ static unsigned char events (void)          /* (How many there were) */
                 if (E_TASK_TE (m) == TE_BODY) {
                     heard ();                   /* (The blow that brought it told first: a venomous bite's) */
                 }
+                task_seen = m.x[2];             /* (Its actor's seen mark, the world's as it was posted: the forms'
+                                                **   that name one, task.c's) */
                 k = task_words (m.w1, m.b);
                 if (k & 2) {
                     intend2 (I_GO_ON, 0, 0);    /* (dq0 -a's: on, unasked) */
@@ -1723,7 +1726,7 @@ void __fastcall__ s_news (const struct msg* m)
         }                                 /* (The limbs' news, every actor's, and the water's: said.txt's BEAT
                                                 **   rows, limb_words' and water_words' before, 2026-11-11) */
         said_n = BD_TWO;                        /* (The character's body: its rows every actor's, 2026-11-11) */
-        if ((k = E_BEAT_WHOSE (*m)) & 0x80 && actor_seen (k) == 2) {
+        if ((k = E_BEAT_WHOSE (*m)) & 0x80 && E_BEAT_SENSED (*m) == 2) {
             c.w1 = SAID_BEAT_UNSEEN;            /* (A fall unseen, near: the world's b | 0x80, part traps's, 2026-10-30) */
         } else if (k) {
             k = HUB->actor[(k - 1) & 7].body;   /* (A creature's getting up, failing to, falling, worded by its body:
@@ -3540,6 +3543,52 @@ static void act (char* l)
 
 static unsigned char sc_seen;                   /* (A test's line's scene waited for, its number: main's) */
 
+/* At the turns pace a line's first key waits, unread (t_haskey's) and undrawn, while news the story puts before the
+** line is still to come or to be told (Ti4: hold round 3, the coordinator's of 2026-12-15; WORLD-MODEL.md's 7, the news
+** in the story's order): the line's echo placed after that news, none of it moved.  Its keys on the line meanwhile (the
+** hub's ui_keys, the line's own kseq: a long task's turn held for them, dq0w.c's turn_held, as for keys drawn); let go
+** as every event posted is read and told and the world's said the news before the line is all posted: its lockstep's
+** quiet (ui_want, w_idle: free or asking, the line taken then, free_now's), or held for the line in a long task's turn
+** with the denizens' turn over (w_line the line's kseq).  Only where the world holds for the line, so it's taken where it
+** was (round 1's take): the character's time up (pc.ready: free or asking, its quiet; a fight's end, a long task's),
+** or a long task under way or a fight (the hub's pc_task.kind, w_fight: each turn held for the keys, turn_held's).  Not
+** at a short task's step: one under way (a reach's, "take all"'s thing: none held for keys), or between a reach's
+** steps (reach, busy: its next step the UI's to give at the last's words, not the world's quiet), the line taken at
+** its Enter as it races the step, as round 1 had it (dq0reachstop's, dq0reachflee's; dq0reachflee2's flee, typed as
+** the torch's step ended, gated there came after the pack's step had begun); nor senseless: the keys at once there
+** (the hold's report's 10); nor paused: the world still, no news to come (its lockstep never quiet then, ui_state's),
+** the keys at once, Escape's too (dq0cover's, gated, waited out the bound).  "Take all"'s next thing waits for the
+** keys (kw, below), as for a line typed.
+** KEYS_WAIT ticks at most: a stuck world's, not a slow one's (dq0w.c's TURN_WAIT; GW_KEYS's three seconds let by a
+** slow one, dq0tasks' "stop walking" typed as "dig down" was taken, drawn before "You set to digging", the world some
+** 3.6 seconds at the dig's start).  1 as they wait.  The prompt shown only as they'd be let go (kshut's 0, each pass:
+** term.c's t_gate), so the player, and a test, types at the world's quiet, its keys drawn at once */
+#define KEYS_WAIT       (30 * HY_TICK_HZ)       /* (The longest a line's keys wait unread: a stuck world's) */
+static unsigned char kw;                        /* (A line's first key waiting: kgate's) */
+static unsigned kw_at;
+static unsigned char kshut (void)
+{
+    if (pace != PACE_TURNS || inn || paused || (kw && (unsigned) (hy_ticks () - kw_at) >= KEYS_WAIT) || HUB->pc.doing ||
+        (HUB->pc.ready > hub_now () ? !(HUB->pc_task.kind || HUB->w_fight) : busy && reach && !HUB->pc_task.kind)) {
+        return 0;                               /* (No hold for it: taken at its Enter, as ever) */
+    }
+    return !(HUB->eq_head == place && HUB->dq_head == dplace && (HUB->ui_want == HUB->w_idle || (kw && HUB->w_line ==
+        kseq)));
+}
+static unsigned char kgate (void)
+{
+    if (!kshut ()) {
+        return 0;
+    }
+    if (!kw) {
+        kw = 1;
+        kseq += 2;                              /* (Its line's own, as its first key's drawing would make it) */
+        kw_at = hy_ticks ();
+    }
+    HUB->ui_keys = kseq;
+    return 1;
+}
+
 int main (int argc, char* argv[])
 {
     unsigned shown = 0, t;
@@ -3552,16 +3601,20 @@ int main (int argc, char* argv[])
     begin (argc, argv);
     while (!quit) {
         hub_map (0);                            /* (The hub at $8000 again: a call may have moved the window) */
-        while (!begun && t_haskey ()) {   /* (Not as a blow's begun: its sentence ended first, a line's echo not
-                                                **   in it, blows.c's fight_begin) */
+        t_look ();                              /* (The look at the keys begun: its tick, the turns pace's quiet's) */
+        while (!begun && t_haskey () && !kgate ()) {   /* (Not as a blow's begun: its sentence ended first, a line's
+                                                **   echo not in it, blows.c's fight_begin; nor at the turns pace before
+                                                **   the news before the line's told, kgate's) */
             k = t_getkey ();
+            f = kw;                             /* (Its first key waited: its kseq given then) */
+            kw = 0;
             if (k == CH_ESC) {
                 wset (WS_PAUSE, paused = !paused, 0);
                 status ();
             } else if (k == CH_RESIZE) {
                 t_init ();
             } else {
-                if (!inn) {
+                if (!(inn | f)) {
                     kseq += 2;                  /* (A line's first key: its own, the holds begun again for it; a
                                                 **   question's answer too, its hold the question's till then) */
                 }
@@ -3598,7 +3651,7 @@ int main (int argc, char* argv[])
                                                 **   senses and the maker free as with nothing in hand, the answer's
                                                 **   first key a hold of its own) */
         }
-        HUB->ui_keys = inn ? kseq : t_next () ? (held ? 4 : 2) : (signed char) which_on < 0 ? kseq : 0;   /* (Keys still on
+        HUB->ui_keys = inn | kw ? kseq : t_next () ? (held ? 4 : 2) : (signed char) which_on < 0 ? kseq : 0;   /* (Keys still on
                                                 **   the line typed (odd), or a line entered not taken up yet (2: the
                                                 **   turns pace's turn held for it, dq0w.c's turn_held, one21f's) or held
                                                 **   for the character (4), its first word still to come; else its Enter's
@@ -3612,6 +3665,8 @@ int main (int argc, char* argv[])
                                                 **   answer's window (dq0letstow's "f", 106%; dq0letwhich's "2", 98%:
                                                 **   one4's, 2026-11-26).  Not at the turns pace: the denizens' deeds there
                                                 **   wait on no question */
+        t_hush ();                              /* (At the turns pace, a look a quiet after the last words, no key: the
+                                                **   world's news's quiet seen, its long task's turn on, hush.s's) */
         k = events ();
         heard ();
         if (HUB->tpr) {
@@ -3642,9 +3697,10 @@ int main (int argc, char* argv[])
             shown = hy_ticks ();
             status ();
         }
-        if (!busy && !inn && (rebar || pending[0])) {   /* (Not while a line's being typed: a stop typed during "take
-                                                **   all" acted on before its next thing, the user's rule of a line typed
-                                                **   during a reach, 2026-11-06; dq0reachstop's, 2026-11-07) */
+        if (!busy && !(inn | kw) && (rebar || pending[0])) {   /* (Not while a line's being typed, or its first key
+                                                **   waits, kgate's: a stop typed during "take all" acted on before its
+                                                **   next thing, the user's rule of a line typed during a reach,
+                                                **   2026-11-06; dq0reachstop's, 2026-11-07) */
             HUB->ui_giving = 1;
             ++HUB->ui_want;                     /* (Being given, as a line's command: "take all"'s next thing's two
                                                 **   intents falling with the clock moved between them or not, 2026-11-04) */
@@ -3837,6 +3893,7 @@ int main (int argc, char* argv[])
                                                 **   start2, 2026-11-20) */
             }
         }
+        t_gate (!kshut ());                     /* (The prompt as a line's keys would be let go: kgate's) */
         t_done ();
         HUB->ui_eq = (unsigned char) place;     /* (All it does about the events done: the turns pace on, the world's turns_run) */
         HUB->ui_dq = (unsigned char) dplace;

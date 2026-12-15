@@ -78,6 +78,11 @@
 #define EF_A_FLEES      0x80                    /* (An E_FIGHT's x[3] |: the attacker flees too, a blow between two
                                                 **   actors (FF_FLEES the defender's then): one16's; its ring's place
                                                 **   the low bits, % NFIGHTS) */
+#define EF_A_SEEN       0x10                    /* (An E_FIGHT's x[3] |: the attacker seen; the defender, EF_D_SEEN: each
+                                                **   where it is as the world tells it, dq0w.c's ef_seen, beat_seen's 1,
+                                                **   the UI's one judgment of the blow (blows.c's o_fight_said), not the
+                                                **   senses' last look's list, a step behind it: hold round 3's, P3) */
+#define EF_D_SEEN       0x20
 #define FIGHT_AT        ((struct fight*) (SND_AT + (2 * SND_KINDS + SND_WORLD) * SND_REC))
 struct fight {
     char            att[12], def[12];           /* The attacker's name and the defender's ("": the character) */
@@ -1794,6 +1799,31 @@ struct hub {                                    /* Bank 0, at $8000 */
                                                 **   turns pace the world waits for them, the clock and the character's next
                                                 **   step alike: so what the UI does about them falls at the same moment
                                                 **   of the game whatever the tasks' timing (2026-11-04, the life soak's) */
+    volatile unsigned char w_hush;              /* The world's: the news it's held a turn of the character's long task
+                                                **   for, counted (dq0w.c's turn_held: the turns pace's, Ti4) */
+    volatile unsigned char ui_hush;             /* The UI's: the last w_hush it has seen a quiet after (TURN_QUIET ticks
+                                                **   from its words' being out on the console to a look at its keys, none
+                                                **   on the line, or a line held for the character, 4; every event the
+                                                **   world posted read, ui_eq and ui_dq: hush.s's t_hush).
+                                                **   The world holds the turn till it's w_hush: a line whose first key
+                                                **   came in the quiet is on the line at that look, whenever the UI looked,
+                                                **   and taken at the turn after those words (hold's, 2026-12-14) */
+    volatile unsigned char w_line;              /* The world's: at the turns pace, the line's keys (ui_keys, odd) as the
+                                                **   world, held for them in a long task's turn, found the news before
+                                                **   the line all posted (the denizens' turn done, its intents carried
+                                                **   out, no job due, every event read by the UI: dq0w.c's turn_held).
+                                                **   The UI draws a line's keys and its echo only then, or at the
+                                                **   lockstep's quiet (ui_want, w_idle): after that news, however fast
+                                                **   they came (Ti4, hold round 3, 2026-12-15) */
+    volatile unsigned char w_fight;             /* The world's: its act.fight (fighting on, or an enemy that may engage
+                                                **   it), as each pass of the turns' runner sees it: at the turns pace
+                                                **   a turn of it held for a line's keys (turn_held's), as a long task's
+                                                **   is, the UI's key gate's (main.c's kshut: the keys drawn at once in
+                                                **   a short task, none held for them; hold round 3) */
+    volatile unsigned char w_bseen;             /* The world's: a blow's seen marks as it begins (EF_A_SEEN, EF_D_SEEN:
+                                                **   ef_seen's, the world's judgment where the blow is struck), set as
+                                                **   it asks the blow (RS_ATTACK), the UI's fight_begin to read for the
+                                                **   begun words' names (hold round 4, P3, 2026-12-15) */
     /* The save folder's region files' versions (world.h's struct vfh: DUNGEON.md's no fixed size), the world's, as it
     ** begins a game and as it keeps one (WQ_SAVE, the save's last step): every file stamped up to vsaved is the last
     ** save's, every one stamped past vbase (this session's floor, the stamps an earlier session may have given at
@@ -2085,7 +2115,7 @@ enum { HW_BEHIND, HW_HEAP, HW_DOORWAY, HW_RUBBLE, HW_SHADOW, HW_OUT, HW_OPEN, HW
     HW_LIGHT, HW_SEEN, HW_BARE };               /* (The hub's pc_hw says of what: HW_BEHIND, HW_HEAP its kind; HW_FOUND, HW_SPOT, HW_LEAP,
                                                 **   HW_SEEN the actor plus 1) */
 
-enum { LK_LOOK, LK_DENS, LK_EYES, LK_WAY, LK_PEEK, LK_NEAR, LK_REST, LK_LIT };  /* The look's kinds: a look about; the denizens seen
+enum { LK_LOOK, LK_DENS, LK_EYES, LK_WAY, LK_PEEK, LK_NEAR, LK_REST, LK_LIT, LK_LOW };  /* The look's kinds: a look about; the denizens seen
                                                 **   looked at again; the eyes only, as time's gone (the lights seen far
                                                 **   off: a wait's); a look one way (I_LOOK's: a look about, and twice as
                                                 **   far in the quarter ahead; its own record, WAY_SEEN); the same
@@ -2098,7 +2128,10 @@ enum { LK_LOOK, LK_DENS, LK_EYES, LK_WAY, LK_PEEK, LK_NEAR, LK_REST, LK_LIT };  
                                                 **   look one way's rest, the chunk its eyes reached made since (way_want's:
                                                 **   the user's, 2026-11-18), the reply's ch LC_FAR if there's more to tell */
                                                 /* (LK_LIT: square wx, wy of stratum wd lit, for every
-                                                **   actor alike, the reply's ch 1: the world's unlit_at, ONE-PATH.md's 2.2) */
+                                                **   actor alike, the reply's ch 1: the world's unlit_at, ONE-PATH.md's 2.2;
+                                                **   LK_LOW: a body there of position ch, in the character's sight, kept
+                                                **   or cut by its darkvision's reach as the senses' list would (low_far,
+                                                **   dens.c's), the reply's ch 1 kept: the world's beat_seen, hold round 4) */
 #define LC_FAR          2                       /* (The look's reply's ch, LK_NEAR's: its near part told, the far's next;
                                                 **   LK_REST's: its rest to tell) */
 #define LC_WHOLE        4                       /* (LK_NEAR's: its last look not standing, the whole look one way done
@@ -2480,6 +2513,11 @@ struct wsave {
 **   own hub.ui_giving ui                                       (A command being given: the turns pace waits)
 **   own hub.ui_eq ui                                           (The events it's seen to: the turns pace waits)
 **   own hub.ui_dq ui                                           (And the denizens')
+**   own hub.w_hush world                                       (Ti4's hold: the news a long task's turn is held for,
+**   own hub.ui_hush ui                                         (and the UI's quiet after it seen: hold's)
+**   own hub.w_line world                                       (The news before a line all posted: its keys drawn)
+**   own hub.w_fight world                                      (Its fight under way: a line's keys held for)
+**   own hub.w_bseen world                                      (A blow's seen marks as it begins: fight_begin's)
 **   own hub.vsaved world                                       (The region files' versions: the world's, as it
 **   own hub.vbase world                                        (begins and keeps a game)
 **   own hub.vlo world
@@ -2698,6 +2736,11 @@ void* __fastcall__ hub_call (void* q, unsigned char t);  /* hub_post, then hub_w
 #define GW_CMD          100                     /* Real ticks a task waits for the UI's command in hand, each line's
                                                 **   (its answer first; 50, 100 and 30 tenths before) */
 #define GW_KEYS         600                     /* Real ticks it waits while a line's keys go on (three seconds) */
+#define TURN_QUIET      8                       /* The turns pace's quiet (Ti4's), real ticks: from the UI's words' being
+                                                **   out on the console to its look at the keys, a line begun in it taken
+                                                **   at the turn after them (ui_hush's); a twenty-fifth of a second, 143,000
+                                                **   cycles, a player's first key at the words.  At a real pace's long wait,
+                                                **   the world's hold from the news it saw (dq0w.c's turn_held) */
 #define GW_PACE         1                       /* (Its flags) the turns pace the hub's pace's (a long wait held as
                                                 **   well), not tpr's 0 */
 #define GW_NOKEYS       2                       /*   a command in hand alone, not a line's keys */

@@ -229,16 +229,16 @@ E_TAKEN         w1 ir@IR_OK; w2 lit                     # (How it went; the ligh
 E_TASK          b named@LT_NONE; w1 te:0-7@TE_STOPPED task:8-15@LT_NONE
                 # (What came of the long task, its kind; b, TE_NOT's: the kind the stop named; the rest's below)
 E_TASK:engaged  b by:0-5+1 quiet:6=TE_QUIET still:7=TE_STILL; w1 te:0-7==TE_ENGAGED,TE_FAR,TE_AWAY,TE_FIGHT@TE_STOPPED
-                task:8-15@LT_NONE                       # (The enemy, its entry plus 1)
+                task:8-15@LT_NONE; x[2] seen            # (The enemy, its entry plus 1; seen, the world's beat_seen as it's posted)
 E_TASK:hurt     b health@H_FINE; w1 te:0-7==TE_ASK_HURT@TE_STOPPED task:8-15@LT_NONE
 E_TASK:nofoe    b shock; w1 te:0-7==TE_NO_FOE@TE_STOPPED task:8-15@LT_NONE  # (In shock, in no state to fight)
-E_TASK:break    b by:0-5+1; w1 te:0-7==TE_BREAK@TE_STOPPED how:8-15@back/flight/run
+E_TASK:break    b by:0-5+1; w1 te:0-7==TE_BREAK@TE_STOPPED how:8-15@back/flight/run; x[2] seen
 E_TASK:free     b none@engaged/near/way; w1 te:0-7==TE_FREE@TE_STOPPED task:8-15@LT_NONE
 E_TASK:light    b lamp; w1 te:0-7==TE_LOW,TE_OUT@TE_STOPPED task:8-13@LT_NONE seen:14 another:15
                 # (The light's kind; one it sees lying there, another of its name lit still: TO_SEEN, TO_ANOTHER)
-E_TASK:robbed   b by+1; w1 te:0-7==TE_ROBBED@TE_STOPPED purse:8 caught:9 asleep:10     # (RB_PURSE ... RB_ASLEEP)
-E_TASK:fetched  b by:0-3+1 ft:4-7@FT_TOOK; w1 te:0-7==TE_FETCHED@TE_STOPPED thing:8-15
-E_TASK:gift     b by:0-3+1 how:4-7@GF_OFFER; w1 te:0-7==TE_GIFT@TE_STOPPED thing:8-15     # (The character's gift, one17c's)
+E_TASK:robbed   b by+1; w1 te:0-7==TE_ROBBED@TE_STOPPED purse:8 caught:9 asleep:10; x[2] seen     # (RB_PURSE ... RB_ASLEEP)
+E_TASK:fetched  b by:0-3+1 ft:4-7@FT_TOOK; w1 te:0-7==TE_FETCHED@TE_STOPPED thing:8-15; x[2] seen
+E_TASK:gift     b by:0-3+1 how:4-7@GF_OFFER; w1 te:0-7==TE_GIFT@TE_STOPPED thing:8-15; x[2] seen     # (The character's gift, one17c's)
 E_TASK:fed      b how@FD_NOFOOD; w1 te:0-7==TE_FED@TE_STOPPED       # (The character's meal, its drink refused, the world's: one18's)
 E_TASK:tended   b how@TD_BEGUN; w1 te:0-7==TE_TENDED@TE_STOPPED     # (The character's wound bound, the world's: its words the UI bank's things_text, one18b's)
 E_TASK:begun    b what; w1 te:0-7==TE_BEGUN,TE_ASK_SHORT@TE_STOPPED task:8-15@LT_NONE  # (What it's done to)
@@ -251,31 +251,33 @@ E_TASK:den      a lt@LT_NONE; b loud; w1 sx; w2 sy; x[0] sn; x[1] out@TE_STOPPED
                 # (An actor's timed work begun, told, the den ring's (who the actor plus 1): TE_BEGUN, its long task's
                 #   kind (a lock picked at, a door forced, a winch wound, a portcullis heaved at, its bars bent), in
                 #   E_DEN's witness frame (step 11's (c), one20f))
-E_BEAT          b whose; w1 beat:0-7@WB_QUIET side:8-15@WS_AHEAD
-                # (A walk's beat, its side; the body's and the limbs' whose, 0 the character, else the actor plus 1)
+E_BEAT          a sensed; b whose; w1 beat:0-7@WB_QUIET side:8-15@WS_AHEAD
+                # (A walk's beat, its side; the body's and the limbs' whose, 0 the character, else the actor plus 1;
+                #   sensed, another's news as the character takes it, the world's word where it happened (dq0w.c's
+                #   beat_seen): 1 seen, 2 a fall unseen heard near, 0 neither; the character's own 0.  Hold round 3's)
 E_BEAT:feel     w1 beat:0-7==WB_FEEL@WB_QUIET head:8-10 gait:12-15      # (Set out on in the dark, faster than
                                                         #   feeling its way: gait)
 E_BEAT:met      w1 beat:0-7==WB_FELT,WB_OFF,WB_SHORT@WB_QUIET fa:8-15@FA_NONE
 E_BEAT:hit      w1 beat:0-7==WB_HIT@WB_QUIET fa:8-11@FA_NONE gait:12-15
 E_BEAT:thing    w1 beat:0-7==WB_THING,WB_TRIP,WB_STUMBLE,WB_SPENT,WB_CRUTCH@WB_QUIET thing:8-15     # (A thing's kind, the catalogue's)
-E_BEAT:limb     b whose; w1 beat:0-7==WB_DROP,WB_PICKS,WB_DRAWS,WB_READIES,WB_BROKE,WB_EATS,WB_HANDS,WB_THREW,WB_FELL,WB_DOUSE,WB_DOUSE_NEAR,WB_DOUSE_MORE,WB_TOSSES,WB_DRINKS@WB_QUIET
+E_BEAT:limb     a sensed; b whose; w1 beat:0-7==WB_DROP,WB_PICKS,WB_DRAWS,WB_READIES,WB_BROKE,WB_EATS,WB_HANDS,WB_THREW,WB_FELL,WB_DOUSE,WB_DOUSE_NEAR,WB_DOUSE_MORE,WB_TOSSES,WB_DRINKS@WB_QUIET
                 thing:8-15
                 # (The limbs': b whose, 0 the character, else the actor plus 1, | 0x80 a fall unseen; the thing's kind)
-E_BEAT:rise     b whose; w1 beat:0-7==WB_RISEN,WB_NOT_UP@WB_QUIET already:8     # (On its feet already; no leg to
+E_BEAT:rise     a sensed; b whose; w1 beat:0-7==WB_RISEN,WB_NOT_UP@WB_QUIET already:8     # (On its feet already; no leg to
                                                         #   stand on)
 E_BEAT:swat     b swung; w1 beat:0-7==WB_SWAT@WB_QUIET foe:8-15+1     # (The thing swung, its kind)
-E_BEAT:rob      b whose; w1 beat:0-7==WB_ROBS@WB_QUIET foe:8-11 purse:12     # (An actor robbing another, seen: its victim plus 1, one17's; purse a filch)
+E_BEAT:rob      a sensed; b whose; w1 beat:0-7==WB_ROBS@WB_QUIET foe:8-11 purse:12     # (An actor robbing another, seen: its victim plus 1, one17's; purse a filch)
 E_BEAT:water    w1 beat:0-7==WB_WATER,WB_SWIM,WB_UNDER,WB_DOUSED,WB_SURFACE@WB_QUIET wet:8-9 runs:15
                 # (The water's, the character's: its band, 0 out of it ... 3 out of its depth; a swim's, 1 well, 2 up
                 #   again from under; gone under, 1 drowned; running.  said.txt's BEAT rows)
 E_BEAT:search   b touch; w1 beat:0-7==WB_SEARCH@WB_QUIET rsw:8-15@RSW_BEGUN; w2 detail; x[0] mx; x[1] my
                 # (A room searched whole, as it goes: by touch; detail, a thing's item or kind, the block's (its
                 #   middle mx, my), as RSW_* says)
-E_BEAT:things   b whose; w1 beat:0-7==WB_STOWS,WB_PUTS,WB_TAKES,WB_DONS,WB_DOFFS,WB_HANDS_TO,WB_HOLDS@WB_QUIET thing:8-15; w2 other:0-7 on:8
+E_BEAT:things   a sensed; b whose; w1 beat:0-7==WB_STOWS,WB_PUTS,WB_TAKES,WB_DONS,WB_DOFFS,WB_HANDS_TO,WB_HOLDS@WB_QUIET thing:8-15; w2 other:0-7 on:8
                 # (A denizen's things, the character's own acts (wthings.c's, 2026-11-23): b whose, the actor plus
                 #   1; the thing's kind; other, the thing it's put in or taken from (its kind), or the one it's
                 #   handed to (an actor plus 1); on, put on it)
-E_BEAT:trap     b whose; w1 beat:0-7==WB_TRAP@WB_QUIET to:8-11@TO_SPRUNG tk:12-15@TK_PIT
+E_BEAT:trap     a sensed; b whose; w1 beat:0-7==WB_TRAP@WB_QUIET to:8-11@TO_SPRUNG tk:12-15@TK_PIT
                 # (A trap an actor set off, seen: b whose, the actor plus 1, | 0x80 a fall unseen; how it came out,
                 #   TO_*; its kind, TK_*: the step's, every actor's, 2026-11-23)
 E_BEARING       w1 brg:0-7@BRG_NONE

@@ -258,10 +258,8 @@ void __fastcall__ s_den_putin (unsigned n, unsigned c, unsigned char cc)
 void __fastcall__ s_den_seen (unsigned w, unsigned o)
 {
     struct msg m;
-    unsigned char* p = at (bd.sn, bd.x, bd.y);
 
-    if (p && (*p & T_VIS)) {
-        hub_map (0);
+    if ((E_BEAT_SENSED (m) = beat_seen (bk + 1)) != 0) {   /* (dq0w.c's: its square in sight, the body not hidden) */
         m.kind = E_BEAT;
         m.who = 0;
         E_BEAT_WHOSE (m) = bk + 1;

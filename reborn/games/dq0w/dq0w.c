@@ -171,10 +171,24 @@ static void __fastcall__ advance (unsigned long d)
 unsigned char evb;                              /* (The next event's b: then 0) */
 extern unsigned char pc_hit;
 unsigned char cl_hold;                          /* (A climb struck or hurt part way: its next test to keep its grip) */
+static const unsigned char te_by[] = { TE_ENGAGED, TE_FAR, TE_AWAY, TE_FIGHT, TE_BREAK, TE_FETCHED, TE_GIFT };
+                                                /* (E_TASK's forms that name an actor, b's low four bits its entry plus
+                                                **   1: each one's seen mark, x[2], the world's judgment as it's posted,
+                                                **   beat_seen's, not the senses' last look; hold round 4's P3) */
 void __fastcall__ event (unsigned char kind, unsigned char who, unsigned w1)
 {
     static struct msg m;
+    static unsigned char k;
 
+    m.x[2] = 0;
+    if (kind == E_TASK) {
+        for (k = sizeof te_by; k--; ) {
+            if (te_by[k] == (unsigned char) w1) {
+                m.x[2] = beat_seen (evb & 0x0F);
+                break;
+            }
+        }
+    }
     hub_map (0);                                /* (A part's call: the hub's header wherever its window was) */
     m.kind = kind;
     m.who = who;
@@ -845,9 +859,13 @@ unsigned char __fastcall__ s_felt_stop (unsigned char h)
 ** a carried light within its reach with a line clear; ONE-PATH.md's 2.2, 2026-11-19), the look's walk and its reply kept
 ** as they were.  The look itself posted (its wait's clock moving the bodies: the senses may be waiting on the world),
 ** or the game ending (the senses may be gone), not asked: what the character saw lit (T_VIS), or a room's own light,
-** as before.  The hub's header in the window after */
+** as before.  With low_pos (beat_seen's: a body of that position there, in the character's sight), its darkvision's
+** cut instead, as the senses' list cuts one (LK_LOW: dens.c's low_far, the one rule, hold round 4's P1), 1 cut; the
+** senses not to be asked, their rule but the light layer's, a room's own light for it.  The hub's header in the
+** window after */
 static unsigned char __fastcall__ ask_look (unsigned char kind);
 static unsigned char dseq;                      /* (The denizens' bodies' sequence last looked at: dseq_job's, a look's) */
+unsigned char low_pos;                          /* (A low body's position, its darkvision's cut asked: beat_seen's) */
 #pragma bss-name (push, "SW_dark_ahead_RODATA") /* (Its locals its part's own: no part swapped in while it runs;
                                                 **   the main RAM's room, 2026-11-21) */
 unsigned char __fastcall__ s_unlit_at (unsigned char sn, unsigned x, unsigned y)
@@ -858,8 +876,19 @@ unsigned char __fastcall__ s_unlit_at (unsigned char sn, unsigned x, unsigned y)
 
     hub_map (0);
     if (HUB->look.state != REQ_FREE || HUB->quit) {
+        r = 0;
+        if (low_pos) {                          /* (Past its reach for it, the character's own light short of it) */
+            wx = x - HUB->pc.x;
+            wy = y - HUB->pc.y;
+            wx = (int) wx < 0 ? -wx : wx;
+            wy = (int) wy < 0 ? -wy : wy;
+            wx = wx > wy ? wx : wy;
+            wy = HUB->alight[0] * (HUB->pcsum.nightvision ? HUB->pcsum.nightvision : 1);
+            ch = HUB->pcsum.darkvision;
+            r = !(wy && wx <= wy) && wx > (low_pos == POS_PRONE ? ch >> 1 : ch - (ch >> 2));
+        }
         p = at (sn, x, y);
-        r = p && !(*p & T_VIS) && ((r = room_of (sn, x, y)) == 0xFF || !(C->room[r].flags & R_LIT));
+        r = p && (r || !(*p & T_VIS)) && ((r = room_of (sn, x, y)) == 0xFF || !(C->room[r].flags & R_LIT));
         hub_map (0);
         return r;
     }
@@ -870,7 +899,8 @@ unsigned char __fastcall__ s_unlit_at (unsigned char sn, unsigned x, unsigned y)
     HUB->look.wx = x;
     HUB->look.wy = y;
     HUB->look.wd = sn;
-    r = !ask_look (LK_LIT);
+    HUB->look.ch = low_pos;
+    r = !ask_look (low_pos ? LK_LOW : LK_LIT);
     HUB->look.wx = wx;
     HUB->look.wy = wy;
     HUB->look.wd = wd;
@@ -5102,11 +5132,23 @@ unsigned char tin, lsq;                         /* (The line in hand's intent ta
 ** from its Enter, its seq posted some 50,000 cycles after, so not told by the seq alone):
 ** a walk's next square, and a fight's, a battering's or a queued task's next as the character's free (fight_on's
 ** blow beside a command typed mid-fight: 837,757 cycles to its first letter at the menacing pace, gw1's dq0letdens;
-** gw2, 2026-11-19).  1, held */
+** gw2, 2026-11-19).  At the turns pace (Ti4's), a long task under way, while a line's command is being given (ui_giving)
+** or an intent of the UI's is in the ring not taken yet: the line first, its intents at the next pass's top.  turns_run
+** let them by (0: the intent taken first, at once), and the pass went on to its next blow, fight_on's, before the stop
+** of a line typed in the quiet after the venom's words was taken, the world's pass come to its turn after the intent was
+** posted as the denizens' intents were carried out: dq0lockquiet's -R 4 at 37 and 91 bytes of filler, hold's,
+** 2026-12-14.  None under way, the character free, its ready moment as ever: a hostile engaging it turned to as a line
+** held for it is given (dq0reachflee's fight's round between the reach's steps, its ghoul engaging it as the reach
+** began: held, the reach's first step came first).  In the paged ROM (the main RAM's room).  1, held */
+#pragma code-name (push, "ROMCODE")
+#pragma rodata-name (push, "RODATA")
 static unsigned char pc_held (void)
 {
-    return !tin && HUB->ui_cmd && ui_first ();
+    return !tin && HUB->ui_cmd && ui_first () ||
+        (HUB->pace & 3) == 3 && HUB->pc_task.kind && (HUB->iq_head != HUB->iq_tail || HUB->ui_giving);
 }
+#pragma code-name (pop)
+#pragma rodata-name (pop)
 
 static void stepping (void)
 {
@@ -7275,6 +7317,90 @@ static void __fastcall__ intent (struct msg* m)
     }
 }
 
+/* Body b's news told the UI (E_BEAT's whose: 0 the character, else the actor's entry plus 1, | 0x80 a fall) as the
+** character takes it, judged where it happens, as the world has it now (the body in hand its own copy, bd: a trap told
+** on its square as it's set off, wstep.c's; another the hub's), not by the hub's copy as the UI reads it, the body
+** stepped on since (hold round 3's, the coordinator's of 2026-12-15, P1: one body, one square, one moment; P3, every
+** beat of another's alike): 1 seen, its square in the character's sight (the senses' marks, T_VIS: told_den's witness
+** rule, E_DEN's seen; wthings.c's things seen), the body not hidden, on the character's stratum; 2 heard, a fall unseen
+** within FALL_HEARD squares there ("You hear something fall.": said.txt's BEAT.unseen); else 0; the character's own 0.
+** E_BEAT's sensed, the UI's to read (main.c's heard, its one judgment of the news).  Seen by the senses' own rules of
+** perception (hold round 4, P1: the darkvision's edge one judgment; dens.c's dens_seen): its square in sight, a low
+** body not past the character's darkvision's reach unlit (low_far's, the senses asked: unlit_at's LK_LOW).  Not by the
+** sight record's room (SEE_DENS, the look's list's four: OPEN.md's W10, a defect of the record, not a rule of sight;
+** hold round 5's, the coordinator's of 2026-12-15, section 7 and P1): a body in plain view is seen, however many others
+** are.  The hub's header in the window after */
+#define FALL_HEARD      8
+#pragma code-name (push, "ROMCODE")
+static unsigned bx, by;                         /* (in_sight's: the body's square; bsn its stratum) */
+static unsigned char bsn;
+
+/* Entry k's body (the body in hand its own copy, bd) in the character's sight by the senses' rules: not hidden, on
+** the character's stratum, its square seen, and (a low one, the character with darkvision) not cut by its reach
+** unlit */
+static unsigned char __fastcall__ in_sight (unsigned char k)
+{
+    static const struct actor* a;
+    static unsigned char st, pos;
+    unsigned char* p;
+
+    hub_map (0);
+    a = k == bk ? &bd : &HUB->actor[k & 7];
+    bx = a->x;
+    by = a->y;
+    bsn = a->sn;
+    st = a->state;
+    pos = a->pos;
+    if (st != 1 || bsn != HUB->pc.sn || !(p = at (bsn, bx, by)) || !(*p & T_VIS)) {
+        hub_map (0);
+        return 0;
+    }
+    hub_map (0);
+    if (pos && HUB->pcsum.darkvision) {
+        low_pos = pos;
+        st = unlit_at (bsn, bx, by);
+        low_pos = 0;
+        return !st;
+    }
+    return 1;
+}
+
+unsigned char __fastcall__ beat_seen (unsigned char b)
+{
+    static unsigned char k, n, s;
+
+    if (!(k = b & 0x7F)) {
+        return 0;
+    }
+    s = in_sight (--k);
+    n = 0;                                      /* (A fall unseen, heard near) */
+    if ((b & 0x80) && bsn == HUB->pc.sn && (unsigned) (bx - HUB->pc.x + FALL_HEARD) <= 2 * FALL_HEARD &&
+        (unsigned) (by - HUB->pc.y + FALL_HEARD) <= 2 * FALL_HEARD) {
+        n = 2;
+    }
+    return s ? 1 : n;
+}
+
+/* A blow's seen marks (E_FIGHT's words: EF_A_SEEN, EF_D_SEEN), its attacker's and its defender's (w's low byte and high:
+** 0 the character, else the actor's entry plus 1), each by beat_seen, where it is now: the blow judged as the trap's
+** strike, the fall and the cry of the same body at the same moment are (P1, P3: hold round 3's).  The hub's header in
+** the window after */
+unsigned char __fastcall__ ef_seen (unsigned w)
+{
+    return (beat_seen ((unsigned char) w) == 1 ? EF_A_SEEN : 0) | (beat_seen (w >> 8) == 1 ? EF_D_SEEN : 0);
+}
+
+/* A blow asked (RS_ATTACK, in the world's slot), w its attacker and its defender (ef_seen's): each side's seen marks as
+** it begins first, where it's struck (the hub's w_bseen: the UI's fight_begin names them by it, its first words before
+** the referee's answer; hold round 4's P3); the reply */
+struct req* __fastcall__ blow_ask (unsigned w)
+{
+    HUB->w_bseen = ef_seen (w);
+    hub_map (0);
+    return hub_ask (SLOT_WORLD);
+}
+#pragma code-name (pop)
+
 /* ==== Part intent_few: a turn, a wait, the quit (intent's; its own part, the main RAM's room: slice 4.2's) */
 #pragma code-name (push, "ROMCODE")     /* (dq0wrom's since rt3's, 2026-12-10) */
 
@@ -8005,22 +8131,51 @@ unsigned char s_ui_behind (void)
     return 0;
 }
 
+/* At the turns pace, a long task's turn held for a line's keys (turn_held's): the news before the line all posted, its
+** keys and its echo to be drawn after it (Ti4, hold round 3, the coordinator's of 2026-12-15: the line's echo placed, no
+** news moved; the turn's news, then the echo, then the answer, whatever the typing): the denizens' turn done and its
+** intents carried out (den_done, their ring), every event read by the UI (ui_eq, ui_dq: the stir a den_seq bids comes
+** at the turns pace only after that, dseq_due's), and no job due (jobs_due's rows, as the lockstep asks them: a body
+** fallen looked at, the denizens' bodies looked at again, the lights' minute).  The clock held, nothing more comes
+** before the line's taken.  1 so; the hub's header in the window */
+
+extern unsigned char (* const jobs_due[]) (void);
+static unsigned char line_quiet (void)
+{
+    unsigned char r;
+
+    if (BEHIND || DEN_INTENTS () || HUB->ui_eq != (unsigned char) HUB->eq_head ||
+        HUB->ui_dq != (unsigned char) HUB->dq_head) {
+        return 0;
+    }
+    for (r = 1; r < 7; ++r) {                   /* (jobs_due's rows but the first, the lockstep's: LS_READS) */
+        if (jobs_due[r] ()) {
+            r = 0;
+            break;
+        }
+    }
+    hub_map (0);
+    return r;
+}
+
+
 /* A turn of the long task (the character busy at one: a fight, a wait, a timed work; ONE-PATH's Ti4, the user's
 ** 2026-11-25: at the turns pace nothing the player sees depends on how fast they type): the clock not moved on past
 ** it while the UI may yet be given a line that breaks it off, typed at what it's told (a stop, a drink of the antidote
-** as the venom's told): something told since the last (the world's events, the denizens', a long task begun), or keys
-** on a line (the hub's ui_keys, odd), and not TURN_QUIET of quiet since (less than the tests' wait for a prompt,
-** acia.js's PROMPT_QUIET, 300,000 cycles: a hold no line's prompt) (no more told, no key, the line held or entered);
-** then on.
-** So a line typed as a long task goes is taken at the turn after what it was typed at, whatever the CPU's timing (the
-** round the world was in as its keys came before: even4's 11.2, OPEN.md's Ti4; the one-path plan's step 2).  Held too
-** while its line's entered and the UI hasn't taken it up (ui_keys 2: its echo, its parse, then its command given or
-** held for the character, 4, its stop asked), not a quiet more: the UI took it 150,000 to 400,000 cycles after its
-** Enter, before the quiet's end or after it as the ticks' phase fell, the line taken at that turn or the next
-** (dq0locktask's antidote at 91 bytes of filler: its second game's stop before the blow the others had first,
-** one21f's).  1 as it holds (a tick's sleep, the UI rung) */
-#define TURN_QUIET      (HY_TICK_HZ / 25)       /* (A twenty-fifth of a second, 143,000 cycles: the console's words out at
-                                                **   the line's rate, a player's first key at them, the UI's nap) */
+** as the venom's told): something told since the last (the world's events, the denizens', a long task begun, the
+** keys' state changed: news, w_hush counted), or keys on a line (the hub's ui_keys, odd), or its line entered and not
+** taken up yet (ui_keys 2: its echo, its parse, then its command given or held for the character, 4, its stop asked);
+** then held till the UI has seen the quiet after it (ui_hush the news's w_hush: TURN_QUIET from its words' being out
+** on the console to a look at its keys, none on the line, every event read: hush.s's t_hush); then on.
+** So a line whose first key comes in the quiet after the last words the player was told is taken at the turn after
+** those words, whatever the CPU's timing, the layout, the dice or the ticks' phase (the round the world was in as its
+** keys came before: even4's 11.2, OPEN.md's Ti4; the one-path plan's step 2).  The quiet was the world's own,
+** TURN_QUIET from the news it saw, while the UI might still be saying it (its words out at the line's rate after it
+** wrote them) and marked a line's keys only as it next looked: a line typed 50,000 or 110,000 cycles after the words was
+** taken a turn later than one typed at 20,000 (dq0locktask's antidote at -R 7: hold's, 2026-12-14).  A UI that never
+** sees it let by TURN_WAIT after the news (stuck, not slow).  At a real pace's long wait (tpr 0 there too) the world's
+** own quiet as ever, TURN_QUIET from the news it saw: the real paces aren't Ti4's.  1 as it holds (a tick's sleep, the
+** UI rung: its look) */
 static unsigned char turn_held (void)
 {
     static unsigned char ge, gd, gk, gb;
@@ -8033,14 +8188,14 @@ static unsigned char turn_held (void)
                                                 **   out: dq0stopwords' sharpening a slice on at no filler, one19d's) */
 
     hub_map (0);
-    if (ge != (unsigned char) HUB->eq_head || gd != (unsigned char) HUB->dq_head || gk != HUB->ui_keys || (gk & 1) ||
-        gk == 2 || gb != tbeg) {
-        ge = HUB->eq_head;                      /* (Something new: its quiet from now.  A long task begun is news too,
+    if (ge != (unsigned char) HUB->eq_head || gd != (unsigned char) HUB->dq_head || gk != HUB->ui_keys || gb != tbeg) {
+        ++HUB->w_hush;                          /* (News: its quiet the UI's to see.  A long task begun is news too,
                                                 **   its first words the UI's from the things' reply (a timed work's:
-                                                **   no event told): its first slice not moved on at once, before the
-                                                **   UI has said them and a stop typed at them has come, dq0stopwords's
-                                                **   sharpening stopped turns later at one lag than at another,
-                                                **   fix5's, Ti4) */
+                                                **   no event told), said in the pass the reply ends, before its next
+                                                **   look: its first slice not moved on before the UI has said them and
+                                                **   a stop typed at them has come, dq0stopwords's sharpening stopped
+                                                **   turns later at one lag than at another, fix5's, Ti4) */
+        ge = HUB->eq_head;
         gb = tbeg;
         gd = HUB->dq_head;
         gk = HUB->ui_keys;
@@ -8049,9 +8204,34 @@ static unsigned char turn_held (void)
                                                 **   the slice moved on before a stop typed at its words was seen, by
                                                 **   the tick's phase: dq0stopwords' sharpening at one lag, fix5's) */
         gt += !gt;
-    } else if (!gt || (unsigned) (t - gt) >= TURN_QUIET) {
-        gt = 0;
+    } else if ((gk & 1) || gk == 2) {
+        gt = t;                                 /* (Keys on the line, or its line not taken up: held, its quiet from
+                                                **   now, a real pace's) */
+        gt += !gt;
+        if ((gk & 1) && HUB->w_line != gk && (HUB->pace & 3) == 3 && line_quiet ()) {
+            HUB->w_line = gk;                   /* (The news before the line all posted: its keys drawn now, and its
+                                                **   echo, after that news (the UI rung below), Ti4: hold round 3) */
+        }
+    } else if (!gt || (HUB->pace & 3) == 3 && HUB->ui_hush == HUB->w_hush ||
+        (unsigned) (t - gt) >= ((HUB->pace & 3) != 3 ? TURN_QUIET : TURN_WAIT)) {
+        gt = 0;                                 /* (The UI's quiet seen at the turns pace; a real pace's long wait,
+                                                **   its own quiet from the news it saw; or a stuck UI let by) */
         return 0;
+    }
+    if ((HUB->pace & 3) == 3) {                 /* (At the turns pace the UI's things served meanwhile, as turn's wait and
+                                                **   ui_behind's are: it may be waiting on one in the midst of what it
+                                                **   tells or of the line it's taking up (a thing's name), its words and
+                                                **   its quiet not come till it's answered: held for its line (ui_keys 2)
+                                                **   the world waited on it for ever, dq0reachflee's "flee" as the pack
+                                                **   came off, "You stop taking off the" and no more, hold's.  Its save or
+                                                **   close look too.  Not at a real pace's wait: its hold the world's own
+                                                **   quiet, as ever) */
+        if (ireq_due ()) {
+            things ();
+        }
+        if (hub_posted (&HUB->wreq)) {
+            answer ();
+        }
     }
     hub_ring (T_UI);
     hub_sleep (1);
@@ -8063,6 +8243,7 @@ unsigned char s_turns_run (void)
     unsigned long d;
     unsigned s;
 
+    HUB->w_fight = act.fight;                   /* (Its fight, the UI's key gate's: a turn of it held for a line's keys) */
     if (HUB->iq_head != HUB->iq_tail && ui_state () != 1) {
         return 0;                               /* (An intent of the UI's not taken yet, the UI round to the events: taken
                                                 **   first, at once; the look at once's answer waited on the UI's pass
@@ -8076,6 +8257,21 @@ unsigned char s_turns_run (void)
                                                 **   the clock where it is, ui_giving's, 2026-10-31; dead, no more of
                                                 **   them either, the game's end its words') */
     }
+    if ((HUB->pace & 3) == 3 && (HUB->pc_task.kind || act.fight) && (!ready_now () || (HUB->pc_task.kind &&
+        !HUB->pc_task.asking)) && turn_held ()) {
+        return 1;                               /* (At the turns pace, a turn of its long task, a line typed at what it's
+                                                **   told taken first: held before the denizens' turn at what's told, and
+                                                **   as its time's up before its next (a fight's next blow, fight_on's, a
+                                                **   queued task's, a walk's arrival, its end's E_READY).  The denizens'
+                                                **   turn went on as soon as the UI had read the events (ui_behind's),
+                                                **   long before their words were out, a line typed at the venom's words
+                                                **   taken before it or after it as the parser's intent and the UI's
+                                                **   read fell; and the fight's next blow at once, as its time was up,
+                                                **   the line typed 130,000 cycles after the words taken after it, the
+                                                **   one at once before it: dq0lockquiet's -R 4, hold's.  Not asking with
+                                                **   its time up: its answer the lockstep's, the UI's line taken at the
+                                                **   world's quiet) */
+    }
     if (HUB->eq_head != go_eq) {
         turn ();                                /* (Its own work told: the denizens' turn at it, at this clock) */
         return 1;
@@ -8085,7 +8281,8 @@ unsigned char s_turns_run (void)
                                                 **   the pass after them; then all the UI set going done, its next line) */
     }
     if ((HUB->pc_task.kind || act.fight) && turn_held ()) {
-        return 1;                               /* (A turn of its long task: a line typed at what it's told taken first) */
+        return 1;                               /* (A real pace's long wait's turn: its own quiet after the news it saw,
+                                                **   as ever, after the denizens' turn.  The turns pace's let go above) */
     }
     d = HUB->pc.ready - HUB->now;
     if (ffoe) {
@@ -9605,6 +9802,9 @@ void __fastcall__ s_hid_op (unsigned char op)
                 if (G_OK (test_w (P_SEARCH, 0))) {
                     hub_map (0);
                     q->state = 1;
+                    if (k == bk) {
+                        bd.state = 1;           /* (The body last in hand's copy too: beat_seen reads it, hold round 5's) */
+                    }
                     ++HUB->den_seq;
                     HUB->pc_hw = k + 1;
                     h_said (HW_SPOT);
