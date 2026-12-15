@@ -5431,8 +5431,9 @@ module.exports = {
       sdcard: true
     },
     {
-      // (Hold round 4's, the coordinator's of 2026-12-15: the world's mark the senses' own rule in full, the list's room too)
-      name: 'dq0seeroom', outfit: true, near: ['denizens', 'map'], what: "Dingus Quest Zero's blows judged seen by the senses' own rule in full, the room in their list too (hold round 4's, the coordinator's P1 of 2026-12-15: the darkvision edge is one judgment, the world's judge applying the senses' rule in full, so no event is told seen where the senses' list leaves the body out): at seed 1 (giant rats, a theme's Gnawers) the live bodies taken in their slots' order, the first four put standing on floor or passage in the character's sight (T_VIS) near it, friendly, about their business and not free again for a while, the fifth put beside it, hostile, drawn on to it, the rest sent far off; the senses' list holds four (SEE_DENS, dens.c's dens_seen: the first four in sight by their slots), so the fifth is left out of it though its square is in sight: each blow between it and the character marked unseen by the world (E_FIGHT's EF_A_SEEN, EF_D_SEEN clear: beat_seen's rank, the first four in sight before it), told as something's ('Something bites at you.', each blow at the character marked unseen; the four join their kin's fight, named), and the list as the line ends the four, not it.  The same scene with three put in sight: the attacker the fourth in the list, its blows marked seen and told by its name",
+      // (Hold round 5's, the coordinator's of 2026-12-15: the world's mark by the senses' rules of perception, not the sight
+      // record's room; round 4's test reversed)
+      name: 'dq0seeroom', outfit: true, near: ['denizens', 'map'], what: "Dingus Quest Zero's body in plain view seen and named however many others are in sight (hold round 5's, the coordinator's of 2026-12-15: section 7's \"only seen names are used\" and P1; the world's judge goes by the senses' rules of perception, state, stratum, the square in sight, not hidden, the darkvision cut, and not by the sight record's room, SEE_DENS, OPEN.md's W10, a defect of the record: a dwarf beside the character fighting it is \"the dwarf miner\", never \"something\"; round 4's test, which asked the opposite, reversed): at seed 1 (giant rats, a theme's Gnawers) the live bodies taken in their slots' order, the first four put standing on floor or passage in the character's sight (T_VIS) near it, friendly, about their business and not free again for a while, the fifth put beside it, hostile, drawn on to it, the rest sent far off.  Each blow between the fifth and the character marked seen by the world (E_FIGHT's EF_A_SEEN, EF_D_SEEN), told by its name ('The giant rat bites at you'), never 'Something bites at you'; the senses' list as the line ends still the four and not it (four, W10's room, unchanged: the look's record leaves it out, the tellings name it).  The same scene with three put in sight: the attacker the list's fourth, its blows marked seen and told by its name.  Fails on round 4's code (the fifth's blows marked unseen by the list's rank, told as something's)",
       init: 't_rc', cycles: 6000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'mkdir /ram/h', 'echo hour 128 >> /ram/s.sc', 'echo sky 0 >> /ram/s.sc',
         "echo 'faction | Gnawers | rat | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", 'cp /ram/g/theme.txt /ram/h/theme.txt',
@@ -5489,18 +5490,18 @@ module.exports = {
         const g1 = s.indexOf('dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g'), g2 = s.indexOf('dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/h');
         const prose = [s.slice(g1, g2), s.slice(g2)];
         for (let i = 0; i < 2; i++) {
-          const gm = games[i], G = S.g[i + 1], w = G.k + 1, seen = i === 1, tag = 'game ' + (i + 1) + ' (' + G.by.length + ' put in sight before it): ';
+          const gm = games[i], G = S.g[i + 1], w = G.k + 1, listed = i === 1, tag = 'game ' + (i + 1) + ' (' + G.by.length + ' put in sight before it): ';
           const t0 = gm.find(t => t.at && t.at.actors.some(a => a.k === G.k)), nm = t0 ? t0.at.actors.find(a => a.k === G.k).name : '';
           if (!nm) { f.push(tag + 'the attacker (actor ' + G.k + ') not found in the game\'s records'); continue; }
           const The = (/^[A-Z]/.test(nm) ? '' : 'The ') + nm;
-          // (Each blow between it and the character: the world's marks, the rank's)
+          // (Each blow between it and the character: the world's marks, seen in both games, the list's room no matter)
           const blows = gm.flatMap(t => t.dens.map(e => [t, e])).filter(([, e]) => e.kind === 'E_FIGHT' && e.words !== undefined && !/^FO_/.test(String(e.out)) &&
             ((e.who === w && !e.def) || (!e.who && e.def === w)));
           notes.push(tag + blows.length + ' blows, marks ' + blows.map(([, e]) => e.words & (e.who ? 0x10 : 0x20) ? 1 : 0).join(''));
           if (!blows.length) f.push(tag + 'no blow between the ' + nm + ' and the character (the scene not played as written)');
-          for (const [t, e] of blows) if (!!(e.words & (e.who ? 0x10 : 0x20)) !== seen)
-            f.push(tag + 'a blow between the ' + nm + ' and the character marked ' + (seen ? 'unseen' : 'seen') + ' by the world (line ' + t.k + ': ' + JSON.stringify({ who: e.who, def: e.def, out: e.out, words: e.words }) + ')');
-          // (The senses' list as the scene's line ends: the four, not it; or the three and it)
+          for (const [t, e] of blows) if (!(e.words & (e.who ? 0x10 : 0x20)))
+            f.push(tag + 'a blow between the ' + nm + ' in plain view and the character marked unseen by the world (line ' + t.k + ': ' + JSON.stringify({ who: e.who, def: e.def, out: e.out, words: e.words }) + ')');
+          // (The senses' list as the scene's line ends: the four, not it (four: W10's room, the record's, unchanged); or the three and it)
           const t1 = gm.find(t => t.line === 'wait'), A = t1 && t1.after, list = A && A.sight ? A.sight.dens : null, me = A && A.actors.find(a => a.k === G.k);
           if (!list || !me) f.push(tag + 'no look as the scene\'s line ends');
           else {
@@ -5508,15 +5509,16 @@ module.exports = {
             notes.push(tag + 'the list ' + JSON.stringify(list.map(d => [d.x, d.y])) + ', it at ' + [me.x, me.y]);
             const put = G.by.map(k => A.actors.find(a => a.k === k)).filter(Boolean);
             if (put.length !== G.by.length || put.some(a => !has(a.x, a.y))) f.push(tag + 'the senses\' list without those put in sight: ' + JSON.stringify(list));
-            if (me.state === 1 && has(me.x, me.y) !== seen) f.push(tag + 'the senses\' list ' + (seen ? 'without' : 'with') + ' the ' + nm + ': ' + JSON.stringify(list));
+            if (me.state === 1 && has(me.x, me.y) !== listed) f.push(tag + 'the senses\' list ' + (listed ? 'without' : 'with') + ' the ' + nm + ': ' + JSON.stringify(list));
+            if (!listed && list.length !== 4) f.push(tag + 'the senses\' list not four (W10\'s room): ' + JSON.stringify(list));
           }
-          // (Its blows told by its name, or as something's: each blow at the character the world marked unseen told "Something
-          // bites at you.", the rest by name (those put in sight join their kin's fight, in the list: named))
-          const unseen = gm.flatMap(t => t.dens).filter(e => e.kind === 'E_FIGHT' && e.who && !e.def && SEEROOM_BLOWS.includes(e.out) && !(e.words & 0x10)).length;
+          // (Its blows told by its name, never as something's (those put in sight join their kin's fight, in the list: named
+          // too); its blows at the character the world marked seen, each one: SEEROOM_BLOWS, rs.h's outcomes told "... at you")
+          const atme = gm.flatMap(t => t.dens).filter(e => e.kind === 'E_FIGHT' && e.who === w && !e.def && SEEROOM_BLOWS.includes(e.out));
           const some = (prose[i].match(/Something \w+s at you/g) || []).length, named = new RegExp(The + ' \\w+s at you').test(prose[i]);
-          notes.push(tag + unseen + ' blows at the character marked unseen, ' + some + ' told as something\'s');
-          if (seen && (some || !named)) f.push(tag + 'the ' + nm + '\'s blows not told by its name: ' + prose[i].slice(0, 600));
-          if (!seen && (!some || some !== unseen)) f.push(tag + 'the ' + nm + '\'s blows not told as something\'s (' + unseen + ' marked unseen, ' + some + ' told so): ' + prose[i].slice(0, 600));
+          notes.push(tag + atme.length + ' blows at the character, ' + atme.filter(e => !(e.words & 0x10)).length + ' marked unseen, ' + some + ' told as something\'s');
+          if (!atme.length) f.push(tag + 'no blow of the ' + nm + '\'s at the character');
+          if (some || !named) f.push(tag + 'the ' + nm + ' in plain view not told by its name in its blows (' + some + ' told as something\'s): ' + prose[i].slice(0, 600));
         }
         this.notes = notes;
         return f;
