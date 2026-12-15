@@ -3552,6 +3552,7 @@ int main (int argc, char* argv[])
     begin (argc, argv);
     while (!quit) {
         hub_map (0);                            /* (The hub at $8000 again: a call may have moved the window) */
+        t_look ();                              /* (The look at the keys begun: its tick, the turns pace's quiet's) */
         while (!begun && t_haskey ()) {   /* (Not as a blow's begun: its sentence ended first, a line's echo not
                                                 **   in it, blows.c's fight_begin) */
             k = t_getkey ();
@@ -3612,6 +3613,8 @@ int main (int argc, char* argv[])
                                                 **   answer's window (dq0letstow's "f", 106%; dq0letwhich's "2", 98%:
                                                 **   one4's, 2026-11-26).  Not at the turns pace: the denizens' deeds there
                                                 **   wait on no question */
+        t_hush ();                              /* (At the turns pace, a look a quiet after the last words, no key: the
+                                                **   world's news's quiet seen, its long task's turn on, hush.s's) */
         k = events ();
         heard ();
         if (HUB->tpr) {

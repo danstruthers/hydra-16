@@ -1794,6 +1794,15 @@ struct hub {                                    /* Bank 0, at $8000 */
                                                 **   turns pace the world waits for them, the clock and the character's next
                                                 **   step alike: so what the UI does about them falls at the same moment
                                                 **   of the game whatever the tasks' timing (2026-11-04, the life soak's) */
+    volatile unsigned char w_hush;              /* The world's: the news it's held a turn of the character's long task
+                                                **   for, counted (dq0w.c's turn_held: the turns pace's, Ti4) */
+    volatile unsigned char ui_hush;             /* The UI's: the last w_hush it has seen a quiet after (TURN_QUIET ticks
+                                                **   from its words' being out on the console to a look at its keys, none
+                                                **   on the line, or a line held for the character, 4; every event the
+                                                **   world posted read, ui_eq and ui_dq: hush.s's t_hush).
+                                                **   The world holds the turn till it's w_hush: a line whose first key
+                                                **   came in the quiet is on the line at that look, whenever the UI looked,
+                                                **   and taken at the turn after those words (hold's, 2026-12-14) */
     /* The save folder's region files' versions (world.h's struct vfh: DUNGEON.md's no fixed size), the world's, as it
     ** begins a game and as it keeps one (WQ_SAVE, the save's last step): every file stamped up to vsaved is the last
     ** save's, every one stamped past vbase (this session's floor, the stamps an earlier session may have given at
@@ -2480,6 +2489,8 @@ struct wsave {
 **   own hub.ui_giving ui                                       (A command being given: the turns pace waits)
 **   own hub.ui_eq ui                                           (The events it's seen to: the turns pace waits)
 **   own hub.ui_dq ui                                           (And the denizens')
+**   own hub.w_hush world                                       (Ti4's hold: the news a long task's turn is held for,
+**   own hub.ui_hush ui                                         (and the UI's quiet after it seen: hold's)
 **   own hub.vsaved world                                       (The region files' versions: the world's, as it
 **   own hub.vbase world                                        (begins and keeps a game)
 **   own hub.vlo world
@@ -2698,6 +2709,11 @@ void* __fastcall__ hub_call (void* q, unsigned char t);  /* hub_post, then hub_w
 #define GW_CMD          100                     /* Real ticks a task waits for the UI's command in hand, each line's
                                                 **   (its answer first; 50, 100 and 30 tenths before) */
 #define GW_KEYS         600                     /* Real ticks it waits while a line's keys go on (three seconds) */
+#define TURN_QUIET      8                       /* The turns pace's quiet (Ti4's), real ticks: from the UI's words' being
+                                                **   out on the console to its look at the keys, a line begun in it taken
+                                                **   at the turn after them (ui_hush's); a twenty-fifth of a second, 143,000
+                                                **   cycles, a player's first key at the words.  At a real pace's long wait,
+                                                **   the world's hold from the news it saw (dq0w.c's turn_held) */
 #define GW_PACE         1                       /* (Its flags) the turns pace the hub's pace's (a long wait held as
                                                 **   well), not tpr's 0 */
 #define GW_NOKEYS       2                       /*   a command in hand alone, not a line's keys */

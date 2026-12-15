@@ -174,9 +174,13 @@ unsigned char __fastcall__ v_may (unsigned x, unsigned y)
     cx = (x - wst->x0) / CW;
     cy = (y - wst->y0) / CW;
     hub_map (0);
-    if (v_nom == 2 && cx == rcx && cy == rcy && !(HUB->ui_cmd | HUB->ui_keys)) {
-        return 1;                               /* (Its rest's own; but a line begun meanwhile, its answer not
-                                                **   kept waiting on the chunk's finish and stock: later) */
+    if (v_nom == 2 && cx == rcx && cy == rcy && (!HUB->tpr || !(HUB->ui_cmd | HUB->ui_keys))) {
+        return 1;                               /* (Its rest's own; but a line begun meanwhile, at the real paces, its
+                                                **   answer not kept waiting on the chunk's finish and stock: later.
+                                                **   At the turns pace the look's own answer whatever the keys, as
+                                                **   look_rest's (Ti4's): its own chunk left out as a key had come or
+                                                **   not, its rest told then or after the prompt by how fast the
+                                                **   player typed, hold's, 2026-12-14) */
     }
     if (!v_def) {
         v_def = 1;

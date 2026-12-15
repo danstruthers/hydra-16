@@ -54,7 +54,9 @@ unsigned char t_wrote;                          /* (Something out since the keys
 void t_flush (void)
 {
     if (on) {
-        write (1, ob, on);
+        write (1, ob, on);                      /* (Back once it's all in the send ring, its last out at the line's
+                                                **   rate after it) */
+        t_sent (on);                            /* (When they're out by: the turns pace's quiet from then, hush.s's) */
         on = 0;
         t_wrote = 1;
     }
@@ -205,6 +207,8 @@ static unsigned char both, kbd, whole;          /* (Both; the keyboard; the scre
 #pragma code-name (push, "SW_start_end_CODE")   /* (The UI's part start_end: as the terminal's set up) */
 #pragma rodata-name (push, "SW_start_end_RODATA")
 
+static const char serctl[] = "/dev/serctl";     /* (In the part, not the main RAM's RODATA, as a string's) */
+
 void s_size (void)
 {
     char b[100];                                /* (On the C stack: called from the main loop and the start alone, not
@@ -212,6 +216,7 @@ void s_size (void)
     char* p;
     char eb[8];
     int fd, n = 0;
+    unsigned r;
 
     tw = 80;
     th = 24;
@@ -234,6 +239,27 @@ void s_size (void)
             tw = dnum (p + 5);
             if ((p = strchr (p + 5, ' ')) != 0) {
                 th = dnum (p + 1);
+            }
+        }
+    }
+    if (!t_rate) {                              /* (A byte's time on the line, the turns pace's quiet's, hush.s's,
+                                                **   as the game starts: 256ths of a tick, rounded up, its 10 bits and
+                                                **   the driver's idle one, serial.inc's (two at 115200: the R65C51's);
+                                                **   9600's, the bring-up console's, else serctl's "bN"; 1 the Vera X's
+                                                **   screen alone, s_t_init's) */
+        t_rate = 61;
+        if ((fd = _hy_open (serctl, HY_O_READ)) >= 0) {
+            n = read (fd, b, sizeof b - 1);
+            close (fd);
+            if (n > 1 && *b == 'b') {
+                b[n] = 0;
+                if ((r = dnum (b + 1) / 300) > 64) {
+                    t_rate = 6;                 /* (115200's: past dnum's 16 bits) */
+                } else {
+                    for (t_rate = 1934; r > 1; r >>= 1) {
+                        t_rate = (t_rate + 1) >> 1;     /* (300's, halved for each doubling, rounded up) */
+                    }
+                }
             }
         }
     }
@@ -271,6 +297,8 @@ void s_t_init (void)
             consctl ("terminal screen");
             whole = 1;
             size ();
+            t_rate = 1;                         /* (The serial port's not the player's: the words out as they're
+                                                **   written, near enough, the turns pace's quiet from then) */
         }
     }
     if (tw < 40) {
