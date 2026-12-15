@@ -16,8 +16,11 @@ const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder: their f
 // (dq0lockwake's: dq0wakeblow's sleeper among the cultists, put to sleep in the dark; each game's lines' lag)
 const LOCK_WAKE = ['douse the torch', 'sleep'], LOCK_WAKE_LAGS = [0, 9000, 37000, 211000];
 // (dq0lockquiet's: dq0locktask's scene at these dice offsets, each game's line's first key so many cycles after the venom's
-// words, the last just inside the quiet, hub.h's TURN_QUIET, 143,000; dq0lockpast's, a line's first key well past it)
-const HUSH_R = [4, 7, 10, 13], HUSH_LAGS = [0, 30000, 90000, 130000], HUSH_PAST = 2000000;
+// words (the status line follows them, its last byte some 290,000 cycles on: these four keys all come as it's sent); and a
+// fifth game's, its first key so many cycles after the last byte the console sent before it, just inside the quiet (hub.h's
+// TURN_QUIET, 143,184 cycles, from that byte's being out, a byte's time at 9600 baud, 4,224 cycles, after it's written:
+// HUSH_IN); dq0lockpast's, a line's first key well past it)
+const HUSH_R = [4, 7, 10, 13], HUSH_LAGS = [0, 30000, 90000, 130000], HUSH_EDGE = 140000, HUSH_IN = 143184 + 4224, HUSH_PAST = 2000000;
 const HUSH_TYPING = /\x1b\[\d+;(?:1H\x1b\[K(?:\x1b\[\?25h)?|\d+H(?:\x1b\[K)?\x1b\[\?25h)[^\x1b\n]*/g;   // (The line typed as it's drawn: its row's,
                                                 // dq0Answers', or its keys from its cursor, shown, after words between)
 const LOCK_LINES = ['look', 'wait 1 minute', 'turn around', 'wait 30 seconds', 'look', 'inventory', 'wait 1 minute', 'turn left', 'wait 2 minutes', 'look'];
@@ -1077,17 +1080,19 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0lockquiet', meaning: true, near: ['time', 'body', 'fight'], what: "Dingus Quest Zero's turns pace's quiet after the words (WORLD-MODEL.md's Ti4: at the turns pace nothing the player sees depends on how fast they type; hold's, 2026-12-14): a line whose first key comes within the quiet after the last words the player was told are out on the console is taken at the turn after those words, whatever the layout, the dice, the ticks' phase or when the UI happens to look at its keys (the world holds each turn of the long task till the UI has seen the quiet after its words: dq0w.c's turn_held, hush.s's, TURN_QUIET from their being out to a look at the keys with none on the line; the quiet was the world's own, from the news it saw, and a line typed 50,000 cycles after the venom's words was taken a turn later than one typed at 20,000: dq0locktask at dice offset 7, and at 4, 10 and 13 in one layout or another, the leash report's section 11).  dq0locktask's scene (seed 1's hostile cave adders; the character tough, an antidote stowed) at dice offsets 4, 7, 10 and 13, each played four times with the same lines, 'drink the antidote' typed in the fight as \"there's venom in it.\" is told, its first key 0, 30,000, 90,000 and 130,000 cycles after those words (the last just inside the quiet, 143,000 cycles from the words' last byte); at each offset the four games' stories the same, sentence for sentence, and the denizens' doings in them.  The line itself, as it's typed and as it's entered (its echo), left out: where it lands among words told as it's typed (a denizen's stir, the world's look at the bodies its intents changed, at the CPU's moment in the turn) is the player's typing, not the game (at dice offset 10 the stir told before the echo or after it, the game the same)",
+      name: 'dq0lockquiet', meaning: true, near: ['time', 'body', 'fight'], what: "Dingus Quest Zero's turns pace's quiet after the words (WORLD-MODEL.md's Ti4: at the turns pace nothing the player sees depends on how fast they type; hold's, 2026-12-14): a line whose first key comes within the quiet after the last words the player was told are out on the console is taken at the turn after those words, whatever the layout, the dice, the ticks' phase or when the UI happens to look at its keys (the world holds each turn of the long task till the UI has seen the quiet after its words: dq0w.c's turn_held, hush.s's, TURN_QUIET from their being out to a look at the keys with none on the line; the quiet was the world's own, from the news it saw, and a line typed 50,000 cycles after the venom's words was taken a turn later than one typed at 20,000: dq0locktask at dice offset 7, and at 4, 10 and 13 in one layout or another, the leash report's section 11).  dq0locktask's scene (seed 1's hostile cave adders; the character tough, an antidote stowed) at dice offsets 4, 7, 10 and 13, each played four times with the same lines, 'drink the antidote' typed in the fight as \"there's venom in it.\" is told, its first key 0, 30,000, 90,000 and 130,000 cycles after those words (all four as the status line after them is sent, its last byte some 290,000 cycles on), and a fifth time with its first key 140,000 cycles after the last byte the console sent before it, just inside the quiet (TURN_QUIET, 143,184 cycles, from that byte's being out, 4,224 cycles after it's written at 9600 baud: each byte sent puts the key off, and the key's time after the last is checked inside it); at each offset the five games' stories the same, sentence for sentence, and the denizens' doings in them.  The line itself, as it's typed and as it's entered (its echo), left out: where it lands among words told as it's typed (a denizen's stir, the world's look at the bodies its intents changed, at the CPU's moment in the turn) is the player's typing, not the game (at dice offset 10 the stir told before the echo or after it, the game the same)",
       init: 't_rc', cycles: 20000e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['echo att str 99 >> /ram/c.hm', 'echo att sta 99 >> /ram/c.hm', 'echo att wil 99 >> /ram/c.hm',
-        ...HUSH_R.flatMap(r => HUSH_LAGS.flatMap(() => ['mkdir /ram/g', "echo 'faction | Serpents | adder | 0-0 | 96 | - | 0 | h | -' > /ram/g/theme.txt",
+        ...HUSH_R.flatMap(r => [...HUSH_LAGS, HUSH_EDGE].flatMap(() => ['mkdir /ram/g', "echo 'faction | Serpents | adder | 0-0 | 96 | - | 0 | h | -' > /ram/g/theme.txt",
           'dq0 -p t -s 1 -c /ram/c.hm -T -d /ram/g -k antidote,remedy -R ' + r, 'stow the antidote', 'open the door', 'south', 'inventory', 'drink the remedy', 'quit', 'rm -r /ram/g'])), 'echo $status'] })) },
       start(m) {
-        const a = m.acia, read = a.read, shown = a.shown, n = HUSH_R.length * HUSH_LAGS.length, norm = x => x.replace(/\s+/g, ' ');
-        let typed = '', g = -1, armed = false, story = '';
+        const a = m.acia, read = a.read, shown = a.shown, L = HUSH_LAGS.length + 1, n = HUSH_R.length * L, norm = x => x.replace(/\s+/g, ' ');
+        let typed = '', g = -1, armed = false, story = '', edge = 0, sent = [];
+        this.gaps = [];                         // (Each offset's fifth game: its first key's cycles after the last byte sent before it)
         a.read = (r, t) => {
           if (r === 0 && a.rdrf) {
             const c = a.rx;
+            if (edge && a.rxQueue.length === edge - 1) { edge = 0; this.gaps[Math.floor(g / L)] = a.rxAt - Math.max(...sent.filter(x => x <= a.rxAt)); }
             if (c === 13) { if (/^dq0 -p t/.test(typed)) ++g; if (typed === 'south' && g >= 0 && g < n) { armed = true; story = ''; } typed = ''; }
             else if (c >= 32 && c < 127) typed += String.fromCharCode(c);
           }
@@ -1095,26 +1100,31 @@ module.exports = {
         };
         a.shown = (v, t) => {
           shown(v, t);
+          sent.push(t);
+          if (sent.length > 64) sent.shift();
+          if (edge && a.rxQueue.length === edge) a.rxDelay = HUSH_EDGE;   // (The fifth game's first key not come: put off, HUSH_EDGE from this byte)
           if (!armed) return;
           story = norm(story + (v < 0x20 ? ' ' : String.fromCharCode(v))).slice(-200);
           if (story.includes("there's venom in it.")) {
-            armed = false;                      // (Typed at those words, its first key so many cycles after their last byte)
+            armed = false;                      // (Typed at those words, its first key so many cycles after their last byte; the fifth game's after the last byte sent)
             a.rxQueue.unshift(...'drink the antidote\r');
-            a.rxDelay = Math.max(1, HUSH_LAGS[g % HUSH_LAGS.length]);
+            if (g % L < HUSH_LAGS.length) a.rxDelay = Math.max(1, HUSH_LAGS[g % L]);
+            else { edge = a.rxQueue.length; a.rxDelay = HUSH_EDGE; }
             a.promptFrom = -1;
           }
         };
       },
       expect: ['% echo $status'],
       check(m, out) {
-        const f = [], s = dq0Prose(out.replace(HUSH_TYPING, '')).replace(/> drink the antidote/g, ' '), gs = [], L = HUSH_LAGS.length, n = HUSH_R.length * L;   // (The line, as it's drawn and as it's entered, left out: where its keys and its echo fall among the words the player's typing's, not the game's)
+        const f = [], s = dq0Prose(out.replace(HUSH_TYPING, '')).replace(/> drink the antidote/g, ' '), gs = [], L = HUSH_LAGS.length + 1, n = HUSH_R.length * L;   // (The line, as it's drawn and as it's entered, left out: where its keys and its echo fall among the words the player's typing's, not the game's)
         for (let i = s.indexOf('D I N G U S'); i >= 0; i = s.indexOf('D I N G U S', i + 1)) gs.push(i);
         if (gs.length !== n || m.dq0.games.length !== n) return ['not ' + n + ' games: ' + gs.length + ', ' + m.dq0.games.length];
         const game = k => { const t = s.slice(gs[k], k + 1 < gs.length ? gs[k + 1] : s.length); return t.slice(0, t.indexOf('> quit')); };
         const sents = t => t.replace(/ ?\.{3,}/g, ' ...').replace(/(?:\s+\.)+/g, ' ...').split(/(?<=[.!?:])\s+/).map(x => x.trim()).filter(Boolean);
         const dens = k => m.dq0.games[k].dens.map(e => [dq0DenWord(e), e.who, e.sx, e.sy, e.t].join(':')).join(' ');
+        const lag = j => j < HUSH_LAGS.length ? HUSH_LAGS[j] + ' cycles after the words' : HUSH_EDGE + ' cycles after the last byte sent';
         for (let k = 0; k < n; k++) {
-          const t = game(k), at = '-R ' + HUSH_R[Math.floor(k / L)] + ' at ' + HUSH_LAGS[k % L];
+          const t = game(k), at = '-R ' + HUSH_R[Math.floor(k / L)] + ' at ' + lag(k % L);
           if (!/there's venom in it\./.test(t)) f.push(at + ': no venom, the scene not set');
           if (!/You drink the antidote\./.test(t)) f.push(at + ': the antidote not drunk');
         }
@@ -1124,9 +1134,11 @@ module.exports = {
             const k = r * L + j, gk = sents(game(k));
             let i = 0;
             while (i < g0.length && i < gk.length && g0[i] === gk[i]) i++;
-            if (i < g0.length || i < gk.length) f.push('-R ' + HUSH_R[r] + ': the game with its line ' + HUSH_LAGS[j] + ' cycles after the words not the one at 0, from sentence ' + i + ': ' + JSON.stringify(g0.slice(i, i + 3)) + ' against ' + JSON.stringify(gk.slice(i, i + 3)));
-            if (dens(k) !== d0) f.push('-R ' + HUSH_R[r] + ' at ' + HUSH_LAGS[j] + ': its denizens\' doings not the game at 0\'s');
+            if (i < g0.length || i < gk.length) f.push('-R ' + HUSH_R[r] + ': the game with its line ' + lag(j) + ' not the one at 0, from sentence ' + i + ': ' + JSON.stringify(g0.slice(i, i + 3)) + ' against ' + JSON.stringify(gk.slice(i, i + 3)));
+            if (dens(k) !== d0) f.push('-R ' + HUSH_R[r] + ' at ' + lag(j) + ': its denizens\' doings not the game at 0\'s');
           }
+          const x = (this.gaps || [])[r];         // (The fifth game's key inside the quiet, as it's meant to be)
+          if (!(x >= HUSH_EDGE && x < HUSH_IN)) f.push('-R ' + HUSH_R[r] + ': the fifth game\'s first key ' + x + ' cycles after the last byte sent, not inside the quiet (' + HUSH_EDGE + ' to ' + HUSH_IN + ')');
         }
         return f;
       },
