@@ -399,6 +399,7 @@ function createRecorder() {
       if (v !== ((game.eq + 1) & 0xFF)) return;
       game.eq = v;
       game.events.push(decode(h, L.eq + ((v - 1) & (L.eqSize - 1)) * L.msg, false));
+      toldSeen(h, game.events[game.events.length - 1]);
     } else if (off === L.dqHead) {
       if (v !== ((game.dq + 1) & 0xFF)) return;
       game.dq = v;
@@ -406,6 +407,7 @@ function createRecorder() {
       if (b) game.dens.push(decode(b, ((v - 1) & (L.dqSize - 1)) * L.msg, true));
       const e = game.dens[game.dens.length - 1];   // (One the world tells seen: its name seen this line, the invariants')
       if (b && e && (e.kind === 'E_DEN' ? e.seen : /^E_(PORTAL|DIG|TASK)$/.test(e.kind) && e.vis) && e.who) seenAdd(str(h, L.actor + ((e.who - 1) & 7) * L.actorSize + L.aName, 12));
+      if (b) toldSeen(h, e);
     } else if (off === L.iqHead || off === L.diHead) {          // (An intent shown, the UI's or the denizens': its entry
       const ui = off === L.iqHead, n = ui ? L.iqSize : L.diSize, was = ui ? game.iq : game.di;   //   written whole before)
       if (v !== (was + 1) % n) return;
@@ -441,6 +443,18 @@ function createRecorder() {
   // that isn't seen)
   let sightDirty = false;
   function seenAdd(n) { if (!n) return; (game.seen[enters] || (game.seen[enters] = new Set())).add(n); }
+  // (A blow's and a beat's own word, the world's, judged where it happened as it's posted (hold round 3's: E_FIGHT's
+  // EF_A_SEEN 0x10 and EF_D_SEEN 0x20 in its words, its attacker who and its defender def, each 0 the character, else
+  // the actor plus 1; E_BEAT's sensed 1, its whose, | 0x80 a fall): those it tells seen are seen this line, as an
+  // E_DEN's seen is.  The UI names them by that word, not by the senses' last look)
+  function toldSeen(h, e) {
+    if (!h || !e) return;
+    const nm = w => w ? str(h, L.actor + ((w - 1) & 7) * L.actorSize + L.aName, 12) : '';
+    if (e.kind === 'E_FIGHT' && e.words !== undefined) {
+      if (e.words & 0x10) seenAdd(nm(e.who));
+      if (e.words & 0x20) seenAdd(nm(e.def));
+    } else if (e.kind === 'E_BEAT' && e.sensed === 1 && e.whose) seenAdd(nm(e.whose & 0x7F));
+  }
   function seenNow() {
     sightDirty = false;
     const t = bank(L.sightBank);
