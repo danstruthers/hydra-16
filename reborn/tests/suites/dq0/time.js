@@ -71,8 +71,8 @@ function dq0JobsTest() {
   const games = [game, game.replace(' -p n', ' -p m'), DQ0_PLAYED + game], sfx = ['', ', menacing', ', played'];
   const free = 20, gaps = [1, 2, 3, 1, 4, 2];
   const play = [...each.map(() => LINE), ...Array(free).fill(LINE)];
-  const input = [...pre.map(l => 'Ä' + l + '\r'), ...games.flatMap(g => ['Ä' + g + '\r', 'Älook\r',
-    ...play.map((l, k) => 'Ä' + 'Ä'.repeat(k < each.length ? 3 : gaps[k % gaps.length]) + l + '\r'), 'Äquit\r']), 'Äecho $status\r'].join('');
+  const input = [...pre.map(l => 'ā' + l + '\r'), ...games.flatMap(g => ['ā' + g + '\r', 'ālook\r',
+    ...play.map((l, k) => 'ā' + 'Ā'.repeat(k < each.length ? 3 : gaps[k % gaps.length]) + l + '\r'), 'āquit\r']), 'āecho $status\r'].join('');
   return {
     name: 'dq0jobs', what: 'Dingus Quest Zero\'s periodic work giving way to a command (the user\'s D17, a command\'s first letter within 720,000 cycles): the lights\' minute and the traces\' journal made due a set time before an Enter, each answer within its budget and each job run after it; and what\'s carried asked at waits that move the phase',
     meaning: true, outfit: true,
@@ -152,15 +152,15 @@ function dq0JobsTest() {
 function dq0HoldTest() {
   const LONG = 'look about the room for a while', LINE = 'inventory', WANT = 'You carry', MAX = D17.first, HELD = 8000000, LIMIT = 16000000, FREE = 1200000;
   const pre = ['bind -a /sd/0/games /bin', 'hmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm', 'echo b115200 >/dev/serctl'];
-  const slow = [...LONG].join('Ä');
+  const slow = [...LONG].join('Ā');
   // (At the normal pace the long line let go part way, as the denizens are about (seed 3's: a mind deciding, the senses and
   // their intents some 30M cycles on), and typed again from its "room": a line's first key as they're at it, its hold theirs)
-  const slow1 = [...LONG.slice(0, 14)].join('Ä') + 'Ä\x15Ä' + [...LONG.slice(15)].join('Ä');
+  const slow1 = [...LONG.slice(0, 14)].join('Ā') + 'Ā\x15Ā' + [...LONG.slice(15)].join('Ā');
   const lines = [...pre, 'dq0 -p n -s 3 -c /ram/c.hm -T', LINE, 'quit', 'dq0 -p t -s 3 -c /ram/c.hm -T', 'quit', 'echo $status'];
   // (And the normal pace's typed again at the menacing pace, and as the game is played (the user's, 2026-11-17: without the
   // runner's switches, DQ0_PLAYED), inventory's first letter held as the normal pace's)
-  const more = ['dq0 -p m -s 3 -c /ram/c.hm -T', DQ0_PLAYED + 'dq0 -p n -s 3 -c /ram/c.hm -T'].map(g => 'Ä' + g + '\r' + 'Ä' + slow1 + 'Ä\x15ÄÄ' + LINE + '\rÄquit\r').join('');
-  const input = pre.map(l => 'Ä' + l + '\r').join('') + 'Ä' + lines[3] + '\r' + 'Ä' + slow1 + 'Ä\x15ÄÄ' + LINE + '\rÄ' + 'quit\r' + 'Ä' + lines[6] + '\r' + 'Ä' + slow + '\x15Ä' + 'quit\r' + more + 'Äecho $status\r';
+  const more = ['dq0 -p m -s 3 -c /ram/c.hm -T', DQ0_PLAYED + 'dq0 -p n -s 3 -c /ram/c.hm -T'].map(g => 'ā' + g + '\r' + 'ā' + slow1 + 'Ā\x15ĀĀ' + LINE + '\rāquit\r').join('');
+  const input = pre.map(l => 'ā' + l + '\r').join('') + 'ā' + lines[3] + '\r' + 'ā' + slow1 + 'Ā\x15ĀĀ' + LINE + '\rā' + 'quit\r' + 'ā' + lines[6] + '\r' + 'ā' + slow + '\x15Ā' + 'quit\r' + more + 'āecho $status\r';
   return {
     name: 'dq0hold', what: 'Dingus Quest Zero\'s world\'s long jobs waiting from a line\'s first key to its answer\'s first word at the real paces, three seconds at most while keys go on (the user\'s "hold back"): the lights\' minute and the traces\' journal made due as a long line is typed slowly, as it\'s let go, and as a line\'s typed fast; at the turns pace not held',
     meaning: true, outfit: true,
@@ -378,7 +378,7 @@ module.exports = {
         'dq0 -p t -s 3 -c /ram/c.hm -k pick -T', 'dig down', '!stop walking', '!stop digging', 'quit',
         ...['yes', 'no', 'look'].flatMap(ans => ['dq0 -p t -s 21 -c /ram/c.hm -T', 'd', 'wait 30 minutes', ans, 'quit']),
         'dq0 -p t -s 3 -c /ram/c.hm -T -d /ram/g', 'wait 10 minutes', 'quit', 'echo done']
-        .map(l => (l[0] === '!' ? l.slice(1) : 'Ä' + l) + '\r').join('') },
+        .map(l => (l[0] === '!' ? l.slice(1) : 'ā' + l) + '\r').join('') },
       expect: ['% echo done'],
       check(m, out) {
         const T = dq0Turns(m), f = [], ev = (t, k, want) => dq0Ev(t, k, want);
@@ -923,11 +923,11 @@ module.exports = {
       name: 'dq0tiring', asks: true, what: 'Dingus Quest Zero\'s strenuous work tiring the character (the user\'s, 2026-10-20: "Tiring work includes swimming, climbing, running, battering down a door"; HOUSE.md\'s moving and tiring: the world\'s RS_EXERT at GA_WORK, the referee\'s rate the book\'s for strenuous activity, a level each five minutes) and a search cut short (the user\'s: the part done, the nearest squares first, each at the full chance), by the world\'s events and the referee\'s replies and summary (HarnMaster\'s, at these seeds): at seed 3 a pick\'s shaft (dq0 -T), each ten-minute spell two fatigue levels, a level more asked of ("You\'re tiring.  Keep digging?"), yes going on, no stopping it (nothing more charged), and a spell stopped part way tiring for the part of it done; one nearly a level tired (pc.hm\'s pace line) climbing seed 517\'s ledge (dq0harm\'s: a round without a hold first), its first round tiring it a level more, asked of, no refused part way up and the climb on up; the same battering seed 14\'s door (dq0battering\'s, the torch put down first, the pick taken), its first blow tiring it a level more, asked of, and each blow heard (a noise a blow, E_NOISE\'s NZ_BLOW); then (seed 7\'s thief by the door with a hidden dart trap, dq0traps\', at the menacing pace) two whole searches reaching every square (E_PORTAL\'s reach, 19), a third stopped at once reaching only the character\'s own square (the trap beside it not found), and in the same game again a third stopped part way reaching the door, the trap found (at the full chance: the third search\'s, as dq0traps\' whole one finds it), each search\'s reach its part done\'s',
       init: 't_rc', cycles: 2700e6,
       machine: { input: ['bind -a /sd/0/games /bin', 'hmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm', 'cp /ram/c.hm /ram/t.hm', 'echo pace 2 0 5990 >> /ram/t.hm',
-        'dq0 -p t -s 3 -c /ram/c.hm -k pick -T', 'dig down', 'yes', 'no', 'dig down', '!' + 'Ä'.repeat(3) + 'stop', 'quit',
+        'dq0 -p t -s 3 -c /ram/c.hm -k pick -T', 'dig down', 'yes', 'no', 'dig down', '!' + 'Ā'.repeat(3) + 'stop', 'quit',
         'dq0 -p t -s 517 -c /ram/t.hm', 'ne', 'e', 'u', 'no', 'quit', 'dq0 -p t -s 14 -c /ram/t.hm -k pick -a', 'drop the torch', 'break the door', 'quit',
         'hmchar -q -s 1 -u feudal -c thief -o /ram/th.hm', 'echo ml lck 95 >> /ram/th.hm',
-        ...['!stop', '!' + 'Ä'.repeat(6) + 'stop'].flatMap(st => ['dq0 -p m -s 7 -c /ram/th.hm -a', 'search', 'search', 'search', st, 'quit']), 'echo $status']
-        .map(l => (l[0] === '!' ? l.slice(1) : 'Ä' + l) + '\r').join('') },
+        ...['!stop', '!' + 'Ā'.repeat(6) + 'stop'].flatMap(st => ['dq0 -p m -s 7 -c /ram/th.hm -a', 'search', 'search', 'search', st, 'quit']), 'echo $status']
+        .map(l => (l[0] === '!' ? l.slice(1) : 'ā' + l) + '\r').join('') },
       start(m) {   // (2026-11-08, one line of sight: seed 3's rats sent off as the digs begin, dq0Alone's: one in the passage
         // below, out of the character's sight now as the character's out of its, wanders in and out of view, its stirring
         // stopping the spell short)
