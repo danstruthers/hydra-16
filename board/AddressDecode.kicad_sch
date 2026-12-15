@@ -3114,12 +3114,6 @@
 		(uuid "72bcf834-116d-46e9-9571-2ba52c98e02f")
 	)
 	(junction
-		(at 58.42 86.36)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "75f150f9-d543-4556-8bd0-d28515c48849")
-	)
-	(junction
 		(at 105.41 161.29)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -4626,16 +4620,6 @@
 			(type default)
 		)
 		(uuid "c71b918d-460e-4410-af7e-9482b6cc9ee5")
-	)
-	(wire
-		(pts
-			(xy 58.42 92.71) (xy 58.42 86.36)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c73734f6-2038-426c-ac74-4c85839e98e7")
 	)
 	(wire
 		(pts
@@ -7756,6 +7740,71 @@
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/e447d2ea-fe27-4cfd-bb5f-eaf105a9519f"
 					(reference "C15")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+5V")
+		(at 58.42 92.71 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "8a6d8f86-19a5-4632-aa48-4a8a8e0672d3")
+		(property "Reference" "#PWR0211"
+			(at 58.42 96.52 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+5V"
+			(at 57.912 88.138 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 58.42 92.71 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 58.42 92.71 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"+5V\""
+			(at 58.42 92.71 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "5d0838c1-e899-4164-a774-5acfd16d6499")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/e447d2ea-fe27-4cfd-bb5f-eaf105a9519f"
+					(reference "#PWR0211")
 					(unit 1)
 				)
 			)
