@@ -252,7 +252,14 @@ static void stirred (void)
 ** held (main.c's stir_held: told after the line's answer), not kept as told (2026-11-17: the line's echo and its
 ** Enter not behind the stir's words, the user's D17); and none made if keys are there already, or one's held (its
 ** words made as it's told, with all that's changed: the next stir's in the same pass, or the held one told at the
-** pass's end, the keys not read yet, made again for nothing) */
+** pass's end, the keys not read yet, made again for nothing).  And held at the turns pace while news waits for a
+** line (main.c's news_wait's 2: a line begun, typed or answered, Ti4's, hold round 2's; the real paces' own wait,
+** its 1, events' V_STIR's and main's before they call it) */
+static unsigned char keys_come (void)
+{
+    return (fored || !busy) && t_haskey () || (news_wait () & 2);
+}
+
 void o_stir_words (void)
 {
     unsigned char i, k;
@@ -260,7 +267,7 @@ void o_stir_words (void)
     struct named e;
 
     *(lbe = lb) = 0;
-    if (stir_held || ((fored || !busy) && t_haskey ())) {
+    if (stir_held || keys_come ()) {
         stir_held = 1;
         return;
     }
@@ -334,7 +341,7 @@ void o_stir_words (void)
         add (" ");
         den_list (0, LF_HEARD << 8, 0, 0);
     }
-    if ((fored || !busy) && t_haskey ()) {
+    if (keys_come ()) {
         stir_held = 1;
         *(lbe = lb) = 0;
         return;

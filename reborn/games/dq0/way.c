@@ -711,9 +711,10 @@ void o_focus_words (void)
     }
     lead = (W.more & WM_RESTED) != 0;           /* (A look's rest, told after the prompt: its first sentence "Peering
                                                 **   on, ...", the look's going on, the user's, 2026-11-19, L8) */
-    if (lead && part != 1 && news_wait ()) {
+    if (lead && part != 1 && news_wait () == 1) {
         rest_kept = 1;                          /* (At the real paces kept for a real quiet, main.c's news_wait: told
-                                                **   then from the record as it stands, rt2's) */
+                                                **   then from the record as it stands, rt2's; at the turns pace told
+                                                **   before the prompt whatever the keys, its line's own answer, Ti4's) */
         return;
     }
     rest_held = part != 1 && hm && (W.more & WM_REST);  /* (A way on told "so far" now, its rest to come: its

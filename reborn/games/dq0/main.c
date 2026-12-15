@@ -978,7 +978,14 @@ static unsigned key_at;                         /* (The last key's tick: news_wa
 /* News heard now (a stir, a sound, a look one way's rest: the background's, not a line's answer) waits for a real
 ** quiet (the user's, 2026-11-27, DECISIONS.md's "A real quiet is a quarter second"; WORLD-MODEL.md's 7): at the real
 ** paces while a line's typed or entered, or a command's answer is owed (ui_cmd), or a key came less than NEWS_QUIET
-** ticks ago: 1.  Not at the turns pace (tpr 0, a long wait at the real paces too), told in the story's order there.
+** ticks ago: 1.  At the turns pace (tpr 0, a long wait at the real paces too) while a line's begun (its first key
+** come, read or not), typed, or entered and not yet taken up, no quiet after it: 2, told after the line's answered
+** (main's release, at ui_cmd let go as at the real paces), so where it falls against the line's echo isn't how fast
+** the player typed (WORLD-MODEL.md's Ti4, hold round 2's, 2026-12-15: lock2's stir told at once while the character's
+** busy gives way to it).  Not for an answer owed alone, no line typed: what comes then is the turn's own, whatever the
+** typing, and held for the character's next news it was told after it (a bandit's closing after its blow, a reach's
+** words the UI's, ui_cmd not let go by them).  A look one way's rest isn't kept for a 2 (way.c's: its rest the look's
+** own answer, told before the prompt, Ti4's).  Else 0: the story's order.
 ** Through hub_mem: overlay 13's, way.c's too (the main RAM's room) */
 #pragma code-name (push, "OV13CODE")
 #pragma rodata-name (push, "OV13RODATA")
@@ -988,7 +995,10 @@ unsigned char o_news_wait (void)
 
     hub_mem (0, c, (const void*) &HUB->tpr, 2);
     hub_mem (0, c + 2, (const void*) &HUB->ui_cmd, 1);
-    return (c[0] | c[1]) && (inn || t_next () || c[2] || (unsigned) (hy_ticks () - key_at) < NEWS_QUIET);
+    if (c[0] | c[1]) {
+        return inn || t_next () || c[2] || (unsigned) (hy_ticks () - key_at) < NEWS_QUIET;
+    }
+    return (inn || t_next () || t_haskey ()) << 1;
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)
@@ -3815,13 +3825,21 @@ int main (int argc, char* argv[])
                                                 **   not the world's time as it works the answer out, nor in the way of
                                                 **   its first news's part, 2026-11-17) */
         }
-        if ((stir_held | snd_kept | rest_kept) && !inn && !HUB->ui_cmd && !took && (pace == PACE_TURNS ? l != 0 : !news_wait ())) {
+        k = stir_held && (l || busy || pace != PACE_TURNS);   /* (A stir held for the free character at the turns pace:
+                                                **   its E_READY's, events', or its line's own end here) */
+        if ((k | snd_kept | rest_kept) && !inn && !HUB->ui_cmd && (pace == PACE_TURNS ? l && !took || !news_wait () : !took && !news_wait ())) {
                                                 /* (At the turns
                                                 **   pace told at the character's E_READY, events', or here as a line the
                                                 **   UI answers alone is done (l, ui_cmd none), the world's no part in it:
                                                 **   lock2's.  At the real paces in a real quiet, news_wait's: no line, no
                                                 **   answer owed, no key a quarter second, rt2's; each of them broken off by
-                                                **   a key come as the one before was told, the rest kept for the next) */
+                                                **   a key come as the one before was told, the rest kept for the next.
+                                                **   At the turns pace too, as the character's busy, those kept as a line
+                                                **   was begun, typed and answered: here once it's answered, no key come
+                                                **   since, news_wait's (Ti4, hold round 2's): a line held that took a
+                                                **   fight's round over (took, left set after it) no bar once it's taken
+                                                **   and its answer begun (ui_cmd), news_wait's, or all a fight fought on
+                                                **   after it kept to its end) */
             t_flush ();                         /* (Its answer out, not waiting on these words) */
             while (snd_kept && !t_haskey ()) {
                 noise_told (0, 0);              /* (The sounds kept as the line was typed and answered, the real paces':
@@ -3832,7 +3850,7 @@ int main (int argc, char* argv[])
                 look (V_LOOKED);                /* (A look one way's rest kept: told now from the senses' record,
                                                 **   way.c's, after the sounds it came after) */
             }
-            if (stir_held && !t_haskey ()) {
+            if (k && !t_haskey ()) {
                 stir_held = 0;
                 stir ();                        /* (A stir held while the line was typed and answered: told now, its
                                                 **   answer begun, ui_cmd's; a line held behind a fight's round (took)
