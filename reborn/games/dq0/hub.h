@@ -78,6 +78,11 @@
 #define EF_A_FLEES      0x80                    /* (An E_FIGHT's x[3] |: the attacker flees too, a blow between two
                                                 **   actors (FF_FLEES the defender's then): one16's; its ring's place
                                                 **   the low bits, % NFIGHTS) */
+#define EF_A_SEEN       0x10                    /* (An E_FIGHT's x[3] |: the attacker seen; the defender, EF_D_SEEN: each
+                                                **   where it is as the world tells it, dq0w.c's ef_seen, beat_seen's 1,
+                                                **   the UI's one judgment of the blow (blows.c's o_fight_said), not the
+                                                **   senses' last look's list, a step behind it: hold round 3's, P3) */
+#define EF_D_SEEN       0x20
 #define FIGHT_AT        ((struct fight*) (SND_AT + (2 * SND_KINDS + SND_WORLD) * SND_REC))
 struct fight {
     char            att[12], def[12];           /* The attacker's name and the defender's ("": the character) */
@@ -1803,6 +1808,18 @@ struct hub {                                    /* Bank 0, at $8000 */
                                                 **   The world holds the turn till it's w_hush: a line whose first key
                                                 **   came in the quiet is on the line at that look, whenever the UI looked,
                                                 **   and taken at the turn after those words (hold's, 2026-12-14) */
+    volatile unsigned char w_line;              /* The world's: at the turns pace, the line's keys (ui_keys, odd) as the
+                                                **   world, held for them in a long task's turn, found the news before
+                                                **   the line all posted (the denizens' turn done, its intents carried
+                                                **   out, no job due, every event read by the UI: dq0w.c's turn_held).
+                                                **   The UI draws a line's keys and its echo only then, or at the
+                                                **   lockstep's quiet (ui_want, w_idle): after that news, however fast
+                                                **   they came (Ti4, hold round 3, 2026-12-15) */
+    volatile unsigned char w_fight;             /* The world's: its act.fight (fighting on, or an enemy that may engage
+                                                **   it), as each pass of the turns' runner sees it: at the turns pace
+                                                **   a turn of it held for a line's keys (turn_held's), as a long task's
+                                                **   is, the UI's key gate's (main.c's kshut: the keys drawn at once in
+                                                **   a short task, none held for them; hold round 3) */
     /* The save folder's region files' versions (world.h's struct vfh: DUNGEON.md's no fixed size), the world's, as it
     ** begins a game and as it keeps one (WQ_SAVE, the save's last step): every file stamped up to vsaved is the last
     ** save's, every one stamped past vbase (this session's floor, the stamps an earlier session may have given at
@@ -2491,6 +2508,8 @@ struct wsave {
 **   own hub.ui_dq ui                                           (And the denizens')
 **   own hub.w_hush world                                       (Ti4's hold: the news a long task's turn is held for,
 **   own hub.ui_hush ui                                         (and the UI's quiet after it seen: hold's)
+**   own hub.w_line world                                       (The news before a line all posted: its keys drawn)
+**   own hub.w_fight world                                      (Its fight under way: a line's keys held for)
 **   own hub.vsaved world                                       (The region files' versions: the world's, as it
 **   own hub.vbase world                                        (begins and keeps a game)
 **   own hub.vlo world

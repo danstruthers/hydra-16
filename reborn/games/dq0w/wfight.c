@@ -470,7 +470,7 @@ static void __fastcall__ told (unsigned char att, unsigned char def, unsigned ch
     E_FIGHT_SN (bev) = bd.sn;
     E_FIGHT_OUT (bev) = out;
     E_FIGHT_FF (bev) = f;
-    E_FIGHT_WORDS (bev) = fring | af;
+    E_FIGHT_WORDS (bev) = fring | af | ef_seen (att | def << 8);   /* (Seen where each is now: dq0w.c's) */
     hub_devent (&bev);
     if (!att || !def) {
         hub_ring (T_UI);                        /* (The UI woken to tell it: the denizens' events ring nobody, and a
@@ -967,7 +967,7 @@ void __fastcall__ s_grip_off (unsigned char t)
     E_FIGHT_SN (bev) = a->sn;
     E_FIGHT_OUT (bev) = O_LETGO;
     E_FIGHT_FF (bev) = 0;
-    E_FIGHT_WORDS (bev) = fring;
+    E_FIGHT_WORDS (bev) = fring | ef_seen (h | k << 8);
     f = FIGHT_AT + fring;
     hub_map (DEN_BANK);
     memset (f, 0, sizeof *f);

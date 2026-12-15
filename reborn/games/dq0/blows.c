@@ -211,15 +211,18 @@ unsigned __fastcall__ o_fight_said (const struct msg* m)
         say (".");                              /* (Not the blow begun, fight_begin's: its words ended) */
         b = 0;
     }
+    k = E_FIGHT_WORDS (*m);                     /* (Each seen where it was, as the world told it: its EF_A_SEEN, EF_D_SEEN,
+                                                **   not the senses' last look's list, a step behind it: the blow judged
+                                                **   as the trap's strike, the fall and the cry are, hold round 3's) */
     if (*s) {
-        if (b ? b & 0x80 : !o_fight_seen (s, f->which & FW_STRAY ? 0 : pc ? E_FIGHT_DEF (*m) : m->who)) {
+        if (b ? b & 0x80 : !(k & (pc || (f->which & FW_STRAY) ? EF_D_SEEN : EF_A_SEEN))) {
             strcpy (s, "?");                    /* (Not seen: something; a blow begun, as its first words had it) */
             untarget |= !pc && !E_FIGHT_DEF (*m) && !(f->which & FW_STRAY) && out < FO_STARVED;  /* (Struck at by it
                                                 **   (a blow, not an FO_*: one16d's): the character
                                                 **   turns, its target let go) */
         }
     }
-    if (!pc && E_FIGHT_DEF (*m) && !(f->which & FW_STRAY) && !o_fight_seen (f->def, E_FIGHT_DEF (*m))) {
+    if (!pc && E_FIGHT_DEF (*m) && !(f->which & FW_STRAY) && !(k & EF_D_SEEN)) {
         if (*s == '?') {
             return 0;                           /* (A blow between two actors, one16's, neither seen: nothing told, its
                                                 **   noise the sound task's, S1; one of them seen, the other

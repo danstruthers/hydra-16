@@ -68,6 +68,8 @@ unsigned char __fastcall__ believed (unsigned char h);  /* (main.c) True heading
                                                 **   overlay's, the hub not in the window) */
 void inl_show (void);                           /* The line typed drawn again */
 void __fastcall__ t_prompt (unsigned char ready);   /* The character free (1: the prompt "> ") or busy (0) */
+void __fastcall__ t_gate (unsigned char open);  /* The world quiet for a line (1), at the turns pace, or not (0): the
+                                                **   prompt with it (main's kgate's) */
 extern unsigned char t_ready;
 #define INMAX       100
 extern char inl[INMAX + 1];                     /* The line being typed, */
@@ -582,9 +584,8 @@ extern unsigned char cq_again;                  /* (The line changed since it wa
 void __fastcall__ take (const char* name);      /* Part commands: a thing taken up, by its name */
 extern char where_w[34];                        /* (Where in its room a thing lies: part where's words) */
 extern unsigned char reach;                     /* (main.c's: a command's thing walked over to first) */
-unsigned char room_where (void);
+unsigned char room_where (void);                               /* Part where: the character's place in the room, and the room's size */
 unsigned char __fastcall__ den_seen (unsigned x, unsigned y);   /* Part where: an actor's square in sight */
-unsigned char __fastcall__ actor_seen (unsigned char b);        /* Part where: an event's actor seen (b: 0 the character) */                /* Part where: the character's place in the room, and the room's size */
 unsigned char __fastcall__ lie_words (unsigned char i);   /* Part where: a thing's place in the room (its sight_copy's) */
 unsigned char reach_go (void);
 extern unsigned char walk_a;                    /* (main.c's: reach_go's next walk, I_TAKE's a: 1, the command kept and

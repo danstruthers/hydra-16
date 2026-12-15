@@ -7287,6 +7287,56 @@ static void __fastcall__ intent (struct msg* m)
     }
 }
 
+/* Body b's news told the UI (E_BEAT's whose: 0 the character, else the actor's entry plus 1, | 0x80 a fall) as the
+** character takes it, judged where it happens, as the world has it now (the body in hand its own copy, bd: a trap told
+** on its square as it's set off, wstep.c's; another the hub's), not by the hub's copy as the UI reads it, the body
+** stepped on since (hold round 3's, the coordinator's of 2026-12-15, P1: one body, one square, one moment; P3, every
+** beat of another's alike): 1 seen, its square in the character's sight (the senses' marks, T_VIS: told_den's witness
+** rule, E_DEN's seen; wthings.c's things seen), the body not hidden, on the character's stratum; 2 heard, a fall unseen
+** within FALL_HEARD squares there ("You hear something fall.": said.txt's BEAT.unseen); else 0; the character's own 0.
+** E_BEAT's sensed, the UI's to read (main.c's heard, its one judgment of the news).  The hub's header in the window
+** after */
+#define FALL_HEARD      8
+#pragma code-name (push, "ROMCODE")
+unsigned char __fastcall__ beat_seen (unsigned char b)
+{
+    static const struct actor* a;
+    static unsigned x, y;
+    static unsigned char k, s, st;
+    unsigned char* p;
+
+    if (!(k = b & 0x7F)) {
+        return 0;
+    }
+    hub_map (0);
+    a = --k == bk ? &bd : &HUB->actor[k & 7];
+    x = a->x;
+    y = a->y;
+    st = a->state;
+    s = 0;
+    if (a->sn == HUB->pc.sn) {
+        if ((b & 0x80) && (unsigned) (x - HUB->pc.x + FALL_HEARD) <= 2 * FALL_HEARD &&
+            (unsigned) (y - HUB->pc.y + FALL_HEARD) <= 2 * FALL_HEARD) {
+            s = 2;
+        }
+        if (st == 1 && (p = at (HUB->pc.sn, x, y)) != 0 && (*p & T_VIS)) {
+            s = 1;
+        }
+    }
+    hub_map (0);
+    return s;
+}
+
+/* A blow's seen marks (E_FIGHT's words: EF_A_SEEN, EF_D_SEEN), its attacker's and its defender's (w's low byte and high:
+** 0 the character, else the actor's entry plus 1), each by beat_seen, where it is now: the blow judged as the trap's
+** strike, the fall and the cry of the same body at the same moment are (P1, P3: hold round 3's).  The hub's header in
+** the window after */
+unsigned char __fastcall__ ef_seen (unsigned w)
+{
+    return (beat_seen ((unsigned char) w) == 1 ? EF_A_SEEN : 0) | (beat_seen (w >> 8) == 1 ? EF_D_SEEN : 0);
+}
+#pragma code-name (pop)
+
 /* ==== Part intent_few: a turn, a wait, the quit (intent's; its own part, the main RAM's room: slice 4.2's) */
 #pragma code-name (push, "ROMCODE")     /* (dq0wrom's since rt3's, 2026-12-10) */
 
@@ -8017,6 +8067,34 @@ unsigned char s_ui_behind (void)
     return 0;
 }
 
+/* At the turns pace, a long task's turn held for a line's keys (turn_held's): the news before the line all posted, its
+** keys and its echo to be drawn after it (Ti4, hold round 3, the coordinator's of 2026-12-15: the line's echo placed, no
+** news moved; the turn's news, then the echo, then the answer, whatever the typing): the denizens' turn done and its
+** intents carried out (den_done, their ring), every event read by the UI (ui_eq, ui_dq: the stir a den_seq bids comes
+** at the turns pace only after that, dseq_due's), and no job due (jobs_due's rows, as the lockstep asks them: a body
+** fallen looked at, the denizens' bodies looked at again, the lights' minute).  The clock held, nothing more comes
+** before the line's taken.  1 so; the hub's header in the window */
+
+extern unsigned char (* const jobs_due[]) (void);
+static unsigned char line_quiet (void)
+{
+    unsigned char r;
+
+    if (BEHIND || DEN_INTENTS () || HUB->ui_eq != (unsigned char) HUB->eq_head ||
+        HUB->ui_dq != (unsigned char) HUB->dq_head) {
+        return 0;
+    }
+    for (r = 1; r < 7; ++r) {                   /* (jobs_due's rows but the first, the lockstep's: LS_READS) */
+        if (jobs_due[r] ()) {
+            r = 0;
+            break;
+        }
+    }
+    hub_map (0);
+    return r;
+}
+
+
 /* A turn of the long task (the character busy at one: a fight, a wait, a timed work; ONE-PATH's Ti4, the user's
 ** 2026-11-25: at the turns pace nothing the player sees depends on how fast they type): the clock not moved on past
 ** it while the UI may yet be given a line that breaks it off, typed at what it's told (a stop, a drink of the antidote
@@ -8066,6 +8144,10 @@ static unsigned char turn_held (void)
         gt = t;                                 /* (Keys on the line, or its line not taken up: held, its quiet from
                                                 **   now, a real pace's) */
         gt += !gt;
+        if ((gk & 1) && HUB->w_line != gk && (HUB->pace & 3) == 3 && line_quiet ()) {
+            HUB->w_line = gk;                   /* (The news before the line all posted: its keys drawn now, and its
+                                                **   echo, after that news (the UI rung below), Ti4: hold round 3) */
+        }
     } else if (!gt || (HUB->pace & 3) == 3 && HUB->ui_hush == HUB->w_hush ||
         (unsigned) (t - gt) >= ((HUB->pace & 3) != 3 ? TURN_QUIET : TURN_WAIT)) {
         gt = 0;                                 /* (The UI's quiet seen at the turns pace; a real pace's long wait,
@@ -8097,6 +8179,7 @@ unsigned char s_turns_run (void)
     unsigned long d;
     unsigned s;
 
+    HUB->w_fight = act.fight;                   /* (Its fight, the UI's key gate's: a turn of it held for a line's keys) */
     if (HUB->iq_head != HUB->iq_tail && ui_state () != 1) {
         return 0;                               /* (An intent of the UI's not taken yet, the UI round to the events: taken
                                                 **   first, at once; the look at once's answer waited on the UI's pass

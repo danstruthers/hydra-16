@@ -580,18 +580,7 @@ void sayf (const char* f, ...)
     say (b);
 }
 
-/* ---- The line being typed */
-
-void __fastcall__ t_prompt (unsigned char ready)
-{
-    if (ready != t_ready) {
-        t_ready = ready;
-        if (!away) {
-            away = 1;                           /* (Drawn again at t_done; the cursor at the story's place left there,
-                                                **   away 2: not sent there again for the next words, 2026-11-12) */
-        }
-    }
-}
+/* ---- The line being typed (t_prompt: the main RAM's, below) */
 
 void inl_show (void)
 {
@@ -816,3 +805,27 @@ unsigned char __fastcall__ ask (const char* keys)
     }
 }
 #pragma code-name (pop)
+
+/* The prompt (the line typed's row, nothing typed on it): "> " as the character can act (ready, its callers': 1 free,
+** or asked) and the world is quiet for a line (open, main's kgate each pass: at the turns pace every event read and
+** the world's lockstep quiet, the line's keys drawn and echoed only then, after the news before the line, Ti4's; a
+** test's next line not typed at a prompt drawn before that, its keys left to wait: hold round 3's, 2026-12-15); else
+** "  ".  Drawn again at t_done as either changes (the cursor at the story's place left there, away 2: not sent there
+** again for the next words, 2026-11-12).  In the main RAM (dq0rom's room) */
+static unsigned char t_want, t_open = 1;
+void __fastcall__ t_prompt (unsigned char ready)
+{
+    t_want = ready;
+    if ((ready = ready && t_open) != t_ready) {
+        t_ready = ready;
+        if (!away) {
+            away = 1;
+        }
+    }
+}
+
+void __fastcall__ t_gate (unsigned char open)
+{
+    t_open = open;
+    t_prompt (t_want);
+}

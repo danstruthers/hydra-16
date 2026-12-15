@@ -75,7 +75,7 @@ static void __fastcall__ hurt_told (const char* t, unsigned out, unsigned char f
     E_FIGHT_SN (bev) = bd.sn;
     E_FIGHT_OUT (bev) = fo;
     E_FIGHT_FF (bev) = ff;
-    E_FIGHT_WORDS (bev) = fring;
+    E_FIGHT_WORDS (bev) = fring | ef_seen (bk + 1);   /* (Seen where it is, as the trap's strike: dq0w.c's) */
     bev.t = HUB->now;
     hub_devent (&bev);
     fring = (fring + 1) % NFIGHTS;
