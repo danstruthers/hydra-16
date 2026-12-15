@@ -2,12 +2,13 @@
 // parser.js - Dingus Quest Zero's tests: the parser and the commands' words.  (tests.js, the index: the suites in
 // their order; ../../lib: the helpers they share)
 'use strict';
+const fs = require('fs');
 const path = require('path');
 const { typed } = require('../../lib/common.js');
 const {
   T_ROCK, T_FLOOR, T_WALL, T_CORR, T_WINDOW, PK_PORTCULLIS, T_DOOR, T_STEPS, CHUNK_BYTES, CHUNK_KEPT, WORLD_BANK_N,
   CSLOT_AT, liveChunks, stratumRec, dq0Story, dq0Prose, inTurn, dq0Answers, dq0Turns, dq0Ev, dq0Rep, dq0Evs, dq0Need, dq0Never,
-  dq0Carried, dq0Here, dq0Thing, DQ0_I, dq0Typed, dq0Rec, dq0Alone, dq0Scene, dq0SceneNow, dq0OnWords, dq0AnswerTest, dq0Game
+  dq0Carried, dq0Here, dq0Thing, DQ0_I, dq0Typed, dq0Rec, dq0Alone, dq0Scene, dq0SceneNow, dq0OnWords, dq0AnswerTest, dq0Game, dq0Ad
 } = require('../../lib/dq0.js');
 
 // The action x kind sweep (COMMANDS-CRITIQUE.md, 4.6): every verb typed at every kind of thing in one scene, the
@@ -179,7 +180,11 @@ function dq0StateSelTest() {
 // of fire, wshoot.c's), so the dwarf would see the character too: the character held hidden as it waits (its body's
 // state poked, 3: ST_HID 1, so silent: the dwarf's hearing, which answers before its eyes are asked, is out of it), dsense's
 // SN_LOOK (it would see it but for that) every time it's asked.  Till 2026-11-08 the denizens' line (eyes.c's
-// clear_line) took a lowered portcullis for a shut door: nothing.  DQ0_LINE=1 prints the replies
+// clear_line) took a lowered portcullis for a shut door: nothing.  DQ0_LINE=1 prints the replies.  Its home (its mind's)
+// held there too since leash's round 2 (2026-12-14): the dwarf is of a lair whose room is elsewhere, and a lair keeper
+// out of its room makes its way home (WORLD-MODEL.md's P1), so held four squares out it set to heaving at the portcullis
+// between the pokes: turned from the character as its eyes were asked (a reading 0: dice offsets 1, 4, 6, 12, 14, 23,
+// 24), or the bars raised (5, 8, 22); at home there it stands watching, as on the base (there past its leash, no step)
 function dq0LineTest() {
   const lines = ['open the door', 'go through it', 'turn around', 'close the door ahead', 'light the lantern', 'step back',
     'wait 1 minute', 'wait 1 minute', 'wait 1 minute', 'look'];
@@ -207,6 +212,9 @@ function dq0LineTest() {
         R.mem[q + R.X] = x & 255; R.mem[q + R.X + 1] = x >> 8; R.mem[q + R.Y] = y & 255; R.mem[q + R.Y + 1] = y >> 8;
         R.mem[q + R.SN] = h[L.pcSn];
         R.mem[q + R.ATTITUDE] = K.AT_WARY;
+        const ad = m.lineAd || (m.lineAd = dq0Ad(fs.readFileSync(path.join(__dirname, '..', '..', '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1')));
+        const ram = m.taskRam[h[L.task + 2]];         // (The minds' own: its home there too, so it has no walk home)
+        ram[ad('ahx') + 2 * k] = x & 255; ram[ad('ahx') + 2 * k + 1] = x >> 8; ram[ad('ahy') + 2 * k] = y & 255; ram[ad('ahy') + 2 * k + 1] = y >> 8;
         h[L.denSeq] = h[L.denSeq] + 1 & 255;
         const sn = h[L.pcSn], S = stratumRec(m, sn), tile = (x, y) => {
           const b = S && liveChunks(m, sn)[((x - S.x0) >> 5) + ',' + ((y - S.y0) >> 5)];

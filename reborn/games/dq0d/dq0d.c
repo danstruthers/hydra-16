@@ -141,6 +141,7 @@ unsigned char __fastcall__ shies (unsigned char k);
 void __fastcall__ feel (unsigned char k);       /* Part bodies_rare (2026-11-02: the main RAM's room, the ways'; with hungry: no copies
                                                 **   back and forth each decision, dq0dig's 6,700) */
 unsigned char __fastcall__ way (unsigned char k);   /* Part ways: a way followed (2026-11-02) */
+unsigned char __fastcall__ idle (unsigned char k);  /* Part idle: its idle choice (leash's round 2) */
 unsigned char __fastcall__ wfind (unsigned char k);     /* Part way_find: a way found (2026-11-02) */
 /* ---- Each denizen's mind, one record (GAME-CRITIQUE.md's E15, ONE-PATH.md's 2.6, 2026-11-19): who it is, what it
 ** knows, what it wants and what it's doing, an entry for each actor (its body the world's, the hub's
@@ -153,6 +154,9 @@ struct mind {
     /* ---- Who it is (its record's, set as it's enlisted) */
     unsigned char akind[NACTORS];            /* Each actor's kind, and its lair's home */
     unsigned ahx[NACTORS], ahy[NACTORS];
+    unsigned ahr[NACTORS];                   /* (A lair keeper's lair's room, its squares across (the low byte) and
+                                                **   down: its record's, s_place's; 0 none.  apart.s's fromhome reads it:
+                                                **   leash's round 2) */
     unsigned char awater[NACTORS];           /* (Each actor's, its kind's: enlist's; | WA_WINGS, a winged body's) */
     unsigned char akb[NACTORS];              /* (Each actor's faction's bit in a trap's knowers: world.h's TRAP_KB) */
     /* ---- What it knows (its senses' last, the character as it last sensed it) */
@@ -218,11 +222,21 @@ struct mind {
                                                 **   it: the clock's NOW_T; the one-path plan's lights, 2026-11-23) */
     unsigned char   aflight[NACTORS];           /* (Each one crossing a flight, its time on its ready the world's: not
                                                 **   roused, its legs on the stairs; till it decides again) */
+    unsigned char   areach[NACTORS];            /* (Each one's idle reach of home: its kind's range; a lair keeper's
+                                                **   half its lair's room's length, the room its haunt (its record's,
+                                                **   s_place's: part idle's); set as it's enlisted, leash's round 2) */
 };
-static struct mind md;
+struct mind md;                                 /* (Not static: apart.s's leash, wayleash, homeref read ahx, ahy) */
+typedef char leash_md[offsetof (struct mind, ahx) == 8 && offsetof (struct mind, ahy) == 24 &&
+    offsetof (struct mind, ahr) == 40 && offsetof (struct mind, aloot) == 328 && offsetof (struct mind, aroute) == 336 ?
+    1 : -1];                                    /* (apart.s's MD_AHX, MD_AHY, MD_AHR, MD_ALOOT, MD_AROUTE) */
 #define AK_TAKE         0x80
 #define WAY_HOLD(t)     ((unsigned char) (NOW_T + (t)) | 2)
-static unsigned wlim;                           /* (step_for's lim, for way's) */
+unsigned wlim;                                  /* (step_for's lim, the walk's own, for way's: leash's, apart.s's, sets
+                                                **   it) */
+unsigned char wbias;                            /* (1: a lair keeper's leash its lair's room, as it idles or is drawn on
+                                                **   (s_idle's, s_draw_on's): apart.s's fromhome, a square out of it past
+                                                **   the walk's lim, wlim; leash's round 2) */
 static unsigned char wayj = 0xFF;               /* (A shut door on its way: the way to it, the four's; door_way's) */
 static unsigned char rb;                        /* (The ways' bank plus 1: 0 none yet, part ways's) */
 #define NOW_T           (((unsigned char*) &now)[1])    /* (The clock's 25.6-second ticks, a byte: now >> 8's) */
@@ -462,7 +476,7 @@ static int __fastcall__ kinds_load (const char* dir)
 
 /* ---- The character, as the hub has it (each time round) */
 
-static unsigned long now;
+unsigned long now;                              /* (Not static: apart.s's homeward reads its ticks, NOW_T) */
 static unsigned pcx, pcy;
 static unsigned char pcs, pclit, pcbusy, pcdead;
 static unsigned char pcrest;                    /* (The character in a long wait or asleep, not asked of: the actors'
@@ -483,6 +497,7 @@ static unsigned long nextq;                     /* (When the next TQ's gone by) 
 
 unsigned __fastcall__ apart (int dx, int dy);  /* |dx| or |dy|, the more (apart.s: in assembly, asked of every
                                                 **   square the minds weigh) */
+unsigned __fastcall__ toward (int dx, int dy);  /* |dx| and |dy| together (apart.s's: the main RAM's room, leash's) */
 
 /* ---- Populations: stratum n's decided as its plan is grown (its record and links whole: the hub's STRATUM (n),
 ** copied): for each kind that lives in its style at its depth, its lairs (by the stratum's ways, if it lairs there;
@@ -797,6 +812,12 @@ void __fastcall__ s_place (unsigned char i)
             D.x = x;
             D.y = y;
             D.flags |= D_OUT;
+            D.lrx = w;
+            D.lry = h;                          /* (Its haunt, a lair keeper's: its lair's room, w by h squares about its
+                                                **   home, the room's middle; the box round a link, 7 by 7; 16 by 16 about
+                                                **   a chunk's middle.  Its region not wanted once placed: den_region's,
+                                                **   its square's.  Leash's round 2, by WORLD-MODEL.md's P1: a lair
+                                                **   keeper's haunt its lair) */
             D.face = random (4) * 2;
             D.ready = now + random (50);
         }
@@ -887,7 +908,7 @@ unsigned char s_nearby (void)
 #define ACT_R           24                      /* Squares from the character a denizen's an actor */
 #define NEAR            16
 
-static struct actor a;
+struct actor a;                                 /* (Not static: apart.s's leash reads its square) */
 
 /* ---- Their bodies (2026-10-31, every actor's: HOUSE.md's the denizens' bodies).  Water: each kind's way with it
 ** (kinds.txt's water, the dkx's: the deepest it wades, feet, WA_DEEP; and whether it swims deeper, or flies over), the
@@ -1114,8 +1135,9 @@ static void __fastcall__ rouse (unsigned char k, unsigned w)
 
 #define FETCH_TRIED     0x8000
 #define DRAWN_N         8                       /* (A hostile one drawn on there, its decisions: drawn) */
-static unsigned refx, refy;                     /* (The square step_for's S_AWAY and S_TOWARD go by: the character's,
-                                                **   a foe's, the one an ally follows to) */
+unsigned refx, refy;                            /* (The square step_for's S_AWAY and S_TOWARD go by: the character's,
+                                                **   a foe's, the one an ally follows to; not static: apart.s's
+                                                **   wayleash, homeref) */
 
 /* The name the character gave denizen number id (its entry in the head's names; id 0: a free one), or NNAMES */
 #pragma code-name (push, "SW_bodies_CODE")      /* (Part bodies's since 2026-10-31: the main RAM's room) */
@@ -1341,6 +1363,13 @@ unsigned char s_enlist_near (void)
                                                 **   "2", menacing, 91% as built at one lag: one4's, 2026-11-26) */
             }
             enlist (i, k);                      /* (Its mind made fresh whole as it begins: then, as it's come near) */
+            md.areach[k] = K.range;             /* (Its idle reach: its kind's range; a lair keeper's half its lair's
+                                                **   room's length, the room itself its haunt, ahr: part idle's, apart.s's
+                                                **   fromhome.  Leash's round 2) */
+            if (K.flags & K_LAIR) {
+                md.areach[k] = (D.lrx > D.lry ? D.lrx : D.lry) >> 1;
+                md.ahr[k] = *(unsigned*) &D.lrx;    /* (lrx, lry: den.h's) */
+            }
             md.aday[k] = md.upto[k] = (unsigned) (now >> 8);   /* (Its day asked as it first decides: part day's; asleep by
                                                 **   it, it comes asleep; no errand of its own, afetch and akeep fresh:
                                                 **   an errand isn't carried with it) */
@@ -1426,15 +1455,44 @@ static unsigned char __fastcall__ senses (unsigned char k)
     return (HUB->dsense.res & (SN_SEEN | SN_HEARD | SN_SMELT)) != 0;
 }
 
-/* A step for actor k (the copy): a way it can walk to a square no one's on, within lim squares of its home; how:
+/* A step for actor k (the copy): a way it can walk to a square no one's on, within lim squares of its home (or no
+** further from it than it stands: leash's); how:
 ** S_ANY (the way it faces, or another), S_AWAY (only one that takes it further from refx, refy (the character, or a
 ** foe): the furthest; close by it, cornered, one no nearer: a way round it, out), S_TOWARD (only one that takes it
 ** nearer, by the squares across and down together, so a step that's no nearer as the crow flies still counts: the
 ** nearest).  Its direction (4 to 7: a diagonal way's, dir_x's), or 0xFF */
 enum { S_ANY, S_AWAY, S_TOWARD };
-static unsigned __fastcall__ toward (int dx, int dy)
+
+/* A walk's leash, lim squares of actor k's home (the copy a's), never short of how far it stands from it: the leash
+** bounds how far it goes out, never whether it can come home (OPEN.md's W11, decided by WORLD-MODEL.md's P1; leash's,
+** 2026-12-14).  One past it (a flight's end, an ally let go far off, a walk to a thing it saw, one drawn out of its
+** lair's room) steps nowhere further from home than it stands: nearer, or round it on its ring (round what's in its
+** way), never further out; within it, lim as ever.  Coming home is never refused (round 2): a walk whose mark is home,
+** or within its leash, follows its way wherever it goes, out round a bend too (wayleash's, way's); one past it with
+** nothing else to do walks home (part idle's).  Every leash's test (may's, step_for's and the ways' by it, the coarse
+** moves', a tunneller's dig) by this one measure, the squares apart (apart's).  Its home on another stratum: the strata
+** share one frame (a link up under each link down, the world's s_grow_below), so the measure is from the square above
+** or below it, as ever (short of P1, which has it go back across a flight: a follow-up).  apart.s's (the main RAM's
+** room) */
+unsigned __fastcall__ leash (unsigned char k, unsigned lim);
+unsigned __fastcall__ wayleash (unsigned char k);   /* (way's: its mark home or within wlim, none; else leash's) */
+unsigned __fastcall__ fromhome (unsigned char k, unsigned x, unsigned y);   /* (How far x, y is from its home: may's,
+                                                **   leash's; wbias, a lair keeper's room's) */
+void __fastcall__ homeref (unsigned char k);    /* (refx, refy: its home; part bodies_rare's) */
+unsigned char __fastcall__ homeward (unsigned char k);   /* (refx, refy: its home; its high bit, its look for a thing it
+                                                **   wants not due, take_way's aloot, nor its way held; part idle's) */
+
+/* step_for's measure of square x, y from refx, refy (wmeas: 0 the squares apart; 1 the squares across and down
+** together, S_TOWARD's; 2 both added, S_TOWARD's diagonal ways'): one copy of it, the main RAM's room for leash's */
+static unsigned char wmeas;
+static unsigned __fastcall__ gauge (unsigned x, unsigned y)
 {
-    return (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
+    static int dx, dy;
+
+    dx = x - refx;
+    dy = y - refy;
+    x = wmeas != 1 ? apart (dx, dy) : 0;
+    return wmeas ? x + toward (dx, dy) : x;
 }
 
 /* Actor a's diagonal d (4 to 7, dir_x's) worth slant's look (part enlist_near's): within its own chunk, one of its corners
@@ -1450,14 +1508,15 @@ static unsigned char __fastcall__ cut_by (unsigned char d)
 /* The one test of actor k's (the copy a's) step d (0-7, dir_x's), the minds' (step_for's, the coarse moves', a way's
 ** followed; 2026-11-09: each had its own): the step itself by the world's rule (legal: step_ok's, a diagonal a
 ** diagonal way's, slant's: walk.h's rule, a step at a time), and the square it comes to x, y its own (may: within
-** lim squares of its home, no one on it, no deeper water than it wades nor bad air, wades's) */
+** lim squares of its home by fromhome (its walk's leash, its callers' by leash: never short of where it stands; a lair
+** keeper's, as it idles, its lair's room, wbias's), no one on it, no deeper water than it wades nor bad air, wades's) */
 static unsigned char __fastcall__ legal (unsigned char d)
 {
     return d < 4 ? step_ok (a.sn, a.x, a.y, d) : cut_by (d) && slant (a.sn, a.x, a.y, DH (d));
 }
 static unsigned char __fastcall__ may (unsigned char k, unsigned x, unsigned y, unsigned lim)
 {
-    return apart (x - md.ahx[k], y - md.ahy[k]) <= lim && !taken (k, x, y) && wades (WALKER (k), a.sn, x, y);
+    return fromhome (k, x, y) <= lim && !taken (k, x, y) && wades (WALKER (k), a.sn, x, y);
 }
 
 #pragma static-locals (push, on)               /* (Its locals static: the main RAM's room, 2026-10-31) */
@@ -1468,29 +1527,29 @@ static unsigned char __fastcall__ step_for (unsigned char k, unsigned lim, unsig
 
     best = 0xFF;
     s = random (2) ? a.face >> 1 : random (4);
-    wlim = lim;
+    lim = leash (k, lim);                       /* (Past its leash: no further out than it stands, leash's; wlim its
+                                                **   own, for way's) */
     if (how == S_TOWARD && md.aroute[k] == 1 && (d = way (k)) != 0xFF) {
         return d;                               /* (On a way found: its field's step, part ways's; the dice as ever) */
     }
-    bf = how == S_TOWARD ? toward (a.x - refx, a.y - refy) : apart (a.x - refx, a.y - refy);
+    wmeas = how == S_TOWARD;
+    bf = gauge (a.x, a.y);
 
     for (j = 0; j < 8; ++j) {
         if (j == 4) {
             if (best != 0xFF) {
                 break;                          /* (The diagonal ways only where the four give none: their cost) */
             }
-            if (how == S_TOWARD) {
-                bf += apart (a.x - refx, a.y - refy);   /* (A diagonal nearer as the crow flies too, as near across
-                                                **   and down: past a corner, round a door, a tunneller's way dug
-                                                **   round it, slice 4.11's) */
-            }
+            wmeas <<= 1;
+            bf = gauge (a.x, a.y);              /* (S_TOWARD's: a diagonal nearer as the crow flies too, as near
+                                                **   across and down: past a corner, round a door, a tunneller's way
+                                                **   dug round it, slice 4.11's; the others' as they were) */
         }
         d = j < 4 ? (s + j) & 3 : j;            /* (The four, then the diagonal ways: slant's, within its own chunk,
                                                 **   no other made for it) */
         nx = a.x + dir_x[d];
         ny = a.y + dir_y[d];
-        f = how == S_TOWARD ? toward (nx - refx, ny - refy) + (j >= 4 ? apart (nx - refx, ny - refy) : 0) :
-            apart (nx - refx, ny - refy);       /* (The walk's own test last: it's the dearest) */
+        f = gauge (nx, ny);                     /* (The walk's own test last: it's the dearest) */
         if ((how == S_AWAY && (f < bf || (f == bf && bf > 2))) || (how == S_TOWARD && f >= bf) ||
             !may (k, nx, ny, lim) || !legal (d)) {
             continue;
@@ -1526,8 +1585,9 @@ void __fastcall__ s_coarse (unsigned char k, unsigned lim)
         }
         x = a.x + dir_x[d];
         y = a.y + dir_y[d];
-        if (!may (k, x, y, lim)) {
-            continue;
+        if (!may (k, x, y, leash (k, lim))) {
+            continue;                           /* (Past its leash: no further out than it stands, each step's; a lair
+                                                **   keeper's out of its lair's room, wbias's) */
         }
         a.x = x;
         a.y = y;
@@ -1541,6 +1601,40 @@ void __fastcall__ s_coarse (unsigned char k, unsigned lim)
     wt = pcrest ? 6000 + random (6000) : 60 + random (60);  /* (The character resting: a coarse move ten or twenty
                                                 **   minutes apart, as those away from it move, roam's: the long
                                                 **   durations' coarser ticks, 2026-10-28) */
+}
+#pragma code-name (pop)
+#pragma rodata-name (pop)
+
+/* Actor k's (the copy a's) idle choice, irng its reach (decide's: nothing else to do).  A lair keeper not out for food
+** keeps to its lair's room (wbias, apart.s's fromhome: its leash's measure its room's while it idles; leash's round 2,
+** by WORLD-MODEL.md's P1: a lair keeper's haunt its lair).  Past its leash (a lair keeper out of its room): home, by its
+** way (a step at a time, seen or not: its greedy step nearer home, else its way's, round a bend too, way's), not round
+** and round its ring (leash's round 2, P1: a creature away from its haunt makes its way back).  But as its look for a
+** thing it wants comes due (take_way's aloot), while its way's held (none found lately: way's WAY_HOLD, five minutes),
+** and with no step home to be had (its way blocked, a body in it, a door it can't get past, or none: walled off, its
+** squares not made), an idler's choice, as within its leash: unseen at the turns pace, a coarse move; else its idle
+** wander, the character not resting (no idle wandering in its sight then: the base's); then decide's take (a thing it
+** saw walked to, idle) and door.  So what it saw it goes to first, and a stuck one decides as seldom as an idler and
+** asks its way no more often than any walk.  Its step, 0xF8 (a door on its way home worked), 0xFE (coarse moves made),
+** or 0xFF (none).  Part idle's (leash's round 2: the main RAM's room; small, cheap to swap in; homeward its own) */
+static unsigned char irng;                      /* (Its idle reach: decide's, its wandering's) */
+static unsigned char istep;                     /* (Its step: s_idle's, s_draw_on's) */
+#pragma code-name (push, "SW_idle_CODE")
+#pragma rodata-name (push, "SW_idle_RODATA")
+unsigned char __fastcall__ s_idle (unsigned char k)
+{
+    wbias = (K.flags & K_LAIR) && irng == md.areach[k];   /* (Not out for food: hungry's reach twice its own) */
+    if (leash (k, irng) <= irng || !(homeward (k) & 0x80) || (istep = step_for (k, 0xFFFF, S_TOWARD)) == 0xFF) {
+                                                /* (Home: no lim, so wbias no matter, no square past it) */
+        istep = 0xFE;                           /* (Unseen, unaware: a coarse move) */
+        if (turns && !(*at (a.sn, a.x, a.y) & T_VIS)) {
+            coarse (k, irng);
+        } else {
+            istep = !pcrest && (K.flags & K_LAIR ? !random (4) : random (3)) ? step_for (k, irng, S_ANY) : 0xFF;
+        }
+    }
+    wbias = 0;
+    return istep;
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)
@@ -1631,7 +1725,7 @@ static void __fastcall__ hunt (unsigned char k, unsigned char p)
 ** Its wandering's reach back */
 unsigned char __fastcall__ s_hungry (unsigned char k)
 {
-    unsigned char r = K.flags & K_LAIR ? 2 : K.range, f = KF_NATURE (K.form) == NA_FOLK, u = NOW_U, wh;
+    unsigned char r = md.areach[k], f = KF_NATURE (K.form) == NA_FOLK, u = NOW_U, wh;
 
     WANT_GET (k);                               /* (Its want the ruleset's, read: one19's; the dead's none) */
     wh = u - wa;
@@ -1684,9 +1778,8 @@ unsigned char __fastcall__ s_rests (unsigned char k)
 {
     unsigned char d = 0xFE;
 
-    refx = md.ahx[k];
-    refy = md.ahy[k];
-    if (apart (a.x - refx, a.y - refy) <= 1 || (d = step_for (k, 0xFFFF, S_TOWARD)) == 0xFF) {
+    homeref (k);                                /* (Its home, how far it stands from it: apart.s's, the parts' room) */
+    if (leash (k, 0) <= 1 || (d = step_for (k, 0xFFFF, S_TOWARD)) == 0xFF) {
         d = 0xFE;
         wt = 600;
     }
@@ -1711,12 +1804,11 @@ unsigned char __fastcall__ s_homes (unsigned char k)
         a.doing = DO_WATCH;
         return 0xFF;
     }
-    refx = md.ahx[k];
-    refy = md.ahy[k];
+    homeref (k);                                /* (Its home, how far it stands from it: apart.s's, the parts' room) */
     if (a.sn != a.hsn) {
         return 0xFF;
     }
-    if (apart (a.x - refx, a.y - refy) > 1) {
+    if (leash (k, 0) > 1) {
         if ((d = step_for (k, 0xFFFF, S_TOWARD)) != 0xFF) {
             return d;
         }
@@ -2476,7 +2568,7 @@ unsigned char __fastcall__ s_shoots (unsigned char k, unsigned char ag)
 ** will be free, as the world will have it) */
 static unsigned char __fastcall__ decide (unsigned char k)
 {
-    unsigned char d = 0xFF, was, foe, ag, w, rng, of, al;
+    unsigned char d = 0xFF, was, foe, ag, w, of, al;
 
     __asm__ ("jsr %w", HY_PREEMPT_ON);           /* (tend's, held looked at as it began) */
     kind_get (md.akind[k]);
@@ -2515,10 +2607,10 @@ static unsigned char __fastcall__ decide (unsigned char k)
         }
     }
     md.anear[k] = a.sn == pcs && dist <= 3;
-    rng = K.flags & K_LAIR ? 2 : K.range;       /* (Its wandering's reach) */
+    irng = md.areach[k];                        /* (Its wandering's reach: a lair keeper's its lair's room) */
     WANT_GET (k);
     if ((unsigned char) (NOW_U - wa) >= W_HUNGRY || (unsigned char) (NOW_U - wd) >= T_THIRSTY) {
-        rng = hungry (k);                       /* (Its want, those that eat: hungry or thirsty, part bodies's, its eating,
+        irng = hungry (k);                      /* (Its want, those that eat: hungry or thirsty, part bodies's, its eating,
                                                 **   drinking, hunting, ranging further) */
     }
     if (foe && (pchelp || (pcfeign && md.fooled[k])) && !(K_HELP (K) & H_KILLS)) {   /* (Fooled: as helpless, 2026-11-10) */
@@ -2573,12 +2665,10 @@ static unsigned char __fastcall__ decide (unsigned char k)
     } else if ((md.aact[k] || (int) (md.aday[k] - (unsigned) (now >> 8)) <= 0) && (d = daily (k)) != 0xFF) {
                                                 /* (Its day's: to bed and asleep, at a meal, at work, on watch: part
                                                 **   8's, 2026-10-31) */
-    } else if (turns && !(*at (a.sn, a.x, a.y) & T_VIS)) {
-        coarse (k, rng);
-        d = 0xFE;                               /* (Unseen, unaware: a coarse move) */
-    } else if (!pcrest && (K.flags & K_LAIR ? !random (4) : random (3))) {
-        d = step_for (k, rng, S_ANY);
-    }                                           /* (The character resting: no idle wandering in its sight) */
+    } else {
+        d = idle (k);                           /* (Nothing else to do: past its leash, home by its way; unseen, a
+                                                **   coarse move; else its idle wander: part idle's) */
+    }
     if ((d < 8 || d == 0xFB || d >= 0xFE) && (al & (AL_KIT | AL_REACH | AL_NOFIRE)) == AL_KIT && lit_want (k, al)) {
         d = 0xF8;                               /* (A light of its own lit where it finds it dark: its deed (part
                                                 **   senses's), its tries the world's long task, nothing else meant
@@ -3368,10 +3458,12 @@ static unsigned char __fastcall__ dug_as (const unsigned char* p)
 unsigned char __fastcall__ s_dig_way (unsigned char k)
 {
     unsigned char j, best = 0xFF, g, t, h;
-    unsigned nx, ny, f, bf, b0;
+    unsigned nx, ny, f, bf, b0, r;
     unsigned char* p;
 
     hub_map (0);
+    r = leash (k, 2 * K.range + 8);             /* (Its reach of home, a fight's: past it, no further out than it
+                                                **   stands, leash's) */
     t = HUB->agear[k];
     g = (K.styles & K_DIGS ? DG_CLAWS : 0) | (K.styles & K_MINES ? (t & AG_PICK ? DG_PICK : 0) |
         (t & AG_SPADE ? DG_SPADE : 0) : 0);
@@ -3389,7 +3481,7 @@ unsigned char __fastcall__ s_dig_way (unsigned char k)
         nx = a.x + dir_x[j];
         ny = a.y + dir_y[j];
         if ((f = toward (nx - refx, ny - refy) + apart (nx - refx, ny - refy)) >= (DH (j) == h ? b0 : bf) || apart (nx - md.ahx[k], ny - md.ahy[k]) >
-            2 * K.range + 8 || !(p = at (a.sn, nx, ny)) ||
+            r || !(p = at (a.sn, nx, ny)) ||
             ((t = dug_as (p)) != T_WALL && t != T_ROCK && t != T_RUBBLE) || (t != T_RUBBLE && g == DG_CLAWS &&
             !s_claws_bite (t))) {
             continue;                           /* (No nearer, too far from home, not a thing it digs: claws alone
@@ -3468,7 +3560,7 @@ struct rhead {
 typedef char rhead_fits[sizeof (struct rhead) <= RBASE - 0x8000 && RBASE - 0x8000 + (NFIELDS + 1) * RW_N + 2 * RQ_N <= 0x2000 ?
     1 : -1];
 
-/* Actor k's (the copy a's) step on its way to refx, refy (step_for's: wlim its reach of home; S_TOWARD's): its own
+/* Actor k's (the copy a's) step on its way to refx, refy (step_for's: wlim its walk's leash; S_TOWARD's): its own
 ** field's, if it's for that mark and reaches it; else (part way_find's wfind) another's that does, or (k's high bit: no
 ** greedy step nearer) one found, if it may have one now.  The step (0-7), 0xF8 (a shut door on it worked: door_way's
 ** I_PORTAL), or 0xFF (none: the greedy step's) */
@@ -3512,8 +3604,13 @@ unsigned char __fastcall__ s_way (unsigned char k)
     md.aroute[k] = 1;
     x = a.x + dir_x[d];
     y = a.y + dir_y[d];
-    if (!may (k, x, y, wlim)) {
-        return 0xFF;
+    if (!may (k, x, y, wayleash (k))) {
+        return 0xFF;                            /* (Its mark home, or within its walk's leash (wlim, step_for's): its
+                                                **   way followed wherever it goes, out round a bend too (the leash
+                                                **   bounds how far it goes out, never whether it can come home:
+                                                **   WORLD-MODEL.md's P1, OPEN.md's W11, leash's round 2); else past
+                                                **   its leash, no step further out than it stands, as its greedy
+                                                **   steps) */
     }
     if (legal (d)) {
         return d;
@@ -3796,8 +3893,9 @@ static unsigned char roam (void)
             D.order = OR_NONE;                  /* (Left waiting an hour: it goes its own way, an ally no more) */
             D.attitude = AT_FRIENDLY;
         }
-        lim = D.sn == D.lsn ? (K.flags & K_LAIR ? 2 : K.range) : 0;  /* (Come along with the character off its
-                                                **   lair's stratum: it stays where it is) */
+        lim = D.sn == D.lsn ? (K.flags & K_LAIR ? D.lrx : K.range) : 0;    /* (Come along with the character off its
+                                                **   lair's stratum: it stays where it is.  A lair keeper's its lair's
+                                                **   room's width: its room, wander's) */
         if ((unsigned char) (NOW_U - D.ate) >= W_HUNGRY || (unsigned char) (NOW_U - D.drank) >= T_THIRSTY) {
             lim = fends (lim);                  /* (Its want, as it goes about its lair: part bodies's) */
         }
@@ -4108,7 +4206,8 @@ unsigned char __fastcall__ s_hid_mind (unsigned char k)
 #pragma rodata-name (pop)
 
 /* Actor k (the copy a), hostile, drawn on to where it last sensed the character (decide's: heard it, seen it, smelt
-** it, and lost it), a while (DRAWN_N decisions): its step that way, or 0xFF (there, or no way nearer) */
+** it, and lost it), a while (DRAWN_N decisions): its step that way, or 0xFF (there, or no way nearer).  A lair keeper
+** keeps to its lair's room (wbias: not far from its lair; leash's round 2) */
 unsigned char __fastcall__ s_draw_on (unsigned char k)
 {
     --md.drawn[k];
@@ -4119,8 +4218,9 @@ unsigned char __fastcall__ s_draw_on (unsigned char k)
                                                 **   TW_SEARCH, 2026-11-17: a robber's then, anyone's hunting it now,
                                                 **   2026-11-21; folk, with hands, take_way's) */
     }
-    return step_for (k, K.flags & K_LAIR ? 2 : 2 * K.range + 8, S_TOWARD);   /* (Not far from its lair: one that
-                                                **   keeps to it, a step or two) */
+    istep = step_for (k, (wbias = K.flags & K_LAIR) ? md.areach[k] : 2 * K.range + 8, S_TOWARD);
+    wbias = 0;
+    return istep;
 }
 
 
@@ -6387,7 +6487,8 @@ static unsigned m0, dday;
                         X (alert) X (lsx) X (lsy) X (fooled) X (seenfoe) X (drawn) X (intr) X (anear) X (sniffed) \
                         X (shat) X (aorder) X (afetch) X (afx) X (afy) X (akeep) X (aloot) X (aroute) X (lstep) \
                         X (steps) X (stalk) X (stq) X (stn) X (fled) X (upto) X (aact) X (atx) X (aty) X (drunk) \
-                        X (aday) X (asrch) X (slk) X (atry) X (pway) X (target) X (hsrc) X (hat) X (alit) X (aflight)
+                        X (aday) X (asrch) X (slk) X (atry) X (pway) X (target) X (hsrc) X (hat) X (alit) X (aflight) \
+                        X (areach) X (ahr)
 #define MF(f)           { offsetof (struct mind, f), sizeof md.f[0] },
 #define MS(f)           + sizeof md.f[0]
 typedef char mind_all[sizeof (struct mind) == NACTORS * (0 MIND_FIELDS (MS)) ? 1 : -1];
@@ -6445,7 +6546,7 @@ unsigned char __fastcall__ s_sched (unsigned char k, unsigned id)
     m = (m0 + 1440 - (id * 13 & 31)) % 1440;
     smins = 240;
     if (X.day == DY_ALWAYS) {
-        return X.work != 0xFF || ((K.styles & (K_DIGS | K_MINES)) && (id & 1)) ? SC_WORK : SC_ABOUT;
+        goto busy;                              /* (Its work, or about: below; leash's round 2, part day's room) */
     }
     if (X.day == DY_WATCHES) {                  /* (Its third: id's, on watch the watches of its own, 0-4 and 12-16
                                                 **   o'clock the first's, asleep the next, about the next) */
@@ -6502,6 +6603,7 @@ unsigned char __fastcall__ s_sched (unsigned char k, unsigned id)
         }
     }
     smins = p - t;
+busy:
     return X.work != 0xFF || ((K.styles & (K_DIGS | K_MINES)) && (id & 1)) ? SC_WORK : SC_ABOUT;
 }
 
@@ -6850,8 +6952,15 @@ unsigned char __fastcall__ s_wander (unsigned char lim)
     x = tx;
     y = ty;
     if (s == SC_ABOUT) {
-        x = D.hx + random (2 * lim + 1) - lim;
-        y = D.hy + random (2 * lim + 1) - lim;
+        j = n = 2 * lim + 1;                    /* (Its squares across and down, about its home) */
+        if ((K.flags & K_LAIR) && lim == D.lrx) {
+            j = D.lrx;
+            n = D.lry;                          /* (A lair keeper's: its lair's room, s_place's; out for food, fends's,
+                                                **   twice its width about it.  Leash's round 2) */
+        }
+        x = D.hx + random (j) - (j >> 1);
+        y = D.hy + random (n) - (n >> 1);
+        n = 0;
     } else if (s == SC_MEAL && apart (D.x - x, D.y - y) > 1) {
         meal ();
     }

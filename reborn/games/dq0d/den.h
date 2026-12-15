@@ -38,7 +38,8 @@ struct den {
     unsigned char   attitude;                   /* To the character (hub.h's AT_*) */
     unsigned char   order;                      /* An ally's request (hub.h's OR_*) */
     unsigned char   lsn, lrx, lry;              /* Its lair's stratum, and its region (its own, not placed yet: the
-                                                **   lair's rx, ry) */
+                                                **   lair's rx, ry); placed (D_OUT), lrx by lry its lair's room's
+                                                **   squares, a lair keeper's haunt (dq0d.c's s_place, leash's round 2) */
     unsigned        hx, hy;                     /* Its lair's home square (placed) */
     unsigned char   fac;                        /* Its faction (its kind's, the stand-in's; or the theme's) */
     unsigned char   serve;                      /* The weeks it had served its leaders as the game began (a leader's,

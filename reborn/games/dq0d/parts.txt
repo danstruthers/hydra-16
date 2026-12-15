@@ -33,3 +33,4 @@ stub slant enlist_near
 minds_swayed  7      The minds swayed by words to them all, a sleeper woken, one goaded (the verbs plan's B3, 2026-11-10: part sway's room)
 scene         -      A test's scene, the minds' part (the tests' harness's, scene1, 2026-11-24)
 foes          -      An actor's target another actor: struck at, an ally's, a rival faction's faced by morale (one16's, 2026-12-01: the one-path rewrite's step 8)
+idle          -      An actor's idle choice: past its leash home by its way, unseen a coarse move, else its wander; a lair keeper's its lair's room (leash's round 2, 2026-12-14: the main RAM's room; small, cheap to swap in)
