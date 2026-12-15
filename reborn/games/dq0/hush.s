@@ -6,16 +6,19 @@
 ; turn after them, whenever the UI looks: a key come in it is on the line at that look, and no turn goes on while it's
 ; on its way.
 ;   t_begin (): as the game starts (term.c's s_size, t_rate's first reading): t_out this tick, none out after it.
-;     The ticks are 16 bits (200 a second: round in 328 seconds) and every test here is their signed difference, so
-;     t_out must start near them: left 0, a game begun in the ticks' upper half saw t_out ahead of it till they came
-;     round, no quiet seen, each turn held TURN_WAIT (dq0lockpast's second game, hold's).
+;     The ticks are 16 bits (200 a second: round in 328 seconds) and every test here is the sign of their difference
+;     taken round (its top bit, not the V flag's signed compare), so t_out must stay within half a round of them:
+;     begun at the game's tick (left 0, a game begun in the ticks' upper half saw t_out ahead of it till they came
+;     round, no quiet seen, each turn held TURN_WAIT: dq0lockpast's second game), and kept near at every look
+;     (t_look's).  A signed compare saw the ticks past 32,767 before a t_out below it: no quiet seen for a whole
+;     round, each held turn TURN_WAIT (dq0time's last sleep, 5,600M cycles and not done; hold's).
 ;   t_sent (n): n bytes just written to the console (term.c's t_flush, its write back once they're all in the send
 ;     ring, the line sending them one after another at the rate's time each, the driver's timer 2): t_out, when
 ;     they're all out by, in ticks and 256ths (the tick after this one, or the last's out, then t_rate each: the
 ;     console's rate's, s_size's, serctl's).
 ;   t_look (): the look at the keys begun (main.c's loop, before its first t_haskey): lq, its tick less TURN_QUIET;
-;     t_out lq if that's later (none out since, seen: so it stays near, its ticks' difference signed); else not.  As
-;     a sentence is begun (blows.c's begun: no look then) t_out less 1, never t_out (none seen).
+;     t_out lq if that's later (none out since, seen: so it stays near the ticks, a sentence begun or not); else
+;     not.  Then, as a sentence is begun (blows.c's begun: no look then), lq t_out less 1, never t_out (none seen).
 ;   t_hush (): after the look, its line's ui_keys set (the hub's header in the window): at the turns pace, ui_keys 0
 ;     (or 4, a line held for the character, its stop asked), t_out the look's lq still (seen at the look, nothing
 ;     written since: a write puts it past), and every event the world has posted read (ui_eq and ui_dq its heads, read
@@ -52,11 +55,8 @@ _t_sent:
             jsr         _hy_ticks
             sta         tmp1                ; (t)
             cmp         t_out + 1           ; t_out from the tick after this one, if it's out by then (t not
-            txa                             ;   before its tick, signed)
+            txa                             ;   before its tick: their difference's sign, round)
             sbc         t_out + 2
-            bvc         :+
-            eor         #$80
-:
             bmi         @add
             lda         tmp1
             inc         a
@@ -95,8 +95,21 @@ _t_look:
 :
             sta         lq
             stx         lq + 1
+            lda         #0                  ; Out by lq (lq less t_out, a tick less if its 256ths: the sign, round)?
+            cmp         t_out
+            lda         lq
+            sbc         t_out + 1
+            lda         lq + 1
+            sbc         t_out + 2
+            bmi         @begun
+            lda         lq                  ; t_out lq: seen (near the ticks, begun or not)
+            sta         t_out + 1
+            lda         lq + 1
+            sta         t_out + 2
+            stz         t_out
+@begun:
             lda         _begun
-            beq         @look
+            beq         @no
             clc                             ; (A sentence begun: no look, lq t_out's tick less 1)
             lda         t_out + 1
             sbc         #0
@@ -104,23 +117,6 @@ _t_look:
             lda         t_out + 2
             sbc         #0
             sta         lq + 1
-            rts
-@look:
-            lda         #0                  ; Out by lq (lq less t_out, a tick less if its 256ths: signed)?
-            cmp         t_out
-            lda         lq
-            sbc         t_out + 1
-            lda         lq + 1
-            sbc         t_out + 2
-            bvc         :+
-            eor         #$80
-:
-            bmi         @no
-            lda         lq                  ; t_out lq: seen
-            sta         t_out + 1
-            lda         lq + 1
-            sta         t_out + 2
-            stz         t_out
 @no:
             rts
 
