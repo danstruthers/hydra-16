@@ -103,11 +103,8 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   - **Home on another stratum** (decided by P1 and P2, 2026-12-14, not asked): a creature off its home's stratum goes
     back to it across a flight. No mind crosses a flight today but an ally coming along, so it needs a mind that is
     no ally to find and cross one. The interim: it walks toward the square over or under its home (section 4).
-  - **A hole in Ti4's hold** (dq0w.c's turn_held): its quiet (TURN_QUIET) is counted from the last news the world
-    saw, while the UI may still be saying it, so a line typed just after the news can be taken a turn later than one
-    typed sooner. The fix: count the quiet from the UI's having said the news, or from its last look at the keys.
-    dq0locktask passes at -R 5 by its scene's margin; at -R 7 (layout 0) or -R 4 (37, 91) its games part. That is
-    the reproduction: the fix puts dq0locktask back on -R 7.
+  - (A hole in Ti4's hold, turn_held's quiet counted from the world's last news: **fixed** in hold, 2026-12-15,
+    built/2026-12-14-hold.md; dq0locktask is back on -R 7. Its follow-ups are W13.)
   - **A walk to and fro for good** (s_way and step_for, the base's): a walker whose way's next square is taken takes
     its greedy step, which round a corner leads back the way it came, and it goes to and fro while the square stays
     taken. In dq0folkmeals' day game at its own dice two soldiers miss a meal so (it plays at -R 6). The fix (wait,
@@ -126,6 +123,51 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   menacing look (36.4%), dq0lookfar's turn left (6.3%) and dq0starttime (5.4%) as before. dq0letwhich's sweep (the
   report's section 8): worsts 564,283 and 575,366 at layouts 0 and 37, over aim's, the minds' and the world's turn in
   the line's window (W10); none past 85%.
+- **W13. After hold** (built/2026-12-14-hold.md sections 10 and 11):
+  - **Ti4 at a short task's step** (decided by Ti4, 2026-12-15, not asked): a line typed during a short step, or
+    between a reach's steps, races the step, so where it's taken (and its echo among the step's words) depends on how
+    fast it was typed. The world is to hold a short step for a line's keys, as turn_held holds a long task's turn;
+    dq0reachstop's, dq0reachflee's and dq0stopsweep's checks then tighten to one outcome. Its own branch, next.
+  - **Real paces: a heard act kept while a line is typed** (asked; the report's question 1): an act kept with the
+    news (noise_kept: "closes with you") is told after the blow it led to, which is told at once. Should the act go
+    with its blow, or stay with the news?
+  - **Real paces: news kept through lines typed ahead** (asked; the report's question 2): the wait ends only at the
+    last line's answer, so an act can be told several commands late. Should it end at each line's answer?
+  - **The UI reads its two rings one after the other** (events, then heard): news the world posts between the two
+    reads is told out of the world's order (seen once, dq0harmtox at layout 0). A sequence number the world stamps on
+    both rings, or one read of both, would settle it; it touches every line's telling.
+  - **The look's list leaves a fifth body out** (W10's room) while the tellings name it: a look can list four bodies
+    and not the rat it then says bites the character. A list keeping the nearest four, or a larger one, would mend it.
+  - **seen_now has its own rule**: it stops a long task for a hidden body too, with no darkvision cut. Making it
+    beat_seen's (perception's) would move where long tasks stop.
+  - **An act at another square** (a door's, a wall dug, a square built) names the body by that square's mark, even
+    when the body itself can't be made out. E_DEN's seen byte has bit 3 free in every form for the body's own mark.
+  - **"You can't get near enough to something."**: in dq0fightverbs and dq0turnback the rat named in sight walks out
+    of it as the character closes. Words that say so ("The giant rat is out of sight now.") would read better.
+  - **told_seen follows E_TASK and E_FIGHT marks only**: the status line's foe can be named as an earlier telling had
+    it while a later E_DEN of the same body was told otherwise.
+  - **The senses' window** (dq0p.c): a mind's ask can be answered after a line's first key; sense_held's look, then
+    light_events and the part's copy, all preemptible, and s_sense_actor looks at nothing. A look at the keys at
+    s_sense_actor's start, as s_den_intents has, would narrow it. None seen in the runs.
+  - **A real pace's long wait holds for a line with no bound** and serves no things (the base's); no test reaches it.
+  - **No test watches the turns pace's speed**: a held turn stalled 30 s in round 1 passed every test, only slower. A
+    trend on cycles per held turn would catch it. v_may's keys test at the turns pace has no failing case.
+  - **The scene harness** (tests only): a scene's second part goes in wherever the world's pass is (sc_put); a scene
+    with a maker part can wait 30 s on a chunk made ahead (dq0m.c's ahead_wanted doesn't look for a scene, as
+    ahead_held does).
+  - **main.c's took stays set after its line** until the next line typed while busy; untraced whether a game reaches
+    the case (news held after it waits till it's cleared).
+  - **Smaller**: the UI gives its word only at its next look (up to a nap, 120,000 cycles, after the quiet); the
+    line's rate is read once as the game starts (a rate changed mid-game, or an XOFF, isn't seen); dq0handy's base
+    stalled 30 s at layouts 37 and 91, untraced; dq0rom has 93 bytes left.
+
+  hold **merged** 2026-12-15 (0dde93d2): the suite 608 of 608 on the merged head; against leash's merge 24 tests past
+  the noise list, each traced in the report (sections 6 and 7): a line's echo after the news before it, an event
+  judged seen at its own square, the pit's square kept in sight, a body in plain view named, and dq0askhold's
+  real-pace game (W10's); the books clean; the game ROM chip (U36) changed, prom0-2 not. At the turns pace a line's
+  echo now waits for the news before it: up to 3.6 s (dq0tasks' dig start), 1.2 to 1.8 s commonly. Trends noted:
+  dq0traces' step 1,948,459 (7.9% over its 1,805,880; leash's 1,846,859), new past 5%; the menacing look (32.0%),
+  dq0lookfar's turn left (6.1%) and dq0starttime (5.1%) as before. The UI's main RAM 3,194 free.
 - **G17.** dq0answer's things lines at 81-87%: a speed branch of their own (ix_pick, o_pacing)? A referee's blow giving
   way to a typed line? Source: speed13 1, 2. RT1's stage 3 (rt3, 2026-12-10, built/2026-12-09-rt3.md sections 4
   and 8) didn't change the whetstone's own work (its worst window's foreground 562,325 cycles, the base's 562,060; no
