@@ -77,13 +77,9 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   alone changed. Trends noted: dq0answer's turns "dig down" first letter 272,506 (7.1% over its 254,521), its menacing
   look's longest pause 311,991 (36.6% over its 228,356; D17's pause is 1.79M), dq0lookfar's played "turn left" first
   letter 592,873 (10.5% over its 536,618; 82% of D17).
-- **W11. Denizens' walks, after aim** (built/2026-12-11-aim.md sections 9 and 10). The first is next in line:
-  - **One past its leash can't step back inside it.** dq0d.c's may() refuses any square further than the walk's lim
-    from home, even one nearer home. So one left past its leash can't step for that walk: past its range no wander,
-    past twice its range and 8 no day's walk (to bed, a meal, its watch). The base's for one that fled (its flight
-    goes four times its range and 8) and an ally let go far from home; aim's lift (a walk to a thing seen is off the
-    leash, P1) adds one whose walk to a thing took it up to three squares past. The fix: may() lets a step nearer home
-    through whatever the leash. It's every walk's, so it moves turns-pace games after flights: its own brief.
+- **W11. Denizens' walks, after aim** (built/2026-12-11-aim.md sections 9 and 10):
+  - (One past its leash can't step back inside it: **fixed** in leash, 2026-12-14, built/2026-12-14-leash.md; a lair
+    keeper's leash is now its lair's room. Its follow-ups are W12.)
   - **Memory beyond sight** (decided by S3 and Ac4, 2026-12-11, not asked): a denizen remembers the square of a wanted
     thing it saw, goes back for it within its leash, and forgets it when it perceives it gone. It needs a memory the
     world's ask doesn't wipe (the ask carrying the remembered square, or the like). aim's four squares (beyond them
@@ -103,6 +99,33 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   look's longest pause 325,150 (42.4% over its 228,356; D17's pause 1.79M), dq0starttime's seed 123456789 start
   326,514,548 (5.2% over its 310,518,303). dq0letwhich's sweep (aim's, section 7): worsts 550,189 / 553,271 /
   565,413 at layouts 0 / 37 / 91, the last 3,789 over bw's, the denizens' turn landing in its window (W10).
+- **W12. After leash** (built/2026-12-14-leash.md sections 3, 4 and 11):
+  - **Home on another stratum** (decided by P1 and P2, 2026-12-14, not asked): a creature off its home's stratum goes
+    back to it across a flight. No mind crosses a flight today but an ally coming along, so it needs a mind that is
+    no ally to find and cross one. The interim: it walks toward the square over or under its home (section 4).
+  - **A hole in Ti4's hold** (dq0w.c's turn_held): its quiet (TURN_QUIET) is counted from the last news the world
+    saw, while the UI may still be saying it, so a line typed just after the news can be taken a turn later than one
+    typed sooner. The fix: count the quiet from the UI's having said the news, or from its last look at the keys.
+    dq0locktask passes at -R 5 by its scene's margin; at -R 7 (layout 0) or -R 4 (37, 91) its games part. That is
+    the reproduction: the fix puts dq0locktask back on -R 7.
+  - **A walk to and fro for good** (s_way and step_for, the base's): a walker whose way's next square is taken takes
+    its greedy step, which round a corner leads back the way it came, and it goes to and fro while the square stays
+    taken. In dq0folkmeals' day game at its own dice two soldiers miss a meal so (it plays at -R 6). The fix (wait,
+    or bar the square just left) changes every walk that meets another walker on its way.
+  - **An unseen hungry lair beast roams twice as far as a seen one** (P2): roam's reach for a lair keeper is its
+    room's width, which fends doubles, so s_wander's box is 4w+1 squares across; decide's hungry reach is twice half
+    the room's length, about w. Before leash both were 4.
+  - **dq0line's held dwarf misses the character at some dice** (the base's too, at -R 2): one of its readings is 0,
+    its eyes turned away once as it decides. Unread.
+
+  leash **merged** 2026-12-14 (18627fc6): the suite 604 of 604 on the merged head; against aim's merge 21 tests past
+  the noise list, each traced (the report's section 7): eleven scenes re-set (the dice offset alone) and dq0line's
+  held dwarf's home held, lair folk about their rooms, walks home, and dq0askhold's and dq0scene's real-pace games
+  (W10's); the books clean; no ROM chip changed. Trends noted: dq0answer's played look's longest pause 368,974
+  (50.2% over its 245,604; D17's pause 1.79M) and played inventory first letter 244,358 (5.0% over its 232,695); the
+  menacing look (36.4%), dq0lookfar's turn left (6.3%) and dq0starttime (5.4%) as before. dq0letwhich's sweep (the
+  report's section 8): worsts 564,283 and 575,366 at layouts 0 and 37, over aim's, the minds' and the world's turn in
+  the line's window (W10); none past 85%.
 - **G17.** dq0answer's things lines at 81-87%: a speed branch of their own (ix_pick, o_pacing)? A referee's blow giving
   way to a typed line? Source: speed13 1, 2. RT1's stage 3 (rt3, 2026-12-10, built/2026-12-09-rt3.md sections 4
   and 8) didn't change the whetstone's own work (its worst window's foreground 562,325 cycles, the base's 562,060; no
