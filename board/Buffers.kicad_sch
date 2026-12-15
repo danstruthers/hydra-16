@@ -4938,7 +4938,7 @@
 		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "42294a47-9e90-451a-bfc0-05915f9cf0f6")
-		(property "Reference" "C76"
+		(property "Reference" "C48"
 			(at 36.83 88.9062 0)
 			(effects
 				(font
@@ -4992,7 +4992,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
-					(reference "C76")
+					(reference "C48")
 					(unit 1)
 				)
 			)
@@ -5449,7 +5449,7 @@
 		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "df3321c3-464e-40d8-81a9-573fbf6d0079")
-		(property "Reference" "C77"
+		(property "Reference" "C47"
 			(at 87.63 88.9062 0)
 			(effects
 				(font
@@ -5503,7 +5503,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
-					(reference "C77")
+					(reference "C47")
 					(unit 1)
 				)
 			)
@@ -5585,7 +5585,7 @@
 		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "eaa89853-b05c-44df-adad-f96ebe9c1aaa")
-		(property "Reference" "C78"
+		(property "Reference" "C26"
 			(at 49.53 88.9062 0)
 			(effects
 				(font
@@ -5639,7 +5639,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/be1fd2da-2765-4044-ae46-297533c36c50"
-					(reference "C78")
+					(reference "C26")
 					(unit 1)
 				)
 			)

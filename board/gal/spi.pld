@@ -25,7 +25,8 @@ Device    g22v10 ;
  * of it while DMAB is low (a DMA master has the bus; R18 pulls RWB
  * up): 1.8D's U61A, a 74F125 with DMA, DMAB inverted, on its /OE.
  *
- * Pin 20 is not used.  SR_OUT is on pin 19, for a probe.
+ * And U47 makes PHI1, PHI2 inverted, for the slots (through R27), as
+ * 1.8D's U22 (74ACT240) did.  SR_OUT is on pin 19, for a probe.
  */
 
 /* Inputs */
@@ -52,6 +53,7 @@ PIN 22 = SPI_MOSI ;
 PIN 21 = MISO_BUF ;  /* to CB2 through R14 (470 ohms) */
 PIN 19 = SR_OUT ;    /* the copy of ACR bit 4; fed back */
 PIN 18 = RWB_BUF ;   /* drives RWB (pin 2 reads it back) */
+PIN 20 = PHI1 ;      /* PHI2 inverted, to the slots through R27 */
 
 /* A CPU write to the ACR, while PHI2 is high (the VIA takes D4 as PHI2 falls) */
 ACRW = IOP0 & A3 & !A2 & A1 & A0 & !RWB & PHI2 ;
@@ -77,3 +79,6 @@ MISO_BUF.OE = !SR_OUT ;
 /* The CPU's RWB onto the bus, off while a DMA master has it */
 RWB_BUF    = P_RWB ;
 RWB_BUF.OE = DMAB ;
+
+/* PHI1 for the slots */
+PHI1 = !PHI2 ;

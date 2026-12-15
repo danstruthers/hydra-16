@@ -3451,6 +3451,7 @@
 			)
 			(embedded_fonts no)
 		)
+
 	)
 	(text "Decoupling (1.8D): C58 at the YM2151, C60 at the YM3012, C61/C11 at U42's\n+12 V/-12 V, C13/C16 at IC1's. R29 (0 ohms, or a ferrite bead) joins GNDA\nto GND here, beside the YM3012: before, they met only inside the supply."
 		(exclude_from_sim no)
@@ -5938,7 +5939,7 @@
 			)
 		)
 	)
-	(global_label "!RWB"
+	(global_label "!RWB_M"
 		(shape input)
 		(at 49.53 109.22 180)
 		(fields_autoplaced yes)
@@ -10047,7 +10048,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "cdbe1acd-d4a5-4490-9e4a-722929eaccc2")
-		(property "Reference" "R29"
+		(property "Reference" "R1"
 			(at 180.34 148.59 0)
 			(effects
 				(font
@@ -10101,7 +10102,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/18057e61-facc-4a14-82c5-5f534ac6d8bb"
-					(reference "R29")
+					(reference "R1")
 					(unit 1)
 				)
 			)

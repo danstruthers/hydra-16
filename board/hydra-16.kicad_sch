@@ -8692,6 +8692,7 @@
 			)
 			(embedded_fonts no)
 		)
+
 	)
 	(text "TASK RAM"
 		(exclude_from_sim no)
@@ -17846,28 +17847,6 @@
 			)
 		)
 	)
-	(global_label "!RWB"
-		(shape input)
-		(at 154.94 153.67 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "b02e8ac8-9ae1-46fa-b093-9285c01298e4")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 147.3586 153.67 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-				(hide yes)
-			)
-		)
-	)
 	(global_label "BE"
 		(shape bidirectional)
 		(at 209.55 92.71 0)
@@ -22829,6 +22808,72 @@
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c"
 					(page "8")
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 154.94 153.67 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "4996ffa0-d857-4a4a-8d2d-54e9087668fb")
+		(property "Reference" "#PWR0207"
+			(at 154.94 160.02 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 158.75 153.67 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Footprint" ""
+			(at 154.94 153.67 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 154.94 153.67 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 154.94 153.67 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "ddc1cf62-bf6c-430e-8c2d-5b542d580f3d")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c"
+					(reference "#PWR0207")
+					(unit 1)
 				)
 			)
 		)

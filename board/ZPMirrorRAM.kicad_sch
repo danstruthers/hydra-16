@@ -2361,23 +2361,7 @@
 			)
 			(embedded_fonts no)
 		)
-	)
-	(text "1.9A: nZPR0_W and nZPR1_W, the bank registers' write strobes, come from U9\n(Address Decode), where 1.8D's U16 made them. U23's ~E1 is tied low (PHI1 in 1.8D):\nnBRA_S follows the address, so the banked RAMs' /CS does too, and the gated\n/WE (RWB_M) times their writes, as it does the task RAM's (U7).\nThe bank registers are U51 (RAM) and U53 (ROM), CY7C199 SRAMs, in place of 1.8D's\nIC1-IC4 (74LS219): 16 bytes each, one a task (A0-A3 = T0-T3). Each one's I/O drives\nRAMB0-7 or ROMB0-7, but while its strobe is low (its /OE and /WE), when U52 or U54\nputs D0-D7 there. D2 and D3 go to bits 3 and 2, as in 1.8D."
-		(exclude_from_sim no)
-		(at 27.94 167.64 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left top)
-		)
-		(uuid "1e43c1b9-fbdb-4ac1-bfa5-68c7bb51f9df")
-	)
-	(junction
-		(at 34.29 147.32)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "0aa60cf3-809f-4fc3-9f85-f7aa5ee62e14")
+
 	)
 	(junction
 		(at 96.52 144.78)
@@ -2510,12 +2494,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "bdd3ac50-539f-424f-929f-52a5f3c03ae6")
-	)
-	(junction
-		(at 34.29 73.66)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "cd5aa8c9-411f-434f-886c-0f5eced4a438")
 	)
 	(junction
 		(at 181.61 138.43)
@@ -3425,16 +3403,6 @@
 	)
 	(wire
 		(pts
-			(xy 35.56 144.78) (xy 34.29 144.78)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "7abda3f8-9410-4857-ac52-3848e8b628f9")
-	)
-	(wire
-		(pts
 			(xy 195.58 52.07) (xy 193.04 52.07)
 		)
 		(stroke
@@ -3955,16 +3923,6 @@
 	)
 	(wire
 		(pts
-			(xy 34.29 71.12) (xy 34.29 73.66)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c2f2dee3-f279-40e5-9a1a-524ad11f10ff")
-	)
-	(wire
-		(pts
 			(xy 35.56 109.22) (xy 30.48 109.22)
 		)
 		(stroke
@@ -4265,16 +4223,6 @@
 	)
 	(wire
 		(pts
-			(xy 35.56 71.12) (xy 34.29 71.12)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ef89be64-ec73-4e67-a63f-c2e9e1b6a585")
-	)
-	(wire
-		(pts
 			(xy 33.02 58.42) (xy 33.02 60.96)
 		)
 		(stroke
@@ -4302,16 +4250,6 @@
 			(type default)
 		)
 		(uuid "f4483f9c-9a12-4436-8d33-0a4f871bc842")
-	)
-	(wire
-		(pts
-			(xy 34.29 144.78) (xy 34.29 147.32)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f88dd14a-6a57-42ae-a0b7-27169d90ad30")
 	)
 	(wire
 		(pts
@@ -4889,28 +4827,6 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
-				(hide yes)
-			)
-		)
-	)
-	(global_label "PHI1"
-		(shape input)
-		(at 167.64 128.27 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "54dc5b97-633f-4d51-9073-ada8fd30da51")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 160.24 128.27 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
 				(hide yes)
 			)
 		)
@@ -7018,7 +6934,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "525101bc-7206-4e16-8c25-e447d9e9028d")
-		(property "Reference" "U54"
+		(property "Reference" "U40"
 			(at 121.92 111.76 0)
 			(effects
 				(font
@@ -7124,7 +7040,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/b525633b-f72d-4f83-aa63-6fabb8850756"
-					(reference "U54")
+					(reference "U40")
 					(unit 1)
 				)
 			)
@@ -8070,7 +7986,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "9dc60059-edec-4a2c-b26b-b12067e45f47")
-		(property "Reference" "U52"
+		(property "Reference" "U17"
 			(at 121.92 38.1 0)
 			(effects
 				(font
@@ -8176,7 +8092,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/b525633b-f72d-4f83-aa63-6fabb8850756"
-					(reference "U52")
+					(reference "U17")
 					(unit 1)
 				)
 			)
@@ -8388,7 +8304,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "b4a294a5-1e2d-4a77-9b36-59db78d1b05c")
-		(property "Reference" "U51"
+		(property "Reference" "U16"
 			(at 60.96 17.78 0)
 			(effects
 				(font
@@ -8518,7 +8434,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/b525633b-f72d-4f83-aa63-6fabb8850756"
-					(reference "U51")
+					(reference "U16")
 					(unit 1)
 				)
 			)
@@ -8598,7 +8514,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "c3a8dfa3-df78-4127-a909-e29d9fd5ed36")
-		(property "Reference" "U53"
+		(property "Reference" "U39"
 			(at 60.96 91.44 0)
 			(effects
 				(font
@@ -8728,7 +8644,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/b525633b-f72d-4f83-aa63-6fabb8850756"
-					(reference "U53")
+					(reference "U39")
 					(unit 1)
 				)
 			)
@@ -9063,5 +8979,134 @@
 				)
 			)
 		)
+	)
+	(junction
+		(at 33.02 68.58)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "37b9042e-2739-41a7-9536-a54a7db5f840")
+	)
+	(junction
+		(at 33.02 142.24)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "1d1f2358-105f-4fa1-b956-04532d5f4b19")
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 167.64 128.27 270)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "3ab2d9c1-1c78-4737-9535-dec546d8f99a")
+		(property "Reference" "#PWR0198"
+			(at 167.64 134.62 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 163.83 128.27 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Footprint" ""
+			(at 167.64 128.27 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 167.64 128.27 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 167.64 128.27 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "18989acf-796d-418a-9df3-fa5dca3d5eb8")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/b525633b-f72d-4f83-aa63-6fabb8850756"
+					(reference "#PWR0198")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(text "1.9A: nZPR0_W and nZPR1_W, the bank registers' write strobes, come from U9\n(Address Decode), where 1.8D's U16 made them. U23's ~E1 is tied low (PHI1 in 1.8D):\nnBRA_S follows the address, so the banked RAMs' /CS does too, and the gated\n/WE (RWB_M) times their writes, as it does the task RAM's (U7). U24's ~E1 is tied low\ntoo: nBRO_S (U8) is a read while PHI2 is high, and the banked ROMs' /OE are low.\nThe bank registers are U16 (RAM) and U39 (ROM), CY7C199 SRAMs, in place of 1.8D's\nIC1-IC4 (74LS219): 16 bytes each, one a task (A0-A3 = T0-T3). /CE and /OE are tied\nlow, so each one's I/O drives RAMB0-7 or ROMB0-7 except while its strobe (its /WE) is\nlow: it turns its outputs off then (tHZWE) and U17 or U40 puts D0-D7 there. D2 and\nD3 go to bits 3 and 2, as in 1.8D."
+		(exclude_from_sim no)
+		(at 27.94 167.64 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "4c15e790-64d4-49a3-bbbd-20faf31461be")
+	)
+	(wire
+		(pts
+			(xy 35.56 71.12) (xy 33.02 71.12)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b8236482-b2ef-4211-a10a-2035b2df9d7e")
+	)
+	(wire
+		(pts
+			(xy 33.02 71.12) (xy 33.02 68.58)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0d963240-a70a-4185-bbae-3d9e1b66a822")
+	)
+	(wire
+		(pts
+			(xy 35.56 144.78) (xy 33.02 144.78)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f7373edb-2c3b-4059-911f-41a83d64747f")
+	)
+	(wire
+		(pts
+			(xy 33.02 144.78) (xy 33.02 142.24)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5d046ef8-e0f5-4687-b3b7-a565544cc076")
 	)
 )

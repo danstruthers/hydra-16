@@ -1,6 +1,6 @@
 Name      IRQ ;
 PartNo    U10 ;
-Date      2026-12-11 ;
+Date      2026-12-12 ;
 Revision  1.9A ;
 Designer  Hydra-16 ;
 Company   Hydra-16 ;
@@ -12,8 +12,13 @@ Device    g22v10 ;
  * The IRQ priority encoder (ATF22V10C); replaces 1.8D's U17, U18 and U44.
  * Line 0 is the most urgent.  With L the most urgent line asserted,
  * E3-E0 = L ^ 7 (the vector RAM's index, as the two 74LS148s and the
- * 74F00 gave it), and IRQ is high while any line is.  When no line
+ * 74F00 gave it), and nIRQ is low while any line is.  When no line
  * is, E3-E0 do not matter: U45 then passes V3-V0.
+ *
+ * Lines 0-14 only: 1.8D's line 15 had nothing on it but its pull-up,
+ * and its pin reads DMAB.  U10 also makes DMA, DMAB inverted, the
+ * address and data buffers' enable (U18, U44, U20): with nIRQ to U11B
+ * (to the CPU's IRQB), 1.8D's U22 (74ACT240).
  */
 
 /* Inputs, the interrupt lines, active low */
@@ -32,20 +37,20 @@ PIN 13 = !IRQ11 ;
 PIN 14 = !IRQ12 ;
 PIN 15 = !IRQ13 ;
 PIN 16 = !IRQ14 ;
-PIN 17 = !IRQ15 ;
+PIN 17 = DMAB ;    /* low: a DMA master has the bus */
 
 /* Outputs */
-PIN 18 = !NOIRQ ;  /* IRQ: high while any line is asserted (to U22, U45) */
-PIN 19 = E3 ;      /* to U45 I1d */
-PIN 20 = E2 ;      /* to U45 I1c */
-PIN 21 = E1 ;      /* to U45 I1b */
-PIN 22 = E0 ;      /* to U45 I1a */
-/* Pin 23 is not used. */
+PIN 18 = NOIRQ ;   /* nIRQ: low while any line is asserted (U45, U11B) */
+PIN 19 = E3 ;      /* to U45 I0d */
+PIN 20 = E2 ;      /* to U45 I0c */
+PIN 21 = E1 ;      /* to U45 I0b */
+PIN 22 = E0 ;      /* to U45 I0a */
+PIN 23 = DMA ;     /* high while a DMA master has the bus */
 
 NOIRQ = !IRQ0 & !IRQ1 & !IRQ2 & !IRQ3 & !IRQ4 & !IRQ5 & !IRQ6 & !IRQ7
-      & !IRQ8 & !IRQ9 & !IRQ10 & !IRQ11 & !IRQ12 & !IRQ13 & !IRQ14 & !IRQ15 ;
+      & !IRQ8 & !IRQ9 & !IRQ10 & !IRQ11 & !IRQ12 & !IRQ13 & !IRQ14 ;
 
-/* E3: L is 8-15 (none of 0-7 asserted) */
+/* E3: L is 8-14 (none of 0-7 asserted) */
 E3 = !IRQ0 & !IRQ1 & !IRQ2 & !IRQ3 & !IRQ4 & !IRQ5 & !IRQ6 & !IRQ7 ;
 
 /* E2: L is 0-3 or 8-11 */
@@ -73,3 +78,5 @@ E0 = IRQ0
    # !IRQ1 & !IRQ3 & !IRQ5 & !IRQ7 & !IRQ9 & IRQ10
    # !IRQ1 & !IRQ3 & !IRQ5 & !IRQ7 & !IRQ9 & !IRQ11 & IRQ12
    # !IRQ1 & !IRQ3 & !IRQ5 & !IRQ7 & !IRQ9 & !IRQ11 & !IRQ13 & IRQ14 ;
+
+DMA = !DMAB ;

@@ -1,6 +1,6 @@
 Name      DECA ;
 PartNo    U8 ;
-Date      2026-12-11 ;
+Date      2026-12-12 ;
 Revision  1.9A ;
 Designer  Hydra-16 ;
 Company   Hydra-16 ;
@@ -38,7 +38,7 @@ PIN 15 = A4 ;
 /* Outputs, all active low but DDIR */
 PIN 23 = !IO ;     /* nIO_S:  $FF00-$FFFF while PHI2 (U19, the slots)   */
 PIN 22 = !BRA ;    /* nBRA_S: $8000-$9FFF, not gated (banked RAM, U23)  */
-PIN 21 = !BRO ;    /* nBRO_S: $A000-$DFFF while PHI2 (banked ROM, U24)  */
+PIN 21 = !BRO ;    /* nBRO_S: a read of $A000-$DFFF while PHI2 (U24)    */
 PIN 20 = !ROMH ;   /* nROMH_S, to U9: $E000-$FEFF while PHI2           */
 PIN 19 = !SYS ;    /* nSYS_S, to U9: $FFF0-$FFFF while PHI2            */
 PIN 18 = !ZPW ;    /* nZPW_S, to U9: a write to $0000-$000F, PHI2 high */
@@ -51,8 +51,10 @@ IO   = PHI2 & A15 & A14 & A13 & A12 & A11 & A10 & A9 & A8 ;
    gated /WE (MWE) times their writes, as the task RAM (U7, CE = A15) does. */
 BRA  = A15 & !A14 & !A13 ;
 
-BRO  = PHI2 & A15 & A14 & !A13
-     # PHI2 & A15 & !A14 & A13 ;
+/* Reads only: the banked ROMs' /OE is tied low, so their select is
+   their output enable too, and a write to the window selects none. */
+BRO  = PHI2 & RWB & A15 & A14 & !A13
+     # PHI2 & RWB & A15 & !A14 & A13 ;
 
 ROMH = PHI2 & A15 & A14 & A13 & !(A12 & A11 & A10 & A9 & A8) ;
 
