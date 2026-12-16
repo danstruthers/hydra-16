@@ -124,10 +124,8 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   report's section 8): worsts 564,283 and 575,366 at layouts 0 and 37, over aim's, the minds' and the world's turn in
   the line's window (W10); none past 85%.
 - **W13. After hold** (built/2026-12-14-hold.md sections 10 and 11):
-  - **Ti4 at a short task's step** (decided by Ti4, 2026-12-15, not asked): a line typed during a short step, or
-    between a reach's steps, races the step, so where it's taken (and its echo among the step's words) depends on how
-    fast it was typed. The world is to hold a short step for a line's keys, as turn_held holds a long task's turn;
-    dq0reachstop's, dq0reachflee's and dq0stopsweep's checks then tighten to one outcome. Its own branch, next.
+  - (Ti4 at a short task's step: **fixed** in stephold, 2026-12-16, built/2026-12-15-stephold.md; the stop tests ask
+    one outcome. Its follow-ups are W14.)
   - **Real paces: a heard act kept while a line is typed** (asked; the report's question 1): an act kept with the
     news (noise_kept: "closes with you") is told after the blow it led to, which is told at once. Should the act go
     with its blow, or stay with the news?
@@ -168,6 +166,30 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   echo now waits for the news before it: up to 3.6 s (dq0tasks' dig start), 1.2 to 1.8 s commonly. Trends noted:
   dq0traces' step 1,948,459 (7.9% over its 1,805,880; leash's 1,846,859), new past 5%; the menacing look (32.0%),
   dq0lookfar's turn left (6.1%) and dq0starttime (5.1%) as before. The UI's main RAM 3,194 free.
+- **W14. After stephold** (built/2026-12-15-stephold.md section 10):
+  - **A stop between a list's parts says "You aren't doing anything to stop."** (decided by P3, not asked): it lets
+    the list's rest go, as a stop between "take all"'s things does, so its words are to be theirs, "You stop there."
+    The base's words too; small, the UI's.
+  - **A command that takes no time** (a look, the inventory): the denizens' turn at its words isn't held, so a line
+    typed at them could be echoed either side of news that turn tells. No test finds such news. Holding it would hold
+    every command's prompt for the quiet, after a look's rest.
+  - **The margin past the quiet** (hold's too): a key after TURN_QUIET but before the UI's next look (up to a tick and
+    a pass of its loop) is taken before the next step. The ACIA keeps no time of its own to count from.
+  - **The reaches made faster, untraced**: a reach's command takes 0.7M to 3.8M cycles less on average by kind, though
+    each step waits for its quiet (the pack off to "You hold the backpack open." 10.68M in the base, 8.88M now). A
+    profile of one such gap in both would say why.
+  - **The steps' pace**: a list's and "take all"'s steps now wait some 0.4M cycles each (the denizens' turn after the
+    quiet). Running the senses' look and the denizens' turn while the words go out would need their outcome to wait
+    for a line typed in the quiet; only if it's found slow in play.
+  - **dq0stopsweep stays on the noise list**: its stops come at fixed cycles, so the layouts put them at other places
+    against the words; each lands where the rule says for its key (its new check).
+
+  stephold **merged** 2026-12-16 (60d53030): the suite 609 of 609 on the merged head (dq0stephold new); against hold's
+  merge 4 tests past the noise list, each traced in the report (section 7): dq0reachstop's and dq0reachflee's stops at
+  the step whose words were out, dq0packsteps' and dq0lookkeys' echoes after the step's words; and dq0askhold's
+  real-pace game (W10's); the books clean; the game ROM chip (U36) changed, prom0-2 not. A list's and "take all"'s
+  steps now wait for the quiet after their words, some 0.4M cycles each. No trend past 5%. The UI's main RAM 3,202
+  free, the world's 2,440.
 - **G17.** dq0answer's things lines at 81-87%: a speed branch of their own (ix_pick, o_pacing)? A referee's blow giving
   way to a typed line? Source: speed13 1, 2. RT1's stage 3 (rt3, 2026-12-10, built/2026-12-09-rt3.md sections 4
   and 8) didn't change the whetstone's own work (its worst window's foreground 562,325 cycles, the base's 562,060; no
