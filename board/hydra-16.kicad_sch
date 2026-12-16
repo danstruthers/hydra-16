@@ -9065,6 +9065,10 @@
 		(uuid "1b9a3d9f-61fb-4bff-a9fe-edb8285580e8")
 	)
 	(no_connect
+		(at 207.01 100.33)
+		(uuid "a9e690cf-a224-46eb-9388-ada4ddd45b11")
+	)
+	(no_connect
 		(at 119.38 31.75)
 		(uuid "3bd109b2-1517-451f-bbb0-9b45fd0f5643")
 	)
@@ -22429,7 +22433,7 @@
 		)
 	)
 	(sheet
-		(at 228.6 95.885)
+		(at 228.6 96.52)
 		(size 21.59 3.81)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -22444,7 +22448,7 @@
 		)
 		(uuid "18057e61-facc-4a14-82c5-5f534ac6d8bb")
 		(property "Sheetname" "Sound"
-			(at 228.6 95.123 0)
+			(at 228.6 95.758 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -22453,7 +22457,7 @@
 			)
 		)
 		(property "Sheetfile" "Sound.kicad_sch"
-			(at 228.6 100.203 0)
+			(at 228.6 100.838 0)
 			(effects
 				(font
 					(size 1.27 1.27)

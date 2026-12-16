@@ -157,7 +157,7 @@
 				(pin power_in line
 					(at -12.7 27.94 0)
 					(length 2.54)
-					(name "-5V"
+					(name "+3.3V"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1346,7 +1346,7 @@
 				(pin power_in line
 					(at -12.7 27.94 0)
 					(length 2.54)
-					(name "-5V"
+					(name "+3.3V"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2535,7 +2535,7 @@
 				(pin power_in line
 					(at -12.7 27.94 0)
 					(length 2.54)
-					(name "-5V"
+					(name "+3.3V"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -3724,7 +3724,7 @@
 				(pin power_in line
 					(at -12.7 27.94 0)
 					(length 2.54)
-					(name "-5V"
+					(name "+3.3V"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -4913,7 +4913,7 @@
 				(pin power_in line
 					(at -12.7 27.94 0)
 					(length 2.54)
-					(name "-5V"
+					(name "+3.3V"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -6102,7 +6102,7 @@
 				(pin power_in line
 					(at -12.7 27.94 0)
 					(length 2.54)
-					(name "-5V"
+					(name "+3.3V"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -19392,7 +19392,7 @@
 			)
 		)
 	)
-	(global_label "-5V"
+	(global_label "+3.3VF"
 		(shape input)
 		(at 143.51 33.02 180)
 		(fields_autoplaced yes)
@@ -20448,7 +20448,7 @@
 			)
 		)
 	)
-	(global_label "-5V"
+	(global_label "+3.3VF"
 		(shape input)
 		(at 83.82 33.02 180)
 		(fields_autoplaced yes)
@@ -21020,7 +21020,7 @@
 			)
 		)
 	)
-	(global_label "-5V"
+	(global_label "+3.3VF"
 		(shape input)
 		(at 26.67 123.19 180)
 		(fields_autoplaced yes)
@@ -21240,7 +21240,7 @@
 			)
 		)
 	)
-	(global_label "-5V"
+	(global_label "+3.3VF"
 		(shape input)
 		(at 83.82 123.19 180)
 		(fields_autoplaced yes)
@@ -21856,7 +21856,7 @@
 			)
 		)
 	)
-	(global_label "-5V"
+	(global_label "+3.3VF"
 		(shape input)
 		(at 26.67 33.02 180)
 		(fields_autoplaced yes)
@@ -23528,7 +23528,7 @@
 			)
 		)
 	)
-	(global_label "-5V"
+	(global_label "+3.3VF"
 		(shape input)
 		(at 203.2 33.02 180)
 		(fields_autoplaced yes)

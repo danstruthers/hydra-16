@@ -1,0 +1,7 @@
+(version 1)
+
+# The slot bus is routed between the slots' 2.54 mm pins with 0.2 mm of clearance;
+# the Clock class's 0.3 mm applies everywhere but at the slot connectors (J12-J17).
+(rule "Clock nets at the slot connectors"
+	(constraint clearance (min 0.2mm))
+	(condition "(A.NetClass == 'Clock' || B.NetClass == 'Clock') && (A.memberOfFootprint('J12') || B.memberOfFootprint('J12') || A.memberOfFootprint('J13') || B.memberOfFootprint('J13') || A.memberOfFootprint('J14') || B.memberOfFootprint('J14') || A.memberOfFootprint('J15') || B.memberOfFootprint('J15') || A.memberOfFootprint('J16') || B.memberOfFootprint('J16') || A.memberOfFootprint('J17') || B.memberOfFootprint('J17'))"))

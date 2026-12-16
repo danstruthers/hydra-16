@@ -1,6 +1,6 @@
 # Hydra-16 V1.9A: what changed from 1.8D
 
-Five things:
+Six things:
 
 * **The SPI bus can run through the VIA's shift register** (CB1 its clock, CB2 its data) in both directions, as well as
   bit-banged on port B as before. A byte takes at least 16 PHI2 cycles in the shift register (about 18-22 in a real
@@ -20,6 +20,8 @@ Five things:
   read-back in one chip, in place of nine (four 74F573s, four 74F541s and a 74F02); the clock is a 14.31818 MHz
   oscillator can and a 74ACT161, in place of the crystal, a 74ACT14 and a 74F191; and the 74ACT240's inverters are in
   the GALs. The board has 18 74-series chips, not 25, and 48 ICs, not 55. The new parts are all through-hole (DIP).
+* **Slot pin 9 is +3.3 V, not -5 V** (*Slot pin 9*, below): the ATX supply's +3.3 V through F1, a 2 A resettable
+  fuse. The -5 V (ATX pin 20), which only the slots had, is left open.
 
 Everything else is 1.8D's. The schematic's spare gates are tied off one way throughout, and each IC has one 100 nF
 capacitor.
@@ -44,13 +46,13 @@ FFF registers' U48-U55 and U57; U22 (74ACT240), U39 (74ACT14) and U40 (74F191); 
 C48; and the capacitors C13, C16-C22, C26, C46, C58-C61, C66-C75 and C79. Some of these numbers are used again (*Renumbered*,
 below). Each IC has one 100 nF capacitor: AddressDecode's five (C14, C15, C23-C25) for U8, U9, U11, U19 and U21;
 ZPMirrorRAM's C27-C30 for U16, U17, U39 and U40; FFF_Registers' C66-C69 for U12-U15; IRQ_P_E's three (C57, C62, C63)
-for U46, U10 and U45; C70 for U47; Clocks' C64 for U22 (the oscillator, Y1, has none of its own). Place each at its chip when the PCB is laid
+for U46, U10 and U45; C70 for U47; Clocks' C64 for U22 and C46 for the oscillator, Y1. Place each at its chip when the PCB is laid
 out.
 
 ### Renumbered
 
 Part numbers in this document are 1.9A's; a part that is gone is named as 1.8D's ("1.8D's U8"). The 1.9A numbers have
-no gaps but C46 (Y1's capacitor, taken out after the renumbering): U1-U47, C1-C70, R1-R27, J1-J29, Y1, IC1. To close them, only the parts numbered above each count moved, each into a gap
+no gaps: U1-U47, C1-C74, R1-R27, J1-J29, F1, Y1, IC1. To close them, only the parts numbered above each count moved, each into a gap
 (the GALs into the numbers of the decode and IRQ chips they replace), so every other part keeps its 1.8D number:
 
 | Prefix | 1.8D or first 1.9A draft → 1.9A |
@@ -62,7 +64,8 @@ no gaps but C46 (Y1's capacitor, taken out after the renumbering): U1-U47, C1-C7
 | IC | IC9 → IC1 (the mixer's NJM4556A, on Sound: 1.8D's IC1-IC8 are gone) |
 
 U16, U17, U39, U40 and U46 are new: the bank registers' SRAMs and buffers, and the vectors' SRAM. So are U12-U15 (the
-74F543s), U22 (the 74ACT161), Y1 (the oscillator) and C66-C69, in numbers 1.8D's parts had.
+74F543s), U22 (the 74ACT161), Y1 (the oscillator) and its C46, and C66-C69, in numbers 1.8D's parts had; F1 and C71-C74 (the slots' +3.3 V) are
+new numbers.
 
 The docs (`docs/`, `manual/`) describe the 1.8D board and keep its numbers.
 
@@ -338,6 +341,50 @@ Its four inverters are gone (*Spares*, above): `DMA` is U10's (pin 23), `PHI1_SR
 an HCT gate, and one that times anything off its edges wants U47 a -7. No card on hand uses PHI1 (the Vera X card
 leaves pin 37 unconnected), and nothing on the board does now.
 
+## Slot pin 9: +3.3 V (`Clocks.kicad_sch`, `Connectors.kicad_sch`)
+
+1.8D brought the ATX supply's -5 V (J11 pin 20) to pin 9 of each slot, and nothing on the board used it. 1.9A brings
++3.3 V there instead, for cards with 3.3 V parts: J11's +3.3 V pins (1, 2, 12 and 13) go through **F1**, a 2 A
+resettable fuse (Bourns MF-RHT200), to the net `+3.3VF`, each slot's pin 9. **C71** (100 nF) is before F1;
+after it, **C72** (47 uF) and **C73** and **C74** (100 nF) are at the slots, C73 at slot 0 and C74 at slot 5. J11
+pin 20 is left unconnected. A card made for 1.8D that takes -5 V from pin 9 must not go in a 1.9A slot.
+
+On the PCB, +3.3 V runs on In4 from J11 to F1, and `+3.3VF` along the slots' pin-9 row. The -12 V and +12 V strips
+cross between them on In4, so F1's pin 2 reaches the row by a 2 mm track on B.Cu.
+
+## The PCB
+
+Set up for JLCPCB's six-layer process (0.09 mm track and space). The layers are 1.8D's:
+
+| Layer | Carries |
+| :--- | :--- |
+| F.Cu, B.Cu | Signals |
+| In1 (`In1_+5V`) | The +5 V plane |
+| In2 (`In2_GND`) | The GND plane |
+| In3 (`In3_Sig`) | Signals, and GNDA under the sound section |
+| In4 (`In4_Power`) | The +12 V and -12 V strips (1.8D's), +3.3 V from J11 to F1, `+3.3VF` along the slots' pin-9 row, GND elsewhere |
+
+* **The layers' names:** In1 was named `In1_GND` though it carried +5 V, and In2 `In2_+5V` though it carried GND. Only
+  the names changed: +5 V on In2 would lie 0.12 mm under In3's GNDA pour. In4 is a power layer now (it was mixed).
+* **Net classes:** GND and Power have 0.2 mm clearance (was 0.3), and Power has +12 V, -12 V, +3.3 V, `+3.3VF` and
+  +5VA as well as +5 V. A new **Clock** class (0.3 mm tracks, 0.3 mm clearance) has `OSC`, `OSC_DIV2`, `OSC_DIV16`,
+  `PHI2_SRC`, `PHI2`, `PHI1_SRC`, `PHI1`, `P_PHI0`, `HS_CLK_SRC`, `HS_CLK`, `SND_CLK_SRC`, `SND_CLK`,
+  `SER_CLK_SRC`, `SER_CLK`, `SPI_CLK`, `RWB_M` and `!RWB_M`. The slot bus runs between the slots' pins 0.2 mm
+  from them, so `hydra-16.kicad_dru` keeps 0.2 mm for the clock nets at J12-J17.
+* **Minimums:** 0.1 mm for clearance, track width and a zone's connection (they were 0: no check), and at least two
+  spokes for a thermal relief (was one). The zones' reliefs have a 0.3 mm gap and 0.5 mm spokes; J11's power pins and
+  the mounting holes connect solid.
+* **Inner layers:** a through-hole pad (but the mounting holes) has copper only on the inner layers it connects on,
+  leaving more of each plane between the pins.
+* **Mounting holes** are at the ATX positions (H1, H3 and H5 at y 190.5). Tracks and vias on F.Cu and B.Cu keep 5 mm
+  from each plated hole's centre (3.5 mm at H2), for screw heads and standoffs.
+* **ATX position J** (by J11's PS_ON) has no hole on this board: the silk on both sides says NO CASE STANDOFF UNDER J11
+  (PS_ON). Take a case's standoff out there, or it presses on the board's underside.
+* **Moved:** R7 and R13 (the mixer's inputs) from slot 0 to IC1; C5 to U6 (pin 32), C64 to U22 (pin 16), and R27
+  (PHI1's series resistor) to U47 pin 20, its source. F1, C71 and C73 are by slot 0, at the end of +3.3 V's run
+  from J11, and C72 and C74 among the slots.
+* **Plots** go to `Hydra-16-Gerber-1-9A/`.
+
 ## Checked
 
 * **The logic, pin by pin:** every kept part's gates (from the 1.8D netlist) and the GALs (from their `.jed` fuse maps)
@@ -363,6 +410,10 @@ leaves pin 37 unconnected), and nothing on the board does now.
   checks U9's strobes and read select against 1.8D's latch enables and read selects, and U10's `DMA` and U47's PHI1
   against U22's inverters: all match, on the fuse maps and on CUPL's equations. The PCB, updated from the schematic
   (*Not changed*, below), has its parts, references, values, footprints and pad nets.
+* **Slot pin 9 and the PCB's set-up:** the netlist differs from the one before only by F1, C71-C74, `+3.3V`'s and
+  `+3.3VF`'s pins and J11 pin 20 (open). ERC: 113 messages before and after, none new. DRC with the schematic, on a
+  copy with the zones filled: no errors and no parity issues; 18 silk warnings (the moved parts' and H3's labels, to
+  tidy) and the unrouted connections.
 
 ## On the bench
 
@@ -407,6 +458,8 @@ Check these on a scope at 7.16 MHz, with slot cards in:
 * **U22: 74ACT161** (CD74ACT161E), the clock divider. **Y1: a 14.31818 MHz oscillator, 5 V, in an 8-pin DIP can**
   (half-size, pins 1, 4, 5 and 8; pin 1 is tied high, which enables an oscillator that has an enable).
 * **U2's value** is still R65C22-P2 (a 2 MHz Rockwell part, from 1.8D); the timing above is a W65C22N's.
+* **F1: Bourns MF-RHT200** (2 A hold, radial), the slots' +3.3 V fuse. **C72:** 47 uF electrolytic, 6.3 mm, 2.5 mm
+  pitch.
 
 ## Not changed (as 1.8D)
 
@@ -418,7 +471,7 @@ Check these on a scope at 7.16 MHz, with slot cards in:
 * **The PCB** (`hydra-16.kicad_pcb`) is updated from the schematic (parts matched by their symbols' UUIDs, as
   *Tools > Update PCB from Schematic* does) and placed for 1.9A: every part is on the board, and the old routing is
   cleared but for the slots' bus on F.Cu, to be routed again; the zones are not filled. The BOM (`hydra-16-1.8D.csv`)
-  comes from the PCB, so it is made again once the board is done.
+  comes from the PCB, so it is made again once the board is done. Its set-up is under *The PCB*, above.
 
 ## Software
 
