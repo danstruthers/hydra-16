@@ -17573,13 +17573,13 @@
 	(footprint "Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P5.08mm_Horizontal"
 		(layer "F.Cu")
 		(uuid "36011b94-aa4e-4c94-9eef-8b34c6a99a9a")
-		(at -15.875 227.965 -90)
+		(at -15.875 226.695 -90)
 		(descr "Resistor, Axial_DIN0204 series, Axial, Horizontal, pin pitch=5.08mm, 0.167W, length*diameter=3.6*1.6mm^2, http://cdn-reichelt.de/documents/datenblatt/B400/1_4W%23YAG.pdf")
 		(tags "Resistor Axial_DIN0204 series Axial Horizontal pin pitch 5.08mm 0.167W length 3.6mm diameter 1.6mm")
 		(property "Reference" "R6"
-			(at 2.54 0 90)
+			(at -1.655199 -0.0192 0)
 			(layer "F.SilkS")
-			(uuid "d2765dec-927d-4a3d-8d43-bad32c57bf26")
+			(uuid "2b4aeb0d-a829-46cb-b84a-2b51c280eaf1")
 			(effects
 				(font
 					(size 1 1)
@@ -17588,9 +17588,9 @@
 			)
 		)
 		(property "Value" "101"
-			(at 2.54 1.92 270)
-			(layer "F.Fab")
-			(uuid "9b654664-75a0-46fa-aec7-6a87078bcd8c")
+			(at -3.048 -0.0192 180)
+			(layer "F.SilkS")
+			(uuid "78228246-1e20-4f6b-8e63-04fd9402f729")
 			(effects
 				(font
 					(size 1 1)
@@ -17602,7 +17602,7 @@
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "159c7d82-2821-4371-86c6-0ae354857f80")
+			(uuid "90088f65-81ef-4924-baf0-b6ecb80e57e8")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -17614,7 +17614,7 @@
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "059d1303-e516-4417-a08f-2ed613e4b849")
+			(uuid "fb763453-cad6-4d6b-9194-f918eb979543")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -17689,7 +17689,7 @@
 			(uuid "4e2fcb10-d3e3-47e9-9cbd-1deec5a71af6")
 		)
 		(fp_text user "${REFERENCE}"
-			(at 2.54 0 270)
+			(at 2.54 -0.0192 270)
 			(layer "F.Fab")
 			(uuid "c0bbb148-203c-416e-a811-b914b9cca127")
 			(effects
@@ -56693,7 +56693,7 @@
 		(descr "C, Disc series, Radial, pin pitch=5.00mm, diameter*width=5*2.5mm^2, Capacitor, http://cdn-reichelt.de/documents/datenblatt/B300/DS_KERKO_TC.pdf")
 		(tags "C Disc series Radial pin pitch 5.00mm diameter 5mm width 2.5mm Capacitor")
 		(property "Reference" "C81"
-			(at 2.54 0 90)
+			(at 6.731 0.0192 0)
 			(layer "F.SilkS")
 			(uuid "2ad53e73-10d2-4b54-b43c-31b346d2c623")
 			(effects
@@ -56704,8 +56704,8 @@
 			)
 		)
 		(property "Value" "103"
-			(at 2.5 2.5 90)
-			(layer "F.Fab")
+			(at 8.127999 0.0192 0)
+			(layer "F.SilkS")
 			(uuid "55fd3ce8-9452-4d45-9a7d-ec8642514522")
 			(effects
 				(font
@@ -97250,6 +97250,38 @@
 		(uuid "f4f3cf87-4723-46b2-92a2-ce09b7e49cf7")
 	)
 	(segment
+		(start -11.39 157.38)
+		(end -14.8398 160.8298)
+		(width 1)
+		(layer "B.Cu")
+		(net 126)
+		(uuid "5e1cead7-13af-41d9-aa75-fe993d968327")
+	)
+	(segment
+		(start -14.8398 160.8298)
+		(end -14.8398 177.3598)
+		(width 1)
+		(layer "B.Cu")
+		(net 126)
+		(uuid "b3360fdd-7a70-4c13-b77d-3ce62ef1c738")
+	)
+	(segment
+		(start -14.8398 177.3598)
+		(end -19.05 181.57)
+		(width 1)
+		(layer "B.Cu")
+		(net 126)
+		(uuid "c235fd66-4c44-4934-8551-59bdcb30d488")
+	)
+	(segment
+		(start -11.39 203.58)
+		(end -5.89 203.58)
+		(width 1)
+		(layer "B.Cu")
+		(net 126)
+		(uuid "f443dad8-8859-4778-9158-f3d8f73fcfac")
+	)
+	(segment
 		(start -188.610799 61.579201)
 		(end -188.610799 69.713)
 		(width 2)
@@ -98707,8 +98739,8 @@
 				(xy -302.873583 64.466521) (xy -302.873583 68.132407) (xy -169.900127 68.132407) (xy -169.900127 45.72)
 				(xy -70.2118 45.72) (xy -70.2118 28.448) (xy -57.3848 28.448) (xy -57.3848 47.117) (xy -58.65396 47.117)
 				(xy -58.649904 54.483) (xy -50.6538 54.483) (xy -50.6538 37.338) (xy -4.5528 37.338) (xy -4.5528 197.104)
-				(xy -8.52155 197.104) (xy -8.52155 201.93) (xy -3.94955 201.93) (xy -3.94955 205.232) (xy -13.1888 205.232)
-				(xy -13.1888 203.2) (xy -20.84055 203.2) (xy -20.84055 206.883) (xy -17.250246 206.883) (xy -17.250246 211.582)
+				(xy -8.52155 197.104) (xy -8.52155 201.93) (xy -3.94955 201.93) (xy -3.94955 206.121) (xy -13.9508 206.121)
+				(xy -13.9508 203.2) (xy -20.84055 203.2) (xy -20.84055 206.883) (xy -17.250246 206.883) (xy -17.250246 211.582)
 				(xy -1.1238 211.582) (xy -1.1238 26.67) (xy -77.317383 26.67) (xy -77.317383 38.862) (xy -178.165028 38.862)
 				(xy -178.165028 64.466521)
 			)
@@ -98757,7 +98789,7 @@
 		(polygon
 			(pts
 				(xy -191.73 72.984) (xy -45.921 72.984) (xy -45.921 195.5) (xy -24.6 195.5) (xy -24.6 176) (xy -8.8 176)
-				(xy -8.8 204.9) (xy -12.9 204.9) (xy -12.9 202.9) (xy -55.445 202.9) (xy -55.445 84) (xy -191.73 84)
+				(xy -8.8 205.916) (xy -13.535 205.916) (xy -13.535 202.9) (xy -55.445 202.9) (xy -55.445 84) (xy -191.73 84)
 			)
 		)
 	)
@@ -98780,7 +98812,7 @@
 		)
 		(polygon
 			(pts
-				(xy -10.44 46) (xy -7.6 46) (xy -7.6 156.5) (xy -10.44 156.5)
+				(xy -10.44 46) (xy -7.6 46) (xy -7.6 152.817) (xy -10.44 152.817)
 			)
 		)
 	)

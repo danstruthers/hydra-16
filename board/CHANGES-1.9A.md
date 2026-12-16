@@ -358,8 +358,9 @@ resettable fuse (Bourns MF-RHT200), to the net `+3.3VF`, each slot's pin 9. **C7
 after it, **C72** (47 uF) and **C73** and **C74** (100 nF) are at the slots, C73 at slot 0 and C74 at slot 5. J11
 pin 20 is left unconnected. A card made for 1.8D that takes -5 V from pin 9 must not go in a 1.9A slot.
 
-On the PCB, +3.3 V runs on In4 from J11 to F1, and `+3.3VF` along the slots' pin-9 row. The -12 V and +12 V strips
-cross between them on In4, so F1's pin 2 reaches the row by a 2 mm track on B.Cu, to C73's pin 1.
+On the PCB, +3.3 V runs on In4 from J11 to F1 (J11 pins 1 and 2 on the strip, pin 12 by a 1 mm track on B.Cu to
+C55 and pin 13 to pin 1), and `+3.3VF` along the slots' pin-9 row. The -12 V and +12 V strips cross between them
+on In4, so F1's pin 2 reaches the row by a 2 mm track on B.Cu, to C73's pin 1.
 
 ## The review's fixes
 
@@ -474,12 +475,11 @@ Set up for JLCPCB's six-layer process (0.09 mm track and space). The layers are 
   R30 by J4, R31 by R26, R6 and C81 by J10, C82 by J28 pin 16 and F2 by J27. Their GNDA pads are on In3's GNDA pour,
   their ±12 V pads on the strips and F2 pin 1 on the +5 V plane. No silkscreen lies over a pad. Their connections:
   * **`+5VF`** is two zones on In4, set as the ±12 V strips are: a strip along the SPI sockets (x -10.4 to -7.6,
-    y 46 to 156.5, priority 6) with J18-J25 pin 5, and one round F2 (x -45.7 to -24.5, y 146.3 to 153.9, priority
+    y 46 to 152.8, priority 6) with J18-J25 pin 5, and one round F2 (x -45.7 to -24.5, y 146.3 to 153.9, priority
     7) with F2 pin 2, J27 pin 2, J28 pin 16 and C82. The +12 V strip (J11 up to the sound section) lies between
     them, so two 0.7 mm tracks on B.Cu, with a via at each end, join them across it (some 17 mm, at y 150.7 and
     151.5). J10 pin 8, walled off below J11, is not routed;
-  * not routed: `P_PHI0_SRC` (U11 pin 3 to R19), `P_PHI0` (R19 to U1 pin 37), J10 pin 7's net (J10, R6 and C81),
-    and J11 pins 12 and 13 (+3.3 V: the strip reaches pins 1 and 2).
+  * not routed: `P_PHI0_SRC` (U11 pin 3 to R19), `P_PHI0` (R19 to U1 pin 37) and J10 pin 7's net (J10, R6 and C81).
 * **The silkscreen's revision** reads 1.9A (it read 1.8D).
 * **Plots** go to `Hydra-16-Gerber-1-9A/`.
 
@@ -550,6 +550,11 @@ Set up for JLCPCB's six-layer process (0.09 mm track and space). The layers are 
   well); In4's GND is 14 pieces (was 15). The `+5VF` zones fill 283 and 146 mm², and their pads have three or four
   spokes. DRC with the schematic, on the filled copy: no violations and no parity issues. No silkscreen over a pad,
   no courtyard overlaps; saved unfilled.
+* **J11's +3.3 V pins by hand:** pins 12 and 13 routed on B.Cu (1 mm), pin 12 to C55 pin 1 on the +3.3 V strip and
+  pin 13 to pin 1; R6 moved 1.27 mm, its labels on the silkscreen; the -12 V, +3.3 V and `+5VF` strips' ends by J11
+  trimmed (`+5VF`'s to y 152.8). Filled on a copy: +3.3 V is one piece with all seven of its pads, every zone one
+  piece (In4's GND 13 pieces); DRC with the schematic: no violations, no parity issues. No silkscreen over a pad, no
+  courtyard overlaps; saved unfilled.
 
 ## On the bench
 
