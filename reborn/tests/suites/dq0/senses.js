@@ -16,23 +16,29 @@ const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder: their f
 const SOUNDKEPT = ['d', 'douse the torch', 'inventory', 'inventory', 'inventory', 'inventory', 'inventory', 'inventory'];   // (dq0soundkept's lines: dq0heard's dark,
 const QUIET_CYC = 49 * 17898;   // (dq0soundkept's: a quarter second's quiet, NEWS_QUIET's 50 ticks of 17,898 cycles, less a tick's grain, rt2's)
 const SOUNDKEPT_T =['d', 'douse the torch', 'wait', 'inventory'];   //   each inventory typed as a rat's heard; the turns pace's its wait)
-// (dq0keptfirst's, newsnow's, 2026-12-16: a fresh dungeon and life for each real pace's game, a theme's bandits and rats;
+// (dq0keptfirst's, newsnow's, 2026-12-16: the line at 115,200 baud (D17's rate); a fresh dungeon and life for each real
+// pace's game, a theme's bandits and rats;
 // each game's look, then a wait and an inventory a cell: its first key the cell's scene, its other keys held till its blow's posted
 // (KF_HOLD at most), then let go KF_AFTER after it, its words told mid-line)
-const KF_PRE = ['mkdir /ram/g', "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt",
+const KF_PRE = ['echo b115200 >/dev/serctl', 'mkdir /ram/g', "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt",
   "echo 'faction | Vermin | rat | 0-0 | 30 | - | 0 | w | -' >> /ram/g/theme.txt", 'mkdir /ram/h', 'mkdir /ram/i', 'cp /ram/g/theme.txt /ram/h/theme.txt',
   'cp /ram/g/theme.txt /ram/i/theme.txt', 'cp /ram/c.hm /ram/c2.hm', 'cp /ram/c.hm /ram/c3.hm'];
 const KF_PACES = ['r', 'n', 'm'], KF_PACES_NAME = ['relaxed', 'normal', 'menacing'], KF_DIRS = [['/ram/g', '/ram/c.hm'], ['/ram/h', '/ram/c2.hm'], ['/ram/i', '/ram/c3.hm']];
-const KF_CELLS = ['melee', 'shot', 'search', 'you'], KF_LINES = ['look', ...KF_CELLS.flatMap(() => ['wait 1 minute', 'inventory'])];   // (Each cell's wait before it: every
+const KF_CELLS = ['melee', 'shot', 'search', 'dig', 'you'], KF_LINES = ['look', ...KF_CELLS.flatMap(() => ['wait 1 minute', 'inventory'])];   // (Each cell's wait before it: every
 //   denizen sent far off, the last cell's fights ended; the first's, the minds' bodies about the character entered)
-const KF_HOLD = 80e6, KF_AFTER = 1500000;
-const KF_GAMES = KF_PACES.flatMap((p, i) => ['dq0 -p ' + p + ' -s 1 -c ' + KF_DIRS[i][1] + ' -T -d ' + KF_DIRS[i][0] + " -k 'sling,sling stones'", ...KF_LINES, 'quit']);
+const KF_HOLD = 80e6, KF_AFTER = 1500000, KF_DIGACT = 1000;   // (KF_DIGACT: a dig's den form (E_DIG) among a cell's acts)
+const KF_GAMES = KF_PACES.flatMap((p, i) => ['dq0 -p ' + p + ' -s 1 -c ' + KF_DIRS[i][1] + ' -T -d ' + KF_DIRS[i][0] + " -k 'sling,sling stones,pick'", ...KF_LINES, 'quit']);
 // (The item store's things, each (i, b, o); one held by an actor (did), or laid on a square)
 function kfStore(m, L, fn) {
   const per = Math.floor(0x2000 / L.itemSize);
   for (let i = 1; i < L.nitems; i++) { const b = m.dq0.bank(L.item0 + Math.floor(i / per)), o = (i % per) * L.itemSize; if (b && b[o + L.iKind]) fn(i, b, o); }
 }
 function kfHold(b, o, L, K, did) { b[o + L.iWhere] = K.IW_DEN; b[o + L.iOwner] = did & 255; b[o + L.iHide] = did >> 8; b[o + L.iFlags] = (b[o + L.iFlags] | 2) & ~4; }
+// (A square's tile (world.h's T_*), its chunk's; 15 if its chunk's not in)
+function kfTile(m, sn, x, y) {
+  const st = stratumRec(m, sn), c = st && liveChunks(m, sn)[((x - st.x0) >> 5) + ',' + ((y - st.y0) >> 5)];
+  return c ? c[CK_TILE + ((y - st.y0) & 31) * 32 + ((x - st.x0) & 31)] & 15 : 15;
+}
 function kfLay(b, o, L, K, sn, x, y) { b[o + L.iWhere] = K.IW_SQUARE; b[o + L.iSn] = sn; b[o + L.iX] = x & 255; b[o + L.iX + 1] = x >> 8; b[o + L.iY] = y & 255; b[o + L.iY + 1] = y >> 8; b[o + L.iFlags] &= ~6; }
 // (dq0keptahead's, newsnow's: KF_PRE's folders; each game's look, a wait (the minds' bodies about the character entered),
 // an inventory (as it's entered every denizen sent far off and quiet, the minds' too: dq0Alone's), then KA_N waits of a
@@ -1106,8 +1112,8 @@ module.exports = {
     {
       // (newsnow, 2026-12-16: news kept as a line's typed waits no longer than it must, WORLD-MODEL.md's 7, the user's
       // "Should be told as soon as possible": a heard act kept goes out before the blow it led to, which is told at once)
-      name: 'dq0keptfirst', meaning: true, near: ['senses', 'fight', 'denizens'], what: "Dingus Quest Zero's news kept as a line is typed told before what's told at once (newsnow's, 2026-12-16: WORLD-MODEL.md's 7, \"a heard act goes out before the blow it led to, which is told at once\"; main.c's o_news_at and s_news_out): seed 1, at the relaxed, normal and menacing paces, each inventory's first key setting a scene in the character's light (every other denizen far off) and its other keys held till the scene's blow is posted: a bandit's blow at a giant rat (its close-in, \"The bandit closes with the giant rat.\"), its sling's shot at it (\"The bandit takes aim at the giant rat.\"), a bandit searching about and a rat's bite at it (\"The bandit starts searching about.\", \"The giant rat closes with the bandit.\"), a rat's bite at the character (\"The giant rat closes with you.\"); every blow rigged to miss.  Each act and the stir as the two come into sight are kept as the line's typed (snd_kept, stir_held); the blow, told at once mid-line, comes after them, the kept news told first in the world's order; each line's first letter within the user's 720,000 cycles",
-      init: 't_rc', cycles: 3000e6,
+      name: 'dq0keptfirst', meaning: true, near: ['senses', 'fight', 'denizens'], what: "Dingus Quest Zero's news kept as a line is typed told before what's told at once (newsnow's, 2026-12-16: WORLD-MODEL.md's 7, \"a heard act goes out before the blow it led to, which is told at once\"; main.c's o_news_at and s_news_out): seed 1, at the relaxed, normal and menacing paces, each inventory's first key setting a scene in the character's light (every other denizen far off) and its other keys held till the scene's blow is posted: a bandit's blow at a giant rat (its close-in, \"The bandit closes with the giant rat.\"), its sling's shot at it (\"The bandit takes aim at the giant rat.\"), a bandit searching about and a rat's bite at it (\"The bandit starts searching about.\", \"The giant rat closes with the bandit.\"), a bandit digging at a wall with a pick and a rat's bite at it (\"The bandit sets to digging.\", a dig's den form, E_DIG), a rat's bite at the character (\"The giant rat closes with you.\"); every blow rigged to miss.  Each act and the stir as the two come into sight are kept as the line's typed (snd_kept, stir_held); the blow, told at once mid-line, comes after them, the kept news told first in the world's order; each line's first letter within the user's 720,000 cycles",
+      init: 't_rc', cycles: 3600e6,
       machine: { input: dq0Typed(dq0Game({ lines: [...KF_PRE, ...KF_GAMES, 'echo $status'] })) },
       start(m) {
         this.timer = dq0Timer(m);
@@ -1133,14 +1139,26 @@ module.exports = {
             const far = (now + 9000) >>> 0;     // (Its mind quiet: the intent the test's alone)
             for (let i = 0; i < 4; i++) h[o + L.aReady + i] = far >>> (8 * i) & 255;
           };
-          const who = c.cell === 'you' ? [r] : [b, r];
+          const who = c.cell === 'you' ? [r] : [b, r], DX = [0, 1, 1, 1, 0, -1, -1, -1], DY = [-1, -1, 0, 1, 1, 1, 0, -1];
+          let dg = null;
+          if (c.cell === 'dig') {               // (A floor square near the character with a wall or rock beside it, the bandit's to dig at,
+            //   and a floor square beside it, the rat's: the nearest found)
+            const sn = h[L.pcSn], fl = (dx, dy) => (dx || dy) && [K.T_FLOOR, K.T_CORR].includes(kfTile(m, sn, x0 + dx, y0 + dy));
+            for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1], [0, 2], [2, 0], [0, -2], [-2, 0]]) {
+              const hw = fl(dx, dy) && [0, 2, 4, 6].find(d => [K.T_WALL, K.T_ROCK].includes(kfTile(m, sn, x0 + dx + DX[d], y0 + dy + DY[d])));
+              const hr = hw !== false && hw !== undefined ? [0, 2, 4, 6].find(d => d !== hw && fl(dx + DX[d], dy + DY[d])) : undefined;
+              if (hr !== undefined) { dg = { dx, dy, hw, hr, wx: x0 + dx + DX[hw], wy: y0 + dy + DY[hw] }; break; }
+            }
+            if (!dg) { S.why.push([c.g, c.cell, 'no floor beside a wall near the character']); return; }
+          }
           dq0Alone(m, h, L, K, at, who);
           if (c.cell === 'you') put(r, 0, 1, 0);   // (Before the character, facing it)
+          else if (dg) { put(b, dg.dx, dg.dy, dg.hw); put(r, dg.dx + DX[dg.hr], dg.dy + DY[dg.hr], (dg.hr + 4) & 7); }   // (The bandit facing its wall, the rat facing it)
           else { put(b, -1, 2, 2); put(r, 0, 2, 6); }   // (Side by side ahead of it, in its light, facing each other)
           h[L.denSeq] = h[L.denSeq] + 1 & 255;
           sc.rig([{ kind: 'ATTACK', faces: [99, 99] }]);   // (Every blow a marginal failure: missed or blocked)
           sc.well(b); sc.well(r);               // (Each well: a cell before's fall undone)
-          c.b = b; c.r = r; c.foe = c.cell === 'you' ? 0 : c.cell === 'search' ? b + 1 : r + 1;
+          c.b = b; c.r = r; c.foe = c.cell === 'you' ? 0 : c.cell === 'search' || c.cell === 'dig' ? b + 1 : r + 1;
           if (c.cell === 'melee') { c.striker = b; dq0Intent(h, L, K.I_ATTACK, b, { a: r + 1, b: K.Z_MID }); }
           else if (c.cell === 'shot') {         // (The sling in its hand, the stones on it, its own things laid down)
             const did = h[at(b) + L.aDid] | h[at(b) + L.aDid + 1] << 8;
@@ -1158,6 +1176,19 @@ module.exports = {
           } else if (c.cell === 'search') {
             c.striker = r;
             dq0Intent(h, L, K.I_TAKE, b, { a: K.TW_SEARCH, b: 0, w1: x0 - 1, w2: y0 + 2, t: 0 });
+            dq0Intent(h, L, K.I_ATTACK, r, { a: b + 1, b: K.Z_MID });
+          } else if (c.cell === 'dig') {        // (The pick in its hands, its own things laid down; its dig at the wall (a folk's: its tools
+            //   the world's to look at), the rat's attack at it)
+            const did = h[at(b) + L.aDid] | h[at(b) + L.aDid + 1] << 8;
+            let pick = null;
+            kfStore(m, L, (i, ib, io) => {
+              if (ib[io + L.iWhere] === K.IW_DEN && (ib[io + L.iOwner] | ib[io + L.iHide] << 8) === did && (ib[io + L.iFlags] & 2)) kfLay(ib, io, L, K, h[L.pcSn], x0 + dg.dx, y0 + dg.dy);
+              if (ib[io + L.iKind] === K.KI_PICK && !pick) pick = [ib, io];
+            });
+            if (!pick) { S.why.push([c.g, c.cell, 'no pick']); return; }
+            kfHold(...pick, L, K, did);
+            c.striker = r;
+            dq0Intent(h, L, K.I_KIT, b, { a: K.KT_DIG, b: dg.hw, w1: dg.wx, w2: dg.wy, x: [0xFF, 0xFF, 0, 0] });
             dq0Intent(h, L, K.I_ATTACK, r, { a: b + 1, b: K.Z_MID });
           } else { c.striker = r; dq0Intent(h, L, K.I_ATTACK, r, { a: 0, b: K.Z_MID }); }
         };
@@ -1185,12 +1216,19 @@ module.exports = {
           }
           return read(r, t);
         };
-        m.dq0Watch = (k, off, v) => {             // (The cell's den ring: its acts, its striker's first blow: the keys let go after it)
+        m.dq0Watch = (k, off, v) => {             // (The cell's den ring: its acts, its striker's first blow: the keys let go after it;
+          //   the world's ring: its first stir posted, the bodies' look's E_VIEW V_STIR)
           const h = m.dq0 && m.dq0.bank(0), { L } = m.dq0.layout();
-          if (!cur || cur.enter || !h || m.sharedBanks()[k] !== h || off !== L.dqHead) return;
+          if (!cur || cur.enter || !h || m.sharedBanks()[k] !== h) return;
+          if (off === L.eqHead) {
+            const q = L.eq + ((v - 1) & (L.eqSize - 1)) * L.msg;
+            if (h[q] === H.C.E_VIEW && !h[q + 1] && h[q + L.mW1] === H.C.V_STIR && !cur.stirAt) cur.stirAt = m.cpu.cyc;
+            return;
+          }
+          if (off !== L.dqHead) return;
           const b = m.sharedBanks()[k + L.denBank], o = ((v - 1) & (L.dqSize - 1)) * L.msg;
           if (!b) return;
-          if (b[o] === H.C.E_DEN && (b[o + 1] === cur.b + 1 || b[o + 1] === cur.r + 1)) cur.acts.push([b[o + 1] - 1, b[o + 2], m.cpu.cyc]);
+          if ((b[o] === H.C.E_DEN || b[o] === H.C.E_DIG) && (b[o + 1] === cur.b + 1 || b[o + 1] === cur.r + 1)) cur.acts.push([b[o + 1] - 1, b[o] === H.C.E_DIG ? KF_DIGACT : b[o + 2], m.cpu.cyc]);
           if (b[o] === H.C.E_FIGHT && cur.striker !== undefined && b[o + 1] === cur.striker + 1 && b[o + 2] === cur.foe && !cur.blow) {
             cur.blow = m.cpu.cyc;
             const r = ui();
@@ -1208,9 +1246,10 @@ module.exports = {
           melee: { acts: [['DE_FIGHTS', /The bandit closes with the giant rat\./]], blow: /The bandit strikes at the giant rat/ },
           shot: { acts: [['DE_AIMS', /The bandit takes aim at the giant rat\./]], blow: /The bandit shoots at the giant rat/ },
           search: { acts: [['DE_SEARCHES', /The bandit starts searching about\./], ['DE_FIGHTS', /The giant rat closes with the bandit\./]], blow: /The giant rat bites at the bandit/ },
+          dig: { acts: [['E_DIG', /The bandit sets to digging\./], ['DE_FIGHTS', /The giant rat closes with the bandit\./]], blow: /The giant rat bites at the bandit/ },
           you: { acts: [['DE_CLOSES', /The giant rat closes with you\./]], blow: /The giant rat bites at you/ }
         };
-        const DE = n => K[n] !== undefined ? K[n] : require('../../../games/dq0/hubgen.js').load().C[n];
+        const DE = n => n === 'E_DIG' ? KF_DIGACT : K[n] !== undefined ? K[n] : require('../../../games/dq0/hubgen.js').load().C[n];
         S.cells.forEach((c, i) => {
           const id = KF_PACES_NAME[c.g] + ' ' + c.cell, A = ACTS[c.cell], next = S.cells[i + 1];
           const p = dq0Prose(m.out.slice(c.pos, next ? next.pos : undefined));   // (m.out's: the cells' places in it)
@@ -1227,12 +1266,12 @@ module.exports = {
           }
           const byWorld = order.filter(x => x.at >= 0 && x.told >= 0).sort((x, y) => x.at - y.at);
           for (let j = 1; j < byWorld.length; j++) if (byWorld[j].told < byWorld[j - 1].told) f.push(id + ': the acts kept told out of the world\'s order: ' + byWorld[j - 1].re + ' came first');
-          if (c.cell === 'melee') {             // (The stir as the two come into sight, held as the line's typed: told before the blow)
-            const si = p.search(/Something stirs/);
-            if (c.stir < 1 && si < 0) f.push(id + ': no stir held as the two came into sight');
-            else if (si < 0 || si > bi) f.push(id + ': the stir held told after the blow (' + si + ', ' + bi + '): ' + p.slice(0, 400));
-          }
-          notes.push(id + ': blow ' + (c.blow - c.key) + ' after the first key, kept ' + c.kept + ', stir held ' + c.stir + ', acts ' + JSON.stringify(c.acts.map(e => e.slice(0, 2))));
+          // (The stir as the two come into sight: posted before the blow (the world's ring is read first), or held as the blow
+          //   came, told before it; posted after it, after it; the melee's two come into sight, its stir posted)
+          const si = p.search(/Something stirs/), sb = (c.stirAt && c.stirAt < c.blow) || c.stir > 0;
+          if (c.cell === 'melee' && !c.stirAt && c.stir < 1) f.push(id + ': no stir posted as the two came into sight');
+          if (sb && (si < 0 || si > bi)) f.push(id + ': the stir posted before the blow told after it (' + si + ', ' + bi + '): ' + p.slice(0, 400));
+          notes.push(id + ': blow ' + (c.blow - c.key) + ' after the first key, kept ' + c.kept + ', stir held ' + c.stir + ', stir posted ' + (c.stirAt ? c.stirAt - c.blow : 'none') + ' from the blow, acts ' + JSON.stringify(c.acts.map(e => e.slice(0, 2))));
         });
         if (S.cells.length !== KF_PACES.length * KF_CELLS.length) f.push(S.cells.length + ' cells, not ' + KF_PACES.length * KF_CELLS.length);
         for (let gi = 0; gi < KF_PACES.length; gi++) {   // (Each line's first letter: the user's 720,000)
