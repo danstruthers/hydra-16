@@ -444,7 +444,7 @@ Set up for JLCPCB's six-layer process (0.09 mm track and space). The layers are 
 | In1 (`In1_+5V`) | The +5 V plane |
 | In2 (`In2_GND`) | The GND plane |
 | In3 (`In3_Sig`) | Signals, and GNDA under the sound section |
-| In4 (`In4_Power`) | The +12 V and -12 V strips (1.8D's), +3.3 V from J11 to F1, `+3.3VF` along the slots' pin-9 row, GND elsewhere |
+| In4 (`In4_Power`) | The +12 V and -12 V strips (1.8D's), +3.3 V from J11 to F1, `+3.3VF` along the slots' pin-9 row, `+5VF` along the SPI sockets (J18-J25), GND elsewhere |
 
 * **The layers' names:** In1 was named `In1_GND` though it carried +5 V, and In2 `In2_+5V` though it carried GND. Only
   the names changed: +5 V on In2 would lie 0.12 mm under In3's GNDA pour. In4 is a power layer now (it was mixed).
@@ -473,8 +473,12 @@ Set up for JLCPCB's six-layer process (0.09 mm track and space). The layers are 
   R28 and R29 by R7 and R13; C79 and C80 on the +12 V and -12 V strips (In4) where they come into the sound section;
   R30 by J4, R31 by R26, R6 and C81 by J10, C82 by J28 pin 16 and F2 by J27. Their GNDA pads are on In3's GNDA pour,
   their ±12 V pads on the strips and F2 pin 1 on the +5 V plane. No silkscreen lies over a pad. They are not routed:
-  * **`+5VF` has no plane:** tracks from F2 pin 2 to J27 pin 2, J28 pin 16, C82, J18-J25 pin 5 and J10 pin 8 (the
-    Power class), for up to 0.7 A;
+  * **`+5VF`:** a strip on In4 (x -20.6 to -7.6, y 46 to 156.5; set as the ±12 V strips are, priority 6) joins
+    J18-J25 pin 5. One strip can't join the rest: the +12 V strip (J11 up to the sound section) parts the SPI
+    sockets from F2 and J27, and the only gap round it, at J11, is J11's own pins; J28 pin 16 and C82 lie on the
+    +3.3 V strip, and J10 is walled off below J11. So tracks (the Power class, for up to 0.7 A): F2 pin 2 across the
+    +12 V strip to a via in the +5VF strip (some 9 mm, to near x -19.5, y 152), J27 pin 2, J28 pin 16 and C82 to
+    F2, and J10 pin 8;
   * `P_PHI0_SRC` (U11 pin 3 to R19), `P_PHI0` (R19 to U1 pin 37) and J10 pin 7's net (J10, R6 and C81).
 * **The silkscreen's revision** reads 1.9A (it read 1.8D).
 * **Plots** go to `Hydra-16-Gerber-1-9A/`.
@@ -534,6 +538,9 @@ Set up for JLCPCB's six-layer process (0.09 mm track and space). The layers are 
   R33 renumbered R6 and R19: the netlist differs only by the two names, ERC 104 still; on the PCB the two references
   and C81's description (which names R6) changed. A script finds no difference from the schematic in the board's 207
   footprints; no courtyard overlaps, no silkscreen over a pad (24 before); zones not filled.
+* **The `+5VF` strip:** filled on a copy, it is one piece of 1,348 mm² that holds all eight sockets' pin 5, each
+  with three spokes; only In4's GND fill lost area (the same 1,348 mm² and its clearances), every other zone's fill
+  is as before. The board differs only by the zone, saved unfilled.
 
 ## On the bench
 

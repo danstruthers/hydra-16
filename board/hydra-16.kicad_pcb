@@ -98691,6 +98691,29 @@
 		)
 	)
 	(zone
+		(net 339)
+		(net_name "+5VF")
+		(layer "In4.Cu")
+		(uuid "cc9a6c1b-5971-45ef-9237-844a79d284df")
+		(name "+5VF")
+		(hatch edge 0.5)
+		(priority 6)
+		(connect_pads
+			(clearance 0.2)
+		)
+		(min_thickness 0.25)
+		(filled_areas_thickness no)
+		(fill
+			(thermal_gap 0.3)
+			(thermal_bridge_width 0.5)
+		)
+		(polygon
+			(pts
+				(xy -20.6 46) (xy -7.6 46) (xy -7.6 156.5) (xy -20.6 156.5)
+			)
+		)
+	)
+	(zone
 		(net 180)
 		(net_name "GND")
 		(layer "In4.Cu")
