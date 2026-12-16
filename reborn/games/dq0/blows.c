@@ -304,6 +304,12 @@ void __fastcall__ o_fight_note (unsigned char n)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
+/* ---- A blow's target, the stance: overlay 15's, beside fight_begin, through fight_target's stub (overlay 6's room:
+** a stop's words between a list's parts, parts.c's, liststop's, 2026-12-16) */
+#pragma code-name (push, "OV15CODE")
+#pragma rodata-name (push, "OV15RODATA")
+#pragma local-strings (push, on)
+
 /* The character's stance (the world's fstance, rs.h's D_*: the referee's defence for it, the world's to set: wset)
 ** set by its word (dodge, block, the ruleset's own (rs_own, RS_HELLO's: HarnMaster's counter; none, ""), none; else
 ** the best: each by its first letter), told in lb */
@@ -435,7 +441,9 @@ unsigned char __fastcall__ o_fight_target (struct cmd* c)
                 if (nigh) {
                     return found (c, k + 1);
                 }
-                away = FN_AWAY | (folk_of (k + 1) ? 8 : 0);   /* (Out of reach: a person's, "They are ... them") */
+                hub_mem (0, &d, &HUB->folk[k & 7], 1);   /* (Out of reach: a person's (the hub's folk, folk_of's),
+                                                **   "They are ... them") */
+                away = FN_AWAY | (d ? 8 : 0);
             }
             ex = c->obj.x ? q.x - c->obj.x : dx;   /* (One it sees, said or the target: the one of its name nearest
                                                 **   where it was seen; else, several of its name and none beside it,
@@ -470,6 +478,10 @@ unsigned char __fastcall__ o_fight_target (struct cmd* c)
     }
     return 0;
 }
+
+#pragma local-strings (pop)
+#pragma code-name (pop)
+#pragma rodata-name (pop)
 
 /* ---- Grappling (HOUSE.md's grappling, 2026-11-09: the user's "full HarnMaster grappling"): overlay 19's, through their
 ** stubs (overlay 6's room) */

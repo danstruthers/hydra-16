@@ -701,6 +701,17 @@ function dq0SweepTest(opt = {}) {
   };
 }
 
+// A stop between a list's parts (OPEN.md's W14, liststop's, 2026-12-16): each way parts.c makes a list of a line typed,
+// with the rations in hand, "stop" typed at its first part's words ("You put down the rations."): its parts joined by
+// "and", a comma, "then" and ";", and a later part with no verb, the verb before it put to it (parts_op's PO_AGAIN, "drop
+// rations and torch")
+const LISTREST = [
+  { line: 'drop the rations and look', how: 'its parts joined by "and"' },
+  { line: 'drop the rations, look', how: 'by a comma' },
+  { line: 'drop the rations then look', how: 'by "then"' },
+  { line: 'drop the rations; look', how: 'by ";"' },
+  { line: 'drop rations and torch', how: 'a later part with no verb, the verb before it put to it (PO_AGAIN\'s)' }];
+
 module.exports = {
   tests: [
     {
@@ -1217,6 +1228,68 @@ module.exports = {
         const t = o.slice(i, o.indexOf('> quit', i));
         if (!/You stop waiting/.test(t)) f.push('the wait not stopped: ' + t);
         if (/Put down|You let the/.test(t)) f.push('the rest of the line not let go: ' + t);
+        return f;
+      },
+    },
+    {
+      // (A stop that lets a list's rest go: its words "You stop there." (task.c's TE_IDLE, arg 1), not "You aren't doing
+      //  anything to stop.": the list's later parts the class of "take all"'s later things, which a stop ends there with those
+      //  words (WORLD-MODEL.md's P3; OPEN.md's W14, liststop's, 2026-12-16).  Every way parts.c makes a list, each its own
+      //  game: the base said "You aren't doing anything to stop." for each, and "drop all"'s and "drop c a"'s (letters.c's
+      //  lines made from the queue's first) cut its queue's bytes mid-line ("I don't know how to it."); a stop after the
+      //  list, nothing let go, its words as before)
+      name: 'dq0listrest', reach: true, near: ['parser', 'gear'], what: 'Dingus Quest Zero\'s stop between a list\'s parts (parts.c\'s, the user\'s of 2026-11-06: a line that breaks off typed between them lets the list\'s rest go; OPEN.md\'s W14, liststop\'s, 2026-12-16): at seed 3 (dq0 -p t -T, the turns pace), each its own game, the rations got out of the pack into a hand, the lit torch in the other, "stop" typed at a list\'s first part\'s words: ' + LISTREST.map(p => '"' + p.line + '" (' + p.how + ')').join(', ') + ', "drop all" (its things\' lines, letters.c\'s, at "You put down the lit torch.") and "drop c a" (its letters\' two lines, letters.c\'s, at "You put down the rations."): each time "You stop there." (WORLD-MODEL.md\'s P3: the class of "take all"\'s later things a stop ends), its later parts not carried out (no look; the torch, or the rations, kept in hand), its first carried out (the rations, or the torch, put down); a line typed after the list and before the stop ("inventory") kept and answered, the stop "You stop there." after it; and a stop typed after the list\'s told, nothing let go nor under way: "You aren\'t doing anything to stop." as before',
+      init: 't_rc', cycles: 9000e6,
+      machine: { input: dq0Typed(dq0Game({ lines: [...LISTREST.map(p => p.line), 'drop the rations and look', 'drop the rations and look', 'drop all', 'drop c a']
+        .flatMap((l, k) => ['dq0 -p t -s 3 -c /ram/c.hm -T', 'take the rations from the backpack', l, ...(k === LISTREST.length + 1 ? ['stop'] : []), 'inventory', 'quit']).concat('echo $status') })) },
+      start(m) {   // (Its games: LISTREST's, the line typed since kept, nothing let go, "drop all", "drop c a")
+        const R = 'You put down the rations.', n = LISTREST.length;
+        dq0OnWords(m, [...LISTREST.map((p, k) => ({ g: k + 1, line: p.line, n: 1, words: R, text: 'stop\r' })),
+          { g: n + 1, line: 'drop the rations and look', n: 1, words: R, text: 'inventory\rstop\r' },
+          { g: n + 3, line: 'drop all', n: 1, words: 'You put down the lit torch.', text: 'stop\r' },
+          { g: n + 4, line: 'drop c a', n: 1, words: R, text: 'stop\r' }]);
+      },
+      sdcard: true,
+      expect: ['% echo $status'],
+      check(m, out) {
+        const T = dq0Turns(m), f = [], I = DQ0_I, o = dq0Prose(out), gs = [];
+        for (let i = o.indexOf('D I N G U S'); i >= 0; i = o.indexOf('D I N G U S', i + 1)) gs.push(i);
+        if (gs.length !== LISTREST.length + 4) return ['not ' + (LISTREST.length + 4) + ' games: ' + gs.length];
+        const has = (st, name, where) => !!st && (where === 'here' ? dq0Here(st) : dq0Carried(st)).some(i => i.name === name && (name !== 'torch' || (i.flags & I.LIT)));
+        // (Game k's words from its line's echo to its stop's, and the stop's after its echo, "> stop ": not the prompt its
+        //  keys were drawn after, no words of its own)
+        const told = (k, line) => {
+          const g = o.slice(gs[k], gs[k + 1] || o.length), i = g.indexOf('> ' + line + ' ');
+          let s = i < 0 ? -1 : g.indexOf('> stop ', i), e = -1;
+          for (; s >= 0; s = g.indexOf('> stop ', s + 1)) {
+            e = g.indexOf('> ', s + 7);
+            if (g.slice(s + 7, e < 0 ? g.length : e).trim()) break;
+          }
+          return i < 0 || s < 0 ? null : { list: g.slice(i, s), stop: g.slice(s + 7, e < 0 ? g.length : e).trim() };
+        };
+        // (Its state after the stop: as its quit's typed)
+        const after = (k, line) => { const g = T.filter(t => /^dq0 /.test(t.line))[k], t = g ? T.of(line, g.k) : null; return t && t.k >= 0 ? T.after(t, 'quit').at : null; };
+        // (Game k's list stopped after its first part: its later part's words (later) not told, its kept thing in hand, its
+        //  gone one put down)
+        const stopped = (k, what, line, later, kept, gone) => {
+          const w = told(k, line), st = after(k, line);
+          if (!w) return f.push(what + ': no stop told after it');
+          if (!w.stop.startsWith('You stop there.')) f.push(what + ': not "You stop there." (its rest let go): ' + JSON.stringify(w.stop.slice(0, 120)));
+          if (later.test(w.list + w.stop) || /I don't know how/.test(w.list + w.stop)) f.push(what + ': a later part carried out, or the queue broken: ' + JSON.stringify((w.list + ' > stop ' + w.stop).slice(0, 300)));
+          if (!st) return f.push(what + ': no state after it');
+          if (!has(st, kept, 'carried')) f.push(what + ': the ' + kept + ' not kept in hand (a later part carried out)');
+          if (!has(st, gone, 'here')) f.push(what + ': the ' + gone + ' not put down (its first part not carried out)');
+        };
+        const n = LISTREST.length;
+        LISTREST.forEach((p, k) => stopped(k, '"' + p.line + '" (' + p.how + ')', p.line, /look/.test(p.line) ? /You can see/ : /lit torch/, 'torch', 'rations'));
+        stopped(n, '"drop the rations and look", "inventory" typed before the stop', 'drop the rations and look', /You can see/, 'torch', 'rations');
+        const w = told(n, 'drop the rations and look');
+        if (w && !/> inventory You carry:/.test(w.list)) f.push('"inventory", typed after the list, before the stop: not answered (not kept): ' + JSON.stringify(w.list.slice(0, 300)));
+        const w2 = told(n + 1, 'drop the rations and look');   // (A stop after the list's told: nothing let go, nothing under way)
+        if (!w2 || !/You can see/.test(w2.list)) f.push('"drop the rations and look", a stop typed after it: its look not told before the stop');
+        if (!w2 || !w2.stop.startsWith('You aren\'t doing anything to stop.')) f.push('a stop with nothing under way, nothing let go: not "You aren\'t doing anything to stop.": ' + JSON.stringify(w2 && w2.stop.slice(0, 120)));
+        stopped(n + 2, '"drop all" (its things\' lines)', 'drop all', /the rations/, 'rations', 'torch');
+        stopped(n + 3, '"drop c a" (its letters\' two lines)', 'drop c a', /lit torch/, 'torch', 'rations');
         return f;
       },
     },
