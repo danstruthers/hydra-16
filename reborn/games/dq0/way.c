@@ -659,6 +659,8 @@ static void lead_on (void)
 
 /* A look one way's E_VIEW about to be told (main.c's o_news_at, as it's read): its words none (a far part all as its
 ** near part had it) or kept (a rest's, kept for a quiet), as o_focus_words will find them: nonzero, nothing told now */
+#pragma static-locals (push, off)               /* (w on the C stack, the main RAM: hub_mem's copy into it made with the
+                                                **   senses' bank in the window, not this overlay's) */
 unsigned char o_rest_keeps (void)
 {
     unsigned char w[2];
@@ -670,6 +672,7 @@ unsigned char o_rest_keeps (void)
     hub_mem (SIGHT_BANK, w, &WAY_SEEN->id, 2);
     return ((w[1] & (WM_FAR | WM_SAME)) == (WM_FAR | WM_SAME) && w[0] == nid) || ((w[1] & WM_RESTED) && news_wait ());
 }
+#pragma static-locals (pop)
 
 void o_focus_words (void)
 {
