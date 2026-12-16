@@ -2,7 +2,7 @@
 
 | Part | Chip | Source | Fuse map | Replaces (1.8D) |
 | :--- | :--- | :--- | :--- | :--- |
-| U8 | ATF22V10C-7 | `deca.pld` | `DECA.jed` | the decode from A15-A4: 1.8D's U8, U9, U10, U12, U13, U14, U15, U16 (with U9); the RAMs' /WE, gated with PHI2 (1.8D's U61B); the data transceiver U20's direction (U11B's) |
+| U8 | ATF22V10C-7 | `deca.pld` | `DECA.jed` | the decode from A15-A4: 1.8D's U8, U9, U10, U12, U13, U14, U15, U16 (with U9); the RAMs' /WE, gated with PHI2 (1.8D's U61B); the data transceiver U20's direction (U11B's, but held after PHI2 falls in a write until RWB rises, so U20 drives D through the write's hold) |
 | U9 | ATF22V10C-7 | `decb.pld` | `DECB.jed` | the selects in $FFFx (`nVEC_S`, $FFFE-$FFFF, for the vector SRAM U46, in place of 1.8D's `nFFFE_S` and `nFFFF_S`), the OS ROM's, the bank registers' writes: 1.8D's U20, U56 and the rest of the above; the RAMs' /OE, gated with PHI2 (1.8D's U61C); the FFF registers' write strobes (`nFFF0_W`-`nFFF3_W`, the 74F543s' /LEAB) and read select (`nFFFR_S`, U26B's enable), in place of 1.8D's `nFFF0_S`-`nFFF3_S` and U57's NOR gates (74F02) |
 | U10 | ATF22V10C | `irq.pld` | `IRQ.jed` | the IRQ priority encoder: 1.8D's U17, U18 (74LS148), U44 (74F00); `DMA` from `DMAB` (pins 17 and 23), and `nIRQ` low while any line is asserted (U45's select, and IRQB through U11B): 1.8D's U22 (74ACT240) sections |
 | U47 | ATF22V10C | `spi.pld` | `SPI.jed` | the SPI glue: 1.9A's 74HCT00 and 74HCT126; and a copy of the VIA's ACR bit 4, latched from the bus, for the shift register's direction; the CPU's RWB onto the bus, off during DMA (1.8D's U61A, a 74F125); PHI1, PHI2 inverted (pin 20, to the slots through R27: 1.8D's U22 section) |
@@ -44,8 +44,9 @@ node verify.js          # the .jed fuse maps
 node verify.js --doc    # the equations in CUPL's .doc files
 ```
 
-Both evaluate the four parts over every input combination and print `all match`: the decode pair (2^18) and the IRQ
-encoder (2^16) against a gate-by-gate model of the 1.8D logic they replace, the SPI glue (2^17, its latch's state fed
-back as an input) against the VIA's ACR as the VIA keeps it, and its RWB buffer against 1.8D's. On the fuse maps, `verify.js` also checks that the SPI's
+Both evaluate the four parts over every input combination and print `all match`: the decode pair (2^19, U8's `DDIR`
+fed back as an input) and the IRQ encoder (2^16) against a gate-by-gate model of the 1.8D logic they replace (and 1.9A's
+held `DDIR`), the SPI glue (2^17, its latch's state fed
+back as an input) against the VIA's ACR as the VIA keeps it, and its RWB buffer against 1.8D's. On the fuse maps, `verify.js` also checks that `DDIR`, the SPI's
 latch and `SPI_MOSI` have no static hazard: for each change of one input that leaves the output 1, one product term is
 true before and after. `jedsim.js` reads a 22V10 fuse map and evaluates it at the pins.

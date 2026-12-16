@@ -1,6 +1,6 @@
 Name      DECA ;
 PartNo    U8 ;
-Date      2026-12-12 ;
+Date      2026-12-16 ;
 Revision  1.9A ;
 Designer  Hydra-16 ;
 Company   Hydra-16 ;
@@ -13,7 +13,8 @@ Device    g22v10 ;
  * With U9 (DECB) it replaces 1.8D's U8, U9, U10, U12, U13, U14, U15,
  * U16, U20 and U56; it also drives the RAMs' /WE (RWB_M),
  * gated with PHI2, which 1.8D's U61B buffered from RWB, and the
- * data transceiver U20's direction (DDIR_S), which U11B made in 1.8D.
+ * data transceiver U20's direction (DDIR_S), which U11B made in 1.8D;
+ * here it is held after PHI2 falls in a write, until RWB rises.
  * The 1.8D logic gated its selects with PHI1 (PHI2 inverted); the
  * selects here are gated with PHI2 itself, which is the same thing
  * a gate's delay sooner.
@@ -38,12 +39,14 @@ PIN 15 = A4 ;
 /* Outputs, all active low but DDIR */
 PIN 23 = !IO ;     /* nIO_S:  $FF00-$FFFF while PHI2 (U19, the slots)   */
 PIN 22 = !BRA ;    /* nBRA_S: $8000-$9FFF, not gated (banked RAM, U23)  */
-PIN 21 = !BRO ;    /* nBRO_S: a read of $A000-$DFFF while PHI2 (U24)    */
+PIN 21 = !BRO ;    /* nBRO_S: a read of $A000-$DFFF while PHI2 (the     */
+                   /* banked ROMs' /OE, U30-U37 pin 24)                   */
 PIN 20 = !ROMH ;   /* nROMH_S, to U9: $E000-$FEFF while PHI2           */
 PIN 19 = !SYS ;    /* nSYS_S, to U9: $FFF0-$FFFF while PHI2            */
 PIN 18 = !ZPW ;    /* nZPW_S, to U9: a write to $0000-$000F, PHI2 high */
 PIN 17 = !MWE ;    /* RWB_M: the RAMs' /WE, low for a write while PHI2  */
-PIN 16 = DDIR ;    /* DDIR_S: U20's direction, high for a write while PHI2 */
+PIN 16 = DDIR ;    /* DDIR_S: U20's direction, high for a write, from    */
+                   /* PHI2 rising until RWB rises in the next cycle       */
 
 IO   = PHI2 & A15 & A14 & A13 & A12 & A11 & A10 & A9 & A8 ;
 
@@ -51,8 +54,10 @@ IO   = PHI2 & A15 & A14 & A13 & A12 & A11 & A10 & A9 & A8 ;
    gated /WE (MWE) times their writes, as the task RAM (U7, CE = A15) does. */
 BRA  = A15 & !A14 & !A13 ;
 
-/* Reads only: the banked ROMs' /OE is tied low, so their select is
-   their output enable too, and a write to the window selects none. */
+/* Reads only: nBRO_S is the banked ROMs' /OE.  Their /CE come from U24
+   on the address alone (its /E0 and /E1 on GND), so a ROM's access
+   starts with the address, not with PHI2; a write to the window
+   enables none. */
 BRO  = PHI2 & RWB & A15 & A14 & !A13
      # PHI2 & RWB & A15 & !A14 & A13 ;
 
@@ -66,4 +71,12 @@ ZPW  = PHI2 & !RWB & !A15 & !A14 & !A13 & !A12 & !A11 & !A10 & !A9 & !A8
 
 MWE  = PHI2 & !RWB ;
 
-DDIR = PHI2 & !RWB ;
+/* U20 keeps driving D after PHI2 falls in a write, until RWB rises in
+   the next cycle (18 ns at the least, some 30-45 typically), so D does
+   not float while the RAMs, the 74F543s, the VIA, the YM2151 and the
+   cards take their hold.  The second term holds it: true on both sides
+   of PHI2's fall, so DDIR has no static hazard there.  Nothing else
+   drives D while PHI2 is low, and a DMA turns U20 off (its /OE).
+   Reads are as before: RWB is high through a read's PHI2. */
+DDIR = PHI2 & !RWB
+     # !RWB & DDIR ;

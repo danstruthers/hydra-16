@@ -1,6 +1,6 @@
 # Hydra-16 V1.9A: what changed from 1.8D
 
-Six things:
+Seven things:
 
 * **The SPI bus can run through the VIA's shift register** (CB1 its clock, CB2 its data) in both directions, as well as
   bit-banged on port B as before. A byte takes at least 16 PHI2 cycles in the shift register (about 18-22 in a real
@@ -22,6 +22,9 @@ Six things:
   the GALs. The board has 18 74-series chips, not 25, and 48 ICs, not 55. The new parts are all through-hole (DIP).
 * **Slot pin 9 is +3.3 V, not -5 V** (*Slot pin 9*, below): the ATX supply's +3.3 V through F1, a 2 A resettable
   fuse. The -5 V (ATX pin 20), which only the slots had, is left open.
+* **The review's fixes** (*The review's fixes*, below): the ROMs start their access with the address, the data bus
+  is driven through a write's hold, GNDA meets GND only at R1, CA1 and `nSPI_CS` have pull-ups, and the reset
+  supervisor, the RAMs, the VIA and the ACIA have the values of the parts to use.
 
 Everything else is 1.8D's. The schematic's spare gates are tied off one way throughout, and each IC has one 100 nF
 capacitor.
@@ -74,7 +77,8 @@ The docs (`docs/`, `manual/`) describe the 1.8D board and keep its numbers.
 * **U8** makes `nIO_S`, `nBRA_S` and `nBRO_S` (as 1.8D's U8-U16 did), and three partial selects that only U9 uses:
   `nROMH_S` (PHI2 high, $E000-$FEFF), `nSYS_S` (PHI2 high, $FFF0-$FFFF) and `nZPW_S` (a write to $0000-$000F, PHI2
   high). `nBRA_S` ($8000-$9FFF) is not gated with PHI2 (below). It also makes `RWB_M` (below) and `DDIR_S`, the
-  data transceiver U20's direction (PHI2 AND NOT RWB, as U11B made it).
+  data transceiver U20's direction: PHI2 AND NOT RWB, as U11B made it, but held after PHI2 falls in a write until
+  RWB rises (*The review's fixes*, below).
 * **U9** makes `nOSR_S` (as 1.8D's U20 and U56 did), `nVEC_S` (pin 18: $FFFE-$FFFF while PHI2 is high, 1.8D's
   `nFFFE_S` and `nFFFF_S` in one, for U46) and `nZPR0_W` and `nZPR1_W`, the bank registers' write strobes on
   ZPMirrorRAM (1.8D's U16, units 2 and 4), and `!RWB_M`, the RAMs' /OE, from PHI2 and RWB (pins 8 and 9; *The RAMs'
@@ -86,7 +90,7 @@ The docs (`docs/`, `manual/`) describe the 1.8D board and keep its numbers.
   (the most urgent line's number XOR 7), into U45 (74F157) as the outputs of 1.8D's U17 and U18 went. 1.8D's U44 gave
   `IRQ`, high, to U45's select and, through U22, the CPU's IRQB; `nIRQ` goes to U45's select (its inputs swapped to
   match: the index on I0, V on I1) and, through U11B, to IRQB. Pin 17 takes `DMAB` and pin 23 gives `DMA`, the bus
-  buffers' enable, as U22 did. `nIRQ15` had no source (RN3's pull-up only; RN3 pin 9 is unconnected now), so IRQs 0-14
+  buffers' enable, as U22 did. `nIRQ15` had no source (RN3's pull-up only; RN3 pin 9 is `nSPI_CS`'s pull-up now), so IRQs 0-14
   are all the board's, as before.
 * **U47** (Buffers): `SR_OUT` (pin 19, not brought out) is a copy of the VIA's ACR bit 4, the shift register's direction (1:
   a shift-out mode, the VIA drives CB2). U47 takes D4 at each CPU write to the ACR ($FF0B: `nIOP0_S` low, A3-A0 1011,
@@ -227,7 +231,7 @@ written.
 | :--- | :--- | :--- |
 | U47 | ATF22V10C | `SPI_CLK`, `SPI_MOSI`, `MISO_BUF` and `SR_OUT`, as above; and `RWB` from `P_RWB` (1.8D's U61A, on Buffers). |
 | R12 | 10K | CB1 pulled up: while the shift register is off, CB1 is an input and `SPI_CLK` follows PB0. |
-| R14 | 470 Ω (471) | `MISO_BUF` to CB2. It limits the current if CB2 drives while U47 does (a software mistake), and slows the edge at CB2, which helps the shift-in's hold. |
+| R14 | 330 Ω (331) | `MISO_BUF` to CB2. It limits the current if CB2 drives while U47 does (a software mistake), and slows the edge at CB2, which helps the shift-in's hold. (It was 470 Ω: *The review's fixes*, below.) |
 | R15 | 47K (473) | `SPI_MISO` pulled up: an idle line reads 1. 47K feeds little current into a 3.3 V device's output. |
 | R16, R17 | 33 Ω (330) | In series with `SPI_CLK` and `SPI_MOSI` at U47's outputs. The GAL's edges (2-3 ns) are quicker than PB0's were, into six slots, eight headers and their cables: unterminated, they can ring and clock a card twice. |
 | C70 | 100 nF | U47's decoupling. |
@@ -331,9 +335,10 @@ Vera X card leaves pin 59 unconnected). Keep Y1, U22 and U11 close together.
 Its four inverters are gone (*Spares*, above): `DMA` is U10's (pin 23), `PHI1_SRC` U47's (pin 20), and IRQB is
 `nIRQ` through U11B. `!RWB` is gone:
 
-* The ROMs' /OE (U30-U37 and U6, pin 24) are tied low. Their selects are reads only, while PHI2 is high: `nOSR_S`
-  always had RWB in it, and `nBRO_S` has it now (`deca.pld`). U24's ~E1 (PHI1 in 1.8D) is tied low: `nBRO_S` already
-  ends with PHI2.
+* The ROMs' /OE (U30-U37 and U6, pin 24) no longer take `!RWB`. Their selects are reads only, while PHI2 is high:
+  `nOSR_S` always had RWB in it, and `nBRO_S` has it now (`deca.pld`). U24's ~E1 (PHI1 in 1.8D) is tied low:
+  `nBRO_S` already ends with PHI2. (This step tied the ROMs' /OE low and kept the selects on their /CE; since the
+  review the selects are their /OE, and their /CE follow the address: *The review's fixes*, below.)
 * U46's /OE and the YM2151's /RD take `!RWB_M` (U9).
 
 **PHI1** is now a GAL's output: TTL-level (2.4 V high at least), and it lags PHI2's edges by U47's delay (up to 10 or
@@ -351,6 +356,48 @@ pin 20 is left unconnected. A card made for 1.8D that takes -5 V from pin 9 must
 
 On the PCB, +3.3 V runs on In4 from J11 to F1, and `+3.3VF` along the slots' pin-9 row. The -12 V and +12 V strips
 cross between them on In4, so F1's pin 2 reaches the row by a 2 mm track on B.Cu.
+
+## The review's fixes
+
+A review of 1.9A's timing and power (December 2026) found these. All are in the schematic, and the PCB is updated
+from it.
+
+* **The ROMs start their access with the address** (BankedROM, ZPMirrorRAM and the root sheet). Their /CE waited for
+  PHI2 (through `nBRO_S` and U24, or `nOSR_S` at U6) and their /OE was on GND, so a read had tCE (70 ns) from
+  PHI2's rise: some 33 ns more than worst case allows. Now /CE follows the address and /OE waits for PHI2:
+  * U24's ~E0 (pin 4, was `nBRO_S`) is on GND, as its ~E1 is, so U24 decodes only ROMB5-ROMB7 and `nBROMD`;
+  * U30-U37's /OE (pin 24) take `nBRO_S`;
+  * U6's /CE (pin 22) is on GND, and its /OE (pin 24) takes `nOSR_S`.
+
+  Both selects are reads only while PHI2 is high, as before, so a write to a ROM's window enables none. A read then
+  waits only tOE (35 ns) from PHI2's rise: worst case passes, by some 7 ns for a banked ROM and 2 ns for the OS
+  ROM. The cost: two ROMs are always selected (U6 and one banked ROM), some 40 mA more. No GAL or software change.
+* **The data bus is driven through a write's hold** (`gal/deca.pld`). `DDIR_S` (U20's direction) fell with PHI2,
+  so U20 let go of D some 4 ns after PHI2 fell, while the RAMs, the 74F543s, the VIA, the YM2151 and the cards were
+  still taking their hold: D floated (a low bit drifts up some 15-19 mV/ns). Now `DDIR = PHI2 & !RWB # !RWB & DDIR`:
+  U20 keeps driving until RWB rises in the next cycle (18 ns at the least, some 30-45 typically). The held term is
+  true on both sides of PHI2's fall, so DDIR has no static hazard; reads are as before, and a DMA turns U20 off (its
+  /OE). `DECA.jed` is made again; `verify.js` checks U8 with DDIR's state fed back (2^19 cases) and DDIR's hazards.
+* **GNDA meets GND only at R1** (Clocks). J11 pin 24 and C53 and C56 (the ±12 V bulk capacitors) were on GNDA, so
+  GNDA met GND both at R1 and inside the supply, a loop. They are on GND now. The ATX-24 symbol's pin 24 is named
+  GND, and its pin 3 is a power output, as in KiCad's own symbol (ERC saw nothing driving GND but U43). GNDA's
+  PWR_FLAG is at R1 (Sound).
+* **Pull-ups:** CA1 (the W65C22N has no pull-up on it, so it floated with the user port empty) takes RN1 pin 7, a
+  spare 3.3K; `nSPI_CS` takes RN3 pin 9, a spare (it matters with a W65C22S, whose port B has no pull-ups).
+  **R22**, RDY's pull-up, is 3.3K (332), not 10K: RDY rises three times quicker.
+* **R14** (`MISO_BUF` to CB2) is 330 Ω (331), not 470: with the W65C22N's CB2 sinking up to 1.6 mA, 470 Ω left
+  CB2's low at some 0.95 V, above VIL (0.8 V); 330 Ω gives 0.73 V, and a 15 mA short is within the GAL's 16 mA.
+* **U43 is a DS1813-5.** It was drawn with an LM334's symbol (pins R, V+ and V-) and valued "DM1813-10"; it has a
+  symbol of its own in the project's library now (1 RST, 2 VCC, 3 GND: the TO-92's pins, and the wiring was right).
+  The -5 holds RESB low below 4.50-4.75 V; the -10's 4.25-4.49 V let the GALs, the W65C22N and the 74LS154 (4.75 V
+  at the least) run below their range.
+* **Values** (*Parts*, below): U2 W65C22N6TPG-14 and U3 W65C51N6TPG-14 (1.8D's values were Rockwell's 2 MHz
+  R65C22-P2 and R65C51-P2); the RAMs HM628512BLP-5; U16, U39 and U46 CY7C199C-15PXC. A note on Clocks gives the
+  capacitors' ratings: 16 V or more (25 V better for C53 and C56, on ±12 V), and ceramics X7R; C50 and C52, the
+  YM3012's sample-and-hold, are C0G, which their value says.
+* **Each sheet has its own title** again (since the SPI moved onto Buffers, every sheet had Buffers' title), and
+  Sound's note names GNDA's tie R1 (1.8D's R29). C71-C74's descriptions name F1 (F3 was its draft number), and
+  C73's and C74's say which slot each is at.
 
 ## The PCB
 
@@ -391,7 +438,7 @@ Set up for JLCPCB's six-layer process (0.09 mm track and space). The layers are 
   simulated over every input combination (2^18 for the decode, 2^16 for the IRQs), on both boards, and every pin of every
   kept part compared. The only differences are the ones meant: `RWB_M` and `!RWB_M` high while PHI2 is low, `nBRA_S` low at
   $8000-$9FFF while PHI2 is low, U23's ~E1 low, and `nVEC_S` for `nFFFE_S` and `nFFFF_S`. `DDIR_S`, now from U8,
-  matches U11B's in every case. The SPI glue,
+  matched U11B's in every case (since the review it is held after PHI2 falls in a write). The SPI glue,
   which 1.8D hasn't, is checked by `verify.js` (above), and each of U47's pins is on the net `spi.pld` gives it.
 * **The netlist** differs from 1.8D's only by the changes above (every kept part's pins keep their partners; each GAL pin
   is on the net it should be on). The SRAMs' pins were checked one by one: each bank bit comes from the same data line
@@ -405,7 +452,7 @@ Set up for JLCPCB's six-layer process (0.09 mm track and space). The layers are 
 * **The leading edges:** every select is as quick as 1.8D's or quicker (the I/O, banked and ROM selects some 10-30 ns).
 * **Fewer TTL chips:** the netlist differs from the one before it only as meant: the FFF registers' and clock's nets,
   U22's gone, `!RWB` and `nIRQ15` gone, `nIRQ`, `DMA`, `DMAB` and `PHI1_SRC` at their new pins, U24 pin 5 and the ROMs'
-  /OE on GND, the bank registers' /OE on GND, U26B's nets, and the renumbered parts. Each GAL pin is on the net its
+  /OE on GND (the ROMs' /OE since on their selects: *The review's fixes*), the bank registers' /OE on GND, U26B's nets, and the renumbered parts. Each GAL pin is on the net its
   `.pld` names. ERC: 110 messages, none new (two fewer of the local and global labels with one name). `verify.js`
   checks U9's strobes and read select against 1.8D's latch enables and read selects, and U10's `DMA` and U47's PHI1
   against U22's inverters: all match, on the fuse maps and on CUPL's equations. The PCB, updated from the schematic
@@ -414,6 +461,16 @@ Set up for JLCPCB's six-layer process (0.09 mm track and space). The layers are 
   `+3.3VF`'s pins and J11 pin 20 (open). ERC: 113 messages before and after, none new. DRC with the schematic, on a
   copy with the zones filled: no errors and no parity issues; 18 silk warnings (the moved parts' and H3's labels, to
   tidy) and the unrouted connections.
+* **The review's fixes:** the netlist differs from the one before only as meant: U24 pin 4, U6 pin 22, J11 pin 24,
+  C53 and C56 to GND; U30-U37 pin 24 to `nBRO_S`, U6 pin 24 to `nOSR_S`; RN1 pin 7 to CA1 and RN3 pin 9 to
+  `nSPI_CS` (their unconnected nets gone); and the values. ERC: 106 messages, 109 before; gone are U43's undriven
+  V+ and library issue (the LM334's symbol) and #PWR030's undriven GNDA; none new. `verify.js`: all match, on the
+  fuse maps (with DDIR's hazards) and on CUPL's equations; `DECA.jed`'s two checksums are right, and `DECB.jed`
+  made again from its `.pld` (comments only changed) has the same fuses. The PCB, updated from the schematic, has its
+  values, fields and pad nets (U43's Digi-Key fields gone, the LM334's): a script compared each of its 195 footprints
+  with the schematic (reference, value, footprint, fields and pad nets) and found no differences. To route:
+  `nBRO_S` to U30-U37 pin 24 (U24 pin 4 no longer), `nOSR_S` to U6 pin 24 (pin 22 no longer), CA1 to RN1 pin 7 and
+  `nSPI_CS` to RN3 pin 9. U24 pin 4, U6 pin 22, J11 pin 24, C53 and C56 join GND through the planes.
 
 ## On the bench
 
@@ -448,16 +505,24 @@ Check these on a scope at 7.16 MHz, with slot cards in:
 * **U8 and U9: ATF22V10C-7PX** (both a must: U8 for the RAMs' /WE, U9 for the FFF registers' strobes and the reads'
   margin, above). U10 and U47 -10 or -15. One part for all four: -7PX. Each is a standard-power 22V10, on the order
   of 100 mA (see its datasheet's ICC); each has its 100 nF capacitor.
-* **U16, U39: CY7C199-35PC** (or faster), the bank registers; a -15 or -20 (CY7C199C) shortens the overlap as a write
-  starts (above). **U46: CY7C199-25PC or faster**, the vectors (above). The footprint is a 300 mil DIP-28; check the
-  parts' width. (1.8D's 74LS219s were past their datasheet at 7.16 MHz besides: a 70 ns write and 60 ns of data set-up
+* **U16, U39 and U46: CY7C199C-15PXC** (the DIP CY7C199C is sold only as -15): the bank registers and the vectors.
+  U16 and U39 work with a CY7C199-35PC, but the -15 shortens the overlap as a write starts (above); U46 wants a -25 or
+  faster (above). The footprint is a 300 mil DIP-28; check the parts' width. (1.8D's 74LS219s were past their datasheet at 7.16 MHz besides: a 70 ns write and 60 ns of data set-up
   wanted, against a strobe of at most some 70 ns and 32 ns of set-up.)
 * **U17, U40: 74ACT541** (the ACT part for its speed: the bank registers' data set-up, above).
 * **U12-U15: 74F543** (DIP-24, 300 mil), the FFF registers. A 74F652 (both output enables, DIP-24 too) would do with
   other wiring; a 74F646 would not (one enable and a direction pin: it can't drive B all the time and A for a read).
 * **U22: 74ACT161** (CD74ACT161E), the clock divider. **Y1: a 14.31818 MHz oscillator, 5 V, in an 8-pin DIP can**
   (half-size, pins 1, 4, 5 and 8; pin 1 is tied high, which enables an oscillator that has an enable).
-* **U2's value** is still R65C22-P2 (a 2 MHz Rockwell part, from 1.8D); the timing above is a W65C22N's.
+* **U2: W65C22N6TPG-14, U3: W65C51N6TPG-14** (WDC, CMOS); the timing above is the W65C22N's. The W65C51N wants the
+  BIOS made for it (`bios_wdc.bin`); its datasheet covers only 4 MHz.
+* **U7, U25, U27-U29: HM628512BLP-5** (the B part, or an AS6C4008-55: check its SOP-32's width against U25-U29's
+  footprint). The original HM628512's tWR (5 ns) is longer than a write's end allows (`RWB_M` rises at most some
+  11.5 ns after PHI2 falls, and the address may move at 12.5); the B part's tWR is 0. The memory card wants the same
+  (its -7s are short on a write's data set-up too: use -55s).
+* **U43: DS1813-5** (TO-92), the reset supervisor (*The review's fixes*, above).
+* **Capacitors:** 16 V or more (25 V better for C53 and C56, on ±12 V); ceramics X7R; C50 and C52 C0G. C59 and C65
+  (220 uF bipolar, an 8 mm footprint at 3.5 mm pitch): a Panasonic ECE-A1CN221U fits.
 * **F1: Bourns MF-RHT200** (2 A hold, radial), the slots' +3.3 V fuse. **C72:** 47 uF electrolytic, 6.3 mm, 2.5 mm
   pitch.
 
@@ -466,8 +531,6 @@ Check these on a scope at 7.16 MHz, with slot cards in:
 * **IRQ vector mixing.** If a more urgent line asserts between the CPU's reads of $FFFE and $FFFF, U10's index changes
   and the two bytes come from different vectors. That is harmless while all 16 vectors share a high byte. Latching
   the index when $FFFE is read would want a spare GAL output, and none is left (U10's pin 23 is `DMA` now).
-* **Reads are close at 7.16 MHz.** The DIP SST39SF040 is sold only as -70 (tCE 70 ns, against a gated window of 69.8),
-  so the ROMs run on typical parts, not worst case. 1.9A's quicker selects help.
 * **The PCB** (`hydra-16.kicad_pcb`) is updated from the schematic (parts matched by their symbols' UUIDs, as
   *Tools > Update PCB from Schematic* does) and placed for 1.9A: every part is on the board, and the old routing is
   cleared but for the slots' bus on F.Cu, to be routed again; the zones are not filled. The BOM (`hydra-16-1.8D.csv`)

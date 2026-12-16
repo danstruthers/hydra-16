@@ -5,7 +5,7 @@
 	(uuid "492e7973-3149-47c0-a25e-a8f2f6ed2943")
 	(paper "USLetter")
 	(title_block
-		(title "Buffers, SPI & Mixer")
+		(title "IRQ Priority Logic and Vector Memory")
 		(date "2026-12-11")
 		(rev "1.9A")
 		(company "Data Tuning")
@@ -2411,10 +2411,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "cff22862-beeb-401d-b630-f8ae86d51469")
-	)
-	(no_connect
-		(at 241.3 147.32)
-		(uuid "c09f6015-b2e0-4d5e-b07c-d19256d35623")
 	)
 	(wire
 		(pts
@@ -5298,7 +5294,7 @@
 				)
 			)
 		)
-		(property "Value" "CY7C199-25PC"
+		(property "Value" "CY7C199C-15PXC"
 			(at 66.04 119.38 0)
 			(effects
 				(font
@@ -6345,6 +6341,38 @@
 					(reference "U45")
 					(unit 1)
 				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 241.3 147.32) (xy 243.84 147.32)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1eeb86d3-4790-4f26-9e0a-c96d790a1e22")
+	)
+	(global_label "nSPI_CS"
+		(shape passive)
+		(at 243.84 147.32 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "d1eb15d8-09d6-4feb-839d-82f5d4e7766d")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 254.74 147.32 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
 			)
 		)
 	)

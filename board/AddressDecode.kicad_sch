@@ -5,7 +5,7 @@
 	(uuid "79155e48-6eb7-460a-b652-c21991f69013")
 	(paper "USLetter")
 	(title_block
-		(title "Buffers, SPI & Mixer")
+		(title "Address Decode Logic")
 		(date "2026-12-11")
 		(rev "1.9A")
 		(company "Data Tuning")

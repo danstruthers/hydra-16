@@ -5,7 +5,7 @@
 	(uuid "68425311-a4b4-4b0b-ab3e-48554695469d")
 	(paper "A4")
 	(title_block
-		(title "Buffers, SPI & Mixer")
+		(title "Sound: YM2151, YM3012 and Filters")
 		(date "2026-12-11")
 		(rev "1.9A")
 		(company "Data Tuning")
@@ -3452,8 +3452,109 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "power:PWR_FLAG"
+			(power)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "#FLG"
+				(at 0 1.905 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Value" "PWR_FLAG"
+				(at 0 3.81 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "~"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Special symbol for telling ERC where power comes from"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "flag power"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "PWR_FLAG_0_0"
+				(pin power_out line
+					(at 0 0 90)
+					(length 0)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "PWR_FLAG_0_1"
+				(polyline
+					(pts
+						(xy 0 0) (xy 0 1.27) (xy -1.016 1.905) (xy 0 2.54) (xy 1.016 1.905) (xy 0 1.27)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 	)
-	(text "Decoupling (1.8D): C58 at the YM2151, C60 at the YM3012, C61/C11 at U42's\n+12 V/-12 V, C13/C16 at IC1's. R29 (0 ohms, or a ferrite bead) joins GNDA\nto GND here, beside the YM3012: before, they met only inside the supply."
+	(text "Decoupling (1.8D): C58 at the YM2151, C60 at the YM3012, C61/C11 at U42's\n+12 V/-12 V, C13/C16 at IC1's. R1 (0 ohms, or a ferrite bead) joins GNDA\nto GND here, beside the YM3012; since 1.9A, their only tie."
 		(exclude_from_sim no)
 		(at 110.49 130.81 0)
 		(effects
@@ -6221,7 +6322,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "332"
+		(property "Value" "332 C0G"
 			(at 168.656 110.49 0)
 			(effects
 				(font
@@ -9988,7 +10089,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "332"
+		(property "Value" "332 C0G"
 			(at 140.716 110.49 0)
 			(effects
 				(font
@@ -11080,5 +11181,81 @@
 				)
 			)
 		)
+	)
+	(symbol
+		(lib_id "power:PWR_FLAG")
+		(at 182.88 143.51 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "f95bbfea-5f03-4a41-9f59-bb1524ac6ddd")
+		(property "Reference" "#FLG02"
+			(at 182.88 141.605 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "PWR_FLAG"
+			(at 182.88 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Footprint" ""
+			(at 182.88 143.51 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 182.88 143.51 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Special symbol for telling ERC where power comes from"
+			(at 182.88 143.51 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "04188c11-b48d-4a09-a994-df6c0add9b8c")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/18057e61-facc-4a14-82c5-5f534ac6d8bb"
+					(reference "#FLG02")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 177.8 143.51) (xy 182.88 143.51)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "33cc5c7c-3947-44fc-b676-d0ef9965c8f8")
 	)
 )

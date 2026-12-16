@@ -5,7 +5,7 @@
 	(uuid "ef29fc71-3fec-48b5-8a1a-46bee537a98c")
 	(paper "USLetter")
 	(title_block
-		(title "Buffers, SPI & Mixer")
+		(title "CPU, VIA, ACIA, O/S ROM, Task RAM and Banked RAM Header")
 		(date "2026-12-11")
 		(rev "1.9A")
 		(company "Data Tuning")
@@ -8821,12 +8821,6 @@
 		(uuid "346b234f-9b77-45fb-aa2b-9cfe0f75be4a")
 	)
 	(junction
-		(at 166.37 158.75)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "39991e9e-4173-4877-9ea1-968b598c6da4")
-	)
-	(junction
 		(at 130.81 128.27)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -9063,10 +9057,6 @@
 	(no_connect
 		(at 119.38 57.15)
 		(uuid "1b9a3d9f-61fb-4bff-a9fe-edb8285580e8")
-	)
-	(no_connect
-		(at 207.01 100.33)
-		(uuid "a9e690cf-a224-46eb-9388-ada4ddd45b11")
 	)
 	(no_connect
 		(at 119.38 31.75)
@@ -10874,16 +10864,6 @@
 	)
 	(wire
 		(pts
-			(xy 152.4 156.21) (xy 152.4 147.32)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "24370354-7acf-489d-b2ea-81d09e439f6c")
-	)
-	(wire
-		(pts
 			(xy 147.32 64.77) (xy 158.75 64.77)
 		)
 		(stroke
@@ -10901,16 +10881,6 @@
 			(type default)
 		)
 		(uuid "254e218b-c5e6-46ff-b6db-888f4a4f39f2")
-	)
-	(wire
-		(pts
-			(xy 153.67 153.67) (xy 153.67 149.86)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "2556c117-47cb-4a07-acf6-d0f7cb29786b")
 	)
 	(wire
 		(pts
@@ -13672,16 +13642,6 @@
 		)
 		(uuid "aef982f5-713f-4d2a-ba49-188ab41eef04")
 	)
-	(wire
-		(pts
-			(xy 166.37 153.67) (xy 166.37 158.75)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "af47ba5a-33ee-4d46-8088-bfcb1ef2d221")
-	)
 	(bus
 		(pts
 			(xy 49.53 38.1) (xy 49.53 40.64)
@@ -13801,16 +13761,6 @@
 			(type default)
 		)
 		(uuid "b4d092e7-2049-4a8e-b67d-7c6c59820e41")
-	)
-	(wire
-		(pts
-			(xy 153.67 153.67) (xy 166.37 153.67)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b4ddc2fc-6687-4b50-844b-6c6adaf44b9d")
 	)
 	(wire
 		(pts
@@ -15271,16 +15221,6 @@
 			(type default)
 		)
 		(uuid "fe237a00-d279-4b9c-82ba-3d760d7f9bb7")
-	)
-	(wire
-		(pts
-			(xy 153.67 149.86) (xy 154.94 149.86)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "fee8f0bf-3a38-4ade-bfe3-848cea995b1b")
 	)
 	(bus
 		(pts
@@ -19019,7 +18959,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "R65C22-P2"
+		(property "Value" "W65C22N6TPG-14"
 			(at 80.9341 119.38 0)
 			(effects
 				(font
@@ -19037,7 +18977,7 @@
 				(hide yes)
 			)
 		)
-		(property "Datasheet" "http://www.6502.org/documents/datasheets/mos/mos_6522_preliminary_nov_1977.pdf"
+		(property "Datasheet" "http://www.westerndesigncenter.com/wdc/documentation/w65c22.pdf"
 			(at 80.01 109.22 0)
 			(effects
 				(font
@@ -19046,7 +18986,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "NMOS Versatile Interface Adapter (VIA), 20-pin I/O, 2 Timer/Counters, DIP-40"
+		(property "Description" "Versatile Interface Adapter (VIA): WDC W65C22N, CMOS, IRQB open-drain, 14 MHz"
 			(at 80.01 154.94 0)
 			(effects
 				(font
@@ -19339,7 +19279,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "R65C51-P2"
+		(property "Value" "W65C51N6TPG-14"
 			(at 110.1441 21.59 0)
 			(effects
 				(font
@@ -19357,7 +19297,7 @@
 				(hide yes)
 			)
 		)
-		(property "Datasheet" "http://www.6502.org/documents/datasheets/mos/mos_6551_acia.pdf"
+		(property "Datasheet" "http://www.westerndesigncenter.com/wdc/documentation/w65c51n.pdf"
 			(at 107.95 11.43 0)
 			(effects
 				(font
@@ -19366,7 +19306,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "NMOS Asynchronous Communication Interface Adapter (ACIA), Serial UART, DIP-28"
+		(property "Description" "Asynchronous Communications Interface Adapter (ACIA): WDC W65C51N, CMOS, 14 MHz"
 			(at 107.95 57.15 0)
 			(effects
 				(font
@@ -20300,7 +20240,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "HM628512LP-5"
+		(property "Value" "HM628512BLP-5"
 			(at 228.2541 19.05 0)
 			(effects
 				(font
@@ -22806,6 +22746,124 @@
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c"
 					(page "8")
 				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 152.4 149.86) (xy 152.4 156.21)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "211ed1d2-ba93-4eca-bdec-974492cbed6b")
+	)
+	(wire
+		(pts
+			(xy 154.94 149.86) (xy 152.4 149.86)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8a4aa157-0a3f-406a-a2d0-a975af795036")
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 152.4 147.32 270)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "c480e789-ede0-486d-9b39-cd0327ad8ee4")
+		(property "Reference" "#PWR0218"
+			(at 158.75 147.32 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 148.59 147.32 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Footprint" ""
+			(at 152.4 147.32 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 152.4 147.32 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 152.4 147.32 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "29bb8f7a-a91e-4462-b4af-6b38d2e85ac3")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c"
+					(reference "#PWR0218")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 207.01 100.33) (xy 209.55 100.33)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "44552cc4-5b91-4d5b-ab65-0cdaab3f8e55")
+	)
+	(global_label "CA1"
+		(shape passive)
+		(at 209.55 100.33 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "80cff7d9-7e2a-46f8-b274-b6245e81e01a")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 215.65 100.33 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
 			)
 		)
 	)

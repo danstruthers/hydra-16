@@ -5,7 +5,7 @@
 	(uuid "b969dcb7-e8b6-435c-b2b5-830c0f20c16b")
 	(paper "USLetter")
 	(title_block
-		(title "Buffers, SPI & Mixer")
+		(title "Shared RAM Banks")
 		(date "2026-12-11")
 		(rev "1.9A")
 		(company "Data Tuning")
@@ -6641,7 +6641,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "HM628512LP-5"
+		(property "Value" "HM628512BLP-5"
 			(at 157.1341 41.91 0)
 			(effects
 				(font
@@ -7208,7 +7208,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "HM628512LP-5"
+		(property "Value" "HM628512BLP-5"
 			(at 209.2041 41.91 0)
 			(effects
 				(font
@@ -7569,7 +7569,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "HM628512LP-5"
+		(property "Value" "HM628512BLP-5"
 			(at 52.9941 41.91 0)
 			(effects
 				(font
@@ -7932,7 +7932,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "HM628512LP-5"
+		(property "Value" "HM628512BLP-5"
 			(at 105.0641 41.91 0)
 			(effects
 				(font

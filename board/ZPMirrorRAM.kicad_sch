@@ -5,7 +5,7 @@
 	(uuid "1696e10c-bedf-46e8-8722-33005f8ecfa6")
 	(paper "USLetter")
 	(title_block
-		(title "Buffers, SPI & Mixer")
+		(title "ZeroPage $00/$01 Mirror Memory and RAM/ROM Bank Logic")
 		(date "2026-12-11")
 		(rev "1.9A")
 		(company "Data Tuning")
@@ -5489,28 +5489,6 @@
 			)
 		)
 	)
-	(global_label "nBRO_S"
-		(shape input)
-		(at 167.64 125.73 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "99939883-0f1c-42ef-9a7e-8f02f93e46c4")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 157.4582 125.73 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-				(hide yes)
-			)
-		)
-	)
 	(global_label "T2"
 		(shape input)
 		(at 30.48 106.68 180)
@@ -8420,7 +8398,7 @@
 				)
 			)
 		)
-		(property "Value" "CY7C199-35PC"
+		(property "Value" "CY7C199C-15PXC"
 			(at 60.96 20.32 0)
 			(effects
 				(font
@@ -8630,7 +8608,7 @@
 				)
 			)
 		)
-		(property "Value" "CY7C199-35PC"
+		(property "Value" "CY7C199C-15PXC"
 			(at 60.96 93.98 0)
 			(effects
 				(font
@@ -9083,6 +9061,72 @@
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/b525633b-f72d-4f83-aa63-6fabb8850756"
 					(reference "C30")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 167.64 125.73 270)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "ef957a5b-9100-48ed-bed3-1fb2c81e1448")
+		(property "Reference" "#PWR0217"
+			(at 167.64 132.08 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 163.83 125.73 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Footprint" ""
+			(at 167.64 125.73 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 167.64 125.73 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 167.64 125.73 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "88b3a2fc-0e9d-4248-b26f-c3d94c73609d")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/b525633b-f72d-4f83-aa63-6fabb8850756"
+					(reference "#PWR0217")
 					(unit 1)
 				)
 			)

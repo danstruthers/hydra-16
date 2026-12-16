@@ -5,7 +5,7 @@
 	(uuid "9f726555-4589-46c0-9263-2b9f48cb81d7")
 	(paper "USLetter")
 	(title_block
-		(title "Buffers, SPI & Mixer")
+		(title "Clocks and Power")
 		(date "2026-12-11")
 		(rev "1.9A")
 		(company "Data Tuning")
@@ -511,7 +511,7 @@
 				(pin passive line
 					(at -5.08 -15.24 90)
 					(length 2.54)
-					(name "GNDA"
+					(name "GND"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -601,7 +601,7 @@
 						)
 					)
 				)
-				(pin passive line
+				(pin power_out line
 					(at 0 -15.24 90)
 					(length 2.54)
 					(hide yes)
@@ -1953,52 +1953,32 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "dk_PMIC-Current-Regulation-Management:LM334Z_NOPB"
+		(symbol "hydra-16:DS1813"
 			(pin_names
-				(offset 0.0254)
+				(offset 0.254)
 			)
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
 			(property "Reference" "U"
-				(at -2.54 3.556 0)
+				(at -2.54 4.826 0)
 				(effects
 					(font
-						(size 1.524 1.524)
+						(size 1.27 1.27)
 					)
 					(justify right)
 				)
 			)
-			(property "Value" "LM334Z_NOPB"
-				(at 0.254 -6.35 0)
+			(property "Value" "DS1813-5"
+				(at 0.254 -8.89 0)
 				(effects
 					(font
-						(size 1.524 1.524)
+						(size 1.27 1.27)
 					)
 					(justify left)
 				)
 			)
-			(property "Footprint" "digikey-footprints:TO-92-3"
-				(at 5.08 5.08 0)
-				(effects
-					(font
-						(size 1.524 1.524)
-					)
-					(justify left)
-					(hide yes)
-				)
-			)
-			(property "Datasheet" "http://www.ti.com/general/docs/suppproductinfo.tsp?distId=10&gotoUrl=http%3A%2F%2Fwww.ti.com%2Flit%2Fgpn%2Flm134"
-				(at 5.08 7.62 0)
-				(effects
-					(font
-						(size 1.524 1.524)
-					)
-					(justify left)
-					(hide yes)
-				)
-			)
-			(property "Description" "Reset supervisor (DS1813-10): RESB held low at power-up and below 4.35 V"
+			(property "Footprint" "Package_TO_SOT_THT:TO-92_Inline_Wide"
 				(at 0 0 0)
 				(effects
 					(font
@@ -2007,97 +1987,7 @@
 					(hide yes)
 				)
 			)
-			(property "Digi-Key_PN" "LM334ZNS/NOPB-ND"
-				(at 5.08 10.16 0)
-				(effects
-					(font
-						(size 1.524 1.524)
-					)
-					(justify left)
-					(hide yes)
-				)
-			)
-			(property "MPN" "LM334Z/NOPB"
-				(at 5.08 12.7 0)
-				(effects
-					(font
-						(size 1.524 1.524)
-					)
-					(justify left)
-					(hide yes)
-				)
-			)
-			(property "Category" "Integrated Circuits (ICs)"
-				(at 5.08 15.24 0)
-				(effects
-					(font
-						(size 1.524 1.524)
-					)
-					(justify left)
-					(hide yes)
-				)
-			)
-			(property "Family" "PMIC - Current Regulation/Management"
-				(at 5.08 17.78 0)
-				(effects
-					(font
-						(size 1.524 1.524)
-					)
-					(justify left)
-					(hide yes)
-				)
-			)
-			(property "DK_Datasheet_Link" "http://www.ti.com/general/docs/suppproductinfo.tsp?distId=10&gotoUrl=http%3A%2F%2Fwww.ti.com%2Flit%2Fgpn%2Flm134"
-				(at 5.08 20.32 0)
-				(effects
-					(font
-						(size 1.524 1.524)
-					)
-					(justify left)
-					(hide yes)
-				)
-			)
-			(property "DK_Detail_Page" "/product-detail/en/texas-instruments/LM334Z-NOPB/LM334ZNS-NOPB-ND/6215"
-				(at 5.08 22.86 0)
-				(effects
-					(font
-						(size 1.524 1.524)
-					)
-					(justify left)
-					(hide yes)
-				)
-			)
-			(property "Description_1" "Reset supervisor (DS1813-10): RESB held low at power-up and below 4.35 V"
-				(at 5.08 25.4 0)
-				(effects
-					(font
-						(size 1.524 1.524)
-					)
-					(justify left)
-					(hide yes)
-				)
-			)
-			(property "Manufacturer" "Texas Instruments"
-				(at 5.08 27.94 0)
-				(effects
-					(font
-						(size 1.524 1.524)
-					)
-					(justify left)
-					(hide yes)
-				)
-			)
-			(property "Status" "Active"
-				(at 5.08 30.48 0)
-				(effects
-					(font
-						(size 1.524 1.524)
-					)
-					(justify left)
-					(hide yes)
-				)
-			)
-			(property "ki_keywords" "LM334ZNS/NOPB-ND"
+			(property "Datasheet" "https://www.analog.com/media/en/technical-documentation/data-sheets/DS1813.pdf"
 				(at 0 0 0)
 				(effects
 					(font
@@ -2106,24 +1996,69 @@
 					(hide yes)
 				)
 			)
-			(symbol "LM334Z_NOPB_0_1"
+			(property "Description" "5 V EconoReset: RST open-drain with an internal pull-up, held low 150 ms after VCC returns (-5: 4.50-4.75 V, -10: 4.25-4.49 V), TO-92"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "reset supervisor EconoReset"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "TO?92*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "DS1813_0_1"
 				(rectangle
-					(start -5.08 2.54)
-					(end 2.54 -5.08)
+					(start -5.08 3.81)
+					(end 2.54 -6.35)
 					(stroke
-						(width 0)
-						(type solid)
+						(width 0.254)
+						(type default)
 					)
 					(fill
 						(type background)
 					)
 				)
 			)
-			(symbol "LM334Z_NOPB_1_1"
-				(pin passive line
+			(symbol "DS1813_1_1"
+				(pin open_collector line
+					(at 0 5.08 270)
+					(length 1.27)
+					(name "RST"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
 					(at -7.62 0 0)
 					(length 2.54)
-					(name "R"
+					(name "VCC"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2139,27 +2074,9 @@
 					)
 				)
 				(pin power_in line
-					(at 0 5.08 270)
-					(length 2.54)
-					(name "V+"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin power_out line
 					(at 0 -7.62 90)
-					(length 2.54)
-					(name "V-"
+					(length 1.27)
+					(name "GND"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -3083,107 +3000,6 @@
 				)
 			)
 			(symbol "GND_1_1"
-				(pin power_in line
-					(at 0 0 270)
-					(length 0)
-					(name "~"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
-		(symbol "power:GNDA"
-			(power)
-			(pin_numbers
-				(hide yes)
-			)
-			(pin_names
-				(offset 0)
-				(hide yes)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(property "Reference" "#PWR"
-				(at 0 -6.35 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(property "Value" "GNDA"
-				(at 0 -3.81 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Footprint" ""
-				(at 0 0 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(property "Datasheet" ""
-				(at 0 0 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(property "Description" "Power symbol creates a global label with name \"GNDA\" , analog ground"
-				(at 0 0 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(property "ki_keywords" "global power"
-				(at 0 0 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(symbol "GNDA_0_1"
-				(polyline
-					(pts
-						(xy 0 0) (xy 0 -1.27) (xy 1.27 -1.27) (xy 0 -2.54) (xy -1.27 -1.27) (xy 0 -1.27)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-			)
-			(symbol "GNDA_1_1"
 				(pin power_in line
 					(at 0 0 270)
 					(length 0)
@@ -6824,7 +6640,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "103"
+		(property "Value" "332"
 			(at 213.36 148.59 0)
 			(effects
 				(font
@@ -7236,7 +7052,7 @@
 		)
 	)
 	(symbol
-		(lib_id "dk_PMIC-Current-Regulation-Management:LM334Z_NOPB")
+		(lib_id "hydra-16:DS1813")
 		(at 233.68 67.31 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -7254,7 +7070,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "DM1813-10"
+		(property "Value" "DS1813-5"
 			(at 237.49 69.8499 0)
 			(effects
 				(font
@@ -7273,7 +7089,7 @@
 				(hide yes)
 			)
 		)
-		(property "Datasheet" "http://www.ti.com/general/docs/suppproductinfo.tsp?distId=10&gotoUrl=http%3A%2F%2Fwww.ti.com%2Flit%2Fgpn%2Flm134"
+		(property "Datasheet" "https://www.analog.com/media/en/technical-documentation/data-sheets/DS1813.pdf"
 			(at 238.76 59.69 0)
 			(effects
 				(font
@@ -7283,7 +7099,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "Reset supervisor (DS1813-10): RESB held low at power-up and below 4.35 V"
+		(property "Description" "Reset supervisor (DS1813-5): RESB held low at power-up, below 4.50-4.75 V and for 150 ms after"
 			(at 233.68 67.31 0)
 			(effects
 				(font
@@ -7292,17 +7108,7 @@
 				(hide yes)
 			)
 		)
-		(property "Digi-Key_PN" "LM334ZNS/NOPB-ND"
-			(at 238.76 57.15 0)
-			(effects
-				(font
-					(size 1.524 1.524)
-				)
-				(justify left)
-				(hide yes)
-			)
-		)
-		(property "MPN" "LM334Z/NOPB"
+		(property "MPN" "DS1813-5+"
 			(at 238.76 54.61 0)
 			(effects
 				(font
@@ -7312,68 +7118,8 @@
 				(hide yes)
 			)
 		)
-		(property "Category" "Integrated Circuits (ICs)"
-			(at 238.76 52.07 0)
-			(effects
-				(font
-					(size 1.524 1.524)
-				)
-				(justify left)
-				(hide yes)
-			)
-		)
-		(property "Family" "PMIC - Current Regulation/Management"
-			(at 238.76 49.53 0)
-			(effects
-				(font
-					(size 1.524 1.524)
-				)
-				(justify left)
-				(hide yes)
-			)
-		)
-		(property "DK_Datasheet_Link" "http://www.ti.com/general/docs/suppproductinfo.tsp?distId=10&gotoUrl=http%3A%2F%2Fwww.ti.com%2Flit%2Fgpn%2Flm134"
-			(at 238.76 46.99 0)
-			(effects
-				(font
-					(size 1.524 1.524)
-				)
-				(justify left)
-				(hide yes)
-			)
-		)
-		(property "DK_Detail_Page" "/product-detail/en/texas-instruments/LM334Z-NOPB/LM334ZNS-NOPB-ND/6215"
-			(at 238.76 44.45 0)
-			(effects
-				(font
-					(size 1.524 1.524)
-				)
-				(justify left)
-				(hide yes)
-			)
-		)
-		(property "Description_1" "Reset supervisor (DS1813-10): RESB held low at power-up and below 4.35 V"
-			(at 238.76 41.91 0)
-			(effects
-				(font
-					(size 1.524 1.524)
-				)
-				(justify left)
-				(hide yes)
-			)
-		)
-		(property "Manufacturer" "Texas Instruments"
+		(property "Manufacturer" "Analog Devices (Maxim)"
 			(at 238.76 39.37 0)
-			(effects
-				(font
-					(size 1.524 1.524)
-				)
-				(justify left)
-				(hide yes)
-			)
-		)
-		(property "Status" "Active"
-			(at 238.76 36.83 0)
 			(effects
 				(font
 					(size 1.524 1.524)
@@ -9512,7 +9258,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "Bulk (1.9A) on the slots' +3.3 V, after F3"
+		(property "Description" "Bulk (1.9A) on the slots' +3.3 V, after F1"
 			(at 134.62 189.23 0)
 			(effects
 				(font
@@ -9581,7 +9327,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "Decoupling (1.9A) on the slots' +3.3 V, after F3: at the other end of the slot row"
+		(property "Description" "Decoupling (1.9A) on the slots' +3.3 V, after F1: at slot 5, the other end of the slot row"
 			(at 151.13 189.23 0)
 			(effects
 				(font
@@ -9913,7 +9659,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "Decoupling (1.9A) on the +3.3 V strip near F3, before the fuse"
+		(property "Description" "Decoupling (1.9A) on the +3.3 V strip near F1, before the fuse"
 			(at 124.46 189.23 0)
 			(effects
 				(font
@@ -10047,7 +9793,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "Decoupling (1.9A) on the slots' +3.3 V, after F3: at one end of the slot row"
+		(property "Description" "Decoupling (1.9A) on the slots' +3.3 V, after F1: at slot 0, one end of the slot row"
 			(at 143.51 189.23 0)
 			(effects
 				(font
@@ -10159,7 +9905,7 @@
 		(uuid "a136250f-9056-44cd-b113-54a469e9b36f")
 	)
 	(symbol
-		(lib_id "power:GNDA")
+		(lib_id "power:GND")
 		(at 167.64 113.03 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -10177,7 +9923,7 @@
 				(hide yes)
 			)
 		)
-		(property "Value" "GNDA"
+		(property "Value" "GND"
 			(at 167.64 118.11 0)
 			(effects
 				(font
@@ -10203,7 +9949,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "Power symbol creates a global label with name \"GNDA\" , analog ground"
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
 			(at 167.64 113.03 0)
 			(effects
 				(font
@@ -10223,5 +9969,16 @@
 				)
 			)
 		)
+	)
+	(text "1.9A: capacitors 16 V or more (25 V\nbetter for C53 and C56, on +12 V and\n-12 V); ceramics X7R, but C0G for C50\nand C52 (Sound), as their value says."
+		(exclude_from_sim no)
+		(at 127 151.13 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "3002fa8d-d3a3-4721-823a-b81ed4a465e8")
 	)
 )

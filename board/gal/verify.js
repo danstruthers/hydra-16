@@ -46,9 +46,10 @@ console.log(useJed ? 'checking the JEDEC fuse maps' : 'checking the .doc equatio
 let bad = 0;
 const fail = (what, ctx) => { if (bad++ < 20) console.log('MISMATCH', what, JSON.stringify(ctx)); };
 
-// ---- address decode: every A15-A0, PHI2, RWB ----
-for (let x = 0; x < (1 << 18); x++) {
-  const A = i => (x >> i) & 1; const PHI2 = (x >> 16) & 1, RWB = (x >> 17) & 1;
+// ---- address decode: every A15-A0, PHI2, RWB, and DDIR's present state Q (U8 pin 16, fed back) ----
+const DEC_BITS = [16, 17, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 18];   // x's bits on U8's inputs, pins 1-11, 13-15, 16
+for (let x = 0; x < (1 << 19); x++) {
+  const A = i => (x >> i) & 1; const PHI2 = (x >> 16) & 1, RWB = (x >> 17) & 1, Q = (x >> 18) & 1;
   const PHI1 = 1 - PHI2, nRWB = 1 - RWB, n = b => 1 - b;
   // 1.8D
   const nFFxx = n(A(15) & A(14) & A(13) & A(12) & A(11) & A(10) & A(9) & A(8));
@@ -67,10 +68,10 @@ for (let x = 0; x < (1 << 18); x++) {
   const u11c = u10b & nOSRV;
   const ref = {
     nIO,
-    nBRO: n(u12c & u11d) | nRWB,           // 1.9A: reads only (the ROMs' /OE is tied low)
-    nOSR: PHI1 | u11c | nRWB,              // 1.9A: reads only
+    nBRO: n(u12c & u11d) | nRWB,           // 1.9A: reads only (the banked ROMs' /OE)
+    nOSR: PHI1 | u11c | nRWB,              // 1.9A: reads only (the OS ROM's /OE)
     nBRA: n(A(15) & u9y2),                // 1.9A: not gated (1.8D: n(u11d & u9y2), with PHI2)
-    DDIR: PHI2 & nRWB,                    // U11B in 1.8D
+    DDIR: (PHI2 & nRWB) | (nRWB & Q),     // U11B in 1.8D (PHI2 & nRWB); 1.9A holds it after PHI2 falls, until RWB rises
     IC1RW: (u10a | PHI1) | A(0), IC3RW: (u10a | PHI1) | n(A(0)),
     // 1.9A: the 74F543s' strobes.  A write: 1.8D's latch enable (U17, NOR of the select and RWB) inverted, /LEAB.
     // A read: 1.8D's 541's enables (G1 !RWB, G2 the select), here U26B's outputs, /OEBA.
@@ -81,8 +82,18 @@ for (let x = 0; x < (1 << 18); x++) {
     nMOE: n(PHI2 & RWB),                  // nMOE (!RWB_M): new in 1.9A (was !RWB, 1.8D's U61C)
   };
   // 1.9A
-  const pa = { 1: PHI2, 2: RWB, 3: A(15), 4: A(14), 5: A(13), 6: A(12), 7: A(11), 8: A(10), 9: A(9), 10: A(8), 11: A(7), 13: A(6), 14: A(5), 15: A(4) };
-  const oa = deca(pa);
+  const decPins = y => ({ 1: (y >> 16) & 1, 2: (y >> 17) & 1, 3: (y >> 15) & 1, 4: (y >> 14) & 1, 5: (y >> 13) & 1, 6: (y >> 12) & 1,
+    7: (y >> 11) & 1, 8: (y >> 10) & 1, 9: (y >> 9) & 1, 10: (y >> 8) & 1, 11: (y >> 7) & 1, 13: (y >> 6) & 1, 14: (y >> 5) & 1, 15: (y >> 4) & 1, 16: (y >> 18) & 1 });
+  const oa = deca(decPins(x));
+  // No static hazard on DDIR: when one of U8's inputs changes and DDIR is 1 before and after, one product term is true
+  // throughout (PHI2 falling in a write: !RWB AND DDIR).  A3-A0 are not U8's inputs: their first value only.
+  if (useJed && (x & 15) === 0) {
+    if (oa.pol[16] !== 1) fail('DDIR polarity', {});
+    if (oa[16] === 1) for (const b of DEC_BITS) {
+      const o2 = deca(decPins(x ^ (1 << b)));
+      if (o2[16] === 1 && !oa.terms[16].some(t => o2.terms[16].includes(t))) fail('DDIR hazard', { addr: (x & 0xffff).toString(16), PHI2, RWB, Q, bit: b });
+    }
+  }
   const ob = decb({ 1: oa[19], 2: oa[20], 3: oa[18], 4: A(3), 5: A(2), 6: A(1), 7: A(0), 8: PHI2, 9: RWB, 10: 0, 11: 0, 13: 0 });
   // U26B (74F139, its second half): /G = nFFFR_S (U9 pin 17), A = A0, B = A1, Y0-Y3 the four read strobes
   const u26b = k => (ob[17] ? 1 : ((A(1) << 1 | A(0)) === k ? 0 : 1));
@@ -92,9 +103,9 @@ for (let x = 0; x < (1 << 18); x++) {
     nFFF0R: u26b(0), nFFF1R: u26b(1), nFFF2R: u26b(2), nFFF3R: u26b(3),
     IC1RW: ob[16], IC3RW: ob[15], nMOE: ob[14],
   };
-  for (const k of Object.keys(ref)) if (ref[k] !== got[k]) fail('decode ' + k, { addr: (x & 0xffff).toString(16), PHI2, RWB, ref: ref[k], got: got[k] });
+  for (const k of Object.keys(ref)) if (ref[k] !== got[k]) fail('decode ' + k, { addr: (x & 0xffff).toString(16), PHI2, RWB, Q, ref: ref[k], got: got[k] });
 }
-console.log('decode: 262144 cases checked');
+console.log('decode: 524288 cases checked' + (useJed ? ', and DDIR\'s hazards' : ''));
 
 // ---- IRQ: every combination of lines 0-14 (1.8D's line 15 held inactive: it had nothing on it) and DMAB ----
 function ls148(I, EI) {   // I[0..7] active low; returns {A:[a0,a1,a2], GS, EO}

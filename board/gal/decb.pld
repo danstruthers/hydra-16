@@ -21,7 +21,8 @@ Device    g22v10 ;
  * the four takes FFFR low; U26B decodes A1-A0 from it into the 543s'
  * B-to-A enables, and the one picked drives D0-D7.
  *
- * The OS ROM's select is for reads only: the ROMs' /OE is tied low.
+ * The OS ROM's select is for reads only: it is the ROM's /OE (U6 pin
+ * 24), and its /CE is on GND, so its access starts with the address.
  */
 
 /* Inputs */
@@ -36,7 +37,7 @@ PIN 8  = PHI2 ;
 PIN 9  = RWB ;
 
 /* Outputs, all active low */
-PIN 23 = !OSR ;    /* nOSR_S: the OS ROM (U6), a read of $E000-$FEFF or  */
+PIN 23 = !OSR ;    /* nOSR_S: U6's /OE (OS ROM), a read of $E000-$FEFF or */
                    /* $FFFA-$FFFD                                         */
 PIN 22 = !FFF0W ;  /* nFFF0_W: T's write strobe (U12 /LEAB)              */
 PIN 21 = !FFF1W ;  /* nFFF1_W: U's (U13)                                  */
