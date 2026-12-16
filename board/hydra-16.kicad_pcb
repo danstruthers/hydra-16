@@ -2459,13 +2459,13 @@
 	(footprint "Package_SO:SOP-32_11.305x20.495mm_P1.27mm"
 		(layer "F.Cu")
 		(uuid "0b80ce6a-3364-486c-9509-a2e1630b5359")
-		(at -222.5539 239.414002)
+		(at -221.6649 241.065003)
 		(descr "SOP, 32 Pin (http://www.issi.com/WW/pdf/61-64C5128AL.pdf), generated with kicad-footprint-generator ipc_gullwing_generator.py")
 		(tags "SOP SO")
 		(property "Reference" "U29"
 			(at 0.049639 9.388094 0)
 			(layer "F.SilkS")
-			(uuid "44e482b8-00d6-409f-9f2b-45cd6058d2f9")
+			(uuid "d23ec5e4-e8b7-42cc-bd84-80f40a1df99f")
 			(effects
 				(font
 					(size 1 1)
@@ -2476,7 +2476,7 @@
 		(property "Value" "HM628512BLP-5"
 			(at 0 11.2 0)
 			(layer "F.SilkS")
-			(uuid "255d62a0-0d8b-4437-9b12-59a18a87e68c")
+			(uuid "712413c7-5b6b-4ffc-b94c-b96ad5641095")
 			(effects
 				(font
 					(size 1 1)
@@ -2488,7 +2488,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "bff4e736-b043-4660-84ef-de74072d1e33")
+			(uuid "53bdd3a6-51f2-4e48-879b-a5abb57b4d88")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2500,7 +2500,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "2babca2d-2cb8-4527-8ace-a6853b4acd75")
+			(uuid "6cc061cb-e44c-4253-985a-df2cdf3e2ae1")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -7269,13 +7269,13 @@
 	(footprint "Package_DIP:DIP-16_W7.62mm_Socket_LongPads"
 		(layer "F.Cu")
 		(uuid "1dcd284c-defd-4a98-bae1-f7d3562f2252")
-		(at -244.7198 220.609 180)
+		(at -243.8308 222.260001 180)
 		(descr "16-lead though-hole mounted DIP package, row spacing 7.62 mm (300 mils), Socket, LongPads")
 		(tags "THT DIP DIL PDIP 2.54mm 7.62mm 300mil Socket LongPads")
 		(property "Reference" "U26"
 			(at 3.918 -4.972002 0)
 			(layer "F.SilkS")
-			(uuid "75cc2015-2b7e-478b-82ff-03375f05c693")
+			(uuid "9f90d295-2f54-4337-8a4f-3e1f2c458720")
 			(effects
 				(font
 					(size 1 1)
@@ -7286,7 +7286,7 @@
 		(property "Value" "74F139"
 			(at 3.8 20.203 0)
 			(layer "F.SilkS")
-			(uuid "5bcf355d-6038-4a5c-aef4-faad0df63f37")
+			(uuid "dca24428-d699-40c4-880a-9f73182cd533")
 			(effects
 				(font
 					(size 1 1)
@@ -7299,7 +7299,7 @@
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "f3395f84-1ce4-4e5e-a711-21b0ecbf16b8")
+			(uuid "bae11c41-8ffb-4aaf-a4ba-a42c061faca5")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -7312,7 +7312,7 @@
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "a4412873-e675-438d-b201-8b46422f89aa")
+			(uuid "3f77a62a-4a57-4c82-9d7d-817b481a0d01")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16947,13 +16947,13 @@
 	(footprint "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
 		(layer "F.Cu")
 		(uuid "3977b491-4a86-4a20-8923-b2ebf55d337f")
-		(at -260.7328 226.968002 180)
+		(at -259.8438 228.619003 180)
 		(descr "C, Disc series, Radial, pin pitch=5.00mm, , diameter*width=5*2.5mm^2, Capacitor, http://cdn-reichelt.de/documents/datenblatt/B300/DS_KERKO_TC.pdf")
 		(tags "C Disc series Radial pin pitch 5.00mm  diameter 5mm width 2.5mm Capacitor")
 		(property "Reference" "C35"
 			(at 7.58 -0.635 0)
 			(layer "F.SilkS")
-			(uuid "3e1a1b31-5c6f-4a57-a2cd-af2b1d174e5f")
+			(uuid "a0c40026-5e05-48ed-9d64-011cae6f1563")
 			(effects
 				(font
 					(size 1 1)
@@ -16964,7 +16964,7 @@
 		(property "Value" "104"
 			(at 7.58 0.761999 0)
 			(layer "F.SilkS")
-			(uuid "361fc1fc-97cf-4c66-b921-9dd477ef0f62")
+			(uuid "30159a9c-b12a-4be4-825c-6cb34affa614")
 			(effects
 				(font
 					(size 1 1)
@@ -16977,7 +16977,7 @@
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "88a60f1c-8bb4-4fb7-bd1a-b81ca79802c3")
+			(uuid "a03b07ea-790f-488e-89df-07d0f73b8ac4")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16990,7 +16990,7 @@
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "16763f02-ab28-410d-ac28-ea48bf43def2")
+			(uuid "49574f91-a4fc-462d-9083-0ee74cddf6e0")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -38037,13 +38037,13 @@
 	(footprint "Connector_PinSocket_2.54mm:PinSocket_1x32_P2.54mm_Vertical"
 		(layer "F.Cu")
 		(uuid "7d4c2478-5a97-4732-bafc-e96ac6d5e6d4")
-		(at -213.0968 197.2448 -90)
+		(at -212.0808 198.1338 -90)
 		(descr "Through hole straight socket strip, 1x32, 2.54mm pitch, single row (from Kicad 4.0.7), script generated")
 		(tags "Through hole socket strip THT 1x32 2.54mm single row")
 		(property "Reference" "J1"
 			(at 0 -2.77 180)
 			(layer "F.SilkS")
-			(uuid "f15fcef4-2c74-4cbc-9c53-2e6d9ecb09a5")
+			(uuid "1a2da151-4e35-4947-a3b1-fb6f8be49b0a")
 			(effects
 				(font
 					(size 1 1)
@@ -38054,7 +38054,7 @@
 		(property "Value" "Conn_01x32"
 			(at 0 81.51 90)
 			(layer "F.Fab")
-			(uuid "a192947d-4c9b-4a77-9477-93797903dd19")
+			(uuid "7c1fef08-af9b-44d2-8b8b-d1566bd95314")
 			(effects
 				(font
 					(size 1 1)
@@ -38067,7 +38067,7 @@
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "6003a87e-cc92-4cd5-a50a-dfeaaaa9678a")
+			(uuid "feddf079-9a09-4023-8275-c320dea88ac6")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -38080,7 +38080,7 @@
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "6cd98a7c-20a8-4e42-8ead-a831b2b80f48")
+			(uuid "55aed4e6-56bc-4040-80ab-57ae07b328e0")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -39750,13 +39750,13 @@
 	(footprint "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
 		(layer "F.Cu")
 		(uuid "853157af-338c-4608-adb3-8bec73aa9619")
-		(at -216.466876 213.855489 180)
+		(at -215.577876 215.50649 180)
 		(descr "C, Disc series, Radial, pin pitch=5.00mm, , diameter*width=5*2.5mm^2, Capacitor, http://cdn-reichelt.de/documents/datenblatt/B300/DS_KERKO_TC.pdf")
 		(tags "C Disc series Radial pin pitch 5.00mm  diameter 5mm width 2.5mm Capacitor")
 		(property "Reference" "C24"
 			(at 7.541924 -0.647511 180)
 			(layer "F.SilkS")
-			(uuid "9ae437e6-fda4-43c6-99a1-dbd9f9bb6df1")
+			(uuid "c4cd434e-0929-47eb-8d49-b7ad42b37d8c")
 			(effects
 				(font
 					(size 1 1)
@@ -39767,7 +39767,7 @@
 		(property "Value" "104"
 			(at 7.541924 0.789488 180)
 			(layer "F.SilkS")
-			(uuid "eb6e7180-ab25-45cb-971d-e625aed705f0")
+			(uuid "01fb1dee-3f36-43a3-8957-3f5254f5fdca")
 			(effects
 				(font
 					(size 1 1)
@@ -39780,7 +39780,7 @@
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "e31adcf7-a180-494a-841e-5ea5a1ca6ed7")
+			(uuid "927748b8-87e3-4a0d-9301-b495ef497b46")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -39793,7 +39793,7 @@
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "de2bf036-01b6-4ed6-9b8a-368e2fb9f801")
+			(uuid "8b16d053-84bf-4f2e-a516-4b344900cb64")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -43036,13 +43036,13 @@
 	(footprint "Package_SO:SOP-32_11.305x20.495mm_P1.27mm"
 		(layer "F.Cu")
 		(uuid "8ab91dad-7a69-4488-9049-3c26c6c6ad75")
-		(at -289.3408 239.414002)
+		(at -288.4518 241.065003)
 		(descr "SOP, 32 Pin (http://www.issi.com/WW/pdf/61-64C5128AL.pdf), generated with kicad-footprint-generator ipc_gullwing_generator.py")
 		(tags "SOP SO")
 		(property "Reference" "U25"
 			(at 0.110844 9.518 0)
 			(layer "F.SilkS")
-			(uuid "951071c7-f514-4f9a-a6e6-67b788d48336")
+			(uuid "5fc0542a-07a1-4c9d-867f-fdabe27c2159")
 			(effects
 				(font
 					(size 1 1)
@@ -43053,7 +43053,7 @@
 		(property "Value" "HM628512BLP-5"
 			(at 0 11.2 0)
 			(layer "F.SilkS")
-			(uuid "20a2d45f-35ad-4932-be86-30fb68f74b01")
+			(uuid "b79fc09e-2142-45da-a093-c4a50415e882")
 			(effects
 				(font
 					(size 1 1)
@@ -43065,7 +43065,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "136eaa89-3b5c-4d33-b7a3-a8fe61375c50")
+			(uuid "8ebbfa33-33b5-4cf0-9907-1e531d46c78b")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -43077,7 +43077,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "c53292e8-5020-4e85-819b-4dedf081a66c")
+			(uuid "2d57d565-6970-4dfa-aad8-abd423a41863")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -44618,13 +44618,13 @@
 	(footprint "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
 		(layer "F.Cu")
 		(uuid "905a2d3b-faac-4f44-9aa3-5371bfd5f6f1")
-		(at -216.0288 226.968002 180)
+		(at -215.1398 228.619003 180)
 		(descr "C, Disc series, Radial, pin pitch=5.00mm, , diameter*width=5*2.5mm^2, Capacitor, http://cdn-reichelt.de/documents/datenblatt/B300/DS_KERKO_TC.pdf")
 		(tags "C Disc series Radial pin pitch 5.00mm  diameter 5mm width 2.5mm Capacitor")
 		(property "Reference" "C37"
 			(at 7.62 -0.7619 180)
 			(layer "F.SilkS")
-			(uuid "9d55ae86-3f6b-4454-9d1c-eaab056892cd")
+			(uuid "9d3a746a-d454-4997-8cf9-e0fa35534db1")
 			(effects
 				(font
 					(size 1 1)
@@ -44635,7 +44635,7 @@
 		(property "Value" "104"
 			(at 7.652401 0.889101 180)
 			(layer "F.SilkS")
-			(uuid "fb894988-a290-4b30-a3f5-7c11b93427c7")
+			(uuid "3a0a9ff4-38af-4890-81b4-95b4fe927ef1")
 			(effects
 				(font
 					(size 1 1)
@@ -44648,7 +44648,7 @@
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "da6190ca-8ace-4738-b40d-fd7cc6ad79bb")
+			(uuid "80cc58d3-8c44-4fb3-abf5-961e092aca8b")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -44661,7 +44661,7 @@
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "8d49e7b3-2123-4423-9a7f-9c13c28776ea")
+			(uuid "c7e9e51a-01bc-436a-8525-5e27eb6dd2cf")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -53525,13 +53525,13 @@
 	(footprint "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
 		(layer "F.Cu")
 		(uuid "ab20acac-c5cb-4746-8bf1-58a1d70af506")
-		(at -282.8308 226.968002 180)
+		(at -281.9418 228.619003 180)
 		(descr "C, Disc series, Radial, pin pitch=5.00mm, , diameter*width=5*2.5mm^2, Capacitor, http://cdn-reichelt.de/documents/datenblatt/B300/DS_KERKO_TC.pdf")
 		(tags "C Disc series Radial pin pitch 5.00mm  diameter 5mm width 2.5mm Capacitor")
 		(property "Reference" "C34"
 			(at 7.620017 -0.721935 180)
 			(layer "F.SilkS")
-			(uuid "3623ecfb-5bd8-4282-a897-04d362764ea8")
+			(uuid "3b268446-75ba-4050-9137-5ecf8bcf281f")
 			(effects
 				(font
 					(size 1 1)
@@ -53542,7 +53542,7 @@
 		(property "Value" "104"
 			(at 7.595532 0.910365 180)
 			(layer "F.SilkS")
-			(uuid "a4a1b94a-e9c6-4ea2-bb96-6a87ab7fd914")
+			(uuid "e9173f50-17f2-4f6f-97ce-72813e9e8f25")
 			(effects
 				(font
 					(size 1 1)
@@ -53555,7 +53555,7 @@
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "ee8dc4b1-eadb-4ad5-b25b-93e9c06c803a")
+			(uuid "4484360e-bb18-46bd-8e8c-fdcc794a579e")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -53568,7 +53568,7 @@
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "0aa4e71f-a5cb-44eb-aeaa-4c083dff7211")
+			(uuid "fe211568-9cfe-4af4-8c8b-dc14265b6f16")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -58093,13 +58093,13 @@
 	(footprint "Package_SO:SOP-32_11.305x20.495mm_P1.27mm"
 		(layer "F.Cu")
 		(uuid "b1537b54-2585-480e-92e0-417265ec6676")
-		(at -267.2389 239.414002)
+		(at -266.3499 241.065003)
 		(descr "SOP, 32 Pin (http://www.issi.com/WW/pdf/61-64C5128AL.pdf), generated with kicad-footprint-generator ipc_gullwing_generator.py")
 		(tags "SOP SO")
 		(property "Reference" "U27"
 			(at 0.091844 9.391 0)
 			(layer "F.SilkS")
-			(uuid "d1d23cf0-6a85-4af1-92c6-29a7db44c532")
+			(uuid "754f6a03-21b7-4d00-ab29-6cbcf9f5531d")
 			(effects
 				(font
 					(size 1 1)
@@ -58110,7 +58110,7 @@
 		(property "Value" "HM628512BLP-5"
 			(at 0 11.2 0)
 			(layer "F.SilkS")
-			(uuid "825abddd-c749-467f-b24e-8befcdb707c0")
+			(uuid "ceda2e9d-3862-4f80-a70e-01717b556d8b")
 			(effects
 				(font
 					(size 1 1)
@@ -58122,7 +58122,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "9cbf7687-8c27-4881-a783-1e9639aaf8ef")
+			(uuid "96c255c1-c7f7-45f3-88b0-2206b29705ed")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -58134,7 +58134,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "a0edeaff-4bc1-4f1b-84ad-9cc447ab2bc4")
+			(uuid "bafc95eb-9094-4196-9d5f-87901155ad32")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -59643,13 +59643,13 @@
 	(footprint "Package_DIP:DIP-20_W7.62mm_Socket_LongPads"
 		(layer "F.Cu")
 		(uuid "b72f8b87-cd38-460a-88b7-99054c55d4fe")
-		(at -216.5158 202.819 -90)
+		(at -215.6268 204.470001 -90)
 		(descr "20-lead though-hole mounted DIP package, row spacing 7.62mm (300 mils), Socket, LongPads")
 		(tags "THT DIP DIL PDIP 2.54mm 7.62mm 300mil Socket LongPads")
 		(property "Reference" "U21"
 			(at 3.81 -2.33 90)
 			(layer "F.SilkS")
-			(uuid "04b5a912-cbc1-403c-b5b3-1ee919adcac2")
+			(uuid "13f9ceef-4755-488a-8cb1-5d7930df2c8e")
 			(effects
 				(font
 					(size 1 1)
@@ -59660,7 +59660,7 @@
 		(property "Value" "74F541"
 			(at 3.81 25.19 90)
 			(layer "F.SilkS")
-			(uuid "f4b79ed7-3ea0-400d-80cb-4e676733f3ee")
+			(uuid "52b74397-7759-4bd2-aa54-1559e4a9fc43")
 			(effects
 				(font
 					(size 1 1)
@@ -59672,7 +59672,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "80750223-9a8e-4991-907a-c4be7dfaeee6")
+			(uuid "3ccce804-4ef1-4b77-a476-fd4b59a50d9d")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -59684,7 +59684,7 @@
 			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "8332ee1b-3469-4ad1-b14c-0554a136850d")
+			(uuid "cd9e9e56-1ea2-400e-9818-e60ba21718fe")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -69320,13 +69320,13 @@
 	(footprint "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
 		(layer "F.Cu")
 		(uuid "cce2d852-a60a-4cd8-8806-12480c4232ad")
-		(at -255.586301 220.618849 90)
+		(at -254.697301 222.26985 90)
 		(descr "C, Disc series, Radial, pin pitch=5.00mm, , diameter*width=5*2.5mm^2, Capacitor, http://cdn-reichelt.de/documents/datenblatt/B300/DS_KERKO_TC.pdf")
 		(tags "C Disc series Radial pin pitch 5.00mm  diameter 5mm width 2.5mm Capacitor")
 		(property "Reference" "C33"
 			(at 6.750849 -0.045499 180)
 			(layer "F.SilkS")
-			(uuid "3dc996c8-9154-4468-8892-df086fbcd6ec")
+			(uuid "b5914e03-7036-49e9-9f90-d9ae286c8b82")
 			(effects
 				(font
 					(size 1 1)
@@ -69337,7 +69337,7 @@
 		(property "Value" "104"
 			(at 8.383149 -0.045499 180)
 			(layer "F.SilkS")
-			(uuid "6ea99491-747e-4abf-b7a0-fc16fbe35766")
+			(uuid "dc23dfbd-ac72-4f33-b2d3-1070b027f3f6")
 			(effects
 				(font
 					(size 1 1)
@@ -69350,7 +69350,7 @@
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "95072877-6df5-42c2-a275-bc05da8d175d")
+			(uuid "c18368ba-2fa8-4eda-8452-e26149f07bb4")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -69363,7 +69363,7 @@
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "ed33768d-306d-45bc-b93a-fe0359f66398")
+			(uuid "a821183e-2730-4cd9-857f-2d1d994c9d87")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -69837,13 +69837,13 @@
 	(footprint "Package_DIP:DIP-24_W15.24mm_Socket_LongPads"
 		(layer "F.Cu")
 		(uuid "cff023b3-af64-44df-8fb9-ca834421ee66")
-		(at -260.7579 201.544 -90)
+		(at -260.323514 204.471882 -90)
 		(descr "24-lead though-hole mounted DIP package, row spacing 15.24 mm (600 mils), Socket, LongPads")
 		(tags "THT DIP DIL PDIP 2.54mm 15.24mm 600mil Socket LongPads")
 		(property "Reference" "U23"
 			(at 7.493 -2.413 90)
 			(layer "F.SilkS")
-			(uuid "d47519a7-6cb3-4fbf-8320-2d38d627810e")
+			(uuid "8c575e2c-bd1c-4fda-afef-ea2c6003f5c8")
 			(effects
 				(font
 					(size 1 1)
@@ -69854,7 +69854,7 @@
 		(property "Value" "74LS154"
 			(at 7.747 30.226 90)
 			(layer "F.SilkS")
-			(uuid "a90f6793-a957-4ef8-9a0c-eca9a31a396a")
+			(uuid "0e903cf4-4b3e-4523-ab18-48c91e3e5623")
 			(effects
 				(font
 					(size 1 1)
@@ -69867,7 +69867,7 @@
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "88cca2f9-b936-43f7-8183-4136336d9d95")
+			(uuid "51428d5b-ba5d-410d-afcf-b5d134d3a223")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -69880,7 +69880,7 @@
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "eb9f45ea-71c0-47e8-a060-5008196f3227")
+			(uuid "0904544e-c5c6-4b7d-bda4-11ddf56d22b5")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -75177,13 +75177,13 @@
 	(footprint "Package_SO:SOP-32_11.305x20.495mm_P1.27mm"
 		(layer "F.Cu")
 		(uuid "dc5be1e7-35d9-4a96-b20a-19ed2ea45444")
-		(at -244.8869 239.414002)
+		(at -243.9979 241.065003)
 		(descr "SOP, 32 Pin (http://www.issi.com/WW/pdf/61-64C5128AL.pdf), generated with kicad-footprint-generator ipc_gullwing_generator.py")
 		(tags "SOP SO")
 		(property "Reference" "U28"
 			(at 0.091844 9.391 0)
 			(layer "F.SilkS")
-			(uuid "628e7d99-210e-480f-bc49-fb20364df232")
+			(uuid "7f472ac0-d5bc-472c-b055-b8a5b7bbd6bc")
 			(effects
 				(font
 					(size 1 1)
@@ -75194,7 +75194,7 @@
 		(property "Value" "HM628512BLP-5"
 			(at 0 11.2 0)
 			(layer "F.SilkS")
-			(uuid "4a372d40-42da-4e28-85eb-18fbc4babce8")
+			(uuid "161cf17a-578e-4540-b689-3b8cb0d6a9e4")
 			(effects
 				(font
 					(size 1 1)
@@ -75206,7 +75206,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "ef8adc75-1b73-4d0c-8d4a-2dea9af7cc1e")
+			(uuid "e10d201a-b9c0-4893-a8bb-bc13b4b0e2b5")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -75218,7 +75218,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "7207437e-a9fc-4b7e-983a-e794dc6460c8")
+			(uuid "e9f58c4d-3e0b-4c13-96b1-e85a0073a059")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -77820,13 +77820,13 @@
 	(footprint "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
 		(layer "F.Cu")
 		(uuid "e620dd10-1406-40de-92fd-f71816fefd96")
-		(at -238.3808 226.968002 180)
+		(at -237.4918 228.619003 180)
 		(descr "C, Disc series, Radial, pin pitch=5.00mm, , diameter*width=5*2.5mm^2, Capacitor, http://cdn-reichelt.de/documents/datenblatt/B300/DS_KERKO_TC.pdf")
 		(tags "C Disc series Radial pin pitch 5.00mm  diameter 5mm width 2.5mm Capacitor")
 		(property "Reference" "C36"
 			(at -2.58 -0.762 0)
 			(layer "F.SilkS")
-			(uuid "3946e4a1-c982-486f-9c62-fa4a0de83956")
+			(uuid "18430c55-6b38-4abd-b4d4-0ff50807cda5")
 			(effects
 				(font
 					(size 1 1)
@@ -77837,7 +77837,7 @@
 		(property "Value" "104"
 			(at -2.58 0.674999 0)
 			(layer "F.SilkS")
-			(uuid "83ca2237-c2a4-421f-8711-8f1ee181c216")
+			(uuid "2be872e4-7c27-4a90-8c55-35537b3941d7")
 			(effects
 				(font
 					(size 1 1)
@@ -77850,7 +77850,7 @@
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "1761ad44-e7b5-438f-aa71-f307057e3a0f")
+			(uuid "a885cc3c-9d04-4550-adbc-84fa83b0a41e")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -77863,7 +77863,7 @@
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "d8381b6c-120e-4f09-829e-bd1c9cbbf0d4")
+			(uuid "51237908-9d76-45d4-96a3-d7ae681eaa0d")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -79360,13 +79360,13 @@
 	(footprint "Connector_PinSocket_2.54mm:PinSocket_1x24_P2.54mm_Vertical"
 		(layer "F.Cu")
 		(uuid "ed74e119-699e-4942-8e51-aeb719a9e06c")
-		(at -223.2168 258.7448 -90)
+		(at -222.2008 259.6338 -90)
 		(descr "Through hole straight socket strip, 1x24, 2.54mm pitch, single row (from Kicad 4.0.7), script generated")
 		(tags "Through hole socket strip THT 1x24 2.54mm single row")
 		(property "Reference" "J2"
 			(at 0 -2.77 180)
 			(layer "F.SilkS")
-			(uuid "3e21e93c-d9f3-481c-ba25-78faac03f159")
+			(uuid "545daf79-f4d4-480b-b8fe-c5562181b6fa")
 			(effects
 				(font
 					(size 1 1)
@@ -79377,7 +79377,7 @@
 		(property "Value" "Conn_01x24"
 			(at 0 61.19 90)
 			(layer "F.Fab")
-			(uuid "25afcd9a-6a7b-4b5d-add1-0f2e672f2258")
+			(uuid "f076eb11-2579-4534-a83f-33c74900cffe")
 			(effects
 				(font
 					(size 1 1)
@@ -79390,7 +79390,7 @@
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "1c6de181-5143-4e4c-b2a9-53b38ac94d5c")
+			(uuid "e31c2892-41ed-464c-97be-37cf3ca6a7a2")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -79403,7 +79403,7 @@
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "43af6412-675d-4128-9b75-03d5d7d117fa")
+			(uuid "d6aada8d-cd8a-4ab9-b914-10cc3cb12ac0")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -85723,13 +85723,13 @@
 	(footprint "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
 		(layer "F.Cu")
 		(uuid "f9062848-cfc2-450e-b85e-d40328c256dd")
-		(at -260.7518 220.091 180)
+		(at -260.317414 223.018882 180)
 		(descr "C, Disc series, Radial, pin pitch=5.00mm, , diameter*width=5*2.5mm^2, Capacitor, http://cdn-reichelt.de/documents/datenblatt/B300/DS_KERKO_TC.pdf")
 		(tags "C Disc series Radial pin pitch 5.00mm  diameter 5mm width 2.5mm Capacitor")
 		(property "Reference" "C31"
 			(at 7.58 -0.635 0)
 			(layer "F.SilkS")
-			(uuid "75e45856-912d-410f-9288-f52a5a72b605")
+			(uuid "c7466be4-d1ec-4b3c-b762-a0ff0a22ccc0")
 			(effects
 				(font
 					(size 1 1)
@@ -85740,7 +85740,7 @@
 		(property "Value" "104"
 			(at 7.580001 0.762 0)
 			(layer "F.SilkS")
-			(uuid "99ce6cb9-5170-49e1-94d2-07db00d89ae6")
+			(uuid "0284d9cb-e34b-4c5a-bd15-488d3e925b67")
 			(effects
 				(font
 					(size 1 1)
@@ -85753,7 +85753,7 @@
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "12d712ce-7a31-4ab3-a985-a1b2ea6ce09a")
+			(uuid "3fcc754d-52c4-47c2-8c95-7e98169db334")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -85766,7 +85766,7 @@
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "b4d0c043-0315-4148-adcf-bdaf64d25dec")
+			(uuid "e46f8fb9-a141-44d2-a382-16dbf5f8cb46")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -87907,7 +87907,7 @@
 		)
 	)
 	(gr_text "Shared RAM ($8000-$9FFF) Banks $F0-$FF"
-		(at -255.5048 253.619 0)
+		(at -254.8698 254.762001 0)
 		(layer "F.SilkS")
 		(uuid "25be5b1e-4c79-4e8b-9c57-fbaf5c8c0437")
 		(effects
@@ -87918,7 +87918,7 @@
 		)
 	)
 	(gr_text "Banked Task RAM ($8000-$9FFF) Banks $00-$EF"
-		(at -249.6628 194.183 0)
+		(at -248.6468 195.072 0)
 		(layer "F.SilkS")
 		(uuid "2e0489c1-3ba0-4daa-b6b3-4169c7579fa1")
 		(effects
@@ -92265,47 +92265,47 @@
 		(uuid "f8d62715-35c2-431c-9be8-a437ccf411b4")
 	)
 	(segment
-		(start -229.1039 248.939002)
-		(end -229.1039 250.174902)
+		(start -228.2149 250.590003)
+		(end -228.2149 251.825903)
 		(width 0.75)
 		(layer "F.Cu")
 		(net 180)
 		(uuid "0a0e5058-9419-488f-b8ec-a20f6824de8d")
 	)
 	(segment
-		(start -295.8908 248.939002)
-		(end -295.8908 250.19)
+		(start -295.0018 250.590003)
+		(end -295.0018 251.841001)
 		(width 0.75)
 		(layer "F.Cu")
 		(net 180)
 		(uuid "1abd9859-2d82-4a6b-b44c-72034f1676f1")
 	)
 	(segment
-		(start -273.7889 248.939002)
-		(end -273.7889 250.193902)
+		(start -272.8999 250.590003)
+		(end -272.8999 251.844903)
 		(width 0.75)
 		(layer "F.Cu")
 		(net 180)
 		(uuid "7fde219f-a954-4df0-848a-b93388508875")
 	)
 	(segment
-		(start -251.4369 248.939002)
-		(end -251.4369 250.193902)
+		(start -250.5479 250.590003)
+		(end -250.5479 251.844903)
 		(width 0.75)
 		(layer "F.Cu")
 		(net 180)
 		(uuid "a3b04a33-5e64-482f-8094-d50019d92454")
 	)
 	(segment
-		(start -295.8908 250.19)
-		(end -295.8908 250.190002)
+		(start -295.0018 251.841001)
+		(end -295.0018 251.841003)
 		(width 0.75)
 		(layer "F.Cu")
 		(net 180)
 		(uuid "ee122f51-46b4-4d1a-a67a-4f2129c0d121")
 	)
 	(via
-		(at -229.103901 250.174901)
+		(at -228.214901 251.825902)
 		(size 0.5)
 		(drill 0.3)
 		(layers "F.Cu" "B.Cu")
@@ -92313,7 +92313,7 @@
 		(uuid "399fa642-8579-4fb9-a9f7-5402993d7ce5")
 	)
 	(via
-		(at -295.8908 250.19)
+		(at -295.0018 251.841001)
 		(size 0.5)
 		(drill 0.3)
 		(layers "F.Cu" "B.Cu")
@@ -92321,7 +92321,7 @@
 		(uuid "3cbed7de-86ba-478d-a5fa-dd4306faae28")
 	)
 	(via
-		(at -273.788901 250.193901)
+		(at -272.899901 251.844902)
 		(size 0.5)
 		(drill 0.3)
 		(layers "F.Cu" "B.Cu")
@@ -92329,7 +92329,7 @@
 		(uuid "85df59af-8bcf-49a6-b593-3714f97ca453")
 	)
 	(via
-		(at -251.436901 250.193901)
+		(at -250.547901 251.844902)
 		(size 0.5)
 		(drill 0.3)
 		(layers "F.Cu" "B.Cu")
@@ -92472,64 +92472,64 @@
 		(uuid "fc32f068-bf7d-4111-bcd8-c9f2f7e39b13")
 	)
 	(segment
-		(start -238.3808 226.968002)
-		(end -238.3808 229.845102)
+		(start -237.4918 228.619003)
+		(end -237.4918 231.496103)
 		(width 0.75)
 		(layer "F.Cu")
 		(net 206)
 		(uuid "0eedcc44-c03f-4c2b-8aa5-8cc79d01e42d")
 	)
 	(segment
-		(start -282.8308 229.849002)
-		(end -282.7908 229.889002)
+		(start -281.9418 231.500003)
+		(end -281.9018 231.540003)
 		(width 0.75)
 		(layer "F.Cu")
 		(net 206)
 		(uuid "12120c8c-117f-4e38-937d-da00ade29057")
 	)
 	(segment
-		(start -238.3808 229.845102)
-		(end -238.3369 229.889002)
+		(start -237.4918 231.496103)
+		(end -237.4479 231.540003)
 		(width 0.75)
 		(layer "F.Cu")
 		(net 206)
 		(uuid "14808822-bf55-497f-b77b-6f2369380373")
 	)
 	(segment
-		(start -282.8308 226.968002)
-		(end -282.8308 229.849002)
+		(start -281.9418 228.619003)
+		(end -281.9418 231.500003)
 		(width 0.75)
 		(layer "F.Cu")
 		(net 206)
 		(uuid "1afe14a3-d211-46e6-9efe-c62cc206777f")
 	)
 	(segment
-		(start -216.0288 226.968002)
-		(end -216.0288 229.864102)
+		(start -215.1398 228.619003)
+		(end -215.1398 231.515103)
 		(width 0.75)
 		(layer "F.Cu")
 		(net 206)
 		(uuid "85a91256-8907-4bc6-8c81-881a41cb29ad")
 	)
 	(segment
-		(start -216.0288 229.864102)
-		(end -216.0039 229.889002)
+		(start -215.1398 231.515103)
+		(end -215.1149 231.540003)
 		(width 0.75)
 		(layer "F.Cu")
 		(net 206)
 		(uuid "b7619c30-8b03-43ae-800e-b2288bf45b8c")
 	)
 	(segment
-		(start -260.7328 229.845102)
-		(end -260.6889 229.889002)
+		(start -259.8438 231.496103)
+		(end -259.7999 231.540003)
 		(width 0.75)
 		(layer "F.Cu")
 		(net 206)
 		(uuid "ce630c96-b9d1-4cfb-96d4-84a13d86ffa4")
 	)
 	(segment
-		(start -260.7328 226.968002)
-		(end -260.7328 229.845102)
+		(start -259.8438 228.619003)
+		(end -259.8438 231.496103)
 		(width 0.75)
 		(layer "F.Cu")
 		(net 206)
