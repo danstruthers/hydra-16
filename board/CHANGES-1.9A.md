@@ -1,6 +1,6 @@
 # Hydra-16 V1.9A: what changed from 1.8D
 
-Eight things:
+Nine things:
 
 * **The SPI bus can run through the VIA's shift register** (CB1 its clock, CB2 its data) in both directions, as well as
   bit-banged on port B as before. A byte takes at least 16 PHI2 cycles in the shift register (about 18-22 in a real
@@ -29,6 +29,9 @@ Eight things:
   board (`+5VF`), 22 Ω in series on the CPU's clock, a filter on the front panel's reset, resistors that hold CTS,
   PHI2 and slot 0's audio when nothing drives them, and the sound section's RB, compensation, roll-off and bulk
   capacitors. The line in (1.8D's J29, R6 and R19) is gone.
+* **The slots' +12 V is fused** (*The slots' +12 V and decoupling*, below): F3 (0.5 A) feeds `+12VF`, each slot's
+  pin 17, and the sound section stays before it. Each slot's +5 V pins have 100 nF, and the slots' +12 V and -12 V
+  47 uF and 100 nF.
 
 Everything else is 1.8D's. The schematic's spare gates are tied off one way throughout, and each IC has one 100 nF
 capacitor.
@@ -59,7 +62,7 @@ out.
 ### Renumbered
 
 Part numbers in this document are 1.9A's; a part that is gone is named as 1.8D's ("1.8D's U8"). The 1.9A numbers have
-no gaps: U1-U47, C1-C82, R1-R31, J1-J28, F1, F2, Y1, IC1. To close them, only the parts numbered above each count moved, each into a gap
+no gaps: U1-U47, C1-C98, R1-R31, J1-J28, F1-F3, Y1, IC1. To close them, only the parts numbered above each count moved, each into a gap
 (the GALs into the numbers of the decode and IRQ chips they replace), so every other part keeps its 1.8D number:
 
 | Prefix | 1.8D or first 1.9A draft → 1.9A |
@@ -72,7 +75,8 @@ no gaps: U1-U47, C1-C82, R1-R31, J1-J28, F1, F2, Y1, IC1. To close them, only th
 
 U16, U17, U39, U40 and U46 are new: the bank registers' SRAMs and buffers, and the vectors' SRAM. So are U12-U15 (the
 74F543s), U22 (the 74ACT161), Y1 (the oscillator) and its C46, and C66-C69, in numbers 1.8D's parts had; F1 and C71-C74 (the slots' +3.3 V) are
-new numbers.
+new numbers. F3 and C83-C98 (the slots' +12 V fuse and decoupling) are new parts too; 1.8D's C83-C94 are
+renumbered above.
 
 The docs (`docs/`, `manual/`) describe the 1.8D board and keep its numbers.
 
@@ -435,6 +439,21 @@ The same review's cheap additions: fifteen parts. They are in the schematic, and
 * **Two notes corrected:** AddressDecode's and ZPMirrorRAM's said the ROMs' /OE were tied low; since *The review's
   fixes* they take their selects.
 
+## The slots' +12 V and decoupling
+
+1.8D's slots took the ATX supply's +12 V straight from In4's strip: a short on a card had the supply's whole +12 V
+behind it, through a 3 mm strip of inner copper. And the slot field had no capacitors of its own. Seventeen parts, on
+Clocks (the slots' labels on Connectors):
+
+* **F3**, a Bourns MF-RHT050 (0.5 A hold), feeds **`+12VF`**, the slots' +12 V (pin 17 of J12-J17: Connectors' six
+  `+12V` labels there are `+12VF`). IC1 and U42 stay on +12 V, before F3. A power flag marks `+12VF` as driven, as
+  F1's `+3.3VF`. Only +12 V is fused: the slots' +5 V is the board's plane, and the ATX supply's -12 V is a small
+  rail with its own limit.
+* **C83-C94** (100 nF): each slot's +5 V pins, 5 and 57, to GND (C83 and C84 at slot 0, J12, up to C93 and C94 at
+  slot 5, J17).
+* **C95** (47 uF, 25 V) and **C96** (100 nF) on `+12VF`, after F3; **C97** (47 uF, 25 V, its + to GND) and **C98**
+  (100 nF) on -12 V.
+
 ## The PCB
 
 Set up for JLCPCB's six-layer process (0.09 mm track and space). The layers are 1.8D's:
@@ -445,7 +464,7 @@ Set up for JLCPCB's six-layer process (0.09 mm track and space). The layers are 
 | In1 (`In1_+5V`) | The +5 V plane |
 | In2 (`In2_GND`) | The GND plane |
 | In3 (`In3_Sig`) | Signals, and GNDA under the sound section |
-| In4 (`In4_Power`) | The +12 V and -12 V strips (1.8D's), +3.3 V from J11 to F1, `+3.3VF` along the slots' pin-9 row, `+5VF` along the SPI sockets (J18-J25) and round F2, GND elsewhere |
+| In4 (`In4_Power`) | The +12 V and -12 V strips (1.8D's; +12 V's part from F3 to the slots is `+12VF`), +3.3 V from J11 to F1, `+3.3VF` along the slots' pin-9 row, `+5VF` along the SPI sockets (J18-J25) and round F2, GND elsewhere |
 
 * **The layers' names:** In1 was named `In1_GND` though it carried +5 V, and In2 `In2_+5V` though it carried GND. Only
   the names changed: +5 V on In2 would lie 0.12 mm under In3's GNDA pour. In4 is a power layer now (it was mixed).
@@ -480,6 +499,16 @@ Set up for JLCPCB's six-layer process (0.09 mm track and space). The layers are 
     them, so two 0.7 mm tracks on B.Cu, with a via at each end, join them across it (some 17 mm, at y 150.7 and
     151.5). J10 pin 8, walled off below J11, is not routed;
   * not routed: `P_PHI0_SRC` (U11 pin 3 to R19), `P_PHI0` (R19 to U1 pin 37) and J10 pin 7's net (J10, R6 and C81).
+* **F3 and the slots' capacitors** are placed by the same script, and need no routing (each pad is on its plane or
+  strip):
+  * **F3** is on the +12 V strip between the sound section and the CPU (x -97 to -102, y 60), where the strip is
+    cut: from there to the slots it is a `+12VF` zone (the +12 V zone's settings, its own name), 0.5 mm from the
+    +12 V part, and F3's pins are one each side of the cut. Only the slots draw from that stretch: IC1 and U42 take
+    their +12 V nearer J11.
+  * **C83-C94** each by its slot's pin 5 or 57 (some 4 mm; slot 5's, by the board's edge, some 10 mm), in the rows
+    the bus's tracks leave free between the slots.
+  * **C95 and C96** on the wide part of `+12VF` beside the CPU, and **C97 and C98** on -12 V by slot 0: between the
+    slots there is no room on the strips clear of the bus's tracks for a pad whose partner is GND.
 * **The silkscreen's revision** reads 1.9A (it read 1.8D).
 * **Plots** go to `Hydra-16-Gerber-1-9A/`.
 
@@ -555,6 +584,13 @@ Set up for JLCPCB's six-layer process (0.09 mm track and space). The layers are 
   trimmed (`+5VF`'s to y 152.8). Filled on a copy: +3.3 V is one piece with all seven of its pads, every zone one
   piece (In4's GND 13 pieces); DRC with the schematic: no violations, no parity issues. No silkscreen over a pad, no
   courtyard overlaps; saved unfilled.
+* **The slots' +12 V and decoupling:** the netlist differs from the one before only by F3 and C83-C98 with their
+  nets, and J12-J17 pin 17 on `+12VF` (from +12V). ERC: 104 messages, none new. The PCB, updated from the
+  schematic: a script finds no difference from the schematic in its 224 footprints. Filled on a copy: +12V is one
+  piece (J11, the sound section, F3 pin 1), `+12VF` one piece (F3 pin 2, the six slots' pin 17, C95 and C96), -12V
+  one piece with C97 and C98; each new pad on a strip has four spokes; every zone one piece (In4's GND 13 pieces).
+  DRC with the schematic: no violations, no parity issues. No silkscreen over a pad, no courtyard overlaps; saved
+  unfilled.
 
 ## On the bench
 
@@ -616,6 +652,8 @@ Check these on a scope at 7.16 MHz, with slot cards in:
 * **F1: Bourns MF-RHT200** (2 A hold, radial), the slots' +3.3 V fuse. **C72:** 47 uF electrolytic, 6.3 mm, 2.5 mm
   pitch.
 * **F2: Bourns MF-RHT070** (0.7 A hold, radial), the `+5VF` fuse.
+* **F3: Bourns MF-RHT050** (0.5 A hold, radial), the slots' +12 V fuse. **C95 and C97:** 47 uF, 25 V electrolytic,
+  6.3 mm, 2.5 mm pitch.
 
 ## Not changed (as 1.8D)
 

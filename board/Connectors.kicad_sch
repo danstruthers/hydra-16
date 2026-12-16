@@ -18828,7 +18828,7 @@
 			)
 		)
 	)
-	(global_label "+12V"
+	(global_label "+12VF"
 		(shape input)
 		(at 26.67 133.35 180)
 		(fields_autoplaced yes)
@@ -19752,7 +19752,7 @@
 			)
 		)
 	)
-	(global_label "+12V"
+	(global_label "+12VF"
 		(shape input)
 		(at 203.2 43.18 180)
 		(fields_autoplaced yes)
@@ -20478,7 +20478,7 @@
 			)
 		)
 	)
-	(global_label "+12V"
+	(global_label "+12VF"
 		(shape input)
 		(at 83.82 133.35 180)
 		(fields_autoplaced yes)
@@ -21776,7 +21776,7 @@
 			)
 		)
 	)
-	(global_label "+12V"
+	(global_label "+12VF"
 		(shape input)
 		(at 143.51 43.18 180)
 		(fields_autoplaced yes)
@@ -22326,7 +22326,7 @@
 			)
 		)
 	)
-	(global_label "+12V"
+	(global_label "+12VF"
 		(shape input)
 		(at 83.82 43.18 180)
 		(fields_autoplaced yes)
@@ -23404,7 +23404,7 @@
 			)
 		)
 	)
-	(global_label "+12V"
+	(global_label "+12VF"
 		(shape input)
 		(at 26.67 43.18 180)
 		(fields_autoplaced yes)

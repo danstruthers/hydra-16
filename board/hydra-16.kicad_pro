@@ -594,6 +594,10 @@
       },
       {
         "netclass": "Power",
+        "pattern": "+12VF"
+      },
+      {
+        "netclass": "Power",
         "pattern": "+5VA"
       },
       {
