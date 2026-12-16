@@ -2525,9 +2525,13 @@ module.exports = {
         ...STOPS.flatMap(() => ['take the flask from the backpack', 'inventory', 'put the flask in the backpack', 'put on the pack']), 'quit', 'echo $status'] })) },
       start(m) {                                // (Each try's stop typed its cycles after its Enter; a later line typed first, none)
         const a = m.acia, read = a.read, shown = a.shown, cpu = m.cpu, step = cpu.step.bind(cpu);
-        let typed = '', k = 0, due = 0, story = '', esc = 0, pend = 0, last = 0;
+        let typed = '', k = 0, due = 0, story = '', esc = 0, pend = 0, last = 0, escp = '', row = 0, rev = false;
         this.atKey = [];                        // (Each try's screen since its Enter as its stop's first key came, the acia's; and
-        this.quiet = [];                        //  the cycles since the last byte sent then)
+        this.quiet = [];                        //  the cycles since the last byte of the words sent then: not an escape's, the
+                                                //  status line's (reverse video) nor the typing row's (24), none of them words:
+                                                //  13.5M at layout 0, as stephold's last fix moved the timing, came 1 cycle after
+                                                //  an escape's byte, 3.27M after the get-out's words, the take given at the end of
+                                                //  their quiet before it, and was held to the quiet's one outcome)
         a.read = (r, t) => {
           if (r === 0 && a.rdrf) {
             const c = a.rx;
@@ -2542,10 +2546,17 @@ module.exports = {
         };
         a.shown = (v, t) => {
           shown(v, t);
-          last = t;
-          if (v === 0x1B) esc = 1;              // (The escapes not the screen's words: ESC [ ... its final byte)
-          else if (esc) { if (v >= 0x40 && v <= 0x7E && !(esc === 1 && v === 0x5B)) esc = 0; else esc = 2; }
-          else story = (story + (v < 0x20 ? ' ' : String.fromCharCode(v))).replace(/\s+/g, ' ').slice(-4000);
+          if (v === 0x1B) { esc = 1; escp = ''; }   // (The escapes not the screen's words: ESC [ ... its final byte; its row, H's)
+          else if (esc) {
+            if (v >= 0x40 && v <= 0x7E && !(esc === 1 && v === 0x5B)) {
+              esc = 0;
+              if (v === 0x48) row = +(escp.split(';')[0] || 1);
+              else if (v === 0x6D) rev = escp === '7';
+            } else { esc = 2; if (v !== 0x5B) escp += String.fromCharCode(v); }
+          } else {
+            story = (story + (v < 0x20 ? ' ' : String.fromCharCode(v))).replace(/\s+/g, ' ').slice(-4000);
+            if (!rev && row !== 1 && row !== 24) last = t;
+          }
         };
         // (Not into a line being typed: the inventory's typed as the reach is over, its stop then none, as its Enter comes;
         //  bugs1's, 2026-11-21: "inventstop" typed, the stop let in between its keys)
@@ -2591,6 +2602,7 @@ module.exports = {
           const key = (this.atKey || [])[STOPS.indexOf(d)], q = (this.quiet || [])[STOPS.indexOf(d)], ans = seg.search(/You stop|You aren't doing anything to stop/);
           if (key !== undefined && ans >= 0) {
             const begun = t => STEPS.filter(w => t.includes(w)).length, n = begun(key), told = begun(seg.slice(0, ans));
+            this.notes[this.notes.length - 1] += ' || its first key ' + q + ' cycles after the last byte sent, ' + n + ' step(s) on the screen, landed after ' + told;
             if (q < 143184 + 4224 ? told !== n : told !== n && told !== n + 1) f.push(d + ': the stop begun ' + q + ' cycles after the last byte sent, ' + n + ' step(s) on the screen (' + (STEPS[n - 1] || 'none') + '), landed after ' + told);
           }
         }
@@ -2643,6 +2655,7 @@ module.exports = {
         order(2, 'take the rations from the backpack', ['You get out the rations.', 'halt', 'You stop there.', 'Your backpack lies at your feet.']);
         never(2, 'take the rations from the backpack', 'You take the rations in your right hand.');
         if (!/rations, in your/.test(inv(2))) f.push('game 2: the rations got out, not in hand: ' + inv(2));
+        if (!/In all, 7 lb/.test(inv(2))) f.push('game 2: the rations in hand not weighed: ' + inv(2));   // (Their load counted: 7 lb, the base's with them taken in hand; rs_cut put them there unweighed, 4, stephold's)
         never(2, 'take the rations from the backpack', 'You put on the backpack.');
         never(2, 'take the rations from the backpack', 'no ally');
         if (/\(b\) a backpack, worn/.test(inv(2))) f.push('game 2: the pack back on after the halt');
