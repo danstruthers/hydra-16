@@ -126,11 +126,12 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
 - **W13. After hold** (built/2026-12-14-hold.md sections 10 and 11):
   - (Ti4 at a short task's step: **fixed** in stephold, 2026-12-16, built/2026-12-15-stephold.md; the stop tests ask
     one outcome. Its follow-ups are W14.)
-  - **Real paces: a heard act kept while a line is typed** (asked; the report's question 1): an act kept with the
-    news (noise_kept: "closes with you") is told after the blow it led to, which is told at once. Should the act go
-    with its blow, or stay with the news?
-  - **Real paces: news kept through lines typed ahead** (asked; the report's question 2): the wait ends only at the
-    last line's answer, so an act can be told several commands late. Should it end at each line's answer?
+  - **Real paces: a heard act kept while a line is typed** (the report's question 1; **decided** 2026-12-16,
+    DECISIONS.md: "told as soon as possible"; not built): an act kept with the news (noise_kept: "closes with you")
+    is told after the blow it led to, which is told at once. To build: the act goes out before its blow.
+  - **Real paces: news kept through lines typed ahead** (the report's question 2; **decided** 2026-12-16,
+    DECISIONS.md: "told right away"; not built): the wait ends only at the last line's answer, so an act can be told
+    several commands late. To build: the news is told after each line's answer.
   - **The UI reads its two rings one after the other** (events, then heard): news the world posts between the two
     reads is told out of the world's order (seen once, dq0harmtox at layout 0). A sequence number the world stamps on
     both rings, or one read of both, would settle it; it touches every line's telling.

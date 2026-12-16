@@ -2685,3 +2685,12 @@ After OPEN.md was triaged against WORLD-MODEL.md (docs2), the user answered its 
   told at once ("A giant rat is in the way."), the actor where it was, no time spent; every walk (a take, "go to",
   a walk to a door or the stairs, a close-in), as a take always did, and every actor. The user chose "Don't set
   out".
+
+## News kept at the real paces: the user's answers (2026-12-16)
+
+- **A heard act kept while a line is typed** (hold's open question 1, built/2026-12-14-hold.md 11): a denizen's act
+  that's heard ("closes with you") waited with the news while a line was typed, so it was told after the blow it led
+  to, which is told at once. The user: "Should be told as soon as possible." Not built yet.
+- **News kept through lines typed ahead** (hold's open question 2, built/2026-12-14-hold.md 11): the wait ended only
+  at the last typed-ahead line's answer, so an act could be told several commands late. The user: "Again, should be
+  told right away." Not built yet.
