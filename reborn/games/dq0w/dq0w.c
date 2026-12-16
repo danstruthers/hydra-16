@@ -5139,6 +5139,10 @@ unsigned char tin, lsq;                         /* (The line in hand's intent ta
 ** posted as the denizens' intents were carried out: dq0lockquiet's -R 4 at 37 and 91 bytes of filler, hold's,
 ** 2026-12-14.  So too its own work planned (act.work: a reach's next step, as the UI gives what came of the last, its
 ** command carried out again, task.c's go_ok: the search begun, the pack on after it, stephold's, 2026-12-15).
+** And its command's own end (was_busy: its E_READY to come): what the UI gives then is the command's, "take all"'s
+** next thing walked to as go_ok asks the reach's next (the world's quiet as it asked: the UI not behind, so not
+** waited on as task_words's ask was), its E_READY told before that intent was taken, the walk's arrival told "You go
+** over to it." (dq0packsteps' "take all" at 0 and 37 bytes of filler, stephold's).
 ** None under way, the character free, its ready moment as ever: a hostile engaging it turned to as a line
 ** held for it is given (dq0reachflee's fight's round between the reach's steps, its ghoul engaging it as the reach
 ** began: held, the reach's first step came first).  In the paged ROM (the main RAM's room).  1, held */
@@ -5147,7 +5151,8 @@ unsigned char tin, lsq;                         /* (The line in hand's intent ta
 static unsigned char pc_held (void)
 {
     return !tin && HUB->ui_cmd && ui_first () ||
-        (HUB->pace & 3) == 3 && (HUB->pc_task.kind || act.work) && (HUB->iq_head != HUB->iq_tail || HUB->ui_giving);
+        (HUB->pace & 3) == 3 && (HUB->pc_task.kind || act.work || was_busy) && (HUB->iq_head != HUB->iq_tail ||
+        HUB->ui_giving);
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)

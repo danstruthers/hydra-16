@@ -1082,6 +1082,9 @@ static void rs_cut (void)
             rec.sn = i;
             rec.flags = (rec.flags & ~(I_WORN | I_HIDDEN | I_MAGIC | I_TENDED)) | I_KNOWN | I_HELD;
             store (&rec, rs_got);
+            light_now ();                       /* (What's handy with it) */
+            equip_now ();                       /* (The referee told what's in its hands, its load with it: as a step
+                                                **   done is, rs_did's caller's) */
         }
     }
     hub_map (0);
