@@ -359,7 +359,7 @@ after it, **C72** (47 uF) and **C73** and **C74** (100 nF) are at the slots, C73
 pin 20 is left unconnected. A card made for 1.8D that takes -5 V from pin 9 must not go in a 1.9A slot.
 
 On the PCB, +3.3 V runs on In4 from J11 to F1, and `+3.3VF` along the slots' pin-9 row. The -12 V and +12 V strips
-cross between them on In4, so F1's pin 2 reaches the row by a 2 mm track on B.Cu.
+cross between them on In4, so F1's pin 2 reaches the row by a 2 mm track on B.Cu, to C73's pin 1.
 
 ## The review's fixes
 
@@ -444,7 +444,7 @@ Set up for JLCPCB's six-layer process (0.09 mm track and space). The layers are 
 | In1 (`In1_+5V`) | The +5 V plane |
 | In2 (`In2_GND`) | The GND plane |
 | In3 (`In3_Sig`) | Signals, and GNDA under the sound section |
-| In4 (`In4_Power`) | The +12 V and -12 V strips (1.8D's), +3.3 V from J11 to F1, `+3.3VF` along the slots' pin-9 row, `+5VF` along the SPI sockets (J18-J25), GND elsewhere |
+| In4 (`In4_Power`) | The +12 V and -12 V strips (1.8D's), +3.3 V from J11 to F1, `+3.3VF` along the slots' pin-9 row, `+5VF` along the SPI sockets (J18-J25) and round F2, GND elsewhere |
 
 * **The layers' names:** In1 was named `In1_GND` though it carried +5 V, and In2 `In2_+5V` though it carried GND. Only
   the names changed: +5 V on In2 would lie 0.12 mm under In3's GNDA pour. In4 is a power layer now (it was mixed).
@@ -472,14 +472,14 @@ Set up for JLCPCB's six-layer process (0.09 mm track and space). The layers are 
   then arranged by hand around them): R19 by U11 pin 3; C76 at U42 pins 1-2; C75 by U41 pin 15; C77 and C78 by IC1;
   R28 and R29 by R7 and R13; C79 and C80 on the +12 V and -12 V strips (In4) where they come into the sound section;
   R30 by J4, R31 by R26, R6 and C81 by J10, C82 by J28 pin 16 and F2 by J27. Their GNDA pads are on In3's GNDA pour,
-  their ±12 V pads on the strips and F2 pin 1 on the +5 V plane. No silkscreen lies over a pad. They are not routed:
-  * **`+5VF`:** a strip on In4 (x -20.6 to -7.6, y 46 to 156.5; set as the ±12 V strips are, priority 6) joins
-    J18-J25 pin 5. One strip can't join the rest: the +12 V strip (J11 up to the sound section) parts the SPI
-    sockets from F2 and J27, and the only gap round it, at J11, is J11's own pins; J28 pin 16 and C82 lie on the
-    +3.3 V strip, and J10 is walled off below J11. So tracks (the Power class, for up to 0.7 A): F2 pin 2 across the
-    +12 V strip to a via in the +5VF strip (some 9 mm, to near x -19.5, y 152), J27 pin 2, J28 pin 16 and C82 to
-    F2, and J10 pin 8;
-  * `P_PHI0_SRC` (U11 pin 3 to R19), `P_PHI0` (R19 to U1 pin 37) and J10 pin 7's net (J10, R6 and C81).
+  their ±12 V pads on the strips and F2 pin 1 on the +5 V plane. No silkscreen lies over a pad. Their connections:
+  * **`+5VF`** is two zones on In4, set as the ±12 V strips are: a strip along the SPI sockets (x -10.4 to -7.6,
+    y 46 to 156.5, priority 6) with J18-J25 pin 5, and one round F2 (x -45.7 to -24.5, y 146.3 to 153.9, priority
+    7) with F2 pin 2, J27 pin 2, J28 pin 16 and C82. The +12 V strip (J11 up to the sound section) lies between
+    them, so two 0.7 mm tracks on B.Cu, with a via at each end, join them across it (some 17 mm, at y 150.7 and
+    151.5). J10 pin 8, walled off below J11, is not routed;
+  * not routed: `P_PHI0_SRC` (U11 pin 3 to R19), `P_PHI0` (R19 to U1 pin 37), J10 pin 7's net (J10, R6 and C81),
+    and J11 pins 12 and 13 (+3.3 V: the strip reaches pins 1 and 2).
 * **The silkscreen's revision** reads 1.9A (it read 1.8D).
 * **Plots** go to `Hydra-16-Gerber-1-9A/`.
 
@@ -541,6 +541,15 @@ Set up for JLCPCB's six-layer process (0.09 mm track and space). The layers are 
 * **The `+5VF` strip:** filled on a copy, it is one piece of 1,348 mm² that holds all eight sockets' pin 5, each
   with three spokes; only In4's GND fill lost area (the same 1,348 mm² and its clearances), every other zone's fill
   is as before. The board differs only by the zone, saved unfilled.
+* **The zones by hand:** the +3.3 V strip moved (y 73 to 84, and x -55.5 to -45.9 on its way down), clear of C82;
+  the slots' `+3.3VF` strip is y 58.1 to 63.9 (to x -184.0); by the slots the -12 V band ends at y 68.1 and the
+  +12 V band starts at y 68.5; and `+5VF` is two zones joined by two tracks (*The PCB*, above). F1 moved up to the
+  +3.3 V strip, its pin 2 to C73 pin 1 by a 2 mm track on B.Cu (the old track, which F1's pin 1 then lay on, is
+  gone); C82 moved a little; C82's and F2's values are on the silkscreen. Filled on a copy, each zone is one piece
+  that holds its net's pads, but for `+5VF`'s J10 pin 8 and +3.3 V's J11 pins 12 and 13 (off the strip before as
+  well); In4's GND is 14 pieces (was 15). The `+5VF` zones fill 283 and 146 mm², and their pads have three or four
+  spokes. DRC with the schematic, on the filled copy: no violations and no parity issues. No silkscreen over a pad,
+  no courtyard overlaps; saved unfilled.
 
 ## On the bench
 
