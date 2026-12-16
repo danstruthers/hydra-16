@@ -3553,177 +3553,6 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Connector_Generic:Conn_01x03"
-			(pin_names
-				(offset 1.016)
-				(hide yes)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(property "Reference" "J"
-				(at 0 5.08 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Value" "Conn_01x03"
-				(at 0 -5.08 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Footprint" ""
-				(at 0 0 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(property "Datasheet" "~"
-				(at 0 0 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(property "Description" "Generic connector, single row, 01x03, script generated (kicad-library-utils/schlib/autogen/connector/)"
-				(at 0 0 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(property "ki_keywords" "connector"
-				(at 0 0 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(property "ki_fp_filters" "Connector*:*_1x??_*"
-				(at 0 0 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(hide yes)
-				)
-			)
-			(symbol "Conn_01x03_1_1"
-				(rectangle
-					(start -1.27 3.81)
-					(end 1.27 -3.81)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type background)
-					)
-				)
-				(rectangle
-					(start -1.27 2.667)
-					(end 0 2.413)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start -1.27 0.127)
-					(end 0 -0.127)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start -1.27 -2.413)
-					(end 0 -2.667)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(pin passive line
-					(at -5.08 2.54 0)
-					(length 3.81)
-					(name "Pin_1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -5.08 0 0)
-					(length 3.81)
-					(name "Pin_2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -5.08 -2.54 0)
-					(length 3.81)
-					(name "Pin_3"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "3"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
 	)
 	(text "Decoupling (1.8D): C58 at the YM2151, C60 at the YM3012, C61/C11 at U42's\n+12 V/-12 V, C13/C16 at IC1's. R1 (0 ohms, or a ferrite bead) joins GNDA\nto GND here, beside the YM3012; since 1.9A, their only tie."
 		(exclude_from_sim no)
@@ -4995,16 +4824,6 @@
 	)
 	(wire
 		(pts
-			(xy 193.04 50.8) (xy 193.04 102.87)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "860792fb-9dec-4195-a197-f29b2fdf2dae")
-	)
-	(wire
-		(pts
 			(xy 45.72 97.79) (xy 53.34 97.79)
 		)
 		(stroke
@@ -5105,16 +4924,6 @@
 	)
 	(wire
 		(pts
-			(xy 217.17 57.15) (xy 217.17 59.69)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "986b74c1-4ec7-470b-99e2-ad4bbd908a2e")
-	)
-	(wire
-		(pts
 			(xy 186.69 81.28) (xy 186.69 88.9)
 		)
 		(stroke
@@ -5192,16 +5001,6 @@
 			(type default)
 		)
 		(uuid "a0e338e0-d2b2-40a2-8847-a89cc65ddef7")
-	)
-	(wire
-		(pts
-			(xy 205.74 102.87) (xy 193.04 102.87)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "a13f5cb0-5725-416e-be89-02cf6354d9ef")
 	)
 	(wire
 		(pts
@@ -5355,16 +5154,6 @@
 	)
 	(wire
 		(pts
-			(xy 195.58 57.15) (xy 195.58 50.8)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b21aa972-df11-4717-8c46-27c095793c73")
-	)
-	(wire
-		(pts
 			(xy 97.79 67.31) (xy 102.87 67.31)
 		)
 		(stroke
@@ -5455,16 +5244,6 @@
 	)
 	(wire
 		(pts
-			(xy 195.58 57.15) (xy 205.74 57.15)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "bb0198e8-1e80-49c5-b0f9-1540d54286fb")
-	)
-	(wire
-		(pts
 			(xy 124.46 152.4) (xy 124.46 154.94)
 		)
 		(stroke
@@ -5532,16 +5311,6 @@
 			(type default)
 		)
 		(uuid "c7129127-7fe2-42cc-bb9d-fb61b6136846")
-	)
-	(wire
-		(pts
-			(xy 213.36 102.87) (xy 217.17 102.87)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c8698c18-b30f-4d6b-8cc9-a059cd742105")
 	)
 	(wire
 		(pts
@@ -5802,16 +5571,6 @@
 			(type default)
 		)
 		(uuid "eb50b37e-a60f-4c46-a45f-cca88395c609")
-	)
-	(wire
-		(pts
-			(xy 213.36 57.15) (xy 217.17 57.15)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "eb884b62-88f0-4c20-9120-eb5d696b9f61")
 	)
 	(wire
 		(pts
@@ -9109,74 +8868,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:R")
-		(at 209.55 102.87 90)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "929cd8de-7b88-4493-9093-f25f566ca4cb")
-		(property "Reference" "R19"
-			(at 209.55 102.87 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "103"
-			(at 214.376 101.6 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Footprint" "Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P5.08mm_Horizontal"
-			(at 209.55 104.648 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 209.55 102.87 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" "Resistor"
-			(at 209.55 102.87 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "2"
-			(uuid "1a49e01d-8d44-4836-a7ab-2048c19b1343")
-		)
-		(pin "1"
-			(uuid "4cf71296-f505-47d4-98c4-54adab717e3b")
-		)
-		(instances
-			(project "hydra-16"
-				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/18057e61-facc-4a14-82c5-5f534ac6d8bb"
-					(reference "R19")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Device:C_Polarized_Small_US")
 		(at 193.04 105.41 90)
 		(unit 1)
@@ -11066,73 +10757,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:R")
-		(at 209.55 57.15 90)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "ff86cf95-2cb9-4058-b5c3-2c535f525d4d")
-		(property "Reference" "R6"
-			(at 209.55 57.15 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "103"
-			(at 214.376 55.88 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P5.08mm_Horizontal"
-			(at 209.55 58.928 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 209.55 57.15 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" "Resistor"
-			(at 209.55 57.15 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "2"
-			(uuid "ba89b40a-00d1-4c57-9ae8-3427bb7d1604")
-		)
-		(pin "1"
-			(uuid "4d22b472-7aac-48d4-bf29-e57367c64618")
-		)
-		(instances
-			(project "hydra-16"
-				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/18057e61-facc-4a14-82c5-5f534ac6d8bb"
-					(reference "R6")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "power:PWR_FLAG")
 		(at 182.88 143.51 0)
 		(unit 1)
@@ -11567,16 +11191,6 @@
 	)
 	(wire
 		(pts
-			(xy 217.17 57.15) (xy 217.17 50.8)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3a102cac-fa7d-493d-9687-6f6ddd6cb965")
-	)
-	(wire
-		(pts
 			(xy 222.25 50.8) (xy 224.79 50.8)
 		)
 		(stroke
@@ -11594,12 +11208,6 @@
 			(type default)
 		)
 		(uuid "d6d72ef4-d15d-48c8-b0d0-3672c48ce192")
-	)
-	(junction
-		(at 217.17 57.15)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "88bdd0e4-44d8-4197-b4c2-68b3b01deb32")
 	)
 	(junction
 		(at 224.79 54.61)
@@ -12376,162 +11984,7 @@
 			)
 		)
 	)
-	(symbol
-		(lib_id "Connector_Generic:Conn_01x03")
-		(at 193.04 45.72 90)
-		(mirror y)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "f30e661b-e06f-40c0-b07d-c14d8470431c")
-		(property "Reference" "J29"
-			(at 193.04 42.545 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "Audio In"
-			(at 198.12 45.72 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical"
-			(at 193.04 45.72 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 193.04 45.72 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" "Line in (1.9A: 3 pins): 1 left, 2 right, 3 GNDA; 1.8D had 2 pins and no ground, and a 2-pin plug still fits pins 1-2"
-			(at 193.04 45.72 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "MPN" "22-23-2031"
-			(at 193.04 45.72 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Manufacturer" "Molex"
-			(at 193.04 45.72 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "1866744e-e025-451e-a5b6-2578839854fd")
-		)
-		(pin "2"
-			(uuid "807bd80c-5789-4f6f-9beb-978c57b9bb70")
-		)
-		(pin "3"
-			(uuid "952c8bf8-f1f5-4a56-95bc-a2ae9488ee69")
-		)
-		(instances
-			(project "hydra-16"
-				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/18057e61-facc-4a14-82c5-5f534ac6d8bb"
-					(reference "J29")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GNDA")
-		(at 190.5 50.8 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "e67f3b8b-5077-499d-a50c-83454f3ec861")
-		(property "Reference" "#PWR0224"
-			(at 190.5 50.8 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Value" "GNDA"
-			(at 188.595 51.435 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" ""
-			(at 190.5 50.8 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" ""
-			(at 190.5 50.8 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" ""
-			(at 190.5 50.8 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "d798446a-0528-4e94-b2c3-c295fe3b8565")
-		)
-		(instances
-			(project "hydra-16"
-				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/18057e61-facc-4a14-82c5-5f534ac6d8bb"
-					(reference "#PWR0224")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(text "1.9A: C75 ties RB to GNDA (Yamaha's basic\ncircuit); C76 is U42A's Cc (fit it after a look\non a scope); C77 and C78 across R20 and R21\nroll the summers off at 34 kHz; C79 and C80\nare bulk on +12 V and -12 V at IC1; R28 and R29\nhold slot 0's inputs when the slot is empty;\nJ29's pin 3 is GNDA."
+	(text "1.9A: C75 ties RB to GNDA (Yamaha's basic\ncircuit); C76 is U42A's Cc (fit it after a look\non a scope); C77 and C78 across R20 and R21\nroll the summers off at 34 kHz; C79 and C80\nare bulk on +12 V and -12 V at IC1; R28 and R29\nhold slot 0's inputs when the slot is empty.\nThe line in (1.8D's J29, R6 and R19) is gone."
 		(exclude_from_sim no)
 		(at 119.38 165.1 0)
 		(effects
@@ -12541,5 +11994,15 @@
 			(justify left top)
 		)
 		(uuid "f21f4607-ba76-4c44-960f-81427290ebbe")
+	)
+	(wire
+		(pts
+			(xy 217.17 50.8) (xy 217.17 59.69)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "dd52904a-2a8e-4f20-b973-d0be66067c1e")
 	)
 )

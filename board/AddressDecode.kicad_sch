@@ -8888,7 +8888,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "7f991107-78d6-4a12-8f5f-0acc98f6f177")
-		(property "Reference" "R33"
+		(property "Reference" "R19"
 			(at 46.99 193.04 90)
 			(effects
 				(font
@@ -8940,7 +8940,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/e447d2ea-fe27-4cfd-bb5f-eaf105a9519f"
-					(reference "R33")
+					(reference "R19")
 					(unit 1)
 				)
 			)

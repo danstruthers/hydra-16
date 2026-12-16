@@ -28,7 +28,7 @@ Eight things:
 * **The review's small parts** (*The review's small parts*, below): a fuse (F2, 0.7 A) on the +5 V that leaves the
   board (`+5VF`), 22 Ω in series on the CPU's clock, a filter on the front panel's reset, resistors that hold CTS,
   PHI2 and slot 0's audio when nothing drives them, and the sound section's RB, compensation, roll-off and bulk
-  capacitors; J29 (line in) has a ground pin.
+  capacitors. The line in (1.8D's J29, R6 and R19) is gone.
 
 Everything else is 1.8D's. The schematic's spare gates are tied off one way throughout, and each IC has one 100 nF
 capacitor.
@@ -59,14 +59,14 @@ out.
 ### Renumbered
 
 Part numbers in this document are 1.9A's; a part that is gone is named as 1.8D's ("1.8D's U8"). The 1.9A numbers have
-no gaps: U1-U47, C1-C74, R1-R27, J1-J29, F1, Y1, IC1. To close them, only the parts numbered above each count moved, each into a gap
+no gaps: U1-U47, C1-C82, R1-R31, J1-J28, F1, F2, Y1, IC1. To close them, only the parts numbered above each count moved, each into a gap
 (the GALs into the numbers of the decode and IRQ chips they replace), so every other part keeps its 1.8D number:
 
 | Prefix | 1.8D or first 1.9A draft → 1.9A |
 | :--- | :--- |
 | U | U63 → U8, U64 → U9, U65 → U10 (the GALs); U58 → U18, U59 → U20, U60 → U44, U62 → U47 (Buffers); the bank registers (ZPMirrorRAM; U51-U54 in the first CY7C199 draft) into the FFF registers' and the clock's old numbers: U16 and U17 (the RAM banks' SRAM and 74ACT541), U39 and U40 (the ROM banks'); U55 → U46 (IRQ_P_E's vector SRAM) |
 | C | C83 → C11, C84 → C13, C85 → C16, C86-C89 → C17-C20, C90 → C21, C91 → C22, C92 → C59, C93 → C65 (all 1.8D's); C94 → C70 (U47's, Buffers); C80 → C58, C81 → C60, C82 → C61 (Sound); C76 → C48, C77 → C47, C78 → C26 (Buffers) |
-| R | R30-R33 → R8-R11 (Sound); R34 → R12, R36 → R14, R37 → R15, R38 → R16, R39 → R17, R40 → R18 (Buffers); R28 → R22 (RDY's pull-up, Clocks); R29 → R1 (GNDA's tie to GND, Sound) |
+| R | R30-R33 → R8-R11 (Sound); R34 → R12, R36 → R14, R37 → R15, R38 → R16, R39 → R17, R40 → R18 (Buffers); R28 → R22 (RDY's pull-up, Clocks); R29 → R1 (GNDA's tie to GND, Sound); R32 → R6 and R33 → R19 (the review's small parts, Clocks and AddressDecode, into the numbers of 1.8D's line-in resistors) |
 | J | J30 → J4 (the ACIA's CTS jumper; 1.8C's J4 was RDY's jumper, which 1.8D's R28, now R22, replaced) |
 | IC | IC9 → IC1 (the mixer's NJM4556A, on Sound: 1.8D's IC1-IC8 are gone) |
 
@@ -405,8 +405,8 @@ from it.
 
 ## The review's small parts
 
-The same review's cheap additions: fifteen parts and a third pin for J29. They are in the schematic, and on the PCB
-placed but not routed (*The PCB*, below).
+The same review's cheap additions: fifteen parts. They are in the schematic, and on the PCB placed but not routed
+(*The PCB*, below). And the line in is gone.
 
 * **Sound** (`Sound.kicad_sch`):
   * **C75** (10 uF) from the YM3012's RB (pin 15) to GNDA, as in Yamaha's basic circuit; RB was open.
@@ -417,18 +417,19 @@ placed but not routed (*The PCB*, below).
   * **C79** and **C80** (22 uF, 25 V): bulk on +12 V and -12 V for IC1 and U42.
   * **R28** and **R29** (10K) from slot 0's audio (`SND_CL0`, `SND_CR0`) to GNDA: they hold the mixer's inputs when
     the slot is empty.
-  * **J29** (line in) has three pins: 1 left, 2 right, 3 GNDA (a Molex KK 22-23-2031). 1.8D's had two and no ground;
-    a two-pin plug still fits pins 1-2.
+  * **No line in:** 1.8D's J29 (Audio In, two pins and no ground) is gone, with its R6 and R19 (10K), which mixed it into
+    IC1's left and right summers. Their nets went with them; R5, R7 and R20 (left) and R4, R13 and R21 (right) are as
+    they were. (A first draft gave J29 a third pin, GNDA.)
 * **CTS** (root sheet): **R30** (10K) from J4 pin 2 to GND holds the ACIA's CTS on (low) when J4 has no jumper.
 * **The clock** (`Clocks.kicad_sch`): **R31** (10K) holds `PHI2_SRC` low when no clock jumper (J5-J8) is fitted, so
   PHI2 doesn't float.
-* **The front panel's reset** (Clocks): **R32** (100 Ω) in series from J10 pin 7 to RESB, and **C81** (10 nF) from
+* **The front panel's reset** (Clocks): **R6** (100 Ω) in series from J10 pin 7 to RESB, and **C81** (10 nF) from
   J10 pin 7 to GND, keep the button's cable off RESB; the button still takes RESB to about 0.3 V.
 * **`+5VF`** (Clocks and Connectors): **F2**, a Bourns MF-RHT070 (0.7 A hold), feeds the +5 V that leaves the board:
   the user port (J27 pin 2, and J28's V+, pin 16), the SPI sockets (J18-J25 pin 5) and the front panel's J10 pin 8.
   A short on a cable trips F2, not the board's +5 V. **C82** (100 nF) decouples J28 (the SP720), V+ to GND, as its
   datasheet asks.
-* **The CPU's clock** (AddressDecode): **R33** (22 Ω) in series at U11 pin 3. U11 drives `P_PHI0_SRC`, and R33
+* **The CPU's clock** (AddressDecode): **R19** (22 Ω) in series at U11 pin 3. U11 drives `P_PHI0_SRC`, and R19
   `P_PHI0` to the CPU (U1 pin 37): its overshoot is tamed, as R26 does for PHI2 and R27 for PHI1.
 * **Two notes corrected:** AddressDecode's and ZPMirrorRAM's said the ROMs' /OE were tied low; since *The review's
   fixes* they take their selects.
@@ -467,17 +468,15 @@ Set up for JLCPCB's six-layer process (0.09 mm track and space). The layers are 
 * **J2** (the memory card's second header) is 0.23 mm nearer J1 and 0.04 mm across: its pin 1 is 10.12 mm across and
   61.50 mm down from J1's, as on the card (`MemoryDaughterCard`: 10.12 by 61.50; its surface-mount layout 10.12 by
   61.48). 1.8D had 10.16 by 61.73.
-* **The review's small parts** are placed, each by what it serves: R33 3.2 mm from U11 pin 3; C76 at U42 pins 1-2;
-  C75 by U41 pin 15; C77 and C78 by R20 and R21; R28 and R29 by R7 and R13; C79 and C80 on the +12 V and -12 V
-  strips (In4) where they come into the sound section; R30 by J4, R31 by R26, R32 and C81 by J10, C82 by J28 pin 16
-  and F2 below J27. Their GNDA pads are on In3's GNDA pour, their ±12 V pads on the strips and F2 pin 1 on the +5 V
-  plane. They are not routed:
+* **The review's small parts** are placed, each by what it serves (a script placed them, and the sound corner was
+  then arranged by hand around them): R19 by U11 pin 3; C76 at U42 pins 1-2; C75 by U41 pin 15; C77 and C78 by IC1;
+  R28 and R29 by R7 and R13; C79 and C80 on the +12 V and -12 V strips (In4) where they come into the sound section;
+  R30 by J4, R31 by R26, R6 and C81 by J10, C82 by J28 pin 16 and F2 by J27. Their GNDA pads are on In3's GNDA pour,
+  their ±12 V pads on the strips and F2 pin 1 on the +5 V plane. No silkscreen lies over a pad. They are not routed:
   * **`+5VF` has no plane:** tracks from F2 pin 2 to J27 pin 2, J28 pin 16, C82, J18-J25 pin 5 and J10 pin 8 (the
     Power class), for up to 0.7 A;
-  * `P_PHI0_SRC` (U11 pin 3 to R33), `P_PHI0` (R33 to U1 pin 37) and J10 pin 7's net (J10, R32 and C81);
-  * J29 pin 3 (GNDA) is 10 mm left of the GNDA pour: a track to it;
-  * the silk to tidy: R13's, R19's, R20's, R21's, R6's, R26's, C50's, C52's, C59's and J27's labels, U42's value and
-    J4's (CTS) lie over the new pads, and C77's label on U42's outline.
+  * `P_PHI0_SRC` (U11 pin 3 to R19), `P_PHI0` (R19 to U1 pin 37) and J10 pin 7's net (J10, R6 and C81).
+* **The silkscreen's revision** reads 1.9A (it read 1.8D).
 * **Plots** go to `Hydra-16-Gerber-1-9A/`.
 
 ## Checked
@@ -520,14 +519,21 @@ Set up for JLCPCB's six-layer process (0.09 mm track and space). The layers are 
   `nBRO_S` to U30-U37 pin 24 (U24 pin 4 no longer), `nOSR_S` to U6 pin 24 (pin 22 no longer), CA1 to RN1 pin 7 and
   `nSPI_CS` to RN3 pin 9. U24 pin 4, U6 pin 22, J11 pin 24, C53 and C56 join GND through the planes.
 * **The review's small parts:** the netlist differs from the one before only by the fifteen new parts and their nets,
-  J29's footprint and its pin 3 (GNDA), and the pins moved onto new nets: J10 pin 7 (to R32 and C81), J10 pin 8,
+  J29's footprint and its pin 3 (GNDA), and the pins moved onto new nets: J10 pin 7 (to R6 and C81), J10 pin 8,
   J18-J25 pin 5, J27 pin 2 and J28 pin 16 (to `+5VF`), and U11 pin 3 (to `P_PHI0_SRC`). ERC: 104 messages, 106
   before; gone are U41's undriven RB (pin 15) and J29's library mismatch; none new. The two corrected notes change
   nothing else. The PCB, updated from the schematic: a script compared each of its 210 footprints with the schematic
   (reference, value, footprint, fields and pad nets) and found no differences. U11 is linked to its symbol's first
-  unit as KiCad now lists it (R33 on its sheet changed the order), as *Update PCB from Schematic* would do. No
+  unit as KiCad now lists it (R19 on its sheet changed the order), as *Update PCB from Schematic* would do. No
   courtyard overlaps, and no track or via touches a pad whose net changed; tracks, vias, zones and drawings are as
-  before, the zones not filled. J29's Digi-Key fields went with its old symbol (they were the 2-pin part's).
+  before, the zones not filled.
+* **The sound corner by hand, and no line in:** the netlist differs from the one before only by 1.8D's J29, R6 and
+  R19 gone, with their two nets; ERC 104, none new. On the PCB, 22 parts moved (none of the tracks, vias or zones
+  changed): every moved pad of a plane's net is still on its plane, and none comes within 0.2 mm of another net's
+  track or via. 1.8D's R6 and R19 are off the board (no track was on them), J29's two nets with them. Then R32 and
+  R33 renumbered R6 and R19: the netlist differs only by the two names, ERC 104 still; on the PCB the two references
+  and C81's description (which names R6) changed. A script finds no difference from the schematic in the board's 207
+  footprints; no courtyard overlaps, no silkscreen over a pad (24 before); zones not filled.
 
 ## On the bench
 
@@ -556,7 +562,7 @@ Check these on a scope at 7.16 MHz, with slot cards in:
   The write side gives the card some 35-55 ns of set-up: plenty for an SD card, but check a slower device.
 * **The VIA's CS hold** (10 ns after PHI2 falls): `nIO_S` now ends 3-7.5 ns after PHI2 falls, plus the LS154, sooner
   than 1.8D's.
-* **`P_PHI0` at U1 pin 37**, through R33 (22 Ω): if its edges still overshoot or ring, try 33-47 Ω, as for R26.
+* **`P_PHI0` at U1 pin 37**, through R19 (22 Ω): if its edges still overshoot or ring, try 33-47 Ω, as for R26.
 * **U42A's output (pin 1, MP)** while the YM2151 plays, before C76 is fitted: if it rings or oscillates, fit C76
   (47 pF).
 * **The front panel's reset:** RESB (U1 pin 40) low, at some 0.3 V, while the button is held, and no glitch on it
@@ -588,7 +594,7 @@ Check these on a scope at 7.16 MHz, with slot cards in:
   ECE-A1CN221U fits.
 * **F1: Bourns MF-RHT200** (2 A hold, radial), the slots' +3.3 V fuse. **C72:** 47 uF electrolytic, 6.3 mm, 2.5 mm
   pitch.
-* **F2: Bourns MF-RHT070** (0.7 A hold, radial), the `+5VF` fuse. **J29: Molex 22-23-2031** (KK 254, 3 pins).
+* **F2: Bourns MF-RHT070** (0.7 A hold, radial), the `+5VF` fuse.
 
 ## Not changed (as 1.8D)
 
