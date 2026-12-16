@@ -389,6 +389,16 @@ extern unsigned char stir_held;                 /* (main.c's: a denizen's stir h
 extern unsigned char rest_kept;                 /* (main.c's: a look one way's rest kept, way.c's: told in a quiet) */
 #define NEWS_QUIET      (HY_TICK_HZ / 4)        /* (A real quiet, the user's, 2026-11-27: no key for a quarter second) */
 unsigned char news_wait (void);                 /* (main.c's) News heard now waits for a quiet: 1 */
+extern unsigned char kq, stir_q, rest_q;        /* (main.c's: the news kept, the order it came in; newsnow's) */
+extern unsigned char nflush;                    /* (main.c's: the news kept being told whole, none kept again) */
+unsigned char kq_new (void);                    /* (Overlay 13's, main.c's) The next place among the news kept */
+unsigned char o_kq_new (void);                  /*   (its own, overlay 13's callers': way.c's) */
+struct msg;
+void __fastcall__ news_at (const struct msg* m);    /* (Overlay 13's, main.c's) Event m read: told at once, the news
+                                                **   kept before it told first */
+unsigned char __fastcall__ news_out (unsigned char k);  /* (Part positions's, main.c's) The news kept told, in order */
+unsigned char o_rest_keeps (void);              /* (Overlay 13's, way.c's: o_news_at's) A look one way's E_VIEW
+                                                **   tells nothing now: kept, or all as its near part had it */
 unsigned char still_out (void);                 /* (Overlay 13's) The character senseless still, as the world has it:
                                                 **   its black-out's end the world's next (numb's) */
 unsigned char line_free (void);                 /* (Overlay 13's) A line entered taken now: main's, the lockstep's */

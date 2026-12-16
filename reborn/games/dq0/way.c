@@ -657,6 +657,20 @@ static void lead_on (void)
     }
 }
 
+/* A look one way's E_VIEW about to be told (main.c's o_news_at, as it's read): its words none (a far part all as its
+** near part had it) or kept (a rest's, kept for a quiet), as o_focus_words will find them: nonzero, nothing told now */
+unsigned char o_rest_keeps (void)
+{
+    unsigned char w[2];
+
+    hub_mem (SIGHT_BANK, w, &WAY_NEAR->id, 2);  /* (Its id, more) */
+    if ((w[1] & WM_NEAR) && w[0] != nid) {
+        return 0;                               /* (A near part's, told) */
+    }
+    hub_mem (SIGHT_BANK, w, &WAY_SEEN->id, 2);
+    return ((w[1] & (WM_FAR | WM_SAME)) == (WM_FAR | WM_SAME) && w[0] == nid) || ((w[1] & WM_RESTED) && news_wait ());
+}
+
 void o_focus_words (void)
 {
     struct beyond* b;
@@ -713,7 +727,9 @@ void o_focus_words (void)
                                                 **   on, ...", the look's going on, the user's, 2026-11-19, L8) */
     if (lead && part != 1 && news_wait ()) {
         rest_kept = 1;                          /* (At the real paces kept for a real quiet, main.c's news_wait: told
-                                                **   then from the record as it stands, rt2's) */
+                                                **   then from the record as it stands, rt2's; in the order it came
+                                                **   among the news kept, its place, newsnow's) */
+        rest_q = o_kq_new ();
         return;
     }
     rest_held = part != 1 && hm && (W.more & WM_REST);  /* (A way on told "so far" now, its rest to come: its

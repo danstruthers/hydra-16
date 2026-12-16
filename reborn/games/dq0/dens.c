@@ -252,7 +252,8 @@ static void stirred (void)
 ** held (main.c's stir_held: told after the line's answer), not kept as told (2026-11-17: the line's echo and its
 ** Enter not behind the stir's words, the user's D17); and none made if keys are there already, or one's held (its
 ** words made as it's told, with all that's changed: the next stir's in the same pass, or the held one told at the
-** pass's end, the keys not read yet, made again for nothing) */
+** pass's end, the keys not read yet, made again for nothing).  Not as the news kept is told whole, before what's
+** told at once (nflush: main.c's s_news_out, newsnow's): told then, keys or not */
 void o_stir_words (void)
 {
     unsigned char i, k;
@@ -260,7 +261,7 @@ void o_stir_words (void)
     struct named e;
 
     *(lbe = lb) = 0;
-    if (stir_held || ((fored || !busy) && t_haskey ())) {
+    if (stir_held || (!nflush && (fored || !busy) && t_haskey ())) {
         stir_held = 1;
         return;
     }
@@ -334,7 +335,7 @@ void o_stir_words (void)
         add (" ");
         den_list (0, LF_HEARD << 8, 0, 0);
     }
-    if ((fored || !busy) && t_haskey ()) {
+    if (!nflush && (fored || !busy) && t_haskey ()) {
         stir_held = 1;
         *(lbe = lb) = 0;
         return;
