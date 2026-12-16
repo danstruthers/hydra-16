@@ -8267,11 +8267,20 @@ unsigned char s_turns_run (void)
                                                 **   the clock where it is, ui_giving's, 2026-10-31; dead, no more of
                                                 **   them either, the game's end its words') */
     }
-    s = act.work == LW_REACH || (act.work == LW_ASK && !(kst & KS_DONE));   /* (A step of the reach under way, or done:
+    s = act.work == LW_REACH || (act.work == LW_ASK && !(kst & KS_DONE)) ||
+        (HUB->eq_head != go_eq && !HUB->pc.doing && !ready_now ());   /* (A step of the reach under way, or done:
                                                 **   the senses' look and the denizens' turn at its words to come
                                                 **   (KS_ARMED), or its next asked of the UI (KS_OWED): held as a long
                                                 **   task's turn is, at its news, Ti4's, stephold's.  Not a timed work's
-                                                **   end: its words its outcome's, after the UI's asked) */
+                                                **   end: its words its outcome's, after the UI's asked.  So too a short
+                                                **   step's own words told as its time runs (a wait's "Time passes."):
+                                                **   the denizens' turn in its time, a long task's turn; not held, a
+                                                **   line typed after the wait's Enter was read as the UI happened to
+                                                **   look, before it gave the wait (its echo after "Time passes.") or
+                                                **   after (its first key unread at the gate through that turn's news,
+                                                **   its echo after "You fight back against the ghoul."): dq0reachflee's
+                                                **   "take the rations from the backpack" at 37 and 91 bytes of filler,
+                                                **   stephold's.  Not senseless: its keys at once, kshut's) */
     if ((HUB->pace & 3) == 3 && (HUB->pc_task.kind || act.fight || s) && (!ready_now () || ((HUB->pc_task.kind || s) &&
         !HUB->pc_task.asking)) && turn_held ()) {
         return 1;                               /* (At the turns pace, a turn of its long task, a line typed at what it's
