@@ -3025,7 +3025,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text "1.9A: U8 and U9, GALs (ATF22V10C; deca.pld, decb.pld), are the decode 1.8D's\nU8-U10, U12-U16, U20 and U56 were. U8 also drives RWB_M, the RAMs' /WE, and U9\n!RWB_M, their /OE (and U46's, and the YM2151's /RD), both gated with PHI2 (RWB\nthrough U46B and !RWB through U46C in 1.8D, its U61B and U61C), and U8 DDIR_S\n(U11B's in 1.8D). nBRA_S is not gated with PHI2. U8 must be a -7: /WE rises\nwithin the 65C02's 10 ns hold. U9 also makes the FFF registers' write strobes\n(nFFF0_W-nFFF3_W) and their read select (nFFFR_S, to U26B on FFF Registers).\n1.8D's U22 (74ACT240) is gone: nothing needs !RWB (the ROMs' /OE are tied low,\ntheir selects being reads only), U10 drives DMA, U47 PHI1, and U11B IRQB from\nU10's nIRQ. U11C buffers the oscillator (OSC) onto HS_CLK_SRC.\nSpares: U11D, inputs low; U19's S15 is unused."
+	(text "1.9A: U8 and U9, GALs (ATF22V10C; deca.pld, decb.pld), are the decode 1.8D's\nU8-U10, U12-U16, U20 and U56 were. U8 also drives RWB_M, the RAMs' /WE, and U9\n!RWB_M, their /OE (and U46's, and the YM2151's /RD), both gated with PHI2 (RWB\nthrough U46B and !RWB through U46C in 1.8D, its U61B and U61C), and U8 DDIR_S\n(U11B's in 1.8D). nBRA_S is not gated with PHI2. U8 must be a -7: /WE rises\nwithin the 65C02's 10 ns hold. U9 also makes the FFF registers' write strobes\n(nFFF0_W-nFFF3_W) and their read select (nFFFR_S, to U26B on FFF Registers).\n1.8D's U22 (74ACT240) is gone: nothing needs !RWB (the ROMs' /OE take their\nselects, which are reads only), U10 drives DMA, U47 PHI1, and U11B IRQB from\nU10's nIRQ. U11C buffers the oscillator (OSC) onto HS_CLK_SRC.\nSpares: U11D, inputs low; U19's S15 is unused."
 		(exclude_from_sim no)
 		(at 175.26 106.68 0)
 		(effects
@@ -6575,7 +6575,7 @@
 			)
 		)
 	)
-	(global_label "P_PHI0"
+	(global_label "P_PHI0_SRC"
 		(shape output)
 		(at 50.8 184.15 0)
 		(fields_autoplaced yes)
@@ -8876,6 +8876,137 @@
 					(reference "#PWR08")
 					(unit 1)
 				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 46.99 195.58 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "7f991107-78d6-4a12-8f5f-0acc98f6f177")
+		(property "Reference" "R33"
+			(at 46.99 193.04 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "220"
+			(at 46.99 198.12 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P5.08mm_Horizontal"
+			(at 46.99 195.58 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 46.99 195.58 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "22 ohms (1.9A) in series at U11 pin 3, the CPU's clock (P_PHI0): its overshoot tamed on the line to the CPU"
+			(at 46.99 195.58 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "25108c44-9909-4f25-afcb-6790db04430f")
+		)
+		(pin "2"
+			(uuid "8c30fd03-d1b2-4869-bd09-6c9abbc1b197")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/e447d2ea-fe27-4cfd-bb5f-eaf105a9519f"
+					(reference "R33")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 40.64 195.58) (xy 43.18 195.58)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e7e71581-a1c7-4dbc-a725-b2de16605d4d")
+	)
+	(wire
+		(pts
+			(xy 50.8 195.58) (xy 53.34 195.58)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "fe4d3053-08b7-4027-9192-4fcf8691b4d9")
+	)
+	(global_label "P_PHI0_SRC"
+		(shape input)
+		(at 40.64 195.58 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "49f7f18a-4cc6-4d33-8c34-4ad300e25669")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 40.64 195.58 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "P_PHI0"
+		(shape input)
+		(at 53.34 195.58 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "a28aeab2-527f-4e45-94f6-b7bdaa1059ec")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 53.34 195.58 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
 			)
 		)
 	)

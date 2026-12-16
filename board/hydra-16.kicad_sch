@@ -8692,6 +8692,130 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Device:R"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "R"
+				(at 2.032 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "R"
+				(at 0 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at -1.778 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "~"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Resistor"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "R res resistor"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "R_*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "R_0_1"
+				(rectangle
+					(start -1.016 -2.54)
+					(end 1.016 2.54)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "R_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 1.27)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 1.27)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 	)
 	(text "TASK RAM"
 		(exclude_from_sim no)
@@ -8713,7 +8837,7 @@
 		)
 		(uuid "9a9f3db4-bdce-4ca9-824b-bf97ad7c9f51")
 	)
-	(text "J4 (1.8D's J30): ACIA CTS\n1-2 RS-232, 2-3 on"
+	(text "J4 (1.8D's J30): ACIA CTS\n1-2 RS-232, 2-3 on; with no\njumper, R30 holds it on (1.9A)"
 		(exclude_from_sim no)
 		(at 119.634 67.31 0)
 		(effects
@@ -9053,10 +9177,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "fcd54647-7358-4262-9094-e175528cb3f6")
-	)
-	(no_connect
-		(at 119.38 57.15)
-		(uuid "1b9a3d9f-61fb-4bff-a9fe-edb8285580e8")
 	)
 	(no_connect
 		(at 119.38 31.75)
@@ -14084,16 +14204,6 @@
 	)
 	(wire
 		(pts
-			(xy 124.46 52.07) (xy 118.11 52.07)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "cacfec57-a529-427c-a7e5-704f28ca029b")
-	)
-	(wire
-		(pts
 			(xy 48.26 154.94) (xy 54.61 154.94)
 		)
 		(stroke
@@ -15011,16 +15121,6 @@
 			(type default)
 		)
 		(uuid "f84d6a88-1d05-45c0-89b1-4884d6d10419")
-	)
-	(wire
-		(pts
-			(xy 119.38 57.15) (xy 118.11 57.15)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f8788e9b-6bad-49f1-a4ed-a2cd20b8d145")
 	)
 	(wire
 		(pts
@@ -22866,6 +22966,109 @@
 				(hide yes)
 			)
 		)
+	)
+	(no_connect
+		(at 118.11 57.15)
+		(uuid "49debd4b-1f93-414e-b100-67b47bba2d71")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 121.92 55.88 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "e199fb20-f8fd-4f17-a34e-3fead0e16bfd")
+		(property "Reference" "R30"
+			(at 121.92 55.88 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "103"
+			(at 119.8 55.88 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P5.08mm_Horizontal"
+			(at 121.92 55.88 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 121.92 55.88 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "The ACIA's CTS to GND (1.9A): CTS on (low) with no jumper at J4; DSR's wire, here, is GND"
+			(at 121.92 55.88 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "c860c56c-00da-497f-b33f-f998e1f0023c")
+		)
+		(pin "2"
+			(uuid "169cd020-85f5-445d-b49c-ebc2398ef9ed")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c"
+					(reference "R30")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 124.46 52.07) (xy 121.92 52.07)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5ad59e22-3cfd-4636-9dc5-810716e0a9f7")
+	)
+	(wire
+		(pts
+			(xy 121.92 52.07) (xy 118.11 52.07)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "678d7b97-f71a-4668-b7ab-a55aef8e6e46")
+	)
+	(junction
+		(at 121.92 52.07)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "29fb6419-6111-48e7-8e67-89d92aefd041")
+	)
+	(junction
+		(at 121.92 59.69)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "cdcf3618-3770-4acd-b702-9bb10253d6d4")
 	)
 	(sheet_instances
 		(path "/"

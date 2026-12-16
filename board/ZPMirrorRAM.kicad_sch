@@ -2362,7 +2362,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text "1.9A: nZPR0_W and nZPR1_W, the bank registers' write strobes, come from U9\n(Address Decode), where 1.8D's U16 made them. U23's ~E1 is tied low (PHI1 in 1.8D):\nnBRA_S follows the address, so the banked RAMs' /CS does too, and the gated\n/WE (RWB_M) times their writes, as it does the task RAM's (U7). U24's ~E1 is tied low\ntoo: nBRO_S (U8) is a read while PHI2 is high, and the banked ROMs' /OE are low.\nThe bank registers are U16 (RAM) and U39 (ROM), CY7C199 SRAMs, in place of 1.8D's\nIC1-IC4 (74LS219): 16 bytes each, one a task (A0-A3 = T0-T3). /CE and /OE are tied\nlow, so each one's I/O drives RAMB0-7 or ROMB0-7 except while its strobe (its /WE) is\nlow: it turns its outputs off then (tHZWE) and U17 or U40 puts D0-D7 there. D2 and\nD3 go to bits 3 and 2, as in 1.8D."
+	(text "1.9A: nZPR0_W and nZPR1_W, the bank registers' write strobes, come from U9\n(Address Decode), where 1.8D's U16 made them. U23's ~E1 is tied low (PHI1 in 1.8D):\nnBRA_S follows the address, so the banked RAMs' /CS does too, and the gated\n/WE (RWB_M) times their writes, as it does the task RAM's (U7). U24's ~E0 and ~E1 are\ntied low too: the banked ROMs' /CE follow the address, and nBRO_S (U8) is their /OE.\nThe bank registers are U16 (RAM) and U39 (ROM), CY7C199 SRAMs, in place of 1.8D's\nIC1-IC4 (74LS219): 16 bytes each, one a task (A0-A3 = T0-T3). /CE and /OE are tied\nlow, so each one's I/O drives RAMB0-7 or ROMB0-7 except while its strobe (its /WE) is\nlow: it turns its outputs off then (tHZWE) and U17 or U40 puts D0-D7 there. D2 and\nD3 go to bits 3 and 2, as in 1.8D."
 		(exclude_from_sim no)
 		(at 27.94 167.64 0)
 		(effects

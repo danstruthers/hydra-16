@@ -3400,12 +3400,6 @@
 		(uuid "554d292c-880f-481a-85b7-10d49852faca")
 	)
 	(junction
-		(at 162.56 50.8)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "67c1504b-e292-4a80-99d8-e7bfbcda1807")
-	)
-	(junction
 		(at 189.23 64.77)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -3573,16 +3567,6 @@
 	)
 	(wire
 		(pts
-			(xy 120.65 59.69) (xy 115.57 59.69)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "0844b67b-da4f-46ad-be7e-a78294809185")
-	)
-	(wire
-		(pts
 			(xy 120.65 52.07) (xy 120.65 59.69)
 		)
 		(stroke
@@ -3720,16 +3704,6 @@
 			(type default)
 		)
 		(uuid "26802757-e89a-41b4-9c72-0cddf7e4c97d")
-	)
-	(wire
-		(pts
-			(xy 158.75 50.8) (xy 162.56 50.8)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "2942380c-a749-4c5a-9b18-11f46f66f392")
 	)
 	(wire
 		(pts
@@ -4110,16 +4084,6 @@
 			(type default)
 		)
 		(uuid "732bc833-a74f-495e-9d07-221d0195bfec")
-	)
-	(wire
-		(pts
-			(xy 162.56 67.31) (xy 167.64 67.31)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "75961f8e-157d-4261-a595-d682b226e868")
 	)
 	(wire
 		(pts
@@ -4523,16 +4487,6 @@
 	)
 	(wire
 		(pts
-			(xy 180.34 67.31) (xy 191.77 67.31)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "bfeb800a-e512-4a4d-abfa-6bd1432af244")
-	)
-	(wire
-		(pts
 			(xy 95.25 88.9) (xy 95.25 91.44)
 		)
 		(stroke
@@ -4550,16 +4504,6 @@
 			(type default)
 		)
 		(uuid "c516f43d-f98b-42da-9c33-f38a8ae38411")
-	)
-	(wire
-		(pts
-			(xy 162.56 50.8) (xy 162.56 67.31)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c58ed925-04c0-40c5-a0d8-383dcaa8e0c8")
 	)
 	(wire
 		(pts
@@ -9980,5 +9924,615 @@
 			(justify left top)
 		)
 		(uuid "3002fa8d-d3a3-4721-823a-b81ed4a465e8")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 116.84 64.77 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "28e8f3b0-16fe-47f8-abb4-bad163c8beb1")
+		(property "Reference" "R31"
+			(at 114.935 63.5 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Value" "103"
+			(at 114.935 66.04 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P5.08mm_Horizontal"
+			(at 116.84 64.77 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 116.84 64.77 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "PHI2_SRC to GND (1.9A): PHI2 held low, not floating, with no clock jumper (J5-J8) fitted"
+			(at 116.84 64.77 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "2dd0be51-227e-43af-a2d6-1dc563db3f9e")
+		)
+		(pin "2"
+			(uuid "952c6eb8-4036-48ba-a424-495a6776a325")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9a593a77-f18f-43cb-9fdd-893618b7b90a"
+					(reference "R31")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 116.84 59.69) (xy 116.84 60.96)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "755c0257-5785-451a-be1d-500e01f6036d")
+	)
+	(wire
+		(pts
+			(xy 120.65 59.69) (xy 116.84 59.69)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "bbf1e50c-070e-4a71-9350-a8c9aaafec0e")
+	)
+	(wire
+		(pts
+			(xy 116.84 59.69) (xy 115.57 59.69)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3bd9d0ca-aa4d-4093-964d-9a8ab4d41928")
+	)
+	(junction
+		(at 116.84 59.69)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "d149f2df-608e-41a6-9009-28f5ad2752fd")
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 116.84 68.58 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "adb6e6a2-c139-42f3-b61d-1cf61053418e")
+		(property "Reference" "#PWR0225"
+			(at 116.84 68.58 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 116.84 73.66 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 116.84 68.58 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 116.84 68.58 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\""
+			(at 116.84 68.58 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "3fde0a07-5297-4a4c-8f31-08e7bdc358bd")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9a593a77-f18f-43cb-9fdd-893618b7b90a"
+					(reference "#PWR0225")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 160.02 50.8) (xy 160.02 52.07)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "585baa14-2aaa-460a-83cf-c88b5183fb6c")
+	)
+	(wire
+		(pts
+			(xy 158.75 50.8) (xy 160.02 50.8)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0bedc9a0-dbeb-4bc5-bd75-58f763f4f7b3")
+	)
+	(wire
+		(pts
+			(xy 160.02 50.8) (xy 162.56 50.8)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9409f7cb-59c0-4978-8586-f895edfd81fd")
+	)
+	(junction
+		(at 160.02 50.8)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "75a60a81-b2ce-45f2-a069-6b75232f0802")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 160.02 55.88 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "3079adb4-5418-4d5d-8357-2d60032fa644")
+		(property "Reference" "R32"
+			(at 158.115 54.61 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Value" "101"
+			(at 158.115 57.15 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P5.08mm_Horizontal"
+			(at 160.02 55.88 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 160.02 55.88 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "In series (1.9A) from the front panel's reset (J10 pin 7) to RESB: with C81, the button's cable kept off RESB; at 100 ohms the button still takes RESB to about 0.3 V"
+			(at 160.02 55.88 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "b1790927-5e3e-44e3-8319-a5a7a7ad479d")
+		)
+		(pin "2"
+			(uuid "9cdeddf7-70b5-40bd-9e31-c2d8d93e5420")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9a593a77-f18f-43cb-9fdd-893618b7b90a"
+					(reference "R32")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 160.02 67.31) (xy 167.64 67.31)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c3ce5bf6-6374-44f6-9c48-60ac4a6ceaac")
+	)
+	(wire
+		(pts
+			(xy 160.02 60.96) (xy 156.21 60.96)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b9fe86a5-f340-419e-b040-40fb3d325772")
+	)
+	(wire
+		(pts
+			(xy 160.02 59.69) (xy 160.02 60.96)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f81ba8cb-bad9-43cf-96ba-0e2b2e431e0b")
+	)
+	(wire
+		(pts
+			(xy 160.02 60.96) (xy 160.02 67.31)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "af83cafe-70e2-4ed3-9b96-b55dcd55477e")
+	)
+	(junction
+		(at 160.02 60.96)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "f76f2a1f-ed44-4613-ad2b-fbe9d0f7c1c1")
+	)
+	(symbol
+		(lib_id "Device:C_Small")
+		(at 156.21 63.5 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "21d11b96-0511-4da5-9bf2-9003818eccda")
+		(property "Reference" "C81"
+			(at 154.305 62.865 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Value" "103"
+			(at 154.305 64.77 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
+			(at 156.21 63.5 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 156.21 63.5 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "The front panel's reset (J10 pin 7) to GND (1.9A): 10 nF, with R32 a filter for the button's cable"
+			(at 156.21 63.5 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "d14970e2-b90c-4c72-bc6a-60e6ab38e4a6")
+		)
+		(pin "2"
+			(uuid "80e36304-cd80-400b-b843-6af6ec7beac5")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9a593a77-f18f-43cb-9fdd-893618b7b90a"
+					(reference "C81")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 156.21 66.04 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "7e6759fe-92fa-4b2e-8926-a842621edc9d")
+		(property "Reference" "#PWR0226"
+			(at 156.21 66.04 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 156.21 71.12 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Footprint" ""
+			(at 156.21 66.04 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 156.21 66.04 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\""
+			(at 156.21 66.04 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "7f6f0b7c-cec9-426d-8225-ae5c826b588b")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9a593a77-f18f-43cb-9fdd-893618b7b90a"
+					(reference "#PWR0226")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(global_label "+5VF"
+		(shape passive)
+		(at 180.34 67.31 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "a69a4989-f138-4da8-b019-b302b46c677d")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 180.34 67.31 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:Polyfuse")
+		(at 248.92 91.44 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "21d7f128-a4c1-41c1-b6bb-fce6d2fb7d36")
+		(property "Reference" "F2"
+			(at 248.92 88.9 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "MF-RHT070"
+			(at 248.92 93.98 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Fuse:Fuse_Bourns_MF-RHT070"
+			(at 248.92 91.44 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 248.92 91.44 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "A resettable fuse (1.9A), 0.7 A hold: the +5 V that leaves the board (+5VF): the user port (J27) and J28's V+, the SPI sockets (J18-J25), the front panel's J10 pin 8"
+			(at 248.92 91.44 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "50cf07ee-2107-40d2-ade0-8b4a90f83cdb")
+		)
+		(pin "2"
+			(uuid "5113b579-841f-4ea7-844a-6cbd3c8f717f")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9a593a77-f18f-43cb-9fdd-893618b7b90a"
+					(reference "F2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(global_label "+5V"
+		(shape passive)
+		(at 245.11 91.44 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "48532dd2-39b9-48a4-8e3d-b1397b94ddf5")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 245.11 91.44 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 252.73 91.44) (xy 255.27 91.44)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "20be813d-5681-4059-b148-d1c95f0a5892")
+	)
+	(global_label "+5VF"
+		(shape passive)
+		(at 255.27 91.44 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "c5812dfd-21ef-4f75-99a4-ab60f2c70023")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 255.27 91.44 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+	)
+	(text "1.9A: F2 (0.7 A) feeds\n+5VF, the +5 V that\nleaves the board: the\nuser port (J27, J28's\nV+), the SPI sockets\n(J18-J25), J10 pin 8."
+		(exclude_from_sim no)
+		(at 237.49 74.93 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "6ccab936-197d-4d62-baf7-fc6e9227428c")
 	)
 )

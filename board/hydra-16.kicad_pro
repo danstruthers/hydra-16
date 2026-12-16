@@ -590,6 +590,10 @@
       },
       {
         "netclass": "Power",
+        "pattern": "+5VF"
+      },
+      {
+        "netclass": "Power",
         "pattern": "+5VA"
       },
       {
@@ -615,6 +619,10 @@
       {
         "netclass": "Clock",
         "pattern": "P_PHI0"
+      },
+      {
+        "netclass": "Clock",
+        "pattern": "P_PHI0_SRC"
       },
       {
         "netclass": "Clock",
