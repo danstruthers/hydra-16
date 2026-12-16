@@ -123,7 +123,7 @@ char pending[16];                        /* A thing to take up as the character'
 static char taking[16];                         /* (The thing taken up last named) */
 static char lifting[16];                        /* (A portal's part being lifted out, to take up after) */
 unsigned char barw;                             /* (A bar to hand to bar a door with, its width: hplaces.c's portal) */
-static unsigned char rebar;                     /* (The door barred: the bar to set in its brackets, as the character's
+unsigned char rebar;                            /* (The door barred: the bar to set in its brackets, as the character's
                                                 **   free) */
 unsigned char strike;                           /* (What it strikes with: the parser's, SK_*, sent with each blow) */
 unsigned char shand;                            /* (The hand that holds it, if it's said: items.h's IH_*, sent with each
@@ -968,6 +968,8 @@ void __fastcall__ o_dots (unsigned char k)
 #pragma rodata-name (pop)
 
 unsigned char fored;                            /* (The tasks in the foreground: FS_*, fore_sync's) */
+unsigned char go_held;                          /* (A list's later part first in the queue, held for the quiet: task.c's
+                                                **   go_ok, its ui_keys 4, not a line typed) */
 static unsigned char iqh, owed, obeat;          /* (The intents' ring as a line's taken; an answer owed, main's;
                                                 **   the world's heartbeat as it was sent) */
 unsigned char stir_held;                        /* (A denizen's stir held while a line's answered: events', main's; or
@@ -3549,13 +3551,14 @@ static unsigned char sc_seen;                   /* (A test's line's scene waited
 ** hub's ui_keys, the line's own kseq: a long task's turn held for them, dq0w.c's turn_held, as for keys drawn); let go
 ** as every event posted is read and told and the world's said the news before the line is all posted: its lockstep's
 ** quiet (ui_want, w_idle: free or asking, the line taken then, free_now's), or held for the line in a long task's turn
-** with the denizens' turn over (w_line the line's kseq).  Only where the world holds for the line, so it's taken where it
+** with the denizens' turn over (w_line the line's kseq).  Where the world holds for the line, so it's taken where it
 ** was (round 1's take): the character's time up (pc.ready: free or asking, its quiet; a fight's end, a long task's),
-** or a long task under way or a fight (the hub's pc_task.kind, w_fight: each turn held for the keys, turn_held's).  Not
-** at a short task's step: one under way (a reach's, "take all"'s thing: none held for keys), or between a reach's
-** steps (reach, busy: its next step the UI's to give at the last's words, not the world's quiet), the line taken at
-** its Enter as it races the step, as round 1 had it (dq0reachstop's, dq0reachflee's; dq0reachflee2's flee, typed as
-** the torch's step ended, gated there came after the pack's step had begun); nor senseless: the keys at once there
+** a long task under way or a fight (the hub's pc_task.kind, w_fight: each turn held for the keys, turn_held's), and a
+** short task's step (Ti4 at a short task's step, stephold's, 2026-12-15): one under way (a reach's, "take all"'s
+** thing: the world's step held at its end, turn_held's, act.work's), or between a reach's steps, "take all"'s things
+** or a list's parts (the UI's next held for the keys and the quiet after the last's words, task.c's go_ok); so the
+** line is taken after the step whose words were out as its first key came, whatever its keys' speed (dq0reachstop's,
+** dq0reachflee's, dq0reachflee2's, dq0stephold's: each raced the step before); nor senseless: the keys at once there
 ** (the hold's report's 10); nor paused: the world still, no news to come (its lockstep never quiet then, ui_state's),
 ** the keys at once, Escape's too (dq0cover's, gated, waited out the bound).  "Take all"'s next thing waits for the
 ** keys (kw, below), as for a line typed.
@@ -3568,8 +3571,7 @@ static unsigned char kw;                        /* (A line's first key waiting: 
 static unsigned kw_at;
 static unsigned char kshut (void)
 {
-    if (pace != PACE_TURNS || inn || paused || (kw && (unsigned) (hy_ticks () - kw_at) >= KEYS_WAIT) || HUB->pc.doing ||
-        (HUB->pc.ready > hub_now () ? !(HUB->pc_task.kind || HUB->w_fight) : busy && reach && !HUB->pc_task.kind)) {
+    if (pace != PACE_TURNS || inn || paused || (kw && (unsigned) (hy_ticks () - kw_at) >= KEYS_WAIT) || HUB->pc.doing) {
         return 0;                               /* (No hold for it: taken at its Enter, as ever) */
     }
     return !(HUB->eq_head == place && HUB->dq_head == dplace && (HUB->ui_want == HUB->w_idle || (kw && HUB->w_line ==
@@ -3651,10 +3653,11 @@ int main (int argc, char* argv[])
                                                 **   senses and the maker free as with nothing in hand, the answer's
                                                 **   first key a hold of its own) */
         }
-        HUB->ui_keys = inn | kw ? kseq : t_next () ? (held ? 4 : 2) : (signed char) which_on < 0 ? kseq : 0;   /* (Keys still on
-                                                **   the line typed (odd), or a line entered not taken up yet (2: the
+        HUB->ui_keys = inn | kw ? kseq : t_next () ? (held | go_held ? 4 : 2) : (signed char) which_on < 0 ? kseq : 0;   /* (Keys
+                                                **   still on the line typed (odd), or a line entered not taken up yet (2: the
                                                 **   turns pace's turn held for it, dq0w.c's turn_held, one21f's) or held
-                                                **   for the character (4), its first word still to come; else its Enter's
+                                                **   for the character (4), its first word still to come, or a list's
+                                                **   later part held for the quiet after the last's words (go_ok's); else its Enter's
                                                 **   ui_cmd now, or none.  A question put to
                                                 **   the character at the real paces (which_on's Q_HOLD, dq0.h's ask_put:
                                                 **   which one, stow it where, drop what, a shortcut's): its answer's line
@@ -3697,7 +3700,10 @@ int main (int argc, char* argv[])
             shown = hy_ticks ();
             status ();
         }
-        if (!busy && !(inn | kw) && (rebar || pending[0])) {   /* (Not while a line's being typed, or its first key
+        f = go_ok (inn | kw | owed);            /* (At the turns pace the UI's own next step held for a line's keys,
+                                                **   and for the answer of one taken meanwhile (a stop's: the step not
+                                                **   asked before it): task.c's; a reach's next step given there) */
+        if ((f & 1) && !busy && !(inn | kw) && (rebar || pending[0])) {   /* (Not while a line's being typed, or its first key
                                                 **   waits, kgate's: a stop typed during "take all" acted on before its
                                                 **   next thing, the user's rule of a line typed during a reach,
                                                 **   2026-11-06; dq0reachstop's, 2026-11-07) */
@@ -3709,7 +3715,7 @@ int main (int argc, char* argv[])
             HUB->ui_giving = 0;
             hub_ring (T_WORLD);
         }
-        if (!busy && (reach & 1)) {
+        if ((f & 1) && !busy && (reach & 1)) {
             ++reach;                            /* (Walked over to its thing, or the first part of it done (9): the
                                                 **   command kept carried out again; till the next's, s_command's) */
             hub_map (0);
@@ -3727,7 +3733,7 @@ int main (int argc, char* argv[])
             held = 0;                           /* (That line let go, parts.c's: its parse with it) */
             cq_drop ();
         }
-        if ((l = (char*) t_next ()) != 0 && (!(HUB->scene & SCENE_LINE) || HUB->scene == sc_seen) &&
+        if ((l = (char*) t_next ()) != 0 && (f & 2) && (!(HUB->scene & SCENE_LINE) || HUB->scene == sc_seen) &&
             line_free ()) {                     /* (Not past a test's scene posted as it was entered, unseen: the
                                                 **   world's quiet found as this pass went on, after the scene's look
                                                 **   above, let the line go before the scene's second part was in
@@ -3770,10 +3776,11 @@ int main (int argc, char* argv[])
                                                 **   question's answer, its task the same, its sounds "again"; and
                                                 **   the heading a turn told last, task.c's turned_says) */
             }
-            if (l && busy && !out_told && (held = !k || (k = at_once (l)) != 1)) {
+            if (l && (busy | (f & 4)) && !out_told && (held = !k || (k = at_once (l)) != 1 || (f & 8))) {
                                                 /* (Senseless, a line out_line let by (the quit, help) not held for
                                                 **   the character: it may lie an hour, busy at the fight it fell in;
-                                                **   the quit taken, whatever, the user's, 2026-11-13: fix2, 2026-11-25) */
+                                                **   the quit taken, whatever, the user's, 2026-11-13: fix2, 2026-11-25.
+                                                **   A list's later part at a short step held, never at once: go_ok's) */
                 if ((took = k >= 2) != 0) {
                     hub_map (0);
                     if (k == 3 && reach >= 5 && (!HUB->pc_task.kind || HUB->pc_task.kind == LT_FIGHT)) {

@@ -351,6 +351,7 @@ unsigned char __fastcall__ parts_in (unsigned char op);    /* Overlay 6 (parts.c
 #define PO_LINE     0
 #define PO_STOP     1                           /*   the long task stopped: the rest of its line let go; */
 #define PO_AGAIN    2                           /*   the command has no verb: the list's verb put to it, back in the queue: 1 */
+#define PO_LISTED   3                           /*   1: a list's later part at the queue's front (go_ok's) */
 extern char t_last[INMAX + 1];                  /* (term.c's: the last line typed, but one that says "again") */
 extern unsigned char held;                      /* (main.c's: the next line held for the character; | 2, that line let go: its
                                                 **   parse with it) */
@@ -364,6 +365,12 @@ struct sway;
 void __fastcall__ sway_said (const struct sway* s);    /* Overlay 15: the character's way with a denizen, the
                                                 **   denizens' task's answer (the hub's sway, copied), told (SWAY's rows) */
 unsigned char __fastcall__ task_words (unsigned w, unsigned char named);   /* Overlay 3: a long task's (task.c) */
+unsigned char __fastcall__ go_ok (unsigned char f);  /* Overlay 3: at the turns pace, the UI's own next step held for
+                                                **   a line's keys (f: keys on the line, or a line's answer owed) till the quiet after its words: 1 it's given
+                                                **   now, 2 the line at the queue's front taken, 8 that line held for the character, not at
+                                                **   once (a list's later part at a short step); a reach's next given there (task.c) */
+extern unsigned char rebar;                     /* (main.c's: a door barred, its bar set as the character's free) */
+extern unsigned char go_held;                   /* (main.c's: a list's later part held for the quiet, go_ok's) */
 void __fastcall__ felt_words (unsigned w);      /* (Overlay 17's) The look's in the dark: FW_NEW, FW_TOUCH (task.c's) */
 unsigned __fastcall__ dnum (const char* s);     /* (The game's library's NUM: bank.s's, dq0lib.inc) A number, a word's (atoi's) */
 void __fastcall__ turned_says (unsigned char go);                        /* (Overlay 1's) A turn's first words (task.c's, 2026-11-03) */
