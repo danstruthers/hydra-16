@@ -323,7 +323,13 @@ unsigned char __fastcall__ o_task_words (unsigned w, unsigned char named)
                                                 **   action, no long task: that step not done.  At the turns pace
                                                 **   between "take all"'s things, or a command's walk over and its thing,
                                                 **   held for the line, go_ok's: the run stops there as a reach's steps
-                                                **   do, stephold's) */
+                                                **   do, stephold's.  1 too for a stop that let a list's rest go (a line that
+                                                **   breaks off typed between its parts, parts.c's let_go): its later parts
+                                                **   the class of "take all"'s later things (WORLD-MODEL.md's P3; OPEN.md's
+                                                **   W14), the stop answered as the last line taken (at a real pace a line
+                                                **   typed after it can be taken first: liststop's finding); not a
+                                                **   flight's or a disengage's, their own words) */
+        said_n = cmd.action == VB_STOP && parts_in (PO_LET);
         if (reach >= 5 || pending[0] || (reach & 1)) {
             said_n = 1;
             if (busy && step_k) {

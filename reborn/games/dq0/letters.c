@@ -324,14 +324,16 @@ static unsigned char __fastcall__ line_put (char* l)
 
     a = strlen (l) + 1;
     b = olen ? olen : strlen (o) + 1;
-    olen = 0;
     if (b > INMAX + 1 || (l == queue && qlen + b - a > QMAX)) {
-        return 0;
+        return 0;                               /* (olen none: the caller's, as it's given up) */
     }
     if (l == queue) {
+        parts_in (olen ? PO_SPLIT : PO_FRONT);  /* (A list's lines kept right, parts.c's: a line kept stays kept, and one
+                                                **   made several a list, its later lines its parts, let go by a stop) */
         memmove (queue + b, queue + a, qlen - a);
         qlen += b - a;
     }
+    olen = 0;
     memcpy (l, o, b);
     return 1;
 }
