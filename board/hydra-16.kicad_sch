@@ -18959,7 +18959,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "W65C22N6TPG-14"
+		(property "Value" "W65C22"
 			(at 80.9341 119.38 0)
 			(effects
 				(font
@@ -19279,7 +19279,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "W65C51N6TPG-14"
+		(property "Value" "W65C51"
 			(at 110.1441 21.59 0)
 			(effects
 				(font

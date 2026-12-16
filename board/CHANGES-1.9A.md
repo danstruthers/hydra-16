@@ -391,10 +391,10 @@ from it.
   symbol of its own in the project's library now (1 RST, 2 VCC, 3 GND: the TO-92's pins, and the wiring was right).
   The -5 holds RESB low below 4.50-4.75 V; the -10's 4.25-4.49 V let the GALs, the W65C22N and the 74LS154 (4.75 V
   at the least) run below their range.
-* **Values** (*Parts*, below): U2 W65C22N6TPG-14 and U3 W65C51N6TPG-14 (1.8D's values were Rockwell's 2 MHz
-  R65C22-P2 and R65C51-P2); the RAMs HM628512BLP-5; U16, U39 and U46 CY7C199C-15PXC. A note on Clocks gives the
-  capacitors' ratings: 16 V or more (25 V better for C53 and C56, on ±12 V), and ceramics X7R; C50 and C52, the
-  YM3012's sample-and-hold, are C0G, which their value says.
+* **Values** (*Parts*, below): U2 W65C22 and U3 W65C51 (the parts W65C22N6TPG-14 and W65C51N6TPG-14; 1.8D's values
+  were Rockwell's 2 MHz R65C22-P2 and R65C51-P2); the RAMs HM628512BLP-5; U16, U39 and U46 CY7C199C-15PXC. A note on
+  Clocks gives the capacitors' ratings: 16 V or more (25 V better for C53 and C56, on ±12 V), and ceramics X7R; C50
+  and C52, the YM3012's sample-and-hold, are C0G, which their value says.
 * **Each sheet has its own title** again (since the SPI moved onto Buffers, every sheet had Buffers' title), and
   Sound's note names GNDA's tie R1 (1.8D's R29). C71-C74's descriptions name F1 (F3 was its draft number), and
   C73's and C74's say which slot each is at.
