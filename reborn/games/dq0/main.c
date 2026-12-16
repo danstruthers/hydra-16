@@ -1104,8 +1104,9 @@ static unsigned char free_now (void)
 /* (And at the real paces, a line taken as the character's free (not one held for it, nor told at once as it's busy):
 ** the news kept as the line before it was answered (or typed) told first, once that answer's out (ui_cmd none: else
 ** not taken yet), in a quiet (news_wait's: a key coming, the line being typed, keeps it for its quarter second still),
-** a key breaking it off; then the line.  Lines typed ahead: each line's news after its answer, before the next is
-** taken, not kept to the last line's (the user's, 2026-12-16, newsnow's).  Once a line (pf_at)) */
+** a key breaking it off (main's release, this pass: the line not free till it's told); then the line.  Lines typed
+** ahead: each line's news after its answer, before the next is taken, not kept to the last line's (the user's,
+** 2026-12-16, newsnow's).  Once a line (pf_at)) */
 unsigned char o_line_free (void)
 {
     unsigned char r = free_now ();
@@ -1118,7 +1119,7 @@ unsigned char o_line_free (void)
                 return 0;                       /* (The answer before it still to come: its news after it, then this) */
             }
             if (!o_news_wait ()) {
-                news_out (1);
+                return 0;                       /* (Told first by main's release, this pass: the line taken the next) */
             }
         }
         pf_at = t_taken;
@@ -4024,12 +4025,16 @@ int main (int argc, char* argv[])
                                                 **   broken off by a key come as the one before was told, the rest kept
                                                 **   for the next) */
             t_flush ();                         /* (Its answer out, not waiting on these words) */
-            if ((snd_kept | rest_kept) || pace != PACE_TURNS) {
-                news_out (1);
-            } else if (!t_haskey ()) {
-                stir_held = 0;
-                stir ();                        /* (A stir held while the line was answered, the turns pace's: told
-                                                **   now, the line's answer the UI's alone) */
+            if (!t_haskey ()) {                 /* (Nor its part copied in for nothing as a key's there) */
+                if (snd_kept | rest_kept) {
+                    news_out (1);
+                }
+                if (stir_held && !t_haskey ()) {
+                    stir_held = 0;
+                    stir ();                    /* (The stir held alone, its part not copied in for it (D17's first
+                                                **   letter); or at the turns pace, after the sounds (s_news_out's
+                                                **   not): told now, its answer the UI's alone) */
+                }
             }
         }
         t_gate (!kshut ());                     /* (The prompt as a line's keys would be let go: kgate's) */
