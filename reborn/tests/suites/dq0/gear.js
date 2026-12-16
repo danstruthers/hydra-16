@@ -2553,9 +2553,9 @@ module.exports = {
               if (v === 0x48) row = +(escp.split(';')[0] || 1);
               else if (v === 0x6D) rev = escp === '7';
             } else { esc = 2; if (v !== 0x5B) escp += String.fromCharCode(v); }
-          } else {
+          } else if (!rev && row !== 1 && row !== 24) {   // (The words alone: the status line's and the typing row's not)
             story = (story + (v < 0x20 ? ' ' : String.fromCharCode(v))).replace(/\s+/g, ' ').slice(-4000);
-            if (!rev && row !== 1 && row !== 24) last = t;
+            last = t;
           }
         };
         // (Not into a line being typed: the inventory's typed as the reach is over, its stop then none, as its Enter comes;
@@ -2601,7 +2601,12 @@ module.exports = {
           //  two steps on)
           const key = (this.atKey || [])[STOPS.indexOf(d)], q = (this.quiet || [])[STOPS.indexOf(d)], ans = seg.search(/You stop|You aren't doing anything to stop/);
           if (key !== undefined && ans >= 0) {
-            const begun = t => STEPS.filter(w => t.includes(w)).length, n = begun(key), told = begun(seg.slice(0, ans));
+            // (A step's words begun as the key came, its first letters alone out: "You take the flask of oil in your right
+            //  hand. Y", the pack's words going out, 2,006 cycles after their "Y" at layout 91's 15.5M: that step on the screen)
+            const begun = t => { let n = STEPS.filter(w => t.includes(w)).length; const e = t.trimEnd();
+              if (n < STEPS.length) for (let j = STEPS[n].length; j > 0; j--) if (e.endsWith(STEPS[n].slice(0, j)) && /[.!?] $/.test(e.slice(0, e.length - j))) { ++n; break; }
+              return n; };
+            const n = begun(key), told = begun(seg.slice(0, ans));
             this.notes[this.notes.length - 1] += ' || its first key ' + q + ' cycles after the last byte sent, ' + n + ' step(s) on the screen, landed after ' + told;
             if (q < 143184 + 4224 ? told !== n : told !== n && told !== n + 1) f.push(d + ': the stop begun ' + q + ' cycles after the last byte sent, ' + n + ' step(s) on the screen (' + (STEPS[n - 1] || 'none') + '), landed after ' + told);
           }
