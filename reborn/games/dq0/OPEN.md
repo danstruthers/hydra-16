@@ -168,9 +168,8 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   dq0traces' step 1,948,459 (7.9% over its 1,805,880; leash's 1,846,859), new past 5%; the menacing look (32.0%),
   dq0lookfar's turn left (6.1%) and dq0starttime (5.1%) as before. The UI's main RAM 3,194 free.
 - **W14. After stephold** (built/2026-12-15-stephold.md section 10):
-  - **A stop between a list's parts says "You aren't doing anything to stop."** (decided by P3, not asked): it lets
-    the list's rest go, as a stop between "take all"'s things does, so its words are to be theirs, "You stop there."
-    The base's words too; small, the UI's.
+  - (A stop between a list's parts said "You aren't doing anything to stop.": **fixed** in liststop, 2026-12-16,
+    built/2026-12-16-liststop.md; "You stop there.", by P3. Its follow-ups are W15.)
   - **A command that takes no time** (a look, the inventory): the denizens' turn at its words isn't held, so a line
     typed at them could be echoed either side of news that turn tells. No test finds such news. Holding it would hold
     every command's prompt for the quiet, after a look's rest.
@@ -191,6 +190,30 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   real-pace game (W10's); the books clean; the game ROM chip (U36) changed, prom0-2 not. A list's and "take all"'s
   steps now wait for the quiet after their words, some 0.4M cycles each. No trend past 5%. The UI's main RAM 3,202
   free, the world's 2,440.
+- **W15. After liststop** (built/2026-12-16-liststop.md section 9):
+  - **A real-pace stop answered after a line typed behind it** (decided by P2 and the order lines are typed, not
+    asked; not built): "stop" and "drop the torch" typed together between a list's parts, the world answers the
+    stop's I_STOP after the drop's ("You put down the lit torch. You aren't doing anything to stop."), so at a real
+    pace it can still say the base's words (main.c's order, reach1's). Its answer is to come before the next line's,
+    its words the turns pace's: decided where the stop is carried out (hself.c's H_STOP, dq0rom 93 bytes free) and
+    carried with its I_STOP, or the UI counting the stops in flight.
+  - **A stop typed as one of a list's own parts** ("drop the tinderbox, stop, look"; decided by P4, not asked; left
+    as it is): taken in its turn, it stops what's under way then ("You aren't doing anything to stop." here), and the
+    parts after it are the player's own commands, carried out. The base's too.
+  - **parts.c's mark on a stop's line clears itself** (lgo): answered some other way than TE_IDLE or a stopped task
+    (a fast's vow ended by "stop"), it stays only till a later line is taken and never matches again. For whoever
+    next changes the stop's paths.
+  - **dq0starttime drifts up**: 328.3M cycles at layout 0 (5.7% over its 310.5M; hold's 326.3M, stephold's
+    325.5M to 328.0M by layout), a real-pace measure, no merge's alone. A profile of the start against its trend's
+    run would say where; or the trend taken as it is.
+
+  liststop **merged** 2026-12-16 (dcc917b2): the suite 610 of 610 on the merged head (dq0listrest new); against
+  stephold's merge 1 test past the noise list, traced in the report (section 6): dq0stephold's list games, "You stop
+  there." 23 -> 31, "You aren't doing anything to stop." 10 -> 2; and dq0askhold's and dq0soundkept's real-pace games
+  (W10's). A stop between "drop all"'s things or "drop d e"'s lines no longer breaks the queue ("I don't know how to
+  it."). The books clean; the game ROM chip (U36) changed, prom0-2 not. Trends past 5%: dq0answer's normal look's
+  longest pause 317,613 (9.0%; a median of three real-pace looks, 187K to 402K across stephold's own runs) and
+  dq0starttime (5.7%, above). The UI's main RAM 3,202 free; overlay 6 1,438 (blows.c's target code to overlay 15).
 - **G17.** dq0answer's things lines at 81-87%: a speed branch of their own (ix_pick, o_pacing)? A referee's blow giving
   way to a typed line? Source: speed13 1, 2. RT1's stage 3 (rt3, 2026-12-10, built/2026-12-09-rt3.md sections 4
   and 8) didn't change the whetstone's own work (its worst window's foreground 562,325 cycles, the base's 562,060; no
