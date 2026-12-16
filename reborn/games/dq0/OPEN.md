@@ -126,15 +126,11 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
 - **W13. After hold** (built/2026-12-14-hold.md sections 10 and 11):
   - (Ti4 at a short task's step: **fixed** in stephold, 2026-12-16, built/2026-12-15-stephold.md; the stop tests ask
     one outcome. Its follow-ups are W14.)
-  - **Real paces: a heard act kept while a line is typed** (the report's question 1; **decided** 2026-12-16,
-    DECISIONS.md: "told as soon as possible"; not built): an act kept with the news (noise_kept: "closes with you")
-    is told after the blow it led to, which is told at once. To build: the act goes out before its blow.
-  - **Real paces: news kept through lines typed ahead** (the report's question 2; **decided** 2026-12-16,
-    DECISIONS.md: "told right away"; not built): the wait ends only at the last line's answer, so an act can be told
-    several commands late. To build: the news is told after each line's answer.
+  - (Real paces: a heard act kept while a line is typed, and news kept through lines typed ahead: **decided** by the
+    user 2026-12-16 and **fixed** in newsnow, 2026-12-16, built/2026-12-16-newsnow.md. Its follow-ups are W16.)
   - **The UI reads its two rings one after the other** (events, then heard): news the world posts between the two
     reads is told out of the world's order (seen once, dq0harmtox at layout 0). A sequence number the world stamps on
-    both rings, or one read of both, would settle it; it touches every line's telling.
+    both rings, or one read of both, would settle it; it touches every line's telling. **Decided** (W16's first item).
   - **The look's list leaves a fifth body out** (W10's room) while the tellings name it: a look can list four bodies
     and not the rat it then says bites the character. A list keeping the nearest four, or a larger one, would mend it.
   - **seen_now has its own rule**: it stops a long task for a hidden body too, with no darkvision cut. Making it
@@ -214,6 +210,42 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   it."). The books clean; the game ROM chip (U36) changed, prom0-2 not. Trends past 5%: dq0answer's normal look's
   longest pause 317,613 (9.0%; a median of three real-pace looks, 187K to 402K across stephold's own runs) and
   dq0starttime (5.7%, above). The UI's main RAM 3,202 free; overlay 6 1,438 (blows.c's target code to overlay 15).
+- **W16. After newsnow** (built/2026-12-16-newsnow.md sections 10 and 11):
+  - **Two base bugs: an overlay's byte copied through hub_mem** (finding 6; a bug, first to fix): an overlay's
+    statics and strings lie in the window, so hub_mem reaches the mapped bank's byte at that address instead. way.c's
+    cmd_hold copies overlay 13's uc into HUB->ui_cmd: ui_cmd gets bank 0's free byte (0 in the emulator), so the hold
+    of 2026-11-18 (a stir held behind a look's far part) clears ui_cmd rather than setting it. resolve.c copies overlay
+    11's "" into dig_kind (right only while that RAM is 0). newsnow's o_rest_keeps was the third (fixed there, the hub
+    writers' check caught it). A build-time check (a hub_mem argument in an OV segment) would catch the class.
+  - **The two rings' order** (its question 1; decided by section 7, not asked: news is told in the world's order at
+    the turns pace, and kept news never after news that came after it at the real paces, across the rings as within
+    one; not built): a stamp on every event in one count (struct msg's 16 bytes are all used: a message-format change)
+    or a hub counter read with each. W13's rings item is the same.
+  - **Lines typed ahead hold the world's long jobs** (its question 2; decided by section 7's "waits no longer than it
+    must", not asked; not built): keys_hold holds the bodies' look while a line waits typed ahead, so a denizen come
+    into sight is seen up to three seconds late (three bandits one stir). The user's "Hold back" (2026-11-04) is for a
+    line being typed; one typed ahead and waiting isn't. The look runs as it comes; D17 for the lines waiting is the
+    engineer's (P7: a job broken off as a line is taken, say). Only if no way meets both is it a question.
+  - **News mid-round with a line waiting** (its question 3; decided by section 7, not asked; not built): a line held
+    behind a round is neither being typed nor answered, so news that comes mid-round is told in a quiet then, not kept
+    to the round's end (the relaxed pace's five seconds). The held line's first words (start2's) stay the engineer's to
+    keep under D17.
+  - **A burst of news mid-line** (finding 2): kept news now goes out with a blow told at once, so a line entered just
+    after it waits for those words too. At 115,200 baud a few thousand cycles; at the serial line's default rate a dig
+    cell's inventory took 814,950 cycles (113% of D17's figure, which is set at 115,200).
+  - **dq0lookfar's look across, 88.6% of its pause** (1,585,934 at layout 37; the base 1,558,551): the new per-pass
+    checks cost some 350 cycles a pass of the UI's loop. Under 90%; the next to win back if it rises.
+  - **Smaller**: hub.h's snd_q comment doesn't name the 18th byte (SQ_SEQ: the place); dens.c's stir held as a key
+    comes gets its place late (harmless: nothing can be kept between).
+
+  newsnow **merged** 2026-12-16 (e0197d3b): the suite 612 of 612 on the merged head (dq0keptfirst and dq0keptahead
+  new); against liststop's merge 1 test past the noise list, traced in the report (section 6): dq0askhold's
+  normal-pace game, a rat's stir told after "drop j"'s answer, before the next line (the rule). At the turns pace every
+  game the base's. The books clean; the game ROM chip (U36) changed, prom0-2 not. Trends past 5%: dq0answer's menacing
+  look's longest pause (35.4%; hold's 32.0%), dq0traces' step (7.0%; hold's 7.9%), dq0lookfar's turn left's first
+  letter, menacing 579,013 (8.1%) and played 583,565 (8.7%), single real-pace samples, and dq0starttime (5.3%). D17:
+  the sweep's worsts 560,701 / 552,054 / 579,901, the suite's worst first letter 596,376. The UI's main RAM 3,199
+  free; dq0rom 79, overlay 13 78.
 - **G17.** dq0answer's things lines at 81-87%: a speed branch of their own (ix_pick, o_pacing)? A referee's blow giving
   way to a typed line? Source: speed13 1, 2. RT1's stage 3 (rt3, 2026-12-10, built/2026-12-09-rt3.md sections 4
   and 8) didn't change the whetstone's own work (its worst window's foreground 562,325 cycles, the base's 562,060; no
