@@ -2761,6 +2761,13 @@ module.exports = {
         if (/You reach for the rations|You hold the backpack open|You stow the crowbar|You get out the rations|You put on the backpack/.test(sf)) f.push('the reach went on after the stop that ended its fight: ' + sf.slice(0, 600));
         for (const g of [1, 2, 3]) {
           const t = game(g), i = t.slice(t.indexOf('> inventory > inventory'));
+          // (The line typed ahead at the wait's Enter, its first key before "Time passes." was out: taken after the wait's step
+          //  and before the denizens' turn in its time, as at a long task's turn (Ti4 at a short task's step, stephold's,
+          //  2026-12-15), its echo after those words and before the ghoul's.  That turn not held, the line was read as the UI
+          //  happened to look, before it gave the wait or after: its first key unread at the gate through the turn's news,
+          //  its echo after "You fight back against the ghoul." in one game at 37 and 91 bytes of filler)
+          const e = t.indexOf('> take the rations from the backpack'), tp = t.indexOf('Time passes.'), gc = t.indexOf('The ghoul closes with you.');
+          if (e < 0 || tp < 0 || tp > e || (gc >= 0 && gc < e)) f.push('game ' + g + ': the line typed at the wait not echoed after "Time passes." and before the ghoul\'s turn: ' + t.slice(Math.max(0, tp - 100), tp + 500));
           if (!/\(b\) a backpack, worn/.test(i) || /rations \(\w+\), in your|rations, in your/.test(i)) f.push('game ' + g + ': the pack not still worn, or the rations got out: ' + i.slice(0, 300));
           if (g === 3) {
             if (!/a crowbar, in your/.test(i)) f.push('game 3: the crowbar not still in hand: ' + i.slice(0, 300));
