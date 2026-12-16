@@ -430,6 +430,9 @@ Set up for JLCPCB's six-layer process (0.09 mm track and space). The layers are 
 * **Moved:** R7 and R13 (the mixer's inputs) from slot 0 to IC1; C5 to U6 (pin 32), C64 to U22 (pin 16), and R27
   (PHI1's series resistor) to U47 pin 20, its source. F1, C71 and C73 are by slot 0, at the end of +3.3 V's run
   from J11, and C72 and C74 among the slots.
+* **J2** (the memory card's second header) is 0.23 mm nearer J1 and 0.04 mm across: its pin 1 is 10.12 mm across and
+  61.50 mm down from J1's, as on the card (`MemoryDaughterCard`: 10.12 by 61.50; its surface-mount layout 10.12 by
+  61.48). 1.8D had 10.16 by 61.73.
 * **Plots** go to `Hydra-16-Gerber-1-9A/`.
 
 ## Checked
