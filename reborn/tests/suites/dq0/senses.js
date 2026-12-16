@@ -9,13 +9,41 @@ const {
   CHUNK_SIZE, CK_TILE, CK_ROOM, caveReport, CHUNK_BYTES, CHUNK_KEPT, WORLD_BANK_N, CSLOT_AT, liveChunks, stratumRec,
   dq0StatusRows, dq0Story, dq0Prose, inTurn, dq0Answers, dq0Turns, dq0Ev, dq0Rep, dq0Evs, dq0Need, dq0Never, dq0Carried,
   dq0Here, DQ0_I, passings, dq0Typed, dq0Game, dq0Rec, dq0Alone, dq0Scene, dq0SceneNow, dq0OnWords, dq0Timer, dq0PortalAt, dq0Waits, dq0Held,
-  DQ0_PLAYED, dq0Asks
+  DQ0_PLAYED, dq0Asks, dq0Intent
 } = require('../../lib/dq0.js');
 const { trend, target, D17 } = require('../../lib/trends.js');
 const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder: their fixtures')
 const SOUNDKEPT = ['d', 'douse the torch', 'inventory', 'inventory', 'inventory', 'inventory', 'inventory', 'inventory'];   // (dq0soundkept's lines: dq0heard's dark,
 const QUIET_CYC = 49 * 17898;   // (dq0soundkept's: a quarter second's quiet, NEWS_QUIET's 50 ticks of 17,898 cycles, less a tick's grain, rt2's)
 const SOUNDKEPT_T =['d', 'douse the torch', 'wait', 'inventory'];   //   each inventory typed as a rat's heard; the turns pace's its wait)
+// (dq0keptfirst's, newsnow's, 2026-12-16: a fresh dungeon and life for each real pace's game, a theme's bandits and rats;
+// each game's look, then a wait and an inventory a cell: its first key the cell's scene, its other keys held till its blow's posted
+// (KF_HOLD at most), then let go KF_AFTER after it, its words told mid-line)
+const KF_PRE = ['mkdir /ram/g', "echo 'faction | Brigands | bandit | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt",
+  "echo 'faction | Vermin | rat | 0-0 | 30 | - | 0 | w | -' >> /ram/g/theme.txt", 'mkdir /ram/h', 'mkdir /ram/i', 'cp /ram/g/theme.txt /ram/h/theme.txt',
+  'cp /ram/g/theme.txt /ram/i/theme.txt', 'cp /ram/c.hm /ram/c2.hm', 'cp /ram/c.hm /ram/c3.hm'];
+const KF_PACES = ['r', 'n', 'm'], KF_PACES_NAME = ['relaxed', 'normal', 'menacing'], KF_DIRS = [['/ram/g', '/ram/c.hm'], ['/ram/h', '/ram/c2.hm'], ['/ram/i', '/ram/c3.hm']];
+const KF_CELLS = ['melee', 'shot', 'search', 'you'], KF_LINES = ['look', ...KF_CELLS.flatMap(() => ['wait 1 minute', 'inventory'])];   // (Each cell's wait before it: every
+//   denizen sent far off, the last cell's fights ended; the first's, the minds' bodies about the character entered)
+const KF_HOLD = 80e6, KF_AFTER = 1500000;
+const KF_GAMES = KF_PACES.flatMap((p, i) => ['dq0 -p ' + p + ' -s 1 -c ' + KF_DIRS[i][1] + ' -T -d ' + KF_DIRS[i][0] + " -k 'sling,sling stones'", ...KF_LINES, 'quit']);
+// (The item store's things, each (i, b, o); one held by an actor (did), or laid on a square)
+function kfStore(m, L, fn) {
+  const per = Math.floor(0x2000 / L.itemSize);
+  for (let i = 1; i < L.nitems; i++) { const b = m.dq0.bank(L.item0 + Math.floor(i / per)), o = (i % per) * L.itemSize; if (b && b[o + L.iKind]) fn(i, b, o); }
+}
+function kfHold(b, o, L, K, did) { b[o + L.iWhere] = K.IW_DEN; b[o + L.iOwner] = did & 255; b[o + L.iHide] = did >> 8; b[o + L.iFlags] = (b[o + L.iFlags] | 2) & ~4; }
+function kfLay(b, o, L, K, sn, x, y) { b[o + L.iWhere] = K.IW_SQUARE; b[o + L.iSn] = sn; b[o + L.iX] = x & 255; b[o + L.iX + 1] = x >> 8; b[o + L.iY] = y & 255; b[o + L.iY + 1] = y >> 8; b[o + L.iFlags] &= ~6; }
+// (dq0keptahead's, newsnow's: KF_PRE's folders; each game's look, a wait (the minds' bodies about the character entered),
+// an inventory (as it's entered every denizen sent far off and quiet, the minds' too: dq0Alone's), then KA_N waits of a
+// round, the second on typed ahead at once (KA_AHEAD: no prompt waited for), as each of the first three (KA_AT) begins a
+// denizen put in the character's light (KA_AT: the world's bytes alone); then an inventory 140M cycles after the waits
+// were typed (KA_LATE: past the last's round at the relaxed pace))
+const KA_WAIT = 'wait', KA_N = 6, KA_AHEAD = '\u0105', KA_LATE = '\u0106', KA_ANSWER = /Time passes\./g;
+const KA_AT = [[-1, 2, 2], [1, 2, 6], [0, 1, 0]];
+const KA_LINES = ['look', 'wait 1 minute', 'inventory', ...Array(KA_N).fill(KA_WAIT), 'inventory'];
+const KA_GAMES = KF_PACES.flatMap((p, i) => ['dq0 -p ' + p + ' -s 1 -c ' + KF_DIRS[i][1] + ' -T -d ' + KF_DIRS[i][0],
+  ...KA_LINES.map((l, j) => (j > 3 && l === KA_WAIT ? KA_AHEAD : j === KA_LINES.length - 1 ? KA_LATE : '') + l), 'quit']);
 
 // The YM2151's key-ons in a machine's log (machine: { ymLog: true }), each its channel and the speakers it's heard on
 // as it came on (the register $20 + ch's RL bits, as the chip has them, crossed as the V1.8D board crosses them: the
@@ -1071,6 +1099,264 @@ module.exports = {
         }
         notes.push('sounds kept ' + S.kept.length + ', told after an inventory\'s answer ' + kn);
         if (!kn) f.push('no sound kept as a line was typed and told after its answer: the scene tests nothing');
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      // (newsnow, 2026-12-16: news kept as a line's typed waits no longer than it must, WORLD-MODEL.md's 7, the user's
+      // "Should be told as soon as possible": a heard act kept goes out before the blow it led to, which is told at once)
+      name: 'dq0keptfirst', meaning: true, near: ['senses', 'fight', 'denizens'], what: "Dingus Quest Zero's news kept as a line is typed told before what's told at once (newsnow's, 2026-12-16: WORLD-MODEL.md's 7, \"a heard act goes out before the blow it led to, which is told at once\"; main.c's o_news_at and s_news_out): seed 1, at the relaxed, normal and menacing paces, each inventory's first key setting a scene in the character's light (every other denizen far off) and its other keys held till the scene's blow is posted: a bandit's blow at a giant rat (its close-in, \"The bandit closes with the giant rat.\"), its sling's shot at it (\"The bandit takes aim at the giant rat.\"), a bandit searching about and a rat's bite at it (\"The bandit starts searching about.\", \"The giant rat closes with the bandit.\"), a rat's bite at the character (\"The giant rat closes with you.\"); every blow rigged to miss.  Each act and the stir as the two come into sight are kept as the line's typed (snd_kept, stir_held); the blow, told at once mid-line, comes after them, the kept news told first in the world's order; each line's first letter within the user's 720,000 cycles",
+      init: 't_rc', cycles: 3000e6,
+      machine: { input: dq0Typed(dq0Game({ lines: [...KF_PRE, ...KF_GAMES, 'echo $status'] })) },
+      start(m) {
+        this.timer = dq0Timer(m);
+        const H = require('../../../games/dq0/hubgen.js').load(), a = m.acia, read = a.read;
+        const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1'), lab = n => { const x = new RegExp('^al ([0-9A-F]+) \\._' + n + '$', 'm').exec(lbl); return x ? parseInt(x[1], 16) : -1; };
+        const KEPT = lab('snd_kept'), STIR = lab('stir_held'), TASK = H.off('struct hub', 'task');
+        const S = this.S = { cells: [], why: [], map: null };
+        const ui = () => { const h = m.dq0 && m.dq0.bank(0), t = h ? h[TASK] : 0; return t && m.taskRam[t]; };
+        let typed = '', g = -1, n = 0, cur = null;
+        // (Each cell's scene: the two in the character's light (the rest far off), its blow rigged to miss, its intents)
+        const scene = c => (h, L, K, at, named, sc) => {
+          const live = [...Array(L.nactors).keys()].filter(k => h[at(k) + L.aState] && h[at(k) + L.aName]);
+          const b = live.find(k => named(k) === 'bandit'), r = live.find(k => named(k) === 'giant rat');
+          if (b === undefined || r === undefined) { S.why.push([c.g, c.cell, live.map(named)]); return; }
+          const R = dq0Rec(m), x0 = h[L.pcX] | h[L.pcX + 1] << 8, y0 = h[L.pcY] | h[L.pcY + 1] << 8, now = (h[L.now] | h[L.now + 1] << 8 | h[L.now + 2] << 16 | h[L.now + 3] << 24) >>> 0;
+          const put = (k, dx, dy, face) => {
+            const o = at(k), q = R.at(h[o + L.aDen]), x = x0 + dx, y = y0 + dy;
+            h[o + L.aX] = R.mem[q + R.X] = x & 255; h[o + L.aX + 1] = R.mem[q + R.X + 1] = x >> 8;
+            h[o + L.aY] = R.mem[q + R.Y] = y & 255; h[o + L.aY + 1] = R.mem[q + R.Y + 1] = y >> 8;
+            h[o + L.aSn] = R.mem[q + R.SN] = h[L.pcSn];
+            h[o + L.aState] = 1; h[o + L.aPos] = K.POS_STANDING; h[o + L.aDoing] = K.DO_WAIT; h[o + L.aFace] = face;
+            h[o + L.aAttitude] = R.mem[q + R.ATTITUDE] = K.AT_INDIFFERENT;
+            const far = (now + 9000) >>> 0;     // (Its mind quiet: the intent the test's alone)
+            for (let i = 0; i < 4; i++) h[o + L.aReady + i] = far >>> (8 * i) & 255;
+          };
+          const who = c.cell === 'you' ? [r] : [b, r];
+          dq0Alone(m, h, L, K, at, who);
+          if (c.cell === 'you') put(r, 0, 1, 0);   // (Before the character, facing it)
+          else { put(b, -1, 2, 2); put(r, 0, 2, 6); }   // (Side by side ahead of it, in its light, facing each other)
+          h[L.denSeq] = h[L.denSeq] + 1 & 255;
+          sc.rig([{ kind: 'ATTACK', faces: [99, 99] }]);   // (Every blow a marginal failure: missed or blocked)
+          sc.well(b); sc.well(r);               // (Each well: a cell before's fall undone)
+          c.b = b; c.r = r; c.foe = c.cell === 'you' ? 0 : c.cell === 'search' ? b + 1 : r + 1;
+          if (c.cell === 'melee') { c.striker = b; dq0Intent(h, L, K.I_ATTACK, b, { a: r + 1, b: K.Z_MID }); }
+          else if (c.cell === 'shot') {         // (The sling in its hand, the stones on it, its own things laid down)
+            const did = h[at(b) + L.aDid] | h[at(b) + L.aDid + 1] << 8;
+            let sling = null, stones = null;
+            kfStore(m, L, (i, ib, io) => {
+              if (ib[io + L.iWhere] === K.IW_DEN && (ib[io + L.iOwner] | ib[io + L.iHide] << 8) === did && (ib[io + L.iFlags] & 2)) kfLay(ib, io, L, K, h[L.pcSn], x0 - 1, y0 + 2);
+              if (ib[io + L.iKind] === K.KI_SLING && !sling) sling = [ib, io];
+              if (ib[io + L.iKind] === K.KI_STONES && !stones) stones = [ib, io];
+            });
+            if (!sling || !stones) { S.why.push([c.g, c.cell, 'no sling or stones']); return; }
+            kfHold(...sling, L, K, did);
+            kfHold(...stones, L, K, did); stones[0][stones[1] + L.iFlags] &= ~2;
+            c.striker = b;
+            dq0Intent(h, L, K.I_ATTACK, b, { a: r + 1, b: K.Z_MID | K.AIM_SHOT });
+          } else if (c.cell === 'search') {
+            c.striker = r;
+            dq0Intent(h, L, K.I_TAKE, b, { a: K.TW_SEARCH, b: 0, w1: x0 - 1, w2: y0 + 2, t: 0 });
+            dq0Intent(h, L, K.I_ATTACK, r, { a: b + 1, b: K.Z_MID });
+          } else { c.striker = r; dq0Intent(h, L, K.I_ATTACK, r, { a: 0, b: K.Z_MID }); }
+        };
+        a.read = (r, t) => {
+          if (r === 0 && a.rdrf) {
+            const c = a.rx;
+            if (c === 13) {
+              if (/^(?:\S*\/)?dq0 -p /.test(typed)) { ++g; n = 0; }
+              else if (g >= 0) {
+                if (typed === 'wait 1 minute' && m.dq0 && m.dq0.bank(0)) dq0SceneNow(m, (h, L, K, at) => dq0Alone(m, h, L, K, at, []), null, 'dq0keptfirst\'s wait', true);
+                n++;
+              }
+              if (cur && !cur.enter) cur.enter = a.rxAt;
+              cur = null;
+              typed = '';
+            } else if (c >= 32 && c < 127) {
+              if (!typed && g >= 0 && n >= 2 && !(n & 1) && n <= 2 * KF_CELLS.length && m.dq0 && m.dq0.bank(0)) {   // (A cell's line's first key: its scene, the rest held)
+                cur = { g, cell: KF_CELLS[(n - 2) >> 1], key: a.rxAt, pos: m.out.length, blow: 0, kept: -1, stir: -1, acts: [] };
+                S.cells.push(cur);
+                a.rxDelay = KF_HOLD;
+                dq0SceneNow(m, scene(cur), null, 'dq0keptfirst ' + cur.cell, false);
+              }
+              typed += String.fromCharCode(c);
+            }
+          }
+          return read(r, t);
+        };
+        m.dq0Watch = (k, off, v) => {             // (The cell's den ring: its acts, its striker's first blow: the keys let go after it)
+          const h = m.dq0 && m.dq0.bank(0), { L } = m.dq0.layout();
+          if (!cur || cur.enter || !h || m.sharedBanks()[k] !== h || off !== L.dqHead) return;
+          const b = m.sharedBanks()[k + L.denBank], o = ((v - 1) & (L.dqSize - 1)) * L.msg;
+          if (!b) return;
+          if (b[o] === H.C.E_DEN && (b[o + 1] === cur.b + 1 || b[o + 1] === cur.r + 1)) cur.acts.push([b[o + 1] - 1, b[o + 2], m.cpu.cyc]);
+          if (b[o] === H.C.E_FIGHT && cur.striker !== undefined && b[o + 1] === cur.striker + 1 && b[o + 2] === cur.foe && !cur.blow) {
+            cur.blow = m.cpu.cyc;
+            const r = ui();
+            cur.kept = r && KEPT >= 0 ? r[KEPT] : -1;
+            cur.stir = r && STIR >= 0 ? r[STIR] : -1;
+            if (a.rxDelay > KF_AFTER) a.rxDelay = KF_AFTER;   // (Its words told mid-line; the line's other keys after them)
+          }
+        };
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [], notes = this.notes = [], S = this.S, { K } = m.dq0.layout();
+        if (S.why.length) f.push('a scene not set: ' + JSON.stringify(S.why));
+        const ACTS = {                          // (Each cell's acts, its blow: the words told)
+          melee: { acts: [['DE_FIGHTS', /The bandit closes with the giant rat\./]], blow: /The bandit strikes at the giant rat/ },
+          shot: { acts: [['DE_AIMS', /The bandit takes aim at the giant rat\./]], blow: /The bandit shoots at the giant rat/ },
+          search: { acts: [['DE_SEARCHES', /The bandit starts searching about\./], ['DE_FIGHTS', /The giant rat closes with the bandit\./]], blow: /The giant rat bites at the bandit/ },
+          you: { acts: [['DE_CLOSES', /The giant rat closes with you\./]], blow: /The giant rat bites at you/ }
+        };
+        const DE = n => K[n] !== undefined ? K[n] : require('../../../games/dq0/hubgen.js').load().C[n];
+        S.cells.forEach((c, i) => {
+          const id = KF_PACES_NAME[c.g] + ' ' + c.cell, A = ACTS[c.cell], next = S.cells[i + 1];
+          const p = dq0Prose(m.out.slice(c.pos, next ? next.pos : undefined));   // (m.out's: the cells' places in it)
+          if (!c.blow) { f.push(id + ': no blow posted with its line\'s keys held (' + KF_HOLD + ' cycles)'); return; }
+          if (c.kept < 1) f.push(id + ': nothing kept as its blow was posted (snd_kept ' + c.kept + '): the scene tests nothing');
+          const bi = p.search(A.blow);
+          if (bi < 0) { f.push(id + ': its blow not told: ' + A.blow + ': ' + p.slice(0, 300)); return; }
+          // (The acts in the world's order, the den ring's; each told, in that order, before the blow)
+          const order = A.acts.map(([de, re]) => ({ de, re, at: c.acts.findIndex(e => e[1] === DE(de)), told: p.search(re) }));
+          for (const x of order) {
+            if (x.at < 0) f.push(id + ': its act ' + x.de + ' not posted: ' + JSON.stringify(c.acts));
+            if (x.told < 0) f.push(id + ': its act not told: ' + x.re);
+            else if (x.told > bi) f.push(id + ': an act kept told after the blow told at once (' + x.re + ' after ' + A.blow + '): ' + JSON.stringify(p.slice(Math.max(0, bi - 60), x.told + 60)));
+          }
+          const byWorld = order.filter(x => x.at >= 0 && x.told >= 0).sort((x, y) => x.at - y.at);
+          for (let j = 1; j < byWorld.length; j++) if (byWorld[j].told < byWorld[j - 1].told) f.push(id + ': the acts kept told out of the world\'s order: ' + byWorld[j - 1].re + ' came first');
+          if (c.cell === 'melee') {             // (The stir as the two come into sight, held as the line's typed: told before the blow)
+            const si = p.search(/Something stirs/);
+            if (c.stir < 1 && si < 0) f.push(id + ': no stir held as the two came into sight');
+            else if (si < 0 || si > bi) f.push(id + ': the stir held told after the blow (' + si + ', ' + bi + '): ' + p.slice(0, 400));
+          }
+          notes.push(id + ': blow ' + (c.blow - c.key) + ' after the first key, kept ' + c.kept + ', stir held ' + c.stir + ', acts ' + JSON.stringify(c.acts.map(e => e.slice(0, 2))));
+        });
+        if (S.cells.length !== KF_PACES.length * KF_CELLS.length) f.push(S.cells.length + ' cells, not ' + KF_PACES.length * KF_CELLS.length);
+        for (let gi = 0; gi < KF_PACES.length; gi++) {   // (Each line's first letter: the user's 720,000)
+          const T = this.timer.game(gi, KF_LINES.map(l => ({ line: l, want: l === 'inventory' ? 'You carry' : '*' })));
+          T.forEach((t, j) => {
+            const id = KF_PACES_NAME[gi] + ' ' + KF_LINES[j] + ' ' + j;
+            if (/^wait/.test(KF_LINES[j])) return;   // (The scene's own waits: a minute's)
+            if (!t || t.first === null) f.push(id + ': no answer found');
+            else if (target(this, id + ': first letter', t.first, D17.first)) f.push(id + ': its first letter ' + t.first + ' cycles from Enter (the user\'s ' + D17.first + ')');
+            else notes.push(id + ': first letter ' + t.first + ', pause ' + t.pause);
+          });
+        }
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      // (newsnow, 2026-12-16: news kept through lines typed ahead told after each line's answer, WORLD-MODEL.md's 7, the
+      // user's "Again, should be told right away")
+      name: 'dq0keptahead', meaning: true, near: ['senses', 'denizens'], what: "Dingus Quest Zero's news kept through lines typed ahead told after each line's answer (newsnow's, 2026-12-16: WORLD-MODEL.md's 7, \"with lines typed ahead the news is told after each line's answer, not kept to the last\"; main.c's o_line_free and news_wait): seed 1, at the relaxed, normal and menacing paces, every denizen sent far off, six waits of a round each typed ahead at once, and as each of the first three begins a denizen put in the character's light (each a stir as the world looks at the bodies, its look held for the lines typed ahead three seconds at most, dq0w.c's keys_hold); each thing the UI keeps for its quiet (a stir, a sound, a look's rest) told after the answer of the line it came in (\"Time passes.\"), before the next line's answer, not after the last line's, at least one of them kept before the last line; each in a real quiet (no key for a quarter second); then an inventory, its first letter within the user's 720,000 cycles",
+      init: 't_rc', cycles: 3000e6,
+      machine: { input: dq0Typed(dq0Game({ lines: [...KF_PRE, ...KA_GAMES, 'echo $status'] })).split('\u0101' + KA_AHEAD).join('').split('\u0101' + KA_LATE).join('\u0100'.repeat(70)) },
+      start(m) {
+        this.timer = dq0Timer(m);
+        const H = require('../../../games/dq0/hubgen.js').load(), a = m.acia, read = a.read, cpu = m.cpu, step = cpu.step.bind(cpu);
+        const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1'), lab = n => { const x = new RegExp('^al ([0-9A-F]+) \\._' + n + '$', 'm').exec(lbl); return x ? parseInt(x[1], 16) : -1; };
+        const KEPT = [lab('snd_kept'), lab('stir_held'), lab('rest_kept')], WHAT = ['sound', 'stir', 'look\'s rest'], TASK = H.off('struct hub', 'task');
+        const S = this.S = { takes: [], why: [], keys: [], eps: [], group: [] };   // (takes: each wait begun (its E_TIME) { g, at }; eps: each thing kept { g, what, at, pos, told })
+        let typed = '', g = -1, n = 0, on = false, j = 0, was = [0, 0, 0];
+        // (The set line's scene (its inventory's Enter, the line waiting for it): every denizen far off and quiet, the minds'
+        //   records too; then as each of the first three waits begins (its E_TIME), one of them put in the character's
+        //   light, the world's own bytes alone (its body's square, its facing: its mind's record far off still, quiet), a
+        //   stir as the world looks at the bodies)
+        const live = (h, L, at) => [...Array(L.nactors).keys()].filter(k => h[at(k) + L.aState] && h[at(k) + L.aName]);
+        const set = gi => (h, L, K, at) => {
+          if (live(h, L, at).length < KA_AT.length) { S.why.push([gi, 'set', live(h, L, at).length]); return; }
+          dq0Alone(m, h, L, K, at, []);
+        };
+        const scene = (gi, jj) => (h, L, K, at, named) => {
+          const k = live(h, L, at)[jj], x0 = h[L.pcX] | h[L.pcX + 1] << 8, y0 = h[L.pcY] | h[L.pcY + 1] << 8;
+          if (k === undefined) { S.why.push([gi, jj]); return; }
+          const o = at(k), x = x0 + KA_AT[jj][0], y = y0 + KA_AT[jj][1];
+          h[o + L.aX] = x & 255; h[o + L.aX + 1] = x >> 8; h[o + L.aY] = y & 255; h[o + L.aY + 1] = y >> 8;
+          h[o + L.aSn] = h[L.pcSn]; h[o + L.aPos] = K.POS_STANDING; h[o + L.aFace] = KA_AT[jj][2];
+          h[L.denSeq] = h[L.denSeq] + 1 & 255;
+        };
+        a.read = (r, t) => {
+          if (r === 0 && a.rdrf) {
+            const c = a.rx;
+            S.keys.push(a.rxAt);
+            if (c === 13) {
+              if (/^(?:\S*\/)?dq0 -p /.test(typed)) { ++g; n = 0; on = false; }
+              else if (g >= 0) {
+                if (typed === 'inventory' && n === 2 && m.dq0 && m.dq0.bank(0)) dq0SceneNow(m, set(g), null, 'dq0keptahead\'s inventory', true);
+                if (typed === KA_WAIT && !on && n === 3) { on = true; j = 0; S.group.push({ g, pos: m.out.length }); }   // (The first wait's Enter)
+                n++;
+              }
+              typed = '';
+            } else if (c >= 32 && c < 127) typed += String.fromCharCode(c);
+          }
+          return read(r, t);
+        };
+        m.dq0Watch = (k, off, v) => {             // (Each wait begun (the world's E_TIME, the character's): the first three (KA_AT) their scenes then
+          const h = m.dq0 && m.dq0.bank(0), { L } = m.dq0.layout();
+          if (!h || m.sharedBanks()[k] !== h || off !== L.eqHead) return;
+          const o = L.eq + ((v - 1) & (L.eqSize - 1)) * L.msg;
+          if (h[o] !== H.C.E_TIME || h[o + 1] || !on || j >= KA_N) return;
+          S.takes.push({ g, at: cpu.cyc });
+          if (j < KA_AT.length) dq0SceneNow(m, scene(g, j), null, 'dq0keptahead ' + j, false);
+          if (++j === KA_N) on = false;
+        };
+        cpu.step = vv => {                        // (Each thing the UI keeps for its quiet, and its telling: snd_kept's count (oldest
+          //   told first), stir_held's, rest_kept's; from the first wait's Enter)
+          const h = m.dq0 && m.dq0.bank(0), ui = h ? h[TASK] : 0, r = ui && m.taskRam[ui];
+          if (r) {
+            const x = KEPT.map(z => z >= 0 ? r[z] : 0);
+            for (let i = 0; i < 3; i++) {
+              const c = i ? !!x[i] - !!was[i] : x[i] - was[i];
+              for (let z = 0; z < c; z++) S.eps.push({ g, what: WHAT[i], at: cpu.cyc, pos: m.out.length, told: null, on: S.group.some(q => q.g === g) });
+              for (let z = 0; z < -c; z++) { const e = S.eps.find(q => q.what === WHAT[i] && !q.told); if (e) e.told = { at: cpu.cyc, pos: m.out.length }; }
+            }
+            was = x;
+          }
+          return step(vv);
+        };
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [], notes = this.notes = [], S = this.S;
+        if (S.why.length) f.push('a scene not set: ' + JSON.stringify(S.why));
+        for (let gi = 0; gi < KF_PACES.length; gi++) {
+          const id = KF_PACES_NAME[gi], tk = S.takes.filter(t => t.g === gi), G = S.group.find(x => x.g === gi), end = S.group.find(x => x.g > gi);
+          if (!G || tk.length !== KA_N) { f.push(id + ': ' + tk.length + ' waits begun, not ' + KA_N); continue; }
+          // (The waits' answers, "Time passes." each (the first as it's parsed, the rest as the world's E_TIME comes: task.c's),
+          //   counted in the story from the first wait's Enter; each thing kept from then told after the answer of the line it
+          //   came in (the line begun: its answer told, or its E_TIME posted), before the next line's answer, the last
+          //   line's before the inventory typed after it)
+          const said = pos => (dq0Prose(m.out.slice(G.pos, pos)).match(KA_ANSWER) || []).length;
+          const inv = dq0Prose(m.out.slice(G.pos, end ? end.pos : undefined)).indexOf('> inventory'), invAt = x => dq0Prose(m.out.slice(G.pos, x)).length - 1;
+          let early = 0;
+          for (const e of S.eps.filter(q => q.g === gi && q.on)) {
+            const line = Math.max(said(e.pos), tk.filter(t => t.at <= e.at).length), told = e.told && said(e.told.pos);
+            notes.push(id + ': a ' + e.what + ' kept at ' + e.at + ' in wait ' + line + '\'s, told at ' + (e.told ? e.told.at + ' after ' + told + ' answers' : 'none'));
+            if (line < KA_N) early++;
+            if (!e.told) f.push(id + ': a ' + e.what + ' kept in wait ' + line + '\'s never told');
+            else if (told > line) f.push(id + ': a ' + e.what + ' kept in wait ' + line + '\'s told after ' + told + ' waits\' answers, kept past the next line\'s: ' + JSON.stringify(dq0Prose(m.out.slice(G.pos, e.told.pos)).slice(-400)));
+            else if (inv >= 0 && invAt(e.told.pos) > inv) f.push(id + ': a ' + e.what + ' kept in the last wait told after the next line\'s echo');
+          }
+          if (!early) f.push(id + ': nothing kept before the last line (the test\'s scene not met)');
+        }
+        for (const e of S.eps.filter(q => q.on && q.told)) {   // (Told in a real quiet, rt2's: no key for a quarter second)
+          const k = S.keys.filter(x => x < e.told.at).pop();
+          if (k !== undefined && e.told.at - k < QUIET_CYC) f.push(KF_PACES_NAME[e.g] + ': a ' + e.what + ' kept told ' + (e.told.at - k) + ' cycles after the last key, not in a quarter second\'s quiet');
+        }
+        for (let gi = 0; gi < KF_PACES.length; gi++) {
+          const T = this.timer.game(gi, KA_LINES.map(l => ({ line: l, want: l === 'inventory' ? 'You carry' : '*' })));
+          T.forEach((t, jj) => {
+            const id = KF_PACES_NAME[gi] + ' ' + KA_LINES[jj] + ' ' + jj;
+            if (KA_LINES[jj] !== 'look' && KA_LINES[jj] !== 'inventory') return;   // (The waits' answers at their ends)
+            if (!t || t.first === null) f.push(id + ': no answer found');
+            else if (target(this, id + ': first letter', t.first, D17.first)) f.push(id + ': its first letter ' + t.first + ' cycles from Enter (the user\'s ' + D17.first + ')');
+            else notes.push(id + ': first letter ' + t.first + ', pause ' + t.pause);
+          });
+        }
         return f;
       },
       sdcard: true
