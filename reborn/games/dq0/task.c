@@ -74,7 +74,93 @@ static unsigned char __fastcall__ lamp (unsigned char b)
 
 #pragma data-name (push, "OV3RODATA")          /* (Its words made in the overlay's bank: the main RAM's none) */
 static char nb[20] = "", dn[36] = "", pn[24] = "";
+static unsigned go_w = 0, go_at = 0;            /* (go_ok's: a reach's next step held, TE_ASKED's w; when the hold began) */
+static unsigned char go_k = 0, go_was = 0, go_hid = 0;   /* (That step held; the UI's own next held, its quiet asked for;
+                                                **   its prompt hidden meanwhile) */
 #pragma data-name (pop)
+
+/* At the turns pace the UI's own next step (WORLD-MODEL.md's Ti4: nothing the player sees depends on how fast they type;
+** stephold's, 2026-12-15): a reach's next step (TE_ASKED's, its request kept, asked here), "take all"'s next thing or a
+** door's bar (main's pending, rebar), a command carried out again as its thing's walked to (reach 1), a list's later
+** part (the queue's front, parts.c's): held as a long task's turn is (dq0w.c's turn_held, the one rule and its one
+** quiet): while a line's keys come or the answer of one taken meanwhile is owed (f: a stop's, its step not asked before
+** it), or its line waits to be taken, and then till the UI has seen the quiet after the
+** words (hush.s's t_hush: the hub's ui_hush the world's w_hush again, put off it here as the hold begins, so a quiet seen
+** before it doesn't count), TURN_WAIT at most without a key.  So a line whose first key comes before the last step's
+** words are out, or in the quiet after them, is taken before the next step begins, whatever the CPU's timing.  1: the
+** UI's own next given now; 2: the line at the queue's front taken (one typed, as ever; a list's part as 1 is); 8: that
+** line a list's later part with a short step under way, held for the character, never carried out at once (a look's,
+** "drop the tinderbox and look": its next step, as "take all"'s next thing is, and as a line typed then is, the key
+** gate's: dq0stephold's list).  Not the command carried out again as its reach's first part is done (reach 9): the same
+** deed's, what came of it (a search's finds) asked as the world puts the pack back on, its own step, held at its turns
+** (turn_held's); nor a list's part in a long task or a fight (each turn held for it, ui_keys 2: at once, as ever) */
+#define GO_WAIT         (30 * 200)              /* (HY_TICK_HZ's 200 a second: dq0w.c's TURN_WAIT: a stuck UI's, not a slow one's) */
+unsigned char __fastcall__ o_go_ok (unsigned char f)
+{
+    unsigned char h[2], l, n, s = 0;
+
+    if (pace != PACE_TURNS) {
+        return 3;                               /* (The real paces: as ever) */
+    }
+    if (!busy) {
+        go_k = 0;                               /* (Free: no step of a reach to ask) */
+    }
+    if ((l = t_next () && parts_in (PO_LISTED)) != 0 && busy) {
+        l = 0;
+        hub_mem (0, h, (const void*) &HUB->pc_task.kind, 1);
+        hub_mem (0, h + 1, (const void*) &HUB->w_fight, 1);
+        s = h[0] | h[1] ? 0 : 8;                /* (At a short step: held for the character, 8) */
+    }
+    go_held = l;                                /* (Its ui_keys 4, main's: not a line typed, the quiet seen with it there,
+                                                **   t_hush's) */
+    if (!(go_k || (!busy && (rebar || pending[0] || reach == 1 || l)))) {
+        if (go_hid) {
+            go_hid = 0;
+            t_prompt (!busy);                   /* (Its prompt again: the run stopped, nothing more of it to give) */
+        }
+        go_was = 0;
+        return 3 | s;                           /* (Nothing of its own to give: a line taken as ever) */
+    }
+    n = t_next () && !l && !held;               /* (A line typed and entered, not taken yet: taken as a line typed as
+                                                **   the character's busy is, at once or held till the run's over, the
+                                                **   user's, 2026-11-06; its first key the hold's) */
+    if (f | n) {
+        go_was = 0;                             /* (Held for it; the quiet after it, its echo and its answer) */
+        return n ? 6 | s : 0;
+    }
+    if (!go_was) {
+        go_was = 1;                             /* (The hold begun: a quiet seen from now on) */
+        go_at = hy_ticks ();
+        hub_mem (0, h, (const void*) &HUB->w_hush, 1);
+        --h[0];
+        hub_mem (0, (void*) &HUB->ui_hush, h, 1);
+        if (!busy) {
+            go_hid = 1;
+            t_prompt (0);                       /* (No prompt meanwhile: the run's under way, as if busy) */
+        }
+        return 0;
+    }
+    hub_mem (0, h, (const void*) &HUB->w_hush, 1);
+    hub_mem (0, h + 1, (const void*) &HUB->ui_hush, 1);
+    if (h[0] != h[1] && (unsigned) (hy_ticks () - go_at) < GO_WAIT) {
+        return 0;
+    }
+    go_was = 0;
+    if (go_k) {
+        go_k = 0;
+        h[0] = 1;
+        hub_mem (0, (void*) &HUB->ui_giving, h, 1);   /* (Being given, as a line's command: what came of the step's answer
+                                                **   given before the world's own next, as when task_words asked it
+                                                **   with its event unread, the world waiting on the UI: the command
+                                                **   carried out again (reach 9), the search begun, the pack on after
+                                                **   it, dq0packsteps') */
+        kept_end (go_w);                        /* (The reach's next step asked: part reach_steps's) */
+        h[0] = !busy && (rebar || pending[0] || (reach & 1));
+        hub_mem (0, (void*) &HUB->ui_giving, h, 1);   /* (Main's giving next, in this pass, ends it) */
+        return 1;
+    }
+    return 1 | l << 1;                          /* (Its own next given; a line held for the character not taken) */
+}
 
 /* A journey's place (E_TASK's b, I_TRAVEL's: a name's entry, TRV_IN, TRV_KIND | a room's kind; TRV_ON aside), as it's
 ** said: "the Mausoleum" (the name as given), "the kitchen" (the theme's word); the way in "where you came in" */
@@ -147,6 +233,12 @@ unsigned char __fastcall__ o_task_words (unsigned w, unsigned char named)
     struct msg c;                               /* (An event for the table's rows: said.c's) */
 
     if (p == TE_ASKED) {
+        if (pace == PACE_TURNS && !(named & IO_DONE)) {   /* (Not a timed work's end: its outcome that work's own words) */
+            go_w = k | (unsigned) named << 8;   /* (At the turns pace asked as go_ok lets it: held for a line's keys till the
+                                                **   quiet after the step's words, Ti4's, stephold's) */
+            go_k = 1;
+            return 0;
+        }
         kept_end (k | (unsigned) named << 8);      /* (The UI's request kept, its end come: asked, worded, part reach_steps's) */
         return 0;
     }
@@ -228,15 +320,18 @@ unsigned char __fastcall__ o_task_words (unsigned w, unsigned char named)
     case TE_IDLE:                               /* (TASK.idle: its arg 0, nothing to stop; 1, between two steps of the
                                                 **   reach, they stop, the pack's place told, part reach_steps's; "take all"'s
                                                 **   later things with them, 2026-11-06; 2, engaged, a step a round's
-                                                **   action, no long task: that step not done) */
-        if (reach >= 5) {
+                                                **   action, no long task: that step not done.  At the turns pace
+                                                **   between "take all"'s things, or a command's walk over and its thing,
+                                                **   held for the line, go_ok's: the run stops there as a reach's steps
+                                                **   do, stephold's) */
+        if (reach >= 5 || pending[0] || (reach & 1)) {
             said_n = 1;
             if (busy && step_k) {
                 said_n = 2;
                 strcpy (lb + 300, doing_of (step_k, step_n));
             }
             outcome_words (&c);
-            pending[0] = 0;
+            pending[0] = go_k = 0;              /* (Its next step, held for the line, not asked: go_ok's) */
             reach_said (TE_IDLE, 0);
             return 0;
         }

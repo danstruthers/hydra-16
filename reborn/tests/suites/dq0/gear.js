@@ -8,11 +8,33 @@ const { typed } = require('../../lib/common.js');
 const {
   dq0Story, dq0Prose, inTurn, dq0Answers, dq0Turns, dq0Ev, dq0Rep, dq0Evs, dq0Need, dq0Never, dq0Carried, dq0Here, dq0Thing,
   dq0Holder, DQ0_I, dq0Typed, dq0Rec, dq0Scene, dq0SceneNow, dq0Aware, dq0PortalAt, dq0OnWords, dq0Timer, WORN, dq0Paces, dq0Own, dq0Asks, dq0PlayLetters,
-  dq0HeldPaces, dq0Alone, dq0Game
+  dq0HeldPaces, dq0Alone, dq0Game, dq0DenWord
 } = require('../../lib/dq0.js');
 const { target, D17 } = require('../../lib/trends.js');   // (The user's targets, D17, at 115,200 baud: each measure kept, those over and past 90% listed after the tests)
 // (dq0stopsweep's stops: 0.5M, 1.5M ... 23.5M cycles after the reach's Enter, its whole sequence, a step at a time)
 const STOPS = Array.from({ length: 24 }, (_, i) => 500000 + i * 1000000);
+// (dq0stephold's: a line typed into a short task's step at the turns pace, its first key so many cycles after the step's
+// words (WORLD-MODEL.md's Ti4; stephold's, 2026-12-15): at once, mid-quiet and just inside the quiet (STEP_MID and hold's
+// HUSH_EDGE after the last byte the console sent, TURN_QUIET from that byte's being out, HUSH_IN), its keys typed fast
+// (20,000 cycles a key) or slowly (STEP_SLOW), at dice offsets; just past the quiet (past: as the UI gives the next step,
+// the quiet seen, its ui_want moved), and well past it (STEP_FAR after the words: the hold bounded).  Each game's scene,
+// its line, the words it's typed at, and what's typed)
+const STEP_MID = 70000, STEP_EDGE = 140000, STEP_IN = 143184 + 4224, STEP_FAR = 8000000, STEP_SLOW = 400000;
+const STEP_SCENE = {
+  reach: { lines: ['take the rations from the backpack'], line: 'take the rations from the backpack', words: 'You take off the backpack, and set it down at your feet.', text: 'stop\r', stop: 'You stop there.', next: /You get out the rations/ },
+  all: { lines: ['take the tinderbox from the backpack', 'drop the tinderbox', 'take the rations from the backpack', 'drop the rations', 'take all'], line: 'take all', words: 'Taken.', text: 'stop\r', stop: 'You stop there.', next: /^Taken\.$|You reach for the/ },
+  // (A list's later part: the look after the drop, its rest let go by the stop, parts.c's, the user's of 2026-11-06)
+  list: { lines: ['take the tinderbox from the backpack', 'drop the tinderbox and look'], line: 'drop the tinderbox and look', words: 'You put down the tinderbox.', text: 'stop\r', stop: 'You aren\'t doing anything to stop.', next: /You can see part of/ },
+  look: { lines: ['look'], line: 'look', words: 'You can see part of', text: 'turn left\r' },
+  lookref: { lines: ['look', 'turn left'], line: '', words: '', text: '' }
+};
+const STEP_GAMES = [
+  ...[4, 7, 10].flatMap(r => [{ at: 0 }, { at: STEP_MID }, { at: STEP_EDGE }, { at: STEP_EDGE, slow: 1 }, { at: 0, past: 1 }].map(x => ({ scene: 'reach', r, ...x }))),
+  { scene: 'reach', r: 4, at: 0, slow: 1 }, { scene: 'reach', r: 4, at: STEP_FAR, far: 1 },
+  ...[4, 7].flatMap(r => [{ at: 0 }, { at: STEP_MID }, { at: STEP_EDGE }, { at: STEP_EDGE, slow: 1 }, { at: 0, past: 1 }].map(x => ({ scene: 'all', r, ...x }))),
+  ...[4, 7].flatMap(r => [{ at: 0 }, { at: STEP_MID }, { at: STEP_EDGE }, { at: STEP_EDGE, slow: 1 }, { at: 0, past: 1 }].map(x => ({ scene: 'list', r, ...x }))),
+  { scene: 'lookref', r: 4, at: 0 }, { scene: 'look', r: 4, at: 0 }
+];
 const TESTS = path.join(__dirname, '..', '..');   // (The tests' folder: their fixtures')
 
 const TORCHX = ['inventory', 'drop torch', 'take torch', 'inventory', 'wait 2 hours', 'light a new torch', 'take the spent torch from the ground', 'drop the spent torch',
@@ -2502,27 +2524,49 @@ module.exports = {
       machine: { input: dq0Typed(dq0Game({ lines: ['dq0 -p t -s 3 -c /ram/c.hm -T',
         ...STOPS.flatMap(() => ['take the flask from the backpack', 'inventory', 'put the flask in the backpack', 'put on the pack']), 'quit', 'echo $status'] })) },
       start(m) {                                // (Each try's stop typed its cycles after its Enter; a later line typed first, none)
-        const a = m.acia, read = a.read, cpu = m.cpu, step = cpu.step.bind(cpu);
-        let typed = '', k = 0, due = 0;
+        const a = m.acia, read = a.read, shown = a.shown, cpu = m.cpu, step = cpu.step.bind(cpu);
+        let typed = '', k = 0, due = 0, story = '', esc = 0, pend = 0, last = 0, escp = '', row = 0, rev = false;
+        this.atKey = [];                        // (Each try's screen since its Enter as its stop's first key came, the acia's; and
+        this.quiet = [];                        //  the cycles since the last byte of the words sent then: not an escape's, the
+                                                //  status line's (reverse video) nor the typing row's (24), none of them words:
+                                                //  13.5M at layout 0, as stephold's last fix moved the timing, came 1 cycle after
+                                                //  an escape's byte, 3.27M after the get-out's words, the take given at the end of
+                                                //  their quiet before it, and was held to the quiet's one outcome)
         a.read = (r, t) => {
           if (r === 0 && a.rdrf) {
             const c = a.rx;
+            if (pend && c === 0x73 && typed === '') { this.atKey[pend - 1] = story; this.quiet[pend - 1] = a.rxAt - last; pend = 0; }
             if (c === 13) {
               if (typed !== 'stop') due = 0;
-              if (typed === 'take the flask from the backpack' && k < STOPS.length) due = cpu.cyc + STOPS[k++];
+              if (typed === 'take the flask from the backpack' && k < STOPS.length) { due = cpu.cyc + STOPS[k++]; story = ''; pend = 0; }
               typed = '';
             } else if (c >= 32 && c < 127) typed += String.fromCharCode(c);
           }
           return read(r, t);
         };
+        a.shown = (v, t) => {
+          shown(v, t);
+          if (v === 0x1B) { esc = 1; escp = ''; }   // (The escapes not the screen's words: ESC [ ... its final byte; its row, H's)
+          else if (esc) {
+            if (v >= 0x40 && v <= 0x7E && !(esc === 1 && v === 0x5B)) {
+              esc = 0;
+              if (v === 0x48) row = +(escp.split(';')[0] || 1);
+              else if (v === 0x6D) rev = escp === '7';
+            } else { esc = 2; if (v !== 0x5B) escp += String.fromCharCode(v); }
+          } else if (!rev && row !== 1 && row !== 24) {   // (The words alone: the status line's and the typing row's not)
+            story = (story + (v < 0x20 ? ' ' : String.fromCharCode(v))).replace(/\s+/g, ' ').slice(-4000);
+            last = t;
+          }
+        };
         // (Not into a line being typed: the inventory's typed as the reach is over, its stop then none, as its Enter comes;
         //  bugs1's, 2026-11-21: "inventstop" typed, the stop let in between its keys)
-        cpu.step = v => { step(v); if (due && cpu.cyc >= due && typed === '' && !a.rdrf) { due = 0; a.rxQueue.unshift(...'stop\r'); } };
+        cpu.step = v => { step(v); if (due && cpu.cyc >= due && typed === '' && !a.rdrf) { due = 0; a.rxQueue.unshift(...'stop\r'); pend = k; } };
       },
       expect: ['% echo $status'],
       check(m, out) {
         const s = dq0Prose(out).replace(/\s+/g, ' '), f = [], T = dq0Turns(m), LINE = 'take the flask from the backpack';
         const PACK = /You take off the backpack|Your backpack is in your hand|Your backpack lies at your feet|You put on the backpack/g;
+        const STEPS = ['You take off the', 'You get out the', 'You take the flask', 'You put on the'];   // (Its steps' words as each is done, begun)
         let at = 0, from = 0;
         this.notes = [];
         for (const d of STOPS) {
@@ -2548,6 +2592,24 @@ module.exports = {
           const took = /You take the flask of oil in your/.test(seg), got = /You get out the flask of oil/.test(seg);
           if (took ? fs_ !== 'in hand' : got ? fs_ === 'in the pack' : fs_ !== 'in the pack')
             f.push(d + ': the flask told ' + (took ? 'taken' : got ? 'got out' : 'nothing') + ' but ' + fs_);
+          // (WORLD-MODEL.md's Ti4 at a short task's step, stephold's, 2026-12-15: the stop lands after the step whose words were
+          //  the last begun on the screen as its first key came (the acia's), if it came as they were told or in the quiet
+          //  after them (hub.h's TURN_QUIET from the last byte's being out): between that step and the next, "You stop
+          //  there.".  Begun past the quiet, the world gone on, it lands one step later at most: that next step stopped part
+          //  way ("You stop getting out the flask of oil."), or done (the take, the UI's at once; or its words on their way
+          //  as the key came), then stopped, or the denizens' turn at the words not done yet, between the two still; never
+          //  two steps on)
+          const key = (this.atKey || [])[STOPS.indexOf(d)], q = (this.quiet || [])[STOPS.indexOf(d)], ans = seg.search(/You stop|You aren't doing anything to stop/);
+          if (key !== undefined && ans >= 0) {
+            // (A step's words begun as the key came, its first letters alone out: "You take the flask of oil in your right
+            //  hand. Y", the pack's words going out, 2,006 cycles after their "Y" at layout 91's 15.5M: that step on the screen)
+            const begun = t => { let n = STEPS.filter(w => t.includes(w)).length; const e = t.trimEnd();
+              if (n < STEPS.length) for (let j = STEPS[n].length; j > 0; j--) if (e.endsWith(STEPS[n].slice(0, j)) && /[.!?] $/.test(e.slice(0, e.length - j))) { ++n; break; }
+              return n; };
+            const n = begun(key), told = begun(seg.slice(0, ans));
+            this.notes[this.notes.length - 1] += ' || its first key ' + q + ' cycles after the last byte sent, ' + n + ' step(s) on the screen, landed after ' + told;
+            if (q < 143184 + 4224 ? told !== n : told !== n && told !== n + 1) f.push(d + ': the stop begun ' + q + ' cycles after the last byte sent, ' + n + ' step(s) on the screen (' + (STEPS[n - 1] || 'none') + '), landed after ' + told);
+          }
         }
         return f;
       },
@@ -2573,7 +2635,7 @@ module.exports = {
           { g: 4, line: 'search the room', n: 1, words: 'You work along', text: 'enough\r' },
           { g: 5, line: 'dig down', n: 1, words: 'You dig with your', text: 'flee\r' },
           { g: 6, line: 'take all', n: 1, words: 'Taken.', text: 'turn around\r' },
-          { g: 7, line: 'take all', n: 1, words: 'Taken.', text: 'stop\r' },
+          { g: 7, line: 'take all', n: 1, words: 'Taken.', text: 'stop\r', gap: 400000 },   // (Its keys 400,000 cycles apart: Ti4's, its speed no matter)
           { g: 8, line: 'take the tinderbox from the backpack and take the flask from the backpack', n: 1, words: 'You get out the tinderbox', text: 'flee\r' },
           { g: 9, line: 'light the torch', n: 1, words: 'You strike a spark', text: 'turn left\r' }]);
       },
@@ -2589,18 +2651,16 @@ module.exports = {
         const never = (g, line, w) => { if (upto(g, line).includes(w)) f.push('game ' + g + ', ' + line + ': told ' + w); };
         // (An ordinary line waits for the pack back on)
         order(1, 'take the rations from the backpack', ['You take off the backpack', 'drop the rations', 'You get out the rations.', 'You take the rations in your right hand.', 'You put on the backpack.', 'You put down the rations.']);
-        // (halt: a stop, at once, the pack where it was left; the user's, 2026-11-11: the parse of "halt" and the end of the
-        //  short get-out step race at the turns pace, so a stop landing in the step after (the rations taken in hand, then
-        //  "You stop there.") passes too, the pack still left at its feet and nothing after it done)
-        //  (reach1's, 2026-11-20: a step's words told as it's done, "halt" typed at "You get out the" lands after the get-out,
-        //  as the rations are taken in hand: "You stop there.", the rations in hand, the pack at its feet)
-        //  (sched1's, 2026-11-21, the coordinator's: a quicker scheduler lands it a step sooner as well, "halt" told between
-        //  the get-out and the take; the stop the same, after the take, the rations in hand and the pack at its feet)
-        const g2 = upto(2, 'take the rations from the backpack'), sooner = g2.indexOf('halt') >= 0 && g2.indexOf('halt') < g2.indexOf('You take the rations in your right hand.');
-        order(2, 'take the rations from the backpack', sooner ? ['You get out the rations.', 'halt', 'You take the rations in your right hand.', 'You stop there.',
-          'Your backpack lies at your feet.'] : ['You get out the rations.', 'You take the rations in your right hand.', 'halt', 'You stop there.',
-          'Your backpack lies at your feet.']);
-        if (!/rations, in your/.test(inv(2))) f.push('game 2: the rations told taken, not in hand: ' + inv(2));
+        // (halt: a stop, at once, the pack where it was left.  The user's of 2026-11-11 accepted either step as the parse of
+        //  "halt" raced the short get-out step, and named the remedy, a pace that waits on a line entered; Ti4 at a short
+        //  task's step built it (stephold's, 2026-12-15): its first key came as "You get out the" was told, so it lands
+        //  after that step, before the take, whatever its keys' speed: "You stop there.", the rations out and in a hand
+        //  (HOUSE.md's the thing out if it got that far), the pack at its feet.  The base took it at its Enter, after the
+        //  take in all three layouts, its echo between the two at 0 and 37 bytes of filler)
+        order(2, 'take the rations from the backpack', ['You get out the rations.', 'halt', 'You stop there.', 'Your backpack lies at your feet.']);
+        never(2, 'take the rations from the backpack', 'You take the rations in your right hand.');
+        if (!/rations, in your/.test(inv(2))) f.push('game 2: the rations got out, not in hand: ' + inv(2));
+        if (!/In all, 7 lb/.test(inv(2))) f.push('game 2: the rations in hand not weighed: ' + inv(2));   // (Their load counted: 7 lb, the base's with them taken in hand; rs_cut put them there unweighed, 4, stephold's)
         never(2, 'take the rations from the backpack', 'You put on the backpack.');
         never(2, 'take the rations from the backpack', 'no ally');
         if (/\(b\) a backpack, worn/.test(inv(2))) f.push('game 2: the pack back on after the halt');
@@ -2614,21 +2674,23 @@ module.exports = {
         never(5, 'dig down', 'You put away the pick.');
         // ("take all": an ordinary line after its last thing and the pack on; a stop ends it there)
         order(6, 'take all', ['Taken.', 'turn around', 'Taken.', 'You put on the backpack.', 'You turn to face']);
-        // (the user's, 2026-11-12, as game 2's: "stop" typed at the first "Taken." races the reach for the next thing at the
-        //  turns pace, so the stop landing one thing later passes too, the tinderbox taken, then stopped, nothing after it)
-        if (!upto(7, 'take all').includes('You reach for the tinderbox.')) {
-          order(7, 'take all', ['Taken.', 'stop', 'You stop', 'Your backpack is in your hand.']);
-          if (inv(7).includes('tinderbox')) f.push('game 7: "take all" went on after the stop: ' + inv(7));
-        } else {
-          order(7, 'take all', ['Taken.', 'stop', 'You reach for the tinderbox.', 'Taken.', 'You stop', 'Your backpack is in your hand.']);
-          if ((upto(7, 'take all').match(/Taken\./g) || []).length > 2) f.push('game 7: "take all" went on past one thing after the stop');
-        }
+        // (The user's of 2026-11-12, as game 2's: "stop" typed at the first "Taken." raced the next thing, either passed; now
+        //  built, Ti4 at a short task's step (stephold's, 2026-12-15): begun at those words, it lands after that thing,
+        //  before the next, typed slowly as here (its keys 400,000 cycles apart; the base took it at its Enter, the
+        //  tinderbox reached for and taken first) or fast)
+        order(7, 'take all', ['Taken.', 'stop', 'You stop', 'Your backpack is in your hand.']);
+        never(7, 'take all', 'You reach for the tinderbox.');
+        if ((upto(7, 'take all').match(/Taken\./g) || []).length !== 1) f.push('game 7: "take all" not stopped after its first thing');
+        if (inv(7).includes('tinderbox')) f.push('game 7: "take all" went on after the stop: ' + inv(7));
         // (A list's later part let go with a flight)
         // (reach1's, 2026-11-20: a step's words told as it's done, "You get out the tinderbox." the get-out over, the take in
-        //  hand after it; the flight typed at those words lands as it's taken, "You stop there.", the pack left at its feet)
-        order(8, 'take the tinderbox from the backpack and take the flask from the backpack', ['You get out the tinderbox.', 'You take the tinderbox in your right hand.', 'flee',
+        //  hand after it; the flight typed at those words landed as it was taken, at its Enter.  Ti4 at a short task's step,
+        //  stephold's, 2026-12-15: begun as those words are told, it lands after the get-out, before the take, "You stop
+        //  there.", the tinderbox out and in a hand, the pack left at its feet)
+        order(8, 'take the tinderbox from the backpack and take the flask from the backpack', ['You get out the tinderbox.', 'flee',
           'You stop there.', 'Your backpack lies at your feet.', 'You see nothing to flee from.']);
-        if (!/tinderbox, in your/.test(inv(8))) f.push('game 8: the tinderbox told taken, not in hand: ' + inv(8));
+        never(8, 'take the tinderbox from the backpack and take the flask from the backpack', 'You take the tinderbox in your right hand.');
+        if (!/tinderbox, in your/.test(inv(8))) f.push('game 8: the tinderbox got out, not in hand: ' + inv(8));
         never(8, 'take the tinderbox from the backpack and take the flask from the backpack', 'flask of oil');
         // (A fire-maker from the pack: an ordinary line after the torch lit and the pack on)
         order(9, 'light the torch', ['You strike a spark.', 'turn left', 'You light the torch.', 'You put away the tinderbox.', 'You put on the backpack.', 'You turn to face']);
@@ -2645,7 +2707,7 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0reachflee', reach: true, near: ['gear', 'fight'], what: 'Dingus Quest Zero\'s flight and stop typed during a reach engaged (HOUSE.md\'s breaking off at once; the user\'s, 2026-11-06, "`stop` and other similar commands should be acted on immediately"; and 2026-11-17, "\'stop\' ends everything under way, a fight\'s part and the reach it took over"): at seed 7 the ghoul engaging it (set steady, dq0packgrope\'s scene), the sword and the lit torch in hand, "take the rations from the backpack" typed ahead, each step a round; the hand for the rations the torch\'s, laid down lit, the sword kept to fight with (the user\'s, 2026-11-17: "A drawn weapon keeps its hand in a fight"; the home first outside one: its sword not stowed); "flee" typed as the pack comes off: that step stopped, not done (the pack still worn), the rations not got out, then the flight from the ghoul, before any further step; "stop" typed the same: the step stopped, no further step, the reach over; and, a crowbar in hand for the sword (no weapon: its home the pack, so the pack comes off first, as the sword\'s did in a fight before), "stop" typed as the pack comes off and taken as the fight takes a round between the reach\'s steps ("You turn to the ghoul. Fighting the ghoul"): the fight stopped and the reach it took over with it, no further step (the crowbar not stowed, the rations not got out), the pack still worn (built/2026-11-17-things.md\'s open question 7: the reach went on after it)',
+      name: 'dq0reachflee', reach: true, near: ['gear', 'fight'], what: 'Dingus Quest Zero\'s flight and stop typed during a reach engaged (HOUSE.md\'s breaking off at once; the user\'s, 2026-11-06, "`stop` and other similar commands should be acted on immediately"; and 2026-11-17, "\'stop\' ends everything under way, a fight\'s part and the reach it took over"): at seed 7 the ghoul engaging it (set steady, dq0packgrope\'s scene), the sword and the lit torch in hand, "take the rations from the backpack" typed ahead, each step a round; the hand for the rations the torch\'s, laid down lit, the sword kept to fight with (the user\'s, 2026-11-17: "A drawn weapon keeps its hand in a fight"; the home first outside one: its sword not stowed); "flee" typed in the quiet after the torch\'s step (WORLD-MODEL.md\'s Ti4 at a short task\'s step, stephold\'s, 2026-12-15): taken before the pack\'s step, "You stop there." (the pack still worn), the rations not got out, then the flight from the ghoul, before any further step; "stop" typed as the pack comes off, past that quiet: that step stopped, not done, "You stop taking off the backpack.", no further step, the reach over; and, a crowbar in hand for the sword (no weapon: its home the pack, so the pack comes off first, as the sword\'s did in a fight before), "stop" typed as the pack comes off and taken as the fight takes a round between the reach\'s steps ("You turn to the ghoul. Fighting the ghoul"): the fight stopped and the reach it took over with it, no further step (the crowbar not stowed, the rations not got out), the pack still worn (built/2026-11-17-things.md\'s open question 7: the reach went on after it)',
       init: 't_rc', cycles: 6000e6,
       machine: { input: (() => {
         const game = ["dq0 -p t -s 7 -c /ram/c.hm -k 'sword,gambeson,mail hauberk' -T", 'wear the gambeson', 'wear the mail hauberk', 'd', 'wait'];
@@ -2660,15 +2722,21 @@ module.exports = {
           //   game's stop the character's, dice2: its blows landing, the ghoul's missing, the ghoul felled; the keyed dice killed
           //   the character before its inventory, as the stop's step kept the pack on)
         // (reach1's, 2026-11-20: a step's words told as it's done, so typed as the pack comes off is typed in the round after the
-        //  step before's words, the torch laid down (LATER cycles on: a line typed just between two steps, a flight's held to
-        //  the reach's end, the report's); the crowbar's, as the fight takes its round after "You reach for your backpack.")
-        const a = m.acia, cpu = m.cpu, step = cpu.step.bind(cpu), LATER = 3100000;   // (3.1M cycles since step2, 2026-11-23: at 3M the typed flee's echo met the status line's redraw, "f" and "lee" apart, the layout's timing; in the pack's round; 1M and
-                                                // 2M land as the step changes, the flight held past the inventory, the report's)
+        //  step before's words, the torch laid down; the crowbar's, as the fight takes its round after "You reach for your
+        //  backpack.")  (Ti4 at a short task's step, stephold's, 2026-12-15: the user's of 2026-11-11 named the remedy, a
+        //  pace that waits on a line entered, now built.  The flight's first key 2.9M cycles after the torch's words, at
+        //  3.1M before (step2's, 2026-11-23): both in the quiet after the words the step ended with (the denizens' turn, the
+        //  status line's last redraw some 3.27M cycles on at 0 bytes of filler), so taken before the pack's step, "You stop
+        //  there."; 3.1M came 12,000 cycles inside it, too near its end to hold across the layouts, so 2.9M.  The base
+        //  began the pack's step at the denizens' turn, some 2.8M cycles on, the flight taken in it at its Enter: "You stop
+        //  taking off the backpack." The stop's 4.5M on, past that quiet, the pack's step under way, some 1.2M cycles in:
+        //  that step stopped, "You stop taking off the backpack.", the other of the two words, the rule's too)
+        const a = m.acia, cpu = m.cpu, step = cpu.step.bind(cpu), LATER = [2900000, 4500000];
         let due = 0, text = '';
         cpu.step = v => { step(v); if (due && cpu.cyc >= due) { due = 0; a.rxQueue.unshift(...text); a.promptFrom = -1; } };
-        const later = t => () => { due = cpu.cyc + LATER; text = t; };
-        dq0OnWords(m, [{ g: 1, line: 'take the rations from the backpack', n: 1, words: 'You lay the torch on the ground, still burning.', call: later('flee\r') },
-          { g: 2, line: 'take the rations from the backpack', n: 1, words: 'You lay the torch on the ground, still burning.', call: later('stop\r') },
+        const later = (t, c) => () => { due = cpu.cyc + c; text = t; };
+        dq0OnWords(m, [{ g: 1, line: 'take the rations from the backpack', n: 1, words: 'You lay the torch on the ground, still burning.', call: later('flee\r', LATER[0]) },
+          { g: 2, line: 'take the rations from the backpack', n: 1, words: 'You lay the torch on the ground, still burning.', call: later('stop\r', LATER[1]) },
           { g: 3, line: 'take the rations from the backpack', n: 1, words: 'You reach for your backpack. You turn to the ghoul.', text: 'stop\r' }]);
       },
       expect: ['% echo $status'],
@@ -2678,19 +2746,28 @@ module.exports = {
         const game = g => s.slice(gs[g - 1], gs[g] === undefined ? s.length : gs[g]);
         const after = (g, w) => { const t = game(g), a = t.indexOf(w); return a < 0 ? '' : t.slice(a, t.indexOf('> inventory', a)); };
         const fl = after(1, 'flee > flee');
-        // (Its words "You stop taking off the backpack." or, landing as the step's begun and not yet noted, "You stop there.":
-        //  a race in timing, both true, the pack still worn, reach1's, 2026-11-20)
-        const stopped = t => /You stop taking off the backpack\./.test(t) ? 'You stop taking off the backpack.' : 'You stop there.';
-        inTurn(fl, [stopped(fl), 'You break away from the ghoul.'], f, 'the flight: ');
+        // (Its words "You stop taking off the backpack." or "You stop there.", both true, the pack still worn (reach1's,
+        //  2026-11-20), raced the step; now the rule's, Ti4's (stephold's, 2026-12-15): the flight begun in the quiet after
+        //  the torch's step, before the pack's, "You stop there."; the stop past it, as the pack comes off, "You stop taking
+        //  off the backpack.")
+        inTurn(fl, ['You stop there.', 'You break away from the ghoul.'], f, 'the flight: ');
+        if (/You stop taking off the backpack/.test(fl)) f.push('the flight, begun in the quiet after the torch\'s step, taken in the pack\'s: ' + fl.slice(0, 300));
         if (/You get out the rations|You put on the backpack/.test(fl.slice(0, fl.indexOf('You break away')))) f.push('a step after the flight was typed: ' + fl.slice(0, 600));
         const st = after(2, 'stop > stop');
-        inTurn(st, [stopped(st)], f, 'the stop: ');
+        inTurn(st, ['You stop taking off the backpack.'], f, 'the stop: ');
         if (/You get out the rations|You put on the backpack/.test(st)) f.push('a step after the stop: ' + st.slice(0, 600));
         const sf = after(3, 'stop > stop');
         inTurn(sf, ['You stop fighting.'], f, 'the stop as the fight took a round: ');
         if (/You reach for the rations|You hold the backpack open|You stow the crowbar|You get out the rations|You put on the backpack/.test(sf)) f.push('the reach went on after the stop that ended its fight: ' + sf.slice(0, 600));
         for (const g of [1, 2, 3]) {
           const t = game(g), i = t.slice(t.indexOf('> inventory > inventory'));
+          // (The line typed ahead at the wait's Enter, its first key before "Time passes." was out: taken after the wait's step
+          //  and before the denizens' turn in its time, as at a long task's turn (Ti4 at a short task's step, stephold's,
+          //  2026-12-15), its echo after those words and before the ghoul's.  That turn not held, the line was read as the UI
+          //  happened to look, before it gave the wait or after: its first key unread at the gate through the turn's news,
+          //  its echo after "You fight back against the ghoul." in one game at 37 and 91 bytes of filler)
+          const e = t.indexOf('> take the rations from the backpack'), tp = t.indexOf('Time passes.'), gc = t.indexOf('The ghoul closes with you.');
+          if (e < 0 || tp < 0 || tp > e || (gc >= 0 && gc < e)) f.push('game ' + g + ': the line typed at the wait not echoed after "Time passes." and before the ghoul\'s turn: ' + t.slice(Math.max(0, tp - 100), tp + 500));
           if (!/\(b\) a backpack, worn/.test(i) || /rations \(\w+\), in your|rations, in your/.test(i)) f.push('game ' + g + ': the pack not still worn, or the rations got out: ' + i.slice(0, 300));
           if (g === 3) {
             if (!/a crowbar, in your/.test(i)) f.push('game 3: the crowbar not still in hand: ' + i.slice(0, 300));
@@ -2706,7 +2783,7 @@ module.exports = {
     },
     {
       // (A flight typed between two steps of a reach: reach1's open question 2, 2026-11-20; bugs1's, 2026-11-21)
-      name: 'dq0reachflee2', reach: true, near: ['gear', 'fight'], what: 'Dingus Quest Zero\'s flight typed exactly between two steps of a reach engaged (HOUSE.md\'s breaking off at once): dq0reachflee\'s first scene (seed 7, the ghoul engaging it, the sword and the lit torch in hand, "take the rations from the backpack" typed ahead), "flee" typed 1M and 2M cycles after "You lay the torch on the ground, still burning." (as the torch\'s step ends and the pack\'s begins): the reach stopped there, no further step (the pack still worn, the rations not got out), and the flight from the ghoul at once, before the next line typed ("inventory") is answered (reach1\'s: the flight waited till after it)',
+      name: 'dq0reachflee2', reach: true, near: ['gear', 'fight'], what: 'Dingus Quest Zero\'s flight typed exactly between two steps of a reach engaged (HOUSE.md\'s breaking off at once): dq0reachflee\'s first scene (seed 7, the ghoul engaging it, the sword and the lit torch in hand, "take the rations from the backpack" typed ahead), "flee" typed 1M and 2M cycles after "You lay the torch on the ground, still burning." (as the torch\'s step ends and the pack\'s begins; the second\'s keys 400,000 cycles apart, WORLD-MODEL.md\'s Ti4, its speed no matter): the reach stopped there, between the steps ("You stop there."), no further step (the pack still worn, the rations not got out), and the flight from the ghoul at once, before the next line typed ("inventory") is answered (reach1\'s: the flight waited till after it)',
       init: 't_rc', cycles: 4000e6,
       machine: { input: (() => {
         const game = ["dq0 -p t -s 7 -c /ram/c.hm -k 'sword,gambeson,mail hauberk' -T", 'wear the gambeson', 'wear the mail hauberk', 'd', 'wait'];
@@ -2715,12 +2792,18 @@ module.exports = {
       })() },
       start(m) {
         dq0Scene(m, [1, 2].map(g => ({ g, line: 'wait', n: 1, name: 'ghoul', set: { mood: 8 } })));
-        const a = m.acia, cpu = m.cpu, step = cpu.step.bind(cpu);
-        let due = 0;
-        cpu.step = v => { step(v); if (due && cpu.cyc >= due) { due = 0; a.rxQueue.unshift(...'flee\r'); a.promptFrom = -1; } };
-        const later = c => () => { due = cpu.cyc + c; };
-        dq0OnWords(m, [{ g: 1, line: 'take the rations from the backpack', n: 1, words: 'You lay the torch on the ground, still burning.', call: later(1000000) },
-          { g: 2, line: 'take the rations from the backpack', n: 1, words: 'You lay the torch on the ground, still burning.', call: later(2000000) }]);
+        // (Ti4 at a short task's step, stephold's, 2026-12-15: the user's of 2026-11-11 named the remedy, a pace that waits on
+        //  a line entered, now built.  Both flights begun in the quiet after the torch's step (the denizens' turn, the status
+        //  line's redraw, its end some 3.27M cycles on at 0 bytes of filler): taken before the pack's step, whatever their
+        //  keys' speed.  The second's keys 400,000 cycles apart, its Enter 3.6M on: the base took it then, at its Enter,
+        //  the pack's step begun at the denizens' turn, some 2.8M on, "You stop taking off the backpack.")
+        const a = m.acia, cpu = m.cpu, step = cpu.step.bind(cpu), read = a.read;
+        let due = 0, gap = 0, slow = 0;
+        cpu.step = v => { step(v); if (due && cpu.cyc >= due) { due = 0; a.rxQueue.unshift(...'flee\r'); a.promptFrom = -1; slow = gap ? 4 : 0; } };
+        a.read = (r, t) => { const k = r === 0 && a.rdrf, v = read(r, t); if (k && slow) { --slow; a.rxDelay = gap; } return v; };
+        const later = (c, g) => () => { due = cpu.cyc + c; gap = g; };
+        dq0OnWords(m, [{ g: 1, line: 'take the rations from the backpack', n: 1, words: 'You lay the torch on the ground, still burning.', call: later(1000000, 0) },
+          { g: 2, line: 'take the rations from the backpack', n: 1, words: 'You lay the torch on the ground, still burning.', call: later(2000000, 400000) }]);
       },
       expect: ['% echo $status'],
       check(m, out) {
@@ -2728,13 +2811,134 @@ module.exports = {
         for (let i = s.indexOf('% dq0 '); i >= 0; i = s.indexOf('% dq0 ', i + 1)) gs.push(i);
         const game = g => s.slice(gs[g - 1], gs[g] === undefined ? s.length : gs[g]);
         for (const g of [1, 2]) {
-          const t = game(g), a = t.indexOf('flee > flee'), fl = a < 0 ? '' : t.slice(a, t.indexOf('> inventory', a));
+          const t = game(g), a = t.indexOf('> flee'), fl = a < 0 ? '' : t.slice(a, t.indexOf('> inventory', a));   // (Its echo: the
+          //  line as drawn may be broken by a redraw, slow keys' "fl ee", the base's)
           if (!fl) { f.push('game ' + g + ': no flee typed in the reach: ' + t.slice(t.indexOf('> take the rations'), t.indexOf('> take the rations') + 600)); continue; }
-          if (!/You stop (?:there|taking off the backpack)\./.test(fl)) f.push('game ' + g + ': the reach not stopped as the flee came: ' + fl.slice(0, 600));
+          if (!/You stop there\./.test(fl) || /You stop taking off/.test(fl)) f.push('game ' + g + ': the reach not stopped between the steps as the flee came: ' + fl.slice(0, 600));
           if (!/You break away from the ghoul\./.test(fl)) f.push('game ' + g + ': the flight not at once, before the next line\'s answer: ' + fl.slice(0, 600) + ' ... ' + t.slice(t.indexOf('> inventory', a), t.indexOf('> inventory', a) + 400));
           if (/You get out the rations|You put on the backpack|You take off the backpack/.test(fl.slice(0, Math.max(0, fl.indexOf('You break away'))))) f.push('game ' + g + ': a step after the flee: ' + fl.slice(0, 600));
           const i = t.slice(t.indexOf('> inventory > inventory'));
           if (!/\(b\) a backpack, worn/.test(i) || /rations \(\w+\), in your|rations, in your/.test(i)) f.push('game ' + g + ': the pack not still worn, or the rations got out: ' + i.slice(0, 300));
+        }
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      // (Ti4 at a short task's step: OPEN.md's W13; the user's of 2026-11-11 named the remedy, a pace that waits on a line
+      //  entered, the race tests' either step allowed till it was built)
+      name: 'dq0stephold', reach: true, meaning: true, near: ['gear', 'time'], what: 'Dingus Quest Zero\'s turns pace held at a short task\'s step for a line\'s keys (WORLD-MODEL.md\'s Ti4: at the turns pace nothing the player sees depends on how fast they type; stephold\'s, 2026-12-15, the class of dq0reachstop\'s and dq0reachflee\'s races): at seed 3 (dq0 -T), "stop" typed into a reach ("take the rations from the backpack", at "You take off the backpack, and set it down at your feet."), into "take all" (at its first "Taken.") and into a list ("drop the tinderbox and look", at "You put down the tinderbox."), its first key at once, mid-quiet (70,000 cycles after the last byte sent) and just inside the quiet (140,000: hub.h\'s TURN_QUIET, 143,184 cycles from that byte\'s being out), fast and slowly (its keys 400,000 cycles apart), at dice offsets (-R 4, 7, 10; "take all" and the list 4, 7): each game the same as the one at once, the stop landing after that step and before the next (the next step held till the line\'s entered), its echo after the step\'s words; begun just past the quiet (as the UI, the quiet seen, gives the next step), it lands exactly one step later (the reach\'s next step stopped part way, "take all"\'s next thing taken, then the stop; the list\'s look told, the stop\'s echo after its words); begun well past it (8,000,000 cycles after the words), more was told before its first key came (the hold bounded, not held for good); and a line typed as a short command\'s answer is told ("turn left" at a look\'s first words): the game the same as with it typed after the answer, its echo after those words',
+      init: 't_rc', cycles: 16000e6,
+      machine: { input: dq0Typed(dq0Game({ lines: STEP_GAMES.flatMap(p => ['dq0 -p t -s 3 -c /ram/c.hm -T -R ' + p.r, ...STEP_SCENE[p.scene].lines, 'inventory', 'quit']).concat('echo $status') })) },
+      start(m) {
+        const a = m.acia, read = a.read, shown = a.shown, G = STEP_GAMES, norm = x => x.replace(/\s+/g, ' ');
+        const WANT = require('../../../games/dq0/hubgen.js').load().off('struct hub', 'ui_want');
+        let typed = '', g = -1, armed = null, story = '', esc = 0, first = 0, rearm = 0, slow = 0, sent = [], scr = '', past = null;
+        m.dq0Watch = (k, off) => {              // (Just past the quiet: the stop's keys as the UI gives its next step, its ui_want moved)
+          if (!past || off !== WANT || m.sharedBanks()[k] !== (m.dq0 && m.dq0.bank(0))) return;
+          past = null;
+          a.rxQueue.unshift(...STEP_SCENE[G[g].scene].text);
+          first = a.rxQueue.length;
+          a.rxDelay = 1;
+          a.promptFrom = -1;
+        };
+        this.gaps = [];                         // (Each game's first key of its line: its cycles after the last byte sent before it)
+        this.atKey = [];                        // (And the screen's words of that game as it came)
+        a.read = (r, t) => {
+          const k = r === 0 && a.rdrf;
+          if (k) {
+            const c = a.rx;
+            if (first && a.rxQueue.length === first - 1) { first = 0; this.gaps[g] = a.rxAt - Math.max(...sent.filter(x => x <= a.rxAt)); this.atKey[g] = scr; }
+            if (c === 13) {
+              if (/^dq0 -p t/.test(typed)) { ++g; scr = ''; }
+              if (g >= 0 && g < G.length && STEP_SCENE[G[g].scene].line && typed === STEP_SCENE[G[g].scene].line) { armed = G[g]; story = ''; }
+              typed = '';
+            } else if (c >= 32 && c < 127) typed += String.fromCharCode(c);
+          }
+          const v = read(r, t);
+          if (k && slow) { --slow; a.rxDelay = STEP_SLOW; }   // (A slow line's next key so many cycles after this one)
+          return v;
+        };
+        a.shown = (v, t) => {
+          shown(v, t);
+          sent.push(t);
+          if (sent.length > 64) sent.shift();
+          if (first && rearm && a.rxQueue.length === first) a.rxDelay = rearm;   // (Its first key not come: put off, so many cycles from this byte)
+          if (v === 0x1B) { esc = 1; return; }  // (The escapes not the screen's words: ESC [ ... its final byte)
+          if (esc) { esc = v >= 0x40 && v <= 0x7E && !(esc === 1 && v === 0x5B) ? 0 : 2; return; }
+          const ch = v < 0x20 ? ' ' : String.fromCharCode(v);
+          scr = norm(scr + ch).slice(-3000);
+          if (!armed) return;
+          story = norm(story + ch).slice(-200);
+          const S = STEP_SCENE[armed.scene];
+          if (story.includes(S.words)) {
+            const p = armed;
+            armed = null;
+            if (p.past) { past = p; return; }
+            a.rxQueue.unshift(...S.text);
+            first = a.rxQueue.length;
+            rearm = p.at && !p.far ? p.at : 0;  // (Mid-quiet, just inside it, just past it: from the last byte sent)
+            a.rxDelay = p.far ? p.at : rearm || 1;
+            slow = p.slow ? S.text.length - 1 : 0;
+            a.promptFrom = -1;
+          }
+        };
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const f = [], s = dq0Prose(out), gs = [], G = STEP_GAMES;   // (The whole screen, the line as it's drawn and its echo too, as dq0lockquiet's)
+        for (let i = s.indexOf('D I N G U S'); i >= 0; i = s.indexOf('D I N G U S', i + 1)) gs.push(i);
+        if (gs.length !== G.length) return ['not ' + G.length + ' games: ' + gs.length];
+        const game = k => { const t = s.slice(gs[k], k + 1 < gs.length ? gs[k + 1] : s.length); return t.slice(0, t.indexOf('> quit')); };
+        // (The line as it's drawn left out, its echo kept: its keys drawn as they come, slowly a key at a time, after the prompt
+        //  or not (a short command's answer still told: none shown), dq0lockpast's)
+        const drawn = new RegExp('(?:> )?(?:' + ['stop', 'turn left'].map(w => w.split('').map(c => c === ' ' ? ' ?' : c + ' ?').join('')).join('|') + ')(?=> (?:stop|turn left)\\b)', 'g');
+        const sents = t => t.replace(drawn, '').replace(/ ?\.{3,}/g, ' ...').replace(/(?:\s+\.)+/g, ' ...').split(/(?<=[.!?:])\s+/).map(x => x.trim()).filter(Boolean);
+        const name = k => G[k].scene + ' -R ' + G[k].r + (G[k].past ? ' just past the quiet' : ' at ' + G[k].at + (G[k].at ? (G[k].far ? ' after the words' : ' after the last byte sent') : '')) + (G[k].slow ? ', its keys slow' : '');
+        const same = (k, j, n) => {             // (Game k the same as game j, sentence by sentence, to n of j's (all))
+          const a0 = sents(game(j)), ak = sents(game(k)), e = n === undefined ? Math.max(a0.length, ak.length) : n;
+          let i = 0;
+          while (i < e && i < a0.length && i < ak.length && a0[i] === ak[i]) i++;
+          return i >= e ? -1 : i;
+        };
+        const at = (k, w) => sents(game(k)).findIndex(x => x.endsWith(w) || x.startsWith(w));
+        this.notes = G.map((p, k) => name(k) + ': ' + (this.gaps || [])[k] + ' cycles: ' + (() => { const t = sents(game(k)), i = t.findIndex(x => x.includes(STEP_SCENE[p.scene].words || '@')); return t.slice(Math.max(0, i), i + 4).join(' '); })());
+        for (let k = 0; k < G.length; k++) {
+          const p = G[k], S = STEP_SCENE[p.scene], j = G.findIndex(x => x.scene === p.scene && x.r === p.r), x = (this.gaps || [])[k];
+          if (p.scene === 'lookref') continue;
+          if (p.scene === 'look') {             // (A short command's answer: the line typed at its first words the same game as typed after it)
+            const r = G.findIndex(q => q.scene === 'lookref' && q.r === p.r), i = same(k, r);
+            if (i >= 0) f.push(name(k) + ': not the game with "turn left" typed after the look\'s answer, from sentence ' + i + ': ' + JSON.stringify(sents(game(k)).slice(i, i + 3)) + ' against ' + JSON.stringify(sents(game(r)).slice(i, i + 3)));
+            continue;
+          }
+          const t = sents(game(k)), w = t.findIndex(y => y.endsWith(S.words)), st = t.findIndex((y, i) => i > w && /^> stop /.test(y));
+          if (w < 0 || st < 0) { f.push(name(k) + ': no stop typed at "' + S.words + '": ' + JSON.stringify(t.slice(Math.max(0, w), w + 4))); continue; }
+          if (p.at && !p.far && !(x >= p.at && x < (p.at === STEP_EDGE ? STEP_IN : p.at + 20000))) f.push(name(k) + ': its first key ' + x + ' cycles after the last byte sent');
+          if (p.past && !(x >= STEP_IN)) f.push(name(k) + ': its first key ' + x + ' cycles after the last byte sent, not past the quiet');
+          if (k === j) {                        // (At once: the stop after that step, before the next, its echo after the step's words)
+            if (st !== w + 1) f.push(name(k) + ': the stop not echoed straight after "' + S.words + '": ' + JSON.stringify(t.slice(w, st + 1)));
+            if (t[st] !== '> stop ' + S.stop) f.push(name(k) + ': not stopped between the steps: ' + JSON.stringify(t.slice(w, st + 3)));
+            if (t.slice(st).some(y => S.next.test(y))) f.push(name(k) + ': a step after the stop (its run went on): ' + JSON.stringify(t.slice(st, st + 4)));
+            continue;
+          }
+          if (p.far) {                          // (Well past the quiet: the reach went on meanwhile, the hold bounded; the stop later)
+            if (st === w + 1 && /^> stop You stop there\.$/.test(t[st])) f.push(name(k) + ': its stop landed where the one at once did, the reach held for it: ' + JSON.stringify(t.slice(w, st + 2)));
+            continue;
+          }
+          if (p.past) {                         // (Just past the quiet: exactly one step later, the next under way and stopped)
+            const i = same(k, j, w + 1);
+            if (i >= 0) f.push(name(k) + ': not the game at once before its stop, from sentence ' + i);
+            // (The reach's next step under way, stopped part way; "take all"'s next thing taken at once, the stop after it;
+            //  the list's look told, the stop typed as its answer is: its echo after the look's words)
+            const ok = p.scene === 'reach' ? st === w + 1 && /^> stop You stop getting out the rations\.$/.test(t[st]) :
+              p.scene === 'all' ? st === w + 2 && t[w + 1] === 'Taken.' && /^> stop You stop there\.$/.test(t[st]) && !t.slice(st).includes('Taken.') :
+              st > w + 1 && S.next.test(t[w + 1]) && t[st] === '> stop ' + S.stop;
+            if (!ok) f.push(name(k) + ': not landed exactly one step later: ' + JSON.stringify(t.slice(w, st + 3)));
+            continue;
+          }
+          const i = same(k, j);                  // (In the quiet, fast or slow: the game at once's, every sentence)
+          if (i >= 0) f.push(name(k) + ': not the game with its stop typed at once, from sentence ' + i + ': ' + JSON.stringify(sents(game(k)).slice(i, i + 3)) + ' against ' + JSON.stringify(sents(game(j)).slice(i, i + 3)));
+          if ((m.dq0.games[k] || { dens: [] }).dens.map(e => [dq0DenWord(e), e.who, e.sx, e.sy, e.t].join(':')).join(' ') !== (m.dq0.games[j] || { dens: [] }).dens.map(e => [dq0DenWord(e), e.who, e.sx, e.sy, e.t].join(':')).join(' ')) f.push(name(k) + ': its denizens\' doings not the game at once\'s');
         }
         return f;
       },

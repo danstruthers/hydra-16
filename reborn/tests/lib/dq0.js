@@ -1073,11 +1073,15 @@ function dq0PortalAt(m, sn, x, y) {
   return null;
 }
 
+// A line typed as words are told: each of list's { g, line, n, words, text } (its game, the line typed n'th time in it, the
+// words told after it as text's first key comes), or call (a scene's own at them); gap: text's keys so many cycles apart
+// after the first (typed slowly; else as dq0Typed's, 20,000), Ti4's (stephold's, 2026-12-15)
 function dq0OnWords(m, list) {
   const a = m.acia, read = a.read, shown = a.shown, norm = s => s.replace(/\s+/g, ' ');
-  let typed = '', g = 0, seen = {}, armed = null, story = '', esc = 0, escp = '';
+  let typed = '', g = 0, seen = {}, armed = null, story = '', esc = 0, escp = '', slow = 0, gap = 0;
   a.read = (r, t) => {
-    if (r === 0 && a.rdrf) {
+    const k = r === 0 && a.rdrf;
+    if (k) {
       const c = a.rx;
       if (c === 13) {
         if (/^dq0 /.test(typed)) { ++g; seen = {}; armed = null; }
@@ -1087,7 +1091,12 @@ function dq0OnWords(m, list) {
         typed = '';
       } else if (c >= 32 && c < 127) typed += String.fromCharCode(c);
     }
-    return read(r, t);
+    const v = read(r, t);
+    if (k && slow) {
+      --slow;
+      a.rxDelay = gap;                          // (A slow line's next key gap cycles after this one's read)
+    }
+    return v;
   };
   a.shown = (v, t) => {
     shown(v, t);
@@ -1115,6 +1124,7 @@ function dq0OnWords(m, list) {
         }
         a.rxQueue.unshift(...(armed.drop && a.rxQueue[0] === '\x15' ? [a.rxQueue.shift(), ...armed.text] : armed.text));
         a.promptFrom = -1;
+        if (armed.gap) { slow = armed.text.length - 1; gap = armed.gap; }
       }
       armed = null;
     }

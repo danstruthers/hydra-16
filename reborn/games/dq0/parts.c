@@ -51,6 +51,8 @@ static unsigned char pa[NPARTS] = { 0 }, pn[NPARTS] = { 0 }, ps[NPARTS] = { 0 },
 static char lc[INMAX + 1] = { 0 };
 static unsigned char lv[NPARTS] = { 0 }, lvn[NPARTS] = { 0 }, lnp = 0;
 static unsigned qafter = 0;
+static unsigned char qft = 0;                   /* (term.c's t_taken as the line typed came first in the queue: its first
+                                                **   part not taken yet while it's the same, PO_LISTED's) */
 
 static unsigned char i = 0, a = 0, k = 0, v = 0, vn = 0, sep = 0;
 
@@ -213,6 +215,9 @@ unsigned char __fastcall__ o_parts_in (unsigned char op)
             a = 0;
         }
     }
+    if (!qlen) {
+        qft = t_taken;                          /* (Its first part the queue's first: the line typed, not a later part) */
+    }
     qwas = qlen;
     if (np > 1) {
         lnp = np;
@@ -338,6 +343,12 @@ static unsigned char __fastcall__ parts_op (unsigned char op)
     if (op == PO_STOP) {
         let_go ();
         return 0;
+    }
+    if (op == PO_LISTED) {
+        return qlen > qafter && t_taken != qft;  /* (A later line of the line typed first in the queue: a list's later
+                                                **   part, a line its letters made several of ("drop all"'s, "drop d e"),
+                                                **   not the line typed itself, its letters made its things' names (longer
+                                                **   than it was typed) or not, nor one typed after it: go_ok's) */
     }
     if (cmd.action == VB_DROP_OBJECT && cmd.obj.sel == SL_ALL && !cmd.obj.word[0] && !cmd.prep) {
         return drop_all ();

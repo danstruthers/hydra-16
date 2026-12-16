@@ -5137,7 +5137,16 @@ unsigned char tin, lsq;                         /* (The line in hand's intent ta
 ** let them by (0: the intent taken first, at once), and the pass went on to its next blow, fight_on's, before the stop
 ** of a line typed in the quiet after the venom's words was taken, the world's pass come to its turn after the intent was
 ** posted as the denizens' intents were carried out: dq0lockquiet's -R 4 at 37 and 91 bytes of filler, hold's,
-** 2026-12-14.  None under way, the character free, its ready moment as ever: a hostile engaging it turned to as a line
+** 2026-12-14.  So too its own work planned (act.work: a reach's next step, as the UI gives what came of the last, its
+** command carried out again, task.c's go_ok: the search begun, the pack on after it, stephold's, 2026-12-15).
+** And its command's own end (was_busy: its E_READY to come), the UI round to every event (ui_eq): what it gives then
+** is the command's, "take all"'s next thing walked to as go_ok asks the reach's next (the world's quiet as it asked:
+** the UI not behind, so not waited on as task_words's ask was), its E_READY told before that intent was taken, the
+** walk's arrival told "You go over to it." (dq0packsteps' "take all" at 0 and 37 bytes of filler, stephold's).  Not
+** with the UI behind: an intent it sent then (the game's end told, its record of the life read) waited for, the
+** free path's turn came after it and waited out TURN_WAIT for the minds (dq0harmact's and dq0dig's deaths, 30
+** seconds, stephold's): the base's order there, the turn first.
+** None under way, the character free, its ready moment as ever: a hostile engaging it turned to as a line
 ** held for it is given (dq0reachflee's fight's round between the reach's steps, its ghoul engaging it as the reach
 ** began: held, the reach's first step came first).  In the paged ROM (the main RAM's room).  1, held */
 #pragma code-name (push, "ROMCODE")
@@ -5145,7 +5154,8 @@ unsigned char tin, lsq;                         /* (The line in hand's intent ta
 static unsigned char pc_held (void)
 {
     return !tin && HUB->ui_cmd && ui_first () ||
-        (HUB->pace & 3) == 3 && HUB->pc_task.kind && (HUB->iq_head != HUB->iq_tail || HUB->ui_giving);
+        (HUB->pace & 3) == 3 && (HUB->pc_task.kind || act.work || (was_busy && HUB->ui_eq == (unsigned char)
+        HUB->eq_head)) && (HUB->iq_head != HUB->iq_tail || HUB->ui_giving);
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)
@@ -8257,7 +8267,21 @@ unsigned char s_turns_run (void)
                                                 **   the clock where it is, ui_giving's, 2026-10-31; dead, no more of
                                                 **   them either, the game's end its words') */
     }
-    if ((HUB->pace & 3) == 3 && (HUB->pc_task.kind || act.fight) && (!ready_now () || (HUB->pc_task.kind &&
+    s = act.work == LW_REACH || (act.work == LW_ASK && !(kst & KS_DONE)) ||
+        (HUB->eq_head != go_eq && !HUB->pc.doing && !ready_now ());   /* (A step of the reach under way, or done:
+                                                **   the senses' look and the denizens' turn at its words to come
+                                                **   (KS_ARMED), or its next asked of the UI (KS_OWED): held as a long
+                                                **   task's turn is, at its news, Ti4's, stephold's.  Not a timed work's
+                                                **   end: its words its outcome's, after the UI's asked.  So too a short
+                                                **   step's own words told as its time runs (a wait's "Time passes."):
+                                                **   the denizens' turn in its time, a long task's turn; not held, a
+                                                **   line typed after the wait's Enter was read as the UI happened to
+                                                **   look, before it gave the wait (its echo after "Time passes.") or
+                                                **   after (its first key unread at the gate through that turn's news,
+                                                **   its echo after "You fight back against the ghoul."): dq0reachflee's
+                                                **   "take the rations from the backpack" at 37 and 91 bytes of filler,
+                                                **   stephold's.  Not senseless: its keys at once, kshut's) */
+    if ((HUB->pace & 3) == 3 && (HUB->pc_task.kind || act.fight || s) && (!ready_now () || ((HUB->pc_task.kind || s) &&
         !HUB->pc_task.asking)) && turn_held ()) {
         return 1;                               /* (At the turns pace, a turn of its long task, a line typed at what it's
                                                 **   told taken first: held before the denizens' turn at what's told, and

@@ -819,6 +819,7 @@ unsigned __fastcall__ s_reach_done (unsigned char said)
 #pragma register-vars (push, on)
 
 unsigned rs_pack;                               /* (The pack off for this handling) */
+unsigned rs_got;                                /* (The thing a get-out step's for, as it's begun: rs_cut's) */
 unsigned char rs_owed;                          /* (A step's words owed, told as it's done: SV_AT_START's not, part reach_do's) */
 unsigned char rs_spill (void);                  /* (Part reach_steps's) */
 void __fastcall__ rs_queue (unsigned char e);  /* (Part reach_steps's) */
@@ -979,7 +980,7 @@ unsigned char __fastcall__ s_reach_step (unsigned n, unsigned c)
         rstep.edge = SE_IN;
         rstep.say = d ? SV_IN : rs_paid + 1 == nout ? SV_GETOUT : rs_paid + 1 == nout + nd ? SV_OPEN :
             SV_IN;
-        rstep.what = item_kind (rstep.apart = rstep.say == SV_GETOUT ? n : rs_hit);
+        rstep.what = item_kind (rstep.apart = rstep.say == SV_GETOUT ? (rs_got = n) : rs_hit);
         rstep.time = 20;
     } else {
         if (!d) {
@@ -1071,6 +1072,21 @@ static void rs_cut (void)
         rstep.what = item_kind (rs_pack);
         rs_tell (item_at (rs_pack)->where == IW_SQUARE ? TE_PACKED | 1 << 8 : TE_PACKED);
     }
+    if ((rstep.say & ~SM_ALL) == SV_GETOUT && !rstep.edge && rs_paid && rs_got) {
+        fetch (&rec, rs_got);                   /* (Its thing got out, told so, its handling not begun: out, in a hand,
+                                                **   HOUSE.md's "the thing out if it got that far", its words its get-out's;
+                                                **   a stop between the two steps at the turns pace's hold, stephold's) */
+        if (rec.where == IW_ITEM && (i = hand_free (rs_got) & ~HF_FIXT) != 0) {
+            rec.where = IW_ACTOR;
+            rec.x = 0;
+            rec.sn = i;
+            rec.flags = (rec.flags & ~(I_WORN | I_HIDDEN | I_MAGIC | I_TENDED)) | I_KNOWN | I_HELD;
+            store (&rec, rs_got);
+            light_now ();                       /* (What's handy with it) */
+            equip_now ();                       /* (The referee told what's in its hands, its load with it: as a step
+                                                **   done is, rs_did's caller's) */
+        }
+    }
     hub_map (0);
     for (i = HUB->rs_nout; i; --i) {            /* (The tools out stay out, in hand, the world true: the user's, 2026-11-03) */
         hub_map (0);
@@ -1079,7 +1095,7 @@ static void rs_cut (void)
     }
     hub_map (0);
     HUB->rs_nout = 0;
-    rs_pack = 0;
+    rs_pack = rs_got = 0;
     rs_after_on = rstep.edge = rs_paid = rs_live = rs_keep = rs_using = rs_redo = rs_free = naside = naq = rs_owed = 0;
     ix_make ();                                 /* (What it carries now, the pack off at its feet: the UI's first words') */
 }
@@ -1900,7 +1916,7 @@ unsigned char __fastcall__ s_reach_do (unsigned w)
             rs_after_on = 0;                          /* (A timed work's end, the torch lit again: its sequence going on) */
         } else if (!rs_live) {
             rs_paid = rs_using = rs_redo = rs_free = naside = naq = 0;
-            rs_pack = 0;
+            rs_pack = rs_got = 0;
             HUB->rs_nout = 0;
         }
         return 0;
