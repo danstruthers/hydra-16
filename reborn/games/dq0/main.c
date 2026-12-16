@@ -976,11 +976,23 @@ unsigned char stir_held;                        /* (A denizen's stir held while 
                                                 **   its keys come as its words were made, dens.c's) */
 unsigned char rest_kept;                        /* (A look one way's rest kept for a quiet: way.c's o_focus_words) */
 static unsigned key_at;                         /* (The last key's tick: news_wait's quiet) */
+unsigned char kq, stir_q, rest_q;               /* (The news kept for a quiet, the order it came in (newsnow's,
+                                                **   2026-12-16): the last place given, kq_new's; the stir held's
+                                                **   (0: not given yet, the next kq_new's), the rest kept's; each sound
+                                                **   kept its own, its snd_q's SQ_SEQ) */
+unsigned char nflush;                           /* (The news kept being told whole, s_news_out's: none kept again as
+                                                **   it's told, news_wait 0) */
+extern unsigned char snd_kept;                  /* (Below: the sounds kept, snd_q's) */
+static unsigned char pf_at;                     /* (The lines taken (t_taken) as a line's take was last seen to:
+                                                **   o_line_free's, once a line) */
 
 /* News heard now (a stir, a sound, a look one way's rest: the background's, not a line's answer) waits for a real
 ** quiet (the user's, 2026-11-27, DECISIONS.md's "A real quiet is a quarter second"; WORLD-MODEL.md's 7): at the real
-** paces while a line's typed or entered, or a command's answer is owed (ui_cmd), or a key came less than NEWS_QUIET
-** ticks ago: 1.  Not at the turns pace (tpr 0, a long wait at the real paces too), told in the story's order there.
+** paces while a line's typed, or a command's answer is owed (ui_cmd), or a key came less than NEWS_QUIET ticks ago:
+** 1.  A line entered and waiting (typed ahead) keeps it only while the character's busy with the one before it, the
+** answer before it to come: told after that answer, before the line's taken (o_line_free's), not after the last
+** line's (the user's, 2026-12-16: "Again, should be told right away", newsnow's).  Not at the turns pace (tpr 0, a
+** long wait at the real paces too), told in the story's order there; nor as the news kept is told whole (nflush).
 ** Through hub_mem: overlay 13's, way.c's too (the main RAM's room) */
 #pragma code-name (push, "OV13CODE")
 #pragma rodata-name (push, "OV13RODATA")
@@ -990,7 +1002,32 @@ unsigned char o_news_wait (void)
 
     hub_mem (0, c, (const void*) &HUB->tpr, 2);
     hub_mem (0, c + 2, (const void*) &HUB->ui_cmd, 1);
-    return (c[0] | c[1]) && (inn || t_next () || c[2] || (unsigned) (hy_ticks () - key_at) < NEWS_QUIET);
+    return !nflush && (c[0] | c[1]) && (inn || c[2] || (busy && t_next ()) || (unsigned) (hy_ticks () - key_at) < NEWS_QUIET);
+}
+
+/* The stir held (stir_held), its place among the news kept given, if it's not had one (held by events' V_STIR, or
+** dens.c's as a key came: the newest then, given its place as the next is kept or the next event read, before it);
+** none held, none kept */
+static void kq_stir (void)
+{
+    if (!stir_held) {
+        stir_q = 0;
+    } else if (!stir_q) {
+        if (!++kq) {
+            ++kq;
+        }
+        stir_q = kq;
+    }
+}
+
+/* The next place among the news kept (a sound's, a look's rest's), the stir held given its own first */
+unsigned char o_kq_new (void)
+{
+    kq_stir ();
+    if (!++kq) {
+        ++kq;
+    }
+    return kq;
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)
@@ -1064,10 +1101,29 @@ static unsigned char free_now (void)
                                                 **   by the layout: rt2's, Ti4) */
 }
 
+/* (And at the real paces, a line taken as the character's free (not one held for it, nor told at once as it's busy):
+** the news kept as the line before it was answered (or typed) told first, once that answer's out (ui_cmd none: else
+** not taken yet), in a quiet (news_wait's: a key coming, the line being typed, keeps it for its quarter second still),
+** a key breaking it off (main's release, this pass: the line not free till it's told); then the line.  Lines typed
+** ahead: each line's news after its answer, before the next is taken, not kept to the last line's (the user's,
+** 2026-12-16, newsnow's).  Once a line (pf_at)) */
 unsigned char o_line_free (void)
 {
     unsigned char r = free_now ();
+    unsigned char c;
 
+    if (r && pf_at != t_taken && !busy) {
+        if ((stir_held | snd_kept | rest_kept) && pace != PACE_TURNS) {
+            hub_mem (0, &c, (const void*) &HUB->ui_cmd, 1);
+            if (c) {
+                return 0;                       /* (The answer before it still to come: its news after it, then this) */
+            }
+            if (!o_news_wait ()) {
+                return 0;                       /* (Told first by main's release, this pass: the line taken the next) */
+            }
+        }
+        pf_at = t_taken;
+    }
     if (r && t_owed) {
         echo_due ();                            /* (A line typed ahead come up: its words into the story now, before
                                                 **   its answer, the turns pace's, term.c's t_enter: rt2's) */
@@ -1108,6 +1164,11 @@ void o_fore_sync (void)
         hub_mem (0, r, (const void*) &HUB->eq_head, 1), hub_mem (0, r + 1, (const void*) &HUB->dq_head, 1), q[0] == r[0] && q[1] == r[1])) {
         o_fore_set (FS_UI | FS_SENS | FS_CMD);      /* (The referee out of the foreground meanwhile: the
                                                 **   words out first, not a slice each by turns with its blow's work) */
+        if (r[4] && (stir_held | snd_kept | rest_kept)) {
+            news_out (0);                       /* (A creature's blow at the character, told at once: the news kept
+                                                **   before it told first, its act's that led to it (closing in), in
+                                                **   the world's order, newsnow's; the character's own, its answer) */
+        }
         fight_begin ();                         /* (The round a line's held behind: its blow's first words now, not
                                                 **   after the referee's answer, at the real paces: blows.c's, lock2's F1.
                                                 **   A creature's blow at the character too, once the referee has it sure
@@ -1271,6 +1332,8 @@ unsigned char stop_told;                        /* (Its long task's stop told, t
 char heard_what[20];
 unsigned char snd_kept;                         /* (A sound kept, its event in heard_what: told after the line's answer
                                                 **   begins, s_noise_told's) */
+#define SQ_SEQ      (sizeof (struct msg) + 1)   /* (A sound kept's place among the news kept, kq's: its snd_q's byte
+                                                **   after its way's, newsnow's) */
 static unsigned heard_sum[4];                   /* (The sounds told since the last line was typed, four, each its words' sum, */
 static unsigned char heard_rep;                 /*   and how far told: two bits a sound, 1 once, 2 again and again; 0
                                                 **   as a line's typed: s_noise_told's, nothing told twice) */
@@ -1316,8 +1379,80 @@ unsigned char __fastcall__ o_noise_kept (const struct msg* m, unsigned char rel)
     }
     memcpy (heard_what, m, sizeof *m);
     heard_what[sizeof *m] = rel;
+    heard_what[SQ_SEQ] = o_kq_new ();
     hub_mem (UI_BANK, UIREC->snd_q[snd_kept++], heard_what, sizeof UIREC->snd_q[0]);
     return 1;
+}
+
+/* Event m read (heard's, events': before its words): at the real paces, if it's told at once (not kept for the quiet
+** itself, nor the character's own news as a command's in hand, its answer: events' given, the user's 2026-11-27 rule,
+** DECISIONS.md's 2579), the news kept from before it (the sounds, the stir held, a look's rest, each kept as it came:
+** its place, kq's) told first, in the world's order, all of it, then its own (s_news_out's).  So a denizen's act
+** heard as a line's typed (closing in, a throw, a dig) goes out before the blow it led to; the user's, 2026-12-16:
+** "Should be told as soon as possible", WORLD-MODEL.md's 7, newsnow's.  What it tells, as heard's and events' tell it:
+** a blow (not a gift, a bleeder's minute, a meal; nor one between two actors neither seen, but a stray's); a fight's
+** limbs' news (a weapon drawn, one sensed, the character's own); a stir told at once (not held); a look one way's
+** words (not its rest kept, nor its far part all as its near part had it: way.c's rest_keeps); the character's own
+** news (a beat, an arrival, a way refused, a task's, the time, a dig's, a harm, a trap, a thing taken, the end); a
+** listen's end with its E_READY.  Not E_DEN's nor an act's den form (heard's noise path: s_noise_told tells those
+** kept first itself), nor a sentence begun (blows.c's begun: its words ended first), nor senseless */
+void __fastcall__ o_news_at (const struct msg* m)
+{
+    unsigned char k = m->kind, f;
+
+    kq_stir ();
+    if (!(stir_held | snd_kept | rest_kept) || pace == PACE_TURNS || nflush || out_told || begun) {
+        return;
+    }
+    f = !m->who && (busy | owed);               /* (The character's own news, a command in hand: its answer) */
+    switch (k) {
+    case E_FIGHT:
+        if (E_FIGHT_OUT (*m) == FO_GIFT || (unsigned char) (E_FIGHT_OUT (*m) - FO_BLEEDS) <= FO_FED - FO_BLEEDS) {
+            return;
+        }
+        if (m->who && E_FIGHT_DEF (*m) && !(E_FIGHT_WORDS (*m) & (EF_A_SEEN | EF_D_SEEN))) {
+            hub_mem (DEN_BANK, &k, &(FIGHT_AT + E_FIGHT_WORDS (*m) % NFIGHTS)->which, 1);
+            if (!(k & FW_STRAY)) {
+                return;                         /* (Between two actors, neither seen: nothing told, blows.c's) */
+            }
+        }
+        break;
+    case E_BEAT:
+        if (m->b) {                             /* (Another's limbs': whose, the denizens' ring's) */
+            if (E_BEAT_BEAT (*m) != WB_DRAWS && !E_BEAT_SENSED (*m)) {
+                return;
+            }
+            f = 0;
+        }
+        break;
+    case E_VIEW:
+        if (m->who) {
+            return;
+        }
+        k = (unsigned char) E_VIEW_WHY (*m);
+        if (k == V_STIR) {
+            if (o_news_wait ()) {
+                return;                         /* (Held, kept itself: events') */
+            }
+            f = 0;                              /* (Told at once: the background's, not the answer's) */
+        } else if (k == V_LOOKED && o_rest_keeps ()) {
+            return;
+        }
+        break;
+    case E_READY:
+        if (!lsn) {
+            return;
+        }
+        break;
+    case E_BYE:
+    case E_NOISE:
+    case E_DEN:
+    case E_LIGHT:
+        return;
+    }
+    if (!f && (!m->who || m->kind == E_FIGHT)) {
+        news_out (0);
+    }
 }
 #pragma code-name (pop)
 #pragma rodata-name (pop)
@@ -1332,6 +1467,7 @@ static void heard (void)
     unsigned char rel;
 
     while (!quit && hub_dnext (&dplace, &m)) {   /* (Dead of a blow: the end told once, the rest of its round's untold) */
+        news_at (&m);                           /* (Told at once: the news kept before it first, newsnow's) */
         numb (&m);
         if (m.kind == E_FIGHT) {                /* (The character's, one at it; or a stray's, between two actors) */
             blow (&m);
@@ -1371,6 +1507,7 @@ static unsigned char events (void)          /* (How many there were) */
 
     while (!quit && hub_next (&place, &m)) {
         ++n;
+        news_at (&m);                           /* (Told at once: the news kept before it first, newsnow's) */
         said0 = saidc;
         numb (&m);                              /* (Come round by it, or senseless still: out_told) */
         given = !m.who && (busy | owed) && (m.kind != E_VIEW || E_VIEW_WHY (m) != V_STIR);   /* (The character's news:
@@ -3875,29 +4012,29 @@ int main (int argc, char* argv[])
                                                 **   not the world's time as it works the answer out, nor in the way of
                                                 **   its first news's part, 2026-11-17) */
         }
-        if ((stir_held | snd_kept | rest_kept) && !inn && !HUB->ui_cmd && !took && (pace == PACE_TURNS ? l != 0 : !news_wait ())) {
+        if ((stir_held | snd_kept | rest_kept) && !inn && !HUB->ui_cmd && (pace == PACE_TURNS ? l != 0 && !took : !news_wait ())) {
                                                 /* (At the turns
                                                 **   pace told at the character's E_READY, events', or here as a line the
                                                 **   UI answers alone is done (l, ui_cmd none), the world's no part in it:
-                                                **   lock2's.  At the real paces in a real quiet, news_wait's: no line, no
-                                                **   answer owed, no key a quarter second, rt2's; each of them broken off by
-                                                **   a key come as the one before was told, the rest kept for the next) */
+                                                **   lock2's.  At the real paces in a real quiet, news_wait's: no line
+                                                **   being typed, no answer owed (nor a line waiting on the one being
+                                                **   answered: a line held behind a fight's round, took, its own first,
+                                                **   its round's blow's words not behind the stir's, start2, 2026-11-20),
+                                                **   no key a quarter second, rt2's; all of it in the order it came
+                                                **   (s_news_out's: the sounds, the stir held, a look's rest, newsnow's),
+                                                **   broken off by a key come as the one before was told, the rest kept
+                                                **   for the next) */
             t_flush ();                         /* (Its answer out, not waiting on these words) */
-            while (snd_kept && !t_haskey ()) {
-                noise_told (0, 0);              /* (The sounds kept as the line was typed and answered, the real paces':
-                                                **   told now, in order, before what's in sight now, s_noise_told's) */
-            }
-            if (rest_kept && !t_haskey ()) {
-                rest_kept = 0;
-                look (V_LOOKED);                /* (A look one way's rest kept: told now from the senses' record,
-                                                **   way.c's, after the sounds it came after) */
-            }
-            if (stir_held && !t_haskey ()) {
-                stir_held = 0;
-                stir ();                        /* (A stir held while the line was typed and answered: told now, its
-                                                **   answer begun, ui_cmd's; a line held behind a fight's round (took)
-                                                **   its own first, its round's blow's words not behind the stir's,
-                                                **   start2, 2026-11-20) */
+            if (!t_haskey ()) {                 /* (Nor its part copied in for nothing as a key's there) */
+                if (snd_kept | rest_kept) {
+                    news_out (1);
+                }
+                if (stir_held && !t_haskey ()) {
+                    stir_held = 0;
+                    stir ();                    /* (The stir held alone, its part not copied in for it (D17's first
+                                                **   letter); or at the turns pace, after the sounds (s_news_out's
+                                                **   not): told now, its answer the UI's alone) */
+                }
             }
         }
         t_gate (!kshut ());                     /* (The prompt as a line's keys would be let go: kgate's) */
@@ -3977,10 +4114,12 @@ void s_when_free (void)
 ** (dq0answer's whetstone, 111%: one5's, 2026-11-27).  One kept at a time: another heard tells the kept first, in order,
 ** none lost.  Not one that asks its long task (a, its ask the world's at once, as ever): told and asked as it comes.
 ** Only when it's told moves; what's heard, and when, is the world's and heard's as ever) */
+unsigned char __fastcall__ s_news_out (unsigned char k);
 static void __fastcall__ kept (const struct msg* m, unsigned char rel)
 {
     memcpy (heard_what, m, sizeof *m);
     heard_what[sizeof *m] = rel;
+    heard_what[SQ_SEQ] = kq_new ();             /* (Its place among the news kept: newsnow's) */
     hub_map (UI_BANK);
     memcpy (UIREC->snd_q[snd_kept++], heard_what, sizeof UIREC->snd_q[0]);
     hub_map (0);
@@ -3995,7 +4134,7 @@ static void __fastcall__ kept (const struct msg* m, unsigned char rel)
 ** 14's: seldom, the main RAM's room; main.c's door_words, part door_words's, and its own strings before, 2026-11-11) */
 void __fastcall__ s_noise_told (const struct msg* m, unsigned char rel)
 {
-    unsigned char d, k, a = 0, pk = !m;
+    unsigned char d, k, a = 0, pk = !m, sq;
     unsigned s;
     char* p;
     const char* q;
@@ -4007,22 +4146,21 @@ void __fastcall__ s_noise_told (const struct msg* m, unsigned char rel)
                                                 **   the rest moved up, rt2's) */
         memcpy (&km, UIREC->snd_q[0], sizeof km);
         rel = UIREC->snd_q[0][sizeof km];
+        sq = UIREC->snd_q[0][SQ_SEQ];
         memmove (UIREC->snd_q[0], UIREC->snd_q[1], (SNDQ - 1) * sizeof UIREC->snd_q[0]);
         hub_map (0);
         --snd_kept;
         m = &km;
     } else {
         a = busy && HUB->pc_task.kind && !asked && !HUB->pc.doing;
-        if (!a && snd_kept < SNDQ && news_wait ()) {   /* (At the real paces kept for a real quiet: news_wait's, rt2's) */
+        if ((!a && news_wait ()) || s_news_out (a ? 0 : 1)) {   /* (At the real paces kept for a real quiet: news_wait's,
+                                                **   rt2's.  Else told now: those kept before told first, in the order
+                                                **   they came, newsnow's (one that asks its long task, all of them);
+                                                **   some still kept, a key come as they were told: this one after them) */
+            if (snd_kept >= SNDQ) {
+                s_news_out (2);                 /* (No room: the oldest told, in order, till there's room) */
+            }
             kept (m, rel);
-            return;
-        }
-        while (snd_kept && !t_haskey ()) {
-            s_noise_told (0, 0);                /* (Those kept before: told first, in order) */
-            hub_map (0);
-        }
-        if (snd_kept && snd_kept < SNDQ) {
-            kept (m, rel);                      /* (Some still kept, a key come as they were told: this one after them) */
             return;
         }
     }
@@ -4083,7 +4221,7 @@ void __fastcall__ s_noise_told (const struct msg* m, unsigned char rel)
     }
     heard_words (d | (E_DEN_BETWEEN (*m) ? 0x80 : 0), rel);
     hub_map (0);
-    if (HUB->tpr && !a && t_haskey ()) {
+    if (HUB->tpr && !a && !nflush && t_haskey ()) {
         if (pk) {                               /* (The oldest kept, its telling broken off: first again, rt2's) */
             hub_map (UI_BANK);
             memmove (UIREC->snd_q[1], UIREC->snd_q[0], (SNDQ - 1) * sizeof UIREC->snd_q[0]);
@@ -4091,6 +4229,7 @@ void __fastcall__ s_noise_told (const struct msg* m, unsigned char rel)
             ++snd_kept;
             memcpy (heard_what, m, sizeof *m);
             heard_what[sizeof *m] = rel;
+            heard_what[SQ_SEQ] = sq;            /* (Its place as it was) */
             hub_map (UI_BANK);
             memcpy (UIREC->snd_q[0], heard_what, sizeof UIREC->snd_q[0]);
             hub_map (0);
@@ -4132,6 +4271,63 @@ void __fastcall__ s_noise_told (const struct msg* m, unsigned char rel)
                                                 **   pause it; not as it lies senseless, 2026-11-13) */
         intend2 (I_ASK, TE_ASK_HEARD, 0);
     }
+}
+
+/* The news kept for a quiet at the real paces (the sounds, snd_q's; the stir held; a look one way's rest), told oldest
+** first, in the order it came (each its place: kq's; newsnow's, 2026-12-16, WORLD-MODEL.md's 7: news kept is never
+** told after news that came after it): k 0, all of it, none kept again as it's told (nflush: news_wait 0, a key none),
+** before what's told at once after it (o_news_at's, o_fore_sync's, a sound's that asks its long task); k 1, till a
+** key comes (a quiet's: the rest kept for the next, in order); k 2, the oldest till a sound's place is free (one more
+** to keep, SNDQ's).  The window as it was after (the overlays' call: hub_here's).  Not the stir held at the turns
+** pace (its own rule's there: events' E_READY, main's).  Nonzero if any's still kept */
+unsigned char __fastcall__ s_news_out (unsigned char k)
+{
+    unsigned w = hub_here ();
+    unsigned char f = nflush, st = pace != PACE_TURNS, n = 12, q, s;
+
+    if (k != 1) {
+        nflush = 1;
+    }
+    hub_map (0);
+    if (st && stir_held && !stir_q) {
+        kq_new ();                              /* (The stir held its place first: the newest) */
+    }
+    do {
+        q = 0;
+        if (snd_kept) {
+            hub_map (UI_BANK);
+            s = UIREC->snd_q[0][SQ_SEQ];
+            hub_map (0);
+            q = 1;
+        }
+        if (st && stir_held && (!q || (signed char) (stir_q - s) < 0)) {
+            q = 2;
+            s = stir_q;
+        }
+        if (rest_kept && (!q || (signed char) (rest_q - s) < 0)) {
+            q = 3;
+        }
+        if (!q || ((k & 1) && t_haskey ()) || ((k & 2) && snd_kept < SNDQ)) {
+            break;
+        }
+        if (q == 1) {
+            s_noise_told (0, 0);                /* (The oldest sound kept, told) */
+        } else if (q == 2) {
+            stir_held = 0;
+            stir ();                            /* (A denizen seen stirring, told as it stands now: dens.c's, held again
+                                                **   at its place if a key's come as its words were made) */
+            if (!stir_held) {
+                stir_q = 0;
+            }
+        } else {
+            rest_kept = 0;
+            look (V_LOOKED);                    /* (A look one way's rest, told from the senses' record: way.c's) */
+        }
+        hub_map (0);
+    } while (--n);
+    nflush = f;
+    hub_back (w);
+    return q;
 }
 
 

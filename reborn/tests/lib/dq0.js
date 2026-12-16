@@ -270,6 +270,7 @@ function inTurn(o, want, f, name = '') {
 const DQ0_REPEATS = [
   { goes: true, what: /^You reach for the [a-z ]+\.$/, why: 'a thing handled, each command of a line (or typed ahead) its own first word: dq0firstword holds it to once a command' },
   { what: /^(Put down\.|You fumble for the sword\.|You see none of those here\.|You see no [a-z ]+ here\.|You carry none of those\.|You have no [a-z ]+\.|Taken\.)/, tests: /^dq0engage$/, why: 'its lines typed ahead, one answer' },
+  { goes: true, what: /^Time passes\.$/, tests: /^dq0keptahead$/, why: 'its six waits typed ahead, one answer: each wait\'s own as it begins, the news between them only as it comes (newsnow\'s, 2026-12-16)' },
   { what: /^The [a-z ]+ (unslings|draws) (?:its|their) [a-z ]+\.$/,
     why: 'several of a kind readying their weapons in one answer, each one\'s told (slice 4.7\'s: three elves unslinging their hartbows)' },
   { what: /^Your hold gives way, \d+ feet up: you fall\.$/, why: 'a climb\'s holds given way and caught, each told as it comes, the climb on from the same height (dq0rope\'s grapple, 2026-11-06)' },
