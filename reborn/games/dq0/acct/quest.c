@@ -122,10 +122,7 @@ static unsigned char __fastcall__ line_of (const char* key, char* out, unsigned 
 
 unsigned rw_pence;
 signed char rw_stand;
-#pragma bss-name (push, "BSS")
-char rw_thing[16];                              /* (The main RAM's: acct.c reads it with the kinds' bank in, this overlay's
-                                                **   not there; in QUESTBSS it read the kinds' bytes, winbyte's) */
-#pragma bss-name (pop)
+char rw_thing[16];
 static char rw_words[480];
 static unsigned char rw_has, rw_out;
 
