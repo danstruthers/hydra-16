@@ -59,7 +59,7 @@
                                                 **   sound task's table (dq0s.dat), SND_REC bytes a sound, its words
                                                 **   first ("a scurrying", 0-ended; "": none): each kind's two (the
                                                 **   denizens' task's kinds by number: its step, its noise), then the
-                                                **   world's; the UI clears it, the sound task puts it there */
+                                                **   world's; cleared as the hub's made, the sound task puts it there */
 #define LOOK_BANK       (DEN_BANK + 1)  /* The senses' own (dq0p/view.c): the squares round the character as a look
                                                 **   about works them out, a grid of them (cast.s's): no other task's */
 #define THEME_BANK      (LOOK_BANK + 1)  /* The game's theme (theme.h: the UI's, read in as it starts), and its pieces'
@@ -108,7 +108,9 @@ struct fight {
 ** character's, to follow its scent (dq0d.c's: a hunter by smell).  A stay is journalled as passings (TR_MORE's): a
 ** denizen's as it stands or rests (I_TROD's TS_STAY: no passing, its TQs there in stay), and a lair's keepers' where
 ** they live (each a passing and the most stays), the minds'; the character's is its time on a square, from the
-** passing in its ring before (the one that brought it there) to the one that took it off, as the store takes it in */
+** passing in its ring before (the one that brought it there) to the one that took it off, as the store takes it in.
+** Both counts 0 as the hub's made, its bank cleared (hub_create's: never the board's RAM's, nor a game's before in the
+** session, its passings taken in as the world's own, or a hunter's to follow: trailclr's, 2026-12-17) */
 #define NJOURNAL        64                      /* (The denizens' passings in the ring) */
 #define NTRAIL          64                      /* (The character's) */
 struct tstep {
@@ -2568,10 +2570,10 @@ struct wsave {
 **   own bank(KIND_BANK) world                                  (Its kinds: the world's, the theme's after them)
 **   own banks(KIND_BANK+1,ITEM_BANKS) world                    (The items' places and states)
 **   own bank(DEN_BANK) world                                   (The denizens' events)
-**   own bank(DEN_BANK,SND_AT,FIGHT_AT) sound +ui               (The sounds: the UI clears them)
+**   own bank(DEN_BANK,SND_AT,FIGHT_AT) sound                   (The sounds: cleared as the hub's made)
 **   own bank(DEN_BANK,FIGHT_AT,FIGHT_AT+NFIGHTS) world         (The fights' words)
 **   own bank(DEN_BANK,TJ_AT,TJ_AT+1) world                     (The traces' journal: the passings, slice 4.1's)
-**   own bank(DEN_BANK,KEPT_AT,KEPT_AT+1) denizens +ui           (The places kept lit: the UI clears them)
+**   own bank(DEN_BANK,KEPT_AT,KEPT_AT+1) denizens              (The places kept lit: cleared as the hub's made)
 **   own bank(LOOK_BANK) senses
 **   own bank(THEME_BANK) ui                                    (The theme, the shortcuts and the names given)
 **   own bank(THEME_BANK,THEME_PLACE,ALIAS_AT) maker            (The pieces' places)

@@ -716,12 +716,8 @@ static void __fastcall__ start_world (unsigned long seed, const char* file, unsi
     memcpy ((void*) &HUB->sc_said, scn, sizeof scn);   /* (A test's start: dq0 -S's scene) */
     HUB->dice = rolls;
     HUB->small = small;
-    HUB->gear = gear;
-    hub_map (DEN_BANK);                         /* (The sounds' words: none till the sound task's put them there; the
-                                                **   places kept lit, the denizens' as they decide its populations) */
-    memset (SND_AT, 0, (2 * SND_KINDS + SND_WORLD) * SND_REC);
-    memset (KEPT_AT, 0, sizeof (struct kept));
-    hub_map (0);
+    HUB->gear = gear;                           /* (The sounds' words none till the sound task's put them there, the
+                                                **   places kept lit none: their bank cleared as the hub's made) */
     start ("dq0c", T_COMMANDS, libdir);         /* (Its command parser: its tables read as the others start) */
     start ("dq0s", T_SOUND, libdir);            /* (Its sound: SOUND.md) */
     start (sv.referee, T_REFEREE, libdir);      /* (Its rules, the ruleset's referee: its folder, for its overlay) */
