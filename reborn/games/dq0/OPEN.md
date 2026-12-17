@@ -130,7 +130,7 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
     user 2026-12-16 and **fixed** in newsnow, 2026-12-16, built/2026-12-16-newsnow.md. Its follow-ups are W16.)
   - **The UI reads its two rings one after the other** (events, then heard): news the world posts between the two
     reads is told out of the world's order (seen once, dq0harmtox at layout 0). A sequence number the world stamps on
-    both rings, or one read of both, would settle it; it touches every line's telling. **Decided** (W16's first item).
+    both rings, or one read of both, would settle it; it touches every line's telling. **Decided** (W16's rings item).
   - **The look's list leaves a fifth body out** (W10's room) while the tellings name it: a look can list four bodies
     and not the rat it then says bites the character. A list keeping the nearest four, or a larger one, would mend it.
   - **seen_now has its own rule**: it stops a long task for a hidden body too, with no darkvision cut. Making it
@@ -211,12 +211,9 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   longest pause 317,613 (9.0%; a median of three real-pace looks, 187K to 402K across stephold's own runs) and
   dq0starttime (5.7%, above). The UI's main RAM 3,202 free; overlay 6 1,438 (blows.c's target code to overlay 15).
 - **W16. After newsnow** (built/2026-12-16-newsnow.md sections 10 and 11):
-  - **Two base bugs: an overlay's byte copied through hub_mem** (finding 6; a bug, first to fix): an overlay's
-    statics and strings lie in the window, so hub_mem reaches the mapped bank's byte at that address instead. way.c's
-    cmd_hold copies overlay 13's uc into HUB->ui_cmd: ui_cmd gets bank 0's free byte (0 in the emulator), so the hold
-    of 2026-11-18 (a stir held behind a look's far part) clears ui_cmd rather than setting it. resolve.c copies overlay
-    11's "" into dig_kind (right only while that RAM is 0). newsnow's o_rest_keeps was the third (fixed there, the hub
-    writers' check caught it). A build-time check (a hub_mem argument in an OV segment) would catch the class.
+  - (Two base bugs, an overlay's byte copied through hub_mem: **fixed** in winbyte, 2026-12-17,
+    built/2026-12-16-winbyte.md, with a third (the account's reward thing), a build check (tools/winargs.js) and a
+    runtime check (sim/lib/winargs.js). The look's hold of 2026-11-18 now takes effect. Its follow-ups are W17.)
   - **The two rings' order** (its question 1; decided by section 7, not asked: news is told in the world's order at
     the turns pace, and kept news never after news that came after it at the real paces, across the rings as within
     one; not built): a stamp on every event in one count (struct msg's 16 bytes are all used: a message-format change)
@@ -246,6 +243,43 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   letter, menacing 579,013 (8.1%) and played 583,565 (8.7%), single real-pace samples, and dq0starttime (5.3%). D17:
   the sweep's worsts 560,701 / 552,054 / 579,901, the suite's worst first letter 596,376. The UI's main RAM 3,199
   free; dq0rom 79, overlay 13 78.
+- **W17. After winbyte** (built/2026-12-16-winbyte.md sections 11 and 12):
+  - **The traces' journal's counts are never cleared** (finding 5; a bug): TJ_AT's n and pn (DEN_BANK at $1300) are
+    read by the world's trod and ring() and the minds' hunter by smell (dq0d.c 2470) before anything writes them. On
+    the board they come up random, so the first take-in can put up to 128 junk passings in the traces' store, and a
+    hunter by smell sniffs junk squares till 64 real passings are written. The sim's 0s hide it; HYDRA_BANKFILL shows
+    it. Who clears (its question 2; decided by the build's own rule, not asked): hub_create already clears the shared
+    records' banks (SIGHT_BANK to WORLD_BANK) as the hub is made; DEN_BANK, below them, was left out. Clear it there
+    too (or its journal), so the board starts as the tested sim does. Not built.
+  - **A look one way at high Eyesight into a lit room nears D17** (finding 1; past 90%, to win back): dq0lookstir's
+    scene at Eyesight 10, at the real paces, the longest pause 1,733,000-1,765,000 cycles (97-98.6%): the senses' far
+    look (s_view, way_grid, its parts copied in). The base's was longer still. No suite test times it (dq0looknear
+    plays at the turns pace). Cut or split the far look's cost, with a real-pace test at Eyesight 10. dq0lookfar's
+    look across, 89.9% (1,608,753 at layout 0, timing), is the same cost and the next past 90%.
+  - **The look's hold at the turns pace** (its question 1; decided by P2 and section 8, not asked): one hold at every
+    pace, as built. It changes no sentence there; it keeps the maker giving way through the far part (one pause
+    1,406,477 -> 1,489,217, 83%).
+  - **The suite with the banks filled by default** (its question 3; decided by P1 and section 8, not asked: the
+    board's RAM comes up random, not 0s): after the journal's fix, the suite runs with HYDRA_BANKFILL. bdivs (finding
+    6: its expected bytes include a BASIC cell's never-written bytes) compares the number's own bytes, or the base's
+    tests run unfilled. Not built.
+  - **What the build check can't follow** (finding 3): calls through a pointer, the kernel's entries, longjmp, the
+    world's ln_seen. The runtime check covers the UI's hub_mem in every test; the maker's and the referee's bread and
+    bwrite only with WINARGS=all (about 13% slower): a WINARGS=all suite now and then.
+  - **The base system reads RAM it never wrote** (findings 7 and 8): the console, the sound task, the RAM disk, the
+    kernel at boot; harmless as far as the survey shows, and out of bounds. A read-before-write mode in machine.js
+    would survey every test.
+  - **Smaller**: no test gives a reward thing (finding 2; waits with the account, on hold); "Your won't dig
+    masonry." (finding 4: a named tool's words with its word empty, unreachable now); dq0keptfirst isn't on
+    tests/noise.txt, though its real-pace denizens move by timing in every layout.
+
+  winbyte **merged** 2026-12-17 (d6eda75a): the suite 614 of 614 on the merged head (dq0lookstir and dq0digbest new;
+  the runtime check no fault); against newsnow's merge 2 tests past the noise list, both timing: dq0keptfirst's rats
+  felled and dq0scene's squeaks at other moments (neither has a look one way). At the turns pace the hold changes no
+  sentence. The books clean; the game ROM chip (U36) changed, prom0-2 not. Trends past 5%: dq0answer's normal look,
+  its longest pause 393,600 (35.1%) and whole (9.4%), dq0lookfar's turn left's first letter (5.4%), dq0starttime
+  (5.9%). D17: the sweep's worsts 575,757 / 556,267 / 554,001; the suite's worst first letter 619,862 (86%) and
+  worst pause 1,608,753 (89.9%), both dq0lookfar's, timing. The UI's main RAM 3,186 free; dq0rom 73, overlay 13 114.
 - **G17.** dq0answer's things lines at 81-87%: a speed branch of their own (ix_pick, o_pacing)? A referee's blow giving
   way to a typed line? Source: speed13 1, 2. RT1's stage 3 (rt3, 2026-12-10, built/2026-12-09-rt3.md sections 4
   and 8) didn't change the whetstone's own work (its worst window's foreground 562,325 cycles, the base's 562,060; no
