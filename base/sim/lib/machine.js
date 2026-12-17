@@ -148,7 +148,8 @@ function createMachine(opt) {
     : (model === 'nostack' && a >= 0x100 && a < 0x200) ? 0
     : u7 ? (u7.high ? T | u7.mask : T & ~u7.mask) : T;
   const fillEnv = typeof process === 'object' && process.env && process.env.HYDRA_BANKFILL;
-  const bankFill = opt.bankFill !== undefined && opt.bankFill !== null ? opt.bankFill & 255 : fillEnv && /^(0x[0-9a-f]+|\d+)$/i.test(fillEnv.trim()) ? Number(fillEnv.trim()) & 255 : null;
+  const fillFn = typeof opt.bankFill === 'function' ? opt.bankFill : null;
+  const bankFill = typeof opt.bankFill === 'number' ? opt.bankFill & 255 : fillEnv && /^(0x[0-9a-f]+|\d+)$/i.test(fillEnv.trim()) ? Number(fillEnv.trim()) & 255 : null;
   const bankInstalled = b => b >= 0xF0 ? (model !== 'noshared' && U < opt.sharedU) : b < modules * 16;
   function bankMem(b) {
     if (b >= 0xF0) { const k = U * 16 + (b & 15); return sharedBank[k] || (sharedBanks_[k] = sharedBank[k] = newBank(1, k)); }
@@ -157,11 +158,14 @@ function createMachine(opt) {
   // A bank's bytes, first reached (shared: 1, k = U * 16 + its low four bits; a task's: k = T * 256 + b): the core's,
   // marked reached there too.  Fresh (not a snapshot's restored), its bytes opt.bankFill's (or HYDRA_BANKFILL's, in
   // Node: a byte, 0x.. or decimal) if it's given: the RAM's power-up, never 0s on the board, so a read of a bank's byte
-  // never written shows (winbyte's survey, 2026-12-16); none, 0s
+  // never written shows (winbyte's survey, 2026-12-16); none, 0s.  opt.bankFill a function (bytes, shared, k): a test's
+  // own power-up bytes, seeded as the bank's first reached, after HYDRA_BANKFILL's (trailclr's, 2026-12-17: the traces'
+  // journal as the board's RAM might hold it)
   function newBank(shared, k, fresh = true) {
     const b = !core ? new Uint8Array(0x2000) : (coreFlags[shared ? 16 * 256 + k : k] = 1,
       new Uint8Array(core.buf, shared ? core.SB + k * 0x2000 : core.TB + ((k >> 8) * coreBanks + (k & 255)) * 0x2000, 0x2000));
     if (fresh && bankFill !== null) b.fill(bankFill);
+    if (fresh && fillFn) fillFn(b, shared, k);
     return b;
   }
   // A RAM fault: the offset in the window that the chip holding bank b actually sees

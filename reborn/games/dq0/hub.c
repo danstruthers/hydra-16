@@ -126,7 +126,11 @@ int __fastcall__ hub_create (unsigned char banks)
     if (find_banks ()) {
         return -1;
     }
-    for (t = SIGHT_BANK; t <= WORLD_BANK; ++t) {   /* (The shared records' banks, cleared) */
+    for (t = DEN_BANK; t <= WORLD_BANK; ++t) {  /* (The shared records' banks, cleared: the denizens' events', the
+                                                **   sounds', the fights', the traces' journal's, the places kept lit's;
+                                                **   the senses' look's grid; the theme's; the sight's, the UI's, the
+                                                **   world's.  The board's RAM is anything at power-up, and a game
+                                                **   after another in a session has its banks: trailclr's, 2026-12-17) */
         hub_map (t);
         memset (HUB_WINDOW, 0, 0x2000);
     }

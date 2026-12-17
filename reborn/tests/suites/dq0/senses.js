@@ -90,6 +90,51 @@ function lookSnap(m, ptr, game) {
     ...ch.sort()].join(' ');
 }
 
+// (dq0journalclr's, trailclr's, 2026-12-17: the traces' journal as the board's RAM might hold it before the hub's made.  The
+// denizens' bank seeded as the UI first reaches it (its machine's bankFill, the UI's hub_cur that bank): its counts
+// JC_COUNT, the denizens' ring a kobold's passings (kinds.txt's sixth, JC_KOBOLD: none in the hand-written theme) on the
+// first room's squares, the character's ring JC_TRAIL (its last square the newest; the ring's older places its first
+// square), every passing at time 0 (fresh to any nose); then the traces' store read as a game's first line is typed,
+// its records' kinds and squares (the world's own banks: its paging bank's directory, tstore.h's thead at $9800, and its
+// store's two banks, struct trace's four to a 32-byte bucket))
+const JC_COUNT = 0x101, JC_KOBOLD = 6;
+const JC_TRAIL = [[32719, 32721], [32719, 32722], [32720, 32721], [32720, 32722], [32721, 32722], [32722, 32722], [32723, 32722],
+  [32723, 32723], [32723, 32724], [32722, 32724], [32721, 32724], [32720, 32724], [32719, 32724], [32718, 32724], [32717, 32724],
+  [32716, 32724], [32715, 32724], [32715, 32725]];   // (From the room's far end, where the rats are held, to its doorway and along the passage west)
+const JC = { m: null, cur: -1, seeded: null };
+const jcName = (m, t) => { let n = ''; for (let i = 0; i < 12 && m.taskRam[t][0x230 + i]; i++) n += String.fromCharCode(m.taskRam[t][0x230 + i]); return n; };
+function jcSeed(b, shared, k) {
+  const m = JC.m;
+  if (!shared || !m || !m.dq0 || JC.seeded || jcName(m, m.T) !== 'dq0') return;
+  const { L } = m.dq0.layout();
+  if (m.taskRam[m.T][JC.cur] !== L.denBank) return;
+  const o = L.tjAt, w16 = (at, v) => { b[at] = v & 255; b[at + 1] = v >> 8 & 255; };
+  const put = (ring, i, kind, [x, y]) => { const q = o + ring + i * L.tsSize; b[q + L.tsKind] = kind; b[q + L.tsSn] = 0; b[q + L.tsHead] = 6;
+    b[q + L.tsStay] = 0; w16(q + L.tsX, x); w16(q + L.tsY, y); b.fill(0, q + L.tsT, q + L.tsT + 4); };
+  w16(o + L.tjN, JC_COUNT); w16(o + L.tjPn, JC_COUNT);
+  for (let i = 0; i < L.njournal; i++) put(L.tjE, i, JC_KOBOLD, [32720 + i % 4, 32721 + (i >> 2) % 2]);
+  for (let j = 0; j < L.ntrail; j++) put(L.tjP, (JC_COUNT - 1 - j) & (L.ntrail - 1), 0, JC_TRAIL[Math.max(0, JC_TRAIL.length - 1 - j)]);
+  JC.seeded = { k, n: JC_COUNT };
+}
+function jcStore(m) {
+  const { L } = m.dq0.layout(), h = m.dq0.bank(0), wb = m.dq0.bank(L.worldBank), root = path.join(TESTS, '..', 'obj', 'games', 'dq0w');
+  if (!h || !wb) return { err: 'no hub' };
+  const t = h[L.task + 1], ob = parseInt(/^al ([0-9A-F]+) \._ovbank$/m.exec(fs.readFileSync(path.join(root, 'dq0w.lbl'), 'latin1'))[1], 16);
+  const nov = (fs.readFileSync(path.join(root, 'dq0w.cfg'), 'latin1').match(/^\s*OV\d+\s*:/gm) || []).length;   // (OVBANKS: the world's own banks after its overlays')
+  const bank = i => m.taskBankMem(t, m.taskRam[t][ob + i]), own = bank(nov), st = [bank(nov + 2), bank(nov + 3)], D = 0x1800;
+  if (!own || !st[0] || !st[1] || (own[D] | own[D + 1] << 8) !== 0x5254) return { err: 'the traces\' store not begun (its directory\'s magic)' };
+  const w16 = (b, at) => b[at] | b[at + 1] << 8, recs = [];
+  for (let bk = 0; bk < 512; bk++) for (let r = 0; r < 4; r++) {
+    const s = st[bk >> 8], q = (bk & 255) * 32 + r * 8, c = s[q];
+    if (!c) continue;
+    const e = D + 16 + (c - 1) * 10, sn = own[e + 1], sq = w16(s, q + 2);
+    let x0 = 0, y0 = 0;
+    for (let i = 0; i < L.maxstrata; i++) { const so = L.wStrata + i * L.stSize; if (wb[so + L.stMade] && wb[so + L.stN] === sn) { x0 = w16(wb, so + L.stX0); y0 = w16(wb, so + L.stY0); } }
+    recs.push({ k: s[q + 1], sn, x: x0 + w16(own, e + 4) * 32 + (sq & 31), y: y0 + w16(own, e + 6) * 32 + (sq >> 5 & 31), n: s[q + 6] });
+  }
+  return { recs, jn: w16(own, D + 2), jpn: w16(own, D + 4) };
+}
+
 // (dq0traces' budget: a square of a walk at the turns pace, its look every third square, the denizens' turn at each
 // slice, the world's journal and its store's taking it in: cycles; measured 1,460,275 a square on its walk back across the
 // cell, 5 squares; the same walks at seed 3 with no traces, the slice before, within 0.2-0.6% of them: the journal's
@@ -714,6 +759,66 @@ module.exports = {
         else {
           const out = w1.flatMap(t => t.after.actors).filter(a => a.name === 'giant rat' && (a.y > 32722 || a.x > 32721));
           if (out.length) f.push('rats with no trail beside them come out all the same: ' + JSON.stringify(out.map(a => [a.x, a.y, a.doing])));
+        }
+        return f;
+      },
+      sdcard: true
+    },
+    {
+      // (dq0journalclr: trailclr's, 2026-12-17, W17's first item: the traces' journal's counts (TJ_AT's n and pn, in the
+      // denizens' bank) were read before anything wrote them: hub_create cleared the shared records' banks from the senses'
+      // on, not the denizens' bank below them, so a game began with whatever the board's RAM, or the game before it, left
+      // there: its first take-in put up to 128 passings never made in the traces' store, and a hunter by smell sniffed
+      // them.  Seeded here as the board's RAM might hold it (JC_*), then a second game on the same banks, the first's
+      // journal left in them)
+      name: 'dq0journalclr', near: ['senses', 'denizens'], what: 'Dingus Quest Zero\'s traces\' journal begun empty with each game (slice 4.1\'s journal; W17\'s first item, trailclr\'s, 2026-12-17: the UI\'s hub_create clears the denizens\' bank as it clears the shared records\' banks): at seed 3 with the hand-written theme\'s hostile giant rats (dq0scent\'s scene), the journal seeded as the UI first reaches its bank, as the board\'s RAM might hold it (its counts 257; a kobold\'s passings on the first room\'s squares; the character\'s, a trail from the room\'s far end out of its doorway and along the passage west, all at time 0): as the first line is typed, the journal\'s counts the game\'s own (the character\'s none) and the traces\' store after its first take-in holding no kobold\'s trace and none of the character\'s; the rats held at the room\'s far end, the character gone round the corner in the dark and five minutes waited: none of them come out (no real trail beside them, the seeded one never theirs to follow); then a second game on the same banks, the first\'s journal left in them: as its first line is typed, its counts its own and its store holding none of the first game\'s passings',
+      init: 't_rc', cycles: 2500e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['mkdir /ram/g', 'cp /sd/0/games/lib/dq0/inhabit.txt /ram/g/theme.txt', 'echo ml clu 60 >> /ram/c.hm',
+        'dq0 -p t -s 3 -c /ram/c.hm -T -d /ram/g', 'step west', 's', 'go west', 'go west', 'douse the lit torch', ...Array(5).fill('wait 1 minute'), 'quit',
+        'dq0 -p t -s 3 -c /ram/c.hm -T', 'quit', 'echo $status'] })), bankFill: jcSeed },
+      start(m) {      // (The seed's hook, the store read at each game's first line, and dq0scent's second scene: the rats at the far end, held)
+        JC.m = m; JC.seeded = null;
+        JC.cur = parseInt(/^al ([0-9A-F]+) \._hub_cur$/m.exec(fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1'))[1], 16);
+        this.jc = { stores: [] };
+        const a = m.acia, read = a.read;
+        let typed = '', last = '';
+        a.read = (r, t) => {                    // (At each game's first line's first key: the store as its first take-in left it)
+          if (r === 0 && a.rdrf) {
+            const c = a.rx;
+            if (c === 13) { last = typed; typed = ''; }
+            else if (c >= 32 && c < 127) {
+              if (!typed && /^dq0 /.test(last) && this.jc.stores.length < 2) { try { this.jc.stores.push(jcStore(m)); } catch (e) { this.jc.stores.push({ err: e.message }); } }
+              typed += String.fromCharCode(c);
+            }
+          }
+          return read(r, t);
+        };
+        const hold = (h, L) => { const now = h[L.now] | h[L.now + 1] << 8 | h[L.now + 2] << 16, t = now + 900; for (let k = 0; k < L.nactors; k++) { const o = L.actor + k * L.actorSize + L.aReady; if (h[L.actor + k * L.actorSize + L.aName]) { h[o] = t & 255; h[o + 1] = t >> 8 & 255; h[o + 2] = t >> 16 & 255; h[o + 3] = 0; } } };
+        const room = sq => (h, L) => { const R = dq0Rec(m); let n = 0; for (let k = 0; k < L.nactors; k++) if (h[L.actor + k * L.actorSize + L.aName]) { const a = L.actor + k * L.actorSize, o = R.at(h[a + L.aDen]), [x, y] = sq[n++ & 3]; h[a + L.aX] = R.mem[o + R.X] = x & 255; h[a + L.aX + 1] = R.mem[o + R.X + 1] = x >> 8; h[a + L.aY] = R.mem[o + R.Y] = y & 255; h[a + L.aY + 1] = R.mem[o + R.Y + 1] = y >> 8; } h[L.denSeq] = h[L.denSeq] + 1 & 255; hold(h, L); };
+        dq0Scene(m, [{ g: 1, line: 'step west', n: 1, call: room([[32719, 32721], [32720, 32721], [32719, 32722], [32720, 32722]]) },
+          ...['douse the lit torch', 's', 'go west'].map(line => ({ g: 1, line, n: 1, call: hold })), { g: 1, line: 'go west', n: 2, call: hold }]);
+      },
+      expect: ['% echo $status'],
+      check(m) {
+        const T = dq0Turns(m), f = [], jc = this.jc || { stores: [] };
+        if (!JC.seeded) return ['the denizens\' bank not seeded as the UI first reached it'];
+        const g1 = T.of('dq0 -p t -s 3 -c /ram/c.hm -T -d /ram/g'), g2 = T.of('dq0 -p t -s 3 -c /ram/c.hm -T');
+        this.notes = ['the denizens\' bank (shared bank ' + JC.seeded.k + ') seeded: the journal\'s counts ' + JC.seeded.n + ', its rings\' passings'];
+        [['the first game', g1, 'step west'], ['the second game', g2, 'quit']].forEach(([name, g, line], i) => {
+          const s = jc.stores[i], l = g ? T.of(line, g.k) : null, j = l && l.at && l.at.journal;
+          if (!j) f.push(name + ': its first line\'s journal not read');
+          else if (j.pn !== 0 || j.n >= JC_COUNT) f.push(name + ': its journal\'s counts not its own as its first line is typed: ' + j.n + ', ' + j.pn);
+          if (!s || s.err) { f.push(name + ': the traces\' store not read as its first line was typed' + (s ? ': ' + s.err : '')); return; }
+          const kob = s.recs.filter(r => r.k === JC_KOBOLD), pc = s.recs.filter(r => r.k === 0);
+          if (kob.length) f.push(name + ': a kobold\'s traces, never made, in the store after its first take-in: ' + JSON.stringify(kob.slice(0, 4)));
+          if (pc.length) f.push(name + ': the character\'s traces in the store before it has moved: ' + JSON.stringify(pc.slice(0, 4)));
+          this.notes.push(name + ': the store after its first take-in ' + s.recs.length + ' records, its journal taken in to ' + s.jn + ' and ' + s.jpn);
+        });
+        const w = T.filter(t => g1 && t.k > g1.k && t.line === 'wait 1 minute').slice(0, 5);
+        if (w.length !== 5 || !w.every(t => t.after)) f.push('the first game\'s waits not played');
+        else {
+          const out = w.flatMap(t => t.after.actors).filter(a => a.name === 'giant rat' && (a.y > 32722 || a.x > 32721));
+          if (out.length) f.push('rats held where no real trail is beside them come out (the seeded one followed): ' + JSON.stringify(out.map(a => [a.x, a.y, a.doing])));
         }
         return f;
       },
