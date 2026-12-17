@@ -211,7 +211,10 @@ unsigned char __fastcall__ make_chunk (unsigned char sn, unsigned cx, unsigned c
         hub_map (WORLD_BANK);
     }
     sl = &WREC->cslot[k];
-    sl->used = 1;
+    sl->used = 0;                               /* (None of the readers' till its chunk's in it, finish's: as one made
+                                                **   ahead is, a slot free to them; else a look, the sky's emitters, the
+                                                **   lit rooms round the eyes read the one it held, or the board's RAM:
+                                                **   trailclr's, 2026-12-17) */
     sl->sn = sn;
     sl->cx = cx;
     sl->cy = cy;
