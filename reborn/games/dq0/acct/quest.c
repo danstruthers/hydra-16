@@ -122,7 +122,6 @@ static unsigned char __fastcall__ line_of (const char* key, char* out, unsigned 
 
 unsigned rw_pence;
 signed char rw_stand;
-char rw_thing[16];
 static char rw_words[480];
 static unsigned char rw_has, rw_out;
 
@@ -147,7 +146,7 @@ void o_reward (void)
 
     rw_pence = rw_has = 0;
     rw_stand = 0;
-    *rw_thing = 0;
+    *rw_thing = rw_thing[RW_THING - 1] = 0;
     if (n < 1 || n > LIFE_DUNGEONS) {
         return;
     }
@@ -193,7 +192,7 @@ void o_reward (void)
         rw_pence = atoi (v[0]);
         rw_stand = atoi (v[1]);
         if (strcmp (v[2], "-")) {
-            strncpy (rw_thing, v[2], sizeof rw_thing - 1);
+            strncpy (rw_thing, v[2], RW_THING - 1);
         }
         cash += (unsigned long) rw_pence * PENNY;   /* (Paid as it comes into town: what's paid for the time between with the rest) */
         L.h.reputation += rw_stand;
