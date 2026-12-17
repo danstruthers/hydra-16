@@ -244,13 +244,10 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   the sweep's worsts 560,701 / 552,054 / 579,901, the suite's worst first letter 596,376. The UI's main RAM 3,199
   free; dq0rom 79, overlay 13 78.
 - **W17. After winbyte** (built/2026-12-16-winbyte.md sections 11 and 12):
-  - **The traces' journal's counts are never cleared** (finding 5; a bug): TJ_AT's n and pn (DEN_BANK at $1300) are
-    read by the world's trod and ring() and the minds' hunter by smell (dq0d.c 2470) before anything writes them. On
-    the board they come up random, so the first take-in can put up to 128 junk passings in the traces' store, and a
-    hunter by smell sniffs junk squares till 64 real passings are written. The sim's 0s hide it; HYDRA_BANKFILL shows
-    it. Who clears (its question 2; decided by the build's own rule, not asked): hub_create already clears the shared
-    records' banks (SIGHT_BANK to WORLD_BANK) as the hub is made; DEN_BANK, below them, was left out. Clear it there
-    too (or its journal), so the board starts as the tested sim does. Not built.
+  - (The traces' journal's counts never cleared: **fixed** in trailclr, 2026-12-17, built/2026-12-17-trailclr.md:
+    hub_create clears DEN_BANK to WORLD_BANK, so neither the board's power-up RAM nor a session's game before is taken
+    in as this game's traces; with it a race in the maker (a chunk's slot read before its chunk was in it). Its
+    follow-ups are W18.)
   - **A look one way at high Eyesight into a lit room nears D17** (finding 1; past 90%, to win back): dq0lookstir's
     scene at Eyesight 10, at the real paces, the longest pause 1,733,000-1,765,000 cycles (97-98.6%): the senses' far
     look (s_view, way_grid, its parts copied in). The base's was longer still. No suite test times it (dq0looknear
@@ -260,9 +257,9 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
     pace, as built. It changes no sentence there; it keeps the maker giving way through the far part (one pause
     1,406,477 -> 1,489,217, 83%).
   - **The suite with the banks filled by default** (its question 3; decided by P1 and section 8, not asked: the
-    board's RAM comes up random, not 0s): after the journal's fix, the suite runs with HYDRA_BANKFILL. bdivs (finding
-    6: its expected bytes include a BASIC cell's never-written bytes) compares the number's own bytes, or the base's
-    tests run unfilled. Not built.
+    board's RAM comes up random, not 0s): after the journal's fix (trailclr, done), the suite runs with
+    HYDRA_BANKFILL. bdivs (finding 6: its expected bytes include a BASIC cell's never-written bytes) compares the
+    number's own bytes, or the base's tests run unfilled. Not built.
   - **What the build check can't follow** (finding 3): calls through a pointer, the kernel's entries, longjmp, the
     world's ln_seen. The runtime check covers the UI's hub_mem in every test; the maker's and the referee's bread and
     bwrite only with WINARGS=all (about 13% slower): a WINARGS=all suite now and then.
@@ -280,6 +277,27 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   its longest pause 393,600 (35.1%) and whole (9.4%), dq0lookfar's turn left's first letter (5.4%), dq0starttime
   (5.9%). D17: the sweep's worsts 575,757 / 556,267 / 554,001; the suite's worst first letter 619,862 (86%) and
   worst pause 1,608,753 (89.9%), both dq0lookfar's, timing. The UI's main RAM 3,186 free; dq0rom 73, overlay 13 114.
+- **W18. After trailclr** (built/2026-12-17-trailclr.md):
+  - **All 26 hub banks cleared as the hub's made?** (its open question 1; decided by section 8, not asked: no). The
+    survey found every other bank written by its owner before anything reads it; clearing them would cost some 1.2M
+    cycles (0.4%) a start for nothing found. The suite with the banks filled (W17) is what catches the next one.
+  - **dq0lookfar's played first look, whole 6.2M** (157.6% over its trend of 2.4M, in every layout; traced at the
+    merge): the session's fifth game, which on the base began with the four games' traces in its store. A rat now
+    stirs in sight just after the look, and "whole" runs to the prompt, so it counts that news. The look's own words
+    are the base's (first letter 326,156, longest pause 547,996). Take the trend as it is now, or measure a look's
+    own words for its whole.
+  - **Smaller**: cast_row reads squares outside the grid way_grid made (harmless); dq0nacct reads 6 bytes of its own
+    bank before writing them (the account, on hold); a read-before-write mode in machine.js not committed (on, about
+    1.65 times as long a test).
+
+  trailclr **merged** 2026-12-17 (c6135989): the suite 615 of 615 on the merged head (dq0journalclr new); against
+  winbyte's merge 6 tests past the noise list, as the report traces: dq0prints and dq0housefaults the old traces gone
+  (at the turns pace too, every layout: "A few sandalled feet", not "Several", in a session's later game; no
+  second rat following game 15's trail), dq0scene and dq0askhold the old traces and timing, dq0keptfirst and
+  dq0lookstir timing. With the banks filled every DQ0 test as its plain run. The books clean; no ROM chip changed
+  (gamerom.bin 49131da5, prom0-2 the same). Trends past 5%: dq0lookfar's played first look's whole (above),
+  dq0answer's menacing look's longest pause (32.4%), dq0starttime (5.6%). D17: the sweep's worsts 594,627 / 570,665
+  / 569,969 (79-83%, timing, profiled); the suite's worst first letter 591,548, its worst pause 1,578,777.
 - **G17.** dq0answer's things lines at 81-87%: a speed branch of their own (ix_pick, o_pacing)? A referee's blow giving
   way to a typed line? Source: speed13 1, 2. RT1's stage 3 (rt3, 2026-12-10, built/2026-12-09-rt3.md sections 4
   and 8) didn't change the whetstone's own work (its worst window's foreground 562,325 cycles, the base's 562,060; no
