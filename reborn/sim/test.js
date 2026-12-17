@@ -18,14 +18,16 @@
 // run, and all of them after the tests.
 // The window copies in every dq0 test (sim/lib/winargs.js: the UI's hub_mem given both its addresses in the bank
 // window, its caller's own byte there, fails the test).  WINARGS=0: none; WINARGS=all: the maker's and the referee's
-// bread and bwrite too (some 13% slower).
+// bread and bwrite too (some 13% slower).  HYDRA_BANKFILL=0xNN: each bank's bytes that byte as it's first reached (the
+// sim's own 0s otherwise; the board's RAM comes up random: ../base/sim/lib/machine.js's bankFill), a byte read before
+// it's written shown up, as a hub bank's bytes past the hub's struct (winbyte's survey, 2026-12-16).
 // RULES=NAME (null ...): the dq0 tests run with that ruleset's referee (games/dq0/RULESETS.md: dq0 -r NAME added to
 // each dq0 line typed), and with no test named, those that are meaning checks (tests.js's meaning: true: their checks
 // what happened, not its words) are the ones run (of --near's, or --changed's, with them).
 // The tests a change can affect (--changed [REF], --near AREA, --list: the base's runner's, ../base/sim/select.js, with
 // tests/areas.js's table), and the tiers of checks (--tier report|lead: sim/tiers.js, tests/TESTING.md).
 //
-// Usage: [GUARDS=0|note] [HUBOWN=0|1] [WINARGS=0|all] [RULES=NAME] [HYDRA_MODULES=N] node sim/test.js [NAME ...] [--changed [REF]] [--near AREA,...]
+// Usage: [GUARDS=0|note] [HUBOWN=0|1] [WINARGS=0|all] [HYDRA_BANKFILL=0xNN] [RULES=NAME] [HYDRA_MODULES=N] node sim/test.js [NAME ...] [--changed [REF]] [--near AREA,...]
 //          [--list] [--build] [-v] [--seed N] [-j N] [--dl] [--modules N]
 //        node sim/test.js --tier report|lead [--changed REF] [-j N] [--seed N] [--list]
 'use strict';
