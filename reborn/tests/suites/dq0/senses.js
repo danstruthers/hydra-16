@@ -421,6 +421,128 @@ function dq0LookNearTest() {
   };
 }
 
+// dq0lookstir: a denizen's stir held through a look one way's two parts (the user's, 2026-11-18: "a denizen's stir is held
+// until a look's far part is told: the look reads as one piece"; winbyte's, 2026-12-16: way.c's hold, the hub's ui_cmd as
+// the near part's told, had copied its own byte, uc, with the hub's bank 0 in the window: bank 0's byte copied, the hold
+// never set).  dq0looknear's scene (seed 7's dark hall below the lit kitchen, "look north": the hall's table first, then
+// the kitchen through the open door and what lies in it) at the real paces, relaxed, normal and menacing, a lantern lit,
+// a character of Eyesight 7 (the kitchen seen, the far part's look cheaper than Eyesight 10's: a theme of rats, none of
+// whose lairs is placed near the hall at 7, one of them put out beside the character by the minute's wait and made an
+// actor): a wait, every other denizen sent far off and that one put beside the character (to its left, watching it);
+// "look north"'s first key changes its doing (the world's bodies' look: a stir,
+// E_VIEW V_STIR, held as the line's typed, main.c's stir_held), the line's other keys held till the stir's posted (LS_HOLD
+// at most), then let go.  The look's near part told, its far part a while after it (the senses' look twice as far, past a
+// real quiet of the Enter's: news_wait's quarter second): the stir told after the far part, never between the two.  At
+// the turns pace it's told at the answer's end anyway, base or not (events' E_READY: the scene at the turns pace, the
+// stir held at the Enter and told after the far part both ways; winbyte's, 2026-12-16), not checked here.  The look's first letter and
+// its longest pause held to the user's D17
+const LS_LINES = ['light the lantern', 'light the torch in the sconce', 'face north', 'open the door behind me', 's', 'turn around', 'move south 4 squares',
+  'face north', 'wait 1 minute', 'wait', 'look north'], LS_HOLD = 80e6, LS_AFTER = 300000;
+function dq0LookStirTest() {
+  const pre = ['bind -a /sd/0/games /bin', 'echo b115200 >/dev/serctl', 'echo sky 0 >> /ram/s.sc', 'hmchar -q -s 5 -u feudal -c clothier -o /ram/c.hm',
+    'cp /ram/c.hm /ram/e.hm', 'echo att eye 7 >> /ram/e.hm', 'mkdir /ram/g', "echo 'faction | Vermin | rat | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", 'mkdir /ram/h', 'mkdir /ram/i',
+    'cp /ram/g/theme.txt /ram/h/theme.txt', 'cp /ram/g/theme.txt /ram/i/theme.txt'];
+  const lines = [...pre, ...KF_PACES.flatMap((p, i) => ['dq0 -p ' + p + ' -s 7 -c /ram/e.hm -S /ram/s.sc -k lantern -d ' + KF_DIRS[i][0], ...LS_LINES, 'quit']), 'echo $status'];
+  return {
+    name: 'dq0lookstir', meaning: true, near: ['senses', 'denizens', 'time'],
+    what: 'Dingus Quest Zero\'s stir held through a look one way\'s two parts (the user\'s, 2026-11-18: "a denizen\'s stir is held until a look\'s far part is told: the look reads as one piece"; way.c\'s hold of the hub\'s ui_cmd, set at last by winbyte, 2026-12-16): dq0looknear\'s scene (seed 7\'s dark hall below the lit kitchen, a character of Eyesight 7 at the hall\'s far side, a lantern lit) at the relaxed, normal and menacing paces, one of a theme\'s rats put out beside the character, the rest far off; "look north"\'s first key changing its doing, a stir posted and held as the line\'s typed (its other keys held till it is); the look\'s near part (the hall\'s table) and its far part (the kitchen through the open door) told with the stir after both, never between them; the look\'s first letter and longest pause within the user\'s D17',
+    init: 't_rc', cycles: 2400e6,
+    machine: { input: dq0Typed(lines) },
+    expect: ['% echo $status'],
+    start(m) {
+      this.timer = dq0Timer(m);
+      const H = require('../../../games/dq0/hubgen.js').load(), a = m.acia;
+      const lbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1'), lab = n => { const x = new RegExp('^al ([0-9A-F]+) \\._' + n + '$', 'm').exec(lbl); return x ? parseInt(x[1], 16) : -1; };
+      const STIR = lab('stir_held'), TASK = H.off('struct hub', 'task'), S = this.S = { looks: [], k: [] };
+      const ui = () => { const h = m.dq0 && m.dq0.bank(0), t = h ? h[TASK] : 0; return t && m.taskRam[t]; };
+      const D = n => H.off('den', n), LR = n => H.off('lair', n), LAIR = H.off('pop', 'lair'), LSIZE = H.size('lair');
+      const dlbl = fs.readFileSync(path.join(TESTS, '..', 'obj', 'games', 'dq0d', 'dq0d.lbl'), 'latin1'), OWE = parseInt(/^al ([0-9A-F]+) \._owe$/m.exec(dlbl)[1], 16);
+      dq0Scene(m, KF_PACES.flatMap((p, i) => {  // (The minute's wait's: one of the theme's rats, its lair not placed yet (none
+        const near = { g: i + 1, line: 'wait 1 minute', n: 1 };   //   is near the hall at Eyesight 7), put out beside the
+        near.call = (h, L) => {                 //   character to its left as the minds' s_place would put it, its lair
+          const R = dq0Rec(m), w16 = (o, v) => { R.mem[o] = v & 255; R.mem[o + 1] = v >> 8 & 255; };   //   placed; made an
+          const x = (h[L.pcX] | h[L.pcX + 1] << 8) - 1, y = h[L.pcY] | h[L.pcY + 1] << 8;   //   actor in the minute, the
+          const j = [...Array(224).keys()].find(j => R.mem[R.at(j) + D('kind')] && !(R.mem[R.at(j) + D('flags')] & 7));   //   minds owing
+          if (j === undefined) return;          //   the denizens near their enlisting as after a move (dq0d.c's owe,
+          m.taskRam[h[TASK + H.tasks.indexOf('denizens')]][OWE] = 1;   //   enlist_near's: within ACT_R))
+          const o = R.at(j), lid = R.mem[o + D('lid')] | R.mem[o + D('lid') + 1] << 8;
+          R.mem[o + D('flags')] |= 1;           // (D_OUT)
+          R.mem[o + D('sn')] = R.mem[o + D('lsn')] = h[L.pcSn];
+          w16(o + D('x'), x); w16(o + D('y'), y); w16(o + D('hx'), x); w16(o + D('hy'), y);
+          R.mem[o + D('lrx')] = R.mem[o + D('lry')] = 7;
+          R.mem[o + D('face')] = 2;
+          for (let b = 0; b < 4; b++) R.mem[o + D('ready') + b] = h[L.now + b];
+          for (let l = 0; l < 64; l++) {        // (Its lair placed: s_place never moves it)
+            const q = LAIR + l * LSIZE;
+            if (R.mem[q + LR('kind')] && (R.mem[q + LR('id')] | R.mem[q + LR('id') + 1] << 8) === lid) R.mem[q + LR('flags')] |= 1;
+          }
+          h[L.denSeq] = h[L.denSeq] + 1 & 255;
+        };
+        const s = { g: i + 1, line: 'wait', n: 1, beside: 6, set: { attitude: 3, doing: 0 } };
+        s.call = (h, L, K, at) => { s.k = [...Array(L.nactors).keys()].find(k => h[at(k) + L.aState] && h[at(k) + L.aName]); S.k[i] = s.k; if (s.k !== undefined) dq0Alone(m, h, L, K, at, s.k); };
+        return [near, s];
+      }));
+      const read = a.read;                      // (dq0Scene's, the timer's under it)
+      let typed = '', g = 0, n = 0, cur = null;
+      a.read = (r, t) => {
+        if (r === 0 && a.rdrf) {
+          const c = a.rx;
+          if (c === 13) {
+            if (/^(?:\S*\/)?dq0 -p /.test(typed)) { g++; n = 0; } else n++;
+            if (cur && !cur.enter) { cur.enter = a.rxAt; const u = ui(); cur.held = u && STIR >= 0 ? u[STIR] : -1; }
+            typed = '';
+          } else if (c >= 32 && c < 127) {
+            if (!typed && g > 0 && n === LS_LINES.indexOf('look north') && m.dq0 && m.dq0.bank(0) && S.looks.length < g) {   // (Its look's first key:
+              cur = { g, key: a.rxAt, pos: m.out.length, stirAt: 0 };                                                     //   the stir, the rest held)
+              S.looks.push(cur);
+              const k = S.k[g - 1];
+              if (k !== undefined) {
+                a.rxDelay = LS_HOLD;
+                dq0SceneNow(m, (h, L, K, at) => { h[at(k) + L.aDoing] = K.DO_WATCH; h[L.denSeq] = h[L.denSeq] + 1 & 255; }, null, 'dq0lookstir\'s stir', false);
+              }
+            }
+            typed += String.fromCharCode(c);
+          }
+        }
+        return read(r, t);
+      };
+      m.dq0Watch = (k, off, v) => {             // (The world's ring: its stir posted, the bodies' look's E_VIEW V_STIR, the keys let go;
+        const h = m.dq0 && m.dq0.bank(0), { L } = m.dq0.layout();   //   the look's two parts posted, E_VIEW V_LOOKED)
+        if (!cur || !h || m.sharedBanks()[k] !== h || off !== L.eqHead) return;
+        const q = L.eq + ((v - 1) & (L.eqSize - 1)) * L.msg;
+        if (cur.enter && h[q] === H.C.E_VIEW && !h[q + 1] && h[q + L.mW1] === H.C.V_LOOKED && (cur.parts = cur.parts || []).length < 2) cur.parts.push(m.cpu.cyc - cur.enter);
+        if (cur.enter || cur.stirAt) return;
+        if (h[q] === H.C.E_VIEW && !h[q + 1] && h[q + L.mW1] === H.C.V_STIR) { cur.stirAt = m.cpu.cyc; if (a.rxDelay > LS_AFTER) a.rxDelay = LS_AFTER; }
+      };
+    },
+    check(m) {
+      const f = [], notes = this.notes = [], S = this.S;
+      if (S.looks.length !== KF_PACES.length) f.push(S.looks.length + ' looks typed, not ' + KF_PACES.length);
+      if (S.k.length !== KF_PACES.length || S.k.some(k => k === undefined)) f.push('no denizen to keep beside the character in each game: ' + JSON.stringify(S.k));
+      S.looks.forEach((c, i) => {
+        const id = KF_PACES_NAME[c.g - 1], next = S.looks[i + 1], p = dq0Prose(m.out.slice(c.pos, next ? next.pos : undefined));
+        const st = p.search(/Something stirs/), t = p.search(/lies \([A-Z]\) a table\./), k = p.indexOf('Through the open door ahead you see');
+        notes.push(id + ': stir posted ' + (c.stirAt ? c.stirAt - c.key : 'never') + ' after the first key, held ' + c.held + ' at the Enter; the look\'s two parts posted ' + JSON.stringify(c.parts || []) + ' after it; table ' + t + ', stir ' + st + ', kitchen ' + k);
+        if (!c.stirAt) f.push(id + ': no stir posted with the line\'s keys held (' + LS_HOLD + ' cycles)');
+        if (c.held < 1) f.push(id + ': the stir not held as the look was entered (stir_held ' + c.held + '): the scene tests nothing');
+        if (t < 0 || k < 0 || t > k) f.push(id + ': not the table, then what\'s through the door: ' + p.slice(0, 500));
+        if (st < 0) f.push(id + ': the stir not told: ' + p.slice(0, 500));
+        else if (t >= 0 && k >= 0 && st > t && st < k) f.push(id + ': the stir told between the look\'s near part and its far part: ' + p.slice(Math.max(0, t - 40), k + 80));
+      });
+      for (let gi = 0; gi < KF_PACES.length; gi++) {   // (The look's first letter and its longest pause: the user's D17)
+        const T = this.timer.game(gi, LS_LINES.map(l => ({ line: l, want: l === 'look north' ? 'You peer ahead' : '*' })));
+        const lt = T[LS_LINES.indexOf('look north')], id = KF_PACES_NAME[gi] + ' look north';
+        if (!lt || lt.first === null) { f.push(id + ': no answer found'); continue; }
+        if (target(this, id + ': first letter', lt.first, D17.first)) f.push(id + ': its first letter ' + lt.first + ' cycles from Enter (the user\'s ' + D17.first + ')');
+        if (target(this, id + ': pause', lt.pause, D17.pause)) f.push(id + ': a pause of ' + lt.pause + ' cycles in its words (the user\'s ' + D17.pause + ')');
+        notes.push(id + ': first letter ' + lt.first + ', pause ' + lt.pause + ' from ' + lt.pauseFrom + ' (' + JSON.stringify(lt.pauseAt) + ')');
+      }
+      return f;
+    },
+    sdcard: true
+  };
+}
+
 // dq0askheld: a soft question standing as other news of the long task comes (the delays' round, fight soak's seed 358, on the
 // tree before it: "Keep waiting?", then more of its news, "go on" taken for a command held till the character was free, the
 // world waiting on the answer: no prompt again, a true hang).  At seed 3 digging, "You're tiring.  Keep digging?", a light's
@@ -906,6 +1028,7 @@ module.exports = {
     dq0LookFarTest(true),
     dq0LookKeysTest(),
     dq0LookNearTest(),
+    dq0LookStirTest(),
     dq0AskHeldTest(),
     dq0RestBusyTest(),
     (() => {

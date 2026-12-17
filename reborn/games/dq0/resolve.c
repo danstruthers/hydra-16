@@ -419,7 +419,9 @@ unsigned char o_resolve (void)
         it_is (&cmd.other);
     }
     if (cmd.action == VB_DIG) {
-        hub_mem (0, &HUB->dig_kind, "", 1);     /* (None named, the best to hand) */
+        hub_mem (0, &HUB->dig_kind, nil, 1);    /* (None named, the best to hand: main.c's "", the main RAM's; this
+                                                **   overlay's own is in its bank, not there as hub_mem puts the hub's
+                                                **   bank 0 in the window: bank 0's byte copied before winbyte's) */
     }
     if (cmd.prep == PR_WITH && !tool_ok ()) {   /* (What it's done with: to hand, else refused) */
         return RV_DONE;

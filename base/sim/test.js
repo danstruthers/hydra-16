@@ -29,8 +29,9 @@
 // From Node: setup(env) gives the runner a system: { root (its folder: obj/build.json's options), tests, IRQ_OFF_MAX,
 // image(t) (its own; the base's tests still the base's), build(), pcFolder(t, opt), runDl(t, machine, opt, extra),
 // self (the file a test's process runs: its --one), instrument(t, opt) (or none: a test's own watch on the machine,
-// { boot: its boot's options, attach(m) as it's booted, judge(m) -> { failures, notes } }, sim/lib's emulator's
-// alone), summary(list, opt) (after the tests, before the count), areas (its tests/areas.js: { rules, areasOf }),
+// { boot: its boot's options (its pcWatches added to the run's, its log called after the run's), attach(m) as it's
+// booted, judge(m) -> { failures, notes } }, sim/lib's emulator's alone), summary(list, opt) (after the tests,
+// before the count), areas (its tests/areas.js: { rules, areasOf }),
 // testFiles (its tests files: { path from the repository's top: the tests it makes }), testHelpers (the helper modules
 // their entries use: [path from the top]: select.js's testTexts), ref (--changed's default; none, select.js's defaultRef),
 // restrict(list, opt) (the list when no NAME's given, the system's narrowing of it: HydraOS's RULES=NAME, the meaning
@@ -95,8 +96,10 @@ function runTest(t, opt) {
   const pc = t.pc ? env.pcFolder(t, opt) : null, ins = env.instrument ? env.instrument(t, opt) : null;
   const prom = image(t), tm = t.machine || {};                // (A getter's, once)
   const sc = env.scenes ? env.scenes(t, tm, prom, opt) : null;   // (The system's scenes: the test taken up where one like it was left)
-  m = boot(Object.assign({ root: env.root, acia: built().acia, prom, seed: opt.seed, marks: markNames, log, trace: 0,
-    pcWatches: bootDone === undefined ? [] : [{ pc: bootDone, page: 0 }] }, tm, pc ? { pcHost: pc.host } : {}, ins ? ins.boot : {}));
+  const o = Object.assign({ root: env.root, acia: built().acia, prom, seed: opt.seed, marks: markNames, log, trace: 0,
+    pcWatches: bootDone === undefined ? [] : [{ pc: bootDone, page: 0 }] }, tm, pc ? { pcHost: pc.host } : {}), ib = ins ? ins.boot || {} : {};
+  m = boot(Object.assign(o, ib, ib.pcWatches ? { pcWatches: [...(o.pcWatches || []), ...ib.pcWatches] } : {},   // (An instrument's PC
+    ib.log ? { log: (f => s => { f(s); ib.log(s); })(o.log) } : {}));                                            //   watches beside the run's, its log after)
   m.pc = pc;
   if (sc) sc.watch(m);
   if (ins) ins.attach(m);

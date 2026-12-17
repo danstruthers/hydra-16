@@ -168,7 +168,7 @@ const struct burn* __fastcall__ burn_of (unsigned char k)
     static struct burn b;
     const struct burn* p;
 
-    hub_map (CAT_BANK);
+    hub_map (CAT_BANK);                         /* (winargs: banked burns, its bank put in first) */
     for (p = burns; p < burns + NBURNS; ++p) {
         if (p->kind == k) {
             b = *p;

@@ -563,6 +563,50 @@ module.exports = {
       sdcard: true
     },
     {
+      // (dq0digbest: winbyte's, 2026-12-16, W16's first base bug: resolve.c's dig with no tool named put its own "" in the
+      // hub's dig_kind by hub_mem, the "" in its overlay's bank, read with the hub's bank 0 in the window: bank 0's byte
+      // at that address copied, past the hub's own bytes (hub_create clears the hub's struct only), random on the board,
+      // zero in the sim unless it's seeded.  Seeded here: every byte of bank 0 past the hub the lantern's kind, as the
+      // dig's typed; the dig, no tool named, the best to hand all the same: the pick)
+      name: 'dq0digbest', near: ['map'], meaning: true, what: 'Dingus Quest Zero\'s dig with no tool named done with the best to hand (slice 4.0\'s digging; the hub\'s dig_kind, resolve.c\'s, 0 with no tool named: winbyte\'s, 2026-12-16, the "" it was copied from read in the hub\'s bank 0, past the hub\'s own bytes, never cleared): at seed 3 by the stairway (dq0 -T, a pick and a lantern carried, the lantern lit), every byte of bank 0 past the hub set to the lantern\'s kind as "dig south" is typed; the dig begun with the pick, told so, the referee\'s tools the pick',
+      init: 't_rc', cycles: 1000e6,
+      machine: { input: dq0Typed(dq0Game({ lines: ['dq0 -p t -s 3 -c /ram/c.hm -k pick,lantern -T -R 1', 'light the lantern', 'dig south', 'quit', 'echo $status'] })) },
+      start(m) {
+        const H = require('../../../games/dq0/hubgen.js').load(), a = m.acia, read = a.read, HUB = H.size('struct hub');
+        let typed = '', last = '';
+        this.seeded = null;
+        a.read = (r, t) => {                    // (At "dig south"'s first key: bank 0 past the hub, the lantern's kind)
+          if (r === 0 && a.rdrf) {
+            const c = a.rx;
+            if (c === 13) { last = typed; typed = ''; }
+            else if (c >= 32 && c < 127) {
+              if (!typed && last === 'light the lantern' && !this.seeded && m.dq0 && m.dq0.bank(0)) {
+                const { L } = m.dq0.layout(), h = m.dq0.bank(0), cat = m.dq0.bank(L.catBank);
+                const name = k => { let n = ''; for (let j = 0; j < 14 && cat[k * L.kindSize + j]; j++) n += String.fromCharCode(cat[k * L.kindSize + j]); return n; };
+                const k = [...Array(L.nkinds).keys()].find(k => k && name(k) === 'lantern');
+                if (k) { h.fill(k, HUB, 0x2000); this.seeded = { k, from: HUB }; }
+              }
+              typed += String.fromCharCode(c);
+            }
+          }
+          return read(r, t);
+        };
+      },
+      expect: ['% echo $status'],
+      check(m, out) {
+        const T = dq0Turns(m), f = [], d = T.find(t => t.line === 'dig south'), s = dq0Prose(out);
+        if (!this.seeded) return ['bank 0 past the hub not seeded as "dig south" was typed'];
+        this.notes = ['bank 0 from ' + this.seeded.from + ' to its end seeded with ' + this.seeded.k + ' (the lantern\'s kind)'];
+        if (!d) return ['"dig south" not typed'];
+        dq0Need(f, d, 'E_DIG', { how: 'D_BEGUN' }, 'the dig not begun');
+        if (!d.after || !d.after.digTool.includes('pick')) f.push('the referee\'s tools ' + (d.after && JSON.stringify(d.after.digTool)) + ', not the pick');
+        const w = s.slice(s.indexOf('> dig south'));
+        if (!/You dig with your pick\./.test(w.slice(0, 600))) f.push('not told it digs with the pick: ' + w.slice(0, 400));
+        return f;
+      },
+      sdcard: true
+    },
+    {
       name: 'dq0rock', near: ['map'], what: 'Dingus Quest Zero\'s rock (slice 4.10: DUNGEON.md\'s changing the dungeon, HOUSE.md\'s rock\'s kinds and hardness; dq0/rock.h, the world\'s dig_rock, the UI\'s words), by the words told: a skilled miner (Mining 95) with a pick at seed 3 by the stairway (dq0 -T) digs a shaft down, through the floor\'s flags (a spell) into the rock; the rock\'s told as the dig comes to it, after the floor ("You\'re into flaky rock", its looks one of the rocks\'), named only after a spell that went well ("...: shale." with "The work goes well."); stopped as it\'s told ("stop"), then quit',
       init: 't_rc', cycles: 1500e6,
       machine: { input: dq0Typed(dq0Game({ lines: ['echo ml min 95 >> /ram/c.hm',

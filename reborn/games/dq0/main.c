@@ -129,6 +129,11 @@ unsigned char strike;                           /* (What it strikes with: the pa
 unsigned char shand;                            /* (The hand that holds it, if it's said: items.h's IH_*, sent with each
                                                 **   blow; the hand a thing's to go in, a hold's: slice 4.1b's) */
 char nil[1];                                    /* ("", in the main RAM: an overlay's name for othings) */
+unsigned char look_hold;                        /* (A look one way's hold, way.c's: the hub's ui_cmd its line's bit (1)
+                                                **   and this, each its holder's to set and let go, winbyte's, 2026-12-16:
+                                                **   main's writes of the line's keep it, and put it in as they let the
+                                                **   line's go, its answer's news given (events'); let go at the answer's
+                                                **   end too, its far part never told (senseless as it came)) */
 char hold_w[16];                                /* (A blow's thing to take in hand first, its target found: resolve.c's,
                                                 **   part news's hold_first) */
 static unsigned char pc_gait, pc_watch;         /* (The character's file's pace and watchfulness: the referee's) */
@@ -1144,8 +1149,10 @@ void o_fore_sync (void)
         hub_mem (0, r, (const void*) &HUB->ui_want, 2);  /* (The lockstep's, at the turns pace: the world's quiet
                                                 **   for all the line set going, not its passes, the tasks' timing) */
         if (t ? (unsigned char) (k - obeat) >= 2 : r[0] == r[1]) {
-            c = owed = 0;                       /* (Its intent taken and the world round again since: an answer
-                                                **   without news to the character, if any, given) */
+            owed = 0;                           /* (Its intent taken and the world round again since: an answer
+                                                **   without news to the character, if any, given: the line's, a
+                                                **   look one way's hold, look_hold, kept) */
+            c = look_hold;
             hub_mem (0, (void*) &HUB->ui_cmd, &c, 1);
         }
     }
@@ -1521,7 +1528,9 @@ static unsigned char events (void)          /* (How many there were) */
             break;
         case E_READY:
             if (m.who == 0) {
-                busy = step_k = journeyed = stop_told = 0;
+                busy = step_k = journeyed = stop_told = look_hold = 0;  /* (look_hold: a look one way's far part
+                                                **   comes before its answer's end, a hold not let go by it (its far
+                                                **   part not told, senseless as it came) let go here, given) */
                 placing = 0;                    /* (Its walk's over, whatever its legs, wherever stopped) */
                 asking = 0;                     /* (A fight's question, its fight over as it asked: let go) */
                 heard ();                       /* (What came before it, told before the prompt: a blow's words;
@@ -1704,12 +1713,15 @@ static unsigned char events (void)          /* (How many there were) */
         }
         if (given && (saidc != said0 || m.kind == E_READY || !took)) {
             hub_map (0);
-            HUB->ui_cmd = owed = 0;             /* (Its answer given: as its words are told, not before, the world's
+            HUB->ui_cmd = look_hold;            /* (Its answer given: as its words are told, not before, the world's
                                                 **   held jobs (the denizens' intents, part den_bodies) not let in beside the
                                                 **   telling, the menacing sit's 2026-11-19; a line that took a fight's
                                                 **   round over (took), an event of the character's that tells nothing (a
                                                 **   fight-back begun, a beat) not its answer, its round's blow to come
-                                                **   still: dq0fightcmd's wait, fix2, 2026-11-24) */
+                                                **   still: dq0fightcmd's wait, fix2, 2026-11-24.  The line's let go,
+                                                **   a look one way's hold put in: its near part told now, held till its
+                                                **   far part is, way.c's, winbyte's) */
+            owed = 0;
         }
     }
     return n;
@@ -3776,7 +3788,7 @@ int main (int argc, char* argv[])
                                                 **   it, what it set going done: its den_seq's look, a stir; lock2's) */
                 continue;
             }
-            HUB->ui_cmd = 1;                    /* (A line entered: the senses' look and the minds give way at once,
+            HUB->ui_cmd |= 1;                   /* (A line entered: the senses' look and the minds give way at once,
                                                 **   not after the events and the status line; its answer first) */
             owed = 0;
             fore_sync ();                       /* (The answer's tasks in the foreground meanwhile) */
@@ -3885,7 +3897,7 @@ int main (int argc, char* argv[])
             }
             asked = 0;                          /* (Its long task, if it's one: not asked of a sound yet) */
             hub_map (0);
-            HUB->ui_cmd = 1;                    /* (A command in hand: the senses' look gives way meanwhile, from
+            HUB->ui_cmd |= 1;                   /* (A command in hand: the senses' look gives way meanwhile, from
                                                 **   its first look, at_once's, on: a line typed as a look began
                                                 **   waited for it, its parsing a third of the CPU) */
             k = 0xFF;
@@ -3895,7 +3907,7 @@ int main (int argc, char* argv[])
                 if ((k = answer_of (l)) != 0) {
                     t_line ();                  /* (Its line taken: no command) */
                     cq_drop ();
-                    HUB->ui_cmd = 0;
+                    HUB->ui_cmd = look_hold;
                     l = 0;
                 }
                 intend2 (k == 1 ? I_GO_ON : I_STOP, !k, 0);     /* (A command's stop: a fight fought on after it) */
@@ -3935,13 +3947,15 @@ int main (int argc, char* argv[])
                                                 **   first, a flight held past the next line: reach1's, 2026-11-20) */
                     }
                 }
-                HUB->ui_cmd = took != 0;        /* (Held: the next waits for the character, not parsed again.  One
-                                                **   that takes its task over (took) a command in hand all the same
-                                                **   till the character's news comes (events' given): the round it's
-                                                **   behind given way to by the world's jobs, the denizens' intents,
-                                                **   the minds, the senses and the maker, as a line typed with the
-                                                **   character free is (gw.s's); its first letter was the whole
-                                                **   round's and the background's, 1M cycles, dq0fightcmd, fix2) */
+                HUB->ui_cmd = look_hold | (took != 0);  /* (Held: the next waits for the character,
+                                                **   not parsed again.  One that takes its task over (took) a command
+                                                **   in hand all the same till the character's news comes (events'
+                                                **   given): the round it's behind given way to by the world's jobs,
+                                                **   the denizens' intents, the minds, the senses and the maker, as a
+                                                **   line typed with the character free is (gw.s's); its first letter
+                                                **   was the whole round's and the background's, 1M cycles,
+                                                **   dq0fightcmd, fix2.  A look one way's hold kept, the line typed
+                                                **   between its two parts: look_hold, winbyte's) */
                 l = 0;
             }
         } else {
@@ -4000,10 +4014,12 @@ int main (int argc, char* argv[])
             obeat = HUB->beat[T_WORLD];
             HUB->ui_giving = 0;                 /* (Given: the world on, woken to it) */
             hub_ring (T_WORLD);
-            HUB->ui_cmd = busy | owed;          /* (Its answer the world's, not yet said: the look and the minds
-                                                **   give way till the character's news comes, events'; an intent
-                                                **   sent, the character not busy, its answer owed too: a step that
-                                                **   can't be taken, the world's words) */
+            HUB->ui_cmd = look_hold | busy | owed;  /* (Its answer the world's, not yet said: the look
+                                                **   and the minds give way till the character's news comes, events';
+                                                **   an intent sent, the character not busy, its answer owed too: a
+                                                **   step that can't be taken, the world's words.  A look one way's
+                                                **   hold kept, a line answered at once between its two parts:
+                                                **   look_hold, winbyte's) */
         } else if (!(fored & FS_CMD) && !t_next ()) {   /* (Nor while a line entered waits, the turns pace's quiet:
                                                 **   its part copied in as it's taken, the world not kept waiting on the UI's
                                                 **   copy as it looks for the quiet, lock2's) */

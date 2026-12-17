@@ -307,6 +307,9 @@ unsigned char __fastcall__ othings (unsigned char op, const char* name, const ch
 extern unsigned othings_x;
 extern char nil[1];                             /* ("", in the main RAM: an overlay's name for othings, whose own "" is in its bank,
                                                 **   swapped out as othings reads it: main.c's, 2026-11-08) */
+extern unsigned char look_hold;                 /* (The hub's ui_cmd's own of a look one way, 2 from its near part told
+                                                **   till its far part is, else 0: way.c's; main's ui_cmd its line's 1
+                                                **   with it, main.c's) */
 void __fastcall__ hub_mem (unsigned char bank, void* to, const void* from, unsigned n);    /* (main.c's) Bytes
                                                 **   between a hub's bank and the main RAM, from an overlay */
 

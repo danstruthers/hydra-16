@@ -530,7 +530,7 @@ static unsigned nit[SEE_ITEMS];                 /*   lights far off it told: the
 static unsigned char nni, nden[SEE_DENS], nnd, ngl[SEE_GLOWS], nng, nany;   /*   told anything at all; its openings, */
 static struct beyond nb[SEE_BEYOND];            /*   what's beyond them told (0xFF, held back: none); and a part
                                                 **   with its rest to come told (WM_REST's: what it told added, nrest) */
-static unsigned char nrest, uc;                 /* (uc: the hub's ui_cmd set as a near part's told, till its far part's) */
+static unsigned char nrest;
 static unsigned char rest_held, rb;             /* (A way on told "so far", its rest to come: rest_begin's; and the rest's
                                                 **   lead-in told already, its rest being told: focus_words') */
 
@@ -573,16 +573,14 @@ static void told_add (void)
     nrest = 1;
 }
 
-/* The hub's ui_cmd, a near part's told (the user's, 2026-11-18: "a denizen's stir is held until a look's far part is
-** told: the look reads as one piece"): a stir held till its far part's told (main.c's events, stir_held), the minds with
-** it (the senses' sense_held); let go as the far part's told, if this set it */
-static void __fastcall__ cmd_hold (unsigned char on)
-{
-    if (on | uc) {
-        uc = on;
-        hub_mem (0, (void*) &HUB->ui_cmd, &uc, 1);
-    }
-}
+/* The hub's ui_cmd held, a near part's told (the user's, 2026-11-18: "a denizen's stir is held until a look's far part
+** is told: the look reads as one piece"): a stir held till its far part's told (main.c's events, stir_held, news_wait),
+** the minds and the senses' answers to them with it (their give-way's); let go as the far part's told.  Its own bit,
+** main.c's look_hold, beside the line's (1): main puts it in ui_cmd as it lets its line's go, the near part's news
+** given, keeps it through its own writes, and lets it go at the answer's end (E_READY) if the far part didn't (winbyte's,
+** 2026-12-16: the two each letting go only its own; before, this copied its own byte, uc, in this overlay's bank, by
+** hub_mem with the hub's bank 0 in the window, bank 0's byte there copied, the hold never set) */
+#define LOOK_HOLD       2
 
 /* The far part's things (k 0), denizens (1), lights far off (2) at W's entry i: one the near part told */
 static unsigned char __fastcall__ near_told (unsigned char k, unsigned char i)
@@ -709,7 +707,7 @@ void o_focus_words (void)
         if ((W.more & WM_FAR) && W.id == nid) {
             if (W.more & WM_SAME) {
                 nrest |= (W.more & WM_REST) != 0;
-                cmd_hold (0);
+                look_hold = 0;
                 sight_get ();                   /* (All of it as its near part had it: nothing more to tell) */
                 return;
             }
@@ -853,7 +851,7 @@ void o_focus_words (void)
         }
         told_add ();
     }
-    cmd_hold (part == 1);
+    look_hold = part == 1 ? LOOK_HOLD : 0;
     if (lead && (W.nitems | W.ndens)) {
         ah (AH_ONMORE << 8);                    /* (Its things and denizens in a glance's words after it) */
     }

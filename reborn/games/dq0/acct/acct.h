@@ -62,7 +62,12 @@ void __fastcall__ fail (const char* why);       /* "NAME: why" said, exit 1 (../
 /* quest.c */
 extern unsigned rw_pence;                       /* What solving brings: the pennies, */
 extern signed char rw_stand;                    /*   the standing, */
-extern char rw_thing[16];                       /*   a thing (a kind's name: "" none) */
+#define RW_THING        16                      /*   a thing (a kind's name: "" none), RW_THING bytes at ans's end, the
+                                                **   main RAM's: acct.c reads it with the kinds' bank in, so not the
+                                                **   quest overlay's own (its bytes there the kinds' as it's read:
+                                                **   winbyte's, 2026-12-16); no line typed between o_reward's setting it
+                                                **   and that, acct_tool's things in its first ten bytes) */
+#define rw_thing        (ans + sizeof ans - RW_THING)
 void o_reward (void);                           /* What the dungeon just left brings (its theme's reward line, if solved) */
 void o_reward_say (void);                       /*   told */
 void o_standing (void);                         /* The standing in words (the account's last sentence's end) */
