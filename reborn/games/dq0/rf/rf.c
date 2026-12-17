@@ -33,7 +33,7 @@ char* tend;                                     /*   and the end */
 
 void __fastcall__ put (const char* s)
 {
-    unsigned char b = getbank (), h, c;
+    unsigned char b = getbank (), h, c;         /* (winargs: keeps s, read with the caller's bank in) */
 
     hub_map (0);
     h = getbank ();

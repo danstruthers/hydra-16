@@ -357,6 +357,18 @@ function windowChecked(sources) {
   return n;
 }
 
+// A game's task's calls that give an overlay's own byte (its bank's, $8000-$9FFF: its statics, its strings) to a
+// function that puts another bank in the window as it uses it (hub_mem, bread, a stub into another overlay ...):
+// tools/winargs.js's, from the compiler's output in objdir (games/dq0/OPEN.md's W16, 2026-12-16: way.c's cmd_hold,
+// resolve.c's dig with no tool named, each bank 0's byte copied).  Throws, with each
+function winargsChecked(dir, objdir, cfg) {
+  const fl = cflags().cc, include = fl.flatMap((a, i) => a === '-I' ? [fl[i + 1]] : []);
+  const r = require('./tools/winargs.js').check(dir, objdir, cfg, include);
+  if (r.faults.length) throw new Error('an overlay\'s own byte given to a function that maps another bank in as it uses it ' +
+    '(build.js\'s winargsChecked, tools/winargs.js: put it in the main RAM or on the C stack):\n  ' + r.faults.join('\n  '));
+  return r;
+}
+
 // A game's task's code in the paged ROM (its config's ROMCODE: games/dq0/OPEN.md's A1; its bank at $A000 for the
 // task's life, dq0lib.inc's ovl_load) checked in the compiler's output (objdir's .s of each .c): nothing the game's
 // library calls back may be there or reach it, as the library's own bank is at $A000 while it calls: at.s's imports
@@ -546,6 +558,7 @@ function cprog(dir, objdir, out, extra = []) {
   }
   if (fs.existsSync(own)) partsChecked(csources(dir), objdir, fs.readFileSync(own, 'latin1'));
   if (fs.existsSync(own)) windowChecked(csources(dir));
+  if (fs.existsSync(own)) winargsChecked(dir, objdir, fs.readFileSync(own, 'latin1'));
   const link = stamp => run(LD65, ['-C', fs.existsSync(own) ? own : at('sdk', 'c', 'hydra.cfg'), '-o', out, '-m', path.join(objdir, name + '.map'),
     '-Ln', path.join(objdir, name + '.lbl'), ...stamp, ...objs, at('obj', 'sdk', 'c', 'hydra.lib')]);
   link([]);
