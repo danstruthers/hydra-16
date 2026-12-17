@@ -62,7 +62,7 @@ void __fastcall__ fail (const char* why);       /* "NAME: why" said, exit 1 (../
 /* quest.c */
 extern unsigned rw_pence;                       /* What solving brings: the pennies, */
 extern signed char rw_stand;                    /*   the standing, */
-extern char rw_thing[16];                       /*   a thing (a kind's name: "" none) */
+extern char rw_thing[16];                       /*   a thing (a kind's name: "" none; the main RAM's, read with the kinds' in) */
 void o_reward (void);                           /* What the dungeon just left brings (its theme's reward line, if solved) */
 void o_reward_say (void);                       /*   told */
 void o_standing (void);                         /* The standing in words (the account's last sentence's end) */
