@@ -130,6 +130,19 @@ banana
 apple
 ```
 
+## clear: clear the screen
+
+```text
+clear [-x]
+```
+
+Clears the screen and puts the cursor at the top left, as Forth's `page`, hylang's `(cls)` and BASIC's `CLS` do. It
+empties the window's scrollback too (section 10.5), so there's nothing left to look back at; `-x` keeps it.
+
+At HyForth's prompt, once you've typed `lib video`, `clear` is the Forth word that clears the Vera X's picture
+(section 20.7). Type `% clear` to run this program instead (section 8.1). In HyBASIC's shell, `clear` is BASIC's own
+`CLEAR`, and `% clear` works there too.
+
 ## cmp: compare two files
 
 ```text

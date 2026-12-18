@@ -102,7 +102,7 @@ PASS load    SPAWN by path and the loader: modules in place (#m/bin), RAM progra
 PASS env     environments: ENV_GET, ENV_PUT, ENV_DEL, ENV_NAME, a child's copy, #e (/env) as files  (62 checks, 13.2M cycles)
 PASS kmesg   the kernel's messages: KMESG (the boot's banner first, at offsets, the ring full: its last KMESG_SIZE) and /dev/kmesg (kdev's #n/kmesg) read in parts  (12 checks, 21.2M cycles)
 PASS rc      rc: quoting, lists, redirections, pipelines, if, for, while, switch, functions, globs, scripts, Ctrl-C, its start  (3 checks, 87.8M cycles)
-PASS tools   the core tools at rc: files, text, tasks, the disks' (/rom/bin); /proc's args, cwd, ns; the SDK's samples  (3 checks, 156.0M cycles)
+PASS tools   the core tools at rc: files, text, tasks, the disks' (/rom/bin); /proc's args, cwd, ns; the SDK's samples  (3 checks, 171.6M cycles)
 PASS c       the C target (cc65): its samples at rc, the library's test (ctest), conio's raw keys (an Escape alone too; and raw ended with the program)  (81 checks, 89.4M cycles)
 PASS cnum    the numbers in C and assembly: num.h's test (ntest: the number libraries from C, printf's and scanf's %N and %{base}), calc at rc (its operators, functions, bases, digits, errors, its input a line at a time, long results), the assembly sample nsum (numbers.inc, numlib.s)  (65 checks, 76.6M cycles)
 PASS race    the race sample (sdk/c/samples/race: tasks sharing a segment) at rc: four tasks each add 1 to a counter 300 times (a read, some work, a write); with nothing to keep them apart adds are lost, with a mutex none; the barrier (ready and go)  (3 checks, 40.8M cycles)

@@ -282,7 +282,7 @@ cls rainbow hello styles colours
 
 | Sequence | What it does |
 |---|---|
-| `ESC [` *n* `J` | Erase the screen: 0, from the cursor to the end; 1, from the start to the cursor; 2, all of it |
+| `ESC [` *n* `J` | Erase the screen: 0, from the cursor to the end; 1, from the start to the cursor; 2, all of it; 3, the window's scrollback (`clear` sends 2 and 3) |
 | `ESC [` *n* `K` | Erase the line: 0, from the cursor to its end; 1, from its start; 2, all of it |
 | `ESC [` *n* `X` | Erase *n* characters from the cursor |
 | `ESC [` *n* `@` | Insert *n* blanks at the cursor |

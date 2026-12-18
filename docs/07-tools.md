@@ -79,6 +79,7 @@ The disks' tools (`df`, `mkfs`, `fsck`, `label`) are in [storage](04-drivers/sto
 | `tee [-a] [file ...]` | Fd 0 to fd 1 and to each file (`-a`: added to its end) |
 | `xd [file ...]` | Bytes in hex, 16 a line after their offset, then as text: `0000010  68 65 6c 6c 6f 0a    hello.` |
 | `more [file ...]` | A screen at a time (22 lines, then `--more--`): Enter for the next, `q` to stop.  Its keys come from the console even when fd 0 is the file |
+| `clear [-x]` | The terminal cleared, as Unix's `clear`: the cursor at the top left, the screen erased, and the window's scrollback emptied (`ESC [H`, `ESC [2J`, `ESC [3J`); `-x` keeps the scrollback.  The Vera X's bitmap isn't the terminal's: `echo clear >/dev/vid/draw` clears that.  At HyForth's prompt, `lib video`'s `clear` (the bitmap's) shadows it, as BASIC's `CLEAR` does at BASIC's: `% clear` runs the program |
 | `ed [file]` | The line editor, ed's way: `p`, `a`, `i`, `c`, `d`, `w [name]`, `q` (twice if the text's changed), `Q`, `h`, with line numbers (`1,5p`, `$`).  Lines are typed after `a`, `i` or `c` until a line of just `.`; Ctrl-C comes back to its `*` prompt |
 
 ```

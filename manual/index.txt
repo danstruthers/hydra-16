@@ -6,6 +6,7 @@
 arguments: 6.2, 8.2
 backing up your work: 6.7, 14.7
 capital letters in names: 6.4, 9.1
+clearing the screen: 11, 20.4
 copying a file: 6.6
 Technical Reference, the: 11
 `CTRL`-`C` (stopping a program): 6.3, 6.4

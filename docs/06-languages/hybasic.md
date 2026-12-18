@@ -427,7 +427,7 @@ profile.bas
 /> cd /ram
 ```
 
-A name in both is BASIC's (`sleep`, `if`, `for`): `%` before a line makes it rc's whatever it is.  `cd`, `bind`,
+A name in both is BASIC's (`sleep`, `clear`, `if`, `for`): `%` before a line makes it rc's whatever it is.  `cd`, `bind`,
 `mount`, `unmount` and `newns` are the shell's own, as an rc line can't change BASIC's directory or namespace;
 `exit` ends it; a line ending in `&` runs in the background.  The prompt is the current directory.  `basic -l`
 runs `/lib/basic/profile.bas` before its first prompt (a card's or the RAM disk's in the ROM's place).
