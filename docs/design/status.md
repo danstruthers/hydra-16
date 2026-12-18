@@ -296,7 +296,7 @@ Later, from `/pc` at 115200:
 
 | Step | | Notes |
 |---|---|---|
-| 1.1 Reset and POST | Done | The reset stub on every page, `T U V W` set; POST on page 4: each T line at four places in a task's memory, shared RAM, the W lines, the paged RAM's U, bank, data and address lines, the RAM modules found; a T typed during it starts the hardware test (`old/os_rom/hwtest`, unchanged, in paged ROM bank 1, its checksums made for reborn's images) |
+| 1.1 Reset and POST | Done | The reset stub on every page, `T U V W` set; POST on page 4: each T line at four places in a task's memory, shared RAM, the W lines, the paged RAM's U, bank, data and address lines, the RAM modules found; a T typed during it starts the hardware test (`old/os_rom/hwtest`, in paged ROM bank 1, its checksums made for reborn's images; since 2026-12-18 its long tests show where they are, `task 5` rewritten in place, and the task RAM test keeps two copies of task 0's page zero and stack in shared bank `$F0`, checked before they're relied on and after they're put back: a bad U25 is a FAIL, not a hang) |
 | 1.2 The kernel task and the per-task areas | Done | `include/layout.inc`; quick looks in `kernel/kdefs.inc`; the build refuses a module that writes T, V or W (`tools/check.js`) |
 | 1.3 Spike S1 | Done | Above |
 | 1.4 Spike S2 | Done | Above; in RAM, in a RAM bank and in a shared bank |

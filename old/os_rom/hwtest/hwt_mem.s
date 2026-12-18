@@ -151,20 +151,31 @@ HWT_PAGE_FAULT:
 ; which the patterns, the same in every task, don't show).  Then each task's zero page (not $00-$01: the
 ; bank registers), its stack page, and $0200-$7FFF (task RTC_TASK's to RTC_REGS: a DS1747's clock registers
 ; may be there).  A task's zero page and stack page are tested with no stack and no zero page
-; (HWT_REG_PAGE), then the rest with HWT_PAGES, run in the task (its stack and zero page just tested).  A
-; fault: FAIL, the task, where and the bad bits; or the task, whose mark it has, and U7's lines that differ.
+; (HWT_REG_PAGE), then the rest with HWT_PAGES, run in the task (its stack and zero page just tested): tasks
+; 0 to F, each one's number shown as a step while it's tested.  A fault: FAIL, the task, where and the bad
+; bits; or the task, whose mark it has, and U7's lines that differ; or the copy of task 0's zero page and stack
+; that shared bank $F0 (U25) didn't keep (HWT_TASK_ZERO).
 HWT_T_TASKRAM:
+            ldx         #0
+            jsr         HWT_STEP
+            .byte       "marks", 0
             jsr         HWT_TASK_MARKS
             bcs         @marks_bad
-            ldx         #15
+            ldx         #0
 
 @task:
             stx         HWT_T0
+            txa
+            ldx         #1
+            jsr         HWT_STEP
+            .byte       "task ", 0
+            ldx         HWT_T0
             jsr         HWT_TASK_ONE
             bcs         @fault
             ldx         HWT_T0
-            dex
-            bpl         @task
+            inx
+            cpx         #16
+            bne         @task
             rts
 
 @fault:                                                     ; (.A = the page, .X = the offset, .Y = the bits)
@@ -173,6 +184,16 @@ HWT_T_TASKRAM:
             .byte       "task ", 0
             lda         HWT_T0
             jsr         HWT_HEX1
+            pla
+            cmp         #$80                                ; (Task 0's copy, in shared bank $F0)
+            bcc         :+
+            pha
+            jsr         HWT_PRINT
+            .byte       ": its copy in shared bank F0 (U25, test 3) at ", 0
+            pla
+            jmp         HWT_PAGE_FAULT
+:
+            pha
             lda         #' '
             jsr         HWT_PUTC
             pla
@@ -314,21 +335,70 @@ HWT_TASK_ONE:
             sec
             rts
 
-; Task 0's: its zero page and stack are kept in shared bank $F0 ($8000-$81FF: $00 is $F0) while they're
-; tested, and put back before anything that needs them (the fault, if there is one, kept at $8200)
+; Task 0's: its zero page and stack are kept in shared bank $F0 while they're tested, twice ($8000-$81FF and
+; $8400-$85FF: $00 is $F0), and put back before anything that needs them (the fault, if there is one, kept
+; at $8200).  The copies are read back first: if shared bank $F0 doesn't keep them, the zero page and stack
+; aren't touched (a fault at $80xx-$85xx: the copies' place).  What's put back is read back too, against
+; both copies, and put back again if it differs (a read that came back wrong once); if it never comes back
+; right (or the copies no longer agree), the test can't go on (the menu again, after FAIL), rather than
+; return through a stack that isn't its own.
+HWT_TASK_ZERO_COPY2 = $0400     ; (The second copy's offset from the first)
 HWT_TASK_ZERO:
             ldx         #0
 :
             lda         $00,X
             sta         $8000,X
+            sta         $8000 + HWT_TASK_ZERO_COPY2,X
             lda         $0100,X
             sta         $8100,X
+            sta         $8100 + HWT_TASK_ZERO_COPY2,X
+            inx
+            bne         :-
+            ldx         #2                                  ; The copies kept?  ($00-$01: the bank registers)
+:
+            lda         $00,X
+            eor         $8000,X
+            bne         @nocopy
+            lda         $00,X
+            eor         $8000 + HWT_TASK_ZERO_COPY2,X
+            bne         @nocopy2
+            inx
+            bne         :-
+:
+            lda         $0100,X
+            eor         $8100,X
+            bne         @nocopy1
+            lda         $0100,X
+            eor         $8100 + HWT_TASK_ZERO_COPY2,X
+            bne         @nocopy3
             inx
             bne         :-
             stz         $8200                               ; (No fault yet)
             HWT_REG_PAGE $00, 2, @zp_bad
             HWT_REG_PAGE $0100, 0, @st_bad
             bra         @back
+
+@nocopy:                                                    ; (.A = the bad bits, .X = the offset: .A = the page)
+            ldy         #$80
+            bra         @nocopy_at
+
+@nocopy1:
+            ldy         #$81
+            bra         @nocopy_at
+
+@nocopy2:
+            ldy         #$80 + >HWT_TASK_ZERO_COPY2
+            bra         @nocopy_at
+
+@nocopy3:
+            ldy         #$81 + >HWT_TASK_ZERO_COPY2
+
+@nocopy_at:
+            phy
+            tay
+            pla
+            sec
+            rts
 
 @zp_bad:
             ldy         #$00
@@ -345,6 +415,8 @@ HWT_TASK_ZERO:
             sta         $8200
 
 @back:
+            ldy         #8                                  ; (Tries)
+@put:
             ldx         #2                                  ; Both back
 :
             lda         $8000,X
@@ -356,6 +428,55 @@ HWT_TASK_ZERO:
             sta         $0100,X
             inx
             bne         :-
+            ldx         #2                                  ; And read back (both copies the same, still)
+:
+            lda         $00,X
+            cmp         $8000,X
+            bne         @again
+            cmp         $8000 + HWT_TASK_ZERO_COPY2,X
+            bne         @again
+            inx
+            bne         :-
+:
+            lda         $0100,X
+            cmp         $8100,X
+            bne         @again1
+            cmp         $8100 + HWT_TASK_ZERO_COPY2,X
+            bne         @again1
+            inx
+            bne         :-
+            bra         @put_back
+
+@again:
+            dey
+            bne         @put
+            lda         #$00
+            bra         @lost
+
+@again1:
+            dey
+            bne         @put
+            lda         #$01
+
+@lost:                                                      ; (.A = the page, .X = the offset)  The zero page and
+            tay                                             ;   stack aren't the test's: FAIL, and the menu again
+            lda         HWT_STEPN                           ; (The step's width, if it's one: erased)
+            cmp         #16
+            bcc         :+
+            stz         HWT_STEPN
+:
+            stz         HWT_FAIL1
+            jsr         HWT_FAIL
+            .byte       "task 0: page 0 and stack not put back: ", 0
+            tya
+            jsr         HWT_HEX2
+            txa
+            jsr         HWT_HEX2
+            jsr         HWT_PRINT
+            .byte       " (U7, or U25: test 3)", ASCII_CR, ASCII_LF, "hwtest: stopped", ASCII_CR, ASCII_LF, 0
+            jmp         HWT_MENU
+
+@put_back:
             lda         $8200                               ; A fault?
             beq         :+
             lda         $8201
@@ -380,9 +501,12 @@ HWT_TASK_ZERO:
 
 ; ****************************************************************************
 ; Shared RAM: each of its 256 banks (U = 0-F, bank IDs $F0-$FF) gets its mark; then every byte of one bank
-; of each chip ($F0, $F4, $F8, $FC with U = 0), or of all 256 (full).  A fault: FAIL, the shared bank ID
-; (U and the bank), where, and the bad bits.
+; of each chip ($F0, $F4, $F8, $FC with U = 0), or of all 256 (full), each one's ID shown as a step while it's
+; tested.  A fault: FAIL, the shared bank ID (U and the bank), where, and the bad bits.
 HWT_T_SHARED:
+            ldx         #0
+            jsr         HWT_STEP
+            .byte       "marks", 0
             ldx         #0                                  ; The marks: shared bank ID (U << 4 | bank), and
 :                                                           ;   its complement at the end
             jsr         HWT_SHARED_AT
@@ -425,6 +549,11 @@ HWT_T_SHARED:
             bne         @next
 :
             stx         HWT_T0
+            txa
+            ldx         #2
+            jsr         HWT_STEP
+            .byte       "bank ", 0
+            ldx         HWT_T0
             jsr         HWT_SHARED_AT
             lda         #$80
             ldx         #$A0
@@ -593,6 +722,9 @@ HWT_T_MODULES:
             jsr         HWT_HEX1
             lda         #' '
             jsr         HWT_PUTC
+            ldx         #0
+            jsr         HWT_STEP
+            .byte       "marks", 0
             jsr         HWT_MOD_MARKS
             bcs         @mark_bad
             jsr         HWT_MOD_BYTES
@@ -777,8 +909,8 @@ HWT_MOD_MARKS:
             rts
 
 ; Module HWT_T2's bytes: its first bank, in task 0; or (full) all its banks, in each task (HWT_PAGES run in
-; the task).  OUT: C = 0; or C = 1: as HWT_PAGES's, HWT_T0 = the bank, HWT_T1 = the task
-; Modifies: .A, .X, .Y
+; the task), the task shown as a step.  OUT: C = 0; or C = 1: as HWT_PAGES's, HWT_T0 = the bank, HWT_T1 =
+; the task.  Modifies: .A, .X, .Y
 HWT_MOD_BYTES:
             lda         HWT_T2
             asl
@@ -789,6 +921,14 @@ HWT_MOD_BYTES:
             stz         HWT_T1
 
 @bank:
+            lda         HWT_T0                              ; A task's first bank: the task, as a step
+            and         #$0F
+            bne         :+
+            lda         HWT_T1
+            ldx         #1
+            jsr         HWT_STEP
+            .byte       "task ", 0
+:
             ldy         HWT_T0                              ; (Task 0's: read before T changes)
             ldx         HWT_T1
             stx         T_REGISTER                          ; The task, and the bank in its bank register

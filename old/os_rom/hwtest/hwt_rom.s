@@ -131,6 +131,10 @@ HWT_T_BIOS:
             stz         HWT_T3                              ; (The page)
 
 @page:
+            lda         HWT_T3                              ; (Its number, as a step)
+            ldx         #1
+            jsr         HWT_STEP
+            .byte       "page ", 0
             lda         HWT_T3
             sta         W_REGISTER                          ; (Not this code's: it's in the paged ROM)
             ldx         #$FF
@@ -190,6 +194,10 @@ HWT_T_PAGED:
             stz         HWT_T3                              ; (The bank)
 
 @bank:
+            lda         HWT_T3                              ; (Its number, as a step)
+            ldx         #2
+            jsr         HWT_STEP
+            .byte       "bank ", 0
             lda         HWT_T3
             ldx         #$DF
             ldy         #<(HWT_SUMS - $DF00)

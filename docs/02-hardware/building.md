@@ -249,8 +249,8 @@ the one image serves both, whatever the system was built for), no calls into the
 
 | Key | Does |
 | :-- | :--- |
-| `A` | All the tests, quick: every bank's marks, and every byte of a sample of the memory (about 15 seconds) |
-| `F` | All the tests, full: every byte of every bank, in every task (about 3 minutes at 3.58 MHz with three memory cards) |
+| `A` | All the tests, quick: every bank's marks, and every byte of a sample of the memory (about 25 seconds at 3.58 MHz) |
+| `F` | All the tests, full: every byte of every bank, in every task (about 4 minutes at 3.58 MHz with three memory cards) |
 | `L` | All the quick tests, again and again until a key: a count of passes and failures after each (for an intermittent fault) |
 | `R` | Reset: the machine starts again, through POST |
 
@@ -266,6 +266,12 @@ SPI devices ........ SD cards 0 ok
 hwtest: failed: 1
 ```
 
+A long test shows where it has got to, after its name, while it runs: `marks` while it marks every bank and checks
+them, then the task it's testing (`task 5`: the task RAM test, and each memory card in a full run), the bank (`bank 3A`:
+the paged ROM and the shared RAM) or the page (`page 5`: the BIOS ROM).  Each step is written over the last (with
+backspaces), and the result takes its place.  A test that hangs leaves its last step on the screen: that's where it
+stopped.
+
 **The tests**, in the order `A` runs them.  The memory tests write a pattern that depends on the address, so a stuck or
 crossed address line shows up as well as a bad data line.  "Bits" are hex masks of the bad bits.
 
@@ -273,9 +279,9 @@ crossed address line shows up as well as a bad data line.  "Bits" are hex masks 
 | :-- | :--- | :----- | :------------ |
 | `1` | CPU | A sample of the W65C02S's instructions and flags: binary and decimal arithmetic, and the 65C02's own (`STZ`, `TSB`/`TRB`, `BRA`, `PHX`, `RMB`/`SMB`, `BBR`/`BBS`, `(zp)`) | `check N` |
 | `2` | T U V W registers | Each stores and reads back all 8 bits | the register and its bad bits |
-| `3` | shared RAM | Each of the 256 banks (`U` 0-F, IDs `$F0-$FF`) has its own mark; every byte of the first bank of each chip (full: of every bank) | Address faults: each chip and the lines it doesn't see, with pins, e.g. `U29: A18 (pin 1)`.  The same A13-A16 line on all four chips is the `U` register's line itself (test 2).  `no mark`: a data fault or no chip.  Otherwise a byte fault: `bank UB`, where, the bad bits |
+| `3` | shared RAM | Each of the 256 banks (`U` 0-F, IDs `$F0-$FF`) has its own mark; every byte of the first bank of each chip (full: of every bank) | Address faults: each chip and the lines it doesn't see, with pins, e.g. `U29: A18 (pin 1)`.  The same A13-A16 line on all four chips is the `U` register's line itself (test 2).  These come from the marks, which find the bank lines (A13-A18 and the chip selects), and end the test before the byte check that finds A0-A12's faults: run it again once they're fixed (POST's `RAM` line has A0-A12 for the first bank of each chip).  `no mark`: a data fault or no chip.  Otherwise a byte fault: `bank UB`, where, the bad bits |
 | `4` | RAM bank registers | Each task's `$00` (IC1, IC2): set to each bank and read at once; then all 16 tasks set to their own banks first and read afterwards; then lines 4-7 | `at once: task F: D>F` (set to `$FD`, it read bank `$FF`'s mark: a cell that doesn't hold its value); `all set, then read: ...` (right at once, wrong later: writing one register disturbs another).  `skipping banks ...` is information: task 0 alone reads those wrong, so the shared RAM is at fault (test 3) |
-| `5` | task RAM | Each task's RAM is its own (a mark in each), then every task's page zero, stack page and `$0200-$7FFF` | the task, where, the bad bits; or `task F has task B's mark: U7 A17 (pin 30)` |
+| `5` | task RAM | Each task's RAM is its own (a mark in each), then every task's page zero, stack page and `$0200-$7FFF`, tasks 0 to F.  Task 0's page zero and stack are kept in shared bank `$F0` (U25) while they're tested: the copy is read back before they're touched, and read back again after they're put back | the task, where, the bad bits; or `task F has task B's mark: U7 A17 (pin 30)`; or `task 0: its copy in shared bank F0 (U25, test 3) at 8105 bits 10` (U25 didn't keep the copy: task 0's page zero and stack aren't tested); or `task 0: page 0 and stack not put back: 01FE (U7, or U25: test 3)` (they didn't come back right in 8 tries: the test can't go on, and the menu comes back) |
 | `6` | RAM modules | Which memory cards there are; each bank of each has its mark in each task; every byte of each card's first bank (full: every bank, in every task) | the bank, the task, where, the bad bits |
 | `7` | BIOS ROM | A CRC of each 8K page against the build's checksums | `page N`, and `(W line n)` if it reads as another page |
 | `8` | paged ROM | A CRC of each 16K bank in use, and the bank lines | `bank NN`, or `bank line n` |

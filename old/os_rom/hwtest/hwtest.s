@@ -16,7 +16,9 @@
 ;
 ; The tests (hwt_regs.s, hwt_mem.s, hwt_rom.s, hwt_dev.s) each print what they found after their name, and
 ; call HWT_FAIL for a fault (it prints FAIL and the text after the call); the runner prints ok, or counts
-; the failure.  HWT_MODE says how thorough the memory tests are (HWT_FULL).
+; the failure.  A long one shows where it has got to (HWT_STEP: "task 5", rewritten in place, erased by what
+; comes next), so it's seen to be working, and where it stopped if it hangs.  HWT_MODE says how thorough the
+; memory tests are (HWT_FULL).
 
 .segment "HWT_A"
 
@@ -53,6 +55,10 @@ HWT_IRQ_N           = $67       ; Interrupts taken (hwt_dev.s's handler)
 HWT_IRQ_E           = $68       ;   the last one's vector RAM entry
 HWT_IRQ_P           = $69       ;   and the P it pushed
 HWT_WDC             = $6A       ; <> 0: the ACIA is a WDC 65C51 (its TDRE always set): a character's time after each byte
+HWT_STEPN           = $6B       ; The step shown (HWT_STEP): its width (0: none)
+HWT_STEPAT          = $6C       ;   the call that showed it (2)
+HWT_STEPD           = $6E       ;   its digits (0-2)
+HWT_STEPV           = $6F       ;   and its number
 HWT_KEEP            = $70       ; ($70-$7F: kept by a test across its calls)
 ; Zero page scratch, in whichever task a test runs in (T switched)
 HWT_SP              = $F0       ; A pointer (2)
@@ -88,6 +94,7 @@ HWT_ENTRY:
             jsr         HWT_TX_IDLE
             stz         HWT_MODE
             stz         HWT_COL
+            stz         HWT_STEPN
             jsr         HWT_PRINT
             .byte       ASCII_CR, ASCII_LF, ASCII_CR, ASCII_LF, "Hydra-16 hardware test", ASCII_CR, ASCII_LF
             .byte       "It overwrites all of memory, and ends with a reset (R).", 0
@@ -366,11 +373,30 @@ HWT_MEMERR:
 ; ****************************************************************************
 ; Serial I/O: the ACIA, polled
 
-; .A out.  (Rockwell 65C51: wait for TDRE, with a timeout, in case CTS is off; WDC 65C51 (HWT_WDC): its TDRE
-; always says empty, so wait a character's time after the byte.)  Counts the column.  Preserves .A, .X, .Y
+; .A out, after erasing the step shown (HWT_STEP), if there is one.  Counts the column.  Preserves .A, .X, .Y
 HWT_PUTC:
             phx
             phy
+            pha
+            lda         HWT_STEPN
+            beq         :+
+            jsr         HWT_UNSTEP
+:
+            pla
+            jsr         HWT_SEND
+            inc         HWT_COL
+            cmp         #ASCII_CR
+            bne         :+
+            stz         HWT_COL
+:
+            ply
+            plx
+            rts
+
+; .A out, as it is (no column counted, no step erased).  (Rockwell 65C51: wait for TDRE, with a timeout, in
+; case CTS is off; WDC 65C51 (HWT_WDC): its TDRE always says empty, so wait a character's time after the
+; byte.)  Preserves .A.  Modifies: .X, .Y
+HWT_SEND:
             pha
             jsr         HWT_TDRE_WAIT
             pla
@@ -385,13 +411,133 @@ HWT_PUTC:
             dex
             bne         :-
 @sent:
-            inc         HWT_COL
-            cmp         #ASCII_CR
-            bne         :+
-            stz         HWT_COL
+            rts
+
+; .A out .X times (none if .X is 0), as it is.  Preserves .A.  Modifies: .X, .Y
+HWT_SEND_X:
+            cpx         #0
+            beq         @done
 :
-            ply
+            phx
+            jsr         HWT_SEND
             plx
+            dex
+            bne         :-
+@done:
+            rts
+
+; ****************************************************************************
+; Steps: where a long test has got to, shown after its name until the next output (HWT_PUTC erases it
+; first: "ok", FAIL, or what the test prints).  A test that hangs leaves its last step on the screen.
+
+; A step: the text after the call, then .A as .X hex digits (0-2).  The same call again (the test's next
+; step) rewrites only the digits: a counter that moves, a few characters each time.  In task 0.
+; Modifies: .A, .X, .Y
+HWT_STEP:
+            sta         HWT_STEPV
+            stx         HWT_STEPD
+            pla                                             ; (The call's last byte: the text is after it)
+            sta         HWT_STR
+            pla
+            sta         HWT_STR + 1
+            lda         HWT_STEPN                           ; This call's step shown: only its digits again
+            beq         @new
+            lda         HWT_STR
+            cmp         HWT_STEPAT
+            bne         @new
+            lda         HWT_STR + 1
+            cmp         HWT_STEPAT + 1
+            bne         @new
+            lda         #ASCII_BACKSPACE
+            ldx         HWT_STEPD
+            jsr         HWT_SEND_X
+            lda         HWT_COL
+            sec
+            sbc         HWT_STEPD
+            sta         HWT_COL
+            lda         HWT_STEPN                           ; (Not erased by HWT_PUTC meanwhile)
+            pha
+            stz         HWT_STEPN
+            jsr         @digits
+            pla
+            sta         HWT_STEPN
+            ldy         #0                                  ; Past the text
+:
+            iny
+            lda         (HWT_STR),Y
+            bne         :-
+            bra         @back
+
+@new:
+            lda         HWT_STEPN                           ; Another's: erased, then this one
+            beq         :+
+            jsr         HWT_UNSTEP
+:
+            lda         HWT_STR
+            sta         HWT_STEPAT
+            lda         HWT_STR + 1
+            sta         HWT_STEPAT + 1
+            lda         HWT_COL                             ; (Where it starts)
+            pha
+            lda         HWT_FAIL1                           ; (After a fault's text, which goes on: a space)
+            beq         :+
+            lda         #' '
+            jsr         HWT_PUTC
+:
+            ldy         #1
+:
+            lda         (HWT_STR),Y
+            beq         :+
+            jsr         HWT_PUTC
+            iny
+            bne         :-
+:
+            jsr         @digits
+            pla                                             ; Its width: the column now, less its start
+            eor         #$FF
+            sec
+            adc         HWT_COL
+            sta         HWT_STEPN
+
+@back:                                                      ; (.Y = the text's 0: on after it, as HWT_PRINT)
+            tya
+            clc
+            adc         HWT_STR
+            tay
+            lda         HWT_STR + 1
+            adc         #0
+            pha
+            phy
+            rts
+
+@digits:                                                    ; (Preserves .Y)
+            lda         HWT_STEPV
+            ldx         HWT_STEPD
+            beq         @none
+            dex
+            bne         :+
+            jmp         HWT_HEX1
+:
+            jmp         HWT_HEX2
+@none:
+            rts
+
+; The step shown erased: back over it, spaces, and back again.  Modifies: .A, .X, .Y
+HWT_UNSTEP:
+            lda         #ASCII_BACKSPACE
+            ldx         HWT_STEPN
+            jsr         HWT_SEND_X
+            lda         #' '
+            ldx         HWT_STEPN
+            jsr         HWT_SEND_X
+            lda         #ASCII_BACKSPACE
+            ldx         HWT_STEPN
+            jsr         HWT_SEND_X
+            lda         HWT_COL
+            sec
+            sbc         HWT_STEPN
+            sta         HWT_COL
+            stz         HWT_STEPN
             rts
 
 ; Wait for the ACIA's TDRE: about 26,000 cycles at most (more than a character's time at 9600 baud and
