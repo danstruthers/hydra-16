@@ -302,6 +302,8 @@ const TOOL_LINES = [
   ["sleep 30 & sleep 30 & kill $apid; slay sleep; wait; ps","task  state",true],
   ["kill 8; kill x; echo $status","kill: 8: no such task\nkill: x: invalid argument\n1"],
   ["sleep 1; echo slept","slept"],
+  ["clear","\x1b[H\x1b[2J\x1b[3J%",true],
+  ["clear -x; clear x; clear -y; echo $status","\x1b[H\x1b[2Jusage: clear [-x]\nusage: clear [-x]\nusage"],
   ["ls /rom/bin; whatis mkfs", [...ROM_BIN(), '/bin/mkfs'].join('\n')],
   ["label s; label s Shared Disk; label s","SRAM\nShared Disk"],
   ["fsck s","hydrafs label=Shared Disk\nfree 253 KB of 255 KB\ncheck: lost 0, unmarked 0, twice 0\nsegment 15"],
@@ -735,9 +737,9 @@ const SND_LINES = [
 // keyed off: 8's note ends); the master volume on them; errors; /psg and vid's; a note played while the VERA's
 // claimed (only kept), on the chip when the claim ends (the claimer's task in the state, then none); hylang's and HyForth's words (snd-wave; claims of the
 // PSG's channels: hylang's by number, HyForth's snd-claim-psg); a song of the PSG's alone (play: its PSG writes,
-// its PSG channels claimed while it plays)
+// its PSG channels claimed while it plays); /zsm (ZSM_WRITE: both chips' writes in one)
 const PSG_LINES = [
-  ["ls /dev | grep psg; ls /dev/vid | grep psg; cat /dev/sndctl", "psg\npsg\nvolume 100\nchannels 24\nclaimed"],
+  ["ls /dev | grep 'psg|zsm'; ls /dev/vid | grep psg; cat /dev/sndctl", "psg\nzsm\npsg\nvolume 100\nchannels 24\nclaimed"],
   ["echo note 8 69 >/dev/sndctl; echo wave 9 saw >/dev/sndctl; echo note 9 60 >/dev/sndctl", null],
   ["echo pan 10 left >/dev/sndctl; echo level 10 64 >/dev/sndctl; echo note 10 72 >/dev/sndctl", null],
   ["echo freq 11 1000 >/dev/sndctl; echo wave 12 2 31 >/dev/sndctl; echo patch 13 3 >/dev/sndctl", null],
@@ -749,6 +751,7 @@ const PSG_LINES = [
   ["echo wave 8 square >/dev/sndctl; echo sens 8 1 1 >/dev/sndctl", Array(2).fill('echo: write error: invalid argument').join('\n')],
   ["echo volume 50 >/dev/sndctl", null],
   ["wc -c /dev/psg /dev/vid/psg", "     64 /dev/psg\n     64 /dev/vid/psg\n    128 total"],
+  ["cat /sd/0/z.bin >/dev/zsm", null],
   ["echo '(do (use \"snd\") (snd-wave 15 :triangle 20) (snd-note 15 69))' | hylang >/dev/null", null],
   ["echo 'lib sound 16 1 40 snd-wave 16 60 snd-note' | forth >/dev/null", null],
   ["echo '(do (use \"snd\") (snd-claim 0 17 23) (run \"cat\" \"/dev/sndctl\"))' | hylang | grep claimed", "claimed 0 17 23"],
@@ -766,6 +769,18 @@ function PSG_SONG() {
   return Buffer.from([...hdr, 0, 0x9D, 1, 0x04, 3, 0x3F, 2, 0xFF, 0x80 | 30, 4, 0xBE, 5, 0x02, 7, 0x7F, 6, 0xFF, 0x80 | 30, 2, 0xC0,
     0x80 | 120, 0x80]);
 }
+// /zsm's write (one, 132 bytes: snd takes 64 at a time): delays (nothing); 29 YM2151 pairs, then one cut by the first
+// 64 bytes' end ($3F, channel 7's sensitivities, 1 to 30 in turn); voice 10's four registers (its volume 0); an
+// extension, its bytes two that would set voice 10's waveform to a sawtooth (skipped); 24 pairs more ($3F 31 to 54);
+// voice 10's volume, the write cut by the second 64 bytes' end ($FF: at the master volume 50, 38); the end (nothing),
+// and a pair cut off by the write's end (dropped)
+function ZSM_WRITE() {
+  const ym = (from, n) => [0x40 + n, ...Array.from({ length: n }, (_, k) => [0x3F, from + k]).flat()];
+  const b = [0x85, ...ym(1, 29), 0x85, 0x85, 0x41, 0x3F, 30, 0x28, 0x9D, 0x29, 0x01, 0x2A, 0x00, 0x2B, 0x3F,
+    0x40, 0x02, 0x2B, 0x80, ...ym(31, 24), 0x85, 0x2A, 0xFF, 0x80, 0x41, 0x3F];
+  if (b.length !== 132 || b[63] !== 0x3F || b[64] !== 30 || b[127] !== 0x2A) throw new Error('ZSM_WRITE: its layout');
+  return Buffer.from(b);
+}
 function psgCard() {
   fs.mkdirSync(CARD_DIR, { recursive: true });
   hydrafs.setNow(0x1000);
@@ -773,6 +788,7 @@ function psgCard() {
   hydrafs.mkfs(f, 8, 'SONGS', undefined, true);
   const v = new hydrafs.Volume(f);
   v.put('p.zsm', PSG_SONG());
+  v.put('z.bin', ZSM_WRITE());
   v.close();
   return [imageCard(0, f, 16384)];
 }
@@ -3426,15 +3442,16 @@ module.exports = {
       expect: ['% hwtest\nhwtest: the system starts again, into the hardware test\n', 'HydraOS 1.0', 'Hydra-16 hardware test'],
     },
     {
-      name: 'hwtreset', what: "the hardware test's R with a VERA: a restart in software (a jump to the reset vector, the chips as vid left them) comes up again, the boot turning the VERA's VSYNC interrupt off before IRQs go on (its line has no owner till vid starts)",
+      name: 'hwtreset', what: "the hardware test with a VERA, started from rc (vid's VSYNC interrupt still on): its interrupt test passes (the test quiets the VERA as it starts, as it does the VIA, the ACIA and the YM2151: 'an IRQ line is held active' before, 2026-12-10); its R: a restart in software (a jump to the reset vector, the chips as vid left them) comes up again, the boot turning the VERA's VSYNC interrupt off before IRQs go on (its line has no owner till vid starts)",
       init: 'init', cycles: 150e6,
-      get machine() { return { vera: true, sd: shellCard('/bin/rc -l', 'shellrc2'), input: 'āhwtest\r' + 'Ā'.repeat(10) + 'R' + 'āecho again\r' }; },
-      expect: ['Hydra-16 hardware test', '> R\nResetting\n', 'echo again', '\nagain\n'],
+      get machine() { return { vera: true, sd: shellCard('/bin/rc -l', 'shellrc2'), input: 'āhwtest\r' + 'Ā'.repeat(10) + 'I' + 'Ā'.repeat(10) + 'R' + 'āecho again\r' }; },
+      expect: ['Hydra-16 hardware test', '> I\ninterrupts .........   ok\n', '> R\nResetting\n', 'echo again', '\nagain\n'],
       start(m) {                                                // (The hardware test and the second boot run with IRQs off,
         const run = m.run;                                      //   from REBOOT to BOOT_DONE: a boot's stretch, not a
-        m.run = (...a) => {                                     //   driver's; the shorter ones are still judged)
-          const r = run.apply(m, a);
-          for (let i = m.iOffTop.length - 1; i >= 0; i--) if (m.iOffTop[i][0] > 1e6) m.iOffTop.splice(i, 1);
+        m.run = (...a) => {                                     //   driver's; the shorter ones are still judged.  Its I
+          const r = run.apply(m, a);                            //   lets interrupts in a moment at a time: the stretches
+          const hwt = e => e[4] >> 16 === 4 && (e[4] & 0xFFFF) >= 0xA000 && (e[4] & 0xFFFF) < 0xE000;   // between, from
+          for (let i = m.iOffTop.length - 1; i >= 0; i--) if (m.iOffTop[i][0] > 1e6 || hwt(m.iOffTop[i])) m.iOffTop.splice(i, 1);   //   its bank with POST's W page (4), are its own
           return r;
         };
       },
@@ -16391,9 +16408,9 @@ module.exports = {
       },
     },
     {
-      name: 'psg', what: 'the Vera X\'s PSG as sound channels 8-23 (snd, through vid\'s /psg), at rc: sndctl\'s state (24 channels); a note (its frequency word), a waveform by name, by number and as a patch, speakers, a level, a frequency, a bend, a note off; claims of the PSG\'s channels (sndctl\'s second mask); the master volume on their volumes; errors; /psg and /dev/vid/psg; a note while the VERA\'s claimed, on the chip as the claim ends; hylang\'s and HyForth\'s snd-wave and claims of the PSG\'s channels; a ZSM of PSG writes played (play: its PSG channels claimed, its voices in time)',
+      name: 'psg', what: 'the Vera X\'s PSG as sound channels 8-23 (snd, through vid\'s /psg), at rc: sndctl\'s state (24 channels); a note (its frequency word), a waveform by name, by number and as a patch, speakers, a level, a frequency, a bend, a note off; claims of the PSG\'s channels (sndctl\'s second mask); the master volume on their volumes; errors; /psg and /dev/vid/psg; /zsm (a write of both chips\' commands, some cut by snd\'s 64-byte parts, an extension skipped, delays and the end nothing, a command cut off by the write\'s end dropped); a note while the VERA\'s claimed, on the chip as the claim ends; hylang\'s and HyForth\'s snd-wave and claims of the PSG\'s channels; a ZSM of PSG writes played (play: its PSG channels claimed, its voices in time)',
       init: 't_rc', cycles: 180e6,
-      get machine() { return { input: typed(PSG_LINES), vera: true, sd: psgCard() }; },
+      get machine() { return { input: typed(PSG_LINES), vera: true, ymLog: true, sd: psgCard() }; },
       get expect() {
         const claim = PSG_LINES.findIndex(l => l[2]);
         return expected(PSG_LINES.slice(0, claim)).concat(['% ' + PSG_LINES[claim][0] + '\nclaimed '], expected(PSG_LINES.slice(claim + 1)));
@@ -16404,18 +16421,25 @@ module.exports = {
       // the song's too, off as it ended; 2: C5
       // on the left, at level 64; 3: 1000 Hz (B5 and 13 64ths); 4: a triangle of width 31; 5: patch 3, noise; 6: A4,
       // played while the chip was claimed; 7: hylang's A4 on a triangle of width 20; 8: HyForth's C4 on a sawtooth of
-      // width 40)
-      voices: [[1181, 0xC0, 0x3F], [702, 0xC0, 0x7F], [1405, 0x40 | 14, 0x3F], [2683, 0xC0 | 38, 0x3F], [0, 0xC0, 0x9F], [0, 0xC0, 0xFF], [1181, 0xC0 | 38, 0x3F], [1181, 0xC0 | 38, 0x94], [702, 0xC0 | 38, 0x68]],
+      // width 40; 9: none played (null: not looked at, but its volume); 10: /zsm's, $019D, its volume 63 at the master
+      // volume 50, a square)
+      voices: [[1181, 0xC0, 0x3F], [702, 0xC0, 0x7F], [1405, 0x40 | 14, 0x3F], [2683, 0xC0 | 38, 0x3F], [0, 0xC0, 0x9F], [0, 0xC0, 0xFF], [1181, 0xC0 | 38, 0x3F], [1181, 0xC0 | 38, 0x94], [702, 0xC0 | 38, 0x68],
+        null, [0x019D, 0xC0 | 38, 0x3F]],
       check(m) {
         const f = [], p = m.vera.psg, hx = v => '$' + v.toString(16).toUpperCase();
         this.notes = ['the PSG\'s voices on: ' + m.vera.psgOns.join(', ')];
-        this.voices.forEach(([word, vol, wave], v) => {
+        this.voices.forEach((want, v) => {
+          if (!want) { if (p[v * 4 + 2] & 0x3F) f.push('voice ' + v + ': its volume ' + (p[v * 4 + 2] & 0x3F) + ' (none played)'); return; }
+          const [word, vol, wave] = want;
           const w = p[v * 4] | p[v * 4 + 1] << 8;
           if (w !== word) f.push('voice ' + v + ': frequency word ' + w + ', not ' + word);
           if (p[v * 4 + 2] !== vol) f.push('voice ' + v + ': speakers and volume ' + hx(p[v * 4 + 2]) + ', not ' + hx(vol));
           if (p[v * 4 + 3] !== wave) f.push('voice ' + v + ': waveform and width ' + hx(p[v * 4 + 3]) + ', not ' + hx(wave));
         });
         for (let v = this.voices.length; v < 16; v++) if (p[v * 4 + 2] & 0x3F) f.push('voice ' + v + ': its volume ' + (p[v * 4 + 2] & 0x3F) + ' (none played)');
+        // (/zsm's YM2151 pairs: $3F, 1 to 54 in turn, none lost, none more; the reset's 0 before them)
+        const r3f = m.ym.writes.filter(([, r]) => r === 0x3F).map(([, , v]) => v).join(' ');
+        if (r3f !== Array.from({ length: 55 }, (_, k) => k).join(' ')) f.push('/zsm: the YM2151\'s $3F written ' + r3f + ' (0, then 1 to 54, wanted)');
         // (The song's voices on: its voice 1 30 ticks after its voice 0, within two system ticks)
         const mult = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'obj', 'build.json'), 'utf8')).clock || 1;
         const at = v => { const o = m.vera.psgOns.filter(k => k.startsWith('voice ' + v + ' ')).pop(); return o ? +o.match(/at cycle (\d+)/)[1] : NaN; };

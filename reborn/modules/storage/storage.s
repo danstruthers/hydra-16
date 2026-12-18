@@ -26,10 +26,12 @@
 ;           s, a card's), or a directory of one (r/5)
 ; SPI is bit-banged on the VIA's port B (hw.inc), which only this task touches; and the Vera X's card (v) is on the
 ; VERA's SPI controller (VERA_SPI_DATA and CTRL: 12.5 MHz, 390 kHz while a card starts), which only this task touches
-; too (vid owns the rest of the chip; those two registers share nothing with its ports).  The loops are the old OS's
-; (drivers/spi.s: 18 cycles a bit in, 33 out), unchanged: their timing is proven on the board (a card's block
-; read, sd_read, clocks its bytes in with the same bits in line, only the gap between bytes the shorter); so is the
-; SD card layer (drivers/sd.s).  The ROM disk is read through the kernel's ROMREAD (this module runs in place in its own
+; too (vid owns the rest of the chip; those two registers share nothing with its ports).  The byte loops are the old
+; OS's (drivers/spi.s: 18 cycles a bit in, 33 out), proven on the board; a card's block (512 bytes) has loops of its
+; own, the bits in line: in, 14 cycles a bit (spi_block: SCLK's high time and the sample's place the byte loop's, its
+; low time shorter), out, 15-17 (spi_send_block: MISO not read); on the VERA's, the controller's auto-send (a read
+; of its data register sends the next $FF), its bytes 15 cycles apart.  The SD card layer is the old OS's
+; (drivers/sd.s).  The ROM disk is read through the kernel's ROMREAD (this module runs in place in its own
 ; bank: block n is bank n / 32, at $A000 + (n % 32) * 512); a RAM disk's block n is bank n / 16 of its banks, at
 ; $8000 + (n % 16) * 512.
 ;   A data write's block (HydraFS's file data, #d's data file: blk_keep) to a card is kept back in the block buffer,
@@ -57,7 +59,9 @@ ROM_BLOCKS      = 256 * (PROM_BANK_SIZE / BLOCK)            ; The paged ROM's 25
 VSPI_TRIES      = 100                                       ; The VERA's SPI busy looked at, at most (a byte at 390
                                                             ;   kHz is some 7; no Vera X: busy for good, $FF)
 VSPI_SLOW       = $02                                       ; VERA_SPI_CTRL: the slow clock (390 kHz) ...
-VSPI_SELECT     = $01                                       ;   and the card selected
+VSPI_SELECT     = $01                                       ;   the card selected ...
+VSPI_AUTO       = $04                                       ;   and auto-send (a read of the data register sends
+                                                            ;   $FF: the next byte comes)
 
 .assert     PROM_BANK_SIZE .mod BLOCK = 0 .and BANK_SIZE .mod BLOCK = 0, error, "A block is inside one bank"
 
@@ -375,9 +379,20 @@ spi_recv_n:
             bne         :-
             rts
 
-; A card's block's 512 bytes clocked in at (bufp), on the VIA (sd_read's): the bits SPI_BIT_IN's as spi_recv's (18
-; cycles each, as proven on the board), two bytes at a time in line, only the gap between bytes the shorter: some 164
-; cycles a byte, not 197 (2026-10-31: the game's start, two thirds of it the card's reading).  Modifies: .A, .X, .Y
+; One bit of a block in (spi_block's), MSB first: SCLK high, MISO sampled, SCLK low, the bit into .A, inverted.  IN:
+; .X = the port with SCLK high, .Y = with it low.  Port B reads back its outputs as written and MISO in bit 7, so CPX
+; compares .X with itself and MISO: C = 1, MISO 0; C = 0, MISO 1.  14 cycles: SCLK high 8 (from the store to the
+; next, the sample 4 after the edge: SPI_BIT_IN's), low 6
+.macro SPI_BLOCK_BIT
+            stx         VIA_PORTB                           ; SCLK high: the device presents its bit
+            cpx         VIA_PORTB                           ; C = not MISO
+            sty         VIA_PORTB                           ; SCLK low
+            rol                                             ; ... into the byte
+.endmacro
+
+; A card's block's 512 bytes clocked in at (bufp), on the VIA (sd_read's), two bytes at a time in line: 14 cycles a bit
+; (SPI_BLOCK_BIT), some 132 a byte (164 with spi_recv's bits, 197 a byte at a time).  The card's started, so its
+; clock may be fast (some 510 kHz at 7.16 MHz: no SPI_PAD).  Modifies: .A, .X, .Y
 spi_block:
             lda         bufp
             sta         rd_p
@@ -386,12 +401,15 @@ spi_block:
             stz         rd_n                                ; (256 pairs)
             ldy         port                                ; (SCLK low, MOSI high)
             sty         VIA_PORTB
+            tya
+            ora         #SPI_SCLK
+            tax                                             ; (SCLK high)
 @pair:
             .repeat     2
-            lda         #0
-            .repeat     8
-            SPI_BIT_IN
+            .repeat     8                                   ; (Eight bits: .A's old ones all shifted out)
+            SPI_BLOCK_BIT
             .endrepeat
+            eor         #$FF                                ; (The bits came inverted)
             sta         (rd_p)
             inc         rd_p
             bne         :+
@@ -402,6 +420,63 @@ spi_block:
             beq         :+
             jmp         @pair
 :
+            rts
+
+; One bit of a block out (spi_send_block's), MSB first: .A's top bit on MOSI with SCLK low, then SCLK high (the
+; device samples).  IN: .X = the port with SCLK low and MOSI low, .Y = with MOSI high.  15 cycles (a 1) or 17 (a 0)
+.macro SPI_SEND_BIT
+            asl                                             ; C = the bit
+            bcs         :+
+            stx         VIA_PORTB                           ; MOSI low, SCLK low
+            inc         VIA_PORTB                           ; SCLK high: the device samples
+            bra         :++
+:
+            sty         VIA_PORTB                           ; MOSI high, SCLK low
+            inc         VIA_PORTB
+:
+.endmacro
+
+; A card's block's 512 bytes at (bufp) clocked out on the VIA (sd_write's), MISO not read (the card sends nothing
+; then): some 145 cycles a byte (spi_xfer's, some 290).  SCLK left low, MOSI high.  Modifies: .A, .X, .Y
+spi_send_block:
+            lda         bufp
+            sta         rd_p
+            lda         bufp + 1
+            sta         rd_p + 1
+            stz         rd_n                                ; (256 pairs)
+            lda         port
+            tay                                             ; (MOSI high, SCLK low)
+            and         #<~SPI_MOSI
+            tax                                             ; (MOSI low)
+@pair:
+            .repeat     2
+            lda         (rd_p)
+            .repeat     8
+            SPI_SEND_BIT
+            .endrepeat
+            inc         rd_p
+            bne         :+
+            inc         rd_p + 1
+:
+            .endrepeat
+            dec         rd_n
+            beq         :+
+            jmp         @pair
+:
+            sty         VIA_PORTB                           ; (Idle: SCLK low, MOSI high)
+            rts
+
+; The VERA's SPI no longer busy (a byte's 8 clocks, at most VSPI_TRIES looks).  Keeps .A, .X, .Y
+vspi_wait:
+            phx
+            ldx         #VSPI_TRIES
+:
+            bit         VERA_SPI_CTRL                       ; (Busy: bit 7)
+            bpl         :+
+            dex
+            bne         :-
+:
+            plx
             rts
 
 ; vbus for disk dk: the VERA's (v) or the VIA's.  Modifies: .A
@@ -828,7 +903,31 @@ sd_read:
             jsr         spi_block                           ; The VIA's: in line (spi_block)
             bra         @crc
 
-@vera:                                                      ; The VERA's (disk v): a byte at a time, spi_recv's
+@vera:                                                      ; The VERA's (disk v): auto-send, each read of the
+            lda         vslow                               ;   data register the byte that came and the next
+            bne         @slow                               ;   one's start (its 8 clocks at 12.5 MHz, some 2
+            lda         #VSPI_SELECT | VSPI_AUTO            ;   cycles, done before the next read: 15 cycles on)
+            sta         VERA_SPI_CTRL
+            lda         VERA_SPI_DATA                       ; (The token, again: the first byte started)
+            ldy         #0                                  ; (Some 6 cycles to the first read: 4.6 at 7.16 MHz)
+@afirst:
+            lda         VERA_SPI_DATA
+            sta         (bufp),Y
+            iny
+            bne         @afirst
+            inc         bufp + 1
+@asecond:
+            lda         VERA_SPI_DATA
+            sta         (bufp),Y
+            iny
+            bne         @asecond
+            dec         bufp + 1
+            jsr         vspi_wait                           ; (The CRC's first byte: the last read started it)
+            lda         #VSPI_SELECT                        ; Auto-send off
+            sta         VERA_SPI_CTRL
+            bra         @crc2
+
+@slow:                                                      ; (Its clock slow: a byte at a time, spi_recv's)
             ldy         #0
 @first:
             jsr         spi_recv
@@ -844,6 +943,7 @@ sd_read:
             dec         bufp + 1
 @crc:
             jsr         spi_recv                            ; (The CRC: not checked)
+@crc2:
             jsr         spi_recv
             jsr         sd_end
             clc
@@ -856,10 +956,37 @@ sd_write:
             jsr         spi_select
             lda         #SD_CMD24
             jsr         sd_cmd
-            bne         sd_refused
+            beq         :+
+            jmp         sd_refused
+:
             jsr         spi_recv                            ; (A byte's gap)
             lda         #SD_TOKEN_DATA
             jsr         spi_xfer
+            bit         vbus
+            bmi         @vera
+            jsr         spi_send_block                      ; The VIA's: in line (spi_send_block)
+            bra         @crc
+
+@vera:                                                      ; The VERA's (disk v): each byte stored 14 cycles after
+            lda         vslow                               ;   the last (its 8 clocks at 12.5 MHz, some 2 cycles,
+            bne         @slow                               ;   long done)
+            ldy         #0
+@vfirst:
+            lda         (bufp),Y
+            sta         VERA_SPI_DATA
+            iny
+            bne         @vfirst
+            inc         bufp + 1
+@vsecond:
+            lda         (bufp),Y
+            sta         VERA_SPI_DATA
+            iny
+            bne         @vsecond
+            dec         bufp + 1
+            jsr         vspi_wait
+            bra         @crc
+
+@slow:                                                      ; (Its clock slow: a byte at a time, spi_xfer's)
             ldy         #0
 @first:
             lda         (bufp),Y
@@ -873,6 +1000,7 @@ sd_write:
             iny
             bne         @second
             dec         bufp + 1
+@crc:
             lda         #$FF                                ; (The CRC: not checked in SPI mode)
             jsr         spi_xfer
             lda         #$FF

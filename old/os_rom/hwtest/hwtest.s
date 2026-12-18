@@ -562,11 +562,17 @@ HWT_QUIET:
             jsr         HWT_YM_SET
             lda         #$14                                ;   its timers stopped, their flags reset,
             ldx         #$30                                ;   no IRQ
-            jmp         HWT_YM_SET
+            jsr         HWT_YM_SET
+            stz         HWT_VERA_IEN                        ; A VERA in slot 0: its interrupts off, VSYNC's,
+            lda         #$FF                                ;   LINE's and SPRCOL's flags cleared (after a
+            sta         HWT_VERA_ISR                        ;   restart in software, vid's VSYNC is still on;
+            rts                                             ;   with no card, the writes go nowhere)
 
 HWT_ACIA_CMD        = ACIA_CMD_BIT_DTRL | ACIA_CMD_BIT_TLID | ACIA_CMD_BIT_RID    ; No IRQs
 HWT_SPI_IDLE        = $02       ; Port B: SCLK low, /CS high (nothing selected)
 HWT_SPI_DDR         = $7F       ;   PB0-PB6 out, PB7 (MISO) in
+HWT_VERA_IEN        = $FF26     ; The Vera X's VERA in slot 0 (port 2, $FF20): its interrupts on ...
+HWT_VERA_ISR        = $FF27     ;   and those that came (a 1 written clears VSYNC's, LINE's, SPRCOL's)
 
 ; YM2151 register .A = .X, after its busy flag clears (with a timeout: a missing chip).
 ; OUT: C = 0; or C = 1: it stayed busy.  Preserves .X, .Y

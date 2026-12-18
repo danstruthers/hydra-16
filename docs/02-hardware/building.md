@@ -279,7 +279,7 @@ crossed address line shows up as well as a bad data line.  "Bits" are hex masks 
 | `6` | RAM modules | Which memory cards there are; each bank of each has its mark in each task; every byte of each card's first bank (full: every bank, in every task) | the bank, the task, where, the bad bits |
 | `7` | BIOS ROM | A CRC of each 8K page against the build's checksums | `page N`, and `(W line n)` if it reads as another page |
 | `8` | paged ROM | A CRC of each 16K bank in use, and the bank lines | `bank NN`, or `bank line n` |
-| `I` | interrupts | No IRQ line active with the devices quiet; the vector RAM (all 16 entries, two patterns); `BRK` through entry `V`; the VIA's, the ACIA's (a Rockwell's: a WDC chip's transmitter can't interrupt) and the YM2151's interrupts on their lines, one at a time, then all at once in priority order | `an IRQ line is held active`; `vector entry N wrote .. read ..`; the device and `no IRQ` or the line it came on; `unasked: IRQ on line N` |
+| `I` | interrupts | No IRQ line active with the devices quiet (a Vera X's VERA too: `vid` leaves its VSYNC on); the vector RAM (all 16 entries, two patterns); `BRK` through entry `V`; the VIA's, the ACIA's (a Rockwell's: a WDC chip's transmitter can't interrupt) and the YM2151's interrupts on their lines, one at a time, then all at once in priority order | `an IRQ line is held active: IRQ on line N`; `vector entry N wrote .. read ..`; the device and `no IRQ` or the line it came on; `unasked: IRQ on line N` |
 | `V` | VIA | Timer 1's latches, the shift register and IER read back; the timers counting and their flags | the part |
 | `Y` | sound chip | The YM2151's busy flag (set by a write, then clear), and its timers' flags | `always busy (no chip?)`, `never busy`, `timer A`, ... |
 | `K` | CPU clock | The CPU's clock against the YM2151's (`SND_CLK`): shows 0.89, 1.79, 3.58 or 7.16 MHz, which must be what the ROM is built for | the clock and what the ROM expects, or `not a clock the board has` |
@@ -321,7 +321,7 @@ At other rates than 9600, set both ends.
 socket's solder joints, swap it with a known-good one of the same kind.  An SOP shared RAM chip: reflow its pins.
 
 **It stops after POST**, or a driver doesn't start: run the [hardware test](#the-hardware-test) (`T` at reset), `A` for
-all the tests.  An IRQ line held active (test `I`) stops the system as soon as interrupts go on: it's usually a device
+all the tests.  An IRQ line held active (test `I` names it) stops the system as soon as interrupts go on: it's usually a device
 that isn't reset or a slot card.  Take the cards out and try again.
 
 **No sound**: the YM2151's test (`Y`) passes but nothing comes out: check U41, U42, IC9 (±12 V at their supply pins),

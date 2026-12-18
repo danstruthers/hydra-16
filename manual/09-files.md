@@ -134,7 +134,7 @@ HydraFS. Here are the Hydra's devices:
 | `#c` | cons | The console: `cons`, `consctl`, `ser`, `serctl`, `wctl` ... | `/dev` |
 | `#n` | kdev | `null`, `zero` and `kmesg` | `/dev` |
 | `#t` | kdev | `ticks`, `time` and `rtc`: the clock | `/dev` |
-| `#a` | snd | The sound chips: `snd`, `sndctl`, `bell`, `psg` | `/dev` |
+| `#a` | snd | The sound chips: `snd`, `sndctl`, `bell`, `psg`, `zsm` | `/dev` |
 | `#g` | kdev | The I/O header J27's pins | `/dev/gpio` |
 | `#i` | kdev | The I²C bus's devices | `/dev/i2c` |
 | `#v` | vid | The Vera X's screen | `/dev/vid` |
@@ -217,7 +217,7 @@ bind -a '#n' /dev           # null zero kmesg
 bind -a '#t' /dev           # ticks
 bind '#g' /dev/gpio         # 0-7 port ctl ca1: the VIA's port A on J27
 bind '#i' /dev/i2c          # ctl, and a file each I2C device on PA0 and PA1
-bind -a '#a' /dev           # snd sndctl bell psg
+bind -a '#a' /dev           # snd sndctl bell psg zsm
 bind '#v' /dev/vid          # ctl term vram pal sprites font frame psg pcm pcmctl
 bind '#d' /dev/sd
 bind '#S' /dev/spi
