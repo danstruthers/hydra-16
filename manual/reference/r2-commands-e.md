@@ -524,12 +524,13 @@ mkdir [-p] dir ...
 #### Description
 
 Each directory is made, empty. Without `-p`, the directory it goes in must exist, and the directory itself must
-not.
+not. With `-p`, each directory on the way is looked for before it's made, so one that's a mount point, as `/sram`
+or a card's `/sd/0`, counts as there.
 
 #### Exit status
 
 Empty on success. `1` if any could not be made: `already exists`, `not found` (the directory it would go in),
-`read-only`.
+`read-only`, `not a directory` (with `-p`, a file on the way), `no such device` (no card there).
 
 #### See also
 
