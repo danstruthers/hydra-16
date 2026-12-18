@@ -120,6 +120,7 @@ file's offset is the register to read or write.
 | `subaddress 0` | Just bytes |
 | `subaddress 1` | The file's offset is a one-byte register number, sent first (most chips) |
 | `subaddress 2` | A two-byte register number, high byte first (big memory chips) |
+| `act` | Lights the keyboard controller's activity light for 0.3 seconds (the Hydra does it as it reads and writes an SD card). With no keyboard controller: `no such device` |
 
 A chip that doesn't answer gives `i/o error`.
 

@@ -23,7 +23,10 @@
 ;               high first), then the data (a read: the register written, a repeated start, then the read), as a
 ;               24C02's or a sensor's registers are.  A device that doesn't answer: E_IO
 ;   /ctl        speed N (kHz, 1-100: the bit-banging's delay; it tops out near 40 kHz at 3.58 MHz), subaddress N (0,
-;               1 or 2).  It reads as them
+;               1 or 2).  It reads as them.  And act: the input controller's activity light (the SMC's LED, its
+;               register 5) on, and off again ACT_HOLD after the last act (the input controller's looks turn it
+;               off: input.inc); the storage driver's, as it reads and writes a card's blocks.  While kdev looks
+;               for the controller, nothing; once it's found none, E_NODEV (the storage driver stops sending it)
 ; Each change to port A's registers is a read-modify-write in this task alone; the kernel's IRQ path reads the
 ; VIA's IFR and IER but never port A.
 
@@ -38,6 +41,10 @@ PCR_CA2         = $0E           ; PCR: CA2's control (3 bits) ...
 PCR_CA2_LOW     = $0C           ;   an output, low ...
 PCR_CA2_HIGH    = $0E           ;   high
 STRETCH         = 255           ; A device's clock stretching waited for at most (loops)
+ACT_ADDR        = $42           ; The input controller's address (input.inc's SMC_ADDR) ...
+ACT_REG         = $05           ;   its activity light's register (bit 7: on) ...
+ACT_ON          = $80
+ACT_HOLD        = TICK_HZ * 3 / 10 ;   and the light on after an act (0.3 seconds: longer than storage's ACT_PING)
 
 .zeropage
 edges:      .res        2                                   ; CA1's edges counted (the irq entry's)
@@ -55,6 +62,10 @@ present:    .res        16                                  ; The addresses that
 n:          .res        1                                   ; Bytes done
 cnt:        .res        1                                   ;   and wanted
 iobuf:      .res        IOBUF
+act_on:     .res        1                                   ; The input controller: 0 looked for, 1 there (act_found),
+                                                            ;   $FF none (act_none) ...
+act_lit:    .res        1                                   ;   its activity light on ...
+act_t:      .res        2                                   ;   since the last act (ticks)
 
 .code
 
@@ -1140,6 +1151,75 @@ c_sub:
             sec
             rts
 
+; ctl's act: the input controller's activity light on, for ACT_HOLD more (nothing without the controller).  Done
+; here, between the controller's looks (kdev serves its calls only while it naps): the bus is free
+c_act:
+            lda         act_on
+            beq         @done
+            bmi         @none
+            jsr         TICKS
+            sta         act_t
+            stx         act_t + 1
+            lda         act_lit
+            bne         @done
+            lda         #ACT_ON
+            jsr         act_set
+            bcs         @done
+            inc         act_lit
+@done:
+            clc
+            rts
+
+@none:
+            lda         #E_NODEV
+            sec
+            rts
+
+; The input controller found (input.inc's): act lights its activity light from now on; off as it starts (the Hydra
+; reset alone, it may have been left on)
+act_found:
+            lda         #1
+            sta         act_on
+            stz         act_lit
+            lda         #0
+            bra         act_set
+
+; No input controller (input.inc's, as it gives up looking, or has no console to send keys to): act's E_NODEV
+act_none:
+            lda         #$FF
+            sta         act_on
+            rts
+
+; The activity light off, if it's been on ACT_HOLD since the last act (input.inc's, each look)
+act_check:
+            lda         act_lit
+            beq         @done
+            jsr         TICKS
+            sec
+            sbc         act_t
+            tay
+            txa
+            sbc         act_t + 1
+            bne         @off
+            cpy         #ACT_HOLD
+            bcc         @done
+@off:
+            lda         #0
+            jsr         act_set
+            bcs         @done
+            stz         act_lit
+@done:
+            rts
+
+; The activity light's register written: .A (ACT_ON or 0).  OUT: C = 0; or C = 1 (the controller didn't answer)
+act_set:
+            sta         iobuf + 1
+            lda         #ACT_REG
+            sta         iobuf
+            ldy         #2
+            lda         #ACT_ADDR
+            jmp         i2c_put
+
 ; ctl's state: "speed 40", "subaddress 0"
 gen_i2c:
             lda         #<s_speed
@@ -1196,6 +1276,7 @@ gpio_cmds:
 i2c_cmds:
             .word       s_speed_w, c_speed
             .word       s_subaddr_w, c_sub
+            .word       s_act_w, c_act
             .word       0
 s_slash:    .byte       "/", 0
 s_0:        .byte       "0", 0
@@ -1217,6 +1298,7 @@ s_rise:     .byte       "rise", 0
 s_fall:     .byte       "fall", 0
 s_speed_w:  .byte       "speed", 0
 s_subaddr_w: .byte      "subaddress", 0
+s_act_w:    .byte       "act", 0
 s_speed:    .byte       "speed ", 0
 s_subaddr:  .byte       "subaddress ", 0
 s_ca1_st:   .byte       "ca1 ", 0

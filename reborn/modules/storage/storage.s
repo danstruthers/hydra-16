@@ -42,6 +42,11 @@
 ; it, into any buffer, has the block as it's kept; a write of it from another buffer takes its place.  init drops it
 ; (the card may be another).  So a card taken out (or the power lost) before a file's closed may lose its last
 ; block's writes.
+;   A card's block read or written lights the activity light (the input controller's, the Vera X card's SMC's LED:
+; kdev's #i/ctl, its act), at most every ACT_PING ticks; kdev puts it out 0.3 seconds after the last.
+; #i/ctl is opened at the end of the request that first reads or writes a card (SRV_POST: an OPEN fills TASK_PATH,
+; the name a request is serving), and kept open; when kdev answers E_NODEV (it's found no controller), closed, and
+; act's never sent again.
 
 .include "hydra.inc"
 .include "hw.inc"
@@ -62,6 +67,8 @@ VSPI_SLOW       = $02                                       ; VERA_SPI_CTRL: the
 VSPI_SELECT     = $01                                       ;   the card selected ...
 VSPI_AUTO       = $04                                       ;   and auto-send (a read of the data register sends
                                                             ;   $FF: the next byte comes)
+ACT_PING        = TICK_HZ / 5                               ; A card's blocks told to the activity light at most
+                                                            ;   this often (kdev's #i/ctl, act: under its ACT_HOLD)
 
 .assert     PROM_BANK_SIZE .mod BLOCK = 0 .and BANK_SIZE .mod BLOCK = 0, error, "A block is inside one bank"
 
@@ -136,6 +143,11 @@ l2_want:    .res        1                                   ; (l2_oldest's)
 l2_pick:    .res        1
 l2_minl:    .res        1
 l2_minh:    .res        1
+act_open:   .res        1                                   ; 1: act_fd is #i/ctl, open (the activity light); $FF:
+                                                            ;   none (no controller) ...
+act_fd:     .res        1
+act_due:    .res        1                                   ;   <> 0: to be opened and told, at the request's end ...
+act_t:      .res        2                                   ;   and when it was last told (ticks)
 
 .code
 ; ****************************************************************************
@@ -889,6 +901,7 @@ sd_count:
 
 ; Block lba of card dk into the 512 bytes at bufp.  OUT: C = 0; or C = 1, .A = the error.  Modifies: .A, .X, .Y
 sd_read:
+            jsr         act
             jsr         sd_block_arg
             lda         dk
             jsr         spi_select
@@ -951,6 +964,7 @@ sd_read:
 
 ; The 512 bytes at bufp to block lba of card dk.  OUT: C = 0; or C = 1, .A = the error.  Modifies: .A, .X, .Y
 sd_write:
+            jsr         act
             jsr         sd_block_arg
             lda         dk
             jsr         spi_select
@@ -1254,6 +1268,86 @@ sd_end:
 
 ; ****************************************************************************
 ; The ROM disk and the RAM disks
+
+; A card's block to be read or written: the activity light told (kdev's #i/ctl, act), if it hasn't been for
+; ACT_PING ticks: now, if #i/ctl's open; if not, at the request's end (SRV_POST).  No controller, nothing.
+; Modifies: .A, .X, .Y
+act:
+            lda         act_open
+            bmi         @done
+            jsr         TICKS
+            pha
+            sec
+            sbc         act_t
+            tay
+            txa
+            sbc         act_t + 1
+            bne         @due
+            cpy         #ACT_PING
+            bcs         @due
+            pla
+@done:
+            rts
+
+@due:
+            pla
+            sta         act_t
+            stx         act_t + 1
+            lda         act_open
+            bne         act_tell
+            lda         #1
+            sta         act_due
+            rts
+
+; act written to #i/ctl (act_fd); E_NODEV (kdev's found no controller): closed, and never again.  Keeps r0-r3
+; (HydraFS's, in a request).  Modifies: .A, .X, .Y
+act_tell:
+            ldx         #7
+:
+            lda         r0,X
+            pha
+            dex
+            bpl         :-
+            LDR         r0, s_act
+            lda         #3
+            sta         r1
+            stz         r1 + 1
+            lda         act_fd
+            jsr         WRITE
+            bcc         :+
+            cmp         #E_NODEV
+            bne         :+
+            lda         #$FF
+            sta         act_open
+            lda         act_fd
+            jsr         CLOSE
+:
+            ldx         #0
+:
+            pla
+            sta         r0,X
+            inx
+            cpx         #8
+            bne         :-
+            rts
+
+; srvlib's, after each request: a card's block read or written with #i/ctl not open yet (act_due): opened now (its
+; OPEN fills TASK_PATH, which the request's done with), and told.  No #i: tried again ACT_PING ticks on
+SRV_POST:
+            lda         act_due
+            beq         @done
+            stz         act_due
+            LDR         r0, s_ictl
+            lda         #O_WRITE
+            jsr         OPEN
+            bcs         @done
+            sta         act_fd
+            lda         #1
+            sta         act_open
+            jmp         act_tell
+
+@done:
+            rts
 
 ; Block lba of the ROM disk into the 512 bytes at bufp: bank lba / 32, at $A000 + (lba % 32) * 512, through ROMREAD.
 ; The disk is the paged ROM in socket order (hw.inc: PROM_SOCKET_BANKS), so a disk's blocks fill the sockets in
@@ -2909,6 +3003,8 @@ s_kinds:    .word       0, s_sdsc, s_sdhc, s_rom, s_ram, s_sram
 s_units:    .word       s_mb, s_kb
 s_slash:    .byte       "/", 0
 s_data:     .byte       "data", 0
+s_ictl:     .byte       "#i/ctl", 0                         ; (The activity light: act)
+s_act:      .byte       "act", 0
 s_ctl:      .byte       "ctl", 0
 s_mode:     .byte       "mode", 0
 s_init:     .byte       "init", 0

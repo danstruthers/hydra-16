@@ -1060,6 +1060,7 @@ const GPIO_LINES = [
     "echo: write error: invalid argument",
     "speed 100",
   ].join('\n')],
+  ["echo act >/dev/i2c/ctl","echo: write error: no such device"],
 ];
 
 // The clock test's lines (as the tools test's; a third element true: how its output starts): a DS1747 set to
@@ -15258,7 +15259,7 @@ module.exports = {
       },
     },
     {
-      name: 'gpio', what: 'GPIO (#g) and I2C (#i): CA1\'s edges (its own line), pins, the port, ctl; the I2C bus, a memory written and read',
+      name: 'gpio', what: 'GPIO (#g) and I2C (#i): CA1\'s edges (its own line), pins, the port, ctl; the I2C bus, a memory written and read; act with no input controller (the activity light): no such device',
       init: 't_rc', cycles: 120e6,
       get machine() {
         return { input: GPIO_LINES.map(l => '\u0101' + l[0] + '\r').join(''), gpioIn: 0xA5, ca1: [30e6, 40e6], i2c: { 0x50: 256, 0x68: 16 } };
@@ -16337,6 +16338,41 @@ module.exports = {
         if (leds !== '2 6 2 0 2') f.push('the LEDs: ' + leds + ' (2 6 2 0 2 wanted: Num Lock, Caps Lock on and off, Num Lock off and on)');
         if (s.lost) f.push(s.lost + ' key codes lost on the SMC');
         if (s.keys.length) f.push(s.keys.length + ' key codes left unread');
+        return f;
+      },
+    },
+    {
+      name: 'act', jsOnly: 'the danlang emulator\'s SMC keeps no record of its activity light',
+      what: 'the activity light (the Vera X card\'s SMC\'s LED, its register 5: kdev\'s #i/ctl, act): off as the input controller\'s found; lit as the storage driver reads a card\'s blocks (a 14K file: on through the read, out 0.3 to 0.6 s after it), not by blocks it has cached (a file read again) nor the ROM disk\'s; by hand, echo act >/dev/i2c/ctl (on for 0.3 to 0.45 s)',
+      init: 'init', cycles: 80e6,
+      // (MARK, typed at the SMC's keyboard and taken there: the cycle each command starts at, after its prompt)
+      start(m) {
+        const type = m.smc.type, marks = this.marks = [];
+        m.smc.type = ch => ch === '\u0400' ? marks.push(m.cpu.cyc) : type(ch);
+        this.cyc = () => m.cpu.cyc;
+      },
+      get machine() {
+        const W = '\u0101', MARK = '\u0102\u0400\u0103';
+        return { vera: true, smc: true, input: W + MARK + 'cat /sd/0/songs/test.zsm >/dev/null; sleep 1\r' +
+          W + MARK + 'cat /sd/0/sample/hi >/dev/null; sleep 1\r' + W + MARK + 'cat /sd/0/sample/hi >/dev/null; ls /rom/bin >/dev/null; sleep 1\r' +
+          W + MARK + 'echo act >/dev/i2c/ctl; sleep 1\r' + W + MARK + 'echo act done\r' };
+      },
+      expect: ['\nact done\n/> '],
+      sdcard: true,
+      check(m) {
+        const f = [], acts = m.smc.acts, mk = this.marks, S = c => (c / 3579545).toFixed(2) + ' s';
+        const HOLD = 0.29 * 3579545;                          // (0.3 s from act's tick, a little before its write)
+        if (mk.length !== 5) return ['the marks: ' + mk.length + ' (5 wanted)'];
+        if (!acts.length || acts[0][1] !== 0) f.push('the light not put out as the controller was found');
+        acts.forEach(([c, a], i) => { if (i && a === acts[i - 1][1]) f.push('the light set to ' + a + ' twice in a row, at ' + S(c)); });
+        for (let i = 1; i < acts.length; i++) if (acts[i][1] === 0 && acts[i][0] - acts[i - 1][0] < HOLD) f.push('the light on only ' + S(acts[i][0] - acts[i - 1][0]) + ' (at ' + S(acts[i - 1][0]) + ')');
+        if (acts.some(([c]) => c > mk[0]) && acts.filter(([c]) => c < mk[0]).slice(-1)[0][1] !== 0) f.push('the light on as the commands began');
+        const within = (a, b) => acts.filter(([c]) => c >= a && c < b).map(([, v]) => v).join(' ');
+        const want = [['the 14K file', '1 0'], ['a file read first', '1 0'], ['it again, and the ROM disk', ''], ['act by hand', '1 0']];
+        want.forEach(([what, w], i) => { const got = within(mk[i], mk[i + 1]); if (got !== w) f.push(what + ': the light ' + (got || 'not set') + ' (' + (w || 'not set') + ' wanted)'); });
+        const on = i => acts.find(([c, v]) => v === 1 && c >= mk[i] && c < mk[i + 1]), off = i => acts.find(([c, v]) => v === 0 && c >= mk[i] && c < mk[i + 1]);
+        if (on(3) && off(3) && off(3)[0] - on(3)[0] > 0.45 * 3579545) f.push('act by hand: on ' + S(off(3)[0] - on(3)[0]) + ' (0.3 to 0.45 s wanted)');
+        this.notes = ['the light: ' + acts.map(([c, v]) => (v ? 'on ' : 'off ') + S(c)).join(', ') + '; the commands at ' + mk.map(S).join(', ')];
         return f;
       },
     },
