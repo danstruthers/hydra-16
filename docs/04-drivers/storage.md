@@ -139,6 +139,11 @@ time isn't slowed by the card.  But a block still kept back is lost if the card 
 The RAM disks' writes go at once.  HydraFS writes in a safe order (a file's data, then the free map, then its directory
 entry), so a card pulled out loses at most what was being written, not the file system.
 
+With a Vera X card's input controller, its **activity light** is on while a card's blocks are read or written (the
+storage driver sends `act` to `kdev`'s `/dev/i2c/ctl`, at most five times a second; it goes out 0.3 s after the last:
+[video](video.md#the-keyboard-and-the-mouse)), so a light still on means the card's still busy.  It doesn't show a
+block kept back: `sync` before taking the card out.
+
 ---
 
 ## The tools
@@ -196,9 +201,12 @@ library are words over these files ([GPIO, I2C and SPI](gpio.md)).
 
 * **Two banks**: the first is srvlib, the SPI bus, the SD card layer, the disks, `#S` and `#d`; the second is HydraFS
   (`#f`).
-* **SPI** is bit-banged on the VIA's port B, which only this task touches: 18 cycles a bit in, 33 out (the loops are the
-  first Hydra software's, proven on the board).  The Vera X's card is on the VERA's SPI controller (12.5 MHz), which
-  this task touches too; the rest of the VERA is `vid`'s.
+* **SPI** is bit-banged on the VIA's port B, which only this task touches: 18 cycles a bit in, 33 out (the byte loops
+  are the first Hydra software's, proven on the board).  A card's 512-byte block has loops of its own: 14 cycles a bit
+  in (about 132 a byte), 15 to 17 out (about 145 a byte, MISO not read).  The Vera X's card is on the VERA's SPI
+  controller (12.5 MHz), which this task touches too, the rest of the VERA being `vid`'s: a block is read with its
+  auto-send (each read of the data register starts the next byte) and written a store a byte, some 15 cycles a byte
+  either way, so it's much the faster card: songs that keep every channel busy play from it as from `/ram`.
 * **A cache**: a card's blocks are cached, besides the block buffer, so a file read again doesn't go to the card.
 * **The ROM disk** is read through the kernel's `ROMREAD`: block n is in bank n / 32 of the paged ROM's disk area.
   **A RAM disk**'s block n is in bank n / 16 of its banks.

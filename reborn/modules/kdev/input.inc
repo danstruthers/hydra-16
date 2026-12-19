@@ -34,6 +34,8 @@
 ;     to #c/kbin as CSI < B ; X ; Y M (pressed) or m (let go): B 0 left, 1 middle, 2 right, 64 and 65 the wheel up and
 ;     down (pressed alone), + 4 Shift, 8 Alt, 16 Ctrl; X and Y its cell (the pixels / 8, from 1).  The console
 ;     focuses the window clicked, and gives the reports to a program that asks for them (?1000).
+;   * Its activity light (the SMC's LED, register 5: #i/ctl's act lights it, gpio.inc's) off as it's found, and after
+;     each look once it's been on ACT_HOLD since the last act.
 
 SMC_ADDR        = $42           ; The controller's address on the I2C bus
 LOOKS           = 3             ; Times the controller is looked for as kdev starts, before it's taken as not there
@@ -150,8 +152,10 @@ main:
             lda         #L_NUM                              ; Num Lock on
             sta         locks
             jsr         leds
+            jsr         gpio::act_found                     ; (Its activity light: off, and act's now)
 @loop:
             jsr         look
+            jsr         gpio::act_check                     ; (Off, if it's been on long enough)
             lda         #POLL                               ; (Every POLL ticks, or POLL_IDLE when it's been quiet)
             ldx         quiet
             bne         :+
@@ -162,7 +166,8 @@ main:
             bra         @loop
 
 @none:                                                      ; No controller, or no console's keyboard (#c/kbin): kdev's
-@nocons:                                                    ;   init ends
+@nocons:                                                    ;   init ends (act: E_NODEV from now on)
+            jsr         gpio::act_none
             clc
             rts
 

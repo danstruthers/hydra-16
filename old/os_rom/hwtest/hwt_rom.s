@@ -14,6 +14,7 @@
 HWT_CRC_LO          = HWT_RAM           ; (256 bytes)
 HWT_CRC_HI          = HWT_RAM + $100
 HWT_CRC_RAM         = HWT_RAM + $200    ; HWT_RAMCODE, copied
+HWT_PAGED_BAD       = HWT_RAM + $300    ; The paged ROM test's bad banks, a chip's at a time (32)
 
 ; The tables (from the polynomial $1021) and the RAM routine.  Modifies: .A, .X, .Y
 HWT_CRC_INIT:
@@ -131,6 +132,10 @@ HWT_T_BIOS:
             stz         HWT_T3                              ; (The page)
 
 @page:
+            lda         HWT_T3                              ; (Its number, as a step)
+            ldx         #1
+            jsr         HWT_STEP
+            .byte       "page ", 0
             lda         HWT_T3
             sta         W_REGISTER                          ; (Not this code's: it's in the paged ROM)
             ldx         #$FF
@@ -184,12 +189,18 @@ HWT_T_BIOS:
 
 ; ****************************************************************************
 ; The paged ROM: each bank the image uses, its CRC; then the bank lines: bank 2^n (n = 1-7) mustn't read as
-; bank 0 does (its first page), as it would with that line stuck.  A fault: FAIL, and the bank or line.
+; bank 0 does (its first page), as it would with that line stuck.  A fault: FAIL, and the bank or line.  The
+; bad banks are told a chip at a time (HWT_PAGED_CHIP), with its socket.
 HWT_T_PAGED:
             jsr         HWT_CRC_INIT
             stz         HWT_T3                              ; (The bank)
+            stz         HWT_T6                              ; (Its chip's bad banks so far)
 
 @bank:
+            lda         HWT_T3                              ; (Its number, as a step)
+            ldx         #2
+            jsr         HWT_STEP
+            .byte       "bank ", 0
             lda         HWT_T3
             ldx         #$DF
             ldy         #<(HWT_SUMS - $DF00)
@@ -200,13 +211,20 @@ HWT_T_PAGED:
             tax
             jsr         HWT_CRC_IS
             beq         @next
-            jsr         HWT_FAIL
-            .byte       "bank ", 0
+            ldx         HWT_T6                              ; A bad bank: kept till its chip's last
             lda         HWT_T3
-            jsr         HWT_HEX2
+            sta         HWT_PAGED_BAD,X
+            inc         HWT_T6
 
 @next:
             inc         HWT_T3
+            lda         HWT_T3
+            cmp         HWT_SUMS + 1
+            beq         :+
+            and         #$1F
+            bne         @bank                               ; (The same chip)
+:
+            jsr         HWT_PAGED_CHIP
             lda         HWT_T3
             cmp         HWT_SUMS + 1
             bne         @bank
@@ -242,6 +260,89 @@ HWT_T_PAGED:
             cpy         #8
             bne         @line
             rts
+
+; A chip's last bank done (HWT_T3: the next bank): its bad banks (HWT_T6 of them, at HWT_PAGED_BAD), FAIL and
+; each one, then the chip's socket: "bank 22 bank 2A (U32)"; or, if more than half the banks it holds are bad,
+; how many: "U32: 30 of 32 banks wrong", the chip not burnt from this build's image (or not seen).  HWT_T6 = 0
+; after.  Modifies: .A, .X, .Y, HWT_T7
+HWT_PAGED_CHIP:
+            lda         HWT_T6
+            bne         :+
+            rts                                             ; (None bad)
+:
+            lda         HWT_T3                              ; The banks it holds (in use): HWT_T7
+            dec
+            and         #$1F
+            inc
+            sta         HWT_T7
+            lsr
+            cmp         HWT_T6
+            bcc         :+
+            jmp         @few                                ; (Half of them, or fewer)
+:
+            jsr         HWT_FAIL
+            .byte       "U3", 0
+            jsr         HWT_PAGED_U
+            jsr         HWT_PRINT
+            .byte       ": ", 0
+            lda         HWT_T6
+            ldy         #0
+            jsr         HWT_DEC_AY
+            jsr         HWT_PRINT
+            .byte       " of ", 0
+            lda         HWT_T7
+            ldy         #0
+            jsr         HWT_DEC_AY
+            jsr         HWT_PRINT
+            .byte       " banks wrong: not this build's prom", 0
+            jsr         HWT_PAGED_CHIPNO
+            ora         #'0'
+            jsr         HWT_PUTC
+            jsr         HWT_PRINT
+            .byte       ".bin, or not seen", 0
+            bra         @done
+
+@few:
+            ldx         #0
+:
+            phx
+            jsr         HWT_FAIL
+            .byte       "bank ", 0
+            plx
+            lda         HWT_PAGED_BAD,X
+            jsr         HWT_HEX2
+            inx
+            cpx         HWT_T6
+            bne         :-
+            jsr         HWT_PRINT
+            .byte       " (U3", 0
+            jsr         HWT_PAGED_U
+            lda         #')'
+            jsr         HWT_PUTC
+
+@done:
+            stz         HWT_T6
+            rts
+
+; The chip whose last bank was HWT_T3 - 1: its number (0-7) in .A.  Modifies: .A
+HWT_PAGED_CHIPNO:
+            lda         HWT_T3
+            dec
+            lsr
+            lsr
+            lsr
+            lsr
+            lsr
+            rts
+
+; That chip's socket's last digit (U30-U37), printed.  Modifies: .A, .X
+HWT_PAGED_U:
+            jsr         HWT_PAGED_CHIPNO
+            tax
+            lda         HWT_PAGED_SOCKETS,X
+            jmp         HWT_PUTC
+
+HWT_PAGED_SOCKETS:  .byte   "12460357"                  ; (Chip 0 in U31, 1 in U32, 2 in U34, ... 7 in U37)
 
 .segment "HWT_SUMS"
             .res        256                                 ; (tools/romsum.js fills them in)

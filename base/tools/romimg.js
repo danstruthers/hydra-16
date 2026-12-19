@@ -44,7 +44,7 @@ const HX = { MAGIC: 0, HSIZE: 4, TYPE: 5, FLAGS: 6, ABI: 7, LOAD: 8, LENGTH: 10,
 const TYPES = { 1: 'program', 2: 'driver', 3: 'library' };
 const SIGNATURE = 'Hydra-16 reborn paged ROM: block 0 this and the ROM disk\'s partition table, then the module directory; ' +
   'bank 1 the hardware test; the modules from bank 2, then the ROM disk\'s volume\r\n';
-const BLOCKS_PER_BANK = BANK / 512, ROM_BANKS = 256, CHIP = 32 * BANK, CPU_SUMMED = 64;
+const BLOCKS_PER_BANK = BANK / 512, ROM_BANKS = 256, CHIP = 32 * BANK;
 const HWT_BANK = 1, HWT_SUMS = 0xDF00, HWT_SUMS_SIZE = 256, FIRST_MODULE_BANK = 2;
 const romBank = b => (b & 0xF3) | ((b & 0x04) << 1) | ((b & 0x08) >> 1);     // (Bank b's place in the chips: bits 2 and 3 crossed)
 const socketBank = n => n;                                  // (The Nth bank in socket order is the CPU's bank N: bits 6 and 7 go straight)
@@ -184,7 +184,7 @@ function build({ modules, init, hwtest, bios, romfs: files, romfsLib: romfs }) {
     if (code[0] !== 0x78) throw new Error('the old paged ROM\'s bank 1 isn\'t the hardware test (no sei at $A000)');
     put(image, HWT_BANK, WINDOW, code);
     if (!bios) throw new Error('the hardware test\'s checksums need the BIOS ROM image');
-    put(image, HWT_BANK, HWT_SUMS, sums(bios, image, Math.min(bank, CPU_SUMMED)));
+    put(image, HWT_BANK, HWT_SUMS, sums(bios, image, bank));
   }
   if (disk) {                                                 // Every file read back, as the CPU sees the disk
     const block = n => { const b = Buffer.alloc(512); for (let i = 0; i < 512; i++) b[i] = read(image, socketBank(Math.floor(n / BLOCKS_PER_BANK)), WINDOW + (n % BLOCKS_PER_BANK) * 512 + i); return b; };
@@ -195,8 +195,9 @@ function build({ modules, init, hwtest, bios, romfs: files, romfsLib: romfs }) {
 
 // The hardware test's table of the ROMs' checksums (os_rom/tools/romsum.js): the BIOS pages (1 byte), the paged
 // banks (1), then a CRC of each page ($E000-$FEFF) and of each bank as the CPU sees it ($A000-$DEFF), low first.
-// The banks are 0 to banks - 1, as the CPU selects them: the first two sockets' at most (CPU_SUMMED), as the
-// socket order goes on at bank 128 (the old test counts banks in a row)
+// The banks are 0 to banks - 1, as the CPU selects them: every bank used, in every socket (the old test counts
+// banks in a row, and the sockets' banks are in a row, bits 6 and 7 going straight; till 2026-12-18 it was the
+// first two sockets' alone, 64 banks)
 function sums(bios, image, banks) {
   const pages = bios.length / PAGE;
   if (2 + 2 * (pages + banks) > HWT_SUMS_SIZE) throw new Error('too many pages and banks for the hardware test\'s table');

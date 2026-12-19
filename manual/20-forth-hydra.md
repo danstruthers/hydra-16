@@ -299,7 +299,7 @@ With a Vera X, `lib video` draws on the screen (section 16.4):
 | `plot` | ( *x y* -- ) | A dot |
 | `line`, `box`, `bar` | ( *x0 y0 x1 y1* -- ) | A line, a rectangle, a filled rectangle |
 | `circle`, `disc` | ( *x y r* -- ) | A circle, a filled circle |
-| `clear` | ( -- ) | Clear the bitmap |
+| `clear` | ( -- ) | Clear the bitmap (the `clear` program, which clears the text, is then `% clear`: section 11) |
 | `text` | ( *x y c-addr u* -- ) | Write text on it |
 | `border` | ( *colour* -- ) | The border's colour |
 

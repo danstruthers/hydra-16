@@ -1,25 +1,27 @@
 ; ****************************************************************************
-; play [-l] song [n] - a song (a ZSM file: the Commander X16's format, which Furnace exports) on the YM2151, through
-; /dev/snd: to its end once; with n, its loop n more times; -l, its loop till it's stopped (Ctrl-C).  The old
-; system's player (os_rom/sound/player.s), a program now.  A song whose name ends in .mml is a score (hysong.js's
-; language: mml.inc; the YM2151's channels and the Vera X's PSG's), compiled as it plays into the stream hysong.js
-; would make of it; play -o score.mml song.zsm writes that stream to a ZSM file instead.  play [-x] -m ch mml ... plays a line of MML on a channel (its own
+; play [-l] song [n] - a song (a ZSM file: the Commander X16's format, which Furnace exports) on the YM2151 and the
+; Vera X's PSG, through /dev/zsm: to its end once; with n, its loop n more times; -l, its loop till it's stopped
+; (Ctrl-C).  The old system's player (os_rom/sound/player.s), a program now.  A song whose name ends in .mml is a
+; score (hysong.js's language: mml.inc; the YM2151's channels and the Vera X's PSG's), compiled as it plays into the
+; stream hysong.js would make of it; play -o score.mml song.zsm writes that stream to a ZSM file instead.  play [-x]
+; -m ch mml ... plays a line of MML on a channel (its own
 ; instrument, if the line doesn't name one; ch 8-23, the PSG's: its own waveform), play [-x] -c ch notes ... a chord
 ; (a note a channel, from ch, on its chip's); -x, the X16's MML (FMPLAY's, FMCHORD's; PSGPLAY's on the PSG: I its
 ; waveform register, V its volume).  A WAV file ("RIFF") plays on the Vera X's PCM (the second bank: pcm.inc).
 ;   The header (16 bytes): "zm", a version, the loop point (3 bytes: an offset in the file; 0: none, and a loop is
 ; the whole song), the PCM table's (its instruments: pcm.inc), the FM channels it uses and the PSG's (claimed:
 ; /dev/sndctl's claim),
-; the tick rate (Hz; 0: 60), 2 reserved.  Then the stream: $00-$3F a PSG write (the register, then its value: to
-; /dev/psg, the Vera X's PSG; with no card, dropped there), $40 an extension (the PCM's, channel 0, to pcm.inc; the
+; the tick rate (Hz; 0: 60), 2 reserved.  Then the stream: $00-$3F a PSG write (the register, then its value: the
+; Vera X's PSG; with no card, dropped by snd), $40 an extension (the PCM's, channel 0, to pcm.inc; the
 ; others skipped), $41-$7F n register/value pairs, $80 the end (or the loop), $81-$FF a delay of n ticks.  While a
 ; PCM instrument plays, a delay sleeps a song tick at a time, the FIFO fed before each.
-;   Each tick's pairs go to /dev/snd in one write, its PSG writes to /dev/psg in another (another program's can't
+;   Each tick's writes, both chips', go to /dev/zsm in one write, ZSM's bytes as they are (another program's can't
 ; come between them); then it sleeps to the next tick by the system's tick (TICK_HZ a second: SLEEP_UNTIL), keeping
 ; a fraction, so the tempo is exact on average, if not each tick.  It holds the CPU for the song (PREEMPT_OFF): a
 ; task switch comes only as it sleeps or waits, so a tick's work isn't cut in two by another task's slice.  It reads
-; the file ahead as it waits, 256 bytes at a time.  Its end, or Ctrl-C, closes /dev/snd, which gives its channels
-; back, keyed off.
+; the file ahead into the RAM past it (mml.inc's ring, some 15K: a score's compiled bytes go there): till that's full
+; before the song's time starts, then 512 bytes at a time as it waits, when there's the time (zsm_idle).  Its end, or
+; Ctrl-C, closes /dev/zsm, which gives its channels back, keyed off.
 ;   Its status: none; "usage"; the song's error ("play: song: why"); "not a song", "no sound", "channels busy"; a
 ; score's error ("channel 2: a note before an instrument" ...).
 
@@ -38,7 +40,9 @@ H_PCM           = 6             ;   its PCM table's place (3) ...
 H_FM            = 9             ;   the FM channels ...
 H_PSG           = 10            ;   the PSG's (2) ...
 H_RATE          = 12            ;   the tick rate (2)
-FRAME_MAX       = 254           ; A tick's pairs, a write's at most (127 of them)
+FRAME_MAX       = 255           ; A tick's ZSM bytes, a write's at most
+ZSM_CHUNK       = 512           ; A ZSM file's read into the ring (as it plays: zsm_idle) ...
+ZSM_GAP         = TICK_HZ / 20  ;   with the next tick this far away (50 ms), if the ring's above a quarter
 FOREVER         = $FF           ; loops: the loop till it's stopped
 F_LOOP          = $01           ; -l
 F_OUT           = $02           ; -o
@@ -61,21 +65,18 @@ t:          .res        2                                   ; Scratch
 song:       .res        2                                   ; The song's name (its argument)
 why:        .res        2                                   ; What's wrong (fail's)
 fd:         .res        1                                   ; The song's fd ...
-snd:        .res        1                                   ;   /dev/snd's ...
-ctl:        .res        1                                   ;   /dev/sndctl's ...
-psg:        .res        1                                   ;   and /dev/psg's ($FF: none)
+snd:        .res        1                                   ;   /dev/zsm's ...
+ctl:        .res        1                                   ;   and /dev/sndctl's
 loops:      .res        1                                   ; The loop's times to come (FOREVER: forever) ...
 rloops:     .res        1                                   ;   and the read ahead's count of them
 eof:        .res        1                                   ; <> 0: the file's end (or an error), read ahead
-out:        .res        1                                   ; frame's bytes ...
-pout:       .res        1                                   ;   and pframe's
+out:        .res        1                                   ; frame's bytes
 loop:       .res        3                                   ; The loop point
 hdr:        .res        HDR_SIZE
 words:      .res        16                                  ; sndctl's claim
 inbuf:      .res        256                                 ; The file, played from here ...
 stage:      .res        256                                 ;   and read ahead into here
-frame:      .res        FRAME_MAX                           ; A tick's register pairs ...
-pframe:     .res        FRAME_MAX                           ;   and its PSG's
+frame:      .res        FRAME_MAX                           ; A tick's writes (ZSM's commands, as they are)
 xhead:      .res        1                                   ; An extension: its channel and count ...
 xlen:       .res        1                                   ;   its bytes' count ...
 xbuf:       .res        64                                  ;   and its bytes
@@ -162,7 +163,7 @@ play_sound:
             jsr         OPEN
             bcs         no_sound
             sta         ctl
-            jsr         open_psg
+            jsr         open_pcm
             bcs         busy
             jsr         claim                               ; Its channels, its alone
             bcs         busy
@@ -293,17 +294,9 @@ head:
 @played:
             jmp         tl_end
 
-; /dev/psg opened (none: the PSG's writes dropped), its frame empty; and a ZSM's PCM instruments, if it has a PCM
-; table (the second bank's: zpcm_open).  OUT: C = 0; or C = 1: another program has the PCM
-open_psg:
-            LDR         r0, s_psg
-            lda         #O_WRITE
-            jsr         OPEN
-            bcc         :+
-            lda         #$FF
-:
-            sta         psg
-            stz         pout
+; A ZSM's PCM instruments, if it has a PCM table (the second bank's: zpcm_open).  OUT: C = 0; or C = 1: another
+; program has the PCM
+open_pcm:
             lda         hdr + H_PCM
             ora         hdr + H_PCM + 1
             ora         hdr + H_PCM + 2
@@ -386,26 +379,25 @@ stream:
             bcs         @end
             jmp         extension
 
-@fm:                                                        ; n register/value pairs: gathered for the tick
-            and         #$3F
+@fm:                                                        ; n register/value pairs: the command as it is, for
+            pha                                             ;   the tick (the frame written first, if it hasn't
+            and         #$3F                                ;   room for them)
             tax
-@pair:
-            lda         out
-            cmp         #FRAME_MAX
+            asl
+            sec
+            adc         out
             bcc         :+
             jsr         flush
 :
+            pla
+            jsr         fput
+@pair:
             jsr         byte
             bcs         @end
-            ldy         out
-            sta         frame,Y
+            jsr         fput
             jsr         byte
             bcs         @end
-            ldy         out
-            sta         frame + 1,Y
-            iny
-            iny
-            sty         out
+            jsr         fput
             dex
             bne         @pair
             bra         stream
@@ -451,28 +443,30 @@ extension:
             jsr         flush
             jmp         tl_end
 
-; A PSG write: its register (.A), then its value, gathered for the tick; then the stream again (or its end)
+; A PSG write: its register (.A), then its value, for the tick; then the stream again (or its end)
 psg_write:
-            ldy         pout
-            cpy         #FRAME_MAX
+            ldy         out
+            cpy         #FRAME_MAX - 1
             bcc         :+
             pha
             jsr         flush
             pla
-            ldy         pout
 :
-            sta         pframe,Y
+            jsr         fput
             jsr         byte
             bcs         :+
-            ldy         pout
-            sta         pframe + 1,Y
-            iny
-            iny
-            sty         pout
+            jsr         fput
             jmp         stream
 :
             jsr         flush
             jmp         tl_end
+
+; .A into the tick's frame
+fput:
+            ldy         out
+            sta         frame,Y
+            inc         out
+            rts
 
 ; The song's next byte (inbuf filled from what was read ahead as it runs out, or from the file, waiting for it, if
 ; nothing was).  OUT: C = 0, .A = the byte; or C = 1: the file's end (or an error).  Keeps .X, .Y
@@ -523,18 +517,19 @@ start:
             stz         eof
             lda         loops
             sta         rloops
-            lda         mml                                 ; (A score: compiled ahead, the ring full or M_LEAD's
-            beq         :+                                  ;   time spent, mml_idle's: then as it plays)
+            lda         mml                                 ; (A score: compiled ahead, the ring full or the song
+            beq         @zsm                                ;   done, before its time starts; then as it plays)
             jsr         mml_start
-            jsr         TICKS
-            clc
-            adc         #<M_LEAD
-            sta         m_tick
-            txa
-            adc         #>M_LEAD
-            sta         m_tick + 1
-            jsr         mml_idle
 :
+            jsr         m_step
+            bcc         :-
+            bra         @staged
+@zsm:
+            jsr         ring_open                           ; (A ZSM file: read ahead the same way, as a score's
+:                                                           ;   compiled, then as it plays: zsm_idle)
+            jsr         zsm_chunk
+            bcc         :-
+@staged:
             jsr         stage_read
             jsr         unstage
             jmp         stage_read
@@ -564,9 +559,8 @@ unstage:
             stz         staged + 1
             rts
 
-; Read ahead into stage, 256 bytes, if nothing's there yet; at the file's end, on from the loop point if the loop
-; is to be played again (rloops: so the stream finds it there after its $80, with no wait for a seek and a read).
-; OUT: staged (0: the end); eof at the file's end, or an error
+; Read ahead into stage, 256 bytes at most, if nothing's there yet: from the ring (a score's compiled, mml_stage;
+; a ZSM file's read, zsm_chunk: from the file now only if the ring's empty).  OUT: staged (0: the end)
 stage_read:
             lda         mml
             beq         :+
@@ -574,17 +568,110 @@ stage_read:
 :
             lda         staged
             ora         staged + 1
-            ora         eof
             bne         @done
-            LDR         r0, stage
-            LDR         r1, 256
+@fill:
+            lda         m_rn                                ; Something there?
+            ora         m_rn + 1
+            beq         :+
+            jmp         ring_take
+:
+            lda         eof                                 ; Empty: read now, or the end
+            bne         @done
+            jsr         zsm_chunk
+            bra         @fill
+@done:
+            rts
+
+; As the player waits for its next tick, with a ZSM file: a chunk of it read into the ring, if there's room for one
+; and the ring's below a quarter full, or the tick's ZSM_GAP or more away (a read's time: a card's block some 25 ms,
+; /pc's longer).  A song of up to the ring's size (some 15K) was read whole before its time started
+zsm_idle:
+            lda         eof
+            bne         @done
+            lda         m_rpages                            ; Below a quarter?
+            lsr
+            lsr
+            cmp         m_rn + 1
+            bcs         zsm_chunk
+            jsr         TICKS                               ; The tick ZSM_GAP or more away?
+            sta         t
+            stx         t + 1
+            sec
+            lda         next + 2
+            sbc         t
+            tax
+            lda         next + 3
+            sbc         t + 1
+            bmi         @done                               ; (Late already)
+            bne         zsm_chunk
+            cpx         #ZSM_GAP
+            bcs         zsm_chunk
+@done:
+            rts
+
+; A chunk of the ZSM file (ZSM_CHUNK bytes, or to the ring's end) read into the ring at its newest, if there's room
+; for one; at the file's end, on from the loop point if the loop is to be played again (rloops: so the stream finds
+; it there after its $80, with no wait for a seek and a read).  OUT: C = 0, read (or the loop's seek); C = 1, no room,
+; or the file's end (eof; or an error)
+zsm_chunk:
+            lda         eof
+            bne         @no
+            sec                                             ; Room: its size - m_rn >= ZSM_CHUNK?
+            lda         #0
+            sbc         m_rn
+            lda         m_rpages
+            sbc         m_rn + 1
+            cmp         #>ZSM_CHUNK
+            bcc         @no
+            LDR         r1, ZSM_CHUNK                       ; r1: ZSM_CHUNK, or the bytes to the ring's end
+            sec
+            lda         #0
+            sbc         m_rt
+            sta         t
+            lda         m_rpages
+            sbc         m_rt + 1
+            sta         t + 1
+            cmp         #>ZSM_CHUNK
+            bcs         :+
+            MOVR        r1, t
+:
+            lda         m_rt                                ; r0: the newest's place
+            sta         r0
+            clc
+            lda         m_rt + 1
+            adc         m_rbase
+            sta         r0 + 1
             lda         fd
             jsr         READ
             bcs         @end
-            sta         staged
-            stx         staged + 1
-            ora         staged + 1
-            bne         @done
+            sta         t
+            stx         t + 1
+            ora         t + 1
+            beq         @eof
+            clc                                             ; Read: the ring on by it
+            lda         m_rn
+            adc         t
+            sta         m_rn
+            lda         m_rn + 1
+            adc         t + 1
+            sta         m_rn + 1
+            clc
+            lda         m_rt
+            adc         t
+            sta         m_rt
+            lda         m_rt + 1
+            adc         t + 1
+            cmp         m_rpages                            ; (At its end: its start)
+            bcc         :+
+            lda         #0
+:
+            sta         m_rt + 1
+            clc
+            rts
+@no:
+            sec
+            rts
+@eof:
             lda         rloops                              ; The file's end: on at the loop point, if it's
             beq         @end                                ;   played again
             cmp         #FOREVER
@@ -601,38 +688,28 @@ stage_read:
             ldx         #0
             lda         fd
             jsr         SEEK
-            bcc         stage_read
+            bcs         @end
+            clc
+            rts
 @end:
             lda         #1
             sta         eof
-@done:
+            sec
             rts
 
-; The tick's register pairs to /dev/snd (one write), and its PSG writes to /dev/psg (another), if there are any.
-; Keeps .X
+; The tick's writes, both chips', to /dev/zsm in one write, if there are any.  Keeps .X
 flush:
-            phx
             lda         out
-            beq         @psg
+            beq         @done
+            phx
             sta         r1
             stz         r1 + 1
             LDR         r0, frame
             lda         snd
             jsr         WRITE
             stz         out
-@psg:
-            lda         pout
-            beq         @done
-            sta         r1
-            stz         r1 + 1
-            LDR         r0, pframe
-            lda         psg
-            bmi         :+
-            jsr         WRITE
-:
-            stz         pout
-@done:
             plx
+@done:
             rts
 
 ; A delay of .A song ticks (1-127): the tick's writes out, the file read ahead, then a sleep till the time n song
@@ -674,8 +751,11 @@ delay:
             FAR2        zpcm_feed
 :
             jsr         stage_read                          ; (Read ahead: this is the time for it)
-            lda         mml                                 ; (A score: compiled ahead till the tick before)
-            beq         :+
+            lda         mml                                 ; (A score: compiled ahead till the tick before; a
+            bne         :+                                  ;   ZSM file: a chunk read, if there's the time)
+            jsr         zsm_idle
+            bra         :++
+:
             sec
             lda         next + 2
             sbc         #1
@@ -740,9 +820,8 @@ rate:
             rts
 
 .rodata
-s_snd:      .byte       "/dev/snd", 0
+s_snd:      .byte       "/dev/zsm", 0
 s_sndctl:   .byte       "/dev/sndctl", 0
-s_psg:      .byte       "/dev/psg", 0
 s_claim:    .byte       "claim $", 0
 s_notsong:  .byte       "not a song", 0
 s_nosound:  .byte       "no sound", 0

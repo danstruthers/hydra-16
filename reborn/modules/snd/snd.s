@@ -16,6 +16,10 @@
 ;            speakers (bits 7 R, 6 L) and volume (0-63) at 4n + 2, its waveform (bits 7-6) and pulse width at 4n + 3),
 ;            as ZSM's PSG writes are (an odd last byte, and a register past 63, dropped); a read: them as written (64
 ;            bytes).  With no card, taken and dropped
+;   /zsm     a write: a ZSM stream's writes for a moment, both chips' in one (a song player's tick): $00-$3F a PSG
+;            write (the register, then its value: as /psg's pair), $41-$7F n YM2151 register/value pairs (as /snd's),
+;            in the order they come; $40 an extension (its count's bytes after it) skipped, and $80-$FF (the end, a
+;            delay: the writer keeps the time) nothing.  A command the write cuts off: dropped
 ;   /bell    a write: the console's bell (cons writes it at a BEL it sends): a short beep on channel 7, unless
 ;            channel 7 is claimed
 ; Claims: a channel claimed is its claimer's alone, the other tasks' writes to it dropped, till it releases it or
@@ -66,6 +70,12 @@ PSG_REGS        = 64            ; The PSG's registers (16 voices of 4)
 PSG_OUT         = PSG_REGS * 2  ; psg_out: all of them, a pair each
 PSG_ON          = $3F           ; A PSG note's volume (as written: its level attenuates it)
 PSG_SQUARE      = $3F           ; A PSG voice's waveform after a reset: pulse, a square (width 63)
+Z_CMD           = 0             ; /zsm's next byte (zst): a command ...
+Z_PSGV          = 2             ;   a PSG write's value ...
+Z_REG           = 4             ;   a pair's register ...
+Z_VAL           = 6             ;   its value ...
+Z_EXT           = 8             ;   an extension's count ...
+Z_SKIP          = 10            ;   or one of its bytes
 
 .zeropage
 ch:         .res        1                                   ; The channel the library works on
@@ -75,7 +85,10 @@ owner:      .res        1                                   ; The request's task
 cnt:        .res        1                                   ; A write's part: its bytes ...
 done:       .res        2                                   ;   and the bytes taken before it
 u:          .res        3                                   ; psg_cook's scratch
-kind:       .res        1                                   ; The write's file: 0 /snd, $80 /psg
+kind:       .res        1                                   ; The write's file: 0 /snd, $80 /psg, $40 /zsm
+zst:        .res        1                                   ; /zsm's: what the next byte is (Z_*) ...
+zn:         .res        1                                   ;   the pairs (or an extension's bytes) to come ...
+zreg:       .res        1                                   ;   and the register
 
 .bss
 shadow:     .res        256                                 ; Every register as last written (the carriers' TL
@@ -146,14 +159,24 @@ h_psg:
             clc
             rts
 
+; /zsm: a write (ZSM's stream: zsm_byte)
+h_zsm:
+            ldy         #$40
+            sty         kind
+            cmp         #R_WRITE
+            beq         w_snd
+            clc
+            rts
+
 ; /snd, /psg: a write: register/value pairs, through the library, IOBUF bytes at a time (an odd last byte
-; dropped); then the PSG's pairs it made, to vid.  The chip not answering: the pairs written so far count, or E_IO
-; if none.  IN: .X = the fid
+; dropped); /zsm's, a ZSM stream's bytes (zsm_byte); then the PSG's pairs it made, to vid.  The chip not answering:
+; the bytes written before count, or E_IO if none.  IN: .X = the fid
 w_snd:
             lda         srv_fid_aux,X
             sta         owner
             stz         done
             stz         done + 1
+            stz         zst                                 ; (/zsm's: a command first)
 @part:
             sec                                             ; This part: IOBUF at most, the rest if less
             lda         TASK_INBOX + RQ_COUNT
@@ -184,6 +207,19 @@ w_snd:
             sta         r1 + 1
             jsr         CLIENT_READ
             ldy         #0
+            bit         kind
+            bvc         @pair
+@zsm:                                                       ; /zsm's: a byte at a time
+            cpy         cnt
+            bcs         @parted
+            lda         iobuf,Y
+            phy
+            jsr         zsm_byte
+            ply
+            bcs         @timeout
+            iny
+            bra         @zsm
+
 @pair:
             iny                                             ; (A whole pair left?)
             cpy         cnt
@@ -210,9 +246,10 @@ w_snd:
             lda         done
             adc         cnt
             sta         done
-            bcc         @part
+            bcc         :+
             inc         done + 1
-            bra         @part
+:
+            jmp         @part
 
 @end:
             MOVR        TASK_INBOX + RQ_DONE, TASK_INBOX + RQ_COUNT
@@ -2110,6 +2147,77 @@ beep:
 @done:
             rts
 
+; A /zsm byte (.A), taken as what zst says comes next: a command, a PSG write's value, a YM2151 pair's register or
+; its value, an extension's count or one of its bytes.  OUT: C = 0; or C = 1: the chip not answering
+zsm_byte:
+            ldx         zst
+            jmp         (z_states,X)
+
+z_cmd:                                                      ; A command
+            cmp         #$40
+            bcs         @ym
+            sta         zreg                                ; $00-$3F: a PSG write, its register
+            lda         #Z_PSGV
+            bra         @set
+@ym:
+            beq         @ext
+            cmp         #$80
+            bcs         @ok                                 ; $80-$FF: the end, a delay (nothing)
+            and         #$3F                                ; $41-$7F: n pairs
+            sta         zn
+            lda         #Z_REG
+@set:
+            sta         zst
+@ok:
+            clc
+            rts
+@ext:
+            lda         #Z_EXT
+            bra         @set
+
+z_psgv:                                                     ; A PSG write's value
+            ldx         zreg
+            stz         zst
+            jmp         psg_pair
+
+z_reg:                                                      ; A pair's register
+            sta         zreg
+            lda         #Z_VAL
+            sta         zst
+            clc
+            rts
+
+z_val:                                                      ; Its value: the pair through the library
+            ldx         zreg
+            ldy         #Z_REG
+            dec         zn
+            bne         :+
+            ldy         #Z_CMD
+:
+            sty         zst
+            jmp         pair
+
+z_ext:                                                      ; An extension's count (its channel in bits 7-6)
+            and         #$3F
+            beq         :+
+            sta         zn
+            lda         #Z_SKIP
+:
+            sta         zst                                 ; (None: a command next; .A = 0 = Z_CMD)
+            clc
+            rts
+
+z_skip:                                                     ; An extension's byte: skipped
+            dec         zn
+            bne         :+
+            stz         zst
+:
+            clc
+            rts
+
+z_states:
+            .word       z_cmd, z_psgv, z_reg, z_val, z_ext, z_skip
+
 BEEP_NOTE       = $5A           ; Key code: octave 5, A (about 880 Hz)
 BEEP_LEVEL      = $00           ; Each operator's total level (attenuation: 0 = loudest)
 BEEP_DECAY      = $0C           ; Their decay rates (D1R, D2R; 31 = fastest)
@@ -2195,6 +2303,7 @@ srv_tree:
             SRV_ENTRY   s_bell,    0,   SK_DATA, h_bell,     SM_WRITE,           0      ; 3
             SRV_ENTRY   s_psg,     0,   SK_DATA, h_psg,      SM_READ | SM_WRITE, 0      ; 4 (ENT_PSG)
             SRV_ENTRY   s_sndctl,  $FE, SK_TEXT, gen_ctl,    SM_READ,            0      ; 5 (its state: no directory's)
+            SRV_ENTRY   s_zsm,     0,   SK_DATA, h_zsm,      SM_WRITE,           0      ; 6
             .word       0
 ctl_cmds:
             .word       s_claim, c_claim
@@ -2226,6 +2335,7 @@ s_snd:      .byte       "snd", 0
 s_sndctl:   .byte       "sndctl", 0
 s_bell:     .byte       "bell", 0
 s_psg:      .byte       "psg", 0
+s_zsm:      .byte       "zsm", 0
 s_vpsg:     .byte       "#v/psg", 0
 s_claim:    .byte       "claim", 0
 s_release:  .byte       "release", 0

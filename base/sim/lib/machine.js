@@ -100,7 +100,7 @@ function createMachine(opt) {
   let regT = rnd(256), regU = rnd(256), V = rnd(256), regW = rnd(256);
   let T = regT & 15, U = regU & 15, W = regW & 15;
   const m = { out: '' };                                      // The serial output (the ACIA's)
-  const smc = opt.smc ? createSmc(Object.assign({ log }, opt.smc === true ? {} : opt.smc)) : null;
+  const smc = opt.smc ? createSmc(Object.assign({ log, now: () => cpu.cyc }, opt.smc === true ? {} : opt.smc)) : null;
   const acia = createAcia({ clock: opt.clock, wdc: opt.acia === 'wdc', paste: opt.paste, flow: opt.flow, flowLag: opt.flowLag, input: opt.input, consoleOnly: !!opt.pcHost,
     keyboard: smc ? c => smc.type(c) : null,
     onTx: (v, t) => { for (const b of opt.pcHost ? opt.pcHost.push(v, t) : [v]) out(b, t); } });
