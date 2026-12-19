@@ -332,7 +332,7 @@ A  all tests (quick)   F  all, full memory   L  all, until a key   R  reset
 7  BIOS ROM              8  paged ROM              I  interrupts
 V  VIA                   Y  sound chip (YM2151)    K  CPU clock
 S  serial port (ACIA)    P  SPI devices            C  I2C bus
-X  slot cards            H  hold a task (probe)
+X  slot cards            H  hold a task (probe)    M  probe a RAM module
 > A
 CPU ................ ok
 T U V W registers .. ok
@@ -345,7 +345,7 @@ paged ROM .......... ok
 interrupts .........   ok
 VIA ................ ok
 sound chip (YM2151) . ok
-CPU clock .......... 3.58 MHz (first 16397, next 129) ok
+CPU clock .......... 3.58 MHz (first 16397, next 131) ok
 serial port (ACIA) .    9600 baud ok
 SPI devices ........ SD cards 0 ok
 I2C bus ............ no devices ok

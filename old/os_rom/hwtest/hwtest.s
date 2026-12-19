@@ -143,7 +143,10 @@ HWT_MENU:
             bra         @list
 
 @listed:
+            lda         HWT_T0                              ; (A full last row has had its line end)
+            beq         :+
             jsr         HWT_CRLF
+:
             jsr         HWT_PRINT
             .byte       "> ", 0
 :
@@ -568,6 +571,32 @@ HWT_GETC:
             lda         ACIA_R_DATA
             sec
 :
+            rts
+
+; A hex digit typed (echoed; either case).  OUT: C = 0: .A = its value (0-15); C = 1: not a hex digit.
+; Preserves .X, .Y
+HWT_GETHEX:
+            jsr         HWT_GETC
+            bcc         HWT_GETHEX
+            jsr         HWT_PUTC
+            cmp         #'a'                                ; (Upper case)
+            bcc         :+
+            and         #$DF
+:
+            sec                                             ; The digit's value: 0-9, A-F
+            sbc         #'0'
+            cmp         #10
+            bcc         @digit
+            sbc         #'A' - '0' - 10                     ; (C = 1)
+            cmp         #10
+            bcc         @bad
+            cmp         #16
+            bcs         @bad
+@digit:
+            clc
+            rts
+@bad:
+            sec
             rts
 
 ; CR LF.  Preserves .X, .Y

@@ -107,6 +107,9 @@ ask the BIOS which chip it's built for (`BIOS_ACIA`, `$FDFE`).  Changing the chi
 * The BIOS ROM and the paged ROM must come from the **same build**: the modules are built against that kernel's calls,
   and the hardware test checks every chip against the checksums the build stored.  (Each BIOS ROM page has two bytes,
   at `$FEFE`, that make its checksum 0: so the stored checksums are the same for either BIOS image.)
+* So must **all the paged ROM chips**: after a new build, burn every `prom` file again, not just the one whose code
+  changed.  The checksums of all of them are in `prom0.bin`, and the system's modules and ROM disk run across the
+  chips.  An older chip shows in the hardware test as `U32: 31 of 32 banks wrong`.
 
 **The PLCC socket.**  U6's chip has one bevelled corner and a dot over pin 1; the socket has the same bevelled corner.
 Press the chip in evenly.  To take it out, use a PLCC extractor (or two thin hooks in the socket's corner slots), never
@@ -284,7 +287,7 @@ crossed address line shows up as well as a bad data line.  "Bits" are hex masks 
 | `5` | task RAM | Each task's RAM is its own (a mark in each), then every task's page zero, stack page and `$0200-$7FFF`, tasks 0 to F.  Task 0's page zero and stack are kept in shared bank `$F0` (U25) while they're tested: the copy is read back before they're touched, and read back again after they're put back | the task, where, the bad bits; or `task F has task B's mark: U7 A17 (pin 30)`; or `task 0: its copy in shared bank F0 (U25, test 3) at 8105 bits 10` (U25 didn't keep the copy: task 0's page zero and stack aren't tested); or `task 0: page 0 and stack not put back: 01FE (U7, or U25: test 3)` (they didn't come back right in 8 tries: the test can't go on, and the menu comes back) |
 | `6` | RAM modules | Which memory cards there are; each bank of each has its mark in each task; every byte of each card's first bank (full: every bank, in every task) | the bank, the task, where, the bad bits |
 | `7` | BIOS ROM | A CRC of each 8K page against the build's checksums | `page N`, and `(W line n)` if it reads as another page |
-| `8` | paged ROM | A CRC of each 16K bank in use, and the bank lines | `bank NN`, or `bank line n` |
+| `8` | paged ROM | A CRC of each 16K bank in use, in every chip (U31, U32, U34), and the bank lines | `bank NN`, each chip's bad banks followed by its socket: `bank 22 bank 2A (U32)`; `U32: 31 of 32 banks wrong: not this build's prom1.bin, or not seen` if more than half the chip's banks are bad (burn all the paged ROMs from one build; or the chip isn't seated, or its select is bad); `bank line n` |
 | `I` | interrupts | No IRQ line active with the devices quiet (a Vera X's VERA too: `vid` leaves its VSYNC on); the vector RAM (all 16 entries, two patterns); `BRK` through entry `V`; the VIA's, the ACIA's (a Rockwell's: a WDC chip's transmitter can't interrupt) and the YM2151's interrupts on their lines, one at a time, then all at once in priority order | `an IRQ line is held active: IRQ on line N`; `vector entry N wrote .. read ..`; the device and `no IRQ` or the line it came on; `unasked: IRQ on line N` |
 | `V` | VIA | Timer 1's latches, the shift register and IER read back; the timers counting and their flags | the part |
 | `Y` | sound chip | The YM2151's busy flag (set by a write, then clear), and its timers' flags | `always busy (no chip?)`, `never busy`, `timer A`, ... |
@@ -294,6 +297,7 @@ crossed address line shows up as well as a bad data line.  "Bits" are hex masks 
 | `C` | I2C bus | SCL and SDA high when released and each low alone when pulled low; then information: the devices that answer, at `$08-$77` | the lines' levels |
 | `X` | slot cards | Information: the slot ports (`1A` = slot 1, select A) that don't read as empty | |
 | `H` | hold a task (probe) | Not a test, and not in `A`, `F` or `L`: every task's RAM bank register set to `$F0` + the task, then the task you type (0-F) held in `T`, its bank read over and over until a key.  Meanwhile, measure T0-T3 (IC1-IC4 pins 1, 15, 14, 13) and `RAMB0-7` (IC1 and IC2 pins 5, 7, 9, 11) with a probe | |
+| `M` | probe a RAM module | Not a test, and not in `A`, `F` or `L`: the module you type (0-E), on its card.  Its data lines (bank `$m0`'s first byte written and read back: walking ones and zeros, `$00`, `$FF`, `$55`, `$AA`); its address lines A0-A12, as POST tests them; its bank lines (`RAMB0-3`: banks `$m8`, `$m4`, `$m2` and `$m1` each their own); its task lines (`T0-T3`: tasks 8, 4, 2 and 1 each their own).  Then bank `$m0` read over and over until a key: the module's select, J1 pin 18 + m (`nBRCm_S`), pulses on every card in the stack it reaches, and the card set to m should answer.  For a card that works alone but not in a stack, compare the pins on each card | each bad line and its pin: `D3 (pin 4) reads 1`, `A5 (pin 17)`, `RAMB2 (pin 12)`, `T1 (pin 6)`; or `nothing answers: it reads 80 whatever is written` (no chip drives the data lines, and the bus keeps the address's high byte: its select, J1 pin 18 + m, and the card's jumper; J1 pins 13-14 and 15-17; J2 pins 9-11) |
 
 The CPU clock and serial tests time things with VIA timer 1, so a bad VIA shows up there too: run the tests in order
 when chasing a fault.
@@ -329,6 +333,13 @@ socket's solder joints, swap it with a known-good one of the same kind.  An SOP 
 **It stops after POST**, or a driver doesn't start: run the [hardware test](#the-hardware-test) (`T` at reset), `A` for
 all the tests.  An IRQ line held active (test `I` names it) stops the system as soon as interrupts go on: it's usually a device
 that isn't reset or a slot card.  Take the cards out and try again.
+
+**A memory card isn't found** (it's missing from the hardware test's `RAM modules` line, or `RAM modules:` counts too
+few): in the hardware test, type `M` and the card's module number, and it names each of the card's lines that's wrong,
+with its pin.  A card that works alone but not stacked on another has a pin that doesn't pass through the stacking
+headers: with `M` reading its bank, probe its select (J1 pin 18 + the module) on each card, and check the 56 pins'
+continuity from the main board's J1/J2 to the top card's.  Each card's jumper must select only its own module(s):
+if `M` finds many lines wrong on a card that was good alone, two cards are answering the one select.
 
 **No sound**: the YM2151's test (`Y`) passes but nothing comes out: check U41, U42, IC9 (±12 V at their supply pins),
 and the jack's wiring.  `Y` says `always busy`: U38 isn't there or isn't seen (its CS from port 4).

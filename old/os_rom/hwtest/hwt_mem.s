@@ -962,3 +962,426 @@ HWT_MOD_BYTES:
 
 @done:
             rts
+
+; ****************************************************************************
+; Probe a RAM module (M, not in A, F or L): for a module that isn't found, or one that fails, which of its lines
+; is at fault, by the card's pins (a stack of cards: the pin that doesn't reach the card above).  The module
+; typed (0-E), its first bank in task 0: its data lines (J2 pins 1-8: walking ones and zeros; if every read is
+; the same whatever is written, nothing answers: its select, power or R/W); then, if they're good, its address
+; lines (J2 pins 12-24), its bank lines (J1 pins 9-12) and its task lines (J1 pins 5-8).  Then it reads the
+; bank over and over, until a key: its select, J1 pin 18 + the module (nBRCm_S), pulses on each card it reaches.
+HWT_T_MODPROBE:
+            jsr         HWT_PRINT
+            .byte       "module (0-E)? ", 0
+            jsr         HWT_GETHEX
+            bcs         :+
+            cmp         #15
+            bcc         @module
+:
+            lda         #' '                                ; (After the key's echo)
+            jsr         HWT_PUTC
+            jsr         HWT_FAIL
+            .byte       "not a module (0-E)", 0
+            rts
+
+@module:
+            sta         HWT_T2                              ; (The module)
+            asl
+            asl
+            asl
+            asl
+            sta         HWT_T3                              ; (Its first bank)
+            jsr         HWT_MP_DATA
+            bcs         @hold                               ; (The rest needs its data lines)
+            jsr         HWT_MP_ADDR
+            jsr         HWT_MP_BANKS
+            jsr         HWT_MP_TASKS
+
+@hold:
+            jsr         HWT_PRINT
+            .byte       ASCII_CR, ASCII_LF, "  reading bank ", 0
+            lda         HWT_T3
+            jsr         HWT_HEX2
+            jsr         HWT_PRINT
+            .byte       " over and over (a key ends it): J1 pin ", 0
+            jsr         HWT_MP_SELPIN
+            jsr         HWT_PRINT
+            .byte       " pulses on each card it reaches ... ", 0
+            jsr         HWT_TX_IDLE                         ; (All of that sent first)
+            lda         HWT_T3
+            sta         RAM_BANK_REG
+:
+            lda         $8000
+            lda         ACIA_R_STATUS
+            and         #ACIA_STATUS_BIT_RDRF
+            beq         :-
+            lda         ACIA_R_DATA                         ; (The key: dropped)
+            jsr         HWT_BANKS_F0
+            jsr         HWT_PRINT
+            .byte       "released ", 0
+            rts
+
+; The module's select pin: J1 pin 18 + the module, in decimal.  Modifies: .A, .Y
+HWT_MP_SELPIN:
+            lda         HWT_T2
+            clc
+            adc         #18
+            ldy         #0
+            jmp         HWT_DEC_AY
+
+; A line: .X then " (pin " .Y ")", in decimal.  Preserves .X.  Modifies: .A, .Y
+HWT_MP_PIN:
+            phy
+            txa
+            ldy         #0
+            jsr         HWT_DEC_AY
+            jsr         HWT_PRINT
+            .byte       " (pin ", 0
+            pla
+            ldy         #0
+            jsr         HWT_DEC_AY
+            lda         #')'
+            jmp         HWT_PUTC
+
+; A fault found: the test fails (no ok after it), and a list of lines starts.  Preserves .X, .Y
+HWT_MP_BAD:
+            lda         #1
+            sta         HWT_FAIL1
+            stz         HWT_T0                              ; (None of its lines listed yet: HWT_MP_SEP)
+            rts
+
+; Before a line in a list: ", " (or " " before the first).  Preserves .X, .Y.  Modifies: .A
+HWT_MP_SEP:
+            lda         HWT_T0
+            beq         :+
+            lda         #','
+            jsr         HWT_PUTC
+:
+            lda         #' '
+            inc         HWT_T0
+            jmp         HWT_PUTC
+
+; "good" if HWT_T4 and HWT_T5 (the bad lines) are both 0: Z = 1.  Modifies: .A
+HWT_MP_GOOD:
+            lda         HWT_T4
+            ora         HWT_T5
+            bne         :+
+            jsr         HWT_PRINT
+            .byte       " good", 0
+            lda         #0
+:
+            rts
+
+; The data lines, at $8000 of the module's first bank: each pattern written, then read back.  HWT_T4: the bits
+; that read 0 where 1 was written; HWT_T5: 1 where 0 was; HWT_T6 <> 0: the reads weren't all the same.
+; OUT: C = 1: not good (the rest isn't tested).  Modifies: .A, .X, .Y
+HWT_MP_DATA:
+            jsr         HWT_PRINT
+            .byte       ASCII_CR, ASCII_LF, "  data lines (J2 pins 1-8):", 0
+            stz         HWT_T4
+            stz         HWT_T5
+            stz         HWT_T6
+            lda         HWT_T3
+            sta         RAM_BANK_REG
+            ldy         #0
+@pattern:
+            lda         HWT_MP_PATTERNS,Y
+            sta         $8000
+            lda         $8000
+            sta         HWT_T1                              ; (What it read)
+            cpy         #0
+            bne         :+
+            sta         HWT_T7                              ; (The first read)
+:
+            eor         HWT_T7                              ; (The bits that differ from the first read's)
+            tsb         HWT_T6
+            lda         HWT_MP_PATTERNS,Y                   ; Read 1 where 0 was written
+            eor         #$FF
+            and         HWT_T1
+            tsb         HWT_T5
+            lda         HWT_T1                              ; Read 0 where 1 was
+            eor         #$FF
+            and         HWT_MP_PATTERNS,Y
+            tsb         HWT_T4
+            iny
+            cpy         #HWT_MP_NPATTERNS
+            bne         @pattern
+            lda         #$F0
+            sta         RAM_BANK_REG
+            lda         HWT_T6
+            beq         :+
+            jmp         @answers
+:
+            jsr         HWT_MP_BAD                          ; Every read the same: nothing answers
+            jsr         HWT_PRINT
+            .byte       " nothing answers: it reads ", 0
+            lda         HWT_T7
+            jsr         HWT_HEX2
+            jsr         HWT_PRINT
+            .byte       " whatever is written", ASCII_CR, ASCII_LF
+            .byte       "    check its select, J1 pin ", 0
+            jsr         HWT_MP_SELPIN
+            jsr         HWT_PRINT
+            .byte       " (nBRC", 0
+            lda         HWT_T2
+            ldy         #0
+            jsr         HWT_DEC_AY
+            jsr         HWT_PRINT
+            .byte       "_S), and its card's jumper;", ASCII_CR, ASCII_LF
+            .byte       "    J1 pins 13-14 (RWB, !RWB) and 15-17 (GND); J2 pins 9-11 (+5V)", 0
+            sec
+            rts
+
+@answers:
+            jsr         HWT_MP_GOOD
+            beq         @good
+            jsr         HWT_MP_BAD
+            ldx         #0                                  ; Each bad line: " D3 (pin 4) reads 0"
+@line:
+            lda         HWT_T4
+            ora         HWT_T5
+            and         HWT_BITS,X
+            beq         @next
+            jsr         HWT_MP_SEP
+            lda         #'D'
+            jsr         HWT_PUTC
+            txa
+            inc
+            tay
+            jsr         HWT_MP_PIN
+            lda         HWT_T4
+            and         HWT_BITS,X
+            beq         @reads1
+            lda         HWT_T5
+            and         HWT_BITS,X
+            bne         @wrong
+            jsr         HWT_PRINT
+            .byte       " reads 0", 0
+            bra         @next
+@reads1:
+            jsr         HWT_PRINT
+            .byte       " reads 1", 0
+            bra         @next
+@wrong:
+            jsr         HWT_PRINT
+            .byte       " wrong", 0
+@next:
+            inx
+            cpx         #8
+            bne         @line
+            sec
+            rts
+
+@good:
+            clc
+            rts
+
+HWT_MP_PATTERNS:
+            .byte       $01, $02, $04, $08, $10, $20, $40, $80
+            .byte       $FE, $FD, $FB, $F7, $EF, $DF, $BF, $7F
+            .byte       $00, $FF, $55, $AA
+HWT_MP_NPATTERNS = * - HWT_MP_PATTERNS
+
+; The address lines, A0-A12 (as POST's test): $8000 = 0, $8000 + 2^n = n + 1; line n is bad if $8000 + 2^n
+; reads back wrong, or its write landed on $8000.  HWT_T4.HWT_T5: the bad lines.  Modifies: .A, .X, .Y
+HWT_MP_ADDR:
+            jsr         HWT_PRINT
+            .byte       ASCII_CR, ASCII_LF, "  address lines (J2 pins 12-24):", 0
+            stz         HWT_T4
+            stz         HWT_T5
+            lda         HWT_T3
+            sta         RAM_BANK_REG
+            stz         $8000
+            ldx         #0                                  ; Pass 0 writes, pass 1 checks
+@pass:
+            lda         #1
+            sta         HWT_Q                               ; (2^n)
+            stz         HWT_Q + 1
+            ldy         #1                                  ; (n + 1)
+@line:
+            lda         HWT_Q
+            sta         HWT_P
+            lda         HWT_Q + 1
+            ora         #$80
+            sta         HWT_P + 1
+            tya
+            cpx         #0
+            bne         :+
+            sta         (HWT_P)
+            bra         @next
+:
+            cmp         $8000
+            beq         @bad
+            cmp         (HWT_P)
+            beq         @next
+@bad:
+            lda         HWT_Q
+            tsb         HWT_T4
+            lda         HWT_Q + 1
+            tsb         HWT_T5
+@next:
+            iny
+            asl         HWT_Q
+            rol         HWT_Q + 1
+            lda         HWT_Q + 1
+            cmp         #$20                                ; (Past A12)
+            bne         @line
+            inx
+            cpx         #2
+            bne         @pass
+            lda         #$F0
+            sta         RAM_BANK_REG
+            jsr         HWT_MP_GOOD
+            beq         @done
+            jsr         HWT_MP_BAD
+            ldx         #0                                  ; Each bad line: " A5 (pin 17)"
+@each:
+            lsr         HWT_T5
+            ror         HWT_T4
+            bcc         :+
+            jsr         HWT_MP_SEP
+            lda         #'A'
+            jsr         HWT_PUTC
+            txa
+            clc
+            adc         #12
+            tay
+            jsr         HWT_MP_PIN
+:
+            inx
+            cpx         #13
+            bne         @each
+@done:
+            rts
+
+; The bank lines: banks (its first) ^ 8, ^ 4, ^ 2, ^ 1, then its first, each given its mark (the line, 0 for the
+; first), then each read back: a line is bad if its bank doesn't keep its mark.  HWT_T4: the bad lines, as bank
+; bits.  (On the V1 board bank bits 2 and 3 trade places: bit 2 is RAMB3, J1 pin 12.)  Modifies: .A, .X, .Y
+HWT_MP_BANKS:
+            jsr         HWT_PRINT
+            .byte       ASCII_CR, ASCII_LF, "  bank lines (J1 pins 9-12):", 0
+            stz         HWT_T4
+            stz         HWT_T5
+            ldx         #8
+:
+            txa
+            eor         HWT_T3
+            sta         RAM_BANK_REG
+            stx         $8000
+            txa
+            lsr
+            tax
+            bne         :-
+            lda         HWT_T3
+            sta         RAM_BANK_REG
+            stz         $8000
+            ldx         #8
+@check:
+            txa
+            eor         HWT_T3
+            sta         RAM_BANK_REG
+            txa
+            cmp         $8000
+            beq         :+
+            tsb         HWT_T4
+:
+            txa
+            lsr
+            tax
+            bne         @check
+            lda         HWT_T3                              ; (Its first: still 0?  Else, whose mark)
+            sta         RAM_BANK_REG
+            lda         $8000
+            and         #$0F
+            tsb         HWT_T4
+            lda         #$F0
+            sta         RAM_BANK_REG
+            jsr         HWT_MP_GOOD
+            beq         @done
+            jsr         HWT_MP_BAD
+            ldx         #0                                  ; Each bad line: " RAMB3 (pin 12)"
+@each:
+            lda         HWT_T4
+            and         HWT_BITS,X
+            beq         :+
+            jsr         HWT_MP_SEP
+            jsr         HWT_PRINT
+            .byte       "RAMB", 0
+            phx
+            ldy         HWT_MP_BANK_PINS,X
+            lda         HWT_MP_BANK_NAMES,X
+            tax
+            jsr         HWT_MP_PIN
+            plx
+:
+            inx
+            cpx         #4
+            bne         @each
+@done:
+            rts
+
+HWT_MP_BANK_NAMES:  .byte   0, 1, 3, 2      ; (Bank bit n: the card's RAMBn, its J1 pin)
+HWT_MP_BANK_PINS:   .byte   9, 10, 12, 11
+
+; The task lines: tasks 8, 4, 2, 1, then 0, each with the module's first bank in its bank register, given its
+; mark (the task), then each read back: a line is bad if its task doesn't keep its mark.  HWT_T4: the bad lines
+; (T0-T3: J1 pins 5-8, the chips' A13-A16).  Every task's bank $F0 again after.  Modifies: .A, .X, .Y
+HWT_MP_TASKS:
+            jsr         HWT_PRINT
+            .byte       ASCII_CR, ASCII_LF, "  task lines (J1 pins 5-8):", 0
+            stz         HWT_T4
+            stz         HWT_T5
+            ldy         HWT_T3
+            ldx         #8
+:
+            stx         T_REGISTER                          ; (Task .X: no stack or zero page)
+            sty         RAM_BANK_REG
+            stx         $8000
+            txa
+            lsr
+            tax
+            bne         :-
+            stx         T_REGISTER                          ; ---- Task 0 (.X = 0)
+            sty         RAM_BANK_REG
+            stz         $8000
+            ldx         #8
+@check:
+            stx         T_REGISTER                          ; ---- Task .X
+            lda         $8000
+            stz         T_REGISTER                          ; ---- Task 0
+            stx         HWT_T7
+            cmp         HWT_T7
+            beq         :+
+            txa
+            tsb         HWT_T4
+:
+            txa
+            lsr
+            tax
+            bne         @check
+            lda         $8000                               ; (Task 0's: still 0?  Else, whose mark)
+            and         #$0F
+            tsb         HWT_T4
+            jsr         HWT_BANKS_F0
+            jsr         HWT_MP_GOOD
+            beq         @done
+            jsr         HWT_MP_BAD
+            ldx         #0                                  ; Each bad line: " T2 (pin 7)"
+@each:
+            lda         HWT_T4
+            and         HWT_BITS,X
+            beq         :+
+            jsr         HWT_MP_SEP
+            lda         #'T'
+            jsr         HWT_PUTC
+            txa
+            clc
+            adc         #5
+            tay
+            jsr         HWT_MP_PIN
+:
+            inx
+            cpx         #4
+            bne         @each
+@done:
+            rts
