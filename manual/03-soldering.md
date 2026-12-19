@@ -1,6 +1,6 @@
 # Chapter 3. Tools, Parts and Soldering
 
-Building a Hydra means soldering about 2,200 connections on the main board, and 240 more on a memory card, one at a
+Building a Hydra means soldering about 2,000 connections on the main board, and 240 more on a memory card, one at a
 time. That sounds like a lot, and it is: this is a big project, not an afternoon's. But each joint takes only a few
 seconds, more than half of them are in neat rows along the chip sockets, and after the first fifty or so your hands
 will know what to do. This chapter gets you ready: the tools you need, how to stay safe, how to recognise every kind
@@ -10,20 +10,20 @@ of part in the kit, and how to make a good solder joint, and fix a bad one.
 > value, and how to make, judge and repair a solder joint. **You need:** nothing yet. Read this chapter before you
 > buy tools or open the kit.
 
-**How long will it take?** At a careful beginner's pace, the soldering alone is eight to ten hours. Fitting the parts,
+**How long will it take?** At a careful beginner's pace, the soldering alone is seven to nine hours. Fitting the parts,
 checking your work and cleaning up take about as long again. So plan on **fifteen to twenty hours**, in sessions of
 an hour or two, and don't hurry: a joint made in a rush is the one you'll be hunting for later.
 
 | Stage (Chapter 4) | Parts | Joints |
 |---|---|---|
 | Step 1: the surface-mount RAM chips (often done for you) | 4 | 128 |
-| Step 2: the resistors and resistor networks | 27 | 82 |
-| Step 3: the ceramic capacitors | 78 | 156 |
-| Step 4: the chip sockets | 64 | 1,282 |
-| Step 5: the crystal, the reset chip, the pin headers and sockets | 21 | 148 |
-| Step 6: the electrolytic capacitors | 13 | 26 |
+| Step 2: the resistors and resistor networks | 35 | 98 |
+| Step 3: the ceramic capacitors | 79 | 158 |
+| Step 4: the chip sockets | 44 | 1,060 |
+| Step 5: the oscillator, the reset chip, the pin headers and sockets | 20 | 148 |
+| Step 6: the electrolytic capacitors and the fuses | 22 | 44 |
 | Step 7: the connectors | 9 | 412 |
-| **The main board** | **216** | **2,234** |
+| **The main board** | **213** | **2,048** |
 | A memory card (section 4.7) | 13 | 240 |
 
 > **FOR TEACHERS:** A Hydra is a term's project for a small group, not a lesson's. Before students touch the Hydra's
@@ -80,9 +80,9 @@ blisters, needs a doctor or a nurse to look at it.
 
 When you walk across a carpet and get a shock from a doorknob, that's static electricity: a spark of thousands of
 volts. You can feel a spark of about 3,000 volts. A spark too small to feel can still destroy a chip. The Hydra's
-processor, its memory chips and its input and output chips are made with **CMOS** technology (the "C" in 65C02),
-which uses very little power but is easily damaged by static. Most of the small logic chips (the ones whose names
-start with 74F or 74LS) are an older, tougher kind (the few marked 74ACT are CMOS too), but it's simplest, and
+processor, its memory chips, its input and output chips and its GALs are made with **CMOS** technology (the "C" in
+65C02), which uses very little power but is easily damaged by static. Most of the small logic chips (the ones whose
+names start with 74F or 74LS) are an older, tougher kind (the few marked 74ACT are CMOS too), but it's simplest, and
 safest, to treat every chip the same careful way.
 
 To protect the chips:
@@ -96,8 +96,8 @@ To protect the chips:
 ## 3.4 Knowing your parts
 
 Every part in the kit has a **reference** printed on the circuit board where it goes: **R** for resistors, **C** for
-capacitors, **U** and **IC** for chips (integrated circuits), **J** for connectors, **Y** for the crystal, and
-**RN** for resistor networks. Appendix I lists every part, its reference, and its value.
+capacitors, **U** and **IC** for chips (integrated circuits), **J** for connectors, **Y** for the oscillator, **F**
+for fuses, and **RN** for resistor networks. Appendix I lists every part, its reference, and its value.
 
 <figure>
 <img src="figures/parts.svg" alt="Drawings of the kinds of parts in the kit">
@@ -125,14 +125,15 @@ number of zeros. Here are all the resistor values in the kit:
 
 | Code | Value | Bands | Parts |
 |---|---|---|---|
-| 220 | 22 Ω | red, red, black | R23 to R27 |
-| 330 | 33 Ω | orange, orange, black | R30, R31 |
-| 101 | 100 Ω | brown, black, brown | R3 |
-| 331 | 330 Ω | orange, orange, brown | R22 |
+| 220 | 22 Ω | red, red, black | R19, R23 to R27 |
+| 330 | 33 Ω | orange, orange, black | R8, R9, R16, R17 |
+| 101 | 100 Ω | brown, black, brown | R3, R6 |
+| 331 | 330 Ω | orange, orange, brown | R14 |
 | 471 | 470 Ω | yellow, violet, brown | R2 |
-| 103 | 10 kΩ | brown, black, orange | R4 to R7, R13, R19 to R21, R28, R32, R33 |
-| 105 | 1 MΩ | brown, black, green | R1 |
-| 0 | 0 Ω | one black band | R29 (a "zero-ohm" resistor: just a wire) |
+| 332 | 3.3 kΩ | orange, orange, red | R22 |
+| 103 | 10 kΩ | brown, black, orange | R4, R5, R7, R10 to R13, R18, R20, R21, R28 to R31 |
+| 473 | 47 kΩ | yellow, violet, orange | R15 |
+| 0 | 0 Ω | one black band | R1 (a "zero-ohm" resistor: just a wire) |
 
 > **TIP:** If you're not sure about a resistor's colours, measure it with your multimeter set to ohms (Ω). Do this
 > *before* you solder it in.
@@ -158,15 +159,20 @@ The code works like the resistor code, but in **picofarads** (pF): two digits an
 
 | Code | Value | Parts |
 |---|---|---|
-| 330 | 33 pF | C47, C48 (beside the crystal) |
+| 470 | 47 pF | C76 (in the sound circuit) |
+| 471 | 470 pF | C77, C78 (in the sound circuit) |
 | 332 | 3.3 nF | C50, C52 (in the sound circuit) |
-| 104 | 100 nF (0.1 µF) | C1 to C3, C5, C6, C12 to C46, C57 to C64, C66 to C85: 68 of them |
+| 103 | 10 nF | C81 (by the front-panel header) |
+| 104 | 100 nF (0.1 µF) | C1 to C3, C5, C6, C11 to C16, C23 to C48, C57, C58, C60 to C64, C66 to C71, C73, C74, C82 to C94, C96, C98: 67 of them |
 | 105 | 1 µF | C4, C7 to C10 (around the serial chip) |
 | 475 | 4.7 µF | C49 |
 
 Most of the 104 capacitors are **decoupling capacitors**. Each chip has one beside it, between its power pins. When
 the chip suddenly needs a little extra current, its capacitor supplies it instantly, so the chip's power stays
-steady.
+steady. The slots have their own, two beside each slot.
+
+The five in the sound circuit, C50, C52 and C76 to C78, are a steadier kind of ceramic capacitor, called **C0G**
+(or NP0), whose value doesn't drift as it warms up. The parts list says which to buy.
 
 ### Electrolytic capacitors
 
@@ -180,12 +186,13 @@ usually shades the minus side of the circle.
 
 | Code | Value | Parts | Polarity |
 |---|---|---|---|
-| 106 | 10 µF | C90, C91 | Yes: stripe to minus |
-| 476 | 47 µF | C86 to C89 | Yes: stripe to minus |
+| 106 | 10 µF | C21, C22, C75 | Yes: stripe to minus |
+| 226 | 22 µF | C79, C80 | Yes: stripe to minus |
+| 476 | 47 µF | C17 to C20, C72, C95, C97 | Yes: stripe to minus |
 | 107 | 100 µF | C51, C53 to C56 | Yes: stripe to minus |
-| 227 NP | 220 µF, non-polarized | C92, C93 | **No**: either way round |
+| 227 NP | 220 µF, non-polarized | C59, C65 | **No**: either way round |
 
-C92 and C93 are a special **non-polarized** ("NP" or "bipolar") kind, which has no stripe and can go in either way.
+C59 and C65 are a special **non-polarized** ("NP" or "bipolar") kind, which has no stripe and can go in either way.
 
 ### Chips
 
@@ -200,6 +207,9 @@ The Hydra's DIP chips don't get soldered in: their **sockets** do. You solder in
 into it at the end. That way a chip is never hurt by the soldering iron, and you can change a chip easily. The
 sockets have notches too; match them to the board, so you'll know which way the chip goes later.
 
+Four of the 24-pin chips, U8, U9, U10 and U47, are **GALs**: chips full of logic gates whose wiring is set by
+programming them. They come blank, and like the ROM chips, they must be programmed before they go in (section 4.4).
+
 Three other kinds of chip packages are in the kit:
 
 * **U6**, the kernel ROM, is a square **PLCC** chip with legs on all four sides. It goes in a square socket. One
@@ -210,16 +220,28 @@ Three other kinds of chip packages are in the kit:
 * **U43**, the reset chip, is a small black **TO-92** package, like a transistor, with three legs and one flat side.
   Its flat side matches the flat side of its outline on the board.
 
-### The crystal
+### The oscillator
 
-**Y1**, the crystal, is a small silver can marked **14.31818MHz**. It can go in either way. Don't let the iron rest
-on its can for long; a crystal doesn't like too much heat.
+**Y1**, the oscillator, is a small metal can, about 13 mm square, with four legs, marked **14.31818MHz**. Inside it
+are a sliver of quartz, called a **crystal**, which vibrates at an exact rate, and a tiny circuit that turns its
+vibration into the beat the Hydra's clocks are made from. **It must go in the right way round.** Three corners of
+the can are rounded, and one is sharp, often with a dot beside it: that corner is pin 1. It goes to the corner of
+Y1's outline that is square, where pin 1's pad is square too. Don't let the iron rest on its can for long; a crystal
+doesn't like too much heat.
+
+### Fuses
+
+**F1, F2 and F3** are **resettable fuses**: small flat parts with two legs, rather like a large ceramic capacitor,
+with their type printed on them. A fuse protects the power that leaves the board, for the slots and the headers. If
+something on a card or a cable shorts the power to ground, its fuse warms up and cuts the current off, and when the
+fault is gone and the fuse has cooled, it lets the power through again. Fuses go in either way round, but each of
+the three is a different size, so check each one's type before you solder it (section 4.2, step 6).
 
 ### Connectors
 
 The kit has many kinds of connectors:
 
-* **Pin headers** are rows of square pins: J5 to J9, J10 (the front panel), J27 (the I/O header), J29 and J30.
+* **Pin headers** are rows of square pins: J4, J5 to J9, J10 (the front panel) and J27 (the I/O header).
   Small **jumpers** (shunts) push onto pairs of pins to connect them.
 * **Pin sockets** are rows of little holes: J1 and J2 (for the memory card) and J18 to J25 (the SPI devices).
 * **Card-edge sockets**, J12 to J17, are the six long expansion slots.
@@ -331,14 +353,19 @@ buying: read it before you order. A few parts need care:
 | Part | What to know |
 |---|---|
 | The processor, U1 | Buy WDC's current part, the W65C02S6TPG-14: it's still made |
-| The VIA and the serial chip, U2 and U3 | The Rockwell R65C22 and R65C51 are long out of production. WDC's W65C22N is a drop-in replacement for the VIA; its W65C51N works for the serial chip, with the kernel ROM made for it (section 4.4) |
-| The RAM chips | Hitachi's HM628512 is surplus now; Alliance's AS6C4008 is current and fits the same socket |
-| The 74LS219s, IC1 to IC8 | Out of production, but easy to find as surplus. The 74LS189 looks the same and **won't** do |
+| The VIA and the serial chip, U2 and U3 | WDC's W65C22N6TPG-14 and W65C51N6TPG-14, both current. The W65C51N needs the kernel ROM made for it (section 4.4). (Rockwell's R65C22 and R65C51, which the Hydra was first designed for, are long out of production) |
+| The RAM chips | Hitachi's HM628512BLP-5 is surplus now (it must be the B kind, 55 ns); Alliance's AS6C4008-55 is current and fits the same socket. Buy 55 ns chips for the memory cards too |
+| The GALs, U8, U9, U10 and U47 | Microchip's ATF22V10C. U8 and U9 must be the fast ATF22V10C-7, so buy four ATF22V10C-7PX, one kind for all four places, and a programmer that takes them (section 4.4) |
+| The mirror RAMs, U16, U39 and U46 | Memory chips: the CY7C199C-15PXC, in a narrow (0.3 inch) 28-pin package: check that it's the narrow kind |
+| The oscillator, Y1 | A 14.31818 MHz, 5-volt oscillator in a half-size, 8-pin metal can. It's common: it's four times the frequency of an American colour TV's colour signal |
 | The sound chips, U38 and U41 | Fake YM2151s are common: buy from a seller with a record, and let the hardware test check them (section 5.7). Or fit an **OPM2151**, a modern pin-compatible replacement, with its own DAC board in U41's socket |
 | The logic chips | Buy the families Appendix I names (74F, 74LS, 74ACT); don't substitute 74HC or 74HCT parts, which are slower |
 | The ROM chips | Three SST39SF040 and one SST39SF010A, all current; and a programmer with a PLCC-32 adapter (section 4.4) |
 
 The Hydra works without its sound chips, without an SD card reader and without a Vera X: if a part is hard to find,
 build without it and add it later.
+
+> **NOTE:** For a 1.8D board, Appendix I.5 lists the parts that differ. Its eight 74LS219s, IC1 to IC8, are out of
+> production, but easy to find as surplus; the 74LS189 looks the same and **won't** do.
 
 Now you know your tools and your parts, and where to get them. In the next chapter you'll put them all together.

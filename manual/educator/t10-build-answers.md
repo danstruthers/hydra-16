@@ -20,16 +20,16 @@ solder). Look for a side view, and for *both* the pad and the lead being mention
 
 **Brown, black, orange, gold.** 1, 0, then three zeros: 10,000 ohms, or 10 kΩ. Gold is the tolerance, 5%.
 
-**104, and 330.** Two digits, then a count of zeros, in picofarads. 104 is 10 and four zeros: 100,000 pF, which is
-100 nF. 330 is 33 and no zeros: 33 pF. (A student who says 330 pF has read it as a plain number: the commonest
-mistake.)
+**104, and 470.** Two digits, then a count of zeros, in picofarads. 104 is 10 and four zeros: 100,000 pF, which is
+100 nF. 470 is 47 and no zeros: 47 pF. (A student who says 470 pF has read it as a plain number: the commonest
+mistake. The kit has both: C76 is marked 470, and C77 and C78, which are 470 pF, are marked 471.)
 
 **Pin 1.** On a chip: beside the notch at one end, or marked by a dot; pins are counted anticlockwise from there,
 seen from above. On a socket: at the notched end. On a header: the square pad on the board.
 
 **Parts that must go the right way round.** Electrolytic capacitors (except the two non-polarized ones); every
-chip and its socket; resistor networks; the reset chip, U43; LEDs; and the keyed connectors (the power connector,
-by its latch). Resistors, ceramic capacitors and the crystal go either way.
+chip and its socket; resistor networks; the reset chip, U43; the oscillator, Y1; LEDs; and the keyed connectors
+(the power connector, by its latch). Resistors, ceramic capacitors and the fuses go either way.
 
 **The kit count** has no right answer but the kit's own. The point is that it's done before the iron is on, and
 that anything missing is written down.
@@ -63,7 +63,7 @@ with a good +5 V means the supply's own rails, or the joints at J11: the Hydra w
 **Which programmer, and when were the images built?** A record, for the day the ROMs are programmed again. What
 matters is that it's filled in.
 
-**DS1747 or HM628512? R65C51 or W65C51N?** Whatever is fitted. It matters later: without a DS1747 the date
+**DS1747 or HM628512? W65C51N or R65C51?** Whatever is fitted. It matters later: without a DS1747 the date
 starts at 2000 every time; and a WDC W65C51N needs its own kernel ROM, `bios_wdc.bin` (the manual's section 4.4).
 
 **The drawing of J10.** Two rows of six, pin 1 at the square pad; the switch across 11 and 9; the reset button

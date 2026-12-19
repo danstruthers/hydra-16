@@ -13,7 +13,8 @@ ends with an hour's tour of the running system, in the emulator, with no hardwar
 
 1. **[The Hydra-16 at a glance](01-overview.md)**: what it is, the ideas behind it (sixteen tasks in hardware, banked
    memory, paged ROM, prioritised interrupts), the software in layers, and a first hour with the system.
-2. **[The hardware](02-hardware/README.md)**: the board, from the outside in.
+2. **[The hardware](02-hardware/README.md)**: the board (revision 1.9A, with a 1.8D board's differences noted), from
+   the outside in.
    1. [The architecture](02-hardware/architecture.md): the buses, the memory map, the pseudo-registers, banking, the
       ROMs, I/O, interrupts, clocks, reset.
    2. [The devices](02-hardware/devices.md): the VIA (GPIO, I2C, SPI, the tick), the ACIA (the serial port), the YM2151
@@ -24,7 +25,7 @@ ends with an hour's tour of the running system, in the emulator, with no hardwar
       the hardware test, and what to do when something's wrong.
    5. [The board layout](02-hardware/layout.md): where everything is, the connectors and headers and their pins.
    6. [The quirks](02-hardware/quirks.md): what the board does that you wouldn't expect, and what changed from 1.8C to
-      1.8D.
+      1.8D and from 1.8D to 1.9A, the board revision the book describes.
    7. [The cards](02-hardware/cards.md): the memory daughter card, the bus breakout card, and the Vera X video card.
 3. **[The base: the kernel and the system calls](03-base/README.md)**: what every system on the Hydra shares.
    1. [The boot](03-base/boot.md): reset, POST, the drivers, init.

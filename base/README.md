@@ -44,11 +44,11 @@ node sim/run.js -i       the base in the emulator, its serial console in your te
 node sim/test.js         the base's tests (the boot, the monitor, the kernel's own tests)
 ```
 
-The images are in Git (`bin/`), so `node sim/run.js -i` works without cc65.  On the board, `bin/bios_rockwell.bin`
-(or `bios_wdc.bin`, for a WDC W65C51N in U3: the build makes both, and the paged ROM is the same for either) goes into
-the BIOS ROM's socket and `bin/prom0.bin` into the first paged ROM socket (U31), as for HydraOS (its BIOS ROM is this
-one, byte for byte); a terminal at 9600 baud on the serial port is the console.  `node ../reborn/build.js` builds this
-first, then HydraOS on it.
+The images are in Git (`bin/`), so `node sim/run.js -i` works without cc65.  On the board, `bin/bios_wdc.bin` (for
+the WDC W65C51N in U3, as the board's parts list has it; `bios_rockwell.bin` for a Rockwell R65C51: the build makes
+both, and the paged ROM is the same for either) goes into the BIOS ROM's socket and `bin/prom0.bin` into the first
+paged ROM socket (U31), as for HydraOS (its BIOS ROM is this one, byte for byte); a terminal at 9600 baud on the serial
+port is the console.  `node ../reborn/build.js` builds this first, then HydraOS on it.
 
 ### **The tree**
 

@@ -62,8 +62,8 @@ The four registers at $FFF0 to $FFF3 are the Hydra's own:
 
 And two more registers belong to each task: the **RAM bank register**, written at address $00, and the **ROM bank
 register**, written at $01. Each task has its own pair, so each task can look at a different bank. (On the board,
-four 74LS219 chips, IC1 to IC4, are tiny memories that keep every task's bank registers. The other four, IC5 to
-IC8, are the vector RAM.)
+two memory chips keep every task's bank registers: U16 the RAM bank registers, and U39 the ROM bank registers. A
+third, U46, is the vector RAM. On a 1.8D board, eight 74LS219 chips, IC1 to IC8, do these jobs.)
 
 > **HOW IT WORKS:** Addresses $00 and $01 are also the first two bytes of each task's zero page. Writing them sets
 > both the bank register and the RAM behind it, so a program can read back the bank it chose from the same address.
@@ -216,8 +216,8 @@ task 1: init
 
 An **interrupt** is a signal from a chip that says "I need attention now": a key has arrived at the serial port, a
 timer has run out, the sound chip has finished a note. The Hydra has sixteen interrupt lines, numbered 0 to 15;
-nothing is wired to line 15, so the kernel uses its entry for `BRK`. When one is active, a chip on the board (U17 and
-U18 find the most urgent line) makes the 65C02 read the interrupt's own
+nothing is wired to line 15, so the kernel uses its entry for `BRK`. When one is active, a chip on the board (the GAL
+U10 finds the most urgent line) makes the 65C02 read the interrupt's own
 address from the vector RAM, so each line goes straight to its own code. The lower the number, the more urgent:
 
 | Line | Comes from |

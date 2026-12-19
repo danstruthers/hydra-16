@@ -10,7 +10,8 @@
 |---|---|
 | ☐ | Every chip is in the right socket, the right way round, with no legs bent. |
 | ☐ | The programmed ROM chips are in U6, U31, U32 and U34. |
-| ☐ | One clock jumper, on J7. The J30 jumper on pins 1 and 2. |
+| ☐ | The programmed GALs are in U8, U9, U10 and U47, each in the place its label says. |
+| ☐ | One clock jumper, on J7. The J4 jumper on pins 1 and 2. |
 | ☐ | The memory card is plugged in, with its module jumper set. |
 | ☐ | The power supply is plugged into J11, and the power switch into J10. |
 | ☐ | The SD card module, if there is one, is wired to J18 (section 14.2), with a card in it. |
@@ -67,12 +68,13 @@ changed, in the fault diary on the next page. Section 5.7 has the details of eve
 | | The voltages, as in Unit 3. No +5 V: unplug, and look for a short | ☐ |
 | **Light on, but nothing in the terminal** | The right port, at 9600 baud. Unplug the adapter, plug it in again, and see which port appears | ☐ |
 | | The cable: straight-through, not null-modem; an RS-232 adapter, not a TTL one | ☐ |
-| | U6 programmed with U3's kernel ROM: `bios_rockwell.bin` for an R65C51, `bios_wdc.bin` for a W65C51N (section 4.4) | ☐ |
+| | U6 programmed with U3's kernel ROM: `bios_wdc.bin` for a W65C51N, `bios_rockwell.bin` for an R65C51 (section 4.4) | ☐ |
 | | Press reset. Do the messages come now? | ☐ |
-| | Move the J30 jumper to pins 2 and 3 | ☐ |
+| | Move the J4 jumper to pins 2 and 3 | ☐ |
 | | Exactly one clock jumper, on J7 | ☐ |
-| | The chips it needs to start: U1, U6, U3, U5, U39, U40, U43. Right socket? Right way round? No bent legs? | ☐ |
-| | The address decoder chips: U4, U8 to U16, U19 to U22. Read each number against the board | ☐ |
+| | The chips it needs to start: U1, U6, U3, U5, Y1, U22, U43. Right socket? Right way round? No bent legs? | ☐ |
+| | The address decoder and the chips around the processor: U8 to U11, U18 to U21, U44, U47. Read each number against the board | ☐ |
+| | Each GAL (U8, U9, U10, U47) programmed with its own file, and in its own place (section 4.4) | ☐ |
 | | The joints around those chips, and around J3 | ☐ |
 | **Letters, but nonsense** | The terminal's speed: 9600 baud, 8N1 | ☐ |
 | | The clock jumper: on J5 or J6, the serial port runs slow too | ☐ |

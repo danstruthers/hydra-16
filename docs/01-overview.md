@@ -234,7 +234,7 @@ fractions and decimals, in any base.
 | Folder | What's there |
 | :----- | :----------- |
 | `docs/` | This book; `docs/design/` the design notes and plans |
-| `board/` | The KiCad 9 schematics and PCBs: the main board, the memory daughter card, the bus breakout card, the Vera X glue board |
+| `board/` | The KiCad 9 schematics and PCBs: the main board (revision 1.9A), the memory daughter card, the bus breakout card, the Vera X glue board |
 | `base/` | The base: the kernel (`kernel/`), the system calls' specification (`spec/`), `ser`, `kdev` and `wozmon` (`modules/`), the emulator (`sim/`), its tests, its ROM images (`bin/`) |
 | `reborn/` | HydraOS: its modules, its ROM disk (`romfs/`) and SD card (`sdcard/`), the SDKs (`sdk/`), its tests, its ROM images (`bin/`) |
 | `old/` | The Hydra's first operating system (the 1.8C software), kept as it was |

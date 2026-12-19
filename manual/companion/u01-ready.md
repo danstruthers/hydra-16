@@ -70,7 +70,7 @@ Section 3.4 shows how each kind of part is marked. Prove you can read them befor
 
 <div class="write"></div>
 
-✎ A small capacitor is marked 104. What's its value? And one marked 330?
+✎ A small capacitor is marked 104. What's its value? And one marked 470?
 
 <div class="write"></div>
 
@@ -90,14 +90,15 @@ extra *before* you start.
 | ☐ | Group | The kit should have | I counted |
 |---|---|---|---|
 | ☐ | Surface-mount RAM chips (may be on the board already) | 4 | |
-| ☐ | Resistors | 23 | |
+| ☐ | Resistors | 31 | |
 | ☐ | Resistor networks | 4 | |
-| ☐ | Ceramic capacitors | 78 | |
-| ☐ | Electrolytic capacitors | 13 | |
-| ☐ | Chip sockets, of all sizes | 64 | |
-| ☐ | Chips for the sockets (five ROM sockets stay empty) | 59 | |
-| ☐ | The crystal and the reset chip | 2 | |
-| ☐ | Pin headers and pin sockets | 19 | |
+| ☐ | Ceramic capacitors | 79 | |
+| ☐ | Electrolytic capacitors | 19 | |
+| ☐ | Chip sockets, of all sizes | 44 | |
+| ☐ | Chips for the sockets (five ROM sockets stay empty) | 39 | |
+| ☐ | The oscillator and the reset chip | 2 | |
+| ☐ | Fuses | 3 | |
+| ☐ | Pin headers and pin sockets | 18 | |
 | ☐ | Connectors: serial, audio, power and six slots | 9 | |
 | ☐ | Memory card: its board and its 13 parts | 1 | |
 
@@ -107,7 +108,7 @@ extra *before* you start.
 
 ## The plan
 
-The main board has 2,234 joints, and a memory card 240 more. Plan the sessions before you begin: an hour or two
+The main board has 2,048 joints, and a memory card 240 more. Plan the sessions before you begin: an hour or two
 each, with a clear place to stop.
 
 | Session | Date | What I plan to do | Hours planned | Hours it took |

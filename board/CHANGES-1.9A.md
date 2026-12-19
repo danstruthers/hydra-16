@@ -75,10 +75,10 @@ no gaps: U1-U47, C1-C98, R1-R31, J1-J28, F1-F3, Y1, IC1. To close them, only the
 
 U16, U17, U39, U40 and U46 are new: the bank registers' SRAMs and buffers, and the vectors' SRAM. So are U12-U15 (the
 74F543s), U22 (the 74ACT161), Y1 (the oscillator) and its C46, and C66-C69, in numbers 1.8D's parts had; F1 and C71-C74 (the slots' +3.3 V) are
-new numbers. F3 and C83-C98 (the slots' +12 V fuse and decoupling) are new parts too; 1.8D's C83-C94 are
-renumbered above.
+new numbers. F3 and C83-C98 (the slots' +12 V fuse and decoupling) are new parts too; 1.8D's C83-C93, and the
+first draft's C94, are renumbered above.
 
-The docs (`docs/`, `manual/`) describe the 1.8D board and keep its numbers.
+The docs (`docs/`, `manual/`) describe the 1.9A board and use its numbers, with a note where 1.8D differs.
 
 ### Signals
 
@@ -692,5 +692,5 @@ ROMs run, gpio's `ca2` with them. But:
   nowhere there, so no clock reaches the card, and CB2 floats where the command's last bit (an end bit, 1) left it.
   The same test finds a card that won't take mode 3, which stays bit-banged too.
 * **The emulator** would need the VIA's shift register and the SPI glue to test a 1.9A path.
-* **The docs** that mention CB1 and CB2 or the board's TTL decode: `docs/02-hardware/devices.md` (CB1 and CB2 not
-  brought out) and `architecture.md` (no programmable logic; the TTL decode chips).
+* **The docs** describe 1.9A (2026-12-19): `docs/02-hardware/devices.md` has CB1, CB2 and the shift register (not
+  used yet), `architecture.md` the GALs, and the manual the GALs' programming and the new parts.

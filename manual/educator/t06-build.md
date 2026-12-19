@@ -1,6 +1,6 @@
 # Topic 6. Running a Build
 
-A Hydra is 2,234 solder joints on the main board, 240 on a memory card, 59 chips to seat, and a day or two of
+A Hydra is 2,048 solder joints on the main board, 240 on a memory card, 39 chips to seat, and a day or two of
 fault-finding. One determined adult can do it in a week of evenings. A class can do it in a term. This topic is
 about the term.
 
@@ -43,14 +43,14 @@ each. The bench time is about 20 hours for a first build; with a relay, allow tw
 | Session | What gets done (the Companion's Unit 2) | Joints | Watch for |
 |---|---|---|---|
 | 0 | Practice kits; safety; the kit counted (Unit 1) | | The kit's count: find missing parts *now* |
-| 1 | Step 1, by an adult: the four surface-mount RAM chips. Step 2: resistors | 210 | Resistor values: have every one read aloud, and measured if in doubt |
-| 2 | Step 3: the 78 ceramic capacitors | 156 | Tedium. This is the session where joints get careless. Short shifts |
-| 3 to 6 | Step 4: the 64 sockets | 1,282 | Orientation, every single socket. A socket in backwards still works, but the chip then goes in backwards. Unsoldered pins: a 40-pin socket with 39 joints looks finished |
-| 7 | Step 5: the crystal, the reset chip, headers and pin sockets | 148 | J1 and J2 dead straight. U43 the right way round |
-| 8 | Step 6: the electrolytic capacitors. Step 7 begun: J3, J26, J11 | 66 | **Polarity.** Stop the room, and check all eleven polarized capacitors together before any is soldered |
+| 1 | Step 1, by an adult: the four surface-mount RAM chips. Step 2: resistors | 226 | Resistor values: have every one read aloud, and measured if in doubt |
+| 2 | Step 3: the 79 ceramic capacitors | 158 | Tedium. This is the session where joints get careless. Short shifts |
+| 3 to 6 | Step 4: the 44 sockets | 1,060 | Orientation, every single socket. A socket in backwards still works, but the chip then goes in backwards. The 24-pin and 28-pin sockets come in two widths. Unsoldered pins: a 40-pin socket with 39 joints looks finished |
+| 7 | Step 5: the oscillator, the reset chip, headers and pin sockets | 148 | J1 and J2 dead straight. U43 and the oscillator, Y1, the right way round |
+| 8 | Step 6: the electrolytic capacitors and the fuses. Step 7 begun: J3, J26, J11 | 84 | **Polarity.** Stop the room, and check all seventeen polarized capacitors together before any is soldered. Each fuse in its own place |
 | 9 | Step 7: the six slots | 372 | Slots sitting flat. Bridges between the slots' close pins |
 | 10 | Step 8: inspect and clean. The first power test (Unit 3) | | Everyone inspects. You do the power test, with glasses on and faces back |
-| 11 | The memory card (Unit 4). Chips in (Unit 3) | 240 | The card's J1 and J2 upside down, soldered in place on the main board. Chip families: 74F is not 74LS |
+| 11 | The memory card (Unit 4). Chips in (Unit 3) | 240 | The card's J1 and J2 upside down, soldered in place on the main board. Chip families: 74F is not 74LS. Each GAL in the place its label says |
 | 12 | First switch-on (Unit 5) | | See below |
 
 ## The surface-mount chips

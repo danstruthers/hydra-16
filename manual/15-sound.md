@@ -18,8 +18,8 @@ settings is called a **patch**, or an instrument.
 
 The YM2151 doesn't make sound directly: it sends numbers to the **YM3012** (U41), which turns them into a voltage
 for the left and right speakers. The **TL074** (U42) smooths and boosts them, and the **mixer** adds the sound from
-slot 0 (the Vera X's) and from **Audio In** (J29). The **NJM4556A** (IC9) is the headphone amplifier, and the sound
-comes out of J26, a 3.5 mm stereo jack, for headphones or powered speakers.
+slot 0 (the Vera X's). The **NJM4556A** (IC1) is the headphone amplifier, and the sound comes out of J26, a 3.5 mm
+stereo jack, for headphones or powered speakers.
 
 The **Vera X's PSG** (programmable sound generator) has 16 voices. Each makes a simple wave (a pulse, a sawtooth, a
 triangle or noise) at any pitch and volume, in the left or right speaker or both. Its **PCM** plays sampled sounds:
@@ -343,9 +343,10 @@ A Vera X can play **samples**: recorded sound, as numbers. `play` plays a WAV fi
 at up to 48,828 samples a second. Programs can play samples themselves through the Vera X's `pcm` and `pcmctl` files
 (Chapter 16).
 
-## 15.9 Audio In
+## 15.9 Audio In, on a 1.8D board
 
-J29, **Audio In**, mixes sound from another device into the Hydra's: pin 1 is one channel, and pin 2 the other. Each
-goes into the mixer through a 10K resistor, as the YM2151's and slot 0's sound do. The other device's ground must be
-connected to the Hydra's ground too: at the I/O header, J27 pin 1, for example. Keep the sound's level to a line
-level, like a PC's line output: never connect a speaker output.
+Revision 1.9A of the board has no Audio In; the 1.8D board has. On a 1.8D board, J29, **Audio In**, mixes sound from
+another device into the Hydra's: pin 1 is one channel, and pin 2 the other. Each goes into the mixer through a 10K
+resistor, as the YM2151's and slot 0's sound do. The other device's ground must be connected to the Hydra's ground
+too: at the I/O header, J27 pin 1, for example. Keep the sound's level to a line level, like a PC's line output: never
+connect a speaker output.

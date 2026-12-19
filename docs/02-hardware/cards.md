@@ -35,9 +35,13 @@ IDs `$00-$EF`: module m is banks `$m0-$mF`.
 
 * It plugs into the main board's memory connectors, J1 (1 x 32) and J2 (1 x 24): every module sees the same signals,
   and its number decides which bank IDs it answers.
-* A 74LS139 (U1) picks one of the four chips by `RAMB_M2-3` (each half of it for one module on the surface-mount card).
+* A 74F139 (U1) picks one of the four chips by `RAMB_M2-3` (each half of it for one module on the surface-mount card).
 * `RAMB_M0-1` go to the chips' A17-A18, `T_M0-3` to A13-A16 (so each task has its own banks), and A0-A12 and the
   data lines come from J2.
+* `RWB_M` and `!RWB_M` are the chips' ~WE and ~OE: on a 1.9A board, strobes timed by PHI2 ([the
+  architecture](architecture.md#the-ram-window)), so the card itself needs no timing of its own.
+* **Use 55 ns RAMs** (HM628512BLP-5 or AS6C4008-55), as the main board does: the card's schematics name 70 ns
+  HM628512s (-7), which are short of a write's data set-up time on 1.9A.
 
 **Setting the module number.**  J3 is a 2 x 15 header.  Its odd pins (1, 3, ... 29) are the module selects
 `nBRC0`-`nBRC14`; its even pins are all the card's select.  **A shunt across pins 2m+1 and 2m+2 makes the card module
@@ -63,7 +67,8 @@ select, beside J3's odd row: a shunt from J4's pin m+1 to J3's pin 2m+1 makes th
 | 15-17 | GND |
 | 18-32 | `nBRC0_S-nBRC14_S`: the module selects |
 
-**J2:** D0-D7 (pins 1-8), +5 V (9-11), A0-A12 (12-24).
+**J2:** D0-D7 (pins 1-8), +5 V (9-11), A0-A12 (12-24).  Its pin 1 is 10.12 mm across and 61.50 mm down from J1's,
+on the main board as on the card.  (A 1.8D board has its J2 at 10.16 by 61.73 mm, some 0.23 mm off the card's.)
 
 ---
 
@@ -92,7 +97,7 @@ what the main board's says:
 
 | Header | Its label | What the slot really carries | So |
 | :----- | :-------- | :--------------------------- | :- |
-| **J11 pin 3** | `+5VA` | **-5 V** (slot pin 9, and only with an old ATX supply) | **Never use it as a 5 V supply** |
+| **J11 pin 3** | `+5VA` | Slot pin 9: **+3.3 V** (through F1); on a 1.8D board **-5 V** (only with an old ATX supply) | **Never use it as a 5 V supply** |
 | **J7 pin 5** | `!RWB` | **`DMAB`** (slot pin 23) | It's not an inverted R/W: pulling it low stops the CPU |
 
 ---
@@ -212,8 +217,8 @@ AND NOT RWB): low while PHI2 is high in a write.  Gate 2 is the inverter.
 | 12, 13 | 4A, 4B | GND (an unused CMOS input must never float) |
 | 14 | VCC | +5 V, 100 nF to GND |
 
-Use the ACT and AHCT families as listed: their inputs take the TTL-level signals of the board's LS and F parts, and
-they're fast, which the write strobe needs ([timing](#timing)).
+Use the ACT and AHCT families as listed: their inputs take the TTL-level signals of the board's LS and F parts and
+GALs, and they're fast, which the write strobe needs ([timing](#timing)).
 
 #### The Vera X's header, pin by pin
 
@@ -274,7 +279,7 @@ so a 3.3 V high is 0.2 V short of the data sheet.  The X16 runs this way, since 
 * **Power**: J11 pin 4 (+5 V) to VERA pin 3 and the chips; J11 pin 5 (GND) to VERA pins 4, 23 and 24 (all three) and
   the chips.  Use a heavier wire for the ground: the whole data bus returns through it.  10 µF (C1) and 100 nF (C2)
   across the VERA's pins 3 and 4, at the socket; 100 nF at each chip (C3-C6).
-* **Never J11 pin 3** (-5 V, whatever the breakout card says).
+* **Never J11 pin 3** (+3.3 V, or -5 V on a 1.8D board, whatever the breakout card says).
 * Keep the bus wires short (15 cm or less) and together; run a ground wire beside PHI2.  Plug and unplug with the power
   off.
 * The VERA X's VGA output goes to the monitor.  Its SD card slot is its own (at 3.3 V, as the VERA X's notes say).

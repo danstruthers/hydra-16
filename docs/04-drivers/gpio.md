@@ -45,8 +45,9 @@ much more; use a transistor for anything bigger.
 
 A read of `/dev/gpio/ca1` **waits** for CA1's next active edge (`ca1 fall` or `ca1 rise` in `ctl`) since that fd last read
 it, then gives the count of edges so far.  A non-blocking fd gets `E_AGAIN` instead.  CA1's interrupt is on only while a
-`ca1` file is open (it's the kernel's line 17, owned then by `kdev`), so a floating CA1 can't flood the system.  A
-switch's bounce counts as edges too: debounce in hardware, or by time.
+`ca1` file is open (it's the kernel's line 17, owned then by `kdev`), so a floating CA1 can't flood the system (a 1.9A
+board pulls CA1 up; on a 1.8D board it floats with nothing on J27).  A switch's bounce counts as edges too: debounce
+in hardware, or by time.
 
 ```
 % cat /dev/gpio/ca1                     # waits for a press

@@ -200,6 +200,23 @@ emulator, passes its whole quick run, its BIOS and paged ROM checksums included.
 (`sim/test.js --dl`) the sound test is skipped (it makes no sound: `jsOnly`), and the other 114 pass, the Vera X's
 among them (`sim/dl/vera.dl`), the text windows' screen tests too.
 
+## The board
+
+The board in use is the user's 1.8D, with a WDC W65C22 and W65C51N (so the WDC build).  The design in `board/` is
+now revision 1.9A (December 2026): the glue logic in four GALs (ATF22V10C: the address decoding, the IRQ encoder, the
+SPI's glue), SRAMs in place of the 74LS219s, 74F543s for `T U V W`, an oscillator can and a 74ACT161 for the clock,
+the RAMs' strobes gated with PHI2, +3.3 V on slot pin 9 in place of -5 V, fuses on what leaves the board, and the
+review's fixes; 48 ICs, not 55.  Its GALs' fuse maps are checked against the 1.8D logic over every input
+(`board/gal/verify.js`), and the PCB is routed with a clean DRC (2026-12-19).  It hasn't been made: the
+manufacturing files are the user's next step, and the bench checks of `board/CHANGES-1.9A.md` wait for the first
+board.  The decode, registers and interrupts are 1.8D's, so the same ROMs are meant to run on both.  The book
+describes 1.9A, with 1.8D's differences noted ([the hardware](../02-hardware/README.md)).
+
+Software still to do for 1.9A (`CHANGES-1.9A.md`, *Software*): the storage driver's path through the VIA's shift
+register (the SPI bus still bit-banged, on both boards), with a test that finds a 1.8D board or a card that won't take
+mode 3; dropping the kernel's `T2_ON` write of the ACR (`base/kernel/irq.s`), which could land in the middle of a
+shift-register byte; and the VIA's shift register and the SPI glue in the emulator.
+
 ## The spikes and budgets (3.58 MHz)
 
 | Spike | Budget | Measured | How |

@@ -4,6 +4,10 @@ How to go from a bare board to a Hydra-16 at a shell prompt: the tools, the orde
 power, programming the ROMs, the first boot, what POST tells you, the hardware test, and what to do when something's
 wrong.
 
+No 1.9A board has been made yet (December 2026): these steps are the ones a 1.8D board was built and brought up by,
+with 1.9A's parts and numbers, and the notes say where a 1.8D board differs.  `board/CHANGES-1.9A.md` lists what to
+check on a scope when the first 1.9A board is up (*On the bench*).
+
 ## Contents
 
 1. [What you need](#what-you-need)
@@ -20,16 +24,18 @@ wrong.
 
 ## What you need
 
-* **The parts**: [the parts list](parts.md), and the board (`board/hydra-16.kicad_pcb`, sent to any PCB maker; it's a
-  six-layer board, 304.8 x 243.8 mm, with ground, +5 V and ±12 V planes inside).
+* **The parts**: [the parts list](parts.md), and the board (`board/hydra-16.kicad_pcb`; it's a six-layer board,
+  304.8 x 243.8 mm, with +5 V and ground planes and the ±12 V, +3.3 V and fused +5 V strips inside, set up for
+  JLCPCB's six-layer process, 0.09 mm track and space).  Its manufacturing files (the Gerbers) are plotted from it in
+  KiCad, into `board/Hydra-16-Gerber-1-9A/`; they aren't made yet.
 * **A soldering iron** with a fine tip, solder, flux, and desoldering braid.  Everything is through-hole except the four
   shared RAM chips, which are SOP-32 (1.27 mm pitch): easy with flux and a fine tip.
 * **A multimeter.**  A logic probe or an oscilloscope helps a lot if something doesn't work.
-* **A flash programmer** that handles the SST39SF040 (DIP-32) and the SST39SF010A (PLCC-32: with a PLCC-32 adapter),
-  such as the XGecu T48 or TL866II+.
+* **A programmer** that handles the SST39SF040 (DIP-32), the SST39SF010A (PLCC-32: with a PLCC-32 adapter) and the
+  ATF22V10C GALs (DIP-24), such as the XGecu T48 or TL866II+.
 * **An ATX power supply**, and a switch, a push button and an LED for the front panel (J10), or a PC case's.
-* **A terminal**: a PC with a serial port or a USB serial adapter, a **straight-through** DE-9 cable (female to female),
-  and a terminal program (PuTTY, Tera Term, `screen`, `minicom`).
+* **A terminal**: a PC with a serial port or a USB serial adapter (its male plug goes straight into J3, or through a
+  **straight-through** DE-9 extension, male to female), and a terminal program (PuTTY, Tera Term, `screen`, `minicom`).
 * **At least one memory card** ([the cards](cards.md#the-memory-daughter-card)): the system runs without one, but
   HydraOS needs task banks for most programs.
 * **An SD card module** for J18 (one with its own 3.3 V regulator and level shifter), for HydraOS's file system.
@@ -45,23 +51,31 @@ sockets yet.**
 1. **The shared RAM** (U25, U27, U28, U29, SOP-32), first, while nothing else is in the way.  Mind pin 1 (the dot or
    bevel on the chip, the marked pad on the board).  Tack two opposite corners, check the alignment, then solder the
    rest; clean any bridges with braid and flux.  Check each pin under a magnifier.
-2. **The resistors**: R1-R33 as the list gives them, and R29, a 0 ohm link (a piece of wire does).
+2. **The resistors**: R1-R31 as the list gives them; R1 is a 0 ohm link (a piece of wire does).
 3. **The IC sockets**: all the DIP sockets, and the PLCC-32 socket for U6.  Line each socket's notch up with the notch
    on the silkscreen: the socket is your guide when the chips go in.  Solder two opposite corners first, check it sits
    flat, then the rest.
-4. **The small capacitors**: the 100 nF decoupling capacitors (104) at every chip, C47 and C48 (33 pF, at the crystal),
-   C50 and C52 (3.3 nF), C49 (4.7 µF), C4 and C7-C10 (1 µF, at the MAX232).
+4. **The small capacitors**: the 100 nF decoupling capacitors (104) at every chip and slot, C81 (10 nF, at J10), C50
+   and C52 (3.3 nF), C77 and C78 (470 pF), C49 (4.7 µF), C4 and C7-C10 (1 µF, at the MAX232).  Leave C76 (47 pF) out
+   until a scope has looked at U42 ([the audio path](devices.md#the-ym2151-and-the-audio-path)).
 5. **The resistor networks** RN1-RN4: pin 1, the common pin, is marked with a dot on the part and a square pad on the
    board.
-6. **The crystal** Y1, and **U43**, the reset supervisor (TO-92: match the flat side to the silkscreen).
-7. **The electrolytics**: C51 and C53-C56 (100 µF), C86-C89 (47 µF), C90 and C91 (10 µF): the long lead, +, to the
-   square pad.  C92 and C93 (220 µF) are non-polar and go either way.
-8. **The headers**: the clock jumpers J5-J8, J9, J10, J27, J29, J30, and the SPI headers J18-J25 (sockets).
+6. **The oscillator** Y1 (an 8-pin DIP can: its pin 1, marked by a dot or the can's square corner, to pin 1 on the
+   silkscreen), **U43**, the reset supervisor (TO-92: match the flat side to the silkscreen), and the fuses **F1-F3**
+   (they go either way).
+7. **The electrolytics**: C51 and C53-C56 (100 µF), C17-C20, C72, C95 and C97 (47 µF), C79 and C80 (22 µF), C21, C22
+   and C75 (10 µF): the long lead, +, to the square pad.  (C97 is on -12 V, so its + is the ground side.)  C59 and C65
+   (220 µF) are non-polar and go either way.
+8. **The headers**: the clock jumpers J5-J8, J4, J9, J10, J27, and the SPI headers J18-J25 (sockets).
 9. **The connectors**: the memory card sockets J1 and J2, the DE-9 (J3), the audio jack (J26), the ATX connector (J11),
    and last the six slots (J12-J17), which stand tallest.  Solder one pin of each slot, check it's square to the board,
    then the rest.
 
 Then look over the whole board for unsoldered pins, bridges and splashes, and clean off the flux.
+
+**On a 1.8D board** the list differs: R1-R33, with R29 the 0 ohm link; a crystal for Y1, with C47 and C48 (33 pF)
+beside it; C86-C89 (47 µF), C90 and C91 (10 µF) and the non-polar C92 and C93; the headers J29 (the line input) and
+J30 (CTS) where 1.9A has J4; and no fuses.  Its parts list is made the same way from the `V1.8D` branch's `board/`.
 
 ---
 
@@ -76,7 +90,8 @@ With **no chips** in their sockets and **no jumpers**:
    Measure:
    * +5 V at every socket's VCC pin (pin 14 of a DIP-14, 16 of a DIP-16, 20 of a DIP-20, 32 of the RAMs and ROMs, 40
      of the CPU and VIA, and so on).  4.75 to 5.25 V.
-   * +12 V and -12 V at IC9 (pins 8 and 4) and U42 (pins 4 and 11).
+   * +12 V and -12 V at IC1 (pins 8 and 4) and U42 (pins 4 and 11), and at slot pins 17 and 13.
+   * +3.3 V at slot pin 9.
    * The power LED on J10 pin 12 lights.
 3. Turn it off.
 
@@ -91,17 +106,18 @@ The ROM images are already built, in the repository:
 | **HydraOS** (`reborn/bin/`) | `bios_rockwell.bin` or `bios_wdc.bin` | `prom0.bin` in **U31**, `prom1.bin` in **U32**, `prom2.bin` in **U34** |
 | **The base alone** (`base/bin/`) | `bios_rockwell.bin` or `bios_wdc.bin` | `prom0.bin` in **U31** |
 
-The BIOS ROM is the one image that depends on the serial chip in U3: `bios_rockwell.bin` for a **Rockwell R65C51**,
-`bios_wdc.bin` for a **WDC W65C51N** ([its fault](quirks.md)).  The paged ROM is the same for both: its serial drivers
+The BIOS ROM is the one image that depends on the serial chip in U3: `bios_wdc.bin` for a **WDC W65C51N**, the part
+the parts list gives ([its fault](quirks.md#the-serial-ports-clock)), `bios_rockwell.bin` for a **Rockwell R65C51**
+(what 1.8D's schematic names).  The paged ROM is the same for both: its serial drivers
 ask the BIOS which chip it's built for (`BIOS_ACIA`, `$FDFE`).  Changing the chip in U3 means reprogramming U6 alone.
 
 * Burn each file whole, from offset 0, and verify it.  Each is exactly one chip (128K or 512K).
 * The other paged ROM sockets stay empty.
 * Mark each chip with its file and socket before it leaves the programmer: the four paged ROMs look alike.
 * The images are built for **3.58 MHz** (J7).  For 7.16 MHz (J8), build them again with `node build.js --clock 2`
-  (it needs cc65; [the emulator and the PC tools](../08-emulator.md) say how), for a board with faster parts than the
-  stated ones: with the stated parts, 3.58 MHz is the fastest valid speed (the RAM path doesn't make the cycle, and the
-  YM2151 never could).
+  (it needs cc65; [the emulator and the PC tools](../08-emulator.md) say how), for a board that makes the shorter
+  cycle: 3.58 MHz is the fastest speed shown to work (a 1.8D board's RAM path doesn't make the cycle; 1.9A's is timed
+  for it but untried; and the YM2151 never could).
 * The paged ROM's images already allow for the board's swapped bank halves and crossed bank bits: burn them as they
   are.
 * The BIOS ROM and the paged ROM must come from the **same build**: the modules are built against that kernel's calls,
@@ -115,16 +131,36 @@ ask the BIOS which chip it's built for (`BIOS_ACIA`, `$FDFE`).  Changing the chi
 Press the chip in evenly.  To take it out, use a PLCC extractor (or two thin hooks in the socket's corner slots), never
 a screwdriver.
 
+**The GALs.**  The four ATF22V10Cs are programmed from the fuse maps in `board/gal`, one for each socket, with the same
+programmer (its ATF22V10C entry), and verified:
+
+| Socket | Fuse map | What it is | Its grade |
+| :----- | :------- | :--------- | :-------- |
+| U8 | `DECA.jed` | The address decoding (first half) | **-7** (ATF22V10C-7PX) |
+| U9 | `DECB.jed` | The address decoding (second half) | **-7** |
+| U10 | `IRQ.jed` | The interrupt priority encoder | -7, -10 or -15 |
+| U47 | `SPI.jed` | The SPI glue, the R/W buffer, PHI1 | -7, -10 or -15 |
+
+* U8 and U9 must be the -7 grade: the RAMs' write strobe and the registers' write strobes depend on it.  Buying four
+  -7s is simplest.
+* The four look alike: mark each with its socket before it leaves the programmer.  A GAL in the wrong socket leaves
+  the machine dead.
+* The fuse maps don't change with the software: program them once.  (`node board/gal/verify.js` checks them, if you
+  ever make them again from their sources: `board/gal/README.md`.)
+* A 1.8D board has no GALs.
+
 ---
 
 ## Fitting the chips and jumpers
 
 With the power off:
 
-1. **Every chip** in its socket, pin 1 to the notch: the CPU (U1), the VIA and ACIA (U2, U3), all the logic, U7 (an
-   HM628512 or a DS1747), the ROMs, the sound chips.  The board works without the sound chips (U38, U41, U42, IC9) and
-   without J28 (the SP720), if you don't have them yet.
-2. **The jumpers**: **J7** (3.58 MHz) and **J30 on 1-2** (the serial port's CTS).  Only one of J5-J8, ever.
+1. **Every chip** in its socket, pin 1 to the notch: the CPU (U1), the VIA and ACIA (U2, U3), all the logic, the GALs
+   in their own sockets, U7 (an HM628512 or a DS1747), the ROMs, the sound chips.  The board works without the sound
+   chips (U38, U41, U42, IC1) and without J28 (the SP720), if you don't have them yet.  It doesn't work without U47:
+   it drives the R/W line.
+2. **The jumpers**: **J7** (3.58 MHz) and **J4 on 1-2** (the serial port's CTS; on a 1.8D board, J30).  Only one of
+   J5-J8, ever.
 3. **A memory card** in J1/J2, set to **module 0** ([the cards](cards.md#the-memory-daughter-card)); more cards as
    modules 1, 2, and so on.
 4. **An SD card module** on J18 (device 0), with a card, if you have one.
@@ -200,8 +236,8 @@ is good.
 | `SH:` | `S` | Shared bank `$F0` is **S**hared between tasks 0 and 1 (`X`: it isn't: the bank registers or the shared RAM are at fault) |
 | `W:` | `0` | A mask of the `W` lines that don't select their BIOS ROM page (each page has its number at `$FDFF`) |
 
-A bad `T` line (the same bits in `ZP`, `ST`, `OS` and `HI`) is U48 (the `T` latch), U21 (its buffer to the memory
-cards) or U7's A15-A18 (pins 31, 2, 30, 1).
+A bad `T` line (the same bits in `ZP`, `ST`, `OS` and `HI`) is U12 (the `T` register; on a 1.8D board, 1.8D's U48), U21
+(its buffer to the memory cards) or U7's A15-A18 (pins 31, 2, 30, 1).
 
 **The second line: the paged RAM.**  Each field is a hex mask of **bad** lines (bit n set = line n bad):
 
@@ -283,7 +319,7 @@ crossed address line shows up as well as a bad data line.  "Bits" are hex masks 
 | `1` | CPU | A sample of the W65C02S's instructions and flags: binary and decimal arithmetic, and the 65C02's own (`STZ`, `TSB`/`TRB`, `BRA`, `PHX`, `RMB`/`SMB`, `BBR`/`BBS`, `(zp)`) | `check N` |
 | `2` | T U V W registers | Each stores and reads back all 8 bits | the register and its bad bits |
 | `3` | shared RAM | Each of the 256 banks (`U` 0-F, IDs `$F0-$FF`) has its own mark; every byte of the first bank of each chip (full: of every bank) | Address faults: each chip and the lines it doesn't see, with pins, e.g. `U29: A18 (pin 1)`.  The same A13-A16 line on all four chips is the `U` register's line itself (test 2).  These come from the marks, which find the bank lines (A13-A18 and the chip selects), and end the test before the byte check that finds A0-A12's faults: run it again once they're fixed (POST's `RAM` line has A0-A12 for the first bank of each chip).  `no mark`: a data fault or no chip.  Otherwise a byte fault: `bank UB`, where, the bad bits |
-| `4` | RAM bank registers | Each task's `$00` (IC1, IC2): set to each bank and read at once; then all 16 tasks set to their own banks first and read afterwards; then lines 4-7 | `at once: task F: D>F` (set to `$FD`, it read bank `$FF`'s mark: a cell that doesn't hold its value); `all set, then read: ...` (right at once, wrong later: writing one register disturbs another).  `skipping banks ...` is information: task 0 alone reads those wrong, so the shared RAM is at fault (test 3) |
+| `4` | RAM bank registers | Each task's `$00` (U16 and U17; on a 1.8D board, 1.8D's IC1 and IC2): set to each bank and read at once; then all 16 tasks set to their own banks first and read afterwards; then lines 4-7 | `at once: task F: D>F` (set to `$FD`, it read bank `$FF`'s mark: a cell that doesn't hold its value); `all set, then read: ...` (right at once, wrong later: writing one register disturbs another).  `skipping banks ...` is information: task 0 alone reads those wrong, so the shared RAM is at fault (test 3) |
 | `5` | task RAM | Each task's RAM is its own (a mark in each), then every task's page zero, stack page and `$0200-$7FFF`, tasks 0 to F.  Task 0's page zero and stack are kept in shared bank `$F0` (U25) while they're tested: the copy is read back before they're touched, and read back again after they're put back | the task, where, the bad bits; or `task F has task B's mark: U7 A17 (pin 30)`; or `task 0: its copy in shared bank F0 (U25, test 3) at 8105 bits 10` (U25 didn't keep the copy: task 0's page zero and stack aren't tested); or `task 0: page 0 and stack not put back: 01FE (U7, or U25: test 3)` (they didn't come back right in 8 tries: the test can't go on, and the menu comes back) |
 | `6` | RAM modules | Which memory cards there are; each bank of each has its mark in each task (at `$8000`, and its complement at `$9FFF`); every byte of each card's first bank (full: every bank, in every task) | the bank, the task, where, the bad bits: `bank 20 task B 9FFF bits 80`.  It goes on after a fault, each one after the first on a line of its own, up to 8 (`stopped at 8 faults`): what they have in common is the clue (the same bit: a data line; always `9FFF`: an address line; one task: a T line; one chip's banks: that chip; `M` and the module's number names the pin) |
 | `7` | BIOS ROM | A CRC of each 8K page against the build's checksums | `page N`, and `(W line n)` if it reads as another page |
@@ -296,7 +332,7 @@ crossed address line shows up as well as a bad data line.  "Bits" are hex masks 
 | `P` | SPI devices | Information: each of devices 0-7 is sent an SD card's reset (CMD0); the SD cards that answer are shown | |
 | `C` | I2C bus | SCL and SDA high when released and each low alone when pulled low; then information: the devices that answer, at `$08-$77` | the lines' levels |
 | `X` | slot cards | Information: the slot ports (`1A` = slot 1, select A) that don't read as empty | |
-| `H` | hold a task (probe) | Not a test, and not in `A`, `F` or `L`: every task's RAM bank register set to `$F0` + the task, then the task you type (0-F) held in `T`, its bank read over and over until a key.  Meanwhile, measure T0-T3 (IC1-IC4 pins 1, 15, 14, 13) and `RAMB0-7` (IC1 and IC2 pins 5, 7, 9, 11) with a probe | |
+| `H` | hold a task (probe) | Not a test, and not in `A`, `F` or `L`: every task's RAM bank register set to `$F0` + the task, then the task you type (0-F) held in `T`, its bank read over and over until a key.  Meanwhile, measure T0-T3 (U16 and U39 pins 21, 23, 24, 25) and `RAMB0-7` (U16 pins 11, 12, 13, 15, 16, 17, 18, 19) with a probe; on a 1.8D board, T0-T3 at 1.8D's IC1-IC4 pins 1, 15, 14, 13 and `RAMB0-7` at IC1 and IC2 pins 5, 7, 9, 11 | |
 | `M` | probe a RAM module | Not a test, and not in `A`, `F` or `L`: the module you type (0-E), on its card.  Its data lines (bank `$m0`'s first byte written and read back: walking ones and zeros, `$00`, `$FF`, `$55`, `$AA`); its address lines A0-A12, as POST tests them; its bank lines (`RAMB0-3`: banks `$m8`, `$m4`, `$m2` and `$m1` each their own); its task lines (`T0-T3`: tasks 8, 4, 2 and 1 each their own).  Then bank `$m0` read over and over until a key: the module's select, J1 pin 18 + m (`nBRCm_S`), pulses on every card in the stack it reaches, and the card set to m should answer.  For a card that works alone but not in a stack, compare the pins on each card | each bad line and its pin: `D3 (pin 4) reads 1`, `A5 (pin 17)`, `RAMB2 (pin 12)`, `T1 (pin 6)`; or `nothing answers: it reads 80 whatever is written` (no chip drives the data lines, and the bus keeps the address's high byte: its select, J1 pin 18 + m, and the card's jumper; J1 pins 13-14 and 15-17; J2 pins 9-11) |
 
 The CPU clock and serial tests time things with VIA timer 1, so a bad VIA shows up there too: run the tests in order
@@ -314,15 +350,19 @@ port.  Every step can be checked with a multimeter or a logic probe.
 1. **Power**: +5 V at U1 pin 8 (VDD) and pin 21 (VSS, 0 V).
 2. **Reset**: U1 pin 40 (RESB) low for a moment at power-up, then high.  If it stays low, U43 or the front panel's
    button (J10 pin 7) is holding it.
-3. **The clock**: a square wave at U1 pin 37 (PHI2 in), 3.58 MHz.  None: check J7 is fitted (one jumper only), Y1 and
-   U39 (pin 2 oscillates), U40, R22-R27.
+3. **The clock**: a square wave at U1 pin 37 (PHI2 in, through R19), 3.58 MHz.  None: check J7 is fitted (one jumper
+   only), Y1 (its output, pin 5, 14.318 MHz), U22 (pins 14-11: 7.16, 3.58, 1.79 and 0.89 MHz), U11 (pin 3), R19 and
+   R23-R27.  (On a 1.8D board: the crystal Y1 and 1.8D's U39, whose pin 2 oscillates, U40 and R22-R27.)
 4. **RDY** (U1 pin 2) high, and **BE** (pin 36) high.
 5. **The CPU running**: SYNC (U1 pin 7) pulses.  If it doesn't, or the address lines don't change, the CPU isn't
-   fetching: check the BIOS ROM (U6's orientation, that it's programmed, its CE at pin 22 pulsing), the address and
-   data buffers (U58-U60), and the decoding.
-6. **The serial port**: the terminal's settings (9600 8N1), the cable (straight-through, not null-modem), **J30 on
-   1-2** with a cable that carries pin 7 (or 2-3 for a three-wire cable), the MAX232's capacitors (C4, C7-C10: check
-   their polarity, if they're electrolytics) and its ±8 V or so at pins 2 and 6.  Probe U3 pin 10 (TxD) for activity.
+   fetching: check the BIOS ROM (U6's orientation, that it's programmed, its OE at pin 24 pulsing), the address and
+   data buffers (U18, U20, U44), U47 (R/W at its pin 18 following the CPU's, U1 pin 34), and the decoding: U8 and U9,
+   each programmed with its own fuse map and in its own socket.  (On a 1.8D board: 1.8D's U58-U61, and U6's CE at pin
+   22.)
+6. **The serial port**: the terminal's settings (9600 8N1), the cable (straight-through, not null-modem), **J4 on
+   1-2** (on a 1.8D board, J30) with a cable that carries pin 7 (or 2-3 for a three-wire cable), the MAX232's
+   capacitors (C4, C7-C10: check their polarity, if they're electrolytics) and its ±8 V or so at pins 2 and 6.  Probe
+   U3 pin 10 (TxD) for activity.
 
 **Garbled characters**: the terminal's rate isn't 9600, or the CPU clock isn't the ROM's (J7 for the standard images).
 At other rates than 9600, set both ends.
@@ -341,12 +381,13 @@ headers: with `M` reading its bank, probe its select (J1 pin 18 + the module) on
 continuity from the main board's J1/J2 to the top card's.  Each card's jumper must select only its own module(s):
 if `M` finds many lines wrong on a card that was good alone, two cards are answering the one select.
 
-**No sound**: the YM2151's test (`Y`) passes but nothing comes out: check U41, U42, IC9 (±12 V at their supply pins),
+**No sound**: the YM2151's test (`Y`) passes but nothing comes out: check U41, U42, IC1 (±12 V at their supply pins),
 and the jack's wiring.  `Y` says `always busy`: U38 isn't there or isn't seen (its CS from port 4).
 
 **No SD card** (`ls /sd/0` fails): the hardware test's `P` shows which devices answer.  Check the module's power (+5 V
-on its header) and that it has a 3.3 V regulator and level shifter, and that the card is formatted ([storage](../04-drivers/storage.md)
-says how to make a card).
+on its header's pin 5: none on any header, and F2 has tripped, or isn't fitted) and that it has a 3.3 V regulator and
+level shifter, and that the card is formatted ([storage](../04-drivers/storage.md) says how to make a card).  The
+clock and data reach the headers from U47 (the clock from pin 23 through R16, the data from pin 22 through R17).
 
 **Intermittent faults**: the hardware test's `L` runs the tests until a key, with a count of passes and failures.
 Warm the board (a hair dryer) or tap chips while it runs, to find a bad joint.

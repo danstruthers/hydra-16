@@ -202,8 +202,10 @@ library are words over these files ([GPIO, I2C and SPI](gpio.md)).
 * **Two banks**: the first is srvlib, the SPI bus, the SD card layer, the disks, `#S` and `#d`; the second is HydraFS
   (`#f`).
 * **SPI** is bit-banged on the VIA's port B, which only this task touches: 18 cycles a bit in, 33 out (the byte loops
-  are the first Hydra software's, proven on the board).  A card's 512-byte block has loops of its own: 14 cycles a bit
-  in (about 132 a byte), 15 to 17 out (about 145 a byte, MISO not read).  The Vera X's card is on the VERA's SPI
+  are the first Hydra software's, proven on the board).  A 1.9A board can also run the bus through the VIA's shift
+  register ([the devices](../02-hardware/devices.md#the-spi-bus)), some 16-22 cycles a byte, but the driver doesn't use
+  it yet: it bit-bangs on both boards.  A card's 512-byte block has loops of its own: 14 cycles a bit in (about 132 a
+  byte), 15 to 17 out (about 145 a byte, MISO not read).  The Vera X's card is on the VERA's SPI
   controller (12.5 MHz), which this task touches too, the rest of the VERA being `vid`'s: a block is read with its
   auto-send (each read of the data register starts the next byte) and written a store a byte, some 15 cycles a byte
   either way, so it's much the faster card: songs that keep every channel busy play from it as from `/ram`.

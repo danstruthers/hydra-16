@@ -64,12 +64,12 @@ which lists every part with its value and its package, and section 3.9, which sa
 
 | What | How many | Notes |
 |---|---|---|
-| The main circuit board | 1 | Revision 1.8D |
-| The parts soldered to it | 216 | 64 chip sockets; 27 resistors and networks; 91 capacitors; headers, connectors, a crystal |
-| The four shared RAM chips | (of the 216) | Surface-mount: ask whether they come fitted. If not, an adult fits them (Topic 6) |
-| The chips for the sockets | 59 | Five of the ROM sockets stay empty |
+| The main circuit board | 1 | Revision 1.9A (for a 1.8D board, the manual's Appendix I.5 lists the parts that differ) |
+| The parts soldered to it | 213 | 44 chip sockets; 35 resistors and networks; 98 capacitors; three fuses; headers, connectors, an oscillator |
+| The four shared RAM chips | (of the 213) | Surface-mount: ask whether they come fitted. If not, an adult fits them (Topic 6) |
+| The chips for the sockets | 39 | Five of the ROM sockets stay empty |
 | A memory card, with its parts | 1 or more | The through-hole card: 13 parts, 4 RAM chips |
-| The four ROM chips, programmed | (of the 59) | Programmed already, or a flash programmer and an hour of your time (section 4.4) |
+| The four ROM chips and the four GALs, programmed | (of the 39) | Programmed already, or a programmer that takes both and an hour of your time (section 4.4) |
 | An ATX power supply | 1 | Any desktop PC's; second-hand ones are fine |
 | A power switch, a reset button, an LED | 1 each | The switch must be one that stays on |
 | A USB to RS-232 adapter | 1 | With a 9-pin plug: *not* a "TTL" adapter (section 5.1) |

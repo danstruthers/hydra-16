@@ -116,8 +116,8 @@ Here is what's inside:
 
 Figure 1-1 shows the Hydra-16's circuit board from above, with its main parts labelled. Every part on the board
 has a name printed next to it in white letters: a letter for the kind of part and a number. **U** is a chip
-(integrated circuit), **R** a resistor, **C** a capacitor, **J** a connector, **Y** the crystal. You will use
-these names all through the building chapters.
+(integrated circuit), **R** a resistor, **C** a capacitor, **J** a connector, **F** a fuse, **Y** the oscillator.
+You will use these names all through the building chapters.
 
 <figure>
 <img src="figures/board-tour.svg" alt="The Hydra-16 board, with its main parts labelled">
@@ -129,9 +129,9 @@ Let's take a walk around the board.
 **The processor (U1).** The big 40-pin chip near the top of the board, next to the expansion slots, is the W65C02S.
 Everything else on the board is there to help it.
 
-**The clock (Y1, U39, U40).** The little silver can marked *14.31818MHz* is the **crystal**, which vibrates
-14,318,180 times a second. Two chips divide that beat down into the clocks the computer uses. Four jumpers,
-J5 to J8, choose the processor's speed.
+**The clock (Y1, U22).** The little metal can marked *14.31818MHz* is the **oscillator**. Inside it, a sliver of
+quartz crystal vibrates 14,318,180 times a second. A counting chip, U22, divides that beat down into the clocks the
+computer uses. Four jumpers, J5 to J8, choose the processor's speed.
 
 **The task RAM (U7).** One 512K RAM chip, near the bottom left, holds sixteen separate 32K blocks, one for each
 task. When the Hydra switches from one program to another, it simply switches which block the processor sees.
@@ -155,25 +155,31 @@ of memory each task has chosen. (A **bank** is one piece of a memory bigger than
 the processor looks at one bank at a time, and can choose another. An **interrupt** is a chip's signal that it
 needs attention now.) Chapter 7 tells you how they work together.
 
-**The VIA (U2).** The R65C22 *Versatile Interface Adapter* has two timers and two 8-bit ports. One timer ticks the
+**The logic.** Most of the other chips are the glue that joins the parts together. Four of them, U8, U9, U10 and
+U47, are **GALs**: chips full of logic gates that are wired up by programming them, as the ROM chips are filled.
+Two of them work out, from each address, which chip should answer, and one works out which interrupt is the most
+urgent.
+
+**The VIA (U2).** The W65C22 *Versatile Interface Adapter* has two timers and two 8-bit ports. One timer ticks the
 Hydra's clock for multitasking. One port runs the **SPI bus**, which talks to SD cards and other gadgets through
 the eight **SPI device headers** (J18 to J25). The other port goes to the **I/O header** (J27), where you can
 connect switches, lights and I²C sensors.
 
-**The serial port (U3, U5, J3).** The R65C51 *ACIA* chip sends and receives characters one bit at a time, and the
+**The serial port (U3, U5, J3).** The W65C51 *ACIA* chip sends and receives characters one bit at a time, and the
 MAX232 chip changes them into the voltages of a standard serial cable. The DE-9 connector at the top, J3, is where
 your PC plugs in. This cable is how you type to the Hydra and see its answers.
 
-**The sound (U38, U41, U42, IC9, J26).** The Yamaha **YM2151** is an FM synthesizer, the same kind of chip that made
+**The sound (U38, U41, U42, IC1, J26).** The Yamaha **YM2151** is an FM synthesizer, the same kind of chip that made
 the music in many 1980s arcade games. It has eight voices. The YM3012 turns its numbers into sound waves, and the
-mixer adds in the sound from slot 0 and the *Audio In* header. Plug headphones or a speaker into the jack, J26.
+mixer adds in the sound from slot 0. Plug headphones or a speaker into the jack, J26.
 
 **The expansion slots (J12 to J17).** Six long card-edge sockets let you plug in extra boards. **Slot 0** is
 special: it's the one for the **Vera X**, a video card that gives the Hydra a colour screen, a keyboard and a mouse.
 
-**The power (J11, J10, U43).** The big 24-pin connector, J11, takes a standard ATX computer power supply. The
-front-panel header, J10, is for the power switch, the reset button and the power light, and U43 makes sure the
-computer starts cleanly every time the power comes on or the reset button is pressed.
+**The power (J11, J10, U43, F1 to F3).** The big 24-pin connector, J11, takes a standard ATX computer power supply.
+The front-panel header, J10, is for the power switch, the reset button and the power light, and U43 makes sure the
+computer starts cleanly every time the power comes on or the reset button is pressed. Three **fuses**, F1 to F3,
+guard the power that goes out to the slots and the headers: if a card or a cable shorts it, a fuse cuts it off.
 
 ## 1.5 HydraOS, the Hydra's software
 
@@ -389,8 +395,8 @@ Chapter 2 shows you where it comes from, and how to use it.
 * A **power switch** (a toggle switch that stays on), and if you like, a reset button and a power light.
 * A PC (Windows, Mac or Linux) and a **USB-to-serial adapter** with a DE-9 plug. It must be an "RS-232" adapter,
   the kind with a 9-pin connector, not a bare "TTL" cable.
-* A programmer for flash ROM chips (such as a TL866 or T48), to put HydraOS into the ROM chips, unless your kit
-  came with them already programmed.
+* A programmer for flash ROM chips and GALs (such as a TL866II Plus or T48), to put HydraOS into the ROM chips and
+  the logic into the GALs, unless your kit came with them already programmed.
 * An **SD card reader module** for the SPI headers, and an SD card. A Hydra works without one, but it's where your
   files are kept: without it, you can only save your work on your PC, through the serial cable.
 * Optional: headphones or speakers, and the Vera X video card.

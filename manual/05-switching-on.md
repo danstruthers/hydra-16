@@ -124,7 +124,8 @@ name (like `COM3`) and the speed, and set *Connection → Serial → Flow contro
 
 > **HOW IT WORKS:** The Hydra's serial chip sends only while its *CTS* ("clear to send") line is on, and that line
 > comes from the PC's *RTS* ("request to send"). The PC tool and most terminal programs turn RTS on as they open the
-> port. If yours doesn't, move the jumper on J30 to pins 2 and 3, which turns CTS on for good.
+> port. If yours doesn't, move the jumper on J4 to pins 2 and 3, which turns CTS on for good. (On a 1.8D board,
+> the jumper is J30.)
 
 ## 5.3 Switching on
 
@@ -251,19 +252,21 @@ the fun, and you'll learn a lot about how the Hydra works. **Always switch off b
 1. Is the **power light** on? If not, check the power supply, its plug in J11, and the switch on J10.
 2. Is the terminal program using the right **port**, at **9600** baud? Unplug the adapter and plug it in again, and
    check which port appears.
-3. Was U6 programmed with the kernel ROM for your serial chip, U3 (section 4.4)? An R65C51 needs `bios_rockwell.bin`,
-   a W65C51N `bios_wdc.bin`.
+3. Was U6 programmed with the kernel ROM for your serial chip, U3 (section 4.4)? A W65C51N needs `bios_wdc.bin`,
+   an R65C51 `bios_rockwell.bin`.
 4. Is the cable a straight-through one, not a null-modem cable?
 5. Press the **reset button**. The messages should appear again.
-6. Try the jumper on **J30** on pins 2 and 3 (section 5.2).
+6. Try the jumper on **J4** on pins 2 and 3 (section 5.2).
 7. Is there exactly one **clock jumper**, on J7?
 8. Check the chips the Hydra needs to start: U1 (the processor), U6 (the kernel ROM), U3 and U5 (the serial port),
-   U39 and U40 (the clock) and U43 (the reset chip). Are they in the right sockets, the right way round, with no
+   Y1 and U22 (the clock) and U43 (the reset chip). Are they in the right sockets, the right way round, with no
    legs bent under?
-9. Then check the **address decoder**: U4, U8 to U16 and U19 to U22 (Appendix I). These small logic chips work out
-   which chip answers each address, so one of them in the wrong socket, or backwards, can keep the ROM or the serial
-   chip from ever being heard. Many of them look alike: read the number printed on each, and compare it with the
-   number printed on the board beside its socket.
+9. Then check the **address decoder** and the chips around the processor: U8 to U11, U18 to U21, U44 and U47
+   (Appendix I). These chips work out which chip answers each address, and carry the processor's signals to the
+   rest of the board, so one of them in the wrong socket, or backwards, can keep the ROM or the serial chip from
+   ever being heard. Many of them look alike: read the number printed on each, and compare it with the number
+   printed on the board beside its socket. Was each GAL (U8, U9, U10 and U47) programmed with its own file, and is
+   it in its own place (section 4.4)? A GAL with the wrong file looks just like the right one.
 10. Check the joints on the back of the board around those chips, and around J3.
 
 ### Letters appear, but they're nonsense
@@ -284,7 +287,7 @@ the `POST` and `RAM` lines point to it. Each one that isn't `0` is a fault (Chap
 
 | Part of the line | It tests | If it isn't 0, check |
 |---|---|---|
-| `ZP` `ST` `OS` `HI` | Keeping the tasks' memory apart | U7 (the task RAM), U21, and U48 (the task register) |
+| `ZP` `ST` `OS` `HI` | Keeping the tasks' memory apart | U7 (the task RAM), U21, and U12 (the task register) |
 | `SH:X` (not `S`) | Sharing memory between tasks | The shared RAM chips U25, U27, U28, U29 |
 | `W` | The kernel ROM's pages | U6 |
 | `U` | The U register's lines to the shared RAM | The shared RAM chips, and their joints |

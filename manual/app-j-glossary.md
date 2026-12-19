@@ -95,7 +95,7 @@ the date and time (17.5).
 
 **Cooked mode.** The console's usual mode, in which a program gets a whole line at a time (13.2).
 
-**Crystal.** A sliver of quartz that vibrates at an exact rate. The Hydra's, Y1, gives the beat for its clocks (1.4).
+**Crystal.** A sliver of quartz that vibrates at an exact rate. The Hydra's is inside its oscillator, Y1 (3.4).
 
 **Current directory.** The directory a program is "in": a file name that doesn't start with `/` is found there
 (9.1).
@@ -158,6 +158,12 @@ value (19.7). And an option, like `-l`.
 (16.1).
 
 **Function.** A named piece of a program that can be given values (its arguments) and gives one back.
+
+**Fuse.** A part that cuts the power off when too much current flows. The Hydra's three, F1 to F3, are resettable:
+they let the power through again once they cool (3.4).
+
+**GAL.** A chip full of logic gates whose wiring is set by programming it. The Hydra has four: U8, U9, U10 and U47
+(1.4, 4.4).
 
 **Gateware.** The configuration that makes an FPGA chip, like the Vera X's, into a particular circuit.
 
@@ -243,6 +249,9 @@ get a note together (7.5).
 **Operating system.** The program that runs a computer, and the other programs on it (1.5).
 
 **Option.** A word starting with `-` that changes what a command does: the `-l` in `ls -l` (8.2).
+
+**Oscillator.** A part that makes a steady beat. The Hydra's, Y1, is a crystal and its circuit in a metal can, and
+gives the beat for its clocks (1.4).
 
 **Page.** 256 bytes of memory, from $xx00 to $xxFF (26.5). Also one 8K page of the kernel's ROM (7.2).
 

@@ -211,7 +211,7 @@ Three things to know about it:
   flow control off for a file transfer if it doesn't do so itself: the file's own $11 and $13 bytes are data.
 
 > **HOW IT WORKS:** Many computers use two more wires for this, called RTS and CTS, and the Hydra's serial socket
-> has both. But the Hydra's serial chip, the R65C51, turns its own transmitter off whenever it raises RTS to say
+> has both. But the Hydra's serial chip, the 65C51, turns its own transmitter off whenever it raises RTS to say
 > "wait", so the Hydra could say nothing at all while it held the PC back: not even the echo of your keys. XON
 > and XOFF are ordinary bytes sent on the ordinary wire, and have no such trouble.
 

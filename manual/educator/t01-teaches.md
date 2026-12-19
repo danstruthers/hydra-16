@@ -32,7 +32,7 @@ and the fault diary exist to teach that. It may be the most valuable thing a stu
 
 By the end of the whole course (few courses will do it all: Topic 2):
 
-* **Build**: solder a board of 2,200 joints to a working standard; read component values; test for power faults;
+* **Build**: solder a board of 2,000 joints to a working standard; read component values; test for power faults;
   find and fix a fault methodically.
 * **Operate**: use a command line fluently; manage files; run several programs at once; automate a job with a
   script.

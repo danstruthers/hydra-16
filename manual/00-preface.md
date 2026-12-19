@@ -148,5 +148,6 @@ matter!
 ## About the Hydra-16
 
 The Hydra-16 was designed by Daniel Struthers; his name is on the circuit board, next to the board's revision
-number, **1.8D**. This book describes revision 1.8D of the board and version 1.0 of its operating system,
-**HydraOS**.
+number, **1.9A**. This book describes revision 1.9A of the board and version 1.0 of its operating system,
+**HydraOS**. Where the earlier revision, 1.8D, is different in something you'd do or see, a short note says so; the
+same software runs on both.

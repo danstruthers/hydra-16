@@ -123,8 +123,9 @@ They can be written and read back. Only HydraOS writes them.
 
 ## F.6 The interrupt lines
 
-The lines go to the priority encoder (U17, U18): when several are active, the lowest number wins. The vector RAM
-(IC5 to IC8) holds a handler's address for each line, which the 65C02 reads at $FFFE.
+The lines go to the priority encoder (U10): when several are active, the lowest number wins. The vector RAM (U46)
+holds a handler's address for each line, which the 65C02 reads at $FFFE. (On a 1.8D board, the priority encoder is
+U17 and U18, and the vector RAM IC5 to IC8.)
 
 | Line | Its interrupt | Line | Its interrupt |
 |---|---|---|---|
