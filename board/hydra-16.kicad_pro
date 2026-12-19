@@ -681,7 +681,7 @@
       "netlist": "D:/KiCad/8.0/bin/",
       "plot": "Hydra-16-Gerber-1-9A/",
       "pos_files": "",
-      "specctra_dsn": "Hydra16-1-9A.dsn",
+      "specctra_dsn": "Hydra16-1-9A-Partial.dsn",
       "step": "",
       "svg": "",
       "vrml": ""

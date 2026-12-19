@@ -410,7 +410,7 @@ from it.
 
 ## The review's small parts
 
-The same review's cheap additions: fifteen parts. They are in the schematic, and on the PCB placed but not routed
+The same review's cheap additions: fifteen parts. They are in the schematic, and on the PCB placed and routed
 (*The PCB*, below). And the line in is gone.
 
 * **Sound** (`Sound.kicad_sch`):
@@ -496,9 +496,10 @@ Set up for JLCPCB's six-layer process (0.09 mm track and space). The layers are 
   * **`+5VF`** is two zones on In4, set as the ±12 V strips are: a strip along the SPI sockets (x -10.4 to -7.6,
     y 46 to 152.8, priority 6) with J18-J25 pin 5, and one round F2 (x -45.7 to -24.5, y 146.3 to 153.9, priority
     7) with F2 pin 2, J27 pin 2, J28 pin 16 and C82. The +12 V strip (J11 up to the sound section) lies between
-    them, so two 0.7 mm tracks on B.Cu, with a via at each end, join them across it (some 17 mm, at y 150.7 and
-    151.5). J10 pin 8, walled off below J11, is not routed;
-  * not routed: `P_PHI0_SRC` (U11 pin 3 to R19), `P_PHI0` (R19 to U1 pin 37) and J10 pin 7's net (J10, R6 and C81).
+    them, so a 1 mm track on B.Cu, with two vias at each end, joins them across it (some 17 mm, at y 151.0). J10
+    pin 8, walled off below J11, has a 0.75 mm track on B.Cu from the join (some 90 mm);
+  * routed with the rest (*Routed*, below): `P_PHI0_SRC` (U11 pin 3 to R19), `P_PHI0` (R19 to U1 pin 37) and J10
+    pin 7's net (J10, R6 and C81).
 * **F3 and the slots' capacitors** are placed by the same script, and need no routing (each pad is on its plane or
   strip):
   * **F3** is on the +12 V strip between the sound section and the CPU (x -97 to -102, y 60), where the strip is
@@ -509,6 +510,14 @@ Set up for JLCPCB's six-layer process (0.09 mm track and space). The layers are 
     the bus's tracks leave free between the slots.
   * **C95 and C96** on the wide part of `+12VF` beside the CPU, and **C97 and C98** on -12 V by slot 0: between the
     slots there is no room on the strips clear of the bus's tracks for a pad whose partner is GND.
+* **Routed** (by the user, 2026-12-17 to 19: Freerouting, then by hand): 5,539 tracks, 41.0 m, on F.Cu (2,092
+  tracks, 13.5 m, with 1.8D's slot bus, kept and locked), In3 (1,767, 14.2 m) and B.Cu (1,680, 13.4 m); none on
+  In1, In2 or In4 (`hydra-16.kicad_dru`'s *No tracks on the plane layers*: Freerouting takes a keepout as one for
+  vias too, so the plane layers are unticked in Freerouting and kept clear by the DRC). 284 vias with a 0.3 mm
+  drill: 0.5 mm (252), 0.6 mm on the clock nets (24) and 0.75 mm on +5 V and GND (8). The tracks are 0.3 mm (the
+  Default and Clock classes) and 0.75 mm (Power and GND), and by hand 1 mm (J11's +3.3 V, `+5VF`'s join) and 2 mm
+  (F1 to C73). KiCad's teardrops are on the pads and vias (2,931). The zones are filled: each one piece, but In4's
+  GND (13).
 * **The silkscreen's revision** reads 1.9A (it read 1.8D).
 * **Plots** go to `Hydra-16-Gerber-1-9A/`.
 
@@ -591,6 +600,9 @@ Set up for JLCPCB's six-layer process (0.09 mm track and space). The layers are 
   one piece with C97 and C98; each new pad on a strip has four spokes; every zone one piece (In4's GND 13 pieces).
   DRC with the schematic: no violations, no parity issues. No silkscreen over a pad, no courtyard overlaps; saved
   unfilled.
+* **The routing:** the user's DRC (2026-12-19): clean. On the saved board, the last unrouted connections of *The
+  PCB* are routed (`P_PHI0_SRC`, `P_PHI0`, J10 pin 7's net and J10 pin 8), no track is on a plane layer, and every
+  zone that isn't a keepout or a teardrop is filled.
 
 ## On the bench
 
@@ -661,9 +673,9 @@ Check these on a scope at 7.16 MHz, with slot cards in:
   and the two bytes come from different vectors. That is harmless while all 16 vectors share a high byte. Latching
   the index when $FFFE is read would want a spare GAL output, and none is left (U10's pin 23 is `DMA` now).
 * **The PCB** (`hydra-16.kicad_pcb`) is updated from the schematic (parts matched by their symbols' UUIDs, as
-  *Tools > Update PCB from Schematic* does) and placed for 1.9A: every part is on the board, and the old routing is
-  cleared but for the slots' bus on F.Cu, to be routed again; the zones are not filled. The BOM (`hydra-16-1.8D.csv`)
-  comes from the PCB, so it is made again once the board is done. Its set-up is under *The PCB*, above.
+  *Tools > Update PCB from Schematic* does), placed and routed for 1.9A: every part is on the board, 1.8D's slot bus
+  on F.Cu kept and the rest routed again, the zones filled. The BOM is made from the PCB. Its set-up and routing are
+  under *The PCB*, above.
 
 ## Software
 
