@@ -22,7 +22,8 @@ Both are built on the same serial layer (`base/lib/serial.inc`: the rates, the s
 8. [A window's screen, and its size](#a-windows-screen-and-its-size)
 9. [Two terminals: the serial port and the screen](#two-terminals-the-serial-port-and-the-screen)
 10. [/pc: a folder on the PC](#pc-a-folder-on-the-pc)
-11. [How it works](#how-it-works)
+11. [9P: the PC mounts the Hydra](#9p-the-pc-mounts-the-hydra)
+12. [How it works](#how-it-works)
 
 ---
 
@@ -58,6 +59,7 @@ Both are built on the same serial layer (`base/lib/serial.inc`: the rates, the s
 | `consctl` | yes | yes | Its mode: `rawon`, `rawoff`, `group`; `cons` adds the key modes, scrolling, the terminals, the size |
 | `ser` | yes | yes | The serial port, raw: bytes in and out as they are |
 | `serctl` | yes | yes | The rate: `b300` ... `b115200`; the flow control: `x1`, `x0`.  Reads as both, and the counts (above) |
+| `ser9p` | | yes | The line's 9P: a read gets the T-message the PC sent, a write sends the R-message back; one opener ([below](#9p-the-pc-mounts-the-hydra)) |
 | `wctl` | | yes | The windows: new ones, which is shown, their chrome, layouts, the keys |
 | `label` | | yes | The window's title |
 | `wnew` | | yes | A read waits for Ctrl-] c, makes a window, and gives its number (init's) |
@@ -258,6 +260,31 @@ $ node sim/tools/hydrapc.js COM3 work               # the PC: a terminal, and th
 * While a program has `/dev/ser` open for reading (`xmodem`), the line is its: `/pc` and the windows' output wait.
 
 `xmodem -r file` and `xmodem -s file` move files with any terminal program instead ([the tools](../07-tools.md)).
+
+---
+
+## 9P: the PC mounts the Hydra
+
+The other way round: a 9P client on the PC (Linux's `mount -t 9p`) mounts the Hydra's namespace, talking 9P2000 to
+`exportfs` on the Hydra, its messages in frames of their own on the same line
+([9P.md](../design/plans/9P.md)):
+
+```
+$ node sim/tools/hydrapc.js COM3 work --9p 5640    # the PC: the terminal, /pc, and a TCP port for 9P
+/> exportfs &                                      # the Hydra: its namespace served
+$ sudo mount -t 9p -o trans=tcp,port=5640,version=9p2000 127.0.0.1 /mnt/hydra    # Linux
+```
+
+* `#c/ser9p` (`/dev/ser9p`) is the line's 9P: a read gets the T-message the PC sent (or waits for one), a write
+  sends an R-message back, as a frame with the T-message's tag.  One opener at a time (`E_BUSY`: `exportfs` has
+  it); a frame that comes with nobody reading is dropped.
+* The frames are `/pc`'s, with types of their own (`9`, `N`, `W`).  cons checks each one's CRC, asks for a damaged
+  one again (`N`), says wait (`W`) when one comes again while its answer is being made, and answers one sent again
+  from the answer it kept, so nothing is done twice.  A 9P message is 240 bytes at most on the line; the PC tool's
+  bridge makes a client's bigger ones fit (Linux's are 4096 at least).
+* `/pc`'s requests and 9P's messages share the line, a whole frame at a time; while `/dev/ser` is read raw
+  (`xmodem`), neither goes, and the bridge's tries run out (its client gets an `Rerror`).
+* The emulator plays the PC tool's part with `--9p PORT` ([the emulator](../08-emulator.md)).
 
 ---
 

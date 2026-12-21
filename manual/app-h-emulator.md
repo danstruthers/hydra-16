@@ -57,6 +57,7 @@ node reborn/sim/run.js [options]
 | `--pc-read-only` | The Hydra can read `/pc`, but not change it |
 | `--pc-log` | List what the Hydra does with `/pc` as it happens |
 | `--pc-damage F,...` | Damage some of `/pc`'s messages on the serial line, to test that they're sent again: `qN` the Nth message from the Hydra, `rN` the Nth reply |
+| `--9p [HOST:]PORT` | With `-i`: a program on your PC (Linux's `mount -t 9p`) can use the emulated Hydra's files through this network port, as with the PC tool (section 9.10); type `exportfs &` at the Hydra first. HOST is the address it listens on (`127.0.0.1` unless you say). `--9p-log` lists the messages |
 
 **Looking inside** (for finding bugs in HydraOS itself):
 
@@ -176,10 +177,11 @@ Don't give the same image to an emulator (`--sd`) while the PC tool has it.
 | `--log` | List the Hydra's requests for `/pc` as they're served |
 | `--no-size` | Don't tell the Hydra the window's size |
 | `--win32-input` | As the emulator's (H.1) |
+| `--9p [HOST:]PORT` | Let a 9P program on the PC (Linux's `mount -t 9p`) use the Hydra's files through this network port (section 9.10). With it, the FOLDER can be left out |
 
 Its keys: <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>X</kbd> quits, <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>L</kbd> turns the log
 on or off, <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>S</kbd> says `/pc`'s counts so far (requests, and frames that came
-damaged or replies that had to be sent again: a bad line shows here), and <kbd>CTRL</kbd>-<kbd>A</kbd>
+damaged or replies that had to be sent again: a bad line shows here; and 9P's, with `--9p`), and <kbd>CTRL</kbd>-<kbd>A</kbd>
 <kbd>CTRL</kbd>-<kbd>A</kbd> sends a <kbd>CTRL</kbd>-<kbd>A</kbd>. It needs the `serialport` package: run `npm install`
 in `reborn/sim` once.
 

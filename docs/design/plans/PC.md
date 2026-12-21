@@ -39,7 +39,7 @@ The emulator plays the PC tool's part: `node sim/hydrasim.js -i --pc-dir C:\hydr
 | Frame | Bytes |
 | :---- | :---- |
 | The mark | `$1E` |
-| Type | `A` attach, `Q` request (the Hydra's); `R` reply, `N` resend (the PC's) |
+| Type | `A` attach, `Q` request (the Hydra's); `R` reply, `N` resend (the PC's); and 9P's: `9` both ways, `N` and `W` the Hydra's ([below](#9ps-frames)) |
 | Tag | The request's number: its reply carries it back |
 | Length | The payload's, 2 bytes (low first) |
 | Payload | Up to 288 bytes |
@@ -88,6 +88,10 @@ The PC answers as reborn's HydraFS (`#f`) does: a directory reads as 64-byte sta
 * **Errors.**  As version 1's: a damaged reply, the PC's `N`, or no reply in 2 seconds, 3 tries; an attach unanswered for a second; then `E_IO` ("i/o error"), and the next request attaches again.  An attach answered without version 2 (an old PC tool) is `E_IO` too.
 
 **The emulator** plays the PC tool's part with the same file server: `node reborn/sim/run.js -i --pc-dir C:\hydra` (`--pc-read-only`, `--pc-log`, `--pc-damage`), and the tests' `pc` field (`reborn/sim/lib/pchost.js`).  **Tests**: `pc`, `pc-two`, `pc-song` (in time with its blocking reads: 128 bytes at a time fit between its ticks), `pc-ro`, `pc-none`, `pc-damage`.
+
+### **9P's frames**
+
+The same line carries 9P too, the other way round: the PC's 9P client asks, the Hydra's `exportfs` answers ([9P.md](9P.md)).  Its frames are these, with types of their own: `9` a whole 9P message (the PC's a T-message, the Hydra's the R-message that answers it, with its frame's tag), the Hydra's `N` (the PC's `9` frame came damaged) and `W` (it came again while it's being answered: wait).  A Hydra's `N` is 9P's, a PC's `N` `/pc`'s: each side reads only the other's frames.  `/pc`'s frames and requests don't change, so the attach stays version 2: an old PC tool never sends a `9` frame, and an old Hydra drops one (it's not a reply it's waiting for), so the PC tool's tries run out.  The Hydra stuffs XON and XOFF in its 9P frames always, so the PC tool takes them out of those whatever the attach said.  On the Hydra the frames are cons's (`#c/ser9p`, `modules/cons/p9.s`); on the PC, the PC tool's bridge (`sim/lib/p9bridge.js`, `hydrapc.js --9p`).
 
 ### **Not yet**
 * **XMODEM**, for a terminal program other than this one ([NEXT_STEPS.md](NEXT_STEPS.md)): built in reborn (`xmodem`, phase 5.6).

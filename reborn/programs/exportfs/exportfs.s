@@ -1,0 +1,2000 @@
+; ****************************************************************************
+; exportfs [-r root] [file] - the task's namespace served as 9P2000 (docs/design/plans/9P.md), for the PC to mount:
+; each T-message read from file (by default /dev/ser9p: the console's 9P line, the PC tool's bridge at its other
+; end), done with the file calls, and its R-message written back, one at a time.  -r root: the tree served is
+; root's (by default /), and an attach's aname a path in it.  Plan 9's exportfs, small:
+;   Tversion    9P2000 (another version: "unknown"); msize the client's, MSIZE at most (under MSIZE_MIN: an Rerror);
+;               every fid forgotten (what they had open closed)
+;   Tauth       an Rerror: authentication not required
+;   Tattach     the fid at root (and aname in it)
+;   Twalk       each name stat'ed (.. up, but not past root), its qid; a walk that stops answers the qids before
+;               (an Rerror if it's the first); the new fid only for a walk whole.  The fid itself mustn't be open
+;   Topen       OPEN (OEXEC as OREAD, OTRUNC kept; ORCLOSE: removed as it's clunked); the console's raw line
+;               (#c/ser: the 9P line's own bytes) isn't served
+;   Tcreate     CREATE (DMDIR: a directory), the fid the new file's, open
+;   Tread       SEEK (if the offset isn't where the last left it) and READ; a directory read as stat entries, whole,
+;               from offset 0 or where the last read ended
+;   Twrite      SEEK and WRITE
+;   Tclunk      CLOSE (ORCLOSE: and REMOVE)
+;   Tremove     REMOVE (the fid gone, whatever it answers)
+;   Tstat       STAT (FSTAT, open) as a stat entry: the name the walk's (/ at root), the mode the record's (and a
+;               directory's x wherever it has r: Linux searches it only so), uid, gid, muid hydra, the times
+;               the Hydra's (seconds since 2000) as Unix's, the type its device letter, dev its instance; a qid's
+;               path the record's, its device letter and its instance (bits 32-47)
+;   Twstat      WSTAT (FWSTAT, open): the name (the fids under it follow), the mode, the length; the rest ignored
+;   Tflush      answered at once (the messages are done one at a time, so there's nothing to flush)
+; The errors as Unix's strings (Linux's 9P client knows them: a walk's "No such file or directory" is how it knows
+; to create), or ERRSTR's.  NF fids at most; a path PATH_MAX characters at most (else "File name too long").  A read
+; or write of an fd that fails ends it ("exportfs: file: why", code 1).
+
+.include "hydra.inc"
+.include "hyx2.inc"
+.include "macros.inc"
+
+            HYX2_PROGRAM "exportfs", main
+
+MSIZE           = 512           ; A message at most (the Hydra's line: 240, cons's P9_MAX)
+MSIZE_MIN       = 240           ;   and at least (every answer fits: an Rwalk of 16 qids 217, an Rstat 104; cons's P9_MAX)
+NF              = 48            ; Fids
+SMAX            = 95            ; A stat entry at most (its name 31 characters: SR_NAME's)
+MAXWELEM        = 16            ; A walk's names at most
+FL_RCLOSE       = $01           ; A fid's flags: ORCLOSE ...
+FL_DIR          = $02           ;   open, a directory
+T_VERSION       = 100           ; The messages (each R- the T- + 1)
+R_VERSION       = 101
+R_AUTH          = 103
+R_ATTACH        = 105
+R_ERROR         = 107
+R_FLUSH9        = 109
+R_WALK          = 111
+R_OPEN9         = 113
+R_CREATE9       = 115
+R_READ9         = 117
+R_WRITE9        = 119
+R_CLUNK9        = 121
+R_REMOVE9       = 123
+R_STAT9         = 125
+R_WSTAT9        = 127
+P9_OTRUNC       = $10           ; Topen's mode: OTRUNC (as O_TRUNC) ...
+P9_ORCLOSE      = $40           ;   ORCLOSE
+
+.zeropage
+arg:        .res        2                                   ; An argument
+np:         .res        2                                   ; The message's next field
+opp:        .res        2                                   ; The answer's next byte
+sp:         .res        2                                   ; A string
+fp:         .res        2                                   ; A fid's path
+tp:         .res        2                                   ; (Scratch)
+nptr:       .res        2                                   ; A string's characters
+
+.bss
+inb:        .res        MSIZE                               ; The T-message
+outb:       .res        MSIZE                               ; Its answer
+f_used:     .res        NF                                  ; The fids: <> 0 in use ...
+f_fid0:     .res        NF                                  ;   the client's number (4 bytes) ...
+f_fid1:     .res        NF
+f_fid2:     .res        NF
+f_fid3:     .res        NF
+f_fd:       .res        NF                                  ;   its fd ($FF: not open) ...
+f_flg:      .res        NF                                  ;   FL_* ...
+f_off0:     .res        NF                                  ;   the offset its fd is at (4 bytes; a directory's:
+f_off1:     .res        NF                                  ;   the 9P offset its next entry is at) ...
+f_off2:     .res        NF
+f_off3:     .res        NF
+f_path:     .res        NF * 64                             ;   and its path
+root:       .res        64                                  ; The tree served
+rootlen:    .res        1
+wp:         .res        64                                  ; A path being made (a walk's)
+wplen:      .res        1
+opath:      .res        64                                  ; (A rename's: the old path ...
+tpath:      .res        64                                  ;   and a fid's new one)
+sr:         .res        SR_SIZE                             ; A stat record
+chan:       .res        2                                   ; The file the messages come from
+fd9:        .res        1                                   ;   its fd
+msize:      .res        2
+fidv:       .res        4                                   ; The message's fid ...
+nfid:       .res        4                                   ;   and a walk's new one
+slot:       .res        1                                   ; The fid's slot ...
+nslot:      .res        1                                   ;   and the new one's
+nw:         .res        1                                   ; A walk's names ...
+nq:         .res        1                                   ;   and qids so far
+len:        .res        2                                   ; A string's length
+off:        .res        8                                   ; An offset asked
+count:      .res        2                                   ; A count asked (or done)
+left:       .res        2                                   ; A directory read's room
+hmode:      .res        1                                   ; An open's mode, the Hydra's
+perm3:      .res        1                                   ; A create's permissions' high byte (DMDIR)
+wmode:      .res        4                                   ; A wstat's mode ...
+wlen:       .res        8                                   ;   length
+chg:        .res        1                                   ;   <> 0: something to change
+tmp:        .res        2
+err:        .res        1                                   ; An error, for fatal
+estart:     .res        2                                   ; (A directory read's entry: where it starts)
+want:       .res        2                                   ; (readn's)
+at:         .res        2
+msg:        .res        32                                  ; (ERRSTR's)
+
+.code
+; ****************************************************************************
+main:
+            MOVR        arg, r0
+            LDR         chan, s_chan
+            lda         #'/'                                ; The root: / unless -r
+            sta         root
+            stz         root + 1
+            lda         #1
+            sta         rootlen
+@arg:
+            lda         (arg)
+            beq         @go
+            cmp         #'-'
+            bne         @file
+            ldy         #1
+            lda         (arg),Y
+            cmp         #'r'
+            bne         @usage
+            iny
+            lda         (arg),Y
+            bne         @usage
+            jsr         next
+            lda         (arg)
+            beq         @usage
+            ldy         #0                                  ; root: the next, its last / gone
+:
+            lda         (arg),Y
+            sta         root,Y
+            beq         :+
+            iny
+            cpy         #PATH_MAX + 1
+            bne         :-
+            bra         @usage
+:
+            sty         rootlen
+            cpy         #2
+            bcc         :+
+            lda         root - 1,Y
+            cmp         #'/'
+            bne         :+
+            lda         #0
+            sta         root - 1,Y
+            dec         rootlen
+:
+            jsr         next
+            bra         @arg
+
+@file:
+            MOVR        chan, arg
+            jsr         next
+            bra         @arg
+
+@usage:
+            LDR         r0, s_usage
+            jsr         puts2
+            LDR         r0, s_ustat                         ; (Its status usage, as the tools' is: toollib's)
+            lda         #1
+            jmp         EXITS
+
+@go:
+            LDR         r0, root                            ; The root there?
+            LDR         r1, sr
+            jsr         STAT
+            bcc         :+
+            sta         err
+            LDR         sp, root
+            jmp         fatal
+:
+            MOVR        r0, chan
+            lda         #O_RDWR
+            jsr         OPEN
+            bcc         :+
+            sta         err
+            MOVR        sp, chan
+            jmp         fatal
+:
+            sta         fd9
+            LDR         msize, MSIZE
+
+; ---- Each message: its size, the rest, then what it asks
+loop:
+            LDR         r0, inb
+            LDR         r1, 4
+            jsr         readn
+            bcs         @failed
+            lda         inb + 2                             ; (7 bytes to MSIZE: else not a message of ours)
+            ora         inb + 3
+            bne         @bad
+            lda         inb
+            cmp         #7
+            lda         inb + 1
+            sbc         #0
+            bcc         @bad
+            lda         inb
+            cmp         #<(MSIZE + 1)
+            lda         inb + 1
+            sbc         #>(MSIZE + 1)
+            bcs         @bad
+            LDR         r0, inb + 4
+            sec
+            lda         inb
+            sbc         #4
+            sta         r1
+            lda         inb + 1
+            sbc         #0
+            sta         r1 + 1
+            jsr         readn
+            bcs         @failed
+            LDR         np, inb + 7
+            LDR         opp, outb + 7
+            lda         inb + 4                             ; T-messages: even, 100 to 126
+            sec
+            sbc         #T_VERSION
+            bcc         @nosys
+            lsr
+            bcs         @nosys
+            cmp         #(R_WSTAT9 - T_VERSION) / 2 + 1
+            bcs         @nosys
+            asl
+            tax
+            jmp         (t_vec,X)
+
+@nosys:
+            lda         #E_NOSYS
+            jmp         rerr
+
+@bad:
+            lda         #E_INVAL
+@failed:
+            sta         err
+            MOVR        sp, chan
+            jmp         fatal
+
+; Exactly r1 bytes (not 0) from fd9 into r0.  OUT: C = 0; or C = 1, .A = the error (E_EOF: the file's end)
+readn:
+            MOVR        at, r0
+            MOVR        want, r1
+@more:
+            lda         want
+            ora         want + 1
+            beq         @done
+            MOVR        r0, at
+            MOVR        r1, want
+            lda         fd9
+            jsr         READ
+            bcs         @out
+            sta         tmp
+            stx         tmp + 1
+            ora         tmp + 1
+            bne         :+
+            lda         #E_EOF
+            sec
+@out:
+            rts
+:
+            clc
+            lda         at
+            adc         tmp
+            sta         at
+            lda         at + 1
+            adc         tmp + 1
+            sta         at + 1
+            sec
+            lda         want
+            sbc         tmp
+            sta         want
+            lda         want + 1
+            sbc         tmp + 1
+            sta         want + 1
+            bra         @more
+@done:
+            clc
+            rts
+
+; The answer (its type .A, the T-message's tag, its fields to opp) written.  On to the next message
+send:
+            sta         outb + 4
+            lda         inb + 5
+            sta         outb + 5
+            lda         inb + 6
+            sta         outb + 6
+            sec
+            lda         opp
+            sbc         #<outb
+            sta         outb
+            sta         r1
+            lda         opp + 1
+            sbc         #>outb
+            sta         outb + 1
+            sta         r1 + 1
+            stz         outb + 2
+            stz         outb + 3
+            LDR         r0, outb
+            lda         fd9
+            jsr         WRITE
+            bcs         :+
+            jmp         loop
+:
+            sta         err
+            MOVR        sp, chan
+
+; "exportfs: name: why" (the name at sp, the error err) on fd 2, and the end (code 1)
+fatal:
+            LDR         r0, s_me
+            jsr         puts2
+            MOVR        r0, sp
+            jsr         puts2
+            LDR         r0, s_colon
+            jsr         puts2
+            LDR         r0, msg
+            lda         err
+            jsr         ERRSTR
+            LDR         r0, msg
+            jsr         puts2
+            LDR         r0, s_nl
+            jsr         puts2
+            LDR         r0, msg
+            lda         #1
+            jmp         EXITS
+
+; The string at r0 on fd 2
+puts2:
+            ldy         #0
+:
+            lda         (r0),Y
+            beq         :+
+            iny
+            bne         :-
+:
+            sty         r1
+            stz         r1 + 1
+            lda         #2
+            jmp         WRITE
+
+; arg on to the next argument
+next:
+            lda         (arg)
+            beq         :+
+            inc         arg
+            bne         next
+            inc         arg + 1
+            bra         next
+:
+            inc         arg
+            bne         :+
+            inc         arg + 1
+:
+            rts
+
+; ---- An Rerror: the Hydra's error .A, as Unix's string (or ERRSTR's); or the string at sp (rerrs)
+rerr:
+            ldx         #0
+@find:
+            ldy         e_codes,X
+            beq         @own
+            cmp         e_codes,X
+            beq         :+
+            inx
+            bra         @find
+:
+            txa
+            asl
+            tax
+            lda         e_strs,X
+            sta         sp
+            lda         e_strs + 1,X
+            sta         sp + 1
+            bra         rerrs
+@own:
+            LDR         r0, msg
+            jsr         ERRSTR
+            LDR         sp, msg
+rerrs:
+            LDR         opp, outb + 7
+            jsr         o_str
+            lda         #R_ERROR
+            jmp         send
+
+rerr_nofid:
+            LDR         sp, s_nofid
+            bra         rerrs
+rerr_inuse:
+            LDR         sp, s_inuse
+            bra         rerrs
+rerr_open:
+            LDR         sp, s_isopen
+            bra         rerrs
+rerr_inval:
+            lda         #E_INVAL
+            bra         rerr
+
+; ****************************************************************************
+; The messages
+t_vec:      .word       t_version, t_auth, t_attach, t_nosys, t_flush, t_walk, t_open, t_create, t_read, t_write
+            .word       t_clunk, t_remove, t_stat, t_wstat
+
+t_nosys:
+            lda         #E_NOSYS
+            jmp         rerr
+
+; Tversion msize[4] version[s]: Rversion msize[4] version[s]
+t_version:
+            jsr         closeall
+            jsr         i_byte                              ; msize: MSIZE_MIN to MSIZE
+            sta         msize
+            jsr         i_byte
+            sta         msize + 1
+            jsr         i_byte
+            sta         tmp
+            jsr         i_byte
+            ora         tmp
+            bne         @big
+            lda         msize
+            cmp         #<(MSIZE + 1)
+            lda         msize + 1
+            sbc         #>(MSIZE + 1)
+            bcc         :+
+@big:
+            LDR         msize, MSIZE
+:
+            lda         msize
+            cmp         #<MSIZE_MIN
+            lda         msize + 1
+            sbc         #>MSIZE_MIN
+            bcs         :+
+            LDR         msize, MSIZE                        ; (Too small for every answer: Plan 9's lib9p's Rerror; the
+            LDR         sp, s_small                         ;   msize kept as it was at the start: msize - 11 never wraps)
+            jmp         rerrs
+:
+            lda         msize
+            jsr         o_byte
+            lda         msize + 1
+            jsr         o_byte
+            lda         #0
+            jsr         o_byte
+            jsr         o_byte
+            LDR         sp, s_unknown                       ; 9P2000 (9P2000.L, .u: 9P2000 too), or unknown
+            jsr         i_byte
+            cmp         #6
+            jsr         i_byte
+            sbc         #0
+            bcc         @say
+            ldy         #5
+:
+            lda         (np),Y
+            cmp         s_9p2000,Y
+            bne         @say
+            dey
+            bpl         :-
+            LDR         sp, s_9p2000
+@say:
+            jsr         o_str
+            lda         #R_VERSION
+            jmp         send
+
+; Every fid forgotten, what they had open closed
+closeall:
+            ldx         #NF - 1
+@fid:
+            lda         f_used,X
+            beq         :+
+            lda         f_fd,X
+            cmp         #$FF
+            beq         :+
+            phx
+            jsr         CLOSE
+            plx
+:
+            stz         f_used,X
+            dex
+            bpl         @fid
+            rts
+
+; Tauth afid[4] uname[s] aname[s]: none needed
+t_auth:
+            LDR         sp, s_noauth
+            jmp         rerrs
+
+; Tflush oldtag[2]: Rflush
+t_flush:
+            lda         #R_FLUSH9
+            jmp         send
+
+; Tattach fid[4] afid[4] uname[s] aname[s]: Rattach qid[13]
+t_attach:
+            jsr         getfid
+            jsr         find
+            bcs         :+
+            jmp         rerr_inuse
+:
+            jsr         skip4                               ; (afid)
+            jsr         i_str                               ; (uname)
+            jsr         skipstr
+            jsr         rootwp                              ; root, and aname in it
+            jsr         i_str
+            lda         len
+            ora         len + 1
+            beq         @stat
+            lda         (np)                                ; (Its first /: the root's)
+            cmp         #'/'
+            bne         :+
+            jsr         i_byte
+            lda         len
+            bne         @dec
+            dec         len + 1
+@dec:
+            dec         len
+            lda         len
+            ora         len + 1
+            beq         @stat
+:
+            MOVR        nptr, np
+            jsr         app
+            bcc         @stat
+            lda         #E_NAMETOOLONG
+            jmp         rerr
+@stat:
+            jsr         stat_wp
+            bcc         :+
+            jmp         rerr
+:
+            jsr         newslot
+            bcc         :+
+            jmp         rerr
+:
+            jsr         take                                ; The fid: wp
+            jsr         o_qid
+            lda         #R_ATTACH
+            jmp         send
+
+; Twalk fid[4] newfid[4] nwname[2] wname[s] ...: Rwalk nwqid[2] qid[13] ...
+t_walk:
+            jsr         getfid
+            jsr         find
+            bcc         :+
+            jmp         rerr_nofid
+:
+            stx         slot
+            lda         f_fd,X                              ; (Not an open one)
+            cmp         #$FF
+            beq         :+
+            jmp         rerr_open
+:
+            ldx         #0                                  ; newfid
+:
+            jsr         i_byte
+            sta         nfid,X
+            inx
+            cpx         #4
+            bne         :-
+            jsr         i_byte                              ; nwname: MAXWELEM at most
+            sta         nw
+            jsr         i_byte
+            bne         @many
+            lda         nw
+            cmp         #MAXWELEM + 1
+            bcc         :+
+@many:
+            LDR         sp, s_many
+            jmp         rerrs
+:
+            ldx         #3                                  ; newfid the fid, or a new one
+:
+            lda         nfid,X
+            cmp         fidv,X
+            bne         @new
+            dex
+            bpl         :-
+            lda         slot
+            sta         nslot
+            bra         @names
+@new:
+            ldx         #3
+:
+            lda         nfid,X
+            sta         fidv,X
+            dex
+            bpl         :-
+            jsr         find
+            bcs         :+
+            jmp         rerr_inuse
+:
+            jsr         newslot
+            bcc         :+
+            jmp         rerr
+:
+            stx         nslot
+@names:
+            ldx         slot                                ; From the fid's path
+            jsr         fpath
+            jsr         fp_wp
+            LDR         opp, outb + 9                       ; (nwqid: below)
+            stz         nq
+@name:
+            lda         nq
+            cmp         nw
+            beq         @whole
+            jsr         i_str
+            MOVR        nptr, np
+            jsr         skipstr
+            lda         len + 1                             ; .. (up, but not past the root) or . (here)?
+            bne         @down
+            lda         len
+            cmp         #1
+            beq         @dot
+            cmp         #2
+            bne         @down
+            lda         (nptr)
+            cmp         #'.'
+            bne         @down
+            ldy         #1
+            lda         (nptr),Y
+            cmp         #'.'
+            bne         @down
+            jsr         isroot
+            beq         @stat
+            jsr         up
+            bra         @stat
+@dot:
+            lda         (nptr)
+            cmp         #'.'
+            beq         @stat
+@down:
+            jsr         app
+            bcc         @stat
+            lda         #E_NAMETOOLONG
+            bra         @stop
+@stat:
+            jsr         stat_wp
+            bcs         @stop
+            jsr         o_qid
+            inc         nq
+            bra         @name
+
+@stop:                                                      ; A name not there: an Rerror if it's the first, else
+            ldx         nq                                  ;   the qids before it (no new fid)
+            bne         @qids
+            jmp         rerr
+@whole:
+            ldx         nslot                               ; The new fid: where it got to
+            jsr         take
+@qids:
+            lda         nq
+            sta         outb + 7
+            stz         outb + 8
+            lda         #R_WALK
+            jmp         send
+
+; Topen fid[4] mode[1]: Ropen qid[13] iounit[4]
+t_open:
+            jsr         getfid
+            jsr         find
+            bcc         :+
+            jmp         rerr_nofid
+:
+            stx         slot
+            lda         f_fd,X
+            cmp         #$FF
+            beq         :+
+            jmp         rerr_open
+:
+            jsr         i_byte
+            jsr         omode
+            ldx         slot
+            jsr         fpath
+            MOVR        r0, fp
+            lda         hmode
+            jsr         OPEN
+            bcc         :+
+            jmp         rerr
+:
+            jsr         opened
+            lda         #R_OPEN9
+
+; The qid (sr's) and an iounit of 0 (the msize's), answered .A
+qid_io:
+            pha
+            jsr         o_qid
+            lda         #0
+            jsr         o_byte
+            jsr         o_byte
+            jsr         o_byte
+            jsr         o_byte
+            pla
+            jmp         send
+
+; Tcreate fid[4] name[s] perm[4] mode[1]: Rcreate qid[13] iounit[4]
+t_create:
+            jsr         getfid
+            jsr         find
+            bcc         :+
+            jmp         rerr_nofid
+:
+            stx         slot
+            lda         f_fd,X
+            cmp         #$FF
+            beq         :+
+            jmp         rerr_open
+:
+            jsr         i_str
+            MOVR        nptr, np
+            jsr         skipstr
+            jsr         skip2                               ; perm: its high byte (DMDIR)
+            jsr         i_byte
+            jsr         i_byte
+            sta         perm3
+            jsr         i_byte                              ; mode
+            jsr         omode
+            lda         len + 1                             ; (Not . or ..)
+            bne         :+
+            lda         len
+            beq         @inval
+            cmp         #3
+            bcs         :+
+            lda         (nptr)
+            cmp         #'.'
+            bne         :+
+            lda         len
+            cmp         #1
+            beq         @inval
+            ldy         #1
+            lda         (nptr),Y
+            cmp         #'.'
+            beq         @inval
+:
+            ldx         slot
+            jsr         fpath
+            jsr         fp_wp
+            jsr         app
+            bcc         :+
+            lda         #E_NAMETOOLONG
+            jmp         rerr
+:
+            LDR         r0, wp
+            ldx         #0
+            bit         perm3
+            bpl         :+
+            ldx         #DM_DIR
+:
+            lda         hmode
+            jsr         CREATE
+            bcc         :+
+            jmp         rerr
+:
+            pha
+            ldx         slot                                ; The fid: the new file's
+            jsr         fpath
+            jsr         wp_fp
+            pla
+            jsr         opened
+            lda         #R_CREATE9
+            jmp         qid_io
+
+@inval:
+            jmp         rerr_inval
+
+; Topen's and Tcreate's mode .A as the Hydra's (hmode: OEXEC as OREAD, OTRUNC kept), and ORCLOSE (the fid's flag)
+omode:
+            pha
+            and         #3
+            cmp         #3
+            bne         :+
+            lda         #O_READ
+:
+            sta         hmode
+            pla
+            pha
+            and         #P9_OTRUNC
+            ora         hmode
+            sta         hmode
+            ldx         slot
+            lda         f_flg,X
+            and         #<~FL_RCLOSE
+            sta         f_flg,X
+            pla
+            and         #P9_ORCLOSE
+            beq         :+
+            lda         f_flg,X
+            ora         #FL_RCLOSE
+            sta         f_flg,X
+:
+            rts
+
+; The fid (slot) open on fd .A: its offset 0, its stat record in sr, a directory's flag; the console's raw line
+; (#c's ser) closed again (an Rerror: busy), as reading it would take the line from cons, the 9P frames with it
+opened:
+            ldx         slot
+            sta         f_fd,X
+            stz         f_off0,X
+            stz         f_off1,X
+            stz         f_off2,X
+            stz         f_off3,X
+            lda         f_flg,X
+            and         #<~FL_DIR
+            sta         f_flg,X
+            LDR         r0, sr
+            lda         f_fd,X
+            jsr         FSTAT
+            bcs         @close
+            lda         sr + SR_DEV
+            cmp         #'c'
+            bne         @kind
+            ldy         #3
+:
+            lda         sr + SR_NAME,Y
+            cmp         s_ser,Y
+            bne         @kind
+            dey
+            bpl         :-
+            lda         #E_BUSY
+@close:
+            sta         err
+            ldx         slot
+            lda         f_fd,X
+            jsr         CLOSE
+            ldx         slot
+            lda         #$FF
+            sta         f_fd,X
+            pla                                             ; (Not back to the message: its Rerror)
+            pla
+            lda         err
+            jmp         rerr
+@kind:
+            lda         sr + SR_QTYPE
+            bpl         :+
+            ldx         slot
+            lda         f_flg,X
+            ora         #FL_DIR
+            sta         f_flg,X
+:
+            rts
+
+; Tread fid[4] offset[8] count[4]: Rread count[4] data[count]
+t_read:
+            jsr         getopen
+            jsr         i_off
+            jsr         i_count
+            sec                                             ; count: msize - 11 at most
+            lda         msize
+            sbc         #11
+            tax
+            lda         msize + 1
+            sbc         #0
+            cpx         count
+            sbc         count + 1
+            bcs         :+
+            sec
+            lda         msize
+            sbc         #11
+            sta         count
+            lda         msize + 1
+            sbc         #0
+            sta         count + 1
+:
+            LDR         opp, outb + 11
+            ldx         slot
+            lda         f_flg,X
+            and         #FL_DIR
+            beq         :+
+            jmp         r_dir
+:
+            jsr         far                                 ; (Past 2^31: nothing there)
+            beq         :+
+            stz         count
+            stz         count + 1
+            bra         @done
+:
+            jsr         seekto
+            bcc         :+
+            jmp         rerr
+:
+            LDR         r0, outb + 11
+            MOVR        r1, count
+            ldx         slot
+            lda         f_fd,X
+            jsr         READ
+            bcc         :+
+            jmp         rerr
+:
+            sta         count
+            stx         count + 1
+            jsr         addoff
+            clc
+            lda         opp
+            adc         count
+            sta         opp
+            lda         opp + 1
+            adc         count + 1
+            sta         opp + 1
+@done:
+            jmp         r_count
+
+; A directory's: stat entries, whole, as many as fit (SMAX room for each), from the start (offset 0) or from where
+; the last read ended (else an Rerror)
+r_dir:
+            jsr         far
+            beq         :+
+            jmp         rerr_inval
+:
+            lda         off
+            ora         off + 1
+            ora         off + 2
+            ora         off + 3
+            bne         @on
+            ldx         slot                                ; From the start: there already?
+            lda         f_off0,X
+            ora         f_off1,X
+            ora         f_off2,X
+            ora         f_off3,X
+            beq         @room
+            stz         r0
+            stz         r0 + 1
+            stz         r1
+            stz         r1 + 1
+            lda         f_fd,X
+            ldx         #0
+            jsr         SEEK
+            bcc         :+
+            jmp         rerr
+:
+            ldx         slot
+            stz         f_off0,X
+            stz         f_off1,X
+            stz         f_off2,X
+            stz         f_off3,X
+            bra         @room
+@on:
+            ldx         slot
+            lda         off
+            cmp         f_off0,X
+            bne         @inval
+            lda         off + 1
+            cmp         f_off1,X
+            bne         @inval
+            lda         off + 2
+            cmp         f_off2,X
+            bne         @inval
+            lda         off + 3
+            cmp         f_off3,X
+            beq         @room
+@inval:
+            jmp         rerr_inval
+@room:
+            lda         count + 1                           ; (Room for one at least)
+            bne         :+
+            lda         count
+            cmp         #SMAX
+            bcc         @inval
+:
+            MOVR        left, count
+@entry:
+            lda         left + 1
+            bne         :+
+            lda         left
+            cmp         #SMAX
+            bcc         @end
+:
+            LDR         r0, sr
+            LDR         r1, SR_SIZE
+            ldx         slot
+            lda         f_fd,X
+            jsr         READ
+            bcc         :+
+            jmp         rerr
+:
+            cmp         #SR_SIZE
+            bne         @end
+            MOVR        estart, opp
+            LDR         sp, sr + SR_NAME
+            jsr         o_stat
+            sec
+            lda         opp
+            sbc         estart
+            sta         tmp
+            sec
+            lda         left
+            sbc         tmp
+            sta         left
+            lda         left + 1
+            sbc         #0
+            sta         left + 1
+            bra         @entry
+@end:
+            sec                                             ; Its count: what's been packed
+            lda         opp
+            sbc         #<(outb + 11)
+            sta         count
+            lda         opp + 1
+            sbc         #>(outb + 11)
+            sta         count + 1
+            lda         count
+            ldx         count + 1
+            jsr         addoff
+
+; Rread's count (count), and it's answered
+r_count:
+            lda         count
+            sta         outb + 7
+            lda         count + 1
+            sta         outb + 8
+            stz         outb + 9
+            stz         outb + 10
+            lda         #R_READ9
+            jmp         send
+
+; Twrite fid[4] offset[8] count[4] data[count]: Rwrite count[4]
+t_write:
+            jsr         getopen
+            jsr         i_off
+            jsr         i_count
+            sec                                             ; (No more than the message has)
+            lda         inb
+            sbc         #23
+            tax
+            lda         inb + 1
+            sbc         #0
+            cpx         count
+            sbc         count + 1
+            bcs         :+
+            jmp         rerr_inval
+:
+            ldx         slot
+            lda         f_flg,X
+            and         #FL_DIR
+            beq         :+
+            lda         #E_ISDIR
+            jmp         rerr
+:
+            jsr         far
+            beq         :+
+            lda         #E_TOOBIG
+            jmp         rerr
+:
+            jsr         seekto
+            bcc         :+
+            jmp         rerr
+:
+            MOVR        r0, np
+            MOVR        r1, count
+            ldx         slot
+            lda         f_fd,X
+            jsr         WRITE
+            bcc         :+
+            jmp         rerr
+:
+            sta         count
+            stx         count + 1
+            jsr         addoff
+            lda         count
+            jsr         o_byte
+            lda         count + 1
+            jsr         o_byte
+            lda         #0
+            jsr         o_byte
+            jsr         o_byte
+            lda         #R_WRITE9
+            jmp         send
+
+; Tclunk fid[4]: Rclunk (ORCLOSE: removed)
+t_clunk:
+            jsr         getfid
+            jsr         find
+            bcc         :+
+            jmp         rerr_nofid
+:
+            stx         slot
+            jsr         fclose
+            ldx         slot
+            stz         f_used,X
+            lda         f_flg,X
+            and         #FL_RCLOSE
+            beq         :+
+            jsr         fpath
+            MOVR        r0, fp
+            jsr         REMOVE
+:
+            lda         #R_CLUNK9
+            jmp         send
+
+; Tremove fid[4]: Rremove (the fid gone, whatever REMOVE says)
+t_remove:
+            jsr         getfid
+            jsr         find
+            bcc         :+
+            jmp         rerr_nofid
+:
+            stx         slot
+            jsr         fclose
+            ldx         slot
+            stz         f_used,X
+            jsr         fpath
+            MOVR        r0, fp
+            jsr         REMOVE
+            bcc         :+
+            jmp         rerr
+:
+            lda         #R_REMOVE9
+            jmp         send
+
+; The fid's fd (slot's) closed, if it's open
+fclose:
+            ldx         slot
+            lda         f_fd,X
+            cmp         #$FF
+            beq         :+
+            jsr         CLOSE
+            ldx         slot
+            lda         #$FF
+            sta         f_fd,X
+:
+            rts
+
+; Tstat fid[4]: Rstat n[2] stat[n]
+t_stat:
+            jsr         getfid
+            jsr         find
+            bcc         :+
+            jmp         rerr_nofid
+:
+            stx         slot
+            jsr         fstat
+            bcc         :+
+            jmp         rerr
+:
+            ldx         slot                                ; Its name: the path's last (/ at the root)
+            jsr         fpath
+            jsr         fp_wp
+            jsr         lastname
+            LDR         opp, outb + 9
+            jsr         o_stat
+            sec
+            lda         opp
+            sbc         #<(outb + 9)
+            sta         outb + 7
+            lda         opp + 1
+            sbc         #>(outb + 9)
+            sta         outb + 8
+            lda         #R_STAT9
+            jmp         send
+
+; The fid's (slot's) stat record in sr: FSTAT, if it's open, else STAT.  OUT: C = 1, .A = the error
+fstat:
+            ldx         slot
+            lda         f_fd,X
+            cmp         #$FF
+            beq         :+
+            pha
+            LDR         r0, sr
+            pla
+            jmp         FSTAT
+:
+            jsr         fpath
+            MOVR        r0, fp
+            LDR         r1, sr
+            jmp         STAT
+
+; Twstat fid[4] n[2] stat[n]: Rwstat.  The name (in its directory), the mode, the length; a stat that changes none
+; of them (the times alone: a touch) answered as it is
+t_wstat:
+            jsr         getfid
+            jsr         find
+            bcc         :+
+            jmp         rerr_nofid
+:
+            stx         slot
+            clc                                             ; Past n[2] and its size[2], type[2], dev[4], qid[13]
+            lda         np
+            adc         #2 + 2 + 2 + 4 + 13
+            sta         np
+            bcc         :+
+            inc         np + 1
+:
+            ldx         #0                                  ; mode[4]
+:
+            jsr         i_byte
+            sta         wmode,X
+            inx
+            cpx         #4
+            bne         :-
+            jsr         skip4                               ; atime[4], mtime[4]
+            jsr         skip4
+            ldx         #0                                  ; length[8]
+:
+            jsr         i_byte
+            sta         wlen,X
+            inx
+            cpx         #8
+            bne         :-
+            jsr         i_str                               ; name[s]
+            MOVR        nptr, np
+            ldx         #SR_SIZE - 1                        ; The record: all $FF, the name empty (all left as
+            lda         #$FF                                ;   they are) ...
+:
+            sta         sr,X
+            dex
+            bpl         :-
+            stz         sr + SR_NAME
+            stz         chg
+            lda         wmode                               ; the mode?
+            and         wmode + 1
+            and         wmode + 2
+            and         wmode + 3
+            cmp         #$FF
+            beq         @len
+            lda         wmode
+            sta         sr + SR_MODE
+            lda         wmode + 1
+            and         #1
+            sta         tmp
+            lda         wmode + 3
+            and         #DM_DIR | DM_APPEND
+            ora         tmp
+            sta         sr + SR_MODE + 1
+            inc         chg
+@len:
+            lda         #$FF                                ; the length?
+            ldx         #7
+:
+            and         wlen,X
+            dex
+            bpl         :-
+            cmp         #$FF
+            beq         @name
+            lda         wlen + 4
+            ora         wlen + 5
+            ora         wlen + 6
+            ora         wlen + 7
+            beq         :+
+            lda         #E_TOOBIG
+            jmp         rerr
+:
+            ldx         #3
+:
+            lda         wlen,X
+            sta         sr + SR_LENGTH,X
+            dex
+            bpl         :-
+            inc         chg
+            bra         @name
+@long:
+            lda         #E_NAMETOOLONG
+            jmp         rerr
+@name:
+            lda         len                                 ; the name? (31 characters at most, no /; its new path
+            ora         len + 1                             ;   made first, in wp)
+            beq         @do
+            lda         len + 1
+            bne         @long
+            lda         len
+            cmp         #32
+            bcs         @long
+            tay
+            lda         #0
+            sta         sr + SR_NAME,Y
+:
+            dey
+            bmi         :+
+            lda         (nptr),Y
+            sta         sr + SR_NAME,Y
+            cmp         #'/'
+            bne         :-
+            jmp         rerr_inval
+:
+            ldx         slot
+            jsr         fpath
+            jsr         fp_wp
+            ldx         wplen                               ; (The old path, for the fids under it)
+:
+            lda         wp,X
+            sta         opath,X
+            dex
+            bpl         :-
+            jsr         isroot                              ; (Not the root)
+            bne         :+
+            jmp         rerr_inval
+:
+            jsr         up
+            jsr         app
+            bcs         @long
+            lda         #2
+            sta         chg
+@do:
+            lda         chg
+            bne         :+
+            lda         #R_WSTAT9                           ; (Nothing to change)
+            jmp         send
+:
+            ldx         slot
+            lda         f_fd,X
+            cmp         #$FF
+            beq         @path
+            pha
+            LDR         r0, sr
+            pla
+            jsr         FWSTAT
+            bra         @done
+@path:
+            jsr         fpath
+            MOVR        r0, fp
+            LDR         r1, sr
+            jsr         WSTAT
+@done:
+            bcc         :+
+            jmp         rerr
+:
+            lda         chg                                 ; Renamed: the fids follow
+            cmp         #2
+            bne         :+
+            jsr         renamed
+:
+            lda         #R_WSTAT9
+            jmp         send
+
+; The fids at opath, or under it, now at wp (those whose new path would be too long left as they were)
+renamed:
+            ldx         #NF - 1
+@fid:
+            lda         f_used,X
+            beq         @next
+            jsr         fpath
+            ldy         #0                                  ; opath its start?
+:
+            lda         opath,Y
+            beq         :+
+            cmp         (fp),Y
+            bne         @next
+            iny
+            bra         :-
+:
+            lda         (fp),Y                              ; (Then its end, or a /)
+            beq         :+
+            cmp         #'/'
+            bne         @next
+:
+            phx                                             ; tpath: wp, then the rest
+            sty         tmp
+            ldx         #0
+:
+            lda         wp,X
+            beq         :+
+            sta         tpath,X
+            inx
+            bra         :-
+:
+            ldy         tmp
+:
+            lda         (fp),Y
+            sta         tpath,X
+            beq         :+
+            inx
+            iny
+            cpx         #PATH_MAX + 1
+            bcc         :-
+            plx                                             ; (Too long)
+            bra         @next
+:
+            ldy         #0                                  ; The fid's path: tpath
+:
+            lda         tpath,Y
+            sta         (fp),Y
+            beq         :+
+            iny
+            bra         :-
+:
+            plx
+@next:
+            dex
+            bpl         @fid
+            rts
+
+; ****************************************************************************
+; The fids
+
+; fidv = the message's fid (4 bytes)
+getfid:
+            ldx         #0
+:
+            jsr         i_byte
+            sta         fidv,X
+            inx
+            cpx         #4
+            bne         :-
+            rts
+
+; The message's fid, open (slot): or its Rerror, not back here
+getopen:
+            jsr         getfid
+            jsr         find
+            bcs         @none
+            stx         slot
+            lda         f_fd,X
+            cmp         #$FF
+            beq         @shut
+            rts
+@none:
+            pla
+            pla
+            jmp         rerr_nofid
+@shut:
+            pla
+            pla
+            LDR         sp, s_notopen
+            jmp         rerrs
+
+; The fid fidv's slot.  OUT: C = 0, .X = it; C = 1 none
+find:
+            ldx         #NF - 1
+@slot:
+            lda         f_used,X
+            beq         @next
+            lda         f_fid0,X
+            cmp         fidv
+            bne         @next
+            lda         f_fid1,X
+            cmp         fidv + 1
+            bne         @next
+            lda         f_fid2,X
+            cmp         fidv + 2
+            bne         @next
+            lda         f_fid3,X
+            cmp         fidv + 3
+            bne         @next
+            clc
+            rts
+@next:
+            dex
+            bpl         @slot
+            sec
+            rts
+
+; A slot free.  OUT: C = 0, .X = it; C = 1, .A = E_MFILE none
+newslot:
+            ldx         #NF - 1
+:
+            lda         f_used,X
+            beq         :+
+            dex
+            bpl         :-
+            lda         #E_MFILE
+            sec
+            rts
+:
+            clc
+            rts
+
+; Slot .X the fid fidv's, at wp, not open
+take:
+            lda         #1
+            sta         f_used,X
+            lda         fidv
+            sta         f_fid0,X
+            lda         fidv + 1
+            sta         f_fid1,X
+            lda         fidv + 2
+            sta         f_fid2,X
+            lda         fidv + 3
+            sta         f_fid3,X
+            lda         #$FF
+            sta         f_fd,X
+            stz         f_flg,X
+            jsr         fpath
+
+; fp's path = wp.  Keeps .X
+wp_fp:
+            ldy         #0
+:
+            lda         wp,Y
+            sta         (fp),Y
+            beq         :+
+            iny
+            bra         :-
+:
+            rts
+
+; fp = slot .X's path.  Keeps .X
+fpath:
+            txa
+            lsr
+            lsr
+            sta         fp + 1
+            txa
+            asl
+            asl
+            asl
+            asl
+            asl
+            asl
+            clc
+            adc         #<f_path
+            sta         fp
+            lda         fp + 1
+            adc         #>f_path
+            sta         fp + 1
+            rts
+
+; wp = fp's path, wplen its length.  Keeps .X
+fp_wp:
+            ldy         #0
+:
+            lda         (fp),Y
+            sta         wp,Y
+            beq         :+
+            iny
+            bra         :-
+:
+            sty         wplen
+            rts
+
+; wp = the root
+rootwp:
+            ldx         #0
+:
+            lda         root,X
+            sta         wp,X
+            beq         :+
+            inx
+            bra         :-
+:
+            stx         wplen
+            rts
+
+; Is wp the root?  OUT: Z = 1 it is
+isroot:
+            lda         wplen
+            cmp         rootlen
+            bne         @done
+            ldx         wplen
+:
+            lda         wp,X
+            cmp         root,X
+            bne         @done
+            dex
+            bpl         :-
+            lda         #0                                  ; (Z = 1)
+@done:
+            rts
+
+; wp up one (its last name gone; "/" at the top)
+up:
+            ldx         wplen
+:
+            dex
+            beq         @top
+            bmi         @top
+            lda         wp,X
+            cmp         #'/'
+            bne         :-
+            stz         wp,X
+            stx         wplen
+            rts
+@top:
+            lda         #'/'
+            sta         wp
+            stz         wp + 1
+            lda         #1
+            sta         wplen
+            rts
+
+; wp, then a / and the name at nptr (len characters).  OUT: C = 1, too long (wp as it was)
+app:
+            lda         len + 1
+            bne         @long
+            ldx         wplen
+            cpx         #1                                  ; (No / after "/")
+            bne         :+
+            lda         wp
+            cmp         #'/'
+            beq         @name
+:
+            lda         #'/'
+            sta         wp,X
+            inx
+@name:
+            txa
+            clc
+            adc         len
+            bcs         @long
+            cmp         #PATH_MAX + 1
+            bcs         @long
+            ldy         #0
+:
+            cpy         len
+            beq         :+
+            lda         (nptr),Y
+            sta         wp,X
+            inx
+            iny
+            bra         :-
+:
+            stz         wp,X
+            stx         wplen
+            clc
+            rts
+@long:
+            ldx         wplen
+            stz         wp,X
+            sec
+            rts
+
+; sp = wp's last name ("/" at the root)
+lastname:
+            jsr         isroot
+            bne         :+
+            LDR         sp, s_slash
+            rts
+:
+            ldx         wplen
+:
+            dex
+            bmi         :+
+            lda         wp,X
+            cmp         #'/'
+            bne         :-
+:
+            inx
+            txa
+            clc
+            adc         #<wp
+            sta         sp
+            lda         #>wp
+            adc         #0
+            sta         sp + 1
+            rts
+
+; sr = wp's stat record.  OUT: C = 1, .A = the error
+stat_wp:
+            LDR         r0, wp
+            LDR         r1, sr
+            jmp         STAT
+
+; Seek the fid's fd (slot's) to off, if it isn't there.  OUT: C = 1, .A = the error
+seekto:
+            ldx         slot
+            lda         off
+            cmp         f_off0,X
+            bne         @seek
+            lda         off + 1
+            cmp         f_off1,X
+            bne         @seek
+            lda         off + 2
+            cmp         f_off2,X
+            bne         @seek
+            lda         off + 3
+            cmp         f_off3,X
+            bne         @seek
+            clc
+            rts
+@seek:
+            lda         off
+            sta         r0
+            lda         off + 1
+            sta         r0 + 1
+            lda         off + 2
+            sta         r1
+            lda         off + 3
+            sta         r1 + 1
+            lda         f_fd,X
+            ldx         #0
+            jsr         SEEK
+            bcs         :+
+            ldx         slot
+            lda         off
+            sta         f_off0,X
+            lda         off + 1
+            sta         f_off1,X
+            lda         off + 2
+            sta         f_off2,X
+            lda         off + 3
+            sta         f_off3,X
+            clc
+:
+            rts
+
+; The fid's offset (slot's) on by .A/.X
+addoff:
+            sta         tmp
+            stx         tmp + 1
+            ldx         slot
+            clc
+            lda         f_off0,X
+            adc         tmp
+            sta         f_off0,X
+            lda         f_off1,X
+            adc         tmp + 1
+            sta         f_off1,X
+            lda         f_off2,X
+            adc         #0
+            sta         f_off2,X
+            lda         f_off3,X
+            adc         #0
+            sta         f_off3,X
+            rts
+
+; Is off past 2^31 (not a Hydra file's)?  OUT: Z = 0 it is
+far:
+            lda         off + 3
+            and         #$80
+            ora         off + 4
+            ora         off + 5
+            ora         off + 6
+            ora         off + 7
+            rts
+
+; ****************************************************************************
+; The message's fields (np), and the answer's (opp)
+
+i_byte:
+            lda         (np)
+            inc         np
+            bne         :+
+            inc         np + 1
+:
+            ora         #0                                  ; (N, Z: the byte's; C kept)
+            rts
+
+skip4:
+            jsr         skip2
+skip2:
+            jsr         i_byte
+            jmp         i_byte
+
+; len = a string's length (np then at its characters)
+i_str:
+            jsr         i_byte
+            sta         len
+            jsr         i_byte
+            sta         len + 1
+            rts
+
+; np past the string's characters (len of them)
+skipstr:
+            clc
+            lda         np
+            adc         len
+            sta         np
+            lda         np + 1
+            adc         len + 1
+            sta         np + 1
+            rts
+
+; off = offset[8]
+i_off:
+            ldx         #0
+:
+            jsr         i_byte
+            sta         off,X
+            inx
+            cpx         #8
+            bne         :-
+            rts
+
+; count = count[4] ($FFFF at most)
+i_count:
+            jsr         i_byte
+            sta         count
+            jsr         i_byte
+            sta         count + 1
+            jsr         i_byte
+            sta         tmp
+            jsr         i_byte
+            ora         tmp
+            beq         :+
+            lda         #$FF
+            sta         count
+            sta         count + 1
+:
+            rts
+
+; .A to the answer.  Keeps .A, .X, .Y, C
+o_byte:
+            sta         (opp)
+            inc         opp
+            bne         :+
+            inc         opp + 1
+:
+            rts
+
+; The string at sp (zero-terminated) to the answer: its length[2], its characters
+o_str:
+            ldy         #0
+:
+            lda         (sp),Y
+            beq         :+
+            iny
+            bne         :-
+:
+            tya
+            jsr         o_byte
+            lda         #0
+            jsr         o_byte
+            ldy         #0
+:
+            lda         (sp),Y
+            beq         :+
+            jsr         o_byte
+            iny
+            bne         :-
+:
+            rts
+
+; sr's qid[13]: its type (QTDIR, QTAPPEND), version, path (the record's, its device letter and instance)
+o_qid:
+            lda         sr + SR_MODE + 1
+            and         #DM_APPEND
+            sta         tmp
+            lda         sr + SR_QTYPE
+            and         #QT_DIR
+            ora         tmp
+            jsr         o_byte
+            lda         sr + SR_QVERS
+            jsr         o_byte
+            lda         #0
+            jsr         o_byte
+            jsr         o_byte
+            jsr         o_byte
+            ldx         #0
+:
+            lda         sr + SR_QPATH,X
+            jsr         o_byte
+            inx
+            cpx         #4
+            bne         :-
+            lda         sr + SR_DEV
+            jsr         o_byte
+            lda         sr + SR_INST
+            jsr         o_byte
+            lda         #0
+            jsr         o_byte
+            jmp         o_byte
+
+; sr as a stat entry (its name the string at sp): size[2] type[2] dev[4] qid[13] mode[4] atime[4] mtime[4]
+; length[8] name[s] uid[s] gid[s] muid[s]
+o_stat:
+            MOVR        tp, opp                             ; (Its size: at the end)
+            lda         #0
+            jsr         o_byte
+            jsr         o_byte
+            lda         sr + SR_DEV                         ; type: the device letter; dev: its instance
+            jsr         o_byte
+            lda         #0
+            jsr         o_byte
+            lda         sr + SR_INST
+            jsr         o_byte
+            lda         #0
+            jsr         o_byte
+            jsr         o_byte
+            jsr         o_byte
+            jsr         o_qid
+            jsr         dirx                                ; mode: the permissions (a directory's x wherever it's r),
+            ora         sr + SR_MODE                        ;   DMDIR, DMAPPEND
+            jsr         o_byte
+            lda         sr + SR_MODE + 1
+            and         #1
+            jsr         o_byte
+            lda         #0
+            jsr         o_byte
+            lda         sr + SR_MODE + 1
+            and         #DM_DIR | DM_APPEND
+            sta         tmp
+            lda         sr + SR_QTYPE
+            and         #QT_DIR
+            ora         tmp
+            jsr         o_byte
+            jsr         o_time                              ; atime, mtime
+            jsr         o_time
+            ldx         #0                                  ; length
+:
+            lda         sr + SR_LENGTH,X
+            jsr         o_byte
+            inx
+            cpx         #4
+            bne         :-
+            lda         #0
+            jsr         o_byte
+            jsr         o_byte
+            jsr         o_byte
+            jsr         o_byte
+            jsr         o_str                               ; name, uid, gid, muid
+            LDR         sp, s_hydra
+            jsr         o_str
+            jsr         o_str
+            jsr         o_str
+            sec                                             ; Its size: what follows it
+            lda         opp
+            sbc         tp
+            tax
+            lda         opp + 1
+            sbc         tp + 1
+            pha
+            txa
+            sec
+            sbc         #2
+            sta         (tp)
+            pla
+            sbc         #0
+            ldy         #1
+            sta         (tp),Y
+            rts
+
+; A directory's x bits wherever it has r (a 9P client, Linux's, searches a directory only with x: the Hydra's servers
+; check r alone): .A the bits for the mode's low byte (owner, group, other: $40, $08, $01), 0 for a file
+dirx:
+            lda         sr + SR_QTYPE
+            and         #QT_DIR
+            bne         :+
+            lda         sr + SR_MODE + 1
+            and         #DM_DIR
+            beq         @no
+:
+            lda         sr + SR_MODE + 1
+            lsr                                             ; (The owner's r, bit 8, into C)
+            lda         sr + SR_MODE
+            and         #$24                                ; (The group's r and the others': bits 5 and 2)
+            ror                                             ; (C, 5, 2 to 7, 4, 1)
+            lsr                                             ; (To 6, 3, 0: x)
+@no:
+            rts
+
+; sr's time as Unix's (seconds since 1970: 946684800 more than the Hydra's, since 2000)
+o_time:
+            clc
+            lda         sr + SR_MTIME
+            adc         #$80
+            jsr         o_byte
+            lda         sr + SR_MTIME + 1
+            adc         #$43
+            jsr         o_byte
+            lda         sr + SR_MTIME + 2
+            adc         #$6D
+            jsr         o_byte
+            lda         sr + SR_MTIME + 3
+            adc         #$38
+            jmp         o_byte
+
+.rodata
+s_chan:     .byte       "/dev/ser9p", 0
+s_usage:    .byte       "usage: exportfs [-r root] [file]", LF, 0
+s_ustat:    .byte       "usage", 0
+s_me:       .byte       "exportfs: ", 0
+s_colon:    .byte       ": ", 0
+s_nl:       .byte       LF, 0
+s_9p2000:   .byte       "9P2000", 0
+s_unknown:  .byte       "unknown", 0
+s_hydra:    .byte       "hydra", 0
+s_slash:    .byte       "/", 0
+s_ser:      .byte       "ser", 0
+s_noauth:   .byte       "authentication not required", 0
+s_small:    .byte       "version: message size too small", 0
+s_nofid:    .byte       "unknown fid", 0
+s_inuse:    .byte       "fid already in use", 0
+s_isopen:   .byte       "fid already open", 0
+s_notopen:  .byte       "fid not open", 0
+s_many:     .byte       "too many names in a walk", 0
+; The errors as Unix's strings (strerror's: Linux's 9P client turns them into its errno)
+e_codes:    .byte       E_NOENT, E_EXIST, E_NOTDIR, E_ISDIR, E_NOTEMPTY, E_PERM, E_ROFS, E_IO, E_INVAL, E_NOSPC
+            .byte       E_BADF, E_MFILE, E_NFILE, E_BUSY, E_NAMETOOLONG, E_NOSYS, E_NODEV, E_PIPE, E_INTR, E_NOMEM
+            .byte       E_AGAIN, E_TOOBIG, 0
+e_strs:     .word       e_noent, e_exist, e_notdir, e_isdir, e_notempty, e_perm, e_rofs, e_io, e_inval, e_nospc
+            .word       e_badf, e_mfile, e_nfile, e_busy, e_nametoolong, e_nosys, e_nodev, e_pipe, e_intr, e_nomem
+            .word       e_again, e_toobig
+e_noent:    .byte       "No such file or directory", 0
+e_exist:    .byte       "File exists", 0
+e_notdir:   .byte       "Not a directory", 0
+e_isdir:    .byte       "Is a directory", 0
+e_notempty: .byte       "Directory not empty", 0
+e_perm:     .byte       "Operation not permitted", 0
+e_rofs:     .byte       "Read-only file system", 0
+e_io:       .byte       "Input/output error", 0
+e_inval:    .byte       "Invalid argument", 0
+e_nospc:    .byte       "No space left on device", 0
+e_badf:     .byte       "Bad file descriptor", 0
+e_mfile:    .byte       "Too many open files", 0
+e_nfile:    .byte       "Too many open files in system", 0
+e_busy:     .byte       "Device or resource busy", 0
+e_nametoolong: .byte    "File name too long", 0
+e_nosys:    .byte       "Function not implemented", 0
+e_nodev:    .byte       "No such device", 0
+e_pipe:     .byte       "Broken pipe", 0
+e_intr:     .byte       "Interrupted system call", 0
+e_nomem:    .byte       "Cannot allocate memory", 0
+e_again:    .byte       "Resource temporarily unavailable", 0
+e_toobig:   .byte       "File too large", 0
+.assert     e_strs - e_codes = (e_noent - e_strs) / 2 + 1, error, "e_codes and e_strs: one each"

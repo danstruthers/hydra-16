@@ -52,7 +52,7 @@ function image(t) {
 }
 
 // A test's PC folder (t.pc: { files: { name: text or bytes (or a function giving them), 'dir/': '' } (or a function
-// giving that), readOnly, damage }), made afresh in
+// giving that), readOnly, damage, ninep: the 9P bridge's options, if the test has one }), made afresh in
 // obj/pc/NAME, its files stamped 2026-10-03 15:04:05; and the PC tool for it (sim/lib/pchost.js).  OUT: { dir, host }
 // With t.pc.image ({ mb, label }): the files in a HydraFS image instead, obj/pc/NAME.img, which the PC tool serves
 // as it does a folder (sim/tools/pcfs.js); what's written to it in the test is stamped the same.  OUT: { dir: the
@@ -73,7 +73,7 @@ function pcFolder(t, opt) {
       else { if (n.includes('/')) v.mkdir(path.posix.dirname(n)); v.put(n, Buffer.from(typeof data === 'function' ? data() : data)); }
     }
     v.close();
-    const host = createPcHost({ dir: img, readOnly: !!t.pc.readOnly, damage: t.pc.damage || [], now,
+    const host = createPcHost({ dir: img, readOnly: !!t.pc.readOnly, damage: t.pc.damage || [], ninep: t.pc.ninep, now,
       log: opt.verbose ? s => console.log('  [pc] ' + s) : undefined });
     return { dir: img, image: img, host };
   }
@@ -85,7 +85,7 @@ function pcFolder(t, opt) {
   }
   const stamp = d => { for (const n of fs.readdirSync(d)) { const f = path.join(d, n); if (fs.statSync(f).isDirectory()) stamp(f); fs.utimesSync(f, when, when); } };
   stamp(dir);
-  const host = createPcHost({ dir, readOnly: !!t.pc.readOnly, damage: t.pc.damage || [],
+  const host = createPcHost({ dir, readOnly: !!t.pc.readOnly, damage: t.pc.damage || [], ninep: t.pc.ninep,
     log: opt.verbose ? s => console.log('  [pc] ' + s) : undefined });
   return { dir, host };
 }

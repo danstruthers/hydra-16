@@ -51,6 +51,10 @@
 //   --pc-log            list /pc's requests as they're served (opens, creates, removes, renames, errors)
 //   --pc-damage F[,F...]  damage /pc's frames on the line, to try the resends: qN the Nth frame the Hydra sends, rN
 //                       the Nth reply (a byte of its body gets bit 6 flipped)
+//   --9p [HOST:]PORT    with -i: 9P (HydraOS's, docs/design/plans/9P.md): the PC tool's bridge played here too, a 9P
+//                       client (Linux's mount, 9pfuse ...) connecting to it on TCP port PORT (localhost's; HOST:
+//                       0.0.0.0, any of this PC's addresses) to mount the Hydra's files, which exportfs (typed at
+//                       the Hydra) serves; --9p-log lists its messages
 //   --vera [V]          a Vera X card in slot 0 (sim/lib/vera.js): the VERA, its gateware version V (47.0.2, the X16
 //                       community's, by default; 0.9: fvdhoef's, without FX's registers or the version)
 //   --vera-config MS    the VERA's FPGA configuring itself after power-up and a reset: MS milliseconds (100)
@@ -434,6 +438,8 @@ function main(argv, env = {}) {
     else if (a === '--pc-read-only') opt.pcReadOnly = true;
     else if (a === '--pc-log') opt.pcLog = true;
     else if (a === '--pc-damage') opt.pcDamage = next().split(',').map(s => s.trim().toLowerCase());
+    else if (a === '--9p') opt.ninep = next();
+    else if (a === '--9p-log') opt.ninepLog = true;
     else if (a === '--vera') {
       opt.vera = Object.assign(opt.vera || {}, { version: [47, 0, 2] });
       if (/^\d+(\.\d+)*$/.test(argv[i + 1] || '')) { const v = next(); opt.vera.version = v === '0.9' ? null : v.split('.').map(Number).concat([0, 0]).slice(0, 3); }
@@ -460,9 +466,13 @@ function main(argv, env = {}) {
       opt.pcWatches.push({ pc, page: lbl.pageOf.get(w) || 0 });
     } else { console.error('run.js: ' + a + '?  (see the top of sim/run.js)'); process.exit(2); }
   }
-  if (opt.pcDir && !createPcHost) { console.error('--pc-dir: /pc is HydraOS\'s (reborn/sim/run.js)'); process.exit(2); }
-  if (opt.pcDir) opt.pcHost = createPcHost({ dir: opt.pcDir, readOnly: !!opt.pcReadOnly, damage: opt.pcDamage,
-    log: opt.pcLog ? t => (opt.interactive ? process.stdout.write('\r\n[pc] ' + t + '\r\n') : console.log('[pc] ' + t)) : undefined });
+  if ((opt.pcDir || opt.ninep) && !createPcHost) { console.error('--pc-dir, --9p: HydraOS\'s (reborn/sim/run.js)'); process.exit(2); }
+  if (opt.ninep && !opt.interactive) { console.error('--9p: with -i'); process.exit(2); }
+  const pcSay = (what, on) => on ? t => (opt.interactive ? process.stdout.write('\r\n[' + what + '] ' + t + '\r\n') : console.log('[' + what + '] ' + t)) : undefined;
+  if (opt.pcDir || opt.ninep) opt.pcHost = createPcHost({ dir: opt.pcDir, readOnly: !!opt.pcReadOnly, damage: opt.pcDamage,
+    log: pcSay('pc', opt.pcLog), ninep: opt.ninep ? { log: pcSay('9p', opt.ninepLog) || (() => {}) } : undefined, clock: opt.clock });
+  if (opt.ninep) opt.pcHost.listen(opt.ninep, { log: pcSay('9p', true),
+    ready: at => process.stdout.write('\r\n[9p] a 9P client may connect to ' + at + ' (exportfs at the Hydra serves it)\r\n') });
   if (!opt.sd && !opt.noSd && defaultCard && fs.existsSync(defaultCard)) opt.sd = [cardCopy(0, defaultCard)];
   if (opt.kbd) opt.input = (opt.input || '') + '\u0102' + opt.kbd + '\u0103';   // (acia.js: typed at the keyboard)
   opt.promImage = opt.prom ? fs.readFileSync(opt.prom) : chips();

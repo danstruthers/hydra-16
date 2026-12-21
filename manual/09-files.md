@@ -364,3 +364,37 @@ ls: /pc: i/o error
 
 With an ordinary terminal program, you may see a few odd characters just before the error: they're the Hydra's
 message to the PC tool, which isn't there to take it.
+
+## 9.10 The Hydra's files on your PC
+
+It works the other way round too: your PC can use the Hydra's files. This uses **9P**, the way Plan 9 computers
+share files, which Linux understands. Start the PC tool with `--9p` and a number, the **port** that a program on
+the PC connects to (section 5.2; the folder for `/pc` can be left out):
+
+```text
+node tools/hydrapc.js COM3 C:\hydra-files --9p 5640
+```
+
+On the Hydra, start `exportfs`, which serves the Hydra's files, in the background:
+
+```text
+/> exportfs &
+```
+
+Then, on Linux, **mount** the Hydra's files on a directory, and use them:
+
+```text
+sudo mount -t 9p -o trans=tcp,port=5640,version=9p2000 127.0.0.1 /mnt/hydra
+ls /mnt/hydra/rom/bin
+cp notes.txt /mnt/hydra/sram/
+sudo umount /mnt/hydra
+```
+
+Everything under `/mnt/hydra` is the Hydra's tree, as the shell that started `exportfs` sees it (section 9.6):
+its disks, its devices, even `/dev/time`. The messages share the serial port with the console's text and `/pc`,
+so they're slow: switch to 115200 baud (section 5.5) first.
+
+Linux in WSL 2, on Windows, is a computer of its own as far as the network goes, so it can't reach the PC tool at
+`127.0.0.1`. In WSL, `ip route show default` gives the PC's address there (`172.27.144.1`, say): start the PC tool
+with `--9p 172.27.144.1:5640`, and mount `172.27.144.1` instead of `127.0.0.1`. (Windows may ask whether Node.js
+may take connections: allow it.)

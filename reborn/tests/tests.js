@@ -295,11 +295,11 @@ const TOOL_LINES = [
   ["ps -a","task  state   parent     cpu group  name\n   0  ready   -",true],
   ["mods", [
     "bank   type     name",
-    "  4+33 program  init",
+    "  4+36 program  init",
     "  2- 4 boot     cons",
     "  5- 6 boot     storage",
     " 32    boot     kdev",
-    "  4+0A boot     snd",
+    "  4+0D boot     snd",
     "",
   ].join('\n'), true],
   ["free","ram     " + MODULES * 128 + " KB a task (" + MODULES + " modules)\nshared  1024 KB, 256 KB in segments (1), 768 KB free"],
@@ -1627,6 +1627,213 @@ function pcReport(m, attaches, naks, repeats) {
   if (h.fsrv.stats.repeats !== repeats) f.push('/pc: ' + h.fsrv.stats.repeats + ' repeated, not ' + repeats);
   return f;
 }
+// ---- 9P (docs/design/plans/9P.md): the PC mounts the Hydra.  A 9P test's PC: the emulator's PC tool with its
+// bridge (sim/lib/pchost.js, p9bridge.js), and a 9P client of the tests' own (sim/lib/ninep.js) at the bridge's TCP
+// side, running steps once the console's output passes start (a function of its last 200 characters: by default
+// rc's prompt after "exportfs &") and delay cycles more; then it types done's line at the console (an echo of
+// 9p-done, which the test's expect waits for).  A step's keys (state.type(bytes, cycles)): typed at the console that
+// many cycles on.  p9Host(...).make() the PC tool, for the test's machine (pcHost); or attach(host) one that serves
+// a folder too (the test's pc, with ninep: its start(m), m.pc.host).  OUT: { host, results, faults() (the steps'
+// faults, and a script that didn't end), stats() (the bridge's) }
+const N9 = require('../sim/lib/ninep.js');
+const { createPcHost: createPcHost9 } = require('../sim/lib/pchost.js');
+const P9_STARTED = text => /exportfs &\r?\n(.|\r|\n)*% $/.test(text);
+const P9_JS_ONLY = 'the 9P bridge runs on the emulator\'s clock (pchost.js\'s tick), which the danlang emulator doesn\'t give its PC host';
+const P9_SEC = 3579545;                                   // (A second of the bridge's, in cycles)
+function p9Host(steps, { start = P9_STARTED, delay = 2e6, damage, wait, done = 'echo 9p-done\r' } = {}) {
+  const r = { host: null, results: null, steps: steps.length };
+  let text = '', armed = -1, started = false;
+  const timers = [], keys = s => Array.from(s, c => c.charCodeAt(0));
+  r.attach = host => {
+    r.host = host;
+    const push = host.push, tick = host.tick;
+    host.push = (b, t) => {
+      const out = push(b, t);
+      if (!started && armed < 0 && out.length) { text = (text + String.fromCharCode(...out)).slice(-200); if (start(text)) armed = t + delay; }
+      return out;
+    };
+    host.tick = t => {
+      tick(t);
+      if (!started && armed >= 0 && t >= armed) { started = true; begin(); }
+      for (let i = timers.length - 1; i >= 0; i--) if (t >= timers[i].at) { host.send(timers[i].bytes); timers.splice(i, 1); }
+    };
+    return host;
+  };
+  r.make = () => r.attach(createPcHost9({ damage, ninep: { wait } }));
+  function begin() {
+    let conn = null;
+    const client = N9.createClient(bytes => conn.message(bytes));
+    conn = r.host.bridge.connect({ send: bytes => client.recv(bytes) });
+    const state = { type: (bytes, cycles) => timers.push({ at: r.host.cycle() + cycles, bytes: typeof bytes === 'string' ? keys(bytes) : bytes }) };
+    N9.runScript(client, steps, results => { r.results = results; r.host.send(keys(done)); }, state);
+  }
+  r.faults = () => {
+    const f = !r.results ? ['the 9P script didn\'t end (' + (started ? r.host.bridge.report() : 'not started') + ')'] : [];
+    for (const x of r.results || []) if (x.fault) f.push(x.what + ': ' + x.fault);
+    return f;
+  };
+  r.stats = () => r.host.bridge.stats;
+  return r;
+}
+// A step's check: the answer is of type, and more(reply, state) has nothing to say (or says what's wrong)
+const p9Want = (type, more) => (r, s) => r.type !== type ? 'got ' + N9.summary(r) + ', not ' + type : more ? more(r, s) || '' : '';
+const p9Err = ename => r => r.type !== 'Rerror' ? 'got ' + N9.summary(r) + ', not an Rerror' : ename && r.ename !== ename ? 'Rerror "' + r.ename + '", not "' + ename + '"' : '';
+const P9_TEXT = d => Buffer.from(d).toString('latin1');
+const P9_README = () => fs.readFileSync(path.join(__dirname, '..', 'romfs', 'README'));
+// A walk (fid to newfid, names): n qids answered (n: all of them, by default)
+const p9Walk = (fid, newfid, names, n = names.length, what) => ({ what, send: { type: 'Twalk', fid, newfid, names },
+  check: p9Want('Rwalk', r => r.qids.length !== n ? r.qids.length + ' qid(s), not ' + n : '') });
+const p9Clunk = fid => ({ send: { type: 'Tclunk', fid }, check: p9Want('Rclunk') });
+// The session's start: version (8192), an attach at the root (fid 0)
+const P9_HELLO = [
+  { send: { type: 'Tversion', msize: 8192, version: '9P2000' }, check: p9Want('Rversion', r => r.msize !== 8192 || r.version !== '9P2000' ? r.msize + ' ' + r.version : '') },
+  { send: { type: 'Tattach', fid: 0, afid: N9.NOFID, uname: 'dan', aname: '' }, check: p9Want('Rattach', (r, s) => { s.root = r.qid; return r.qid.type & N9.QTDIR ? '' : 'the root\'s qid isn\'t a directory\'s'; }) },
+];
+// A directory read to its end (fid, from offset 0): its entries into state[key]
+const p9ReadDir = (fid, key, what) => [
+  { run: s => { s[key] = []; s.off = 0; } },
+  { what, send: s => ({ type: 'Tread', fid, offset: s.off, count: 8000 }), again: (r, s) => s.last > 0,
+    check: p9Want('Rread', (r, s) => { s.last = r.data.length; s.off += r.data.length; for (const st of N9.unpackDir(r.data)) s[key].push(st); }) },
+];
+// A file read to its end (fid), into state[key]
+const p9ReadAll = (fid, key, what) => [
+  { run: s => { s[key] = Buffer.alloc(0); s.off = 0; } },
+  { what, send: s => ({ type: 'Tread', fid, offset: s.off, count: 8000 }), again: (r, s) => s.last > 0,
+    check: p9Want('Rread', (r, s) => { s.last = r.data.length; s.off += r.data.length; s[key] = Buffer.concat([s[key], Buffer.from(r.data)]); }) },
+];
+const P9_DONT = (more = {}) => Object.assign(N9.dontTouch(), more);
+// The 9p test's steps: a session on the Hydra's files, through exportfs
+const P9_STEPS = () => [
+  { what: 'an msize too small for every answer (the bridge\'s Rerror, as Plan 9\'s lib9p has it)', send: { type: 'Tversion', msize: 200, version: '9P2000' }, check: p9Err('version: message size too small') },
+  ...P9_HELLO,
+  { what: 'Tauth', send: { type: 'Tauth', afid: 9, uname: 'dan', aname: '' }, check: p9Err('authentication not required') },
+  p9Walk(0, 1, [], 0, 'a clone'),
+  p9Walk(0, 2, ['rom', 'README'], 2, 'rom/README'),
+  { send: { type: 'Topen', fid: 2, mode: N9.OREAD }, check: p9Want('Ropen', r => r.qid.type & N9.QTDIR ? 'a directory\'s qid' : r.iounit ? 'iounit ' + r.iounit + ', not 0' : '') },
+  { what: 'README read, its first 229 bytes (the Hydra\'s most)', send: { type: 'Tread', fid: 2, offset: 0, count: 8000 },
+    check: p9Want('Rread', r => P9_TEXT(r.data) !== P9_TEXT(P9_README().subarray(0, 229)) ? r.data.length + ' bytes: ' + JSON.stringify(P9_TEXT(r.data).slice(0, 40)) : '') },
+  { what: 'README read at 229', send: { type: 'Tread', fid: 2, offset: 229, count: 100 },
+    check: p9Want('Rread', r => P9_TEXT(r.data) !== P9_TEXT(P9_README().subarray(229, 329)) ? r.data.length + ' bytes: ' + JSON.stringify(P9_TEXT(r.data).slice(0, 40)) : '') },
+  { what: 'README read past its end', send: { type: 'Tread', fid: 2, offset: 9999, count: 100 }, check: p9Want('Rread', r => r.data.length ? r.data.length + ' bytes' : '') },
+  { what: 'README\'s stat', send: { type: 'Tstat', fid: 2 }, check: p9Want('Rstat', r => { const st = r.stat;
+    return st.name !== 'README' || st.length !== P9_README().length || st.uid !== 'hydra' || st.gid !== 'hydra' || st.muid !== 'hydra' ||
+      st.mode & N9.DMDIR || st.qid.type & N9.QTDIR || st.type !== 0x66 || st.mtime < 946684800 ? JSON.stringify(st) : ''; }) },
+  p9Clunk(2),
+  p9Walk(0, 3, ['rom', 'nosuch'], 1, 'a walk stopped at its second name'),
+  { what: 'a walk\'s first name not found', send: { type: 'Twalk', fid: 0, newfid: 3, names: ['nosuch'] }, check: p9Err('No such file or directory') },
+  { what: 'an open of a fid not walked to', send: { type: 'Topen', fid: 3, mode: N9.OREAD }, check: p9Err() },
+  { what: 'a walk to a fid in use', send: { type: 'Twalk', fid: 0, newfid: 1, names: ['rom'] }, check: p9Err() },
+  p9Walk(0, 4, ['rom', 'bin'], 2, 'rom/bin'),
+  { send: { type: 'Topen', fid: 4, mode: N9.OREAD }, check: p9Want('Ropen', r => r.qid.type & N9.QTDIR ? '' : 'not a directory\'s qid') },
+  ...p9ReadDir(4, 'bin', '/rom/bin read'),
+  { what: '/rom/bin\'s names', run: s => { const names = s.bin.map(st => st.name).sort(); return names.join() !== ROM_BIN().join() ? names.join(' ') : ''; } },
+  { what: '/rom/bin\'s entries', run: s => s.bin.filter(st => st.mode & N9.DMDIR || st.uid !== 'hydra' || !st.length).map(st => st.name).join(' ') },
+  { what: 'a directory read at an offset not the last read\'s end', send: { type: 'Tread', fid: 4, offset: 7, count: 8000 }, check: p9Err() },
+  p9Clunk(4),
+  p9Walk(0, 5, ['sram']),
+  { what: 'a file made', send: { type: 'Tcreate', fid: 5, name: 't9p.txt', perm: 0o644, mode: N9.ORDWR }, check: p9Want('Rcreate', r => r.qid.type & N9.QTDIR ? 'a directory\'s qid' : '') },
+  { send: { type: 'Twrite', fid: 5, offset: 0, data: Buffer.from('hello from 9P\n') }, check: p9Want('Rwrite', r => r.count !== 14 ? r.count + ' written' : '') },
+  { what: 'what was written, read back', send: { type: 'Tread', fid: 5, offset: 0, count: 100 }, check: p9Want('Rread', r => P9_TEXT(r.data) !== 'hello from 9P\n' ? JSON.stringify(P9_TEXT(r.data)) : '') },
+  { what: 'an open of an open fid', send: { type: 'Topen', fid: 5, mode: N9.OREAD }, check: p9Err() },
+  p9Clunk(5),
+  p9Walk(0, 6, ['sram', 't9p.txt']),
+  { what: 'a rename', send: { type: 'Twstat', fid: 6, stat: P9_DONT({ name: 'u9p.txt' }) }, check: p9Want('Rwstat') },
+  p9Walk(0, 7, ['sram', 'u9p.txt'], 2, 'the new name'),
+  p9Clunk(7),
+  p9Walk(0, 7, ['sram', 't9p.txt'], 1, 'the old name gone'),
+  { what: 'the renamed fid\'s stat', send: { type: 'Tstat', fid: 6 }, check: p9Want('Rstat', r => r.stat.name !== 'u9p.txt' || r.stat.length !== 14 ? JSON.stringify(r.stat) : '') },
+  { what: 'a file made shorter (its length)', send: { type: 'Twstat', fid: 6, stat: P9_DONT({ length: 5 }) }, check: p9Want('Rwstat') },
+  { send: { type: 'Tstat', fid: 6 }, check: p9Want('Rstat', r => r.stat.length !== 5 ? 'length ' + r.stat.length : '') },
+  { what: 'a remove', send: { type: 'Tremove', fid: 6 }, check: p9Want('Rremove') },
+  p9Walk(0, 7, ['sram', 'u9p.txt'], 1, 'the removed file gone'),
+  { what: 'the removed fid gone', send: { type: 'Tstat', fid: 6 }, check: p9Err() },
+  { what: 'the root\'s stat', send: { type: 'Tstat', fid: 0 }, check: p9Want('Rstat', r => r.stat.name !== '/' || !(r.stat.qid.type & N9.QTDIR) || !(r.stat.mode & N9.DMDIR) ? JSON.stringify(r.stat) : '') },
+  p9Walk(0, 8, ['rom']),
+  { what: 'a directory searched wherever it\'s read (/rom: r--r--r-- at the Hydra, r-xr-xr-x here)', send: { type: 'Tstat', fid: 8 }, check: p9Want('Rstat', r => (r.stat.mode & 0o777) !== 0o555 || !(r.stat.mode & N9.DMDIR) ? 'mode ' + r.stat.mode.toString(8) : '') },
+  p9Clunk(8),
+  p9Walk(0, 8, ['dev', 'time']),
+  { send: { type: 'Topen', fid: 8, mode: N9.OREAD }, check: p9Want('Ropen') },
+  { what: '/dev/time read', send: { type: 'Tread', fid: 8, offset: 0, count: 100 }, check: p9Want('Rread', r => /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\n$/.test(P9_TEXT(r.data)) ? '' : JSON.stringify(P9_TEXT(r.data))) },
+  p9Clunk(8),
+  p9Walk(0, 9, ['sram']),
+  { what: 'a directory made', send: { type: 'Tcreate', fid: 9, name: 'd9p', perm: (N9.DMDIR | 0o777) >>> 0, mode: N9.OREAD }, check: p9Want('Rcreate', r => r.qid.type & N9.QTDIR ? '' : 'not a directory\'s qid') },
+  p9Clunk(9),
+  p9Walk(0, 9, ['sram', 'd9p']),
+  { what: 'the directory removed', send: { type: 'Tremove', fid: 9 }, check: p9Want('Rremove') },
+  p9Walk(0, 10, ['rom']),
+  { what: 'a file made in /rom', send: { type: 'Tcreate', fid: 10, name: 'x', perm: 0o644, mode: N9.OWRITE }, check: p9Err('Read-only file system') },
+  p9Clunk(10),
+  { what: 'a flush of nothing', send: { type: 'Tflush', oldtag: 999 }, check: p9Want('Rflush') },
+  p9Walk(0, 11, ['rom', '..', 'dev'], 3, 'rom .. dev'),
+  p9Clunk(11),
+  { what: '.. at the root', send: { type: 'Twalk', fid: 0, newfid: 14, names: ['..'] }, check: p9Want('Rwalk', (r, s) => r.qids.length !== 1 || r.qids[0].path !== s.root.path ? N9.summary(r) : '') },
+  p9Clunk(14),
+  { what: 'two at once', sends: [{ type: 'Tstat', fid: 0 }, { type: 'Twalk', fid: 0, newfid: 15, names: ['rom', 'README'] }],
+    check: rs => rs[0].type !== 'Rstat' || rs[1].type !== 'Rwalk' || rs[1].qids.length !== 2 ? rs.map(N9.summary).join(', ') : '' },
+  { send: { type: 'Topen', fid: 15, mode: N9.OREAD }, check: p9Want('Ropen') },
+  { what: 'a read and its flush at once (the read answered, then the flush)', sends: [{ type: 'Tread', tag: 500, fid: 15, offset: 0, count: 50 }, { type: 'Tflush', tag: 501, oldtag: 500 }],
+    check: (rs, s, order) => order.map(r => r.type).join() !== 'Rread,Rflush' || P9_TEXT(rs[0].data) !== P9_TEXT(P9_README().subarray(0, 50)) ? order.map(N9.summary).join(', ') : '' },
+  { what: 'a read flushed before it went (answered no more)', sends: [{ type: 'Tread', tag: 510, fid: 15, offset: 0, count: 10 }, { type: 'Tread', tag: 511, fid: 15, offset: 10, count: 10, noreply: true }, { type: 'Tflush', tag: 512, oldtag: 511 }],
+    check: (rs, s, order) => order.map(r => r.type).join() !== 'Rflush,Rread' ? order.map(N9.summary).join(', ') : '' },
+  p9Clunk(15),
+  p9Walk(0, 13, ['sram']),
+  { send: { type: 'Tcreate', fid: 13, name: 'keep9p', perm: 0o644, mode: N9.OWRITE }, check: p9Want('Rcreate') },
+  { send: { type: 'Twrite', fid: 13, offset: 0, data: Buffer.from('made by 9P\n') }, check: p9Want('Rwrite', r => r.count !== 11 ? r.count + ' written' : '') },
+  p9Clunk(13),
+];
+// The 9p-big test's: messages bigger than the Hydra's
+const P9_BIG = () => Buffer.from([...Array(1010)].map((_, i) => 33 + i * 7 % 90));
+const P9_BIG_STEPS = () => [
+  ...P9_HELLO,
+  p9Walk(0, 1, ['sram']),
+  { send: { type: 'Tcreate', fid: 1, name: 'big9p', perm: 0o644, mode: N9.ORDWR }, check: p9Want('Rcreate') },
+  { what: '1000 bytes written at once (the bridge\'s pieces)', send: { type: 'Twrite', fid: 1, offset: 0, data: P9_BIG().subarray(0, 1000) }, check: p9Want('Rwrite', r => r.count !== 1000 ? r.count + ' written' : '') },
+  ...p9ReadAll(1, 'got', 'read back'),
+  { what: 'what was read back', run: s => s.got.equals(P9_BIG().subarray(0, 1000)) ? '' : s.got.length + ' bytes, not the same' },
+  { send: { type: 'Tstat', fid: 1 }, check: p9Want('Rstat', r => r.stat.length !== 1000 ? 'length ' + r.stat.length : '') },
+  { what: '20 bytes at 990', send: { type: 'Twrite', fid: 1, offset: 990, data: P9_BIG().subarray(990, 1010) }, check: p9Want('Rwrite', r => r.count !== 20 ? r.count + ' written' : '') },
+  { send: { type: 'Tstat', fid: 1 }, check: p9Want('Rstat', r => r.stat.length !== 1010 ? 'length ' + r.stat.length : '') },
+  { what: 'read at 980', send: { type: 'Tread', fid: 1, offset: 980, count: 100 }, check: p9Want('Rread', r => Buffer.from(r.data).equals(P9_BIG().subarray(980)) ? '' : r.data.length + ' bytes, not the same') },
+  p9Walk(0, 3, ['sram', 'big9p']),
+  { what: 'an open that truncates', send: { type: 'Topen', fid: 3, mode: N9.OWRITE | N9.OTRUNC }, check: p9Want('Ropen') },
+  { send: { type: 'Tstat', fid: 3 }, check: p9Want('Rstat', r => r.stat.length !== 0 ? 'length ' + r.stat.length : '') },
+  p9Clunk(3),
+  { what: 'a walk too big for the Hydra (the bridge\'s answer)', send: { type: 'Twalk', fid: 0, newfid: 2, names: ['a'.repeat(80), 'b'.repeat(80), 'c'.repeat(80)] }, check: p9Err('File name too long') },
+  { what: 'a walk past PATH_MAX (exportfs\'s answer)', send: { type: 'Twalk', fid: 0, newfid: 2, names: ['x'.repeat(70)] }, check: p9Err('File name too long') },
+  p9Walk(0, 2, ['sram', 'x'.repeat(70)], 1, 'a walk past PATH_MAX at its second name (stopped there)'),
+  { what: 'a remove', send: { type: 'Tremove', fid: 1 }, check: p9Want('Rremove') },
+];
+// The 9p-damage test's: a session whose frames are damaged on the line (t2: the attach reaches the Hydra damaged, its
+// N; q5: the create's answer reaches the PC damaged, and the Hydra gives it again from the one it kept)
+const P9_DAMAGE_STEPS = () => [
+  ...P9_HELLO,
+  p9Walk(0, 1, ['sram']),
+  { what: 'a create whose answer is damaged (the answer the Hydra kept, not a second create)', send: { type: 'Tcreate', fid: 1, name: 'dmg9p', perm: 0o644, mode: N9.ORDWR }, check: p9Want('Rcreate') },
+  { send: { type: 'Twrite', fid: 1, offset: 0, data: Buffer.from('ok\n') }, check: p9Want('Rwrite', r => r.count !== 3 ? r.count + ' written' : '') },
+  p9Clunk(1),
+];
+// The 9p-wait test's: a read that waits (/dev/wnew: for a window wanted, Ctrl-] c typed 6 s on), the bridge's tries
+// meanwhile answered with W
+const P9_WAIT_STEPS = () => [
+  ...P9_HELLO,
+  p9Walk(0, 1, ['dev', 'wnew']),
+  { send: { type: 'Topen', fid: 1, mode: N9.OREAD }, check: p9Want('Ropen') },
+  { what: 'a read of /dev/wnew (waiting for Ctrl-] c)', send: { type: 'Tread', fid: 1, offset: 0, count: 20 }, sent: s => s.type([0x1D, 0x63], 6 * P9_SEC),
+    check: p9Want('Rread', r => /^\d+\n$/.test(P9_TEXT(r.data)) ? '' : JSON.stringify(P9_TEXT(r.data))) },
+  p9Clunk(1),
+];
+// The 9p-two test's: files read through exportfs while a cp of /pc's runs (the /pc frames and 9P's on the line together)
+const P9_TWO_STEPS = () => [
+  ...P9_HELLO,
+  p9Walk(0, 1, ['rom', 'README']),
+  { send: { type: 'Topen', fid: 1, mode: N9.OREAD }, check: p9Want('Ropen') },
+  ...p9ReadAll(1, 'readme', '/rom/README read'),
+  { what: '/rom/README', run: s => s.readme.equals(P9_README()) ? '' : s.readme.length + ' bytes, not the same' },
+  p9Walk(0, 2, ['pc', 'big']),
+  { send: { type: 'Topen', fid: 2, mode: N9.OREAD }, check: p9Want('Ropen') },
+  ...p9ReadAll(2, 'big', '/pc/big read'),
+  { what: '/pc/big', run: s => s.big.equals(PC_BIG()) ? '' : s.big.length + ' bytes, not the same' },
+];
 // A natural stratum's chunks (dq0m/caves.c), read from the hub's cache in the shared segments' banks (world.h's struct
 // chunk, three to a bank, CHUNK_SIZE apart): its chambers ragged (none its bounds filled, some with their rows'
 // ends uneven), its tunnels bending, every open square reached from every other, and a chunk's edges' open squares
@@ -3397,7 +3604,7 @@ module.exports = {
       expect: ['% ls \'#fr\'\n1/\n%', '% ls /ram\nbin/\nlib/\n%',
         '% ls /bin\n' + ROM_BIN().join('\n') + '\ninit\nrc\nplay\n', 't_child\n% t_child f\n', '% ls \'#fr\'/1\nbin/\nlib/\nmark\n%',
         'prompt=(', '% cat /dev/sd/s/ctl\nsram 512 KB 1024 blocks\nhydrafs label=SRAM\n', '% echo $window\n0\n%',
-        '% echo $window\n1\n%', '% ls \'#fr\'\n1/\n2/\n%', '% ls /ram\nbin/\nlib/\n%', '\ncons\nconsctl\nwctl\nwnew\nser\nserctl\nkbdin\ntext\nlabel\nsnarf\nkbin\n%',
+        '% echo $window\n1\n%', '% ls \'#fr\'\n1/\n2/\n%', '% ls /ram\nbin/\nlib/\n%', '\ncons\nconsctl\nwctl\nwnew\nser\nserctl\nkbdin\ntext\nlabel\nsnarf\nkbin\nser9p\n%',
         '% echo stop >>\'#d/s/ctl\'; echo still; cat /sram/x\nstill\ncat: /sram/x: no such device\n%'],
     },
     {
@@ -15391,6 +15598,68 @@ module.exports = {
       machine: { input: 'āls /pc\rācat /pc/hello.txt\rācat /pc/hello.txt\rācat /dev/serctl\r' },
       expect: ['% ls /pc\nhello.txt\n%', '% cat /pc/hello.txt\nHello from the PC\n% cat /pc/hello.txt\nHello from the PC\n%', ' req, 0 cut short, 0 unanswered, 1 damaged, 2 nak, 0 gone\nline 0 overruns, 0 framing errors, 0 dropped\n%'],
       check: m => pcReport(m, 1, 2, 1),
+    },
+    {
+      name: '9p', jsOnly: P9_JS_ONLY, what: '9P: the PC mounts the Hydra (docs/design/plans/9P.md): exportfs serving the namespace on #c/ser9p, its frames between the console\'s bytes, the PC tool\'s bridge, a 9P client of the tests\' (sim/lib/ninep.js): a version, an attach, walks (whole, stopped, ..), files opened, read, made, written, renamed, made shorter, removed, a directory listed (/rom/bin), made and removed, stats, the errors Linux needs (their strings), a flush, two messages at once; what it made seen at the console',
+      init: 't_rc', cycles: 400e6,
+      get machine() { this.p9 = p9Host(P9_STEPS(), { done: 'cat /sram/keep9p; echo 9p-done\r' }); return { pcHost: this.p9.make(), input: 'āexportfs &\r' }; },
+      expect: ['made by 9P\n9p-done\n'],
+      check() {
+        const f = this.p9.faults(), st = this.p9.stats();
+        if (st.resends || st.failed) f.push('the bridge: ' + this.p9.host.bridge.report() + ' (none sent again)');
+        return f;
+      },
+    },
+    {
+      name: '9p-big', jsOnly: P9_JS_ONLY, what: '9P: messages bigger than the Hydra\'s (its msize 240): a write of 1000 bytes (the bridge\'s pieces, answered once), reads cut to 229, a write past the end, an open that truncates; a walk too big (the bridge\'s Rerror) and one past PATH_MAX (exportfs\'s)',
+      init: 't_rc', cycles: 300e6,
+      get machine() { this.p9 = p9Host(P9_BIG_STEPS()); return { pcHost: this.p9.make(), input: 'āexportfs &\r' }; },
+      expect: ['\n9p-done\n'],
+      check() { return this.p9.faults(); },
+    },
+    {
+      name: '9p-damage', jsOnly: P9_JS_ONLY, what: '9P\'s frames damaged on the line: a T-message (the Hydra\'s N: the bridge sends it again) and an R-message (the bridge sends its T again, and cons answers from the reply it kept: the create not done twice)',
+      init: 't_rc', cycles: 300e6,
+      get machine() { this.p9 = p9Host(P9_DAMAGE_STEPS(), { damage: ['t2', 'q5'] }); return { pcHost: this.p9.make(), input: 'āexportfs &\r' }; },
+      expect: ['\n9p-done\n'],
+      check() {
+        const f = this.p9.faults(), st = this.p9.stats();
+        if (st.naks !== 1 || st.damaged !== 1 || st.resends !== 2 || st.failed) f.push('the bridge: ' + this.p9.host.bridge.report() + ' (2 sent again, 1 it had damaged, 1 damaged on the way back)');
+        return f;
+      },
+    },
+    {
+      name: '9p-wait', jsOnly: P9_JS_ONLY, what: '9P: a read that waits (/dev/wnew, for Ctrl-] c six seconds on): the bridge\'s tries meanwhile answered with W (a wait, not a try), the read\'s answer then',
+      init: 't_rc', cycles: 400e6,
+      get machine() { this.p9 = p9Host(P9_WAIT_STEPS(), { done: '\x1d0echo 9p-done\r' }); return { pcHost: this.p9.make(), input: 'āexportfs &\r' }; },
+      expect: ['\n9p-done\n'],
+      check() {
+        const f = this.p9.faults(), st = this.p9.stats();
+        if (st.waits < 1 || st.failed) f.push('the bridge: ' + this.p9.host.bridge.report() + ' (a wait or more, none unanswered)');
+        return f;
+      },
+    },
+    {
+      name: '9p-two', jsOnly: P9_JS_ONLY, what: '9P and /pc on the line together: files read through exportfs (/rom/README, and /pc/big: a /pc request inside a 9P one) while a cp from /pc runs',
+      init: 't_rc', cycles: 600e6, pc: { files: { big: PC_BIG }, ninep: {} },
+      get machine() { this.p9 = p9Host(P9_TWO_STEPS()); return { input: 'āexportfs &\r' + 'ācp /pc/big /sram/big2; cmp /pc/big /sram/big2 && echo same\r' }; },
+      start(m) { this.p9.attach(m.pc.host); },
+      expect: ['same\n', '\n9p-done\n'],
+      check(m) { return [...pcReport(m, 1, 0, 0), ...this.p9.faults()]; },
+    },
+    {
+      name: '9p-none', jsOnly: P9_JS_ONLY, what: '9P with no exportfs on the Hydra (or a Hydra from before 9P): the bridge\'s tries unanswered, the client\'s Rerror; the console goes on',
+      init: 't_rc', cycles: 200e6,
+      get machine() {
+        this.p9 = p9Host([{ send: { type: 'Tversion', msize: 8192, version: '9P2000' }, check: p9Err('the Hydra doesn\'t answer: is exportfs running?') }], { start: t => /% $/.test(t) });
+        return { pcHost: this.p9.make() };
+      },
+      expect: ['\n9p-done\n'],
+      check() {
+        const f = this.p9.faults(), st = this.p9.stats();
+        if (st.resends !== 2 || st.failed !== 1) f.push('the bridge: ' + this.p9.host.bridge.report() + ' (2 sent again, 1 unanswered)');
+        return f;
+      },
     },
     {
       name: 'xmodem', what: 'xmodem: a file received (1K blocks, a CRC; one damaged, one sent twice) and sent back (128-byte blocks, a checksum, one NAKed; 1K ones), the same; Ctrl-C at its start; the PC cancelling; 115200',

@@ -27,6 +27,7 @@ window's at `/dev`. A few files are the whole console's, the same in every windo
 | `snarf` | The console's | The snarf buffer: the console's clipboard |
 | `ser` | The console's | The serial port itself, byte by byte (section 13.6) |
 | `serctl` | The console's | The serial port's speed |
+| `ser9p` | The console's | Your PC's requests for the Hydra's files, for `exportfs` (section 9.10) |
 | `kbin` | The console's | The Vera X keyboard's keys, from the `kdev` driver (Chapter 16) |
 
 ## 13.2 Reading lines
@@ -156,7 +157,7 @@ with the keys (section 10.8).
 ## 13.6 The serial port
 
 The console normally owns the serial port, sending each window's text to your terminal. Two files give programs the
-port itself:
+port itself, and a third carries your PC's requests for the Hydra's files:
 
 * `ser` is the serial port, byte by byte, exactly as the bytes come and go. While a program has `ser` open for
   reading, every byte that arrives is its, even <kbd>CTRL</kbd>-<kbd>C</kbd>, and the windows wait. `xmodem` works
@@ -166,6 +167,8 @@ port itself:
   line is unreliable: `/pc`'s requests and how many had to be asked again (and why), and the serial chip's overruns
   (a byte came before the last was taken), framing errors (noise, or a speed that doesn't match) and bytes dropped
   (they came when 255 were already waiting to be read).
+* `ser9p` carries the requests of a PC using the Hydra's files (section 9.10): `exportfs` reads each one there,
+  and writes its answer back. One program at a time can have it open.
 
 | Command | Speed | Really |
 |---|---|---|
