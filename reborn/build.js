@@ -879,14 +879,16 @@ function promWritten(modules, manifest, hwt, bios) {
   return r;
 }
 
-// What the paged ROM's image holds, said (romimg.build's): its chips, their files and sockets
+// What the paged ROM's image holds, said (romimg.build's): its chips, their files and sockets; the game's modules
+// listed in U36 alone (romimg.js's GD_*: the user's, 2026-12-21)
 function romSaid(r) {
   const { chipFile } = require('../base/tools/images.js'), SOCKETS = ['U31', 'U32', 'U34'];
   const sys = [...Array(r.sysChips)].map((_, k) => 'bin/' + chipFile(k) + '.bin (' + (SOCKETS[k] || '?') + ')').join(', ');
   const game = r.entries.filter(e => e.game);
   if (!game.length) return r.banks + ' banks of 256, ' + r.chips + ' chip' + (r.chips === 1 ? '' : 's') + ' of 512K: ' + sys;
   return 'the system\'s ' + r.banks + ' banks of ' + romimg.GAME_BANK + ' in ' + sys + '; the game\'s ' + game.reduce((n, e) => n + e.banks, 0) +
-    ' of 32 (' + game.map(e => e.name).join(', ') + ') in bin/' + chipFile(romimg.GAME_CHIP) + '.bin, the game ROM chip (U36)';
+    ' of 32 (' + game.map(e => e.name).join(', ') + ') in bin/' + chipFile(romimg.GAME_CHIP) + '.bin, the game ROM chip (U36), its own list of them ' +
+    'at $' + romimg.GD_BASE.toString(16).toUpperCase() + ' of bank $' + romimg.GD_BANK.toString(16).toUpperCase() + ' (the module directory, prom0\'s, names none)';
 }
 
 function build(opt = {}) {

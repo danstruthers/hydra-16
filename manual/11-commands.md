@@ -680,14 +680,11 @@ bank   type     name
  26-28 library  math
  30    library  asm
  33    library  unpack
- 96    library  dq0lib
- 97    library  dq0wrom
- 98    library  dq0rom
 ```
 
-The last four are libraries too. `unpack` unpacks code that a program keeps packed in a file, straight into the
-program's RAM banks. The other three are a game's own code, which this book doesn't cover. They're in banks 96 and
-up, on the game ROM chip (section 4.4).
+The last one is a library too. `unpack` unpacks code that a program keeps packed in a file, straight into the
+program's RAM banks. A game's own code isn't listed. It's on the game ROM chip, in banks 96 and up (section 4.4), and
+that chip keeps its own list of it. This book doesn't cover it.
 
 ## more: a screen at a time
 

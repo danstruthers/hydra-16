@@ -3,7 +3,9 @@
 ; what starts at boot, rc (a new one for each line typed at HyForth's prompt), the languages and the libraries;
 ; the tools are RAM programs on the ROM disk (programs/, romfs/romfs.txt: /rom/bin).
 ; "game NAME" is a game's module: in the game ROM chip, U36 (banks $60-$7F, bin/gamerom.bin), not the system's three,
-; so a game's change is that chip's alone (the user's, 2026-12-09: DECISIONS.md; ../base/tools/romimg.js's game).
+; and listed there, in U36's own list of the game's modules ($DF00 of bank $60), not in the module directory, which
+; names the system's alone: so every game change is that chip's alone, a new module or one grown into another bank
+; too (the user's, 2026-12-21, and 2026-12-09's before it: DECISIONS.md; ../base/tools/romimg.js's game and GD_*).
 ; This file is the one place that says which modules are the game's.
 init        init
 module      init
