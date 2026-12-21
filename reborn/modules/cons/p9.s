@@ -29,6 +29,7 @@ P9_ST_HELD      = 1             ; p9_st: a T-message held, for exportfs to read 
 P9_ST_TAKEN     = 2             ;   read, its answer being made
 P9_RX_SIZE      = 4 + P9_MAX + 2 ; A frame: its header, its payload, its CRC
 P9_S_LEN        = 6             ; A frame with no payload (P9_T_NAK, P9_T_WAIT): its header and CRC
+PC_GONE         = TICK_HZ / 2   ; A frame from the PC whose next byte comes this long after its last was cut short
 
 .bss
 p9_rxbuf:   .res        P9_RX_SIZE                          ; The frame come in: the T-message held
@@ -49,11 +50,54 @@ p9_txe:     .res        1                                   ;   a byte to send a
                                                             ;   one's second), or 0
 p9_k:       .res        1                                   ; (The CRC's count ...
 p9_crcv:    .res        2                                   ;   and the CRC)
+pc_rxq:     .res        2                                   ; A frame coming in (/pc's or 9P's): the tick its last
+                                                            ;   byte came at (pc_aged's) ...
+pc_rxw:     .res        2                                   ;   and now
                                                             ; (p9_st, p9_open, p9_kept, p9_sq, p9_rq, p9_txon: cons.s's,
                                                             ;   0 at init with /pc's)
 
 .segment "CODE3"
 ; ****************************************************************************
+; distribute's: a byte of a frame coming in (/pc's or 9P's), or a PC_MARK, looked at before pc_rx has it.  A frame
+; whose last byte came PC_GONE ticks ago or more was cut short (the PC tool stopped part-way: a reply, a 9P message,
+; with no request out to notice; or a byte lost): it's dropped, and this byte is taken afresh, a key unless it's a
+; PC_MARK.  The time kept.  (The ticks' low 16 bits: a gap of a multiple of 65536 ticks, 5.5 minutes, and under
+; PC_GONE more isn't seen; the PC tool's first bytes drop the frame anyway.)  IN: .A = the byte.  OUT: C = 0, pc_rx's;
+; C = 1, a key.  Keeps .A.  Modifies .X, .Y
+pc_aged:
+            pha
+            jsr         TICKS
+            sta         pc_rxw
+            stx         pc_rxw + 1
+            lda         pc_rxs                              ; (A frame starts: its time)
+            beq         @stamp
+            lda         pc_rxw                              ; Its last byte PC_GONE ago or more?
+            sec
+            sbc         pc_rxq
+            tay
+            lda         pc_rxw + 1
+            sbc         pc_rxq + 1
+            bne         @cut
+            cpy         #PC_GONE
+            bcc         @stamp                              ; (No: on)
+@cut:
+            stz         pc_rxs                              ; Cut short: dropped
+            pla
+            pha
+            cmp         #PC_MARK                            ; (Another frame: pc_rx's)
+            beq         @stamp
+            pla                                             ; (A key)
+            sec
+            rts
+@stamp:
+            lda         pc_rxw
+            sta         pc_rxq
+            lda         pc_rxw + 1
+            sta         pc_rxq + 1
+            pla
+            clc
+            rts
+
 ; distribute's (pc_rx's): a byte of a frame of type P9_T, its type the first (pc_rxi: its place, after PC_MARK).  The
 ; frame's kept in p9_rxbuf, unless a T-message's held: then only its header and CRC are looked at (the same frame
 ; again?).  When it's whole, p9_whole.  IN: .A = the byte.  OUT: C = 0.  Modifies .A, .X, .Y

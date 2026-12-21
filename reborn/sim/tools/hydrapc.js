@@ -43,6 +43,9 @@
 // far (requests, attaches, frames from the Hydra that came damaged or stopped part-way, replies asked for again: said
 // at the end too) and 9P's (messages, frames sent again, waits, messages the Hydra didn't answer),
 // Ctrl-A Ctrl-A sends a Ctrl-A.  A typed $1E (Ctrl-^, /pc's frame mark) goes as $1E $1F, which the Hydra takes as the key.
+// As it starts it sends the Hydra a frame's start that the Hydra drops (sim/lib/pcproto.js's RESET), so a frame it
+// was still reading when this tool last stopped is dropped too, not taking the first keys; as it stops, what's on its
+// way goes out first (a second at most), so it doesn't leave one.
 // The window's size: told to the Hydra as xterm answers ESC [ 18 t (ESC [ 8 ; rows ; columns t), as the tool starts
 // and whenever the window changes, so the Hydra's windows are its size; and the Hydra's ESC [ 18 t (its console
 // asks as it starts, and consctl's terminal size) is answered here, not shown.
@@ -136,6 +139,7 @@ function run(portName, folder) {
       if (e) say('RTS and DTR not set (' + e.message + '): the Hydra may not send');
       say('the Hydra on ' + portName + ' at ' + opt.baud + ' baud; ' + (fsrv ? '/pc is ' + fsrv.what + (fsrv.readOnly ? ' (read-only)' : '') : 'no /pc') +
         '.  Ctrl-A x quits, Ctrl-A l the log, Ctrl-A s the counts.');
+      port.write(Buffer.from(P.RESET));                       // (A frame cut short when the tool last stopped: dropped)
       tellSize();
     });
   });
@@ -249,6 +253,10 @@ function run(portName, folder) {
     if (fsrv) fsrv.close();
     if (w32) stdout.write(W32.DISABLE);
     if (tty) stdin.setRawMode(false);
-    if (port.isOpen) port.close(() => process.exit(0)); else process.exit(0);
+    if (!port.isOpen) process.exit(0);                     // What's on its way goes first (not a frame cut short)
+    let closing = false;
+    const close = () => { if (!closing) { closing = true; port.close(() => process.exit(0)); } };
+    setTimeout(close, 1000).unref();
+    port.drain(close);
   }
 }

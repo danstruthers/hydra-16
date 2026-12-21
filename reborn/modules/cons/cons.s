@@ -912,6 +912,8 @@ distribute:
             cmp         #PC_MARK
             bne         @keys
 @frame:
+            FARN        3, pc_aged                          ; (A frame cut short dropped: then a key, maybe)
+            bcs         @keys
             jsr         pc_rx
             bcc         @byte
 @keys:

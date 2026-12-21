@@ -31,6 +31,9 @@ const REQ_HDR = 16, REPLY_HDR = 4;                         // A request's copy o
 const REQ_HDR2 = 32, REPLY_HDR2 = 5;                       //   status, value and count (then the data): 1, and 2
 const MAX_PAYLOAD = REQ_HDR2 + 256;                        // (A request's data: 256 bytes at most)
 const MAX_REPLY = REPLY_HDR2 + 256;                        // (The Hydra drops a frame longer than it takes)
+// The PC tool's first bytes: a frame's start whose length ($FF00) every HydraOS refuses, so a frame the Hydra was
+// still reading, cut short when the tool last stopped part-way, is dropped, and what comes next is keys again
+const RESET = [MARK, 0x5A, 0, 0, 0xFF];
 
 function crc16(bytes, crc = 0xFFFF) {
   for (const b of bytes) {
@@ -88,5 +91,5 @@ function createReader({ types, max = MAX_PAYLOAD, onFrame, onBad = () => {}, onF
   return r;
 }
 
-module.exports = { MARK, ESC, XON, XOFF, STUFFS, T_ATTACH, T_REQ, T_REPLY, T_NAK, REQ_HDR, REPLY_HDR, REQ_HDR2, REPLY_HDR2, MAX_PAYLOAD, MAX_REPLY, crc16, encode,
+module.exports = { MARK, ESC, XON, XOFF, STUFFS, RESET, T_ATTACH, T_REQ, T_REPLY, T_NAK, REQ_HDR, REPLY_HDR, REQ_HDR2, REPLY_HDR2, MAX_PAYLOAD, MAX_REPLY, crc16, encode,
   createReader };
