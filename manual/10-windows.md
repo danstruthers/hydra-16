@@ -195,7 +195,7 @@ Each window has its own console files. A program running in a window finds them 
 | `kbdin` | What's written here is typed into the window, as if from the keyboard |
 
 And these are the same in every window: `snarf` (the snarf buffer), `ser` and `serctl` (the serial port itself),
-and `kbin` (the Vera X keyboard's keys).
+`ser9p` (your PC's requests for the Hydra's files: section 9.10), and `kbin` (the Vera X keyboard's keys).
 
 ```session
 /> echo my window >/dev/label

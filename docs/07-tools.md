@@ -330,7 +330,7 @@ and its zero page (`$22` on) is the caller's, put back as each call ends.
 | :--- | :----------- |
 | `date [-n]` | The clock (`2026-10-03 15:04:05`), or `-n` seconds since 2000-01-01.  Set it with `echo 2026-10-03 15:04:05 >/dev/time`, which sets the DS1747 too if there's one |
 | `free` | RAM: each task's own banks (16 for each RAM module, 8K each), and the shared RAM: what segments have, what's free |
-| `mods` | The paged ROM's modules: bank(s) (`4+33`: a small module sharing bank 4, its header at `$A000 + $3300`), type (program, driver, library; `boot` a driver started at boot), name |
+| `mods` | The paged ROM's modules: bank(s) (`4+36`: a small module sharing bank 4, its header at `$A000 + $3600`), type (program, driver, library; `boot` a driver started at boot), name |
 | `hwtest` | The system starts again into the hardware test (as a T typed during POST does); the reset button ends it |
 
 The kernel's messages (the boot's, POST's, a driver's) are `/dev/kmesg`, its last 4K.
@@ -341,6 +341,7 @@ The kernel's messages (the boot's, POST's, a driver's) are `/dev/kmesg`, its las
 
 | Tool | What it does |
 | :--- | :----------- |
+| `exportfs [-r root] [file]` | The task's namespace served as 9P2000 (from `root`, `/` unless given) on `file` (`/dev/ser9p`, the serial line's 9P, unless given), for a 9P client on the PC to mount through the PC tool's `--9p` ([9P.md](design/plans/9P.md)): runs till it's killed, so `exportfs &`.  Owners `hydra`; errors as Unix's strings; one request at a time |
 | `xmodem -r file`, `xmodem -s [-k] file` | A file received or sent with XMODEM over the serial line, with any terminal program on the PC: `-r` receives, `-s` sends (`-k`: 1K blocks) |
 | `calc [-b base] [-d digits] [expression ...]` | An expression worked out exactly, with the Hydra's numbers (the number libraries', hylang's), its value in decimal or in the base `-b` names (hylang's base strings: `x`, `#x`, `b`, `c`, `16r` ...): `calc 2/3 + 0.5` is `7/6`, `calc sqrt 2` `1.41421356237`, `calc -b x 255` `FF`.  Numbers are read in decimal (`0.5`, `2i`), or in a base by their own prefix (`#xFF`); `+ - * /` (exactly), `%` (an integer's remainder), `^`, parentheses; `sqrt exp log sin cos tan atan` (`-d` digits: 12), `abs floor round truncate fib numerator denominator re im rational random`, `gcd(a, b)`, `pow(a, b)`, `complex(a, b)`, `fixed(a, places)`; `pi`, `e`, `i`.  rc's `^ * ( ) #` need quotes: `calc '2^100'`.  With no expression, each line of its input |
 | `forth`, `hylang`, `basic`, `rc` | The languages and the shell: [HyForth](06-languages/hyforth.md), [hylang](06-languages/hylang.md), [HyBASIC](06-languages/hybasic.md), [rc](05-rc.md) |

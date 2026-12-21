@@ -1,44 +1,65 @@
-// pchost.js - the PC tool's part of /pc, played in the emulator (sim/run.js --pc-dir, a test's pc): the frames the
-// Hydra sends on its serial port are taken out of its output and answered by the PC tool's own file server
-// (sim/tools/pcfs.js; the frames: sim/lib/pcproto.js), as the PC tool (sim/tools/hydrapc.js) does on a
-// real PC; the rest of the output is the console's.  Its replies go back on the serial port at the line's rate.
+// pchost.js - the PC tool's part of /pc and of 9P, played in the emulator (sim/run.js --pc-dir and --9p, a test's pc
+// and ninep): the frames the Hydra sends on its serial port are taken out of its output and answered, /pc's by the PC
+// tool's own file server (sim/tools/pcfs.js; the frames: sim/lib/pcproto.js), 9P's by its bridge (sim/lib/p9bridge.js,
+// docs/design/plans/9P.md), as the PC tool (sim/tools/hydrapc.js) does on a real PC; the rest of the output is the
+// console's.  Its frames go back on the serial port at the line's rate.
 //
-// createPcHost({ dir, readOnly, log, damage, now }) (dir: the folder, or a HydraFS image file; now: an image's
-// stamps, a test's) gives { push(byte) -> the bytes that are the console's, flush() ->
-// a frame cut short, as bytes, send (set by the machine: the PC's bytes to the serial port), report() -> a line,
-// attaches, requests, naks, fsrv }.  damage: frames damaged on the line, to try the resends: 'qN', the Nth frame the
-// Hydra sends (a byte of its body has bit 6 flipped: the PC tool asks for it again, its NAK); 'rN', the Nth reply
-// (the Hydra asks again, and the PC tool answers from its last reply, not doing it twice).
+// createPcHost({ dir, drives, readOnly, log, damage, now, ninep, clock }) (dir: the folder, or a HydraFS image file, or none:
+// no /pc; drives: in its place, the PC's drives at /pc by their letters (true), or a test's ({ letter: folder }); now: an image's stamps, a test's; ninep: the 9P bridge's options ({ log, wait, baud }), or none: no 9P;
+// clock: the CPU's MHz, for the bridge's time) gives { push(byte, cycle) -> the bytes that are the console's,
+// flush() -> a frame cut short, as bytes, send (set by the machine: the PC's bytes to the serial port), tick(cycle)
+// (the machine's, after each run: the bridge's time looked at), cycle() (the last cycle it saw), report() -> a line,
+// listen(spec, opt) (Node.js's: the bridge's TCP port, [HOST:]PORT, p9bridge.js's listenTcp), attaches, requests, naks,
+// fsrv, bridge }.  damage: frames damaged on the line, to try the resends: 'qN', the Nth frame the Hydra sends (a byte of
+// its body has bit 6 flipped: the PC tool asks for it again, its NAK, or the bridge sends its 9P message again); 'rN',
+// the Nth reply (the Hydra asks again, and the PC tool answers from its last reply, not doing it twice); 'tN', the
+// Nth 9P frame the PC sends (the Hydra's N: sent again).
 'use strict';
 const P = require('./pcproto.js');
 const { createPcFs } = require('../tools/pcfs.js');
+const { createBridge, listenTcp, isNine, T_9P, T_9NAK, T_9WAIT } = require('./p9bridge.js');
 
 // A byte damaged (bit 6 flipped; bit 0 if that makes a byte the console acts on as it comes in, or a frame's mark)
 const hurt = b => [0x03, 0x1C, 0x1D, 0x1E, 0x1F].includes(b ^ 0x40) ? b ^ 0x01 : b ^ 0x40;
 
-function createPcHost({ dir, readOnly = false, log, damage = [], now }) {
-  const fsrv = createPcFs({ root: dir, readOnly, log, now });
-  const h = { requests: 0, attaches: 0, naks: 0, send: null, fsrv };
+function createPcHost({ dir, drives, readOnly = false, log, damage = [], now, ninep, clock = 3.579545 }) {
+  const fsrv = dir || drives ? createPcFs({ root: dir, drives, readOnly, log, now }) : null;
+  const h = { requests: 0, attaches: 0, naks: 0, send: null, fsrv, bridge: null };
   const bad = new Set(damage);
-  let sent = 0, replies = 0, at = -1;                          // (Frames from the Hydra, replies; a frame's byte count)
+  let sent = 0, replies = 0, nines = 0, at = -1, cycle = 0;  // (Frames from the Hydra, replies, 9P frames sent; a frame's byte count; the time)
   const reply = bytes => {
     if (bad.has('r' + ++replies)) { bytes = Uint8Array.from(bytes); bytes[6] = hurt(bytes[6]); }
     h.send(bytes);
   };
-  const reader = P.createReader({ types: [P.T_ATTACH, P.T_REQ],
+  if (ninep) h.bridge = createBridge(Object.assign({ now: () => cycle / (clock * 1e6), log: ninep.log || log,
+    sendFrame: bytes => {                                     // (tN: its 6th byte damaged)
+      if (bad.has('t' + ++nines)) { bytes = Uint8Array.from(bytes); bytes[6] = hurt(bytes[6]); }
+      h.send(bytes);
+    } }, ninep, { log: ninep.log || log || (() => {}) }));
+  const reader = P.createReader({ types: [P.T_ATTACH, P.T_REQ, T_9P, T_9NAK, T_9WAIT], max: Math.max(P.MAX_PAYLOAD, 255),
     onFrame: f => {
+      if (isNine(f.type)) { if (h.bridge) h.bridge.frame(f); return; }
+      if (!fsrv) return;                                       // (No /pc: the Hydra's request goes unanswered)
       if (f.type === P.T_ATTACH) { h.attaches++; h.attach = Array.from(f.payload); } else h.requests++;
       reply(P.encode(P.T_REPLY, f.tag, f.type === P.T_ATTACH ? fsrv.attach(f.payload) : fsrv.request(f.tag, f.payload)));
     },
-    onBad: f => { h.naks++; reply(P.encode(P.T_NAK, f.tag)); } });
-  h.push = b => {
+    onBad: f => {
+      if (isNine(f.type)) { if (h.bridge) h.bridge.bad(f); return; }
+      if (!fsrv) return;
+      h.naks++; reply(P.encode(P.T_NAK, f.tag));
+    } });
+  h.push = (b, t) => {
+    if (t !== undefined) cycle = t;
     if (b === P.MARK) at = bad.has('q' + ++sent) ? 0 : -1;    // (qN: its 6th byte on)
     else if (at >= 0 && ++at === 6) { b = hurt(b); at = -1; }
     return reader.push(b);
   };
+  h.tick = t => { cycle = t; if (h.bridge) h.bridge.tick(); };
+  h.cycle = () => cycle;
   h.flush = () => reader.flush();
-  h.report = () => '/pc: ' + h.attaches + ' attach(es), ' + h.requests + ' request(s), ' + h.naks + ' damaged (asked again), ' +
-    fsrv.stats.repeats + ' repeated (a reply lost)';
+  h.listen = (spec, opt) => listenTcp(h.bridge, spec, opt);
+  h.report = () => (fsrv ? '/pc: ' + h.attaches + ' attach(es), ' + h.requests + ' request(s), ' + h.naks + ' damaged (asked again), ' +
+    fsrv.stats.repeats + ' repeated (a reply lost)' : '') + (h.bridge ? (fsrv ? '; ' : '') + h.bridge.report() : '');
   return h;
 }
 

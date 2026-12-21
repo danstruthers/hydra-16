@@ -352,7 +352,7 @@ echo three >>/ram/n.txt
 
 ```session
 % ls /rom/bin | wc -l
-     46
+     48
 % ls /sd/0/sample | wc -l
       6
 % cat /ram/n.txt | sort

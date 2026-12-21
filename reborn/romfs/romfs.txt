@@ -114,6 +114,7 @@ bin/more            ../obj/programs/more.hyx
 bin/ed              ../obj/programs/ed.hyx
 bin/as              ../obj/programs/as.hyx
 bin/xmodem          ../obj/programs/xmodem.hyx
+bin/exportfs        ../obj/programs/exportfs.hyx ; The namespace served as 9P (the PC mounts it: docs/design/plans/9P.md)
 bin/hello           ../obj/programs/hello.hyx   ; init runs it as it starts (hello, from init)
 bin/new-window      ../obj/programs/newwin.hyx
 bin/hwtest          ../obj/programs/hwtest.hyx  ; (The hardware test itself is paged ROM bank 1's)

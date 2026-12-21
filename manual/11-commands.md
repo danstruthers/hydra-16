@@ -394,6 +394,24 @@ Press <kbd>Y</kbd>, then <kbd>RETURN</kbd> to keep the file's name (or type anot
 > **NOTE:** <kbd>CTRL</kbd>-<kbd>C</kbd> doesn't stop `edit`: it would lose your work. Use <kbd>CTRL</kbd>-<kbd>X</kbd>.
 > And `edit` keeps the files' text in RAM banks, so it can edit files much bigger than a task's memory.
 
+## exportfs: share the Hydra's files
+
+```text
+exportfs [-r dir] [file]
+```
+
+Shares the Hydra's files with your PC, so that a program there can use them as its own (section 9.10). It
+answers **9P** messages, the way Plan 9 computers share files, which the PC tool passes on from the PC. Run it in
+the background, with `&`: it keeps going until you kill it.
+
+| Option | What it does |
+|---|---|
+| `-r` *dir* | Share only *dir* and what's in it (normally the whole tree, from `/`) |
+| *file* | Where the messages come from (normally `/dev/ser9p`, the serial port's) |
+
+It shares the tree that its shell sees, so a `bind` or a `mount` typed first is shared too. Only one `exportfs` at
+a time can use the serial port: a second says `exportfs: /dev/ser9p: busy`.
+
 ## forth: HyForth
 
 ```text
@@ -651,18 +669,18 @@ mods
 ```
 
 Lists the **modules** in the paged ROM: for each, the banks it's in, its kind, and its name. A small module shares a
-bank with others: `4+33` means bank 4, starting $33 pages (256 bytes each) into it. A `boot` module is a driver the
+bank with others: `4+36` means bank 4, starting $36 pages (256 bytes each) into it. A `boot` module is a driver the
 kernel starts as the Hydra starts; a `library` is code that programs share. (The tools, like `ls`, aren't modules:
 they're programs in files, on the ROM disk in `/rom/bin`.)
 
 ```session
 /> mods
 bank   type     name
-  4+33 program  init
+  4+36 program  init
   2- 4 boot     cons
   5- 6 boot     storage
  32    boot     kdev
-  4+0A boot     snd
+  4+0D boot     snd
   0+0A boot     vid
  29    program  rc
   7- 8 program  play
@@ -673,6 +691,7 @@ bank   type     name
  24-25 library  numbers
  26-28 library  math
  30    library  asm
+ 33    library  unpack
 ```
 
 ## more: a screen at a time
@@ -952,7 +971,7 @@ the middle of a pipeline, to keep a copy of what's passing through.
 
 ```session
 /> ls /rom/bin | tee /ram/progs | wc -l
-     46
+     48
 /> head -2 /ram/progs
 as
 bankrun

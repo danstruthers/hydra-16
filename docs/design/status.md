@@ -46,7 +46,10 @@ plays songs (the X16's ZSM files, on the ROM disk at `/rom/songs`) and scores (t
 play), and a line of it (`play -m`) for each language's `snd-mml` and BASIC's `PLAY`.  The VIA's port A is `/dev/gpio` (its
 pins, CA1 and CA2) and `/dev/i2c` (the I2C bus on two of its pins).  The clock is set from the DS1747 as the
 system starts, if there's one: `/dev/time`, and `date`.  A folder on the PC is `/pc` (`#P`, the console driver's),
-served over the serial line by the PC tool (`sim/tools/hydrapc.js`, which is the terminal too); `xmodem` sends
+served over the serial line by the PC tool (`sim/tools/hydrapc.js`, which is the terminal too); and the other way
+round the PC mounts the Hydra's files over real 9P2000 (`exportfs`, on `#c/ser9p`, the PC tool's `--9p` a TCP port for
+Linux's `mount -t 9p`, or for `sim/tools/hydra9p.js`, a 9P client for the command line on Windows with no Linux:
+[9P.md](plans/9P.md); tried on the board, December 2026); `xmodem` sends
 and receives a file with any terminal program.  `/proc/N` has a task's memory as files (`mem`, its 64K as it sees it,
 and `ram`, its banks), its registers (`regs`), its environment (`env`), and a file to send it a note (`note`).
 Phase 8 is the Vera X (the X16's VERA in slot 0: the user's is Joe Burks's VERA X, the X16 gateware):
@@ -125,8 +128,17 @@ PASS pc-two  /pc from two tasks at once (a pipeline: one reads a file, the other
 PASS pc-fast /pc at 115200: a file copied on the PC through the Hydra and compared, no reply's byte lost (none asked for again: the ACIA's interrupt goes ahead of the tick's and timer 2's)  (3 checks, 74.0M cycles)
 PASS pc-song a song played from /pc (play /pc/t.zsm 2), its loop twice more, in time: a read on the line doesn't hold a note up  (3 checks, 22.0M cycles)
 PASS pc-ro   /pc served read-only (the PC tool's --read-only): files read; a write, a create, a remove, a mkdir, a rename refused; the folder as it was  (3 checks, 25.0M cycles)
+PASS pc-long /pc's names too long for the Hydra (over 31 bytes): each shown by a short name of its own that opens it (the start, ~, a hash, the extension), a real file's name never taken; files read, added to, renamed and removed by them, a long-named directory  (3 checks, 62.8M cycles)
+PASS pc-drives /pc the PC's drives (the PC tool's --drives): each at /pc by its letter (the test's two folders as c and d); files read and written on each, a capital letter too; nothing made, removed or renamed at the top  (3 checks, 60.4M cycles)
 PASS pc-none /pc with no PC tool: the attach (its bytes on the terminal) unanswered, an error a second on, each time; the console goes on  (3 checks, 19.4M cycles)
 PASS pc-damage /pc's frames damaged on the line: requests (the PC tool asks for them again: its NAK), a reply (the Hydra asks again, and the PC tool answers from its last reply); the answers right, nothing damaged shown  (3 checks, 17.6M cycles)
+PASS 9p      9P: the PC mounts the Hydra (docs/design/plans/9P.md): exportfs serving the namespace on #c/ser9p, its frames between the console's bytes, the PC tool's bridge, a 9P client of the tests' (sim/lib/ninep.js): a version, an attach, walks (whole, stopped, ..), files opened, read, made, written, renamed, made shorter, removed, a directory listed (/rom/bin), made and removed, stats, the errors Linux needs (their strings), a flush, two messages at once; what it made seen at the console  (3 checks, 62.8M cycles)
+PASS 9p-big  9P: messages bigger than the Hydra's (its msize 240): a write of 1000 bytes (the bridge's pieces, answered once), reads cut to 229, a write past the end, an open that truncates; a walk too big (the bridge's Rerror) and one past PATH_MAX (exportfs's)  (3 checks, 31.4M cycles)
+PASS 9p-damage 9P's frames damaged on the line: a T-message (the Hydra's N: the bridge sends it again) and an R-message (the bridge sends its T again, and cons answers from the reply it kept: the create not done twice)  (3 checks, 16.2M cycles)
+PASS 9p-wait 9P: a read that waits (/dev/wnew, for Ctrl-] c six seconds on): the bridge's tries meanwhile answered with W (a wait, not a try), the read's answer then  (3 checks, 37.6M cycles)
+PASS 9p-two  9P and /pc on the line together: files read through exportfs (/rom/README, and /pc/big: a /pc request inside a 9P one) while a cp from /pc runs  (3 checks, 112.2M cycles)
+PASS 9p-none 9P with no exportfs on the Hydra (or a Hydra from before 9P): the bridge's tries unanswered, the client's Rerror; the console goes on  (3 checks, 38.2M cycles)
+PASS 9p-tool hydra9p (sim/tools/hydra9p.js), the PC's 9P client for Windows: ls and ls -l, cat, a file put and got back, stat, mv, mkdir, rm, each a session of its own through the bridge; its errors (a file not there, /rom read-only, a directory got, a command it doesn't know, a Windows path for the Hydra's)  (3 checks, 66.2M cycles)
 PASS xmodem  xmodem: a file received (1K blocks, a CRC; one damaged, one sent twice) and sent back (128-byte blocks, a checksum, one NAKed; 1K ones), the same; Ctrl-C at its start; the PC cancelling; 115200  (3 checks, 89.6M cycles)
 PASS cons    the console: lines, editing, history, raw keys, its answers (DA, CPR, DECRQM, the size, DECREPTPARM), the window's size (the terminal's report typed, terminal size, KEY_RESIZE, the terminal asked), keys vt (DECCKM, VT52 mode), Ctrl-C, windows (shown, repainted, made, gone), groups (Ctrl-] c's, new's, new group's; Ctrl-] Tab, Ctrl-Tab, Ctrl-Shift-Tab, Ctrl-] n and p; KEY_FOCUS), 115200, the bell  (238 checks, 81.6M cycles)
 PASS mem     memory: BREAK, pages, banks, a shared segment between tasks (and kcopy from it); #r (raw RAM, init's); #s (a segment by name)  (46 checks, 9.8M cycles)
@@ -1016,7 +1028,7 @@ footers and a bar.  W1-W7 merged into reborn (October 2026), then the Vera X's k
 5. Small things left: the progress a long full format or check shows (3.4: HydraFS's `HFS_PG_*` are empty);
    hylang's `screen.hl` with HyForth's terminal words; the two budgets the WDC and 7.16 MHz builds miss (above).
    Full banks, where more means a second bank: hylang's first (98%), `as` (93%); `play`'s first (full: its
-   second, PCM's, has room); `cons`'s first (47 bytes left: its second has 1.4K).  The ROM disk's volume is nearly full
+   second, PCM's, has room); `cons`'s first (28 bytes left, since 9P's hooks: its third, where 9P's line went, has 13K).  The ROM disk's volume is nearly full
    too: 2,085 of its 2,112 blocks (it grows by banks itself).
    HyForth's Floating-Point is left out (the user's choice, October 2026).
 6. Later: networking (9.4) when a W5500 card exists; the X16 migration utility (phase 10) at the end.  And
