@@ -1239,6 +1239,9 @@ const PC_DRIVES_LINES = [
   ["cat /pc/x/y /pc/c/nope","cat: /pc/x/y: not found\ncat: /pc/c/nope: not found"],
   ["ls /pc /pc/d","c/\nd/\ncopy.txt\nnew.txt\nother.txt"],
 ];
+// Frames from the PC cut short (pc-cut's, pc-reset's): a /pc reply's, its header saying 2 bytes of payload, then one
+// of them and no CRC (three bytes short); a 9P message's header, 20 bytes of payload to come and none come
+const PC_CUT = '\u001eR\u0005\u0002\u0000x', P9_CUT = '\u001e9\u0007\u0014\u0000';
 // A file of 120 lines (pc-two's), and a song (pc-song's: a note, then its loop, another, 0.6 s apart at 60 Hz)
 const PC_BIG = () => Buffer.from([...Array(120)].map((_, i) => 'line ' + i + ' of the big file on the PC\n').join(''));
 function PC_SONG() {
@@ -1672,6 +1675,7 @@ function pcReport(m, attaches, naks, repeats) {
 // a folder too (the test's pc, with ninep: its start(m), m.pc.host).  OUT: { host, results, faults() (the steps'
 // faults, and a script that didn't end), stats() (the bridge's) }
 const N9 = require('../sim/lib/ninep.js');
+const PCP = require('../sim/lib/pcproto.js');                // (RESET: the PC tool's first bytes, pc-reset's)
 const { createPcHost: createPcHost9 } = require('../sim/lib/pchost.js');
 const P9_STARTED = text => /exportfs &\r?\n(.|\r|\n)*% $/.test(text);
 const P9_JS_ONLY = 'the 9P bridge runs on the emulator\'s clock (pchost.js\'s tick), which the danlang emulator doesn\'t give its PC host';
@@ -15696,6 +15700,18 @@ module.exports = {
       machine: { input: 'āls /pc\rācat /pc/hello.txt\rācat /pc/hello.txt\rācat /dev/serctl\r' },
       expect: ['% ls /pc\nhello.txt\n%', '% cat /pc/hello.txt\nHello from the PC\n% cat /pc/hello.txt\nHello from the PC\n%', ' req, 0 cut short, 0 unanswered, 1 damaged, 2 nak, 0 gone\nline 0 overruns, 0 framing errors, 0 dropped\n%'],
       check: m => pcReport(m, 1, 2, 1),
+    },
+    {
+      name: 'pc-cut', what: 'a frame from the PC cut short with no request out (the PC tool stopped part-way: a /pc reply, a 9P message): dropped once it has been quiet half a second, the keys after it keys, not the rest of the frame',
+      init: 't_rc', cycles: 120e6,
+      machine: { input: 'ā' + PC_CUT + '\u0100\u0100echo after\rā' + P9_CUT + '\u0100\u0100echo b9\r' },
+      expect: ['% echo after\nafter\n%', '% echo b9\nb9\n%'],
+    },
+    {
+      name: 'pc-reset', what: 'the PC tool\'s first bytes (sim/lib/pcproto.js\'s RESET: a frame start whose length the Hydra refuses), right after a frame cut short: the frame dropped at once, the keys after them keys',
+      init: 't_rc', cycles: 100e6,
+      get machine() { const r = String.fromCharCode(...PCP.RESET); return { input: 'ā' + PC_CUT + r + 'echo after\rā' + P9_CUT + r + 'echo b9\r' }; },
+      expect: ['% echo after\nafter\n%', '% echo b9\nb9\n%'],
     },
     {
       name: '9p', jsOnly: P9_JS_ONLY, what: '9P: the PC mounts the Hydra (docs/design/plans/9P.md): exportfs serving the namespace on #c/ser9p, its frames between the console\'s bytes, the PC tool\'s bridge, a 9P client of the tests\' (sim/lib/ninep.js): a version, an attach, walks (whole, stopped, ..), files opened, read, made, written, renamed, made shorter, removed, a directory listed (/rom/bin), made and removed, stats, the errors Linux needs (their strings), a flush, two messages at once; what it made seen at the console',
