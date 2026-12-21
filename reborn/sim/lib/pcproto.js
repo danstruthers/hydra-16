@@ -11,8 +11,9 @@
 // HydraOS's console with flow control (the base's serial.inc) sends a bare XON or XOFF ($11, $13) wherever one is
 // due, between frames or inside one, and stuffs those its frames hold; its attach says so (its payload's second
 // byte, STUFFS: an older console's, and the old system's, has none, and their frames' $11 and $13 are data).  A
-// reader with onFlow hands a bare one over and takes it out: between frames always; inside a frame once flowIn(true)
-// has said the Hydra stuffs them.
+// reader with onFlow hands a bare one over and takes it out: between frames always (and where a frame's type would
+// be); inside a frame once flowIn(true) has said the Hydra stuffs them, or in a frame of one of flowTypes (9P's:
+// the Hydras that send them stuff them all).
 //
 // Two versions of what the frames carry, the attach's payload naming the Hydra's: 1, the old system's (a request's
 // first REQ_HDR bytes of its H9 block, a reply's REPLY_HDR bytes: status, value, count); 2, reborn's (the whole
@@ -55,8 +56,9 @@ function encode(type, tag, payload = []) {
 // until it can't be one (a type the reader doesn't take, a length beyond max, or flush()): then its bytes as they
 // came are the stream's.  A frame whose CRC is wrong but looked right otherwise is dropped, and goes to
 // onBad({ type, tag }) (the PC asks for it again).  With onFlow, an XON or an XOFF between frames isn't the
-// stream's: onFlow(byte); nor, after flowIn(true), is one inside a frame the frame's
-function createReader({ types, max = MAX_PAYLOAD, onFrame, onBad = () => {}, onFlow = null }) {
+// stream's: onFlow(byte); nor, after flowIn(true), is one inside a frame the frame's (nor, ever, inside a frame whose
+// type is one of flowTypes)
+function createReader({ types, max = MAX_PAYLOAD, onFrame, onBad = () => {}, onFlow = null, flowTypes = [] }) {
   let raw = null, body = null, esc = false, flowInFrames = false;
   const r = {};
   r.flowIn = on => { flowInFrames = !!on; };
@@ -64,7 +66,7 @@ function createReader({ types, max = MAX_PAYLOAD, onFrame, onBad = () => {}, onF
   r.inFrame = () => raw !== null;
   r.flush = () => raw ? giveUp() : [];
   r.push = b => {
-    if (onFlow && (b === XON || b === XOFF) && (flowInFrames || !raw)) { onFlow(b); return []; }
+    if (onFlow && (b === XON || b === XOFF) && (flowInFrames || !raw || !body.length || flowTypes.includes(body[0]))) { onFlow(b); return []; }
     if (b === MARK) { const out = raw ? giveUp() : []; raw = [b]; body = []; return out; }
     if (!raw) return [b];
     raw.push(b);

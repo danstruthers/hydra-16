@@ -139,6 +139,11 @@ time isn't slowed by the card.  But a block still kept back is lost if the card 
 The RAM disks' writes go at once.  HydraFS writes in a safe order (a file's data, then the free map, then its directory
 entry), so a card pulled out loses at most what was being written, not the file system.
 
+With a Vera X card's input controller, its **activity light** is on while a card's blocks are read or written (the
+storage driver sends `act` to `kdev`'s `/dev/i2c/ctl`, at most five times a second; it goes out 0.3 s after the last:
+[video](video.md#the-keyboard-and-the-mouse)), so a light still on means the card's still busy.  It doesn't show a
+block kept back: `sync` before taking the card out.
+
 ---
 
 ## The tools

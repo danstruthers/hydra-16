@@ -152,5 +152,5 @@ same places, so the kernel can switch pages and carry on:
 
 Page 0 has the kernel's core, page 1 its tasks and memory, page 2 its files, page 3 its namespaces, and page 4 the
 power-on test. In the paged ROM, a module's (or library's) header is its first 48 bytes: at $A000 in its first bank,
-or, for a small module that shares a bank, at $A000 plus 256 times its **page** (`mods` shows bank 4, page $33, as
-`4+33`: its header is at $D300).
+or, for a small module that shares a bank, at $A000 plus 256 times its **page** (`mods` shows bank 4, page $36, as
+`4+36`: its header is at $D600).

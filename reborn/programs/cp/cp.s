@@ -191,8 +191,20 @@ toolong:
             lda         #E_NAMETOOLONG
             jmp         tl_err
 
-; The directory at tpath made (one there already will do).  OUT: C = 0; or C = 1 (said)
+; The directory at tpath made (one there already will do: looked for first, STAT, as a mount point's server, as
+; /sram's or /sd's, asked to make it doesn't answer E_EXIST).  OUT: C = 0; or C = 1 (said)
 mkdir:
+            LDR         r0, tpath
+            LDR         r1, st2
+            jsr         STAT
+            bcs         :+
+            lda         st2 + SR_QTYPE
+            and         #QT_DIR
+            beq         :+
+            clc
+            rts
+
+:
             LDR         r0, tpath
             lda         #O_READ
             ldx         #DM_DIR
