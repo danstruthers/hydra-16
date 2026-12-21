@@ -202,10 +202,8 @@ _cast_own:
 ; cast_lamp (w): w in .A
 _cast_lamp:
             sta         wlim
-            lda         #0
-            sta         rj
-@row:       lda         #0
-            sta         ri
+            stz         rj
+@row:       stz         ri
 @sq:        ldx         ri
             lda         rj
             jsr         square
@@ -1669,14 +1667,12 @@ rspan:
 ; opaque (a door shut, a window's shutters closed: line.inc's ln_portal, every line's rule; portal_at (), the chunk in
 ; the window: its row rr from at ()'s cy_)
 rdoors:
-            lda         #0
-            sta         ra
+            stz         ra
 @d:         ldy         ra
             lda         _piece,y
             and         #G_DOOR
             beq         @dn
-            lda         _piece,y
-            and         #<~G_DOOR
+            eor         _piece,y            ; (Its mark out: .A G_DOOR alone)
             sta         _piece,y
             lda         rxo
             clc
@@ -1819,8 +1815,7 @@ _rect:
             jsr         _light_grid
             sta         lgp
             stx         lgp + 1
-@rows:      lda         #0
-            sta         rr
+@rows:      stz         rr
 @row:       jsr         rspan               ; A row: its squares (those of its span), a chunk's rows CW apart (its
             jcs         @rn                 ;   floors CW * CW on),
             lda         _at_bank

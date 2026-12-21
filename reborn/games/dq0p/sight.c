@@ -361,6 +361,12 @@ unsigned char __fastcall__ perceive (unsigned char sn, unsigned x, unsigned y, u
                                                 **   not telling them, the user's, 2026-11-02) */
             for (d = 0; d < 4; ++d) {           /* (Its doors seen) */
                 for (k = 0; wall_tile (&rp, d, k) && e_ < SEE_DOORS; ++k) {
+                    if ((wall_x | wall_y) & (unsigned char) ~(CW - 1)) {
+                        continue;               /* (A wall past the chunk's edge, a great cavern's at it: no square of
+                                                **   the chunk's, not read; a door of whatever lay past its squares
+                                                **   before, the paged ROM's window or the next bank's: farlook's,
+                                                **   2026-12-21) */
+                    }
                     i = C->tile[wall_y][wall_x];
                     if ((TILE (i) == T_DOOR || TILE (i) == T_WINDOW) && shown (i) &&
                         !((q = portal_at (wall_x, wall_y)) != 0 && (q->state & PS_HIDDEN))) {

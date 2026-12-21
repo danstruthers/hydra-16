@@ -669,7 +669,8 @@ void __fastcall__ view (unsigned char sn, unsigned x, unsigned y, unsigned char 
     if (own) {
         cast_own ();                            /* (Its own square: seen if anything lights it, else remembered) */
     }
-    v_span = v_way != 0;                        /* (A look one way's: each row's squares that may be seen alone) */
+    v_span = v_way;                             /* (A look one way's: each row's squares that may be seen alone; cast.s
+                                                **   tests it 0 or not) */
     for (j = 0, k = 2 * range; j <= k; ++j) {  /* The lines cast, a row at a time (giving way to the UI's command
                                                 **   between) */
         give_way ();
