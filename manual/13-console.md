@@ -27,6 +27,7 @@ own window's files at `/dev`. A few files belong to the whole console, and are t
 | `snarf` | The console's | The snarf buffer: the console's clipboard |
 | `ser` | The console's | The serial port itself, byte by byte (section 13.6) |
 | `serctl` | The console's | The serial port's speed |
+| `ser9p` | The console's | Your PC's requests for the Hydra's files, for `exportfs` (section 9.10) |
 | `kbin` | The console's | The Vera X keyboard's keys, from the `kdev` driver (Chapter 16) |
 
 ## 13.2 Reading lines
@@ -160,13 +161,15 @@ Reading `wctl` lists the windows, one on each line. Each line gives a window's n
 ## 13.6 The serial port
 
 The console normally owns the serial port, and sends each window's text to your terminal. Two files let programs
-use the port itself:
+use the port itself, and a third carries your PC's requests for the Hydra's files:
 
 * `ser` is the serial port, byte by byte, exactly as the bytes come and go. While a program has `ser` open for
   reading, every byte that arrives goes to that program, even <kbd>CTRL</kbd>-<kbd>C</kbd>, and the windows wait.
   `xmodem` works this way.
 * `serctl` sets the port's speed and its flow control. Writing a speed changes it at once, so change your
   terminal's speed too. Reading `serctl` shows both settings, a line each, and then two lines of counts (below).
+* `ser9p` carries the requests of a PC that's using the Hydra's files (section 9.10). `exportfs` reads each one
+  there, and writes its answer back. Only one program at a time can have it open.
 
 | Command | Speed | Really |
 |---|---|---|
@@ -294,7 +297,7 @@ cls rainbow hello styles colours
 
 | Sequence | What it does |
 |---|---|
-| `ESC [` *n* `J` | Erase the screen. 0 erases from the cursor to the end, 1 from the start to the cursor, and 2 all of it |
+| `ESC [` *n* `J` | Erase the screen. 0 erases from the cursor to the end, 1 from the start to the cursor, 2 all of it, and 3 the window's scrollback. `clear` sends 2 and 3 |
 | `ESC [` *n* `K` | Erase the line. 0 erases from the cursor to the line's end, 1 from its start, and 2 all of it |
 | `ESC [` *n* `X` | Erase *n* characters from the cursor |
 | `ESC [` *n* `@` | Insert *n* blanks at the cursor |

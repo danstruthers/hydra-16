@@ -54,6 +54,8 @@
 ;   /serctl     the rate: b300, b600, b1200, b2400, b4800, b9600, b19200, b115200; and flow control (Plan 9's
 ;               eiactl's x): x1, XON/XOFF (as it starts: with 96 bytes unread it tells the terminal to stop, XOFF,
 ;               and at 32 to go on, XON: serial.inc), or x0, none.  It reads as it
+;   /ser9p      9P's line (p9.s, docs/design/plans/9P.md): the PC's 9P messages, each in a frame between the
+;               console's bytes, read by exportfs, which writes its answers there.  The same file in every window
 ;   /kbdin      a write's bytes are the window's keys, as if typed (rio's kbdin: a line sent to another window's
 ;               shell, forth's send); all of them, as its keys' queue has room, the writer waiting for the rest
 ;   /kbin       the console's keyboard (the Vera X's, its input controller's: the input program writes it, what a PC
@@ -133,6 +135,9 @@
 ; try in PC_WAIT_ATTACH ticks: with no PC tool, E_IO that soon.  While a request is out, timer 2 runs on when
 ; there's nothing to send, adding to the event count every PC_NAP rounds, so a client waiting for a reply that
 ; doesn't come looks at the time.  Frames carry PC_DATA bytes of data at most, so a reply fits the receive ring.
+;   9P (p9.s, docs/design/plans/9P.md): the other way round, the PC the client and the Hydra the server, in
+; frames of the same kind (type P9_T: a whole 9P message, P9_MAX bytes at most), taken out as /pc's are and handed to
+; exportfs through /ser9p; the two kinds share the line, a frame whole at a time.
 
 .include "hydra.inc"
 .include "hw.inc"
@@ -170,8 +175,7 @@ SNARF_MAX       = 8192          ; /snarf's bytes, at most: its bank's
 LS_ROW          = 3             ; The list's first window's row
 ENT_CONSCTL     = 2             ; srv_tree's consctl (its fids counted)
 ENT_WNEW        = 4             ;   and wnew (its readers counted: with none, init starts a new window's shell)
-PC_MARK         = $1E           ; /pc's frames: one starts (from the PC, PC_MARK then PC_ESC is a typed $1E, Ctrl-^)
-PC_ESC          = $1F           ;   the next byte ^ $20 is the byte
+                                ; (/pc's frames: PC_MARK, PC_ESC, cons.inc's, 9P's too)
 PC_T_ATTACH     = 'A'           ; The Hydra's: a new session (the PC forgets its fids); its payload: PC_VERSION
 PC_T_REQ        = 'Q'           ;   a request: the request block, then its data
 PC_T_REPLY      = 'R'           ; The PC's: status, fid, count (2), qid type (the attach's: the version), then data
@@ -464,6 +468,12 @@ pc_rxe:     .res        1                                   ;   <> 0: the next i
 pc_rxf:     .res        1                                   ;   <> 0: it's whole, for the request out ...
 pc_rxn:     .res        1                                   ;   its bytes when last looked at (pc_waiting) ...
 pc_rxt:     .res        2                                   ;   and the tick then
+p9_st:      .res        1                                   ; 9P's (p9.s's): a T-message held (P9_ST_*) ...
+p9_open:    .res        1                                   ;   /ser9p's fids ...
+p9_kept:    .res        1                                   ;   <> 0: an answer kept ...
+p9_sq:      .res        1                                   ;   <> 0: a frame with no payload to send ...
+p9_rq:      .res        1                                   ;   and the answer's ...
+p9_txon:    .res        1                                   ;   a frame going out (1, 2), or 0
 pc_last:                                                    ; ---- (Its end)
 pc_owner:   .res        1                                   ;   the client whose request it is ($FF: none) ...
 pc_t:       .res        2                                   ;   scratch
@@ -2866,7 +2876,8 @@ w_room:
 @done:
             rts
 
-; After each request: /pc's frame out first, all of it (and a request long past its time given up); then the
+; After each request: /pc's frame out first, all of it (and a request long past its time given up), or 9P's (p9.s:
+; one frame whole at a time, each); then the
 ; terminals painted (vt.s: the serial port's as the send ring has room, not while a frame's going out; the screen's,
 ; and its bytes to #v/term).  None while the line is /ser's
 pump:
@@ -2886,7 +2897,13 @@ pump:
             bcc         :+
             jsr         pc_release
 :
+            lda         p9_txon                             ; (A 9P frame going out: all of it first; then /pc's,
+            bne         :+                                  ;   then 9P's next)
             jsr         pc_pump
+            bcs         :++
+:
+            FARN        3, p9_pump
+:
             lda         #0
             rol                                             ; (.A <> 0: a frame's going out)
             pha
@@ -3571,6 +3588,11 @@ h_ser:
             plp
 :
             clc
+            rts
+
+; /ser9p: 9P's messages (p9.s, in the third bank)
+h_ser9p:
+            FARN        3, p9_serve
             rts
 
 ; /wnew: a read waits for Ctrl-] c, then makes a window: "N" and an LF
@@ -8476,7 +8498,8 @@ pc_pump:
 
 ; distribute's: a byte of a /pc frame (PC_MARK starts one): its body into pc_rxbuf, unstuffed, and when it's whole,
 ; pc_rxf, if a request's out (else it's dropped).  One that comes while the last is still to be looked at is
-; skipped.  IN: .A = the byte.  OUT: C = 0; or C = 1, .A = a key (PC_MARK then PC_ESC: a typed $1E).  Modifies .X
+; skipped.  A frame of type P9_T is 9P's: its bytes p9_rx's (p9.s).  IN: .A = the byte.  OUT: C = 0; or C = 1, .A =
+; a key (PC_MARK then PC_ESC: a typed $1E).  Modifies .X, .Y
 pc_rx:
             cmp         #PC_MARK
             bne         @body
@@ -8515,8 +8538,15 @@ pc_rx:
             eor         #$20
 :
             ldx         pc_rxi
-            bit         pc_rxs                              ; (Skipped: not kept)
-            bmi         :+
+            bne         :+
+            cmp         #P9_T                               ; (A 9P frame: p9.s's, all of it)
+            bne         :+
+            ldy         #$40
+            sty         pc_rxs
+:
+            bit         pc_rxs
+            bvs         @nine
+            bmi         :+                                  ; (Skipped: not kept)
             sta         pc_rxbuf,X
 :
             inc         pc_rxi
@@ -8556,6 +8586,10 @@ pc_rx:
 @drop:
             stz         pc_rxs
             clc
+            rts
+
+@nine:
+            FARN        3, p9_rx
             rts
 
 ; The frame in pc_rxbuf: its CRC, and its tag.  OUT: C = 0, .A = its type; or C = 1, .A = 0: not the request's (an
@@ -8723,6 +8757,7 @@ srv_tree:
             SRV_ENTRY   s_label,   0,   SK_DATA, h_label,     SM_READ | SM_WRITE, 0     ; 12
             SRV_ENTRY   s_snarf,   0,   SK_DATA, h_snarf,     SM_READ | SM_WRITE, 0     ; 13
             SRV_ENTRY   s_kbin,    0,   SK_DATA, h_kbin,      SM_WRITE,           0     ; 14
+            SRV_ENTRY   s_ser9p,   0,   SK_DATA, h_ser9p,     SM_READ | SM_WRITE, 0     ; 15
             .word       0
 cons_cmds:
             .word       s_rawon_w, c_rawon
@@ -8771,6 +8806,7 @@ s_wctl:     .byte       "wctl", 0
 s_wnew:     .byte       "wnew", 0
 s_ser:      .byte       "ser", 0
 s_serctl:   .byte       "serctl", 0
+s_ser9p:    .byte       "ser9p", 0
 s_pcn:      .byte       "pc ", 0                            ; (serctl's counts)
 s_req:      .byte       " req, ", 0
 s_short:    .byte       " cut short, ", 0

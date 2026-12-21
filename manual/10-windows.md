@@ -194,8 +194,8 @@ Each window has its own console files. A program running in a window finds them 
 | `wnew` | For a program that wants to start the windows' shells itself. Reading it waits for <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>C</kbd>, then makes the new window. When nobody is reading it, the console makes the window, and the kernel starts init in it. |
 | `kbdin` | What's written here is typed into the window, as if from the keyboard |
 
-These are the same in every window: `snarf` (the snarf buffer), `ser` and `serctl` (the serial port itself), and
-`kbin` (the keys of the Vera X keyboard).
+These are the same in every window: `snarf` (the snarf buffer), `ser` and `serctl` (the serial port itself), `ser9p`
+(your PC's requests for the Hydra's files: section 9.10), and `kbin` (the keys of the Vera X keyboard).
 
 ```session
 /> echo my window >/dev/label

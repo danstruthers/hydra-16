@@ -40,6 +40,7 @@ and its headphone jack ([the audio path](../02-hardware/devices.md#the-ym2151-an
 | `sndctl` | The state: `volume 100`, `channels 24`, `fmswap on`, then `claimed` and the channels claimed | Commands, a line each ([below](#the-commands)) |
 | `snd` | The YM2151's registers as they were written (256 bytes: the chip's can't be read) | Register/value byte pairs, for the YM2151 |
 | `psg` | The PSG's 64 registers as written | Register/value pairs for the PSG (0-63), as ZSM songs write them |
+| `zsm` | | A ZSM song's writes for both chips in one, as the file has them (a song player's tick: [below](#how-it-works)) |
 | `bell` | | Any write: a short beep on channel 7 (the console rings it at a BEL) |
 
 ---
@@ -119,7 +120,7 @@ then).  Claiming a channel another task has gives `E_BUSY`, and claims nothing. 
 | Command | What it does |
 | :------ | :----------- |
 | `play [-l] song.zsm [n]` | A **ZSM song** (the X16's format; Furnace exports it) on the YM2151, and with a Vera X its PSG and PCM parts: once, its loop n more times, or `-l` until Ctrl-C |
-| `play [-l] score.mml` | A **score** ([below](#scores)), compiled as it plays |
+| `play [-l] score.mml` | A **score** ([below](#scores)), compiled as it plays, ahead of it ([how far](#scores)) |
 | `play -o score.mml song.zsm` | The score compiled into a ZSM file instead |
 | `play file.wav` | A **WAV file** on the Vera X's PCM: 8 or 16 bits, mono or stereo, up to 48,828 Hz (from a card, 8 bits mono to about 11 kHz) |
 | `play [-l] -m ch MML ...` | A line of MML on channel ch: `play -m 0 t180 o4 l8 c d e f g` |
@@ -160,6 +161,26 @@ silence).  `x`, `M`, `L` and `N` are the YM2151's alone.
 A score is read whole into memory (about 17K at most); a mistake is reported with its channel (`play: x.mml: channel 2:
 no such drum`).  `/sd/0/songs/vera.mml` uses both chips.
 
+**How far ahead it reads and compiles.**  `play` keeps the song ahead of it in the RAM left past it (some 15K): a
+score compiled, a ZSM file read.  It fills that before the first note (the whole song, if it's shorter), and then, as it
+plays, compiles whenever it's waiting for the next tick, or reads 512 bytes more when the next tick is 50 ms or more
+away (or that much has gone).  So a song of up to 15K plays from memory wherever it came from, `/pc` included (that's
+slow, some 600 bytes a second: `vera.zsm`, 10.5K, waits some 18 seconds before it starts).  A busy passage takes
+longer to compile than to play, and is played from what was compiled ahead in the quieter ones; `vera.mml` (10.5K
+compiled) keeps its time throughout.  A score busier than that for longer (`/sd/0/songs/stress.mml`: every channel at
+once, 138K compiled for 80 seconds) falls behind its time.  Compile such a score first, and play the ZSM file from the
+RAM disk:
+
+```
+play -o /sd/0/songs/stress.mml /ram/stress.zsm
+play /ram/stress.zsm
+```
+
+The first takes about 2 minutes on the Hydra (`hysong.js` makes the same file on the PC at once: copy it to the card).
+From the RAM disk, `stress.zsm` keeps its time to a frame or two, and from the Vera X's card (`/sd/v`: the VERA's SPI
+controller) nearly as well.  From a card on the board's SPI (`/sd/0`) it runs late in its busiest parts (by up to
+0.7 s near its end): reading that card takes some 9% of the CPU, and those parts need all of it.
+
 ---
 
 ## From each language
@@ -186,6 +207,11 @@ no such drum`).  `/sd/0/songs/vera.mml` uses both chips.
 * **The PSG** belongs to the video driver (the VERA is `vid`'s): `snd` keeps the PSG's registers as written and sends
   each request's changes to `vid` in one write (`#v/psg`).  A note sets its voice's frequency and full volume; off sets
   the volume to 0; volumes have the same attenuation as the YM2151's.
+* **`/zsm`** takes a ZSM stream's writes as they are, both chips' in one request: `$00-$3F` a PSG write (the register,
+  then its value), `$41-$7F` n YM2151 register/value pairs, in the order they come; an extension (`$40`, its bytes) is
+  skipped, and the end and the delays (`$80-$FF`) are nothing, the writer keeping the time.  A command can cross the
+  driver's 64-byte parts; one the write cuts off is dropped.  `play` writes each tick there: one request a tick, not
+  one to `/snd` and another to `/psg` (`stress.zsm` from a card: half as late: its median note 85 ms, not 181).
 * **No interrupts**: the driver owns no line.  The YM2151's timer B didn't keep its period on the board
   ([the quirks](../02-hardware/quirks.md#the-ym2151s-timer-b)), so `play` times songs by the system's tick.
 * **In the emulator**, `node sim/run.js -i --sound` plays it in a browser, and `--wav FILE` records it ([the

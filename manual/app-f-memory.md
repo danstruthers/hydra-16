@@ -160,4 +160,4 @@ programs, which `RUN` and `BANK_LOAD` use to read one into a task's RAM banks.
 
 In the paged ROM, the header of a module or a library is its first 48 bytes. It's at $A000 in the module's first
 bank. A small module that shares a bank has its header at $A000 plus 256 times its **page**. For example, `mods`
-shows bank 4, page $33, as `4+33`, and that module's header is at $D300.
+shows bank 6, page $34, as `6+34`, and that module's header is at $D400.

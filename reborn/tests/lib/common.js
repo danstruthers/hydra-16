@@ -143,7 +143,13 @@ function pcReport(m, attaches, naks, repeats) {
   return f;
 }
 
+// The ROM disk's bin (/rom/bin): its programs' names, as ls lists them
+function ROM_BIN() {
+  return fs.readFileSync(path.join(TESTS, '..', 'romfs', 'romfs.txt'), 'latin1').split(/\r?\n/).filter(l => /^bin\//.test(l))
+    .map(l => l.split(/\s+/)[0].slice(4)).sort();
+}
+
 module.exports = {
   MODULES, IRQ_OFF_MAX, card, CARD_DIR, OLD_CARDS, SDCARD, sdcardOf, imageCard, RC_LINES, shellCard, hylangCard,
-  typed, expected, pcReport,
+  typed, expected, pcReport, ROM_BIN,
 };

@@ -287,7 +287,7 @@ task  state   parent     cpu group  name
 /> kill 2
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          3.5     0  kernel
+   0  ready   -          3.6     0  kernel
    1  ready   -          0.6     1  forth
   12  idle    -          0.0    12  snd
   13  idle    -          0.1    13  kdev
@@ -378,7 +378,7 @@ echo three >>/ram/n.txt
 
 ```session
 % ls /rom/bin | wc -l
-     46
+     48
 % ls /sd/0/sample | wc -l
       6
 % cat /ram/n.txt | sort
@@ -452,7 +452,7 @@ xmodem
 xd
 wc
 % ls /rom/bin | grep e | wc -l
-     15
+     17
 ```
 
 Why nine? Each program in a pipeline is a task, and the Hydra has sixteen. At rc's
@@ -604,8 +604,8 @@ d-r--r--r-- fx        0 2000-01-01 00:00 songs
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14536 KB    HYDRA-16
-x     rom    735 KB      2 KB        ROM
+0     sdhc   16380 KB    14524 KB    HYDRA-16
+x     rom    751 KB      8 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -781,7 +781,7 @@ programs are `mkdir`, `mkfs`, `mods`, `more` and `mv`. Here is one way to find o
 
 ```session
 % for(l in c d m s t) echo $l `{ls /rom/bin/$l^* | wc -l}
-c 4
+c 5
 d 5
 m 5
 s 4

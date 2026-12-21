@@ -62,7 +62,7 @@ cd /ram
 
 ```session
 /ram> basic fast.bas
-HyBASIC counted to 10000 in 2.675 seconds
+HyBASIC counted to 10000 in 2.67 seconds
 Machine code counted to 10000 in 0.055 seconds
 ```
 
@@ -129,7 +129,7 @@ cd /sd/0/work
 ```session
 0:/work> as -b count.s
 0:/work> forth fast.fs
-HyForth counted to 10000 in 40 ticks
+HyForth counted to 10000 in 39 ticks
 Machine code counted to 10000 in 8 ticks
 ```
 

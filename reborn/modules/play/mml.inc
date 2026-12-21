@@ -23,9 +23,12 @@
 ; every YM2151 channel keyed off, every PSG voice of the score's silent.  Times are in eighths of
 ; hysong.js's units (192 a whole note: a dot of a 64th is half of one), as 32-bit numbers; a tick is the time's,
 ; rounded (round (u * rate * 5 / (tempo * 32)), exactly), and a slide's steps' times and pitches the same way.
-;   The compiled bytes go into a ring (m_ring) that the player's read ahead (stage_read: mml_stage) takes from, and
-; that's filled as the player waits for its next tick (mml_idle), the time there is; at the start, all of it.  -o
-; fills it to a stage (256 bytes) before each write (mml_fill), not a step's byte or two a write.
+;   The compiled bytes go into a ring that the player's read ahead (stage_read: mml_stage) takes from, and that's
+; filled as the player waits for its next tick (mml_idle), the time there is; at the start, all of it.  The ring is
+; the RAM past the break (mml_start: whole pages, up to $7F00, 1K at least), some 15K, so a score of that much
+; compiled plays from memory as a ZSM file does: a busy passage (fast notes on many tracks, slides, envelopes) takes
+; longer to compile than to play, and a ring of 1K ran dry in it (the song slowed, then hurried).  -o fills it to a
+; stage (256 bytes) before each write (mml_fill), not a step's byte or two a write.
 ;   The driver's patches and drum map are in the second bank (patches.s: RODATA2), copied into RAM when they're
 ; wanted (pt_copy, pt_drum): gm N into its instrument, I N into one of its own ("#" and N), a drum into m_dbuf.
 
@@ -44,7 +47,8 @@ PSG_TRACKS      = TRACKS - FM_TRACKS
 E_ATTACK        = 1             ; An envelope's segments
 E_DECAY         = 2
 E_RELEASE       = 3
-RING            = 1024          ; The compiled bytes ahead of the player
+RING_MIN        = 4             ; The compiled bytes ahead of the player: pages of RAM past the break, 4 at least ...
+RING_TOP        = $7F           ;   below this page
 RING_ROOM       = 140           ; A step's bytes at most: a chunk of 63 pairs, and a delay
 
 .zeropage
@@ -124,7 +128,8 @@ m_ending:   .res        1                                   ; <> 0: every track 
 m_endt:     .res        3
 m_done:     .res        1                                   ; The song's end in the stream
 m_best:     .res        1                                   ; (m_next's: the track ...
-m_bt:       .res        3                                   ;   and its head's tick)
+m_bt:       .res        3                                   ;   and its head's tick ...
+m_fast:     .res        1                                   ;   <> 0: they're the last chosen, the scan's or after)
 m_msg:      .res        64                                  ; An error's text
 m_a:        .res        4                                   ; tick's: the time (32 bits) ...
 m_rem:      .res        2                                   ;   its fraction's numerator ...
@@ -138,8 +143,9 @@ m_ch:       .res        1                                   ; (-m's and -c's cha
 m_plen:     .res        1                                   ;   -c's commands before a note: their length ...
 m_prefix:   .res        200                                 ;   and them ...
 m_text:     .res        256                                 ;   the arguments joined)
-m_ring:     .res        RING                                ; The compiled bytes: the oldest at m_rh ...
-m_rh:       .res        2
+m_rbase:    .res        1                                   ; The ring: its first page ...
+m_rpages:   .res        1                                   ;   its pages (0: none yet) ...
+m_rh:       .res        2                                   ;   the oldest byte's place in it ...
 m_rt:       .res        2                                   ;   the next's place ...
 m_rn:       .res        2                                   ;   and how many there are
 m_tick:     .res        2                                   ; (mml_idle's: the system tick to stop at)
@@ -1232,9 +1238,50 @@ mul16:
             plx
             rts
 
-; tl_num = tl_num * m_w (32 bits by 16; the low 32 kept; m_y used).  Keeps .Y
+; tl_num = tl_num * m_w (32 bits by 16; the low 32 kept; m_y used, m_w 0 after).  Keeps .Y.  A tl_num of 16 bits
+; (every one of the compiler's but a tick's time): 16 steps of 16 bits in the zero page, the product shifted down as
+; m_w's bits go out of it; else m_w's bits from the lowest, till none are left (rate10's are 11 or so, not 16)
 mul32:
             phx
+            lda         tl_num + 2
+            ora         tl_num + 3
+            bne         @long
+            lda         m_w                                 ; m_y: the product's high 16 (0) and m_w
+            sta         m_y
+            lda         m_w + 1
+            sta         m_y + 1
+            stz         m_y + 2
+            stz         m_y + 3
+            ldx         #16
+@b16:
+            lda         m_y                                 ; m_w's next bit: tl_num into the high 16
+            lsr
+            bcc         :+
+            clc
+            lda         m_y + 2
+            adc         tl_num
+            sta         m_y + 2
+            lda         m_y + 3
+            adc         tl_num + 1
+            sta         m_y + 3
+:
+            ror         m_y + 3                             ; (The sum's carry in at the top)
+            ror         m_y + 2
+            ror         m_y + 1
+            ror         m_y
+            dex
+            bne         @b16
+            ldx         #3
+:
+            lda         m_y,X
+            sta         tl_num,X
+            dex
+            bpl         :-
+            stz         m_w
+            stz         m_w + 1
+            plx
+            rts
+@long:
             ldx         #3
 :
             lda         tl_num,X
@@ -1242,14 +1289,12 @@ mul32:
             stz         tl_num,X
             dex
             bpl         :-
-            ldx         #16
 @bit:
-            asl         tl_num
-            rol         tl_num + 1
-            rol         tl_num + 2
-            rol         tl_num + 3
-            asl         m_w
-            rol         m_w + 1
+            lda         m_w                                 ; None left: done
+            ora         m_w + 1
+            beq         @done
+            lsr         m_w + 1
+            ror         m_w
             bcc         @next
             clc
             lda         tl_num
@@ -1265,9 +1310,62 @@ mul32:
             adc         m_y + 3
             sta         tl_num + 3
 @next:
+            asl         m_y
+            rol         m_y + 1
+            rol         m_y + 2
+            rol         m_y + 3
+            bra         @bit
+@done:
+            plx
+            rts
+
+; tl_num = tl_num / tl_den, tl_rem the remainder (4 bytes each), as tl_div gives them (div_q).  Quickly when the quotient
+; fits 16 bits (tl_den of 16 bits, and tl_num's high 16 below it: a tick's, a slide's): 16 steps of 16 bits, not
+; tl_div's 32 of 32 (a quarter of the time).  Keeps .Y
+div_q:
+            lda         tl_den + 2
+            ora         tl_den + 3
+            bne         @slow
+            lda         tl_num + 2                          ; tl_num's high 16 >= tl_den: tl_div's
+            cmp         tl_den
+            lda         tl_num + 3
+            sbc         tl_den + 1
+            bcc         :+
+@slow:
+            jmp         tl_div
+:
+            lda         tl_num + 2                          ; The remainder from tl_num's high 16 ...
+            sta         tl_rem
+            lda         tl_num + 3
+            sta         tl_rem + 1
+            stz         tl_num + 2
+            stz         tl_num + 3
+            stz         tl_rem + 2
+            stz         tl_rem + 3
+            ldx         #16                                 ;   and the low 16's bits into it, the quotient's
+@bit:                                                       ;   into tl_num as they go out
+            asl         tl_num
+            rol         tl_num + 1
+            rol         tl_rem
+            rol         tl_rem + 1
+            bcs         @sub                                ; (17 bits: past tl_den)
+            lda         tl_rem
+            cmp         tl_den
+            lda         tl_rem + 1
+            sbc         tl_den + 1
+            bcc         @next
+@sub:
+            sec
+            lda         tl_rem
+            sbc         tl_den
+            sta         tl_rem
+            lda         tl_rem + 1
+            sbc         tl_den + 1
+            sta         tl_rem + 1
+            inc         tl_num
+@next:
             dex
             bne         @bit
-            plx
             rts
 
 ; ****************************************************************************
@@ -1289,7 +1387,7 @@ tick_q:
             sta         tl_den + 1
             stz         tl_den + 2
             stz         tl_den + 3
-            jmp         tl_div
+            jmp         div_q
 
 ; m_at = the tick of time m_a (whole eighths): round (m_a * rate10 / d) = q + (r + c >= d), as c is d / 2
 tick_at:
@@ -1321,7 +1419,9 @@ tick_at:
             rts
 
 ; m_at = the tick of time m_a + m_rem / m_q (m_q at least 1), exactly: q, r = (m_a * rate10) divmod d, then
-; q + (r * m_q + m_rem * rate10 + c * m_q) / (d * m_q)
+; q + (r * m_q + m_rem * rate10 + c * m_q) / (d * m_q).  That's q + (r + c + m_rem * rate10 / m_q) / d (each a
+; floor: a floor of a floor's quotient is the floor of the whole's, and (r + c) * m_q / m_q has no fraction): two
+; quotients of 16 bits by 16 (div_q's quick ones), not one of 32 bits by 32 and four products
 tick_of:
             jsr         tick_q
             lda         tl_num                              ; m_at = q
@@ -1330,21 +1430,18 @@ tick_of:
             sta         m_at + 1
             lda         tl_num + 2
             sta         m_at + 2
-            lda         tl_rem                              ; m_x = r * m_q ...
-            sta         tl_num
+            clc                                             ; m_x = r + c ...
+            lda         tl_rem
+            adc         m_c
+            sta         m_x
             lda         tl_rem + 1
-            sta         tl_num + 1
-            stz         tl_num + 2
-            stz         tl_num + 3
-            MOVR        m_w, m_q
-            jsr         mul32
-            ldx         #3
-:
-            lda         tl_num,X
-            sta         m_x,X
-            dex
-            bpl         :-
-            lda         m_rem                               ;   + m_rem * rate10 ...
+            adc         m_c + 1
+            sta         m_x + 1
+            lda         #0
+            adc         #0
+            sta         m_x + 2
+            stz         m_x + 3
+            lda         m_rem                               ;   + m_rem * rate10 / m_q (below rate10) ...
             sta         tl_num
             lda         m_rem + 1
             sta         tl_num + 1
@@ -1352,33 +1449,27 @@ tick_of:
             stz         tl_num + 3
             MOVR        m_w, m_rate10
             jsr         mul32
+            lda         m_q
+            sta         tl_den
+            lda         m_q + 1
+            sta         tl_den + 1
+            stz         tl_den + 2
+            stz         tl_den + 3
+            jsr         div_q
             jsr         x_add
-            lda         m_c                                 ;   + c * m_q
-            sta         tl_num
-            lda         m_c + 1
-            sta         tl_num + 1
-            stz         tl_num + 2
-            stz         tl_num + 3
-            MOVR        m_w, m_q
-            jsr         mul32
-            jsr         x_add
-            lda         m_d                                 ; / (d * m_q)
-            sta         tl_num
-            lda         m_d + 1
-            sta         tl_num + 1
-            stz         tl_num + 2
-            stz         tl_num + 3
-            MOVR        m_w, m_q
-            jsr         mul32
-            ldx         #3
+            ldx         #3                                  ;   / d
 :
-            lda         tl_num,X
-            sta         tl_den,X
             lda         m_x,X
             sta         tl_num,X
             dex
             bpl         :-
-            jsr         tl_div
+            lda         m_d
+            sta         tl_den
+            lda         m_d + 1
+            sta         tl_den + 1
+            stz         tl_den + 2
+            stz         tl_den + 3
+            jsr         div_q
             clc
             lda         m_at
             adc         tl_num
@@ -1564,6 +1655,7 @@ mml_reset:
             stz         m_np
             stz         m_done
             stz         m_ending
+            stz         m_fast
             ldx         #3
 :
             stz         m_longest,X
@@ -2452,7 +2544,7 @@ slide_at:
             sta         m_q + 1
             stz         tl_den + 2
             stz         tl_den + 3
-            jsr         tl_div
+            jsr         div_q
             lda         tl_rem
             sta         m_rem
             lda         tl_rem + 1
@@ -2512,7 +2604,8 @@ slide_put:
             rts
 
 ; m_pv = from + round ((to - from) * k / Q) (k in m_w, Q in m_q): floor ((2 (to - from) k + Q) / 2Q), signed: for a
-; negative delta, -floor ((2 |delta| k + Q - 1) / 2Q)
+; negative delta, -floor ((2 |delta| k + Q - 1) / 2Q).  With q, r = |delta| k divmod Q (div_q's quick quotient, not
+; one by 2Q's 17 bits), that's q + (2r >= Q), or for a negative delta q + (2r > Q)
 slide_pitch:
             ldx         trk
             sec                                             ; Delta, its sign kept apart
@@ -2535,50 +2628,37 @@ slide_pitch:
 :
             stz         tl_num + 2
             stz         tl_num + 3
-            jsr         mul32                               ; 2 |delta| k
-            asl         tl_num
-            rol         tl_num + 1
-            rol         tl_num + 2
-            rol         tl_num + 3
-            clc                                             ; + Q
-            lda         tl_num
-            adc         m_q
-            sta         tl_num
-            lda         tl_num + 1
-            adc         m_q + 1
-            sta         tl_num + 1
-            bcc         :+
-            inc         tl_num + 2
-            bne         :+
-            inc         tl_num + 3
-:
-            lda         m_neg                               ; (- 1, for a negative delta: n + Q >= 1)
-            beq         :++
-            lda         tl_num
-            bne         :+
-            lda         tl_num + 1
-            bne         :+
-            dec         tl_num + 2
-:
-            lda         tl_num
-            bne         :+
-            dec         tl_num + 1
-:
-            lda         m_neg
-            beq         :+
-            dec         tl_num
-:
-            lda         m_q                                 ; / 2Q
-            asl
+            jsr         mul32                               ; |delta| k divmod Q
+            lda         m_q
             sta         tl_den
             lda         m_q + 1
-            rol
             sta         tl_den + 1
+            stz         tl_den + 2
+            stz         tl_den + 3
+            jsr         div_q
+            lda         tl_rem                              ; m_x: 2r (17 bits)
+            asl
+            sta         m_x
+            lda         tl_rem + 1
+            rol
+            sta         m_x + 1
             lda         #0
             rol
-            sta         tl_den + 2
-            stz         tl_den + 3
-            jsr         tl_div
+            sta         m_x + 2
+            lda         m_neg                               ; 2r - Q (- 1 for a negative delta: C = 0) >= 0:
+            eor         #1                                  ;   q + 1
+            lsr
+            lda         m_x
+            sbc         m_q
+            lda         m_x + 1
+            sbc         m_q + 1
+            lda         m_x + 2
+            sbc         #0
+            bcc         :+
+            inc         tl_num
+            bne         :+
+            inc         tl_num + 1
+:
             ldx         trk
             lda         m_neg
             beq         :+
@@ -3140,9 +3220,29 @@ mul8:
             sta         m_ek + 1
             rts
 
-; m_ek = m_ek / .A (16 bits by 8; .A not 0), the remainder in .A.  Keeps .X
+; m_ek = m_ek / .A (16 bits by 8; .A not 0), the remainder in .A.  Keeps .X.  A quotient of 8 bits (m_ek's high
+; byte below .A, as an envelope's are): 8 steps, from that byte
 div8:
             sta         m_eb
+            lda         m_ek + 1
+            cmp         m_eb
+            bcs         @all
+            stz         m_ek + 1
+            ldy         #8
+@bit8:
+            asl         m_ek
+            rol
+            bcs         @sub8
+            cmp         m_eb
+            bcc         @next8
+@sub8:
+            sbc         m_eb                                ; (C = 1)
+            inc         m_ek
+@next8:
+            dey
+            bne         @bit8
+            rts
+@all:
             lda         #0
             ldy         #16
 @bit:
@@ -4090,25 +4190,55 @@ c_endrep:
 ; ****************************************************************************
 ; The stream: the tracks' writes merged, as ZSM bytes, into the ring
 
-; The ring empty, and the score from its start
+; The ring empty, and the score from its start.  Once a run
 mml_start:
+            jsr         ring_open
+            jmp         mml_reset
+
+; The ring (the RAM past the break, its pages below RING_TOP; RING_MIN at least, or fail's "too big"), empty: a
+; score's compiled bytes, or a ZSM file's read ahead (play.s: zsm_chunk).  Once a run: the break moves past it
+ring_open:
+            stz         r0                                  ; The break, up to a page
+            stz         r0 + 1
+            jsr         BREAK
+            lda         r0
+            beq         :+
+            inc         r0 + 1
+:
+            lda         r0 + 1
+            sta         m_rbase
+            sec                                             ; Its pages: those below RING_TOP
+            lda         #RING_TOP
+            sbc         m_rbase
+            bcc         @big
+            cmp         #RING_MIN
+            bcc         @big
+            sta         m_rpages
+            stz         r0                                  ; The break past them
+            lda         #RING_TOP
+            sta         r0 + 1
+            jsr         BREAK
+            bcs         @big
             stz         m_rh
             stz         m_rh + 1
             stz         m_rt
             stz         m_rt + 1
             stz         m_rn
             stz         m_rn + 1
-            jmp         mml_reset
+            rts
+@big:
+            LDR         r0, s_big
+            jmp         fail
 
 ; The song's next step into the ring, if there's room for one and the song isn't done.  OUT: C = 1, no room or done
 m_step:
             lda         m_done
             bne         @no
-            sec                                             ; Room: RING - m_rn >= RING_ROOM
-            lda         #<RING
+            sec                                             ; Room: its size - m_rn >= RING_ROOM
+            lda         #0
             sbc         m_rn
             tax
-            lda         #>RING
+            lda         m_rpages
             sbc         m_rn + 1
             bne         :+
             cpx         #RING_ROOM
@@ -4150,59 +4280,71 @@ mml_stage:
 @done:
             rts
 @move:
-            ldx         #0
-:
-            lda         m_rn                                ; (Till the ring's empty, or 256)
-            ora         m_rn + 1
-            beq         :+
-            jsr         ring_get
-            sta         stage,X
-            inx
-            bne         :-
-            inc         staged + 1
-            rts
-:
-            stx         staged
-            rts
+            jmp         ring_take
 
-; The ring's oldest byte.  OUT: .A.  Keeps .X, .Y
-ring_get:
-            phy
-            clc
-            lda         m_rh
-            adc         #<m_ring
-            sta         mp
-            lda         m_rh + 1
-            adc         #>m_ring
-            sta         mp + 1
-            lda         (mp)
-            pha
-            inc         m_rh
-            bne         :+
-            inc         m_rh + 1
-            lda         m_rh + 1
-            and         #>(RING - 1)
-            sta         m_rh + 1
+; The ring's oldest bytes into stage, 256 if it has them, else all of them (not none): staged their count.  A page
+; of the ring at a time through mp, its place in .Y (some 23 cycles a byte, not a call's 75).  Modifies .A, .X, .Y
+ring_take:
+            lda         m_rn + 1                            ; t: the count
+            beq         :+
+            stz         t
+            lda         #1
+            sta         t + 1
+            bra         :++
 :
             lda         m_rn
-            bne         :+
-            dec         m_rn + 1
+            sta         t
+            stz         t + 1
 :
-            dec         m_rn
-            pla
-            ply
+            sec                                             ; Taken from the ring's count ...
+            lda         m_rn
+            sbc         t
+            sta         m_rn
+            lda         m_rn + 1
+            sbc         t + 1
+            sta         m_rn + 1
+            lda         t                                   ;   and staged
+            sta         staged
+            lda         t + 1
+            sta         staged + 1
+            stz         mp                                  ; mp: the oldest byte's page, .Y its place in it
+            clc
+            lda         m_rh + 1
+            adc         m_rbase
+            sta         mp + 1
+            ldy         m_rh
+            ldx         #0
+@byte:
+            lda         (mp),Y
+            sta         stage,X
+            inx
+            iny
+            bne         @same
+            inc         m_rh + 1                            ; The next page (the ring's first, after its last)
+            lda         m_rh + 1
+            cmp         m_rpages
+            bne         :+
+            stz         m_rh + 1
+:
+            clc
+            lda         m_rh + 1
+            adc         m_rbase
+            sta         mp + 1
+@same:
+            cpx         t                                   ; (256: .X round to 0)
+            bne         @byte
+            sty         m_rh
             rts
 
 ; .A into the ring.  Keeps .X, .Y
 rout:
             phy
             pha
-            clc
             lda         m_rt
-            adc         #<m_ring
             sta         mp
+            clc
             lda         m_rt + 1
-            adc         #>m_ring
+            adc         m_rbase
             sta         mp + 1
             pla
             sta         (mp)
@@ -4211,8 +4353,10 @@ rout:
             inc         m_rt + 1
             pha
             lda         m_rt + 1
-            and         #>(RING - 1)
-            sta         m_rt + 1
+            cmp         m_rpages
+            bne         @in
+            stz         m_rt + 1
+@in:
             pla
 :
             inc         m_rn
@@ -4239,11 +4383,60 @@ mml_idle:
 ; The song's next step into the ring: the tracks' FIFOs' earliest write (the lowest track's of those at the same
 ; tick); if its tick is past now, the waiting pairs out and a delay toward it (127 ticks at most) instead.  None
 ; left: the end (every channel keyed off at the longest track's time, then $80)
+;   The writes come a tick at a time, so the last one chosen (m_best, at m_bt: m_fast) says where the next is
+; without a scan of every track (half the compiling's time, with 24 tracks): every track below it has a later
+; head, and none a sooner one, while only its own FIFO's been taken from.  So its own head, if no later (refilled:
+; the scan's tk_fill, in the same place), is the next; else the first track above it whose head is at that tick;
+; else the scan, a tick on
 m_next:
             lda         m_ending
             beq         :+
             jmp         @ending
 :
+            lda         m_fast
+            beq         @scan
+            lda         m_best
+            sta         trk
+            jsr         tk_fill
+            bcs         @above
+            ldx         trk                                 ; Its own head: no later than m_bt?
+            jsr         fifo_head
+            lda         m_bt
+            cmp         m_h
+            lda         m_bt + 1
+            sbc         m_h + 1
+            lda         m_bt + 2
+            sbc         m_h + 2
+            bcc         @above
+            lda         m_h
+            sta         m_bt
+            lda         m_h + 1
+            sta         m_bt + 1
+            lda         m_h + 2
+            sta         m_bt + 2
+            jmp         @chosen
+@above:
+            inc         trk                                 ; A track above it at m_bt?
+            lda         trk
+            cmp         m_top
+            bcs         @scan
+            jsr         tk_fill
+            bcs         @above
+            ldx         trk
+            jsr         fifo_head
+            lda         m_h
+            cmp         m_bt
+            bne         @above
+            lda         m_h + 1
+            cmp         m_bt + 1
+            bne         @above
+            lda         m_h + 2
+            cmp         m_bt + 2
+            bne         @above
+            lda         trk
+            sta         m_best
+            jmp         @chosen
+@scan:
             lda         #$FF
             sta         m_best
             stz         trk
@@ -4277,6 +4470,9 @@ m_next:
             bcc         @track
             ldx         m_best
             bmi         @last
+            lda         #1
+            sta         m_fast
+@chosen:
             lda         m_bt
             sta         m_at
             lda         m_bt + 1

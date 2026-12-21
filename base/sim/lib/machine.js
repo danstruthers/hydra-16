@@ -19,8 +19,8 @@
 // (modules, sharedU, model, ramFault, u7Fault, aciaLine, stuckIrq, acia, paste, input, sd: block devices, rtc,
 // rtcBatteryLow, clock, trace, watches, pcWatches, marks, profile, profileTo, profileStep(task, page, pc, cycles, at): each instruction in the profile's window, ymLog, fmStraight (a board with the YM2151's left and right straight,
 // not V1.8D's crossed: ym2151.js), vera), and opt.log(text) for the watches and marks.  opt.sound: the chips' sound made (audio.js: m.audio, its listeners given what each run made).  opt.pcHost: what the serial port sends goes through its push(byte, cycle), which gives back the bytes that
-// are the console's (the rest are /pc's frames: pchost.js, run.js --pc-dir), and its send(bytes) is what the PC
-// sends.  opt.pcHist: count the instructions run at each page:PC (pcHist).  run(limit) runs to a cycle; the rest is
+// are the console's (the rest are /pc's and 9P's frames: pchost.js, run.js --pc-dir and --9p), and its send(bytes) is what the PC
+// sends; its tick(cycle), if it has one, is called after each run.  opt.pcHist: count the instructions run at each page:PC (pcHist).  run(limit) runs to a cycle; the rest is
 // its state, for a report.  For a debugger: opt.breaks ({ pc, page, bank, banks }: -1 for any; bank, the first of
 // banks of the task's paged ROM bank): run stops before the instruction at one, m.breakHit says which, and m.skipBreak = true goes past it the next
 // time; opt.readWatches ({ addr, task }), as opt.watches are for writes; opt.sharedWrite(id, offset, value, task,
@@ -120,7 +120,7 @@ function createMachine(opt) {
   let regT = rnd(256), regU = rnd(256), V = rnd(256), regW = rnd(256);
   let T = regT & 15, U = regU & 15, W = regW & 15;
   const m = { out: '' };                                      // The serial output (the ACIA's)
-  const smc = opt.smc ? createSmc(Object.assign({ log }, opt.smc === true ? {} : opt.smc)) : null;
+  const smc = opt.smc ? createSmc(Object.assign({ log, now: () => cpu.cyc }, opt.smc === true ? {} : opt.smc)) : null;
   const acia = createAcia({ clock: opt.clock, wdc: opt.acia === 'wdc', paste: opt.paste, flow: opt.flow, flowLag: opt.flowLag, input: opt.input, consoleOnly: !!opt.pcHost,
     keyboard: smc ? c => smc.type(c) : null,
     onTx: (v, t) => { for (const b of opt.pcHost ? opt.pcHost.push(v, t) : [v]) out(b, t); } });
@@ -485,6 +485,7 @@ function createMachine(opt) {
     else runTo(limit);
     flush();
     if (audio) audio.pump(cpu.cyc);
+    if (opt.pcHost && opt.pcHost.tick) opt.pcHost.tick(cpu.cyc);   // (Its time looked at: the 9P bridge's resends)
   }
   function runTo(limit) {
     if (!breaks.length && !calls && !traceLen && !opt.pcHist && !profiling(limit)) { runQuick(limit); return; }

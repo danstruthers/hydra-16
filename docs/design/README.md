@@ -37,6 +37,8 @@ chapters.
   importing music from other machines.
 * [PC.md](plans/PC.md): `/pc`, a folder on the PC served over the serial port by the PC tool, which is the terminal
   too: its protocol.
+* [9P.md](plans/9P.md): the other way round, the PC mounts the Hydra: `exportfs` serves the namespace as 9P2000,
+  its messages in frames of their own on the serial line, the PC tool's bridge a TCP port for any 9P client.
 * [DISKS.md](plans/DISKS.md): RAM and ROM disks as HydraFS volumes, with program caches.
 * [TASKS.md](plans/TASKS.md): fewer standing tasks: init becomes the shell, the kernel starts init for each window,
   a driver's own work between its calls (`SRV_NAP`), and GPIO, I2C and the input controller in `kdev`.

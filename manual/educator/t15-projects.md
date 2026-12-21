@@ -465,7 +465,7 @@ The sheet has two routes in, HyBASIC and HyForth. Both race the same routine, so
 **Understand it first.**
 
 1. On the manual's Hydra, the HyBASIC route shows about fifty times, with 2.7 seconds against a twentieth of a
-   second. The HyForth route shows about five times, with 40 ticks against 8. HyForth's own loop is ten times
+   second. The HyForth route shows about five times, with 39 ticks against 8. HyForth's own loop is ten times
    faster than HyBASIC's to begin with.
 2. By using two registers together. X is the low byte of a 16-bit count, and Y the high byte.
 3. `inx` adds 1 to X every time round. `iny` happens only when X goes round from $FF to $00. That's first on the

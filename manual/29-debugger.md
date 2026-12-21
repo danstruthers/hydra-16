@@ -317,13 +317,13 @@ db> d main+29 3
 db> b main+68
 db> c
 breakpoint 1
-PC=0898 A=20 X=2E Y=03 S=FD P=nv--dizC W=0 U=0 RAM=00 ROM=00
+PC=0898 A=20 X=2B Y=03 S=FD P=nv--dizC W=0 U=0 RAM=00 ROM=00
 0898  A9 D1     lda #$D1                 ; main+68
 db> s 4
 089A  85 02     sta r0                   ; main+6A
 089C  A9 09     lda #$09                 ; main+6C
 089E  85 03     sta r0+1                 ; main+6E
-PC=08A0 A=09 X=2E Y=03 S=FD P=nv--dizC W=0 U=0 RAM=00 ROM=00
+PC=08A0 A=09 X=2B Y=03 S=FD P=nv--dizC W=0 U=0 RAM=00 ROM=00
 08A0  20 03 F8  jsr ERRSTR               ; main+70
 db> q
 ```
@@ -360,15 +360,15 @@ task 3
 PC=0830 A=30 X=FF Y=02 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
 0830  9C 95 08  stz $0895
 db> c
-........PC=EF66 A=06 X=0E Y=03 S=FA P=nv--dIzc W=0 U=0 RAM=00 ROM=00 (in a call: its state 6)
-EF66  A5 A2     lda $A2
+........PC=EF76 A=06 X=0E Y=03 S=FA P=nv--dIzc W=0 U=0 RAM=00 ROM=00 (in a call: its state 6)
+EF76  A5 A2     lda $A2
 db> q
 
 />
 ```
 
 After eight dots, <kbd>CTRL</kbd>-<kbd>C</kbd> stopped it. `(in a call: its state 6)` means it was inside a system
-call, `SLEEP`, and state 6 is sleeping. The PC, $EF66, is in HydraOS's kernel. You can't step there, but `c` runs
+call, `SLEEP`, and state 6 is sleeping. The PC, $EF76, is in HydraOS's kernel. You can't step there, but `c` runs
 the program on, and `q` ends it.
 
 <kbd>CTRL</kbd>-<kbd>C</kbd> also stops an `n` or a `u` that's taking too long. So does a breakpoint inside a
@@ -388,8 +388,8 @@ task 2, as `ps` would tell you:
 /> sleep 100 &
 /> db -p 2
 task 2
-PC=EF66 A=06 X=51 Y=02 S=F9 P=nv--dIzc W=0 U=0 RAM=00 ROM=00 (in a call: its state 6)
-EF66  A5 A2     lda $A2
+PC=EF76 A=06 X=51 Y=02 S=F9 P=nv--dIzc W=0 U=0 RAM=00 ROM=00 (in a call: its state 6)
+EF76  A5 A2     lda $A2
 db> q
 ```
 

@@ -61,6 +61,50 @@ HyBASIC's `EDIT` command runs this program on the program in memory.
 
 `ed`, `more`; Chapter 11, under `edit`.
 
+## exportfs
+
+A program: serves its namespace as 9P2000, for a PC to mount.
+
+#### Syntax
+
+```text
+exportfs [-r root] [file]
+```
+
+#### Arguments
+
+`-r` *root*
+: The tree served: *root* and what is under it. Without it, `/`. A client's attach name (its `aname`) is a path
+  within it.
+
+*file*
+: The file the 9P messages are read from and written to. Without it, `/dev/ser9p`: the serial line's, with the
+  PC tool's bridge at its other end.
+
+#### Description
+
+`exportfs` reads a 9P2000 T-message from *file*, does it with the file calls in its own namespace, and writes the
+R-message back, one message at a time, until it is killed. The PC tool (`--9p`) and the emulator (`--9p`) give the
+serial line's messages a TCP port, so that any 9P client on the PC can mount the Hydra's tree (section 9.10).
+
+It speaks 9P2000, not 9P2000.u or 9P2000.L (it answers a client that asks for those with `9P2000`), with an
+`msize` of 512 at most (on the serial line, 240) and 240 at least; it needs no authentication. Every file's owner,
+group and last modifier is `hydra`. A directory's mode has `x` wherever it has `r`. Its errors are Unix's strings
+(`No such file or directory`, `Read-only file system` ...), which Linux's client turns back into its error numbers.
+It keeps 48 fids at once; the task's 16 file descriptors limit how many files can be open.
+
+A request that waits (a read of a window's `cons`, of an empty pipe) holds up the requests after it. The console's
+raw line, `/dev/ser`, is not served: its bytes are the 9P messages' own.
+
+#### Exit status
+
+It runs until it is killed. `1` after a message: `exportfs: /dev/ser9p: busy` (another program has it open),
+`exportfs: /nothing: not found` (no such *root*), or a failed read or write of *file*. `usage` for bad arguments.
+
+#### See also
+
+`docs/design/plans/9P.md`; section 9.10.
+
 ## forth
 
 A program: HyForth.
@@ -526,12 +570,13 @@ mkdir [-p] dir ...
 #### Description
 
 Each directory is made, empty. Without `-p`, the directory it goes in must exist, and the directory itself must
-not.
+not. With `-p`, each directory on the way is looked for before it's made, so one that's a mount point, as `/sram`
+or a card's `/sd/0`, counts as there.
 
 #### Exit status
 
 Empty on success. `1` if any could not be made: `already exists`, `not found` (the directory it would go in),
-`read-only`.
+`read-only`, `not a directory` (with `-p`, a file on the way), `no such device` (no card there).
 
 #### See also
 

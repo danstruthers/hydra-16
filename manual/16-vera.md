@@ -258,6 +258,10 @@ terminal would send for it. So everything works the same from the keyboard as fr
 The keyboard's lights follow its lock keys. As the Hydra starts, `kdev` looks for the keyboard controller three
 times, a second apart. If it doesn't find one, it reads no keys, and doesn't look again.
 
+The keyboard controller has an **activity light** too (on the Hydra's own Vera X card, the yellow one marked `ACT`).
+It comes on while an SD card is being read or written, and goes out a moment after. Parts of the card the Hydra has read
+recently are kept in memory, so reading a small file again may not light it.
+
 **Seats.** Normally the screen and the serial terminal show the same window, and keys from either go to it. With
 `echo seats >/dev/consctl`, they become two **seats**. Each shows its own window, and has its own keys. The
 keyboard's keys go to the screen's seat. So two people can use one Hydra at once, each with their own shell.

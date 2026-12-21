@@ -30,6 +30,7 @@ HWT_TESTS:
             HWT_TEST    'C', HWT_T_I2C,     HWT_N_I2C,      0
             HWT_TEST    'X', HWT_T_SLOTS,   HWT_N_SLOTS,    0
             HWT_TEST    'H', HWT_T_HOLD,    HWT_N_HOLD,     HWT_NOT_ALL
+            HWT_TEST    'M', HWT_T_MODPROBE, HWT_N_MODPROBE, HWT_NOT_ALL
             .byte       0
 
 HWT_N_CPU:      .byte   "CPU", 0
@@ -49,6 +50,7 @@ HWT_N_SPI:      .byte   "SPI devices", 0
 HWT_N_I2C:      .byte   "I2C bus", 0
 HWT_N_SLOTS:    .byte   "slot cards", 0
 HWT_N_HOLD:     .byte   "hold a task (probe)", 0
+HWT_N_MODPROBE: .byte   "probe a RAM module", 0
 
 .include "hwt_regs.s"
 .include "hwt_mem.s"

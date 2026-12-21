@@ -13,7 +13,7 @@
 //   expect           lines the output must have (for a test without "PASS")
 //   machine          the emulator's options for it (sim/lib/machine.js): faults, keys typed (input), modules
 //   send             { after: a mark, bytes: [...] }: the PC sends them, back to back, when the mark is out
-//   pc               { files, readOnly, damage }: a folder at /pc, the emulator the PC tool (sim/test.js: pcFolder);
+//   pc               { files, readOnly, damage, drives }: a folder at /pc, the emulator the PC tool (sim/test.js: pcFolder);
 //                    check(m) has it as m.pc ({ dir, host })
 //   budgets          [{ what, from, to, minus, per, max }]: the cycles between two marks (less those between the
 //                    two marks in minus, a baseline), divided by per, at most max (a number, or a function of the

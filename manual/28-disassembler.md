@@ -381,10 +381,10 @@ lib disasm
 
 ```session indented
 /> hex f800 4 disasm decimal
- F800  4C C2 EF  jmp $EFC2
- F803  4C C8 F2  jmp $F2C8
- F806  4C CE F2  jmp $F2CE
- F809  4C 76 EF  jmp $EF76
+ F800  4C D2 EF  jmp $EFD2
+ F803  4C D8 F2  jmp $F2D8
+ F806  4C DE F2  jmp $F2DE
+ F809  4C 86 EF  jmp $EF86
 /> hex f950 2 disasm decimal
  F950  4C 7B E2  jmp $E27B
  F953  4C 3F E3  jmp $E33F

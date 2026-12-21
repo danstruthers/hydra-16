@@ -1,7 +1,8 @@
 ; ****************************************************************************
 ; mkdir [-p] dir ... - each directory made (CREATE, DM_DIR).  -p: the directories it's in too, as needed, and one
-; that's there already isn't an error.  One that can't be made is said ("mkdir: dir: why"), and mkdir ends with
-; code 1.
+; that's there already isn't an error: each looked for first (STAT), as Unix's mkdir -p does, for a mount point's
+; server, asked to make its own root (/sram, /sd, /rom) or a card (/sd/0), doesn't answer E_EXIST.  One that can't be
+; made is said ("mkdir: dir: why"), and mkdir ends with code 1.
 
 .include "hydra.inc"
 .include "hyx2.inc"
@@ -14,6 +15,8 @@ F_P             = $01           ; -p
 
 .bss
 path:       .res        PATH_MAX + 1                        ; (-p: the directories it's in, in turn)
+st:         .res        SR_SIZE                             ; (-p: what's there)
+isfile:     .res        1                                   ; (-p: the error if a file's there)
 
 .code
 main:
@@ -60,10 +63,9 @@ parents:
             lda         #0
             sta         path,Y
             phy
-            LDR         r0, path
-            jsr         make
+            lda         #E_NOTDIR                           ; (A file there: not a directory)
+            jsr         pmake
             ply
-            jsr         there
             bcs         @done
             lda         #'/'
             sta         path,Y
@@ -73,9 +75,8 @@ parents:
 
 @whole:
             sta         path,Y
-            LDR         r0, path
-            jsr         make
-            jmp         there
+            lda         #E_EXIST                            ; (A file there: there already)
+            jmp         pmake
 
 @done:
             rts
@@ -84,6 +85,32 @@ parents:
             lda         #E_NAMETOOLONG
             sec
             rts
+
+; The directory at path made, or one there already (STAT: a directory; a mount point's too, as /sram, whose server
+; doesn't answer E_EXIST when asked to make it).  IN: .A = the error if a file's there.  OUT: C = 0; or C = 1, .A =
+; the error (STAT's but E_NOENT: no card in /sd/1, E_NODEV; or make's)
+pmake:
+            sta         isfile
+            LDR         r0, path
+            LDR         r1, st
+            jsr         STAT
+            bcs         @none
+            lda         st + SR_QTYPE
+            and         #QT_DIR
+            clc
+            bne         @done
+            lda         isfile
+            sec
+@done:
+            rts
+
+@none:
+            cmp         #E_NOENT                            ; (Not there: made)
+            sec
+            bne         @done
+            LDR         r0, path
+            jsr         make
+            ; (Falls into there)
 
 ; make's C and .A, with a directory there already as good as made (E_EXIST: C = 0)
 there:

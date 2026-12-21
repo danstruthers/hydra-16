@@ -151,20 +151,31 @@ HWT_PAGE_FAULT:
 ; which the patterns, the same in every task, don't show).  Then each task's zero page (not $00-$01: the
 ; bank registers), its stack page, and $0200-$7FFF (task RTC_TASK's to RTC_REGS: a DS1747's clock registers
 ; may be there).  A task's zero page and stack page are tested with no stack and no zero page
-; (HWT_REG_PAGE), then the rest with HWT_PAGES, run in the task (its stack and zero page just tested).  A
-; fault: FAIL, the task, where and the bad bits; or the task, whose mark it has, and U7's lines that differ.
+; (HWT_REG_PAGE), then the rest with HWT_PAGES, run in the task (its stack and zero page just tested): tasks
+; 0 to F, each one's number shown as a step while it's tested.  A fault: FAIL, the task, where and the bad
+; bits; or the task, whose mark it has, and U7's lines that differ; or the copy of task 0's zero page and stack
+; that shared bank $F0 (U25) didn't keep (HWT_TASK_ZERO).
 HWT_T_TASKRAM:
+            ldx         #0
+            jsr         HWT_STEP
+            .byte       "marks", 0
             jsr         HWT_TASK_MARKS
             bcs         @marks_bad
-            ldx         #15
+            ldx         #0
 
 @task:
             stx         HWT_T0
+            txa
+            ldx         #1
+            jsr         HWT_STEP
+            .byte       "task ", 0
+            ldx         HWT_T0
             jsr         HWT_TASK_ONE
             bcs         @fault
             ldx         HWT_T0
-            dex
-            bpl         @task
+            inx
+            cpx         #16
+            bne         @task
             rts
 
 @fault:                                                     ; (.A = the page, .X = the offset, .Y = the bits)
@@ -173,6 +184,16 @@ HWT_T_TASKRAM:
             .byte       "task ", 0
             lda         HWT_T0
             jsr         HWT_HEX1
+            pla
+            cmp         #$80                                ; (Task 0's copy, in shared bank $F0)
+            bcc         :+
+            pha
+            jsr         HWT_PRINT
+            .byte       ": its copy in shared bank F0 (U25, test 3) at ", 0
+            pla
+            jmp         HWT_PAGE_FAULT
+:
+            pha
             lda         #' '
             jsr         HWT_PUTC
             pla
@@ -314,21 +335,70 @@ HWT_TASK_ONE:
             sec
             rts
 
-; Task 0's: its zero page and stack are kept in shared bank $F0 ($8000-$81FF: $00 is $F0) while they're
-; tested, and put back before anything that needs them (the fault, if there is one, kept at $8200)
+; Task 0's: its zero page and stack are kept in shared bank $F0 while they're tested, twice ($8000-$81FF and
+; $8400-$85FF: $00 is $F0), and put back before anything that needs them (the fault, if there is one, kept
+; at $8200).  The copies are read back first: if shared bank $F0 doesn't keep them, the zero page and stack
+; aren't touched (a fault at $80xx-$85xx: the copies' place).  What's put back is read back too, against
+; both copies, and put back again if it differs (a read that came back wrong once); if it never comes back
+; right (or the copies no longer agree), the test can't go on (the menu again, after FAIL), rather than
+; return through a stack that isn't its own.
+HWT_TASK_ZERO_COPY2 = $0400     ; (The second copy's offset from the first)
 HWT_TASK_ZERO:
             ldx         #0
 :
             lda         $00,X
             sta         $8000,X
+            sta         $8000 + HWT_TASK_ZERO_COPY2,X
             lda         $0100,X
             sta         $8100,X
+            sta         $8100 + HWT_TASK_ZERO_COPY2,X
+            inx
+            bne         :-
+            ldx         #2                                  ; The copies kept?  ($00-$01: the bank registers)
+:
+            lda         $00,X
+            eor         $8000,X
+            bne         @nocopy
+            lda         $00,X
+            eor         $8000 + HWT_TASK_ZERO_COPY2,X
+            bne         @nocopy2
+            inx
+            bne         :-
+:
+            lda         $0100,X
+            eor         $8100,X
+            bne         @nocopy1
+            lda         $0100,X
+            eor         $8100 + HWT_TASK_ZERO_COPY2,X
+            bne         @nocopy3
             inx
             bne         :-
             stz         $8200                               ; (No fault yet)
             HWT_REG_PAGE $00, 2, @zp_bad
             HWT_REG_PAGE $0100, 0, @st_bad
             bra         @back
+
+@nocopy:                                                    ; (.A = the bad bits, .X = the offset: .A = the page)
+            ldy         #$80
+            bra         @nocopy_at
+
+@nocopy1:
+            ldy         #$81
+            bra         @nocopy_at
+
+@nocopy2:
+            ldy         #$80 + >HWT_TASK_ZERO_COPY2
+            bra         @nocopy_at
+
+@nocopy3:
+            ldy         #$81 + >HWT_TASK_ZERO_COPY2
+
+@nocopy_at:
+            phy
+            tay
+            pla
+            sec
+            rts
 
 @zp_bad:
             ldy         #$00
@@ -345,6 +415,8 @@ HWT_TASK_ZERO:
             sta         $8200
 
 @back:
+            ldy         #8                                  ; (Tries)
+@put:
             ldx         #2                                  ; Both back
 :
             lda         $8000,X
@@ -356,6 +428,55 @@ HWT_TASK_ZERO:
             sta         $0100,X
             inx
             bne         :-
+            ldx         #2                                  ; And read back (both copies the same, still)
+:
+            lda         $00,X
+            cmp         $8000,X
+            bne         @again
+            cmp         $8000 + HWT_TASK_ZERO_COPY2,X
+            bne         @again
+            inx
+            bne         :-
+:
+            lda         $0100,X
+            cmp         $8100,X
+            bne         @again1
+            cmp         $8100 + HWT_TASK_ZERO_COPY2,X
+            bne         @again1
+            inx
+            bne         :-
+            bra         @put_back
+
+@again:
+            dey
+            bne         @put
+            lda         #$00
+            bra         @lost
+
+@again1:
+            dey
+            bne         @put
+            lda         #$01
+
+@lost:                                                      ; (.A = the page, .X = the offset)  The zero page and
+            tay                                             ;   stack aren't the test's: FAIL, and the menu again
+            lda         HWT_STEPN                           ; (The step's width, if it's one: erased)
+            cmp         #16
+            bcc         :+
+            stz         HWT_STEPN
+:
+            stz         HWT_FAIL1
+            jsr         HWT_FAIL
+            .byte       "task 0: page 0 and stack not put back: ", 0
+            tya
+            jsr         HWT_HEX2
+            txa
+            jsr         HWT_HEX2
+            jsr         HWT_PRINT
+            .byte       " (U7, or U25: test 3)", ASCII_CR, ASCII_LF, "hwtest: stopped", ASCII_CR, ASCII_LF, 0
+            jmp         HWT_MENU
+
+@put_back:
             lda         $8200                               ; A fault?
             beq         :+
             lda         $8201
@@ -380,9 +501,12 @@ HWT_TASK_ZERO:
 
 ; ****************************************************************************
 ; Shared RAM: each of its 256 banks (U = 0-F, bank IDs $F0-$FF) gets its mark; then every byte of one bank
-; of each chip ($F0, $F4, $F8, $FC with U = 0), or of all 256 (full).  A fault: FAIL, the shared bank ID
-; (U and the bank), where, and the bad bits.
+; of each chip ($F0, $F4, $F8, $FC with U = 0), or of all 256 (full), each one's ID shown as a step while it's
+; tested.  A fault: FAIL, the shared bank ID (U and the bank), where, and the bad bits.
 HWT_T_SHARED:
+            ldx         #0
+            jsr         HWT_STEP
+            .byte       "marks", 0
             ldx         #0                                  ; The marks: shared bank ID (U << 4 | bank), and
 :                                                           ;   its complement at the end
             jsr         HWT_SHARED_AT
@@ -425,6 +549,11 @@ HWT_T_SHARED:
             bne         @next
 :
             stx         HWT_T0
+            txa
+            ldx         #2
+            jsr         HWT_STEP
+            .byte       "bank ", 0
+            ldx         HWT_T0
             jsr         HWT_SHARED_AT
             lda         #$80
             ldx         #$A0
@@ -571,9 +700,10 @@ HWT_SHARED_AT:
 
 ; ****************************************************************************
 ; The task RAM modules: the ones there are (a byte of bank $m0 keeps what's written); each bank of each
-; module, in each task, gets its mark (the task and the bank); then every byte of each module's first bank
-; (task 0), or of all its banks in all tasks (full).  It says which modules it found.  A fault: FAIL, the
-; module's bank, the task, where, and the bad bits.
+; module, in each task, gets its mark (the task and the bank, at $8000, and its complement at $9FFF); then
+; every byte of each module's first bank (task 0), or of all its banks in all tasks (full).  It says which
+; modules it found.  A fault: FAIL, the module's bank, the task, where, and the bad bits; it goes on, each
+; fault after the first on a line of its own, up to 8 (HWT_MOD_FAULT).
 HWT_T_MODULES:
             jsr         HWT_MODS_FIND
             lda         HWT_MODS
@@ -583,49 +713,60 @@ HWT_T_MODULES:
             .byte       "none ", 0
             rts
 :
+            stz         HWT_T6                              ; (The faults told: HWT_MOD_FAULT)
             ldx         #0                                  ; Each module found
             stx         HWT_T2
 
 @module:
             jsr         HWT_MOD_THERE
             bcc         @next_module
+            bit         HWT_T6                              ; (After a fault, the module numbers go on a
+            bpl         :+                                  ;   line of their own)
+            lda         #$80
+            trb         HWT_T6
+            jsr         HWT_CRLF
+            jsr         HWT_PRINT
+            .byte       "  ", 0
+:
             lda         HWT_T2
             jsr         HWT_HEX1
             lda         #' '
             jsr         HWT_PUTC
+            ldx         #0
+            jsr         HWT_STEP
+            .byte       "marks", 0
             jsr         HWT_MOD_MARKS
-            bcs         @mark_bad
+            bcs         @stop
             jsr         HWT_MOD_BYTES
-            bcs         @fault
+            bcs         @stop
 
 @next_module:
             inc         HWT_T2
             ldx         HWT_T2
             cpx         #15
             bne         @module
+
+@stop:
             rts
 
-@mark_bad:                                                  ; (.A = the bank, .X = the task, .Y = what it read)
-            sta         HWT_T0
-            stx         HWT_T1
-            sty         HWT_T3
-            jsr         HWT_FAIL
-            .byte       "bank ", 0
-            lda         HWT_T0
-            jsr         HWT_HEX2
-            jsr         HWT_PRINT
-            .byte       " task ", 0
-            lda         HWT_T1
-            jsr         HWT_HEX1
-            jsr         HWT_PRINT
-            .byte       " read ", 0
-            lda         HWT_T3
-            jmp         HWT_HEX2
-
-@fault:                                                     ; (HWT_T0 = the bank, HWT_T1 = the task)
+; A fault in the module test (HWT_T0 = the bank, HWT_T1 = the task; .A = the page, .X = the offset, .Y = the
+; bad bits): "bank BB task T AAAA bits XX", after FAIL (the first) or on a line of its own (the next ones), and
+; counted (HWT_T6's low bits; bit 7: a module's number after it goes on a new line).  After the eighth,
+; "stopped at 8 faults".  OUT: C = 0: go on; C = 1: stop.  Modifies: .A, .X, .Y
+HWT_MOD_FAULT:
             pha
+            phx
+            phy
+            lda         HWT_FAIL1
+            bne         @next
             jsr         HWT_FAIL
             .byte       "bank ", 0
+            bra         @bank
+@next:
+            jsr         HWT_CRLF
+            jsr         HWT_PRINT
+            .byte       "  bank ", 0
+@bank:
             lda         HWT_T0
             jsr         HWT_HEX2
             jsr         HWT_PRINT
@@ -634,8 +775,23 @@ HWT_T_MODULES:
             jsr         HWT_HEX1
             lda         #' '
             jsr         HWT_PUTC
+            ply
+            plx
             pla
-            jmp         HWT_PAGE_FAULT
+            jsr         HWT_PAGE_FAULT
+            lda         #$80
+            tsb         HWT_T6
+            inc         HWT_T6
+            lda         HWT_T6
+            and         #$0F
+            cmp         #8
+            bcc         @go                                 ; (C = 0)
+            jsr         HWT_CRLF
+            jsr         HWT_PRINT
+            .byte       "  stopped at 8 faults", 0
+            sec
+@go:
+            rts
 
 ; The modules there are: HWT_MODS bit m (a byte of bank $m0, in task 0, keeps $55 and $AA).
 ; Modifies: .A, .X, .Y
@@ -701,8 +857,9 @@ HWT_MOD_THERE:
 
 ; Module HWT_T2's marks: in each task, each of its 16 banks gets (the task << 4 ^ the bank ID) at its start
 ; and the complement at its end, all written before any is read.  (In task t, its zero page's HWT_SV holds
-; the bank ID: no other memory is used with T switched.)
-; OUT: C = 0; or C = 1: .A = the bank, .X = the task, .Y = what it read.  Modifies: .A, .X, .Y
+; the bank ID, and a fault's HWT_SV and HWT_SW: no other memory is used with T switched.)  A bad mark: told
+; (HWT_MOD_FAULT: the mark at $8000, or its complement at $9FFF), and on to the next bank.
+; OUT: C = 0; or C = 1: the eighth fault told (stop).  Modifies: .A, .X, .Y, HWT_T0, HWT_T1, HWT_T4, HWT_T5
 HWT_MOD_MARKS:
             lda         HWT_T2
             asl
@@ -738,8 +895,9 @@ HWT_MOD_MARKS:
 
 @rtask:
             ldy         HWT_T3
+
+@rbank:
             stx         T_REGISTER
-:
             sty         RAM_BANK_REG
             sty         HWT_SV
             txa
@@ -748,37 +906,67 @@ HWT_MOD_MARKS:
             asl
             asl
             eor         HWT_SV
-            cmp         $8000
-            bne         @bad
+            eor         $8000                               ; (Each read once: the bits that differ, from
+            bne         @bad                                ;   the read that found them)
+            txa
+            asl
+            asl
+            asl
+            asl
+            eor         HWT_SV
             eor         #$FF
-            cmp         $9FFF
-            bne         @bad
-            iny
-            tya
-            and         #$0F
-            bne         :-
+            eor         $9FFF
+            bne         @bad_end
             lda         #$F0
             sta         RAM_BANK_REG
             stz         T_REGISTER
+
+@rnext:
+            iny
+            tya
+            and         #$0F
+            bne         @rbank
             dex
             bpl         @rtask
             clc
             rts
 
-@bad:                                                       ; (In task .X, bank .Y)
-            lda         $8000
-            sta         HWT_SW                              ; (In task .X's zero page, until .A is free)
+@bad_end:                                                   ; (In task .X, bank .Y: the complement at $9FFF
+            sta         HWT_SW                              ;   wrong, .A its bad bits: in task .X's zero
+            lda         #$FF                                ;   page, until .A is free)
+            bra         @bad_at
+@bad:                                                       ; (In task .X, bank .Y: the mark at $8000 wrong)
+            sta         HWT_SW
+            lda         #$00
+@bad_at:
+            sta         HWT_SV                              ; (Its offset in the page)
             lda         #$F0
             sta         RAM_BANK_REG
-            tya
-            ldy         HWT_SW
+            lda         HWT_SW                              ; The bad bits and the offset to task 0's zero
+            stz         T_REGISTER                          ;   page (.X, .Y: the task and the bank)
+            sta         HWT_T4
+            stx         T_REGISTER
+            lda         HWT_SV
             stz         T_REGISTER
-            sec
+            sta         HWT_T5
+            sty         HWT_T0                              ; Told (the bank and the task: HWT_T0, HWT_T1)
+            stx         HWT_T1
+            tax                                             ; (Its offset, and its page: $80 or $9F)
+            and         #$1F
+            ora         #$80
+            ldy         HWT_T4
+            jsr         HWT_MOD_FAULT
+            bcs         @stop
+            ldx         HWT_T1
+            ldy         HWT_T0
+            jmp         @rnext
+
+@stop:
             rts
 
 ; Module HWT_T2's bytes: its first bank, in task 0; or (full) all its banks, in each task (HWT_PAGES run in
-; the task).  OUT: C = 0; or C = 1: as HWT_PAGES's, HWT_T0 = the bank, HWT_T1 = the task
-; Modifies: .A, .X, .Y
+; the task), the task shown as a step.  A bad byte: told (HWT_MOD_FAULT), and on from the next page.
+; OUT: C = 0; or C = 1: the eighth fault told (stop).  Modifies: .A, .X, .Y, HWT_T0, HWT_T1
 HWT_MOD_BYTES:
             lda         HWT_T2
             asl
@@ -789,11 +977,21 @@ HWT_MOD_BYTES:
             stz         HWT_T1
 
 @bank:
+            lda         HWT_T0                              ; A task's first bank: the task, as a step
+            and         #$0F
+            bne         :+
+            lda         HWT_T1
+            ldx         #1
+            jsr         HWT_STEP
+            .byte       "task ", 0
+:
+            lda         #$80                                ; (From its first page)
+
+@pages:
             ldy         HWT_T0                              ; (Task 0's: read before T changes)
             ldx         HWT_T1
             stx         T_REGISTER                          ; The task, and the bank in its bank register
             sty         RAM_BANK_REG
-            lda         #$80
             ldx         #$A0
             jsr         HWT_PAGES                           ; (Seed: the bank ID, .Y)
             pha
@@ -801,7 +999,15 @@ HWT_MOD_BYTES:
             sta         RAM_BANK_REG
             pla
             stz         T_REGISTER
+            bcc         :+
+            pha                                             ; A bad byte: told, and on from the next page
+            jsr         HWT_MOD_FAULT
+            pla
             bcs         @done
+            inc
+            cmp         #$A0
+            bne         @pages
+:
             bit         HWT_MODE
             bpl         @ok                                 ; (Quick: the first bank, in task 0)
             inc         HWT_T0                              ; Full: the next bank; then the next task
@@ -820,5 +1026,428 @@ HWT_MOD_BYTES:
 @ok:
             clc
 
+@done:
+            rts
+
+; ****************************************************************************
+; Probe a RAM module (M, not in A, F or L): for a module that isn't found, or one that fails, which of its lines
+; is at fault, by the card's pins (a stack of cards: the pin that doesn't reach the card above).  The module
+; typed (0-E), its first bank in task 0: its data lines (J2 pins 1-8: walking ones and zeros; if every read is
+; the same whatever is written, nothing answers: its select, power or R/W); then, if they're good, its address
+; lines (J2 pins 12-24), its bank lines (J1 pins 9-12) and its task lines (J1 pins 5-8).  Then it reads the
+; bank over and over, until a key: its select, J1 pin 18 + the module (nBRCm_S), pulses on each card it reaches.
+HWT_T_MODPROBE:
+            jsr         HWT_PRINT
+            .byte       "module (0-E)? ", 0
+            jsr         HWT_GETHEX
+            bcs         :+
+            cmp         #15
+            bcc         @module
+:
+            lda         #' '                                ; (After the key's echo)
+            jsr         HWT_PUTC
+            jsr         HWT_FAIL
+            .byte       "not a module (0-E)", 0
+            rts
+
+@module:
+            sta         HWT_T2                              ; (The module)
+            asl
+            asl
+            asl
+            asl
+            sta         HWT_T3                              ; (Its first bank)
+            jsr         HWT_MP_DATA
+            bcs         @hold                               ; (The rest needs its data lines)
+            jsr         HWT_MP_ADDR
+            jsr         HWT_MP_BANKS
+            jsr         HWT_MP_TASKS
+
+@hold:
+            jsr         HWT_PRINT
+            .byte       ASCII_CR, ASCII_LF, "  reading bank ", 0
+            lda         HWT_T3
+            jsr         HWT_HEX2
+            jsr         HWT_PRINT
+            .byte       " over and over (a key ends it): J1 pin ", 0
+            jsr         HWT_MP_SELPIN
+            jsr         HWT_PRINT
+            .byte       " pulses on each card it reaches ... ", 0
+            jsr         HWT_TX_IDLE                         ; (All of that sent first)
+            lda         HWT_T3
+            sta         RAM_BANK_REG
+:
+            lda         $8000
+            lda         ACIA_R_STATUS
+            and         #ACIA_STATUS_BIT_RDRF
+            beq         :-
+            lda         ACIA_R_DATA                         ; (The key: dropped)
+            jsr         HWT_BANKS_F0
+            jsr         HWT_PRINT
+            .byte       "released ", 0
+            rts
+
+; The module's select pin: J1 pin 18 + the module, in decimal.  Modifies: .A, .Y
+HWT_MP_SELPIN:
+            lda         HWT_T2
+            clc
+            adc         #18
+            ldy         #0
+            jmp         HWT_DEC_AY
+
+; A line: .X then " (pin " .Y ")", in decimal.  Preserves .X.  Modifies: .A, .Y
+HWT_MP_PIN:
+            phy
+            txa
+            ldy         #0
+            jsr         HWT_DEC_AY
+            jsr         HWT_PRINT
+            .byte       " (pin ", 0
+            pla
+            ldy         #0
+            jsr         HWT_DEC_AY
+            lda         #')'
+            jmp         HWT_PUTC
+
+; A fault found: the test fails (no ok after it), and a list of lines starts.  Preserves .X, .Y
+HWT_MP_BAD:
+            lda         #1
+            sta         HWT_FAIL1
+            stz         HWT_T0                              ; (None of its lines listed yet: HWT_MP_SEP)
+            rts
+
+; Before a line in a list: ", " (or " " before the first).  Preserves .X, .Y.  Modifies: .A
+HWT_MP_SEP:
+            lda         HWT_T0
+            beq         :+
+            lda         #','
+            jsr         HWT_PUTC
+:
+            lda         #' '
+            inc         HWT_T0
+            jmp         HWT_PUTC
+
+; "good" if HWT_T4 and HWT_T5 (the bad lines) are both 0: Z = 1.  Modifies: .A
+HWT_MP_GOOD:
+            lda         HWT_T4
+            ora         HWT_T5
+            bne         :+
+            jsr         HWT_PRINT
+            .byte       " good", 0
+            lda         #0
+:
+            rts
+
+; The data lines, at $8000 of the module's first bank: each pattern written, then read back.  HWT_T4: the bits
+; that read 0 where 1 was written; HWT_T5: 1 where 0 was; HWT_T6 <> 0: the reads weren't all the same.
+; OUT: C = 1: not good (the rest isn't tested).  Modifies: .A, .X, .Y
+HWT_MP_DATA:
+            jsr         HWT_PRINT
+            .byte       ASCII_CR, ASCII_LF, "  data lines (J2 pins 1-8):", 0
+            stz         HWT_T4
+            stz         HWT_T5
+            stz         HWT_T6
+            lda         HWT_T3
+            sta         RAM_BANK_REG
+            ldy         #0
+@pattern:
+            lda         HWT_MP_PATTERNS,Y
+            sta         $8000
+            lda         $8000
+            sta         HWT_T1                              ; (What it read)
+            cpy         #0
+            bne         :+
+            sta         HWT_T7                              ; (The first read)
+:
+            eor         HWT_T7                              ; (The bits that differ from the first read's)
+            tsb         HWT_T6
+            lda         HWT_MP_PATTERNS,Y                   ; Read 1 where 0 was written
+            eor         #$FF
+            and         HWT_T1
+            tsb         HWT_T5
+            lda         HWT_T1                              ; Read 0 where 1 was
+            eor         #$FF
+            and         HWT_MP_PATTERNS,Y
+            tsb         HWT_T4
+            iny
+            cpy         #HWT_MP_NPATTERNS
+            bne         @pattern
+            lda         #$F0
+            sta         RAM_BANK_REG
+            lda         HWT_T6
+            beq         :+
+            jmp         @answers
+:
+            jsr         HWT_MP_BAD                          ; Every read the same: nothing answers
+            jsr         HWT_PRINT
+            .byte       " nothing answers: it reads ", 0
+            lda         HWT_T7
+            jsr         HWT_HEX2
+            jsr         HWT_PRINT
+            .byte       " whatever is written", ASCII_CR, ASCII_LF
+            .byte       "    check its select, J1 pin ", 0
+            jsr         HWT_MP_SELPIN
+            jsr         HWT_PRINT
+            .byte       " (nBRC", 0
+            lda         HWT_T2
+            ldy         #0
+            jsr         HWT_DEC_AY
+            jsr         HWT_PRINT
+            .byte       "_S), and its card's jumper;", ASCII_CR, ASCII_LF
+            .byte       "    J1 pins 13-14 (RWB, !RWB) and 15-17 (GND); J2 pins 9-11 (+5V)", 0
+            sec
+            rts
+
+@answers:
+            jsr         HWT_MP_GOOD
+            beq         @good
+            jsr         HWT_MP_BAD
+            ldx         #0                                  ; Each bad line: " D3 (pin 4) reads 0"
+@line:
+            lda         HWT_T4
+            ora         HWT_T5
+            and         HWT_BITS,X
+            beq         @next
+            jsr         HWT_MP_SEP
+            lda         #'D'
+            jsr         HWT_PUTC
+            txa
+            inc
+            tay
+            jsr         HWT_MP_PIN
+            lda         HWT_T4
+            and         HWT_BITS,X
+            beq         @reads1
+            lda         HWT_T5
+            and         HWT_BITS,X
+            bne         @wrong
+            jsr         HWT_PRINT
+            .byte       " reads 0", 0
+            bra         @next
+@reads1:
+            jsr         HWT_PRINT
+            .byte       " reads 1", 0
+            bra         @next
+@wrong:
+            jsr         HWT_PRINT
+            .byte       " wrong", 0
+@next:
+            inx
+            cpx         #8
+            bne         @line
+            sec
+            rts
+
+@good:
+            clc
+            rts
+
+HWT_MP_PATTERNS:
+            .byte       $01, $02, $04, $08, $10, $20, $40, $80
+            .byte       $FE, $FD, $FB, $F7, $EF, $DF, $BF, $7F
+            .byte       $00, $FF, $55, $AA
+HWT_MP_NPATTERNS = * - HWT_MP_PATTERNS
+
+; The address lines, A0-A12 (as POST's test): $8000 = 0, $8000 + 2^n = n + 1; line n is bad if $8000 + 2^n
+; reads back wrong, or its write landed on $8000.  HWT_T4.HWT_T5: the bad lines.  Modifies: .A, .X, .Y
+HWT_MP_ADDR:
+            jsr         HWT_PRINT
+            .byte       ASCII_CR, ASCII_LF, "  address lines (J2 pins 12-24):", 0
+            stz         HWT_T4
+            stz         HWT_T5
+            lda         HWT_T3
+            sta         RAM_BANK_REG
+            stz         $8000
+            ldx         #0                                  ; Pass 0 writes, pass 1 checks
+@pass:
+            lda         #1
+            sta         HWT_Q                               ; (2^n)
+            stz         HWT_Q + 1
+            ldy         #1                                  ; (n + 1)
+@line:
+            lda         HWT_Q
+            sta         HWT_P
+            lda         HWT_Q + 1
+            ora         #$80
+            sta         HWT_P + 1
+            tya
+            cpx         #0
+            bne         :+
+            sta         (HWT_P)
+            bra         @next
+:
+            cmp         $8000
+            beq         @bad
+            cmp         (HWT_P)
+            beq         @next
+@bad:
+            lda         HWT_Q
+            tsb         HWT_T4
+            lda         HWT_Q + 1
+            tsb         HWT_T5
+@next:
+            iny
+            asl         HWT_Q
+            rol         HWT_Q + 1
+            lda         HWT_Q + 1
+            cmp         #$20                                ; (Past A12)
+            bne         @line
+            inx
+            cpx         #2
+            bne         @pass
+            lda         #$F0
+            sta         RAM_BANK_REG
+            jsr         HWT_MP_GOOD
+            beq         @done
+            jsr         HWT_MP_BAD
+            ldx         #0                                  ; Each bad line: " A5 (pin 17)"
+@each:
+            lsr         HWT_T5
+            ror         HWT_T4
+            bcc         :+
+            jsr         HWT_MP_SEP
+            lda         #'A'
+            jsr         HWT_PUTC
+            txa
+            clc
+            adc         #12
+            tay
+            jsr         HWT_MP_PIN
+:
+            inx
+            cpx         #13
+            bne         @each
+@done:
+            rts
+
+; The bank lines: banks (its first) ^ 8, ^ 4, ^ 2, ^ 1, then its first, each given its mark (the line, 0 for the
+; first), then each read back: a line is bad if its bank doesn't keep its mark.  HWT_T4: the bad lines, as bank
+; bits.  (On the V1 board bank bits 2 and 3 trade places: bit 2 is RAMB3, J1 pin 12.)  Modifies: .A, .X, .Y
+HWT_MP_BANKS:
+            jsr         HWT_PRINT
+            .byte       ASCII_CR, ASCII_LF, "  bank lines (J1 pins 9-12):", 0
+            stz         HWT_T4
+            stz         HWT_T5
+            ldx         #8
+:
+            txa
+            eor         HWT_T3
+            sta         RAM_BANK_REG
+            stx         $8000
+            txa
+            lsr
+            tax
+            bne         :-
+            lda         HWT_T3
+            sta         RAM_BANK_REG
+            stz         $8000
+            ldx         #8
+@check:
+            txa
+            eor         HWT_T3
+            sta         RAM_BANK_REG
+            txa
+            cmp         $8000
+            beq         :+
+            tsb         HWT_T4
+:
+            txa
+            lsr
+            tax
+            bne         @check
+            lda         HWT_T3                              ; (Its first: still 0?  Else, whose mark)
+            sta         RAM_BANK_REG
+            lda         $8000
+            and         #$0F
+            tsb         HWT_T4
+            lda         #$F0
+            sta         RAM_BANK_REG
+            jsr         HWT_MP_GOOD
+            beq         @done
+            jsr         HWT_MP_BAD
+            ldx         #0                                  ; Each bad line: " RAMB3 (pin 12)"
+@each:
+            lda         HWT_T4
+            and         HWT_BITS,X
+            beq         :+
+            jsr         HWT_MP_SEP
+            jsr         HWT_PRINT
+            .byte       "RAMB", 0
+            phx
+            ldy         HWT_MP_BANK_PINS,X
+            lda         HWT_MP_BANK_NAMES,X
+            tax
+            jsr         HWT_MP_PIN
+            plx
+:
+            inx
+            cpx         #4
+            bne         @each
+@done:
+            rts
+
+HWT_MP_BANK_NAMES:  .byte   0, 1, 3, 2      ; (Bank bit n: the card's RAMBn, its J1 pin)
+HWT_MP_BANK_PINS:   .byte   9, 10, 12, 11
+
+; The task lines: tasks 8, 4, 2, 1, then 0, each with the module's first bank in its bank register, given its
+; mark (the task), then each read back: a line is bad if its task doesn't keep its mark.  HWT_T4: the bad lines
+; (T0-T3: J1 pins 5-8, the chips' A13-A16).  Every task's bank $F0 again after.  Modifies: .A, .X, .Y
+HWT_MP_TASKS:
+            jsr         HWT_PRINT
+            .byte       ASCII_CR, ASCII_LF, "  task lines (J1 pins 5-8):", 0
+            stz         HWT_T4
+            stz         HWT_T5
+            ldy         HWT_T3
+            ldx         #8
+:
+            stx         T_REGISTER                          ; (Task .X: no stack or zero page)
+            sty         RAM_BANK_REG
+            stx         $8000
+            txa
+            lsr
+            tax
+            bne         :-
+            stx         T_REGISTER                          ; ---- Task 0 (.X = 0)
+            sty         RAM_BANK_REG
+            stz         $8000
+            ldx         #8
+@check:
+            stx         T_REGISTER                          ; ---- Task .X
+            lda         $8000
+            stz         T_REGISTER                          ; ---- Task 0
+            stx         HWT_T7
+            cmp         HWT_T7
+            beq         :+
+            txa
+            tsb         HWT_T4
+:
+            txa
+            lsr
+            tax
+            bne         @check
+            lda         $8000                               ; (Task 0's: still 0?  Else, whose mark)
+            and         #$0F
+            tsb         HWT_T4
+            jsr         HWT_BANKS_F0
+            jsr         HWT_MP_GOOD
+            beq         @done
+            jsr         HWT_MP_BAD
+            ldx         #0                                  ; Each bad line: " T2 (pin 7)"
+@each:
+            lda         HWT_T4
+            and         HWT_BITS,X
+            beq         :+
+            jsr         HWT_MP_SEP
+            lda         #'T'
+            jsr         HWT_PUTC
+            txa
+            clc
+            adc         #5
+            tay
+            jsr         HWT_MP_PIN
+:
+            inx
+            cpx         #4
+            bne         @each
 @done:
             rts

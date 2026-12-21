@@ -145,6 +145,19 @@ banana
 apple
 ```
 
+## clear: clear the screen
+
+```text
+clear [-x]
+```
+
+Clears the screen and puts the cursor at the top left, as Forth's `page`, hylang's `(cls)` and BASIC's `CLS` do. It
+empties the window's scrollback too (section 10.5), so there's nothing left to look back at; `-x` keeps it.
+
+At HyForth's prompt, once you've typed `lib video`, `clear` is the Forth word that clears the Vera X's picture
+(section 20.7). Type `% clear` to run this program instead (section 8.1). In HyBASIC's shell, `clear` is BASIC's own
+`CLEAR`, and `% clear` works there too.
+
 ## cmp: compare two files
 
 ```text
@@ -232,8 +245,8 @@ Lists the disks that have started, with each one's kind, size, free space and la
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14536 KB    HYDRA-16
-x     rom    735 KB      2 KB        ROM
+0     sdhc   16380 KB    14524 KB    HYDRA-16
+x     rom    751 KB      8 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -398,6 +411,24 @@ Press <kbd>Y</kbd>, then <kbd>RETURN</kbd> to keep the file's name, or type anot
 > **NOTE:** <kbd>CTRL</kbd>-<kbd>C</kbd> doesn't stop `edit`, because that would lose your work. Use
 > <kbd>CTRL</kbd>-<kbd>X</kbd>. And `edit` keeps the text of its files in RAM banks, so it can edit files much bigger
 > than a task's memory.
+
+## exportfs: share the Hydra's files
+
+```text
+exportfs [-r dir] [file]
+```
+
+Shares the Hydra's files with your PC, so that a program there can use them as its own (section 9.10). It
+answers **9P** messages, the way Plan 9 computers share files, which the PC tool passes on from the PC. Run it in
+the background, with `&`: it keeps going until you kill it.
+
+| Option | What it does |
+|---|---|
+| `-r` *dir* | Share only *dir* and what's in it (normally the whole tree, from `/`) |
+| *file* | Where the messages come from (normally `/dev/ser9p`, the serial port's) |
+
+It shares the tree that its shell sees, so a `bind` or a `mount` typed first is shared too. Only one `exportfs` at
+a time can use the serial port: a second says `exportfs: /dev/ser9p: busy`.
 
 ## forth: HyForth
 
@@ -644,8 +675,8 @@ SD card before you use the card with the Hydra (Chapter 14). The words after the
 /> mkfs s
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14536 KB    HYDRA-16
-x     rom    735 KB      2 KB        ROM
+0     sdhc   16380 KB    14524 KB    HYDRA-16
+x     rom    751 KB      8 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      511 KB
 ```
@@ -657,18 +688,18 @@ mods
 ```
 
 Lists the **modules** in the paged ROM, with the banks each one is in, its kind, and its name. A small module shares
-a bank with others. `4+33` means bank 4, starting $33 pages into it, where a page is 256 bytes. A `boot` module is a
+a bank with others. `6+34` means bank 6, starting $34 pages into it, where a page is 256 bytes. A `boot` module is a
 driver that the kernel starts as the Hydra starts. A `library` is code that programs share. The tools, like `ls`,
 aren't modules. They're programs in files, on the ROM disk in `/rom/bin`.
 
 ```session
 /> mods
 bank   type     name
-  4+33 program  init
+  6+34 program  init
   2- 4 boot     cons
   5- 6 boot     storage
  32    boot     kdev
-  4+0A boot     snd
+  4+0E boot     snd
   0+0A boot     vid
  29    program  rc
   7- 8 program  play
@@ -969,7 +1000,7 @@ the middle of a pipeline, to keep a copy of what's passing through.
 
 ```session
 /> ls /rom/bin | tee /ram/progs | wc -l
-     46
+     48
 /> head -2 /ram/progs
 as
 bankrun

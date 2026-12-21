@@ -578,24 +578,8 @@ HWT_BANK_TASK0:
 HWT_T_HOLD:
             jsr         HWT_PRINT
             .byte       "task (0-F)? ", 0
-:
-            jsr         HWT_GETC
-            bcc         :-
-            jsr         HWT_PUTC
-            cmp         #'a'                                ; (Upper case)
-            bcc         :+
-            and         #$DF
-:
-            sec                                             ; The digit's value: 0-9, A-F
-            sbc         #'0'
-            cmp         #10
-            bcc         @digit
-            sbc         #'A' - '0' - 10                     ; (C = 1)
-            cmp         #10
-            bcc         @bad
-            cmp         #16
+            jsr         HWT_GETHEX
             bcs         @bad
-@digit:
             sta         HWT_T0
             jsr         HWT_PRINT
             .byte       " held (a key ends it) ", 0

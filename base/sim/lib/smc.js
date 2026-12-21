@@ -13,8 +13,9 @@
 //     the PS/2 mouse's (byte 0 its buttons, bit 3 set, the signs of x and y in bits 4 and 5; then x and y, y up; a
 //     4th, the wheel, with the mouse in mode 3 or 4: $20 asks for it, $22 reads it);
 //   * $30-$32 its version; $18 the keyboard's command status (0: none pending); $19 V and $1A V W, a command to the
-//     keyboard ($ED W: its LEDs, W's bit 0 Scroll Lock, 1 Num Lock, 2 Caps Lock); the rest ($01, $02, $03: power,
-//     reset, NMI) logged.
+//     keyboard ($ED W: its LEDs, W's bit 0 Scroll Lock, 1 Num Lock, 2 Caps Lock); $05 V its activity light (the
+//     LED on its ACT_LED pin: on if V's bit 7 is set, as the firmware takes it), act, each write in acts ([the cycle,
+//     act]: env.now's); the rest ($01, $02, $03: power, reset, NMI) logged.
 // The keyboard's buffer holds KBD_SIZE - 1 codes, the mouse's MSE_SIZE - 1 bytes; more are lost (counted).
 // The host's side: key(n, down), type(ch) (a character as the keys a US keyboard types it with; \u0200 + n key n
 // pressed and let go, \u0300 + n pressed, \u0380 + n let go; \u0400 the next of env.moves, a move's arguments),
@@ -43,6 +44,7 @@ function createSmc(env = {}) {
     keys: [], mouse: [], reg: 0x41, dflt: 0x41, data: [], buf: [], at: 0, reading: false,
     mouseId: env.mouse === false ? -1 : 0, leds: 0, lost: 0, mouseLost: 0, reads: 0, nacks: 0,
     commands: [],                                             // (The keyboard's: [V, W] each, as $1A took them)
+    act: 0, acts: [],                                         // (The activity light, and each $05: [cycle, act])
     moves: (env.moves || []).slice(),                         // (type's \u0400: the next, move's arguments)
   };
   const msize = () => (s.mouseId === 3 || s.mouseId === 4 ? 4 : 3);
@@ -71,6 +73,7 @@ function createSmc(env = {}) {
       case 0x20: s.mouseId = s.mouseId < 0 ? -1 : (d[1] === 3 || d[1] === 4 ? d[1] : 0); s.mouse = []; break;
       case 0x1A: if (d.length >= 3) { s.commands.push([d[1], d[2]]); if (d[1] === 0xED) s.leds = d[2] & 7; } break;
       case 0x19: s.commands.push([d[1]]); break;             // (A one-byte command to the keyboard)
+      case 0x05: s.act = d[1] & 0x80 ? 1 : 0; s.acts.push([env.now ? env.now() : 0, s.act]); break;
       default: log('smc: command $' + d[0].toString(16).padStart(2, '0') + ' $' + d[1].toString(16).padStart(2, '0'));
     }
     s.reg = s.dflt;

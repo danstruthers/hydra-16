@@ -182,6 +182,10 @@ as the system starts, three times a second apart; with none, `kdev` is an ordina
   `swap on` (the left and right buttons swapped).
 * **`/dev/vid/mousein`** is where the moves come in: `kdev` writes `m DX DY B`, a line a change.  Anything else that
   reads a mouse can write it too.
+* **The activity light** (the controller's LED, on the slot-0 card the yellow `ACT`) shows a card being read or
+  written: the storage driver sends `act` to `/dev/i2c/ctl` as it reads or writes a card's blocks (at most five times
+  a second), and `kdev` lights it, then puts it out 0.3 s after the last ([gpio](gpio.md#the-i2c-bus-devi2c)).  Blocks the
+  driver has cached, the ROM disk's and the RAM disks' don't light it.
 
 ```
 % cat /dev/vid/mousectl

@@ -178,11 +178,13 @@ Too small.
 Your guess? 75
 Too small.
 Your guess? 88
-Too small.
-Your guess? 94
 Too big.
-Your guess? 91
-Right! You took 5 guesses.
+Your guess? 81
+Too big.
+Your guess? 78
+Too small.
+Your guess? 79
+Right! You took 6 guesses.
 ```
 
 HyForth's version is made of small **words**. Each is built on the ones before, and each passes its values to the

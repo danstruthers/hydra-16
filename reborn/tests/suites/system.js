@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const hydrafs = require('../../sim/tools/hydrafs.js');
-const { MODULES, card, CARD_DIR, OLD_CARDS, imageCard, RC_LINES, shellCard, typed } = require('../lib/common.js');
+const { MODULES, card, CARD_DIR, OLD_CARDS, imageCard, RC_LINES, shellCard, typed, ROM_BIN } = require('../lib/common.js');
 const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixtures')
 
 const S1_BYTES = 2000;
@@ -106,16 +106,14 @@ function BIN_COUNT() {
   return mods.length + disk.length + 1;
 }
 
-// The ROM disk's bin (/rom/bin): its programs' names, as ls lists them
-function ROM_BIN() {
-  return fs.readFileSync(path.join(TESTS, '..', 'romfs', 'romfs.txt'), 'latin1').split(/\r?\n/).filter(l => /^bin\//.test(l))
-    .map(l => l.split(/\s+/)[0].slice(4)).sort();
-}
-
 const TOOL_LINES = [
   ["mkdir /ram/t /ram/t/a; ls /ram/t","a/"],
   ["mkdir /ram/t; echo $status","mkdir: /ram/t: already exists\n1"],
   ["mkdir -p /ram/t/b/c/d; ls /ram/t/b/c","d/"],
+  ["mkdir -p /sram/m/a /sram/m/a /sram /sd /sd/0/m/a; echo $status; ls /sram/m /sd/0/m; rm -r /sram/m /sd/0/m","\na/\na/"],
+  ["echo f >/sram/f; mkdir -p /sram/f/x /sram/f /sd/1/x; echo $status; rm /sram/f",
+    "mkdir: /sram/f/x: not a directory\nmkdir: /sram/f: already exists\nmkdir: /sd/1/x: no such device\n1"],
+  ["mkdir -p /ram/s/sram/q; echo hi >/ram/s/sram/q/f; cp -r /ram/s/sram /; cat /sram/q/f; rm -r /ram/s /sram/q","hi"],
   ["touch /ram/t/f /ram/t/a/g; ls /ram/t","a/\nb/\nf"],
   ["echo hi >/ram/t/f; cp /ram/t/f /ram/t/f2; cat /ram/t/f2","hi"],
   ["cp /ram/t/f /ram/t/f; echo $status","cp: /ram/t/f: the same file\n1"],
@@ -168,17 +166,19 @@ const TOOL_LINES = [
   ["ps -a","task  state   parent     cpu group  name\n   0  ready   -",true],
   ["mods", [
     "bank   type     name",
-    "  4+33 program  init",
+    "  6+34 program  init",
     "  2- 4 boot     cons",
     "  5- 6 boot     storage",
     " 32    boot     kdev",
-    "  4+0A boot     snd",
+    "  4+0E boot     snd",
     "",
   ].join('\n'), true],
   ["free","ram     " + MODULES * 128 + " KB a task (" + MODULES + " modules)\nshared  1024 KB, 256 KB in segments (1), 768 KB free"],
   ["sleep 30 & sleep 30 & kill $apid; slay sleep; wait; ps","task  state",true],
   ["kill 8; kill x; echo $status","kill: 8: no such task\nkill: x: invalid argument\n1"],
   ["sleep 1; echo slept","slept"],
+  ["clear","\x1b[H\x1b[2J\x1b[3J%",true],
+  ["clear -x; clear x; clear -y; echo $status","\x1b[H\x1b[2Jusage: clear [-x]\nusage: clear [-x]\nusage"],
   ["ls /rom/bin; whatis mkfs", [...ROM_BIN(), '/bin/mkfs'].join('\n')],
   ["label s; label s Shared Disk; label s","SRAM\nShared Disk"],
   ["fsck s","hydrafs label=Shared Disk\nfree 253 KB of 255 KB\ncheck: lost 0, unmarked 0, twice 0\nsegment 15"],
@@ -333,6 +333,7 @@ const GPIO_LINES = [
     "echo: write error: invalid argument",
     "speed 100",
   ].join('\n')],
+  ["echo act >/dev/i2c/ctl","echo: write error: no such device"],
 ];
 
 // The clock test's lines (as the tools test's; a third element true: how its output starts): a DS1747 set to
@@ -380,7 +381,7 @@ module.exports = {
       expect: ['% ls \'#fr\'\n1/\n%', '% ls /ram\nbin/\nlib/\n%',
         '% ls /bin\n' + ROM_BIN().join('\n') + '\ninit\nrc\nplay\n', 't_child\n% t_child f\n', '% ls \'#fr\'/1\nbin/\nlib/\nmark\n%',
         'prompt=(', '% cat /dev/sd/s/ctl\nsram 512 KB 1024 blocks\nhydrafs label=SRAM\n', '% echo $window\n0\n%',
-        '% echo $window\n1\n%', '% ls \'#fr\'\n1/\n2/\n%', '% ls /ram\nbin/\nlib/\n%', '\ncons\nconsctl\nwctl\nwnew\nser\nserctl\nkbdin\ntext\nlabel\nsnarf\nkbin\n%',
+        '% echo $window\n1\n%', '% ls \'#fr\'\n1/\n2/\n%', '% ls /ram\nbin/\nlib/\n%', '\ncons\nconsctl\nwctl\nwnew\nser\nserctl\nkbdin\ntext\nlabel\nsnarf\nkbin\nser9p\n%',
         '% echo stop >>\'#d/s/ctl\'; echo still; cat /sram/x\nstill\ncat: /sram/x: no such device\n%'],
     },
     {
@@ -439,11 +440,23 @@ module.exports = {
         const { GAME_CHIP, CHIP } = require('../../tools/romimg.js');
         return img.fill(0xFF, GAME_CHIP * CHIP, (GAME_CHIP + 1) * CHIP);
       }]].map(([name, how, rom]) => ({
-      name, what: 'the hardware test\'s paged ROM test (8) ' + how + ': each bank of the system\'s first two chips (U31, U32) as its ' +
+      name, what: 'the hardware test\'s paged ROM test (8) ' + how + ': each bank of the system\'s chips (U31, U32, U34: every bank used, ' +
+        'since 2026-12-18; its steps shown as it goes, bank 00 on, then erased) as its ' +
         'table in bank 1 has it, and the bank lines; the game\'s chip never in the table (romimg.js\'s sums: the system\'s banks; ' +
         'a1b, 2026-12-09), so a game\'s change leaves prom0 as it was and the test passes either way',
       init: 'init', cycles: 120e6, machine: { input: 'Tā8' }, ...(rom ? { rom } : {}),
-      expect: ['Hydra-16 hardware test', 'paged ROM .......... ok\nhwtest: all passed'],
+      expect: ['Hydra-16 hardware test', 'hwtest: all passed'],
+      check(m) {                                        // (The line as a terminal shows it: its steps erased by their backspaces)
+        let seen = '';
+        for (const ch of m.out.replace(/\r/g, '')) seen = ch === '\b' ? seen.slice(0, -1) : seen + ch;
+        const f = [];
+        if (!/paged ROM \.{10} ok\nhwtest: all passed/.test(seen)) f.push('not "paged ROM .......... ok", then all passed');
+        const i = m.out.indexOf('paged ROM .......... bank '), steps = i < 0 ? [] : (m.out.slice(i, m.out.indexOf('ok', i)).match(/[0-9A-F]{2}(?=\x08\x08)/g) || []).map(h => parseInt(h, 16));
+        if (!steps.length || steps.some((b, k) => b !== k)) f.push('its banks not 00 on, one by one: ' + steps.map(b => b.toString(16)).join(' '));
+        else if (steps[steps.length - 1] >= 0x60) f.push('a bank of the game chip (U36, $60 on) in the table: ' + steps[steps.length - 1].toString(16));
+        this.notes = ['banks 00 to ' + (steps.length ? steps[steps.length - 1].toString(16).toUpperCase() : '?') + ' summed'];
+        return f;
+      },
     })),
     {
       name: 'promgamefree', what: "prom0 names no game module (the user's, 2026-12-21): the module directory in bank 0 the system's " +
@@ -498,6 +511,21 @@ module.exports = {
       name: 'hwtool', what: 'hwtest at rc: the system starts again (REBOOT), and POST takes REBOOT_HWTEST\'s word as a T',
       init: 'init', cycles: 60e6, get machine() { return { sd: shellCard('/bin/rc -l', 'shellrc2'), input: 'āhwtest\r' }; },
       expect: ['% hwtest\nhwtest: the system starts again, into the hardware test\n', 'HydraOS 1.0', 'Hydra-16 hardware test'],
+    },
+    {
+      name: 'hwtreset', what: "the hardware test with a VERA, started from rc (vid's VSYNC interrupt still on): its interrupt test passes (the test quiets the VERA as it starts, as it does the VIA, the ACIA and the YM2151: 'an IRQ line is held active' before, 2026-12-10); its R: a restart in software (a jump to the reset vector, the chips as vid left them) comes up again, the boot turning the VERA's VSYNC interrupt off before IRQs go on (its line has no owner till vid starts)",
+      init: 'init', cycles: 150e6,
+      get machine() { return { vera: true, sd: shellCard('/bin/rc -l', 'shellrc2'), input: 'āhwtest\r' + 'Ā'.repeat(10) + 'I' + 'Ā'.repeat(10) + 'R' + 'āecho again\r' }; },
+      expect: ['Hydra-16 hardware test', '> I\ninterrupts .........   ok\n', '> R\nResetting\n', 'echo again', '\nagain\n'],
+      start(m) {                                                // (The hardware test and the second boot run with IRQs off,
+        const run = m.run;                                      //   from REBOOT to BOOT_DONE: a boot's stretch, not a
+        m.run = (...a) => {                                     //   driver's; the shorter ones are still judged.  Its I
+          const r = run.apply(m, a);                            //   lets interrupts in a moment at a time: the stretches
+          const hwt = e => e[4] >> 16 === 4 && (e[4] & 0xFFFF) >= 0xA000 && (e[4] & 0xFFFF) < 0xE000;   // between, from
+          for (let i = m.iOffTop.length - 1; i >= 0; i--) if (m.iOffTop[i][0] > 1e6 || hwt(m.iOffTop[i])) m.iOffTop.splice(i, 1);   //   its bank with POST's W page (4), are its own
+          return r;
+        };
+      },
     },
     {
       name: 'task', what: 'tasks and the scheduler: SPAWN, EXITS, WAIT, SLEEP, preemption, PAUSE and WAKE, orphans',
@@ -869,7 +897,7 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'gpio', what: 'GPIO (#g) and I2C (#i): CA1\'s edges (its own line), pins, the port, ctl; the I2C bus, a memory written and read',
+      name: 'gpio', what: 'GPIO (#g) and I2C (#i): CA1\'s edges (its own line), pins, the port, ctl; the I2C bus, a memory written and read; act with no input controller (the activity light): no such device',
       init: 't_rc', cycles: 120e6,
       get machine() {
         return { input: GPIO_LINES.map(l => '\u0101' + l[0] + '\r').join(''), gpioIn: 0xA5, ca1: [30e6, 40e6], i2c: { 0x50: 256, 0x68: 16 } };

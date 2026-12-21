@@ -51,9 +51,9 @@ half of the question to divide the class. It's the most important thing this ses
 ```session
 /> sleep 60 &
 /> cat /proc/2/status
-sleep sleep 1 10 2
+sleep sleep 1 9 2
 /> cat /proc/2/regs
-PC=EF66 A=06 X=32 Y=02 S=F9 P=34 W=00 U=00 RAM=00 ROM=00
+PC=EF76 A=06 X=32 Y=02 S=F9 P=34 W=00 U=00 RAM=00 ROM=00
 /> xd /proc/2/mem | head -3
 0000000  00 00 00 3c e0 2e 00 00 00 00 8d 2d 46 82 b4 a3  ...<.......-F...
 0000010  f0 20 f4 fe 04 31 cf 88 23 6e 4f e7 9e c4 a8 c9  . ...1..#nO.....

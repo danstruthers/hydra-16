@@ -897,6 +897,41 @@ module.exports = {
       },
     },
     {
+      name: 'act', jsOnly: 'the danlang emulator\'s SMC keeps no record of its activity light',
+      what: 'the activity light (the Vera X card\'s SMC\'s LED, its register 5: kdev\'s #i/ctl, act): off as the input controller\'s found; lit as the storage driver reads a card\'s blocks (a 14K file: on through the read, out 0.3 to 0.6 s after it), not by blocks it has cached (a file read again) nor the ROM disk\'s; by hand, echo act >/dev/i2c/ctl (on for 0.3 to 0.45 s)',
+      init: 'init', cycles: 80e6,
+      // (MARK, typed at the SMC's keyboard and taken there: the cycle each command starts at, after its prompt)
+      start(m) {
+        const type = m.smc.type, marks = this.marks = [];
+        m.smc.type = ch => ch === '\u0400' ? marks.push(m.cpu.cyc) : type(ch);
+        this.cyc = () => m.cpu.cyc;
+      },
+      get machine() {
+        const W = '\u0101', MARK = '\u0102\u0400\u0103';
+        return { vera: true, smc: true, input: W + MARK + 'cat /sd/0/songs/test.zsm >/dev/null; sleep 1\r' +
+          W + MARK + 'cat /sd/0/sample/hi >/dev/null; sleep 1\r' + W + MARK + 'cat /sd/0/sample/hi >/dev/null; ls /rom/bin >/dev/null; sleep 1\r' +
+          W + MARK + 'echo act >/dev/i2c/ctl; sleep 1\r' + W + MARK + 'echo act done\r' };
+      },
+      expect: ['\nact done\n/> '],
+      sdcard: true,
+      check(m) {
+        const f = [], acts = m.smc.acts, mk = this.marks, S = c => (c / 3579545).toFixed(2) + ' s';
+        const HOLD = 0.29 * 3579545;                          // (0.3 s from act's tick, a little before its write)
+        if (mk.length !== 5) return ['the marks: ' + mk.length + ' (5 wanted)'];
+        if (!acts.length || acts[0][1] !== 0) f.push('the light not put out as the controller was found');
+        acts.forEach(([c, a], i) => { if (i && a === acts[i - 1][1]) f.push('the light set to ' + a + ' twice in a row, at ' + S(c)); });
+        for (let i = 1; i < acts.length; i++) if (acts[i][1] === 0 && acts[i][0] - acts[i - 1][0] < HOLD) f.push('the light on only ' + S(acts[i][0] - acts[i - 1][0]) + ' (at ' + S(acts[i - 1][0]) + ')');
+        if (acts.some(([c]) => c > mk[0]) && acts.filter(([c]) => c < mk[0]).slice(-1)[0][1] !== 0) f.push('the light on as the commands began');
+        const within = (a, b) => acts.filter(([c]) => c >= a && c < b).map(([, v]) => v).join(' ');
+        const want = [['the 14K file', '1 0'], ['a file read first', '1 0'], ['it again, and the ROM disk', ''], ['act by hand', '1 0']];
+        want.forEach(([what, w], i) => { const got = within(mk[i], mk[i + 1]); if (got !== w) f.push(what + ': the light ' + (got || 'not set') + ' (' + (w || 'not set') + ' wanted)'); });
+        const on = i => acts.find(([c, v]) => v === 1 && c >= mk[i] && c < mk[i + 1]), off = i => acts.find(([c, v]) => v === 0 && c >= mk[i] && c < mk[i + 1]);
+        if (on(3) && off(3) && off(3)[0] - on(3)[0] > 0.45 * 3579545) f.push('act by hand: on ' + S(off(3)[0] - on(3)[0]) + ' (0.3 to 0.45 s wanted)');
+        this.notes = ['the light: ' + acts.map(([c, v]) => (v ? 'on ' : 'off ') + S(c)).join(', ') + '; the commands at ' + mk.map(S).join(', ')];
+        return f;
+      },
+    },
+    {
       name: 'draw', what: 'the graphics words (VIDEO.md step 5): vid\'s /dev/vid/draw (pen, plot, line, box, bar, circle, disc, clear) on the bitmap at 8, 4, 2 and 1 bits a pixel (640 across), what falls off it, bad numbers, a bitmap too big (the console on the serial port alone meanwhile: a bitmap 320 across makes the screen\'s text 40 columns, and the windows with it); HyForth\'s lib video (the drawing, vpeek, the turtle, text, the palette, a sprite) and rc\'s lines to the file; hylang\'s video.hl (the drawing, vpeek, the turtle, text); the C SDK\'s shapes sample (cc65\'s TGI on hydra_tgi: a line, a bar, a circle, an ellipse and text, read back) and sketch (vera.h, drawing after the emulator\'s mouse till a key)',
       init: 'init', cycles: 260e6,
       // (The mouse for sketch: to the top left, onto the strip's colour 2 and clicked, then to (150, 120), pressed,

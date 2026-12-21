@@ -280,6 +280,39 @@ two
 status 1
 ```
 
+## clear
+
+A program: clears the terminal.
+
+#### Syntax
+
+```text
+clear [-x]
+```
+
+#### Arguments
+
+`-x`
+: Keep the scrollback.
+
+#### Description
+
+`clear` writes `ESC [H`, `ESC [2J` and, without `-x`, `ESC [3J` to standard output, as Unix's `clear` does: the
+cursor goes to the top left, the screen is erased, and the window's scrollback and history are emptied (section
+13.7). A terminal on the serial port gets the same bytes; one that doesn't know `ESC [3J` ignores it. The Vera X's
+bitmap isn't the terminal's: `echo clear >/dev/vid/draw` clears that (section 16.4).
+
+At HyForth's prompt, `lib video`'s word `clear` (the bitmap's) is found before the program, and in HyBASIC's
+shell `clear` is BASIC's `CLEAR`: `% clear` runs the program at either.
+
+#### Exit status
+
+Empty on success. `usage` for an argument, or any option but `-x`.
+
+#### See also
+
+HyForth's `page`, hylang's `(cls)`, BASIC's `CLS`.
+
 ## cmp
 
 A program: compares two files, byte by byte.
@@ -523,8 +556,8 @@ Empty. `usage` for an option.
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14536 KB    HYDRA-16
-x     rom    735 KB      2 KB        ROM
+0     sdhc   16380 KB    14524 KB    HYDRA-16
+x     rom    751 KB      8 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

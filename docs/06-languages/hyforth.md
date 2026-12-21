@@ -145,7 +145,7 @@ before the ROM's, so a card's `startup.fs` or `profile.fs` takes the place of th
 
 Under `forth -l`, a line whose first word is a Forth word or a number is Forth; any other line goes to rc, whole (`rc
 -c`), so pipes, redirections, quotes and `$name` are rc's.  `%` at a line's start sends it to rc whatever its first
-word is.
+word is: after `lib video`, whose `clear` is the bitmap's, `% clear` runs the `clear` program (the terminal's).
 
 ```
 /> ls /rom/lib/forth
