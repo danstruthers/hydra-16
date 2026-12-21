@@ -1,0 +1,4 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "hydra-16")(type "KiCad")(uri "${KIPRJMOD}/res/hydra-16.pretty")(options "")(descr "Hydra-16 footprints KiCad lacks: the memory slots' TE 5-5530843-4"))
+)

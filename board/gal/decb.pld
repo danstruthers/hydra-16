@@ -1,7 +1,7 @@
 Name      DECB ;
 PartNo    U9 ;
-Date      2026-12-12 ;
-Revision  1.9A ;
+Date      2026-12-20 ;
+Revision  2.0A ;
 Designer  Hydra-16 ;
 Company   Hydra-16 ;
 Assembly  Hydra-16 main board ;
@@ -19,7 +19,10 @@ Device    g22v10 ;
  * PHI2 is high: the 543's A-to-B latch is open, and it closes as the
  * strobe rises, PHI2's fall plus this part's delay.  A read of any of
  * the four takes FFFR low; U26B decodes A1-A0 from it into the 543s'
- * B-to-A enables, and the one picked drives D0-D7.
+ * B-to-A enables, and the one picked drives D0-D7.  On 2.0A FFFR is a
+ * read of $FFF4 too, the switch register: U26A (Memory Slots) splits it
+ * on A2, $FFF0-$FFF3 to U26B (nTUVW_R), $FFF4 to the switch register's
+ * buffer U28 (nFFF4_R).
  *
  * The OS ROM's select is for reads only: it is the ROM's /OE (U6 pin
  * 24), and its /CE is on GND, so its access starts with the address.
@@ -45,14 +48,14 @@ PIN 20 = !FFF2W ;  /* nFFF2_W: V's (U14)                                  */
 PIN 19 = !FFF3W ;  /* nFFF3_W: W's (U15)                                  */
 PIN 18 = !VEC ;    /* nVEC_S: the vector RAM (U46), $FFFE-$FFFF; A0 picks */
                    /* the byte (1.8D: nFFFE_S and nFFFF_S, IC5-IC8)     */
-PIN 17 = !FFFR ;   /* nFFFR_S: a read of $FFF0-$FFF3 (U26B's enable)     */
+PIN 17 = !FFFR ;   /* nFFFR_S: a read of $FFF0-$FFF4 (U26A's enable)     */
 PIN 16 = !BKW0 ;   /* nZPR0_W: a write to $0000, the RAM bank register's */
                    /* strobe (U16 /WE, U17's enable)                     */
 PIN 15 = !BKW1 ;   /* nZPR1_W: a write to $0001, the ROM bank register's */
                    /* strobe (U39 /WE, U40's enable)                     */
-PIN 14 = !RAMOE ;  /* !RWB_M: the RAMs' /OE (U7, U25, U27-U29, J1 pin 14), */
-                   /* U46's /OE and the YM2151's /RD; low for a read while */
-                   /* PHI2 is high (1.8D's U61C)                           */
+PIN 14 = !RAMOE ;  /* !RWB_M: the task RAM's /OE (U7; the memory slots'  */
+                   /* is U27's nWOE), U46's /OE and the YM2151's /RD;   */
+                   /* low for a read while PHI2 is high (1.8D's U61C)    */
 
 OSR  = RWB & ROMH
      # RWB & SYS & A3 & !A2 & A1
@@ -65,7 +68,8 @@ FFF1W = SYS & PHI2 & !RWB & !A3 & !A2 & !A1 &  A0 ;
 FFF2W = SYS & PHI2 & !RWB & !A3 & !A2 &  A1 & !A0 ;
 FFF3W = SYS & PHI2 & !RWB & !A3 & !A2 &  A1 &  A0 ;
 
-FFFR  = SYS & RWB & !A3 & !A2 ;
+FFFR  = SYS & RWB & !A3 & !A2
+      # SYS & RWB & !A3 & A2 & !A1 & !A0 ;
 
 VEC  = SYS &  A3 &  A2 &  A1 ;
 

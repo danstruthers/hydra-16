@@ -6,8 +6,8 @@
 	(paper "USLetter")
 	(title_block
 		(title "Address Decode Logic")
-		(date "2026-12-11")
-		(rev "1.9A")
+		(date "2026-12-20")
+		(rev "2.0A")
 		(company "Data Tuning")
 		(comment 1 "Hydra 16")
 	)
@@ -3024,8 +3024,9 @@
 			)
 			(embedded_fonts no)
 		)
+
 	)
-	(text "1.9A: U8 and U9, GALs (ATF22V10C; deca.pld, decb.pld), are the decode 1.8D's\nU8-U10, U12-U16, U20 and U56 were. U8 also drives RWB_M, the RAMs' /WE, and U9\n!RWB_M, their /OE (and U46's, and the YM2151's /RD), both gated with PHI2 (RWB\nthrough U46B and !RWB through U46C in 1.8D, its U61B and U61C), and U8 DDIR_S\n(U11B's in 1.8D). nBRA_S is not gated with PHI2. U8 must be a -7: /WE rises\nwithin the 65C02's 10 ns hold. U9 also makes the FFF registers' write strobes\n(nFFF0_W-nFFF3_W) and their read select (nFFFR_S, to U26B on FFF Registers).\n1.8D's U22 (74ACT240) is gone: nothing needs !RWB (the ROMs' /OE take their\nselects, which are reads only), U10 drives DMA, U47 PHI1, and U11B IRQB from\nU10's nIRQ. U11C buffers the oscillator (OSC) onto HS_CLK_SRC.\nSpares: U11D, inputs low; U19's S15 is unused."
+	(text "1.9A: U8 and U9, GALs (ATF22V10C; deca.pld, decb.pld), are the decode 1.8D's\nU8-U10, U12-U16, U20 and U56 were. U8 also drives RWB_M, the RAMs' /WE, and U9\n!RWB_M, their /OE (and U46's, and the YM2151's /RD), both gated with PHI2 (RWB\nthrough U46B and !RWB through U46C in 1.8D, its U61B and U61C), and U8 DDIR_S\n(U11B's in 1.8D). nBRA_S (pin 22) is not used on 2.0A. U8 must be a -7: /WE rises\nwithin the 65C02's 10 ns hold. U9 also makes the FFF registers' write strobes\n(nFFF0_W-nFFF3_W) and their read select (nFFFR_S, to U26A on Memory Slots).\n1.8D's U22 (74ACT240) is gone: nothing needs !RWB (the ROMs' /OE take their\nselects, which are reads only), U10 drives DMA, U47 PHI1, and U11B IRQB from\nU10's nIRQ. U11C buffers the oscillator (OSC) onto HS_CLK_SRC.\nSpares: U11D, inputs low; U19's S15 is unused."
 		(exclude_from_sim no)
 		(at 175.26 106.68 0)
 		(effects
@@ -3540,16 +3541,6 @@
 			(type default)
 		)
 		(uuid "33da374b-9248-422c-beb8-8c3a832daed2")
-	)
-	(wire
-		(pts
-			(xy 73.66 55.88) (xy 78.74 55.88)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "34934cc7-0d5f-4835-ad60-af798df89c7d")
 	)
 	(wire
 		(pts
@@ -6729,28 +6720,6 @@
 			)
 		)
 	)
-	(global_label "nBRA_S"
-		(shape output)
-		(at 78.74 55.88 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "f574d637-d819-47ed-8078-b89e99901f38")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 90.17 55.88 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-				(hide yes)
-			)
-		)
-	)
 	(global_label "nIO_S"
 		(shape output)
 		(at 78.74 53.34 0)
@@ -9009,5 +8978,9 @@
 				(hide yes)
 			)
 		)
+	)
+	(no_connect
+		(at 73.66 55.88)
+		(uuid "d50f9a79-4e91-4417-9d63-573fa80c8fc8")
 	)
 )

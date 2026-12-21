@@ -1,5 +1,5 @@
-// Check the four GALs against the 1.8D gates they replace (and U26B, the 74F139 half that decodes U9's
-// FFF read strobe), over every input
+// Check the GALs against the 1.8D gates they replace (and U26, the 74F139 whose halves decode U9's FFF read
+// strobe), and 2.0A's U27 against V2.0's GAL G and the RAM window's strobes, over every input
 // combination: the JEDEC fuse maps (what gets programmed), or with --doc the
 // equations CUPL wrote to its .doc files (cupl -x).
 // usage: node verify.js [--doc]   (in board/gal)
@@ -42,6 +42,7 @@ function load(name) {
 const J = require('./jedsim'), useJed = !process.argv.includes('--doc');
 const deca = useJed ? J.g22v10('DECA.jed') : load('deca'), decb = useJed ? J.g22v10('DECB.jed') : load('decb');
 const irq = useJed ? J.g22v10('IRQ.jed') : load('irq'), spi = useJed ? J.g22v10('SPI.jed') : load('spi');
+const mem = useJed ? J.g22v10('MEM.jed') : load('mem');
 console.log(useJed ? 'checking the JEDEC fuse maps' : 'checking the .doc equations');
 let bad = 0;
 const fail = (what, ctx) => { if (bad++ < 20) console.log('MISMATCH', what, JSON.stringify(ctx)); };
@@ -77,6 +78,8 @@ for (let x = 0; x < (1 << 19); x++) {
     // A read: 1.8D's 541's enables (G1 !RWB, G2 the select), here U26B's outputs, /OEBA.
     nFFF0W: nIOP15 | nIOB(0) | RWB, nFFF1W: nIOP15 | nIOB(1) | RWB, nFFF2W: nIOP15 | nIOB(2) | RWB, nFFF3W: nIOP15 | nIOB(3) | RWB,
     nFFF0R: nIOP15 | nIOB(0) | nRWB, nFFF1R: nIOP15 | nIOB(1) | nRWB, nFFF2R: nIOP15 | nIOB(2) | nRWB, nFFF3R: nIOP15 | nIOB(3) | nRWB,
+    // 2.0A: the switch register's read ($FFF4, V2.0's Z register; nothing there in 1.8D)
+    nFFF4R: n(PHI2 & RWB & ((x & 0xffff) === 0xfff4 ? 1 : 0)),
     nVEC: nFFFE & nFFFF,                  // nVEC: 1.9A, both of 1.8D's (U46 takes A0)
     nMWE: n(PHI2 & nRWB),   // nMWE: new in 1.9A (was RWB)
     nMOE: n(PHI2 & RWB),                  // nMOE (!RWB_M): new in 1.9A (was !RWB, 1.8D's U61C)
@@ -95,12 +98,14 @@ for (let x = 0; x < (1 << 19); x++) {
     }
   }
   const ob = decb({ 1: oa[19], 2: oa[20], 3: oa[18], 4: A(3), 5: A(2), 6: A(1), 7: A(0), 8: PHI2, 9: RWB, 10: 0, 11: 0, 13: 0 });
-  // U26B (74F139, its second half): /G = nFFFR_S (U9 pin 17), A = A0, B = A1, Y0-Y3 the four read strobes
-  const u26b = k => (ob[17] ? 1 : ((A(1) << 1 | A(0)) === k ? 0 : 1));
+  // 2.0A: U26A (74F139): /G = nFFFR_S (U9 pin 17), A = A2, B = GND: Y0 nTUVW_R, Y1 nFFF4_R (the switch register).
+  // U26B: /G = nTUVW_R, A = A0, B = A1, Y0-Y3 the four read strobes
+  const u26a = k => (ob[17] ? 1 : (A(2) === k ? 0 : 1));
+  const u26b = k => (u26a(0) ? 1 : ((A(1) << 1 | A(0)) === k ? 0 : 1));
   const got = {
     nIO: oa[23], nBRA: oa[22], nBRO: oa[21], nMWE: oa[17], DDIR: oa[16], nOSR: ob[23],
     nFFF0W: ob[22], nFFF1W: ob[21], nFFF2W: ob[20], nFFF3W: ob[19], nVEC: ob[18],
-    nFFF0R: u26b(0), nFFF1R: u26b(1), nFFF2R: u26b(2), nFFF3R: u26b(3),
+    nFFF0R: u26b(0), nFFF1R: u26b(1), nFFF2R: u26b(2), nFFF3R: u26b(3), nFFF4R: u26a(1),
     IC1RW: ob[16], IC3RW: ob[15], nMOE: ob[14],
   };
   for (const k of Object.keys(ref)) if (ref[k] !== got[k]) fail('decode ' + k, { addr: (x & 0xffff).toString(16), PHI2, RWB, Q, ref: ref[k], got: got[k] });
@@ -160,4 +165,19 @@ for (let x = 0; x < (1 << SPI_IN.length); x++) {
   }
 }
 console.log('spi: ' + (1 << SPI_IN.length) + ' cases checked' + (useJed ? ', and their hazards' : ''));
+// ---- U27 (2.0A): the BIOS ROM's address and the RAM window's strobes, every PHI2, RWB, A15-A12 and W0-W5 ----
+// Against V2.0's GAL G (ROMA12 = A12 # RW0, ROMA13-18 = !A12 & RW1-RW6), six bits of W: $Fxxx is the ROM's $1xxx,
+// $Exxx page W; and nWOE, nWWE: a read, a write of $8000-$9FFF while PHI2 is high.  Pins 14 and 15 never driven.
+for (let x = 0; x < (1 << 12); x++) {
+  const [PHI2, RWB, A15, A14, A13, A12] = [0, 1, 2, 3, 4, 5].map(i => (x >> i) & 1), Wv = x >> 6;
+  const o = mem({ 1: PHI2, 2: RWB, 3: A15, 4: A14, 5: A13, 6: A12, 7: Wv & 1, 8: (Wv >> 1) & 1, 9: (Wv >> 2) & 1,
+    10: (Wv >> 3) & 1, 11: (Wv >> 4) & 1, 13: (Wv >> 5) & 1, 14: 0, 15: 0 });
+  const romPage = A12 ? 1 : Wv;                                   // the ROM's 4K block, its A12-A17
+  const win = PHI2 & A15 & (1 - A14) & (1 - A13);
+  const ref = { 23: romPage & 1, 22: (romPage >> 1) & 1, 21: (romPage >> 2) & 1, 20: (romPage >> 3) & 1, 19: (romPage >> 4) & 1,
+    18: (romPage >> 5) & 1, 17: 1 - (win & RWB), 16: 1 - (win & (1 - RWB)) };
+  for (const k of Object.keys(ref)) if (o[k] !== ref[k]) fail('mem ' + k, { PHI2, RWB, A15, A14, A13, A12, W: Wv, ref: ref[k], got: o[k] });
+  for (const k of [14, 15]) if (o[k] !== undefined && o[k] !== 'Z') fail('mem ' + k + ' driven', { got: o[k] });
+}
+console.log('mem: 4096 cases checked');
 console.log(bad ? bad + ' MISMATCHES' : 'all match');

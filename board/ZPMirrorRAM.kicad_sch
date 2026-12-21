@@ -6,8 +6,8 @@
 	(paper "USLetter")
 	(title_block
 		(title "ZeroPage $00/$01 Mirror Memory and RAM/ROM Bank Logic")
-		(date "2026-12-11")
-		(rev "1.9A")
+		(date "2026-12-20")
+		(rev "2.0A")
 		(company "Data Tuning")
 		(comment 1 "Hydra 16")
 	)
@@ -2361,8 +2361,9 @@
 			)
 			(embedded_fonts no)
 		)
+
 	)
-	(text "1.9A: nZPR0_W and nZPR1_W, the bank registers' write strobes, come from U9\n(Address Decode), where 1.8D's U16 made them. U23's ~E1 is tied low (PHI1 in 1.8D):\nnBRA_S follows the address, so the banked RAMs' /CS does too, and the gated\n/WE (RWB_M) times their writes, as it does the task RAM's (U7). U24's ~E0 and ~E1 are\ntied low too: the banked ROMs' /CE follow the address, and nBRO_S (U8) is their /OE.\nThe bank registers are U16 (RAM) and U39 (ROM), CY7C199 SRAMs, in place of 1.8D's\nIC1-IC4 (74LS219): 16 bytes each, one a task (A0-A3 = T0-T3). /CE and /OE are tied\nlow, so each one's I/O drives RAMB0-7 or ROMB0-7 except while its strobe (its /WE) is\nlow: it turns its outputs off then (tHZWE) and U17 or U40 puts D0-D7 there. D2 and\nD3 go to bits 3 and 2, as in 1.8D."
+	(text "1.9A: nZPR0_W and nZPR1_W, the bank registers' write strobes, come from U9\n(Address Decode), where 1.8D's U16 made them. U23's ~E1 is tied low (PHI1 in 1.8D)\nand on 2.0A its ~E0 too: the modules' selects (nBRC0_S-nBRC15_S) are static, decoded\nfrom $00's high nibble alone, and the window's strobes (nWOE, nWWE: U27) time each\naccess; RWB_M still times the task RAM's (U7) writes. U24's ~E0 and ~E1 are\ntied low too: the banked ROMs' /CE follow the address, and nBRO_S (U8) is their /OE.\nThe bank registers are U16 (RAM) and U39 (ROM), CY7C199 SRAMs, in place of 1.8D's\nIC1-IC4 (74LS219): 16 bytes each, one a task (A0-A3 = T0-T3). /CE and /OE are tied\nlow, so each one's I/O drives RAMB0-7 or ROMB0-7 except while its strobe (its /WE) is\nlow: it turns its outputs off then (tHZWE) and U17 or U40 puts D0-D7 there. D2 and\nD3 go to bits 3 and 2, as in 1.8D."
 		(exclude_from_sim no)
 		(at 27.94 167.64 0)
 		(effects
@@ -3182,16 +3183,6 @@
 			(type default)
 		)
 		(uuid "5a4ab1ab-88b2-4f76-b463-ab971ae1d3eb")
-	)
-	(wire
-		(pts
-			(xy 165.1 54.61) (xy 167.64 54.61)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "5bb26846-97ce-4d72-9ab7-50d95f7087f4")
 	)
 	(wire
 		(pts
@@ -5898,28 +5889,6 @@
 		(uuid "c70c6d67-aeed-42cf-8d7e-e5be2b4644e0")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 180.1973 120.65 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-				(hide yes)
-			)
-		)
-	)
-	(global_label "nBRA_S"
-		(shape input)
-		(at 165.1 54.61 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "cc7eb43a-7d31-4b68-adb8-630780651302")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 155.1601 54.61 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9131,5 +9100,81 @@
 				)
 			)
 		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 165.1 54.61 270)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "1de62c03-770f-4a04-b259-24d818801d45")
+		(property "Reference" "#PWR0287"
+			(at 165.1 60.96 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 161.29 54.61 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Footprint" ""
+			(at 165.1 54.61 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 165.1 54.61 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 165.1 54.61 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "f7a91337-59fa-43b4-86bb-285bc33b93a2")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/b525633b-f72d-4f83-aa63-6fabb8850756"
+					(reference "#PWR0287")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 167.64 54.61) (xy 165.1 54.61)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4afa54ab-d60e-45a8-817f-03c7e790f84a")
 	)
 )

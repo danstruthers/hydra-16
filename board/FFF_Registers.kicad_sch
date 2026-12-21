@@ -6,8 +6,8 @@
 	(paper "USLetter")
 	(title_block
 		(title "FFFx Registers and Logic")
-		(date "2026-12-11")
-		(rev "1.9A")
+		(date "2026-12-20")
+		(rev "2.0A")
 		(company "Data Tuning")
 		(comment 1 "Hydra 16")
 	)
@@ -1266,8 +1266,9 @@
 			)
 			(embedded_fonts no)
 		)
+
 	)
-	(text "1.9A: T, U, V and W are 74F543 registered transceivers (U12-U15), in place of 1.8D's\nfour 74F573 latches, four 74F541 read-back buffers and U17 (74F02). Each one's A side is\non D0-D7 and its B side drives the register's bits all the time (/EAB and /OEAB low).\nA write's strobe from U9 (nFFFx_W: PHI2 high, RWB low) holds /LEAB low: the A-to-B latch\nfollows D0-D7 and closes as PHI2 falls, U9's delay later (the 65C02 holds its data 10 ns).\nA read (nFFFR_S from U9, A0-A1 decoded by U26B) puts the B side on D0-D7 through the\nB-to-A latch, transparent (/EBA and /LEBA low): all eight bits read back, the unused ones\ntoo. The bits nothing takes (T4-T7, U4-U7, V4-V7, W6-W7) are driven, not connected.\nU26B is U26's spare half (Shared Memory), a 74F139."
+	(text "1.9A: T, U, V and W are 74F543 registered transceivers (U12-U15), in place of 1.8D's\nfour 74F573 latches, four 74F541 read-back buffers and U17 (74F02). Each one's A side is\non D0-D7 and its B side drives the register's bits all the time (/EAB and /OEAB low).\nA write's strobe from U9 (nFFFx_W: PHI2 high, RWB low) holds /LEAB low: the A-to-B latch\nfollows D0-D7 and closes as PHI2 falls, U9's delay later (the 65C02 holds its data 10 ns).\nA read (nTUVW_R from U26A, A0-A1 decoded by U26B) puts the B side on D0-D7 through the\nB-to-A latch, transparent (/EBA and /LEBA low): all eight bits read back, the unused ones\ntoo. The bits nothing takes (T4-T7, U4-U7, V4-V7, W6-W7) are driven, not connected.\nU26 is a 74F139: U26A (Memory Slots) passes U9's nFFFR_S (a read of $FFF0-$FFF4)\nto U26B as nTUVW_R for $FFF0-$FFF3, and takes $FFF4, the switch register (2.0A)."
 		(exclude_from_sim no)
 		(at 165.1 101.6 0)
 		(effects
@@ -2828,7 +2829,7 @@
 			)
 		)
 	)
-	(global_label "nFFFR_S"
+	(global_label "nTUVW_R"
 		(shape input)
 		(at 193.04 76.2 180)
 		(fields_autoplaced yes)

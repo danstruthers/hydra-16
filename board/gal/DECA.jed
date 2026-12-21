@@ -1,11 +1,11 @@
 
 CUPL(WM)        5.0a  Serial# MW-10400000
 Device          g22v10  Library DLIB-h-40-1
-Created         Wed Dec 16 00:27:38 2026
+Created         Mon Dec 21 00:12:00 2026
 Name            DECA 
 Partno          U8 
-Revision        1.9A 
-Date            2026-12-16 
+Revision        2.0A 
+Date            2026-12-20 
 Designer        Hydra-16 
 Company         Hydra-16 
 Assembly        Hydra-16 main board 
@@ -55,4 +55,4 @@ Location        U8
 *L05792 00000000000000000101010101010111
 *L05824 01010101010100111000001000000000
 *C7720
-*8BC5
+*8BAD

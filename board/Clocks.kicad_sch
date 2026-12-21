@@ -6,8 +6,8 @@
 	(paper "USLetter")
 	(title_block
 		(title "Clocks and Power")
-		(date "2026-12-11")
-		(rev "1.9A")
+		(date "2026-12-20")
+		(rev "2.0A")
 		(company "Data Tuning")
 		(comment 1 "Hydra 16")
 	)
@@ -3271,6 +3271,7 @@
 			)
 			(embedded_fonts no)
 		)
+
 	)
 	(text "R22 (1.8D's R28): RDY's pull-up, in place\nof 1.8C's jumper J4 (WAI pulls RDY low)"
 		(exclude_from_sim no)
@@ -3283,7 +3284,7 @@
 		)
 		(uuid "794a9b93-460a-4fd3-8270-22910d1372ed")
 	)
-	(text "1.9A: Y1 is a 14.31818 MHz oscillator (5 V, 8-pin\nDIP can) and U22 a 74ACT161 counting its rising\nedges: Q0-Q3 are OSC/2, /4, /8 and /16 (J8; J7 and\nSND_CLK; J6 and SER_CLK; J5), PHI2 the one jumpered.\n1.8D had a crystal on U39A (74ACT14) and U40 (74F191)\nwith four more of U39's inverters. HS_CLK_SRC is OSC\nthrough U11C (Address Decode): HS_CLK now rises as\nPHI2 changes (in 1.8D it fell). Keep Y1, U22 and U11\nclose together."
+	(text "1.9A: Y1 is a 14.31818 MHz oscillator (5 V, 8-pin\nDIP can) and U22 a 74ACT161 counting its rising\nedges: Q0-Q3 are OSC/2, /4, /8 and /16 (J8; J7 and\nSND_CLK; J6; J5), PHI2 the one jumpered.\n1.8D had a crystal on U39A (74ACT14) and U40 (74F191)\nwith four more of U39's inverters. HS_CLK_SRC is OSC\nthrough U11C (Address Decode): HS_CLK now rises as\nPHI2 changes (in 1.8D it fell). Keep Y1, U22 and U11\nclose together."
 		(exclude_from_sim no)
 		(at 17.78 149.86 0)
 		(effects
@@ -4937,7 +4938,7 @@
 			)
 		)
 	)
-	(global_label "SER_CLK_SRC"
+	(global_label "OSC_DIV8"
 		(shape output)
 		(at 97.79 86.36 0)
 		(fields_autoplaced yes)
@@ -5091,7 +5092,7 @@
 			)
 		)
 	)
-	(global_label "SER_CLK_SRC"
+	(global_label "OSC_DIV8"
 		(shape output)
 		(at 129.54 96.52 0)
 		(fields_autoplaced yes)
@@ -13338,5 +13339,477 @@
 			(justify left top)
 		)
 		(uuid "4b9fff14-c580-4fba-8cf6-37a7112d64d7")
+	)
+	(symbol
+		(lib_id "Oscillator:CXO_DIP8")
+		(at 40.64 182.88 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "116e18ae-d785-463a-a032-ce1ff771128e")
+		(property "Reference" "Y2"
+			(at 46.99 176.53 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "1.8432MHz"
+			(at 40.64 199.39 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Oscillator:Oscillator_DIP-8"
+			(at 40.64 182.88 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 40.64 182.88 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 40.64 182.88 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "9afebc00-3b08-4adf-aced-04d4f12188c7")
+		)
+		(pin "8"
+			(uuid "fe5b13b7-a095-4eed-b80a-57092abbd7dc")
+		)
+		(pin "4"
+			(uuid "a2496c48-111a-4470-88e9-eeca9ff63db6")
+		)
+		(pin "5"
+			(uuid "ea77f25e-8446-4d3f-9162-57da6f065aa1")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9a593a77-f18f-43cb-9fdd-893618b7b90a"
+					(reference "Y2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 40.64 193.04 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "139e8d9c-68d8-459c-9f40-65efd52fb4ce")
+		(property "Reference" "#PWR0288"
+			(at 40.64 199.39 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 40.64 196.85 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 40.64 193.04 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 40.64 193.04 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 40.64 193.04 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "cfa8937d-fc5c-4b72-8825-7252088f2657")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9a593a77-f18f-43cb-9fdd-893618b7b90a"
+					(reference "#PWR0288")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(global_label "SER_CLK_SRC"
+		(shape output)
+		(at 50.8 182.88 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "7892b8b0-dacb-4288-b667-6fffdaf6f157")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 68.58 182.88 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+5V")
+		(at 40.64 172.72 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "a072d21a-9250-4074-b4fe-cc979f6ad854")
+		(property "Reference" "#PWR0289"
+			(at 40.64 166.37 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+5V"
+			(at 40.64 168.91 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 40.64 172.72 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 40.64 172.72 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 40.64 172.72 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "ce439161-2c97-45d5-a99a-da9204f84c21")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9a593a77-f18f-43cb-9fdd-893618b7b90a"
+					(reference "#PWR0289")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C_Small")
+		(at 20.32 182.88 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "c436ba04-39f9-4d27-bef1-3eeddfabe328")
+		(property "Reference" "C37"
+			(at 22.86 181.61 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "104"
+			(at 22.86 184.15 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
+			(at 20.32 182.88 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 20.32 182.88 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 20.32 182.88 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "86700bcc-f4ee-4683-8f46-ca2c6ef1b978")
+		)
+		(pin "2"
+			(uuid "63a1705f-32c3-45a3-b738-a1c31463ac9c")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9a593a77-f18f-43cb-9fdd-893618b7b90a"
+					(reference "C37")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 20.32 187.96 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "8f745437-9b5e-4985-ad36-340d9899ffb8")
+		(property "Reference" "#PWR0290"
+			(at 20.32 194.31 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 20.32 191.77 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 20.32 187.96 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 20.32 187.96 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 20.32 187.96 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "b56f8e3e-b601-4eb6-9777-6710d2288b2f")
+		)
+		(instances
+			(project "hydra-16"
+				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/9a593a77-f18f-43cb-9fdd-893618b7b90a"
+					(reference "#PWR0290")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(junction
+		(at 40.64 172.72)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "d5cd535e-d856-4635-9e03-d154bd4a8dd5")
+	)
+	(junction
+		(at 30.48 172.72)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "720c581b-7090-4e0c-983c-865ff75d6329")
+	)
+	(text "2.0A: Y2, a 1.8432\nMHz oscillator can\n(5 V, 8-pin DIP),\nis SER_CLK, the\nACIA's clock: exact\nbaud rates (OSC/8\nwas 2.9% slow).\nU22's Q2 (OSC_DIV8)\nfeeds J6 alone."
+		(exclude_from_sim no)
+		(at 67.31 173.99 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "d7cb34c8-cca2-4535-8128-91fcbf4189f3")
+	)
+	(wire
+		(pts
+			(xy 40.64 190.5) (xy 40.64 193.04)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "59e1d1ed-89a7-4fb3-82fd-819160372bdc")
+	)
+	(wire
+		(pts
+			(xy 48.26 182.88) (xy 50.8 182.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "511b2b1f-b51b-4324-8f18-f85ab9de6755")
+	)
+	(wire
+		(pts
+			(xy 40.64 175.26) (xy 40.64 172.72)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ebdfabc6-e360-4834-a99c-78d4803d1288")
+	)
+	(wire
+		(pts
+			(xy 20.32 185.42) (xy 20.32 187.96)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8d16d10f-7d79-4fdc-9b36-71980ed236da")
+	)
+	(wire
+		(pts
+			(xy 20.32 180.34) (xy 20.32 172.72)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "af26ee7f-d01e-4474-93c2-02e87592cef4")
+	)
+	(wire
+		(pts
+			(xy 20.32 172.72) (xy 30.48 172.72)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "91004ad9-deb5-47a8-8bae-bf88d2176525")
+	)
+	(wire
+		(pts
+			(xy 30.48 172.72) (xy 40.64 172.72)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0fbce7c7-b192-4425-bac6-6fd7cf395e4e")
+	)
+	(wire
+		(pts
+			(xy 33.02 182.88) (xy 30.48 182.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c24bf6a4-ab4f-40a3-a8e0-8178b88a6f5a")
+	)
+	(wire
+		(pts
+			(xy 30.48 182.88) (xy 30.48 172.72)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "94218e66-1a21-4128-b8f9-748227955e67")
 	)
 )
