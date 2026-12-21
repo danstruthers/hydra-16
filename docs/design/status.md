@@ -48,7 +48,7 @@ pins, CA1 and CA2) and `/dev/i2c` (the I2C bus on two of its pins).  The clock i
 system starts, if there's one: `/dev/time`, and `date`.  A folder on the PC is `/pc` (`#P`, the console driver's),
 served over the serial line by the PC tool (`sim/tools/hydrapc.js`, which is the terminal too); and the other way
 round the PC mounts the Hydra's files over real 9P2000 (`exportfs`, on `#c/ser9p`, the PC tool's `--9p` a TCP port for
-Linux's `mount -t 9p`: [9P.md](plans/9P.md)); `xmodem` sends
+Linux's `mount -t 9p`: [9P.md](plans/9P.md); tried on the board, December 2026); `xmodem` sends
 and receives a file with any terminal program.  `/proc/N` has a task's memory as files (`mem`, its 64K as it sees it,
 and `ram`, its banks), its registers (`regs`), its environment (`env`), and a file to send it a note (`note`).
 Phase 8 is the Vera X (the X16's VERA in slot 0: the user's is Joe Burks's VERA X, the X16 gateware):
