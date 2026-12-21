@@ -19,10 +19,13 @@ yet*, below).
   * U25 (now a 74ACT157) puts U0-U3 on the chips' A13-A16 for the shared RAM (`nBRC15_S` low), and T0-T3
     otherwise. RAMB0-RAMB3 are their A17-A20.
 * **The O/S ROM in 4K pages** (V2.0's paging):
-  * $F000-$FFFF is always the ROM's 4K at $1000: the vectors and the kernel's common code.
-  * $E000-$EFFF is the 4K page that W0-W5 pick, out of 64.
-  * U27 makes U6's A12-A17 (V2.0's GAL G, with six bits of W). U6 is an SST39SF020A (256K); a '040 works too, with
-    its upper half unused.
+  * $F000-$FFFF is always the ROM's first 4K, page 0: the vectors (the reset vector points into it) and the kernel's
+    common code.
+  * $E000-$EFFF is the 4K page that W0-W6 pick: pages 1-127 (page 0 there is the fixed 4K again).
+  * U27 makes U6's A12-A18 (V2.0's GAL G, which fixed page 1). U6 is an SST39SF040 (512K, as 1.9A's U6). With page 0
+    at the bottom of the chip, a smaller chip takes the same image cut short: an SST39SF010A has pages 1-31, an '020A
+    1-63 (pin 1, A18, is not connected inside either, nor the '010A's pin 30, A17).
+  * W6 is U15's B6, not connected on 1.9A. W7 (B7) is not used: a '040 is the largest of these ROMs.
   * 1.9A paged all of $E000-$FFFF, 8K at a time, so the kernel's ROM layout changes (see *Software*).
 * **A switch register at $FFF4** (V2.0's Z register):
   * J31 is a 2 x 8 header: the odd contacts are bits 7-0, the even ones +5 V.
@@ -93,16 +96,16 @@ Its ERC is clean, and its DRC shows only the unrouted pads and the bare planes.
 
 The sources, fuse maps and checker are in `gal/`.
 
-* **U27** (`mem.pld`, `MEM.jed`, an ATF22V10C**-7**, root sheet) is new: U6's A12-A17, and `nWOE` and `nWWE`. It must
-  be a -7: a write's /WE rises one GAL delay after PHI2 falls, inside the 65C02's 10 ns of hold. Pins 14 and 15 are not
-  used and are tied to GND, as U9's spare inputs are.
+* **U27** (`mem.pld`, `MEM.jed`, an ATF22V10C**-7**, root sheet) is new: U6's A12-A18 (pins 23-17), and `nWOE` and `nWWE`
+  (pins 16, 15); W0-W6 come in on pins 7-11, 13 and 14. It must be a -7: a write's /WE rises one GAL delay after PHI2
+  falls, inside the 65C02's 10 ns of hold. Every pin is used.
 * **U9** (`decb.pld`) has one more term: `nFFFR_S` is a read of $FFF0-$FFF4.
 * **U8** (`deca.pld`): `nBRA_S` (pin 22) is no longer connected. Its equations, and so its fuses, are 1.9A's; only the
   file's header changed.
 
 `node gal/verify.js` (the fuse maps) and `node gal/verify.js --doc` (CUPL's equations) both print `all match`. They now
-model the $FFF4 read through U26A and U26B, and check U27 against V2.0's GAL G with six bits of W and against the
-window's strobes (2^12 cases), with its pins 14 and 15 never driven.
+model the $FFF4 read through U26A and U26B, and check U27's ROM address (page 0 fixed at $F000, page W at $E000)
+and the window's strobes (2^13 cases).
 
 ## Parts
 
@@ -118,13 +121,13 @@ window's strobes (2^12 cases), with its pins 14 and 15 never driven.
   * J31, the switch header (2 x 8, 2.54 mm).
   * RN5, 10k x 8, SIP-9.
   * Y2, the 1.8432 MHz oscillator (8-pin DIP can).
-* **Changed:** U6's value is SST39SF020A.
+* **Changed:** U6's value is SST39SF040 (1.9A's was SST39SF0x0A).
 
 U29 is a gap in the numbers for now. Any gaps are closed at the end of 2.0A, as they were for 1.9A.
 
 ## Checked
 
-* **ERC:** as 1.9A's, but for two warnings on U27's pins 14 and 15 (tri-state pins on GND). The +5V net keeps its
+* **ERC:** as 1.9A's, with nothing new. The +5V net keeps its
   name: U27's VCC takes a +5V global label, as 1.9A's J2 did. KiCad ranks global labels above power symbols, so the
   root's SOB label (tied to +5 V) would otherwise have named the net.
 * **The netlist, pin by pin against 1.9A's:** every change is one of these:
@@ -132,7 +135,7 @@ U29 is a gap in the numbers for now. Any gaps are closed at the end of 2.0A, as 
   * U25's select and outputs.
   * U26A, U28, J31 and RN5.
   * Y2 on R25 (`SER_CLK_SRC`), and U22's Q2 on J6 alone.
-  * U6's A12-A17 from U27, and its pin 1 (A18) on GND.
+  * U6's A12-A18 from U27; W6 (U15's B6) to U27.
   * U23's ~E0 on GND, and U8's pin 22 open.
 * **Each changed sheet:** rendered and looked over (Memory Slots, the root, ZPMirrorRAM, AddressDecode, FFF Registers,
   Clocks). Their notes say what changed, under "2.0A".
@@ -163,7 +166,7 @@ U29 is a gap in the numbers for now. Any gaps are closed at the end of 2.0A, as 
 
 Nothing in the software knows 2.0A yet.
 
-* **The kernel's O/S ROM layout:** the fixed 4K (page 1, at $F000) and 4K pages at $E000, in place of 8K pages over all
+* **The kernel's O/S ROM layout:** the fixed 4K (page 0, at $F000) and 4K pages at $E000, in place of 8K pages over all
   of $E000-$FFFF.
 * **The ROM image:** built to match the new layout.
 * **Memory:** modules 0-14 at 2 MB each, up to 240 banks a task.

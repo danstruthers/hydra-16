@@ -1328,10 +1328,6 @@
 		(uuid "f913ff79-cf17-49e0-abb7-3335ec25a3ba")
 	)
 	(no_connect
-		(at 142.24 137.16)
-		(uuid "0f292286-af01-4990-8c00-2b4a45aecdd7")
-	)
-	(no_connect
 		(at 63.5 139.7)
 		(uuid "127126a2-9a49-4c63-8069-28896c73f7d7")
 	)
@@ -6293,5 +6289,37 @@
 				)
 			)
 		)
+	)
+	(global_label "W6"
+		(shape output)
+		(at 144.78 137.16 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "be89f647-fcc6-4bdf-bfa9-e67b69c3970c")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 151.13 137.16 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 142.24 137.16) (xy 144.78 137.16)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "69fd172f-86b5-49f4-8810-d89bddbe2a45")
 	)
 )

@@ -165,19 +165,18 @@ for (let x = 0; x < (1 << SPI_IN.length); x++) {
   }
 }
 console.log('spi: ' + (1 << SPI_IN.length) + ' cases checked' + (useJed ? ', and their hazards' : ''));
-// ---- U27 (2.0A): the BIOS ROM's address and the RAM window's strobes, every PHI2, RWB, A15-A12 and W0-W5 ----
-// Against V2.0's GAL G (ROMA12 = A12 # RW0, ROMA13-18 = !A12 & RW1-RW6), six bits of W: $Fxxx is the ROM's $1xxx,
-// $Exxx page W; and nWOE, nWWE: a read, a write of $8000-$9FFF while PHI2 is high.  Pins 14 and 15 never driven.
-for (let x = 0; x < (1 << 12); x++) {
+// ---- U27 (2.0A): the BIOS ROM's address and the RAM window's strobes, every PHI2, RWB, A15-A12 and W0-W6 ----
+// $Fxxx is the ROM's $0xxx (page 0, fixed), $Exxx page W (W0-W6; V2.0's GAL G fixed page 1 instead); and nWOE, nWWE: a read, a write of $8000-$9FFF while PHI2 is high.
+for (let x = 0; x < (1 << 13); x++) {
   const [PHI2, RWB, A15, A14, A13, A12] = [0, 1, 2, 3, 4, 5].map(i => (x >> i) & 1), Wv = x >> 6;
   const o = mem({ 1: PHI2, 2: RWB, 3: A15, 4: A14, 5: A13, 6: A12, 7: Wv & 1, 8: (Wv >> 1) & 1, 9: (Wv >> 2) & 1,
-    10: (Wv >> 3) & 1, 11: (Wv >> 4) & 1, 13: (Wv >> 5) & 1, 14: 0, 15: 0 });
-  const romPage = A12 ? 1 : Wv;                                   // the ROM's 4K block, its A12-A17
+    10: (Wv >> 3) & 1, 11: (Wv >> 4) & 1, 13: (Wv >> 5) & 1, 14: (Wv >> 6) & 1 });
+  const romPage = A12 ? 0 : Wv;                                   // the ROM's 4K block, its A12-A18
   const win = PHI2 & A15 & (1 - A14) & (1 - A13);
   const ref = { 23: romPage & 1, 22: (romPage >> 1) & 1, 21: (romPage >> 2) & 1, 20: (romPage >> 3) & 1, 19: (romPage >> 4) & 1,
-    18: (romPage >> 5) & 1, 17: 1 - (win & RWB), 16: 1 - (win & (1 - RWB)) };
+    18: (romPage >> 5) & 1, 17: (romPage >> 6) & 1, 16: 1 - (win & RWB), 15: 1 - (win & (1 - RWB)) };
   for (const k of Object.keys(ref)) if (o[k] !== ref[k]) fail('mem ' + k, { PHI2, RWB, A15, A14, A13, A12, W: Wv, ref: ref[k], got: o[k] });
-  for (const k of [14, 15]) if (o[k] !== undefined && o[k] !== 'Z') fail('mem ' + k + ' driven', { got: o[k] });
+  if (o[14] !== undefined && o[14] !== 'Z') fail('mem 14 driven', { got: o[14] });
 }
-console.log('mem: 4096 cases checked');
+console.log('mem: 8192 cases checked');
 console.log(bad ? bad + ' MISMATCHES' : 'all match');

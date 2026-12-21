@@ -1,6 +1,6 @@
 Name      MEM ;
 PartNo    U27 ;
-Date      2026-12-20 ;
+Date      2026-12-21 ;
 Revision  2.0A ;
 Designer  Hydra-16 ;
 Company   Hydra-16 ;
@@ -10,15 +10,20 @@ Device    g22v10 ;
 
 /*
  * The BIOS ROM's pages and the RAM window's strobes (ATF22V10C-7),
- * new in 2.0A.  Pins 14 and 15 are not used and are tied to ground.
+ * new in 2.0A.  Every pin is used.
  *
- * The BIOS ROM (U6, an SST39SF020A, 256K) is read at $E000-$FEFF and
+ * The BIOS ROM (U6, an SST39SF040, 512K) is read at $E000-$FEFF and
  * $FFFA-$FFFD (U9's nOSR_S is its /OE).  $F000-$FFFF is always the
- * ROM's 4K at $1000, whatever page is in: the vectors and the kernel's
- * common code.  $E000-$EFFF is the 4K page that W0-W5 pick, 64 of them
- * (page 1 is that same fixed 4K).  This is V2.0's GAL G, with W's six
- * bits in place of V2.0's seven (RW0-RW6), and U6 a '020A.  On 1.9A,
- * W0-W5 were U6's A13-A18 and paged all of $E000-$FFFF, 8K at a time.
+ * ROM's first 4K, page 0, whatever page is in: the vectors (the reset
+ * vector points into it) and the kernel's common code.  $E000-$EFFF is
+ * the 4K page that W0-W6 pick: pages 1-127 (page 0 there is the fixed
+ * 4K again).  Page 0 at the bottom of the chip lets a smaller chip be
+ * used with the same image, cut short: an SST39SF010A (128K) has pages
+ * 1-31, an '020A 1-63 (pin 1, A18, is not connected inside either,
+ * nor the '010A's pin 30, A17).  W7 is not used: a '040 is the
+ * largest of these ROMs.  V2.0's GAL G fixed page 1 with RW0-RW6.  On
+ * 1.9A, W0-W5 were U6's A13-A18 and paged all of $E000-$FFFF, 8K at a
+ * time.
  *
  * nWOE and nWWE are the memory slots' /OE and /WE (contacts 22 and 37):
  * a read or a write of the RAM window, $8000-$9FFF, while PHI2 is high.
@@ -42,6 +47,7 @@ PIN 9  = W2 ;
 PIN 10 = W3 ;
 PIN 11 = W4 ;
 PIN 13 = W5 ;
+PIN 14 = W6 ;
 
 /* Outputs */
 PIN 23 = RA12 ;    /* U6's A12 (pin 4)                                  */
@@ -49,17 +55,19 @@ PIN 22 = RA13 ;    /* U6's A13 (pin 28)                                 */
 PIN 21 = RA14 ;    /* U6's A14 (pin 29)                                 */
 PIN 20 = RA15 ;    /* U6's A15 (pin 3)                                  */
 PIN 19 = RA16 ;    /* U6's A16 (pin 2)                                  */
-PIN 18 = RA17 ;    /* U6's A17 (pin 30); its pin 1 (A18 on a '040) on GND */
-PIN 17 = !WOE ;    /* nWOE: the slots' /OE, a read of $8000-$9FFF while PHI2  */
-PIN 16 = !WWE ;    /* nWWE: the slots' /WE, a write of $8000-$9FFF while PHI2 */
+PIN 18 = RA17 ;    /* U6's A17 (pin 30)                                 */
+PIN 17 = RA18 ;    /* U6's A18 (pin 1)                                  */
+PIN 16 = !WOE ;    /* nWOE: the slots' /OE, a read of $8000-$9FFF while PHI2  */
+PIN 15 = !WWE ;    /* nWWE: the slots' /WE, a write of $8000-$9FFF while PHI2 */
 
-/* $Fxxx: the ROM's $1xxx.  $Exxx: page W, the ROM's W * $1000 + xxx. */
-RA12 = A12 # W0 ;
+/* $Fxxx: the ROM's $0xxx, page 0.  $Exxx: page W, the ROM's W * $1000 + xxx. */
+RA12 = !A12 & W0 ;
 RA13 = !A12 & W1 ;
 RA14 = !A12 & W2 ;
 RA15 = !A12 & W3 ;
 RA16 = !A12 & W4 ;
 RA17 = !A12 & W5 ;
+RA18 = !A12 & W6 ;
 
 WOE  = PHI2 & RWB & A15 & !A14 & !A13 ;
 WWE  = PHI2 & !RWB & A15 & !A14 & !A13 ;

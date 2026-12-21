@@ -16304,7 +16304,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "SST39SF020A"
+		(property "Value" "SST39SF040"
 			(at 154.432 87.122 0)
 			(effects
 				(font
@@ -19508,71 +19508,16 @@
 		)
 		(uuid "b6f596d4-2db5-42f3-96c9-a281861a4d63")
 	)
-	(symbol
-		(lib_id "power:GND")
-		(at 152.4 137.16 270)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "e20fbce5-298f-41ff-848f-1466d5cfd886")
-		(property "Reference" "#PWR0281"
-			(at 152.4 143.51 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
+	(label "RA18"
+		(at 152.4 137.16 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
 			)
+			(justify right bottom)
 		)
-		(property "Value" "GND"
-			(at 148.59 137.16 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Footprint" ""
-			(at 152.4 137.16 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" ""
-			(at 152.4 137.16 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" ""
-			(at 152.4 137.16 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "8beac4ff-82d6-4900-9f20-11fbc12334d9")
-		)
-		(instances
-			(project "hydra-16"
-				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c"
-					(reference "#PWR0281")
-					(unit 1)
-				)
-			)
-		)
+		(uuid "4fce2030-09fd-40e4-a9b0-441636041fa8")
 	)
 	(symbol
 		(lib_id "Logic_Programmable:PEEL22CV10AP")
@@ -20036,141 +19981,9 @@
 			)
 		)
 	)
-	(symbol
-		(lib_id "power:GND")
-		(at 63.5 60.96 90)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "622244a9-dd9c-4ae2-8d24-d3f30708c5a7")
-		(property "Reference" "#PWR0283"
-			(at 63.5 67.31 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Value" "GND"
-			(at 67.31 60.96 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Footprint" ""
-			(at 63.5 60.96 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" ""
-			(at 63.5 60.96 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" ""
-			(at 63.5 60.96 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "511053c4-98e4-4f5c-8d56-bfde496b93d8")
-		)
-		(instances
-			(project "hydra-16"
-				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c"
-					(reference "#PWR0283")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 63.5 58.42 90)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "2410f48f-6496-4a23-9036-96fb4e008407")
-		(property "Reference" "#PWR0284"
-			(at 63.5 64.77 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Value" "GND"
-			(at 67.31 58.42 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Footprint" ""
-			(at 63.5 58.42 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" ""
-			(at 63.5 58.42 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" ""
-			(at 63.5 58.42 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "984d82c2-2874-41e9-8344-3df034e001c8")
-		)
-		(instances
-			(project "hydra-16"
-				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c"
-					(reference "#PWR0284")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(global_label "nWWE"
-		(shape output)
-		(at 63.5 55.88 0)
+	(global_label "W6"
+		(shape input)
+		(at 63.5 60.96 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -20178,9 +19991,31 @@
 			)
 			(justify left)
 		)
-		(uuid "d5d08aea-b002-4a22-9223-00d983e4bb2d")
+		(uuid "c0897f6c-7842-4e76-b963-1deba39666ea")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 72.39 55.88 0)
+			(at 69.85 60.96 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "nWWE"
+		(shape output)
+		(at 63.5 58.42 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "47d5ba94-aa15-4b89-9395-5effba873321")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 72.39 58.42 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -20192,7 +20027,7 @@
 	)
 	(global_label "nWOE"
 		(shape output)
-		(at 63.5 53.34 0)
+		(at 63.5 55.88 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -20200,9 +20035,9 @@
 			)
 			(justify left)
 		)
-		(uuid "76bffd2a-1d48-4225-8d0b-bd86fbf29c85")
+		(uuid "9eff26b9-280c-4536-aa79-5498535419d5")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 72.39 53.34 0)
+			(at 72.39 55.88 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -20211,6 +20046,17 @@
 				(hide yes)
 			)
 		)
+	)
+	(label "RA18"
+		(at 63.5 53.34 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "b4b30d7f-6e0b-40d9-8283-a6015ee06a4c")
 	)
 	(label "RA17"
 		(at 63.5 50.8 0)
@@ -20499,7 +20345,7 @@
 			)
 		)
 	)
-	(text "2.0A: U27 (mem.pld, an ATF22V10C-7):\nthe BIOS ROM's address (V2.0's GAL G): $F000-$FFFF\nis the ROM's fixed 4K at $1000 (the vectors and the\nkernel's common code), $E000-$EFFF the 4K page W\npicks (W0-W5: 64 pages, so U6 is a '020A); and the\nRAM window's strobes, nWOE and nWWE: a read or a\nwrite of $8000-$9FFF while PHI2 is high, for the\nmemory slots (Memory Slots sheet), whose selects\nare static.  Pins 14 and 15 are not used (on GND)."
+	(text "2.0A: U27 (mem.pld, an ATF22V10C-7):\nthe BIOS ROM's address (V2.0's GAL G): $F000-$FFFF\nis the ROM's fixed 4K, page 0 (the vectors and the\nkernel's common code), $E000-$EFFF the 4K page W\npicks (W0-W6: pages 1-127, U6 a '040); and the\nRAM window's strobes, nWOE and nWWE: a read or a\nwrite of $8000-$9FFF while PHI2 is high, for the\nmemory slots (Memory Slots sheet), whose selects\nare static."
 		(exclude_from_sim no)
 		(at 17.78 78.74 0)
 		(effects
@@ -20508,7 +20354,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "8bdb6489-191e-4b93-9b6f-998dcdcec013")
+		(uuid "07635ede-0acb-4799-8d2e-2983ce8853f1")
 	)
 	(wire
 		(pts
