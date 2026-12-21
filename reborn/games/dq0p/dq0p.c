@@ -45,7 +45,7 @@ extern unsigned char sgen;                    /* (sound.c's: bumped as the world
 static unsigned char face, light, sight, dark, sn, own, range;
 static unsigned x, y;
 
-void sens_pc (void);                            /* (Part way_near's, below) */
+void sens_pc (void);                            /* (Below) */
 unsigned char rest_seen (void);                 /* (Part way_near's, below: its stub, bank.s's) */
 unsigned hox, hoy;                              /* (way.c's seen_on: a far part's first way on held, where it stopped, */
 unsigned char hod, hn, hok;                     /*   its way on and its squares; 1 if there's one: rest_seen's) */
@@ -209,6 +209,24 @@ static void apart (void)
     }
 }
 
+/* The character's senses kept, as every actor's (the hub's sens[0]: ONE-PATH.md's 2.2), as it looks: its sight's reach
+** lit and by its darkvision (none asleep or blind), its hearing in the one formula's scale (the UI's own), its nose a
+** quarter of its smell (HOUSE.md's), its own light, listening as it goes (the main RAM's since farlook's, 2026-12-17: part way_near's before, a whole look one way's
+** copy of it) */
+void sens_pc (void)
+{
+    static struct asense ps;
+
+    ps.sight = sight == 0xFF ? 0 : range;
+    ps.dark = sight == 0xFF ? 0 : dark;
+    ps.hear = HUB->pcsum.hearing + 3;
+    ps.eyes = PC_DARK;
+    ps.nose = HUB->pcsum.smell >> 2;
+    ps.light = own;
+    ps.flags = AS_SET | (HUB->watch & WA_LISTEN ? AS_LISTEN : 0);
+    memcpy (&HUB->sens[0], &ps, sizeof ps);
+}
+
 /* ==== Part way_near (swapped: a look one way's near part's, its far check; the main RAM's room, 2026-11-17) */
 #pragma code-name (push, "SW_way_near_CODE")
 #pragma rodata-name (push, "SW_way_near_RODATA")
@@ -227,24 +245,6 @@ static void __fastcall__ span (unsigned v)
     a = (int) a < 0 ? -a : a;
     b = (int) b < 0 ? -b : b;
     gf = a > b ? (a > 255 ? 255 : a) : (b > 255 ? 255 : b);
-}
-
-/* The character's senses kept, as every actor's (the hub's sens[0]: ONE-PATH.md's 2.2), as it looks: its sight's reach
-** lit and by its darkvision (none asleep or blind), its hearing in the one formula's scale (the UI's own), its nose a
-** quarter of its smell (HOUSE.md's), its own light, listening as it goes (part way_near's, the look's lamps' after it: the
-** main RAM's room) */
-void s_sens_pc (void)
-{
-    static struct asense ps;
-
-    ps.sight = sight == 0xFF ? 0 : range;
-    ps.dark = sight == 0xFF ? 0 : dark;
-    ps.hear = HUB->pcsum.hearing + 3;
-    ps.eyes = PC_DARK;
-    ps.nose = HUB->pcsum.smell >> 2;
-    ps.light = own;
-    ps.flags = AS_SET | (HUB->watch & WA_LISTEN ? AS_LISTEN : 0);
-    memcpy (&HUB->sens[0], &ps, sizeof ps);
 }
 
 unsigned char s_far_may (void)

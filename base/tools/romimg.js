@@ -7,7 +7,8 @@
 //   bank 0, $A000-$A1FF   block 0: a signature line, and the ROM disk's partition table (romfs.js)
 //   bank 0, $A200-$A9FF   the module directory (include/layout.inc: MD_*, ME_*): "HYMD", its version (2), the count,
 //                         init's entry, whether bank 1 has the hardware test, then 16 bytes a module: its bank,
-//                         banks, type, flags, name (10 characters at most) and page
+//                         banks, type, flags, name (10 characters at most) and page.  The system's modules alone: a
+//                         game's are in U36's own list (below), never here
 //   bank 1                the hardware test (os_rom/hwtest, unchanged: its $A000-$DEFF copied from the old
 //                         system's paged ROM image), with the ROMs' checksums at $DF00 (as os_rom/tools/romsum.js
 //                         makes them: a CRC-16 of each BIOS ROM page and paged ROM bank, here of reborn's images)
@@ -18,10 +19,16 @@
 //   banks $60-$7F         a game's modules (build's game: their names, rom.txt's "game" lines), in a chip of their
 //                         own, U36 (GAME_CHIP: the board's 74F138, U24, selects it for bank bits 7-5 011, its ~Y3,
 //                         nBROMC3_S, at U36's ~CE: board/BankedROM.kicad_sch, ZPMirrorRAM.kicad_sch).  Each at its
-//                         page of a bank of its own (its banks in a row), in their order from bank $60: so a game's
-//                         change is U36's bytes alone (the user's, 2026-12-09: DECISIONS.md), the module
-//                         directory's entries as they were while each keeps its banks.  The system's modules and its
-//                         ROM disk stay below it, in the first three sockets; the hardware test's sums leave it out
+//                         page of a bank of its own (its banks in a row), in their order from bank $60 (from $61 if
+//                         the first reaches the list's page or has banks of its own).  U36's own list of them at
+//                         $DF00-$DFFF of bank $60 (GD_*): "HYGD", its version (1), the count, zeros to $DF10, then 16
+//                         bytes a module as the directory's (ME_*), 15 at most, zeros after the last (an empty
+//                         socket's all $FF: no name that's a module's).  The
+//                         game finds its modules there (games/dq0/dq0lib.inc), not in the module directory, which
+//                         names none of them: so every game change is U36's bytes alone, a new module or one grown
+//                         into another bank too (the user's, 2026-12-21: DECISIONS.md; 2026-12-09's a1b before it).
+//                         The system's modules and its ROM disk stay below it, in the first three sockets; the
+//                         hardware test's sums leave it out
 // A small module isn't a bank's: plan() finds each one that's linked at $A000 (and may move) the first bank with room,
 // at the lowest page there, and the build links it at that page; build() then places it there again (the same way).
 // Banks in socket order: the Nth bank used is the CPU's bank N (socketBank, once a swap of bits 6 and 7 that the
@@ -55,6 +62,7 @@ const SIGNATURE = 'Hydra-16 reborn paged ROM: block 0 this and the ROM disk\'s p
 const BLOCKS_PER_BANK = BANK / 512, ROM_BANKS = 256, CHIP = 32 * BANK, CPU_SUMMED = 64;
 const HWT_BANK = 1, HWT_SUMS = 0xDF00, HWT_SUMS_SIZE = 256, FIRST_MODULE_BANK = 2;
 const GAME_CHIP = 3, GAME_BANK = GAME_CHIP * 32, GAME_BANKS = 32;   // (A game's modules: U36, banks $60-$7F)
+const GD_BANK = GAME_BANK, GD_BASE = 0xDF00, GD_ENTRIES = 16, GD_VERSION = 1, GD_MAX = 15;   // (U36's own list of them: its bank, its page)
 const romBank = b => (b & 0xF3) | ((b & 0x04) << 1) | ((b & 0x08) >> 1);     // (Bank b's place in the chips: bits 2 and 3 crossed)
 const socketBank = n => n;                                  // (The Nth bank in socket order is the CPU's bank N: bits 6 and 7 go straight)
 
@@ -95,8 +103,9 @@ function readHeader(data, what) {
 // or a new one.  plan: a module with e.pack gets the lowest page with room, in the first bank that has it (so, linked
 // there, it's placed there again).  Only the room after each module's end is used: a module's banks before its last
 // are filled out to 16K by the link, and their ends can't be told.  A game's module (e.game) isn't the system's: each
-// in turn from GAME_BANK (U36's first), at its page of a bank of its own, its banks in a row, so none moves while
-// each keeps its banks.  OUT: the system's banks used (socket order)
+// in turn from GAME_BANK (U36's first), at its page of a bank of its own, its banks in a row; the first in GD_BANK
+// only if it's of a bank and ends before U36's list (GD_BASE), else from the bank after.  OUT: the system's banks
+// used (socket order)
 function place(entries, plan = false) {
   const banks = [];                                           // Each bank's pages in use: { n (socket order), used }
   const open = n => { const b = { n, used: new Uint8Array(PAGES) }; banks.push(b); return b; };
@@ -129,6 +138,7 @@ function place(entries, plan = false) {
   let g = GAME_BANK;
   for (const e of entries.filter(e => e.game)) {
     if (e.banks > 1 && e.page) throw new Error(e.name + ': a module of ' + e.banks + ' banks is at $A000');
+    if (g === GD_BANK && (e.banks > 1 || e.page * 256 + e.length > GD_BASE - WINDOW)) g++;   // (U36's list's bank: its top the list's)
     e.bank = socketBank(g);
     g += e.banks;
   }
@@ -163,12 +173,14 @@ function build({ modules, init, hwtest, bios, romfs: files, romfsLib: romfs, gam
   const entries = modules.map((m, i) => readHeader(m.data || m, m.file || 'module ' + i));
   for (const e of entries) e.game = game.includes(e.name);
   const games = entries.some(e => e.game), top = games ? GAME_BANK : ROM_BANKS;   // (The system's banks end at U36's)
-  if (entries.length > MD_MAX) throw new Error(entries.length + ' modules: ' + MD_MAX + ' at most');
+  const sys = entries.filter(e => !e.game), gms = entries.filter(e => e.game);  // (The directory's, U36's list's)
+  if (sys.length > MD_MAX) throw new Error(sys.length + ' modules: ' + MD_MAX + ' at most');
+  if (gms.length > GD_MAX) throw new Error(gms.length + ' game modules: U36\'s list has room for ' + GD_MAX);
   const names = new Set();
   for (const e of entries) { if (names.has(e.name)) throw new Error('two modules named ' + e.name); names.add(e.name); }
   let initIndex = 0xFF;
-  if (init) { initIndex = entries.findIndex(e => e.name === init); if (initIndex < 0) throw new Error('no module ' + init + ' for init'); }
-  if (initIndex !== 0xFF && entries[initIndex].type !== 1) throw new Error(init + ' is not a program');
+  if (init) { initIndex = sys.findIndex(e => e.name === init); if (initIndex < 0) throw new Error('no module ' + init + ' for init (a system\'s)'); }
+  if (initIndex !== 0xFF && sys[initIndex].type !== 1) throw new Error(init + ' is not a program');
   let bank = place(entries);                                  // (The system's banks used, in socket order)
   let disk = null;                                           // The ROM disk: its volume in the banks after them,
   if (files && bank < top) {                                  //   whole banks, as many as its files need
@@ -189,16 +201,22 @@ function build({ modules, init, hwtest, bios, romfs: files, romfsLib: romfs, gam
   if (SIGNATURE.length > 0x1BE) throw new Error('the signature reaches the partition table');
   block0.write(SIGNATURE, 'latin1');
   put(image, 0, WINDOW, block0);
-  const md = Buffer.alloc(8 + MD_MAX * ME_SIZE, 0);
-  md.write('HYMD', 0, 'latin1');
-  md[4] = MD_VERSION; md[5] = entries.length; md[6] = initIndex; md[7] = hwtest ? 1 : 0;
-  entries.forEach((e, i) => {
-    const o = 8 + i * ME_SIZE;
-    md[o] = e.bank; md[o + 1] = e.banks; md[o + 2] = e.type; md[o + 3] = e.flags;
-    md.write(e.name, o + 4, 'latin1');
-    md[o + ME_PAGE] = e.page;
-  });
+  const list = (magic, version, es, max, at = 8) => {          // (A directory: its header, 16 bytes a module from at)
+    const d = Buffer.alloc(at + max * ME_SIZE, 0);
+    d.write(magic, 0, 'latin1');
+    d[4] = version; d[5] = es.length;
+    es.forEach((e, i) => {
+      const o = at + i * ME_SIZE;
+      d[o] = e.bank; d[o + 1] = e.banks; d[o + 2] = e.type; d[o + 3] = e.flags;
+      d.write(e.name, o + 4, 'latin1');
+      d[o + ME_PAGE] = e.page;
+    });
+    return d;
+  };
+  const md = list('HYMD', MD_VERSION, sys, MD_MAX);
+  md[6] = initIndex; md[7] = hwtest ? 1 : 0;
   put(image, 0, MD_BASE, md);
+  if (games) put(image, GD_BANK, GD_BASE, list('HYGD', GD_VERSION, gms, GD_MAX, GD_ENTRIES));   // (U36's own: the game's modules, its page)
   for (const e of entries) put(image, e.bank, WINDOW + e.page * 256, e.data);
   if (disk)                                                   // (A bank at a time: socket order)
     for (let i = 0; i * BANK < disk.volume.length; i++)
@@ -241,6 +259,22 @@ function read(image, bank, addr) {
   return off < image.length ? image[off] : 0xFF;
 }
 
+// U36's own list of the game's modules, read from an image: its count at GD_BASE + 5, its entries from GD_BASE +
+// GD_ENTRIES (the game reads every one of its 15, an empty one's name none: games/dq0/dq0lib.inc).  OUT: [{ name,
+// bank, banks, type, flags, page }], or null (no list: "HYGD" not there)
+function gameList(image) {
+  const at = a => read(image, GD_BANK, a);
+  if (String.fromCharCode(...[0, 1, 2, 3].map(i => at(GD_BASE + i))) !== 'HYGD') return null;
+  const out = [];
+  for (let i = 0; i < at(GD_BASE + 5); i++) {
+    const o = GD_BASE + GD_ENTRIES + i * ME_SIZE;
+    let name = '';
+    for (let k = 4; k < ME_PAGE && at(o + k); k++) name += String.fromCharCode(at(o + k));
+    out.push({ name, bank: at(o), banks: at(o + 1), type: at(o + 2), flags: at(o + 3), page: at(o + ME_PAGE) });
+  }
+  return out;
+}
+
 function main(argv) {
   const out = argv[0], mods = [];
   let init = null, list = false, hwtest = null, bios = null, files = null, romfs = null;
@@ -261,7 +295,7 @@ function main(argv) {
     romfs: files && romfs.manifest(files), romfsLib: romfs, game });
   fs.writeFileSync(out, image);
   if (list) for (const e of entries)
-    console.log('bank ' + e.bank.toString(16).padStart(2, '0') + (e.page ? ' +$' + (e.page * 256).toString(16).toUpperCase().padStart(4, '0') : '       ') + '  ' + TYPES[e.type].padEnd(8) + e.name.padEnd(12) + e.data.length + ' bytes' + (e.name === init ? '  (init)' : ''));
+    console.log('bank ' + e.bank.toString(16).padStart(2, '0') + (e.page ? ' +$' + (e.page * 256).toString(16).toUpperCase().padStart(4, '0') : '       ') + '  ' + TYPES[e.type].padEnd(8) + e.name.padEnd(12) + e.data.length + ' bytes' + (e.name === init ? '  (init)' : '') + (e.game ? '  (U36\'s list, not the directory)' : ''));
   if (list && disk) for (const f of disk.files)
     console.log('/rom' + f.path.padEnd(24) + String(f.size).padStart(7) + ' bytes, banks ' + f.banks.map(b => b.toString(16).padStart(2, '0')).join(','));
 }
@@ -269,4 +303,4 @@ function main(argv) {
 if (require.main === module) {
   try { main(process.argv.slice(2)); } catch (e) { console.error('romimg: ' + e.message); process.exit(1); }
 }
-module.exports = { build, plan, place, read, readHeader, romBank, socketBank, sums, crc16, CHIP, PAGE, GAME_CHIP, GAME_BANK };
+module.exports = { build, plan, place, read, readHeader, romBank, socketBank, sums, crc16, gameList, CHIP, PAGE, GAME_CHIP, GAME_BANK, GD_BANK, GD_BASE };

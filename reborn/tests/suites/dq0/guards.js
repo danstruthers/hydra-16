@@ -189,19 +189,13 @@ function dq0RomStaleTest(mod, said, what, status) {
     near: ['dq0'], scene: false, what,
     init: 't_rc', cycles: 600e6,
     machine: { input: dq0Typed(['bind -a /sd/0/games /bin', 'hmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm', 'dq0 -p t -s 3 -c /ram/c.hm -T', ...(status ? [] : ['quit']), 'echo $status']) },
-    rom(img) {                                        // (Its stamp's low byte made another, in the module directory's bank)
-      const { GAME_CHIP, CHIP } = require('../../../tools/romimg.js');
+    rom(img) {                                        // (Its stamp's low byte made another, in its bank: U36's list's)
+      const { GAME_CHIP, CHIP, gameList } = require('../../../tools/romimg.js');
       if (!mod) {                                     // (U36 empty: its 512K all $FF)
         if (img.length >= (GAME_CHIP + 1) * CHIP) { img.fill(0xFF, GAME_CHIP * CHIP, (GAME_CHIP + 1) * CHIP); this.stamped = true; }
         return img;
       }
-      const at = a => img[bank(0) + A(a)];
-      for (let e = 0; e < at(0xA205); e++) {
-        const b = 0xA208 + e * 16;
-        let name = '';
-        for (let i = 0; i < 12 && at(b + 4 + i); i++) name += String.fromCharCode(at(b + 4 + i));
-        if (name === mod) { img[bank(at(b)) + A(0xA000 + 34)] ^= 0x5A; this.stamped = true; }
-      }
+      for (const e of gameList(img) || []) if (e.name === mod) { img[bank(e.bank) + A(0xA000 + 34)] ^= 0x5A; this.stamped = true; }
       return img;
     },
     expect: status ? [said, '% echo $status\n' + status] : [said],
@@ -220,6 +214,6 @@ module.exports = {
     { name: 'dq0romstaleui', ...dq0RomStaleTest('dq0rom', "dq0: the game ROM chip (U36) doesn't match this game: program it again",
       "Dingus Quest Zero's UI's code in the paged ROM another build's (games/dq0/OPEN.md's A1's stage 2, 2026-12-08: dq0rom's stamp, HX_VERSION, not the UI's own, a1b's U36): the game says so as it starts (\"dq0: the game ROM chip (U36) doesn't match this game: program it again\"), before any other task's started, and runs none of it (the fetch guard's ROM jump); the shell's $status \"dq0: U36 chip doesn't match\" (the kernel keeps 31 characters of it)", "dq0: U36 chip doesn't match") },
     { name: 'dq0romnone', ...dq0RomStaleTest(null, "dq0: the game ROM chip (U36) doesn't match this game: program it again",
-      "Dingus Quest Zero with no game ROM chip (U36 empty, a board built before a1b, 2026-12-09: its banks all $FF, the module directory in U31 still naming dq0lib, dq0wrom and dq0rom there): the game says so as it starts, the stamp it reads $FFFF (build.js's romStamp never makes it), and runs none of U36's code, dq0lib's either (the fetch guard's ROM jump); the shell's $status \"dq0: U36 chip doesn't match\"", "dq0: U36 chip doesn't match") },
+      "Dingus Quest Zero with no game ROM chip (U36 empty, a board built before a1b, 2026-12-09: its banks all $FF, U36's own list of the game's modules gone with it: the module directory in U31 names none of them, the user's of 2026-12-21): the game says so as it starts, finding neither dq0lib nor dq0rom (the list's page all $FF: no name a module's), and runs none of U36's code, dq0lib's either (the fetch guard's ROM jump); the shell's $status \"dq0: U36 chip doesn't match\"", "dq0: U36 chip doesn't match") },
   ]
 };

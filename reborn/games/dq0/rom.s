@@ -2,7 +2,7 @@
 ; rom.s - (dq0) the UI's code in the paged ROM (A1's stage 2, 2026-12-08: games/dq0/OPEN.md's A1; the world's
 ; first, ../dq0w/rom.s): its module's header (a library's, HT_LIBRARY, as modules/dq0lib's: the build puts the link's
 ; %O.rom, dq0.cfg's ROM area, in the paged ROM, build.js's gameRoms), named dq0rom.  The UI finds it as it starts
-; (dq0lib.inc's ROM_NAME: MODINFO, its bank at $A000-$DFFF for the task's life) and calls its code (ROMCODE) as
+; (dq0lib.inc's ROM_NAME: U36's list, its bank at $A000-$DFFF for the task's life) and calls its code (ROMCODE) as
 ; it calls the main RAM's, by jsr; code only.  No RAM of its own: its data and BSS the task's.
 
             .import     __ROM_LAST__, __ROMSTAMP__

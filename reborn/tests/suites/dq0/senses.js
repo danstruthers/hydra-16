@@ -480,17 +480,25 @@ function dq0LookNearTest() {
 // real quiet of the Enter's: news_wait's quarter second): the stir told after the far part, never between the two.  At
 // the turns pace it's told at the answer's end anyway, base or not (events' E_READY: the scene at the turns pace, the
 // stir held at the Enter and told after the far part both ways; winbyte's, 2026-12-16), not checked here.  The look's first letter and
-// its longest pause held to the user's D17
+// its longest pause held to the user's D17.
+//
+// dq0lookwhole (V.whole; farlook's, 2026-12-17: W17's look one way at high Eyesight into a lit room): the same scene, the
+// character of Eyesight 18 (V.eye: a glance's reach at its cap, 9, from 18; a look one way's at WAY_R, 31, from 13), and
+// a light's change posted as the look's first key's typed (E_LIGHT, as a torch going out elsewhere would: the last look
+// no longer stands, so the look's worked out whole, not its near part told from the last and its far part after it):
+// the far look's dearest, the whole of it in one pause (farlook's report: the worst case the rules allow, and why).  Told
+// as the base told it, a whole look's order: the kitchen through the open door, then the hall's table, then what lies
+// ahead; the stir after it all
 const LS_LINES = ['light the lantern', 'light the torch in the sconce', 'face north', 'open the door behind me', 's', 'turn around', 'move south 4 squares',
   'face north', 'wait 1 minute', 'wait', 'look north'], LS_HOLD = 80e6, LS_AFTER = 300000;
-function dq0LookStirTest() {
+function dq0LookStirTest(V = {}) {
   const pre = ['bind -a /sd/0/games /bin', 'echo b115200 >/dev/serctl', 'echo sky 0 >> /ram/s.sc', 'hmchar -q -s 5 -u feudal -c clothier -o /ram/c.hm',
-    'cp /ram/c.hm /ram/e.hm', 'echo att eye 7 >> /ram/e.hm', 'mkdir /ram/g', "echo 'faction | Vermin | rat | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", 'mkdir /ram/h', 'mkdir /ram/i',
+    'cp /ram/c.hm /ram/e.hm', 'echo att eye ' + (V.eye || 7) + ' >> /ram/e.hm', 'mkdir /ram/g', "echo 'faction | Vermin | rat | 0-0 | 30 | - | 0 | w | -' > /ram/g/theme.txt", 'mkdir /ram/h', 'mkdir /ram/i',
     'cp /ram/g/theme.txt /ram/h/theme.txt', 'cp /ram/g/theme.txt /ram/i/theme.txt'];
   const lines = [...pre, ...KF_PACES.flatMap((p, i) => ['dq0 -p ' + p + ' -s 7 -c /ram/e.hm -S /ram/s.sc -k lantern -d ' + KF_DIRS[i][0], ...LS_LINES, 'quit']), 'echo $status'];
   return {
-    name: 'dq0lookstir', meaning: true, near: ['senses', 'denizens', 'time'],
-    what: 'Dingus Quest Zero\'s stir held through a look one way\'s two parts (the user\'s, 2026-11-18: "a denizen\'s stir is held until a look\'s far part is told: the look reads as one piece"; way.c\'s hold of the hub\'s ui_cmd, set at last by winbyte, 2026-12-16): dq0looknear\'s scene (seed 7\'s dark hall below the lit kitchen, a character of Eyesight 7 at the hall\'s far side, a lantern lit) at the relaxed, normal and menacing paces, one of a theme\'s rats put out beside the character, the rest far off; "look north"\'s first key changing its doing, a stir posted and held as the line\'s typed (its other keys held till it is); the look\'s near part (the hall\'s table) and its far part (the kitchen through the open door) told with the stir after both, never between them; the look\'s first letter and longest pause within the user\'s D17',
+    name: V.name || 'dq0lookstir', meaning: true, near: ['senses', 'denizens', 'time'],
+    what: V.what || 'Dingus Quest Zero\'s stir held through a look one way\'s two parts (the user\'s, 2026-11-18: "a denizen\'s stir is held until a look\'s far part is told: the look reads as one piece"; way.c\'s hold of the hub\'s ui_cmd, set at last by winbyte, 2026-12-16): dq0looknear\'s scene (seed 7\'s dark hall below the lit kitchen, a character of Eyesight 7 at the hall\'s far side, a lantern lit) at the relaxed, normal and menacing paces, one of a theme\'s rats put out beside the character, the rest far off; "look north"\'s first key changing its doing, a stir posted and held as the line\'s typed (its other keys held till it is); the look\'s near part (the hall\'s table) and its far part (the kitchen through the open door) told with the stir after both, never between them; the look\'s first letter and longest pause within the user\'s D17',
     init: 't_rc', cycles: 2400e6,
     machine: { input: dq0Typed(lines) },
     expect: ['% echo $status'],
@@ -544,7 +552,8 @@ function dq0LookStirTest() {
               if (k !== undefined) {
                 a.rxDelay = LS_HOLD;
                 dq0SceneNow(m, (h, L, K, at) => { h[at(k) + L.aDoing] = K.DO_WATCH; h[L.denSeq] = h[L.denSeq] + 1 & 255; }, null, 'dq0lookstir\'s stir', false);
-              }
+                if (V.whole) dq0SceneNow(m, (h, L, K, at, named, sc) => { sc.event(K.E_LIGHT, { a: h[L.pcSn], w1: 1, w2: 1 }); }, null, 'dq0lookwhole\'s light', false);   // (A whole look:
+              }                                         //   the last look gone)
             }
             typed += String.fromCharCode(c);
           }
@@ -567,12 +576,16 @@ function dq0LookStirTest() {
       S.looks.forEach((c, i) => {
         const id = KF_PACES_NAME[c.g - 1], next = S.looks[i + 1], p = dq0Prose(m.out.slice(c.pos, next ? next.pos : undefined));
         const st = p.search(/Something stirs/), t = p.search(/lies \([A-Z]\) a table\./), k = p.indexOf('Through the open door ahead you see');
+        const o = p.search(/On the floor ahead lies \([A-Z]\) /);
         notes.push(id + ': stir posted ' + (c.stirAt ? c.stirAt - c.key : 'never') + ' after the first key, held ' + c.held + ' at the Enter; the look\'s two parts posted ' + JSON.stringify(c.parts || []) + ' after it; table ' + t + ', stir ' + st + ', kitchen ' + k);
         if (!c.stirAt) f.push(id + ': no stir posted with the line\'s keys held (' + LS_HOLD + ' cycles)');
         if (c.held < 1) f.push(id + ': the stir not held as the look was entered (stir_held ' + c.held + '): the scene tests nothing');
-        if (t < 0 || k < 0 || t > k) f.push(id + ': not the table, then what\'s through the door: ' + p.slice(0, 500));
+        if (V.whole) {                          // (A whole look's order, as the base's: the kitchen, the table, what lies ahead)
+          if (k < 0 || t < 0 || o < 0 || !(k < t && t < o)) f.push(id + ': not the kitchen through the door, then the table, then what lies ahead: ' + p.slice(0, 500));
+          if (st >= 0 && o >= 0 && st < o) f.push(id + ': the stir told in the look: ' + p.slice(0, 500));
+        } else if (t < 0 || k < 0 || t > k) f.push(id + ': not the table, then what\'s through the door: ' + p.slice(0, 500));
         if (st < 0) f.push(id + ': the stir not told: ' + p.slice(0, 500));
-        else if (t >= 0 && k >= 0 && st > t && st < k) f.push(id + ': the stir told between the look\'s near part and its far part: ' + p.slice(Math.max(0, t - 40), k + 80));
+        else if (!V.whole && t >= 0 && k >= 0 && st > t && st < k) f.push(id + ': the stir told between the look\'s near part and its far part: ' + p.slice(Math.max(0, t - 40), k + 80));
       });
       for (let gi = 0; gi < KF_PACES.length; gi++) {   // (The look's first letter and its longest pause: the user's D17)
         const T = this.timer.game(gi, LS_LINES.map(l => ({ line: l, want: l === 'look north' ? 'You peer ahead' : '*' })));
@@ -1134,6 +1147,7 @@ module.exports = {
     dq0LookKeysTest(),
     dq0LookNearTest(),
     dq0LookStirTest(),
+    dq0LookStirTest({ name: 'dq0lookwhole', eye: 18, whole: true, what: 'Dingus Quest Zero\'s look one way whole at Eyesight 18 into a lit room (W17\'s, farlook\'s, 2026-12-17): dq0lookstir\'s scene (seed 7\'s dark hall below the lit kitchen, a lantern lit, a rat beside the character) with a character of Eyesight 18 (a glance\'s reach and a look one way\'s both at their caps), at the relaxed, normal and menacing paces, a light\'s change posted as "look north"\'s first key\'s typed (the last look not standing: the look worked out whole); told as the base told it, the kitchen through the open door, then the hall\'s table, then what lies ahead, the stir after it; the look\'s first letter and longest pause within the user\'s D17' }),
     dq0AskHeldTest(),
     dq0RestBusyTest(),
     (() => {

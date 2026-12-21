@@ -63,7 +63,7 @@ cd /ram
 ```session
 /ram> basic fast.bas
 HyBASIC counted to 10000 in 2.675 seconds
-Machine code counted to 10000 in 0.05 seconds
+Machine code counted to 10000 in 0.055 seconds
 ```
 
 **The HyForth route.** HyForth can't hold assembly language. But it can load machine code from a file, and call it

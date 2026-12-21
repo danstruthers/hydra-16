@@ -1,5 +1,5 @@
 /*
-** view.c - (dq0w) what the character sees (DUNGEON.md), from where it stands and the way it faces (one of the
+** view.c - (dq0p) what the character sees (DUNGEON.md), from where it stands and the way it faces (one of the
 ** compass's eight: the half of the world that way): the squares in front of it and to its sides (none behind, but
 ** for the ones it's next to), that a line from its eyes (five feet above its floor) reaches without a wall or rock
 ** in the way, nor a floor between that rises above the line; within its sight's range; and lit, by the light layer
@@ -27,7 +27,12 @@
 **
 ** A look one way (HOUSE.md's looking one way: dq0p.c's v_way) is the same look, reaching twice as far (WAY_R squares
 ** at most, the grid's) in the quarter ahead of the character (within 45 degrees of the way it faces: cast.s's), as far
-** as the light allows: a glance's reach every way else.
+** as the light allows: a glance's reach every way else.  Its work goes by the squares it may see, a row at a time
+** (cast.s's spans: s_lo, s_hi), its grid made only round them (blo, bhi: rect's v_span), not by their box
+** (farlook's, 2026-12-17: W17's).
+**
+** Its code is the paged ROM's (the senses' module, dq0prom: called by jsr, no copy), as the world's and the UI's are;
+** part look's before, copied in once a look (farlook's, 2026-12-17).
 **
 ** And what the character keeps of it (DUNGEON.md, the map kept): each chunk it sees any of, its memory (struct
 ** chunk's kept) made fresh after the view (part kept's: kept); mapping as it goes on paper, what it sees drawn as the
@@ -42,8 +47,8 @@
 #include "light.h"
 #include "eyes.h"
 
-#pragma code-name ("SW_look_CODE")                   /* (Part look's, all of it: swapped, bank.s's stubs, once a look) */
-#pragma rodata-name ("SW_look_RODATA")
+#pragma code-name ("ROMCODE")                        /* (The look's, all of it: the senses' code in the paged ROM, dq0prom, A1's;
+                                                **   part look's before, copied in once a look: farlook's, 2026-12-17) */
 
 #define EYE         5                           /* The eyes, feet above the floor */
 #define GRID        ((unsigned char*) 0x8000)   /* The grid (cast.s's): a row 128 bytes, a square two (its flags, its
@@ -61,6 +66,7 @@ void cast_own (void);
 void __fastcall__ grid_clr (unsigned char n);
 unsigned char __fastcall__ eye_edge (unsigned char n);
 extern unsigned char v_sn, v_look, v_lmode, r_i0, r_j0, r_wi, r_wj, lbk, bw, blo[VMAX], bhi[VMAX], sh_w;
+extern unsigned char v_span, s_lo[VMAX], s_hi[VMAX];
 extern unsigned v_x0, v_y0, v_h, r_x, r_y, bx0, by0;
 extern signed char sh_dx, sh_dy;
 void rect (void);                               /* (cast.s's: the grid made, moved, its marks put in the chunks) */
@@ -163,40 +169,41 @@ void __fastcall__ s_grid (unsigned char sn, unsigned gx, unsigned gy, unsigned c
     rect ();
 }
 
-/* A look one way's grid (from gx, gy, w each way, the eyes in its middle, g_r: never kept) made only where it may see
-** (cast.s's: a glance's reach every way it looks, not behind; twice as far in the quarter ahead), the walls round them,
-** and its lines' squares (each from the eyes to one of them, within them): on a compass way the half ahead and two
-** squares back; on a diagonal the quarter ahead (two squares back) and a glance's reach and a square, every way.  The
-** rest of the grid as it was: no square there is looked at but to be passed over (behind, or past a glance's reach
-** outside the quarter ahead, cast.s's).  A look one way's grid made a third to a half quicker (2026-11-17) */
+/* A look one way's squares that may be seen, a row at a time (farlook's, 2026-12-17: W17's, a look one way's work by
+** the squares it may see, not by their box; its grid's two boxes before, a diagonal's 3,365 squares at Eyesight 18,
+** its scan half the range's disc): of row j (0 to 2 g_r), s_lo[j] to s_hi[j], the view's columns (none: s_lo past
+** s_hi), those a glance's reach has that aren't behind, those within the range in the quarter ahead, and those beside
+** the eyes, as cast.s's cast_row tests each (its fx + fy, its quarter: |dx hy - dy hx| at most dx hx + dy hy, so on a
+** compass way |dx| at most fy, on a diagonal the quadrant ahead); cast_row looks at those alone, the rest of the row
+** squares it passes over all the same.  And the grid's row (blo[j] to bhi[j]: the last view's marks' arrays, free in a
+** look one way's from mark_rows (1) to their own at its end; cast.s's rect makes only those squares, v_span): those of
+** the row and of the rows beside it, a square more each way, so the walls round a square seen (cast.s's walls) and
+** each line's squares (from the eyes to one of them, within half a square of the line: of the row's or beside them)
+** are in it.  Nothing else in the grid is looked at: the rest of it as it was */
 static unsigned char rg_, vf_;                  /* (s_view's: a glance's reach, the way it faces) */
 static unsigned gxw, gyw;
-static void sub (void)                          /* (Its columns from r_i0, r_wi of them; rows from r_j0, r_wj) */
-{
-    r_x = gxw + r_i0;
-    r_y = gyw + r_j0;
-    rect ();
-}
+void __fastcall__ spans (unsigned char g);     /* (cast.s's, g a glance's reach: g_r, g_r2, g_o2, g_hx, g_hy set) */
 
+/* A look one way's grid (from gx, gy, w each way, the eyes in its middle, g_r: never kept) made only where it may see,
+** its rows' spans (spans's: blo, bhi), the rows with some */
 static void way_grid (void)
 {
-    static unsigned char r, e;
-    static signed char hx, hy;
+    static unsigned char k, e;
 
-    r = g_r;
-    e = 2 * r + 1;
-    hx = head_x[vf_];
-    hy = head_y[vf_];
-    r_i0 = hx > 0 ? r - 2 : 0;                  /* (The half ahead; a diagonal's quarter ahead) */
-    r_wi = (hx < 0 ? r + 3 : e) - r_i0;
-    r_j0 = hy > 0 ? r - 2 : 0;
-    r_wj = (hy < 0 ? r + 3 : e) - r_j0;
-    sub ();
-    if (hx && hy) {                             /* (A diagonal's: a glance's too, the quarter's squares again) */
-        r_i0 = r_j0 = r - rg_ - 1;
-        r_wi = r_wj = 2 * rg_ + 3;
-        sub ();
+    e = 2 * g_r;
+    for (k = 0; blo[k] == 0xFF; ++k) {          /* (The eyes' row has some) */
     }
+    r_j0 = k;
+    for (k = e; blo[k] == 0xFF; --k) {
+    }
+    r_wj = k - r_j0 + 1;
+    r_i0 = 0;
+    r_wi = e + 1;
+    r_x = gxw;
+    r_y = gyw + r_j0;
+    v_span = 1;
+    rect ();
+    v_span = 0;
 }
 
 /* The view's grid of stratum v_sn from gx, gy, w each way: the last one kept if nothing in it has changed (its
@@ -542,7 +549,7 @@ void __fastcall__ s_kept (unsigned char what)
 ** ahead, a diagonal's quarter, and a glance's reach; the bounds way_box's): its light layer's grid wanted; the rest
 ** of the view's chunks the look can't see, their light not worked out for it (the menacing pace's look across, its light
 ** layer's some 280,000 cycles, 2026-11-18; the main RAM's, part look's room) */
-#pragma code-name (push, "CODE")
+#pragma code-name (push, "ROMCODE")
 static unsigned char wg0, wg1, wi0, wi1, wj0, wj1;
 static unsigned char way_in (void)
 {
@@ -566,7 +573,7 @@ static void __fastcall__ way_box (unsigned char r, unsigned char f)
 }
 #pragma code-name (pop)
 
-void __fastcall__ s_view (unsigned char sn, unsigned x, unsigned y, unsigned char face, unsigned char light,
+void __fastcall__ view (unsigned char sn, unsigned x, unsigned y, unsigned char face, unsigned char light,
     unsigned char sight, unsigned char dark)
 {
     static unsigned char range, own, j, k, w;
@@ -617,6 +624,10 @@ void __fastcall__ s_view (unsigned char sn, unsigned x, unsigned y, unsigned cha
     g_bright = light || dark;
     g_lmax = light > dark ? light : dark;
     w = 2 * range + 1;                          /* The view's squares */
+    vf_ = face;
+    if (v_way) {
+        spans (rg_);                            /* (A look one way's: its rows' squares that may be seen, the grid's) */
+    }
     box (range);
     g_m = g_nl = 0;
     do {
@@ -634,7 +645,6 @@ void __fastcall__ s_view (unsigned char sn, unsigned x, unsigned y, unsigned cha
             }
         }
         lbk = 0xFF;
-        vf_ = face;
         stratum (sn);                           /* (The light layer's lamps' lines may have had the grid) */
         view_grid (gx0, gy0, w);                /* The grid; then those not made that the eyes reach made, and it all again */
     } while (v_way && chunks (1));
@@ -659,12 +669,15 @@ void __fastcall__ s_view (unsigned char sn, unsigned x, unsigned y, unsigned cha
     if (own) {
         cast_own ();                            /* (Its own square: seen if anything lights it, else remembered) */
     }
+    v_span = v_way;                             /* (A look one way's: each row's squares that may be seen alone; cast.s
+                                                **   tests it 0 or not) */
     for (j = 0, k = 2 * range; j <= k; ++j) {  /* The lines cast, a row at a time (giving way to the UI's command
                                                 **   between) */
         give_way ();
         hub_map (LOOK_BANK);
         cast_row (j);
     }
+    v_span = 0;
     bx0 = gx0;                                  /* Seen: marked in the chunks (each row's marks) */
     by0 = gy0;
     bw = w;

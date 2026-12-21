@@ -12,8 +12,8 @@
 #include "eyes.h"
 #include "view.h"
 
-#pragma code-name ("SW_perceive_CODE")                   /* (Part perceive's, all of it: swapped, bank.s's stubs, once a look) */
-#pragma rodata-name ("SW_perceive_RODATA")
+#pragma code-name ("ROMCODE")                        /* (What it perceives, all of it: the senses' code in the paged ROM,
+                                                **   dq0prom, A1's; part perceive's before, copied in once a look: farlook's) */
 #pragma local-strings (on)
 #pragma static-locals (on)                      /* (Its locals static: quicker, the code the less; none of it called
                                                 **   in itself) */
@@ -48,7 +48,7 @@ static unsigned char __fastcall__ zone_index (unsigned char x, unsigned char y)
 
 /* A passage's square (i, j) of the chunk in the window, at a room's edge: a mouth, unless one's been counted
 ** beside it (a wide tunnel's three squares one mouth) */
-#pragma data-name (push, "SW_perceive_RODATA")           /* (The look's own, set as it begins: in the part, no main RAM) */
+#pragma data-name (push, "DATA")                     /* (The look's own, set as it begins: the main RAM's, its code in the ROM) */
 static unsigned char mx_[SEE_DOORS] = { 0 }, my_[SEE_DOORS] = { 0 };     /* (The mouths' squares, as they're counted) */
 static unsigned char e_ = 0;                    /* (The next door[]: those seen, ndoors of them, then those remembered) */
 static const struct opening* wo_ = 0;           /* (A well's shaft over the character, perceive's, 2026-11-06: its opening, */
@@ -260,7 +260,7 @@ void __fastcall__ s_zones_seen (struct room* rp, unsigned char mine, unsigned ch
 void __fastcall__ zones_seen (struct room* rp, unsigned char mine, unsigned char face, int myz, unsigned char lx,
     unsigned char ly);                          /* (Its stub: part den_senses's) */
 
-unsigned char __fastcall__ s_perceive (unsigned char sn, unsigned x, unsigned y, unsigned char face,
+unsigned char __fastcall__ perceive (unsigned char sn, unsigned x, unsigned y, unsigned char face,
     unsigned char light, unsigned char first)
 {
     struct stratum* s = &STRATUM (sn);
@@ -361,6 +361,12 @@ unsigned char __fastcall__ s_perceive (unsigned char sn, unsigned x, unsigned y,
                                                 **   not telling them, the user's, 2026-11-02) */
             for (d = 0; d < 4; ++d) {           /* (Its doors seen) */
                 for (k = 0; wall_tile (&rp, d, k) && e_ < SEE_DOORS; ++k) {
+                    if ((wall_x | wall_y) & (unsigned char) ~(CW - 1)) {
+                        continue;               /* (A wall past the chunk's edge, a great cavern's at it: no square of
+                                                **   the chunk's, not read; a door of whatever lay past its squares
+                                                **   before, the paged ROM's window or the next bank's: farlook's,
+                                                **   2026-12-21) */
+                    }
                     i = C->tile[wall_y][wall_x];
                     if ((TILE (i) == T_DOOR || TILE (i) == T_WINDOW) && shown (i) &&
                         !((q = portal_at (wall_x, wall_y)) != 0 && (q->state & PS_HIDDEN))) {

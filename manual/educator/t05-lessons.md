@@ -243,7 +243,7 @@ task  state   parent     cpu group  name
   12  idle    -          0.0    12  snd
   13  idle    -          0.1    13  kdev
   14  idle    -          2.2    14  storage
-  15  event   -          0.6    15  cons
+  15  event   -          0.5    15  cons
 ```
 
 ### Lab 9. A Command Hunt
