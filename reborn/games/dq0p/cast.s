@@ -2151,7 +2151,7 @@ _mark_rows:
 
 ; ---- The light layer's lamps' lines kept (light.c's lamp_on, farlook's, 2026-12-21): each lamp's as a request cast
 ; them (its key, lc_k: its square, its reach, which of the chunks its squares are in were made, a bit each, and its
-; stratum; then a row of two bytes each for its squares, a bit each, G_LAMP, the first the high bit), so that a lamp
+; stratum; then its squares, a bit each, G_LAMP, a row after another, from a byte's high bit), so that a lamp
 ; whose reach comes into four chunks is cast once, not four times; a reach of more than LC_R not kept, its rows
 ; taken from the grid's as it lights each chunk
 ;
@@ -2166,11 +2166,11 @@ _mark_rows:
 
             .export     _lc_find, _lc_apply, _lc_k, _nlc, _lc_w, _lc_gx, _lc_gy
             .import     _g_
-            .importzp   tmp1, tmp2, tmp3, tmp4, sreg, regsave
+            .importzp   tmp1, tmp2, tmp3, tmp4, sreg, regsave, ptr4
 
 LC_R        = 6                             ; (light.c's)
 LC_KEY      = 7
-LC_SIZE     = LC_KEY + 2 * (2 * LC_R + 1)
+LC_SIZE     = LC_KEY + ((2 * LC_R + 1) * (2 * LC_R + 1) + 7) / 8
 NLS         = 8                             ; (light.h's)
 CW          = 32                            ; (A chunk's squares each way)
 
@@ -2191,6 +2191,7 @@ lj          = tmp1                          ;   row; its distance from the lamp'
 le          = tmp2
 lv          = tmp3
 lb          = tmp4
+lo          = ptr4                          ; (A row's first bit in its bits, ptr2: lc_c's kept, or lrow's)
 lrow        = _piece
 
             .rodata
@@ -2327,8 +2328,8 @@ lclip:      lda         _lc_gx + 1,x
 @s:         sta         clp + 1,x
             rts
 
-; Row lj of the look's grid's (in the window): its squares' G_LAMP into lrow (lrb bytes), a bit each
-lrowof:     lda         lj                  ; (GRID + lj * 128)
+; ptr1: row lj of the look's grid (GRID + lj * 128); y 0
+lgrow:      lda         lj
             lsr
             ora         #$80
             sta         ptr1 + 1
@@ -2336,6 +2337,10 @@ lrowof:     lda         lj                  ; (GRID + lj * 128)
             ror
             sta         ptr1
             ldy         #0
+            rts
+
+; Row lj of the look's grid's (in the window): its squares' G_LAMP into lrow (lrb bytes), a bit each
+lrowof:     jsr         lgrow
             ldx         #0
 @b:         lda         #1
             sta         lb
@@ -2353,13 +2358,6 @@ lrowof:     lda         lj                  ; (GRID + lj * 128)
             bcc         @b
             rts
 
-; lj's row's place in the entry: y
-lrowy:      lda         lj
-            asl
-            adc         #LC_KEY             ; (C 0)
-            tay
-            rts
-
 _lc_apply:
             ldx         #0
             jsr         lclip
@@ -2372,44 +2370,77 @@ _lc_apply:
             lsr
             lsr
             sta         lrb
-            lda         lc_c
+            lda         lc_c                ; (ptr2: its bits, kept)
+            clc
+            adc         #LC_KEY
             sta         ptr2
             lda         lc_c + 1
-            sta         ptr2 + 1
             beq         @rows               ; (Not kept)
+            adc         #0
+            sta         ptr2 + 1
             lda         lc_new
             beq         @rows
-            lda         _v_look             ; (Cast just now: its rows kept, from the look's grid)
-            jsr         _hub_map
+            lda         _v_look             ; (Cast just now: its squares kept, a row after another, from the look's
+            jsr         _hub_map            ;   grid; lb the byte filled, its first bit a 1 out as it's full; lv its
+            stz         lv                  ;   place)
+            lda         #1
+            sta         lb
             stz         lj
-@k:         jsr         lrowof
-            jsr         lrowy
-            lda         lrow
+@k:         jsr         lgrow
+            ldx         _lc_w
+@kt:        lda         (ptr1),y
+            and         #G_LAMP
+            cmp         #1
+            rol         lb
+            bcc         @kn
+            phy
+            ldy         lv
+            lda         lb
             sta         (ptr2),y
+            inc         lv
+            ply
+            lda         #1
+            sta         lb
+@kn:        iny
             iny
-            lda         lrow + 1
-            sta         (ptr2),y
+            dex
+            bne         @kt
             inc         lj
             lda         lj
             cmp         _lc_w
             bcc         @k
+            lda         lb                  ; (The last byte's, zeros after)
+            cmp         #1
+            beq         @rows
+@kf:        asl         lb
+            bcc         @kf
+            ldy         lv
+            lda         lb
+            sta         (ptr2),y
 @rows:      lda         clp + 2
             sta         lj
 @r:         lda         lj
             cmp         clp + 3
             jcs         @done
-            lda         ptr2 + 1
+            lda         lc_c + 1
             beq         @g
-            jsr         lrowy               ; (Its row, kept)
-            lda         (ptr2),y
-            sta         lrow
-            iny
-            lda         (ptr2),y
-            sta         lrow + 1
+            lda         #0                  ; (Its row, kept: from bit lj * lc_w)
+            ldx         lj
+            beq         @o
+@om:        clc
+            adc         _lc_w
+            dex
+            bne         @om
+@o:         sta         lo
             bra         @l
-@g:         lda         _v_look             ; (From the look's grid)
+@g:         lda         _v_look             ; (From the look's grid, into lrow)
             jsr         _hub_map
             jsr         lrowof
+            lda         #<lrow
+            sta         ptr2
+            lda         #>lrow
+            sta         ptr2 + 1
+            stz         lo
 @l:         lda         _run_lb
             sta         $00
             lda         lj                  ; (le: how far the row is from the lamp's)
@@ -2438,14 +2469,17 @@ _lc_apply:
             ldx         clp
 @s:         cpx         clp + 1
             bcs         @nr
-            txa
+            txa                             ; (Its bit, lo + x)
+            clc
+            adc         lo
+            pha
             lsr
             lsr
             lsr
             tay
-            lda         lrow,y
+            lda         (ptr2),y
             sta         lb
-            txa
+            pla
             and         #7
             tay
             lda         lmask,y
