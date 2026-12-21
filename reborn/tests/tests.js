@@ -12,7 +12,7 @@
 //   expect           lines the output must have (for a test without "PASS")
 //   machine          the emulator's options for it (sim/lib/machine.js): faults, keys typed (input), modules
 //   send             { after: a mark, bytes: [...] }: the PC sends them, back to back, when the mark is out
-//   pc               { files, readOnly, damage }: a folder at /pc, the emulator the PC tool (sim/test.js: pcFolder);
+//   pc               { files, readOnly, damage, drives }: a folder at /pc, the emulator the PC tool (sim/test.js: pcFolder);
 //                    check(m) has it as m.pc ({ dir, host })
 //   budgets          [{ what, from, to, minus, per, max }]: the cycles between two marks (less those between the
 //                    two marks in minus, a baseline), divided by per, at most max (a number, or a function of the
@@ -1202,6 +1202,42 @@ const PC_RO_LINES = [
   ["echo no >/pc/hello.txt","rc: /pc/hello.txt: read-only"],
   ["rm /pc/hello.txt; mkdir /pc/d; mv /pc/hello.txt /pc/h","rm: /pc/hello.txt: read-only\nmkdir: /pc/d: read-only\nmv: /pc/hello.txt: read-only"],
   ["ls -l /pc","--r--r--r-- P-        6 2026-10-03 15:04 hello.txt"],
+];
+// The pc-long test's folder and lines: names on the PC too long for the Hydra's 31 bytes, each shown by a short name
+// of its own (the start of the name, ~, 6 hex digits of a hash of the whole name, its extension: sim/tools/pcfs.js)
+// that opens it, in a listing in the PC's order: three that start the same, one whose short name a real file has (so
+// the next hash), a directory; files read, added to, renamed and removed by their short names, a short name with no
+// file
+const PC_LONG_FILES = () => ({ 'a-file-whose-name-is-much-too-long-for-the-hydra.txt': 'long one\n', 'NTUSER.DAT{b3615014-d183-11ee-bf9d-6805ca8d0d65}.TM.blf': 'blf\n',
+  'NTUSER.DAT{b3615014-d183-11ee-bf9d-6805ca8d0d65}.TMContainer00000000000000000001.regtrans-ms': 'one\n', 'NTUSER.DAT{b3615014-d183-11ee-bf9d-6805ca8d0d65}.TMContainer00000000000000000002.regtrans-ms': 'two\n',
+  'collides-with-a-real-file-of-the-same-name.txt': 'the long one\n', 'collides-with-a-real~CC359C.txt': 'the real one\n',
+  'directory-with-a-name-too-long-to-fit/inner.txt': 'inner\n', 'short.txt': 'short\n' });
+const PC_LONG_LINES = [
+  ["ls /pc","NTUSER.DAT{b3615014-~E45A99.blf\nNTUSER.DAT{b3615014-d183~1BBD6C\nNTUSER.DAT{b3615014-d183~4D6C95\na-file-whose-name-is~F9AC06.txt\ncollides-with-a-real~341AD5.txt\ncollides-with-a-real~CC359C.txt\ndirectory-with-a-name-to~50DD3F/\nshort.txt"],
+  ["cat /pc/a-file-whose-name-is~F9AC06.txt","long one"],
+  ["cat '/pc/NTUSER.DAT{b3615014-~E45A99.blf' '/pc/NTUSER.DAT{b3615014-d183~4D6C95'","blf\ntwo"],
+  ["cat /pc/collides-with-a-real~341AD5.txt /pc/collides-with-a-real~CC359C.txt","the long one\nthe real one"],
+  ["ls -l /pc/directory-with-a-name-to~50DD3F","--rw-rw-rw- P-        6 2026-10-03 15:04 inner.txt"],
+  ["cd /pc/directory-with-a-name-to~50DD3F; pwd; cat inner.txt; cd","/pc/directory-with-a-name-to~50DD3F\ninner"],
+  ["echo more >>/pc/a-file-whose-name-is~F9AC06.txt; cat /pc/a-file-whose-name-is~F9AC06.txt","long one\nmore"],
+  ["mv '/pc/NTUSER.DAT{b3615014-d183~1BBD6C' /pc/renamed; rm '/pc/NTUSER.DAT{b3615014-~E45A99.blf'; cat /pc/renamed","one"],
+  ["cat /pc/a-file-whose-name-is~000000.txt","cat: /pc/a-file-whose-name-is~000000.txt: not found"],
+  ["ls /pc","NTUSER.DAT{b3615014-d183~4D6C95\na-file-whose-name-is~F9AC06.txt\ncollides-with-a-real~341AD5.txt\ncollides-with-a-real~CC359C.txt\ndirectory-with-a-name-to~50DD3F/\nrenamed\nshort.txt"],
+];
+// The pc-drives test's drives (the PC tool's --drives: each of the PC's drives at /pc by its letter; the test's two
+// folders) and lines: the drives listed, files read and written on each (a letter in capitals too), nothing made,
+// removed or renamed at the top
+const PC_DRIVES = { c: { 'hello.txt': 'Hello from C\n', 'sub/x': 'x' }, d: { 'other.txt': 'Other from D\n' } };
+const PC_DRIVES_LINES = [
+  ["ls /pc","c/\nd/"],
+  ["ls -l /pc","d-rw-rw-rw- P-        0 2026-10-03 15:04 c\nd-rw-rw-rw- P-        0 2026-10-03 15:04 d"],
+  ["ls /pc/c /pc/d","hello.txt\nsub/\nother.txt"],
+  ["cat /pc/c/hello.txt /pc/D/other.txt","Hello from C\nOther from D"],
+  ["echo hi >/pc/d/new.txt; cp /pc/c/hello.txt /pc/d/copy.txt; cmp /pc/c/hello.txt /pc/d/copy.txt; echo $status",""],
+  ["cd /pc/d; pwd; cat new.txt; cd","/pc/d\nhi"],
+  ["mkdir /pc/e; echo x >/pc/f; rm /pc/c; mv /pc/c /pc/z","mkdir: /pc/e: not allowed\nrc: /pc/f: not allowed\nrm: /pc/c: not allowed\nmv: /pc/c: not allowed"],
+  ["cat /pc/x/y /pc/c/nope","cat: /pc/x/y: not found\ncat: /pc/c/nope: not found"],
+  ["ls /pc /pc/d","c/\nd/\ncopy.txt\nnew.txt\nother.txt"],
 ];
 // A file of 120 lines (pc-two's), and a song (pc-song's: a note, then its loop, another, 0.6 s apart at 60 Hz)
 const PC_BIG = () => Buffer.from([...Array(120)].map((_, i) => 'line ' + i + ' of the big file on the PC\n').join(''));
@@ -15583,6 +15619,33 @@ module.exports = {
       check(m) {
         const f = pcReport(m, 1, 0, 0);
         if (fs.readdirSync(m.pc.dir).join() !== 'hello.txt' || fs.readFileSync(path.join(m.pc.dir, 'hello.txt'), 'latin1') !== 'Hello\n') f.push('the folder changed: ' + fs.readdirSync(m.pc.dir).join());
+        return f;
+      },
+    },
+    {
+      name: 'pc-long', what: '/pc\'s names too long for the Hydra (over 31 bytes): each shown by a short name of its own that opens it (the start, ~, a hash, the extension), a real file\'s name never taken; files read, added to, renamed and removed by them, a long-named directory',
+      init: 't_rc', cycles: 200e6, pc: { files: PC_LONG_FILES },
+      get machine() { return { input: typed(PC_LONG_LINES) }; },
+      get expect() { return expected(PC_LONG_LINES); },
+      check(m) {
+        const f = pcReport(m, 1, 0, 0), at = n => path.join(m.pc.dir, n), files = fs.readdirSync(m.pc.dir).sort();
+        const want = ['NTUSER.DAT{b3615014-d183-11ee-bf9d-6805ca8d0d65}.TMContainer00000000000000000002.regtrans-ms', 'a-file-whose-name-is-much-too-long-for-the-hydra.txt',
+          'collides-with-a-real-file-of-the-same-name.txt', 'collides-with-a-real~CC359C.txt', 'directory-with-a-name-too-long-to-fit', 'renamed', 'short.txt'];
+        if (files.join('|') !== want.join('|')) f.push('the PC\'s folder: ' + files.join(', '));
+        else if (fs.readFileSync(at(want[1]), 'latin1') !== 'long one\nmore\n') f.push(want[1] + ' on the PC: ' + JSON.stringify(fs.readFileSync(at(want[1]), 'latin1')));
+        return f;
+      },
+    },
+    {
+      name: 'pc-drives', what: '/pc the PC\'s drives (the PC tool\'s --drives): each at /pc by its letter (the test\'s two folders as c and d); files read and written on each, a capital letter too; nothing made, removed or renamed at the top',
+      init: 't_rc', cycles: 200e6, pc: { drives: PC_DRIVES },
+      get machine() { return { input: typed(PC_DRIVES_LINES) }; },
+      get expect() { return expected(PC_DRIVES_LINES); },
+      check(m) {
+        const f = pcReport(m, 1, 0, 0), d = n => path.join(m.pc.dir, 'd', n);
+        if (fs.readdirSync(m.pc.dir).sort().join() !== 'c,d') f.push('the PC\'s folder: ' + fs.readdirSync(m.pc.dir).sort().join(', '));
+        if (fs.readdirSync(path.join(m.pc.dir, 'd')).sort().join() !== 'copy.txt,new.txt,other.txt') f.push('d on the PC: ' + fs.readdirSync(path.join(m.pc.dir, 'd')).sort().join(', '));
+        else if (fs.readFileSync(d('new.txt'), 'latin1') !== 'hi\n' || fs.readFileSync(d('copy.txt'), 'latin1') !== 'Hello from C\n') f.push('d\'s new.txt or copy.txt on the PC isn\'t right');
         return f;
       },
     },

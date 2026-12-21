@@ -14,18 +14,23 @@
 //      (base/spec/errors.def).
 // What's served is a store (below): the requests are done the same way on either kind.
 //   A folder: nothing outside it is reached (a name's elements may not be "." or "..", or hold a '\' or a ':').  A
-//     file's id is its inode number, its stamp the PC's time for it, read-only its having no write permission.
+//     file's id is its inode number, its stamp the PC's time for it, read-only its having no write permission.  A
+//     name over 31 bytes (NAME_MAX, the Hydra's most) is shown by a short name of its own that opens it (shorten,
+//     shortNames: its start, ~, six hex digits of a hash, its extension).
+//   The PC's drives (drives): a folder for each, by its letter, in a root of their own (nothing made in it, no drive
+//     removed or renamed); a folder's rules for each.
 //   An image: the HydraFS in the file (or in its partition, as a card's has it), its root /pc.  The names, ids,
 //     stamps and read-only bits are the card's own, and a directory lists in the card's order, as the Hydra would
 //     show the card itself.  The image is whole on the PC after every request that changed it (its free map and
 //     superblock written then), so it can be copied, or put on a card, whenever the Hydra isn't writing.  Don't give
 //     the same image to an emulator as a card (--sd) while it's served: each would write over the other's work.
 //
-// createPcFs({ root, readOnly, log, now }) gives { request(tag, payload) -> reply payload, attach(payload) -> reply
+// createPcFs({ root, drives, readOnly, log, now }) gives { request(tag, payload) -> reply payload, attach(payload) -> reply
 // payload, close(), stats: { requests, repeats, attaches }, kind: 'folder' or 'image', what: a line about it, readOnly }.  root: the
-// folder, or the image file.  now: an image's stamps for what's written (seconds since 2000: a test's; else the
-// PC's time).  A request repeated with the tag just answered (its reply was lost: the Hydra asks again) gets the
-// same reply, not done twice.
+// folder, or the image file.  drives, in root's place: true, the PC's drives (Windows': each X:\ there as it's looked
+// for; elsewhere, root /), or a test's ({ letter: folder }).  now: an image's stamps for what's written (seconds
+// since 2000: a test's; else the PC's time).  A request repeated with the tag just answered (its reply was lost: the
+// Hydra asks again) gets the same reply, not done twice.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -79,9 +84,61 @@ function errName(e, version) {
 //   sync()   after each request: what it changed is on the PC's disk as a whole;  done()   the store closed
 //   enc      its names' bytes, as the Hydra sends and shows them: 'utf8' (the PC's names), 'latin1' (a card's)
 
-// A folder on the PC
-function folderStore(root) {
-  const rel = file => path.relative(root, file).split(path.sep).join('/');
+// A name too long for the Hydra (over NAME_MAX bytes) shown by a short name of its own, as Windows' "~1" names: its
+// start, ~, six hex digits of a hash of the whole name (FNV-1a's low 24 bits; salt: 1, 2 ... for another), its
+// extension if it's short (8 bytes or fewer with its dot, no spaces), NAME_MAX bytes at most in all.  The same name
+// always gets the same short name, but for a clash in its directory (shortNames)
+const fnv = bytes => { let h = 0x811C9DC5; for (const c of bytes) h = Math.imul(h ^ c, 0x01000193) >>> 0; return h; };
+function shorten(name, salt = 0, enc = 'utf8') {
+  const i = name.lastIndexOf('.'), x = i > 0 ? name.slice(i) : '';
+  const ext = x.length >= 2 && Buffer.byteLength(x, enc) <= 8 && !/\s/.test(x) ? x : '';
+  const h = fnv(Buffer.from(name + (salt ? '~' + salt : ''), enc)) & 0xFFFFFF;
+  const tail = '~' + h.toString(16).toUpperCase().padStart(6, '0') + ext;
+  let stem = Array.from(name.slice(0, name.length - ext.length));   // (Cut a character at a time: a UTF-8 one whole)
+  while (stem.length && Buffer.byteLength(stem.join('') + tail, enc) > NAME_MAX) stem.pop();
+  return stem.join('') + tail;
+}
+// A directory's names (in its order) and what each is shown as: its own if it fits, else its short name, one no
+// other file there has (its own or short, the case ignored, as Windows does): the next salt if it's taken
+function shortNames(names, enc = 'utf8') {
+  const fits = n => Buffer.byteLength(n, enc) <= NAME_MAX, key = n => n.toLowerCase();
+  const taken = new Set(names.filter(fits).map(key)), shown = new Map();
+  for (const n of names) {
+    if (fits(n)) { shown.set(n, n); continue; }
+    let s, salt = 0;
+    do s = shorten(n, salt++, enc); while (taken.has(key(s)));
+    taken.add(key(s));
+    shown.set(n, s);
+  }
+  return shown;
+}
+const SHORT = /~[0-9A-F]{6}(\.[^.]*)?$/i;                     // (A name that may be a short one)
+
+// The PC's drives (Windows': each X:\ there now), or a test's ({ letter: folder }): get(letter) -> its folder, or
+// null; all() -> [[letter, folder], ...]; split(file) -> [letter, folder] of the drive it's on, or null
+const pcDrives = {
+  get: l => /^[a-z]$/i.test(l) && fs.existsSync(l.toUpperCase() + ':\\') ? l.toUpperCase() + ':\\' : null,
+  all: () => [...'abcdefghijklmnopqrstuvwxyz'].map(l => [l, pcDrives.get(l)]).filter(x => x[1]),
+  split: file => { const m = /^([a-z]):\\/i.exec(file); return m ? [m[1].toLowerCase(), m[1].toUpperCase() + ':\\'] : null; },
+};
+function mapDrives(m) {
+  const all = () => Object.keys(m).sort().map(l => [l, path.resolve(m[l])]);
+  return { all, get: l => /^[a-z]$/i.test(l) && m[l.toLowerCase()] ? path.resolve(m[l.toLowerCase()]) : null,
+    split: file => all().find(([, p]) => file === p || file.startsWith(p + path.sep)) || null };
+}
+
+// A folder on the PC (root), or the PC's drives (drives: pcDrives or mapDrives': the root a directory of its own,
+// each drive in it by its letter, nothing made in it, and no drive removed or renamed).  A key is a file's path on
+// the PC (the drives' root's "").  Names too long for the Hydra are shown by their short names (shortNames), which
+// where() turns back into the PC's
+function folderStore(root, drives) {
+  const top = drives ? '' : root;
+  const driveRoot = file => { const d = drives && drives.split(file); return d && d[1] === file ? d[0] : null; };   // (A drive's letter, if it's one's root)
+  const rel = file => {
+    if (!drives) return path.relative(root, file).split(path.sep).join('/');
+    const d = drives.split(file);
+    return d ? [d[0], ...path.relative(d[1], file).split(path.sep)].filter(x => x).join('/') : file;
+  };
   // A file's id (its inode number, or a hash of its name), and its stamp (seconds since 2000, local time: the
   // Hydra's clock keeps local time)
   function fileId(file, st) {
@@ -95,33 +152,59 @@ function folderStore(root) {
     return Math.max(0, Math.min(s, 0xFFFFFFFF));
   }
   const info = (file, st) => { const s = stamp(st); return { dir: st.isDirectory(), size: st.size, ro: !(st.mode & 0o200), id: fileId(file, st), ver: s & 0xFF, stamp: s }; };
+  const names = dir => fs.readdirSync(dir).sort();
+  // A name in a directory as the PC's: the file of that name if there is one, else the one it's the short name of
+  function lookup(dir, name) {
+    const file = path.join(dir, name);
+    if (!SHORT.test(name) || fs.existsSync(file)) return file;
+    try { for (const [n, s] of shortNames(names(dir))) if (s !== n && s.toLowerCase() === name.toLowerCase()) return path.join(dir, n); } catch (e) {}
+    return file;
+  }
+  const none = '\0';                                           // (A name in the drives' root that isn't a drive)
   return {
-    kind: 'folder', root, what: root, enc: 'utf8',
+    kind: 'folder', root: top, what: drives ? 'the PC\'s drives' : root, enc: 'utf8',
     where(parts) {
-      for (const p of parts) if (p === '.' || p === '..' || /[\\:]/.test(p)) throw 'NAME';
-      return path.join(root, ...parts);
+      let file = top;
+      for (const p of parts) {
+        if (p === '.' || p === '..' || /[\\:]/.test(p)) throw 'NAME';
+        if (file === none) throw 'NOT_FOUND';
+        file = file === '' ? drives.get(p) || none : lookup(file, p);
+      }
+      return file;
     },
     rel,
-    base: file => path.basename(file),
-    sibling: (file, name) => path.join(path.dirname(file), name),
+    fixed: file => file === top || !!driveRoot(file),
+    base(file) {                                               // (Its name as the Hydra sees it: a drive's letter, a short name)
+      if (driveRoot(file)) return driveRoot(file);
+      const n = path.basename(file);
+      if (Buffer.byteLength(n) <= NAME_MAX) return n;
+      try { return shortNames(names(path.dirname(file))).get(n) || shorten(n); } catch (e) { return shorten(n); }
+    },
+    sibling: (file, name) => lookup(path.dirname(file), name),
     stat(file) {
+      if (file === '') return { dir: true, size: 0, ro: true, id: 0, ver: 0, stamp: 0 };
+      if (file === none) throw 'NOT_FOUND';
       const st = fs.statSync(file);
       if (!st.isDirectory() && !st.isFile()) throw 'NOT_FOUND';
       return info(file, st);
     },
     list(dir) {
       const out = [];
-      for (const name of fs.readdirSync(dir).sort()) {
+      if (dir === '') {
+        for (const [name, file] of drives.all()) { try { out.push({ name, file, st: info(file, fs.statSync(file)) }); } catch (e) {} }
+        return out;
+      }
+      for (const [name, shown] of shortNames(names(dir))) {
         const file = path.join(dir, name);
         let st;
-        try { st = fs.statSync(file); } catch (e) { continue; }   // (A link to nowhere, ...)
-        if (st.isDirectory() || st.isFile()) out.push({ name, file, st: info(file, st) });
+        try { st = fs.statSync(file); } catch (e) { continue; }   // (A link to nowhere, a file Windows holds, ...)
+        if (st.isDirectory() || st.isFile()) out.push({ name: shown, file, st: info(file, st) });
       }
       return out;
     },
-    exists: file => fs.existsSync(file),
-    mkdir(file) { fs.mkdirSync(file); },
-    mkfile(file) { fs.closeSync(fs.openSync(file, 'w')); },
+    exists: file => file !== none && (file === '' || fs.existsSync(file)),
+    mkdir(file) { if (file === none) throw 'PERM'; fs.mkdirSync(file); },
+    mkfile(file) { if (file === none) throw 'PERM'; fs.closeSync(fs.openSync(file, 'w')); },
     remove(file, dir) { if (dir) fs.rmdirSync(file); else fs.unlinkSync(file); },
     rename(file, to) { fs.renameSync(file, to); },
     truncate(file, len) { fs.truncateSync(file, len); },
@@ -168,6 +251,7 @@ function imageStore(file, readOnly, now) {
       return ps.join('/');
     },
     rel: key => key,
+    fixed: key => key === '',
     base,
     sibling: (key, name) => [...parts(key).slice(0, -1), name].join('/'),
     stat: key => info(walk(key)),
@@ -201,11 +285,11 @@ function imageStore(file, readOnly, now) {
   };
 }
 
-function createPcFs({ root, readOnly = false, log = () => {}, now }) {
-  root = path.resolve(root);
-  const rst = fs.statSync(root);
-  let store;
-  if (rst.isDirectory()) store = folderStore(root);
+function createPcFs({ root, drives, readOnly = false, log = () => {}, now }) {
+  let store, rst;
+  if (drives === true && process.platform !== 'win32') { drives = null; root = '/'; }   // (One tree there: its root)
+  if (drives) store = folderStore(null, drives === true ? pcDrives : mapDrives(drives));
+  else if ((rst = fs.statSync(root = path.resolve(root))).isDirectory()) store = folderStore(root);
   else if (rst.isFile()) {
     if (!readOnly) try { fs.closeSync(fs.openSync(root, 'r+')); } catch (e) { readOnly = true; }   // (A file that can't be written: served read-only)
     store = imageStore(root, readOnly, now);
@@ -219,9 +303,9 @@ function createPcFs({ root, readOnly = false, log = () => {}, now }) {
   const rel = file => store.rel(file);
 
   // A file's 48-byte stat record (version 1: io.md, "Stat")
-  function statRecord(file, st) {
+  function statRecord(file, st, shown) {
     const b = Buffer.alloc(STAT_SIZE);
-    const name = file === store.root ? '' : store.base(file);
+    const name = shown !== undefined ? shown : file === store.root ? '' : store.base(file);
     Buffer.from(name, store.enc).copy(b, 0, 0, NAME_MAX);
     b[32] = (st.dir ? M_DIR : 0) | (st.ro ? M_RO : 0);
     b[33] = DISK_PC;
@@ -234,9 +318,9 @@ function createPcFs({ root, readOnly = false, log = () => {}, now }) {
   // A file's 64-byte stat record (version 2: SR_*): its name ("/" for the root), its qid (its type, its version:
   // the stamp's low byte, or the card's own; its id), its mode (rw-rw-rw-, or r--r--r-- read-only or served so;
   // DM_DIR), its length, its stamp, the device (P)
-  function statRecord2(file, st) {
+  function statRecord2(file, st, shown) {
     const b = Buffer.alloc(SR_SIZE);
-    Buffer.from(file === store.root ? '/' : store.base(file), store.enc).copy(b, 0, 0, NAME_MAX);
+    Buffer.from(shown !== undefined ? shown : file === store.root ? '/' : store.base(file), store.enc).copy(b, 0, 0, NAME_MAX);
     b[32] = st.dir ? QT_DIR : 0;
     b[33] = st.ver;
     b.writeUInt32LE(st.id, 34);
@@ -251,7 +335,7 @@ function createPcFs({ root, readOnly = false, log = () => {}, now }) {
   function listing(f) {
     const out = [];
     for (const { name, file, st } of store.list(f.file))
-      out.push(version === 2 ? statRecord2(file, st) : f.stat ? statRecord(file, st) : Buffer.from(name + (st.dir ? '/' : ' ' + st.size) + '\r\n', store.enc));
+      out.push(version === 2 ? statRecord2(file, st, name) : f.stat ? statRecord(file, st, name) : Buffer.from(name + (st.dir ? '/' : ' ' + st.size) + '\r\n', store.enc));
     return Buffer.concat(out);
   }
 
@@ -282,7 +366,7 @@ function createPcFs({ root, readOnly = false, log = () => {}, now }) {
   // A file or directory made: a directory (dir), or a file (emptied if it's there)
   function make(file, dir) {
     if (readOnly) throw version === 2 ? 'READ_ONLY' : 'PERM';
-    if (file === store.root) throw 'EXISTS';
+    if (store.fixed(file)) throw 'EXISTS';
     if (dir) store.mkdir(file);
     else {
       if (store.exists(file) && store.stat(file).dir) throw 'EXISTS';
@@ -293,7 +377,7 @@ function createPcFs({ root, readOnly = false, log = () => {}, now }) {
   function remove(name) {
     if (readOnly) throw version === 2 ? 'READ_ONLY' : 'PERM';
     const file = where(name);
-    if (file === store.root) throw 'PERM';
+    if (store.fixed(file)) throw 'PERM';
     for (const f of fids.values()) if (f.file === file) throw 'BUSY';
     store.remove(file, store.stat(file).dir);
     log('remove ' + name);
@@ -349,7 +433,7 @@ function createPcFs({ root, readOnly = false, log = () => {}, now }) {
       case H9_WSTAT: {
         if (readOnly) throw 'PERM';
         const f = fidOf(fidN);
-        if (f.file === store.root) throw 'PERM';
+        if (store.fixed(f.file)) throw 'PERM';
         const newName = nameIn(data.subarray(0, 32)), m = data[32];
         if (newName) rename(f, newName);
         if (m !== 0xFF && m !== undefined && !f.dir) store.setReadOnly(f.file, !!(m & M_RO));
@@ -405,7 +489,7 @@ function createPcFs({ root, readOnly = false, log = () => {}, now }) {
       case R_WSTAT: {
         if (readOnly) throw 'READ_ONLY';
         const f = fidOf(fidN);
-        if (f.file === store.root) throw 'PERM';
+        if (store.fixed(f.file)) throw 'PERM';
         const newName = nameIn(data.subarray(0, 32)), m = data.length >= 40 ? data[38] | data[39] << 8 : 0xFFFF;
         if (newName) rename(f, newName);
         const len = data.length >= 44 ? data.readUInt32LE(40) : 0xFFFFFFFF;
@@ -454,4 +538,4 @@ function createPcFs({ root, readOnly = false, log = () => {}, now }) {
   };
 }
 
-module.exports = { createPcFs, ERR, ERR2 };
+module.exports = { createPcFs, ERR, ERR2, shorten, shortNames };

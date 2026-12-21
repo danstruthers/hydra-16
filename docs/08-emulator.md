@@ -82,7 +82,7 @@ window changes.
 | `--modules N` | Memory cards installed, 1 to 3 (default 3, as the board has: 48 banks, 384K a task; `HYDRA_MODULES=N` in the environment sets the default) |
 | `--seed N` | The power-up's random RAM and registers, repeatable |
 | `--sd FILE` | A card image in SD device 0 (again for 1, 2 ...), read and written in the file itself.  With none, the system's own card (HydraOS's `bin/sdcard.img`), its writes kept in memory; `--no-sd`: no card |
-| `--pc-dir DIR` | (HydraOS) `/pc` is the folder DIR: the emulator plays the PC tool's part.  `--pc-read-only`, `--pc-log` |
+| `--pc-dir DIR` | (HydraOS) `/pc` is the folder DIR: the emulator plays the PC tool's part.  `--pc-read-only`, `--pc-log`; `--pc-drives` in its place: all the PC's drives, `/pc/c`, `/pc/d` ... |
 | `--9p [HOST:]PORT` | (HydraOS, with `-i`) 9P: the PC tool's bridge played too, a 9P client (Linux's `mount -t 9p`) mounting the Hydra's files on TCP port PORT (localhost's; HOST another address: WSL 2's) once `exportfs &` is typed at the Hydra ([9P](04-drivers/serial.md#9p-the-pc-mounts-the-hydra)).  `--9p-log` lists the messages |
 | `--vera [V]` | A Vera X in slot 0 (its gateware version: 47.0.2 by default); `--vera-sd FILE` a card in its SD slot; `--vera-config MS` its start-up time |
 | `--smc` | The Vera X's input controller, with a PS/2 keyboard and mouse; `--kbd TEXT` keys typed on it |
@@ -273,9 +273,13 @@ $ node sim/tools/hydrapc.js --list                    # the PC's serial ports
 $ node sim/tools/hydrapc.js COM3 work                 # a terminal on COM3, and the folder work as /pc
 $ node sim/tools/hydrapc.js COM3 work --9p 5640       # and the Hydra's files for a 9P client on port 5640
 $ node sim/tools/hydrapc.js COM3 --9p 5640            # 9P alone, no /pc
+$ node sim/tools/hydrapc.js COM3 --drives --read-only  # all the PC's drives: /pc/c, /pc/d ...
 ```
 
-`--baud N` sets the rate (9600 as the Hydra starts), `--read-only` keeps the folder from being changed, `--log` lists
+`--baud N` sets the rate (9600 as the Hydra starts), `--read-only` keeps the folder from being changed, `--drives` in
+the folder's place serves every drive of the PC's by its letter (nothing made at `/pc` itself, no drive removed or
+renamed), and a name over 31 bytes is shown by a short name that opens it (its start, `~`, six hex digits of a hash,
+its extension: [PC.md](design/plans/PC.md)).  `--log` lists
 `/pc`'s requests (and the frames from the Hydra that came damaged or stopped part-way, and the replies it asked for
 again: a bad line shows there; Ctrl-A l turns it on and off).  Ctrl-A s says the counts so far, and quitting says them too.  Ctrl-A x
 quits.  `--9p [HOST:]PORT` listens for a 9P client (one at a time; localhost's unless HOST is given: WSL 2 reaches

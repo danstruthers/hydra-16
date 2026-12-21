@@ -4,8 +4,8 @@
 // docs/design/plans/9P.md), as the PC tool (sim/tools/hydrapc.js) does on a real PC; the rest of the output is the
 // console's.  Its frames go back on the serial port at the line's rate.
 //
-// createPcHost({ dir, readOnly, log, damage, now, ninep, clock }) (dir: the folder, or a HydraFS image file, or none:
-// no /pc; now: an image's stamps, a test's; ninep: the 9P bridge's options ({ log, wait, baud }), or none: no 9P;
+// createPcHost({ dir, drives, readOnly, log, damage, now, ninep, clock }) (dir: the folder, or a HydraFS image file, or none:
+// no /pc; drives: in its place, the PC's drives at /pc by their letters (true), or a test's ({ letter: folder }); now: an image's stamps, a test's; ninep: the 9P bridge's options ({ log, wait, baud }), or none: no 9P;
 // clock: the CPU's MHz, for the bridge's time) gives { push(byte, cycle) -> the bytes that are the console's,
 // flush() -> a frame cut short, as bytes, send (set by the machine: the PC's bytes to the serial port), tick(cycle)
 // (the machine's, after each run: the bridge's time looked at), cycle() (the last cycle it saw), report() -> a line,
@@ -22,8 +22,8 @@ const { createBridge, listenTcp, isNine, T_9P, T_9NAK, T_9WAIT } = require('./p9
 // A byte damaged (bit 6 flipped; bit 0 if that makes a byte the console acts on as it comes in, or a frame's mark)
 const hurt = b => [0x03, 0x1C, 0x1D, 0x1E, 0x1F].includes(b ^ 0x40) ? b ^ 0x01 : b ^ 0x40;
 
-function createPcHost({ dir, readOnly = false, log, damage = [], now, ninep, clock = 3.579545 }) {
-  const fsrv = dir ? createPcFs({ root: dir, readOnly, log, now }) : null;
+function createPcHost({ dir, drives, readOnly = false, log, damage = [], now, ninep, clock = 3.579545 }) {
+  const fsrv = dir || drives ? createPcFs({ root: dir, drives, readOnly, log, now }) : null;
   const h = { requests: 0, attaches: 0, naks: 0, send: null, fsrv, bridge: null };
   const bad = new Set(damage);
   let sent = 0, replies = 0, nines = 0, at = -1, cycle = 0;  // (Frames from the Hydra, replies, 9P frames sent; a frame's byte count; the time)

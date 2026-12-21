@@ -92,6 +92,7 @@ It can also take these options, after the folder:
 | Option | What it does |
 |---|---|
 | `--read-only` | The Hydra can read the folder's files (or the image's), but not change them |
+| `--drives` | Instead of a folder: all your PC's drives, each at `/pc` by its letter (`/pc/c`, `/pc/d`, and so on). Add `--read-only` too, unless you want the Hydra to be able to change any file on your PC |
 | `--baud N` | The serial port's speed (9600 unless you say) |
 | `--log` | Start with the log on (it lists what the Hydra asks for, and any frame that came damaged) |
 | `--no-size` | Don't tell the Hydra the size of the window |

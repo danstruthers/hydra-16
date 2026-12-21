@@ -52,7 +52,8 @@ function image(t) {
 }
 
 // A test's PC folder (t.pc: { files: { name: text or bytes (or a function giving them), 'dir/': '' } (or a function
-// giving that), readOnly, damage, ninep: the 9P bridge's options, if the test has one }), made afresh in
+// giving that), readOnly, damage, ninep: the 9P bridge's options, if the test has one, drives: { letter: files }
+// in place of files: a folder for each, served as the PC tool's --drives serves the PC's drives }), made afresh in
 // obj/pc/NAME, its files stamped 2026-10-03 15:04:05; and the PC tool for it (sim/lib/pchost.js).  OUT: { dir, host }
 // With t.pc.image ({ mb, label }): the files in a HydraFS image instead, obj/pc/NAME.img, which the PC tool serves
 // as it does a folder (sim/tools/pcfs.js); what's written to it in the test is stamped the same.  OUT: { dir: the
@@ -60,7 +61,8 @@ function image(t) {
 function pcFolder(t, opt) {
   const dir = path.join(ROOT, 'obj', 'pc', t.name), when = new Date(2026, 9, 3, 15, 4, 5);
   fs.rmSync(dir, { recursive: true, force: true });
-  const files = typeof t.pc.files === 'function' ? t.pc.files() : t.pc.files || {};
+  const files = t.pc.drives ? Object.fromEntries(Object.entries(t.pc.drives).flatMap(([l, fs]) => Object.entries(fs).map(([n, d]) => [l + '/' + n, d]))) :
+    typeof t.pc.files === 'function' ? t.pc.files() : t.pc.files || {};
   if (t.pc.image) {
     const img = dir + '.img';
     fs.mkdirSync(path.dirname(img), { recursive: true });
@@ -85,7 +87,8 @@ function pcFolder(t, opt) {
   }
   const stamp = d => { for (const n of fs.readdirSync(d)) { const f = path.join(d, n); if (fs.statSync(f).isDirectory()) stamp(f); fs.utimesSync(f, when, when); } };
   stamp(dir);
-  const host = createPcHost({ dir, readOnly: !!t.pc.readOnly, damage: t.pc.damage || [], ninep: t.pc.ninep,
+  const drives = t.pc.drives && Object.fromEntries(Object.keys(t.pc.drives).map(l => [l, path.join(dir, l)]));
+  const host = createPcHost({ dir: drives ? undefined : dir, drives, readOnly: !!t.pc.readOnly, damage: t.pc.damage || [], ninep: t.pc.ninep,
     log: opt.verbose ? s => console.log('  [pc] ' + s) : undefined });
   return { dir, host };
 }

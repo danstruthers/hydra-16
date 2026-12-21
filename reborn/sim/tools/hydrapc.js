@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 // ****************************************************************************
 // hydrapc.js - the PC tool for /pc: a terminal on the Hydra-16's serial port that also serves a folder on this PC to
-// it, so the Hydra sees the folder at /pc (docs/design/plans/PC.md).  What the Hydra prints shows here and the keys typed go
-// to it, as with any terminal; the frames /pc's requests and replies travel in (lib/pcproto.js) go between those
-// bytes, and don't show.  The folder's files are served as tools/pcfs.js says; nothing outside it is reached.  It
+// it, so the Hydra sees the folder at /pc (docs/design/plans/PC.md), or all its drives (--drives).  What the Hydra
+// prints shows here and the keys typed go to it, as with any terminal; the frames /pc's requests and replies travel
+// in (lib/pcproto.js) go between those bytes, and don't show.  The folder's files are served as tools/pcfs.js says;
+// nothing outside it is reached.  It
 // serves either system: the old one (the protocol's version 1) or HydraOS (version 2), as the Hydra's attach says.
 // And the other way round, with --9p: the PC mounts the Hydra's files, a 9P client here (Linux's mount, 9pfuse,
 // Plan 9's) talking to the Hydra's exportfs through this tool's bridge (lib/p9bridge.js, docs/design/plans/9P.md),
 // its messages in frames of their own on the same line.
 //
-// Usage: node hydrapc.js PORT [FOLDER|IMAGE] [options]
+// Usage: node hydrapc.js PORT [FOLDER|IMAGE|--drives] [options]
 //          PORT     the serial port (COM3, /dev/ttyUSB0 ...); node hydrapc.js --list shows them
 //          FOLDER   the folder the Hydra sees at /pc
 //          IMAGE    or a HydraFS image file (a card's image, or one hydrafs.js mkfs made: bin/sdcard.img, say): the
@@ -17,7 +18,12 @@
 //                   The image is whole on the PC after each request, so it can be copied whenever the Hydra isn't
 //                   writing; don't give it to an emulator as a card (--sd) at the same time.  A file that can't be
 //                   written is served read-only
-//                   (No FOLDER, with --9p: no /pc, only 9P)
+//                   (No FOLDER, with --9p: no /pc, only 9P).  A folder's name too long for the Hydra (over 31
+//                   bytes) is shown by a short name of its own, which opens it (its start, ~, 6 hex digits, its
+//                   extension: tools/pcfs.js)
+//   --drives        in place of FOLDER: all this PC's drives, each at /pc by its letter (/pc/c, /pc/d ...: the
+//                   drives there as each name is looked up; elsewhere than Windows, the whole tree, /).  Nothing is
+//                   made at /pc itself, and no drive removed or renamed.  --read-only is wise with it
 //   --9p [HOST:]PORT  a TCP port for a 9P client (localhost's; HOST 0.0.0.0: any of this PC's addresses, for WSL 2,
 //                   another machine): it mounts the Hydra's files, which exportfs serves (type exportfs & at the
 //                   Hydra first).  One client at a time.  Linux: mount -t 9p -o trans=tcp,port=PORT,version=9p2000
@@ -68,8 +74,9 @@ const HELD_MS = 10000;                                        // After an XOFF w
 
 function usage(msg) {
   if (msg) console.error('hydrapc: ' + msg);
-  console.error('Usage: node hydrapc.js PORT [FOLDER|IMAGE] [--9p [HOST:]PORT] [--read-only] [--baud N] [--log] [--no-size] [--win32-input]   (node hydrapc.js --list: the ports)');
+  console.error('Usage: node hydrapc.js PORT [FOLDER|IMAGE|--drives] [--9p [HOST:]PORT] [--read-only] [--baud N] [--log] [--no-size] [--win32-input]   (node hydrapc.js --list: the ports)');
   console.error('       FOLDER: a folder on this PC; IMAGE: a HydraFS image file (a card\'s image): the Hydra sees either at /pc');
+  console.error('       --drives: all this PC\'s drives, each at /pc by its letter (/pc/c, /pc/d ...)');
   console.error('       --9p: a 9P client (Linux\'s mount) on that TCP port mounts the Hydra\'s files (exportfs & at the Hydra)');
   process.exit(1);
 }
@@ -79,6 +86,7 @@ const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
   if (a === '--read-only') opt.readOnly = true;
+  else if (a === '--drives') opt.drives = true;
   else if (a === '--log') opt.log = true;
   else if (a === '--list') opt.list = true;
   else if (a === '--no-size') opt.size = false;
@@ -99,7 +107,7 @@ if (opt.list) {
     for (const p of ports) console.log(p.path + (p.manufacturer ? '  ' + p.manufacturer : '') + (p.friendlyName ? '  ' + p.friendlyName : ''));
   });
 } else {
-  if (opt.args.length !== 2 && !(opt.args.length === 1 && opt.ninep)) usage();
+  if (opt.args.length !== (opt.drives ? 1 : 2) && !(opt.args.length === 1 && opt.ninep)) usage();
   run(opt.args[0], opt.args[1]);
 }
 
@@ -110,8 +118,8 @@ function run(portName, folder) {
   const counts = () => { if (!fsrv) return bridge.report(); const s = fsrv.stats; return '/pc: ' + s.requests + ' request(s), ' + s.attaches + ' attach(es), ' + naks + ' frame(s) from the Hydra damaged (asked again), ' + givenUp + ' stopped part-way (shown as text), ' + s.repeats + ' repl' + (s.repeats === 1 ? 'y' : 'ies') + ' lost (asked for again)' + (bridge ? '; ' + bridge.report() : ''); };
   const say = t => stdout.write('\r\n[hydrapc] ' + t + '\r\n');
   let fsrv = null, bridge = null;
-  if (folder) {
-    try { fsrv = createPcFs({ root: folder, readOnly: opt.readOnly, log }); }
+  if (folder || opt.drives) {
+    try { fsrv = createPcFs({ root: folder, drives: opt.drives, readOnly: opt.readOnly, log }); }
     catch (e) { usage(e.message); }
   }
   // 9P: the bridge, its frames to the port; its time looked at every 200 ms (its resends)

@@ -9,6 +9,7 @@ On the PC (once, in `sim/`: `npm install`, for the `serialport` package):
 ```
 node sim/tools/hydrapc.js COM3 C:\hydra             the terminal, with C:\hydra served as /pc
 node sim/tools/hydrapc.js COM3 C:\hydra --read-only  the Hydra can read it, not change it
+node sim/tools/hydrapc.js COM3 --drives --read-only  all the PC's drives: /pc/c, /pc/d ...
 node sim/tools/hydrapc.js --list                    the serial ports
 ```
 
@@ -26,7 +27,7 @@ echo hi > /pc/out.txt       a file on the PC
 cd /pc/src
 ```
 
-`ls -l` shows the PC's sizes and times; `mkdir`, `rm`, `rmdir` and `mv` work; a `.hys` script runs from it; a pipeline's stages can use it at once.  With `--read-only`, a write, create, remove or rename is refused (`not allowed`).  With no PC tool on the line, a request on `/pc` fails after a second (`no answer`), and the attach frame's 7 bytes show on the terminal.
+`ls -l` shows the PC's sizes and times; `mkdir`, `rm`, `rmdir` and `mv` work; a `.hys` script runs from it; a pipeline's stages can use it at once.  With `--read-only`, a write, create, remove or rename is refused (`not allowed`).  With `--drives` in place of the folder, `/pc` holds a directory for each of the PC's drives, by its letter (`ls /pc/c`, `cat /pc/d/notes.txt`; a capital letter works too), looked for as each name is (a drive plugged in shows at once); nothing can be made in `/pc` itself, and no drive removed or renamed.  Elsewhere than Windows, `--drives` serves the whole tree, `/`.  With no PC tool on the line, a request on `/pc` fails after a second (`no answer`), and the attach frame's 7 bytes show on the terminal.
 
 The emulator plays the PC tool's part: `node sim/hydrasim.js -i --pc-dir C:\hydra` ([emulator](../../../old/docs/tools/emulator.md)).
 
@@ -63,7 +64,8 @@ The emulator plays the PC tool's part: `node sim/hydrasim.js -i --pc-dir C:\hydr
 
 **The PC's side** (`sim/lib/pcproto.js`: the frames and their reader; `sim/tools/pcfs.js`: the file server; `sim/tools/hydrapc.js`: the terminal):
 * **Files.**  The folder is served as HydraFS serves a card: a directory reads as `name size` lines (or `name/`), or as 48-byte stat records with `IO_MODE_STAT`; a create of a file that's there empties it; a remove takes a file or an empty directory; a wstat renames in its directory and sets the read-only bit.  Stat times are the PC's local time, as the Hydra's clock keeps.
-* **Safety.**  Nothing outside the folder is reached: a name's elements can't be `.` or `..`, or hold `\` or `:`.  `--read-only` refuses every change.
+* **Long names.**  A name of the PC's over 31 bytes (the Hydra's most: a stat record's name) is shown by a short name of its own, as Windows' `~1` names: its start, `~`, six hex digits of a hash of the whole name (FNV-1a's low 24 bits) and its extension if that's short (8 bytes or fewer with its dot): `regid.2024-04.com.sunstone,SoftwareEngineering_DC6B....swidtag` is `regid.2024-04.co~7B25B7.swidtag`.  The same name always gets the same short name, unless another file in its directory has that name already (its own or short, the case ignored), when it takes the hash's next try.  A short name opens the file, reads, writes, renames and removes it; a file whose real name is the short name is that file.  A path is still 63 characters at most, the Hydra's own limit, so a folder deep in the PC is out of reach.
+* **Safety.**  Nothing outside the folder is reached: a name's elements can't be `.` or `..`, or hold `\` or `:`.  `--read-only` refuses every change: wise with `--drives`, which reaches every file the PC's user can.
 * **The terminal.**  Bytes that aren't a frame's are shown as they come.  A frame that stops for 100 ms isn't one, and its bytes are shown; one whose CRC is wrong is dropped (and the Hydra asked for it again).
 
 **Speed.**  At 9600 baud the line moves about 900 bytes a second each way, so a 2K program loads in about 2.5 seconds, and a 256-byte read costs about 0.3 s on the line.  A song plays from `/pc` in time: the player reads 256 bytes ahead without waiting for them (`IO_MODE_NONBLOCK`, asking again each tick: the server knows the request it has out, whether it's asked again waiting or not), 512 at its start, and on into its loop before it gets there.  But a song that needs more than the line carries (a dense one needs about 2 KB a second), or a tick with more than about 500 bytes of writes (the test song's last, 449 bytes, comes 0.3 s late), waits for it: copy it to `/ram` or `/sram` first.  The protocol doesn't care about the rate: a faster line (`b115200` on `/dev/ser/ctl`, and `--baud 115200`) is the next step when it's wanted.

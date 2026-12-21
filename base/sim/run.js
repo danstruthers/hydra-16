@@ -47,6 +47,8 @@
 //   --pc-dir DIR        /pc (HydraOS's: reborn/sim/run.js): the PC tool's part (sim/tools/hydrapc.js) is played here, serving the folder DIR:
 //                       the frames the Hydra sends for /pc are answered, at the line's rate (reborn/sim/lib/pchost.js).  DIR can be a
 //                       HydraFS image file instead (a card's image): then /pc is the card in it, and its writes go into the file
+//   --pc-drives         /pc all the PC's drives, each by its letter (/pc/c, /pc/d ...), in place of --pc-dir's folder (the PC
+//                       tool's --drives)
 //   --pc-read-only      /pc can't be changed: its writes, creates, removes and renames are refused
 //   --pc-log            list /pc's requests as they're served (opens, creates, removes, renames, errors)
 //   --pc-damage F[,F...]  damage /pc's frames on the line, to try the resends: qN the Nth frame the Hydra sends, rN
@@ -436,6 +438,7 @@ function main(argv, env = {}) {
     else if (a === '--no-sd') opt.noSd = true;
     else if (a === '--pc-dir') opt.pcDir = next();
     else if (a === '--pc-read-only') opt.pcReadOnly = true;
+    else if (a === '--pc-drives') opt.pcDrives = true;
     else if (a === '--pc-log') opt.pcLog = true;
     else if (a === '--pc-damage') opt.pcDamage = next().split(',').map(s => s.trim().toLowerCase());
     else if (a === '--9p') opt.ninep = next();
@@ -466,10 +469,10 @@ function main(argv, env = {}) {
       opt.pcWatches.push({ pc, page: lbl.pageOf.get(w) || 0 });
     } else { console.error('run.js: ' + a + '?  (see the top of sim/run.js)'); process.exit(2); }
   }
-  if ((opt.pcDir || opt.ninep) && !createPcHost) { console.error('--pc-dir, --9p: HydraOS\'s (reborn/sim/run.js)'); process.exit(2); }
+  if ((opt.pcDir || opt.pcDrives || opt.ninep) && !createPcHost) { console.error('--pc-dir, --pc-drives, --9p: HydraOS\'s (reborn/sim/run.js)'); process.exit(2); }
   if (opt.ninep && !opt.interactive) { console.error('--9p: with -i'); process.exit(2); }
   const pcSay = (what, on) => on ? t => (opt.interactive ? process.stdout.write('\r\n[' + what + '] ' + t + '\r\n') : console.log('[' + what + '] ' + t)) : undefined;
-  if (opt.pcDir || opt.ninep) opt.pcHost = createPcHost({ dir: opt.pcDir, readOnly: !!opt.pcReadOnly, damage: opt.pcDamage,
+  if (opt.pcDir || opt.pcDrives || opt.ninep) opt.pcHost = createPcHost({ dir: opt.pcDir, drives: !!opt.pcDrives && !opt.pcDir, readOnly: !!opt.pcReadOnly, damage: opt.pcDamage,
     log: pcSay('pc', opt.pcLog), ninep: opt.ninep ? { log: pcSay('9p', opt.ninepLog) || (() => {}) } : undefined, clock: opt.clock });
   if (opt.ninep) opt.pcHost.listen(opt.ninep, { log: pcSay('9p', true),
     ready: at => process.stdout.write('\r\n[9p] a 9P client may connect to ' + at + ' (exportfs at the Hydra serves it)\r\n') });

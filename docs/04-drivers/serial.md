@@ -251,8 +251,9 @@ $ node sim/tools/hydrapc.js COM3 work               # the PC: a terminal, and th
 ```
 
 * The PC tool needs Node's `serialport` package (`npm install` in `reborn/sim`); `--list` shows the PC's serial
-  ports, `--baud N` sets the rate, `--read-only` keeps the folder from being changed.  Its own keys are Ctrl-A and a
-  key: Ctrl-A x quits.
+  ports, `--baud N` sets the rate, `--read-only` keeps the folder from being changed, `--drives` (in place of the
+  folder) serves all the PC's drives, `/pc/c`, `/pc/d` ....  A name over 31 bytes is shown by a short name that opens it
+  (`regid.2024-04.co~7B25B7.swidtag`).  Its own keys are Ctrl-A and a key: Ctrl-A x quits.
 * The PC tool is the Hydra's terminal too; its requests go in **frames** between the console's bytes, with a CRC, so a
   byte lost on the line means a frame sent again, never a wrong file.
 * One request at a time; with no PC tool on the line, a request fails (`E_IO`) after a moment.

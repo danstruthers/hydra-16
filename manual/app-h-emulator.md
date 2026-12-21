@@ -54,6 +54,7 @@ node reborn/sim/run.js [options]
 | Option | What it does |
 |---|---|
 | `--pc-dir FOLDER` | The Hydra sees FOLDER, on your PC, as `/pc`. FOLDER can be an SD card image file instead: then `/pc` is the card in it |
+| `--pc-drives` | Instead of `--pc-dir`: all your PC's drives, each at `/pc` by its letter (`/pc/c`, `/pc/d`, and so on) |
 | `--pc-read-only` | The Hydra can read `/pc`, but not change it |
 | `--pc-log` | List what the Hydra does with `/pc` as it happens |
 | `--pc-damage F,...` | Damage some of `/pc`'s messages on the serial line, to test that they're sent again: `qN` the Nth message from the Hydra, `rN` the Nth reply |
@@ -173,6 +174,7 @@ Don't give the same image to an emulator (`--sd`) while the PC tool has it.
 |---|---|
 | `--list` | List the PC's serial ports |
 | `--read-only` | The Hydra can read the folder (or the image), but not change it |
+| `--drives` | Instead of a folder: all the PC's drives, each at `/pc` by its letter (`/pc/c`, `/pc/d`, and so on) |
 | `--baud N` | The serial line's speed (9600, the Hydra's when it starts) |
 | `--log` | List the Hydra's requests for `/pc` as they're served |
 | `--no-size` | Don't tell the Hydra the window's size |
