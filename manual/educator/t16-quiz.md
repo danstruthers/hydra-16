@@ -207,12 +207,12 @@ task 1: init
 HydraOS 1.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 00004B kernel
-1 01 00 FF 000013 init
+0 01 00 FF 000049 kernel
+1 01 00 FF 000016 init
 C 04 01 FF 000005 snd
-D 06 01 FF 00000E kdev
-E 04 01 FF 000079 storage
-F 08 01 FF 000048 cons
+D 06 01 FF 00000D kdev
+E 04 01 FF 000077 storage
+F 08 01 FF 000047 cons
 hello, from init
 init: hello ended: code $07 (bye)
 HyForth (Forth 2012), bye to end
@@ -276,7 +276,7 @@ file? How much less free space is there on the card? Why aren't the two the same
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14528 KB    HYDRA-16
+0     sdhc   16380 KB    14536 KB    HYDRA-16
 x     rom    735 KB      2 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
@@ -285,7 +285,7 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2000-01-01 00:00 /sd/0/tiny
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14524 KB    HYDRA-16
+0     sdhc   16380 KB    14532 KB    HYDRA-16
 x     rom    735 KB      2 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
