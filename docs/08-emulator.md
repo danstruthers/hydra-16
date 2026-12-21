@@ -3,7 +3,7 @@
 You can do everything in this book without a board: the **emulator** runs the Hydra-16 cycle by cycle on a PC, with the
 same ROM images the board runs.  It's what the tests run on, and what the system was developed in.  This chapter is the
 emulator (in a terminal and in a browser), the build, the tests, and the PC's tools for the real board: the PC tool
-(a terminal and `/pc`), card images, and writing a card.
+(a terminal and `/pc`), a 9P client, card images, and writing a card.
 
 Everything here needs **Node.js 18 or later**; building the ROMs needs **cc65** too.
 
@@ -260,6 +260,7 @@ In `reborn/sim/tools/`:
 | Tool | What it does |
 | :--- | :----------- |
 | `hydrapc.js` | **The PC tool**: a terminal on the Hydra's serial port that also serves a folder of the PC as `/pc` ([/pc](04-drivers/serial.md#pc-a-folder-on-the-pc)), and with `--9p` lets a 9P client on the PC mount the Hydra ([9P](04-drivers/serial.md#9p-the-pc-mounts-the-hydra)) |
+| `hydra9p.js` | **A 9P client for the command line**, Windows' with no Linux: the Hydra's files listed, read, copied each way, made, renamed and removed through the PC tool's `--9p` port (or the emulator's) |
 | `hydrafs.js` | **Card images**: make one, list it, put files in and get them out |
 | `sdwrite.js` | **Write an image onto a card** in the PC's reader |
 | `hysong.js` | The score language into a ZSM song (and a VGM, to hear on the PC) |
@@ -283,6 +284,26 @@ the PC at its default route's address, so that one) and passes its messages to `
 on the line (`sim/lib/p9bridge.js`; [9P.md](design/plans/9P.md)); `--log` lists them too, and Ctrl-A s counts
 them.  It tells the Hydra its window's size, so the Hydra's windows fit it.  In Windows
 Terminal, `--win32-input` lets Ctrl-Tab reach the Hydra.
+
+### hydra9p.js: the Hydra's files with no Linux
+
+```
+$ node sim/tools/hydra9p.js 5640 ls -l /rom          # the PC tool's --9p port (exportfs & typed at the Hydra)
+$ node sim/tools/hydra9p.js 5640 cat /dev/time
+$ node sim/tools/hydra9p.js 5640 get /sram/notes.txt # into this folder (or get PATH LOCAL; LOCAL - is stdout)
+$ node sim/tools/hydra9p.js 5640 put notes.txt /sram # into /sram (put - PATH: stdin)
+$ node sim/tools/hydra9p.js 5640 mv /sram/notes.txt old.txt
+```
+
+A 9P client in Node.js alone (no npm install), for a PC with no Linux to mount the Hydra: each run connects to the
+bridge's port (`HOST:PORT` or a port of localhost's), does one command and goes.  Its commands: `ls [-l] [PATH ...]`,
+`cat PATH ...`, `stat PATH`, `get PATH [LOCAL]`, `put LOCAL|- PATH`, `rm PATH ...`, `mkdir PATH ...` and
+`mv PATH NAME` (a rename in its own directory, as 9P's are); `-a ANAME` before the command attaches below the root.
+It exits 0 when everything was done, 1 when something wasn't (`hydra9p: PATH: what's wrong` on stderr, the other
+PATHs done all the same), and 2 for a command line it can't read.  The bridge takes one client at a time, so not while
+Linux has the Hydra mounted.  In PowerShell, copy a file that isn't text with `get`: `cat` and `>` would make text of
+it.  In Git Bash, which makes a Windows path of a word that starts with `/`, leave the `/` off: `rom/README` is
+`/rom/README` ([9P.md](design/plans/9P.md)).
 
 ### hydrafs.js: card images
 

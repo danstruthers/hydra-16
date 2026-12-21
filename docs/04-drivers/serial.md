@@ -273,6 +273,7 @@ The other way round: a 9P client on the PC (Linux's `mount -t 9p`) mounts the Hy
 $ node sim/tools/hydrapc.js COM3 work --9p 5640    # the PC: the terminal, /pc, and a TCP port for 9P
 /> exportfs &                                      # the Hydra: its namespace served
 $ sudo mount -t 9p -o trans=tcp,port=5640,version=9p2000 127.0.0.1 /mnt/hydra    # Linux
+$ node sim/tools/hydra9p.js 5640 ls -l /rom        # or Windows with no Linux: the repository's own 9P client
 ```
 
 * `#c/ser9p` (`/dev/ser9p`) is the line's 9P: a read gets the T-message the PC sent (or waits for one), a write
@@ -285,6 +286,8 @@ $ sudo mount -t 9p -o trans=tcp,port=5640,version=9p2000 127.0.0.1 /mnt/hydra   
 * `/pc`'s requests and 9P's messages share the line, a whole frame at a time; while `/dev/ser` is read raw
   (`xmodem`), neither goes, and the bridge's tries run out (its client gets an `Rerror`).
 * The emulator plays the PC tool's part with `--9p PORT` ([the emulator](../08-emulator.md)).
+* With no Linux, `sim/tools/hydra9p.js` is a 9P client for the command line, in Node.js alone: `ls`, `cat`,
+  `stat`, `get`, `put`, `rm`, `mkdir`, `mv`, one each time it runs ([the emulator](../08-emulator.md#hydra9pjs-the-hydras-files-with-no-linux)).
 
 ---
 

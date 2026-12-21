@@ -398,3 +398,17 @@ Linux in WSL 2, on Windows, is a computer of its own as far as the network goes,
 `127.0.0.1`. In WSL, `ip route show default` gives the PC's address there (`172.27.144.1`, say): start the PC tool
 with `--9p 172.27.144.1:5640`, and mount `172.27.144.1` instead of `127.0.0.1`. (Windows may ask whether Node.js
 may take connections: allow it.)
+
+With no Linux at all, the PC tools have a 9P program of their own, `hydra9p.js`. It does one thing each time you
+run it, given the port:
+
+```text
+node tools/hydra9p.js 5640 ls /rom
+node tools/hydra9p.js 5640 get /sram/notes.txt
+node tools/hydra9p.js 5640 put notes.txt /sram
+```
+
+`ls` lists a directory (`ls -l` with each file's size and date), `cat` shows a file, `get` copies a file from
+the Hydra into the folder you're in on the PC, and `put` copies one from the PC to the Hydra. `mkdir`, `rm`, `mv`
+(a new name, in the same directory) and `stat` are there too: Appendix H.5 has them all. Only one 9P program can
+use the port at a time, so unmount Linux's first if it has the Hydra.

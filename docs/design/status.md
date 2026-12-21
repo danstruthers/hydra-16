@@ -48,7 +48,8 @@ pins, CA1 and CA2) and `/dev/i2c` (the I2C bus on two of its pins).  The clock i
 system starts, if there's one: `/dev/time`, and `date`.  A folder on the PC is `/pc` (`#P`, the console driver's),
 served over the serial line by the PC tool (`sim/tools/hydrapc.js`, which is the terminal too); and the other way
 round the PC mounts the Hydra's files over real 9P2000 (`exportfs`, on `#c/ser9p`, the PC tool's `--9p` a TCP port for
-Linux's `mount -t 9p`: [9P.md](plans/9P.md); tried on the board, December 2026); `xmodem` sends
+Linux's `mount -t 9p`, or for `sim/tools/hydra9p.js`, a 9P client for the command line on Windows with no Linux:
+[9P.md](plans/9P.md); tried on the board, December 2026); `xmodem` sends
 and receives a file with any terminal program.  `/proc/N` has a task's memory as files (`mem`, its 64K as it sees it,
 and `ram`, its banks), its registers (`regs`), its environment (`env`), and a file to send it a note (`note`).
 Phase 8 is the Vera X (the X16's VERA in slot 0: the user's is Joe Burks's VERA X, the X16 gateware):
@@ -135,6 +136,7 @@ PASS 9p-damage 9P's frames damaged on the line: a T-message (the Hydra's N: the 
 PASS 9p-wait 9P: a read that waits (/dev/wnew, for Ctrl-] c six seconds on): the bridge's tries meanwhile answered with W (a wait, not a try), the read's answer then  (3 checks, 37.6M cycles)
 PASS 9p-two  9P and /pc on the line together: files read through exportfs (/rom/README, and /pc/big: a /pc request inside a 9P one) while a cp from /pc runs  (3 checks, 112.2M cycles)
 PASS 9p-none 9P with no exportfs on the Hydra (or a Hydra from before 9P): the bridge's tries unanswered, the client's Rerror; the console goes on  (3 checks, 38.2M cycles)
+PASS 9p-tool hydra9p (sim/tools/hydra9p.js), the PC's 9P client for Windows: ls and ls -l, cat, a file put and got back, stat, mv, mkdir, rm, each a session of its own through the bridge; its errors (a file not there, /rom read-only, a directory got, a command it doesn't know, a Windows path for the Hydra's)  (3 checks, 66.2M cycles)
 PASS xmodem  xmodem: a file received (1K blocks, a CRC; one damaged, one sent twice) and sent back (128-byte blocks, a checksum, one NAKed; 1K ones), the same; Ctrl-C at its start; the PC cancelling; 115200  (3 checks, 89.6M cycles)
 PASS cons    the console: lines, editing, history, raw keys, its answers (DA, CPR, DECRQM, the size, DECREPTPARM), the window's size (the terminal's report typed, terminal size, KEY_RESIZE, the terminal asked), keys vt (DECCKM, VT52 mode), Ctrl-C, windows (shown, repainted, made, gone), groups (Ctrl-] c's, new's, new group's; Ctrl-] Tab, Ctrl-Tab, Ctrl-Shift-Tab, Ctrl-] n and p; KEY_FOCUS), 115200, the bell  (238 checks, 81.6M cycles)
 PASS mem     memory: BREAK, pages, banks, a shared segment between tasks (and kcopy from it); #r (raw RAM, init's); #s (a segment by name)  (46 checks, 9.8M cycles)
