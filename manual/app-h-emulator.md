@@ -179,13 +179,36 @@ Don't give the same image to an emulator (`--sd`) while the PC tool has it.
 | `--log` | List the Hydra's requests for `/pc` as they're served |
 | `--no-size` | Don't tell the Hydra the window's size |
 | `--win32-input` | As the emulator's (H.1) |
-| `--9p [HOST:]PORT` | Let a 9P program on the PC (Linux's `mount -t 9p`) use the Hydra's files through this network port (section 9.10). With it, the FOLDER can be left out |
+| `--9p [HOST:]PORT` | Let a 9P program on the PC (Linux's `mount -t 9p`, or `hydra9p.js` below) use the Hydra's files through this network port (section 9.10). With it, the FOLDER can be left out |
 
 Its keys: <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>X</kbd> quits, <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>L</kbd> turns the log
 on or off, <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>S</kbd> says `/pc`'s counts so far (requests, and frames that came
 damaged or replies that had to be sent again: a bad line shows here; and 9P's, with `--9p`), and <kbd>CTRL</kbd>-<kbd>A</kbd>
 <kbd>CTRL</kbd>-<kbd>A</kbd> sends a <kbd>CTRL</kbd>-<kbd>A</kbd>. It needs the `serialport` package: run `npm install`
 in `reborn/sim` once.
+
+**hydra9p.js** uses the Hydra's files from the PC with no Linux (section 9.10), through the PC tool's `--9p` port or
+the emulator's, one command each time it runs. It needs nothing but Node.js:
+
+```text
+node reborn/sim/tools/hydra9p.js [HOST:]PORT [-a ANAME] COMMAND [ARGUMENTS]
+```
+
+| Command | What it does |
+|---|---|
+| `ls [-l] [PATH ...]` | List a directory (`/` if none is given), or name a file; `-l` adds each one's mode, size and date (UTC) |
+| `cat PATH ...` | Show files |
+| `stat PATH` | Everything 9P knows about a file, a line each |
+| `get PATH [LOCAL]` | Copy a file from the Hydra to the PC: into the current folder under its own name, unless LOCAL says where (`-` shows it) |
+| `put LOCAL PATH` | Copy a file from the PC to the Hydra: made, or emptied first if it's there; into PATH if PATH is a directory (LOCAL `-` reads the keyboard or a pipe) |
+| `rm PATH ...` | Remove files and empty directories |
+| `mkdir PATH ...` | Make directories |
+| `mv PATH NAME` | Give a file a new name, in the same directory |
+
+HOST is the PC tool's address (`127.0.0.1` unless you say), and `-a ANAME` starts at a directory below the root.
+It ends with status 0 if everything worked, 1 if something didn't (it says what, and does the rest), and 2 if the
+command line is wrong. Only one 9P program can use the port at a time. In PowerShell, copy a file that isn't text
+with `get`, not `cat` and `>`, which would make text of it.
 
 **hysong.js** turns a score (section 15.6) into a ZSM song on the PC, as `play -o` does on the Hydra, and can make a
 VGM file too, to hear it on the PC:

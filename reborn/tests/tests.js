@@ -1870,6 +1870,41 @@ const P9_TWO_STEPS = () => [
   ...p9ReadAll(2, 'big', '/pc/big read'),
   { what: '/pc/big', run: s => s.big.equals(PC_BIG()) ? '' : s.big.length + ' bytes, not the same' },
 ];
+// A step that runs hydra9p (sim/tools/hydra9p.js, the PC's 9P client for Windows, with no Linux) on the test's client
+// with argv (its words after [HOST:]PORT): a session of its own (its version and attach), its local files
+// state.files (a Map: hydra9p's memory, memCtx), then check({ code, out, err }, state) -> '' or what's wrong.  (Its
+// require in the step: tests.js loads without it)
+const p9Tool = (argv, check, what) => ({ what: what || 'hydra9p ' + argv.join(' '),
+  task: (s, done, client) => {
+    const H = require('../sim/tools/hydra9p.js'), ctx = H.memCtx(s.files || (s.files = new Map()));
+    H.run(argv, ctx, client.rpc, code => done(check({ code, out: ctx.outText(), err: ctx.errText() }, s) || ''));
+  } });
+const p9Said = r => 'exit ' + r.code + ', ' + JSON.stringify(r.out.slice(0, 200)) + (r.err ? ', ' + JSON.stringify(r.err) : '');
+const p9Out = (want, code = 0) => r => r.code !== code || r.out !== want ? p9Said(r) : '';
+const p9Fails = (code, re) => r => r.code !== code || r.out || !re.test(r.err) ? p9Said(r) : '';
+const P9_NOTE = () => Buffer.from([...Array(600)].map((_, i) => 32 + i * 13 % 95));
+// The 9p-tool test's: hydra9p's commands, and its errors
+const P9_TOOL_STEPS = () => [
+  p9Tool(['ls', '/rom'], p9Out('README\nbin/\ndoc/\nlib/\nsongs/\n')),
+  p9Tool(['ls', '-l', '/rom/README'], r => r.code || !/^-r--r--r-- +2141 \d{4}-\d\d-\d\d \d\d:\d\d \/rom\/README\n$/.test(r.out) ? p9Said(r) : ''),
+  p9Tool(['cat', '/rom/README'], r => r.code || r.out !== P9_TEXT(P9_README()) ? p9Said(r) : ''),
+  { run: s => { s.files = new Map([['note.txt', P9_NOTE()]]); } },
+  p9Tool(['put', 'note.txt', '/sram/t9tool.txt'], p9Out('')),
+  p9Tool(['get', '/sram/t9tool.txt', 'back.txt'], p9Out('')),
+  { what: 'what came back', run: s => s.files.has('back.txt') && Buffer.from(s.files.get('back.txt')).equals(P9_NOTE()) ? '' : 'back.txt: ' + (s.files.has('back.txt') ? s.files.get('back.txt').length + ' bytes, not the same' : 'none') },
+  p9Tool(['stat', '/sram/t9tool.txt'], r => r.code || !/^name +t9tool\.txt$/m.test(r.out) || !/^length +600$/m.test(r.out) || !/^mode +-rw/m.test(r.out) ? p9Said(r) : ''),
+  p9Tool(['mv', '/sram/t9tool.txt', 'u9tool.txt'], p9Out('')),
+  p9Tool(['ls', '/sram'], r => r.code || !/^u9tool\.txt$/m.test(r.out) || /t9tool/.test(r.out) ? p9Said(r) : ''),
+  p9Tool(['mkdir', '/sram/d9tool'], p9Out('')),
+  p9Tool(['ls', '-l', '/sram'], r => r.code || !/^d[-rwx]{9} +\d+ \d{4}-\d\d-\d\d \d\d:\d\d d9tool\/$/m.test(r.out) || !/^-rw[-rwx]{7} +600 .* u9tool\.txt$/m.test(r.out) ? p9Said(r) : ''),
+  p9Tool(['rm', '/sram/u9tool.txt', '/sram/d9tool'], p9Out('')),
+  p9Tool(['ls', '/sram'], r => r.code || /9tool/.test(r.out) ? p9Said(r) : ''),
+  p9Tool(['cat', '/rom/nothere'], p9Fails(1, /^hydra9p: \/rom\/nothere: No such file or directory\n$/)),
+  p9Tool(['put', 'note.txt', '/rom/x'], p9Fails(1, /^hydra9p: \/rom\/x: Read-only file system\n$/)),
+  p9Tool(['get', '/rom/bin'], p9Fails(1, /^hydra9p: \/rom\/bin: Is a directory\n$/)),
+  p9Tool(['frob'], p9Fails(2, /^hydra9p: no command frob\nusage: /)),
+  p9Tool(['cat', 'C:/Program Files/Git/rom/README'], p9Fails(2, /^hydra9p: C:\/Program Files\/Git\/rom\/README: a Windows path, not the Hydra's \(Git Bash/), 'a Windows path (Git Bash\'s of /rom/README) refused'),
+];
 // A natural stratum's chunks (dq0m/caves.c), read from the hub's cache in the shared segments' banks (world.h's struct
 // chunk, three to a bank, CHUNK_SIZE apart): its chambers ragged (none its bounds filled, some with their rows'
 // ends uneven), its tunnels bending, every open square reached from every other, and a chunk's edges' open squares
@@ -15723,6 +15758,13 @@ module.exports = {
         if (st.resends !== 2 || st.failed !== 1) f.push('the bridge: ' + this.p9.host.bridge.report() + ' (2 sent again, 1 unanswered)');
         return f;
       },
+    },
+    {
+      name: '9p-tool', jsOnly: P9_JS_ONLY, what: 'hydra9p (sim/tools/hydra9p.js), the PC\'s 9P client for Windows: ls and ls -l, cat, a file put and got back, stat, mv, mkdir, rm, each a session of its own through the bridge; its errors (a file not there, /rom read-only, a directory got, a command it doesn\'t know, a Windows path for the Hydra\'s)',
+      init: 't_rc', cycles: 400e6,
+      get machine() { this.p9 = p9Host(P9_TOOL_STEPS()); return { pcHost: this.p9.make(), input: 'āexportfs &\r' }; },
+      expect: ['\n9p-done\n'],
+      check() { return this.p9.faults(); },
     },
     {
       name: 'xmodem', what: 'xmodem: a file received (1K blocks, a CRC; one damaged, one sent twice) and sent back (128-byte blocks, a checksum, one NAKed; 1K ones), the same; Ctrl-C at its start; the PC cancelling; 115200',

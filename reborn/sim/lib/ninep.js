@@ -212,8 +212,10 @@ function createClient(send) {
 // after(reply, state): called as it's sent and after its answer; what: a few words }, or { run: fn(state) -> '' or
 // what's wrong (a check of what the steps before found, with what: its result kept; or something done) }, or { sends:
 // [msg, ...] (or fn(state) -> them): sent at once, one after another, each with a tag of its own (or msg.tag), and
-// check(replies, state, order) when all are answered (those with noreply: true not waited for: a message flushed) }, one after
-// another; then done(results, state).  results: each step's { what, reply, fault }
+// check(replies, state, order) when all are answered (those with noreply: true not waited for: a message flushed) }, or
+// { task: fn(state, done, client): work of its own with the client (a program's, sim/tools/hydra9p.js's), done(fault)
+// when it's finished ('' good, or what's wrong; at once or later; what it throws a fault too) }, one after another;
+// then done(results, state).  results: each step's { what, reply, fault }
 function runScript(client, steps, done, state = {}) {
   const results = [];
   let i = 0;
@@ -225,6 +227,12 @@ function runScript(client, steps, done, state = {}) {
       try { fault = s.run(state) || ''; } catch (e) { fault = 'threw: ' + e.message; }
       if (s.what) results.push({ what: s.what, fault });
       step();
+      return;
+    }
+    if (s.task) {                                        // (Its own messages: once its done is called, on)
+      let over = false;
+      const finish = fault => { if (over) return; over = true; results.push({ what: s.what || 'a task', fault: fault || '' }); step(); };
+      try { s.task(state, finish, client); } catch (e) { finish('threw: ' + e.message); }
       return;
     }
     if (s.sends) {                                       // (Several at once: each answer kept, in the order they came)
