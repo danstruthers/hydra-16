@@ -57,8 +57,9 @@ is built; OPEN.md holds the open questions; ../../tests/TESTING.md says which te
   OVBANKS in the world, and ovbank[]), and fails a count kept by hand (build.js's overlaysCounted). A function goes in
   overlay n by `#pragma code-name ("OVnCODE")`; one named o_NAME and called as NAME gets its OVFN stub from the build
   (parts.js's ovstubs: obj/games/TASK/ovfn.inc). Write no stub.
-- **Code in the paged ROM** (A1, 2026-12-08: built/2026-12-08-a1.md). The world and the UI each have a ROM module
-  (dq0wrom, dq0rom: their .cfg's ROM area, rom.s), its bank at $A000 for the task's life. A function goes there by
+- **Code in the paged ROM** (A1, 2026-12-08: built/2026-12-08-a1.md). The world, the UI and the senses each have a ROM
+  module (dq0wrom, dq0rom, dq0prom: their .cfg's ROM area, rom.s; the senses' since farlook's, 2026-12-17), its bank
+  at $A000 for the task's life. A function goes there by
   `#pragma code-name (push, "ROMCODE")`: called by jsr as before, a part's code with no stub and no copy. Only code:
   its rodata, data and BSS stay in RAM. Never main or what runs before ovl_load, nor anything the game's library calls
   back or reaches (at.s's imports, ln_way's and wk_reach's functions, a struct rpt's keep), nor a file another task

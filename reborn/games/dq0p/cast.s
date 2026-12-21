@@ -20,15 +20,22 @@
 ;   void __fastcall__ cast_lamp (unsigned char w);  the light layer's (light.c): a lamp's squares, w each way round
 ;                                                   ;   it (the lamp g_li[0], g_lj[0], its reach g_lr[0]), each it
 ;                                                   ;   lights marked G_LAMP (its own, or a clear line to it)
+;   void __fastcall__ spans (unsigned char g);      a look one way's: each row's squares that may be seen (s_lo,
+;                                                   ;   s_hi: cast_row looks at those alone, v_span) and the grid's
+;                                                   ;   (blo, bhi: rect makes those alone), farlook's, 2026-12-17
 ;
 ; Each square cast_row and cast_own mark, the row's marks reach it: g_lo[j] and g_hi[j], the first and the last
 ; column of row j marked (the view's; g_lo 0xFF, none: view.c sets them so first), so that view.c marks the chunks'
 ; squares only there.
+;
+; And the grid made (rect, below), the chunks' runs of squares in and out of it (run_in, run_out, light_in), and the
+; light layer's lamps' lines kept (lc_find, lc_apply, at the end).  All of it is the paged ROM's (the senses' module,
+; dq0prom: ROMCODE, called by jsr, no copy), part look's before, copied in once a look (farlook's, 2026-12-17).
 
             .macpack    longbranch
-            .export     _cast_row, _cast_own, _cast_lamp, _eye_edge
+            .export     _cast_row, _cast_own, _cast_lamp, _eye_edge, _spans
             .export     _g_r, _g_m, _g_r2, _g_l2, _g_u2, _g_hx, _g_hy, _g_ez, _g_bright, _g_lmax, _g_o2
-            .export     _g_nl, _g_li, _g_lj, _g_lr, _g_lzl, _g_lzh, _g_lo, _g_hi
+            .export     _g_nl, _g_li, _g_lj, _g_lr, _g_lzl, _g_lzh, _g_lo, _g_hi, _v_span, _s_lo, _s_hi
             .importzp   ptr1, ptr2
 
 G_OPAQUE    = $01                           ; (view.c's: the eye doesn't see past it,
@@ -60,6 +67,24 @@ _g_lzl:     .res        4
 _g_lzh:     .res        4
 _g_lo:      .res        63                  ; Each row's marks: the first column, the last (the view's 2 g_r + 1 at
 _g_hi:      .res        63                  ;   most, 63: a look one way's)
+_v_span:    .res        1                   ; A look one way's (view.c's spans, farlook's): each row's squares that may
+_s_lo:      .res        63                  ;   be seen alone looked at, s_lo to s_hi (none: s_lo past s_hi), and the
+_s_hi:      .res        63                  ;   grid made only at blo to bhi (rect's); 0, every square
+zl:         .res        1                   ; (cast_row's: the columns left of the light's reach under zl, right of it
+zr:         .res        1                   ;   from zr, grid columns; the row's end, iendm; the bytes of a run, ylim)
+iendm:      .res        1
+ylim:       .res        1
+sg:         .res        1                   ; (spans's: a glance's reach; the row's distance from the eyes' row, sk,
+sk:         .res        1                   ;   the range's half-width there, scw, a glance's, sgw ($FF none); the row,
+scw:        .res        1                   ;   spj, how far ahead it is, sfy; its span made, hlo to hhi, of each
+sgw:        .res        1                   ;   reach's, ta to tb; the view's last column, se)
+spj:        .res        1
+sfy:        .res        1
+hlo:        .res        1
+hhi:        .res        1
+ta:         .res        1
+tb:         .res        1
+se:         .res        1
 rj:         .res        1                   ; (The square: its row and column in the grid,
 ri:         .res        1
 dy:         .res        1                   ;   from the eyes, each way,
@@ -73,6 +98,7 @@ ilo:        .res        1                   ; (cast_row's columns that may be se
 ihi:        .res        1                   ;   iend after them; e, fy as a square next to the eyes is seen
 iend:       .res        1                   ;   behind)
 ef:         .res        1
+spx:        .res        1                   ; (cast_row's: a look one way's row's span's farthest column from the eyes')
 lmx:        .res        1                   ; (cast_row's: |dx| under it lit by the light carried or ultravision,
 lq:         .res        2                   ;   the greater of their squares lq; 0, none)
 wlim:       .res        1                   ; (The view's squares each way: 2 g_r + 1)
@@ -99,7 +125,7 @@ lk:         .res        1                   ; (A lamp)
 qf:         .res        1                   ; (quarter's: how far ahead, how far across)
 qc:         .res        1
 
-            .segment    "SW_look_RODATA"
+            .rodata
 sq:         .word       0, 1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196, 225, 256, 289, 324, 361
             .word       400, 441, 484, 529, 576, 625, 676, 729, 784, 841, 900, 961
 wdx:        .byte       $FF, 0, 1, $FF, 1, $FF, 0, 1            ; (The eight round a square)
@@ -108,7 +134,7 @@ wol:        .byte       <-130, <-128, <-126, <-2, <2, <126, <128, <130
 woh:        .byte       >-130, >-128, >-126, >-2, >2, >126, >128, >130
 wall:       .byte       G_WALL
 
-            .segment    "SW_look_CODE"
+            .segment    "ROMCODE"
 ; The grid's square (column .X, row .A) in .A (low) and .Y (high): $8000 + row * 128 + column * 2
 square:
             lsr         a
@@ -233,7 +259,31 @@ _cast_row:
             sec
             sbc         dy
 @fy:        sta         fy
-            ldx         _g_r                ; The columns that may be seen: in range (|dx| at most dxm, sq[dxm] +
+            lda         _v_span             ; (A look one way's: none of the row's squares may be seen, none; the
+            beq         @dmr                ;   range's columns looked for from its span's farthest from the eyes,
+            lda         dy                  ;   spx, not the range's: farlook's, 2026-12-17)
+            clc
+            adc         _g_r
+            tax
+            lda         _s_hi,x
+            cmp         _s_lo,x
+            bcs         @sp
+            rts
+@sp:        sec
+            sbc         _g_r
+            bpl         @s1
+            lda         #0
+@s1:        sta         spx
+            lda         _g_r
+            sec
+            sbc         _s_lo,x
+            bmi         @s2
+            cmp         spx
+            bcc         @s2
+            sta         spx
+@s2:        ldx         spx
+            bra         @dm
+@dmr:       ldx         _g_r                ; The columns that may be seen: in range (|dx| at most dxm, sq[dxm] +
 @dm:        txa                             ;   sqy within r2),
             asl         a
             tay
@@ -265,7 +315,13 @@ _cast_row:
 @lq:        lda         _g_l2
 @lqs:       sta         lq
             sty         lq + 1
-            ldx         adx                 ;   (from the light's reach, or the range's if it's less)
+            cmp         sqy                 ;   (none if the row's past it: lmx 0)
+            tya
+            sbc         sqy + 1
+            bcs         @lmgo
+            ldx         #$FF
+            bra         @lmok
+@lmgo:      ldx         adx                 ;   (from the light's reach, or the range's if it's less)
             cpx         _g_lmax
             bcc         @lm
             ldx         _g_lmax
@@ -318,7 +374,7 @@ _cast_row:
 @hxn:       lda         _g_r                ; (hx -1: dx at most ef)
             clc
             adc         ef
-            bmi         @none
+            jmi         @none
             cmp         ihi
             bcs         @in
             sta         ihi
@@ -327,7 +383,7 @@ _cast_row:
             bpl         @in
             lda         ady
             cmp         #2
-            bcs         @none
+            jcs         @none
             lda         _g_r
             sec
             sbc         #1
@@ -340,12 +396,42 @@ _cast_row:
             cmp         ihi
             bcs         @in
             sta         ihi
-@in:        lda         ihi
+@in:        lda         _v_span             ;   and (a look one way's) the row's squares that may be seen
+            beq         @in2
+            lda         dy
+            clc
+            adc         _g_r
+            tax
+            lda         _s_lo,x
+            cmp         ilo
+            bcc         @sl
+            sta         ilo
+@sl:        lda         _s_hi,x
+            cmp         ihi
+            bcs         @in2
+            sta         ihi
+@in2:       lda         ihi
             cmp         ilo
             bcc         @none
             clc
             adc         #1
             sta         iend
+            clc                                 ; (Past the light carried and ultravision, its columns in the
+            adc         _g_m                    ;   grid's: those left of zl and from zr on, the row's to iendm)
+            sta         iendm
+            lda         _g_m
+            clc
+            adc         _g_r
+            tax
+            sec
+            sbc         lmx
+            clc
+            adc         #1
+            sta         zl
+            txa
+            clc
+            adc         lmx
+            sta         zr
             lda         dy                  ; Its first square
             clc
             adc         _g_r
@@ -363,7 +449,51 @@ _cast_row:
             sty         ptr2 + 1
             jmp         @sq
 @none:      rts
-@sq:        ldy         #0                  ; Each square: something to see,
+@sq:        lda         _g_nl               ; Each square (no lamps, past the light carried and ultravision: a run
+            bne         @slow               ;   of them passed over at a time to one a room's light lights, the
+            lda         ri                  ;   rest of them not lit; farlook's, 2026-12-17)
+            cmp         zl
+            bcc         @fast
+            cmp         zr
+            bcc         @slow
+            lda         iendm               ; (Right of the light's reach: to the row's end)
+            bra         @fz
+@fast:      lda         zl                  ; (Left of it: to zl, or the row's end)
+            cmp         iendm
+            bcc         @fz
+            lda         iendm
+@fz:        sec
+            sbc         ri
+            asl         a
+            sta         ylim
+            ldy         #0
+@f1:        lda         (ptr2),y
+            and         #G_SKIP | G_LIT
+            cmp         #G_LIT
+            beq         @fhit
+            iny
+            iny
+            cpy         ylim
+            bcc         @f1
+@fhit:      tya                             ; (ptr2 and ri on past those passed over)
+            clc
+            adc         ptr2
+            sta         ptr2
+            bcc         @fc
+            inc         ptr2 + 1
+@fc:        tya
+            lsr         a
+            clc
+            adc         ri
+            sta         ri
+            cpy         ylim
+            bcc         @full               ; (A room's light's square: looked at)
+            sec                             ; (None: on, or the row's end)
+            sbc         _g_m
+            cmp         iend
+            jcc         @sq
+            rts
+@slow:      ldy         #0                  ;   something to see,
             lda         (ptr2),y
             tax
             and         #G_SKIP
@@ -473,6 +603,254 @@ _cast_row:
             cmp         iend
             jcc         @sq
             rts
+
+; void __fastcall__ spans (unsigned char g): a look one way's rows' spans (view.c's, farlook's, 2026-12-17), g a glance's
+; reach, the view's set (g_r, g_r2, g_o2: g squared; g_hx, g_hy): s_lo[j] to s_hi[j], row j's squares that may be seen,
+; the view's columns ($FF, 0: none), those of a glance's reach not behind (cast_row's hx dx + fy at least 0), those of
+; the range's in the quarter ahead (its quarter: on a compass way |dx| at most fy, or |dy| at most hx dx; on a
+; diagonal the quadrant ahead) and those beside the eyes; blo[j] to bhi[j], the grid's (rect's), the row's and the
+; rows' beside it, a square more each way
+_spans:
+            sta         sg
+            sta         sgw
+            lda         _g_r
+            sta         scw
+            stz         sk
+@k:         lda         sk                  ; Each distance from the eyes' row: the range's half-width (its square
+            asl         a                   ;   and the row's within g_r2), a glance's (within g_o2)
+            tay
+@c1:        lda         scw
+            asl         a
+            tax
+            jsr         @d2
+            lda         _g_r2
+            cmp         d2
+            lda         _g_r2 + 1
+            sbc         d2 + 1
+            bcs         @c2
+            dec         scw
+            bra         @c1
+@c2:        lda         sgw
+            bmi         @c3
+            asl         a
+            tax
+            jsr         @d2
+            lda         _g_o2
+            cmp         d2
+            lda         _g_o2 + 1
+            sbc         d2 + 1
+            bcs         @c3
+            dec         sgw
+            bra         @c2
+@c3:        lda         sk                  ; The row before the eyes' (dy -k: fy -hy k), and the one after (k)
+            ldx         _g_hy
+            beq         @f0
+            bmi         @f1
+            eor         #$FF
+            inc         a
+            bra         @f1
+@f0:        lda         #0
+@f1:        sta         sfy
+            lda         _g_r
+            sec
+            sbc         sk
+            tax
+            jsr         sprow
+            lda         #0
+            sec
+            sbc         sfy
+            sta         sfy
+            lda         _g_r
+            clc
+            adc         sk
+            tax
+            jsr         sprow
+            inc         sk
+            lda         sk
+            cmp         _g_r
+            beq         @k
+            bcc         @k
+            lda         _g_r                ; The grid's
+            asl         a
+            sta         se
+            ldx         #0
+@g:         lda         _s_lo,x
+            sta         ta
+            lda         _s_hi,x
+            sta         tb
+            txa
+            beq         @g1
+            lda         _s_lo - 1,x
+            cmp         ta
+            bcs         @g0
+            sta         ta
+@g0:        lda         _s_hi - 1,x
+            cmp         tb
+            bcc         @g1
+            sta         tb
+@g1:        cpx         se
+            bcs         @g2
+            lda         _s_lo + 1,x
+            cmp         ta
+            bcs         @g3
+            sta         ta
+@g3:        lda         _s_hi + 1,x
+            cmp         tb
+            bcc         @g2
+            sta         tb
+@g2:        lda         tb                  ; (None: $FF, 0)
+            cmp         ta
+            bcs         @g4
+            lda         #$FF
+            sta         _blo,x
+            stz         _bhi,x
+            bra         @gn
+@g4:        lda         ta                  ; (A square more each way, in the view)
+            beq         @g5
+            dec         a
+@g5:        sta         _blo,x
+            lda         tb
+            cmp         se
+            bcs         @g6
+            inc         a
+@g6:        sta         _bhi,x
+@gn:        inx
+            cpx         se
+            beq         @g
+            bcc         @g
+            rts
+@d2:        lda         sq,x                ; (d2: sq[.X / 2] + sq[.Y / 2])
+            clc
+            adc         sq,y
+            sta         d2
+            lda         sq + 1,x
+            adc         sq + 1,y
+            sta         d2 + 1
+            rts
+
+; (Row .X's span (spans's): sk its distance from the eyes' row, sfy how far ahead it is, scw and sgw the reaches'
+; half-widths there)
+sprow:
+            stx         spj
+            lda         #$FF
+            sta         hlo
+            stz         hhi
+            lda         sgw                 ; A glance's reach, not behind
+            bmi         @q
+            lda         _g_r
+            sec
+            sbc         sgw
+            sta         ta
+            lda         _g_r
+            clc
+            adc         sgw
+            sta         tb
+            lda         _g_hx
+            beq         @g0
+            bmi         @gw
+            lda         _g_r                ; (hx 1: dx at least -fy)
+            sec
+            sbc         sfy
+            cmp         ta
+            bcc         @ga
+            sta         ta
+            bra         @ga
+@gw:        lda         _g_r                ; (hx -1: dx at most fy)
+            clc
+            adc         sfy
+            cmp         tb
+            bcs         @ga
+            sta         tb
+            bra         @ga
+@g0:        lda         sfy                 ; (hx 0: fy at least 0)
+            bmi         @q
+@ga:        jsr         hull
+@q:         lda         _g_hx               ; The range's, the quarter ahead
+            bne         @qx
+            lda         sfy                 ; (North or south: |dx| at most fy)
+            jmi         @a
+            cmp         scw
+            bcc         @qm
+            lda         scw
+@qm:        sta         tb
+            lda         _g_r
+            sec
+            sbc         tb
+            sta         ta
+            lda         _g_r
+            clc
+            adc         tb
+            sta         tb
+            bra         @qa
+@qx:        lda         _g_hy
+            bne         @qd
+            lda         _g_hx               ; (East or west: |dy| at most hx dx)
+            bmi         @qw
+            lda         _g_r
+            clc
+            adc         sk
+            sta         ta
+            lda         _g_r
+            clc
+            adc         scw
+            sta         tb
+            bra         @qa
+@qw:        lda         _g_r
+            sec
+            sbc         scw
+            sta         ta
+            lda         _g_r
+            sec
+            sbc         sk
+            sta         tb
+            bra         @qa
+@qd:        lda         sfy                 ; (A diagonal: the quadrant ahead)
+            jmi         @a
+            lda         _g_r
+            sta         ta
+            sta         tb
+            lda         _g_hx
+            bmi         @qdw
+            lda         _g_r
+            clc
+            adc         scw
+            sta         tb
+            bra         @qa
+@qdw:       lda         _g_r
+            sec
+            sbc         scw
+            sta         ta
+@qa:        jsr         hull
+@a:         lda         sk                  ; Beside the eyes
+            cmp         #2
+            bcs         @put
+            ldx         _g_r
+            dex
+            stx         ta
+            inx
+            inx
+            stx         tb
+            jsr         hull
+@put:       ldx         spj
+            lda         hlo
+            sta         _s_lo,x
+            lda         hhi
+            sta         _s_hi,x
+            rts
+
+; (ta to tb, if ta isn't past it, in hlo to hhi)
+hull:
+            lda         tb
+            cmp         ta
+            bcc         @out
+            cmp         hhi
+            bcc         @lo
+            sta         hhi
+@lo:        lda         ta
+            cmp         hlo
+            bcs         @out
+            sta         hlo
+@out:       rts
 
 ; unsigned char __fastcall__ eye_edge (unsigned char n): 1 if a line from the eyes reaches one of n squares of the view,
 ; from r_i0, r_j0 on (along the row if r_wi, else down the column), squares in a chunk not made (nothing in the grid) past
@@ -909,19 +1287,21 @@ _run_lb:    .res        1
 cnt:        .res        1
 doors:      .res        1
 
-            .segment    "SW_look_RODATA"
+            .rodata
 kind:       .byte       G_OPAQUE | G_SKIP, G_INSIDE, G_OPAQUE | G_WALL, G_WALL | G_DOOR, 0, G_INSIDE
             .byte       G_WALL | G_DOOR, G_INSIDE, G_INSIDE, G_INSIDE           ; (world.h's T_ROCK ... T_PIT;
             .res        6, 0                                    ;   the rest 0: TILE's four bits)
 
-            .segment    "SW_look_CODE"
+            .segment    "ROMCODE"
 ; unsigned char __fastcall__ run_in (unsigned char n): its squares' flags (what each is: kind; G_DOOR, a door or a
 ; window) into piece, their floors into piece + 128; not 0 if a door or a window is among them
 _run_in:
             sta         cnt
             jsr         ptrs
             stz         doors
-            ldy         #0
+            ldy         cnt                 ; (From its last square back: farlook's, 2026-12-17, the loop's
+            beq         @e                  ;   compare gone)
+            dey
 @sq:        lda         (ptr1),y
             and         #$0F                ; (TILE's: T_DRAWN above it)
             tax
@@ -930,10 +1310,9 @@ _run_in:
             tsb         doors
             lda         (ptr2),y
             sta         _piece + 128,y
-            iny
-            cpy         cnt
-            bne         @sq
-            lda         doors
+            dey
+            bpl         @sq
+@e:         lda         doors
             and         #G_DOOR
             ldx         #0
             rts
@@ -942,18 +1321,22 @@ _run_in:
 _grid_put:
             sta         cnt
             jsr         ptrs
-            ldx         #0
-            ldy         #0
-@sq:        lda         _piece,x
-            sta         (ptr3),y
+            ldx         cnt                 ; (From its last square back: farlook's)
+            beq         @e
+            dex
+            txa
+            asl         a
+            tay
             iny
-            lda         _piece + 128,x
+@sq:        lda         _piece + 128,x
             sta         (ptr3),y
-            iny
-            inx
-            cpx         cnt
-            bne         @sq
-            rts
+            dey
+            lda         _piece,x
+            sta         (ptr3),y
+            dey
+            dex
+            bpl         @sq
+@e:         rts
 
 ; void __fastcall__ grid_fill (unsigned char n): the grid's squares at run_g nothing (outside the stratum, or a chunk
 ; not made for the lamps' lines)
@@ -1143,6 +1526,11 @@ rp:         .res        2
 ra:         .res        1
 tl:         .res        1
 th:         .res        1
+rco:        .res        1                   ; (rspan's: the row's squares made, from rco in the band, rcn of them; the
+rcn:        .res        1                   ;   band's first column and past its last, in the view's; the first's x
+sc0:        .res        1                   ;   in its chunk, rxo)
+sc1:        .res        1
+rxo:        .res        1
 mun:        .res        1                   ; (mark_rows's)
 mj:         .res        1
 mi:         .res        1
@@ -1155,7 +1543,7 @@ st:         .res        1
 snb:        .res        1
 sj:         .res        1
 
-            .segment    "SW_look_CODE"
+            .segment    "ROMCODE"
 ; band (x, x1): x1 in .A .X, x on the C stack
 _band:
             sta         bq1
@@ -1207,8 +1595,13 @@ pushq:
             ldx         ryy + 1
             rts
 
-; run_g the grid's row gj + rr, its byte rc: $8000 + row * 128 + rc
+; run_g the grid's row gj + rr, its byte rc and rco's squares on: $8000 + row * 128 + rc + 2 rco
 rowg:
+            lda         rco
+            asl         a
+            clc
+            adc         rc
+            sta         tl
             lda         gj
             clc
             adc         rr
@@ -1217,11 +1610,59 @@ rowg:
             lda         #0
             ror         a
             clc
-            adc         rc
+            adc         tl
             sta         _run_g
             txa
             ora         #$80
             sta         _run_g + 1
+            rts
+
+; The band's squares of the grid's row gj + rr to make: v_span's (a look one way's), those of the row's span, blo to
+; bhi, within the band's columns (rc / 2 on, rn of them), from rco in the band, rcn of them (carry set: none); else
+; them all.  rxo the first's x in its chunk (at ()'s cx_ on)
+rspan:
+            lda         _v_span
+            bne         @span
+            stz         rco
+            lda         rn
+            sta         rcn
+            bra         @x
+@span:      lda         gj
+            clc
+            adc         rr
+            tax
+            lda         rc
+            lsr         a
+            sta         sc0
+            clc
+            adc         rn
+            sta         sc1
+            lda         _blo,x              ; (Its first: the greater)
+            cmp         sc0
+            bcs         @lo
+            lda         sc0
+@lo:        sta         rco
+            lda         _bhi,x              ; (Its last: the less)
+            cmp         sc1
+            bcc         @hi
+            lda         sc1
+            dec         a
+@hi:        sec
+            sbc         rco
+            bcc         @none
+            inc         a
+            sta         rcn
+            lda         rco
+            sec
+            sbc         sc0
+            sta         rco
+@x:         lda         _cx_
+            clc
+            adc         rco
+            sta         rxo
+            clc
+            rts
+@none:      sec
             rts
 
 ; The doors and windows in piece's rn squares (run_in's G_DOOR): its mark out, and one the eye's line doesn't pass
@@ -1237,7 +1678,7 @@ rdoors:
             lda         _piece,y
             and         #<~G_DOOR
             sta         _piece,y
-            lda         _cx_
+            lda         rxo
             clc
             adc         ra
             jsr         pusha
@@ -1261,7 +1702,7 @@ rdoors:
             sta         _piece,y
 @dn:        inc         ra
             lda         ra
-            cmp         rn
+            cmp         rcn
             bcc         @d
             rts
 
@@ -1335,7 +1776,17 @@ _rect:
             cmp         rk
             bcs         @k
             sta         rk
-@k:         jsr         pushq               ; Its chunk: one the cache has (view.c's: made as the eyes reach it)
+@k:         lda         _v_span             ; (A look one way's: none of its rows' squares to make, passed over)
+            beq         @kgo
+            stz         rr
+@ks:        jsr         rspan
+            bcc         @kgo
+            inc         rr
+            lda         rr
+            cmp         rk
+            bcc         @ks
+            jmp         @segn
+@kgo:       jsr         pushq               ; Its chunk: one the cache has (view.c's: made as the eyes reach it)
             jsr         _cached
             cmp         #0
             jeq         @fill
@@ -1370,22 +1821,27 @@ _rect:
             stx         lgp + 1
 @rows:      lda         #0
             sta         rr
-@row:       lda         _at_bank            ; A row: its squares, a chunk's rows CW apart (its floors CW * CW on),
+@row:       jsr         rspan               ; A row: its squares (those of its span), a chunk's rows CW apart (its
+            jcs         @rn                 ;   floors CW * CW on),
+            lda         _at_bank
             jsr         _hub_map
             lda         rp
+            clc
+            adc         rco
             sta         _run_p
             sta         _run_q
             lda         rp + 1
+            adc         #0
             sta         _run_p + 1
             clc
             adc         #4
             sta         _run_q + 1
-            lda         rn
+            lda         rcn
             jsr         _run_in
             cmp         #0
             beq         @lit
             jsr         rdoors              ;   its doors,
-@lit:       lda         _v_lmode            ;   its light (lgp + (cy_ + rr) * 16 + cx_ / 2),
+@lit:       lda         _v_lmode            ;   its light (lgp + (cy_ + rr) * 16 + rxo / 2),
             bne         @put
             lda         lgp
             ora         lgp + 1
@@ -1405,7 +1861,7 @@ _rect:
             asl         a
             asl         a
             sta         tl
-            lda         _cx_
+            lda         rxo
             lsr         a
             ora         tl
             clc
@@ -1414,23 +1870,23 @@ _rect:
             lda         th
             adc         lgp + 1
             sta         _run_l + 1
-            lda         _cx_
+            lda         rxo
             and         #1
             sta         _run_lo
-            lda         rn
+            lda         rcn
             jsr         _light_in
 @put:       lda         _v_look             ;   into the grid
             jsr         _hub_map
             jsr         rowg
-            lda         rn
+            lda         rcn
             jsr         _grid_put
-            lda         rp
+@rn:        lda         rp
             clc
             adc         #32
             sta         rp
-            bcc         @rn
+            bcc         @rr
             inc         rp + 1
-@rn:        inc         rr
+@rr:        inc         rr
             lda         rr
             cmp         rk
             jcc         @row
@@ -1468,10 +1924,12 @@ _rect:
             jsr         _hub_map
             lda         #0
             sta         rr
-@f:         jsr         rowg
-            lda         rn
+@f:         jsr         rspan
+            bcs         @fn
+            jsr         rowg
+            lda         rcn
             jsr         _grid_fill
-            inc         rr
+@fn:        inc         rr
             lda         rr
             cmp         rk
             bcc         @f
@@ -1690,3 +2148,362 @@ _mark_rows:
 @nr:        inc         mj
             jmp         @r
 @done:      rts
+
+; ---- The light layer's lamps' lines kept (light.c's lamp_on, farlook's, 2026-12-21): each lamp's as a request cast
+; them (its key, lc_k: its square, its reach, which of the chunks its squares are in were made, a bit each, and its
+; stratum; then a row of two bytes each for its squares, a bit each, G_LAMP, the first the high bit), so that a lamp
+; whose reach comes into four chunks is cast once, not four times; a reach of more than LC_R not kept, its rows
+; taken from the grid's as it lights each chunk
+;
+;   unsigned char __fastcall__ lc_find (const struct lsrc* l);  lamp l's (lc_k, its stratum set first; its grid,
+;                                   ;   lc_gx, lc_gy, lc_w) lines kept: lc_c them (not 0); else 0, a place for them
+;                                   ;   (lc_c; none, 0: a reach of more than LC_R), to be cast (lc_new)
+;   void lc_apply (void);           their light on the chunk (light.c's grid, g_, in the senses' bank, run_lb): each
+;                                   ;   square of theirs in it (lc_gx, lc_gy, the grid's first square in the chunk's;
+;                                   ;   lc_w each way) a line reaches lit, as light.c's lit () (2 (r - d) + 1, d the
+;                                   ;   further way from the lamp); cast just now (lc_new), kept first (lc_c), with
+;                                   ;   the look's grid in the window
+
+            .export     _lc_find, _lc_apply, _lc_k, _nlc, _lc_w, _lc_gx, _lc_gy
+            .import     _g_
+            .importzp   tmp1, tmp2, tmp3, tmp4, sreg, regsave
+
+LC_R        = 6                             ; (light.c's)
+LC_KEY      = 7
+LC_SIZE     = LC_KEY + 2 * (2 * LC_R + 1)
+NLS         = 8                             ; (light.h's)
+CW          = 32                            ; (A chunk's squares each way)
+
+            .bss
+lc:         .res        NLS * LC_SIZE
+_lc_k:      .res        LC_KEY              ; (x, y, r, cm, sn)
+_nlc:       .res        1
+_lc_w:      .res        1
+_lc_gx:     .res        2
+_lc_gy:     .res        2
+lc_c:       .res        2
+lc_new:     .res        1
+lt:         .res        1                   ; (lc_find's corner)
+
+clp         = regsave                       ; (lc_apply's, the runtime's zero page: the columns in the chunk, from and
+lrb         = sreg                          ;   to past, then the rows; a row's bytes, its bits in piece, lrow; the
+lj          = tmp1                          ;   row; its distance from the lamp's; a square's light; a byte)
+le          = tmp2
+lv          = tmp3
+lb          = tmp4
+lrow        = _piece
+
+            .rodata
+lmask:      .byte       $80, $40, $20, $10, $08, $04, $02, $01
+
+            .segment    "ROMCODE"
+_lc_find:
+            sta         ptr1                ; (Its key: its square, its reach)
+            stx         ptr1 + 1
+            ldy         #4
+@cp:        lda         (ptr1),y
+            sta         _lc_k,y
+            dey
+            bpl         @cp
+            lda         _lc_k + 4           ; (Its grid: 2 r + 1 each way, from x - r, y - r)
+            asl
+            ina
+            sta         _lc_w
+            ldx         #2
+@g:         lda         _lc_k,x
+            sec
+            sbc         _lc_k + 4
+            sta         _lc_gx,x
+            lda         _lc_k + 1,x
+            sbc         #0
+            sta         _lc_gx + 1,x
+            dex
+            dex
+            bpl         @g
+            stz         _lc_k + 5           ; (Its grid's corners' chunks made, a bit each)
+            lda         #3
+            sta         lt
+@cm:        lda         _lc_k + 6
+            jsr         pusha
+            lda         #1
+            ldx         #0
+            jsr         lcor
+            jsr         pushax
+            lda         #2
+            ldx         #2
+            jsr         lcor
+            jsr         _cached
+            cmp         #1
+            rol         _lc_k + 5
+            dec         lt
+            bpl         @cm
+            lda         #<lc
+            sta         ptr2
+            lda         #>lc
+            sta         ptr2 + 1
+            ldx         _nlc
+@e:         dex
+            bmi         @none
+            ldy         #LC_KEY - 1
+@c:         lda         (ptr2),y
+            cmp         _lc_k,y
+            bne         @nx
+            dey
+            bpl         @c
+            stz         lc_new              ; (Found)
+            ldx         #1
+            bra         @set
+@nx:        lda         ptr2
+            clc
+            adc         #LC_SIZE
+            sta         ptr2
+            bcc         @e
+            inc         ptr2 + 1
+            bra         @e
+@none:      lda         #1
+            sta         lc_new
+            lda         _lc_k + 4
+            cmp         #LC_R + 1
+            bcs         @no                 ; (Too far a reach: not kept)
+            ldx         _nlc                ; (The next place, or the last's again)
+            cpx         #NLS
+            bcc         @nw
+            lda         ptr2
+            sbc         #LC_SIZE            ; (C 1)
+            sta         ptr2
+            bcs         @k
+            dec         ptr2 + 1
+            bra         @k
+@nw:        inc         _nlc
+@k:         ldy         #LC_KEY - 1
+@kc:        lda         _lc_k,y
+            sta         (ptr2),y
+            dey
+            bpl         @kc
+            ldx         #0
+@set:       lda         ptr2
+            sta         lc_c
+            lda         ptr2 + 1
+            sta         lc_c + 1
+            txa
+            ldx         #0
+            rts
+@no:        stz         lc_c + 1            ; (None)
+            lda         #0
+            tax
+            rts
+
+; Corner lt's x (a 1, x 0) or y (a 2, x 2): .A .X
+lcor:       and         lt
+            beq         @z
+            lda         _lc_w
+            dea
+@z:         clc
+            adc         _lc_gx,x
+            pha
+            lda         _lc_gx + 1,x
+            adc         #0
+            tax
+            pla
+            rts
+
+; The columns (x 0) or the rows (x 2) of the lamp's grid in the chunk: from clp,x to clp+1,x (its first square from
+; the chunk's lc_gx,x, -lc_w + 1 to CW - 1: light.c's make's)
+lclip:      lda         _lc_gx + 1,x
+            bne         @neg
+            stz         clp,x
+            lda         #CW
+            sec
+            sbc         _lc_gx,x
+            bra         @w
+@neg:       lda         #0
+            sec
+            sbc         _lc_gx,x
+            sta         clp,x
+            adc         #CW                 ; (C 0: lc_gx,x not -256)
+@w:         cmp         _lc_w
+            bcc         @s
+            lda         _lc_w
+@s:         sta         clp + 1,x
+            rts
+
+; Row lj of the look's grid's (in the window): its squares' G_LAMP into lrow (lrb bytes), a bit each
+lrowof:     lda         lj                  ; (GRID + lj * 128)
+            lsr
+            ora         #$80
+            sta         ptr1 + 1
+            lda         #0
+            ror
+            sta         ptr1
+            ldy         #0
+            ldx         #0
+@b:         lda         #1
+            sta         lb
+@t:         lda         (ptr1),y
+            and         #G_LAMP
+            cmp         #1
+            rol         lb
+            iny
+            iny
+            bcc         @t
+            lda         lb
+            sta         lrow,x
+            inx
+            cpx         lrb
+            bcc         @b
+            rts
+
+; lj's row's place in the entry: y
+lrowy:      lda         lj
+            asl
+            adc         #LC_KEY             ; (C 0)
+            tay
+            rts
+
+_lc_apply:
+            ldx         #0
+            jsr         lclip
+            ldx         #2
+            jsr         lclip
+            lda         _lc_w
+            clc
+            adc         #7
+            lsr
+            lsr
+            lsr
+            sta         lrb
+            lda         lc_c
+            sta         ptr2
+            lda         lc_c + 1
+            sta         ptr2 + 1
+            beq         @rows               ; (Not kept)
+            lda         lc_new
+            beq         @rows
+            lda         _v_look             ; (Cast just now: its rows kept, from the look's grid)
+            jsr         _hub_map
+            stz         lj
+@k:         jsr         lrowof
+            jsr         lrowy
+            lda         lrow
+            sta         (ptr2),y
+            iny
+            lda         lrow + 1
+            sta         (ptr2),y
+            inc         lj
+            lda         lj
+            cmp         _lc_w
+            bcc         @k
+@rows:      lda         clp + 2
+            sta         lj
+@r:         lda         lj
+            cmp         clp + 3
+            jcs         @done
+            lda         ptr2 + 1
+            beq         @g
+            jsr         lrowy               ; (Its row, kept)
+            lda         (ptr2),y
+            sta         lrow
+            iny
+            lda         (ptr2),y
+            sta         lrow + 1
+            bra         @l
+@g:         lda         _v_look             ; (From the look's grid)
+            jsr         _hub_map
+            jsr         lrowof
+@l:         lda         _run_lb
+            sta         $00
+            lda         lj                  ; (le: how far the row is from the lamp's)
+            jsr         ldist
+            sta         le
+            lda         _lc_gy              ; (ptr3: the chunk's row's bytes, g_ + (lc_gy + lj) * 16)
+            clc
+            adc         lj
+            tax
+            lsr
+            lsr
+            lsr
+            lsr
+            sta         lb
+            txa
+            asl
+            asl
+            asl
+            asl
+            clc
+            adc         _g_
+            sta         ptr3
+            lda         lb
+            adc         _g_ + 1
+            sta         ptr3 + 1
+            ldx         clp
+@s:         cpx         clp + 1
+            bcs         @nr
+            txa
+            lsr
+            lsr
+            lsr
+            tay
+            lda         lrow,y
+            sta         lb
+            txa
+            and         #7
+            tay
+            lda         lmask,y
+            and         lb
+            beq         @ns
+            txa                             ; (Reached: 2 (r - the further way) + 1)
+            jsr         ldist
+            cmp         le
+            bcs         @m
+            lda         le
+@m:         eor         #$FF
+            sec
+            adc         _lc_k + 4
+            asl
+            ora         #1
+            sta         lv
+            txa                             ; (Its byte, its half: the high one if its column's odd)
+            clc
+            adc         _lc_gx
+            lsr
+            tay
+            bcs         @hi
+            lda         (ptr3),y
+            and         #$0F
+            cmp         lv
+            bcs         @ns
+            lda         (ptr3),y
+            and         #$F0
+            ora         lv
+            sta         (ptr3),y
+            bra         @ns
+@hi:        lda         (ptr3),y
+            lsr
+            lsr
+            lsr
+            lsr
+            cmp         lv
+            bcs         @ns
+            lda         lv
+            asl
+            asl
+            asl
+            asl
+            sta         lb
+            lda         (ptr3),y
+            and         #$0F
+            ora         lb
+            sta         (ptr3),y
+@ns:        inx
+            bra         @s
+@nr:        inc         lj
+            jmp         @r
+@done:      rts
+
+; |a - r|
+ldist:      sec
+            sbc         _lc_k + 4
+            bcs         @p
+            eor         #$FF
+            adc         #1                  ; (C 0)
+@p:         rts

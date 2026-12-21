@@ -90,11 +90,18 @@ static unsigned char __fastcall__ on_lid (unsigned char k)
 /* The records lying on squares near the character (stratum near_sn, 20 squares each way of near_x, near_y; a look one
 ** way's WAY_R, its reach, 2026-11-18), as the look's lamps found them (things_lamps's pass of the store), in order,
 ** for things_seen's (near_ok: the list whole, the store as it was: the world waits for the look, and writes the store
-** meanwhile only as a chunk's stocked) */
-#define NNEAR           24
-static unsigned nearv[NNEAR], near_x, near_y;
-static unsigned char nnear, near_ok, near_sn, near_r, near_w;  /* (near_r, near_w: things_seen's reach, a look one
-                                                **   way's further, its whole width) */
+** meanwhile only as a chunk's stocked); and every record in a thing, with its thing (onv, onx: on_ok, the list whole),
+** for the things seen on a surface or a lid (farlook's, 2026-12-17: the pass one, items.s's lit_next, the store gone
+** through once a look, not once for the lamps, again for those seen, and again for each surface seen: some 150,000
+** cycles of a look one way's at Eyesight 18; more in things than NON, on_near's list of those in a thing lying near,
+** the store gone through once more, on_try).  NNEAR and NON items.s's too */
+#define NNEAR           48
+#define NON             64
+unsigned nearv[NNEAR], near_x, near_y, onv[NON], onx[NON];
+unsigned char nnear, near_ok, near_sn, near_r, near_w, non, on_ok, on_try;  /* (near_r, near_w: things_seen's reach, a look
+                                                **   one way's further, its whole width) */
+unsigned __fastcall__ lit_next (unsigned i);    /* (items.s's: the next lit record after i, those near and those in a
+                                                **   thing listed on the way; 0, none) */
 
 /* The chunks the maker's stocked that the world hasn't put the things of down yet (their slots CS_FRESH): the world
 ** asked to, and waited for (it's waiting for the look meanwhile) */
@@ -110,7 +117,7 @@ void things_stocked (void)
     if (k) {
         hub_call (&HUB->stock, T_WORLD);
         HUB->stock.state = REQ_FREE;
-        near_ok = 0;                            /* (Things put down: the store gone through again) */
+        near_ok = on_ok = 0;                    /* (Things put down: the store gone through again) */
     }
 }
 
@@ -136,10 +143,37 @@ static void __fastcall__ seen_one (struct sight* s, unsigned i, unsigned char on
     memcpy (&s->item[s->nitems++], &se, sizeof se);
 }
 
+/* The records in a thing lying near (in nearv), in the store's order, in onv (their things in onx): on_ok, the list
+** whole (the store's more in things than the pass's list held; farlook's, 2026-12-17: once a look, not once for each
+** surface seen; the paged ROM's, the senses' module's) */
+#pragma code-name (push, "ROMCODE")
+static void on_near (void)
+{
+    static unsigned j, c;
+    static unsigned char m;
+
+    on_try = 0;
+    non = 0;
+    for (j = 0; (j = items (j, IN_ITEM, 0)) != 0; ) {
+        c = ip->x;
+        for (m = 0; m < nnear && nearv[m] != c; ++m) {
+        }
+        if (m < nnear) {
+            if (non == NON) {
+                return;
+            }
+            onv[non] = j;
+            onx[non++] = c;
+        }
+    }
+    on_ok = 1;
+}
+#pragma code-name (pop)
+
 void __fastcall__ things_seen (struct sight* s, unsigned char sn, unsigned x, unsigned y, unsigned char face)
 {
     static struct item q;
-    static unsigned char k, listed, on, pit;
+    static unsigned char k, listed, onl, on, pit, m;
     static const struct kind* kq;
     static struct item* r;
     static unsigned qx, qy;
@@ -147,8 +181,9 @@ void __fastcall__ things_seen (struct sight* s, unsigned char sn, unsigned x, un
     unsigned char* p;
 
     s->nitems = 0;
-    listed = near_ok && near_sn == sn && near_x == x && near_y == y;    /* (The look's list of those near, or the
-                                                **   store gone through) */
+    onl = near_sn == sn && near_x == x && near_y == y;
+    listed = near_ok && onl;                    /* (The look's list of those near, or the store gone through; and its
+                                                **   list of those in a thing, or the store gone through for each) */
     k = 0;
     while (s->nitems < SEE_ITEMS && (i = listed ? (k < nnear ? nearv[k++] : 0) : items (i, IN_SQUARE, 0)) != 0) {
         r = item_at (i);                        /* (Looked at in place, copied out only if it's seen) */
@@ -174,10 +209,23 @@ void __fastcall__ things_seen (struct sight* s, unsigned char sn, unsigned x, un
         kq = kind_of (q.kind);
         on = kq->keeps & KF_ON;
         if (on || ((kq->flags & K_CONTAINER) && on_lid (q.kind))) {  /* (What's on a surface, on a chest's lid, seen
-                                                **   with it: its compartment's, not a desk's drawer's, 2026-11-16) */
-            for (j = 0; s->nitems < SEE_ITEMS && (j = items (j, IN_X | IN_ITEM, i)) != 0; ) {
-                if (item_at (j)->y >= IC_MARK ? IC_PREP (item_at (j)->y) == CP_ON : on) {
-                    seen_one (s, j, 1);
+                                                **   with it: its compartment's, not a desk's drawer's, 2026-11-16; the
+                                                **   pass's list of those in a thing, if it's whole, in the store's order) */
+            if (listed && !on_ok && on_try) {
+                on_near ();             /* (More in things than the pass's list held:
+                                                **   those in a thing lying near, the store gone through once) */
+            }
+            if (onl && on_ok) {
+                for (m = 0; s->nitems < SEE_ITEMS && m < non; ++m) {
+                    if (onx[m] == i && (j = onv[m], item_at (j)->y >= IC_MARK ? IC_PREP (item_at (j)->y) == CP_ON : on)) {
+                        seen_one (s, j, 1);
+                    }
+                }
+            } else {
+                for (j = 0; s->nitems < SEE_ITEMS && (j = items (j, IN_X | IN_ITEM, i)) != 0; ) {
+                    if (item_at (j)->y >= IC_MARK ? IC_PREP (item_at (j)->y) == CP_ON : on) {
+                        seen_one (s, j, 1);
+                    }
                 }
             }
         }
@@ -189,12 +237,8 @@ void __fastcall__ things_seen (struct sight* s, unsigned char sn, unsigned x, un
 ** chunks round them reached); and in the same pass of the store, the records lying on squares near it, for
 ** things_seen (nearv) */
 #define LAMP_R          28
-#pragma code-name (push, "SW_way_near_CODE")    /* (Once a look, bank.s's stub; part look's before, the packer's
-                                                **   to move out of it for the swap area's room, 2026-11-17; part way_record's,
-                                                **   loaded again for way.c's, 2026-11-18) */
-#pragma rodata-name (push, "SW_way_near_RODATA")
-#pragma bss-name (push, "SW_way_near_RODATA")   /* (Its statics its own: the code the less, no main RAM) */
-#pragma static-locals (push, on)
+#pragma static-locals (push, on)                /* (The main RAM's since farlook's, 2026-12-17: part way_near's before,
+                                                **   copied in for it each look; a whole look one way copies none) */
 void give_way (void);                           /* (dq0p.c's: the look giving way to the UI's command in hand) */
 
 /* A lamp of reach r on square lx, ly: the light layer's, and view.c's if it's near the character */
@@ -226,9 +270,8 @@ static void sky_lamps (void)
     }
 }
 #pragma static-locals (pop)
-#pragma bss-name (pop)
 
-void __fastcall__ s_things_lamps (unsigned char sn, unsigned x, unsigned y)
+void __fastcall__ things_lamps (unsigned char sn, unsigned x, unsigned y)
 {
     const struct item* s;
     const struct actor* a;
@@ -238,27 +281,18 @@ void __fastcall__ s_things_lamps (unsigned char sn, unsigned x, unsigned y)
     give_way ();
     nlamps = 0;
     light_lamps_begin ();
-    nnear = 0;
-    near_ok = 1;                                /* (The list of those near: a look one way's as far as it looks, the
+    nnear = non = 0;
+    near_ok = on_ok = on_try = 1;                        /* (The list of those near: a look one way's as far as it looks, the
                                                 **   store not gone through again for it, 2026-11-18; too many for the
-                                                **   list, gone through) */
+                                                **   list, gone through; and those in a thing, farlook's) */
     near_r = v_way ? WAY_R : 20;
     near_w = 2 * near_r;
     near_sn = sn;
     near_x = x;
     near_y = y;
     sky_lamps ();
-    while ((i = items (i, IN_SQUARE | IN_ITEM | IN_PORTAL, 0)) != 0) {
-        if (ip->where == IW_SQUARE && ip->sn == sn && ip->x - x + near_r <= near_w && ip->y - y + near_r <= near_w) {
-            if (nnear < NNEAR) {                /* (One near: things_seen's) */
-                nearv[nnear++] = i;
-            } else {
-                near_ok = 0;
-            }
-        }
-        if (!(ip->flags & I_LIT)) {
-            continue;
-        }
+    while ((i = lit_next (i)) != 0) {         /* (Each lit one on a square, in a thing, a portal's part: those near
+                                                **   and those in a thing listed on the way, things_seen's) */
         fetch (&rec, i);
         if (!(s = lying (&rec)) || s->sn != sn || s->x - x + LAMP_FAR > 2 * LAMP_FAR ||
             s->y - y + LAMP_FAR > 2 * LAMP_FAR || s->kind == KI_SCONCE) {
@@ -278,5 +312,3 @@ void __fastcall__ s_things_lamps (unsigned char sn, unsigned x, unsigned y)
     }
     light_lamps_end (sn);
 }
-#pragma code-name (pop)
-#pragma rodata-name (pop)
