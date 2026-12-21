@@ -248,11 +248,9 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
     hub_create clears DEN_BANK to WORLD_BANK, so neither the board's power-up RAM nor a session's game before is taken
     in as this game's traces; with it a race in the maker (a chunk's slot read before its chunk was in it). Its
     follow-ups are W18.)
-  - **A look one way at high Eyesight into a lit room nears D17** (finding 1; past 90%, to win back): dq0lookstir's
-    scene at Eyesight 10, at the real paces, the longest pause 1,733,000-1,765,000 cycles (97-98.6%): the senses' far
-    look (s_view, way_grid, its parts copied in). The base's was longer still. No suite test times it (dq0looknear
-    plays at the turns pace). Cut or split the far look's cost, with a real-pace test at Eyesight 10. dq0lookfar's
-    look across, 89.9% (1,608,753 at layout 0, timing), is the same cost and the next past 90%.
+  - (A look one way at high Eyesight into a lit room nears D17: **fixed** in farlook, 2026-12-21,
+    built/2026-12-17-farlook.md: the worst case the rules allow, Eyesight 18 and a look worked out whole, 2.18M-2.25M
+    on the base, 1.47M-1.54M now (83-86%), dq0lookwhole; the look across 27-33% quicker. Its follow-ups are W19.)
   - **The look's hold at the turns pace** (its question 1; decided by P2 and section 8, not asked): one hold at every
     pace, as built. It changes no sentence there; it keeps the maker giving way through the far part (one pause
     1,406,477 -> 1,489,217, 83%).
@@ -298,6 +296,49 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   (gamerom.bin 49131da5, prom0-2 the same). Trends past 5%: dq0lookfar's played first look's whole (above),
   dq0answer's menacing look's longest pause (32.4%), dq0starttime (5.6%). D17: the sweep's worsts 594,627 / 570,665
   / 569,969 (79-83%, timing, profiled); the suite's worst first letter 591,548, its worst pause 1,578,777.
+- **W19. After farlook** (built/2026-12-17-farlook.md sections 6, 15 and 16):
+  - **A light changing just before a look one way** (its open question 1; asked of the user 2026-12-21): with lamps
+    in reach and a light changed at the Enter, the look is worked out whole with the light layer made again, some
+    180,000 cycles a lamp (the base's 340,000): one lamp 1.69M-1.73M (97%), four 2.21M-2.28M, eight some 3.0M (the
+    base's 2.54M, 3.6M, 5.0M: past D17 there too). The game's limits: 8 lit things kept, a reach of 6 at most, a lamp
+    lighting four chunks. Engineering that changes nothing told (P7, the engineer's): E_LIGHT telling a light's change
+    from a square's (a message change: each lamp's lines kept across requests, only the lamp changed cast again),
+    and the light layer worked out in the senses' idle time (only a change in the last moment before the Enter then
+    costs the look). Neither bounds the worst case: the rule question is the far part told in pieces as each is
+    known (M5's and L8's way), or the worst case accepted.
+  - **A part's own data reverts when the part is copied back** (finding 1; found by the daylight lost in dq0denleash
+    and dq0world): a value a part sets before a call into another part is lost when its image is copied back. A
+    survey of every task's parts: data written before a call into another part and read after it.
+  - **The world reads walls past a chunk's edge** (finding 2): dq0w.c's walk to a door (its wall_tile loops at about
+    1912, 3271, 4515) reads C->tile[wall_y][wall_x] unbounded, as perceive did (dq0cavern's phantom doorway, fixed
+    in farlook): a byte past the chunk could be taken for a door. The same guard (j < CW, i < CW).
+  - **A light's change makes the sound layer stale too** (finding 4): E_LIGHT bumps sgen, so the next look copies
+    part den_senses in again and pulses (some 72,000 cycles) though nothing heard changed.
+  - **The senses' room is tight** (finding 5): dq0prom 66 bytes free, part den_senses 71 (the swap area sized to it).
+    s_zones_seen into dq0prom would keep dq0lookwhole's one run over 85% (86.3%, a part copied in) out of the look.
+  - **A glance's pause grows some 100,000 cycles a denizen told** (finding 8): dq0answer's glance 190,000 telling one
+    rat, 390,000 telling three (its trend 63% over, timing: three rats in sight now). Eight would be some 900,000. A
+    test with a crowd in sight would bound it.
+  - **dq0answer's put and take, first letters 88-89.1%** (636,435 at layout 0, 641,714 at 37; G17's lines): the UI's,
+    the commands task's and the world's work function for function the base's, the rest other tasks' turns in the
+    window (profiled). Under 90%; G17 is the way to win it back if it rises.
+  - **Smaller**: tests typed at a fixed delay move with the code's speed (finding 3: dq0reachflee retuned to 2.5M,
+    dq0stephold, dq0stopsweep; a fixed margin after the words waited for would hold them); a run's pause moves by up
+    to some 100,000 cycles with the tasks' turns (finding 7); sight.c's comment after zones_seen is out of date (the
+    reset harmless; left, so as not to move dq0prom's stamp); dq0lookfar's "whole" (W18's) 5.6M now; the report's
+    U36 md5 (9e3f758a) is an earlier build's: the final code's gamerom.bin is 839e0a64.
+
+  farlook **merged** 2026-12-21 (99dcefc8): the suite 617 of 617 on the merged head (dq0lookwhole and promgamefree
+  new); against trailclr's merge 26 tests past the noise list, as the report traces: dq0denleash and dq0world a
+  skylight's daylight now told (a base bug: sun_ lost by a part's copy), dq0cavern no phantom doorway 49 feet higher
+  (a base bug: a wall read past the chunk, fixed), dq0stephold a stop at a fixed delay a step later, dq0askhold,
+  dq0keptfirst, dq0lookstir and dq0soundkept the minds' timing, and 18 system tests' tick figures (the boot a shorter
+  directory). The books clean. prom0 (U31) changed once (5df95f17: its directory names no game module, the user's
+  of 2026-12-21) and U36 (839e0a64: its own list, dq0prom); prom1 and prom2 the same. Trends past 5%: dq0answer's
+  normal look's longest pause (30.9%) and whole (11.3%), its played look's longest pause (63.4%: three rats told),
+  dq0lookfar's played first look's whole (132.6%). D17: the suite's worst pause 1,487,714 (dq0lookwhole, 83%), its
+  worst first letter 636,435 (88%); the sweep's worsts 597,929 / 612,089 / 590,338. The senses' main RAM 2,151 free
+  (floor 2,048), the UI's 3,195, dq0prom 66, dq0rom 73.
 - **G17.** dq0answer's things lines at 81-87%: a speed branch of their own (ix_pick, o_pacing)? A referee's blow giving
   way to a typed line? Source: speed13 1, 2. RT1's stage 3 (rt3, 2026-12-10, built/2026-12-09-rt3.md sections 4
   and 8) didn't change the whetstone's own work (its worst window's foreground 562,325 cycles, the base's 562,060; no
