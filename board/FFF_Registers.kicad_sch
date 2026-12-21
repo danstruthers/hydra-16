@@ -6,7 +6,7 @@
 	(paper "USLetter")
 	(title_block
 		(title "FFFx Registers and Logic")
-		(date "2026-12-20")
+		(date "2026-12-21")
 		(rev "2.0A")
 		(company "Data Tuning")
 		(comment 1 "Hydra 16")
@@ -1267,8 +1267,9 @@
 			(embedded_fonts no)
 		)
 
+
 	)
-	(text "1.9A: T, U, V and W are 74F543 registered transceivers (U12-U15), in place of 1.8D's\nfour 74F573 latches, four 74F541 read-back buffers and U17 (74F02). Each one's A side is\non D0-D7 and its B side drives the register's bits all the time (/EAB and /OEAB low).\nA write's strobe from U9 (nFFFx_W: PHI2 high, RWB low) holds /LEAB low: the A-to-B latch\nfollows D0-D7 and closes as PHI2 falls, U9's delay later (the 65C02 holds its data 10 ns).\nA read (nTUVW_R from U26A, A0-A1 decoded by U26B) puts the B side on D0-D7 through the\nB-to-A latch, transparent (/EBA and /LEBA low): all eight bits read back, the unused ones\ntoo. The bits nothing takes (T4-T7, U4-U7, V4-V7, W6-W7) are driven, not connected.\nU26 is a 74F139: U26A (Memory Slots) passes U9's nFFFR_S (a read of $FFF0-$FFF4)\nto U26B as nTUVW_R for $FFF0-$FFF3, and takes $FFF4, the switch register (2.0A)."
+	(text "1.9A: T, U, V and W are 74F543 registered transceivers (U12-U15), in place of 1.8D's\nfour 74F573 latches, four 74F541 read-back buffers and U17 (74F02). Each one's A side is\non D0-D7 and its B side drives the register's bits all the time (/EAB and /OEAB low).\nA write's strobe from U9 (nFFFx_W: PHI2 high, RWB low) holds /LEAB low: the A-to-B latch\nfollows D0-D7 and closes as PHI2 falls, U9's delay later (the 65C02 holds its data 10 ns).\nA read (nTUVW_R from U26A, A0-A1 decoded by U26B) puts the B side on D0-D7 through the\nB-to-A latch, transparent (/EBA and /LEBA low): all eight bits read back, the unused ones\ntoo. The bits nothing takes (T4-T7, U4-U7, V4-V7) are driven, not connected. W6 is\nU6's A18 (through U27) and W7 the CPU's speed (1: 3.58 MHz; U29, Clocks), both 2.0A.\nU26 is a 74F139: U26A (Memory Slots) passes U9's nFFFR_S (a read of $FFF0-$FFF4)\nto U26B as nTUVW_R for $FFF0-$FFF3, and takes $FFF4, the switch register (2.0A)."
 		(exclude_from_sim no)
 		(at 165.1 101.6 0)
 		(effects
@@ -1370,10 +1371,6 @@
 	(no_connect
 		(at 142.24 63.5)
 		(uuid "b7018397-f072-45f7-a0d1-736de18c4017")
-	)
-	(no_connect
-		(at 142.24 139.7)
-		(uuid "c04190a3-9cf3-4621-940a-e9f3c3f2bcde")
 	)
 	(no_connect
 		(at 63.5 60.96)
@@ -6321,5 +6318,37 @@
 			(type default)
 		)
 		(uuid "69fd172f-86b5-49f4-8810-d89bddbe2a45")
+	)
+	(global_label "W7"
+		(shape output)
+		(at 144.78 139.7 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "3fed181d-f6b5-4351-aa47-a0834f396b22")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 151.13 139.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 142.24 139.7) (xy 144.78 139.7)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5e65af61-088a-494b-a5c8-1dc53e994664")
 	)
 )

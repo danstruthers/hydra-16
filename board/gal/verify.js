@@ -1,7 +1,8 @@
 // Check the GALs against the 1.8D gates they replace (and U26, the 74F139 whose halves decode U9's FFF read
 // strobe), and 2.0A's U27 against V2.0's GAL G and the RAM window's strobes, over every input
 // combination: the JEDEC fuse maps (what gets programmed), or with --doc the
-// equations CUPL wrote to its .doc files (cupl -x).
+// equations CUPL wrote to its .doc files (cupl -x).  And 2.0A's clock, U29, run tick by tick on its fuse map
+// (with or without --doc).
 // usage: node verify.js [--doc]   (in board/gal)
 const fs = require('fs');
 
@@ -68,10 +69,12 @@ for (let x = 0; x < (1 << 19); x++) {
   const u15c = n(A(3) & u12d), nOSRV = nIOP15 | u15c;
   const u11c = u10b & nOSRV;
   const ref = {
-    nIO,
+    // 2.0A: nIO_S is ports 1-14 (the VIA has nIOU and U29's VIA_EN, $FFFx U9's selects); nIOU, $FF00-$FFEF not
+    // gated, is U8 pin 22 (1.9A's nBRA_S)
+    nIO: nFFxx | PHI1 | (a74 === 0 || a74 === 15 ? 1 : 0),
+    nIOU: nFFxx | (a74 === 15 ? 1 : 0),
     nBRO: n(u12c & u11d) | nRWB,           // 1.9A: reads only (the banked ROMs' /OE)
     nOSR: PHI1 | u11c | nRWB,              // 1.9A: reads only (the OS ROM's /OE)
-    nBRA: n(A(15) & u9y2),                // 1.9A: not gated (1.8D: n(u11d & u9y2), with PHI2)
     DDIR: (PHI2 & nRWB) | (nRWB & Q),     // U11B in 1.8D (PHI2 & nRWB); 1.9A holds it after PHI2 falls, until RWB rises
     IC1RW: (u10a | PHI1) | A(0), IC3RW: (u10a | PHI1) | n(A(0)),
     // 1.9A: the 74F543s' strobes.  A write: 1.8D's latch enable (U17, NOR of the select and RWB) inverted, /LEAB.
@@ -103,7 +106,7 @@ for (let x = 0; x < (1 << 19); x++) {
   const u26a = k => (ob[17] ? 1 : (A(2) === k ? 0 : 1));
   const u26b = k => (u26a(0) ? 1 : ((A(1) << 1 | A(0)) === k ? 0 : 1));
   const got = {
-    nIO: oa[23], nBRA: oa[22], nBRO: oa[21], nMWE: oa[17], DDIR: oa[16], nOSR: ob[23],
+    nIO: oa[23], nIOU: oa[22], nBRO: oa[21], nMWE: oa[17], DDIR: oa[16], nOSR: ob[23],
     nFFF0W: ob[22], nFFF1W: ob[21], nFFF2W: ob[20], nFFF3W: ob[19], nVEC: ob[18],
     nFFF0R: u26b(0), nFFF1R: u26b(1), nFFF2R: u26b(2), nFFF3R: u26b(3), nFFF4R: u26a(1),
     IC1RW: ob[16], IC3RW: ob[15], nMOE: ob[14],
@@ -139,19 +142,19 @@ console.log('irq: 65536 cases checked (32768 line patterns, DMAB both ways)');
 
 // ---- SPI ----
 // Its inputs by pin, and pin 19 (SR_OUT) fed back: the latch's present state Q.  Against: the VIA's ACR bit 4 as the
-// VIA keeps it (written from D4 by a write to $FF0B while PHI2 is high, cleared by RESB), and the 1.9A SPI it selects;
-// and RWB, the CPU's P_RWB while DMAB is high, off while it is low (1.8D's U61A, a 74F125 with DMA on its /OE);
-// and PHI1, PHI2 inverted (1.8D's U22 section).
-const SPI_IN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 19];
+// VIA keeps it (written from D4 by a write to $FF0B while VIA_PHI2 is high and the VIA is selected, VIA_EN high and
+// nIOU low; cleared by RESB), and the 1.9A SPI it selects; and RWB, the CPU's P_RWB while DMAB is high, off while it
+// is low (1.8D's U61A, a 74F125 with DMA on its /OE).  2.0A: U29 makes PHI1, pin 20 is nIOU.
+const SPI_IN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 19, 20];
 const spiPins = x => Object.fromEntries(SPI_IN.map((p, i) => [p, (x >> i) & 1]));
 for (let x = 0; x < (1 << SPI_IN.length); x++) {
   const v = spiPins(x);
-  const [PHI2, RWB, nIOP0, D4, RESB, SCLK, CB1, MOSIB, CB2, MISO, Q] = [1, 2, 3, 8, 9, 10, 11, 15, 14, 13, 19].map(p => v[p]);
+  const [VPHI2, RWB, VIA_EN, D4, RESB, SCLK, CB1, MOSIB, CB2, MISO, Q, nIOU] = [1, 2, 3, 8, 9, 10, 11, 15, 14, 13, 19, 20].map(p => v[p]);
   const A = v[4] | v[5] << 1 | v[6] << 2 | v[7] << 3;
-  const acrw = !nIOP0 && A === 0xB && !RWB && PHI2;
-  const ref = { 19: RESB ? (acrw ? D4 : Q) : 0, 23: SCLK & CB1, 22: Q ? CB2 : MOSIB, 21: Q ? 'Z' : MISO, 18: v[16] ? v[17] : 'Z', 20: 1 - PHI2 };
+  const acrw = VIA_EN && !nIOU && A === 0xB && !RWB && VPHI2;
+  const ref = { 19: RESB ? (acrw ? D4 : Q) : 0, 23: SCLK & CB1, 22: Q ? CB2 : MOSIB, 21: Q ? 'Z' : MISO, 18: v[16] ? v[17] : 'Z' };
   const o = spi(v);
-  for (const k of [19, 23, 22, 21, 18, 20]) if (o[k] !== ref[k]) fail('spi ' + k, { pins: v, ref: ref[k], got: o[k] });
+  for (const k of [19, 23, 22, 21, 18]) if (o[k] !== ref[k]) fail('spi ' + k, { pins: v, ref: ref[k], got: o[k] });
   if (!useJed) continue;
   // No static hazard on SR_OUT or SPI_MOSI: when one input changes and the output is 1 before and after, one product
   // term is true throughout (the latch's D4 AND SR_OUT, MOSI's VIA_MOSI AND CB2)
@@ -179,4 +182,104 @@ for (let x = 0; x < (1 << 13); x++) {
   if (o[14] !== undefined && o[14] !== 'Z') fail('mem 14 driven', { got: o[14] });
 }
 console.log('mem: 8192 cases checked');
+// ---- U29 (2.0A): the clocks, Y1's ticks run on the fuse map (CLK.jed, with or without --doc) ----
+// A CPU program of accesses, each held from PHI2's fall to its next fall: m memory, f $FFFx (the FFF registers,
+// the vectors), v the VIA (port 0), a the ACIA (port 1), r and R slot 0 (ports 2, 3), s and y other slots (9, 14).
+// W7 may change at any tick, DMAB just after PHI2 falls (a DMA master's).  Every tick: VIA_PHI2 toggles; IO_PHI2 and
+// SND_CLK_SRC are one 3.58 MHz clock, changing only as VIA_PHI2 falls; PHI1 is PHI2 inverted; FAST changes only as
+// VIA_PHI2 falls; VH is PHI2 a tick late.  Every cycle: a fast one (FAST, DMAB high, and memory, $FFFx, the VIA, or
+// slot 0 with J5) is one tick low and one high; any other ends with IO_PHI2's two-tick high phase, PHI2 falling with
+// it, after two or four ticks low.  The VIA: its select (VIA_EN with nIOU low) is on in both halves of exactly one
+// tick in which VIA_PHI2 is high, a VIA cycle's last, and in the half tick before it; held into the half tick after it
+// (with the VIA's address, which the CPU holds past PHI2's fall); and off in every other tick in which VIA_PHI2 is high.
+// Power-up from every register state: in step within six ticks.
+{
+  const clk = J.g22v10seq('CLK.jed');
+  const ADDR = { m: [1, 0], f: [1, 15], v: [0, 0], a: [0, 1], r: [0, 2], R: [0, 3], s: [0, 9], y: [0, 14] };
+  const inp = (k, osc, w7, dmab, vfast) => { const [niou, p] = ADDR[k];
+    return { 1: osc, 2: niou, 3: p >> 3 & 1, 4: p >> 2 & 1, 5: p >> 1 & 1, 6: p & 1, 7: w7, 8: dmab, 9: 1 - vfast, 10: 0, 11: 0, 13: 0, 14: 0 }; };
+  let seed = 12345; const rnd = n => { seed = (seed * 1103515245 + 12345) >>> 0; return (seed >>> 8) % n; };
+  // run: q0 the registers, prog the kinds, o.ticks, o.w7(t), o.dmab(cycle), o.vfast; errors before o.settle ignored
+  function run(q0, prog, o) {
+    let q = { ...q0 }, ci = 0, low = 0, high = 0, first = null, cycTicks = [], errs = 0, last = -1, maxL = 0;
+    const err = (t, what) => { if (t < o.settle) return; if (errs++ < 3) fail('clk ' + o.name + ' t' + t + ': ' + what, {}); last = t; };
+    let prev = null;
+    for (let t = 0; t < o.ticks; t++) {
+      const k = prog[ci % prog.length], w7 = o.w7 ? o.w7(t) : 0, dmab = o.dmab ? o.dmab(ci) : 1;
+      const p1 = clk.pins(q, inp(k, 1, w7, dmab, o.vfast)), p0 = clk.pins(q, inp(k, 0, w7, dmab, o.vfast));
+      const s = { P: p1[23], V: p1[22], S: p1[21], P1: p1[20], SND: p1[19], WT: p1[18], F: p1[17], VH: p1[15], E1: p1[16], E0: p0[16], k, dmab };
+      if (s.E1 === undefined || s.P === 'Z') err(t, 'an output off');
+      if (s.P1 !== 1 - s.P) err(t, 'PHI1 is not PHI2 inverted');
+      if (s.SND !== s.S) err(t, 'SND_CLK_SRC is not IO_PHI2');
+      if (prev) {
+        if (s.V === prev.V) err(t, 'VIA_PHI2 did not toggle');
+        if (s.S !== prev.S && !prev.V) err(t, 'IO_PHI2 changed with VIA_PHI2 rising');
+        if (s.F !== prev.F && !prev.V) err(t, 'FAST changed with VIA_PHI2 rising');
+        if (s.VH !== prev.P) err(t, 'VH is not PHI2 a tick late');
+      }
+      if (first === null) first = s;
+      s.P ? high++ : low++;
+      cycTicks.push(s);
+      // the VIA's select in a tick in which VIA_PHI2 is high
+      const iou = ADDR[k][0] === 0;
+      if (s.V && iou && (s.E1 || s.E0)) {
+        const isAccess = k === 'v' && s.P && cycTicks.length >= 2;   // checked to be the cycle's last tick below
+        if (!isAccess) err(t, 'the VIA selected outside a VIA cycle\'s high phase (' + k + ')');
+        else if (!(s.E1 && s.E0)) err(t, 'the VIA\'s select not steady through its pulse');
+      }
+      const nq = clk.clock(q, inp(k, 0, w7, dmab, o.vfast));
+      const next = clk.pins(nq, inp(k, 1, w7, dmab, o.vfast));      // the next tick's first half, the address still held
+      if (s.P && !next[23]) {                                          // PHI2 falls: the cycle ends
+        const fastKind = 'mfv'.includes(k) || (o.vfast && 'rR'.includes(k));
+        const fast = first.F && first.dmab && fastKind;
+        if (ci > 0) {
+          if (fast && !(low === 1 && high === 1)) err(t, 'fast ' + k + ' cycle ' + low + '/' + high);
+          if (!fast) {
+            if (high !== 2 || !(low === 2 || low === 4)) err(t, 'slow ' + k + ' cycle ' + low + '/' + high);
+            const hi = cycTicks.slice(-2);
+            if (!hi.every(x => x.S) || next[21] !== 0) err(t, 'slow ' + k + ' cycle not on IO_PHI2\'s high phase');
+          }
+          if (k === 'v') {
+            const vt = cycTicks.filter(x => x.V && (x.E1 || x.E0));
+            if (vt.length !== 1 || !s.V) err(t, 'VIA cycle with ' + vt.length + ' pulses, its last tick ' + (s.V ? '' : 'not ') + 'a pulse');
+            const before = cycTicks[cycTicks.length - 2];
+            if (!before || !before.E0) err(t, 'the VIA\'s select not on in the half tick before its pulse');
+            if (!next[16]) err(t, 'the VIA\'s select not held into the next half tick');
+          }
+        }
+        maxL = Math.max(maxL, low);
+        ci++; low = 0; high = 0; first = null; cycTicks = [];
+      }
+      prev = s; q = nq;
+    }
+    return { errs, last, cycles: ci };
+  }
+  const KINDS = 'mmmmfvvarRsy';
+  const prog = n => Array.from({ length: n }, () => KINDS[rnd(KINDS.length)]);
+  const P0 = Object.fromEntries(clk.regs.map(p => [p, 0]));          // power-on: every register 0
+  const runs = [];
+  for (const vfast of [0, 1]) {
+    runs.push(run(P0, prog(4000), { name: 'fast vfast=' + vfast, ticks: 12000, vfast, settle: 8 }));
+    let w = 0, wt = 0; const w7 = t => { while (t >= wt) { w = rnd(2); wt += 1 + rnd(60); } return w; };
+    runs.push(run(P0, prog(4000), { name: 'W7 vfast=' + vfast, ticks: 15000, vfast, settle: 8, w7 }));
+    const dm = []; const dmab = c => { while (dm.length <= c) { const v = rnd(4) ? 1 : 0, n = 1 + rnd(12); for (let i = 0; i < n; i++) dm.push(v); } return dm[c]; };
+    runs.push(run(P0, prog(4000), { name: 'DMA vfast=' + vfast, ticks: 15000, vfast, settle: 8, dmab }));
+    let w2 = 0, wt2 = 0; const w7b = t => { while (t >= wt2) { w2 = rnd(2); wt2 += 1 + rnd(40); } return w2; };
+    const dm2 = []; const dmab2 = c => { while (dm2.length <= c) { const v = rnd(3) ? 1 : 0, n = 1 + rnd(8); for (let i = 0; i < n; i++) dm2.push(v); } return dm2[c]; };
+    runs.push(run(P0, prog(4000), { name: 'W7+DMA vfast=' + vfast, ticks: 15000, vfast, settle: 8, w7: w7b, dmab: dmab2 }));
+  }
+  // slow mode alone: every cycle two ticks low, two high
+  runs.push(run(P0, prog(2000), { name: 'slow', ticks: 8000, vfast: 1, settle: 8, w7: () => 1 }));
+  // power-up in every state of the registers, every program start
+  let settleMax = 0, upBad = 0;
+  for (let x = 0; x < (1 << clk.regs.length); x++) {
+    const q = Object.fromEntries(clk.regs.map((p, i) => [p, (x >> i) & 1]));
+    const r = run(q, prog(60), { name: 'power-up ' + x, ticks: 200, vfast: x & 1, settle: 6 });
+    if (r.errs) upBad++;
+  }
+  const total = runs.reduce((s, r) => s + r.cycles, 0), bads = runs.reduce((s, r) => s + r.errs, 0);
+  console.log('clk: ' + total + ' cycles in ' + runs.length + ' runs (fast, W7 changing, DMA, both, J5 on and off, slow mode)' +
+    (bads ? ', ' + bads + ' errors' : '') + '; power-up from all ' + (1 << clk.regs.length) + ' register states' +
+    (upBad ? ': ' + upBad + ' not in step by tick 6' : ', in step by tick 6'));
+}
 console.log(bad ? bad + ' MISMATCHES' : 'all match');

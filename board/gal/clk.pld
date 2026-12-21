@@ -1,0 +1,110 @@
+Name      CLK ;
+PartNo    U29 ;
+Date      2026-12-21 ;
+Revision  2.0A ;
+Designer  Hydra-16 ;
+Company   Hydra-16 ;
+Assembly  Hydra-16 main board ;
+Location  U29 ;
+Device    g22v10 ;
+
+/*
+ * The clocks (ATF22V10C-7), new in 2.0A: in place of 1.9A's U22 (a
+ * 74ACT161 divider) and J5-J8 (the speed jumpers).  Clocked by Y1,
+ * 14.31818 MHz: one tick is 69.8 ns, and every registered output
+ * changes on Y1's rising edge.
+ *
+ * VIA_PHI2 is a steady 7.16 MHz, the VIA's clock in both speeds.
+ * IO_PHI2 and SND_CLK_SRC are a steady 3.58 MHz, changing only as
+ * VIA_PHI2 falls: IO_PHI2 the ACIA's clock, SND_CLK_SRC the YM2151's and
+ * the slots' SND_CLK.  Four ticks make one 3.58 MHz cycle, k0-k3:
+ *
+ *     tick       k0 k1 k2 k3
+ *     VIA_PHI2    0  1  0  1
+ *     IO_PHI2     1  1  0  0
+ *
+ * PHI2 is the CPU's clock (through U11, as P_PHI0) and the slots' PHI2
+ * (through R26), and U8, U9 and U27 time the memory with it; PHI1 is
+ * PHI2 inverted, for the slots (through R27), changing on the same edge.
+ *
+ * A fast cycle is one tick low and one tick high, PHI2 = VIA_PHI2: the
+ * memory, the VIA ($FF00-$FF0F), the FFF registers and the vectors
+ * ($FFF0-$FFFF), and with J5 fitted (nVFAST low) slot 0's ports
+ * ($FF20-$FF3F, the Vera X card's).  A slow access (the rest of
+ * $FF10-$FFEF: the ACIA, the slots, the YM2151) is decided at the end of
+ * the cycle's first tick: PHI2 stays low until IO_PHI2 rises, is high
+ * while IO_PHI2 is high and falls with it, so the cycle ends with one
+ * whole 3.58 MHz high phase after at least two ticks low, as 1.9A's at
+ * 3.58 MHz (4 ticks from k2, 6 from k0).  WT is high while it waits and
+ * through the high phase.
+ *
+ * FAST is !W7 & DMAB, taken as VIA_PHI2 falls.  W7 = 1 (slow mode) or a
+ * DMA (DMAB low) makes every cycle a slow one: PHI2 is then IO_PHI2.  A
+ * DMA master changes DMAB just after PHI2 falls; U11 holds the CPU's
+ * clock low while DMAB is low, as on 1.9A.
+ *
+ * VIA_EN is the VIA's CS1 (its CS2B is U8's nIOU, $FF00-$FFEF), and U47's
+ * copy of the ACR write.  In fast mode it is port 0 from the address
+ * alone, ready before VIA_PHI2 rises.  In slow mode and DMA it is port 0
+ * while PHI2 is high (k0, k1: one VIA_PHI2 pulse, k1), and on for the
+ * first half of the next tick (VH, PHI2 a tick late, with OSC high), so
+ * the VIA's select is held 35 ns past its clock's fall and drops 35 ns
+ * before its next rise.  VH also keeps VIA_EN on as PHI2 falls: no
+ * hazard there.
+ *
+ * No reset: from any state the clocks are in step within six ticks.
+ * At power-up the registers are 0 (PHI2 low, PHI1 high).
+ */
+
+/* Inputs */
+PIN 1  = OSC ;     /* Y1, 14.31818 MHz: the clock, and VIA_EN's half tick */
+PIN 2  = !IOU ;    /* nIOU, from U8 pin 22: $FF00-$FFEF, not gated       */
+PIN 3  = A7 ;
+PIN 4  = A6 ;
+PIN 5  = A5 ;
+PIN 6  = A4 ;
+PIN 7  = W7 ;      /* U15's B7: 1 for 3.58 MHz (slow mode)               */
+PIN 8  = DMAB ;    /* low: a DMA master has the bus                       */
+PIN 9  = !VFAST ;  /* J5 fitted (low): slot 0's ports at full speed       */
+
+/* Outputs */
+PIN 23 = PHI2 ;    /* the CPU's (U11) and the slots' (R26) PHI2           */
+PIN 22 = VIA_PHI2 ;/* the VIA's PHI2 (U2 pin 25) and U47's, 7.16 MHz      */
+PIN 21 = IO_PHI2 ; /* the ACIA's PHI2 (U3 pin 27), 3.58 MHz               */
+PIN 20 = PHI1 ;    /* PHI2 inverted, to the slots through R27            */
+PIN 19 = SND ;     /* SND_CLK_SRC: the YM2151, the slots' SND_CLK (R24)   */
+PIN 18 = WT ;      /* a slow access is waiting (or in its high phase)    */
+PIN 17 = FAST ;    /* !W7 & DMAB, taken as VIA_PHI2 falls                 */
+PIN 16 = VIA_EN ;  /* the VIA's CS1 (U2 pin 24) and U47's                 */
+PIN 15 = VH ;      /* PHI2 a tick late                                    */
+
+PORT0 = !A7 & !A6 & !A5 & !A4 ;            /* $FF0x: the VIA            */
+SLOT0 = !A7 & !A6 & A5 ;                   /* $FF2x, $FF3x: slot 0's    */
+SLOW  = !FAST # !DMAB # IOU & !PORT0 & !(VFAST & SLOT0) ;
+
+VIA_PHI2.d = !VIA_PHI2 ;
+IO_PHI2.d  = IO_PHI2 $ VIA_PHI2 ;          /* toggles as VIA_PHI2 falls */
+SND.d      = IO_PHI2 $ VIA_PHI2 ;
+FAST.d     = VIA_PHI2 & !W7 & DMAB
+           # !VIA_PHI2 & FAST ;
+
+/* PHI2's next value: a fast cycle's first tick ends (rise); waiting,
+   rise with IO_PHI2; then high until IO_PHI2 falls */
+P2D   = !WT & !VIA_PHI2 & !SLOW
+      # WT & !PHI2 & VIA_PHI2 & !IO_PHI2
+      # WT & PHI2 & !(VIA_PHI2 & IO_PHI2) ;
+PHI2.d = P2D ;
+PHI1.d = !P2D ;
+
+WT.d  = !WT & !VIA_PHI2 & SLOW
+      # WT & !PHI2
+      # WT & PHI2 & !(VIA_PHI2 & IO_PHI2) ;
+
+VH.d  = PHI2 ;
+
+VIA_EN = PORT0 & FAST & DMAB
+       # PORT0 & PHI2
+       # PORT0 & VH & OSC ;
+
+[PHI2, VIA_PHI2, IO_PHI2, PHI1, SND, WT, FAST, VH].ar = 'b'0 ;
+[PHI2, VIA_PHI2, IO_PHI2, PHI1, SND, WT, FAST, VH].sp = 'b'0 ;

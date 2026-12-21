@@ -6,7 +6,7 @@
 	(paper "USLetter")
 	(title_block
 		(title "Address Decode Logic")
-		(date "2026-12-20")
+		(date "2026-12-21")
 		(rev "2.0A")
 		(company "Data Tuning")
 		(comment 1 "Hydra 16")
@@ -3025,8 +3025,9 @@
 			(embedded_fonts no)
 		)
 
+
 	)
-	(text "1.9A: U8 and U9, GALs (ATF22V10C; deca.pld, decb.pld), are the decode 1.8D's\nU8-U10, U12-U16, U20 and U56 were. U8 also drives RWB_M, the RAMs' /WE, and U9\n!RWB_M, their /OE (and U46's, and the YM2151's /RD), both gated with PHI2 (RWB\nthrough U46B and !RWB through U46C in 1.8D, its U61B and U61C), and U8 DDIR_S\n(U11B's in 1.8D). nBRA_S (pin 22) is not used on 2.0A. U8 must be a -7: /WE rises\nwithin the 65C02's 10 ns hold. U9 also makes the FFF registers' write strobes\n(nFFF0_W-nFFF3_W) and their read select (nFFFR_S, to U26A on Memory Slots).\n1.8D's U22 (74ACT240) is gone: nothing needs !RWB (the ROMs' /OE take their\nselects, which are reads only), U10 drives DMA, U47 PHI1, and U11B IRQB from\nU10's nIRQ. U11C buffers the oscillator (OSC) onto HS_CLK_SRC.\nSpares: U11D, inputs low; U19's S15 is unused."
+	(text "1.9A: U8 and U9, GALs (ATF22V10C; deca.pld, decb.pld), are the decode 1.8D's\nU8-U10, U12-U16, U20 and U56 were. U8 also drives RWB_M, the RAMs' /WE, and U9\n!RWB_M, their /OE (and U46's, and the YM2151's /RD), both gated with PHI2 (RWB\nthrough U46B and !RWB through U46C in 1.8D, its U61B and U61C), and U8 DDIR_S\n(U11B's in 1.8D). On 2.0A pin 22 is nIOU (U29, U2, U47). U8 must be a -7: /WE rises\nwithin the 65C02's 10 ns hold. U9 also makes the FFF registers' write strobes\n(nFFF0_W-nFFF3_W) and their read select (nFFFR_S, to U26A on Memory Slots).\n1.8D's U22 (74ACT240) is gone: nothing needs !RWB (the ROMs' /OE take their\nselects, which are reads only), U10 drives DMA, U29 PHI1 (2.0A), and U11B IRQB from\nU10's nIRQ. U11C buffers the oscillator (OSC) onto HS_CLK_SRC.\nSpares: U11D, inputs low; U19's S0 and S15 are unused (2.0A: nIO_S is $FF10-$FFEF,\nand the VIA's selects are nIOU and U29's VIA_EN)."
 		(exclude_from_sim no)
 		(at 175.26 106.68 0)
 		(effects
@@ -4724,16 +4725,6 @@
 	)
 	(wire
 		(pts
-			(xy 148.59 45.72) (xy 146.05 45.72)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "db8e1953-d982-41b5-882f-1b5421425778")
-	)
-	(wire
-		(pts
 			(xy 58.42 161.29) (xy 105.41 161.29)
 		)
 		(stroke
@@ -5347,28 +5338,6 @@
 		(uuid "1ba9c32e-097a-49f4-96a1-ae8a724b7fe4")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 159.3161 53.34 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-				(hide yes)
-			)
-		)
-	)
-	(global_label "nIOP0_S"
-		(shape output)
-		(at 148.59 45.72 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "1be59d6e-e44d-43b8-b67d-9da1c22e6100")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 159.3161 45.72 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -8979,8 +8948,40 @@
 			)
 		)
 	)
+	(global_label "nIOU"
+		(shape output)
+		(at 78.74 55.88 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "df0bc769-34d3-4a1d-8461-efade176284e")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 87.63 55.88 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+	)
 	(no_connect
-		(at 73.66 55.88)
-		(uuid "d50f9a79-4e91-4417-9d63-573fa80c8fc8")
+		(at 146.05 45.72)
+		(uuid "6ffb2a31-80c1-49de-979f-ba152d3d455c")
+	)
+	(wire
+		(pts
+			(xy 73.66 55.88) (xy 78.74 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "07b159e8-890f-4423-b27d-8984ddd0a5be")
 	)
 )

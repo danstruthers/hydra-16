@@ -1,6 +1,6 @@
 Name      DECA ;
 PartNo    U8 ;
-Date      2026-12-20 ;
+Date      2026-12-21 ;
 Revision  2.0A ;
 Designer  Hydra-16 ;
 Company   Hydra-16 ;
@@ -18,6 +18,18 @@ Device    g22v10 ;
  * The 1.8D logic gated its selects with PHI1 (PHI2 inverted); the
  * selects here are gated with PHI2 itself, which is the same thing
  * a gate's delay sooner.
+ *
+ * 2.0A's clock (U29, clk.pld) runs memory and the VIA at 7.16 MHz and
+ * gives a slow access ($FF10-$FFEF but slot 0's ports with J5) one 3.58
+ * MHz cycle: U29 decides at the end of the cycle's first tick from
+ * nIOU (pin 22), $FF00-$FFEF on the address alone, and A7-A4.  nIOU is
+ * also the VIA's CS2B (its CS1 is U29's VIA_EN), ready before the
+ * VIA's clock rises.  nIO_S is ports 1-14 only, $FF10-$FFEF, still
+ * gated, so it, U19's port selects and the slots' pin 25 are only
+ * active in the cycles the slots and the ACIA are given (and slot 0's
+ * with J5).  nROMH_S and nSYS_S follow the address: U9 gates the
+ * selects it makes from them, so the OS ROM's /OE has one GAL delay in
+ * its path from PHI2, not two.
  */
 
 /* Inputs */
@@ -37,26 +49,27 @@ PIN 14 = A5 ;
 PIN 15 = A4 ;
 
 /* Outputs, all active low but DDIR */
-PIN 23 = !IO ;     /* nIO_S:  $FF00-$FFFF while PHI2 (U19, the slots)   */
-PIN 22 = !BRA ;    /* nBRA_S: $8000-$9FFF, not gated; not used on 2.0A  */
-                   /* (pin 22 open: U23's ~E0 is on GND, U27 the window's */
-                   /* strobes)                                            */
+PIN 23 = !IO ;     /* nIO_S:  $FF10-$FFEF while PHI2 (U19, the slots)   */
+PIN 22 = !IOU ;    /* nIOU:   $FF00-$FFEF, not gated (U29, the VIA's    */
+                   /* CS2B, U47); 1.9A's nBRA_S, $8000-$9FFF, not used  */
+                   /* on 2.0A                                            */
 PIN 21 = !BRO ;    /* nBRO_S: a read of $A000-$DFFF while PHI2 (the     */
                    /* banked ROMs' /OE, U30-U37 pin 24)                   */
-PIN 20 = !ROMH ;   /* nROMH_S, to U9: $E000-$FEFF while PHI2           */
-PIN 19 = !SYS ;    /* nSYS_S, to U9: $FFF0-$FFFF while PHI2            */
+PIN 20 = !ROMH ;   /* nROMH_S, to U9: $E000-$FEFF, not gated           */
+PIN 19 = !SYS ;    /* nSYS_S, to U9: $FFF0-$FFFF, not gated            */
 PIN 18 = !ZPW ;    /* nZPW_S, to U9: a write to $0000-$000F, PHI2 high */
 PIN 17 = !MWE ;    /* RWB_M: the task RAM's (U7) and U46's /WE, low for */
                    /* a write while PHI2 (the memory slots': U27's nWWE) */
 PIN 16 = DDIR ;    /* DDIR_S: U20's direction, high for a write, from    */
                    /* PHI2 rising until RWB rises in the next cycle       */
 
-IO   = PHI2 & A15 & A14 & A13 & A12 & A11 & A10 & A9 & A8 ;
+/* Ports 1-14: A7-A4 neither all 0 (the VIA) nor all 1 ($FFFx) */
+IO   = PHI2 & A15 & A14 & A13 & A12 & A11 & A10 & A9 & A8
+            & (A7 & !A6 # A6 & !A5 # A5 & !A4 # A4 & !A7) ;
 
-/* Not gated with PHI2: on 1.9A the banked RAMs' /CS followed the address,
-   and the gated /WE (MWE) timed their writes, as it does the task RAM's
-   (U7, CE = A15).  2.0A leaves it unconnected. */
-BRA  = A15 & !A14 & !A13 ;
+/* Not gated with PHI2: U29 and the VIA need it before PHI2 rises. */
+IOU  = A15 & A14 & A13 & A12 & A11 & A10 & A9 & A8
+            & !(A7 & A6 & A5 & A4) ;
 
 /* Reads only: nBRO_S is the banked ROMs' /OE.  Their /CE come from U24
    on the address alone (its /E0 and /E1 on GND), so a ROM's access
@@ -65,9 +78,10 @@ BRA  = A15 & !A14 & !A13 ;
 BRO  = PHI2 & RWB & A15 & A14 & !A13
      # PHI2 & RWB & A15 & !A14 & A13 ;
 
-ROMH = PHI2 & A15 & A14 & A13 & !(A12 & A11 & A10 & A9 & A8) ;
+/* Not gated: U9 gates what it makes of them with PHI2 */
+ROMH = A15 & A14 & A13 & !(A12 & A11 & A10 & A9 & A8) ;
 
-SYS  = PHI2 & A15 & A14 & A13 & A12 & A11 & A10 & A9 & A8
+SYS  = A15 & A14 & A13 & A12 & A11 & A10 & A9 & A8
             & A7 & A6 & A5 & A4 ;
 
 ZPW  = PHI2 & !RWB & !A15 & !A14 & !A13 & !A12 & !A11 & !A10 & !A9 & !A8

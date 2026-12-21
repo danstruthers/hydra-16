@@ -6,7 +6,7 @@
 	(paper "A")
 	(title_block
 		(title "Buffers, SPI & Mixer")
-		(date "2026-12-20")
+		(date "2026-12-21")
 		(rev "2.0A")
 		(company "Data Tuning")
 		(comment 1 "Hydra 16")
@@ -2423,6 +2423,7 @@
 			)
 			(embedded_fonts no)
 		)
+
 	)
 	(text "1.9A: RWB_M, the RAMs' /WE, comes from U8 and !RWB_M, their /OE, from U9 (Address\nDecode), both gated with PHI2: /WE is low for a write while PHI2 is high, /OE for a\nread, so no RAM drives the bus while PHI2 is low, and /WE rises with no buffer's delay\nafter PHI2 falls (the 65C02 holds address and data 10 ns). The CPU's RWB (P_RWB)\nreaches RWB through U47 (above), as it did through 1.8D's U61A (74F125); U47 lets go\nof it while DMAB is low, and R18 holds RWB high then, since RWB now makes /WE and /OE."
 		(exclude_from_sim no)
@@ -2446,7 +2447,7 @@
 		)
 		(uuid "47a4a91c-aa03-4815-a014-8166194c64d3")
 	)
-	(text "1.9A: the SPI through the VIA's shift register (CB1 its clock, CB2 its data), both ways, as well as\nbit-banged on PB0/PB2/PB7 as before. U47 is a GAL (ATF22V10C, spi.pld):\n  SPI_CLK = VIA_SCLK AND CB1;  SPI_MOSI = SR_OUT ? CB2 : VIA_MOSI;  MISO_BUF = SPI_MISO while SR_OUT is 0.\nSR_OUT (pin 19, not brought out) is U47's copy of the VIA's ACR bit 4, which sets CB2's direction: U47 takes\nD4 at each CPU write to the ACR ($FF0B: nIOP0_S low, A3-A0 = 1011, RWB low, PHI2 high), as the VIA does,\nand RESB clears it, as the VIA's reset clears its ACR. So CA2 is the user port's again.\nR16 and R17 (33 ohms) soften U47's edges on the long SPI lines; R14 (470 ohms) limits a fight on CB2.\n\n  ACR bits 4-2   SR_OUT  SPI_CLK  SPI_MOSI   CB2\n  off (000)      0       PB0      PB2        SPI_MISO   bit-banged, as 1.8D\n  in (010)       0       CB1      PB2 (1)    SPI_MISO   a read: PB0 held 1\n  out (110)      1       CB1      CB2        drives     a write: PB0 held 1\n\nCB1 idles high, so the shift register runs SPI mode 3 (SD cards are specified for mode 0; most take 3).\nSwitch between bit-banging and the shift register only with every device deselected:\nPB0 going high is a clock edge. Write the ACR only between bytes.\nSPI_MISO also stays on PB7. The GAL's inputs are TTL-level: a 3.3 V card's MISO is a 1.\n\nU47 also puts the CPU's RWB (P_RWB, pin 17) onto RWB (pin 18) while DMAB (pin 16) is high, and lets\ngo of it while a DMA master has the bus (R18, on Buffers, holds RWB high then): 1.8D's U61A, a 74F125.\nAnd U47 makes PHI1 (pin 20), PHI2 inverted, for the slots through R27 (Address Decode), as 1.8D's U22 (74ACT240)\ndid. A GAL's high is TTL-level (2.4 V at least): a card that wants a CMOS high on PHI1 should take it through an HCT gate."
+	(text "1.9A: the SPI through the VIA's shift register (CB1 its clock, CB2 its data), both ways, as well as\nbit-banged on PB0/PB2/PB7 as before. U47 is a GAL (ATF22V10C, spi.pld):\n  SPI_CLK = VIA_SCLK AND CB1;  SPI_MOSI = SR_OUT ? CB2 : VIA_MOSI;  MISO_BUF = SPI_MISO while SR_OUT is 0.\nSR_OUT (pin 19, not brought out) is U47's copy of the VIA's ACR bit 4, which sets CB2's direction: U47 takes\nD4 at each CPU write to the ACR ($FF0B: nIOU low, VIA_EN high, A3-A0 = 1011, RWB low, VIA_PHI2 high), as the VIA does,\nand RESB clears it, as the VIA's reset clears its ACR. So CA2 is the user port's again.\nR16 and R17 (33 ohms) soften U47's edges on the long SPI lines; R14 (470 ohms) limits a fight on CB2.\n\n  ACR bits 4-2   SR_OUT  SPI_CLK  SPI_MOSI   CB2\n  off (000)      0       PB0      PB2        SPI_MISO   bit-banged, as 1.8D\n  in (010)       0       CB1      PB2 (1)    SPI_MISO   a read: PB0 held 1\n  out (110)      1       CB1      CB2        drives     a write: PB0 held 1\n\nCB1 idles high, so the shift register runs SPI mode 3 (SD cards are specified for mode 0; most take 3).\nSwitch between bit-banging and the shift register only with every device deselected:\nPB0 going high is a clock edge. Write the ACR only between bytes.\nSPI_MISO also stays on PB7. The GAL's inputs are TTL-level: a 3.3 V card's MISO is a 1.\n\nU47 also puts the CPU's RWB (P_RWB, pin 17) onto RWB (pin 18) while DMAB (pin 16) is high, and lets\ngo of it while a DMA master has the bus (R18, on Buffers, holds RWB high then): 1.8D's U61A, a 74F125.\nOn 1.9A U47 made PHI1 (pin 20), PHI2 inverted, for the slots; on 2.0A U29 (Clocks) does, and U47's pin 20 is an input,\nnIOU. A GAL's high is TTL-level (2.4 V at least): a card that wants a CMOS high on PHI1 should take it through an HCT gate."
 		(exclude_from_sim no)
 		(at 140.462 28.194 0)
 		(effects
@@ -5517,7 +5518,7 @@
 			)
 		)
 	)
-	(global_label "nIOP0_S"
+	(global_label "VIA_EN"
 		(shape input)
 		(at 160.02 105.41 180)
 		(fields_autoplaced yes)
@@ -5539,8 +5540,8 @@
 			)
 		)
 	)
-	(global_label "PHI1_SRC"
-		(shape output)
+	(global_label "nIOU"
+		(shape input)
 		(at 198.12 107.95 0)
 		(fields_autoplaced yes)
 		(effects
@@ -5627,7 +5628,7 @@
 			)
 		)
 	)
-	(global_label "PHI2"
+	(global_label "VIA_PHI2"
 		(shape input)
 		(at 160.02 100.33 180)
 		(fields_autoplaced yes)

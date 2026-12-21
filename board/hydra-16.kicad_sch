@@ -6,12 +6,13 @@
 	(paper "USLetter")
 	(title_block
 		(title "CPU, VIA, ACIA, O/S ROM, its Pages and Task RAM")
-		(date "2026-12-20")
+		(date "2026-12-21")
 		(rev "2.0A")
 		(company "Data Tuning")
 		(comment 1 "Hydra 16")
 		(comment 2 "1.9A: the SPI through the VIA's shift register too (Buffers sheet)")
 		(comment 3 "2.0A: memory slots, the BIOS ROM in 4K pages (U27), the switch register, Y2 for the ACIA")
+		(comment 4 "2.0A: the VIA at 7.16 MHz, the ACIA at 3.58 (U29, on Clocks)")
 	)
 	(lib_symbols
 		(symbol "65XX:6522"
@@ -7539,6 +7540,7 @@
 			)
 			(embedded_fonts no)
 		)
+
 	)
 	(text "TASK RAM"
 		(exclude_from_sim no)
@@ -7708,12 +7710,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "65288aa9-43c9-4307-b492-923bc7e969ee")
-	)
-	(junction
-		(at 59.69 109.22)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "6f6e9f9f-5680-4715-a478-b4dcd36cdf38")
 	)
 	(junction
 		(at 170.18 83.82)
@@ -8867,16 +8863,6 @@
 			(type default)
 		)
 		(uuid "0b302cc8-a2a0-4f47-b14f-41b1591f490c")
-	)
-	(wire
-		(pts
-			(xy 59.69 109.22) (xy 59.69 139.7)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "0bf1f75a-5ca5-45b8-8b8b-ddea1d15f692")
 	)
 	(wire
 		(pts
@@ -11510,16 +11496,6 @@
 	)
 	(wire
 		(pts
-			(xy 69.85 139.7) (xy 59.69 139.7)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "a95a0638-75d4-4200-af15-f7174b7d968e")
-	)
-	(wire
-		(pts
 			(xy 207.01 105.41) (xy 209.55 105.41)
 		)
 		(stroke
@@ -12457,16 +12433,6 @@
 			(type default)
 		)
 		(uuid "e667e686-0580-43cf-9167-f8d9e6791be8")
-	)
-	(wire
-		(pts
-			(xy 68.58 129.54) (xy 69.85 129.54)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "e77ad50b-b59f-45c0-a395-33b72bd6e160")
 	)
 	(wire
 		(pts
@@ -14438,7 +14404,7 @@
 			)
 		)
 	)
-	(global_label "nIOP0_S"
+	(global_label "nIOU"
 		(shape input)
 		(at 69.85 142.24 180)
 		(fields_autoplaced yes)
@@ -15076,7 +15042,7 @@
 			)
 		)
 	)
-	(global_label "PHI2"
+	(global_label "IO_PHI2"
 		(shape input)
 		(at 95.25 34.29 180)
 		(fields_autoplaced yes)
@@ -15116,28 +15082,6 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
-				(hide yes)
-			)
-		)
-	)
-	(global_label "PHI2"
-		(shape input)
-		(at 68.58 129.54 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "d9c7a13c-b952-4b28-a5df-27f508b6b45c")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 61.18 129.54 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
 				(hide yes)
 			)
 		)
@@ -20685,6 +20629,70 @@
 			(type default)
 		)
 		(uuid "c4172b0d-b358-41e0-bf2b-e6da43641c5b")
+	)
+	(global_label "VIA_PHI2"
+		(shape input)
+		(at 59.69 119.38 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "c3c73eac-23a2-4b49-aba5-1e39f411208c")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 73.66 119.38 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "VIA_EN"
+		(shape input)
+		(at 69.85 139.7 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "acbe2c8e-d484-4388-b72b-4a6e313bebe7")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 58.42 139.7 180)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 69.85 129.54) (xy 59.69 129.54)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b79e7c0f-95cf-46ec-b55d-266f4916594c")
+	)
+	(wire
+		(pts
+			(xy 59.69 129.54) (xy 59.69 119.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1aae8eae-67fc-4ee6-9308-d9970d973c44")
 	)
 	(sheet_instances
 		(path "/"

@@ -1,193 +1,247 @@
-# 2.0A: the clock and the CPLD (a plan, for review)
+# 2.0A: the clock and the time chip
 
-Nothing here is drawn yet. It covers the clock that software sets (14.32, 7.16 or 3.58 MHz), the speed of each part of
-the memory map, and the CPLD that makes them, with the GALs and chips it takes over.
+The GALs are written and checked (`gal/clk.pld`, and U8's, U9's and U47's changes), and the schematic is drawn
+(2026-12-21: Clocks, the root, Address Decode, Buffers and FFF Registers); the PCB isn't laid out yet. The plan
+replaces the CPLD plan: no CPLD, no new oscillator, no new programmer. Every programmable part is still a GAL the T48
+programs.
 
 ## In short
 
-* **One master oscillator, 28.636 MHz** (Y1, eight times the colour-burst frequency). Every clock on the board comes
-  from it: one *tick* is 34.9 ns.
-* **The CPU's clock is 14.32, 7.16 or 3.58 MHz**, set by software. A cycle is 2, 4 or 8 ticks, half low, half high.
-  After a reset it is 3.58 MHz, so a 2.0A board starts as a 1.9A board at 3.58 MHz does.
-* **Memory runs at the CPU's clock**, with a *wait* (extra ticks on PHI2's high phase) for the parts that need one:
-  the ROMs, the $FFFx registers, and any memory card that asks for one.
-* **The VIA, the ACIA, the YM2151 and the six slots run on clocks of their own**, fixed while the CPU's changes: 3.58
-  or 7.16 MHz, set by software (the ACIA and the YM2151 always 3.58 MHz). A CPU access to one of them waits for the
-  device's clock and ends with it, so the device sees an ordinary bus cycle at its own rate.
-* **A CPLD makes all of this**, an ATF1508AS (128 macrocells, PLCC-84 in a through-hole socket, programmed in place
-  through a JTAG header). It takes over U8, U9, U26, U22 and U11, and the clock jumpers J5-J8.
-
-## Why not pick each cycle's speed from its address
-
-The plan you chose before was: the clock logic reads each cycle's address and stretches that cycle as its device needs.
-Two things found since then make the plan above better:
-
-* **The address comes too late for the VIA at 14.32 MHz.** At 14 MHz the W65C22 needs its chip select 10 ns before
-  PHI2 rises. The W65C02S gives the address up to 30 ns after PHI2 falls, and PHI2 rises 34.9 ns after it falls. The
-  CPLD would have to decide to hold PHI2 low by then; with its own clock-to-output (5 ns) and setup (6-7 ns) times
-  it is about 6 ns short at worst case. It would work on most boards, not on every one.
-* **The VIA's timers would stop counting time.** They count their PHI2. The kernel's tick (timer 1, free running,
-  `TICK_LATCH`) and the serial driver's character timing for the WDC ACIA (timer 2) both assume a fixed PHI2. With
-  per-cycle speeds the tick and the serial timing would drift with what the CPU happens to be doing.
-
-With the devices on clocks of their own, the CPLD has a whole tick to decode the address before it commits to
-anything, the VIA's timers count real time at any CPU speed, and a slot card sees the same bus as on 1.9A.
+* **The CPU runs at 7.16 MHz**, or at 3.58 MHz when W7 is set (W's spare bit, U15's B7). 3.58 MHz is exactly 1.9A's
+  timing; software can switch between the two at any time.
+* **Memory runs at the CPU's clock.** Every memory part is in spec at 7.16 MHz with no waits: U7 stays the 55 ns
+  HM628512, and the ROMs stay the 55 ns SST39SF0x0.
+* **The VIA runs at 7.16 MHz all the time**, on a clock of its own that is never stretched. Its timers count the same
+  rate in both modes, and its shift register (the SPI bus on CB1 and CB2) runs at 3.58 MHz, twice 1.9A's 1.79.
+* **Slot 0's ports, the Vera X card's, run at 7.16 MHz too** with J5 fitted. The VERA is built for the X16's 8 MHz
+  bus. Without J5 they are slow, as the other slots'.
+* **The ACIA, the YM2151 and the other slots stay at 3.58 MHz.** A CPU access to one of them waits for the 3.58 MHz
+  clock and then takes one full 3.58 MHz cycle, the same cycle 1.9A gives them. Cards see the bus they see now in
+  their own accesses.
+* **One new GAL makes every clock**: U29 (the empty number), an ATF22V10C-7 clocked by Y1's 14.31818 MHz. It
+  replaces U22 (the 74ACT161 divider) and J5-J8 (the speed jumpers).
+* **Small changes to U8, U9 and U47**, all ATF22V10C-7s already on the board.
+* **The time chip is an MCP7940N** on the I2C bus, with its own 32.768 kHz crystal and a CR2032 cell: U22, the number
+  the divider leaves. U7 becomes a plain 512K SRAM; a DS1747 in U7's socket still works.
 
 ## The clocks
 
-| Clock | Goes to | Rate | After reset |
+One *tick* is a cycle of Y1, 69.8 ns. U29's clocks are registered: they all change on Y1's rising edge.
+
+| Clock | U29 pin | Goes to | Rate |
 | :-- | :-- | :-- | :-- |
-| CPU (P_PHI0) | the CPU's φ0 | 14.32, 7.16 or 3.58 MHz, stretched by waits and I/O | 3.58 MHz |
-| PHI2 | U27, and inside the CPLD | the CPU's; a DMA master's slot clock during DMA | 3.58 MHz |
-| VIA_PHI2 | U2's φ2, U47 | 3.58 or 7.16 MHz, steady | 3.58 MHz |
-| ACIA_PHI2 | U3's φ2 | 3.58 MHz, steady (WDC's tables stop at 4 MHz) | 3.58 MHz |
-| SLOT_PHI2, SLOT_PHI1 | the slots' PHI2 and PHI1 (R26, R27) | 3.58 or 7.16 MHz, steady | 3.58 MHz |
-| HS_CLK_SRC | the slots' HS_CLK (R23) | 14.318 MHz, as 1.9A | |
-| SND_CLK_SRC | the YM2151, the slots' SND_CLK (R24) | 3.579545 MHz, as 1.9A | |
+| PHI2 | 23 | U8, U9, U27, U11 (P_PHI0, the CPU's φ0, gated by DMAB as on 1.9A), the slots' PHI2 (R26) | 7.16 MHz; a 3.58 MHz cycle for a slow access; 3.58 MHz in slow mode and DMA |
+| PHI1 | 20 | the slots' PHI1 (R27) | PHI2 inverted, on the same edge (1.9A's U47 inverted it) |
+| VIA_PHI2 | 22 | U2's φ2, U47 | 7.16 MHz, steady |
+| IO_PHI2 | 21 | U3's φ2 (the ACIA) | 3.58 MHz, steady |
+| SND_CLK_SRC | 19 | the YM2151, the slots' SND_CLK (R24) | 3.579545 MHz, steady, as 1.9A; the same clock as IO_PHI2 |
+| HS_CLK_SRC | | the slots' HS_CLK (R23) | 14.318 MHz, from U11 as 1.9A |
 
-**An I/O access.** The CPU's cycle starts as usual. One tick later PHI2 rises; one tick after that the CPLD knows the
-address (with about 20 ns to spare). If the address is the VIA's, the CPLD keeps the CPU's PHI2 high and waits for
-the VIA's clock: it asserts the VIA's chip select a tick before the VIA's clock rises (34.9 ns, against the 10 ns
-needed), and the CPU's PHI2 falls on the same tick as the VIA's. The CPU is static, so a long high phase costs it
-nothing; the wait is at most one cycle of the device's clock. The ACIA works the same way, and so do the slots, with
-nIO_S (and so U19's port selects) asserted only during the slot clock's high phase, as on 1.9A. The YM2151's strobes
-span one high phase of a 3.58 MHz clock (139.7 ns, against the 100 ns its writes need), as on 1.9A at 3.58 MHz.
+VIA_PHI2 and IO_PHI2 are lined up so that IO_PHI2 rises and falls only as VIA_PHI2 falls. Each 3.58 MHz cycle
+is four ticks, k0-k3:
 
-At 3.58 MHz with no waits, the CPU's cycles stay in step with the 3.58 MHz device clocks, and the board behaves exactly
-as 1.9A does at 3.58 MHz (its J7 setting).
+```
+tick                k0 k1 k2 k3 k0 k1 k2 k3 k0 k1 k2 k3
+VIA_PHI2             0  1  0  1  0  1  0  1  0  1  0  1
+IO_PHI2              1  1  0  0  1  1  0  0  1  1  0  0
+PHI2, memory         0  1  0  1  0  1  0  1  0  1  0  1
+PHI2, slot from k2   0  1 [0  0  1  1] 0  1  0  1  0  1    a memory cycle, then a slow access in 4 ticks
+PHI2, slot from k0  [0  0  0  0  1  1] 0  1  0  1  0  1    a slow access in 6 ticks
+PHI2, slow mode      1  1  0  0  1  1  0  0  1  1  0  0    every cycle as 1.9A's at 3.58 MHz
+```
 
-**DMA.** While DMAB is low, the CPU's clock stops (low), and PHI2, and so every memory strobe, follows the slot clock
-the DMA master runs on.
+## The cycles
 
-## Timing at 14.32 MHz
+**A fast cycle**: PHI2 is VIA_PHI2, one tick low and one tick high, 139.7 ns. Memory, the VIA ($FF00-$FF0F), the
+FFF registers and the vectors ($FFF0-$FFFF), and slot 0's ports ($FF20-$FF3F) with J5.
 
-Taken from WDC's W65C02S, W65C22 and W65C51N datasheets (14 MHz columns; the W65C51N's tables give only 2 and 4 MHz),
-Infineon's CY7C1069G, SST's SST39SF0x0 and Microchip's ATF1508AS (the -10: 10 ns pin to pin, 5 ns clock to output).
-The address buffers are taken as 6 ns and U20 (74ACT245) as 8 ns. Each margin is for the slowest path (address, or
-/OE) and is to be checked again against the fitter's timing report.
+**A slow access** (the rest of $FF10-$FFEF: the ACIA, the slots, the YM2151). At the end of the cycle's first tick
+(PHI2 low), U29 looks at the address. If the access is slow, it holds PHI2 low until IO_PHI2 rises, keeps it high
+while IO_PHI2 is high, and lets it fall with IO_PHI2. So the CPU's cycle ends with exactly one 3.58 MHz high phase,
+and PHI2 has been low for at least two ticks before it, as on 1.9A. nIO_S and U19's port selects stay gated with PHI2,
+so a card's select is only ever active during that high phase. A slow access takes 4 or 6 ticks instead of 2.
 
-| Region | Parts | Cycle | Margin |
-| :-- | :-- | :-- | :-- |
-| $0000-$7FFF task RAM | U7, a 10 ns SRAM | 2 ticks (69.8 ns) | about 5 ns |
-| $8000-$9FFF RAM window | the memory cards (CY7C1069G-10) | 2 ticks | about 3.5 ns |
-| $A000-$DFFF paged ROMs | SST39SF040-55 | 4 ticks (wait 2) | about 23 ns |
-| $E000-$FEFF O/S ROM | U6, SST39SF040-55 | 4 ticks (wait 2) | about 23 ns |
-| $FFF0-$FFFF registers | U12-U15 (74F543), U28, the vector RAM U46 | 3 ticks (wait 1) | about 25 ns |
-| $FF00-$FF0F VIA | W65C22S-14 | its clock's high phase | select a tick early (10 ns needed) |
-| $FF10-$FF1F ACIA | W65C51N-14 | a 3.58 MHz high phase | 70 ns |
-| $FF40-$FF4F YM2151 | YM2151 | a 3.58 MHz high phase | as 1.9A |
-| slot ports | cards | the slot clock's high phase | as 1.9A at that clock |
+**The slots' PHI2 is the CPU's**, as on 1.9A: a card sees PHI2 high for one 3.58 MHz phase in each of its own
+accesses, and at 7.16 MHz between them. A card that needs a steady clock (a 65C22 counting time) takes SND_CLK
+(pin 22): every slow access's high phase is SND_CLK's high phase.
 
-At 7.16 MHz nothing needs a wait (the ROMs' 4 ticks are the base cycle). The ZP bank registers (U16, U39,
-CY7C199C-15) take their writes within an ordinary 2-tick cycle (/WE about 30 ns, data 12 ns ahead of its end).
+**The VIA** gets an ordinary 7.16 MHz cycle. Its selects come from the address without PHI2, so they are ready before
+VIA_PHI2 rises (it needs them 10 ns early): CS2B is U8's new nIOU (pin 22, $FF00-$FFEF), CS1 is U29's VIA_EN. In
+fast mode VIA_EN is just port 0 (A7-A4 = 0). In slow mode and during DMA it is port 0 while PHI2 is high, so the VIA
+sees only the VIA_PHI2 pulse that ends with the CPU's cycle (k1): exactly one access. A second one would clear
+interrupt flags, lose a shift, or write before the data is there. VIA_EN stays on for half a tick after that pulse
+(VH, PHI2 a tick late, ANDed with Y1's clock itself), so the VIA's select is held past its clock's fall for as long
+as the CPU holds the address (it wants 10 ns), and is off 35 ns before VIA_PHI2 rises again.
 
-**Two things to know:**
+**Slot 0 at 7.16 MHz** (J5 fitted). The Vera X card decodes its select from nIO_S and A7-A5, and its RD# and WR#
+from the slots' PHI2, so a fast cycle to $FF20-$FF3F gives the VERA one 70 ns access, as the X16 gives it a 62.5 ns
+one at 8 MHz. The card is unchanged. Take J5 off to run slot 0 slow if a card there can't keep up.
 
-* **14.318 MHz is 0.2% over 14 MHz.** The W65C02S's 14 MHz figures ask for PHI2 35 ns low and 35 ns high; the CPLD
-  gives 34.9 ns each. That is what a 14.318 MHz clock always meant; WDC's parts run well past 14 MHz in practice. The
-  master can't be 28.0 MHz instead: the YM2151 must keep 3.579545 MHz, or every song plays out of tune.
-* **The task RAM must be a 10 ns part** for 2-tick cycles. 1.9A's HM628512BLP-5 (55 ns) would need a wait of 2 ticks,
-  like the ROMs.
+**Slow mode** (W7 = 1): every cycle is a slow access, so PHI2 is IO_PHI2, a steady 3.58 MHz, and the board behaves
+as 1.9A at 3.58 MHz, except that the VIA's clock stays at 7.16. W7 changes during the write to $FFF3; U29 copies it
+into its FAST flag as VIA_PHI2 falls and uses it from the next cycle, so no phase of PHI2 is ever short.
 
-## The registers
+**DMA.** While DMAB is low, PHI2 follows IO_PHI2, the CPU's φ0 is held low by U11 as on 1.9A, and VIA_EN is gated
+as in slow mode. A card changes DMAB just after PHI2 falls (with PHI1's rise, as on 1.9A); U29 sees DMAB at the end of
+that tick (it must have settled within 60 ns) and runs the card's cycles in step with IO_PHI2. After DMA, the CPU's
+first cycle is a slow one.
 
-Three new registers in the FFF block, read and written, all zero after a reset. $FFF5-$FFF7 are free on 1.9A; V2.0's
-clock register was at $FFF5.
+**Power-up.** From any state, the clocks, the wait flag and FAST are in step within six ticks, so U29 needs no reset.
+W7 comes up at random (the 74F543 has no reset); both speeds are safe for every part, and the BIOS sets it.
 
-| Address | Bits | What |
+## U29, the clock GAL
+
+An ATF22V10C-7 (`gal/clk.pld`, `CLK.jed`): 9 inputs, 9 outputs, 5 pins spare.
+
+| Pin | Signal | |
 | :-- | :-- | :-- |
-| $FFF5 | 1-0 | The CPU's clock: 0 3.58, 1 7.16, 2 14.32 MHz |
-| $FFF5 | 3-2 | The VIA's clock: 0 3.58, 1 7.16 MHz |
-| $FFF5 | 5-4 | The slots' clock: 0 3.58, 1 7.16 MHz, 2 1.79 MHz (for a slow card) |
-| $FFF6 | 1-0 | The ROMs' wait, 0-3 ticks |
-| $FFF6 | 3-2 | The task RAM's wait (U7, and $0000-$000F) |
-| $FFF6 | 5-4 | The $FFF0-$FFFF registers' wait |
-| $FFF7 | 7-0 | Each memory slot's wait, 2 bits a slot (J1 in bits 1-0 … J30 in bits 7-6) |
+| 1 | OSC | Y1, 14.31818 MHz: the clock, and an input for VIA_EN's half tick |
+| 2 | nIOU | from U8 pin 22: $FF00-$FFEF, not gated with PHI2 |
+| 3-6 | A7-A4 | the port number |
+| 7 | W7 | U15's B7 (unconnected on 1.9A): 1 for 3.58 MHz |
+| 8 | DMAB | |
+| 9 | nVFAST | J5 to GND, with R31 (10K) its pull-up: fitted, slot 0's ports are fast |
+| 23 | PHI2 | registered, through R26 to the CPU's side and the slots |
+| 22 | VIA_PHI2 | registered |
+| 21 | IO_PHI2 | registered |
+| 20 | PHI1 | registered (active low: PHI2's terms, inverted) |
+| 19 | SND_CLK_SRC | registered, through R24 |
+| 18 | WT | registered: a slow access is waiting, or in its high phase |
+| 17 | FAST | registered: !W7 & DMAB, taken as VIA_PHI2 falls |
+| 16 | VIA_EN | combinational: U2's CS1 (on +5 V on 1.9A) and U47 pin 3 |
+| 15 | VH | registered: PHI2 a tick late |
+| 10, 11, 13 | | spare inputs, tied to GND as U9's are |
+| 14 | | spare I/O, open (clk.pld leaves its output off; the 22V10's pins hold their level) |
 
-The CPLD tells a memory card's slot from the window's module number (RAMB4-RAMB7), which is set before the access, so
-each slot can have its own wait. The kernel writes the waits first and then the clock: the code that does it runs from
-the O/S ROM, which needs its wait before the clock goes up.
+The equations, as in `clk.pld`:
 
-## The CPLD
+```
+PORT0 = !A7 & !A6 & !A5 & !A4 ;
+SLOT0 = !A7 & !A6 & A5 ;                        /* $FF2x, $FF3x */
+SLOW  = !FAST # !DMAB # IOU & !PORT0 & !(VFAST & SLOT0) ;
+VIA_PHI2.d = !VIA_PHI2 ;
+IO_PHI2.d  = IO_PHI2 $ VIA_PHI2 ;               /* SND.d the same */
+FAST.d     = VIA_PHI2 & !W7 & DMAB  #  !VIA_PHI2 & FAST ;
+P2D        = !WT & !VIA_PHI2 & !SLOW            /* a fast cycle's first tick ends: rise */
+           #  WT & !PHI2 & VIA_PHI2 & !IO_PHI2  /* waiting: rise with IO_PHI2 */
+           #  WT & PHI2 & !(VIA_PHI2 & IO_PHI2) ;   /* high until IO_PHI2 falls */
+PHI2.d = P2D ;   PHI1.d = !P2D ;
+WT.d       = !WT & !VIA_PHI2 & SLOW  #  WT & !PHI2  #  WT & PHI2 & !(VIA_PHI2 & IO_PHI2) ;
+VH.d       = PHI2 ;
+VIA_EN     = PORT0 & FAST & DMAB  #  PORT0 & PHI2  #  PORT0 & VH & OSC ;
+```
 
-**The part:** an ATF1508AS-10JU84 (in production, about $12; the -7 gives 2.5 ns more on the RAM paths if it can be
-had) in a PLCC-84 socket. WinCUPL compiles it (Atmel's ATF1508 fitter comes with it). Programming is through a 2x5
-JTAG header on the board: Microchip's ATDH1150USB, or any JTAG cable that plays SVF files (an FT232H board with
-OpenOCD) after ATMISP turns the .jed into .svf. A TL866 or T48 can't program it.
+## The other changes
 
-**What it takes over:**
-
-| Now | What it does | In the CPLD |
-| :-- | :-- | :-- |
-| U8 (deca.pld) | the first-stage decode, RWB_M, DDIR_S | yes |
-| U9 (decb.pld) | the O/S ROM's /OE, the FFF strobes, the bank registers' strobes, the RAMs' /OE | yes |
-| U26 (74F139) | the FFF reads, $FFF4 | yes |
-| U22 (74ACT161), J5-J8 | the clock divider and the speed jumpers | yes |
-| U11 (74ACT08) | P_PHI0 (PHI2 and DMAB), the HS_CLK buffer, the IRQB buffer | yes; IRQB wired straight to nIRQ (U10's output), to check |
-| U19 port 0, 1 | the VIA's and ACIA's selects | yes (nVIA_CS, nACIA_CS, set a tick early) |
-
-**What stays outside, and why:**
-
-* **U27** (mem.pld): the O/S ROM's pages take 7 W inputs and 7 RA outputs, more pins than are left. It keeps PHI2
-  from the CPLD for the window's strobes.
-* **U10** (the IRQ encoder): 15 IRQ inputs.
-* **U47** (the SPI glue): unchanged, but its PHI2 becomes the VIA's clock and its port-0 select nVIA_CS; its PHI1
-  output is no longer used (the CPLD makes the slots' PHI1 from the slot clock).
-* **U19, U23, U24** (the port, module and paged-ROM decoders): 15, 16 and 8 outputs. U23's and U24's inputs are
-  static during an access, and U19's selects are timed by the slot clock, so their speed doesn't matter.
-
-**Pins** (the PLCC-84 has 60 I/O pins with JTAG on, and 4 input-only pins):
-
-| Signals | Pins |
+| Part | Change |
 | :-- | :-- |
-| 28.636 MHz in, RESB (the registers' clear), DMAB, the CPU's own RWB (valid 7 ns sooner than the bus's) | the 4 input-only pins |
-| A0-A15 | 16 |
-| D0-D7 (the registers, read back) | 8 |
-| RWB (the bus's, for DMA), RAMB4-RAMB7 (the slots' waits) | 5 |
-| P_PHI0, PHI2, VIA_PHI2, ACIA_PHI2, SLOT_PHI2, SLOT_PHI1, HS_CLK_SRC, SND_CLK_SRC | 8 |
-| nIO_S, nBRO_S, RWB_M, !RWB_M, DDIR_S, nOSR_S, nFFF0_W-nFFF3_W, nVEC_S, nZPR0_W, nZPR1_W, nFFF0_R-nFFF3_R, nFFF4_R | 18 |
-| nVIA_CS, nACIA_CS | 2 |
-| **Used** | **57 of 60**, and the 4 inputs |
+| U8 (deca.pld) | Pin 22 (open on 2.0A) becomes nIOU: $FF00-$FFEF, not gated. nIO_S becomes ports 1-14 only ($FF10-$FFEF, still gated), so it, U19's selects and the slots' pin 25 are active only in the cycles the slots and the ACIA are given (U19's outputs 0 and 15 go unused). ROMH and SYS lose their PHI2 term (U9 gates them instead), which takes one GAL delay out of the O/S ROM's /OE (below). Done. |
+| U9 (decb.pld) | PHI2 added to OSR, FFFR and VEC (the FFF write strobes and RAMOE have it already). Done. |
+| U47 (spi.pld) | Pin 1 becomes VIA_PHI2; pin 3 becomes VIA_EN (active high); pin 20, no longer PHI1, becomes an input, nIOU. The ACR write it copies is then VIA_EN & IOU & $B & !RWB & VIA_PHI2, the VIA's own. Done. |
+| U2 (VIA) | φ2 from VIA_PHI2; CS1 from VIA_EN; CS2B from nIOU. Must be a WDC W65C22 (S or N) -14: a Rockwell R65C22 is a 4 MHz part, and the VIA is at 7.16 MHz in both modes. |
+| U3 (ACIA) | φ2 from IO_PHI2. Its select stays U19's port 1. A Rockwell R65C51 still works. |
+| U11 | Unchanged: P_PHI0 = PHI2 & DMAB, HS_CLK, IRQB. Its fourth gate is still spare. |
+| R26, R27 | PHI2 from U29 pin 23 (R26 on the PHI2 net, as 1.9A's PHI2_SRC); PHI1 from U29 pin 20. |
+| J5 | A 2-pin jumper, U29 pin 9 to GND, with a pull-up: slot 0 fast. |
+| U22 | The MCP7940N (below), in place of the 74ACT161. |
+| J6-J8 | Removed (gaps to close at the end of 2.0A). |
 
-So the CPLD can't take U27 or U10 as well, nor give each slot a clock of its own (six more pins).
+All of these are drawn on the schematic (2026-12-21).
 
-## The parts
+## Timing at 7.16 MHz
 
-* **Added:** the ATF1508AS and its PLCC-84 socket; a 2x5 JTAG header; four or five 100 nF capacitors for its VCC pins.
-* **Removed:** U8, U9, U11, U22, U26; J5-J8.
-* **Changed:**
-  * Y1 becomes a 28.63636 MHz oscillator.
-  * U7 becomes a 10 ns SRAM: a CY7C1049G-10VXI (512K x 8, 5 V, SOJ-36, soldered), or the cards' CY7C1069G (TSOP-II-54,
-    A19 and A20 on GND), so one SRAM is bought for both.
-  * U2 and U3 are WDC's W65C22S6TPG-14 and W65C51N6TPG-14, as on your board now.
+Worst case, every delay at its datasheet maximum: the GALs 7.5 ns through, 5 ns clock to output, 4.5 ns setup (1 ns
+at the least); U11 9 ns; the address buffers 6 ns; U20 8.5 ns; the W65C02S's and W65C22's 14 MHz figures; the
+SST39SF0x0-55's 55 ns address and 35 ns /OE access.
 
-## Software
+| Path | Spare |
+| :-- | :-- |
+| U29 seeing a slow address (the CPU's address, the buffers, U8, U29's setup) | about 8 ns |
+| The VIA's selects before VIA_PHI2 rises | 13-17 ns (10 needed) |
+| A VIA read (20 ns access) / write (data 10 ns before VIA_PHI2 falls) | about 30 ns / about 14 ns |
+| Task RAM U7, HM628512BLP-5: address / /OE | about 30 ns / about 20 ns |
+| U7 as a DS1747-70: address / /OE / write data | about 15 ns / about 10 ns / 1 ns short of its 30 ns setup if every delay is at its worst |
+| O/S ROM U6: address (through U27) / /OE | about 23 ns / about 10 ns (about 3 ns without the U8 and U9 change) |
+| Paged ROMs: address (through U24) / /OE | about 22 ns / about 10 ns |
+| The FFF registers' reads (U9, U26, the 74F543s) | about 22 ns |
+| The memory cards (CY7C1069G-10) | tens of ns |
+| The Vera X in a fast cycle: CS# (U8, the card's 74AHCT138) 18 ns after PHI2 rises, the CPU needing data 61 ns after | about 34 ns less the module's read time: some 10-15 ns. On the X16 at 8 MHz the module has about 45 ns, its select ready early |
+| The Vera X's strobe, as the VERA's 25 MHz clock samples it | about 50 ns (more than 40 needed; the X16 gives 62.5) |
+| The ACIA, the YM2151, the other slots | as 1.9A at 3.58 MHz |
 
-* **Starting up:** nothing changes. The board starts at 3.58 MHz, with every device clock at 3.58 MHz.
-* **The clock:** the kernel sets the waits, then the CPU's clock, from a table for the parts fitted; a command (and
-  system call) to read and set it, named alike in rc, C, hylang and HyForth. One switch on J31 could hold the board at
-  3.58 MHz, as a safe mode.
-* **Timing:** `TICK_LATCH` and the serial driver's timer 2 counts follow the VIA's clock, not the CPU's. They are
-  1.9A's values while the VIA stays at 3.58 MHz. `CPU_CLOCK_MULT` (a build-time setting now) goes. Any delay loop
-  that counts CPU cycles has to be found and timed with the VIA instead (I2C, the SD card's start-up, hwtest's clock
-  test).
-* **hwtest:** each CPU clock and wait, the device clocks, the new registers.
-* **The emulator:** the registers, the waits, and the VIA's timers counting the VIA's clock rather than the CPU's
-  cycles.
-* **Speed:** code in RAM runs about four times as fast as on 1.9A at 3.58 MHz; code in the ROMs about twice as fast;
-  the VIA and the slots as fast as their own clocks.
+The VERA's own figures: its gateware (vera-module's `vera_module.sdc`) is constrained for a 125 ns bus cycle, it
+takes a write's data as WR# rises, and it samples each access with its 25 MHz clock. Typical delays are about half
+these maximums, so J5 is expected to work; if it doesn't, take it off.
 
-## How it would be checked
+## The time chip
 
-As the GALs are: the CPLD's equations in CUPL, and a JavaScript model of the clock's state machine run against them
-cycle by cycle, for every region, CPU clock, device clock and wait, through resets and DMA, with the timing table
-checked against the fitter's report. Then the schematic, ERC and the netlist, pin by pin.
+**U22, an MCP7940N-I/P** (Microchip, PDIP-8, 1.8-5.5 V, the Commander X16's RTC) on the I2C bus at $6F, with 64 bytes
+of battery-backed SRAM ($20-$5F) and a digital trim (±129 ppm in 1 ppm steps). U7 becomes a plain HM628512 (task F's
+$7FF8-$7FFF are RAM again); a DS1747 in U7's socket still works, for those who have one.
 
-## For you to decide
+| Pin | | |
+| :-- | :-- | :-- |
+| 1, 2 | X1, X2 | Y3, a 32.768 kHz tuning-fork crystal, 6 pF load (Abracon AB26T-32.768KHZ-6 or -6-B, a 2 x 6 mm cylinder; an ECS-.327-6-13X fits too), C100 and C101 to GND (5.6 pF C0G, "5R6 C0G" on the schematic: 3 pF of each pin and about 2 of the board make the 6 pF; the trim takes up the rest) |
+| 3 | VBAT | BT1, a CR2032 in a through-hole holder (Keystone 103) |
+| 4 | VSS | GND |
+| 5, 6 | SDA, SCL | I2C_SDA, I2C_SCL (VIA PA1, PA0; RN1's pull-ups, as for J27 and the slots) |
+| 7 | MFP | not connected (open drain; the datasheet lets it float) |
+| 8 | VCC | +5 V, C99 100 nF |
 
-1. **The I/O on clocks of its own** (above), in place of choosing each cycle's speed from its address.
-2. **One clock for all six slots.** A clock for each slot needs six more pins than the CPLD has left.
-3. **Every wait set by software** (above), or the on-board waits fixed in the CPLD for the parts on the parts list,
-   leaving only the memory slots' to software.
-4. **U7:** the CY7C1049G-10VXI (SOJ-36), or the cards' CY7C1069G.
-5. **A JTAG programmer:** the ATDH1150USB or an FT232H board, unless you have one that does the ATF15xx.
+Crystals with a 12.5 pF load are not recommended for it. The crystal and its capacitors sit next to U22, on a ground
+pour of their own with no other tracks under them, as Microchip's layout notes ask.
+
+**Software.** kdev's clock reads U22 over `/dev/i2c` at boot (registers $00-$06, BCD; OSCRUN says whether it was
+kept), and writes it when the time is set (setting ST, the oscillator's start bit, and VBATEN, the battery's, both 0
+at power-up). The RTC call ($F986, 8 BCD bytes) and `date` stay as they are. If nothing answers at $6F, kdev looks
+for a DS1747 in U7 as now. The emulator's `i2c.js` gets an MCP7940N; hwtest's clock test reads whichever is there.
+The trim is set by comparing the clock with the PC's over a few days (a `date` option to write OSCTRIM, $08).
+
+## Software for the clock
+
+* **W7**: 0 is 7.16 MHz, 1 is 3.58 MHz. Every write to W keeps bit 7 (W reads back). The BIOS sets it first; a
+  command and system call read and set it, named alike in rc, C, hylang and HyForth.
+* **The VIA's clock is always 7.16 MHz**: `TICK_LATCH` and the serial driver's timer 2 counts take their
+  `CPU_CLOCK_MULT=2` values in both modes. `CPU_CLOCK_MULT` splits into the VIA's clock (fixed) and the CPU's.
+* **Delay loops** that count CPU cycles are timed for 7.16 MHz (in slow mode they take twice as long, which is safe for
+  a minimum delay): the I2C bit timing, the YM2151's write spacing where it doesn't poll the busy flag, the SD card's
+  start-up, hwtest's clock test.
+* **SPI**: the shift register runs at VIA_PHI2 / 2, 3.58 MHz (the CB1/CB2 driver is still to be written).
+* **hwtest**: both speeds against the VIA's timer, W7, a slow port's wait, slot 0's speed.
+* **The emulator**: a 7.16 MHz base; slow accesses take 4 or 6 ticks; slot 0 fast or slow; slow mode; the VIA counting
+  7.16 MHz.
+* **Speed**: code runs about twice as fast as 1.9A at 3.58 MHz, and so do the VIA's and (with J5) the VERA's accesses;
+  the ACIA, the YM2151 and the other cards as now.
+
+## How it is checked
+
+`node verify.js` in `gal/` (and `--doc`) checks U8, U9, U10, U47 and U27 over every input combination, as before,
+with U8's new nIO_S and nIOU and U47's new pins; and runs U29's fuse map tick by tick (jedsim.js now steps the
+22V10's registers): 40,073 CPU cycles of random accesses (memory, $FFFx, the VIA, the ACIA, slot 0, other slots) with
+J5 on and off, W7 changing at random ticks, DMA in and out, both together, slow mode alone; and power-up from all 512
+states of its registers. It checks that VIA_PHI2 toggles every tick; that IO_PHI2 and SND_CLK_SRC change only as
+VIA_PHI2 falls; that PHI1 is PHI2 inverted; that each fast cycle is a tick low and a tick high, and each slow one two
+or four ticks low and IO_PHI2's two high ticks, PHI2 falling with IO_PHI2; and that every VIA access is one VIA_PHI2
+pulse, the cycle's last tick, its select on in the half tick before and held into the half tick after, and the VIA
+never selected in any other tick VIA_PHI2 is high. It finds five deliberate faults in the equations (no hold term,
+PHI1 not inverted, J5 ignored, a slow phase cut short in some power-up states, FAST taken on the wrong edge). All
+match, and all 512 power-up states are in step by tick 6.
+
+**The schematic** (2026-12-21). Its ERC is as before, with nothing new (J6-J8's three library warnings went with
+them; VBAT has a power flag, since BT1 is passive). Its netlist, pin by pin against the step before, changes only
+these:
+
+* PHI2 keeps the CPU's side (U11), U8, U9, U27 and the slots (R26), and loses U2, U3 and U47: U2's φ2 and U47 pin 1
+  are VIA_PHI2, U3's φ2 IO_PHI2.
+* nIOU is U8 pin 22, U2's CS2B, U47 pin 20 and U29 pin 2. VIA_EN is U2's CS1 (off +5 V) and U47 pin 3. nIOP0_S is
+  gone, U19's S0 open.
+* W7 is U15's B7 to U29 pin 7. PHI2_SRC, PHI1_SRC and SND_CLK_SRC come from U29 (R26, R27, R24). J5 and R31 make
+  nVFAST.
+* U22 (the MCP7940N) on I2C_SCL and I2C_SDA, with Y3, C100, C101, BT1 and C99. U22 (the '161) and J6-J8 are gone.
+
+Each changed sheet was rendered and looked over.
+
+## Decided
+
+1. **J5** stays: a jumper for slot 0's speed, fast when fitted (2026-12-21).
+2. **The crystal**: Y3 is an Abracon AB26T-32.768KHZ-6 or -6-B (Mouser has both).

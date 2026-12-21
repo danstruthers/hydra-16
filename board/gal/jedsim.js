@@ -1,5 +1,6 @@
-// Evaluate a GAL22V10 JEDEC fuse map at its pins, combinational outputs only.
-// Exports g22v10(file) -> f(pinvals) -> {pin: 0/1/'Z'}.
+// Evaluate a GAL22V10 JEDEC fuse map at its pins.
+// Exports g22v10(file) -> f(pinvals) -> {pin: 0/1/'Z'}, combinational outputs only, and g22v10seq(file) for a
+// part with registers (below).
 const fs = require('fs');
 function fuses(file) {
   const t = fs.readFileSync(file, 'latin1');
@@ -39,4 +40,56 @@ function g22v10(file) {
     return out;
   };
 }
-module.exports = { g22v10 };
+// Registered parts (2.0A's U29): g22v10seq(file) -> { regs, pins(q, inp), clock(q, inp) }.
+// q: {pin: 0/1}, each registered macrocell's flip-flop Q.  The array sees a registered macrocell's /Q (its feedback,
+// whatever the pin's polarity); its pin shows Q when active high (S0 = 1), /Q when active low.  A combinational
+// macrocell feeds back from its pin.  AR (row 0) clears every Q at once; SP (row 131) sets them all at the clock.
+// pins() gives every output pin's level (or 'Z'); clock() gives the Q's after Y1's next rising edge.
+function g22v10seq(file) {
+  const { f } = fuses(file);
+  const colPins = [1, 23, 2, 22, 3, 21, 4, 20, 5, 19, 6, 18, 7, 17, 8, 16, 9, 15, 10, 14, 11, 13];
+  const nterms = [8, 10, 12, 14, 16, 16, 14, 12, 10, 8];
+  const rowTrue = (r, pv) => {
+    for (let c = 0; c < 44; c += 2) if (f[r * 44 + c] === 0 && f[r * 44 + c + 1] === 0) return false;
+    for (let c = 0; c < 44; c++) if (f[r * 44 + c] === 0) {
+      const v = pv[colPins[c >> 1]]; if (v === undefined || v === 'Z') throw new Error('pin ' + colPins[c >> 1] + ' has no value');
+      if ((c & 1 ? 1 - v : v) === 0) return false;
+    }
+    return true;
+  };
+  const cells = []; let row = 1;
+  for (let i = 0; i < 10; i++) {
+    cells.push({ pin: 23 - i, s0: f[5808 + 2 * i], s1: f[5809 + 2 * i], oe: row, first: row + 1, n: nterms[i] });
+    row += 1 + nterms[i];
+  }
+  const sum = (c, pv) => { for (let k = 0; k < c.n; k++) if (rowTrue(c.first + k, pv)) return 1; return 0; };
+  const regs = cells.filter(c => c.s1 === 0).map(c => c.pin);
+  function array(q, inp) {                    // the array's inputs, with the combinational outputs settled
+    const pv = { ...inp };
+    for (const c of cells) if (c.s1 === 0) pv[c.pin] = 1 - q[c.pin];
+    for (let pass = 0; pass < 4; pass++)
+      for (const c of cells) if (c.s1 === 1) {
+        if (!rowTrue(c.oe, pv)) { if (inp[c.pin] !== undefined) pv[c.pin] = inp[c.pin]; else delete pv[c.pin]; continue; }
+        const s = sum(c, pv); pv[c.pin] = c.s0 ? s : 1 - s;
+      }
+    return pv;
+  }
+  return {
+    regs,
+    pins(q, inp) {
+      const pv = array(q, inp), out = {};
+      for (const c of cells) {
+        if (!rowTrue(c.oe, pv)) { out[c.pin] = 'Z'; continue; }
+        out[c.pin] = c.s1 === 0 ? (c.s0 ? q[c.pin] : 1 - q[c.pin]) : pv[c.pin];
+      }
+      return out;
+    },
+    clock(q, inp) {
+      const pv = array(q, inp), n = {};
+      const ar = rowTrue(0, pv), sp = rowTrue(131, pv);
+      for (const c of cells) if (c.s1 === 0) n[c.pin] = ar ? 0 : sp ? 1 : sum(c, pv);
+      return n;
+    },
+  };
+}
+module.exports = { g22v10, g22v10seq };

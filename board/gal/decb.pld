@@ -1,6 +1,6 @@
 Name      DECB ;
 PartNo    U9 ;
-Date      2026-12-20 ;
+Date      2026-12-21 ;
 Revision  2.0A ;
 Designer  Hydra-16 ;
 Company   Hydra-16 ;
@@ -26,11 +26,17 @@ Device    g22v10 ;
  *
  * The OS ROM's select is for reads only: it is the ROM's /OE (U6 pin
  * 24), and its /CE is on GND, so its access starts with the address.
+ *
+ * On 2.0A nSYS_S and nROMH_S come from U8 ungated (the clock's U29
+ * needs U8's time for nIOU), so the selects made from them here are
+ * gated with PHI2: OSR, FFFR and VEC (the write strobes were already).
+ * That puts one GAL delay, not two, between PHI2 and the OS ROM's /OE
+ * (the SST39SF0x0-55's /OE access is 35 ns, at 7.16 MHz).
  */
 
 /* Inputs */
-PIN 1  = !SYS ;    /* nSYS_S, from U8: $FFF0-$FFFF while PHI2  */
-PIN 2  = !ROMH ;   /* nROMH_S, from U8: $E000-$FEFF, PHI2 high */
+PIN 1  = !SYS ;    /* nSYS_S, from U8: $FFF0-$FFFF, not gated  */
+PIN 2  = !ROMH ;   /* nROMH_S, from U8: $E000-$FEFF, not gated */
 PIN 3  = !ZPW ;    /* nZPW_S, from U8: a write to $0000-$000F  */
 PIN 4  = A3 ;
 PIN 5  = A2 ;
@@ -57,9 +63,9 @@ PIN 14 = !RAMOE ;  /* !RWB_M: the task RAM's /OE (U7; the memory slots'  */
                    /* is U27's nWOE), U46's /OE and the YM2151's /RD;   */
                    /* low for a read while PHI2 is high (1.8D's U61C)    */
 
-OSR  = RWB & ROMH
-     # RWB & SYS & A3 & !A2 & A1
-     # RWB & SYS & A3 & A2 & !A1 ;
+OSR  = PHI2 & RWB & ROMH
+     # PHI2 & RWB & SYS & A3 & !A2 & A1
+     # PHI2 & RWB & SYS & A3 & A2 & !A1 ;
 
 /* PHI2 itself ends a write strobe: the latch closes one GAL delay after
    PHI2 falls, within the 65C02's 10 ns of data hold. */
@@ -68,10 +74,10 @@ FFF1W = SYS & PHI2 & !RWB & !A3 & !A2 & !A1 &  A0 ;
 FFF2W = SYS & PHI2 & !RWB & !A3 & !A2 &  A1 & !A0 ;
 FFF3W = SYS & PHI2 & !RWB & !A3 & !A2 &  A1 &  A0 ;
 
-FFFR  = SYS & RWB & !A3 & !A2
-      # SYS & RWB & !A3 & A2 & !A1 & !A0 ;
+FFFR  = PHI2 & SYS & RWB & !A3 & !A2
+      # PHI2 & SYS & RWB & !A3 & A2 & !A1 & !A0 ;
 
-VEC  = SYS &  A3 &  A2 &  A1 ;
+VEC  = PHI2 & SYS &  A3 &  A2 &  A1 ;
 
 BKW0 = ZPW & !A3 & !A2 & !A1 & !A0 ;
 BKW1 = ZPW & !A3 & !A2 & !A1 &  A0 ;
