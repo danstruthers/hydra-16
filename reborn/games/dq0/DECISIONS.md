@@ -2694,3 +2694,11 @@ After OPEN.md was triaged against WORLD-MODEL.md (docs2), the user answered its 
 - **News kept through lines typed ahead** (hold's open question 2, built/2026-12-14-hold.md 11): the wait ended only
   at the last typed-ahead line's answer, so an act could be told several commands late. The user: "Again, should be
   told right away." Not built yet.
+
+## The game's ROM modules listed in their own chip: the user's answer (2026-12-21)
+
+- **prom0 lists no game module** (farlook's stop, the far look's code in a new game ROM module: prom0's module
+  directory lists every module, the game's too, so a new one, or one grown into another bank, changed prom0, against
+  2026-12-09's "a game change reprograms that chip alone"): U36 keeps its own list of the game's modules and prom0
+  lists none; U31 and U36 reprogrammed once, then every game change, a new or bigger module too, U36's alone. The
+  user chose "Make prom0 game-free". Not built yet.
