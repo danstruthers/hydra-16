@@ -17,14 +17,15 @@ Its sources are `reborn/modules/forth` (the core) and `reborn/forthlib` (the lib
 5. [Files](#files)
 6. [The Hydra's words](#the-hydras-words)
 7. [The terminal and keys](#the-terminal-and-keys)
-8. [Sound](#sound)
-9. [Devices](#devices)
-10. [Tools: words, see, disasm](#tools-words-see-disasm)
-11. [Memory-Allocation, Locals and Blocks](#memory-allocation-locals-and-blocks)
-12. [Numbers](#numbers)
-13. [Errors and Ctrl-C](#errors-and-ctrl-c)
-14. [Memory](#memory)
-15. [How it's built](#how-its-built)
+8. [Events](#events)
+9. [Sound](#sound)
+10. [Devices](#devices)
+11. [Tools: words, see, disasm](#tools-words-see-disasm)
+12. [Memory-Allocation, Locals and Blocks](#memory-allocation-locals-and-blocks)
+13. [Numbers](#numbers)
+14. [Errors and Ctrl-C](#errors-and-ctrl-c)
+15. [Memory](#memory)
+16. [How it's built](#how-its-built)
 
 ---
 
@@ -127,6 +128,7 @@ current directory or `/lib/forth` (the current directory's trouble, a directory 
 | `locals.fl` | [Locals](#memory-allocation-locals-and-blocks): `{: ... :}`, `(local)`, `locals\|` |
 | `block.fl` | [Block](#memory-allocation-locals-and-blocks): `block`, `buffer`, `update`, `flush`, `load`, `list`, `thru` ... |
 | `hydra.fl` | [The Hydra's words](#the-hydras-words): the `sys-` words, `sh`, `run`, banks, directories, notes, `argc`, `arg`, `sys`, `ctl` |
+| `events.fl` | [Events](#events): `on-event`, `signal`, `after`, `every`, `run-events` ... |
 | `hydra.fs` | The system's constants and error codes (`o_rdwr`, `e_noent` ...), in a word list of their own, `hydra` |
 | `disasm.fl` | `disasm`; with it, `see` of an assembly word shows its instructions |
 | `bits.fl` | `tbit`, `sbit`, `cbit` |
@@ -285,6 +287,60 @@ The console is an ANSI terminal.  `lib facility` has, beside `page` and `at-xy (
 ```
 : hello  page  red color bold ." Hello"  plain  0 2 at-xy ;
 ```
+
+---
+
+## Events
+
+`lib events` is for a program that waits for several things at once: keys, times, notes, and events of its own.  You say
+which word handles what, then `run-events` waits, and calls each word as its event comes.
+
+```
+/> lib events
+/> : typed ( source key -- ) nip dup [char] q = if drop stop-events else emit then ;
+/> : tick ( -- ) ." tick " ;
+/> ' typed keys ev-press on-event
+/> ' tick 1000 every drop
+/> run-events
+tick htick itick
+```
+
+(`h`, `i` and `q` were typed: `q` stopped it.)  An event has a source and a name, and carries one cell of data.
+
+| Word | Does |
+| :--- | :--- |
+| `on-event ( xt source event -- )` | `xt ( source data -- )` called when that source's event comes; source `true`: any source's |
+| `off-event ( source event -- )` | Its handlers taken away |
+| `event: name` | A new event, a constant |
+| `signal ( data source event -- )` | It has happened: its handlers are called when `run-events` gets to it |
+| `after ( xt ms -- timer )`, `every ( xt ms -- timer )` | `xt ( -- )` called once, that long from now, or again and again (65,535 ms at most) |
+| `cancel ( timer -- )` | That timer, not any more |
+| `run-events ( -- )`, `run-events-for ( ms -- )` | Wait and call them, till `stop-events`, or nothing more can come, or the time's over |
+| `await-event ( ms source event -- data flag )` | The same, till that event comes: its data and true; or 0 and false, if the time's over first (ms `true`: no limit) |
+| `stop-events`, `clear-events` | The run ended; every handler, timer and waiting event gone |
+
+What the system signals itself:
+
+| Source and event | Comes | Data |
+| :--- | :--- | :--- |
+| `keys ev-press` | At a key | The key, as `key` gives it |
+| `n ev-note` | At note n: 1 is Ctrl-C, 16-31 a program's own | 0 |
+| `source ev-error` | When a handler of that source's fails (a timer's source is the timer) | The `throw` code; `error-event` gives the event it was handling |
+
+An event of your own, with a number (1) as its source:
+
+```
+/> event: door-open
+/> : greet ( source name -- ) nip count type ."  is at the door" cr ;
+/> ' greet 1 door-open on-event
+/> : ann c" Ann" ;
+/> ann 1 door-open signal run-events
+Ann is at the door
+```
+
+A handler runs to its end before the next is called, and only inside `run-events` or `await-event`.  Its error ends the
+run, unless you asked for that source's `ev-error`.  Ctrl-C stops the program as ever; with a handler for `1 ev-note` it's
+an event while the program waits, but it still stops a handler that's running.
 
 ---
 

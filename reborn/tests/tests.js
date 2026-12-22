@@ -1365,6 +1365,58 @@ function fnumCard() {
   return [imageCard(0, f, 16384)];
 }
 
+// The fevents test's card: tester.fr and eventstest.fth (tests/forth), and ev.fs, which REQUIREs hydra.fl (NOTE,
+// SYS-TICKS), facility.fl (MS) and events.fl, then INCLUDEs them
+function feventsCard() {
+  fs.mkdirSync(CARD_DIR, { recursive: true });
+  hydrafs.setNow(0x1000);
+  const f = path.join(CARD_DIR, 'fevents0.img');
+  hydrafs.mkfs(f, 8, 'FEVENTS', undefined, true);
+  const v = new hydrafs.Volume(f);
+  for (const n of ['tester.fr', 'eventstest.fth']) v.put(n, fs.readFileSync(path.join(__dirname, 'forth', n)));
+  v.put('ev.fs', Buffer.from('REQUIRE hydra.fl\nREQUIRE facility.fl\nREQUIRE events.fl\nS" tester.fr" INCLUDED\n' +
+    'S" eventstest.fth" INCLUDED\n'));
+  v.close();
+  return [imageCard(0, f, 16384)];
+}
+// Its lines, typed at forth -l's prompt (facility.fl not loaded: events.fl needs no other library): each its line, what
+// it types, the keys typed at it, and the tick count as its Enter's read (ticksAt)
+const FEVENTS_LINES = [
+  ['lib hydra lib events', ''],
+  ['event: go : pressed dup . [char] q = if stop-events then keys = . ;', ''],
+  ["' pressed keys ev-press on-event", ''],
+  ['run-events', '97 -1 128 -1 113 -1 ', '\u0100a\u0100\x1b[A\u0100q'],
+  ['run-events', 'interrupt', '\u0100\x03'],
+  ['100 run-events-for 1 .', '1 '],
+  ['keys ev-press off-event run-events 2 .', '2 '],
+  ['5000 keys ev-press await-event . .', '-1 122 ', '\u0100z'],
+  ['50 keys ev-press await-event . .', '0 0 '],
+  [': broke . . stop-events ;', ''],
+  ["' broke 1 ev-note on-event run-events", '0 1 ', '\u0100\x03'],
+  [': busy 2drop begin again ;', ''],
+  ["' busy 5 go on-event 0 5 go signal run-events", 'interrupt', '\u0100\x03'],
+  ['begin again', 'begin: compile only'],
+  [': lp begin again ; lp', 'interrupt', '\u0100\x03'],
+  ["clear-events ' broke 16 ev-note on-event sys-getpid 16 note run-events", '0 16 '],
+  ['run-events', 'interrupt', '\u0100\x03'],
+  ['clear-events run-events 3 .', '3 '],
+  [': soon ." soon " ; : late ." late " ;', ''],
+  [": two sys-ticks ['] late 300 after ['] soon 100 after 2drop run-events sys-ticks swap - 60 80 within . ;", ''],
+  ['two', 'soon late -1 '],
+  ['two ', 'soon late -1 ', '', 32750],
+  ['two  ', 'soon late -1 ', '', 65510],
+  ["' late 60000 after ' soon 50000 after 2drop 100 run-events-for 4 .", '4 '],
+  ['5 .', '5 ', '', 76500],
+  ['100 run-events-for 6 .', 'soon 6 '],
+  ['7 .', '7 ', '', 120000],
+  ['100 run-events-for 8 .', 'late 8 '],
+  [': took 2drop ; \' took 6 go on-event', ''],
+  [': burst 0 ?do 20 0 do i over go signal loop run-events loop drop ;', ''],
+  ['6 1 burst 10 .', '10 '], ['7 1 burst 11 .', '11 '], ['6 51 burst 12 .', '12 '], ['7 51 burst 13 .', '13 '],
+];
+const feBudget = (what, k0, k1, max) => { const l = k => FEVENTS_LINES.find(l => l[0].endsWith('burst ' + k + ' .'));
+  return { what, from: l(k1)[0], to: '\n' + k1, minus: [l(k0)[0], '\n' + k0], per: 1000, max }; };
+
 // The lshell test's card: /lib/shell, HyForth as the shell (or the shell given: the hywin test's, hylang)
 // A card with a boot script of its own (/lib/boot: text), and rc the shell
 function bootCard(text, name) {
@@ -1598,7 +1650,13 @@ const HYBUDGET_SETUP = ['(fun {two a b} {a})', '(fun {id x} {x})', '(fun {tl n} 
 const HYBUDGET_LINES = [['(list :t0 (tl 100))', '{:t0 :done}'], ['(list :t1 (tl 1100))', '{:t1 :done}'],
   ['(list :w2 (c2 500))', '{:w2 :done}'], ['(list :c0 (c0 500))', '{:c0 :done}'], ['(list :c2 (c2 500))', '{:c2 :done}'],
   ['(list :p0 (pc 500))', '{:p0 :done}'], ['(list :p1 (pl 500))', '{:p1 :done}'], ['(list :wm (zero? (len (map id l1k))))', '{:wm NIL}'],
-  ['(list :m0 (zero? (len (map id l10))))', '{:m0 NIL}'], ['(list :m1 (zero? (len (map id l1k))))', '{:m1 NIL}']];
+  ['(list :m0 (zero? (len (map id l10))))', '{:m0 NIL}'], ['(list :m1 (zero? (len (map id l1k))))', '{:m1 NIL}'],
+  // (The events', a library loaded here, after the rest are timed: a collection's longer with it)
+  ['(list :u0 (use "events"))', '{:u0 NIL}'], ['(list :u1 (on :door :open (fn {s d} {NIL})))', '{:u1 NIL}'],
+  ['(list :u2 (fun {sg n} {dotimes {i n} (signal :door :open i)}))', '{:u2 NIL}'], ['(list :u3 (sg 3) (run-events))', '{:u3 NIL NIL}'],
+  ['(list :s0 (sg 10))', '{:s0 NIL}'], ['(list :s1 (sg 60))', '{:s1 NIL}'], ['(list :we (run-events))', '{:we NIL}'],
+  ['(list :e0 (sg 10) (run-events))', '{:e0 NIL NIL}'], ['(list :e1 (sg 60) (run-events))', '{:e1 NIL NIL}'],
+  ['(list :kw (num? (clock)))', '{:kw T}'], ['(list :k0 (dotimes {i 1} (clock)))', '{:k0 NIL}'], ['(list :k1 (dotimes {i 21} (clock)))', '{:k1 NIL}']];
 const hyBudget = (what, k0, k1, per, max) => ({ what, from: HYBUDGET_LINES[k1][0], to: '=> ' + HYBUDGET_LINES[k1][1],
   minus: [HYBUDGET_LINES[k0][0], '=> ' + HYBUDGET_LINES[k0][1]], per, max });
 // The hyread test's card files: big9.txt (CR LF lines, over 8K, its last line with no end), big20.txt (LF lines, over
@@ -1676,6 +1734,62 @@ const HYHYDRA_G = [
   ['(do (sys-puts "put, ") (sys-putc \\s) (sys-puthex 171) (sys-putc 10))', 'NIL', 'put, sAB\n'],
   ['(sys-write 1 {104 105 10})', '3', 'hi\n'],
 ];
+// hyevents' lines at the prompt, after its script (tests/hyhydra/hyevents.hl: not events.hl, which use would find in the script's folder): [what's typed, what's shown before its value (null: no
+// value shown), its value, what's typed while it runs (each \u0100 a pause), the tick count as its Enter is read].  Keys as events, raw;
+// Ctrl-C as one, asked for: while the program waits, and during a loop, where the first waits for run-events and a second is the ordinary
+// error; not asked for, the ordinary error; the program's own note.  Then the tick count's turns: past what (ticks) can say (15 bits) and
+// past the count's own low 16, a sleep-until and timers over each; and a timer due while nothing looked, 200 s on (its two lines 100 s
+// each: a sleeper's wake time is within 16 bits)
+const HYEVENTS_LINES = [
+  ['(use "events")', '', 'NIL'],
+  ['(fun {hy-loop n} {if (zero? n) :done (hy-loop (- n 1))})', '', 'NIL'],
+  ['(on :keys :press (fn {s k} {do (print s (repr k)) (if (eq k \\q) (stop-events))}))', '', 'NIL'],
+  ['(run-events)', ':keys \\a\n:keys :up\n:keys \\q\n', 'NIL', '\u0100a\u0100\x1b[A\u0100q'],
+  ['(run-events)', '', 'Error: interrupted', '\u0100\x03'],
+  ['(run-events 0.1)', '', 'NIL'],
+  ['(off :keys :press)', '', 'NIL'],
+  ['(run-events)', '', 'NIL'],
+  ['(on :notes :interrupt (fn {s d} {do (print s d) (stop-events)}))', '', 'NIL'],
+  ['(run-events)', ':notes NIL\n', 'NIL', '\u0100\x03'],
+  ['(hy-loop 30000)', '', ':done', '\u0100\x03'],
+  ['(run-events)', ':notes NIL\n', 'NIL'],
+  ['(hy-loop 120000)', '', 'Error: interrupted', '\u0100\x03\u0100\x03'],
+  ['(run-events)', ':notes NIL\n', 'NIL'],
+  ['(off :notes :interrupt)', '', 'NIL'],
+  ['(on :notes 16 (fn {s d} {do (print :sixteen) (stop-events)}))', '', 'NIL'],
+  ['(do (note (pid) 16) (run-events))', ':sixteen\n', 'NIL'],
+  ['(run-events)', '', 'Error: interrupted', '\u0100\x03'],
+  ['(clear-events)', '', 'NIL'],
+  ['(def {c} 0)', '', 'NIL'],
+  ['(fun {took a b} {do =(d (- (clock) c)) (and (>= d a) (< d b))})', '', 'NIL'],
+  ['(fun {nap-until n} {do (def {c} (clock)) (sleep-until (+ (ticks) n)) (took 0.19 0.4)})', '', 'NIL'],
+  ['(fun {say-in s x} {after s (fn {} {print x})})', '', 'NIL'],
+  ['(fun {two} {do (def {c} (clock)) (say-in 0.3 :late) (say-in 0.1 :soon) (run-events) (took 0.3 0.7)})', '', 'NIL'],
+  ['(two)', ':soon\n:late\n', 'T'],
+  ['(nap-until 40)', '', 'T', '', 32750],
+  ['(nap-until 41)', '', 'T'],
+  ['(two )', ':soon\n:late\n', 'T', '', 65510],
+  ['(nap-until 42)', '', 'T', '', 98290],
+  ['(two  )', ':soon\n:late\n', 'T', '', 98290],
+  ['(after 200 (fn {} {print :long}))', '', null],
+  ['(list 1)', '', '{1}', '', 118800],
+  ['(run-events 1)', ':long\n', 'NIL', '', 138900],
+];
+// The tick count (the kernel task's: K0_TICKS) set as a line's Enter is read, { line: ticks }, each once
+function ticksAt(m, at) {
+  const a = m.acia, read = a.read, K0_TICKS = 0x22, left = new Map(at);
+  let typed = '';
+  a.read = (r, t) => {
+    if (r === 0 && a.rdrf) {
+      const c = a.rx;
+      if (c === 13) {
+        if (left.has(typed)) { for (let i = 0; i < 4; i++) m.taskRam[0][K0_TICKS + i] = left.get(typed) >>> 8 * i & 255; left.delete(typed); }
+        typed = '';
+      } else typed += String.fromCharCode(c);
+    }
+    return read(r, t);
+  };
+}
 // hytext's lines: hylang without its snapshot, its library loaded as text (globals.dl's definitions), a tail loop
 const HYTEXT_LINES = [
   ['(list (square 7) (cube 3) (xor t nil) (flip - 1 10))', '{49 27 T 9}'], ['math.e', '2.71828182845904523536028747135266249775724709369995'],
@@ -4222,6 +4336,18 @@ module.exports = {
       },
       expect: ['Typed: 1/3 FF #b11111111 <3> 1 2 3 \n255 is FF and #b11111111, { and } {\n<-+> -+- --+  -0+00+ \n' +
         '#x255 -#x1 #xFFFF 255 \n0 errors in the number word tests\n\n%'],
+    },
+    {
+      name: 'fevents', what: 'HyForth\'s events (docs/design/plans/EVENTS.md, step 4: /lib/forth/events.fl): eventstest.fth, checked as the test suite checks (handlers, any source\'s, taken away and put on while they run, a handler\'s error and ev-error, after, every, cancel, run-events-for, one run inside another, await-event, notes by their numbers, Ctrl-C twice, the tables full, a MARKER); and at the prompt, with no other library: typed keys, a key waited for, Ctrl-C asked for (while it waits, in a handler, in a loop) and not, a program\'s note, timers over the tick count\'s turns and long past due',
+      init: 't_rc', cycles: 600e6,
+      get machine() {
+        return { sd: feventsCard(), input: '\u0101cd /sd/0; forth <ev.fs; echo status $status\r' +
+          '\u0101forth -l\r' + FEVENTS_LINES.map(l => '\u0101' + l[0] + '\r' + (l[2] || '')).join('') + '\u0101exit\r' };
+      },
+      start(m) { ticksAt(m, FEVENTS_LINES.filter(l => l[3]).map(l => [l[0], l[3]])); },
+      expect: ['\n0 errors in the events tests\nstatus\n%',
+        ...FEVENTS_LINES.map(l => '0:/> ' + l[0] + '\n' + (l[1] && l[1] + '\n') + '0:/> '), '0:/> exit\n'],
+      budgets: [feBudget('HyForth, an event signalled and taken, nobody asking for it', 11, 13, 1000), feBudget('HyForth, an event signalled and given to its handler', 10, 12, 1850)],
     },
     {
       name: 'bootsize', what: 'the boot with a terminal that answers the size asked at once (ESC [ 18 t: the PC tool does), not 80 x 24: the console\'s repaint for it waits till init has the console (the kernel\'s own "task 1: init" is still going out when the answer comes), so no byte is written over another on the serial chip, the kernel\'s line is whole, and the screen is cleared before HydraOS\'s first line',
@@ -15242,7 +15368,8 @@ module.exports = {
         if (c.length !== 1 || c[0] - c0 <= 0) f.push('Climbing: ' + c0 + ', then ' + c.join(', ') + ': not improved by its SB once');
         if (!/occupation Gladiator\n/.test(d.file) || !['ml dag ', 'ml shd ', 'ml swd '].every(k => d.file.includes(k))) f.push('Dorn.hm: not a Gladiator with Dagger, Shield and Sword');
         if (!/^att dty 6$/m.test(d.file) || !/^ml rpeo \d+$/m.test(d.file) || !/, Piety \d+ \(Peoni\);/.test(play)) f.push('Dorn.hm: Peoni not the deity, or Ritual: Peoni not open');
-        const eml = out.match(/=> \{\{"name Dorn" "occupation Gladiator" "wealth \d+"\} (\d+)\}/);
+        // (One character in a hundred has absolute timesense, a line more: hylang's dice aren't seeded)
+        const eml = out.match(/=> \{\{"name Dorn" "occupation Gladiator" "wealth \d+"(?: "timesense")?\} (\d+)\}/);
         if (!eml || +eml[1] !== c[0]) f.push('harntest.hl\'s eml of Climbing: ' + (eml && eml[1]) + ', not ' + c[0]);
         const e = hmRun(out, 'cd /ram; hmchar.hl -q -p elf -o e.hm; ' + HM_FILE('e.hm'));
         if (!e) return [...f, '-p elf: its output or its file not found'];
@@ -16160,14 +16287,15 @@ module.exports = {
         HYTEXT_LINES.map(l => 'hylang> ' + l[0] + '\n=> ' + l[1] + '\n').join('') + 'hylang> exit\n=> exit\n%'],
     },
     {
-      name: 'hyspeed', what: 'hylang\'s budgets (phase 8\'s, at 3.58 MHz, its library loaded): a parameter looked up, a call of a function of two arguments, a tail loop\'s step (if, zero?, -, the call), map with a function of one argument, an item; each the difference of two lines\' times, from the echo to the value',
+      name: 'hyspeed', what: 'hylang\'s budgets (phase 8\'s, at 3.58 MHz, its library loaded): a parameter looked up, a call of a function of two arguments, a tail loop\'s step (if, zero?, -, the call), map with a function of one argument, an item; an event signalled, and one signalled and given to its handler (events.hl), and (clock); each the difference of two lines\' times, from the echo to the value',
       init: 't_rc', cycles: 200e6,
       get machine() {
         return { input: 'āhylang\r' + [...HYBUDGET_SETUP, ...HYBUDGET_LINES.map(l => l[0])].map(l => 'ā' + l + '\r').join('') + 'āexit\r' };
       },
       expect: [HYBUDGET_LINES.map(l => 'hylang> ' + l[0] + '\n=> ' + l[1] + '\n').join('') + 'hylang> exit\n=> exit\n%'],
       budgets: [hyBudget('hylang, a parameter looked up', 5, 6, 5000, 300), hyBudget('hylang, a call of a function of two arguments', 3, 4, 500, 4000),
-        hyBudget('hylang, a tail loop\'s step', 0, 1, 1000, 6500), hyBudget('hylang, map with a function of one argument, an item', 8, 9, 990, 4000)],
+        hyBudget('hylang, a tail loop\'s step', 0, 1, 1000, 6500), hyBudget('hylang, map with a function of one argument, an item', 8, 9, 990, 4000),
+        hyBudget('hylang, an event signalled', 14, 15, 50, 19500), hyBudget('hylang, an event signalled and given to its handler', 17, 18, 50, 47000), hyBudget('hylang, (clock)', 20, 21, 20, 16000)],
     },
     {
       name: 'hyread', what: 'hylang reading files and source: read-lines on a file past 8K (CR LF lines, its last with no end) and one past 16K (LF lines, empty ones, a CR inside, its last ended by a CR alone), every line as the file has it (it read a file past 8K as heap memory); a line past a string\'s 8,184 bytes an error, the file closed (twenty times, then another read), read-file\'s past 8K an error, an empty file NIL, a directory and a file not there errors; a large source loaded (32K: comments, long names, long strings, the reader\'s text refilled in each), its definitions right, and 16K of comments, each timed a byte',
@@ -16194,6 +16322,17 @@ module.exports = {
       expect: ['127 checks, 0 failed\nstatus\n%', HYHYDRA_G.map(l => 'hylang> ' + l[0] + '\n' + (l[2] || '') + '=> ' + l[1] + '\n').join('') + 'hylang> exit\n=> exit\n%',
         'hylang> (key)\n=> \\q\nhylang> (key)\n=> :up\nhylang> (list (key?) (key))\n=> {NIL \\z}\n',
         'hylang> (hy-loop 30000)\n:interrupt\n=> :done\nhylang> exit\n=> exit\n\n%'],          // (rc had the Ctrl-C too: a new line)
+    },
+    {
+      name: 'hyevents', what: 'hylang\'s events (docs/design/plans/EVENTS.md, step 1: /lib/hylang/events.hl): hyevents.hl as a script (danlang\'s checks of on, off, signal, run-events, after, every, cancel, a handler\'s error, a table of one\'s own; the Hydra\'s notes, timers\' order, tables run inside each other), and at the prompt: typed keys, Ctrl-C asked for (while it waits, during a loop, a second one) and not, a program\'s note, timers and sleep-until over the tick count\'s turns, a timer past due by more than the count can say',
+      init: 't_rc', cycles: 2400e6,
+      get machine() {
+        return { sd: hylangCard(this.name), input: '\u0101cd /sd/0; hylang hyevents.hl; echo status $status\r' +
+          '\u0101hylang\r' + HYEVENTS_LINES.map(l => '\u0101' + l[0] + '\r' + (l[3] || '')).join('') + '\u0101exit\r' };
+      },
+      start(m) { ticksAt(m, HYEVENTS_LINES.filter(l => l[4]).map(l => [l[0], l[4]])); },
+      expect: ['54 checks, 0 failed\nstatus\n%',
+        ...HYEVENTS_LINES.filter(l => l[2] !== null).map(l => 'hylang> ' + l[0] + '\n' + l[1] + '=> ' + l[2] + '\n'), 'hylang> exit\n=> exit\n'],
     },
     {
       name: 'hysh', what: 'hylang as the shell (the plan\'s phase 12: hylang -l, login.hl, profile.hl, shell.hl): the rc test\'s lines that stand alone, each an rc line at hylang\'s prompt (rc -c), as at rc\'s; hylang\'s lines by their first character; cd and the prompt; $status and status; bind and unmount in hylang\'s namespace; a usage; & and $apid; Ctrl-C to cat, rc\'s; exit',

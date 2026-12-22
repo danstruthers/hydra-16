@@ -44,6 +44,7 @@ lib/forth/memory.fl ../obj/forthlib/memory.fl   ; The standard's other word sets
 lib/forth/locals.fl ../obj/forthlib/locals.fl   ;   Locals
 lib/forth/block.fl  ../obj/forthlib/block.fl    ;   Block
 lib/forth/numbers.fl ../obj/forthlib/numbers.fl ; hylang's numbers: the number stack, n+ n. nsqrt ... (the libraries numbers, math)
+lib/forth/events.fl ../obj/forthlib/events.fl   ; Events: on-event, signal, after, run-events ...
 lib/forth/shell.fl  ../obj/forthlib/shell.fl    ; HyForth as a shell (profile.fs loads it)
 lib/forth/gpio.fs   lib/forth/gpio.fs           ; The device libraries, source over the devices' files (hylang's)
 lib/forth/i2c.fs    lib/forth/i2c.fs
@@ -60,6 +61,7 @@ lib/forth/harn.fs   lib/forth/harn.fs           ; HarnMaster characters (lib har
 lib/hylang/globals.hl lib/hylang/globals.hl ; hylang's library: danlang's (lib/ there), globals loaded as hylang starts
 lib/hylang/hylib.hl lib/hylang/hylib.hl     ;   (hylib.hl loads it, then hylang's own: clock ...)
 lib/hylang/dice.hl  lib/hylang/dice.hl      ;   (from its snapshot, the module hysnap) and the others by (load "dice")
+lib/hylang/events.hl lib/hylang/events.hl  ; What happens, and what's to be done then (use "events")
 lib/hylang/screen.hl lib/hylang/screen.hl
 lib/hylang/video.hl lib/hylang/video.hl
 lib/hylang/newns.hl lib/hylang/newns.hl     ; (newns): the default namespace built again, in hylang's own

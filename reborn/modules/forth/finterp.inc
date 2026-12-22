@@ -1366,14 +1366,15 @@ s_undef:    .byte       " ?", 0
 s_error:    .byte       "error ", 0
 s_line:     .byte       "line ", 0
 s_colon:    .byte       ": ", 0
-err_code:   .word       -3 & $FFFF, -4 & $FFFF, -8 & $FFFF, -10 & $FFFF, -11 & $FFFF, -14 & $FFFF, -16 & $FFFF
+err_code:   .word       -3 & $FFFF, -4 & $FFFF, -5 & $FFFF, -8 & $FFFF, -10 & $FFFF, -11 & $FFFF, -14 & $FFFF, -16 & $FFFF
             .word       -17 & $FFFF, -21 & $FFFF, -22 & $FFFF, -24 & $FFFF, -28 & $FFFF, -44 & $FFFF, -45 & $FFFF
             .word       -46 & $FFFF, -49 & $FFFF, -50 & $FFFF, -59 & $FFFF, -60 & $FFFF, -61 & $FFFF, -258 & $FFFF
             .word       -259 & $FFFF, 0
-err_text:   .word       e_3, e_4, e_8, e_10, e_11, e_14, e_16, e_17, e_21, e_22, e_24, e_28, e_44, e_45, e_46, e_49
+err_text:   .word       e_3, e_4, e_5, e_8, e_10, e_11, e_14, e_16, e_17, e_21, e_22, e_24, e_28, e_44, e_45, e_46, e_49
             .word       e_50, e_59, e_60, e_61, e_258, e_259
 e_3:        .byte       "stack overflow", 0
 e_4:        .byte       "stack underflow", 0
+e_5:        .byte       "return stack overflow", 0
 e_8:        .byte       "dictionary full", 0
 e_10:       .byte       "division by zero", 0
 e_11:       .byte       "result out of range", 0
