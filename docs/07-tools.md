@@ -118,7 +118,7 @@ whose lines end CR LF is written with CR LF again.
 | `M-I`, `M-X`, `^L` | Auto-indent on and off; the help lines off and on; the screen drawn again |
 
 Ctrl-C does nothing in `edit` (it's the console's interrupt), and `^\` and `^]` never reach a program, so nano's keys
-there are Meta keys here.  The screen is the window's size (`consctl`'s: the smaller of the terminals it's shown on; with no console `$COLUMNS` and `$LINES`, else 80 by 24), and `edit` draws itself again as it changes.  `ed` is
+there are Meta keys here.  The screen is the window's size (`consctl`'s; with no console `$COLUMNS` and `$LINES`, else 80 by 24), and `edit` draws itself again as it changes.  `ed` is
 the line editor ([text](#text)), for scripts and a terminal without a screen.
 
 ---
@@ -131,6 +131,7 @@ the line editor ([text](#text)), for scripts and a terminal without a screen.
 | `top` | The same each second, with the CPU each took in it, the screen drawn again; Ctrl-C ends it |
 | `kill [-i] task ...` | Each task (its number) ended with the kill note, which nothing catches; `-i`: interrupted instead (Ctrl-C's note), which a program may catch |
 | `slay [-i] name ...` | Each task running a program of that name, as `kill` |
+| `start driver [argument ...]` | A driver of the paged ROM started in a task of its own (`mods` lists them), its devices there as `start` ends.  What can't be started is said (`start: vid: no such device`: no Vera X), and its status is 1, for `if(start vid) ...` |
 | `sleep seconds` | Nothing for that long; Ctrl-C ends it |
 | `ns [task]` | A task's namespace (none: this one's) as the binds and mounts that make it |
 | `new-window [-g] [command ...]` | A window made and shown, in this one's group (`-g`: a group of its own, another shell session), running the command (rc's: `new-window 'ls -l; sleep 5'`), or with none the shell (`/lib/shell`'s, as Ctrl-] c starts); `$window` is its number.  It isn't waited for, and the window goes when its program ends |
@@ -333,7 +334,7 @@ and its zero page (`$22` on) is the caller's, put back as each call ends.
 | `mods` | The paged ROM's modules: bank(s) (`4+36`: a small module sharing bank 4, its header at `$A000 + $3600`), type (program, driver, library; `boot` a driver started at boot), name |
 | `hwtest` | The system starts again into the hardware test (as a T typed during POST does); the reset button ends it |
 
-The kernel's messages (the boot's, POST's, a driver's) are `/dev/kmesg`, its last 4K.
+The kernel's messages (the boot's, POST's, a driver's) are `/dev/kmesg`, its last 4K; a write adds to them.
 
 ---
 

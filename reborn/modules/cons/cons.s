@@ -1,6 +1,11 @@
 ; ****************************************************************************
-; cons - the console driver (docs/design/reimplementation-from-scratch.md, §14.2): the serial port, its rings, and the
-; devices #c and #P (/pc, a folder on the PC), on srvlib (a boot driver: task F).
+; cons - the console driver (docs/design/reimplementation-from-scratch.md, §14.2), on srvlib.  /lib/boot starts one for
+; each console, a task each, nothing shared but the code (docs/design/plans/CONSOLES.md):
+;   cons serial (or no argument)   the serial port's: the port, its rings, and the devices #c and #P (/pc, a folder on
+;                                  the PC)
+;   cons screen                    the Vera X's: vid's #v/term, and the keys and mouse kdev writes to its kbin; #k, the
+;                                  same files but the serial port's (ser, serctl, ser9p).  No Vera X: E_NODEV
+; What's said of #c below is #k's too.
 ;
 ; Windows, Plan 9's way (rio's, on a text terminal), not job control: several consoles on the one terminal, each a
 ; window with its own cons and consctl, line editor, raw mode, note group and screen (vt.s, the second bank: cells
@@ -22,17 +27,13 @@
 ;               (m - 1: 1 Shift, 2 Alt, 4 Ctrl), then the key); scroll smooth, scroll
 ;               jump (the window shown on the serial port: every byte its writers write goes out, they waiting for
 ;               the line; or they go on, the terminal painted as it can, skipping what came between); group (the
-;               window's notes go to the writer's note group); screen, serial, both (where the windows are shown:
-;               every window's, the console's terminals: the Vera X's screen, the serial port, or both, as it
-;               starts; screen with no screen: E_NODEV; terminal screen, serial, both too); seats (terminal seats:
-;               both on, each a seat, W8: its own window shown, its own keys, the keyboard's the screen's, its own
-;               note group; a group's windows sized to the terminals showing it); terminal size C R (the
+;               window's notes go to the writer's note group); wait (window 0's shell started by Enter: init's, for the
+;               serial port's console when the screen has one); terminal size C R (the
 ;               serial port's terminal's columns and rows: 80 x 24 as it starts; terminal size alone asks it, ESC [
 ;               18 t, and its answer sets it, as the PC tool's report does, ESC [ 8 ; R ; C t, sent as its window
-;               changes).  It reads as the state, with the window's size (size C R): the smaller of the terminals
-;               it's shown on, each whole (the screen's from vid's ctl, mode CxR), 127 x 64 at most; and keyboard
-;               screen once the console's keyboard (/kbin's) has typed: the screen has one, so a program may take
-;               it alone (terminal screen: dq0) without leaving its user blind (none: the serial port's the only one)
+;               changes).  It reads as the state, with the window's size (size C R): its
+;               terminal's (the screen's from vid's ctl, mode CxR), 127 x 64 at most; terminal serial or terminal
+;               screen; and keyboard screen once kdev has opened the screen's /kbin: there's an input controller
 ;   /wctl       new (a window), current N (window N shown); the chrome (W4): bar top, bar bottom, bar off, bar FORMAT
 ;               (console-wide), header FORMAT, footer FORMAT, header on|off, footer on|off, chrome screen|serial|both
 ;               on|off [bar] [header] [footer], status TEXT, monitor on|off (the window's), default header FORMAT,
@@ -58,7 +59,7 @@
 ;               shell, forth's send); all of them, as its keys' queue has room, the writer waiting for the rest
 ;   /kbin       the console's keyboard (the Vera X's, its input controller's: the input program writes it, what a PC
 ;               terminal sends for each key; 9front kbdfs's kbin, which its keyboard driver writes): a write's bytes
-;               are keys typed at the console, as the serial port's are (Ctrl-C and Ctrl-\ notes, the prefix and the
+;               are keys typed at the screen's console, as the serial port's are at its own (Ctrl-C and Ctrl-\ notes, the prefix and the
 ;               key after it the windows'), in a ring of their own (KI_SIZE), so /ser and /pc's frames never see
 ;               them; all of them, as the ring has room, the writer waiting for the rest.  The same file in every
 ;               window (the console's, as ser is).  Its mouse reports (CSI < B ; X ; Y M or m: the input program's,
@@ -80,7 +81,7 @@
 ; all of it on the screen, none on the serial port).  Each is rendered from its format (chr_render: %n its number, %l
 ; its label, %p its program, %s its status line (DECSASD's, or status's), %w and %G the windows, %c %r its size, %m its
 ; modes, %t %d the time and the date, %L the LEDs, %= the rest to the right, %[...] SGR's rendition, %% a %); vt.s
-; draws them.  A window's size is the smaller of the terminals it's shown on, each less its chrome rows there.
+; draws them.  A window's size is its console's terminal's, less its chrome rows there.
 ; The windows' groups (W5): a group a shell session.  Ctrl-] c asks for a new one (for /wnew's reader: wstart starts
 ; a shell there); a window made by wctl's new joins the writer's window's group (new group: one of its own).  Each
 ; group keeps the window it last showed (its focus).  The keys: Ctrl-] then a digit shows that window; Ctrl-] Tab,
@@ -145,7 +146,7 @@
 .include "cons.inc"
 .include "serial.inc"                                       ; (The serial port's layer: the base's, ser's too)
 
-            HYX2_DRIVER "cons", init, srv_serve, irq, 0, HF_BOOT, 3
+            HYX2_DRIVER "cons", init, srv_serve, irq, 0, 0, 3
 
 SRV_FLUSH       = flush                                     ; (srvlib: a reader's call ended by a note)
 SRV_OPENED      = opened                                    ;   (a fid made: its window)
@@ -197,6 +198,8 @@ ESC_NAP         = 2             ;   and an Escape alone (ESC_TICKS: then it's a 
 ESC_TICKS       = TICK_HZ / 10
 FMT_SIZE        = 64            ; A chrome format, its characters with their zero
 CLK_NAP         = 110           ; Timer 2's rounds (about 2 s) between looks at the time, the chrome showing it
+INIT_SCREEN     = 16            ; The screen console's windows, as INIT_RUN has them: from this on
+SCR_NAP         = 20            ; The screen console's look at the time, in ticks
 FL_NAP          = 28            ;   and (about half a second) a terminal told to stop: fl_watch
 FL_TICKS        = 5 * TICK_HZ   ; A terminal told to stop is told to go on after this long, whatever the ring holds
 TM_LEN          = 19            ; The time's text: "2026-10-07 20:41:05"
@@ -307,17 +310,7 @@ g_lay:      .res        WIN_MAX                             ;   its layout (LAY_
 g_zoom:     .res        WIN_MAX                             ;   <> 0: zoomed (its focus alone, as tabs) ...
 g_under:    .res        WIN_MAX                             ;   and its window last shown that doesn't float (a popup
                                                             ;   of the group's over it)
-w_sh:       .res        2                                   ; Each terminal's window (0 the serial port, 1 the screen:
-                                                            ;   its seat's; both the same, one seat) ...
-seats:      .res        1                                   ;   <> 0: a seat each (consctl's seats) ...
-seat:       .res        1                                   ;   the seat w_in is (its keys being handed out; else 0)
-ki_grp:     .res        1                                   ; The note group of the keyboard's keys (Ctrl-C's: the
-                                                            ;   screen's seat's window's; win_grp, the serial port's)
-g_tm:       .res        WIN_MAX                             ; Each group's terminals, seats on (its windows' size: those
-                                                            ;   it's shown on, or was last; 0: term's)
-tm_s:       .res        3                                   ; (seat_tm's: the groups shown, a change)
-nw_seat:    .res        1                                   ; The seat that asked for a window (/wnew's)
-ws_t:       .res        1                                   ; (win_size's: the terminals)
+sh_wait:    .res        1                                   ; <> 0: no shell in window 0 till Enter (consctl's wait)
 mk_grp:     .res        1                                   ; (w_make's: the group, $FF a new one)
 fr_w:       .res        1                                   ; (w_free's: the window)
 cr_g:       .res        1                                   ; (A group's entry, chr_render's)
@@ -423,7 +416,7 @@ ki_tail:    .res        1                                   ;   and distribute's
 ki_pfx:     .res        1                                   ;   <> 0: h_kbin's last key was the prefix (pfx's, the
                                                             ;   irq entry's, for the keyboard)
 ki_wait:    .res        1                                   ; <> 0: a /kbin writer waits for the ring's room
-ki_seen:    .res        1                                   ; <> 0: the keyboard has typed (consctl's keyboard
+ki_seen:    .res        1                                   ; <> 0: the keyboard's there (kbin opened: consctl's keyboard
                                                             ;   screen: a program may take the screen alone)
 ki_buf:     .res        KI_SIZE                             ; The keyboard's ring
 bell:       .res        1                                   ; <> 0: a BEL the shown window sent (ring's) ...
@@ -439,7 +432,7 @@ scr_cols:   .res        1                                   ;   and its size (0:
 scr_rows:   .res        1
 ser_cols:   .res        1                                   ; The serial port's terminal's size (80 x 24, or as set
 ser_rows:   .res        1                                   ;   or told)
-lay_cols:   .res        1                                   ; The windows' size: the smaller of the terminals shown on
+lay_cols:   .res        1                                   ; The windows' size: the terminal's, less its chrome
 lay_rows:   .res        1
 pc_txbuf:   .res        PC_TX_SIZE                          ; /pc: the frame going out ...
 pc_rxbuf:   .res        PC_RX_SIZE                          ;   the frame come in ...
@@ -500,6 +493,10 @@ init:
             stz         rx_head,X
             dex
             bpl         :-
+            jsr         which                               ; Which console: serial or screen (term)
+            bcc         :+
+            rts
+:
             jsr         rx_reset
             ldx         #WIN_MAX - 1
 :
@@ -529,8 +526,6 @@ init:
             sta         pc_owner
             lda         #$FF
             sta         lw
-            lda         #TERM_SERIAL | TERM_SCREEN          ; Both terminals (the screen's, if there's one: it's
-            sta         term                                ;   painted first, vt_init)
             lda         #80                                 ; The windows' size: the serial port's terminal's (the
             sta         ser_cols                            ;   screen's counted once it's opened, its size known)
             sta         lay_cols
@@ -609,12 +604,29 @@ init:
             sta         fl_poke
 :
             FAR2        vt_init
+            lda         term
+            and         #TERM_SCREEN
+            beq         :+
+            jsr         scr_open                            ; The screen's: its file, its size
+            lda         #E_NODEV
+            bcs         @fail
+            jsr         scr_size
+            lda         #1                                  ; (Its send ring never goes, nor timer 2)
+            sta         tx_busy
+:
             lda         #$FF                                ; Window 0: shown, init's note group's, a group of
             jsr         w_make                              ;   its own (0)
-            bcs         @done
+            bcc         :+
+@fail:
+            jmp         @done
+:
             lda         #INIT_TASK
             sta         win_grp
-            sta         ki_grp
+            lda         term
+            and         #TERM_SCREEN
+            beq         :+
+            jmp         @idle                               ; (The screen's: nothing of the serial port's)
+:
             lda         #LINE_ACIA
             jsr         IRQ_OWN
             bcs         @done
@@ -646,12 +658,6 @@ init:
             dey
             bne         :-
 :
-            lda         #'c'
-            jsr         SRV_REGISTER
-            bcs         @done
-            lda         #'P'
-            jsr         SRV_REGISTER                        ; (Its error is init's)
-            bcs         @done
 ; Its init doesn't end.  Between its calls, whenever something has happened (its event count: a key in, a timer's
 ; turn), the keys are handed to the windows and the terminals painted, as before and after each call: so that goes
 ; on with no program asking (a window wanted, Ctrl-] c, while the shell waits for a program; flow control's watch;
@@ -660,10 +666,22 @@ init:
 ; answer to the size asked above comes just then: painted for at once, it went out through the kernel's line (bytes
 ; of both lost on the chip: the screen homed but not cleared)
 @idle:
+            lda         term
+            and         #TERM_SCREEN
+            beq         @event
+            lda         #SCR_NAP                            ; (The screen's keys come in calls, each acted on in it:
+            ldx         #0                                  ;   just the time's left to look at, the clock's and an
+            jsr         SRV_NAP                             ;   Escape's reader's; timer 2 is the serial port's)
+            lda         esc_wait
+            beq         @look
+            inc         TASK_EVENT
+            bra         @look
+@event:
             ldy         ev_seen
             lda         #0
             tax
             jsr         SRV_NAP
+@look:
             lda         TASK_EVENT
             sta         ev_seen
             lda         live
@@ -672,6 +690,41 @@ init:
             jsr         pump
             bra         @idle
 
+@done:
+            rts
+
+; Which console this is, from its arguments (r0): serial, or none, the serial port's (#c, and #P: /pc); screen, the
+; Vera X's (#k: its screen, and the keyboard and mouse kdev writes to its kbin).  Its devices registered first: the
+; same console started twice ends here.  OUT: term; C = 0; or C = 1, .A: E_INVAL, E_EXIST, E_NODEV (no Vera X)
+which:
+            MOVR        p, r0
+            lda         (p)
+            beq         @serial
+            lda         #<s_serial_w
+            ldx         #>s_serial_w
+            jsr         word_is
+            beq         @serial
+            lda         #<s_screen_w
+            ldx         #>s_screen_w
+            jsr         word_is
+            beq         @screen
+            lda         #E_INVAL
+            sec
+            rts
+@serial:
+            lda         #TERM_SERIAL
+            sta         term
+            lda         #'c'
+            jsr         SRV_REGISTER
+            bcs         @done
+            lda         #'P'
+            jmp         SRV_REGISTER
+@screen:
+            lda         #TERM_SCREEN
+            sta         term
+            lda         #'k'
+            jsr         SRV_REGISTER
+            bcs         @done
 @done:
             rts
 
@@ -883,26 +936,20 @@ distribute:
             jsr         d_swap                              ; (The keyboard's only)
             inc         d_src
 :
-            lda         ls_w                                ; (The list, or the view, no seat's window: gone)
+            lda         ls_w                                ; (The list, or the view, not shown: gone)
             bmi         :+
-            cmp         w_sh
-            beq         :+
-            cmp         w_sh + 1
+            cmp         w_in
             beq         :+
             FARN        3, ls_close
 :
             lda         vv_w
             bmi         @byte
-            cmp         w_sh
-            beq         @byte
-            cmp         w_sh + 1
+            cmp         w_in
             beq         @byte
             jsr         vv_close
 @byte:
             jsr         d_get
             bcc         :+
-            ldy         #0                                  ; (The serial port's seat's again)
-            jsr         seat_in
             jmp         paste_feed                          ; (Then a paste's next keys)
 :
             ldx         d_src                               ; (The keyboard's: no frames)
@@ -917,11 +964,15 @@ distribute:
             jsr         pc_rx
             bcc         @byte
 @keys:
-            ldy         seats                               ; (Seats: the key's source's, the keyboard's the
-            beq         @kseat                              ;   screen's)
-            ldy         d_src
-            jsr         seat_in
-@kseat:
+            ldx         sh_wait                             ; (No shell yet: Enter starts it, and no other key does)
+            beq         :+
+            cmp         #CR
+            bne         @byte
+            stz         sh_wait
+            lda         #0
+            jsr         INIT_RUN
+            bra         @byte
+:
             ldx         d_pfx
             bne         @command
             cmp         kb_pfx
@@ -932,7 +983,7 @@ distribute:
 @key:
             pha                                             ; (To the window, or the list's or the view's; then the
             ldx         ls_w                                ;   console's look: the window's decoder drops the
-            bmi         :+                                  ;   sequences that aren't keys; the seat's alone)
+            bmi         :+                                  ;   sequences that aren't keys)
             cpx         w_in
             bne         :+
             FARN        3, ls_key
@@ -1027,7 +1078,7 @@ distribute:
 @same:                                                      ; (No window shown anew: the keys' note group the shown
             ldx         w_in                                ;   one's still)
             lda         w_group,X
-            jsr         grp_set
+            sta         win_grp
             jmp         @byte
 
 @done:
@@ -1201,8 +1252,6 @@ k_none:
             rts
 
 k_new:                                                      ; A group wanted (for /wnew's reader)
-            ldy         seat
-            sty         nw_seat
             lda         #1
             sta         want_new
             inc         TASK_EVENT
@@ -1254,8 +1303,6 @@ k_split:
 :
             lda         #0
             sta         g_zoom,Y
-            ldy         seat
-            sty         nw_seat
             lda         #2
             sta         want_new
             inc         TASK_EVENT
@@ -2351,7 +2398,7 @@ focus_tell:
             inc         TASK_EVENT
             rts
 
-; Window .X shown, with the keys: painted on both terminals (pump)
+; Window .X shown, with the keys: painted (pump)
 w_show:
             ldy         w_in                                ; (Within the group shown: its raw readers told)
             lda         w_grp,Y
@@ -2362,16 +2409,6 @@ w_show:
             jsr         focus_tell
 :
             stx         w_in
-            txa                                             ; (The seat's window: both terminals', one seat)
-            ldy         seats
-            beq         @both
-            ldy         seat
-            sta         w_sh,Y
-            bra         @sh
-@both:
-            sta         w_sh
-            sta         w_sh + 1
-@sh:
             ldy         w_grp,X                             ; (Its group's focus; not floating, what its popups float
             txa                                             ;   over)
             sta         g_focus,Y
@@ -2382,95 +2419,12 @@ w_show:
 @flt:
             stz         w_act,X                             ; (Its activity seen)
             lda         w_group,X
-            jsr         grp_set
-            lda         #1                                  ; Its terminal painted (seats: the other's too if it shows
-            ldy         seats                               ;   this group)
-            beq         @all
-            ldy         seat
-            sta         ts_ser,Y
-            tya
-            eor         #1
-            tay
-            lda         w_sh,Y
-            tay
-            lda         w_grp,Y
-            cmp         w_grp,X
-            bne         @tm
-            lda         #1
-@all:
+            sta         win_grp
+            lda         #1                                  ; Its terminal painted
             sta         ts_ser
             sta         ts_scr
-@tm:
-            phx
-            jsr         seat_tm
-            plx
             inc         TASK_EVENT                          ; (Its readers and writers, and the last one's, look
             rts                                             ;   again)
-
-; Seat .Y's (0 the serial port's, 1 the screen's): w_in its window, seat it.  Keeps .A, .X; C
-seat_in:
-            pha
-            sty         seat
-            lda         w_sh,Y
-            sta         w_in
-            pla
-            rts
-
-; .A: the note group of the seat's keys (Ctrl-C's): the serial port's (win_grp, the irq entry's) or the keyboard's
-; (ki_grp); both, one seat.  Keeps .X
-grp_set:
-            ldy         seats
-            beq         :+
-            ldy         seat
-            bne         :++
-:
-            sta         win_grp
-            ldy         seats
-            bne         :++
-:
-            sta         ki_grp
-:
-            rts
-
-; Seats: each group's terminals (g_tm: its windows' size's) as the seats show it, one or both (a group no seat shows
-; keeping its last); a change, the sizes found again (relayout).  Modifies .A, .X, .Y
-seat_tm:
-            lda         seats
-            beq         @done
-            stz         tm_s + 2
-            ldy         w_sh
-            lda         w_grp,Y
-            sta         tm_s
-            ldy         w_sh + 1
-            lda         w_grp,Y
-            sta         tm_s + 1
-            ldx         tm_s
-            lda         #TERM_SERIAL
-            jsr         @set
-            ldx         tm_s + 1
-            lda         #TERM_SCREEN
-            jsr         @set
-            lda         tm_s + 2
-            beq         @done
-            lda         n                                   ; (relayout's n: w_free's)
-            pha
-            jsr         relayout
-            pla
-            sta         n
-@done:
-            rts
-@set:                                                       ; (Group .X on terminal .A, and the other's if both show it)
-            ldy         tm_s
-            cpy         tm_s + 1
-            bne         :+
-            lda         #TERM_SERIAL | TERM_SCREEN
-:
-            cmp         g_tm,X
-            beq         :+
-            sta         g_tm,X
-            inc         tm_s + 2
-:
-            rts
 
 ; A window made: the lowest free, in group .A ($FF: a group of its own, the lowest free).  OUT: C = 0, .X = it; or
 ; C = 1, .A = E_NOMEM
@@ -2627,25 +2581,10 @@ w_free:
             jsr         relayout
             pla
             sta         n
-            lda         seat                                ; Shown (each seat it was shown on): its group's focus
-            pha                                             ;   there now, or (gone) the next group's
-            ldy         #0
-            lda         seats
-            beq         @seat
-            iny
-@seat:
-            lda         fr_w
-            cmp         w_sh,Y
-            bne         @nseat
-            phy
-            jsr         seat_in
-            jsr         @show
-            ply
-@nseat:
-            dey
-            bpl         @seat
-            ply
-            jmp         seat_in
+            lda         fr_w                                ; Shown: its group's focus there now, or (gone) the
+            cmp         w_in                                ;   next group's
+            beq         @show
+            rts
 @show:
             ldy         n
             lda         g_used,Y
@@ -3033,7 +2972,7 @@ dec_add:
             sta         p
             rts
 
-; Each window's size (win_size: the smaller of the terminals it's shown on, each less its chrome there): a change
+; Each window's size (win_size: the terminal's, less its chrome there): a change
 ; resizes it (vt.s), tells its raw reader (KEY_RESIZE), and has the terminals painted again.  Modifies .A, .X, .Y, n
 relayout:
             stz         rl_chg
@@ -3071,38 +3010,23 @@ relayout:
 
 ; Window .X resized: each terminal showing its group to be painted.  Keeps .X
 rl_mark:
-            ldy         w_sh
+            ldy         w_in
             lda         w_grp,Y
             cmp         w_grp,X
             bne         :+
             lda         #1
             sta         ts_ser
-:
-            ldy         w_sh + 1
-            lda         w_grp,Y
-            cmp         w_grp,X
-            bne         :+
-            lda         #1
             sta         ts_scr
 :
             rts
 
-; lay_cols, lay_rows: window .X's size: the smaller of the terminals it's shown on (the screen's once its size is
-; known), each less its chrome rows there; WIN_COLS x WIN_ROWS at most.  Keeps .X.  Modifies .A, .Y, n
+; lay_cols, lay_rows: window .X's size: its terminal's (the screen's once its size is known), less its chrome rows; WIN_COLS x WIN_ROWS at most.  Keeps .X.  Modifies .A, .Y, n
 win_size:
             lda         #WIN_COLS
             sta         lay_cols
             lda         #WIN_ROWS
             sta         lay_rows
-            lda         term                                ; (Seats: the terminals its group's shown on)
-            ldy         seats
-            beq         :+
-            ldy         w_grp,X
-            and         g_tm,Y
-            bne         :+
             lda         term
-:
-            sta         ws_t
             and         #TERM_SERIAL
             beq         @screen
             ldy         #0
@@ -3114,7 +3038,7 @@ win_size:
             jsr         tile_dims
             jsr         @min
 @screen:
-            lda         ws_t
+            lda         term
             and         #TERM_SCREEN
             beq         @done
             lda         scr_st
@@ -3573,8 +3497,6 @@ h_wnew:
 new_window:
             lda         want_new
             stz         want_new
-            ldy         nw_seat                             ; (The seat that asked's)
-            jsr         seat_in
             cmp         #2                                  ; (Ctrl-] s, v: in the shown window's group; Ctrl-] c, a
             lda         #$FF                                ;   group of its own: a shell session)
             bcc         :+
@@ -3584,14 +3506,9 @@ new_window:
             jsr         w_make
             bcs         @done
             jsr         w_show                              ; (The user's: shown, as rio's new window is)
-            ldy         #0
-            jsr         seat_in
             clc
-            rts
-
 @done:
-            ldy         #0                                  ; (.A, C kept)
-            jmp         seat_in
+            rts
 
 ; A window wanted, and nobody reading /wnew: it's made, and init started in it (INIT_RUN: the kernel starts init
 ; with the window's number as its argument, and init becomes its shell)
@@ -3603,6 +3520,11 @@ new_init:
             jsr         new_window
             bcs         @done
             txa
+            ldy         term                                ; (The screen console's: 16 on)
+            cpy         #TERM_SCREEN
+            bne         :+
+            ora         #INIT_SCREEN
+:
             jsr         INIT_RUN
 @done:
             rts
@@ -3692,12 +3614,12 @@ h_kbdin:
 ; Its writer is kdev, busy with its look while it waits for the answer: so the console calls kdev for nothing, ever
 ; (the time's the kernel's: tm_get), or the two could each wait for the other for good
 h_kbin:
+            sta         ki_seen                             ; (Its open too: not 0, any request)
             cmp         #R_WRITE
             beq         :+
             clc
             rts
 :
-            sta         ki_seen                             ; (R_WRITE: not 0)
             lda         ki_tail                            ; The ring's room (a key's place kept free) ...
             clc
             sbc         ki_head
@@ -3765,7 +3687,7 @@ ki_key:
             bcs         :+
             tay
             lda         w_group,Y
-            sta         ki_grp
+            sta         win_grp
 :
             txa
             bra         @store
@@ -3777,7 +3699,7 @@ ki_key:
 @kill:
             lda         #1 << (NOTE_KILL - 1)
 @note:
-            ldx         ki_grp
+            ldx         win_grp
             php
             sei
             jsr         NOTE_QUEUE
@@ -7413,14 +7335,14 @@ c_group:
             ldx         z:srv_id
             lda         TASK_INBOX + RQ_GROUP
             sta         w_group,X
-            cpx         w_sh
+            cpx         w_in
             bne         :+
             sta         win_grp
 :
-            cpx         w_sh + 1
-            bne         :+
-            sta         ki_grp
-:
+            ldx         #1 << (NOTE_INTERRUPT - 1)          ; (Claimed: Ctrl-C and Ctrl-\ are notes, if they weren't:
+            stx         rx_kind + CTRL_C                    ;   c_wait)
+            ldx         #1 << (NOTE_KILL - 1)
+            stx         rx_kind + CTRL_BSL
             clc
             rts
 
@@ -7491,22 +7413,10 @@ gen_consctl:
             pla
             ldx         #0
             jsr         srv_tputdec
-            lda         #<s_terminal                        ; The terminals the windows are shown on (the screen
-            ldx         #>s_terminal                        ;   only if there's one)
+            lda         #<s_terminal                        ; The terminal it is
+            ldx         #>s_terminal
             jsr         srv_tputs
             lda         term
-            and         #TERM_SCREEN
-            beq         :+
-            jsr         scr_open
-            lda         term
-            bcc         :++
-:
-            lda         #TERM_SERIAL
-:
-            ldy         seats                               ; (Seats: both on, each a seat)
-            beq         :+
-            lda         #4
-:
             asl
             tax
             lda         term_names - 2,X
@@ -7526,94 +7436,21 @@ gen_consctl:
             clc
             rts
 
-; screen, serial, both: where the windows are shown (all of them); a terminal turned on is repainted.  screen with
-; no screen: E_NODEV (both: the serial port alone, then)
-c_screen:
-            lda         #TERM_SCREEN
-            bra         c_term
-
-c_serial:
-            lda         #TERM_SERIAL
-            bra         c_term
-
-; seats: a seat each, the screen's and the serial port's (both on): its own window shown, its own keys (the keyboard's
-; the screen's).  No screen: E_NODEV
-c_seats:
-            jsr         c_both
-            bcs         @done
-            lda         scr_st
-            cmp         #1
-            beq         :+
-            lda         #E_NODEV
-            sec
-            rts
-:
+; wait: window 0's shell started by Enter (init's, for the serial console when the screen has one: distribute), every
+; other key dropped till then, Ctrl-C and Ctrl-\ too (their note group is still init's)
+c_wait:
             lda         #1
-            sta         seats
-            ldx         #WIN_MAX - 1                        ; (Every group on both, till a seat leaves it)
-            lda         #TERM_SERIAL | TERM_SCREEN
-:
-            sta         g_tm,X
-            dex
-            bpl         :-
-            clc
-@done:
-            rts
-
-c_both:
-            lda         #TERM_SERIAL | TERM_SCREEN
-c_term:
-            sta         m
-            and         #TERM_SCREEN
-            beq         @set
-            jsr         scr_open
-            bcc         @set
-            lda         m
-            and         #TERM_SERIAL
-            bne         @set
-            lda         #E_NODEV
-            sec
-            rts
-
-@set:
-            lda         seats                               ; (Seats no more: one seat, the serial port's)
-            beq         :+
-            stz         seats
-            lda         w_sh
-            sta         w_sh + 1
-            tay
-            lda         w_group,Y
-            sta         ki_grp
-            lda         #1                                  ; (The screen's: the serial port's window now)
-            sta         ts_scr
-:
-            lda         term                                ; Those turned on: repainted
-            eor         #$FF
-            and         m
-            lsr
-            bcc         :+
-            ldy         #1
-            sty         ts_ser
-:
-            lsr
-            bcc         :+
-            ldy         #1
-            sty         ts_scr
-:
-            lda         m
-            sta         term
-            jsr         relayout                            ; (The windows' size: of those on)
-            inc         TASK_EVENT                          ; (A writer waiting for the line's room looks again)
+            sta         sh_wait
+            stz         rx_kind + CTRL_C
+            stz         rx_kind + CTRL_BSL
             clc
             rts
 
-; terminal screen, serial, both, seats: as screen, serial, both, seats.  terminal size C R: the serial port's terminal's
-; size; terminal size: asked of it (ESC [ 18 t: its answer, ESC [ 8 ; R ; C t, sets it)
+; terminal size C R: the serial port's terminal's size; terminal size: asked of it (ESC [ 18 t: its answer,
+; ESC [ 8 ; R ; C t, sets it).  The screen's is its mode's: E_NODEV
 c_terminal:
             lda         z:srv_argn
-            bne         :+
-            jmp         @inval
-:
+            beq         @bad
             lda         srv_argp
             sta         p
             lda         srv_argp + 1
@@ -7621,30 +7458,15 @@ c_terminal:
             lda         #<s_size_w
             ldx         #>s_size_w
             jsr         word_is
-            beq         @size
-            lda         #<s_screen_w
-            ldx         #>s_screen_w
-            jsr         word_is
-            bne         :+
-            jmp         c_screen
-:
-            lda         #<s_serial_w
-            ldx         #>s_serial_w
-            jsr         word_is
-            bne         :+
-            jmp         c_serial
-:
-            lda         #<s_both_w
-            ldx         #>s_both_w
-            jsr         word_is
-            bne         :+
-            jmp         c_both
-:
-            lda         #<s_seats_w
-            ldx         #>s_seats_w
-            jsr         word_is
-            bne         @inval
-            jmp         c_seats
+            bne         @bad
+            lda         term
+            and         #TERM_SERIAL
+            bne         @size
+            lda         #E_NODEV
+            sec
+            rts
+@bad:
+            jmp         @inval
 @size:
             lda         z:srv_argn
             cmp         #1
@@ -7785,11 +7607,8 @@ gen_wctl:
             ldx         #0
             jsr         srv_tputdec
             ldx         cnt
-            cpx         w_sh
-            beq         :+
-            cpx         w_sh + 1
-            bne         :++
-:
+            cpx         w_in
+            bne         :+
             lda         #<s_shown
             ldx         #>s_shown
             jsr         srv_tputs
@@ -8619,11 +8438,32 @@ rate_name_hi: .byte     >s_300, >s_600, >s_1200, >s_2400, >s_4800, >s_9600, >s_1
 SRV_TREES:
             .byte       'c'
             .word       srv_tree
+            .byte       'k'
+            .word       scr_tree
             .byte       'P'
             .word       pc_tree
             .byte       0
 pc_tree:
             SRV_ENTRY   s_root,    $FF, SK_RAW,  pc_serve,    SM_READ | SM_WRITE, 0     ; (#P: pc_serve does it all)
+            .word       0
+; (The screen's console's: the same, the serial port's files in no directory)
+scr_tree:
+            SRV_ENTRY   s_root,    $FF, SK_DIR,  0,           SM_READ,            0     ; 0
+            SRV_ENTRY   s_cons,    0,   SK_DATA, h_cons,      SM_READ | SM_WRITE, 0     ; 1
+            SRV_ENTRY   s_consctl, 0,   SK_CTL,  cons_cmds,   SM_READ | SM_WRITE, 7     ; 2 (reads as 7: ENT_CONSCTL)
+            SRV_ENTRY   s_wctl,    0,   SK_CTL,  wctl_cmds,   SM_READ | SM_WRITE, 8     ; 3 (reads as 8)
+            SRV_ENTRY   s_wnew,    0,   SK_DATA, h_wnew,      SM_READ,            0     ; 4
+            SRV_ENTRY   s_ser,     $FE, SK_DATA, h_ser,       SM_READ | SM_WRITE, 0     ; 5
+            SRV_ENTRY   s_serctl,  $FE, SK_CTL,  ser_cmds,    SM_READ | SM_WRITE, 9     ; 6 (reads as 9)
+            SRV_ENTRY   s_consctl, $FE, SK_TEXT, gen_consctl, SM_READ,            0     ; 7 (the ctl files' states:
+            SRV_ENTRY   s_wctl,    $FE, SK_TEXT, gen_wctl,    SM_READ,            0     ; 8   in no directory)
+            SRV_ENTRY   s_serctl,  $FE, SK_TEXT, gen_serctl,  SM_READ,            0     ; 9
+            SRV_ENTRY   s_kbdin,   0,   SK_DATA, h_kbdin,     SM_WRITE,           0     ; 10
+            SRV_ENTRY   s_text,    0,   SK_DATA, h_text,      SM_READ,            0     ; 11
+            SRV_ENTRY   s_label,   0,   SK_DATA, h_label,     SM_READ | SM_WRITE, 0     ; 12
+            SRV_ENTRY   s_snarf,   0,   SK_DATA, h_snarf,     SM_READ | SM_WRITE, 0     ; 13
+            SRV_ENTRY   s_kbin,    0,   SK_DATA, h_kbin,      SM_WRITE,           0     ; 14
+            SRV_ENTRY   s_ser9p,   $FE, SK_DATA, h_ser9p,     SM_READ | SM_WRITE, 0     ; 15
             .word       0
 srv_tree:
             SRV_ENTRY   s_root,    $FF, SK_DIR,  0,           SM_READ,            0     ; 0
@@ -8649,10 +8489,7 @@ cons_cmds:
             .word       s_keys_w, c_keys
             .word       s_scroll_w, c_scroll
             .word       s_group_w, c_group
-            .word       s_screen_w, c_screen
-            .word       s_serial_w, c_serial
-            .word       s_both_w, c_both
-            .word       s_seats_w, c_seats
+            .word       s_wait_w, c_wait
             .word       s_terminal_w, c_terminal
             .word       0
 wctl_cmds:
@@ -8805,8 +8642,8 @@ s_group_w:  .byte       "group", 0
 s_screen_w: .byte       "screen", 0
 s_serial_w: .byte       "serial", 0
 s_both_w:   .byte       "both", 0
-s_seats_w:  .byte       "seats", 0
-term_names: .word       s_serial_w, s_screen_w, s_both_w, s_seats_w ; (term 1-3; seats)
+s_wait_w:   .byte       "wait", 0
+term_names: .word       s_serial_w, s_screen_w, s_both_w    ; (term 1, 2; chrome's 3, both)
 term_bits:  .byte       CH_ALL, CH_ALL << 4, CH_ALL | (CH_ALL << 4) ; (chrome's terminals: serial, screen, both)
 s_terminal: .byte       LF, "terminal ", 0
 s_keyboard: .byte       LF, "keyboard screen", 0

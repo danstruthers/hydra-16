@@ -135,7 +135,7 @@ int __fastcall__ hy_wctl (const char* s);                   /* A line to its wct
 #define HY_WGROUP           1                               /* hy_wnew's: the window in a group of its own */
 int __fastcall__ hy_wnew (unsigned char flags);             /* A window made (not shown), in this one's group (wctl's
                                                             **   new; HY_WGROUP: new group): its number, its files
-                                                            **   #cN (#cN/cons ...), or -1.  It goes with its last
+                                                            **   #cN (#cN/cons ...; $console's, #kN, on the screen), or -1.  It goes with its last
                                                             **   cons closed (the new-window command's: a program in
                                                             **   one) */
 

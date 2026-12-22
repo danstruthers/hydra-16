@@ -53,9 +53,9 @@ read: banana
 
 ```session
 > FILES "/rom/lib"
-as/             bank/           basic/          edit/           font/
-forth/          hylang/         namespace       profile         shell
-windows
+as/             bank/           basic/          boot            edit/
+font/           forth/          hylang/         namespace       profile
+shell           windows
 ```
 
 ## 24.2 The terminal
@@ -97,7 +97,7 @@ Total:  $1,234.50
 
 ```session
 > PRINT SHELL$("date")
-2000-01-01 00:00:05
+2000-01-01 00:00:06
 > PRINT ENV$("path")
 . /bin
 ```
@@ -188,6 +188,9 @@ mode first:
 `M x,y` (to a point, or by so much with `+` or `-`); `B` before a move (don't draw it) and `N` (come back after it);
 `C n` (the colour); `S n` (the scale: *n* quarter-dots a step); `A n` (turn *n* quarter turns) and `TA n` (turn *n*
 degrees). So `DRAW "C2 R40 D40 L40 U40"` draws a green square.
+
+The screen's own text stays on top of the picture. If you're typing at the serial terminal, hide it before you start
+BASIC, with `echo text off >/dev/vid/ctl`, and the picture is seen alone.
 
 ```text
 SCREEN 13

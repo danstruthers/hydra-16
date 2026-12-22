@@ -136,8 +136,8 @@ clean start) pass.
 ## The clock chip in task F's RAM
 
 A DS1747 in U7's socket puts its clock's registers at the chip's top 8 bytes, which are task F's `$7FF8-$7FFF`.  So task
-F's program must keep out of its own last 8 bytes, and only the kernel's `RTC` call should touch them.  The base and
-HydraOS run their serial driver in task F, and keep its RAM below `$7F00`.
+F's program must keep out of its own last 8 bytes, and only the kernel's `RTC` call should touch them.  The base
+runs its serial driver in task F, and HydraOS its storage driver, their RAM kept below `$7F00`.
 
 ---
 

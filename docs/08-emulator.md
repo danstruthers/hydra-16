@@ -136,7 +136,10 @@ The emulator sees everything, so it's the easiest place to find a bug:
 
 * **`--vera`** puts a Vera X in slot 0, and **`--smc`** its keyboard and mouse controller.
 * **`-i --view`** shows the screen live at http://localhost:8016, its keys and mouse the controller's, while the
-  terminal stays the serial console.
+  terminal stays the serial console.  They're [two
+  consoles](04-drivers/serial.md#two-consoles-the-serial-port-and-the-screen), each with its own shell: with `--smc` the
+  screen's starts at once, and the serial port's when you press Enter; without it, both start at once, and only the
+  serial port's can be typed at.
 * **`-i --sound`** plays the sound in a browser (the same page as `--view`'s; press its Sound button), some 0.15 s
   behind: the YM2151 (a sample-exact port of ymfm), and with `--vera` the PSG and the PCM.  **`--wav FILE`** records it.
 * **`--screen`** prints the text screen after a run, and **`--frame-png FILE`** saves it.
@@ -145,7 +148,7 @@ The emulator sees everything, so it's the easiest place to find a bug:
 $ node sim/run.js -i --vera --smc --view --sound
 ```
 
-is the whole machine: open http://localhost:8016 for the screen and sound, and type in either window.
+is the whole machine: open http://localhost:8016 for the screen and sound, and type in either window: each is a console of its own.
 
 ---
 
@@ -161,7 +164,7 @@ the disk.  `build.js` makes it too, after the images, and it's in Git with them 
 it names them by their checksum, not the commit), so it's there ready made, with no Node.js.  `--serve` serves it
 at http://localhost:8017.
 
-* The serial console is a terminal in the page, with the Vera X's screen beside it.
+* The serial console is a terminal in the page, with the Vera X's screen, a console of its own, beside it.
 * **Setup** has the Vera X card, its keyboard and mouse, the clock chip, the memory cards, and SD cards: HydraOS's card
   as it starts, a new blank one, or an image loaded from the PC.  Cards are kept in the browser, and saved as image
   files.

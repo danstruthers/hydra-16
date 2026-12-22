@@ -130,8 +130,8 @@ With the power off:
 4. **An SD card module** on J18 (device 0), with a card, if you have one.
 5. **The serial cable** from J3 to the terminal.
 
-**The terminal's settings:** 9600 baud, 8 data bits, no parity, 1 stop bit (9600 8N1), hardware flow control
-(RTS/CTS), and VT100 or xterm emulation.
+**The terminal's settings:** 9600 baud, 8 data bits, no parity, 1 stop bit (9600 8N1), flow control XON/XOFF
+(not hardware, RTS/CTS: [the ACIA](devices.md#the-acia-65c51-and-the-serial-port)), and VT100 or xterm emulation.
 
 ---
 
@@ -146,11 +146,8 @@ POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
 RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
 POST ok
 RAM modules: 03
-task F: cons
-task E: storage
-task D: kdev
-task C: snd
-task B: vid
+task F: storage
+task E: kdev
 task 1: init
 HydraOS 1.0 for the Hydra-16
 init: up in task 01
@@ -159,7 +156,9 @@ HyForth (Forth 2012), bye to end
 />
 ```
 
-(`task A: vid` starts and ends at once without a Vera X.)  With the base's ROMs, Woz's monitor comes up instead:
+(The other drivers, the console's among them, are started by [the boot
+script](../03-base/boot.md#hydraoss-boot-script).  With a Vera X and its keyboard controller, the shell comes up on the
+screen instead, and the terminal says `press Enter for a shell`.)  With the base's ROMs, Woz's monitor comes up instead:
 
 ```
 Hydra-16: kernel 0.1, ABI 1

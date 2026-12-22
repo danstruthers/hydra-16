@@ -94,10 +94,12 @@ You can also scroll back through old lines with the mouse wheel, and drag across
 ### The Vera X screen
 
 Below the console is the screen of the **Vera X**, the Hydra's optional video card. When the Vera X is plugged in
-(it is, in the emulator, unless you turn it off), HydraOS shows its windows on this screen as well as on the serial
-console. Programs can also draw pictures, move sprites and play sounds through the Vera X; Chapter 16 shows you how.
+(it is, in the emulator, unless you turn it off), this screen is a second console, with a shell of its own: what you
+type in the serial console doesn't show there. Programs can also draw pictures, move sprites and play sounds through the Vera X; Chapter 16 shows you how.
 If you turn on the Vera X's keyboard and mouse in Setup, click on the screen and you can type and use the mouse
-there, just as on a real Hydra with a keyboard and mouse plugged in.
+there, just as on a real Hydra with a keyboard and mouse plugged in. The screen is then the Hydra's main console: it
+shows the start-up messages, and the serial console says `press Enter for a shell`. Click there and press
+<kbd>RETURN</kbd> to have a shell in it too.
 
 ### Setup
 
@@ -219,7 +221,8 @@ Vera X card and its keyboard and mouse, and shows the Vera X's screen in your we
 node reborn/sim/run.js -i --vera --smc --view
 ```
 
-Open **http://localhost:8016** in your browser to see the screen, and click on it to use its keyboard and mouse.
+Open **http://localhost:8016** in your browser to see the screen, and click on it to use its keyboard and mouse. Your
+terminal is still the serial console: press <kbd>RETURN</kbd> there for a shell in it too.
 The most useful options are:
 
 | Option | What it does |

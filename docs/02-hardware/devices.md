@@ -108,9 +108,13 @@ The serial port is the Hydra's console: everything in this book is typed at a te
 * The ACIA's clock is **`SER_CLK`, 1.790 MHz**, not the 1.8432 MHz its baud rate table assumes.  So every rate is 2.9%
   slow: 9600 baud is really about 9,320.  Terminals and USB serial adapters accept that.
 * The rates the board has are the ACIA's table's: 300, 600, 1200, 2400, 4800, 9600, 19200, and 115200 (the ACIA's
-  clock divided by 16).  Both the base and HydraOS start at **9600 baud, 8 data bits, no parity, 1 stop bit**, with
-  RTS/CTS.  HydraOS can change the rate (`echo b115200 >/dev/serctl`).
+  clock divided by 16).  Both the base and HydraOS start at **9600 baud, 8 data bits, no parity, 1 stop bit**.
+  HydraOS can change the rate (`echo b115200 >/dev/serctl`), and its flow control is **XON/XOFF**
+  ([the serial console](../04-drivers/serial.md#the-serial-line)).
 * DCD and DSR are tied active (to ground).
+* **~RTS is always on** (low): the drivers never raise it, because the 65C51 turns its transmitter off while its ~RTS
+  is high.  So the Hydra holds a terminal back with XOFF, not with RTS, and a terminal should be set to XON/XOFF, not
+  to hardware flow control.
 * A **WDC W65C51N** works too, with the BIOS ROM for it (`bios_wdc.bin`): its transmitter's status bit and interrupt
   don't work, so the drivers time each byte instead.
 
@@ -127,7 +131,7 @@ build does this, on either chip.
 | 3 | The Hydra receives (ACIA RxD) | in |
 | 5 | Ground | |
 | 7 | ACIA ~CTS, from the terminal's RTS (through J30) | in |
-| 8 | ACIA ~RTS, to the terminal's CTS | out |
+| 8 | ACIA ~RTS, to the terminal's CTS (always on) | out |
 | 1, 4, 6, 9 | Not connected | |
 
 **The cable.** A USB serial adapter's male plug goes straight into J3. An extension between them is a
@@ -190,7 +194,7 @@ The board has no clock chip of its own: the time comes from a **Dallas DS1747** 
 of the HM628512.  The DS1747 is a 512K static RAM with a battery and a real-time clock inside, in the same pinout; its
 clock's eight registers are its top 8 bytes.  Since `T0-T3` drive U7's A15-A18, those are task F's `$7FF8-$7FFF`.
 
-* Task F's program (the serial driver, `ser` or `cons`) keeps its RAM below `$7FF8`, so nothing else writes there.
+* Task F's program (the base's serial driver, `ser`; HydraOS's `storage`) keeps its RAM below `$7FF8`, so nothing else writes there.
 * The kernel's `RTC` call reads and sets the chip's registers; `kdev` sets the system's clock from the chip as it
   starts, and `/dev/time` (`date`) sets both the system's clock and the chip's.
 * The rest of the chip is task RAM as before, kept while the power's off.

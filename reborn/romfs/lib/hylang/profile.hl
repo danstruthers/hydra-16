@@ -6,7 +6,9 @@
 
 (do
   =(w (env "window"))
-  (if (and w (not (== w "0")))
-    (do (unmount "/dev" "#c") (bind (+ "#c" w) "/dev" :after))
-    NIL))
+  (if (== (env "console") "#k")          ; (The screen's: ahead of the serial port's files)
+    (do (unmount "/dev" "#c") (bind (+ "#k" w) "/dev" :after) (bind "#c" "/dev" :after))
+    (if (and w (not (== w "0")))
+      (do (unmount "/dev" "#c") (bind (+ "#c" w) "/dev" :after))
+      NIL)))
 (dev.write "/dev/consctl" "group")

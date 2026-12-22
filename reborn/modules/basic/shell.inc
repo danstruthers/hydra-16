@@ -865,19 +865,32 @@ env_first:
 ; ---- basic -l: the login
 
 ; The login shell's start (main's, for -l): its namespace (newns), its window's console at /dev (not window 0's:
-; #c's taken off it, #c$window put after it, as rc's /lib/profile does), its notes its note group's (/dev/consctl's
+; #c's taken off it, $console$window put after it, as rc's /lib/profile does), its notes its note group's (/dev/consctl's
 ; group); then /lib/basic/profile.bas opened, its lines run as typed ones (sh_getline), then the prompt
 sh_login:
             jsr         newns_do
             LDR         r0, s_window                        ; Its window: not 0?
             jsr         env_pword
+            LDR         r0, s_console                       ; Its console: the screen's (#k), or the serial port's?
+            jsr         ram_path
+            LDR         r1, pword3
+            lda         #SW_MAX
+            jsr         env_first
+            lda         pword3 + 1
+            cmp         #'k'
+            beq         :++
             lda         pword
-            beq         @group
+            beq         @serial0
             cmp         #'0'
             bne         :+
             lda         pword + 1
-            beq         @group
+            bne         :+
+@serial0:
+            jmp         @group
 :
+            lda         #'c'
+:
+            pha
             LDR         r0, s_conc                          ; unmount '#c' /dev
             jsr         ram_path
             ldx         #4
@@ -890,7 +903,7 @@ sh_login:
             jsr         UNMOUNT
             lda         #'#'                                ; bind -a '#c'$window /dev
             sta         pword2
-            lda         #'c'
+            pla
             sta         pword2 + 1
             ldy         #0
 :
@@ -902,6 +915,14 @@ sh_login:
             bcc         :-
 :
             LDR         r0, pword2
+            LDR         r1, pword3
+            lda         #MAFTER
+            jsr         BIND
+            lda         pword2 + 1                          ; The screen's: the serial port's files (ser ...) after
+            cmp         #'k'                                ;   it
+            bne         @group
+            LDR         r0, s_conc
+            jsr         ram_path
             LDR         r1, pword3
             lda         #MAFTER
             jsr         BIND
@@ -946,6 +967,7 @@ sh_login:
             rts
 
 s_conc:     .byte       "#c", 0
+s_console:  .byte       "console", 0
 s_dev:      .byte       "/dev", 0
 s_shctl:  .byte       "/dev/consctl", 0
 s_group:    .byte       "group"

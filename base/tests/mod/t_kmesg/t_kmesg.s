@@ -145,7 +145,32 @@ main:
             lda         total + 1
             EXPECT_A    >KMESG_SIZE, "  (its high byte)"
 
+; ---- Written: kept, after what's there (on the serial port too, but the console driver has that)
+            LDR         r0, s_kmesg
+            lda         #O_WRITE
+            jsr         OPEN
+            sta         fd
+            EXPECT_OK   "OPEN #n/kmesg for writing"
+            LDR         r0, s_note
+            LDR         r1, 5
+            lda         fd
+            jsr         WRITE
+            sta         byte0
+            LDR         r0, buf                             ; (Read back before a line's printed: it's kept too)
+            LDR         r1, 16
+            LDR         r2, KMESG_SIZE - 6
+            jsr         KMESG
+            lda         byte0
+            EXPECT_A    5, "5 bytes written"
+            lda         buf
+            EXPECT_A    'n', "they're the last held: the first of them"
+            lda         buf + 4
+            EXPECT_A    CR, "the LF as CR LF, as the kernel's own"
+            lda         buf + 5
+            EXPECT_A    LF, "  (its LF)"
+
             DONE        "t_kmesg"
 
 .rodata
 s_kmesg:    .byte       "#n/kmesg", 0
+s_note:     .byte       "note", LF

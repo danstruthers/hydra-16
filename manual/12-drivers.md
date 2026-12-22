@@ -29,12 +29,12 @@ any language, and from the shell, with nothing but `cat` and `echo`:
 
 ```session
 /> cat /dev/time
-2000-01-01 00:00:04
+2000-01-01 00:00:05
 ```
 
 ## 12.2 Drivers are servers
 
-Each driver runs in a task of its own (the boot drivers are in tasks F, E, D and C, and with a Vera X, B). A driver
+Each driver runs in a task of its own (they're in tasks F, E, D and C, and with a Vera X, B and A too). A driver
 is a **file server**: it waits for **requests**, and answers them.
 
 When a program calls `READ` on a device's file, the kernel turns the call into a request, and hands it to the
@@ -45,6 +45,9 @@ and gives back the bytes. The kernel copies them into the program's memory, and 
 <img src="figures/server.svg" alt="A program calls READ; the kernel passes a request to the driver's task; the driver talks to the chip and replies">
 <figcaption>Figure 12-1. A program reads a device's file.</figcaption>
 </figure>
+
+A driver can even run twice. With a Vera X there are two `cons` drivers, one for the serial port and one for the
+screen, each in its own task with its own memory, so nothing typed at one can turn up at the other.
 
 Because a driver is just a program serving files, a driver doesn't have to be in the ROM, or started as the
 Hydra starts: the PC tool, which serves `/pc`, is a program on your PC. And a small job doesn't need a driver, or
@@ -76,7 +79,8 @@ bound at `/dev`, so its `time` file is `/dev/time`.
 
 | Device | Driver | Usually at | Chapter |
 |---|---|---|---|
-| `#c` | cons | `/dev`: `cons`, `consctl`, `wctl` ... | 13 |
+| `#c` | cons | `/dev`: `cons`, `consctl`, `wctl` ... (the serial port's console) | 13 |
+| `#k` | cons | `/dev`, for a shell on a Vera X's screen: the same files | 16 |
 | `#P` | cons | `/pc` | 9, 13 |
 | `#S` | storage | `/dev/spi` | 14, 17 |
 | `#d` | storage | `/dev/sd` | 14 |

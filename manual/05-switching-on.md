@@ -142,21 +142,18 @@ POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
 RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
 POST ok
 RAM modules: 03
-task F: cons
-task E: storage
-task D: kdev
-task C: snd
-task B: vid
+task F: storage
+task E: kdev
 task 1: init
 HydraOS 1.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 00004C kernel
-1 01 00 FF 00001A init
-C 04 01 FF 000004 snd
-D 06 01 FF 00000D kdev
-E 04 01 FF 000078 storage
-F 08 01 FF 000043 cons
+0 01 00 FF 0000BC kernel
+1 01 00 FF 00001C init
+C 08 01 FF 000030 cons
+D 04 01 FF 000005 snd
+E 04 01 FF 000023 kdev
+F 04 01 FF 0000EF storage
 hello, from init
 init: hello ended: code $07 (bye)
 HyForth (Forth 2012), bye to end
@@ -171,8 +168,8 @@ Congratulations: you've built a computer! Here's what the messages mean (Chapter
 | `POST ...` and `RAM ...` | The **power-on self test** has checked the Hydra's memory. A `0` everywhere means all is well... |
 | `POST ok` | ...and so does this. |
 | `RAM modules: 03` | It found three RAM modules, on the memory card. (Yours may have one or two.) |
-| `task F: cons` ... `task B: vid` | The **drivers** have started: the programs that look after the Hydra's devices. (`vid` looks for a Vera X card and, finding none, ends at once, which is why task B isn't in the list below: section 7.4.) |
-| `task 1: init` | The first program, **init**, has started. It sets up the system. |
+| `task F: storage`, `task E: kdev` | The first two **drivers** have started: the programs that look after the Hydra's devices. init starts the others in a moment, and they're in the table below. |
+| `task 1: init` | The first program, **init**, has started. It sets up the system, and starts the other drivers. |
 | `HydraOS 1.0 for the Hydra-16` | HydraOS is running. |
 | The table and `hello, from init` | A little program called **hello** says hello, and shows the tasks running. |
 | `init: hello ended: code $07 (bye)` | hello has finished, as it should. It always ends with the code 7 and the word `bye`, so init can tell that a program ran from start to end. |
@@ -182,13 +179,17 @@ Congratulations: you've built a computer! Here's what the messages mean (Chapter
 > **NOTE:** The numbers in the `CPU` column may be a little different on your Hydra. They count how much work each
 > task has done so far.
 
+> **NOTE:** If your Hydra has a Vera X card, its own screen is the main console, and the messages after
+> `task 1: init` are there. If it has a keyboard too, your terminal then says `press Enter for a shell`: press
+> <kbd>RETURN</kbd> to have a shell there as well (section 16.2).
+
 ## 5.4 Is it all there?
 
 Type `date` and press <kbd>RETURN</kbd>. If the Hydra answers, its keyboard side works too:
 
 ```session
 /> date
-2000-01-01 00:00:04
+2000-01-01 00:00:05
 ```
 
 The Hydra keeps the time, but without a clock chip (section 4.5) it doesn't know the date, so its clock starts at

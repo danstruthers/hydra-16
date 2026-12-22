@@ -1,11 +1,15 @@
-# The serial console
+# The consoles
 
-The serial port is the Hydra's console: the terminal everything in this book is typed at.  Its driver runs in **task F**
-and owns the ACIA and VIA timer 2.  There are two:
+A **console** is where you type at the Hydra: a terminal on the serial port, or the Vera X's screen and keyboard.  This
+chapter is the drivers that serve them, and the serial port.  There are two drivers:
 
 * **`ser`**, the base's (`base/modules/ser/ser.s`): the serial port as a console, as bare as one can be.
 * **`cons`**, HydraOS's (`reborn/modules/cons/`): the same files and more: **windows**, each a whole console, a VT100
-  screen kept for each, the Vera X's screen as a second terminal, and `/pc`, a folder on the PC over the same line.
+  screen kept for each, and `/pc`, a folder on the PC over the same line.  With a Vera X it runs **twice**, a task
+  each: once for the serial port and once for the screen
+  ([below](#two-consoles-the-serial-port-and-the-screen)).
+
+The serial port's driver, whichever it is, owns the ACIA and VIA timer 2.
 
 Both are built on the same serial layer (`base/lib/serial.inc`: the rates, the send ring, timer 2's pacing), and
 `ser`'s files are a part of `cons`'s, so a program written for the base runs on HydraOS unchanged.
@@ -20,7 +24,7 @@ Both are built on the same serial layer (`base/lib/serial.inc`: the rates, the s
 6. [Windows](#windows): groups, the keys, tiles, the scrollback, the cut buffer
 7. [The chrome: the bar, headers and footers](#the-chrome-the-bar-headers-and-footers)
 8. [A window's screen, and its size](#a-windows-screen-and-its-size)
-9. [Two terminals: the serial port and the screen](#two-terminals-the-serial-port-and-the-screen)
+9. [Two consoles: the serial port and the screen](#two-consoles-the-serial-port-and-the-screen)
 10. [/pc: a folder on the PC](#pc-a-folder-on-the-pc)
 11. [9P: the PC mounts the Hydra](#9p-the-pc-mounts-the-hydra)
 12. [How it works](#how-it-works)
@@ -29,9 +33,10 @@ Both are built on the same serial layer (`base/lib/serial.inc`: the rates, the s
 
 ## The serial line
 
-* **9600 baud, 8 data bits, no parity, 1 stop bit**, with RTS/CTS, as the system starts.  The rates are 300, 600, 1200,
-  2400, 4800, 9600, 19200 and 115200 ([the ACIA](../02-hardware/devices.md#the-acia-65c51-and-the-serial-port)):
-  `echo b115200 >/dev/serctl`, then set the terminal to match.  `cat /dev/serctl` says the rate and the flow control
+* **9600 baud, 8 data bits, no parity, 1 stop bit**, and in `cons` XON/XOFF (below), as the system starts.  The rates
+  are 300, 600, 1200, 2400, 4800, 9600, 19200 and 115200
+  ([the ACIA](../02-hardware/devices.md#the-acia-65c51-and-the-serial-port)): `echo b115200 >/dev/serctl`, then set
+  the terminal to match.  `cat /dev/serctl` says the rate and the flow control
   (`x1`, `x0`), then two lines of counts for chasing an unreliable line: `/pc`'s requests, and how many of their
   replies were cut short, unanswered or damaged, how many requests the PC had damaged (its NAK), and how often the PC
   was given up; and the ACIA's receive **overruns** (the system was late taking a byte: another came first) and
@@ -44,6 +49,17 @@ Both are built on the same serial layer (`base/lib/serial.inc`: the rates, the s
   other rates), so the board's slightly slow clock and the MAX232's edges never lose a character.
 * **Bytes received** go into a 256-byte ring as they come (the ACIA's interrupt).  A byte that arrives when the ring is
   full is dropped.
+* **Flow control** is XON/XOFF, `cons`'s (the base's `ser` has none).  With `x1`, as the system starts, the driver sends
+  the terminal an XOFF ($13) when 96 bytes are unread in the ring, and an XON ($11) when a program has read them down
+  to 32; the 159 bytes above the mark hold what the terminal sends before it has heard.  So a terminal set to XON/XOFF
+  can paste any amount.  A terminal stopped for five seconds with nothing read is sent an XON anyway, since a stopped
+  terminal holds a Ctrl-C back too.  `x0` turns it off; `/dev/ser` (`xmodem`'s) sends and receives every byte as it
+  is, with no XON or XOFF added; `/pc`'s frames stuff their $11 and $13 bytes.
+* **Not RTS/CTS**, though the board wires both to the DE-9: the 65C51 turns its transmitter off, at once, whenever its
+  ~RTS is high (the R65C51's data sheet, its command register), so the Hydra couldn't hold the terminal back without
+  going silent itself, its echo too.  The drivers keep ~RTS low, so the terminal's CTS is always on; the terminal's
+  RTS still reaches the ACIA's ~CTS through J30 ([the ACIA](../02-hardware/devices.md#the-acia-65c51-and-the-serial-port)).
+  Set the terminal to XON/XOFF, not to hardware flow control.
 * **Any terminal** works: a VT100 or xterm emulation, PuTTY, Tera Term, `screen`, `minicom`.  The PC tool
   (`reborn/sim/tools/hydrapc.js`) is a terminal that also serves `/pc` ([below](#pc-a-folder-on-the-pc)).
 
@@ -51,25 +67,26 @@ Both are built on the same serial layer (`base/lib/serial.inc`: the rates, the s
 
 ## The console's files
 
-`#c`, bound at `/dev`:
+`#c` for the serial port's console, `#k` for the screen's, bound at `/dev` (the screen's has no `ser`, `serctl` or
+`ser9p` of its own):
 
 | File | `ser` | `cons` | What it is |
 | :--- | :---: | :----: | :--------- |
 | `cons` | yes | yes | The console: a read gets a line (or keys, raw), a write goes to the terminal |
-| `consctl` | yes | yes | Its mode: `rawon`, `rawoff`, `group`; `cons` adds the key modes, scrolling, the terminals, the size |
+| `consctl` | yes | yes | Its mode: `rawon`, `rawoff`, `group`; `cons` adds the key modes, scrolling, the terminal's size |
 | `ser` | yes | yes | The serial port, raw: bytes in and out as they are |
-| `serctl` | yes | yes | The rate: `b300` ... `b115200`; the flow control: `x1`, `x0`.  Reads as both, and the counts (above) |
+| `serctl` | yes | yes | The rate: `b300` ... `b115200`; in `cons` the flow control too: `x1`, `x0`.  Reads as its settings, and in `cons` the counts (above) |
 | `ser9p` | | yes | The line's 9P: a read gets the T-message the PC sent, a write sends the R-message back; one opener ([below](#9p-the-pc-mounts-the-hydra)) |
 | `wctl` | | yes | The windows: new ones, which is shown, their chrome, layouts, the keys |
 | `label` | | yes | The window's title |
 | `wnew` | | yes | A read waits for Ctrl-] c, makes a window, and gives its number (init's) |
 | `kbdin` | | yes | A write is typed into the window as keys |
-| `kbin` | | yes | The console's keyboard: the Vera X's keys, written by `kdev` |
+| `kbin` | | yes | The console's keyboard: on `#k`, the Vera X's keys and mouse, written by `kdev` |
 | `text` | | yes | The window's scrollback and screen, as text |
-| `snarf` | | yes | The cut buffer, shared by all the windows |
+| `snarf` | | yes | The cut buffer, shared by all the console's windows |
 
 In `cons`, each window has its own: `#c2/cons` is window 2's console, `#c/cons` window 0's.  A shell in window 2 has `#c2`
-bound at `/dev`, so its `/dev/cons` is its own window's.
+bound at `/dev`, so its `/dev/cons` is its own window's.  On the screen the same goes for `#k`: `#k2/cons`.
 
 ---
 
@@ -127,12 +144,12 @@ runs in the foreground.
 
 ## Windows
 
-`cons` gives the one terminal **several consoles**: windows, Plan 9's way (rio's, on a text terminal), not Unix's job
+`cons` gives its one terminal **several consoles**: windows, Plan 9's way (rio's, on a text terminal), not Unix's job
 control.  Each window is a whole console with its own `cons`, line editor, raw mode, note group and screen.  One window
 is **shown**, and gets the keys; the others run on, their output kept on their screens, their reads waiting for keys.
 Showing a window paints it on the terminal exactly as it was.
 
-* **Up to 16 windows**, as the console's RAM banks allow.  **Window 0** is init's, and the login shell's.  A window goes away when its program ends (its last `cons` closes),
+* **Up to 16 windows** on each console, as its RAM banks allow.  **Window 0** is the login shell's.  A window goes away when its program ends (its last `cons` closes),
   except window 0.
 * **Groups**: each window belongs to a group, a shell session.  Ctrl-] c makes a new group with a shell in it; a window
   made by a program (`new-window`) joins that program's group.  Each group remembers the window it last showed.
@@ -185,7 +202,7 @@ text >/dev/snarf` to replace it (8K at most).
 
 ## The chrome: the bar, headers and footers
 
-A terminal can show **chrome** around the window: the **bar** (a row for the whole console, at the top or bottom: the
+A console can show **chrome** around the window: the **bar** (a row for the whole console, at the top or bottom: the
 groups, the time), and the window's **header** and **footer** (a row each, above and below it).  By default they're on
 the screen (with a Vera X), and off on the serial port.
 
@@ -203,8 +220,8 @@ default chrome screen on
 default chrome serial off
 ```
 
-`wctl` takes the same lines, for the window that writes them: `echo chrome serial on >/dev/wctl` shows it on the serial
-port too; `echo header %n %p >/dev/wctl`; `echo status compiling >/dev/wctl` sets the footer's `%s`.  The window's
+`wctl` takes the same lines, for the window that writes them: at the serial port, `echo chrome serial on >/dev/wctl`
+shows it there; `echo header %n %p >/dev/wctl`; `echo status compiling >/dev/wctl` sets the footer's `%s`.  The window's
 **label** is `/dev/label` (`echo build >/dev/label`), which OSC 0 and 2 set too; empty, it's the program's name.
 
 ---
@@ -215,27 +232,41 @@ Each window's screen is kept in the console driver's RAM banks, written by a **V
 sequences and reports, VT52 mode, the alternate screen, double width and height, the character sets.  So a full-screen
 program (`edit`, `top`, `more`) works in any window, and a window shown again is painted exactly as it was.
 
-**A window's size** is the smaller of the terminals it's shown on, less their chrome: 80 x 24 on a serial terminal
-until it says otherwise; 80 x 57 on the Vera X's screen alone.  `consctl` reads with a line `size C R`; a raw reader with
+**A window's size** is its terminal's, less the chrome: 80 x 24 on a serial terminal until it says otherwise; 80 x 57
+on the Vera X's screen.  `consctl` reads with a line `size C R`; a raw reader with
 `keys hydra` gets `KEY_RESIZE` when it changes.  The serial terminal's size is asked as the console starts (`CSI 18 t`)
 and can be set: `echo terminal size 132 43 >/dev/consctl`.  The PC tool tells the Hydra its window's size as it changes.
 
 ---
 
-## Two terminals: the serial port and the screen
+## Two consoles: the serial port and the screen
 
-With a Vera X, the console has a second terminal, the screen (`vid`'s `#v/term`), and keys from its keyboard
-(`#c/kbin`, written by `kdev`).  `consctl` chooses how they're used:
+With a Vera X the Hydra has two consoles, and they share nothing: each is a `cons` in a task of its own, with its own
+windows, keys, scrollback, cut buffer and login shell.  A key typed at one never reaches the other, and output on the
+screen isn't held back by the serial line.  Two people can use the one Hydra.
 
-| Command | What it does |
-| :------ | :----------- |
-| `both` | The window shown on both (as it starts) |
-| `screen`, `serial` | The windows on one alone.  With `screen` alone, output isn't held back by the serial line |
-| `seats` | Both on, each a **seat** of its own: its own window shown, its own keys (the keyboard's are the screen's), its own Ctrl-C.  A group's windows are sized to the terminals showing it |
+| | `cons serial` | `cons screen` |
+| :-- | :--------------- | :--------------- |
+| Device | `#c` | `#k` |
+| Shows on | The serial terminal | The Vera X's screen (`vid`'s `#v/term`) |
+| Keys | The serial terminal's | The card's keyboard and mouse (`#k/kbin`, written by `kdev`) |
+| Its own | `ser`, `serctl`, `ser9p`, and `#P` (`/pc`) | |
+| `consctl` says | `terminal serial` | `terminal screen`, and `keyboard screen` with a keyboard controller |
 
-`cat /dev/consctl` shows which (`terminal both`), and once the screen's keyboard has typed, a line `keyboard screen`:
-someone is at the screen, so a program may take it alone (Dingus Quest Zero does, with `terminal both`) without
-leaving the serial terminal, then the only keyboard, blind.
+[The boot script](../03-base/boot.md#hydraoss-boot-script) starts them, so a card's script can start one alone.  With
+no Vera X, `cons screen` can't start (`no such device`), and the serial port is the only console.
+
+* **The screen is the primary console.**  It shows the boot's messages, and its shell starts at once.  The serial port
+  then says `press Enter for a shell`, and any other key typed there does nothing (init writes `wait` to its `consctl`,
+  and `cons` asks for the shell at Enter).  `/pc` works all the same.
+* **The serial port's shell starts by itself** when there's no other way to type: with no Vera X, or one with no
+  keyboard controller on it.  A controller with no keyboard plugged in counts as a keyboard: press Enter on the
+  serial terminal.
+* **`$console`** is a shell's console's device (`#c` or `#k`), as `$window` is its window.  A shell on the screen has
+  `#k`'s files at `/dev` with `#c`'s after them, so `/dev/cons` is the screen's and `/dev/ser` is still the serial
+  port.  From one console, the other's files are at their device names: `echo hello >'#c/cons'` writes on the serial
+  terminal, and `cat '#k/text'` reads the screen.
+* **When window 0's shell ends**, the kernel starts another there, on each console.
 
 ---
 
@@ -258,7 +289,8 @@ $ node sim/tools/hydrapc.js COM3 work               # the PC: a terminal, and th
   byte lost on the line means a frame sent again, never a wrong file.
 * One request at a time; with no PC tool on the line, a request fails (`E_IO`) after a moment.
 * The emulator plays the PC tool's part with `--pc-dir DIR` ([the emulator](../08-emulator.md)).
-* While a program has `/dev/ser` open for reading (`xmodem`), the line is its: `/pc` and the windows' output wait.
+* While a program has `/dev/ser` open for reading (`xmodem`), the line is its: `/pc` and the serial console's output
+  wait.
 
 `xmodem -r file` and `xmodem -s file` move files with any terminal program instead ([the tools](../07-tools.md)).
 
@@ -294,6 +326,9 @@ $ node sim/tools/hydra9p.js 5640 ls -l /rom        # or Windows with no Linux: t
 
 ## How it works
 
+* **One module, run twice**: `cons`'s argument says which terminal it serves.  Its state is all in its own task's RAM
+  and banks, so the second needs no code to keep the two apart.  The screen's has no interrupts: `kdev` writes its keys
+  to `kbin`, and its output is writes of `#v/term`.  The rest of this section is the serial port's.
 * **Receiving**: the ACIA's interrupt puts each byte into the receive ring and adds 1 to the driver's event count, so
   the clients waiting look again.  Before each request, the driver hands the keys to the windows' queues, acting on
   Ctrl-] and the key after it there.  Ctrl-C and Ctrl-\\ are sent as notes from the interrupt entry itself

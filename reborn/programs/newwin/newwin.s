@@ -112,10 +112,23 @@ main:
             stz         r3 + 1
             lda         #$FF
             jsr         ENV_PUT
-            lda         #'#'                                ; "#cN/cons"
+            LDR         r0, s_console                       ; "#cN/cons", or on the screen's console "#kN/cons":
+            LDR         r1, name                            ;   $console, or #c
+            LDR         r2, 2
+            stz         r3
+            stz         r3 + 1
+            lda         #$FF
+            jsr         ENV_GET
+            ldx         #'c'
+            lda         name + 1
+            bcs         :+
+            cmp         #'k'
+            bne         :+
+            tax
+:
+            stx         name + 1
+            lda         #'#'
             sta         name
-            lda         #'c'
-            sta         name + 1
             ldx         #0
 :
             lda         buf,X
@@ -295,6 +308,7 @@ s_wctl:     .byte       "/dev/wctl", 0
 s_new:      .byte       "new group"
 s_current:  .byte       "current "
 s_window:   .byte       "window", 0
+s_console:  .byte       "console", 0
 s_cons:     .byte       "/cons", 0
 s_rc:       .byte       "#m/rc", 0
 s_l:        .byte       "-l", 0, 0

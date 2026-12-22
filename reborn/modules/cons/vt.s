@@ -10,7 +10,7 @@
 ; from v_sb0 on, the scrollback's before them, its last v_sbn the newest last).  So a scroll moves the map's
 ; entries, not the rows: a row that goes off the top of the whole screen (or of a region at its top) joins the
 ; scrollback, and the oldest scrollback row comes in, blanked, at the region's bottom.  A window's size is the
-; layout's (cons.s: the smaller of the terminals it's shown on; 127 x 64 at most), the pool's other rows its
+; layout's (cons.s: the terminal's, less its chrome; 127 x 64 at most), the pool's other rows its
 ; scrollback: 40 at 80 x 24.  Its history (wctl's history N, W6c), more: sets of 64 rows, three banks each like the
 ; pool's (vw_hb), a ring the scrollback's oldest row is copied into as it goes round (hist_put).  A resize turns the ring (vt_resize), as xterm keeps the cursor's row: the scrollback's
 ; rows come down onto a taller screen, a shorter one's rows go off its top into it.
@@ -27,8 +27,7 @@
 ; 21-28, 30-39, 40-49 (38 and 48's 256 colours and RGB as the nearest of the 16), 90-97, 100-107; DA, DECID and DSR
 ; 5 and 6, answered into the window's keys.  An LF is CR LF (the tty's onlcr), as the console's always was.
 ;
-; The terminals (the serial port, and the screen: vid's #v/term) show the window shown (w_in; seats, W8: each its own,
-; w_sh, and w_in the one of the terminal being drawn: t_in).  Each follows it
+; The console's terminal (the serial port, or the screen: vid's #v/term) shows the window shown (w_in).  It follows it
 ; (ts_ser, ts_scr 0) or is to be painted (1; the serial port, being painted: 2).  Following, the window's output goes
 ; to it as it's parsed.  To the serial port, the bytes as they came (a sequence whole, at its end), so the PC's
 ; terminal shows what the cells have; but not the console's own: the reports asked for (the console answers),
@@ -267,7 +266,6 @@ hp_n:       .res        1                                   ;   (text_row's), it
 hp_m:       .res        1
 hp_s:       .res        1
 hp_w:       .res        1
-ctx_t:      .res        1                                   ; The terminal being drawn (t_in's: w_in its window)
 ht_x:       .res        1                                   ; vt_hit's cell (a terminal's; then the window's) ...
 ht_y:       .res        1
 ht_k:       .res        1                                   ;   the pane looked at ...
@@ -277,7 +275,6 @@ ht_l:       .res        1
 ht_r:       .res        1
 ms_b:       .res        1                                   ; (vt_mouse's: the button's code, M or m)
 ms_f:       .res        1
-sw_any:     .res        1                                   ; (vis_any's window)
 tl_t:       .res        1                                   ; Tiles (W7): the terminal (0 the serial port, 1 the screen)
 tg:         .res        1                                   ; tile_of's: the window's group, its tiles, its tile, its
 tn:         .res        1                                   ;   place among the group's windows, it
@@ -569,15 +566,10 @@ vt_view:
             sta         v_mode
             jsr         cur_row
             lda         vv_w
-            cmp         w_sh
+            cmp         w_in
             bne         :+
             lda         #1
             sta         ts_ser
-:
-            lda         vv_w
-            cmp         w_sh + 1
-            bne         :+
-            lda         #1
             sta         ts_scr
 :
             rts
@@ -870,9 +862,7 @@ vt_free:
 ; following on the serial port: VT_ROOM a byte in the send ring).  OUT: .A = the bytes taken
 vt_write:
             ldx         lw                                  ; (Not shown, monitor on: marked, +; but shown in a tile)
-            cpx         w_sh
-            beq         :+
-            cpx         w_sh + 1
+            cpx         w_in
             beq         :+
             lda         w_mon,X
             beq         :+
@@ -926,7 +916,7 @@ vt_write:
 ; Scroll jump: the shown window written to while the serial port's painted, which is to paint it again after
 jump_again:
             lda         vt_w
-            cmp         w_sh
+            cmp         w_in
             bne         @done
             lda         term
             and         #TERM_SERIAL
@@ -958,8 +948,6 @@ vt_put:
 ; where the window's is, and its bytes to #v/term.  (cons.s has opened #v/term if the screen's on, and leaves the
 ; line /ser's alone)
 vt_pump:
-            ldx         #0                                  ; The serial port, as its window has it (t_in) ...
-            jsr         t_in
             jsr         p_tiled                             ; (Its group tiled, or a popup shown: the panes')
             bcs         :+
             jsr         tp_ser
@@ -990,12 +978,9 @@ vt_pump:
             stz         out_t
             jsr         ser_paint
 @scr0:
-            ldx         #1                                  ;   then the screen, as its has it
-            jsr         t_in
-            jsr         p_tiled
+            jsr         p_tiled                             ;   or the screen
             bcs         @screen
-            jsr         tp_scr
-            jmp         t_rest
+            jmp         tp_scr
 @screen:
             lda         term
             and         #TERM_SCREEN
@@ -1032,25 +1017,8 @@ vt_pump:
             jsr         vt_load
             jsr         fc_pos
 @flush:
-            jsr         scr_flush
+            jmp         scr_flush
 @done:
-            jmp         t_rest
-
-; Terminal .X's (0 the serial port, 1 the screen): w_in the window it shows (w_sh), ctx_t it.  Keeps .A, .X, .Y
-t_in:
-            stx         ctx_t
-            pha
-            lda         w_sh,X
-            sta         w_in
-            pla
-            rts
-
-; The seat's again (cons.s's seat: its keys', or 0).  Keeps .A, .X, .Y
-t_rest:
-            phx
-            ldx         seat
-            jsr         t_in
-            plx
             rts
 
 ; Is the terminal's window's group tiled, or a popup shown there?  OUT: C = 0 yes
@@ -1491,7 +1459,7 @@ fw_setup:
             stz         fw_ser
             stz         fw_scr
             lda         vt_w
-            cmp         w_sh                                ; (The serial port's window?)
+            cmp         w_in                                ; (The window shown?)
             bne         @screen
             lda         term
             and         #TERM_SERIAL
@@ -1506,7 +1474,7 @@ fw_setup:
             inc         fw_ser
 @screen:
             lda         vt_w                                ; (The screen's?)
-            cmp         w_sh + 1
+            cmp         w_in
             bne         @done
             lda         term
             and         #TERM_SCREEN
@@ -2014,11 +1982,8 @@ c_ht:
 
 c_bel:
             ldx         vt_w                                ; A shown window's: the bell (cons.s rings it); another's
-            cpx         w_sh                                ;   marked in the chrome (!)
-            beq         @ring
-            cpx         w_sh + 1
+            cpx         w_in                                ;   marked in the chrome (!)
             bne         :+
-@ring:
             lda         #1
             sta         bell
             bra         :++
@@ -5469,11 +5434,6 @@ scr_paint:
 chr_geom:
             ldx         #1
 @term:
-            lda         seats                               ; (Seats: the terminal being drawn alone, its window
-            beq         @go                                 ;   loaded)
-            cpx         ctx_t
-            bne         @next
-@go:
             lda         #$FF
             sta         tr_bar,X
             sta         tr_head,X
@@ -5891,8 +5851,7 @@ tile_vis:
 ; May the shown window follow on terminal .X?  Yes untiled, or its tile the terminal's width.  OUT: C = 0 yes
 tile_wide:
             stx         tl_t
-            lda         w_sh,X
-            tax
+            ldx         w_in
             lda         w_fl,X                              ; (A popup shown: painted, none followed)
             bne         @no
             jsr         tile_of
@@ -5916,32 +5875,11 @@ tile_wide:
 
 ; The loaded window written to: shown in a tile, and a terminal not following it, its tile to paint again there
 tile_mark:
-            ldx         #0                                  ; (Each terminal's, as its window has it; one seat, both
-            jsr         t_in                                ;   the serial port's)
-            jsr         @one
-            lda         seats
-            beq         @done
-            ldx         #1
-            jsr         t_in
-            jsr         @one
-@done:
-            jmp         t_rest
-@one:
             lda         vt_w
             jsr         tile_vis
             bcs         @no
             ldx         tk
             lda         bits,X
-            ldy         seats
-            beq         @both
-            ldy         ctx_t
-            ldx         fw_ser,Y
-            bne         @no
-            ora         tl_dty,Y
-            sta         tl_dty,Y
-@no:
-            rts
-@both:
             ldx         fw_ser
             bne         :+
             tsb         tl_dty
@@ -5949,6 +5887,7 @@ tile_mark:
             ldx         fw_scr
             bne         @no
             tsb         tl_dty + 1
+@no:
             rts
 
 ; dr_on: is the loaded window shown in a tile (its rows changed kept, for its tile painted again)?
@@ -5961,21 +5900,8 @@ dr_setup:
 :
             rts
 
-; Is window .A shown in a pane on either terminal (tile_vis's, each as its window has it)?  OUT: C = 0 yes
-vis_any:
-            sta         sw_any
-            ldx         #0
-            jsr         t_in
-            jsr         tile_vis
-            bcc         @out
-            lda         seats
-            beq         @out
-            ldx         #1
-            jsr         t_in
-            lda         sw_any
-            jsr         tile_vis
-@out:
-            jmp         t_rest
+; Is window .A shown in a pane (tile_vis's)?  OUT: C = 0 yes
+vis_any     = tile_vis
 
 ; The rows from the cursor's before a byte (dr_y0) to its now changed (dr_mark); a scroll's region (dr_region); all of
 ; them (dr_all)
@@ -6096,7 +6022,6 @@ vt_tile:
 ; header, footer or box, or the chrome's, not a cell of its); C = 1, none (a border between tiles)
 vt_hit:
             stx         out_t
-            jsr         t_in
             lda         w_in
             jsr         vt_load
             jsr         chr_geom
@@ -6188,10 +6113,10 @@ vt_hit:
 @found:
             ldx         tj_w
             clc
-            jmp         t_rest
+            rts
 @none:
             sec
-            jmp         t_rest
+            rts
 
 ; A mouse report for window .X: .A its button's code (xterm's: 0-2 the buttons, 64 and 65 the wheel, + 4 Shift, 8 Alt,
 ; 16 Ctrl), .Y M (pressed) or m (let go), at its cell ht_x, ht_y: into its answers (its raw reader's keys) if it asks

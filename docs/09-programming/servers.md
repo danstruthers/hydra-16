@@ -46,7 +46,8 @@ offset, and parses `ctl` commands.  It answers what it doesn't know with `E_NOSY
 
 `HYX2_DRIVER`'s entries: `init` (run once as it starts), the serve entry (srvlib's `srv_serve`, which takes each request
 and does the rest), the irq entry and the stop entry (none here), and its flags (`HF_BOOT`: started at boot, which waits
-for its init).  `init` registers the letter:
+for its init; without it, the driver waits in the ROM for `start NAME`, or a program's `DRIVER_START`, and its arguments
+are at `r0` as `init` starts).  `init` registers the letter:
 
 ```
 init:
