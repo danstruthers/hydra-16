@@ -309,12 +309,11 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   - **A part's own data reverts when the part is copied back** (finding 1; found by the daylight lost in dq0denleash
     and dq0world): a value a part sets before a call into another part is lost when its image is copied back. A
     survey of every task's parts: data written before a call into another part and read after it.
-  - **The world reads walls past a chunk's edge** (finding 2): dq0w.c's walk to a door (its wall_tile loops at about
-    1912, 3271, 4515) reads C->tile[wall_y][wall_x] unbounded, as perceive did (dq0cavern's phantom doorway, fixed
-    in farlook): a byte past the chunk could be taken for a door. The same guard (j < CW, i < CW).
+  - **The world reads walls past a chunk's edge** (finding 2): fixed in walledge, 2026-12-22 (W20).
   - **A light's change makes the sound layer stale too** (finding 4): E_LIGHT bumps sgen, so the next look copies
     part den_senses in again and pulses (some 72,000 cycles) though nothing heard changed.
-  - **The senses' room is tight** (finding 5): dq0prom 66 bytes free, part den_senses 71 (the swap area sized to it).
+  - **The senses' room is tight** (finding 5): dq0prom 66 bytes free (99 since walledge), part den_senses 71 (the swap
+    area sized to it).
     s_zones_seen into dq0prom would keep dq0lookwhole's one run over 85% (86.3%, a part copied in) out of the look.
   - **A glance's pause grows some 100,000 cycles a denizen told** (finding 8): dq0answer's glance 190,000 telling one
     rat, 390,000 telling three (its trend 63% over, timing: three rats in sight now). Eight would be some 900,000. A
@@ -339,6 +338,38 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   dq0lookfar's played first look's whole (132.6%). D17: the suite's worst pause 1,487,714 (dq0lookwhole, 83%), its
   worst first letter 636,435 (88%); the sweep's worsts 597,929 / 612,089 / 590,338. The senses' main RAM 2,151 free
   (floor 2,048), the UI's 3,195, dq0prom 66, dq0rom 73.
+- **W20. After walledge** (built/2026-12-22-walledge.md sections 11 and 12):
+  - **A journey out of a great cavern's part** (finding 1; its open question 1, **decided by the rules**, not asked):
+    a journey's leg (s_way_out) and go's walk to a passage weigh only a room's doors and passages' mouths, so a
+    cavern's part filling its chunk (seed 3's 19,11 and 19,12, dq0 -T -V) has no way out for a journey: "You've lost
+    your way". The rule: a great cavern's open edge, its floor running on into the next chunk, is a way out of its
+    room for a journey as far as the character knows the floor beyond it (the way back "as far as the character's
+    bearings and maps allow", DECISIONS.md's names for rooms, 2026-10-16; P1: a chunk's edge is no feature of the
+    world; P3: every way out of the same class, not only a door or a mouth). The leg walks to the edge and on, the
+    next chunk's room its next leg. The engineer's to build; a test from 19,11 back to the grotto.
+  - **A journey through water tells each wade** (finding 2): "go back to the grotto" from 19,11 through seed 3's
+    flooded tunnels told "You wade into the water, a foot or two deep." and "You wade out of the water." 39 times
+    each in one answer (the guard in every dq0 test: a sentence told twice in one answer). The base took a door past
+    the chunk's edge there instead, so it never showed. Nothing is told twice (WORLD-MODEL.md section 7): a journey's
+    wading told once a leg, as its next place is; a test of a journey through water.
+  - **Bounds to make structural** (findings 3-5; nothing reaches them today): way()'s bound is its room's box
+    (dq0w.c:752), which runs past the chunk at a room on its edge (`tx < CW && ty < CW`, some 8 bytes of dq0w's main
+    RAM); the doors' neighbours' int compares (fixtures.c:135 o_put_portc, pass.c:286 door()'s bar) let -1 through,
+    where unsigned bounds (sky.c's, o_put_window's now) are smaller; eyes.c:150's lamp square wraps at x 0 for an
+    R_LIT room (none reaches the edge; a lit cavern part would).
+
+  walledge **merged** 2026-12-22 (70c6156c): wall_tile gives no square for a wall past its chunk's edge (the world's
+  walk to a door, its way out and the door ahead, the senses' doors seen: farlook's own guard in sight.c gone), and
+  s_go_to's, the senses' mouth's and the maker's windows' neighbours are bounded too. At the base, seed 3's "go back
+  to the grotto" from 19,11 (dq0 -T -V) set out by a door read in dq0wrom's bytes past the edge, some 1,900 squares
+  off the stratum's chunks. dq0walledge (new) plants door-looking bytes past the edge and fails on the base at all
+  four scene sites; the maker's windows proved by a harness (no scene reaches them at will). The suite 629 of 629 on
+  the merged head, its transcripts the branch's own run's to the sentence; against the base the turns pace the same
+  in every layout, 5 real-pace tests past the noise list (dq0keptfirst, dq0lookstir, dq0lookwhole, dq0scene,
+  dq0soundkept: fights and stirs by the tasks' timing, as between the base's own layouts). The books clean. Only U36
+  changed (f1e9cf64); prom0-2 and the BIOS the same. Room: dq0w 2,449 -> 2,453 free, the senses' 2,151 -> 2,155,
+  dq0prom 66 -> 99, the UI and dq0rom as before. D17: the suite's worst first letter 606,450 (84%), its worst pause
+  1,508,207 (84%); the sweep's worsts 560,580 / 557,964 / 562,661 (77-78%).
 - **G17.** dq0answer's things lines at 81-87%: a speed branch of their own (ix_pick, o_pacing)? A referee's blow giving
   way to a typed line? Source: speed13 1, 2. RT1's stage 3 (rt3, 2026-12-10, built/2026-12-09-rt3.md sections 4
   and 8) didn't change the whetstone's own work (its worst window's foreground 562,325 cycles, the base's 562,060; no
