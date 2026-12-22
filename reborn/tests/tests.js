@@ -1736,6 +1736,7 @@ const HYHYDRA_G = [
 ];
 // hyevents' lines at the prompt, after its script (tests/hyhydra/hyevents.hl: not events.hl, which use would find in the script's folder): [what's typed, what's shown before its value (null: no
 // value shown), its value, what's typed while it runs (each \u0100 a pause), the tick count as its Enter is read].  Keys as events, raw;
+// what's printed seen while the program waits (for events, a time, a key: before what another task says meanwhile);
 // Ctrl-C as one, asked for: while the program waits, and during a loop, where the first waits for run-events and a second is the ordinary
 // error; not asked for, the ordinary error; the program's own note.  Then the tick count's turns: past what (ticks) can say (15 bits) and
 // past the count's own low 16, a sleep-until and timers over each; and a timer due while nothing looked, 200 s on (its two lines 100 s
@@ -1747,10 +1748,22 @@ const HYEVENTS_LINES = [
   ['(run-events)', ':keys \\a\n:keys :up\n:keys \\q\n', 'NIL', '\u0100a\u0100\x1b[A\u0100q'],
   ['(run-events)', '', 'Error: interrupted', '\u0100\x03'],
   ['(run-events 0.1)', '', 'NIL'],
+  ['(fun {soon} {do (sh "{sleep 1; echo between} &") NIL})', '', 'NIL'],
+  ['(do (soon) (signal :keys :press \\w) (run-events))', ':keys \\w\nbetween\n:keys \\q\n', 'NIL', '\u0100\u0100\u0100\u0100\u0100\u0100\u0100\u0100\u0100q'],
+  ['(do (soon) (after 0 (fn {} {print :one})) (run-events 3))', ':one\nbetween\n', 'NIL'],
+  ['(do (soon) (print :one) (sleep 3))', ':one\nbetween\n', 'NIL'],
+  ['(do (soon) (print :one) (sleep-until (+ (ticks) 600)))', ':one\nbetween\n', 'NIL'],
+  ['(do (soon) (print :one) (while (not (key?)) 1) (key))', ':one\nbetween\n', '\\k', '\u0100\u0100\u0100\u0100\u0100\u0100\u0100\u0100\u0100k'],
   ['(off :keys :press)', '', 'NIL'],
   ['(run-events)', '', 'NIL'],
   ['(on :notes :interrupt (fn {s d} {do (print s d) (stop-events)}))', '', 'NIL'],
   ['(run-events)', ':notes NIL\n', 'NIL', '\u0100\x03'],
+  ['(on :keys :press (fn {s k} {print k}))', '', 'NIL'],
+  ['(run-events)', 'a\n:notes NIL\n', 'NIL', '\u0100a\u0100\x03'],
+  ['(do (off :keys :press) (sys-close (char-code (char-at events.heard 1))))', '', 'NIL'],
+  ['(on :keys :press (fn {s k} {do (print k) (stop-events)}))', '', 'NIL'],
+  ['(run-events)', 'b\n', 'NIL', '\u0100b'],
+  ['(off :keys :press)', '', 'NIL'],
   ['(hy-loop 30000)', '', ':done', '\u0100\x03'],
   ['(run-events)', ':notes NIL\n', 'NIL'],
   ['(hy-loop 120000)', '', 'Error: interrupted', '\u0100\x03\u0100\x03'],
@@ -15368,7 +15381,8 @@ module.exports = {
         if (c.length !== 1 || c[0] - c0 <= 0) f.push('Climbing: ' + c0 + ', then ' + c.join(', ') + ': not improved by its SB once');
         if (!/occupation Gladiator\n/.test(d.file) || !['ml dag ', 'ml shd ', 'ml swd '].every(k => d.file.includes(k))) f.push('Dorn.hm: not a Gladiator with Dagger, Shield and Sword');
         if (!/^att dty 6$/m.test(d.file) || !/^ml rpeo \d+$/m.test(d.file) || !/, Piety \d+ \(Peoni\);/.test(play)) f.push('Dorn.hm: Peoni not the deity, or Ritual: Peoni not open');
-        const eml = out.match(/=> \{\{"name Dorn" "occupation Gladiator" "wealth \d+"(?: "[^"]*")*\} (\d+)\}/);
+        // (One character in a hundred has absolute timesense, a line more: hylang's dice aren't seeded)
+        const eml = out.match(/=> \{\{"name Dorn" "occupation Gladiator" "wealth \d+"(?: "timesense")?\} (\d+)\}/);
         if (!eml || +eml[1] !== c[0]) f.push('harntest.hl\'s eml of Climbing: ' + (eml && eml[1]) + ', not ' + c[0]);
         const e = hmRun(out, 'cd /ram; hmchar.hl -q -p elf -o e.hm; ' + HM_FILE('e.hm'));
         if (!e) return [...f, '-p elf: its output or its file not found'];

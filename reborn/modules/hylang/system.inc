@@ -2268,6 +2268,7 @@ bi_tick_rate:
 ; (sleep s): seconds slept (a fraction too: (sleep 1/10)); NIL (a note ends it early: the error :intr)
 bi_sleep:
             jsr         y_enter
+            jsr         out_flush                           ; (What's out first: it's seen meanwhile)
             jsr         y_arg0
             FARN        3, n_ticks
             bcc         :+

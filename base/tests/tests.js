@@ -70,6 +70,14 @@ module.exports = {
       init: 't_file', modules: ['t_child', 't_srv'], cycles: 40e6,
     },
     {
+      name: 'fdwait', what: 'FD_WAIT: a look, a time, a byte in a pipe (and one that came just before the wait), no limit, two servers at once, a note, no files, each error, 16 files, 4 servers, a server that ends; a thousand kicks at odd moments, none missed',
+      init: 't_fdwait', modules: ['t_srv', 't_late'], cycles: 160e6,
+      budgets: [
+        { what: 'FD_WAIT, a look at one file', from: '<look1', to: 'look1>', per: 1000, max: 500 },
+        { what: 'FD_WAIT, a look at four files of four servers', from: '<look4', to: 'look4>', per: 1000, max: 1080 },
+      ],
+    },
+    {
       name: 'ns', what: 'namespaces: BIND, MOUNT, UNMOUNT, unions and union directories, CHDIR, clean names, inheritance',
       init: 't_ns', modules: ['t_child', 't_srv'], cycles: 40e6,
     },

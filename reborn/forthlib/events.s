@@ -56,13 +56,13 @@ TT_PER      = 2                                             ;   its period (0: o
 TT_XT       = 4                                             ;   and as tb's
 TT_ID       = 6
 TT_MAX      = 16 * 8
-LOOK        = 4                                             ; The ticks between two looks for a key ...
-NAP         = TICK_HZ                                       ;   and the most to sleep at once
+NAP         = TICK_HZ                                       ; The most ticks to sleep at once
 STACK_MIN   = $60                                           ; The 6502's stack pointer a run may begin at, at least
 
 .assert tmp2 = tmp + 2 && tmp3 = tmp + 4, error, "events.s: tmp, tmp2 and tmp3 aren't together"
 
 .data
+heard:      .byte       1, 0, 0                             ; FD_WAIT's list: one file, KEY?'s, and its server's count
 tb_n:       .byte       0                                   ; The words' end in tb ...
 rn:         .byte       TB_RUNS                             ;   and the runs'
 last_n:     .word       $00FF                               ; The last number given (a word's, a timer's: $0100 on)
@@ -1080,22 +1080,30 @@ steps:
             bcs         :+
             sta         cnt
 :
-            bit         no_keys
-            bmi         :+
-            lda         cnt
-            cmp         #LOOK
-            bcc         :+
-            lda         #LOOK
-            sta         cnt
-:
             bit         intr                                ; (One that's just come: not slept over)
-            bmi         :+
+            bmi         @awake
             stx         xsave
+            bit         no_keys
+            bmi         @sleep
+            lda         kq_fd                               ; A key's asked for: or till something has happened at
+            bmi         @blind                              ;   the console since this last looked (FD_WAIT: its
+            sta         heard + 1                           ;   count is from before the look above, so a key since
+            LDR         r0, heard                           ;   then isn't missed; and what's happened may be
+            lda         cnt                                 ;   another's: the next look says)
+            ldx         #0
+            jsr         FD_WAIT
+            bra         @woken
+@blind:                                                     ; (No console to be had: a look each tick)
+            lda         #1
+            bra         :+
+@sleep:
             lda         cnt
+:
             ldx         #0
             jsr         SLEEP
+@woken:
             ldx         xsave
-:
+@awake:
             jmp         steps
 @end:
             rts

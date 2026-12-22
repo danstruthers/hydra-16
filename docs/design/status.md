@@ -74,6 +74,11 @@ in `/lib/as`, into the same program ca65 and ld65 make.
 with its own keys, windows and shell, and `/lib/boot` (a card's in place of the ROM's) says which drivers start:
 [CONSOLES.md](plans/CONSOLES.md); tried on the board, December 2026.
 
+**Events, and a wait for several things at once**: hylang's `(use "events")` and HyForth's `lib events` give keys, times,
+notes and a program's own events to its functions while it waits, and wait with the kernel's new call, `FD_WAIT` (a file
+of several, a time or a note, whichever is first), so waiting takes no CPU: [EVENTS.md](plans/EVENTS.md), whose BASIC and
+continuations are to come; not tried on the board yet.
+
 ```
 PASS boot    the kernel boots, POST finds nothing wrong; init runs hello and waits for it  (0 checks, 7.2M cycles)
 PASS init    init from files (rc the shell, a card's /lib/shell naming it): the RAM disks started, the namespace file run, each shell's own namespace and /ram (a window's too); the shared RAM disk stopped, /bin's union still there  (0 checks, 32.0M cycles)

@@ -531,6 +531,7 @@ bi_yield:
 ; :intr).  The system's count has a bit more than (ticks)
 bi_sleep_until:
             jsr         y_enter
+            jsr         out_flush                           ; (What's out first: it's seen meanwhile)
             ldy         #0
             jsr         hd_addr
             bcs         @rts
@@ -1419,9 +1420,11 @@ kd_val:
             clc
             rts
 
-; (key?): T if a key is waiting (raw, as key's)
+; (key?): T if a key is waiting (raw, as key's).  What's out is written first: a program that looks till one comes is
+; seen to have said what it said
 bi_keyp:
             jsr         y_enter
+            jsr         out_flush
             ldx         ipos
             cpx         ilen
             bcc         @yes

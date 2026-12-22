@@ -259,8 +259,9 @@ are in [the guide](../06-languages/hyforth.md#events).  How it works:
 * **Each handler is called through CATCH**, with the data stack's depth put back after it.
 * **Notes**: while one is asked for, `on-note`'s word is the library's, which passes on those that aren't.  Ctrl-C is taken
   from `intr` by the loop itself, before the core's check would THROW it.
-* **Asleep between**: till the next timer or the run's limit, a second at most, and 4 ticks at most while keys are asked
-  for (`key?` is a call to the console).  A note ends the sleep.
+* **Asleep between**: till the next timer or the run's limit, a second at most.  A note ends the sleep, and so, while keys
+  are asked for, does anything that happens at the console (`FD_WAIT` on `key?`'s fd): a key, or not, which `key?` then
+  says.
 
 ## The devices (hylang's layer 3)
 
