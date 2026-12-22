@@ -146,11 +146,8 @@ POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
 RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
 POST ok
 RAM modules: 03
-task F: cons
-task E: storage
-task D: kdev
-task C: snd
-task B: vid
+task F: storage
+task E: kdev
 task 1: init
 HydraOS 1.0 for the Hydra-16
 init: up in task 01
@@ -159,7 +156,8 @@ HyForth (Forth 2012), bye to end
 />
 ```
 
-(`task A: vid` starts and ends at once without a Vera X.)  With the base's ROMs, Woz's monitor comes up instead:
+(The other drivers, the console's among them, are started by [the boot
+script](../03-base/boot.md#hydraoss-boot-script).)  With the base's ROMs, Woz's monitor comes up instead:
 
 ```
 Hydra-16: kernel 0.1, ABI 1

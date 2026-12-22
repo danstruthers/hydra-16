@@ -334,7 +334,7 @@ and its zero page (`$22` on) is the caller's, put back as each call ends.
 | `mods` | The paged ROM's modules: bank(s) (`4+36`: a small module sharing bank 4, its header at `$A000 + $3600`), type (program, driver, library; `boot` a driver started at boot), name |
 | `hwtest` | The system starts again into the hardware test (as a T typed during POST does); the reset button ends it |
 
-The kernel's messages (the boot's, POST's, a driver's) are `/dev/kmesg`, its last 4K.
+The kernel's messages (the boot's, POST's, a driver's) are `/dev/kmesg`, its last 4K; a write adds to them.
 
 ---
 

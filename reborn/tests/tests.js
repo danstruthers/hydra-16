@@ -194,7 +194,7 @@ const RC_LINES = [
   ["~ a a && echo and; ~ a b || echo or","and\nor"],
   ["cat /nothing; echo status $status","cat: /nothing: not found\nstatus 1"],
   ["echo /rom/lib/n*","/rom/lib/namespace"],
-  ["echo /rom/lib/*","/rom/lib/as /rom/lib/bank /rom/lib/basic /rom/lib/edit /rom/lib/font /rom/lib/forth /rom/lib/hylang /rom/lib/namespace /rom/lib/profile /rom/lib/shell /rom/lib/windows"],
+  ["echo /rom/lib/b*","/rom/lib/bank /rom/lib/basic /rom/lib/boot"],
   ["echo 'no*match'*","no*match*"],
   ["cd /rom/lib; pwd; cd","/rom/lib"],
   ["rc -c 'echo sub $x'","sub a b c"],
@@ -212,12 +212,12 @@ const RC_LINES = [
   ["bind '#n' /mnt; ls /mnt","null\nzero\nkmesg"],
   ["{mount /mnt}","rc: usage: mount [-abc] '#x' old [spec]"],
   ["{bind /mnt}","rc: usage: bind [-abc] new old"],
-  ["ls /rom/lib","as/\nbank/\nbasic/\nedit/\nfont/\nforth/\nhylang/\nnamespace\nprofile\nshell\nwindows"],
+  ["ls /rom/lib","as/\nbank/\nbasic/\nboot\nedit/\nfont/\nforth/\nhylang/\nnamespace\nprofile\nshell\nwindows"],
   ["cat /bin/echo >/ram/hi; cd /ram; hi from dot; cd","from dot"],
   ["cat /nothing >[2]/ram/e; cat /ram/e","cat: /nothing: not found"],
   ["cat /nothing |[2] cat >/ram/p; echo -n 'p: '; cat /ram/p","p: cat: /nothing: not found"],
   ["echo $task $#path $path # a comment","2 2 . /bin"],
-  ["path=(); ls; path=(. /bin); ls /rom/lib","rc: ls: not found\nas/\nbank/\nbasic/\nedit/\nfont/\nforth/\nhylang/\nnamespace\nprofile\nshell\nwindows"],
+  ["path=(); ls; path=(. /bin); ls /rom/lib","rc: ls: not found\nas/\nbank/\nbasic/\nboot\nedit/\nfont/\nforth/\nhylang/\nnamespace\nprofile\nshell\nwindows"],
   ["! ~ a b && echo not; echo $status","not\n"],
 ];
 
@@ -229,7 +229,7 @@ const HYSH_RC = RC_LINES.filter(([l]) => l[0] !== '{' &&
   !/^(echo \$"x|echo x\^|echo \$x\(2-\)|rc -c 'echo sub|whatis greet|whatis echo x|eval echo evaled|echo \$task)/.test(l));
 const HYSH_LINES = [
   ['(+ 1 2)', '=> 3'], ['(map (fn {x} {* x x}) {1 2 3})', '=> {1 4 9}'], ['cd /rom/lib', null, '/rom/lib'], ['pwd', '/rom/lib'],
-  ['ls | wc -l', '     11'], ['cmp namespace profile >/dev/null', null], ['(+ status 0)', '=> 1'], ['echo $status', '1'],
+  ['ls | wc -l', '     12'], ['cmp namespace profile >/dev/null', null], ['(+ status 0)', '=> 1'], ['echo $status', '1'],
   ['cd /none', '/none: not found'], ['bind -x a b', 'usage: bind [-abc] new old'], ["bind -a '#n' /mnt", null], ['ls /mnt', 'null\nzero\nkmesg'],
   ['unmount /mnt', null], ['ls /mnt', null], ['nosuch', 'rc: nosuch: not found'], ['sleep 1 &', null], ['echo $#apid', '1'],
   ['cd', null, '/'],
@@ -304,7 +304,7 @@ const TOOL_LINES = [
   ["ps -a","task  state   parent     cpu group  name\n   0  ready   -",true],
   ["mods", [
     "bank   type     name",
-    "  4+36 program  init",
+    "  6+34 program  init",
     "  2- 4 boot     cons",
     "  5- 6 boot     storage",
     " 32    boot     kdev",
@@ -1357,6 +1357,15 @@ function fnumCard() {
 }
 
 // The lshell test's card: /lib/shell, HyForth as the shell (or the shell given: the hywin test's, hylang)
+// A card with a boot script of its own (/lib/boot: text), and rc the shell
+function bootCard(text, name) {
+  shellCard('/bin/rc -l', name);
+  const file = path.join(CARD_DIR, name + '.img'), v = new hydrafs.Volume(file);
+  v.put('lib/boot', Buffer.from(text));
+  v.close();
+  return [imageCard(0, file, 16384)];
+}
+
 function shellCard(line = '/bin/forth -l', name = 'shell0') {
   fs.mkdirSync(CARD_DIR, { recursive: true });
   hydrafs.setNow(0x1000);
@@ -3666,7 +3675,7 @@ module.exports = {
       expect: ['Hydra-16: kernel 0.1, ABI 1', 'HydraOS 1.0 for the Hydra-16', 'POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0',
         'RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 ' + ['00', '10', '20'].slice(0, MODULES).map(b => b + ':0/00/0000').join(' '),
         'POST ok', 'RAM modules: 0' + MODULES,                // (Each module's first bank tested, and the count: 3, the board's)
-        'task F: cons', 'task 1: init', 'init: up in task 01', 'hello, from init', 'init: hello ended: code $07 (bye)'],
+        'task F: storage', 'task E: kdev', 'task 1: init', 'init: up in task 01', 'hello, from init', 'init: hello ended: code $07 (bye)'],
     },
     {
       name: 'ser', what: 'the base\'s console driver (../base/modules/ser) in cons\'s place: init\'s console; rc\'s lines on it, cooked (Backspace, Enter; Ctrl-D the end of cat\'s input); Ctrl-C a note to the console\'s group; consctl\'s and serctl\'s states; /ser written: what a program written for the base sees is a part of cons\'s',
@@ -3690,6 +3699,42 @@ module.exports = {
         'prompt=(', '% cat /dev/sd/s/ctl\nsram 512 KB 1024 blocks\nhydrafs label=SRAM\n', '% echo $window\n0\n%',
         '% echo $window\n1\n%', '% ls \'#fr\'\n1/\n2/\n%', '% ls /ram\nbin/\nlib/\n%', '\ncons\nconsctl\nwctl\nwnew\nser\nserctl\nkbdin\ntext\nlabel\nsnarf\nkbin\nser9p\n%',
         '% echo stop >>\'#d/s/ctl\'; echo still; cat /sram/x\nstill\ncat: /sram/x: no such device\n%'],
+    },
+    {
+      name: 'bootscript', what: 'a card\'s /lib/boot in place of the ROM\'s: what it starts (no sound driver), its words on the serial port as they come and on the console once it\'s there, before HydraOS\'s first line; the kernel\'s drivers storage and kdev alone; /dev/kmesg written',
+      init: 'init', cycles: 120e6,
+      get machine() { return { sd: bootCard('echo one two\nstart cons\necho three\n', 'boot1'),
+        input: 'ācat /dev/sndctl\r' + 'āecho a note >/dev/kmesg; tail -1 /dev/kmesg\r' }; },
+      expect: ['task F: storage\ntask E: kdev\n', 'task 1: init\none two\n\x1b[18tone two\nthree\nHydraOS 1.0 for the Hydra-16\n',
+        'cat: /dev/sndctl: not found\n', 'tail -1 /dev/kmesg\na note\n% '],
+      check: (m, out) => [...(/task .: (cons|snd|vid)/.test(out) ? ['the kernel started a driver of the script\'s'] : []),
+        ...(/^D .* cons$/m.test(out) ? [] : ['cons isn\'t in task D'])],
+    },
+    {
+      name: 'bootnone', what: 'a card\'s /lib/boot that starts no console: init runs the ROM\'s, and says so',
+      init: 'init', cycles: 120e6,
+      get machine() { return { sd: bootCard('# nothing\n', 'boot2'), input: 'āecho still here\r' }; },
+      expect: ['init: no console from /lib/boot: /rom/lib/boot\n', 'HydraOS 1.0', '\nstill here\n%'],
+    },
+    {
+      name: 'bootbad', what: 'a card\'s /lib/boot rc can\'t read (a quote not closed): its error said, and a console started all the same',
+      init: 'init', cycles: 120e6,
+      get machine() { return { sd: bootCard("start 'cons\n", 'boot3'), input: 'āecho still here\r' }; },
+      expect: ['rc: ', 'init: no console from /lib/boot: /rom/lib/boot\n', '\nstill here\n%'],
+    },
+    {
+      name: 'bootsafe', what: 'an S typed during POST (held down through the reset): the ROM\'s boot script, not the card\'s, which would never end',
+      init: 'init', cycles: 120e6,
+      get machine() { return { sd: bootCard('echo the card; while() sleep 1\n', 'boot4'), input: 'S' + 'āps\r' + 'āecho still here\r' }; },
+      expect: ['init: /rom/lib/boot (S typed)\n', ' snd\n', '\nstill here\n%'],
+      check: (m, out) => /the card/.test(out) ? ['the card\'s script ran'] : [],
+    },
+    {
+      name: 'bootlate', what: 'a console started late (the script waits 4 seconds first) with a Vera X and its keyboard: kdev waits for it, and the keyboard types into it',
+      init: 'init', cycles: 160e6,
+      get machine() { return { vera: true, smc: true, sd: bootCard('sleep 4\nstart vid\nstart cons\n', 'boot5'),
+        input: 'ā' + '\u0100\u0100\u0100' + '\u0102echo typed\r\u0103' + '\u0100' }; },
+      expect: ['% echo typed\ntyped\n%'],
     },
     {
       name: 'newns', what: 'the default namespace\'s library (nslib): an old area emptied, a namespace file run (quotes, comments, $task, flags, bad lines); the whole namespace built twice: the area emptied while it isn\'t /ram, kept once it is (a shell\'s newns lost its /ram\'s files)',
@@ -4015,7 +4060,7 @@ module.exports = {
           ': h ." note " . true ;', '\' h on-note sys-getpid 16 note 7 .', ': lp 10 0 do i 5 = if sys-getpid 17 note then loop ." done" ;',
           'lp', ': h2 drop false ;', '\' h2 on-note sys-getpid 18 note 1 .', 'pause 2 .', 'exit'].map(l => 'ā' + l + '\r').join(''),
       },
-      expect: ['/> argc .\n0 \n', '/> s" /rom/lib" ls-dir\nas bank basic edit font forth hylang namespace profile shell windows \n/> s" /ram/newdir" 0 =mkdir . s" /ram" ls-dir\n0 bin lib newdir \n' +
+      expect: ['/> argc .\n0 \n', '/> s" /rom/lib" ls-dir\nas bank basic boot edit font forth hylang namespace profile shell windows \n/> s" /ram/newdir" 0 =mkdir . s" /ram" ls-dir\n0 bin lib newdir \n' +
         '/> s" /rom" set-dir . pad 64 get-dir type\n0 /rom\n/rom> s" /none" set-dir ior>text type\nnot found\n' +
         '/rom> s" foo" s" bar" setenv s" foo" getenv type s" foo" unsetenv s" foo" getenv nip .\nbar0 \n' +
         '/rom> : h ." note " . true ;\n/rom> \' h on-note sys-getpid 16 note 7 .\nnote 16 7 \n' +
@@ -4105,7 +4150,7 @@ module.exports = {
       name: 'bootsize', what: 'the boot with a terminal that answers the size asked at once (ESC [ 18 t: the PC tool does), not 80 x 24: the console\'s repaint for it waits till init has the console (the kernel\'s own "task 1: init" is still going out when the answer comes), so no byte is written over another on the serial chip, the kernel\'s line is whole, and the screen is cleared before HydraOS\'s first line',
       init: 'init', cycles: 60e6,
       machine: { termSize: [30, 100], input: 'āecho booted\r' },
-      expect: ['\x1b[18ttask 1: init\n', '\x1b[H\x1b[2JHydraOS 1.0 for the Hydra-16\n', '\nbooted\n'],
+      expect: ['task 1: init\n\x1b[18t', '\x1b[H\x1b[2JHydraOS 1.0 for the Hydra-16\n', '\nbooted\n'],
       check(m) { return m.acia.overruns || m.acia.txLost ? [m.acia.overruns + ' bytes written while another was still being sent (' + m.acia.txLost + ' lost on a WDC chip)'] : []; },
     },
     {
@@ -4117,9 +4162,9 @@ module.exports = {
         const f = [], text = out.replace(/\r/g, ''), lists = text.split('task  state   parent     cpu group  name\n').slice(1).map(t => t.split('\n/> ')[0].split('\n').map(l => l.trim().split(/\s+/)));
         const names = l => l.map(r => r[0] + ':' + r[5] + ':' + r[2]).join(' ');
         if (lists.length !== 3) return ['ps listed the tasks ' + lists.length + ' times, not 3'];
-        if (names(lists[0]) !== '0:kernel:- 1:forth:- 12:snd:- 13:kdev:- 14:storage:- 15:cons:-') f.push('at the first prompt: ' + names(lists[0]));   // (ps run in the shell's task: RUN)
+        if (names(lists[0]) !== '0:kernel:- 1:forth:- 12:cons:- 13:snd:- 14:kdev:- 15:storage:-') f.push('at the first prompt: ' + names(lists[0]));   // (ps run in the shell's task: RUN)
         if (lists[0].find(r => r[5] === 'cons')[1] !== 'event') f.push('cons isn\'t waiting for its events: ' + lists[0].find(r => r[5] === 'cons')[1]);
-        if (names(lists[1]) !== '0:kernel:- 1:forth:- 2:sleep:- 12:snd:- 13:kdev:- 14:storage:- 15:cons:-') f.push('after the login shell ended: ' + names(lists[1]));
+        if (names(lists[1]) !== '0:kernel:- 1:forth:- 2:sleep:- 12:cons:- 13:snd:- 14:kdev:- 15:storage:-') f.push('after the login shell ended: ' + names(lists[1]));
         if (!/ 1:forth:- 2:sleep:- 3:forth:- 12:/.test(' ' + names(lists[2]) + ' ')) f.push('in the window made: ' + names(lists[2]));   // (sleep 8 in task 1's, ps in 3's)
         return f;
       },
@@ -16675,11 +16720,10 @@ module.exports = {
       expect: ['/> 20 t\n\x1b[?1000;1006h27 91 60 48 59 52 49 59 57 77 27 91 60 48 59 52 49 59 57 109 \x1b[?1000l\n',
         'cat /dev/wctl\n0 0 80 11\n1 0 80 11 *\n', 'cat /dev/wctl\n0 0 80 11 *\n1 0 80 11\n',
         '18 t\n\x1b[?1000;1006h', '27 91 60 48 59 53 59 50 77 27 91 60 48 59 53 59 50 109 \x1b[?1000l'],
-      // (/dev/snarf's line: the boot's task table's cons line (its state 08: waiting for its own events, its
-      // init's loop), its CPU column the boot's own, then the prompt)
+      // (/dev/snarf's line: the boot's task table's last line, storage's, its CPU column the boot's own, then the prompt)
       check(m) {
-        const out = m.out.replace(/\r/g, ''), line = (out.match(/^F 08 01 FF [0-9A-F]{6} cons$/m) || [])[0];
-        return line && out.includes(line + '\n/> ') ? [] : ['cat /dev/snarf: not the task table\'s cons line' + (line ? ' (' + line + ')' : '')];
+        const out = m.out.replace(/\r/g, ''), line = (out.match(/^F 04 01 FF [0-9A-F]{6} storage$/m) || [])[0];
+        return line && out.includes(line + '\n/> ') ? [] : ['cat /dev/snarf: not the task table\'s storage line' + (line ? ' (' + line + ')' : '')];
       },
     },
     {

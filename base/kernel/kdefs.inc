@@ -31,7 +31,7 @@
 .global     K_RUN, K_SPAWN0, K_RUN_EXIT, K_BANK_START, K_RUN_PREP, K_RUN_END, K_RUN_RECORD, K_RUN_FDREF, K_BANK_TASKLOAD
 .global     K_BANK_LOAD, K_BANK_FLUSH
 ; ---- cons.s: the bring-up console (polled)
-.global     K_CONS_INIT, K_PUTC, K_PUTS, K_GETC, K_PUTHEX, K_PUTNIB, K_PUTSTR
+.global     K_CONS_INIT, K_PUTC, K_PUTS, K_GETC, K_PUTHEX, K_PUTNIB, K_PUTSTR, K_KLOG
 ; ---- sys.s: the small calls
 .global     K_SYSINFO, K_ERRSTR, K_XCALL, K_REBOOT, K_NOSYS, K_IRQ_OWN, K_IRQ_RELEASE, K_DBG_KCOPY
 ; ---- mem.s: memory (page 1)

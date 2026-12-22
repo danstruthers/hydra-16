@@ -1,6 +1,6 @@
 ## **Two consoles, and a boot script**
 
-*A plan* (December 2026), *of which step 1 is built*: `DRIVER_START` and `start`.  Today one driver, `cons`, is the serial port, the windows and
+*A plan* (December 2026), *of which steps 1 and 2 are built*: `DRIVER_START` and `start`, and the boot script.  Today one driver, `cons`, is the serial port, the windows and
 the Vera X's screen at once: both terminals show the same window, and the PC's keys and the Vera X's keyboard's go to
 the same place.  This makes them two consoles, each in a task of its own, sharing nothing; and what's started at boot
 is decided by a script the user can change.  The serial port is then free for other work, a network link say, on a
@@ -26,7 +26,7 @@ for both.
 1. **The kernel** starts the drivers the script can't be read without: `storage` and `kdev`.  Only they keep
    `HF_BOOT`; `cons`, `snd` and `vid` lose it.
 2. **init** starts the RAM disks, builds the namespace (`/lib/namespace`), runs the boot script with `rc`, waits for
-   it, and ends.  It no longer becomes a shell.
+   it, and ends.  It no longer becomes a shell (from step 3: with the one console of step 2 it still does).
 3. **The script** starts everything else.
 
 ```
@@ -51,7 +51,7 @@ ROM's**, not after it (both would start things twice).
 * Changing it needs a card in slot 0 (or a new ROM): the RAM disks are empty at power-up.
 * **A bad script can't lock the user out.**  If no console is running when the script ends, init starts one: the
   Vera X's if there's one, and the serial one.
-* **A key held on the serial terminal at power-up** uses the ROM's script, for a card's script that starts the wrong
+* **An `S` held on the serial terminal at power-up** uses the ROM's script, for a card's script that starts the wrong
   things.  It has to be the serial terminal's: nothing reads the Vera X's keyboard yet then.  With no terminal, take
   the card out.
 
@@ -126,7 +126,7 @@ Not part of this work, but what it must leave room for:
 
 * **Tasks.**  With a Vera X, eight standing at its shell's prompt (seven today), and nine once the serial shell is
   started: eight or seven free.  Without one, six, as now.
-* **The kernel.**  Page 1, where the boot and the task calls are, has 462 bytes free after step 1 (511 before); page 0, 706.  Taking out the
+* **The kernel.**  Page 1, where the boot and the task calls are, has 420 bytes free after step 2 (462 after step 1, 511 before); page 0, 686.  Taking out the
   watch on init's task gives some back.
 * **`cons`'s banks.**  Its first bank is all but full (28 bytes), its second has 700 bytes, its third 13K.  Taking the
   seats out gives some back, and new code goes in the third.
@@ -139,10 +139,11 @@ Each with its tests first, and the whole suite green before the next.
 
 1. **Starting a driver** (built): the call and `start`.  Tests: a driver started after boot, with arguments; each way it
    fails.
-2. **The boot script**: init runs `/lib/boot`; the kernel starts `storage` and `kdev` alone; consoles ask for their own
-   shells; the fallback and the key.  One console still, mirrored as today, so a fault here isn't the split's.  Tests:
+2. **The boot script** (built): init runs `/lib/boot`; the kernel starts `storage` and `kdev` alone; the fallback (the
+   ROM's script, then `cons` alone) and the key; `/dev/kmesg` written (`KLOG`), so what's said before there's a console
+   is kept and shown on it.  One console still, mirrored as today, so a fault here isn't the split's.  Tests:
    the ROM's script, a card's, one that fails, one that starts nothing.
-3. **The split**: `cons serial` and `cons screen`; `#k`; `$console`; `kdev`; the kernel's messages on the screen;
+3. **The split**: consoles ask for their own shells; `cons serial` and `cons screen`; `#k`; `$console`; `kdev`; the kernel's messages on the screen;
    mirroring and seats taken out.  Tests: keys to each and never to the other, Ctrl-C in each, no Vera X, a Vera X and
    no keyboard (the serial shell starts by itself), `/pc` and 9P with the serial shell not started.
 4. **The books**: the boot, the drivers, the serial port, video, the manual's first steps.

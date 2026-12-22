@@ -1,6 +1,6 @@
 ; ****************************************************************************
 ; cons - the console driver (docs/design/reimplementation-from-scratch.md, §14.2): the serial port, its rings, and the
-; devices #c and #P (/pc, a folder on the PC), on srvlib (a boot driver: task F).
+; devices #c and #P (/pc, a folder on the PC), on srvlib (/lib/boot starts it).
 ;
 ; Windows, Plan 9's way (rio's, on a text terminal), not job control: several consoles on the one terminal, each a
 ; window with its own cons and consctl, line editor, raw mode, note group and screen (vt.s, the second bank: cells
@@ -145,7 +145,7 @@
 .include "cons.inc"
 .include "serial.inc"                                       ; (The serial port's layer: the base's, ser's too)
 
-            HYX2_DRIVER "cons", init, srv_serve, irq, 0, HF_BOOT, 3
+            HYX2_DRIVER "cons", init, srv_serve, irq, 0, 0, 3
 
 SRV_FLUSH       = flush                                     ; (srvlib: a reader's call ended by a note)
 SRV_OPENED      = opened                                    ;   (a fid made: its window)

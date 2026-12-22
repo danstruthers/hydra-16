@@ -51,7 +51,7 @@
 .include "macros.inc"
 .include "srvlib.inc"
 
-            HYX2_DRIVER "snd", init, srv_serve, 0, 0, HF_BOOT
+            HYX2_DRIVER "snd", init, srv_serve, 0, 0, 0
 
             .import     patches, drum_patch, drum_kc, volume_atten
 

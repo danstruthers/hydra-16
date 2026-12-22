@@ -20,7 +20,7 @@ function gives.
 
 <!-- calls:begin -->
 
-Made from `base/spec/api.def` and `base/spec/errors.def` by `node docs/build/callref.js`: 98 calls in 9 groups.
+Made from `base/spec/api.def` and `base/spec/errors.def` by `node docs/build/callref.js`: 99 calls in 9 groups.
 
 **The groups:** [system](#system-f800), [task](#task-f830), [memory](#memory-f890), [file](#file-f8c0), [name](#name-f920), [cons](#cons-f950), [time](#time-f980), [server](#server-f9b0), [dbg](#dbg-fa10); [the error codes](#the-error-codes); [the constants](#the-constants).
 
@@ -28,7 +28,7 @@ Made from `base/spec/api.def` and `base/spec/errors.def` by `node docs/build/cal
 
 ## system (`$F800`)
 
-System information and services: 16 slots from `$F800`, 5 used.
+System information and services: 16 slots from `$F800`, 6 used.
 
 | Call | Address | What it does |
 | :--- | :------ | :----------- |
@@ -37,6 +37,7 @@ System information and services: 16 slots from `$F800`, 5 used.
 | [`KMESG`](#kmesg) | `$F806` | The kernel's messages. |
 | [`REBOOT`](#reboot) | `$F809` | Start the system again, as the reset button does (the VIA's and ACIA's interrupts quieted first: only the button resets the chips); with REBOOT_HWTEST, into the hardware test, as a T typed during POST does. |
 | [`XCALL`](#xcall) | `$F80C` | Call a routine in another bank of the paged ROM (a library module's: HT_LIBRARY, its bank from MODINFO), as the X16's jsrfar. |
+| [`KLOG`](#klog) | `$F80F` | A byte onto the kernel's messages (KMESG), and out on the bring-up console while no driver has the serial port; once one has, it's only kept. |
 
 ### SYSINFO
 
@@ -110,6 +111,21 @@ Start the system again, as the reset button does (the VIA's and ACIA's interrupt
 | **Waits** | no |
 
 Call a routine in another bank of the paged ROM (a library module's: HT_LIBRARY, its bank from MODINFO), as the X16's jsrfar: the caller's bank register ($01) is set to the routine's for the call and back after it, and everything else passes through both ways.  The routine runs in the caller's task, with its RAM and zero page.  A note may come while it runs: a program that makes far calls keeps its note handler in RAM, as a module of several banks does.
+
+### KLOG
+
+`$F80F`.
+
+| | |
+| :-- | :-- |
+| **In** | .A = a byte |
+| **Out** | C = 0; .A, .X, .Y as they were |
+| **Errors** | - |
+| **Waits** | no |
+| **HyForth** | `sys-klog ( .A -- )` |
+| **hylang** | `sys-klog .A=n ->` |
+
+A byte onto the kernel's messages (KMESG), and out on the bring-up console while no driver has the serial port; once one has, it's only kept.  /dev/kmesg (kdev's #n/kmesg), written, is this.
 
 ---
 

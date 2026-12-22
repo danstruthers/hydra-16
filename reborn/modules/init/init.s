@@ -1,13 +1,19 @@
 ; ****************************************************************************
-; init - the first program (the kernel starts it as the boot ends, in task 1, with no argument), and each window's
+; init - the first program (the kernel starts it as the boot ends, in task 1, with no argument, or a letter typed as
+; POST ran: S, the ROM's boot script and not a card's), and each window's
 ; first: the kernel starts it again, in a task of its own, with a window's number as its argument (INIT_RUN: the
 ; console asks for window N's when the user makes one, Ctrl-] c; and the kernel for 0's when the task init was in for
 ; window 0 ends).  It sets a shell up and becomes it (EXEC), so no task is spent on an init that only waits:
 ;   * its fds 0-2 on its window's console (#c/cons, the console driver's window 0; #cN/cons; without a console
-;     driver none, and the bring-up console's), and, with an argument, $window N in its environment;
+;     driver none, and the bring-up console's), and, with a number as its argument, $window N in its environment;
+;     the boot's, till there's a console: #n/null and #n/kmesg (the serial port, and the kernel's messages);
 ;   * the boot's only: the RAM disks started (r: 256K, s: 512K, each halved till it fits);
 ;   * its namespace from the namespace file (nslib.s's ns_default: its own area of the RAM disk, /rom/lib/namespace,
 ;     a card's /lib/namespace; with no /rom/lib/namespace, the one built in here: the devices at their places);
+;   * the boot's only: the boot script run with rc and waited for, which starts the console and the other drivers
+;     (/lib/boot, a card's before the ROM's); if there's no console then, the ROM's (/rom/lib/boot), and if there's
+;     still none, the console driver alone.  Its fds on the console, what was said since it started shown there, and
+;     its namespace built again (the devices the script started);
 ;   * the boot's only: the windows' chrome (/lib/windows's lines written to #c/wctl, a card's before the ROM's), the
 ;     tasks listed, and hello run and waited for;
 ;   * then the shell, in its place (EXEC: the task, its fds, its namespace, its environment and its note group
@@ -34,6 +40,9 @@ wi:         .res        1                                   ;   a line's start, 
 wj:         .res        1
 boot:       .res        1                                   ; <> 0: the boot's (no argument)
 argn:       .res        1                                   ; Its argument's digits (0: none)
+safe:       .res        1                                   ; <> 0: an S typed at the boot: the ROM's boot script
+said:       .res        2                                   ; The boot's: where in the kernel's messages its own start
+held:       .res        2                                   ;   and how many are held
 
 SH_MAX      = 64                                            ; /lib/shell's bytes read, at most
 
@@ -63,9 +72,14 @@ main:
 :
             sty         argn
             stz         boot
+            stz         safe
             tya
             bne         :+
             inc         boot
+            lda         (r0)
+            cmp         #'S'
+            bne         :+
+            inc         safe
 :
             LDR         r0, notes                           ; (Notes don't end it)
             jsr         NOTIFY
@@ -99,15 +113,13 @@ main:
             iny
             cpy         #6
             bcc         :-
-            LDR         r0, cname
-            lda         #O_RDWR
-            jsr         OPEN
-            bcs         :+                                  ; (No console driver: the bring-up console's)
-            lda         #0
-            jsr         DUP
-            lda         #0
-            jsr         DUP
+            lda         boot
+            beq         :+
+            jsr         no_console                          ; (The boot's: no console yet)
+            bra         @fds
 :
+            jsr         console                             ; (No console driver: the bring-up console's)
+@fds:
             lda         argn                                ; $window: its argument
             beq         :+
             sta         r2
@@ -132,6 +144,10 @@ main:
             bne         :+
             jmp         shell
 :
+            jsr         script                              ; The boot script: the console's there after it
+            jsr         console
+            jsr         show_said
+            jsr         ns_default                          ; (With the devices it started; said already if it can't)
             jsr         windows                             ; The windows' chrome: /lib/windows
             PRINT       s_up
             jsr         GETPID
@@ -155,10 +171,158 @@ main:
             PRINT       s_open
             PRINT       msg
             PRINT       s_close
-            bra         shell
+            jmp         shell
 
 @failed:
             jsr         error
+            jmp         shell
+
+; Fds 0-2 on its console (cname), in place of what they are.  OUT: C = 1: there's none, and they're as they were
+console:
+            LDR         r0, cname
+            lda         #O_RDWR
+            jsr         OPEN
+            bcs         @done
+            sta         fd
+            cmp         #0                                  ; (Fd 0: none were open)
+            beq         @dup
+            lda         #0
+            jsr         CLOSE
+            lda         #1
+            jsr         CLOSE
+            lda         #2
+            jsr         CLOSE
+            lda         fd                                  ; (The lowest free: 0)
+            jsr         DUP
+            lda         fd
+            jsr         CLOSE
+@dup:
+            lda         #0
+            jsr         DUP
+            lda         #0
+            jsr         DUP
+            clc
+@done:
+            rts
+
+; The boot's fds till there's a console: 0 null, 1 and 2 the kernel's messages, and on the serial port.  said: where
+; its own start in them
+no_console:
+            LDR         r0, s_null
+            lda         #O_READ
+            jsr         OPEN
+            LDR         r0, s_kmesg
+            lda         #O_WRITE
+            jsr         OPEN
+            lda         #1
+            jsr         DUP
+            stz         r2
+            stz         r2 + 1
+            jsr         messages
+            MOVR        said, held
+            rts
+
+; The kernel's messages from r2, 255 at most, to wbuf.  OUT: held = the bytes held
+messages:
+            LDR         r0, wbuf
+            LDR         r1, 255
+            jsr         KMESG
+            sta         held
+            stx         held + 1
+            rts
+
+; What's been said since no_console, on the console: it was on the serial port alone, before the screen was cleared.
+; (The messages' ring full: where it starts is lost, so all there is)
+show_said:
+            stz         r2
+            stz         r2 + 1
+            jsr         messages
+            lda         held + 1
+            cmp         #>KMESG_SIZE
+            bcc         @part
+            stz         said
+            stz         said + 1
+@part:
+            MOVR        r2, said
+            jsr         messages
+            sec                                             ; r1: as many as there are after it, 255 at most
+            lda         held
+            sbc         said
+            sta         r1
+            lda         held + 1
+            sbc         said + 1
+            bcc         @done
+            beq         :+
+            lda         #255
+            sta         r1
+:
+            stz         r1 + 1
+            lda         r1
+            beq         @done
+            clc
+            adc         said
+            sta         said
+            bcc         :+
+            inc         said + 1
+:
+            LDR         r0, wbuf
+            lda         #1
+            jsr         WRITE
+            bcc         @part
+@done:
+            rts
+
+; The boot script: /lib/boot, or with an S typed the ROM's.  No console after it: the ROM's (if it wasn't), then the
+; console driver alone
+script:
+            lda         safe
+            beq         :+
+            PRINT       s_safe
+            bra         @rom
+:
+            LDR         r1, s_boot
+            jsr         run_script
+            jsr         have_console
+            bcc         @done
+            PRINT       s_nocons
+@rom:
+            LDR         r1, s_romboot
+            jsr         run_script
+            jsr         have_console
+            bcc         @done
+            LDR         r0, s_driver
+            LDR         r1, s_none
+            jsr         DRIVER_START
+            bcc         @done
+            jmp         error
+@done:
+            rts
+
+; rc run on the script r1 (its arguments' list), and waited for
+run_script:
+            LDR         r0, s_rcl
+            lda         #0
+            jsr         SPAWN
+            bcs         @error
+            sta         child
+            LDR         r0, msg
+            lda         child
+            jsr         WAIT
+            bcs         @error
+            rts
+@error:
+            jmp         error
+
+; Is there a console?  OUT: C = 0: yes
+have_console:
+            LDR         r0, cname
+            lda         #O_RDWR
+            jsr         OPEN
+            bcs         :+
+            jsr         CLOSE
+            clc
+:
+            rts
 
 ; ****************************************************************************
 ; The shell, in init's place: /lib/shell's, or rc -l; if neither starts, init ends, a second on
@@ -526,6 +690,14 @@ notes:
 .rodata
 s_cons:     .byte       "/cons", 0
 s_window:   .byte       "window", 0
+s_null:     .byte       "#n/null", 0
+s_kmesg:    .byte       "#n/kmesg", 0
+s_boot:     .byte       "/lib/boot", 0, 0
+s_romboot:  .byte       "/rom/lib/boot", 0
+s_none:     .byte       0, 0
+s_driver:   .byte       "cons", 0
+s_safe:     .byte       "init: /rom/lib/boot (S typed)", LF, 0
+s_nocons:   .byte       "init: no console from /lib/boot: /rom/lib/boot", LF, 0
 s_up:       .byte       "HydraOS 1.0 for the Hydra-16", CR, LF, "init: up in task ", 0   ; (The kernel's banner is the base's)
 s_hello:    .byte       "#fx/bin/hello", 0
 s_args:     .byte       "from init", 0, 0

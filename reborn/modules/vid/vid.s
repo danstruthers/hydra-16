@@ -89,7 +89,7 @@
 .include "macros.inc"
 .include "srvlib.inc"
 
-            HYX2_DRIVER "vid", init, srv_serve, irq, 0, HF_BOOT
+            HYX2_DRIVER "vid", init, srv_serve, irq, 0, 0
 
 SRV_OPENED      = opened                                    ; (srvlib: a fid made: its task's, counted ...
 SRV_CLUNKED     = clunked                                   ;   and forgotten: the claim ends with its last)

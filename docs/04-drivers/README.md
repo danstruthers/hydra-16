@@ -20,15 +20,17 @@ all follow; [servers and drivers](../09-programming/servers.md) is how to write 
 ## The drivers at boot
 
 The boot starts each boot driver in a task of its own, from task F down, in the order of the paged ROM's module
-directory ([the boot](../03-base/boot.md#step-4-the-boot-drivers)):
+directory ([the boot](../03-base/boot.md#step-4-the-boot-drivers)).  In HydraOS those are `storage` and `kdev`, and [the
+boot script](../03-base/boot.md#hydraoss-boot-script) starts the rest; these are the ROM's script's tasks, with a Vera X
+(without one, `cons` is in C):
 
 | Task | Base | HydraOS | Devices | Bound at |
 | :--- | :--- | :------ | :------ | :------- |
-| F | `ser` | `cons` | `#c` the console (and `#P`, `/pc`, in HydraOS) | `/dev`, `/pc` |
-| E | `kdev` | `storage` | `#S` SPI, `#d` disks, `#f` HydraFS | `/dev/spi`, `/dev/sd`, `/sd`, `/rom`, `/ram`, `/sram` |
-| D | | `kdev` | `#/`, `#n`, `#t`, `#m`, `#p`, `#\|`, `#e`, `#s`, `#r`; `#g` GPIO, `#i` I2C | `/`, `/dev`, `/proc`, `/env`, `/dev/seg`, `/dev/gpio`, `/dev/i2c` |
-| C | | `snd` | `#a` sound | `/dev` |
-| B | | `vid` | `#v` the Vera X (none without a card: it ends) | `/dev/vid` |
+| F | | `storage` | `#S` SPI, `#d` disks, `#f` HydraFS | `/dev/spi`, `/dev/sd`, `/sd`, `/rom`, `/ram`, `/sram` |
+| E | `kdev` | `kdev` | `#/`, `#n`, `#t`, `#m`, `#p`, `#\|`, `#e`, `#s`, `#r`; `#g` GPIO, `#i` I2C | `/`, `/dev`, `/proc`, `/env`, `/dev/seg`, `/dev/gpio`, `/dev/i2c` |
+| D | | `snd` | `#a` sound | `/dev` |
+| C | | `vid` | `#v` the Vera X (none without a card: it ends) | `/dev/vid` |
+| F, B | `ser` (F) | `cons` (B) | `#c` the console (and `#P`, `/pc`, in HydraOS) | `/dev`, `/pc` |
 
 **Few tasks are kept standing.**  There are only sixteen, so what can share a task does: GPIO and I2C are in `kdev`
 (HydraOS's `kdev` is the base's with them added: `reborn/modules/kdev`), and so is the Vera X's keyboard and mouse,

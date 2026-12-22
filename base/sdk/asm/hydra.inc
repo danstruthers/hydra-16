@@ -14,6 +14,8 @@ REBOOT          = $F809       ; .A = 0, or REBOOT_HWTEST
                               ; -> (doesn't return)
 XCALL           = $F80C       ; r15 = a routine's address ($A000-$DFFF); r14 (its low byte) = the paged ROM bank it's in; .A, .X, .Y, the flags and r0-r13: the routine's
                               ; -> .A, .X, .Y, the flags and r0-r15 as the routine leaves them
+KLOG            = $F80F       ; .A = a byte
+                              ; -> C = 0; .A, .X, .Y as they were
 
 ; ---- task: Tasks: starting and ending them, waiting, scheduling, ticks
 EXITS           = $F830       ; .A = the exit code (0: success); r0 = a message (zero-terminated, 31 characters at most), or 0 for none

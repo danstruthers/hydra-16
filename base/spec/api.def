@@ -95,6 +95,15 @@ call XCALL system impl=K_XCALL
   doc:    RAM and zero page.  A note may come while it runs: a program that makes far calls keeps its note handler
   doc:    in RAM, as a module of several banks does.
 
+call KLOG system impl=K_KLOG
+  in:     .A = a byte
+  out:    C = 0; .A, .X, .Y as they were
+  errors: -
+  blocks: no
+  hl:     .A=n ->
+  doc:    A byte onto the kernel's messages (KMESG), and out on the bring-up console while no driver has the serial
+  doc:    port; once one has, it's only kept.  /dev/kmesg (kdev's #n/kmesg), written, is this.
+
 # ---- task
 
 call EXITS task impl=K_EXITS

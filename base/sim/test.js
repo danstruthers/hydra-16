@@ -82,7 +82,7 @@ function runTest(t, opt) {
   let m = null;
   const log = s => {
     const p = s.match(/^pc: .* at cycle (\d+)$/);
-    if (p) { if (m.acia.typedAt < 0) m.acia.typedAt = +p[1]; return; }
+    if (p) { if (!(m.acia.typedAt >= 0)) m.acia.typedAt = +p[1]; return; }
     const k = s.match(/^mark: (".*") at cycle (\d+)$/);
     if (!k) { if (opt.verbose) console.log('  [sim] ' + s); return; }
     const name = JSON.parse(k[1]), at = +k[2];
@@ -92,6 +92,7 @@ function runTest(t, opt) {
   const pc = t.pc ? env.pcFolder(t, opt) : null, ins = env.instrument ? env.instrument(t, opt) : null;
   m = boot(Object.assign({ root: env.root, acia: built().acia, prom: image(t), seed: opt.seed, marks: markNames, log, trace: 0,
     pcWatches: bootDone === undefined ? [] : [{ pc: bootDone, page: 0 }] }, t.machine || {}, pc ? { pcHost: pc.host } : {}, ins ? ins.boot : {}));
+  if (bootDone !== undefined) m.acia.typedAt = NaN;           // (Not from a key typed as POST runs: from the boot's end)
   m.pc = pc;
   if (ins) ins.attach(m);
   if (t.start) t.start(m);

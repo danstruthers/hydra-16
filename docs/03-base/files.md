@@ -183,7 +183,7 @@ and hylang's `$name` read them.  With no memory card, there are no environments.
 
 ## The kernel's own devices
 
-The kernel's devices are served by **kdev**, a boot driver like any other (task E in the base, D in HydraOS), not by the
+The kernel's devices are served by **kdev**, a boot driver like any other (task E), not by the
 kernel task: the kernel keeps only tables.
 
 | Letter | Bound at | Files |

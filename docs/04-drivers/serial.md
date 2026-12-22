@@ -1,7 +1,6 @@
 # The serial console
 
-The serial port is the Hydra's console: the terminal everything in this book is typed at.  Its driver runs in **task F**
-and owns the ACIA and VIA timer 2.  There are two:
+The serial port is the Hydra's console: the terminal everything in this book is typed at.  Its driver owns the ACIA and VIA timer 2.  There are two:
 
 * **`ser`**, the base's (`base/modules/ser/ser.s`): the serial port as a console, as bare as one can be.
 * **`cons`**, HydraOS's (`reborn/modules/cons/`): the same files and more: **windows**, each a whole console, a VT100

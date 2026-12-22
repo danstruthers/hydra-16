@@ -817,7 +817,20 @@ K_TASK_BOOT_INIT:
             ldx         #INIT_TASK                          ; (Before it can run: the kernel task isn't preempted)
             stx         K_INIT_TASK
             FARCALL     K_NS_FRESH
-            jmp         boot_start
+            jsr         boot_start
+            lda         K0_BOOTKEY                          ; A letter typed as POST ran: its argument (it hasn't
+            beq         :+                                  ;   run yet, as above)
+            ldx         #INIT_TASK
+            ldy         T_REGISTER
+            php
+            sei
+            QL_PUT      TA_ARGS
+            lda         #0
+            QL_PUT      TA_ARGS + 1
+            QL_PUT      TA_ARGS + 2
+            plp
+:
+            rts
 
 @noinit:
             TPRINT      T_S_NOINIT

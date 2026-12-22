@@ -11,9 +11,10 @@ POST in `post.s` and the drivers' start in `task.s`.
 4. [Step 3: the interrupts](#step-3-the-interrupts)
 5. [Step 4: the boot drivers](#step-4-the-boot-drivers)
 6. [Step 5: the tick, init, and the idle loop](#step-5-the-tick-init-and-the-idle-loop)
-7. [The module directory](#the-module-directory)
-8. [After the boot: the kernel's messages](#after-the-boot-the-kernels-messages)
-9. [Rebooting, and the hardware test](#rebooting-and-the-hardware-test)
+7. [HydraOS's boot script](#hydraoss-boot-script)
+8. [The module directory](#the-module-directory)
+9. [After the boot: the kernel's messages](#after-the-boot-the-kernels-messages)
+10. [Rebooting, and the hardware test](#rebooting-and-the-hardware-test)
 
 ---
 
@@ -67,7 +68,8 @@ It can't use the stack while it does this: changing `T` changes the stack page u
 * **POST** (BIOS page 4, `post.s`): it checks that the tasks' RAM is kept apart (the `T` lines), that the shared RAM
   is shared, the `W` lines, and every RAM bank chip's lines, and finds the memory cards.  [Building
   it](../02-hardware/building.md#post-the-power-on-self-test) explains its report.  Bad RAM is recorded and left
-  unused.  A `T` typed during POST starts the hardware test instead of the system.
+  unused.  A `T` typed during POST starts the hardware test instead of the system.  Any other letter is kept, a capital,
+  as the boot's init's argument: HydraOS's init takes an `S` ([below](#hydraoss-boot-script)).
 * **The environments' banks**: each task's environment is a RAM bank of the kernel task's, from the first good memory
   card; they're emptied.  With no memory card, there are no environments.
 * `RAM modules: NN`: how many memory cards POST found good.
@@ -91,8 +93,9 @@ and down.  Each is set up as `SPAWN` would set it up: its bank at `$A000`, its d
 cleared, and its first instruction its `init` entry.  None runs yet: interrupts are still off, and the kernel task
 holds the CPU.
 
-The base's directory has two boot drivers: `ser` (task F) and `kdev` (task E).  HydraOS's has five: `cons` (F),
-`storage` (E), `kdev` (D), `snd` (C), `vid` (B).  Each prints a line as it's set up: `task F: ser`.
+The base's directory has two boot drivers: `ser` (task F) and `kdev` (task E).  HydraOS's has two as well: `storage` (F)
+and `kdev` (E), what its boot script can't be read without; the script starts the rest
+([below](#hydraoss-boot-script)).  Each prints a line as it's set up: `task F: ser`.
 
 ---
 
@@ -108,7 +111,7 @@ The base's directory has two boot drivers: `ser` (task F) and `kdev` (task E).  
 * **Init**: the module the directory names as init starts in **task 1**, as a program, with an empty namespace of its
   own and no fds.  It builds both: it opens the console (fds 0, 1 and 2) and binds what the system's namespace needs.
   **Init is the system**: in the base it's `wozmon`, the monitor; in HydraOS it's `init`, which reads the namespace file,
-  sets the windows up and becomes the login shell (`EXEC`).
+  runs the boot script, sets the windows up and becomes the login shell (`EXEC`).
 * **Init again**: the kernel starts init again, in a task of its own with a number as its argument, when it's asked
   to (`INIT_RUN`: HydraOS's console asks for window n's when the user makes one), and by itself with `0` when the
   task the boot's init was in has `EXEC`ed and then ends: a login shell that ends is started again, with no task
@@ -118,6 +121,34 @@ The base's directory has two boot drivers: `ser` (task F) and `kdev` (task E).  
   notes to a note group for it to send.
 
 The base reaches the monitor's prompt in under a second, most of it spent printing at 9600 baud.
+
+---
+
+## HydraOS's boot script
+
+What HydraOS starts is decided by a script, **`/lib/boot`**, which its init runs with `rc` and waits for.  The ROM's
+is:
+
+```
+start snd
+start vid >[2]/dev/null         # (no Vera X: it can't start, and that's all right)
+start cons
+```
+
+`start NAME [argument ...]` starts one of the ROM's drivers, in the highest free task, and waits till it's ready
+([`start`](../07-tools.md)).  So `snd` is in task D, `vid` in C with a Vera X, and `cons` in the next one down.
+
+* **To change it**, put a `lib/boot` on the card in slot 0: it runs **in place of** the ROM's (`/lib` is a union, a
+  card's files first).  Copy the ROM's to start from: `cp /rom/lib/boot /sd/0/lib/boot`.
+* **It must end.**  Init waits for it, so what keeps running goes in the background (`&`).
+* **There's no console** till it starts one.  What's said before that goes to the serial port and `/dev/kmesg`, and
+  init shows it again on the console once it's there.
+* **The devices of a driver it starts** are at their letters (`#c/consctl`) for the rest of the script, and in `/dev`
+  after it: init builds its namespace again then.
+* **If it starts no console**, or can't be run at all, init says so and runs the ROM's; if that starts none either,
+  it starts `cons`.
+* **An `S` held down** on the serial terminal through the reset makes init run the ROM's (`/rom/lib/boot`), for a card's
+  script that never ends or starts the wrong things.  Taking the card out does the same.
 
 ---
 
@@ -159,7 +190,8 @@ directory, and `kdev` and `init` share the console driver's last bank.
 Everything the kernel prints on the bring-up console, from the banner on, is also kept: its last 4K, in the kernel
 task's RAM.  The `KMESG` call reads them, and kdev serves them as `#n/kmesg`, bound at **`/dev/kmesg`** (Plan 9's name):
 `cat /dev/kmesg` shows the boot's lines long after they've scrolled away.  A driver's own messages from its init go
-there too.
+there too.  What's written to `/dev/kmesg` is added (the `KLOG` call), and goes out of the serial port as well while no
+driver has it.
 
 ---
 

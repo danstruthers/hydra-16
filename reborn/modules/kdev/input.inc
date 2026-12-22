@@ -133,7 +133,14 @@ main:
             LDR         r0, s_kbin                          ; The console's keyboard
             lda         #O_WRITE
             jsr         OPEN
-            bcs         @nocons
+            bcc         :+
+            cmp         #E_NODEV                            ; (No console yet: /lib/boot starts it when it likes)
+            bne         @nocons
+            lda         #<(TICK_HZ / 4)
+            ldx         #>(TICK_HZ / 4)
+            jsr         SRV_NAP
+            bra         @found
+:
             sta         fd_kbd
             lda         #$FF
             sta         fd_mouse

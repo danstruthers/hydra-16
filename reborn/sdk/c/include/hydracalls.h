@@ -14,6 +14,7 @@
 #define HY_KMESG                0xF806
 #define HY_REBOOT               0xF809
 #define HY_XCALL                0xF80C
+#define HY_KLOG                 0xF80F
 
 /* ---- task: Tasks: starting and ending them, waiting, scheduling, ticks */
 #define HY_EXITS                0xF830

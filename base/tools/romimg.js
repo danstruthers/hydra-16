@@ -59,6 +59,8 @@ function crc16(get, n) {
   return c;
 }
 
+const HF_BOOT = 0x02;                                         // (hyx2.inc's)
+
 // A module's header, checked.  OUT: { name, type, flags, banks, length (its last bank's), page, data }
 function readHeader(data, what) {
   const fail = msg => { throw new Error(what + ': ' + msg); };
@@ -134,11 +136,14 @@ function put(image, bank, addr, bytes) {
   }
 }
 
+// boot: names of drivers the kernel is to start at boot, as if their headers had HF_BOOT (a test's image, whose init
+// isn't the one that would start them), or none.
 // hwtest: the old system's paged ROM image (its bank 1 is the hardware test), or none; bios: the BIOS ROM image,
 // for the checksums (with hwtest)
-function build({ modules, init, hwtest, bios, romfs: files, romfsLib: romfs }) {
+function build({ modules, init, boot = [], hwtest, bios, romfs: files, romfsLib: romfs }) {
   if (files && !romfs) throw new Error('a ROM disk needs its builder (romfsLib: HydraOS\'s tools/romfs.js)');
   const entries = modules.map((m, i) => readHeader(m.data || m, m.file || 'module ' + i));
+  for (const e of entries) if (boot.includes(e.name)) e.flags |= HF_BOOT;
   if (entries.length > MD_MAX) throw new Error(entries.length + ' modules: ' + MD_MAX + ' at most');
   const names = new Set();
   for (const e of entries) { if (names.has(e.name)) throw new Error('two modules named ' + e.name); names.add(e.name); }
