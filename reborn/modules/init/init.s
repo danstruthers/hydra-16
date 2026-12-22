@@ -44,6 +44,7 @@ safe:       .res        1                                   ; <> 0: an S typed a
 said:       .res        2                                   ; The boot's: where in the kernel's messages its own start
 held:       .res        2                                   ;   and how many are held
 
+KBD_BY      = 4 * TICK_HZ                                   ; The tick a keyboard's there by, or it isn't
 SH_MAX      = 64                                            ; /lib/shell's bytes read, at most
 
 .bss
@@ -54,7 +55,8 @@ shargs:     .res        2                                   ;   arguments (sharg
                                                             ;   zero-terminated, an empty one after the last)
 wbuf:       .res        256                                 ; /lib/windows, a part at a time
 arg:        .res        3                                   ; Its argument: the window, a digit or two
-cname:      .res        12                                  ; "#cN/cons"
+cname:      .res        12                                  ; "#cN/cons", or the screen's, "#kN/cons"
+wname:      .res        8                                   ; "#c/wctl", or "#k/wctl"
 
 .code
 main:
@@ -84,9 +86,10 @@ main:
             LDR         r0, notes                           ; (Notes don't end it)
             jsr         NOTIFY
             lda         #'#'                                ; Fds 0-2: its window's console, "#cN/cons" ("#c/cons":
-            sta         cname                               ;   window 0's)
-            lda         #'c'
+            sta         cname                               ;   window 0's); from 16 on, the screen's window N - 16,
+            lda         #'c'                                ;   "#kN/cons"
             sta         cname + 1
+            jsr         which
             ldx         #2
             ldy         argn
             beq         @cons
@@ -120,7 +123,7 @@ main:
 :
             jsr         console                             ; (No console driver: the bring-up console's)
 @fds:
-            lda         argn                                ; $window: its argument
+            lda         argn                                ; $window: its window
             beq         :+
             sta         r2
             stz         r2 + 1
@@ -130,6 +133,7 @@ main:
             LDR         r1, arg
             lda         #$FF
             jsr         ENV_PUT
+            jsr         set_console                         ; $console
 :
             lda         boot
             beq         :+
@@ -144,7 +148,13 @@ main:
             bne         :+
             jmp         shell
 :
-            jsr         script                              ; The boot script: the console's there after it
+            jsr         script                              ; The boot script: the console's there after it (the
+            lda         cname + 1                           ;   screen's, if there is one: all that's been said
+            cmp         #'k'                                ;   shown there, not just since init's start)
+            bne         :+
+            stz         said
+            stz         said + 1
+:
             jsr         console
             jsr         show_said
             jsr         ns_default                          ; (With the devices it started; said already if it can't)
@@ -171,11 +181,142 @@ main:
             PRINT       s_open
             PRINT       msg
             PRINT       s_close
-            jmp         shell
+            bra         shells
 
 @failed:
             jsr         error
+
+; The boot's end: the consoles' shells.  The screen's, if there's one, asked of the kernel (init again, for 16: its
+; window 0).  The serial port's: in init's place; but with a screen and a keyboard, when Enter's typed there (cons
+; asks for it, told to wait: consctl's wait), and init ends
+shells:
+            lda         cname + 1
+            cmp         #'k'
+            bne         @serial
+            lda         #16
+            jsr         INIT_RUN
+            lda         #'c'
+            sta         cname + 1
+            jsr         console
+            bcs         @end                                ; (No serial console)
+            jsr         keyboard
+            bcs         @serial
+            PRINT       s_press
+            LDR         r0, s_cctl
+            lda         #O_WRITE
+            jsr         OPEN
+            bcs         @serial
+            sta         fd
+            LDR         r0, s_wait
+            LDR         r1, 4
+            lda         fd
+            jsr         WRITE
+@end:
+            stz         r0
+            stz         r0 + 1
+            lda         #0
+            jmp         EXITS
+@serial:
+            jsr         set_console
             jmp         shell
+
+; Its argument from 16 on: the screen's console's window, less 16 (arg, argn, cname)
+which:
+            lda         argn
+            cmp         #2
+            bne         @done
+            lda         arg                                 ; (Two digits: 10-31)
+            and         #$0F
+            tax
+            lda         arg + 1
+            and         #$0F
+            clc
+:
+            adc         #10
+            dex
+            bne         :-
+            cmp         #16
+            bcc         @done
+            sbc         #16
+            ldx         #'k'
+            stx         cname + 1
+            ldx         #0
+            cmp         #10
+            bcc         :+
+            sbc         #10
+            ldy         #'1'
+            sty         arg
+            inx
+:
+            ora         #'0'
+            sta         arg,X
+            inx
+            stx         argn
+@done:
+            rts
+
+; $console: its console's device, #c or #k
+set_console:
+            LDR         r0, s_console
+            LDR         r1, cname
+            LDR         r2, 2
+            stz         r3
+            stz         r3 + 1
+            lda         #$FF
+            jmp         ENV_PUT
+
+; Has the screen's console a keyboard (its consctl says)?  Asked till kdev would have found the controller (it looks
+; for the last time 2.5 seconds after it starts).  OUT: C = 0 yes
+keyboard:
+            lda         #<(TICK_HZ / 2)
+            ldx         #>(TICK_HZ / 2)
+            jsr         SLEEP
+            LDR         r0, s_kctl
+            lda         #O_READ
+            jsr         OPEN
+            bcs         @no
+            sta         fd
+            LDR         r0, wbuf
+            LDR         r1, 255
+            lda         fd
+            jsr         READ
+            bcc         :+
+            lda         #0
+:
+            tay
+            lda         #0
+            sta         wbuf,Y
+            lda         fd
+            jsr         CLOSE
+            ldx         #0                                  ; (A line that starts keyb)
+@at:
+            ldy         #0
+            phx
+:
+            lda         s_keyb,Y
+            beq         @yes
+            cmp         wbuf,X
+            bne         :+
+            inx
+            iny
+            bra         :-
+:
+            plx
+            inx
+            lda         wbuf,X
+            bne         @at
+            jsr         TICKS
+            cmp         #<KBD_BY
+            txa
+            sbc         #>KBD_BY
+            bcc         keyboard
+@no:
+            sec
+            rts
+@yes:
+            plx
+            clc
+            rts
 
 ; Fds 0-2 on its console (cname), in place of what they are.  OUT: C = 1: there's none, and they're as they were
 console:
@@ -313,8 +454,15 @@ run_script:
 @error:
             jmp         error
 
-; Is there a console?  OUT: C = 0: yes
+; Is there a console?  The screen's, or else the serial port's: cname.  OUT: C = 0: yes
 have_console:
+            lda         #'k'
+            sta         cname + 1
+            jsr         @there
+            bcc         @done
+            lda         #'c'
+            sta         cname + 1
+@there:
             LDR         r0, cname
             lda         #O_RDWR
             jsr         OPEN
@@ -322,6 +470,7 @@ have_console:
             jsr         CLOSE
             clc
 :
+@done:
             rts
 
 ; ****************************************************************************
@@ -520,10 +669,23 @@ ramdisk:
             lda         fd
             jmp         CLOSE
 
-; The windows' chrome: /lib/windows's lines (a card's before the ROM's: /lib's union) written to #c/wctl, a write
-; each; an empty line, or one starting #, skipped; one longer than wbuf dropped.  No file: the console's own (the
+; The windows' chrome: /lib/windows's lines (a card's before the ROM's: /lib's union) written to each console's wctl,
+; #k/wctl and #c/wctl, a write each; an empty line, or one starting #, skipped; one longer than wbuf dropped.  No file: the console's own (the
 ; ROM's file says the same)
 windows:
+            lda         #'k'
+            jsr         @console
+            lda         #'c'
+@console:
+            pha
+            ldx         #7
+:
+            lda         s_wctl,X
+            sta         wname,X
+            dex
+            bpl         :-
+            pla
+            sta         wname + 1
             LDR         r0, s_windows
             lda         #O_READ
             jsr         OPEN
@@ -531,7 +693,7 @@ windows:
             rts
 :
             sta         fd
-            LDR         r0, s_wctl
+            LDR         r0, wname
             lda         #O_WRITE
             jsr         OPEN
             bcs         @close
@@ -690,6 +852,12 @@ notes:
 .rodata
 s_cons:     .byte       "/cons", 0
 s_window:   .byte       "window", 0
+s_console:  .byte       "console", 0
+s_cctl:     .byte       "#c/consctl", 0
+s_kctl:     .byte       "#k/consctl", 0
+s_wait:     .byte       "wait"
+s_keyb:     .byte       LF, "keyb", 0
+s_press:    .byte       "press Enter for a shell", CR, LF, 0
 s_null:     .byte       "#n/null", 0
 s_kmesg:    .byte       "#n/kmesg", 0
 s_boot:     .byte       "/lib/boot", 0, 0

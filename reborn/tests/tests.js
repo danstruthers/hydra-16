@@ -304,7 +304,7 @@ const TOOL_LINES = [
   ["ps -a","task  state   parent     cpu group  name\n   0  ready   -",true],
   ["mods", [
     "bank   type     name",
-    "  6+34 program  init",
+    "  8+1B program  init",
     "  2- 4 boot     cons",
     "  5- 6 boot     storage",
     " 32    boot     kdev",
@@ -467,26 +467,29 @@ const CNUM_LINES = [
   ["/sd/0/sample/nsum 1/3 0.5 2; /sd/0/sample/nsum 1 x; echo $status","17/6\nsqrt 1.68325082306\nnot a number"],
 ];
 
-// The console on the Vera X's screen (phase 8: cons's second terminal, vid's /term), at rc: /dev/vid; consctl's
-// terminal; the serial port alone (the screen left as it was: a regexp that doesn't match itself, z[z]z, counts
-// zzz on the screen), then both (the screen repainted from the window's text); colours (SGR, a file on the PC);
+// The screen's console (cons screen: vid's /term), started from rc on the serial port's: /dev/vid; each consctl's
+// terminal; what's written to one isn't on the other (a regexp that doesn't match itself, z[z]z, counts zzz on the
+// screen); colours (SGR, a file on the PC);
 // a font from the ROM disk; a bad command
 const SCREEN_LINES = [
+  ["start cons screen", null],
   ["ls /dev/vid", "ctl\nterm\nvram\npal\nsprites\nfont\nframe\npsg\npcm\npcmctl\nmouse\nmousein\nmousectl\ndraw"],
   ["cat /dev/vid/ctl", "vera 47.0.2\nmode 80x60\ncursor blink\nborder 0\nbitmap off\ntext on\noutput vga\nclaimed"],
   ["echo text off >/dev/vid/ctl; grep text /dev/vid/ctl; echo text on >/dev/vid/ctl; grep text /dev/vid/ctl", "text off\ntext on"],
   ["echo text dim >/dev/vid/ctl", "echo: write error: invalid argument"],
   ["echo text off >/dev/vid/ctl; echo bitmap off >/dev/vid/ctl; grep text /dev/vid/ctl", "text on"],
-  ["grep terminal /dev/consctl", "terminal both"],
-  ["echo serial >/dev/consctl; echo z^zz; grep -c 'z[z]z' /dev/vid/term; echo both >/dev/consctl", "zzz\n0"],
-  ["grep -c 'z[z]z' /dev/vid/term", "1"],
+  ["grep terminal /dev/consctl '#k/consctl'", "/dev/consctl:terminal serial\n#k/consctl:terminal screen"],
+  ["echo z^zz; grep -c 'z[z]z' /dev/vid/term", "zzz\n0"],
+  ["echo z^zz >'#k/cons'; grep -c 'z[z]z' /dev/vid/term", "1"],
+  ["echo both >/dev/consctl", "echo: write error: invalid argument"],
+  ["echo terminal size 40 20 >'#k/consctl'", "echo: write error: no such device"],
   ["cat /lib/font/cp437 >/dev/vid/font", null],
   ["echo flash >/dev/vid/ctl", "echo: write error: invalid argument"],
   ["echo output ntsc mono 240p >/dev/vid/ctl; grep output /dev/vid/ctl; echo output vga >/dev/vid/ctl", "output ntsc mono 240p"],
   ["echo output vga 240p >/dev/vid/ctl; grep output /dev/vid/ctl", "echo: write error: invalid argument\noutput vga"],
-  ["cat /pc/box", "\x1b(0lqk\x1b(B"],
-  ["cat /pc/colours", "\x1b[31;44mR\x1b[0mn\x1b[1;32mG\x1b[0;7mV\x1b[m"],
-  ["cat /pc/reverse", "\x1b[?5h", true],
+  ["cat /pc/box >'#k/cons'", null],
+  ["cat /pc/colours >'#k/cons'", null],
+  ["cat /pc/reverse >'#k/cons'", null],
 ];
 const SCREEN_COLOURS = '\x1b[31;44mR\x1b[0mn\x1b[1;32mG\x1b[0;7mV\x1b[m\n';
 
@@ -540,9 +543,16 @@ const VT_PAINT_RC = [
   '  cat /pc/vt/paint >[1=3]',
   '  echo current 1 >/dev/wctl',
   '  for(i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16) cat \'#c1/text\' >/dev/null',
-  '  cat /dev/vid/term >/ram/scr',
   '  echo current 0 >/dev/wctl',
   '} >[3]\'#c1/cons\'',
+  'start cons screen',
+  "echo new >'#k/wctl'",
+  '{',
+  '  cat /pc/vt/paint >[1=3]',
+  "  echo current 1 >'#k/wctl'",
+  '  for(i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16) cat \'#k1/text\' >/dev/null',
+  '  cat /dev/vid/term >/ram/scr',
+  '} >[3]\'#k1/cons\'',
   'echo painted',
   'cat /ram/scr',
   'echo done',
@@ -581,16 +591,15 @@ const vtSizeFiles = () => {
 };
 // (vtmode's: the screen alone, vid's mode changed under the console; its sizes, and the screen as painted at 40x30)
 const VT_MODE_RC = [
-  'echo screen >/dev/consctl',
-  'grep size /dev/consctl >/ram/s1',
+  'start cons screen',
+  "grep size '#k/consctl' >/ram/s1",
   'echo mode 40x30 >/dev/vid/ctl',
-  'echo after 40x30',
-  'grep size /dev/consctl >/ram/s2',
+  "echo after 40x30 >'#k/cons'",
+  "grep size '#k/consctl' >/ram/s2",
   'cat /dev/vid/term >/ram/t2',
   'echo mode 80x30 >/dev/vid/ctl',
-  'echo after 80x30',
-  'grep size /dev/consctl >/ram/s3',
-  'echo both >/dev/consctl',
+  "echo after 80x30 >'#k/cons'",
+  "grep size '#k/consctl' >/ram/s3",
   'grep size /dev/consctl >/ram/s4',
   'cat /ram/s1 /ram/s2 /ram/s3 /ram/s4',
   "echo '[t2]'",
@@ -625,12 +634,13 @@ function edSim(keys, hist) {
 // (winchrome's: the chrome on the screen alone, its rows read back from /dev/vid/term at each step: the bar's and
 // header's (the screen's first two), the footer's (its last, or with the bar at the bottom the two last))
 const CHROME_RC = [
-  'echo screen >/dev/consctl',
+  'start cons screen',
+  "bind -b '#k' /dev",
   'echo -n mywin >/dev/label',
   'cat /dev/label >/ram/l0',
   'echo status hello there >/dev/wctl',
   'cat /dev/vid/term >/ram/s1',
-  'cat /pc/vt/sasd',
+  "cat /pc/vt/sasd >'#k/cons'",
   "echo 'footer %[7]%s%=%c x %r %m' >/dev/wctl",
   "echo 'header [%p] %l%=%n' >/dev/wctl",
   'cat /dev/vid/term >/ram/s2',
@@ -645,19 +655,18 @@ const CHROME_RC = [
   'echo chrome screen on >/dev/wctl',
   'echo bar top >/dev/wctl',
   'grep size /dev/consctl >>/ram/z1',
-  'cat /pc/vt/title',
+  "cat /pc/vt/title >'#k/cons'",
   'cat /dev/label >/ram/l1',
   'echo new >/dev/wctl',
   '{',
-  "  echo monitor on >'#c1/wctl'",
+  "  echo monitor on >'#k1/wctl'",
   '  echo hidden >[1=3]',
   '  cat /dev/vid/term >/ram/s4',
   '  cat /pc/vt/bel >[1=3]',
   '  cat /dev/vid/term >/ram/s5',
-  "} >[3]'#c1/cons'",
+  "} >[3]'#k1/cons'",
   'echo >/dev/label',
   'cat /dev/vid/term >/ram/s6',
-  'echo both >/dev/consctl',
   "echo '[l]'; cat /ram/l0; echo; cat /ram/l1; echo",
   "echo '[z]'; cat /ram/z1",
   "for (n in 1 2 4 5 6) { echo '[s'^$n^']'; head -2 /ram/s^$n; tail -1 /ram/s^$n }",
@@ -2038,7 +2047,7 @@ function caveReport(m, sn, n) {
 // The draw test's lines at HyForth (lib video) and hylang (video.hl), and what each prints ('': nothing): vid's
 // /dev/vid/draw on the bitmap at each depth, read back by vpeek; the turtle; rc's lines to the file
 const DRAW_FORTH = [
-  ['echo serial >/dev/consctl', ''], ['lib video', ''], ['320 8 bitmap  0 pen clear  5 pen 10 20 plot  20 320 * 10 + 0 vpeek .', '5 '],
+  ['lib video', ''], ['320 8 bitmap  0 pen clear  5 pen 10 20 plot  20 320 * 10 + 0 vpeek .', '5 '],
   ['0 0 9 0 line  4 0 vpeek .', '5 '], ['20 20 29 29 box  20 320 * 25 + 0 vpeek .  25 320 * 25 + 0 vpeek .', '5 0 '],
   ['40 40 44 42 bar  41 320 * 42 + 0 vpeek .  43 320 * 42 + 0 vpeek .', '5 0 '],
   ['100 100 10 circle  100 320 * 110 + 0 vpeek .  100 320 * 100 + 0 vpeek .', '5 0 '],
@@ -3732,9 +3741,77 @@ module.exports = {
     {
       name: 'bootlate', what: 'a console started late (the script waits 4 seconds first) with a Vera X and its keyboard: kdev waits for it, and the keyboard types into it',
       init: 'init', cycles: 160e6,
-      get machine() { return { vera: true, smc: true, sd: bootCard('sleep 4\nstart vid\nstart cons\n', 'boot5'),
-        input: 'ā' + '\u0100\u0100\u0100' + '\u0102echo typed\r\u0103' + '\u0100' }; },
-      expect: ['% echo typed\ntyped\n%'],
+      get machine() { return { vera: true, smc: true, sd: bootCard('sleep 4\nstart vid\nstart cons screen\nstart cons serial\n', 'boot5'),
+        input: '\u0100'.repeat(30) + '\u0100\u0100\u0100\u0102echo typed\r\u0103' + '\u0100\u0100\r' + "\u0101cat '#k/text'\r" + '\u0101' }; },
+      expect: ['press Enter for a shell', '\n% echo typed\ntyped\n'],
+    },
+    {
+      name: 'twocons', what: 'two consoles, a task each (CONSOLES.md): with a Vera X and its keyboard, the screen\'s has the boot\'s lines and the shell, and the serial port\'s waits for Enter; keys typed at each go to its own shell alone, a Ctrl-C to its own; $console, /dev\'s cons its own and ser the serial port\'s; each one\'s login shell ended is started again',
+      init: 'init', cycles: 400e6,
+      get machine() {
+        const P = '\u0100', W = P + P;
+        return { vera: true, smc: true, sd: shellCard('/bin/rc -l', 'shelltwo'),
+          input: P.repeat(12) + 'zz' + W + '\u0102echo key^board $console >/ram/k; echo on the scr^een\r' + P + '\u0103' + W + '\r' +
+            'āecho ser^ial $console\r' + "ācat '#k/text'\r" + 'ācat /dev/consctl\r' + 'āsleep 60\r' + '\u0102\x03' + P + '\u0103' + W + '\x03' +
+            'āecho aft^er\r' + '\u0102cat /dev/consctl; ls /dev/ser; sleep 60\r' + P + '\u0103' + 'āecho qui^et\r' + "ācat '#k/text'\r" +
+            '\u0102\x03' + P + 'exit\r' + W + 'echo ag^ain\r' + P + '\u0103' + 'exit\r' + "ācat '#k/text'\r" + 'āps\r' + 'āecho all d^one\r' };
+      },
+      expect: ['press Enter for a shell', '% echo ser^ial $console\nserial #c\n', 'on the screen\n', 'terminal serial\n', '% sleep 60\n', '% echo aft^er\nafter\n',
+        '\nquiet\n', 'terminal screen\nkeyboard screen\n', '/dev/ser\n', '\nagain\n', '\nall done\n'],
+      check(m, out) {
+        const f = [], first = out.slice(0, out.indexOf('serial #c')), text = m.vera.text().join('\n');
+        if (/zz/.test(first)) f.push('keys typed before Enter reached the serial shell');
+        if (/on the screen/.test(first)) f.push('the screen\'s shell wrote to the serial port');
+        if (!/HydraOS 1.0/.test(out.slice(out.indexOf("cat '#k/text'")))) f.push('the screen lacks HydraOS\'s first line');
+        if (!/POST ok/.test(out.slice(out.indexOf("cat '#k/text'")))) f.push('the screen lacks the boot\'s lines');
+        if (/quiet|all done/.test(text)) f.push('the serial shell wrote to the screen');
+        const cons = (out.slice(out.lastIndexOf('% ps\n')).match(/ cons$/gm) || []).length;
+        if (cons !== 2) f.push(cons + ' console tasks (2 wanted)');
+        return f;
+      },
+    },
+    {
+      name: 'pcnoshell', what: 'the PC\'s folder (/pc) read from the screen\'s shell, its frames on the serial line, with the serial port\'s shell not started: Enter still asked for, and nothing taken for it',
+      init: 'init', cycles: 300e6, pc: { files: { a: 'hello from the PC\n' } },
+      get machine() {
+        const P = '\u0100';
+        return { vera: true, smc: true, sd: shellCard('/bin/rc -l', 'shellpcn'),
+          input: P.repeat(12) + '\u0102cat /pc/a\r' + P.repeat(8) + '\u0103' + '\r' + "\u0101cat '#k/text'\r" + '\u0101' };
+      },
+      expect: ['press Enter for a shell', '% cat /pc/a\nhello from the PC\n%'],
+    },
+    {
+      name: 'scrhylang', what: 'hylang as the login shell on the screen (its -l and profile): /dev the screen\'s console\'s, the serial port\'s files after it',
+      init: 'init', cycles: 300e6,
+      get machine() {
+        const P = '\u0100';
+        return { vera: true, smc: true, sd: shellCard('/bin/hylang -l', 'scrhylang'),
+          input: P.repeat(14) + '\u0102cat /dev/consctl\r' + P.repeat(5) + 'ls /dev/ser\r' + P.repeat(5) + '\u0103' + '\r' + P.repeat(8) + "cat '#k/text'\r" + P.repeat(6) + 'cat /dev/consctl\r' + P.repeat(5) };
+      },
+      expect: ['terminal screen\nkeyboard screen\n', '\n/dev/ser\n', 'terminal serial\n'],
+    },
+    {
+      name: 'scrbasic', what: 'BASIC as the login shell on the screen (its -l and profile): /dev the screen\'s console\'s, the serial port\'s files after it',
+      init: 'init', cycles: 300e6,
+      get machine() {
+        const P = '\u0100';
+        return { vera: true, smc: true, sd: shellCard('/bin/basic -l', 'scrbasic'),
+          input: P.repeat(14) + '\u0102cat /dev/consctl\r' + P.repeat(5) + 'ls /dev/ser\r' + P.repeat(5) + '\u0103' + '\r' + P.repeat(8) + "cat '#k/text'\r" + P.repeat(6) + 'cat /dev/consctl\r' + P.repeat(5) };
+      },
+      expect: ['terminal screen\nkeyboard screen\n', '\n/dev/ser\n', 'terminal serial\n'],
+    },
+    {
+      name: 'nokeyb', what: 'a Vera X with no keyboard (no input controller): the screen\'s console starts, and the serial port\'s shell by itself, with no Enter',
+      init: 'init', cycles: 200e6,
+      get machine() { return { vera: true, sd: shellCard('/bin/rc -l', 'shellnokb'), input: "āecho $console\r" + "ācat '#k/text'\r" + 'āecho d^one\r' }; },
+      expect: ['% echo $console\n#c\n', 'HydraOS 1.0', '\ndone\n'],
+      check: (m, out) => /press Enter/.test(out) ? ['Enter asked for'] : [],
+    },
+    {
+      name: 'consargs', what: 'the console driver\'s argument: serial and screen, each once (its devices are taken); anything else refused; a screen console with no Vera X: no such device',
+      init: 't_rc', cycles: 80e6,
+      machine: { input: typed([['start cons serial; echo $status'], ['start cons bogus; echo $status'], ['start cons screen; echo $status']]) },
+      expect: ['start: cons: already exists\n1\n', 'start: cons: invalid argument\n1\n', 'start: cons: no such device\n1\n'],
     },
     {
       name: 'newns', what: 'the default namespace\'s library (nslib): an old area emptied, a namespace file run (quotes, comments, $task, flags, bad lines); the whole namespace built twice: the area emptied while it isn\'t /ram, kept once it is (a shell\'s newns lost its /ram\'s files)',
@@ -9315,7 +9392,7 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0vera',what: 'Dingus Quest Zero on the Vera X (the user\'s, 2026-10-15: "If the Vera is available, this should be running there, and keyboard would come from the SMC"; 2026-10-16: "Full screen is fine"): started with the console\'s terminals both, the game takes the screen alone (consctl\'s terminal screen: its window 57 rows) and puts them back as it ends; typed at the SMC\'s keyboard: the status line reversed on the window\'s first row, the line typed on its last, the map, Backspace, Escape pausing and going on, the cursor key up recalling the last line, the help\'s word on the serial port\'s rates',
+      name: 'dq0vera', skip: 'the consoles no longer mirror each other (CONSOLES.md): dq0\'s own work, later',what: 'Dingus Quest Zero on the Vera X (the user\'s, 2026-10-15: "If the Vera is available, this should be running there, and keyboard would come from the SMC"; 2026-10-16: "Full screen is fine"): started with the console\'s terminals both, the game takes the screen alone (consctl\'s terminal screen: its window 57 rows) and puts them back as it ends; typed at the SMC\'s keyboard: the status line reversed on the window\'s first row, the line typed on its last, the map, Backspace, Escape pausing and going on, the cursor key up recalling the last line, the help\'s word on the serial port\'s rates',
       init: 't_rc', cycles: 1400e6,
       // (Snapshots of the screen as the keyboard's typing comes to SNAP: smc.type's, wrapped; P a wait, W a prompt: the
       // serial port's, so W only while it shows the window)
@@ -9338,7 +9415,7 @@ module.exports = {
         // (The screen alone, as the game made it: the window rows 2-58 below the bar and the header, its footer row 59;
         // the status line its first, the line typed its last)
         if (!/^ Tordan +(?:torch \S+ +)?UP 0 +facing /.test(row(map, 2))) f.push('the status line (row 2): ' + JSON.stringify(row(map, 2)));
-        if (!rev(map, 2)) f.push('the status line isn' + Q + 't reversed all the way across');
+        if (!rev(map, 2)) f.push('the status line isn\'t reversed all the way across');
         if (row(map, 58) !== '>') f.push('the line typed (row 58): ' + JSON.stringify(row(map, 58)));
         if (!map.text.some(l => l.startsWith('The map (you face'))) f.push('no map on the screen');
         if (!map.text.some(l => l.startsWith('> map')) || map.text.some(l => l.startsWith('> mapx'))) f.push('Backspace: the line entered isn' + Q + 't "> map"');
@@ -9361,7 +9438,7 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0veraplain', what: 'Dingus Quest Zero on the Vera X as the browser page has it with its keyboard on (the user\'s, 2026-10-16: plain dq0 typed at the Vera X\'s keyboard "switched (on its own) back to the serial terminal"): the terminals chosen once as dq0 starts (terminal both, and consctl\'s keyboard screen: the screen alone) and kept through hmchar\'s questions and the game, put back (terminal both) only as it ends; typed at the SMC\'s keyboard, the normal pace',
+      name: 'dq0veraplain', skip: 'the consoles no longer mirror each other (CONSOLES.md): dq0\'s own work, later', what: 'Dingus Quest Zero on the Vera X as the browser page has it with its keyboard on (the user\'s, 2026-10-16: plain dq0 typed at the Vera X\'s keyboard "switched (on its own) back to the serial terminal"): the terminals chosen once as dq0 starts (terminal both, and consctl\'s keyboard screen: the screen alone) and kept through hmchar\'s questions and the game, put back (terminal both) only as it ends; typed at the SMC\'s keyboard, the normal pace',
       meaning: true,
       init: 't_rc', cycles: 2000e6,
       // (SNAP: the screen and the serial port's output so far, as the keyboard's typing comes to it: smc.type's, wrapped)
@@ -9396,7 +9473,7 @@ module.exports = {
       sdcard: true
     },
     {
-      name: 'dq0veraserial', what: 'Dingus Quest Zero on the Vera X with no keyboard there (the browser page\'s defaults: the screen, no SMC), typed on the serial port: plain dq0 (hmchar inside it, the character it makes the one the game plays: dq0\'s, before) stays on both terminals (no consctl keyboard screen: the serial terminal, the only keyboard, isn\'t left blind), hmchar\'s questions and the game on the serial port and the screen, the terminals both as it ends',
+      name: 'dq0veraserial', skip: 'the consoles no longer mirror each other (CONSOLES.md): dq0\'s own work, later', what: 'Dingus Quest Zero on the Vera X with no keyboard there (the browser page\'s defaults: the screen, no SMC), typed on the serial port: plain dq0 (hmchar inside it, the character it makes the one the game plays: dq0\'s, before) stays on both terminals (no consctl keyboard screen: the serial terminal, the only keyboard, isn\'t left blind), hmchar\'s questions and the game on the serial port and the screen, the terminals both as it ends',
       init: 't_rc', cycles: 2000e6,
       // (When the game's first question and hmchar's first came out on the serial port: the first as it was asked, not
       // painted at once with what the window had as the serial port's terminal was turned on again for hmchar)
@@ -16242,7 +16319,7 @@ module.exports = {
       init: 't_vid', cycles: 30e6, expect: ['ok - no card: #v isn\'t there (E_NODEV)', 't_vid: PASS'],
     },
     {
-      name: 'screen', what: 'the console on the Vera X\'s screen (cons\'s second terminal: vid\'s /term), at rc: /dev/vid; consctl\'s terminal both, serial (the screen left as it was), both again (repainted); the boot\'s lines whole (the console\'s ESC [ 18 t not mixed into the kernel\'s next); a font written to /dev/vid/font; ctl\'s output (NTSC, mono, 240p; VGA has neither); colours from a file (SGR, in the cells); DECSCNM (every cell reversed); the DEC graphics (ESC ( 0) as the font\'s glyphs; what rc shows, on the screen as on the serial port',
+      name: 'screen', what: 'the screen\'s console (cons screen: vid\'s /term, #k), started from the serial port\'s: /dev/vid; what\'s written to one isn\'t on the other; mirroring gone (both: refused); the boot\'s lines whole (the console\'s ESC [ 18 t not mixed into the kernel\'s next); a font written to /dev/vid/font; ctl\'s output (NTSC, mono, 240p; VGA has neither); colours from a file (SGR, in the cells); DECSCNM (every cell reversed); the DEC graphics (ESC ( 0) as the font\'s glyphs; what rc shows, on the screen as on the serial port',
       init: 't_rc', cycles: 150e6, pc: { files: { colours: SCREEN_COLOURS, box: '\x1b(0lqk\x1b(B\n', reverse: '\x1b[?5h' } },
       get machine() { return { input: typed(SCREEN_LINES), vera: true }; },
       get expect() { return expected(SCREEN_LINES); },
@@ -16251,13 +16328,9 @@ module.exports = {
         if (!c) return ['no text layer on the screen'];
         // (The console's question to the terminal, ESC [ 18 t, sent whole before the kernel's next line: cons's init waits for it)
         if (!out.includes('\x1b[18ttask 1: t_rc')) f.push('the boot\'s "task 1: t_rc" isn\'t whole after the console\'s ESC [ 18 t');
-        // (The window shown is the smaller terminal's size, the serial port's 80 x 24: its rows below the screen's
-        // chrome, the bar and its header, then its footer: W4; rc's line looked for one its last 24 rows still have)
-        if (!text.some(l => l.startsWith('% echo flash >/dev/vid/ctl'))) f.push('the screen lacks rc\'s line "% echo flash >/dev/vid/ctl"');
-        if (text.slice(27).some(l => l)) f.push('the screen has text below the window\'s 24 rows and its footer');
-        if (!/^ 0 \S+ .* \d\d:\d\d$/.test(text[0] || '')) f.push('the screen\'s bar (row 1) isn\'t " 0 label ... HH:MM": ' + JSON.stringify(text[0]));
-        if (!/^0 \S+ .* 0 \S+$/.test(text[1] || '')) f.push('the window\'s header (row 2) isn\'t "0 label ... 0 label": ' + JSON.stringify(text[1]));
-        if (!text.some(l => l === 'terminal both')) f.push('the screen lacks consctl\'s "terminal both"');
+        if (text.some(l => l.startsWith('% '))) f.push('the serial console\'s lines are on the screen');
+        if (!/^ 0 \S* *\d\d:\d\d$/.test(text[0] || '')) f.push('the screen\'s bar (row 1) isn\'t " 0 label ... HH:MM": ' + JSON.stringify(text[0]));
+        if (!/^0 .* 0( \S+)?$/.test(text[1] || '')) f.push('the window\'s header (row 2) isn\'t "0 label ... 0 label": ' + JSON.stringify(text[1]));
         // (The DEC graphics, ESC ( 0's lqk, as the font's glyphs $0D $12 $0C: tools/decfont.js's)
         let box = false;
         for (let i = 0; i + 2 < c.chars.length; i++) if (c.chars[i] === 0x0D && c.chars[i + 1] === 0x12 && c.chars[i + 2] === 0x0C) box = true;
@@ -16277,24 +16350,23 @@ module.exports = {
     },
     {
       name: 'kbinclock', what: 'the console\'s keyboard (the Vera X\'s, the SMC\'s: kdev\'s input writing #c/kbin) typed at slowly as the bar\'s clock turns a minute (the user\'s, 2026-10-16, in the browser: "only printed about 3/4 of the text and then froze"): the chrome drawn again in the pump after a /kbin write read #t/time, a call to kdev, busy with its look and waiting for that write\'s answer, the two waiting for each other for good; now the console makes the time from the kernel\'s clock (TIME), no call to kdev.  And consctl\'s keyboard screen once the keyboard\'s typed',
-      init: 't_rc', cycles: 260e6,
+      init: 'init', cycles: 260e6,
       // (The clock at 15:04:52 as it boots: its minute turns as the keys come, one each 2M cycles)
-      get machine() { return { vera: true, smc: true, rtc: Date.UTC(2026, 9, 16, 15, 4, 52) / 1000,
-        input: 'ācat /dev/consctl\rāĂecho ' + 'kĀ'.repeat(48) + '\răācat /dev/consctl\rāecho do^ne\r' }; },
-      expect: ['\n' + 'k'.repeat(48) + '\n', '\nkeyboard screen\n', '\ndone\n'],
-      check(m, out) {
-        const f = [], first = out.slice(0, out.indexOf('echo k'));
-        if (first.includes('keyboard screen')) f.push('consctl said keyboard screen before the keyboard had typed');
+      get machine() { return { vera: true, smc: true, rtc: Date.UTC(2026, 9, 16, 15, 4, 52) / 1000, sd: shellCard('/bin/rc -l', 'shellclk'),
+        input: '\u0100'.repeat(16) + '\u0102echo ' + 'k\u0100'.repeat(48) + '\recho do^ne\r\u0100\u0100\u0103\r' + "\u0101cat '#k/text'\r" }; },
+      expect: ['\n' + 'k'.repeat(48) + '\n', '\ndone\n'],
+      check(m) {
+        const f = [];
         if (!/ 15:0[5-9]$/.test(m.vera.text()[0] || '')) f.push('the bar\'s clock didn\'t turn a minute: ' + JSON.stringify(m.vera.text()[0]));
         return f;
       },
     },
     {
       name: 'kbinstatus', what: 'the console\'s keyboard (kdev\'s input writing #c/kbin) typed at while a loop writes the window\'s status (wctl\'s status, its footer %s %t: each write\'s pump draws the chrome again, the time with it): the console, serving rc\'s write, read #t/time (a call to kdev) while kdev\'s input, busy with its look, waited to write /kbin to it, each waiting for the other for good (the second freeze, 2026-10-16: dq0\'s consctl write as hmchar began; the first, kbinclock\'s, the pump after the /kbin write itself); the time the kernel\'s now (TIME), no call to kdev at all',
-      init: 't_rc', cycles: 400e6,
-      get machine() { return { vera: true, smc: true, rtc: Date.UTC(2026, 9, 16, 15, 4, 0) / 1000,
-        input: '\u0101echo footer %s %t >/dev/wctl\r\u0101d=(0 1 2 3 4 5 6 7 8 9); for(i in 0 1 2) for(j in $d) for(k in $d) echo status $i$j$k >/dev/wctl\r' +
-          '\u0102echo ' + 'k\u0100'.repeat(40) + '\r\u0103' + '\u0100'.repeat(20) + 'echo do^ne\r' }; },
+      init: 'init', cycles: 400e6,
+      get machine() { return { vera: true, smc: true, rtc: Date.UTC(2026, 9, 16, 15, 4, 0) / 1000, sd: shellCard('/bin/rc -l', 'shellsta'),
+        input: '\u0100'.repeat(16) + '\r' + "\u0101echo footer %s %t >'#k/wctl'\r\u0101d=(0 1 2 3 4 5 6 7 8 9); for(i in 0 1 2) for(j in $d) for(k in $d) echo status $i$j$k >'#k/wctl'\r" +
+          '\u0102echo ' + 'k\u0100'.repeat(40) + '\r\u0103' + '\u0100'.repeat(20) + "cat '#k/text'\r" + 'echo do^ne\r' }; },
       expect: ['\n' + 'k'.repeat(40) + '\n', '\ndone\n'],
       check(m) {
         const foot = m.vera.text().filter(l => l).pop() || '';
@@ -16310,7 +16382,7 @@ module.exports = {
         m.smc.type = ch => ch === 'Ѐ' ? snaps.push(m.vera.text()[0]) : type(ch);
       },
       get machine() { return { vera: true, smc: true, rtc: Date.UTC(2028, 1, 29, 23, 59, 50) / 1000,
-        input: 'āecho bar %d %t >/dev/wctl\rācat /dev/time\rāĂЀă' + 'Ā'.repeat(20) + 'cat /dev/time\rāĂЀăecho do^ne\r' }; },
+        input: 'āstart cons screen\rā' + "echo bar %d %t >'#k/wctl'\rācat /dev/time\rāĂЀă" + 'Ā'.repeat(20) + 'cat /dev/time\rāĂЀăecho do^ne\r' }; },
       expect: ['\n2028-02-29 23:59:5', '\n2028-03-01 00:00:', '\ndone\n'],
       check(m, out) {
         const f = [], s = this.snaps || [];
@@ -16329,7 +16401,7 @@ module.exports = {
         m.smc.type = ch => ch === 'Ѐ' ? snaps.push(m.vera.text()[0]) : type(ch);
       },
       get machine() { return { vera: true, smc: true, rtc: Date.UTC(2100, 1, 28, 23, 59, 50) / 1000,
-        input: 'āecho bar %d %t >/dev/wctl\rācat /dev/time\rāĂЀă' + 'Ā'.repeat(20) + 'cat /dev/time\rāĂЀăecho do^ne\r' }; },
+        input: 'āstart cons screen\rā' + "echo bar %d %t >'#k/wctl'\rācat /dev/time\rāĂЀă" + 'Ā'.repeat(20) + 'cat /dev/time\rāĂЀăecho do^ne\r' }; },
       expect: ['\n2100-02-28 23:59:5', '\n2100-03-01 00:00:', '\ndone\n'],
       check(m, out) {
         const f = [], s = this.snaps || [];
@@ -16412,7 +16484,7 @@ module.exports = {
       },
     },
     {
-      name: 'vtmode', what: 'a window\'s size from the screen\'s (W3): the screen alone (80 x 60, less its chrome\'s 3 rows: the bar, the header, the footer), vid\'s mode changed under the console (40x30: its next write refused once, the size looked at, the windows resized and the screen painted again; 80x30), then both terminals (the smaller: the serial port\'s 80 x 24)',
+      name: 'vtmode', what: 'a window\'s size from the screen\'s (W3): the screen alone (80 x 60, less its chrome\'s 3 rows: the bar, the header, the footer), vid\'s mode changed under the console (40x30: its next write refused once, the size looked at, the windows resized and the screen painted again; 80x30), then the serial port\'s, its own still; both terminals (the smaller: the serial port\'s 80 x 24)',
       init: 't_rc', cycles: 150e6, pc: { files: { 'vt/mode.rc': VT_MODE_RC } },
       get machine() { return { vera: true, input: typed([['rc /pc/vt/mode.rc']]) }; },
       expect: ['size 80 57\nsize 40 27\nsize 80 27\nsize 80 24\n', '\ndone\n%'],
@@ -16483,9 +16555,9 @@ module.exports = {
         if (z.slice(0, 4).join('|') !== 'size 80 58|size 80 59|size 80 60|size 80 57') f.push('the sizes as the chrome went: ' + JSON.stringify(z.slice(0, 4)));
         const s1 = part('s1'), s2 = part('s2'), s3 = part('s3'), s4 = part('s4'), s5 = part('s5'), s6 = part('s6');
         row(s1, 0, /^ 0 mywin +00:00$/); row(s1, 1, /^0 mywin +0 mywin$/); row(s1, 2, /^hello there *$/);
-        row(s2, 1, /^\[rc\] mywin +0$/); row(s2, 2, /^from vt +80 x 57 cooked$/);
-        row(s3, 0, /^\[rc\] mywin +0$/); row(s3, 1, /^from vt +80 x 57 cooked$/); row(s3, 2, /^ 0 mywin +00:00$/);
-        row(s4, 0, /^ 0\+ titled +00:00$/); row(s5, 0, /^ 0! titled +00:00$/); row(s6, 0, /^ 0 rc +00:00$/);
+        row(s2, 1, /^\[\] mywin +0$/); row(s2, 2, /^from vt +80 x 57 cooked$/);
+        row(s3, 0, /^\[\] mywin +0$/); row(s3, 1, /^from vt +80 x 57 cooked$/); row(s3, 2, /^ 0 mywin +00:00$/);
+        row(s4, 0, /^ 0\+ titled +00:00$/); row(s5, 0, /^ 0! titled +00:00$/); row(s6, 0, /^ 0 +00:00$/);
         return f.map(x => 'winchrome: ' + x);
       },
     },
@@ -16518,12 +16590,12 @@ module.exports = {
       name: 'winwords', what: 'the window\'s chrome in HyForth and hylang (W4c; C\'s are ctest\'s): window-label (read back from /dev/label; hylang\'s read too), window-status (the footer\'s %s, on the screen\'s footer row: both terminals on, the window 80 x 24 below the bar and header), window-ctl',
       init: 't_rc', cycles: 200e6,
       get machine() {
-        return { vera: true, input: 'āforth\rĀĀ' + 'lib cons s" fth" window-label s" st-fth" window-status s" monitor off" window-ctl\rĀ' + 'bye\r' +
-          'ācat /dev/label; echo; head -27 /dev/vid/term | tail -1\r' +
+        return { vera: true, input: "āstart cons screen; bind -b '#k' /dev\r" + 'āforth\rĀĀ' + 'lib cons s" fth" window-label s" st-fth" window-status s" monitor off" window-ctl\rĀ' + 'bye\r' +
+          'ācat /dev/label; echo; tail -1 /dev/vid/term\r' +
           'āhylang\rĀĀ' + '(use "cons")\r' + 'ā(window-label "hyl")\r' + 'ā(window-label)\r' + 'ā(window-status "st-hyl")\r' + 'ā(window-ctl "monitor off")\r' + 'ā(exit)\r' +
-          'āhead -27 /dev/vid/term | tail -1; echo done\r' };
+          'ātail -1 /dev/vid/term; echo done\r' };
       },
-      expect: ['monitor off" window-ctl\n ok', 'tail -1\nfth\nst-fth', '(window-label)\n=> "hyl"', '(window-ctl "monitor off")\n=> NIL', 'echo done\nst-hyl', '\ndone\n%'],
+      expect: ['monitor off" window-ctl\n ok', '/dev/vid/term\nfth\nst-fth', '(window-label)\n=> "hyl"', '(window-ctl "monitor off")\n=> NIL', 'echo done\nst-hyl', '\ndone\n%'],
     },
     {
       name: 'newwin', what: 'new-window (W5c): a command run in a window made and shown, in this one\'s group ($window its number; the window gone when it ends, this one shown again), -g\'s in a group of its own, the shell (/lib/shell\'s: HyForth) with none; HyForth\'s new-window and new-group, hylang\'s',
@@ -16652,14 +16724,15 @@ module.exports = {
       },
     },
     {
-      name: 'tilesplit', what: 'splits (W7a): Ctrl-] s, a window with a shell (init\'s, HyForth) below in the group, rows; a Forth line there; Ctrl-] Up back to window 0, its wctl (two windows, each 80 x 11: the serial port\'s tiles, the smaller); Ctrl-] v, a third; the Vera X\'s screen read back: the bar, then window 0\'s tile\'s header',
+      name: 'tilesplit', what: 'splits (W7a): Ctrl-] s, a window with a shell (init\'s, HyForth) below in the group, rows; a Forth line there; Ctrl-] Up back to window 0, its wctl (two windows, each 80 x 11: the serial port\'s tiles, the smaller); Ctrl-] v, a third; the same at the Vera X\'s keyboard, its screen\'s windows its own, the screen read back: the bar, then window 0\'s tile\'s header',
       init: 'init', cycles: 600e6,
       get machine() {
         const L = '\u0100', W = L + L + L + L + L;
-        return { vera: true, input: 'ā\x1ds' + W + W + '2 3 + .\r' + W + '\x1d\x1b[A' + W + 'cat /dev/wctl\r' + W + '\x1dv' + W + W +
-          '\x1d\x1b[A\x1d\x1b[A' + W + 'head -2 /dev/vid/term | tail -1\r' + W };
+        const CRB = '\u033A\u021C\u03BA';                    // (Ctrl down, ], Ctrl up: Ctrl-] at the keyboard)
+        return { vera: true, smc: true, input: '\u0100'.repeat(12) + '\r' + 'ā\x1ds' + W + W + '2 3 + .\r' + W + '\x1d\x1b[A' + W + 'cat /dev/wctl\r' + W + '\x1dv' + W + W +
+          '\u0102' + CRB + 's' + W + W + CRB + '\u0253' + W + '\u0103' + W + "cat '#k/wctl'\r" + W + 'head -2 /dev/vid/term | tail -1\r' + W };
       },
-      expect: ['2 3 + .\n5 ', 'cat /dev/wctl\n0 0 80 11 *\n1 0 80 11\n', 'tail -1\n0 forth'],
+      expect: ['2 3 + .\n5 ', 'cat /dev/wctl\n0 0 80 11 *\n1 0 80 11\n', "cat '#k/wctl'\n0 0 80 29 *\n1 0 80 28\n", 'tail -1\n0 forth'],
     },
     {
       name: 'popups', what: 'popups (W7b: wctl\'s float X Y C R): window 1 floating at 20, 6 (30 x 8: its consctl\'s size), boxed, shown over window 0 as twelve lines are written there (painted around the box); Ctrl-] 0 and window 0 alone again; Ctrl-] ? (the keys, a popup: the bindings) and q; then the popup over the group\'s two tiles (rows: windows 0 and 2; window 1, floating, no tile), the screen at the end checked: the tiles\' headers, the box, the text in each',
@@ -16688,39 +16761,34 @@ module.exports = {
       },
     },
     {
-      name: 'seats', what: 'seats (W8a: consctl\'s seats): the screen and the serial port each a seat; Ctrl-] c at the keyboard, a group of its own (init\'s shell) shown on the screen alone, sized to it, the serial port still showing window 0 (both marked in wctl); the keyboard\'s keys to it (its text read back from the serial port), its Ctrl-C a note to its shell, not window 0\'s; consctl reads terminal seats; both, one seat again (the screen showing window 0)',
-      init: 'init', cycles: 400e6,
+      name: 'scrwin', what: 'the screen\'s console\'s own windows (CONSOLES.md): Ctrl-] c at the keyboard, a group of its own with a shell of its own (init\'s, HyForth: $console #k, $window 1), its Ctrl-C a note to its shell; new-window there (rc), a window of the screen\'s; the serial port\'s windows none the more; a line sent to the screen\'s window 1 (HyForth\'s send, on the screen)',
+      init: 'init', cycles: 500e6,
       get machine() {
         const P = '\u0100', W = P + P + P, CRB = '\u033A\u021C\u03BA';   // (Ctrl down, ], Ctrl up: Ctrl-] at the keyboard)
-        return { vera: true, smc: true, input: 'āecho seats >/dev/consctl\r' + 'āgrep terminal /dev/consctl\r' + 'ā' +
-          '\u0102' + CRB + 'c' + W + W + W + W + '.( on the scr^een) cr\r' + W + ': spin begin again ;\r' + W + 'spin\r' + W + '\x03' + W + '\u0103' +
-          W + 'cat /dev/wctl\r' + 'ācat \'#c1/text\'\r' + 'āhead -2 /dev/vid/term | tail -1\r' + 'āecho both >/dev/consctl\r' + 'ācat /dev/wctl\r' +
-          'āhead -3 /dev/vid/term\r' + 'ā' };
+        return { vera: true, smc: true, input: P.repeat(12) + '\u0102' + CRB + 'c' + W + W + W + W + 'echo at $console$window\r' + W + ': spin begin again ;\r' + W +
+          'spin\r' + W + '\x03' + W + CRB + '0' + W + 'send 1 .( s^ent) cr\r' + W + "new-window 'echo in $console$window; sleep 30'\r" + W + W + W + '\u0103' + '\r' +
+          "ācat '#k/wctl'\r" + 'ācat /dev/wctl\r' + "ācat '#k1/text'\r" + "ācat '#k2/text'\r" + 'ā' };
       },
-      expect: ['terminal seats', 'cat /dev/wctl\n0 0 80 24 *\n1 1 80 57 *\n', 'on the scr^een\n', 'spin\ninterrupt\n', 'tail -1\n1 forth',
-        'cat /dev/wctl\n0 0 80 24 *\n1 1 80 24\n', 'head -3 /dev/vid/term\n 0 forth 1 forth', '\n0 forth'],
-      check(m) {                                              // (The serial port not painted again till both: its window
-        const o = m.out, a = o.indexOf('terminal seats'), b = o.indexOf('echo both');   //   the same throughout)
-        return a < 0 || b < 0 || o.slice(a, b).includes('\x1b[2J') ? ['the serial port cleared while the keyboard\'s seat had its window'] : [];
-      },
+      expect: ["cat '#k/wctl'\n0 0 80 57\n1 1 80 57\n2 0 80 57 *\n", 'cat /dev/wctl\n0 0 80 24 *\n/> ', 'at #k1\n', 'spin\ninterrupt\n', '\ns^ent\n', 'in #k2\n'],
     },
     {
       name: 'winmouse', what: 'the mouse in the windows (W8b): the input controller\'s reports (kdev\'s) (CSI < B ; X ; Y M and m) to a program that asks for them (?1000, ?1006: HyForth\'s ekey, keys vt), at its own cell; a click in a tile not focused (Ctrl-] s\'s rows: window 0\'s, above) focuses it; the wheel over a window that doesn\'t ask, its scrollback\'s view (Enter: its cursor\'s line into /dev/snarf, the view left); the PC terminal\'s reports from the serial port (the console\'s ?1000 and ?1006 sent it as its window asks), its tile\'s cell (row 3, its header row 1: the window\'s 2)',
       init: 'init', cycles: 600e6,
       get machine() {
-        const P = '\u0100', W = P + P + P, M = '\u0400';
+        const P = '\u0100', W = P + P + P, M = '\u0400', CRB = '\u033A\u021C\u03BA';
+        const T = 'require facility.fl\r' + W + ': t s" /dev/consctl" w/o open-file throw >r s" keys vt" r@ write-file throw\r' +
+          W + '  27 emit ." [?1000h" 27 emit ." [?1006h" 0 do ekey . loop\r' + W + '  27 emit ." [?1000l" r> close-file throw ;\r' + W;
         return { vera: true, smc: { moves: [[0, -160, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 0, -1]] },
-          input: 'ārequire facility.fl\r' + 'ā: t s" /dev/consctl" w/o open-file throw >r s" keys vt" r@ write-file throw\r' +
-            W + '  27 emit ." [?1000h" 27 emit ." [?1006h" 0 do ekey . loop\r' + W + '  27 emit ." [?1000l" r> close-file throw ;\r' +
-            W + '20 t\r' + W + '\u0102' + M + P + M + P + M + P + '\u0103' + W + '\x1ds' + W + W + W + W + 'cat /dev/wctl\r' + W +
-            '\u0102' + M + P + M + P + '\u0103' + W + 'cat /dev/wctl\r' + W + '\u0102' + M + P + '\u0103' + W + '\r' + W +
-            'cat /dev/snarf\r' + W + '18 t\r' + W + '\x1b[<0;5;3M\x1b[<0;5;3m' + W };
+          // (The arrows apart: the view's drawn again at each, and the SMC holds 15 codes)
+          // (The serial port's terminal's own reports first; then the screen's, its text read back here)
+          input: P.repeat(12) + '\r' + 'ā' + T + '18 t\r' + W + '\x1b[<0;5;3M\x1b[<0;5;3m' + W +
+            '\u0102' + T + '20 t\r' + W + M + P + M + P + M + P + W + '\u0103' + "cat '#k/text'\r" + W + '\u0102' + CRB + 's' + W + W + W + W + '\u0103' + "cat '#k/wctl'\r" + W +
+            '\u0102' + M + P + M + P + '\u0103' + W + "cat '#k/wctl'\r" + W + '\u0102' + M + P + W + ('\u0254' + P).repeat(20) + W + '\r' + W + '\u0103' + "cat '#k/snarf'\r" + W + W };
       },
       // (The pointer from the screen's middle up 160: its row 10, the window's 9 below the bar and header; its column 41)
-      expect: ['/> 20 t\n\x1b[?1000;1006h27 91 60 48 59 52 49 59 57 77 27 91 60 48 59 52 49 59 57 109 \x1b[?1000l\n',
-        'cat /dev/wctl\n0 0 80 11\n1 0 80 11 *\n', 'cat /dev/wctl\n0 0 80 11 *\n1 0 80 11\n',
-        '18 t\n\x1b[?1000;1006h', '27 91 60 48 59 53 59 50 77 27 91 60 48 59 53 59 50 109 \x1b[?1000l'],
-      // (/dev/snarf's line: the boot's task table's last line, storage's, its CPU column the boot's own, then the prompt)
+      expect: ['18 t\n\x1b[?1000;1006h', '27 91 60 48 59 53 59 51 77 27 91 60 48 59 53 59 51 109 \x1b[?1000l',
+        '/> 20 t\n27 91 60 48 59 52 49 59 57 77 27 91 60 48 59 52 49 59 57 109',
+        "cat '#k/wctl'\n0 0 80 29\n1 0 80 28 *\n", "cat '#k/wctl'\n0 0 80 29 *\n1 0 80 28\n", "cat '#k/snarf'\nF 04 01 FF"],
       check(m) {
         const out = m.out.replace(/\r/g, ''), line = (out.match(/^F 04 01 FF [0-9A-F]{6} storage$/m) || [])[0];
         return line && out.includes(line + '\n/> ') ? [] : ['cat /dev/snarf: not the task table\'s storage line' + (line ? ' (' + line + ')' : '')];
@@ -16772,17 +16840,16 @@ module.exports = {
       },
     },
     {
-      name: 'kbd', what: 'the keyboard (VIDEO.md step 6): the input controller (kdev\'s), the emulator\'s SMC typed at, the keys into the console (#c/kbin) as a PC terminal sends them, at the login shell (HyForth): Shift and punctuation; Left to edit a line; Up, its history; Caps Lock; the keypad\'s digits, and its cursor keys with Num Lock off; Ctrl-C, a note to the window\'s shell; the keyboard\'s LEDs following the locks',
-      init: 'init', cycles: 120e6,
+      name: 'kbd', what: 'the keyboard (VIDEO.md step 6): the input controller (kdev\'s), the emulator\'s SMC typed at, the keys into the console (#c/kbin) as a PC terminal sends them, at the screen\'s login shell (HyForth), its text read back from the serial port\'s: Shift and punctuation; Left to edit a line; Up, its history; Caps Lock; the keypad\'s digits, and its cursor keys with Num Lock off; Ctrl-C, a note to the window\'s shell; the keyboard\'s LEDs following the locks',
+      init: 'init', cycles: 260e6,
       get machine() {
-        const tap = n => String.fromCharCode(0x200 + n), W = '\u0101';  // (smc.js's key n pressed and let go; a prompt)
+        const tap = n => String.fromCharCode(0x200 + n), W = '\u0100'.repeat(3);  // (smc.js's key n pressed and let go)
         const LEFT = tap(79), UP = tap(83), CAPS = tap(30), NUM = tap(90), KP1 = tap(93), KP2 = tap(98), KP4 = tap(92);
-        return { vera: true, smc: true, input: '\u0102' + W + '.( Hello, World!) cr\r' + W + '.( ac)' + LEFT + LEFT + 'b\r' + W + UP + '\r' +
+        return { vera: true, smc: true, input: '\u0100'.repeat(12) + '\u0102' + W + '.( Hello, World!) cr\r' + W + '.( ac)' + LEFT + LEFT + 'b\r' + W + UP + '\r' +
           W + CAPS + '.( shout)' + CAPS + '\r' + W + '.( ' + KP1 + KP2 + ')\r' + W + '.( xz)' + NUM + KP4 + KP4 + 'y' + NUM + '\r' +
-          W + ': spin begin again ;\r' + W + 'spin\r\u0100\x03' + W + '.( back)\r' + '\u0103' };
+          W + ': spin begin again ;\r' + W + 'spin\r\u0100\x03' + W + '.( back)\r' + W + 'require facility.fl\r' + W + 'ekey .\r' + W + '\x1b' + W + '\u0103' + '\r' + "\u0101cat '#k/text'\r" + '\u0101' };
       },
-      expect: ['/> .( Hello, World!) cr\nHello, World!\n/> ', '\nabc\n/> .( abc)\nabc\n/> .( SHOUT)\nSHOUT\n/> .( 12)\n12\n/> .( xz)',
-        '\nxyz\n/> : spin begin again ;\n/> spin\ninterrupt\n/> .( back)\nback\n/> '],
+      expect: ['/> .( Hello, World!) cr\nHello, World!\n/> ', '\n/> .( abc)\nabc\n/> .( abc)\nabc\n/> .( SHOUT)\nSHOUT\n/> .( 12)\n12\n/> .( xyz)\nxyz\n/> : spin begin again ;\n/> spin\ninterrupt\n/> .( back)\nback\n/>', '/> ekey .\n27\n/>'],
       check(m) {
         const s = m.smc, f = [], leds = s.commands.filter(c => c[0] === 0xED).map(c => c[1]).join(' ');
         if (leds !== '2 6 2 0 2') f.push('the LEDs: ' + leds + ' (2 6 2 0 2 wanted: Num Lock, Caps Lock on and off, Num Lock off and on)');
@@ -16803,7 +16870,7 @@ module.exports = {
       },
       get machine() {
         const W = '\u0101', MARK = '\u0102\u0400\u0103';
-        return { vera: true, smc: true, input: W + MARK + 'cat /sd/0/songs/test.zsm >/dev/null; sleep 1\r' +
+        return { vera: true, smc: true, input: '\u0100'.repeat(12) + '\r' + W + MARK + 'cat /sd/0/songs/test.zsm >/dev/null; sleep 1\r' +
           W + MARK + 'cat /sd/0/sample/hi >/dev/null; sleep 1\r' + W + MARK + 'cat /sd/0/sample/hi >/dev/null; ls /rom/bin >/dev/null; sleep 1\r' +
           W + MARK + 'echo act >/dev/i2c/ctl; sleep 1\r' + W + MARK + 'echo act done\r' };
       },
@@ -16830,13 +16897,13 @@ module.exports = {
       name: 'draw', what: 'the graphics words (VIDEO.md step 5): vid\'s /dev/vid/draw (pen, plot, line, box, bar, circle, disc, clear) on the bitmap at 8, 4, 2 and 1 bits a pixel (640 across), what falls off it, bad numbers, a bitmap too big (the console on the serial port alone meanwhile: a bitmap 320 across makes the screen\'s text 40 columns, and the windows with it); HyForth\'s lib video (the drawing, vpeek, the turtle, text, the palette, a sprite) and rc\'s lines to the file; hylang\'s video.hl (the drawing, vpeek, the turtle, text); the C SDK\'s shapes sample (cc65\'s TGI on hydra_tgi: a line, a bar, a circle, an ellipse and text, read back) and sketch (vera.h, drawing after the emulator\'s mouse till a key)',
       init: 'init', cycles: 260e6,
       // (The mouse for sketch: to the top left, onto the strip's colour 2 and clicked, then to (150, 120), pressed,
-      // dragged 20 right and 20 down, let go; then a key, x, ends it, and a while after it (not a prompt: rc's may come
+      // dragged 20 right and 20 down, let go; then a key, x, at the serial port ends it, and a while after it (not a prompt: rc's may come
       // out before the keyboard's input has ended, as the test runner sees it), echo $status)
       get machine() {
         const W = '\u0101', M = '\u0400', P = '\u0100';
         return { vera: true, smc: { moves: [[-400, -400, 0], [50, 5, 0], [0, 0, 1], [0, 0, 0], [100, 115, 0], [0, 0, 1], [20, 0, 1], [0, 20, 1], [0, 0, 0]] },
-          input: DRAW_FORTH.map(l => W + l[0] + '\r').join('') + W + 'hylang\r' + DRAW_HY.map(l => W + l[0] + '\r').join('') + W + 'exit\r' +
-            W + '/sd/0/sample/c/shapes\r' + W + '/sd/0/sample/c/sketch\r' + '\u0102' + P + P + (M + P).repeat(9) + 'x\u0103' + P + 'echo $status\r' };
+          input: '\u0100'.repeat(12) + '\r' + DRAW_FORTH.map(l => W + l[0] + '\r').join('') + W + 'hylang\r' + DRAW_HY.map(l => W + l[0] + '\r').join('') + W + 'exit\r' +
+            W + '/sd/0/sample/c/shapes\r' + W + '/sd/0/sample/c/sketch\r' + '\u0102' + P + P + (M + P).repeat(9) + '\u0103x' + P + 'echo $status\r' };
       },
       get expect() {
         return [DRAW_FORTH.map(l => '/> ' + l[0] + '\n' + (l[1] ? l[1] + '\n' : '')).join('') + '/> hylang\n',

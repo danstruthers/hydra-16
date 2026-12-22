@@ -126,8 +126,8 @@ Not part of this work, but what it must leave room for:
 
 * **Tasks.**  With a Vera X, eight standing at its shell's prompt (seven today), and nine once the serial shell is
   started: eight or seven free.  Without one, six, as now.
-* **The kernel.**  Page 1, where the boot and the task calls are, has 420 bytes free after step 2 (462 after step 1, 511 before); page 0, 686.  Taking out the
-  watch on init's task gives some back.
+* **The kernel.**  Page 1, where the boot and the task calls are, has 420 bytes free after step 2 (462 after step 1, 511 before); page 0, 686.  The watch
+  on init's task stayed, one for each console.
 * **`cons`'s banks.**  Its first bank is all but full (28 bytes), its second has 700 bytes, its third 13K.  Taking the
   seats out gives some back, and new code goes in the third.
 * **RAM.**  The second console takes banks of its own for its windows.
@@ -143,9 +143,16 @@ Each with its tests first, and the whole suite green before the next.
    ROM's script, then `cons` alone) and the key; `/dev/kmesg` written (`KLOG`), so what's said before there's a console
    is kept and shown on it.  One console still, mirrored as today, so a fault here isn't the split's.  Tests:
    the ROM's script, a card's, one that fails, one that starts nothing.
-3. **The split**: consoles ask for their own shells; `cons serial` and `cons screen`; `#k`; `$console`; `kdev`; the kernel's messages on the screen;
+3. **The split** (built: what differs from the plan is below): consoles ask for their own shells; `cons serial` and `cons screen`; `#k`; `$console`; `kdev`; the kernel's messages on the screen;
    mirroring and seats taken out.  Tests: keys to each and never to the other, Ctrl-C in each, no Vera X, a Vera X and
    no keyboard (the serial shell starts by itself), `/pc` and 9P with the serial shell not started.
+   As built: the kernel still starts a console's shell again when it ends, one watch for each console (`INIT_RUN` takes
+   0-31: from 16 on, the screen's windows).  A console that watched its window for its last close would be kept waiting
+   by a job left in the background there.  The boot's init asks for the screen's shell (16), then becomes the serial
+   port's, or, with a screen and a keyboard, writes `wait` to `#c/consctl` and ends: `cons` asks for that shell at
+   Enter.  The screen's console is shown the kernel's messages by init, not by `cons`.  On the screen `/dev` has
+   `#k`'s files ahead of `#c`'s, so `/dev/ser` is still the serial port.  `kdev` no longer waits for the console: the
+   mouse and the activity light work with none, and the keys go to it once there is one.
 4. **The books**: the boot, the drivers, the serial port, video, the manual's first steps.
 5. **On the board**, with the Rockwell and the WDC ACIA.
 

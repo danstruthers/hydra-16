@@ -1572,12 +1572,12 @@ For a driver with work of its own between its calls (a device to look at now and
 
 | | |
 | :-- | :-- |
-| **In** | .A = a number, 0-15 |
+| **In** | .A = a number, 0-31 |
 | **Out** | - |
 | **Errors** | - |
 | **Waits** | no |
 
-Start init (the module the directory names) again, in a task of its own, with the number in decimal as its argument: as the boot starts it (no parent, no fds, an empty namespace and environment, a note group of its own), but the boot's has no argument.  The kernel task starts it as it next runs; with no task free it isn't started (but 0's, which waits for one).  The kernel itself asks for 0's when the task init was last started in for 0 (or by the boot) has EXECed and then ends: so an init that EXECs the login shell is started again when that shell ends (an init that ends itself is left ended).  HydraOS's console asks for n's when the user makes window n.  From a task or an irq entry.
+Start init (the module the directory names) again, in a task of its own, with the number in decimal as its argument: as the boot starts it (no parent, no fds, an empty namespace and environment, a note group of its own), but the boot's has no argument.  The kernel task starts it as it next runs; with no task free it isn't started (but 0's and 16's, which wait for one).  The kernel itself asks for 0's when the task init was last started in for 0 (or by the boot) has EXECed and then ends, and for 16's the same way: so an init that EXECs the login shell is started again when that shell ends (an init that ends itself is left ended).  HydraOS's consoles ask for n's when the user makes window n: the serial port's for 0-15, the screen's for its window n - 16.  From a task or an irq entry.
 
 ### DRIVER_START
 

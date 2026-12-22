@@ -91,8 +91,11 @@ main:
             jsr         FSTAT
             bcs         :+
             lda         sr_buf + SR_DEV
+            cmp         #'k'                                ; (The screen's)
+            beq         @tty
             cmp         #'c'
             bne         :+
+@tty:
             inc         interactive
 :
             lda         login                               ; (basic -l: the login, the profile opened)

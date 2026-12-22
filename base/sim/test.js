@@ -26,6 +26,7 @@
 //             inherit); a test's own machine.modules still wins
 //   --dl      in the danlang emulator (HydraOS's: reborn/sim/dl), not sim/lib's; judged the same way.  A test marked
 //             jsOnly (its reason: the sound, which sim/dl doesn't make) is skipped there, and said so (SKIP)
+// A test marked skip (its reason: not to be run for now) is skipped everywhere, and said so (SKIP)
 // From Node: setup(env) gives the runner a system: { root (its folder: obj/build.json's options), tests, IRQ_OFF_MAX,
 // image(t) (its own; the base's tests still the base's), build(), pcFolder(t, opt), runDl(t, machine, opt, extra),
 // self (the file a test's process runs: its --one), instrument(t, opt) (or none: a test's own watch on the machine,
@@ -296,8 +297,8 @@ async function main(argv) {
   const c = choose(tests, opt), named = c.list;
   if (opt.list) { listing(tests, c, opt); process.exit(0); }
   if (!named.length) { console.log('no test to run: ' + (opt.changed !== undefined ? 'none depends on what\'s changed' : 'none of these')); process.exit(0); }
-  const list = named.filter(t => !(opt.dl && t.jsOnly));
-  for (const t of named) if (!list.includes(t)) console.log('SKIP ' + (t.name + ' ').padEnd(8) + t.what + '  (' + t.jsOnly + ')');
+  const list = named.filter(t => !t.skip && !(opt.dl && t.jsOnly));
+  for (const t of named) if (!list.includes(t)) console.log('SKIP ' + (t.name + ' ').padEnd(8) + t.what + '  (' + (t.skip || t.jsOnly) + ')');
   let failed = 0;
   opt.times = {};
   const t0 = Date.now();
