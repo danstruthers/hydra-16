@@ -60,16 +60,16 @@ every task is doing, and is the best single picture of multitasking there is.
 ## The kit
 
 A kit is planned. Until there is one, this is what one Hydra is made of: price it from the manual's Appendix I,
-which lists every part with its value and its package, and section 3.9, which says where the parts come from.
+which lists every part with its value and its package, and section 3.8, which says where the parts come from.
 
 | What | How many | Notes |
 |---|---|---|
-| The main circuit board | 1 | Revision 1.9A (for a 1.8D board, the manual's Appendix I.5 lists the parts that differ) |
-| The parts soldered to it | 213 | 44 chip sockets; 35 resistors and networks; 98 capacitors; three fuses; headers, connectors, an oscillator |
-| The four shared RAM chips | (of the 213) | Surface-mount: ask whether they come fitted. If not, an adult fits them (Topic 6) |
-| The chips for the sockets | 39 | Five of the ROM sockets stay empty |
-| A memory card, with its parts | 1 or more | The through-hole card: 13 parts, 4 RAM chips |
-| The four ROM chips and the four GALs, programmed | (of the 39) | Programmed already, or a programmer that takes both and an hour of your time (section 4.4) |
+| The main circuit board | 1 | Revision 2.0A (for a 1.8D board, the manual's Appendix I.5 lists the parts that differ) |
+| The parts soldered to it | 220 | All through-hole: 48 chip sockets; 36 resistors and networks; 101 capacitors; three fuses; four memory slots; headers, connectors, two oscillators, a crystal, a battery holder |
+| The chips for the sockets | 43 | Five of the ROM sockets stay empty |
+| A memory card | 1 or more | Bought ready-made, its four RAM chips fitted: nothing to solder. The first goes in memory slot 0 |
+| The four ROM chips and the six GALs, programmed | (of the 43) | Programmed already, or a programmer that takes both and an hour of your time (section 4.4) |
+| A CR2032 cell | 1 | For the time chip's battery holder, BT1 |
 | An ATX power supply | 1 | Any desktop PC's; second-hand ones are fine |
 | A power switch, a reset button, an LED | 1 each | The switch must be one that stays on |
 | A USB to RS-232 adapter | 1 | With a 9-pin plug: *not* a "TTL" adapter (section 5.1) |

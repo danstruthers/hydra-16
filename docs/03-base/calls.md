@@ -28,7 +28,8 @@ Each slot is 3 bytes, a `jmp` to the kernel's routine (or, for a call whose rout
 makes the far call).  The names and addresses are in **`hydra.inc`** for assembly and **`hydracalls.h`** for C, both
 made from `base/spec/api.def` by the build.
 
-Programs always run with BIOS page 0 in place (`W = 0`), so the table is always there.
+BIOS page 0 is always at `$F000-$FFFF`, whatever page `W` puts at `$E000`, so the table is always there.  (On a 1.8D
+board, whose pages are 8K over all of `$E000-$FFFF`, programs always run with page 0 in place, `W = 0`.)
 
 ---
 
@@ -79,7 +80,7 @@ The table is in groups, each with room to grow:
 
 | Group | Slots | What's there |
 | :---- | :---- | :----------- |
-| **system** | `$F800`, 16 | `SYSINFO` (the ABI, the memory cards, the free tasks), `ERRSTR`, `KMESG` (the kernel's messages), `REBOOT`, `XCALL` (call a library in another bank) |
+| **system** | `$F800`, 16 | `SYSINFO` (the ABI, the RAM modules, the free tasks), `ERRSTR`, `KMESG` (the kernel's messages), `REBOOT`, `XCALL` (call a library in another bank) |
 | **task** | `$F830`, 32 | `SPAWN`, `EXEC`, `RUN`, `EXITS`, `WAIT`, `GETPID`, `GETPPID`, `YIELD`, `SLEEP`, `SLEEP_UNTIL`, `TICKS`, `PREEMPT_OFF`/`ON`, `TASKINFO`, `TASKREAD`, `NOTIFY`, `NOTE`, `MODINFO`, the environment (`ENV_GET`, `ENV_PUT`, `ENV_DEL`, `ENV_NAME`), semaphores (`SEM_NEW`, `SEM_ACQUIRE`, `SEM_TRY`, `SEM_RELEASE`, `SEM_FREE`, `SEM_WAIT`) |
 | **memory** | `$F890`, 16 | `BREAK`, `PAGES_ALLOC`/`FREE`, `BANKS`, `BANKS_ALLOC`/`FREE`/`ALLOC_IN`, shared segments (`SEG_CREATE`, `SEG_ATTACH`, `SEG_DETACH`, `SEG_MAP`, `SEGINFO`, `SEG_CREATE_IN`), the code cache (`BANK_LOAD`, `BANK_FLUSH`) |
 | **file** | `$F8C0`, 32 | `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH` |

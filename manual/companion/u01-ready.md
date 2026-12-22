@@ -89,18 +89,19 @@ extra *before* you start.
 
 | ☐ | Group | The kit should have | I counted |
 |---|---|---|---|
-| ☐ | Surface-mount RAM chips (may be on the board already) | 4 | |
 | ☐ | Resistors | 31 | |
-| ☐ | Resistor networks | 4 | |
-| ☐ | Ceramic capacitors | 79 | |
+| ☐ | Resistor networks | 5 | |
+| ☐ | Ceramic capacitors | 82 | |
 | ☐ | Electrolytic capacitors | 19 | |
-| ☐ | Chip sockets, of all sizes | 44 | |
-| ☐ | Chips for the sockets (five ROM sockets stay empty) | 39 | |
-| ☐ | The oscillator and the reset chip | 2 | |
+| ☐ | Chip sockets, of all sizes | 48 | |
+| ☐ | Chips for the sockets (five ROM sockets stay empty) | 43 | |
+| ☐ | The two oscillators, the crystal and the reset chip | 4 | |
 | ☐ | Fuses | 3 | |
-| ☐ | Pin headers and pin sockets | 18 | |
+| ☐ | Pin headers and pin sockets | 14 | |
 | ☐ | Connectors: serial, audio, power and six slots | 9 | |
-| ☐ | Memory card: its board and its 13 parts | 1 | |
+| ☐ | Memory slots | 4 | |
+| ☐ | The battery holder, and a CR2032 cell for it | 1 | |
+| ☐ | The memory card, ready-made, with its four RAM chips on it | 1 | |
 
 ✎ Missing, extra or damaged:
 
@@ -108,8 +109,8 @@ extra *before* you start.
 
 ## The plan
 
-The main board has 2,048 joints, and a memory card 240 more. Plan the sessions before you begin: an hour or two
-each, with a clear place to stop.
+The main board has 2,133 joints. (The memory card comes ready-made, so it has none for you to solder.) Plan the
+sessions before you begin: an hour or two each, with a clear place to stop.
 
 | Session | Date | What I plan to do | Hours planned | Hours it took |
 |---|---|---|---|---|

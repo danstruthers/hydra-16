@@ -320,7 +320,7 @@ Name `/bin/hylang -l` in a card's `/lib/shell` to have it in every window.
   code of a small machine, kept in an arena of up to eight RAM banks.  **Native code** then makes the hot paths 65C02
   instructions.  Together they make hylang 1.9 times HyForth's time over twenty benchmarks ([how fast](README.md#how-fast)).
 * **The snapshot**: the library of functions written in hylang (`globals.hl`) is loaded at the build and kept in the ROM
-  as a snapshot of the heap (the module `hysnap`), so hylang starts in 0.08 s instead of 2.3.
+  as a snapshot of the heap (the module `hysnap`), so hylang starts in 0.08 s instead of 2.3 (at 3.58 MHz).
 * **Eight banks** of the paged ROM: the evaluator, the reader and printer, the built-ins, the collector, the compiler, the
   bytecode machine; the number system is the shared `numbers` and `math` libraries'.
 * The design in full is `docs/design/hylang.md`.

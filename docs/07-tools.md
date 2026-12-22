@@ -7,7 +7,7 @@ a command at rc's or HyForth's prompt runs one in the shell's own task, from a R
 loaded, so it starts at once the next time and takes no task; in a pipeline or the background it gets a task of its
 own, as any program does.  `as`, `newwin` and `tail` are bank programs that always get a task of their own (`as`'s
 library and `tail` use the task's RAM, `newwin` changes the environment); `ed`, `edit`, `dis`, `db`, `calc`, `grep` and
-`sort` are RAM programs, read into their task's RAM as they start (about 50 ms for one of 2.4K).  The paged ROM keeps what must run in place (the drivers, init, rc, the languages, `play`;
+`sort` are RAM programs, read into their task's RAM as they start (about 50 ms for one of 2.4K, at 3.58 MHz).  The paged ROM keeps what must run in place (the drivers, init, rc, the languages, `play`;
 `/dev/mod/NAME`, bound into `/bin` by `#m/bin`).  `/bin` is a union, so a program of your own in `/ram/bin`,
 `/sram/bin` or a card's `/bin` comes before the ROM's of the same name.
 
@@ -100,8 +100,8 @@ wc
 it): what you type goes in at the cursor, and the Ctrl keys and the Meta keys (Esc then a key, or Alt with it:
 `M-`) are commands.  The two lines at the bottom name the commonest, and
 `^G` shows them all.  Up to 6 files are open at once, each in a buffer of its own; their text is in your task's RAM
-banks, so a file can be as big as they are (a few hundred K: `kdev.s`'s 140K reads in some 6 seconds).  A file
-whose lines end CR LF is written with CR LF again.
+banks, so a file can be as big as they are (a few hundred K: `kdev.s`'s 140K reads in some 6 seconds at 3.58 MHz).
+A file whose lines end CR LF is written with CR LF again.
 
 | Keys | What they do |
 | :--- | :----------- |
@@ -254,8 +254,8 @@ The assembler is the **asm library**'s (`modules/asm`, `spec/asm.def`: [dis](#di
 An error is said as `as: file:line: what`, and `as` ends with status 1; a warning is said, and the program made.  It
 reads its source three times (the segments' sizes, then each symbol's value, then the bytes), each file read from
 the disk once and kept in the task's RAM banks; a pass that finds errors is the last, so another pass's errors show
-once they're mended.  `hi.s`, with `hydra.inc` (some 47K of source), takes about 4 seconds; `upper.s`, with
-`toollib.s` too (83K), about 9.
+once they're mended.  `hi.s`, with `hydra.inc` (some 47K of source), takes about 4 seconds at 3.58 MHz; `upper.s`,
+with `toollib.s` too (83K), about 9.
 
 ```
 /> as -l /sd/0/sample/as/hi.s /ram/hi
@@ -328,7 +328,7 @@ and its zero page (`$22` on) is the caller's, put back as each call ends.
 
 | Tool | What it does |
 | :--- | :----------- |
-| `date [-n]` | The clock (`2026-10-03 15:04:05`), or `-n` seconds since 2000-01-01.  Set it with `echo 2026-10-03 15:04:05 >/dev/time`, which sets the DS1747 too if there's one |
+| `date [-n]` | The clock (`2026-10-03 15:04:05`), or `-n` seconds since 2000-01-01.  Set it with `echo 2026-10-03 15:04:05 >/dev/time`, which sets the time chip too |
 | `free` | RAM: each task's own banks (16 for each RAM module, 8K each), and the shared RAM: what segments have, what's free |
 | `mods` | The paged ROM's modules: bank(s) (`4+33`: a small module sharing bank 4, its header at `$A000 + $3300`), type (program, driver, library; `boot` a driver started at boot), name |
 | `hwtest` | The system starts again into the hardware test (as a T typed during POST does); the reset button ends it |

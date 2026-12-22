@@ -32,8 +32,8 @@ The tables write each mode short, like this:
 The **Flags** column lists the flags an instruction changes (section 26.3): **N** negative, **V** overflow, **B**
 break, **D** decimal, **I** interrupt disable, **Z** zero, **C** carry. A `-` means it changes none.
 
-The number in brackets after each opcode is how many **cycles** it takes (at 3.58 MHz, a cycle is about 0.28
-millionths of a second). Some take more:
+The number in brackets after each opcode is how many **cycles** it takes (at 7.16 MHz, a cycle is about 0.14
+millionths of a second, and in slow mode, at 3.58 MHz, 0.28). Some take more:
 
 * `+` after the number: one more if the indexing (X or Y) carries the address into another page.
 * A branch (`BCC` ... `BVS`, `BBR`, `BBS`): one more if it's taken, and one more again if it goes to another page.

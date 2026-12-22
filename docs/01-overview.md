@@ -29,16 +29,21 @@ system.  You don't need a board for any of it: the emulator runs the same ROM im
 
 | | |
 | :-- | :-- |
-| **CPU** | WDC W65C02S at 3.58 MHz (jumpers for 1.79 and 0.89 MHz too; with the stated parts, 3.58 MHz is the fastest valid speed) |
+| **CPU** | WDC W65C02S at 7.16 MHz, or 3.58 MHz in slow mode; the serial port, the sound chip and the card slots get a 3.58 MHz cycle in each access |
 | **Tasks** | 16, each with its own 32K of RAM (zero page and stack included) and its own bank selections, kept apart by the hardware |
-| **RAM** | 512K of task RAM (32K for each task); 2 MB of shared RAM on the board; up to 15 memory cards of 2 MB each, all seen through an 8K window |
-| **ROM** | 4 MB of paged ROM in 16K banks (the operating system's modules and its ROM disk); a 128K BIOS ROM in 8K pages (the kernel) |
+| **RAM** | 512K of task RAM (32K for each task); up to four memory cards in memory slots, the first holding 2 MB of shared RAM and three 2 MB modules, the others four modules each (up to 15), all seen through an 8K window |
+| **ROM** | 4 MB of paged ROM in 16K banks (the operating system's modules and its ROM disk); a 512K BIOS ROM, a fixed 4K and 4K pages (the kernel) |
 | **Interrupts** | 16 interrupt lines in priority order, each with its own handler address |
-| **On the board** | A 65C22 VIA (timers, GPIO, an I2C bus, an SPI bus with eight device headers), a 65C51 ACIA (an RS-232 serial port), a YM2151 FM sound chip with a stereo mixer, a socket for a DS1747 clock |
-| **Expansion** | Six card slots on an 8-bit bus, eight SPI headers (SD cards), a GPIO and I2C header, two memory card connectors |
+| **On the board** | A 65C22 VIA (timers, GPIO, an I2C bus, an SPI bus with eight device headers), a 65C51 ACIA (an RS-232 serial port), a YM2151 FM sound chip with a stereo mixer, a clock chip with its own cell |
+| **Expansion** | Six card slots on an 8-bit bus, eight SPI headers (SD cards), a GPIO and I2C header, a header for eight switches, four memory slots |
 | **Video** | The Vera X card in slot 0: the Commander X16's VERA chip (VGA at 640x480, two layers, 128 sprites, 256 colours, a 16-voice synthesizer, PCM audio, an SD card slot) |
 | **Power** | A standard ATX PC power supply |
 | **Software** | HydraOS 1.0: a preemptive multitasking kernel, Plan 9's files and namespaces, a windowing console, HydraFS on SD cards, the rc shell, HyForth, hylang and HyBASIC, an assembler, a debugger, a screen editor, a music player |
+
+This is board revision 2.0A, designed and being routed, not yet made (December 2026).  The board in use is an earlier
+one, 1.8D, with the same tasks, banks, interrupts and I/O ports: its CPU runs at 3.58 MHz, its BIOS ROM is paged 8K at
+a time, its memory cards stack on headers with the shared RAM on the board, and a DS1747 in the task RAM's socket is its
+clock.  [Chapter 2](02-hardware/README.md) notes where it differs.
 
 ---
 
@@ -94,11 +99,12 @@ number to `T`, and restores that task's registers from its stack, which is now i
 much larger memory at a time.  The first is the **bank window** at `$8000-$9FFF`: 8K that shows one **bank** of
 memory, chosen by the task's **RAM bank register**, a byte written at address `$0000`.
 
-* Bank numbers `$00-$EF` are **task banks**, on memory cards.  Each task has its own: task 3's bank `$05` and task 4's
-  bank `$05` are different memory, so tasks stay apart here too.  Each memory card gives each task 16 banks (128K);
-  the board takes up to 15 cards.
-* Bank numbers `$F0-$FF` are **shared banks**, on the board itself: the same memory for every task, so tasks can share
-  data.  There are 256 of them (2 MB), shown 16 at a time; which 16 is chosen by another register, **`U`** (`$FFF1`).
+* Bank numbers `$00-$EF` are **task banks**, in modules on memory cards.  Each task has its own: task 3's bank `$05`
+  and task 4's bank `$05` are different memory, so tasks stay apart here too.  Each module (one chip) gives each task
+  16 banks (128K); the board takes up to 15 modules, on four cards.
+* Bank numbers `$F0-$FF` are **shared banks**, on the first memory card: the same memory for every task, so tasks can
+  share data.  There are 256 of them (2 MB), shown 16 at a time; which 16 is chosen by another register, **`U`**
+  (`$FFF1`).
 
 Each task's RAM bank register is its own: when `T` changes, so does which bank is in the window, with no further
 writes.  The operating system hands out banks so programs don't have to agree among themselves.
@@ -116,17 +122,18 @@ small read-only disk, `/rom`, with the tools (programs read into RAM to run) and
 
 ### The BIOS ROM and its pages
 
-The top 8K, `$E000-$FFFF`, is the **BIOS ROM**, where the kernel lives.  It's paged too: a 128K flash chip, 16 pages of
-8K, the page chosen by a fourth register, **`W`** (`$FFF3`).  Changing `W` changes the code being run under the
-processor's feet, so the kernel keeps the same small block of code at the same address on every page, and moves
-between pages only through it.  The kernel's 192 system calls are a **jump table** on page 0, at `$F800`: a program calls
-the system with `JSR` to a call's slot.
+The top 8K, `$E000-$FFFF`, is the **BIOS ROM**, where the kernel lives.  It's paged too: a 512K flash chip in 4K
+pages.  The top 4K, `$F000-$FFFF`, is always the chip's first page, with the vectors and the kernel's common code;
+the 4K at `$E000-$EFFF` is the page chosen by a fourth register, **`W`** (`$FFF3`).  Changing `W` changes the code
+being run there under the processor's feet, so the kernel moves between pages from the fixed 4K, which never moves.
+(`W`'s top bit sets the processor's speed.)  The kernel's 192 system calls are a **jump table** in the fixed 4K, at
+`$F800`: a program calls the system with `JSR` to a call's slot.
 
 ### Interrupts with priorities
 
 A 6502 has a single interrupt input, so a normal machine's interrupt handler has to ask each device in turn which one
 interrupted.  The Hydra-16 has **sixteen interrupt lines** in priority order (the VIA first, then the serial port, then
-the card slots and the sound chip), a pair of priority encoders that find the highest one waiting, and a small RAM of
+the card slots and the sound chip), a priority encoder that finds the highest one waiting, and a small RAM of
 sixteen handler addresses that the processor reads instead of the ROM's IRQ vector.  So each line goes straight to its
 own handler.  The kernel gives each line to the driver that owns it.
 
@@ -135,17 +142,19 @@ own handler.  The kernel gives each line to the driver that owns it.
 The I/O chips' registers are at `$FF00-$FFEF`: fifteen **ports** of 16 bytes each.  Port 0 is the VIA, port 1 the
 serial port, port 4 the sound chip, and the rest belong to the six card slots, two ports and two interrupt lines each.
 `$FFF0-$FFF3` are the four registers `T`, `U`, `V` and `W` (`V` chooses which handler address a software interrupt
-uses).
+uses), and `$FFF4` reads eight switches on a header.
 
 ### The whole map
 
 ```
 $FFFF +-------------------------------+
       | $FFFE-$FFFF: the IRQ vector   |  from the vector RAM: the active line's handler
-      | $FFFA-$FFFD: NMI, RESET       |  from the BIOS ROM
+      | $FFFA-$FFFD: NMI, RESET       |  from the BIOS ROM's fixed 4K
+      | $FFF4: the switches           |
       | $FFF0-$FFF3: T U V W          |  the pseudo-registers
       | $FF00-$FFEF: I/O ports 0-14   |  the VIA, the ACIA, the YM2151, the slots
-$E000 | BIOS ROM, 8K page (W)         |  the kernel
+$F000 | BIOS ROM, the fixed 4K        |  the kernel: its common code
+$E000 | BIOS ROM, 4K page (W)         |  the kernel
       +-------------------------------+
 $DFFF |                               |
       | paged ROM, 16K bank ($01)     |  the system's modules, the ROM disk
@@ -234,7 +243,7 @@ fractions and decimals, in any base.
 | Folder | What's there |
 | :----- | :----------- |
 | `docs/` | This book; `docs/design/` the design notes and plans |
-| `board/` | The KiCad 9 schematics and PCBs: the main board (revision 1.9A), the memory daughter card, the bus breakout card, the Vera X glue board |
+| `board/` | The KiCad 9 schematics and PCBs: the main board (revision 2.0A), the memory card (and 1.8D's memory daughter card), the bus breakout card, the Vera X glue board |
 | `base/` | The base: the kernel (`kernel/`), the system calls' specification (`spec/`), `ser`, `kdev` and `wozmon` (`modules/`), the emulator (`sim/`), its tests, its ROM images (`bin/`) |
 | `reborn/` | HydraOS: its modules, its ROM disk (`romfs/`) and SD card (`sdcard/`), the SDKs (`sdk/`), its tests, its ROM images (`bin/`) |
 | `old/` | The Hydra's first operating system (the 1.8C software), kept as it was |

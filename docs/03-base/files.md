@@ -177,7 +177,7 @@ the kernel task's.  `SPAWN` gives a child a copy of its parent's (`SPAWN_NOENV`:
 Each takes a task's number (`$FF`: this task's), so a program can read another's.  kdev serves the caller's environment
 as files, `#e`, mounted at **`/env`** (Plan 9's): `cat /env/home`, `echo hi >/env/greeting`.  rc keeps its variables
 there (a list's words each ending with a zero byte) and its functions as `fn#NAME`; C's `getenv`, HyForth's `getenv`
-and hylang's `$name` read them.  With no memory card, there are no environments.
+and hylang's `$name` read them.  With no good RAM module, there are no environments.
 
 ---
 
@@ -190,7 +190,7 @@ kernel task: the kernel keeps only tables.
 | :----- | :------- | :---- |
 | `#/` | `/` | The root: an empty directory for each mount point the default namespace uses (`bin`, `dev`, `env`, `lib`, `mnt`, `pc`, `proc`, `ram`, `rom`, `sd`, `sram`, `tmp`; and in `dev`: `gpio`, `i2c`, `mod`, `sd`, `seg`, `spi`, `vid`), so `ls /` shows them |
 | `#n` | `/dev` | `null` (reads as nothing, takes every write), `zero` (reads as zeros), `kmesg` (the kernel's messages: [the boot](boot.md#after-the-boot-the-kernels-messages)) |
-| `#t` | `/dev` | `ticks` (the tick count, in decimal), `time` (the date and time, as text: write one to set the clock, and the DS1747 if there's one), `rtc` (the DS1747's registers) |
+| `#t` | `/dev` | `ticks` (the tick count, in decimal), `time` (the date and time, as text: write one to set the clock, and the time chip with it), `rtc` (the time chip's registers) |
 | `#m` | `/dev/mod`, and `#m/bin` at `/bin` | A file for each module of the paged ROM, its image (`SPAWN` reads its header); `bin`, the programs alone |
 | `#p` | `/proc` | A directory for each task ([below](#proc)) |
 | `#\|` | | Pipes: opening `pipe` makes one; `PIPE` makes both ends.  512 bytes each, 8 at once |

@@ -45,7 +45,7 @@ much more; use a transistor for anything bigger.
 
 A read of `/dev/gpio/ca1` **waits** for CA1's next active edge (`ca1 fall` or `ca1 rise` in `ctl`) since that fd last read
 it, then gives the count of edges so far.  A non-blocking fd gets `E_AGAIN` instead.  CA1's interrupt is on only while a
-`ca1` file is open (it's the kernel's line 17, owned then by `kdev`), so a floating CA1 can't flood the system (a 1.9A
+`ca1` file is open (it's the kernel's line 17, owned then by `kdev`), so a floating CA1 can't flood the system (a 2.0A
 board pulls CA1 up; on a 1.8D board it floats with nothing on J27).  A switch's bounce counts as edges too: debounce
 in hardware, or by time.
 
@@ -64,7 +64,7 @@ go to J27 and every slot.
 | File | What it is |
 | :--- | :--------- |
 | `NN` | The device at address NN (7 bits, two hex digits, `08`-`77`): a write sends its bytes to it, a read reads from it, one transaction a request (64 bytes at most).  A device that doesn't answer: `E_IO` |
-| `ctl` | `speed N` (kHz, 1-100; it tops out near 40 kHz at 3.58 MHz), `subaddress N` (0, 1 or 2); `act`: the input controller's activity light on, out again 0.3 s after the last `act` (the storage driver's, as it reads and writes a card); once `kdev` has looked for the controller and found none, `E_NODEV`, and the storage driver stops sending it |
+| `ctl` | `speed N` (kHz, 1-100; at 3.58 MHz it tops out near 40 kHz), `subaddress N` (0, 1 or 2); `act`: the input controller's activity light on, out again 0.3 s after the last `act` (the storage driver's, as it reads and writes a card); once `kdev` has looked for the controller and found none, `E_NODEV`, and the storage driver stops sending it |
 
 **Listing `/dev/i2c`** shows the devices that answer: `ls /dev/i2c` is a bus scan.
 
@@ -77,13 +77,16 @@ reads a 24C02 EEPROM as a file of 256 bytes.
 % ls /dev/i2c
 ctl
 42
+6f
 % echo subaddress 1 >/dev/i2c/ctl
 ```
 
 `$42` is the Vera X's input controller, which `kdev` itself reads ([video](video.md#the-keyboard-and-the-mouse)), and
-whose activity light `act` lights (its register 5).
-Nothing else on the board uses the bus.  As the system starts `kdev` looks for the controller three times, a second
-apart; with none, PA0 and PA1 aren't touched again unless something uses `/dev/i2c`.
+whose activity light `act` lights (its register 5).  `$6F` is the time chip, the MCP7940N on the board, which `kdev`
+reads as it starts and writes when the time is set ([the clock](kdev.md#the-clock)); its registers `$20-$5F` are 64
+bytes of RAM its battery keeps.  Nothing else on the board uses the bus.  As the system starts `kdev` looks for the
+controller three times, a second apart; with none, PA0 and PA1 aren't touched again unless something uses `/dev/i2c`
+or sets the time.
 
 ---
 

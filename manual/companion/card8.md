@@ -17,6 +17,7 @@ A byte is two hex digits: `$A5` is `1010 0101`, which is 10 × 16 + 5 = 165.
 | 2^7 | 128 | $80 | A byte's top bit |
 | 2^8 | 256 | $100 | The values a byte can hold; a page |
 | 2^10 | 1,024 | $400 | 1K |
+| 2^12 | 4,096 | $1000 | 4K: a page of the kernel ROM |
 | 2^13 | 8,192 | $2000 | 8K: a RAM bank |
 | 2^14 | 16,384 | $4000 | 16K: a paged ROM bank |
 | 2^15 | 32,768 | $8000 | 32K: a task's own memory |
@@ -47,11 +48,13 @@ A small letter's code is its capital's plus 32. A digit's code is the digit plus
 | Addresses | What's there | Chosen by |
 |---|---|---|
 | $0000-$7FFF | The running task's own 32K of RAM | The T register |
-| $8000-$9FFF | A RAM bank: 8K of a memory card, or of the shared RAM | The RAM bank register, at $00 |
+| $8000-$9FFF | A RAM bank: 8K of a RAM module, or of the shared RAM | The RAM bank register, at $00 |
 | $A000-$DFFF | A paged ROM bank: 16K | The ROM bank register, at $01 |
-| $E000-$FEFF | A page of the kernel ROM: 8K | The W register |
+| $E000-$EFFF | A page of the kernel ROM: 4K | The W register |
+| $F000-$FEFF | The kernel ROM's page 0: its first 4K, always there | |
 | $FF00-$FFEF | The I/O ports: the chips that talk to the world | |
 | $FFF0-$FFF3 | The registers T, U, V and W | |
+| $FFF4 | The switch register: the switches on J31 | |
 | $FFFE-$FFFF | The vector RAM: where interrupts go | |
 
 ### Inside a task's 32K

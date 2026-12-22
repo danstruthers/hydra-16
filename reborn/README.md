@@ -52,7 +52,7 @@ node ../docs/build/docpdf.js        ../docs/hydra-16.pdf, the book as one PDF to
                                     after changing the book, made again and committed with it
 ```
 
-`build.js --clock 2` builds for a 7.16 MHz board (jumper J8).  The kernel is built for both serial chips U3 can be:
+`build.js --clock 2` builds for a CPU at 7.16 MHz (a 1.8D board's jumper J8).  The kernel is built for both serial chips U3 can be:
 `bin/bios_wdc.bin` for a WDC W65C51N (what the board's parts list has), `bin/bios_rockwell.bin` for a Rockwell R65C51;
 the paged ROM is the same for both (`--acia wdc` leaves `obj/` the WDC build's, for the tests).  The ROM images in `bin/` (`bios_rockwell.bin`,
 `bios_wdc.bin`, `prom0.bin` ...), and the web page made from them (`hydra-16.html`), are in Git, for programming the chips (and running the emulator) without a

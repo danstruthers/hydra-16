@@ -1,7 +1,8 @@
 # Unit 3. Power, ROMs and Chips
 
 > **THIS STAGE:** Manual: sections 4.3 to 4.6, and 4.8. The board gets power for the first time, *before* any chip
-> is in it; then the ROM chips and the GALs are programmed, and every chip goes into its socket.
+> is in it; then the ROM chips and the GALs are programmed, every chip goes into its socket, and the battery into
+> its holder.
 
 ## The power test
 
@@ -44,19 +45,21 @@ W65C51N, `bios_rockwell.bin` for a Rockwell R65C51 (section 4.4). The paged ROM'
 
 | Programmed | Verified | Labelled | File | Chip type | Goes in |
 |---|---|---|---|---|---|
-| ☐ | ☐ | ☐ | `bios_wdc.bin` or `bios_rockwell.bin` | SST39SF010A (PLCC) | U6 |
+| ☐ | ☐ | ☐ | `bios_wdc.bin` or `bios_rockwell.bin` | SST39SF040 (PLCC) | U6 |
 | ☐ | ☐ | ☐ | `prom0.bin` | SST39SF040 | U31 |
 | ☐ | ☐ | ☐ | `prom1.bin` | SST39SF040 | U32 |
 | ☐ | ☐ | ☐ | `prom2.bin` | SST39SF040 | U34 |
 
-⚠ U8 and U9 must be ATF22V10C**-7**s. Label each GAL as it comes out of the programmer: once programmed, they all
-look the same.
+⚠ U8, U9, U27 and U29 must be ATF22V10C**-7**s. Label each GAL as it comes out of the programmer: once programmed,
+they all look the same.
 
 | Programmed | Verified | Labelled | File (`board/gal`) | Chip type | Goes in |
 |---|---|---|---|---|---|
 | ☐ | ☐ | ☐ | `DECA.jed` | ATF22V10C-7 | U8 |
 | ☐ | ☐ | ☐ | `DECB.jed` | ATF22V10C-7 | U9 |
 | ☐ | ☐ | ☐ | `IRQ.jed` | ATF22V10C | U10 |
+| ☐ | ☐ | ☐ | `MEM.jed` | ATF22V10C-7 | U27 |
+| ☐ | ☐ | ☐ | `CLK.jed` | ATF22V10C-7 | U29 |
 | ☐ | ☐ | ☐ | `SPI.jed` | ATF22V10C | U47 |
 
 ✎ Which programmer did you use, on what date were the ROM images built, and from which version of HydraOS? (You'll
@@ -78,9 +81,9 @@ the socket.
 | ☐ | ☐ | W65C22N (VIA) | U2 | 1 |
 | ☐ | ☐ | W65C51N, or an R65C51 (ACIA, serial) | U3 | 1 |
 | ☐ | ☐ | MAX232 (serial levels) | U5 | 1 |
-| ☐ | ☐ | SST39SF010A, programmed with `bios_wdc.bin` or `bios_rockwell.bin` (U3's) | U6 | 1 |
-| ☐ | ☐ | HM628512 (task RAM), or a DS1747 for a real-time clock | U7 | 1 |
-| ☐ | ☐ | ATF22V10C (GAL), programmed with `DECA.jed`, `DECB.jed`, `IRQ.jed`, `SPI.jed` | U8, U9, U10, U47 | 4 |
+| ☐ | ☐ | SST39SF040, programmed with `bios_wdc.bin` or `bios_rockwell.bin` (U3's) | U6 | 1 |
+| ☐ | ☐ | HM628512 (task RAM) | U7 | 1 |
+| ☐ | ☐ | ATF22V10C (GAL), programmed with `DECA.jed`, `DECB.jed`, `IRQ.jed`, `MEM.jed`, `CLK.jed`, `SPI.jed` | U8, U9, U10, U27, U29, U47 | 6 |
 | ☐ | ☐ | CY7C199C (the bank registers and the vector RAM) | U16, U39, U46 | 3 |
 | ☐ | ☐ | SST39SF040, programmed with `prom0.bin`, `prom1.bin`, `prom2.bin` | U31, U32, U34 | 3 |
 | ☐ | ☐ | YM2151 (sound) | U38 | 1 |
@@ -91,11 +94,12 @@ the socket.
 | ☐ | ☐ | 74F138 | U4, U24 | 2 |
 | ☐ | ☐ | 74ACT08 | U11 | 1 |
 | ☐ | ☐ | 74F543 | U12, U13, U14, U15 | 4 |
-| ☐ | ☐ | 74ACT541 | U17, U40 | 2 |
+| ☐ | ☐ | MCP7940N (the time chip) | U22 | 1 |
+| ☐ | ☐ | 74ACT541 | U17, U28, U40 | 3 |
 | ☐ | ☐ | 74F541 | U18, U21, U44 | 3 |
 | ☐ | ☐ | 74LS154 | U19, U23 | 2 |
 | ☐ | ☐ | 74ACT245 | U20 | 1 |
-| ☐ | ☐ | 74ACT161 | U22 | 1 |
+| ☐ | ☐ | 74ACT157 | U25 | 1 |
 | ☐ | ☐ | 74F139 | U26 | 1 |
 | ☐ | ☐ | 74F157 | U45 | 1 |
 
@@ -105,8 +109,9 @@ the socket.
 |---|---|
 | ☐ | I looked along every chip from the side: no leg is bent under, or outside its socket. |
 | ☐ | The five empty sockets are U30, U33, U35, U36 and U37, and nothing else is empty. |
+| ☐ | The CR2032 cell is in BT1, its + side up. |
 
-✎ Does your Hydra have a DS1747 clock chip in U7, or an HM628512? And a W65C51N in U3, or an R65C51?
+✎ Who made the VIA in U2, and why does it matter (section 4.5)? And is U3 a W65C51N, or an R65C51?
 
 <div class="write l2"></div>
 
@@ -114,9 +119,10 @@ the socket.
 
 | ☐ | Jumper | Where it goes |
 |---|---|---|
-| ☐ | The clock | One jumper only, on **J7** (3.58 MHz) |
 | ☐ | J4 | Pins 1 and 2 (or 2 and 3, for a three-wire serial cable) |
+| ☐ | J5, slot 0 fast | A jumper on it (taken off again if a card in slot 0 misbehaves) |
 | ☐ | J9 | **No** jumper |
+| ☐ | J31, the switch register | **No** jumpers: it's for switches of your own |
 
 ## The power, the switch, the reset button and the light
 

@@ -104,11 +104,11 @@ It was always the same Hydra:
 
 | | This book's Hydra has |
 |---|---|
-| Memory | Three RAM modules, on one or two memory cards (so `free` shows 384 KB for each task) |
+| Memory | Three RAM modules, as on one memory card (so `free` shows 384 KB for each task) |
 | SD card | HydraOS's sample card, in the first reader: `/sd/0` |
-| Clock chip | None. Its clock starts at midnight on January 1, 2000 each time it's switched on |
+| Time chip | None, or one not set yet. Its clock starts at midnight on January 1, 2000 each time it's switched on |
 | Vera X video card | None, except in Chapter 16 and where an example says it has one |
-| Processor speed | 3.58 MHz |
+| Processor speed | 3.58 MHz, the speed of a 1.8D board, and of a 2.0A board slowed down |
 
 Your Hydra may not be the same, and then a few of its answers won't be either. That's not a mistake. Here's what to
 expect:
@@ -116,14 +116,15 @@ expect:
 | Your Hydra | What's different from the book |
 |---|---|
 | **The web emulator**, as it comes | It has a Vera X and a clock chip. The start-up messages have a few more lines, `date` shows today's date, and `ps` lists one more task, `vid`. |
-| **The terminal emulator**, as it comes | It has two RAM modules, so `free` shows 256 KB for each task. |
-| **A real Hydra** with one RAM module | `free` shows 128 KB for each task. |
+| **A real Hydra** with more memory cards | Each card adds four RAM modules: with two cards, `free` shows 896 KB for each task. |
+| **A real Hydra** whose clock is set | Its time chip keeps the date and time, even while it's switched off, so `date` shows today's date. |
+| **A 2.0A board** at full speed, 7.16 MHz | Programs run about twice as fast, so the times they measure are shorter. |
 | **A real Hydra** with no SD card reader | There's no `/sd/0`. Read section 6.7 before you save anything. |
 | Any Hydra | The numbers that count time (the `CPU` column of `ps`, the seconds of `date`) are never quite the same twice. |
 
 To make an emulator into this book's Hydra exactly: in the web emulator, press **Setup…**, clear the boxes for the
-Vera X card and the clock chip, and press **Power cycle with these**; in the terminal emulator, add `--modules 3`
-when you start it (section 2.4). You don't have to. Nothing in this book depends on it.
+Vera X card and the clock chip, and press **Power cycle with these**; the terminal emulator is this book's Hydra as
+it comes (section 2.4). You don't have to. Nothing in this book depends on it.
 
 If your Hydra's answer is different in some other way, check that you typed exactly what the book shows. Spaces
 matter!
@@ -148,6 +149,6 @@ matter!
 ## About the Hydra-16
 
 The Hydra-16 was designed by Daniel Struthers; his name is on the circuit board, next to the board's revision
-number, **1.9A**. This book describes revision 1.9A of the board and version 1.0 of its operating system,
+number, **2.0A**. This book describes revision 2.0A of the board and version 1.0 of its operating system,
 **HydraOS**. Where the earlier revision, 1.8D, is different in something you'd do or see, a short note says so; the
 same software runs on both.

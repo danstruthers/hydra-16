@@ -7,7 +7,7 @@
 | Part | Reference | Its job |
 |---|---|---|
 | The processor | U1 | Follows the instructions: everything else serves it |
-| The oscillator | Y1 | The steady beat that the Hydra's clocks are made from |
+| The oscillator | Y1 | The steady beat that the Hydra's clocks are made from (Y2, the other one, is the serial port's own) |
 | The task RAM | U7 | 32K of memory for each of the sixteen tasks |
 | The kernel ROM | U6 | Holds the kernel, the heart of HydraOS |
 | The VIA | U2 | Timers (one makes the tick), the SPI bus, and the I/O header's pins |

@@ -85,8 +85,9 @@ Task 1's view of the machine, as any task's:
 * **The paged ROM's bank** at `$A000-$DFFF`: the one `$01` selects, which is the monitor's own module, since it runs
   from there.  Changing `$01` pulls the monitor out from under itself; a program run with `R` may change it if it puts
   it back before it returns.
-* **The BIOS ROM's page 0** at `$E000-$FFFF`, and the I/O at `$FF00-$FFEF`.  Examining a device's register reads it,
-  with whatever that does (reading the ACIA's data register takes a byte).
+* **The BIOS ROM** at `$E000-$FFFF`: its page 0 at `$F000-$FFFF` always, and at `$E000-$EFFF` the page `W` selects;
+  and the I/O at `$FF00-$FFEF`.  Examining a device's register reads it, with whatever that does (reading the ACIA's
+  data register takes a byte).  The switch register at `$FFF4` reads the eight switches on J31 (a closed switch is 1).
 
 `T`, `V` and `W` belong to the kernel: changing them from the monitor will stop the system.
 
@@ -99,7 +100,8 @@ A program put in RAM with `:` and run with `R` is an ordinary subroutine in task
 and ends with `RTS`.  For anything longer than a few bytes, write it with the assembler and load it as a program
 ([assembly](../09-programming/assembly.md)); on HydraOS, `as` assembles on the Hydra itself.
 
-`L` shows any code as instructions, the kernel's and the ROM modules' too: `E000.E00F` with `L` on is the reset stub.
+`L` shows any code as instructions, the kernel's and the ROM modules' too: `FFFC.FFFD` is the RESET vector, and
+`L` from where it points is the reset stub.
 
 ---
 

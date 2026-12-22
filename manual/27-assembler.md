@@ -622,9 +622,9 @@ them.
 
 ## 27.15 More memory: RAM banks
 
-A program's 30K isn't much. But each task also has its own **RAM banks**, 8K each: 16 on each RAM module of the
-memory card (48 on the book's Hydra). A program asks HydraOS for banks with `BANKS_ALLOC`, and writes a bank's number
-to address $00 to put it at $8000-$9FFF. `BANKS_FREE` gives banks back (HydraOS takes them back anyway when the
+A program's 30K isn't much. But each task also has its own **RAM banks**, 8K each: 16 on each RAM module of the memory
+cards (48 on the book's Hydra, with one card). A program asks HydraOS for banks with `BANKS_ALLOC`, and writes a bank's
+number to address $00 to put it at $8000-$9FFF. `BANKS_FREE` gives banks back (HydraOS takes them back anyway when the
 program ends).
 
 <!-- listing samples/bank.s -->

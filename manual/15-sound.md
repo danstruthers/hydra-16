@@ -345,7 +345,7 @@ at up to 48,828 samples a second. Programs can play samples themselves through t
 
 ## 15.9 Audio In, on a 1.8D board
 
-Revision 1.9A of the board has no Audio In; the 1.8D board has. On a 1.8D board, J29, **Audio In**, mixes sound from
+Revision 2.0A of the board has no Audio In; the 1.8D board has. On a 1.8D board, J29, **Audio In**, mixes sound from
 another device into the Hydra's: pin 1 is one channel, and pin 2 the other. Each goes into the mixer through a 10K
 resistor, as the YM2151's and slot 0's sound do. The other device's ground must be connected to the Hydra's ground
 too: at the I/O header, J27 pin 1, for example. Keep the sound's level to a line level, like a PC's line output: never

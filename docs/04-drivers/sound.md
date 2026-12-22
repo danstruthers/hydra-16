@@ -105,7 +105,7 @@ then).  Claiming a channel another task has gives `E_BUSY`, and claims nothing. 
 | `play [-l] song.zsm [n]` | A **ZSM song** (the X16's format; Furnace exports it) on the YM2151, and with a Vera X its PSG and PCM parts: once, its loop n more times, or `-l` until Ctrl-C |
 | `play [-l] score.mml` | A **score** ([below](#scores)), compiled as it plays, ahead of it ([how far](#scores)) |
 | `play -o score.mml song.zsm` | The score compiled into a ZSM file instead |
-| `play file.wav` | A **WAV file** on the Vera X's PCM: 8 or 16 bits, mono or stereo, up to 48,828 Hz (from a card, 8 bits mono to about 11 kHz) |
+| `play file.wav` | A **WAV file** on the Vera X's PCM: 8 or 16 bits, mono or stereo, up to 48,828 Hz (from a card at 3.58 MHz, 8 bits mono to about 11 kHz) |
 | `play [-l] -m ch MML ...` | A line of MML on channel ch: `play -m 0 t180 o4 l8 c d e f g` |
 | `play [-l] -c ch NOTES ...` | A chord: each note on the next channel from ch: `play -c 0 o4 l2 I0 c e g` |
 | `play -x ...` | With `-m` or `-c`: the X16's own MML (FMPLAY's and PSGPLAY's): `play -x -m 0 T120 O4 L8 CDEFG` |
@@ -159,10 +159,10 @@ play -o /sd/0/songs/stress.mml /ram/stress.zsm
 play /ram/stress.zsm
 ```
 
-The first takes about 2 minutes on the Hydra (`hysong.js` makes the same file on the PC at once: copy it to the card).
+The first takes about 2 minutes on the Hydra at 3.58 MHz (`hysong.js` makes the same file on the PC at once: copy it to the card).
 From the RAM disk, `stress.zsm` keeps its time to a frame or two, and from the Vera X's card (`/sd/v`: the VERA's SPI
-controller) nearly as well.  From a card on the board's SPI (`/sd/0`) it runs late in its busiest parts (by up to
-0.7 s near its end): reading that card takes some 9% of the CPU, and those parts need all of it.
+controller) nearly as well.  From a card on the board's SPI (`/sd/0`), bit-banged at 3.58 MHz as on a 1.8D board, it runs late in its busiest
+parts (by up to 0.7 s near its end): reading that card takes some 9% of the CPU, and those parts need all of it.
 
 ---
 

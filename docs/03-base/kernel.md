@@ -26,13 +26,15 @@ together.  Each section names its source in `base/kernel/`; the design behind al
   ROM running in tasks of their own.
 * **Every task is kept apart by the hardware.**  A task's `$0000-$7FFF` is its own; it reaches another task's memory
   only through the kernel.
-* **Nothing outside the kernel changes `T`, `V` or `W`.**  Programs run on BIOS page 0 (`W = 0`) always.
-  (`base/tools/check.js` checks every module for writes to them.)
+* **Nothing outside the kernel changes `T`, `V` or `W`.**  Programs call the kernel in BIOS page 0, which is always
+  at `$F000-$FFFF`; the page at `$E000-$EFFF` is the kernel's business.  W7, the CPU's speed, is set through the
+  kernel too.  (`base/tools/check.js` checks every module for writes to them.)
 * **The kernel task is never preempted.**  Its work (a KCALL) runs to its end, so the kernel's tables need no locks.
 * **A server never waits.**  When it can't answer yet, it says so, and the kernel makes the client wait
   ([files](files.md#waiting)).
 * **Interrupts are never off for long**: no stretch of code anywhere holds them off for more than 200 cycles, since a
-  character arrives every 320 cycles at 115200 baud.
+  character arrives every 320 cycles at 115200 baud with the CPU at 3.58 MHz (slow mode, and a 1.8D board's speed;
+  twice that at 7.16 MHz).
 * **Every call answers the same way**: C = 0 success, C = 1 failure with the error in `.A`.
 * **One specification** (`base/spec/api.def`) makes the jump table, the SDK's includes, the languages' bindings and the
   reference.
@@ -42,31 +44,30 @@ together.  Each section names its source in `base/kernel/`; the design behind al
 ## The BIOS ROM's pages
 *`bios.cfg`, `common.s`, `far.s`*
 
-The kernel is 128K: 16 pages of 8K, all at `$E000-$FFFF`, chosen by `W`.
+The BIOS ROM (U6, an SST39SF040: 512K) is read in pages of 4K.  **Page 0 is always at `$F000-$FFFF`**, and
+`$E000-$EFFF` is one of pages 1-127, chosen by `W` (W0-W6; with them 0, `$E000-$EFFF` shows page 0 again).  A smaller
+chip takes the same image cut short: an SST39SF010A has pages 1-31, an '020A 1-63.  [The BIOS
+ROM](../02-hardware/architecture.md#the-bios-rom) is the hardware.
 
 | Page | What's there |
 | :--- | :----------- |
-| 0 | What runs often: the interrupt path, the scheduler, SCALL and kcopy, the waiting side of the calls, the bring-up console, and the **jump table** at `$F800` (192 slots of 3 bytes) |
-| 1 | Tasks and memory: the kernel task's side of the task calls (setting a task up, the boot's drivers), memory, notes, `TASKINFO` |
-| 2 | Files, environments, pipes |
-| 3 | Namespaces, `SPAWN` and the loader |
-| 4 | POST |
-| 5-15 | Empty: room to grow |
+| 0, at `$F000-$FFFF` | The kernel's common code: the reset stub ([the boot](boot.md#the-reset-stub)) and the vectors (`$FFFA`); the **COMMON block**, the interrupt entry and exit and `K_FAR`, the kernel's far call between pages; the **jump table** at `$F800` (192 slots of 3 bytes); and what runs most often (the interrupt path, the scheduler, SCALL and kcopy) as far as it fits.  The I/O space and the FFF registers take its last 256 bytes |
+| 1-127, at `$E000-$EFFF` | The rest of the kernel, a page at a time: tasks and memory, notes, files, environments and pipes, namespaces, `SPAWN` and the loader, bank programs, POST.  The pages it doesn't use are room to grow |
 
-On **every** page:
+* **Changing `W` changes only `$E000-$EFFF`**, never the code in page 0, so page 0 can change pages under itself:
+  every page change happens there.  W7, the CPU's speed, shares the register: every page change keeps it as it was.
+* **Page 0** also holds `BIOS_ACIA`, the serial chip the BIOS is built for (0 a Rockwell R65C51, 1 a WDC W65C51N),
+  which the paged ROM's serial drivers read.
+* **Each page** holds its number (POST reads it) and two bytes that make its checksum (the hardware test's CRC) 0, set
+  by the build.
 
-* `$E000`: the reset stub ([the boot](boot.md#the-reset-stub)).
-* `$FD00-$FDFE`: the **COMMON block**, the same bytes on every page: the interrupt entry and exit, and `K_FAR`, the
-  kernel's far call between pages.  Since changing `W` changes the code under the CPU, every page change happens in here.
-* `$FDFE`: the serial chip the BIOS is built for (`BIOS_ACIA`: 0 a Rockwell R65C51, 1 a WDC W65C51N), which the
-  paged ROM's serial drivers read.
-* `$FDFF`: the page's number (POST reads it).
-* `$FEFE`: two bytes that make the page's checksum (the hardware test's CRC of `$E000-$FEFF`) 0, set by the build.
-* `$FFFA`: the vectors.
+Page 0 is the scarce one: 4K, less the last 256 bytes; the others have plenty.  A system call whose routine is on
+another page is marked `far` in `api.def`: its jump table slot goes to a 6-byte stub on page 0 that makes the far call,
+which costs about 100 cycles.  `node tools/budget.js` shows each page's use.
 
-Page 0 is the scarce one (about 1.5K free); the others have plenty.  A system call whose routine is on another page is
-marked `far` in `api.def`: its jump table slot goes to a 6-byte stub on page 0 that makes the far call, which costs
-about 100 cycles.  `node tools/budget.js` shows each page's use.
+On a 1.8D board the BIOS ROM's pages are 8K, all at `$E000-$FFFF` (W0-W5): the kernel is 16 of them, 128K, and since
+changing `W` changes all the code under the CPU, the reset stub (at `$E000`), the COMMON block (at `$FD00`) and the
+vectors are the same bytes on every page ([the quirks](../02-hardware/quirks.md#changing-w-changes-the-code)).
 
 ---
 
@@ -86,9 +87,11 @@ Every task has its own `$0000-$7FFF`, laid out the same way:
 | `$0400-$7FFF` | **The program's**: its data and BSS, its break, and pages given out from the top down.  A RAM program loads at `$0800` |
 | `$8000-$9FFF` | The RAM bank `$00` selects: one of the task's own, or a shared one |
 | `$A000-$DFFF` | The paged ROM bank `$01` selects: a module running in place has its bank here (its header at `$A000`, or at its page of a bank it shares) |
-| `$E000-$FFFF` | The BIOS ROM, page 0: the jump table at `$F800`; the I/O at `$FF00` |
+| `$E000-$EFFF` | The BIOS ROM's page that `W` selects: the kernel's |
+| `$F000-$FFFF` | The BIOS ROM's page 0: the jump table at `$F800`; the I/O at `$FF00` |
 
-In task F, the top of RAM is `$7EFF`: the DS1747's clock registers may be at `$7FF8-$7FFF`.  The **kernel task** (task 0)
+In task F, the top of RAM is `$7EFF`: a DS1747 in U7 (a 1.8D board's clock chip, which still works on 2.0A in place of
+the plain RAM) has its clock registers at `$7FF8-$7FFF`.  The **kernel task** (task 0)
 keeps the kernel's state: its zero page (`K0_*`) and its RAM from `$0400` (the `K_*` tables: tasks, channels, devices,
 namespaces, semaphores, segments), and its own RAM banks (the tasks' environments).  Every fixed address is in
 `layout.inc`, and nowhere else.
@@ -150,7 +153,7 @@ waiting.
   file through the caller's namespace and reads its header:
   * **a module of the paged ROM runs in place**: its task's `$01` selects the module's bank, so its code is at `$A000`
     in that task alone; only its data is copied into the task's RAM, and its BSS cleared, by the task itself as it
-    starts.  Sixteen tasks can run the same module at once.  A `SPAWN` of a module takes about 14 ms.
+    starts.  Sixteen tasks can run the same module at once.  A `SPAWN` of a module takes about 14 ms (at 3.58 MHz).
   * **any other program is a RAM program**: the new task gets the file as an fd and loads itself, at `$0800`, as it
     starts, so `SPAWN` doesn't wait for the load.
   * **a bank program** (`HF_BANK`) loads itself the same way, but into a RAM bank of its task's own, at `$8000`
@@ -185,7 +188,7 @@ waiting.
 ---
 
 ## Bank programs
-*`run.s` (page 5, its calls' entries on page 0)*
+*`run.s` (its calls' entries on page 0)*
 
 A **bank program** is a program built to run from a RAM bank: an o65 module (as ld65 links it, its text at `$8000`,
 its zero page `$22` up, its relocations kept) after a HYX2 header with `HF_BANK` set.  Most of the tools in
@@ -232,7 +235,7 @@ empties the cache (and sets how many banks it may have).
 
 There's **one path for every interrupt line**:
 
-1. The line's entry in the vector RAM points to its stub in the COMMON block, the same on every page.
+1. The line's entry in the vector RAM points to its stub in the COMMON block, in page 0.
 2. The stub saves `W` and goes to the dispatcher on page 0, with `.A` = the line, and the interrupted task's frame begun
    on its own stack.
 3. The dispatcher finds the line's **owner** and switches `T` to it: the owner's interrupt entry runs **in its own
@@ -302,8 +305,11 @@ hylang's heap) is each language's own.
 * `PAGES_ALLOC` gives a run of pages from the **top** of RAM down; `PAGES_FREE` gives them back.  The break can't rise
   over a page given out.
 
-**Banks**: each task has 16 banks of 8K **for each memory card** (module) installed: module m's are `$m0-$mF`, and
-they're the task's alone.
+**Banks**: each task has 16 banks of 8K **for each module** installed: module m's are `$m0-$mF` (m = 0-14), and
+they're the task's alone.  A module is a 2 MB chip on a memory card: memory slot 0's card has modules 0-2 (and the
+shared RAM, `$F0-$FF`), and the cards in memory slots 1-3 have modules 3-6, 7-10 and 11-14.  So a task has 48 banks
+(384K) with memory slot 0's card alone, and 240 (1,920K) with all four.  (On a 1.8D board a module is a memory card on
+its headers: three on the board in use.)
 
 * `BANKS` says how many, and which modules are good.
 * `BANKS_ALLOC` gives a run from the lowest free (`BANKS_ALLOC_IN` from a range), `BANKS_FREE` gives them back.  The
@@ -388,13 +394,15 @@ Notes are Plan 9's signals, numbered:
 ## Time
 *`sched.s`, `time.s`*
 
-* **The tick**: 200 a second (`TICK_HZ`), from VIA timer 1.  `TICKS` is its count, 16 bits (it wraps after about 5.5
+* **The tick**: 200 a second (`TICK_HZ`), from VIA timer 1.  The VIA's clock is a steady 7.16 MHz whatever W7 does to
+  the CPU's, so the tick is the same in slow mode.  `TICKS` is its count, 16 bits (it wraps after about 5.5
   minutes).
 * **`SLEEP`** waits a number of ticks; **`SLEEP_UNTIL`** until a tick count, for steady timing; **`YIELD`** lets the
   others run.
 * **The clock**: `TIME` is seconds since 2000-01-01 (in `r0/r1`), kept as the boot's time plus the ticks since.
-  `TIME_SET` sets it.  With a DS1747 in U7, `RTC` reads and sets the chip, and kdev sets the clock from it at boot
-  ([the devices](../02-hardware/devices.md#the-clock-chip)).
+  `TIME_SET` sets it.  kdev sets the clock at boot from the time chip, an MCP7940N on the I2C bus at `$6F`, and sets
+  the chip when the time is set ([the devices](../02-hardware/devices.md#the-clock-chip)).  When nothing answers at
+  `$6F`, kdev looks for a DS1747 in U7 (a 1.8D board's clock chip), which `RTC` reads and sets.
 
 ---
 

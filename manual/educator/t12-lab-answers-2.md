@@ -385,8 +385,11 @@ prog
 `cat /env/path; echo` adds one.) `/env/prompt` holds the two prompts: the usual one, and the one shown when a
 command goes on to another line.
 
-**8.** `none`, on a Hydra with no clock chip: it will have forgotten by tomorrow, and start again at the year
-2000.
+**8.** `/dev/rtc` says what the Hydra found in its time chip as it started. On a real Hydra whose clock had
+never been set, that's `stopped`, even straight after setting it; setting the time starts the chip, which keeps
+time on its CR2032 cell while the Hydra is off, so it will know the date tomorrow, and from the next start
+`/dev/rtc` says `running`. The manual's Hydra has no time chip, so it says `none`, below: that one will have
+forgotten by tomorrow, and start again at the year 2000.
 
 ```session
 /> echo 2026-10-12 09:41:00 >/dev/time

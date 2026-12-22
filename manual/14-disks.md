@@ -77,8 +77,8 @@ no program is writing to a card before you take it out. A card can be changed wh
 to the card's control file (section 14.4) after you put the new one in.
 
 **Speed.** The Hydra's SPI bus is worked by its processor, one bit at a time, so it isn't fast: under 20 kilobytes a
-second for reading, and about half that for writing. A card in a Vera X is faster, as the Vera X has SPI hardware of its
-own.
+second for reading, and about half that for writing (measured at 3.58 MHz). A card in a Vera X is faster, as the Vera X
+has SPI hardware of its own.
 
 ## 14.3 The RAM disks and the ROM disk
 

@@ -4,20 +4,19 @@
 // surface-mount pad.  Holes with no copper (mounting holes) aren't counted.
 //
 // Usage: node manual/tools/joints.js PCB [--steps] [--parts]
-//   --steps   the main board's seven steps (the default for hydra-16.kicad_pcb)
+//   --steps   the main board's six steps (the default for hydra-16.kicad_pcb)
 //   --parts   each part's count too
 'use strict';
 const fs = require('fs');
 
 // Chapter 4's steps: the parts of each (as figures.sh has them)
 const STEPS = [
-  ['1 The shared RAM chips (surface-mount)', 'U25,U27-U29'],
-  ['2 The resistors and resistor networks', 'R1-R31,RN1-RN4'],
-  ['3 The ceramic capacitors', 'C1-C16,C23-C50,C52,C57,C58,C60-C64,C66-C71,C73,C74,C76-C78,C81-C94,C96,C98'],
-  ['4 The chip sockets', 'U1-U24,U26,U30-U42,U44-U47,IC1,J28'],
-  ['5 The oscillator, the reset chip, the pin headers and sockets', 'Y1,U43,J4-J10,J27,J1,J2,J18-J25'],
-  ['6 The electrolytic capacitors and the fuses', 'C17-C22,C51,C53-C56,C59,C65,C72,C75,C79,C80,C95,C97,F1-F3'],
-  ['7 The connectors', 'J3,J11,J12-J17,J26'],
+  ['1 The resistors and resistor networks', 'R1-R31,RN1-RN5'],
+  ['2 The ceramic capacitors', 'C1-C16,C23-C50,C52,C57,C58,C60-C64,C66-C71,C73,C74,C76-C78,C81-C94,C96,C98-C101'],
+  ['3 The chip sockets', 'U1-U42,U44-U47,IC1,J28'],
+  ['4 The oscillators, the crystal, the reset chip, the pin headers and sockets', 'Y1-Y3,U43,J4,J5,J9,J10,J27,J31,J18-J25'],
+  ['5 The electrolytic capacitors and the fuses', 'C17-C22,C51,C53-C56,C59,C65,C72,C75,C79,C80,C95,C97,F1-F3'],
+  ['6 The connectors, the memory slots and the battery holder', 'J1,J2,J29,J30,J3,J11,J12-J17,J26,BT1'],
 ];
 function expand(spec) {
   const out = new Set();

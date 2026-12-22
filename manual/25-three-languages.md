@@ -256,7 +256,8 @@ And HyForth's `sys-ticks`, from the `hydra` library, counts the Hydra's **ticks*
 10000 39 ticks
 ```
 
-HyForth takes about a fifth of a second; the other two take more than ten times as long. That's the price of
+HyForth takes about a fifth of a second; the other two take more than ten times as long. (These times are this
+book's Hydra's, at 3.58 MHz: at a 2.0A board's full speed, every one is about half as long.) That's the price of
 their numbers. Each time HyBASIC or hylang adds 1, it's working with a number that could have a hundred digits, or
 be a fraction, and it has to check. HyForth just adds two 16-bit cells, which the 65C02 can do in a few
 instructions.

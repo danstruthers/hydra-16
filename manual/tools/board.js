@@ -4,9 +4,12 @@
 // parts coloured (a group each, and a key), for the tour and the building steps.
 //
 // Usage: node manual/tools/board.js PCB OUT.svg [--color GROUP:COLOR:REF,REF-REF,...]... [--title TEXT]
-//        [--key] [--names all|colored|none] [--fade]
+//        [--key] [--names all|colored|none] [--fade] [--both]
 //   --color   the parts to colour: REFs (U1), ranges (C80-C85) or patterns (C*); GROUP the key's name for them
 //   --fade    the rest drawn pale (a building step's figure: what to fit now stands out)
+//   --both    the board's front and, below it, its back as seen when it's turned over (a card with parts on both
+//             sides); without it, the front alone: the parts and pads on the front, and the holes
+// The output keeps the line ends the file it replaces has (CR LF in a Windows checkout).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -17,7 +20,7 @@ function parse(s) {
   function item() {
     while (/\s/.test(s[i])) i++;
     if (s[i] === '(') { i++; const l = []; for (;;) { while (/\s/.test(s[i])) i++; if (s[i] === ')') { i++; return l; } l.push(item()); } }
-    if (s[i] === '"') { i++; let t = ''; while (s[i] !== '"') { if (s[i] === '\\') { t += s[i + 1]; i += 2; } else t += s[i++]; } i++; return { s: t }; }
+    if (s[i] === '"') { i++; let t = ''; while (s[i] !== '"') { if (s[i] === '\\') { t += s[i + 1] === 'n' ? '\n' : s[i + 1]; i += 2; } else t += s[i++]; } i++; return { s: t }; }
     let t = ''; while (i < s.length && !/[\s()]/.test(s[i])) t += s[i++]; return t;
   }
   return item();
@@ -41,13 +44,16 @@ function load(file) {
     const h = head(g);
     const layer = g && find(g, 'layer') ? str(find(g, 'layer')[1]) : '';
     if ((h === 'gr_line' || h === 'gr_rect' || h === 'gr_arc' || h === 'gr_circle') && layer === 'Edge.Cuts') board.edges.push(g);
-    if (h === 'gr_text' && layer === 'F.SilkS') {
+    if (h === 'gr_text' && (layer === 'F.SilkS' || layer === 'B.SilkS')) {
       const at = find(g, 'at'), eff = find(g, 'effects'), font = eff && find(eff, 'font'), size = font && find(font, 'size');
-      board.texts.push({ text: str(g[1]), x: num(at[1]), y: num(at[2]), rot: num(at[3] || 0), size: size ? num(size[1]) : 1.5 });
+      const just = eff && find(eff, 'justify') ? find(eff, 'justify').slice(1).map(str) : [];
+      board.texts.push({ text: str(g[1]), x: num(at[1]), y: num(at[2]), rot: num(at[3] || 0), size: size ? num(size[1]) : 1.5,
+        side: layer[0] === 'B' ? 'back' : 'front', anchor: just.includes('left') ? 'start' : just.includes('right') ? 'end' : 'middle' });
     }
     if (h === 'footprint') {
       const at = find(g, 'at');
-      const fp = { lib: str(g[1]), x: num(at[1]), y: num(at[2]), rot: num(at[3] || 0), ref: '', value: '', lines: [], pads: [], refAt: null };
+      const fp = { lib: str(g[1]), x: num(at[1]), y: num(at[2]), rot: num(at[3] || 0), ref: '', value: '', lines: [], pads: [], refAt: null,
+        side: find(g, 'layer') && str(find(g, 'layer')[1]) === 'B.Cu' ? 'back' : 'front' };
       for (const p of all(g, 'property')) {
         if (str(p[1]) === 'Reference') { fp.ref = str(p[2]); const pa = find(p, 'at'); fp.refAt = [num(pa[1]), num(pa[2])]; }
         if (str(p[1]) === 'Value') fp.value = str(p[2]);
@@ -56,12 +62,14 @@ function load(file) {
         const eh = head(e);
         if (!['fp_line', 'fp_rect', 'fp_circle', 'fp_arc', 'fp_poly'].includes(eh)) continue;
         const ly = str(find(e, 'layer')[1]);
-        if (ly !== 'F.SilkS' && ly !== 'F.Fab') continue;
-        fp.lines.push({ kind: eh, layer: ly, e });
+        if (!/^[FB]\.(SilkS|Fab)$/.test(ly)) continue;
+        fp.lines.push({ kind: eh, layer: ly.slice(2), side: ly[0] === 'B' ? 'back' : 'front', e });
       }
       for (const p of all(g, 'pad')) {
-        const pa = find(p, 'at'), sz = find(p, 'size'), dr = find(p, 'drill');
-        fp.pads.push({ shape: p[3], x: num(pa[1]), y: num(pa[2]), rot: num(pa[3] || 0), w: num(sz[1]), h: num(sz[2]), drill: dr ? num(dr[1]) : 0, num: str(p[1]) });
+        const pa = find(p, 'at'), sz = find(p, 'size'), dr = find(p, 'drill'), ls = find(p, 'layers') ? find(p, 'layers').slice(1).map(str) : [];
+        const sides = ls.some(l => l === '*.Cu' || l === 'F&B.Cu') ? ['front', 'back'] : ls.filter(l => l === 'F.Cu' || l === 'B.Cu').map(l => l[0] === 'B' ? 'back' : 'front');
+        fp.pads.push({ shape: p[3], x: num(pa[1]), y: num(pa[2]), rot: num(pa[3] || 0), w: num(sz[1]), h: num(sz[2]), drill: dr ? num(dr[1]) : 0, num: str(p[1]),
+          sides: sides.length ? sides : ['front', 'back'] });
       }
       board.fps.push(fp);
     }
@@ -92,16 +100,38 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 const f = n => +n.toFixed(2);
 
 function render(board, opt) {
-  const b = bounds(board), pad = 3;
+  const b = bounds(board), pad = 3, both = !!opt.both, cap = both ? 6 : 0, gap = 4;
   const W = b.x1 - b.x0 + 2 * pad;
   const keyRows = []; { let row = [], x = 0; for (const c of opt.colors) { const w = 12 + c.name.length * 2.1; if (x + w > W - 2 * pad && row.length) { keyRows.push(row); row = []; x = 0; } row.push(c); x += w; } if (row.length) keyRows.push(row); }
-  const Hh = b.y1 - b.y0 + 2 * pad + (opt.key ? keyRows.length * 8 + 4 : 0) + (opt.title ? 8 : 0);
-  const ox = -b.x0 + pad, oy = -b.y0 + pad + (opt.title ? 8 : 0);
+  const BH = b.y1 - b.y0 + 2 * pad, views = both ? 2 : 1;
+  const Hh = views * (BH + cap) + (both ? gap : 0) + (opt.key ? keyRows.length * 8 + 4 : 0) + (opt.title ? 8 : 0);
+  const top = opt.title ? 8 : 0;
   const out = [];
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f(W)} ${f(Hh)}" width="${f(W)}mm" height="${f(Hh)}mm" font-family="Arial, Helvetica, sans-serif">`);
   out.push(`<rect x="0" y="0" width="${f(W)}" height="${f(Hh)}" fill="#fff"/>`);
   if (opt.title) out.push(`<text x="${f(W / 2)}" y="6" font-size="5" font-weight="bold" text-anchor="middle">${esc(opt.title)}</text>`);
-  out.push(`<g transform="translate(${f(ox)} ${f(oy)})">`);
+  for (let v = 0; v < views; v++) {
+    const side = v ? 'back' : 'front', y0 = top + v * (BH + cap + gap);
+    if (both) out.push(`<text x="${f(pad)}" y="${f(y0 + cap - 1.5)}" font-size="4" font-weight="bold">${side === 'front' ? 'Front' : 'Back (turned over)'}</text>`);
+    // (Seen from the back, x runs the other way: the board mirrored about its middle)
+    const t = side === 'back' ? `translate(${f(b.x1 + pad)} ${f(y0 + cap - b.y0 + pad)}) scale(-1 1)` : `translate(${f(-b.x0 + pad)} ${f(y0 + cap - b.y0 + pad)})`;
+    out.push(`<g transform="${t}">`);
+    view(board, opt, side, b, out);
+    out.push('</g>');
+  }
+  keyOf(opt, keyRows, Hh, pad, out);
+  out.push('</svg>');
+  return out.join('\n');
+}
+
+// Text drawn in a view: as it reads (unmirrored in the back's mirrored view)
+function textAt(side, x, y, attrs, s, rot) {
+  const m = side === 'back' ? ` transform="translate(${f(2 * x)} 0) scale(-1 1)${rot ? ` rotate(${-rot} ${f(x)} ${f(y)})` : ''}"` : rot ? ` transform="rotate(${-rot} ${f(x)} ${f(y)})"` : '';
+  return `<text x="${f(x)}" y="${f(y)}" ${attrs}${m}>${esc(s)}</text>`;
+}
+
+// One side of the board, in board coordinates
+function view(board, opt, side, b, out) {
   // The board: a pale fill, then the outline
   out.push(`<rect x="${f(b.x0)}" y="${f(b.y0)}" width="${f(b.x1 - b.x0)}" height="${f(b.y1 - b.y0)}" rx="2" fill="#f7f6f0"/>`);
   for (const g of board.edges) {
@@ -113,13 +143,16 @@ function render(board, opt) {
   // The printed labels
   for (const t of board.texts) {
     if (opt.noLabels) break;
+    if ((t.side || 'front') !== side) continue;
     const rot = ((t.rot % 360) + 360) % 360;
-    const txt = t.text.replace(/\\n/g, ' ');
-    out.push(`<text x="${f(t.x)}" y="${f(t.y)}" font-size="${f(t.size * 0.95)}" fill="#8a7f60" text-anchor="middle" dominant-baseline="middle" font-style="italic"${rot ? ` transform="rotate(${-rot} ${f(t.x)} ${f(t.y)})"` : ''}>${esc(txt)}</text>`);
+    const txt = t.text.split('\n').map(s => s.trim()).filter(Boolean).join(' ');
+    out.push(textAt(side, t.x, t.y, `font-size="${f(t.size * 0.95)}" fill="#8a7f60" text-anchor="${t.anchor || 'middle'}" dominant-baseline="middle" font-style="italic"`, txt, rot));
   }
-  // The parts
+  // The parts: those on this side, and a front part's pads on the back (a card's fingers, a through-hole part's pins)
   const colorOf = ref => { for (const c of opt.colors) if (c.match(ref)) return c; return null; };
-  for (const fp of board.fps) {
+  for (const fp0 of board.fps) {
+    const fp = Object.assign({}, fp0, { pads: fp0.pads.filter(p => p.sides.includes(side)), lines: fp0.lines.filter(l => l.side === side) });
+    if (fp0.side !== side && !(side === 'back' && fp.pads.some(p => !p.drill))) continue;
     const c = colorOf(fp.ref);
     const faded = opt.fade && !c;
     const ink = faded ? '#c8c6bd' : '#1a1a1a', padInk = faded ? '#d8d6ce' : '#7a7a7a';
@@ -133,7 +166,7 @@ function render(board, opt) {
       out.push(`<rect x="${f(bx0)}" y="${f(by0)}" width="${f(bx1 - bx0)}" height="${f(by1 - by0)}" rx="0.8" fill="${c.color}" fill-opacity="0.55" stroke="${c.stroke || '#000'}" stroke-width="0.45"/>`);
     }
     for (const l of fp.lines) {
-      if (l.layer === 'F.Fab' && fp.lines.some(q => q.layer === 'F.SilkS')) continue;   // (the silkscreen's outline if it has one)
+      if (l.layer === 'Fab' && fp.lines.some(q => q.layer === 'SilkS')) continue;   // (the silkscreen's outline if it has one)
       const e = l.e, sw = 0.22;
       if (l.kind === 'fp_line') { const s = find(e, 'start'), en = find(e, 'end'); const [x1, y1] = xf(fp, num(s[1]), num(s[2])), [x2, y2] = xf(fp, num(en[1]), num(en[2])); out.push(`<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${ink}" stroke-width="${sw}"/>`); }
       if (l.kind === 'fp_rect') { const s = find(e, 'start'), en = find(e, 'end'); const c4 = [[num(s[1]), num(s[2])], [num(en[1]), num(s[2])], [num(en[1]), num(en[2])], [num(s[1]), num(en[2])]].map(p => xf(fp, p[0], p[1])); out.push(`<polygon points="${c4.map(p => f(p[0]) + ',' + f(p[1])).join(' ')}" fill="none" stroke="${ink}" stroke-width="${sw}"/>`); }
@@ -155,11 +188,13 @@ function render(board, opt) {
       const wd = Math.max(...xs) - Math.min(...xs), ht = Math.max(...ys) - Math.min(...ys);
       const size = Math.max(1.4, Math.min(3.2, Math.min(wd, ht) * 0.45, wd / Math.max(2, fp.ref.length) * 1.4));
       const vertical = ht > wd * 1.6 && wd < 9;
-      out.push(`<text x="${f(cx)}" y="${f(cy)}" font-size="${f(size)}" font-weight="bold" fill="${faded ? '#bdbab0' : '#000'}" text-anchor="middle" dominant-baseline="middle"${vertical ? ` transform="rotate(-90 ${f(cx)} ${f(cy)})"` : ''}>${esc(fp.ref)}</text>`);
+      out.push(textAt(side, cx, cy, `font-size="${f(size)}" font-weight="bold" fill="${faded ? '#bdbab0' : '#000'}" text-anchor="middle" dominant-baseline="middle"`, fp.ref, vertical ? 90 : 0));
     }
   }
-  out.push('</g>');
-  // The key
+}
+
+// The key, under the drawing
+function keyOf(opt, keyRows, Hh, pad, out) {
   if (opt.key && opt.colors.length) {
     let y = Hh - keyRows.length * 8 + 2;
     for (const row of keyRows) {
@@ -172,8 +207,6 @@ function render(board, opt) {
       y += 8;
     }
   }
-  out.push('</svg>');
-  return out.join('\n');
 }
 
 // An arc through three points, as an SVG path
@@ -194,20 +227,22 @@ function arcPath(a, m, b, ink, sw) {
 
 if (require.main === module) {
   const argv = process.argv.slice(2);
-  const opt = { colors: [], key: false, names: 'all', fade: false, title: '', noLabels: false };
+  const opt = { colors: [], key: false, names: 'all', fade: false, title: '', noLabels: false, both: false };
   const files = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--color') { const [name, color, refs] = argv[++i].split(':'); opt.colors.push({ name, color, match: matcher(refs) }); }
     else if (a === '--key') opt.key = true;
     else if (a === '--fade') opt.fade = true;
+    else if (a === '--both') opt.both = true;
     else if (a === '--no-labels') opt.noLabels = true;
     else if (a === '--names') opt.names = argv[++i];
     else if (a === '--title') opt.title = argv[++i];
     else files.push(a);
   }
   if (files.length !== 2) { console.error('usage: node board.js PCB OUT.svg [--color NAME:COLOR:REFS]... [--key] [--fade] [--names all|colored|none] [--title T]'); process.exit(2); }
-  fs.writeFileSync(files[1], render(load(files[0]), opt));
+  const svg = render(load(files[0]), opt), was = fs.existsSync(files[1]) ? fs.readFileSync(files[1], 'utf8') : '';
+  fs.writeFileSync(files[1], was.includes('\r\n') ? svg.replace(/\n/g, '\r\n') : svg);
   console.log('wrote', files[1]);
 }
 module.exports = { load, render, matcher };

@@ -63,7 +63,8 @@ HyBASIC's 32-bit integers, HyForth's cells) and hands them to the libraries past
 
 Twenty benchmarks are written in each language (`/sd/0/bench` on HydraOS's card: `bench.fs`, `bench.hl`, `bench.bas`),
 the same algorithms, sizes and results, each in the language's own way.  `node sim/bench.js` runs them in the emulator.
-At 3.58 MHz, in October 2026, the time for all twenty, and the geometric means of the ratios:
+At 3.58 MHz (a 1.8D board's speed, and 2.0A's slow mode), in October 2026, the time for all twenty, and the geometric
+means of the ratios:
 
 | | HyForth | hylang | HyBASIC |
 | :- | ---: | ---: | ---: |

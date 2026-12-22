@@ -10,10 +10,12 @@ registers of each chip. Chapter 7 explains how it all fits together.
 | $0000-$7FFF | 32K | The running task's own RAM (U7) | T ($FFF0) |
 | $8000-$9FFF | 8K | A RAM bank: the task's own, or a shared one | The RAM bank register ($00), and U |
 | $A000-$DFFF | 16K | A paged ROM bank | The ROM bank register ($01) |
-| $E000-$FEFF | 8K (less 256 bytes) | A kernel ROM page (U6) | W ($FFF3) |
+| $E000-$EFFF | 4K | A kernel ROM page (U6): page 1 to 127 | W ($FFF3) |
+| $F000-$FEFF | 4K (less 256 bytes) | The kernel ROM's page 0 (U6), always there | (fixed) |
 | $FF00-$FFEF | 240 | The I/O ports: 15 ports of 16 bytes (F.5) | (fixed) |
 | $FFF0-$FFF3 | 4 | The registers T, U, V and W | (fixed) |
-| $FFFA-$FFFD | 4 | The NMI and reset vectors, from the kernel ROM page | W |
+| $FFF4 | 1 | The switch register (J31) | (fixed) |
+| $FFFA-$FFFD | 4 | The NMI and reset vectors, from the kernel ROM's page 0 | (fixed) |
 | $FFFE-$FFFF | 2 | The interrupt vector: the vector RAM (F.6) | The interrupt line, or V |
 
 ## F.2 A task's 32K
@@ -28,7 +30,7 @@ registers of each chip. Chapter 7 explains how it all fits together.
 | $0100-$01FF | The stack (a program starts with S = $FD) |
 | $0200-$03FF | HydraOS's area for the task: its open files, its name, its arguments ... |
 | $0400-$7FFF | The program's memory. A program from a file is loaded at $0800: its header (48 bytes), code, data, BSS, then free memory up to its break. A program in the paged ROM runs there, in place, and has its data and BSS here from $0400 |
-| $7FF8-$7FFF | In task F (15) only, with a DS1747 for U7: the clock's registers |
+| $7FF8-$7FFF | In task F (15) only, with a DS1747 for U7 (a 1.8D board's clock chip): the clock's registers |
 
 ## F.3 The RAM banks
 
@@ -39,7 +41,9 @@ A task's RAM bank register takes a bank number from $00 to $FF:
 | $m0-$mF | The task's own 16 banks on RAM module *m* (0 to 14) of the memory cards: 128K for each task on each module |
 | $F0-$FF | 16 of the shared RAM's 256 banks (2 MB), chosen by U: bank $Fn is shared bank U × 16 + *n* |
 
-So with three RAM modules (modules 0, 1 and 2), a task has banks $00-$2F: 48 banks, 384K. Programs ask HydraOS for
+The card in memory slot 0 holds the shared RAM and modules 0 to 2; memory slot 1's card holds modules 3 to 6, memory
+slot 2's 7 to 10, and memory slot 3's 11 to 14. So with one card (modules 0, 1 and 2), a task has banks $00-$2F: 48
+banks, 384K; with four, banks $00-$EF: 240 banks, 1,920K. Programs ask HydraOS for
 banks with `BANKS_ALLOC` (and for shared ones, through **segments**, with `SEG_CREATE`), rather than taking them.
 
 ## F.4 The paged ROM
@@ -87,7 +91,8 @@ in its own part of it. `mods` lists the modules and their banks (Chapter 11).
 | $FF12 | Command |
 | $FF13 | Control: the speed, and the bits of each byte |
 
-The ACIA's clock on this board is 1.790 MHz, so every speed is 2.9% slow (section 13.6).
+The ACIA's speeds come from its own oscillator, Y2, at 1.8432 MHz, so every speed is exact. (On a 1.8D board, its
+clock is 1.790 MHz, and every speed is 2.9% slow: section 13.6.)
 
 **The YM2151** (port 4):
 
@@ -117,9 +122,11 @@ The Vera X's keyboard and mouse controller isn't on these ports: it's on the I²
 | $FFF0 | T | The task: which 32K of U7 is at $0000-$7FFF, and whose bank registers $00 and $01 are |
 | $FFF1 | U | Which 16 of the shared RAM's 256 banks are banks $F0-$FF |
 | $FFF2 | V | The vector RAM's entry when no interrupt line is active (the `BRK`'s) |
-| $FFF3 | W | The kernel ROM page at $E000-$FEFF |
+| $FFF3 | W | W0-W6: the kernel ROM page at $E000-$EFFF (1 to 127). W7: slow mode (1: the processor at 3.58 MHz) |
+| $FFF4 | The switch register | J31's eight switches (read only): a switch that's on reads as 1 |
 
-They can be written and read back. Only HydraOS writes them.
+T, U, V and W can be written and read back. Only HydraOS writes them. (On a 1.8D board, W chooses one of 16 pages of
+8K, for all of $E000-$FEFF, and there's no switch register.)
 
 ## F.6 The interrupt lines
 
@@ -140,18 +147,22 @@ U17 and U18, and the vector RAM IC5 to IC8.)
 
 ## F.7 HydraOS's addresses
 
-The kernel's ROM, U6, is 16 pages of 8K, and W chooses which is at $E000. Every page has the same few things in the
-same places, so the kernel can switch pages and carry on:
+The kernel's ROM, U6, is 128 pages of 4K. Page 0 is always at $F000-$FFFF, and W chooses which of the others is at
+$E000-$EFFF. Page 0 holds what must always be there:
 
 | Address | What's there |
 |---|---|
-| $E000 | The reset stub, on every page: it switches to page 0 (W isn't cleared by a reset) |
-| $F800-$FA18 | On page 0: the system calls' jump table (Appendix K), 3 bytes each, a `jmp` to the call's code |
-| $FD00-$FDFE | The COMMON block, the same on every page: the interrupts' entry and exit, and the kernel's calls between pages |
-| $FDFF | The page's number (the power-on test reads it to check the W lines) |
-| $FFFA-$FFFD | The NMI and reset vectors, on every page |
+| $F800-$FA18 | The system calls' jump table (Appendix K), 3 bytes each, a `jmp` to the call's code |
+| $FFFA-$FFFD | The NMI and reset vectors |
 
-Page 0 has the kernel's core, page 1 its tasks and memory, page 2 its files, page 3 its namespaces, and page 4 the
-power-on test. In the paged ROM, a module's (or library's) header is its first 48 bytes: at $A000 in its first bank,
+and the kernel's common code: the interrupts' entry and exit, and its calls between pages. The other pages hold the
+rest of the kernel: its tasks and memory, its files, its namespaces, and the power-on test. Each page holds its own
+number, which the power-on test reads to check the W lines.
+
+> **NOTE:** On a 1.8D board, U6 is 16 pages of 8K, and W chooses which is at $E000-$FFFF, so every page has the same
+> few things in the same places: a reset stub at $E000 that switches to page 0, the COMMON block at $FD00-$FDFE (the
+> interrupts' entry and exit, and the calls between pages), the page's number at $FDFF, and the vectors.
+
+In the paged ROM, a module's (or library's) header is its first 48 bytes: at $A000 in its first bank,
 or, for a small module that shares a bank, at $A000 plus 256 times its **page** (`mods` shows bank 4, page $33, as
 `4+33`: its header is at $D300).

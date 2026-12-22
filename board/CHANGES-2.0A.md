@@ -1,13 +1,14 @@
 # Hydra-16 V2.0A: what changed from 1.9A
 
 2.0A starts from 1.9A (branch V1.9A at 0bde62c6). These are the settled parts, the clock and the time chip among
-them (`PLAN-2.0A-CLOCK.md` has the clock's design and timing). The PCB isn't laid out yet (see *Not done yet*, below).
+them (`PLAN-2.0A-CLOCK.md` has the clock's design and timing). The PCB is placed but not routed (see *The PCB* and
+*Not done yet*, below).
 
 * **Memory slots:** four 40-contact card slots (TE 5-5530843-4: J1, J2, J29, J30). They replace 1.9A's memory card
   headers (J1, J2) and its shared RAM (U25, U27-U29, four HM628512s).
   * Each slot takes a card of four CY7C1069Gs (2 MB, 10 ns, 5 V), one chip for each module select.
-  * Slot 0's chip 0 is the shared RAM (banks $F0-$FF); its other three chips are modules 0-2. Slot 1 holds modules
-    3-6, slot 2 modules 7-10, and slot 3 modules 11-14.
+  * Memory slot 0's chip 0 is the shared RAM (banks $F0-$FF); its other three chips are modules 0-2. Memory slot 1
+    holds modules 3-6, memory slot 2 modules 7-10, and memory slot 3 modules 11-14.
   * With all four cards there are 15 modules: 240 banks (1,920K) per task, plus the shared RAM's 16 banks. With one
     card there are three modules, 48 banks, as on the board in use now.
 * **The modules' selects are static:**
@@ -52,7 +53,7 @@ them (`PLAN-2.0A-CLOCK.md` has the clock's design and timing). The PCB isn't lai
 The sheet `SharedMem.kicad_sch` is now `MemorySlots.kicad_sch` ("Memory Slots and Switch Register"). Its sheet name is
 MemorySlots.
 
-## The slots
+## The memory slots
 
 Odd contacts are one row and even contacts the other.
 
@@ -79,7 +80,7 @@ Odd contacts are one row and even contacts the other.
 | 37 | `nWWE`: /WE, a write of $8000-$9FFF while PHI2 is high | 38 | chip 3's /CE |
 | 39 | GND | 40 | +5V |
 
-| Slot | Ref | Chip 0 | Chip 1 | Chip 2 | Chip 3 |
+| Memory slot | Ref | Chip 0 | Chip 1 | Chip 2 | Chip 3 |
 | :-- | :-- | :-- | :-- | :-- | :-- |
 | 0 (required) | J1 | `nBRC15_S` (the shared RAM) | `nBRC0_S` (module 0) | `nBRC1_S` | `nBRC2_S` |
 | 1 | J2 | `nBRC3_S` | `nBRC4_S` | `nBRC5_S` | `nBRC6_S` |
@@ -136,11 +137,11 @@ registers): random accesses with J5 on and off, slow mode and DMA, and power-up 
 * **Numbers used again:**
   * U25 is now the 74ACT157, U27 the ATF22V10C-7 and U28 the 74ACT541.
   * C34-C37 decouple U25, U27, U28 and Y2. C33 stays U26's and moved with U26A.
-  * J1 and J2 are slots 0 and 1.
+  * J1 and J2 are memory slots 0 and 1.
   * U22 is the MCP7940N and U29 the clock GAL (ATF22V10C-7).
   * J5 is *slot 0 fast* (1.9A's PHI2 jumper for OSC/16), and R31 its pull-up (1.9A's pull-down on `PHI2_SRC`).
 * **New:**
-  * J29 and J30, slots 2 and 3. These numbers have been free since 1.9A.
+  * J29 and J30, memory slots 2 and 3. These numbers have been free since 1.9A.
   * J31, the switch header (2 x 8, 2.54 mm).
   * RN5, 10k x 8, SIP-9.
   * Y2, the 1.8432 MHz oscillator (8-pin DIP can).
@@ -157,7 +158,7 @@ J6-J8 are gaps in the numbers for now. Any gaps are closed at the end of 2.0A, a
   root's SOB label (tied to +5 V) would otherwise have named the net. VBAT (U22's battery pin) has a power flag, since
   BT1 is passive.
 * **The netlist, pin by pin against 1.9A's:** every change is one of these:
-  * The slots, as tabled above.
+  * The memory slots, as tabled above.
   * U25's select and outputs.
   * U26A, U28, J31 and RN5.
   * Y2 on R25 (`SER_CLK_SRC`).
@@ -169,13 +170,47 @@ J6-J8 are gaps in the numbers for now. Any gaps are closed at the end of 2.0A, a
 * **Each changed sheet:** rendered and looked over (Memory Slots, the root, ZPMirrorRAM, AddressDecode, Buffers, FFF
   Registers, Clocks). Their notes say what changed, under "2.0A".
 
+## The PCB
+
+The board is updated from the schematic and placed. The user is routing it (and moving parts as the routing needs).
+
+* **Off:** 1.9A's U25, U27-U29, U22 and J6-J8, and the memory card headers' footprints.
+* **Placed:**
+  * The memory slots are in 1.9A's shared RAM area at the board's left edge, on 12.7 mm centres in a row, contact 1
+    at the bottom: J1 (memory slot 0) nearest the logic, then J2, J29 and J30.
+  * U23, U25 and U26 sit around the slots, with U21. U28, RN5 and J31 are at the left edge.
+  * U29 is by Y1 and J5, with Y2 beside them, and U27 by U6.
+  * U22 is by U39 and U47, with BT1 and C99 to its right. Y3 is above it, between C101 and C100.
+* **1.9A's tracks:** what ran through the new parts was cut, along with the dead ends of the routes through the old RAM
+  area and the teardrops they left.
+* **The crystal:** X1 and X2 are routed on F.Cu and locked. A keepout over Y3, C100 and C101 allows no tracks or vias
+  on B.Cu or In3, and they have a GND pour of their own on B.Cu (priority 20).
+* **The Clock class:** `VIA_PHI2` and `IO_PHI2` are in it. No Clock net reaches the memory slots, so the DRC rule
+  for Clock nets at J12-J17 needed no more connectors.
+* **Silk:** "Revision: 2.0A"; "M Slot 0" to "M Slot 3" under the memory slots; "Banked RAM ($8000-$9FFF)", over a line
+  saying memory slot 0 is required and holds the shared RAM ($F0-$FF). 1.9A's labels for the banked task RAM and the
+  shared RAM are gone.
+
+## The docs
+
+The design documents (`docs/`) and the books (`manual/`: the manual, the Student Companion, the Course Guide)
+describe 2.0A, with notes where a 1.8D board, the one in use, differs. 1.9A, never made, has no notes of its own.
+
+* **Building:** the memory card comes ready-made (ordered with its RAMs fitted), so the main board has no
+  surface-mount parts. There are six steps, 220 parts and 2,133 joints (`manual/tools/joints.js`).
+* **Made from the board:** the parts and layout tables and drawings (`docs/build/bom.js`, `layout.js`) and the manual's
+  board figures (`manual/tools/figures.sh`; `board.js` draws both sides of the card). Run them again once the routing
+  settles the placement.
+* **Names:** memory slots 0-3 (J1, J2, J29, J30) and the expansion slots 0-5 (J12-J17).
+* **The software:** described as done; *Software*, below, lists what that assumes.
+* The PDFs aren't made again.
+
 ## Not done yet
 
 * **The PCB:**
-  * The four slots, U25, U27, U28, J31, RN5, Y2 and C34-C37 have to be placed, and U29, U22 (the MCP7940N), Y3,
-    C99-C101 and BT1. Y3, C100 and C101 sit by U22 on a ground pour of their own, with no tracks under them.
-  * J1 and J2 have new footprints.
-  * 1.9A's U25, U27-U29, U22 and J6-J8 come off.
+  * The routing.
+  * Teardrops on the new tracks (KiCad's Edit Teardrops).
+  * DRC with the schematic parity check.
 * **The card:**
   * **JLCPCB's limit:** it bevels no gold-finger board smaller than 50 x 50 mm. Either the card grows to 50 mm, or
     it's ordered as a panel of two.
@@ -190,20 +225,68 @@ J6-J8 are gaps in the numbers for now. Any gaps are closed at the end of 2.0A, a
 
 ## Software
 
-Nothing in the software knows 2.0A yet.
+Nothing in the software knows 2.0A yet. The docs and the books describe 2.0A with its software done (the user's choice,
+2026-12-21), with notes where a 1.8D board differs. This is what they assume, so the software is written to match (or
+the docs corrected where it turns out otherwise):
 
-* **The kernel's O/S ROM layout:** the fixed 4K (page 0, at $F000) and 4K pages at $E000, in place of 8K pages over all
-  of $E000-$FFFF.
-* **The ROM image:** built to match the new layout.
-* **Memory:** modules 0-14 at 2 MB each, up to 240 banks a task.
+* **The BIOS ROM in 4K pages** (`bios.cfg`):
+  * Page 0, fixed at $F000-$FFFF, holds the vectors and the reset stub. It also holds the COMMON block (the interrupt
+    entry and exit, `K_FAR`), the jump table (still at $F800), `BIOS_ACIA` (still at $FDFE), and as much of the
+    hot path as fits. Pages 1-127, at $E000-$EFFF, hold the rest.
+  * The reset stub needs no copy in every page: the reset vector points into page 0, whatever W holds. It writes W
+    first (`stz W_REGISTER`: page 0 at $E000 too, and full speed).
+  * Each page still holds its number and two checksum bytes (where is to be chosen). POST's W test masks W0-W6, and
+    POST and hwtest's test 7 check 4K pages.
+  * The images keep their names (`bios_wdc.bin`, `bios_rockwell.bin`). They fit an SST39SF040, and an '010A or
+    '020A takes the same image cut short.
+  * A 1.8D board takes images built for it (8K pages over $E000-$FFFF). How the build makes both isn't designed (no
+    flag or file name yet); the docs say `node build.js` builds for 2.0A.
+* **W7, slow mode:**
+  * The reset stub clears it (7.16 MHz).
+  * Every write of W by the kernel keeps bit 7: page changes, and the interrupt stub, which saves the whole of W.
+  * A program switches speed through the kernel (no call or command is named yet).
+* **Timing:**
+  * `CPU_CLOCK_MULT` is split. The tick and timer 2's serial pacing count the VIA's steady 7.16 MHz, the same in
+    both modes.
+  * Delay loops are counted for 7.16 MHz, and so is the I2C bit timing (half the rate in slow mode).
+  * The docs' measured cycle counts were made at 3.58 MHz, and they say so: the interrupt path's 111 cycles of 200, the
+    serial driver's work, the benchmarks. A slow port's wait adds cycles at 7.16 MHz, so measure them again.
+* **Memory:**
+  * Modules 0-14, up to 240 banks a task: in BANKS, BANKS_ALLOC and SYSINFO ("RAM modules"), and in POST
+    (`RAM modules: 03` for one card, `07` for two, `0F` for four).
+  * The RAM disk's `start FROM-TO` counts modules, environments come from the first good module, and `free` shows
+    384, 896 or 1,920 KB a task.
+  * POST's shared RAM test keeps its format and its F0/F4/F8/FC items (now quarters of the one shared RAM chip), and
+    `free` keeps its "shared" line.
 * **hwtest:**
-  * Its module probe names 1.9A's J1 and J2 pins; on 2.0A these are slot contacts.
-  * Its shared RAM tests name U25 and U27-U29.
-* **The emulator:** the 4K pages, the switch register at $FFF4, and up to 15 modules.
-* **The clock** (`PLAN-2.0A-CLOCK.md` has the list): W7 to set and read; `CPU_CLOCK_MULT` split into the VIA's clock
-  (7.16 MHz in both modes) and the CPU's; delay loops timed for 7.16 MHz; the SPI driver for the VIA's shift register;
-  hwtest's speed tests; the emulator's 7.16 MHz base, slow accesses and slot 0's speed.
-* **The time chip:** kdev's clock reads U22 over `/dev/i2c` (and looks for a DS1747 in U7 when nothing answers);
-  the emulator's `i2c.js` gets an MCP7940N; hwtest's clock test; a `date` option to set its trim (OSCTRIM).
-* **The serial port:** its baud rates are now exact, and a byte takes 2.9% less time to send. The W65C51N's wait while
-  it sends, counted in CPU cycles, can be that much shorter.
+  * Test 3 names lines by memory slot 0's contacts, not chip pins, and test 5's messages drop U25.
+  * Test 6 and `M` name memory slot contacts: `D3 (contact 10)`, `A5 (contact 13)`, `RAMB3 (contact 30)`,
+    `T1 (contact 31)`. Under `M` the select stays low and nWOE pulses.
+  * Test 7 checks 4K pages.
+  * `K` tests both speeds against the VIA's timer, a slow port's wait and expansion slot 0's speed ("7.16 MHz ok").
+  * `C` lists the time chip at $6F.
+* **The time chip:**
+  * HydraOS's kdev reads U22 at $6F at start-up (registers $00-$06, BCD, OSCRUN). It writes the chip when the time is
+    set (ST, VBATEN), and falls back to a DS1747 in U7. The base's kdev has no I2C, so this is HydraOS's alone.
+  * `/dev/rtc` shows the time chip's registers, with the same words (running, stopped, none, battery low). Its SRAM
+    is at `/dev/i2c/6f`, and `/dev/i2c` lists `6f`.
+  * A chip never set starts at 2000-01-01, and `date` sets its trim, OSCTRIM (no option name yet).
+  * The RTC and TIME calls in `base/spec/api.def` still describe the DS1747's registers. So do the call references
+    made from it (`docs/09-programming/calls-reference.md`, `manual/reference/r3-calls.md`, `manual/app-k-calls.md`).
+* **The serial port:**
+  * The rates are exact, with the same `serctl` commands.
+  * Its pacing (timer 2, two idle bits at 115200) is unchanged; it wasn't decided again.
+  * The W65C51N's wait while it sends, counted in CPU cycles, can be 2.9% shorter.
+* **The storage driver:** SPI through the VIA's shift register (mode 3) on 2.0A, bit-banged on a 1.8D.
+* **The switch register:** programs read it at $FFF4, and HydraOS gives the switches no meaning, so none need setting.
+* **The emulator** (and the danlang emulator):
+  * A 7.16 MHz base, with W7's slow mode.
+  * Slow accesses take 4 or 6 of Y1's ticks, and expansion slot 0 is fast, as with J5 fitted.
+  * The VIA runs at 7.16 MHz, with its shift register.
+  * The 4K pages, $FFF4, and an MCP7940N in `i2c.js`.
+  * `--modules` takes 1-15 (default 3), and `--clock` takes 7.15909 (2.0A) or 3.579545 (1.8D).
+  * The web page's Setup has 1-15 modules and the time chip.
+* **Captures to make again** on a 2.0A board or the emulator, since they show 1.8D's:
+  * `docs/03-base/monitor.md`'s jump-table targets.
+  * `docs/04-drivers/kdev.md`'s kmesg and POST lines.
+  * The manual's 5.3 boot and 5.7 hwtest (3.58 MHz, no I2C devices).

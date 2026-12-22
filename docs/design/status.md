@@ -202,22 +202,34 @@ among them (`sim/dl/vera.dl`), the text windows' screen tests too.
 
 ## The board
 
-The board in use is the user's 1.8D, with a WDC W65C22 and W65C51N (so the WDC build).  The design in `board/` is
-now revision 1.9A (December 2026): the glue logic in four GALs (ATF22V10C: the address decoding, the IRQ encoder, the
-SPI's glue), SRAMs in place of the 74LS219s, 74F543s for `T U V W`, an oscillator can and a 74ACT161 for the clock,
-the RAMs' strobes gated with PHI2, +3.3 V on slot pin 9 in place of -5 V, fuses on what leaves the board, and the
-review's fixes; 48 ICs, not 55.  Its GALs' fuse maps are checked against the 1.8D logic over every input
-(`board/gal/verify.js`), and the PCB is routed with a clean DRC (2026-12-19).  It hasn't been made: the
-manufacturing files are the user's next step, and the bench checks of `board/CHANGES-1.9A.md` wait for the first
-board.  The decode, registers and interrupts are 1.8D's, so the same ROMs are meant to run on both.  The book
-describes 1.9A, with 1.8D's differences noted ([the hardware](../02-hardware/README.md)).
+The board in use is the user's 1.8D, with a WDC W65C22 and W65C51N (so the WDC build), its CPU at 3.58 MHz (J7).  The
+design in `board/` is now revision 2.0A (December 2026), which grew from 1.9A, a revision designed and routed but never
+made (`board/CHANGES-1.9A.md`, 1.8D to 1.9A; `board/CHANGES-2.0A.md`, 1.9A to 2.0A):
 
-Software still to do for 1.9A (`CHANGES-1.9A.md`, *Software*): the storage driver's path through the VIA's shift
-register (the SPI bus still bit-banged, on both boards), with a test that finds a 1.8D board or a card that won't take
+* **From 1.9A:** the glue logic in GALs (ATF22V10C: the address decoding, the IRQ encoder, the SPI's glue), SRAMs in
+  place of the 74LS219s, 74F543s for `T U V W`, the RAMs' strobes gated with PHI2, the SPI bus through the VIA's shift
+  register, +3.3 V on slot pin 9 in place of -5 V, fuses on what leaves the board, and the review's fixes.
+* **New in 2.0A:** four memory slots for memory cards of four CY7C1069Gs (memory slot 0's first chip the shared RAM;
+  up to 15 modules, 240 banks a task), with static selects and a GAL (U27) for the window's strobes; the BIOS ROM
+  (an SST39SF040) in 4K pages under a fixed 4K, by `W0-W6`; a switch register at `$FFF4`; the clocks from a GAL (U29):
+  the CPU at 7.16 MHz, or 3.58 MHz with `W7`, the ACIA, the YM2151 and the slots in slow accesses (slot 0 fast with
+  J5), the VIA on a steady 7.16 MHz; the ACIA's own 1.8432 MHz oscillator (exact baud rates); and an MCP7940N time
+  chip on the I2C bus, with its crystal and a CR2032.  The main board has no surface-mount parts; the memory card is
+  ordered assembled.
+
+Its GALs' fuse maps are checked over every input (`board/gal/verify.js`: the decode, the encoder and the SPI's glue
+against the 1.8D logic, U27 against the ROM's pages and the strobes, U29 tick by tick), and its schematic's ERC and
+netlist are checked; its PCB is placed and the user is routing it, and the memory card (`board/MemoryModuleCard`) is
+placed but not routed (2026-12-21).  None has been made.  The book describes 2.0A as the software will support it,
+with 1.8D's differences noted ([the hardware](../02-hardware/README.md)).
+
+Software still to do for 2.0A: `board/CHANGES-2.0A.md`, *Software* (the BIOS ROM's 4K pages, 15 modules, the clock and
+`W7`, the time chip, the switch register, hwtest and the emulator); and from 1.9A, the storage driver's path through
+the VIA's shift register (the SPI bus still bit-banged), with a test that finds a 1.8D board or a card that won't take
 mode 3; dropping the kernel's `T2_ON` write of the ACR (`base/kernel/irq.s`), which could land in the middle of a
 shift-register byte; and the VIA's shift register and the SPI glue in the emulator.
 
-## The spikes and budgets (3.58 MHz)
+## The spikes and budgets (measured at 3.58 MHz: 2.0A's slow mode)
 
 | Spike | Budget | Measured | How |
 |---|---|---|---|

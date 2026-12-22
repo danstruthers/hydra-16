@@ -44,8 +44,8 @@ a complete and honourable course on their own.
 * **HyBASIC**, and only HyBASIC. It reads like English, and its error messages are words.
 * **Shorter sessions at the keyboard**: a lab split over two lessons, with the questions as the second.
 * **The emulator**, with the Vera X on: sound and pictures (Labs 12 and 13) are the hooks at this age.
-* **In a build**: through-hole parts only, in threes, with an adult for every six, and the adult doing Step 1,
-  the alcohol, and the first power-up. They solder as well as sixteen-year-olds after the first evening. They
+* **In a build**: in threes, with an adult for every six, and the adult doing the alcohol and the first power-up
+  (every part is through-hole). They solder as well as sixteen-year-olds after the first evening. They
   need more help *reading* the parts.
 * **Leave out** Chapter 7's detail, namespaces (the second half of Chapter 9), and Part Five, unless a student
   asks for them. Some will.

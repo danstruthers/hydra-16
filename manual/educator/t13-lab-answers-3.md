@@ -809,8 +809,9 @@ END IF
 
 **4.** From the manual's section 25.5, whichever two the student didn't type.
 
-**5 and 6.** On the manual's Hydra, counting to 10,000 takes HyForth 40 ticks (a fifth of a second), hylang about
-2.4 seconds, and HyBASIC about 2.7. Counting to 40,000 takes each about four times as long. The surprise is
+**5 and 6.** On the manual's Hydra, at 3.58 MHz, counting to 10,000 takes HyForth 40 ticks (a fifth of a second),
+hylang about 2.4 seconds, and HyBASIC about 2.7; at 7.16 MHz, each takes about half as long, so compare the
+"times slower" column. Counting to 40,000 takes each about four times as long. The surprise is
 HyForth's answer:
 
 ```session

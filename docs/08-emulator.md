@@ -34,9 +34,9 @@ $ node sim/run.js -i
 ```
 
 boots the system's images (`bin/bios_rockwell.bin`, or `bios_wdc.bin` with `--acia wdc`, and `bin/prom*.bin`) in **real time**, with your terminal as the Hydra's serial
-console.  Without `-i`, it runs for a while (30 million cycles: 8.4 s of the Hydra's time, as fast as the PC can) and
-**reports**: the console's output, each task's state, the longest stretches with interrupts off, the stacks' depths,
-and the last instructions run.
+console.  Without `-i`, it runs for a while (30 million cycles: some 4.2 s of the Hydra's time at 7.16 MHz, as fast
+as the PC can) and **reports**: the console's output, each task's state, the longest stretches with interrupts off,
+the stacks' depths, and the last instructions run.
 
 ```
 $ node sim/run.js --cycles 20000000 --input 'ls /rom\r'
@@ -77,9 +77,9 @@ window changes.
 | `--speed N` | With `-i`: N times real time (0: as fast as it goes) |
 | `--cycles N` | Stop at cycle N (default 30,000,000; with `-i`, never) |
 | `--input TEXT` | Keys to type (`\r` Enter, `\w` a wait), one every 20,000 cycles from cycle 200,000; `--paste` as fast as the line goes |
-| `--clock MHz` | The CPU's clock (3.579545; `7.15909` for a J8 board with faster parts than the stated ones, with a `build.js --clock 2` build: the stated parts run at 3.58 MHz or lower) |
+| `--clock MHz` | The CPU's clock: 7.15909, a 2.0A board's (3.58 MHz while W7 is set), or 3.579545 all the time, a 1.8D board's |
 | `--acia wdc` | A WDC W65C51N in the serial port, and its BIOS ROM (`bin/bios_wdc.bin`) |
-| `--modules N` | Memory cards installed, 1 to 3 (default 3, as the board has: 48 banks, 384K a task; `HYDRA_MODULES=N` in the environment sets the default) |
+| `--modules N` | RAM modules installed, 1 to 15 (default 3, memory slot 0's card alone, as on the board in use: 48 banks, 384K a task; `HYDRA_MODULES=N` in the environment sets the default) |
 | `--seed N` | The power-up's random RAM and registers, repeatable |
 | `--sd FILE` | A card image in SD device 0 (again for 1, 2 ...), read and written in the file itself.  With none, the system's own card (HydraOS's `bin/sdcard.img`), its writes kept in memory; `--no-sd`: no card |
 | `--pc-dir DIR` | (HydraOS) `/pc` is the folder DIR: the emulator plays the PC tool's part.  `--pc-read-only`, `--pc-log` |
@@ -174,17 +174,22 @@ The emulator (`base/sim/lib/machine.js` and its parts) is the board, cycle by cy
 
 * the W65C02S, every instruction and its cycles;
 * `T`, `U`, `V` and `W`, random at power-up as the latches are; each task's `$00`, `$01` and RAM;
-* the RAM window's task banks (only the memory cards installed: `--modules N`; the rest float) and the shared banks;
-* the paged ROM with its halves swapped and the board's crossed bank bits; the BIOS ROM's pages;
+* the clocks: the CPU and the memory at 7.16 MHz, or at 3.58 MHz with W7 set (slow mode); an access to `$FF10-$FFEF`
+  taking one 3.58 MHz cycle (4 or 6 ticks of Y1's 14.32 MHz), but slot 0's ports, fast as with J5 fitted; the VIA
+  counting a steady 7.16 MHz;
+* the RAM window's task banks (only the modules installed, up to 15: `--modules N`; the rest float) and the shared
+  banks;
+* the paged ROM with its halves swapped and the board's crossed bank bits; the BIOS ROM's 4K pages (page 0 fixed at
+  `$F000`, `W` picking `$E000`'s); the switch register at `$FFF4`;
 * the I/O ports and the system port; the interrupt lines, their priority and the vector RAM (`n ^ 7`);
-* the VIA: its timers, port A's pins and CA1, I2C devices on PA0/PA1, SD cards and other devices on its SPI port;
+* the VIA: its timers, port A's pins and CA1, I2C devices on PA0/PA1, its shift register, SD cards and other devices
+  on the SPI bus;
 * the ACIA (Rockwell's, or `--acia wdc`), the YM2151 (its timers, its busy time, and with `--sound` its sound);
-* a DS1747 in U7; the reset button (Ctrl-A r);
+* the time chip, an MCP7940N on the I2C bus at `$6F` (or a DS1747 in U7); the reset button (Ctrl-A r);
 * the Vera X: its registers, VRAM, the layers, sprites and collisions, the scan's timing and interrupts, FX, the PCM FIFO,
   the PSG, its SD card, and the input controller.
 
-Not modelled: the analog side (the audio path's filters, the serial line's levels), wait states (the board has none),
-and DMA.
+Not modelled: the analog side (the audio path's filters, the serial line's levels), and DMA.
 
 ---
 
@@ -204,11 +209,13 @@ build it elsewhere), or on the PATH.
 
 | Command | What it builds |
 | :------ | :------------- |
-| `node build.js` | Everything, for a 3.58 MHz board (a BIOS ROM for each ACIA, Rockwell's and WDC's) |
-| `node build.js --clock 2` | For a 7.16 MHz board (jumper J8): one with faster parts than the stated ones, which run at 3.58 MHz or lower |
+| `node build.js` | Everything, for a 2.0A board (a BIOS ROM for each ACIA, Rockwell's and WDC's), at either of its speeds |
 | `node build.js --acia wdc` | The same images, with `obj/` (the labels, the objects the tests use) the WDC build's, not the Rockwell's: `sim/test.js` then runs the tests on a W65C51N |
 | `node build.js prog DIR` | A program of your own: `DIR/*.s` (or `*.c`) into `DIR/NAME.hyx` ([programming](09-programming/README.md)) |
 | `node ../base/build.js` | The base alone (from `reborn/`), or `node build.js` in `base/` |
+
+A 1.8D board needs a BIOS ROM built for it: 8K pages over all of `$E000-$FFFF`, and the VIA counting the CPU's
+3.58 MHz.
 
 The images in `bin/` are in Git, so the emulator and the chips need no toolchain.  A change to what's in them is
 committed with them rebuilt.
@@ -232,7 +239,7 @@ longest stretch with interrupts off, and its own checks.  They run as many at a 
 | `node sim/test.js --build` | Build first |
 | `node sim/test.js -j 1` | One at a time |
 | `node sim/test.js --dl` | In the danlang emulator ([below](#the-emulator-in-danlang)) |
-| `node sim/test.js --modules 2` | Every test's machine with two memory cards, not three (`HYDRA_MODULES=2` does the same, for the soaks too); a test that sets its own still has its own |
+| `node sim/test.js --modules 2` | Every test's machine with two RAM modules, not three (`HYDRA_MODULES=2` does the same, for the soaks too); a test that sets its own still has its own |
 
 The tests are in `base/tests/tests.js` and `reborn/tests/tests.js`; HyForth's (the Forth 2012 suite), hylang's (danlang's
 suite) and HyBASIC's suites run among them.
@@ -310,7 +317,7 @@ unmounted), an administrator on macOS (`/dev/disk4`).  `--dry-run` shows what it
 ## The emulator in danlang
 
 `reborn/sim/dl/` is the whole emulator written again in **danlang** (the language hylang is), run by danlang's C#
-interpreter: the CPU, the memory map, the ACIA, the VIA, the YM2151, the SD cards, the I2C bus, the DS1747, the Vera X and
+interpreter: the CPU, the memory map, the ACIA, the VIA, the YM2151, the SD cards, the I2C bus and the time chip, the Vera X and
 its input controller.  It runs every
 test (`node sim/test.js --dl`) and the serial console (`danlang sim/dl/run.dl -i`), about seven times slower than the
 JavaScript one.  It's a test of danlang, and of the emulator, by writing it twice.

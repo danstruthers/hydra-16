@@ -40,8 +40,8 @@ way most computing curricula group things, to make the mapping quick.
 ## How the answers were made
 
 Every transcript in this guide's answers was typed into a Hydra, the same one the manual used (three RAM modules,
-the sample SD card, no Vera X, no clock chip), and what's printed is what it said. When your students' Hydras
-differ from that one, their answers will differ in the same small ways that the manual's section "This book's
+the sample SD card, no Vera X, no time chip, at 3.58 MHz), and what's printed is what it said. When your students'
+Hydras differ from that one, their answers will differ in the same small ways that the manual's section "This book's
 Hydra" lists. A different answer isn't always a wrong one: check the *reasoning*.
 
 > **NOTE:** Keep this guide out of the students' hands, and not only because of the answers. Half of what a lab

@@ -49,6 +49,9 @@ HyBASIC counted to 10000 in 2.73 seconds
 Machine code counted to 10000 in 0.055 seconds
 ```
 
+Those times were measured at 3.58 MHz. A Hydra at its full speed, 7.16 MHz, takes about half as long for each, so
+compare how many times faster one is than the other, not the seconds.
+
 ### Understand it first
 
 1. ✎ How many times faster is the machine code, on your Hydra?
@@ -94,7 +97,7 @@ Machine code counted to 10000 in 0.055 seconds
 | ☐ | Both versions give the same answer, and you've timed them |
 | ☐ | You can say what each register is used for in your routine |
 
-> **CHALLENGE:** ★ The race in section 25.6 gave HyForth about a fifth of a second for this job, and machine code
-> is faster still. But HyBASIC took seconds to *write*, and the routine took much longer. For each of these, say
-> which you'd use, and why: a loop that runs once when a program starts; a loop that draws every dot of a
-> picture; a program you'll run once and throw away.
+> **CHALLENGE:** ★ The race in section 25.6 gave HyForth about a fifth of a second for this job (at 3.58 MHz), and
+> machine code is faster still. But HyBASIC took seconds to *write*, and the routine took much longer. For each of
+> these, say which you'd use, and why: a loop that runs once when a program starts; a loop that draws every dot of
+> a picture; a program you'll run once and throw away.

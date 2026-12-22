@@ -22,9 +22,9 @@ has no storage.
 
 | Disk | What it is | Its files at | Speed |
 | :--- | :--------- | :----------- | :---- |
-| `0`-`7` | An SD card on SPI device 0-7, the board's headers J18-J25 | `/sd/0` ... `/sd/7` | About 12K a second |
+| `0`-`7` | An SD card on SPI device 0-7, the board's headers J18-J25 | `/sd/0` ... `/sd/7` | About 12K a second bit-banged (a 1.8D board, at 3.58 MHz); more through 2.0A's shift register |
 | `8`-`f` | An SD card on SPI device 8-15, a card in a slot | `/sd/8` ... | |
-| `v` | An SD card on the Vera X's own slot (the VERA's SPI controller) | `/sd/v` | Nearly twice as fast |
+| `v` | An SD card on the Vera X's own slot (the VERA's SPI controller) | `/sd/v` | Nearly twice as fast as a 1.8D board's headers |
 | `x` | **The ROM disk**: the paged ROM's banks after the modules, read only | `/rom` | |
 | `r` | **The RAM disk**: banks of the storage driver's own, 256K as it starts.  Each shell has its own area of it | `/ram` | At once |
 | `s` | **The shared RAM disk**: a shared segment, 512K as it starts | `/sram` | At once |
@@ -103,10 +103,10 @@ banks $00-$1f
 | `format [-f] [-p] [-s SIZE] [LABEL]` | A new, empty HydraFS (`-f` a full format; `-p` in a partition of its own after the card's others) |
 | `label TEXT` | Set the label |
 | `check [fix]` | Check the file system (and fix what's wrong) |
-| `start SIZE [FROM-TO]` | A RAM disk of SIZE (8K banks, or `256K`, `1M`), from a range of memory cards; an empty HydraFS on it |
+| `start SIZE [FROM-TO]` | A RAM disk of SIZE (8K banks, or `256K`, `1M`), from a range of RAM modules (0-14); an empty HydraFS on it |
 | `stop` | A RAM disk stopped, its banks given back (not while it's open) |
 
-`echo start 128K 1-1 >>'#d/r/ctl'` starts a RAM disk on memory card 1's banks (`>>` because a stopped disk's directory
+`echo start 128K 1-1 >>'#d/r/ctl'` starts a RAM disk on module 1's banks (`>>` because a stopped disk's directory
 isn't listed).
 
 ---
@@ -201,14 +201,16 @@ library are words over these files ([GPIO, I2C and SPI](gpio.md)).
 
 * **Two banks**: the first is srvlib, the SPI bus, the SD card layer, the disks, `#S` and `#d`; the second is HydraFS
   (`#f`).
-* **SPI** is bit-banged on the VIA's port B, which only this task touches: 18 cycles a bit in, 33 out (the byte loops
-  are the first Hydra software's, proven on the board).  A 1.9A board can also run the bus through the VIA's shift
-  register ([the devices](../02-hardware/devices.md#the-spi-bus)), some 16-22 cycles a byte, but the driver doesn't use
-  it yet: it bit-bangs on both boards.  A card's 512-byte block has loops of its own: 14 cycles a bit in (about 132 a
-  byte), 15 to 17 out (about 145 a byte, MISO not read).  The Vera X's card is on the VERA's SPI
-  controller (12.5 MHz), which this task touches too, the rest of the VERA being `vid`'s: a block is read with its
-  auto-send (each read of the data register starts the next byte) and written a store a byte, some 15 cycles a byte
-  either way, so it's much the faster card: songs that keep every channel busy play from it as from `/ram`.
+* **SPI** is the VIA's, which only this task touches: port B selects the device, and the VIA's shift register
+  moves the bytes ([the devices](../02-hardware/devices.md#the-spi-bus)), in SPI mode 3 at 3.58 MHz (half the VIA's
+  steady 7.16 MHz, whatever the CPU's speed): a byte's eight bits take 16 of the VIA's clocks, some 2.2 µs.  On a
+  1.8D board, which has no shift register path, the bus is bit-banged on port B: 18 cycles a bit in, 33 out (the byte
+  loops are the first Hydra software's, proven on the board), and a card's 512-byte block has loops of its own: 14
+  cycles a bit in (about 132 a byte), 15 to 17 out (about 145 a byte, MISO not read).  The Vera X's card is on the
+  VERA's SPI controller (12.5 MHz), which this task touches too, the rest of the VERA being `vid`'s: a block is read
+  with its auto-send (each read of the data register starts the next byte) and written a store a byte, some 15 cycles
+  a byte either way, so on a 1.8D board it's much the faster card: songs that keep every channel busy play from it as
+  from `/ram`.
 * **A cache**: a card's blocks are cached, besides the block buffer, so a file read again doesn't go to the card.
 * **The ROM disk** is read through the kernel's `ROMREAD`: block n is in bank n / 32 of the paged ROM's disk area.
   **A RAM disk**'s block n is in bank n / 16 of its banks.

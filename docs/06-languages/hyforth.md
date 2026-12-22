@@ -451,7 +451,7 @@ any of hylang's bases by its name: `s" #x"` hexadecimal with its prefix shown, `
 digits of your own ...; `get-base` gives it.
 
 Division by zero is THROW -10, a number past the libraries' limits -11, the number stack empty -45 or full -44.  Each
-word is a call of the library: about 1.7 ms for `1 s>n n+`, more as the numbers grow.
+word is a call of the library: about 1.7 ms for `1 s>n n+` at 3.58 MHz, more as the numbers grow.
 
 ---
 
@@ -475,8 +475,9 @@ or `run` started (which it ends too).
   bytes, so 100 definitions of a couple of hundred bytes take about 1.2K of the dictionary, not 22K.  A call to a word in
   another bank costs about 90 cycles more.
 * **Libraries** load into the dictionary.  `-lib` doesn't free anything; a `marker` does (`marker -work` ... `-work`).
-* **The task's banks** (16 of 8K for each memory card) are at `$8000` through `bank!`: take them with `sys-banks-alloc` so
-  your program and the libraries don't use the same ones.  Forth keeps the index of its words in the task's last bank.
+* **The task's banks** (16 of 8K for each RAM module: 48 with memory slot 0's card alone) are at `$8000` through
+  `bank!`: take them with `sys-banks-alloc` so your program and the libraries don't use the same ones.  Forth keeps the
+  index of its words in the task's last bank.
 * A definition whose code is in a bank can't select another with `bank!` (its code would vanish from under it): it
   THROWs -21.  Compile such a word with code banks off:
 

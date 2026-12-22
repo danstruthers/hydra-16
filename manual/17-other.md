@@ -96,7 +96,7 @@ as several.
 (SDA), as well as power and ground. Each chip on the bus has an **address**, a number from $08 to $77, so many chips
 can share the two wires. Memory chips, clocks, temperature sensors, small displays and the Vera X's keyboard
 controller all use it. The Hydra's I²C bus is on J27: SCL on pin 3, SDA on pin 4, with the pull-up resistors already
-on the board.
+on the board. The time chip, U22, is on the bus too, at address $6F.
 
 `kdev` serves the bus as `#i`, at `/dev/i2c`. Its directory lists a file for each chip that answers,
 named by its address in hex, and `ctl`:
@@ -110,7 +110,8 @@ ctl
 42
 ```
 
-(Here, `42` is the Vera X's keyboard controller.) Writing to a chip's file sends it bytes; reading reads bytes from
+(Here, `42` is the Vera X's keyboard controller. This book's Hydra has no time chip; on a 2.0A board, `6f`, the
+time chip, is in the list too.) Writing to a chip's file sends it bytes; reading reads bytes from
 it: up to 64 at a time. Many chips have **registers**, numbered places inside them; with `ctl`'s `subaddress`, the
 file's offset is the register to read or write.
 
@@ -147,11 +148,12 @@ The kernel counts **ticks**, 200 a second, and keeps the time. Three files, from
 |---|---|
 | `/dev/ticks` | The ticks since the Hydra started (counting up to 65,535, then from 0 again) |
 | `/dev/time` | The date and time, as `2026-10-12 09:41:00`; write one in the same form to set the clock |
-| `/dev/rtc` | Whether there's a DS1747 clock chip: `running`, `stopped` (it needs setting), or `none` (with `battery low` if its battery is running down) |
+| `/dev/rtc` | Whether there's a time chip: `running`, `stopped` (it needs setting), or `none` (with `battery low` if its battery is running down) |
 
-A **DS1747**, fitted in U7's socket in place of the task RAM chip, is task RAM and a clock in one, with a battery that
-keeps the clock running while the Hydra is off. With one, the Hydra sets its clock from the chip as it starts, and
-setting `/dev/time` sets the chip too.
+The **time chip**, U22 (section 4.5), keeps the clock running on its battery while the Hydra is off. The Hydra sets
+its clock from the chip as it starts, and setting `/dev/time` sets the chip too. (On a 1.8D board, a **DS1747**,
+fitted in U7's socket in place of the task RAM chip, does the same: it's task RAM and a clock in one, with a battery
+of its own.)
 
 ## 17.6 null, zero and kmesg
 

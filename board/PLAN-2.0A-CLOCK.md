@@ -19,7 +19,7 @@ programs.
   clock and then takes one full 3.58 MHz cycle, the same cycle 1.9A gives them. Cards see the bus they see now in
   their own accesses.
 * **One new GAL makes every clock**: U29 (the empty number), an ATF22V10C-7 clocked by Y1's 14.31818 MHz. It
-  replaces U22 (the 74ACT161 divider) and J5-J8 (the speed jumpers).
+  replaces U22 (the 74ACT161 divider) and J5-J8 (the speed jumpers; J5 is reused as *slot 0 fast*).
 * **Small changes to U8, U9 and U47**, all ATF22V10C-7s already on the board.
 * **The time chip is an MCP7940N** on the I2C bus, with its own 32.768 kHz crystal and a CR2032 cell: U22, the number
   the divider leaves. U7 becomes a plain 512K SRAM; a DS1747 in U7's socket still works.

@@ -167,7 +167,7 @@ port itself:
   (a byte came before the last was taken), framing errors (noise, or a speed that doesn't match) and bytes dropped
   (they came when 255 were already waiting to be read).
 
-| Command | Speed | Really |
+| Command | Speed | On a 1.8D board, really |
 |---|---|---|
 | `b300` | 300 baud | 291 |
 | `b600` | 600 baud | 583 |
@@ -178,8 +178,8 @@ port itself:
 | `b19200` | 19200 baud | 18,644 |
 | `b115200` | 115200 baud | 111,861 |
 
-(The serial chip's clock is a little slower than the speeds' names assume, section 5.5.) The port always sends 8
-data bits, no parity and 1 stop bit.
+(On a 2.0A board every speed is exact. On a 1.8D board, the serial chip's clock is a little slower than the speeds'
+names assume, section 5.5.) The port always sends 8 data bits, no parity and 1 stop bit.
 
 **Flow control** keeps a fast sender from getting ahead of the Hydra. The console can hold about 300 keys that no
 program has read yet. With `x1`, which is how it starts, it sends the terminal an **XOFF** (the byte $13) when 96
