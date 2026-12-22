@@ -157,7 +157,8 @@ HyForth (Forth 2012), bye to end
 ```
 
 (The other drivers, the console's among them, are started by [the boot
-script](../03-base/boot.md#hydraoss-boot-script).)  With the base's ROMs, Woz's monitor comes up instead:
+script](../03-base/boot.md#hydraoss-boot-script).  With a Vera X and its keyboard controller, the shell comes up on the
+screen instead, and the terminal says `press Enter for a shell`.)  With the base's ROMs, Woz's monitor comes up instead:
 
 ```
 Hydra-16: kernel 0.1, ABI 1

@@ -91,7 +91,7 @@ hylang> (read-line r)
 
 ```session
 hylang> (sh-out "date")
-=> "2000-01-01 00:00:05\n"
+=> "2000-01-01 00:00:07\n"
 hylang> (run "echo" "hi" "there")
 hi there
 => 0
@@ -122,7 +122,7 @@ hylang> (env "path")
 
 ```session
 hylang> (date-parts)
-=> <hash>{{:year 2000} {:month 1} {:day 1} {:hour 0} {:minute 0} {:second 5} {:weekday 6}}
+=> <hash>{{:year 2000} {:month 1} {:day 1} {:hour 0} {:minute 0} {:second 7} {:weekday 6}}
 hylang> (free)
 => <hash>{{:ram 384} {:shared 1024} {:used 512} {:free 512} {:segments 1}}
 ```
@@ -134,7 +134,7 @@ them, and giving its output (a list, if it has several). `(sys :name ...)` does 
 hylang> (sys-getpid)
 => 2
 hylang> (sys :ticks)
-=> 1172
+=> 1544
 ```
 
 ## 22.5 The devices
@@ -204,16 +204,16 @@ hylang> (tune {{"C4" 1} {"E4" 1} {"G4" 2}})
 `(use "video")` has the same drawing words as HyForth's (section 20.7): `bitmap`, `bitmap-off`, `text-off`,
 `text-on`, `pen`, `plot`, `line`, `box`, `bar`, `circle`, `disc`, `clear`, `text`, `border`; the turtle's `cs`,
 `home`, `fd`, `bk`, `rt`, `lt`, `pu`, `pd`, `heading` and `seth`; and `vpoke`, `vpeek`, `vram!`, `vram@`,
-`palette!`, `sprite!`, `sprite-at`, `sprite-off`, `vsync`, `mouse` and `mouse-wait`.
+`palette!`, `sprite!`, `sprite-at`, `sprite-off`, `vsync`, `mouse` and `mouse-wait`. Typing at the serial terminal,
+`(text-off)` hides the screen's own text, so the picture is seen alone:
 
 ```text
 (use "video")
-(use "screen")
 (bitmap 320 8)
+(text-off)
 (cs)
 (fun {spiral n} {dotimes {i n} (do (pen (+ 1 (mod i 15))) (fd (* i 2)) (rt 91))})
 (spiral 100)
-(cls)
 ```
 
 <figure>

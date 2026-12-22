@@ -182,8 +182,8 @@ waiting.
   isn't reused until then.  A parent that ends first leaves its children **nobody's**: each is let go as it ends, its
   task free at once.  (They used to go to init, which had to stay to wait for them.)
 * **Init again.**  `INIT_RUN` asks the kernel task to start init again in a task of its own, with a number as its
-  argument (HydraOS's console: the window the user made); and the kernel does it itself, with `0`, when the task init
-  was in has `EXEC`ed and then ends ([the boot](boot.md#step-5-the-tick-init-and-the-idle-loop)).
+  argument (HydraOS's consoles: the window the user made, plus 16 for one of the screen's); and the kernel does it
+  itself, with `0` or `16`, when the task that init `EXEC`ed a login shell in ends ([the boot](boot.md#step-5-the-tick-init-and-the-idle-loop)).
 
 ---
 

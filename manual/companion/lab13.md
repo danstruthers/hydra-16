@@ -19,7 +19,11 @@
 3. Turn on a **bitmap**, a picture made of dots, under the text, and draw on it. Each line is a command to the
    screen's `draw` file.
 
+   The screen has a shell of its own, and its text would be in front of your picture, so the first line hides it.
+   (If you're typing at the screen's own keyboard, leave that line out, and type `clear` first.)
+
 ```text
+/> echo text off >/dev/vid/ctl
 /> echo bitmap 320 8 >/dev/vid/ctl
 /> echo clear 0 >/dev/vid/draw
 /> echo pen 12 >/dev/vid/draw
@@ -57,7 +61,8 @@
 
 <div class="write l2"></div>
 
-7. Write your name on the picture with `text`, and then turn the bitmap off with `echo bitmap off >/dev/vid/ctl`.
+7. Write your name on the picture with `text`, and then turn the bitmap off with `echo bitmap off >/dev/vid/ctl`. (That
+   brings the text back too.)
 
 ### Questions
 

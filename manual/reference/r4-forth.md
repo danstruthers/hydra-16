@@ -2825,12 +2825,12 @@ code bank, the token's address holds only the call that leads there.
 /> lib disasm
 /> see dup
 code dup
- A299  CA        dex
- A29A  B5 23     lda $23,x
- A29C  95 22     sta $22,x
- A29E  B5 43     lda $43,x
- A2A0  95 42     sta $42,x
- A2A2  60        rts
+ A29D  CA        dex
+ A29E  B5 23     lda $23,x
+ A2A0  95 22     sta $22,x
+ A2A2  B5 43     lda $43,x
+ A2A4  95 42     sta $42,x
+ A2A6  60        rts
 end-code
 ```
 
@@ -2871,8 +2871,8 @@ The commands `df`, `fsck` and `label`; Chapter 14.
 /> char x disk-ctl type
 rom 4 MB 8192 blocks
 hydrafs label=ROM
-partition at block 1056
-free 1 KB of 735 KB
+partition at block 1088
+free 3 KB of 751 KB
 /> cards .
 1
 ```
@@ -3039,8 +3039,8 @@ bytes in hex, and then the same bytes as characters, with a dot for any that can
 ```session
 /> create msg  char H c, char y c, char d c, char r c, char a c, 0 c, 1 c, 255 c, 16 c,
 /> msg 9 dump
-3A62: 48 79 64 72 61 00 01 FF  Hydra...
-3A6A: 10                       .
+3A87: 48 79 64 72 61 00 01 FF  Hydra...
+3A8F: 10                       .
 ```
 
 ## ?dup
@@ -3633,8 +3633,8 @@ form   ( -- rows cols )
 #### Description
 
 Leaves the size of the window HyForth is running in: its number of rows, and above that its number of
-columns. A program that draws on the screen asks this, not assuming 24 by 80: a window can be any size, and
-is as small as the smaller of the terminals it is shown on.
+columns. A program that draws on the screen asks this, not assuming 24 by 80: a window can be any size its
+terminal is.
 
 #### See also
 

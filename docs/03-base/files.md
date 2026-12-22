@@ -228,7 +228,8 @@ The base's devices are kdev's and the console's.  HydraOS adds the rest ([chapte
 | Letter | Device | Server | Bound at |
 | :----- | :----- | :----- | :------- |
 | `#/` | The root | kdev | `/` |
-| `#c` | The console (`#cN`: window N) | `ser` (base), `cons` (HydraOS) | `/dev` |
+| `#c` | The serial port's console (`#cN`: window N) | `ser` (base), `cons` (HydraOS) | `/dev` |
+| `#k` | The Vera X's console, its screen and keyboard (`#kN`: window N) | `cons` (HydraOS) | `/dev`, for a shell on the screen |
 | `#P` | `/pc`: a folder on the PC | `cons` | `/pc` |
 | `#n`, `#t` | null, zero, kmesg; ticks, time, rtc | kdev | `/dev` |
 | `#m` | The paged ROM's modules | kdev | `/dev/mod`, `/bin` |

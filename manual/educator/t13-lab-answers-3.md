@@ -684,7 +684,7 @@ the Hydra ran them.
 
 ```session
 /> s" date" sh-out type
-2000-01-01 00:00:04
+2000-01-01 00:00:06
 /> s" /ram/log.txt" w/o create-file throw constant f
 /> s" one" f write-line throw s" two" f write-line throw s" three" f write-line throw
 /> f close-file throw
@@ -718,7 +718,7 @@ lib video
 
 ```session
 hylang> (sh-out "date")
-=> "2000-01-01 00:00:05\n"
+=> "2000-01-01 00:00:07\n"
 hylang> (write-file "/ram/log.txt" "one\ntwo\nthree")
 => NIL
 hylang> (def {n} 0)
@@ -749,7 +749,7 @@ Go!
 
 ```session
 > SHELL "date"
-2000-01-01 00:00:05
+2000-01-01 00:00:06
 > OPEN "/ram/log.txt" FOR OUTPUT AS #1
 > PRINT #1, "one" : PRINT #1, "two" : PRINT #1, "three"
 > CLOSE #1

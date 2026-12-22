@@ -4,7 +4,7 @@ With a **Vera X** card, the Hydra has a screen of its own, a keyboard and a mous
 This chapter shows how to use them, and describes the files of the two drivers that look after them: `vid`, for the
 screen, and `kdev`, for the keyboard and mouse.
 
-> **IN THIS CHAPTER:** You'll put the console on a screen of its own, draw on it, and read its keyboard and mouse,
+> **IN THIS CHAPTER:** You'll meet the Hydra's second console, on a screen of its own, draw on it, and read its keyboard and mouse,
 > through the files of the `vid` and `kdev` drivers. **You need:** Chapter 12, and a Vera X: the emulator has one.
 
 ## 16.1 The Vera X
@@ -34,27 +34,40 @@ terminal emulator, add `--vera`.
 
 ## 16.2 The console on the screen
 
-When the Hydra starts with a Vera X, the console's windows are shown on its screen as well as on the serial
-terminal. The screen shows 80 columns and 60 rows of text, and the chrome: the bar at the top, with the groups and
+When the Hydra starts with a Vera X, its screen is a **console** of its own, beside the serial terminal's. It has its
+own shell, its own windows and its own keyboard. The screen shows 80 columns and 60 rows of text, and the chrome: the bar at the top, with the groups and
 the time, and the window's header:
 
 <figure>
-<img src="figures/vera-console.png" alt="The Vera X's screen: the bar, the header, and HyForth's start-up messages">
+<img src="figures/vera-console.png" alt="The Vera X's screen: the bar, the header, the start-up messages, and HyForth's prompt">
 <figcaption>Figure 16-1. The console on the Vera X's screen, in its 80 by 60 mode.</figcaption>
 </figure>
 
-With a keyboard, you can type at the screen just as at the terminal. `consctl` chooses where the windows are shown:
+The two consoles share nothing. What you type at one never shows at the other, each keeps its own scrollback and
+snarf buffer, and <kbd>CTRL</kbd>-<kbd>C</kbd> stops only its own program. So two people can use one Hydra at once.
 
-| Command | The windows are shown |
-|---|---|
-| `echo screen >/dev/consctl` | Only on the Vera X's screen |
-| `echo serial >/dev/consctl` | Only on the serial terminal |
-| `echo both >/dev/consctl` | On both (as the Hydra starts) |
-| `echo seats >/dev/consctl` | On both, each a **seat** of its own (section 16.9) |
+**Which one starts?** It depends on whether the Vera X has its keyboard controller:
 
-Once you've typed at the screen's keyboard, `cat /dev/consctl` shows one more line, `keyboard screen`. A program that
-takes the whole screen for itself (Dingus Quest Zero does) looks for it first, so it never leaves you at a serial
-terminal that has gone blank.
+| Your Hydra | The screen | The serial terminal |
+|---|---|---|
+| A Vera X with a keyboard | Shows the start-up messages, and its shell starts at once | Says `press Enter for a shell`, and waits until you do |
+| A Vera X with no keyboard | Its shell starts, but there's nothing to type at it with | Its shell starts at once |
+| No Vera X | | Its shell starts at once |
+
+(The Hydra looks for the keyboard *controller*. If that's there but no keyboard is plugged into it, press
+<kbd>RETURN</kbd> at the terminal.)
+
+Everything in Chapters 8 to 13 works on the screen just as it does on the terminal, and a shell there finds its own
+console's files at `/dev`. The screen's device is `#k` where the serial port's is `#c`, and that's how you reach one
+console from the other. Type this at the terminal, and the words appear on the screen (rc needs the quotes, because a
+`#` starts a comment):
+
+```text
+/> echo Hello, screen! >'#k/cons'
+```
+
+`$console` is `#c` or `#k`, so a program can tell which console it's on. To start only one of the two, make a boot
+script of your own (section 7.4).
 
 ## 16.3 /dev/vid/ctl: the screen's settings
 
@@ -117,7 +130,12 @@ commands to `draw`:
 The dots are numbered from 0, with *x* across from the left and *y* down from the top: in a 320 bitmap, *x* goes from
 0 to 319 and *y* from 0 to 239. Anything off the edge isn't drawn. Reading `draw` shows the pen's colour.
 
+The screen's own text stays on top of the picture. If you're typing at the serial terminal, hide it first with
+`echo text off >/dev/vid/ctl`, and you'll see the picture alone (`echo text on >/dev/vid/ctl` brings it back). If
+you're typing at the screen itself, `clear` tidies the text away instead.
+
 ```text
+/> echo text off >/dev/vid/ctl
 /> echo bitmap 320 8 >/dev/vid/ctl
 /> echo clear 0 >/dev/vid/draw
 /> echo pen 12 >/dev/vid/draw
@@ -135,7 +153,7 @@ The dots are numbered from 0, with *x* across from the left and *y* down from th
 
 <figure>
 <img src="figures/vera-draw.png" alt="A green box with two yellow diagonals, a blue circle, a cyan disc, and Hello, Hydra! below">
-<figcaption>Figure 16-2. Drawing on the bitmap (the text screen cleared first).</figcaption>
+<figcaption>Figure 16-2. Drawing on the bitmap, with the text hidden.</figcaption>
 </figure>
 
 The colours are the palette's: 0 to 15 are the console's 16 colours (in the order of section 13.7's colours, then
@@ -164,7 +182,7 @@ font too, with its line-drawing characters; to use it:
 /> cat /lib/font/cp437 >/dev/vid/font
 ```
 
-**The screen's terminal.** The console draws its windows on the screen through `term`, which understands this part
+**The screen's terminal.** The screen's console draws its windows through `term`, which understands this part
 of the terminal's language (section 13.7): the printable characters, CR, LF, BS, TAB and FF; `ESC 7`, `ESC 8`, `ESC
 c`, `ESC D`, `ESC E` and `ESC M`; the scrolling region (`ESC [`*t*`;`*b*`r`); the character sets (`ESC (` and `ESC )`
 with `0` or `B`, SO and SI); the cursor moves (`ESC [` with `A` to `H`, `d` and `f`); erasing (`J` and `K`); the
@@ -230,8 +248,8 @@ The mouse works in the console too: clicking a tiled window gives it the keys, a
 
 ## 16.9 The keyboard
 
-`kdev` also reads the keyboard, and writes each key to the console's keyboard file, `/dev/kbin`, as
-the bytes a PC's terminal would send for it. So everything works the same from the keyboard as from the serial
+`kdev` also reads the keyboard, and writes each key to the screen's console's keyboard file, `#k/kbin`, as
+the bytes a PC's terminal would send for it. So everything works the same at the screen as at the serial
 terminal: <kbd>CTRL</kbd>-<kbd>C</kbd>, the window keys, the arrows, the function keys.
 
 | Keys | Send |
@@ -250,7 +268,3 @@ starts (three times, a second apart); finding none, it reads no keys, and doesn'
 The keyboard controller has an **activity light** too (on the Hydra's own Vera X card, the yellow one marked `ACT`).
 It comes on while an SD card is being read or written, and goes out a moment after. Parts of the card the Hydra has read
 recently are kept in memory, so reading a small file again may not light it.
-
-**Seats.** Normally the screen and the serial terminal show the same window, and keys from either go to it. With
-`echo seats >/dev/consctl`, they become two **seats**: each shows its own window, and has its own keys (the
-keyboard's go to the screen's seat). Two people can use one Hydra at once, each with their own shell.

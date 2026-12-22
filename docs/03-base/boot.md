@@ -113,9 +113,10 @@ and `kdev` (E), what its boot script can't be read without; the script starts th
   **Init is the system**: in the base it's `wozmon`, the monitor; in HydraOS it's `init`, which reads the namespace file,
   runs the boot script, sets the windows up and becomes the login shell (`EXEC`).
 * **Init again**: the kernel starts init again, in a task of its own with a number as its argument, when it's asked
-  to (`INIT_RUN`: HydraOS's console asks for window n's when the user makes one), and by itself with `0` when the
-  task the boot's init was in has `EXEC`ed and then ends: a login shell that ends is started again, with no task
-  kept waiting for that.  An init that ends without an `EXEC` (the base's monitor, a test) is left ended.
+  to (`INIT_RUN`: HydraOS's consoles ask for window n's when the user makes one: 0 to 15 are the serial port's
+  windows, 16 to 31 the screen's), and by itself, with `0` or `16`, when the task that console's login shell was
+  `EXEC`ed in ends: a login shell that ends is started again, with no task kept waiting for that.  An init that ends
+  without an `EXEC` (the base's monitor, a test) is left ended.
 * **The idle loop**: task 0 becomes the idle task.  It runs only when no other task can, and then waits for an interrupt
   with `WAI`, which stops the CPU's clock until one comes.  It also takes a turn when an interrupt handler has queued
   notes to a note group for it to send.
@@ -132,21 +133,29 @@ is:
 ```
 start snd
 start vid >[2]/dev/null         # (no Vera X: it can't start, and that's all right)
-start cons
+start cons serial               # the serial port's console (#c, and #P: /pc)
+start cons screen >[2]/dev/null # the Vera X's: its screen, and the keyboard and mouse on the card (#k)
 ```
 
 `start NAME [argument ...]` starts one of the ROM's drivers, in the highest free task, and waits till it's ready
-([`start`](../07-tools.md)).  So `snd` is in task D, `vid` in C with a Vera X, and `cons` in the next one down.
+([`start`](../07-tools.md)).  With a Vera X, `snd` is in task D, `vid` in C, the serial port's `cons` in B and the
+screen's in A.  Without one, `vid` and the screen's `cons` can't start, and the serial port's is in C.
+
+**[The two consoles](../04-drivers/serial.md#two-consoles-the-serial-port-and-the-screen) have a shell each.**  The
+screen is the primary one: its shell starts at once, and the serial port says `press Enter for a shell` and waits for
+Enter.  With no screen, or no keyboard controller on it, the serial port's shell starts at once too.
 
 * **To change it**, put a `lib/boot` on the card in slot 0: it runs **in place of** the ROM's (`/lib` is a union, a
   card's files first).  Copy the ROM's to start from: `cp /rom/lib/boot /sd/0/lib/boot`.
 * **It must end.**  Init waits for it, so what keeps running goes in the background (`&`).
 * **There's no console** till it starts one.  What's said before that goes to the serial port and `/dev/kmesg`, and
-  init shows it again on the console once it's there.
+  init shows it again on the console once it's there: all the kernel's messages, on the screen.
+* **To have one console alone**, leave the other's line out.  With no `start cons serial` the serial port is free for
+  a driver of your own (and there's no `/pc`).
 * **The devices of a driver it starts** are at their letters (`#c/consctl`) for the rest of the script, and in `/dev`
   after it: init builds its namespace again then.
 * **If it starts no console**, or can't be run at all, init says so and runs the ROM's; if that starts none either,
-  it starts `cons`.
+  it starts the serial port's `cons`.
 * **An `S` held down** on the serial terminal through the reset makes init run the ROM's (`/rom/lib/boot`), for a card's
   script that never ends or starts the wrong things.  Taking the card out does the same.
 

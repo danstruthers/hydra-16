@@ -145,6 +145,7 @@ special jobs:
 | `$task` | This shell's task number |
 | `$apid` | The task number of the last command run in the background |
 | `$window` | The number of this shell's window (Chapter 10) |
+| `$console` | The console the window is on: `#c`, the serial port's, or `#k`, a Vera X's screen (Chapter 16) |
 | `$home` | Where `cd` goes with no directory |
 | `$*` | A script's or function's arguments; `$1`, `$2` ... are each one, and `$0` is the script's name |
 
@@ -240,7 +241,7 @@ And `|[2]` pipes standard error instead of standard output.
 
 ```session
 % echo today is `{date}
-today is 2000-01-01 00:00:05
+today is 2000-01-01 00:00:06
 ```
 
 ## 8.9 Success and failure

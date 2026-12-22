@@ -45,6 +45,8 @@ $8000, a 16K ROM bank at $A000 (7.2).
 
 **Boot.** Starting the computer: everything from the reset to the first prompt (Chapter 7).
 
+**Boot script.** The file `/lib/boot`: the commands init runs as the Hydra starts, which start most of the drivers (7.4).
+
 **Breakpoint.** A place in a program where the debugger stops it (29.5).
 
 **BSS.** The part of a program for variables that start as zero. It isn't stored in the program's file (27.8).
@@ -84,8 +86,8 @@ the date and time (17.5).
 
 **Comment.** Text in a program for people to read, which the computer skips.
 
-**Console.** The keyboard and screen you use the Hydra through: the serial terminal, or the Vera X's screen
-(Chapter 13).
+**Console.** The keyboard and screen you use the Hydra through: the serial terminal (Chapter 13), or the Vera X's
+screen and keyboard, which are a second console with a shell of its own (16.2).
 
 **Constant.** A name for a value that doesn't change.
 

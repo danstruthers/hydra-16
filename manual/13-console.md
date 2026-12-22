@@ -12,13 +12,14 @@ colours.
 
 ## 13.1 The console's files
 
-`cons` is device `#c`. Each window has its own set of files (window *n*'s are `#c`*n*), and a shell finds its own
+`cons` is device `#c`. (With a Vera X, a second `cons` looks after its screen, as device `#k`, with the same files but
+`ser`, `serctl` and `ser9p`: section 16.2.) Each window has its own set of files (window *n*'s are `#c`*n*), and a shell finds its own
 window's at `/dev`. A few files are the whole console's, the same in every window.
 
 | File | Whose | What it is |
 |---|---|---|
 | `cons` | The window's | Read: your typing. Write: text for the window's screen |
-| `consctl` | The window's | The window's settings: raw mode, keys, where it's shown (section 13.4) |
+| `consctl` | The window's | The window's settings: raw mode, keys, size (section 13.4) |
 | `wctl` | The window's | The windows: new ones, layouts, the chrome, the keys (section 13.5) |
 | `label` | The window's | The window's name |
 | `text` | The window's | The window's scrollback and screen, as text |
@@ -28,7 +29,7 @@ window's at `/dev`. A few files are the whole console's, the same in every windo
 | `ser` | The console's | The serial port itself, byte by byte (section 13.6) |
 | `serctl` | The console's | The serial port's speed |
 | `ser9p` | The console's | Your PC's requests for the Hydra's files, for `exportfs` (section 9.10) |
-| `kbin` | The console's | The Vera X keyboard's keys, from the `kdev` driver (Chapter 16) |
+| `kbin` | The console's | On the screen's console: the Vera X keyboard's keys, from the `kdev` driver (Chapter 16) |
 
 ## 13.2 Reading lines
 
@@ -42,7 +43,7 @@ nothing, which tells it there's no more. `cat`, typed alone, copies what you typ
 <kbd>CTRL</kbd>-<kbd>D</kbd>.
 
 You don't have to wait for a prompt before you type. The console keeps the keys that come while a program is busy
-(about 300 of them from a terminal, 60 from the Vera X's keyboard), and hands them over when the program next
+(about 300 of them from a terminal; the screen's console keeps 60 from the Vera X's keyboard), and hands them over when the program next
 reads: so you can type the next command while one is still running, or paste a whole program from your PC. When
 it's holding about half of what it can, it asks the terminal to wait (section 13.6), so a paste of any length
 arrives whole, as long as your terminal's flow control is set to XON/XOFF (section 5.2).
@@ -94,10 +95,6 @@ sure it isn't the start of a longer sequence.
 | `scroll smooth` | On the serial port, every byte the window's programs write is sent, and they wait for it |
 | `scroll jump` | On the serial port, the programs don't wait: the terminal shows the screen as it is, skipping what it missed |
 | `group` | <kbd>CTRL</kbd>-<kbd>C</kbd> in this window goes to the writer's note group (the shell's profile does this) |
-| `serial` | Show the windows on the serial terminal |
-| `screen` | Show the windows on the Vera X's screen |
-| `both` | Show the windows on both |
-| `seats` | Both terminals, each a **seat** of its own: its own window shown, and its own keys (Chapter 16) |
 | `terminal size` *c r* | Tell the console the serial terminal's size: *c* columns, *r* rows |
 | `terminal size` | Ask the serial terminal its size (with the sequence <kbd>ESC</kbd> `[18t`) |
 
@@ -113,6 +110,8 @@ window 0
 size 80 24
 terminal serial
 ```
+
+The last line says which console it is: `terminal serial`, or `terminal screen` for a Vera X's.
 
 The console starts with an 80 by 24 terminal, and asks the terminal for its real size. Terminals that answer
 (xterm, Windows Terminal, the PC tool) get windows that fit; the PC tool tells the Hydra each time you resize its

@@ -58,7 +58,7 @@ task 3
 PC=0830 A=30 X=FF Y=00 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
 0830  A9 01     lda #$01
 db> l /lib/as/hydra.inc
-112 symbols
+115 symbols
 db> l stars.lbl
 4 symbols
 ```
@@ -111,8 +111,8 @@ db> d main 19
 084D  A9 0A     lda #$0A                 ; line+B
 084F  20 50 F9  jsr PUTC                 ; line+D
 0852  60        rts                      ; line+10
-0853  07 AF     rmb0 count+8C            ; line+11
-0855  85 F6     sta count+D3             ; line+13
+0853  85 05     sta r1+1                 ; line+11
+0855  20 E3 F9  jsr DRIVER_START         ; line+13
 ```
 
 After each instruction, `db` says where it is, by the nearest label before it. The last two lines aren't code: `d`
@@ -139,7 +139,7 @@ db> s
 PC=0834 A=01 X=FF Y=00 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
 0834  A5 22     lda row                  ; main+4
 db> m row 2
-0022  01 F6                    ..
+0022  01 03                    ..
 db> s 3
 0836  20 42 08  jsr line                 ; main+6
 0842  85 23     sta count                ; line
@@ -301,7 +301,7 @@ task 3
 PC=0830 A=30 X=FF Y=20 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
 0830  B2 02     lda ($02)
 db> l /lib/as/hydra.inc
-112 symbols
+115 symbols
 db> l show1.lbl
 4 symbols
 db> d main+29 3
@@ -311,13 +311,13 @@ db> d main+29 3
 db> b main+68
 db> c
 breakpoint 1
-PC=0898 A=20 X=2C Y=03 S=FD P=nv--dizC W=0 U=0 RAM=00 ROM=00
+PC=0898 A=20 X=2F Y=03 S=FD P=nv--dizC W=0 U=0 RAM=00 ROM=00
 0898  A9 D1     lda #$D1                 ; main+68
 db> s 4
 089A  85 02     sta r0                   ; main+6A
 089C  A9 09     lda #$09                 ; main+6C
 089E  85 03     sta r0+1                 ; main+6E
-PC=08A0 A=09 X=2C Y=03 S=FD P=nv--dizC W=0 U=0 RAM=00 ROM=00
+PC=08A0 A=09 X=2F Y=03 S=FD P=nv--dizC W=0 U=0 RAM=00 ROM=00
 08A0  20 03 F8  jsr ERRSTR               ; main+70
 db> q
 ```
@@ -353,8 +353,8 @@ task 3
 PC=0830 A=30 X=FF Y=02 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
 0830  9C 95 08  stz $0895
 db> c
-........PC=EC3B A=06 X=0E Y=03 S=FA P=nv--dIzc W=0 U=0 RAM=00 ROM=00 (in a call: its state 6)
-EC3B  A5 A2     lda $A2
+........PC=ED9A A=06 X=10 Y=03 S=FA P=nv--dIzc W=0 U=0 RAM=00 ROM=00 (in a call: its state 6)
+ED9A  A5 A2     lda $A2
 db> q
 
 />
@@ -381,8 +381,8 @@ finish and stops after it, and `c` runs on.
 /> sleep 100 &
 /> db -p 2
 task 2
-PC=EC3B A=06 X=51 Y=02 S=F9 P=nv--dIzc W=0 U=0 RAM=00 ROM=00 (in a call: its state 6)
-EC3B  A5 A2     lda $A2
+PC=ED9A A=06 X=52 Y=02 S=F9 P=nv--dIzc W=0 U=0 RAM=00 ROM=00 (in a call: its state 6)
+ED9A  A5 A2     lda $A2
 db> q
 ```
 
