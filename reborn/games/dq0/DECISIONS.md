@@ -2702,3 +2702,10 @@ After OPEN.md was triaged against WORLD-MODEL.md (docs2), the user answered its 
   2026-12-09's "a game change reprograms that chip alone"): U36 keeps its own list of the game's modules and prom0
   lists none; U31 and U36 reprogrammed once, then every game change, a new or bigger module too, U36's alone. The
   user chose "Make prom0 game-free". Not built yet.
+
+## A light changing just before a look: the user's answer (2026-12-21)
+
+- **A look one way after a light changes at the Enter may pause past D17** (farlook's open question 1,
+  built/2026-12-17-farlook.md 16): with lamps in reach and a light changed just before the look, the look waits till
+  all of it is worked out and is told whole, in its usual order (one lamp some 1.73M cycles, four 2.28M, eight some
+  3.0M); a trend, not a failure. Not told in pieces. The user chose "Accept the long pause".

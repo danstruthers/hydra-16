@@ -297,15 +297,15 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   dq0answer's menacing look's longest pause (32.4%), dq0starttime (5.6%). D17: the sweep's worsts 594,627 / 570,665
   / 569,969 (79-83%, timing, profiled); the suite's worst first letter 591,548, its worst pause 1,578,777.
 - **W19. After farlook** (built/2026-12-17-farlook.md sections 6, 15 and 16):
-  - **A light changing just before a look one way** (its open question 1; asked of the user 2026-12-21): with lamps
+  - **A light changing just before a look one way** (its open question 1; **the user's answer** 2026-12-21): lamps
     in reach and a light changed at the Enter, the look is worked out whole with the light layer made again, some
     180,000 cycles a lamp (the base's 340,000): one lamp 1.69M-1.73M (97%), four 2.21M-2.28M, eight some 3.0M (the
     base's 2.54M, 3.6M, 5.0M: past D17 there too). The game's limits: 8 lit things kept, a reach of 6 at most, a lamp
     lighting four chunks. Engineering that changes nothing told (P7, the engineer's): E_LIGHT telling a light's change
     from a square's (a message change: each lamp's lines kept across requests, only the lamp changed cast again),
     and the light layer worked out in the senses' idle time (only a change in the last moment before the Enter then
-    costs the look). Neither bounds the worst case: the rule question is the far part told in pieces as each is
-    known (M5's and L8's way), or the worst case accepted.
+    costs the look). Neither bounds the worst case. The user accepted it: the look told whole after the light's
+    change, its pause past D17 a trend, not a failure; the engineering above only makes it rarer, not needed now.
   - **A part's own data reverts when the part is copied back** (finding 1; found by the daylight lost in dq0denleash
     and dq0world): a value a part sets before a call into another part is lost when its image is copied back. A
     survey of every task's parts: data written before a call into another part and read after it.
