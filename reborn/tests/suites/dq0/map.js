@@ -818,6 +818,82 @@ module.exports = {
       sdcard: true
     },
     {
+      // (walledge's, 2026-12-22: OPEN.md's W19, a room's wall past its chunk's edge read as squares)
+      name: 'dq0walledge', meaning: true, near: ['map'], what: 'Dingus Quest Zero\'s walls past a chunk\'s edge (OPEN.md\'s W19, walledge\'s, 2026-12-22: a room\'s wall square outside its chunk is no square of the chunk\'s, never read as one, no door there to see, walk to or open; nothing past the chunk\'s squares decides what\'s seen, walked to or told), by the world\'s events, what the character perceives and where it goes: at seed 3 with every natural region a cavern (dq0 -T -V, dq0cavern\'s), north across the great cavern into chunk 19,11, its part the whole chunk (its room 0,0, 32 by 32: its every wall past the edge), bytes planted where the reads past it landed as each line is typed (in the hub\'s cache, the bank the world and the senses map): its south wall\'s squares x 0-9 (row 32, its floors\' heights\' first row, under the bare rock) a door\'s kind (3, the ways\' search\'s floor too: a square reached); "go back to the grotto" (the travel\'s way out of the room, its corridor\'s squares made floor: no way out but past the edge) not setting out, "You\'ve lost your way"; "open the door" facing south (the door ahead) no door that way, the shut doors\' records planted where the world looked for one past it (19,12\'s first row) never opened; a corridor seen at its first row under the bare rock (2,0), a floor\'s kind in the byte before its row (the portals\'): no passage\'s mouth there in what the character perceives, no floor beside it in the chunk; and a corridor seen at its last row (5,31), a floor\'s kind past it (row 32: the walk\'s square before it, go_to\'s), "go to the passage" walked up to it from the room\'s square beside it in the chunk',
+      init: 't_rc', cycles: 4500e6,
+      machine: { input: dq0Typed(dq0Game({ lines: [
+        ...['go back to the grotto', 'open the door', 'look', 'go to the passage'].flatMap((l, k) => ['dq0 -p t -s 3 -c /ram/c.hm -T -V', 'd',
+          ...(k ? [] : ['call this room the Grotto']), 'go north', 'go north', 'go north', ...(k ? ['turn around'] : []), l, 'quit']),
+        'echo $status'] })) },
+      expect: ['% echo $status'],
+      start(m) {
+        const H = require('../../../games/dq0/hubgen.js').load(), NP = H.off('chunk', 'nportals'), PO = H.off('chunk', 'portal'), PS = H.size('portal');
+        const a = m.acia, read = a.read, seen = {}, t = this;
+        let typed = '', g = 0;
+        t.planted = [];
+        // (A chunk of stratum 1 in the hub's cache, its bank's bytes as they're mapped: { b, o }, or null)
+        const chunkIn = (cx, cy) => { for (const b of cacheBanks(m)) for (let k = 0; k < 3; k++) { const o = k * CHUNK_SIZE; if (b[o] === 1 && (b[o + 1] | b[o + 2] << 8) === cx && (b[o + 3] | b[o + 4] << 8) === cy) return { b, o }; } return null; };
+        const plant = {
+          // (19,11's south wall's squares, x 0-9: tile[32][x], its floors' first row's heights, under the bare rock there: a door's
+          // kind, 3, a floor the ways' bank reads as reached)
+          south: () => { const c = chunkIn(19, 11); if (!c) return; for (let x = 0; x < 10; x++) c.b[c.o + CK_TILE + 1024 + x] = 3; t.planted.push('south'); },
+          // (And a shut door's record past it, 19,12's first row x 0-9, where the world looked for the door's record)
+          record: () => { const c = chunkIn(19, 12); if (!c) return; let n = c.b[c.o + NP]; t.records = { b: c.b, at: [] }; for (let x = 0; x < 10 && n < 16; x++, n++) { const p = c.o + PO + n * PS; c.b.fill(0, p, p + PS); c.b[p] = x; t.records.at.push(p); } c.b[c.o + NP] = n; t.planted.push('record'); },
+          // (Its corridor's squares in the cavern, 20,20, 21,20 and 21,21, its floor: no passage's mouth in its room, no way out
+          // of it but through the door past the edge)
+          floor: () => { const c = chunkIn(19, 11); if (!c) return; for (const [x, y] of [[20, 20], [21, 20], [21, 21]]) { const i = c.o + CK_TILE + y * 32 + x; c.b[i] = c.b[i] & 0xF0 | T_FLOOR; } t.planted.push('floor'); },
+          // (A corridor seen at 19,11's 2,0, under the bare rock, and a floor's kind in the byte before its row: tile[-1][2])
+          mouth: () => { const c = chunkIn(19, 11); if (!c) return; c.b[c.o + CK_TILE + 2] = T_CORR | 0xC0; c.b[c.o + CK_TILE - 32 + 2] = T_FLOOR; t.planted.push('mouth'); },
+          // (A corridor seen at 19,11's 5,31, its floor's, and a floor's kind past it, tile[32][5]: its first row's height
+          // under the bare rock)
+          last: () => { const c = chunkIn(19, 11); if (!c) return; c.b[c.o + CK_TILE + 31 * 32 + 5] = T_CORR | 0xC0; c.b[c.o + CK_TILE + 1024 + 5] = T_FLOOR; t.planted.push('last'); }
+        };
+        const plants = [[1, 'go back to the grotto', ['south', 'floor']], [2, 'open the door', ['south', 'record']], [3, 'turn around', ['mouth']], [4, 'turn around', ['last']]];
+        a.read = (r, x) => {
+          if (r === 0 && a.rdrf) {
+            const c = a.rx;
+            if (c === 13) {
+              if (/^dq0 /.test(typed)) g++;
+              const k = g + ':' + typed;
+              seen[k] = (seen[k] || 0) + 1;
+              for (const [pg, l, ps] of plants) if (pg === g && l === typed && seen[k] === 1) { for (const p of ps) plant[p](); }
+              typed = '';
+            } else if (c >= 32 && c < 127) typed += String.fromCharCode(c);
+          }
+          return read(r, x);
+        };
+      },
+      check(m, out) {
+        const T = dq0Turns(m), f = [], q = stratumRec(m, 1);
+        for (const p of ['south', 'floor', 'record', 'mouth', 'last']) if (!this.planted.includes(p)) f.push('not planted: ' + p + ' (not in 19,11 or 19,12 as its line was typed)');
+        // (The way out: not the planted door, the room's only way out but it its corridor's squares made floor: not set out)
+        const g1 = T.of('go back to the grotto');
+        const sq = s => s && s.pc && q && s.pc.sn === 1 ? ((s.pc.x - q.x0) >> 5) + ',' + ((s.pc.y - q.y0) >> 5) + ':' + ((s.pc.x - q.x0) & 31) + ',' + ((s.pc.y - q.y0) & 31) : '?';
+        if (g1.k < 0) f.push('"go back to the grotto" not typed');
+        else if (dq0Ev(g1, 'E_TASK', { task: 'LT_TRAVEL', te: 'TE_BEGUN' }).length || sq(g1.after) !== sq(g1.at))
+          f.push('"go back to the grotto" set out by a door past the chunk\'s edge: from ' + sq(g1.at) + ' to ' + sq(g1.after) + ' (' + dq0Evs(g1) + ')');
+        // (The door ahead: not the planted one, its record past it never opened)
+        const o2 = T.of('open the door');
+        if (o2.k < 0) f.push('"open the door" not typed');
+        for (const e of dq0Ev(o2, 'E_PORTAL')) if (e.po && e.po !== 'PO_NONE') f.push('"open the door" worked a door past the chunk\'s edge (' + dq0Evs(o2) + ')');
+        if (this.records) this.records.at.forEach((p, k) => { if (this.records.b[p + 3] & 1) f.push('the planted door\'s record at 19,12\'s ' + this.records.b[p] + ',0 opened'); });
+        // (The senses: no passage's mouth at the corridor planted at 19,11's 2,0)
+        const l3 = T.after(T.of('open the door'), 'look');
+        if (l3.k < 0 || !l3.after || !l3.after.sight) f.push('the third game\'s look not seen');
+        else if (q) {
+          const fx = q.x0 + 19 * 32 + 2, fy = q.y0 + 11 * 32;
+          const d = [...l3.after.sight.doors, ...l3.after.sight.known].filter(d => d.x === fx && d.y === fy);
+          if (d.length) f.push('a passage\'s mouth at 19,11\'s 2,0, no floor beside it in the chunk: ' + JSON.stringify(d));
+        }
+        // (go_to: walked up to the passage at 19,11's 5,31 from the room's square beside it, in the chunk)
+        const g4 = T.of('go to the passage');
+        if (g4.k < 0) f.push('"go to the passage" not typed');
+        else if (!/^19,11:(?:4,31|5,30|6,31)$/.test(sq(g4.after))) f.push('"go to the passage" not up to it from the room\'s square beside it: from ' + sq(g4.at) + ' to ' + sq(g4.after) + ' (' + dq0Evs(g4) + ')');
+        return f;
+      },
+      sdcard: true
+    },
+    {
       name: 'dq0ramp', near: ['map'], what: 'Dingus Quest Zero\'s long slopes between strata (slice 4.10\'s rest, 2026-11-02: raises and inclines; DUNGEON.md\'s openings and ways between strata, HOUSE.md\'s long slopes; level.h\'s O_RAMP_DOWN, O_RAMP_UP), by the words told and the strata\'s records: at seed 3 with every stairway down a long slope (dq0 -P, the tests\') by the top stratum\'s way down (dq0 -T): "look" tells "a long slope leading down" beside it; "d" walks down it ("You walk down the long slope"), into the stratum below at its foot (a long slope leading up, the same square: the top stratum\'s link down O_RAMP_DOWN, the one below\'s up O_RAMP_UP); "u" walks back up it ("You trudge up the long slope")',
       init: 't_rc', cycles: 2000e6,
       machine: { input: dq0Typed(dq0Game({ lines: [
