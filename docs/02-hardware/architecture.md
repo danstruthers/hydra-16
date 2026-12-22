@@ -64,7 +64,7 @@ What the CPU sees at each address, and what chooses it:
 | `$F000-$FEFF` | BIOS ROM, the fixed 4K (page 0) | |
 | `$FF00-$FFEF` | I/O ports 0-14, 16 bytes each | |
 | `$FFF0-$FFF3` | The pseudo-registers `T`, `U`, `V`, `W` | |
-| `$FFF4` | The switch register (reads) | the switches on J31 |
+| `$FFF4` | The switch register (reads) | the switches on J8 |
 | `$FFF5-$FFF9` | Not decoded: reads give `$FF` (since 1.8D) | |
 | `$FFFA-$FFFD` | BIOS ROM's fixed 4K: the NMI and RESET vectors | |
 | `$FFFE-$FFFF` | The IRQ/BRK vector, from the vector RAM (16 entries) | the highest-priority active IRQ line, or `V` |
@@ -153,7 +153,7 @@ by `T0-T3`: so each task has its own pair of registers, a byte each.
 | `$m0-$mF` (m = `$0-$E`) | Module m: 16 banks **for each task** (the module's chip also gets `T0-T3`) |
 | `$F0-$FF` | Shared RAM: 16 banks, the same for every task, from shared macro-page `U` |
 
-The memory is on **memory cards** in four **memory slots**, J1, J2, J29 and J30: memory slots 0 to 3, 40-contact card
+The memory is on **memory cards** in four **memory slots**, J1, J2, J6 and J7: memory slots 0 to 3, 40-contact card
 edge connectors.  Each card is four CY7C1069G static RAMs (2 MB each, 10 ns), one chip for each of the slot's four
 selects ([the cards](cards.md#the-memory-card)).  A **module** is one chip: 2 MB, 16 banks for each of the 16 tasks.
 
@@ -161,8 +161,8 @@ selects ([the cards](cards.md#the-memory-card)).  A **module** is one chip: 2 MB
 | :---------- | :-- | :----- | :----- | :----- | :----- |
 | 0 (required) | J1 | the shared RAM (`nBRC15_S`) | module 0 (`nBRC0_S`) | module 1 | module 2 |
 | 1 | J2 | module 3 | module 4 | module 5 | module 6 |
-| 2 | J29 | module 7 | module 8 | module 9 | module 10 |
-| 3 | J30 | module 11 | module 12 | module 13 | module 14 |
+| 2 | J6 | module 7 | module 8 | module 9 | module 10 |
+| 3 | J7 | module 11 | module 12 | module 13 | module 14 |
 
 So one card, in memory slot 0, is the shared RAM and three modules (48 banks a task); all four make 15 modules, 240
 banks a task.  Memory slot 0 must have its card: the system needs the shared RAM.
@@ -351,7 +351,7 @@ A card can also decode addresses of its own from ports 1-14, with `nIO_S` and A0
 ### The switch register
 *(Sheet `MemorySlots`)*
 
-A read of `$FFF4` gives eight switches, wired to **J31**, a 2 x 8 header: its odd contacts are bits 7-0 (bit 7 on
+A read of `$FFF4` gives eight switches, wired to **J8**, a 2 x 8 header: its odd contacts are bits 7-0 (bit 7 on
 contact 1, bit 0 on 15), and its even contacts are +5 V, so a switch (or a jumper) goes across a pair.  RN5 pulls each
 bit down (10K), and U28 (74ACT541) puts them on D0-D7 for the read: **a closed switch reads 1**, an open one 0.  The
 switches are there for programs to read; the hardware gives them no meaning.
@@ -535,9 +535,9 @@ clock from 0.89, 1.79, 3.58 (J7, as built) and 7.16 MHz, and every device runs o
 | Bus buffers | U18, U44 74F541 (address); U20 74ACT245 (data); U47 (R/W: a GAL, also the SPI glue) |
 | Address decoding | U8, U9 ATF22V10C-7 (GALs); U11 74ACT08 (the CPU's clock gate, IRQB, `HS_CLK`); U19 74LS154 (the I/O ports); U27 ATF22V10C-7 (a GAL: the BIOS ROM's address, the RAM window's strobes) |
 | Pseudo-registers | U12-U15 74F543; U26 74F139 (which one is read, and `$FFF4`) |
-| Switch register | U28 74ACT541; RN5; J31 |
+| Switch register | U28 74ACT541; RN5; J8 |
 | Bank registers | U16, U39 CY7C199C; U17, U40 74ACT541; U23 74LS154 (the module select); U24 74F138 (the paged ROM's chip select) |
-| Memory slots | J1, J2, J29, J30; U21 74F541 (their buffer); U25 74ACT157 (`T` or `U` on A13-A16) |
+| Memory slots | J1, J2, J6, J7; U21 74F541 (their buffer); U25 74ACT157 (`T` or `U` on A13-A16) |
 | Interrupts | U10 ATF22V10C (a GAL: the priority encoder); U45 74F157; U46 CY7C199C (the vector RAM); RN2, RN3 pull-ups |
 | Task RAM | U7 HM628512 |
 | Shared RAM | Memory slot 0's chip 0 (a CY7C1069G on the memory card) |

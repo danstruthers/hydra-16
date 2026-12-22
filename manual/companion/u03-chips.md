@@ -122,7 +122,7 @@ the socket.
 | ☐ | J4 | Pins 1 and 2 (or 2 and 3, for a three-wire serial cable) |
 | ☐ | J5, slot 0 fast | A jumper on it (taken off again if a card in slot 0 misbehaves) |
 | ☐ | J9 | **No** jumper |
-| ☐ | J31, the switch register | **No** jumpers: it's for switches of your own |
+| ☐ | J8, the switch register | **No** jumpers: it's for switches of your own |
 
 ## The power, the switch, the reset button and the light
 

@@ -4,7 +4,7 @@
 them (`PLAN-2.0A-CLOCK.md` has the clock's design and timing). The PCB is placed but not routed (see *The PCB* and
 *Not done yet*, below).
 
-* **Memory slots:** four 40-contact card slots (TE 5-5530843-4: J1, J2, J29, J30). They replace 1.9A's memory card
+* **Memory slots:** four 40-contact card slots (TE 5-5530843-4: J1, J2, J6, J7). They replace 1.9A's memory card
   headers (J1, J2) and its shared RAM (U25, U27-U29, four HM628512s).
   * Each slot takes a card of four CY7C1069Gs (2 MB, 10 ns, 5 V), one chip for each module select.
   * Memory slot 0's chip 0 is the shared RAM (banks $F0-$FF); its other three chips are modules 0-2. Memory slot 1
@@ -29,7 +29,7 @@ them (`PLAN-2.0A-CLOCK.md` has the clock's design and timing). The PCB is placed
     slow mode (below).
   * 1.9A paged all of $E000-$FFFF, 8K at a time, so the kernel's ROM layout changes (see *Software*).
 * **A switch register at $FFF4** (V2.0's Z register):
-  * J31 is a 2 x 8 header: the odd contacts are bits 7-0, the even ones +5 V.
+  * J8 is a 2 x 8 header: the odd contacts are bits 7-0, the even ones +5 V.
   * RN5 holds 10k pull-downs, and U28 (74ACT541) puts the switches on D0-D7. A closed switch reads 1.
   * U9's `nFFFR_S` now covers $FFF4 too, and U26A splits it on A2. $FFF0-$FFF3 go to U26B (`nTUVW_R`), and $FFF4 to
     U28 (`nFFF4_R`).
@@ -83,8 +83,8 @@ Odd contacts are one row and even contacts the other.
 | :-- | :-- | :-- | :-- | :-- | :-- |
 | 0 (required) | J1 | `nBRC15_S` (the shared RAM) | `nBRC0_S` (module 0) | `nBRC1_S` | `nBRC2_S` |
 | 1 | J2 | `nBRC3_S` | `nBRC4_S` | `nBRC5_S` | `nBRC6_S` |
-| 2 | J29 | `nBRC7_S` | `nBRC8_S` | `nBRC9_S` | `nBRC10_S` |
-| 3 | J30 | `nBRC11_S` | `nBRC12_S` | `nBRC13_S` | `nBRC14_S` |
+| 2 | J6 | `nBRC7_S` | `nBRC8_S` | `nBRC9_S` | `nBRC10_S` |
+| 3 | J7 | `nBRC11_S` | `nBRC12_S` | `nBRC13_S` | `nBRC14_S` |
 
 * **Footprint:** `hydra-16:TE_5-5530843-4`, in the new project library `res/hydra-16.pretty` (the project's new
   `fp-lib-table`). It is drawn as the 62-contact slots' TE_7-5530843-0 is:
@@ -138,17 +138,19 @@ registers): random accesses with J5 on and off, slow mode and DMA, and power-up 
   * C34-C37 decouple U25, U27, U28 and Y2. C33 stays U26's and moved with U26A.
   * J1 and J2 are memory slots 0 and 1.
   * U22 is the MCP7940N and U29 the clock GAL (ATF22V10C-7).
+  * J6-J8 are two memory slots and the switch header (below).
   * J5 is *slot 0 fast* (1.9A's PHI2 jumper for OSC/16), and R31 its pull-up (1.9A's pull-down on `PHI2_SRC`).
 * **New:**
-  * J29 and J30, memory slots 2 and 3. These numbers have been free since 1.9A.
-  * J31, the switch header (2 x 8, 2.54 mm).
+  * J6 and J7, memory slots 2 and 3.
+  * J8, the switch header (2 x 8, 2.54 mm).
   * RN5, 10k x 8, SIP-9.
   * Y2, the 1.8432 MHz oscillator (8-pin DIP can).
   * Y3, a 32.768 kHz crystal (Abracon AB26T-32.768KHZ-6 or -6-B), with C100 and C101 (5R6 C0G).
   * BT1, a CR2032 holder (Keystone 103), and C99 (104).
 * **Changed:** U6's value is SST39SF040 (1.9A's was SST39SF0x0A).
 
-J6-J8 are gaps in the numbers for now. Any gaps are closed at the end of 2.0A, as they were for 1.9A.
+There are no gaps in the J numbers. 1.9A's J6-J8 (the PHI2 jumpers) left three, closed on 2026-12-22 once the board
+was routed: J29 became J6, J30 became J7 and J31 became J8. The commits and drafts before then use the old numbers.
 
 ## Checked
 
@@ -159,7 +161,7 @@ J6-J8 are gaps in the numbers for now. Any gaps are closed at the end of 2.0A, a
 * **The netlist, pin by pin against 1.9A's:** every change is one of these:
   * The memory slots, as tabled above.
   * U25's select and outputs.
-  * U26A, U28, J31 and RN5.
+  * U26A, U28, J8 and RN5.
   * Y2 on R25 (`SER_CLK_SRC`).
   * U6's A12-A18 from U27; W6 (U15's B6) to U27.
   * U23's ~E0 on GND.
@@ -176,8 +178,8 @@ The board is updated from the schematic and placed. The user is routing it (and 
 * **Off:** 1.9A's U25, U27-U29, U22 and J6-J8, and the memory card headers' footprints.
 * **Placed:**
   * The memory slots are in 1.9A's shared RAM area at the board's left edge, on 12.7 mm centres in a row, contact 1
-    at the bottom: J1 (memory slot 0) nearest the logic, then J2, J29 and J30.
-  * U23, U25 and U26 sit around the slots, with U21. U28, RN5 and J31 are at the left edge.
+    at the bottom: J1 (memory slot 0) nearest the logic, then J2, J6 and J7.
+  * U23, U25 and U26 sit around the slots, with U21. U28, RN5 and J8 are at the left edge.
   * U29 is by Y1 and J5, with Y2 beside them, and U27 by U6.
   * U22 is by U39 and U47, with BT1 and C99 to its right. Y3 is above it, between C101 and C100.
 * **1.9A's tracks:** what ran through the new parts was cut, along with the dead ends of the routes through the old RAM
@@ -200,7 +202,7 @@ describe 2.0A, with notes where a 1.8D board, the one in use, differs. 1.9A, nev
 * **Made from the board:** the parts and layout tables and drawings (`docs/build/bom.js`, `layout.js`) and the manual's
   board figures (`manual/tools/figures.sh`; `board.js` draws both sides of the card). Run them again once the routing
   settles the placement.
-* **Names:** memory slots 0-3 (J1, J2, J29, J30) and the expansion slots 0-5 (J12-J17).
+* **Names:** memory slots 0-3 (J1, J2, J6, J7) and the expansion slots 0-5 (J12-J17).
 * **The software:** described as done; *Software*, below, lists what that assumes.
 * The PDFs aren't made again.
 

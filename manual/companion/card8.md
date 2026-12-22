@@ -54,7 +54,7 @@ A small letter's code is its capital's plus 32. A digit's code is the digit plus
 | $F000-$FEFF | The kernel ROM's page 0: its first 4K, always there | |
 | $FF00-$FFEF | The I/O ports: the chips that talk to the world | |
 | $FFF0-$FFF3 | The registers T, U, V and W | |
-| $FFF4 | The switch register: the switches on J31 | |
+| $FFF4 | The switch register: the switches on J8 | |
 | $FFFE-$FFFF | The vector RAM: where interrupts go | |
 
 ### Inside a task's 32K

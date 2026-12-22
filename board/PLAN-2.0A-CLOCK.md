@@ -144,7 +144,7 @@ VIA_EN     = PORT0 & FAST & DMAB  #  PORT0 & PHI2  #  PORT0 & VH & OSC ;
 | R26, R27 | PHI2 from U29 pin 23 (R26 on the PHI2 net, as 1.9A's PHI2_SRC); PHI1 from U29 pin 20. |
 | J5 | A 2-pin jumper, U29 pin 9 to GND, with a pull-up: slot 0 fast. |
 | U22 | The MCP7940N (below), in place of the 74ACT161. |
-| J6-J8 | Removed (gaps to close at the end of 2.0A). |
+| J6-J8 | Removed. The numbers are now memory slots 2 and 3 and the switch header (they were J29-J31). |
 
 All of these are drawn on the schematic (2026-12-21).
 

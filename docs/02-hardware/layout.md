@@ -24,7 +24,7 @@ The drawings are SVG files beside this page; open one on its own to zoom in.
 
 1. [The main board](#the-main-board)
 2. [The connectors and jumpers](#the-connectors-and-jumpers): [the memory slots](#the-memory-slots), [the switch
-   register's header](#the-switch-registers-header-j31)
+   register's header](#the-switch-registers-header-j8)
 3. [The memory card](#the-memory-card)
 4. [The bus breakout card](#the-bus-breakout-card)
 5. [1.8D's memory daughter cards](#18ds-memory-daughter-card-through-hole), [surface
@@ -51,9 +51,9 @@ The board's areas:
 * **The middle** is the pseudo-registers (U12-U15, each labelled: `T`, `U`, `V`, `W`), the decoding (U8, U9; U19 and
   U10 below the slots), the bank registers (U16 and U17, "RAM Bank Selector"; U39 and U40, "ROM Bank Selector") and the
   vector RAM (U46, with U45), with the BIOS ROM (U6, "O/S ROM") and its paging GAL (U27).
-* **The left edge, below the six slots,** is the switch register: its header (J31) at the edge, RN5 and U28.  Beside them
+* **The left edge, below the six slots,** is the switch register: its header (J8) at the edge, RN5 and U28.  Beside them
   are the memory slots' logic: U25, U21, U26 and U23.
-* **The bottom** is the memory: the four memory slots at the left, memory slot 3 (J30) at the edge and memory slot 0
+* **The bottom** is the memory: the four memory slots at the left, memory slot 3 (J7) at the edge and memory slot 0
   (J1) innermost, labelled "M Slot 0" to "M Slot 3"; the task RAM (U7); and the eight paged ROMs, each labelled with
   its banks.
 
@@ -84,7 +84,7 @@ The board is 304.8 mm wide and 243.8 mm high; a part's place is its centre, in m
 | C14 | 104 (100 nF) | 194.9 | 57.1 | front | 270° |
 | C15 | 104 (100 nF) | 129.5 | 93.2 | front | 180° |
 | C16 | 104 (100 nF) | 246.5 | 18.5 | front |  |
-| C17 | 476 (47 µF) | 54.7 | 10.2 | front |  |
+| C17 | 476 (47 µF) | 29.6 | 10.2 | front |  |
 | C18 | 476 (47 µF) | 154.9 | 90.6 | front | 90° |
 | C19 | 476 (47 µF) | 160.2 | 237.4 | front |  |
 | C20 | 476 (47 µF) | 19.7 | 152.7 | front | 90° |
@@ -189,6 +189,9 @@ The board is 304.8 mm wide and 243.8 mm high; a part's place is its centre, in m
 | J3 | DSUB_9 | 204.0 | 11.1 | front | 180° |
 | J4 | CTS | 212.0 | 53.1 | front |  |
 | J5 | Slot 0 fast | 192.2 | 21.0 | front | 90° |
+| J6 | 5-5530843-4 | 19.2 | 201.4 | front | 90° |
+| J7 | 5-5530843-4 | 6.5 | 201.4 | front | 90° |
+| J8 | Switch Register ($FFF4) | 8.8 | 153.7 | front | 180° |
 | J9 | SND CT1/2 | 237.4 | 59.7 | front | 270° |
 | J10 | Front Panel | 295.9 | 203.2 | front |  |
 | J11 | ATX-24 | 293.4 | 178.2 | front | 90° |
@@ -209,9 +212,6 @@ The board is 304.8 mm wide and 243.8 mm high; a part's place is its centre, in m
 | J26 | Audio Jack | 282.4 | 4.9 | front | 180° |
 | J27 | VIA Port A | 278.5 | 122.0 | front | 180° |
 | J28 | SP720APP | 268.7 | 122.2 | front | 180° |
-| J29 | 5-5530843-4 | 19.2 | 201.4 | front | 90° |
-| J30 | 5-5530843-4 | 6.5 | 201.4 | front | 90° |
-| J31 | Switch Register ($FFF4) | 8.8 | 153.7 | front | 180° |
 | R1 | 0 (a link) | 279.1 | 27.1 | front | 270° |
 | R2 | 471 (470 Ω) | 298.4 | 221.0 | front | 180° |
 | R3 | 101 (100 Ω) | 263.1 | 34.3 | front | 180° |
@@ -310,7 +310,7 @@ silkscreen with a square pad.
 
 | Ref | What | Its pins |
 | :-- | :--- | :------- |
-| J1, J2, J29, J30 | Memory slots 0-3, for the memory card (memory slot 0 is needed) | [The memory slots](#the-memory-slots), below |
+| J1, J2, J6, J7 | Memory slots 0-3, for the memory card (memory slot 0 is needed) | [The memory slots](#the-memory-slots), below |
 | J3 | The serial port, a DE-9 female socket | [The devices](devices.md#the-acia-65c51-and-the-serial-port) |
 | J4 | The ACIA's CTS: **1-2** (fit) or 2-3 (on a 1.8D board, J30) | [The devices](devices.md#the-acia-65c51-and-the-serial-port) |
 | J5 | *Slot 0 fast* (fit): slot 0's ports ($FF20-$FF3F, the Vera X's) run at 7.16 MHz; off, at 3.58 MHz | [The architecture](architecture.md#clocks) |
@@ -322,19 +322,20 @@ silkscreen with a square pad.
 | J26 | Audio out, a 3.5 mm stereo jack | [The devices](devices.md#the-ym2151-and-the-audio-path) |
 | J27 | The VIA's port A: GPIO, I2C, CA1, CA2 | [The devices](devices.md#the-via-65c22) |
 | J28 | The SP720 ESD array (a chip, in a socket) | [The devices](devices.md#the-via-65c22) |
-| J31 | The switch register's header ($FFF4), 2 x 8 | [The switch register's header](#the-switch-registers-header-j31), below |
+| J8 | The switch register's header ($FFF4), 2 x 8 | [The switch register's header](#the-switch-registers-header-j8), below |
 | F1-F3 | Resettable fuses: the slots' +3.3 V, the +5 V on cables, the slots' +12 V | [The architecture](architecture.md#reset-power-and-the-bus) |
 | BT1 | The time chip's battery holder (a CR2032, + side up) | [The devices](devices.md) |
 
 On a 1.8D board J1 and J2 are the memory card connectors (1 x 32 and 1 x 24 pin sockets), J5-J8 the CPU clock jumpers
-(fit J7, 3.58 MHz), J29 the mixer's line input (pin 1 left, pin 2 right), and J30 the CTS jumper; it has no J31.
+(fit J7, 3.58 MHz), J29 the mixer's line input (pin 1 left, pin 2 right), and J30 the CTS jumper; it has no switch
+register header.
 
-**The jumpers to fit** on a new board: **J4 1-2** and **J5** (on a 1.8D board, J30 1-2 and J7).  Nothing on J9,
-and nothing on J31 (HydraOS reads no switch).  A memory card goes in memory slot 0.
+**The jumpers to fit** on a new board: **J4 1-2** and **J5** (on a 1.8D board, J30 1-2 and J7).  Nothing on J8
+(HydraOS reads no switch), and nothing on J9.  A memory card goes in memory slot 0.
 
 ### The memory slots
 
-J1, J2, J29 and J30 are memory slots 0-3: 40-contact card slots (TE 5-5530843-4), the odd contacts on one row and the
+J1, J2, J6 and J7 are memory slots 0-3: 40-contact card slots (TE 5-5530843-4), the odd contacts on one row and the
 even ones on the other, contact 1 at the bottom (its pad square).  Every slot has the same contacts but the chip
 selects: each card's four chips each have one, from U23.
 
@@ -367,16 +368,16 @@ selects: each card's four chips each have one, from U23.
 | :-- | :-- | :-- | :-- | :-- | :-- |
 | 0 (needed) | J1 | `nBRC15_S`: the shared RAM, banks $F0-$FF | `nBRC0_S`: module 0 | `nBRC1_S`: module 1 | `nBRC2_S`: module 2 |
 | 1 | J2 | `nBRC3_S`: module 3 | `nBRC4_S` | `nBRC5_S` | `nBRC6_S` |
-| 2 | J29 | `nBRC7_S`: module 7 | `nBRC8_S` | `nBRC9_S` | `nBRC10_S` |
-| 3 | J30 | `nBRC11_S`: module 11 | `nBRC12_S` | `nBRC13_S` | `nBRC14_S`: module 14 |
+| 2 | J6 | `nBRC7_S`: module 7 | `nBRC8_S` | `nBRC9_S` | `nBRC10_S` |
+| 3 | J7 | `nBRC11_S`: module 11 | `nBRC12_S` | `nBRC13_S` | `nBRC14_S`: module 14 |
 
 A card put in backwards keeps its power (contacts 1 and 40 are both +5 V, 2 and 39 both GND), but its other contacts
 meet the wrong signals.  The card's front (printed "FRONT": U1, U2 and the even contacts) faces away from the
 slot's contact 1, the square pad.
 
-### The switch register's header (J31)
+### The switch register's header (J8)
 
-J31 is a 2 x 8 header (2.54 mm).  Each odd contact is a bit of the switch register, read at $FFF4: a shunt (or a
+J8 is a 2 x 8 header (2.54 mm).  Each odd contact is a bit of the switch register, read at $FFF4: a shunt (or a
 switch) from it to the even contact beside it, on +5 V, makes that bit 1.  RN5 (10K) pulls each bit low, and U28 puts
 the eight bits on the data bus.
 

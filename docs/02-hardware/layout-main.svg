@@ -8,7 +8,7 @@
 <rect class="passive" x="162.90" y="140.02" width="3.00" height="7.10"><title>C57 104</title></rect>
 <rect class="ic" x="239.75" y="77.27" width="18.35" height="51.45"><title>U2 W65C22</title></rect>
 <rect class="ic" x="122.94" y="111.44" width="10.66" height="31.11"><title>U13 74F543</title></rect>
-<rect class="conn" x="1.53" y="172.45" width="9.85" height="57.90"><title>J30 5-5530843-4</title></rect>
+<rect class="conn" x="1.53" y="172.45" width="9.85" height="57.90"><title>J7 5-5530843-4</title></rect>
 <rect class="ic" x="238.44" y="25.15" width="18.41" height="10.66"><title>U42 TL074</title></rect>
 <rect class="other" x="140.95" y="10.16" width="4.25" height="0.00"><title>H10 MountingHole_Pad</title></rect>
 <rect class="ic" x="167.00" y="65.40" width="19.06" height="21.60"><title>U6 SST39SF040</title></rect>
@@ -16,7 +16,7 @@
 <rect class="passive" x="192.09" y="183.18" width="7.10" height="3.00"><title>C44 104</title></rect>
 <rect class="ic" x="246.10" y="186.36" width="18.35" height="41.30"><title>U35 SST39SF040</title></rect>
 <rect class="conn" x="102.91" y="20.58" width="9.85" height="85.84"><title>J12 SLOT 0</title></rect>
-<rect class="conn" x="14.23" y="172.45" width="9.85" height="57.90"><title>J29 5-5530843-4</title></rect>
+<rect class="conn" x="14.23" y="172.45" width="9.85" height="57.90"><title>J6 5-5530843-4</title></rect>
 <rect class="passive" x="260.73" y="39.12" width="2.75" height="0.00"><title>C75 106</title></rect>
 <rect class="other" x="140.95" y="165.10" width="4.25" height="0.00"><title>H3 MountingHole_Pad</title></rect>
 <rect class="ic" x="51.80" y="175.81" width="10.70" height="21.00"><title>U26 74F139</title></rect>
@@ -35,7 +35,7 @@
 <rect class="passive" x="159.30" y="111.97" width="3.00" height="7.10"><title>C68 104</title></rect>
 <rect class="conn" x="192.61" y="-6.65" width="33.37" height="19.90"><title>J3 DSUB_9</title></rect>
 <rect class="passive" x="236.44" y="100.78" width="2.10" height="6.98"><title>R12 103</title></rect>
-<rect class="conn" x="4.46" y="134.10" width="6.09" height="21.32"><title>J31 Switch Register ($FFF4)</title></rect>
+<rect class="conn" x="4.46" y="134.10" width="6.09" height="21.32"><title>J8 Switch Register ($FFF4)</title></rect>
 <rect class="passive" x="11.45" y="24.52" width="3.00" height="7.10"><title>C93 104</title></rect>
 <rect class="passive" x="170.44" y="183.16" width="7.10" height="3.00"><title>C42 104</title></rect>
 <rect class="ic" x="166.12" y="111.44" width="10.66" height="36.20"><title>U46 CY7C199C-15PXC</title></rect>
@@ -110,7 +110,7 @@
 <rect class="ic" x="200.41" y="101.28" width="10.66" height="31.11"><title>U12 74F543</title></rect>
 <rect class="passive" x="70.20" y="173.75" width="7.10" height="3.00"><title>C24 104</title></rect>
 <rect class="passive" x="285.75" y="128.70" width="0.00" height="3.40"><title>C53 107</title></rect>
-<rect class="passive" x="55.95" y="10.16" width="3.40" height="0.00"><title>C17 476</title></rect>
+<rect class="passive" x="30.80" y="10.16" width="3.40" height="0.00"><title>C17 476</title></rect>
 <rect class="ic" x="267.67" y="186.36" width="18.35" height="41.30"><title>U37 SST39SF040</title></rect>
 <rect class="other" x="276.86" y="165.10" width="4.25" height="0.00"><title>H2 MountingHole</title></rect>
 <rect class="passive" x="189.20" y="56.20" width="2.10" height="6.98"><title>R23 220</title></rect>
@@ -233,10 +233,7 @@
 <rect class="ic" x="17.47" y="135.64" width="26.02" height="10.66"><title>U28 74ACT541</title></rect>
 <rect class="conn" x="39.63" y="172.45" width="9.85" height="57.90"><title>J1 5-5530843-4</title></rect>
 <text class="label" x="19.15" y="231.60" font-size="3.2">M Slot 2</text>
-<text class="label" x="169.67" y="8.13" font-size="3.2">Hydra 16</text>
-<text class="label" x="189.99" y="72.20" font-size="3.2">O/S ROM</text>
-<text class="label" x="189.99" y="76.20" font-size="3.2">($E000-$FEFF)</text>
-<text class="label" x="189.99" y="80.20" font-size="3.2">($FFFA-$FFFD)</text>
+<text class="label" x="64.01" y="10.03" font-size="3.2">Hydra 16</text>
 <text class="label" x="6.45" y="231.60" font-size="3.2">M Slot 3</text>
 <text class="label" x="212.09" y="205.01" font-size="3.2"> Banks</text>
 <text class="label" x="212.09" y="209.01" font-size="3.2">$80-$9F</text>
@@ -280,15 +277,15 @@
 <text class="refd" x="164.40" y="143.57" font-size="1.61">C57</text>
 <text class="ref" x="248.92" y="103.00" font-size="3.20">U2</text>
 <text class="ref" x="128.27" y="114.64" font-size="3.20">U13</text>
-<text class="refd" x="6.45" y="201.40" font-size="3.20">J30</text>
+<text class="refd" x="6.45" y="201.40" font-size="3.20">J7</text>
 <text class="ref" x="247.65" y="30.48" font-size="3.20">U42</text>
 <text class="refd" x="143.08" y="10.16" font-size="1.00">H10</text>
-<text class="ref" x="176.53" y="68.60" font-size="3.20">U6</text>
+<text class="ref" x="176.53" y="76.20" font-size="3.20">U6</text>
 <text class="refd" x="292.06" y="64.77" font-size="1.95">J22</text>
 <text class="refd" x="195.64" y="184.68" font-size="1.65">C44</text>
 <text class="ref" x="255.27" y="189.56" font-size="3.20">U35</text>
 <text class="refd" x="107.84" y="63.50" font-size="3.20">J12</text>
-<text class="refd" x="19.15" y="201.40" font-size="3.20">J29</text>
+<text class="refd" x="19.15" y="201.40" font-size="3.20">J6</text>
 <text class="refd" x="262.11" y="39.12" font-size="1.00">C75</text>
 <text class="refd" x="143.08" y="165.10" font-size="1.00">H3</text>
 <text class="ref" x="57.15" y="186.31" font-size="3.20">U26</text>
@@ -307,7 +304,7 @@
 <text class="refd" x="160.80" y="115.52" font-size="1.61">C68</text>
 <text class="refd" x="209.30" y="3.30" font-size="3.20">J3</text>
 <text class="refd" x="237.49" y="104.27" font-size="1.13">R12</text>
-<text class="refd" x="7.51" y="144.76" font-size="3.20">J31</text>
+<text class="refd" x="7.51" y="144.76" font-size="3.20">J8</text>
 <text class="refd" x="12.95" y="28.07" font-size="1.61">C93</text>
 <text class="refd" x="173.99" y="184.66" font-size="1.65">C42</text>
 <text class="ref" x="171.45" y="114.64" font-size="3.20">U46</text>
@@ -382,7 +379,7 @@
 <text class="ref" x="205.74" y="104.48" font-size="3.20">U12</text>
 <text class="refd" x="73.75" y="175.25" font-size="1.65">C24</text>
 <text class="refd" x="285.75" y="130.40" font-size="1.00">C53</text>
-<text class="refd" x="57.65" y="10.16" font-size="1.00">C17</text>
+<text class="refd" x="32.50" y="10.16" font-size="1.00">C17</text>
 <text class="ref" x="276.85" y="189.56" font-size="3.20">U37</text>
 <text class="refd" x="278.99" y="165.10" font-size="1.00">H2</text>
 <text class="refd" x="190.25" y="59.69" font-size="1.13">R23</text>
@@ -459,7 +456,7 @@
 <text class="refd" x="211.96" y="55.63" font-size="1.95">J4</text>
 <text class="ref" x="67.18" y="214.88" font-size="3.20">U23</text>
 <text class="ref" x="104.14" y="207.01" font-size="3.20">U7</text>
-<text class="ref" x="201.74" y="80.04" font-size="3.20">U27</text>
+<text class="ref" x="201.74" y="82.17" font-size="3.20">U27</text>
 <text class="ref" x="223.52" y="55.83" font-size="3.20">U3</text>
 <text class="refd" x="165.06" y="93.22" font-size="1.65">C69</text>
 <text class="refd" x="19.69" y="149.74" font-size="1.00">C20</text>

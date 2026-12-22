@@ -122,7 +122,7 @@ C52, C76-C78, C100 and C101, which are C0G.  C59 and C65 (220 µF non-polar, 8 m
 ECE-A1CN221U fits.
 
 **The slots.**  The six expansion slots (J12-J17) are TE 7-5530843-0, 62 contacts.  The four memory slots (J1, J2,
-J29, J30) are TE 5-5530843-4, 40 contacts; memory slot 0 (J1) is the one that's needed, but fitting all four costs
+J6, J7) are TE 5-5530843-4, 40 contacts; memory slot 0 (J1) is the one that's needed, but fitting all four costs
 little and saves soldering later.
 
 **Families.**  The schematic's families matter in a few places:
@@ -135,7 +135,7 @@ little and saves soldering later.
 * Don't substitute HC or HCT parts: they're slower than F and ACT.
 
 **Jumper shunts** (2.54 mm): one for the CTS jumper (J4; on a 1.8D board, J30), one for J5 (*slot 0 fast*, normally fitted: slot 0's
-card, the Vera X, runs at 7.16 MHz), and one for each switch to close on J31 if a program wants it (the switch
+card, the Vera X, runs at 7.16 MHz), and one for each switch to close on J8 if a program wants it (the switch
 register, $FFF4: a shunt across a position reads 1; HydraOS needs none).  The CPU's clock has no jumper: U29 makes it.
 
 **Power.**  Any ATX power supply with a 24-pin connector: the board needs far less than any of them gives.  Each
@@ -227,7 +227,7 @@ board's list is made the same way from the `V1.8D` branch's `board/`.
 
 | Qty | Part | Package | Socket | References |
 | --: | :--- | :------ | :----- | :--------- |
-| 4 | 5-5530843-4 | card slot, 40 contacts (TE 5-5530843-4) |  | J1, J2, J29, J30 |
+| 4 | 5-5530843-4 | card slot, 40 contacts (TE 5-5530843-4) |  | J1, J2, J6, J7 |
 | 1 | ATX-24 | Molex Mini-Fit Jr 5566-24A2 2x12 P4.20mm Vertical |  | J11 |
 | 1 | Audio Jack | Jack 3.5mm CUI SJ1-3525N Horizontal |  | J26 |
 | 1 | CTS | header 1x03, 2.54 mm |  | J4 |
@@ -238,7 +238,7 @@ board's list is made the same way from the `V1.8D` branch's `board/`.
 | 1 | SP720APP | DIP-16 | DIP-16 (0.3") | J28 |
 | 8 | SPI Device 0-7 | socket 1x06, 2.54 mm |  | J18-J25 |
 | 1 | Slot 0 fast | header 2x01, 2.54 mm |  | J5 |
-| 1 | Switch Register | header 2x08, 2.54 mm |  | J31 |
+| 1 | Switch Register ($FFF4) | header 2x08, 2.54 mm |  | J8 |
 | 1 | VIA Port A | header 2x06, 2.54 mm |  | J27 |
 
 **Other**
@@ -426,7 +426,7 @@ The main board's chips, by what they're for.  [The architecture](architecture.md
 | U25 | 74ACT157 | `U` (the shared RAM) or `T` (the modules) onto the memory chips' A13-A16 |
 | U26 | 74F139 | The reads of $FFF0-$FFF4: the switch register's (U26A); which pseudo-register is read (U26B) |
 | U27 | ATF22V10C-7 | The BIOS ROM's page address (a GAL); the memory slots' read and write strobes |
-| U28 | 74ACT541 | The switch register ($FFF4): J31's switches onto the data bus |
+| U28 | 74ACT541 | The switch register ($FFF4): J8's switches onto the data bus |
 | U29 | ATF22V10C-7 | The clocks (a GAL): the CPU's 7.16 or 3.58 MHz, the VIA's, the ACIA's and the YM2151's |
 | U30-U37 | SST39SF040 | The paged ROM, 4 MB |
 | U38 | YM2151 | FM sound |

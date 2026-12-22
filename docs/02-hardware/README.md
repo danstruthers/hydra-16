@@ -15,7 +15,7 @@ you'd build, program or see, a short note says so ("on a 1.8D board, ..."), and 
 number ("1.8D's U48").  [The quirks](quirks.md#what-changed-from-18d-to-20a) list what changed (1.8C to 1.8D, too),
 and `board/CHANGES-2.0A.md` (with `board/CHANGES-1.9A.md`, the design it grew from) has the designer's whole account.
 
-The four **memory slots** (J1, J2, J29, J30) are memory slots 0 to 3; the six **expansion slots** (J12-J17) are just
+The four **memory slots** (J1, J2, J6, J7) are memory slots 0 to 3; the six **expansion slots** (J12-J17) are just
 slots 0 to 5.
 
 Reference designators (U25, J18, R28) are the schematic's.  The registers' names (`T_REGISTER`, `VIA_T1CL`, ...) are
@@ -58,9 +58,9 @@ those of `base/include/hw.inc`, which every program on the Hydra includes.
                     |    |                                                      |
                     |  T U V W registers (U12-U15)   bank registers (U16, U39)  |
                     |    |                              |                       |
-                    |  task RAM U7   memory slots J1, J2, J29, J30 (U21, U25)    |
+                    |  task RAM U7   memory slots J1, J2, J6, J7 (U21, U25)     |
                     |  BIOS ROM U6 (U27)   paged ROM U30-U37                    |
-                    |  switch register U28 (J31)   time chip U22 (Y3, BT1, I2C) |
+                    |  switch register U28 (J8)    time chip U22 (Y3, BT1, I2C) |
                     |  IRQ encoder U10 + vector RAM U46                         |
                     |  YM2151 U38 -> YM3012 U41 -> TL074 U42 -> mixer IC1 -> J26 audio out
                     +-----------------------------------------------------------+

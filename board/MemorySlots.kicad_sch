@@ -6643,7 +6643,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "fefebc02-bf02-4db5-9baf-2560e6adce88")
-		(property "Reference" "J29"
+		(property "Reference" "J6"
 			(at 166.37 24.13 0)
 			(effects
 				(font
@@ -6809,7 +6809,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/0b66303c-ed46-41df-a285-d041c923c3ce"
-					(reference "J29")
+					(reference "J6")
 					(unit 1)
 				)
 			)
@@ -7930,7 +7930,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "8f710472-cb24-429e-918c-29c11fde1a48")
-		(property "Reference" "J30"
+		(property "Reference" "J7"
 			(at 229.87 24.13 0)
 			(effects
 				(font
@@ -8096,7 +8096,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/0b66303c-ed46-41df-a285-d041c923c3ce"
-					(reference "J30")
+					(reference "J7")
 					(unit 1)
 				)
 			)
@@ -10429,7 +10429,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "f31362ab-02e8-4a64-9615-949c825d982d")
-		(property "Reference" "J31"
+		(property "Reference" "J8"
 			(at 173.99 118.11 0)
 			(effects
 				(font
@@ -10437,7 +10437,7 @@
 				)
 			)
 		)
-		(property "Value" "Switch Register"
+		(property "Value" "Switch Register ($FFF4)"
 			(at 173.99 143.51 0)
 			(effects
 				(font
@@ -10523,7 +10523,7 @@
 		(instances
 			(project "hydra-16"
 				(path "/ef29fc71-3fec-48b5-8a1a-46bee537a98c/0b66303c-ed46-41df-a285-d041c923c3ce"
-					(reference "J31")
+					(reference "J8")
 					(unit 1)
 				)
 			)
@@ -11752,7 +11752,7 @@
 			)
 		)
 	)
-	(text "U26A (with U26B, FFF Registers) decodes the system port's reads: U9's nFFFR_S is a read of $FFF0-$FFF4;\nA2 low passes $FFF0-$FFF3 to U26B (nTUVW_R), A2 high is $FFF4, the switch register (nFFF4_R).\nThe switch register (as V2.0's Z register): J31 takes switches to +5 V (odd contacts: bit 7 on 1 ... bit 0 on 15;\neven contacts +5 V), RN5 pulls each bit down (10k), and U28 puts them on D0-D7 for a read of $FFF4: a closed\nswitch reads 1, an open one 0."
+	(text "U26A (with U26B, FFF Registers) decodes the system port's reads: U9's nFFFR_S is a read of $FFF0-$FFF4;\nA2 low passes $FFF0-$FFF3 to U26B (nTUVW_R), A2 high is $FFF4, the switch register (nFFF4_R).\nThe switch register (as V2.0's Z register): J8 takes switches to +5 V (odd contacts: bit 7 on 1 ... bit 0 on 15;\neven contacts +5 V), RN5 pulls each bit down (10k), and U28 puts them on D0-D7 for a read of $FFF4: a closed\nswitch reads 1, an open one 0."
 		(exclude_from_sim no)
 		(at 13.97 190.5 0)
 		(effects

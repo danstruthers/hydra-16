@@ -81,10 +81,10 @@ one of 28 (wide), nine of 32 (wide), two of 40 (wide), and one PLCC-32.
 | ☐ | U43 | DS1813-5 reset chip (TO-92) |
 | ☐ | J4 | 3-pin header: the serial port's CTS |
 | ☐ | J5 | 2-pin header: *slot 0 fast* |
+| ☐ | J8 | 2 × 8 header: the switch register |
 | ☐ | J9 | 2-pin header: the sound chip's CT1/CT2 |
 | ☐ | J10 | 2 × 6 header: the front panel |
 | ☐ | J27 | 2 × 6 header: the I/O header (the VIA's port A) |
-| ☐ | J31 | 2 × 8 header: the switch register |
 | ☐ | J18 to J25 | 6-hole pin sockets: SPI devices 0 to 7 |
 | ☐ | C21, C22, C75 | 10 µF electrolytic (106) |
 | ☐ | C79, C80 | 22 µF electrolytic (226) |
@@ -97,14 +97,14 @@ one of 28 (wide), nine of 32 (wide), two of 40 (wide), and one PLCC-32.
 | ☐ | J3 | 9-pin D socket (female): the serial port |
 | ☐ | J26 | 3.5 mm stereo audio jack |
 | ☐ | J12 to J17 | 62-contact card slots: expansion slots 0 to 5 |
-| ☐ | J1, J2, J29, J30 | 40-contact card slots: memory slots 0 to 3 |
+| ☐ | J1, J2, J6, J7 | 40-contact card slots: memory slots 0 to 3 |
 | ☐ | J11 | 24-pin ATX power connector |
 | ☐ | BT1 | Coin cell holder (Keystone 103), and a CR2032 cell for it |
 
 The electrolytic capacitors must be rated for 16 V or more, and the six on the 12-volt supplies, C53, C56, C79, C80,
 C95 and C97, for 25 V.
 
-**Jumpers** (section 4.6): one on J4 (pins 1 and 2), and one on J5. J9 and J31 get none.
+**Jumpers** (section 4.6): one on J4 (pins 1 and 2), and one on J5. J8 and J9 get none.
 
 In all, the main board has 220 parts and 2,133 soldered joints, and every one of them goes through a hole: there's
 nothing surface-mount on it.
@@ -126,7 +126,7 @@ nothing surface-mount on it.
 | U11 | 74ACT08 | The processor's clock (stopped during DMA) and its interrupt line |
 | U12, U13, U14, U15 | 74F543 | The registers T, U, V and W, each one written and read back in its own chip |
 | U26 | 74F139 | Chooses which of T, U, V, W and the switch register is read back |
-| U28 | 74ACT541 | The switch register, at $FFF4: puts J31's eight switches on the data lines |
+| U28 | 74ACT541 | The switch register, at $FFF4: puts J8's eight switches on the data lines |
 | U16, U17 | CY7C199C, 74ACT541 | The RAM bank registers, at $00: one for every task |
 | U39, U40 | CY7C199C, 74ACT541 | The ROM bank registers, at $01: one for every task |
 | U23 | 74LS154 | Chooses the RAM chip, on a memory card, that a bank is in |
@@ -183,7 +183,7 @@ above. A 1.8D board has 216 parts and 2,234 joints.
 | Step 1: resistors | R23 to R27: 22 Ω (220). R30, R31: 33 Ω (330). R3: 100 Ω (101). R22: 330 Ω (331). R2: 470 Ω (471). R4 to R7, R13, R19 to R21, R28, R32, R33: 10 kΩ (103). R1: 1 MΩ (105). R29: 0 Ω (a link). No RN5. |
 | Step 2: ceramic capacitors | C47, C48: 33 pF (330), beside the crystal. C50, C52: 3.3 nF (332). C1 to C3, C5, C6, C12 to C46, C57 to C64, C66 to C85: 100 nF (104). C4, C7 to C10: 1 µF (105). C49: 4.7 µF (475). 78 in all. |
 | Step 3: sockets | 8 pins: IC9. 14 pins: U8 to U16, U39, U42, U44, U56, U57, U61. 16 pins: IC1 to IC8, U4, U5, U17, U18, U20, U24, U26, U40, U41, U45, J28. 20 pins: U21, U22, U48 to U55, U58 to U60. 24 pins, wide: U19, U23, U38. 28 pins, wide: U3. 32 pins, wide: U7, U30 to U37. 40 pins, wide: U1, U2. PLCC-32: U6. 64 in all. |
-| Step 4 | Y1 is a 14.31818 MHz crystal, which goes either way round; there's no Y2 or Y3. The headers: J5 to J8 (2 pins each, the clock jumpers), J29 (2 pins, *Audio In*) and J30 (3 pins, the serial port's CTS); no J4 or J31. J1 and J2 are pin sockets of 32 and 24 holes, for the memory daughter cards. |
+| Step 4 | Y1 is a 14.31818 MHz crystal, which goes either way round; there's no Y2 or Y3. The headers: J5 to J8 (2 pins each, the clock jumpers), J29 (2 pins, *Audio In*) and J30 (3 pins, the serial port's CTS); no J4, and no switch header (2.0A's J8). J1 and J2 are pin sockets of 32 and 24 holes, for the memory daughter cards. |
 | Step 5 | C90, C91: 10 µF (106). C86 to C89: 47 µF (476). C51, C53 to C56: 100 µF (107). C92, C93: 220 µF NP (227 NP). No fuses. |
 | Step 6 | J3, J26, J12 to J17 and J11 only: no memory slots and no battery holder. |
 | The chips (section 4.5) | 74F138: U4, U20, U24. 74LS260: U8, U9. 74F20: U10. 74ACT08: U11. 74F86: U12. 74F32: U13, U16, U56. 74F30: U14. 74F00: U15, U44. 74LS148: U17, U18. 74LS154: U19, U23. 74F541: U21, U49, U51, U53, U55, U58, U60. 74ACT240: U22. 74F139: U26. 74ACT14: U39. 74F191: U40. 74F157: U45. 74F573: U48, U50, U52, U54. 74F02: U57. 74ACT245: U59. 74F125: U61. 74LS219: IC1 to IC8 (not the 74LS189, which looks the same). NJM4556A: IC9. U6 is an SST39SF010A. No time chip and no GALs. 59 chips in all. |

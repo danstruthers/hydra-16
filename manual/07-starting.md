@@ -50,7 +50,7 @@ at once, but you can slide the scroll to see any part.
 | $F000-$FEFF | The kernel ROM's **page 0**: the first 4K of U6, always there | (fixed) |
 | $FF00-$FFEF | The **I/O ports**: the chips that talk to the world | (fixed) |
 | $FFF0-$FFF3 | The registers **T, U, V, W** | (fixed) |
-| $FFF4 | The **switch register**: the switches on J31 (section 4.6) | (fixed) |
+| $FFF4 | The **switch register**: the switches on J8 (section 4.6) | (fixed) |
 | $FFFE-$FFFF | The **vector RAM**: where interrupts go | V, or the interrupt |
 
 The four registers at $FFF0 to $FFF3 are the Hydra's own:

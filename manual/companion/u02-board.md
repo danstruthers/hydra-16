@@ -102,7 +102,7 @@ opposite corner, then the rest.
 | ☐ | ☐ | U43, the reset chip | Its flat side matches the outline |
 | ☐ | ☐ | J4 (3 pins), J5 and J9 (2 pins each) | Standing straight |
 | ☐ | ☐ | J10, the front panel, and J27, the I/O header (2 rows of 6 each) | Standing straight; the short pins through the board |
-| ☐ | ☐ | J31, the switch register's header (2 rows of 8) | Standing straight; the short pins through the board |
+| ☐ | ☐ | J8, the switch register's header (2 rows of 8) | Standing straight; the short pins through the board |
 | ☐ | ☐ | J18 to J25: the eight SPI pin sockets | Flat on the board |
 
 <p class="fields">Step 4 finished on <span class="short"></span> Hours <span class="short"></span> Looked over by <span></span></p>
@@ -150,8 +150,8 @@ The fuses go either way round, but each is a different size: read the type print
 |---|---|---|---|
 | ☐ | ☐ | J1, memory slot 0 | Its two end pins first; flat and straight; then all 40 |
 | ☐ | ☐ | J2, memory slot 1 | The same |
-| ☐ | ☐ | J29, memory slot 2 | The same |
-| ☐ | ☐ | J30, memory slot 3 | The same |
+| ☐ | ☐ | J6, memory slot 2 | The same |
+| ☐ | ☐ | J7, memory slot 3 | The same |
 | ☐ | ☐ | J3, the serial connector | Its two big lugs soldered, as well as its nine pins |
 | ☐ | ☐ | J26, the audio jack | Flat on the board |
 | ☐ | ☐ | J12, slot 0 | Its two end pins first; flat and straight; then all 62 |

@@ -23,7 +23,7 @@ the daughter cards and the breakout card in [the board layout](layout.md).
 ## The memory card
 *`board/MemoryModuleCard`: designed and placed, not yet routed (December 2026).*
 
-A memory card goes in one of the main board's four **memory slots** (J1, J2, J29 and J30: memory slots 0 to 3), and
+A memory card goes in one of the main board's four **memory slots** (J1, J2, J6 and J7: memory slots 0 to 3), and
 holds four memory chips, one for each of the slot's four selects.  In memory slot 0 the first chip is the shared RAM
 and the other three are modules 0-2; in memory slots 1-3 all four are modules (3-6, 7-10 and 11-14): [the
 architecture](architecture.md#the-ram-window) has the table.  A **module** of task RAM is one chip, 2 MB, which gives

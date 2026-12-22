@@ -256,11 +256,11 @@ the three is a different size, so check each one's type before you solder it (se
 
 The kit has many kinds of connectors:
 
-* **Pin headers** are rows of square pins: J4, J5, J9, J10 (the front panel), J27 (the I/O header) and J31 (the
-  switch header). Small **jumpers** (shunts) push onto pairs of pins to connect them.
+* **Pin headers** are rows of square pins: J4, J5, J8 (the switch header), J9, J10 (the front panel) and J27
+  (the I/O header). Small **jumpers** (shunts) push onto pairs of pins to connect them.
 * **Pin sockets** are rows of little holes: J18 to J25 (the SPI devices).
 * **Card-edge sockets** take a card's row of gold contacts: J12 to J17 are the six long expansion slots, and J1, J2,
-  J29 and J30 the four shorter **memory slots**, for the memory cards.
+  J6 and J7 the four shorter **memory slots**, for the memory cards.
 * **J11** is the 24-pin power connector, **J3** the 9-pin serial connector, and **J26** the audio jack.
 
 All of these go in only one way, because their pins fit only one pattern of holes. But make sure each one sits flat

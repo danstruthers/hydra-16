@@ -138,7 +138,7 @@ computer uses: 7.16 MHz for the processor, or 3.58 MHz when HydraOS slows it dow
 **The task RAM (U7).** One 512K RAM chip, near the bottom left, holds sixteen separate 32K blocks, one for each
 task. When the Hydra switches from one program to another, it simply switches which block the processor sees.
 
-**The memory slots (J1, J2, J29, J30).** Four card-edge sockets in the bottom left corner, called **memory slot 0**
+**The memory slots (J1, J2, J6, J7).** Four card-edge sockets in the bottom left corner, called **memory slot 0**
 to **memory slot 3**, take the **memory cards**. Each card holds four RAM chips of 2 MB. Every Hydra has a card in
 memory slot 0: its first chip is the **shared RAM**, 2 MB that any program can use, a piece at a time, and its
 other three are **RAM modules**. A card in memory slots 1 to 3 holds four more modules. Every module gives every

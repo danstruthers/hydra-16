@@ -65,13 +65,13 @@ their sockets yet.**
    and Y2 (1.8432 MHz), 8-pin DIP cans: each one's pin 1, marked by a dot or the can's square corner, to pin 1 on the
    silkscreen, and each in its own place (their frequencies are printed on them).  Y3, the time chip's 32.768 kHz
    crystal (a small cylinder; its two leads go either way).  **U43**, the reset supervisor (TO-92: match the flat side
-   to the silkscreen).  The headers J4, J5, J9, J10, J27 and J31, and the SPI headers J18-J25 (sockets).
+   to the silkscreen).  The headers J4, J5, J8, J9, J10 and J27, and the SPI headers J18-J25 (sockets).
 5. **The electrolytics and the fuses** (22 parts): C51 and C53-C56 (100 µF), C17-C20, C72, C95 and C97 (47 µF), C79
    and C80 (22 µF), C21, C22 and C75 (10 µF): the long lead, +, to the square pad.  (C97 is on -12 V, so its + is the
    ground side.)  C59 and C65 (220 µF) are non-polar and go either way, and so do the fuses F1-F3.
 6. **The connectors, the memory slots and the battery holder** (14 parts): the DE-9 (J3), the audio jack (J26), the
-   ATX connector (J11), BT1 (the CR2032's holder: its + to the silkscreen's +), the four memory slots (J1, J2, J29,
-   J30), and last the six slots (J12-J17), which stand tallest.  Solder one pin of each slot, memory slots too, check
+   ATX connector (J11), BT1 (the CR2032's holder: its + to the silkscreen's +), the four memory slots (J1, J2, J6,
+   J7), and last the six slots (J12-J17), which stand tallest.  Solder one pin of each slot, memory slots too, check
    it's square to the board, then the rest.
 
 Then look over the whole board for unsoldered pins, bridges and splashes, and clean off the flux.
@@ -80,8 +80,9 @@ Then look over the whole board for unsoldered pins, bridges and splashes, and cl
 opposite corners, check the alignment, solder the rest, and check each pin under a magnifier); R1-R33, with R29 the 0
 ohm link; RN1-RN4; a crystal for Y1, with C47 and C48 (33 pF) beside it, and no Y2, Y3 or BT1; C86-C89 (47 µF), C90
 and C91 (10 µF) and the non-polar C92 and C93; the headers J5-J8 (the clock jumpers), J29 (the line input) and J30
-(CTS) where 2.0A has J4 and J5, and no J31; the memory card sockets J1 and J2 in place of the memory slots; and no
-fuses.  Its parts list is made the same way from the `V1.8D` branch's `board/`.
+(CTS) where 2.0A has J4 and J5, and no switch register header; the memory card sockets J1 and
+J2 in place of the memory slots; and no fuses.  Its parts list is made the same way from the `V1.8D` branch's
+`board/`.
 
 ---
 
@@ -176,7 +177,7 @@ With the power off:
    take J5 off if the card is found only now and then.  On a 1.8D board: **J7** (3.58 MHz), and J30 on 1-2; only one
    of J5-J8, ever.
 4. **The memory card** in memory slot 0 (J1), which must have one ([the cards](cards.md#the-memory-card)); more cards
-   in memory slots 1-3 (J2, J29, J30), in any of them.  Mind which way round each goes: a card put in backwards won't
+   in memory slots 1-3 (J2, J6, J7), in any of them.  Mind which way round each goes: a card put in backwards won't
    work.  (On a 1.8D board, daughter cards on J1 and J2, the first set to **module 0**, more as modules 1, 2, and so
    on: [the cards](cards.md#the-memory-daughter-card).)
 5. **An SD card module** on J18 (device 0), with a card, if you have one.

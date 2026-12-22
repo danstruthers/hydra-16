@@ -14,7 +14,7 @@ registers of each chip. Chapter 7 explains how it all fits together.
 | $F000-$FEFF | 4K (less 256 bytes) | The kernel ROM's page 0 (U6), always there | (fixed) |
 | $FF00-$FFEF | 240 | The I/O ports: 15 ports of 16 bytes (F.5) | (fixed) |
 | $FFF0-$FFF3 | 4 | The registers T, U, V and W | (fixed) |
-| $FFF4 | 1 | The switch register (J31) | (fixed) |
+| $FFF4 | 1 | The switch register (J8) | (fixed) |
 | $FFFA-$FFFD | 4 | The NMI and reset vectors, from the kernel ROM's page 0 | (fixed) |
 | $FFFE-$FFFF | 2 | The interrupt vector: the vector RAM (F.6) | The interrupt line, or V |
 
@@ -122,7 +122,7 @@ The Vera X's keyboard and mouse controller isn't on these ports: it's on the I²
 | $FFF1 | U | Which 16 of the shared RAM's 256 banks are banks $F0-$FF |
 | $FFF2 | V | The vector RAM's entry when no interrupt line is active (the `BRK`'s) |
 | $FFF3 | W | W0-W6: the kernel ROM page at $E000-$EFFF (1 to 127). W7: slow mode (1: the processor at 3.58 MHz) |
-| $FFF4 | The switch register | J31's eight switches (read only): a switch that's on reads as 1 |
+| $FFF4 | The switch register | J8's eight switches (read only): a switch that's on reads as 1 |
 
 T, U, V and W can be written and read back. Only HydraOS writes them. (On a 1.8D board, W chooses one of 16 pages of
 8K, for all of $E000-$FEFF, and there's no switch register.)

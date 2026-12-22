@@ -87,7 +87,7 @@ Task 1's view of the machine, as any task's:
   it back before it returns.
 * **The BIOS ROM** at `$E000-$FFFF`: its page 0 at `$F000-$FFFF` always, and at `$E000-$EFFF` the page `W` selects;
   and the I/O at `$FF00-$FFEF`.  Examining a device's register reads it, with whatever that does (reading the ACIA's
-  data register takes a byte).  The switch register at `$FFF4` reads the eight switches on J31 (a closed switch is 1).
+  data register takes a byte).  The switch register at `$FFF4` reads the eight switches on J8 (a closed switch is 1).
 
 `T`, `V` and `W` belong to the kernel: changing them from the monitor will stop the system.
 

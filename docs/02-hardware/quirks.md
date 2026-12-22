@@ -203,8 +203,8 @@ Things in the KiCad files that don't match what's on the board, or look wrong bu
 * **The bus breakout card's labels** disagree with the main board's slot on two pins: J11 pin 3, "+5VA", is slot pin 9,
   **+3.3 V** (**-5 V** on a 1.8D board), and J7 pin 5, "!RWB", is **`DMAB`** ([the
   cards](cards.md#the-bus-breakout-card)).
-* **There's no J6, J7 or J8**: the numbers of the old clock jumpers, left as gaps for now (they're to be closed when
-  2.0A is finished).
+* **J6, J7 and J8 aren't clock jumpers**, as they are on a 1.8D board: 2.0A has none, and gives the numbers to memory
+  slots 2 and 3 and the switch register's header.
 * **The memory slots' sheet** is `MemorySlots.kicad_sch`, titled "Memory Slots and Switch Register": it has U26A and
   the switch register as well as the slots.
 * **`board/Mixer.kicad_sch`** is an old sheet that no other sheet uses: the mixer is on `Sound`.  And the `Buffers`
@@ -301,15 +301,15 @@ yet.
 | `T`, `U`, `V`, `W` | U48-U55 (74F573 and 74F541), U57 (74F02) | U12-U15 (74F543) |
 | The clock | Y1 (a crystal), U39 (74ACT14), U40 (74F191), J5-J8 | Y1 (an oscillator can), U29 (a GAL); Y2 (an oscillator can) for the ACIA |
 | The shared RAM | U25, U27, U28, U29 (HM628512, SOP-32), U26A | Memory slot 0's chip 0, on the memory card |
-| The memory card connectors | J1 (1 x 32), J2 (1 x 24) | J1, J2, J29, J30: memory slots 0-3 (40-contact card edge); U25 (74ACT157) and U27 (a GAL: their strobes) |
+| The memory card connectors | J1 (1 x 32), J2 (1 x 24) | J1, J2, J6, J7: memory slots 0-3 (40-contact card edge); U25 (74ACT157) and U27 (a GAL: their strobes) |
 | The BIOS ROM's address | `W0-W5` straight to U6 | U27, from `W0-W6` |
 | The time chip | none | U22 (MCP7940N), Y3, BT1 |
-| (new) | | The switch register: U28 (74ACT541), RN5, J31 |
+| (new) | | The switch register: U28 (74ACT541), RN5, J8 |
 
 **Renumbered:** 1.8D's U58, U59 and U60 (the bus buffers) are U18, U20 and U44; IC9 (the mixer) is IC1; J30 (the CTS
 jumper) is J4; and some capacitors and resistors, among them the audio output's (1.8D's C90-C93 and R29-R33 are C21,
-C22, C59, C65, R1 and R8-R11).  1.8D's numbers U22, U25, U27-U29, J1, J2 and J5 are other parts on 2.0A (the table
-above), and J6-J8 are gaps.  `board/CHANGES-1.9A.md` and `board/CHANGES-2.0A.md` have the whole tables.  Every other
+C22, C59, C65, R1 and R8-R11).  1.8D's numbers U22, U25, U27-U29, J1, J2 and J5-J8 are other parts on 2.0A (the table
+above).  `board/CHANGES-1.9A.md` and `board/CHANGES-2.0A.md` have the whole tables.  Every other
 part keeps its number.
 
 **Wiring:**

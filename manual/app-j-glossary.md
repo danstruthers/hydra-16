@@ -220,7 +220,7 @@ together (21.6).
 **Memory card.** A small board with four RAM chips of 2 MB each, which plugs into a memory slot. The card in memory
 slot 0 holds the shared RAM and RAM modules 0 to 2 (4.7).
 
-**Memory slot.** One of the four connectors for memory cards, J1, J2, J29 and J30: memory slot 0 to memory slot 3
+**Memory slot.** One of the four connectors for memory cards, J1, J2, J6 and J7: memory slot 0 to memory slot 3
 (4.2, 4.7).
 
 **MIDI.** Musical Instrument Digital Interface: the standard that electronic instruments use. The Hydra borrows its
@@ -364,7 +364,7 @@ does Forth (19.2).
 **Surface-mount.** A part soldered onto pads on the board's surface, with no holes. The memory card's RAM chips are
 (3.4).
 
-**Switch register.** The byte at $FFF4 that reads the eight switches on J31 (4.6).
+**Switch register.** The byte at $FFF4 that reads the eight switches on J8 (4.6).
 
 **System call.** A request from a program to HydraOS: open a file, start a program, wait (27.13).
 

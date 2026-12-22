@@ -149,9 +149,9 @@ The square **PLCC socket** for U6 has a bevelled corner: match it to the bevelle
   Bend its legs at right angles, close to its body, so it lies flat on its outline, between C100 and C101, and
   solder it quickly: its legs are thin, and it doesn't like too much heat.
 * **U43**, the DS1813 reset chip. Its **flat side** matches the flat side of its outline.
-* **The pin headers**: J4 (3 pins, the serial port's CTS), J5 (2 pins, *slot 0 fast*), J9 (2 pins), J10 (the front
-  panel, 2 rows of 6), J27 (the I/O header, 2 rows of 6) and J31 (the switch header, 2 rows of 8). Solder one pin of
-  each, check that it stands straight up, then solder the rest.
+* **The pin headers**: J4 (3 pins, the serial port's CTS), J5 (2 pins, *slot 0 fast*), J8 (the switch
+  header, 2 rows of 8), J9 (2 pins), J10 (the front panel, 2 rows of 6) and J27 (the I/O header, 2 rows
+  of 6). Solder one pin of each, check that it stands straight up, then solder the rest.
 * **The pin sockets**: J18 to J25, for the SPI devices, 6 holes each.
 
 ### Step 5: The electrolytic capacitors and the fuses
@@ -192,7 +192,7 @@ each one, and put it in its own place.
 
 Last come the tallest parts:
 
-* **J1, J2, J29 and J30**, the four **memory slots**, at the board's left edge, where the memory cards plug in. The
+* **J1, J2, J6 and J7**, the four **memory slots**, at the board's left edge, where the memory cards plug in. The
   board names them *M Slot 0* to *M Slot 3*, and this book calls them **memory slot 0** to **memory slot 3**, so they're
   never mixed up with the expansion slots: memory slot 0 is J1, the one nearest the chips. Each has 40 pins. Before
   you fit them, find each slot's contact 1, the square pad, and mark that side of the slot on the board with a pen:
@@ -395,9 +395,9 @@ on, as pins 2 and 3 do.)
 **J9: no jumper.** J9 brings out two spare outputs of the sound chip, called CT1 and CT2, for your own experiments.
 Never put a jumper on it.
 
-**J31, the switch header: no jumpers.** Its two rows of eight pins make eight switches that a program can read, at
+**J8, the switch header: no jumpers.** Its two rows of eight pins make eight switches that a program can read, at
 address $FFF4 (the **switch register**). A jumper across a pair of pins (pins 1 and 2, 3 and 4, and so on) turns a
-switch on, and an empty pair is off. HydraOS needs none of them set, so leave J31 empty. You can wire real switches
+switch on, and an empty pair is off. HydraOS needs none of them set, so leave J8 empty. You can wire real switches
 to it later, for your own programs.
 
 ## 4.7 The memory card
@@ -422,8 +422,8 @@ Hydra's sixteen tasks 128K more memory of its own, so one card gives each task 3
 |---|---|---|
 | 0 (always needed) | J1 | The shared RAM, and modules 0 to 2 |
 | 1 | J2 | Modules 3 to 6 |
-| 2 | J29 | Modules 7 to 10 |
-| 3 | J30 | Modules 11 to 14 |
+| 2 | J6 | Modules 7 to 10 |
+| 3 | J7 | Modules 11 to 14 |
 
 The cards are all alike: the slot tells each chip its module number. With all four cards, the Hydra has 15 modules,
 1,920K for each task.
@@ -501,7 +501,7 @@ Before you switch on for the first time, check:
 * The ROM chips are programmed and in U6, U31, U32 and U34.
 * The GALs are programmed, each with its own file, and in U8, U9, U10, U27, U29 and U47.
 * The battery is in BT1, its + side up.
-* The J5 jumper is fitted, the J4 jumper is on pins 1 and 2, and J31 is empty.
+* The J5 jumper is fitted, the J4 jumper is on pins 1 and 2, and J8 is empty.
 * The memory card is in memory slot 0, the right way round and pushed fully down.
 * The power supply is plugged into J11, and the power switch into J10.
 
