@@ -1,7 +1,7 @@
 ## **Events in hylang, HyForth and the BASIC, and continuations in hylang**
 
 *A plan* (December 2026), approved by the user on 22 December 2026, all but one question (the last section).
-**Step 1 is built** (below: "As built"); the rest isn't.
+**Steps 1 and 4 are built** (below: "As built"); the rest isn't.
 
 An event is something that happens while a program waits: a key, a time come, a note, something to read.  The user's
 alternative web (GRID and SURF: documents in IDML, fetched over 9P, scripted in danlang or hylang) needs them, and it
@@ -311,6 +311,29 @@ waiting ones (`hyevents`: 54 checks, then keys, Ctrl-C and the tick count's turn
   it as much again.  `FD_WAIT` ends that.  Waiting for a timer or a note alone takes nothing.
 * A table's own hash isn't to be read for its handlers or its queue (only `:failed` is the program's), and an event's name
   must be an atom, a string or a whole number.  danlang doesn't mind either.
+
+### **As built: step 4, HyForth's events**
+
+`/lib/forth/events.fl` (22 December 2026), loaded by `lib events`: the names above, in assembly
+(`forthlib/events.s`).  `fevents` has 73 checks in the Forth 2012 suite's way, then keys, Ctrl-C, notes and timers
+typed at it.
+
+* **Under 1 ms an event**, as hoped: 0.25 ms to signal one and take it, 0.46 with a handler called (894 and 1,653
+  cycles; `fevents` has budgets for both).
+* **Its size**: 2.8K of the dictionary, its tables included, not 1.5-2K.  They hold 24 handlers, 31 events waiting and
+  16 timers; one more is `THROW`n as out of memory (a note is lost instead).  7 runs, one inside another, is the most.
+* **HyForth's bank has 1,233 bytes free**, not 1,356: `key?` moved there from `facility.fl`, as a library may not need
+  another, and `THROW` -5 has a text (`return stack overflow`: an event that calls `run-events` without end).
+* **Notes go by number**: `' f 1 ev-note on-event` for Ctrl-C, 16-31 a program's own.  One nobody asked for goes to
+  `on-note`'s word, as always.
+* **Names the plan hadn't**: `keys` (the keys' source), `true` as a source (any), `error-event` (in `ev-error`'s handler,
+  the event whose handler failed) and `ev-time` (that event, when it was a timer's).
+* **`ev-ready` isn't there yet**: what's to be read from a file waits for `FD_WAIT` (step 2) and step 3's design.
+* **Waiting for keys takes about 7% of the CPU** (16% in use, and 9% at the prompt).  Waiting for a timer or a note
+  alone takes nothing.
+* What a handler leaves on the stack is dropped, and one a `marker` has taken away isn't called.
+* Times are kept as the ticks left, by a 16-bit count: a program that doesn't look for over five minutes finds its timers
+  late, by their own time at most.
 
 ### **What the user decided** (22 December 2026)
 

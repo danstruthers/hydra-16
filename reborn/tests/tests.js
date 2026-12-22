@@ -1347,6 +1347,58 @@ function fnumCard() {
   return [imageCard(0, f, 16384)];
 }
 
+// The fevents test's card: tester.fr and eventstest.fth (tests/forth), and ev.fs, which REQUIREs hydra.fl (NOTE,
+// SYS-TICKS), facility.fl (MS) and events.fl, then INCLUDEs them
+function feventsCard() {
+  fs.mkdirSync(CARD_DIR, { recursive: true });
+  hydrafs.setNow(0x1000);
+  const f = path.join(CARD_DIR, 'fevents0.img');
+  hydrafs.mkfs(f, 8, 'FEVENTS', undefined, true);
+  const v = new hydrafs.Volume(f);
+  for (const n of ['tester.fr', 'eventstest.fth']) v.put(n, fs.readFileSync(path.join(__dirname, 'forth', n)));
+  v.put('ev.fs', Buffer.from('REQUIRE hydra.fl\nREQUIRE facility.fl\nREQUIRE events.fl\nS" tester.fr" INCLUDED\n' +
+    'S" eventstest.fth" INCLUDED\n'));
+  v.close();
+  return [imageCard(0, f, 16384)];
+}
+// Its lines, typed at forth -l's prompt (facility.fl not loaded: events.fl needs no other library): each its line, what
+// it types, the keys typed at it, and the tick count as its Enter's read (ticksAt)
+const FEVENTS_LINES = [
+  ['lib hydra lib events', ''],
+  ['event: go : pressed dup . [char] q = if stop-events then keys = . ;', ''],
+  ["' pressed keys ev-press on-event", ''],
+  ['run-events', '97 -1 128 -1 113 -1 ', '\u0100a\u0100\x1b[A\u0100q'],
+  ['run-events', 'interrupt', '\u0100\x03'],
+  ['100 run-events-for 1 .', '1 '],
+  ['keys ev-press off-event run-events 2 .', '2 '],
+  ['5000 keys ev-press await-event . .', '-1 122 ', '\u0100z'],
+  ['50 keys ev-press await-event . .', '0 0 '],
+  [': broke . . stop-events ;', ''],
+  ["' broke 1 ev-note on-event run-events", '0 1 ', '\u0100\x03'],
+  [': busy 2drop begin again ;', ''],
+  ["' busy 5 go on-event 0 5 go signal run-events", 'interrupt', '\u0100\x03'],
+  ['begin again', 'begin: compile only'],
+  [': lp begin again ; lp', 'interrupt', '\u0100\x03'],
+  ["clear-events ' broke 16 ev-note on-event sys-getpid 16 note run-events", '0 16 '],
+  ['run-events', 'interrupt', '\u0100\x03'],
+  ['clear-events run-events 3 .', '3 '],
+  [': soon ." soon " ; : late ." late " ;', ''],
+  [": two sys-ticks ['] late 300 after ['] soon 100 after 2drop run-events sys-ticks swap - 60 80 within . ;", ''],
+  ['two', 'soon late -1 '],
+  ['two ', 'soon late -1 ', '', 32750],
+  ['two  ', 'soon late -1 ', '', 65510],
+  ["' late 60000 after ' soon 50000 after 2drop 100 run-events-for 4 .", '4 '],
+  ['5 .', '5 ', '', 76500],
+  ['100 run-events-for 6 .', 'soon 6 '],
+  ['7 .', '7 ', '', 120000],
+  ['100 run-events-for 8 .', 'late 8 '],
+  [': took 2drop ; \' took 6 go on-event', ''],
+  [': burst 0 ?do 20 0 do i over go signal loop run-events loop drop ;', ''],
+  ['6 1 burst 10 .', '10 '], ['7 1 burst 11 .', '11 '], ['6 51 burst 12 .', '12 '], ['7 51 burst 13 .', '13 '],
+];
+const feBudget = (what, k0, k1, max) => { const l = k => FEVENTS_LINES.find(l => l[0].endsWith('burst ' + k + ' .'));
+  return { what, from: l(k1)[0], to: '\n' + k1, minus: [l(k0)[0], '\n' + k0], per: 1000, max }; };
+
 // The lshell test's card: /lib/shell, HyForth as the shell (or the shell given: the hywin test's, hylang)
 function shellCard(line = '/bin/forth -l', name = 'shell0') {
   fs.mkdirSync(CARD_DIR, { recursive: true });
@@ -4153,6 +4205,18 @@ module.exports = {
       },
       expect: ['Typed: 1/3 FF #b11111111 <3> 1 2 3 \n255 is FF and #b11111111, { and } {\n<-+> -+- --+  -0+00+ \n' +
         '#x255 -#x1 #xFFFF 255 \n0 errors in the number word tests\n\n%'],
+    },
+    {
+      name: 'fevents', what: 'HyForth\'s events (docs/design/plans/EVENTS.md, step 4: /lib/forth/events.fl): eventstest.fth, checked as the test suite checks (handlers, any source\'s, taken away and put on while they run, a handler\'s error and ev-error, after, every, cancel, run-events-for, one run inside another, await-event, notes by their numbers, Ctrl-C twice, the tables full, a MARKER); and at the prompt, with no other library: typed keys, a key waited for, Ctrl-C asked for (while it waits, in a handler, in a loop) and not, a program\'s note, timers over the tick count\'s turns and long past due',
+      init: 't_rc', cycles: 600e6,
+      get machine() {
+        return { sd: feventsCard(), input: '\u0101cd /sd/0; forth <ev.fs; echo status $status\r' +
+          '\u0101forth -l\r' + FEVENTS_LINES.map(l => '\u0101' + l[0] + '\r' + (l[2] || '')).join('') + '\u0101exit\r' };
+      },
+      start(m) { ticksAt(m, FEVENTS_LINES.filter(l => l[3]).map(l => [l[0], l[3]])); },
+      expect: ['\n0 errors in the events tests\nstatus\n%',
+        ...FEVENTS_LINES.map(l => '0:/> ' + l[0] + '\n' + (l[1] && l[1] + '\n') + '0:/> '), '0:/> exit\n'],
+      budgets: [feBudget('HyForth, an event signalled and taken, nobody asking for it', 11, 13, 1000), feBudget('HyForth, an event signalled and given to its handler', 10, 12, 1850)],
     },
     {
       name: 'bootsize', what: 'the boot with a terminal that answers the size asked at once (ESC [ 18 t: the PC tool does), not 80 x 24: the console\'s repaint for it waits till init has the console (the kernel\'s own "task 1: init" is still going out when the answer comes), so no byte is written over another on the serial chip, the kernel\'s line is whole, and the screen is cleared before HydraOS\'s first line',

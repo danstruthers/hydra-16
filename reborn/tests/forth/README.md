@@ -34,3 +34,7 @@ and math libraries) checked in the suite's way, with `tester.fr`'s `T{ ... -> ..
 (`N>STR`); its last lines are typed (`N.`, `N.BASE`, `N.S`, `NFORMAT`, cells in bases that aren't a radix) and the
 count of its errors.  The `fnumbers` test puts it and `tester.fr` on a card of its own, with a `nums.fs` that
 REQUIREs `string.fl`, `hydra.fl` and `numbers.fl` and INCLUDEs them, and compares what's typed.
+
+`eventstest.fth` is HyForth's own too: events (`lib events`: `events.fl`), checked the same way; its last line is the
+count of its errors.  The `fevents` test puts it and `tester.fr` on a card of its own, with an `ev.fs` that loads what
+they need and INCLUDEs them, then types keys, Ctrl-C and timers at `forth -l`.
