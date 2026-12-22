@@ -15,7 +15,7 @@ the rules as built.
 * **C = 0 is success; C = 1 is failure, with the error code in `.A`.  Always**, for every call, with the codes of
   `base/spec/errors.def` (each with its text, and the C library's `errno` for it).
 * A call may change `.A`, `.X`, `.Y`, `r0`-`r15` and the flags; it never touches `$22`-`$7F`.
-* Everything outside the kernel runs with `W = 0` (BIOS ROM page 0 at `$E000`).
+* Everything outside the kernel runs with `W = 1` (the BIOS ROM's resident page at `$E000`).
 * Never edit what's made from `spec/` (`obj/gen/*`; and the SDK's, in Git: `base/sdk/asm/hydra.inc`, `sdk/asm/numbers.inc` and `asmlib.inc`, `sdk/c/include/hydracalls.h` and
   `oserrmap.inc`): change the specification and build.
 
@@ -73,16 +73,20 @@ bank t).  Every fixed address is in `base/include/layout.inc`, and nowhere else.
 
 ## The kernel's pages
 
-* BIOS ROM page 0 has what runs often (the interrupt path, the scheduler, SCALL, kcopy, a task's side of the
-  calls that wait); page 1 the kernel task's side of the task calls (the KCALLs, setting a task up, the boot),
-  memory, TASKINFO; page 2 files; page 3 namespaces; page 4 POST.  Page 0 is the scarce one.
-* The kernel calls a routine on another page with `FARCALL` (the COMMON block's `K_FAR`: `.A`, `.X`, `.Y` and C
-  both ways).  A system call on another page is marked `far` in `base/spec/api.def`: its jump table slot goes to a
+* The kernel's core is BIOS ROM pages 0 and 1 ([its pages](../03-base/kernel.md#the-bios-roms-pages)).  Page 0, always at
+  `$F000`, has the interrupt path, the scheduler, SCALL, kcopy, and every call an irq entry may make, whole; page 1,
+  the resident page, is at `$E000` whenever no far call is running.  Page 0 is the scarce one: what needn't be there
+  goes in page 1.
+* `W` keeps its bit 7 (the speed) at every page change, and the page is compared without it (`W_PAGE`).
+* Page 0's code uses page 1's only where no far call can be running, and says so (`bankcheck: resident`).
+* The kernel calls a routine on another page with `FARCALL` (`common.s`'s `K_FAR`: `.A`, `.X`, `.Y` and C
+  both ways).  A system call outside the core is marked `far` in `base/spec/api.def`: its jump table slot goes to a
   6-byte stub on page 0.
 * A system call that waits ends through `K_NOTE_CHECK` (or `K_NOTE_RETURN` with `E_INTR`), at the program's
   return address, so a note that came is taken on the way out.  A far call's stub ends through `K_NOTE_CHECK`
   itself, so a far call may wait too: it returns `E_INTR`, and the stub takes the note.
-* Code on page 1 or later reaches page 0's routines by `FARCALL` too (`KPRINT`'s `K_PUTSTR` reads page 0's ROM:
+* Code on page 2 or later reaches the core's routines by `FARCALL` too, but for the few in page 0 that need nothing
+  at `$E000` (`base/tools/bankcheck.js`'s `ANYPAGE`), which it may call directly (`KPRINT`'s `K_PUTSTR` reads page 0's ROM:
   a page's own strings are printed a byte at a time, as `task.s` and `post.s` do).
 
 ## Notes
@@ -94,9 +98,8 @@ bank t).  Every fixed address is in `base/include/layout.inc`, and nowhere else.
 
 ## Interrupts
 
-* One path for every line: a line's vector points at its stub in the COMMON block (the same on all 16 BIOS ROM
-  pages), which saves `W` and goes on to the dispatcher, whose main path is in the COMMON block too; the line's
-  owner gets the interrupt in its own task, at its irq entry, with the line in `.A`.  The entry answers `.A = 0`,
+* One path for every line: a line's vector points at its stub in page 0 (`common.s`), which goes on to the dispatcher,
+  whose main path is beside it; `W` is left alone, since all of the path is in page 0.  The line's owner gets the interrupt in its own task, at its irq entry, with the line in `.A`.  The entry answers `.A = 0`,
   or `IRQ_RESCHED` for a task switch.  It runs with IRQs off and never waits.
 * The ACIA's interrupt goes ahead of the VIA's: the VIA's vector is `IRQ_VIA`'s, which looks at the ACIA first (at
   115200 a byte can't wait for the tick's and timer 2's).

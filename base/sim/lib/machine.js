@@ -379,7 +379,7 @@ function createMachine(opt) {
         pend[i] = null; pendN--;
       }
     }
-    if (W !== 0 || PC < 0xF800 || PC >= 0xFA40) return;
+    if (PC < 0xF800 || PC >= 0xFA40) return;
     const name = calls.get(PC);
     if (!name || callFilter && !callFilter.has(name) && !callFilter.has('t' + T)) return;
     const r = taskRam[T], sp = cpu.S;

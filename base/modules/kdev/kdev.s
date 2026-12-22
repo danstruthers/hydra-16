@@ -2197,7 +2197,7 @@ proc_may:
             rts
 
 ; mem: task srv_id's 64K as it sees it: its task RAM, and its RAM bank and paged ROM bank as it has them selected
-; (TASKMEM); the BIOS ROM's page 0 (its own code's: a program runs with W = 0); zeros for the I/O area.  A read or a
+; (TASKMEM); the BIOS ROM's core (its own code's: a program runs with the resident page); zeros for the I/O area.  A read or a
 ; write takes what's in one of those, MBUF bytes at most (the rest in the next request: the kernel's READ ends at a
 ; short count, and cat and cp read on); a write to a ROM, or the I/O area: E_PERM.  Past $FFFF: the end
 h_mem:
@@ -2257,7 +2257,7 @@ h_mem:
             MOVR        r1, TASK_INBOX + RQ_OFFSET          ; Its RAM, and its bank: TASKMEM
             jmp         mem_rw
 
-@bios:                                                      ; The BIOS ROM's page 0 (this task's, too), then zeros
+@bios:                                                      ; The BIOS ROM's core (this task's, too), then zeros
             MOVR        r0, TASK_INBOX + RQ_OFFSET
             LDR         r1, mbuf
             MOVR        r2, m

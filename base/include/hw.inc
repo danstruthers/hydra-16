@@ -14,7 +14,10 @@ CLK_CPS         = 3579545 * CPU_CLOCK_MULT      ; CPU cycles a second
 T_REGISTER      = $FFF0         ; The task: T0-T3 select $0000-$7FFF (zero page and stack included) and the bank registers
 U_REGISTER      = $FFF1         ; The shared macro-page: U0-U3 (shared bank IDs U << 4 | bank & $0F)
 V_REGISTER      = $FFF2         ; The vector RAM's index when no IRQ line is active (BRK's vector, and writes)
-W_REGISTER      = $FFF3         ; The BIOS ROM page at $E000-$FEFF (W0-W3 with a 128K chip)
+W_REGISTER      = $FFF3         ; The BIOS ROM page at $E000-$EFFF (W0-W6), and on a 2.0A board the speed (W7)
+W_RES           = $01           ;   the resident page: at $E000 whenever no far call is running
+W_PAGE          = $7F           ;   the page's bits
+W_SLOW          = $80           ;   slow mode: 3.58 MHz (2.0A; drives nothing on a 1.8D)
 
 ; ---- Each task's bank registers: written at $00 and $01 (the hardware), read back from task RAM (a mirror)
 RAM_BANK        = $00           ; The bank at $8000-$9FFF: $00-$EF the task's own (module m: $m0-$mF), $F0-$FF shared (with U)
@@ -28,7 +31,7 @@ PROM_BANK_SIZE  = $4000
 PROM_SOCKET_BANKS = 32          ; A paged ROM socket's banks (a 512K chip; 8 sockets): socket k holds banks 32k to
                                 ;   32k + 31.  (The board crosses ROM_BANK's bits 2 and 3 on their way to the chips,
                                 ;   which the images allow for; bits 6 and 7 go straight: quirks.md)
-BIOS_BASE       = $E000         ; $E000-$FEFF: BIOS ROM page W
+BIOS_BASE       = $E000         ; $E000-$EFFF: BIOS ROM page W; $F000-$FEFF: page 0, always
 SHARED_BANK     = $F0           ; RAM_BANK values $F0-$FF: shared RAM, macro-page U
 RAM_MODULES     = 15            ; Task RAM modules on daughter cards: 0-14 (banks $m0-$mF)
 
@@ -101,9 +104,9 @@ ACIA_WDC        = 1
 .ifndef ACIA_CHIP
 ACIA_CHIP       = ACIA_ROCKWELL
 .endif
-BIOS_ACIA       = $FDFE         ; The BIOS's chip, on each of its pages (ACIA_ROCKWELL or ACIA_WDC): the paged ROM's
+BIOS_ACIA       = $FDFE         ; The BIOS's chip, in the fixed page (ACIA_ROCKWELL or ACIA_WDC): the paged ROM's
                                 ;   serial drivers read it, so the paged ROM is one image for both
-BIOS_SUMFIX     = $FEFE         ; (2) Each BIOS page's checksum's fix: its CRC ($E000-$FEFF) comes out 0 (build.js)
+BIOS_SUMFIX     = $FEFE         ; (2) The BIOS's checksum's fix: a page's CRC ($E000-$FEFF) comes out 0 (tools/biosimg.js)
 
 ; ---- YM2151 (port 4, $FF40)
 YM_REG          = $FF40         ; Write: select a register

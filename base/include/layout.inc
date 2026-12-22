@@ -454,7 +454,7 @@ EXIT_MSG_MAX    = 31            ;   (31 characters and the 0)
 EX_NONE         = 0
 EX_HELD         = 1
 
-; ---- Namespaces (kernel/ns.s, BIOS ROM page 3).  A namespace is the mount entries with its number; a task names
+; ---- Namespaces (kernel/ns.s, BIOS ROM page 6).  A namespace is the mount entries with its number; a task names
 ; one (tasks share one till one of them changes it: then it gets a copy).  An entry is one member of the union at
 ; a mount point: a server's device letter and spec, and a path in that server.  The mount points and the paths are
 ; strings in a pool, shared, each counted by the entries using it

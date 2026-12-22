@@ -1,7 +1,7 @@
 ; ****************************************************************************
 ; run.s - bank programs (reborn/docs/design/plans/RUN.md): a task's code cache, the loader, RUN and a run's end,
-; SPAWN_RUN, a bank program in a task of its own.  The calls' entries and the run itself are on page 0 (a program runs
-; with page 0 at $E000, where the jump table is); the cache and the loader on BIOS ROM page 5.
+; SPAWN_RUN, a bank program in a task of its own.  The calls' entries and the run itself are in the resident page (it's
+; at $E000 as a program runs); RUN's own work and the cache on BIOS ROM page 8, the loader on page 9.
 ;
 ; A bank program's file is a HYX2 header (HF_BANK) and an o65 module after it, as ld65 links it (sdk/asm/bank.cfg):
 ; its text (its own HYX2 header first: its name, its main), data and BSS one after another from $8000, its zero page
@@ -93,7 +93,7 @@ K_RUN:
             jsr         run_core
             jmp         K_NOTE_CHECK                        ; (A note pending: the caller's, taken on the way out)
 
-; RUN's work: the program ready (page 5), the stack it returns with kept in its frame, its main called; then the
+; RUN's work: the program ready (page 8), the stack it returns with kept in its frame, its main called; then the
 ; run's end.  OUT: as RUN's
 run_core:
             FARCALL     K_RUN_PREP
@@ -109,7 +109,7 @@ run_core:
 ; A run's end (EXITS's, in a program running in place).  IN: .A = the code; r0 = the message, or 0
 K_RUN_EXIT:
             pha
-            ldy         #0                                  ; Its message (EXITS's way, on page 0: a note's name is
+            ldy         #0                                  ; Its message (EXITS's way, in the resident page: a note's name is
             lda         r0                                  ;   here)
             ora         r0 + 1
             beq         @msgend
@@ -185,7 +185,7 @@ K_BANK_START:
             jmp         K_EXITS
 
 ; ****************************************************************************
-.segment "KCODE_P5"
+.segment "KCODE_P8"
 
 ; RUN's first half: the program found in the cache (or loaded), its frame made, the task its.  IN: as RUN's.  OUT:
 ; C = 0: its bank in the window, R_ENTRY its main, r0 its arguments, TK_RBANK and TK_RFRAME its; or C = 1, .A = the
@@ -293,7 +293,7 @@ run_frame:
             sta         (K_PTR),Y
             jsr         re_stamp
             ldx         #1                                  ; Its data as it was loaded, its BSS cleared: a new
-            jsr         rf_data                             ;   run's, as a new load's
+            FARCALL     rf_data                             ;   run's, as a new load's
             jsr         re_at
             ldy         #RFR_PBANK                          ; The run it's in (if any) ...
             lda         TK_RBANK
@@ -678,10 +678,10 @@ K_BANK_TASKLOAD:
             sta         R_ENTRY
             jsr         rl_pre                              ; (Its header, text and data in one read, if it can)
             bcs         :+
-            jsr         rl_body
+            FARCALL     rl_body
             bra         :++
 :
-            jsr         rl_load
+            FARCALL     rl_load
 :
             php
             pha
@@ -727,7 +727,7 @@ RL_PRE      = LINKED - O65_HSIZE - 1
 RL_LEN      = HX_SIZE + O65_HSIZE + 1   ; (The headers', the HYX2 and the o65, with its options' end)
 rl_pre:
             jsr         rc_first
-            bcs         @rts
+            jcs         @rts
             sec                                             ; Its text's and data's length, under a bank's room
             lda         TA_PATH + HX_LENGTH
             sbc         #<RL_LEN
@@ -735,7 +735,7 @@ rl_pre:
             lda         TA_PATH + HX_LENGTH + 1
             sbc         #>RL_LEN
             sta         r1 + 1
-            bcc         @rts
+            jcc         @rts
             cmp         #>(RB_TOP - LINKED)
             bcs         @rts
             clc                                             ; ... and the o65 header's
@@ -749,7 +749,7 @@ rl_pre:
             sta         r0
             lda         #>RL_PRE
             sta         r0 + 1
-            jsr         rl_readx                            ; (The file's at its HYX2 header's end: K_LOAD's)
+            FARCALL     rl_readx                            ; (The file's at its HYX2 header's end: K_LOAD's)
             bcs         @rts
             ldx         #O65_HSIZE - 1                      ; Its header, then the task's RAM as it was
 :
@@ -781,7 +781,7 @@ rl_pre:
             lda         #RL_LEN
             sta         RS_TEXT
             stz         RS_TEXT + 1
-            jsr         rl_form
+            FARCALL     rl_form
             bcs         @rts
             lda         #$FF
             sta         RS_TEXT + 1
@@ -1200,7 +1200,7 @@ rl_prog:
             sta         L_TASK                              ;   bank's scratch)
             jsr         rc_first
             bcs         @close
-            jsr         rl_head
+            FARCALL     rl_head
             bcs         @close
             ldx         #3
 :
@@ -1216,7 +1216,7 @@ rl_prog:
             and         #HF_BANK | HF_TASK
             cmp         #HF_BANK
             bne         @noexec
-            jsr         rl_body
+            FARCALL     rl_body
             bra         @close
 
 @noexec:
@@ -1232,12 +1232,14 @@ rl_prog:
 @done:
             rts
 
+
+.segment "KCODE_P9"
 ; A module from L_FD (its o65 module at L_TASK in the file) into the cache.  IN: R_ENTRY + 1 = RF_PROG (a program: no
 ; imports; its run frame after its BSS) or 0 (a child); R_ENTRY = where its zero page goes; R_ID its file's identity.
 ; OUT: C = 0, R_BANK and R_ENT it (its bank in the window, the entry made but its stamp); or C = 1, .A = the error
 ; (E_NOEXEC: not a module this loader takes)
 rl_load:
-            jsr         rc_first                            ; Its header, in the first bank's scratch
+            FARCALL     rc_first                            ; Its header, in the first bank's scratch
             jcs         rl_rts
             jsr         rl_head
             jcs         rl_rts
@@ -1309,7 +1311,7 @@ rl_body:
             pha
             dex
             bpl         :-
-            jsr         rc_place
+            FARCALL     rc_place
             sta         K_TMP2
             php
             pla
@@ -1331,7 +1333,7 @@ rl_body:
             sec
             sbc         RS_HDR + O65_ZBASE
             sta         RS_ZPD
-            jsr         re_at                               ; (Its room's end)
+            FARCALL     re_at                               ; (Its room's end)
             ldy         #RE_END
             lda         (K_PTR),Y
             sta         RS_LIM
@@ -1498,7 +1500,7 @@ rl_body:
             beq         @entry                              ;   data's copy (past the frame), made now
             jsr         rl_frame
 @entry:
-            jsr         re_at                               ; ---- Its entry
+            FARCALL     re_at                               ; ---- Its entry
             ldy         #RE_TABLE                           ; (Its frame: past its BSS)
             lda         RS_END
             sta         (K_PTR),Y
@@ -2081,6 +2083,8 @@ rl_reloc:
 :
             rts
 
+
+.segment "KCODE_P8"
 ; ****************************************************************************
 ; Children (BANK_LOAD's): a module of a caller's, its functions called by the caller itself (the bank in the window, a
 ; jsr, the bank put back: sdk/c/lib/bankprog.s), its imports the caller's exports
@@ -2109,7 +2113,7 @@ K_BANK_LOAD:
             sta         R_LB
             lda         L_PATH + 1                          ; (Its path and the exports' not in the window)
             jsr         rc_window
-            bcs         @fault
+            jcs         @fault
             lda         L_ARGS + 1
             jsr         rc_window
             bcs         @fault
@@ -2128,12 +2132,12 @@ K_BANK_LOAD:
             bcs         @file
             sta         L_FD
             stz         L_TASK                              ; (Its o65 module from the file's start)
-            jsr         rl_load
+            FARCALL     rl_load
             php
             pha
             lda         L_FD
             FARCALL     K_CLOSE
-            jsr         rl_lfree
+            FARCALL     rl_lfree
             pla
             plp
             bcs         @why
@@ -2259,6 +2263,8 @@ K_BANK_FLUSH:
             clc
             rts
 
+
+.segment "KCODE_P9"
 ; Its imports (the o65 list after its data: a count, then each name, zero-terminated).  A program has none.  A child's
 ; go into the loader bank (each its name, its place in a hash chain, its address), and each one's address is found in
 ; its caller's exports (rl_resolve).  OUT: C = 1, .A = the error (E_NOEXEC: a program's import, or too many, or too
@@ -2712,11 +2718,14 @@ rl_exports:
             sec
             rts
 
-.segment "KRODATA_P5"
+.segment "KRODATA_P8"
 
-rl_bx:      .byte       "BX", 1
 rl_hyx2:    .byte       "HYX2"
-rl_o65:     .byte       1, 0, "o65", 0
 rc_idbytes: .byte       SR_QTYPE, SR_QVERS, SR_LENGTH, SR_LENGTH + 1, SR_LENGTH + 2, SR_LENGTH + 3
             .byte       SR_MTIME, SR_MTIME + 1, SR_MTIME + 2, SR_MTIME + 3, SR_DEV, SR_INST, $FF
 rn_bits:    .byte       $01, $02, $04, $08, $10, $20, $40, $80
+
+.segment "KRODATA_P9"
+
+rl_bx:      .byte       "BX", 1
+rl_o65:     .byte       1, 0, "o65", 0

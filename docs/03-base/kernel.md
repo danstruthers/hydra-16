@@ -27,7 +27,7 @@ together.  Each section names its source in `base/kernel/`; the design behind al
 * **Every task is kept apart by the hardware.**  A task's `$0000-$7FFF` is its own; it reaches another task's memory
   only through the kernel.
 * **Nothing outside the kernel changes `T`, `V` or `W`.**  Programs call the kernel in BIOS page 0, which is always
-  at `$F000-$FFFF`; the page at `$E000-$EFFF` is the kernel's business.  W7, the CPU's speed, is set through the
+  at `$F000-$FFFF`, with its resident page at `$E000`; the page at `$E000-$EFFF` is the kernel's business.  W7, the CPU's speed, is set through the
   kernel too.  (`base/tools/check.js` checks every module for writes to them.)
 * **The kernel task is never preempted.**  Its work (a KCALL) runs to its end, so the kernel's tables need no locks.
 * **A server never waits.**  When it can't answer yet, it says so, and the kernel makes the client wait
@@ -51,23 +51,39 @@ ROM](../02-hardware/architecture.md#the-bios-rom) is the hardware.
 
 | Page | What's there |
 | :--- | :----------- |
-| 0, at `$F000-$FFFF` | The kernel's common code: the reset stub ([the boot](boot.md#the-reset-stub)) and the vectors (`$FFFA`); the **COMMON block**, the interrupt entry and exit and `K_FAR`, the kernel's far call between pages; the **jump table** at `$F800` (192 slots of 3 bytes); and what runs most often (the interrupt path, the scheduler, SCALL and kcopy) as far as it fits.  The I/O space and the FFF registers take its last 256 bytes |
-| 1-127, at `$E000-$EFFF` | The rest of the kernel, a page at a time: tasks and memory, notes, files, environments and pipes, namespaces, `SPAWN` and the loader, bank programs, POST.  The pages it doesn't use are room to grow |
+| 0, the **fixed page**, at `$F000-$FFFF` | The reset stub ([the boot](boot.md#the-reset-stub)) and the vectors (`$FFFA`); all that runs in an interrupt, and the notes an interrupt sends; the scheduler, SCALL, KCALL and kcopy; `K_FAR`, the kernel's far call between pages; the **jump table** at `$F800` (192 slots of 3 bytes) and the far calls' stubs.  The I/O space and the FFF registers take its last 256 bytes |
+| 1, the **resident page** | At `$E000-$EFFF` whenever no far call is running: the rest of the core.  The boot, the bring-up console, notes, the small calls, `EXITS`, `WAIT` and `RUN`'s entries, a task's first instructions, the errors' texts |
+| 2 | Tasks (setting one up), semaphores |
+| 3 | What the kernel knows of the tasks, memory, the clock |
+| 4 | Files and pipes |
+| 5 | Environments, `SPAWN` and the loader |
+| 6 | Namespaces |
+| 7 | POST, the debugger |
+| 8, 9 | Bank programs: `RUN` and the code cache; their loader |
+| 10-127 | Room to grow |
+
+Pages 0 and 1 are the **core**: 8K, at `$E000-$FFFF` for every program and for all the kernel's work that isn't on
+another page.  Its routines call each other with a plain `jsr`.
 
 * **Changing `W` changes only `$E000-$EFFF`**, never the code in page 0, so page 0 can change pages under itself:
-  every page change happens there.  W7, the CPU's speed, shares the register: every page change keeps it as it was.
+  every page change happens there.  A far call puts back the page it came from.
+* **An interrupt leaves `W` alone.**  Its path is all in page 0, with the calls an interrupt entry may make, so it runs
+  whatever page is at `$E000`.  Only a task switch keeps `W`, in the task's frame.
+* **The build checks every page** (`base/tools/bankcheck.js`): no instruction on one page uses a label on another, but
+  through a far call.  The other pages may call a few of page 0's routines directly, those that need nothing in page 1.
+* W7, the CPU's speed, shares the register: every page change keeps it as it was.
 * **Page 0** also holds `BIOS_ACIA`, the serial chip the BIOS is built for (0 a Rockwell R65C51, 1 a WDC W65C51N),
   which the paged ROM's serial drivers read.
 * **Each page** holds its number (POST reads it) and two bytes that make its checksum (the hardware test's CRC) 0, set
   by the build.
 
-Page 0 is the scarce one: 4K, less the last 256 bytes; the others have plenty.  A system call whose routine is on
-another page is marked `far` in `api.def`: its jump table slot goes to a 6-byte stub on page 0 that makes the far call,
+Page 0 is the scarce one: 4K, less the last 256 bytes; the others have plenty.  A system call whose routine isn't in
+the core is marked `far` in `api.def`: its jump table slot goes to a 6-byte stub on page 0 that makes the far call,
 which costs about 100 cycles.  `node tools/budget.js` shows each page's use.
 
-On a 1.8D board the BIOS ROM's pages are 8K, all at `$E000-$FFFF` (W0-W5): the kernel is 16 of them, 128K, and since
-changing `W` changes all the code under the CPU, the reset stub (at `$E000`), the COMMON block (at `$FD00`) and the
-vectors are the same bytes on every page ([the quirks](../02-hardware/quirks.md#changing-w-changes-the-code)).
+On a 1.8D board the BIOS ROM's pages are 8K, all at `$E000-$FFFF` (W0-W5), and changing `W` changes all the code under
+the CPU.  Its image is made from the same link (`base/tools/biosimg.js`): 16 pages, 128K, each a 4K page with a copy of
+page 0 after it, so page 0 is at `$F000-$FFFF` there too, whatever `W` holds ([the quirks](../02-hardware/quirks.md#changing-w-changes-the-code)).
 
 ---
 
@@ -236,8 +252,8 @@ empties the cache (and sets how many banks it may have).
 
 There's **one path for every interrupt line**:
 
-1. The line's entry in the vector RAM points to its stub in the COMMON block, in page 0.
-2. The stub saves `W` and goes to the dispatcher on page 0, with `.A` = the line, and the interrupted task's frame begun
+1. The line's entry in the vector RAM points to its stub in page 0 (`common.s`).
+2. The stub goes to the dispatcher, beside it, with `.A` = the line, and the interrupted task's frame begun
    on its own stack.
 3. The dispatcher finds the line's **owner** and switches `T` to it: the owner's interrupt entry runs **in its own
    task**, with its zero page, its stack and its banks (its module at `$A000`), with `.A` = the line and `.X` = the
@@ -248,7 +264,7 @@ There's **one path for every interrupt line**:
 **The rules for an interrupt entry:**
 
 * It runs with interrupts off, and **never waits**.
-* It has **about 89 cycles**: the whole path takes about 111 of the 200 that interrupts may be held off (7 more for
+* It has **about 108 cycles**: the whole path takes about 92 of the 200 that interrupts may be held off (7 more for
   the ACIA's when the VIA's comes with it).  It may end with `jmp NOTE_QUEUE`, whose `.A = 0` is its answer.
 * It wakes its clients by **adding 1 to its event count** (`inc TASK_EVENT`), never with `WAKE`, and sends a note to a
   note group with `NOTE_QUEUE` (the console's Ctrl-C).

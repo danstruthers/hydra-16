@@ -180,7 +180,7 @@ offset (`main+14`); a count is decimal.
 ```
 /> db /sd/0/sample/hi Ann Bob
 task 4
-PC=0830 A=30 X=FF Y=48 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0830 A=30 X=FF Y=48 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0830  A5 02     lda $02
 db> l /pc/hi.lbl
 8 symbols
@@ -189,13 +189,13 @@ db> l /lib/as/hydra.inc
 db> b main+14
 db> c
 breakpoint 1
-PC=0844 A=41 X=FF Y=48 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0844 A=41 X=FF Y=48 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0844  A9 52     lda #$52                 ; main+14
 db> n 4
 0846  85 02     sta r0                   ; main+16
 0848  A9 08     lda #$08                 ; main+18
 084A  85 03     sta r0+1                 ; main+1A
-PC=084C A=08 X=FF Y=48 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=084C A=08 X=FF Y=48 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 084C  20 53 F9  jsr PUTS                 ; main+1C
 db> x
 db> c

@@ -29,13 +29,12 @@ may hold any page, and W7 may have the CPU at 7.16 MHz or at 3.58 (slow mode).  
 The reset stub, in page 0:
 
 * interrupts off (`sei`), decimal mode off;
-* `stz W_REGISTER`: W7 clear, so the CPU runs at 7.16 MHz from here on, and `$E000-$EFFF` shows page 0 again until the
-  kernel picks a page;
+* `W` = 1: W7 clear, so the CPU runs at 7.16 MHz from here on, and `$E000-$EFFF` shows page 1, the kernel's
+  resident page;
 * `T` = 0 (the kernel task's RAM and stack), the stack pointer at `$FF`, then `BOOT`.
 
 On a 1.8D board, `W` pages all of `$E000-$FFFF`, 8K at a time, so the CPU may start on any of the 16 pages: every
-page's RESET vector points to `$E000`, every page's first instruction there is `stz W_REGISTER`, which selects page 0,
-and the CPU fetches the next instruction from page 0, at `$E003`.  The CPU runs at 3.58 MHz there, with no slow mode.
+page has the same bytes at `$F000-$FFFF`, page 0's, so the reset stub is there on all of them.  The CPU runs at 3.58 MHz there, with no slow mode.
 
 From here the boot runs in **task 0, the kernel task**, with interrupts off, in five steps.
 
@@ -84,8 +83,8 @@ It can't use the stack while it does this: changing `T` changes the stack page u
 
 ## Step 3: the interrupts
 
-`IRQ_INIT` (`irq.s`) writes all 16 entries of the vector RAM: each line's entry points to its stub in the COMMON block,
-in page 0.  It sets every line's owner to nobody, then gives the **VIA's line, 0, to the kernel**: the VIA's
+`IRQ_INIT` (`irq.s`) writes all 16 entries of the vector RAM: each line's entry points to its stub in page 0
+(`common.s`).  It sets every line's owner to nobody, then gives the **VIA's line, 0, to the kernel**: the VIA's
 timer 1 is the system's tick.  The VIA's line also carries timer 2 and CA1, which the kernel passes on as lines of
 their own (16 and 17) to the drivers that own them ([the kernel](kernel.md#interrupts)).
 

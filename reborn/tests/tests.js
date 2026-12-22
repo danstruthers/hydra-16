@@ -3982,8 +3982,8 @@ module.exports = {
         const run = m.run;                                      //   from REBOOT to BOOT_DONE: a boot's stretch, not a
         m.run = (...a) => {                                     //   driver's; the shorter ones are still judged.  Its I
           const r = run.apply(m, a);                            //   lets interrupts in a moment at a time: the stretches
-          const hwt = e => e[4] >> 16 === 4 && (e[4] & 0xFFFF) >= 0xA000 && (e[4] & 0xFFFF) < 0xE000;   // between, from
-          for (let i = m.iOffTop.length - 1; i >= 0; i--) if (m.iOffTop[i][0] > 1e6 || hwt(m.iOffTop[i])) m.iOffTop.splice(i, 1);   //   its bank with POST's W page (4), are its own
+          const hwt = e => e[4] >> 16 === 7 && (e[4] & 0xFFFF) >= 0xA000 && (e[4] & 0xFFFF) < 0xE000;   // between, from
+          for (let i = m.iOffTop.length - 1; i >= 0; i--) if (m.iOffTop[i][0] > 1e6 || hwt(m.iOffTop[i])) m.iOffTop.splice(i, 1);   //   its bank with POST's W page (7), are its own
           return r;
         };
       },
@@ -16234,7 +16234,7 @@ module.exports = {
       },
       expect: ['db> n 2\n0832  20 48 08  jsr $0848\n3breakpoint 1\nPC=084E A=33 ', 'db> s\nPC=084F A=03 ', 'db> c\n2breakpoint 1\nPC=084E A=32 ',
         'db> u 0852\nPC=0852 A=01 ', 'db> n\n1PC=0855 A=00 ', 'db> u 0835\nPC=0835 A=00 ', 'db> u 083E\n!PC=083E A=90 X=01 ',
-        'db> n\nPC=E', 'db> c\n.PC=E', 'db> s\nit can\'t be stepped here: in a call, or a step over still running (c runs it on)\n',
+        'db> n\nPC=F', 'db> c\n.PC=F', 'db> s\nit can\'t be stepped here: in a call, or a step over still running (c runs it on)\n',
         'db> q\n\n% echo $status\n\n% '],
     },
     {

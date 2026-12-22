@@ -53,25 +53,26 @@ with no change to its code.
 
 ### The pages
 
-A first division, by the sizes above (the far-call stubs grow a little):
+As built (step 2):
 
-| Page | Holds | About |
+| Page | Holds | Bytes |
 | :-- | :-- | --: |
-| 0, fixed | interrupts, the far call, the jump table and its stubs, the scheduler, `SCALL` and `KCOPY`, `K_TRAP` | 3,100 of 3,840 |
-| 1, resident | the boot, the bring-up console, notes, the small calls, the tasks' part of the core, `RUN`'s entry, the error texts | 3,200 of 4,096 |
-| 2 | `task.s`, `sem.s` | 3,550 |
-| 3 | `info.s`, `mem.s`, `time.s` (without the time chip) | 3,350 |
-| 4 | `file.s` | 2,950 |
-| 5 | `env.s`, `load.s` | 3,250 |
-| 6 | `ns.s` | 2,700 |
-| 7 | POST, the debugger, the time chip | 2,500 |
-| 8, 9 | `run.s`, in two | 4,800 |
+| 0, fixed | the reset entry, interrupts, the notes they send, the far call, the jump table and its stubs, the scheduler, `SCALL`, `KCALL` and `KCOPY`, `K_TRAP` | 3,402 of 3,840 |
+| 1, resident | the boot, the bring-up console, the rest of notes, the small calls, the tasks' part of the core, `RUN`'s entry, the error texts | 2,906 of 4,095 |
+| 2 | `task.s`, `sem.s` | 3,544 |
+| 3 | `info.s`, `mem.s`, `time.s` (without the time chip) | 3,545 |
+| 4 | `file.s` | 2,919 |
+| 5 | `env.s`, `load.s` | 3,206 |
+| 6 | `ns.s` | 2,682 |
+| 7 | POST, the debugger; the time chip to come | 2,159 |
+| 8 | `run.s`: `RUN`, the code cache | 2,273 |
+| 9 | `run.s`: the loader | 2,678 |
 
 * `base/tools/bankcheck.js` finds an instruction in one bank of a module that uses a label in another. It checks the
   kernel's pages too from here on: a `jsr` left over a new boundary is this work's likeliest mistake, and the linker
   doesn't notice it.
-* Every page's last bytes hold its number and its checksum's fix. In the fixed page the number is where `W` = 0 shows
-  it at `$E000-$EFFF`: under `$FFFE`, which the vector RAM answers instead.
+* Every page's last byte is its number, which `tools/biosimg.js` puts in. The fixed page's is at `$EFFF` when `W` = 0, and
+  at `$FFFF` otherwise, which the vector RAM answers instead. The checksum's fix is in the fixed page (`$FEFE`).
 * `BIOS_ACIA` stays at `$FDFE`. A new byte beside it, `BIOS_BOARD`, says which board the BIOS is for.
 
 ### Interrupts
@@ -79,7 +80,7 @@ A first division, by the sizes above (the far-call stubs grow a little):
 Today every interrupt saves `W`, sets page 0 and puts `W` back, about 19 cycles of the 200 that interrupts may be off.
 The path is all in the fixed page now, so it needn't touch `W`: only a task switch saves it. That needs one rule: the
 calls an irq entry may make (`WAKE`, `NOTE_QUEUE` and their like: `api.def` says which) are in the fixed page, whole.
-The build checks it.
+The build checks it (`bankcheck`: page 0 uses nothing of another page, but where a line says why it may).
 
 ### The far call and W7
 
@@ -126,7 +127,9 @@ Each ends with the whole test suite green, and is committed on V2.0A.
    *all 18 of the base's tests and HydraOS's 442 pass.*
 2. **The new layout, on 1.8D.** The kernel in 4K pages with the resident page, the 1.8D image made from it, the new
    interrupt path, `bankcheck` on the kernel. The emulator is unchanged, so every test compares like with like.
-   *Then it's tried on your board: the first real proof.*
+   *Then it's tried on your board: the first real proof.*  *Done 2026-12-22, but for the*
+   *board: all 18 of the base's tests and HydraOS's 442 pass, two of them changed to expect `W` = 1 and a kernel routine*
+   *now at `$F000`. No budget is missed. The longest time with interrupts off in the suite is 190 cycles, from 199.*
 3. **The emulator's 2.0A.** `--board 2.0A`: the fixed page, `W0-W7`, the clocks and slow ports, `$FFF4`, 15 modules, the
    MCP7940N. In all three cores.
 4. **2.0A boots.** The 2.0A images, `BIOS_BOARD`, the timing split, POST. The suite runs for both boards from here on.

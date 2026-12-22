@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; mem.s - memory (BIOS ROM page 1: far calls; docs/design/reimplementation-from-scratch.md, §10.5).  The kernel manages
+; mem.s - memory (BIOS ROM page 3: far calls; docs/design/reimplementation-from-scratch.md, §10.5).  The kernel manages
 ; pages and banks; finer allocation is the language runtimes' (malloc, ALLOT ...), which know their own needs.
 ;   Task RAM: BREAK moves the end of the program's data (from its module's HX_TOP up); PAGES_ALLOC and PAGES_FREE
 ;     give runs of 256-byte pages above it, from the top of its RAM down (a bitmap in its OS area: TA_PAGEMAP).  The top
@@ -14,7 +14,7 @@
 
 .include "kdefs.inc"
 
-.segment "KCODE_P1"
+.segment "KCODE_P3"
 
 ; ****************************************************************************
 ; A task's start (from K_TASK_START and K_DRIVER_MAIN, in the new task): its break at its module's top (a RAM
@@ -812,5 +812,5 @@ m_modgood:
             and         r0 + 1
             rts
 
-.segment "KRODATA_P1"
+.segment "KRODATA_P3"
 M_BIT8:     .byte       $01, $02, $04, $08, $10, $20, $40, $80

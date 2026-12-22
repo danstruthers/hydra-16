@@ -100,21 +100,21 @@ function labels(file = path.join(BASE, 'obj', 'kernel', 'bios.dbg')) {
     const text = fs.readFileSync(file, 'latin1').split(/\r?\n/);
     for (const line of text) {
       const m = line.match(/^seg\tid=(\d+),.*ooffs=(\d+)/);
-      if (m) segPage.set(+m[1], Math.floor(+m[2] / 0x2000));
+      if (m) segPage.set(+m[1], Math.floor(+m[2] / 0x1000));
     }
     for (const line of text) {
       const m = line.match(/^sym\tid=\d+,name="(\w+)",.*val=0x([0-9A-F]+),seg=(\d+),type=lab/);
       if (!m || !segPage.has(+m[3])) continue;
       const v = parseInt(m[2], 16), page = segPage.get(+m[3]);
       lists[page].push([v, m[1]]);
-      if (!byName.has(m[1]) || page === 0) { byName.set(m[1], v); pageOf.set(m[1], page); }
+      if (!byName.has(m[1]) || page === 0) { byName.set(m[1], v); pageOf.set(m[1], page || -1); }
     }
   }
   for (const l of lists) l.sort((a, b) => a[0] - b[0]);
   const at = (pc, page = 0) => {
     if (pc < 0xE000) return pc >= 0xA000 ? 'PROM:' + hx(pc, 4) : 'RAM:' + hx(pc, 4);
     let best = null;
-    for (const e of lists[pc >= 0xFD00 ? 0 : page & 15]) { if (e[0] <= pc) best = e; else break; }   // (COMMON: page 0's names)
+    for (const e of lists[pc >= 0xF000 ? 0 : page & 15]) { if (e[0] <= pc) best = e; else break; }
     return best ? best[1] + (pc > best[0] ? '+' + (pc - best[0]) : '') : hx(pc, 4);
   };
   return { byName, pageOf, at };
@@ -204,7 +204,7 @@ function modLabel(mod, label) {
 // null
 function breakSpec(spec, lbl, prom) {
   let m;
-  if (lbl.byName.has(spec)) return { pc: lbl.byName.get(spec), page: lbl.pageOf.get(spec) || 0, bank: -1 };
+  if (lbl.byName.has(spec)) return { pc: lbl.byName.get(spec), page: lbl.pageOf.get(spec), bank: -1 };
   if ((m = spec.match(/^([0-9a-f]):\$?([0-9a-f]{1,4})$/i))) return { pc: parseInt(m[2], 16), page: parseInt(m[1], 16), bank: -1 };
   if ((m = spec.match(/^\$?([0-9a-f]{1,4})$/i))) return { pc: parseInt(m[1], 16), page: -1, bank: -1 };
   if ((m = spec.match(/^(\w+):(\w+)$/))) {
@@ -466,7 +466,7 @@ function main(argv, env = {}) {
     else if (a === '--watch-pc') {
       const w = next(), pc = lbl.byName.has(w) ? lbl.byName.get(w) : parseInt(w.replace(/^\$/, ''), 16);
       if (!(pc >= 0)) { console.error('--watch-pc: ' + w + '?'); process.exit(2); }
-      opt.pcWatches.push({ pc, page: lbl.pageOf.get(w) || 0 });
+      opt.pcWatches.push({ pc, page: lbl.pageOf.has(w) ? lbl.pageOf.get(w) : 1 });
     } else { console.error('run.js: ' + a + '?  (see the top of sim/run.js)'); process.exit(2); }
   }
   if ((opt.pcDir || opt.pcDrives || opt.ninep) && !createPcHost) { console.error('--pc-dir, --pc-drives, --9p: HydraOS\'s (reborn/sim/run.js)'); process.exit(2); }

@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; file.s - files (BIOS ROM page 2: far calls; docs/design/reimplementation-from-scratch.md, §12).
+; file.s - files (BIOS ROM page 4: far calls; docs/design/reimplementation-from-scratch.md, §12).
 ;
 ; An fd (TA_FD, in the task's OS area) names a channel, in the kernel task: its server's task and device letter,
 ; the server's fid, its mode and qid type, its offset, and how many fds name it (K_CH_*).  A request is a block in
@@ -18,13 +18,13 @@
 ; with an inc or a dec, IRQs off); a channel is taken, and a device found, in KCALLs.
 ;
 ; A name is made whole and clean here (the current directory before a relative one; ".", "..", "//"), then found in
-; the namespace (ns.s, page 3): its candidates, tried in turn till one is there (a member whose device is gone,
+; the namespace (ns.s, page 6): its candidates, tried in turn till one is there (a member whose device is gone,
 ; E_NODEV, is passed over as one without the name: a RAM disk stopped leaves /bin's union working).  A channel
 ; opened on a mount point with more members than one is a union directory: a READ reads the members in turn.
 
 .include "kdefs.inc"
 
-.segment "KCODE_P2"
+.segment "KCODE_P4"
 
 ; ****************************************************************************
 ; Opening and closing
@@ -1009,7 +1009,7 @@ f_chset:
             jmp         f_setoff
 
 ; ****************************************************************************
-; Names: the current directory, and the namespace (its tables: ns.s, page 3)
+; Names: the current directory, and the namespace (its tables: ns.s, page 6)
 
 ; CHDIR: change the current directory.  IN: r0 = its path.  OUT: C = 0; or C = 1, .A = E_NOTDIR, or as OPEN's
 K_CHDIR:
@@ -1538,5 +1538,5 @@ K_FD_INHERIT:
             ldx         K0_TMP
             rts
 
-.segment "KRODATA_P2"
+.segment "KRODATA_P4"
 f_s_pipe:   .byte       "#|/pipe", 0

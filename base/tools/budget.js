@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // ****************************************************************************
-// budget.js - what the build used, and what's left (docs/design/reimplementation-from-scratch.md, §16): BIOS ROM page 0
-// (the kernel, its jump table, the COMMON block), each module's ROM and RAM, and each test RAM program's RAM.  The
+// budget.js - what the build used, and what's left (docs/design/reimplementation-from-scratch.md, §16): the BIOS ROM's
+// pages (kernel/bios.cfg), each module's ROM and RAM, and each test RAM program's RAM.  The
 // time budgets (IRQ latency, SCALL, kcopy, load times) are measured by the tests: sim/test.js.
 //
 // Usage: node tools/budget.js          (after a build)
-// From Node: report(root, { modules, tests, progs, programs, samples, games, entries }) gives { text, page0Free, ... }.
+// From Node: report(root, { modules, tests, progs, programs, samples, games, entries }) gives { text, free, ... }.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -23,21 +23,19 @@ function segments(map) {
 
 function report(root, built = {}) {
   const lines = [], seg = segments(path.join(root, 'obj', 'kernel', 'bios.map'));
-  const kernelEnd = Math.max(...['RESET_P0', 'KCODE', 'KRODATA'].filter(s => seg[s]).map(s => seg[s].end + 1));
-  const page0Free = (seg.JUMPTABLE ? seg.JUMPTABLE.start : 0xF800) - kernelEnd;
-  const jt = seg.JUMPTABLE ? seg.JUMPTABLE.size : 0;
-  lines.push('BIOS ROM page 0:');
-  lines.push('  kernel        ' + hx(0xE000) + '-' + hx(kernelEnd - 1) + '  ' + String(kernelEnd - 0xE000).padStart(5) + ' bytes (code ' +
-    (seg.KCODE ? seg.KCODE.size : 0) + ', data ' + (seg.KRODATA ? seg.KRODATA.size : 0) + '); ' + page0Free + ' free before the jump table');
-  lines.push('  jump table    ' + hx(0xF800) + '-' + hx(0xF800 + jt - 1) + '  ' + String(jt).padStart(5) + ' bytes (' + jt / 3 + ' slots)');
-  if (seg.COMMON_P0) lines.push('  COMMON block  ' + hx(seg.COMMON_P0.start) + '-' + hx(seg.COMMON_P0.end) + '  ' + String(seg.COMMON_P0.size).padStart(5) + ' bytes, on every page');
-  for (const [p, what] of [[1, 'tasks, memory, notes'], [2, 'files, names, pipes'], [3, 'namespaces, SPAWN and the loader'], [4, 'POST']]) {
-    const code = seg['KCODE_P' + p], data = seg['KRODATA_P' + p];
-    if (!code && !data) continue;
-    const used = (code ? code.size : 0) + (data ? data.size : 0);
-    lines.push('BIOS ROM page ' + p + ' (' + what + '): ' + used + ' bytes (code ' + (code ? code.size : 0) + ', data ' + (data ? data.size : 0) + '); ' +
-      (0x1D00 - 3 - used) + ' free below the COMMON block');
-  }
+  const size = (...names) => names.reduce((n, s) => n + (seg[s] ? seg[s].size : 0), 0);
+  const free = [];
+  const line = (p, what, used, room, more = '') => {
+    free[p] = room - used;
+    lines.push('  ' + (p + ' (' + what + '):').padEnd(46) + String(used).padStart(5) + ' bytes, ' + (room - used) + ' free' + more);
+  };
+  lines.push('BIOS ROM pages (4K):');
+  line(0, 'fixed: scheduler, calls, interrupts', size('RESET', 'KFIX', 'KFIXDATA', 'JUMPTABLE', 'KFIX2', 'IDS', 'COMMON', 'SUMFIX'), 0xF00,
+    ' (jump table ' + size('JUMPTABLE') / 3 + ' slots)');
+  line(1, 'resident: the core, the boot', size('KCODE', 'KRODATA'), 0xFFF);
+  for (const [p, what] of [[2, 'tasks, semaphores'], [3, 'task information, memory, the clock'], [4, 'files'], [5, 'environments, SPAWN and the loader'],
+    [6, 'namespaces'], [7, 'POST, the debugger'], [8, 'bank programs: RUN, the code cache'], [9, 'bank programs: the loader']])
+    line(p, what, size('KCODE_P' + p, 'KRODATA_P' + p), 0xFFF);
   const mods = (title, set, dir) => {
     const names = Object.keys(set || {}).sort();
     if (!names.length) return;
@@ -77,8 +75,8 @@ function report(root, built = {}) {
   rams('The SDK\'s samples (/rom/sample):', built.samples);
   rams('The games (on the SD card):', built.games);
   rams('Test RAM programs:', built.progs);
-  if (page0Free < 512) lines.push('WARNING: under 512 bytes left on BIOS ROM page 0');
-  return { text: lines.join('\n'), page0Free, kernelEnd, segments: seg };
+  if (free[0] < 128 || free[1] < 128) lines.push('WARNING: under 128 bytes left on BIOS ROM page 0 or 1');
+  return { text: lines.join('\n'), free, segments: seg };
 }
 
 if (require.main === module) console.log(report(path.join(__dirname, '..')).text);

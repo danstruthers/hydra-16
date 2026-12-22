@@ -218,8 +218,8 @@ build it elsewhere), or on the PATH.
 | `node build.js prog DIR` | A program of your own: `DIR/*.s` (or `*.c`) into `DIR/NAME.hyx` ([programming](09-programming/README.md)) |
 | `node ../base/build.js` | The base alone (from `reborn/`), or `node build.js` in `base/` |
 
-A 1.8D board needs a BIOS ROM built for it: 8K pages over all of `$E000-$FFFF`, and the VIA counting the CPU's
-3.58 MHz.
+A 1.8D board needs a BIOS ROM built for it: 8K pages over all of `$E000-$FFFF`, made from the same kernel, and the VIA
+counting the CPU's 3.58 MHz.
 
 The images in `bin/` are in Git, so the emulator and the chips need no toolchain.  A change to what's in them is
 committed with them rebuilt.

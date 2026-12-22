@@ -25,7 +25,7 @@
 
 .include "kdefs.inc"
 
-.segment "KCODE"
+.segment "KFIX"
 
 .assert     TF_STOPPED = $80, error, "The scheduler tests TF_STOPPED with bit"
 
@@ -66,14 +66,14 @@ K_SCHED_SWITCH:
             lda         TK_NOTED                            ; A note for it?  (notes.s)
             bne         K_SCHED_NOTED
 
-; Unwind a frame: U and Y here, then W, X, A and RTI in the COMMON block
+; Unwind a frame: U and Y here, then W, X, A and RTI (common.s)
 K_SCHED_RESUME:
             pla
             sta         U_REGISTER
             ply
             jmp         IRQ_EXIT
 
-; A note pending: taken now (the trampoline, in the task) if the task is in its own code, W = 0 and its PC below
+; A note pending: taken now (the trampoline, in the task) if the task is in its own code: the resident page, its PC below
 ; $E000, and its handler isn't running (but for a kill); else when it is
 K_SCHED_NOTED:
             lda         TK_INNOTE
@@ -84,11 +84,15 @@ K_SCHED_NOTED:
 :
             tsx
             lda         $0100 + FR_W,X
+            and         #W_PAGE
+            cmp         #W_RES
             bne         K_SCHED_RESUME
             lda         $0100 + FR_PCH,X
             cmp         #>BIOS_BASE
             bcs         K_SCHED_RESUME
-            jmp         K_NOTE_TRAMP
+            lda         $0100 + FR_W,X                      ; (The trampoline is in the resident page)
+            sta         W_REGISTER
+            jmp         K_NOTE_TRAMP                        ; (bankcheck: resident)
 
 ; The next task to run.  The foreground first (TF_FORE: TASKFORE's), while there may be some (K0_FORES), in its turn
 ; (K0_FMODE 0: FORE_RUN ticks at most, from the tick it began, K0_FTICK; a pick with none of it able to run begins
@@ -537,10 +541,10 @@ K_SLEEP_UNTIL:
 @done:
             plp
             clc
-            jmp         K_NOTE_CHECK
+            jmp         K_NOTE_CHECK                        ; (bankcheck: resident)
 
 @intr:
             plp
             lda         #E_INTR
             sec
-            jmp         K_NOTE_RETURN
+            jmp         K_NOTE_RETURN                       ; (bankcheck: resident)

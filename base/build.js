@@ -4,8 +4,8 @@
 // and the parts every system on it shares:
 //   1. tools/apigen.js     spec/api.def, errors.def -> the jump table, the error codes and texts, api.json (obj/gen),
 //                          and the assembly SDK's hydra.inc (sdk/asm: in Git)
-//   2. the kernel          kernel/*.s and the generated sources -> bin/bios.bin (the 128K BIOS ROM), with its map,
-//                          labels and debug information in obj/kernel/
+//   2. the kernel          kernel/*.s and the generated sources -> bin/bios.bin (the 128K BIOS ROM: tools/biosimg.js), with its
+//                          map, labels and debug information in obj/kernel/
 //   3. the modules         modules/NAME/*.s -> obj/modules/NAME.bin: ser (the console's driver, task F), kdev (the
 //                          kernel's devices, task E), wozmon (the monitor, init: task 1); and the test modules,
 //                          tests/mod/NAME/*.s -> obj/tests/NAME.bin
@@ -17,7 +17,7 @@
 // All of it twice, once for each serial chip U3 can be (ACIA_CHIP, the kernel's alone: Rockwell's R65C51, WDC's
 // W65C51N), and the images named for the chip where the two builds' differ (tools/images.js): the BIOS ROM's,
 // bin/bios_rockwell.bin and bios_wdc.bin.  The paged ROM comes out the same for both (its drivers ask the BIOS, and
-// the BIOS's checksums are fixed at 0: fixSums), one file, bin/prom0.bin.  obj/ is the last build's: the Rockwell
+// the BIOS's checksums are fixed at 0: tools/biosimg.js), one file, bin/prom0.bin.  obj/ is the last build's: the Rockwell
 // one's, unless --acia wdc.
 // HydraOS (../reborn/build.js) runs this first, and builds its modules, its paged ROM and its SDKs with what this
 // gives: buildModule (a module, or a RAM program, with the base's includes: sdk/asm, include, obj/gen, lib),
@@ -46,6 +46,7 @@ const check = require('./tools/check.js');
 const bankcheck = require('./tools/bankcheck.js');
 const romimg = require('./tools/romimg.js');
 const images = require('./tools/images.js');
+const biosimg = require('./tools/biosimg.js');
 
 const ROOT = __dirname;
 const at = (...p) => path.join(ROOT, ...p);
@@ -174,19 +175,6 @@ function kernelDefines(opt) {
   return [...definesOf(opt), 'ACIA_CHIP=' + (opt.acia === 'wdc' ? 1 : 0)];
 }
 
-// Each BIOS page's checksum (romimg's CRC of $E000-$FEFF, the hardware test's) made 0: its last two bytes
-// (BIOS_SUMFIX, $FEFE) the CRC of the rest, high first.  So the paged ROM's table of them is the same for every BIOS
-const SUMFIX = 0x1EFE;
-function fixSums(bios) {
-  for (let p = 0; p * romimg.PAGE < bios.length; p++) {
-    const at = p * romimg.PAGE;
-    if (bios.readUInt16LE(at + SUMFIX) !== 0) throw new Error('BIOS page ' + p + ': $FEFE is not the checksum fix (bios.cfg)');
-    bios.writeUInt16BE(romimg.crc16(i => bios[at + i], SUMFIX), at + SUMFIX);
-    if (romimg.crc16(i => bios[at + i], SUMFIX + 2) !== 0) throw new Error('BIOS page ' + p + ': its checksum is not 0');
-  }
-  return bios;
-}
-
 function build(opt = {}) {
   const say = opt.quiet ? () => {} : s => console.log(s);
   const defines = definesOf(opt);
@@ -197,9 +185,13 @@ function build(opt = {}) {
   const kobj = at('obj', 'kernel');
   const kfiles = [...sources(at('kernel')), at('obj', 'gen', 'jumptable.s'), at('obj', 'gen', 'errtext.s')];
   const objs = assemble(kfiles, kobj, [at('include'), at('obj', 'gen'), at('kernel')], kernelDefines(opt));
-  run(LD65, ['-C', at('kernel', 'bios.cfg'), '-o', at('bin', 'bios.bin'), '-m', path.join(kobj, 'bios.map'), '-Ln', path.join(kobj, 'bios.lbl'),
-    '--dbgfile', path.join(kobj, 'bios.dbg'), ...objs]);
-  fs.writeFileSync(at('bin', 'bios.bin'), fixSums(fs.readFileSync(at('bin', 'bios.bin'))));
+  const link = path.join(kobj, 'pages.bin'), kdbg = path.join(kobj, 'bios.dbg');
+  run(LD65, ['-C', at('kernel', 'bios.cfg'), '-o', link, '-m', path.join(kobj, 'bios.map'), '-Ln', path.join(kobj, 'bios.lbl'),
+    '--dbgfile', kdbg, ...objs]);
+  const bad = bankcheck.kernelCheck(fs.readFileSync(kdbg, 'latin1'));      // (No page uses another's directly)
+  if (bad.length) throw new Error('the kernel: an instruction on one BIOS ROM page uses a label on another (tools/bankcheck.js; 100: the fixed page):\n' +
+    bad.map(b => '  ' + path.relative(ROOT, b.file) + ':' + b.line + ': page ' + b.from + ', ' + b.label + ' page ' + b.to + ': ' + b.text).join('\n'));
+  fs.writeFileSync(at('bin', 'bios.bin'), biosimg.image18(fs.readFileSync(link)));
   fs.writeFileSync(at('obj', 'build.json'), JSON.stringify({ clock: opt.clock || 1, acia: opt.acia || 'rockwell' }) + '\n');
 
   // The base's modules (modules/NAME/*.s: obj/modules/NAME.bin)
@@ -268,4 +260,4 @@ if (require.main === module) {
   }
   try { buildBoth(opt); } catch (e) { console.error('build: ' + e.message); process.exit(1); }
 }
-module.exports = { build, buildBoth, fixSums, kernelDefines, takeImages, IMAGE_NAMES, buildModule, packable, relinkModule, assemble, run, tool, sources, readManifest, hwtest, definesOf, moduleCfg, INCLUDES, CA65, LD65, ROOT, HWTEST_IMAGE, CC65_DIR };
+module.exports = { build, buildBoth, kernelDefines, takeImages, IMAGE_NAMES, buildModule, packable, relinkModule, assemble, run, tool, sources, readManifest, hwtest, definesOf, moduleCfg, INCLUDES, CA65, LD65, ROOT, HWTEST_IMAGE, CC65_DIR };

@@ -14,8 +14,9 @@
 ; task isn't used again till then (a parent that ends first leaves its children, and their records, to init).
 ; The task table, the parents and the exit records are the kernel task's (K_*: layout.inc): changed in KCALLs.
 ;
-; What runs in the kernel task (the KCALLs, setting a task up, the boot) is on BIOS ROM page 1; what runs in the
-; calling task (EXITS, WAIT) and the tasks' first instructions, on page 0; SPAWN's side and the loader, on page 3
+; What runs in the kernel task (the KCALLs, setting a task up, the boot) is on BIOS ROM page 2; what runs in the
+; calling task (EXITS, WAIT) and the tasks' first instructions, in the resident page; SPAWN's side and the
+; loader, on page 5
 ; (load.s).
 
 .include "kdefs.inc"
@@ -31,7 +32,7 @@
             jsr         t_putstr
 .endmacro
 
-.segment "KCODE_P1"
+.segment "KCODE_P2"
 
 ; ****************************************************************************
 ; The module directory (paged ROM bank 0: the kernel task's ROM bank is always 0)
@@ -454,7 +455,8 @@ K_TASK_SETUP:
             stx         T_REGISTER                          ; ---- The rest of the frame: U, Y, W, X, A 0; P 0 (IRQs on)
             stz         $0100 + FRAME_SP + FR_U
             stz         $0100 + FRAME_SP + FR_Y
-            stz         $0100 + FRAME_SP + FR_W
+            lda         #W_RES
+            sta         $0100 + FRAME_SP + FR_W
             stz         $0100 + FRAME_SP + FR_X
             stz         $0100 + FRAME_SP + FR_A
             stz         $0100 + FRAME_SP + FR_P
@@ -582,7 +584,7 @@ K_TASK_GO:
             txa
             rts
 
-; Every module program's first instructions (its first frame's PC): on page 0, IRQs on.  Its data and BSS
+; Every module program's first instructions (its first frame's PC): in the resident page, IRQs on.  Its data and BSS
 ; (K_TASK_DATA); then (K_TASK_START: a RAM program's, once it's loaded) its entry point with r0 = its arguments; if
 ; it returns, EXITS with code 0
 K_TASK_MAIN:
@@ -722,7 +724,7 @@ K_INIT_RUN:
             rts
 
 ; ****************************************************************************
-.segment "KCODE_P1"
+.segment "KCODE_P2"
 
 ; At boot, in the kernel task (FARCALL): the boot drivers (each with HF_BOOT: K_TASK_BOOT, IRQs off), then, once
 ; they've started (K_BOOT_STARTED), init (the directory's MD_INIT: K_TASK_BOOT_INIT).  Each said on the console:
@@ -1032,7 +1034,7 @@ t_putstr:
             rts
 
 ; ****************************************************************************
-.segment "KCODE_P1"
+.segment "KCODE_P2"
 
 ; In the kernel task (KCALL from SPAWN, load.s): the program, started; the caller its parent.  IN: .Y = the caller;
 ; .A = SPAWN's flags (SPAWN_LOAD: a RAM program); the caller's TA_SCRATCH: the program's name (SP_NAME: a module's
@@ -1235,9 +1237,9 @@ K_EXEC_K:
 
 ; EXEC: run the program at r0 in this task, in place of this one, with the arguments at r1 (or none: 0).  OUT:
 ; doesn't return; or C = 1, .A = the error (E_NOENT, E_NOEXEC, E_TOOBIG, E_PERM, OPEN's and READ's), and the
-; caller goes on.  Its half on page 3 (load.s: K_EXEC_PREP) finds the program and lets the old one go; this one, on
-; page 0, starts the new one: a fresh stack, its bank at $A000, what the task kept from the old one cleared, and
-; then the program's first instructions, as SPAWN's are (K_TASK_MAIN, or K_TASK_LOAD for a RAM program)
+; caller goes on.  Its half on page 5 (load.s: K_EXEC_PREP) finds the program and lets the old one go; this one, on
+; the resident page, starts the new one: a fresh stack, its bank at $A000, what the task kept from the old one
+; cleared, and then the program's first instructions, as SPAWN's are (K_TASK_MAIN, or K_TASK_LOAD for a RAM program)
 K_EXEC:
             lda         TK_FLAGS                            ; (A driver serves calls: it can't be replaced)
             and         #TF_DRIVER
@@ -1342,7 +1344,7 @@ K_EXITS:
 @gone:
             bra         @gone
 
-.segment "KCODE_P1"
+.segment "KCODE_P2"
 
 ; In the kernel task (KCALL): task .Y has ended with code .A, its message in its TA_SCRATCH.  Its IRQ lines,
 ; nobody's; its record, for its parent (none if it has none); its children nobody's, and their records gone
@@ -1513,7 +1515,7 @@ K_WAIT:
             jsr         K_PREEMPT_ON                        ; (Keeps .A and C)
             jmp         K_NOTE_CHECK
 
-.segment "KCODE_P1"
+.segment "KCODE_P2"
 
 ; In the kernel task (KCALL): a held exit record of the caller's (task .Y's) child .A ($FF: any).  OUT: C = 0,
 ; .A = the child, .X = its code (the record released); or C = 1, .A = E_AGAIN (a child is still running) or E_CHILD
@@ -1586,7 +1588,7 @@ K_GETPPID:
 .segment "KRODATA"
 K_STR_CRLF:     .byte   CR, LF, 0
 
-.segment "KRODATA_P1"
+.segment "KRODATA_P2"
 K_STR_HYMD:     .byte   "HYMD"
 K_STR_HYX2:     .byte   "HYX2"
 T_S_NOMODS:     .byte   "no modules (no directory in paged ROM bank 0)", CR, LF, 0

@@ -5,7 +5,7 @@
 # The format:
 #   group NAME BASE SLOTS "what it's for"      a block of the jump table: SLOTS entries of 3 bytes from BASE
 #   call NAME GROUP impl=SYMBOL [far]          a call: the next free slot of its group; SYMBOL is the kernel's routine
-#                                              (far: on another BIOS ROM page, reached through a stub on page 0)
+#                                              (far: not in the kernel's core, BIOS ROM pages 0 and 1: reached through a stub in page 0)
 #     in:     the registers it takes            (indented lines, until the next call; "-" for none)
 #     out:    what it gives back
 #     errors: the error codes it can give       (C = 1, .A = the code; see errors.def)
@@ -420,7 +420,7 @@ call TASKFORE task impl=K_TASKFORE far
   doc:    foreground as any task waits (sleeping, on a semaphore: no CPU).  TASKINFO's TI_FLAGS has TF_FORE while
   doc:    it's in.  It goes with the task: gone when the task ends, or EXECs another program.
 
-# ---- memory (BIOS ROM page 1)
+# ---- memory (BIOS ROM page 3)
 
 call BREAK memory impl=K_BRK far
   in:     r0 = the new end of the program's data (the first byte past it), or 0 to ask
@@ -560,7 +560,7 @@ call BANK_FLUSH memory impl=K_BANK_FLUSH far
   doc:    Give up every program and child in this task's code cache (but a program running), and free the banks
   doc:    left empty.
 
-# ---- file (BIOS ROM page 2)
+# ---- file (BIOS ROM page 4)
 
 call OPEN file impl=K_OPEN far
   in:     r0 = a path; .A = the mode (O_READ, O_WRITE, O_RDWR; | O_TRUNC, O_NONBLOCK)
@@ -705,7 +705,7 @@ call FD2PATH file impl=K_FD2PATH far
   doc:    The name an fd's file was opened by (Plan 9's fd2path), whole and clean, as OPEN or CREATE made it (an
   doc:    fd SPAWN or DUP gave shares its channel, and its name): the namespace's, or a # name; a pipe's #|/pipe.
 
-# ---- name: the namespace (BIOS ROM page 3).  Its names are found here, Plan 9's way: the longest mount point a
+# ---- name: the namespace (BIOS ROM page 6).  Its names are found here, Plan 9's way: the longest mount point a
 # name starts with (whole elements), then that union's members in order, each with the rest of the name.  A bind
 # binds what new is when it's made (a mount point: all of its members).  A # name is its device's, in no namespace
 

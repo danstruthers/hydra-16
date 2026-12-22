@@ -102,8 +102,8 @@ kernel](../03-base/kernel.md)).
 change that wrote it 0 would put the CPU at 7.16 MHz, and one that wrote it 1 at 3.58.
 
 On a 1.8D board `W` pages all of `$E000-$FFFF`, where the code that changes `W` is running.  So code that changes
-`W` must be at the same address, with the same bytes, on every page: the kernel's COMMON block at `$FD00` does all its
-page changes.
+`W` must be at the same address, with the same bytes, on every page: every page of the build's image has a copy of the
+fixed page at `$F000-$FFFF`, where the kernel does all its page changes.
 
 ---
 

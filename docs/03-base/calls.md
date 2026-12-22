@@ -24,12 +24,13 @@ A program calls the system with **`jsr` to the call's slot** in the jump table, 
             jsr         OPEN                                ; ($F8C0)
 ```
 
-Each slot is 3 bytes, a `jmp` to the kernel's routine (or, for a call whose routine is on another page, to a stub that
-makes the far call).  The names and addresses are in **`hydra.inc`** for assembly and **`hydracalls.h`** for C, both
+Each slot is 3 bytes, a `jmp` to the kernel's routine (or, for a call whose routine isn't in the kernel's core, to a
+stub that makes the far call).  The names and addresses are in **`hydra.inc`** for assembly and **`hydracalls.h`** for C, both
 made from `base/spec/api.def` by the build.
 
-BIOS page 0 is always at `$F000-$FFFF`, whatever page `W` puts at `$E000`, so the table is always there.  (On a 1.8D
-board, whose pages are 8K over all of `$E000-$FFFF`, programs always run with page 0 in place, `W = 0`.)
+BIOS page 0 is always at `$F000-$FFFF`, whatever page `W` puts at `$E000`, so the table is always there.  A program
+always runs with the kernel's resident page at `$E000` (`W` = 1), where most of the calls that aren't far have their
+routines.
 
 ---
 

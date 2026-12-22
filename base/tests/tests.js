@@ -38,7 +38,7 @@ module.exports = {
           'ā1050: 4C 50 10\r' + 'ā1050R\rĀ\x03' + 'ā1060: 00 00\r' + 'ā1060R\r' +
           'ā123\x1b' + 'ā1000.100X\b2\r' + 'ā2bcd: 5a\r' + 'ā2BCD\r' };
       },
-      expect: ['T1 00> FFFC.FFFD\nFFFC: 00 E0\n', '1000.1002\n1000: 11 22 33\n',
+      expect: ['T1 00> FFFC.FFFD\nFFFC: 00 F0\n', '1000.1002\n1000: 11 22 33\n',
         'L 1010.1015\n1010: A9 41     lda #$41\n1012: 8D 00 20  sta $2000\n1015: 60        rts\n', 'K 1010\n1010: A9\n',
         '1040R\n1040: A9HI\nT1 00> ', '1050R\n1050: 4C\nT1 00> 1060', '1060R\n1060: 00\nT1 00> 123\\\nT1 00> ',
         '\n1000: 11 22 33\nT1 00> 2bcd: 5a', '2BCD\n2BCD: 5A\nT1 00> '],
@@ -49,7 +49,7 @@ module.exports = {
       get machine() {
         return { input: 'āFFFC.FFFD\r' + 'ā1000: 11 22 33\r' + 'ā1000.1002\r' + 'ā1040: A9 48 20 ' + call('PUTC') + ' 60\r' + 'ā1040R\r' + 'ā' };
       },
-      expect: ['task 1: wozmon', 'T1 00> FFFC.FFFD\nFFFC: 00 E0\n', '1000.1002\n1000: 11 22 33\n', '1040R\n1040: A9H\nT1 00> '],
+      expect: ['task 1: wozmon', 'T1 00> FFFC.FFFD\nFFFC: 00 F0\n', '1000.1002\n1000: 11 22 33\n', '1040R\n1040: A9H\nT1 00> '],
       check: (m, out) => out.includes(': ser') ? ['ser started'] : [],
     },
     // ---- The kernel's (HydraOS's until the base had its own: a test module as init, kdev and ser around it)

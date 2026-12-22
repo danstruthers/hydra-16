@@ -293,15 +293,15 @@ socket.)
   offset 0.
 
 **The fixed page** holds the vectors (the RESET vector points into it) and the kernel's common code: the IRQ entry and
-exit, and the far call between pages.  `W` changes only `$E000-$EFFF`, so code in the fixed page can change pages
+exit, the scheduler, the jump table, and the far call between pages.  `W` changes only `$E000-$EFFF`, so code in the fixed page can change pages
 freely, and since `W` isn't reset, the CPU starts there whatever page `W` left in place.  (Code in `$E000-$EFFF` that
 writes `W` has its next instruction fetched from the new page: [the quirks](quirks.md#changing-w-changes-the-code).)
 [The kernel](../03-base/kernel.md) explains how the pages are used.
 
 **On a 1.8D board** U6 is an SST39SF010A (128K, 16 pages of 8K) paged over all of `$E000-$FFFF`: CPU A0-A12 go to its
-A0-A12 and `W0-W5` to A13-A18, and the vectors are on every page.  So the kernel keeps identical code at the same
-address on every page (the COMMON block at `$FD00`, and the reset stub at `$E000`), and every page's RESET vector is
-`$E000`, whose code sets `W` to 0.
+A0-A12 and `W0-W5` to A13-A18, and the vectors are on every page.  So the build gives every
+8K page the same upper half, the fixed page's 4K: `$F000-$FFFF`, with the reset stub and the vectors, is the same
+whatever `W` holds, and only `$E000-$EFFF` changes, as on a 2.0A.
 
 ---
 

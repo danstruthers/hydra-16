@@ -238,11 +238,12 @@ made (`board/CHANGES-1.9A.md`, 1.8D to 1.9A; `board/CHANGES-2.0A.md`, 1.9A to 2.
 
 Its GALs' fuse maps are checked over every input (`board/gal/verify.js`: the decode, the encoder and the SPI's glue
 against the 1.8D logic, U27 against the ROM's pages and the strobes, U29 tick by tick), and its schematic's ERC and
-netlist are checked; its PCB is placed and the user is routing it, and the memory card (`board/MemoryModuleCard`) is
-placed but not routed (2026-12-21).  None has been made.  The book describes 2.0A as the software will support it,
+netlist are checked; its PCB and the memory card's (`board/MemoryModuleCard`) are routed (2026-12-22).  None has been
+made.  The book describes 2.0A as the software will support it,
 with 1.8D's differences noted ([the hardware](../02-hardware/README.md)).
 
-Software still to do for 2.0A: `board/CHANGES-2.0A.md`, *Software* (the BIOS ROM's 4K pages, 15 modules, the clock and
+Software still to do for 2.0A: `board/CHANGES-2.0A.md`, *Software*, by the steps of [the plan](plans/BOARD_2.0A.md) (the BIOS ROM's 4K pages
+are done, on 1.8D: below; its image for 2.0A, 15 modules, the clock and
 `W7`, the time chip, the switch register, hwtest and the emulator); and from 1.9A, the storage driver's path through
 the VIA's shift register (the SPI bus still bit-banged), with a test that finds a 1.8D board or a card that won't take
 mode 3; dropping the kernel's `T2_ON` write of the ACR (`base/kernel/irq.s`), which could land in the middle of a
@@ -328,6 +329,13 @@ Later, from `/pc` at 115200:
     (7 in a 16K copy's 400 requests).  The VIA's vector points at `IRQ_VIA` itself, which looks at the ACIA's
     status first and goes its stub's way if it's interrupting; the VIA's interrupt comes again after it.  The VIA's
     path is no longer (its stub's jump gone), and a byte's worst wait is 265 cycles of the 311.
+
+Later, for the 2.0A board ([the plan](plans/BOARD_2.0A.md), step 2, December 2026):
+
+16. **The BIOS ROM is in pages of 4K**: a fixed one at `$F000`, a resident one, and eight more that far calls bring in
+    ([the kernel](../03-base/kernel.md#the-bios-roms-pages)).  A 1.8D board's image is made from the same link, so it
+    runs the same kernel.  An interrupt's path is all in the fixed page and leaves `W` alone, 19 cycles less: about 92 of
+    the 200 are the path's, and 108 an entry's.
 
 ## Phase 0: foundations
 

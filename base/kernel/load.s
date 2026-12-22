@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; load.s - SPAWN and the loader (BIOS ROM page 3: far calls; docs/design/reimplementation-from-scratch.md, Â§10.6, Â§11).
+; load.s - SPAWN and the loader (BIOS ROM page 5: far calls; docs/design/reimplementation-from-scratch.md, Â§10.6, Â§11).
 ;
 ; SPAWN runs in the calling task: it opens the program's file through the caller's namespace, reads its HYX2 header
 ; (into TA_PATH) and checks it, then has the kernel task set a task up for it (task.s: K_SPAWN_K), its fds the
@@ -11,7 +11,7 @@
 
 .include "kdefs.inc"
 
-.segment "KCODE_P3"
+.segment "KCODE_P5"
 
 ; SPAWN: start a program.  IN: r0 = its path; r1 = its arguments (zero-terminated strings, ended by an empty one:
 ; 176 bytes at most), or 0; .A = flags (SPAWN_*); with SPAWN_FDMAP, r2 = an fd map (a count, SPAWN_FDS at most,
@@ -629,5 +629,5 @@ l_below:
             clc
             rts
 
-.segment "KRODATA_P3"
+.segment "KRODATA_P5"
 l_s_hyx2:   .byte       "HYX2"
