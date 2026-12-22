@@ -94,10 +94,12 @@ void __fastcall__ o_put_window (unsigned char at)
         ahead_cut ();                           /* (A square a slice, made ahead: RT1's stage 3, 2026-12-06) */
         x = d == DIR_N || d == DIR_S ? q->x + k : d == DIR_W ? q->x - 1 : q->x + q->w;
         y = d == DIR_W || d == DIR_E ? q->y + k : d == DIR_N ? q->y - 1 : q->y + q->h;
-        if (x + dir_x[d] >= CW || y + dir_y[d] >= CW || L->tile[y][x] != T_WALL ||
+        if ((unsigned char) (x + dir_x[d]) >= CW || (unsigned char) (y + dir_y[d]) >= CW || L->tile[y][x] != T_WALL ||
             TILE (L->tile[y - dir_y[d]][x - dir_x[d]]) != T_FLOOR ||
             TILE (L->tile[y + dir_y[d]][x + dir_x[d]]) != T_CORR) {
-            continue;
+            continue;                           /* (Its outside past the chunk's edge, either side, a landing room's wall
+                                                **   at it: no square of the chunk's, not read, no window: walledge's,
+                                                **   2026-12-22; the row before's last read before, its first row's) */
         }
         if (!(p = portal (x, y, fort || dr (20) < SP->slits ? PK_SLIT : PR->kind))) {
             return;
