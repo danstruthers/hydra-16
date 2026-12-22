@@ -134,9 +134,13 @@ The serial port is the Hydra's console: everything in this book is typed at a te
 * **On a 1.8D board** `SER_CLK` is 1.790 MHz (Y1 divided by 8), so every rate there is 2.9% slow: 9600 baud is really
   about 9,320.  Terminals and USB serial adapters accept that.
 * The rates the board has are the ACIA's table's: 300, 600, 1200, 2400, 4800, 9600, 19200, and 115200 (the ACIA's
-  clock divided by 16).  Both the base and HydraOS start at **9600 baud, 8 data bits, no parity, 1 stop bit**, with
-  RTS/CTS.  HydraOS can change the rate (`echo b115200 >/dev/serctl`).
+  clock divided by 16).  Both the base and HydraOS start at **9600 baud, 8 data bits, no parity, 1 stop bit**.
+  HydraOS can change the rate (`echo b115200 >/dev/serctl`), and its flow control is **XON/XOFF**
+  ([the serial console](../04-drivers/serial.md#the-serial-line)).
 * DCD and DSR are tied active (to ground).
+* **~RTS is always on** (low): the drivers never raise it, because the 65C51 turns its transmitter off while its ~RTS
+  is high.  So the Hydra holds a terminal back with XOFF, not with RTS, and a terminal should be set to XON/XOFF, not
+  to hardware flow control.
 * The **WDC W65C51N** wants the BIOS ROM made for it (`bios_wdc.bin`): its transmitter's status bit and interrupt
   don't work, so the drivers time each byte instead.  A Rockwell R65C51 takes `bios_rockwell.bin`.
 
@@ -154,7 +158,7 @@ at either CPU speed.
 | 3 | The Hydra receives (ACIA RxD) | in |
 | 5 | Ground | |
 | 7 | ACIA ~CTS, from the terminal's RTS (through J4) | in |
-| 8 | ACIA ~RTS, to the terminal's CTS | out |
+| 8 | ACIA ~RTS, to the terminal's CTS (always on) | out |
 | 1, 4, 6, 9 | Not connected | |
 
 **The cable.** A USB serial adapter's male plug goes straight into J3. An extension between them is a
