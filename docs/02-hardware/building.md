@@ -130,8 +130,8 @@ With the power off:
 4. **An SD card module** on J18 (device 0), with a card, if you have one.
 5. **The serial cable** from J3 to the terminal.
 
-**The terminal's settings:** 9600 baud, 8 data bits, no parity, 1 stop bit (9600 8N1), hardware flow control
-(RTS/CTS), and VT100 or xterm emulation.
+**The terminal's settings:** 9600 baud, 8 data bits, no parity, 1 stop bit (9600 8N1), flow control XON/XOFF
+(not hardware, RTS/CTS: [the ACIA](devices.md#the-acia-65c51-and-the-serial-port)), and VT100 or xterm emulation.
 
 ---
 
