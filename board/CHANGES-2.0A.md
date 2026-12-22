@@ -1,8 +1,8 @@
 # Hydra-16 V2.0A: what changed from 1.9A
 
 2.0A starts from 1.9A (branch V1.9A at 0bde62c6). These are the settled parts, the clock and the time chip among
-them (`PLAN-2.0A-CLOCK.md` has the clock's design and timing). The PCB is placed but not routed (see *The PCB* and
-*Not done yet*, below).
+them (`PLAN-2.0A-CLOCK.md` has the clock's design and timing). The main board and the memory card are routed (see
+*The PCB* and *Not done yet*, below).
 
 * **Memory slots:** four 40-contact card slots (TE 5-5530843-4: J1, J2, J6, J7). They replace 1.9A's memory card
   headers (J1, J2) and its shared RAM (U25, U27-U29, four HM628512s).
@@ -95,7 +95,7 @@ Odd contacts are one row and even contacts the other.
   contact 20 (GND) would meet A9, and the chips' pins would meet bus lines. So the card needs a polarizing key or a
   clear mark (see *Not done yet*).
 
-**The card** is in `MemoryModuleCard/`, designed and placed but not routed. It has:
+**The card** is in `MemoryModuleCard/`, designed, placed and routed, with teardrops. It has:
 * U1-U4, CY7C1069G-10ZSXI in TSOP II-54.
 * R1-R8, 22R in series on D0-D7.
 * A 100 nF capacitor on each VCC pin (C1-C20), and C21-C22, 10 uF.
@@ -104,7 +104,7 @@ Odd contacts are one row and even contacts the other.
 * A size of 52.98 x 32.0 mm. The slot's card opening is 2.100 in, and TE puts the outer contacts 0.093 in in from the
   card's sides.
 
-Its ERC is clean, and its DRC shows only the unrouted pads and the bare planes.
+Its ERC and its DRC, with the schematic parity check, are clean. No via or plane reaches the fingers.
 
 ## The GALs
 
@@ -173,7 +173,7 @@ was routed: J29 became J6, J30 became J7 and J31 became J8. The commits and draf
 
 ## The PCB
 
-The board is updated from the schematic and placed. The user is routing it (and moving parts as the routing needs).
+The board is updated from the schematic, placed and routed, with teardrops. Its DRC, with the schematic parity check, is clean.
 
 * **Off:** 1.9A's U25, U27-U29, U22 and J6-J8, and the memory card headers' footprints.
 * **Placed:**
@@ -200,18 +200,14 @@ describe 2.0A, with notes where a 1.8D board, the one in use, differs. 1.9A, nev
 * **Building:** the memory card comes ready-made (ordered with its RAMs fitted), so the main board has no
   surface-mount parts. There are six steps, 220 parts and 2,133 joints (`manual/tools/joints.js`).
 * **Made from the board:** the parts and layout tables and drawings (`docs/build/bom.js`, `layout.js`) and the manual's
-  board figures (`manual/tools/figures.sh`; `board.js` draws both sides of the card). Run them again once the routing
-  settles the placement.
+  board figures (`manual/tools/figures.sh`; `board.js` draws both sides of the card). Run them again if a
+  part moves.
 * **Names:** memory slots 0-3 (J1, J2, J6, J7) and the expansion slots 0-5 (J12-J17).
 * **The software:** described as done; *Software*, below, lists what that assumes.
 * The PDFs aren't made again.
 
 ## Not done yet
 
-* **The PCB:**
-  * The routing.
-  * Teardrops on the new tracks (KiCad's Edit Teardrops).
-  * DRC with the schematic parity check.
 * **The card:**
   * **JLCPCB's limit:** it bevels no gold-finger board smaller than 50 x 50 mm. Either the card grows to 50 mm, or
     it's ordered as a panel of two.

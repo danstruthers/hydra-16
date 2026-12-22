@@ -21,7 +21,7 @@ the daughter cards and the breakout card in [the board layout](layout.md).
 ---
 
 ## The memory card
-*`board/MemoryModuleCard`: designed and placed, not yet routed (December 2026).*
+*`board/MemoryModuleCard`: designed, placed and routed (December 2026), not yet made.*
 
 A memory card goes in one of the main board's four **memory slots** (J1, J2, J6 and J7: memory slots 0 to 3), and
 holds four memory chips, one for each of the slot's four selects.  In memory slot 0 the first chip is the shared RAM
