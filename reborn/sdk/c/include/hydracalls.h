@@ -83,6 +83,7 @@
 #define HY_PIPE                 0xF8ED
 #define HY_FD2PATH              0xF8F0
 #define HY_FD_WAIT              0xF8F3
+#define HY_READ_NOW             0xF8F6
 
 /* ---- name: Namespaces (phase 2) */
 #define HY_BIND                 0xF920

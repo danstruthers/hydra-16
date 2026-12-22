@@ -721,6 +721,6 @@ s_osubneg:  .byte       "'substring': a count can't be negative", 0
 s_osubout:  .byte       "'substring': index ", 0
 s_osubout2: .byte       " is outside the string", 0
 s_otosym:   .byte       "Only atoms and strings can be converted into symbols", 0
-s_otoolong: .byte       "Too long: a name of more than 255 bytes", 0
+s_otoolong  = m_long                                        ; (The reader's: read.inc)
 s_otoatom:  .byte       "Only symbols, strings and numbers can be converted to atoms", 0
 s_ogensym:  .byte       "'gensym' expects a String", 0

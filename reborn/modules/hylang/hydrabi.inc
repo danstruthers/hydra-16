@@ -1425,10 +1425,18 @@ kd_val:
 bi_keyp:
             jsr         y_enter
             jsr         out_flush
+            jsr         kd_rawon
+            jsr         kd_look
+            bcc         :+
+            jmp         y_t
+:
+            jmp         y_nil
+
+; A look for a key (the console raw: kd_rawon's).  OUT: C = 1 if there's one (in stdin's buffer), else 0
+kd_look:
             ldx         ipos
             cpx         ilen
             bcc         @yes
-            jsr         kd_rawon
             lda         kd_nb
             beq         @no
             LDR         r0, ibuf
@@ -1442,9 +1450,11 @@ bi_keyp:
             sta         ilen
             stz         ipos
 @yes:
-            jmp         y_t
+            sec
+            rts
 @no:
-            jmp         y_nil
+            clc
+            rts
 
 ; The console raw (consctl's rawon, kept open: kd_ctl), and a read of it that doesn't wait (kd_nb): fds + 1, 0 if
 ; they're not (stdin isn't the console's)

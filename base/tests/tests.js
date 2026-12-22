@@ -78,6 +78,10 @@ module.exports = {
       ],
     },
     {
+      name: 'readnow', what: 'READ_NOW: a read of what\'s there now, of a fd opened to wait (E_AGAIN, at once), a pipe\'s end among them; the fd still waits in a READ; a pipe and a server waited for at once; each error; a thousand bytes from a busy child, in order',
+      init: 't_readnow', modules: ['t_srv'], cycles: 60e6,
+    },
+    {
       name: 'ns', what: 'namespaces: BIND, MOUNT, UNMOUNT, unions and union directories, CHDIR, clean names, inheritance',
       init: 't_ns', modules: ['t_child', 't_srv'], cycles: 40e6,
     },

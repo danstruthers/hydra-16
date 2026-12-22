@@ -1,7 +1,7 @@
 ## **Events in hylang, HyForth and the BASIC, and continuations in hylang**
 
 *A plan* (December 2026), approved by the user on 22 December 2026, all but one question (the last section).
-**Steps 1, 2 and 4 are built** (below: "As built"); the rest isn't.
+**Steps 1 to 4 are built** (below: "As built"); the rest isn't.
 
 An event is something that happens while a program waits: a key, a time come, a note, something to read.  The user's
 alternative web (GRID and SURF: documents in IDML, fetched over 9P, scripted in danlang or hylang) needs them, and it
@@ -15,7 +15,8 @@ they'd come to the Hydra: the same events in all three languages, and continuati
   a program with no events pays nothing.  The BASIC alone also runs them between statements, QuickBASIC's way.
 * **hylang can have events now.**  The prototype's `events.dl` runs on today's hylang with one word changed (`prompt` to
   `do`), and all 28 of its checks that don't wait in the middle of a handler pass.  What's left is making it quick.
-* **The kernel needs one new call**, a wait for several files, a time or a note, whichever is first (built: `FD_WAIT`).
+* **The kernel needs one new call**, a wait for several files, a time or a note, whichever is first (built: `FD_WAIT`; and
+  a second small one, a read that doesn't wait: `READ_NOW`).
   Without it the languages look for keys 50 times a second, which works and takes about 7% of the CPU.
 * **Continuations fit hylang well**: its evaluator keeps everything it has still to do on a stack of its own, as plain
   values.  Kept in memory, they're a small piece of work.  As text (`freeze`, `thaw`), they're the big one.
@@ -42,7 +43,8 @@ What the sources are on the Hydra, and what's there for each today:
 | The program's own | any | nothing needed: the language's queue |
 
 **"Ready" needs no new request to the servers.**  A file is ready when a read that doesn't wait gives something, or
-its end.  The language keeps what it read in the stream's buffer, for the handler to take.  Two things follow:
+its end.  The language keeps what it read in the stream's buffer, for the handler to take.  Two things follow (as they
+were seen before step 3; "As built" has what was done):
 
 * hylang's `open` needs a way to say "don't wait" (it has none), and its streams need that buffer.  `read-line` now
   reads 64 bytes and gives back what's past the line with `SEEK`, which a pipe can't do, so the rest would be lost.
@@ -333,12 +335,41 @@ to rule out, it misses 12).
   never have ended an `FD_WAIT`.  None of the system's does; the tests' does.
 * **A pipe can't be read without waiting**: the table above has it among the files that answer `E_AGAIN`, but `PIPE` takes
   no mode.  So `FD_WAIT` ends as something comes, and a program with two things to wait for can't be sure the read won't
-  wait.  *Step 3 needs this* (a pipe a child writes, `:ready`): `PIPE` with a mode, most likely.
+  wait.  *Step 3 needed this* (a pipe a child writes, `:ready`), and has it, not as a mode of `PIPE` but as a read of its
+  own, `READ_NOW` (below).
 * **What a hylang handler printed wasn't seen** till the program stopped waiting: hylang keeps what it prints until it
   reads.  So did `sleep`, `sleep-until` and a program that looks at `key?`; all of them write it first now.  A fault of
   step 1's, or older; `hyevents` looks for it now.
 * **A note just before the sleep** doesn't end it (it's been taken by then).  It would have waited till something else
   came, 80 s at most; now a second at most, while any note is asked for.  HyForth's loop has that limit already.
+
+### **As built: step 3, hylang's `:ready`**
+
+22 December 2026: `(on stream :ready f)` in `events.hl`, over two new built-ins, `(ready streams [secs])` (danlang's) and
+`(sh-open line)`, and a new system call, `READ_NOW`.  `hyready` has 129 checks, then keys, typed lines, a command's
+output and Ctrl-C together; `readnow` (the base's) has the call's.
+
+* **`READ_NOW` is `READ` that doesn't wait**, whatever the file's mode.  `O_NONBLOCK` wouldn't do: `PIPE` takes no mode
+  (its callers leave anything in `.A`), and the mode is the channel's, so a child sharing a program's fd would find its
+  own reads no longer wait.  It took 6 bytes of page 0 and 17 of page 2.  So `open` has no "don't wait": any stream can
+  be asked, whoever opened it.
+* **A stream keeps what's been read and not given**, a string in its cell.  `read-line` uses it too, not `SEEK`: so it
+  works on a pipe, and takes 17.3 ms a line, not 18.0.  `tell` allows for what's kept, `seek` drops it, and a write to
+  a file open both ways goes where the last read stopped, as before.
+* **`(sh-open line)`** is a command's output, a stream, read while it runs.  `close` waits for the command and gives its
+  exit code (it must be waited for: an ended child keeps its task number, one of 16, till then).  Closed early, a
+  command that writes more has the error `broken pipe`.
+* **`ready` takes `:keys` too**, so `events.hl` waits for keys, streams, timers and notes in one place.  A stream always
+  ready doesn't keep a timer waiting, nor the other way round: each step looks at both.
+* **`:ready` comes again till it's read**, once each time round, and at the end too.  The handler takes itself off there
+  (`off`), then closes the stream; a stream closed with its handler still on is `run-events`' error.
+* **An event is 30 ms**, its line read in the handler.  Waiting costs what it did: 9.8% of the CPU in use with the keys and
+  a quiet command asked for, 9.4% with the keys alone, 8.8% at the prompt.
+* **`/pc`'s files can be waited for**, which this plan thought they couldn't: its driver takes the same request again from
+  a client that didn't wait, and counts an event when the reply comes.  While it's out, other programs' requests to `/pc`
+  wait; if the program never asks again, the driver gives it up after 3 seconds.
+* **Room**: hylang's fifth bank has 311 bytes free (the calendar's sums moved to the eighth, which has plenty), and the
+  second, where every built-in's name is, 47: a few more names, and something there must move.
 
 ### **As built: step 4, HyForth's events**
 
@@ -356,7 +387,8 @@ typed at it.
   `on-note`'s word, as always.
 * **Names the plan hadn't**: `keys` (the keys' source), `true` as a source (any), `error-event` (in `ev-error`'s handler,
   the event whose handler failed) and `ev-time` (that event, when it was a timer's).
-* **`ev-ready` isn't there yet**: what's to be read from a file waits for step 3's design.
+* **`ev-ready` isn't there yet.**  It waited for step 3's design, and can follow it now: `READ_NOW`, and what a look reads
+  kept for the handler's read.
 * **Waiting for keys took about 7% of the CPU** (16% in use, and 9% at the prompt), till step 2.  Waiting for a timer or
   a note alone takes nothing.
 * What a handler leaves on the stack is dropped, and one a `marker` has taken away isn't called.

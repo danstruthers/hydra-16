@@ -44,6 +44,7 @@
 ; ---- file.s: files (page 2)
 .global     K_OPEN, K_CREATE, K_CLOSE, K_CLOSE_ALL, K_DUP, K_DUP2, K_READ, K_WRITE, K_SEEK, K_FSTAT, K_FWSTAT
 .global     K_FD_WAIT
+.global     K_READ_NOW
 .global     K_STAT, K_WSTAT, K_REMOVE, K_SRV_REGISTER, K_SRV_TAKE, K_SRV_REPLY, K_CLIENT_READ, K_CLIENT_WRITE
 .global     K_FILE_EXIT, K_FD_INHERIT, K_CHDIR, K_GETCWD, K_PIPE, K_BIND, K_MOUNT, K_UNMOUNT, K_DEV_FIND_K
 ; ---- ns.s: namespaces (page 3)

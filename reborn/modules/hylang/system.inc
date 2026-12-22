@@ -1616,6 +1616,7 @@ y_wait:
             bcc         :+
             jmp         y_syserr0
 :
+y_waited:                                                   ; (WAIT's answer: .X the code, y_buf the message)
             stx         y_c
             stz         y_n                                 ; (Its message's digits: y_n)
             stz         y_n + 1
@@ -1743,9 +1744,13 @@ bi_pid:
             jmp         y_fix
 
 ; (sh line [input]), (sh-out line [input]): the line run by rc (rc -c), its input the text (or this one's); its exit
-; code, or (sh-out) its output, a string
+; code, or (sh-out) its output, a string.  (sh-open line): the line's output, a stream, read while it runs (streams.inc:
+; closed, it's waited for)
 bi_sh:
             lda         #0
+            bra         y_sh
+bi_sh_open:
+            lda         #2
             bra         y_sh
 bi_sh_out:
             lda         #1
@@ -1797,7 +1802,7 @@ y_sh:
             stx         y_pipe + 1
             sta         y_map + 1
 @output:
-            lda         y_c                                 ; (Its output, sh-out's: a pipe)
+            lda         y_c                                 ; (Its output, sh-out's or sh-open's: a pipe)
             beq         @start
             jsr         PIPE
             bcc         :+
@@ -1830,6 +1835,23 @@ y_sh:
 @read:
             lda         y_c
             beq         @wait
+            cmp         #2
+            bne         @out
+            lda         y_pipe + 2                          ; (sh-open: its output's stream, and its task)
+            sta         y_fd
+            jsr         y_hold
+            ldx         y_fd
+            lda         #SM_IN | SM_PROG
+            jsr         y_stream
+            stz         y_held
+            lda         y_task
+            ldx         #0
+            ldy         #3
+            jsr         cell_set
+            MOVW        ex, hv
+            clc
+            rts
+@out:
             lda         y_pipe + 2                          ; (sh-out: its output, to its end)
             sta         y_fd
             jsr         y_slurp
@@ -2335,7 +2357,7 @@ bi_date:
             jsr         y_enter
             jsr         y_timearg
             bcs         y_cdone
-            jsr         y_parts
+            FARN        8, y_parts
             jsr         y_begin
             lda         y_date                              ; (Its year, 4 digits)
             ldx         y_date + 1
@@ -2394,7 +2416,7 @@ bi_date_parts:
             jsr         y_enter
             jsr         y_timearg
             bcs         y_cdone
-            jsr         y_parts
+            FARN        8, y_parts
             stz         cf
             stz         cf + 1
             lda         y_date                              ; (Its year)
@@ -2455,6 +2477,10 @@ y_timearg:
             sec
 :
             rts
+
+; ---- The calendar's sums (in the eighth bank, which has the room)
+
+.segment "CODE8"
 
 ; y_date = the parts of the time n_w32: year (2 bytes), month, day, hour, minute, second, weekday
 y_parts:
@@ -2612,6 +2638,9 @@ y_monlen:
             inc         y_n
 :
             rts
+mon_days:   .byte       31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
+
+.segment "CODE5"
 
 ; (seconds-of year month day [hour minute second]): the seconds since 2000 of that time
 bi_seconds_of:
@@ -2682,7 +2711,7 @@ bi_seconds_of:
             beq         @inval
             cmp         #13
             bcs         @inval
-            jsr         y_monlen
+            FARN        8, y_monlen
             lda         y_date + 3
             beq         @inval
             cmp         y_n
@@ -2698,6 +2727,18 @@ bi_seconds_of:
             lda         y_date + 6
             cmp         #60
             bcs         @inval
+            FARN        8, y_secsof
+            jmp         y_u32
+@bad:
+            plx
+@inval:
+            lda         #E_INVAL
+            jmp         y_syserr0
+
+.segment "CODE8"
+
+; n_w32 = the seconds from 2000-01-01 to y_date
+y_secsof:
             jsr         y_daysof                            ; (Its days, then seconds)
             lda         y_days
             sta         n_w32
@@ -2714,12 +2755,7 @@ bi_seconds_of:
             lda         #60
             ldx         y_date + 6
             jsr         y_muladd
-            jmp         y_u32
-@bad:
-            plx
-@inval:
-            lda         #E_INVAL
-            jmp         y_syserr0
+            rts
 
 ; y_days = the days from 2000-01-01 to y_date's year, month and day
 y_daysof:
@@ -2868,7 +2904,6 @@ s_khour:    .byte       "hour", 0
 s_kminute:  .byte       "minute", 0
 s_ksecond:  .byte       "second", 0
 s_kweekday: .byte       "weekday", 0
-mon_days:   .byte       31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
 s_bin:      .byte       "/bin/"
 s_rc:       .byte       "/bin/rc", 0
 s_dashc:    .byte       "-c", 0

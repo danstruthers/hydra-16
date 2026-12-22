@@ -255,9 +255,16 @@ K_READ:
             ldx         #R_READ
             bra         f_rw
 
+; READ_NOW: READ, of what's there now: E_AGAIN rather than a wait, whatever the fd's mode
+K_READ_NOW:
+            ldx         #R_READ | FR_NOW
+            bra         f_rw
+
 ; WRITE: .A = an fd; r0 = the data; r1 = its count.  OUT: .A/.X = the count written; or C = 1, as READ's
 K_WRITE:
             ldx         #R_WRITE
+FR_NOW          = $80                                       ; f_rw's .X: the request, and this: not to wait
+
 f_rw:
             stx         F_CHUNK                             ; (The request, a moment)
             jsr         f_fd
@@ -265,6 +272,13 @@ f_rw:
             rts
 :
             jsr         f_chload
+            lda         F_CHUNK
+            bpl         :+
+            and         #<~FR_NOW                           ; (READ_NOW's: non-blocking, this once)
+            sta         F_CHUNK
+            lda         #RF_NONBLOCK
+            sta         TA_REQ + RQ_FLAGS
+:
             lda         TA_REQ + RQ_MODE                    ; Open for it?  (Reads: O_READ or O_RDWR; writes:
             and         #O_RW_MASK                          ;   O_WRITE or O_RDWR)
             ldx         F_CHUNK

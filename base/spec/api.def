@@ -721,6 +721,16 @@ call FD_WAIT file impl=K_FD_WAIT far
   doc:    at once.  A count that's changed may be for another client, or another file of that server's: the read says
   doc:    (E_AGAIN: wait again).  A file whose server has ended is always ready: its read is E_NODEV.
 
+call READ_NOW file impl=K_READ_NOW far
+  in:     .A = an fd; r0 = a buffer; r1 = a count
+  out:    .A/.X = the count read (0: the end of the file)
+  errors: E_AGAIN (nothing there now), E_BADF (not open for reading) (and what else READ gives)
+  blocks: no
+  hl:     .A=n r0=buf r1=count -> buf=.A/.X
+  doc:    READ, of what's there now: E_AGAIN rather than a wait, however the file was opened (O_NONBLOCK is for all
+  doc:    the reads and writes of an fd, and of those that share its channel; this is for the one read).  With
+  doc:    FD_WAIT, for a program with more to wait for than one file: a pipe's end among them.
+
 # ---- name: the namespace (BIOS ROM page 3).  Its names are found here, Plan 9's way: the longest mount point a
 # name starts with (whole elements), then that union's members in order, each with the rest of the name.  A bind
 # binds what new is when it's made (a mount point: all of its members).  A # name is its device's, in no namespace

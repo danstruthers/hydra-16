@@ -1543,6 +1543,27 @@ const WC_LINES = [
   ["ls /rom/lib/forth/gpio.fs /lib/forth/gpio.fs", "/rom/lib/forth/gpio.fs\n/lib/forth/gpio.fs"],
 ];
 
+// hyready's, typed at hylang: keys, the console's lines and a command's output waited for at once ([what's typed, what's
+// printed, its value, the keys typed at it])
+const HYREADY_LINES = [
+  ['(use "events")', '', 'NIL'],
+  ['(ready [:keys] 0.1)', '', 'NIL'],
+  ['(list (ready [:keys] 20) (key))', '', '{{:keys} \\k}', '\u0100k'],
+  ['(ready [:keys])', '', 'NIL'],
+  ['(do (def {l} (ready [stdin] 20)) (list (len l) (read-line (fst l)) (ready [stdin])))', 'a line\n', '{1 "a line" NIL}', '\u0100a line\r'],
+  ['(ready [stdin :keys] 0.1)', '', 'NIL'],
+  ['(def {p} (sh-open "sleep 2; echo hi"))', '', 'NIL'],
+  ['(on p :ready (fn {s d} {do =(l (read-line s)) (print l) (if l NIL (do (off s :ready) (close s) (stop-events)))}))', '', 'NIL'],
+  ['(on :keys :press (fn {s k} {print k}))', '', 'NIL'],
+  ['(run-events)', 'x\nhi\nNIL\n', 'NIL', '\u0100x'],
+  ['(run-events)', '', 'Error: interrupted', '\u0100\x03'],
+  ['(off :keys :press)', '', 'NIL'],
+  ['(def {p} (sh-open "sleep 2"))', '', 'NIL'],
+  ['(ready [p] 20)', '', 'Error: interrupted', '\u0100\x03'],
+  ['(close p)', '', '130'],
+  ['(run-events)', '', 'NIL'],
+];
+
 // hylang's lines (the hylang test's): each typed at its prompt, what it prints (=> ...; none: it wants more), and its
 // prompt if it isn't hylang> (the closers wanted)
 const HYLANG_LINES = [
@@ -1760,7 +1781,7 @@ const HYEVENTS_LINES = [
   ['(run-events)', ':notes NIL\n', 'NIL', '\u0100\x03'],
   ['(on :keys :press (fn {s k} {print k}))', '', 'NIL'],
   ['(run-events)', 'a\n:notes NIL\n', 'NIL', '\u0100a\u0100\x03'],
-  ['(do (off :keys :press) (sys-close (char-code (char-at events.heard 1))))', '', 'NIL'],
+  ['(off :keys :press)', '', 'NIL'],
   ['(on :keys :press (fn {s k} {do (print k) (stop-events)}))', '', 'NIL'],
   ['(run-events)', 'b\n', 'NIL', '\u0100b'],
   ['(off :keys :press)', '', 'NIL'],
@@ -16346,6 +16367,22 @@ module.exports = {
       start(m) { ticksAt(m, HYEVENTS_LINES.filter(l => l[4]).map(l => [l[0], l[4]])); },
       expect: ['54 checks, 0 failed\nstatus\n%',
         ...HYEVENTS_LINES.filter(l => l[2] !== null).map(l => 'hylang> ' + l[0] + '\n' + l[1] + '=> ' + l[2] + '\n'), 'hylang> exit\n=> exit\n'],
+    },
+    {
+      name: 'hyready', what: 'what there is to read, in hylang (docs/design/plans/EVENTS.md, step 3): hyready.hl as a script: a stream keeps what\'s read past a line; sh-open, a command\'s output as a stream; ready, those of several that have something (a pipe a child writes, its end, a file, the PC\'s); :ready\'s events, CA1\'s edges among them; stdin a pipe; then keys, lines and Ctrl-C typed while it waits',
+      init: 't_rc', cycles: 1200e6, pc: { files: { 'hi.txt': 'hi from the PC\n', 'two.txt': 'first\nsecond\n' } },
+      get machine() {
+        return { ca1: Array.from({ length: 200 }, (_, i) => 100e6 + i * 5e6),
+          sd: hylangCard(this.name, { 'stdin.hl': '(print (ready [stdin]))\n(print (len (ready [stdin] 20)))\n(print (read-line))\n(print (read-line))\n' +
+            '(print (ready [stdin] 0.1))\n(print (len (ready [stdin] 20)))\n(print (len (ready [stdin])))\n(print (read-line))\n' }),
+          input: '\u0101cd /sd/0; hylang hyready.hl; echo status $status\r' +
+            '\u0101{sleep 1; echo one; echo two; sleep 2} | hylang stdin.hl\r' +
+            '\u0101hylang\r' + HYREADY_LINES.map(l => '\u0101' + l[0] + '\r' + (l[3] || '')).join('') + '\u0101exit\r' };
+      },
+      get expect() {
+        return ['checks, 0 failed\nstatus\n%', 'stdin.hl\nNIL\n1\none\ntwo\nNIL\n1\n1\nNIL\n%',
+          ...HYREADY_LINES.map(l => 'hylang> ' + l[0] + '\n' + l[1] + '=> ' + l[2] + '\n'), 'hylang> exit\n=> exit\n'];
+      },
     },
     {
       name: 'hysh', what: 'hylang as the shell (the plan\'s phase 12: hylang -l, login.hl, profile.hl, shell.hl): the rc test\'s lines that stand alone, each an rc line at hylang\'s prompt (rc -c), as at rc\'s; hylang\'s lines by their first character; cd and the prompt; $status and status; bind and unmount in hylang\'s namespace; a usage; & and $apid; Ctrl-C to cat, rc\'s; exit',

@@ -35,6 +35,7 @@ A task has **16 fds**: 0 is its standard input, 1 its standard output, 2 its sta
 | `OPEN` | `r0` a path, `.A` a mode (`O_READ`, `O_WRITE`, `O_RDWR`, with `O_TRUNC`, `O_NONBLOCK`): `.A` an fd |
 | `CREATE` | A file made (or emptied) and opened; `.X` = `DM_DIR` makes a directory |
 | `READ`, `WRITE` | `.A` an fd, `r0` a buffer, `r1` a count: `.A/.X` the count done.  `READ` gives 0 at the end of the file |
+| `READ_NOW` | `READ`, but it doesn't wait, however the file was opened: `E_AGAIN` when there's nothing to read yet |
 | `SEEK` | An fd's offset (`r0/r1`: 32 bits), from the start, the offset, or the end |
 | `CLOSE`, `DUP`, `DUP2` | As Unix's |
 | `STAT`, `FSTAT` | A file's **stat record**: 64 bytes (`SR_*`): its name, qid, mode, length, time, device |
@@ -114,7 +115,7 @@ the event count of the file's server as the program last knew it.  `.A/.X` is th
 Use it in this order, and nothing is missed:
 
 1. **Look** (0 ticks), once, for the counts.
-2. **Read** each file, opened with `O_NONBLOCK`, till it answers `E_AGAIN`.
+2. **Read** each file with `READ_NOW` till it answers `E_AGAIN`.
 3. **Wait.**  What came since the last look or wait, during step 2 too, ends the wait at once.  Then step 2 again.
 
 ```
@@ -122,7 +123,7 @@ Use it in this order, and nothing is missed:
             lda         #0
             tax
             jsr         FD_WAIT                             ; 1. The counts
-@read:      ...                                             ; 2. The keys, the mouse: read till E_AGAIN
+@read:      ...                                             ; 2. The keys, the mouse: READ_NOW till E_AGAIN
             LDR         r0, list
             lda         #<(10 * TICK_HZ)                    ; 3. Ten seconds at most
             ldx         #>(10 * TICK_HZ)
@@ -140,9 +141,10 @@ list:       .byte       2, 0, 0, 0, 0                       ; Two files: an fd a
   be for another program, or another file of the same server.  The read says: `E_AGAIN`, and it's step 3 again.
 * **16 files at most, of 4 servers at most** (`E_INVAL`).  With no files at all it waits for the time, or a note.
 * **A file whose server has ended** is always ready: the read gives `E_NODEV`.
-* **A pipe's ends can't be opened with `O_NONBLOCK`** (`PIPE` takes no mode), so a read of an empty one waits.  Read a pipe
-  after a 1 only when nothing else can have caused it: it's the only file of `kdev`'s in the list, and nobody but its
-  writer uses `kdev` meanwhile.
+* **`READ_NOW` rather than `O_NONBLOCK`**: a pipe has no mode to open it with, and the mode belongs to the channel, so a
+  child that shares the fd would find its own reads no longer wait.  With `READ_NOW` only this read doesn't.
+* **An ordinary file is always ready.**  One of `/pc`'s isn't: `READ_NOW` asks the PC for it and answers `E_AGAIN` till
+  what was asked for has come.  Ask again for the same bytes, or the PC is asked afresh.
 * It takes 450 cycles (63 µs) to look at one file and about 180 more for each other, and no CPU while it waits.
 
 ---
