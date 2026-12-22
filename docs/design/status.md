@@ -49,7 +49,7 @@ system starts, if there's one: `/dev/time`, and `date`.  A folder on the PC is `
 served over the serial line by the PC tool (`sim/tools/hydrapc.js`, which is the terminal too); and the other way
 round the PC mounts the Hydra's files over real 9P2000 (`exportfs`, on `#c/ser9p`, the PC tool's `--9p` a TCP port for
 Linux's `mount -t 9p`, or for `sim/tools/hydra9p.js`, a 9P client for the command line on Windows with no Linux:
-[9P.md](plans/9P.md); tried on the board, December 2026, with the fix for a frame cut short when the PC tool stops
+[9P.md](plans/9P.md); both tried on the board, December 2026, with the fix for a frame cut short when the PC tool stops
 part-way, which ate the start of its next run's keys); `xmodem` sends
 and receives a file with any terminal program.  `/proc/N` has a task's memory as files (`mem`, its 64K as it sees it,
 and `ram`, its banks), its registers (`regs`), its environment (`env`), and a file to send it a note (`note`).
