@@ -202,6 +202,12 @@ K_START_TASK:
             stz         K_CPU_HI,X
             txa
             sta         K_NGROUP,X                          ; (A note group of its own: SPAWN may change it)
+            ldy         T_REGISTER                          ; (No arguments, till it's given some)
+            php
+            sei
+            lda         #0
+            QL_PUT      TA_ARGS
+            plp
             txa
             clc
 @done:
@@ -629,11 +635,16 @@ K_TASK_LOAD:
             stz         r0 + 1
             jmp         K_EXITS
 
-; Every driver's: its data and BSS (K_TASK_DATA), its init (C = 0, or C = 1 and .A = an error), then idle: it
+; Every driver's: its data and BSS (K_TASK_DATA), its init (r0 = its arguments, DRIVER_START's; the boot's have
+; none.  C = 0, or C = 1 and .A = an error), then idle: it
 ; runs for calls and interrupts only
 K_DRIVER_MAIN:
             FARCALL     K_TASK_DATA
             FARCALL     K_MEM_START                         ; (Its break, its maps: mem.s)
+            lda         #<TA_ARGS
+            sta         r0
+            lda         #>TA_ARGS
+            sta         r0 + 1
             jsr         @entry
             bcs         @failed
             sei
@@ -806,13 +817,6 @@ K_TASK_BOOT_INIT:
             ldx         #INIT_TASK                          ; (Before it can run: the kernel task isn't preempted)
             stx         K_INIT_TASK
             FARCALL     K_NS_FRESH
-            ldy         T_REGISTER                          ; Its arguments: none
-            php
-            sei
-            lda         #0
-            QL_PUT      TA_ARGS
-            QL_PUT      TA_ARGS + 1
-            plp
             jmp         boot_start
 
 @noinit:
@@ -969,20 +973,7 @@ t_putstr:
 K_SPAWN_K:
             sta         K0_SPAWNF
             sty         K0_TMP3
-            lda         #<K_NAMEBUF                         ; Its name, from the caller
-            sta         K_PTR
-            lda         #>K_NAMEBUF
-            sta         K_PTR + 1
-            lda         #<TA_SCRATCH
-            sta         K_PTR2
-            lda         #>TA_SCRATCH
-            sta         K_PTR2 + 1
-            lda         #HX_NAME_MAX + 1
-            sta         K_CNT
-            stz         K_CNT + 1
-            tya
-            sec
-            FARCALL     K_KCOPY
+            jsr         k_name                              ; Its name, from the caller
             lda         K0_SPAWNF
             bmi         @ram
             jsr         K_MD_FIND                           ; In place: the directory's module of its name
@@ -1033,17 +1024,9 @@ K_SPAWN_K:
 @noexec:
             FAIL        E_NOEXEC
 
-; In the kernel task (KCALL from EXEC, load.s: K_EXEC_PREP).  IN: .Y = the caller.  .A = 0: find the module its
-; TA_SCRATCH + SP_NAME names, a program (OUT: C = 0, .A = its bank; or C = 1, .A = E_NOENT, E_NOEXEC); SPAWN_LOAD: a
-; RAM program (OUT: C = 0, .A = $FF).  .A = 1: the caller's old program gone, as at a task's end (K_EXIT_K) but
-; for what's still the task's: its IRQ lines, shared segments, semaphores and device letters; its bank .X and
-; its type, a program, the kernel's (OUT: C = 0)
-K_EXEC_K:
-            cmp         #1
-            beq         @release
-            tax
-            bmi         @ram
-            lda         #<K_NAMEBUF                         ; Its name, from the caller
+; K_NAMEBUF = the name in task .Y's (the caller's) TA_SCRATCH + SP_NAME
+k_name:
+            lda         #<K_NAMEBUF
             sta         K_PTR
             lda         #>K_NAMEBUF
             sta         K_PTR + 1
@@ -1057,6 +1040,82 @@ K_EXEC_K:
             tya
             sec
             FARCALL     K_KCOPY
+            rts
+
+; In the kernel task (KCALL from DRIVER_START, load.s): the driver named in the caller's TA_SCRATCH + SP_NAME, set
+; up as the boot's are, the caller its parent till it has started (K_DRIVER_UP).  IN: .Y = the caller.  OUT: C = 0,
+; .A = the task (not running yet: K_TASK_GO); or C = 1, .A = E_NOENT, E_NOEXEC (not a driver), E_NOTASK
+K_DRIVER_K:
+            sty         K0_TMP3
+            jsr         k_name
+            jsr         K_MD_FIND
+            bcs         @done
+            ldy         #ME_TYPE
+            lda         (K0_PTR),Y
+            cmp         #HT_DRIVER
+            bne         @noexec
+            jsr         K_START_MODULE
+            bcs         @done
+            tax
+            lda         K0_TMP3
+            sta         K_PARENT,X
+            txa
+            clc
+@done:
+            rts
+
+@noexec:
+            FAIL        E_NOEXEC
+
+; In the kernel task (KCALL from DRIVER_START): has task .A (K_DRIVER_K's) started?  OUT: C = 0, .X <> 0: it has (or,
+; with .A's bit 7 set, whether or not), and it's nobody's child now; C = 0, .X = 0: not yet; or C = 1: it has ended,
+; .A = its init's error (E_NODEV: it gave none), its exit record released
+K_DRIVER_UP:
+            sta         K0_TMP
+            and         #TASKS - 1
+            tax
+            lda         K_EXIT_STATE,X                      ; (Its record can only be the caller's: its parent's)
+            bne         @ended
+            ldy         T_REGISTER
+            php
+            sei
+            QL_GET      TK_BUSY
+            plp
+            and         #<~BUSY_NOSERVE                     ; (0: idle, or its init napping)
+            beq         @up
+            bit         K0_TMP
+            bmi         @up
+            ldx         #0
+            clc
+            rts
+
+@up:
+            lda         #$FF
+            sta         K_PARENT,X
+            tax
+            clc
+            rts
+
+@ended:
+            stz         K_EXIT_STATE,X
+            lda         K_EXIT_CODE,X
+            bne         :+
+            lda         #E_NODEV
+:
+            sec
+            rts
+
+; In the kernel task (KCALL from EXEC, load.s: K_EXEC_PREP).  IN: .Y = the caller.  .A = 0: find the module its
+; TA_SCRATCH + SP_NAME names, a program (OUT: C = 0, .A = its bank; or C = 1, .A = E_NOENT, E_NOEXEC); SPAWN_LOAD: a
+; RAM program (OUT: C = 0, .A = $FF).  .A = 1: the caller's old program gone, as at a task's end (K_EXIT_K) but
+; for what's still the task's: its IRQ lines, shared segments, semaphores and device letters; its bank .X and
+; its type, a program, the kernel's (OUT: C = 0)
+K_EXEC_K:
+            cmp         #1
+            beq         @release
+            tax
+            bmi         @ram
+            jsr         k_name                              ; Its name, from the caller
             jsr         K_MD_FIND                           ; The directory's module of its name: a program
             bcs         @done
             ldy         #ME_TYPE

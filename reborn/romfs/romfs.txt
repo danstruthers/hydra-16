@@ -98,6 +98,7 @@ bin/df              ../obj/programs/df.hyx
 bin/kill            ../obj/programs/kill.hyx
 bin/slay            ../obj/programs/slay.hyx
 bin/sleep           ../obj/programs/sleep.hyx
+bin/start           ../obj/programs/start.hyx
 bin/mods            ../obj/programs/mods.hyx
 bin/free            ../obj/programs/free.hyx
 bin/date            ../obj/programs/date.hyx

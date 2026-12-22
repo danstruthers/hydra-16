@@ -159,6 +159,8 @@ TASKSTOP        = $F9D7       ; .A = a task; .X = 1 to stop it, 0 to start it ag
 TASKSTEP        = $F9DA       ; .A = a task; .X = TS_STEP, TS_NEXT, TS_BREAKS or TS_NOBREAKS
 SRV_NAP         = $F9DD       ; .A/.X = ticks (1-32767); or 0, and .Y = the driver's event count (TASK_EVENT) as it last saw it
 INIT_RUN        = $F9E0       ; .A = a number, 0-15
+DRIVER_START    = $F9E3       ; r0 = the driver's name: a module of the paged ROM's (NAME, or #m/NAME); r1 = its arguments (zero-terminated strings, an empty one after the last: 176 bytes at most), or 0
+                              ; -> .A = its task
 
 ; ---- dbg: Debugging and tests: unstable, may change in any version
 DBG_SCALL       = $FA10       ; .Y = a driver task; .A, .X = what its serve entry gets

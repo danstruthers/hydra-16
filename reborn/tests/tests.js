@@ -235,6 +235,15 @@ const HYSH_LINES = [
   ['cd', null, '/'],
 ];
 
+const START_LINES = [
+  ["cat '#K/args'; start t_late o K one two; echo $status; cat '#K/args'", "cat: #K/args: no such device\n\no K one two "],
+  ["if(start t_late n J) cat '#J/args'", 'n J '],
+  ['if(start vid) echo yes; echo $status', 'start: vid: no such device\n1'],
+  ['start snd; echo $status', 'start: snd: already exists\n1'],
+  ['start rc; echo $status', 'start: rc: not a driver\n1'],
+  ['start nosuch; echo $status', 'start: nosuch: not found\n1'],
+  ['start; echo $status', 'usage: start driver [argument ...]\nusage'],
+];
 const TOOL_LINES = [
   ["mkdir /ram/t /ram/t/a; ls /ram/t","a/"],
   ["mkdir /ram/t; echo $status","mkdir: /ram/t: already exists\n1"],
@@ -4255,8 +4264,15 @@ module.exports = {
         const n = BIN_COUNT();
         return [{ what: 'rc -c \'x=1\': SPAWN to its end', from: '<rc', to: 'rc>', minus: ['<b0', 'b0>'], per: 1, max: 145000 },
           { what: 'ls /bin (the caches, /rom/bin, #m/bin: ' + n + ' programs): SPAWN to its end, a program', from: '<ls', to: 'ls>',
-            minus: ['<b0', 'b0>'], per: n, max: 27000 }];   // (Most from the ROM disk's bin: a little more each)
+            minus: ['<b0', 'b0>'], per: n, max: 29000 }];   // (Most from the ROM disk's bin: a little more each.  27000 till start, /rom/bin's 49th: a seventh
+                                                            //   block of the directory, 8 programs each, some 145,000 cycles to read)
       },
+    },
+    {
+      name: 'start', what: 'start at rc: a driver started with its arguments, its device there; what can\'t be started said, and its status rc\'s if\'s (vid with no Vera X, snd twice, a program, no such driver); its usage',
+      init: 't_rc', modules: ['t_late'], cycles: 120e6,
+      get machine() { return { input: START_LINES.map(l => 'ā' + l[0] + '\r').join('') + 'ā' }; },
+      get expect() { return START_LINES.map(l => '% ' + l[0] + '\n' + l[1] + '\n%'); },
     },
     {
       name: 'tools', what: 'the core tools at rc: files, text, tasks, the disks\' (/rom/bin); /proc\'s args, cwd, ns; the SDK\'s samples',

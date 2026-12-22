@@ -161,6 +161,9 @@ waiting.
   its own event count changes.  While it waits there it serves its calls as any driver does; when it runs again it's
   busy (a call waits) till its next `SRV_NAP`.  So such work takes no task of its own: HydraOS's `kdev` looks at the
   Vera X's keyboard this way, and its `cons` hands keys to the windows with no program asking.
+  The boot starts the drivers with `HF_BOOT`; **`DRIVER_START`** starts any other of the paged ROM's, at any time and
+  with arguments (its `init` gets them at `r0`; the boot's have none), and waits till it has started, so its devices
+  are there as the call ends.  A driver has no parent, and nothing ends it but its `init` failing.
 * **The child gets** the caller's fds 0, 1 and 2 (or a map of them), its current directory, its namespace (shared, or
   empty), its note group (or a new one), and a copy of its environment.  Its parent is the caller.
 * **`EXEC`** runs another program **in the calling task**, in place of the one that calls it (Plan 9's `exec`).  The

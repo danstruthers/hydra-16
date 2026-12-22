@@ -20,7 +20,7 @@ function gives.
 
 <!-- calls:begin -->
 
-Made from `base/spec/api.def` and `base/spec/errors.def` by `node docs/build/callref.js`: 97 calls in 9 groups.
+Made from `base/spec/api.def` and `base/spec/errors.def` by `node docs/build/callref.js`: 98 calls in 9 groups.
 
 **The groups:** [system](#system-f800), [task](#task-f830), [memory](#memory-f890), [file](#file-f8c0), [name](#name-f920), [cons](#cons-f950), [time](#time-f980), [server](#server-f9b0), [dbg](#dbg-fa10); [the error codes](#the-error-codes); [the constants](#the-constants).
 
@@ -1319,7 +1319,7 @@ The DS1747 in U7, its registers a byte at a time (task F's $7FF8-$7FFF): read wi
 
 ## server (`$F9B0`)
 
-Servers and drivers: 32 slots from `$F9B0`, 17 used.
+Servers and drivers: 32 slots from `$F9B0`, 18 used.
 
 | Call | Address | What it does |
 | :--- | :------ | :----------- |
@@ -1340,6 +1340,7 @@ Servers and drivers: 32 slots from `$F9B0`, 17 used.
 | [`TASKSTEP`](#taskstep) | `$F9DA` | The debugger's step (/proc's ctl: kdev). |
 | [`SRV_NAP`](#srv_nap) | `$F9DD` | For a driver with work of its own between its calls (a device to look at now and then). |
 | [`INIT_RUN`](#init_run) | `$F9E0` | Start init (the module the directory names) again, in a task of its own, with the number in decimal as its argument. |
+| [`DRIVER_START`](#driver_start) | `$F9E3` | Start a driver after the boot, as the boot starts the ones with HF_BOOT. |
 
 ### IRQ_OWN
 
@@ -1561,6 +1562,19 @@ For a driver with work of its own between its calls (a device to look at now and
 | **Waits** | no |
 
 Start init (the module the directory names) again, in a task of its own, with the number in decimal as its argument: as the boot starts it (no parent, no fds, an empty namespace and environment, a note group of its own), but the boot's has no argument.  The kernel task starts it as it next runs; with no task free it isn't started (but 0's, which waits for one).  The kernel itself asks for 0's when the task init was last started in for 0 (or by the boot) has EXECed and then ends: so an init that EXECs the login shell is started again when that shell ends (an init that ends itself is left ended).  HydraOS's console asks for n's when the user makes window n.  From a task or an irq entry.
+
+### DRIVER_START
+
+`$F9E3`, a far call (its routine on another BIOS page).
+
+| | |
+| :-- | :-- |
+| **In** | r0 = the driver's name: a module of the paged ROM's (NAME, or #m/NAME); r1 = its arguments (zero-terminated strings, an empty one after the last: 176 bytes at most), or 0 |
+| **Out** | .A = its task |
+| **Errors** | E_NOENT (no such module), E_NOEXEC (it isn't a driver), E_NOTASK (no free task), E_TOOBIG (the arguments), E_NODEV (its init failed; or the error it gave) |
+| **Waits** | yes |
+
+Start a driver after the boot, as the boot starts the ones with HF_BOOT: in the highest free task, with no parent, no fds, a note group of its own and an empty environment.  Its init is entered with r0 pointing to its arguments (at TASK_ARGS: the list; the boot's have none).  The call waits till it has started (its init has returned, or naps in SRV_NAP), so its device letters are there as the call ends; one whose init fails (C = 1) has ended, and its error is this call's.  An init that goes on for 2 seconds or so is no longer waited for: C = 0, as the boot goes on without it.  A driver has no way to be ended.
 
 ---
 

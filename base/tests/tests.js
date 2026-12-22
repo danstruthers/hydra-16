@@ -62,6 +62,10 @@ module.exports = {
       init: 't_exec', modules: ['t_child'], cycles: 30e6,
     },
     {
+      name: 'drvstart', what: 'DRIVER_START: a driver started after the boot, its device there as the call ends, its arguments (a boot driver\'s none); its errors (not there, a program, the arguments, its init\'s, no task) and its task free again; an init that goes on (SRV_NAP), and one that never ends',
+      init: 't_drvstart', modules: ['t_late'], cycles: 60e6,
+    },
+    {
       name: 'file', what: 'files and servers: OPEN, READ, WRITE, SEEK, STAT, DUP; text, ctl, data, directories; waiting',
       init: 't_file', modules: ['t_child', 't_srv'], cycles: 40e6,
     },
