@@ -84,8 +84,9 @@ are on a browser that clears its storage.)
 **5.** As it comes: a Vera X card in slot 0, without its keyboard and mouse; a clock chip; three RAM modules; the
 sample SD card in reader 0, and no card in the Vera X's own slot.
 
-**6.** With the Vera X, `ps` has one more line: task 11, `vid`, the screen's driver. Without a Vera X, `vid` starts,
-finds nothing to drive, and ends.
+**6.** With the Vera X, `ps` has three more lines: `vid`, the screen's driver; a second `cons`, the screen's console;
+and a second `forth`, the shell on the screen. (The other drivers' numbers move, to make room.) Without a Vera X, the
+two drivers start, find nothing to look after, and end.
 
 **Questions.**
 
@@ -108,7 +109,7 @@ that instant, and `c` lets it carry on.
 
 ```session
 /> date
-2000-01-01 00:00:04
+2000-01-01 00:00:05
 /> echo Hello, Hydra!
 Hello, Hydra!
 /> ls /sd/0
@@ -225,12 +226,12 @@ RAM modules: 03
 ```session
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          1.5     0  kernel
+   0  ready   -          2.0     0  kernel
    1  ready   -          0.5     1  forth
-  12  idle    -          0.0    12  snd
-  13  idle    -          0.1    13  kdev
-  14  idle    -          1.4    14  storage
-  15  event   -          0.4    15  cons
+  12  event   -          0.4    12  cons
+  13  idle    -          0.0    13  snd
+  14  idle    -          0.2    14  kdev
+  15  idle    -          2.0    15  storage
 ```
 
 | Task | Name | What it's for |
@@ -238,7 +239,7 @@ task  state   parent     cpu group  name
 | 0 | `kernel` | The kernel's own task: it also runs when nothing else can |
 | 1 | `forth` | The shell you're typing at. (`init` set the system up in this task, then became the shell: no task is kept only to wait) |
 | 2 | `ps` | The command itself |
-| 12 to 15 | `snd`, `kdev`, `storage`, `cons` | The drivers: the sound, the kernel's devices (and the pins), the disks, the console |
+| 12 to 15 | `cons`, `snd`, `kdev`, `storage` | The drivers: the console, the sound, the kernel's devices (and the pins), the disks |
 
 **3.** `ps` is a program, so while it runs, it's a task: it lists itself. When it finishes, its task is free
 again, for the next program that starts.
@@ -256,22 +257,22 @@ ps
 /> sleep 60 &
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          2.0     0  kernel
+   0  ready   -          2.5     0  kernel
    1  ready   -          0.5     1  forth
    2  sleep    1         0.0     2  sleep
-  12  idle    -          0.0    12  snd
-  13  idle    -          0.1    13  kdev
-  14  idle    -          1.5    14  storage
-  15  event   -          0.5    15  cons
+  12  event   -          0.4    12  cons
+  13  idle    -          0.0    13  snd
+  14  idle    -          0.2    14  kdev
+  15  idle    -          2.2    15  storage
 /> kill 2
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          3.6     0  kernel
-   1  ready   -          0.7     1  forth
-  12  idle    -          0.0    12  snd
-  13  idle    -          0.1    13  kdev
-  14  idle    -          1.6    14  storage
-  15  event   -          0.6    15  cons
+   0  ready   -          4.2     0  kernel
+   1  ready   -          0.6     1  forth
+  12  event   -          0.5    12  cons
+  13  idle    -          0.0    13  snd
+  14  idle    -          0.2    14  kdev
+  15  idle    -          2.3    15  storage
 ```
 
 `sleep` was in the state `sleep`, with the shell (task 1) as its parent. After `kill`, it's gone from the list.
@@ -352,7 +353,7 @@ echo three >>/ram/n.txt
 
 ```session
 % ls /rom/bin | wc -l
-     48
+     49
 % ls /sd/0/sample | wc -l
       6
 % cat /ram/n.txt | sort
@@ -365,7 +366,7 @@ two
 
 ```session
 % echo today is `{date}
-today is 2000-01-01 00:00:05
+today is 2000-01-01 00:00:06
 % now=`{date}
 % echo $#now
 2
@@ -396,6 +397,7 @@ there
 /rom/bin/slay
 /rom/bin/sleep
 /rom/bin/sort
+/rom/bin/start
 % ls /rom/bin/[x-z]*
 /rom/bin/xd
 /rom/bin/xmodem
@@ -426,7 +428,7 @@ xmodem
 xd
 wc
 % ls /rom/bin | grep e | wc -l
-     15
+     17
 ```
 
 Nine, because each program in a pipeline is a task: the Hydra has sixteen, and seven are in use at rc's prompt (the
@@ -572,8 +574,8 @@ d-r--r--r-- fx        0 2000-01-01 00:00 songs
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    15440 KB    HYDRA-16
-x     rom    735 KB      1 KB        ROM
+0     sdhc   16380 KB    14792 KB    HYDRA-16
+x     rom    751 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -725,10 +727,10 @@ be given.
 
 ```session
 % for(l in c d m s t) echo $l `{ls /rom/bin/$l^* | wc -l}
-c 4
+c 5
 d 5
 m 5
-s 4
+s 5
 t 4
 ```
 

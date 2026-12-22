@@ -351,8 +351,11 @@ main:
             ldx         xsave
             bcs         :+
             lda         pad + SR_DEV
+            cmp         #'k'                                ; (The screen's)
+            beq         @tty
             cmp         #'c'
             bne         :+
+@tty:
             inc         interactive
             lda         script                              ; (The banner: not a script's)
             bne         :+

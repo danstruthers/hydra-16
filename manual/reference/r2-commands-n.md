@@ -21,7 +21,8 @@ new-window [-g] [command [argument ...]]
 
 A new window is made and shown, and the command is started in it with the window as its standard input, output
 and error. The command is run by a login shell (`rc -l -c`), so it has the default namespace and the profile's
-settings, and `$window` in its environment is the new window's number.
+settings, and `$window` in its environment is the new window's number. The window is on the console the command
+was typed at, `$console`: `#c`, the serial port's, or `#k`, a Vera X's screen.
 
 `new-window` does not wait: it ends as soon as the command has been started, and the prompt returns in the old
 window. The new window closes by itself when the command ends.
@@ -452,6 +453,63 @@ cd /ram
 10
 ```
 
+## start
+
+A program: starts a driver of the paged ROM.
+
+#### Syntax
+
+```text
+start driver [argument ...]
+```
+
+#### Arguments
+
+*driver*
+: The driver's name, as `mods` lists it. Its kind there is `driver`, or `boot` for one that the kernel starts itself.
+
+*argument*
+: Arguments for the driver. `cons` takes one: `serial` (the serial port's console, `#c`; also what it is with none) or
+  `screen` (a Vera X's, `#k`).
+
+#### Description
+
+The driver is started in the highest free task, with no parent and a note group of its own, and `start` waits until it
+is ready: its device names can be used at once. They appear in `/dev` when a namespace is next built (a new shell's),
+or by a `bind`.
+
+The boot script, `/lib/boot`, starts the system's drivers this way (section 7.4). A card's `/lib/boot` is run in
+place of the ROM disk's.
+
+#### Exit status
+
+Empty when the driver has started. `1` otherwise, after a message that ends with the reason:
+
+| Message | Cause |
+|---|---|
+| `not found` | There is no module of that name in the paged ROM |
+| `not a driver` | The module is a program or a library |
+| `no such device` | The driver's hardware isn't there: `vid`, or `cons screen`, with no Vera X |
+| `already exists`, `busy` | The driver is running already |
+| `invalid argument` | An argument the driver doesn't know |
+
+`usage` with no arguments.
+
+#### See also
+
+`mods`; section 7.4.
+
+#### Example
+
+```session
+/> start snd
+start: snd: already exists
+/> start cons screen
+start: cons: no such device
+/> start rc
+start: rc: not a driver
+```
+
 ## tail
 
 A program: prints the last lines of a file.
@@ -760,12 +818,14 @@ One program is started by the system itself, and is not meant to be typed.
 `init`
 : The first program, and the first program of every window. The kernel starts it as the system comes up; again
   for each window the user opens (<kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>C</kbd>), with the window's number as its
-  argument; and again whenever the first window's shell ends. It puts its standard input, output and error on
+  argument (and 16 added for a window of a Vera X's screen); and again whenever the shell of a console's first
+  window ends. It puts its standard input, output and error on
   its window's console, builds its namespace, and then becomes the shell: it runs the shell in its own task, in
   its own place, as `exec` does, so that no task is left behind only to wait for the shell. The shell is the one
   `/lib/shell` names (`/bin/forth -l` in the ROM's), or `rc -l` with no such file. The first time, as the system
-  starts, it also starts the RAM disks, sets the windows up from `/lib/windows`, lists the tasks and runs `hello`
-  (section 7.4).
+  starts, it also starts the RAM disks, runs the boot script `/lib/boot`, which starts the drivers that the kernel
+  hasn't, sets the windows up from `/lib/windows`, lists the tasks and runs `hello` (section 7.4). With a Vera X and
+  its keyboard controller, the shell it becomes is the screen's; the serial port's waits for <kbd>RETURN</kbd>.
 
 Because no task waits for a shell, a task whose parent has ended is simply let go by the kernel when it ends
 itself: there is nothing for it to be handed to.

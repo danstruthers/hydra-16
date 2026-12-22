@@ -115,7 +115,7 @@ expect:
 
 | Your Hydra | What's different from the book |
 |---|---|
-| **The web emulator**, as it comes | It has a Vera X and a clock chip. The start-up messages have a few more lines, `date` shows today's date, and `ps` lists one more task, `vid`. |
+| **The web emulator**, as it comes | It has a Vera X and a clock chip. Most of the start-up messages are on the Vera X's screen, so the serial console shows only the first few; `date` shows today's date, and `ps` lists three more tasks: `vid` and a second `cons`, which look after the Vera X's screen, and the screen's own shell. |
 | **The terminal emulator**, as it comes | It has two RAM modules, so `free` shows 256 KB for each task. |
 | **A real Hydra** with one RAM module | `free` shows 128 KB for each task. |
 | **A real Hydra** with no SD card reader | There's no `/sd/0`. Read section 6.7 before you save anything. |

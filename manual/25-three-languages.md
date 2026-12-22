@@ -56,17 +56,15 @@ cd /ram
 /ram> basic guess.bas
 I'm thinking of a number from 1 to 100.
 Your guess? 50
-Too big.
-Your guess? 25
-Too big.
-Your guess? 12
-Too big.
-Your guess? 6
 Too small.
-Your guess? 9
+Your guess? 76
 Too big.
-Your guess? 7
-Right! You took 6 guesses.
+Your guess? 63
+Too big.
+Your guess? 57
+Too small.
+Your guess? 60
+Right! You took 5 guesses.
 ```
 
 HyBASIC's version reads from top to bottom, like a recipe: do this, then this, then go back and do it again
@@ -114,14 +112,12 @@ Your guess? 50
 Too big.
 Your guess? 25
 Too big.
-Your guess? 12
+Your guess? 13
 Too small.
-Your guess? 18
+Your guess? 19
 Too big.
-Your guess? 15
-Too small.
-Your guess? 17
-Right! You took 6 guesses.
+Your guess? 16
+Right! You took 5 guesses.
 ```
 
 hylang's version is made of **functions**. `ask` prints the question, reads a line, and gives back its value as a
@@ -171,14 +167,18 @@ cd /ram
 I'm thinking of a number from 1 to 100.
 Your guess? 50
 Too small.
-Your guess? 75
-Too small.
-Your guess? 88
-Too small.
-Your guess? 94
+Your guess? 76
 Too big.
-Your guess? 91
-Right! You took 5 guesses.
+Your guess? 63
+Too big.
+Your guess? 57
+Too small.
+Your guess? 60
+Too small.
+Your guess? 62
+Too big.
+Your guess? 61
+Right! You took 7 guesses.
 ```
 
 HyForth's version is made of small **words**, each built on the ones before, and each passing its values to the
@@ -230,7 +230,7 @@ HyBASIC's `TIMER` is the number of seconds since midnight:
 > 40 NEXT I
 > 50 PRINT C; "in"; TIMER - T; "seconds"
 > RUN
- 10000 in 2.725 seconds
+ 10000 in 2.775 seconds
 ```
 
 hylang's `(clock)` is the number of seconds since hylang started:
@@ -243,7 +243,7 @@ hylang> (def {t0} (clock))
 hylang> (count-up 10000)
 => 10000
 hylang> (- (clock) t0)
-=> 2.365
+=> 2.435
 ```
 
 And HyForth's `sys-ticks`, from the `hydra` library, counts the Hydra's **ticks**: there are 200 in a second.
@@ -253,7 +253,7 @@ And HyForth's `sys-ticks`, from the `hydra` library, counts the Hydra's **ticks*
 /> : count-up ( n -- count ) 0 swap 0 do 1+ loop ;
 /> : timed ( -- ) sys-ticks 10000 count-up . sys-ticks swap - . ." ticks" cr ;
 /> timed
-10000 39 ticks
+10000 40 ticks
 ```
 
 HyForth takes about a fifth of a second; the other two take more than ten times as long. That's the price of

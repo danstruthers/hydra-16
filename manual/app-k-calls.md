@@ -33,6 +33,8 @@ in small letters, with `-` for `_`:
 
 **`XCALL`** ($F80C). Call a routine in another bank of the paged ROM: a library's. Every register goes to it and comes back. *In:* r15 = a routine's address ($A000-$DFFF); r14 (its low byte) = the paged ROM bank it's in; A, X, Y, the flags and r0-r13: the routine's. *Out:* A, X, Y, the flags and r0-r15 as the routine leaves them. *(Not in the languages.)*
 
+**`KLOG`** ($F80F). Add a byte to the kernel's messages, `/dev/kmesg`. It is printed too, until a driver has the serial port. *In:* A = a byte. *Out:* C = 0; A, X, Y as they were.
+
 
 ## K.2 Tasks
 
@@ -230,7 +232,9 @@ in small letters, with `-` for `_`:
 
 **`SRV_NAP`** ($F9DD). A driver with work of its own between its requests: wait a while (its requests are served meanwhile), then go on. *In:* A/X = ticks (1-32767); or 0, and Y = the driver's event count (TASK_EVENT) as it last saw it. *It can wait.* *(Not in the languages.)*
 
-**`INIT_RUN`** ($F9E0). Start init again in a task of its own, with a number as its argument (the console: a new window's shell). *In:* A = a number, 0-15. *(Not in the languages.)*
+**`INIT_RUN`** ($F9E0). Start init again in a task of its own, with a number as its argument (a console: a new window's shell). *In:* A = a number, 0-31. *(Not in the languages.)*
+
+**`DRIVER_START`** ($F9E3). Start one of the paged ROM's drivers, in a task of its own, and wait until it is ready (as `start` does). *In:* r0 = the driver's name: a module of the paged ROM's (NAME, or #m/NAME); r1 = its arguments (zero-terminated strings, an empty one after the last: 176 bytes at most), or 0. *Out:* A = its task. *Errors:* E_NOENT, E_NOEXEC, E_NOTASK, E_TOOBIG, E_NODEV. *It can wait.* *(Not in the languages.)*
 
 
 ## K.9 Debugging HydraOS

@@ -80,7 +80,8 @@ int main (int argc, char* argv[])
   the key.
 * The window's chrome (`hydra.h`): `hy_wlabel` its title, `hy_wstatus` its status line (the footer's `%s`),
   `hy_wctl` any line of its `wctl` (`chrome screen off` ...); `hy_wnew (flags)` a window made, not shown (`HY_WGROUP`:
-  in a group of its own), its number: its files `#cN` (`#cN/cons` ...), the window gone with its last cons closed.
+  in a group of its own), its number: its files `#cN` (`#cN/cons` ...), or `#kN` for a program on the Vera X's screen
+  (`getenv ("console")` says which), the window gone with its last cons closed.
 * Sound (`snd.h`): claim the channels it uses (`snd_claim`), then patches, notes, volumes, bends and drums on
   them; they're given back as it ends.  `snd_play` plays a song in the background (`play`, in a task of its own).
 * `time` is the system's clock (`/dev/time`; `hy_time`, in seconds since 2000), `clock` the ticks since the

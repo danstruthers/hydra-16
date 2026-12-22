@@ -32,7 +32,7 @@ layers, sprites, the PSG and PCM) and chapter 10 (FX).
 
 From the easiest:
 
-1. **As the console.**  The console's windows show on the screen as well as the serial terminal, so anything a program
+1. **As a console.**  The screen is a console of its own, with its own windows and shell, so anything a program run there
    prints, colours and cursor moves included (ANSI sequences: conio, HyForth's terminal words, hylang's `screen`),
    shows there.  Nothing to do.
 2. **Through `/dev/vid`'s files**: VRAM, the palette, the sprites and the font read and written as files; the screen's
@@ -142,12 +142,12 @@ palette's entries are `$RGB`, 4 bits each.
 
 ## The console's terminal
 
-The screen shows the console's windows as the serial terminal does ([two
-terminals](serial.md#two-terminals-the-serial-port-and-the-screen)).  The console writes the window shown into
+The screen is a console of its own, apart from the serial port's ([two
+consoles](serial.md#two-consoles-the-serial-port-and-the-screen)).  Its `cons` writes the window shown into
 `/dev/vid/term`, an ANSI terminal:
 
 * **80 x 60** characters (`mode 80x30` and `mode 40x30` make them bigger), in the ANSI terminal's **16 colours**, 0-15
-  as conio numbers them.  On the screen the chrome takes three rows, so a window on the screen alone is 80 x 57.
+  as conio numbers them.  The chrome takes three rows, so a window is 80 x 57.
 * It takes CR, LF, BS, TAB, FF; `ESC 7` and `ESC 8`, `ESC D`, `ESC E`, `ESC M`, `ESC c`; the character sets (`ESC ( 0`
   the DEC Special Graphics, the VT100's line drawing; `ESC ( B` ASCII; SO and SI); CSI `A` `B` `C` `D` `E` `F` `G` `d`
   `H` `f` (moves), `J` and `K`, `m` (bold, reverse, the colours 30-37, 40-47, 90-97, 100-107), `r` (a scrolling
@@ -167,11 +167,11 @@ mouse on it, on the I2C bus at `$42`), the screen is a computer of its own.  **`
 times a second after 2 s of nothing (a look that finds nothing is one byte on the bus).  The controller is looked for
 as the system starts, three times a second apart; with none, `kdev` is an ordinary driver, `idle` in `ps`.
 
-* **The keys go to the console**, as the serial terminal's do: `kdev` writes them to `#c/kbin` as a PC terminal (xterm)
-  sends them, so a program can't tell which keyboard they came from.  Ctrl-C is the window's interrupt; Ctrl-] and a
+* **The keys go to the screen's console**, `#k`, and never to the serial port's: `kdev` writes them to `#k/kbin` as a PC
+  terminal (xterm) sends them, so a program works the same at either console.  Ctrl-C is the window's interrupt; Ctrl-] and a
   digit shows a window.  The layout is the US one: Shift, Ctrl, Alt, Caps Lock; the keypad's digits with Num Lock on,
   its cursor keys with it off; Scroll Lock the console's hold.  The locks light their LEDs.
-* **The mouse in the console's windows**: `kdev` sends each press, release and turn of the wheel to `#c/kbin` too, as
+* **The mouse in the console's windows**: `kdev` sends each press, release and turn of the wheel to `#k/kbin` too, as
   xterm's reports.  A click focuses the window under it; a program that turns on `?1000` (and `?1006`) gets the reports
   in its raw keys; the wheel over a window scrolls its scrollback.
 * **`/dev/vid/mouse`** is the mouse, as Plan 9's `/dev/mouse`: a read waits for a change, then gives 49 bytes: `m` and
@@ -281,4 +281,4 @@ X16 code ports to the Hydra with the registers' base changed: `VERA_BASE` is `$F
 their collisions, the scan's timing and interrupts, FX, the PCM FIFO, the PSG), and `--smc` its input controller.
 `--screen` prints the text layer after a run, `--frame-png FILE` saves the screen, and with `-i`, `--view` shows it live
 in a browser (http://localhost:8016), its keys and mouse the controller's, while the terminal stays the serial
-console.  `--sound` adds the PSG's and the PCM's sound.  [The emulator](../08-emulator.md) has the rest.
+port's console (with `--smc`, press Enter there for its shell).  `--sound` adds the PSG's and the PCM's sound.  [The emulator](../08-emulator.md) has the rest.

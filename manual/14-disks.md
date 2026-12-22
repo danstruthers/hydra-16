@@ -1,6 +1,6 @@
 # Chapter 14. Disks and HydraFS
 
-The **storage** driver, in task E, looks after everything that keeps files: the SD cards, the RAM disks and the ROM
+The **storage** driver, in task F, looks after everything that keeps files: the SD cards, the RAM disks and the ROM
 disk, and HydraFS, the way files are arranged on them. This chapter explains them all, and the files that control
 them.
 
@@ -110,7 +110,7 @@ s/
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 15440 KB of 16380 KB
+free 14792 KB of 16380 KB
 ```
 
 Reading a disk's `ctl` gives:

@@ -95,6 +95,15 @@ call XCALL system impl=K_XCALL
   doc:    RAM and zero page.  A note may come while it runs: a program that makes far calls keeps its note handler
   doc:    in RAM, as a module of several banks does.
 
+call KLOG system impl=K_KLOG
+  in:     .A = a byte
+  out:    C = 0; .A, .X, .Y as they were
+  errors: -
+  blocks: no
+  hl:     .A=n ->
+  doc:    A byte onto the kernel's messages (KMESG), and out on the bring-up console while no driver has the serial
+  doc:    port; once one has, it's only kept.  /dev/kmesg (kdev's #n/kmesg), written, is this.
+
 # ---- task
 
 call EXITS task impl=K_EXITS
@@ -956,17 +965,32 @@ call SRV_NAP server impl=K_SRV_NAP
   doc:    follows what happens, not the clock.  ps shows it asleep, or waiting for an event.
 
 call INIT_RUN server impl=K_INIT_RUN
-  in:     .A = a number, 0-15
+  in:     .A = a number, 0-31
   out:    -
   errors: -
   blocks: no
   doc:    Start init (the module the directory names) again, in a task of its own, with the number in decimal as
   doc:    its argument: as the boot starts it (no parent, no fds, an empty namespace and environment, a note group
   doc:    of its own), but the boot's has no argument.  The kernel task starts it as it next runs; with no task
-  doc:    free it isn't started (but 0's, which waits for one).  The kernel itself asks for 0's when the task init
-  doc:    was last started in for 0 (or by the boot) has EXECed and then ends: so an init that EXECs the login shell
-  doc:    is started again when that shell ends (an init that ends itself is left ended).  HydraOS's console asks
-  doc:    for n's when the user makes window n.  From a task or an irq entry.
+  doc:    free it isn't started (but 0's and 16's, which wait for one).  The kernel itself asks for 0's when the task
+  doc:    init was last started in for 0 (or by the boot) has EXECed and then ends, and for 16's the same way: so an
+  doc:    init that EXECs the login shell is started again when that shell ends (an init that ends itself is left
+  doc:    ended).  HydraOS's consoles ask for n's when the user makes window n: the serial port's for 0-15, the
+  doc:    screen's for its window n - 16.  From a task or an irq entry.
+
+call DRIVER_START server impl=K_DRIVER_START far
+  in:     r0 = the driver's name: a module of the paged ROM's (NAME, or #m/NAME);
+  in:     r1 = its arguments (zero-terminated strings, an empty one after the last: 176 bytes at most), or 0
+  out:    .A = its task
+  errors: E_NOENT (no such module), E_NOEXEC (it isn't a driver), E_NOTASK (no free task), E_TOOBIG
+  errors: (the arguments), E_NODEV (its init failed; or the error it gave)
+  blocks: yes
+  doc:    Start a driver after the boot, as the boot starts the ones with HF_BOOT: in the highest free task, with no
+  doc:    parent, no fds, a note group of its own and an empty environment.  Its init is entered with r0 pointing to
+  doc:    its arguments (at TASK_ARGS: the list; the boot's have none).  The call waits till it has started (its
+  doc:    init has returned, or naps in SRV_NAP), so its device letters are there as the call ends; one whose init
+  doc:    fails (C = 1) has ended, and its error is this call's.  An init that goes on for 2 seconds or so is no
+  doc:    longer waited for: C = 0, as the boot goes on without it.  A driver has no way to be ended.
 
 # ---- dbg (for the tests and the debugger: unstable)
 

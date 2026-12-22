@@ -204,11 +204,8 @@ POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
 RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000
 POST ok
 RAM modules: 01
-task F: cons
-task E: storage
-task D: kdev
-task C: snd
-task B: vid
+task F: storage
+task E: kdev
 task 1: init
 ```
 
@@ -235,16 +232,15 @@ The kernel sets up the vector RAM, and gives itself line 0, for the tick.
 ### Step 5: The drivers
 
 A **driver** is a program that looks after a device: the serial port, the SD cards, the sound chip. Programs don't
-touch the devices themselves; they ask the drivers. The kernel starts the **boot drivers**, each in its own task,
-from the highest down, and prints each one's name:
+touch the devices themselves; they ask the drivers. The kernel starts the two **boot drivers** that everything else
+needs, each in its own task, from the highest down, and prints each one's name:
 
 | Task | Driver | What it looks after |
 |---|---|---|
-| F | `cons` | The console: the serial port, its windows, and `/pc` |
-| E | `storage` | The SPI bus, the SD cards, the RAM disks and the ROM disk, and their files |
-| D | `kdev` | The kernel's own devices: the top of the file tree, the tasks (`/proc`), pipes, and more; and the I/O header J27, the I²C bus on it, and a Vera X's keyboard and mouse |
-| C | `snd` | The sound chips: the YM2151, and the Vera X's |
-| B | `vid` | The Vera X's screen. With no Vera X, it finds nothing to do and ends |
+| F | `storage` | The SPI bus, the SD cards, the RAM disks and the ROM disk, and their files |
+| E | `kdev` | The kernel's own devices: the top of the file tree, the tasks (`/proc`), pipes, and more; and the I/O header J27, the I²C bus on it, and a Vera X's keyboard and mouse |
+
+The other drivers are started in step 7, by a list that you can change.
 
 There are only sixteen tasks, so HydraOS keeps few of them standing: small jobs share a driver's task (the I/O
 header's pins are `kdev`'s), and a program that would only wait gets out of the way (as init does, below).
@@ -266,23 +262,33 @@ needs the processor, it lets the processor sleep (the 65C02's `WAI` instruction)
 
 init does everything needed to make the Hydra ready for you:
 
-1. It opens the **console**: window 0 of the `cons` driver. Its output now goes there.
-2. It starts the two **RAM disks**: `r`, 256K of RAM banks on the memory cards, and `s`, 512K of the shared RAM.
+1. It starts the two **RAM disks**: `r`, 256K of RAM banks on the memory cards, and `s`, 512K of the shared RAM.
    (With less memory, it makes them smaller.)
-3. It builds its **namespace**, its tree of files, from the file `/rom/lib/namespace` (and from `/lib/namespace` on
+2. It builds its **namespace**, its tree of files, from the file `/rom/lib/namespace` (and from `/lib/namespace` on
    an SD card, if there is one). Chapter 9 explains namespaces.
-4. It sets up the console's **windows** from `/lib/windows` (Chapter 10).
-5. It prints `HydraOS 1.0 for the Hydra-16`, and which task it's in, and lists the tasks:
+3. It runs the **boot script**, `/lib/boot`: a file of commands, which starts the rest of the drivers:
+
+| Task | Driver | What it looks after |
+|---|---|---|
+| D | `snd` | The sound chips: the YM2151, and the Vera X's |
+| C | `cons` | The serial port's **console**: the serial port, its windows, and `/pc` |
+
+   With a Vera X there are two more: `vid`, the screen's driver, which takes task C, and a second `cons`, for the
+   screen, in task A (the serial port's is then in B). With no Vera X, those two find nothing to look after, and end.
+
+4. It opens window 0 of the console. Its output now goes there.
+5. It sets up the console's **windows** from `/lib/windows` (Chapter 10).
+6. It prints `HydraOS 1.0 for the Hydra-16`, and which task it's in, and lists the tasks:
 
 ```text
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 000052 kernel
-1 01 00 FF 000017 init
-C 04 01 FF 000003 snd
-D 06 01 FF 000011 kdev
-E 04 01 FF 000075 storage
-F 08 01 FF 00003F cons
+0 01 00 FF 0000BC kernel
+1 01 00 FF 00001C init
+C 08 01 FF 000030 cons
+D 04 01 FF 000005 snd
+E 04 01 FF 000023 kdev
+F 04 01 FF 0000EF storage
 ```
 
 The columns are all in hex:
@@ -296,10 +302,9 @@ The columns are all in hex:
 | `CPU` | How much of the processor's time it has had, in ticks (200 a second) |
 | `NAME` | The program running in it |
 
-(Task B isn't there: without a Vera X, `vid` has already ended. `kdev` is asleep for a moment: it's looking for a
-Vera X's keyboard, three times in its first three seconds. And `cons` is waiting for its own news: a key from you.)
+(`cons` is waiting for news of its own: a key from you. The other drivers are waiting for work.)
 
-6. It runs a small program, **hello**, and waits for it to end. hello greets its arguments, `from init`, and ends
+7. It runs a small program, **hello**, and waits for it to end. hello greets its arguments, `from init`, and ends
    with the code 7 and the message `bye`. It's a quick check that programs can start, run and end:
 
 ```text
@@ -307,7 +312,7 @@ hello, from init
 init: hello ended: code $07 (bye)
 ```
 
-7. It **becomes the shell** in window 0. Which shell? The one named in `/lib/shell`. On the ROM disk, that file
+8. It **becomes the shell** in window 0. Which shell? The one named in `/lib/shell`. On the ROM disk, that file
    says `/bin/forth -l`: HyForth, as a login shell. init doesn't start the shell in another task and wait for it: it
    asks the kernel to put the shell *in its own place* (the `EXEC` call), so task 1, with its console and its files,
    is the shell's from then on, and init is gone.
@@ -315,9 +320,18 @@ init: hello ended: code $07 (bye)
 So no task is used up just waiting. Two jobs that a waiting init would do are the kernel's instead:
 
 * **If the shell in window 0 ends**, the kernel starts init again in a free task, and init becomes a new shell there
-  (this time it skips steps 2, 4, 5 and 6). There's always a shell to type at.
+  (this time it skips steps 1, 3, 5, 6 and 7). There's always a shell to type at.
 * **When you ask for a new window** (Chapter 10), the console's driver makes the window and asks the kernel to start
   init for it; init opens that window's console, and becomes its shell.
+
+> **HOW IT WORKS:** With a Vera X, the Hydra has two consoles, the screen and the serial port, and each has a window
+> 0 and a shell of its own. The screen's shell starts first. If the Vera X has a keyboard, the serial port's waits
+> for you to press <kbd>RETURN</kbd> at the terminal; if it hasn't, both start (section 16.2).
+
+> **CHANGING WHAT STARTS:** To change what the Hydra starts, put a `boot` file of your own in your SD card's `lib`
+> directory: init runs it *in place of* the ROM disk's. Begin with a copy: `cp /rom/lib/boot /sd/0/lib/boot`, and
+> change that. `start` (Chapter 11) starts a driver. If your script goes wrong, take the card out, or hold
+> <kbd>S</kbd> down on the terminal's keyboard while the Hydra starts, and the ROM disk's is used.
 
 ### Step 8: The shell starts
 
@@ -342,12 +356,12 @@ The `ps` command lists the tasks, in a friendlier form than init's table, with t
 ```session
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          1.5     0  kernel
+   0  ready   -          2.0     0  kernel
    1  ready   -          0.5     1  forth
-  12  idle    -          0.0    12  snd
-  13  idle    -          0.1    13  kdev
-  14  idle    -          1.4    14  storage
-  15  event   -          0.4    15  cons
+  12  event   -          0.4    12  cons
+  13  idle    -          0.0    13  snd
+  14  idle    -          0.2    14  kdev
+  15  idle    -          2.0    15  storage
 ```
 
 You can see the kernel (task 0), the shell, `forth` (task 1: it's where init was), and the four drivers in tasks 12

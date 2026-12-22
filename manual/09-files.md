@@ -102,8 +102,8 @@ isn't round!) Each one is part of the tree:
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    15440 KB    HYDRA-16
-x     rom    735 KB      1 KB        ROM
+0     sdhc   16380 KB    14792 KB    HYDRA-16
+x     rom    751 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -122,7 +122,7 @@ tasks: each has a directory of files, and you use the device by reading and writ
 
 ```session
 /> cat /dev/time
-2000-01-01 00:00:04
+2000-01-01 00:00:05
 ```
 
 Every driver gives its files a **device name** that starts with `#`, such as `#c` for the console and `#f` for
@@ -131,7 +131,8 @@ HydraFS. Here are the Hydra's devices:
 | Device | Driver | Its files | Usually at |
 |---|---|---|---|
 | `#/` | kdev | The root: an empty directory for each top-level name | `/` |
-| `#c` | cons | The console: `cons`, `consctl`, `ser`, `serctl`, `wctl` ... | `/dev` |
+| `#c` | cons | The serial port's console: `cons`, `consctl`, `ser`, `serctl`, `wctl` ... | `/dev` |
+| `#k` | cons | The Vera X's console: the same files, for its screen and keyboard | `/dev`, for a shell on the screen |
 | `#n` | kdev | `null`, `zero` and `kmesg` | `/dev` |
 | `#t` | kdev | `ticks`, `time` and `rtc`: the clock | `/dev` |
 | `#a` | snd | The sound chips: `snd`, `sndctl`, `bell`, `psg`, `zsm` | `/dev` |
@@ -183,6 +184,7 @@ namespace:
 as/
 bank/
 basic/
+boot
 edit/
 font/
 forth/

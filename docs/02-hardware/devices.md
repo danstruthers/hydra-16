@@ -194,7 +194,7 @@ The board has no clock chip of its own: the time comes from a **Dallas DS1747** 
 of the HM628512.  The DS1747 is a 512K static RAM with a battery and a real-time clock inside, in the same pinout; its
 clock's eight registers are its top 8 bytes.  Since `T0-T3` drive U7's A15-A18, those are task F's `$7FF8-$7FFF`.
 
-* Task F's program (the serial driver, `ser` or `cons`) keeps its RAM below `$7FF8`, so nothing else writes there.
+* Task F's program (the base's serial driver, `ser`; HydraOS's `storage`) keeps its RAM below `$7FF8`, so nothing else writes there.
 * The kernel's `RTC` call reads and sets the chip's registers; `kdev` sets the system's clock from the chip as it
   starts, and `/dev/time` (`date`) sets both the system's clock and the chip's.
 * The rest of the chip is task RAM as before, kept while the power's off.
