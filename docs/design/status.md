@@ -70,6 +70,10 @@ registers, code and memory with ld65's symbols; `edit` is a screen editor, nano'
 (the old line editor is `ed` now); and `as` assembles ca65's language on the Hydra itself, the SDK's include files
 in `/lib/as`, into the same program ca65 and ld65 make.
 
+**Two consoles, and a boot script**: the serial port and the Vera X's screen are a console each, in a task of its own,
+with its own keys, windows and shell, and `/lib/boot` (a card's in place of the ROM's) says which drivers start:
+[CONSOLES.md](plans/CONSOLES.md); tried on the board, December 2026.
+
 ```
 PASS boot    the kernel boots, POST finds nothing wrong; init runs hello and waits for it  (0 checks, 7.2M cycles)
 PASS init    init from files (rc the shell, a card's /lib/shell naming it): the RAM disks started, the namespace file run, each shell's own namespace and /ram (a window's too); the shared RAM disk stopped, /bin's union still there  (0 checks, 32.0M cycles)

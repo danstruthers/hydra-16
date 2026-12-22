@@ -1,6 +1,6 @@
 ## **Two consoles, and a boot script**
 
-*A plan* (December 2026), *of which steps 1 to 4 are done*: `DRIVER_START` and `start`, the boot script, the two consoles, and the books.  What follows is as it was
+*A plan* (December 2026), *done*: `DRIVER_START` and `start`, the boot script, the two consoles, and the books; tried on the board, and it works.  What follows is as it was
 planned: before this work one driver, `cons`, was the serial port, the windows and
 the Vera X's screen at once: both terminals showed the same window, and the PC's keys and the Vera X's keyboard's went to
 the same place.  This makes them two consoles, each in a task of its own, sharing nothing; and what's started at boot
@@ -156,7 +156,8 @@ Each with its tests first, and the whole suite green before the next.
    mouse and the activity light work with none, and the keys go to it once there is one.
 4. **The books** (done): the boot, the drivers, the consoles, video; the four books, their listings all replayed and their pictures
    of the screen taken again.  Drawing from the serial terminal needs `text off`, now that the screen has text of its own.
-5. **On the board**, with the Rockwell and the WDC ACIA.
+5. **On the board** (done, December 2026): it works.  Planned with the Rockwell and the WDC ACIA; tried on the user's board, with
+   the one it has.
 
 Later: `net serial`.
 
