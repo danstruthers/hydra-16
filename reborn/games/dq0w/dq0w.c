@@ -1268,7 +1268,7 @@ static unsigned long __fastcall__ way_bare (unsigned char tx, unsigned char ty)
 ** round, nor its walk refused for it; it sets out, and is stopped where it meets it */
 void __fastcall__ s_go_to (unsigned x, unsigned y)
 {
-    unsigned char r, tx, ty, d, t, fx, fy;
+    unsigned char r, tx, ty, d, t, fx, fy, nx, ny;
     unsigned long tt;
     unsigned char* p;
 
@@ -1294,11 +1294,17 @@ void __fastcall__ s_go_to (unsigned x, unsigned y)
     if (t == T_DOOR || t == T_WINDOW || (r != 0xFF && t == T_CORR)) {  /* (Up to it: the room's square before it; in a
                                                 **   passage the passage's, on the character's side) */
         for (d = 0; d < 4; ++d) {
-            p = &C->tile[ty - dir_y[d]][tx - dir_x[d]];
+            nx = tx - dir_x[d];
+            ny = ty - dir_y[d];
+            if ((nx | ny) >= CW) {
+                continue;                       /* (Past the chunk's edge, its target at it: no square of the chunk's,
+                                                **   not read: walledge's, 2026-12-22) */
+            }
+            p = &C->tile[ny][nx];
             if (r != 0xFF ? T_INSIDE (*p) : TILE (*p) == T_CORR &&
-                abs ((int) (tx - dir_x[d]) - fx) + abs ((int) (ty - dir_y[d]) - fy) < abs ((int) tx - fx) + abs ((int) ty - fy)) {
-                tx -= dir_x[d];
-                ty -= dir_y[d];
+                abs ((int) nx - fx) + abs ((int) ny - fy) < abs ((int) tx - fx) + abs ((int) ty - fy)) {
+                tx = nx;
+                ty = ny;
                 break;
             }
         }
