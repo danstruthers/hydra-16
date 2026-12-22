@@ -2,7 +2,7 @@
 
 **kdev** (`base/modules/kdev/kdev.s`) serves the kernel's own devices: the root of the file tree, `null` and the
 kernel's messages, the clock, the paged ROM's modules, the tasks (`/proc`), pipes, the environment, shared segments'
-names, and raw RAM.  It's a boot driver like any other (task E in the base, task D in HydraOS), not the kernel: the
+names, and raw RAM.  It's a boot driver like any other (task E), not the kernel: the
 kernel keeps the tables, and kdev turns them into files.  HydraOS's kdev (`reborn/modules/kdev`: the base's source,
 with its own added) also serves [GPIO and I2C](gpio.md) and reads [the Vera X's keyboard and
 mouse](video.md#the-keyboard-and-the-mouse), so that those take no tasks of their own.  [Files, servers and
@@ -37,7 +37,8 @@ namespaces](../03-base/files.md#the-kernels-own-devices) lists its devices; this
 * **`/dev/null`** reads as nothing and takes every write: `ls >/dev/null`.
 * **`/dev/zero`** reads as zeros.
 * **`/dev/kmesg`** is the kernel's messages: everything it printed on the bring-up console, the boot and POST
-  included, its last 4K ([the boot](../03-base/boot.md#after-the-boot-the-kernels-messages)).
+  included, its last 4K ([the boot](../03-base/boot.md#after-the-boot-the-kernels-messages)).  A write adds to them:
+  `echo card swapped >/dev/kmesg`.
 
 ```
 /> cat /dev/kmesg | head -4

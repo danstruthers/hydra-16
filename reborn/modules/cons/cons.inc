@@ -83,6 +83,15 @@ KA_ZOOM         = 13            ;   the tiled group's focus alone, or tiled agai
 KA_HELP         = 14            ;   the keys, in a popup
 KA_N            = 15
 
+PC_MARK         = $1E           ; /pc's frames (cons.s), and 9P's (p9.s): one starts (from the PC, PC_MARK then PC_ESC is
+                                ;   a typed $1E, Ctrl-^) ...
+PC_ESC          = $1F           ;   the next byte ^ $20 is the byte
+P9_T            = '9'           ; 9P's frames (p9.s, docs/design/plans/9P.md): a 9P message (the PC's a T-message, the
+                                ;   Hydra's its answer) ...
+P9_T_NAK        = 'N'           ;   the Hydra's: the frame came damaged (sent again) ...
+P9_T_WAIT       = 'W'           ;   and: it came again while its answer's being made (wait on)
+P9_MAX          = 240           ; A 9P message at most (the Hydra's msize: a frame's length fits a byte)
+
 ; ---- cons.s's, for vt.s
 .globalzp   tx_head, tx_tail, w_in, ser_rd, cnt, lw
 .global     tx_buf, iobuf, term, scr_st, scr_fd, bell, inq, w_iqh, w_iqt, w_jump
@@ -101,6 +110,13 @@ KA_N            = 15
 .globalzp   kb_pfx
 .globalzp   hyx2_to, hyx2_a                                 ; The trampolines between the banks (hyx2.inc)
 .global     hyx2_far1, hyx2_far2, hyx2_farn, hyx2_n, hyx2_bank1, hyx2_bank2, hyx2_bank3
+
+; ---- cons.s's, for p9.s (9P's: its state, zeroed with /pc's; the frame coming in)
+.global     p9_st, p9_open, p9_kept, p9_sq, p9_rq, p9_txon, pc_rxi, pc_rxl, pc_rxs
+.globalzp   p                                               ; (Scratch)
+
+; ---- p9.s's, for cons.s (FARN 3)
+.global     p9_rx, p9_pump, p9_serve, pc_aged
 
 ; ---- vt.s's, for cons.s (FAR2)
 .global     vt_init, vt_keymodes, vt_new, vt_free, vt_write, vt_put, vt_pump, vt_text, vt_resize, vt_size, vt_cursor

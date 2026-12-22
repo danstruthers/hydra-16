@@ -34,7 +34,7 @@ Type `date` and press <kbd>RETURN</kbd>:
 
 ```session
 /> date
-2000-01-01 00:00:04
+2000-01-01 00:00:05
 ```
 
 `date` is a **command**: the name of a program. The Hydra found the program, ran it, and the program printed the

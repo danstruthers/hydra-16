@@ -191,13 +191,21 @@ K_POST:
             bra         @start
 
 @key:
+            stz         K0_BOOTKEY
             lda         ACIA_STATUS
             and         #ACIA_ST_RDRF
             beq         @done
             lda         ACIA_DATA
             and         #$DF                                ; (Either case)
             cmp         #'T'
-            bne         @done
+            beq         @start
+            cmp         #'A'                                ; (Another letter: init's to know, its argument)
+            bcc         @done
+            cmp         #'Z' + 1
+            bcs         @done
+            sta         K0_BOOTKEY
+            rts
+
 @start:
             FARCALL     K_MD_VALID
             bcs         @nohwt

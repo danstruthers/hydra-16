@@ -25,7 +25,7 @@ The **Vera X's PSG** (programmable sound generator) has 16 voices. Each makes a 
 triangle or noise) at any pitch and volume, in the left or right speaker or both. Its **PCM** plays sampled sounds:
 recordings, like a WAV file.
 
-The sound driver, `snd` (task C), calls these all **channels**:
+The sound driver, `snd` (task D), calls these all **channels**:
 
 | Channels | Chip |
 |---|---|

@@ -35,7 +35,8 @@ try it, and write down the line (or lines) that worked.
 
 <div class="write l2"></div>
 
-7. **A picture** (with a Vera X). Turn on a bitmap, and draw a box with a circle inside it.
+7. **A picture** (with a Vera X). Turn on a bitmap, and draw a box with a circle inside it. (If the screen's own
+   text is in the way, `echo text off >/dev/vid/ctl` hides it.)
 
 <div class="write l4"></div>
 

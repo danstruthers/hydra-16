@@ -4,7 +4,8 @@
 ;   #/      the root: an empty directory for each mount point of the default namespace (bin dev env lib mnt pc
 ;           proc ram rom sd sram tmp, and in dev: gpio i2c mod sd seg spi vid), so ls / and ls /dev show them
 ;   #n      null (reads as nothing, takes every write), zero (reads as zeros, takes every write), kmesg (the
-;           kernel's messages: what it printed on the bring-up console, the boot's too, its last KMESG_SIZE: KMESG)
+;           kernel's messages: what it printed on the bring-up console, the boot's too, its last KMESG_SIZE: KMESG;
+;           a write adds to them: KLOG)
 ;   #t      ticks: the tick count (its low 16 bits, TICK_HZ a second), in decimal
 ;   #m      the modules in the paged ROM, a file each: its image (its header first: SPAWN reads it); bin, the
 ;           programs alone (bound at /bin)
@@ -100,6 +101,7 @@ eb_at:      .res        2                                   ;   where in it the 
 eb_n:       .res        2                                   ;   the part's bytes ...
 eb_pos:     .res        2                                   ;   the next byte wanted ...
 eb_used:    .res        2                                   ;   and the environment's bytes in use
+kmesg_last: .res        1                                   ; /dev/kmesg: the last byte written
 etext:      .res        IO_UNIT                             ; The text's part a read asks for ...
 et_want:    .res        2                                   ;   where it starts ...
 et_pos:     .res        2                                   ;   the text made so far ...
@@ -145,6 +147,7 @@ init:
             bpl         :-
             lda         #$FF
             sta         last_want
+            stz         kmesg_last
             ldx         #SG_N - 1                           ; (#s: no names)
 :
             sta         sg_seg,X
@@ -2545,12 +2548,60 @@ hex2:
             adc         #'0'
             jmp         srv_tputc
 
-; kmesg: the kernel's messages (KMESG), the read's part at its offset, through etext
+; kmesg: the kernel's messages (KMESG), the read's part at its offset, through etext; a write's bytes onto them
+; (KLOG: on the serial port too, till a driver has it), an LF with no CR before it as CR LF, as the kernel's lines end
 h_kmesg:
             cmp         #R_READ
-            beq         :+
+            beq         @read
+            cmp         #R_WRITE
+            beq         @write
             clc
             rts
+
+@write:
+            MOVR        m, TASK_INBOX + RQ_COUNT            ; m: its bytes (IO_UNIT at most: the rest asked again)
+            lda         m + 1
+            cmp         #>IO_UNIT
+            bcc         :+
+            LDR         m, IO_UNIT
+:
+            LDR         r0, etext
+            MOVR        r1, TASK_INBOX + RQ_BUF
+            MOVR        r2, m
+            jsr         CLIENT_READ
+            MOVR        TASK_INBOX + RQ_DONE, m
+            LDR         n, etext
+@byte:
+            lda         m
+            ora         m + 1
+            beq         @written
+            lda         (n)
+            cmp         #LF
+            bne         :+
+            ldx         kmesg_last
+            cpx         #CR
+            beq         :+
+            lda         #CR
+            jsr         KLOG
+            lda         #LF
+:
+            sta         kmesg_last
+            jsr         KLOG
+            inc         n
+            bne         :+
+            inc         n + 1
+:
+            lda         m
+            bne         :+
+            dec         m + 1
+:
+            dec         m
+            bra         @byte
+@written:
+            clc
+            rts
+
+@read:
 
 :
             stz         TASK_INBOX + RQ_DONE
@@ -4202,7 +4253,7 @@ tree_null:
             SRV_ENTRY   s_slash,   $FF, SK_DIR,  0,         SM_READ,            0
             SRV_ENTRY   s_null,    0,   SK_DATA, h_null,    SM_READ | SM_WRITE, 0
             SRV_ENTRY   s_zero,    0,   SK_DATA, h_zero,    SM_READ | SM_WRITE, 0
-            SRV_ENTRY   s_kmesg,   0,   SK_DATA, h_kmesg,   SM_READ,            0
+            SRV_ENTRY   s_kmesg,   0,   SK_DATA, h_kmesg,   SM_READ | SM_WRITE,           0
             .word       0
 tree_time:
             SRV_ENTRY   s_slash,   $FF, SK_DIR,  0,         SM_READ,            0

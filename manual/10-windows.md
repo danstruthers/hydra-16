@@ -132,8 +132,8 @@ The console can show extra lines around the windows, which it calls the **chrome
 * each window's **header**, a line above it, with its number and name, and the group's windows;
 * each window's **footer**, a line below it, with its **status**: a message its program can set.
 
-On the Vera X's screen they're all shown. On the serial terminal they're off, to leave you as many lines as
-possible, but you can turn them on for a window:
+On the Vera X's screen, which is a console of its own with its own windows (section 16.2), they're all shown. On the
+serial terminal they're off, to leave you as many lines as possible, but you can turn them on for a window:
 
 ```text
 /> echo chrome serial on >/dev/wctl
@@ -187,7 +187,7 @@ Each window has its own console files. A program running in a window finds them 
 | File | What it is |
 |---|---|
 | `cons` | The window's console: read your typing from it, write to its screen |
-| `consctl` | Control: raw mode, the keys' codes, where it's shown, and more (Chapter 13) |
+| `consctl` | Control: raw mode, the keys' codes, the terminal's size, and more (Chapter 13) |
 | `wctl` | The windows' control: new windows, layouts, the chrome, the keys (Chapter 13) |
 | `label` | The window's name: read it, or write a new one |
 | `text` | Everything in the window's scrollback and screen, as text |
@@ -195,7 +195,8 @@ Each window has its own console files. A program running in a window finds them 
 | `kbdin` | What's written here is typed into the window, as if from the keyboard |
 
 And these are the same in every window: `snarf` (the snarf buffer), `ser` and `serctl` (the serial port itself),
-and `kbin` (the Vera X keyboard's keys).
+`ser9p` (your PC's requests for the Hydra's files: section 9.10), and `kbin` (the keys of a Vera X's keyboard, on its
+own console).
 
 ```session
 /> echo my window >/dev/label
@@ -214,7 +215,7 @@ keys:
 ```
 
 Each window's files are also the console device's, `#c`, with the window's number after it: window 2's console is
-`#c2/cons`. HyForth's `send` word uses `#cN/kbdin` to type a line into another window's shell:
+`#c2/cons`. (On a Vera X's screen the device is `#k`: `#k2/cons`.) HyForth's `send` word uses `#cN/kbdin` to type a line into the shell of another of the console's windows:
 
 ```text
 /> send 1 ls /rom

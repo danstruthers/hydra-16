@@ -110,8 +110,11 @@ K_SPAWN:
             lda         L_TASK
             clc
             FARCALL     K_KCOPY
-            lda         L_ARGLEN                            ; Its arguments, into its TA_ARGS
-            beq         @noargs
+
+; Task L_TASK gets its arguments, L_ARGS (none: it has none, as it was set up), and runs.  OUT: C = 0, .A = the task
+l_go:
+            lda         L_ARGLEN
+            beq         @go
             sta         K_CNT
             stz         K_CNT + 1
             lda         L_ARGS
@@ -125,20 +128,66 @@ K_SPAWN:
             lda         L_TASK
             clc
             FARCALL     K_KCOPY
-            bra         @go
-
-@noargs:
-            ldx         L_TASK
-            ldy         T_REGISTER
-            php
-            sei
-            lda         #0
-            QL_PUT      TA_ARGS
-            plp
 @go:
             lda         L_TASK
             FARCALL     K_TASK_GO
             clc
+            rts
+
+; DRIVER_START: the paged ROM's driver named at r0 (a path: its last part), started with the arguments at r1 (or none:
+; 0), and waited for till it has: its init done, or napping (SRV_NAP), or 2 seconds gone (as the boot waits:
+; K_BOOT_STARTED).  Meanwhile it's this task's child, so an init's error is in its exit record; then nobody's.  OUT:
+; C = 0, .A = the task; or C = 1, .A = the error (K_DRIVER_K's, E_TOOBIG, the init's)
+K_DRIVER_START:
+            jsr         l_args
+            bcc         :+
+            rts
+
+@noent:
+            FAIL        E_NOENT
+
+:
+            lda         r0
+            sta         L_PATH
+            lda         r0 + 1
+            sta         L_PATH + 1
+            ldx         #HX_NAME_MAX                        ; Its name, zero-padded
+:
+            stz         TA_SCRATCH + SP_NAME,X
+            dex
+            bpl         :-
+            jsr         l_name
+            lda         (L_PATH),Y                          ; (More of it: no module has a name so long)
+            bne         @noent
+            KCALL_FAR   K_DRIVER_K                          ; .A = the task, set up (task.s)
+            bcc         :+
+            rts
+:
+            sta         L_TASK
+            jsr         l_go
+            FARCALL     K_TICKS                             ; (The tick count's high byte: 256 ticks a step)
+            stx         L_AT
+@look:
+            lda         L_TASK
+            KCALL_FAR   K_DRIVER_UP                         ; Started, ended, or neither yet (.X = 0)?
+            bcs         @done
+            txa
+            bne         @started
+            FARCALL     K_YIELD                             ; (It runs meanwhile)
+            FARCALL     K_TICKS                             ; 2 seconds gone?  (256-511 ticks)
+            txa
+            sec
+            sbc         L_AT
+            cmp         #2
+            bcc         @look
+            lda         L_TASK                              ; Not waited for any longer
+            ora         #$80
+            KCALL_FAR   K_DRIVER_UP
+            bcs         @done
+@started:
+            lda         L_TASK
+            clc
+@done:
             rts
 
 ; The arguments at r1 (or none: 0): L_ARGS, and their length, L_ARGLEN (each string and its 0, and the empty one

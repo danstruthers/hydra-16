@@ -419,7 +419,7 @@ The PS/2 sockets' pin 3 is GND and pin 4 +5 V; pins 2 and 6 aren't used.
    pin 8) while something touches `$FF20-$FF3F`: in HyBASIC, `10 POKE 65313,85: X=PEEK(65313): GOTO 10`, `RUN`
    (Ctrl-C stops it).  `CS#` should pulse on every access, `WR#` on the POKE, `RD#` on the PEEK, each only while PHI2
    is high.
-2. **The VERA X**, power off, then on: the console comes up on the monitor too (`vid` found the card).  `cat
+2. **The VERA X**, power off, then on: a console of its own comes up on the monitor, with the boot's messages (`vid` found the card).  `cat
    /dev/vid/ctl` starts with `vera 47.0.2` (the gateware's version).
 3. **Try it**: `echo border 4 >/dev/vid/ctl` (the border's colour), `echo note 8 69 >/dev/sndctl` (an A from the PSG,
    through the mixer; `echo off 8 >/dev/sndctl`), `play` a WAV file (the PCM).

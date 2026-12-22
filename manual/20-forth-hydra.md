@@ -90,7 +90,7 @@ ls: /nothing: not found
 /> s" /bin/echo hi there" run drop
 hi there
 /> s" date" sh-out type
-2000-01-01 00:00:06
+2000-01-01 00:00:08
 /> : hi ." Hello" cr ." there" cr ;
 /> ' hi | wc -l
       2
@@ -309,9 +309,12 @@ dots, drawing a line; `bk` ( *n* -- ) walks backward; `rt` and `lt` ( *degrees* 
 `pd` lift its pen up and put it down; and `heading` ( -- *degrees* ) and `seth` ( *degrees* -- ) read and set the way
 it faces.
 
+The console's text stays on top of the picture. At the serial terminal, `text-off` hides the screen's, so the picture
+is seen alone:
+
 ```text
 lib video
-320 8 bitmap
+320 8 bitmap  text-off
 : square ( n -- ) 4 0 do dup fd 90 rt loop drop ;
 : flower 36 0 do i 16 mod 1+ pen 60 square 10 rt loop ;
 cs flower

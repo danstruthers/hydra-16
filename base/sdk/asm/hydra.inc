@@ -14,6 +14,8 @@ REBOOT          = $F809       ; .A = 0, or REBOOT_HWTEST
                               ; -> (doesn't return)
 XCALL           = $F80C       ; r15 = a routine's address ($A000-$DFFF); r14 (its low byte) = the paged ROM bank it's in; .A, .X, .Y, the flags and r0-r13: the routine's
                               ; -> .A, .X, .Y, the flags and r0-r15 as the routine leaves them
+KLOG            = $F80F       ; .A = a byte
+                              ; -> C = 0; .A, .X, .Y as they were
 
 ; ---- task: Tasks: starting and ending them, waiting, scheduling, ticks
 EXITS           = $F830       ; .A = the exit code (0: success); r0 = a message (zero-terminated, 31 characters at most), or 0 for none
@@ -135,7 +137,7 @@ PUTHEX          = $F959       ; .A = a byte
 TIME            = $F980       ; -
                               ; -> r0/r1 = the clock: seconds since 2000-01-01 00:00:00
 TIME_SET        = $F983       ; r0/r1 = seconds since 2000-01-01 00:00:00
-RTC             = $F986       ; .A = 0, read, or 1, write; r0 = 8 bytes: the DS1747's registers (RTC_REGS, hw.inc), BCD
+RTC             = $F986       ; .A = 0, read, or 1, write; r0 = 8 bytes: the time chip's registers $00-$07, BCD
 
 ; ---- server: Servers and drivers
 IRQ_OWN         = $F9B0       ; .A = an IRQ line (0-14), or LINE_VIA_T2 (VIA timer 2), or LINE_VIA_CA1 (VIA CA1)
@@ -158,7 +160,9 @@ TASKMEM         = $F9D4       ; .A = a task; .X = TM_READ or TM_WRITE, | TM_BANK
 TASKSTOP        = $F9D7       ; .A = a task; .X = 1 to stop it, 0 to start it again
 TASKSTEP        = $F9DA       ; .A = a task; .X = TS_STEP, TS_NEXT, TS_BREAKS or TS_NOBREAKS
 SRV_NAP         = $F9DD       ; .A/.X = ticks (1-32767); or 0, and .Y = the driver's event count (TASK_EVENT) as it last saw it
-INIT_RUN        = $F9E0       ; .A = a number, 0-15
+INIT_RUN        = $F9E0       ; .A = a number, 0-31
+DRIVER_START    = $F9E3       ; r0 = the driver's name: a module of the paged ROM's (NAME, or #m/NAME); r1 = its arguments (zero-terminated strings, an empty one after the last: 176 bytes at most), or 0
+                              ; -> .A = its task
 
 ; ---- dbg: Debugging and tests: unstable, may change in any version
 DBG_SCALL       = $FA10       ; .Y = a driver task; .A, .X = what its serve entry gets

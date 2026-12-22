@@ -8,6 +8,7 @@ README              README
 lib/namespace       lib/namespace       ; The default namespace (the plan's appendix E): init runs it
 lib/profile         lib/profile         ; What each shell runs as it starts (rc's: phase 4)
 lib/shell           lib/shell           ; The shell init becomes in each window: HyForth's (forth -l)
+lib/boot            lib/boot            ; What init starts at boot: the drivers, the console
 lib/windows         lib/windows         ; The windows' chrome (W4): init writes its lines to #c/wctl
 lib/edit/help       lib/edit/help       ; edit's keys (its ^G)
 lib/as/hydra.inc    ../../base/sdk/asm/hydra.inc ; as's include files (/lib/as: .include finds them there): the SDK's ...
@@ -43,6 +44,7 @@ lib/forth/memory.fl ../obj/forthlib/memory.fl   ; The standard's other word sets
 lib/forth/locals.fl ../obj/forthlib/locals.fl   ;   Locals
 lib/forth/block.fl  ../obj/forthlib/block.fl    ;   Block
 lib/forth/numbers.fl ../obj/forthlib/numbers.fl ; hylang's numbers: the number stack, n+ n. nsqrt ... (the libraries numbers, math)
+lib/forth/events.fl ../obj/forthlib/events.fl   ; Events: on-event, signal, after, run-events ...
 lib/forth/shell.fl  ../obj/forthlib/shell.fl    ; HyForth as a shell (profile.fs loads it)
 lib/forth/gpio.fs   lib/forth/gpio.fs           ; The device libraries, source over the devices' files (hylang's)
 lib/forth/i2c.fs    lib/forth/i2c.fs
@@ -59,6 +61,7 @@ lib/forth/harn.fs   lib/forth/harn.fs           ; HarnMaster characters (lib har
 lib/hylang/globals.hl lib/hylang/globals.hl ; hylang's library: danlang's (lib/ there), globals loaded as hylang starts
 lib/hylang/hylib.hl lib/hylang/hylib.hl     ;   (hylib.hl loads it, then hylang's own: clock ...)
 lib/hylang/dice.hl  lib/hylang/dice.hl      ;   (from its snapshot, the module hysnap) and the others by (load "dice")
+lib/hylang/events.hl lib/hylang/events.hl  ; What happens, and what's to be done then (use "events")
 lib/hylang/screen.hl lib/hylang/screen.hl
 lib/hylang/video.hl lib/hylang/video.hl
 lib/hylang/newns.hl lib/hylang/newns.hl     ; (newns): the default namespace built again, in hylang's own
@@ -98,6 +101,7 @@ bin/df              ../obj/programs/df.hyx
 bin/kill            ../obj/programs/kill.hyx
 bin/slay            ../obj/programs/slay.hyx
 bin/sleep           ../obj/programs/sleep.hyx
+bin/start           ../obj/programs/start.hyx
 bin/mods            ../obj/programs/mods.hyx
 bin/free            ../obj/programs/free.hyx
 bin/date            ../obj/programs/date.hyx
@@ -114,6 +118,7 @@ bin/more            ../obj/programs/more.hyx
 bin/ed              ../obj/programs/ed.hyx
 bin/as              ../obj/programs/as.hyx
 bin/xmodem          ../obj/programs/xmodem.hyx
+bin/exportfs        ../obj/programs/exportfs.hyx ; The namespace served as 9P (the PC mounts it: docs/design/plans/9P.md)
 bin/hello           ../obj/programs/hello.hyx   ; init runs it as it starts (hello, from init)
 bin/new-window      ../obj/programs/newwin.hyx
 bin/hwtest          ../obj/programs/hwtest.hyx  ; (The hardware test itself is paged ROM bank 1's)

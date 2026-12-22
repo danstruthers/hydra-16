@@ -115,7 +115,7 @@ expect:
 
 | Your Hydra | What's different from the book |
 |---|---|
-| **The web emulator**, as it comes | It has a Vera X and a clock chip. The start-up messages have a few more lines, `date` shows today's date, and `ps` lists one more task, `vid`. |
+| **The web emulator**, as it comes | It has a Vera X and a clock chip. Most of the start-up messages are on the Vera X's screen, so the serial console shows only the first few; `date` shows today's date, and `ps` lists three more tasks: `vid` and a second `cons`, which look after the Vera X's screen, and the screen's own shell. |
 | **A real Hydra** with more memory cards | Each card adds four RAM modules: with two cards, `free` shows 896 KB for each task. |
 | **A real Hydra** whose clock is set | Its time chip keeps the date and time, even while it's switched off, so `date` shows today's date. |
 | **A 2.0A board** at full speed, 7.16 MHz | Programs run about twice as fast, so the times they measure are shorter. |

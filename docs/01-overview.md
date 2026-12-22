@@ -200,11 +200,15 @@ scratch in 2026, hence the name).  It uses the same BIOS ROM, byte for byte, and
 | 0 | the kernel | The scheduler, interrupts, system calls, memory, files and namespaces |
 | 1 | `init`, then the shell | `init` sets up the RAM disks and the namespace, then becomes window 0's shell (`EXEC`): no task is kept just to wait.  The kernel starts `init` again when that shell ends, and once for each window made |
 | 2 and up | programs | The other windows' shells, the tools, the languages, your programs |
-| B (11) | `vid` | The Vera X video card (it ends at once if there's no card) |
-| C (12) | `snd` | Sound: the YM2151, and the Vera X's synthesizer and PCM |
-| D (13) | `kdev` | The kernel's devices (the base's), and with them the GPIO header, the I2C bus and the Vera X's keyboard and mouse |
-| E (14) | `storage` | SD cards, the RAM disks, the ROM disk, and the HydraFS file system |
-| F (15) | `cons` | The console: the serial port, windows, the PC tool's `/pc` folder |
+| A (10) | `cons screen` | The Vera X's console: its screen, keyboard and mouse, and windows of its own (it ends at once if there's no card) |
+| B (11) | `cons serial` | The serial port's console: the serial port, windows, the PC tool's `/pc` folder |
+| C (12) | `vid` | The Vera X video card (it ends at once if there's no card) |
+| D (13) | `snd` | Sound: the YM2151, and the Vera X's synthesizer and PCM |
+| E (14) | `kdev` | The kernel's devices (the base's), and with them the GPIO header, the I2C bus and the Vera X's keyboard and mouse |
+| F (15) | `storage` | SD cards, the RAM disks, the ROM disk, and the HydraFS file system |
+
+Those are a Hydra's with a Vera X.  Without one, `cons serial` is in task C and nothing is in A or B.  The kernel starts
+`storage` and `kdev`; [a script](03-base/boot.md#hydraoss-boot-script) starts the others, and you can change it.
 
 `cons` is the base's `ser` with a windowing system on top: they share the same serial-port code.
 
@@ -275,7 +279,7 @@ POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
 RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
 POST ok
 RAM modules: 03
-task F: cons
+task F: storage
 ...
 HydraOS 1.0 for the Hydra-16
 init: up in task 01
@@ -288,7 +292,7 @@ The emulator takes keys after **Ctrl-A**: Ctrl-A x quits, Ctrl-A r presses the r
 
 If you'd rather not use a terminal, open `reborn/bin/hydra-16.html` (in Git, made by every build; `node sim/web.js`
 makes it alone): the whole emulator as one web page, which needs nothing installed.  Open it in a browser, and the serial console is a terminal in the page, with the Vera X's
-screen beside it and a Sound button.
+screen, a console of its own, beside it and a Sound button.
 
 ### The shell
 
@@ -397,17 +401,16 @@ Every program runs in a task of its own.  `ps` lists them:
 ```
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          1.0     0  kernel
-   1  wait    -          0.4     1  forth
-   2  ready    1         0.0     1  ps
-  12  idle    -          0.0    12  snd
-  13  idle    -          0.1    13  kdev
-  14  idle    -          1.5    14  storage
-  15  event   -          0.5    15  cons
+   0  ready   -          2.0     0  kernel
+   1  ready   -          0.5     1  forth
+  12  event   -          0.4    12  cons
+  13  idle    -          0.0    13  snd
+  14  idle    -          0.2    14  kdev
+  15  idle    -          2.0    15  storage
 ```
 
-`ps` itself is task 2, started by the shell (task 1).  Only six of the sixteen tasks are in use with a shell at its
-prompt (seven with a Vera X): the rest are for your programs and more windows.  `sleep 100 &` runs a program in the
+`ps` isn't in its own list: a tool like it runs in the shell's task (task 1).  Only six of the sixteen tasks are in use with a shell at its
+prompt (eight with a Vera X): the rest are for your programs and more windows.  `sleep 100 &` runs a program in the
 background (`ps` shows its task, say 3); `kill 3` ends it; `/proc/3/status` is its state as a file.
 
 The console has **windows**, as Plan 9's rio has: each one a whole console with its own shell, one shown at a time on

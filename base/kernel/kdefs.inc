@@ -31,7 +31,7 @@
 .global     K_RUN, K_SPAWN0, K_RUN_EXIT, K_BANK_START, K_RUN_PREP, K_RUN_END, K_RUN_RECORD, K_RUN_FDREF, K_BANK_TASKLOAD
 .global     K_BANK_LOAD, K_BANK_FLUSH
 ; ---- cons.s: the bring-up console (polled)
-.global     K_CONS_INIT, K_PUTC, K_PUTS, K_GETC, K_PUTHEX, K_PUTNIB, K_PUTSTR
+.global     K_CONS_INIT, K_PUTC, K_PUTS, K_GETC, K_PUTHEX, K_PUTNIB, K_PUTSTR, K_KLOG
 ; ---- sys.s: the small calls
 .global     K_SYSINFO, K_ERRSTR, K_XCALL, K_REBOOT, K_NOSYS, K_IRQ_OWN, K_IRQ_RELEASE, K_DBG_KCOPY
 ; ---- mem.s: memory (page 1)
@@ -48,7 +48,7 @@
 ; ---- ns.s: namespaces (page 3)
 .global     K_NS_INIT, K_NS_FRESH, K_NS_INHERIT, K_NS_EXIT, K_NS_FIND_K, K_NS_NEXT_K, K_NS_CWD_K, K_NS_UNION_K
 .global     K_NS_UNEXT_K, K_NS_UREL_K, K_NS_BIND_K, K_NS_MOUNT_K, K_NS_UNMOUNT_K, K_NSINFO
-.global     K_NS_CLEAR_K, K_INIT_AGAIN, K_INIT_RUN, K_SRV_NAP
+.global     K_NS_CLEAR_K, K_INIT_AGAIN, K_INIT_RUN, K_SRV_NAP, K_DRIVER_START, K_DRIVER_K, K_DRIVER_UP
 ; ---- env.s: environments (page 2)
 .global     K_ENV_GET, K_ENV_PUT, K_ENV_DEL, K_ENV_NAME, K_ENV_INHERIT, K_ENV_CLEAR, K_ENV_INIT, K_ENV_READ
 ; ---- info.s: what the kernel knows of the tasks (page 1)

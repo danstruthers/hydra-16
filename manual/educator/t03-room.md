@@ -39,8 +39,9 @@ account and no plug-in: any browser of the last few years will run it straight f
 ### Making the students' Hydras match the book
 
 As it comes, the web emulator's Hydra has a Vera X video card and a clock chip, and the manual's Hydra has
-neither (the manual's section "This book's Hydra"). The differences are small: a few more start-up lines, today's
-date, and one more task in `ps`. For Labs 12 and 13 you want the Vera X; for the rest it doesn't matter. Either
+neither (the manual's section "This book's Hydra"). The differences are small: fewer start-up lines in the
+serial console (the rest are on the Vera X's screen), today's
+date, and three more tasks in `ps`. For Labs 12 and 13 you want the Vera X; for the rest it doesn't matter. Either
 tell the class to expect it, or have them clear the two boxes in **Setup…** once.
 
 ### Giving every student the same starting card

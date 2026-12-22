@@ -36,8 +36,8 @@ cd /ram
 /ram> rc jot Feed the cat
 /ram> rc jot Solder step 4
 /ram> rc jot
-2000-01-01 00:00:35 Feed the cat
-2000-01-01 00:00:37 Solder step 4
+2000-01-01 00:00:37 Feed the cat
+2000-01-01 00:00:39 Solder step 4
 ```
 
 Then make it a command, by copying it into `/bin`. Now it runs by its name, from any directory:

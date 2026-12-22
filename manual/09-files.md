@@ -102,8 +102,8 @@ isn't round!) Each one is part of the tree:
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    15440 KB    HYDRA-16
-x     rom    735 KB      1 KB        ROM
+0     sdhc   16380 KB    14792 KB    HYDRA-16
+x     rom    751 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -122,7 +122,7 @@ tasks: each has a directory of files, and you use the device by reading and writ
 
 ```session
 /> cat /dev/time
-2000-01-01 00:00:04
+2000-01-01 00:00:05
 ```
 
 Every driver gives its files a **device name** that starts with `#`, such as `#c` for the console and `#f` for
@@ -131,7 +131,8 @@ HydraFS. Here are the Hydra's devices:
 | Device | Driver | Its files | Usually at |
 |---|---|---|---|
 | `#/` | kdev | The root: an empty directory for each top-level name | `/` |
-| `#c` | cons | The console: `cons`, `consctl`, `ser`, `serctl`, `wctl` ... | `/dev` |
+| `#c` | cons | The serial port's console: `cons`, `consctl`, `ser`, `serctl`, `wctl` ... | `/dev` |
+| `#k` | cons | The Vera X's console: the same files, for its screen and keyboard | `/dev`, for a shell on the screen |
 | `#n` | kdev | `null`, `zero` and `kmesg` | `/dev` |
 | `#t` | kdev | `ticks`, `time` and `rtc`: the clock | `/dev` |
 | `#a` | snd | The sound chips: `snd`, `sndctl`, `bell`, `psg`, `zsm` | `/dev` |
@@ -183,6 +184,7 @@ namespace:
 as/
 bank/
 basic/
+boot
 edit/
 font/
 forth/
@@ -351,6 +353,23 @@ The files travel over the serial port, mixed in with the console's text (the PC 
 see them). They go no faster than the serial port allows, so switch to 115200 baud (section 5.5) before you copy
 big files. The PC tool's `--read-only` option stops the Hydra changing the folder's files.
 
+Give the PC tool `--drives` instead of a folder, and `/pc` holds all your PC's drives, each by its letter:
+
+```text
+/> ls /pc
+c/
+d/
+/> ls /pc/c/Users
+```
+
+The Hydra could then change any file on your PC, so add `--read-only` unless you mean it to.
+
+A PC's names can be much longer than the Hydra's, which have 31 letters at most. The PC tool gives each longer
+name a short one of its own: its start, a `~`, six hex digits, and its ending, such as
+`regid.2024-04.co~7B25B7.swidtag`. The short name always stands for the same file, so you can use it with `cat`,
+`cp`, `mv` or `rm` like any other. But a whole path can be at most 63 letters long, so folders deep inside the PC
+are out of reach: copy what you need to a shorter folder on the PC.
+
 The PC tool can be given an SD card's image file in place of a folder (section 5.2). Then `/pc` is the card in the
 image, and everything works the same way, except that a directory's files are listed in the card's own order, as
 they are on `/sd`, and not sorted by name.
@@ -364,3 +383,51 @@ ls: /pc: i/o error
 
 With an ordinary terminal program, you may see a few odd characters just before the error: they're the Hydra's
 message to the PC tool, which isn't there to take it.
+
+## 9.10 The Hydra's files on your PC
+
+It works the other way round too: your PC can use the Hydra's files. This uses **9P**, the way Plan 9 computers
+share files, which Linux understands. Start the PC tool with `--9p` and a number, the **port** that a program on
+the PC connects to (section 5.2; the folder for `/pc` can be left out):
+
+```text
+node tools/hydrapc.js COM3 C:\hydra-files --9p 5640
+```
+
+On the Hydra, start `exportfs`, which serves the Hydra's files, in the background:
+
+```text
+/> exportfs &
+```
+
+Then, on Linux, **mount** the Hydra's files on a directory, and use them:
+
+```text
+sudo mount -t 9p -o trans=tcp,port=5640,version=9p2000 127.0.0.1 /mnt/hydra
+ls /mnt/hydra/rom/bin
+cp notes.txt /mnt/hydra/sram/
+sudo umount /mnt/hydra
+```
+
+Everything under `/mnt/hydra` is the Hydra's tree, as the shell that started `exportfs` sees it (section 9.6):
+its disks, its devices, even `/dev/time`. The messages share the serial port with the console's text and `/pc`,
+so they're slow: switch to 115200 baud (section 5.5) first.
+
+Linux in WSL 2, on Windows, is a computer of its own as far as the network goes, so it can't reach the PC tool at
+`127.0.0.1`. In WSL, `ip route show default` gives the PC's address there (`172.27.144.1`, say): start the PC tool
+with `--9p 172.27.144.1:5640`, and mount `172.27.144.1` instead of `127.0.0.1`. (Windows may ask whether Node.js
+may take connections: allow it.)
+
+With no Linux at all, the PC tools have a 9P program of their own, `hydra9p.js`. It does one thing each time you
+run it, given the port:
+
+```text
+node tools/hydra9p.js 5640 ls /rom
+node tools/hydra9p.js 5640 get /sram/notes.txt
+node tools/hydra9p.js 5640 put notes.txt /sram
+```
+
+`ls` lists a directory (`ls -l` with each file's size and date), `cat` shows a file, `get` copies a file from
+the Hydra into the folder you're in on the PC, and `put` copies one from the PC to the Hydra. `mkdir`, `rm`, `mv`
+(a new name, in the same directory) and `stat` are there too: Appendix H.5 has them all. Only one 9P program can
+use the port at a time, so unmount Linux's first if it has the Hydra.

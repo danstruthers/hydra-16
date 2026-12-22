@@ -526,26 +526,43 @@ bi_yield:
             jsr         YIELD
             jmp         y_nil
 
-; (sleep-until tick): asleep till the tick count is tick (32767 ticks ahead at most); NIL (a note ends it early:
-; the error :intr)
+; (sleep-until tick): asleep till (ticks) is tick, or tick - 32768, as (+ (ticks) n) may be past where it turns over
+; (16383 ticks ahead at most: any more is a time that's passed, NIL at once); NIL (a note ends it early: the error
+; :intr).  The system's count has a bit more than (ticks)
 bi_sleep_until:
             jsr         y_enter
             ldy         #0
             jsr         hd_addr
             bcs         @rts
-            cpx         #$80
-            bcc         :+
-            LDAX        s_hrange
-            jsr         y_fnerr
+            jsr         TICKS                               ; (hq from now, in the 15 bits (ticks) has: half of them
+            sta         hd_i                                ;   ahead, half passed)
+            stx         hd_x
+            lda         hq
+            sec
+            sbc         hd_i
+            tay
+            lda         hq + 1
+            sbc         hd_x
+            and         #$7F
+            cmp         #$40
+            bcs         @passed
+            tax
+            tya                                             ; (Now and that: the count's own 16 bits)
+            clc
+            adc         hd_i
+            pha
+            txa
+            adc         hd_x
+            tax
+            pla
+            jsr         SLEEP_UNTIL
+            bcc         @passed
+            jmp         y_syserr0
+@passed:
+            jmp         y_nil
 @rts:
             clc
             rts
-:
-            jsr         SLEEP_UNTIL
-            bcc         :+
-            jmp         y_syserr0
-:
-            jmp         y_nil
 
 ; ---- Memory
 

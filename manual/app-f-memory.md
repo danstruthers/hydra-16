@@ -163,5 +163,5 @@ number, which the power-on test reads to check the W lines.
 > interrupts' entry and exit, and the calls between pages), the page's number at $FDFF, and the vectors.
 
 In the paged ROM, a module's (or library's) header is its first 48 bytes: at $A000 in its first bank,
-or, for a small module that shares a bank, at $A000 plus 256 times its **page** (`mods` shows bank 4, page $33, as
-`4+33`: its header is at $D300).
+or, for a small module that shares a bank, at $A000 plus 256 times its **page** (`mods` shows bank 4, page $36, as
+`4+36`: its header is at $D600).

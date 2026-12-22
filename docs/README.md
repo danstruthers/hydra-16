@@ -36,7 +36,8 @@ ends with an hour's tour of the running system, in the emulator, with no hardwar
    4. [The system calls](03-base/calls.md): how a program calls the kernel, and what it can ask for.
    5. [The monitor](03-base/monitor.md): Woz's monitor, the base's own init.
 4. **[The drivers](04-drivers/README.md)**: the devices as files.
-   1. [The serial console](04-drivers/serial.md): `ser` and `cons`, the windows, the PC tool's `/pc`.
+   1. [The consoles](04-drivers/serial.md): `ser` and `cons`, the serial port's console and the screen's, the windows,
+      the PC tool's `/pc`.
    2. [The kernel's devices](04-drivers/kdev.md): `kdev`: the modules, `/proc`, pipes, the environment, the clock.
    3. [Storage](04-drivers/storage.md): SD cards, the RAM disks, the ROM disk, HydraFS.
    4. [Sound](04-drivers/sound.md): the YM2151, the Vera X's PSG and PCM, `/dev/snd`.

@@ -971,6 +971,14 @@ send:                                                       ; ( "n line" -- ): w
             bpl         :-
             lda         pword
             sta         pword2 + 2
+            LDR         r0, s_consolev                      ; (Its console's: $console, #k the screen's)
+            LDR         r1, pword
+            jsr         env_word
+            lda         pword + 1
+            cmp         #'k'
+            bne         :+
+            sta         pword2 + 1
+:
             jsr         sh_skip                             ; The line, and a CR
             ldy         #0
 :
@@ -1022,6 +1030,7 @@ send:                                                       ; ( "n line" -- ): w
 
 s_kbdin:    .byte       "#cN/kbdin", 0
 S_KBDIN_LEN = * - s_kbdin - 1
+s_consolev: .byte       "console", 0
 s_usend:    .byte       "usage: send n line", 0
 
 ; A system call's failure .A, about the name at w2 (zero-terminated): THROW its ior, the name with its text

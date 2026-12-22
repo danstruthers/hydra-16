@@ -14,6 +14,7 @@
 #define HY_KMESG                0xF806
 #define HY_REBOOT               0xF809
 #define HY_XCALL                0xF80C
+#define HY_KLOG                 0xF80F
 
 /* ---- task: Tasks: starting and ending them, waiting, scheduling, ticks */
 #define HY_EXITS                0xF830
@@ -117,6 +118,7 @@
 #define HY_TASKSTEP             0xF9DA
 #define HY_SRV_NAP              0xF9DD
 #define HY_INIT_RUN             0xF9E0
+#define HY_DRIVER_START         0xF9E3
 
 /* ---- dbg: Debugging and tests: unstable, may change in any version */
 #define HY_DBG_SCALL            0xFA10

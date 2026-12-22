@@ -205,6 +205,7 @@ K0_TICKS        = $22           ; (4) The tick count (TICK_HZ a second; TICKS gi
 K0_SPAWNF       = $27           ; SPAWN's flags (SPAWN_*), in its KCALL
 K0_BOOT         = $28           ; (4) The clock at tick 0: seconds since 2000-01-01 (time.s: TIME is it + the ticks
                                 ;   since, in seconds)
+K0_BOOTKEY      = $2C           ; A letter typed as POST ran (A-Z; 0: none): the boot's init's argument
 K0_MODMASK      = $2F           ; (2) The RAM modules installed (bit = module)
 K0_MODCOUNT     = $31           ;   and how many
 K0_PTR          = $32           ; (2) KCALL routines' pointers and scratch
@@ -494,10 +495,10 @@ K_ENV_N         = $2D66         ; (2)   a count ...
 K_ENV_U         = $2D68         ; (2)   the environment's bytes in use (with its end) ...
 K_ENV_MN        = $2D6A         ; (2)   and a move's count (e_move)
 K_ENV_SRC       = $2D6C         ; (2) The caller's bytes (ENV_PUT) or buffer (ENV_GET)
-K_INIT_WANT     = $2D70         ; (16) <> 0: init is to be started again with n as its argument (INIT_RUN; 0's, when
-                                ;   the task it was started in last ends: K_INIT_TASK) ...
-K_INIT_TASK     = $2D80         ;   the task init's 0 was last started in, or the boot's ($FF: none) ...
-K_INIT_EXEC     = $2D81         ;   <> 0: that task has EXECed (it's init's shell now: when it ends, init again)
+K_INIT_WANT     = $2D70         ; (16) Init is to be started again with n as its argument (bit 0), n + 16 (bit 1)
+                                ;   (INIT_RUN; 0's and 16's, when the task it was started in last ends: K_INIT_TASK) ...
+K_INIT_TASK     = $2D80         ; (2) the task init's 0 was last started in, or the boot's ($FF: none), and 16's ...
+K_INIT_EXEC     = $2D82         ; (2) <> 0: that task has EXECed (it's init's shell now: when it ends, init again)
 K_XBUF          = $2E00         ; (176) TASKREAD's bytes, or NSINFO's answer, on their way to the caller
 ; Each task's environment is a RAM bank of the kernel task's own, at $8000 as env.s works on it (task t's: bank
 ; K_ENV_BASE + t, the first good RAM module's 16): its variables, each its name's length (1-ENV_NAME_MAX), its name,

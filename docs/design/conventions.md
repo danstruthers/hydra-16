@@ -166,7 +166,8 @@ bank t).  Every fixed address is in `base/include/layout.inc`, and nowhere else.
   flag or too few names is `usage: ...`, and the tool ends with `usage`.  A tool's output goes out 256 bytes at a
   time.  What reads files reads fd 0 when it's given none.
 * The boot starts the drivers (`HF_BOOT`, task F down, in the directory's order), waits for their inits (their
-  devices registered; 2 seconds at most), then starts init.  The system's modules are in `modules/rom.txt`.
+  devices registered; 2 seconds at most), then starts init.  HydraOS's are `storage` and `kdev`
+  alone: init runs `/lib/boot` (rc), which starts the others (`start`).  The system's modules are in `modules/rom.txt`.
 * A module bigger than a bank has two to eight (`HYX2_DRIVER ..., 2`, linked by `modules/module2.cfg` when its .s
   sources use the segment `CODE2`, `module3.cfg` for `CODE3` ... `module8.cfg` for `CODE8`): its second bank's code
   and read-only data in `CODE2` and `RODATA2`, its third's in `CODE3` and `RODATA3` ..., at the same addresses as the
@@ -213,7 +214,7 @@ bank t).  Every fixed address is in `base/include/layout.inc`, and nowhere else.
 * The kernel's own devices (`#/`, `#n`, `#t`, `#m`, `#p`, `#|`) are a driver module like any other (`kdev`), not
   the kernel task's.  What the kernel prints on the bring-up console (the boot, POST, a driver's own lines) it also
   keeps, its last 4K in its RAM (`K_KMESG_BUF`): `KMESG` reads them, and kdev serves them as `#n/kmesg`
-  (`/dev/kmesg`, Plan 9's).
+  (`/dev/kmesg`, Plan 9's); a write there adds to them (`KLOG`).
 * **One driver owns the SPI bus and every disk** (`storage`): the SPI devices (`#S`), the cards, the ROM disk and
   the RAM disks (`#d`), and HydraFS on them (`#f`), so a transfer never meets another.  An SPI device is a card's or
   `#S`'s, never both at once (`E_BUSY`).

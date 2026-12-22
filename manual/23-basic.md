@@ -161,7 +161,7 @@ cd /ram
 
 ```session
 /ram> basic dice.bas
- 5  6 makes 11
+ 6  2 makes 8
 ```
 
 A line that starts with `'` (or `REM`) is a **comment**: a note for people, which HyBASIC skips. `RND` gives a
@@ -450,13 +450,20 @@ in a column four characters wide, so the columns line up, and the `;` at the end
 > 70 LOOP UNTIL A = B
 > 80 PRINT "A double, after"; THROWS; "throws."
 > RUN
- 2  4
- 4  3
- 4  1
+ 6  4
+ 2  5
+ 2  1
  6  1
- 1  5
- 2  2
-A double, after 6 throws.
+ 3  4
+ 5  2
+ 6  1
+ 6  2
+ 4  2
+ 5  6
+ 1  6
+ 4  3
+ 5  5
+A double, after 13 throws.
 ```
 
 (Yours will fall differently.)

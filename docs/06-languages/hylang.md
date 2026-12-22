@@ -199,6 +199,7 @@ songs/
 | The environment | `$name`, `(env name)`, `(env)` (all of it), `setenv`, `unsetenv`: rc's variables |
 | The clock | `(time)` (seconds since 2000-01-01), `(date)`, `(ticks)`, `(tick-rate)` (200), `(sleep 1/10)`, `(clock)` |
 | Keys | `(key)` (the next key, raw: a character, or `:up`, `:f1` ...), `(key?)` |
+| Events | `(use "events")`, then `(on :keys :press (fn {source key} {...}))`, `(on :notes :interrupt f)` (Ctrl-C), `(after 5 f)`, `(every 0.5 f)`, `(cancel timer)`, `(signal :door :open data)`, `(off source event)`; `(run-events)` waits and calls them, till `(stop-events)` or nothing more can come ([/lib/hylang/events.hl](../../reborn/romfs/lib/hylang/events.hl)) |
 | Libraries | `(load "file")` runs a file; `(use "name")` loads a library once, from `/lib/hylang` |
 
 ---

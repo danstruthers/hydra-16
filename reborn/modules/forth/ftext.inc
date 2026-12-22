@@ -364,6 +364,44 @@ key:                                                        ; ( -- char ): the c
             PUSHAY
             rts
 
+; KEY?'s (facility.fl's header; events.fl's too): the console's cons read non-blocking, in raw mode, and its key left
+; for KEY (key_pend)
+keyq:                                                       ; ( -- flag ): a key waiting (the console in raw mode,
+            lda         key_pend                            ;   till a line's read); not the console: true
+            bne         @yes
+            lda         interactive
+            beq         @yes
+            jsr         flush
+            jsr         raw_on
+            stx         xsave
+            lda         kq_fd
+            bpl         :+
+            LDR         r0, s_cons
+            lda         #O_READ | O_NONBLOCK
+            jsr         OPEN
+            bcs         @no_x
+            sta         kq_fd
+:
+            LDR         r0, key_char
+            LDR         r1, 1
+            lda         kq_fd
+            jsr         READ
+            ldx         xsave
+            bcs         @no
+            cmp         #0
+            beq         @no
+            inc         key_pend
+@yes:
+            dex
+            jmp         true_tos
+@no_x:
+            ldx         xsave
+@no:
+            dex
+            jmp         zero_tos
+
+s_cons:     .byte       "/dev/cons", 0
+
 ; The console in raw mode (KEY's, KEY?'s), till a line's wanted (raw_off).  Keeps .X, .Y
 raw_on:
             lda         raw

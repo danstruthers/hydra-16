@@ -3,7 +3,7 @@
 You can do everything in this book without a board: the **emulator** runs the Hydra-16 cycle by cycle on a PC, with the
 same ROM images the board runs.  It's what the tests run on, and what the system was developed in.  This chapter is the
 emulator (in a terminal and in a browser), the build, the tests, and the PC's tools for the real board: the PC tool
-(a terminal and `/pc`), card images, and writing a card.
+(a terminal and `/pc`), a 9P client, card images, and writing a card.
 
 Everything here needs **Node.js 18 or later**; building the ROMs needs **cc65** too.
 
@@ -82,7 +82,8 @@ window changes.
 | `--modules N` | RAM modules installed, 1 to 15 (default 3, memory slot 0's card alone, as on the board in use: 48 banks, 384K a task; `HYDRA_MODULES=N` in the environment sets the default) |
 | `--seed N` | The power-up's random RAM and registers, repeatable |
 | `--sd FILE` | A card image in SD device 0 (again for 1, 2 ...), read and written in the file itself.  With none, the system's own card (HydraOS's `bin/sdcard.img`), its writes kept in memory; `--no-sd`: no card |
-| `--pc-dir DIR` | (HydraOS) `/pc` is the folder DIR: the emulator plays the PC tool's part.  `--pc-read-only`, `--pc-log` |
+| `--pc-dir DIR` | (HydraOS) `/pc` is the folder DIR: the emulator plays the PC tool's part.  `--pc-read-only`, `--pc-log`; `--pc-drives` in its place: all the PC's drives, `/pc/c`, `/pc/d` ... |
+| `--9p [HOST:]PORT` | (HydraOS, with `-i`) 9P: the PC tool's bridge played too, a 9P client (Linux's `mount -t 9p`) mounting the Hydra's files on TCP port PORT (localhost's; HOST another address: WSL 2's) once `exportfs &` is typed at the Hydra ([9P](04-drivers/serial.md#9p-the-pc-mounts-the-hydra)).  `--9p-log` lists the messages |
 | `--vera [V]` | A Vera X in slot 0 (its gateware version: 47.0.2 by default); `--vera-sd FILE` a card in its SD slot; `--vera-config MS` its start-up time |
 | `--smc` | The Vera X's input controller, with a PS/2 keyboard and mouse; `--kbd TEXT` keys typed on it |
 | `--screen` | After the report, the Vera X's text screen as text; `--frame-png FILE` the screen as a PNG |
@@ -135,7 +136,10 @@ The emulator sees everything, so it's the easiest place to find a bug:
 
 * **`--vera`** puts a Vera X in slot 0, and **`--smc`** its keyboard and mouse controller.
 * **`-i --view`** shows the screen live at http://localhost:8016, its keys and mouse the controller's, while the
-  terminal stays the serial console.
+  terminal stays the serial console.  They're [two
+  consoles](04-drivers/serial.md#two-consoles-the-serial-port-and-the-screen), each with its own shell: with `--smc` the
+  screen's starts at once, and the serial port's when you press Enter; without it, both start at once, and only the
+  serial port's can be typed at.
 * **`-i --sound`** plays the sound in a browser (the same page as `--view`'s; press its Sound button), some 0.15 s
   behind: the YM2151 (a sample-exact port of ymfm), and with `--vera` the PSG and the PCM.  **`--wav FILE`** records it.
 * **`--screen`** prints the text screen after a run, and **`--frame-png FILE`** saves it.
@@ -144,7 +148,7 @@ The emulator sees everything, so it's the easiest place to find a bug:
 $ node sim/run.js -i --vera --smc --view --sound
 ```
 
-is the whole machine: open http://localhost:8016 for the screen and sound, and type in either window.
+is the whole machine: open http://localhost:8016 for the screen and sound, and type in either window: each is a console of its own.
 
 ---
 
@@ -160,7 +164,7 @@ the disk.  `build.js` makes it too, after the images, and it's in Git with them 
 it names them by their checksum, not the commit), so it's there ready made, with no Node.js.  `--serve` serves it
 at http://localhost:8017.
 
-* The serial console is a terminal in the page, with the Vera X's screen beside it.
+* The serial console is a terminal in the page, with the Vera X's screen, a console of its own, beside it.
 * **Setup** has the Vera X card, its keyboard and mouse, the clock chip, the memory cards, and SD cards: HydraOS's card
   as it starts, a new blank one, or an image loaded from the PC.  Cards are kept in the browser, and saved as image
   files.
@@ -265,7 +269,8 @@ In `reborn/sim/tools/`:
 
 | Tool | What it does |
 | :--- | :----------- |
-| `hydrapc.js` | **The PC tool**: a terminal on the Hydra's serial port that also serves a folder of the PC as `/pc` ([/pc](04-drivers/serial.md#pc-a-folder-on-the-pc)) |
+| `hydrapc.js` | **The PC tool**: a terminal on the Hydra's serial port that also serves a folder of the PC as `/pc` ([/pc](04-drivers/serial.md#pc-a-folder-on-the-pc)), and with `--9p` lets a 9P client on the PC mount the Hydra ([9P](04-drivers/serial.md#9p-the-pc-mounts-the-hydra)) |
+| `hydra9p.js` | **A 9P client for the command line**, Windows' with no Linux: the Hydra's files listed, read, copied each way, made, renamed and removed through the PC tool's `--9p` port (or the emulator's) |
 | `hydrafs.js` | **Card images**: make one, list it, put files in and get them out |
 | `sdwrite.js` | **Write an image onto a card** in the PC's reader |
 | `hysong.js` | The score language into a ZSM song (and a VGM, to hear on the PC) |
@@ -277,13 +282,42 @@ In `reborn/sim/tools/`:
 $ cd reborn/sim; npm install; cd ..                    # once: the serialport package
 $ node sim/tools/hydrapc.js --list                    # the PC's serial ports
 $ node sim/tools/hydrapc.js COM3 work                 # a terminal on COM3, and the folder work as /pc
+$ node sim/tools/hydrapc.js COM3 work --9p 5640       # and the Hydra's files for a 9P client on port 5640
+$ node sim/tools/hydrapc.js COM3 --9p 5640            # 9P alone, no /pc
+$ node sim/tools/hydrapc.js COM3 --drives --read-only  # all the PC's drives: /pc/c, /pc/d ...
 ```
 
-`--baud N` sets the rate (9600 as the Hydra starts), `--read-only` keeps the folder from being changed, `--log` lists
+`--baud N` sets the rate (9600 as the Hydra starts), `--read-only` keeps the folder from being changed, `--drives` in
+the folder's place serves every drive of the PC's by its letter (nothing made at `/pc` itself, no drive removed or
+renamed), and a name over 31 bytes is shown by a short name that opens it (its start, `~`, six hex digits of a hash,
+its extension: [PC.md](design/plans/PC.md)).  `--log` lists
 `/pc`'s requests (and the frames from the Hydra that came damaged or stopped part-way, and the replies it asked for
 again: a bad line shows there; Ctrl-A l turns it on and off).  Ctrl-A s says the counts so far, and quitting says them too.  Ctrl-A x
-quits.  It tells the Hydra its window's size, so the Hydra's windows fit it.  In Windows
+quits.  `--9p [HOST:]PORT` listens for a 9P client (one at a time; localhost's unless HOST is given: WSL 2 reaches
+the PC at its default route's address, so that one) and passes its messages to `exportfs` on the Hydra, as frames
+on the line (`sim/lib/p9bridge.js`; [9P.md](design/plans/9P.md)); `--log` lists them too, and Ctrl-A s counts
+them.  It tells the Hydra its window's size, so the Hydra's windows fit it.  In Windows
 Terminal, `--win32-input` lets Ctrl-Tab reach the Hydra.
+
+### hydra9p.js: the Hydra's files with no Linux
+
+```
+$ node sim/tools/hydra9p.js 5640 ls -l /rom          # the PC tool's --9p port (exportfs & typed at the Hydra)
+$ node sim/tools/hydra9p.js 5640 cat /dev/time
+$ node sim/tools/hydra9p.js 5640 get /sram/notes.txt # into this folder (or get PATH LOCAL; LOCAL - is stdout)
+$ node sim/tools/hydra9p.js 5640 put notes.txt /sram # into /sram (put - PATH: stdin)
+$ node sim/tools/hydra9p.js 5640 mv /sram/notes.txt old.txt
+```
+
+A 9P client in Node.js alone (no npm install), for a PC with no Linux to mount the Hydra: each run connects to the
+bridge's port (`HOST:PORT` or a port of localhost's), does one command and goes.  Its commands: `ls [-l] [PATH ...]`,
+`cat PATH ...`, `stat PATH`, `get PATH [LOCAL]`, `put LOCAL|- PATH`, `rm PATH ...`, `mkdir PATH ...` and
+`mv PATH NAME` (a rename in its own directory, as 9P's are); `-a ANAME` before the command attaches below the root.
+It exits 0 when everything was done, 1 when something wasn't (`hydra9p: PATH: what's wrong` on stderr, the other
+PATHs done all the same), and 2 for a command line it can't read.  The bridge takes one client at a time, so not while
+Linux has the Hydra mounted.  In PowerShell, copy a file that isn't text with `get`: `cat` and `>` would make text of
+it.  In Git Bash, which makes a Windows path of a word that starts with `/`, leave the `/` off: `rom/README` is
+`/rom/README` ([9P.md](design/plans/9P.md)).
 
 ### hydrafs.js: card images
 

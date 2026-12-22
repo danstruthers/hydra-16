@@ -1910,7 +1910,7 @@ hylang> (use "disk")
 hylang> (map (fn {d} {d :disk}) (disks))
 => {"0" "r" "s" "x"}
 hylang> (map (fn {d} {list (d :label) (d :size)}) (df))
-=> {{"HYDRA-16" 16380} {"RAM" 255} {"SRAM" 511} {"ROM" 735}}
+=> {{"HYDRA-16" 16380} {"RAM" 255} {"SRAM" 511} {"ROM" 751}}
 hylang> (cards)
 => {0}
 ```
@@ -5547,7 +5547,7 @@ hylang> ((task-env (pid)) "prog")
 hylang> (fst (task-ns (pid)))
 => "bind '#/' /"
 hylang> (hex ((task-regs 1) :pc) 4)
-=> "EB6F"
+=> "ECCE"
 ```
 
 ## qexpr?, sexpr?, function?, error?
@@ -7781,7 +7781,7 @@ hylang> (errstr 32)
 hylang> ((task-info 0) :name)
 => "kernel"
 hylang> (map (fn {p} {p :name}) (ps))
-=> {"kernel" "forth" "hylang" "snd" "kdev" "storage" "cons"}
+=> {"kernel" "forth" "hylang" "cons" "snd" "kdev" "storage"}
 hylang> (map (fn {m} {m :name}) (filter (fn {m} {== (m :type) :driver}) (mods)))
 => {"cons" "storage" "kdev" "snd" "vid"}
 hylang> (free)

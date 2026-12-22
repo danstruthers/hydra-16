@@ -83,6 +83,7 @@ Sizes are rough: **S** a few days, **M** a few weeks, **L** longer.
 * **Files from the PC without the card (M).**  Two ways, both worth having:
   * **XMODEM** ([IDEAS.md](IDEAS.md) item 6): send and receive single files with any terminal program.
   * **`/pc`**: *(Built: [PC.md](PC.md).)*  A small Node program on the PC serves a folder over the serial port, and the Hydra mounts it as a file server (9P-style requests, which is what the IO layer speaks inside).  Then `cc65` output is runnable at once (`/pc/bin/game`), with no copying.  The emulator can serve a folder the same way.  For a programmer this is the biggest workflow win.
+  * **9P, the PC mounts the Hydra**: *(Built: [9P.md](9P.md).)*  `exportfs` serves the Hydra's namespace as real 9P2000 on the same line, and the PC tool gives it a TCP port, so Linux's `mount -t 9p` (or any 9P client) uses the Hydra's files.  The first step of a web of 9P file servers; a network card is the next.
 * **A full-screen editor (M).**  `edit` is a line editor.  A small screen editor (nano-like: arrows, insert, search, save) using conio works on a terminal today and on the Vera X screen later.
 
 #### **3. Languages and tools on the machine**

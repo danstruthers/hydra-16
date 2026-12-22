@@ -122,7 +122,8 @@ the same for both. The BIOS images are four: each board's, for each serial chip.
 Each ends with the whole test suite green, and is committed on V2.0A.
 
 1. **Bring the branch up to date.** Merge reborn into V2.0A: the two consoles, the boot script, 9P and events are
-   missing here, and they change the drivers this work touches. Ten documents conflict; no source does.
+   missing here, and they change the drivers this work touches. Ten documents conflict; no source does.  *Done 2026-12-22:*
+   *all 18 of the base's tests and HydraOS's 442 pass.*
 2. **The new layout, on 1.8D.** The kernel in 4K pages with the resident page, the 1.8D image made from it, the new
    interrupt path, `bankcheck` on the kernel. The emulator is unchanged, so every test compares like with like.
    *Then it's tried on your board: the first real proof.*

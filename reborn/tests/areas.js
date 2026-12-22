@@ -74,8 +74,10 @@ const rules = [
   ['reborn/sim/lib/pchost.js', ['pc', 'word:pcHost']],
   ['reborn/sim/lib/pcproto.js', ['pc', 'word:pcHost']],
   ['reborn/sim/lib/xmpeer.js', ['word:createXmodemPeer']],
+  [/^reborn\/sim\/lib\/(ninep|p9bridge)\.js$/, ['word:p9Host']],         // (9P: the tests' client, the bridge)
   ['reborn/sim/tools/pcfs.js', ['pc', 'word:pcHost']],
   ['reborn/sim/tools/hydrapc.js', ['pc']],
+  ['reborn/sim/tools/hydra9p.js', ['word:p9Tool']],         // (9P's client for Windows: its test's steps)
   ['reborn/sim/tools/hysong.js', ['sound', 'word:hysong']],
   [/^reborn\/sim\/tools\/(numref|numfmt|numxcheck)\.js$/, ['numbers', 'basic', 'forth', 'hylang', 'c']],
   [/^reborn\/sim\/tools\/(command[\w-]*\.js|cmdmatch\/)/, ['dq0']],   // (the parser's tables: dq0c's, dq0w's make.js)
@@ -192,6 +194,10 @@ const CASES = [
   ['reborn/bin/sdcard.img', 'none'], ['reborn/bin/prom0.bin', 'none'], ['base/bin/bios_rockwell.bin', 'none'],
   ['reborn/sim/lib/dq0meaning.js', { has: ['dq0*'], not: ['boot', 'race'] }],
   ['reborn/sim/lib/pchost.js', { has: ['pc', 'pc-img', 'dq0rules'], not: ['boot'] }],
+  ['reborn/sim/lib/p9bridge.js', { has: ['9p', '9p-two', '9p-none'], not: ['boot', 'pc'] }],
+  ['reborn/programs/exportfs/exportfs.s', { has: ['9p', '9p-damage'], not: ['pc', 'dq0fight'] }],
+  ['reborn/sim/tools/hydra9p.js', { has: ['9p-tool'], not: ['9p', '9p-two', 'pc', 'boot'] }],
+  ['reborn/sim/lib/ninep.js', { has: ['9p', '9p-tool', '9p-none'], not: ['pc', 'boot'] }],
   ['reborn/sim/dl/cpu.dl', 'none'], ['reborn/sim/tools/soak.js', 'none'], ['reborn/sim/tiers.js', 'none'],
 ];
 function selfCheck() {

@@ -37,7 +37,8 @@ flower
 </figure>
 
 To try words one at a time, start with `forth` alone, type `include /sd/0/work/shapes.fs`, and then things like
-`cs 80 triangle` at its prompt. (`cs` clears the screen, and puts the turtle back in the middle.)
+`cs 80 triangle` at its prompt. (`cs` clears the picture, and puts the turtle back in the middle. If
+you're typing at the serial terminal, `text-off` hides the screen's own text, which is in front.)
 
 ### Understand it first
 

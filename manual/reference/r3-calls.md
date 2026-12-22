@@ -34,14 +34,14 @@ can be made from each language:
 
 | Group | From | Calls |
 |---|---|---|
-| The system | $F800 | `SYSINFO` `ERRSTR` `KMESG` `REBOOT` `XCALL` |
+| The system | $F800 | `SYSINFO` `ERRSTR` `KMESG` `REBOOT` `XCALL` `KLOG` |
 | Tasks | $F830 | `EXITS` `WAIT` `SPAWN` `GETPID` `YIELD` `SLEEP` `SLEEP_UNTIL` `TICKS` `PREEMPT_OFF` `PREEMPT_ON` `TASKINFO` `NOTIFY` `NOTE` `MODINFO` `ENV_GET` `ENV_PUT` `ENV_DEL` `ENV_NAME` `TASKREAD` `GETPPID` `SEM_NEW` `SEM_ACQUIRE` `SEM_TRY` `SEM_RELEASE` `SEM_FREE` `EXEC` `SEM_WAIT` `RUN` `TASKFORE` |
 | Memory | $F890 | `BREAK` `PAGES_ALLOC` `PAGES_FREE` `BANKS` `BANKS_ALLOC` `BANKS_FREE` `SEG_CREATE` `SEG_ATTACH` `SEG_DETACH` `SEG_MAP` `SEGINFO` `BANKS_ALLOC_IN` `SEG_CREATE_IN` `BANK_LOAD` `BANK_FLUSH` |
 | Files | $F8C0 | `OPEN` `CREATE` `CLOSE` `READ` `WRITE` `SEEK` `STAT` `FSTAT` `WSTAT` `FWSTAT` `REMOVE` `DUP` `DUP2` `CHDIR` `GETCWD` `PIPE` `FD2PATH` |
 | Namespaces | $F920 | `BIND` `MOUNT` `UNMOUNT` `NSINFO` |
 | The console | $F950 | `PUTC` `PUTS` `GETC` `PUTHEX` |
 | The clock | $F980 | `TIME` `TIME_SET` `RTC` |
-| Drivers | $F9B0 | `IRQ_OWN` `IRQ_RELEASE` `WAKE` `PAUSE` `NOTE_POST` `SRV_REGISTER` `SRV_TAKE` `SRV_REPLY` `CLIENT_READ` `CLIENT_WRITE` `NOTE_QUEUE` `ROMREAD` `TASKMEM` `TASKSTOP` `TASKSTEP` `SRV_NAP` `INIT_RUN` |
+| Drivers | $F9B0 | `IRQ_OWN` `IRQ_RELEASE` `WAKE` `PAUSE` `NOTE_POST` `SRV_REGISTER` `SRV_TAKE` `SRV_REPLY` `CLIENT_READ` `CLIENT_WRITE` `NOTE_QUEUE` `ROMREAD` `TASKMEM` `TASKSTOP` `TASKSTEP` `SRV_NAP` `INIT_RUN` `DRIVER_START` |
 | Debugging | $FA10 | `DBG_SCALL` `DBG_KCOPY` `DBG_PS` |
 
 ## BANKS
@@ -420,7 +420,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## CLIENT_WRITE
 
@@ -455,7 +455,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## CLOSE
 
@@ -640,6 +640,45 @@ Not in the languages: it is a call for drivers, or for the debugger.
 #### See also
 
 The other calls for debugging: `DBG_KCOPY`, `DBG_PS`.
+
+## DRIVER_START
+
+System call $F9E3, one of those for drivers. It can wait.
+
+#### Arguments
+
+r0
+: The driver's name: a module of the paged ROM's (NAME, or `#m/NAME`)
+
+r1
+: Its arguments (zero-terminated strings, an empty one after the last: 176 bytes at most), or 0.
+
+#### Result
+
+A
+: Its task.
+
+#### Description
+
+Start a driver after the boot, as the boot starts the ones with `HF_BOOT`: in the highest free task, with no parent, no fds, a note group of its own and an empty environment. Its init is entered with r0 pointing to its arguments (at `TASK_ARGS`: the list; the boot's have none). The call waits till it has started (its init has returned, or naps in `SRV_NAP`), so its device letters are there as the call ends; one whose init fails (C = 1) has ended, and its error is this call's. An init that goes on for 2 seconds or so is no longer waited for: C = 0, as the boot goes on without it. A driver has no way to be ended.
+
+#### Errors
+
+| Code | Name | Message | Cause |
+|---|---|---|---|
+| $20 | `E_NOENT` | not found | No such module |
+| $2D | `E_NOEXEC` | not a program | It isn't a driver |
+| $40 | `E_NOTASK` | no free task | No free task |
+| $0B | `E_TOOBIG` | too big | The arguments |
+| $2B | `E_NODEV` | no such device | Its init failed; or the error it gave |
+
+#### From the languages
+
+Not in the languages: it is a call for drivers, or for the debugger.
+
+#### See also
+
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
 
 ## DUP
 
@@ -926,7 +965,7 @@ HyForth: `sys-errstr`. HyBASIC: `SYS "ERRSTR"`.
 
 #### See also
 
-The other calls for the system: `SYSINFO`, `KMESG`, `REBOOT`, `XCALL`.
+The other calls for the system: `SYSINFO`, `KMESG`, `REBOOT`, `XCALL`, `KLOG`.
 
 ## EXEC
 
@@ -1250,7 +1289,7 @@ System call $F9E0, one of those for drivers. It never waits.
 #### Arguments
 
 A
-: A number, 0-15.
+: A number, 0-31.
 
 #### Result
 
@@ -1258,7 +1297,7 @@ Nothing, but the carry: C = 0 for success.
 
 #### Description
 
-Start init (the module the directory names) again, in a task of its own, with the number in decimal as its argument: as the boot starts it (no parent, no fds, an empty namespace and environment, a note group of its own), but the boot's has no argument. The kernel task starts it as it next runs; with no task free it isn't started (but 0's, which waits for one). The kernel itself asks for 0's when the task init was last started in for 0 (or by the boot) has EXECed and then ends: so an init that EXECs the login shell is started again when that shell ends (an init that ends itself is left ended). HydraOS's console asks for n's when the user makes window n. From a task or an irq entry.
+Start init (the module the directory names) again, in a task of its own, with the number in decimal as its argument: as the boot starts it (no parent, no fds, an empty namespace and environment, a note group of its own), but the boot's has no argument. The kernel task starts it as it next runs; with no task free it isn't started (but 0's and 16's, which wait for one). The kernel itself asks for 0's when the task init was last started in for 0 (or by the boot) has EXECed and then ends, and for 16's the same way: so an init that EXECs the login shell is started again when that shell ends (an init that ends itself is left ended). HydraOS's consoles ask for n's when the user makes window n: the serial port's for 0-15, the screen's for its window n - 16. From a task or an irq entry.
 
 #### Errors
 
@@ -1270,7 +1309,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `DRIVER_START`.
 
 ## IRQ_OWN
 
@@ -1303,7 +1342,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## IRQ_RELEASE
 
@@ -1335,7 +1374,41 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
+
+## KLOG
+
+System call $F80F, one of those for the system. It never waits.
+
+#### Arguments
+
+A
+: A byte.
+
+#### Result
+
+C
+: 0.
+
+A, X, Y as they were.
+
+#### Description
+
+A byte onto the kernel's messages (`KMESG`), and out on the bring-up console while no driver has the serial port; once one has, it's only kept. `/dev/kmesg` (kdev's `#n/kmesg`), written, is this.
+
+#### Errors
+
+None: the call always succeeds.
+
+#### From the languages
+
+hylang: `(sys-klog A)`, where *A* is a number. It returns `NIL`.
+
+HyForth: `sys-klog`. HyBASIC: `SYS "KLOG"`.
+
+#### See also
+
+The other calls for the system: `SYSINFO`, `ERRSTR`, `KMESG`, `REBOOT`, `XCALL`.
 
 ## KMESG
 
@@ -1375,7 +1448,7 @@ HyForth: `sys-kmesg`. HyBASIC: `SYS "KMESG"`.
 
 #### See also
 
-The other calls for the system: `SYSINFO`, `ERRSTR`, `REBOOT`, `XCALL`.
+The other calls for the system: `SYSINFO`, `ERRSTR`, `REBOOT`, `XCALL`, `KLOG`.
 
 ## MODINFO
 
@@ -1531,7 +1604,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## NOTE_QUEUE
 
@@ -1568,7 +1641,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## NOTIFY
 
@@ -1836,7 +1909,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## PIPE
 
@@ -2155,7 +2228,7 @@ HyForth: `sys-reboot`. HyBASIC: `SYS "REBOOT"`.
 
 #### See also
 
-The other calls for the system: `SYSINFO`, `ERRSTR`, `KMESG`, `XCALL`.
+The other calls for the system: `SYSINFO`, `ERRSTR`, `KMESG`, `XCALL`, `KLOG`.
 
 ## REMOVE
 
@@ -2232,7 +2305,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## RTC
 
@@ -2946,7 +3019,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `INIT_RUN`, `DRIVER_START`.
 
 ## SRV_REGISTER
 
@@ -2979,7 +3052,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## SRV_REPLY
 
@@ -3007,7 +3080,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## SRV_TAKE
 
@@ -3041,7 +3114,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## STAT
 
@@ -3118,7 +3191,7 @@ HyForth: `sys-sysinfo`. HyBASIC: `SYS "SYSINFO"`.
 
 #### See also
 
-The other calls for the system: `ERRSTR`, `KMESG`, `REBOOT`, `XCALL`.
+The other calls for the system: `ERRSTR`, `KMESG`, `REBOOT`, `XCALL`, `KLOG`.
 
 ## TASKFORE
 
@@ -3236,7 +3309,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## TASKREAD
 
@@ -3325,7 +3398,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## TASKSTOP
 
@@ -3360,7 +3433,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `WAKE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## TICKS
 
@@ -3564,7 +3637,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`.
+The other calls for drivers: `IRQ_OWN`, `IRQ_RELEASE`, `PAUSE`, `NOTE_POST`, `SRV_REGISTER`, `SRV_TAKE`, `SRV_REPLY`, `CLIENT_READ`, `CLIENT_WRITE`, `NOTE_QUEUE`, `ROMREAD`, `TASKMEM`, `TASKSTOP`, `TASKSTEP`, `SRV_NAP`, `INIT_RUN`, `DRIVER_START`.
 
 ## WRITE
 
@@ -3681,7 +3754,7 @@ Not in the languages: it is a call for drivers, or for the debugger.
 
 #### See also
 
-The other calls for the system: `SYSINFO`, `ERRSTR`, `KMESG`, `REBOOT`.
+The other calls for the system: `SYSINFO`, `ERRSTR`, `KMESG`, `REBOOT`, `KLOG`.
 
 ## YIELD
 

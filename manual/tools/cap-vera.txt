@@ -1,8 +1,8 @@
 ## Chapter 16's pictures of the Vera X's screen (node manual/tools/capture.js manual/tools/cap-vera.txt)
 #! --vera --rtc
-ls /rom
+!quiet
 !png vera-console
-: cls 27 emit ." [2J" 27 emit ." [H" ;
+echo text off >/dev/vid/ctl
 echo bitmap 320 8 >/dev/vid/ctl
 echo clear 0 >/dev/vid/draw
 echo pen 12 >/dev/vid/draw
@@ -16,5 +16,5 @@ echo line 40 30 280 190 >/dev/vid/draw
 echo line 40 190 280 30 >/dev/vid/draw
 echo pen 15 >/dev/vid/draw
 echo text 108 210 Hello, Hydra! >/dev/vid/draw
-cls
+!quiet
 !png vera-draw

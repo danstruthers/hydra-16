@@ -494,7 +494,7 @@ hylang> (setenv "colour" "blue")
 hylang> (env "colour")
 => "blue"
 hylang> (date)
-=> "2000-01-01 00:00:09"
+=> "2000-01-01 00:00:11"
 hylang> (tick-rate)
 => 200
 hylang> (platform)

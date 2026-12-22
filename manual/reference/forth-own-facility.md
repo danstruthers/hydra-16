@@ -284,8 +284,8 @@ form   ( -- rows cols )
 #### Description
 
 Leaves the size of the window HyForth is running in: its number of rows, and above that its number of
-columns. A program that draws on the screen asks this, not assuming 24 by 80: a window can be any size, and
-is as small as the smaller of the terminals it is shown on.
+columns. A program that draws on the screen asks this, not assuming 24 by 80: a window can be any size its
+terminal is.
 
 #### See also
 

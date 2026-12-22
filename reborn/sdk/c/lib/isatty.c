@@ -1,5 +1,5 @@
 /*
-** isatty.c - isatty(): is fd a console (a window's cons, the console driver's: #c, #cN)?  From its stat record:
+** isatty.c - isatty(): is fd a console (a window's cons, a console driver's: #c, #cN, the screen's #k)?  From its stat record:
 ** its device and its name.
 */
 
@@ -15,5 +15,5 @@ int __fastcall__ isatty (int fd)
     if (_hy_fstat (fd, rec) < 0) {
         return 0;
     }
-    return rec[HY_SR_DEV] == 'c' && strcmp ((char*) rec + HY_SR_NAME, "cons") == 0;
+    return (rec[HY_SR_DEV] == 'c' || rec[HY_SR_DEV] == 'k') && strcmp ((char*) rec + HY_SR_NAME, "cons") == 0;
 }

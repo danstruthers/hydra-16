@@ -27,9 +27,9 @@ terminal serial
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 15440 KB of 16380 KB
+free 14792 KB of 16380 KB
 /> cat /dev/time
-2000-01-01 00:00:06
+2000-01-01 00:00:08
 ```
 
 **3.** `echo` said it, because it was `echo` whose write failed; but the *reason*, `invalid argument`, came back
@@ -110,12 +110,12 @@ s/
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 15440 KB of 16380 KB
+free 14792 KB of 16380 KB
 /> cat /dev/sd/x/ctl
 rom 4 MB 8192 blocks
 hydrafs label=ROM
-partition at block 1056
-free 1 KB of 735 KB
+partition at block 1088
+free 3 KB of 751 KB
 /> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
@@ -148,8 +148,8 @@ rc: /rom/test: read-only
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    15440 KB    HYDRA-16
-x     rom    735 KB      1 KB        ROM
+0     sdhc   16380 KB    14792 KB    HYDRA-16
+x     rom    751 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 /> echo x >/sd/0/tiny
@@ -157,8 +157,8 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2000-01-01 00:00 /sd/0/tiny
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    15436 KB    HYDRA-16
-x     rom    735 KB      1 KB        ROM
+0     sdhc   16380 KB    14788 KB    HYDRA-16
+x     rom    751 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -178,10 +178,10 @@ segment 15
 ```session
 /> du /sd/0/sample
 14      /sd/0/sample/as
-209     /sd/0/sample/c
-229     /sd/0/sample
+201     /sd/0/sample/c
+221     /sd/0/sample
 /> du /rom/bin
-270     /rom/bin
+277     /rom/bin
 ```
 
 **6.** `HYDRA-16`, on the sample card.
@@ -211,8 +211,8 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 /> echo start 16 >/dev/sd/s/ctl
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    15440 KB    HYDRA-16
-x     rom    735 KB      1 KB        ROM
+0     sdhc   16380 KB    14792 KB    HYDRA-16
+x     rom    751 KB      3 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   127 KB      127 KB      SRAM
 /> free
@@ -258,9 +258,9 @@ The ZSM file is the bigger of the two: it spells out every register write that t
 
 ## Lab 13. Pictures
 
-**1.** The console: the same text as the serial terminal, in 80 columns and 60 rows, with a bar at the top (the
-groups, and the time) and the window's heading. It's different in being a screen of the Hydra's own, with
-colours and a font the Hydra chooses.
+**1.** A second console, with the start-up messages and a shell of its own, in 80 columns and 60 rows, with a bar at
+the top (the groups, and the time) and the window's heading. It's different in being a screen of the Hydra's own,
+with colours and a font the Hydra chooses; and what's typed at the serial console doesn't show on it.
 
 **2.** On a Hydra with a Vera X:
 
@@ -354,7 +354,7 @@ wired this way round because a VIA pin can take in much more current than it can
 
 ```session
 /> cat /proc/1/status
-forth call - 121 1
+forth call - 104 1
 /> cat /proc/1/fd
 /
 0 rw #c 368 #c/cons
@@ -373,6 +373,7 @@ keyboard and screen, as files 0, 1 and 2. File 3 is `/proc/1/fd` itself: `cat` r
 
 ```session
 /> ls /env
+console
 task
 path
 prompt
@@ -394,7 +395,7 @@ forgotten by tomorrow, and start again at the year 2000.
 ```session
 /> echo 2026-10-12 09:41:00 >/dev/time
 /> date
-2026-10-12 09:41:01
+2026-10-12 09:41:00
 /> cat /dev/rtc
 none
 ```
@@ -422,13 +423,13 @@ Without a real Hydra, the task names:
 
 ```session
 % for(t in /proc/*) cat $t/status
-kernel ready - 467 0
-forth wait - 115 1
-snd idle - 5 12
-kdev ready - 48 13
-storage idle - 295 14
-cons event - 103 15
-rc call 1 40 1
+kernel ready - 563 0
+forth wait - 102 1
+cons event - 112 12
+snd idle - 6 13
+kdev ready - 76 14
+storage idle - 434 15
+rc call 1 32 1
 ```
 
 ## Lab 15. Numbers and Bases
