@@ -474,7 +474,8 @@ unsigned char __fastcall__ room_of (unsigned char sn, unsigned x, unsigned y);  
 unsigned char __fastcall__ zone_of (unsigned char sn, unsigned x, unsigned y);  /* Its zone in C (0xFF: none) */
 struct portal* __fastcall__ portal_at (unsigned char x, unsigned char y);   /* C's portal on its square x, y */
 unsigned char __fastcall__ wall_tile (struct room* p, unsigned char d, unsigned char k);  /* A wall's kth square
-                                                **   (wall_x, wall_y: the chunk's), but its corners: 1, or 0 past its end */
+                                                **   (wall_x, wall_y: the chunk's), but its corners: 1, or 0 past its end
+                                                **   or past the chunk's edge (no square of the chunk's: walledge's) */
 extern unsigned char wall_x, wall_y;
 
 /* ---- built.c: a purpose-built chunk grown (the chunk in the window, its edges' ways and the ground given) */

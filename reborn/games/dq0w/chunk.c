@@ -171,21 +171,23 @@ unsigned char __fastcall__ zone_of (unsigned char sn, unsigned x, unsigned y)
 #ifndef CHUNK_NO_ROOMS
 unsigned char wall_x, wall_y;
 
+/* A room's wall d's kth square, but its corners (wall_x, wall_y): 1, or 0 past its end, or if the wall's past the
+** chunk's edge (a room at the chunk's first or last row or column, a great cavern's: its wall's squares no squares of
+** the chunk's, never read as one, no door there to see, walk to or open; the same for every caller, the world's and
+** the senses': walledge's, 2026-12-22).  A wall's squares all in the chunk or none (its run along the room's own), so
+** its loop ends at its first */
 unsigned char __fastcall__ wall_tile (struct room* p, unsigned char d, unsigned char k)
 {
-    if (d == DIR_N || d == DIR_S) {
-        if (k >= p->w) {
-            return 0;
-        }
-        wall_x = p->x + k;
-        wall_y = d == DIR_N ? p->y - 1 : p->y + p->h;
-    } else {
-        if (k >= p->h) {
-            return 0;
-        }
+    if (k >= (d & 1 ? p->h : p->w)) {
+        return 0;
+    }
+    if (d & 1) {                                /* (DIR_E, DIR_W) */
         wall_y = p->y + k;
         wall_x = d == DIR_W ? p->x - 1 : p->x + p->w;
+    } else {                                    /* (DIR_N, DIR_S) */
+        wall_x = p->x + k;
+        wall_y = d ? p->y + p->h : p->y - 1;
     }
-    return 1;
+    return (unsigned char) (wall_x | wall_y) < CW;
 }
 #endif

@@ -67,8 +67,12 @@ static unsigned char __fastcall__ mouth (unsigned char i, unsigned char j)
 {
     unsigned char k, d, f = 0;
 
-    for (d = 0; d < 4; ++d) {                   /* (Beside a room's floor) */
-        if (i + dir_x[d] < CW && j + dir_y[d] < CW && T_INSIDE (C->tile[j + dir_y[d]][i + dir_x[d]])) {
+    for (d = 0; d < 4; ++d) {                   /* (Beside a room's floor: a neighbour past the chunk's edge, either
+                                                **   side, no square of the chunk's, not read: walledge's, 2026-12-22;
+                                                **   one before its first row or column read before, the portals' or the
+                                                **   row before's last) */
+        if ((unsigned char) (i + dir_x[d]) < CW && (unsigned char) (j + dir_y[d]) < CW &&
+            T_INSIDE (C->tile[j + dir_y[d]][i + dir_x[d]])) {
             f = 1;
         }
     }
@@ -359,14 +363,10 @@ unsigned char __fastcall__ perceive (unsigned char sn, unsigned x, unsigned y, u
     if (r != 0xFF) {
         for (;;) {                              /* (Those it sees; then those it remembers, KNOWN_REL: named, the look
                                                 **   not telling them, the user's, 2026-11-02) */
-            for (d = 0; d < 4; ++d) {           /* (Its doors seen) */
+            for (d = 0; d < 4; ++d) {           /* (Its doors seen: a wall past the chunk's edge, a great cavern's at
+                                                **   it, none, wall_tile's, every caller's: walledge's, 2026-12-22;
+                                                **   farlook's here alone before) */
                 for (k = 0; wall_tile (&rp, d, k) && e_ < SEE_DOORS; ++k) {
-                    if ((wall_x | wall_y) & (unsigned char) ~(CW - 1)) {
-                        continue;               /* (A wall past the chunk's edge, a great cavern's at it: no square of
-                                                **   the chunk's, not read; a door of whatever lay past its squares
-                                                **   before, the paged ROM's window or the next bank's: farlook's,
-                                                **   2026-12-21) */
-                    }
                     i = C->tile[wall_y][wall_x];
                     if ((TILE (i) == T_DOOR || TILE (i) == T_WINDOW) && shown (i) &&
                         !((q = portal_at (wall_x, wall_y)) != 0 && (q->state & PS_HIDDEN))) {
