@@ -1,0 +1,154 @@
+# HydraOS on the 2.0A board: the plan
+
+*A plan, 2026-12-22: agreed the same day; each step says when it was built.*
+
+What HydraOS needs to run on the 2.0A board: its new memory map first, then its clock, its time chip and the rest. The
+documents already describe 2.0A as if this were done (`board/CHANGES-2.0A.md`, *Software*, lists what they assume), so
+where this plan differs from them, they're corrected as its steps are built.
+
+## What's different
+
+| | 1.8D (what the software knows) | 2.0A |
+| :-- | :-- | :-- |
+| BIOS ROM | one 8K page at `$E000-$FFFF`, by `W` | `$F000-$FFFF` always page 0; a 4K page at `$E000-$EFFF`, by `W0-W6` |
+| `W7` | nothing | slow mode: 3.58 MHz |
+| CPU | 3.58 MHz | 7.16 MHz; the ACIA's, the YM2151's and slots 1-5's ports take 2 or 3 cycles |
+| VIA | the CPU's clock | a steady 7.16 MHz |
+| ACIA's clock | 1.790 MHz | 1.8432 MHz |
+| RAM modules | 1-3 cards, a module each | 3 for each memory card, 15 at most |
+| Shared RAM | four chips | one chip, on the card in memory slot 0 |
+| Time chip | none (the code drives a DS1747 in U7) | an MCP7940N on the I2C bus, at `$6F` |
+| `$FFF4` | not decoded | the switches |
+
+What doesn't change: `$0000-$DFFF`, the I/O ports' addresses, `T`, `U`, `V`, the vector RAM, the paged ROM. The jump
+table stays at `$F800`, so every program, module and SD card that runs now runs on 2.0A as it is, unless it counts
+cycles.
+
+## The BIOS ROM
+
+### The sizes
+
+Measured in reborn's build at cc3f7002 (Rockwell):
+
+| Page now | Holds | Bytes | |
+| :-- | :-- | --: | :-- |
+| 0 | the core, the jump table, COMMON | 6,294 | the fixed 4K has room for 3,840 (`$FF00` up is I/O) |
+| 1 | tasks, memory, semaphores, information, time | 7,087 | over 4K |
+| 2 | files, environments | 4,824 | over 4K |
+| 3 | namespaces, the loader | 3,983 | fits, 113 bytes left |
+| 4 | POST, the debugger | 2,155 | fits |
+| 5 | bank programs (`run.s`) | 4,760 | over 4K |
+
+### A resident page
+
+The core doesn't fit in the fixed 4K, and moving 2.5K of it to pages reached by far calls would slow common calls. So
+**page 1 is the resident page**: `W`'s page is 1 whenever no far call is running, for programs and the kernel alike.
+Pages 0 and 1 together are then the 8K that page 0 is now, at nearly the same addresses, and most of the core moves
+with no change to its code.
+
+* The documents have the reset stub write `stz W` and leave page 0 there. It becomes `lda #1`, `sta W`: page 1, full
+  speed. The rule "everything outside the kernel runs with W = 0" becomes "with page 1".
+* The other pages call the fixed page's routines with a plain `jsr`, 3 bytes for a far call's 17 and some 60 cycles
+  less. `KCOPY` and `SCALL`, the most used, are there.
+
+### The pages
+
+A first division, by the sizes above (the far-call stubs grow a little):
+
+| Page | Holds | About |
+| :-- | :-- | --: |
+| 0, fixed | interrupts, the far call, the jump table and its stubs, the scheduler, `SCALL` and `KCOPY`, `K_TRAP` | 3,100 of 3,840 |
+| 1, resident | the boot, the bring-up console, notes, the small calls, the tasks' part of the core, `RUN`'s entry, the error texts | 3,200 of 4,096 |
+| 2 | `task.s`, `sem.s` | 3,550 |
+| 3 | `info.s`, `mem.s`, `time.s` (without the time chip) | 3,350 |
+| 4 | `file.s` | 2,950 |
+| 5 | `env.s`, `load.s` | 3,250 |
+| 6 | `ns.s` | 2,700 |
+| 7 | POST, the debugger, the time chip | 2,500 |
+| 8, 9 | `run.s`, in two | 4,800 |
+
+* `base/tools/bankcheck.js` finds an instruction in one bank of a module that uses a label in another. It checks the
+  kernel's pages too from here on: a `jsr` left over a new boundary is this work's likeliest mistake, and the linker
+  doesn't notice it.
+* Every page's last bytes hold its number and its checksum's fix. In the fixed page the number is where `W` = 0 shows
+  it at `$E000-$EFFF`: under `$FFFE`, which the vector RAM answers instead.
+* `BIOS_ACIA` stays at `$FDFE`. A new byte beside it, `BIOS_BOARD`, says which board the BIOS is for.
+
+### Interrupts
+
+Today every interrupt saves `W`, sets page 0 and puts `W` back, about 19 cycles of the 200 that interrupts may be off.
+The path is all in the fixed page now, so it needn't touch `W`: only a task switch saves it. That needs one rule: the
+calls an irq entry may make (`WAKE`, `NOTE_QUEUE` and their like: `api.def` says which) are in the fixed page, whole.
+The build checks it.
+
+### The far call and W7
+
+Every write of `W` keeps bit 7, some 5 cycles more in a far call. The scheduler's frame holds all of `W`, so
+**slow mode is each task's own**, with no work at a switch: a task that must run at 3.58 MHz does, and the others keep
+7.16 MHz. A driver called by a slow task runs slowly for that call.
+
+* A new call, `SPEED`: `.A` = 0 fast, 1 slow, or ask. It's in the fixed page, so no far call puts the old speed back.
+* A program started by a slow task starts slow, and `speed slow PROGRAM` at rc runs one so.
+
+### One kernel for both boards
+
+The 1.8D image can be made from the same link: each of its 8K pages is a 4K page with a copy of the fixed page after
+it. Writing `W` then changes `$E000-$EFFF` and nothing that can be seen above it, which is what 2.0A's hardware does. So
+there's one kernel layout and no copies of COMMON in the source, 1.8D's 16 pages are enough for the ten above, and **the
+new layout can be tried on the board in use now**, before a 2.0A board exists.
+
+`BIOS_BOARD` tells the drivers which board they're on, as `BIOS_ACIA` tells them the serial chip, so the paged ROM is
+the same for both. The BIOS images are four: each board's, for each serial chip.
+
+## The rest
+
+* **Timing.** `CPU_CLOCK_MULT` splits in two: the VIA's clock (the tick, timer 2's serial pacing) and the CPU's (delay
+  loops). What uses them: `layout.inc`'s tick, `serial.inc`'s rates, `cons.s`'s wait, the I2C speed (`gpio.inc`), the
+  YM2151's timeout (`snd.s`), the SPI pad (`storage.s`). Drivers choose theirs by `BIOS_BOARD`.
+* **The time chip.** `RTC` reads and writes the MCP7940N in one I2C transfer. kdev converts its registers. Task F gets
+  its RAM to `$7FFF`. On a 1.8D board, `RTC` says `E_NODEV` with no chip there.
+* **Memory.** The kernel already counts 15 modules. POST and `free` are checked with 3, 7, 11 and 15. POST's `W` test
+  covers `W0-W6` on 2.0A.
+* **The hardware test** is a prebuilt image from `old/`, which is frozen. Its source moves to `base/hwtest`, built with
+  the rest, and then learns 2.0A: the memory slots' contacts, the 4K pages, both speeds, the time chip.
+* **SPI by the shift register** is a speed-up, not needed to run: bit-banging works on 2.0A. It comes last.
+* **The emulator** has a `--board` option, `2.0A` or `1.8D`. Its cycle count becomes the VIA's 7.16 MHz clock on 2.0A,
+  so a slow port's access costs one or two extra counts by the count's parity, and slow mode two for each cycle. The
+  WebAssembly core, the JavaScript one and danlang's each need the pages, `W7` and the clock; `i2c.js` and `i2c.dl` get
+  the time chip.
+
+## The steps
+
+Each ends with the whole test suite green, and is committed on V2.0A.
+
+1. **Bring the branch up to date.** Merge reborn into V2.0A: the two consoles, the boot script, 9P and events are
+   missing here, and they change the drivers this work touches. Ten documents conflict; no source does.
+2. **The new layout, on 1.8D.** The kernel in 4K pages with the resident page, the 1.8D image made from it, the new
+   interrupt path, `bankcheck` on the kernel. The emulator is unchanged, so every test compares like with like.
+   *Then it's tried on your board: the first real proof.*
+3. **The emulator's 2.0A.** `--board 2.0A`: the fixed page, `W0-W7`, the clocks and slow ports, `$FFF4`, 15 modules, the
+   MCP7940N. In all three cores.
+4. **2.0A boots.** The 2.0A images, `BIOS_BOARD`, the timing split, POST. The suite runs for both boards from here on.
+5. **The time chip**, and task F's RAM.
+6. **Slow mode:** `SPEED`, rc's `speed`, the C, HyForth, hylang and BASIC names for it.
+7. **The hardware test** for 2.0A.
+8. **SPI by the shift register**, in the emulator and the storage driver.
+9. **The documents and books:** what turned out otherwise, the cycle counts and captures made again, the PDFs.
+
+Steps 1-4 are the new memory map. A 2.0A board could be brought up after step 4, but step 7 is worth having first: it's
+what finds a bad joint.
+
+## Risks
+
+* **The fixed page fills up.** It starts with some 700 bytes free. Whatever grows there later has page 1 to go to.
+* **Pages split across a busy path.** `task.s` and `mem.s`, or `load.s` and `ns.s`, may call each other often enough to
+  slow `SPAWN` or `OPEN`. The suite's budgets measure them in step 2, and the division can change then.
+* **The emulator is the only 2.0A** until a board is built. Its clock follows U29's equations (`board/gal/clk.pld`),
+  checked against `verify.js`'s model of them, but signal timing stays unproved.
+
+## Decided
+
+The user's answers, 2026-12-22:
+
+1. **1.8D stays in this branch:** a build option, and a second run of the tests.
+2. **Slow mode is each task's own**, not the whole machine's.
