@@ -33,9 +33,10 @@ Both are built on the same serial layer (`base/lib/serial.inc`: the rates, the s
 
 ## The serial line
 
-* **9600 baud, 8 data bits, no parity, 1 stop bit**, with RTS/CTS, as the system starts.  The rates are 300, 600, 1200,
-  2400, 4800, 9600, 19200 and 115200 ([the ACIA](../02-hardware/devices.md#the-acia-65c51-and-the-serial-port)):
-  `echo b115200 >/dev/serctl`, then set the terminal to match.  `cat /dev/serctl` says the rate and the flow control
+* **9600 baud, 8 data bits, no parity, 1 stop bit**, and in `cons` XON/XOFF (below), as the system starts.  The rates
+  are 300, 600, 1200, 2400, 4800, 9600, 19200 and 115200
+  ([the ACIA](../02-hardware/devices.md#the-acia-65c51-and-the-serial-port)): `echo b115200 >/dev/serctl`, then set
+  the terminal to match.  `cat /dev/serctl` says the rate and the flow control
   (`x1`, `x0`), then two lines of counts for chasing an unreliable line: `/pc`'s requests, and how many of their
   replies were cut short, unanswered or damaged, how many requests the PC had damaged (its NAK), and how often the PC
   was given up; and the ACIA's receive **overruns** (the system was late taking a byte: another came first) and
@@ -48,6 +49,17 @@ Both are built on the same serial layer (`base/lib/serial.inc`: the rates, the s
   other rates), so the board's slightly slow clock and the MAX232's edges never lose a character.
 * **Bytes received** go into a 256-byte ring as they come (the ACIA's interrupt).  A byte that arrives when the ring is
   full is dropped.
+* **Flow control** is XON/XOFF, `cons`'s (the base's `ser` has none).  With `x1`, as the system starts, the driver sends
+  the terminal an XOFF ($13) when 96 bytes are unread in the ring, and an XON ($11) when a program has read them down
+  to 32; the 159 bytes above the mark hold what the terminal sends before it has heard.  So a terminal set to XON/XOFF
+  can paste any amount.  A terminal stopped for five seconds with nothing read is sent an XON anyway, since a stopped
+  terminal holds a Ctrl-C back too.  `x0` turns it off; `/dev/ser` (`xmodem`'s) sends and receives every byte as it
+  is, with no XON or XOFF added; `/pc`'s frames stuff their $11 and $13 bytes.
+* **Not RTS/CTS**, though the board wires both to the DE-9: the 65C51 turns its transmitter off, at once, whenever its
+  ~RTS is high (the R65C51's data sheet, its command register), so the Hydra couldn't hold the terminal back without
+  going silent itself, its echo too.  The drivers keep ~RTS low, so the terminal's CTS is always on; the terminal's
+  RTS still reaches the ACIA's ~CTS through J30 ([the ACIA](../02-hardware/devices.md#the-acia-65c51-and-the-serial-port)).
+  Set the terminal to XON/XOFF, not to hardware flow control.
 * **Any terminal** works: a VT100 or xterm emulation, PuTTY, Tera Term, `screen`, `minicom`.  The PC tool
   (`reborn/sim/tools/hydrapc.js`) is a terminal that also serves `/pc` ([below](#pc-a-folder-on-the-pc)).
 
@@ -63,7 +75,7 @@ Both are built on the same serial layer (`base/lib/serial.inc`: the rates, the s
 | `cons` | yes | yes | The console: a read gets a line (or keys, raw), a write goes to the terminal |
 | `consctl` | yes | yes | Its mode: `rawon`, `rawoff`, `group`; `cons` adds the key modes, scrolling, the terminal's size |
 | `ser` | yes | yes | The serial port, raw: bytes in and out as they are |
-| `serctl` | yes | yes | The rate: `b300` ... `b115200`; the flow control: `x1`, `x0`.  Reads as both, and the counts (above) |
+| `serctl` | yes | yes | The rate: `b300` ... `b115200`; in `cons` the flow control too: `x1`, `x0`.  Reads as its settings, and in `cons` the counts (above) |
 | `ser9p` | | yes | The line's 9P: a read gets the T-message the PC sent, a write sends the R-message back; one opener ([below](#9p-the-pc-mounts-the-hydra)) |
 | `wctl` | | yes | The windows: new ones, which is shown, their chrome, layouts, the keys |
 | `label` | | yes | The window's title |
