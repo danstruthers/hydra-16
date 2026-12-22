@@ -192,8 +192,8 @@ Type `date` and press <kbd>RETURN</kbd>. If the Hydra answers, its keyboard side
 
 The Hydra keeps the time, but it doesn't know the date until you tell it, so its clock starts at midnight on
 January 1, 2000. Chapter 11 shows how to set it. Once it's set, the time chip (section 4.5) keeps the date and time,
-on its battery, even while the Hydra is switched off. (On a 1.8D board with no DS1747, the clock starts at midnight
-on January 1, 2000 each time you switch on.)
+on its battery, even while the Hydra is switched off. (A 1.8D board has no time chip, so there the clock starts at
+midnight on January 1, 2000 each time you switch on.)
 
 Now ask it how much memory it found. `free` shows the memory each task can have, and the memory they share. This
 Hydra has a memory card with three RAM modules:

@@ -207,8 +207,8 @@ To set the clock, write the date and time to `/dev/time`, in the same form:
 /> echo 2026-10-12 09:41:00 >/dev/time
 ```
 
-This sets the time chip's clock too (section 4.5), and the Hydra remembers the time when it's switched off. (On a
-1.8D board, that needs a DS1747 clock chip.) `cat /dev/rtc` says whether there's a clock chip: `running`,
+This sets the time chip's clock too (section 4.5), and the Hydra remembers the time when it's switched off. (A
+1.8D board has no time chip, so it forgets.) `cat /dev/rtc` says whether there's a time chip: `running`,
 `stopped` (its clock needs setting), or `none`.
 
 ## db: the debugger

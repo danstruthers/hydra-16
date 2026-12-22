@@ -59,12 +59,10 @@ RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00
 * **`/dev/rtc`**: the time chip's registers, as text (`none` without one).
 
 The time chip is an **MCP7940N** on the I2C bus at `$6F`, with its own crystal and a CR2032 cell
-([the devices](../02-hardware/devices.md#the-clock-chip)).  kdev reads it as it starts (its time registers, `$00-$06`,
-in BCD; the chip says whether its clock kept running), and writes it when the time is set, with the bits that start
-its oscillator and its battery.  When nothing answers at `$6F`, kdev looks for a **DS1747** in U7, a 1.8D board's
-clock chip (it still works on 2.0A in place of the plain RAM), through the kernel's `RTC` call.  The MCP7940N's 64
-bytes of battery-backed RAM are on the I2C bus with it (`/dev/i2c/6f`, its registers `$20-$5F`:
-[I2C](gpio.md#the-i2c-bus-devi2c)).
+([the devices](../02-hardware/devices.md#the-clock-chip)).  kdev reads it as it starts, through the kernel's `RTC`
+call (its registers `$00-$07`, in BCD; the chip says whether its clock kept running), and writes it when the time is
+set, with the bits that start its oscillator and its battery.  Its 64 bytes of battery-backed RAM are on the I2C bus
+with it (`/dev/i2c/6f`, its registers `$20-$5F`: [I2C](gpio.md#the-i2c-bus-devi2c)).
 
 ```
 /> cat /dev/ticks

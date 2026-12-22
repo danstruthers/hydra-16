@@ -44,8 +44,8 @@ YM2151 at `#a` (`/dev/snd`, `sndctl`, `bell`), with the old system's library (pa
 claims), and `sndctl` takes each channel's command as text, so rc makes sound; the console rings its bell; `play`
 plays songs (the X16's ZSM files, on the ROM disk at `/rom/songs`) and scores (the score language, compiled as they
 play), and a line of it (`play -m`) for each language's `snd-mml` and BASIC's `PLAY`.  The VIA's port A is `/dev/gpio` (its
-pins, CA1 and CA2) and `/dev/i2c` (the I2C bus on two of its pins).  The clock is set from the DS1747 as the
-system starts, if there's one: `/dev/time`, and `date`.  A folder on the PC is `/pc` (`#P`, the console driver's),
+pins, CA1 and CA2) and `/dev/i2c` (the I2C bus on two of its pins).  The clock is set from the time chip as the
+system starts, if it's running: `/dev/time`, and `date`.  A folder on the PC is `/pc` (`#P`, the console driver's),
 served over the serial line by the PC tool (`sim/tools/hydrapc.js`, which is the terminal too); `xmodem` sends
 and receives a file with any terminal program.  `/proc/N` has a task's memory as files (`mem`, its 64K as it sees it,
 and `ram`, its banks), its registers (`regs`), its environment (`env`), and a file to send it a note (`note`).

@@ -47,8 +47,7 @@ them (`PLAN-2.0A-CLOCK.md` has the clock's design and timing). The PCB is placed
   * The ACIA (U3) runs on `IO_PHI2`, a steady 3.58 MHz, and the YM2151's `SND_CLK_SRC` is the same clock.
 * **The time chip:** U22 is now an MCP7940N (PDIP-8) on the I2C bus at $6F, with 64 bytes of battery-backed SRAM. Y3
   (32.768 kHz, 6 pF load: Abracon AB26T-32.768KHZ-6 or -6-B) has C100 and C101 (5.6 pF C0G) for its load, BT1 is a
-  CR2032 in a Keystone 103 holder, and C99 decouples U22. MFP is not connected. U7 is a plain 512K SRAM; a DS1747
-  there still works.
+  CR2032 in a Keystone 103 holder, and C99 decouples U22. MFP is not connected. U7 is a plain 512K SRAM.
 
 The sheet `SharedMem.kicad_sch` is now `MemorySlots.kicad_sch` ("Memory Slots and Switch Register"). Its sheet name is
 MemorySlots.
@@ -265,14 +264,19 @@ the docs corrected where it turns out otherwise):
   * Test 7 checks 4K pages.
   * `K` tests both speeds against the VIA's timer, a slow port's wait and expansion slot 0's speed ("7.16 MHz ok").
   * `C` lists the time chip at $6F.
-* **The time chip:**
-  * HydraOS's kdev reads U22 at $6F at start-up (registers $00-$06, BCD, OSCRUN). It writes the chip when the time is
-    set (ST, VBATEN), and falls back to a DS1747 in U7. The base's kdev has no I2C, so this is HydraOS's alone.
-  * `/dev/rtc` shows the time chip's registers, with the same words (running, stopped, none, battery low). Its SRAM
-    is at `/dev/i2c/6f`, and `/dev/i2c` lists `6f`.
+* **The time chip** (the docs never mention the DS1747; the code still drives one, in U7):
+  * The kernel's RTC call reads and writes U22's registers $00-$07 (BCD) in one transfer on the I2C bus, and returns
+    E_NODEV when nothing answers at $6F. A write clears ST, waits for OSCRUN to clear, writes $01-$07 with VBATEN
+    set, then the seconds with ST set. `base/spec/api.def` says so (and the three call references made from it);
+    `kernel/time.s`, `hw.inc`'s RTC_REGS and its fields, and the SDK's `hydra.inc` are still the DS1747's.
+  * kdev (the base's and HydraOS's) sets the clock from it at start-up and writes it when the time is set, through
+    RTC. Only kdev calls RTC: HydraOS's kdev runs the same bus as `/dev/i2c`.
+  * Task F's RAM goes to $7FFF, as every task's: BREAK's top there is no longer $7EFF (`kernel/mem.s`), and the
+    serial drivers needn't stop below $7F00.
+  * `/dev/rtc` says running, stopped or none (no "battery low": the MCP7940N has no battery flag), and so do HyForth's
+    and hylang's `rtc`. Its SRAM is at `/dev/i2c/6f`, and `/dev/i2c` lists `6f`.
   * A chip never set starts at 2000-01-01, and `date` sets its trim, OSCTRIM (no option name yet).
-  * The RTC and TIME calls in `base/spec/api.def` still describe the DS1747's registers. So do the call references
-    made from it (`docs/09-programming/calls-reference.md`, `manual/reference/r3-calls.md`, `manual/app-k-calls.md`).
+  * `date`, `/lib/forth/clock.fs` and the tests' clock test use the MCP7940N's registers.
 * **The serial port:**
   * The rates are exact, with the same `serctl` commands.
   * Its pacing (timer 2, two idle bits at 115200) is unchanged; it wasn't decided again.
@@ -283,10 +287,11 @@ the docs corrected where it turns out otherwise):
   * A 7.16 MHz base, with W7's slow mode.
   * Slow accesses take 4 or 6 of Y1's ticks, and expansion slot 0 is fast, as with J5 fitted.
   * The VIA runs at 7.16 MHz, with its shift register.
-  * The 4K pages, $FFF4, and an MCP7940N in `i2c.js`.
+  * The 4K pages, $FFF4, and an MCP7940N in `i2c.js` (and `i2c.dl`) in place of `ds1747.js` (`rtc.dl`).
   * `--modules` takes 1-15 (default 3), and `--clock` takes 7.15909 (2.0A) or 3.579545 (1.8D).
   * The web page's Setup has 1-15 modules and the time chip.
 * **Captures to make again** on a 2.0A board or the emulator, since they show 1.8D's:
   * `docs/03-base/monitor.md`'s jump-table targets.
   * `docs/04-drivers/kdev.md`'s kmesg and POST lines.
   * The manual's 5.3 boot and 5.7 hwtest (3.58 MHz, no I2C devices).
+  * `docs/design/status.md`'s test run (its clock and hylang lines name the DS1747).

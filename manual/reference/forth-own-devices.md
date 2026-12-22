@@ -247,7 +247,7 @@ rtc        ( -- c-addr u )
 
 `set-date` sets the clock from a string in the form `2026-10-13 09:41:00`; with a clock chip fitted, the
 chip is set too. `rtc` leaves the text that says what the system found for a clock chip as it started:
-`running`, `stopped` (it needs setting) or `none`, with `battery low` added if its battery is running down.
+`running`, `stopped` (it needs setting) or `none`.
 
 Reading the clock needs no library: `time&date`, in the Facility library, gives it.
 

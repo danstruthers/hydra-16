@@ -148,12 +148,11 @@ The kernel counts **ticks**, 200 a second, and keeps the time. Three files, from
 |---|---|
 | `/dev/ticks` | The ticks since the Hydra started (counting up to 65,535, then from 0 again) |
 | `/dev/time` | The date and time, as `2026-10-12 09:41:00`; write one in the same form to set the clock |
-| `/dev/rtc` | Whether there's a time chip: `running`, `stopped` (it needs setting), or `none` (with `battery low` if its battery is running down) |
+| `/dev/rtc` | Whether there's a time chip: `running`, `stopped` (it needs setting), or `none` |
 
 The **time chip**, U22 (section 4.5), keeps the clock running on its battery while the Hydra is off. The Hydra sets
-its clock from the chip as it starts, and setting `/dev/time` sets the chip too. (On a 1.8D board, a **DS1747**,
-fitted in U7's socket in place of the task RAM chip, does the same: it's task RAM and a clock in one, with a battery
-of its own.)
+its clock from the chip as it starts, and setting `/dev/time` sets the chip too. (A 1.8D board has no time chip: its
+clock starts at 2000-01-01 each time it's switched on.)
 
 ## 17.6 null, zero and kmesg
 

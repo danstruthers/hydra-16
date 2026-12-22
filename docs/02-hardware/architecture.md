@@ -26,7 +26,7 @@ under each heading is the schematic sheet to look at (`board/NAME.kicad_sch`).
 | | |
 | :-- | :-- |
 | **CPU** | WDC W65C02S (U1), 7.16 MHz, or 3.58 MHz in slow mode (W7); an access to the ACIA, the YM2151 or a slot takes one 3.58 MHz cycle ([clocks](#clocks)) |
-| **Task RAM** | 512K (U7, HM628512; a DS1747 still fits): 32K at `$0000-$7FFF` for each of 16 tasks |
+| **Task RAM** | 512K (U7, HM628512): 32K at `$0000-$7FFF` for each of 16 tasks |
 | **The RAM window** | 8K at `$8000-$9FFF`.  **Task banks:** up to 15 modules of 2 MB on memory cards in four memory slots, each module giving every task 16 banks of its own (240 banks a task with all four cards).  **Shared banks:** 2 MB, memory slot 0's first chip, the same for every task: 256 banks, 16 at a time |
 | **Paged ROM** | 4 MB (U30-U37, eight SST39SF040), seen in 16K banks at `$A000-$DFFF` |
 | **BIOS ROM** | U6, an SST39SF040 (512K; a '010A or '020A fits too): a fixed 4K at `$F000-$FFFF`, and 4K pages at `$E000-$EFFF` |
@@ -120,13 +120,6 @@ A13-A18, for 8K pages, and `W6` and `W7` drive nothing.
   single write to `$FFF0`.
 * Its writes and reads are timed by `RWB_M` (low only while PHI2 is high in a write, from U8) and `!RWB_M` (low only
   while PHI2 is high in a read, from U9), its ~WE and ~OE, as the vector RAM's are.
-
-**The DS1747 option.**  U7's socket also takes a Dallas DS1747 (the 5 V part, not the 3.3 V DS1747W): a 512K
-battery-backed RAM with a real-time clock, pin compatible, in a 600-mil module.  The board keeps time with its own chip,
-U22 ([the devices](devices.md#the-clock-chip)), but a DS1747 still works there: its clock's registers are the chip's
-top 8 bytes, which are **task F's `$7FF8-$7FFF`**.  When nothing answers at U22's address, `kdev` looks for a DS1747
-as it starts and sets the time from it; the rest of the chip is task RAM as before, kept while the power's off.  On a
-1.8D board, a DS1747 in U7 is the only clock there is.
 
 **The bank registers `$00` and `$01`** are two static RAMs (CY7C199C, 32K x 8, of which 16 bytes are used), addressed
 by `T0-T3`: so each task has its own pair of registers, a byte each.
@@ -546,7 +539,7 @@ clock from 0.89, 1.79, 3.58 (J7, as built) and 7.16 MHz, and every device runs o
 | Bank registers | U16, U39 CY7C199C; U17, U40 74ACT541; U23 74LS154 (the module select); U24 74F138 (the paged ROM's chip select) |
 | Memory slots | J1, J2, J29, J30; U21 74F541 (their buffer); U25 74ACT157 (`T` or `U` on A13-A16) |
 | Interrupts | U10 ATF22V10C (a GAL: the priority encoder); U45 74F157; U46 CY7C199C (the vector RAM); RN2, RN3 pull-ups |
-| Task RAM | U7 HM628512 (or DS1747) |
+| Task RAM | U7 HM628512 |
 | Shared RAM | Memory slot 0's chip 0 (a CY7C1069G on the memory card) |
 | Paged ROM | U30-U37 SST39SF040 |
 | BIOS ROM | U6 SST39SF040 (PLCC-32) |

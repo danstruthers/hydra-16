@@ -1367,7 +1367,7 @@ A library, loaded with `(use "clock")`: setting the clock, and the clock chip.
 | Form | What it does |
 |---|---|
 | `(set-date text)` | Sets the date and time, from a string in the form `"2026-10-13 09:41:00"`. With a clock chip fitted, the chip is set too. `NIL` |
-| `(rtc)` | What the system found for a clock chip as it started: a list holding `:running`, `:stopped` (the chip is there and needs setting) or `:none`, and `:battery-low` as well if its battery is running down |
+| `(rtc)` | What the system found for a clock chip as it started: a list holding `:running`, `:stopped` (the chip is there and needs setting) or `:none` |
 
 #### Description
 

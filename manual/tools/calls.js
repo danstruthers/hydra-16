@@ -89,7 +89,7 @@ const WHAT = {
   PUTHEX: 'Write a byte to the standard output as two hex digits.',
   TIME: 'The date and time: seconds since the start of 2000.',
   TIME_SET: 'Set the date and time.',
-  RTC: 'Read or write the DS1747 clock chip\'s registers.',
+  RTC: 'Read or write the time chip\'s registers, on the I2C bus.',
   IRQ_OWN: 'A driver: take an interrupt line, so its interrupts run the driver\'s handler.',
   IRQ_RELEASE: 'A driver: give an interrupt line back.',
   WAKE: 'Wake a task that\'s waiting in `PAUSE`.',

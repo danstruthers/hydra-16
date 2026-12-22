@@ -90,10 +90,8 @@ Every task has its own `$0000-$7FFF`, laid out the same way:
 | `$E000-$EFFF` | The BIOS ROM's page that `W` selects: the kernel's |
 | `$F000-$FFFF` | The BIOS ROM's page 0: the jump table at `$F800`; the I/O at `$FF00` |
 
-In task F, the top of RAM is `$7EFF`: a DS1747 in U7 (a 1.8D board's clock chip, which still works on 2.0A in place of
-the plain RAM) has its clock registers at `$7FF8-$7FFF`.  The **kernel task** (task 0)
-keeps the kernel's state: its zero page (`K0_*`) and its RAM from `$0400` (the `K_*` tables: tasks, channels, devices,
-namespaces, semaphores, segments), and its own RAM banks (the tasks' environments).  Every fixed address is in
+The **kernel task** (task 0) keeps the kernel's state: its zero page (`K0_*`) and its RAM from `$0400` (the `K_*`
+tables: tasks, channels, devices, namespaces, semaphores, segments), and its own RAM banks (the tasks' environments).  Every fixed address is in
 `layout.inc`, and nowhere else.
 
 ---
@@ -400,9 +398,8 @@ Notes are Plan 9's signals, numbered:
 * **`SLEEP`** waits a number of ticks; **`SLEEP_UNTIL`** until a tick count, for steady timing; **`YIELD`** lets the
   others run.
 * **The clock**: `TIME` is seconds since 2000-01-01 (in `r0/r1`), kept as the boot's time plus the ticks since.
-  `TIME_SET` sets it.  kdev sets the clock at boot from the time chip, an MCP7940N on the I2C bus at `$6F`, and sets
-  the chip when the time is set ([the devices](../02-hardware/devices.md#the-clock-chip)).  When nothing answers at
-  `$6F`, kdev looks for a DS1747 in U7 (a 1.8D board's clock chip), which `RTC` reads and sets.
+  `TIME_SET` sets it.  `RTC` reads and writes the time chip, an MCP7940N on the I2C bus at `$6F`: kdev sets the clock
+  from it at boot, and sets it when the time is set ([the devices](../02-hardware/devices.md#the-clock-chip)).
 
 ---
 

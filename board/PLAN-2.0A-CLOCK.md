@@ -22,7 +22,7 @@ programs.
   replaces U22 (the 74ACT161 divider) and J5-J8 (the speed jumpers; J5 is reused as *slot 0 fast*).
 * **Small changes to U8, U9 and U47**, all ATF22V10C-7s already on the board.
 * **The time chip is an MCP7940N** on the I2C bus, with its own 32.768 kHz crystal and a CR2032 cell: U22, the number
-  the divider leaves. U7 becomes a plain 512K SRAM; a DS1747 in U7's socket still works.
+  the divider leaves. U7 becomes a plain 512K SRAM.
 
 ## The clocks
 
@@ -160,7 +160,6 @@ SST39SF0x0-55's 55 ns address and 35 ns /OE access.
 | The VIA's selects before VIA_PHI2 rises | 13-17 ns (10 needed) |
 | A VIA read (20 ns access) / write (data 10 ns before VIA_PHI2 falls) | about 30 ns / about 14 ns |
 | Task RAM U7, HM628512BLP-5: address / /OE | about 30 ns / about 20 ns |
-| U7 as a DS1747-70: address / /OE / write data | about 15 ns / about 10 ns / 1 ns short of its 30 ns setup if every delay is at its worst |
 | O/S ROM U6: address (through U27) / /OE | about 23 ns / about 10 ns (about 3 ns without the U8 and U9 change) |
 | Paged ROMs: address (through U24) / /OE | about 22 ns / about 10 ns |
 | The FFF registers' reads (U9, U26, the 74F543s) | about 22 ns |
@@ -176,8 +175,7 @@ these maximums, so J5 is expected to work; if it doesn't, take it off.
 ## The time chip
 
 **U22, an MCP7940N-I/P** (Microchip, PDIP-8, 1.8-5.5 V, the Commander X16's RTC) on the I2C bus at $6F, with 64 bytes
-of battery-backed SRAM ($20-$5F) and a digital trim (±129 ppm in 1 ppm steps). U7 becomes a plain HM628512 (task F's
-$7FF8-$7FFF are RAM again); a DS1747 in U7's socket still works, for those who have one.
+of battery-backed SRAM ($20-$5F) and a digital trim (±129 ppm in 1 ppm steps). U7 becomes a plain HM628512.
 
 | Pin | | |
 | :-- | :-- | :-- |
@@ -191,10 +189,10 @@ $7FF8-$7FFF are RAM again); a DS1747 in U7's socket still works, for those who h
 Crystals with a 12.5 pF load are not recommended for it. The crystal and its capacitors sit next to U22, on a ground
 pour of their own with no other tracks under them, as Microchip's layout notes ask.
 
-**Software.** kdev's clock reads U22 over `/dev/i2c` at boot (registers $00-$06, BCD; OSCRUN says whether it was
-kept), and writes it when the time is set (setting ST, the oscillator's start bit, and VBATEN, the battery's, both 0
-at power-up). The RTC call ($F986, 8 BCD bytes) and `date` stay as they are. If nothing answers at $6F, kdev looks
-for a DS1747 in U7 as now. The emulator's `i2c.js` gets an MCP7940N; hwtest's clock test reads whichever is there.
+**Software.** The RTC call ($F986, 8 BCD bytes) becomes U22's registers $00-$07 on the I2C bus, and kdev's clock
+reads them through it at boot (OSCRUN says whether the time was kept), and writes them when the time is set (setting
+ST, the oscillator's start bit, and VBATEN, the battery's, both 0 at power-up). `date` stays as it is. The
+emulator's `i2c.js` gets an MCP7940N; hwtest's clock test reads it.
 The trim is set by comparing the clock with the PC's over a few days (a `date` option to write OSCTRIM, $08).
 
 ## Software for the clock

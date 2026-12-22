@@ -15,12 +15,11 @@ design a card.
 7. [Slow accesses, and no wait states](#slow-accesses-and-no-wait-states)
 8. [The serial port's clock](#the-serial-ports-clock)
 9. [The YM2151's timer B](#the-ym2151s-timer-b)
-10. [The clock chip in task F's RAM](#the-clock-chip-in-task-fs-ram)
-11. [Only slot 0's audio is mixed](#only-slot-0s-audio-is-mixed)
-12. [The power rails](#the-power-rails)
-13. [The schematic's own quirks](#the-schematics-own-quirks)
-14. [What changed from 1.8C to 1.8D](#what-changed-from-18c-to-18d)
-15. [What changed from 1.8D to 2.0A](#what-changed-from-18d-to-20a)
+10. [Only slot 0's audio is mixed](#only-slot-0s-audio-is-mixed)
+11. [The power rails](#the-power-rails)
+12. [The schematic's own quirks](#the-schematics-own-quirks)
+13. [What changed from 1.8C to 1.8D](#what-changed-from-18c-to-18d)
+14. [What changed from 1.8D to 2.0A](#what-changed-from-18d-to-20a)
 
 ---
 
@@ -169,15 +168,6 @@ clean start) pass.
 
 ---
 
-## The clock chip in task F's RAM
-
-The board's time chip is U22, on the I2C bus, and U7 is plain RAM.  But a DS1747 still works in U7's socket (and on
-a 1.8D board it's the only clock), and it puts its clock's registers at the chip's top 8 bytes, which are task F's
-`$7FF8-$7FFF`.  So task F's program must keep out of its own last 8 bytes, and only the kernel's `RTC` call should
-touch them.  The base and HydraOS run their serial driver in task F, and keep its RAM below `$7F00`, on any board.
-
----
-
 ## Only slot 0's audio is mixed
 
 Every slot has an audio pair (`SND_CL`, `SND_CR`, pins 26 and 24), but only **slot 0's** reaches the mixer, with the
@@ -286,7 +276,7 @@ whatever the bus last held.  Nothing relied on that.
   accesses; the VIA's timers counting a steady 7.16 MHz in both modes (1.8D: the CPU and every device at J7's
   3.58 MHz).
 * **The serial port's rates are exact** (1.8D: 2.9% slow).
-* **The time chip** is U22, an MCP7940N on the I2C bus at `$6F` (1.8D: a DS1747 in U7, if there is one).
+* **The time chip** is U22, an MCP7940N on the I2C bus at `$6F` (1.8D: none).
 * **The switch register** at `$FFF4` (1.8D: not decoded).
 * **The memory** is up to 15 modules on four memory cards in slots, the shared RAM on the first (1.8D: daughter cards
   stacked on headers, the shared RAM on the board).  The bank IDs are the same.
@@ -313,7 +303,7 @@ yet.
 | The shared RAM | U25, U27, U28, U29 (HM628512, SOP-32), U26A | Memory slot 0's chip 0, on the memory card |
 | The memory card connectors | J1 (1 x 32), J2 (1 x 24) | J1, J2, J29, J30: memory slots 0-3 (40-contact card edge); U25 (74ACT157) and U27 (a GAL: their strobes) |
 | The BIOS ROM's address | `W0-W5` straight to U6 | U27, from `W0-W6` |
-| The time chip | (a DS1747 in U7) | U22 (MCP7940N), Y3, BT1 |
+| The time chip | none | U22 (MCP7940N), Y3, BT1 |
 | (new) | | The switch register: U28 (74ACT541), RN5, J31 |
 
 **Renumbered:** 1.8D's U58, U59 and U60 (the bus buffers) are U18, U20 and U44; IC9 (the mixer) is IC1; J30 (the CTS

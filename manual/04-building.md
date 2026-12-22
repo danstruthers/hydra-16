@@ -366,10 +366,8 @@ the Hydra is switched off, it runs from a coin-shaped battery, a **CR2032**, in 
 into the holder with its **+** side (the side with the writing) facing up, away from the board. A CR2032 keeps the
 clock going for years.
 
-> **NOTE:** On a 1.8D board there's no time chip or battery holder. A **DS1747**, a special RAM chip with a
-> built-in clock and battery, fits U7's socket instead of the HM628512, and keeps the date and time the same way.
-> (It works in a 2.0A board's U7 too, but the time chip makes it unnecessary.) Without either, the Hydra's clock
-> starts at midnight on January 1, 2000 every time you switch on.
+> **NOTE:** On a 1.8D board there's no time chip or battery holder, so the Hydra's clock starts at midnight on
+> January 1, 2000 every time you switch on.
 
 ## 4.6 Setting the jumpers
 

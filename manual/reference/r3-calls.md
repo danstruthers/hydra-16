@@ -332,7 +332,7 @@ r0
 
 #### Description
 
-Move the end of the program's data area: Unix's brk (BRK is the 65C02's instruction, so the call is `BREAK`). It starts at the top of the module's data and BSS. The top of a task's RAM is $7FFF ($7EFF in task F).
+Move the end of the program's data area: Unix's brk (BRK is the 65C02's instruction, so the call is `BREAK`). It starts at the top of the module's data and BSS. The top of a task's RAM is $7FFF.
 
 #### Errors
 
@@ -2244,7 +2244,7 @@ A
 : 0, read, or 1, write.
 
 r0
-: 8 bytes: the DS1747's registers (RTC_REGS, hw.inc), BCD.
+: 8 bytes: the time chip's registers $00-$07, BCD.
 
 #### Result
 
@@ -2252,13 +2252,14 @@ Nothing, but the carry: C = 0 for success.
 
 #### Description
 
-The DS1747 in U7, its registers a byte at a time (task F's $7FF8-$7FFF): read with its updates halted (R) for the copy; written with W set, the control (its century) last with W clear, which starts it from them. No chip: the RAM there, as it is. A read must check the fields hold a date and time.
+The time chip's registers, $00-$07, in one transfer on the I2C bus (U22, an MCP7940N at $6F). They are the seconds (ST, bit 7: the oscillator's start), the minutes, the hours (24-hour), the weekday (OSCRUN, bit 5; VBATEN, bit 3: the cell's), the date, the month, the year (00-99: 2000-2099) and the control. A write stops the oscillator (ST clear, until OSCRUN clears), writes $01-$07 with VBATEN set, then the seconds with ST set, which starts it. Only kdev calls it (HydraOS's kdev runs the same bus as `/dev/i2c`). A read must check the fields hold a date and time.
 
 #### Errors
 
 | Code | Name | Message | Cause |
 |---|---|---|---|
 | $02 | `E_INVAL` | invalid argument | A neither |
+| $2B | `E_NODEV` | no such device | Nothing answers at $6F |
 
 #### From the languages
 
@@ -3407,7 +3408,7 @@ r0/r1
 
 #### Description
 
-The clock: the boot's time and the ticks since. It starts at 0 (2000-01-01) unless kdev finds a DS1747 with a date and time as it starts; a write of `/dev/time` sets it (and the chip).
+The clock: the boot's time and the ticks since. It starts at 0 (2000-01-01) unless kdev finds the time chip running, with a date and time, as it starts; a write of `/dev/time` sets it (and the chip).
 
 #### Errors
 
@@ -3438,7 +3439,7 @@ Nothing, but the carry: C = 0 for success.
 
 #### Description
 
-Set the clock (from now: the boot's time becomes the clock less the ticks since). The DS1747 is the caller's to set (`RTC`).
+Set the clock (from now: the boot's time becomes the clock less the ticks since). The time chip is the caller's to set (`RTC`).
 
 #### Errors
 

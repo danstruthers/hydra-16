@@ -619,7 +619,7 @@ Memory: the break, pages, banks, shared segments (phase 1.8): 16 slots from `$F8
 | **HyForth** | `sys-break ( r0 -- r0 ior )` |
 | **hylang** | `sys-break r0=n? -> r0` |
 
-Move the end of the program's data area: Unix's brk (BRK is the 65C02's instruction, so the call is BREAK).  It starts at the top of the module's data and BSS.  The top of a task's RAM is $7FFF ($7EFF in task F).
+Move the end of the program's data area: Unix's brk (BRK is the 65C02's instruction, so the call is BREAK).  It starts at the top of the module's data and BSS.  The top of a task's RAM is $7FFF.
 
 ### PAGES_ALLOC
 
@@ -1268,7 +1268,7 @@ The clock (phase 5): 16 slots from `$F980`, 3 used.
 | :--- | :------ | :----------- |
 | [`TIME`](#time) | `$F980` | The clock. |
 | [`TIME_SET`](#time_set) | `$F983` | Set the clock (from now: the boot's time becomes the clock less the ticks since). |
-| [`RTC`](#rtc) | `$F986` | The DS1747 in U7, its registers a byte at a time (task F's $7FF8-$7FFF). |
+| [`RTC`](#rtc) | `$F986` | The time chip's registers, $00-$07, in one transfer on the I2C bus (U22, an MCP7940N at $6F). |
 
 ### TIME
 
@@ -1283,7 +1283,7 @@ The clock (phase 5): 16 slots from `$F980`, 3 used.
 | **HyForth** | `sys-time ( -- r0/r1 )` |
 | **hylang** | `sys-time -> r0/r1` |
 
-The clock: the boot's time and the ticks since.  It starts at 0 (2000-01-01) unless kdev finds a DS1747 with a date and time as it starts; a write of /dev/time sets it (and the chip).
+The clock: the boot's time and the ticks since.  It starts at 0 (2000-01-01) unless kdev finds the time chip running, with a date and time, as it starts; a write of /dev/time sets it (and the chip).
 
 ### TIME_SET
 
@@ -1298,7 +1298,7 @@ The clock: the boot's time and the ticks since.  It starts at 0 (2000-01-01) unl
 | **HyForth** | `sys-time-set ( r0/r1 -- )` |
 | **hylang** | `sys-time-set r0/r1=n ->` |
 
-Set the clock (from now: the boot's time becomes the clock less the ticks since).  The DS1747 is the caller's to set (RTC).
+Set the clock (from now: the boot's time becomes the clock less the ticks since).  The time chip is the caller's to set (RTC).
 
 ### RTC
 
@@ -1306,14 +1306,14 @@ Set the clock (from now: the boot's time becomes the clock less the ticks since)
 
 | | |
 | :-- | :-- |
-| **In** | .A = 0, read, or 1, write; r0 = 8 bytes: the DS1747's registers (RTC_REGS, hw.inc), BCD |
+| **In** | .A = 0, read, or 1, write; r0 = 8 bytes: the time chip's registers $00-$07, BCD |
 | **Out** | - |
-| **Errors** | E_INVAL (.A neither) |
+| **Errors** | E_INVAL (.A neither), E_NODEV (nothing answers at $6F) |
 | **Waits** | no |
 | **HyForth** | `sys-rtc ( .A r0 -- ior )` |
 | **hylang** | `sys-rtc .A=n r0=io(8) -> buf` |
 
-The DS1747 in U7, its registers a byte at a time (task F's $7FF8-$7FFF): read with its updates halted (R) for the copy; written with W set, the control (its century) last with W clear, which starts it from them.  No chip: the RAM there, as it is.  A read must check the fields hold a date and time.
+The time chip's registers, $00-$07, in one transfer on the I2C bus (U22, an MCP7940N at $6F).  They are the seconds (ST, bit 7: the oscillator's start), the minutes, the hours (24-hour), the weekday (OSCRUN, bit 5; VBATEN, bit 3: the cell's), the date, the month, the year (00-99: 2000-2099) and the control.  A write stops the oscillator (ST clear, until OSCRUN clears), writes $01-$07 with VBATEN set, then the seconds with ST set, which starts it.  Only kdev calls it (HydraOS's kdev runs the same bus as /dev/i2c).  A read must check the fields hold a date and time.
 
 ---
 

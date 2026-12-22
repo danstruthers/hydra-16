@@ -84,8 +84,7 @@ out of production, and hard to find now.  The **74LS189** is the same chip with 
 
 **The task RAM** (U7), HM628512 (512K x 8, DIP-32): a **55 ns part**, the B part (HM628512BLP-5), or Alliance's
 **AS6C4008-55**, which is current and pin compatible.  The original HM628512's write recovery (5 ns) is longer than a
-write's end allows, and 70 ns parts are short of a write's data set-up.  A **DS1747** still works in U7, but the
-board's clock is U22 now.
+write's end allows, and 70 ns parts are short of a write's data set-up.
 
 **The memory card** (in memory slot 0, and up to three more in memory slots 1-3): four **CY7C1069G** (2M x 8, 10 ns,
 5 V) in TSOP II-54, a surface-mount package too fine to solder by hand.  Order the card assembled, its chips fitted by
@@ -453,8 +452,8 @@ On a 1.8D board the decoding is 74-series chips (1.8D's U8-U10 and U12-U16, U20,
 registers and the vector RAM are 74LS219s (IC1-IC8), the clock is a crystal oscillator on U39 and a 74F191 (U40),
 U22 is a 74ACT240 (IRQB, PHI1, DMA and !RWB), U58-U60 are the bus buffers and U61 a 74F125 (the R/W buffers), and IC9
 is the mixer.  Its shared RAM is four HM628512s in SOP-32 (U25, U27-U29), its memory cards plug into J1 and J2 (two
-pin-socket strips, buffered by U21), U6 is paged 8K at a time over $E000-$FFFF, the ACIA's clock is Y1's divided, and its only clock chip
-is a DS1747 in U7, if one is fitted: [the quirks](quirks.md) have the whole list.
+pin-socket strips, buffered by U21), U6 is paged 8K at a time over $E000-$FFFF, the ACIA's clock is Y1's divided, and it has no time chip:
+[the quirks](quirks.md) have the whole list.
 
 ---
 

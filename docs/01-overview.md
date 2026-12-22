@@ -42,8 +42,7 @@ system.  You don't need a board for any of it: the emulator runs the same ROM im
 
 This is board revision 2.0A, designed and being routed, not yet made (December 2026).  The board in use is an earlier
 one, 1.8D, with the same tasks, banks, interrupts and I/O ports: its CPU runs at 3.58 MHz, its BIOS ROM is paged 8K at
-a time, its memory cards stack on headers with the shared RAM on the board, and a DS1747 in the task RAM's socket is its
-clock.  [Chapter 2](02-hardware/README.md) notes where it differs.
+a time, its memory cards stack on headers with the shared RAM on the board, and it has no time chip.  [Chapter 2](02-hardware/README.md) notes where it differs.
 
 ---
 

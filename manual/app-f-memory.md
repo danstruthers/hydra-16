@@ -30,7 +30,6 @@ registers of each chip. Chapter 7 explains how it all fits together.
 | $0100-$01FF | The stack (a program starts with S = $FD) |
 | $0200-$03FF | HydraOS's area for the task: its open files, its name, its arguments ... |
 | $0400-$7FFF | The program's memory. A program from a file is loaded at $0800: its header (48 bytes), code, data, BSS, then free memory up to its break. A program in the paged ROM runs there, in place, and has its data and BSS here from $0400 |
-| $7FF8-$7FFF | In task F (15) only, with a DS1747 for U7 (a 1.8D board's clock chip): the clock's registers |
 
 ## F.3 The RAM banks
 

@@ -185,7 +185,7 @@ The emulator (`base/sim/lib/machine.js` and its parts) is the board, cycle by cy
 * the VIA: its timers, port A's pins and CA1, I2C devices on PA0/PA1, its shift register, SD cards and other devices
   on the SPI bus;
 * the ACIA (Rockwell's, or `--acia wdc`), the YM2151 (its timers, its busy time, and with `--sound` its sound);
-* the time chip, an MCP7940N on the I2C bus at `$6F` (or a DS1747 in U7); the reset button (Ctrl-A r);
+* the time chip, an MCP7940N on the I2C bus at `$6F`; the reset button (Ctrl-A r);
 * the Vera X: its registers, VRAM, the layers, sprites and collisions, the scan's timing and interrupts, FX, the PCM FIFO,
   the PSG, its SD card, and the input controller.
 

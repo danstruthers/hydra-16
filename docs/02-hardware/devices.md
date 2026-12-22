@@ -235,26 +235,14 @@ kept by its cell, and a digital trim for its rate.
   comparing the clock with the PC's over a few days; `date` sets it.
 * **MFP**, its open-drain output, isn't connected: the clock is read, never given an interrupt line (I2C devices are
   polled, [above](#the-i2c-bus)).
-* **The software:** `kdev` reads the time from U22 over `/dev/i2c` as it starts (its registers `$00-$06`, in BCD; its
-  OSCRUN bit says whether it kept time), and writes it when the time is set.  The kernel's `RTC` call and `/dev/time`
-  (`date`) are as for any clock.
+* **The software:** the kernel's `RTC` call reads and writes U22's registers `$00-$07` on the I2C bus (in BCD; its ST
+  and OSCRUN bits say whether it kept time).  `kdev` sets the system's clock from it as it starts, and `/dev/time`
+  (`date`) sets both the system's clock and the chip's.
 * **A new chip** has its oscillator and its cell both off (ST and VBATEN, 0 at power-up): setting the time once starts
   it, and turns the cell on.
 
-**A DS1747 in U7** still works, for those who have one, and on a 1.8D board it's the only clock: a **Dallas DS1747**
-in the task RAM's socket, in place of the HM628512.  The DS1747 is a 512K static RAM with a battery and a real-time
-clock inside, in the same pinout; its clock's eight registers are its top 8 bytes.  Since `T0-T3` drive U7's A15-A18,
-those are task F's `$7FF8-$7FFF`.
-
-* `kdev` looks for a DS1747 when nothing answers at `$6F`.
-* Task F's program (the serial driver, `ser` or `cons`) keeps its RAM below `$7FF8`, so nothing else writes there.
-* The kernel's `RTC` call reads and sets the chip's registers; `kdev` sets the system's clock from the chip as it
-  starts, and `/dev/time` (`date`) sets both the system's clock and the chip's.
-* The rest of the chip is task RAM as before, kept while the power's off.
-* A new DS1747 comes with its battery disconnected and its oscillator stopped: setting the time once starts it.
-* Use the 5 V DS1747, not the 3.3 V DS1747W.
-
-With no clock chip (a 1.8D board without a DS1747), the clock starts at 2000-01-01 each boot, until something sets it.
+Until the chip is set (or after its cell has gone flat), the clock starts at 2000-01-01 at each boot.  A 1.8D
+board has no time chip, so there it always does.
 
 ---
 

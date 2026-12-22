@@ -420,8 +420,7 @@ call BREAK memory impl=K_BRK far
   blocks: no
   hl:     r0=n? -> r0
   doc:    Move the end of the program's data area: Unix's brk (BRK is the 65C02's instruction, so the call is
-  doc:    BREAK).  It starts at the top of the module's data and BSS.  The top of a task's RAM is $7FFF ($7EFF
-  doc:    in task F).
+  doc:    BREAK).  It starts at the top of the module's data and BSS.  The top of a task's RAM is $7FFF.
 
 call PAGES_ALLOC memory impl=K_PAGES_ALLOC far
   in:     .A = pages (256 bytes each)
@@ -784,8 +783,8 @@ call TIME time impl=K_TIME far
   errors: -
   blocks: no
   hl:     -> r0/r1
-  doc:    The clock: the boot's time and the ticks since.  It starts at 0 (2000-01-01) unless kdev finds a DS1747
-  doc:    with a date and time as it starts; a write of /dev/time sets it (and the chip).
+  doc:    The clock: the boot's time and the ticks since.  It starts at 0 (2000-01-01) unless kdev finds the time
+  doc:    chip running, with a date and time, as it starts; a write of /dev/time sets it (and the chip).
 
 call TIME_SET time impl=K_TIME_SET far
   in:     r0/r1 = seconds since 2000-01-01 00:00:00
@@ -793,18 +792,21 @@ call TIME_SET time impl=K_TIME_SET far
   errors: -
   blocks: no
   hl:     r0/r1=n ->
-  doc:    Set the clock (from now: the boot's time becomes the clock less the ticks since).  The DS1747 is the
+  doc:    Set the clock (from now: the boot's time becomes the clock less the ticks since).  The time chip is the
   doc:    caller's to set (RTC).
 
 call RTC time impl=K_RTC far
-  in:     .A = 0, read, or 1, write; r0 = 8 bytes: the DS1747's registers (RTC_REGS, hw.inc), BCD
+  in:     .A = 0, read, or 1, write; r0 = 8 bytes: the time chip's registers $00-$07, BCD
   out:    -
-  errors: E_INVAL (.A neither)
+  errors: E_INVAL (.A neither), E_NODEV (nothing answers at $6F)
   blocks: no
   hl:     .A=n r0=io(8) -> buf
-  doc:    The DS1747 in U7, its registers a byte at a time (task F's $7FF8-$7FFF): read with its updates halted
-  doc:    (R) for the copy; written with W set, the control (its century) last with W clear, which starts it from
-  doc:    them.  No chip: the RAM there, as it is.  A read must check the fields hold a date and time.
+  doc:    The time chip's registers, $00-$07, in one transfer on the I2C bus (U22, an MCP7940N at $6F).  They are
+  doc:    the seconds (ST, bit 7: the oscillator's start), the minutes, the hours (24-hour), the weekday (OSCRUN,
+  doc:    bit 5; VBATEN, bit 3: the cell's), the date, the month, the year (00-99: 2000-2099) and the control.  A
+  doc:    write stops the oscillator (ST clear, until OSCRUN clears), writes $01-$07 with VBATEN set, then the
+  doc:    seconds with ST set, which starts it.  Only kdev calls it (HydraOS's kdev runs the same bus as
+  doc:    /dev/i2c).  A read must check the fields hold a date and time.
 
 call IRQ_OWN server impl=K_IRQ_OWN
   in:     .A = an IRQ line (0-14), or LINE_VIA_T2 (VIA timer 2), or LINE_VIA_CA1 (VIA CA1)

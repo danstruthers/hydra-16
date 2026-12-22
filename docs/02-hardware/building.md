@@ -168,7 +168,7 @@ With the power off:
 
 1. **Every chip** in its socket, pin 1 to the notch: the CPU (U1), the VIA and ACIA (U2, U3: the VIA a WDC W65C22,
    -14, since a Rockwell R65C22 can't take its 7.16 MHz clock), all the logic, the GALs in their own sockets, U7 (an
-   HM628512, or a DS1747), U22 (the time chip), the ROMs, the sound chips.  The board works without the sound chips
+   HM628512), U22 (the time chip), the ROMs, the sound chips.  The board works without the sound chips
    (U38, U41, U42, IC1) and without J28 (the SP720), if you don't have them yet.  It doesn't work without U29 (every
    clock), U27 (the BIOS ROM's address) or U47 (it drives the R/W line).
 2. **The cell**: a CR2032 in BT1, + side up.
