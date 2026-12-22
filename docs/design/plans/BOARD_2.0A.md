@@ -131,7 +131,11 @@ Each ends with the whole test suite green, and is committed on V2.0A.
    *board: all 18 of the base's tests and HydraOS's 442 pass, two of them changed to expect `W` = 1 and a kernel routine*
    *now at `$F000`. No budget is missed. The longest time with interrupts off in the suite is 190 cycles, from 199.*
 3. **The emulator's 2.0A.** `--board 2.0A`: the fixed page, `W0-W7`, the clocks and slow ports, `$FFF4`, 15 modules, the
-   MCP7940N. In all three cores.
+   MCP7940N. In all three cores.  *Done 2026-12-22: the cycles agree with U29's fuse map, tick for tick; random programs*
+   *give the same registers, memory and cycles in the JavaScript and WebAssembly cores, and the same cycles and devices*
+   *in danlang's (`reborn/sim/tools/boardcheck.js`). HydraOS boots on it as it is, its pages laid out for the board, its*
+   *clock twice as fast until step 4. 1.8D is still the default: all 18*
+   *of the base's tests and HydraOS's 442 pass on it.*
 4. **2.0A boots.** The 2.0A images, `BIOS_BOARD`, the timing split, POST. The suite runs for both boards from here on.
 5. **The time chip**, and task F's RAM.
 6. **Slow mode:** `SPEED`, rc's `speed`, the C, HyForth, hylang and BASIC names for it.

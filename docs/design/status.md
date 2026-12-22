@@ -243,8 +243,8 @@ made.  The book describes 2.0A as the software will support it,
 with 1.8D's differences noted ([the hardware](../02-hardware/README.md)).
 
 Software still to do for 2.0A: `board/CHANGES-2.0A.md`, *Software*, by the steps of [the plan](plans/BOARD_2.0A.md) (the BIOS ROM's 4K pages
-are done, on 1.8D: below; its image for 2.0A, 15 modules, the clock and
-`W7`, the time chip, the switch register, hwtest and the emulator); and from 1.9A, the storage driver's path through
+are done, on 1.8D: below; and the emulator has the board, `--board 2.0A`; its image for 2.0A, 15 modules, the clock and
+`W7`, the time chip, the switch register and hwtest are to do); and from 1.9A, the storage driver's path through
 the VIA's shift register (the SPI bus still bit-banged), with a test that finds a 1.8D board or a card that won't take
 mode 3; dropping the kernel's `T2_ON` write of the ACR (`base/kernel/irq.s`), which could land in the middle of a
 shift-register byte; and the VIA's shift register and the SPI glue in the emulator.

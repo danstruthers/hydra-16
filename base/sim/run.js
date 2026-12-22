@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ****************************************************************************
-// run.js - a system on the base in the emulator (sim/lib: the Hydra-16 V1 board, cycle by cycle): the base's own
+// run.js - a system on the base in the emulator (sim/lib: the Hydra-16 board, cycle by cycle): the base's own
 // (base/bin), or HydraOS's (reborn/sim/run.js runs this with reborn/ as the system's folder).  It boots the system's
 // bin/bios_rockwell.bin (or bios_wdc.bin: --acia wdc) and the paged ROM's chips, bin/prom0.bin ... (node build.js:
 // tools/images.js), and either runs for a while and
@@ -21,10 +21,16 @@
 //   --flow none         the terminal has no flow control: the Hydra's XOFF and XON come out with its other bytes,
 //                       and the keys go on (otherwise it honours them, as a terminal set to XON/XOFF: lib/acia.js)
 //   --speed N           interactive: N times real time (0: as fast as it goes)
-//   --clock MHz         the CPU clock (3.579545; 7.15909 with jumper J8: build with --clock 2 too)
+//   --board B           the board: 1.8D (the default, or HYDRA_BOARD=B's, the environment's), or 2.0A: its 4K BIOS pages,
+//                       the ports' slow accesses and W7's slow mode, the switches at $FFF4, and the time chip on the
+//                       I2C bus, at this PC's time (sim/lib/machine.js).  Its cycles are the VIA's, 7.15909 MHz
+//   --switches BB       2.0A: the switch register's byte, in hex (00: none closed)
+//   --no-j5             2.0A: jumper J5 not fitted: slot 0's ports slow, as the others are
+//   --clock MHz         the CPU clock (1.8D's 3.579545; 7.15909 with its jumper J8: build with --clock 2 too)
 //   --acia wdc          a WDC W65C51N in the serial port, and its BIOS (bin/bios_wdc.bin)
-//   --modules N         RAM modules installed, 1 to 3, 16 banks (128K) each (default 3, the board's: 48 banks, 384K a
-//                       task; or HYDRA_MODULES=N's, the environment's: sim/lib/machine.js's DEFAULT_MODULES)
+//   --modules N         RAM modules installed, 1 to 15 (a 1.8D board holds 3, a 2.0A 3 on each of its memory cards), 16
+//                       banks (128K) each (default 3: 48 banks, 384K a task; or HYDRA_MODULES=N's, the environment's:
+//                       sim/lib/machine.js's DEFAULT_MODULES)
 //   --seed N            the power-up's random RAM and registers, repeatable (default: random)
 //   --trace N           the last N instructions in the report (default 25)
 //   --watch-pc ADDR     log each time the PC reaches ADDR (hex, or a kernel label), on BIOS page 0
@@ -77,7 +83,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { createMachine, romBank, defaultModules } = require('./lib/machine.js');
+const { createMachine, romBank, defaultModules, defaultBoard, BOARDS } = require('./lib/machine.js');
 const images = require('../tools/images.js');
 const { encodePng } = require('./lib/png.js');
 const { createWin32Input, ENABLE: W32_ENABLE, DISABLE: W32_DISABLE } = require('./lib/win32in.js');
@@ -114,7 +120,7 @@ function labels(file = path.join(BASE, 'obj', 'kernel', 'bios.dbg')) {
   const at = (pc, page = 0) => {
     if (pc < 0xE000) return pc >= 0xA000 ? 'PROM:' + hx(pc, 4) : 'RAM:' + hx(pc, 4);
     let best = null;
-    for (const e of lists[pc >= 0xF000 ? 0 : page & 15]) { if (e[0] <= pc) best = e; else break; }
+    for (const e of lists[pc >= 0xF000 ? 0 : page] || []) { if (e[0] <= pc) best = e; else break; }
     return best ? best[1] + (pc > best[0] ? '+' + (pc - best[0]) : '') : hx(pc, 4);
   };
   return { byName, pageOf, at };
@@ -128,11 +134,11 @@ function chips(root = ROOT, acia = 'rockwell') {
 // The machine, booted from the images.  opt: createMachine's (sim/lib/machine.js), and bios, prom (files or bytes;
 // the paged ROM a whole image, the sockets' in order; none: the images for opt.acia's chip, tools/images.js)
 function boot(opt = {}) {
-  const root = opt.root || ROOT, acia = opt.acia || 'rockwell';
-  const bios = opt.bios instanceof Uint8Array ? opt.bios : opt.bios ? fs.readFileSync(opt.bios) : images.bios(root, acia);
+  const root = opt.root || ROOT, acia = opt.acia || 'rockwell', board = opt.board || defaultBoard();
+  const bios = opt.bios instanceof Uint8Array ? opt.bios : opt.bios ? fs.readFileSync(opt.bios) : images.bios(root, acia, board);
   const prom = opt.prom instanceof Uint8Array ? opt.prom : opt.prom ? fs.readFileSync(opt.prom) : chips(root, acia);
   return createMachine(Object.assign({
-    modules: defaultModules(), sharedU: 16, aciaLine: 1, stuckIrq: -1, acia: 'rockwell', clock: CLOCK, trace: 25,
+    modules: defaultModules(), sharedU: 16, aciaLine: 1, stuckIrq: -1, acia: 'rockwell', board, clock: BOARDS[board], trace: 25,
     pcWatches: [], watches: [], marks: [], log: s => console.log('[sim] ' + s),
   }, opt, { osrom: bios, pagedrom: prom }));
 }
@@ -152,7 +158,7 @@ function state(m) {
 
 function report(m, lbl) {
   const cpu = m.cpu;
-  console.log('--- stopped at cycle ' + cpu.cyc + ' (' + (cpu.cyc / (CLOCK * 1e6)).toFixed(2) + ' s), task ' + hx(m.T, 1) +
+  console.log('--- stopped at cycle ' + cpu.cyc + ' (' + (cpu.cyc / (m.clock * 1e6)).toFixed(2) + ' s), task ' + hx(m.T, 1) +
     ', page ' + hx(m.W, 1) + ', PC ' + hx(cpu.PC, 4) + ' (' + lbl.at(cpu.PC, m.W) + ')' + (cpu.waiting ? ', idle (WAI)' : '') + (cpu.halted ? ', HALTED: ' + cpu.halted : ''));
   console.log('--- tasks: T STATE  FLAGS PREEMPT BUSY  SP  NAME   (stack low water)');
   for (const s of state(m))
@@ -205,7 +211,7 @@ function modLabel(mod, label) {
 function breakSpec(spec, lbl, prom) {
   let m;
   if (lbl.byName.has(spec)) return { pc: lbl.byName.get(spec), page: lbl.pageOf.get(spec), bank: -1 };
-  if ((m = spec.match(/^([0-9a-f]):\$?([0-9a-f]{1,4})$/i))) return { pc: parseInt(m[2], 16), page: parseInt(m[1], 16), bank: -1 };
+  if ((m = spec.match(/^([0-9a-f]{1,2}):\$?([0-9a-f]{1,4})$/i))) return { pc: parseInt(m[2], 16), page: parseInt(m[1], 16), bank: -1 };
   if ((m = spec.match(/^\$?([0-9a-f]{1,4})$/i))) return { pc: parseInt(m[1], 16), page: -1, bank: -1 };
   if ((m = spec.match(/^(\w+):(\w+)$/))) {
     const pc = modLabel(m[1], m[2]), md = modDir(prom).get(m[1]);
@@ -240,7 +246,7 @@ function savePng(m, file) {
 }
 
 function interactive(m, opt) {
-  const cpu = m.cpu, acia = m.acia, cps = opt.clock * 1e6, stdin = process.stdin, stdout = process.stdout, tty = stdin.isTTY;
+  const cpu = m.cpu, acia = m.acia, cps = m.clock * 1e6, stdin = process.stdin, stdout = process.stdout, tty = stdin.isTTY;
   const now = () => Number(process.hrtime.bigint()) / 1e9;
   const limit = opt.cyclesSet ? opt.cycles : Infinity;
   let sent = 0, prefix = false, quit = '', eof = false, stopAt = Infinity, baseT = now(), baseC = cpu.cyc;
@@ -412,7 +418,7 @@ function main(argv, env = {}) {
   if (env.root) ROOT = env.root;
   if (env.createPcHost) createPcHost = env.createPcHost;
   if (env.card) defaultCard = env.card;
-  const opt = { cycles: 30000000, speed: 1, clock: CLOCK, pcWatches: [], watches: [], readWatches: [], breaks: [] }, lbl = labels();
+  const opt = { cycles: 30000000, speed: 1, board: defaultBoard(), pcWatches: [], watches: [], readWatches: [], breaks: [] }, lbl = labels();
   const breakArgs = [];
   opt.lbl = lbl;
   const unescape = s => s.replace(/\\r|\\n/g, '\r').replace(/\\w/g, 'Ā').replace(/\\t/g, '\t');
@@ -427,6 +433,9 @@ function main(argv, env = {}) {
     else if (a === '--paste') opt.paste = true;
     else if (a === '--flow') opt.flow = next();
     else if (a === '--speed') opt.speed = +next();
+    else if (a === '--board') opt.board = (next() || '').toUpperCase();
+    else if (a === '--switches') opt.switches = parseInt(next(), 16);
+    else if (a === '--no-j5') opt.j5 = false;
     else if (a === '--clock') opt.clock = +next();
     else if (a === '--acia') opt.acia = next();
     else if (a === '--modules') opt.modules = +next();
@@ -469,6 +478,9 @@ function main(argv, env = {}) {
       opt.pcWatches.push({ pc, page: lbl.pageOf.has(w) ? lbl.pageOf.get(w) : 1 });
     } else { console.error('run.js: ' + a + '?  (see the top of sim/run.js)'); process.exit(2); }
   }
+  if (!BOARDS[opt.board]) { console.error('--board: ' + Object.keys(BOARDS).join(' or ')); process.exit(2); }
+  if (!opt.clock) opt.clock = BOARDS[opt.board];
+  if (opt.board === '2.0A') opt.rtc = 'now';
   if ((opt.pcDir || opt.pcDrives || opt.ninep) && !createPcHost) { console.error('--pc-dir, --pc-drives, --9p: HydraOS\'s (reborn/sim/run.js)'); process.exit(2); }
   if (opt.ninep && !opt.interactive) { console.error('--9p: with -i'); process.exit(2); }
   const pcSay = (what, on) => on ? t => (opt.interactive ? process.stdout.write('\r\n[' + what + '] ' + t + '\r\n') : console.log('[' + what + '] ' + t)) : undefined;

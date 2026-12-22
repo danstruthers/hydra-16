@@ -6,7 +6,8 @@
 // bios_rockwell.bin, bios_wdc.bin).  The emulators and the tests read them through here, for the chip they model; an
 // older tree's bin/bios.bin too.
 //   file(root, name, acia)      the path of image NAME (bios, prom0 ...) for acia ('rockwell' or 'wdc'), or null
-//   bios(root, acia)            the BIOS ROM's bytes
+//   bios(root, acia, board)     the BIOS ROM's bytes, for a board ('1.8D', or '2.0A': the same kernel, its pages laid
+//                               out as that board's W wants them, biosimg.js's from18)
 //   chipList(root, acia)        the paged ROM's chips, socket 0 on: [Buffer]
 //   built(root)                 the chip the last build left its objects for (obj/build.json's acia: the tests')
 //   write(dir, made, names)     made: { rockwell: { file: Buffer }, wdc: { ... } } (each build's images, by their
@@ -26,10 +27,11 @@ function file(root, name, acia = 'rockwell') {
   return null;
 }
 
-function bios(root, acia) {
+function bios(root, acia, board = '1.8D') {
   const p = file(root, 'bios', acia);
   if (!p) throw new Error('no ' + path.join('bin', 'bios_' + (acia || 'rockwell') + '.bin') + ': node build.js');
-  return fs.readFileSync(p);
+  const image = fs.readFileSync(p);
+  return board === '2.0A' ? require('./biosimg.js').from18(image) : image;
 }
 
 function chipList(root, acia) {

@@ -6,6 +6,11 @@
 //   * paged ROM $A000-$DFFF (16K banks by $01), with the A13 half-swap of the board, and the V1 board's swap of the
 //     bank number's bits 2 and 3, and 6 and 7;
 //   * BIOS ROM $E000-$FFFF (8K pages by W); I/O at $FF00-$FFEF; T/U/V/W at $FFF0-$FFF3;
+//   * or a 2.0A board's (opt.board '2.0A'; '1.8D' by default, or HYDRA_BOARD's): BIOS ROM pages of 4K, the one W0-W6 pick
+//     at $E000 and page 0 fixed at $F000; the switch register at $FFF4 (opt.switches); two speeds (cpu65c02.js): the
+//     memory, the VIA and slot 0 (with J5 fitted: opt.j5 false for not) at 7.16 MHz, the other ports' accesses, and
+//     everything while W7 is set, at 3.58; the ACIA's own 1.8432 MHz crystal; and an MCP7940N on the I2C bus at $6F
+//     (mcp7940n.js) in place of the DS1747.  A cycle is then the VIA's: opt.clock is 7.15909, whatever W7 says;
 //   * IRQ vector RAM ($FFFE/F): written at index V[0..3]; read at index IRQ_NUMBER(n) = n ^ 7 of the lowest active
 //     IRQ line, or V[0..3] when no line is active (and for BRK);
 //   * the devices: the ACIA (port 1, acia.js), the VIA (port 0, via.js) with SD cards on its SPI port (sd.js) and
@@ -40,6 +45,7 @@ const { createSmc } = require('./smc.js');
 const { createSpi } = require('./sd.js');
 const { createYm } = require('./ym2151.js');
 const { createRtc, RTC_REGS, RTC_TASK } = require('./ds1747.js');
+const { createMcp7940n } = require('./mcp7940n.js');
 const { createVera } = require('./vera.js');
 const { createAudio } = require('./audio.js');
 const { createCore, available: coreAvailable } = require('./core.js');
@@ -61,9 +67,18 @@ function defaultModules() {
   return env && /^\d+$/.test(env.trim()) ? +env : DEFAULT_MODULES;
 }
 
+// The boards there are, each one's clock (MHz: its cycles'), and the one opt.board doesn't say: HYDRA_BOARD's in Node
+const BOARDS = { '1.8D': 3.579545, '2.0A': 7.15909 };
+function defaultBoard() { return (typeof process === 'object' && process.env && process.env.HYDRA_BOARD) || '1.8D'; }
+
 function createMachine(opt) {
   const log = opt.log || (() => {});
   const osrom = opt.osrom, pagedrom = opt.pagedrom;
+  const board = opt.board || defaultBoard();
+  if (!BOARDS[board]) throw new Error('no board ' + board + ': ' + Object.keys(BOARDS).join(' or '));
+  const v20 = board === '2.0A', clock = opt.clock || BOARDS[board], j5 = opt.j5 !== false, switches = (opt.switches || 0) & 0xFF;
+  const osPages = osrom.length / 0x1000;                      // (2.0A's U6: a 128K, 256K or 512K chip)
+  if (v20 && ![32, 64, 128].includes(osPages)) throw new Error('a 2.0A board\'s BIOS ROM is 128K, 256K or 512K, not ' + osrom.length + ' bytes');
   const modules = opt.modules === undefined ? defaultModules() : opt.modules;
   let seed = opt.seed === undefined ? -1 : opt.seed;          // A repeatable power-up (mulberry32)
   const random = seed < 0 ? Math.random : () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -80,6 +95,7 @@ function createMachine(opt) {
     osrom.length >= 0x20000 ? createCore(coreEnv(), { banks: coreBanks, promLen: pagedrom.length, osromLen: osrom.length,
       ringLen: opt.trace === undefined ? 25 : opt.trace }) : null;
   const coreFlags = core ? new Uint8Array(core.buf, core.FLAGS, 16 * 256 + 256) : null;
+  if (core && v20) { core.si[44] = 1; core.si[45] = osPages - 1; core.si[46] = j5 ? 1 : 0; core.si[47] = switches; }
   if (core) { new Uint8Array(core.buf, core.PROM, pagedrom.length).set(pagedrom); new Uint8Array(core.buf, core.OSROM, osrom.length).set(osrom); }
 
   // ---- memory, the pseudo-registers, the devices (in this order: the power-up's random numbers)
@@ -90,18 +106,21 @@ function createMachine(opt) {
     taskRam.push(r);
   }
   let cpu = null;
-  const rtc = opt.rtc !== undefined ? createRtc({ time: opt.rtc, batteryLow: opt.rtcBatteryLow, clock: opt.clock, now: () => cpu.cyc, rnd }) : null;
+  const rtc = opt.rtc !== undefined && !v20 ? createRtc({ time: opt.rtc, batteryLow: opt.rtcBatteryLow, clock, now: () => cpu.cyc, rnd }) : null;
+  const mcp = v20 ? createMcp7940n({ time: opt.rtc === undefined ? 'unset' : opt.rtc, clock, now: () => cpu.ioAt, rnd }) : null;
   const taskBank = {}, sharedBank = {};
   const vecRam = core ? new Uint16Array(core.buf, core.VEC, 16) : new Uint16Array(16);
   for (let i = 0; i < 16; i++) vecRam[i] = rnd(65536);
   // T/U/V/W are 8-bit latches (74F573) read back through a 74F541: a read gives the whole byte written.  Only
   // T0-T3 select the task, U0-U3 the shared macro-page and W0-W3 the BIOS ROM page (the socket wires W0-W5
-  // for up to a 512K chip; with a 128K image, W4-W5 fold back, as on a 39SF010)
+  // for up to a 512K chip; with a 128K image, W4-W5 fold back, as on a 39SF010).  On a 2.0A, W0-W6 (a page past the
+  // chip's end folds back) and W7, slow mode
   let regT = rnd(256), regU = rnd(256), V = rnd(256), regW = rnd(256);
-  let T = regT & 15, U = regU & 15, W = regW & 15;
+  const wBits = v20 ? 0x7F : 15;
+  let T = regT & 15, U = regU & 15, W = regW & wBits;
   const m = { out: '' };                                      // The serial output (the ACIA's)
   const smc = opt.smc ? createSmc(Object.assign({ log, now: () => cpu.cyc }, opt.smc === true ? {} : opt.smc)) : null;
-  const acia = createAcia({ clock: opt.clock, wdc: opt.acia === 'wdc', paste: opt.paste, flow: opt.flow, flowLag: opt.flowLag, input: opt.input, consoleOnly: !!opt.pcHost,
+  const acia = createAcia({ clock, crystal: v20 ? 1843200 : undefined, wdc: opt.acia === 'wdc', paste: opt.paste, flow: opt.flow, flowLag: opt.flowLag, input: opt.input, consoleOnly: !!opt.pcHost,
     keyboard: smc ? c => smc.type(c) : null,
     onTx: (v, t) => { for (const b of opt.pcHost ? opt.pcHost.push(v, t) : [v]) out(b, t); } });
   function out(v, t) {
@@ -112,14 +131,14 @@ function createMachine(opt) {
   }
   if (opt.pcHost) opt.pcHost.send = bytes => acia.send(bytes);   // (The PC's replies: on the line, at its rate)
   const spi = createSpi(opt.sd || [], opt.spiEcho || []);
-  const i2c = opt.i2c || smc ? createI2c({ devices: Object.assign({}, opt.i2c, smc ? { 0x42: smc } : {}) }) : null;   // (opt.i2c: { address: size }, memories)
+  const i2c = opt.i2c || smc || mcp ? createI2c({ devices: Object.assign({}, opt.i2c, smc ? { 0x42: smc } : {}, mcp ? { 0x6F: mcp } : {}) }) : null;   // (opt.i2c: { address: size }, memories)
   const via = createVia({ portB: spi.portB, miso: spi.miso, portAIn: opt.gpioIn, i2c });
   // CA1's pulses (opt.ca1: cycles): low at each, high again 500 cycles on (its edges, in order)
   const ca1Edges = [];
   for (const t of (opt.ca1 || []).slice().sort((a, b) => a - b)) ca1Edges.push([t, 0], [t + 500, 1]);
   let ca1At = 0;
-  const ym = createYm({ clock: opt.clock, log: !!opt.ymLog, resetDelay: opt.ymResetDelay || 0 });
-  const vera = opt.vera ? createVera(Object.assign({ clock: opt.clock, rnd }, opt.vera === true ? {} : opt.vera)) : null;   // (Its VRAM: random)
+  const ym = createYm({ clock, log: !!opt.ymLog, resetDelay: opt.ymResetDelay || 0 });
+  const vera = opt.vera ? createVera(Object.assign({ clock, rnd }, opt.vera === true ? {} : opt.vera)) : null;   // (Its VRAM: random)
   const audio = opt.sound ? createAudio({ ym, vera }) : null;   // (The sound: what each run makes, mixed)
 
   // Which task's copy of $0000-$7FFF an access uses (the model what-ifs change this)
@@ -149,9 +168,10 @@ function createMachine(opt) {
   const readWatches = opt.readWatches || [], rWatch = readWatches.length > 0, sharedWrite = opt.sharedWrite || null;
   // The quick ways (the same answers): task RAM read or written straight, below lowRd and lowWr (none if a model's
   // what-if, a read watch, a write watch is on; the RTC's registers at the top of its task's); the bank window and
-  // the paged ROM by the task's $00 and $01 (bankRam: its copy of $0000-$7FFF); the BIOS ROM's page (wBase).  Set
+  // the paged ROM by the task's $00 and $01 (bankRam: its copy of $0000-$7FFF); the BIOS ROM's page (wBase, and
+  // fBase from $F000: the same page on a 1.8D, page 0 on a 2.0A).  Set
   // again as T, U or W changes, and as a run starts (opt.watches may have changed)
-  let ram = null, bankRam = null, lowRd = 0, lowWr = 0, wBase = 0, sharedOn = false;
+  let ram = null, bankRam = null, lowRd = 0, lowWr = 0, wBase = 0, fBase = 0, sharedOn = false;
   const bankLimit = modules * 16, promLen = pagedrom.length;
   const romBase = new Float64Array(256).map((_, b) => romBank(b) * 0x4000);
   const taskBanks = new Array(16 * 256).fill(null), sharedBanks_ = new Array(256).fill(null);
@@ -160,7 +180,7 @@ function createMachine(opt) {
     const top = rtc && T === RTC_TASK ? RTC_REGS : 0x8000;
     lowRd = plain && !rWatch ? top : 0;
     lowWr = plain && !(opt.watches || []).length ? top : 0;
-    wBase = W * 0x2000 - 0xE000;
+    if (v20) { wBase = (W & (osPages - 1)) * 0x1000 - 0xE000; fBase = -0xF000; } else wBase = fBase = W * 0x2000 - 0xE000;
     sharedOn = model !== 'noshared' && U < opt.sharedU;
   }
   function rd(a) {
@@ -179,7 +199,7 @@ function createMachine(opt) {
       return mem[a - 0x8000];
     }
     if (a >= 0xA000 && a < 0xE000) { const off = romBase[bankRam[1]] + ((a - 0xA000) ^ 0x2000); return off < promLen ? pagedrom[off] : 0xFF; }
-    if (a >= 0xE000 && a < 0xFF00) return osrom[wBase + a];
+    if (a >= 0xE000 && a < 0xFF00) return osrom[(a < 0xF000 ? wBase : fBase) + a];
     return rdSlow(a);
   }
   function rdSlow(a) {
@@ -190,11 +210,20 @@ function createMachine(opt) {
     }
     if (a < 0xA000) { const b = taskRam[tsel(0)][0]; return bankInstalled(b) ? bankMem(b)[ramOfs(b, a)] : (a >> 8); }  // floating bus
     if (a < 0xE000) { const off = romBank(taskRam[tsel(1)][1]) * 0x4000 + ((a - 0xA000) ^ 0x2000); return off < pagedrom.length ? pagedrom[off] : 0xFF; }
-    if (a >= 0xFF00 && a < 0xFFF0) return ioRead(a);
+    if (a >= 0xFF00 && a < 0xFFF0) { if (v20) ioWait(a); return ioRead(a); }
     if (a === 0xFFF0) return regT; if (a === 0xFFF1) return regU; if (a === 0xFFF2) return V; if (a === 0xFFF3) return regW;
     if (a === 0xFFFE || a === 0xFFFF) { const v = vecRam[V & 15]; return a === 0xFFFE ? v & 0xFF : v >> 8; }
-    return osrom[W * 0x2000 + (a - 0xE000)];
+    if (v20 && a >= 0xFFF4 && a < 0xFFFA) return a === 0xFFF4 ? switches : 0xFF;   // ($FFF5-$FFF9: not decoded, floating)
+    return osrom[(a < 0xF000 ? wBase : fBase) + a];
   }
+  // A 2.0A's slow access (U29): it ends with a whole high half of the 3.58 MHz clock, so from an odd count (its low half)
+  // it takes two, from an even one three; the next cycle always starts at an odd one.  In slow mode every cycle does
+  function ioWait(a) {
+    if (a < 0xFF10 || cpu.slow || j5 && a >= 0xFF20 && a < 0xFF40) return;
+    const n = 2 - (cpu.ioAt & 1);
+    cpu.wait += n; cpu.ioAt += n;
+  }
+  function setW(v) { regW = v; W = v & wBits; cpu.slow = v20 && v >= 0x80; }
   // The I/O page ($FF00-$FFEF), read and written: the devices, as of the access's cycle
   function ioRead(a) {
     const t = cpu.ioAt;
@@ -248,9 +277,9 @@ function createMachine(opt) {
       bankMem(b)[ramOfs(b, a)] = v; return;
     }
     if (a < 0xFF00) return;
-    if (a < 0xFFF0) { ioWrite(a, v); return; }
+    if (a < 0xFFF0) { if (v20) ioWait(a); ioWrite(a, v); return; }
     if (a === 0xFFF0) { regT = v; T = v & 15; quick(); return; } if (a === 0xFFF1) { regU = v; U = v & 15; quick(); return; }
-    if (a === 0xFFF2) { V = v; return; } if (a === 0xFFF3) { regW = v; W = v & 15; quick(); return; }
+    if (a === 0xFFF2) { V = v; return; } if (a === 0xFFF3) { setW(v); quick(); return; }
     if (a === 0xFFFE) { vecRam[V & 15] = (vecRam[V & 15] & 0xFF00) | v; return; }
     if (a === 0xFFFF) { vecRam[V & 15] = (vecRam[V & 15] & 0xFF) | (v << 8); return; }
   }
@@ -284,7 +313,7 @@ function createMachine(opt) {
   const pcHist = new Map(), profHist = new Map(), profCyc = new Map(), profTask = new Array(16).fill(0);
   let profCount = 0, profCycles = 0;
   const coreStep = cpu.step;                                  // (The CPU's own step: one put in its place runs the JS's)
-  quick();
+  setW(regW); quick();
   cpu.PC = rd(0xFFFC) | (rd(0xFFFD) << 8); cpu.P |= FLAGS.I;  // RESET
 
   // The devices, brought up to cycle t (at the start of each instruction, and at each I/O access: the access's cycle).
@@ -494,7 +523,7 @@ function createMachine(opt) {
     cpu.A = si[0]; cpu.X = si[1]; cpu.Y = si[2]; cpu.S = si[3]; cpu.P = si[4]; cpu.PC = si[5]; cpu.lastPC = si[6];
     cpu.cyc = sf[0]; cpu.ioAt = sf[5];
     V = si[11];
-    if (si[9] !== regT || si[10] !== regU || si[12] !== regW) { regT = si[9]; regU = si[10]; regW = si[12]; T = regT & 15; U = regU & 15; W = regW & 15; quick(); }
+    if (si[9] !== regT || si[10] !== regU || si[12] !== regW) { regT = si[9]; regU = si[10]; setW(si[12]); T = regT & 15; U = regU & 15; quick(); }
   }
   function afterImport() {
     if (irqDirty) { irqN = irqLine(); irqDirty = false; }
@@ -564,7 +593,7 @@ function createMachine(opt) {
   const taskBankMem = (t, b) => taskBank[t * 256 + b];
   // (The shared segments' banks, as they are: { U * 16 + bank: its bytes }, those ever reached; the dq0 tests read the hub's)
   const sharedBanks = () => sharedBank;
-  Object.assign(m, { cpu, acia, via, i2c, smc, ym, vera, audio, rtc, taskRam, vecRam, pcHist, iOffTop, stackLow, stackLowAt, profHist, profCyc, profTask, run, hwReset, rd, taskBankMem, sharedBanks });
+  Object.assign(m, { board, clock, cpu, acia, via, i2c, smc, ym, vera, audio, rtc: rtc || mcp, taskRam, vecRam, pcHist, iOffTop, stackLow, stackLowAt, profHist, profCyc, profTask, run, hwReset, rd, taskBankMem, sharedBanks });
   Object.defineProperties(m, {                                // (The pseudo-registers, the trace and the profile's count, as they are now)
     trace: { get: () => {                                     // (The ring, oldest first: [W, T, PC, A, X, Y, S, P] each)
       const out = [];
@@ -576,4 +605,4 @@ function createMachine(opt) {
   return m;
 }
 
-module.exports = { createMachine, romBank, DEFAULT_MODULES, defaultModules };
+module.exports = { createMachine, romBank, DEFAULT_MODULES, defaultModules, BOARDS, defaultBoard };

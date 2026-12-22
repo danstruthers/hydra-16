@@ -281,7 +281,8 @@ the docs corrected where it turns out otherwise):
   * The W65C51N's wait while it sends, counted in CPU cycles, can be 2.9% shorter.
 * **The storage driver:** SPI through the VIA's shift register (mode 3) on 2.0A, bit-banged on a 1.8D.
 * **The switch register:** programs read it at $FFF4, and HydraOS gives the switches no meaning, so none need setting.
-* **The emulator** (and the danlang emulator):
+* **The emulator** (and the danlang emulator), built (`--board 2.0A`) but for the shift register's SPI and the default
+  board, still 1.8D:
   * A 7.16 MHz base, with W7's slow mode.
   * Slow accesses take 4 or 6 of Y1's ticks, and expansion slot 0 is fast, as with J5 fitted.
   * The VIA runs at 7.16 MHz, with its shift register.

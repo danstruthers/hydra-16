@@ -77,7 +77,9 @@ window changes.
 | `--speed N` | With `-i`: N times real time (0: as fast as it goes) |
 | `--cycles N` | Stop at cycle N (default 30,000,000; with `-i`, never) |
 | `--input TEXT` | Keys to type (`\r` Enter, `\w` a wait), one every 20,000 cycles from cycle 200,000; `--paste` as fast as the line goes |
-| `--clock MHz` | The CPU's clock: 7.15909, a 2.0A board's (3.58 MHz while W7 is set), or 3.579545 all the time, a 1.8D board's |
+| `--board B` | The board: `1.8D` (the default; `HYDRA_BOARD=B` in the environment sets it) or `2.0A`, [below](#the-two-boards) |
+| `--switches BB`, `--no-j5` | 2.0A: the switch register's byte, in hex (00: none closed); jumper J5 not fitted, so slot 0's ports are slow |
+| `--clock MHz` | A 1.8D board's CPU clock: 3.579545, or 7.15909 with its jumper J8 (and the ROMs built with `--clock 2`).  A 2.0A's is always 7.15909 (3.58 MHz while W7 is set) |
 | `--acia wdc` | A WDC W65C51N in the serial port, and its BIOS ROM (`bin/bios_wdc.bin`) |
 | `--modules N` | RAM modules installed, 1 to 15 (default 3, memory slot 0's card alone, as on the board in use: 48 banks, 384K a task; `HYDRA_MODULES=N` in the environment sets the default) |
 | `--seed N` | The power-up's random RAM and registers, repeatable |
@@ -97,6 +99,18 @@ window changes.
 | `--log FILE` | The log's lines into a file |
 
 The top of `base/sim/run.js` describes every option.
+
+### The two boards
+
+```
+$ node sim/run.js -i --board 2.0A
+```
+
+runs the kernel on a 2.0A board: the BIOS ROM's 4K pages with page 0 fixed, the 7.16 MHz clock with its slow ports and
+W7's slow mode, the serial chip's own crystal, the switch register, and the time chip on the I2C bus, set to the PC's
+time.  The cycles it counts are then the VIA's, 7.15909 million a second in either speed.  Until the build makes a 2.0A
+board's own BIOS ROM, the emulator lays the 1.8D one's pages out as a 2.0A's: that kernel still counts its time for
+3.58 MHz, so its clock runs twice as fast, and it knows nothing of the time chip or slow mode yet.
 
 ---
 
@@ -178,22 +192,23 @@ The emulator (`base/sim/lib/machine.js` and its parts) is the board, cycle by cy
 
 * the W65C02S, every instruction and its cycles;
 * `T`, `U`, `V` and `W`, random at power-up as the latches are; each task's `$00`, `$01` and RAM;
-* the clocks: the CPU and the memory at 7.16 MHz, or at 3.58 MHz with W7 set (slow mode); an access to `$FF10-$FFEF`
+* the clocks (2.0A's; a 1.8D's is one steady 3.58 MHz): the CPU and the memory at 7.16 MHz, or at 3.58 MHz with W7 set (slow mode); an access to `$FF10-$FFEF`
   taking one 3.58 MHz cycle (4 or 6 ticks of Y1's 14.32 MHz), but slot 0's ports, fast as with J5 fitted; the VIA
   counting a steady 7.16 MHz;
 * the RAM window's task banks (only the modules installed, up to 15: `--modules N`; the rest float) and the shared
   banks;
 * the paged ROM with its halves swapped and the board's crossed bank bits; the BIOS ROM's 4K pages (page 0 fixed at
-  `$F000`, `W` picking `$E000`'s); the switch register at `$FFF4`;
+  `$F000`, `W` picking `$E000`'s; a 1.8D's 8K ones); the switch register at `$FFF4`;
 * the I/O ports and the system port; the interrupt lines, their priority and the vector RAM (`n ^ 7`);
-* the VIA: its timers, port A's pins and CA1, I2C devices on PA0/PA1, its shift register, SD cards and other devices
-  on the SPI bus;
+* the VIA: its timers, port A's pins and CA1, I2C devices on PA0/PA1, SD cards and other devices on the SPI bus,
+  bit-banged (its shift register runs, but the SPI bus doesn't hear it yet);
 * the ACIA (Rockwell's, or `--acia wdc`), the YM2151 (its timers, its busy time, and with `--sound` its sound);
-* the time chip, an MCP7940N on the I2C bus at `$6F`; the reset button (Ctrl-A r);
+* the time chip, an MCP7940N on the I2C bus at `$6F` (its time, its RAM and its battery's bits; not its alarms or
+  12-hour time); the reset button (Ctrl-A r);
 * the Vera X: its registers, VRAM, the layers, sprites and collisions, the scan's timing and interrupts, FX, the PCM FIFO,
   the PSG, its SD card, and the input controller.
 
-Not modelled: the analog side (the audio path's filters, the serial line's levels), and DMA.
+Not modelled: an indexed access's dummy cycles and the wait one would have at a slow port, the analog side (the audio path's filters, the serial line's levels), and DMA.
 
 ---
 
@@ -243,6 +258,7 @@ longest stretch with interrupts off, and its own checks.  They run as many at a 
 | `node sim/test.js --build` | Build first |
 | `node sim/test.js -j 1` | One at a time |
 | `node sim/test.js --dl` | In the danlang emulator ([below](#the-emulator-in-danlang)) |
+| `node sim/tools/boardcheck.js` | Not a test of the Hydra's software but of the emulator's 2.0A board: its cycles against U29's fuse map (`board/gal`), its ROM pages, the time chip, and random programs run in its two cores, on both boards, with the same result.  `--dl`: in danlang's too |
 | `node sim/test.js --modules 2` | Every test's machine with two RAM modules, not three (`HYDRA_MODULES=2` does the same, for the soaks too); a test that sets its own still has its own |
 
 The tests are in `base/tests/tests.js` and `reborn/tests/tests.js`; HyForth's (the Forth 2012 suite), hylang's (danlang's

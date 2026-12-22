@@ -10,9 +10,11 @@
 ;   --input TEXT        keys to type (\r, \n: Return; \w: wait 2M cycles; \p: wait for a prompt), one every 20000
 ;                       cycles from cycle 200000
 ;   --speed N           interactive: N times real time (default 1; 0: as fast as it goes)
-;   --clock MHz         the CPU clock (3.579545; 7.15909 with jumper J8: build with --clock 2 too)
+;   --board B           the board: 1.8D (the default), or 2.0A (sim/run.js's --board): its BIOS image, --bios's (none's
+;                       built yet: sim/dl/bridge.js writes a test's)
+;   --clock MHz         the CPU clock (1.8D's 3.579545; 7.15909 with its jumper J8: build with --clock 2 too)
 ;   --acia wdc          a WDC W65C51N in the serial port, and its BIOS (bin/bios_wdc.bin)
-;   --modules N         RAM modules installed, 1 to 3 (default 3, the board's: 48 banks, 384K a task)
+;   --modules N         RAM modules installed, 1 to 15 (default 3: 48 banks, 384K a task)
 ;   --seed N            the power-up's junk RAM and registers (default 1)
 ;   --bios FILE, --prom FILE   other images (--prom: the whole paged ROM, as sim/dl/image.js writes a test's)
 ;   --sd FILE           a card image (sim/tools/hydrafs.js makes them), SD device 0, then 1 ...: read and
@@ -21,7 +23,7 @@
 ;   --smc               its input controller, the X16's SMC, on the I2C bus at $42 (a mouse on it)
 ; e.g. danlang sim/dl/run.dl -i --input "\phylang\r": the console, and hylang started at the shell's first prompt
 (def {here} (substring (fst args) 0 (+ 1 (max (last-index-of (fst args) "/") (last-index-of (fst args) "\\")))))
-(each {f {"cpu.dl" "machine.dl" "devices.dl" "spi.dl" "i2c.dl" "rtc.dl" "vera.dl" "smc.dl"}} (load (+ here f)))
+(each {f {"cpu.dl" "machine.dl" "devices.dl" "spi.dl" "i2c.dl" "rtc.dl" "mcp.dl" "vera.dl" "smc.dl"}} (load (+ here f)))
 (def {root} (+ here "../../"))
 (def {peer-on} NIL)
 
@@ -40,6 +42,7 @@
     {(== a "--cycles") (set! {stop-cyc} (num-arg))}
     {(== a "--input") (set! {run-input} (next-arg))}
     {(== a "--speed") (set! {run-speed} (num-arg))}
+    {(== a "--board") (do (set {b} (next-arg)) (if (== b "2.0A") (do (mcp-setup :now) (board-20)) (if (== b "1.8D") 0 (usage (+ "no board " b)))))}
     {(== a "--clock") (set! {clock-mhz} (num-arg))}
     {(== a "--acia") (set! {ac-wdc} (== (next-arg) "wdc"))}
     {(== a "--modules") (set! {opt-modules} (num-arg))}

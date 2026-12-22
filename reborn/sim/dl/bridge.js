@@ -13,9 +13,9 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { spawn, spawnSync } = require('child_process');
+const { spawn, execFile } = require('child_process');
 const { createVera } = require('../../../base/sim/lib/vera.js');
-const { defaultModules } = require('../../../base/sim/lib/machine.js');
+const { defaultModules, defaultBoard } = require('../../../base/sim/lib/machine.js');
 const images = require('../../../base/tools/images.js');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -47,7 +47,9 @@ const keys = input => [...(input || '')].map(c => c.charCodeAt(0));
 function writeSpec(t, m, opt, dir, extra) {
   const out = [];
   const set = (name, value) => out.push('(set! {' + name + '} ' + value + ')');
-  const bios = images.file(ROOT, 'bios', m.acia === 'wdc' ? 'wdc' : 'rockwell');   // (The machine's chip's BIOS)
+  const acia = m.acia === 'wdc' ? 'wdc' : 'rockwell', v20 = (m.board || defaultBoard()) === '2.0A';
+  let bios = m.bios || images.file(ROOT, 'bios', acia);       // (The machine's chip's BIOS; a 2.0A board's, written here)
+  if (v20 && !m.bios) { bios = path.join(dir, 'bios.bin'); fs.writeFileSync(bios, images.bios(ROOT, acia, '2.0A')); }
   out.push('(def {spec-bios spec-prom} ' + dlPath(bios) + ' ' + dlPath(path.join(dir, 'prom.bin')) + ')');
   set('spec-cycles', t.cycles);
   set('spec-init', t.expect ? '""' : dlStr(t.init));
@@ -62,6 +64,11 @@ function writeSpec(t, m, opt, dir, extra) {
   set('spec-flow', m.flow === 'none' ? 'NIL' : 'T');
   if (t.start && keys(m.input).includes(0x400)) set('spec-snap', 'T');   // (Its look at the screen as the keyboard types Ѐ: lookAgain)
   if (m.termSize) set('spec-termsize', dlList(m.termSize));
+  if (v20) {                                                // (A 2.0A board: its time chip, its clock)
+    out.push('(mcp-setup ' + (m.rtc === undefined ? ':unset' : typeof m.rtc === 'number' ? m.rtc : ':' + m.rtc) + ')', '(board-20)');
+    if (m.switches) set('opt-switches', m.switches);
+    if (m.j5 === false) set('opt-j5', 'NIL');
+  }
   set('opt-seed', opt.seed === undefined ? 1 : opt.seed);
   set('opt-modules', m.modules !== undefined ? m.modules : defaultModules());   // (A test's own, or HYDRA_MODULES's, or 3)
   if (m.sharedU !== undefined) set('opt-sharedu', m.sharedU);
@@ -77,7 +84,7 @@ function writeSpec(t, m, opt, dir, extra) {
   if (m.gpioIn !== undefined) set('opt-portain', m.gpioIn);
   if (m.ca1) out.push('(ca1-setup ' + dlList([...m.ca1].sort((a, b) => a - b)) + ')');
   for (const [a, size] of Object.entries(m.i2c || {})) out.push('(i2c-device ' + (+a) + ' ' + size + ')');
-  if (m.rtc !== undefined) out.push('(rtc-setup ' + (typeof m.rtc === 'number' ? m.rtc : ':' + m.rtc) + ' ' + (m.rtcBatteryLow ? 'T' : 'NIL') + ')');
+  if (m.rtc !== undefined && !v20) out.push('(rtc-setup ' + (typeof m.rtc === 'number' ? m.rtc : ':' + m.rtc) + ' ' + (m.rtcBatteryLow ? 'T' : 'NIL') + ')');
   for (const dev of m.spiEcho || []) out.push('(spi-echo ' + dev + ')');
   for (const c of m.sd || []) {
     let file = c.file;
@@ -137,9 +144,12 @@ async function runDl(t, machine, opt, extra) {
   const args = [HYDRA_DL, path.join(dir, 'spec.dl')];
   let errText = '';
   if (!extra.peer) {
-    const r = spawnSync(danlang(), args, { encoding: 'latin1', maxBuffer: 1 << 26 });
-    if (r.error) throw r.error;
-    errText = (r.stdout || '') + (r.stderr || '');
+    errText = await new Promise((resolve, reject) => {
+      const child = execFile(danlang(), args, { encoding: 'latin1', maxBuffer: 1 << 26 }, (e, stdout, stderr) => {
+        if (e && child.pid === undefined) reject(e);
+        else resolve((stdout || '') + (stderr || ''));
+      });
+    });
   } else {
     // The peer: each byte the Hydra sends is pushed to it; what it gives back (the console's bytes) and what it
     // sends (the PC's) go back to danlang at once

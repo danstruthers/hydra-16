@@ -19,9 +19,12 @@
 (def {ac-sent ac-tail ac-sentat promptfrom ac-rxat ac-esc} 0 "" 0 -1 0 0)
 (def {lat-min lat-max lat-sum lat-n} INF 0 0 0)
 
-; The rates (the control register's low 4 bits), named for 1.8432 MHz; the ACIA's clock is 14.318 MHz / 8
-(def {ac-bauds} (to# (map (fn {i} {list i (/ (* (item-at {115200 50 75 109.92 134.58 150 300 600 1200 1800 2400 3600 4800 7200 9600 19200} i)
-  14318180) 8 1843200)}) (range 16))))
+; The rates (the control register's low 4 bits), named for 1.8432 MHz; the ACIA's clock is 14.318 MHz / 8 (a 2.0A
+; board's, 1.8432 MHz: board-20's)
+(def {ac-bauds} NIL)
+(fun {ac-rates hz} {set! {ac-bauds} (to# (map (fn {i} {list i
+  (/ (* (item-at {115200 50 75 109.92 134.58 150 300 600 1200 1800 2400 3600 4800 7200 9600 19200} i) hz) 1843200)}) (range 16)))})
+(ac-rates (/ 14318180 8))
 (fun {baud} {ac-bauds (bit-and ac-ctrl 15)})
 ; A character's time in CPU cycles: start bit, its bits, parity, stop bits
 (fun {char-cycles} {do

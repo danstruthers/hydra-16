@@ -1,0 +1,60 @@
+; mcp.dl - a 2.0A board's time chip, an MCP7940N on the I2C bus at $6F (sim/lib/mcp7940n.js, the reference: its registers,
+; what's modelled): i2c.dl tells it its address (mcp-addr), gives it each byte (mcp-put: whether it's acknowledged) and
+; asks it for each (mcp-get).  mcp-t: the time's fields at cycle mcp-at (seconds, minutes, hours, the day of the week,
+; the date, the month, the year), in BCD.
+
+(def {mcp-on mcp-junk mcp-at mcp-osc mcp-oscat mcp-bat mcp-fail mcp-ptr mcp-first mcp-held} NIL NIL 0 NIL (- INF) NIL NIL 0 NIL NIL)
+(def {mcp-t mcp-mem} (buffer {0 0 0 1 1 1 0}) (buffer 96))
+(buffer-put mcp-mem 7 #x80)
+(def {MCP-MASKS} (buffer {#x7F #x7F #x3F #x07 #x3F #x1F #xFF}))
+
+; The clock from time: seconds since 1970 (UTC fields), :now (this computer's local time), :stopped (its oscillator off,
+; at 2000-01-01) or :unset (a new chip: junk in its RAM, drawn at power-up, in machine.js's order)
+(fun {mcp-setup tm} {do
+  (set! {mcp-on mcp-junk} T (if (== tm :unset) :unset NIL))
+  (hash-put i2c-devs [#x6F (to# [[:kind :mcp]])])
+  (set! {i2c-on} T)
+  (if (== tm :unset) 0 (do
+    (set {s} (if (num? tm) tm (if (== tm :now) (+ (time) EPOCH-2000) EPOCH-2000)))
+    (mcp-set s (+ (mod (+ (div s 86400) 4) 7) 1))
+    (set! {mcp-osc mcp-bat mcp-fail} (not (== tm :stopped)) T T)))})
+
+; The time from seconds since 1970, day of the week wk (1-7)
+(fun {mcp-set s wk} {do
+  (set {d} (date-parts (- s EPOCH-2000)))
+  (set! {mcp-t} (buffer (list (bcd (d :second)) (bcd (d :minute)) (bcd (d :hour)) wk (bcd (d :day)) (bcd (d :month)) (bcd (mod (d :year) 100)))))})
+(fun {mcp-now} {- (cyc-now) 1})
+(fun {mcp-cps} {round (* clock-mhz 1000000)})
+; The time carried on to now: whole seconds, the rest left to come
+(fun {mcp-tick} {do
+  (set {n} (if mcp-osc (floor (/ (- (mcp-now) mcp-at) (mcp-cps))) 0))
+  (if (<= n 0) 0 (do
+    (set {day0} (+ EPOCH-2000 (seconds-of (+ 2000 (unbcd (mcp-t 6))) (max 1 (unbcd (mcp-t 5))) (max 1 (unbcd (mcp-t 4))) 0 0 0)))
+    (set {s} (+ day0 (* 3600 (unbcd (mcp-t 2))) (* 60 (unbcd (mcp-t 1))) (unbcd (mcp-t 0)) n))
+    (set! {mcp-at} (+ mcp-at (* n (mcp-cps))))
+    (mcp-set s (+ (mod (+ (mcp-t 3) 6 (div (- s day0) 86400)) 7) 1))))})
+; The time's registers and CONTROL, as they are
+(fun {mcp-regs} {do
+  (mcp-tick)
+  (set {run} (if (>= (- (mcp-now) mcp-oscat) (round (/ (mcp-cps) 1000))) mcp-osc (not mcp-osc)))
+  (list (+ (if mcp-osc 128 0) (mcp-t 0)) (mcp-t 1) (mcp-t 2)
+    (+ (if run 32 0) (if mcp-fail 16 0) (if mcp-bat 8 0) (mcp-t 3)) (mcp-t 4)
+    (+ (if (zero? (mod (unbcd (mcp-t 6)) 4)) 32 0) (mcp-t 5)) (mcp-t 6) (mcp-mem 7))})
+(fun {mcp-write r v} {if (> r 6)
+  (if (and (not (== r 9)) (or (< r #x17) (> r #x1F))) (buffer-put mcp-mem r v) 0)
+  (do (mcp-tick)
+      (buffer-put mcp-t r (bit-and v (MCP-MASKS r)))
+      (if (== r 3) (set! {mcp-bat mcp-fail} (bit? v 3) NIL) 0)
+      (if (zero? r) (do
+        (set! {mcp-at} (mcp-now))
+        (if (== (bit? v 7) mcp-osc) 0 (set! {mcp-osc mcp-oscat} (bit? v 7) mcp-at))) 0))})
+(fun {mcp-next} {set! {mcp-ptr} (if (== mcp-ptr #x1F) 0 (if (== mcp-ptr #x5F) #x20 (+ mcp-ptr 1)))})
+(fun {mcp-addr rw} {if (== rw 1) (set! {mcp-held} (buffer (mcp-regs))) (set! {mcp-first} T)})
+(fun {mcp-put v} {if mcp-first
+  (if (> v #x5F) NIL (do (set! {mcp-ptr mcp-first} v NIL) T))
+  (do (mcp-write mcp-ptr v) (mcp-next) T)})
+(fun {mcp-get} {do
+  (set {v} (if (< mcp-ptr 7) (mcp-held mcp-ptr) (mcp-mem mcp-ptr)))
+  (mcp-next)
+  (if (zero? mcp-ptr) (set! {mcp-held} (buffer (mcp-regs))) 0)
+  v})

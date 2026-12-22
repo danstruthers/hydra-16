@@ -21,7 +21,7 @@
 //   --seed N  the power-up's random RAM (default 1: the same each run)
 //   -j N      N tests at a time, each in a process of its own (default: the CPU's cores; -j 1, one after another
 //             here).  The reports come in the list's order either way
-//   --modules N  the RAM modules installed in each test's machine, 1 to 3 (default 3, the board's: sim/lib/machine.js's
+//   --modules N  the RAM modules installed in each test's machine, 1 to 15 (default 3: sim/lib/machine.js's
 //             DEFAULT_MODULES), as HYDRA_MODULES=N does (the environment's, which the tests' processes and the soaks
 //             inherit); a test's own machine.modules still wins
 //   --dl      in the danlang emulator (HydraOS's: reborn/sim/dl), not sim/lib's; judged the same way.  A test marked

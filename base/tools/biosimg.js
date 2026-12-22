@@ -8,6 +8,8 @@
 // address decoding does it (docs/design/plans/BOARD_2.0A.md).  A page the kernel has nothing in is $FF, but its number.
 //   And each 8K page's checksum (romimg's CRC of $E000-$FEFF, the hardware test's) is made 0: its last two bytes
 // (BIOS_SUMFIX, $FEFE) the CRC of the rest, high first.  So the paged ROM's table of them is the same for every BIOS.
+//   A 2.0A board's image has the pages one after another (its W pages 4K, page 0 always at $F000).  from18(image) makes
+// one, 128K, of a 1.8D board's: the emulator's 2.0A boots it, till the build makes the board's own.
 'use strict';
 const romimg = require('./romimg.js');
 
@@ -32,4 +34,12 @@ function image18(link) {
   return out;
 }
 
-module.exports = { image18, page, PAGE };
+function from18(image) {
+  return Buffer.concat([...Array(32).keys()].map(p => {
+    const b = page(image.subarray(p * 2 * PAGE, p * 2 * PAGE + PAGE), 0);
+    b[PAGE - 1] = p;
+    return b;
+  }));
+}
+
+module.exports = { image18, from18, page, PAGE };
