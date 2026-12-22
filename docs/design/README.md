@@ -39,6 +39,9 @@ chapters.
   too: its protocol.
 * [9P.md](plans/9P.md): the other way round, the PC mounts the Hydra: `exportfs` serves the namespace as 9P2000,
   its messages in frames of their own on the serial line, the PC tool's bridge a TCP port for any 9P client.
+* [EVENTS.md](plans/EVENTS.md): events (keys, notes, timers, files ready, a program's own) the same way in hylang,
+  HyForth and the BASIC, and continuations in hylang (`prompt`, `pause`, `freeze`): hylang's and HyForth's
+  events are built, the rest a plan.
 * [DISKS.md](plans/DISKS.md): RAM and ROM disks as HydraFS volumes, with program caches.
 * [TASKS.md](plans/TASKS.md): fewer standing tasks: init becomes the shell, the kernel starts init for each window,
   a driver's own work between its calls (`SRV_NAP`), and GPIO, I2C and the input controller in `kdev`.

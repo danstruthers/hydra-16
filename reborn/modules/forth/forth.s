@@ -130,6 +130,7 @@ throw_name: .res        2                                   ; The undefined word
 throw_nlen: .res        1
 abort_msg:  .res        2                                   ; ABORT"'s message (a counted string)
 ctlfd:      .res        1                                   ; /dev/consctl's fd (KEY's raw mode), $FF: not open
+kq_fd:      .res        1                                   ; KEY?'s (/dev/cons, non-blocking), $FF: not open
 sbuf_n:     .res        1                                   ; S" while interpreting: the buffer last used
 ilen:       .res        2                                   ; stdin's bytes read ahead: how many ...
 ipos:       .res        2                                   ;   and the next
@@ -341,6 +342,7 @@ main:
             stz         sbuf_n
             lda         #$FF
             sta         ctlfd
+            sta         kq_fd
             stz         interactive                         ; The console on stdin: prompts
             stx         xsave
             LDR         r0, pad                             ; (Its stat record, in pad: unused yet)

@@ -244,6 +244,24 @@ A note for a handler is taken where Ctrl-C is: the core's note handler marks it,
 loop's step, runs the handler (a wait it ends, KEY or a line's read, waits again first; MS ends early).  Preemption's
 words aren't added: `hold` is Forth's (pictured output), and `sys-preempt-off` and `sys-preempt-on` say it.
 
+## Events
+
+`events.fl` (`forthlib/events.s`; [the plan](plans/EVENTS.md), step 4): hylang's events with Forth's names.  Its words
+are in [the guide](../06-languages/hyforth.md#events).  How it works:
+
+* **One page of table**: 24 handlers (event, source, xt, a number never the same twice), then a record for each run
+  under way (`run-events`' or `await-event`'s: what it waits for, the ticks it has left, the 6502's stack pointer as it
+  began).  A run whose stack pointer isn't above the new one's was left by QUIT, and is dropped.
+* **The queue** is a ring of 32 records.  An event's handlers are found as it's given, and their numbers kept on the
+  6502's stack: one that another takes away meanwhile isn't called.
+* **Timers** are kept in order, each by the ticks it has left.  At each look the ticks gone since the last are taken off
+  them all.
+* **Each handler is called through CATCH**, with the data stack's depth put back after it.
+* **Notes**: while one is asked for, `on-note`'s word is the library's, which passes on those that aren't.  Ctrl-C is taken
+  from `intr` by the loop itself, before the core's check would THROW it.
+* **Asleep between**: till the next timer or the run's limit, a second at most, and 4 ticks at most while keys are asked
+  for (`key?` is a call to the console).  A note ends the sleep.
+
 ## The devices (hylang's layer 3)
 
 hylang's device libraries, as Forth source (6.13): `/lib/forth/NAME.fs`, `lib NAME` (`lib` finds a `.fs` when
@@ -337,9 +355,10 @@ shell, and `-lib shell` (or a `marker` that takes it out) a plain Forth again.
 
 6.6 to 6.10 done (October 2026), then 6.11 to 6.13, from comparing the shell with hylang's, then 6.14 to 6.23;
 [forth-status.md](forth-status.md) has each one's notes, the sizes and what's next, and
-[using/hyforth.md](../06-languages/hyforth.md) is the guide for using it.  The tests: `forth` (the Forth 2012 suite, still
+[using/hyforth.md](../06-languages/hyforth.md) is the guide for using it.  Then the numbers and events, by plans of
+their own.  The tests: `forth` (the Forth 2012 suite, still
 passing, its files for 6.16-6.19's word sets, and 6.22's and 6.23's scripts), `hyforth` (6.6-6.8 and 6.14), `fshell`
-(6.9 and 6.11), `lshell` (6.10), `fhydra` (6.12), `fdev` (6.13), `findex` (6.15), `fload` (6.20) and the storage
+(6.9 and 6.11), `lshell` (6.10), `fhydra` (6.12), `fevents` (events), `fdev` (6.13), `findex` (6.15), `fload` (6.20) and the storage
 driver's `wcache` (6.21).
 
 | Step | | Tested |
