@@ -112,7 +112,7 @@ ACIA_CHIP       = ACIA_ROCKWELL
 BIOS_ACIA       = $FDFE         ; The BIOS's chip, in the fixed page (ACIA_ROCKWELL or ACIA_WDC): the paged ROM's
                                 ;   serial drivers read it, so the paged ROM is one image for both
 BIOS_BOARD      = $FDFF         ; The BIOS's board, beside it (BOARD_18 or BOARD_20): what depends on the board asks it
-BIOS_SUMFIX     = $FEFE         ; (2) The BIOS's checksum's fix: a page's CRC ($E000-$FEFF) comes out 0 (tools/biosimg.js)
+BIOS_SUMFIX     = $FEFE         ; (2) The fixed page's checksum's fix: the CRC of $F000-$FEFF comes out 0 (tools/biosimg.js)
 
 ; ---- YM2151 (port 4, $FF40)
 YM_REG          = $FF40         ; Write: select a register

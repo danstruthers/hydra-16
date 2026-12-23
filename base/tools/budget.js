@@ -9,6 +9,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { PAGE_ROOM } = require('./biosimg.js');
 
 const hx = (v, n = 4) => '$' + v.toString(16).toUpperCase().padStart(n, '0');
 
@@ -32,10 +33,10 @@ function report(root, built = {}) {
   lines.push('BIOS ROM pages (4K):');
   line(0, 'fixed: scheduler, calls, interrupts', size('RESET', 'KFIX', 'KFIXDATA', 'JUMPTABLE', 'KFIX2', 'IDS', 'COMMON', 'SUMFIX'), 0xF00,
     ' (jump table ' + size('JUMPTABLE') / 3 + ' slots)');
-  line(1, 'resident: the core, the boot', size('KCODE', 'KRODATA'), 0xFFF);
+  line(1, 'resident: the core, the boot', size('KCODE', 'KRODATA'), PAGE_ROOM);
   for (const [p, what] of [[2, 'tasks, semaphores'], [3, 'task information, memory, the clock'], [4, 'files'], [5, 'environments, SPAWN and the loader'],
     [6, 'namespaces'], [7, 'POST, the debugger'], [8, 'bank programs: RUN, the code cache'], [9, 'bank programs: the loader']])
-    line(p, what, size('KCODE_P' + p, 'KRODATA_P' + p), 0xFFF);
+    line(p, what, size('KCODE_P' + p, 'KRODATA_P' + p), PAGE_ROOM);
   const mods = (title, set, dir) => {
     const names = Object.keys(set || {}).sort();
     if (!names.length) return;

@@ -58,6 +58,7 @@ port is the console.  `node ../reborn/build.js` builds this first, then HydraOS 
 | `include/` | `hw.inc`, the board as the software sees it; `layout.inc`, where every piece of the kernel's state is |
 | `spec/` | `api.def` (the system calls: the jump table, `hydra.inc` and the reference are made from it) and `errors.def` (the error codes and their texts) |
 | `modules/` | The base's modules, a folder each: `ser`, `kdev`, `wozmon`; `rom.txt`, the paged ROM's list and its init; `module.cfg` ... `module8.cfg`, a module's link (one bank to eight) |
+| `hwtest/` | The hardware test, paged ROM bank 1: a program of its own, with no system under it, for either board (`hwtest.s`, which includes the others; `hwtest.cfg`, its link) |
 | `lib/` | Sources shared with HydraOS's modules: `serial.inc` (the serial port's layer: `ser`'s and `cons`'s), `dis.inc` and `w65c02.inc` (the disassembler and the W65C02S's instructions: `wozmon`'s and HydraOS's asm library's) |
 | `sdk/asm/` | The assembly SDK's core: `hyx2.inc` and `hyx2.cfg` (a module's or a RAM program's header and link), `macros.inc`, `srvlib.inc` and `srvlib.s` (the server library a driver is built on), and `hydra.inc` (the calls, the error codes and the constants: made from `spec/` by the build, and in Git, so a program can be built against it without one) |
 | `tools/` | `apigen.js` (the spec into the jump table, the error texts, `hydra.inc`, `api.json`), `romimg.js` (a paged ROM image: the module directory, the hardware test, the modules), `check.js` (only the kernel writes `T`, `V`, `W`), `budget.js`, `biosimg.js` (each board's BIOS ROM image, from the kernel's link), `images.js` (the images for each serial chip and board: the build's, the emulators' and tests') |
@@ -65,8 +66,8 @@ port is the console.  `node ../reborn/build.js` builds this first, then HydraOS 
 | `tests/` | `tests.js`, the base's tests; `mod/`, their modules (and `testlib.inc`, HydraOS's test modules' too) |
 | `bin/` | The images (in Git): `bios_rockwell.bin`, `bios_wdc.bin` (a 2.0A board's), `bios18_rockwell.bin`, `bios18_wdc.bin` (a 1.8D's), `prom0.bin` |
 
-The bank-1 hardware test is the old system's, unchanged (`../old/os_rom/bin/paged_rom_C02.bin`'s bank 1); POST starts
-it if T is typed during the boot.
+POST starts the hardware test if T is typed during the boot ([building the board](../docs/02-hardware/building.md#the-hardware-test)
+says what it tests).
 
 **The documentation** is the book's ([docs/README.md](../docs/README.md)): [chapter 3, the base](../docs/03-base/README.md)
 (the boot, the kernel, files, the system calls, [the monitor](../docs/03-base/monitor.md)), [the call

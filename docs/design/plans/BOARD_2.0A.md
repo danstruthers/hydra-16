@@ -58,7 +58,7 @@ As built (step 2):
 | Page | Holds | Bytes |
 | :-- | :-- | --: |
 | 0, fixed | the reset entry, interrupts, the notes they send, the far call, the jump table and its stubs, the scheduler, `SCALL`, `KCALL` and `KCOPY`, `K_TRAP` | 3,402 of 3,840 |
-| 1, resident | the boot, the bring-up console, the rest of notes, the small calls, the tasks' part of the core, `RUN`'s entry, the error texts | 2,906 of 4,095 |
+| 1, resident | the boot, the bring-up console, the rest of notes, the small calls, the tasks' part of the core, `RUN`'s entry, the error texts | 2,906 of 4,093 |
 | 2 | `task.s`, `sem.s` | 3,544 |
 | 3 | `info.s`, `mem.s`, `time.s` (without the time chip) | 3,545 |
 | 4 | `file.s` | 2,919 |
@@ -72,7 +72,8 @@ As built (step 2):
   kernel's pages too from here on: a `jsr` left over a new boundary is this work's likeliest mistake, and the linker
   doesn't notice it.
 * Every page's last byte is its number, which `tools/biosimg.js` puts in. The fixed page's is at `$EFFF` when `W` = 0, and
-  at `$FFFF` otherwise, which the vector RAM answers instead. The checksum's fix is in the fixed page (`$FEFE`).
+  at `$FFFF` otherwise, which the vector RAM answers instead. The two bytes before it make the page's
+  checksum 0; the fixed page's are at `$FEFE`.
 * `BIOS_ACIA` stays at `$FDFE`. A new byte beside it, `BIOS_BOARD`, says which board the BIOS is for.
 
 ### Interrupts
@@ -152,7 +153,12 @@ Each ends with the whole test suite green, and is committed on V2.0A.
    *1.8D's 200 cycles, so a stretch in slow mode counts half: 192 at most. All 448 tests*
    *pass on each board, one of Dingus Quest Zero's in slow mode: at its turn pace a step can end on a 2.0A before a line*
    *typed to stop it is read.*
-7. **The hardware test** for 2.0A.
+7. **The hardware test** for 2.0A.  *Done 2026-12-23: its source is in `base/hwtest` (first moved so that it assembled to*
+   *the same bytes), and one image tests either board. Each 4K page of the BIOS ROM has a checksum of its own, 0, so the*
+   *paged ROM has no table of them. The memory's lines are named by the memory slots' contacts, the clock test times both*
+   *speeds, a slow port's wait and slot 0, and the I2C test checks the time chip. It was tried in the emulator with*
+   *some thirty faults put in, one at a time. A stuck `W0-W3` stops the kernel before the test can start.*
+   *All 454 tests pass on each board.*
 8. **SPI by the shift register**, in the emulator and the storage driver.
 9. **The documents and books:** what turned out otherwise, the cycle counts and captures made again, the PDFs.
 

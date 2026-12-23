@@ -146,11 +146,15 @@ function relinkModule(dir, objdir, outdir, page, length) {
   return data;
 }
 
-// The hardware test: bank 1 of the old system's paged ROM image (old/os_rom/bin, in Git), or null without it
-const HWTEST_IMAGE = path.join(ROOT, '..', 'old', 'os_rom', 'bin', 'paged_rom_C02.bin');
-function hwtest() {
-  return fs.existsSync(HWTEST_IMAGE) ? fs.readFileSync(HWTEST_IMAGE) : null;
+// The hardware test (hwtest/: hwtest.s, which includes the others), paged ROM bank 1 whole: built, into obj/hwtest; and
+// as the last build left it
+const HWTEST_IMAGE = at('obj', 'hwtest', 'hwtest.bin');
+function buildHwtest() {
+  const od = at('obj', 'hwtest'), objs = assemble([at('hwtest', 'hwtest.s')], od, [at('include'), at('hwtest')], []);
+  run(LD65, ['-C', at('hwtest', 'hwtest.cfg'), '-o', HWTEST_IMAGE, '-m', path.join(od, 'hwtest.map'), '-Ln', path.join(od, 'hwtest.lbl'),
+    '--dbgfile', path.join(od, 'hwtest.dbg'), ...objs]);
 }
+const hwtest = () => fs.readFileSync(HWTEST_IMAGE);
 
 // A rom.txt: { init, modules: [names] }
 function readManifest(file) {
@@ -196,6 +200,8 @@ function build(opt = {}) {
   fs.writeFileSync(at('bin', 'bios18.bin'), bios);
   fs.writeFileSync(at('obj', 'build.json'), JSON.stringify({ acia: opt.acia || 'rockwell' }) + '\n');
 
+  buildHwtest();
+
   // The base's modules (modules/NAME/*.s: obj/modules/NAME.bin)
   const modules = {};
   for (const d of fs.readdirSync(at('modules'), { withFileTypes: true }).filter(d => d.isDirectory()))
@@ -210,7 +216,7 @@ function build(opt = {}) {
   const manifest = readManifest(at('modules', 'rom.txt'));
   for (const n of manifest.modules) if (!modules[n]) throw new Error('modules/rom.txt: no module ' + n);
   const { image, chips } = romimg.build({ modules: manifest.modules.map(n => ({ file: n, data: modules[n] })), init: manifest.init,
-    hwtest: hwtest(), bios });
+    hwtest: hwtest() });
   for (const f of fs.readdirSync(at('bin')).filter(f => /^prom\d*\.bin$/.test(f))) fs.rmSync(at('bin', f));   // (The last build's)
   for (let k = 0; k < chips; k++) fs.writeFileSync(at('bin', 'prom' + k + '.bin'), image.subarray(k * romimg.CHIP, (k + 1) * romimg.CHIP));
   if (!opt.noReport) {

@@ -233,8 +233,8 @@ the docs corrected where it turns out otherwise):
     hot path as fits. Pages 1-127, at $E000-$EFFF, hold the rest.
   * The reset stub needs no copy in every page: the reset vector points into page 0, whatever W holds. It writes W
     first (`stz W_REGISTER`: page 0 at $E000 too, and full speed).
-  * Each page still holds its number (its last byte), and is to hold two checksum bytes (where is to be chosen, with
-    hwtest's test 7, which is to check 4K pages). POST's W test masks W0-W6 (built). W6, or W6 and W5, picking no page of
+  * Each page still holds its number (its last byte), and before it two bytes that make its checksum 0 (the fixed page's
+    are at $FEFE), which hwtest's test 7 checks (built). POST's W test masks W0-W6 (built). W6, or W6 and W5, picking no page of
     their own is a smaller chip, not a fault.
   * The images keep their names (`bios_wdc.bin`, `bios_rockwell.bin`). They fit an SST39SF040, and an '010A or
     '020A takes the same image cut short.
@@ -261,13 +261,14 @@ the docs corrected where it turns out otherwise):
     384, 896 or 1,920 KB a task.
   * POST's shared RAM test keeps its format and its F0/F4/F8/FC items (now quarters of the one shared RAM chip), and
     `free` keeps its "shared" line.
-* **hwtest:**
+* **hwtest**, built (step 7: its source is in `base/hwtest`; one image for both boards):
   * Test 3 names lines by memory slot 0's contacts, not chip pins, and test 5's messages drop U25.
   * Test 6 and `M` name memory slot contacts: `D3 (contact 10)`, `A5 (contact 13)`, `RAMB3 (contact 30)`,
     `T1 (contact 31)`. Under `M` the select stays low and nWOE pulses.
-  * Test 7 checks 4K pages.
-  * `K` tests both speeds against the VIA's timer, a slow port's wait and expansion slot 0's speed ("7.16 MHz ok").
-  * `C` lists the time chip at $6F.
+  * Test 7 checks 4K pages, and shows how many the chip has ("128 pages").
+  * `K` tests both speeds against the VIA's timer, a slow port's wait and expansion slot 0's speed ("7.16 MHz, slow 3.58,
+    slot 0 7.16 ok").
+  * `C` lists the time chip at $6F, running or stopped. On a 2.0A it fails if there's none, or its crystal doesn't run.
 * **The time chip**, built (step 5; nothing drives a DS1747 now):
   * The kernel's RTC call reads and writes U22's registers $00-$07 (BCD) in one transfer on the I2C bus, and returns
     E_NODEV when nothing answers at $6F. A write clears ST, waits for OSCRUN to clear, writes $01-$07 with VBATEN

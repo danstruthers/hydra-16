@@ -608,8 +608,8 @@ BL_EXPORTS      = 5             ;   the caller's exports' file not there, or not
 BL_IMPORT       = 6             ;   an import the caller hasn't (its name in TA_SCRATCH) ...
 BL_BANK         = 7             ;   no bank, or no room in one
 
-; ---- The hardware test: a standalone program in paged ROM bank 1, entered at $A000 (os_rom/hwtest, unchanged:
-; tools/romimg.js copies it, and fills its table of the ROMs' checksums at $DF00)
+; ---- The hardware test: a standalone program in paged ROM bank 1, entered at $A000 (hwtest/; tools/romimg.js fills
+; its table of the paged ROM's checksums, at $DF00)
 HWT_BANK        = $01
 HWT_ENTRY       = $A000
 

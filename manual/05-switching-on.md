@@ -364,7 +364,7 @@ paged ROM .......... ok
 interrupts .........   ok
 VIA ................ ok
 sound chip (YM2151) . ok
-CPU clock .......... 3.58 MHz (first 16397, next 131) ok
+CPU clock .......... 3.58 MHz (first 16397, next 135) ok
 serial port (ACIA) .    9600 baud ok
 SPI devices ........ SD cards 0 ok
 I2C bus ............ no devices ok
@@ -372,8 +372,9 @@ slot cards ......... all empty ok
 hwtest: all passed
 ```
 
-This book's Hydra runs at 3.58 MHz, with no time chip (see the preface). On a 2.0A board at full speed, the
-`CPU clock` line shows 7.16 MHz, and the `I2C bus` line finds the time chip.
+This book's Hydra runs at 3.58 MHz, with no time chip (see the preface). On a 2.0A board, the
+`CPU clock` line shows both speeds, 7.16 and 3.58 MHz, the `BIOS ROM` line shows how many pages its chip has, and the
+`I2C bus` line finds the time chip.
 
 A test that fails says what it found, which tells you where to look. To leave the hardware test, press <kbd>R</kbd>:
 the Hydra starts again. (The test uses all of the Hydra's memory, so anything in memory is lost.)

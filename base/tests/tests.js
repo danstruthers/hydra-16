@@ -22,6 +22,14 @@ function call(name) {
   return m[1].slice(2) + ' ' + m[1].slice(0, 2);
 }
 
+// The hardware test's output as the terminal shows it (its steps are rewritten in place, with backspaces), and which of
+// these it hasn't: the checks of the tests of it (hwt...)
+const shown = out => [...out].reduce((s, c) => c === '\b' ? s.slice(0, -1) : s + c, '');
+const hwtShows = (out, lines) => lines.filter(l => !shown(out).includes(l)).map(l => 'not in its output: ' + JSON.stringify(l));
+// A BIOS ROM's image with W line bit n stuck low, its pages of size bytes; or with a bad byte at a place
+const wStuck = (b, n, size) => Buffer.concat([...Array(b.length / size).keys()].map(p => b.subarray((p & ~(1 << n)) * size, ((p & ~(1 << n)) + 1) * size)));
+const badByte = (b, at) => { b[at] ^= 0x10; return b; };
+
 module.exports = {
   IRQ_OFF_MAX,
   tests: [
@@ -45,6 +53,45 @@ module.exports = {
       name: 'post-w', what: 'POST on a 2.0A board: a W line above W3 (W4: its page reads as page 0, the page number\'s byte) is bad, and said in two digits',
       init: 'wozmon', cycles: 20e6, jsOnly: BIOS_JS_ONLY, get machine() { const b = bios20(); b[17 * 4096 - 1] = 0; return { board: '2.0A', bios: b }; },
       expect: [' W:10\n', 'POST found faults: W lines', 'T1 00> '],
+    },
+    {
+      name: 'hwt', what: 'the hardware test (a T typed during POST), all its tests, quick, on the board as it is: every one passes; a 2.0A\'s 128 BIOS pages, both its speeds, its ports\' and its time chip',
+      init: 'wozmon', cycles: 100e6, machine: { input: 'TāA' },
+      expect: ['Hydra-16 hardware test', 'hwtest: all passed'],
+      check: (m, out) => hwtShows(out, ['CPU ................ ok', 'shared RAM ......... ok', 'task RAM ........... ok', 'RAM modules ........ 0 1 2 ', 'paged ROM .......... ok',
+        ...(m.board === '2.0A' ? ['BIOS ROM ........... 128 pages ok', 'CPU clock .......... 7.16 MHz, slow 3.58, slot 0 7.16 ok', 'devices 6F (time chip ']
+          : ['BIOS ROM ........... ok', 'CPU clock .......... 3.58 MHz ', 'no devices ok'])]),
+    },
+    {
+      name: 'hwtwdc', what: 'the hardware test with a WDC W65C51N, whose TDRE is always set: a character\'s time after each at either board\'s clock (its menu whole), and slot 0 slow without J5',
+      init: 'wozmon', cycles: 20e6, machine: { acia: 'wdc', j5: false, input: 'TāSāKāC' },
+      expect: ['X  slot cards            H  hold a task (probe)    M  probe a RAM module', 'serial port (ACIA) . WDC 65C51 (TDRE always set) ok', 'I2C bus ............ '],
+      check: (m, out) => m.board === '2.0A' ? hwtShows(out, ['slow 3.58, slot 0 3.58 ok']) : [],
+    },
+    {
+      name: 'hwtprobe', what: 'the hardware test\'s M, a RAM module that isn\'t there: its select named by its memory slot\'s contact, or a 1.8D\'s card header\'s pin',
+      init: 'wozmon', cycles: 20e6, machine: { modules: 3, input: 'TāMĀ4Ā Ā' },
+      expect: ['nothing answers: it reads 80 whatever is written', 'released', 'hwtest: failed: 1'],
+      check: (m, out) => hwtShows(out, m.board === '2.0A' ? ['4 memory slot 1 (J2), chip 1\n  data lines (contacts 4-18, even): nothing', 'check its select, contact 34 (nBRC4_S)']
+        : ['data lines (J2 pins 1-8): nothing', 'check its select, J1 pin 22 (nBRC4_S)']),
+    },
+    {
+      name: 'hwtbios', what: 'the hardware test\'s 7 on a 2.0A: a W line stuck low (W5: each page above reads as another, whole), eight pages told',
+      init: 'wozmon', cycles: 20e6, jsOnly: BIOS_JS_ONLY, get machine() { return { board: '2.0A', bios: wStuck(bios20(), 5, 4096), input: 'Tā7' }; },
+      expect: ['hwtest: failed: 1'],
+      check: (m, out) => hwtShows(out, ['FAIL page 20 (W line 5) page 21 (W line 5)', 'page 27 (W line 5) (stopped at 8 faults)\n']),
+    },
+    {
+      name: 'hwtbios128', what: 'the hardware test\'s 7 on a 2.0A with a 128K chip (32 pages) and a bad byte in a page the kernel doesn\'t use',
+      init: 'wozmon', cycles: 20e6, jsOnly: BIOS_JS_ONLY, get machine() { return { board: '2.0A', bios: badByte(bios20(), 0x1F800).subarray(0, 0x20000), input: 'Tā7' }; },
+      expect: ['hwtest: failed: 1'],
+      check: (m, out) => hwtShows(out, ['FAIL page 1F\n']),
+    },
+    {
+      name: 'hwtbios18', what: 'the hardware test\'s 7 on a 1.8D: a bad byte in the upper half of a page (the fixed page\'s copy there)',
+      init: 'wozmon', cycles: 20e6, jsOnly: BIOS_JS_ONLY, get machine() { return { board: '1.8D', bios: badByte(images.bios(ROOT, images.built(ROOT), '1.8D'), 0x177F0), input: 'Tā7' }; },
+      expect: ['hwtest: failed: 1'],
+      check: (m, out) => hwtShows(out, ['FAIL page B (F000-FEFF)\n']),
     },
     {
       name: 'wozmon', what: 'the monitor on ser (raw): examine (the reset vector), store and a block, L\'s instructions and K\'s bytes, R (a program calling PUTC), Ctrl-C out of a loop and a BRK\'s note (the prompt again), Escape, Backspace, lower case',

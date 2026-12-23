@@ -131,8 +131,8 @@ ask the BIOS which chip it's built for (`BIOS_ACIA`, `$FDFE`).  Changing the chi
 * The paged ROM's images already allow for the board's swapped bank halves and crossed bank bits: burn them as they
   are.
 * The BIOS ROM and the paged ROM must come from the **same build**: the modules are built against that kernel's calls,
-  and the hardware test checks every chip against the checksums the build stored.  (Each BIOS ROM page has two bytes
-  that make its checksum 0: so the stored checksums are the same for either BIOS image.)
+  and the hardware test checks every chip against the checksums the build stored.  (The BIOS ROM's pages carry their own:
+  two bytes in each that make its checksum 0.  So the test passes any good BIOS image, for either serial chip or board.)
 * So must **all the paged ROM chips**: after a new build, burn every `prom` file again, not just the one whose code
   changed.  The checksums of all of them are in `prom0.bin`, and the system's modules and ROM disk run across the
   chips.  An older chip shows in the hardware test as `U32: 31 of 32 banks wrong`.
@@ -299,7 +299,8 @@ For a closer look at any fault, run the hardware test.
 ## The hardware test
 
 A test of as much of the board as software can reach, for bringing a board up or chasing a fault.  It's a program of
-its own in paged ROM bank 1, the same in both systems' ROMs.  It takes the machine over: interrupts off, its own polled
+its own in paged ROM bank 1 (`base/hwtest`), the same in the base's and HydraOS's ROMs, and for both boards: the BIOS tells
+it which it's on.  It takes the machine over: interrupts off, its own polled
 serial I/O at 9600 8N1 (it finds out for itself whether the serial chip is a Rockwell R65C51 or a WDC W65C51N, so
 the one image serves both, whatever the system was built for), no calls into the system.  Its memory tests overwrite everything, so it ends with a reset.
 
@@ -313,8 +314,8 @@ the one image serves both, whatever the system was built for), no calls into the
 
 | Key | Does |
 | :-- | :--- |
-| `A` | All the tests, quick: every bank's marks, and every byte of a sample of the memory (about 25 seconds, measured at 3.58 MHz: 2.0A's slow mode) |
-| `F` | All the tests, full: every byte of every bank, in every task (about 4 minutes, measured at 3.58 MHz with three modules: one memory card) |
+| `A` | All the tests, quick: every bank's marks, and every byte of a sample of the memory (about 25 seconds, measured at 3.58 MHz on a 1.8D; some 10 on a 2.0A, in the emulator) |
+| `F` | All the tests, full: every byte of every bank, in every task (about 4 minutes, measured at 3.58 MHz on a 1.8D with three modules; a minute and a half on a 2.0A with one memory card, in the emulator) |
 | `L` | All the quick tests, again and again until a key: a count of passes and failures after each (for an intermittent fault) |
 | `R` | Reset: the machine starts again, through POST |
 
@@ -325,7 +326,7 @@ Each test prints its name, what it found, then `ok` or `FAIL` and the fault.  A 
 CPU ................ ok
 RAM modules ........ 0 1 2 ok
 shared RAM ......... FAIL bank 04 8000 bits 08
-CPU clock .......... 7.16 MHz ok
+CPU clock .......... 7.16 MHz, slow 3.58, slot 0 7.16 ok
 SPI devices ........ SD cards 0 ok
 hwtest: failed: 1
 ```
@@ -347,15 +348,15 @@ crossed address line shows up as well as a bad data line.  "Bits" are hex masks 
 | `4` | RAM bank registers | Each task's `$00` (U16 and U17; on a 1.8D board, 1.8D's IC1 and IC2): set to each bank and read at once; then all 16 tasks set to their own banks first and read afterwards; then lines 4-7 | `at once: task F: D>F` (set to `$FD`, it read bank `$FF`'s mark: a cell that doesn't hold its value); `all set, then read: ...` (right at once, wrong later: writing one register disturbs another).  `skipping banks ...` is information: task 0 alone reads those wrong, so the shared RAM is at fault (test 3) |
 | `5` | task RAM | Each task's RAM is its own (a mark in each), then every task's page zero, stack page and `$0200-$7FFF`, tasks 0 to F.  Task 0's page zero and stack are kept in shared bank `$F0` while they're tested: the copy is read back before they're touched, and read back again after they're put back | the task, where, the bad bits; or `task F has task B's mark: U7 A17 (pin 30)`; or `task 0: its copy in shared bank F0 (test 3) at 8105 bits 10` (the shared RAM didn't keep the copy: task 0's page zero and stack aren't tested); or `task 0: page 0 and stack not put back: 01FE (U7, or the shared RAM: test 3)` (they didn't come back right in 8 tries: the test can't go on, and the menu comes back).  (On a 1.8D board the shared bank's chip is named: U25) |
 | `6` | RAM modules | Which modules there are; each bank of each has its mark in each task (at `$8000`, and its complement at `$9FFF`); every byte of each module's first bank (full: every bank, in every task) | the bank, the task, where, the bad bits: `bank 20 task B 9FFF bits 80`.  It goes on after a fault, each one after the first on a line of its own, up to 8 (`stopped at 8 faults`): what they have in common is the clue (the same bit: a data line; always `9FFF`: an address line; one task: a T line; one module's banks: that chip; every module on one card: that card or its slot; `M` and the module's number names the contact) |
-| `7` | BIOS ROM | A CRC of each 4K page against the build's checksums, the fixed page among them (on a 1.8D board, each 8K page) | `page N`, and `(W line n)` if it reads as another page |
+| `7` | BIOS ROM | A CRC of each 4K page, which the build makes 0, and its number; the fixed page's at `$F000` too (on a 1.8D board, with every page).  On a 2.0A it shows how many pages the chip has: `128 pages`, or 64 or 32 for a smaller one (an '040 that shows 64 has `W6` stuck low) | `page N`, and `(W line n)` if what's there is another page, whole; `fixed page` (on a 1.8D board, `page N (F000-FEFF)`).  It stops at 8 faults |
 | `8` | paged ROM | A CRC of each 16K bank in use, in every chip (U31, U32, U34), and the bank lines | `bank NN`, each chip's bad banks followed by its socket: `bank 22 bank 2A (U32)`; `U32: 31 of 32 banks wrong: not this build's prom1.bin, or not seen` if more than half the chip's banks are bad (burn all the paged ROMs from one build; or the chip isn't seated, or its select is bad); `bank line n` |
 | `I` | interrupts | No IRQ line active with the devices quiet (a Vera X's VERA too: `vid` leaves its VSYNC on); the vector RAM (all 16 entries, two patterns); `BRK` through entry `V`; the VIA's, the ACIA's (a Rockwell's: a WDC chip's transmitter can't interrupt) and the YM2151's interrupts on their lines, one at a time, then all at once in priority order | `an IRQ line is held active: IRQ on line N`; `vector entry N wrote .. read ..`; the device and `no IRQ` or the line it came on; `unasked: IRQ on line N` |
 | `V` | VIA | Timer 1's latches, the shift register and IER read back; the timers counting and their flags | the part |
 | `Y` | sound chip | The YM2151's busy flag (set by a write, then clear), and its timers' flags | `always busy (no chip?)`, `never busy`, `timer A`, ... |
-| `K` | CPU clock | The CPU's clock against the VIA's timer, at both speeds (7.16 MHz, and 3.58 MHz with `W7` set); a slow port's wait; slot 0's speed (J5).  On a 1.8D board, against the YM2151's (`SND_CLK`): it shows 0.89, 1.79, 3.58 or 7.16 MHz, which must be what the ROM is built for | the clock and what it should be, or `not a clock the board has` |
+| `K` | CPU clock | The VIA's clock against the YM2151's (`SND_CLK`), then the CPU's against the VIA's timer, at both speeds (7.16 MHz, and 3.58 MHz with `W7` set); a slow port's wait (the YM2151's); slot 0's speed, which it shows: 7.16 with J5 fitted, else 3.58.  On a 1.8D board, against the YM2151's (`SND_CLK`): it shows 0.89, 1.79, 3.58 or 7.16 MHz, which must be what the ROM is built for | the part that's wrong and the cycles it took: `full speed`, `slow mode (W7)`, `a slow port's wait`, `the VIA's clock`.  On a 1.8D board, the clock and what it should be, or `not a clock the board has` |
 | `S` | serial port | DCD and DSR active; the control and command registers; a programmed reset; a character's time at 9600 baud (on a Rockwell chip; a WDC chip, whose TDRE never clears, is named instead) | the register, or the character's time in cycles |
 | `P` | SPI devices | Information: each of devices 0-7 is sent an SD card's reset (CMD0); the SD cards that answer are shown | |
-| `C` | I2C bus | SCL and SDA high when released and each low alone when pulled low; then information: the devices that answer, at `$08-$77` (`$6F` is the time chip, U22) | the lines' levels |
+| `C` | I2C bus | SCL and SDA high when released and each low alone when pulled low; then information: the devices that answer, at `$08-$77`.  `$6F` is the time chip, U22, which a 2.0A must have: it's shown running, or stopped (never set) | the lines' levels; `no time chip at 6F (U22)`; `the time chip's oscillator doesn't run (its crystal)` |
 | `X` | slot cards | Information: the slot ports (`1A` = slot 1, select A) that don't read as empty | |
 | `H` | hold a task (probe) | Not a test, and not in `A`, `F` or `L`: every task's RAM bank register set to `$F0` + the task, then the task you type (0-F) held in `T`, its bank read over and over until a key.  Meanwhile, measure T0-T3 (U16 and U39 pins 21, 23, 24, 25) and `RAMB0-7` (U16 pins 11, 12, 13, 15, 16, 17, 18, 19) with a probe; on a 1.8D board, T0-T3 at 1.8D's IC1-IC4 pins 1, 15, 14, 13 and `RAMB0-7` at IC1 and IC2 pins 5, 7, 9, 11 | |
 | `M` | probe a RAM module | Not a test, and not in `A`, `F` or `L`: the module you type (0-E), on its card.  Its data lines (bank `$m0`'s first byte written and read back: walking ones and zeros, `$00`, `$FF`, `$55`, `$AA`); its address lines A0-A12, as POST tests them; its bank lines (`RAMB0-3`: banks `$m8`, `$m4`, `$m2` and `$m1` each their own); its task lines (`T0-T3`: tasks 8, 4, 2 and 1 each their own).  Then bank `$m0` read over and over until a key: the module's select (`nBRCm_S`, its chip's ~CE: contact 32, 34, 36 or 38 of its memory slot) stays low, and `nWOE` (contact 22) pulses with each read.  A module that works in one slot but not another is the slot's contacts or joints | each bad line and its memory slot contact: `D3 (contact 10) reads 1`, `A5 (contact 13)`, `RAMB3 (contact 30)` (bank bit 2: [the crossed bits](quirks.md#the-crossed-bank-bits)), `T1 (contact 31)`; or `nothing answers: it reads 80 whatever is written` (no chip drives the data lines, and the bus keeps the address's high byte: the card in its slot, its select, `nWOE` and `nWWE` (contacts 22 and 37), +5 V (1, 40) and GND (2, 20, 39)).  On a 1.8D board the pins are the card headers': J1 pin 18 + m the select, pulsing on every card in the stack it reaches; J2 pins 1-8 the data lines, 12-24 the address lines; J1 pins 9-12 the bank lines, 5-8 the task lines |

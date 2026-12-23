@@ -190,7 +190,7 @@ module      wozmon      ; (task 1: the monitor)
 ```
 
 Bank 0's first 512 bytes hold a signature line and the ROM disk's partition table (HydraOS's `/rom`); bank 1 is the
-hardware test with the checksums of every ROM; the modules start at bank 2.  A module of two banks or more is at
+hardware test with every paged ROM bank's checksum; the modules start at bank 2.  A module of two banks or more is at
 `$A000` of its first, its banks in a row.  A module of one bank is **packed**: the build links it at the page
 where `romimg.js` finds room for it (in bank 0 after the directory, in the free top of another module's last bank,
 or in a bank of its own), so several small ones share a bank.  The kernel reads a module's header at its page, and

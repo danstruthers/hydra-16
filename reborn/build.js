@@ -446,8 +446,8 @@ function prog(dir) {
   return bin;
 }
 
-// The hardware test (bank 1 of the old system's paged ROM image) and a rom.txt's list: the base's
-const { hwtest, readManifest, HWTEST_IMAGE } = base;
+// The hardware test (paged ROM bank 1) and a rom.txt's list: the base's
+const { hwtest, readManifest } = base;
 
 function build(opt = {}) {
   const say = opt.quiet ? () => {} : s => console.log(s);
@@ -509,7 +509,7 @@ function build(opt = {}) {
 
   // hylang's snapshot (the module hysnap: its heap with its library loaded, taken in the emulator), then the paged ROM
   const manifest = readManifest(at('modules', 'rom.txt'));
-  const hwt = hwtest(), bios = baseBuilt.bios;                // (The 1.8D's: the snapshot's machine is one)
+  const hwt = hwtest(), bios = baseBuilt.bios;                // (The 1.8D's BIOS: the snapshot's machine is one)
   if (manifest.modules.includes('hysnap')) {
     const s = hysnap.build({ root: ROOT, modules, names: manifest.modules, rc: tests.t_rc, hwtest: hwt, bios });
     say('hylang\'s snapshot (hysnap): ' + s.bytes + ' bytes, ' + s.pages + ' pages of cells and ' + s.blobBytes + ' bytes of blobs; hylang\'s id $' +
@@ -526,9 +526,8 @@ function build(opt = {}) {
     const { dir, objdir } = dirOf(n);
     modules[n] = base.relinkModule(dir, objdir, at('obj', 'modules'), page, modules[n].length);
   }
-  if (!hwt) say('(no ' + path.relative(ROOT, HWTEST_IMAGE) + ': the paged ROM has no hardware test)');
   const { image, entries, disk, banks, chips } = romimg.build({ modules: manifest.modules.map(n => ({ file: n, data: modules[n] })), init: manifest.init,
-    hwtest: hwt, bios, romfs: romfs.manifest(at('romfs', 'romfs.txt')) });
+    hwtest: hwt, romfs: romfs.manifest(at('romfs', 'romfs.txt')) });
   for (const f of fs.readdirSync(at('bin')).filter(f => /^prom\d*\.bin$/.test(f))) fs.rmSync(at('bin', f));   // (The last build's)
   for (let k = 0; k < chips; k++) fs.writeFileSync(at('bin', 'prom' + k + '.bin'), image.subarray(k * romimg.CHIP, (k + 1) * romimg.CHIP));
   fs.writeFileSync(at('obj', 'build.json'), JSON.stringify({ acia: opt.acia || 'rockwell' }) + '\n');

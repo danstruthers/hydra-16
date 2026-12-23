@@ -77,7 +77,7 @@ function baseImage(t) {
   if (!sys.includes(t.init) && !own.includes(t.init)) own.unshift(t.init);
   const own_ = n => bin(fs.existsSync(path.join(BASE, 'obj', 'tests', n + '.bin')) ? 'tests' : 'modules', n);
   const mods = [...sys.map(n => ({ file: n, data: bin('modules', n) })), ...own.map(n => ({ file: n, data: own_(n) }))];
-  return romimg.build({ modules: mods, init: t.init, hwtest: hwtest(), bios: images.bios(BASE, built().acia) }).image;
+  return romimg.build({ modules: mods, init: t.init, hwtest: hwtest() }).image;
 }
 const image = t => t.system === 'base' || !env.image ? baseImage(t) : env.image(t);
 

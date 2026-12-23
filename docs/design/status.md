@@ -243,8 +243,8 @@ made.  The book describes 2.0A as the software will support it,
 with 1.8D's differences noted ([the hardware](../02-hardware/README.md)).
 
 Software still to do for 2.0A: `board/CHANGES-2.0A.md`, *Software*, by the steps of [the plan](plans/BOARD_2.0A.md) (the BIOS ROM's 4K pages,
-the emulator's `--board 2.0A`, the board's own images, which start on it at its clock, the time chip and slow mode's calls are done: below;
-15 modules everywhere, the ROM's checksums, the switch register and hwtest are to do); and from 1.9A, the storage driver's path through
+the emulator's `--board 2.0A`, the board's own images, which start on it at its clock, the time chip, slow mode's calls, the ROM's checksums and hwtest are
+done: below; SPI by the shift register is to do); and from 1.9A, the storage driver's path through
 the VIA's shift register (the SPI bus still bit-banged), with a test that finds a 1.8D board or a card that won't take
 mode 3; dropping the kernel's `T2_ON` write of the ACR (`base/kernel/irq.s`), which could land in the middle of a
 shift-register byte; and the VIA's shift register and the SPI glue in the emulator.
@@ -350,6 +350,10 @@ Later, for the 2.0A board ([the plan](plans/BOARD_2.0A.md), step 2, December 202
     fast.  rc has `speed`, a built-in (a program could only change its own); C `hy_speed`; hylang `speed` and HyForth
     `slow`, `fast`, `slow?` (`lib proc`); BASIC `SPEED$`, a string and not a statement, so no program's variable
     `SPEED` is lost.  A 1.8D board takes them all and stays at 3.58 MHz.
+20. **The BIOS ROM's pages carry their own checksums** (step 7): two bytes in each 4K page make its CRC 0 (the last two before
+    its number; the fixed page's at `$FEFE`, of what the CPU can read of it).  The hardware test's table in the paged ROM
+    had them before, for one board's 8K pages.  So one paged ROM tests any build's BIOS, on either board, in a chip of
+    any size, and a page that reads as another whole one names the `W` lines at fault.
 
 ## Phase 0: foundations
 
@@ -366,7 +370,7 @@ Later, for the 2.0A board ([the plan](plans/BOARD_2.0A.md), step 2, December 202
 
 | Step | | Notes |
 |---|---|---|
-| 1.1 Reset and POST | Done | The reset stub on every page, `T U V W` set; POST on page 4: each T line at four places in a task's memory, shared RAM, the W lines, the paged RAM's U, bank, data and address lines, the RAM modules found; a T typed during it starts the hardware test (`old/os_rom/hwtest`, in paged ROM bank 1, its checksums made for reborn's images; since 2026-12-18 its long tests show where they are, `task 5` rewritten in place, and the task RAM test keeps two copies of task 0's page zero and stack in shared bank `$F0`, checked before they're relied on and after they're put back: a bad U25 is a FAIL, not a hang; and its paged ROM test checks every chip, the build's checksums covering every bank in use (the first two sockets' 64 before), with the socket named, `bank 22 (U32)`, or `U32: 31 of 32 banks wrong: not this build's prom1.bin`; and `M` probes a RAM module: its data lines, A0-A12, `RAMB0-3` and `T0-T3`, each bad one with its J1 or J2 pin, then its bank read till a key, for a logic probe on its select; and its RAM modules test lists up to 8 faults, not the first alone, a bad mark with which of its two bytes and its bad bits, `bank 20 task B 9FFF bits 80`, each byte read once) |
+| 1.1 Reset and POST | Done | The reset stub on every page, `T U V W` set; POST on page 4: each T line at four places in a task's memory, shared RAM, the W lines, the paged RAM's U, bank, data and address lines, the RAM modules found; a T typed during it starts the hardware test (`base/hwtest` since 2026-12-23, `old/os_rom/hwtest` before, in paged ROM bank 1; since 2026-12-18 its long tests show where they are, `task 5` rewritten in place, and the task RAM test keeps two copies of task 0's page zero and stack in shared bank `$F0`, checked before they're relied on and after they're put back: a bad U25 is a FAIL, not a hang; and its paged ROM test checks every chip, the build's checksums covering every bank in use (the first two sockets' 64 before), with the socket named, `bank 22 (U32)`, or `U32: 31 of 32 banks wrong: not this build's prom1.bin`; and `M` probes a RAM module: its data lines, A0-A12, `RAMB0-3` and `T0-T3`, each bad one with its J1 or J2 pin, then its bank read till a key, for a logic probe on its select; and its RAM modules test lists up to 8 faults, not the first alone, a bad mark with which of its two bytes and its bad bits, `bank 20 task B 9FFF bits 80`, each byte read once) |
 | 1.2 The kernel task and the per-task areas | Done | `include/layout.inc`; quick looks in `kernel/kdefs.inc`; the build refuses a module that writes T, V or W (`tools/check.js`) |
 | 1.3 Spike S1 | Done | Above |
 | 1.4 Spike S2 | Done | Above; in RAM, in a RAM bank and in a shared bank |
