@@ -1,10 +1,10 @@
 ## **IDML: the interlinked document markup language**
 
-*A specification* (December 2026), built in danlang's prototype of the grid: `lib/idml.dl`, `looks.dl`, `page.dl` and
-`layout.dl`.  What's marked **new** came with the [looks](#3-looks), IDML's own way to say how a page is shown, and is in
-danlang's branch `feature/looks`.  Not built: what a program does with it on a screen ([part 5](#5-on-a-terminal)), and
-pictures, whose content alone is shown.  The programs that show pages, `textsurf` and `surf`,
-have [a plan of their own](plans/GRID.md).
+*A specification* (December 2026), built in danlang's prototype of the grid: `lib/idml.dl`, `looks.dl`, `page.dl`,
+`layout.dl` and `ansi.dl`.  What's marked **new** came with the [looks](#3-looks), IDML's own way to say how a page is shown, and is in
+danlang's branch `feature/looks`, and so is a page [on a terminal](#5-on-a-terminal), which `textsurf` shows.  Not built:
+pictures, whose content alone is shown, and `surf`, for a graphical screen.  The two programs have
+[a plan of their own](plans/GRID.md).
 
 IDML is text with elements in it.  A plain text file is a document already, and everything else is one form:
 `~name(attribute: value){content}`.
