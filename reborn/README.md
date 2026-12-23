@@ -46,15 +46,16 @@ node build.js prog DIR              a program of your own, DIR/*.s into DIR/NAME
 node sim/test.js                    the regression tests, with their time budgets: as many at a time as the CPU has
                                     cores, each in a process of its own (-j N: N at a time; -j 1, one after another)
 node sim/test.js irq -v             one test, with its output
+node sim/test.js --board both       on a 1.8D board (the default), then on a 2.0A (--board 2.0A: that alone)
 node sim/test.js --dl               the same tests in the danlang emulator (sim/dl: danlang's Release build, ../danlang
                                     or $DANLANG), judged the same way
 node ../docs/build/docpdf.js        ../docs/hydra-16.pdf, the book as one PDF to print (Edge or Chrome prints it):
                                     after changing the book, made again and committed with it
 ```
 
-`build.js --clock 2` builds for a CPU at 7.16 MHz (a 1.8D board's jumper J8).  The kernel is built for both serial chips U3 can be:
-`bin/bios_wdc.bin` for a WDC W65C51N (what the board's parts list has), `bin/bios_rockwell.bin` for a Rockwell R65C51;
-the paged ROM is the same for both (`--acia wdc` leaves `obj/` the WDC build's, for the tests).  The ROM images in `bin/` (`bios_rockwell.bin`,
+The kernel is built for both serial chips U3 can be, `bin/bios_wdc.bin` for a WDC W65C51N (what the board's parts list
+has), `bin/bios_rockwell.bin` for a Rockwell R65C51, and for both boards: those are a 2.0A's, and a 1.8D's are
+`bin/bios18_wdc.bin` and `bin/bios18_rockwell.bin`.  The paged ROM is the same for all (`--acia wdc` leaves `obj/` the WDC build's, for the tests).  The ROM images in `bin/` (`bios_rockwell.bin`,
 `bios_wdc.bin`, `prom0.bin` ...), and the web page made from them (`hydra-16.html`), are in Git, for programming the chips (and running the emulator) without a
 toolchain: rebuild and commit them with a change to what's in them (and a merge's conflict in one: rebuild).  The
 rest of `bin/`, and `obj/`, are the build's (`bin/sdk/asm` and `bin/sdk/c` are the SDKs, whole, to take away).

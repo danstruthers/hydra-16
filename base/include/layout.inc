@@ -273,8 +273,6 @@ PF_RAM          = $08           ;   a RAM module or shared chip with bad lines (
 .assert     K0_STEP + 8 <= K0_FORES && K0_SCHED_END <= PROG_ZP_END, error, "The scheduler's bytes overlap"
 
 TICK_HZ         = 200
-TICK_LATCH      = (CLK_CPS + TICK_HZ / 2) / TICK_HZ - 2     ; Timer 1 free-running: latch + 2 cycles a period
-.assert     TICK_LATCH < $10000, error, "The tick doesn't fit VIA timer 1"
 
 ; ---- The kernel task's tables (task 0's RAM, from $0400)
 K_WAKE_LO       = $0400         ; (16) Each sleeping task's wake time (a tick count): low bytes ...

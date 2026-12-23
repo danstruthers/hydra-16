@@ -64,7 +64,7 @@ go to J27 and every slot.
 | File | What it is |
 | :--- | :--------- |
 | `NN` | The device at address NN (7 bits, two hex digits, `08`-`77`): a write sends its bytes to it, a read reads from it, one transaction a request (64 bytes at most).  A device that doesn't answer: `E_IO` |
-| `ctl` | `speed N` (kHz, 1-100; at 3.58 MHz it tops out near 40 kHz), `subaddress N` (0, 1 or 2); `act`: the input controller's activity light on, out again 0.3 s after the last `act` (the storage driver's, as it reads and writes a card); once `kdev` has looked for the controller and found none, `E_NODEV`, and the storage driver stops sending it |
+| `ctl` | `speed N` (kHz, 1-100; it tops out near 80 kHz, and at 3.58 MHz near 40), `subaddress N` (0, 1 or 2); `act`: the input controller's activity light on, out again 0.3 s after the last `act` (the storage driver's, as it reads and writes a card); once `kdev` has looked for the controller and found none, `E_NODEV`, and the storage driver stops sending it |
 
 **Listing `/dev/i2c`** shows the devices that answer: `ls /dev/i2c` is a bus scan.
 

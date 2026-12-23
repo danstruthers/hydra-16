@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawn, execFile } = require('child_process');
 const { createVera } = require('../../../base/sim/lib/vera.js');
-const { defaultModules, defaultBoard } = require('../../../base/sim/lib/machine.js');
+const { defaultModules, defaultBoard, BOARDS } = require('../../../base/sim/lib/machine.js');
 const images = require('../../../base/tools/images.js');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -48,10 +48,9 @@ function writeSpec(t, m, opt, dir, extra) {
   const out = [];
   const set = (name, value) => out.push('(set! {' + name + '} ' + value + ')');
   const acia = m.acia === 'wdc' ? 'wdc' : 'rockwell', v20 = (m.board || defaultBoard()) === '2.0A';
-  let bios = m.bios || images.file(ROOT, 'bios', acia);       // (The machine's chip's BIOS; a 2.0A board's, written here)
-  if (v20 && !m.bios) { bios = path.join(dir, 'bios.bin'); fs.writeFileSync(bios, images.bios(ROOT, acia, '2.0A')); }
+  const bios = m.bios || images.biosFile(ROOT, acia, v20 ? '2.0A' : '1.8D');   // (The machine's chip's and board's BIOS)
   out.push('(def {spec-bios spec-prom} ' + dlPath(bios) + ' ' + dlPath(path.join(dir, 'prom.bin')) + ')');
-  set('spec-cycles', t.cycles);
+  set('spec-cycles', extra.cycles || t.cycles);
   set('spec-init', t.expect ? '""' : dlStr(t.init));
   set('spec-expect', t.expect ? dlList(t.expect.map(e => dlStr(e))) : 'NIL');
   set('spec-marks', dlList(extra.marks.map(dlStr)));
@@ -133,7 +132,7 @@ function lookAgain(t, machine, dir, snaps, out) {
   });
 }
 
-// Test t run in danlang.  extra: { image (the paged ROM), marks, bootDone, peer (a PC host or an XMODEM peer: push,
+// Test t run in danlang.  extra: { cycles (its limit), image (the paged ROM), marks, bootDone, peer (a PC host or an XMODEM peer: push,
 // send) }.  OUT: (a promise) { m: the machine as the checks see it, marks: { name: cycle } }
 async function runDl(t, machine, opt, extra) {
   const dir = path.join(ROOT, 'obj', 'dl', t.name);
@@ -195,7 +194,9 @@ async function runDl(t, machine, opt, extra) {
   for (const [i, at] of Object.entries(r.marks)) marks[extra.marks[+i]] = at;
   const viaR = new Array(16).fill(0);
   viaR[0x0C] = r.via.pcr;
+  const board = machine.board || defaultBoard();
   const m = {
+    board, clock: machine.clock || BOARDS[board],
     cpu: { cyc: r.cycles, halted: r.halted || '' },
     out,
     iOffTop: r.ioff,

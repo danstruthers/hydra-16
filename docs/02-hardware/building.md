@@ -115,7 +115,7 @@ The ROM images are already built, in the repository:
 
 The BIOS ROM is the one image that depends on the serial chip in U3: `bios_wdc.bin` for a **WDC W65C51N**, the part
 the parts list gives ([its fault](quirks.md#the-serial-ports-clock)), `bios_rockwell.bin` for a **Rockwell R65C51**
-(what 1.8D's schematic names).  The paged ROM is the same for both: its serial drivers
+(what 1.8D's schematic names).  **A 1.8D board has its own**, `bios18_wdc.bin` or `bios18_rockwell.bin` (below).  The paged ROM is the same for both: its serial drivers
 ask the BIOS which chip it's built for (`BIOS_ACIA`, `$FDFE`).  Changing the chip in U3 means reprogramming U6 alone.
 
 * Burn each file from offset 0, and verify it.  A paged ROM image is exactly one chip, 512K.  The BIOS ROM's image
@@ -125,9 +125,9 @@ ask the BIOS which chip it's built for (`BIOS_ACIA`, `$FDFE`).  Changing the chi
 * Mark each chip with its file and socket before it leaves the programmer: the four paged ROMs look alike.
 * The images run the CPU at **7.16 MHz**: the BIOS sets `W7` as it starts, and a program can switch to slow mode,
   3.58 MHz, and back.  The VIA's timers count 7.16 MHz either way.
-* **A 1.8D board takes images built for it**: its BIOS ROM's 8K pages, its CPU at J7's 3.58 MHz.  (`node build.js
-  --clock 2` builds for its J8, 7.16 MHz, which its RAM path doesn't make: 3.58 MHz is the fastest speed shown to work
-  there.  The builds need cc65: [the emulator and the PC tools](../08-emulator.md) say how.)
+* **A 1.8D board takes the BIOS ROM built for it**: `bios18_wdc.bin` or `bios18_rockwell.bin`, 128K, for its
+  SST39SF010A: 8K pages, and the counts of a 3.58 MHz clock (jumper J7; the board's RAM path doesn't make J8's 7.16 MHz).
+  Neither board starts with the other's.  The paged ROM's images are the same for both.
 * The paged ROM's images already allow for the board's swapped bank halves and crossed bank bits: burn them as they
   are.
 * The BIOS ROM and the paged ROM must come from the **same build**: the modules are built against that kernel's calls,
@@ -250,7 +250,7 @@ is good.
 | `OS:` | `0` | The same at `$03FF` |
 | `HI:` | `0` | The same at `$7FF0`, the top of task RAM |
 | `SH:` | `S` | Shared bank `$F0` is **S**hared between tasks 0 and 1 (`X`: it isn't: the bank registers or the shared RAM are at fault) |
-| `W:` | `0` | A mask of the `W` page lines (`W0-W6`) that don't select their BIOS ROM page (each page holds its own number) |
+| `W:` | `0` | A mask of the `W` page lines (`W0-W6`) that don't select their BIOS ROM page (each page holds its own number); two digits if one of W4-W6 is bad.  A chip smaller than 512K shows nothing here (a 1.8D board's test is of `W0-W3`) |
 
 A bad `T` line (the same bits in `ZP`, `ST`, `OS` and `HI`) is U12 (the `T` register; on a 1.8D board, 1.8D's U48), U21
 (its buffer to the memory slots) or U7's A15-A18 (pins 31, 2, 30, 1).  A bad `W` line is U15 (the `W` register), U27

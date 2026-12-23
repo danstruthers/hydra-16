@@ -26,6 +26,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { execFileSync } = require('child_process');
+const { BOARDS, defaultBoard } = require('../../../base/sim/lib/machine.js');
 
 function ld65() {
   return require('../../../base/build.js').tool('ld65');            // (The build's ld65)
@@ -208,7 +209,7 @@ function profile(o) {
 
 function report(r, o) {
   const lines = [];
-  const ms = c => (c / 3579.545).toFixed(0) + ' ms';
+  const ms = c => (c / (1000 * BOARDS[defaultBoard()])).toFixed(0) + ' ms';
   for (const n of r.order) {
     if (o.only && o.only.length && !o.only.includes(n)) continue;
     const s = r.segs.get(n);

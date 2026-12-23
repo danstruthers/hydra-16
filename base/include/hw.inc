@@ -1,14 +1,18 @@
 ; ****************************************************************************
-; hw.inc - the Hydra-16 V1 board, as the software sees it: the pseudo-registers, the bank registers, the I/O
-; ports and their chips, the IRQ lines, the clock.  Facts only: no OS layout here (that's kernel.inc).
+; hw.inc - the Hydra-16 board, as the software sees it: the pseudo-registers, the bank registers, the I/O
+; ports and their chips, the IRQ lines, the clocks.  Facts only: no OS layout here (that's kernel.inc).
 ; Source: docs/02-hardware/architecture.md.
 
-; ---- The CPU clock: a build-time setting on V1 (no clock register).  1 = 3.58 MHz (jumper J7), 2 = 7.16 MHz
-.ifndef CPU_CLOCK_MULT
-CPU_CLOCK_MULT  = 1
-.endif
-.assert     CPU_CLOCK_MULT = 1 .or CPU_CLOCK_MULT = 2, error, "CPU_CLOCK_MULT: 1 (3.58 MHz) or 2 (7.16 MHz)"
-CLK_CPS         = 3579545 * CPU_CLOCK_MULT      ; CPU cycles a second
+; ---- The board.  The kernel is built for each (BOARD, build.js's); everything else, the paged ROM's and the programs, is
+; the same for both, and asks the BIOS where it matters (BIOS_BOARD).  Two clocks: the VIA's (its timers count it: the
+; tick, a character's time) and the CPU's (a loop's time).  On a 2.0A the VIA's never changes, and the CPU's is halved in
+; slow mode (W_SLOW), so a loop's time is the shortest it can be
+BOARD_18        = 0             ; 1.8D: both 3.58 MHz; BIOS ROM pages of 8K; the ACIA's clock the CPU's / 2 (2.9% slow)
+BOARD_20        = $80           ; 2.0A: both 7.16 MHz; pages of 4K; the ACIA's own crystal.  (Bit 7: BIT tells them apart)
+VIA_CPS_18      = 3579545       ; The VIA's cycles a second ...
+VIA_CPS_20      = 7159090
+CPU_CPS_18      = 3579545       ;   and the CPU's (a 2.0A's at full speed)
+CPU_CPS_20      = 7159090
 
 ; ---- The pseudo-registers (system port $FFF0-$FFF3): 8-bit latches, read back whole.  No reset: the ROM sets them
 T_REGISTER      = $FFF0         ; The task: T0-T3 select $0000-$7FFF (zero page and stack included) and the bank registers
@@ -81,7 +85,8 @@ SPI_DEV         = $78           ; PB3-PB5: device 0-7; PB6: 1 for devices 8-15
 SPI_MISO        = $80           ; PB7 (an input; bit 7, so BIT puts it in N)
 SPI_DDR         = $7F           ; Port B's directions: all out but MISO
 
-; ---- ACIA, 65C51 (port 1, $FF10): the serial port.  Its clock is 1.790 MHz (V1 erratum): every rate is 2.9% slow
+; ---- ACIA, 65C51 (port 1, $FF10): the serial port.  Its clock is 1.8432 MHz, its own; a 1.8D board's 1.790 MHz, so
+; every rate there is 2.9% slow
 ACIA_DATA       = $FF10
 ACIA_STATUS     = $FF11         ; (Write: a programmed reset)
 ACIA_CMD        = $FF12
@@ -106,6 +111,7 @@ ACIA_CHIP       = ACIA_ROCKWELL
 .endif
 BIOS_ACIA       = $FDFE         ; The BIOS's chip, in the fixed page (ACIA_ROCKWELL or ACIA_WDC): the paged ROM's
                                 ;   serial drivers read it, so the paged ROM is one image for both
+BIOS_BOARD      = $FDFF         ; The BIOS's board, beside it (BOARD_18 or BOARD_20): what depends on the board asks it
 BIOS_SUMFIX     = $FEFE         ; (2) The BIOS's checksum's fix: a page's CRC ($E000-$FEFF) comes out 0 (tools/biosimg.js)
 
 ; ---- YM2151 (port 4, $FF40)

@@ -73,7 +73,9 @@ another page.  Its routines call each other with a plain `jsr`.
   through a far call.  The other pages may call a few of page 0's routines directly, those that need nothing in page 1.
 * W7, the CPU's speed, shares the register: every page change keeps it as it was.
 * **Page 0** also holds `BIOS_ACIA`, the serial chip the BIOS is built for (0 a Rockwell R65C51, 1 a WDC W65C51N),
-  which the paged ROM's serial drivers read.
+  which the paged ROM's serial drivers read; and beside it `BIOS_BOARD` (`$FDFF`), the board: `$80` a 2.0A, 0 a 1.8D.
+  A driver whose timing depends on the board asks it (`bit BIOS_BOARD`: minus on a 2.0A): the serial port's pacing, the
+  I2C bus's delay, an SD card's.
 * **Each page** holds its number (POST reads it) and two bytes that make its checksum (the hardware test's CRC) 0, set
   by the build.
 

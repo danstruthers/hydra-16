@@ -196,26 +196,14 @@ init:
 ; ****************************************************************************
 ; SPI
 
-; Pad the receive loop at 7.16 MHz, to keep SCLK at the 3.58 MHz build's rate (about 275 kHz): 18 cycles a bit
-; would be 398 kHz, too close to the 400 kHz an SD card allows while it starts.  Nothing at 3.58 MHz
-.macro SPI_PAD
-.if CPU_CLOCK_MULT > 1
-            nop
-            nop
-            nop
-            nop
-.endif
-.endmacro
-
 ; One bit in, MSB first: SCLK high (the device presents its bit), MISO sampled, SCLK low, the bit into .A.  IN: .Y
-; = the port with SCLK low; .X is the sample.  18 cycles
+; = the port with SCLK low; .X is the sample.  18 cycles (spi_recv's: some 200 kHz at 3.58 MHz)
 .macro SPI_BIT_IN
             inc         VIA_PORTB                           ; SCLK high: the device presents its bit
             ldx         VIA_PORTB                           ; MISO = bit 7
             sty         VIA_PORTB                           ; SCLK low
             cpx         #$80                                ; C = MISO
             rol                                             ; ... into the byte
-            SPI_PAD
 .endmacro
 
 ; Select device dev for a transaction, in its mode (mode 3: SCLK high before the select, so the first bit's store is
@@ -357,16 +345,26 @@ spi_recv:
             phy
             ldy         port                                ; (SCLK low, MOSI high)
             sty         VIA_PORTB
+            bit         BIOS_BOARD
+            bmi         @fast
             lda         #0
 
             .repeat     8
             SPI_BIT_IN
             .endrepeat
 
+@end:
             ply
             plx
             ora         #0                                  ; N/Z from the byte (the pulls clobbered them)
             rts
+
+@fast:                                                      ; A 2.0A board, at 7.16 MHz: the bits in a loop, 21
+            lda         #1                                  ;   cycles each, 341 kHz (18 would be 398, too close to
+:                                                           ;   the 400 kHz an SD card allows while it starts).
+            SPI_BIT_IN                                      ;   (The 1 comes out after 8 bits)
+            bcc         :-
+            bra         @end
 
 ; Send n bytes from (src), and put the bytes that come back at (dst); or (spi_recv_n) receive n bytes there, sending
 ; $FF.  (n: 1-256, 0 for 256.)  Modifies: .A, .Y
@@ -404,7 +402,7 @@ spi_recv_n:
 
 ; A card's block's 512 bytes clocked in at (bufp), on the VIA (sd_read's), two bytes at a time in line: 14 cycles a bit
 ; (SPI_BLOCK_BIT), some 132 a byte (164 with spi_recv's bits, 197 a byte at a time).  The card's started, so its
-; clock may be fast (some 510 kHz at 7.16 MHz: no SPI_PAD).  Modifies: .A, .X, .Y
+; clock may be fast (some 510 kHz at 7.16 MHz).  Modifies: .A, .X, .Y
 spi_block:
             lda         bufp
             sta         rd_p
@@ -761,6 +759,7 @@ SD_R1_IDLE      = $01
 SD_TOKEN_DATA   = $FE                                       ; A data block's start (both ways)
 SD_INIT_TRIES   = 1000                                      ; ACMD41 tries (about a second at 3.58 MHz)
 SD_TOKEN_TRIES  = 4000                                      ; Bytes to wait for a data token or the end of busy
+                                                            ;   (both doubled on a 2.0A board, at 7.16: sd_tries)
 
 ; Start the card on SPI device dk (not while it's open in #S): its state (DS_SDHC or DS_SDSC) and size.  OUT: C = 0;
 ; or C = 1, .A = the error (its state 0).  Modifies: .A, .X, .Y
@@ -820,6 +819,7 @@ sd_init:
             sta         sd_cnt
             lda         #>SD_INIT_TRIES
             sta         sd_cnt + 1
+            jsr         sd_tries
 @acmd41_loop:                                               ; ACMD41 until the card leaves idle
             jsr         sd_arg_zero
             lda         #SD_CMD55
@@ -1217,6 +1217,7 @@ sd_token_wait:
             sta         sd_cnt
             lda         #>SD_TOKEN_TRIES
             sta         sd_cnt + 1
+            jsr         sd_tries
 @wait:
             jsr         spi_recv
             cmp         #$FF
@@ -1234,6 +1235,7 @@ sd_busy_wait:
             sta         sd_cnt
             lda         #>SD_TOKEN_TRIES
             sta         sd_cnt + 1
+            jsr         sd_tries
 @wait:
             jsr         spi_recv
             cmp         #$FF
@@ -1245,6 +1247,15 @@ sd_busy_wait:
 
 @done:
             clc
+            rts
+
+; The tries in sd_cnt twice as many on a 2.0A board, each half as long there.  Keeps .A, .X, .Y
+sd_tries:
+            bit         BIOS_BOARD
+            bpl         :+
+            asl         sd_cnt
+            rol         sd_cnt + 1
+:
             rts
 
 ; sd_cnt - 1; Z = 1 when it reaches 0.  Modifies: .A

@@ -30,15 +30,14 @@
 // A program's folder (programs/, tests/ram/, a sample's) with a .c in it is a C program: its .c and .s files compiled
 // (cc65 -t none) and linked with the C library and sdk/c/hydra.cfg (sdk/c/README.md); the C samples are
 // sdk/c/samples/NAME -> obj/samples/c/NAME.hyx.
-// and obj/build.json: the options it was built with ({ clock, acia }: sim/test.js's budgets can depend on them).
+// and obj/build.json: the options it was built with ({ acia }: sim/test.js's budgets can depend on them).
 // All of it twice, once for each serial chip U3 can be (Rockwell's R65C51, WDC's W65C51N: the kernel's ACIA_CHIP),
 // and the images named for the chip where the two builds' differ (../base/tools/images.js): the BIOS ROM's,
-// bin/bios_rockwell.bin and bios_wdc.bin, and the base's the same way in ../base/bin; the rest, the same for both,
+// bin/bios_rockwell.bin and bios_wdc.bin (and a 1.8D board's, bios18_rockwell.bin and bios18_wdc.bin), and the base's the same way in ../base/bin; the rest, the same for both,
 // once (prom0.bin, prom1.bin, prom2.bin, sdcard.img).  obj/ is the last build's: the Rockwell one's, unless --acia wdc.
 //
-// Usage: node build.js [--clock 1|2] [--acia rockwell|wdc] [--quiet]
-//   --clock 2: for a 7.16 MHz board (jumper J8); --acia: the chip whose build is the last, its objects left in obj/
-//   for the tests (rockwell unless it's wdc: a WDC W65C51N, with its TDRE bug's workaround)
+// Usage: node build.js [--acia rockwell|wdc] [--quiet]
+//   --acia: the chip whose build is the last, its objects left in obj/ for the tests (rockwell unless it's wdc: a WDC W65C51N, with its TDRE bug's workaround)
 //        node build.js prog DIR
 //   a RAM program from DIR/*.s (with the SDK: sdk/asm/README.md), or DIR/*.c and *.s (a C program: sdk/c/README.md),
 //   into DIR/NAME.hyx, NAME the folder's
@@ -46,7 +45,7 @@
 // Windows, ../base/tools/cc65/win64_hydra/bin in the repository, else the PATH); cc65's own folders (include, asminc,
 // lib): $CC65_HOME, else the folder above its tools'.  The assembler's CPU is the W65C02 (WAI, STP), the compiler's the 65C02.
 // From Node: require('./build.js').buildBoth(opts) does the same, and gives what the last build made; build(opts)
-// builds for opts.acia alone, its images bin/bios.bin, prom0.bin ... (buildBoth names them).
+// builds for opts.acia alone, its images bin/bios.bin, bios18.bin, prom0.bin ... (buildBoth names them).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -452,13 +451,13 @@ const { hwtest, readManifest, HWTEST_IMAGE } = base;
 
 function build(opt = {}) {
   const say = opt.quiet ? () => {} : s => console.log(s);
-  const defines = base.definesOf(opt);
+  const defines = [];                                         // (The modules' and programs': none)
 
-  // The base: the kernel (../base/bin/bios.bin), its BIOS ROM ours too
+  // The base: the kernel, its BIOS ROM's images (../base/bin/bios.bin, bios18.bin) ours too
   const baseBuilt = base.build(Object.assign({}, opt, { noReport: true }));
   apigen.generate(ROOT);
   mkdir(at('bin'));
-  fs.copyFileSync(atBase('bin', 'bios.bin'), at('bin', 'bios.bin'));
+  for (const f of ['bios.bin', 'bios18.bin']) fs.copyFileSync(atBase('bin', f), at('bin', f));
 
   // The C library (the C programs need it), the modules, the test modules and the test RAM programs
   clib();
@@ -510,7 +509,7 @@ function build(opt = {}) {
 
   // hylang's snapshot (the module hysnap: its heap with its library loaded, taken in the emulator), then the paged ROM
   const manifest = readManifest(at('modules', 'rom.txt'));
-  const hwt = hwtest(), bios = fs.readFileSync(at('bin', 'bios.bin'));
+  const hwt = hwtest(), bios = baseBuilt.bios;                // (The 1.8D's: the snapshot's machine is one)
   if (manifest.modules.includes('hysnap')) {
     const s = hysnap.build({ root: ROOT, modules, names: manifest.modules, rc: tests.t_rc, hwtest: hwt, bios });
     say('hylang\'s snapshot (hysnap): ' + s.bytes + ' bytes, ' + s.pages + ' pages of cells and ' + s.blobBytes + ' bytes of blobs; hylang\'s id $' +
@@ -532,7 +531,7 @@ function build(opt = {}) {
     hwtest: hwt, bios, romfs: romfs.manifest(at('romfs', 'romfs.txt')) });
   for (const f of fs.readdirSync(at('bin')).filter(f => /^prom\d*\.bin$/.test(f))) fs.rmSync(at('bin', f));   // (The last build's)
   for (let k = 0; k < chips; k++) fs.writeFileSync(at('bin', 'prom' + k + '.bin'), image.subarray(k * romimg.CHIP, (k + 1) * romimg.CHIP));
-  fs.writeFileSync(at('obj', 'build.json'), JSON.stringify({ clock: opt.clock || 1, acia: opt.acia || 'rockwell' }) + '\n');
+  fs.writeFileSync(at('obj', 'build.json'), JSON.stringify({ acia: opt.acia || 'rockwell' }) + '\n');
 
   const report = budget.report(base.ROOT, { modules, tests, progs, programs, samples, games, entries });
   say(report.text);
@@ -548,7 +547,7 @@ function build(opt = {}) {
 }
 
 // Both chips' builds, and their images (the base's buildBoth): HydraOS's bin (its card's image too) and the base's
-const IMAGE_NAMES = /^(bios|prom\d+)(_(rockwell|wdc))?\.bin$|^sdcard(_(rockwell|wdc))?\.img$/;
+const IMAGE_NAMES = /^(bios(18)?|prom\d+)(_(rockwell|wdc))?\.bin$|^sdcard(_(rockwell|wdc))?\.img$/;
 function buildBoth(opt = {}) {
   const r = base.buildBoth(opt, build, [[at('bin'), IMAGE_NAMES], [atBase('bin'), base.IMAGE_NAMES]]);
   const page = require('./sim/web.js').build(at('bin', 'hydra-16.html'));   // (The emulator in one page, from them)
@@ -578,10 +577,9 @@ if (require.main === module) {
     process.exit(0);
   }
   for (let i = 0; i < a.length; i++) {
-    if (a[i] === '--clock') opt.clock = +a[++i];
-    else if (a[i] === '--acia') opt.acia = a[++i];
+    if (a[i] === '--acia') opt.acia = a[++i];
     else if (a[i] === '--quiet') opt.quiet = true;
-    else { console.error('usage: node build.js [--clock 1|2] [--acia rockwell|wdc] [--quiet]'); process.exit(2); }
+    else { console.error('usage: node build.js [--acia rockwell|wdc] [--quiet]'); process.exit(2); }
   }
   try { buildBoth(opt); } catch (e) { failed(e.message); console.error('build: ' + e.message); process.exit(1); }
   failed(null);

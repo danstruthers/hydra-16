@@ -8,6 +8,9 @@
 const fs = require('fs');
 const path = require('path');
 
+const BIOS_JS_ONLY = 'its BIOS ROM is bytes made here, and the danlang emulator reads a file';
+const images = require('../tools/images.js'), ROOT = require('path').join(__dirname, '..');
+const bios20 = () => images.bios(ROOT, images.built(ROOT), '2.0A');   // (A 2.0A board's BIOS ROM, for the chip the tests' machines have)
 const IRQ_OFF_MAX = 200;                                      // The longest IRQs-off stretch after the boot, in cycles
 
 // A call's address, from the SDK's hydra.inc (sdk/asm: made from spec/), as hex digits (lo hi): for a program typed
@@ -26,6 +29,22 @@ module.exports = {
       name: 'base', what: 'the base boots: POST, ser in task F, wozmon (the monitor) in task 1 as init, its prompt',
       init: 'wozmon', cycles: 20e6,
       expect: ['Hydra-16: kernel 0.1, ABI 1', 'POST ok', 'task F: ser', 'task 1: wozmon', 'Hydra-16 monitor (Woz\'s)', '\nT1 00> '],
+    },
+    {
+      name: 'post-15', what: 'POST and the kernel\'s count with fifteen RAM modules (a 2.0A board\'s four memory cards), each one\'s first bank tested',
+      init: 'wozmon', cycles: 20e6, machine: { modules: 15 },
+      expect: [' 00:0/00/0000 10:0/00/0000 20:0/00/0000 30:0/00/0000 40:0/00/0000 50:0/00/0000 60:0/00/0000 70:0/00/0000 80:0/00/0000 ' +
+        '90:0/00/0000 A0:0/00/0000 B0:0/00/0000 C0:0/00/0000 D0:0/00/0000 E0:0/00/0000\nPOST ok', 'RAM modules: 0F', 'T1 00> '],
+    },
+    {
+      name: 'rom128', what: 'a 2.0A board with a 128K BIOS ROM chip (an SST39SF010A: the image cut short): its page 32 is page 0 and its page 64 too, and POST finds no W line bad for it',
+      init: 'wozmon', cycles: 20e6, jsOnly: BIOS_JS_ONLY, get machine() { return { board: '2.0A', bios: bios20().subarray(0, 0x20000) }; },
+      expect: [' W:0\n', 'POST ok', 'T1 00> '],
+    },
+    {
+      name: 'post-w', what: 'POST on a 2.0A board: a W line above W3 (W4: its page reads as page 0, the page number\'s byte) is bad, and said in two digits',
+      init: 'wozmon', cycles: 20e6, jsOnly: BIOS_JS_ONLY, get machine() { const b = bios20(); b[17 * 4096 - 1] = 0; return { board: '2.0A', bios: b }; },
+      expect: [' W:10\n', 'POST found faults: W lines', 'T1 00> '],
     },
     {
       name: 'wozmon', what: 'the monitor on ser (raw): examine (the reset vector), store and a block, L\'s instructions and K\'s bytes, R (a program calling PUTC), Ctrl-C out of a loop and a BRK\'s note (the prompt again), Escape, Backspace, lower case',

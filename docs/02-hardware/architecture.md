@@ -288,7 +288,8 @@ socket.)
   `$FF00-$FFFF`.
 * **A smaller chip takes the same image cut short.**  Page 0 is at the bottom of the chip, so an '010A holds pages
   0-31 and an '020A 0-63 (pin 1, A18, isn't connected inside either, nor the '010A's pin 30, A17).  A page past the
-  chip's end reads as a page it has: page 32 on an '010A is page 0, the fixed page, which tells the chip's size.
+  chip's end reads as a page it has: page 32 on an '010A is page 0, the fixed page, which tells the chip's size.  (So POST doesn't
+  take W6, or W6 and W5, for bad lines when they're the only high ones that pick no page of their own.)
 * The build's `bin/bios_wdc.bin` and `bin/bios_rockwell.bin` (one for each serial chip U3 can have) are burned from
   offset 0.
 
@@ -301,7 +302,8 @@ writes `W` has its next instruction fetched from the new page: [the quirks](quir
 **On a 1.8D board** U6 is an SST39SF010A (128K, 16 pages of 8K) paged over all of `$E000-$FFFF`: CPU A0-A12 go to its
 A0-A12 and `W0-W5` to A13-A18, and the vectors are on every page.  So the build gives every
 8K page the same upper half, the fixed page's 4K: `$F000-$FFFF`, with the reset stub and the vectors, is the same
-whatever `W` holds, and only `$E000-$EFFF` changes, as on a 2.0A.
+whatever `W` holds, and only `$E000-$EFFF` changes, as on a 2.0A.  Its images are `bin/bios18_wdc.bin` and
+`bin/bios18_rockwell.bin`.
 
 ---
 

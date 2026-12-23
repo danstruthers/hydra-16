@@ -8,7 +8,7 @@
 //   modules          more modules for the image (the system's are always there, but those in without)
 //   without          system modules left out (a test that owns the serial port itself, or needs its driver as
 //                    task F)
-//   cycles           at most this many (3.58 MHz: 3579545 a second)
+//   cycles           at most this many (3.58 MHz: 3579545 a second; twice as many on a 2.0A board, at 7.16)
 //   expect           lines the output must have (for a test without "PASS")
 //   machine          the emulator's options for it (sim/lib/machine.js): faults, keys typed (input), modules
 //   send             { after: a mark, bytes: [...] }: the PC sends them, back to back, when the mark is out
@@ -16,7 +16,7 @@
 //                    check(m) has it as m.pc ({ dir, host })
 //   budgets          [{ what, from, to, minus, per, max }]: the cycles between two marks (less those between the
 //                    two marks in minus, a baseline), divided by per, at most max (a number, or a function of the
-//                    build's options: { clock, acia }, obj/build.json)
+//                    build's and the machine's options: { acia, board, clock: 1, or 2 on a 2.0A board })
 //   check(m, out)    more checks on the machine afterwards: gives a list of failures
 //   start(m)         the machine as it's made, before it runs (to listen to its sound, say)
 // Every test also checks the longest IRQs-off stretch after the boot (IRQ_OFF_MAX).
@@ -28,7 +28,9 @@ const { createXmodemPeer } = require('../sim/lib/xmpeer.js');
 const numtest = require('./numtest.js');
 const { VT, DEC_ASCII } = require('../../base/sim/lib/vt.js');
 const { createWin32Input } = require('../../base/sim/lib/win32in.js');
-const { defaultModules } = require('../../base/sim/lib/machine.js');
+const { defaultModules, defaultBoard } = require('../../base/sim/lib/machine.js');
+const CHIP20 = "the 2.0A board's time chip, the MCP7940N: its driver is step 5 of docs/design/plans/BOARD_2.0A.md";   // (A test's skip20: skipped on that board, and said so)
+const clockOf = m => Math.round(m.clock / 3.579545);           // (A machine's clock against a 1.8D board's: 1, or 2 on a 2.0A)
 const MODULES = defaultModules();                              // (The tests' RAM modules: 3, the board's, or HYDRA_MODULES's)
 
 const IRQ_OFF_MAX = 200;                                      // (docs/design/reimplementation-from-scratch.md, §8: 115200)
@@ -1053,7 +1055,7 @@ function mmlCard() {
 // 16-byte one at $68): its devices listed, a write and a read through a register address, a device that isn't there
 const GPIO_LINES = [
   ["head -1 /dev/gpio/ca1; head -1 /dev/gpio/ca1","1\n2"],
-  ["ls /dev/gpio; ls /dev/i2c","0\n1\n2\n3\n4\n5\n6\n7\nport\nctl\nca1\nctl\n50\n68"],
+  ["ls /dev/gpio; ls /dev/i2c","0\n1\n2\n3\n4\n5\n6\n7\nport\nctl\nca1\nctl\n50\n68"],   // (And a 2.0A board's own time chip, at $6F: the gpio test's)
   ["cat /dev/gpio/2 /dev/gpio/3; xd /dev/gpio/port","1\n0\n0000000  a7                                               ."],
   ["echo 1 >/dev/gpio/4; echo out 6 >/dev/gpio/ctl; echo ca2 1 >/dev/gpio/ctl; echo ca1 rise >/dev/gpio/ctl; cat /dev/gpio/ctl", [
     "0 in 1",
@@ -2463,8 +2465,11 @@ function chunkDiff(a, b) {
 // The senses' looks (dq0looks's): at each reply the senses give (dq0p's hub_reply: a look's, a denizen's senses'), the
 // request (its first 16 bytes), the senses' record (SIGHT_BANK's first 2K) and each live chunk's seen and visible marks
 // (its squares' T_SEEN, T_VIS, its rooms' R_VISITED; a chunk with none left out), hashed: a line each, "game request
-// its-hash sight-hash sn:cx,cy=hash ...", game the games' count of "> quit" told before it
+// its-hash sight-hash sn:cx,cy=hash ...", game the games' count of "> quit" told before it.  looks.ref is a 1.8D board's:
+// on a 2.0A, twice as fast, a look may be asked for once more or less, the requests' numbers with it, so there what's
+// seen is compared (looksSeen): each line less its request, one the same as the last left out
 const LOOKS_REF = path.join(__dirname, 'dq0', 'looks.ref');
+const looksSeen = lines => lines.map(l => l.split(' ').filter((_, i) => i !== 1 && i !== 2).join(' ')).filter((l, i, a) => l !== a[i - 1]);
 const lookHash = b => require('crypto').createHash('sha1').update(b).digest('hex').slice(0, 8);
 function lookSnap(m, ptr, game) {
   const banks = m.sharedBanks(), keys = Object.keys(banks).map(Number).sort((a, b) => a - b);
@@ -3271,10 +3276,14 @@ function dq0PortalAt(m, sn, x, y) {
 
 function dq0OnWords(m, list) {
   const a = m.acia, read = a.read, shown = a.shown, norm = s => s.replace(/\s+/g, ' ');
-  let typed = '', g = 0, seen = {}, armed = null, story = '', esc = 0, escp = '';
+  // (Its keys as many cycles apart on a 2.0A board as on a 1.8D: the game's next step, which they're to come before, is
+  // that much sooner there)
+  const sooner = 20000 * (clockOf(m) - 1);
+  let typed = '', g = 0, seen = {}, armed = null, story = '', esc = 0, escp = '', own = 0;
   a.read = (r, t) => {
     if (r === 0 && a.rdrf) {
       const c = a.rx;
+      if (own && --own) a.rxDelay = Math.max(1, a.rxDelay - sooner);
       if (c === 13) {
         if (/^dq0 /.test(typed)) { ++g; seen = {}; armed = null; }
         seen[typed] = (seen[typed] || 0) + 1;
@@ -3305,6 +3314,7 @@ function dq0OnWords(m, list) {
       else {
         a.rxQueue.unshift(...armed.text);
         a.promptFrom = -1;
+        own = armed.text.length;
       }
       armed = null;
     }
@@ -3426,7 +3436,7 @@ function dq0JobsTest() {
           qlen = a.rxQueue.length;
           if (a.rxQueue.length && a.rxQueue.slice(0, LINE.length).join('') === LINE && k + 1 < each.length && a.rxDelay >= 1000000) {
             job = each[++k];                    // (The wait before the line begun: its Enter a character's time a letter after it)
-            fire = cpu.cyc + a.rxDelay + (LINE.length + 1) * 20000 - job.d;
+            fire = cpu.cyc + a.rxDelay + (LINE.length + 1) * 20000 * clockOf(m) - job.d;
             if (world < 0) world = m.dq0.bank(0)[12 + 1];
           }
         }
@@ -3474,7 +3484,7 @@ function dq0JobsTest() {
 // theirs carried out (the world's) in the long line's first HELD cycles of keys nor from inventory's first key to its first
 // letter; some of it run as the long line's keys go on past LIMIT
 function dq0HoldTest() {
-  const LONG = 'look about the room for a while', LINE = 'inventory', WANT = 'You carry', MAX = 720000, HELD = 8000000, LIMIT = 16000000, FREE = 1200000;
+  const LONG = 'look about the room for a while', LINE = 'inventory', WANT = 'You carry', MAX = 720000;
   const pre = ['bind -a /sd/0/games /bin', 'hmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm', 'echo b115200 >/dev/serctl'];
   const slow = [...LONG].join('Ā');
   // (At the normal pace the long line let go part way, as the denizens are about (seed 3's: a mind deciding, the senses and
@@ -3493,7 +3503,7 @@ function dq0HoldTest() {
       const lbl = fs.readFileSync(path.join(__dirname, '..', 'obj', 'games', 'dq0w', 'dq0w.lbl'), 'latin1');
       const at = n => parseInt(new RegExp('^al ([0-9A-F]+) \\.' + n + '$', 'm').exec(lbl)[1], 16);
       const due = at('_burn_due'), trn = at('_tr_n'), burn = at('_burns_now'), flush = at('_tr_flush');
-      const a = m.acia, cpu = m.cpu, step = cpu.step.bind(cpu), read = a.read, R = this.R = {};
+      const a = m.acia, cpu = m.cpu, step = cpu.step.bind(cpu), read = a.read, R = this.R = {}, mult = this.mult = clockOf(m);
       // (The background's own work, each run's cycle at the normal pace: a mind deciding, the senses answering a mind's ask,
       // the denizens' intents carried out, by their first addresses in their tasks: dq0d, dq0p, the world)
       const atIn = (p, n) => parseInt(new RegExp('^al ([0-9A-F]+) \\.' + n + '$', 'm').exec(fs.readFileSync(path.join(__dirname, '..', 'obj', 'games', p, p + '.lbl'), 'latin1'))[1], 16);
@@ -3502,7 +3512,7 @@ function dq0HoldTest() {
       let world = -1, game = 0, typed = '';
       const plan = [], wants = { burn: null, trace: null };
       // (A job made due so many cycles from now, and looked for by its first address, every run of it its name's)
-      const go = (name, what, delay) => { world = m.dq0.bank(0)[12 + 1]; BG.forEach(b => { b.task = game === 1 ? m.dq0.bank(0)[12 + b.t] : -1; }); plan.push({ name, what, at: cpu.cyc + delay }); };
+      const go = (name, what, delay) => { world = m.dq0.bank(0)[12 + 1]; BG.forEach(b => { b.task = game === 1 ? m.dq0.bank(0)[12 + b.t] : -1; }); plan.push({ name, what, at: cpu.cyc + delay * mult }); };
       a.read = (r, t) => {
         if (r === 0 && a.rdrf) {
           const c = a.rx;
@@ -3545,7 +3555,7 @@ function dq0HoldTest() {
       };
     },
     check() {
-      const f = [], notes = this.notes = [], R = this.R, late = n => R[n] && R[n].ran ? R[n].ran - R[n].made : null;
+      const f = [], notes = this.notes = [], R = this.R, HELD = 8000000 * this.mult, LIMIT = 16000000 * this.mult, FREE = 1200000 * this.mult, late = n => R[n] && R[n].ran ? R[n].ran - R[n].made : null;
       for (const n of ['held1', 'held2']) {
         const l = late(n);
         notes.push(n + ': made due with ' + (R[n] && R[n].keys) + ' keys on the line, run ' + l + ' cycles later');
@@ -3639,7 +3649,7 @@ function dq0LookFarTest() {
     check(m, out) {
       const f = [], notes = this.notes = [], r = this.timer(lines, cmds), E = this.enters, within = (a, b) => this.made.filter(c => c >= a && c < b).length;
       const at = i => E[pre.length + 1 + i], over = (x, name, max) => { notes.push(name + ': first letter ' + x.first + ', whole ' + x.whole); if (!(x.whole !== null && x.whole <= max)) f.push(name + ': its whole ' + x.whole + ' cycles from Enter (budget ' + max + ')'); };
-      over(r[0], 'the first look ahead', FIRST);
+      over(r[0], 'the first look ahead', clockOf(m) === 1 ? FIRST : 10000000);   // (A 2.0A's: 8,176,647 (2026-12-22): the line's time, twice the cycles there, and the denizens' turns)
       notes.push('chunks made in it: ' + within(at(0), at(1)));
       if (within(at(0), at(1))) f.push('the first look ahead, a wall in the way, made ' + within(at(0), at(1)) + ' chunks');
       over(r[1], 'the map', MAP);
@@ -3867,7 +3877,7 @@ module.exports = {
         return { vera: true, smc: true, sd: shellCard('/bin/rc -l', 'shelltwo'),
           input: P.repeat(12) + 'zz' + W + '\u0102echo key^board $console >/ram/k; echo on the scr^een\r' + P + '\u0103' + W + '\r' +
             'āecho ser^ial $console\r' + "ācat '#k/text'\r" + 'ācat /dev/consctl\r' + 'āsleep 60\r' + '\u0102\x03' + P + '\u0103' + W + '\x03' +
-            'āecho aft^er\r' + '\u0102cat /dev/consctl; ls /dev/ser; sleep 60\r' + P + '\u0103' + 'āecho qui^et\r' + "ācat '#k/text'\r" +
+            'āecho aft^er\r' + '\u0102cat /dev/consctl; ls /dev/ser; sleep 60\r' + P + '\u0103' + P + 'echo qui^et\r' + "ācat '#k/text'\r" +
             '\u0102\x03' + P + 'exit\r' + W + 'echo ag^ain\r' + P + '\u0103' + 'exit\r' + "ācat '#k/text'\r" + 'āps\r' + 'āecho all d^one\r' };
       },
       expect: ['press Enter for a shell', '% echo ser^ial $console\nserial #c\n', 'on the screen\n', 'terminal serial\n', '% sleep 60\n', '% echo aft^er\nafter\n',
@@ -4117,7 +4127,7 @@ module.exports = {
         const f = [], on = ch => m.ym.keyOns.filter(k => k.startsWith('ch ' + ch + ' ')).map(k => +k.match(/at cycle (\d+)/)[1]);
         const two = on(2), keys = m.ym.keyOns.join(', ');
         if (two.length !== 2) f.push('SOUND: ' + two.length + ' key-ons on channel 2, not 2: ' + keys);
-        else if (Math.abs((two[1] - two[0]) / 3579545 - 0.5) > 0.02) f.push('SLEEP .5: ' + ((two[1] - two[0]) / 3579545).toFixed(3) + ' s between the notes');
+        else if (Math.abs((two[1] - two[0]) / 3579545 / clockOf(m) - 0.5) > 0.02) f.push('SLEEP .5: ' + ((two[1] - two[0]) / 3579545 / clockOf(m)).toFixed(3) + ' s between the notes');
         if (!on(7).length) f.push('BEEP: no bell (no key-on on channel 7): ' + keys);
         if (!on(1).length) f.push('SOUND 1,67: no key-on on channel 1: ' + keys);
         return f;
@@ -4260,6 +4270,7 @@ module.exports = {
     },
     {
       name: 'fdev', what: 'HyForth\'s device libraries (hylang\'s layer 3, source over the devices\' files): gpio (pins, the port, ctl, CA1\'s edge), i2c (a memory written and read at a register, the devices), spi (an echo device\'s transactions, mode 3), cons (the window, the windows), proc (a task\'s args, cwd, regs, memory), clock (the chip, the time set), disk (a disk\'s ctl, the cards: one on SPI device 5), pc (the PC tool answers; a file of its read), and sound\'s note-of and tune (its notes on the YM2151, in time)',
+      skip20: CHIP20,
       init: 't_rc', cycles: 320e6, pc: { files: { 'hi.txt': 'hi from the PC\n' } },
       get machine() {
         return { gpioIn: 0xA5, ca1: [200e6, 230e6, 260e6], i2c: { 0x50: 256, 0x68: 16 }, spiEcho: [3], sd: [card(5, 2048, false, () => 0)],
@@ -4287,7 +4298,7 @@ module.exports = {
         'note-of .\n60 61 61 69 11 \n/> s" C4 1 E4 1 - 1 G4 2" 0 600 tune\n/> s" H4" note-of\ninvalid numeric argument\n/> exit\n'],
       // (The tune: C4, E4 a beat on (a tenth of a second at 600 a minute), a rest, G4 two beats after E4)
       check(m) {
-        const f = pcReport(m, 1, 0, 0), mult = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'obj', 'build.json'), 'utf8')).clock || 1;
+        const f = pcReport(m, 1, 0, 0), mult = clockOf(m);
         const on = m.ym.keyOns.filter(k => k.startsWith('ch 0 ')).map(k => +k.match(/at cycle (\d+)/)[1]);
         const beat = 0.1 * 3579545 * mult, slack = 2 * 3579545 * mult / 200;
         if (on.length !== 3) return [...f, 'tune: ' + on.length + ' key-ons on channel 0, not 3: ' + m.ym.keyOns.join(', ')];
@@ -4484,11 +4495,12 @@ module.exports = {
         // receive interrupt on (as the W65C51N's build always did: kernel/cons.s), so a time here is the work's own,
         // and one such wait more for each character its end mark has past the baseline's (msp> four, b0> three).  Till
         // 2026-10-22 the Rockwell's waited on the line itself, and a time moved in steps of a character's, some 3,700
-        // cycles, as the work before it shifted (the W65C51N's build measured 50,028 here then).  SPAWN's own: about
+        // cycles, as the work before it shifted (the W65C51N's build measured 50,028 here then).  On a 2.0A board that
+        // wait is 8,960 cycles (its clock twice as fast), so 3,840 more: 54,234 (2026-12-22), so 55,000.  SPAWN's own: about
         // 45,000, growing with the ROM's modules, a hundred cycles or more each (October 2026: basic 169, as 106; the
         // PSG's bigger snd, vid and play 27).  With the wait: 50,107 (2026-10-22), so 51,000)
         { what: 'SPAWN of a module in place (#m/t_child), the caller\'s time', from: '<msp', to: 'msp>', minus: ['<b0', 'b0>'],
-          per: 1, max: 51000 },
+          per: 1, max: o => o.clock === 2 ? 55000 : 51000 },
         { what: 'the same by /bin/t_child (the card\'s bin first, then #m/bin)', from: '<sp', to: 'sp>', minus: ['<b0', 'b0>'], per: 1,
           max: 110000 }];
       },
@@ -6978,8 +6990,9 @@ module.exports = {
         if (rd(s2).smoke) f.push('its torch\'s smoke still smelt three hours on: ' + JSON.stringify(rd(s2)));
         const e = T.of('w'), sq = e.at && e.after ? Math.abs(e.after.pc.x - e.at.pc.x) + Math.abs(e.after.pc.y - e.at.pc.y) : 0;
         const per = sq ? (e.after.cyc - e.at.cyc) / sq : Infinity;
-        this.notes = ['a step\'s cost ' + Math.round(per) + ' cycles (' + sq + ' squares walked, budget ' + TRACE_STEP + ')'];
-        if (!(per <= TRACE_STEP)) f.push(this.notes[0]);
+        const most = clockOf(m) === 1 ? TRACE_STEP : 2000000;   // (A 2.0A's: 1,940,501 (2026-12-22), the tasks' timing its own)
+        this.notes = ['a step\'s cost ' + Math.round(per) + ' cycles (' + sq + ' squares walked, budget ' + most + ')'];
+        if (!(per <= most)) f.push(this.notes[0]);
         const k0 = T.of('dq0 -d /ram/kept'), kx = T.after(k0, 'examine the floor');
         if (!/tr0[0-9a-f]{4}\.da[t12]/.test(out)) f.push('no traces\' region file in the save folder');
         if (!rd(kx).trod) f.push('the game carried on, its walk\'s prints not read back from the save: ' + JSON.stringify(rd(kx)));
@@ -7426,7 +7439,7 @@ module.exports = {
         'face north', 'go to the near side', 'face north', 'walk forward to the other side', 'quit', 'echo ml swd 80 >> /ram/c.hm',
         'dq0 -p t -s 7 -c /ram/c.hm -k \'sword,gambeson,mail hauberk\' -T', 'wear the gambeson', 'wear the mail hauberk', 'd', 'attack the ghoul', 'quit',
         'dq0 -p t -s 7 -c /ram/c.hm -k \'gambeson,mail hauberk\' -T', 'wear the gambeson', 'wear the mail hauberk', 'd', 'go to the far side']) +
-        '\u0100go to the far side\r' + dq0Typed(['quit', 'echo $status']) },
+        '\u0104go to the far side\r' + dq0Typed(['quit', 'echo $status']) },
       start(m) { dq0Aware(m, 'go to the far side', 'ghoul', 'attack the ghoul'); },   // (Its ghoul aware of the character as the walk past it begins: slice 4.5's, an unaware one engages no one)
       expect: ['% echo $status'],
       check(m) {
@@ -9171,9 +9184,13 @@ module.exports = {
         Object.defineProperty(m, 'out', { get: () => out, set: v => { let i; while ((i = v.indexOf('> quit', qpos)) >= 0) { game++; qpos = i + 6; } out = v; } });
       },
       check(m, out) {
-        const now = this.lines || [];
-        if (process.env.DQ0LOOKS === 'write') { fs.writeFileSync(LOOKS_REF, now.join('\n') + '\n'); return []; }
-        const ref = fs.readFileSync(LOOKS_REF, 'utf8').split(/\r?\n/).filter(l => l), f = [];
+        const its = this.lines || [], same = clockOf(m) === 1 ? l => l : looksSeen;
+        if (process.env.DQ0LOOKS === 'write') {
+          if (clockOf(m) !== 1) return ['looks.ref is written on a 1.8D board'];
+          fs.writeFileSync(LOOKS_REF, its.join('\n') + '\n');
+          return [];
+        }
+        const now = same(its), ref = same(fs.readFileSync(LOOKS_REF, 'utf8').split(/\r?\n/).filter(l => l)), f = [];
         if (now.length !== ref.length) f.push(now.length + ' replies, ' + ref.length + ' in tests/dq0/looks.ref');
         for (let i = 0; i < Math.min(now.length, ref.length) && f.length < 4; i++) {
           if (now[i] !== ref[i]) f.push('reply ' + i + ': ' + now[i].slice(0, 120) + ' (looks.ref: ' + ref[i].slice(0, 120) + ')');
@@ -9672,7 +9689,7 @@ module.exports = {
       machine: { input: dq0Typed(['bind -a /sd/0/games /bin', 'hmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm', 'mkdir /ram/g', 'cp /sd/0/games/lib/dq0/inhabit.txt /ram/g/theme.txt',
         'dq0 -p t -s 14 -c /ram/c.hm -k pick', 'drop the torch', 'hold the pick', 'break the door', 'break', 'quit', 'dq0 -p t -s 14 -c /ram/c.hm -k pick',
         'drop the torch', 'hold the pick', 'break the door']) +
-        'ĀĀĀĀĀstop digging\rstop battering\r' + dq0Typed(['break', 'quit', 'dq0 -p t -s 3 -c /ram/c.hm -T -d /ram/g -k pick', 'drop the torch', 'break the door ahead with the pick', 'quit',
+        '\u0104'.repeat(5) + 'stop digging\rstop battering\r' + dq0Typed(['break', 'quit', 'dq0 -p t -s 3 -c /ram/c.hm -T -d /ram/g -k pick', 'drop the torch', 'break the door ahead with the pick', 'quit',
         'dq0 -p t -s 14 -c /ram/c.hm', 'punch the door', 'punch the door', 'quit', 'dq0 -p t -s 14 -c /ram/c.hm -k \'knee boots\'', 'wear the knee boots',
         'kick the door', 'quit', 'dq0 -p t -s 15 -c /ram/c.hm', 'kick the door ahead to my left', 'quit', 'echo $status']) },
       expect: ['% echo $status'],
@@ -15535,7 +15552,7 @@ module.exports = {
       check(m, out) {
         // (Each channel's key-ons against the tune's: its note lengths, an eighth 12 ticks, from voice 0's first,
         // voice v's 2 bars (12 eighths) on: each within 5 ticks, a task woken waiting its turn for the CPU)
-        const f = [], tick = 3579545 / 200, lens = ROUND_LENS, on = [];
+        const f = [], tick = 3579545 * clockOf(m) / 200, lens = ROUND_LENS, on = [];
         for (let v = 0; v < 4; v++) on.push(m.ym.keyOns.filter(k => k.startsWith('ch ' + v + ' ')).map(k => +k.match(/at cycle (\d+)/)[1]));
         if (on.some(o => o.length !== lens.length)) return ['key-ons on channels 0-3: ' + on.map(o => o.length).join(', ') + ', not ' + lens.length + ' each'];
         let worst = 0;
@@ -15703,7 +15720,7 @@ module.exports = {
         const near = hz => pitches.filter(p => Math.abs(p - hz) < hz * 0.01).length;
         if (near(440) < 3) f.push('the YM2151\'s A4 not heard: ' + pitches.map(p => p.toFixed(1)).join(', '));
         if (near(880) < 3) f.push('the PSG\'s A5 not heard: ' + pitches.map(p => p.toFixed(1)).join(', '));
-        const want = m.cpu.cyc / 3.579545e6 * 48000;
+        const want = m.cpu.cyc / 3.579545e6 / clockOf(m) * 48000;
         if (Math.abs(m.audio.made - want) > 16) f.push('the stream: ' + m.audio.made + ' samples for ' + Math.round(want) + ' of the Hydra\'s time');
         this.notes = [n + ' samples heard; 0.1 s pitches near A4 ' + near(440) + ', near A5 ' + near(880)];
         return f;
@@ -15759,7 +15776,7 @@ module.exports = {
         for (let i = 0; i < w.length; i++) if (w[i][1] === 0x14 && w[i][2] === 0x30 && w[i + 1] && w[i + 1][1] === 0x01) starts.push(i);
         if (starts.length < 2) return ['the resets before the two plays: ' + starts.length + ' found'];
         const RESET = 256 + 8, s0 = starts[starts.length - 2], s1 = starts[starts.length - 1];
-        const a = w.slice(s0 + RESET, s1), b = w.slice(s1 + RESET, s1 + RESET + a.length), tick = 3579545 * (JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'obj', 'build.json'), 'utf8')).clock || 1) / 200;
+        const a = w.slice(s0 + RESET, s1), b = w.slice(s1 + RESET, s1 + RESET + a.length), tick = 3579545 * clockOf(m) / 200;
         if (!a.length || a.length !== b.length) return ['the ZSM played ' + a.length + ' writes, the score ' + b.length];
         let worst = 0;
         for (let i = 0; i < a.length; i++) {
@@ -15790,7 +15807,7 @@ module.exports = {
       // time to within two system ticks, so the tempo neither drifts nor jitters more.  The first ticks are left out:
       // tick 0 sets six voices up, hundreds of writes, and its key-ons go out late)
       check(m) {
-        const f = [], mult = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'obj', 'build.json'), 'utf8')).clock || 1;
+        const f = [], mult = clockOf(m);
         const song = ZSM_KEYONS(PLAY_SONG());
         const cyc = m.ym.keyOns.map(k => +k.match(/at cycle (\d+)/)[1]), N = 60, K0 = song.ticks.findIndex(t => t >= 20);
         const perTick = 3579545 * mult / song.rate, slack = 2 * 3579545 * mult / 200;
@@ -15811,7 +15828,7 @@ module.exports = {
       get machine() {
         return { input: GPIO_LINES.map(l => '\u0101' + l[0] + '\r').join(''), gpioIn: 0xA5, ca1: [30e6, 40e6], i2c: { 0x50: 256, 0x68: 16 } };
       },
-      get expect() { return GPIO_LINES.map(l => '% ' + l[0] + '\n' + (l[2] ? l[1] : (l[1] === null ? '' : l[1] + '\n') + '%')); },
+      get expect() { return GPIO_LINES.map(l => defaultBoard() === '2.0A' && l[0].endsWith('ls /dev/i2c') ? [l[0], l[1] + '\n6f'] : l).map(l => '% ' + l[0] + '\n' + (l[2] ? l[1] : (l[1] === null ? '' : l[1] + '\n') + '%')); },
       check(m) {
         const f = [], mem = Buffer.from(m.i2c.devices.get(0x50).mem.subarray(0, 6)).toString('latin1');
         if (mem !== 'hello\n') f.push('the I2C memory at $50: ' + JSON.stringify(mem) + ', not "hello\\n"');
@@ -15823,6 +15840,7 @@ module.exports = {
     },
     {
       name: 'clock', what: 'the clock: from a DS1747 at its start, /dev/time and date, the calendar (month ends, leap years), the chip set, stamps',
+      skip20: CHIP20,
       init: 't_rc', cycles: 80e6,
       get machine() {
         return { input: CLOCK_LINES.map(l => '\u0101' + l[0] + '\r').join(''), rtc: Date.UTC(2026, 9, 3, 15, 4, 5) / 1000 };
@@ -15907,7 +15925,7 @@ module.exports = {
       machine: { input: 'āplay /pc/t.zsm 2; echo $status\r' },
       expect: ['% play /pc/t.zsm 2; echo $status\n\n%'],
       check(m) {
-        const f = pcReport(m, 1, 0, 0), mult = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'obj', 'build.json'), 'utf8')).clock || 1;
+        const f = pcReport(m, 1, 0, 0), mult = clockOf(m);
         const on = m.ym.keyOns.map(k => +k.match(/at cycle (\d+)/)[1]), want = 0.6 * 3579545 * mult, slack = 2 * 3579545 * mult / 200;
         if (on.length !== 4) return [...f, 'key-ons: ' + on.length + ', not 4'];
         for (let k = 1; k < 4; k++) if (Math.abs(on[k] - on[k - 1] - want) > slack)
@@ -16273,7 +16291,7 @@ module.exports = {
     ...HYSUITE_PARTS.map((p, i) => ({
       name: 'hysuite' + (i + 1), what: 'hylang\'s suite, part ' + (i + 1) + ' of ' + HYSUITE_PARTS.length + ': danlang\'s run.dl with ' +
         p.files.map(f => f + '.dl').join(', ') + (p.about ? ' (' + p.about + ')' : ''),
-      init: 't_rc', cycles: 3000e6,
+      init: 't_rc', cycles: 3000e6, ...(i + 1 === HYSUITE_PARTS.length ? { skip20: CHIP20 } : {}),   // (io.dl's and system.dl's times)
       get machine() { return { sd: hylangCard(this.name, hysuiteFiles(p)), rtc: Date.UTC(2026, 9, 5, 12, 0, 0) / 1000, input: '\u0101cd /sd/0; hylang part.dl; echo status $status\r' }; },
       expect: [(p.checks === undefined ? '' : p.checks) + ' checks, 0 failed\nstatus\n%'],
     })),
@@ -16406,6 +16424,7 @@ module.exports = {
     },
     {
       name: 'hydev', what: 'hylang\'s device libraries (the plan\'s phase 11: /lib/hylang\'s, loaded by use, over the devices\' files), devices.hl as a script: gpio (pins, the port, ctl as a hash, CA1\'s edge), i2c (a memory written and read at a register, the devices, one that doesn\'t answer), spi (an echo device\'s transactions, mode 3), cons (the window, the windows, the bell), proc (a task\'s args, cwd, regs, memory, banks; its environment, its namespace), clock (the chip, the time set), disk (the disks, the cards: this one and one on SPI device 5; the ROM disk\'s room), pc (the PC tool answers; a file of its read), snd (note-of; a tune, its notes on the YM2151 in time; a channel\'s settings; the registers read back: a bent note\'s key code and fraction; a frequency, a glide, the LFO, a sensitivity, the noise; a line of MML and a chord, by play)',
+      skip20: CHIP20,
       init: 't_rc', cycles: 400e6, pc: { files: { 'hi.txt': 'hi from the PC\n' } },
       get machine() {
         return { gpioIn: 0xA5, ca1: Array.from({ length: 60 }, (_, i) => 100e6 + i * 50e6), i2c: { 0x50: 256, 0x68: 16 }, spiEcho: [3],
@@ -16415,7 +16434,7 @@ module.exports = {
       expect: ['72 checks, 0 failed\nstatus\n%'],
       // (The tune: C4, E4 a beat on (a tenth of a second at 600 a minute), a rest, G4 two beats after E4)
       check(m) {
-        const f = pcReport(m, 1, 0, 0), mult = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'obj', 'build.json'), 'utf8')).clock || 1;
+        const f = pcReport(m, 1, 0, 0), mult = clockOf(m);
         const on = m.ym.keyOns.filter(k => k.startsWith('ch 0 ')).map(k => +k.match(/at cycle (\d+)/)[1]);
         const beat = 0.1 * 3579545 * mult, slack = 2 * 3579545 * mult / 200;
         if (on.length !== 3) return [...f, 'tune: ' + on.length + ' key-ons on channel 0, not 3: ' + m.ym.keyOns.join(', ')];
@@ -16489,6 +16508,7 @@ module.exports = {
     },
     {
       name: 'kbinclock', what: 'the console\'s keyboard (the Vera X\'s, the SMC\'s: kdev\'s input writing #c/kbin) typed at slowly as the bar\'s clock turns a minute (the user\'s, 2026-10-16, in the browser: "only printed about 3/4 of the text and then froze"): the chrome drawn again in the pump after a /kbin write read #t/time, a call to kdev, busy with its look and waiting for that write\'s answer, the two waiting for each other for good; now the console makes the time from the kernel\'s clock (TIME), no call to kdev.  And consctl\'s keyboard screen once the keyboard\'s typed',
+      skip20: CHIP20,
       init: 'init', cycles: 260e6,
       // (The clock at 15:04:52 as it boots: its minute turns as the keys come, one each 2M cycles)
       get machine() { return { vera: true, smc: true, rtc: Date.UTC(2026, 9, 16, 15, 4, 52) / 1000, sd: shellCard('/bin/rc -l', 'shellclk'),
@@ -16502,6 +16522,7 @@ module.exports = {
     },
     {
       name: 'kbinstatus', what: 'the console\'s keyboard (kdev\'s input writing #c/kbin) typed at while a loop writes the window\'s status (wctl\'s status, its footer %s %t: each write\'s pump draws the chrome again, the time with it): the console, serving rc\'s write, read #t/time (a call to kdev) while kdev\'s input, busy with its look, waited to write /kbin to it, each waiting for the other for good (the second freeze, 2026-10-16: dq0\'s consctl write as hmchar began; the first, kbinclock\'s, the pump after the /kbin write itself); the time the kernel\'s now (TIME), no call to kdev at all',
+      skip20: CHIP20,
       init: 'init', cycles: 400e6,
       get machine() { return { vera: true, smc: true, rtc: Date.UTC(2026, 9, 16, 15, 4, 0) / 1000, sd: shellCard('/bin/rc -l', 'shellsta'),
         input: '\u0100'.repeat(16) + '\r' + "\u0101echo footer %s %t >'#k/wctl'\r\u0101d=(0 1 2 3 4 5 6 7 8 9); for(i in 0 1 2) for(j in $d) for(k in $d) echo status $i$j$k >'#k/wctl'\r" +
@@ -16514,6 +16535,7 @@ module.exports = {
     },
     {
       name: 'chrometime', what: 'the bar\'s date and time (%d %t) made by the console from the kernel\'s clock (TIME), not #t/time (a call to kdev, which could wait for good on kdev\'s input writing #c/kbin): its calendar kdev\'s, a leap day\'s last seconds and the next day\'s first, as /dev/time has them',
+      skip20: CHIP20,
       init: 't_rc', cycles: 120e6,
       // (SNAP: the screen's bar, as the keyboard's typing comes to it; nothing typed)
       start(m) {
@@ -16533,6 +16555,7 @@ module.exports = {
     },
     {
       name: 'chrometime2', what: 'the bar\'s date and time (chrometime\'s) in 2100, not a leap year (a century): its February\'s last seconds and March\'s first; the date and time (%d %t) made by the console from the kernel\'s clock (TIME), not #t/time (a call to kdev, which could wait for good on kdev\'s input writing #c/kbin): its calendar kdev\'s, a leap day\'s last seconds and the next day\'s first, as /dev/time has them',
+      skip20: CHIP20,
       init: 't_rc', cycles: 120e6,
       // (SNAP: the screen's bar, as the keyboard's typing comes to it; nothing typed)
       start(m) {
@@ -17016,8 +17039,8 @@ module.exports = {
       expect: ['\nact done\n/> '],
       sdcard: true,
       check(m) {
-        const f = [], acts = m.smc.acts, mk = this.marks, S = c => (c / 3579545).toFixed(2) + ' s';
-        const HOLD = 0.29 * 3579545;                          // (0.3 s from act's tick, a little before its write)
+        const f = [], acts = m.smc.acts, mk = this.marks, SEC = 3579545 * clockOf(m), S = c => (c / SEC).toFixed(2) + ' s';
+        const HOLD = 0.29 * SEC;                              // (0.3 s from act's tick, a little before its write)
         if (mk.length !== 5) return ['the marks: ' + mk.length + ' (5 wanted)'];
         if (!acts.length || acts[0][1] !== 0) f.push('the light not put out as the controller was found');
         acts.forEach(([c, a], i) => { if (i && a === acts[i - 1][1]) f.push('the light set to ' + a + ' twice in a row, at ' + S(c)); });
@@ -17027,7 +17050,7 @@ module.exports = {
         const want = [['the 14K file', '1 0'], ['a file read first', '1 0'], ['it again, and the ROM disk', ''], ['act by hand', '1 0']];
         want.forEach(([what, w], i) => { const got = within(mk[i], mk[i + 1]); if (got !== w) f.push(what + ': the light ' + (got || 'not set') + ' (' + (w || 'not set') + ' wanted)'); });
         const on = i => acts.find(([c, v]) => v === 1 && c >= mk[i] && c < mk[i + 1]), off = i => acts.find(([c, v]) => v === 0 && c >= mk[i] && c < mk[i + 1]);
-        if (on(3) && off(3) && off(3)[0] - on(3)[0] > 0.45 * 3579545) f.push('act by hand: on ' + S(off(3)[0] - on(3)[0]) + ' (0.3 to 0.45 s wanted)');
+        if (on(3) && off(3) && off(3)[0] - on(3)[0] > 0.45 * SEC) f.push('act by hand: on ' + S(off(3)[0] - on(3)[0]) + ' (0.3 to 0.45 s wanted)');
         this.notes = ['the light: ' + acts.map(([c, v]) => (v ? 'on ' : 'off ') + S(c)).join(', ') + '; the commands at ' + mk.map(S).join(', ')];
         return f;
       },
@@ -17068,7 +17091,9 @@ module.exports = {
       expect: ['[ramw done.'],
       // (October 2026: 15,400, from 24,200 when a RAM disk wrote back the whole block)
       budgets: [{ what: 'a write of 16 bytes to /ram (HyForth\'s write-file, 100 of them: its request to the storage driver, HydraFS, the RAM disk)',
-        from: '[rw A]', to: '[rw B]', minus: ['[b0 A]', '[b0 B]'], per: 100, max: 18000 },
+        from: '[rw A]', to: '[rw B]', minus: ['[b0 A]', '[b0 B]'], per: 100,
+        // (Its line typed at one prompt more than the baseline's: 3,000 a write, and as much again on a 2.0A board)
+        max: o => o.clock === 2 ? 21000 : 18000 },
         // (October 2026: 25,000 with a card's block kept back, from some 225,000 when each write wrote its block)
         { what: 'a write of 16 bytes to a card (the same: its block kept back, written as the next is wanted)',
           from: '[cw A]', to: '[cw B]', minus: ['[b0 A]', '[b0 B]'], per: 100, max: 40000 }],
@@ -17137,7 +17162,7 @@ module.exports = {
         const r3f = m.ym.writes.filter(([, r]) => r === 0x3F).map(([, , v]) => v).join(' ');
         if (r3f !== Array.from({ length: 55 }, (_, k) => k).join(' ')) f.push('/zsm: the YM2151\'s $3F written ' + r3f + ' (0, then 1 to 54, wanted)');
         // (The song's voices on: its voice 1 30 ticks after its voice 0, within two system ticks)
-        const mult = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'obj', 'build.json'), 'utf8')).clock || 1;
+        const mult = clockOf(m);
         const at = v => { const o = m.vera.psgOns.filter(k => k.startsWith('voice ' + v + ' ')).pop(); return o ? +o.match(/at cycle (\d+)/)[1] : NaN; };
         const gap = (at(1) - at(0)) / (3579545 * mult / 60);
         if (!(Math.abs(gap - 30) <= 2 * 60 / 200)) f.push('the song: its voice 1 on ' + gap.toFixed(2) + ' ticks after its voice 0 (30 wanted)');
@@ -17175,7 +17200,7 @@ module.exports = {
         for (const o of m.vera.psgOns) { const [, v, c] = o.match(/voice (\d+) at cycle (\d+)/).map(Number); ons[v]++; if (at[v] < 0) at[v] = c; }
         const lines = [3, 1, 0, 0, 0, 1, 1, 1];
         for (let v = 0; v < 16; v++) if (ons[v] !== z.n[v] + (lines[v] || 0)) f.push('voice ' + v + ': ' + ons[v] + ' starts, not ' + (z.n[v] + (lines[v] || 0)));
-        const mult = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'obj', 'build.json'), 'utf8')).clock || 1;
+        const mult = clockOf(m);
         const gap = (at[0] - at[2]) / (3579545 * mult / 200);
         if (!(Math.abs(gap - (z.first[0] - z.first[2])) <= 2 * 200 / 200)) f.push('the song: its lead on ' + gap.toFixed(2) + ' ticks after its hats (' + (z.first[0] - z.first[2]) + ' wanted)');
         this.notes = ['the song: ' + z.n.slice(0, 5).join(', ') + ' starts on voices 0-4; its lead on ' + gap.toFixed(2) + ' song ticks after its hats (' + (z.first[0] - z.first[2]) + ')'];

@@ -1,5 +1,5 @@
 ; run.dl - the Hydra-16 in danlang, on its own (sim/run.js's counterpart): it boots the BIOS ROM and the paged ROM's
-; chips (bin/bios.bin, bin/prom0.bin ...: node build.js) and either runs for a while and shows the console's output,
+; chips (bin/bios18_rockwell.bin, bin/prom0.bin ...: node build.js) and either runs for a while and shows the console's output,
 ; or is the serial console, live.  (hydra.dl is a test's run: sim/test.js --dl's.)
 ;
 ; Usage (from reborn): danlang sim/dl/run.dl [options]
@@ -8,12 +8,12 @@
 ;                       Ctrl-] (Ctrl-A Ctrl-A, Ctrl-A); Ctrl-C is the Hydra's
 ;   --cycles N          stop at cycle N (default 30000000: 8.4 s at 3.58 MHz; interactive: never)
 ;   --input TEXT        keys to type (\r, \n: Return; \w: wait 2M cycles; \p: wait for a prompt), one every 20000
-;                       cycles from cycle 200000
+;                       cycles from cycle 200000 (a 1.8D board's cycles: twice as many on a 2.0A, the same time)
 ;   --speed N           interactive: N times real time (default 1; 0: as fast as it goes)
-;   --board B           the board: 1.8D (the default), or 2.0A (sim/run.js's --board): its BIOS image, --bios's (none's
-;                       built yet: sim/dl/bridge.js writes a test's)
-;   --clock MHz         the CPU clock (1.8D's 3.579545; 7.15909 with its jumper J8: build with --clock 2 too)
-;   --acia wdc          a WDC W65C51N in the serial port, and its BIOS (bin/bios_wdc.bin)
+;   --board B           the board: 1.8D (the default), or 2.0A (sim/run.js's --board), and its BIOS (bin/bios18_*.bin, or
+;                       bin/bios_*.bin)
+;   --clock MHz         a 1.8D's CPU clock (3.579545)
+;   --acia wdc          a WDC W65C51N in the serial port, and its BIOS (its board's *_wdc.bin)
 ;   --modules N         RAM modules installed, 1 to 15 (default 3: 48 banks, 384K a task)
 ;   --seed N            the power-up's junk RAM and registers (default 1)
 ;   --bios FILE, --prom FILE   other images (--prom: the whole paged ROM, as sim/dl/image.js writes a test's)
@@ -28,6 +28,7 @@
 (def {peer-on} NIL)
 
 ; ---- the options
+(def {run-board} "1.8D")
 (def {run-i stop-cyc run-input run-speed run-bios run-prom run-sds run-vera run-smc} NIL -1 "" 1 "" "" {} NIL NIL)
 (def {argv argk} (tail args) 0)
 (fun {usage why} {do (print-to stderr (+ "run.dl: " why " (sim/dl/run.dl's head says its options)")) (exit 2)})
@@ -42,7 +43,7 @@
     {(== a "--cycles") (set! {stop-cyc} (num-arg))}
     {(== a "--input") (set! {run-input} (next-arg))}
     {(== a "--speed") (set! {run-speed} (num-arg))}
-    {(== a "--board") (do (set {b} (next-arg)) (if (== b "2.0A") (do (mcp-setup :now) (board-20)) (if (== b "1.8D") 0 (usage (+ "no board " b)))))}
+    {(== a "--board") (do (set {b} (next-arg)) (set! {run-board} b) (if (== b "2.0A") (do (mcp-setup :now) (board-20)) (if (== b "1.8D") 0 (usage (+ "no board " b)))))}
     {(== a "--clock") (set! {clock-mhz} (num-arg))}
     {(== a "--acia") (set! {ac-wdc} (== (next-arg) "wdc"))}
     {(== a "--modules") (set! {opt-modules} (num-arg))}
@@ -71,7 +72,7 @@
       (do (set {out} (join out (list c))) (set {k} (+ k 1)))))
   out})
 
-; ---- the images: the BIOS ROM (the chip's: bin/bios_rockwell.bin, or bios_wdc.bin with --acia wdc), and the paged
+; ---- the images: the BIOS ROM (the board's and the chip's: bin/bios18_rockwell.bin ...), and the paged
 ; ROM (its chips one after another: bin/prom0.bin, prom1.bin ...)
 (fun {chips} {do
   (set {s} "")
@@ -79,7 +80,7 @@
   (while {exists? (+ root "bin/prom" k ".bin")} (set {s} (+ s (read-file (+ root "bin/prom" k ".bin")))) (set {k} (+ k 1)))
   (if (zero? k) (usage "no bin/prom0.bin: node build.js") s)})
 (def {t0} (time))
-(load-roms (read-file (if (> (len run-bios) 0) run-bios (+ root (if ac-wdc "bin/bios_wdc.bin" "bin/bios_rockwell.bin"))))
+(load-roms (read-file (if (> (len run-bios) 0) run-bios (+ root (if (== run-board "2.0A") "bin/bios_" "bin/bios18_") (if ac-wdc "wdc.bin" "rockwell.bin"))))
   (if (> (len run-prom) 0) (read-file run-prom) (chips)))
 
 ; The cards: each image's blocks read from it, and those written written back to it at once

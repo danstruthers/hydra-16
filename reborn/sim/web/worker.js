@@ -4,7 +4,7 @@
 // tab in the background still runs (its timers aren't held back as a page's are).
 //   The page's messages (each { type, ... }):
 //     boot { bios, prom, opt, cards }   a new machine (power on): bios and prom the images (ArrayBuffers: the
-//                                       paged ROM's chips one after another), opt createMachine's (vera, smc, modules,
+//                                       paged ROM's chips one after another), opt createMachine's (board, vera, smc, modules,
 //                                       rtc, seed), cards { sd0, verasd } (ArrayBuffers: card images, or none)
 //     keys { s }          bytes typed at the serial console (a string, a byte a character)
 //     key { n, down }     a key (its IBM number: lib/keynum.js) pressed or let go at the Vera X's keyboard (--smc's)
@@ -19,11 +19,10 @@
 //   status { cyc, rate, clock } (twice a second: the cycle, and the cycles a second lately), card { slot, bytes },
 //   written { slot } (a card was written: its image has changed since it was last asked for), halted { why }.
 'use strict';
-const { createMachine, DEFAULT_MODULES } = require('../../../base/sim/lib/machine.js');
+const { createMachine, DEFAULT_MODULES, BOARDS } = require('../../../base/sim/lib/machine.js');
 
-const CLOCK = 3.579545;
 const now = () => performance.now() / 1000;
-let m = null, cps = CLOCK * 1e6, timer = null, paused = false, speed = 1, baseT = 0, baseC = 0, sent = 0;
+let m = null, cps = BOARDS['1.8D'] * 1e6, timer = null, paused = false, speed = 1, baseT = 0, baseC = 0, sent = 0;
 let soundOn = false, lastFrame = null, rateT = 0, rateC = 0, statusAt = 0;
 const cards = {};                                            // By slot: { bytes, written }
 
@@ -48,7 +47,9 @@ function boot(msg) {
     vera = { version: [47, 0, 2] };
     if (msg.cards && msg.cards.verasd) vera.sd = card('verasd', 0, msg.cards.verasd);
   }
-  m = createMachine({ modules: opt.modules || DEFAULT_MODULES, sharedU: 16, aciaLine: 1, stuckIrq: -1, acia: 'rockwell', clock: CLOCK, trace: 0,
+  const board = opt.board || '1.8D', clock = BOARDS[board];
+  cps = clock * 1e6;
+  m = createMachine({ board, modules: opt.modules || DEFAULT_MODULES, sharedU: 16, aciaLine: 1, stuckIrq: -1, acia: 'rockwell', clock, trace: 0,
     pcWatches: [], watches: [], marks: [], log: () => {}, seed: opt.seed, rtc: opt.rtc ? 'now' : undefined,
     vera, smc: !!(opt.vera && opt.smc), sound: true, sd,
     osrom: new Uint8Array(msg.bios), pagedrom: new Uint8Array(msg.prom) });

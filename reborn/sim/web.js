@@ -2,11 +2,11 @@
 // ****************************************************************************
 // web.js - the emulator in a browser: one HTML file, bin/hydra-16.html (build.js makes it, and it's in Git: to open
 // with no Node.js and nothing else installed), the whole of it (the page, web/page.html and web/page.js; the
-// machine, sim/lib, in a Web Worker, web/worker.js; the ROM images, bin/bios.bin and bin/prom*.bin, gzipped), that
+// machine, sim/lib, in a Web Worker, web/worker.js; the ROM images, each board's BIOS ROM and bin/prom*.bin, gzipped), that
 // runs HydraOS with nothing installed and nothing sent anywhere; and bin/sdcard.img, HydraOS's SD card (the samples, the
 // songs), SD card 0 as it starts.  Open the file in a browser (Chrome, Edge, Firefox,
 // Safari), or serve it.  The serial console is a terminal in the page; the Vera X's screen, keyboard and mouse, the
-// sound, the clock chip, the RAM modules and SD cards (kept in the browser) are the page's Setup.
+// sound, the board, the clock chip, the RAM modules and SD cards (kept in the browser) are the page's Setup.
 //
 // Usage: node sim/web.js [--out FILE] [--serve [PORT]] [--check]
 //   --out FILE      the page (default bin/hydra-16.html, as build.js makes it)
@@ -59,18 +59,18 @@ load(${JSON.stringify(entry)});
   return { code: out, mods: [...mods.keys()] };
 }
 
-// The ROM images: the BIOS ROM's, then the paged ROM's chips' (as run.js boots them)
+// The ROM images: the BIOS ROM's (a 1.8D board's, a 2.0A's), then the paged ROM's chips' (as run.js boots them)
 function images() {
-  const bios = romimages.bios(ROOT, 'rockwell'), proms = romimages.chipList(ROOT, 'rockwell');   // (The page's machine's chip)
+  const [bios, bios20] = ['1.8D', '2.0A'].map(b => romimages.bios(ROOT, 'rockwell', b)), proms = romimages.chipList(ROOT, 'rockwell');   // (The page's machine's chip)
   const card = path.join(ROOT, 'bin', 'sdcard.img');            // (HydraOS's SD card: the samples, the songs, the benchmarks)
-  return { bios, prom: Buffer.concat(proms), card: fs.existsSync(card) ? fs.readFileSync(card) : null };
+  return { bios, bios20, prom: Buffer.concat(proms), card: fs.existsSync(card) ? fs.readFileSync(card) : null };
 }
 
-// What the page says it was built from: its images, by their checksum (sha1sum of bin/bios_rockwell.bin, then
-// prom0.bin ... one after another).  Not the commit: the page is in Git, and is the same for the same images
+// What the page says it was built from: its images, by their checksum (sha1sum of bin/bios18_rockwell.bin,
+// bios_rockwell.bin, then prom0.bin ... one after another).  Not the commit: the page is in Git, and is the same for the same images
 function buildInfo(img) {
-  const sha = crypto.createHash('sha1').update(img.bios).update(img.prom).digest('hex');
-  return 'HydraOS\'s ROM images, their checksum ' + sha.slice(0, 12) + ' (the BIOS ROM\'s for a Rockwell R65C51, bin/bios_rockwell.bin, and the paged ROM\'s).';
+  const sha = crypto.createHash('sha1').update(img.bios).update(img.bios20).update(img.prom).digest('hex');
+  return 'HydraOS\'s ROM images, their checksum ' + sha.slice(0, 12) + ' (the BIOS ROMs\' for a Rockwell R65C51, bin/bios18_rockwell.bin and bios_rockwell.bin, and the paged ROM\'s).';
 }
 
 // A script's text, safe inside a <script> element
@@ -79,11 +79,11 @@ const attr = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g,
 
 function build(out) {
   const img = images(), worker = bundle('reborn/sim/web/worker.js'), page = bundle('reborn/sim/web/page.js');
-  const roms = zlib.gzipSync(Buffer.concat([img.bios, img.prom]), { level: 9 }).toString('base64');
+  const roms = zlib.gzipSync(Buffer.concat([img.bios, img.bios20, img.prom]), { level: 9 }).toString('base64');
   let html = fs.readFileSync(path.join(SIM, 'web', 'page.html'), 'utf8').replace(/\r\n/g, '\n');
   const put = (mark, text) => { if (!html.includes(mark)) throw new Error('page.html: no ' + mark); html = html.replace(mark, () => text); };
   put('<!--WORKER-->', '<script id="worker-src" type="text/plain">\n' + inScript(worker.code) + '</script>');
-  put('<!--ROMS-->', '<script id="roms" type="text/plain" data-bios="' + img.bios.length + '" data-build="' + attr(buildInfo(img)) + '">\n' + roms + '\n</script>' +
+  put('<!--ROMS-->', '<script id="roms" type="text/plain" data-bios="' + img.bios.length + '" data-bios20="' + img.bios20.length + '" data-build="' + attr(buildInfo(img)) + '">\n' + roms + '\n</script>' +
     (img.card ? '\n<script id="sdcard" type="text/plain" data-sum="' + crypto.createHash('sha1').update(img.card).digest('hex').slice(0, 12) +
       '">\n' + zlib.gzipSync(img.card, { level: 9 }).toString('base64') + '\n</script>' : ''));   // (Its sum: a card kept from an older page is known)
   put('<!--PAGE-->', '<script>\n' + inScript(page.code) + '</script>');
@@ -92,24 +92,25 @@ function build(out) {
   return { size: html.length, worker, page };
 }
 
-// The worker's bundle in Node, as a page would run it: boot, then a line typed and its answer
-function check(out) {
+// The worker's bundle in Node, as a page would run it on a board: boot, then a line typed and its answer
+function check(out, board) {
   const vm = require('vm');
   const html = fs.readFileSync(out, 'utf8');
   const code = html.match(/<script id="worker-src" type="text\/plain">\n([\s\S]*?)<\/script>/)[1].replace(/<\\\/(script)/gi, '</$1').replace(/<\\!--/g, '<!--');
-  const b64 = html.match(/<script id="roms"[^>]*data-bios="(\d+)"[^>]*>\n([^<]*)\n<\/script>/);
-  const all = zlib.gunzipSync(Buffer.from(b64[2], 'base64')), n = +b64[1];
+  const b64 = html.match(/<script id="roms"[^>]*data-bios="(\d+)" data-bios20="(\d+)"[^>]*>\n([^<]*)\n<\/script>/);
+  const all = zlib.gunzipSync(Buffer.from(b64[3], 'base64')), n = +b64[1], k = n + +b64[2];
   let text = '', fail = '';
   const self = { postMessage: msg => { if (msg.type === 'out') text += msg.s; if (msg.type === 'halted') fail = 'halted: ' + msg.why; } };
   const ctx = vm.createContext({ self, performance, setTimeout, clearTimeout, console, Math, Date });
   vm.runInContext(code, ctx);
   const ab = b => b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
-  self.onmessage({ data: { type: 'boot', bios: ab(all.subarray(0, n)), prom: ab(all.subarray(n)), opt: { vera: true, smc: true, rtc: true, modules: 3 }, cards: {} } });
+  self.onmessage({ data: { type: 'boot', bios: ab(board === '2.0A' ? all.subarray(n, k) : all.subarray(0, n)), prom: ab(all.subarray(k)), opt: { board, vera: true, smc: true, rtc: true, modules: 3 }, cards: {} } });
   self.onmessage({ data: { type: 'speed', x: 0 } });
   const t0 = Date.now();
   return new Promise(done => {
-    let typed = false;
+    let typed = false, entered = false;
     const poll = () => {
+      if (!entered && text.includes('press Enter for a shell')) { entered = true; self.onmessage({ data: { type: 'keys', s: '\r' } }); }   // (The serial port's shell: CONSOLES.md)
       if (!typed && /> ?$|% ?$/.test(text.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').trimEnd() + ' ')) { typed = true; self.onmessage({ data: { type: 'keys', s: '1 2 + .\r' } }); }
       const ok = typed && /\b3 +ok|\b3\s/.test(text.split('1 2 + .').slice(1).join(''));
       if (ok || fail || Date.now() - t0 > 60000) {
@@ -155,9 +156,13 @@ async function main(argv) {
   if (doCheck) {
     const mk = checkMkfs();
     console.log('web/mkfs.js: ' + (mk ? 'the same card as hydrafs.js makes' : 'NOT the card hydrafs.js makes'));
-    const c = await check(out);
-    console.log('the worker: ' + (c.ok ? 'booted HydraOS, and 1 2 + . gave 3' : 'FAILED' + (c.fail ? ' (' + c.fail + ')' : '') + '; its console:\n' + c.text));
-    if (!mk || !c.ok) process.exit(1);
+    let ok = mk;
+    for (const board of ['1.8D', '2.0A']) {
+      const c = await check(out, board);
+      ok = ok && c.ok;
+      console.log('the worker, a ' + board + ' board: ' + (c.ok ? 'booted HydraOS, and 1 2 + . gave 3' : 'FAILED' + (c.fail ? ' (' + c.fail + ')' : '') + '; its console:\n' + c.text));
+    }
+    if (!ok) process.exit(1);
   }
   if (port) serve(out, port);
 }

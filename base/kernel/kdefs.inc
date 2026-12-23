@@ -6,6 +6,24 @@
 .include "layout.inc"
 .include "errors.inc"
 
+; The board the kernel is built for (BOARD: build.js's define), its clocks, and VIA timer 1's count for the tick (free-
+; running: its latch + 2 cycles a period).  Only values here depend on it, never a routine's length: so the kernel's
+; addresses are the same for both boards (build.js checks them)
+.ifndef BOARD
+BOARD           = BOARD_18
+.endif
+.if BOARD = BOARD_20
+VIA_CPS         = VIA_CPS_20
+CPU_CPS         = CPU_CPS_20
+W_LINE_TOP      = $40           ; (The W lines there are: POST's)
+.else
+VIA_CPS         = VIA_CPS_18
+CPU_CPS         = CPU_CPS_18
+W_LINE_TOP      = $08
+.endif
+TICK_LATCH      = (VIA_CPS + TICK_HZ / 2) / TICK_HZ - 2
+.assert     TICK_LATCH < $10000, error, "The tick doesn't fit VIA timer 1"
+
 .setcpu "W65C02"
 
 ; ---- reset.s: boot

@@ -2,7 +2,7 @@
 // ****************************************************************************
 // run.js - a system on the base in the emulator (sim/lib: the Hydra-16 board, cycle by cycle): the base's own
 // (base/bin), or HydraOS's (reborn/sim/run.js runs this with reborn/ as the system's folder).  It boots the system's
-// bin/bios_rockwell.bin (or bios_wdc.bin: --acia wdc) and the paged ROM's chips, bin/prom0.bin ... (node build.js:
+// bin/bios18_rockwell.bin (or bios18_wdc.bin: --acia wdc; a 2.0A board's bios_rockwell.bin or bios_wdc.bin) and the paged ROM's chips, bin/prom0.bin ... (node build.js:
 // tools/images.js), and either runs for a while and
 // reports (the console's output, each task's state, the longest IRQs-off stretches, the stacks' depths), or is the
 // serial console, live.  The kernel's labels and the calls' names are the base's (base/obj: base/build.js).
@@ -17,6 +17,7 @@
 //                       Ctrl-Shift-Tab reach the Hydra (once Windows Terminal's own binding for them is gone)
 //   --cycles N          stop at cycle N (default 30000000: 8.4 s at 3.58 MHz; interactive: never)
 //   --input TEXT        keys to type (\r, \n: Return; \w: wait 2M cycles), one every 20000 cycles from cycle 200000
+//                       (a 1.8D board's cycles: twice as many on a 2.0A, the same time)
 //   --paste             type them as fast as the line goes (a byte arriving while the last is unread is lost)
 //   --flow none         the terminal has no flow control: the Hydra's XOFF and XON come out with its other bytes,
 //                       and the keys go on (otherwise it honours them, as a terminal set to XON/XOFF: lib/acia.js)
@@ -26,8 +27,8 @@
 //                       I2C bus, at this PC's time (sim/lib/machine.js).  Its cycles are the VIA's, 7.15909 MHz
 //   --switches BB       2.0A: the switch register's byte, in hex (00: none closed)
 //   --no-j5             2.0A: jumper J5 not fitted: slot 0's ports slow, as the others are
-//   --clock MHz         the CPU clock (1.8D's 3.579545; 7.15909 with its jumper J8: build with --clock 2 too)
-//   --acia wdc          a WDC W65C51N in the serial port, and its BIOS (bin/bios_wdc.bin)
+//   --clock MHz         a 1.8D's CPU clock (3.579545): another, for its kernel at the wrong one
+//   --acia wdc          a WDC W65C51N in the serial port, and its BIOS (bin/bios18_wdc.bin; a 2.0A's bios_wdc.bin)
 //   --modules N         RAM modules installed, 1 to 15 (a 1.8D board holds 3, a 2.0A 3 on each of its memory cards), 16
 //                       banks (128K) each (default 3: 48 banks, 384K a task; or HYDRA_MODULES=N's, the environment's:
 //                       sim/lib/machine.js's DEFAULT_MODULES)

@@ -8,7 +8,9 @@
 ;   ZP ST OS HI   the T lines (bit n = Tn; 0 when good) that don't keep the tasks' byte apart at $00FF, $0100,
 ;                 $03FF and $7FF0: tasks 8, 4, 2, 1 and 0 each write their number, then read it back
 ;   SH            shared bank $F0 Shared between tasks 0 and 1 (S), or not (X)
-;   W             the W lines that don't select their BIOS ROM page (each page has its number at $EFFF)
+;   W             the W lines that don't select their BIOS ROM page (each page has its number at $EFFF): W0-W3, and on
+;                 a 2.0A board W0-W6 (two digits if one of W4-W6 is bad).  There a chip smaller than 512K reads as
+;                 its top lines bad, W6 (256K) or W6 and W5 (128K): that's no fault, and isn't shown
 ;   U             the U lines, tested on shared bank $F0
 ;   bb:x/dd/aaaa  bank bb at $8000-$9FFF: its bank register lines (x), data lines (dd: D0-D7) and address lines
 ;                 (aaaa: A0-A12) that are bad.  Tested: the first bank of each shared RAM chip ($F0, $F4, $F8,
@@ -113,13 +115,13 @@ K_POST:
             txa
             jsr         P_PUTC
 
-            KPUTS       P_S_W                               ; The W lines: pages 8, 4, 2, 1 and 0's numbers
+            KPUTS       P_S_W                               ; The W lines: pages (64, 32, 16,) 8, 4, 2, 1 and 0's numbers
             lda         #<PAGE_ID
             sta         KF_VEC
             lda         #>PAGE_ID
             sta         KF_VEC + 1
             stz         P_BAD
-            ldx         #8
+            ldx         #W_LINE_TOP
 @page:
             jsr         K_PEEK_PAGE                         ; (In the fixed page)
             stx         P_TMP
@@ -131,13 +133,25 @@ K_POST:
             bne         @page
             jsr         K_PEEK_PAGE                         ; (Page 0's: 0)
             tsb         P_BAD
+            lda         P_BAD                               ; (W6, or W6 and W5: a smaller chip)
+            and         #$60
+            cmp         #$40
+            bcc         :+
+            trb         P_BAD
+:
             lda         P_BAD
-            beq         :+
+            beq         @wshow
             lda         #PF_W
             tsb         K0_POSTFAULT
             lda         P_BAD
-:
+            cmp         #$10
+            bcc         @wshow
+            jsr         P_PUTBYTE
+            bra         @wdone
+
+@wshow:
             jsr         P_PUTNIB
+@wdone:
 
             jsr         P_RAM_TEST                          ; The paged RAM's lines
             KPUTS       P_S_RESULT

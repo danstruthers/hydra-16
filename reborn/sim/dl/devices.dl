@@ -4,9 +4,11 @@
 
 (def {clock-mhz} 3.579545)
 (fun {round x} {floor (+ x 1/2)})
+; The typist's cycles against a 1.8D board's: 2 on a 2.0A, so the keys and their waits keep the same time (acia.js's mult)
+(fun {key-mult} {max 1 (round (/ clock-mhz 3.579545))})
 
 ; ---- the ACIA (port 1): a Rockwell R65C51 (TDRE and the TX interrupt), or a WDC W65C51N (ac-wdc: TDRE always 1, no
-; TX interrupt).  Keys come from rxq (codes; 256: wait 2M cycles; 257: wait for a prompt; 258 to 259: typed at the
+; TX interrupt).  Keys come from rxq (codes; 256: wait 2M cycles; 260: 2M of the CPU's, on either board; 257: wait for a prompt; 258 to 259: typed at the
 ; keyboard instead, the SMC's, one each KBD-DELAY cycles), the PC's own bytes from pcq.  The terminal's flow control
 ; (ac-flow: acia.js's env.flow): the XOFF and XON the Hydra sends aren't shown nor passed on; an XOFF heard (its
 ; character's time over) holds the serial port's keys back, after 2 more, till an XON
@@ -32,12 +34,12 @@
   (round (/ (* bits clock-mhz 1000000) (baud)))})
 
 (fun {key-head} {if (and (< rxh rxn) (== (rxq rxh) 257)) (set! {promptfrom} ac-sent) 0})
-(fun {type-keys codes} {do (each {c codes} (do (hash-put rxq [rxn c]) (set! {rxn} (+ rxn 1)))) (key-head)})
+(fun {type-keys codes} {do (if (zero? rxn) (set! {rxdelay} (* rxdelay (key-mult))) 0) (each {c codes} (do (hash-put rxq [rxn c]) (set! {rxn} (+ rxn 1)))) (key-head)})
 (fun {rx-shift} {do (hash-remove rxq rxh) (set! {rxh} (+ rxh 1))})
 (fun {prompt-tail?} {do
   (set {l} (len ac-tail))
   (and (> l 0) (or (== (char-at ac-tail (- l 1)) \>) (== (char-at ac-tail (- l 1)) \%) (== ac-tail "> ") (== ac-tail "% ") (== ac-tail " <")))})
-(fun {prompted at} {and (> ac-sent promptfrom) (prompt-tail?) (>= (- at ac-sentat) 300000)})
+(fun {prompted at} {and (> ac-sent promptfrom) (prompt-tail?) (>= (- at ac-sentat) (* 300000 (key-mult)))})
 
 (fun {acia-in c at} {do (set! {ac-rx ac-rdrf ac-rxat} c 1 at) (if (zero? (bit-and ac-cmd 2)) (set! {ac-irq} 1) 0)})
 
@@ -103,12 +105,12 @@
   (if (>= pcqh pcqt) (set! {pcdelay} ac-charcyc) 0)
   (each {b bytes} (do (hash-put pcq [pcqt b]) (set! {pcqt} (+ pcqt 1))))})
 
-; The keys: one each 20000 cycles (a wait, a prompt), or as fast as the line goes (paste: one arriving while the
+; The keys: one each 20000 cycles (a wait, a prompt; times key-mult, as the others here), or as fast as the line goes (paste: one arriving while the
 ; last is unread is lost, and the overrun bit set).  A prompt come: the keys go on in the same tick, its own cycles
 ; (acia.js's: from the last cycle the machine saw, machine.dl's seen)
 (fun {acia-keys d at} {if (< rxh rxn)
   (if (== (rxq rxh) 257)
-    (if (prompted at) (do (rx-shift) (set! {promptfrom rxdelay} -1 20000) (if (>= rxh rxn) (set! {typedlast} at) 0) (key-head)
+    (if (prompted at) (do (rx-shift) (set! {promptfrom rxdelay} -1 (* 20000 (key-mult))) (if (>= rxh rxn) (set! {typedlast} at) 0) (key-head)
                           (acia-keys (- at seen) at)) 0)
     (if (key-held?) (set! {rxdelay} (max 1 (- rxdelay d)))
     (do (set! {rxdelay} (- rxdelay d))
@@ -117,13 +119,13 @@
           (set {c} (rxq rxh))
           (rx-shift)
           (if (>= rxh rxn) (set! {typedlast} at) 0)
-          (if (or (== c 258) (== c 259)) (set! {ac-kbd rxdelay} (and (== c 258) smc-on) (if (and (== c 258) smc-on) KBD-DELAY 20000))
-          (if (and ac-kbd (not (== c 256))) (do (smc-type c) (set! {rxdelay} KBD-DELAY))
-          (if (== c 256) (do (set! {rxdelay} 2000000) (if (>= rxh rxn) (set! {typedlast} (+ at rxdelay)) 0))
+          (if (or (== c 258) (== c 259)) (set! {ac-kbd rxdelay} (and (== c 258) smc-on) (* (key-mult) (if (and (== c 258) smc-on) KBD-DELAY 20000)))
+          (if (and ac-kbd (not (== c 256)) (not (== c 260))) (do (smc-type c) (set! {rxdelay} (* KBD-DELAY (key-mult))))
+          (if (or (== c 256) (== c 260)) (do (set! {rxdelay} (if (== c 256) (* 2000000 (key-mult)) 2000000)) (if (>= rxh rxn) (set! {typedlast} (+ at rxdelay)) 0))
             (if (pos? ac-rdrf) (set! {rxlost ac-ovr rxdelay} (+ rxlost 1) 1 ac-charcyc)
               (do (if (< typedat 0) (do (set! {typedat} at) (ioff-start)) 0)
                   (acia-in c at)
-                  (set! {rxdelay} (if ac-paste ac-charcyc 20000)))))))
+                  (set! {rxdelay} (if ac-paste ac-charcyc (* 20000 (key-mult)))))))))
           (key-head)) 0)))) 0})
 
 (fun {acia-irq?} {and (pos? ac-irq) (or (and (not ac-wdc) (== (bit-and ac-cmd 12) 4) (pos? ac-tdre)) (and (zero? (bit-and ac-cmd 2)) (pos? ac-rdrf)))})
@@ -132,7 +134,7 @@
   (if (< pcqh pcqt) (min n (max 1 pcdelay))
     (if (< rxh rxn)
       (if (== (rxq rxh) 257)
-        (if (and (> ac-sent promptfrom) (prompt-tail?)) (min n (max 1 (- (+ ac-sentat 300000) ac-cyc))) n)
+        (if (and (> ac-sent promptfrom) (prompt-tail?)) (min n (max 1 (- (+ ac-sentat (* 300000 (key-mult))) ac-cyc))) n)
         (if (key-held?) n
           (if (> rxdelay 0) (min n rxdelay) (if (or (zero? ac-rdrf) ac-paste ac-kbd (== (rxq rxh) 258)) 1 n))))
       n))})

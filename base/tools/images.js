@@ -2,12 +2,13 @@
 // images.js - a system's ROM images in its bin folder, for the two serial chips the Hydra-16 can have in U3:
 // Rockwell's R65C51 and WDC's W65C51N (whose transmitter needs the kernel's workaround: ACIA_CHIP).  build.js builds
 // the system once for each, and an image that comes out the same both times has one file, NAME.bin (prom0.bin); one
-// that doesn't, a file for each, NAME_rockwell.bin and NAME_wdc.bin (the BIOS ROM's, the one that does:
-// bios_rockwell.bin, bios_wdc.bin).  The emulators and the tests read them through here, for the chip they model; an
-// older tree's bin/bios.bin too.
+// that doesn't, a file for each, NAME_rockwell.bin and NAME_wdc.bin (the BIOS ROM's, the one that does).  And the
+// BIOS ROM's image is each board's own: bios (bios_rockwell.bin, bios_wdc.bin) a 2.0A board's, 512K; bios18
+// (bios18_rockwell.bin, bios18_wdc.bin) a 1.8D board's, 128K.  The emulators and the tests read them through here, for
+// the chip and the board they model; an older tree's (bios_rockwell.bin or bios.bin, 128K: a 1.8D board's) too.
 //   file(root, name, acia)      the path of image NAME (bios, prom0 ...) for acia ('rockwell' or 'wdc'), or null
-//   bios(root, acia, board)     the BIOS ROM's bytes, for a board ('1.8D', or '2.0A': the same kernel, its pages laid
-//                               out as that board's W wants them, biosimg.js's from18)
+//   biosFile(root, acia, board) the BIOS ROM's image for a board ('1.8D' or '2.0A'): its path
+//   bios(root, acia, board)     its bytes
 //   chipList(root, acia)        the paged ROM's chips, socket 0 on: [Buffer]
 //   built(root)                 the chip the last build left its objects for (obj/build.json's acia: the tests')
 //   write(dir, made, names)     made: { rockwell: { file: Buffer }, wdc: { ... } } (each build's images, by their
@@ -27,12 +28,16 @@ function file(root, name, acia = 'rockwell') {
   return null;
 }
 
-function bios(root, acia, board = '1.8D') {
-  const p = file(root, 'bios', acia);
-  if (!p) throw new Error('no ' + path.join('bin', 'bios_' + (acia || 'rockwell') + '.bin') + ': node build.js');
-  const image = fs.readFileSync(p);
-  return board === '2.0A' ? require('./biosimg.js').from18(image) : image;
+const SIZE18 = 0x20000;                                         // (A 1.8D's image, and an older tree's)
+const nameOf = board => board === '2.0A' ? 'bios' : 'bios18';
+function biosFile(root, acia, board = '1.8D') {
+  let p = file(root, nameOf(board), acia);
+  if (!p && board !== '2.0A' && (p = file(root, 'bios', acia)) && fs.statSync(p).size !== SIZE18) p = null;
+  if (!p || (board === '2.0A' && fs.statSync(p).size === SIZE18))
+    throw new Error('no ' + path.join('bin', nameOf(board) + '_' + (acia || 'rockwell') + '.bin') + ' for a ' + board + ' board: node build.js');
+  return p;
 }
+const bios = (root, acia, board) => fs.readFileSync(biosFile(root, acia, board));
 
 function chipList(root, acia) {
   const out = [];
@@ -65,4 +70,4 @@ function write(dir, made, names) {
   return [...keep].sort();
 }
 
-module.exports = { ACIAS, file, bios, chipList, built, write };
+module.exports = { ACIAS, file, biosFile, bios, chipList, built, write };

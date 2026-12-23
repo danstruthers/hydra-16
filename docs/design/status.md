@@ -242,9 +242,9 @@ netlist are checked; its PCB and the memory card's (`board/MemoryModuleCard`) ar
 made.  The book describes 2.0A as the software will support it,
 with 1.8D's differences noted ([the hardware](../02-hardware/README.md)).
 
-Software still to do for 2.0A: `board/CHANGES-2.0A.md`, *Software*, by the steps of [the plan](plans/BOARD_2.0A.md) (the BIOS ROM's 4K pages
-are done, on 1.8D: below; and the emulator has the board, `--board 2.0A`; its image for 2.0A, 15 modules, the clock and
-`W7`, the time chip, the switch register and hwtest are to do); and from 1.9A, the storage driver's path through
+Software still to do for 2.0A: `board/CHANGES-2.0A.md`, *Software*, by the steps of [the plan](plans/BOARD_2.0A.md) (the BIOS ROM's 4K pages,
+the emulator's `--board 2.0A`, and the board's own images, which start on it at its clock, are done: below; the time chip,
+slow mode's calls, 15 modules everywhere, the ROM's checksums, the switch register and hwtest are to do); and from 1.9A, the storage driver's path through
 the VIA's shift register (the SPI bus still bit-banged), with a test that finds a 1.8D board or a card that won't take
 mode 3; dropping the kernel's `T2_ON` write of the ACR (`base/kernel/irq.s`), which could land in the middle of a
 shift-register byte; and the VIA's shift register and the SPI glue in the emulator.
@@ -336,6 +336,11 @@ Later, for the 2.0A board ([the plan](plans/BOARD_2.0A.md), step 2, December 202
     ([the kernel](../03-base/kernel.md#the-bios-roms-pages)).  A 1.8D board's image is made from the same link, so it
     runs the same kernel.  An interrupt's path is all in the fixed page and leaves `W` alone, 19 cycles less: about 92 of
     the 200 are the path's, and 108 an entry's.
+17. **A kernel for each board, one paged ROM for both** (step 4).  The build makes the kernel twice from one source, its
+    clock's numbers (`kernel/kdefs.inc`) the only difference, and stops if an address moved between the two.  The BIOS
+    ROM says which board it's for (`BIOS_BOARD`), and the drivers that count cycles ask it: the serial port's rates, SPI's
+    receive loop, the PWM pins, the YM2151's wait.  The tests run on both boards
+    (`--board both`).
 
 ## Phase 0: foundations
 

@@ -598,11 +598,8 @@ init:
             sta         def_ffmt,X
             dex
             bpl         :-
-            lda         BIOS_ACIA                           ; (The W65C51N's count for an XOFF: serial.inc's
-            beq         :+                                  ;   FL_POKE_WDC, in the irq entry)
-            lda         #FL_POKE_WDC
-            sta         fl_poke
-:
+            SER_POKE                                        ; (The chip's and the board's count for an XOFF, in the
+            sta         fl_poke                             ;   irq entry: serial.inc's)
             FAR2        vt_init
             lda         term
             and         #TERM_SCREEN
@@ -769,7 +766,7 @@ irq_mark:                                                   ; Full: the byte's d
             stx         rx_mark                             ;   this entry's answer, no task switch).  No
             sty         rx_head                             ;   TASK_EVENT, to keep this short, the longest of the
             lda         #FL_POKE                            ;   keys' paths: timer 2's idle counts one.  (fl_poke: the
-fl_poke     = * - 1                                         ;   WDC's count put in as it starts)
+fl_poke     = * - 1                                         ;   the board's and the chip's count put in as it starts)
             sta         fl_send
             sta         VIA_T2CH
             rts

@@ -137,6 +137,11 @@ Each ends with the whole test suite green, and is committed on V2.0A.
    *clock twice as fast until step 4. 1.8D is still the default: all 18*
    *of the base's tests and HydraOS's 442 pass on it.*
 4. **2.0A boots.** The 2.0A images, `BIOS_BOARD`, the timing split, POST. The suite runs for both boards from here on.
+   *Done 2026-12-22: the kernel is built for each board from one source, every address the same (the build checks it),*
+   *and one paged ROM serves both. The images: `bios_wdc.bin` and `bios_rockwell.bin` are 2.0A's, `bios18_wdc.bin` and*
+   *`bios18_rockwell.bin` 1.8D's. All 445 tests pass on 1.8D, and 437 on 2.0A; the other 8 read the time, and are*
+   *skipped there until step 5. A few cycle budgets are a little larger on 2.0A, each with its reason in the tests. The*
+   *longest time with interrupts off is 192 cycles. Left for later steps: the pages' checksums (7), and slow mode's calls (6).*
 5. **The time chip**, and task F's RAM.
 6. **Slow mode:** `SPEED`, rc's `speed`, the C, HyForth, hylang and BASIC names for it.
 7. **The hardware test** for 2.0A.

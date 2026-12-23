@@ -232,7 +232,7 @@ The most useful options are:
 | `--view` | Shows the Vera X's screen in a web browser, at http://localhost:8016 |
 | `--sound` | Plays the Hydra's sound through a web browser page |
 | `--modules N` | Plugs in N RAM modules, from 1 to 15 (the emulator's normal number is 3, as on one memory card) |
-| `--clock 3.579545` | Runs the processor at 3.58 MHz all the time, as a 1.8D board does |
+| `--board 2.0A` | Runs a 2.0A board, at 7.16 MHz, instead of an older 1.8D board, at 3.58 MHz |
 | `--sd FILE` | Puts an SD card image file in the next SD reader |
 | `--pc-dir FOLDER` | Lets the Hydra see a folder on your PC (or an SD card image file) as `/pc` (section 2.5) |
 | `--speed N` | Runs N times faster than real time (0: as fast as possible) |
@@ -348,7 +348,7 @@ node reborn/build.js
 
 In about twenty seconds, it builds the kernel, every driver, shell, language and tool, and writes new ROM images to
 `reborn/bin`: `bios_rockwell.bin` and `bios_wdc.bin` for the kernel ROM (one for each kind of serial chip a Hydra
-can have: section 4.4), and `prom0.bin`, `prom1.bin` and `prom2.bin` for the paged ROM chips. The emulator uses the new images the next time you start it, and Chapter 4 shows you how to put them into a
+can have: section 4.4; the two `bios18` files are for the older 1.8D board), and `prom0.bin`, `prom1.bin` and `prom2.bin` for the paged ROM chips. The emulator uses the new images the next time you start it, and Chapter 4 shows you how to put them into a
 real Hydra's ROM chips.
 
 Now that you can run a Hydra, you can try everything in Parts Two to Five of this book. If you're building a real

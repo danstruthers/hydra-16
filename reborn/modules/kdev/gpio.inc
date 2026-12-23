@@ -22,8 +22,8 @@
 ;               With "subaddress 1" (or 2), the offset is the device's register: written first (a byte, or two,
 ;               high first), then the data (a read: the register written, a repeated start, then the read), as a
 ;               24C02's or a sensor's registers are.  A device that doesn't answer: E_IO
-;   /ctl        speed N (kHz, 1-100: the bit-banging's delay; it tops out near 40 kHz at 3.58 MHz), subaddress N (0,
-;               1 or 2).  It reads as them.  And act: the input controller's activity light (the SMC's LED, its
+;   /ctl        speed N (kHz, 1-100: the bit-banging's delay; it tops out near 40 kHz at 3.58 MHz, 80 at 7.16),
+;               subaddress N (0, 1 or 2).  It reads as them.  And act: the input controller's activity light (the SMC's LED, its
 ;               register 5) on, and off again ACT_HOLD after the last act (the input controller's looks turn it
 ;               off: input.inc); the storage driver's, as it reads and writes a card's blocks.  While kdev looks
 ;               for the controller, nothing; once it's found none, E_NODEV (the storage driver stops sending it)
@@ -1101,15 +1101,21 @@ c_speed:
             rts
 
 ; The speed .A kHz: delay = 358 / .A - 6 loops (a half bit at .A kHz is 1790 / .A cycles; a loop is 5, and the
-; bit-banging's own is about 30), at most 255, at least 0; twice the loops at 7.16 MHz
-SPEED_K         = 358 * CPU_CLOCK_MULT
+; bit-banging's own is about 30), at most 255, at least 0; on a 2.0A board, at 7.16 MHz, 716 / .A - 6
+SPEED_K         = CPU_CPS_18 / 10000 + 1
+SPEED_K_20      = CPU_CPS_20 / 10000 + 1
 speed_set:
             sta         khz
             sta         t
             lda         #<SPEED_K                           ; (p: the dividend, counted down; .X the quotient)
+            ldx         #>SPEED_K
+            bit         BIOS_BOARD
+            bpl         :+
+            lda         #<SPEED_K_20
+            ldx         #>SPEED_K_20
+:
             sta         p
-            lda         #>SPEED_K
-            sta         p + 1
+            stx         p + 1
             ldx         #0
 @sub:
             sec

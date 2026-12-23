@@ -13,7 +13,7 @@
 ; An interrupt leaves W alone: all it runs is in this page, or in the line's owner's module (the calls an irq entry may
 ; make are here too: tools/bankcheck.js's list).  So the page at $E000 can be any, and only a task switch keeps it, in
 ; the frame.
-; After the block, at $FDFE, the serial chip the BIOS is built for (BIOS_ACIA: hw.inc); at $FEFE (BIOS_SUMFIX) the two
+; After the block, at $FDFE, the serial chip and the board the BIOS is built for (BIOS_ACIA, BIOS_BOARD: hw.inc); at $FEFE (BIOS_SUMFIX) the two
 ; bytes the build sets to make a checksum 0, the same for every build (the hardware test's).
 
 .include "kdefs.inc"
@@ -154,6 +154,7 @@ K_PEEK_PAGE:
 
 .segment "IDS"
             .byte       ACIA_CHIP                           ; (The serial chip: BIOS_ACIA)
+            .byte       BOARD                               ; (The board: BIOS_BOARD)
 
 .segment "SUMFIX"
             .word       0                                   ; (The checksum's fix: BIOS_SUMFIX)

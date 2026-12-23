@@ -222,7 +222,8 @@ describe 2.0A, with notes where a 1.8D board, the one in use, differs. 1.9A, nev
 
 ## Software
 
-Nothing in the software knows 2.0A yet. The docs and the books describe 2.0A with its software done (the user's choice,
+The software is being written by the steps of `docs/design/plans/BOARD_2.0A.md`: the kernel's pages, the emulator, and a
+kernel that boots on 2.0A are done (what follows says so where it's settled). The docs and the books describe 2.0A with its software done (the user's choice,
 2026-12-21), with notes where a 1.8D board differs. This is what they assume, so the software is written to match (or
 the docs corrected where it turns out otherwise):
 
@@ -232,18 +233,21 @@ the docs corrected where it turns out otherwise):
     hot path as fits. Pages 1-127, at $E000-$EFFF, hold the rest.
   * The reset stub needs no copy in every page: the reset vector points into page 0, whatever W holds. It writes W
     first (`stz W_REGISTER`: page 0 at $E000 too, and full speed).
-  * Each page still holds its number and two checksum bytes (where is to be chosen). POST's W test masks W0-W6, and
-    POST and hwtest's test 7 check 4K pages.
+  * Each page still holds its number (its last byte), and is to hold two checksum bytes (where is to be chosen, with
+    hwtest's test 7, which is to check 4K pages). POST's W test masks W0-W6 (built). W6, or W6 and W5, picking no page of
+    their own is a smaller chip, not a fault.
   * The images keep their names (`bios_wdc.bin`, `bios_rockwell.bin`). They fit an SST39SF040, and an '010A or
     '020A takes the same image cut short.
-  * A 1.8D board takes images built for it (8K pages over $E000-$FFFF). How the build makes both isn't designed (no
-    flag or file name yet); the docs say `node build.js` builds for 2.0A.
+  * A 1.8D board's are `bios18_wdc.bin` and `bios18_rockwell.bin` (8K pages over $E000-$FFFF, 128K). `node build.js`
+    makes all four, from the same source; the kernel's addresses are the same on both boards.
+  * `BIOS_BOARD` ($FDFF, beside `BIOS_ACIA`) is the board: $80 a 2.0A, 0 a 1.8D. The paged ROM is one for both, and
+    its drivers ask it.
 * **W7, slow mode:**
   * The reset stub clears it (7.16 MHz).
   * Every write of W by the kernel keeps bit 7: page changes, and the interrupt stub, which saves the whole of W.
   * A program switches speed through the kernel (no call or command is named yet).
-* **Timing:**
-  * `CPU_CLOCK_MULT` is split. The tick and timer 2's serial pacing count the VIA's steady 7.16 MHz, the same in
+* **Timing** (built, but for slow mode's calls and the measurements):
+  * `CPU_CLOCK_MULT` is gone: `VIA_CPS` and `CPU_CPS` in its place (and the build's `--clock 2` with it). The tick and timer 2's serial pacing count the VIA's steady 7.16 MHz, the same in
     both modes.
   * Delay loops are counted for 7.16 MHz, and so is the I2C bit timing (half the rate in slow mode).
   * The docs' measured cycle counts were made at 3.58 MHz, and they say so: the interrupt path's 111 cycles of 200, the

@@ -8,12 +8,12 @@
 // address decoding does it (docs/design/plans/BOARD_2.0A.md).  A page the kernel has nothing in is $FF, but its number.
 //   And each 8K page's checksum (romimg's CRC of $E000-$FEFF, the hardware test's) is made 0: its last two bytes
 // (BIOS_SUMFIX, $FEFE) the CRC of the rest, high first.  So the paged ROM's table of them is the same for every BIOS.
-//   A 2.0A board's image has the pages one after another (its W pages 4K, page 0 always at $F000).  from18(image) makes
-// one, 128K, of a 1.8D board's: the emulator's 2.0A boots it, till the build makes the board's own.
+//   A 2.0A board's image (image20) has the pages one after another, from the chip's first byte: its W pages 4K, page 0
+// always at $F000.  It's 512K, an SST39SF040's 128 pages; a smaller chip takes its first 128K or 256K.
 'use strict';
 const romimg = require('./romimg.js');
 
-const PAGE = 0x1000, PAGES18 = 16, SUMFIX = 0x1EFE;
+const PAGE = 0x1000, PAGES18 = 16, PAGES20 = 128, SUMFIX = 0x1EFE;
 
 // The link's page p (its number in it); $FF if it has none
 function page(link, p) {
@@ -23,8 +23,13 @@ function page(link, p) {
   return out;
 }
 
-function image18(link) {
+// (Both boards' images have the kernel's pages alone to hold: PAGES18 at most, so each is in the smallest chip)
+function sized(link) {
   if (link.length % PAGE || link.length > PAGES18 * PAGE) throw new Error('the BIOS: ' + link.length + ' bytes, not pages of 4K, 16 at most');
+}
+
+function image18(link) {
+  sized(link);
   if (link.readUInt16LE(SUMFIX - PAGE) !== 0) throw new Error('the BIOS: $FEFE is not the checksum fix (bios.cfg)');
   const out = Buffer.concat([...Array(PAGES18).keys()].flatMap(p => [page(link, p), page(link, 0)]));
   for (let at = 0; at < out.length; at += 2 * PAGE) {
@@ -34,12 +39,9 @@ function image18(link) {
   return out;
 }
 
-function from18(image) {
-  return Buffer.concat([...Array(32).keys()].map(p => {
-    const b = page(image.subarray(p * 2 * PAGE, p * 2 * PAGE + PAGE), 0);
-    b[PAGE - 1] = p;
-    return b;
-  }));
+function image20(link) {
+  sized(link);
+  return Buffer.concat([...Array(PAGES20).keys()].map(p => page(link, p)));
 }
 
-module.exports = { image18, from18, page, PAGE };
+module.exports = { image18, image20, page, PAGE };

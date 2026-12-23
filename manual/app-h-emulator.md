@@ -27,8 +27,9 @@ node reborn/sim/run.js [options]
 | Option | What it does |
 |---|---|
 | `--modules N` | RAM modules on the memory cards, 1 to 15 (3 if it isn't given: one card) |
-| `--clock MHz` | The processor's clock: 7.15909 (the normal one, a 2.0A board's; 3.579545 in slow mode), or 3.579545 all the time, a 1.8D board's |
-| `--acia wdc` | A WDC W65C51N chip for the serial port, instead of a Rockwell one, and the kernel ROM for it (`bios_wdc.bin`) |
+| `--board B` | The board: `2.0A` (7.16 MHz, 3.58 in slow mode), or `1.8D` (3.58 MHz all the time), the older board and the one you get if it isn't given |
+| `--clock MHz` | Another clock than the board's own, to see what a Hydra does at the wrong speed |
+| `--acia wdc` | A WDC W65C51N chip for the serial port, instead of a Rockwell one, and the kernel ROM for it |
 | `--seed N` | The random values that RAM and the registers have at power-up: the same N gives the same values every time |
 | `--bios FILE`, `--prom FILE` | Other ROM images than HydraOS's own (`--prom`: the whole paged ROM, its chips' images one after another) |
 | `--sd FILE` | An SD card image, in SD device 0 (then 1, and so on, for more). The Hydra reads and writes the file itself |
