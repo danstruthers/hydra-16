@@ -4,7 +4,8 @@
 ; built-in is the value BUILTIN0 + 2 * its number; each is bound to its name as hylang starts (bi_bind).  The first
 ; 256 are worked by their number (a byte) as it is; those past them (the second table: BUILTIN2 and up) are ordinary
 ; ones whose code is in another bank, which the evaluator calls its own way (eval.inc's ev_bapply2) and the bytecode
-; machine through it.
+; machine through it.  An error that names its built-in by its number (bi_n: sys.inc's y_fnerr, streams.inc's
+; y_fnerr0, numbits.inc's) has the first table's name for it, so one that uses those stays in the first.
 ;   An ordinary built-in's code gets its values at argp (cn of them, on the stack: roots), ee the caller's scope;
 ; it gives back ex, or C = 1 if there's no room.  A special form's (BF_SPECIAL: forms.inc) and one that runs the
 ; machine (BF_MACHINE) are jumped to.
@@ -293,7 +294,7 @@ BIN_MAP         = BI_N          ; (map to product: forms.inc's walks, W_MAP on; 
             BI          "pause", 1, 1, BF_MACHINE, bi_pause
 BIN_REST        = BI_N          ; (A run's rest, applied to its words: not bound to its name)
             BI          "rest", 2, 2, BF_MACHINE | BF_ERRORS, bi_rest
-            BI          "ps", 0, 0, B5, bi_ps               ; (The Hydra's: hydrabi.inc)
+            BI          "errstr", 1, 1, B5, bi_errstr       ; (The Hydra's: hydrabi.inc)
             BI          "task-info", 1, 1, B5, bi_task_info
             BI          "yield", 0, 0, B5, bi_yield
             BI          "sleep-until", 1, 1, B5, bi_sleep_until
@@ -352,7 +353,7 @@ BI_N        .set 256        ; (The second table: ordinary built-ins in a bank, B
             BI          "sh-open", 1, 1, B5, bi_sh_open
             BI          "sysinfo", 0, 0, B5, bi_sysinfo     ; (The Hydra's: hydrabi.inc)
             BI          "mods", 0, 0, B5, bi_mods
-            BI          "errstr", 1, 1, B5, bi_errstr
+            BI          "ps", 0, 0, B5, bi_ps
 
 BI_COUNT        = BI_N
 .repeat 256, I                                              ; (The first table's unused entries: none)

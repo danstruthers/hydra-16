@@ -1,6 +1,6 @@
 ## **Events in hylang, HyForth and the BASIC, and continuations in hylang**
 
-*A plan* (December 2026), approved by the user on 22 December 2026, all but one question (the last section).
+*A plan* (December 2026), approved by the user on 22 December 2026 (their decisions are the last section).
 **Steps 1 to 6 are built** (below: "As built"); the rest isn't.
 
 An event is something that happens while a program waits: a key, a time come, a note, something to read.  The user's
@@ -195,10 +195,11 @@ and made again.  So code under a `prompt` is evaluated.  Measured, native agains
 danlang runs every handler in a `prompt`, so any of them may wait.  On the Hydra that makes a handler, and all it
 calls, that slow, whether it waits or not.  **A page's handlers must be able to wait**: the prototype's own pages do
 (`(on :main-form :submit (fn {element event} {set-value :greeting-span (grid :submit "/greeting" ...)}))`), and a page
-is to be the same in any browser.  For **a program's own handlers** there's a choice, still the user's (below): the
+is to be the same in any browser.  For **a program's own handlers** there was a choice: the
 same rule, or handlers that run compiled, and one that wants to wait saying `(start {...})`, which danlang takes too.
+The user chose the second (below).
 
-Letting compiled frames be stopped can come later, and ends the choice: their variables moved to the heap (the machine
+Letting compiled frames be stopped can come later, and ends the difference: their variables moved to the heap (the machine
 can do that to a frame now), and the compiled code kept while a rest still needs it.  An estimate: 600-900 bytes, and
 the riskiest code in this plan.
 
@@ -447,7 +448,8 @@ the others (`hywait.hl`), then a rest kept from one typed line to the next, keys
   main RAM has 423 free.
 * **Not in the tests**: `hyprompt.hl` whole with a collection at every allocation (`hylang -g`), which takes too long.
   Parts of it, and of the waiting words', were run so by hand, and gave the right answers.
-* **For the choice still open** (below), an event given to its handler, one signalled and one `run-events`:
+* **A handler that waits says `start`** (the user's choice, below).  What it saves, an event given to its handler, one
+  signalled and one `run-events`:
 
 | The handler | Compiled, as built | Every handler in a `prompt` | Compiled, saying `start` |
 | :-- | --: | --: | --: |
@@ -462,11 +464,10 @@ the others (`hywait.hl`), then a rest kept from one typed line to the next, keys
 1. **The BASIC's handlers** run between statements too (QuickBASIC's way), and in `SLEEP`.
 2. **HyForth's names** are the ones above.
 3. **`FD_WAIT`** is to be built (it has been).
-4. *Still open:* **must a program's own hylang handlers be able to wait without saying so?**  If so, they're all
-   evaluated, 2 to 15 times slower than compiled code, till compiled code can be stopped too.  If not, they run
-   compiled, and one that waits says `(start {...})`.  I'd take the second: what's written that way is right in danlang
-   too, and goes on being right later.  A page's handlers can wait either way.  Step 6 is built the
-   second way (its measurements are above); the first is one line's change in `events.hl`.
+4. **A program's own hylang handlers run compiled, and one that waits says `(start {...})`** (decided once step 6 had
+   its measurements, above).  Had any handler been able to wait without saying so, all would be evaluated, 2 to 15 times
+   slower than compiled code.  What's written with `start` is right in danlang too, and goes on being right if compiled
+   code can be stopped later.  A page's handlers can wait without it.
 5. **Continuations in memory first** (step 6).
 6. **Then `freeze`**, with closed scopes before it, a plan of their own.
 7. **`seal`** stays danlang's HMAC-SHA256.
