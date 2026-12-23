@@ -15,6 +15,8 @@ chapters.
 * The languages' designs: [hyforth.md](hyforth.md) (HyForth's additions: the old HyForth's pieces, the shell, the
   index, code in banks), [hylang.md](hylang.md) (hylang: the language, where it differs from danlang, its design and its
   benchmarks), [basic.md](basic.md) (HyBASIC: its compiler, its stack machine, its banks, its benchmarks).
+* [idml.md](idml.md): IDML, the grid's document language, a specification: its elements, its events, its looks (how a page
+  is shown) and its pages on a terminal.  It's built in danlang on the PC, not yet on the Hydra.
 * [base-os.md](base-os.md): writing an OS on the base, as it was first written (now [a chapter of the
   book](../09-programming/your-own-os.md)).
 
@@ -43,6 +45,8 @@ chapters.
   HyForth and the BASIC, and continuations in hylang (`prompt`, `pause`, `freeze`): the events are
   built in all three (hylang's and the BASIC's of files with something to read too), and the kernel's wait for several
   files at once (`FD_WAIT`); the continuations are a plan.
+* [GRID.md](plans/GRID.md): the grid's browsers for the Hydra and the PC, `textsurf` (a terminal) and `surf` (the Vera X's
+  graphics): their libraries, keys and events, in nine steps; the first two are built, in danlang on the PC.
 * [DISKS.md](plans/DISKS.md): RAM and ROM disks as HydraFS volumes, with program caches.
 * [TASKS.md](plans/TASKS.md): fewer standing tasks: init becomes the shell, the kernel starts init for each window,
   a driver's own work between its calls (`SRV_NAP`), and GPIO, I2C and the input controller in `kdev`.
