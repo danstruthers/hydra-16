@@ -194,12 +194,12 @@ songs/
 | Area | Functions |
 | :--- | :-------- |
 | Files | `read-file`, `read-lines`, `write-file`, `append-file`, `ls`, `dir`, `stat` (a hash: `:name`, `:length`, `:dir`, `:mtime`, `:mode`, `:qid`, `:dev`), `exists?`, `dir?`, `file?`, `mkdir`, `remove`, `rename`, `copy-file`, `glob`, `cd`, `cwd` |
-| Streams | `open`, `read-line`, `read-byte`, `read-bytes`, `write-bytes`, `seek`, `close`; `stdin`, `stdout`, `stderr` are fds 0-2 |
-| Programs | `(run prog args...)` (its exit code), `(sh line)` (rc's), `(sh-out line)` (its output), `(spawn prog args...)`, `(wait task)`, `(kill task)` |
+| Streams | `open`, `read-line`, `read-byte`, `read-bytes`, `write-bytes`, `seek`, `close`; `stdin`, `stdout`, `stderr` are fds 0-2; `(ready [s1 s2] 5)`: those of them with something to read, waited for up to 5 seconds (NIL: none) |
+| Programs | `(run prog args...)` (its exit code), `(sh line)` (rc's), `(sh-out line)` (its output), `(sh-open line)` (its output as a stream, read while it runs: `close` it), `(spawn prog args...)`, `(wait task)`, `(kill task)` |
 | The environment | `$name`, `(env name)`, `(env)` (all of it), `setenv`, `unsetenv`: rc's variables |
 | The clock | `(time)` (seconds since 2000-01-01), `(date)`, `(ticks)`, `(tick-rate)` (200), `(sleep 1/10)`, `(clock)` |
 | Keys | `(key)` (the next key, raw: a character, or `:up`, `:f1` ...), `(key?)` |
-| Events | `(use "events")`, then `(on :keys :press (fn {source key} {...}))`, `(on :notes :interrupt f)` (Ctrl-C), `(after 5 f)`, `(every 0.5 f)`, `(cancel timer)`, `(signal :door :open data)`, `(off source event)`; `(run-events)` waits and calls them, till `(stop-events)` or nothing more can come ([/lib/hylang/events.hl](../../reborn/romfs/lib/hylang/events.hl)) |
+| Events | `(use "events")`, then `(on :keys :press (fn {source key} {...}))`, `(on :notes :interrupt f)` (Ctrl-C), `(on stream :ready f)` (something to read), `(after 5 f)`, `(every 0.5 f)`, `(cancel timer)`, `(signal :door :open data)`, `(off source event)`; `(run-events)` waits and calls them, till `(stop-events)` or nothing more can come ([/lib/hylang/events.hl](../../reborn/romfs/lib/hylang/events.hl)) |
 | Libraries | `(load "file")` runs a file; `(use "name")` loads a library once, from `/lib/hylang` |
 
 ---

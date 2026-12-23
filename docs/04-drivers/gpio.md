@@ -44,7 +44,9 @@ much more; use a transistor for anything bigger.
 ## CA1: waiting for an edge
 
 A read of `/dev/gpio/ca1` **waits** for CA1's next active edge (`ca1 fall` or `ca1 rise` in `ctl`) since that fd last read
-it, then gives the count of edges so far.  A non-blocking fd gets `E_AGAIN` instead.  CA1's interrupt is on only while a
+it, then gives the count of edges so far.  A read that doesn't wait (`READ_NOW`, or a non-blocking fd) gets `E_AGAIN`
+instead, so hylang's `(on (open "/dev/gpio/ca1") :ready f)` calls `f`, which reads the count, at each edge, while the
+program waits for other things too.  CA1's interrupt is on only while a
 `ca1` file is open (it's the kernel's line 17, owned then by `kdev`), so a floating CA1 can't flood the system.  A
 switch's bounce counts as edges too: debounce in hardware, or by time.
 

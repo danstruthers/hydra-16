@@ -6,6 +6,7 @@
 ;   "z"         fails with no error (C = 1, .A = 0)
 ;   "n"         registers its letter, then goes on in its init (SRV_NAP)
 ;   "h"         registers its letter, and never ends its init, nor naps
+;   "e"         registers its letter, naps 20 ticks (so it's started), then fails: E_NODEV, and its task ends
 ; It serves /args: its arguments, a space after each, and an LF
 
 .include "hydra.inc"
@@ -48,6 +49,8 @@ init:
             beq         @nap
             cmp         #'h'
             beq         @hang
+            cmp         #'e'
+            beq         @end_late
             clc
 @end:
             rts
@@ -67,6 +70,12 @@ init:
             ldx         #0
             jsr         SRV_NAP
             bra         @nap
+
+@end_late:
+            lda         #20
+            ldx         #0
+            jsr         SRV_NAP
+            bra         @fail
 
 @hang:
             jsr         YIELD

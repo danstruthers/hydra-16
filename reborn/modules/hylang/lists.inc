@@ -1800,7 +1800,7 @@ s_lcons:    .byte       "'cons' expects a list second", 0
 s_lalist:   .byte       " expects a list", 0
 s_lnosuch:  .byte       "'nth': the list has no such item", 0
 s_lnegative: .byte      ": a count can't be negative", 0
-s_lexpects2: .byte      " expects a list", 0
+s_lexpects2 = s_lalist
 s_lsubset:  .byte       "First 'subset' parameter must be a QExpr", 0
 s_lstrstr:  .byte       " expects a String and a String", 0
 s_lsortfn:  .byte       "Second 'sort' parameter must be a function", 0

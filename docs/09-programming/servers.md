@@ -168,7 +168,10 @@ clients may be waiting for has happened: a byte in, room to send.
 * A note ends a client's wait: the server gets `R_FLUSH` (`SRV_FLUSH`, if it keeps anything for a client), the client
   `E_INTR`.
 * A client whose fd is `O_NONBLOCK` gets `E_AGAIN` instead of waiting.
-* **A server that must give up on something that doesn't come times it itself**: the kernel has no timed wait.  It makes
+* **The same count ends a client's [`FD_WAIT`](../03-base/files.md#waiting-for-several-files)**, its wait for several files
+  at once.  So count everything a client may wait for, even in a server whose waiting reads are woken with a wait mask
+  (srvlib's `srv_wake_all` counts too).
+* **A server that must give up on something that doesn't come times it itself**: a client's read has no time limit.  It makes
   its event count change now and then (from an interrupt it owns), and the client, asking again, looks at the time.
 * A server serves one request at a time; a second client waits until it's free.
 

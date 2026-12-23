@@ -70,6 +70,7 @@ lp:         .res        2                                   ; read_line's place 
 ibuf:       .res        IBUF_SIZE                           ; stdin's bytes read, how many, and the next
 ilen:       .res        1
 ipos:       .res        1
+iend:       .res        1                                   ; (Its end read by a look, ready's: the next read's)
 intr:       .res        1                                   ; Ctrl-C ($80), a note for on-note's function ($40): the
 nt_f:       .res        2                                   ;   note handler's; on-note's function (NIL: none) ...
 nt_pend:    .res        4                                   ;   the notes for it (a bit each, 0-31) ...
@@ -1078,6 +1079,9 @@ getc_in:
             ldx         ipos
             cpx         ilen
             bcc         @have
+            lda         iend
+            stz         iend
+            bne         @end
             jsr         out_flush                           ; (What's out first: a prompt)
             LDR         r0, ibuf
             LDR         r1, IBUF_SIZE

@@ -94,7 +94,8 @@ PK_ATOM         = 14            ; An atom: the same
 PK_FUNC         = 15            ; A function: its formals, its body, its scope, flags (and its formals' count), its
                                 ;   code (the bytecode machine's: vm.inc), its calls (till it's compiled)
 PK_HASH         = 16            ; A hash: its items (its entries, then its tags), a proxy's hash, its count, flags
-PK_STREAM       = 17            ; A stream: its fd and its flags (a word)
+PK_STREAM       = 17            ; A stream: its fd and its flags (a word), a string of what's been read and not given
+                                ;   yet (NIL: nothing), where in it that starts, and a command's task (streams.inc)
 PK_FRAME8       = 18            ; A scope's frame: its parent (NIL: the global scope), the cell its pairs go on in
 PK_FRAME16      = 19            ;   (NIL: none), then names and values in pairs (a name NIL: no more), of 8 bytes (1
 PK_FRAME32      = 20            ;   pair), 16 (3), 32 (7) ...

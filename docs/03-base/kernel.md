@@ -111,7 +111,7 @@ A task is in one state at a time (`TK_STATE`):
 | `SLEEP` | Waiting for a tick count |
 | `CALL` | Calling another task (a server), which runs the call in its own task |
 | `BLOCKED` | Waiting to call a task that's busy with another call |
-| `EVENT` | Waiting for a server's event count to change (a read with nothing to read yet) |
+| `EVENT` | Waiting for a server's event count to change (a read with nothing to read yet); in `FD_WAIT`, for one of several servers', or a time |
 | `IDLE` | A driver between calls |
 
 A task that's **stopped** (by the debugger, or `/proc/N/ctl`'s `stop`) keeps its state but isn't run.
@@ -129,7 +129,9 @@ waiting.
   CPU away: **preemption**, 200 times a second.
 * **The scheduler ends three kinds of wait itself**, as it looks for the next task: `SLEEP` once the time has come (so
   the tick's interrupt only counts), `BLOCKED` once the task it wants to call is free, and `EVENT` once the server's
-  event count has changed (so an interrupt handler wakes its clients by adding 1 to a byte).
+  event count has changed (so an interrupt handler wakes its clients by adding 1 to a byte).  A task in
+  [`FD_WAIT`](files.md#waiting-for-several-files) is in `EVENT` too: the scheduler looks at its time, then at each of its
+  servers, four at most, with a moment for interrupts before each.
 * **The foreground** (`TASKFORE`, opt-in): a program can put itself, or a task it started, in the foreground
   (`TF_FORE`).  The scheduler picks a foreground task that can run before the round robin's, at the next switch (a tick
   at most) rather than after a round of every busy task, and a driver serving a foreground task's call counts as one

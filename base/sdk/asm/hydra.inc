@@ -118,6 +118,10 @@ PIPE            = $F8ED       ; -
                               ; -> .A = an fd to read from; .X = an fd to write to
 FD2PATH         = $F8F0       ; .A = an fd; r0 = a buffer (PATH_MAX + 1 bytes)
                               ; -> the name in the buffer, zero-terminated
+FD_WAIT         = $F8F3       ; r0 = a list: how many files (0-16), then for each its fd and a count (a byte each); .A/.X = the most ticks to wait (0: only look; 1-32767; $FFFF: no limit)
+                              ; -> .A = 1: something has happened at one of their servers since those counts, and the list has the new ones (0: the time came)
+READ_NOW        = $F8F6       ; .A = an fd; r0 = a buffer; r1 = a count
+                              ; -> .A/.X = the count read (0: the end of the file)
 
 ; ---- name: Namespaces (phase 2)
 BIND            = $F920       ; r0 = new (a path); r1 = old (a path: absolute); .A = MREPL, MBEFORE or MAFTER, and MCREATE

@@ -347,6 +347,8 @@ BI_N        .set 256        ; (The second table: ordinary built-ins in a bank, B
             BI          "pi", 0, 0, B3, bi_pi
             BI          "digits", 0, 1, B3, bi_digits
             BI          "pow", 2, 2, B3, bi_pow
+            BI          "ready", 1, 2, B5, bi_ready             ; (Streams': streams.inc's)
+            BI          "sh-open", 1, 1, B5, bi_sh_open
 
 BI_COUNT        = BI_N
 .repeat 256, I                                              ; (The first table's unused entries: none)

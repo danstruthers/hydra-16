@@ -84,13 +84,18 @@ F_FD            = $B2           ;   its fd ...
 F_LEFT          = $B3           ; (2)   the count still to move ...
 F_TOTAL         = $B5           ; (2)   and the count moved
 F_CHUNK         = $B7           ; (2) The count asked for in one request
+TW_SRV          = $B0           ; FD_WAIT's, in the same scratch (no file call goes on in a task that's in one): (4) the
+TW_CNT          = $B4           ;   servers it waits on, and (4) the event count of each as it looked
+TW_MAX          = 4             ;   (So many at most)
+.assert     TW_CNT = TW_SRV + TW_MAX && TW_CNT + TW_MAX <= F_CHUNK + 2, error, "FD_WAIT's scratch isn't the file calls'"
 TQ_WHO          = $B9           ; NOTE_POST's scratch (its caller's: a task's, or an irq entry's): the task or
 TQ_MASK         = $BA           ;   group, the note's bit in its byte ...
 TQ_INDEX        = $BB           ;   its byte in TK_NOTES ...
 TQ_POSTED       = $BC           ;   and the tasks it went to
 TK_EVENT        = $BD           ; Its event count (TASK_EVENT): a server adds 1 when something its clients may be
                                 ;   waiting for has happened (a byte in, room to send), even in its irq entry
-TK_EVTASK       = $BE           ; ST_EVENT: the server whose event count it waits on ...
+TK_EVTASK       = $BE           ; ST_EVENT: the server whose event count it waits on ($80 + n: FD_WAIT's, TW_SRV's
+                                ;   first n, and a time, K_WAKE_LO/HI) ...
 TK_EVV          = $BF           ;   and the count it waits to see change
 F_NMEM          = $C0           ; The file calls' name: its mount point's members (1: a # name) ...
 F_EXACT         = $C1           ;   <> 0: the name is the mount point itself (a union directory, if it has more) ...
@@ -140,7 +145,8 @@ ST_IDLE         = 4             ; A driver between requests: runs only for its c
 ST_NEW          = 5             ; Being set up
 ST_SLEEP        = 6             ; Sleeping till a tick count (K_WAKE_LO/HI, the kernel task's)
 ST_BLOCKED      = 7             ; Waiting to SCALL a busy task (TK_BLOCKEDON)
-ST_EVENT        = 8             ; Waiting for its server's event count to change (TK_EVTASK, TK_EVV), or a wake
+ST_EVENT        = 8             ; Waiting for its server's event count to change (TK_EVTASK, TK_EVV), or a wake;
+                                ;   or for one of several servers', or a time (FD_WAIT)
 TF_DRIVER       = $01           ; TK_FLAGS: a driver ...
 TF_FORE         = $02           ;   in the foreground (TASKFORE): the scheduler picks it first (sched.s) ...
 TF_TIMED       = $08           ;   sleeping in a timed wait (SEM_WAIT's: K_TPAUSE): a WAKE ends the sleep too ...
@@ -206,6 +212,7 @@ K0_SPAWNF       = $27           ; SPAWN's flags (SPAWN_*), in its KCALL
 K0_BOOT         = $28           ; (4) The clock at tick 0: seconds since 2000-01-01 (time.s: TIME is it + the ticks
                                 ;   since, in seconds)
 K0_BOOTKEY      = $2C           ; A letter typed as POST ran (A-Z; 0: none): the boot's init's argument
+K0_PTHIS        = $2D           ; The scheduler's: this task, while a look at an FD_WAIT has both registers
 K0_MODMASK      = $2F           ; (2) The RAM modules installed (bit = module)
 K0_MODCOUNT     = $31           ;   and how many
 K0_PTR          = $32           ; (2) KCALL routines' pointers and scratch

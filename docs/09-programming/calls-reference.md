@@ -20,7 +20,7 @@ function gives.
 
 <!-- calls:begin -->
 
-Made from `base/spec/api.def` and `base/spec/errors.def` by `node docs/build/callref.js`: 99 calls in 9 groups.
+Made from `base/spec/api.def` and `base/spec/errors.def` by `node docs/build/callref.js`: 101 calls in 9 groups.
 
 **The groups:** [system](#system-f800), [task](#task-f830), [memory](#memory-f890), [file](#file-f8c0), [name](#name-f920), [cons](#cons-f950), [time](#time-f980), [server](#server-f9b0), [dbg](#dbg-fa10); [the error codes](#the-error-codes); [the constants](#the-constants).
 
@@ -851,7 +851,7 @@ Give up every program and child in this task's code cache (but a program running
 
 ## file (`$F8C0`)
 
-Files (phase 2): 32 slots from `$F8C0`, 17 used.
+Files (phase 2): 32 slots from `$F8C0`, 19 used.
 
 | Call | Address | What it does |
 | :--- | :------ | :----------- |
@@ -872,6 +872,8 @@ Files (phase 2): 32 slots from `$F8C0`, 17 used.
 | [`GETCWD`](#getcwd) | `$F8EA` | The current directory. |
 | [`PIPE`](#pipe) | `$F8ED` | A pipe (#\|). |
 | [`FD2PATH`](#fd2path) | `$F8F0` | The name an fd's file was opened by (Plan 9's fd2path), whole and clean, as OPEN or CREATE made it (an fd SPAWN or DUP gave shares its channel, and its name). |
+| [`FD_WAIT`](#fd_wait) | `$F8F3` | Wait for whichever of several files is ready first, or a time, or a note. |
+| [`READ_NOW`](#read_now) | `$F8F6` | READ, of what's there now. |
 
 ### OPEN
 
@@ -1127,6 +1129,36 @@ A pipe (#|): what's written to one end is read from the other, 512 bytes held be
 | **hylang** | `sys-fd2path .A=n r0=buf(PATH_MAX+1) -> buf=z` |
 
 The name an fd's file was opened by (Plan 9's fd2path), whole and clean, as OPEN or CREATE made it (an fd SPAWN or DUP gave shares its channel, and its name): the namespace's, or a # name; a pipe's #|/pipe.
+
+### FD_WAIT
+
+`$F8F3`, a far call (its routine on another BIOS page).
+
+| | |
+| :-- | :-- |
+| **In** | r0 = a list: how many files (0-16), then for each its fd and a count (a byte each); .A/.X = the most ticks to wait (0: only look; 1-32767; $FFFF: no limit) |
+| **Out** | .A = 1: something has happened at one of their servers since those counts, and the list has the new ones (0: the time came) |
+| **Errors** | E_BADF (not an open fd), E_INVAL (over 16 files, or over 4 servers among them), E_INTR (a note came) |
+| **Waits** | yes |
+| **HyForth** | `sys-fd-wait ( r0 .A/.X -- .A ior )` |
+| **hylang** | `sys-fd-wait r0=io(33) .A/.X=n -> buf .A` |
+
+Wait for whichever of several files is ready first, or a time, or a note.  A count is the file's server's event count (TASK_EVENT: one more whenever something its clients may be waiting for has happened), as the list last had it.  So: a look first (0 ticks), for the counts; then each file read, opened with O_NONBLOCK, till it's E_AGAIN; then the wait, and round again.  What comes between the look and the wait ends the wait at once.  A count that's changed may be for another client, or another file of that server's: the read says (E_AGAIN: wait again).  A file whose server has ended is always ready: its read is E_NODEV.
+
+### READ_NOW
+
+`$F8F6`, a far call (its routine on another BIOS page).
+
+| | |
+| :-- | :-- |
+| **In** | .A = an fd; r0 = a buffer; r1 = a count |
+| **Out** | .A/.X = the count read (0: the end of the file) |
+| **Errors** | E_AGAIN (nothing there now), E_BADF (not open for reading) (and what else READ gives) |
+| **Waits** | no |
+| **HyForth** | `sys-read-now ( .A r0 r1 -- .A/.X ior )` |
+| **hylang** | `sys-read-now .A=n r0=buf r1=count -> buf=.A/.X` |
+
+READ, of what's there now: E_AGAIN rather than a wait, however the file was opened (O_NONBLOCK is for all the reads and writes of an fd, and of those that share its channel; this is for the one read).  With FD_WAIT, for a program with more to wait for than one file: a pipe's end among them.
 
 ---
 
