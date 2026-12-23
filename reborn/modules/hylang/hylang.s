@@ -33,6 +33,7 @@ HL_DATA4        = 1             ; (The RAM code in DATA4: hylang.cfg)
 .include "print.inc"
 .include "eval.inc"
 .include "forms.inc"
+.include "prompt.inc"
 .include "builtins.inc"
 .include "lists.inc"
 .include "eqcmp.inc"
@@ -546,9 +547,9 @@ main:
             FARN        7, vm_init                          ; (The bytecode machine: no code yet)
             lda         lib_text                            ; (No snapshot: the symbols, the built-ins, the library)
             beq         @init
-            jsr         ev_syms
+            FARN        3, ev_syms
             bcs         @noroom
-            FARN        2, bi_bind
+            FARN        8, bi_bind
             bcs         @noroom
             FARN        5, y_std
             bcs         @noroom

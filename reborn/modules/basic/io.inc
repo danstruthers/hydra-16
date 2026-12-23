@@ -804,7 +804,8 @@ st_beep:
             lda         #BEL
             jmp         out_byte
 
-; ST_SLEEP: ticks waited (TICK_HZ a second: SLEEP's seconds times it, rounded), or (below 0) a key
+; ST_SLEEP: ticks waited (TICK_HZ a second: SLEEP's seconds times it, rounded), or (below 0) a key; with events, till one
+; too (events.inc)
 st_sleep:
             jsr         out_flush
             jsr         top_vt
@@ -821,6 +822,12 @@ st_sleep:
             sta         sl_t - 1,y
             dey
             bne         :-
+            lda         ev_n
+            beq         @chunk
+            lda         #0
+@events:
+            FARN        1, ev_sleep
+            rts
 @chunk:
             lda         sl_t + 3                            ; (32767 at a time)
             ora         sl_t + 2
@@ -850,6 +857,11 @@ st_sleep:
             sta         sl_t + 3
             bra         @chunk
 @key:
+            lda         ev_n
+            beq         :+
+            lda         #1
+            bra         @events
+:
             jsr         con_raw
             bcs         @done
             jsr         key_wait
@@ -974,18 +986,38 @@ s_consctl:  .byte       "/dev/consctl", 0
 s_rawon:    .byte       "rawon", 0
 s_rawoff:   .byte       "rawoff", 0
 
-; A key waited for (raw): .A.  Ctrl-C: Break
+; A key waited for (raw): .A; one an event asks for counted, not given.  Ctrl-C: Break
 key_wait:
+            lda         kq_n                                ; (One read already, looking for those)
+            beq         :+
+            FARN        1, ev_key
+            rts
+:
+            jsr         key_get
+            ldx         ev_keys
+            beq         :+
+            FARN        1, ev_trap
+            bcc         key_wait
+:
+            rts
+
+; A key read from the console (raw), whatever's asked for: .A
+key_get:
             LDR         r0, kbuf
             LDR         r1, 1
             lda         kfd
             jsr         READ
             bcs         @intr
             cmp         #0
-            beq         key_wait
+            beq         key_get
             lda         kbuf
             rts
 @intr:
+            cmp         #E_INTR                             ; (A note that's an event's: read on)
+            bne         :+
+            bit         intr
+            bpl         key_get
+:
             lda         #$80
             trb         intr
             lda         #ER_BREAK
@@ -996,6 +1028,13 @@ key_wait:
 f_inkey:
             jsr         con_raw
             bcs         @none
+            lda         ev_keys                             ; (Events' keys passed over)
+            ora         kq_n
+            beq         :+
+            FARN        1, ev_key
+            bcs         @none
+            bra         key_str
+:
             LDR         r0, kbuf
             LDR         r1, 1
             lda         nbfd
@@ -1092,7 +1131,7 @@ f_csrlin:
             stz         t4                                  ; (The row; past the [, before the ;)
             stz         t4 + 1
 @byte:
-            jsr         key_wait
+            jsr         key_get
             cmp         #'R'
             beq         @have
             cmp         #'['
@@ -1258,6 +1297,7 @@ st_open:
             stz         f_blen,x
             stz         f_bpos,x
             stz         f_end,x
+            stz         ev_dry,x
             cmp         #FM_APPEND                          ; (APPEND: at its end)
             bne         @done
             stz         r0
@@ -1420,10 +1460,16 @@ fr_fill:
             LDR         r1, FBSZ
             lda         f_fd,x
             jsr         READ
-            bcc         :+
+            bcc         :++
+            cmp         #E_INTR                             ; (A note that's an event's: read on)
+            bne         :+
+            bit         intr
+            bpl         fr_fill
+:
             jmp         f_syserr
 :
             ldx         fsl
+            stz         ev_dry,x                            ; (There may be more now)
             stz         f_bpos,x
             sta         f_blen,x
             cmp         #0
@@ -2109,6 +2155,7 @@ st_uend:
             jsr         us_field
             bcs         st_uend
 :
+            stz         us_len                              ; (Done: an event's handler may run again)
             rts
 
 ; ST_UITEM: the value taken off written by the format's next field (its text before it written first, the format
@@ -2711,13 +2758,23 @@ us_pair:
 :
             rts
 
+; EVENT$: the data of the SIGNAL whose handler runs, else ""
+f_event:
+            ldy         #VAL_SIZE - 1
+:
+            lda         ev_data,y
+            sta         (vsp),y
+            dey
+            bpl         :-
+            jmp         vsp_up
+
 ; ---- Input and output's functions and statements (fn.inc: F_B6, ST_B6)
 fn_disp6:
             tax
             jmp         (fn_jt6,x)
 fn_jt6:
             .word       f_csrlin, f_eof, f_freefile, f_inkey, f_loc, f_lof, f_pos, f_seek, f_inputs, f_erl
-            .word       f_err, f_errs
+            .word       f_err, f_errs, f_event
 .assert     * - fn_jt6 = (F_B7 - F_B6) * 2, error, "fn_jt6 and fn.inc's F_B6 group differ"
 
 st_disp6:

@@ -66,7 +66,7 @@ A value is 5 bytes: a tag and 4 more (`basic.inc`).
 | `VT_ARR`, `VT_REC` | An array or a record: its heap block (bank `$FF`: not made yet) |
 | `VT_REF` | A slot given by reference (a parameter's) |
 | `VT_LOC` | An element or a field given by reference: its array's or record's slot and the value's offset in its block |
-| `VT_FRM`, `VT_GOS`, `VT_ERR` | A procedure's frame (its return, the caller's frame), `GOSUB`'s return, an error handler's mark |
+| `VT_FRM`, `VT_GOS`, `VT_ERR`, `VT_EVT` | A procedure's frame (its return, the caller's frame), `GOSUB`'s return, an error handler's mark, an event's handler's (where the program was, the frame that was running) |
 
 ## Compiling
 
@@ -111,7 +111,7 @@ so a procedure is known wherever it's written.  Pass 2 (`c_line`) compiles each 
 ## Running
 
 The interpreter (`run.inc`) runs the code from `ip`, an op a byte and its operands after it, by a table of ops:
-jumps (`JMP`, `JF`, `JT`; Ctrl-C looked for after each jump taken, so `CONT` goes on at its target), `GOSUB` and
+jumps (`JMP`, `JF`, `JT`; Ctrl-C and the events looked for after each jump taken, so `CONT` goes on at its target), `GOSUB` and
 `RETURN`, `CALL` and `RET`/`RETF`, `FORT` and `FORN` (`FOR`'s test and `NEXT`, its variable, limit and step in
 slots), loads and stores (`LDV`, `STV`, `REFV`), arrays' and records' elements and fields (`AGET`, `APUT`, `AREF`,
 `FGET`, `FPUT`, `AGETF`, `APUTF`, `FREF`), the operators, and `OP_FN` and `OP_ST`: a function or a statement by its
@@ -123,6 +123,17 @@ number, in the bank its group is in (`fn.inc`'s `F_B4` ... and `ST_B4` ...).
   runs); to the program's `ON ERROR` handler if it has one (the value stack as the failing statement began, `RESUME`'s
   three ways from there), else said and back to the prompt (CONT's state kept), or a script's end (status 1).
   QuickBASIC's codes, and the system's errors (256 + its code, those QuickBASIC has a code for as QuickBASIC's).
+* **Events** (`events.inc`; the language's side is [the reference's](../06-languages/hybasic.md#events), the plan
+  [EVENTS.md](plans/EVENTS.md)): each `ON ... GOSUB` has a place in a table of 24 (its kind, number, state, times it has
+  happened, handler), a signal one of 16 in a queue with its data.  Every jump taken tests one byte, `look`, set by
+  Ctrl-C's note and while any event is on: so with none on it costs nothing.  Set, `ev_here` breaks for Ctrl-C, or
+  takes the tick count: at a new tick it looks at the clock, and every 4 ticks at the keys and the files, by `FD_WAIT`
+  with no time (nothing is read when nothing has changed) and `READ_NOW` into the file's own read buffer.  Keys nobody
+  asked for wait in a queue of 16 for `INKEY$`.  Notes are counted in the table by the note's handler.
+* **A handler's start** puts a mark on the value stack (`VT_EVT`: where the program was, the frame that was running)
+  and makes the frame the main program's; its `RETURN` finds the mark on top.  `SLEEP` with events on waits by `FD_WAIT`
+  for the shortest of its own time, the timer's and a second (a note that came between the look and the wait doesn't
+  end it), then `LOOK`, the op after it, runs the handler.  The events' names and data are the collector's roots too.
 
 ## Numbers
 
@@ -139,7 +150,7 @@ exact when the answer is, else `DIGITS` significant digits.  `BASE` sets the lib
 Strings, numbers past 32 bits, arrays and records are blocks in the heap (logical banks 26 on): a kind, a size, a
 forwarding address, then its contents.  An array's block holds its dimensions (each its lowest index and count),
 each element's values (a record's fields), then the values; a record's is an array's with no dimensions.  The
-collector (`gc.inc`) marks and slides (Lisp 2's way): what the globals and the value stack reach is live, each live
+collector (`gc.inc`) marks and slides (Lisp 2's way): what the globals, the value stack and the events reach is live, each live
 block is given its new place, every value pointing at one is made to point there, and the blocks slide down.
 
 ## Input and output
@@ -152,13 +163,14 @@ VT100's, keys come raw for `INKEY$` and `INPUT$`.  Files are fds of the system's
 
 ## The prompt and the shell
 
-The prompt keeps the program's text (the text region): a line typed with a number first goes in at its number,
-any other is compiled and run at once, with the program's procedures and variables there after a `RUN`.  `LIST`,
-`SAVE`, `LOAD`, `DELETE` and `RUN "f"` work on the text; `EDIT` writes it to `/ram/basicNN.bas`, runs `edit +N`
-on it, and reads it again.  `basic -l` (`shell.inc`) is a login shell: its namespace made (`newns`),
-`/lib/basic/profile.bas` run, then a line is BASIC's if it's a program line, `?`, a statement's keyword first, an
-assignment or a call of the program's `SUB`, else rc's (`rc -c`, waited for); `cd`, `bind`, `mount`, `unmount`
-and `newns` are its own.
+The prompt keeps the program's text (the text region): a line typed with a number first goes in at its number, any
+other is compiled and run at once, with the program's procedures and variables there after a `RUN`.  `LIST`, `SAVE`,
+`LOAD`, `DELETE` and `RUN "f"` work on the text; `EDIT` writes it to `/ram/basicNN.bas`, runs `edit +N` on it, and
+reads it again.  Ctrl-C while a line is typed gives a new prompt (BASIC's end, if stdin is a pipe); one from before
+the line came is forgotten, so it doesn't stop what the line runs.  `basic -l` (`shell.inc`) is a login shell: its
+namespace made (`newns`), `/lib/basic/profile.bas` run, then a line is BASIC's if it's a program line, `?`, a
+statement's keyword first, an assignment or a call of the program's `SUB`, else rc's (`rc -c`, waited for); `cd`,
+`bind`, `mount`, `unmount` and `newns` are its own.
 
 ## The Hydra's
 
@@ -173,10 +185,11 @@ and `newns` are its own.
 
 ## The tests
 
-`tests/basic` is BASIC's suite (the bsuite test): thirteen programs that check themselves (518 checks: arithmetic,
+`tests/basic` is BASIC's suite (the bsuite test): fourteen programs that check themselves (613 checks: arithmetic,
 the number functions, logic, strings, arrays, control, procedures, records, data, errors, files, the Hydra's, inline
-assembly) and five scripts piped into it, checked against their output (the errors' messages, `PRINT`'s layout, the
-prompt, `INPUT`, `ASM`'s errors).  The basic test is BASIC at the console and as a shell; bplay `PLAY`; bawin `basic -l`
+assembly, events) and five scripts piped into it, checked against their output (the errors' messages, `PRINT`'s layout, the
+prompt, `INPUT`, `ASM`'s errors).  The basic test is BASIC at the console and as a shell; bevents the events with keys
+typed; bintr Ctrl-C at the prompt; bplay `PLAY`; bawin `basic -l`
 in the windows; bench `sdcard/bench/bench.bas` against hylang's and HyForth's.  Writing the suite found bugs of BASIC's,
 among them: `GOTO` a label never defined ran on (`ca_rd`'s flags), a `SUB` that called another `SUB` took its entry, a
 `FUNCTION`'s call among a call's arguments, an exit's status always 0, an array's lowest index below 0.

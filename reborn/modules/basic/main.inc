@@ -34,6 +34,8 @@ main:
             sta         ofd
             stz         olen
             stz         intr
+            stz         look
+            stz         ev_n
             stz         ilen
             stz         ipos
             lda         #80
@@ -80,6 +82,7 @@ main:
             adc         #>GLOB_MAX
             sta         stk_base + 1
             LDW         stk_lim, STK_TOP - STACK_SPARE
+            jsr         ev_reset
             lda         #'d'                                ; (Numbers typed: read in decimal at the start)
             sta         cbase
             stz         cbase + 1
@@ -146,8 +149,22 @@ prompt:
 @read:
             jsr         out_flush
             FARN        3, con_cooked                       ; (The console's lines cooked: a line read)
+            stz         got_intr
             jsr         read_line
-            bcc         @have
+            bcs         @ended
+            lda         interactive
+            beq         @have
+            stz         intr                                ; (A Ctrl-C from before the line: over with it)
+            bra         @have
+@ended:
+            lda         interactive                         ; (Ctrl-C at the console: a new prompt.  A pipe's: the end)
+            beq         :+
+            lda         got_intr
+            beq         :+
+            lda         #LF
+            jsr         out_byte
+            jmp         @line
+:
             jsr         out_flush
             LDR         r0, 0
             lda         #0
@@ -227,6 +244,7 @@ prog_compile:
 
 ; The program run from its start: its globals as they were made, the value stack empty.  OUT: C = 1 STOPped
 prog_run:
+            jsr         ev_reset                            ; (No events yet)
             FARN        3, fl_closeall                      ; (A run before's files closed)
             FARN        4, base_dec                         ; (Its numbers in decimal, as its text's are at its start)
             stz         g_win                               ; (Its WINDOW none yet: its values made again)
@@ -246,6 +264,7 @@ prog_run:
 run_go:
             jsr         run_code
             bcs         :+                                  ; (STOPped: as it was, for CONT)
+            jsr         ev_reset
             FARN        3, fl_closeall                      ; (Its end: its files closed)
             clc
 :
@@ -270,7 +289,7 @@ prog_cont:
 
 ; ---- stdin: a line at a time
 
-; A line from stdin into lbuf (zero-terminated, its LF and CR dropped).  OUT: C = 1 at the end
+; A line from stdin into lbuf (zero-terminated, its LF and CR dropped).  OUT: C = 1 at the end, or Ctrl-C (got_intr)
 read_line:
             ldx         #0
 @byte:
@@ -288,8 +307,10 @@ read_line:
             inx
             bra         @byte
 @end:
-            cpx         #0                                  ; (The end after some of a line: the line)
+            cpx         #0                                  ; (The end after some of a line: the line; Ctrl-C: none)
             beq         :+
+            lda         got_intr
+            bne         :+
 @done:
             stz         lbuf,x
             clc
@@ -325,6 +346,8 @@ getc_in:
             stz         ipos
             cmp         #E_INTR
             bne         @end
+            bit         intr                                ; (A note that's an event's: read on)
+            bpl         getc_in
             lda         #$80                                ; (Ctrl-C at the prompt: the line dropped)
             trb         intr
             sta         got_intr                            ; (INPUT's: Break)

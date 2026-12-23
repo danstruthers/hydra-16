@@ -14,6 +14,8 @@ obuf:       .res        OBUF_SIZE                           ; The output not wri
 olen:       .res        1
 ofd:        .res        1                                   ;   and its fd
 intr:       .res        1                                   ; $80: Ctrl-C (the note handler's)
+look:       .res        1                                   ; $80: Ctrl-C or the events: looked at after a jump
+of_at:      .res        1                                   ; (out_flush's: the bytes written)
 fbuf:       .res        FBUF                                ; (far_copy's)
 fk:         .res        1
 
@@ -202,7 +204,7 @@ out_byte:
             ply
             rts
 
-; The output written.  Keeps .A, .X, .Y
+; The output written (a note that's an event's doesn't stop it: the rest after).  Keeps .A, .X, .Y
 out_flush:
             pha
             phx
@@ -217,12 +219,38 @@ out_flush:
             pha
             lda         r1 + 1
             pha
-            LDR         r0, obuf
+            stz         of_at
+@write:
+            clc
+            lda         #<obuf
+            adc         of_at
+            sta         r0
+            lda         #>obuf
+            adc         #0
+            sta         r0 + 1
+            sec
             lda         olen
+            sbc         of_at
             sta         r1
             stz         r1 + 1
             lda         ofd
             jsr         WRITE
+            bcs         @error
+            tax
+            beq         @written
+            clc
+            adc         of_at
+            sta         of_at
+            cmp         olen
+            bcs         @written
+            bra         @more
+@error:
+            cmp         #E_INTR
+            bne         @written
+@more:
+            bit         intr                                ; (Ctrl-C: the rest dropped)
+            bpl         @write
+@written:
             stz         olen
             pla
             sta         r1 + 1
@@ -354,15 +382,56 @@ run_exit:
             clc
             rts
 
-; ---- Notes: Ctrl-C (NOTE_INTERRUPT) noted in intr; another, the default
+; ---- Notes: one ON NOTE asks for, counted (events.inc); Ctrl-C (NOTE_INTERRUPT) if it isn't, or at the prompt, or while
+; the last one waits still, noted in intr; another, the default
 notes:
             cmp         #NOTE_INTERRUPT
-            bne         :+
+            bne         ev_note
+            ldx         running
+            beq         @break
+            ldx         in_prog
+            beq         @break
+            jsr         ev_note
+            bcc         @done
+@break:
             lda         #$80
             tsb         intr
+            tsb         look
+            clc
+@done:
+            rts
+
+; Is note .A an event's, not OFF?  OUT: C = 0 yes: counted; C = 1 no (or Ctrl-C, one waiting already)
+ev_note:
+            ldx         ev_n
+@each:
+            dex
+            bmi         @no
+            cmp         ev_num,x
+            bne         @each
+            ldy         ev_kind,x
+            cpy         #EK_NOTE
+            bne         @each
+            ldy         ev_state,x
+            beq         @no
+            ldy         ev_hi,x
+            iny
+            beq         @no
+            ldy         ev_pend,x
+            beq         @count
+            cmp         #NOTE_INTERRUPT
+            beq         @no
+            iny                                             ; (255 at most)
+            beq         @yes
+@count:
+            inc         ev_pend,x
+@yes:
+            lda         #$80                                ; (ev_soon's EV_NOW)
+            tsb         look
+            tsb         ev_soon
             clc
             rts
-:
+@no:
             sec
             rts
 

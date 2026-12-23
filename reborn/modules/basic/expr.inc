@@ -1280,6 +1280,7 @@ fn_tab:
             FN          K_ERL, F_ERL, ET_NUM, 0, 0, ""
             FN          K_ERR, F_ERR, ET_NUM, 0, 0, ""
             FN          K_ERRS, F_ERRS, ET_STR, 0, 0, ""
+            FN          K_EVENTS, F_EVENT, ET_STR, 0, 0, ""
             FN          K_EXP, F_EXP, ET_NUM, 1, 1, "N"
             FN          K_FIB, F_FIB, ET_NUM, 1, 1, "N"
             FN          K_FIX, F_FIX, ET_NUM, 1, 1, "N"

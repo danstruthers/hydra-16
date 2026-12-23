@@ -121,6 +121,38 @@ k_hold:
             dec         hold_n
             jmp         ev_return
 
+; (prompt x...): the x's as do has them, with a mark under them, down to which a pause in them stops the run (prompt.inc);
+; what's in it is evaluated, not run compiled (pr_on)
+sf_prompt:
+            jsr         frame_check
+            lda         pr_on
+            ldx         #0
+            jsr         push
+            PUSHK       K_PROMPT
+            lda         #<T_VAL
+            sta         pr_on
+            jmp         sf_do
+k_prompt:
+            jsr         pop
+            sta         pr_on
+            jmp         ev_return
+
+; (pause f), and a run's rest given a value: prompt.inc's
+bi_pause:
+            lda         #0
+            bra         :+
+bi_rest:
+            lda         #1
+:
+            FARN        3, pr_go
+            bcc         :+
+            jmp         ev_nomem
+:
+            beq         :+
+            jmp         ev_apply_values
+:
+            jmp         ev_return
+
 ; (do x...): each in turn (an error stops them); the last's value, in tail position; NIL for none
 sf_do:
             lda         cr
@@ -1880,7 +1912,7 @@ walk:
             lda         #$27
             jsr         out_byte
             ldx         bi_n
-            FARN        2, bi_name
+            FARN        8, bi_name
             ldx         wk_op
             lda         wk_what_lo,x
             pha
@@ -2056,7 +2088,9 @@ k_walk:
             tax
             ply
             cpx         #W_FOLDL
-            bcs         @fold
+            bcc         :+
+            jmp         @fold
+:
             cpx         #W_FILTER
             bne         @add                                ; (map's: the value put in its list)
             tya                                             ; (filter's: the item, if the value isn't NIL)
@@ -2076,6 +2110,7 @@ k_walk:
             lda         #PK_QCONS
             jsr         make2
             bcc         :+
+@nomem:
             lda         #WK_SIZE / 2
             jsr         pop_n
             jmp         ev_nomem
@@ -2098,6 +2133,12 @@ k_walk:
             sta         (hq),y
             bra         @last
 @link:
+            lda         hv + 1                              ; (T: the list's a run's rest's too: this walk's own first)
+            bne         :+
+            FARN        3, pr_copy
+            bcc         :+
+            jmp         @nomem
+:
             lda         ex
             ldx         ex + 1
             ldy         #1
