@@ -2325,13 +2325,14 @@ Nothing, but the carry: C = 0 for success.
 
 #### Description
 
-The time chip's registers, $00-$07, in one transfer on the I2C bus (U22, an MCP7940N at $6F). They are the seconds (ST, bit 7: the oscillator's start), the minutes, the hours (24-hour), the weekday (OSCRUN, bit 5; VBATEN, bit 3: the cell's), the date, the month, the year (00-99: 2000-2099) and the control. A write stops the oscillator (ST clear, until OSCRUN clears), writes $01-$07 with VBATEN set, then the seconds with ST set, which starts it. Only kdev calls it (HydraOS's kdev runs the same bus as `/dev/i2c`). A read must check the fields hold a date and time.
+The time chip's registers, $00-$07, in one transfer on the I2C bus (U22, an MCP7940N at $6F). They are the seconds (ST, bit 7: the oscillator's start), the minutes, the hours (24-hour), the weekday (OSCRUN, bit 5; VBATEN, bit 3: the cell's), the date, the month, the year (00-99: 2000-2099) and the control. A write stops the oscillator (ST clear, until OSCRUN clears), writes $01-$07 with VBATEN set, then the seconds with ST set, which starts it. Only kdev calls it: HydraOS's kdev runs the same bus as `/dev/i2c`, so any other task's call gets `E_BUSY` (`/dev/time` and `/dev/i2c/6f` are a program's way). A read must check the fields hold a date and time.
 
 #### Errors
 
 | Code | Name | Message | Cause |
 |---|---|---|---|
 | $02 | `E_INVAL` | invalid argument | A neither |
+| $07 | `E_BUSY` | busy | The I2C bus is another task's |
 | $2B | `E_NODEV` | no such device | Nothing answers at $6F |
 
 #### From the languages

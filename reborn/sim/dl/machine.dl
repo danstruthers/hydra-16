@@ -30,7 +30,7 @@
 
 (def {mem rom NB BANKS SHARED PROM} (buffer 0) (buffer 0) 48 524288 0 131072)
 (def {regt regu regv regw tt uu ww} 0 0 0 0 0 0 0)
-(def {tbz tbs tbl bkon bkb pbase wbase fbase rtct} 0 256 0 NIL 0 0 0 0 NIL)
+(def {tbz tbs tbl bkon bkb pbase wbase fbase} 0 256 0 NIL 0 0 0 0)
 (def {vecs} (hash-create))
 
 ; Junk: the power-up's random numbers, sim/lib/machine.js's (mulberry32, from the seed: pu-s), drawn in its order
@@ -71,8 +71,7 @@
   (remap-banks)
   (set {w} (if v20 (- (* (bit-and ww os-mask) 4096) #xE000) (- (* ww 8192) #xE000)))
   (set! {fbase} (if v20 (- #xF000) w))
-  (set! {rtct} (and rtc-on (== (if ts-plain tt (tsel #x7FF8)) 15)))
-  (set {s} (or rtct model-slow))
+  (set {s} model-slow)
   (if (and (== w wbase) (== s mslow)) 0 (do
     (set! {wbase mslow ck lim} w s -1 0)
     (if mslow (def {rd wr dcache} rd-slow wr-slow dcache-slow) (def {rd wr dcache} rd-fast wr-fast dcache-fast))))})
@@ -103,12 +102,12 @@
   (if (< ad #xA000)
     (if bkon (if (== bkon :fault) (buffer-put mem (+ bkb (fault-ofs ad)) v) (buffer-put mem (+ bkb ad) v)) 0)
     (if (< ad #xFF00) 0 (wr-io ad v)))})
-; With the clock chip in this task's top 8 bytes, or a what-if: each access by its own task's RAM
+; With a what-if: each access by its own task's RAM
 (fun {rd-slow ad} {if (< ad #x8000)
-  (if (and rtct (>= ad #x7FF8)) (rtc-read (- ad #x7FF8)) (mem (+ (* (tsel ad) 32768) ad)))
+  (mem (+ (* (tsel ad) 32768) ad))
   (rd-fast ad)})
 (fun {wr-slow ad v} {if (< ad #x8000)
-  (do (if (and rtct (>= ad #x7FF8)) (rtc-write (- ad #x7FF8) v) (buffer-put mem (+ (* (tsel ad) 32768) ad) v)) (if (< ad 2) (remap-banks) 0))
+  (do (buffer-put mem (+ (* (tsel ad) 32768) ad) v) (if (< ad 2) (remap-banks) 0))
   (wr-fast ad v)})
 (def {rd wr} rd-fast wr-fast)
 
@@ -341,7 +340,6 @@
   ; T U V W; a Vera X's VRAM)
   (set! {pu-s} (bit-and opt-seed #xFFFFFFFF))
   (junk-ram)
-  (if (== rtc-junk :unset) (do (set! {rtc-junk} (buffer 8)) (dotimes {i 8} (buffer-put rtc-junk i (pu-byte)))) 0)
   (if (== mcp-junk :unset) (do (set! {mcp-junk} NIL) (dotimes {i 64} (buffer-put mcp-mem (+ i 32) (pu-byte)))) 0)
   (dotimes {i 16} (hash-put vecs [i (pu-word)]))
   (set! {regt regu regv regw} (pu-byte) (pu-byte) (pu-byte) (pu-byte))

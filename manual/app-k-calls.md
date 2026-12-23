@@ -195,7 +195,7 @@ in small letters, with `-` for `_`:
 
 **`TIME_SET`** ($F983). Set the date and time. *In:* r0/r1 = seconds since 2000-01-01 00:00:00.
 
-**`RTC`** ($F986). Read or write the time chip's registers, on the I2C bus. *In:* A = 0, read, or 1, write; r0 = 8 bytes: the time chip's registers $00-$07, BCD. *Errors:* E_INVAL, E_NODEV.
+**`RTC`** ($F986). Read or write the time chip's registers, on the I2C bus. *In:* A = 0, read, or 1, write; r0 = 8 bytes: the time chip's registers $00-$07, BCD. *Errors:* E_INVAL, E_BUSY, E_NODEV.
 
 
 ## K.8 Drivers

@@ -807,15 +807,16 @@ call TIME_SET time impl=K_TIME_SET far
 call RTC time impl=K_RTC far
   in:     .A = 0, read, or 1, write; r0 = 8 bytes: the time chip's registers $00-$07, BCD
   out:    -
-  errors: E_INVAL (.A neither), E_NODEV (nothing answers at $6F)
+  errors: E_INVAL (.A neither), E_BUSY (the I2C bus is another task's), E_NODEV (nothing answers at $6F)
   blocks: no
   hl:     .A=n r0=io(8) -> buf
   doc:    The time chip's registers, $00-$07, in one transfer on the I2C bus (U22, an MCP7940N at $6F).  They are
   doc:    the seconds (ST, bit 7: the oscillator's start), the minutes, the hours (24-hour), the weekday (OSCRUN,
   doc:    bit 5; VBATEN, bit 3: the cell's), the date, the month, the year (00-99: 2000-2099) and the control.  A
   doc:    write stops the oscillator (ST clear, until OSCRUN clears), writes $01-$07 with VBATEN set, then the
-  doc:    seconds with ST set, which starts it.  Only kdev calls it (HydraOS's kdev runs the same bus as
-  doc:    /dev/i2c).  A read must check the fields hold a date and time.
+  doc:    seconds with ST set, which starts it.  Only kdev calls it: HydraOS's kdev runs the same bus as
+  doc:    /dev/i2c, so any other task's call gets E_BUSY (/dev/time and /dev/i2c/6f are a program's way).
+  doc:    A read must check the fields hold a date and time.
 
 call IRQ_OWN server impl=K_IRQ_OWN
   in:     .A = an IRQ line (0-14), or LINE_VIA_T2 (VIA timer 2), or LINE_VIA_CA1 (VIA CA1)

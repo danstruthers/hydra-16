@@ -232,7 +232,8 @@ kept by its cell, and a digital trim for its rate.
   them.
 * **Its cell**, BT1, is a CR2032 in a holder: it keeps the clock (and the 64 bytes) going while the power's off.
 * **Its trim** corrects the crystal's rate by up to ±129 ppm, 1 ppm a step (its register `$08`, OSCTRIM), found by
-  comparing the clock with the PC's over a few days; `date` sets it.
+  comparing the clock with the PC's over a few days; `date trim N` sets it: a second a day is about 12 ppm, so
+  `date trim 12` for a clock that loses one, `date trim -12` for one that gains one.
 * **MFP**, its open-drain output, isn't connected: the clock is read, never given an interrupt line (I2C devices are
   polled, [above](#the-i2c-bus)).
 * **The software:** the kernel's `RTC` call reads and writes U22's registers `$00-$07` on the I2C bus (in BCD; its ST
@@ -242,7 +243,8 @@ kept by its cell, and a digital trim for its rate.
   it, and turns the cell on.
 
 Until the chip is set (or after its cell has gone flat), the clock starts at 2000-01-01 at each boot.  A 1.8D
-board has no time chip, so there it always does.
+board has no time chip, so there it always does, unless an MCP7940N is wired to its I2C bus (header J27): the software
+finds one there too.
 
 ---
 

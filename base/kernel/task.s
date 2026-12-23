@@ -7,8 +7,7 @@
 ; = its arguments; EXITS 0 if it returns); a RAM program (load.s) at K_TASK_LOAD, which loads it first.
 ; A driver starts at K_DRIVER_MAIN: its init, then it's ST_IDLE, running only for calls and interrupts; while
 ; its init runs it's busy (TK_BUSY), and calls to it wait.  Programs take the lowest free task (init is first:
-; task 1); drivers the highest (task F first: the DS1747's registers are task F's top bytes, and a driver's
-; RAM stops below them).
+; task 1); drivers the highest (task F first).
 ;
 ; An ended task's exit record (its code and message) waits in the kernel task for its parent's WAIT, and the
 ; task isn't used again till then (a parent that ends first leaves its children, and their records, to init).

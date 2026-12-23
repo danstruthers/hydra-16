@@ -1,6 +1,6 @@
 // core65 - the Hydra-16's W65C02S and its memory map as WebAssembly (base/sim/lib/core.js loads it; machine.js runs
 // it): the instructions, cycles and bus accesses of base/sim/lib/cpu65c02.js, in the same order, and machine.js's
-// task RAM, bank window, paged ROM, BIOS ROM, T/U/V/W and IRQ vector RAM; the I/O page, the RTC's registers, the
+// task RAM, bank window, paged ROM, BIOS ROM, T/U/V/W and IRQ vector RAM; the I/O page, the
 // hub writers' hook and the rest go back to JavaScript (the imports), the devices with them.  The run loop's
 // per-instruction work is machine.js's runQuick's, and its trace ring's: the core runs until the devices want a
 // tick (devNext), an interrupt is to be taken, the CPU waits (WAI) or stops (STP), or the cycle limit, and
@@ -19,8 +19,6 @@ extern "C" {
   fn io_rd(a: u32, io_at: f64, c0: f64) -> u32;
   fn io_wr(a: u32, v: u32, io_at: f64, c0: f64);
   fn shared_write(k: u32, off: u32, v: u32);
-  fn rtc_rd(r: u32) -> u32;
-  fn rtc_wr(r: u32, v: u32);
   fn reached(kind: u32, k: u32);
   fn stack_low(t: u32, s: u32);
   fn brk_vector() -> u32;
@@ -46,7 +44,7 @@ const S_A: usize = 0; const S_X: usize = 1; const S_Y: usize = 2; const S_S: usi
 const S_LASTPC: usize = 6; const S_WAITING: usize = 7; const S_HALTED: usize = 8; const S_REGT: usize = 9; const S_REGU: usize = 10;
 const S_V: usize = 11; const S_REGW: usize = 12; const S_IRQN: usize = 13; const S_TYPED: usize = 14; const S_IOFFFROM: usize = 15;
 const S_TRACELEN: usize = 16; const S_RINGAT: usize = 17; const S_RINGN: usize = 18; const S_NWATCH: usize = 19; const S_WATCH: usize = 20;
-const S_SKIP: usize = 29; const S_HOOK: usize = 30; const S_RTC: usize = 31; const S_SHAREDU: usize = 32; const S_NOSHARED: usize = 33;
+const S_SKIP: usize = 29; const S_HOOK: usize = 30; const S_SHAREDU: usize = 32; const S_NOSHARED: usize = 33;
 const S_BANKS: usize = 34; const S_PROMLEN: usize = 35; const S_TR: usize = 36; const S_TB: usize = 37; const S_SB: usize = 38;
 const S_PROM: usize = 39; const S_OSROM: usize = 40; const S_VEC: usize = 41; const S_RING: usize = 42; const S_FLAGS: usize = 43;
 const S_BOARD20: usize = 44; const S_OSMASK: usize = 45; const S_J5: usize = 46; const S_SWITCHES: usize = 47;   // (2.0A's: its ROM's pages less 1)
@@ -238,7 +236,7 @@ impl<'b, M: Bus> Cpu<'b, M> {
 struct Mach {
   t: u32, u: u32, w: u32, vreg: u32, reg_t: u32, reg_u: u32, reg_w: u32,
   tr: usize, tb: usize, sb: usize, prom: usize, osrom: usize, vec: usize, flags: usize,
-  banks: u32, prom_len: u32, shared_on: bool, shared_u: u32, noshared: bool, hook: bool, rtc: bool,
+  banks: u32, prom_len: u32, shared_on: bool, shared_u: u32, noshared: bool, hook: bool,
   c0: u64,                                                    // (The instruction's first cycle)
   cur: *const Regs,
   v20: bool, os_mask: u32, j5: bool, switches: u32,           // (A 2.0A board's)
@@ -275,8 +273,6 @@ impl Mach {
   }
   #[inline(never)] fn io_read(&mut self, a: u32) -> u32 { let io_at = self.io_wait(a); self.out(); unsafe { io_rd(a, io_at, self.c0 as f64) } }
   #[inline(never)] fn io_write(&mut self, a: u32, v: u32) { let io_at = self.io_wait(a); self.out(); unsafe { io_wr(a, v, io_at, self.c0 as f64); } }
-  #[inline(never)] fn rtc_read(&mut self, a: u32) -> u32 { self.out(); unsafe { rtc_rd(a - 0x7FF8) } }
-  #[inline(never)] fn rtc_write(&mut self, a: u32, v: u32) { self.out(); unsafe { rtc_wr(a - 0x7FF8, v); } }
   #[inline(never)] fn hook_write(&mut self, k: u32, off: u32, v: u32) { self.out(); unsafe { shared_write(k, off, v); } }
   #[inline(never)] fn rd_high(&mut self, a: u32) -> u32 {
     if a < 0xFFF0 { return self.io_read(a); }
@@ -315,7 +311,6 @@ impl Bus for Mach {
   #[inline(always)]
   fn rd(&mut self, a: u32) -> u32 {
     if a < 0x8000 {
-      if self.rtc && a >= 0x7FF8 && self.t == 15 { return self.rtc_read(a); }
       return self.b(self.tr + (self.t as usize) * 0x8000 + a as usize);
     }
     if a < 0xA000 {
@@ -342,7 +337,6 @@ impl Bus for Mach {
   fn wr(&mut self, a: u32, v: u32) {
     let v = v & 0xFF;
     if a < 0x8000 {
-      if self.rtc && a >= 0x7FF8 && self.t == 15 { self.rtc_write(a, v); return; }
       self.setb(self.tr + (self.t as usize) * 0x8000 + a as usize, v); return;
     }
     if a < 0xA000 {
@@ -381,7 +375,7 @@ pub extern "C" fn run(skip: u32) -> u32 {
       t: (SI[S_REGT] & 15) as u32, u: 0, w: 0, vreg: SI[S_V] as u32, reg_t: SI[S_REGT] as u32, reg_u: 0, reg_w: 0,
       tr: SI[S_TR] as usize, tb: SI[S_TB] as usize, sb: SI[S_SB] as usize, prom: SI[S_PROM] as usize, osrom: SI[S_OSROM] as usize,
       vec: SI[S_VEC] as usize, flags: SI[S_FLAGS] as usize, banks: SI[S_BANKS] as u32, prom_len: SI[S_PROMLEN] as u32,
-      shared_on: false, shared_u: SI[S_SHAREDU] as u32, noshared: SI[S_NOSHARED] != 0, hook: SI[S_HOOK] != 0, rtc: SI[S_RTC] != 0,
+      shared_on: false, shared_u: SI[S_SHAREDU] as u32, noshared: SI[S_NOSHARED] != 0, hook: SI[S_HOOK] != 0,
       c0: 0, cur: core::ptr::null(),
       v20: SI[S_BOARD20] != 0, os_mask: SI[S_OSMASK] as u32, j5: SI[S_J5] != 0, switches: SI[S_SWITCHES] as u32, ebase: 0, fbase: 0, half: false, wait: 0,
     };

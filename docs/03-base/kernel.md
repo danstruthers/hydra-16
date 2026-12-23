@@ -411,7 +411,7 @@ Notes are Plan 9's signals, numbered:
 ---
 
 ## Time
-*`sched.s`, `time.s`*
+*`sched.s`, `time.s`, `rtc.s`*
 
 * **The tick**: 200 a second (`TICK_HZ`), from VIA timer 1.  The VIA's clock is a steady 7.16 MHz whatever W7 does to
   the CPU's, so the tick is the same in slow mode.  `TICKS` is its count, 16 bits (it wraps after about 5.5
@@ -420,7 +420,8 @@ Notes are Plan 9's signals, numbered:
   others run.
 * **The clock**: `TIME` is seconds since 2000-01-01 (in `r0/r1`), kept as the boot's time plus the ticks since.
   `TIME_SET` sets it.  `RTC` reads and writes the time chip, an MCP7940N on the I2C bus at `$6F`: kdev sets the clock
-  from it at boot, and sets it when the time is set ([the devices](../02-hardware/devices.md#the-clock-chip)).
+  from it at boot, and sets it when the time is set ([the devices](../02-hardware/devices.md#the-clock-chip)).  It
+  drives the bus itself, so once kdev serves the bus as `/dev/i2c` any other task's call gets `E_BUSY`.
 
 ---
 

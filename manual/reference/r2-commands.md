@@ -418,12 +418,20 @@ A program: prints the date and the time.
 
 ```text
 date [-n]
+date trim [N]
 ```
 
 #### Arguments
 
 `-n`
 : Print the time as one number: the seconds since the start of 1 January 2000.
+
+`trim`
+: Print the time chip's rate correction, or with a number after it, set it.
+
+`N`
+: The correction, from -127 to 127: about one part in a million a step, or 0.09 seconds a day. More than 0 makes the
+  chip's clock run faster, less than 0 slower.
 
 #### Description
 
@@ -432,9 +440,12 @@ clock is the system's; on a Hydra with no clock chip it starts at 2000-01-01 00:
 
 `date` doesn't set the clock. Write the time to it: `echo 2026-10-03 15:04:05 >/dev/time`.
 
+`date trim` works on the time chip itself, through `/dev/i2c`: its battery keeps the correction. Setting the time
+leaves it as it is. With no time chip it's an error.
+
 #### Exit status
 
-Empty on success. `usage` for any argument but `-n`.
+Empty on success. `usage` for any other arguments. Not empty if there's no time chip to trim.
 
 #### See also
 

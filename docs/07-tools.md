@@ -329,7 +329,7 @@ and its zero page (`$22` on) is the caller's, put back as each call ends.
 
 | Tool | What it does |
 | :--- | :----------- |
-| `date [-n]` | The clock (`2026-10-03 15:04:05`), or `-n` seconds since 2000-01-01.  Set it with `echo 2026-10-03 15:04:05 >/dev/time`, which sets the time chip too |
+| `date [-n \| trim [N]]` | The clock (`2026-10-03 15:04:05`), or `-n` seconds since 2000-01-01.  Set it with `echo 2026-10-03 15:04:05 >/dev/time`, which sets the time chip too.  `date trim` shows the time chip's rate correction, about 1 ppm a step (0.09 seconds a day); `date trim N` sets it, -127 to 127: more than 0 for a clock that loses time |
 | `free` | RAM: each task's own banks (16 for each RAM module, 8K each), and the shared RAM: what segments have, what's free |
 | `mods` | The paged ROM's modules: bank(s) (`4+36`: a small module sharing bank 4, its header at `$A000 + $3600`), type (program, driver, library; `boot` a driver started at boot), name |
 | `hwtest` | The system starts again into the hardware test (as a T typed during POST does); the reset button ends it |

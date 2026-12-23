@@ -109,8 +109,8 @@ $ node sim/run.js -i --board 2.0A
 runs the kernel on a 2.0A board: the BIOS ROM's 4K pages with page 0 fixed, the 7.16 MHz clock with its slow ports and
 W7's slow mode, the serial chip's own crystal, the switch register, and the time chip on the I2C bus, set to the PC's
 time.  The cycles it counts are then the VIA's, 7.15909 million a second in either speed.  Each board boots its own BIOS
-ROM (`bios_rockwell.bin` a 2.0A's, `bios18_rockwell.bin` a 1.8D's), and the same paged ROM.  The kernel knows nothing of
-the time chip or slow mode yet.
+ROM (`bios_rockwell.bin` a 2.0A's, `bios18_rockwell.bin` a 1.8D's), and the same paged ROM.  The kernel has no
+call for slow mode yet.
 
 ---
 

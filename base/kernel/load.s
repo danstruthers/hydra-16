@@ -540,7 +540,7 @@ l_bss:
 ; The HYX2 header at TA_PATH: a program this kernel runs?  One in place (the kernel task finds it by its name), or a
 ; RAM program all of whose RAM is this task's program RAM: its image from PROG_LOAD up, its data where it loads
 ; (the image is read, not copied), its BSS from PROG_RAM up, each no higher than its top, and its top no higher than
-; this task's RAM's (task F's stops below the DS1747's registers).  OUT: C = 0; or C = 1, .A = E_NOEXEC.
+; this task's RAM's.  OUT: C = 0; or C = 1, .A = E_NOEXEC.
 ; Modifies .A, .X, .Y, L_AT
 l_check:
             ldx         #3
@@ -590,13 +590,7 @@ l_check:
             ldy         #HX_BSS_LEN
             jsr         l_below
             bcc         @no
-            lda         T_REGISTER                          ; Its top, at this task's RAM's at most
-            and         #TASKS - 1
-            cmp         #RTC_TASK
-            lda         #>$8000
-            bcc         :+
-            lda         #>RTC_REGS
-:
+            lda         #>$8000                             ; Its top, at this task's RAM's at most
             cmp         TA_PATH + HX_TOP + 1
             bcc         @no
             bne         @yes

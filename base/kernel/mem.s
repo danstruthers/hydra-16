@@ -3,7 +3,7 @@
 ; pages and banks; finer allocation is the language runtimes' (malloc, ALLOT ...), which know their own needs.
 ;   Task RAM: BREAK moves the end of the program's data (from its module's HX_TOP up); PAGES_ALLOC and PAGES_FREE
 ;     give runs of 256-byte pages above it, from the top of its RAM down (a bitmap in its OS area: TA_PAGEMAP).  The top
-;     is $7FFF ($7EFF in task F: the DS1747's registers are its $7FF8-$7FFF).
+;     is $7FFF.
 ;   Banks: a task's banks are its own (16 a RAM module); BANKS_ALLOC and BANKS_FREE keep a bitmap in its OS area
 ;     (TA_BANKMAP) only so that libraries in one program don't collide.  A program selects a bank by writing $00.
 ;     The modules POST found bad are never given out.
@@ -71,7 +71,7 @@ K_BRK:
             lda         r0 + 1
             adc         #0
             sta         K_TMP2
-            jsr         m_top                               ; Not past the top
+            lda         #>$7FFF                             ; Not past the top
             inc         a
             cmp         K_TMP2
             bcc         @nomem
@@ -115,7 +115,7 @@ K_PAGES_ALLOC:
             jsr         m_pagemap
             jsr         m_brkpage
             sta         K_TMP2                              ; The lowest it may give
-            jsr         m_top
+            lda         #>$7FFF
             sta         K_PTR                               ; K_PTR: the page looked at; K_PTR + 1: the run
             stz         K_PTR + 1                           ;   of free ones so far, down to it
 @page:
@@ -677,18 +677,6 @@ m_detach:
 
 ; ****************************************************************************
 ; The helpers
-
-; .A = the top page of this task's RAM
-m_top:
-            lda         T_REGISTER
-            and         #TASKS - 1
-            cmp         #RTC_TASK
-            beq         :+
-            lda         #$7F
-            rts
-:
-            lda         #$7E
-            rts
 
 ; .A = the first page past the break
 m_brkpage:

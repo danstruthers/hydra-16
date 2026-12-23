@@ -237,7 +237,7 @@ async function danlang() {
       { image: Buffer.from(randomProm), marks: [], bootDone: undefined, peer: null });
     const a = devices(j), b = devices(m);
     a.halted = !!a.halted; b.halted = !!b.halted;
-    if (board === '2.0A' || opt.rtc === undefined) { a.rtc = j.rtc ? j.rtc.regs() : 0; b.rtc = m.rtc ? m.rtc.regs() : 0; }
+    a.rtc = j.rtc ? j.rtc.regs() : 0; b.rtc = m.rtc ? m.rtc.regs() : 0;
     ok('danlang: ' + board + ', seed ' + seed + ': the same', same(a, b).map(x => x + ' ' + JSON.stringify(a[x]).slice(0, 90) + ' / ' + JSON.stringify(b[x]).slice(0, 90)), []);
   };
   const next = async () => { while (jobs.length) await one(jobs.shift()); };

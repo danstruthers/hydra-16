@@ -142,7 +142,10 @@ Each ends with the whole test suite green, and is committed on V2.0A.
    *`bios18_rockwell.bin` 1.8D's. All 445 tests pass on 1.8D, and 437 on 2.0A; the other 8 read the time, and are*
    *skipped there until step 5. A few cycle budgets are a little larger on 2.0A, each with its reason in the tests. The*
    *longest time with interrupts off is 192 cycles. Left for later steps: the pages' checksums (7), and slow mode's calls (6).*
-5. **The time chip**, and task F's RAM.
+5. **The time chip**, and task F's RAM.  *Done 2026-12-22: `RTC` is the same code on both boards (`kernel/rtc.s`), and*
+   *kdev sets the clock from the chip and writes it with the time. Once `/dev/i2c` is there, only kdev may call it.*
+   *`date trim N` corrects the chip's rate. The code for a DS1747 in U7 is gone, from the emulator too. All 446 tests pass on each board,*
+   *none skipped.*
 6. **Slow mode:** `SPEED`, rc's `speed`, the C, HyForth, hylang and BASIC names for it.
 7. **The hardware test** for 2.0A.
 8. **SPI by the shift register**, in the emulator and the storage driver.

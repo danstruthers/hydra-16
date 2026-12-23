@@ -266,18 +266,19 @@ the docs corrected where it turns out otherwise):
   * Test 7 checks 4K pages.
   * `K` tests both speeds against the VIA's timer, a slow port's wait and expansion slot 0's speed ("7.16 MHz ok").
   * `C` lists the time chip at $6F.
-* **The time chip** (the docs never mention the DS1747; the code still drives one, in U7):
+* **The time chip**, built (step 5; nothing drives a DS1747 now):
   * The kernel's RTC call reads and writes U22's registers $00-$07 (BCD) in one transfer on the I2C bus, and returns
     E_NODEV when nothing answers at $6F. A write clears ST, waits for OSCRUN to clear, writes $01-$07 with VBATEN
-    set, then the seconds with ST set. `base/spec/api.def` says so (and the three call references made from it);
-    `kernel/time.s`, `hw.inc`'s RTC_REGS and its fields, and the SDK's `hydra.inc` are still the DS1747's.
+    set, then the seconds with ST set. It's in `kernel/rtc.s`, the same on both boards (a 1.8D with
+    an MCP7940N wired to J27 has its time too).
   * kdev (the base's and HydraOS's) sets the clock from it at start-up and writes it when the time is set, through
-    RTC. Only kdev calls RTC: HydraOS's kdev runs the same bus as `/dev/i2c`.
+    RTC. Only kdev calls RTC: HydraOS's kdev runs the same bus as `/dev/i2c`, so another task's
+    call gets E_BUSY.
   * Task F's RAM goes to $7FFF, as every task's: BREAK's top there is no longer $7EFF (`kernel/mem.s`), and the
     serial drivers needn't stop below $7F00.
   * `/dev/rtc` says running, stopped or none (no "battery low": the MCP7940N has no battery flag), and so do HyForth's
     and hylang's `rtc`. Its SRAM is at `/dev/i2c/6f`, and `/dev/i2c` lists `6f`.
-  * A chip never set starts at 2000-01-01, and `date` sets its trim, OSCTRIM (no option name yet).
+  * A chip never set starts at 2000-01-01, and `date trim N` sets its trim, OSCTRIM.
   * `date`, `/lib/forth/clock.fs` and the tests' clock test use the MCP7940N's registers.
 * **The serial port:**
   * The rates are exact, with the same `serctl` commands.

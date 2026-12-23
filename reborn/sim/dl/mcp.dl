@@ -1,8 +1,11 @@
-; mcp.dl - a 2.0A board's time chip, an MCP7940N on the I2C bus at $6F (sim/lib/mcp7940n.js, the reference: its registers,
+; mcp.dl - the time chip, an MCP7940N on the I2C bus at $6F (sim/lib/mcp7940n.js, the reference: its registers,
 ; what's modelled): i2c.dl tells it its address (mcp-addr), gives it each byte (mcp-put: whether it's acknowledged) and
 ; asks it for each (mcp-get).  mcp-t: the time's fields at cycle mcp-at (seconds, minutes, hours, the day of the week,
 ; the date, the month, the year), in BCD.
 
+(def {EPOCH-2000} 946684800)
+(fun {bcd n} {+ (* (div n 10) 16) (mod n 10)})
+(fun {unbcd b} {+ (* (shr b 4) 10) (bit-and b 15)})
 (def {mcp-on mcp-junk mcp-at mcp-osc mcp-oscat mcp-bat mcp-fail mcp-ptr mcp-first mcp-held} NIL NIL 0 NIL (- INF) NIL NIL 0 NIL NIL)
 (def {mcp-t mcp-mem} (buffer {0 0 0 1 1 1 0}) (buffer 96))
 (buffer-put mcp-mem 7 #x80)

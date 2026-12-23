@@ -222,9 +222,10 @@ VERA_PSG_BASE   = $1F9C0        ; VRAM's write-only registers: the PSG (16 x 4 b
 VERA_PALETTE_BASE = $1FA00      ;   the palette (256 x 2: $GB, $0R) ...
 VERA_SPRITES_BASE = $1FC00      ;   the sprites' attributes (128 x 8)
 
-; ---- The DS1747 clock in U7 (if fitted): its registers are task F's $7FF8-$7FFF
-RTC_TASK        = $0F
-RTC_REGS        = $7FF8         ; Control (the century, BCD; W, R), seconds (OSC: bit 7), minutes, hours, day (BF: bit 7;
-                                ;   FT: bit 6), date, month, year: BCD
-RTC_W           = $80           ; Control: W, updates halted for a write (clearing it sets the clock from them)
-RTC_R           = $40           ; Control: R, updates halted for a read
+; ---- The time chip: an MCP7940N on the I2C bus (a 2.0A board's U22).  Its registers $00-$07: seconds, minutes, hours, the
+; weekday, date, month, year (BCD), and the control; these bits with them
+RTC_ADDR        = $6F
+RTC_WKDAY       = 3             ; The weekday's register
+RTC_ST          = $80           ; Seconds: its oscillator on
+RTC_OSCRUN      = $20           ; Weekday: its oscillator runs ...
+RTC_VBATEN      = $08           ;   and its cell keeps it

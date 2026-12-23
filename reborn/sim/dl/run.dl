@@ -23,7 +23,7 @@
 ;   --smc               its input controller, the X16's SMC, on the I2C bus at $42 (a mouse on it)
 ; e.g. danlang sim/dl/run.dl -i --input "\phylang\r": the console, and hylang started at the shell's first prompt
 (def {here} (substring (fst args) 0 (+ 1 (max (last-index-of (fst args) "/") (last-index-of (fst args) "\\")))))
-(each {f {"cpu.dl" "machine.dl" "devices.dl" "spi.dl" "i2c.dl" "rtc.dl" "mcp.dl" "vera.dl" "smc.dl"}} (load (+ here f)))
+(each {f {"cpu.dl" "machine.dl" "devices.dl" "spi.dl" "i2c.dl" "mcp.dl" "vera.dl" "smc.dl"}} (load (+ here f)))
 (def {root} (+ here "../../"))
 (def {peer-on} NIL)
 

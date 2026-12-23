@@ -63,8 +63,9 @@ function writeSpec(t, m, opt, dir, extra) {
   set('spec-flow', m.flow === 'none' ? 'NIL' : 'T');
   if (t.start && keys(m.input).includes(0x400)) set('spec-snap', 'T');   // (Its look at the screen as the keyboard types Ѐ: lookAgain)
   if (m.termSize) set('spec-termsize', dlList(m.termSize));
-  if (v20) {                                                // (A 2.0A board: its time chip, its clock)
-    out.push('(mcp-setup ' + (m.rtc === undefined ? ':unset' : typeof m.rtc === 'number' ? m.rtc : ':' + m.rtc) + ')', '(board-20)');
+  if (v20 || m.rtc !== undefined) out.push('(mcp-setup ' + (m.rtc === undefined ? ':unset' : typeof m.rtc === 'number' ? m.rtc : ':' + m.rtc) + ')');
+  if (v20) {                                                // (A 2.0A board: its clock ...)
+    out.push('(board-20)');
     if (m.switches) set('opt-switches', m.switches);
     if (m.j5 === false) set('opt-j5', 'NIL');
   }
@@ -83,7 +84,6 @@ function writeSpec(t, m, opt, dir, extra) {
   if (m.gpioIn !== undefined) set('opt-portain', m.gpioIn);
   if (m.ca1) out.push('(ca1-setup ' + dlList([...m.ca1].sort((a, b) => a - b)) + ')');
   for (const [a, size] of Object.entries(m.i2c || {})) out.push('(i2c-device ' + (+a) + ' ' + size + ')');
-  if (m.rtc !== undefined && !v20) out.push('(rtc-setup ' + (typeof m.rtc === 'number' ? m.rtc : ':' + m.rtc) + ' ' + (m.rtcBatteryLow ? 'T' : 'NIL') + ')');
   for (const dev of m.spiEcho || []) out.push('(spi-echo ' + dev + ')');
   for (const c of m.sd || []) {
     let file = c.file;
@@ -203,7 +203,7 @@ async function runDl(t, machine, opt, extra) {
     ym: { keyOns: r.keyOns, lost: r.ymLost, regs: Uint8Array.from(r.ymRegs), writes: r.ymWrites },
     i2c: { devices: new Map(Object.entries(r.i2c.devices).map(([a, mem]) => [+a, { mem: Uint8Array.from(mem) }])), stats: r.i2c.stats },
     via: { ier: r.via.ier, r: viaR },
-    rtc: r.rtc ? { regs: () => r.rtc.slice() } : null,
+    rtc: r.rtc ? { regs: () => r.rtc.slice(), trim: () => r.rtcTrim } : null,
     acia: { gapMin: r.acia.gapMin === null ? Infinity : r.acia.gapMin, overruns: r.acia.overruns, wdc: r.acia.wdc, pcLost: r.acia.pcLost,
       rxLat: Object.assign({}, r.acia.rxLat, { min: r.acia.rxLat.min === null ? Infinity : r.acia.rxLat.min }),
       charCycles: () => r.acia.charCycles, rxLost: r.acia.rxLost, xoffs: r.acia.xoffs, xons: r.acia.xons },

@@ -29,7 +29,6 @@ const numtest = require('./numtest.js');
 const { VT, DEC_ASCII } = require('../../base/sim/lib/vt.js');
 const { createWin32Input } = require('../../base/sim/lib/win32in.js');
 const { defaultModules, defaultBoard } = require('../../base/sim/lib/machine.js');
-const CHIP20 = "the 2.0A board's time chip, the MCP7940N: its driver is step 5 of docs/design/plans/BOARD_2.0A.md";   // (A test's skip20: skipped on that board, and said so)
 const clockOf = m => Math.round(m.clock / 3.579545);           // (A machine's clock against a 1.8D board's: 1, or 2 on a 2.0A)
 const MODULES = defaultModules();                              // (The tests' RAM modules: 3, the board's, or HYDRA_MODULES's)
 
@@ -1083,7 +1082,7 @@ const GPIO_LINES = [
   ["echo act >/dev/i2c/ctl","echo: write error: no such device"],
 ];
 
-// The clock test's lines (as the tools test's; a third element true: how its output starts): a DS1747 set to
+// The clock test's lines (as the tools test's; a third element true: how its output starts): a time chip set to
 // 2026-10-03 15:04:05 (the machine's), the clock from it; the time set across the end of a month (2030: no leap
 // year), of February in 2100 (no leap year either) and a leap day; the time's errors; a file's stamp
 const CLOCK_LINES = [
@@ -1093,9 +1092,19 @@ const CLOCK_LINES = [
   ["echo 2023-02-29 12:00:00 >/dev/time; echo junk >/dev/time; date x", [
     "echo: write error: invalid argument",
     "echo: write error: invalid argument",
-    "usage: date [-n]",
+    "usage: date [-n | trim [N]]",
   ].join('\n')],
   ["echo 2024-02-29 12:00:00 >/dev/time; date -n; touch /ram/f; ls -l /ram/f","76252320",true],
+];
+
+// The time chip's test's lines (as the clock test's): one never set (its oscillator and its cell off), set by the first
+// write of /dev/time; then its trim (date trim), the bus's subaddress as it was after it
+const CHIP_LINES = [
+  ["cat /dev/rtc; date","stopped\n2000-01-01 00:0",true],
+  ["date trim; date trim -5; date trim; date trim +127; date trim; date trim 0; date trim; date trim 23","0\n-5\n127\n0"],
+  ["echo subaddress 2 >/dev/i2c/ctl; date trim; cat /dev/i2c/ctl; echo subaddress 0 >/dev/i2c/ctl","23\nspeed 40\nsubaddress 2"],
+  ["date trim 128; date trim -; date trim 5 6; date -n trim; date trims", Array(5).fill("usage: date [-n | trim [N]]").join('\n')],
+  ["echo 2026-12-22 23:59:58 >/dev/time; cat /dev/rtc; sleep 3; date","running\n2026-12-23 00:00:0",true],
 ];
 
 // A ZSM song's key-ons (a file, or its bytes): { rate, ticks: [the song tick of each] }
@@ -1496,7 +1505,7 @@ const HYSUITE_PARTS = [
   { files: ['eval4'], checks: 1 },
   { files: ['eval5'], checks: 3 },
   { files: ['eval6', 'scope', 'control', 'errors', 'lists', 'strings', 'numbers', 'math', 'hashes', 'types', 'io', 'system', 'bits', 'buffers', 'library'], checks: 1348,
-    about: 'danlang\'s library, hylang\'s from its snapshot (globals.dl) and the ROM disk\'s /lib/hylang (dice.dl and screen.dl, where load finds a bare name, and use); files written on the card, programs run, the clock a DS1747\'s' },
+    about: 'danlang\'s library, hylang\'s from its snapshot (globals.dl) and the ROM disk\'s /lib/hylang (dice.dl and screen.dl, where load finds a bare name, and use); files written on the card, programs run, the clock the time chip\'s' },
 ];
 // A part's own files for the card: part.dl (run.dl with the part's list) and the pieces it names of a file that's cut
 function hysuiteFiles(part) {
@@ -3314,6 +3323,7 @@ function dq0OnWords(m, list) {
       else {
         a.rxQueue.unshift(...armed.text);
         a.promptFrom = -1;
+        a.rxDelay = Math.max(1, a.rxDelay - sooner);
         own = armed.text.length;
       }
       armed = null;
@@ -4270,7 +4280,6 @@ module.exports = {
     },
     {
       name: 'fdev', what: 'HyForth\'s device libraries (hylang\'s layer 3, source over the devices\' files): gpio (pins, the port, ctl, CA1\'s edge), i2c (a memory written and read at a register, the devices), spi (an echo device\'s transactions, mode 3), cons (the window, the windows), proc (a task\'s args, cwd, regs, memory), clock (the chip, the time set), disk (a disk\'s ctl, the cards: one on SPI device 5), pc (the PC tool answers; a file of its read), and sound\'s note-of and tune (its notes on the YM2151, in time)',
-      skip20: CHIP20,
       init: 't_rc', cycles: 320e6, pc: { files: { 'hi.txt': 'hi from the PC\n' } },
       get machine() {
         return { gpioIn: 0xA5, ca1: [200e6, 230e6, 260e6], i2c: { 0x50: 256, 0x68: 16 }, spiEcho: [3], sd: [card(5, 2048, false, () => 0)],
@@ -4290,7 +4299,7 @@ module.exports = {
       // mode 3, then each byte the one before; the ROM disk's ctl to its label, as the rest changes with its files)
       expect: ['/> libs\nforth coreext exception file tools shell gpio i2c spi hydra cons proc clock disk pc sound\n/> 2 gpio . 3 gpio . gpio-port .\n1 0 167 \n',
         '0 in 1\n1 in 1\n2 in 1\n3 in 0\n4 out 1\n5 in 1\n6 out 0\n7 in 1\nca1 rise 0\nca2 1\n/> gpio-wait 0> .\n-1 \n',
-        'pad 5 type\nhello\n/> i2c-devices $50 i2c? . $51 i2c? .\n50 68 -1 0 \n',
+        'pad 5 type\nhello\n/> i2c-devices $50 i2c? . $51 i2c? .\n50 68 6f -1 0 \n',
         'b 2 + c@ .\n160 1 2 \n/> 3 3 spi-mode 3 b 1 spi b c@ .\n163 \n/> window . windows type\n0 0 0 80 24 *\n',
         'task-cwd type\n50\n/\n/> t @ task-regs drop 3 type space t @ $E000 pad 2 task-mem pad @ $E000 @ = .\nPC= -1 \n/> rtc type\nrunning\n',
         'sh-out type\n2030-01-02 03:04:0', '/> char x disk-ctl type\nrom 4 MB 8192 blocks\nhydrafs label=ROM\n', '/> cards . char 5 disk-ctl type\n32 sdhc 1 MB 2048 blocks\n/> pc? .\n-1 \n',
@@ -4498,9 +4507,11 @@ module.exports = {
         // cycles, as the work before it shifted (the W65C51N's build measured 50,028 here then).  On a 2.0A board that
         // wait is 8,960 cycles (its clock twice as fast), so 3,840 more: 54,234 (2026-12-22), so 55,000.  SPAWN's own: about
         // 45,000, growing with the ROM's modules, a hundred cycles or more each (October 2026: basic 169, as 106; the
-        // PSG's bigger snd, vid and play 27).  With the wait: 50,107 (2026-10-22), so 51,000)
+        // PSG's bigger snd, vid and play 27).  With the wait: 50,107 (2026-10-22), so 51,000 then;
+        // 50,656 or 52,051 by what else falls in it as the boot's start moves (2026-12-22, the time chip's look at the boot: its own
+        // work a little less), so 53,000)
         { what: 'SPAWN of a module in place (#m/t_child), the caller\'s time', from: '<msp', to: 'msp>', minus: ['<b0', 'b0>'],
-          per: 1, max: o => o.clock === 2 ? 55000 : 51000 },
+          per: 1, max: o => o.clock === 2 ? 55000 : 53000 },
         { what: 'the same by /bin/t_child (the card\'s bin first, then #m/bin)', from: '<sp', to: 'sp>', minus: ['<b0', 'b0>'], per: 1,
           max: 110000 }];
       },
@@ -4545,7 +4556,7 @@ module.exports = {
           'āecho $status\r' + 'ācat /ram/n /ram/n /ram/n | more\rĀĀ\r' + 'ā/sd/0/sample/tick\rĀĀĀĀĀ\x03' + 'āecho $status\r' };
       },
       get expect() {
-        return [...TOOL_LINES.map(l => '% ' + l[0] + '\n' + (l[2] ? l[1] : (l[1] === null ? '' : l[1] + '\n') + '%')),
+        return [...TOOL_LINES.map(l => defaultBoard() === '2.0A' && l[0].startsWith('cat /dev/rtc') ? [l[0], l[1].replace('none', 'stopped'), true] : l).map(l => '% ' + l[0] + '\n' + (l[2] ? l[1] : (l[1] === null ? '' : l[1] + '\n') + '%')),
           '\x1b[H\x1b[2Jtask  state    cpu  name\n', '% echo $status\ninterrupt\n%',
           '\n9\n10\n--more--\n11\n12\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n%', '% /sd/0/sample/tick\n.', ' seconds\n\n% echo $status\n\n%'];
       },
@@ -15839,8 +15850,7 @@ module.exports = {
       },
     },
     {
-      name: 'clock', what: 'the clock: from a DS1747 at its start, /dev/time and date, the calendar (month ends, leap years), the chip set, stamps',
-      skip20: CHIP20,
+      name: 'clock', what: 'the clock: from the time chip at its start, /dev/time and date, the calendar (month ends, leap years), the chip set, stamps',
       init: 't_rc', cycles: 80e6,
       get machine() {
         return { input: CLOCK_LINES.map(l => '\u0101' + l[0] + '\r').join(''), rtc: Date.UTC(2026, 9, 3, 15, 4, 5) / 1000 };
@@ -15852,8 +15862,22 @@ module.exports = {
       // (The chip as the last time set it: 2024-02-29 12:00, a Thursday: day 5 from Sunday)
       check(m) {
         const r = m.rtc.regs(), f = [], hex = a => a.map(b => b.toString(16).padStart(2, '0')).join(' ');
-        if ((r[0] & 0x3F) !== 0x20 || r[7] !== 0x24 || (r[6] & 0x1F) !== 0x02 || (r[5] & 0x3F) !== 0x29 || (r[3] & 0x3F) !== 0x12 ||
-          (r[4] & 7) !== 5 || (r[1] & 0x80)) f.push('the DS1747: ' + hex(r) + ' (2024-02-29 12:00, day 5, running wanted)');
+        if (r[0] < 0x80 || r[2] !== 0x12 || (r[3] & 0x2F) !== 0x2D || r[4] !== 0x29 || (r[5] & 0x1F) !== 0x02 || r[6] !== 0x24)
+          f.push('the time chip: ' + hex(r) + ' (2024-02-29 12:00, day 5, running, its cell on wanted)');
+        return f;
+      },
+    },
+    {
+      name: 'timechip', what: 'the time chip never set (an MCP7940N on the I2C bus: a new one\'s oscillator and cell are off): stopped, the clock at 2000-01-01; setting the time starts it, its cell on; date trim (its OSCTRIM) read and set, the bus\'s subaddress put back',
+      init: 't_rc', cycles: 80e6,
+      get machine() { return { input: CHIP_LINES.map(l => '\u0101' + l[0] + '\r').join(''), rtc: 'unset' }; },
+      get expect() { return CHIP_LINES.map(l => '% ' + l[0] + '\n' + (l[2] ? l[1] : l[1] + '\n%')); },
+      // (2026-12-23, a Wednesday: day 4; the trim 23 the last set: $97)
+      check(m) {
+        const r = m.rtc.regs(), f = [], hex = a => a.map(b => b.toString(16).padStart(2, '0')).join(' ');
+        if (r[0] < 0x80 || r[1] !== 0 || r[2] !== 0 || r[3] !== 0x2C || r[4] !== 0x23 || (r[5] & 0x1F) !== 0x12 || r[6] !== 0x26)
+          f.push('the time chip: ' + hex(r) + ' (2026-12-23 00:00, day 4, running, its cell on wanted)');
+        if (m.rtc.trim() !== 0x97) f.push('its trim: ' + hex([m.rtc.trim()]) + ' (97 wanted)');
         return f;
       },
     },
@@ -16291,7 +16315,7 @@ module.exports = {
     ...HYSUITE_PARTS.map((p, i) => ({
       name: 'hysuite' + (i + 1), what: 'hylang\'s suite, part ' + (i + 1) + ' of ' + HYSUITE_PARTS.length + ': danlang\'s run.dl with ' +
         p.files.map(f => f + '.dl').join(', ') + (p.about ? ' (' + p.about + ')' : ''),
-      init: 't_rc', cycles: 3000e6, ...(i + 1 === HYSUITE_PARTS.length ? { skip20: CHIP20 } : {}),   // (io.dl's and system.dl's times)
+      init: 't_rc', cycles: 3000e6,
       get machine() { return { sd: hylangCard(this.name, hysuiteFiles(p)), rtc: Date.UTC(2026, 9, 5, 12, 0, 0) / 1000, input: '\u0101cd /sd/0; hylang part.dl; echo status $status\r' }; },
       expect: [(p.checks === undefined ? '' : p.checks) + ' checks, 0 failed\nstatus\n%'],
     })),
@@ -16424,7 +16448,6 @@ module.exports = {
     },
     {
       name: 'hydev', what: 'hylang\'s device libraries (the plan\'s phase 11: /lib/hylang\'s, loaded by use, over the devices\' files), devices.hl as a script: gpio (pins, the port, ctl as a hash, CA1\'s edge), i2c (a memory written and read at a register, the devices, one that doesn\'t answer), spi (an echo device\'s transactions, mode 3), cons (the window, the windows, the bell), proc (a task\'s args, cwd, regs, memory, banks; its environment, its namespace), clock (the chip, the time set), disk (the disks, the cards: this one and one on SPI device 5; the ROM disk\'s room), pc (the PC tool answers; a file of its read), snd (note-of; a tune, its notes on the YM2151 in time; a channel\'s settings; the registers read back: a bent note\'s key code and fraction; a frequency, a glide, the LFO, a sensitivity, the noise; a line of MML and a chord, by play)',
-      skip20: CHIP20,
       init: 't_rc', cycles: 400e6, pc: { files: { 'hi.txt': 'hi from the PC\n' } },
       get machine() {
         return { gpioIn: 0xA5, ca1: Array.from({ length: 60 }, (_, i) => 100e6 + i * 50e6), i2c: { 0x50: 256, 0x68: 16 }, spiEcho: [3],
@@ -16508,7 +16531,6 @@ module.exports = {
     },
     {
       name: 'kbinclock', what: 'the console\'s keyboard (the Vera X\'s, the SMC\'s: kdev\'s input writing #c/kbin) typed at slowly as the bar\'s clock turns a minute (the user\'s, 2026-10-16, in the browser: "only printed about 3/4 of the text and then froze"): the chrome drawn again in the pump after a /kbin write read #t/time, a call to kdev, busy with its look and waiting for that write\'s answer, the two waiting for each other for good; now the console makes the time from the kernel\'s clock (TIME), no call to kdev.  And consctl\'s keyboard screen once the keyboard\'s typed',
-      skip20: CHIP20,
       init: 'init', cycles: 260e6,
       // (The clock at 15:04:52 as it boots: its minute turns as the keys come, one each 2M cycles)
       get machine() { return { vera: true, smc: true, rtc: Date.UTC(2026, 9, 16, 15, 4, 52) / 1000, sd: shellCard('/bin/rc -l', 'shellclk'),
@@ -16522,7 +16544,6 @@ module.exports = {
     },
     {
       name: 'kbinstatus', what: 'the console\'s keyboard (kdev\'s input writing #c/kbin) typed at while a loop writes the window\'s status (wctl\'s status, its footer %s %t: each write\'s pump draws the chrome again, the time with it): the console, serving rc\'s write, read #t/time (a call to kdev) while kdev\'s input, busy with its look, waited to write /kbin to it, each waiting for the other for good (the second freeze, 2026-10-16: dq0\'s consctl write as hmchar began; the first, kbinclock\'s, the pump after the /kbin write itself); the time the kernel\'s now (TIME), no call to kdev at all',
-      skip20: CHIP20,
       init: 'init', cycles: 400e6,
       get machine() { return { vera: true, smc: true, rtc: Date.UTC(2026, 9, 16, 15, 4, 0) / 1000, sd: shellCard('/bin/rc -l', 'shellsta'),
         input: '\u0100'.repeat(16) + '\r' + "\u0101echo footer %s %t >'#k/wctl'\r\u0101d=(0 1 2 3 4 5 6 7 8 9); for(i in 0 1 2) for(j in $d) for(k in $d) echo status $i$j$k >'#k/wctl'\r" +
@@ -16535,7 +16556,6 @@ module.exports = {
     },
     {
       name: 'chrometime', what: 'the bar\'s date and time (%d %t) made by the console from the kernel\'s clock (TIME), not #t/time (a call to kdev, which could wait for good on kdev\'s input writing #c/kbin): its calendar kdev\'s, a leap day\'s last seconds and the next day\'s first, as /dev/time has them',
-      skip20: CHIP20,
       init: 't_rc', cycles: 120e6,
       // (SNAP: the screen's bar, as the keyboard's typing comes to it; nothing typed)
       start(m) {
@@ -16554,16 +16574,15 @@ module.exports = {
       },
     },
     {
-      name: 'chrometime2', what: 'the bar\'s date and time (chrometime\'s) in 2100, not a leap year (a century): its February\'s last seconds and March\'s first; the date and time (%d %t) made by the console from the kernel\'s clock (TIME), not #t/time (a call to kdev, which could wait for good on kdev\'s input writing #c/kbin): its calendar kdev\'s, a leap day\'s last seconds and the next day\'s first, as /dev/time has them',
-      skip20: CHIP20,
+      name: 'chrometime2', what: 'the bar\'s date and time (chrometime\'s) in 2100, not a leap year (a century), typed to /dev/time (the time chip has 2000-2099): its February\'s last seconds and March\'s first; the date and time (%d %t) made by the console from the kernel\'s clock (TIME), not #t/time (a call to kdev, which could wait for good on kdev\'s input writing #c/kbin): its calendar kdev\'s, a leap day\'s last seconds and the next day\'s first, as /dev/time has them',
       init: 't_rc', cycles: 120e6,
       // (SNAP: the screen's bar, as the keyboard's typing comes to it; nothing typed)
       start(m) {
         const type = m.smc.type, snaps = this.snaps = [];
         m.smc.type = ch => ch === 'Ѐ' ? snaps.push(m.vera.text()[0]) : type(ch);
       },
-      get machine() { return { vera: true, smc: true, rtc: Date.UTC(2100, 1, 28, 23, 59, 50) / 1000,
-        input: 'āstart cons screen\rā' + "echo bar %d %t >'#k/wctl'\rācat /dev/time\rāĂЀă" + 'Ā'.repeat(20) + 'cat /dev/time\rāĂЀăecho do^ne\r' }; },
+      get machine() { return { vera: true, smc: true, rtc: Date.UTC(2026, 9, 3, 15, 4, 5) / 1000,
+        input: 'āstart cons screen\rā' + "echo 2100-02-28 23:59:50 >/dev/time; echo bar %d %t >'#k/wctl'\rācat /dev/time\rāĂЀă" + 'Ā'.repeat(20) + 'cat /dev/time\rāĂЀăecho do^ne\r' }; },
       expect: ['\n2100-02-28 23:59:5', '\n2100-03-01 00:00:', '\ndone\n'],
       check(m, out) {
         const f = [], s = this.snaps || [];

@@ -190,7 +190,7 @@ kernel task: the kernel keeps only tables.
 | :----- | :------- | :---- |
 | `#/` | `/` | The root: an empty directory for each mount point the default namespace uses (`bin`, `dev`, `env`, `lib`, `mnt`, `pc`, `proc`, `ram`, `rom`, `sd`, `sram`, `tmp`; and in `dev`: `gpio`, `i2c`, `mod`, `sd`, `seg`, `spi`, `vid`), so `ls /` shows them |
 | `#n` | `/dev` | `null` (reads as nothing, takes every write), `zero` (reads as zeros), `kmesg` (the kernel's messages: [the boot](boot.md#after-the-boot-the-kernels-messages)) |
-| `#t` | `/dev` | `ticks` (the tick count, in decimal), `time` (the date and time, as text: write one to set the clock, and the time chip with it), `rtc` (the time chip's registers) |
+| `#t` | `/dev` | `ticks` (the tick count, in decimal), `time` (the date and time, as text: write one to set the clock, and the time chip with it), `rtc` (the time chip: `running`, `stopped` or `none`) |
 | `#m` | `/dev/mod`, and `#m/bin` at `/bin` | A file for each module of the paged ROM, its image (`SPAWN` reads its header); `bin`, the programs alone |
 | `#p` | `/proc` | A directory for each task ([below](#proc)) |
 | `#\|` | | Pipes: opening `pipe` makes one; `PIPE` makes both ends.  512 bytes each, 8 at once |

@@ -190,6 +190,7 @@ forth/
 
 ```text
 date [-n]
+date trim [N]
 ```
 
 Shows the date and time. With `-n`, it shows the time as the number of seconds since the start of January 1, 2000.
@@ -210,6 +211,11 @@ To set the clock, write the date and time to `/dev/time`, in the same form:
 This sets the time chip's clock too (section 4.5), and the Hydra remembers the time when it's switched off. (A
 1.8D board has no time chip, so it forgets.) `cat /dev/rtc` says whether there's a time chip: `running`,
 `stopped` (its clock needs setting), or `none`.
+
+No crystal is perfect, so after a week the time chip may be a few seconds out. `date trim` followed by a number
+corrects its speed, and the chip remembers the number. Each step is about a tenth of a second a day: more than 0
+makes a slow clock faster, and less than 0 makes a fast one slower, from -127 to 127. If your clock loses one second
+a day, type `date trim 12`; if it gains one, `date trim -12`. `date trim` alone shows the number it has now.
 
 ## db: the debugger
 

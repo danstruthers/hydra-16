@@ -10,19 +10,20 @@
 //     at $E000 and page 0 fixed at $F000; the switch register at $FFF4 (opt.switches); two speeds (cpu65c02.js): the
 //     memory, the VIA and slot 0 (with J5 fitted: opt.j5 false for not) at 7.16 MHz, the other ports' accesses, and
 //     everything while W7 is set, at 3.58; the ACIA's own 1.8432 MHz crystal; and an MCP7940N on the I2C bus at $6F
-//     (mcp7940n.js) in place of the DS1747.  A cycle is then the VIA's: opt.clock is 7.15909, whatever W7 says;
+//     (mcp7940n.js: opt.rtc its time; a 1.8D board has one only if opt.rtc is given, wired to its
+//     bus).  A 2.0A's cycle is the VIA's: opt.clock is 7.15909, whatever W7 says;
 //   * IRQ vector RAM ($FFFE/F): written at index V[0..3]; read at index IRQ_NUMBER(n) = n ^ 7 of the lowest active
 //     IRQ line, or V[0..3] when no line is active (and for BRK);
 //   * the devices: the ACIA (port 1, acia.js), the VIA (port 0, via.js) with SD cards on its SPI port (sd.js) and
-//     an I2C bus on port A (i2c.js: opt.i2c, its devices), the YM2151 (port 4, ym2151.js), a DS1747 in U7
-//     (ds1747.js), a Vera X card in slot 0 (vera.js: opt.vera, true or its options; ports 2 and 3, IRQ line 2), and
+//     an I2C bus on port A (i2c.js: opt.i2c, its devices), the YM2151 (port 4, ym2151.js), a
+//     Vera X card in slot 0 (vera.js: opt.vera, true or its options; ports 2 and 3, IRQ line 2), and
 //     its input controller, the X16's SMC on the I2C bus at $42 (smc.js: opt.smc, true or its options; keys typed at
 //     it from the input's \u0102 to its \u0103, acia.js).
 // RAM and the pseudo-registers power up random, like the hardware (seeded: opt.seed >= 0, the same each time).
 //
 // createMachine(opt): opt.osrom, opt.pagedrom (the images, Uint8Arrays) and the options hydrasim.js documents
 // (modules, sharedU, model, ramFault, u7Fault, aciaLine, stuckIrq, acia, paste, input, sd: block devices, rtc,
-// rtcBatteryLow, clock, trace, watches, pcWatches, marks, profile, ymLog, vera), and opt.log(text) for the watches and
+// clock, trace, watches, pcWatches, marks, profile, ymLog, vera), and opt.log(text) for the watches and
 // marks.  opt.sound: the chips' sound made (audio.js: m.audio, its listeners given what each run made).  opt.pcHost: what the serial port sends goes through its push(byte, cycle), which gives back the bytes that
 // are the console's (the rest are /pc's and 9P's frames: pchost.js, run.js --pc-dir and --9p), and its send(bytes) is what the PC
 // sends; its tick(cycle), if it has one, is called after each run.  opt.pcHist: count the instructions run at each page:PC (pcHist).  run(limit) runs to a cycle; the rest is
@@ -44,7 +45,6 @@ const { createI2c } = require('./i2c.js');
 const { createSmc } = require('./smc.js');
 const { createSpi } = require('./sd.js');
 const { createYm } = require('./ym2151.js');
-const { createRtc, RTC_REGS, RTC_TASK } = require('./ds1747.js');
 const { createMcp7940n } = require('./mcp7940n.js');
 const { createVera } = require('./vera.js');
 const { createAudio } = require('./audio.js');
@@ -106,8 +106,7 @@ function createMachine(opt) {
     taskRam.push(r);
   }
   let cpu = null;
-  const rtc = opt.rtc !== undefined && !v20 ? createRtc({ time: opt.rtc, batteryLow: opt.rtcBatteryLow, clock, now: () => cpu.cyc, rnd }) : null;
-  const mcp = v20 ? createMcp7940n({ time: opt.rtc === undefined ? 'unset' : opt.rtc, clock, now: () => cpu.ioAt, rnd }) : null;
+  const mcp = v20 || opt.rtc !== undefined ? createMcp7940n({ time: opt.rtc === undefined ? 'unset' : opt.rtc, clock, now: () => cpu.ioAt, rnd }) : null;
   const taskBank = {}, sharedBank = {};
   const vecRam = core ? new Uint16Array(core.buf, core.VEC, 16) : new Uint16Array(16);
   for (let i = 0; i < 16; i++) vecRam[i] = rnd(65536);
@@ -177,9 +176,8 @@ function createMachine(opt) {
   const taskBanks = new Array(16 * 256).fill(null), sharedBanks_ = new Array(256).fill(null);
   function quick() {
     ram = taskRam[T]; bankRam = taskRam[tsel(0)];
-    const top = rtc && T === RTC_TASK ? RTC_REGS : 0x8000;
-    lowRd = plain && !rWatch ? top : 0;
-    lowWr = plain && !(opt.watches || []).length ? top : 0;
+    lowRd = plain && !rWatch ? 0x8000 : 0;
+    lowWr = plain && !(opt.watches || []).length ? 0x8000 : 0;
     if (v20) { wBase = (W & (osPages - 1)) * 0x1000 - 0xE000; fBase = -0xF000; } else wBase = fBase = W * 0x2000 - 0xE000;
     sharedOn = model !== 'noshared' && U < opt.sharedU;
   }
@@ -206,7 +204,7 @@ function createMachine(opt) {
     if (a < 0x8000) {
       if (rWatch) for (const w of readWatches) if (w.addr === a && (w.task < 0 || w.task === tsel(a)))
         log('read: $' + hx(a, 4) + ' (task ' + hx(tsel(a), 1) + ') ' + hx(taskRam[tsel(a)][a]) + ' by ' + hx(W, 1) + ':' + hx(cpu.PC, 4) + ' at cycle ' + cpu.cyc);
-      return rtc && a >= RTC_REGS && tsel(a) === RTC_TASK ? rtc.read(a - RTC_REGS) : taskRam[tsel(a)][a];
+      return taskRam[tsel(a)][a];
     }
     if (a < 0xA000) { const b = taskRam[tsel(0)][0]; return bankInstalled(b) ? bankMem(b)[ramOfs(b, a)] : (a >> 8); }  // floating bus
     if (a < 0xE000) { const off = romBank(taskRam[tsel(1)][1]) * 0x4000 + ((a - 0xA000) ^ 0x2000); return off < pagedrom.length ? pagedrom[off] : 0xFF; }
@@ -267,7 +265,6 @@ function createMachine(opt) {
     if (a < 0x8000) {
       for (const w of opt.watches || []) if (w.addr === a && (w.task < 0 || w.task === tsel(a)))
         log('watch: $' + hx(a, 4) + ' (task ' + hx(tsel(a), 1) + ') ' + hx(taskRam[tsel(a)][a]) + ' -> ' + hx(v) + ' by ' + hx(W, 1) + ':' + hx(cpu.lastPC, 4) + ' at cycle ' + cpu.cyc);
-      if (rtc && a >= RTC_REGS && tsel(a) === RTC_TASK) return rtc.write(a - RTC_REGS, v);
       taskRam[tsel(a)][a] = v; return;
     }
     if (a < 0xA000) {
@@ -513,7 +510,7 @@ function createMachine(opt) {
     si[13] = irqN; si[14] = acia.typedAt >= 0 ? 1 : 0; si[15] = iOffFrom; si[16] = traceLen; si[17] = ringAt; si[18] = ringN;
     si[19] = pcWatches.length;
     for (let i = 0; i < pcWatches.length; i++) { si[20 + 2 * i] = pcWatches[i].pc; si[21 + 2 * i] = pcWatches[i].page; }
-    si[30] = sharedWrite ? 1 : 0; si[31] = rtc ? 1 : 0;
+    si[30] = sharedWrite ? 1 : 0;
     si[32] = opt.sharedU > 0 ? Math.min(16, Math.ceil(opt.sharedU)) : 0; si[33] = 0;
     for (let i = 0; i < 16; i++) si[48 + i] = stackLow[i];
     sf[0] = cpu.cyc; sf[1] = limit; sf[2] = devNext; sf[3] = devSeen; sf[4] = iOffAt; sf[5] = cpu.ioAt;
@@ -536,8 +533,6 @@ function createMachine(opt) {
       io_rd: (a, ioAt, c0) => { if (a < 0xFF10) { cpu.cyc = c0; cpu.ioAt = ioAt; } else fromCore(); if (c0 > devSeen) devSeen = c0; const v = ioRead(a); afterImport(); return v; },
       io_wr: (a, v, ioAt, c0) => { if (a < 0xFF10) { cpu.cyc = c0; cpu.ioAt = ioAt; } else fromCore(); if (c0 > devSeen) devSeen = c0; ioWrite(a, v); afterImport(); },
       shared_write: (k, off, v) => { fromCore(); sharedWrite(k, off, v, T, cpu.lastPC, W); afterImport(); },
-      rtc_rd: r => { fromCore(); const v = rtc.read(r); afterImport(); return v; },
-      rtc_wr: (r, v) => { fromCore(); rtc.write(r, v); afterImport(); },
       reached: (shared, k) => {
         if (shared) { if (!sharedBank[k]) sharedBanks_[k] = sharedBank[k] = newBank(1, k); }
         else if (!taskBank[k]) taskBanks[k] = taskBank[k] = newBank(0, k);
@@ -593,7 +588,7 @@ function createMachine(opt) {
   const taskBankMem = (t, b) => taskBank[t * 256 + b];
   // (The shared segments' banks, as they are: { U * 16 + bank: its bytes }, those ever reached; the dq0 tests read the hub's)
   const sharedBanks = () => sharedBank;
-  Object.assign(m, { board, clock, cpu, acia, via, i2c, smc, ym, vera, audio, rtc: rtc || mcp, taskRam, vecRam, pcHist, iOffTop, stackLow, stackLowAt, profHist, profCyc, profTask, run, hwReset, rd, taskBankMem, sharedBanks });
+  Object.assign(m, { board, clock, cpu, acia, via, i2c, smc, ym, vera, audio, rtc: mcp, taskRam, vecRam, pcHist, iOffTop, stackLow, stackLowAt, profHist, profCyc, profTask, run, hwReset, rd, taskBankMem, sharedBanks });
   Object.defineProperties(m, {                                // (The pseudo-registers, the trace and the profile's count, as they are now)
     trace: { get: () => {                                     // (The ring, oldest first: [W, T, PC, A, X, Y, S, P] each)
       const out = [];

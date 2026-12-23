@@ -1,4 +1,5 @@
-// mcp7940n.js - a 2.0A board's time chip: an MCP7940N on the I2C bus at $6F, a device of i2c.js's.  Its registers,
+// mcp7940n.js - the time chip: an MCP7940N on the I2C bus at $6F, a device of i2c.js's (a 2.0A board's U22; on a
+// 1.8D's bus if opt.rtc is given: machine.js).  Its registers,
 // $00-$1F: the time ($00-$06: seconds with ST in bit 7, minutes, hours, the day of the week with OSCRUN, PWRFAIL and
 // VBATEN, the date, the month with LPYR, the year; BCD), CONTROL ($07), OSCTRIM ($08), the alarms ($0A-$16) and the
 // power-fail times ($18-$1F); and 64 bytes of RAM, $20-$5F.
@@ -12,7 +13,8 @@
 // createMcp7940n({ time, clock, now, rnd }): time is seconds since 1970 (UTC fields; day 1 = Sunday), or 'now' (this
 // computer's local time): the battery kept it as the power was off, so VBATEN and PWRFAIL are set; 'stopped' (the
 // same, at 2000-01-01, its oscillator off); or 'unset' (a new chip, never set: 2000-01-01, day 1, and junk in its RAM,
-// rnd's).  now() gives the CPU's cycle count.  regs(): the time's registers and CONTROL, as they are.
+// rnd's).  now() gives the CPU's cycle count.  regs(): the time's registers and CONTROL, as they are;
+// trim(): OSCTRIM.
 'use strict';
 
 const bcd = n => ((n / 10) | 0) << 4 | n % 10, unbcd = b => (b >> 4) * 10 + (b & 15);
@@ -53,6 +55,7 @@ function createMcp7940n(env) {
     return [(c.osc ? 0x80 : 0) | t[0], t[1], t[2], (oscRun() ? 0x20 : 0) | (c.fail ? 0x10 : 0) | (c.bat ? 0x08 : 0) | t[3], t[4],
       (unbcd(t[6]) % 4 === 0 ? 0x20 : 0) | t[5], t[6], c.mem[7]];
   };
+  c.trim = () => c.mem[8];
   function write(r, v) {
     if (r > 6) { if (r !== 9 && (r < 0x17 || r > 0x1F)) c.mem[r] = v; return; }
     tick();
