@@ -1,7 +1,7 @@
 ## **Events in hylang, HyForth and the BASIC, and continuations in hylang**
 
 *A plan* (December 2026), approved by the user on 22 December 2026, all but one question (the last section).
-**Steps 1 to 4 are built** (below: "As built"); the rest isn't.
+**Steps 1 to 5 are built** (below: "As built"); the rest isn't.
 
 An event is something that happens while a program waits: a key, a time come, a note, something to read.  The user's
 alternative web (GRID and SURF: documents in IDML, fetched over 9P, scripted in danlang or hylang) needs them, and it
@@ -394,6 +394,33 @@ typed at it.
 * What a handler leaves on the stack is dropped, and one a `marker` has taken away isn't called.
 * Times are kept as the ticks left, by a 16-bit count: a program that doesn't look for over five minutes finds its timers
   late, by their own time at most.
+
+### **As built: step 5, the BASIC's `ON` events**
+
+22 December 2026: the statements above, with `GOSUB 0` to take a handler away and `SIGNAL(name$) ON`, `OFF`, `STOP`
+(`modules/basic/events.inc`).  `events.bas` has 88 checks in `bsuite`; `bevents` types keys, Ctrl-C and lines at programs
+RUN from the prompt.
+
+* **With no event on it costs nothing**: the twenty benchmarks take 8,860 ticks, and took 8,864.  The jumps test a byte
+  of their own now (`look`), which Ctrl-C and the events both set.  With one on, a jump costs about 150 cycles more (an
+  empty `FOR`'s turn 733 cycles, not 584), whichever they are: the keys and the files are looked at every 4 ticks, by
+  `FD_WAIT`'s counts, so nothing is read when nothing's new.
+* **Asleep it takes 0.1-0.3% of the CPU**, with a timer, keys, a file and a note all asked for, and a key is at its
+  handler in 20-24 ms (from a loop, 24-41).
+* **Its size**: bank 1 has 4,428 bytes free, not 6,181 (1.7K, where 500-700 was thought); the third bank 1,179, not
+  1,968; and 586 bytes of the BSS, not 100: 24 events, 16 signals waiting, and the names and data they hold.
+* **What the plan hadn't settled.**  Presses, notes and signals are counted, each its own call; the timer's turns missed
+  are one.  A file's handler comes again till it's read, and at its end, as hylang's `:ready`.  A handler isn't started
+  in the middle of a `PRINT #` or a `PRINT USING` (a `FUNCTION` in one), where its output would go to the file.  At its
+  `RETURN` only signals are looked at at once, so a file that's always ready doesn't stop the program itself.  `INPUT`
+  holds everything up till its line is typed.
+* **The console's lines can be an event** (`/dev/cons`): `SLEEP` leaves the keys alone then, by the file's name
+  (`FD2PATH`), or it would eat the lines' characters.
+* **Older faults of the BASIC's, put right on the way**, as events lean on each: Ctrl-C at a `NEXT`, then `CONT`, lost a
+  turn of the loop; a loop made of `ON n GOTO`, or of `ERROR` and `RESUME label`, couldn't be stopped; an error in a
+  `PRINT #` taken by `ON ERROR` left the console's output going to the file; and `LOOP UNTIL done` jumped back to the wrong
+  place if `done` was first named there, so the program ended without a word (just what an event's program does, its
+  handler further down).  And Ctrl-C at BASIC's prompt ended BASIC: it's a new prompt now, as hylang's (`bintr`).
 
 ### **What the user decided** (22 December 2026)
 

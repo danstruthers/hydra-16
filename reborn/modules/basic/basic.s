@@ -4,7 +4,7 @@
 ; labels addresses, its blocks linked) into the code of a stack machine, then run by the interpreter.  `basic` at
 ; rc's prompt starts it (its prompt: a line run at once, or a line of the program with its number first); `basic
 ; file args` runs a file.
-;   A module of five banks: the interpreter and the top (run.inc, main.inc, fn.inc) in the first; the compiler in the
+;   A module of five banks: the interpreter and the top (run.inc, main.inc, fn.inc, events.inc) in the first; the compiler in the
 ; second (lex.inc, comp.inc, expr.inc, stmt.inc) and the third (stmt3.inc; ASM's blocks, asm.inc: the asm library's
 ; assembler), with input and output (io.inc); the numbers in the fourth (num.inc), with the shell (basic -l: shell.inc),
 ; the machine's statements and graphics (machine.inc, gfx.inc); the heap and strings in the fifth (heap.inc), with the
@@ -34,6 +34,7 @@
 .include "stmt.inc"
 .include "procs.inc"
 .include "stmt3.inc"
+.include "events.inc"
 .include "rec.inc"
 .include "asm.inc"
 .include "num.inc"

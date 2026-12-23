@@ -74,7 +74,7 @@ fx_r        = fx_m + 8
 OP_END                                                      ; The end (the program's, a line's at the prompt)
 OP_BNK                                                      ; On at the next bank's start
 OP_JMP                                                      ; a16
-OP_JMPB                                                     ; a16, backwards: Ctrl-C looked for
+OP_JMPB                                                     ; (As JMP: not made any more)
 OP_JF                                                       ; a16: a value taken; to a16 if it's 0
 OP_JT                                                       ; a16: if it isn't
 OP_GOSUB                                                    ; a16
@@ -148,6 +148,10 @@ OP_SWAP                                                     ; The values at two 
 OP_ONERR                                                    ; a16: ON ERROR GOTO's handler ($FFFF: none)
 OP_RESUME                                                   ; n [a16]: 0 the statement again, 1 the next, 2 a16
 OP_PUSHF                                                    ; t, b4: a VT_FIX (its type, its digits)
+OP_LOOK                                                     ; SLEEP's end: an event looked for (events.inc)
+OP_EVON                                                     ; k, a16: ON's event k's handler ($FFFF: none)
+OP_EVST                                                     ; k, s: event k OFF, STOP, ON
+OP_SIGNAL                                                   ; n: SIGNAL's name, and its data if n is 2
 OP_COUNT
 .endenum
 
@@ -235,6 +239,7 @@ op_tab:
             .word       op_seq, op_sne, op_slt, op_sgt, op_sle, op_sge
             .word       op_not, op_and, op_or, op_xor, op_eqv, op_imp
             .word       op_cat, op_fixlen, op_fn, op_st, op_swap, op_onerr, op_resume, op_pushf
+            .word       op_look, op_evon, op_evst, op_signal
 .assert     * - op_tab = OP_COUNT * 2, error, "op_tab and the ops' enum differ"
 
 ; ---- The end, STOP, the banks
@@ -289,9 +294,11 @@ op_bnk:
 jump:
             ldy         #1
             jsr         ip_a16
-            bit         intr                                ; (Ctrl-C: stopped at the target, CONT's place)
-            bmi         brk_here
+            bit         look                                ; (Ctrl-C, or an event: at the target, CONT's place)
+            bmi         look_here
             jmp         next
+look_here:
+            jmp         ev_here
 
 ; ip = the a16 at ip + .Y (its low byte): within the code's bank (as ip is), ip alone; else ip_set's
 ip_a16:
@@ -321,14 +328,10 @@ ip_a16:
             jmp         ip_set
 
 op_jmp:
-            bra         jump
-
 op_jmpb:
-            bit         intr
-            bmi         brk_here
             bra         jump
 
-; Ctrl-C at an op: the program stopped there (CONT runs the op again)
+; Ctrl-C (looked for after a jump): the program stopped there, the next op CONT's
 brk_here:
             lda         #$80
             trb         intr
@@ -402,12 +405,19 @@ op_gosub:
             jsr         vsp_up
             jmp         jump
 
-; The return GOSUB left, taken from the stack (Return without GOSUB if it isn't there): .A/.X
+; The return GOSUB left, taken from the stack (Return without GOSUB if it isn't there): .A/.X.  An event's handler's: its
+; end instead (ev_return)
 pop_gos:
             jsr         pop_vt
             lda         (vt)
             cmp         #VT_GOS
-            beq         :+
+            beq         :++
+            cmp         #VT_EVT
+            bne         :+
+            pla
+            pla
+            jmp         ev_return
+:
             jsr         vsp_up                              ; (Left as it was)
             lda         #ER_RETURN
             ldx         #0
@@ -423,11 +433,7 @@ pop_gos:
 op_return:
             jsr         pop_gos
             jsr         ip_set
-            bit         intr
-            bmi         :+
-            jmp         next
-:
-            jmp         brk_here
+            jmp         look_next
 
 op_retl:
             jsr         pop_gos
@@ -487,7 +493,7 @@ op_ongo:
             lda         t4 + 1
             ldx         t4 + 2
             jsr         ip_set
-            jmp         next
+            jmp         look_next
 @past:
             plp
             lda         t4
@@ -1621,11 +1627,7 @@ op_forn:
             bpl         :+
             jmp         @done
 :
-            bit         intr                                ; (Back to the body: Ctrl-C looked for; within the
-            bpl         :+                                  ;   code's bank, ip alone)
-            jmp         @brk
-:
-            ldy         #8
+            ldy         #8                                  ; (Back to the body: within the code's bank, ip alone)
             lda         (ip),y
             tax
             lsr         a
@@ -1642,11 +1644,17 @@ op_forn:
             and         #$1F
             ora         #WIN
             sta         ip + 1
+            bit         look                                ; (Ctrl-C, or an event: there)
+            bmi         @look
             jmp         next
 @far:
             ldy         #7
             jsr         ip_a16
+            bit         look
+            bmi         @look
             jmp         next
+@look:
+            jmp         ev_here
 @undo:
             sec                                             ; (v's low bytes back: v + s - s)
             ldy         #1
@@ -1685,15 +1693,9 @@ op_forn:
             jsr         for_test
             bcs         @done
 @again:
-            bit         intr                                ; (Back to the body: Ctrl-C looked for)
-            bmi         @brk
-            ldy         #7
-            jsr         ip_a16
-            jmp         next
+            jmp         @far
 @done:
             NEXT_N      9
-@brk:
-            jmp         brk_here
 
 ; The value at (vt) pushed
 push_vt:
@@ -2459,10 +2461,6 @@ op_call:
             ldx         #0
             jmp         err_entry
 :
-            bit         intr
-            bpl         :+
-            jmp         brk_here
-:
             ldy         #3                                  ; (Room: the mark and its locals, and the spare)
             lda         (pe),y
             inc         a
@@ -2545,7 +2543,11 @@ op_call:
             tax
             pla
             jsr         ip_set
+            bit         look                                ; (Ctrl-C, or an event: at its first op)
+            bmi         :+
             jmp         next
+:
+            jmp         ev_here
 
 ; The default value of kind .A (LK_*) pushed.  Keeps .Y
 push_default:
@@ -2613,11 +2615,11 @@ ret_go:
             lda         rf_ret
             ldx         rf_ret + 1
             jsr         ip_set
-            bit         intr
+            bit         look
             bmi         :+
             jmp         next
 :
-            jmp         brk_here
+            jmp         ev_here
 
 ; The frame (np at ip + 1) dropped: vsp past its parameters, frp the caller's; rf_ret its return
 ret_frame:
@@ -2883,7 +2885,7 @@ op_resume:
             ldx         err_ip + 1
 @go:
             jsr         ip_set
-            jmp         next
+            jmp         look_next
 
 ; An error to ON ERROR's handler (err_entry's): the 6502's stack the interpreter's, the value stack as the failing
 ; statement began (err_vsp), the handler run
@@ -2892,6 +2894,7 @@ err_trap:
             txs
             jsr         err_base
             MOVW        vsp, err_vsp
+            jsr         out_console                         ; (In the middle of a PRINT #: the rest isn't the file's)
             lda         #1
             sta         eh_in
             lda         eh_addr

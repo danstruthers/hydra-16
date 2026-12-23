@@ -75,10 +75,12 @@ with its own keys, windows and shell, and `/lib/boot` (a card's in place of the 
 [CONSOLES.md](plans/CONSOLES.md); tried on the board, December 2026.
 
 **Events, and a wait for several things at once**: hylang's `(use "events")` and HyForth's `lib events` give keys, times,
-notes and a program's own events to its functions while it waits, and wait with the kernel's new call, `FD_WAIT` (a file
-of several, a time or a note, whichever is first), so waiting takes no CPU.  hylang's have files with something to read,
-too (`:ready`: a command's output, `(sh-open line)`; a device; `/pc`'s), by a read that doesn't wait, `READ_NOW`:
-[EVENTS.md](plans/EVENTS.md), whose BASIC and continuations are to come; not tried on the board yet.
+notes and a program's own events to its functions while it waits; the BASIC's `ON TIMER`, `ON KEY`, `ON NOTE`, `ON INPUT`
+and `ON SIGNAL` to its `GOSUB`s, while it works too.  They wait with the kernel's new call, `FD_WAIT`
+(a file of several, a time or a note, whichever is first), so waiting takes no CPU.  hylang's and the BASIC's have files
+with something to read, too (hylang's `:ready`: a command's output, `(sh-open line)`; a device; `/pc`'s), by a read that
+doesn't wait, `READ_NOW`:
+[EVENTS.md](plans/EVENTS.md), whose continuations are to come; not tried on the board yet.
 
 ```
 PASS boot    the kernel boots, POST finds nothing wrong; init runs hello and waits for it  (0 checks, 7.2M cycles)

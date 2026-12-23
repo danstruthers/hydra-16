@@ -23,15 +23,16 @@ This chapter is its reference: every statement and function.
 10. [The console](#the-console)
 11. [Files](#files)
 12. [Errors](#errors)
-13. [Sound](#sound)
-14. [The system](#the-system)
-15. [Inline assembly](#inline-assembly)
-16. [Graphics](#graphics)
-17. [At the prompt](#at-the-prompt)
-18. [The shell](#the-shell)
-19. [Functions, all of them](#functions-all-of-them)
-20. [From other BASICs](#from-other-basics)
-21. [How it's built](#how-its-built)
+13. [Events](#events)
+14. [Sound](#sound)
+15. [The system](#the-system)
+16. [Inline assembly](#inline-assembly)
+17. [Graphics](#graphics)
+18. [At the prompt](#at-the-prompt)
+19. [The shell](#the-shell)
+20. [Functions, all of them](#functions-all-of-them)
+21. [From other BASICs](#from-other-basics)
+22. [How it's built](#how-its-built)
 
 ---
 
@@ -45,6 +46,7 @@ This chapter is its reference: every statement and function.
 | `basic -l` | BASIC as a login shell: its namespace made, `/lib/basic/profile.bas` run, then its prompt (`/> `) |
 
 `SYSTEM` (or `BYE`) ends BASIC, at the prompt or in a program (`SYSTEM n`: its status n); at the shell, `exit` too.
+Ctrl-D at an empty prompt ends it as well; Ctrl-C there only drops what's typed, for a new prompt.
 
 ---
 
@@ -196,8 +198,9 @@ first.  Parentheses group.
 | `GOTO label` | |
 | `GOSUB label` ... `RETURN` | `RETURN label` goes back to a label instead |
 | `ON n GOTO a, b, c`, `ON n GOSUB a, b, c` | The nth label (none if n is out of range) |
+| `ON TIMER(s) GOSUB label` ... | A handler for something that happens meanwhile: [Events](#events) |
 | `END [n]`, `STOP` | The end (its status n); `STOP` stops it at the prompt, for `CONT` |
-| `SLEEP s` | Waits s seconds (`SLEEP 0.25`), or till a key with none |
+| `SLEEP s` | Waits s seconds (`SLEEP 0.25`), or till a key with none; an [event](#events)'s handler ends it too |
 
 ---
 
@@ -245,7 +248,7 @@ as `VAL` reads it); `RESTORE` goes back to the first, `RESTORE label` to the fir
 | `WRITE items` | Comma-separated, strings quoted |
 | `INPUT [;] ["prompt";] a, b$` | A line typed, its values comma-separated (`?` after the prompt; `,` in its place: none); not enough of them, or a number that isn't: `Redo from start`.  `INPUT ;`: the line goes on after the answer |
 | `LINE INPUT [;] ["prompt";] a$` | A whole line, as it was typed |
-| `INKEY$` | The key typed, or `""` if none (it doesn't wait); the arrow keys and the like as two characters, `CHR$(0)` and a code |
+| `INKEY$` | The key typed, or `""` if none (it doesn't wait); the arrow keys and the like as two characters, `CHR$(0)` and a code.  A key with an [event](#events) isn't seen |
 | `INPUT$(n)` | n keys, waited for |
 | `CLS`, `LOCATE row, col`, `CSRLIN`, `POS(0)` | The screen cleared; the cursor moved (from 1, 1); where it is |
 | `COLOR fg [, bg]` | The text's colours (0-15, the terminal's); in a graphics `SCREEN`, the pen's |
@@ -296,7 +299,82 @@ In a file's statements a `#` is the file's: `PRINT #x1, ...` writes to the file 
   type mismatch, 53 file not found, 62 input past end of file ...), and the system's errors are one list with
   them: a few as QuickBASIC's (53 not found, 58 already exists, 61 disk full, 70 permission denied, 76 path not
   found), the rest 256 and the system's code (`ERR$` its text: `not a directory`).
-* Ctrl-C stops a program (`Break in primes.bas:12`); `CONT` goes on.
+* Ctrl-C stops a program (`Break in primes.bas:12`), unless it's asked for (`ON NOTE(1)`, [Events](#events)); `CONT`
+  goes on.  At the prompt it drops the line being typed.
+
+---
+
+## Events
+
+```
+ON TIMER(1) GOSUB tick
+ON KEY(1) GOSUB quit
+TIMER ON: KEY(1) ON
+PRINT "F1 stops it"
+DO: SLEEP: LOOP UNTIL done
+PRINT "It ran for"; seconds; "seconds"
+END
+
+tick: seconds = seconds + 1: PRINT seconds: RETURN
+quit: done = -1: RETURN
+```
+
+A program can say what to do when something happens, and get on with its work, or sleep, meanwhile.  `ON ... GOSUB`
+names the handler, a routine of the main program's that ends with `RETURN`; then `ON` starts looking for it:
+
+| | Happens |
+| :--- | :--- |
+| `ON TIMER(s) GOSUB label`, `TIMER ON` | Every s seconds (`0.25`; to 1/200 of a second).  There's one timer |
+| `ON KEY(n) GOSUB label`, `KEY(n) ON` | At a key, by QuickBASIC's number: 1 to 10 are F1 to F10, 30 and 31 F11 and F12, 11 up, 12 left, 13 right, 14 down.  `INKEY$`, `INPUT$` and `SLEEP` don't see it then |
+| `ON NOTE(n) GOSUB label`, `NOTE(n) ON` | At a note: 1 is Ctrl-C, 3 a hangup, 4 an alarm, 16 to 31 programs' own (rc's `echo note 16 >/proc/12/ctl`, or `SYS "NOTE", 12, 16`) |
+| `ON INPUT(#n) GOSUB label`, `INPUT(#n) ON` | While file n, open for `INPUT` or `BINARY`, has something to read (`/dev/gpio/ca1`: an edge on that pin), or is at its end |
+| `ON SIGNAL(name$) GOSUB label` | At the program's own `SIGNAL name$ [, data$]`.  It's on at once.  `EVENT$` is the data, in the handler |
+
+* **`ON`, `OFF`, `STOP`** follow each (`TIMER STOP`, `KEY(1) OFF`, `SIGNAL("door") STOP`).  `OFF`: it isn't looked for.
+  `STOP`: it's remembered, and its handler runs at the next `ON` (the timer's once, however many turns were missed;
+  a key's, a note's and a signal's each time).  `GOSUB 0` takes the handler away.
+* **When a handler runs**: in `SLEEP`, and between statements: after a jump is taken (a loop's next turn, `GOTO`,
+  `GOSUB`, a `SUB`'s or `FUNCTION`'s call and its end), and at once after `SIGNAL` and `ON`.  Not at the prompt; and
+  while `INPUT` waits for its line, nothing runs until it has it.  A program that does nothing but wait should
+  `SLEEP`, which takes no time from the other tasks.
+* **`SLEEP` ends when a handler has run**, so it stands in a loop: `DO: SLEEP: LOOP UNTIL done`.
+* **One at a time.**  What happens while a handler runs waits for its `RETURN`, and so does everything in `ON ERROR`'s
+  handler, or in the middle of a `PRINT #` or a `PRINT USING`.  Signals are handled first, in their order, and the
+  others in turn.
+* **A handler has the main program's variables**, whatever `SUB` it interrupted; that `SUB` finds its own as they
+  were.  `RETURN label` goes to a label of the main program's instead, and out of the `SUB`.
+* **A file's handler** reads some of it, or it runs again at once; a line that has only begun to come is waited for.
+  At the end, `EOF(n)` is true: it should `CLOSE #n`, or turn it `OFF`.  `/dev/cons` gives the lines typed, but then
+  `SLEEP` isn't ended by a key, and `KEY` and `INKEY$` should be left alone (one or the other has the keys).
+* **Ctrl-C**, once it's asked for, doesn't stop the program; a second one, before the first has been handled, does.
+* An error in a handler is like any other: `ON ERROR`'s, or the program stops.  24 events can be asked for at once, and
+  16 signals wait (one more is error 7).  A program's end forgets them all.
+* `KEY`, `NOTE` and `SIGNAL` aren't reserved: `key = 5`, `note(2)` and a `SUB` called `signal` are still a program's
+  own.  `EVENT$` is.
+* With an event on, a loop's turn takes about 150 cycles more (an empty `FOR`'s, a quarter more); with none,
+  nothing.
+
+This one counts the presses of a button on the board's CA1 pin while it works, and a `SUB` tells the main program how
+far it is:
+
+```
+OPEN "/dev/gpio/ca1" FOR INPUT AS #1
+ON INPUT(#1) GOSUB pressed: INPUT(#1) ON
+ON SIGNAL("part") GOSUB part
+work 3
+PRINT "presses:"; presses
+END
+
+pressed: LINE INPUT #1, edge$: presses = presses + 1: RETURN
+part: PRINT "done: "; EVENT$: RETURN
+
+SUB work (parts)
+    FOR i = 1 TO parts
+        total = 0: FOR j = 1 TO 2000: total = total + j: NEXT
+        SIGNAL "part", STR$(i) + " of" + STR$(parts)
+    NEXT
+END SUB
+```
 
 ---
 
@@ -464,6 +542,7 @@ runs `/lib/basic/profile.bas` before its first prompt (a card's or the RAM disk'
 | The rest | |
 | :--- | :--- |
 | `ERR`, `ERL`, `ERR$` | The last error's code, line, message |
+| `EVENT$` | In a `SIGNAL`'s handler, its data |
 | `EOF(n)`, `LOF(n)`, `LOC(n)`, `SEEK(n)`, `FREEFILE` | Files |
 | `LBOUND(a [, d])`, `UBOUND(a [, d])` | An array's bounds |
 | `TIMER`, `DATE$`, `TIME$`, `INKEY$`, `INPUT$(n [, #f])`, `CSRLIN`, `POS(0)` | The clock, the console |
@@ -476,8 +555,8 @@ runs `/lib/basic/profile.bas` before its first prompt (a card's or the RAM disk'
 ## From other BASICs
 
 * **From QuickBASIC**: the same language, but for one number type, exact, and what the Hydra adds.  Not here:
-  `DEF FN` (a `FUNCTION` instead), `FIELD`, `LSET` and `RSET`, `RANDOM` files, the `ON` events, `PCOPY`, `VARPTR`
-  and `SADD`, `$DYNAMIC` and `$STATIC`, `PRINT USING`'s `^^^^`, `RUN` from a line, and `RUN` and `CLEAR` in a
+  `DEF FN` (a `FUNCTION` instead), `FIELD`, `LSET` and `RSET`, `RANDOM` files, `ON PLAY`, `ON COM`, `ON PEN` and
+  `ON STRIG` (the other [events](#events) are here), the function keys' texts (`KEY n, a$`), `PCOPY`, `VARPTR` and `SADD`, `$DYNAMIC` and `$STATIC`, `PRINT USING`'s `^^^^`, `RUN` from a line, and `RUN` and `CLEAR` in a
   program (they're the prompt's).
 * **From the Hydra's first BASIC** (Microsoft's, 2A): a program with line numbers mostly runs as it is, with
   spaces between its keywords and names where it ran them together (`FORI=1TO9` is `FOR I = 1 TO 9`), and these

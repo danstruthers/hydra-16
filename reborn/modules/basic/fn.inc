@@ -73,6 +73,7 @@ F_INPUTS
 F_ERL
 F_ERR
 F_ERRS
+F_EVENT
 F_B7                                                        ; The system's (sys.inc)
 F_COMMAND = F_B7
 F_DATE
