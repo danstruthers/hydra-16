@@ -200,6 +200,8 @@ songs/
 | The clock | `(time)` (seconds since 2000-01-01), `(date)`, `(ticks)`, `(tick-rate)` (200), `(sleep 1/10)`, `(clock)` |
 | Keys | `(key)` (the next key, raw: a character, or `:up`, `:f1` ...), `(key?)` |
 | Events | `(use "events")`, then `(on :keys :press (fn {source key} {...}))`, `(on :notes :interrupt f)` (Ctrl-C), `(on stream :ready f)` (something to read), `(after 5 f)`, `(every 0.5 f)`, `(cancel timer)`, `(signal :door :open data)`, `(off source event)`; `(run-events)` waits and calls them, till `(stop-events)` or nothing more can come ([/lib/hylang/events.hl](../../reborn/romfs/lib/hylang/events.hl)) |
+| Waiting in the middle | `(start {do =(name (await :box :typed)) (nap 0.5) (print "hello" name)})`: run till it first waits, the rest of it by `run-events`, as what it waits for comes; `(await source event)` (its data), `(await-any {{:keys :press} {:notes :interrupt}} 20)` (the first of several, or NIL after 20 seconds), `(nap secs)` |
+| A run stopped part-way | `(prompt code...)`, and `(pause f)` in it: the run stops there, and `f` is given the rest of it, a function: called with a value, it goes on from the `pause`, as often as it's called.  Code in a `prompt` is evaluated, not run compiled: up to 15 times slower |
 | Libraries | `(load "file")` runs a file; `(use "name")` loads a library once, from `/lib/hylang` |
 
 ---

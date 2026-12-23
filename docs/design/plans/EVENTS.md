@@ -1,7 +1,7 @@
 ## **Events in hylang, HyForth and the BASIC, and continuations in hylang**
 
 *A plan* (December 2026), approved by the user on 22 December 2026, all but one question (the last section).
-**Steps 1 to 5 are built** (below: "As built"); the rest isn't.
+**Steps 1 to 6 are built** (below: "As built"); the rest isn't.
 
 An event is something that happens while a program waits: a key, a time come, a note, something to read.  The user's
 alternative web (GRID and SURF: documents in IDML, fetched over 9P, scripted in danlang or hylang) needs them, and it
@@ -281,7 +281,7 @@ Each with its tests first, seen to fail, and the whole suite green before the ne
 | 3 | **`:ready`** in hylang: `open` without waiting, a stream's buffer, a child's output as a stream | `hyready`: a GPIO edge, a pipe a child writes, its end; `read-line` with two lines in one read |
 | 4 | **HyForth's `events.fl`** | `fevents`: the same story as `hyevents`, in Forth; an error in a handler; Ctrl-C twice |
 | 5 | **The BASIC's `ON` events** | `bevents`: typed keys, `SLEEP`, a handler during a loop and inside a `SUB`, `STOP`; `events.bas` in `bsuite`; the benchmarks unchanged with none on |
-| 6 | **`prompt`, `pause`, and waiting**: `await`, `await-any`, `nap`, `start` | `hyrest`: `rest.dl`'s first 46 checks (5,000 calls deep made fewer: hylang stops at 2,500 frames), and again with a collection at every allocation (`hylang -g`).  `hyevents`: `events.dl`'s waiting ones |
+| 6 | **`prompt`, `pause`, and waiting**: `await`, `await-any`, `nap`, `start` | `hyprompt`: `rest.dl`'s first 46 checks (5,000 calls deep made fewer: hylang stops at 2,500 frames), and `events.dl`'s waiting ones |
 | 7 | **Closed scopes** (`new-scope`), to a plan of their own | `scopes.dl` |
 | 8 | **`freeze` and `thaw`**: data and functions, then runs | `hywire` (`wire.dl`); the rest of `hyrest`, the nonsense texts among them |
 | 9 | **`seal`**, and `talk.dl` | `hyseal`: published HMAC-SHA256 examples, and a text sealed by danlang; `hytalk` (`talk.dl`) |
@@ -422,6 +422,41 @@ RUN from the prompt.
   place if `done` was first named there, so the program ended without a word (just what an event's program does, its
   handler further down).  And Ctrl-C at BASIC's prompt ended BASIC: it's a new prompt now, as hylang's (`bintr`).
 
+### **As built: step 6, `prompt`, `pause` and waiting**
+
+22 December 2026: `prompt` and `pause` are built-ins (`modules/hylang/prompt.inc`), `start`, `await`, `await-any` and
+`nap` are in `events.hl`, all as danlang has them.  `hyprompt` has 84 checks of the first two (`hyprompt.hl`) and 30 of
+the others (`hywait.hl`), then a rest kept from one typed line to the next, keys and Ctrl-C waited for, and Ctrl-C in a
+`prompt`.
+
+* **It's what this plan had**: a mark on the evaluation stack, the words above it in a list, and the rest of the run a
+  built-in applied to that list.  It prints as danlang's, `<function>(rest)`, with none of its words shown; it has no
+  name to be called by.
+* **Under a `prompt` everything is evaluated**, one test where a function is called (4 cycles).  A `prompt` alone costs
+  1 ms, a `pause` whose rest is called at once 3.6 ms more, and 15 ms from five calls deep.
+* **`pause` is refused where danlang refuses it** (`sort`, a hash being made, `output-of`, `load`), and in the Hydra's
+  `hold` and an `on-note` function.  It changes nothing then, nor when there's no memory for the list: tried with
+  each cell it asks for refused in turn.
+* **A rest too deep** (the calls it was stopped in, and those round it, over 2,500) is the usual `Too deep` error.
+* **An `await` and its event** take 65 ms, begun by `start`; a signal and a `run-events` with no handler take 15.
+* **Two that wait for the same event** are told apart by a number, not by their functions: two functions written alike
+  are `eq`.
+* **The library** is 4.3 s to load, not 3.6.
+* **Room**: the built-ins' names went from hylang's second bank to the eighth, and the start's symbols from the first to
+  the third, so the second bank has 2,562 bytes free and the first 82.  The new code is 678 bytes of the third.  The
+  main RAM has 423 free.
+* **Not in the tests**: `hyprompt.hl` whole with a collection at every allocation (`hylang -g`), which takes too long.
+  Parts of it, and of the waiting words', were run so by hand, and gave the right answers.
+* **For the choice still open** (below), an event given to its handler, one signalled and one `run-events`:
+
+| The handler | Compiled, as built | Every handler in a `prompt` | Compiled, saying `start` |
+| :-- | --: | --: | --: |
+| Adds to a number | 18 ms | 24 ms | 24 ms |
+| Splits a string, joins it in capitals | 53 ms | 48 ms | 60 ms |
+| Adds up 20 squares (`map`, `sum`) | 55 ms | 94 ms | 94 ms |
+
+  The strings' is quicker evaluated because its inner function is made, and compiled, anew each time.
+
 ### **What the user decided** (22 December 2026)
 
 1. **The BASIC's handlers** run between statements too (QuickBASIC's way), and in `SLEEP`.
@@ -430,7 +465,8 @@ RUN from the prompt.
 4. *Still open:* **must a program's own hylang handlers be able to wait without saying so?**  If so, they're all
    evaluated, 2 to 15 times slower than compiled code, till compiled code can be stopped too.  If not, they run
    compiled, and one that waits says `(start {...})`.  I'd take the second: what's written that way is right in danlang
-   too, and goes on being right later.  A page's handlers can wait either way.  Nothing before step 6 depends on it.
+   too, and goes on being right later.  A page's handlers can wait either way.  Step 6 is built the
+   second way (its measurements are above); the first is one line's change in `events.hl`.
 5. **Continuations in memory first** (step 6).
 6. **Then `freeze`**, with closed scopes before it, a plan of their own.
 7. **`seal`** stays danlang's HMAC-SHA256.

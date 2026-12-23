@@ -101,7 +101,9 @@ K_VM            = 36            ; [resume]: a value for the bytecode machine (an
                                 ;   code's next op (resume, as a function's code is: vm.inc), its frame below this one
 K_VMNOTE        = 37            ; [cf cn note]: on-note's function given a note, then cf applied to the cn values below
                                 ;   (an error: they're dropped), a call the bytecode machine makes (ev_vmnote)
-K_KINDS         = 38
+K_PROMPT        = 38            ; [prompt?]: prompt's body evaluated (an error too), prompt?: whether it's in another
+                                ;   (prompt.inc)
+K_KINDS         = 39
 
 .macro PUSHK k
             lda         #<FIX(k)
@@ -132,56 +134,6 @@ ev_init:
             stz         ev_inargs
             rts
 
-; Its symbols (&_ ..., &err, &code, :intr) and the error kept for no room: made (a snapshot has them).  OUT: C = 1 if
-; there's no room
-ev_syms:
-            lda         #'&'
-            sta         amp_name
-            ldx         #0                                  ; (&_, &1 ... &9)
-@amp:
-            lda         amp_digits,x
-            sta         amp_name + 1
-            phx
-            LDHQ        amp_name, 2
-            lda         #PK_SYMBOL
-            jsr         intern
-            plx
-            bcc         @lb5
-            jmp         @rts
-@lb5:
-            txa
-            asl
-            tay
-            lda         hv
-            sta         amp_syms,y
-            lda         hv + 1
-            sta         amp_syms + 1,y
-            inx
-            cpx         #10
-            bcc         @amp
-            LDHQ        n_err, 4
-            lda         #PK_SYMBOL
-            jsr         intern
-            bcs         @rts
-            MOVW        sym_err, hv
-            LDHQ        n_code, 5
-            lda         #PK_SYMBOL
-            jsr         intern
-            bcs         @rts
-            MOVW        sym_code, hv
-            LDHQ        n_intr, 4
-            lda         #PK_ATOM
-            jsr         intern
-            bcs         @rts
-            MOVW        atom_intr, hv
-            LDHQ        s_nomem, s_nomem_n                  ; (The error kept for when there's no room)
-            jsr         error_make
-            bcs         @rts
-            MOVW        nomem_err, hv
-            clc
-@rts:
-            rts
-
 ; ex evaluated in ee.  IN: ex, ee.  OUT: ex = its value (an error, too).  The machine runs till then
 ev_run:
             lda         vm_full                             ; (The bytecode machine's room filled: its code made again)
@@ -193,6 +145,7 @@ ev_run:
             stz         depth
             stz         depth + 1
             stz         ev_inargs
+            stz         pr_on
             PUSHK       K_TOP
             jmp         ev_eval
 
@@ -1666,7 +1619,8 @@ ev_fapply:
             jmp         ev_return
 @bind:
             lda         fa_flags                            ; (Its body compiled: the bytecode machine runs it, vm.inc's;
-            and         #FN_EXTRAS | FN_NOVM                ;   else it's compiled at its second call)
+            and         #FN_EXTRAS | FN_NOVM                ;   else it's compiled at its second call; but in a
+            ora         pr_on                               ;   prompt it's evaluated: prompt.inc)
             bne         @eval
             lda         cn + 1
             bne         @eval
@@ -1998,7 +1952,7 @@ ev_apply_values:
             lda         #$27
             jsr         out_byte
             ldx         bi_n
-            FARN        2, bi_name
+            FARN        8, bi_name
             LDAX        s_special
             jsr         msg_out
             jmp         ev_err_end_args
@@ -2535,6 +2489,11 @@ ev_toomany:
             lda         bi_max,x
             sta         bi_tmax
             lda         bi_min,x
+            cpx         #BIN_REST                           ; (A run's rest: its words aren't counted)
+            bne         :++
+            dec         bi_tmax
+            dec         bi_count
+            lda         #1
             bra         :++
 :
             jsr         ev_xinfo
@@ -2549,10 +2508,10 @@ ev_toomany:
             ldx         bi_n
             lda         bi_t2
             bne         :+
-            FARN        2, bi_name
+            FARN        8, bi_name
             bra         :++
 :
-            FARN        2, bi_name2
+            FARN        8, bi_name2
 :
             LDAX        s_btakes
             jsr         msg_out
@@ -2904,22 +2863,16 @@ s_nhangup:  .byte       "hangup", 0
 s_nalarm:   .byte       "alarm", 0
 s_nbrk:     .byte       "brk", 0
 s_note:     .byte       "note", 0
-amp_digits: .byte       "_123456789"
-n_err:      .byte       "&err"
-n_code:     .byte       "&code"
-n_intr:     .byte       "intr"
-s_nomem:    .byte       "out of memory"
-s_nomem_n = * - s_nomem
 
 ; The frames: what each does with a value, whether it takes an error, its words but its code
 k_tab:      .word       k_top, k_head, k_arg, k_if, k_do, k_and, k_or, k_eval, k_exit, k_defn, k_defv, k_letb
             .word       k_letx, k_try, k_tryh, k_wtest, k_wbody, k_eachf, k_eachb, k_eachl, k_dotf, k_dotb
             .word       k_dotn, k_space, k_output, k_walk, k_load, k_eachf2, k_eachf3, k_dotf2, k_dotf3, k_sort
-            .word       k_hkey, k_hash, k_note, k_hold, k_vm, k_vmnote
+            .word       k_hkey, k_hash, k_note, k_hold, k_vm, k_vmnote, k_prompt
 k_info:     .byte       1, 0,   0, 2,   1, $FF, 0, 2,   0, 2,   0, 2,   0, 2,   0, 1,   0, 0,   0, 3,   1, 4
             .byte       0, 4,   0, 2,   1, 2,   0, 1,   0, 3,   0, 3,   0, 2,   0, 5,   0, 3,   0, 3,   0, 6
             .byte       0, 3,   0, 2,   1, 3,   0, 6,   1, 5,   0, 2,   0, 1,   0, 2,   0, 1,   0, 8
-            .byte       0, 3,   1, 7,   0, 3,   1, 0,   1, 1,   1, 3
+            .byte       0, 3,   1, 7,   0, 3,   1, 0,   1, 1,   1, 3,   1, 1
 
 .code
 

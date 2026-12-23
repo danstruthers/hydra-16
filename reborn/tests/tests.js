@@ -1853,6 +1853,28 @@ const HYEVENTS_LINES = [
   ['(list 1)', '', '{1}', '', 118800],
   ['(run-events 1)', ':long\n', 'NIL', '', 138900],
 ];
+// hyprompt's lines at the prompt, after its scripts (as hyevents': [what's typed, what's shown before its value, its value, what's
+// typed while it runs]): a rest kept from one line to the next; keys and Ctrl-C waited for in the middle of a run, a run's Ctrl-C (a
+// loop in a prompt: the error, and nothing left of the prompt), and a program's exit from one
+const HYPROMPT_LINES = [
+  ['(def {k} NIL)', '', 'NIL'],
+  ['(prompt (+ 1 (pause (fn {r} {do (def {k} r) :asked}))))', '', ':asked'],
+  ['(k 5)', '', '6'],
+  ['k', '', '<function>(rest)'],
+  ['(fun {hy-loop n} {if (zero? n) :done (hy-loop (- n 1))})', '', 'NIL'],
+  ['(prompt (hy-loop 30000))', '', 'Error: interrupted', '\u0100\x03'],
+  ['(pause k)', '', 'Error: \'pause\': there\'s no prompt round it, or a built-in is calling the function it\'s in'],
+  ['(prompt (try (hy-loop 30000) (+ 1 (pause (fn {r} {r &err})))))', '', 'Error: \'+\' adds numbers, or joins values to a string', '\u0100\x03'],
+  ['(k 6)', '', '7'],
+  ['(use "events")', '', 'NIL'],
+  ['(fun {two-keys} {start {do =(a (await :keys :press)) (print :first (repr a)) =(b (await :keys :press)) (print (repr [a b]))}})', '', 'NIL'],
+  ['(do (two-keys) (run-events))', ':first \\a\n{\\a \\b}\n', 'NIL', '\u0100a\u0100b'],
+  ['(do (start {do (await :notes :interrupt) (print :stopped)}) (run-events))', ':stopped\n', 'NIL', '\u0100\x03'],
+  ['(do (start {do (await :keys :press) (print :never)}) (run-events))', '', 'Error: interrupted', '\u0100\x03'],
+  ['(clear-events)', '', 'NIL'],                          // (What waited still would: the q its key)
+  ['(do (start {print (await-any {{:keys :press} {:notes :interrupt}} 20)}) (run-events))', '{:keys :press \\q}\n', 'NIL', '\u0100q'],
+  ['(clear-events) ', '', 'NIL'],
+];
 // The tick count (the kernel task's: K0_TICKS) set as a line's Enter is read, { line: ticks }, each once
 function ticksAt(m, at) {
   const a = m.acia, read = a.read, K0_TICKS = 0x22, left = new Map(at);
@@ -16435,6 +16457,17 @@ module.exports = {
       start(m) { ticksAt(m, HYEVENTS_LINES.filter(l => l[4]).map(l => [l[0], l[4]])); },
       expect: ['54 checks, 0 failed\nstatus\n%',
         ...HYEVENTS_LINES.filter(l => l[2] !== null).map(l => 'hylang> ' + l[0] + '\n' + l[1] + '=> ' + l[2] + '\n'), 'hylang> exit\n=> exit\n'],
+    },
+    {
+      name: 'hyprompt', what: 'a run stopped part-way in hylang, and gone on with (docs/design/plans/EVENTS.md, step 6): hyprompt.hl as a script (danlang\'s checks of prompt and pause: a rest called, again, never, in every form; map\'s and filter\'s lists made twice, a run deep in the banks, compiled functions round a prompt, what can\'t be stopped in), hywait.hl (start, await, await-any, nap: danlang\'s checks, a command\'s output, notes, tables), and at the prompt: a rest kept from line to line, keys and Ctrl-C waited for, Ctrl-C in a prompt',
+      init: 't_rc', cycles: 900e6,
+      get machine() {
+        return { sd: hylangCard(this.name), input: '\u0101cd /sd/0; hylang hyprompt.hl; echo status $status\r' +
+          '\u0101hylang hywait.hl; echo status $status\r' +
+          '\u0101hylang\r' + HYPROMPT_LINES.map(l => '\u0101' + l[0] + '\r' + (l[3] || '')).join('') + '\u0101exit\r' };
+      },
+      expect: ['hyprompt.hl; echo status $status\n84 checks, 0 failed\nstatus\n%', 'hywait.hl; echo status $status\n30 checks, 0 failed\nstatus\n%',
+        ...HYPROMPT_LINES.map(l => 'hylang> ' + l[0] + '\n' + l[1] + '=> ' + l[2] + '\n'), 'hylang> exit\n=> exit\n'],
     },
     {
       name: 'hyready', what: 'what there is to read, in hylang (docs/design/plans/EVENTS.md, step 3): hyready.hl as a script: a stream keeps what\'s read past a line; sh-open, a command\'s output as a stream; ready, those of several that have something (a pipe a child writes, its end, a file, the PC\'s); :ready\'s events, CA1\'s edges among them; stdin a pipe; then keys, lines and Ctrl-C typed while it waits',

@@ -183,7 +183,16 @@ print_val:
             ldx         pv + 1
             ldy         #0
             jsr         cell_get                            ; (Its number: the value's bits 8-1)
+            pha
+            phx
             jsr         pr_bname
+            plx
+            ply
+            cpx         #>(BUILTIN0 + 2 * BIN_REST)         ; (A run's rest: its words the evaluator's own, not shown)
+            bne         :+
+            cpy         #<(BUILTIN0 + 2 * BIN_REST)
+            beq         @noval
+:
             lda         pv                                  ; (Its values: a list's items, after a space)
             ldx         pv + 1
             ldy         #1
@@ -192,6 +201,7 @@ print_val:
             stx         pv + 1
             ora         pv + 1
             bne         :+
+@noval:
             lda         #')'
             jsr         out_byte
             jmp         @after
@@ -451,9 +461,11 @@ pr_bname:
             cpx         #>BUILTIN2
             tax
             bcs         :+
-            jmp         bi_name
+            FARN        8, bi_name
+            rts
 :
-            jmp         bi_name2
+            FARN        8, bi_name2
+            rts
 
 ; The name a character (.A) prints by.  OUT: C = 0, hq = its entry in cn_table, .X = its name's length; C = 1 if
 ; it has none (.A kept)

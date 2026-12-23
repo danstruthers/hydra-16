@@ -25,10 +25,20 @@
 ; A handler's error is signalled as its source's :error, its data a hash (:event :message :code), if there's a handler for
 ; that; if not, it's run-events' own.
 ;
+; Code can wait in the middle, on its next line, and what else there is goes on meanwhile:
+;   (start code)                code, a Q-expression, run; NIL as soon as it first waits (or ends), or its error.  The rest
+;                               of it is run by run-events, as what it waits for comes; an error there is that event's
+;   (await source event)        the event's data, once it comes
+;   (await-any {{source event} ...} [secs])   the first of several: {source event data}; NIL: none in that time
+;   (nap secs)                  NIL, after that long
+; They wait in code begun by start (or in a prompt: they're pauses), and in all it calls.  A handler that's to wait says
+; start: (on :x :go (fn {source data} {start {...}})).  Code in a start isn't run compiled, but evaluated: slower, 2 to 15
+; times, so what's long to work out goes before it, or in a handler of its own
+;
 ; Events can be kept apart, a page's from the program's: (new-events) makes a table of them, and events-on, events-off,
-; events-signal, events-after, events-every, events-cancel, events-run, events-stop and events-clear take one first (the
-; last arguments all given); its :failed, a function (f source data), has the errors that no handler takes.  (Waiting in
-; the middle of a handler, danlang's await, nap and start, is a later step's)
+; events-signal, events-after, events-every, events-cancel, events-run, events-stop, events-clear, events-start,
+; events-await, events-await-any and events-nap take one first (the last arguments all given); its :failed, a function
+; (f source data), has the errors that no handler takes
 
 ; The table in use has what it holds here, in variables, not in its hash: a hash's entry takes 4 ms to put.  Another's
 ; are put in its hash (:state) and this one's taken from it as it's next used (events.use), 10 ms; events.uses counts
@@ -68,18 +78,30 @@
 
 (fun {events-on ev source event f} {do
   (if (function? f) NIL (error "'on' expects a function for the event" :inval))
+  (events.add ev source event f)
+  NIL})
+(fun {events.add ev source event f} {do
   (events.use ev)
   =(n (events.number))
   =(l (hash-get events.on event))
   (hash-put events.on [event (join (if l l NIL) [[source f n]])])
   (events.asks source)
-  NIL})
+  n})
 
 (fun {events-off ev source event f} {do
   (events.use ev)
   =(l NIL)
   (each {h (hash-get events.on event)}
     (if (and (eq (fst h) source) (or (nil? f) (eq (snd h) f))) NIL (set! {l} (cons h l))))
+  (events.left source event l)})
+; One taken away by its number: a wait's (two functions written alike are eq)
+(fun {events.drop ev source event n} {do
+  (events.use ev)
+  =(l NIL)
+  (each {h (hash-get events.on event)} (if (== (thd h) n) NIL (set! {l} (cons h l))))
+  (events.left source event l)})
+; What's left of event's handlers (the last first), one of source's taken away
+(fun {events.left source event l} {do
   (if l (hash-put events.on [event (reverse l)]) (hash-remove events.on event))
   (set! {events.gone} (1+ events.gone))
   (events.asks source)
@@ -287,6 +309,33 @@
   (events.ask)
   NIL})
 
+; ---- Waiting: the rest of the run (k: pause's) is the event's handler, once.  Little's done before the pause, as it's
+; evaluated there
+
+(fun {events-await ev source event} {pause (events.await ev source event)})
+(fun {events.await ev source event k} {do
+  =(n NIL)
+  (set! {n} (events.add ev source event (fn {s d} {do (events.drop ev source event n) (k d)})))
+  NIL})
+
+(fun {events-await-any ev wanted secs} {pause (events.first ev wanted secs)})
+(fun {events.first ev wanted secs k} {do
+  =({l timer} NIL NIL)
+  =(done (fn {answer} {do
+    (each {x l} (events.drop ev (fst x) (snd x) (thd x)))
+    (if timer (events-cancel ev timer))
+    (k answer)}))
+  (each {w wanted} (do
+    =({source event} (fst w) (snd w))
+    (set! {l} (cons [source event (events.add ev source event (fn {s d} {done [s event d]}))] l))))
+  (if secs (set! {timer} (events.timer ev secs NIL (fn {} {done NIL}))))
+  NIL})
+
+(fun {events-nap ev secs} {pause (events.wake ev secs)})
+(fun {events.wake ev secs k} {do (events.timer ev secs NIL (fn {} {k NIL})) NIL})
+
+(fun {events-start ev code} {do =(value (prompt (eval code))) (if (error? value) value NIL)})
+
 ; ---- The program's own
 
 (def {events.own} (new-events))
@@ -297,6 +346,10 @@
 (fun {after secs f} {events.timer events.own secs NIL f})
 (fun {every secs f} {events.timer events.own secs T f})
 (fun {cancel timer} {events-cancel events.own timer})
+(fun {start code} {events-start events.own code})
+(fun {await source event} {pause (events.await events.own source event)})
+(fun {await-any wanted} {pause (events.first events.own wanted (if &_ (fst &_) NIL))})
+(fun {nap secs} {pause (events.wake events.own secs)})
 (fun {run-events} {events.run-own &_})
 (fun {events.run-own more} {events-run events.own (if more (fst more) NIL)})
 (fun {stop-events} {events-stop events.own})

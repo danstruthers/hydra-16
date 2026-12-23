@@ -85,7 +85,7 @@ system's error: its text (`ERRSTR`'s, after the name it's about: `x: not found`)
 | Area | Functions |
 | :--- | :-------- |
 | **Notes** | `(note task n)` (Plan 9's postnote: `n` is `:interrupt`, `:kill`, `:hangup`, `:alarm`, `:brk`, or its number: 16-31 a program's own), `(note-group group n)`; `(on-note f)`: `f` is called with each note (but a kill) at the next call, the note an atom (`:interrupt`, `:hangup`, `:alarm`, `:brk`) or its number, and returns T to go on, NIL for the default (Ctrl-C's: the error `:intr`; another's, hylang's end, as the system's default: 129 for a hangup ...); `(on-note NIL)`: the defaults again; anything but a function or NIL, an error |
-| **Events** | `(on source event f)`, `(off source event [f])`, `(signal source event [data [default]])`, `(after secs f)`, `(every secs f)`, `(cancel timer)`, `(run-events [secs])`, `(stop-events)`, `(clear-events)`, and `(new-events)`'s tables: danlang's (`lib/events.dl`), a library: `(use "events")` (`/lib/hylang/events.hl`: its head says it all; 3.6 s to load).  `:keys` `:press` is a key typed, `:notes` a note (`:interrupt`, Ctrl-C's; 16-31), and a stream's `:ready` something to read there.  It waits with `ready`, using no CPU.  [EVENTS.md](plans/EVENTS.md) has the plan, and what's to come |
+| **Events** | `(on source event f)`, `(off source event [f])`, `(signal source event [data [default]])`, `(after secs f)`, `(every secs f)`, `(cancel timer)`, `(run-events [secs])`, `(stop-events)`, `(clear-events)`, and `(new-events)`'s tables: danlang's (`lib/events.dl`), a library: `(use "events")` (`/lib/hylang/events.hl`: its head says it all; 4.3 s to load).  `:keys` `:press` is a key typed, `:notes` a note (`:interrupt`, Ctrl-C's; 16-31), and a stream's `:ready` something to read there.  It waits with `ready`, using no CPU.  Code begun by `(start code)` can wait in the middle, other events going on meanwhile: `(await source event)`, `(await-any {{source event} ...} [secs])`, `(nap secs)`.  [EVENTS.md](plans/EVENTS.md) has the plan, and what's to come |
 | **Namespaces** | `(bind new old [:before \| :after] [:create])`, `(mount dev old [spec] [:before \| :after] [:create])` (`dev` a string: `"#f"`; `spec` which of its trees: `"x"`, the ROM disk), `(unmount old [new])`, `(ns)` (the binds and mounts, a list of hashes: `:old`, `:new` (the device's path: `"#fx/lib"`), `:create`), `(newns)` (the default namespace built again in hylang's own, as rc's `newns` builds it: `/lib/hylang/newns.hl`, loaded: its area of the RAM disk emptied and made, then `/rom/lib/namespace`'s lines and a card's) |
 | **Tasks** | `(ps)` (a list of hashes: `:task`, `:name`, `:state` (`:ready`, `:wait`, `:call`, `:idle`, `:new`, `:sleep`, `:blocked`, `:event`), `:parent`, `:cpu` (ticks), `:group`, `:args`), `(task-info task)` (one of them), `(yield)`, `(sleep-until tick)` (a count of `(ticks)`'s, at most 16,383 ahead, 81 seconds; `(+ (ticks) n)` may be past where it turns over), `(hold body...)` (no task switch meanwhile: `PREEMPT_OFF`, for a few ticks' timing; a note still comes; preemption back after an error too) |
 | **Memory** | `(peek addr)`, `(poke addr byte)`, `(peek-word addr)`, `(poke-word addr n)`: the task's own 64K, as it is as hylang runs (its fifth bank at `$A000`, a heap bank at `$8000`; the I/O area's chips belong to their drivers: poke them only knowing that); `(banks)` (the task's RAM banks), `(bank-alloc n)`, `(bank-free bank n)`, `(bank-read bank offset n)` (bytes, a list), `(bank-write bank offset bytes)` (what fits, then the error); shared segments: `(seg-create banks)`, `(seg-attach seg)`, `(seg-detach seg)`, `(seg-read seg bank offset n)`, `(seg-write seg bank offset bytes)`; `(free)` (the RAM, as `free` shows it, in K: `:ram` a task's, `:shared`, `:used`, `:free`, `:segments`) |
@@ -347,6 +347,13 @@ The plan has it whole; in short:
   many arguments and taking errors are the dispatcher's (till phase 7 made the last, those not made yet answered
   `Not yet: 'name'`).
   Strings are made by capturing output (a bank of its own), as danlang's `StringBuilder`.
+* **`prompt` and `pause`** (`prompt.inc`, in the third bank): danlang's.  `prompt` puts a frame on the evaluation stack, a
+  mark; `pause` takes the stack's words down to it into a list, and the rest of the run is a built-in of no name,
+  `rest`, partially applied to that list, so there's no new kind of cell.  Called, it puts a mark and the words back.  The
+  list never changes, so it can be called again: `map` and `filter`, which add to their list in place, copy it first.
+  The bytecode machine's frames hold places in compiled code, which may be gone by then, so what's under a `prompt` is
+  evaluated (`pr_on`).  A `pause` inside a `sort`, a hash being made, an `output-of`, a `load`, a `hold` or an `on-note`
+  function is an error, and changes nothing.
 * **Numbers** (`numlib.inc`, `numbi.inc`, `numbits.inc`, in the third bank, on the numbers library, the module
   `numbers`: [NUMBERS.md](plans/NUMBERS.md)): a number is a fixnum, or a cell: `PK_SNUM` (its bytes in the
   stored format in the cell itself, 7 or fewer: [NUMSPEED.md](plans/NUMSPEED.md)'s step 9) or `PK_NUMBER`
@@ -382,10 +389,10 @@ The plan has it whole; in short:
   the file (`args`: its path and the args), its status 0, 1 after an error (on stderr), or `(exit n)`'s.
 * **The module**: hylang is one program of eight banks (a module's most): the evaluator, its
   special forms, the dispatch and the built-ins that run the machine in the first; the reader, the printer, the
-  list built-ins, equality and order in the second; the numbers (and, as yet, `fn`, the type tests and `error`)
-  in the third; strings, hashes and the errors' messages in the fourth; streams, the system library and the
+  list built-ins, equality and order in the second; the numbers (and `fn`, the type tests, `error`, and
+  `prompt` and `pause`) in the third; strings, hashes and the errors' messages in the fourth; streams, the system library and the
   Hydra's built-ins (`hydrabi.inc`) in the fifth; the collector and the bytecode machine's compiler in the sixth;
-  the machine in the seventh; its native code's translator and templates in the eighth.  What every bank calls
+  the machine in the seventh; its native code's translator and templates, and the built-ins' names, in the eighth.  What every bank calls
   is in the task's RAM (the heap, the
   output, the evaluation stack): the most of that code is kept in the fourth bank and copied to the RAM as hylang
   starts (`hylang.cfg`'s DATA4), so the first bank's room is the evaluator's.  `+`, `-`, `1+`, `1-`, `zero?`,
