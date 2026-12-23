@@ -20,7 +20,7 @@ function gives.
 
 <!-- calls:begin -->
 
-Made from `base/spec/api.def` and `base/spec/errors.def` by `node docs/build/callref.js`: 99 calls in 9 groups.
+Made from `base/spec/api.def` and `base/spec/errors.def` by `node docs/build/callref.js`: 100 calls in 9 groups.
 
 **The groups:** [system](#system-f800), [task](#task-f830), [memory](#memory-f890), [file](#file-f8c0), [name](#name-f920), [cons](#cons-f950), [time](#time-f980), [server](#server-f9b0), [dbg](#dbg-fa10); [the error codes](#the-error-codes); [the constants](#the-constants).
 
@@ -131,7 +131,7 @@ A byte onto the kernel's messages (KMESG), and out on the bring-up console while
 
 ## task (`$F830`)
 
-Tasks: starting and ending them, waiting, scheduling, ticks: 32 slots from `$F830`, 29 used.
+Tasks: starting and ending them, waiting, scheduling, ticks: 32 slots from `$F830`, 30 used.
 
 | Call | Address | What it does |
 | :--- | :------ | :----------- |
@@ -164,6 +164,7 @@ Tasks: starting and ending them, waiting, scheduling, ticks: 32 slots from `$F83
 | [`SEM_WAIT`](#sem_wait) | `$F87E` | SEM_ACQUIRE with a time limit. |
 | [`RUN`](#run) | `$F881` | Run a bank program in this task, as a subroutine, and wait for it. |
 | [`TASKFORE`](#taskfore) | `$F884` | Put a task in the foreground, or take it out. |
+| [`SPEED`](#speed) | `$F887` | This task's speed. |
 
 ### EXITS
 
@@ -597,6 +598,21 @@ Run a bank program in this task, as a subroutine, and wait for it.  A bank progr
 | **hylang** | `sys-taskfore .A=n .X=n ->` |
 
 Put a task in the foreground, or take it out.  The scheduler picks a task in the foreground before the others whenever it can run: at the next switch (a tick at most), not after a round of everything else that's busy; and a driver serving its call goes first with it, and for FORE_SRV ticks from the call (the work it left the driver: a console's words out at once).  For a program whose answer to a key runs through tasks of its own while others work in the background (a game's: its UI, parser and world first; its monsters' minds after).  It can't starve the rest: the foreground has FORE_RUN ticks at most, then the background the rest of a tick (its tasks in turn), so every task gets its turn.  A task waits in the foreground as any task waits (sleeping, on a semaphore: no CPU).  TASKINFO's TI_FLAGS has TF_FORE while it's in.  It goes with the task: gone when the task ends, or EXECs another program.
+
+### SPEED
+
+`$F887`.
+
+| | |
+| :-- | :-- |
+| **In** | .A = SPEED_FAST (0), SPEED_SLOW (1), or SPEED_ASK (2: no change) |
+| **Out** | .A = the speed it was: SPEED_FAST or SPEED_SLOW |
+| **Errors** | E_INVAL (.A none of them) |
+| **Waits** | no |
+| **HyForth** | `sys-speed ( .A -- .A ior )` |
+| **hylang** | `sys-speed .A=n -> .A` |
+
+This task's speed: the CPU at 7.16 MHz, or in slow mode at 3.58 (W7), while the task runs; the other tasks keep theirs.  A program it starts (SPAWN, EXEC, RUN) starts at its speed, and a driver serving its call runs at it meanwhile; a driver itself starts fast.  A program run in place (RUN) leaves its caller's speed as it was.  The timers, the tick and the serial port don't change with it.  Give the answer to SPEED again to put the speed back.  A 1.8D board has the one speed, 3.58 MHz: nothing changes there, and it's always SPEED_SLOW.
 
 ---
 
@@ -1695,6 +1711,9 @@ What `hydra.inc` defines besides the calls and the error codes (`hydracalls.h` h
 | :--- | :---- | :--------- |
 | `ABI_VERSION` | `1` | The ABI version this include describes |
 | `TICK_HZ` | `200` | Ticks a second |
+| `SPEED_FAST` | `0` | SPEED: 7.16 MHz |
+| `SPEED_SLOW` | `1` | SPEED: slow mode, 3.58 MHz |
+| `SPEED_ASK` | `2` | SPEED: what it is, unchanged |
 | `INIT_TASK` | `1` | init's task (and its note group: the console's foreground at first) |
 | `PROG_ZP` | `$22` | A program's own zero page: $22-$7F |
 | `PROG_ZP_END` | `$80` |  |

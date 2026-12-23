@@ -7649,6 +7649,29 @@ so that the word leaves the copy's address and length when it runs. It is `liter
 compiled in
 ```
 
+## slow, fast, slow?
+
+The devices; in the `proc` library, a file of Forth in `/lib/forth` (`lib proc`).
+
+#### Stack
+
+```text
+slow    ( -- )
+fast    ( -- )
+slow?   ( -- flag )
+```
+
+#### Description
+
+HyForth's own speed. `slow` puts its task in slow mode, 3.58 MHz; `fast` puts it at 7.16 MHz; and `slow?` is true in slow
+mode. A program HyForth starts has its speed; the other tasks keep theirs. The tick and the clock don't change.
+
+A 1.8D board has the one speed, 3.58 MHz: there `slow?` is always true, and `fast` changes nothing.
+
+#### See also
+
+`sys-speed`; the shell's command `speed`.
+
 ## snd-bend, snd-glide
 
 Sound; in the `sound` library (`lib sound`).

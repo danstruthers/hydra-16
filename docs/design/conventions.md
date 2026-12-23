@@ -110,7 +110,7 @@ bank t).  Every fixed address is in `base/include/layout.inc`, and nowhere else.
 * **An irq entry has about 85 cycles** of the 200 (the dispatch takes about 115): it wakes clients by adding 1 to
   its event count (`inc TASK_EVENT`), never with `WAKE`, and sends a note to a group with `NOTE_QUEUE`.
 * **IRQs off**: no masked stretch of code over 200 cycles anywhere (a character at 115200 is 320 cycles at
-  3.58 MHz).  Long work runs in steps with a moment between: `cli`, `nop`, `sei` (or `php`/`sei` ... `plp`).
+  3.58 MHz).  In slow mode on a 2.0A board a cycle is two of the emulator's counts, and a stretch counts half.  Long work runs in steps with a moment between: `cli`, `nop`, `sei` (or `php`/`sei` ... `plp`).
 * A line must be owned (`IRQ_OWN`) before its device interrupts: a line nobody owns is counted and ignored, and
   a level-triggered one comes straight back.
 

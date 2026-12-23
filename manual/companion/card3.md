@@ -75,6 +75,7 @@ echo I was given $#* words: $*   # Run it with rc file, or copy it to /bin
 |---|---|
 | `cd` *dir* | Change directory |
 | `exit` | Leave rc |
+| `speed` `slow` *command* | Run a command in slow mode, 3.58 MHz (`speed` alone: how fast rc runs) |
 | `whatis` *name* | Say what a name is: a program, a function, a variable |
 | `.` *file* | Run a file's commands in this rc, keeping what they set |
 | `bind`, `mount`, `unmount` | Change the namespace (Chapter 9) |

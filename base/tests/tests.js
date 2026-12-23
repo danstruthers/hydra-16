@@ -115,6 +115,21 @@ module.exports = {
       init: 't_sem', cycles: 30e6,
     },
     {
+      name: 'speed', what: 'SPEED: this task\'s speed asked, set and put back, kept through far calls and switches; twice the work in the same ticks fast as slow; a slow task\'s children slow (SPAWN, EXEC), a child\'s own speed no other task\'s, a driver fast whoever started it (a 1.8D board: always slow)',
+      init: 't_speed', modules: ['t_late'], cycles: 30e6,
+      // (Each task's W in its frame, FR_W past its stack pointer (TK_SP): layout.inc.  Init has ended)
+      check(m) {
+        const f = [];
+        let late = 0;
+        for (let t = 1; t < 16; t++) {
+          const r = m.taskRam[t], name = String.fromCharCode(...r.subarray(0x230, 0x23C)).split('\0')[0];
+          if (name === 't_late') { late++; if (r[0x100 + r[0x80] + 3] & 0x80) f.push('t_late, started by a slow task, is slow'); }
+        }
+        if (late !== 1) f.push('t_late not there (' + late + ')');
+        return f;
+      },
+    },
+    {
       name: 'fore', what: 'the foreground (TASKFORE, TF_FORE): itself, a child, not the kernel task, a driver, a free task or its parent; the flag in TASKINFO; a foreground task busy for good beside one in the background, which still has its turns (a tick in every FORE_RUN + 1) and ends; the flag gone with the task; a foreground task calling a server for good (the console, kept in the foreground FORE_SRV ticks after each call), the background still ending in its time',
       init: 't_fore', cycles: 80e6,
     },

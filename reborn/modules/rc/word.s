@@ -39,6 +39,15 @@ wbuf:       .res        WORD_MAX + 1                        ; A word being made
 
 .code
 
+; we = the word after it, in its list (.A/.X too)
+we_next:
+            lda         we
+            ldx         we + 1
+            jsr         list_next
+            sta         we
+            stx         we + 1
+            rts
+
 ; ****************************************************************************
 ; The word node at .A/.X expanded.  OUT: .A/.X = its list
 expand:
@@ -238,11 +247,7 @@ list_dup:
             sta         p1 + 1
             pla
             jsr         list_append_word
-            lda         we
-            ldx         we + 1
-            jsr         list_next
-            sta         we
-            stx         we + 1
+            jsr         we_next
             bra         @word
 
 @end:
@@ -314,11 +319,7 @@ nth:
             beq         @none
             dec         wk
             beq         @this
-            lda         we
-            ldx         we + 1
-            jsr         list_next
-            sta         we
-            stx         we + 1
+            jsr         we_next
             bra         @word
 
 @this:
@@ -453,11 +454,7 @@ list_flat:
             bcc         :-
 @next:
             phx
-            lda         we
-            ldx         we + 1
-            jsr         list_next
-            sta         we
-            stx         we + 1
+            jsr         we_next
             plx
             bra         @word
 
@@ -526,11 +523,7 @@ concat:
             jsr         list_next
             sta         wa
             stx         wa + 1
-            lda         we
-            ldx         we + 1
-            jsr         list_next
-            sta         we
-            stx         we + 1
+            jsr         we_next
             bra         :-
 
 @left1:                                                     ; wa's one before each of wb's
@@ -540,11 +533,7 @@ concat:
             cmp         #LIST_END
             beq         @end
             jsr         join2
-            lda         we
-            ldx         we + 1
-            jsr         list_next
-            sta         we
-            stx         we + 1
+            jsr         we_next
             bra         :-
 
 @right1:                                                    ; Each of wa's before wb's one
@@ -736,11 +725,7 @@ chain_join:
             sta         p1 + 1
             pla
             jsr         list_append_word
-            lda         we
-            ldx         we + 1
-            jsr         list_next
-            sta         we
-            stx         we + 1
+            jsr         we_next
             bra         @word
 
 @next:
@@ -762,12 +747,12 @@ chain_join:
 ; The word node .A/.X expanded, its markers made characters.  OUT: .A/.X
 expand_one:
             jsr         expand
-            jmp         glob_strip
+            bra         glob_strip
 
 ; The word list .A/.X expanded, its markers made characters.  OUT: .A/.X
 expand_one_list:
             jsr         expand_raw_list
-            jmp         glob_strip
+            bra         glob_strip
 
 ; The list .A/.X with its markers made characters again (in place).  OUT: .A/.X (the same)
 glob_strip:
@@ -790,11 +775,7 @@ glob_strip:
             dex
             bne         :-
 @next:
-            lda         we
-            ldx         we + 1
-            jsr         list_next
-            sta         we
-            stx         we + 1
+            jsr         we_next
             bra         @word
 
 @done:
@@ -843,11 +824,7 @@ glob_list:
             dex
             bne         :-
 @nextw:
-            lda         we
-            ldx         we + 1
-            jsr         list_next
-            sta         we
-            stx         we + 1
+            jsr         we_next
             bra         @look
 
 @plain:

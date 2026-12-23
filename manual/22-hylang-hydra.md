@@ -174,7 +174,8 @@ hylang> (cards)
 **And the rest.** `(use "clock")`: `(set-date text)` sets the clock, and `(rtc)` says whether there's a clock chip.
 `(use "cons")`: `(window)`, `(windows)`, `(new-window)`, `(show-window n)`, `(window-label)`, `(window-status s)`,
 `(raw-on)`, `(raw-off)`, `(snarf)` and `(snarf! s)` work the console's windows. `(use "proc")`: `(task-args task)`,
-`(task-cwd task)`, `(task-regs task)`, `(task-mem task addr n)` ... read a task's `/proc` files. `(use "pc")`: `(pc?)`
+`(task-cwd task)`, `(task-regs task)`, `(task-mem task addr n)` ... read a task's `/proc` files, and `(speed)` is
+hylang's own speed, `:fast` or `:slow` (`(speed :slow)` sets slow mode, section 7.2). `(use "pc")`: `(pc?)`
 is `T` if the PC tool is there.
 
 **The terminal: `(use "screen")`**: `(cls)` clears the screen, `(at col row)` moves the cursor, `(color fg)` sets the

@@ -403,7 +403,7 @@ pub extern "C" fn run(skip: u32) -> u32 {
       last_start = cyc as f64;
       c.m.c0 = cyc;
       if SI[S_TYPED] != 0 {                                    // IRQs-off stretches, from the first key typed
-        if c.r.p & I != 0 { if ioff_at < 0.0 { ioff_at = cyc as f64; ioff_from = c.m.w << 16 | c.r.pc; } }
+        if c.r.p & I != 0 { if ioff_at < 0.0 { ioff_at = cyc as f64; ioff_from = (if c.m.slow() { 1 << 30 } else { 0 }) | c.m.w << 16 | c.r.pc; } }
         else if ioff_at >= 0.0 {
           let n = cyc as f64 - ioff_at; let (f, at) = (ioff_from, ioff_at); ioff_at = -1.0;
           c.m.cur = &c.r as *const Regs; c.m.out(); ioff_note(n, f, c.m.w << 16 | c.r.last_pc, at);

@@ -245,8 +245,10 @@ the docs corrected where it turns out otherwise):
 * **W7, slow mode:**
   * The reset stub clears it (7.16 MHz).
   * Every write of W by the kernel keeps bit 7: page changes, and the interrupt stub, which saves the whole of W.
-  * A program switches speed through the kernel (no call or command is named yet).
-* **Timing** (built, but for slow mode's calls and the measurements):
+  * A program switches its own speed with the kernel's `SPEED` call, and the other tasks keep theirs; what it starts has
+    its speed. rc has `speed fast`, `speed slow` and `speed slow COMMAND`; C, HyForth, hylang and HyBASIC have names for
+    it. A 1.8D board always answers slow.
+* **Timing** (built, but for the measurements):
   * `CPU_CLOCK_MULT` is gone: `VIA_CPS` and `CPU_CPS` in its place (and the build's `--clock 2` with it). The tick and timer 2's serial pacing count the VIA's steady 7.16 MHz, the same in
     both modes.
   * Delay loops are counted for 7.16 MHz, and so is the I2C bit timing (half the rate in slow mode).

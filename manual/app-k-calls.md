@@ -96,6 +96,8 @@ in small letters, with `-` for `_`:
 
 **`TASKFORE`** ($F884). Put this task, or one it started, in the **foreground**: the scheduler picks it first whenever it can run (a tick at most), leaving the others a turn after FORE_RUN ticks; or take it out. *In:* A = a task: this one, or one it started; X = 1 to put it in the foreground, 0 to take it out. *Errors:* E_PERM, E_SRCH.
 
+**`SPEED`** ($F887). This task's own speed: 7.16 MHz, or slow mode's 3.58; the programs it starts have it too. It gives the speed it was, to put back. *In:* A = SPEED_FAST (0), SPEED_SLOW (1), or SPEED_ASK (2: no change). *Out:* A = the speed it was: SPEED_FAST or SPEED_SLOW. *Errors:* E_INVAL.
+
 
 ## K.3 Memory
 

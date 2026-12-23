@@ -243,8 +243,8 @@ made.  The book describes 2.0A as the software will support it,
 with 1.8D's differences noted ([the hardware](../02-hardware/README.md)).
 
 Software still to do for 2.0A: `board/CHANGES-2.0A.md`, *Software*, by the steps of [the plan](plans/BOARD_2.0A.md) (the BIOS ROM's 4K pages,
-the emulator's `--board 2.0A`, the board's own images, which start on it at its clock, and the time chip are done: below;
-slow mode's calls, 15 modules everywhere, the ROM's checksums, the switch register and hwtest are to do); and from 1.9A, the storage driver's path through
+the emulator's `--board 2.0A`, the board's own images, which start on it at its clock, the time chip and slow mode's calls are done: below;
+15 modules everywhere, the ROM's checksums, the switch register and hwtest are to do); and from 1.9A, the storage driver's path through
 the VIA's shift register (the SPI bus still bit-banged), with a test that finds a 1.8D board or a card that won't take
 mode 3; dropping the kernel's `T2_ON` write of the ACR (`base/kernel/irq.s`), which could land in the middle of a
 shift-register byte; and the VIA's shift register and the SPI glue in the emulator.
@@ -345,6 +345,11 @@ Later, for the 2.0A board ([the plan](plans/BOARD_2.0A.md), step 2, December 202
     the base has the time without HydraOS's `/dev/i2c`, and the code is the same on both boards.  The bus then has two
     masters in one kernel, so once `#i` is served, only its owner's calls are taken (`E_BUSY` for the rest).  A new
     chip's oscillator and cell are off: a write turns both on.  Every task's RAM goes to `$7FFF`, task F's too.
+19. **Slow mode is a task's, not the machine's** (step 6).  `SPEED` sets W7 for the task that calls it, and the frame
+    each task keeps already holds `W`, so a switch costs nothing more.  What a task starts has its speed; a driver starts
+    fast.  rc has `speed`, a built-in (a program could only change its own); C `hy_speed`; hylang `speed` and HyForth
+    `slow`, `fast`, `slow?` (`lib proc`); BASIC `SPEED$`, a string and not a statement, so no program's variable
+    `SPEED` is lost.  A 1.8D board takes them all and stays at 3.58 MHz.
 
 ## Phase 0: foundations
 

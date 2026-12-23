@@ -298,9 +298,12 @@ function createMachine(opt) {
     pushed: s => { if (s < stackLow[T & 15]) { stackLow[T & 15] = s; stackLowAt[T & 15] = [W, cpu.lastPC, cpu.cyc]; } } });
   // The longest stretches with IRQs off (the I flag set), from the first key typed: [cycles, from, to, at, from's key]
   // (the places as page:PC; noted as keys, page << 16 | PC, and written out only for a stretch kept)
+  // One that began or ended in slow mode is as long as half its count: against the same limit, what a 1.8D's time is
   let iOffAt = -1, iOffFrom = 0;
+  const SLOW = 1 << 30;                                       // (In a key: slow as it began)
   const iOffTop = [], place = k => hx(k >> 16, 1) + ':' + hx(k & 0xFFFF, 4);
   function iOffNote(n, from, to, at) {
+    if (cpu.slow || from & SLOW) { n = Math.ceil(n / 2); from &= ~SLOW; }
     const k = iOffTop.findIndex(e => e[4] === from);           // (One entry per starting place)
     if (k >= 0) { if (iOffTop[k][0] >= n) return; iOffTop[k] = [n, place(from), place(to), at, from]; }
     else if (iOffTop.length >= 8 && iOffTop[7][0] >= n) return;
@@ -448,7 +451,7 @@ function createMachine(opt) {
       }
       if (calls) callTrace(PC);
       if (acia.typedAt >= 0) {                                  // IRQs-off stretches, from the first key typed
-        if (P & I) { if (iOffAt < 0) { iOffAt = cpu.cyc; iOffFrom = W << 16 | PC; } }
+        if (P & I) { if (iOffAt < 0) { iOffAt = cpu.cyc; iOffFrom = (cpu.slow ? SLOW : 0) | W << 16 | PC; } }
         else if (iOffAt >= 0) { iOffNote(cpu.cyc - iOffAt, iOffFrom, W << 16 | cpu.lastPC, iOffAt); iOffAt = -1; }
       }
       if (traceLen) {
@@ -485,7 +488,7 @@ function createMachine(opt) {
       }
       if (cpu.waiting) { cpu.cyc += Math.max(1, Math.min(nextEvent(), limit - cyc)); continue; }
       if (acia.typedAt >= 0) {                                  // IRQs-off stretches, from the first key typed
-        if (cpu.P & I) { if (iOffAt < 0) { iOffAt = cyc; iOffFrom = W << 16 | cpu.PC; } }
+        if (cpu.P & I) { if (iOffAt < 0) { iOffAt = cyc; iOffFrom = (cpu.slow ? SLOW : 0) | W << 16 | cpu.PC; } }
         else if (iOffAt >= 0) { iOffNote(cyc - iOffAt, iOffFrom, W << 16 | cpu.lastPC, iOffAt); iOffAt = -1; }
       }
       if (nW) {

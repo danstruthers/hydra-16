@@ -380,7 +380,7 @@ starts with, so each is also an example of driving its device by hand.  A failur
 | `i2c` | `i2c-read`, `i2c-write ( addr reg c-addr u -- )`, `i2c-speed ( khz -- )`, `i2c-reg-size ( n -- )`, `i2c-devices`, `i2c? ( addr -- flag )` |
 | `spi` | `spi ( dev c-addr u -- )` (a transaction: what came back in the bytes' place), `spi-read ( dev c-addr u -- )`, `spi-mode ( dev mode -- )` |
 | `cons` | `window ( -- n )`, `windows ( -- c-addr u )`, `new-window ( c-addr u -- )`, `new-group`, `show-window ( n -- )`, `window-label`, `window-status`, `window-ctl ( c-addr u -- )` |
-| `proc` | `task-args`, `task-cwd`, `task-env`, `task-ns`, `task-regs ( task -- c-addr u )`, `task-mem ( task addr c-addr u -- )`, `task-ram ( task bank offset c-addr u -- )` |
+| `proc` | `task-args`, `task-cwd`, `task-env`, `task-ns`, `task-regs ( task -- c-addr u )`, `task-mem ( task addr c-addr u -- )`, `task-ram ( task bank offset c-addr u -- )`, `slow`, `fast ( -- )`, `slow? ( -- flag )` (this task's own speed: 3.58 or 7.16 MHz) |
 | `clock` | `set-date ( c-addr u -- )`, `rtc ( -- c-addr u )` (`running`, `stopped`, `none`) |
 | `disk` | `disk-ctl ( disk -- c-addr u )` (a disk by its letter), `disk-start`, `disk-stop ( disk -- )`, `cards ( -- mask )` |
 | `video` | The Vera X: `bitmap`, `pen`, `plot`, `line`, `box`, `bar`, `circle`, `disc`, `text`, `clear`; the turtle (`cs`, `fd`, `rt` ...); `vpoke`, `vpeek`, `vram!`, `vram@`, `palette!`, `sprite!`, `sprite-at`, `sprite-off`, `vsync`, `border`, `mouse`, `mouse-wait` ([video](../04-drivers/video.md#drawing)) |

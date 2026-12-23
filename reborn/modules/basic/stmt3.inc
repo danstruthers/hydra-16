@@ -203,6 +203,8 @@ st3_tab:
             .word       cs_shell - 1
             .byte       K_ENVIRON
             .word       cs_environ - 1
+            .byte       K_SPEED
+            .word       cs_speed - 1
             .byte       K_POKE
             .word       cs_poke - 1
             .byte       K_BANK
@@ -2396,6 +2398,14 @@ cs_shell:
 cs_environ:
             C2          expr_str
             lda         #ST_ENVIRON
+            jmp         emit_st3
+
+; SPEED$ = "fast" or "slow"
+cs_speed:
+            lda         #'='
+            jsr         need_op3
+            C2          expr_str
+            lda         #ST_SPEED
             jmp         emit_st3
 
 ; POKE addr, b

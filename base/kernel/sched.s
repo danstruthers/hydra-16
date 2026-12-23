@@ -488,6 +488,47 @@ K_EVWAIT:
             rts
 
 ; ****************************************************************************
+; SPEED: this task's speed (W7).  A task's W is in its frame, so each has its own, with no work at a switch; it's here, in
+; the fixed page, as a far call would put the old W back.  IN: .A = SPEED_FAST, SPEED_SLOW, or SPEED_ASK.  OUT: C = 0,
+; .A = the speed it was; or C = 1, .A = E_INVAL.  Modifies .X.  A 1.8D board has only the slow one
+.if BOARD = BOARD_20
+SPD_SET         = W_SLOW                                    ; (Slow mode's bit ...
+SPD_ONLY        = 0                                         ;   and what's always so)
+.else
+SPD_SET         = 0
+SPD_ONLY        = W_SLOW
+.endif
+
+.segment "KFIX2"
+
+K_SPEED:
+            cmp         #SPEED_ASK + 1
+            bcs         @inval
+            tax
+            lda         W_REGISTER
+            pha
+            cpx         #SPEED_ASK
+            beq         @was
+            and         #W_PAGE
+            dex                                             ; (SPEED_SLOW: 0 now)
+            bne         :+
+            ora         #SPD_SET
+:
+            sta         W_REGISTER
+@was:
+            pla
+            ora         #SPD_ONLY
+            asl                                             ; (Its bit 7 to C, then .A)
+            lda         #0
+            rol
+            rts                                             ; (C = 0)
+
+@inval:
+            FAIL        E_INVAL
+
+.segment "KFIX"
+
+; ****************************************************************************
 ; Time.  The tick count is the kernel task's (K0_TICKS: 32 bits), counted by its irq entry
 ; (irq.s: K_KIRQ)
 

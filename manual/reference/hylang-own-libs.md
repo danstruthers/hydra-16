@@ -268,7 +268,7 @@ hylang> (cards)
 
 ## proc library
 
-A library, loaded with `(use "proc")`: a look inside any task.
+A library, loaded with `(use "proc")`: a look inside any task, and this task's own speed.
 
 #### Functions
 
@@ -281,6 +281,8 @@ A library, loaded with `(use "proc")`: a look inside any task.
 | `(task-regs task)` | The processor's registers as they were when the task last stopped running: a hash of numbers, `:pc`, `:a`, `:x`, `:y`, `:s`, `:p`, `:w`, `:u`, `:ram` and `:rom` |
 | `(task-mem task addr n)` | *n* bytes of the task's memory from *addr*, as the task sees its 64K: a list |
 | `(task-ram task bank offset n)` | *n* bytes of one of the task's RAM banks, from *offset*: a list |
+| `(speed)` | hylang's own speed: `:fast` (7.16 MHz) or `:slow` (3.58 MHz, slow mode) |
+| `(speed s)` | Sets it to *s*, `:fast` or `:slow`, for hylang and what it starts, and returns what it was |
 
 #### Arguments
 
@@ -294,12 +296,15 @@ is what a program needs to watch another: the debugger `db` reads the same files
 
 The registers and the memory of the kernel's task and of the drivers can't be read.
 
+A 1.8D board has the one speed, 3.58 MHz: there `speed` always returns `:slow`, and setting it changes nothing.
+
 #### Errors
 
 | Message | Cause |
 |---|---|
 | *path*`: not found` | There is no such task |
 | `not allowed` | `task-regs`, `task-mem` or `task-ram` of the kernel's task, or a driver's |
+| `'speed' expects :fast or :slow` | *s* is something else |
 
 #### See also
 

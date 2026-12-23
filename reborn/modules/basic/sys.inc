@@ -884,6 +884,60 @@ f_dir:
             lda         #0
             jmp         str_push
 
+; ---- The CPU's speed (SPEED: this task's, and what it starts): 7.16 MHz, or slow mode's 3.58 (a 1.8D board's, always)
+
+; SPEED$: "fast" or "slow"
+f_speed:
+            lda         #SPEED_ASK
+            jsr         SPEED
+            tay                                             ; (.Y: in the names)
+            beq         :+
+            ldy         #4
+:
+            ldx         #0
+:
+            lda         spd_names,y
+            sta         eo_buf,x
+            iny
+            inx
+            cpx         #4
+            bne         :-
+            txa
+            jmp         eo_push
+
+; SPEED$ = "fast" or "slow" (capitals or not)
+st_speed:
+            jsr         str_lbuf
+            cmp         #4
+            bne         @bad
+            ldx         #0                                  ; (.X: in the names)
+@name:
+            ldy         #0
+:
+            lda         lbuf,y
+            ora         #$20
+            cmp         spd_names,x
+            bne         @other
+            inx
+            iny
+            cpy         #4
+            bne         :-
+            txa                                             ; (4: SPEED_FAST; 8: SPEED_SLOW)
+            lsr
+            lsr
+            dec         a
+            jmp         SPEED
+
+@other:
+            cpx         #4                                  ; (Not fast: slow?)
+            ldx         #4
+            bcc         @name
+@bad:
+            lda         #ER_FUNC
+            ldx         #0
+            jmp         b_error
+spd_names:  .byte       "fastslow"
+
 ; ---- The environment, the arguments
 
 ; ENV$(name$), ENVIRON$(name$): rc's variable (its words, spaces between), "" if there's none
@@ -1431,15 +1485,15 @@ fn_disp7:
             tax
             jmp         (fn_jt7,x)
 fn_jt7:
-            .word       f_command, f_date, f_dir, f_env, f_peek, f_point, f_shells, f_status, f_time, f_timer
-            .word       f_arg, f_bank
+            .word       f_command, f_date, f_dir, f_env, f_peek, f_point, f_shells, f_speed, f_status, f_time
+            .word       f_timer, f_arg, f_bank
 .assert     * - fn_jt7 = (F_END - F_B7) * 2, error, "fn_jt7 and fn.inc's F_B7 group differ"
 
 st_disp7:
             tax
             jmp         (st_jt7,x)
 st_jt7:
-            .word       st_endn, st_error, st_shell, st_environ, st_poke, st_bank, st_system
+            .word       st_endn, st_error, st_shell, st_environ, st_poke, st_bank, st_system, st_speed
 .assert     * - st_jt7 = (ST_B8 - ST_B7) * 2, error, "st_jt7 and fn.inc's ST_B7 group differ"
 
 rt_todo7:

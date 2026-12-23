@@ -1097,6 +1097,20 @@ const CLOCK_LINES = [
   ["echo 2024-02-29 12:00:00 >/dev/time; date -n; touch /ram/f; ls -l /ram/f","76252320",true],
 ];
 
+// The slowmode test's lines at rc (as the tools test's; F: "fast", or a 1.8D board's "slow"): rc's own speed, a command's at
+// another, a function's, a shell's that rc runs; its error; Ctrl-C in one (below: \x03); then the languages'
+const SPEED_LINES = [
+  ["speed; speed slow; speed; speed fast; speed","F\nslow\nF"],
+  ["speed slow speed; speed; speed slow rc -c speed; speed slow rc -c 'speed fast speed; speed'","slow\nF\nslow\nF\nslow"],
+  ["fn f {speed; speed fast speed; ~ a b}; speed slow f; echo $status; speed; whatis speed","slow\nF\n1\nF\nbuiltin speed"],
+  ["speed quick; echo $status; speed slower; speed slow nosuch; speed","rc: speed: invalid argument\ninvalid argument\nrc: speed: invalid argument\nrc: nosuch: not found\nF"],
+  ["speed slow sleep 30","",false,"\x03"],
+  ["echo $status; speed; fn g {speed; sleep 30}","interrupt\nF"],
+  ["speed slow g","slow\n",false,"\x03"],
+  ["echo $status","interrupt"],
+  ["speed; speed slow /sd/0/sample/c/ctest | grep speed","F\nok - hy_speed: asked, slow, and put back"],
+];
+
 // The time chip's test's lines (as the clock test's): one never set (its oscillator and its cell off), set by the first
 // write of /dev/time; then its trim (date trim), the bus's subaddress as it was after it
 const CHIP_LINES = [
@@ -3283,11 +3297,11 @@ function dq0PortalAt(m, sn, x, y) {
   return null;
 }
 
-function dq0OnWords(m, list) {
+function dq0OnWords(m, list, slow) {
   const a = m.acia, read = a.read, shown = a.shown, norm = s => s.replace(/\s+/g, ' ');
   // (Its keys as many cycles apart on a 2.0A board as on a 1.8D: the game's next step, which they're to come before, is
-  // that much sooner there)
-  const sooner = 20000 * (clockOf(m) - 1);
+  // that much sooner there; slow: the game's in slow mode, as fast as on a 1.8D)
+  const sooner = slow ? 0 : 20000 * (clockOf(m) - 1);
   let typed = '', g = 0, seen = {}, armed = null, story = '', esc = 0, escp = '', own = 0;
   a.read = (r, t) => {
     if (r === 0 && a.rdrf) {
@@ -12044,7 +12058,9 @@ module.exports = {
     {
       name: 'dq0reachstop', reach: true, meaning: true, near: ['gear'], what: 'Dingus Quest Zero\'s lines that break off, acted on at once during any long task and a reach\'s steps, every other line held till its end (the user\'s, 2026-11-06, DECISIONS.md\'s a line typed during a reach: "`stop` and other similar commands should be acted on immediately, but others could be held until after the reach"; HOUSE.md\'s breaking off at once), at seed 3 (dq0 -T), each line typed as a step\'s words are told: an ordinary line ("drop the rations") typed as the pack comes off waits till the pack\'s back on; "halt" (a stop now) as the rations are got out: stopped there, the pack left at its feet, said, no ally\'s words; a flight as the worn pack\'s searched: the search stopped, the pack in hand said, then the flight; "enough" in a search of the room: stopped; a flight as a pick from the pack digs: the dig stopped, the pack at its feet and the pick in hand said; an ordinary line ("turn around") in "take all" runs after its last thing and the pack back on, a stop there ends it, its later things not taken; a flight in a list\'s first part lets its later parts go; an ordinary line as a fire-maker from the pack is struck waits for the torch lit and the pack back on.  And the class kept by the parser\'s meanings: every word commands.verbs gives stop, flee or disengage is one parts.c\'s list takes at once ahead of a list\'s later parts',
       init: 't_rc', cycles: 7000e6,
-      machine: { input: dq0Typed(['bind -a /sd/0/games /bin', 'hmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm',
+      // (In slow mode: at the turns' pace a step's as long as the CPU takes over it, and a 2.0A's full speed can end one
+      // before the line typed in it is read, 1 start in 4)
+      machine: { input: dq0Typed(['speed slow', 'bind -a /sd/0/games /bin', 'hmchar -q -s 5 -u feudal -c hunter -o /ram/c.hm',
         'dq0 -p t -s 3 -c /ram/c.hm -T', 'take the rations from the backpack', 'inventory', 'quit',
         'dq0 -p t -s 3 -c /ram/c.hm -T', 'take the rations from the backpack', 'inventory', 'quit',
         'dq0 -p t -s 3 -c /ram/c.hm -T', 'search the backpack', 'inventory', 'quit',
@@ -12063,7 +12079,7 @@ module.exports = {
           { g: 6, line: 'take all', n: 1, words: 'Taken.', text: 'turn around\r' },
           { g: 7, line: 'take all', n: 1, words: 'Taken.', text: 'stop\r' },
           { g: 8, line: 'take the tinderbox from the backpack and take the flask from the backpack', n: 1, words: 'You get out the tinderbox', text: 'flee\r' },
-          { g: 9, line: 'light the torch', n: 1, words: 'You strike a spark', text: 'turn left\r' }]);
+          { g: 9, line: 'light the torch', n: 1, words: 'You strike a spark', text: 'turn left\r' }], true);
       },
       expect: ['% echo $status'],
       check(m, out) {
@@ -15866,6 +15882,20 @@ module.exports = {
           f.push('the time chip: ' + hex(r) + ' (2024-02-29 12:00, day 5, running, its cell on wanted)');
         return f;
       },
+    },
+    {
+      name: 'slowmode', what: 'slow mode at the shells and in the languages: rc\'s speed (its own; a command\'s, a function\'s, a shell\'s it runs; an error; put back after Ctrl-C), C\'s hy_speed (ctest), hylang\'s speed and HyForth\'s slow, fast and slow? (lib proc), BASIC\'s SPEED$ (on a 1.8D board: always slow)',
+      init: 't_rc', cycles: 400e6,
+      get machine() {
+        return { input: SPEED_LINES.map(l => '\u0101' + l[0] + '\r' + (l[3] ? '\u0100' + l[3] : '')).join('') + ['speed slow hylang', '(use "proc")', '(list (speed) (speed :fast) (speed))', '(speed :quick)', '(speed :slow)', '(exit)',
+          'speed slow forth -l', 'lib proc', 'slow? . fast slow? . slow slow? .', 'speed', 'fast', 'speed', 'exit',
+          'speed slow basic', 'PRINT SPEED$: SPEED$ = "Fast": PRINT SPEED$: SHELL "speed"', 'SPEED$ = "slow": PRINT SPEED$', 'SPEED$ = "quick"', 'BYE', 'speed'].map(l => '\u0101' + l + '\r').join('') };
+      },
+      get expect() { const F = defaultBoard() === '2.0A' ? 'fast' : 'slow'; return SPEED_LINES.map(l => '% ' + l[0] + '\n' + l[1].replace(/F/g, F) + '\n%').concat(
+        'hylang> (list (speed) (speed :fast) (speed))\n=> {:slow :slow :' + F + '}\nhylang> (speed :quick)\n=> Error: \'speed\' expects :fast or :slow\nhylang> (speed :slow)\n=> :' + F + '\n',
+        '> slow? . fast slow? . slow slow? .\n-1 ' + (F === 'fast' ? '0' : '-1') + ' -1 \n/> speed\nslow\n/> fast\n/> speed\n' + F + '\n',
+        '> PRINT SPEED$: SPEED$ = "Fast": PRINT SPEED$: SHELL "speed"\nslow\n' + F + '\n' + F + '\n> SPEED$ = "slow": PRINT SPEED$\nslow\n> SPEED$ = "quick"\nillegal function call\n> BYE\n% speed\n' + F + '\n%'); },
+      sdcard: true,
     },
     {
       name: 'timechip', what: 'the time chip never set (an MCP7940N on the I2C bus: a new one\'s oscillator and cell are off): stopped, the clock at 2000-01-01; setting the time starts it, its cell on; date trim (its OSCTRIM) read and set, the bus\'s subaddress put back',

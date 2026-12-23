@@ -124,7 +124,7 @@ ask the BIOS which chip it's built for (`BIOS_ACIA`, `$FDFE`).  Changing the chi
 * The other paged ROM sockets stay empty.
 * Mark each chip with its file and socket before it leaves the programmer: the four paged ROMs look alike.
 * The images run the CPU at **7.16 MHz**: the BIOS sets `W7` as it starts, and a program can switch to slow mode,
-  3.58 MHz, and back.  The VIA's timers count 7.16 MHz either way.
+  3.58 MHz, and back (`speed` at rc, the `SPEED` call).  The VIA's timers count 7.16 MHz either way.
 * **A 1.8D board takes the BIOS ROM built for it**: `bios18_wdc.bin` or `bios18_rockwell.bin`, 128K, for its
   SST39SF010A: 8K pages, and the counts of a 3.58 MHz clock (jumper J7; the board's RAM path doesn't make J8's 7.16 MHz).
   Neither board starts with the other's.  The paged ROM's images are the same for both.

@@ -36,6 +36,7 @@ TICK_LATCH      = (VIA_CPS + TICK_HZ / 2) / TICK_HZ - 2
 .global     K_KIRQ
 ; ---- sched.s: the scheduler, waiting, time
 .global     K_SCHED_SWITCH, K_SCHED_RESUME, K_YIELD, K_PAUSE, K_TPAUSE, K_WAKE, K_EVWAIT, K_PREEMPT_OFF, K_PREEMPT_ON
+.global     K_SPEED
 .global     K_SLEEP, K_SLEEP_UNTIL, K_TICKS
 ; ---- call.s: calls into other tasks, and kcopy
 .global     K_SCALL, K_KCALL, K_KDISPATCH, K_KCOPY, K_ROMREAD

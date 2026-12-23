@@ -98,6 +98,8 @@ K_RUN:
 run_core:
             FARCALL     K_RUN_PREP
             bcs         run_rts
+            lda         W_REGISTER                          ; (Its caller's speed, for the way back)
+            pha
             tsx                                             ; (run_core's caller's: K_RUN_EXIT goes back there)
             txa
             ldy         #RFR_S
@@ -126,6 +128,8 @@ K_RUN_EXIT:
             pla
             FARCALL     K_RUN_END                           ; .A = the code, .X = the stack
             txs
+            ply
+            sty         W_REGISTER
             ldx         #<TA_SCRATCH
             stx         r0
             ldx         #>TA_SCRATCH

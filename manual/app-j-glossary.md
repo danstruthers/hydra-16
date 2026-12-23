@@ -340,7 +340,8 @@ Hydra's own T, U, V and W (7.2).
 **Slot.** One of the six connectors for expansion cards, J12 to J17: slot 0 to slot 5 (1.4). The memory cards' are
 the memory slots.
 
-**Slow mode.** The processor running at 3.58 MHz, half its speed, while W7, the W register's top bit, is set (7.2).
+**Slow mode.** The processor running at 3.58 MHz, half its speed, while W7, the W register's top bit, is set (7.2). Each
+task has its own speed.
 
 **Socket.** A holder soldered to the board, which a chip plugs into (3.4).
 

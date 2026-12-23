@@ -47,6 +47,7 @@ const WHAT = {
   SEM_WAIT: 'Take one from a semaphore, waiting a given number of ticks at most for it.',
   RUN: 'Run a bank program in this task, as a subroutine, and wait for it: loaded once into banks of the task\'s own and kept for the next time.',
   TASKFORE: 'Put this task, or one it started, in the **foreground**: the scheduler picks it first whenever it can run (a tick at most), leaving the others a turn after FORE_RUN ticks; or take it out.',
+  SPEED: 'This task\'s own speed: 7.16 MHz, or slow mode\'s 3.58; the programs it starts have it too. It gives the speed it was, to put back.',
   EXEC: 'Run another program in this task, in this one\'s place.',
   BREAK: 'Move the end of the program\'s memory (its **break**), or ask where it is.',
   PAGES_ALLOC: 'Take some pages (256 bytes each) of the task\'s memory, above the break.',

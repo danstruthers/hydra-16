@@ -317,6 +317,7 @@ each waits till it's played.  `BEEP` rings the bell.
 | `SHELL "rc line"` | rc runs it, and BASIC waits; `STATUS` is its status after |
 | `SHELL$("line")` | Its output, as a string (its new lines at the end dropped) |
 | `ENV$("name")`, `ENVIRON$("name")`, `ENVIRON "name=value"` | The environment's variables (rc's) |
+| `SPEED$` | This program's speed, `"fast"` (7.16 MHz) or `"slow"` (3.58), read, or set (`SPEED$ = "slow"`), for it and what it `SHELL`s; another string is an `illegal function call`.  A 1.8D board's is always `"slow"` |
 | `ARG$(n)`, `COMMAND$` | A script's arguments (`ARG$(0)` its name); all of them as one line |
 | `TIMER`, `DATE$`, `TIME$` | Seconds since midnight, by the ticks (1/200): one `TIMER` less another is exact; `"2026-10-08"`, `"14:05:09"` |
 | `SYS "NAME" [, a [, x [, y]]]`, `RREG a, x, y, p` | A system call by its name ([the call reference](../09-programming/calls-reference.md)): `r0`-`r15` from bytes 2-33 (`POKE` them first); the registers after (`p` bit 0: it failed, `a` the error) |
@@ -467,7 +468,7 @@ runs `/lib/basic/profile.bas` before its first prompt (a card's or the RAM disk'
 | `EOF(n)`, `LOF(n)`, `LOC(n)`, `SEEK(n)`, `FREEFILE` | Files |
 | `LBOUND(a [, d])`, `UBOUND(a [, d])` | An array's bounds |
 | `TIMER`, `DATE$`, `TIME$`, `INKEY$`, `INPUT$(n [, #f])`, `CSRLIN`, `POS(0)` | The clock, the console |
-| `ENV$`, `ENVIRON$`, `ARG$`, `COMMAND$`, `SHELL$`, `STATUS`, `DIR$` | The system |
+| `ENV$`, `ENVIRON$`, `ARG$`, `COMMAND$`, `SHELL$`, `STATUS`, `DIR$`, `SPEED$` | The system |
 | `PEEK`, `BANK()`, `FRE()`, `POINT(x, y)` | Memory, the drawing |
 | `BASE$`, `DIGITS()` | The base's string, the precision |
 

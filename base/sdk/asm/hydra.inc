@@ -61,6 +61,8 @@ SEM_WAIT        = $F87E       ; .A = a semaphore; .X = the most ticks to wait (T
 RUN             = $F881       ; r0 = a bank program's path (as SPAWN's); r1 = its arguments (as SPAWN's), or 0; .A = flags (SPAWN_FDMAP, RUN_LEND); r2 = an fd map (with SPAWN_FDMAP, as SPAWN's).  None of them in the window ($8000-$9FFF)
                               ; -> .A = its exit code; r0 = its exit message (31 characters at most: TA_SCRATCH, "" for none)
 TASKFORE        = $F884       ; .A = a task: this one, or one it started; .X = 1 to put it in the foreground, 0 to take it out
+SPEED           = $F887       ; .A = SPEED_FAST (0), SPEED_SLOW (1), or SPEED_ASK (2: no change)
+                              ; -> .A = the speed it was: SPEED_FAST or SPEED_SLOW
 
 ; ---- memory: Memory: the break, pages, banks, shared segments (phase 1.8)
 BREAK           = $F890       ; r0 = the new end of the program's data (the first byte past it), or 0 to ask
@@ -208,6 +210,9 @@ E_NSLOOP        = $51         ; too many binds
 ; ---- constants
 ABI_VERSION     = 1           ; The ABI version this include describes
 TICK_HZ         = 200         ; Ticks a second
+SPEED_FAST      = 0           ; SPEED: 7.16 MHz
+SPEED_SLOW      = 1           ; SPEED: slow mode, 3.58 MHz
+SPEED_ASK       = 2           ; SPEED: what it is, unchanged
 INIT_TASK       = 1           ; init's task (and its note group: the console's foreground at first)
 PROG_ZP         = $22         ; A program's own zero page: $22-$7F
 PROG_ZP_END     = $80         

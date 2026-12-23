@@ -128,6 +128,9 @@ int main (int argc, char* argv[])
     check ((unsigned) (hy_ticks () - start) >= 20, "hy_sleep_ticks");
     start = hy_ticks () + 10;
     check (hy_sleep_until (start) == 0 && (int) (hy_ticks () - start) >= 0, "hy_sleep_until");
+    i = hy_speed (HY_SPEED_ASK);
+    check (hy_speed (HY_SPEED_SLOW) == i && hy_speed (i) == HY_SPEED_SLOW && hy_speed (HY_SPEED_ASK) == i,
+           "hy_speed: asked, slow, and put back");
     c = clock ();
     sleep (1);
     check (clock () - c >= CLOCKS_PER_SEC, "sleep, clock");

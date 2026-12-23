@@ -451,10 +451,12 @@ K_TASK_SETUP:
             lda         #>K_TASK_LOAD
             QL_PUT      $0100 + FRAME_SP + FR_PCH
 @frame:
-            stx         T_REGISTER                          ; ---- The rest of the frame: U, Y, W, X, A 0; P 0 (IRQs on)
+            stx         T_REGISTER                          ; ---- The rest of the frame: U, Y, X, A 0; P 0 (IRQs on)
             stz         $0100 + FRAME_SP + FR_U
             stz         $0100 + FRAME_SP + FR_Y
-            lda         #W_RES
+            lda         W_REGISTER                          ; (W: the resident page, at the starter's speed)
+            and         #W_SLOW
+            ora         #W_RES
             sta         $0100 + FRAME_SP + FR_W
             stz         $0100 + FRAME_SP + FR_X
             stz         $0100 + FRAME_SP + FR_A
@@ -640,6 +642,8 @@ K_TASK_LOAD:
 ; none.  C = 0, or C = 1 and .A = an error), then idle: it
 ; runs for calls and interrupts only
 K_DRIVER_MAIN:
+            lda         #W_RES                              ; (Fast, whoever started it)
+            sta         W_REGISTER
             FARCALL     K_TASK_DATA
             FARCALL     K_MEM_START                         ; (Its break, its maps: mem.s)
             lda         #<TA_ARGS

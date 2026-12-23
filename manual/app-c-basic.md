@@ -170,6 +170,7 @@ choices. *n* and *x* are numbers, *s$* a string, *v* a variable, *f* a file numb
 | `SOUND` | `SOUND ch [, note [, patch [, vol]]]`; `SOUND "text"` | A note; a sound command |
 | `SPACE$` | `SPACE$(n)` | *n* spaces |
 | `SPC` | `PRINT SPC(n)` | *n* spaces, in `PRINT` |
+| `SPEED$` | `SPEED$`; `SPEED$ = "slow"` | The program's speed, `"fast"` or `"slow"`, read or set |
 | `SPRITE` | `SPRITE n, x, y [, image$]`; `SPRITE n OFF` | Sprites |
 | `SQR` | `SQR(x)` | The square root |
 | `STATIC` | `STATIC` *names* | In a procedure: variables kept between calls |

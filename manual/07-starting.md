@@ -66,6 +66,9 @@ W's lower seven bits, W0 to W6, choose one of the kernel ROM's 127 other pages, 
 bit, **W7**, chooses the processor's speed: 0 for 7.16 MHz, and 1 for 3.58 MHz, called **slow mode**. (On a 1.8D
 board, W chooses one of 16 pages of 8K, which fill all of $E000-$FEFF, and the speed is set by a jumper.)
 
+Each task has a speed of its own, so one program can run in slow mode while the others run at full speed. In rc,
+`speed slow` and a command run that command in slow mode (Chapter 11).
+
 And two more registers belong to each task: the **RAM bank register**, written at address $00, and the **ROM bank
 register**, written at $01. Each task has its own pair, so each task can look at a different bank. (On the board,
 two memory chips keep every task's bank registers: U16 the RAM bank registers, and U39 the ROM bank registers. A

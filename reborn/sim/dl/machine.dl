@@ -225,15 +225,16 @@
 ; ---- the longest stretches with IRQs off (the I flag set), from the first key typed or the boot done (ioff-track):
 ; machine.js's iOffTop, as its iOffNote keeps it: for each place one began (page:PC as page * 65536 + PC) its longest,
 ; the 8 longest of them, the longest first (as long: in the order they came): (cycles from to at) each
-(def {ioff-track ioff-at ioff-from} NIL -1 0)
+(def {ioff-track ioff-at ioff-from ioff-slow} NIL -1 0 NIL)
 (def {ioff-top} {})
 ; (and to find at once that a stretch changes none of them: each place's longest there, ioff-best, and the 8th's,
 ; ioff-floor, -1 till there are 8)
 (def {ioff-best ioff-floor} (hash-create) -1)
 (fun {ioff-on} {ioff-on-at pc})
-(fun {ioff-on-at n} {if ioff-track (set! {ioff-at ioff-from} (cyc-now) (+ (* ww 65536) n)) 0})     ; (n: PC, after SEI or PLP)
+(fun {ioff-on-at n} {if ioff-track (do (set! {ioff-at ioff-from} (cyc-now) (+ (* ww 65536) n)) (set! {ioff-slow} sm7)) 0})     ; (n: PC, after SEI or PLP)
 (fun {ioff-off p} {if (and ioff-track (>= ioff-at 0)) (do
-  (ioff-note (- (cyc-now) ioff-at) ioff-from (+ (* ww 65536) p) ioff-at)
+  (set {n} (- (cyc-now) ioff-at))
+  (ioff-note (if (or sm7 ioff-slow) (div (+ n 1) 2) n) ioff-from (+ (* ww 65536) p) ioff-at)
   (set! {ioff-at} -1)) 0})
 (fun {ioff-sorted l} {sort l (fn {x y} {> (fst x) (fst y)})})
 (fun {ioff-note n from to at} {do

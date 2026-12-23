@@ -71,7 +71,7 @@ another page.  Its routines call each other with a plain `jsr`.
   whatever page is at `$E000`.  Only a task switch keeps `W`, in the task's frame.
 * **The build checks every page** (`base/tools/bankcheck.js`): no instruction on one page uses a label on another, but
   through a far call.  The other pages may call a few of page 0's routines directly, those that need nothing in page 1.
-* W7, the CPU's speed, shares the register: every page change keeps it as it was.
+* W7, the CPU's speed, shares the register: every page change keeps it as it was ([`SPEED`](#tasks) sets it).
 * **Page 0** also holds `BIOS_ACIA`, the serial chip the BIOS is built for (0 a Rockwell R65C51, 1 a WDC W65C51N),
   which the paged ROM's serial drivers read; and beside it `BIOS_BOARD` (`$FDFF`), the board: `$80` a 2.0A, 0 a 1.8D.
   A driver whose timing depends on the board asks it (`bit BIOS_BOARD`: minus on a 2.0A): the serial port's pacing, the
@@ -158,6 +158,12 @@ waiting.
   program whose answer to a key runs through tasks of its own while others work in the background (Dingus Quest Zero:
   its UI, parser, world and senses while a command is in hand; its denizens' minds after).  The flag goes with the task:
   cleared as it ends or `EXEC`s.  With no task in the foreground the scheduler is the round robin alone, as before.
+* **The speed** (`SPEED`) is each task's own: 7.16 MHz, or slow mode's 3.58 (W7).  A task's frame holds the whole of
+  `W`, so a switch puts back the speed with no work for it.  A task starts at the speed of the one that `SPAWN`s it, and
+  keeps it through an `EXEC`; a program run in place (`RUN`) gives its caller's speed back as it ends; and a driver
+  starts fast.  A driver serves a call at its client's speed, and does its own work between calls at its own.  An
+  interrupt's entry runs at the speed of the task it stopped.  On a 1.8D board W7 does nothing: `SPEED`
+  always answers `SPEED_SLOW`.
 * **Task 0** runs only when nothing else can (its idle loop: `WAI`), or when interrupt handlers have queued notes for it
   to deliver.
 * **`PREEMPT_OFF`** holds the CPU for timing-critical work (interrupts still run; a switch that comes due waits for

@@ -146,7 +146,12 @@ Each ends with the whole test suite green, and is committed on V2.0A.
    *kdev sets the clock from the chip and writes it with the time. Once `/dev/i2c` is there, only kdev may call it.*
    *`date trim N` corrects the chip's rate. The code for a DS1747 in U7 is gone, from the emulator too. All 446 tests pass on each board,*
    *none skipped.*
-6. **Slow mode:** `SPEED`, rc's `speed`, the C, HyForth, hylang and BASIC names for it.
+6. **Slow mode:** `SPEED`, rc's `speed`, the C, HyForth, hylang and BASIC names for it.  *Done 2026-12-22: C has*
+   *`hy_speed`, hylang `speed` and HyForth `slow`, `fast` and `slow?` (their `proc` libraries), BASIC `SPEED$`. A 1.8D*
+   *takes the same calls and always answers slow. The time with interrupts off is counted in real time against a*
+   *1.8D's 200 cycles, so a stretch in slow mode counts half: 192 at most. All 448 tests*
+   *pass on each board, one of Dingus Quest Zero's in slow mode: at its turn pace a step can end on a 2.0A before a line*
+   *typed to stop it is read.*
 7. **The hardware test** for 2.0A.
 8. **SPI by the shift register**, in the emulator and the storage driver.
 9. **The documents and books:** what turned out otherwise, the cycle counts and captures made again, the PDFs.

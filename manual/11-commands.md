@@ -1227,6 +1227,28 @@ Waits for the commands running in the background (`&`) to end, or just for one t
 done
 ```
 
+### speed: full speed or slow mode
+
+```text
+speed
+speed fast|slow [command [arg ...]]
+```
+
+With nothing after it, says how fast this shell runs: `fast`, 7.16 MHz, or `slow`, 3.58 MHz (slow mode). With `fast` or
+`slow`, sets it, for the shell and every command it starts from then on. With a command as well, runs only that command
+at that speed, and leaves the shell's own as it was:
+
+```text
+% speed
+fast
+% speed slow play tune.zsm
+% speed
+fast
+```
+
+The other tasks keep their own speeds. A 1.8D board has only the one speed, 3.58 MHz, so there `speed` always says
+`slow`.
+
 ### whatis: what is this name?
 
 ```text

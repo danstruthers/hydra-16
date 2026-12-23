@@ -246,7 +246,8 @@ its `wctl` a command.
 
 **The tasks: `lib proc`**: `task-args`, `task-cwd`, `task-env`, `task-ns` and `task-regs` ( *task* -- *c-addr u* )
 read a task's `/proc` files; `task-mem` ( *task addr c-addr u* -- ) reads its memory, and `task-ram` ( *task bank
-offset c-addr u* -- ) its RAM banks.
+offset c-addr u* -- ) its RAM banks. `slow` ( -- ) puts HyForth itself in slow mode (section 7.2), `fast` ( -- ) at full
+speed again, and `slow?` ( -- *flag* ) is true in slow mode.
 
 **The PC: `lib pc`**: `pc?` ( -- *flag* ) is true if the PC tool is there to serve `/pc`.
 

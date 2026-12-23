@@ -420,6 +420,19 @@ call TASKFORE task impl=K_TASKFORE far
   doc:    foreground as any task waits (sleeping, on a semaphore: no CPU).  TASKINFO's TI_FLAGS has TF_FORE while
   doc:    it's in.  It goes with the task: gone when the task ends, or EXECs another program.
 
+call SPEED task impl=K_SPEED
+  in:     .A = SPEED_FAST (0), SPEED_SLOW (1), or SPEED_ASK (2: no change)
+  out:    .A = the speed it was: SPEED_FAST or SPEED_SLOW
+  errors: E_INVAL (.A none of them)
+  blocks: no
+  hl:     .A=n -> .A
+  doc:    This task's speed: the CPU at 7.16 MHz, or in slow mode at 3.58 (W7), while the task runs; the other tasks
+  doc:    keep theirs.  A program it starts (SPAWN, EXEC, RUN) starts at its speed, and a driver serving its call runs
+  doc:    at it meanwhile; a driver itself starts fast.  A program run in place (RUN) leaves its caller's speed as it
+  doc:    was.  The timers, the tick and the serial port don't change with it.  Give the answer to SPEED again to
+  doc:    put the speed back.  A 1.8D board has the one speed, 3.58 MHz: nothing changes there, and it's always
+  doc:    SPEED_SLOW.
+
 # ---- memory (BIOS ROM page 3)
 
 call BREAK memory impl=K_BRK far
@@ -1024,6 +1037,9 @@ call DBG_PS dbg impl=K_DBG_PS far
 
 const ABI_VERSION     1        "The ABI version this include describes"
 const TICK_HZ         200      "Ticks a second"
+const SPEED_FAST      0        "SPEED: 7.16 MHz"
+const SPEED_SLOW      1        "SPEED: slow mode, 3.58 MHz"
+const SPEED_ASK       2        "SPEED: what it is, unchanged"
 const INIT_TASK       1        "init's task (and its note group: the console's foreground at first)"
 const PROG_ZP         $22      "A program's own zero page: $22-$7F"
 const PROG_ZP_END     $80
