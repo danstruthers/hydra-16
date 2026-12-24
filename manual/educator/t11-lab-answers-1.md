@@ -269,7 +269,7 @@ task  state   parent     cpu group  name
 task  state   parent     cpu group  name
    0  ready   -          3.4     0  kernel
    1  ready   -          0.3     1  forth
-  12  event   -          0.3    12  cons
+  12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
   14  idle    -          0.0    14  kdev
   15  idle    -          1.0    15  storage

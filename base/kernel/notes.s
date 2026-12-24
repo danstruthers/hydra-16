@@ -231,13 +231,13 @@ K_UPAUSE:
             jmp         K_NOTE_CHECK
 
 ; The end of a system call, at the program's return address (the stack's top): through the notes pending, if
-; any (and its handler isn't running), else back.  With an alarm on, its time's looked at (a task that only waits is
-; never switched back to in its own code).  Keeps .A, .X, .Y and the flags
+; any (and its handler isn't running, but for a kill), else back.  With an alarm on, its time's looked at (a task
+; that only waits is never switched back to in its own code).  Keeps .A, .X, .Y and the flags
 K_NOTE_CHECK:
             php
             pha
             lda         TK_INNOTE
-            bne         @back
+            bne         @handler
             lda         TK_NOTED
             beq         @back
             bmi         @note
@@ -253,6 +253,10 @@ K_NOTE_CHECK:
             plp
             bra         K_NOTE_RETURN
 
+@handler:                                                   ; (Its handler's call: a kill alone)
+            lda         TK_NOTES
+            and         #1 << NOTE_KILL
+            bne         @note
 @back:
             pla
             plp

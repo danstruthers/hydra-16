@@ -25,6 +25,7 @@
 ;   "X"         EXEC t_child "w": the new program writes "W" to fd 1, this one's
 ;   "q"         a note handler (keep), then EXEC t_child "p": the new program pauses with no handler (a note's
 ;               default ends it)
+;   "l"         a note handler, in which a kill comes, then a TICKS: it's to end there (else: code 1)
 ;   "a" hh      ALARM hh ticks, with no handler; then spin, for ever
 ;   "A" hh      ALARM hh ticks, then EXEC t_child "s14": the new program ends with code 0, if the alarm's gone
 ;   anything else: end with code $EE
@@ -74,19 +75,12 @@ op_e:
 op_s:
             jsr         TICKS
             sta         start
-@tick:
+:
             jsr         TICKS
             sec
             sbc         start
             cmp         param
-            bcs         @end
-            inc         kept                                ; (Each turn of another length: so no run of ticks finds it
-            ldx         kept                                ;   at the same place in a call, where no note is taken)
-:
-            dex
-            bne         :-
-            bra         @tick
-@end:
+            bcc         :-
             lda         #0
             bra         end
 
@@ -370,6 +364,25 @@ op_q:
             LDR         r1, s_ponly
             bra         exec_child
 
+op_l:
+            LDR         r0, killed
+            jsr         NOTIFY
+            jsr         GETPID
+            ldx         #17
+            jsr         NOTE
+            lda         #$EE
+            jmp         end
+
+killed:
+            jsr         GETPID
+            ldx         #NOTE_KILL
+            sei                                             ; (No switch: TICKS alone can take it)
+            jsr         NOTE_POST
+            cli
+            jsr         TICKS
+            lda         #1
+            jmp         end
+
 op_a:
             lda         param
             ldx         #0
@@ -390,10 +403,10 @@ exec_child:
             jmp         end
 
 .rodata
-ops:        .byte       "esykpocgndtbrwihmjfvxXqaA"
+ops:        .byte       "esykpocgndtbrwihmjfvxXqaAl"
 OPS         = * - ops
 op_vec:     .word       op_e, op_s, op_y, op_k, op_p, op_o, op_c, op_g, op_n, op_d, op_t, op_b, op_r, op_w, op_i
-            .word       op_h, op_m, op_j, op_f, op_v, op_x, op_xx, op_q, op_a, op_aa
+            .word       op_h, op_m, op_j, op_f, op_v, op_x, op_xx, op_q, op_a, op_aa, op_l
 s_x:        .byte       "x", 0
 s_cc:       .byte       "C"
 s_c1ctl:    .byte       "#c1/consctl", 0
