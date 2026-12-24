@@ -26,6 +26,7 @@ const path = require('path');
 const hydrafs = require('../sim/tools/hydrafs.js');
 const { createXmodemPeer } = require('../sim/lib/xmpeer.js');
 const numtest = require('./numtest.js');
+const hyfuzz = require('./hyfuzz.js');
 const { VT, DEC_ASCII } = require('../../base/sim/lib/vt.js');
 const { createWin32Input } = require('../../base/sim/lib/win32in.js');
 const { defaultModules } = require('../../base/sim/lib/machine.js');
@@ -1897,7 +1898,60 @@ const HYSCOPES_LINES = [
   ['(tl {(+ 1 2)})', '3'],
   ['ps', '<function>(scope)'],
 ];
-// ... and with a collection before every allocation (hylang -g)
+// Values as text and back (docs/design/plans/FREEZE.md), with a collection before every allocation (hylang -g)
+const HYWIRE_G = [
+  ['(def {f} (freeze [1 -3 1/3 123456789012345678901234567890 :atom \\} "a\\n" {1 {:three NIL}} (hash-create {{:a 1} {"b" {2 3}}})]))', 'NIL'],
+  ['f', '"{1 -3 1/3 123456789012345678901234567890 :atom \\\\rcurly \\"a\\\\n\\" {1 {:three NIL}} (hash {:a 1} {\\"b\\" {2 3}})}"'],
+  ['(eq (freeze (thaw f)) f)', 'T'],
+  ['(thaw "(hash {:a 1} {1.5 2} {:b 1})")', 'Error: A hash key must be an atom, a string or an integer, not 1.5'],
+  ['(thaw "{1 (hash {:a (def {x} T)})}")', 'Error: \'thaw\': there\'s code in it, and no scope to put it in: (def {x} T)'],
+  ['(freeze [1 (to-atom "a b")])', 'Error: \'freeze\': it has a name that can\'t be written: :a b'],
+  ['(def {s} (new-scope {+ * list if zero? -}))', 'NIL'],
+  ['(def {f} (freeze (let {{k 2} {l {1 \\b}}} (fn {x} {list (* k x) l x}))))', 'NIL'],
+  ['f', '"(fn {x} {list (* k x) l x} {k 2} {l {1 \\\\b}})"'],
+  ['(def {b} (thaw f s))', 'NIL'],
+  ['(b 4)', '{8 {1 \\b} 4}'],
+  ['(eq (freeze b) f)', 'T'],
+  ['((thaw "(fn {n} {if (zero? n) :done (me (- n 1))} {me})" s) 3)', ':done'],
+  ['((thaw "(fn {} {list a b c d (e 1)} {a 1} {b {2 (hash {:x 3})}} {c 5} {d 6} {e (fn {x} {+ x a} {a 9})})" s))', '{1 {2 <hash>{{:x 3}}} 5 6 10}'],
+  ['(thaw "(fn {x} {x} {a (f 1)})" s)', 'Error: \'thaw\': there\'s code in it that isn\'t a function: (f 1)'],
+];
+// Stopped runs as text and back, with a collection before every allocation (hylang -g)
+const HYRUNS_G = [
+  ['(def {s} (new-scope {+ list cons len each hash-put def fn pause}))', 'NIL'],
+  ['(def {ask} (fn {x} {pause (fn {k} {k})}))', 'NIL'],
+  ['(s {(def {ask} (fn {x} {pause (fn {k} {k})}))})', 'NIL'],
+  ['(def {h} (hash-create {{:n 1 :t} :u}))', 'NIL'],
+  ['(fun {go h} {let {{q {ask ("b" 1)}} {c (cons 1)}} (each {x {1 2}} (hash-put h {:me h}) (list (ask x) c)) (c q)})', 'NIL'],
+  ['(def {k} (prompt (go (hash-create {{:n 1 :t} :u}))))', 'NIL'],
+  ['(def {f} (freeze k))', 'NIL'],
+  ['f', '"(run 1 {{2 3 {c} (the list)} {18 3 x {(hash-put h {:me h}) (list (ask x) c)} NIL {2}} {12 2 {(c q)}}} {(env 0 {h (at 4)}) (env 1 {q (in 2 {ask (\\"b\\" 1)})} {c (bound (the cons) 1)}) (env 2 {x 1}) (hash {:n 1 :t} {:me (at 4)} :u)})"'],
+  ['(def {b} ((thaw f s) 5))', 'NIL'],
+  ['(eq (freeze b) (freeze (k 5)))', 'T'],
+  ['(thaw "(run 1 {{2 0 NIL (the +) x}} {(hash {:a 1} {:a 2})})" s)', 'Error: \'thaw\': it isn\'t a run that was frozen'],
+  ['(thaw "(run 1 {} {(hash {:a 1} {:a 2})})" s)', 'Error: \'thaw\': it isn\'t a run that was frozen'],
+  ['((thaw "(run 1 {{2 0 NIL (bound (the +) 1) 3 2}} {(env 0 {a 1})})" s) 4)', '10'],
+];
+// What a stopped run's text has: the frames' codes and their words (eval.inc's K_*, forms.inc's W_*), as runs.inc last had them
+// (FRAMES_CRC, with RUN_VERSION: another whenever they change, or a text from before would be read wrong); and the words it says
+// each frame has, as many as eval.inc does.  What's wrong, a list
+function hyFrames() {
+  const dir = path.join(__dirname, '../modules/hylang'), src = n => fs.readFileSync(path.join(dir, n), 'latin1'), bad = [];
+  const frames = [...src('eval.inc').matchAll(/^(K_[A-Z0-9]+) += (\d+) +; (\[[^\]]*\])/gm)].map(m => m.slice(1, 4));
+  const walks = [...src('forms.inc').matchAll(/^(W_[A-Z]+) += (\d+)/gm)].map(m => m.slice(1, 3));
+  const text = Buffer.from([...frames, ...walks].map(f => f.join(' ') + '\n').join('')), crc = require('../tools/romimg.js').crc16(i => text[i], text.length);
+  const runs = src('runs.inc'), last = parseInt(/^FRAMES_CRC += \$([0-9A-F]{4})/m.exec(runs)[1], 16);
+  if (crc !== last) bad.push("hylang's frames aren't those runs.inc has: another RUN_VERSION (and its fz_kinds), then FRAMES_CRC = $" + crc.toString(16).toUpperCase().padStart(4, '0'));
+  const words = {}; for (const m of runs.matchAll(/FRAME +"([a-z0-9]+)".*\r?\n +\.byte +(.*)/g)) words['fzo_' + m[1]] = m[2].match(/RW_[A-Z0-9]+/g).length - 1;
+  const at = runs.slice(runs.indexOf('fz_offs:'), runs.indexOf('* - fz_offs')).replace(/;.*/g, '').match(/\$FF|fzo_[a-z0-9]+/g);
+  if (at.length !== frames.length) bad.push('runs.inc has ' + at.length + ' frames, eval.inc ' + frames.length);
+  frames.forEach(([name, , w], i) => {
+    const n = name === 'K_ARG' ? 3 : w.slice(1, -1).split(' ').filter(x => x).length;   // (A call's: ee, cr and cf, its arguments as they come)
+    if (at[i] !== '$FF' && words[at[i]] !== n) bad.push(name + ': ' + words[at[i]] + ' words in runs.inc, not ' + n);
+  });
+  return bad;
+}
+// The closed scopes' lines with a collection before every allocation (hylang -g)
 const HYSCOPES_G = [
   ['(def {page} (new-scope {+ def fn hash-create hash-get {give (fn {x} {def {got} x})} {ask (fn {f x} {f x})}}))', 'NIL'],
   ['(page {(def {add} (fn {x} {+ x 5})) (give (hash-create {{:a {1 2}}})) (ask add 4)})', '9'],
@@ -16581,6 +16635,55 @@ module.exports = {
       init: 't_rc', cycles: 1500e6,
       machine: { input: '\u0101hylang -g\r' + HYSCOPES_G.map(l => '\u0101' + l[0] + '\r').join('') + '\u0101exit\r' },
       expect: [...HYSCOPES_G.map(l => 'hylang> ' + l[0] + '\n=> ' + l[1] + '\n'), 'hylang> exit\n=> exit\n'],
+    },
+    {
+      name: 'hywire', what: 'hylang\'s values as text and back, with nothing run (docs/design/plans/FREEZE.md): hywire.hl as a script (danlang\'s checks of freeze and thaw, and what it says of the odd ones, word for word: data, code refused, functions into a scope; texts longer than the reader\'s room, strings and lists at their most, a file\'s too; what a text leaves behind)',
+      init: 't_rc', cycles: 500e6,
+      get machine() {
+        return { sd: hylangCard(this.name), input: '\u0101cd /sd/0; hylang hywire.hl; echo status $status\r' };
+      },
+      expect: ['hywire.hl; echo status $status\n161 checks, 0 failed\nstatus\n%'],
+    },
+    {
+      name: 'hywireg', what: 'hylang\'s values as text and back with a collection before every allocation (hylang -g): data, a function and its variables, one that calls itself, errors part-way',
+      init: 't_rc', cycles: 1500e6,
+      machine: { input: '\u0101hylang -g\r' + HYWIRE_G.map(l => '\u0101' + l[0] + '\r').join('') + '\u0101exit\r' },
+      expect: [...HYWIRE_G.map(l => 'hylang> ' + l[0] + '\n=> ' + l[1] + '\n'), 'hylang> exit\n=> exit\n'],
+    },
+    {
+      name: 'hyruns', what: 'hylang\'s stopped runs as text and back (docs/design/plans/FREEZE.md): hyruns.hl as a script: danlang\'s checks; a run stopped in each kind of frame, in memory and through text into a scope each time it stops; values of every kind, what\'s shared, code with values in it; some 170 texts that aren\'t runs; then one hylang\'s run gone on with by another; and the frames as the text\'s version has them',
+      init: 't_rc', cycles: 500e6,
+      get machine() {
+        const files = {
+          'save.hl': '(write-file "run.tmp" (freeze (prompt (let {{a {1 2}} {n 3}} (cons (+ n (pause (fn {k} {k}))) a)))))\n',
+          'more.hl': '(print ((thaw (read-file "run.tmp") (new-scope {+ cons})) 4))\n' };
+        return { sd: hylangCard(this.name, files), input: '\u0101cd /sd/0; hylang hyruns.hl; echo status $status; hylang save.hl; hylang more.hl\r' };
+      },
+      expect: ['hylang more.hl\n277 checks, 0 failed\nstatus\n{7 1 2}\n%'],
+      check: () => hyFrames(),
+    },
+    {
+      name: 'hyrunsg', what: 'hylang\'s stopped runs as text and back with a collection before every allocation (hylang -g): a loop\'s, with a hash that\'s in itself, code, a partially applied built-in; one that isn\'t a run',
+      init: 't_rc', cycles: 1500e6,
+      machine: { input: '\u0101hylang -g\r' + HYRUNS_G.map(l => '\u0101' + l[0] + '\r').join('') + '\u0101exit\r' },
+      expect: [...HYRUNS_G.map(l => 'hylang> ' + l[0] + '\n=> ' + l[1] + '\n'), 'hylang> exit\n=> exit\n'],
+    },
+    {
+      name: 'hydamaged', what: 'thaw given 480 damaged texts (tests/hyfuzz.js; docs/design/plans/FREEZE.md): good ones, runs above all, each changed in a place or three; each one thawed into a scope, called if it can be, frozen and thawed again; hylang right after every 60',
+      init: 't_rc', cycles: 900e6,
+      get machine() {
+        const [seed, count] = (process.env.HYDAMAGED || '1 480').split(' ').map(Number);
+        this.files = hyfuzz.scripts(seed, count);
+        return { sd: hylangCard(this.name, this.files), input: '\u0101cd /sd/0; ' + Object.keys(this.files).map(n => 'hylang ' + n).join('; ') + '; echo status $status\r' };
+      },
+      expect: [' wrong\nstatus\n%'],
+      check(m, out) {
+        const s = hyfuzz.said(out), scripts = Object.keys(this.files).length, bad = [];
+        if (s.ended !== scripts) bad.push((scripts - s.ended) + ' of the scripts didn\'t come to their end');
+        if (s.wrong) bad.push(s.wrong + ' wrong');
+        if (s.called < s.refused / 10 || !s.values) bad.push('only ' + s.called + ' texts could be called, ' + s.values + ' were data: are hyfuzz.js\'s good ones good still?');
+        return bad;
+      },
     },
     {
       name: 'hystop', what: 'Ctrl-C to hylang\'s built-ins whose own work never ends or takes minutes (docs/design/plans/SCOPES.md, step 7a): eq, neq, cmp, <, max, elem?, index-of and sort of values that hold themselves, or of 60 levels each the one below twice; range, a long string not found (index-of, str-split, str-replace), copy-file of a file with no end: each the error interrupted; strings that grow past the most (repr, format, str-repeat, str-join ...) ended by it, with no Ctrl-C; a value with no end printed, stopped; then the session as it was',

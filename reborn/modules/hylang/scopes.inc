@@ -181,6 +181,25 @@ cs_code:
 cs_rts:
             rts
 
+; hv = a scope's cell, with no names (thaw's too, for what's in a text).  OUT: C = 1 if there's no room
+cs_empty:
+            lda         #PK_SCOPE
+            jsr         cell_alloc
+            bcs         @rts
+            ldy         #CS_CHAINS * 2                      ; (Its chains: each its end, the cell)
+:
+            lda         hv
+            sta         (hp),y
+            iny
+            lda         hv + 1
+            sta         (hp),y
+            iny
+            cpy         #(CS_CHAINS + CS_BUCKETS) * 2
+            bcc         :-
+            clc
+@rts:
+            rts
+
 ; ex, a note: on-note's function is the program's, so it's called through the bridge
 cs_note:
             PUSHV       nt_f
@@ -261,22 +280,11 @@ cs_new:
             LDAX        s_csmany
             bra         cs_error
 :
-            lda         #PK_SCOPE
-            jsr         cell_alloc
+            jsr         cs_empty
             bcc         @lb964
             jmp         cs_rts
 @lb964:
             MOVW        w_head, hv
-            ldy         #CS_CHAINS * 2                      ; (Its chains: each its end, the cell)
-:
-            lda         w_head
-            sta         (hp),y
-            iny
-            lda         w_head + 1
-            sta         (hp),y
-            iny
-            cpy         #(CS_CHAINS + CS_BUCKETS) * 2
-            bcc         :-
             jsr         cs_options
             bcc         :+
             rts
@@ -1865,6 +1873,18 @@ w_iscode:
             jsr         nu_begin
             LDAX        s_cscode
             jsr         msg_out
+            jsr         w_short
+            jsr         nu_end
+            bcs         w_nomem2
+            jsr         w_inval
+            bcs         w_nomem2
+            jmp         w_error
+w_inval:
+            LDHQ        s_inval, 5
+            jmp         cs_code
+
+; ex out as print shows it, its first W_SHOWN characters (freeze.inc's too)
+w_short:
             MOVW        w_n, cap_len
             lda         cap_over
             sta         w_o
@@ -1890,14 +1910,7 @@ w_iscode:
             LDAX        s_dots
             jsr         msg_out
 :
-            jsr         nu_end
-            bcs         w_nomem2
-            jsr         w_inval
-            bcs         w_nomem2
-            jmp         w_error
-w_inval:
-            LDHQ        s_inval, 5
-            jmp         cs_code
+            rts
 
 ; ex, partially applied: a scope is itself; one that's wrapped too, but home it's what it was; any other is wrapped
 w_apartial:

@@ -1418,54 +1418,8 @@ bi_read:
             LDAX        s_yexpects
             jmp         y_fnerr0
 :
-            jsr         y_arg0                              ; (Its bytes: the reader's text)
-            jsr         deref
-            lda         (hp)
-            sta         t_len
-            ldy         #1
-            lda         (hp),y
-            sta         t_len + 1
-            cmp         #>TEXT_SIZE
-            bcc         :+
-            LDAX        s_readlong
-            jmp         y_error
-:
-            ldy         #2
-            lda         (hp),y
-            pha
-            iny
-            lda         (hp),y
-            tax
-            pla
-            jsr         blob_data
-            MOVW        y_i, t_len
-            LDAX        text
-            sta         nb
-            stx         nb + 1
-@copy:
-            lda         y_i
-            ora         y_i + 1
-            beq         @copied
-            lda         (hp)
-            sta         (nb)
-            inc         hp
-            bne         :+
-            inc         hp + 1
-:
-            inc         nb
-            bne         :+
-            inc         nb + 1
-:
-            lda         y_i
-            bne         :+
-            dec         y_i + 1
-:
-            dec         y_i
-            bra         @copy
-@copied:
-            lda         #0
-            sta         (nb)
-            FARN        2, read_text
+            jsr         y_arg0
+            FARN        2, read_string
             bcc         :+
             jmp         y_nomem
 :
@@ -1907,7 +1861,6 @@ s_yabyte:    .byte       "a byte must be an integer", 0
 s_save2:    .byte       "Second parameter to 'save' must be a string", 0
 s_save3:    .byte       "Parameters 3+ for function 'save' must be atoms", 0
 s_saveboth: .byte       "File exists but neither ':append' nor ':overwrite' were specified", 0
-s_readlong: .byte       "'read': Too long: a text of more than 4095 bytes", 0
 s_readerr:  .byte       "'read': ", 0
 s_readmiss: .byte       "'read': missing ", 0
 

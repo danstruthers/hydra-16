@@ -83,8 +83,9 @@ doesn't wait, `READ_NOW`;
 a program in hylang can also wait in the middle of its code (`start`, `await`, `await-any`, `nap`), over danlang's `prompt` and
 `pause`: a run stopped part-way, and the rest of it a function.  And hylang runs code that isn't the program's in a closed
 scope (`new-scope`): only the names it's given, and a limit on its time, by the kernel's `ALARM`, and on its memory
-([SCOPES.md](plans/SCOPES.md)).  [EVENTS.md](plans/EVENTS.md), whose `freeze`, `thaw` and
-`seal` are to come; not tried on the board yet.
+([SCOPES.md](plans/SCOPES.md)).  It writes data, functions and the rest of a stopped run as text, and reads them back
+(`freeze`, `thaw`: [FREEZE.md](plans/FREEZE.md)), so a program can go on after a restart, or in another hylang.
+[EVENTS.md](plans/EVENTS.md), whose `seal` is to come; not tried on the board yet.
 
 ```
 PASS boot    the kernel boots, POST finds nothing wrong; init runs hello and waits for it  (0 checks, 7.2M cycles)

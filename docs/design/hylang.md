@@ -30,7 +30,7 @@ first, with its checks, then in hylang.  What only the Hydra has is checked by a
 | Area | hylang | Why |
 | :--- | :----- | :-- |
 | **Integers** | Up to 255 bytes (about 614 digits; danlang's have no limit), each step of working one out too (a product, a rational's parts); past that, the error `Too big: an integer past 255 bytes`; 15 bits in the value, an object past that | Most numbers are small; the rest costs only when used |
-| **Reading** | 255 brackets open at once; a name or a number of 255 bytes at most; a word or an expression typed at the REPL of 4,096 bytes at most; a value printed 255 lists deep (deeper: `...`) | The reader's and the printer's stacks, in the task's RAM |
+| **Reading** | 255 brackets open at once; a name or a number of 255 bytes at most; a word or an expression typed at the REPL, and a string in a text or a file, of 4,096 bytes at most; a value printed 255 lists deep (deeper: `...`) | The reader's and the printer's stacks, in the task's RAM |
 | **Strings made** | 8,184 bytes at most for one string made by `+`, `format`, `repr`, `output-of` ... (those it's made in, nested, together) | A capture bank, and a blob's most |
 | **Call depth** | 2,500 frames nested, about as many calls not in tail position (danlang 10,000); deeper is danlang's error, `Too deep: more than 2500 calls nested` | The evaluation stack: 6K in the task's RAM, spilled to 4 banks (32K) |
 | **`range`, strings, lists** | As memory allows (danlang caps `range` at 1,000,000) | Memory |
@@ -38,6 +38,7 @@ first, with its checks, then in hylang.  What only the Hydra has is checked by a
 | **Streams** | Over the system's fds: `stdin`, `stdout`, `stderr` are fds 0-2; `output-of` points fd 1 at a buffer meanwhile.  `ready` takes 16 streams at most, of 4 servers (danlang: any number), and `:keys` among them | `FD_WAIT`'s limits |
 | **Ctrl-C** | The window's `interrupt` note: the error `interrupted` (`:intr`) at the next call or loop step, made once (it stops what it reaches as any error does, so `try`'s handler runs; in a closed scope's run, again till the run has ended); `on-note`'s function, if there is one, is given it first, as danlang's.  The built-ins that can run long (`eq`, `cmp`, `repr`, `range`, `str-replace` ...) stop for it too | As forth's THROW -28 |
 | **Closed scopes** (`new-scope`) | With `:library`, each of the library's functions is copied the first time it's used there, so one that needs a built-in the scope hasn't got is an error then (danlang: as the scope's made).  A time limit is to the tick (5 ms), and doesn't end a wait: the error comes after it.  `on-note` can't be used in one.  A scope that's given `poke`, `bank-write` or `sys` can reach all of hylang's memory, and one given `sys-alarm` can put its time limit off | The library takes seconds to load; the kernel's `ALARM` wakes nobody |
+| **`freeze`, `thaw`** | A text of 8,184 characters at most (danlang's 4 million), so a run about 220 calls deep; a string in it of 4,096 bytes; 250 lists nested.  Data and functions are danlang's text, byte for byte.  A stopped run is the Hydra's own, `(run ...)`, with a version: danlang can't go on with it, nor another version of hylang.  It keeps a hash's tags and a method's own view of its hash, which danlang's loses | A string's most, the reader's room; a run is the inside of one evaluator |
 | **`random`** | A generator (a 16-bit xorshift) seeded by the tick count as it's first wanted | |
 | **Start-up** | `/lib/hylang/globals.hl` (danlang's `globals.dl`) as it is when loaded, from a snapshot in the ROM (the module `hysnap`, made at the build); a ROM without it, loaded as text.  A login shell (`hylang -l`) then runs `#fx/lib/hylang/login.hl`: its namespace made, then `/lib/hylang/profile.hl` (the shell's, below) | Loaded as text, it takes 8 M cycles (2.3 s); from the snapshot, 286,000 (0.08 s) |
 | **Files** | `.hl` (the suite keeps danlang's `.dl` names, loaded by their whole names) | |
@@ -367,6 +368,12 @@ The plan has it whole; in short:
   whose note only sets the bit.  The memory is looked at after each collection (`lim_look`), and one is made after each 16K
   if more's in use than the limit lets (`lim_due`).  The code under `notes` must not use `FARN` (it isn't re-entrant), so it
   maps the bank itself.
+* **`freeze` and `thaw`** (`freeze.inc` and `runs.inc`, in a library module of hylang's own, `hywire`; [FREEZE.md](plans/FREEZE.md)):
+  danlang's.  The writer has the printer's leaves, and `thaw` the reader's tree, with the scope's names; both keep what's still
+  to do on the evaluation stack, so neither recurses.  A stopped run is written frame by frame, by a table (`fz_kinds`) that
+  says what each word of each frame is, and read back by the same table, each word checked: the evaluator trusts its stack,
+  and anyone may have changed the text.  What's shared, a scope's variables and the hashes, goes by number.  A frame changed
+  in `eval.inc` or `forms.inc` needs the table changed and `RUN_VERSION` made one more (the `hyruns` test says so).
 * **Numbers** (`numlib.inc`, `numbi.inc`, `numbits.inc`, in the third bank, on the numbers library, the module
   `numbers`: [NUMBERS.md](plans/NUMBERS.md)): a number is a fixnum, or a cell: `PK_SNUM` (its bytes in the
   stored format in the cell itself, 7 or fewer: [NUMSPEED.md](plans/NUMSPEED.md)'s step 9) or `PK_NUMBER`
@@ -411,7 +418,8 @@ The plan has it whole; in short:
   output, the evaluation stack): the most of that code is kept in the fourth bank and copied to the RAM as hylang
   starts (`hylang.cfg`'s DATA4), so the first bank's room is the evaluator's.  `+`, `-`, `1+`, `1-`, `zero?`,
   `one?` and the comparisons work fixnums in the first bank (`bi_fast`), without a far call.  The Hydra layers
-  are library modules beside it.
+  are library modules beside it, and so is `hywire`, linked with it: its number, in both, says they were built together
+  (`tools/hysnap.js`).
 * **Budgets** (at 3.58 MHz, the library loaded; each from the REPL's echo to its `=>`, a difference of two lines'
   times so the REPL's own work drops out): start-up from the snapshot to the first prompt 300,000 cycles (286,000);
   a parameter looked up 300 (279; compiled, 13); a call of a function of two arguments 4,000 (3,683; compiled,

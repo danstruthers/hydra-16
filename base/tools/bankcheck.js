@@ -29,7 +29,7 @@ const OPS = new Set(('adc and asl bbr0 bbr1 bbr2 bbr3 bbr4 bbr5 bbr6 bbr7 bbs0 b
 // A segment's bank: 1 for CODE, RODATA and HEADER, n for CODEn and RODATAn; 0 for RAM's (DATA, BSS, ZEROPAGE ...)
 function bankOf(seg) {
   if (/^(CODE|RODATA|HEADER)$/.test(seg)) return 1;
-  const m = /^(CODE|RODATA)([2-8])$/.exec(seg);
+  const m = /^(CODE|RODATA)([2-9])$/.exec(seg);                               // (9: hylang's library module's)
   return m ? +m[2] : 0;
 }
 
