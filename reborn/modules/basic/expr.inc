@@ -1319,6 +1319,7 @@ fn_tab:
             FN          K_SHR, F_SHR, ET_NUM, 2, 2, "NN"
             FN          K_SIN, F_SIN, ET_NUM, 1, 1, "N"
             FN          K_SPACE, F_SPACE, ET_STR, 1, 1, "N"
+            FN          K_SPEED, F_SPEED, ET_STR, 0, 0, ""
             FN          K_SQR, F_SQR, ET_NUM, 1, 1, "N"
             FN          K_STATUS, F_STATUS, ET_NUM, 0, 0, ""
             FN          K_STR, F_STR, ET_STR, 1, 2, "NS"

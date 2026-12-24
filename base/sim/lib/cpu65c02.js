@@ -6,6 +6,10 @@
 // The CPU keeps the cycle count (cyc) and, for the instruction being run, the cycle of its data access (ioAt:
 // its last cycle, near enough), which the bus brings the devices up to for an I/O access.  step() runs one
 // instruction; interrupt(vec) takes an interrupt.  No Node.js: it runs anywhere.
+//   A 2.0A board's two speeds (the bus sets them: machine.js).  cyc counts periods of the VIA's 7.16 MHz clock there, a
+// fast cycle one of them; an even count starts in the 3.58 MHz clock's high half, an odd one in its low half.  A slow
+// access waits for that clock: the bus adds its extra periods to wait, and to ioAt.  In slow mode (cpu.slow, W7) every
+// cycle is one of the 3.58 MHz clock's: two periods, the first cycle one more if it has to wait for the low half.
 'use strict';
 
 // W65C02S cycles per opcode (WDC data sheet), before the extras: +1 for a page crossed by an indexed read
@@ -25,7 +29,7 @@ function createCpu(bus) {
   const { rd, wr } = bus;
   const pushed = bus.pushed || (() => {});
   let A = 0, X = 0, Y = 0, S = 0xFD, P = 0x34, PC = 0;
-  const cpu = { cyc: 0, ioAt: 0, waiting: false, halted: '', lastPC: 0, where: bus.where || (() => '') };
+  const cpu = { cyc: 0, ioAt: 0, wait: 0, slow: false, waiting: false, halted: '', lastPC: 0, where: bus.where || (() => '') };
   Object.defineProperties(cpu, {                              // (The registers, for a trace or a report)
     A: { get: () => A, set: v => { A = v; } }, X: { get: () => X, set: v => { X = v; } }, Y: { get: () => Y, set: v => { Y = v; } },
     S: { get: () => S, set: v => { S = v; } }, P: { get: () => P, set: v => { P = v; } }, PC: { get: () => PC, set: v => { PC = v; } },
@@ -53,13 +57,13 @@ function createCpu(bus) {
     extra = 1;
     const b = 1 - (P & C), r = A - v - b; let lo = (A & 15) - (v & 15) - b, hi = (A >> 4) - (v >> 4);
     if (lo < 0) { lo -= 6; hi--; } if (hi < 0) hi -= 6;
-    P = (P & ~C) | (r >= 0 ? C : 0); A = setNZ(((hi << 4) | (lo & 15)) & 0xFF);
+    P = (P & ~(C | Vf)) | (r >= 0 ? C : 0) | ((A ^ v) & (A ^ r) & 0x80 ? Vf : 0); A = setNZ(((hi << 4) | (lo & 15)) & 0xFF);
   }
   const cmp = (r, v) => { const t = r - v; P = (P & ~C) | (t >= 0 ? C : 0); setNZ(t & 0xFF); };
   function irq(vec, brk) { push(PC >> 8); push(PC & 0xFF); push((P | 0x20) & (brk ? 0xFF : ~B)); P = (P | I) & ~D; PC = vec; }
 
   // An interrupt (IRQ: 7 cycles)
-  cpu.interrupt = vec => { irq(vec, false); cpu.cyc += 7; };
+  cpu.interrupt = vec => { irq(vec, false); cpu.cyc += cpu.slow ? 15 - (cpu.cyc & 1) : 7; };
   // RESET: the vector at $FFFC, IRQs off
   cpu.reset = () => { P = (P | I) & ~D; PC = rd16(0xFFFC); cpu.waiting = false; };
   // The instruction being run: its opcode, a page crossed by its indexing, its extra cycles; and its addressing
@@ -85,7 +89,8 @@ function createCpu(bus) {
     cpu.lastPC = PC;
     op = fetch();
     crossed = 0; extra = 0;
-    cpu.ioAt = cpu.cyc + CYC[op] - 1;                         // (Its data access: the last cycle, near enough)
+    const slow = cpu.slow, from = slow ? cpu.cyc + 1 - (cpu.cyc & 1) : cpu.cyc;   // (W7 written: from the next instruction)
+    cpu.ioAt = slow ? from + 2 * CYC[op] - 1 : from + CYC[op] - 1 + cpu.wait;   // (Its data access: the last cycle, near enough)
     let a, v, t, z;
     switch (op) {
       case 0x00: PC = (PC + 1) & 0xFFFF; irq(vector(), true); break;                   // BRK
@@ -157,7 +162,8 @@ function createCpu(bus) {
       case 0x7F: z = fetch(); br(!((rd(z) >> 7) & 1)); break; case 0xFF: z = fetch(); br((rd(z) >> 7) & 1); break; case 0x77: z = fetch(); wr(z, rd(z) & 0x7F); break; case 0xF7: z = fetch(); wr(z, rd(z) | 0x80); break;
       default: bad();                                                                    // (None: every opcode is above)
     }
-    cpu.cyc += CYC[op] + extra + (crossed && PAGE_X[op] ? 1 : 0);
+    const n = CYC[op] + extra + (crossed && PAGE_X[op] ? 1 : 0);
+    cpu.cyc = from + (slow ? 2 * n : n + cpu.wait); cpu.wait = 0;
   };
   return cpu;
 }

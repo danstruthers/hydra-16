@@ -147,7 +147,9 @@ far_copy:
 @chunk:
             lda         cn
             ora         cn + 1
-            beq         @done
+            bne         :+
+            jmp         code_sel
+:
             ldy         #FBUF                               ; (FBUF bytes, or what's left)
             lda         cn + 1
             bne         :+
@@ -158,29 +160,71 @@ far_copy:
 :
             sty         fk
             jsr         ca_sel
+            ldx         ca + 1                              ; (All in this bank, and ca after it: straight)
+            clc
+            lda         ca
+            adc         fk
             ldy         #0
+            bcc         :+
+            inx
+            cpx         #WIN_END
+            bcs         @aslow
 :
-            jsr         ca_rd
+            pha
+:
+            lda         (ca),y
             sta         fbuf,y
             iny
             cpy         fk
             bne         :-
+            pla
+            sta         ca
+            stx         ca + 1
+            bra         @b
+@aslow:
+            jsr         ca_rd
+            sta         fbuf,y
+            iny
+            cpy         fk
+            bne         @aslow
+@b:
             jsr         cb_sel
+            ldx         cb + 1
+            clc
+            lda         cb
+            adc         fk
             ldy         #0
+            bcc         :+
+            inx
+            cpx         #WIN_END
+            bcs         @bslow
 :
+            pha
+:
+            lda         fbuf,y
+            sta         (cb),y
+            iny
+            cpy         fk
+            bne         :-
+            pla
+            sta         cb
+            stx         cb + 1
+            bra         @bdone
+@bslow:
             lda         fbuf,y
             jsr         cb_wr
             iny
             cpy         fk
-            bne         :-
+            bne         @bslow
+@bdone:
             lda         cn
             sec
             sbc         fk
             sta         cn
-            bcs         @chunk
+            bcs         :+
             dec         cn + 1
-            bra         @chunk
-@done:
+:
+            jmp         @chunk
 code_sel:
             pha
             lda         cbank

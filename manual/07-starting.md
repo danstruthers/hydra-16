@@ -46,9 +46,11 @@ at once, but you can slide the scroll to see any part.
 | $0000-$7FFF | **Task RAM**: 32K of U7, the running task's own | T |
 | $8000-$9FFF | A **RAM bank**: 8K of the memory cards or the shared RAM | The RAM bank register ($00), and U |
 | $A000-$DFFF | A **paged ROM bank**: 16K of the paged ROM chips | The ROM bank register ($01) |
-| $E000-$FEFF | A **kernel ROM page**: 8K of U6 | W |
+| $E000-$EFFF | A **kernel ROM page**: 4K of U6 | W |
+| $F000-$FEFF | The kernel ROM's **page 0**: the first 4K of U6, always there | (fixed) |
 | $FF00-$FFEF | The **I/O ports**: the chips that talk to the world | (fixed) |
 | $FFF0-$FFF3 | The registers **T, U, V, W** | (fixed) |
+| $FFF4 | The **switch register**: the switches on J8 (section 4.6) | (fixed) |
 | $FFFE-$FFFF | The **vector RAM**: where interrupts go | V, or the interrupt |
 
 The four registers at $FFF0 to $FFF3 are the Hydra's own:
@@ -58,12 +60,19 @@ The four registers at $FFF0 to $FFF3 are the Hydra's own:
 | T | $FFF0 | The **task**: which 32K of U7 is at $0000-$7FFF |
 | U | $FFF1 | Which 16 of the shared RAM's 256 banks are banks $F0-$FF |
 | V | $FFF2 | Which interrupt address the 65C02 reads when no interrupt is waiting |
-| W | $FFF3 | The **kernel ROM page** at $E000-$FEFF |
+| W | $FFF3 | The **kernel ROM page** at $E000-$EFFF, and the processor's speed |
+
+W's lower seven bits, W0 to W6, choose one of the kernel ROM's 127 other pages, 1 to 127, for $E000-$EFFF. Its top
+bit, **W7**, chooses the processor's speed: 0 for 7.16 MHz, and 1 for 3.58 MHz, called **slow mode**. (On a 1.8D
+board, W chooses one of 16 pages of 8K, which fill all of $E000-$FEFF, and the speed is set by a jumper.)
+
+Each task has a speed of its own, so one program can run in slow mode while the others run at full speed. In rc,
+`speed slow` and a command run that command in slow mode (Chapter 11).
 
 And two more registers belong to each task: the **RAM bank register**, written at address $00, and the **ROM bank
 register**, written at $01. Each task has its own pair, so each task can look at a different bank. (On the board,
-four 74LS219 chips, IC1 to IC4, are tiny memories that keep every task's bank registers. The other four, IC5 to
-IC8, are the vector RAM.)
+two memory chips keep every task's bank registers: U16 the RAM bank registers, and U39 the ROM bank registers. A
+third, U46, is the vector RAM. On a 1.8D board, eight 74LS219 chips, IC1 to IC8, do these jobs.)
 
 > **HOW IT WORKS:** Addresses $00 and $01 are also the first two bytes of each task's zero page. Writing them sets
 > both the bank register and the RAM behind it, so a program can read back the bank it chose from the same address.
@@ -117,10 +126,12 @@ Here is everything the Hydra does, from the reset to the prompt.
 
 ### Step 1: The reset
 
-The reset vector points to address $E000, in the kernel ROM. But which kernel ROM page is there? The W register
-isn't cleared by a reset, so it could be any of the sixteen. That's why every page has the same instruction at
-$E000: `STZ W_REGISTER`, which stores zero in W. The very next instruction comes from page 0, wherever the
-processor started, and page 0 goes on with the start.
+The reset vector points into page 0 of the kernel ROM, at $F000-$FFFF, which is always there, whatever W holds. W
+isn't cleared by a reset, so it could hold anything: any page at $E000, and either speed. So the kernel sets W
+first, choosing its speed and its page.
+
+> **NOTE:** On a 1.8D board, W chooses the page for all of $E000-$FFFF, reset vector and all, so every page has a
+> copy of page 0 in its top half, at $F000-$FFFF. Whatever W holds, the start is the same.
 
 The kernel turns off interrupts, chooses task 0 (it stores 0 in T), and sets up its stack.
 
@@ -147,7 +158,7 @@ else depends on, and prints what it found:
 
 ```text
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
-RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000
+RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
 POST ok
 ```
 
@@ -160,11 +171,11 @@ The first line tests the task registers and the kernel ROM pages:
 | `OS` | The same, at $03FF, in HydraOS's area | The same |
 | `HI` | The same, at $7FF0, near the top of the task's 32K | The same |
 | `SH` | Shared bank $F0, written by task 0 and read by task 1 | `S` if it's shared, as it should be; `X` if not |
-| `W` | Each kernel ROM page has its own number at $FDFF; POST chose each page with W and read it | The W lines that didn't choose their page. 0 is good. |
+| `W` | Each kernel ROM page has its own number in it; POST chose each page with W and read it | The W lines that didn't choose their page. 0 is good. |
 
 The second line tests the RAM banks. `U:` is the U register's lines. Then comes one item for each RAM chip and
-module it tested: the first bank of each shared RAM chip (banks $F0, $F4, $F8 and $FC) and the first bank of each
-RAM module it found ($00 for module 0, $10 for module 1, and so on). Each item looks like `bb:x/dd/aaaa`:
+module it tested: the first bank of each quarter of the shared RAM (banks $F0, $F4, $F8 and $FC) and the first
+bank of each RAM module it found ($00 for module 0, $10 for module 1, and so on). Each item looks like `bb:x/dd/aaaa`:
 
 | Part | What it shows |
 |---|---|
@@ -185,7 +196,7 @@ POST also counts the RAM modules on the memory cards (it tries each of the 15 po
 how many it found, in hex:
 
 ```text
-RAM modules: 01
+RAM modules: 03
 ```
 
 If a <kbd>T</kbd> was typed while POST ran, the Hydra starts the **hardware test** now, instead of HydraOS (section
@@ -193,7 +204,7 @@ If a <kbd>T</kbd> was typed while POST ran, the Hydra starts the **hardware test
 
 The kernel keeps a copy of everything it prints from here on. Any time later, you can read it again:
 
-<!-- session --modules 1
+<!-- session --modules 3
 -->
 
 ```session
@@ -201,9 +212,9 @@ The kernel keeps a copy of everything it prints from here on. Any time later, yo
 
 Hydra-16: kernel 0.1, ABI 1
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
-RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000
+RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
 POST ok
-RAM modules: 01
+RAM modules: 03
 task F: storage
 task E: kdev
 task 1: init
@@ -213,8 +224,8 @@ task 1: init
 
 An **interrupt** is a signal from a chip that says "I need attention now": a key has arrived at the serial port, a
 timer has run out, the sound chip has finished a note. The Hydra has sixteen interrupt lines, numbered 0 to 15;
-nothing is wired to line 15, so the kernel uses its entry for `BRK`. When one is active, a chip on the board (U17 and
-U18 find the most urgent line) makes the 65C02 read the interrupt's own
+nothing is wired to line 15, so the kernel uses its entry for `BRK`. When one is active, a chip on the board (the GAL
+U10 finds the most urgent line) makes the 65C02 read the interrupt's own
 address from the vector RAM, so each line goes straight to its own code. The lower the number, the more urgent:
 
 | Line | Comes from |
@@ -356,12 +367,12 @@ The `ps` command lists the tasks, in a friendlier form than init's table, with t
 ```session
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          2.0     0  kernel
-   1  ready   -          0.5     1  forth
-  12  event   -          0.4    12  cons
+   0  ready   -          1.3     0  kernel
+   1  ready   -          0.3     1  forth
+  12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
-  14  idle    -          0.2    14  kdev
-  15  idle    -          2.0    15  storage
+  14  idle    -          0.0    14  kdev
+  15  idle    -          0.9    15  storage
 ```
 
 You can see the kernel (task 0), the shell, `forth` (task 1: it's where init was), and the four drivers in tasks 12

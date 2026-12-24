@@ -494,13 +494,13 @@ hylang> (setenv "colour" "blue")
 hylang> (env "colour")
 => "blue"
 hylang> (date)
-=> "2000-01-01 00:00:11"
+=> "2000-01-01 00:00:08"
 hylang> (tick-rate)
 => 200
 hylang> (platform)
 => :hydra
 hylang> (hex (peek-word 65532) 4)
-=> "E000"
+=> "F000"
 hylang> (sys-getpid)
 => 2
 ```

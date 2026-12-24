@@ -5,4 +5,5 @@ lib video
 : square ( n -- ) 4 0 do dup fd 90 rt loop drop ;
 : flower 36 0 do i 16 mod 1+ pen 60 square 10 rt loop ;
 cs flower
+!wait 60
 !png forth-flower

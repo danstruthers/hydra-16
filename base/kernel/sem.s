@@ -15,7 +15,7 @@
 
 .include "kdefs.inc"
 
-.segment "KCODE_P1"
+.segment "KCODE_P2"
 
 .assert     SEM_MAX = TASKS, error, "The boot sets the semaphores up in its loop over the tasks"
 
@@ -370,6 +370,6 @@ s_wake:
 @done:
             rts
 
-.segment "KRODATA_P1"
+.segment "KRODATA_P2"
 
 S_BIT8:     .byte       $01, $02, $04, $08, $10, $20, $40, $80

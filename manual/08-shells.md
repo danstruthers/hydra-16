@@ -241,7 +241,7 @@ And `|[2]` pipes standard error instead of standard output.
 
 ```session
 % echo today is `{date}
-today is 2000-01-01 00:00:06
+today is 2000-01-01 00:00:04
 ```
 
 ## 8.9 Success and failure
@@ -404,6 +404,7 @@ they're built into rc.
 | `eval words` | Run the words as a command line |
 | `. file [args]` | Run the file's commands in this shell |
 | `builtin cmd args` | Run *cmd* as a built-in or a program, even if there's a function called *cmd* |
+| `speed [fast|slow [cmd]]` | Say, or set, how fast the shell runs, or run just *cmd* at that speed |
 | `whatis names` | Say what each name is |
 | `shift [n]` | Remove the first *n* (or 1) words from `$*` |
 | `bind [-a|-b] [-c] new old` | Add a directory to the namespace (Chapter 9) |

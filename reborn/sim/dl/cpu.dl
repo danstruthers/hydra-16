@@ -62,7 +62,7 @@
 ; An interrupt (IRQ: 7 cycles): PC and P pushed (B clear), I set, D clear
 (fun {interrupt vec} {do
   (push (shr pc 8)) (push (bit-and pc 255)) (push (- (getp) 16))
-  (set! {fi fd pc ck waiting cyc} 4 0 vec -1 NIL (+ cyc 7))
+  (set! {fi fd pc ck waiting cyc} 4 0 vec -1 NIL (if sm7 (+ cyc 15 (- (bit-and cyc 1))) (+ cyc 7)))   ; (a 2.0A's slow mode: half-one's)
   (ioff-on)})
 
 ; ---- the opcodes: a factory for each, (fn {p a n tg k nk tk} {fn {} {...}}): p the instruction's address, n the
@@ -257,7 +257,7 @@
 (fun {rel b} {if (> b 127) (- b 256) b})
 ; A target's ROM place, from the instruction's (at, at its address p): the same window's, or -1
 (fun {place at p x} {if (or (< at 0) (not (== (window p) (window x)))) -1 (+ at (- x p))})
-(fun {window p} {if (< p #x8000) 4 (if (< p #xA000) 0 (if (< p #xE000) 1 (if (< p #xFF00) 2 3)))})
+(fun {window p} {if (< p #x8000) 4 (if (< p #xA000) 0 (if (< p #xE000) 1 (if (< p #xFF00) (if (and v20 (>= p #xF000)) 5 2) 3)))})   ; (5: a 2.0A's fixed page)
 (fun {inst p at} {do
   (set {op} (rd p))
   (set {len} (oplen op))
@@ -306,11 +306,11 @@
 (fun {in-part? lo hi a} {and (>= a lo) (< (+ a 255) hi)})
 (fun {const-rd mn a} {if (and (== mn "abs") (not mslow))
   (if (< a #x8000) "(mem (+ tbl %a))" (if (< a #xA000) "(rd %a)"
-    (if (< a #xE000) "(rom (+ pbase %a))" (if (< a #xFF00) "(rom (+ wbase %a))" (if (== a #xFFF0) "regt" "(rd-io %a)")))))
+    (if (< a #xE000) "(rom (+ pbase %a))" (if (< a #xF000) "(rom (+ wbase %a))" (if (< a #xFF00) "(rom (+ fbase %a))" (if (== a #xFFF0) "regt" "(rd-io %a)"))))))
   (if (and (in? mn {"absx" "absy"}) (not mslow))
     (if (in-part? 0 #x8000 a) "(mem (+ tbl ea))" (if (in-part? #xA000 #xE000 a) "(rom (+ pbase ea))"
-      (if (in-part? #xE000 #xFF00 a) "(rom (+ wbase ea))" (if (in-part? #x8000 #xFF00 a) "(rd ea)"
-        "(if (< ea 32768) (mem (+ tbl ea)) (rd ea))"))))
+      (if (in-part? #xE000 #xF000 a) "(rom (+ wbase ea))" (if (in-part? #xF000 #xFF00 a) "(rom (+ fbase ea))" (if (in-part? #x8000 #xFF00 a) "(rd ea)"
+        "(if (< ea 32768) (mem (+ tbl ea)) (rd ea))")))))
     (if (and (in? mn {"indx" "indy" "indz"}) (not mslow)) "(if (< ea 32768) (mem (+ tbl ea)) (rd ea))"
       (snd (modes mn))))})
 (fun {const-wr mn a} {if (== mn "zp") (if (< a 2) "(wr %a %V)" "(buffer-put mem (+ tbz %a) %V)")

@@ -3,7 +3,7 @@
 // lib.rs names them), buf: its memory, and where the machine's memory is in it: TR (task RAM, 16 x 32K), TB (the
 // tasks' RAM banks, 16 x banks x 8K), SB (the shared banks, 256 x 8K), PROM, OSROM, VEC (IRQ vector RAM, 16 x 2),
 // RING (the trace, ringLen entries of 8 x 2 bytes), FLAGS (a bank reached: 16 x 256, then 256) }.  env: the imports
-// (lib.rs's: io_rd, io_wr, shared_write, rtc_rd, rtc_wr, reached, stack_low, brk_vector, ioff_note, pc_watch).
+// (lib.rs's: io_rd, io_wr, shared_write, reached, stack_low, brk_vector, ioff_note, pc_watch).
 // sizes: { banks, promLen, osromLen, ringLen }.  available(): WebAssembly is here.  No Node.js: it runs in a browser
 // too (the web page's worker).
 'use strict';

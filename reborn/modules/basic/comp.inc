@@ -16,6 +16,7 @@ PE_SIZE         = 8             ; A procedure's entry (procs): its code (2), par
 BLK_MAX         = 32            ; Blocks open at once (IF, FOR, DO ...)
 BE_SIZE         = 14            ; (A block's entry: its kind, then its own: stmt.inc; its line, the last two)
 BE_LINE         = 12
+BE_ONE          = 11            ; (A FOR's: 1 if it has no STEP)
 
 ; A symbol's class (scls)
 SC_NUM          = 'N'           ; A number's variable
@@ -108,6 +109,16 @@ stmt_ok:    .res        1                                   ; (The statement's e
 cpc_t:      .res        1                                   ; (cpc_get's and ca_addr's)
 lref_data:  .res        1                                   ; (label_ref's: <> 0, its DATA's place, not its code's)
 cconst:     .res        1                                   ; <> 0: a CONST's value compiled (no variables, FUNCTIONs)
+em_op:      .res        1                                   ; (emit_op's: the op, its size, .Y)
+em_size:    .res        1
+em_y:       .res        1
+em_n:       .res        1                                   ; (The ops just emitted, 0-2 known: each its op, its place)
+em_1:       .res        3
+em_2:       .res        3
+em_v:       .res        5                                   ; (A joined op's right value, its left one's slot, its
+em_l:       .res        2                                   ;   operator, its right one's kind)
+em_b:       .res        1
+em_k:       .res        1
 
 .segment "CODE2"
 
@@ -190,6 +201,7 @@ ca_addr:
 
 ; Code emitted from the start of the program's region (cmode 0) or the prompt's (1)
 emit_init:
+            stz         em_n
             stz         t0
             stz         t0 + 1
             lda         cmode
@@ -222,6 +234,7 @@ emit_room:
             lda         #OP_BNK
             jsr         cb_sel
             sta         (cb)
+            stz         em_n
             stz         cb
             lda         #WIN
             sta         cb + 1
@@ -250,16 +263,297 @@ emit_w:
             txa
             jmp         emit
 
-; An op of .A, its room asked for .X bytes in all
+; An op of .A, its room asked for .X bytes in all.  An operator, STV or AGET right after the ops that push its values
+; (LDV, a constant, an array's REFV) is joined with them: theirs taken back, one op written for them all.  Every place
+; code is entered at is one cpc_get gave, and it forgets them (as BNK does), so none is joined across.  Keeps .A, .X, .Y
 emit_op:
-            pha
-            txa
+            sta         em_op
+            stx         em_size
+            sty         em_y
+            lda         em_n
+            beq         @plain
+            lda         em_op
+            cmp         #OP_STV
+            bne         :+
+            jsr         join_stv
+            bra         @tried
+:
+            cmp         #OP_AGET
+            bne         :+
+            jsr         join_aget
+            bra         @tried
+:
+            ldx         #join_n - 1
+:
+            cmp         join_op,x
+            beq         :+
+            dex
+            bpl         :-
+            bra         @plain
+:
+            jsr         join_bin
+@tried:
+            bcc         @done
+@plain:
+            lda         em_size
             jsr         emit_room
-            pla
-            jmp         emit
+            lda         em_2                                ; (The last two: each its op, its place)
+            sta         em_1
+            lda         em_2 + 1
+            sta         em_1 + 1
+            lda         em_2 + 2
+            sta         em_1 + 2
+            lda         em_op
+            sta         em_2
+            lda         cb
+            sta         em_2 + 1
+            lda         cb + 1
+            sta         em_2 + 2
+            lda         em_n
+            cmp         #2
+            bcs         :+
+            inc         em_n
+:
+            lda         em_op
+            jsr         emit
+@done:
+            ldy         em_y
+            ldx         em_size
+            lda         em_op
+            rts
+join_op:    .byte       OP_ADD, OP_SUB, OP_MUL, OP_IDIV, OP_MOD, OP_AND, OP_OR, OP_XOR
+            .byte       OP_EQ, OP_NE, OP_LT, OP_GT, OP_LE, OP_GE
+join_n      = * - join_op
+join_sub:   .byte       BIN_ADD, BIN_SUB, BIN_MUL, BIN_IDIV, BIN_MOD, BIN_AND, BIN_OR, BIN_XOR
+            .byte       BIN_EQ, BIN_NE, BIN_LT, BIN_GT, BIN_LE, BIN_GE
 
-; .A/.X = the code's next address (cursor B's)
+; The last op, a constant's push: its value in em_v (5 bytes): C = 0; C = 1 if it isn't one
+last_const:
+            jsr         cb_sel
+            MOVW        em_p, em_2 + 1
+            stz         em_v                                ; (VT_INT)
+            ldy         #1
+            lda         em_2
+            cmp         #OP_PUSHI8
+            beq         @i8
+            cmp         #OP_PUSHI32
+            beq         @i32
+            cmp         #OP_PUSHF
+            beq         @fix
+            sec
+            rts
+@i8:
+            lda         (em_p),y
+            sta         em_v + 1
+            asl         a
+            lda         #0
+            bcc         :+
+            dec         a
+:
+            sta         em_v + 2
+            sta         em_v + 3
+            sta         em_v + 4
+            clc
+            rts
+@i32:
+            lda         (em_p),y
+            sta         em_v,y
+            iny
+            cpy         #5
+            bne         @i32
+            clc
+            rts
+@fix:
+            lda         (em_p),y
+            sta         em_v - 1,y
+            iny
+            cpy         #6
+            bne         @fix
+            clc
+            rts
+
+; .A/.X = the operand of the op whose place is em_1 (.X = 0) or em_2 (.X = 3)
+last_word:
+            jsr         cb_sel_x
+            lda         em_1 + 1,x
+            sta         em_p
+            lda         em_1 + 2,x
+            sta         em_p + 1
+            ldy         #2
+            lda         (em_p),y
+            tax
+            dey
+            lda         (em_p),y
+            rts
+cb_sel_x:
+            phx
+            jsr         cb_sel
+            plx
+            rts
+
+; Cursor B back at the last op's place (.X = 3), or the one's before it (.X = 0); the ops forgotten
+join_back:
+            lda         em_1 + 1,x
+            sta         cb
+            lda         em_1 + 2,x
+            sta         cb + 1
+            stz         em_n
+            rts
+
+; em_v's 5 bytes emitted
+emit_val:
+            ldx         #0
+:
+            lda         em_v,x
+            jsr         emit
+            inx
+            cpx         #5
+            bne         :-
+            rts
+
+; STV after LDV or a constant: MVV, MVI (the slot after it the caller's).  C = 0 if joined
+join_stv:
+            lda         em_2
+            cmp         #OP_LDV
+            bne         @const
+            ldx         #3
+            jsr         last_word
+            sta         em_v
+            stx         em_v + 1
+            ldx         #3
+            jsr         join_back
+            lda         #5
+            jsr         emit_room
+            lda         #OP_MVV
+            jsr         emit
+            lda         em_v
+            ldx         em_v + 1
+            jsr         emit_w
+            clc
+            rts
+@const:
+            jsr         last_const
+            bcs         @rts
+            ldx         #3
+            jsr         join_back
+            lda         #8
+            jsr         emit_room
+            lda         #OP_MVI
+            jsr         emit
+            jsr         emit_val
+            clc
+@rts:
+            rts
+
+; AGET after REFV a, LDV v (so v its one index): AGETV a v (the n after it the caller's).  C = 0 if joined
+join_aget:
+            lda         em_n
+            cmp         #2
+            bne         @no
+            lda         em_2
+            cmp         #OP_LDV
+            bne         @no
+            lda         em_1
+            cmp         #OP_REFV
+            bne         @no
+            ldx         #3
+            jsr         last_word
+            sta         em_v
+            stx         em_v + 1
+            ldx         #0
+            jsr         last_word
+            sta         em_l
+            stx         em_l + 1
+            ldx         #0
+            jsr         join_back
+            lda         #6
+            jsr         emit_room
+            lda         #OP_AGETV
+            jsr         emit
+            lda         em_l
+            ldx         em_l + 1
+            jsr         emit_w
+            lda         em_v
+            ldx         em_v + 1
+            jsr         emit_w
+            clc
+            rts
+@no:
+            sec
+            rts
+
+; The operator join_op,x after its right value's push (LDV, a constant), and its left's (LDV) before that: BSV, BSI,
+; BVV, BVI.  C = 0 if joined
+join_bin:
+            lda         join_sub,x
+            sta         em_b
+            stz         em_k                                ; (em_k: 0 a slot, 1 a constant)
+            lda         em_2
+            cmp         #OP_LDV
+            beq         @slot
+            jsr         last_const
+            bcs         @rts
+            inc         em_k
+            bra         @right
+@slot:
+            ldx         #3
+            jsr         last_word
+            sta         em_v
+            stx         em_v + 1
+@right:
+            lda         em_n                                ; (The left one's?)
+            cmp         #2
+            bne         @stack
+            lda         em_1
+            cmp         #OP_LDV
+            bne         @stack
+            ldx         #0
+            jsr         last_word
+            sta         em_l
+            stx         em_l + 1
+            ldx         #0
+            jsr         join_back
+            lda         #9
+            jsr         emit_room
+            lda         #OP_BVV
+            clc
+            adc         em_k
+            jsr         emit
+            lda         em_b
+            jsr         emit
+            lda         em_l
+            ldx         em_l + 1
+            jsr         emit_w
+            bra         @value
+@stack:
+            ldx         #3
+            jsr         join_back
+            lda         #7
+            jsr         emit_room
+            lda         #OP_BSV
+            clc
+            adc         em_k
+            jsr         emit
+            lda         em_b
+            jsr         emit
+@value:
+            lda         em_k
+            bne         :+
+            lda         em_v
+            ldx         em_v + 1
+            jsr         emit_w
+            clc
+            rts
+:
+            jsr         emit_val
+            clc
+@rts:
+            rts
+
+; .A/.X = the code's next address (cursor B's): a place code may be entered at, so the ops before it are never joined
+; with those after (emit_op)
 cpc_get:
+            stz         em_n
             lda         cbl
             and         #7
             asl         a

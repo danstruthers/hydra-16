@@ -234,7 +234,9 @@ child:
             cmp         #'c'
             beq         c_count
             cmp         #'p'
-            beq         c_parent
+            bne         :+
+            jmp         c_parent
+:
             cmp         #'w'
             bne         :+
             jmp         c_write
@@ -253,7 +255,11 @@ c_count:
             jsr         TICKS
             sta         t0
             stx         t0 + 1
-            lda         #3
+            lda         #3                                  ; (As many ticks of work on either board: twice the loops
+            bit         BIOS_BOARD                          ;   on a 2.0A, at 7.16 MHz)
+            bpl         :+
+            asl
+:
             sta         n
             ldx         #0
             ldy         #0

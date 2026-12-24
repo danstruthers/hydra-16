@@ -1,7 +1,7 @@
 ; ****************************************************************************
 ; t_proc - /proc's files for a task's memory and state (phase 5.7: kdev's #p, the kernel's TASKMEM and TASKREAD),
 ; run as init with t_child: a child that keeps its notes, paused, and its mem (its arguments where they are, a write
-; read back; its bank at $8000 as its ram has it; its module's header in the paged ROM; page 0 of the BIOS ROM;
+; read back; its bank at $8000 as its ram has it; its module's header in the paged ROM; the BIOS ROM's core;
 ; zeros for the I/O area; nothing past $FFFF; no writes to the ROMs), its ram (a write to a bank read back; the
 ; end), their lengths, its regs, its env (the variable it was given), its note (by name: its handler's, its code);
 ; its fd (FD2PATH: a name whole and clean; TR_FD: an offset; the child's fd file); its ctl's stop and start (a
@@ -137,7 +137,7 @@ main:
             SEEK_       $A000
             WRITE_      s_xyz, 1
             EXPECT_ERR  E_PERM, "mem: no write to the paged ROM"
-            SEEK_       $E000                               ; The BIOS ROM's page 0: as ours
+            SEEK_       $E000                               ; The BIOS ROM's core: as ours
             READ_       2
             lda         buf
             eor         $E000
@@ -145,7 +145,7 @@ main:
             lda         buf + 1
             eor         $E001
             ora         ptr
-            EXPECT_A    0, "mem: the BIOS ROM's page 0 at $E000"
+            EXPECT_A    0, "mem: the BIOS ROM's core at $E000"
             SEEK_       $FFFC                               ; The I/O area: zeros
             lda         #$5A
             sta         buf

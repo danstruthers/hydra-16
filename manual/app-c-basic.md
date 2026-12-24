@@ -170,6 +170,7 @@ choices. *n* and *x* are numbers, *s$* a string, *v* a variable, *f* a file numb
 | `SOUND` | `SOUND ch [, note [, patch [, vol]]]`; `SOUND "text"` | A note; a sound command |
 | `SPACE$` | `SPACE$(n)` | *n* spaces |
 | `SPC` | `PRINT SPC(n)` | *n* spaces, in `PRINT` |
+| `SPEED$` | `SPEED$`; `SPEED$ = "slow"` | The program's speed, `"fast"` or `"slow"`, read or set |
 | `SPRITE` | `SPRITE n, x, y [, image$]`; `SPRITE n OFF` | Sprites |
 | `SQR` | `SQR(x)` | The square root |
 | `STATIC` | `STATIC` *names* | In a procedure: variables kept between calls |
@@ -331,7 +332,7 @@ carried on
 
 ```session
 > PRINT DATE$; " "; TIME$
-2000-01-01 00:00:06
+2000-01-01 00:00:04
 > SHELL "echo hello from the shell"
 hello from the shell
 > PRINT STATUS
@@ -341,7 +342,7 @@ hello from the shell
 > ENVIRON "colour=blue" : PRINT ENV$("colour")
 blue
 > PRINT HEX$(PEEK(65533)); FRE(0) > 0
-E0-1
+F0-1
 > PRINT BIT(5, 0); SHL(1, 4); 12 AND 10; 12 OR 10; 12 XOR 10
  1  16  8  14  6
 ```

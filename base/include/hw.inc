@@ -1,20 +1,27 @@
 ; ****************************************************************************
-; hw.inc - the Hydra-16 V1 board, as the software sees it: the pseudo-registers, the bank registers, the I/O
-; ports and their chips, the IRQ lines, the clock.  Facts only: no OS layout here (that's kernel.inc).
+; hw.inc - the Hydra-16 board, as the software sees it: the pseudo-registers, the bank registers, the I/O
+; ports and their chips, the IRQ lines, the clocks.  Facts only: no OS layout here (that's kernel.inc).
 ; Source: docs/02-hardware/architecture.md.
 
-; ---- The CPU clock: a build-time setting on V1 (no clock register).  1 = 3.58 MHz (jumper J7), 2 = 7.16 MHz
-.ifndef CPU_CLOCK_MULT
-CPU_CLOCK_MULT  = 1
-.endif
-.assert     CPU_CLOCK_MULT = 1 .or CPU_CLOCK_MULT = 2, error, "CPU_CLOCK_MULT: 1 (3.58 MHz) or 2 (7.16 MHz)"
-CLK_CPS         = 3579545 * CPU_CLOCK_MULT      ; CPU cycles a second
+; ---- The board.  The kernel is built for each (BOARD, build.js's); everything else, the paged ROM's and the programs, is
+; the same for both, and asks the BIOS where it matters (BIOS_BOARD).  Two clocks: the VIA's (its timers count it: the
+; tick, a character's time) and the CPU's (a loop's time).  On a 2.0A the VIA's never changes, and the CPU's is halved in
+; slow mode (W_SLOW), so a loop's time is the shortest it can be
+BOARD_18        = 0             ; 1.8D: both 3.58 MHz; BIOS ROM pages of 8K; the ACIA's clock the CPU's / 2 (2.9% slow)
+BOARD_20        = $80           ; 2.0A: both 7.16 MHz; pages of 4K; the ACIA's own crystal.  (Bit 7: BIT tells them apart)
+VIA_CPS_18      = 3579545       ; The VIA's cycles a second ...
+VIA_CPS_20      = 7159090
+CPU_CPS_18      = 3579545       ;   and the CPU's (a 2.0A's at full speed)
+CPU_CPS_20      = 7159090
 
 ; ---- The pseudo-registers (system port $FFF0-$FFF3): 8-bit latches, read back whole.  No reset: the ROM sets them
 T_REGISTER      = $FFF0         ; The task: T0-T3 select $0000-$7FFF (zero page and stack included) and the bank registers
 U_REGISTER      = $FFF1         ; The shared macro-page: U0-U3 (shared bank IDs U << 4 | bank & $0F)
 V_REGISTER      = $FFF2         ; The vector RAM's index when no IRQ line is active (BRK's vector, and writes)
-W_REGISTER      = $FFF3         ; The BIOS ROM page at $E000-$FEFF (W0-W3 with a 128K chip)
+W_REGISTER      = $FFF3         ; The BIOS ROM page at $E000-$EFFF (W0-W6), and on a 2.0A board the speed (W7)
+W_RES           = $01           ;   the resident page: at $E000 whenever no far call is running
+W_PAGE          = $7F           ;   the page's bits
+W_SLOW          = $80           ;   slow mode: 3.58 MHz (2.0A; drives nothing on a 1.8D)
 
 ; ---- Each task's bank registers: written at $00 and $01 (the hardware), read back from task RAM (a mirror)
 RAM_BANK        = $00           ; The bank at $8000-$9FFF: $00-$EF the task's own (module m: $m0-$mF), $F0-$FF shared (with U)
@@ -28,7 +35,7 @@ PROM_BANK_SIZE  = $4000
 PROM_SOCKET_BANKS = 32          ; A paged ROM socket's banks (a 512K chip; 8 sockets): socket k holds banks 32k to
                                 ;   32k + 31.  (The board crosses ROM_BANK's bits 2 and 3 on their way to the chips,
                                 ;   which the images allow for; bits 6 and 7 go straight: quirks.md)
-BIOS_BASE       = $E000         ; $E000-$FEFF: BIOS ROM page W
+BIOS_BASE       = $E000         ; $E000-$EFFF: BIOS ROM page W; $F000-$FEFF: page 0, always
 SHARED_BANK     = $F0           ; RAM_BANK values $F0-$FF: shared RAM, macro-page U
 RAM_MODULES     = 15            ; Task RAM modules on daughter cards: 0-14 (banks $m0-$mF)
 
@@ -64,13 +71,15 @@ VIA_PCR         = $FF0C
 VIA_IFR         = $FF0D
 VIA_IER         = $FF0E
 VIA_PORTA_NH    = $FF0F         ; Port A without the handshake
-VIA_ACR_T1_FREE = $40           ; ACR: timer 1 free-running
+VIA_ACR_T1_FREE = $40           ; ACR: timer 1 free-running ...
+VIA_ACR_SR_IN   = $08           ;   the shift register in, 8 bits at PHI2's rate (a 2.0A's: SPI) ...
+VIA_ACR_SR_OUT  = $18           ;   and out.  After the boot only the storage driver writes the ACR
 VIA_IRQ_T1      = $40           ; IFR / IER bits
 VIA_IRQ_T2      = $20
 VIA_IRQ_CA1     = $02
 VIA_IER_SET     = $80           ; IER: set (1) or clear (0) the bits given
 
-; ---- SPI, bit-banged on the VIA's port B.  Devices 0-7 are the headers (a 74HC138: /nSPI_CS0-7), 8-15 the slots'
+; ---- SPI, bit-banged on the VIA's port B; a 2.0A board's by the shift register too, SCLK high then (U47).  Devices 0-7 are the headers (a 74HC138: /nSPI_CS0-7), 8-15 the slots'
 SPI_SCLK        = $01           ; PB0: the clock (bit 0, so INC and DEC clock it)
 SPI_CSB         = $02           ; PB1: /CS enable (low: the device on PB3-PB6 selected)
 SPI_MOSI        = $04           ; PB2
@@ -78,7 +87,8 @@ SPI_DEV         = $78           ; PB3-PB5: device 0-7; PB6: 1 for devices 8-15
 SPI_MISO        = $80           ; PB7 (an input; bit 7, so BIT puts it in N)
 SPI_DDR         = $7F           ; Port B's directions: all out but MISO
 
-; ---- ACIA, 65C51 (port 1, $FF10): the serial port.  Its clock is 1.790 MHz (V1 erratum): every rate is 2.9% slow
+; ---- ACIA, 65C51 (port 1, $FF10): the serial port.  Its clock is 1.8432 MHz, its own; a 1.8D board's 1.790 MHz, so
+; every rate there is 2.9% slow
 ACIA_DATA       = $FF10
 ACIA_STATUS     = $FF11         ; (Write: a programmed reset)
 ACIA_CMD        = $FF12
@@ -101,9 +111,10 @@ ACIA_WDC        = 1
 .ifndef ACIA_CHIP
 ACIA_CHIP       = ACIA_ROCKWELL
 .endif
-BIOS_ACIA       = $FDFE         ; The BIOS's chip, on each of its pages (ACIA_ROCKWELL or ACIA_WDC): the paged ROM's
+BIOS_ACIA       = $FDFE         ; The BIOS's chip, in the fixed page (ACIA_ROCKWELL or ACIA_WDC): the paged ROM's
                                 ;   serial drivers read it, so the paged ROM is one image for both
-BIOS_SUMFIX     = $FEFE         ; (2) Each BIOS page's checksum's fix: its CRC ($E000-$FEFF) comes out 0 (build.js)
+BIOS_BOARD      = $FDFF         ; The BIOS's board, beside it (BOARD_18 or BOARD_20): what depends on the board asks it
+BIOS_SUMFIX     = $FEFE         ; (2) The fixed page's checksum's fix: the CRC of $F000-$FEFF comes out 0 (tools/biosimg.js)
 
 ; ---- YM2151 (port 4, $FF40)
 YM_REG          = $FF40         ; Write: select a register
@@ -213,9 +224,10 @@ VERA_PSG_BASE   = $1F9C0        ; VRAM's write-only registers: the PSG (16 x 4 b
 VERA_PALETTE_BASE = $1FA00      ;   the palette (256 x 2: $GB, $0R) ...
 VERA_SPRITES_BASE = $1FC00      ;   the sprites' attributes (128 x 8)
 
-; ---- The DS1747 clock in U7 (if fitted): its registers are task F's $7FF8-$7FFF
-RTC_TASK        = $0F
-RTC_REGS        = $7FF8         ; Control (the century, BCD; W, R), seconds (OSC: bit 7), minutes, hours, day (BF: bit 7;
-                                ;   FT: bit 6), date, month, year: BCD
-RTC_W           = $80           ; Control: W, updates halted for a write (clearing it sets the clock from them)
-RTC_R           = $40           ; Control: R, updates halted for a read
+; ---- The time chip: an MCP7940N on the I2C bus (a 2.0A board's U22).  Its registers $00-$07: seconds, minutes, hours, the
+; weekday, date, month, year (BCD), and the control; these bits with them
+RTC_ADDR        = $6F
+RTC_WKDAY       = 3             ; The weekday's register
+RTC_ST          = $80           ; Seconds: its oscillator on
+RTC_OSCRUN      = $20           ; Weekday: its oscillator runs ...
+RTC_VBATEN      = $08           ;   and its cell keeps it

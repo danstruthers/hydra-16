@@ -67,7 +67,7 @@ function rom(tree) {
   const mods = [...sys.map(n => ({ file: n, data: bin('modules', n) })), { file: 't_rc', data: bin('tests', 't_rc') }];
   const files = romfs.manifest(path.join(tree, 'romfs', 'romfs.txt'));
   const images = require(path.join(__dirname, '..', '..', 'base', 'tools', 'images.js'));   // (An older tree's bin/bios.bin too)
-  return romimg.build({ modules: mods, init: 't_rc', hwtest: hwtest(), bios: images.bios(tree, images.built(tree)),
+  return romimg.build({ modules: mods, init: 't_rc', hwtest: hwtest(), bios: images.bios(tree, images.built(tree), require('../../base/sim/lib/machine.js').defaultBoard()),
     romfs: files }).image;
 }
 
@@ -131,12 +131,12 @@ function main(argv) {
   const got = run(ROOT, [...hyLines, 'forth /sd/0/bench/bench.fs ' + opt.fo + ' ' + sz + names, ...baLines, ...asLines], opt.verbose);
   const vs = opt.vs ? run(opt.vs, hyLines, opt.verbose) : null;
 
-  const mult = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'obj', 'build.json'), 'utf8')).clock || 1; } catch (e) { return 1; } })();
+  const { BOARDS, defaultBoard } = require('../../base/sim/lib/machine.js');   // (HYDRA_BOARD's, or a 2.0A)
   const ms = r => r ? r.ticks * 5 / r.reps : NaN;
   const fmt = (v, w) => String(v).padStart(w);
   const x = r => isFinite(r) ? r.toFixed(1) + 'x' : '-';
   const x2 = r => isFinite(r) ? r.toFixed(r < 1 ? 3 : 1) + 'x' : '-';            // (inline assembly's: well under 1)
-  console.log('hylang against HyForth' + (opt.quick ? ' (quick sizes)' : '') + ', at ' + (3.58 * mult).toFixed(2) + ' MHz: ' +
+  console.log('hylang against HyForth' + (opt.quick ? ' (quick sizes)' : '') + ', at ' + BOARDS[defaultBoard()].toFixed(2) + ' MHz: ' +
     'one run of each, in ms (hylang ' + opt.hy + ' rep' + (opt.hy > 1 ? 's' : '') + (opt.together ? ', all in one hylang' : ', each in a hylang of its own') +
     ', HyForth ' + opt.fo + (baLines.length ? ', BASIC ' + opt.ba : '') + (asLines.length ? ', BASIC\'s ASM ' + opt.as : '') + ')' +
     (vs ? '; vs: ' + opt.vs : ''));

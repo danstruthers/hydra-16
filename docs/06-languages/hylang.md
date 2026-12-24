@@ -235,7 +235,7 @@ example of driving the device by hand:
 | `"spi"` | `(spi dev bytes)`, `(spi-read dev n)`, `(spi-mode dev 3)` |
 | `"snd"` | `(snd-claim ch...)`, `(snd-patch ch n)`, `(snd-note ch 60)`, `(snd-off ch)`, `(snd-level ch v)`, `(snd-wave 8 :saw)`, `(tune {{60 1} {64 1} {67 2}})`, `(note-of "C4")`, `(snd-mml 0 "t180 o4 l8 c d e")`, `(snd-chord 0 "o4 c e g")`, `(play path)` ... ([sound](../04-drivers/sound.md#from-each-language)) |
 | `"disk"` | `(disks)`, `(df)`, `(cards)`, `(disk-start d)`, `(disk-stop d)` |
-| `"proc"` | `(task-args t)`, `(task-cwd t)`, `(task-env t)`, `(task-ns t)`, `(task-regs t)`, `(task-mem t addr n)`, `(task-ram t bank ofs n)` |
+| `"proc"` | `(task-args t)`, `(task-cwd t)`, `(task-env t)`, `(task-ns t)`, `(task-regs t)`, `(task-mem t addr n)`, `(task-ram t bank ofs n)`; this task's own speed, `(speed)`: `:fast` (7.16 MHz) or `:slow` (3.58), and `(speed :slow)`, set: what it was |
 | `"clock"` | `(set-date "2026-10-04 12:00:00")`, `(rtc)` |
 | `"pc"` | `(pc?)`: whether the PC tool answers |
 | `"screen"` | The terminal: `cls`, `at`, `color`, `bold`, `plain`, `clear-line`, `cursor-off`, `cursor-on` |
@@ -323,9 +323,9 @@ Name `/bin/hylang -l` in a card's `/lib/shell` to have it in every window.
   calls in tail position push nothing and Ctrl-C can stop anything.
 * **The bytecode machine**: a function `fun` defines is compiled as it's defined (any other at its second call) to the
   code of a small machine, kept in an arena of up to eight RAM banks.  **Native code** then makes the hot paths 65C02
-  instructions.  Together they make hylang 1.9 times HyForth's time over twenty benchmarks ([how fast](README.md#how-fast)).
+  instructions.  Together they make hylang 2.2 times HyForth's time over twenty benchmarks ([how fast](README.md#how-fast)).
 * **The snapshot**: the library of functions written in hylang (`globals.hl`) is loaded at the build and kept in the ROM
-  as a snapshot of the heap (the module `hysnap`), so hylang starts in 0.08 s instead of 2.3.
+  as a snapshot of the heap (the module `hysnap`), so hylang starts in 0.08 s instead of 2.3 (at 3.58 MHz).
 * **Eight banks** of the paged ROM: the evaluator, the reader and printer, the built-ins, the collector, the compiler, the
   bytecode machine; `freeze` and `thaw` are in a module of their own, `hywire`; the number system is the shared `numbers`
   and `math` libraries'.

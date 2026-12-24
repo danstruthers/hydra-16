@@ -1,38 +1,28 @@
 ; ****************************************************************************
-; common.s - the COMMON block: the same code at the same address ($FD00) on every BIOS ROM page, so it keeps
-; running when W changes under it (the next instruction is fetched from the new page, at the same address).
-; Only interrupt entry and exit, and the kernel's own calls between its pages, need it: everything outside the
-; kernel runs with W = 0 (principle P2).
+; common.s - the interrupts' entry and exit, and the kernel's calls between its BIOS ROM pages: in the fixed page
+; ($F000-$FFFF), which is there whatever page W has at $E000.
 ;   IRQ_STUB_0 ... IRQ_STUB_F   each line's vector points at its stub: .A = the line, on to IRQ_ENTRY (but the
 ;                               VIA's at IRQ_VIA: the ACIA's first, then timer 2 and CA1, lines of their own,
 ;                               LINE_VIA_T2 and LINE_VIA_CA1)
-;   IRQ_ENTRY                   the frame's X and W, then page 0 and the dispatcher (irq.s): its main path is
-;                               here, to save two jumps on every interrupt
-;   IRQ_RESTORE, IRQ_EXIT       back to the interrupted page, and RTI
-;   NMI_ENTRY                   page 0's NMI_HANDLER, and back
+;   IRQ_ENTRY                   the dispatcher (irq.s): its main path is here, to save two jumps on every interrupt
+;   IRQ_RESTORE                 back to the interrupted code
+;   IRQ_EXIT                    a switched-out task's frame's end (the scheduler's): W, then the same
+;   NMI_ENTRY                   NMI_HANDLER, and back
 ;   K_FAR, K_FAR_GO             the kernel's far call (FARCALL: kdefs.inc)
 ;   K_PEEK_PAGE                 a byte on another page (POST's test of the W lines)
-; Labels are defined by page 0's copy; the others are checked to line up with it.  After the block, at $FDFE,
-; each page has the serial chip the BIOS is built for (BIOS_ACIA: hw.inc) and, at $FDFF, its number; at $FEFE
-; (BIOS_SUMFIX) the two bytes build.js sets to make its checksum 0, the same for every build (the hardware test's).
+; An interrupt leaves W alone: all it runs is in this page, or in the line's owner's module (the calls an irq entry may
+; make are here too: tools/bankcheck.js's list).  So the page at $E000 can be any, and only a task switch keeps it, in
+; the frame.
+; After the block, at $FDFE, the serial chip and the board the BIOS is built for (BIOS_ACIA, BIOS_BOARD: hw.inc); at $FEFE (BIOS_SUMFIX) the two
+; bytes the build sets to make a checksum 0, the same for every build (the hardware test's).
 
 .include "kdefs.inc"
 
-common_define .set 1
+.segment "COMMON"
 
-.macro CLABEL   name
-.if common_define
-name:
-.else
-.assert     * = name, lderror, "The COMMON block's copies don't line up"
-.endif
-.endmacro
-
-.macro COMMON_BLOCK
-.local      stubs, restore, none, entry
 stubs:
 .repeat 16, I
-            CLABEL      .ident(.sprintf("IRQ_STUB_%X", I))
+.ident(.sprintf("IRQ_STUB_%X", I)):
 .if I = LINE_VIA
             lda         #LINE_VIA_T2                        ; (Its vector is IRQ_VIA's own, IRQ_INIT's, so the
             bra         entry                               ;   stub's room is IRQ_VIA's: timer 2's way)
@@ -53,15 +43,15 @@ stubs:
 ; (Its status read clears its interrupt: its handler looks at RDRF.  The VIA's comes again after it.)  The tick first
 ; of the three: its longest way, the carries and a switch noted, is the handler's longest (irq.s's budget)
 .assert     VIA_IRQ_T1 = $40 .and VIA_IRQ_T2 = $20, error, "IRQ_VIA's shifts: T1's flag, then T2's, in N"
-            CLABEL      IRQ_VIA
+IRQ_VIA:
             bit         ACIA_STATUS
-            bmi         stubs + LINE_ACIA * 6               ; (IRQ_STUB_1: this copy's)
+            bmi         stubs + LINE_ACIA * 6               ;(IRQ_STUB_1)
             pha
             lda         VIA_IFR
             asl         a
             bmi         :+
             asl         a
-            bmi         stubs + LINE_VIA * 6                ; (Timer 2's way, this copy's: the stub's room)
+            bmi         stubs + LINE_VIA * 6                ; (Timer 2's way: the stub's room)
             and         #VIA_IRQ_CA1 << 2
             beq         none
             lda         #LINE_VIA_CA1
@@ -70,15 +60,10 @@ stubs:
             lda         #LINE_VIA
 
 ; .A = the line.  The frame so far: A, then the CPU's P and PC
-entry:                                                      ; (This copy's, for the branches to it)
-            CLABEL      IRQ_ENTRY
+entry:
+IRQ_ENTRY:
             phx
-            ldx         W_REGISTER
-            phx
-            stz         W_REGISTER                          ; Page 0 from here (this same code)
-
-; The dispatcher (irq.s), here to save its jumps: .A = the line.  The stack: the frame's W, X, A, P, PCL, PCH
-            phy                                             ; (The frame's Y)
+            phy
             tay                                             ; .Y = the line
             tsx
             stx         TK_SP                               ; The interrupted task's stack pointer, for the way back
@@ -99,15 +84,9 @@ entry:                                                      ; (This copy's, for 
             and         #IRQ_RESCHED                        ; A task switch, please?  (None: straight on)
             bne         :++
 
-; The end of an interrupt with no task switch (IRQ_STRAY's too): the frame's Y ...
-restore:                                                    ; (This copy's, for the branch to it)
-            CLABEL      IRQ_RESTORE
+; The end of an interrupt with no task switch (IRQ_STRAY's too)
+IRQ_RESTORE:
             ply
-
-; ... and W, X and A, then RTI (the scheduler comes here on page 0)
-            CLABEL      IRQ_EXIT
-            pla
-            sta         W_REGISTER                          ; Back on the interrupted page (this same code)
             plx
 none:                                                       ; (IRQ_VIA's, nothing to do: its frame is .A alone)
             pla
@@ -121,58 +100,61 @@ none:                                                       ; (IRQ_VIA's, nothin
             jmp         IRQ_SWITCH                          ;   next YIELD (.A = IRQ_RESCHED: not 0)
 :
             sta         TK_DUE
-            bra         restore
+            bra         IRQ_RESTORE
 
-            CLABEL      NMI_ENTRY
-            pha
-            lda         W_REGISTER
-            pha
-            stz         W_REGISTER                          ; Page 0 (this same code)
-            jsr         NMI_HANDLER
+; The end of a frame (the scheduler's: its U and Y pulled): W, X and A, then RTI
+IRQ_EXIT:
             pla
-            sta         W_REGISTER                          ; Back (this same code)
+            sta         W_REGISTER                          ; Its page, and its speed
+            plx
+            pla
+            rti
+
+NMI_ENTRY:
+            pha
+            jsr         NMI_HANDLER
             pla
             rti
 
 ; The kernel's far call (FARCALL): routine KF_VEC on page KF_PAGE, then back to the caller's page.  .A, .X, .Y
-; and C pass both ways (N and Z don't).  KF_* are taken before the routine runs, so it can make far calls too
-            CLABEL      K_FAR
+; and C pass both ways (N and Z don't).  KF_* are taken before the routine runs, so it can make far calls too.  W's
+; bit 7 (the speed: W_SLOW) stays as it is
+K_FAR:
             sta         KF_A                                ; (.A, a moment)
             lda         W_REGISTER
             pha                                             ; The caller's page, for the way back
-            lda         KF_PAGE
-            sta         W_REGISTER                          ; ---- The routine's page (this same code)
+            and         #W_SLOW
+            ora         KF_PAGE
+            sta         W_REGISTER                          ; ---- The routine's page
             lda         KF_A
             jsr         K_FAR_GO
             sta         KF_A
             pla
-            sta         W_REGISTER                          ; ---- Back (this same code)
+            sta         W_REGISTER                          ; ---- Back
             lda         KF_A
             rts
 
-            CLABEL      K_FAR_GO
+K_FAR_GO:
             jmp         (KF_VEC)
 
 ; .A = the byte at (KF_VEC) on page .X.  Keeps .X, .Y
-            CLABEL      K_PEEK_PAGE
+K_PEEK_PAGE:
             lda         W_REGISTER
             pha
-            stx         W_REGISTER                          ; ---- Page .X (this same code)
+            and         #W_SLOW
+            stx         KF_A
+            ora         KF_A
+            sta         W_REGISTER                          ; ---- Page .X
             lda         (KF_VEC)
             sta         KF_A
             pla
-            sta         W_REGISTER                          ; ---- Back (this same code)
+            sta         W_REGISTER                          ; ---- Back
             lda         KF_A
             rts
-.endmacro
 
-.repeat 16, P
-.segment .sprintf("COMMON_P%X", P)
-            COMMON_BLOCK
-common_define .set 0
-.segment .sprintf("ID_P%X", P)
+.segment "IDS"
             .byte       ACIA_CHIP                           ; (The serial chip: BIOS_ACIA)
-            .byte       P                                   ; (This page's number)
-.segment .sprintf("SUM_P%X", P)
-            .word       0                                   ; (Its checksum's fix: BIOS_SUMFIX)
-.endrepeat
+            .byte       BOARD                               ; (The board: BIOS_BOARD)
+
+.segment "SUMFIX"
+            .word       0                                   ; (The checksum's fix: BIOS_SUMFIX)

@@ -109,8 +109,8 @@ an I2C or SPI transaction is one) and closed after, a failure's file closed too.
 | `spi` | `#S` (`/dev/spi`) | `(spi dev bytes)` (a transaction: the bytes that came back), `(spi-read dev n)` (n clocked in), `(spi-mode dev 0 \| 3)` |
 | `snd` | `#a` (`/dev`) | Channels 0-7 the YM2151's, 8-23 the Vera X's PSG's.  `(snd-claim ch...)`, `(snd-release ch...)`, `(snd-wave ch :pulse \| :saw \| :triangle \| :noise [width])` (a PSG channel's waveform; width 0-63, 63 a square), `(snd-patch ch n)` (the X16's 163), `(snd-note ch note)` (MIDI: 60 middle C), `(snd-off ch)`, `(snd-level ch v)` (a channel's volume, 0-127; `snd-vol` its old name), `(snd-pan ch :left \| :right \| :both)`, `(snd-bend ch n)`, `(snd-drum ch n)` (General MIDI's), `(snd-freq ch hz)`, `(snd-glide ch n)` (no new attack), `(snd-lfo rate pmd amd wave)`, `(snd-sens ch pms ams)`, `(snd-noise n)` (channel 7's, 0-31; negative: off), `(snd-volume v)` (the master, 0-200), `(snd-reset)`, `(snd-reg reg value...)` (the chip's registers, pairs), `(snd-regs)` (the 256 as written, a buffer), `(note-of "C#4")` (a note's number), `(tune {{note beats} ...} [ch] [tempo])` (notes played in step with the tick, a rest NIL; 120 a minute), `(play path [times])` (a ZSM song, by `play`), `(snd-mml ch mml)` and `(snd-chord ch notes)` (a line of MML and a chord, by `play -m` and `-c`) |
 | `disk` | `#d` (`/dev/sd`), `#f` | `(disks)` (the disks started, hashes: `:disk`, `:kind`, `:blocks`, `:label`, from each `ctl`), `(disk-start d)`, `(disk-stop d)`, `(df)` (each file system's room, hashes: `:disk`, `:label`, `:free`, `:size`, in KB), `(cards)` (the SD cards there, their SPI devices) |
-| `proc` | `#p` (`/proc`) | `(task-args task)` (a list of strings), `(task-cwd task)`, `(task-env task)` (a hash, its names strings), `(task-ns task)` (a line each), `(task-regs task)` (a hash: `:pc`, `:a` ... `:rom`), `(task-mem task addr n)` (bytes, a list), `(task-ram task bank offset n)` |
-| `clock` | `#t` (`/dev`) | `(set-date "2026-10-04 12:00:00")` (the clock and the DS1747), `(rtc)` (a list: `:running`, `:stopped` or `:none`, and `:battery-low`) |
+| `proc` | `#p` (`/proc`) | `(task-args task)` (a list of strings), `(task-cwd task)`, `(task-env task)` (a hash, its names strings), `(task-ns task)` (a line each), `(task-regs task)` (a hash: `:pc`, `:a` ... `:rom`), `(task-mem task addr n)` (bytes, a list), `(task-ram task bank offset n)`, `(speed)`, `(speed :slow)` (this task's own: `:fast` or `:slow`, what it was) |
+| `clock` | `#t` (`/dev`) | `(set-date "2026-10-04 12:00:00")` (the clock and the time chip), `(rtc)` (a list: `:running`, `:stopped` or `:none`) |
 | `pc` | `#P` (`/pc`) | `(pc?)` (whether the PC tool answers); `/pc`'s files are files, for everything else |
 
 ### 4. Every system call (`sys-`)
@@ -240,8 +240,10 @@ The plan has it whole; in short:
   cell (a 256-byte table gives a value's type); a list is its first cons, its page saying code or data; strings,
   numbers past a fixnum and symbols' names are blobs in banks of their own, each owned by one cell; symbols are interned and
   hold their global value; a scope is a frame, its symbol-value pairs side by side.  Mark and sweep: a
-  mark stack of 255 (a list's spine followed in place, so it costs none), every marked cell scanned again if it
-  fills; a free list per kind; the blobs nothing owns dropped and the rest slid down.  Banks are taken as they're
+  mark stack of 255 (a list's spine followed in place, so only its items cost any; past half full, each item is
+  scanned before the rest of its list, so a list of any length fits), every marked cell scanned again if it
+  fills, as what's nested hundreds deep still can; a free list per kind; the blobs nothing owns dropped and the rest
+  slid down.  Banks are taken as they're
   needed (up to 16 for cells, 16 for blobs, 4 for the stack; after a collection, cell banks more till as many
   pages are free as are used, and after one a blob made, blob banks more till as much of their room is free as is
   used, so a collection's cost, which is what's live, is shared by as many cells and bytes made; each of those
@@ -505,7 +507,7 @@ Then the Hydra layers (the plan's phases 9 to 12: its section "The Hydra layers"
 11. **The device libraries**.  Done: `/lib/hylang`'s `gpio`, `i2c`, `spi`, `cons`, `proc`, `clock`, `disk`, `pc` and
    `snd` (and `dev`, what they share), the table above's, each hylang over its device's files.
    `tests/hyhydra/devices.hl`'s 67 checks pass against the emulated devices (the `hydev` test: the pins and CA1,
-   two I2C memories, an SPI echo device, a card, the DS1747, `/pc`), and a tune's key-ons on the YM2151 keep time.
+   two I2C memories, an SPI echo device, a card, the time chip, `/pc`), and a tune's key-ons on the YM2151 keep time.
 12. **The prompt**.  Done: `hylang -l`, `login.hl`, `profile.hl` and `shell.hl` (the rule, rc's lines, the shell's own
    commands, the prompt), and the REPL's hooks (`shell-line`, `shell-prompt`).  The `hysh` test runs the rc test's
    lines that stand alone at hylang's prompt, as at rc's, and the shell's own; `hywin` has a card's `/lib/shell`

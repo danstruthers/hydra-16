@@ -19,7 +19,7 @@
 ; It uses: its zero page (ns_*), r0-r3, and the file calls.  A program short of room can give it its own: with NS_ZP
 ; defined, the program defines the zero page's names (ns_p ... ns_len, scratch of its own that ns_default may
 ; change); with NS_BSS defined, the address of NS_BSS_SIZE bytes for its buffers (forth's: the dictionary's top,
-; free as it starts).
+; free as it starts); with NS_BANK5 defined, its code and strings go in a module's fifth bank (basic's).
 
 NS_BUF_MAX      = 2048          ; A namespace file's bytes, at most (the rest aren't read)
 NS_WORDS        = 6             ; A line's words, at most
@@ -59,7 +59,11 @@ ns_rec      = ns_path + 64
 ns_msg      = ns_rec + SR_SIZE
 .endif
 
+.ifdef NS_BANK5
+.segment "CODE5"
+.else
 .code
+.endif
 
 ; ****************************************************************************
 ; This task's default namespace: its RAM disk area, then the ROM's namespace file and a card's.  OUT: C = 0; or
@@ -620,7 +624,11 @@ ns_empty:
 @done:
             rts
 
+.ifdef NS_BANK5
+.segment "RODATA5"
+.else
 .rodata
+.endif
 ns_s_rom:   .byte       "#fx/lib/namespace", 0
 ns_s_card:  .byte       "/sd/0/lib/namespace", 0
 ns_s_area:  .byte       "#fr/", 0

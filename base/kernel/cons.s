@@ -13,7 +13,7 @@
 
 .include "kdefs.inc"
 
-CHAR_CYCLES     = CLK_CPS * 11 / 9600                       ; (A character at 9600, and a margin)
+CHAR_CYCLES     = CPU_CPS * 11 / 9600                       ; (A character at 9600, and a margin)
 
 .segment "KCODE"
 

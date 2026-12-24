@@ -323,8 +323,20 @@ in fractions, `copy-file`).
 **Room**, in bytes free: hylang's banks, first to eighth, 9, 2,307, 129, 5, 238, 303, 728 and 4,309, and 122 of its main
 RAM.  The first, the third and the fourth are full: step 8's code goes in the second or the eighth.
 
-**Found on the way, and left as it was**: a list of more than 256 lists fills the collector's stack of marks, and each
-collection then takes about 2.5 times as long (3.4 M cycles for 1.4, in a small program).
+**Found on the way, and fixed after** (24 December 2026): a list of more than 256 lists (or strings, or anything else
+that's a cell) filled the collector's stack of marks, and each collection then took about 2.5 times as long.  Now, with
+the stack half full, a list's item is scanned before the rest of the list, so a list of any length fits.
+
+| One collection, in a small program | Before | Now |
+| :-- | --: | --: |
+| A list of 100 lists | 1.25 M cycles | 1.25 M |
+| 200 | 1.42 M | 1.44 M |
+| 300 | 3.50 M | 1.66 M |
+| 600 | 4.52 M | 2.21 M |
+
+What's nested hundreds deep can still fill the stack, and then costs about what it did.  The `heap` test has a budget
+for a list of 300 lists, and a structure 600 deep that fills the stack.  It took 43 bytes of the sixth bank (260 left)
+and none of the main RAM.
 
 ### **What the user decided** (23 December 2026)
 

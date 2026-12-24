@@ -1,5 +1,5 @@
 ; hydra.dl - the Hydra-16 in danlang, run for a test (sim/test.js --dl writes a spec and runs this): the machine
-; (cpu.dl, machine.dl, devices.dl, spi.dl, i2c.dl, rtc.dl, vera.dl, smc.dl), set as the spec says, run till the test's result is out
+; (cpu.dl, machine.dl, devices.dl, spi.dl, i2c.dl, mcp.dl, vera.dl, smc.dl), set as the spec says, run till the test's result is out
 ; (its "NAME: PASS" or "NAME: FAIL" line, or every line it expects) or its cycles run out, and what the test's checks
 ; look at written out.
 ;
@@ -10,7 +10,7 @@
 ; (spec-boot-done: IRQs-off stretches counted from it), where the results go (spec-out), the screen looked at as the
 ; keyboard types 1024 (spec-snap: a test's own look, its start hook's, in the harness), the size a terminal that
 ; answers it gives (spec-termsize: rows and columns), and the machine's options
-; and devices (opt-..., spi-card, spi-echo, i2c-device, rtc-setup, ca1-setup, vera-setup, vera-card, smc-setup ...).  With spec-peer, every byte the
+; and devices (board-20, opt-..., spi-card, spi-echo, i2c-device, mcp-setup, ca1-setup, vera-setup, vera-card, smc-setup ...).  With spec-peer, every byte the
 ; serial port sends goes to the harness (stdout, "T byte cycle"), which answers (stdin, "C hex;P hex": the bytes
 ; that are the console's, and the PC's own sent back): the PC tool's part of /pc, or the PC's end of XMODEM.
 ;
@@ -22,7 +22,7 @@
 ; output's length then).
 
 (def {here} (substring (fst args) 0 (+ 1 (max (last-index-of (fst args) "/") (last-index-of (fst args) "\\")))))
-(each {f {"cpu.dl" "machine.dl" "devices.dl" "spi.dl" "i2c.dl" "rtc.dl" "vera.dl" "smc.dl"}} (load (+ here f)))
+(each {f {"cpu.dl" "machine.dl" "devices.dl" "spi.dl" "i2c.dl" "mcp.dl" "vera.dl" "smc.dl"}} (load (+ here f)))
 
 (def {spec-bios spec-prom spec-cycles spec-init spec-expect spec-marks spec-keys spec-send-after spec-send spec-boot-done
   spec-out spec-peer spec-paste spec-flow spec-snap spec-termsize} "" "" 30000000 "" NIL {} {} "" {} -1 "." NIL NIL T NIL NIL)
@@ -82,7 +82,9 @@
 (devsched)                      ; (the keys: the ACIA's next event)
 ; BOOT_DONE: the IRQs-off stretches counted from it (as a key typed would)
 (if (>= spec-boot-done 0) (do
-  (fun {watched? at} {== at (- spec-boot-done #xE000)})
+  (def {boot-place} (if v20 (- spec-boot-done (if (< spec-boot-done #xF000) #xD000 #xF000)) (- spec-boot-done #xC000)))   ; (On BIOS page 1, W's then; or a 2.0A's fixed one)
+  (fun {watched? at} {== at boot-place})
+  (fun {at-watched} {if (< typedat 0) (do (set! {typedat} h0) (ioff-start)) 0})   ; (in slow mode: half-one's)
   (fun {watched at h} {if (watched? at)
     (fn {} {do (if (< typedat 0) (do (set! {typedat} cyc) (ioff-start)) 0) (h)})
     h})) 0)
@@ -120,8 +122,8 @@
   "\"i2c\":{\"devices\":{" (str-join (map (fn {a} {+ "\"" a "\":" (js-list (bytes ((i2c-devs a) :mem)))})
     (filter (fn {a} {== ((i2c-devs a) :kind) :mem}) (hash-keys i2c-devs))) ",")
     "},\"stats\":{\"starts\":" i2c-starts ",\"stops\":" i2c-stops ",\"taken\":" i2c-taken ",\"given\":" i2c-given "}},"
-  "\"via\":{\"ier\":" via-ier ",\"pcr\":" (vr 12) "},"
-  "\"rtc\":" (if rtc-on (js-list (rtc-dump)) "null") ","
+  "\"via\":{\"ier\":" via-ier ",\"pcr\":" (vr 12) ",\"sr\":" (vr 10) "},"
+  "\"rtc\":" (if mcp-on (js-list (mcp-regs)) "null") ",\"rtcTrim\":" (mcp-mem 8) ","
   "\"acia\":{\"gapMin\":" (if (>= ac-gapmin INF) "null" (to-fixed ac-gapmin 4)) ",\"overruns\":" ac-overruns ",\"wdc\":" (if ac-wdc "true" "false")
     ",\"pcLost\":" pclost ",\"charCycles\":" ac-charcyc ",\"rxLost\":" rxlost ",\"xoffs\":" ac-xoffs ",\"xons\":" ac-xons
     ",\"rxLat\":{\"min\":" (if (>= lat-min INF) "null" lat-min) ",\"max\":" lat-max ",\"sum\":" lat-sum ",\"n\":" lat-n "}},"

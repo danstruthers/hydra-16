@@ -29,7 +29,7 @@ any language, and from the shell, with nothing but `cat` and `echo`:
 
 ```session
 /> cat /dev/time
-2000-01-01 00:00:05
+2000-01-01 00:00:03
 ```
 
 ## 12.2 Drivers are servers

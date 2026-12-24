@@ -57,8 +57,8 @@ eight students at benches**, and no student at a bench out of an adult's sight. 
 that means a rotation: eight at the benches, the rest at keyboards doing a lab, changing over at half time. The
 year plan in Topic 2 (Shape D) is built on that rotation, and Topic 6 has the details.
 
-Younger students (12 and 13) can solder well, and do. Give them the through-hole resistors, capacitors and
-sockets; an adult does the surface-mount RAM chips, the first power test, and anything involving the alcohol.
+Younger students (12 and 13) can solder well, and do. Every part on the board is through-hole, so give them the
+resistors, capacitors and sockets; an adult does the first power test, and anything involving the alcohol.
 
 ## When something happens
 

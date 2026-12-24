@@ -1,7 +1,8 @@
 # Unit 3. Power, ROMs and Chips
 
 > **THIS STAGE:** Manual: sections 4.3 to 4.6, and 4.8. The board gets power for the first time, *before* any chip
-> is in it; then the ROM chips are programmed, and every chip goes into its socket.
+> is in it; then the ROM chips and the GALs are programmed, every chip goes into its socket, and the battery into
+> its holder.
 
 ## The power test
 
@@ -31,12 +32,12 @@
 | ☐ | The power light lights (if it's wired). |
 | ☐ | The power is switched off again, **and unplugged**, before I go on. |
 
-## The ROM chips
+## The ROM chips and the GALs
 
-Skip this if your ROM chips came programmed and labelled (section 4.4).
+Skip this if your ROM chips and GALs came programmed and labelled (section 4.4).
 
-⚠ First look at the serial chip, U3. The kernel ROM, U6, has a file for each kind: `bios_rockwell.bin` for a
-Rockwell R65C51, `bios_wdc.bin` for a WDC W65C51N (section 4.4). The paged ROM's files are the same for both.
+⚠ First look at the serial chip, U3. The kernel ROM, U6, has a file for each kind: `bios_wdc.bin` for a WDC
+W65C51N, `bios_rockwell.bin` for a Rockwell R65C51 (section 4.4). The paged ROM's files are the same for both.
 
 | ☐ | Check |
 |---|---|
@@ -44,10 +45,22 @@ Rockwell R65C51, `bios_wdc.bin` for a WDC W65C51N (section 4.4). The paged ROM's
 
 | Programmed | Verified | Labelled | File | Chip type | Goes in |
 |---|---|---|---|---|---|
-| ☐ | ☐ | ☐ | `bios_rockwell.bin` or `bios_wdc.bin` | SST39SF010A (PLCC) | U6 |
+| ☐ | ☐ | ☐ | `bios_wdc.bin` or `bios_rockwell.bin` | SST39SF040 (PLCC) | U6 |
 | ☐ | ☐ | ☐ | `prom0.bin` | SST39SF040 | U31 |
 | ☐ | ☐ | ☐ | `prom1.bin` | SST39SF040 | U32 |
 | ☐ | ☐ | ☐ | `prom2.bin` | SST39SF040 | U34 |
+
+⚠ U8, U9, U27 and U29 must be ATF22V10C**-7**s. Label each GAL as it comes out of the programmer: once programmed,
+they all look the same.
+
+| Programmed | Verified | Labelled | File (`board/gal`) | Chip type | Goes in |
+|---|---|---|---|---|---|
+| ☐ | ☐ | ☐ | `DECA.jed` | ATF22V10C-7 | U8 |
+| ☐ | ☐ | ☐ | `DECB.jed` | ATF22V10C-7 | U9 |
+| ☐ | ☐ | ☐ | `IRQ.jed` | ATF22V10C | U10 |
+| ☐ | ☐ | ☐ | `MEM.jed` | ATF22V10C-7 | U27 |
+| ☐ | ☐ | ☐ | `CLK.jed` | ATF22V10C-7 | U29 |
+| ☐ | ☐ | ☐ | `SPI.jed` | ATF22V10C | U47 |
 
 ✎ Which programmer did you use, on what date were the ROM images built, and from which version of HydraOS? (You'll
 want to know this when you program them again.)
@@ -65,38 +78,30 @@ the socket.
 | Fitted | Checked | Chip | Places | How many |
 |---|---|---|---|---|
 | ☐ | ☐ | W65C02S (processor) | U1 | 1 |
-| ☐ | ☐ | R65C22 or W65C22N (VIA) | U2 | 1 |
-| ☐ | ☐ | R65C51 or W65C51N (ACIA, serial) | U3 | 1 |
+| ☐ | ☐ | W65C22N (VIA) | U2 | 1 |
+| ☐ | ☐ | W65C51N, or an R65C51 (ACIA, serial) | U3 | 1 |
 | ☐ | ☐ | MAX232 (serial levels) | U5 | 1 |
-| ☐ | ☐ | SST39SF010A, programmed with U3's kernel ROM file | U6 | 1 |
-| ☐ | ☐ | HM628512 (task RAM), or a DS1747 for a real-time clock | U7 | 1 |
+| ☐ | ☐ | SST39SF040, programmed with `bios_wdc.bin` or `bios_rockwell.bin` (U3's) | U6 | 1 |
+| ☐ | ☐ | HM628512 (task RAM) | U7 | 1 |
+| ☐ | ☐ | ATF22V10C (GAL), programmed with `DECA.jed`, `DECB.jed`, `IRQ.jed`, `MEM.jed`, `CLK.jed`, `SPI.jed` | U8, U9, U10, U27, U29, U47 | 6 |
+| ☐ | ☐ | CY7C199C (the bank registers and the vector RAM) | U16, U39, U46 | 3 |
 | ☐ | ☐ | SST39SF040, programmed with `prom0.bin`, `prom1.bin`, `prom2.bin` | U31, U32, U34 | 3 |
 | ☐ | ☐ | YM2151 (sound) | U38 | 1 |
 | ☐ | ☐ | YM3012 (sound converter) | U41 | 1 |
 | ☐ | ☐ | TL074 (op-amps) | U42 | 1 |
-| ☐ | ☐ | NJM4556A (headphone amplifier) | IC9 | 1 |
+| ☐ | ☐ | NJM4556A (headphone amplifier) | IC1 | 1 |
 | ☐ | ☐ | SP720 (protection for the I/O header) | J28 | 1 |
-| ☐ | ☐ | 74F138 | U4, U20, U24 | 3 |
-| ☐ | ☐ | 74LS260 | U8, U9 | 2 |
-| ☐ | ☐ | 74F20 | U10 | 1 |
+| ☐ | ☐ | 74F138 | U4, U24 | 2 |
 | ☐ | ☐ | 74ACT08 | U11 | 1 |
-| ☐ | ☐ | 74F86 | U12 | 1 |
-| ☐ | ☐ | 74F32 | U13, U16, U56 | 3 |
-| ☐ | ☐ | 74F30 | U14 | 1 |
-| ☐ | ☐ | 74F00 | U15, U44 | 2 |
-| ☐ | ☐ | 74LS148 | U17, U18 | 2 |
+| ☐ | ☐ | 74F543 | U12, U13, U14, U15 | 4 |
+| ☐ | ☐ | MCP7940N (the time chip) | U22 | 1 |
+| ☐ | ☐ | 74ACT541 | U17, U28, U40 | 3 |
+| ☐ | ☐ | 74F541 | U18, U21, U44 | 3 |
 | ☐ | ☐ | 74LS154 | U19, U23 | 2 |
-| ☐ | ☐ | 74F541 | U21, U49, U51, U53, U55, U58, U60 | 7 |
-| ☐ | ☐ | 74ACT240 | U22 | 1 |
+| ☐ | ☐ | 74ACT245 | U20 | 1 |
+| ☐ | ☐ | 74ACT157 | U25 | 1 |
 | ☐ | ☐ | 74F139 | U26 | 1 |
-| ☐ | ☐ | 74ACT14 | U39 | 1 |
-| ☐ | ☐ | 74F191 | U40 | 1 |
 | ☐ | ☐ | 74F157 | U45 | 1 |
-| ☐ | ☐ | 74F573 | U48, U50, U52, U54 | 4 |
-| ☐ | ☐ | 74F02 | U57 | 1 |
-| ☐ | ☐ | 74ACT245 | U59 | 1 |
-| ☐ | ☐ | 74F125 | U61 | 1 |
-| ☐ | ☐ | 74LS219 | IC1 to IC8 | 8 |
 
 <!-- end generated: 4.5/1 -->
 
@@ -104,8 +109,9 @@ the socket.
 |---|---|
 | ☐ | I looked along every chip from the side: no leg is bent under, or outside its socket. |
 | ☐ | The five empty sockets are U30, U33, U35, U36 and U37, and nothing else is empty. |
+| ☐ | The CR2032 cell is in BT1, its + side up. |
 
-✎ Does your Hydra have a DS1747 clock chip in U7, or an HM628512? And an R65C51 in U3, or a W65C51N?
+✎ Who made the VIA in U2, and why does it matter (section 4.5)? And is U3 a W65C51N, or an R65C51?
 
 <div class="write l2"></div>
 
@@ -113,9 +119,10 @@ the socket.
 
 | ☐ | Jumper | Where it goes |
 |---|---|---|
-| ☐ | The clock | One jumper only, on **J7** (3.58 MHz) |
-| ☐ | J30 | Pins 1 and 2 (or 2 and 3, for a three-wire serial cable) |
-| ☐ | J9 and J29 | **No** jumpers |
+| ☐ | J4 | Pins 1 and 2 (or 2 and 3, for a three-wire serial cable) |
+| ☐ | J5, slot 0 fast | A jumper on it (taken off again if a card in slot 0 misbehaves) |
+| ☐ | J9 | **No** jumper |
+| ☐ | J8, the switch register | **No** jumpers: it's for switches of your own |
 
 ## The power, the switch, the reset button and the light
 

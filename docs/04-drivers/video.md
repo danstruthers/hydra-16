@@ -3,7 +3,8 @@
 The Hydra's screen, keyboard and mouse come from the **Vera X** card in slot 0 ([the
 card](../02-hardware/cards.md#the-vera-x)): the Commander X16's VERA, with VGA at 640 x 480, two layers of text, tiles or
 bitmaps, 128 sprites, a 256-colour palette, a 16-voice PSG and PCM audio, and the X16's input controller for a PS/2
-keyboard and mouse.  Two drivers have it:
+keyboard and mouse.  With J5 (*slot 0 fast*) fitted, slot 0's ports, the VERA's, run at the CPU's 7.16 MHz; without
+it they take a 3.58 MHz cycle, as the other slots' do.  Two drivers have it:
 
 * **vid** (`reborn/modules/vid/`, task A), the driver: it owns the chip, finds the card as the system starts, sets it up
   for the console, and serves it as files, `#v` at `/dev/vid`.  With no card it ends, and `/dev/vid` is empty.
@@ -88,7 +89,7 @@ A bitmap 640 across is 1 or 2 bits a pixel: at 4 or 8 it would be more VRAM than
 ## Drawing
 
 `/dev/vid/draw` draws on the bitmap, the driver doing the work in its own code, so it's quick (a line of 300 pixels is
-some 160,000 cycles, 45 ms) and the console stays on the screen over it:
+some 160,000 cycles, 45 ms at 3.58 MHz) and the console stays on the screen over it:
 
 | Command | What it draws |
 | :------ | :------------ |
@@ -217,7 +218,7 @@ cat drums.raw >/dev/vid/pcm; echo drain >/dev/vid/pcmctl
 * **A write** fills the FIFO when it's below a quarter full, and the rest waits for the next frame, so the FIFO holds 3K
   to 4K while a program keeps it fed.
 * **`pcm` is one task's at a time**: another's open is `E_BUSY`.
-* **How fast**: from a card, 8 bits mono to about 11 kHz; from the RAM disk to about 22 kHz.  16-bit stereo at 44.1 kHz
+* **How fast**, at 3.58 MHz: from a card, 8 bits mono to about 11 kHz; from the RAM disk to about 22 kHz.  16-bit stereo at 44.1 kHz
   is past a 3.58 MHz 65C02.
 
 `play` plays WAV files and a ZSM song's PCM instruments ([sound](sound.md#play-songs-scores-and-wav-files)).
