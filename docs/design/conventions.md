@@ -92,6 +92,11 @@ bank t).  Every fixed address is in `base/include/layout.inc`, and nowhere else.
   its own code), or at the end of a system call that waits.  A handler (`NOTIFY`) gets `.A` = the note and returns
   C = 0 to go on, C = 1 for the default; the default ends the task with 128 + the note's Unix number.
 * A program's own notes are 16-31.  A kill is never the handler's.
+* `ALARM`'s note is the kernel's own, and the tick's interrupt does nothing for it (it has no cycles to spare).  A task
+  with an alarm on has a bit in `TK_NOTED` (`NTD_ALARM`), so the scheduler sends it by the notes' way (`K_NOTE_TRAMP`)
+  once a tick, and there, with IRQs on, `K_ALARM_LOOK` compares the time; the way out of a call that waited
+  (`K_NOTE_CHECK`) does too.  So whatever asks "has a note come?" tests that byte's bit 7 (`NTD_NOTE`: `bit`, `bmi`), not
+  the whole byte.
 
 ## Interrupts
 

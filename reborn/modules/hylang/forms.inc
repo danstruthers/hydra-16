@@ -137,18 +137,32 @@ k_prompt:
             sta         pr_on
             jmp         ev_return
 
-; (pause f), and a run's rest given a value: prompt.inc's
+; (pause f), a run's rest given a value (prompt.inc's), (new-scope names [options]), a closed scope or a function of the other
+; side's called (scopes.inc's), a value for its frame: each the third bank's, by its number
 bi_pause:
             lda         #0
-            bra         :+
+            bra         cs_go
 bi_rest:
             lda         #1
-:
-            FARN        3, pr_go
+            bra         cs_go
+bi_new_scope:
+            lda         #2
+            bra         cs_go
+bi_bridge:
+            lda         #3
+            bra         cs_go
+k_scope:
+            lda         #4
+cs_go:
+            FARN        3, cs_far
             bcc         :+
             jmp         ev_nomem
 :
+            beq         :++
+            dec         a
             beq         :+
+            jmp         ev_eval
+:
             jmp         ev_apply_values
 :
             jmp         ev_return
@@ -443,6 +457,12 @@ k_defv:
             POPV        ee
             POPV        cr
             POPV        et
+            bit         intr                                ; (Not one that ends a scope's run)
+            bpl         :+
+            jsr         is_err
+            bcc         :+
+            jmp         ev_return
+:
             lda         et                                  ; (The name: eu the value, et the names left)
             ldx         et + 1
             jsr         deref
@@ -503,6 +523,8 @@ k_defv:
 @global:
             lda         lk_s
             ldx         lk_s + 1
+            jsr         cs_guard
+            bcs         @error
             jsr         deref
             jsr         vm_rebind                           ; (A built-in's name: the machine's code compiled again)
             ldy         #2
@@ -512,6 +534,8 @@ k_defv:
             lda         eu + 1
             sta         (hp),y
             jmp         var_next
+@error:
+            jmp         ev_return
 
 ; ex, dotimes' count, not a whole number: ex = its error ("'dotimes': a count must be a whole number, not :a"); each's
 ; list, not one: ex = its error.  OUT: C = 1 if there's no room (the bytecode machine's DOTN, EACHL)
@@ -1723,6 +1747,11 @@ defined_one:
             bne         @yes
             cpx         #>UNBOUND
             bne         @yes
+            lda         cs_cur + 1                          ; (In a closed scope: the library's, copied now)
+            beq         @no
+            jsr         lookup
+            jsr         is_err
+            bcc         @yes
 @no:
             clc
             rts

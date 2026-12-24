@@ -1,7 +1,7 @@
 ## **Events in hylang, HyForth and the BASIC, and continuations in hylang**
 
 *A plan* (December 2026), approved by the user on 22 December 2026 (their decisions are the last section).
-**Steps 1 to 6 are built** (below: "As built"); the rest isn't.
+**Steps 1 to 7 are built** (below: "As built"; step 7's is in [SCOPES.md](SCOPES.md)); the rest isn't.
 
 An event is something that happens while a program waits: a key, a time come, a note, something to read.  The user's
 alternative web (GRID and SURF: documents in IDML, fetched over 9P, scripted in danlang or hylang) needs them, and it
@@ -155,7 +155,8 @@ nothing, and waits again.
   key or a time.
 
 Not proposed: a timer note (Unix's alarm) from the kernel.  The tick's interrupt has no cycles for it, and nothing here
-needs one.  Nor a task for each source, Plan 9's way: the Hydra has 16 tasks.
+needs one (closed scopes do, and [their plan](SCOPES.md) has a way that costs the interrupt nothing).  Nor a task for
+each source, Plan 9's way: the Hydra has 16 tasks.
 
 ### **Continuations in hylang**
 
@@ -208,8 +209,8 @@ the riskiest code in this plan.
 
 * Data and functions are to be danlang's format exactly, so the two can talk.  A frozen run can't be: it's the inside
   of one evaluator.  It goes back to the kind of machine that froze it, which is all `talk.dl` asks.
-* `thaw` needs a scope to put code in, and **hylang has no closed scopes** (danlang's `new-scope`: only the names it's
-  given, with limits on time and memory).  A global's value is in the symbol itself, so they're work of their own.  A
+* `thaw` needs a scope to put code in, and **hylang had no closed scopes** (danlang's `new-scope`: only the names it's
+  given, with limits on time and memory; step 7 has built them).  A global's value is in the symbol itself, so they're work of their own.  A
   browser on the Hydra needs them anyway, to run a page's code safely.
 
 **The honest smaller choice** (not taken: `freeze` is wanted, after these) is to stop at `prompt`, `pause` and the four
@@ -283,7 +284,7 @@ Each with its tests first, seen to fail, and the whole suite green before the ne
 | 4 | **HyForth's `events.fl`** | `fevents`: the same story as `hyevents`, in Forth; an error in a handler; Ctrl-C twice |
 | 5 | **The BASIC's `ON` events** | `bevents`: typed keys, `SLEEP`, a handler during a loop and inside a `SUB`, `STOP`; `events.bas` in `bsuite`; the benchmarks unchanged with none on |
 | 6 | **`prompt`, `pause`, and waiting**: `await`, `await-any`, `nap`, `start` | `hyprompt`: `rest.dl`'s first 46 checks (5,000 calls deep made fewer: hylang stops at 2,500 frames), and `events.dl`'s waiting ones |
-| 7 | **Closed scopes** (`new-scope`), to a plan of their own | `scopes.dl` |
+| 7 | **Closed scopes** (`new-scope`), to a plan of their own: [SCOPES.md](SCOPES.md) | `hyscopes`: `scopes.dl`'s checks, and the Hydra's own |
 | 8 | **`freeze` and `thaw`**: data and functions, then runs | `hywire` (`wire.dl`); the rest of `hyrest`, the nonsense texts among them |
 | 9 | **`seal`**, and `talk.dl` | `hyseal`: published HMAC-SHA256 examples, and a text sealed by danlang; `hytalk` (`talk.dl`) |
 | 10 | The books, as each language's steps are done | |

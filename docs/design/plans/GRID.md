@@ -1,19 +1,23 @@
 ## **The grid's browsers: textsurf and surf**
 
-*A plan* (December 2026); its steps 1 and 2 are built, in danlang's branch `feature/looks`.  The grid is documents linked at SURFs (`grid!host/path`) and carried by
-9P.  Its prototype is in danlang on the PC, with a text browser.  This is how it becomes two programs, on the Hydra and on
-the PC both:
+*A plan* (December 2026); its steps 1 and 2 are built, in danlang's branch `feature/looks`; step 3, the measuring, and
+3a, the library, are done, the library in the branch `reborn-textsurf`.  The grid is documents linked at SURFs
+(`grid!host/path`) and carried by 9P.  Its prototype is in danlang on the PC, with a text browser.  This is how it
+becomes two programs, on the Hydra and on the PC both:
 
 * **`textsurf`** shows pages on a terminal: the Hydra's serial port, its Vera X screen, or the PC's console.
 * **`surf`** shows them drawn, with a mouse: on the Vera X, and in a window on the PC.
 
 The pages' language, and how they're shown, is [IDML](../idml.md)'s specification.
 
+On the PC they're danlang.  On the Hydra they're assembler, with hylang only where a page or the reader has code of its own.
+
 ---
 
 ### **The parts**
 
-What a page is and does must be the same in all four, so all but the drawing is shared:
+What a page is and does must be the same in all four, so all but the drawing is shared.  On the PC the parts are danlang's
+libraries:
 
 | Library | Does | Now |
 | :-- | :-- | :-- |
@@ -37,6 +41,21 @@ What a page is and does must be the same in all four, so all but the drawing is 
 
 An edge is runs too, in `+ - | =`, their style's attributes having `:line`, so a program can draw it better.  A picture will
 be a run with its SURF and its size in lines; for now it's its content.  `page-text` is the rows as plain lines.
+
+**On the Hydra**, where these are far too slow in hylang (step 3, below):
+
+| Part | Is |
+| :-- | :-- |
+| Reading pages, looks, layout | Assembler, a ROM library that `surf` uses too.  danlang's are its specification, and their tests its tests |
+| `textsurf`: the screen, keys, links, forms, going back | Assembler, a program |
+| Pages' code, and `surfer.hl` | hylang, in a task of its own, which `textsurf` starts only for a page with `~code`, or if there's a `surfer.hl` |
+
+* The document is in the browser's own RAM banks, not hylang's heap, so neither has to be small for the other.
+* A page without code doesn't wait for hylang to start.
+* A page's code that never ends can't stop the browser, which goes on taking keys and can stop that task.
+* The two tasks talk in messages: events one way, and the other what the code asks for (an element's text, its new text ...).
+  An element is made a list only when code asks for one.  A `:key` handler costs each key a message there and back, but only
+  if there is such a handler.
 
 ---
 
@@ -155,9 +174,9 @@ the page's `signal` make one happen.
 3. **Pages' code** needs `await` and closed scopes: EVENTS.md's steps 6 and 7.  `talk` pages need nothing on the Hydra, as
    their code is the server's.
 
-4. **Room.**  hylang's heap is 128K, and a document's list is several times its text.  The five shared libraries are about
-   1,100 lines in danlang.  **Neither their size nor their speed in hylang has been measured**, and step 3 below starts with
-   that.  If it's too slow, `idml`'s reader and `layout` are the parts to write in assembler, as a ROM module.
+4. **Room, and speed.**  Measured in step 3 (below): as they are, the shared libraries are far too slow in hylang, and leave
+   too little of its heap.  So the browser is assembler, and only a page's or
+   the reader's own code is hylang ([the parts](#the-parts)).
 
 ---
 
@@ -169,10 +188,11 @@ Each with its tests first, seen to fail.  danlang's are in its own repository.
 | :-- | :-- | :-- |
 | 1 | danlang: the new elements in `idml`, then `looks` and `layout`; the page's new events, and `signal` | Every rule in the specification's part 3, a check each; the first looks, read from the document itself; every event in its list, with what's done without and with `T` |
 | 2 | danlang: `textsurf`, from `surf.dl`, with colours, keys and the reader's own code (`:surfer`) | The demo site's pages as text and as ANSI; the hostile pages again (`hostile.dl`), with looks among them |
-| 3 | The Hydra: the five libraries measured in hylang, with one page of 2K and one of 20K | Times and heap, written down here; then what's to be done about them |
+| 3 | The Hydra: the five libraries measured in hylang, with pages of 1K to 20K | Times and heap, written down here; then what's to be done about them |
+| 3a | The Hydra: the library that reads, looks up and lays out, in assembler; its reader first, and timed | danlang's documents for `idml`, `looks` and `layout`, the same rows; the hostile pages; one of 20K |
 | 4 | The Hydra: `/grid` in the PC tool and the emulator | `grid`: each verb; a host that isn't there; one that never answers, while the console goes on |
-| 5 | The Hydra: `textsurf`, without pages' code | Typed keys, a link followed, a form submitted, back; both consoles |
-| 6 | Pages' code on the Hydra (after EVENTS.md's 6 and 7) | The demo site's clock and notes; a page that never ends, stopped |
+| 5 | The Hydra: `textsurf`, in assembler, without pages' code or `surfer.hl` | Typed keys, a link followed, a form submitted, back; both consoles |
+| 6 | hylang's task for pages' code and `surfer.hl`, and the messages (after EVENTS.md's 6 and 7) | The demo site's clock and notes; a page that never ends, stopped, with the keys working all the while |
 | 7 | The Hydra: `surf` | The screen as the emulator has it: text, a picture, the mouse on a link |
 | 8 | The PC: the window library, then `surf` | The same pages, drawn to a picture and compared |
 | 9 | The books | |
@@ -186,6 +206,113 @@ that they can't pass for the browser's.  A key typed while a page is on its way 
 up.  A link to a part of the page it's on moves there and fetches nothing.  Edges are in `+ - | =`, not yet the terminal's line
 drawing; the links visited are forgotten at the end.  A page is UTF-8, shown in Latin-1's letters: others have something like
 them (a dash, a quote) or a `?`.
+
+**Step 3, the measurements** (22 December 2026, at 3.58 MHz in the emulator, hylang as of `d5370123`): danlang's `idml`,
+`looks` and `layout` as they are, and of `page` only what `layout` uses (nothing of `grid`, or of pages' code).  Their rows, for the
+pages of 0.9K and 2.4K, are the PC's exactly.  The pages have headings, paragraphs, lists, tables and forms, 78 columns wide.
+
+| | 0.9K | 2.4K | 7.8K | 20K |
+| :-- | --: | --: | --: | --: |
+| Read (`idml-read`) | 8.6 s | 23 s | 75 s | Can't be |
+| Its looks and ids (`page`) | 4.1 s | 8.3 s | 26 s | |
+| Laid out (`layout`) | 30 s | 110 s | 338 s | |
+| Rows | 21 | 61 | 201 | |
+
+These are with lists that don't keep their scopes (below).  With the libraries as written, 2.4K and 7.8K end in
+`out of memory`.  Loading the libraries takes 49 s before any page, 39 of them `looks`, nearly all of that its first looks.
+
+* **A page of 20K can't be read at all**: a string has 8,184 bytes at most.  By the others' times it would take about 20
+  minutes.
+* **The heap**: the libraries alone take 100K of its 128K (92K with such lists), 61K of it live and the rest gaps in pages of
+  one kind of cell.  About 20K is their functions' source, kept though it's compiled.
+* **A list made with `[...]` keeps the scope it was made in**, and so all its variables.  A page of 7.8K read is 47K of live
+  cells for that; 6K if its lists are made with `cons`.
+* **The compiled code** has 64K, and the libraries need more than 118K.  It fills 1.3 s into the layout, and what isn't compiled
+  by then is evaluated.  Emptied just before, it fills again in 10 s, and 2.4K is laid out in 88 s in place of 110.
+* `idml.attributes`, `idml.element`, `layout.block` and `layout.make` are never compiled: they're too much for the compiler.
+* A quicker way over plain text in `idml`, compiled, saved 13% of the reading.
+
+**So**: no tuning of these libraries makes up a factor of 50 or more, which is what a page in a second or two wants.
+
+1. **Reading, looks and layout are assembler**, a ROM library.  It keeps the document in RAM banks of its own in a compact form,
+   so neither the 8,184 bytes nor the heap limits a page.  Its text comes in pieces, from an open file.
+2. **`textsurf` is assembler too**, and hylang a task beside it, only for code ([the parts](#the-parts)).
+3. **danlang's libraries are the specification**, and their tests its tests: the same documents, the same rows.
+4. **For hylang itself**, whatever becomes of this: a `[...]` of plain values needn't keep its scope.
+
+The library is a step of its own, before 5, and can be made before 4 or beside it.
+
+**Step 3a's reader, as built** (`reborn/idml/read.inc`): a document from an open file into RAM banks, in one pass, as tokens:
+text, and elements each with where it ends, so that one can be passed over.
+
+| | 0.9K | 2.4K | 7.8K | 20K |
+| :-- | --: | --: | --: | --: |
+| Read, in hylang | 8.6 s | 23 s | 75 s | Can't be |
+| Read, in assembler | 0.08 s | 0.19 s | 0.59 s | 1.5 s |
+| Banks (8K each) | 1 | 1 | 1 | 3 |
+
+* These are from the ROM disk, opening the file included, at the same clock.  From an SD card or `/grid` the wait for the file
+  comes on top.
+* **It gives what danlang's `idml-read` does**, errors and their lines too, for the 170 documents of its test (`idml`), and for
+  1,250 random ones, tried once.
+* Its limits: 200 elements one in another (more is an error), a name of 63 characters, 40 banks.
+
+**And its looks** (`reborn/idml/looks.inc`): the `look`s and `palette`s of the document read, each value worked out once, and an
+element's look by its name and what's so (`narrow`, `chosen` ...); a colour's name looked up in the palette, and the nearest a
+terminal has, of 16 or 256.
+
+| | 0.9K | 2.4K | 7.8K | 20K |
+| :-- | --: | --: | --: | --: |
+| Elements | 24 | 69 | 230 | 590 |
+| The first looks, and the document gone through for its own | 0.04 s | 0.05 s | 0.09 s | 0.18 s |
+| Each element's look | 0.01 s | 0.04 s | 0.12 s | 0.3 s |
+
+* The first looks take 0.2 s to work out, once: they're kept in a bank of their own, and a page starts with a copy.
+* **It gives what danlang's `looks.dl` does** for the 132 documents of its test (`looks`), and for 1,000 random ones, tried once.
+* Its limits: one bank of 8K for a page's looks, their names and colours.  What there's no room for is passed over, like a
+  value that isn't one; so are a value past 255 characters and a `share` of more than 32.
+* A page's code can't change a look yet, nor read one as it was written: danlang's `looks-set` and `looks-get` come with step 6.
+
+**And its layout** (`reborn/idml/layout.inc`): the document in rows, each a list of runs of text in one style, with what each
+acts on; what can be acted on, numbered in its order; and the row where each id is.
+
+| | 0.9K | 2.4K | 7.8K | 20K |
+| :-- | --: | --: | --: | --: |
+| Laid out, in hylang (78 columns) | 30 s | 110 s | 338 s | |
+| Laid out, in assembler (80 columns) | 0.08 s | 0.26 s | 0.9 s | 2.4 s |
+| Rows | 21 | 61 | 201 | 524 |
+| Read, its looks and laid out | 0.2 s | 0.5 s | 1.6 s | 4.1 s |
+
+* Each block goes straight onto its rows, and what's laid beside another starts again at the same row, so nothing's moved once
+  it's there.  Only a table's cells are gone through twice, to see how wide they'd be.
+* **It gives what danlang's `layout.dl` does** for the 187 documents of its test (`idmllib`), each laid out four ways: 40, 70 and
+  17 columns wide, with numbers and without, and with something chosen, something pressed, links visited and no colours; and
+  for 2,400 random ones the same four ways, tried once.  One thing differs by design: what's past the width isn't there.
+* Its limits: 255 columns; 8,192 rows; 24 banks of text; 448 things with an id or to act on, the first 64 characters of an id
+  counting; a table's 64 columns; and blocks one in another to about 80 deep (30 or so tables).  What's past them isn't shown,
+  or can't be acted on, and `IDML_SHORT` says so.
+* **The whole page is laid out again for any change**, a link chosen by Tab included: a quarter of a second for 2.4K.  `textsurf`
+  could do less for that when only a run's style changes.
+
+**The ROM library** is two modules of a bank each, with one specification of their calls, `reborn/spec/idml.def`:
+
+| Module | What it does | Calls | Of its 16K |
+| :-- | :-- | :-- | --: |
+| `idml` | Reads a document, and takes in its looks | `INIT FREE READ LOOKS_NEW LOOKS_ADD LOOKS_WANTED` | 8.3K |
+| `layout` | Lays it out, and tells what's in a row | `NEW DO ROW NEXT ID ACT ATTR STYLE COLOUR NEAR` | 13.6K |
+
+* **Nothing crosses from one bank to the other while a page is laid out**: `layout` has its own copy of what both need (the walk
+  through a document, a look found by its name), under 1K.  So it takes the times above, as it did in a test's program.
+* **They're called as the number libraries are** (`XCALL`).  A program in assembly includes `idmllib.inc` and `idmllib.s`:
+  `idml_open` finds them, then `IDMLCALL IDML_READ`, `LAYOUTCALL LAYOUT_DO` ...
+* **Their state is in 4K of RAM the program lends them**, `$6E00` to `$7DFF` (3.5K is in use), from `INIT` till it's done with them.
+  Its zero page and RAM bank are kept in a call.  A note handler that runs in the middle of one can't count on its zero page.
+* A page and its rows are in RAM banks of the program's: 7 for a small page, and 11 for one of 20K.  `FREE` gives
+  them all back.
+* The test (`idmllib`) is a program that calls them as `textsurf` will, with danlang's rows for the same documents.
+* For assembly alone so far.  hylang's own binding, if a page's code wants one, comes with step 6.
+
+**Step 3a is done**, but for a try on the board.
 
 `surf` is built on the Hydra before the PC because the Vera X is the tighter of the two: what fits there can be made
 bigger, but not the other way round.

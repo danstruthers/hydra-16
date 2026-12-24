@@ -61,6 +61,8 @@ SEM_WAIT        = $F87E       ; .A = a semaphore; .X = the most ticks to wait (T
 RUN             = $F881       ; r0 = a bank program's path (as SPAWN's); r1 = its arguments (as SPAWN's), or 0; .A = flags (SPAWN_FDMAP, RUN_LEND); r2 = an fd map (with SPAWN_FDMAP, as SPAWN's).  None of them in the window ($8000-$9FFF)
                               ; -> .A = its exit code; r0 = its exit message (31 characters at most: TA_SCRATCH, "" for none)
 TASKFORE        = $F884       ; .A = a task: this one, or one it started; .X = 1 to put it in the foreground, 0 to take it out
+ALARM           = $F887       ; .A/.X = ticks (TICK_HZ a second; 1-32767), or 0 for none
+                              ; -> .A/.X = the ticks that were left of the alarm there was (1 at least), or 0 if there was none
 
 ; ---- memory: Memory: the break, pages, banks, shared segments (phase 1.8)
 BREAK           = $F890       ; r0 = the new end of the program's data (the first byte past it), or 0 to ask

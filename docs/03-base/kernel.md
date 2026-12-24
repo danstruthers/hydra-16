@@ -374,7 +374,7 @@ Notes are Plan 9's signals, numbered:
 | 1 | `interrupt` | ends the task, status 130 | Ctrl-C at the console, to the window's note group |
 | 2 | `kill` | ends the task, status 137; **never** the handler's | Ctrl-\\, `kill`, `/proc/N/ctl`'s `kill` |
 | 3 | `hangup` | ends the task | |
-| 4 | `alarm` | ends the task | |
+| 4 | `alarm` | ends the task, status 142 | the kernel, at the time the task gave `ALARM` |
 | 5 | `brk` | ends the task | a `BRK` instruction in the program |
 | 16-31 | a program's own | ends the task | |
 
@@ -387,6 +387,18 @@ Notes are Plan 9's signals, numbered:
 * A note that comes while the handler runs waits for it (except a kill).
 * A program that runs code in more than one bank keeps its handler in its RAM: the kernel calls it with whatever bank is
   at `$A000` when the note comes.
+
+**`ALARM`** (Plan 9's) has the kernel send the task the note `alarm` itself, once a number of ticks has passed: a limit
+on the time of work that makes no calls.
+
+* **A task has one alarm.**  Another takes its place, and 0 takes it back; either way the answer is the ticks that were
+  left.  32,767 ticks (163 seconds) is the most, so a longer limit is several, one set as the last one comes.
+* **It wakes nobody.**  A call that waits goes on till what it waits for has come, and the note is taken as it ends.  To
+  end a wait after a time, give the wait its own limit: `FD_WAIT`'s, `SEM_WAIT`'s.
+* **In the task's own code it comes within a tick or so** of the time, later if others are busy too.
+* **`EXEC` takes it back.**  A program that `RUN` runs has one of its own, and its caller's is looked at again once it has
+  ended.
+* It costs a task that has one 123 cycles a tick, 0.7% of its time, and nothing to one that hasn't.
 
 ---
 

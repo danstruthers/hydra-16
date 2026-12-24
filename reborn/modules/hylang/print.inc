@@ -1,7 +1,8 @@
 ; ****************************************************************************
 ; print.inc - hylang's printer (phase 2), in its second bank: a value as danlang's REPL shows it (repr) or as print
 ; does (a string's or a character's text as it is): its reference.md, section 2's "Printing", and LVal.cs's ToStr.
-; Into the output (out.inc's out_byte).
+; Into the output (out.inc's out_byte).  A value may have no end (a hash that holds itself twice): what's captured
+; ends once it's past a string's most, what's printed at Ctrl-C.
 ;   Without recursion: each list being printed is on a stack (the cons it's at, its closer), PRINT_DEPTH deep (one
 ; deeper is "..."); so is a function (its formals, then its body), and a hash's items (<hash>, then its entries
 ; {key value tag...} and its tags as a list; a hash in a hash, its list alone).  Nothing here allocates, so the
@@ -26,6 +27,14 @@ p_digit:    .res        1                                   ; (char_name's: the 
 
 .segment "CODE2"
 
+; The REPL's value, hv, out (a Ctrl-C noted before it dropped: one during it ends it)
+print_hv:
+            lda         #$80
+            trb         intr
+            lda         hv
+            ldx         hv + 1
+            ldy         #0
+
 ; A value out.  IN: .A, .X = it; .Y = the form: 0 repr (the REPL's), 1 print's (a string or a character, as it is;
 ; what's in a list, as repr has it)
 print_val:
@@ -35,6 +44,18 @@ print_val:
 @value:
             sta         pv
             stx         pv + 1
+            lda         cap_on                              ; (Captured: its room run out?  Else, Ctrl-C?)
+            beq         :+
+            lda         cap_over
+            bra         :++
+:
+            lda         intr
+            and         #$80
+:
+            beq         :+
+            rts
+:
+            lda         pv
             lsr
             bcc         @lb747
             jmp         @fixnum
@@ -183,6 +204,8 @@ print_val:
             ldx         pv + 1
             ldy         #0
             jsr         cell_get                            ; (Its number: the value's bits 8-1)
+            jsr         pr_scope                            ; (A closed scope, a function wrapped: a name alone)
+            bcs         @noval
             pha
             phx
             jsr         pr_bname
@@ -451,6 +474,56 @@ print_imm:
             lda         #')'
             jmp         out_byte
 
+; (A closed scope, or a function of the other side's: the bridge partially applied, scopes.inc's.  .A, .X = the built-in of
+; the partially applied one pv.  OUT: C = 1 if it's that, its name out: scope; a built-in's; rest; function.  C = 0: not,
+; .A, .X kept)
+pr_scope:
+            cpx         #>(BUILTIN0 + 2 * BIN_BRIDGE)
+            bne         @no
+            cmp         #<(BUILTIN0 + 2 * BIN_BRIDGE)
+            beq         @yes
+            cmp         #<(BUILTIN0 + 2 * BIN_BRIDGEE)
+            beq         @yes
+@no:
+            clc
+            rts
+@yes:
+            lda         pv                                  ; (Its first value: the scope's cell, or the function)
+            ldx         pv + 1
+            ldy         #1
+            jsr         cell_get
+            dey
+            jsr         cell_get
+            pha
+            jsr         kind_of
+            tay
+            pla
+            cpy         #PK_IMM
+            beq         @name
+            cpy         #PK_PARTIAL
+            bne         :+
+            ldy         #0
+            jsr         cell_get
+            cpx         #>(BUILTIN0 + 2 * BIN_REST)
+            bne         @function
+            cmp         #<(BUILTIN0 + 2 * BIN_REST)
+            bne         @function
+            bra         @name
+:
+            cpy         #PK_SCOPE
+            bne         @function
+            lda         #<(BUILTIN0 + 2 * BIN_BRIDGE)
+            ldx         #>(BUILTIN0 + 2 * BIN_BRIDGE)
+@name:
+            jsr         pr_bname
+            sec
+            rts
+@function:
+            LDAX        s_wrapped
+            jsr         out_text
+            sec
+            rts
+
 ; The built-in .A, .X's name out (the first table's or the second's)
 pr_bname:
             pha
@@ -711,6 +784,7 @@ s_unbound:  .byte       "<unbound>", 0
 s_imm:      .byte       "<?>", 0
 s_fnform:   .byte       "<function>(fn ", 0
 s_fnopen:   .byte       "<function>(", 0
+s_wrapped:  .byte       "function", 0
 s_number:   .byte       "<number>", 0
 s_function: .byte       "<function>", 0
 s_hash:     .byte       "<hash>", 0

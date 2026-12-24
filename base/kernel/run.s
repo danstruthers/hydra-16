@@ -352,6 +352,19 @@ run_frame:
             inx
             cpx         #FD_MAX
             bne         :-
+            lda         TK_NOTED                            ; ... its alarm (.Y: RFR_ALARM), and none for the program
+            and         #NTD_ALARM
+            sta         (K_PTR2),Y
+            trb         TK_NOTED
+            iny
+            lda         TK_ALARM
+            sta         (K_PTR2),Y
+            iny
+            lda         TK_ALARM + 1
+            sta         (K_PTR2),Y
+            iny
+            lda         TK_ALARMH
+            sta         (K_PTR2),Y
             ldy         #RE_ZP                              ; ... and its zero page where the program's goes
             lda         (K_PTR),Y
             tax
@@ -499,6 +512,19 @@ K_RUN_END:
             inx
             cpx         #FD_MAX
             bne         :-
+            lda         #NTD_ALARM                          ; Its alarm (.Y: RFR_ALARM), in place of the program's
+            trb         TK_NOTED
+            lda         (TK_RFRAME),Y
+            tsb         TK_NOTED
+            iny
+            lda         (TK_RFRAME),Y
+            sta         TK_ALARM
+            iny
+            lda         (TK_RFRAME),Y
+            sta         TK_ALARM + 1
+            iny
+            lda         (TK_RFRAME),Y
+            sta         TK_ALARMH
             ldy         #RFR_ROMB                           ; Its bank at $A000, note handler, break ...
             lda         (TK_RFRAME),Y
             sta         ROM_BANK
@@ -555,10 +581,12 @@ K_RUN_END:
             dex
             bne         :-
 @zpdone:
-            lda         TK_RNOTE                            ; The note that ended it, posted again (but a kill)
-            beq         @frame
+            lda         TK_RNOTE                            ; The note that ended it, posted again (but a kill, or
+            beq         @frame                              ;   its own alarm)
             stz         TK_RNOTE
             cmp         #NOTE_KILL
+            beq         @frame
+            cmp         #NOTE_ALARM
             beq         @frame
             jsr         rn_post
 @frame:
@@ -604,8 +632,8 @@ rn_post:
             sei
             ora         TK_NOTES,X
             sta         TK_NOTES,X
-            lda         #1
-            sta         TK_NOTED
+            lda         #NTD_NOTE
+            tsb         TK_NOTED
             plp
             rts
 

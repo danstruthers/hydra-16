@@ -870,7 +870,7 @@ y_sdone4:
             clc
             rts
 
-; (copy-file p q): q made (or emptied) with p's bytes; NIL
+; (copy-file p q): q made (or emptied) with p's bytes; NIL (at Ctrl-C, the error interrupted, q what was copied)
 bi_copy_file:
             jsr         y_enter
             ldy         #0
@@ -882,15 +882,16 @@ bi_copy_file:
             jsr         y_patharg
             bcs         y_sdone4
             jsr         y_stat
-            bcs         @fail
+            bcs         @nofile
             jsr         y_isdir
             beq         :+
             lda         #E_ISDIR
-            bra         @fail
+@nofile:
+            jmp         @fail
 :
             lda         #O_READ
             jsr         y_open
-            bcs         @fail
+            bcs         @nofile
             lda         y_fd
             sta         y_task                              ; (p's fd: y_task)
             ldx         #PATH_MAX
@@ -914,7 +915,15 @@ bi_copy_file:
             LDR         r0, y_buf
             lda         y_fd
             jsr         WRITE
-            bcc         @chunk
+            bcs         @both
+            bit         intr
+            bpl         @chunk
+            jsr         @close
+            FARN        1, intr_err
+            bcs         @nomem
+            rts
+@nomem:
+            jmp         y_nomem
 @both:
             pha
             lda         y_fd
@@ -928,11 +937,13 @@ bi_copy_file:
 @fail:
             jmp         y_syserr0
 @end:
+            jsr         @close
+            jmp         y_nil
+@close:
             lda         y_fd
             jsr         CLOSE
             lda         y_task
-            jsr         CLOSE
-            jmp         y_nil
+            jmp         CLOSE
 
 ; (cd [p]): the current directory p (/ if there's none); NIL
 bi_cd:

@@ -4,7 +4,8 @@
 ; str-repeat, char-code, code-char, and the character tests.  A string argument may be a character (a string of one,
 ; as StrArg has it).  Two arguments' bytes are had at once, each in a slot (s_desc): its address in the window, its
 ; length, its bank, set for each byte read (s_byte), as they may be in two banks; a slot is set again after anything
-; that may collect (blobs move).  What's made is captured output.  Each built-in sets the hashes' abort point
+; that may collect (blobs move).  What's made is captured output (ended early once it's past a string's most, or
+; at Ctrl-C: s_over's, each loop's).  Each built-in sets the hashes' abort point
 ; (h_enter): no room goes back from there.
 
 .bss
@@ -200,7 +201,7 @@ s_outn:
             ldx         ex + 1
             jmp         h_repr
 
-; A capture (h_begin_msg's) ended: ex the string made
+; A capture (h_begin_msg's) ended: ex the string made (Ctrl-C meanwhile: the error interrupted)
 s_end:
             lda         h_start
             ldx         h_start + 1
@@ -209,7 +210,27 @@ s_end:
             jmp         h_nomem
 :
             MOVW        ex, hv
+            bit         intr
+            bmi         s_stop
             clc
+            rts
+
+; Ctrl-C has stopped a built-in: ex = the error interrupted; C = 0
+s_stop:
+            FARN        1, intr_err
+            bcc         :+
+            jmp         h_nomem
+:
+            rts
+
+; OUT: C = 1 if what's captured has no more room, or at Ctrl-C.  Keeps .X, .Y
+s_over:
+            lda         cap_over
+            cmp         #1
+            bcs         :+
+            lda         intr
+            asl
+:
             rts
 
 ; ex = the error "'fn' message" (the built-in's name in quotes, then the message at .A, .X); C = 0
@@ -563,7 +584,9 @@ bi_str_replace:
             ldx         #1                                  ; (new a string, too; then old again)
             ldy         #4
             jsr         s_arg
-            bcs         s_done2
+            bcc         :+
+            jmp         s_done2
+:
             ldx         #1
             ldy         #2
             jsr         s_arg
@@ -578,6 +601,10 @@ bi_str_replace:
             stz         s_i
             stz         s_i + 1
 @at:
+            jsr         s_over
+            bcc         :+
+            jmp         s_end
+:
             lda         s_i                                 ; (At its end: done)
             cmp         s_len
             lda         s_i + 1
@@ -650,6 +677,8 @@ bi_str_join:
             jsr         h_begin_msg
             stz         s_c                                 ; (None out yet)
 @item:
+            jsr         s_over
+            bcs         @made
             lda         s_list
             ora         s_list + 1
             beq         @made
@@ -814,7 +843,9 @@ bi_str_repeat:
             LDAX        s_snumber
             ldy         #2
             jsr         s_whole
-            bcs         s_done4
+            bcc         :+
+            jmp         s_done4
+:
             lda         s_n + 1
             bpl         :+
             LDAX        s_snegrep
@@ -824,6 +855,10 @@ bi_str_repeat:
             MOVW        s_m, s_n
             jsr         h_begin_msg
 @one:
+            jsr         s_over
+            bcc         :+
+            jmp         s_end
+:
             lda         s_m
             ora         s_m + 1
             beq         @made
@@ -1082,6 +1117,10 @@ bi_str_split:
             stz         s_from + 1
             jsr         s_subject
 @at:
+            bit         intr
+            bpl         :+
+            jmp         s_stop
+:
             lda         s_i
             cmp         s_len
             lda         s_i + 1

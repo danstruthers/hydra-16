@@ -19,6 +19,21 @@ function call(name) {
   return m[1].slice(2) + ' ' + m[1].slice(0, 2);
 }
 
+// The tick count (the kernel task's: K0_TICKS) set as "~" and a letter goes out on the serial port, { letter: ticks },
+// each once
+function ticksSet(m, at) {
+  const a = m.acia, write = a.write, K0_TICKS = 0x22, left = new Map(Object.entries(at));
+  let last = 0;
+  a.write = (r, v, t) => {
+    const c = String.fromCharCode(v);
+    if (r === 0) {
+      if (last === 0x7E && left.has(c)) { for (let i = 0; i < 4; i++) m.taskRam[0][K0_TICKS + i] = left.get(c) >>> 8 * i & 255; left.delete(c); }
+      last = v;
+    }
+    return write(r, v, t);
+  };
+}
+
 module.exports = {
   IRQ_OFF_MAX,
   tests: [
@@ -76,6 +91,12 @@ module.exports = {
         { what: 'FD_WAIT, a look at one file', from: '<look1', to: 'look1>', per: 1000, max: 500 },
         { what: 'FD_WAIT, a look at four files of four servers', from: '<look4', to: 'look4>', per: 1000, max: 1080 },
       ],
+    },
+    {
+      name: 'alarm', what: 'ALARM (docs/design/plans/SCOPES.md, step 7b): the note alarm at its time, in a loop that makes no call and in one that only sleeps; one in place of another, and none; SLEEP, SEM_WAIT, WAIT and FD_WAIT not ended by one; another note beside it; the tick count\'s turns, a time long past; the default (142); gone after EXEC; its error; what one that\'s on costs a tick',
+      init: 't_alarm', modules: ['t_child'], cycles: 120e6,
+      budgets: [{ what: 'a task whose alarm is on, a tick', from: '<on', to: 'on>', minus: ['<off', 'off>'], per: 40, max: 150 }],
+      start(m) { ticksSet(m, { a: 0xFFC0, b: 0xFFFFC0, c: 0x12345, d: 0x12345 + 40000 }); },
     },
     {
       name: 'readnow', what: 'READ_NOW: a read of what\'s there now, of a fd opened to wait (E_AGAIN, at once), a pipe\'s end among them; the fd still waits in a READ; a pipe and a server waited for at once; each error; a thousand bytes from a busy child, in order',

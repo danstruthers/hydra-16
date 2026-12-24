@@ -64,7 +64,7 @@ K_SCHED_SWITCH:
             sty         T_REGISTER                          ; ---- The next task
             ldx         TK_SP
             txs
-            lda         TK_NOTED                            ; A note for it?  (notes.s)
+            lda         TK_NOTED                            ; A note for it, or its alarm on?  (notes.s)
             bne         K_SCHED_NOTED
 
 ; Unwind a frame: U and Y here, then W, X, A and RTI in the COMMON block
@@ -74,21 +74,21 @@ K_SCHED_RESUME:
             ply
             jmp         IRQ_EXIT
 
-; A note pending: taken now (the trampoline, in the task) if the task is in its own code, W = 0 and its PC below
-; $E000, and its handler isn't running (but for a kill); else when it is
+; A note pending (or its alarm on: has its time come?): taken now (the trampoline, in the task) if the task is in its own code, W = 0 and its PC below
+; $E000, and its handler isn't running (but for a kill); else when it is.  IN: .X = its stack.  (The kernel's code
+; first: a task that waits with an alarm on comes this way each time, IRQs off)
 K_SCHED_NOTED:
+            lda         $0100 + FR_PCH,X
+            cmp         #>BIOS_BASE
+            bcs         K_SCHED_RESUME
+            lda         $0100 + FR_W,X
+            bne         K_SCHED_RESUME
             lda         TK_INNOTE
             beq         :+
             lda         #1 << NOTE_KILL
             and         TK_NOTES
             beq         K_SCHED_RESUME
 :
-            tsx
-            lda         $0100 + FR_W,X
-            bne         K_SCHED_RESUME
-            lda         $0100 + FR_PCH,X
-            cmp         #>BIOS_BASE
-            bcs         K_SCHED_RESUME
             jmp         K_NOTE_TRAMP
 
 ; The next task to run.  The foreground first (TF_FORE: TASKFORE's), while there may be some (K0_FORES), in its turn
@@ -267,6 +267,9 @@ K_SCHED_PICK:
             jsr         kernel_ok                           ;   notes queued to post (notes.s: K_NOTE_QUEUED, from
             beq         @skip                               ;   its idle loop)
 @found:
+            cli                                             ; (A moment for interrupts)
+            nop
+            sei
             txa
             rts
 
@@ -524,8 +527,8 @@ K_EVWAIT:
             sei
             ldy         TK_WOKEN
             bne         @woken
-            ldy         TK_NOTED
-            bne         @woken
+            bit         TK_NOTED
+            bmi         @woken
             sta         TK_EVTASK
             stx         TK_EVV
             lda         #ST_EVENT
@@ -585,8 +588,8 @@ K_SLEEP_UNTIL:
             lda         #ST_SLEEP
             sta         TK_STATE
             jsr         K_YIELD
-            lda         TK_NOTED                            ; Woken early by a note: E_INTR, and the note
-            bne         @intr
+            bit         TK_NOTED                            ; Woken early by a note: E_INTR, and the note
+            bmi         @intr
 @done:
             plp
             clc

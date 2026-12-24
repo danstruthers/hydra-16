@@ -746,6 +746,8 @@ bl_range:
 @made:
             jsr         lb_begin
 @next:
+            bit         intr
+            bmi         @stop
             lda         l_step + 1                          ; (Up: while from < to; down: while from > to)
             bmi         @down
             lda         l_from
@@ -789,6 +791,8 @@ bl_range:
 @past:
             FARN        3, n_range
             rts
+@stop:
+            jmp         l_stop
 @rts:
             rts
 
@@ -1190,9 +1194,13 @@ l_index:
             stx         l_items + 1
             bra         @item
 @done:
+            bit         intr
+            bmi         @stop
             MOVW        ex, l_found
             clc
             rts
+@stop:
+            jmp         l_stop
 @string:
             lda         ex
             ldx         ex + 1
@@ -1254,6 +1262,10 @@ l_index:
             beq         @at
             MOVW        l_i, l_n
 @at:
+            bit         intr
+            bpl         :+
+            jmp         l_stop
+:
             jsr         l_match
             bcc         :+
             jsr         l_at_i
@@ -1529,6 +1541,10 @@ sort_step:
             rts
 @cmp:
             jsr         q_order                             ; (By cmp: b's first goes first if it's less)
+            bit         intr
+            bpl         :+
+            jmp         @stop
+:
             lda         q_r
             cmp         #$FF
             beq         :+
@@ -1537,6 +1553,9 @@ sort_step:
 :
             lda         #1
             jmp         sort_step
+@stop:
+            jsr         l_stop                              ; (Ctrl-C: the error, its value)
+            jmp         @drop
 @end:
             ldy         #SS_OUT                             ; (A merge's end: the rest of a or b after out, the
             jsr         ss_get                              ;   merged run the first of next's last cons)
@@ -1615,6 +1634,7 @@ sort_step:
             jsr         l_car
             sta         ex
             stx         ex + 1
+@drop:
             lda         #SS_SIZE / 2 + 1
             jsr         drop
             lda         #0
