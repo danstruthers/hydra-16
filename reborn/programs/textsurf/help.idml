@@ -1,0 +1,15 @@
+~idml{~metadata{~title{Keys}}~document{~h1{Keys}
+~table{
+  ~row{~head{Up, Down, Page Up, Page Down, Home, End}~cell{Through the page}}
+  ~row{~head{Tab or Right, Left}~cell{The next thing to act on, or the last}}
+  ~row{~head{Enter}~cell{Follow it, press it, tick it, or type in it (Enter again when done, Esc to undo)}}
+  ~row{~head{A number, Enter}~cell{Act on the thing of that number; with a text after it, put that in}}
+  ~row{~head{n}~cell{Show the numbers, or not}}
+  ~row{~head{b, r}~cell{Back; the page again}}
+  ~row{~head{g}~cell{Go to a SURF: grid!host/path, or a file here: /ram/x.idml}}
+  ~row{~head{/}~cell{Find a text; Enter alone, the same again}}
+  ~row{~head{t, l}~cell{The page as it was sent, or as it is; its looks off, or on}}
+  ~row{~head{Ctrl-L}~cell{The screen drawn again}}
+  ~row{~head{Ctrl-C}~cell{Stop waiting for a page; else, the end}}
+  ~row{~head{q}~cell{The end}}
+}}}

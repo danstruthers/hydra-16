@@ -59,6 +59,12 @@ LAYOUT_COLOUR   = $A048       ; .A/.X = a colour (STYLE's)
                               ; -> .A = LC_NONE, LC_NUMBER or LC_RGB, and IDML_RGB
 LAYOUT_NEAR     = $A04B       ; .A = COLOUR's answer, and IDML_RGB as it left it; .X = 16, or 0 (256): the colours the terminal has
                               ; -> C = 0: .A = the terminal's nearest; C = 1: LC_NONE
+LAYOUT_TITLE    = $A04E       ; -
+                              ; -> C = 0: r0 = the document's title (zero-terminated), .A its length; C = 1: it has none
+LAYOUT_FORM     = $A051       ; .A/.X = the record of what can be acted on
+                              ; -> C = 0: it's in a form; C = 1: it isn't
+LAYOUT_FIELD    = $A054       ; -
+                              ; -> C = 0: .A/.X = the record of FORM's next ~input, or 0 if it has none (ATTR of 0 gives its attributes); C = 1: no more
 
 ; ---- constants
 IDML_RAM        = $6E00       ; The libraries' state: the caller's RAM they have, from here ...
@@ -80,6 +86,7 @@ IDML_RGB        = $6E16       ; COLOUR's: red, green and blue, or a number
 IDML_LOOKS      = $6E19       ; The RAM bank the looks are in: a colour's name, at its address there, its length first
 IDML_BANKS      = $6E1A       ; The RAM banks the document has ...
 IDML_TEXTS      = $6E1B       ;   and its rows' text
+IDML_VALUES     = $6E1C       ; A routine's address, or 0, and (+ 2) its paged ROM bank: what's in an input now (DO's doc)
 IR_KIND         = 2           ; A record's: what it is (IK_), in the last layout
 IR_ROW          = 5           ;   its first row, $FFFF: it has none
 IR_ANON         = 7           ;   <> 0: it has no id of its own

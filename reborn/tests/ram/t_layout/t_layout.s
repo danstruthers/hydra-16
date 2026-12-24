@@ -7,6 +7,9 @@
 ;                      order, its row and column; and "p a 0", the rows of the ids a to f
 ;                      After the last, "free", or "not free" if the libraries' RAM banks didn't all come back
 ;   t_layout -t FILE [WIDTH]   ten times: "look N layout N rows N banks N" (its looks; laid out, 80 columns or WIDTH; its runs' banks)
+;   t_layout -f FILE   its title; it laid out 40 columns wide with the program's own values in its inputs (IDML_VALUES): "Ann" and an
+;                      e acute in a text, and each check the other way about; and for what can be acted on, its form: "1 in /to:
+;                      name= big=on (hidden) x=7", each input's name and value ((hidden): it has no record), or "1 -", in none
 
 .include "hydra.inc"
 .include "hyx2.inc"
@@ -56,6 +59,9 @@ main:
             jsr         tl_next_first
             lda         tl_flags
             beq         :+
+            and         #2
+            beq         * + 5
+            jmp         forms
             jmp         timed
 :
             ldy         #0
@@ -655,6 +661,108 @@ hex:
             adc         #'0'
             jmp         tl_putc
 
+; ---- What's in its inputs, and its forms
+forms:
+            MOVR        r0, tl_arg
+            lda         #O_READ
+            jsr         OPEN
+            bcc         * + 5
+            jmp         @bad
+            IDMLCALL    IDML_READ
+            bcc         * + 5
+            jmp         @bad
+            IDMLCALL    IDML_LOOKS_NEW
+            IDMLCALL    IDML_LOOKS_ADD
+            LAYOUTCALL  LAYOUT_NEW
+            LAYOUTCALL  LAYOUT_TITLE
+            bcs         :+
+            jsr         tl_puts
+            jsr         tl_nl
+:
+            lda         #40
+            sta         IDML_WIDTH
+            stz         IDML_NUMBERS
+            LDR         IDML_VALUES, inside
+            stz         IDML_VALUES + 2
+            LAYOUTCALL  LAYOUT_DO
+            jsr         rows
+            stz         nth
+            stz         nth + 1
+@next:
+            inc         nth
+            lda         nth
+            ldx         #0
+            LAYOUTCALL  LAYOUT_ACT
+            bcs         @end
+            pha
+            phx
+            lda         nth
+            jsr         number8
+            jsr         tl_space
+            plx
+            pla
+            LAYOUTCALL  LAYOUT_FORM
+            bcc         @form
+            lda         #'-'
+            jsr         tl_putc
+            jsr         tl_nl
+            bra         @next
+@bad:
+            LDR         r0, tl_name
+            jsr         tl_err
+@end:
+            jmp         tl_end
+@form:
+            LDR         r0, s_in
+            jsr         tl_puts
+            LDR         r0, s_surf
+            jsr         field
+@field:
+            LAYOUTCALL  LAYOUT_FIELD
+            bcs         @nl
+            cpx         #0
+            bne         :+
+            LDR         r0, s_hidden
+            jsr         tl_puts
+:
+            jsr         tl_space
+            LDR         r0, s_name
+            jsr         field
+            lda         #'='
+            jsr         tl_putc
+            LDR         r0, s_value
+            jsr         field
+            bra         @field
+@nl:
+            jsr         tl_nl
+            jmp         @next
+field:
+            ldx         #0
+            LAYOUTCALL  LAYOUT_ATTR
+            bcs         :+
+            jmp         tl_puts
+:
+            rts
+inside:
+            jsr         record
+            ldy         #IR_KIND
+            lda         (sp_),y
+            cmp         #IK_TEXT
+            beq         @text
+            LDR         r0, s_none
+            ldy         #3                                  ; (By its number: odd, not ticked)
+            lda         (sp_),y
+            lsr
+            bcs         :+
+            LDR         r0, s_name
+:
+            clc
+            rts
+@text:
+            LDR         r0, s_ann
+            clc
+            rts
+
 ; ---- Its time
 .macro LAP  sum
             jsr         TICKS
@@ -756,6 +864,12 @@ s_auto:     .byte       "auto", 0
 s_free:     .byte       "free", 0
 s_notfree:  .byte       "not free", 0
 s_notown:   .byte       "its zero page or bank changed", LF, 0
+s_in:       .byte       "in ", 0
+s_surf:     .byte       "surf", 0
+s_value:    .byte       "value", 0
+s_hidden:   .byte       " (hidden)", 0
+s_ann:      .byte       "Ann ", $E9
+s_none:     .byte       0
 s_id:       .byte       "id", 0
 s_name:     .byte       "name", 0
 s_a:        .byte       "a", 0
@@ -769,8 +883,8 @@ kinds:      .addr       s_link, s_text, s_check, s_button, s_press
 widths:     .byte       40, 70, 17, 40
 numbers:    .byte       0, 1, 0, 1
 tl_name:    .byte       "t_layout", 0
-tl_flagset: .byte       "t", 0
-tl_usage:   .byte       "t_layout PREFIX | -t FILE [WIDTH]", 0
+tl_flagset: .byte       "tf", 0
+tl_usage:   .byte       "t_layout PREFIX | -t FILE [WIDTH] | -f FILE", 0
 .data
 s_place:    .byte       "a", 0
 

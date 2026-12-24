@@ -92,3 +92,4 @@ ib_back:
             IB_AT       lk_bank, IDML_LOOKS
             IB_AT       id_banks, IDML_BANKS
             IB_AT       rn_banks, IDML_TEXTS
+            IB_AT       ly_values, IDML_VALUES

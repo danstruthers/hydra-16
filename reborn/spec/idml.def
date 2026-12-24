@@ -37,6 +37,7 @@ const IDML_RGB      $6E16 "COLOUR's: red, green and blue, or a number"
 const IDML_LOOKS    $6E19 "The RAM bank the looks are in: a colour's name, at its address there, its length first"
 const IDML_BANKS    $6E1A "The RAM banks the document has ..."
 const IDML_TEXTS    $6E1B "  and its rows' text"
+const IDML_VALUES   $6E1C "A routine's address, or 0, and (+ 2) its paged ROM bank: what's in an input now (DO's doc)"
 const IR_KIND       2     "A record's: what it is (IK_), in the last layout"
 const IR_ROW        5     "  its first row, $FFFF: it has none"
 const IR_ANON       7     "  <> 0: it has no id of its own"
@@ -110,7 +111,9 @@ entry DO layout impl=ix_do
   doc:    The document laid out.  What has an id, or can be acted on, has a record in the bank IDML_IDS (IR_), at the same
   doc:    address till the next NEW.  IDML_VISITED's routine is asked of each link: in, r0 =
   doc:    its SURF (its first 64 characters, zero-terminated), .A its length; out, C = 0 if it's been followed.  It runs with the
-  doc:    caller's zero page and RAM bank, and can't call the libraries.
+  doc:    caller's zero page and RAM bank, and can't call the libraries.  So is IDML_VALUES's, of each text input and check: in,
+  doc:    .A/.X = its record; out, C = 0: r0 = what's in it (zero-terminated; a check's: empty, it isn't ticked), a byte a
+  doc:    character, Latin-1's; C = 1: what the document says.
 
 entry ROW layout impl=ix_row
   in:     .A/.X = a row, from 0
@@ -145,7 +148,7 @@ entry ATTR layout impl=ix_attr
   out:    C = 0: r0 = its value (zero-terminated), .A its length; C = 1: the element has none
   errors: -
   names:  hl - | bas - | fs - | c -
-  doc:    An attribute of a record's element: a link's surf, an input's name ...  255 characters at most, and there till the
+  doc:    An attribute of a record's element (.X = 0: FORM's, or FIELD's last): a link's surf, an input's name ...  255 characters at most, and there till the
   doc:    next call.
 
 entry STYLE layout impl=ix_style
@@ -169,3 +172,24 @@ entry NEAR layout impl=ix_near
   errors: -
   names:  hl - | bas - | fs - | c -
   doc:    A colour as a terminal can show it.
+
+entry TITLE layout impl=ix_title
+  in:     -
+  out:    C = 0: r0 = the document's title (zero-terminated), .A its length; C = 1: it has none
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    The text of the first ~title, 255 bytes at most, as it was sent (UTF-8, and its spaces).  There till the next call.
+
+entry FORM layout impl=ix_form
+  in:     .A/.X = the record of what can be acted on
+  out:    C = 0: it's in a form; C = 1: it isn't
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    The ~form a thing is in, the nearest: ATTR of the record 0 gives its attributes, and FIELD its inputs.
+
+entry FIELD layout impl=ix_field
+  in:     -
+  out:    C = 0: .A/.X = the record of FORM's next ~input, or 0 if it has none (ATTR of 0 gives its attributes); C = 1: no more
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    A form's inputs, of every type, in the document's order.

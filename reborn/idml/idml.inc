@@ -145,6 +145,14 @@ lc_rgb:     .res        3
 lk_bank:    .res        1                                   ; (0: none yet)
 id_banks:   .res        1                                   ; The document's banks: how many
 rn_banks:   .res        1                                   ; The rows' text's
+ly_values:  .res        3                                   ; (A routine's address, and its paged ROM bank)
+fm_el:      .res        3                                   ; The element layout_attr's record 0 is ...
+fm_pos:     .res        3                                   ;   (the one being looked at) ...
+fm_at:      .res        3                                   ;   and where in its form to go on from ...
+fm_end:     .res        3                                   ;   and the form's end
+fm_form:    .res        3
+fm_have:    .res        1
+in_val:     .res        2                                   ; What's in an input
 
 ; ---- Room used in turn: the reader's chunk; and, once the document's read, a value, and text being made rows
 rd_chunk:   .res        CHUNK + 2

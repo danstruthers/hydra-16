@@ -70,6 +70,12 @@ ix_colour:
             LIBCALL     looks_colour
 ix_near:
             LIBCALL     looks_near
+ix_title:
+            LIBCALL     layout_title
+ix_form:
+            LIBCALL     layout_form
+ix_field:
+            LIBCALL     layout_field
 
 ; Has the link to the SURF in id_buf been followed?  The program's routine asked, its zero page and RAM bank its own.  C = 0: yes
 ib_ask:
@@ -81,6 +87,21 @@ ib_ask:
             ldx         id_len
             stz         id_buf,x
             txa
+            jsr         XCALL
+            php
+            jsr         ib_swap
+            plp
+            rts
+; What's in the input of the record .A/.X now?  The program's routine asked, as ib_ask does.  C = 0: it's at r0
+ib_value:
+            pha
+            phx
+            jsr         ib_swap
+            MOVR        r15, ly_values
+            lda         ly_values + 2
+            sta         r14
+            plx
+            pla
             jsr         XCALL
             php
             jsr         ib_swap

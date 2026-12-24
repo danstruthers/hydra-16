@@ -12,7 +12,11 @@
 ;   layout_next         ... the row's next
 ;   layout_id           .X/.Y = an id's text (to a 0).  OUT: C = 0: .A/.X its record; C = 1: the page has none laid out
 ;   layout_act          .A/.X = n, from 1.  OUT: C = 0: .A/.X the nth thing's record (ly_seen: how many there are)
-;   layout_attr         .A/.X = a record, r0 = an attribute's name.  OUT: C = 0: its value at r0 (lw_val), .A its length; C = 1: none
+;   layout_attr         .A/.X = a record (.X = 0: layout_form's or layout_field's element), r0 = an attribute's name.  OUT: C = 0: its
+;                       value at r0 (lw_val), .A its length; C = 1: none
+;   layout_title        OUT: C = 0: the first ~title's text, as layout_attr's value; C = 1: there's none
+;   layout_form         .A/.X = a record.  OUT: C = 0: it's in a form (layout_attr's record 0 now); C = 1: it isn't
+;   layout_field        OUT: C = 0: the form's next input: .A/.X its record, or 0 (layout_attr's record 0 now); C = 1: no more
 ; An id's record, in the bank ly_ibank, stays the same till layout_new: IR_*.  A style, by its number: ss_at (its attributes,
 ; bits as LV_TEXT's), ss_line (<> 0: an edge's), ss_ink and ss_paper (colours, for looks_colour).
 ;
@@ -395,6 +399,13 @@ layout_act:
             rts
 ; The attribute r0 names of the record .A/.X's element
 layout_attr:
+            cpx         #0
+            bne         :+
+            lda         fm_el
+            ldx         fm_el + 1
+            ldy         fm_el + 2
+            bra         @go
+:
             sta         ly_p
             stx         ly_p + 1
             lda         ly_ibank
@@ -409,6 +420,7 @@ layout_attr:
             lda         (ly_p),y
             tay
             pla
+@go:
             jsr         lw_go
             jsr         lw_get                              ; (Its T_OPEN)
             jsr         el_read
@@ -439,6 +451,162 @@ layout_attr:
             clc
 @rts:
             rts
+
+; Is the place a before b?  C = 0: yes
+.macro BEFORE one, two
+            lda         one + 1
+            cmp         two + 1
+            lda         one + 2
+            sbc         two + 2
+            lda         one
+            sbc         two
+.endmacro
+; The next element's T_OPEN, at fm_pos (lw_tag, lw_end; the walk past them); C = 1: there are no more
+fm_open:
+            jsr         lw_token
+            beq         @none
+            cmp         #T_OPEN
+            bne         fm_open
+            HERE        fm_pos
+            lda         lw_p                                ; (The last in its bank: gone on to the next)
+            bne         :+
+            lda         lw_p + 1
+            cmp         #$80
+            bne         :+
+            dec         fm_pos
+            lda         #$A0
+            sta         fm_pos + 2
+:
+            sec
+            lda         fm_pos + 1
+            sbc         #OPEN_SIZE
+            sta         fm_pos + 1
+            bcs         :+
+            dec         fm_pos + 2
+:
+            clc
+            rts
+@none:
+            sec
+            rts
+layout_form:
+            sta         ly_p
+            stx         ly_p + 1
+            lda         ly_ibank
+            sta         $00
+            ldy         #IR_ELEMENT + 2
+            ldx         #2
+:
+            lda         (ly_p),y
+            sta         fm_el,x
+            dey
+            dex
+            bpl         :-
+            stz         fm_have
+            jsr         lw_begin
+@next:
+            jsr         fm_open
+            bcs         @end
+            BEFORE      fm_pos, fm_el
+            bcs         @end                                ; (It, or past it)
+            lda         lw_tag
+            cmp         #TAG_FORM
+            bne         @next
+            BEFORE      fm_el, lw_end
+            bcs         @next                               ; (It ends before)
+            inc         fm_have
+            PLACE       fm_form, fm_pos
+            PLACE       fm_end, lw_end
+            HERE        fm_at
+            bra         @next
+@end:
+            lda         fm_have
+            beq         :+
+            PLACE       fm_el, fm_form
+            clc
+            rts
+:
+            sec
+            rts
+layout_field:
+            GO          fm_at
+@next:
+            jsr         fm_open
+            bcs         @rts
+            BEFORE      fm_pos, fm_end
+            bcs         @rts
+            lda         lw_tag
+            cmp         #TAG_INPUT
+            bne         @next
+            HERE        fm_at
+            PLACE       fm_el, fm_pos
+            PLACE       el_pos, fm_pos
+            GO          fm_el
+            jsr         lw_get
+            jsr         el_read
+            jsr         el_id
+            bcs         @none
+            jsr         id_find
+            bcs         @none
+            lda         id_rec
+            ldx         id_rec + 1
+            rts                                             ; (C = 0)
+@none:
+            lda         #0
+            tax
+            clc
+@rts:
+            rts
+layout_title:
+            jsr         lw_begin
+@next:
+            jsr         fm_open
+            bcs         @rts
+            lda         lw_tag
+            cmp         #TAG_TITLE
+            bne         @next
+            PLACE       el_end, lw_end
+            HERE        el_at
+            jsr         el_body
+            ldy         #0
+@char:
+            lda         lw_p                                ; (Its end?)
+            cmp         el_end + 1
+            lda         lw_p + 1
+            sbc         el_end + 2
+            lda         lw_bank
+            sbc         el_end
+            bcs         @have
+            DOCBANK
+            lda         (lw_p)
+            cmp         #8
+            bcs         @plain
+            cmp         #T_LIT
+            beq         @lit
+            phy                                             ; (An element in it: its text alone, not its attributes)
+            jsr         lw_token_text
+            ply
+            bra         @char
+@lit:                                                       ; (One under 8: left out)
+            jsr         lw_get
+            jsr         lw_get
+            bra         @char
+@plain:
+            jsr         lw_get
+            cpy         #255
+            bcs         @char
+            sta         lw_val,y
+            iny
+            bra         @char
+@have:
+            lda         #0
+            sta         lw_val,y
+            LDR         r0, lw_val
+            tya
+            clc
+@rts:
+            rts
+
 ; The nth's place in the actions' order: ly_p = n, from 1
 id_order:
             lda         ly_ibank
@@ -1055,6 +1223,21 @@ id_get:
             sta         ly_short
             rts
 
+; ... and where the element is, in it (ATTR's)
+id_mine:
+            jsr         id_get
+            bcs         @rts
+            ldy         #IR_ELEMENT + 2
+            ldx         #2
+:
+            lda         el_pos,x
+            sta         (ly_p),y
+            dey
+            dex
+            bpl         :-
+@rts:
+            rts
+
 ; What the element can do: mk_k and mk_rec; what can be acted on has a number, the first time it's met with
 el_mark:
             stz         mk_k
@@ -1086,7 +1269,7 @@ el_mark:
 @place:
             lda         id_anon                             ; (No one could ask for it)
             bne         @rts
-            jsr         id_get
+            jsr         id_mine
             bcs         @rts
             lda         #2
             bra         @mark
@@ -1103,7 +1286,7 @@ el_mark:
             lda         @kinds - 1,x
 @kind:
             sta         mk_kind
-            jsr         id_get
+            jsr         id_mine
             bcs         @rts
             ldy         #IR_NUMBER
             lda         (ly_p),y
@@ -1121,15 +1304,6 @@ el_mark:
             sta         (ly_p),y
             dey
             lda         mk_kind
-            sta         (ly_p),y
-            ldy         #IR_ELEMENT
-            lda         el_pos
-            sta         (ly_p),y
-            iny
-            lda         el_pos + 1
-            sta         (ly_p),y
-            iny
-            lda         el_pos + 2
             sta         (ly_p),y
             MOVR        ly_p, ly_seen
             jsr         id_order
@@ -2552,7 +2726,9 @@ in_close:
             lda         wl_in
             and         #7
             cmp         #1
-            beq         @rts
+            bne         :+
+            rts
+:
             cmp         #3
             bne         :+
             lda         #'>'
@@ -2566,6 +2742,10 @@ in_close:
 :
             lda         #'['
             jsr         wb_add
+            jsr         in_now
+            bcs         :+
+            rts
+:
             stz         el_virtual
             PLACE       el_at, wl_at
             AT_FIND     s_value
@@ -2610,7 +2790,7 @@ in_close:
 @rts:
             rts
 @check:
-            jsr         id_read
+            jsr         id_read                             ; (NIL, or nothing: it isn't)
             lda         #' '
             ldy         id_len
             beq         @mark
@@ -2630,6 +2810,47 @@ in_close:
 @mark:
             jsr         wb_add
             bra         @end
+
+; What the program has in the input wk_act, if it has: C = 0: it's in, and the ]; C = 1: it hasn't
+in_now:
+            lda         ly_values + 1
+            beq         @no
+            lda         wk_act
+            ldx         wk_act + 1
+            beq         @no
+            jsr         ib_value
+            bcs         @no
+            MOVR        in_val, r0
+            lda         wl_in
+            and         #7
+            cmp         #2
+            bne         @char
+            lda         (r0)
+            cmp         #1                                  ; (C = 1: there's something)
+            lda         #' '
+            bcc         :+
+            lda         #'x'
+:
+            jsr         wb_add
+            bra         @end
+@char:
+            MOVR        r0, in_val
+            lda         (r0)
+            beq         @end
+            inc         in_val
+            bne         :+
+            inc         in_val + 1
+:
+            jsr         wb_add
+            bra         @char
+@end:
+            lda         #']'
+            jsr         wb_add
+            clc
+            rts
+@no:
+            sec
+            rts
 
 ; ---- What's in a block: its runs of text and its blocks
 ; The next: C = 1: no more.  e_type: 0 a run, from e_pos on, by e_flags; 1 a block, el_*; 2 a run that's a paragraph: the
