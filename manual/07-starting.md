@@ -147,11 +147,11 @@ Next the kernel starts a simple way of printing on the serial port, the **bring-
 greeting:
 
 ```text
-Hydra-16: kernel 0.1, ABI 1
+Hydra-16: kernel 0.1, ABI 2
 ```
 
-(*ABI 1* is the version of the way programs call HydraOS, so that a program can check it's talking to a kernel it
-understands.)
+(*ABI 2* is the version of the way programs call HydraOS. The kernel runs only the programs built for its own
+version.)
 
 Then it runs the **power-on self test**, or **POST**, which checks the memory and the registers that everything
 else depends on, and prints what it found:
@@ -210,7 +210,7 @@ The kernel keeps a copy of everything it prints from here on. Any time later, yo
 ```session
 /> cat /dev/kmesg
 
-Hydra-16: kernel 0.1, ABI 1
+Hydra-16: kernel 0.1, ABI 2
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
 RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
 POST ok

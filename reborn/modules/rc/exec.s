@@ -952,7 +952,7 @@ name_put:
             cmp         (xw)
             bne         :-
 :
-            cpx         #PATH_MAX
+            cpx         #PATH_MAX + 1
             bcs         @long
             stz         pathbuf,X
             clc
@@ -962,9 +962,9 @@ name_put:
             sec
             rts
 
-; .A into pathbuf at .X (past PATH_MAX: dropped; name_put says so).  Keeps .Y
+; .A into pathbuf at .X (past its PATH_MAX + 1 bytes: dropped; name_put says so).  Keeps .Y
 pput:
-            cpx         #PATH_MAX
+            cpx         #PATH_MAX + 1
             bcs         :+
             sta         pathbuf,X
             inx

@@ -164,7 +164,8 @@ numtmp:     .res        4                                   ;   and another)
 lbufs:      .res        LINE_BUF * INC_MAX                  ; The files being included: each one's line ...
 lnames:     .res        LNAME_SIZE * INC_MAX                ;   and name (counted: INCLUDED's)
 incn:       .res        INCN_SIZE                           ; The files INCLUDED: counted names
-pathbuf:    .res        PATH_SIZE                           ; A file's name, zero-terminated (for the system)
+pathbuf:    .res        PATH_SIZE + 5                       ; A file's name, zero-terminated (for the system; a
+                                                            ;   program's, prog_args's, with room before it for /bin/)
 statbuf:    .res        SR_SIZE                             ; A stat record
 argp:       .res        2                                   ; forth's arguments (main's r0): a script's name first
 script:     .res        1                                   ; <> 0: forth file.fs (the file run, then the end)

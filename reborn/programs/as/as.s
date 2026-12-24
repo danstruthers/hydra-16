@@ -16,7 +16,7 @@
 
             HYX2_PROGRAM "as", main
 
-FNAME_LEN       = 64            ; A file's name, at most (PATH_MAX + 1)
+FNAME_LEN       = PATH_MAX + 1  ; A file's name, at most
 
 .bss
 asm_mod:    .res        1                                   ; The asm library's bank

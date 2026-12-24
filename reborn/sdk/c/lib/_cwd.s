@@ -1,7 +1,7 @@
 ; ****************************************************************************
 ; _cwd.s - the current directory for getcwd and chdir: __cwd, filled in at the start (a constructor) and by chdir.
 ; (It takes the place of cc65's _cwd.o, whose buffer, for a target it doesn't know, holds 16 characters: the
-; Hydra's paths can be 63.)
+; Hydra's paths can be 127.)
 
             .export     __cwd, __cwd_buf_size, initcwd, __syschdir
             .constructor initcwd

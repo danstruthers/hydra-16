@@ -23,7 +23,7 @@ in small letters, with `-` for `_`:
 
 ## K.1 The system
 
-**`SYSINFO`** ($F800). What the Hydra has: the version of the system calls, the RAM modules, and the free tasks. *Out:* A = the ABI version (1); X = how many RAM modules are installed; r0 = the free tasks (bit = task).
+**`SYSINFO`** ($F800). What the Hydra has: the version of the system calls, the RAM modules, and the free tasks. *Out:* A = the ABI version (ABI_VERSION); X = how many RAM modules are installed; r0 = the free tasks (bit = task).
 
 **`ERRSTR`** ($F803). An error code's message, as text (Appendix G). *In:* A = an error code; r0 = a buffer (32 bytes). *Out:* the error's text in the buffer, zero-terminated ("error $xx" for an unknown code).
 

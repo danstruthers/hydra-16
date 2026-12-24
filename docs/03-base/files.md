@@ -152,7 +152,9 @@ list:       .byte       2, 0, 0, 0, 0                       ; Two files: an fd a
 ## Names
 
 A name is made **whole and clean** before it's looked up: a relative name is put after the current directory, then
-`.`, `..` and empty elements are taken out.  `cd /sd/0/src; cat ../readme` reads `/sd/0/readme`.
+`.`, `..` and empty elements are taken out.  `cd /sd/0/src; cat ../readme` reads `/sd/0/readme`.  The name is **127
+characters at most** (`PATH_MAX`), both as it's put together (the current directory, a `/` and the relative name) and
+as the device sees it; a longer one is `E_NAMETOOLONG`.
 
 A name that starts with **`#`** is a device's own: `#c/cons` is the console server's `cons`, found in no namespace.
 What follows the letter, up to the `/`, is its **spec**, which picks one of the device's trees: `#c2/cons` is the
@@ -165,7 +167,8 @@ Any other name is found in the task's **namespace**.
 ## Namespaces
 
 A namespace is a table of **mount entries** (`ns.s`): each says that a device's tree (a letter, a spec and a path in
-it) appears at a name, a **mount point**.  Several entries at one mount point make a **union**, in order.
+it) appears at a name, a **mount point**.  Several entries at one mount point make a **union**, in order.  A mount point
+is 63 characters at most, and so is the path bound there (`MOUNT_MAX`); a name found through them can have all 127.
 
 **Looking a name up:** its mount point is the longest one it starts with, in whole elements.  The union's members are
 its **candidates**, each with the rest of the name: `OPEN`, `STAT` and `REMOVE` try them in turn until one has the name.

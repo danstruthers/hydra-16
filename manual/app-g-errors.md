@@ -21,7 +21,7 @@ cat: nothing: not found
 | 7 | $07 | `E_BUSY` | busy | Something else is using it: a device opened by another program |
 | 8 | $08 | `E_RANGE` | out of range | A number outside the range allowed |
 | 9 | $09 | `E_FAULT` | bad address | An address a call can't use |
-| 10 | $0A | `E_NAMETOOLONG` | name too long | A path longer than 63 characters, or a name longer than 31 |
+| 10 | $0A | `E_NAMETOOLONG` | name too long | A path longer than 127 characters, a name longer than 31, or a place to `bind` or `mount` at longer than 63 |
 | 11 | $0B | `E_TOOBIG` | too big | Too big: a program's arguments longer than 176 bytes in all, or a program too big for its task's memory |
 | 32 | $20 | `E_NOENT` | not found | There's no file (or directory, or program, or variable) of that name: check the spelling, and `ls` |
 | 33 | $21 | `E_EXIST` | already exists | Something of that name is there already |

@@ -81,13 +81,13 @@ f_off0:     .res        NF                                  ;   the offset its f
 f_off1:     .res        NF                                  ;   the 9P offset its next entry is at) ...
 f_off2:     .res        NF
 f_off3:     .res        NF
-f_path:     .res        NF * 64                             ;   and its path
-root:       .res        64                                  ; The tree served
+f_path:     .res        NF * 128                            ;   and its path
+root:       .res        PATH_MAX + 1                        ; The tree served
 rootlen:    .res        1
-wp:         .res        64                                  ; A path being made (a walk's)
+wp:         .res        PATH_MAX + 1                        ; A path being made (a walk's)
 wplen:      .res        1
-opath:      .res        64                                  ; (A rename's: the old path ...
-tpath:      .res        64                                  ;   and a fid's new one)
+opath:      .res        PATH_MAX + 1                        ; (A rename's: the old path ...
+tpath:      .res        PATH_MAX + 1                        ;   and a fid's new one)
 sr:         .res        SR_SIZE                             ; A stat record
 chan:       .res        2                                   ; The file the messages come from
 fd9:        .res        1                                   ;   its fd
@@ -1491,18 +1491,14 @@ wp_fp:
 
 ; fp = slot .X's path.  Keeps .X
 fpath:
+.assert     PATH_MAX + 1 = 128, error, "f_path: 128 bytes each"
+            stz         fp
             txa
             lsr
-            lsr
+            ror         fp
             sta         fp + 1
-            txa
-            asl
-            asl
-            asl
-            asl
-            asl
-            asl
             clc
+            lda         fp
             adc         #<f_path
             sta         fp
             lda         fp + 1

@@ -62,7 +62,7 @@ C = 0, and A = the file descriptor: a number from 0 to 15, the lowest one the ta
 
 1. The path is made absolute and clean. One that doesn't start with `/` (or with `#`, a device's own name) has
    the task's current directory put before it; then `.` elements and doubled slashes are removed, and each `..`
-   removes the element before it. The result may be at most 63 bytes (`PATH_MAX`).
+   removes the element before it. The result may be at most 127 bytes (`PATH_MAX`).
 2. The path is looked up in the task's namespace (section 9.5). Where a directory is a union of several (section 9.7), each
    member is tried in turn, and the first that has the name is the one opened. A member whose device has gone is
    passed over as if it didn't have the name.
@@ -83,7 +83,7 @@ it. When the directory is a union, the records of all its members follow one ano
 |---|---|---|
 | $20 | `E_NOENT` | No such file, in any member of a union |
 | $2B | `E_NODEV` | The path names a device that isn't there |
-| $0A | `E_NAMETOOLONG` | The path, made absolute, is longer than 63 bytes |
+| $0A | `E_NAMETOOLONG` | The path, made absolute, is longer than 127 bytes |
 | $26 | `E_MFILE` | The task has all 16 of its descriptors in use |
 | $27 | `E_NFILE` | All 48 of the system's channels are in use (every open file in every task takes one; `DUP`s share) |
 | $05 | `E_INTR` | A note arrived while the call was waiting for the driver |

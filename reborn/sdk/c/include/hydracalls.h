@@ -165,7 +165,7 @@
 #define HY_E_NSLOOP             0x51      /* too many binds */
 
 /* ---- constants */
-#define HY_ABI_VERSION          1         /* The ABI version this include describes */
+#define HY_ABI_VERSION          2         /* The ABI version this include describes: a program built for another doesn't run (E_NOEXEC) */
 #define HY_TICK_HZ              200       /* Ticks a second */
 #define HY_SPEED_FAST           0         /* SPEED: 7.16 MHz */
 #define HY_SPEED_SLOW           1         /* SPEED: slow mode, 3.58 MHz */
@@ -280,11 +280,11 @@
 #define HY_TR_ENVAT             4         /* TASKREAD: part of a task's environment (r1 bytes at most, from offset r2; .A/.X its bytes in use) */
 #define HY_TR_FD                5         /* TASKREAD: a task's fd r2 (FI_SIZE bytes) */
 #define HY_FI_NAME              0         /* TR_FD's: the name its file was opened by (PATH_MAX + 1 bytes, zero-terminated) ... */
-#define HY_FI_MODE              64        /* TR_FD's: its open mode (O_*) ... */
-#define HY_FI_DEV               65        /* TR_FD's: its server's device letter ... */
-#define HY_FI_QTYPE             66        /* TR_FD's: its qid type (QT_DIR ...) ... */
-#define HY_FI_OFFSET            67        /* TR_FD's: and its offset (4 bytes, low first) */
-#define HY_FI_SIZE              71
+#define HY_FI_MODE              128       /* TR_FD's: its open mode (O_*) ... */
+#define HY_FI_DEV               129       /* TR_FD's: its server's device letter ... */
+#define HY_FI_QTYPE             130       /* TR_FD's: its qid type (QT_DIR ...) ... */
+#define HY_FI_OFFSET            131       /* TR_FD's: and its offset (4 bytes, low first) */
+#define HY_FI_SIZE              135
 #define HY_TF_STATE             0         /* TR_FRAME's: the task's state (0 free, 1 ready, 2 waiting, 3 calling, 4 idle, 5 new, 6 sleeping, 7 blocked, 8 waiting for an event) */
 #define HY_TF_S                 1         /* TR_FRAME's: its stack pointer, as it was before the frame */
 #define HY_TF_U                 2         /* TR_FRAME's: the frame: U */
@@ -304,8 +304,8 @@
 #define HY_TS_NEXT              1         /* TASKSTEP: one instruction, a JSR's subroutine whole */
 #define HY_TS_BREAKS            2         /* TASKSTEP: from now, the task's BRKs stop it (the debugger's breakpoints) */
 #define HY_TS_NOBREAKS          3         /* TASKSTEP: its BRKs are its own again (NOTE_BRK) */
-#define HY_NI_FROM              0         /* NSINFO's answer (NI_SIZE bytes): the mount point (PATH_MAX + 1 bytes, zero-terminated) */
-#define HY_NI_PATH              64        /* NSINFO: the path in the device (zero-terminated, no leading /) */
+#define HY_NI_FROM              0         /* NSINFO's answer (NI_SIZE bytes): the mount point (MOUNT_MAX + 1 bytes, zero-terminated) */
+#define HY_NI_PATH              64        /* NSINFO: the path in the device (MOUNT_MAX + 1 bytes, zero-terminated, no leading /) */
 #define HY_NI_DEV               128       /* NSINFO: the device letter */
 #define HY_NI_SPEC              129       /* NSINFO: the spec (8 bytes, zero-padded, and a 0) */
 #define HY_NI_FLAGS             138       /* NSINFO: the flags (MCREATE) */
@@ -343,7 +343,8 @@
 #define HY_O_TRUNC              0x10      /* Open modes: empty the file first */
 #define HY_O_NONBLOCK           0x40      /* Open modes: E_AGAIN rather than wait */
 #define HY_FD_MAX               16        /* Fds a task has (0 stdin, 1 stdout, 2 stderr) */
-#define HY_PATH_MAX             63        /* A path's length at most */
+#define HY_PATH_MAX             127       /* A path's length at most */
+#define HY_MOUNT_MAX            63        /* A mount point's length at most, and that of the path (in its device) bound there */
 #define HY_IO_UNIT              512       /* The most a READ or WRITE asks of a server in one request */
 #define HY_SR_NAME              0         /* The stat record (SR_SIZE bytes): its name (32, zero-terminated) */
 #define HY_SR_QTYPE             32        /* Stat: the qid's type (QT_*) */
@@ -360,7 +361,7 @@
 #define HY_DM_DIR               0x80      /* A mode's high byte: a directory */
 #define HY_DM_APPEND            0x40      /* A mode's high byte: append-only (writes go to the end) */
 #define HY_TASK_INBOX           0x0200    /* A server's copy of the request it's serving (RQ_*) */
-#define HY_TASK_PATH            0x02C0    /* A server's copy of the name a request names (64 bytes) */
+#define HY_TASK_PATH            0x02C0    /* A server's copy of the name a request names (PATH_MAX + 1 bytes) */
 #define HY_RQ_TYPE              0         /* The request block (RQ_SIZE bytes): the request (R_*) */
 #define HY_RQ_FID               1         /* Request: the fid (out: the new fid, R_OPEN and R_CREATE) */
 #define HY_RQ_MODE              2         /* Request: the open mode */

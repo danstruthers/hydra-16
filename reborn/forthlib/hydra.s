@@ -196,7 +196,7 @@ sys_push:
 ; ---- Zero-terminated strings
 
             HEADER      ">z", 0
-toz:                                                        ; ( c-addr u -- z-addr ): a copy, zero-terminated (127
+toz:                                                        ; ( c-addr u -- z-addr ): a copy, zero-terminated (128
             lda         zbuf_n                              ;   chars at most), in one of two buffers in turn
             eor         #1
             sta         zbuf_n

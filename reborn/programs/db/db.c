@@ -678,7 +678,7 @@ int main (int argc, char* argv[])
         if (strchr (argv[1], '/')) {
             strncpy (path, argv[1], HY_PATH_MAX);
         } else {
-            sprintf (path, "/bin/%.58s", argv[1]);
+            sprintf (path, "/bin/%.122s", argv[1]);     /* (HY_PATH_MAX in all) */
         }
         if ((t = hy_spawn (path, argv + 1, HY_SPAWN_STOPPED | HY_SPAWN_NEWGROUP)) < 0) {
             fprintf (stderr, "db: %s: %s\n", path, why ());
