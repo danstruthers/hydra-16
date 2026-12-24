@@ -263,6 +263,30 @@ whatever the bus last held.  Nothing relied on that.
 **At 7.16 MHz**, ACT parts are a few ns slower than F parts; the faster clock fails on 1.8D with the stated parts
 (POST's RAM tests): 3.58 MHz is the fastest valid speed.
 
+### HydraOS on a 1.8C board
+
+**A 1.8C takes 1.8D's images**: `bios18_wdc.bin` or `bios18_rockwell.bin` in U6, by the serial chip in U3, and the
+same `prom0.bin`, `prom1.bin` and `prom2.bin` as every board, all from one build ([programming the
+ROMs](building.md#programming-the-roms)).  Wherever these documents say "on a 1.8D board", a 1.8C is the same, but for
+the changes above and these:
+
+* **J4 is the RDY pull-up: fit it.**  Nothing else holds the CPU's RDY high (1.8D has R28), and with RDY floating the
+  CPU may stop, or never start.  It isn't 2.0A's J4, which is the CTS jumper.
+* **The clock is J7** (3.58 MHz), with J5, J6 and J8 left off, as on a 1.8D.
+* **The serial cable must carry pin 7, and the terminal must assert RTS.**  The ACIA's ~CTS always comes from the line:
+  there's no jumper to hold it clear (1.8D's J30).  With a three-wire cable the Hydra sends nothing, and the terminal
+  stays blank.
+* **The headphones' left and right are swapped**, by the board's wiring.
+* **A read nothing answers gives whatever the bus last held**, not `$FF`: there are no pull-ups on D0-D7.  HydraOS
+  relies on neither.  The hardware test's `M`, for a RAM module that isn't there, may say that all eight data lines are
+  wrong in place of "nothing answers".
+* **The power LED is lit from the supply's PWR_OK**, so it may be dim, or dark with a supply that can't drive it.
+
+U11, U22 and U59 can be changed for 1.8D's 74ACT08, 74ACT240 and 74ACT245 in the same sockets, which gives the CPU's
+clock and data the levels it wants: worth trying on a 1.8C that starts only now and then.
+
+The emulator has no 1.8C of its own: `--board 1.8D` stands for one.
+
 ---
 
 ## What changed from 1.8D to 2.0A
