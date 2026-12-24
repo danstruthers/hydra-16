@@ -16,15 +16,19 @@
 ;   The collector (gc_collect) marks (a bit for each 4 bytes of the cell heap, in marks) from the roots: the value
 ; registers (VR0-VR7 and hv), the root stack (root_push, root_pop), the symbols (sym_lo/hi) and what gc_hook marks
 ; (the evaluator's, from phase 3).  Each cell marked is pushed on the mark stack and scanned: its values marked, its
-; spine (kd_spine: a cons's cdr, a frame's parent ...) followed in place, so a list costs no stack.  A full stack is
-; noted (movf), and every marked cell scanned again till nothing new is marked.  The sweep makes a page with nothing
-; marked free and lists the others' unmarked cells; then the blobs whose owners aren't marked are dropped, and the
-; rest slid down in their banks, each owner's reference with it.
+; spine (kd_spine: a cons's cdr, a frame's parent ...) followed in place, so a list costs no stack but its items'.
+; With the stack half full (128: msp's bit 7), the spine is pushed and the item scanned first, so that a list of any
+; length adds one, and only what's nested deep adds more.  A full stack is noted (movf), and every marked cell scanned again
+; till nothing new is marked.  The sweep makes a page with nothing marked free and lists the others' unmarked cells;
+; then the blobs whose owners aren't marked are dropped, and the rest slid down in their banks, each owner's
+; reference with it.
 ;   Anything that allocates may collect, so a value kept across it is in a root.  The collector keeps the heap's
 ; scratch registers (hp to ht) as they were.
 
 ROOTS           = 64            ; The root stack's size
 SPARE           = 8             ; The banks the heap's growth ahead of its need leaves free (bank_spare's)
+MS_HIGH         = 224           ; The mark stack nearly full: gc_scan goes back to spines first, which take none for what's
+                                ;   nested in its first items (31 left: the most a cell's values take, a frame's)
 
 .zeropage
 vr:         .res        16                                  ; VR0-VR7: values kept (roots)
@@ -1151,7 +1155,8 @@ gc_collect:
             bpl         @back
             rts
 
-; IN: mv = a value: marked, if it's a cell not marked yet, and pushed on the mark stack (or the stack noted full)
+; IN: mv = a value: marked, if it's a cell not marked yet, and pushed on the mark stack (or the stack noted full).
+; OUT: N = 1 if it was pushed with the stack half full (or for no reason: a caller looks at msp then)
 mark_val:
             lda         mv
             lsr
@@ -1230,7 +1235,8 @@ gc_drain:
             rts
 
 ; IN: mc = a marked cell.  Its values marked, and its spine's cell (marked now, if it wasn't) scanned in its turn.
-; A cell of two values (4 bytes: a cons, a rational ...) has a way of its own, the quickest
+; A cell of two values (4 bytes: a cons, a rational ...) has a way of its own, the quickest; and with the mark stack
+; half full, the value it pushed is scanned before its spine (only these have spines that go on: lists)
 gc_scan:
             ldx         mc + 1                              ; (Its address: deref's, here)
             ldy         pk,x
@@ -1268,7 +1274,8 @@ gc_scan:
             cmp         #IMM_PAGES
             bcc         @spine
             jsr         mark_val
-            bra         @spine
+            bpl         @spine
+            jmp         @half
 @first:
             lda         ms
             ldx         mv
@@ -1279,7 +1286,8 @@ gc_scan:
             sta         mv + 1
             stx         ms + 1
             jsr         mark_val
-            bra         @spine
+            bpl         @spine
+            jmp         @half
 @both:
             jsr         mark_val
             lda         ms
@@ -1354,6 +1362,23 @@ gc_scan:
             jmp         gc_scan
 @done:
             rts
+@half:
+            ldy         msp                                 ; (The mark stack half full, but not nearly full: its last
+            bpl         @spine                              ;   value taken off, the spine pushed, the value scanned)
+            cpy         #MS_HIGH
+            bcs         @spine
+            dey
+            sty         msp
+            lda         ms_lo,y
+            sta         mc
+            lda         ms_hi,y
+            sta         mc + 1
+            lda         ms
+            sta         mv
+            lda         ms + 1
+            sta         mv + 1
+            jsr         mark_val
+            jmp         gc_scan
 
 ; Every marked cell scanned again (after the mark stack was full)
 gc_rescan:

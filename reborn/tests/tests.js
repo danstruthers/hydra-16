@@ -16451,10 +16451,12 @@ module.exports = {
         minus: ['<base', 'base>'], per: 1000, max: 200 }],
     },
     {
-      name: 'heap', what: 'hylang\'s runtime (modules/hylang/heap.inc, phase 1): values and fixnums, cells, symbols and atoms, strings; the collector (a list kept while garbage is taken back, a structure deeper than the mark stack, blobs dropped and the rest moved down); the heap growing, a million cells made and dropped with none lost, and its end (E_NOMEM)',
+      name: 'heap', what: 'hylang\'s runtime (modules/hylang/heap.inc, phase 1): values and fixnums, cells, symbols and atoms, strings; the collector (a list kept while garbage is taken back, a structure nested deep, a list of more lists than the mark stack holds, one that fills it, blobs dropped and the rest moved down); the heap growing, a million cells made and dropped with none lost, and its end (E_NOMEM)',
       init: 't_heap', cycles: 2000e6,
       budgets: [{ what: 'a cons made and put on a list (the fixnum made, cell_alloc, its words set)', from: '<cons', to: 'cons>', per: 1000, max: 550 },
         { what: 'a collection, 1000 cells live, a cell', from: '<gc1k', to: 'gc1k>', per: 1000, max: 310 },
+        // (The list once filled the mark stack, and every marked cell was scanned again: 581 a cell)
+        { what: 'a collection, 1900 cells live, 900 of them a list of 300 lists, a cell', from: '<gc300', to: 'gc300>', per: 1900, max: 310 },
         { what: 'a collection, 9000 cells live, a cell', from: '<gc9k', to: 'gc9k>', per: 9000, max: 255 }],
     },
     {
