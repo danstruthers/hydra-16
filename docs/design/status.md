@@ -243,11 +243,8 @@ made.  The book describes 2.0A as the software will support it,
 with 1.8D's differences noted ([the hardware](../02-hardware/README.md)).
 
 Software still to do for 2.0A: `board/CHANGES-2.0A.md`, *Software*, by the steps of [the plan](plans/BOARD_2.0A.md) (the BIOS ROM's 4K pages,
-the emulator's `--board 2.0A`, the board's own images, which start on it at its clock, the time chip, slow mode's calls, the ROM's checksums and hwtest are
-done: below; SPI by the shift register is to do); and from 1.9A, the storage driver's path through
-the VIA's shift register (the SPI bus still bit-banged), with a test that finds a 1.8D board or a card that won't take
-mode 3; dropping the kernel's `T2_ON` write of the ACR (`base/kernel/irq.s`), which could land in the middle of a
-shift-register byte; and the VIA's shift register and the SPI glue in the emulator.
+the emulator's `--board 2.0A`, the board's own images, which start on it at its clock, the time chip, slow mode's calls, the ROM's checksums, hwtest and SPI by the shift register are
+done: below; the book's captures and the PDFs are to do).
 
 ## The spikes and budgets (measured at 3.58 MHz: 2.0A's slow mode)
 
@@ -354,6 +351,10 @@ Later, for the 2.0A board ([the plan](plans/BOARD_2.0A.md), step 2, December 202
     its number; the fixed page's at `$FEFE`, of what the CPU can read of it).  The hardware test's table in the paged ROM
     had them before, for one board's 8K pages.  So one paged ROM tests any build's BIOS, on either board, in a chip of
     any size, and a page that reads as another whole one names the `W` lines at fault.
+21. **An SD card's bytes go through the VIA's shift register on a 2.0A** (step 8), if the card takes it: as it starts, its
+    CSD is read both ways and compared.  Nothing polls the shift register's flag: the loops are counted, 24 cycles a
+    byte in and 21 out for the datasheet's 21 and 18.  Only the storage driver writes the VIA's ACR after the boot, so the
+    kernel's `T2_ON` doesn't, and `reset.s` sets all of it.  The spisr test.
 
 ## Phase 0: foundations
 

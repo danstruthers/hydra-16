@@ -2223,6 +2223,27 @@ const VSD_LINES = [
   ['ls /sd', 'v/'],
 ];
 
+// The shift register test's cards (spisr): 0, high capacity; 1, standard; 2, one that takes SPI mode 0 only (the
+// emulator's mode0); each a HydraFS with a big file, byte i (i * 7 + i / 256) & 255
+const SR_BIG = Buffer.from(Array.from({ length: 5000 }, (_, i) => (i * 7 + (i >> 8)) & 255));
+function srCards() {
+  fs.mkdirSync(CARD_DIR, { recursive: true });
+  return [{}, { sdsc: true }, { mode0: true }].map((o, dev) => {
+    const img = path.join(CARD_DIR, 'spisr' + dev + '.img');
+    hydrafs.setNow(0x1000);
+    hydrafs.mkfs(img, 8, 'CARD' + dev, undefined, true);
+    const v = new hydrafs.Volume(img);
+    v.put('hello.txt', Buffer.from('hello from card ' + dev + '\n'));
+    v.put('big.bin', SR_BIG);
+    v.close();
+    return Object.assign(imageCard(dev, img, Math.floor(fs.statSync(img).size / 512)), o);
+  });
+}
+const SR_LINES = [0, 1, 2].flatMap(d => [
+  ['cat /sd/' + d + '/hello.txt', 'hello from card ' + d],
+  ['cp /sd/' + d + '/big.bin /sd/' + d + '/new.bin; cmp /sd/' + d + '/big.bin /sd/' + d + '/new.bin && echo the same', 'the same'],
+  ['cat /dev/sd/' + d + '/ctl', (d === 1 ? 'sdsc' : 'sdhc') + ' 8 MB 16384 blocks\nhydrafs label=CARD' + d]]).concat([['echo done', 'done']]);
+
 // The hmchar tests' checks (hmcharhl, hmcharfs: games/hmchar's hylang and HyForth generators, C's hmchar's
 // companions): the last profile printed, and the file written (harnfile.c's lines), each as it should be and the two
 // agreeing (the skills' names, keys and which are automatic from harn.hl's Skill Data table, a line each): a list of
@@ -4424,19 +4445,20 @@ module.exports = {
     {
       name: 'spi', what: 'SPI and #S (storage): transactions, kept bytes, modes 0 and 3, one open at a time, the time a byte takes',
       init: 't_spi', cycles: 30e6, machine: { spiEcho: [3, 9] },
-      // (The bit loops: 18 cycles a bit in, 33 out; the rest is the request and the copy to or from the client.  At
+      // (The bit loops, on either board: 18 cycles a bit in, 33 out; the rest is the request and the copy to or from the client.  At
       // 7.16 MHz the receive loop is padded, 8 cycles a bit, to keep SCLK under an SD card's 400 kHz)
       budgets: [{ what: 'SPI, 256 bytes clocked in (READ), a byte', from: '<rx', to: 'rx>', minus: ['<b0', 'b0>'], per: 256,
         max: o => o.clock === 2 ? 280 + 64 : 280 },
         { what: 'SPI, 256 bytes sent (WRITE), a byte', from: '<tx', to: 'tx>', minus: ['<b0', 'b0>'], per: 256, max: 430 }],
     },
     {
-      // (A card: the bit loops, 144 cycles a byte in; the old system's was 298 cycles a byte, in 256-byte reads)
+      // (A card: the bit loops, 144 cycles a byte in; the old system's was 298 cycles a byte, in 256-byte reads.  A 2.0A's
+      // shift register, 24)
       name: 'disk', what: 'the disks (storage): #d, the ROM disk, SD cards (SDHC and SDSC), RAM disks, their ctl files, the time a byte takes',
       init: 't_disk', cycles: 60e6, machine: { sd: DISK_CARDS, spiEcho: [3] },
       // (A card's block read is kept in the storage driver's cache too: about 16 cycles a byte more)
       budgets: [{ what: 'a card, 4096 bytes read (8 blocks), a byte', from: '<card', to: 'card>', minus: ['<b0', 'b0>'], per: 4096,
-        max: o => o.clock === 2 ? 300 + 64 : 300 },
+        max: o => o.clock === 2 ? 115 : 300 },
         { what: 'the same again, from the cache, a byte', from: '<hit', to: 'hit>', minus: ['<b0', 'b0>'], per: 4096, max: 80 },
         { what: 'a RAM disk, 4096 bytes read, a byte', from: '<ram', to: 'ram>', minus: ['<b0', 'b0>'], per: 4096, max: 70 }],
       check() {
@@ -4455,7 +4477,7 @@ module.exports = {
       init: 't_fs', cycles: 600e6,
       get machine() { this.cards = fsCards(); return { sd: this.cards }; },
       budgets: [{ what: 'a HydraFS file, 8192 bytes read from a card (512 a READ), a byte', from: '<file', to: 'file>', minus: ['<b0', 'b0>'],
-        per: 8192, max: o => o.clock === 2 ? 290 + 64 : 290 }],
+        per: 8192, max: o => o.clock === 2 ? 110 : 290 }],
       check() {
         const f = [];
         for (const c of this.cards) c.save();
@@ -17175,6 +17197,27 @@ module.exports = {
         const e = v.tryWalk('new.txt'), got = e ? v.read(e).toString('latin1') : '';
         v.close();
         return got === 'written\n' ? [] : ['the card\'s new.txt: ' + JSON.stringify(got) + ' ("written\\n" wanted)'];
+      },
+    },
+    {
+      name: 'spisr', what: 'the SD cards by the VIA\'s shift register (a 2.0A board\'s; a 1.8D bit-bangs them all), at the login shell: an SDHC card and an SDSC one read and written by it; one that takes SPI mode 0 only, left bit-banged, its ctl saying so; the shift register never touched before a byte was done',
+      init: 'init', cycles: 240e6,
+      get machine() { this.cards = srCards(); return { sd: this.cards, input: SR_LINES.map(l => '\u0101' + l[0] + '\r').join('') + '\u0101' }; },
+      get expect() { return SR_LINES.map(l => '/> ' + l[0] + '\n' + l[1] + '\n'); },
+      check(m, out) {
+        const f = [], v20 = m.board === '2.0A';
+        this.cards.forEach((c, dev) => {
+          c.save();
+          const v = new hydrafs.Volume(c.file), e = v.tryWalk('new.bin');
+          if (!e || !v.read(e).equals(SR_BIG)) f.push('card ' + dev + ': new.bin isn\'t big.bin');
+          for (const p of v.check()) f.push('card ' + dev + ': ' + p);
+          v.close();
+          const ctl = (out.split('cat /dev/sd/' + dev + '/ctl\n')[1] || '').split('/>')[0];
+          if (/^bit-banged$/m.test(ctl) !== (v20 && dev === 2)) f.push('card ' + dev + '\'s ctl: ' + JSON.stringify(ctl));
+          if (/^errors/m.test(ctl)) f.push('card ' + dev + ': errors counted: ' + JSON.stringify(ctl));
+        });
+        if (m.via.srEarly) f.push('the shift register touched too soon ' + m.via.srEarly + ' times');
+        return f;
       },
     },
     {

@@ -31,7 +31,7 @@ which 1.8D's schematic names, works too.)  On the Hydra:
 | **Port B** | The SPI bus (bit-banged): its clock, data, select and device number |
 | **Timer 1** | The kernel's tick: free-running, 200 interrupts a second, which drives the scheduler and the clock (its count the same at either CPU speed) |
 | **Timer 2** | The serial driver's send pacing ([below](#the-acia-65c51-and-the-serial-port)) |
-| **CB1, CB2**, the shift register | The SPI bus's clock and data, when the shift register runs it ([below](#the-spi-bus)); not used by the software yet.  On a 1.8D board, not brought out |
+| **CB1, CB2**, the shift register | The SPI bus's clock and data, when the shift register runs it ([below](#the-spi-bus)): the SD cards'.  On a 1.8D board, not brought out |
 
 **J27, the VIA port A header** (2 x 6, 2.54 mm):
 
@@ -80,13 +80,14 @@ direction, taken off the data bus as the CPU writes the ACR (`$FF0B`) and cleare
 it, U47 sends CB2 out as `SPI_MOSI` when shifting out, and brings `SPI_MISO` in on CB2 when shifting in.  `SPI_CLK` is
 PB0 and CB1 together, so with PB0 held high the shift register clocks the bus.  With the shift register off (as at
 reset), the bus is port B's alone, wired as on a 1.8D board.  The shift register runs SPI mode 3 (its clock idles
-high) at 3.58 MHz, half `VIA_PHI2`, and a byte takes some 16-22 of the VIA's cycles, against 130-145 CPU cycles
-bit-banged.  **The software doesn't use it yet:** the
-storage driver bit-bangs on both boards.  Still to do: a shift-register path in the storage driver; the kernel's
-`T2_ON`, which writes the ACR whenever a task takes timer 2, and so could land in the middle of a byte, to stop doing
-so; and the shift register and U47 in the emulator (`board/CHANGES-1.9A.md`, *SPI* and *Software*, says how the shift
-register is meant to be used).  On a 1.8D board CB1 and CB2 go nowhere, and PB0 and PB2 are the bus's clock and data
-themselves.
+high) at 3.58 MHz, half `VIA_PHI2`.  A byte starts as the CPU reads or writes SR, and neither SR nor the ACR may be
+touched again until it's done: 21 of the VIA's cycles later for a byte in, 18 for one out (IFR bit 2 says so too).  The
+storage driver's loops take 24 and 21, against 130-145 bit-banged.  To switch between port B's bits and the shift
+register, deselect every device first.
+
+HydraOS uses it for the SD cards ([storage](../04-drivers/storage.md#how-it-works)); `/dev/spi/N`, which sends and
+receives at once, bit-bangs.  After the boot only the storage driver writes the ACR: a program that writes it itself can
+spoil a card's byte.  On a 1.8D board CB1 and CB2 go nowhere, and PB0 and PB2 are the bus's clock and data themselves.
 
 **The eight SPI device headers**, J18-J25 for devices 0-7, are each 1 x 6, 2.54 mm:
 

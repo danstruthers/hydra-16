@@ -24,7 +24,9 @@
 ;             lines in the text (the label, the space free, the last check's results)
 ;   #f      HydraFS (hfs.s): the cards' file systems (a directory each: 0-f), or with a spec, one disk's (x, r,
 ;           s, a card's), or a directory of one (r/5)
-; SPI is bit-banged on the VIA's port B (hw.inc), which only this task touches; and the Vera X's card (v) is on the
+; SPI is bit-banged on the VIA's port B (hw.inc), which only this task touches; on a 2.0A board a card's bytes go
+; through the VIA's shift register instead (sr_try: a card is started bit-banged, then tried with it; one that won't take
+; it stays bit-banged, and its ctl says so), in SPI mode 3 at 3.58 MHz, and only this task writes the ACR.  And the Vera X's card (v) is on the
 ; VERA's SPI controller (VERA_SPI_DATA and CTRL: 12.5 MHz, 390 kHz while a card starts), which only this task touches
 ; too (vid owns the rest of the chip; those two registers share nothing with its ports).  The byte loops are the old
 ; OS's (drivers/spi.s: 18 cycles a bit in, 33 out), proven on the board; a card's block (512 bytes) has loops of its
@@ -76,7 +78,8 @@ ACT_PING        = TICK_HZ / 5                               ; A card's blocks to
 port:       .res        1                                   ; Port B: the device selected, SCLK low, MOSI high
 sp_out:     .res        1                                   ; (spi_xfer's)
 sp_in:      .res        1
-vbus:       .res        1                                   ; <> 0 (bit 7): the SPI calls are the VERA's (disk v's)
+vbus:       .res        1                                   ; Bit 7: the SPI calls are the VERA's (disk v's); bit 6 (and
+                                                            ;   not 7): the shift register's
 vslow:      .res        1                                   ;   and its clock slow (VSPI_SLOW: a card starting)
 dev:        .res        1                                   ; The SPI device
 n:          .res        2                                   ; A transfer's count (1-256: n = 0 for 256)
@@ -103,6 +106,7 @@ rd_n:       .res        1                                   ;   and its pairs of
 .bss
 spi_open:   .res        SPI_DEVS                            ; Each SPI device: its data file's fids (one open) ...
 spi_mode:   .res        SPI_DEVS                            ;   its mode (0; SPI_SCLK: mode 3, SCLK idles high)
+spi_sr:     .res        SPI_DEVS                            ;   1: a card that takes the shift register (sr_try) ...
 spi_rxn:    .res        SPI_DEVS                            ;   the bytes kept (2: 0-256) ...
 spi_rxh:    .res        SPI_DEVS
 spi_rxat:   .res        SPI_DEVS                            ;   where the next of them is ...
@@ -238,10 +242,15 @@ spi_off:
 :
             rts
 
-; Select device .A (0-15; DISK_V: the VERA's card), in mode 0 (an SD card's).  Modifies: .A
+; Select device .A (0-15; DISK_V: the VERA's card), in mode 0 (an SD card's), or in mode 3 for the shift register.
+; Modifies: .A, .X
 spi_select:
             cmp         #DISK_V
             beq         vspi_select
+            tax
+            lda         spi_sr,X
+            bne         sr_select
+            txa
             stz         vbus
             asl
             asl
@@ -302,11 +311,58 @@ vspi_xfer:
             ora         #0
             rts
 
-; Send .A and return the byte received meanwhile.  Keeps .X, .Y.  (The bit's store drops SCLK for the next one, so
+; The VIA's shift register on the SPI bus (a 2.0A board's: U47 joins them, SCLK the VIA's CB1 while PB0 is high).  A
+; byte starts with SR's write (out) or read (in), and SR and the ACR mustn't be touched again until it's done: by the
+; W65C22's datasheet, 18 of the VIA's cycles after for a byte out, 21 for one in.  The loops wait 21 and 24, counted, at
+; 7.16 MHz (in slow mode they take twice that; an interrupt only adds to it).  sr_select: device .X selected, in mode 3
+; (SCLK high before the select).  Modifies: .A
+sr_select:
+            lda         #$40
+            sta         vbus
+            txa
+            asl
+            asl
+            asl
+            and         #SPI_DEV
+            ora         #SPI_SCLK | SPI_MOSI
+            sta         port
+            ora         #SPI_CSB                            ; Its number on the lines first, SCLK high
+            sta         VIA_PORTB
+            lda         port
+            sta         VIA_PORTB                           ; Then selected
+            rts
+
+; Receive a byte (MOSI high: $FF sent), and send .A (nothing given back).  Keep .X, .Y; spi_recv's N/Z from the byte
+sr_recv:
+            lda         #VIA_ACR_T1_FREE | VIA_ACR_SR_IN
+            sta         VIA_ACR
+            lda         VIA_SR                              ; (Starts it)
+            jsr         sr_wait
+            nop
+            nop
+            nop
+            lda         #VIA_ACR_T1_FREE                    ; (Off first, so the read starts no other: 24 cycles on)
+            sta         VIA_ACR
+            lda         VIA_SR
+            rts
+
+sr_xfer:
+            pha
+            lda         #VIA_ACR_T1_FREE | VIA_ACR_SR_OUT
+            sta         VIA_ACR
+            pla
+            sta         VIA_SR                              ; (Starts it)
+            jsr         sr_wait                             ; (And the RTS: 18 cycles)
+sr_wait:                                                    ; (12 cycles, called)
+            rts
+
+; Send .A and return the byte received meanwhile (not the shift register's).  Keeps .X, .Y.  (The bit's store drops SCLK for the next one, so
 ; there's no store of its own for SCLK low)
 spi_xfer:
             bit         vbus
             bmi         vspi_xfer
+            bvs         sr_xfer
+spi_xfer_via:                                               ; (Bit-banged: #S's)
             phx
             phy
             sta         sp_out
@@ -337,10 +393,17 @@ spi_xfer:
             lda         sp_in
             rts
 
+spi_recv_o:                                                 ; (spi_recv's: the VERA's, or the shift register's)
+            bpl         :+
+            jmp         vspi_recv
+:
+            jmp         sr_recv
+
 ; Receive a byte (sending $FF: MOSI high).  OUT: .A, and N/Z from it.  Keeps .X, .Y
 spi_recv:
-            bit         vbus
-            bmi         vspi_recv
+            lda         vbus
+            bne         spi_recv_o
+spi_recv_via:                                               ; (Bit-banged: #S's)
             phx
             phy
             ldy         port                                ; (SCLK low, MOSI high)
@@ -372,7 +435,7 @@ spi_xfer_n:
             ldy         #0
 :
             lda         (src),Y
-            jsr         spi_xfer
+            jsr         spi_xfer_via
             sta         (dst),Y
             iny
             cpy         n
@@ -382,7 +445,7 @@ spi_xfer_n:
 spi_recv_n:
             ldy         #0
 :
-            jsr         spi_recv
+            jsr         spi_recv_via
             sta         (dst),Y
             iny
             cpy         n
@@ -430,6 +493,62 @@ spi_block:
             beq         :+
             jmp         @pair
 :
+            rts
+
+; A card's block's 512 bytes at (bufp), in and out, by the shift register (sd_read's, sd_write's), 24 cycles a byte and
+; 21.  In, each read of SR gives a byte and starts the next, so the CRC's first byte is clocked in too.  Modify: .A, .Y
+sr_block:
+            lda         #VIA_ACR_T1_FREE | VIA_ACR_SR_IN
+            sta         VIA_ACR
+            lda         VIA_SR                              ; (The first started)
+            jsr         sr_wait
+            ldy         #0
+@first:
+            nop
+            nop
+            nop
+            bit         vbus                                ; (3 cycles)
+            lda         VIA_SR
+            sta         (bufp),Y
+            iny
+            bne         @first
+            inc         bufp + 1
+@second:
+            nop
+            nop
+            nop
+            bit         vbus
+            lda         VIA_SR
+            sta         (bufp),Y
+            iny
+            bne         @second
+            dec         bufp + 1
+            nop                                             ; (The CRC's first byte, done)
+            nop
+            lda         #VIA_ACR_T1_FREE
+            sta         VIA_ACR
+            rts
+
+sr_send_block:                                              ; (Its token sent just before: the ACR set)
+            ldy         #0
+@first:
+            lda         (bufp),Y
+            sta         VIA_SR
+            nop
+            nop
+            bit         vbus                                ; (3 cycles)
+            iny
+            bne         @first
+            inc         bufp + 1
+@second:
+            lda         (bufp),Y
+            sta         VIA_SR
+            nop
+            nop
+            bit         vbus
+            iny
+            bne         @second
+            dec         bufp + 1
             rts
 
 ; One bit of a block out (spi_send_block's), MSB first: .A's top bit on MOSI with SCLK low, then SCLK high (the
@@ -767,6 +886,7 @@ sd_init:
             ldx         dk
             cpx         #SPI_DEVS
             bcs         :+
+            stz         spi_sr,X                            ; (Started bit-banged)
             lda         spi_open,X                          ; (Open in #S: not a card's now)
             beq         :+
             lda         #E_BUSY
@@ -868,6 +988,7 @@ sd_init:
             sta         d_state,X
             jsr         sd_end
             stz         vslow                               ; (The VERA's clock fast from now)
+            jsr         sr_try
             clc
             rts
 
@@ -913,8 +1034,13 @@ sd_read:
             bne         sd_refused
             bit         vbus
             bmi         @vera
+            bvs         @sr
             jsr         spi_block                           ; The VIA's: in line (spi_block)
             bra         @crc
+
+@sr:                                                        ; The shift register's (and the CRC's first byte)
+            jsr         sr_block
+            bra         @crc2
 
 @vera:                                                      ; The VERA's (disk v): auto-send, each read of the
             lda         vslow                               ;   data register the byte that came and the next
@@ -978,7 +1104,12 @@ sd_write:
             jsr         spi_xfer
             bit         vbus
             bmi         @vera
+            bvs         @sr
             jsr         spi_send_block                      ; The VIA's: in line (spi_send_block)
+            bra         @crc
+
+@sr:                                                        ; The shift register's
+            jsr         sr_send_block
             bra         @crc
 
 @vera:                                                      ; The VERA's (disk v): each byte stored 14 cycles after
@@ -1249,13 +1380,21 @@ sd_busy_wait:
             clc
             rts
 
-; The tries in sd_cnt twice as many on a 2.0A board, each half as long there.  Keeps .A, .X, .Y
+; The tries in sd_cnt twice as many on a 2.0A board, each half as long there; and four times that by the shift
+; register, a byte's try some 90 cycles.  Keeps .X, .Y.  Modifies: .A
 sd_tries:
             bit         BIOS_BOARD
-            bpl         :+
+            bpl         @done
             asl         sd_cnt
             rol         sd_cnt + 1
-:
+            lda         vbus
+            cmp         #$40
+            bne         @done
+            asl         sd_cnt
+            rol         sd_cnt + 1
+            asl         sd_cnt
+            rol         sd_cnt + 1
+@done:
             rts
 
 ; sd_cnt - 1; Z = 1 when it reaches 0.  Modifies: .A
@@ -1274,7 +1413,73 @@ sd_end:
             pha
             jsr         spi_deselect
             jsr         spi_recv
+            lda         vbus
+            cmp         #$40
+            bne         :+
+            stz         vbus                                ; The shift register's (off now): SCLK low, port B's bus
+            lda         port
+            and         #<~SPI_SCLK
+            sta         port
+            sta         VIA_PORTB
+:
             pla
+            rts
+
+; Card dk, just started, tried with the shift register (a 2.0A board's): its CSD asked for and read again, at
+; sr_block's pace, and the same as it was bit-banged (sd_csd).  If it is, the card's blocks and commands go that way from
+; now on (spi_sr); if not (a card that won't take SPI mode 3, or the path isn't working), it stays bit-banged.
+; Modifies: .A, .X, .Y
+sr_try:
+            bit         BIOS_BOARD
+            bpl         @done
+            lda         dk
+            cmp         #SPI_DEVS                           ; (Not the VERA's)
+            bcs         @done
+            tax
+            inc         spi_sr,X
+            jsr         spi_select
+            jsr         sd_arg_zero
+            lda         #SD_CMD9
+            jsr         sd_cmd
+            bne         @no
+            jsr         sd_token_wait
+            cmp         #SD_TOKEN_DATA
+            bne         @no
+            lda         #VIA_ACR_T1_FREE | VIA_ACR_SR_IN
+            sta         VIA_ACR
+            lda         VIA_SR
+            jsr         sr_wait
+            ldx         #0
+@csd:                                                       ; (24 cycles)
+            nop
+            nop
+            bit         vbus
+            lda         VIA_SR
+            cmp         sd_csd,X
+            bne         @no
+            inx
+            cpx         #16
+            bne         @csd
+            jsr         sr_off                              ; (The CRC's first byte came with the last)
+            jsr         spi_recv
+            jmp         sd_end
+
+@no:
+            jsr         sr_off
+            jsr         sd_end
+            ldx         dk
+            stz         spi_sr,X
+            lda         #10                                 ; (Clocks for the card to forget it, nothing selected)
+            jsr         spi_idle_clocks
+@done:
+            rts
+
+; The shift register off, a byte that may be under way done first.  Modifies: .A
+sr_off:
+            jsr         sr_wait
+            jsr         sr_wait
+            lda         #VIA_ACR_T1_FREE
+            sta         VIA_ACR
             rts
 
 ; ****************************************************************************
@@ -2866,6 +3071,17 @@ gen_disk:
             ldx         #>s_busy
             jsr         srv_tputs
 @noerr:
+            bit         BIOS_BOARD                          ; A card that didn't take a 2.0A's shift register:
+            bpl         @nobits                             ;   "bit-banged"
+            ldx         dk
+            cpx         #SPI_DEVS
+            bcs         @nobits
+            lda         spi_sr,X
+            bne         @nobits
+            lda         #<s_bits
+            ldx         #>s_bits
+            jsr         srv_tputs
+@nobits:
             ldx         dk                                  ; A RAM disk's memory: its banks ("banks $10-$13"),
             lda         d_state,X                           ;   or its segment ("segment 0")
             cmp         #DS_RAM
@@ -3037,6 +3253,7 @@ s_blocks:   .byte       " blocks", LF, 0
 s_errors:   .byte       "errors ", 0
 s_refused:  .byte       " refused, ", 0
 s_busy:     .byte       " busy", LF, 0
+s_bits:     .byte       "bit-banged", LF, 0
 s_banks:    .byte       "banks $", 0
 s_to:       .byte       "-$", 0
 s_segment:  .byte       "segment ", 0

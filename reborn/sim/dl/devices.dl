@@ -148,22 +148,41 @@
 (fun {acia-prompt?} {and (< rxh rxn) (== (rxq rxh) 257) (> ac-sent promptfrom) (prompt-tail?)})
 (fun {acia-reset} {set! {ac-cmd ac-ctrl ac-tdre ac-txtimer ac-irq ac-rdrf ac-ovr} 0 0 1 0 0 0 0})
 
-; ---- the VIA (port 0, IRQ line 0): timer 1 (one-shot or free-running), timer 2 (one-shot), the shift register's
-; timing and flag, port B (SPI: spi-portb, spi-miso), port A (pins; the I2C bus on PA0 and PA1), CA1's edge
+; ---- the VIA (port 0, IRQ line 0): timer 1 (one-shot or free-running), timer 2 (one-shot), the shift register
+; (base/sim/lib/via.js: its timing; a bit at a time as its clock rises), port B (SPI: spi-portb, spi-miso; a 2.0A board's
+; through U47, v20: SCLK PB0 and CB1 together, MOSI CB2 while ACR bit 4 is set, CB2 MISO as it shifts in), port A (pins; the I2C bus on PA0 and PA1), CA1's edge
 (def {vr} (buffer 16))
 (def {via-t1 via-t1latch via-t1on via-ifr via-ier via-t2 via-t2latchl via-t2on via-srleft via-ca1level opt-portain}
   #xFFFF #xFFFF NIL 0 0 #xFFFF #xFF NIL -1 1 255)
-(fun {via-portb} {spi-portb (bit-or (bit-and (vr 0) (vr 2)) (bit-and (bit-xor (vr 2) 255) #x7F))})
+; (A shift's mode, its length, its bits done; CB1, and CB2 as the VIA drives it)
+(def {via-srmode via-srtime via-srbit via-cb1 via-cb2} 0 0 0 1 1)
+(fun {via-portb} {do
+  (set {p} (bit-or (bit-and (vr 0) (vr 2)) (bit-and (bit-xor (vr 2) 255) #x7F)))
+  (if v20 (do
+    (if (zero? via-cb1) (set {p} (bit-and p #xFE)) 0)
+    (if (bit? (vr 11) 4) (set {p} (+ (bit-and p #xFB) (* 4 via-cb2))) 0)) 0)
+  (spi-portb p)})
 (fun {via-pinsa} {if i2c-on (bit-or (bit-and opt-portain #xFC) (i2c-scl) (* 2 (i2c-sda))) opt-portain})
 (fun {via-porta} {if i2c-on (do (set {low} (bit-and (vr 3) (bit-xor (vr 1) 255))) (i2c-bus (if (bit? low 0) 0 1) (if (bit? low 1) 0 1))) 0})
 (fun {via-ca1 level} {if (== level via-ca1level) 0 (do (set! {via-ca1level} level) (if (== level (bit-and (vr 12) 1)) (set! {via-ifr} (bit-or via-ifr 2)) 0))})
 (fun {via-srstart} {do
   (set {m} (bit-and (shr (vr 11) 2) 7))
   (set! {via-ifr} (bit-and via-ifr (bit-not 4)))
-  (set! {via-srleft} (if (in? m {2 6}) 16 (if (in? m {1 5}) (* 16 (+ via-t2latchl 2)) -1)))
-  (if (in? m {1 2}) (buffer-put vr 10 255) 0)})
+  (set! {via-srtime} (if (== m 2) 20 (if (== m 6) 17 (if (in? m {1 5}) (* 16 (+ via-t2latchl 2)) -1))))
+  (set! {via-srleft via-srmode via-srbit} via-srtime m 0)})
+(fun {via-srrise i} {if (== via-srmode 2) (+ 4 (* 2 i)) (if (== via-srmode 6) (+ 3 (* 2 i)) (* 2 (+ i 1) (div via-srtime 16)))})
+(fun {via-srshift} {do
+  (set {gone} (- via-srtime via-srleft))
+  (while {and (< via-srbit 8) (<= (via-srrise via-srbit) gone)}
+    (set {out} (>= via-srmode 4))
+    (if out (set! {via-cb2} (shr (vr 10) 7)) 0)
+    (if v20 (do (set! {via-cb1} 0) (via-portb) (set! {via-cb1} 1) (via-portb)) 0)
+    (buffer-put vr 10 (+ (bit-and (* 2 (vr 10)) 254) (if out via-cb2 (if v20 (spi-miso) 1))))
+    (set! {via-srbit} (+ via-srbit 1)))})
+; (Port B's pins as a shift goes on: its bits up to now first)
+(fun {via-srnow at} {if (>= via-srleft 0) (via-sync at) 0})
 (fun {via-read r at} {if (or (< r 4) (== r 15) (== r 12))
-  (if (zero? r) (do (set {ddr} (vr 2)) (bit-or (bit-and (vr 0) ddr) (bit-and (+ #x7F (* 128 (spi-miso))) (bit-xor ddr 255))))
+  (if (zero? r) (do (via-srnow at) (set {ddr} (vr 2)) (bit-or (bit-and (vr 0) ddr) (bit-and (+ #x7F (* 128 (spi-miso))) (bit-xor ddr 255))))
     (if (in? r {1 15}) (do (if (== r 1) (set! {via-ifr} (bit-and via-ifr (bit-not 3))) 0)
                            (bit-or (bit-and (vr 1) (vr 3)) (bit-and (via-pinsa) (bit-xor (vr 3) 255))))
       (vr r)))
@@ -180,7 +199,7 @@
 (fun {via-write r b at} {if (or (< r 4) (== r 15) (== r 12))
   (if (== r 15) (do (buffer-put vr 1 b) (via-porta))
     (if (== r 1) (do (buffer-put vr 1 b) (set! {via-ifr} (bit-and via-ifr (bit-not 3))) (via-porta))
-      (do (buffer-put vr r b) (if (or (zero? r) (== r 2)) (via-portb) (if (== r 3) (via-porta) 0)))))
+      (do (via-srnow at) (buffer-put vr r b) (if (or (zero? r) (== r 2)) (via-portb) (if (== r 3) (via-porta) 0)))))
   (do (via-sync at)
     (if (in? r {4 6}) (set! {via-t1latch} (+ (bit-and via-t1latch #xFF00) b))
       (if (== r 5) (set! {via-t1latch via-t1 via-t1on via-ifr} (+ (bit-and via-t1latch 255) (* b 256)) (+ (bit-and via-t1latch 255) (* b 256)) T (bit-and via-ifr (bit-not #x40)))
@@ -190,10 +209,10 @@
               (if (== r 13) (set! {via-ifr} (bit-and via-ifr (bit-not (bit-and b #x7F))))
                 (if (== r 14) (set! {via-ier} (if (bit? b 7) (bit-or via-ier (bit-and b #x7F)) (bit-and via-ier (bit-not (bit-and b #x7F)))))
                   (if (== r 10) (do (buffer-put vr 10 b) (via-srstart))
-                    (if (== r 11) (do (buffer-put vr 11 b) (if (zero? (bit-and b #x1C)) (set! {via-srleft} -1) 0))
+                    (if (== r 11) (do (buffer-put vr 11 b) (if (zero? (bit-and b #x1C)) (set! {via-srleft} -1) 0) (if v20 (via-portb) 0))
                       (buffer-put vr r b)))))))))))})
 (fun {via-tick d} {do
-  (if (>= via-srleft 0) (do (set! {via-srleft} (- via-srleft d)) (if (< via-srleft 0) (set! {via-ifr} (bit-or via-ifr 4)) 0)) 0)
+  (if (>= via-srleft 0) (do (set! {via-srleft} (- via-srleft d)) (via-srshift) (if (< via-srleft 0) (set! {via-ifr} (bit-or via-ifr 4)) 0)) 0)
   (if via-t2on (do (set! {via-t2} (- via-t2 d)) (if (< via-t2 0) (set! {via-ifr via-t2on via-t2} (bit-or via-ifr #x20) NIL (bit-and via-t2 #xFFFF)) 0)) 0)
   (if via-t1on (do
     (set! {via-t1} (- via-t1 d))
@@ -202,7 +221,7 @@
       (if (bit? (vr 11) 6) (set! {via-t1} (+ via-t1 via-t1latch 2)) (set! {via-t1 via-t1on} #xFFFF NIL)))) 0)})
 (fun {via-irq?} {pos? (bit-and via-ifr via-ier #x7F)})
 (fun {via-next} {min (if via-t1on (+ via-t1 1) INF) (if via-t2on (+ via-t2 1) INF) (if (>= via-srleft 0) (+ via-srleft 1) INF)})
-(fun {via-reset} {do (buffer-fill vr 0) (set! {via-ifr via-ier via-t1on via-t2on via-srleft} 0 0 NIL NIL -1) (via-portb)})
+(fun {via-reset} {do (buffer-fill vr 0) (set! {via-ifr via-ier via-t1on via-t2on via-srleft via-cb1 via-cb2} 0 0 NIL NIL -1 1 1) (via-portb)})
 
 ; ---- the YM2151 (port 4, IRQ line 4): busy 64 of its clocks after a data write (a write then is lost, counted); timers
 ; A and B, their flags (IRQ line 4), reset as the write's busy time ends; key-ons noted, and each write if ym-log (the

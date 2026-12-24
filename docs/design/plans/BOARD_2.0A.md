@@ -159,7 +159,12 @@ Each ends with the whole test suite green, and is committed on V2.0A.
    *speeds, a slow port's wait and slot 0, and the I2C test checks the time chip. It was tried in the emulator with*
    *some thirty faults put in, one at a time. A stuck `W0-W3` stops the kernel before the test can start.*
    *All 454 tests pass on each board.*
-8. **SPI by the shift register**, in the emulator and the storage driver.
+8. **SPI by the shift register**, in the emulator and the storage driver.  *Done 2026-12-23: the SD cards use it on a 2.0A,*
+   *each tried with it as it starts (its CSD read again and compared) and left bit-banged if it won't take it. A card's*
+   *block is read at 24 cycles a byte, for 132 bit-banged; a card's data reaches a program at some 98 cycles a byte, for*
+   *225 on a 1.8D. The loops' waits are from the W65C22's datasheet, and the emulator's times are too, with U47 checked against*
+   *its fuse map: a real board has yet to prove them. `/dev/spi` stays bit-banged: it sends and receives at once.*
+   *All 455 tests pass on each board.*
 9. **The documents and books:** what turned out otherwise, the cycle counts and captures made again, the PDFs.
 
 Steps 1-4 are the new memory map. A 2.0A board could be brought up after step 4, but step 7 is worth having first: it's

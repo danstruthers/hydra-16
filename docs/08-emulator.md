@@ -200,7 +200,7 @@ The emulator (`base/sim/lib/machine.js` and its parts) is the board, cycle by cy
   `$F000`, `W` picking `$E000`'s; a 1.8D's 8K ones); the switch register at `$FFF4`;
 * the I/O ports and the system port; the interrupt lines, their priority and the vector RAM (`n ^ 7`);
 * the VIA: its timers, port A's pins and CA1, I2C devices on PA0/PA1, SD cards and other devices on the SPI bus,
-  bit-banged (its shift register runs, but the SPI bus doesn't hear it yet);
+  bit-banged or, on a 2.0A, by its shift register through U47 (its modes 1, 2, 5 and 6: under timer 2 or the VIA's clock);
 * the ACIA (Rockwell's, or `--acia wdc`), the YM2151 (its timers, its busy time, and with `--sound` its sound);
 * the time chip, an MCP7940N on the I2C bus at `$6F` (its time, its RAM and its battery's bits; not its alarms or
   12-hour time); the reset button (Ctrl-A r);

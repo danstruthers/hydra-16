@@ -71,13 +71,15 @@ VIA_PCR         = $FF0C
 VIA_IFR         = $FF0D
 VIA_IER         = $FF0E
 VIA_PORTA_NH    = $FF0F         ; Port A without the handshake
-VIA_ACR_T1_FREE = $40           ; ACR: timer 1 free-running
+VIA_ACR_T1_FREE = $40           ; ACR: timer 1 free-running ...
+VIA_ACR_SR_IN   = $08           ;   the shift register in, 8 bits at PHI2's rate (a 2.0A's: SPI) ...
+VIA_ACR_SR_OUT  = $18           ;   and out.  After the boot only the storage driver writes the ACR
 VIA_IRQ_T1      = $40           ; IFR / IER bits
 VIA_IRQ_T2      = $20
 VIA_IRQ_CA1     = $02
 VIA_IER_SET     = $80           ; IER: set (1) or clear (0) the bits given
 
-; ---- SPI, bit-banged on the VIA's port B.  Devices 0-7 are the headers (a 74HC138: /nSPI_CS0-7), 8-15 the slots'
+; ---- SPI, bit-banged on the VIA's port B; a 2.0A board's by the shift register too, SCLK high then (U47).  Devices 0-7 are the headers (a 74HC138: /nSPI_CS0-7), 8-15 the slots'
 SPI_SCLK        = $01           ; PB0: the clock (bit 0, so INC and DEC clock it)
 SPI_CSB         = $02           ; PB1: /CS enable (low: the device on PB3-PB6 selected)
 SPI_MOSI        = $04           ; PB2

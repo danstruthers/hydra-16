@@ -5,7 +5,9 @@
 //                 map (board/gal/CLK.jed, run a tick at a time by board/gal/jedsim.js): the same cycles, two ticks each
 //   the map       the BIOS ROM's 4K pages by W0-W6, folded at the chip's end, page 0 at $F000; $FFF4-$FFF9; 1.8D's too
 //   the time chip its registers, carries, address and RAM, told a transaction at a time
-//   the cores     random programs (every opcode, the ports, T, U, V, W and W7, the I2C bus and the time chip) run by
+//   the SPI bus   the VIA's shift register and U47 (the glue): its times (the W65C22's datasheet), bytes both ways, the
+//                 bus's lines against U47's fuse map (SPI.jed), a 1.8D board's bus left alone
+//   the cores     random programs (every opcode, the ports, T, U, V, W and W7, the I2C and SPI buses and the time chip) run by
 //                 the JS core and the WebAssembly one, on both boards: the same registers, RAM, cycles and devices
 //   --dl          and by danlang's (reborn/sim/dl: $DANLANG, or ../danlang's build): the same cycles, output and devices
 //
@@ -17,6 +19,7 @@ const { spawn } = require('child_process');
 const os = require('os');
 const BASE = path.join(__dirname, '..', '..', '..', 'base'), GAL = path.join(BASE, '..', 'board', 'gal');
 const { createMachine } = require(path.join(BASE, 'sim', 'lib', 'machine.js'));
+const { createVia } = require(path.join(BASE, 'sim', 'lib', 'via.js')), { createSpi } = require(path.join(BASE, 'sim', 'lib', 'sd.js'));
 const { createMcp7940n } = require(path.join(BASE, 'sim', 'lib', 'mcp7940n.js'));
 
 const args = process.argv.slice(2), num = (n, d) => { const i = args.indexOf(n); return i >= 0 ? +args[i + 1] : d; };
@@ -131,6 +134,53 @@ function timeChip() {
   ok('time: RTCWKDAY written: PWRFAIL cleared', hex(rd(c, 3, 1)), '2e');
 }
 
+// ---- the SPI bus: the VIA's shift register and U47
+function spiBus() {
+  const SR = 10, ACR = 11, IFR = 13, IN = 0x48, OUT = 0x58, OFF = 0x40;
+  const bus = glue => { const lines = [], s = createSpi([], [3]);   // (An echo device on 3: each byte back at the next)
+    const v = createVia({ portB: p => { lines.push(p); s.portB(p); }, miso: s.miso, glue });
+    v.write(2, 0x7F); v.write(0, 0x1F); v.write(0, 0x1D); lines.length = 0;   // (Its number and SCLK high, then selected: mode 3)
+    return { v, lines, flag: () => { for (let n = 1; n < 40; n++) { v.tick(1); if (v.read(IFR) & 4) return n; } return 0; } }; };
+  let { v, lines, flag } = bus(true);
+  v.write(ACR, OUT); v.write(SR, 0x96); lines.length = 0;
+  // (The flag's in the 17th cycle after the access, or the 20th: sure to be there in the one after)
+  ok('spi: a byte out: its flag', flag(), 18);
+  ok('spi: its bits, as SCLK rises', lines.filter((p, i) => p & 1 && !(lines[i - 1] & 1)).map(p => p >> 2 & 1), [1, 0, 0, 1, 0, 1, 1, 0]);
+  ok('spi: SR gone round', v.read(SR), 0x96); v.tick(30);
+  v.write(ACR, IN); v.read(SR);
+  ok('spi: a byte in: its flag', flag(), 21);
+  v.write(ACR, OFF);
+  ok('spi: the byte the device had last', v.read(SR), 0x96);
+  v.write(ACR, IN); v.read(SR); v.tick(24);
+  ok('spi: MOSI high meanwhile ($FF sent)', v.read(SR), 0xFF);
+  ok('spi: no access too soon', v.srEarly, 0);
+  v.tick(20);
+  v.read(SR);
+  ok('spi: 20 cycles after the last, too soon', v.srEarly, 1);
+  v.write(ACR, OFF); lines.length = 0; v.tick(40);
+  ok('spi: off, port B alone', [lines.length, v.srLeft], [0, -1]);
+  ({ v, lines, flag } = bus(false));
+  v.write(ACR, OUT); v.write(SR, 0x96); lines.length = 0;
+  ok('spi: 1.8D: a byte out: its flag, and nothing on the bus', [flag(), lines.length], [18, 0]);
+  v.write(ACR, IN); v.read(SR); flag(); v.write(ACR, OFF);
+  ok('spi: 1.8D: a byte in: CB2 floats high', v.read(SR), 0xFF);
+  // U47's lines, by its fuse map: SCLK and MOSI for port B's bits, CB1, CB2 and ACR bit 4
+  const cwd = process.cwd(); process.chdir(GAL);
+  const jed = require(path.join(GAL, 'jedsim.js')).g22v10('SPI.jed'); process.chdir(cwd);
+  const u47 = (sr, pb, cb1, cb2) => { const o = jed({ 1: 0, 2: 1, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 1, 10: pb & 1, 11: cb1, 13: 1, 14: cb2, 15: pb >> 2 & 1, 16: 1, 17: 1, 19: sr, 20: 1 });
+    return o[23] | o[22] << 2; };
+  for (const sr of [0, 1]) for (const cb2 of [0, 1]) for (const pb of [0, 1, 4, 5]) {
+    ({ v, lines, flag } = bus(true));
+    v.write(ACR, OUT); v.write(SR, cb2 ? 0xFF : 0); flag();     // (CB2 left at a level)
+    v.write(ACR, sr ? OUT : IN); lines.length = 0;
+    v.write(0, 0x18 | pb);
+    ok('spi: U47, ' + [sr, cb2, pb], lines.pop() & 5, u47(sr, pb, 1, cb2));
+    if (sr) v.write(SR, cb2 ? 0xFF : 0); else v.read(SR);
+    lines.length = 0; v.tick(6);
+    ok('spi: U47, CB1 low, ' + [sr, cb2, pb], lines[0] & 5, u47(sr, pb, 0, cb2));
+  }
+}
+
 // ---- the cores, and random programs
 // A BIOS ROM of random code: every opcode but STP (and WAI, but now and then), its absolute addresses often the I/O
 // page's, $FFF0-$FFF3's, or near $F000 and the bank window; its zero page writes a few places; and a routine of its
@@ -171,7 +221,14 @@ function randomRom(r, board) {
   const byte = v => { for (let i = 7; i >= 0; i--) bit(v >> i & 1); ddr(1); ddr(0); put(0xAD, 0x01, 0xFF, 0x9D, 0x00, 0x30); ddr(1); };
   put(0x48, 0x08, 0x78, 0xA9, 0, 0x8D, 0x01, 0xFF); start(); byte(0xDE); byte(r(2) ? 0 : r(0x62)); byte(r(256)); byte(r(256)); start(); byte(0xDF);
   for (let i = 0; i < 2; i++) { for (let k = 0; k < 8; k++) { ddr(0); put(0xAD, 0x01, 0xFF, 0x4A, 0x4A, 0x2E, 0x00, 0x30); ddr(1); } bit(i); }
-  stop(); put(0x28, 0x68, 0x60);
+  stop();
+  // The SPI bus's: a device selected, a byte out and one in by the shift register, its accesses sometimes too soon
+  const at = (v, a) => put(0xA9, v, 0x8D, a, 0xFF), wait = n => { for (let i = 0; i < n; i++) put(0xEA); };
+  const dev = r(16) << 3 & 0x78;
+  at(0x7F, 2); at(dev | 7, 0); at(dev | (r(4) ? 5 : 4), 0); at(0x58, 11); at(r(256), 10); wait(r(3) ? 12 : r(10));
+  at(0x48, 11); put(0xAD, 0x0A, 0xFF); wait(r(3) ? 12 : r(12)); put(0xAD, 0x0A, 0xFF, 0x8D, 0x01, 0x30); wait(12); at(0x40, 11); put(0xAD, 0x0A, 0xFF, 0x8D, 0x02, 0x30);
+  at(dev | 7, 0);
+  put(0x28, 0x68, 0x60);
   for (let p = 0; p < rom.length; p += page) {
     if (board === '1.8D') { rom.set(c, p + 0x1800); rom.set([0, 0xF0, 0, 0xF0], p + 0x1FFA); }   // (All in each page, the vectors)
     else if (p === 0) { rom.set(c, 0x800); rom.set([0, 0xF0, 0, 0xF0], 0xFFA); }
@@ -183,13 +240,13 @@ const LIMIT = 300000;
 function machineOf(board, seed, osrom, core) {
   const r = rng(seed * 77 + 5);
   const opt = { board, osrom, pagedrom: randomProm, seed, core, trace: 0, aciaLine: 1, stuckIrq: -1, sharedU: 16, clock: board === '2.0A' ? 7.15909 : 3.579545, i2c: { 0x50: 256 },
-    modules: [1, 3, 15][seed % 3], input: 'the quick brown fox', acia: seed & 1 ? 'wdc' : 'rockwell', vera: seed % 4 === 0,
+    modules: [1, 3, 15][seed % 3], input: 'the quick brown fox', acia: seed & 1 ? 'wdc' : 'rockwell', spiEcho: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], vera: seed % 4 === 0,
     rtc: seed % 5 === 0 ? undefined : Date.UTC(2027, r(12), 1 + r(28), r(24), r(60), r(60)) / 1000 };
   if (board === '2.0A') Object.assign(opt, { switches: r(256), j5: r(4) !== 0 });
   return opt;
 }
 const randomProm = (() => { const r = rng(99), p = new Uint8Array(0x80000); for (let i = 0; i < p.length; i++) { p[i] = r(256); if (p[i] === 0xDB) p[i] = 0xEA; } return p; })();
-const devices = m => ({ out: m.out, ier: m.via.ier, pcr: m.via.r ? m.via.r[12] : 0, ym: [...m.ym.regs], overruns: m.acia.overruns, stats: m.i2c.stats, cycles: m.cpu.cyc, halted: m.cpu.halted });
+const devices = m => ({ out: m.out, ier: m.via.ier, pcr: m.via.r ? m.via.r[12] : 0, sr: m.via.r ? m.via.r[10] : 0, ym: [...m.ym.regs], overruns: m.acia.overruns, stats: m.i2c.stats, cycles: m.cpu.cyc, halted: m.cpu.halted });
 const same = (a, b) => Object.keys(a).filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
 function cores() {
   let slow = 0, cyc = 0;
@@ -248,7 +305,7 @@ async function danlang() {
 
 if (require.main !== module) module.exports = { randomRom, machineOf, rng, devices };
 else (async () => {
-  clock(); map(); timeChip(); cores();
+  clock(); map(); timeChip(); spiBus(); cores();
   if (DL) await danlang();
   console.log(bad ? bad + ' of ' + checks + ' checks failed' : 'all ' + checks + ' checks passed');
   process.exit(bad ? 1 : 0);

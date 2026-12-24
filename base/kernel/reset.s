@@ -165,9 +165,7 @@ BOOT:
             FARCALL     K_TASK_BOOT
 
 ; 5. The tick (VIA timer 1, free-running: TICK_HZ a second); the drivers started; init; then the idle loop
-            lda         VIA_ACR
-            and         #$3F
-            ora         #VIA_ACR_T1_FREE
+            lda         #VIA_ACR_T1_FREE                    ; (Timer 2 one-shot, the shift register off)
             sta         VIA_ACR
             lda         #<TICK_LATCH
             sta         VIA_T1CL

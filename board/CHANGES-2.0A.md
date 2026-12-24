@@ -287,13 +287,15 @@ the docs corrected where it turns out otherwise):
   * The rates are exact, with the same `serctl` commands.
   * Its pacing (timer 2, two idle bits at 115200) is unchanged; it wasn't decided again.
   * The W65C51N's wait while it sends, counted in CPU cycles, can be 2.9% shorter.
-* **The storage driver:** SPI through the VIA's shift register (mode 3) on 2.0A, bit-banged on a 1.8D.
+* **The storage driver:** SPI through the VIA's shift register (mode 3) on 2.0A for the SD cards, each tried with it as it
+  starts and left bit-banged if it won't take it; bit-banged on a 1.8D. `/dev/spi`'s devices stay bit-banged. The kernel's
+  `T2_ON` no longer writes the ACR.
 * **The switch register:** programs read it at $FFF4, and HydraOS gives the switches no meaning, so none need setting.
-* **The emulator** (and the danlang emulator), built (`--board 2.0A`) but for the shift register's SPI and the default
+* **The emulator** (and the danlang emulator), built (`--board 2.0A`) but for the default
   board, still 1.8D:
   * A 7.16 MHz base, with W7's slow mode.
   * Slow accesses take 4 or 6 of Y1's ticks, and expansion slot 0 is fast, as with J5 fitted.
-  * The VIA runs at 7.16 MHz, with its shift register.
+  * The VIA runs at 7.16 MHz, with its shift register on the SPI bus through U47.
   * The 4K pages, $FFF4, and an MCP7940N in `i2c.js` (and `i2c.dl`) in place of `ds1747.js` (`rtc.dl`).
   * `--modules` takes 1-15 (default 3), and `--clock` takes 7.15909 (2.0A) or 3.579545 (1.8D).
   * The web page's Setup has 1-15 modules and the time chip.

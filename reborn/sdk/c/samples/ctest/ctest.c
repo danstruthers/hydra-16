@@ -170,7 +170,8 @@ int main (int argc, char* argv[])
     check (system (0) == 1, "system (NULL): there's a shell");
     check (system (CODE " 3") == 3, "system: an exit code");
     check (system (CODE) == 0, "system: success");
-    check (system ("echo piped | " CODE " 4 && echo no") == 4, "system: a pipeline");
+    /* (Neither end reads or writes: one that wrote could find the other gone) */
+    check (system (CODE " | " CODE " 4 && echo no") == 4, "system: a pipeline");
     i = hy_spawn (CODE, args, 0);
     check (i > 0 && hy_wait (i, msg) == 1 && strcmp (msg, "oops") == 0, "hy_spawn, hy_wait: a message");
     check (hy_spawn ("/nosuch", args, 0) < 0 && errno == ENOENT, "hy_spawn: no such program");

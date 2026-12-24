@@ -280,7 +280,7 @@ whatever the bus last held.  Nothing relied on that.
 * **The switch register** at `$FFF4` (1.8D: not decoded).
 * **The memory** is up to 15 modules on four memory cards in slots, the shared RAM on the first (1.8D: daughter cards
   stacked on headers, the shared RAM on the board).  The bank IDs are the same.
-* **The SPI bus's shift register path** ([the devices](devices.md#the-spi-bus)), which nothing uses yet.
+* **The SPI bus's shift register path** ([the devices](devices.md#the-spi-bus)), which the SD cards use (1.8D: bit-banged).
 
 So a 1.8D board and a 2.0A board take their own BIOS ROM images.  2.0A was designed from 1.9A, a revision that was
 designed but never made: `board/CHANGES-1.9A.md` (1.8D to 1.9A) and `board/CHANGES-2.0A.md` (1.9A to 2.0A) are the

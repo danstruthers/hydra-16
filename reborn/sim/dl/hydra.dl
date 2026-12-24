@@ -122,7 +122,7 @@
   "\"i2c\":{\"devices\":{" (str-join (map (fn {a} {+ "\"" a "\":" (js-list (bytes ((i2c-devs a) :mem)))})
     (filter (fn {a} {== ((i2c-devs a) :kind) :mem}) (hash-keys i2c-devs))) ",")
     "},\"stats\":{\"starts\":" i2c-starts ",\"stops\":" i2c-stops ",\"taken\":" i2c-taken ",\"given\":" i2c-given "}},"
-  "\"via\":{\"ier\":" via-ier ",\"pcr\":" (vr 12) "},"
+  "\"via\":{\"ier\":" via-ier ",\"pcr\":" (vr 12) ",\"sr\":" (vr 10) "},"
   "\"rtc\":" (if mcp-on (js-list (mcp-regs)) "null") ",\"rtcTrim\":" (mcp-mem 8) ","
   "\"acia\":{\"gapMin\":" (if (>= ac-gapmin INF) "null" (to-fixed ac-gapmin 4)) ",\"overruns\":" ac-overruns ",\"wdc\":" (if ac-wdc "true" "false")
     ",\"pcLost\":" pclost ",\"charCycles\":" ac-charcyc ",\"rxLost\":" rxlost ",\"xoffs\":" ac-xoffs ",\"xons\":" ac-xons

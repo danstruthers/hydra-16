@@ -154,11 +154,9 @@ K_KIRQ:
             rts
 
 ; Timer 2 its owner's: one-shot, its flag cleared, its interrupt on (T2_ON); or nobody's: its interrupt off, its
-; flag cleared (T2_OFF).  IRQs off.  Modifies .A
+; flag cleared (T2_OFF).  One-shot is the boot's setting (ACR bit 5 = 0: reset.s): the ACR isn't written here, for on
+; a 2.0A board that could spoil a byte in the VIA's shift register (the storage driver's SPI).  IRQs off.  Modifies .A
 T2_ON:
-            lda         VIA_ACR                             ; (ACR bit 5 = 0: one-shot)
-            and         #<~VIA_IRQ_T2
-            sta         VIA_ACR
             lda         VIA_T2CL
             lda         #VIA_IER_SET | VIA_IRQ_T2
             sta         VIA_IER
@@ -169,8 +167,6 @@ T2_OFF:
             sta         VIA_IER
             lda         VIA_T2CL
             rts
-
-.assert     VIA_IRQ_T2 = $20, error, "T2_ON's ACR bit 5 is VIA_IRQ_T2's"
 
 ; CA1's interrupt on (its flag cleared first: an edge from before isn't counted), or off (its flag cleared)
 CA1_ON:

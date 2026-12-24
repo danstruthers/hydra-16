@@ -92,6 +92,7 @@ function writeSpec(t, m, opt, dir, extra) {
       fs.writeFileSync(file, c.data || Buffer.alloc(0));
     }
     out.push('(spi-card ' + c.dev + ' ' + dlPath(file) + ' ' + c.blocks + ' ' + (c.sdsc ? 'T' : 'NIL') + ')');
+    if (c.mode0) out.push('(spi-mode0 ' + c.dev + ')');
   }
   if (m.vera) {                                             // (A Vera X: its version, its configuring's cycles, the PCM
     const vo = m.vera === true ? {} : m.vera;               //   log; a card on its SPI controller, spi.dl's device 16)
@@ -193,7 +194,7 @@ async function runDl(t, machine, opt, extra) {
   const marks = {};
   for (const [i, at] of Object.entries(r.marks)) marks[extra.marks[+i]] = at;
   const viaR = new Array(16).fill(0);
-  viaR[0x0C] = r.via.pcr;
+  viaR[0x0C] = r.via.pcr; viaR[0x0A] = r.via.sr;
   const board = machine.board || defaultBoard();
   const m = {
     board, clock: machine.clock || BOARDS[board],

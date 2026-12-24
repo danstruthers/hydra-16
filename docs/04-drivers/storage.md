@@ -22,7 +22,7 @@ has no storage.
 
 | Disk | What it is | Its files at | Speed |
 | :--- | :--------- | :----------- | :---- |
-| `0`-`7` | An SD card on SPI device 0-7, the board's headers J18-J25 | `/sd/0` ... `/sd/7` | About 12K a second bit-banged (a 1.8D board, at 3.58 MHz); more through 2.0A's shift register |
+| `0`-`7` | An SD card on SPI device 0-7, the board's headers J18-J25 | `/sd/0` ... `/sd/7` | About 12K a second bit-banged (a 1.8D board, at 3.58 MHz); some 75K through 2.0A's shift register |
 | `8`-`f` | An SD card on SPI device 8-15, a card in a slot | `/sd/8` ... | |
 | `v` | An SD card on the Vera X's own slot (the VERA's SPI controller) | `/sd/v` | Nearly twice as fast as a 1.8D board's headers |
 | `x` | **The ROM disk**: the paged ROM's banks after the modules, read only | `/rom` | |
@@ -81,7 +81,8 @@ assembler's sources in `/sd/0/sample/as`), the sample songs (`/sd/0/songs`) and 
 * **`data`**: the disk as a file of bytes (its first 4 GB), at the fd's offset.  `cat /dev/sd/0/data` reads the raw card.
 * **`ctl`**: reads as the disk and its file system, and, once a card has refused a command or a block's data or
   stayed busy after a write, an `errors` line counting each (the cards', all of them: a bad SPI contact or a bad card
-  shows here); takes commands.
+  shows here); takes commands.  On a 2.0A board, a card that doesn't work with the VIA's shift register has the line
+  `bit-banged`: it works, but slower.  If every card says so, look at U47 and the VIA's CB1 and CB2.
 
 ```
 /> cat /dev/sd/0/ctl
@@ -203,7 +204,10 @@ library are words over these files ([GPIO, I2C and SPI](gpio.md)).
   (`#f`).
 * **SPI** is the VIA's, which only this task touches: port B selects the device, and the VIA's shift register
   moves the bytes ([the devices](../02-hardware/devices.md#the-spi-bus)), in SPI mode 3 at 3.58 MHz (half the VIA's
-  steady 7.16 MHz, whatever the CPU's speed): a byte's eight bits take 16 of the VIA's clocks, some 2.2 µs.  On a
+  steady 7.16 MHz, whatever the CPU's speed): a byte's eight bits take 16 of the VIA's clocks, some 2.2 µs, and a
+  block's bytes come every 24 cycles and go every 21.  A card starts bit-banged, under 400 kHz.  Then its CSD register is
+  read again through the shift register and compared: if it differs, or the card doesn't answer (not every card
+  takes mode 3), that card stays bit-banged.  `#S`'s devices are always bit-banged.  On a
   1.8D board, which has no shift register path, the bus is bit-banged on port B: 18 cycles a bit in, 33 out (the byte
   loops are the first Hydra software's, proven on the board), and a card's 512-byte block has loops of its own: 14
   cycles a bit in (about 132 a byte), 15 to 17 out (about 145 a byte, MISO not read).  The Vera X's card is on the
