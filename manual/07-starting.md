@@ -130,9 +130,8 @@ The reset vector points into page 0 of the kernel ROM, at $F000-$FFFF, which is 
 isn't cleared by a reset, so it could hold anything: any page at $E000, and either speed. So the kernel sets W
 first, choosing its speed and its page.
 
-> **NOTE:** On a 1.8D board, W chooses the page for all of $E000-$FFFF, reset vector and all, so every page has the
-> same first instruction at $E000: `STZ W_REGISTER`, which stores zero in W. The very next instruction comes from
-> page 0, wherever the processor started, and page 0 goes on with the start.
+> **NOTE:** On a 1.8D board, W chooses the page for all of $E000-$FFFF, reset vector and all, so every page has a
+> copy of page 0 in its top half, at $F000-$FFFF. Whatever W holds, the start is the same.
 
 The kernel turns off interrupts, chooses task 0 (it stores 0 in T), and sets up its stack.
 
@@ -368,12 +367,12 @@ The `ps` command lists the tasks, in a friendlier form than init's table, with t
 ```session
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          2.0     0  kernel
-   1  ready   -          0.5     1  forth
-  12  event   -          0.4    12  cons
+   0  ready   -          1.3     0  kernel
+   1  ready   -          0.2     1  forth
+  12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
-  14  idle    -          0.2    14  kdev
-  15  idle    -          2.0    15  storage
+  14  idle    -          0.1    14  kdev
+  15  idle    -          0.9    15  storage
 ```
 
 You can see the kernel (task 0), the shell, `forth` (task 1: it's where init was), and the four drivers in tasks 12

@@ -95,10 +95,9 @@
 <dialog id="setupdlg">
   <form method="dialog">
     <h2>Setup</h2>
-    <label>The board <select id="o-board"><option value="1.8D">1.8D (3.58 MHz)</option><option value="2.0A">2.0A (7.16 MHz)</option></select></label>
+    <label>The board <select id="o-board"><option value="2.0A">2.0A (7.16 MHz)</option><option value="1.8D">1.8D (3.58 MHz)</option></select></label>
     <label><input type="checkbox" id="o-vera"> A Vera X card in slot 0 (its screen, sound and SD card)</label>
     <label><input type="checkbox" id="o-smc"> The Vera X's keyboard and mouse (the input controller)</label>
-    <p class="note">Its driver (input) takes a task: the demos that start four workers (<code>round</code>, <code>prodcons</code>) then have too few.</p>
     <label><input type="checkbox" id="o-rtc"> The clock chip (set to this computer's time)</label>
     <label>RAM modules <select id="o-modules"><option value="1">1 (128K)</option><option value="2">2 (256K)</option>
       <option value="3">3 (384K)</option><option value="6">6 (768K)</option><option value="9">9 (1152K)</option>

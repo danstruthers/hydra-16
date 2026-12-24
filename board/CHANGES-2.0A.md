@@ -222,17 +222,16 @@ describe 2.0A, with notes where a 1.8D board, the one in use, differs. 1.9A, nev
 
 ## Software
 
-The software is being written by the steps of `docs/design/plans/BOARD_2.0A.md`: the kernel's pages, the emulator, and a
-kernel that boots on 2.0A are done (what follows says so where it's settled). The docs and the books describe 2.0A with its software done (the user's choice,
-2026-12-21), with notes where a 1.8D board differs. This is what they assume, so the software is written to match (or
-the docs corrected where it turns out otherwise):
+The software was written by the steps of `docs/design/plans/BOARD_2.0A.md`, and all nine are done (December 2026), tried in the
+emulator alone until a board is made. The docs and the books describe 2.0A with its software done (the user's choice,
+2026-12-21), with notes where a 1.8D board differs. This is what they assumed, corrected where it turned out otherwise:
 
 * **The BIOS ROM in 4K pages** (`bios.cfg`):
   * Page 0, fixed at $F000-$FFFF, holds the vectors and the reset stub. It also holds the COMMON block (the interrupt
     entry and exit, `K_FAR`), the jump table (still at $F800), `BIOS_ACIA` (still at $FDFE), and as much of the
     hot path as fits. Pages 1-127, at $E000-$EFFF, hold the rest.
   * The reset stub needs no copy in every page: the reset vector points into page 0, whatever W holds. It writes W
-    first (`stz W_REGISTER`: page 0 at $E000 too, and full speed).
+    first (1: page 1, the kernel's resident page, at $E000, and full speed).
   * Each page still holds its number (its last byte), and before it two bytes that make its checksum 0 (the fixed page's
     are at $FEFE), which hwtest's test 7 checks (built). POST's W test masks W0-W6 (built). W6, or W6 and W5, picking no page of
     their own is a smaller chip, not a fault.
@@ -248,12 +247,12 @@ the docs corrected where it turns out otherwise):
   * A program switches its own speed with the kernel's `SPEED` call, and the other tasks keep theirs; what it starts has
     its speed. rc has `speed fast`, `speed slow` and `speed slow COMMAND`; C, HyForth, hylang and HyBASIC have names for
     it. A 1.8D board always answers slow.
-* **Timing** (built, but for the measurements):
+* **Timing**, built:
   * `CPU_CLOCK_MULT` is gone: `VIA_CPS` and `CPU_CPS` in its place (and the build's `--clock 2` with it). The tick and timer 2's serial pacing count the VIA's steady 7.16 MHz, the same in
     both modes.
   * Delay loops are counted for 7.16 MHz, and so is the I2C bit timing (half the rate in slow mode).
-  * The docs' measured cycle counts were made at 3.58 MHz, and they say so: the interrupt path's 111 cycles of 200, the
-    serial driver's work, the benchmarks. A slow port's wait adds cycles at 7.16 MHz, so measure them again.
+  * The docs' cycle counts are measured again on both boards (`docs/design/status.md`): the interrupt path is 92 of the
+    200 now, and a slow port's wait adds little.
 * **Memory:**
   * Modules 0-14, up to 240 banks a task: in BANKS, BANKS_ALLOC and SYSINFO ("RAM modules"), and in POST
     (`RAM modules: 03` for one card, `07` for two, `0F` for four).
@@ -291,16 +290,11 @@ the docs corrected where it turns out otherwise):
   starts and left bit-banged if it won't take it; bit-banged on a 1.8D. `/dev/spi`'s devices stay bit-banged. The kernel's
   `T2_ON` no longer writes the ACR.
 * **The switch register:** programs read it at $FFF4, and HydraOS gives the switches no meaning, so none need setting.
-* **The emulator** (and the danlang emulator), built (`--board 2.0A`) but for the default
-  board, still 1.8D:
+* **The emulator** (and the danlang emulator), built; 2.0A is its default board, `--board 1.8D` the other:
   * A 7.16 MHz base, with W7's slow mode.
   * Slow accesses take 4 or 6 of Y1's ticks, and expansion slot 0 is fast, as with J5 fitted.
   * The VIA runs at 7.16 MHz, with its shift register on the SPI bus through U47.
   * The 4K pages, $FFF4, and an MCP7940N in `i2c.js` (and `i2c.dl`) in place of `ds1747.js` (`rtc.dl`).
   * `--modules` takes 1-15 (default 3), and `--clock` takes 7.15909 (2.0A) or 3.579545 (1.8D).
   * The web page's Setup has 1-15 modules and the time chip.
-* **Captures to make again** on a 2.0A board or the emulator, since they show 1.8D's:
-  * `docs/03-base/monitor.md`'s jump-table targets.
-  * `docs/04-drivers/kdev.md`'s kmesg and POST lines.
-  * The manual's 5.3 boot and 5.7 hwtest (3.58 MHz, no I2C devices).
-  * `docs/design/status.md`'s test run (its clock and hylang lines name the DS1747).
+* **The captures** in the docs and the books are a 2.0A's, made again in the emulator (step 9).

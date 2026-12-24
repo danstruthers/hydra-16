@@ -14,7 +14,7 @@
 ;   A step is out while TK_STEPHIT isn't 0: another waits for it to end (E_BUSY).  A stop meanwhile leaves it out,
 ; and a start lets it end.  With TF_BREAKS (TS_BREAKS: the debugger's breakpoints, BRKs it writes into the
 ; program) any other BRK stops the task too, its PC back on the BRK; else a BRK is the program's own (the note
-; sys: brk).  A task in the kernel can't be stepped (in a call: not ready, or W not 0, or its PC at $E000 or
+; sys: brk).  A task in the kernel can't be stepped (in a call: not ready, or W's page not 1, or its PC at $E000 or
 ; above).  SPAWN_STOPPED starts a program stopped at its entry point (task.s: TF_HOLD).
 
 .include "kdefs.inc"

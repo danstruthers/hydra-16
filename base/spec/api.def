@@ -958,7 +958,7 @@ call TASKSTEP server impl=K_TASKSTEP far
   out:    -
   errors: E_PERM (the caller isn't a driver; the kernel task, a driver), E_SRCH (not a task, or not started),
   errors: E_INVAL (another .X; to step: a BRK or STP), E_BUSY (to step: not stopped, or a step still out)
-  errors: (or in the kernel: in a call, its PC at $E000 or above, or W not 0)
+  errors: (or in the kernel: in a call, its PC at $E000 or above, or its W page not 1)
   blocks: no
   doc:    The debugger's step (/proc's ctl: kdev).  TS_STEP: a stopped task runs its next instruction and stops
   doc:    again (TI_FLAGS: TF_STOPPED once it has).  JMP, JSR, RTS and RTI are done at once, on its frame; others

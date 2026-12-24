@@ -103,7 +103,7 @@ isn't round!) Each one is part of the tree:
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14792 KB    HYDRA-16
-x     rom    751 KB      3 KB        ROM
+x     rom    767 KB      0 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -122,7 +122,7 @@ tasks: each has a directory of files, and you use the device by reading and writ
 
 ```session
 /> cat /dev/time
-2000-01-01 00:00:05
+2000-01-01 00:00:03
 ```
 
 Every driver gives its files a **device name** that starts with `#`, such as `#c` for the console and `#f` for

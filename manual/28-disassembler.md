@@ -344,17 +344,17 @@ HyForth's own words are) as its instructions:
 /> lib disasm
 /> see dup
 code dup
- A29D  CA        dex
- A29E  B5 23     lda $23,x
- A2A0  95 22     sta $22,x
- A2A2  B5 43     lda $43,x
- A2A4  95 42     sta $42,x
- A2A6  60        rts
+ A2A0  CA        dex
+ A2A1  B5 23     lda $23,x
+ A2A3  95 22     sta $22,x
+ A2A5  B5 43     lda $43,x
+ A2A7  95 42     sta $42,x
+ A2A9  60        rts
 end-code
 /> see 2dup
 code 2dup
- A31C  20 D1 A2  jsr $A2D1  \ over
- A31F  4C D1 A2  jmp $A2D1  \ over
+ A31F  20 D4 A2  jsr $A2D4  \ over
+ A322  4C D4 A2  jmp $A2D4  \ over
 end-code
 ```
 
@@ -371,13 +371,13 @@ lib disasm
 
 ```session indented
 /> hex f800 4 disasm decimal
- F800  4C F6 ED  jmp $EDF6
- F803  4C 2F EE  jmp $EE2F
- F806  4C 61 F1  jmp $F161
- F809  4C AA ED  jmp $EDAA
+ F800  4C 85 E5  jmp $E585
+ F803  4C BE E5  jmp $E5BE
+ F806  4C DB FB  jmp $FBDB
+ F809  4C 39 E5  jmp $E539
 /> hex f950 2 disasm decimal
- F950  4C 7C E2  jmp $E27C
- F953  4C 54 E3  jmp $E354
+ F950  4C 11 E0  jmp $E011
+ F953  4C E9 E0  jmp $E0E9
 ```
 
 Each system call's address holds a `jmp` to the code that does it, in the kernel's ROM. Programs call the jump

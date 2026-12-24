@@ -197,9 +197,9 @@ Shows the date and time. With `-n`, it shows the time as the number of seconds s
 
 ```session
 /> date
-2000-01-01 00:00:05
+2000-01-01 00:00:03
 /> date -n
-6
+4
 ```
 
 To set the clock, write the date and time to `/dev/time`, in the same form:
@@ -237,7 +237,7 @@ Lists the disks that have started, with each one's kind, size, free space and la
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14792 KB    HYDRA-16
-x     rom    751 KB      3 KB        ROM
+x     rom    767 KB      0 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -273,9 +273,9 @@ the current directory.
 1       /rom/lib/basic
 2       /rom/lib/edit
 4       /rom/lib/font
-114     /rom/lib/forth
-87      /rom/lib/hylang
-401     /rom/lib
+118     /rom/lib/forth
+101     /rom/lib/hylang
+419     /rom/lib
 ```
 
 ## echo: print words
@@ -663,7 +663,7 @@ card before you use it with the Hydra (Chapter 14). The words after the disk's n
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14792 KB    HYDRA-16
-x     rom    751 KB      3 KB        ROM
+x     rom    767 KB      0 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      511 KB
 ```
@@ -799,12 +799,12 @@ note group, and its program. `ps` itself runs in the shell's task (section 7.5),
 ```session
 /> ps -a
 task  state   parent     cpu group  name
-   0  ready   -          2.1     0  kernel
-   1  ready   -          0.5     1  forth -l
-  12  event   -          0.4    12  cons serial
+   0  ready   -          1.3     0  kernel
+   1  ready   -          0.3     1  forth -l
+  12  event   -          0.2    12  cons serial
   13  idle    -          0.0    13  snd
-  14  idle    -          0.2    14  kdev
-  15  idle    -          2.0    15  storage
+  14  idle    -          0.0    14  kdev
+  15  idle    -          0.9    15  storage
 ```
 
 | State | Means |

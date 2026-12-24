@@ -16,7 +16,7 @@ asked.
 | Library | What it has |
 |---|---|
 | `gpio`, `i2c`, `spi` | The I/O header's pins, the I²C bus, the SPI devices (section 22.5) |
-| `clock`, `disk`, `cons`, `proc`, `pc` | The clock chip, the disks, the windows, the tasks, `/pc` |
+| `clock`, `disk`, `cons`, `proc`, `pc` | The time chip, the disks, the windows, the tasks, `/pc` |
 | `snd` | Sound (section 22.6) |
 | `video` | The Vera X's screen: drawing and turtle graphics (section 22.7) |
 | `screen` | The terminal's screen: clearing, the cursor, colours |
@@ -91,7 +91,7 @@ hylang> (read-line r)
 
 ```session
 hylang> (sh-out "date")
-=> "2000-01-01 00:00:07\n"
+=> "2000-01-01 00:00:04\n"
 hylang> (run "echo" "hi" "there")
 hi there
 => 0
@@ -122,7 +122,7 @@ hylang> (env "path")
 
 ```session
 hylang> (date-parts)
-=> <hash>{{:year 2000} {:month 1} {:day 1} {:hour 0} {:minute 0} {:second 7} {:weekday 6}}
+=> <hash>{{:year 2000} {:month 1} {:day 1} {:hour 0} {:minute 0} {:second 4} {:weekday 6}}
 hylang> (free)
 => <hash>{{:ram 384} {:shared 1024} {:used 512} {:free 512} {:segments 1}}
 ```
@@ -134,7 +134,7 @@ them, and giving its output (a list, if it has several). `(sys :name ...)` does 
 hylang> (sys-getpid)
 => 2
 hylang> (sys :ticks)
-=> 1544
+=> 980
 ```
 
 ## 22.5 The devices
@@ -171,7 +171,7 @@ hylang> (cards)
 => {0}
 ```
 
-**And the rest.** `(use "clock")`: `(set-date text)` sets the clock, and `(rtc)` says whether there's a clock chip.
+**And the rest.** `(use "clock")`: `(set-date text)` sets the clock, and `(rtc)` says whether there's a time chip.
 `(use "cons")`: `(window)`, `(windows)`, `(new-window)`, `(show-window n)`, `(window-label)`, `(window-status s)`,
 `(raw-on)`, `(raw-off)`, `(snarf)` and `(snarf! s)` work the console's windows. `(use "proc")`: `(task-args task)`,
 `(task-cwd task)`, `(task-regs task)`, `(task-mem task addr n)` ... read a task's `/proc` files, and `(speed)` is

@@ -31,7 +31,7 @@ and HyForth's dictionary are in the same memory (Appendix F).
 /> v @ .
 42
 /> $FFFC @ u.
-57344
+61440
 ```
 
 ## c@, c!

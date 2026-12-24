@@ -149,12 +149,12 @@ task 1: init
 HydraOS 1.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 0000BC kernel
-1 01 00 FF 00001C init
-C 08 01 FF 000030 cons
-D 04 01 FF 000005 snd
-E 04 01 FF 000023 kdev
-F 04 01 FF 0000EF storage
+0 01 00 FF 00005D kernel
+1 01 00 FF 000016 init
+C 08 01 FF 00001A cons
+D 04 01 FF 000002 snd
+E 06 01 FF 00000F kdev
+F 04 01 FF 00006A storage
 hello, from init
 init: hello ended: code $07 (bye)
 HyForth (Forth 2012), bye to end
@@ -190,7 +190,7 @@ Type `date` and press <kbd>RETURN</kbd>. If the Hydra answers, its keyboard side
 
 ```session
 /> date
-2000-01-01 00:00:05
+2000-01-01 00:00:03
 ```
 
 The Hydra keeps the time, but it doesn't know the date until you tell it, so its clock starts at midnight on
@@ -359,22 +359,22 @@ shared RAM ......... ok
 RAM bank registers . ok
 task RAM ........... ok
 RAM modules ........ 0 1 2 ok
-BIOS ROM ........... ok
+BIOS ROM ........... 128 pages ok
 paged ROM .......... ok
 interrupts .........   ok
 VIA ................ ok
 sound chip (YM2151) . ok
-CPU clock .......... 3.58 MHz (first 16397, next 135) ok
+CPU clock .......... 7.16 MHz, slow 3.58, slot 0 7.16 ok
 serial port (ACIA) .    9600 baud ok
 SPI devices ........ SD cards 0 ok
-I2C bus ............ no devices ok
+I2C bus ............ devices 6F (time chip stopped) ok
 slot cards ......... all empty ok
 hwtest: all passed
 ```
 
-This book's Hydra runs at 3.58 MHz, with no time chip (see the preface). On a 2.0A board, the
-`CPU clock` line shows both speeds, 7.16 and 3.58 MHz, the `BIOS ROM` line shows how many pages its chip has, and the
-`I2C bus` line finds the time chip.
+The `BIOS ROM` line shows how many pages its chip has, and the `CPU clock` line the processor's two speeds, and expansion
+slot 0's. The `I2C bus` line finds the time chip, U22: `stopped` means its clock hasn't been set yet, and that isn't a
+fault. (On a 1.8D board, the `CPU clock` line shows 3.58 MHz alone, and there's no time chip to find.)
 
 A test that fails says what it found, which tells you where to look. To leave the hardware test, press <kbd>R</kbd>:
 the Hydra starts again. (The test uses all of the Hydra's memory, so anything in memory is lost.)

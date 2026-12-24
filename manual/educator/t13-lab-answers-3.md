@@ -684,7 +684,7 @@ the Hydra ran them.
 
 ```session
 /> s" date" sh-out type
-2000-01-01 00:00:06
+2000-01-01 00:00:03
 /> s" /ram/log.txt" w/o create-file throw constant f
 /> s" one" f write-line throw s" two" f write-line throw s" three" f write-line throw
 /> f close-file throw
@@ -718,7 +718,7 @@ lib video
 
 ```session
 hylang> (sh-out "date")
-=> "2000-01-01 00:00:07\n"
+=> "2000-01-01 00:00:04\n"
 hylang> (write-file "/ram/log.txt" "one\ntwo\nthree")
 => NIL
 hylang> (def {n} 0)
@@ -749,7 +749,7 @@ Go!
 
 ```session
 > SHELL "date"
-2000-01-01 00:00:06
+2000-01-01 00:00:04
 > OPEN "/ram/log.txt" FOR OUTPUT AS #1
 > PRINT #1, "one" : PRINT #1, "two" : PRINT #1, "three"
 > CLOSE #1
@@ -809,9 +809,9 @@ END IF
 
 **4.** From the manual's section 25.5, whichever two the student didn't type.
 
-**5 and 6.** On the manual's Hydra, at 3.58 MHz, counting to 10,000 takes HyForth 40 ticks (a fifth of a second),
-hylang about 2.4 seconds, and HyBASIC about 2.7; at 7.16 MHz, each takes about half as long, so compare the
-"times slower" column. Counting to 40,000 takes each about four times as long. The surprise is
+**5 and 6.** On the manual's Hydra, counting to 10,000 takes HyForth 19 ticks (a tenth of a second), hylang about 0.4
+seconds, and HyBASIC about 1.3. On a 1.8D board, each takes about twice as long, so compare the "times slower"
+column: about 4 and 14. Counting to 40,000 takes each about four times as long. The surprise is
 HyForth's answer:
 
 ```session

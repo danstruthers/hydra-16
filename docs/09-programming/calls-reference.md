@@ -1564,7 +1564,7 @@ Stop a task where it is (the scheduler passes it by: its waits go on, and end, b
 | :-- | :-- |
 | **In** | .A = a task; .X = TS_STEP, TS_NEXT, TS_BREAKS or TS_NOBREAKS |
 | **Out** | - |
-| **Errors** | E_PERM (the caller isn't a driver; the kernel task, a driver), E_SRCH (not a task, or not started), E_INVAL (another .X; to step: a BRK or STP), E_BUSY (to step: not stopped, or a step still out) (or in the kernel: in a call, its PC at $E000 or above, or W not 0) |
+| **Errors** | E_PERM (the caller isn't a driver; the kernel task, a driver), E_SRCH (not a task, or not started), E_INVAL (another .X; to step: a BRK or STP), E_BUSY (to step: not stopped, or a step still out) (or in the kernel: in a call, its PC at $E000 or above, or its W page not 1) |
 | **Waits** | no |
 
 The debugger's step (/proc's ctl: kdev).  TS_STEP: a stopped task runs its next instruction and stops again (TI_FLAGS: TF_STOPPED once it has).  JMP, JSR, RTS and RTI are done at once, on its frame; others run out of line, in its zero page, a BRK after them.  TS_NEXT: the same, but a JSR runs its subroutine whole, as a JSR to the kernel's jump table always does (a subroutine that reads bytes after its JSR can't be stepped over).  TS_BREAKS: from now any BRK stops the task, its PC back on the BRK (the debugger's breakpoints, BRKs it writes into the program); TS_NOBREAKS: a BRK is the program's own again (NOTE_BRK).  SPAWN_STOPPED starts a program stopped at its entry point.

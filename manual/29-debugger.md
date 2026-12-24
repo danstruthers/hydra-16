@@ -55,10 +55,10 @@ cd /ram
 /ram> as -l stars.s
 /ram> db ./stars
 task 3
-PC=0830 A=30 X=FF Y=00 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0830 A=30 X=FF Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0830  A9 01     lda #$01
 db> l /lib/as/hydra.inc
-115 symbols
+116 symbols
 db> l stars.lbl
 4 symbols
 ```
@@ -71,7 +71,7 @@ db> l stars.lbl
 | `A=30 X=FF Y=00` | The registers A, X and Y |
 | `S=FD` | The stack pointer |
 | `P=nv--dizc` | The flags: a capital letter for a flag that's 1, a small one for 0 (section 26.3) |
-| `W=0 U=0` | The Hydra's W and U registers, as the task sees them |
+| `W=1 U=0` | The Hydra's W and U registers, as the task sees them (W is 1 while a program's own code runs: section 7.2) |
 | `RAM=00 ROM=00` | The task's RAM bank and ROM bank registers ($00 and $01) |
 
 Under it is the next instruction: its address, its bytes, and what it is.
@@ -133,17 +133,17 @@ l stars.lbl
 
 ```session
 db> s
-PC=0832 A=01 X=FF Y=00 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0832 A=01 X=FF Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0832  85 22     sta row                  ; main+2
 db> s
-PC=0834 A=01 X=FF Y=00 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0834 A=01 X=FF Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0834  A5 22     lda row                  ; main+4
 db> m row 2
 0022  01 03                    ..
 db> s 3
 0836  20 42 08  jsr line                 ; main+6
 0842  85 23     sta count                ; line
-PC=0844 A=01 X=FF Y=00 S=FB P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0844 A=01 X=FF Y=00 S=FB P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0844  A9 2A     lda #$2A                 ; line+2
 ```
 
@@ -176,7 +176,7 @@ db> b
 db> c
 *
 breakpoint 1
-PC=0842 A=02 X=FF Y=00 S=FB P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0842 A=02 X=FF Y=00 S=FB P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0842  85 23     sta count                ; line
 ```
 
@@ -207,19 +207,19 @@ c
 ```session
 db> u main+9
 **
-PC=0839 A=0A X=FF Y=00 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0839 A=0A X=FF Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0839  E6 22     inc row                  ; main+9
 db> x
 db> n 4
 083B  A5 22     lda row                  ; main+B
 083D  C9 06     cmp #$06                 ; main+D
 083F  D0 F3     bne main+4               ; main+F
-PC=0834 A=03 X=FF Y=00 S=FD P=Nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0834 A=03 X=FF Y=00 S=FD P=Nv--dizc W=1 U=0 RAM=00 ROM=00
 0834  A5 22     lda row                  ; main+4
 db> n 2
 0836  20 42 08  jsr line                 ; main+6
 ***
-PC=0839 A=0A X=FF Y=00 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0839 A=0A X=FF Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0839  E6 22     inc row                  ; main+9
 ```
 
@@ -298,10 +298,10 @@ as -l show1.s
 ```session
 /ram> db ./show1 nothing
 task 3
-PC=0830 A=30 X=FF Y=20 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0830 A=30 X=FF Y=20 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0830  B2 02     lda ($02)
 db> l /lib/as/hydra.inc
-115 symbols
+116 symbols
 db> l show1.lbl
 4 symbols
 db> d main+29 3
@@ -311,13 +311,13 @@ db> d main+29 3
 db> b main+68
 db> c
 breakpoint 1
-PC=0898 A=20 X=2F Y=03 S=FD P=nv--dizC W=0 U=0 RAM=00 ROM=00
+PC=0898 A=20 X=2F Y=03 S=FD P=nv--dizC W=1 U=0 RAM=00 ROM=00
 0898  A9 D1     lda #$D1                 ; main+68
 db> s 4
 089A  85 02     sta r0                   ; main+6A
 089C  A9 09     lda #$09                 ; main+6C
 089E  85 03     sta r0+1                 ; main+6E
-PC=08A0 A=09 X=2F Y=03 S=FD P=nv--dizC W=0 U=0 RAM=00 ROM=00
+PC=08A0 A=09 X=2F Y=03 S=FD P=nv--dizC W=1 U=0 RAM=00 ROM=00
 08A0  20 03 F8  jsr ERRSTR               ; main+70
 db> q
 ```
@@ -350,18 +350,18 @@ is. The `tick` sample prints a dot a second, for ever:
 ```session
 /> db /sd/0/sample/tick
 task 3
-PC=0830 A=30 X=FF Y=02 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0830 A=30 X=FF Y=02 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0830  9C 95 08  stz $0895
 db> c
-........PC=ED9A A=06 X=10 Y=03 S=FA P=nv--dIzc W=0 U=0 RAM=00 ROM=00 (in a call: its state 6)
-ED9A  A5 A2     lda $A2
+........PC=F6F6 A=06 X=0D Y=03 S=FA P=nv--dIzc W=1 U=0 RAM=00 ROM=00 (in a call: its state 6)
+F6F6  A5 A2     lda $A2
 db> q
 
 />
 ```
 
 After eight dots, <kbd>CTRL</kbd>-<kbd>C</kbd> stopped it. `(in a call: its state 6)` means it was inside a system
-call, `SLEEP` (state 6 is sleeping): the PC, $EB31, is in HydraOS's kernel. You can't step there, but `c` runs it on,
+call, `SLEEP` (state 6 is sleeping): the PC, $F6F6, is in HydraOS's kernel. You can't step there, but `c` runs it on,
 and `q` ends it.
 
 <kbd>CTRL</kbd>-<kbd>C</kbd> stops an `n` or a `u` that's taking too long, too, and so does a breakpoint inside a
@@ -381,8 +381,8 @@ finish and stops after it, and `c` runs on.
 /> sleep 100 &
 /> db -p 2
 task 2
-PC=ED9A A=06 X=52 Y=02 S=F9 P=nv--dIzc W=0 U=0 RAM=00 ROM=00 (in a call: its state 6)
-ED9A  A5 A2     lda $A2
+PC=F6F6 A=06 X=50 Y=02 S=F9 P=nv--dIzc W=1 U=0 RAM=00 ROM=00 (in a call: its state 6)
+F6F6  A5 A2     lda $A2
 db> q
 ```
 

@@ -158,9 +158,9 @@ and the kernel's common code: the interrupts' entry and exit, and its calls betw
 rest of the kernel: its tasks and memory, its files, its namespaces, and the power-on test. Each page holds its own
 number, which the power-on test reads to check the W lines.
 
-> **NOTE:** On a 1.8D board, U6 is 16 pages of 8K, and W chooses which is at $E000-$FFFF, so every page has the same
-> few things in the same places: a reset stub at $E000 that switches to page 0, the COMMON block at $FD00-$FDFE (the
-> interrupts' entry and exit, and the calls between pages), the page's number at $FDFF, and the vectors.
+> **NOTE:** On a 1.8D board, U6 is 16 pages of 8K, and W chooses which is at $E000-$FFFF, so the lower half of each
+> is one of these pages, and its upper half, at $F000-$FFFF, a copy of page 0. A program sees the same addresses on both
+> boards.
 
 In the paged ROM, a module's (or library's) header is its first 48 bytes: at $A000 in its first bank,
 or, for a small module that shares a bank, at $A000 plus 256 times its **page** (`mods` shows bank 4, page $36, as

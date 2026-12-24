@@ -166,6 +166,10 @@ Each ends with the whole test suite green, and is committed on V2.0A.
    *its fuse map: a real board has yet to prove them. `/dev/spi` stays bit-banged: it sends and receives at once.*
    *All 455 tests pass on each board.*
 9. **The documents and books:** what turned out otherwise, the cycle counts and captures made again, the PDFs.
+   *Done 2026-12-24: the emulator's default board, the tests' and the books' is a 2.0A now (`--board 1.8D` for the other),*
+   *and `--rtc unset` starts it as a new board, its time chip not set. All 970 of the four books' examples were run again on*
+   *it, and their pictures, the monitor's session and the twenty benchmarks (every language takes 48% of its time on a*
+   *1.8D). `manual/tools/check.js -j N` runs the examples many at a time: 45 seconds for all.*
 
 Steps 1-4 are the new memory map. A 2.0A board could be brought up after step 4, but step 7 is worth having first: it's
 what finds a bad joint.

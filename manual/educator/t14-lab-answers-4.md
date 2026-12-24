@@ -295,10 +295,10 @@ as -l stars.s
 ```session
 /ram> db ./stars
 task 3
-PC=0830 A=30 X=FF Y=00 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0830 A=30 X=FF Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0830  A9 01     lda #$01
 db> l /lib/as/hydra.inc
-115 symbols
+116 symbols
 db> l stars.lbl
 4 symbols
 db> d main 9
@@ -326,19 +326,19 @@ l stars.lbl
 
 ```session
 db> s
-PC=0832 A=01 X=FF Y=00 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0832 A=01 X=FF Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0832  85 22     sta row                  ; main+2
 db> s
-PC=0834 A=01 X=FF Y=00 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0834 A=01 X=FF Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0834  A5 22     lda row                  ; main+4
 db> s
-PC=0836 A=01 X=FF Y=00 S=FD P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0836 A=01 X=FF Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0836  20 42 08  jsr line                 ; main+6
 db> s
-PC=0842 A=01 X=FF Y=00 S=FB P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0842 A=01 X=FF Y=00 S=FB P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0842  85 23     sta count                ; line
 db> s
-PC=0844 A=01 X=FF Y=00 S=FB P=nv--dizc W=0 U=0 RAM=00 ROM=00
+PC=0844 A=01 X=FF Y=00 S=FB P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0844  A9 2A     lda #$2A                 ; line+2
 ```
 
@@ -370,15 +370,15 @@ l stars.lbl
 db> b line+B
 db> c
 *breakpoint 1
-PC=084D A=2A X=FF Y=00 S=FB P=nv--diZc W=0 U=0 RAM=00 ROM=00
+PC=084D A=2A X=FF Y=00 S=FB P=nv--diZc W=1 U=0 RAM=00 ROM=00
 084D  A9 0A     lda #$0A                 ; line+B
 db> r
-PC=084D A=2A X=FF Y=00 S=FB P=nv--diZc W=0 U=0 RAM=00 ROM=00
+PC=084D A=2A X=FF Y=00 S=FB P=nv--diZc W=1 U=0 RAM=00 ROM=00
 084D  A9 0A     lda #$0A                 ; line+B
 db> c
 
 **breakpoint 1
-PC=084D A=2A X=FF Y=00 S=FB P=nv--diZc W=0 U=0 RAM=00 ROM=00
+PC=084D A=2A X=FF Y=00 S=FB P=nv--diZc W=1 U=0 RAM=00 ROM=00
 084D  A9 0A     lda #$0A                 ; line+B
 ```
 

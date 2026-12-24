@@ -239,12 +239,12 @@ made (`board/CHANGES-1.9A.md`, 1.8D to 1.9A; `board/CHANGES-2.0A.md`, 1.9A to 2.
 Its GALs' fuse maps are checked over every input (`board/gal/verify.js`: the decode, the encoder and the SPI's glue
 against the 1.8D logic, U27 against the ROM's pages and the strobes, U29 tick by tick), and its schematic's ERC and
 netlist are checked; its PCB and the memory card's (`board/MemoryModuleCard`) are routed (2026-12-22).  None has been
-made.  The book describes 2.0A as the software will support it,
-with 1.8D's differences noted ([the hardware](../02-hardware/README.md)).
+made.  The book describes 2.0A, with 1.8D's differences noted
+([the hardware](../02-hardware/README.md)).
 
-Software still to do for 2.0A: `board/CHANGES-2.0A.md`, *Software*, by the steps of [the plan](plans/BOARD_2.0A.md) (the BIOS ROM's 4K pages,
-the emulator's `--board 2.0A`, the board's own images, which start on it at its clock, the time chip, slow mode's calls, the ROM's checksums, hwtest and SPI by the shift register are
-done: below; the book's captures and the PDFs are to do).
+The software for 2.0A is done, by the steps of [the plan](plans/BOARD_2.0A.md) (below, 16 to 21), and tried in the emulator
+alone: no 2.0A board has been made.  The emulator's machine, the tests' and the books' are a 2.0A by default; the tests run on a 1.8D too
+(`--board both`).
 
 ## The spikes and budgets (measured at 3.58 MHz: 2.0A's slow mode)
 
@@ -266,6 +266,20 @@ done: below; the book's captures and the PDFs are to do).
 | `/pc` | (The old system's: about 900 bytes a second each way at 9600) | At 9600 (the boot's rate), a 16K file read in **27 s** (600 bytes a second: the line's, as a 128-byte read and its request take 180 bytes of it), copied to the PC and back in 57 s; at 115200, read in **4.0 s** (4,100 bytes a second), copied in 9.1 s, **no byte lost**: it was 7 in the copy's 400 requests, each asked again 0.1-0.3 s on, when a masked stretch of the scheduler's, then the tick's and timer 2's interrupts ahead of the ACIA's, outlasted a character's 311 cycles; the ACIA's goes first now (what measuring changed, 15), its worst wait 265 cycles | A script: `cat /pc/big >/dev/null`, `cp /pc/big /pc/copy`, the emulator as the PC tool |
 | Sending at 115200 | No overrun; 2 idle bits (Rockwell), 1 (WDC) | **No overruns; at least 6.4 idle bits** between characters (5.4 on the WDC build, 4.2 at 7.16 MHz): about 7,000 characters a second, as the old driver | The cons test, its last line at 115200 |
 | W1: a window's screen in banks | (The plan's: 90-120 cycles a byte, 3,000 a scroll) | **320 cycles a byte** into a window not shown (255 into the old 2K text), **1,033 a short line** (each a scroll: 518 before), **785 a byte** into the window shown on the serial port (875 before; the line's 311, and the requests'); a window's paint on the serial port, the line's time (as the replay was) | `sim/consbench.js` (`--vs` the tree before W1): 8K of text, and 4096 short lines, into a window not shown and the one shown, at rc, less the same read to `/dev/null` |
+
+**On both boards** (December 2026, from the same tests; cycles, a 2.0A's at 7.16 MHz):
+
+| | 1.8D | 2.0A |
+|---|---|---|
+| The longest stretch with IRQs off (the whole suite) | 193 | 195 |
+| A byte at 115200: arriving to being read, on average (at worst) | 93 (255) of the 320 a character takes | 90 (215) of 621 |
+| kcopy, a byte | 37.3 | 40.0 |
+| SCALL, a round trip | 193.5 | 188.8 |
+| `#S`: a byte clocked in; sent | 268; 418 | 291; 401 |
+| Reading a card, a byte | 225 | 98 |
+| Reading a HydraFS file, a byte | 207 | 95 |
+| A file's bytes a second through `cat`, read from a card; written | 15.5K; 8.9K | 69K; 38K |
+| The twenty benchmarks: HyForth, hylang, HyBASIC | 9.8 s, 17.4 s, 56.3 s | 4.7 s, 8.3 s, 26.9 s |
 
 ## What measuring changed
 

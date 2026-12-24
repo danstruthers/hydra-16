@@ -109,7 +109,7 @@ that instant, and `c` lets it carry on.
 
 ```session
 /> date
-2000-01-01 00:00:05
+2000-01-01 00:00:03
 /> echo Hello, Hydra!
 Hello, Hydra!
 /> ls /sd/0
@@ -226,12 +226,12 @@ RAM modules: 03
 ```session
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          2.0     0  kernel
-   1  ready   -          0.5     1  forth
-  12  event   -          0.4    12  cons
+   0  ready   -          1.3     0  kernel
+   1  ready   -          0.2     1  forth
+  12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
-  14  idle    -          0.2    14  kdev
-  15  idle    -          2.0    15  storage
+  14  idle    -          0.1    14  kdev
+  15  idle    -          0.9    15  storage
 ```
 
 | Task | Name | What it's for |
@@ -257,22 +257,22 @@ ps
 /> sleep 60 &
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          2.5     0  kernel
-   1  ready   -          0.5     1  forth
+   0  ready   -          1.9     0  kernel
+   1  ready   -          0.2     1  forth
    2  sleep    1         0.0     2  sleep
-  12  event   -          0.4    12  cons
+  12  event   -          0.2    12  cons
   13  idle    -          0.0    13  snd
-  14  idle    -          0.2    14  kdev
-  15  idle    -          2.2    15  storage
+  14  idle    -          0.1    14  kdev
+  15  idle    -          1.0    15  storage
 /> kill 2
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -          4.2     0  kernel
-   1  ready   -          0.6     1  forth
-  12  event   -          0.5    12  cons
+   0  ready   -          3.5     0  kernel
+   1  ready   -          0.3     1  forth
+  12  event   -          0.3    12  cons
   13  idle    -          0.0    13  snd
-  14  idle    -          0.2    14  kdev
-  15  idle    -          2.3    15  storage
+  14  idle    -          0.1    14  kdev
+  15  idle    -          1.0    15  storage
 ```
 
 `sleep` was in the state `sleep`, with the shell (task 1) as its parent. After `kill`, it's gone from the list.
@@ -366,7 +366,7 @@ two
 
 ```session
 % echo today is `{date}
-today is 2000-01-01 00:00:06
+today is 2000-01-01 00:00:04
 % now=`{date}
 % echo $#now
 2
@@ -575,7 +575,7 @@ d-r--r--r-- fx        0 2000-01-01 00:00 songs
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14792 KB    HYDRA-16
-x     rom    751 KB      3 KB        ROM
+x     rom    767 KB      0 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

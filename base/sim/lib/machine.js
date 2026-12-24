@@ -6,7 +6,7 @@
 //   * paged ROM $A000-$DFFF (16K banks by $01), with the A13 half-swap of the board, and the V1 board's swap of the
 //     bank number's bits 2 and 3, and 6 and 7;
 //   * BIOS ROM $E000-$FFFF (8K pages by W); I/O at $FF00-$FFEF; T/U/V/W at $FFF0-$FFF3;
-//   * or a 2.0A board's (opt.board '2.0A'; '1.8D' by default, or HYDRA_BOARD's): BIOS ROM pages of 4K, the one W0-W6 pick
+//   * or a 2.0A board's (opt.board '2.0A'; by default, or HYDRA_BOARD's; '1.8D'): BIOS ROM pages of 4K, the one W0-W6 pick
 //     at $E000 and page 0 fixed at $F000; the switch register at $FFF4 (opt.switches); two speeds (cpu65c02.js): the
 //     memory, the VIA and slot 0 (with J5 fitted: opt.j5 false for not) at 7.16 MHz, the other ports' accesses, and
 //     everything while W7 is set, at 3.58; the ACIA's own 1.8432 MHz crystal; and an MCP7940N on the I2C bus at $6F
@@ -69,7 +69,7 @@ function defaultModules() {
 
 // The boards there are, each one's clock (MHz: its cycles'), and the one opt.board doesn't say: HYDRA_BOARD's in Node
 const BOARDS = { '1.8D': 3.579545, '2.0A': 7.15909 };
-function defaultBoard() { return (typeof process === 'object' && process.env && process.env.HYDRA_BOARD) || '1.8D'; }
+function defaultBoard() { return (typeof process === 'object' && process.env && process.env.HYDRA_BOARD) || '2.0A'; }
 
 function createMachine(opt) {
   const log = opt.log || (() => {});

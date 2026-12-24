@@ -48,7 +48,7 @@ of the jump table (captured from the emulator):
 
 ```
 T1 00> 1000: A9 48 20 50 F9 60
-1000: 2E
+1000: 2C
 T1 00> L 1000.1005
 1000: A9 48     lda #$48
 1002: 20 50 F9  jsr $F950
@@ -56,14 +56,14 @@ T1 00> L 1000.1005
 T1 00> 1000R
 1000: A9 48     lda #$48H
 T1 00> K FF00.FF0F
-FF00: FF FF 00 00 04 21 E8 45
-FF08: 0F 03 00 40 00 00 E0 FF
+FF00: FF FF 00 00 C6 76 D1 8B
+FF08: FF 02 00 40 00 00 E0 FF
 T1 00> F800.F80F
-F800: 4C 77 EB 4C B0 EB 4C FD
-F808: ED 4C 2B EB 4C 4C EB 4C
+F800: 4C 85 E5 4C BE E5 4C DB
+F808: FB 4C 39 E5 4C 5A E5 4C
 ```
 
-* The store showed `$1000`'s old byte (`2E`: RAM powers up random).
+* The store showed `$1000`'s old byte (`2C`: RAM powers up random).
 * `$F950` is `PUTC`, so the program prints `H` (`$48`) and returns.  `R` showed the address it ran first, as an
   instruction since `L` was on.
 * `FF00.FF0F` is the VIA, port 0: its timers counting.

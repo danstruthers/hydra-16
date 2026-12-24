@@ -63,16 +63,17 @@ HyBASIC's 32-bit integers, HyForth's cells) and hands them to the libraries past
 
 Twenty benchmarks are written in each language (`/sd/0/bench` on HydraOS's card: `bench.fs`, `bench.hl`, `bench.bas`),
 the same algorithms, sizes and results, each in the language's own way.  `node sim/bench.js` runs them in the emulator.
-At 3.58 MHz (a 1.8D board's speed, and 2.0A's slow mode), in October 2026, the time for all twenty, and the geometric
+At 7.16 MHz, in December 2026, the time for all twenty, and the geometric
 means of the ratios:
 
 | | HyForth | hylang | HyBASIC |
 | :- | ---: | ---: | ---: |
-| All twenty | 9.6 s | 17.7 s | 55.1 s |
-| Against HyForth | 1x | 1.9x | 7.4x |
-| Against hylang | | 1x | 3.2x |
+| All twenty | 4.7 s | 8.3 s | 26.9 s |
+| All twenty, on a 1.8D board (3.58 MHz) | 9.8 s | 17.4 s | 56.3 s |
+| Against HyForth | 1x | 2.2x | 7.4x |
+| Against hylang | | 1x | 3.3x |
 
-By kind, HyBASIC's time against HyForth's: calls 14.9x, loops 10.1x, arithmetic 4.5x, arrays 6.2x, lists 5.8x, text
+By kind, HyBASIC's time against HyForth's: calls 14.9x, loops 10.1x, arithmetic 4.6x, arrays 6.2x, lists 5.8x, text
 4.4x.  HyBASIC comes nearest where a statement does much (a number's text, a matrix), and is farthest where a step is
 small (an empty `FOR` loop, a `FUNCTION`'s call).  For comparison, the Hydra's first BASIC (Microsoft's, by way of
 EhyBASIC) took some 44 times HyForth's time.

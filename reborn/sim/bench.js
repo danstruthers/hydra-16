@@ -67,7 +67,7 @@ function rom(tree) {
   const mods = [...sys.map(n => ({ file: n, data: bin('modules', n) })), { file: 't_rc', data: bin('tests', 't_rc') }];
   const files = romfs.manifest(path.join(tree, 'romfs', 'romfs.txt'));
   const images = require(path.join(__dirname, '..', '..', 'base', 'tools', 'images.js'));   // (An older tree's bin/bios.bin too)
-  return romimg.build({ modules: mods, init: 't_rc', hwtest: hwtest(), bios: images.bios(tree, images.built(tree)),
+  return romimg.build({ modules: mods, init: 't_rc', hwtest: hwtest(), bios: images.bios(tree, images.built(tree), require('../../base/sim/lib/machine.js').defaultBoard()),
     romfs: files }).image;
 }
 
@@ -131,7 +131,7 @@ function main(argv) {
   const got = run(ROOT, [...hyLines, 'forth /sd/0/bench/bench.fs ' + opt.fo + ' ' + sz + names, ...baLines, ...asLines], opt.verbose);
   const vs = opt.vs ? run(opt.vs, hyLines, opt.verbose) : null;
 
-  const { BOARDS, defaultBoard } = require('../../base/sim/lib/machine.js');   // (HYDRA_BOARD's, or a 1.8D)
+  const { BOARDS, defaultBoard } = require('../../base/sim/lib/machine.js');   // (HYDRA_BOARD's, or a 2.0A)
   const ms = r => r ? r.ticks * 5 / r.reps : NaN;
   const fmt = (v, w) => String(v).padStart(w);
   const x = r => isFinite(r) ? r.toFixed(1) + 'x' : '-';

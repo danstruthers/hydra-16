@@ -15,20 +15,21 @@
 //                       shown) and as the window changes
 //   --win32-input       -i: Windows Terminal's win32-input-mode, as the PC tool's (sim/lib/win32in.js): Ctrl-Tab and
 //                       Ctrl-Shift-Tab reach the Hydra (once Windows Terminal's own binding for them is gone)
-//   --cycles N          stop at cycle N (default 30000000: 8.4 s at 3.58 MHz; interactive: never)
+//   --cycles N          stop at cycle N (default 30000000: 4.2 s at 7.16 MHz; interactive: never)
 //   --input TEXT        keys to type (\r, \n: Return; \w: wait 2M cycles), one every 20000 cycles from cycle 200000
 //                       (a 1.8D board's cycles: twice as many on a 2.0A, the same time)
 //   --paste             type them as fast as the line goes (a byte arriving while the last is unread is lost)
 //   --flow none         the terminal has no flow control: the Hydra's XOFF and XON come out with its other bytes,
 //                       and the keys go on (otherwise it honours them, as a terminal set to XON/XOFF: lib/acia.js)
 //   --speed N           interactive: N times real time (0: as fast as it goes)
-//   --board B           the board: 1.8D (the default, or HYDRA_BOARD=B's, the environment's), or 2.0A: its 4K BIOS pages,
+//   --board B           the board: 1.8D, or 2.0A (the default, or HYDRA_BOARD=B's, the environment's): its 4K BIOS pages,
 //                       the ports' slow accesses and W7's slow mode, the switches at $FFF4, and the time chip on the
 //                       I2C bus, at this PC's time (sim/lib/machine.js).  Its cycles are the VIA's, 7.15909 MHz
+//   --rtc unset         2.0A: the time chip not set yet, as a new board's is (now: at this PC's time, as it is anyway)
 //   --switches BB       2.0A: the switch register's byte, in hex (00: none closed)
 //   --no-j5             2.0A: jumper J5 not fitted: slot 0's ports slow, as the others are
 //   --clock MHz         a 1.8D's CPU clock (3.579545): another, for its kernel at the wrong one
-//   --acia wdc          a WDC W65C51N in the serial port, and its BIOS (bin/bios18_wdc.bin; a 2.0A's bios_wdc.bin)
+//   --acia wdc          a WDC W65C51N in the serial port, and its BIOS (bin/bios_wdc.bin; a 1.8D's bios18_wdc.bin)
 //   --modules N         RAM modules installed, 1 to 15 (a 1.8D board holds 3, a 2.0A 3 on each of its memory cards), 16
 //                       banks (128K) each (default 3: 48 banks, 384K a task; or HYDRA_MODULES=N's, the environment's:
 //                       sim/lib/machine.js's DEFAULT_MODULES)
@@ -435,6 +436,7 @@ function main(argv, env = {}) {
     else if (a === '--flow') opt.flow = next();
     else if (a === '--speed') opt.speed = +next();
     else if (a === '--board') opt.board = (next() || '').toUpperCase();
+    else if (a === '--rtc') { opt.rtc = next(); if (!['now', 'unset'].includes(opt.rtc)) { console.error('--rtc: now or unset'); process.exit(2); } }
     else if (a === '--switches') opt.switches = parseInt(next(), 16);
     else if (a === '--no-j5') opt.j5 = false;
     else if (a === '--clock') opt.clock = +next();
@@ -481,7 +483,8 @@ function main(argv, env = {}) {
   }
   if (!BOARDS[opt.board]) { console.error('--board: ' + Object.keys(BOARDS).join(' or ')); process.exit(2); }
   if (!opt.clock) opt.clock = BOARDS[opt.board];
-  if (opt.board === '2.0A') opt.rtc = 'now';
+  if (opt.board === '2.0A') { if (!opt.rtc) opt.rtc = 'now'; }
+  else if (opt.rtc) { console.error('--rtc: a 1.8D board has no time chip'); process.exit(2); }
   if ((opt.pcDir || opt.pcDrives || opt.ninep) && !createPcHost) { console.error('--pc-dir, --pc-drives, --9p: HydraOS\'s (reborn/sim/run.js)'); process.exit(2); }
   if (opt.ninep && !opt.interactive) { console.error('--9p: with -i'); process.exit(2); }
   const pcSay = (what, on) => on ? t => (opt.interactive ? process.stdout.write('\r\n[' + what + '] ' + t + '\r\n') : console.log('[' + what + '] ' + t)) : undefined;

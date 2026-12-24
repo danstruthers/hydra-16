@@ -29,7 +29,7 @@ hydrafs label=HYDRA-16
 partition at block 2048
 free 14792 KB of 16380 KB
 /> cat /dev/time
-2000-01-01 00:00:08
+2000-01-01 00:00:05
 ```
 
 **3.** `echo` said it, because it was `echo` whose write failed; but the *reason*, `invalid argument`, came back
@@ -115,7 +115,7 @@ free 14792 KB of 16380 KB
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1088
-free 3 KB of 751 KB
+free 0 KB of 767 KB
 /> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
@@ -149,7 +149,7 @@ rc: /rom/test: read-only
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14792 KB    HYDRA-16
-x     rom    751 KB      3 KB        ROM
+x     rom    767 KB      0 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 /> echo x >/sd/0/tiny
@@ -158,7 +158,7 @@ s     sram   511 KB      510 KB      SRAM
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14788 KB    HYDRA-16
-x     rom    751 KB      3 KB        ROM
+x     rom    767 KB      0 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -212,7 +212,7 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14792 KB    HYDRA-16
-x     rom    751 KB      3 KB        ROM
+x     rom    767 KB      0 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   127 KB      127 KB      SRAM
 /> free
@@ -354,12 +354,12 @@ wired this way round because a VIA pin can take in much more current than it can
 
 ```session
 /> cat /proc/1/status
-forth call - 104 1
+forth call - 55 1
 /> cat /proc/1/fd
 /
-0 rw #c 368 #c/cons
-1 rw #c 368 #c/cons
-2 rw #c 368 #c/cons
+0 rw #c 367 #c/cons
+1 rw #c 367 #c/cons
+2 rw #c 367 #c/cons
 3 r #p 0 /proc/1/fd
 ```
 
@@ -386,18 +386,17 @@ prog
 `cat /env/path; echo` adds one.) `/env/prompt` holds the two prompts: the usual one, and the one shown when a
 command goes on to another line.
 
-**8.** `/dev/rtc` says what the Hydra found in its time chip as it started. On a real Hydra whose clock had
-never been set, that's `stopped`, even straight after setting it; setting the time starts the chip, which keeps
-time on its CR2032 cell while the Hydra is off, so it will know the date tomorrow, and from the next start
-`/dev/rtc` says `running`. The manual's Hydra has no time chip, so it says `none`, below: that one will have
-forgotten by tomorrow, and start again at the year 2000.
+**8.** `/dev/rtc` says how the time chip is: `stopped` if its clock has never been set, and `running` once it has.
+Setting the time starts the chip, which keeps time on its CR2032 cell while the Hydra is off, so it will know the
+date tomorrow. On a 1.8D board, which has no time chip, `/dev/rtc` says `none`: that one will have forgotten by
+tomorrow, and start again at the year 2000.
 
 ```session
 /> echo 2026-10-12 09:41:00 >/dev/time
 /> date
-2026-10-12 09:41:00
+2026-10-12 09:41:01
 /> cat /dev/rtc
-none
+running
 ```
 
 **Questions.**
@@ -423,13 +422,13 @@ Without a real Hydra, the task names:
 
 ```session
 % for(t in /proc/*) cat $t/status
-kernel ready - 563 0
-forth wait - 102 1
-cons event - 112 12
-snd idle - 6 13
-kdev ready - 76 14
-storage idle - 434 15
-rc call 1 32 1
+kernel ready - 416 0
+forth wait - 55 1
+cons event - 61 12
+snd idle - 2 13
+kdev ready - 31 14
+storage idle - 203 15
+rc call 1 20 1
 ```
 
 ## Lab 15. Numbers and Bases

@@ -45,12 +45,12 @@ cd /ram
 
 ```session
 /ram> basic fast.bas
-HyBASIC counted to 10000 in 2.775 seconds
-Machine code counted to 10000 in 0.055 seconds
+HyBASIC counted to 10000 in 1.33 seconds
+Machine code counted to 10000 in 0.025 seconds
 ```
 
-Those times were measured at 3.58 MHz. A Hydra at its full speed, 7.16 MHz, takes about half as long for each, so
-compare how many times faster one is than the other, not the seconds.
+Those times were measured at the Hydra's full speed, 7.16 MHz. An older 1.8D board, at 3.58 MHz, takes about twice as
+long for each, so compare how many times faster one is than the other, not the seconds.
 
 ### Understand it first
 
@@ -97,7 +97,7 @@ compare how many times faster one is than the other, not the seconds.
 | ☐ | Both versions give the same answer, and you've timed them |
 | ☐ | You can say what each register is used for in your routine |
 
-> **CHALLENGE:** ★ The race in section 25.6 gave HyForth about a fifth of a second for this job (at 3.58 MHz), and
+> **CHALLENGE:** ★ The race in section 25.6 gave HyForth about a tenth of a second for this job, and
 > machine code is faster still. But HyBASIC took seconds to *write*, and the routine took much longer. For each of
 > these, say which you'd use, and why: a loop that runs once when a program starts; a loop that draws every dot of
 > a picture; a program you'll run once and throw away.

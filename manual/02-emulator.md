@@ -110,6 +110,7 @@ The **Setup…** button opens the setup panel, where you choose the Hydra's hard
 <figcaption>Figure 2-2. The Setup panel.</figcaption>
 </figure>
 
+* **The board** is a 2.0A, as in this book, or an older 1.8D.
 * **A Vera X card in slot 0** adds the video card: its screen, its sound chips and its own SD card.
 * **The Vera X's keyboard and mouse** adds the card's input controller, so the screen takes keys and the mouse.
   (The `kdev` driver reads them, between its other jobs.)
@@ -137,8 +138,7 @@ A few things are different from a real board:
 * The emulator's "serial cable" never drops a character, and its SD cards never wear out.
 * In **As fast as it goes** mode the Hydra's clock runs faster than real time, so music and other timed things
   play too fast. Use **Real time** for sound.
-* The clock chip is only in the web emulator (its Setup). In the terminal emulator, the Hydra has no clock chip, so
-  its clock starts at midnight on January 1, 2000 each time it is switched on, as a 1.8D board's does.
+* The time chip has your computer's date and time each time the emulator starts, whatever you set it to before.
 * The web emulator's `/pc` is always empty: there's no PC tool behind it, to share files with your PC. The
   terminal emulator has one (section 2.5), and so does a real Hydra (Chapter 5).
 
@@ -232,7 +232,8 @@ The most useful options are:
 | `--view` | Shows the Vera X's screen in a web browser, at http://localhost:8016 |
 | `--sound` | Plays the Hydra's sound through a web browser page |
 | `--modules N` | Plugs in N RAM modules, from 1 to 15 (the emulator's normal number is 3, as on one memory card) |
-| `--board 2.0A` | Runs a 2.0A board, at 7.16 MHz, instead of an older 1.8D board, at 3.58 MHz |
+| `--board 1.8D` | Runs an older 1.8D board, at 3.58 MHz, instead of a 2.0A board, at 7.16 MHz |
+| `--rtc unset` | The time chip isn't set yet, as this book's Hydra's isn't |
 | `--sd FILE` | Puts an SD card image file in the next SD reader |
 | `--pc-dir FOLDER` | Lets the Hydra see a folder on your PC (or an SD card image file) as `/pc` (section 2.5) |
 | `--speed N` | Runs N times faster than real time (0: as fast as possible) |
@@ -272,7 +273,7 @@ node reborn/sim/run.js --input "\w\w2 3 + .\r" --cycles 40000000
 
 `\w` waits two million clock beats, and two of them first give HydraOS time to start: keys that arrive before its
 console is running are lost. `\r` stands for the <kbd>RETURN</kbd> key, and `--cycles` says how long to run (40
-million clock beats is between 5 and 6 seconds of the Hydra's time at 7.16 MHz, and a little over 11 at 3.58 MHz).
+million clock beats is between 5 and 6 seconds of the Hydra's time).
 At the end the emulator prints everything the Hydra printed, followed by a report on its tasks. This is how
 HydraOS's own tests check that everything works.
 

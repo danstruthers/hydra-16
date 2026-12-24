@@ -33,7 +33,7 @@ From `reborn/` (HydraOS) or `base/` (the base alone):
 $ node sim/run.js -i
 ```
 
-boots the system's images (`bin/bios18_rockwell.bin`, or `bios18_wdc.bin` with `--acia wdc`: [a 1.8D board's](#the-two-boards), and `bin/prom*.bin`) in **real time**, with your terminal as the Hydra's serial
+boots the system's images (`bin/bios_rockwell.bin`, or `bios_wdc.bin` with `--acia wdc`: [a 2.0A board's](#the-two-boards), and `bin/prom*.bin`) in **real time**, with your terminal as the Hydra's serial
 console.  Without `-i`, it runs for a while (30 million cycles: some 4.2 s of the Hydra's time at 7.16 MHz, as fast
 as the PC can) and **reports**: the console's output, each task's state, the longest stretches with interrupts off,
 the stacks' depths, and the last instructions run.
@@ -77,10 +77,11 @@ window changes.
 | `--speed N` | With `-i`: N times real time (0: as fast as it goes) |
 | `--cycles N` | Stop at cycle N (default 30,000,000; with `-i`, never) |
 | `--input TEXT` | Keys to type (`\r` Enter, `\w` a wait), one every 20,000 cycles from cycle 200,000; `--paste` as fast as the line goes |
-| `--board B` | The board: `1.8D` (the default; `HYDRA_BOARD=B` in the environment sets it) or `2.0A`, [below](#the-two-boards) |
+| `--board B` | The board: `2.0A` (the default; `HYDRA_BOARD=B` in the environment sets it) or `1.8D`, [below](#the-two-boards) |
+| `--rtc unset` | 2.0A: the time chip not set yet, as a new board's is (without it, it has the PC's time) |
 | `--switches BB`, `--no-j5` | 2.0A: the switch register's byte, in hex (00: none closed); jumper J5 not fitted, so slot 0's ports are slow |
 | `--clock MHz` | Another clock than the board's own, for a kernel at the wrong one: a 1.8D's is 3.579545, a 2.0A's 7.15909 (3.58 MHz while W7 is set) |
-| `--acia wdc` | A WDC W65C51N in the serial port, and its BIOS ROM (`bin/bios18_wdc.bin`; a 2.0A board's `bios_wdc.bin`) |
+| `--acia wdc` | A WDC W65C51N in the serial port, and its BIOS ROM (`bin/bios_wdc.bin`; a 1.8D board's `bios18_wdc.bin`) |
 | `--modules N` | RAM modules installed, 1 to 15 (default 3, memory slot 0's card alone, as on the board in use: 48 banks, 384K a task; `HYDRA_MODULES=N` in the environment sets the default) |
 | `--seed N` | The power-up's random RAM and registers, repeatable |
 | `--sd FILE` | A card image in SD device 0 (again for 1, 2 ...), read and written in the file itself.  With none, the system's own card (HydraOS's `bin/sdcard.img`), its writes kept in memory; `--no-sd`: no card |
@@ -102,13 +103,15 @@ The top of `base/sim/run.js` describes every option.
 
 ### The two boards
 
+The emulator's Hydra is a 2.0A board: the BIOS ROM's 4K pages with page 0 fixed, the 7.16 MHz clock with its slow ports and
+W7's slow mode, the serial chip's own crystal, the switch register, and the time chip on the I2C bus, set to the PC's
+time.  The cycles it counts are the VIA's, 7.15909 million a second in either speed.
+
 ```
-$ node sim/run.js -i --board 2.0A
+$ node sim/run.js -i --board 1.8D
 ```
 
-runs the kernel on a 2.0A board: the BIOS ROM's 4K pages with page 0 fixed, the 7.16 MHz clock with its slow ports and
-W7's slow mode, the serial chip's own crystal, the switch register, and the time chip on the I2C bus, set to the PC's
-time.  The cycles it counts are then the VIA's, 7.15909 million a second in either speed.  Each board boots its own BIOS
+runs a 1.8D board: 3.58 MHz, 8K BIOS pages, and no time chip or slow mode.  Each board boots its own BIOS
 ROM (`bios_rockwell.bin` a 2.0A's, `bios18_rockwell.bin` a 1.8D's), and the same paged ROM.
 
 ---
@@ -255,7 +258,7 @@ longest stretch with interrupts off, and its own checks.  They run as many at a 
 | :------ | :----------- |
 | `node sim/test.js` | All of them |
 | `node sim/test.js irq -v` | One test, with its output |
-| `node sim/test.js --board 2.0A` | On a 2.0A board (1.8D if it isn't given; `HYDRA_BOARD=2.0A` does the same); `--board both`, on one and then the other |
+| `node sim/test.js --board 1.8D` | On a 1.8D board (2.0A if it isn't given; `HYDRA_BOARD=1.8D` does the same); `--board both`, on one and then the other |
 | `node sim/test.js --build` | Build first |
 | `node sim/test.js -j 1` | One at a time |
 | `node sim/test.js --dl` | In the danlang emulator ([below](#the-emulator-in-danlang)) |

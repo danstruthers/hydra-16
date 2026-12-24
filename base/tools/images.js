@@ -30,7 +30,7 @@ function file(root, name, acia = 'rockwell') {
 
 const SIZE18 = 0x20000;                                         // (A 1.8D's image, and an older tree's)
 const nameOf = board => board === '2.0A' ? 'bios' : 'bios18';
-function biosFile(root, acia, board = '1.8D') {
+function biosFile(root, acia, board = '2.0A') {
   let p = file(root, nameOf(board), acia);
   if (!p && board !== '2.0A' && (p = file(root, 'bios', acia)) && fs.statSync(p).size !== SIZE18) p = null;
   if (!p || (board === '2.0A' && fs.statSync(p).size === SIZE18))

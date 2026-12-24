@@ -245,9 +245,9 @@ rtc        ( -- c-addr u )
 
 #### Description
 
-`set-date` sets the clock from a string in the form `2026-10-13 09:41:00`; with a clock chip fitted, the
-chip is set too. `rtc` leaves the text that says what the system found for a clock chip as it started:
-`running`, `stopped` (it needs setting) or `none`.
+`set-date` sets the clock from a string in the form `2026-10-13 09:41:00`; with a time chip, the
+chip is set too. `rtc` leaves the text that says how the time chip is: `running`, `stopped` (it needs setting: once
+it has been set, it's `running`) or `none`.
 
 Reading the clock needs no library: `time&date`, in the Facility library, gives it.
 
@@ -260,7 +260,7 @@ Reading the clock needs no library: `time&date`, in the Facility library, gives 
 ```session
 /> lib clock
 /> rtc type
-none
+stopped
 /> s" nonsense" set-date
 set-date: invalid argument
 ```
@@ -303,7 +303,7 @@ The commands `df`, `fsck` and `label`; Chapter 14.
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1088
-free 3 KB of 751 KB
+free 0 KB of 767 KB
 /> cards .
 1
 ```
@@ -1225,11 +1225,11 @@ code bank, the token's address holds only the call that leads there.
 /> lib disasm
 /> see dup
 code dup
- A29D  CA        dex
- A29E  B5 23     lda $23,x
- A2A0  95 22     sta $22,x
- A2A2  B5 43     lda $43,x
- A2A4  95 42     sta $42,x
- A2A6  60        rts
+ A2A0  CA        dex
+ A2A1  B5 23     lda $23,x
+ A2A3  95 22     sta $22,x
+ A2A5  B5 43     lda $43,x
+ A2A7  95 42     sta $42,x
+ A2A9  60        rts
 end-code
 ```

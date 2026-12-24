@@ -41,8 +41,8 @@ After a run, `obj/testtimes.json` has each test's wall time and cycles (a 2.0A b
 
 ## The board: `HYDRA_BOARD`
 
-The tests' machine is a 1.8D board. `--board 2.0A` (or `HYDRA_BOARD=2.0A`, which the soaks and `sim/run.js` take too) makes it
-a 2.0A, and `--board both` runs the tests on one and then the other. The paged ROM is the same; the BIOS ROM is the
+The tests' machine is a 2.0A board. `--board 1.8D` (or `HYDRA_BOARD=1.8D`, which the soaks and `sim/run.js` take too) makes it
+a 1.8D, and `--board both` runs the tests on one and then the other. The paged ROM is the same; the BIOS ROM is the
 board's. A cycle is then 7.16 MHz's: a test's limit (`cycles`) is doubled there, a second in a test's own check is
 `3579545 * clockOf(m)`, and a budget (`max`) can be a function of `{ board, clock, acia }`. The emulator's typist keeps the same time on both
 (its keys and waits are twice as many cycles there); the wait `\u0104` is 2M cycles on either, for a line typed as a

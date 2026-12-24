@@ -108,16 +108,16 @@ named by its address in hex, and `ctl`:
 /> ls /dev/i2c
 ctl
 42
+6f
 ```
 
-(Here, `42` is the Vera X's keyboard controller. This book's Hydra has no time chip; on a 2.0A board, `6f`, the
-time chip, is in the list too.) Writing to a chip's file sends it bytes; reading reads bytes from
-it: up to 64 at a time. Many chips have **registers**, numbered places inside them; with `ctl`'s `subaddress`, the
-file's offset is the register to read or write.
+(Here, `42` is the Vera X's keyboard controller, and `6f` the time chip.) Writing to a chip's file sends it bytes;
+reading reads bytes from it: up to 64 at a time. Many chips have **registers**, numbered places inside them; with
+`ctl`'s `subaddress`, the file's offset is the register to read or write.
 
 | `ctl` command | What it does |
 |---|---|
-| `speed` *n* | The bus's speed, in kilohertz (1 to 100; the Hydra can only go about 40) |
+| `speed` *n* | The bus's speed, in kilohertz (1 to 100; the Hydra can only go about 80, or 40 in slow mode) |
 | `subaddress 0` | Just bytes |
 | `subaddress 1` | The file's offset is a one-byte register number, sent first (most chips) |
 | `subaddress 2` | A two-byte register number, high byte first (big memory chips) |
@@ -220,15 +220,15 @@ In each are these files:
 
 ```session
 /> cat /proc/1/status
-forth call - 104 1
+forth call - 55 1
 /> cat /proc/1/fd
 /
-0 rw #c 368 #c/cons
-1 rw #c 368 #c/cons
-2 rw #c 368 #c/cons
+0 rw #c 367 #c/cons
+1 rw #c 367 #c/cons
+2 rw #c 367 #c/cons
 3 r #p 0 /proc/1/fd
 /> cat /proc/1/regs
-PC=DBE9 A=EB X=F9 Y=FD S=DA P=9E W=02 U=DB RAM=00 ROM=1F
+PC=CEE2 A=E4 X=85 Y=FE S=D9 P=2A W=04 U=CE RAM=00 ROM=1F
 ```
 
 | `ctl` command | What it does |
@@ -242,7 +242,7 @@ PC=DBE9 A=EB X=F9 Y=FD S=DA P=9E W=02 U=DB RAM=00 ROM=1F
 
 `cat` ran in task 1, HyForth's own (section 7.5), so it was looking at itself: task 1 was in the `call` state
 because `cat` was asking `/proc`'s driver for the file, fd 3 is the file `cat` had open, and the registers are
-the task's as it stopped to wait for the driver, in the middle of `cat`'s request (in the kernel: `W=02`).
+the task's as it stopped to wait for the driver, in the middle of `cat`'s request (in the kernel: `W=04`).
 
 `ps` and `top` read `/proc`; so does the debugger, which reads and writes a program's memory through `mem`.
 

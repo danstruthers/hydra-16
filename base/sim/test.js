@@ -24,8 +24,8 @@
 //   --modules N  the RAM modules installed in each test's machine, 1 to 15 (default 3: sim/lib/machine.js's
 //             DEFAULT_MODULES), as HYDRA_MODULES=N does (the environment's, which the tests' processes and the soaks
 //             inherit); a test's own machine.modules still wins
-//   --board B  the board each test's machine is: 1.8D (the default, or HYDRA_BOARD's), 2.0A, or both, the whole run on one,
-//             then on the other.  A test's cycles are the board's clock's, twice as many a second on a 2.0A: its limit
+//   --board B  the board each test's machine is: 2.0A (the default, or HYDRA_BOARD's), 1.8D, or both, the whole run on 1.8D,
+//             then on 2.0A.  A test's cycles are the board's clock's, twice as many a second on a 2.0A: its limit
 //             is twice as many there; its budgets, the CPU's work, are the same but where a test says otherwise
 //   --dl      in the danlang emulator (HydraOS's: reborn/sim/dl), not sim/lib's; judged the same way.  A test marked
 //             jsOnly (its reason: the sound, which sim/dl doesn't make) is skipped there, and said so (SKIP)
@@ -347,7 +347,7 @@ async function runAll(list, opt, board) {
   } catch (e) { /* (No record) */ }
   if (env.summary) env.summary(list, opt);
   console.log((failed ? failed + ' of ' + list.length + ' tests failed' : 'all ' + list.length + ' tests passed') +
-    (board === '1.8D' ? '' : ' (a ' + board + ' board)') + (process.env.HYDRA_MODULES ? ' (HYDRA_MODULES=' + process.env.HYDRA_MODULES + ')' : ''));
+    ' (a ' + board + ' board)' + (process.env.HYDRA_MODULES ? ' (HYDRA_MODULES=' + process.env.HYDRA_MODULES + ')' : ''));
   return failed;
 }
 

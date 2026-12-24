@@ -22,7 +22,7 @@
 const { createMachine, DEFAULT_MODULES, BOARDS } = require('../../../base/sim/lib/machine.js');
 
 const now = () => performance.now() / 1000;
-let m = null, cps = BOARDS['1.8D'] * 1e6, timer = null, paused = false, speed = 1, baseT = 0, baseC = 0, sent = 0;
+let m = null, cps = BOARDS['2.0A'] * 1e6, timer = null, paused = false, speed = 1, baseT = 0, baseC = 0, sent = 0;
 let soundOn = false, lastFrame = null, rateT = 0, rateC = 0, statusAt = 0;
 const cards = {};                                            // By slot: { bytes, written }
 
@@ -47,7 +47,7 @@ function boot(msg) {
     vera = { version: [47, 0, 2] };
     if (msg.cards && msg.cards.verasd) vera.sd = card('verasd', 0, msg.cards.verasd);
   }
-  const board = opt.board || '1.8D', clock = BOARDS[board];
+  const board = opt.board || '2.0A', clock = BOARDS[board];
   cps = clock * 1e6;
   m = createMachine({ board, modules: opt.modules || DEFAULT_MODULES, sharedU: 16, aciaLine: 1, stuckIrq: -1, acia: 'rockwell', clock, trace: 0,
     pcWatches: [], watches: [], marks: [], log: () => {}, seed: opt.seed, rtc: opt.rtc ? 'now' : undefined,

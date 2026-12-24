@@ -49,7 +49,7 @@ function profile(o) {
   const bin = (d, n) => fs.readFileSync(path.join(tree, 'obj', d, n + '.bin'));
   const sys = readManifest(path.join(tree, 'modules', 'rom.txt')).modules;
   const built = romimg.build({ modules: [...sys.map(n => ({ file: n, data: bin('modules', n) })), { file: 't_rc', data: bin('tests', 't_rc') }],
-    init: 't_rc', hwtest: hwtest(), bios: images.bios(tree, images.built(tree)), romfs: romfs.manifest(path.join(tree, 'romfs', 'romfs.txt')) });
+    init: 't_rc', hwtest: hwtest(), bios: images.bios(tree, images.built(tree), defaultBoard()), romfs: romfs.manifest(path.join(tree, 'romfs', 'romfs.txt')) });
   const modOfBank = new Map();
   for (const e of built.entries) for (let k = 0; k < e.banks; k++) modOfBank.set(e.bank + k, [e.name, k]);
   const modAt = b => modOfBank.get(b) || modOfBank.get(romBank(b));

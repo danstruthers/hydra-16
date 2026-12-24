@@ -22,7 +22,7 @@ has no storage.
 
 | Disk | What it is | Its files at | Speed |
 | :--- | :--------- | :----------- | :---- |
-| `0`-`7` | An SD card on SPI device 0-7, the board's headers J18-J25 | `/sd/0` ... `/sd/7` | About 12K a second bit-banged (a 1.8D board, at 3.58 MHz); some 75K through 2.0A's shift register |
+| `0`-`7` | An SD card on SPI device 0-7, the board's headers J18-J25 | `/sd/0` ... `/sd/7` | Through 2.0A's shift register, a file is read at nearly 70K a second and written at nearly 40K; bit-banged on a 1.8D board, at some 15K and 9K |
 | `8`-`f` | An SD card on SPI device 8-15, a card in a slot | `/sd/8` ... | |
 | `v` | An SD card on the Vera X's own slot (the VERA's SPI controller) | `/sd/v` | Nearly twice as fast as a 1.8D board's headers |
 | `x` | **The ROM disk**: the paged ROM's banks after the modules, read only | `/rom` | |

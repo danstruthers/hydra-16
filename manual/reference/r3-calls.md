@@ -3425,7 +3425,7 @@ The debugger's step (`/proc`'s ctl: kdev). `TS_STEP`: a stopped task runs its ne
 | $02 | `E_INVAL` | invalid argument | Another X; to step: a BRK or STP |
 | $07 | `E_BUSY` | busy | To step: not stopped, or a step still out |
 
-Or in the kernel: in a call, its PC at $E000 or above, or W not 0.
+Or in the kernel: in a call, its PC at $E000 or above, or its W page not 1.
 
 #### From the languages
 

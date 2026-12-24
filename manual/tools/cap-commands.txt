@@ -4,7 +4,7 @@ ls /rom/bin | more
 !snap cmd-more
 !raw q\r
 top
-!wait 30
+!wait 32
 !snap cmd-top
 !raw ^C
 edit /ram/story.txt

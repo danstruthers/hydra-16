@@ -332,7 +332,7 @@ carried on
 
 ```session
 > PRINT DATE$; " "; TIME$
-2000-01-01 00:00:06
+2000-01-01 00:00:04
 > SHELL "echo hello from the shell"
 hello from the shell
 > PRINT STATUS
@@ -342,7 +342,7 @@ hello from the shell
 > ENVIRON "colour=blue" : PRINT ENV$("colour")
 blue
 > PRINT HEX$(PEEK(65533)); FRE(0) > 0
-E0-1
+F0-1
 > PRINT BIT(5, 0); SHL(1, 4); 12 AND 10; 12 OR 10; 12 XOR 10
  1  16  8  14  6
 ```

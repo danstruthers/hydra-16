@@ -46,7 +46,7 @@ node build.js prog DIR              a program of your own, DIR/*.s into DIR/NAME
 node sim/test.js                    the regression tests, with their time budgets: as many at a time as the CPU has
                                     cores, each in a process of its own (-j N: N at a time; -j 1, one after another)
 node sim/test.js irq -v             one test, with its output
-node sim/test.js --board both       on a 1.8D board (the default), then on a 2.0A (--board 2.0A: that alone)
+node sim/test.js --board both       on a 1.8D board, then on a 2.0A (the default: that alone)
 node sim/test.js --dl               the same tests in the danlang emulator (sim/dl: danlang's Release build, ../danlang
                                     or $DANLANG), judged the same way
 node ../docs/build/docpdf.js        ../docs/hydra-16.pdf, the book as one PDF to print (Edge or Chrome prints it):
