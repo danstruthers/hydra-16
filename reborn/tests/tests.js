@@ -1253,6 +1253,8 @@ const GRID_LINES = [
   ["cat /grid/home/nope; cat /grid/home/about.txt/x; cat /grid/nohost/x; cat /grid/refused/x","cat: /grid/home/nope: not found\ncat: /grid/home/about.txt/x: not found\ncat: /grid/nohost/x: no such device\ncat: /grid/refused/x: no such device"],
   ["cat '/grid/ho me/x'; cat /grid/home!0/x; echo x >/grid/x; rm /grid/home","cat: /grid/ho me/x: invalid argument\ncat: /grid/home!0/x: invalid argument\nrc: /grid/x: no such device\nrm: /grid/home: not allowed"],
   ["cp /grid/gone/x /ram/g; cp /grid/liar/x /ram/l; ls /grid/names; cat /grid/names/c","cp: /grid/gone/x: i/o error\ncp: /grid/liar/x: i/o error\nc\nsee"],
+  ["cat /grid/gone/x /grid/names/c; echo $status","cat: /grid/gone/x: i/o error\nsee\n1"],
+  ["cat </grid/gone/x; echo $status; tee /ram/t </grid/gone/x; echo $status","cat: fd 0: i/o error\n1\ntee: fd 0: i/o error\n1"],
   ["cat /pc/hello.txt","Hello from the PC"],
 ];
 // The grid-wait test's: a host slow to answer, one that never connects, one that connects and never answers
@@ -17167,7 +17169,7 @@ module.exports = {
       // (The pointer from the screen's middle up 160: its row 10, the window's 9 below the bar and header; its column 41)
       expect: ['18 t\n\x1b[?1000;1006h', '27 91 60 48 59 53 59 51 77 27 91 60 48 59 53 59 51 109 \x1b[?1000l',
         '/> 20 t\n27 91 60 48 59 52 49 59 57 77 27 91 60 48 59 52 49 59 57 109',
-        "cat '#k/wctl'\n0 0 80 29\n1 0 80 28 *\n", "cat '#k/wctl'\n0 0 80 29 *\n1 0 80 28\n", "cat '#k/snarf'\nF 04 01 FF"],
+        "cat '#k/wctl'\n0 0 80 29\n1 0 80 28 *\n", "cat '#k/wctl'\n0 0 80 29 *\n1 0 80 28\n", "cat '#k/snarf'\nF 04 01 FF", ' storage\n/> '],   // (The last: the line whole, and the prompt after it)
       check(m) {
         const out = m.out.replace(/\r/g, ''), line = (out.match(/^F 04 01 FF [0-9A-F]{6} storage$/m) || [])[0];
         return line && out.includes(line + '\n/> ') ? [] : ['cat /dev/snarf: not the task table\'s storage line' + (line ? ' (' + line + ')' : '')];
