@@ -1,0 +1,234 @@
+# ****************************************************************************
+# idml.def - the IDML libraries' calls: a document (docs/design/idml.md) read, its looks, and laid out in rows for a program to
+# draw (docs/design/plans/GRID.md: textsurf, surf).  tools/apigen.js reads it, as it reads asm.def, and makes
+# sdk/asm/idmllib.inc (the entries' addresses, IDML_READ ..., LAYOUT_DO ..., the constants, and the macros IDMLCALL and
+# LAYOUTCALL, for programs in assembly) and the libraries' jump tables (obj/gen/idml_jt.inc, layout_jt.inc).  The format is
+# numbers.def's.
+#
+# A call: XCALL, r15 the entry's address, r14 its library's bank (MODINFO finds it, by the names "idml" and "layout":
+# sdk/asm/idmllib.s's idml_open does).  The two share their state, in RAM their caller lends them, IDML_RAM to IDML_RAM_END,
+# from INIT till the program's done with them; a program reads and writes the parts of it named here.  They take RAM banks of the
+# caller's as they need them, kept for the next document (FREE gives them back).  A call keeps the caller's RAM bank ($00) and
+# its zero page from $22, which it uses while it runs: a program's note handler can't count on its own zero page then.  .A, .X,
+# .Y and r0-r3 aren't kept, but for what's said.  What a call is given the address of is in RAM under $8000.
+#
+# How a page is shown: INIT once; READ; LOOKS_NEW, LOOKS_ADD (after others' looks: LOOKS_WANTED says which it asks for); NEW;
+# then DO, at a width, and again whenever something's chosen or the width changes; ROW and NEXT for what's in a row.
+
+library idml "IDML: a document read, and its looks"
+library layout "IDML: a document laid out in rows, and what's in them"
+
+const IDML_RAM      $6E00 "The libraries' state: the caller's RAM they have, from here ..."
+const IDML_RAM_END  $7E00 "  to here (not this)"
+const IDML_WIDTH    $6E00 "DO's: how many columns (1-255) ..."
+const IDML_NUMBERS  $6E01 "  <> 0: numbers after what can be acted on ..."
+const IDML_PLAIN    $6E02 "  <> 0: no colours ..."
+const IDML_CHOSEN   $6E03 "  the record of what's chosen, or 0 (NEW makes it 0) ..."
+const IDML_VISITED  $6E05 "  a routine's address, or 0, and (+ 2) its paged ROM bank: has a link been followed? (DO's doc)"
+const IDML_ROWS     $6E08 "DO's answer: the rows ..."
+const IDML_SHORT    $6E0A "  <> 0: something's left out, for want of room ..."
+const IDML_SEEN     $6E0B "  how many things can be acted on"
+const IDML_IDS      $6E0D "The RAM bank the records are in (0: none yet)"
+const IDML_X        $6E11 "ROW's and NEXT's: a run's column ..."
+const IDML_LEN      $6E12 "  its length ..."
+const IDML_STYLE    $6E13 "  its style ..."
+const IDML_ACT      $6E14 "  and the record of what it acts on, or 0"
+const IDML_RGB      $6E16 "COLOUR's: red, green and blue, or a number"
+const IDML_LOOKS    $6E19 "The RAM bank the looks are in: a colour's name, at its address there, its length first"
+const IDML_BANKS    $6E1A "The RAM banks the document has ..."
+const IDML_TEXTS    $6E1B "  and its rows' text"
+const IDML_VALUES   $6E1C "A routine's address, or 0, and (+ 2) its paged ROM bank: what's in an input now (DO's doc)"
+const IR_KIND       2     "A record's: what it is (IK_), in the last layout"
+const IR_ROW        5     "  its first row, $FFFF: it has none"
+const IR_ANON       7     "  <> 0: it has no id of its own"
+const IR_PRESSED    15    "  <> 0: it's pressed (the program's to set)"
+const IK_PLACE      0     "What a record is: only a place, for its id ..."
+const IK_LINK       1     "  a ~link ..."
+const IK_TEXT       2     "  an ~input: text ..."
+const IK_CHECK      3     "  a check ..."
+const IK_BUTTON     4     "  a button ..."
+const IK_PRESS      5     "  or something else that has an on-press:"
+const CO_DEFAULT    $0100 "A colour under this is the terminal's number (0-255); this is its own; $8000 on, a name's address"
+const SV_CONTENT    0     "SAVE's: the document as IDML, FIND's element with other content ..."
+const SV_ATTR       1     "  or with another attribute ..."
+const SV_LIST       2     "  the document as a list, for hylang's read ..."
+const SV_TEXT       3     "  or the text of FIND's element, or CODE's"
+const SV_OTHER      0     "FIND's: what the element is: none of these ..."
+const SV_INPUT      1     "  an ~input ..."
+const SV_FORM       2     "  a ~form"
+const LC_NONE       0     "COLOUR's kinds: the terminal's own (or it's no colour) ..."
+const LC_NUMBER     1     "  the terminal's number IDML_RGB ..."
+const LC_RGB        2     "  or red, green and blue"
+
+entry INIT idml impl=ib_init
+  in:     -
+  out:    -
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    First of all, once: IDML_RAM made ready.
+
+entry FREE idml impl=ib_free
+  in:     -
+  out:    -
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    The RAM banks the libraries took given back, and all of it as INIT leaves it.
+
+entry READ idml impl=ix_read
+  in:     .A = an fd, at the document's start
+  out:    C = 0; or C = 1 and .A the error: E_INVAL, the document's wrong, and r0 = what's wrong ("line 2: ~p{ isn't
+  out:    closed"); or a call's (E_NOMEM: no RAM bank)
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    A document read, in place of the last.  The fd's still open.
+
+entry LOOKS_NEW idml impl=ix_new
+  in:     -
+  out:    C = 0; or C = 1, .A = E_NOMEM
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    The first looks, and no others.
+
+entry LOOKS_ADD idml impl=ix_add
+  in:     -
+  out:    -
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    The looks and palettes of the document read last, taken into those there are.
+
+entry LOOKS_WANTED idml impl=ix_wanted
+  in:     .A = n, from 0
+  out:    C = 0: r0 = the SURF of the document's nth ~looks, .A its length; C = 1: there are no more
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    The looks a document asks for.  The text is there till the next call.
+
+entry FIND idml impl=ix_find
+  in:     r0 = an id (zero-terminated)
+  out:    C = 0: .A = SV_INPUT, SV_FORM or SV_OTHER, and the element is the record 0 (ATTR's); C = 1: the document has none,
+  out:    and SAVE changes nothing
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    The element with an id, an ~input's name if it has none, whether or not it's shown.  Small letters and capitals alike.
+
+entry CODE idml impl=ix_code
+  in:     .A = n, from 0
+  out:    C = 0: the document's nth ~code in a ~metadata is the element FIND would leave; C = 1: there are no more
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    A page's code: SAVE with SV_TEXT writes it.
+
+entry SAVE idml impl=ix_save
+  in:     .A = an fd open for writing; .X = SV_CONTENT, SV_ATTR, SV_LIST or SV_TEXT
+  in:     SV_CONTENT: .Y = an fd, whose IDML from there on is to be the content of FIND's element
+  in:     SV_ATTR: r0 = an attribute's name, r1 = its value (both zero-terminated, UTF-8), or 0: it's taken away
+  out:    C = 0; or C = 1 and .A an error, a file's
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    The document written.  As IDML it's the same once it's read again, but for what was changed, and that a ~link, a
+  doc:    ~form or an ~input that has no id has one, auto-N.  A list is {{:name {{:attribute "value"} ...} "text" ...} ...}.
+
+entry NEW layout impl=ix_page
+  in:     -
+  out:    -
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    After READ, before its first DO: the last document's ids forgotten, and nothing chosen.
+
+entry DO layout impl=ix_do
+  in:     IDML_WIDTH, IDML_NUMBERS, IDML_PLAIN, IDML_CHOSEN, IDML_VISITED
+  out:    C = 0: IDML_ROWS, IDML_SHORT, IDML_SEEN; or C = 1, .A = E_NOMEM
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    The document laid out.  What has an id, or can be acted on, has a record in the bank IDML_IDS (IR_), at the same
+  doc:    address till the next NEW.  IDML_VISITED's routine is asked of each link: in, r0 =
+  doc:    its SURF (its first 64 characters, zero-terminated), .A its length; out, C = 0 if it's been followed.  It runs with the
+  doc:    caller's zero page and RAM bank, and can't call the libraries.  So is IDML_VALUES's, of each text input and check: in,
+  doc:    .A/.X = its record; out, C = 0: r0 = what's in it (zero-terminated; a check's: empty, it isn't ticked), a byte a
+  doc:    character, Latin-1's; C = 1: what the document says.
+
+entry ROW layout impl=ix_row
+  in:     .A/.X = a row, from 0
+  out:    C = 0: its first run: IDML_X, IDML_LEN, IDML_STYLE, IDML_ACT, its text at r0 in the RAM bank .A; C = 1: it has none
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    What's in a row, a run of one style at a time, from the left.
+
+entry NEXT layout impl=ix_next
+  in:     -
+  out:    as ROW's: the row's next run
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    The run after the one ROW or NEXT gave last.
+
+entry ID layout impl=ix_id
+  in:     r0 = an id (zero-terminated)
+  out:    C = 0: .A/.X = its record; C = 1: the document as it's laid out has none
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    An id's record, small letters and capitals alike.
+
+entry ACT layout impl=ix_act
+  in:     .A/.X = n, from 1
+  out:    C = 0: .A/.X = the record of the nth thing that can be acted on; C = 1: there are fewer
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    What can be acted on, in the document's order (its numbers, when they're shown).
+
+entry ATTR layout impl=ix_attr
+  in:     .A/.X = a record; r0 = an attribute's name (zero-terminated, in small letters)
+  out:    C = 0: r0 = its value (zero-terminated), .A its length; C = 1: the element has none
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    An attribute of a record's element (.X = 0: FORM's, or FIELD's last): a link's surf, an input's name ...  Its first 255
+  doc:    characters (MORE gives the rest), and there till the next call.
+
+entry STYLE layout impl=ix_style
+  in:     .A = a style (IDML_STYLE)
+  out:    r0 = its attributes (bit 0 bold, then dim, italic, underline, blink, reverse, hidden, strike), and in its high byte
+  out:    <> 0 if it's an edge's; r1 = its ink, r2 = its paper: colours (COLOUR's)
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    What a run's style is, in the last layout.
+
+entry COLOUR layout impl=ix_colour
+  in:     .A/.X = a colour (STYLE's)
+  out:    .A = LC_NONE, LC_NUMBER or LC_RGB, and IDML_RGB
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    A colour, by the palettes there are.
+
+entry NEAR layout impl=ix_near
+  in:     .A = COLOUR's answer, and IDML_RGB as it left it; .X = 16, or 0 (256): the colours the terminal has
+  out:    C = 0: .A = the terminal's nearest; C = 1: LC_NONE
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    A colour as a terminal can show it.
+
+entry TITLE layout impl=ix_title
+  in:     -
+  out:    C = 0: r0 = the document's title (zero-terminated), .A its length; C = 1: it has none
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    The text of the first ~title, 255 bytes at most, as it was sent (UTF-8, and its spaces).  There till the next call.
+
+entry FORM layout impl=ix_form
+  in:     .A/.X = the record of what can be acted on; .X = 0: FIND's element, which is a ~form, is the one
+  out:    C = 0: it's in a form; C = 1: it isn't
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    The ~form a thing is in, the nearest: ATTR of the record 0 gives its attributes, and FIELD its inputs.
+
+entry FIELD layout impl=ix_field
+  in:     -
+  out:    C = 0: .A/.X = the record of FORM's next ~input, or 0 if it has none (ATTR of 0 gives its attributes); C = 1: no more
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    A form's inputs, of every type, in the document's order.
+
+entry MORE layout impl=ix_more
+  in:     -
+  out:    C = 0: r0 = the next of the value ATTR gave the start of (zero-terminated), .A its length; C = 1: there's no more
+  errors: -
+  names:  hl - | bas - | fs - | c -
+  doc:    A value of more than 255 characters, 255 at a time: after ATTR, till C = 1.  A character of UTF-8 can be in two of them.

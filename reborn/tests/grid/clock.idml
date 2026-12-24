@@ -1,0 +1,21 @@
+~idml{
+  ~metadata{
+    ~title{A clock}
+    ~code{
+      (def {ticks} 0)
+      (every 1 (fn {} {do (def {ticks} (1+ ticks)) (set-value :time (date))}))
+      ; a run that waits, and goes on where it was: three presses, whenever they come
+      (dotimes {i 3} (await :press-me :press) (set-value :pressed (format "{} so far" (1+ i))))
+      (set-value :pressed (format "that's three, in {} seconds" ticks))
+    }
+  }
+  ~document{
+    ~h1{A clock}
+    It's ~span(id: time){...}.
+
+    ~input(type: button, id: press-me){Press me three times}
+    ~span(id: pressed){None yet}
+
+    ~link(surf: /){Home}
+  }
+}

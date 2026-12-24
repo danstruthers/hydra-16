@@ -1,0 +1,17 @@
+; dump.dl - documents as danlang's idml.dl reads them, in t_idml's form: danlang dump.dl PREFIX COUNT OUT, with PREFIX000 ... the
+; documents (make.js runs it)
+(use "idml")
+(def {hex} "0123456789abcdef")
+(fun {esc s} {str-join (map (fn {c} {do =(n (char-code c))
+  (if (or (< n 32) (> n 126) (eq n 92)) (str-join ["\\" (to-str (char-at hex (div n 16))) (to-str (char-at hex (mod n 16)))]) c)}) (str-chars s))})
+(fun {dump x} {if (string? x) (str-join ["\"" (esc x) "\n"]) (str-join (join
+  [(str-join ["<" (idml.name-of (fst x)) "\n"])]
+  (map (fn {a} {str-join [" " (idml.name-of (fst a)) "=" (esc (snd a)) "\n"]}) (snd x))
+  (map dump (drop 2 x))
+  [">\n"]))})
+(def {prefix n out} (nth 1 args) (val (nth 2 args)) NIL)
+(dotimes {i n} (do
+  =(id (str-pad-left (to-str i) 3 "0"))
+  =(s (read-file (+ prefix id)))
+  (def {out} (cons (str-join ["== " id "\n" (try (str-join (map dump (idml-read s))) (str-join ["! " (esc &err) "\n"]))]) out))))
+(write-file (nth 3 args) (str-join (reverse out)))

@@ -26,7 +26,7 @@
 //     the same image to an emulator as a card (--sd) while it's served: each would write over the other's work.
 //
 // createPcFs({ root, drives, readOnly, log, now }) gives { request(tag, payload) -> reply payload, attach(payload) -> reply
-// payload, close(), stats: { requests, repeats, attaches }, kind: 'folder' or 'image', what: a line about it, readOnly }.  root: the
+// payload, forget() (requests of another server's came between: the next isn't a repeat), close(), stats: { requests, repeats, attaches }, kind: 'folder' or 'image', what: a line about it, readOnly }.  root: the
 // folder, or the image file.  drives, in root's place: true, the PC's drives (Windows': each X:\ there as it's looked
 // for; elsewhere, root /), or a test's ({ letter: folder }).  now: an image's stamps for what's written (seconds
 // since 2000: a test's; else the PC's time).  A request repeated with the tag just answered (its reply was lost: the
@@ -294,7 +294,7 @@ function createPcFs({ root, drives, readOnly = false, log = () => {}, now }) {
     if (!readOnly) try { fs.closeSync(fs.openSync(root, 'r+')); } catch (e) { readOnly = true; }   // (A file that can't be written: served read-only)
     store = imageStore(root, readOnly, now);
   } else throw new Error(root + ' is neither a folder nor an image file');
-  const fids = new Map();                                      // fid -> { file, fd, dir, stat, refs }
+  const fids = new Map();                                      // fid -> { file, fd, dir, stat, refs } (version 2's: below 128, /grid's from there, lib/gridfs.js)
   let lastTag = -1, lastReply = null, version = 1;
   const stats = { requests: 0, repeats: 0, attaches: 0 };     // (Requests served; asked again, answered from lastReply; attaches)
 
@@ -340,7 +340,7 @@ function createPcFs({ root, drives, readOnly = false, log = () => {}, now }) {
   }
 
   function newFid(f) {
-    for (let i = 0; i < 256; i++) if (!fids.has(i)) { fids.set(i, Object.assign({ refs: 1 }, f)); return i; }
+    for (let i = 0; i < (version === 2 ? 128 : 256); i++) if (!fids.has(i)) { fids.set(i, Object.assign({ refs: 1 }, f)); return i; }
     throw 'NO_FDS';
   }
   // A file opened: for writing (or not), emptied (or not)
@@ -533,6 +533,7 @@ function createPcFs({ root, drives, readOnly = false, log = () => {}, now }) {
       log('attach (protocol ' + version + ')');
       return version === 2 ? [0, readOnly ? 1 : 0, 0, 0, 2] : [0, readOnly ? 1 : 0, 0, 0];
     },
+    forget() { lastTag = -1; },
     close() { for (const [n, f] of fids) closeFid(n, f); store.done(); },
     stats, kind: store.kind, what: store.what, readOnly,
   };

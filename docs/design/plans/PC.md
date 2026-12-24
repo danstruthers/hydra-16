@@ -95,6 +95,12 @@ The PC answers as reborn's HydraFS (`#f`) does: a directory reads as 64-byte sta
 
 The same line carries 9P too, the other way round: the PC's 9P client asks, the Hydra's `exportfs` answers ([9P.md](9P.md)).  Its frames are these, with types of their own: `9` a whole 9P message (the PC's a T-message, the Hydra's the R-message that answers it, with its frame's tag), the Hydra's `N` (the PC's `9` frame came damaged) and `W` (it came again while it's being answered: wait).  A Hydra's `N` is 9P's, a PC's `N` `/pc`'s: each side reads only the other's frames.  `/pc`'s frames and requests don't change, so the attach stays version 2: an old PC tool never sends a `9` frame, and an old Hydra drops one (it's not a reply it's waiting for), so the PC tool's tries run out.  The Hydra stuffs XON and XOFF in its 9P frames always, so the PC tool takes them out of those whatever the attach said.  On the Hydra the frames are cons's (`#c/ser9p`, `modules/cons/p9.s`); on the PC, the PC tool's bridge (`sim/lib/p9bridge.js`, `hydrapc.js --9p`).
 
+### **/grid, beside /pc**
+
+The same frames carry a second tree: `/grid`, documents of other hosts, which the PC tool fetches ([GRID.md](GRID.md)).  It's `#P` mounted with a spec (`mount '#P' /grid grid`), so the frames, the attach and the Hydra's side don't change.  `sim/lib/pcserve.js` tells the two apart: a request with a name by its block's spec (`RQ_SPEC`), the rest by the fid (`/pc`'s below 128, `/grid`'s from there).
+
+A request of `/grid`'s that isn't done in a second (a tenth, when `/pc` or another of `/grid`'s is in use) is answered `E_AGAIN`.  Reborn's driver then lets the next request out and its client asks again, the same block with a new tag; the PC tool knows it for the same request, and gives it the answer when there is one.  An answer nobody asks for in 5 seconds is dropped, and the file it opened closed.
+
 ### **Not yet**
 * **XMODEM**, for a terminal program other than this one ([NEXT_STEPS.md](NEXT_STEPS.md)): built in reborn (`xmodem`, phase 5.6).
 * **A faster line**, with the PC tool and the Hydra changing rate together.

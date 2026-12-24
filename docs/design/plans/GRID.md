@@ -366,6 +366,12 @@ bigger, but not the other way round.
 * **The Hydra's own files are SURFs too**, `file!/ram/draft.idml`, for its reader to go to.  A page from the grid can't link to one.
 * **A form is sent as danlang's hash**, `(hash {:name "Ann"} {:big T})`, as its `freeze` writes it: a server needn't know which
   browser it is.  What's typed is kept apart from the page, in a RAM bank: 64 inputs, of 124 characters each.
+* **A value the reader hasn't typed in is sent whole**, however long, as the page has it: a hidden input's, so that `talk`'s
+  conversations hold, and any other's.  It was cut to 124 characters.  `ATTR` gives a value's first 255 characters, and `MORE`, new,
+  the rest.  What's typed is still 124 characters at most, so an input with a longer value isn't typed in, and that's said.  A form that
+  can't all be written isn't sent: its host isn't asked for the answer, and the error is said.  A page's code gets values whole too,
+  and sends them so.  Tests `textsurf-form` and `textsurf-typed`; tried once, by hand,
+  with danlang's demonstration site's two conversations.
 * **Only the rows that are others are written**: each has a sum of what was written there last.  A key typed in an input writes its
   row alone.
 * **A page isn't kept once it's left**, which danlang's is.  So `b` fetches it again, and what was typed in it is gone.  A form's
@@ -425,7 +431,7 @@ What a page or `surfer.hl` hasn't got yet:
 Two more things of `surfer.hl`'s own: `(surfer-say text)`, in the bottom row, and `(surfer-go surf)`.
 
 Tests `idmlsave`, `textsurf-code` (its commands as lines), `textsurf-live` (keys beside a clock, and beside code that never ends) and
-`textsurf-surfer`.  Not yet on a board.  textsurf has some 400 bytes of its RAM left: what `surf` shares with it goes in a library.
+`textsurf-surfer`.  Not yet on a board.  textsurf has 114 bytes of its RAM left: what `surf` shares with it goes in a library.
 
 Found on the way:
 

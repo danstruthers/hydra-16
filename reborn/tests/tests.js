@@ -27,6 +27,7 @@ const hydrafs = require('../sim/tools/hydrafs.js');
 const { createXmodemPeer } = require('../sim/lib/xmpeer.js');
 const numtest = require('./numtest.js');
 const hyfuzz = require('./hyfuzz.js');
+const { gridOf } = require('./gridhost.js');               // (/grid's hosts, no network)
 const { VT, DEC_ASCII } = require('../../base/sim/lib/vt.js');
 const { createWin32Input } = require('../../base/sim/lib/win32in.js');
 const { defaultModules, defaultBoard } = require('../../base/sim/lib/machine.js');
@@ -226,12 +227,12 @@ const RC_LINES = [
   ["bind '#n' /mnt; ls /mnt","null\nzero\nkmesg"],
   ["{mount /mnt}","rc: usage: mount [-abc] '#x' old [spec]"],
   ["{bind /mnt}","rc: usage: bind [-abc] new old"],
-  ["ls /rom/lib","as/\nbank/\nbasic/\nboot\nedit/\nfont/\nforth/\nhylang/\nnamespace\nprofile\nshell\nwindows"],
+  ["ls /rom/lib","as/\nbank/\nbasic/\nboot\nedit/\nfont/\nforth/\nhylang/\nnamespace\nprofile\nshell\ntextsurf/\nwindows"],
   ["cat /bin/echo >/ram/hi; cd /ram; hi from dot; cd","from dot"],
   ["cat /nothing >[2]/ram/e; cat /ram/e","cat: /nothing: not found"],
   ["cat /nothing |[2] cat >/ram/p; echo -n 'p: '; cat /ram/p","p: cat: /nothing: not found"],
   ["echo $task $#path $path # a comment","2 2 . /bin"],
-  ["path=(); ls; path=(. /bin); ls /rom/lib","rc: ls: not found\nas/\nbank/\nbasic/\nboot\nedit/\nfont/\nforth/\nhylang/\nnamespace\nprofile\nshell\nwindows"],
+  ["path=(); ls; path=(. /bin); ls /rom/lib","rc: ls: not found\nas/\nbank/\nbasic/\nboot\nedit/\nfont/\nforth/\nhylang/\nnamespace\nprofile\nshell\ntextsurf/\nwindows"],
   ["! ~ a b && echo not; echo $status","not\n"],
 ];
 
@@ -243,7 +244,7 @@ const HYSH_RC = RC_LINES.filter(([l]) => l[0] !== '{' &&
   !/^(echo \$"x|echo x\^|echo \$x\(2-\)|rc -c 'echo sub|whatis greet|whatis echo x|eval echo evaled|echo \$task)/.test(l));
 const HYSH_LINES = [
   ['(+ 1 2)', '=> 3'], ['(map (fn {x} {* x x}) {1 2 3})', '=> {1 4 9}'], ['cd /rom/lib', null, '/rom/lib'], ['pwd', '/rom/lib'],
-  ['ls | wc -l', '     12'], ['cmp namespace profile >/dev/null', null], ['(+ status 0)', '=> 1'], ['echo $status', '1'],
+  ['ls | wc -l', '     13'], ['cmp namespace profile >/dev/null', null], ['(+ status 0)', '=> 1'], ['echo $status', '1'],
   ['cd /none', '/none: not found'], ['bind -x a b', 'usage: bind [-abc] new old'], ["bind -a '#n' /mnt", null], ['ls /mnt', 'null\nzero\nkmesg'],
   ['unmount /mnt', null], ['ls /mnt', null], ['nosuch', 'rc: nosuch: not found'], ['sleep 1 &', null], ['echo $#apid', '1'],
   ['cd', null, '/'],
@@ -314,6 +315,7 @@ const TOOL_LINES = [
     "bind -a '#fs/lib' /lib",
     "bind -a '#fx/lib' /lib",
     "bind '#P' /pc",
+    "mount '#P' /grid grid",
   ].join('\n')],
   ["ps -a","task  state   parent     cpu group  name\n   0  ready   -",true],
   ["mods", [
@@ -1251,6 +1253,212 @@ function hfsVolumeChecks(dir) {
   } catch (e) { f.push('hydrafs.js\'s Volume: ' + e.message); } finally { v.close(); }
   return f;
 }
+// The grid test's hosts (tests/gridhost.js) and lines: each verb of the grid's as the files' own (a document read; one
+// made; written again; removed; and an answer asked for: a write, then a read of the same open file, hylang's
+// here), a port, a directory, names too long for the Hydra, and the errors
+const GRID_LONG = 'a-document-whose-name-is-much-too-long.idml';
+const GRID_HOSTS = () => ({
+  'home:4743': { write: ['/notes'], tree: { '/index.idml': 'Welcome home\n', '/about.txt': 'About\n', '/notes': {}, '/notes/1.txt': 'one\n', '/big': PC_BIG(),
+    ['/' + GRID_LONG]: 'a long name\n', '/greeting': { ask: t => 'Hello, ' + t + '.' } } },
+  'home:4800': { tree: { '/x': 'another port\n' } },
+  'refused:4743': { refused: true },
+  'gone:4743': { tree: { '/x': 'x' }, hangup: 'Tread' },
+  'liar:4743': { tree: { '/x': 'x' }, raw: m => m.type === 'Tread' ? N9.pack({ type: 'Rread', tag: m.tag, data: Buffer.alloc(9000) }) : null },
+  'names:4743': { tree: { '/a': '', '/b': '', '/c': 'see\n' }, names: n => ({ a: '../up', b: 'be\x1b[2Jll' })[n] || n },
+});
+const GRID_ASK = `(def {fd} (sys-open "/grid/home/greeting" 2))
+(sys-write fd "Ann") (sys-seek fd 0) (print (sys-read fd 100))
+(sys-seek fd 0) (sys-write fd "Bob") (sys-seek fd 0) (print (sys-read fd 100))
+(sys-close fd)
+`;
+const GRID_LINES = [
+  ["echo b115200 >/dev/serctl",null],
+  ["ls /grid",null],
+  ["cat /grid/home/index.idml","Welcome home"],
+  ["cat '/grid/home!4800/x' /grid/HOME!4743/about.txt","another port\nAbout"],
+  ["ls /grid","home/\nhome!4800/"],
+  ["ls /grid/home","index.idml\nabout.txt\nnotes/\nbig\na-document-whose-na~BE4F40.idml\ngreeting"],
+  ["cat /grid/home/a-document*","a long name"],
+  ["ls -l /grid/home/notes /grid/home/about.txt","--rw-rw-rw- P-        4 2026-10-03 15:04 1.txt\n--r--r--r-- P-        6 2026-10-03 15:04 /grid/home/about.txt"],
+  ["echo new >/grid/home/notes/2.txt; cat /grid/home/notes/2.txt","new"],
+  ["echo again >/grid/home/notes/2.txt; echo more >>/grid/home/notes/2.txt; cat /grid/home/notes/2.txt","again\nmore"],
+  ["cp /grid/home/big /grid/home/notes/big; cmp /grid/home/big /grid/home/notes/big; echo $status",""],
+  ["mv /grid/home/notes/2.txt /grid/home/notes/two; mkdir /grid/home/notes/d; rm /grid/home/notes/1.txt; ls /grid/home/notes","big\ntwo\nd/"],
+  ["echo x >/grid/home/notes/d/x; rm /grid/home/notes/d; rm -r /grid/home/notes/d; echo $status; ls /grid/home/notes","rm: /grid/home/notes/d: directory not empty\n\nbig\ntwo"],
+  ["hylang /pc/ask.hl","Hello, Ann.\nHello, Bob."],
+  ["cd /grid/home/notes; pwd; cat ../about.txt; cd","/grid/home/notes\nAbout"],
+  ["echo no >/grid/home/about.txt; rm /grid/home/about.txt; mkdir /grid/home/d","rc: /grid/home/about.txt: not allowed\nrm: /grid/home/about.txt: not allowed\nmkdir: /grid/home/d: not allowed"],
+  ["cat /grid/home/nope; cat /grid/home/about.txt/x; cat /grid/nohost/x; cat /grid/refused/x","cat: /grid/home/nope: not found\ncat: /grid/home/about.txt/x: not found\ncat: /grid/nohost/x: no such device\ncat: /grid/refused/x: no such device"],
+  ["cat '/grid/ho me/x'; cat /grid/home!0/x; echo x >/grid/x; rm /grid/home","cat: /grid/ho me/x: invalid argument\ncat: /grid/home!0/x: invalid argument\nrc: /grid/x: no such device\nrm: /grid/home: not allowed"],
+  ["cp /grid/gone/x /ram/g; cp /grid/liar/x /ram/l; ls /grid/names; cat /grid/names/c","cp: /grid/gone/x: i/o error\ncp: /grid/liar/x: i/o error\nc\nsee"],
+  ["cat /grid/gone/x /grid/names/c; echo $status","cat: /grid/gone/x: i/o error\nsee\n1"],
+  ["cat </grid/gone/x; echo $status; tee /ram/t </grid/gone/x; echo $status","cat: fd 0: i/o error\n1\ntee: fd 0: i/o error\n1"],
+  ["cat /pc/hello.txt","Hello from the PC"],
+];
+// textsurf's hosts and the lines its script test gives it
+const TS_HOSTS = () => ({
+  'home:4743': { tree: {
+    '/index.idml': '~idml{~metadata{~title{Home}~look(name: hot, ink: red)}~document{~h1{Home}~p{See ~link(surf: two.idml){Two}, ~link(surf: notes){notes}, ' +
+      '~link(surf: ../../far.txt){far}, ~link(surf: "file!/rom/README"){mine}, ~link(surf: "grid!FAR:4743/a.idml#end"){a} and ~hot{café}.}}}',
+    '/two.idml': '~p{~link(surf: "grid!home/"){Home} ~link(surf: gone.idml){Gone} ~link(surf: cat.gif){Cat} ~link(surf: ask.idml){Ask}}',
+    '/notes': {}, '/notes/1.txt': 'one ~b{not bold}\n  two }\n', '/notes/sub': {}, '/far.txt': 'far away\n', '/cat.gif': 'GIF89a',
+    '/bad.idml': 'Good\n~p{never closed', '/' : {},
+    '/ask.idml': '~form(id: f, surf: answer, method: submit){~input(name: who, value: Ann){Who} ~input(name: say){Say} ~input(type: check, name: big){Big} ~input(type: check, name: no, value: T){No} ~input(type: hidden, name: h, value: "a \\" b"){} ~input(type: button, action: submit){Send}}',
+    '/answer': { ask: t => 'Got ' + t },
+  } },
+  'far:4743': { tree: { '/a.idml': '~p{top}~p(id: end){the end} ~link(surf: "' + 'x'.repeat(70) + '"){long}' } },
+  'deaf:4743': { silent: true },
+});
+// (Each line, then what it's answered: its page's text, or what's said)
+const TS_HOME = 'grid!home/index.idml  (b: back)\n\nHome\n====\n\nSee Two[1], notes[2], far[3], mine[4], a[5] and caf\u00c3\u00a9.\n';
+const TS_TWO = 'grid!home/two.idml  (b: back)\n\nHome[1] Gone[2] Cat[3] Ask[4]\n';
+const TS_ASK = (who, say, big) => 'grid!home/ask.idml  (b: back)\n\nWho: [' + who + '][1]\nSay: [' + say + '][2]\nBig: [' + big + '][3]\nNo: [x][4]\n<Send>[5]\n';
+const TS_BAD = '* grid!home/bad.idml: line 2: ~p{ isn\'t closed\n\ngrid!home/bad.idml  (b: back)\n\nGood\n~p{never closed\n';
+const TS_SCRIPT = [
+  ['1', '\n' + TS_TWO],
+  ['2', '* grid!home/gone.idml: not found\n'],
+  ['3', '* grid!home/cat.gif: it isn\'t a text, and can\'t be shown\n'],
+  ['4', '\n' + TS_ASK('Ann', '', ' ')],
+  ['b', '\n' + TS_TWO],
+  ['1', '\n' + TS_HOME],
+  ['2', '\ngrid!home/notes/  (b: back)\n\ngrid!home/notes/\n================\n\n* 1.txt[1]\n* sub/[2]\n'],
+  ['1', '\ngrid!home/notes/1.txt  (b: back)\n\none ~b{not bold}\n  two }\n'],
+  ['b', '\ngrid!home/notes/  (b: back)\n'],
+  ['b', '\n' + TS_HOME],
+  ['3', '\ngrid!home/far.txt  (b: back)\n\nfar away\n'],
+  ['b', '\n' + TS_HOME],
+  ['4', '* file!/rom/README: a page of the grid\'s can\'t have the Hydra\'s own files\n'],
+  ['5', '\ngrid!far/a.idml  (b: back)\n\ntop\n\nthe end\n\nlong[1]\n'],
+  ['1', '* grid!far/' + 'x'.repeat(70) + ': too long for the Hydra, whose files\' names have 63 characters at most\n'],
+  ['g grid!home/ask.idml', '\n' + TS_ASK('Ann', '', ' ')],
+  ['1 D"q', '\n' + TS_ASK('D"q', '', ' ')],
+  ['3', '\n' + TS_ASK('D"q', '', 'x')],
+  ['6', '* There\'s no 6 on the page\n'],
+  ['l', '* The page\'s looks are off\n\n' + TS_ASK('D"q', '', 'x')],
+  ['l', '* The page\'s looks are on\n\n' + TS_ASK('D"q', '', 'x')],
+  ['5', '\ngrid!home/answer  (b: back)\n\nGot (hash {:who "D\\"q"} {:say ""} {:big T} {:no T} {:h "a \\" b"})\n'],
+  ['r', '* This is a form\'s answer: b, and send it again\n'],
+  ['b', '\n' + TS_ASK('Ann', '', ' ')],
+  ['g bad.idml', TS_BAD],
+  ['9 x', '* There\'s no 9 on the page\n'],
+  ['g', '? N: follow, press or tick; N text: put it in; b back, r again, g SURF, t text, l looks, q quit\n'],
+  ['g nowhere!x', '* nowhere!x: it isn\'t a SURF: grid!host/path\n'],
+  ['g file!/rom/lib/shell', '\nfile!/rom/lib/shell  (b: back)\n'],
+  ['q', '\nbin/\nlib/\n%'],                                      // (/ram: its files gone)
+];
+const TS_LINES = TS_SCRIPT.map(l => l[0]);
+const TS_WANT = ['\n' + TS_HOME.replace('  (b: back)', ''), ...TS_SCRIPT.map(l => '\n> ' + l[0] + '\n' + l[1])];
+// (The keys': each screen's lines, those that have something in them, in their turn)
+const TS_HINT = 'Tab: choose  Enter: act  g: go to  b: back  ?: keys  q: quit', TS_EDIT = 'Enter: done  Tab: the next  Esc: as it was';
+const TS_KEY_ASK = (who, say, end, big = ' ', no = '') => 'grid!home/ask.idml\n' + (no ? 'Who: [' + who + '][1]\nSay: [' + say + '][2]\nBig: [' + big + '][3]\nNo: [x][4]\n<Send>[5]\n' :
+  'Who: [' + who + ']\nSay: [' + say + ']\nBig: [' + big + ']\nNo: [x]\n<Send>\n') + end;
+const TS_KEY_HOME = 'grid!home/index.idml  Home\nHome\n====\nSee Two, notes, far, mine, a and caf\u00c3\u00a9.\n';
+const TS_SCREENS = [
+  'The grid\nFetching ...  Ctrl-C: stop', TS_KEY_HOME + TS_HINT,
+  'grid!home/notes/  grid!home/notes/\ngrid!home/notes/\n================\n* 1.txt\n* sub/\n' + TS_HINT, TS_KEY_HOME + TS_HINT,
+  'Find:', TS_KEY_HOME + TS_HINT, 'Go to:', 'grid!home/two.idml\nHome Gone Cat Ask\n' + TS_HINT, 'Number: 4', TS_KEY_ASK('Ann', '', TS_HINT),
+  TS_KEY_ASK('Anny', '', TS_EDIT), TS_KEY_ASK('Ann', '', TS_HINT), TS_KEY_ASK('Annz', '', TS_HINT), TS_KEY_ASK('Annz', 'hi', TS_EDIT),
+  'grid!home/answer\nGot (hash {:who "Annz"} {:say "hi"} {:no T} {:h "a \\" b"})\n' + TS_HINT, TS_KEY_ASK('Ann', '', TS_HINT),
+  TS_KEY_ASK('Ann', '', TS_HINT, ' ', 1), 'grid!home/ask.idml\n~form(id: f, surf: answer, method: submit)', TS_KEY_ASK('Ann', '', TS_HINT, ' ', 1),
+  'The page\'s looks are off', 'file!/rom/lib/textsurf/help.idml  Keys\nKeys\n====\n', '\nStopped',
+];
+// textsurf's forms with values longer than it can type (a server's conversation, kept in a hidden input: danlang's talk.dl), of
+// every kind of character, as the host gets them.  What's sent is danlang's hash, as its freeze writes it: TF_HASH
+const TF_FROZEN = s => '"' + s.replace(/[\x00-\x1f\x7f"\\]/g, c => ({ '\0': '\\0', '\x07': '\\a', '\b': '\\b', '\t': '\\t', '\n': '\\n', '\v': '\\v', '\f': '\\f', '\r': '\\r',
+  '\x1b': '\\e', '"': '\\"', '\\': '\\\\' })[c] || '\\x' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')) + '"';
+const TF_HASH = l => '(hash' + l.map(([n, v]) => ' {:' + n + ' ' + (v === true ? 'T' : TF_FROZEN(v)) + '}').join('') + ')';
+const TF_TEXT = n => { const p = ['say "yes" ', 'C:\\dir\\', 'caf\u00e9 ', '~b{x}, (y) ', '\u2014 \u{1f409} ', 'a\nb\tc ', '\x01\x07\x1b\x7f', '""\\\\', 'plain words here ']; let s = ''; for (let i = 0; s.length < n; i++) s += p[(i * i + (i >> 2)) % p.length]; return Array.from(s).slice(0, n).join(''); };
+const TF_VALUE = s => '"' + s.replace(/["\\]/g, '\\$&') + '"';
+const TF_HIDDEN = [['rest', TF_TEXT(1500)], ['l254', 'x'.repeat(253) + '"'], ['l255', 'x'.repeat(254) + '"'], ['l256', 'x'.repeat(255) + '"'], ['l510', 'y'.repeat(510)], ['l511', 'y'.repeat(510) + '\\'],
+  ['none', ''], ['far', TF_TEXT(9000)]];
+const TF_LONG = 'seen, ' + TF_TEXT(300), TF_LINES = 'one\ntwo \u2014 three';
+const TF_INPUTS = l => l.map(([n, v]) => '~input(type: hidden, name: ' + n + ', value: ' + TF_VALUE(v) + '){}').join('');
+const TF_SEND = '~input(type: button, action: submit){Send}}';
+const TF_HOSTS = got => ({
+  'home:4743': { tree: {
+    '/index.idml': '~form(surf: echo, method: submit){~input(name: who, value: Ann){Who} ' + TF_INPUTS(TF_HIDDEN) + '~input(name: seen, value: ' + TF_VALUE(TF_LONG) + '){Seen} ' + TF_SEND,
+    '/full.idml': '~form(surf: full, method: submit){' + TF_INPUTS([['rest', TF_TEXT(1500)]]) + TF_SEND,
+    '/keys.idml': '~form(surf: echo, method: submit){~input(name: long, value: ' + TF_VALUE('z'.repeat(125)) + '){Long} ~input(name: lines, value: ' + TF_VALUE(TF_LINES) + '){Lines} ~input(name: fits, value: ' + 'w'.repeat(124) + '){Fits} ' + TF_SEND,
+    '/code.idml': TC_PAGE('(tried {len (value :rest)}) (tried {len (attr :rest :value)}) (tried {grid :submit "echo" (value :f)}) (set-value :p "changed")\n(on :f :submit (fn {s d} {do (show (len (hash-get d :rest))) T}))',
+      '~form(id: f, surf: echo, method: submit){' + TF_INPUTS([['rest', TF_TEXT(1500)]]) + TF_SEND + '~p(id: p){-}'),
+    '/up.idml': TC_PAGE('(show "up")', '~p{x}'), '/part.idml': TC_PAGE('(tried {grid :submit "full" (value :f)})', '~form(id: f){' + TF_INPUTS([['rest', TF_TEXT(1500)]]) + '}~p{y}'),
+    '/echo': { ask: t => { got.push(t); return 'Answer ' + got.length; } },
+    '/full': { ask: t => { got.push('(full) ' + t); return 'Answered'; }, most: 1000 },
+  } },
+});
+const TF_GRID = () => { const got = [], dial = gridOf(TF_HOSTS(got)); dial.got = got; return { dial }; };
+const TF_SAID = '* The page says: ' + Buffer.byteLength(TF_TEXT(1500)) + '\n';           // (hylang's len: bytes)
+// (hylang started by a page of its own: a line's answer is waited for 40 s at most, and it takes 12 of them on a 1.8D board)
+const TF_SCRIPT = [
+  ['1 D"q\\\u00e9', ['Who: [D"q\\\u00c3\u00a9][1]']], ['3', ['\nAnswer 1\n']], ['b', ['Who: [Ann][1]']], ['3', ['\nAnswer 2\n']],
+  ['g full.idml', ['<Send>[1]']], ['1', ['* grid!home/full: i/o error\n']],
+  ['g up.idml', ['* The page says: up\n']], ['g part.idml', ['* The page says: grid!home/full: i/o error\n']],
+  ['g code.idml', [TF_SAID + TF_SAID + '* The page says: Answer 3\n', '<Send>[1]\n\nchanged\n']], ['1', [TF_SAID, '\nAnswer 4\n']], ['q', ['\nbin/\nlib/\n%']],
+];
+// (What the host got, and was to: where the first that's another is)
+function tfGot(m, want) {
+  const got = m.pc.grid.dial.got, f = got.length === want.length ? [] : [got.length + ' forms got, not ' + want.length];
+  want.forEach((w, i) => {
+    const g = got[i];
+    if (g === undefined || g === w) return;
+    let k = 0;
+    while (g[k] === w[k]) k++;
+    f.push('form ' + (i + 1) + ': ' + g.length + ' characters, not ' + w.length + '; at ' + k + ' ' + JSON.stringify(g.slice(Math.max(0, k - 20), k + 20)) + ', not ' + JSON.stringify(w.slice(Math.max(0, k - 20), k + 20)));
+  });
+  return f;
+}
+// textsurf's pages with code (step 6: programs/textsurf/code.inc, romfs/lib/hylang/page.hl): danlang's demo site's three
+// (tests/grid/), what a page's code can do and can't, and code that never ends, or hogs memory, or asks and asks
+const TC_SITE = n => fs.readFileSync(path.join(__dirname, 'grid', n + '.idml'), 'utf8').replace(/\r\n/g, '\n');
+const TC_PAGE = (code, body) => '~idml{~metadata{~code{(fun {show x} {alert x}) (fun {tried code} {show (try (eval code) &err)})\n' + code + '}}~document{' + body + '}}';
+const TC_HOSTS = () => ({
+  'home:4743': { write: ['/notes'], tree: {
+    '/': {}, '/index.idml': TC_SITE('index'), '/clock.idml': TC_SITE('clock'), '/notes.idml': TC_SITE('notes'), '/notes': {}, '/notes/a.txt': 'first note\n',
+    '/greeting': { ask: t => 'Hello, ' + ((/:name "([^"]*)"/.exec(t) || [])[1] || '?') + '!' }, '/x.txt': 'x', '/other.idml': '~p{other}',
+    '/values.idml': TC_PAGE('(tried {value :who}) (tried {value :ck}) (tried {value :f}) (tried {value :words}) (tried {attr :l :surf}) (tried {attr :l :none})\n' +
+      '(set-value :who "café \\"q\\"") (set-value :ck T) (set-value :h 12) (tried {value :who}) (tried {value :f})\n' +
+      '(tried {set-value :who {"a"}}) (tried {set-value :none 1}) (tried {set-attr :l :id "z"}) (set-attr :l :surf "x.txt") (tried {attr :l :surf})\n' +
+      '(set-value :words {"a ~{} " {:b {{:id "in"}} "bold"} 5}) (tried {value :words}) (tried {value :in}) (set-look :b :text "plain") (alert (surf))\n' +
+      '(tried {idml-read "~p{a ~b{c}}"}) (tried {idml-read "~p{a"}) (tried {idml-write {{:p {{:id "q"}} "x"}}})',
+      '~form(id: f){~input(name: who, value: Ann){Who}~input(type: check, id: ck){C}~input(type: hidden, name: h, value: 1){}}~p(id: words){some ~b{words}}~link(id: l, surf: other.idml){L}'),
+    '/bad.idml': TC_PAGE('(tried {grid :select "x.txt"}) (tried {grid :select "gone.txt"}) (tried {grid :select "grid!far/a"}) (tried {grid :select "file!/rom/README"}) (tried {grid :eat "x.txt"})\n' +
+      '(tried {sys-exits 0}) (tried {p.tell "g" "x"}) (signal :surfer :end NIL) (tried {on "x" :press (fn {a b} {1})})\n' +
+      '(on :evil :press (fn {a b} {alert "pressed"})) (on :go :follow (fn {a b} {show b})) (on :c :change (fn {a b} {show b})) (on :c :edit (fn {a b} {show (list :edit b)}))\n' +
+      '(on :mine :won (fn {a b} {show (list a b)})) (signal :mine :won 120) (tried {await-any {{:none :x}} 0.2}) (on :page :unload (fn {a b} {alert (+ "bye " b)}))',
+      '~form(id: "f\\") (sys-exits 9) (\\""){~input(id: "a) (sys-exits 9) (b", value: "\\")"){In}~input(type: button, id: evil, action: submit){Go}}~input(name: c){C}~link(id: go, surf: "other.idml#p"){L}'),
+    '/dots.idml': TC_PAGE('(tried {grid :select "../../rom/README"}) (tried {grid :select "/a/../../../x.txt"}) (tried {grid :select "grid!../rom/README"}) (tried {grid :select "grid!./home/x.txt"})',
+      '~link(surf: "../../rom/README"){A} ~link(surf: "grid!../rom/README"){B} ~link(surf: "grid!./home/x.txt"){C} ~form(surf: "grid!../ram/x"){~input(type: button, action: submit){D}}'),
+    '/loop.idml': TC_PAGE('(while 1 1)', '~p{loops}'), '/hog.idml': TC_PAGE('(def {l} NIL) (while 1 (def {l} (cons (str-repeat "x" 2000) l)))', '~p{hogs}'),
+    '/asks.idml': TC_PAGE('(dotimes {i 30} (grid :select "x.txt"))', '~p{asks}'), '/go.idml': TC_PAGE('(go "other.idml")', '~p{goes}'),
+    '/stuck.idml': TC_PAGE('(set-value :s "begun") (while 1 1)', '~p(id: s){-}~input(name: i){In} ~link(surf: two.idml){Two}' + '~p{line}'.repeat(30)),
+    '/two.idml': TC_PAGE('(on :keys :press (fn {s k} {set-value :s (list "key " (repr k))})) (on :page :scroll (fn {s d} {set-value :t (repr d)}))', '~p(id: s){two}~p(id: t){-}' + '~p{line}'.repeat(30)),
+    '/ask.idml': TC_PAGE('(tried {grid :select "x.txt"})', '~p{asks}~link(surf: other.idml){O} ~link(surf: two.idml){T}'),
+  } },
+});
+// (The script's lines, and what they're answered: in turn)
+const TC_SCRIPT = [
+  ['1 Dan', ['\nWhat\'s your name?: [Dan][1]\n']], ['2', ['\nHello, Dan!\n']],
+  ['g notes.idml', ['\n| first note <delete>[1]\n', '\nYour note: [][2]\n']], ['2 A second', []],
+  ['3', ['\n| A second <delete>[1]\n|\n| first note <delete>[2]\n', '\nYour note: [][3]\n']], ['1', ['\n| first note <delete>[1]\n', '\nYour note: [][2]\n']],
+  ['g values.idml', ['Ann', 'NIL', '<hash>{{:who "Ann"} {:h "1"}}', 'some words', 'other.idml', 'NIL', 'caf\u00c3\u00a9 "q"', '<hash>{{:who "caf\u00c3\u00a9 \\"q\\""} {:ck T} {:h "12"}}',
+    'An input\'s value is a text, a number, T or NIL', 'The page has no element none', '\'set-attr\' can\'t set that', 'x.txt', 'a ~{} bold5', 'bold', 'grid!home/values.idml',
+    '{{:p NIL "a " {:b NIL "c"}}}', 'line 1: ~p{ isn\'t closed', '~p(id: "q"){x}'].map(s => '* The page says: ' + s + '\n').concat('Who: [caf\u00c3\u00a9 "q"][1]\nC: [x][2]\n\na ~{} bold5\n')],
+  ['g bad.idml', ['x', 'grid!home/gone.txt: /grid/home/gone.txt: not found', 'A page may ask only the host it\'s from', 'It isn\'t a SURF, or it\'s too long for the Hydra', 'The grid has no verb :eat',
+    'Unbound Symbol \'sys-exits\'', 'Unbound Symbol \'p.tell\'', '\'on\' expects an element\'s id, an atom', '{:mine 120}'].map(s => '* The page says: ' + s + '\n')],
+  ['2', ['* The page says: pressed\n']], ['3 typed', ['* The page says: {:edit "typed"}\n* The page says: typed\n']],
+  ['4', ['* The page says: grid!home/other.idml#p\n']], ['g other.idml', ['bye grid!home/other.idml']],
+  ['g dots.idml', ['grid!home/rom/README: /grid/home/rom/README: not found', 'x', 'It isn\'t a SURF, or it\'s too long for the Hydra', 'It isn\'t a SURF, or it\'s too long for the Hydra'].map(s => '* The page says: ' + s + '\n')],
+  ['1', ['* grid!home/rom/README: not found\n']], ['2', ['* grid!../rom/README: it isn\'t a SURF']], ['3', ['* grid!./home/x.txt: it isn\'t a SURF']], ['4', ['* grid!../ram/x: it isn\'t a SURF']],
+  ['g loop.idml', ['* The page says: Out of time: more than 10000 ms\n* The page\'s code has been stopped\n', '\nloops\n']],
+  ['g hog.idml', ['* The page says: Out of memory: more than 40 KB\n* The page\'s code has been stopped\n', '\nhogs\n']],
+  ['g asks.idml', ['* The page says: The page has asked too much (20 times since its reader did anything)\n', '\nasks\n']],
+  ['g go.idml', ['\ngrid!home/other.idml  (b: back)\n\nother\n']], ['q', ['\nbin/\nlib/\n%']],
+];
+// The screens a program drew (textsurf: the cursor hidden, or shown, ends each), as a terminal has them, one after another
+const drawn = out => { const v = new VT({ onlcr: true }); return out.split(/(?<=\x1b\[\?25[hl])/).map(c => v.write(c).lines().map(l => l.trimEnd()).filter(l => l).join('\n')).join('\n----\n'); };
+// The grid-wait test's: a host slow to answer, one that never connects, one that connects and never answers
+const GRID_WAIT_HOSTS = () => ({ 'slow:4743': { delay: 1.5, tree: { '/x': 'slow but sure\n' } }, 'dead:4743': { dead: true }, 'silent:4743': { silent: true, tree: {} },
+  'home:4743': { tree: { '/x': 'at home\n' } } });
 // The pc-ro test's lines: the folder served read-only
 const PC_RO_LINES = [
   ["cat /pc/hello.txt","Hello"],
@@ -4607,7 +4815,7 @@ module.exports = {
           ': h ." note " . true ;', '\' h on-note sys-getpid 16 note 7 .', ': lp 10 0 do i 5 = if sys-getpid 17 note then loop ." done" ;',
           'lp', ': h2 drop false ;', '\' h2 on-note sys-getpid 18 note 1 .', 'pause 2 .', 'exit'].map(l => 'ā' + l + '\r').join(''),
       },
-      expect: ['/> argc .\n0 \n', '/> s" /rom/lib" ls-dir\nas bank basic boot edit font forth hylang namespace profile shell windows \n/> s" /ram/newdir" 0 =mkdir . s" /ram" ls-dir\n0 bin lib newdir \n' +
+      expect: ['/> argc .\n0 \n', '/> s" /rom/lib" ls-dir\nas bank basic boot edit font forth hylang namespace profile shell textsurf windows \n/> s" /ram/newdir" 0 =mkdir . s" /ram" ls-dir\n0 bin lib newdir \n' +
         '/> s" /rom" set-dir . pad 64 get-dir type\n0 /rom\n/rom> s" /none" set-dir ior>text type\nnot found\n' +
         '/rom> s" foo" s" bar" setenv s" foo" getenv type s" foo" unsetenv s" foo" getenv nip .\nbar0 \n' +
         '/rom> : h ." note " . true ;\n/rom> \' h on-note sys-getpid 16 note 7 .\nnote 16 7 \n' +
@@ -4716,7 +4924,7 @@ module.exports = {
       name: 'standing', what: 'the tasks kept standing: at the login shell\'s prompt the kernel, the shell in init\'s task (init EXECs it) and the drivers, no init, no window starter, no input program, no gpio driver; the console waiting for its own events (its init\'s loop); a program left behind when its shell ends is nobody\'s; the login shell ended is started again by the kernel, in task 1, window 0\'s; a window made while the shell waits for a program (Ctrl-] c: the console\'s own loop makes it, the kernel starts init there); newns twice, the namespace the same, and a file in /ram still there after it',
       init: 'init', cycles: 520e6,
       machine: { input: 'āps\r' + 'āecho mine >/ram/kept\r' + 'āns | wc -l\r' + 'ānewns\r' + 'āns | wc -l\r' + 'ācat /ram/kept\r' + 'āsleep 200 &\r' + 'ābye\r' + 'āps\r' + 'āecho $window\r' + 'āsleep 8\rĀĀ\x1dc' + 'āecho $window\r' + 'āps\r' + 'āecho all done\r' },
-      expect: ['\nall done\n', '/> ns | wc -l\n     26\n/> newns\n/> ns | wc -l\n     26\n/> cat /ram/kept\nmine\n', '/> bye\nHyForth (Forth 2012), bye to end\n/> ps\n', '/> echo $window\n0\n', '/> echo $window\n1\n'],
+      expect: ['\nall done\n', '/> ns | wc -l\n     27\n/> newns\n/> ns | wc -l\n     27\n/> cat /ram/kept\nmine\n', '/> bye\nHyForth (Forth 2012), bye to end\n/> ps\n', '/> echo $window\n0\n', '/> echo $window\n1\n'],
       check(m, out) {
         const f = [], text = out.replace(/\r/g, ''), lists = text.split('task  state   parent     cpu group  name\n').slice(1).map(t => t.split('\n/> ')[0].split('\n').map(l => l.trim().split(/\s+/)));
         const names = l => l.map(r => r[0] + ':' + r[5] + ':' + r[2]).join(' ');
@@ -4806,7 +5014,7 @@ module.exports = {
     },
     {
       name: 'rom', what: 'the ROM disk: /rom (#f, spec x) walked on the Hydra, every file read back against its source (romfs/romfs.txt)',
-      init: 't_rom', cycles: 300e6,                         // (the walk takes some 240M)
+      init: 't_rom', cycles: 360e6,                         // (the walk takes some 300M)
       check(m, out) {
         const romfs = require('../tools/romfs.js'), { crc16 } = require('../tools/romimg.js');
         const files = romfs.manifest(path.join(__dirname, '..', 'romfs', 'romfs.txt')), seen = new Map(), f = [];
@@ -16009,6 +16217,85 @@ module.exports = {
       sdcard: true
     },
     {
+      name: 'idml', what: 'IDML\'s reader (idml/read.inc, in t_idml, tests/ram): tests/idml\'s documents, each the elements, the text or the error that danlang\'s idml-read gives (expect.txt, by make.js); one nested too deep; and one read again and again, by -t',
+      init: 't_rc', cycles: 1500e6,
+      pc: {
+        files: () => {
+          const { cases } = require('./idml/cases.js'), files = { 't_idml.hyx': fs.readFileSync(path.join(__dirname, '..', 'obj', 'tests', 't_idml.hyx')) };
+          [...cases, '~b{'.repeat(200) + '}'.repeat(200), '~b{'.repeat(201)].forEach((d, i) => { files['c' + String(i).padStart(3, '0')] = Buffer.from(d, 'latin1'); });
+          return files;
+        },
+      },
+      machine: { input: ['echo b115200 >/dev/serctl', '/pc/t_idml.hyx /pc/c', '/pc/t_idml.hyx -t /pc/c023', 'echo done'].map(l => '\u0101' + l + '\r').join('') },
+      expect: (() => {
+        const docs = fs.readFileSync(path.join(__dirname, 'idml', 'expect.txt'), 'latin1').replace(/\r/g, '').split(/^(?=== )/m).filter(d => d), n = docs.length;
+        return [docs.join('') + '== ' + n + '\n' + '<p\n' + '<b\n'.repeat(200) + '>\n'.repeat(201) + '== ' + (n + 1) + '\n! line 1: ~b is nested too deep\n%', 'ticks ', ' banks 1 end 8', '% echo done\ndone\n%'];
+      })()
+    },
+    {
+      name: 'looks', what: 'IDML\'s looks (idml/looks.inc, in t_looks, tests/ram): tests/idml/looks-cases.js\'s documents, each the looks, the colours and the ~looks asked for that danlang\'s looks.dl gives (looks-expect.txt, by make.js); and one\'s again and again, by -t',
+      init: 't_rc', cycles: 2500e6,
+      pc: {
+        files: () => {
+          const { cases } = require('./idml/looks-cases.js'), files = { 't_looks.hyx': fs.readFileSync(path.join(__dirname, '..', 'obj', 'tests', 't_looks.hyx')) };
+          cases.forEach((d, i) => { files['c' + String(i).padStart(3, '0')] = Buffer.from(d, 'latin1'); });
+          return files;
+        },
+      },
+      machine: { input: ['echo b115200 >/dev/serctl', '/pc/t_looks.hyx /pc/c', '/pc/t_looks.hyx -t /pc/c001', 'echo done'].map(l => '\u0101' + l + '\r').join('') },
+      expect: (() => {
+        const { whole } = require('./idml/looks-cases.js');
+        return [whole(fs.readFileSync(path.join(__dirname, 'idml', 'looks-expect.txt'), 'latin1')).join('') + '%', 'new ', ' elements 1\n', '% echo done\ndone\n%'];
+      })()
+    },
+    {
+      name: 'idmllib', what: 'the IDML libraries (spec/idml.def: the modules idml and layout), as a program calls them (t_layout, tests/ram; idmllib.s): tests/idml/layout-cases.js\'s documents, each read, its looks found, and laid out four ways: the rows, the styles, what can be acted on and where the ids are that danlang\'s layout.dl gives (layout-expect.txt, by make.js); blocks nested deeper than there\'s room for; the program\'s zero page and RAM bank as they were, in the routine asked if a link\'s been followed too; every RAM bank given back; and one again and again, by -t; the program\'s own values in the inputs, the title, and each form\'s inputs, by -f',
+      init: 't_rc', cycles: 3000e6,
+      pc: {
+        files: () => {
+          const { cases } = require('./idml/layout-cases.js'), files = { 't_layout.hyx': fs.readFileSync(path.join(__dirname, '..', 'obj', 'tests', 't_layout.hyx')) };
+          [...cases, 'on~quote{'.repeat(199) + '}'.repeat(199)].forEach((d, i) => { files['c' + String(i).padStart(3, '0')] = Buffer.from(d, 'latin1'); });
+          files.f = Buffer.from('~idml{~metadata{~title{Two ~b{forms} \u00e9}}~document{~link(surf: a){L}~form(surf: /to){~input(name: one){Name}~input(type: check, name: big, value: on){Big}~input(type: check, name: no){No}~input(type: hidden, value: 7){}~input(type: hidden, name: key, value: k){}~input(type: button, action: submit){Go}}~p{~input(name: two, value: was){Two}}}}');
+          return files;
+        },
+      },
+      machine: { input: ['echo b115200 >/dev/serctl', '/pc/t_layout.hyx /pc/c', '/pc/t_layout.hyx -t /pc/c001 20', '/pc/t_layout.hyx -f /pc/f', 'echo done'].map(l => '\u0101' + l + '\r').join('') },
+      expect: (() => {
+        const { whole } = require('./idml/layout-cases.js'), docs = whole(fs.readFileSync(path.join(__dirname, 'idml', 'layout-expect.txt'), 'latin1'));
+        return [docs.join('') + '== ' + docs.length + '\n- 40\n0:on\n\n0:|{L quiet paper} 2:on\n', '\nfree\n', 'look ', ' rows 1 banks 1\n',
+          // (The title as it was sent, UTF-8; what the program has in the inputs; each thing's form, a button's with them all)
+          'Two forms \u00c3\u00a9\n', 'Name: [Ann \\e9]', 'Big: [ ]', 'No: [x]', 'Two: [Ann \\e9]',
+          '1 -\n2 in /to one= big=on no= (hidden) =7 key=k =\n3 in /to one= big=on no= (hidden) =7 key=k =\n4 in /to one= big=on no= (hidden) =7 key=k =\n5 in /to one= big=on no= (hidden) =7 key=k =\n6 -\n',
+          '% echo done\ndone\n%'];
+      })()
+    },
+    {
+      name: 'idmlsave', what: 'the IDML libraries\' SAVE (reborn/idml/save.inc), by t_layout: tests/idml/layout-cases.js\'s documents, each written out and that read, laid out as the first was (what can be acted on has an id then, auto-N, if it had none); one as hylang\'s list, with an element\'s content another, and an attribute\'s value, or none; an element\'s text and the document\'s code',
+      init: 't_rc', cycles: 4500e6,
+      pc: {
+        files: () => {
+          const { cases } = require('./idml/layout-cases.js'), files = { 't_layout.hyx': fs.readFileSync(path.join(__dirname, '..', 'obj', 'tests', 't_layout.hyx')), n: '~p{new ~b{z}}' };
+          cases.forEach((d, i) => { files['c' + String(i).padStart(3, '0')] = Buffer.from(d, 'latin1'); });
+          files.s = Buffer.from('~idml{~metadata{~title{T}~code{(a {b "}~"} "x\\\\y")}~code{two}}~document{~p{See ~link(surf: "q r"){it~~ ~{here}}\u00e9 "q" \\}\n~form{~input(name: x, surf: old, value: ""){In ~b{it}}~input(id: y, type: check){Y}}~mine(id: X2){tw~i{o}}}}', 'latin1');
+          return files;
+        },
+      },
+      machine: { input: ['echo b115200 >/dev/serctl', '/pc/t_layout.hyx -s /pc/s /pc/n', '/pc/t_layout.hyx -w /pc/c', 'echo done'].map(l => '\u0101' + l + '\r').join('') },
+      expect: ['% echo done\ndone\n%'],
+      check(m, out) {
+        const { whole } = require('./idml/layout-cases.js'), f = [], docs = whole(fs.readFileSync(path.join(__dirname, 'idml', 'layout-expect.txt'), 'latin1'));
+        const page = (a, b, x) => '~idml{~metadata{~title{T}~code{(a {b "}~"} "x\\\\y")}~code{two}}~document{~p{See ~link(surf: "q r", id: auto-' + a + '){it~~ ~{here}}~p{\u00e9 "q" \\}}~form(id: auto-' + b + '){~input(' + x +
+          '}~input(id: "y", type: "check"){Y}}~p{~mine(id: "X2"){tw~i{o}}}}~p{~}}\n';
+        inTurn(out, ['{ {:idml {} {:metadata {} {:title {} "T"} {:code {} "(a {b \\"}~\\"} \\"x\\\\\\\\y\\")"} {:code {} "two"}}', '{:input {{:name "x"}{:surf "old"}{:value ""}} "In " {:b {} "it"}}', '\n1\n' +
+          page('0001', '0002', 'name: "x", surf: "old", value){~p{new ~b{z}}}'.slice(0, -1)) + page('0003', '0004', 'name: "x", value, surf: "a\\"b\\\\"){In ~b{it}') + page('0005', '0006', 'name: "x", value){In ~b{it}') +
+          'In it\n(a {b "}~"} "x\\\\y")\ntwo\n'], f);
+        const same = s => s.replace(/ #auto(-[0-9a-f]+)?/g, ' -').replace(/#auto-[0-9a-f]+/g, '#auto'), got = out.split(/^(?=== )/m).slice(1).map(same);
+        const bad = docs.flatMap((d, i) => (got[i] || '').startsWith(same(d)) ? [] : [i]);
+        if (bad.length) f.push(bad.length + ' of ' + docs.length + ' documents aren\'t what they were, the first ' + bad[0]);
+        return f;
+      },
+    },
+    {
       name: 'dis', what: 'dis, the disassembler (/rom/bin/dis: as\'s inverse, the asm library\'s instructions): the SDK\'s tick as as\'s source (its code followed from main, its labels, hydra.inc\'s calls and registers, its data and BSS); sources that as assembles to the same bytes: hi with its labels (as -l), upper in the SDK\'s columns (-w), db (C, 20K) with ld65\'s labels, every opcode (three operands each) raw from an address (-c -o); a bank program (/rom/bin/echo: its text as linked, at $8000); its usage and a file not a program',
       init: 't_rc', cycles: 2500e6,
       pc: {
@@ -16358,6 +16645,166 @@ module.exports = {
       init: 't_rc', cycles: 80e6,
       machine: { input: 'āls /pc\rācat /pc/x\rāecho still here\r' },
       expect: ['% ls /pc\n\x1eA', 'ls: /pc: i/o error\n%', '% cat /pc/x\n\x1eA', 'cat: /pc/x: i/o error\n%', '% echo still here\nstill here\n%'],
+    },
+    {
+      name: 'grid', what: '/grid (#P with the spec grid; sim/lib/gridfs.js): documents of other hosts, the PC tool their 9P client: read, made, written again, removed, renamed, asked (a write, then a read of the same open file); a port of its own; names too long for the Hydra; no such host, one that refuses, one that hangs up, one that sends more than was asked, names that aren\'t; and /pc beside it',
+      init: 't_rc', cycles: 900e6, pc: { files: { 'hello.txt': 'Hello from the PC\n', 'ask.hl': GRID_ASK }, grid: () => ({ dial: gridOf(GRID_HOSTS()) }) },
+      get machine() { return { input: typed(GRID_LINES) }; },
+      get expect() { return expected(GRID_LINES); },
+      check(m) {
+        const f = pcReport(m, 1, 0, 0), d = m.pc.grid.dial, n = d.calls.filter(c => c === 'home:4743').length;
+        if (n !== 1) f.push(n + ' connections to home, not one kept');
+        const reads = d.log.filter(l => /^home:4743 Tread/.test(l)).length;
+        if (reads > 60) f.push(reads + ' Treads from home: not read ahead');
+        this.notes = [d.log.length + ' messages, ' + reads + ' reads from home'];
+        return f;
+      },
+    },
+    {
+      name: 'grid-wait', what: '/grid\'s hosts that keep one waiting: a slow one\'s document comes; one that never connects and one that never answers, in the background: the console, /pc and another host go on meanwhile, and each ends in an error; Ctrl-C ends a wait at once',
+      init: 't_rc', cycles: 400e6, pc: { files: { 'hello.txt': 'Hello from the PC\n' }, grid: () => ({ dial: gridOf(GRID_WAIT_HOSTS()) }) },
+      machine: { input: 'ācat /grid/slow/x\rācat /grid/dead/x &\rācat /grid/silent/x &\rāecho still here\rācat /pc/hello.txt\rācat /grid/home/x\r' +
+        'āwait\rācat /grid/silent/y\r' + '\u0100'.repeat(8) + '\x03āecho after\rācat /pc/hello.txt\r' },
+      expect: ['% cat /grid/slow/x\nslow but sure\n%', '% echo still here\nstill here\n%', '% cat /pc/hello.txt\nHello from the PC\n%', '% cat /grid/home/x\nat home\n%',
+        'cat: /grid/dead/x: i/o error\n', 'cat: /grid/silent/x: i/o error\n', '% cat /grid/silent/y\n', '% echo after\nafter\n% cat /pc/hello.txt\nHello from the PC\n%'],
+      check(m, out) {
+        const f = pcReport(m, 1, 0, 0), at = s => out.indexOf(s);
+        if (at('at home\n%') > at('dead/x: i/o error')) f.push('the other host waited for the dead one');
+        if (at('silent/y: i/o error') >= 0) f.push('Ctrl-C didn\'t end the wait');
+        this.notes = [m.pc.host.requests + ' requests'];
+        return f;
+      },
+    },
+    {
+      name: 'textsurf', what: 'textsurf, the grid\'s browser (programs/textsurf), its commands a file\'s lines: links to a page, a directory, a text, a part of another host\'s page; a page of the grid\'s kept from the Hydra\'s own files; what can\'t be shown and what isn\'t there said; back; a form filled in and sent; a page that\'s wrong as it was sent',
+      init: 't_rc', cycles: 900e6,
+      pc: { files: { 's.txt': TS_LINES.join('\n') + '\n' }, grid: () => ({ dial: gridOf(TS_HOSTS()) }) },
+      machine: { input: 'āecho b115200 >/dev/serctl\rātextsurf home - /pc/s.txt; echo $status; ls /ram\rāecho after\r' },
+      expect: ['% echo after\nafter\n%'],
+      check: (m, out) => { const f = []; inTurn(out, TS_WANT, f); return f; },
+    },
+    {
+      name: 'textsurf-form', what: 'textsurf\'s forms with long values, hidden and seen (a server\'s conversation of 1,500 characters, and one of 9,000), of every kind of character: the host gets them whole, as danlang writes them, with what\'s typed; from a page\'s code too; and a host that doesn\'t take all of one isn\'t asked, and it\'s said',
+      init: 't_rc', cycles: 1500e6,
+      pc: { files: { 's.txt': TF_SCRIPT.map(l => l[0]).join('\n') + '\n' }, grid: TF_GRID },
+      machine: { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf home - /pc/s.txt; echo $status; ls /ram\r\u0101echo after\r' },
+      expect: ['% echo after\nafter\n%'],
+      check(m, out) {
+        const f = [], sent = who => TF_HASH([['who', who], ...TF_HIDDEN, ['seen', TF_LONG]]), rest = TF_HASH([['rest', TF_TEXT(1500)]]);
+        inTurn(out, TF_SCRIPT.flatMap(l => ['\n> ' + l[0].replace('\u00e9', '\u00c3\u00a9') + '\n', ...l[1]]), f);
+        return f.concat(tfGot(m, [sent('D"q\\\u00e9'), sent('Ann'), rest, rest]));
+      },
+    },
+    {
+      name: 'textsurf-typed', what: 'textsurf\'s keys in inputs whose values it can\'t type whole: one that\'s too long isn\'t typed in, and it\'s said; one typed in and put back, by Esc or by hand, is sent as the page has it; one of 124 characters can be typed in',
+      init: 't_rc', cycles: 600e6,
+      pc: { files: {}, grid: TF_GRID },
+      get machine() {
+        const W = '\u0100', L = W.repeat(8), T = '\t', E = '\x1b';
+        return { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf home/keys.idml\r' + L + T + '\r' + L + T + '\r' + W + '\bx' + W + E + L + T + '\r' + W + '\bv' + W + '\r' + L + T + '\r' + L + 'b' + L + '2' + W + '\r' + W + '\be' + W + '\r' + L + '4' + W + '\r' + L + 'q\u0101echo after\r' };
+      },
+      expect: ['% echo after\nafter\n%'],
+      check(m, out) {
+        const f = [];
+        inTurn(drawn(out), ['too long to be typed in here (124 characters at most)', '[one two ? threx]', '[one two - three]', 'wv]', 'Answer 1', 'one two ? three]', 'Answer 2'], f);
+        return f.concat(tfGot(m, ['v', 'w'].map(c => TF_HASH([['long', 'z'.repeat(125)], ['lines', TF_LINES], ['fits', 'w'.repeat(123) + c]]))));
+      },
+    },
+    {
+      name: 'textsurf-keys', what: 'textsurf\'s keys: a thing chosen, a link followed, back; a text found; an input typed in, put back, and Enter in a form\'s last sending it; numbers, the page as it was sent, its looks off, the keys\' page; only the rows that are others written; Ctrl-C ends a wait, then the program',
+      init: 't_rc', cycles: 900e6,
+      pc: { files: {}, grid: () => ({ dial: gridOf(TS_HOSTS()) }) },
+      get machine() {
+        const W = 'Ā', L = W.repeat(8), T = '\t', E = '\x1b';
+        return { input: 'āecho b115200 >/dev/serctl\rātextsurf home\r' + L + T + W + T + W + '\r' + L + 'b' + L + E + '[A' + W + '/CAF\r' + W + 'gtwo.idml\r' + L + '4' + W + '\r' + L +
+          T + '\r' + W + 'x\by' + W + E + W + W + '\rz' + T + W + '\r' + W + 'hi' + W + '\r' + L + 'b' + L + 'n' + W + 't' + L + 't' + L + 'g/\r' + L + 'l' + L + '?' + L + E + '[F' + W +
+          'ggrid!deaf/x\r' + L + '\x03' + W + W + '\x03' + W + 'āecho after\r' };
+      },
+      expect: ['% echo after\nafter\n%'],
+      check(m, out) {
+        const f = [], at = s => out.indexOf(s);
+        inTurn(drawn(out), TS_SCREENS, f);
+        // (What was found the other way about; a chosen link, a followed one; what's typed writes its row, and no other's)
+        inTurn(out, ['\x1b[0;7;96mTwo', '\x1b[0;4;96mnotes', '\x1b[0;7;31mcaf', '\x1b[0;4;90mTwo', '\x1b[0;4;90mnotes'], f, 'as sent: ');
+        const a = at('[Annx'), b = at('[Anny'), n = (out.slice(a, b).match(/\x1b\[\d+;1H/g) || []).length;
+        if (n > 2) f.push('a key typed wrote ' + n + ' rows');
+        return f;
+      },
+    },
+    {
+      name: 'textsurf-code', what: 'pages\' code in textsurf (programs/textsurf/code.inc, /rom/lib/hylang/page.hl): danlang\'s demo site\'s form, answered in its page, and its notes, listed, made and deleted by a page; elements\' values and attributes; what a page can\'t have; hostile names, and code that never ends, takes all the memory or asks and asks; the task and its files gone after',
+      init: 't_rc', cycles: 2400e6,
+      pc: { files: { 's.txt': TC_SCRIPT.map(l => l[0]).join('\n') + '\n' }, grid: () => ({ dial: gridOf(TC_HOSTS()) }) },
+      machine: { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf home - /pc/s.txt; echo $status; ls /ram\r\u0101ps\r\u0101echo after\r' },
+      expect: ['% echo after\nafter\n%'],
+      check(m, out) {
+        const f = [];
+        inTurn(out, TC_SCRIPT.flatMap(l => ['\n> ' + l[0] + '\n', ...l[1]]), f);
+        if (/ hylang\n/.test(out)) f.push('hylang\'s task was left');
+        return f;
+      },
+    },
+    {
+      name: 'textsurf-live', what: 'a page\'s code beside textsurf\'s keys: danlang\'s demo clock, its time told each second and a button\'s presses awaited; one that never ends, the page moved through and typed in all the while, and stopped by Ctrl-C; a page told of a key and of its scrolling; Ctrl-C with nothing going on the end',
+      init: 't_rc', cycles: 1500e6,
+      pc: { files: {}, grid: () => ({ dial: gridOf(TC_HOSTS()) }) },
+      get machine() {
+        const P = '\u0100', L = P.repeat(10), E = '\x1b';
+        return { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf home/clock.idml\r' + L + L + L + '\t\r' + L + '\r' + L + '\r' + L + 'gstuck.idml\r' + L + '\t\r' + P + 'ab' + P + '\r' + P +
+          E + '[B' + P + '\x03' + L + '2\r' + L.repeat(6) + 'x' + L + E + '[B' + L + '\x03\u0101ps\r\u0101echo after\r' };
+      },
+      expect: ['% echo after\nafter\n%'],
+      check(m, out) {
+        const f = [], s = drawn(out);
+        inTurn(s, ['<Press me three times>\nNone yet\n', '1 so far', '2 so far', 'that\'s three, in ', '\nbegun\n', 'In: [ab]', 'The page\'s code has been stopped', '\ntwo\n', '\nkey \\x\n', '{1 22}'], f);
+        const n = new Set([...s.matchAll(/It's (\d+-\d+-\d+ \d+:\d+:\d+)\./g)].map(x => x[1])).size;
+        if (n < 8) f.push('the clock told ' + n + ' times');
+        if (/ hylang\n/.test(out)) f.push('hylang\'s task was left');
+        return f;
+      },
+    },
+    {
+      name: 'textsurf-surfer', what: 'textsurf\'s reader\'s own code, /sram/grid/surfer.hl: a page it won\'t have opened, a page\'s request it refuses, a key it takes, what it\'s told of pages; and a page with no code, and no surfer.hl, starting no hylang',
+      init: 't_rc', cycles: 1500e6,
+      pc: { files: { 'surfer.hl': '(on :surfer :start (fn {s d} {do (surfer-say "hello") T}))\n(on :surfer :open (fn {s what} {if (ends-with? (snd what) "two.idml") (do (surfer-say (+ "no " (snd what))) NIL) T}))\n' +
+        '(on :surfer :ask (fn {s what} {NIL}))\n(on :surfer :key (fn {s k} {if (eq k \\z) (do (surfer-say "z!") NIL) T}))\n(on :surfer :shown (fn {s p} {print-to-log (hash-get p :surf)}))\n' +
+        '(fun {print-to-log x} {do =(fd (sys-create "/ram/log" 1 0)) (sys-write fd x) (sys-close fd)})\n' }, grid: () => ({ dial: gridOf(TC_HOSTS()) }) },
+      get machine() {
+        const P = '\u0100', L = P.repeat(10);
+        return { input: '\u0101echo b115200 >/dev/serctl\r\u0101{sleep 5; ps >/ram/ps; echo q} | textsurf home/other.idml -; cat /ram/ps; rm /ram/ps\r\u0101mkdir /sram/grid; cp /pc/surfer.hl /sram/grid\r\u0101textsurf home/ask.idml\r' + L + L + L + L +
+          'z' + L + '\t\t\r' + L + '\t\r' + L + 'q\u0101cat /ram/log\r\u0101rm -r /sram/grid\r\u0101echo after\r' };
+      },
+      expect: ['% echo after\nafter\n%'],
+      check(m, out) {
+        const f = [], s = drawn(out);
+        inTurn(out, [' textsurf\n', '% mkdir'], f);
+        if (/ hylang\n/.test(out)) f.push('a page with no code started hylang');
+        inTurn(s, ['grid!home/ask.idml', 'x.txt: refused by its reader', 'z!', 'no grid!home/two.idml', 'grid!home/other.idml\nother\n'], f);
+        inTurn(out, ['% cat /ram/log\ngrid!home/'], f);
+        return f;
+      },
+    },
+    {
+      name: 'textsurf-vera', what: 'textsurf on the Vera X\'s screen, from its keyboard: a page of the Hydra\'s own as wide as the screen, a text found, a thing chosen, and the end; what the screen hasn\'t got (italic, underlined, faint) in its colours',
+      init: 'init', cycles: 400e6, pc: { files: { 'x.idml': '~p{~i{it} ~u{un} ~dim{di} ~b{bo} ~link(surf: "#a"){li}}~p(id: a){here}' } },
+      get machine() {
+        const P = '\u0100', L = P.repeat(8);
+        return { vera: true, smc: true, sd: shellCard('/bin/rc -l', 'tsvera'),
+          input: P.repeat(12) + '\r' + '\u0102textsurf /pc/x.idml\r' + L + '\u0103' + "cat '#k/text'\r" + '\u0101' +
+            '\u0102/HERE\r' + P + '\t' + P + '\r' + P.repeat(3) + '\u0103' + 'echo colours\r\u0101' + '\u0102q' + L + 'echo th^en\r' + P.repeat(3) + '\u0103' + "cat '#k/text'\r" + '\u0101' };
+      },
+      // (The screen as it is while the page is on it: each word's colour, its character's byte in the text layer)
+      start(m) {
+        const t = this;
+        let out = m.out;
+        Object.defineProperty(m, 'out', { get: () => out, set: v => { if (!t.vram && /\ncolours\r?\n/.test(v)) t.vram = Buffer.from(m.vera.vram); out = v; } });
+      },
+      check() {
+        const v = this.vram || Buffer.alloc(0), at = w => { for (let i = 0; i + 4 < v.length; i += 2) if (v[i] === w.charCodeAt(0) && v[i + 2] === w.charCodeAt(1) && v[i + 4] === 32 && v[i + 1] === v[i + 3]) return v[i + 1].toString(16); return 'none'; };
+        const got = ['it', 'un', 'di', 'bo', 'li'].map(w => w + ' ' + at(w)).join(', ');
+        return got === 'it b, un b, di 8, bo f, li 80' ? [] : ['colours: ' + got];
+      },
+      expect: ['\nit un di bo li\n\nhere\n', '\nTab: choose  Enter: act  g: go to  b: back  ?: keys  q: quit', 'echo th^en\nthen\n%'],
     },
     {
       name: 'pc-damage', what: '/pc\'s frames damaged on the line: requests (the PC tool asks for them again: its NAK), a reply (the Hydra asks again, and the PC tool answers from its last reply); the answers right, nothing damaged shown; serctl counts them (2 nak, 1 damaged)',
@@ -17466,7 +17913,7 @@ module.exports = {
       // (The pointer from the screen's middle up 160: its row 10, the window's 9 below the bar and header; its column 41)
       expect: ['18 t\n\x1b[?1000;1006h', '27 91 60 48 59 53 59 51 77 27 91 60 48 59 53 59 51 109 \x1b[?1000l',
         '/> 20 t\n27 91 60 48 59 52 49 59 57 77 27 91 60 48 59 52 49 59 57 109',
-        "cat '#k/wctl'\n0 0 80 29\n1 0 80 28 *\n", "cat '#k/wctl'\n0 0 80 29 *\n1 0 80 28\n", "cat '#k/snarf'\nF 04 01 FF"],
+        "cat '#k/wctl'\n0 0 80 29\n1 0 80 28 *\n", "cat '#k/wctl'\n0 0 80 29 *\n1 0 80 28\n", "cat '#k/snarf'\nF 04 01 FF", ' storage\n/> '],   // (The last: the line whole, and the prompt after it)
       check(m) {
         const out = m.out.replace(/\r/g, ''), line = (out.match(/^F 04 01 FF [0-9A-F]{6} storage$/m) || [])[0];
         return line && out.includes(line + '\n/> ') ? [] : ['cat /dev/snarf: not the task table\'s storage line' + (line ? ' (' + line + ')' : '')];

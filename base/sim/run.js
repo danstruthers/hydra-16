@@ -61,6 +61,9 @@
 //   --pc-log            list /pc's requests as they're served (opens, creates, removes, renames, errors)
 //   --pc-damage F[,F...]  damage /pc's frames on the line, to try the resends: qN the Nth frame the Hydra sends, rN
 //                       the Nth reply (a byte of its body gets bit 6 flipped)
+//   --grid              with -i: /grid (HydraOS's, docs/design/plans/GRID.md): documents of other hosts, fetched over
+//                       TCP as the PC tool does (/grid/cern.ch/hello.idml: grid!cern.ch/hello.idml; --pc-log lists its
+//                       requests too)
 //   --9p [HOST:]PORT    with -i: 9P (HydraOS's, docs/design/plans/9P.md): the PC tool's bridge played here too, a 9P
 //                       client (Linux's mount, 9pfuse ...) connecting to it on TCP port PORT (localhost's; HOST:
 //                       0.0.0.0, any of this PC's addresses) to mount the Hydra's files, which exportfs (typed at
@@ -453,6 +456,7 @@ function main(argv, env = {}) {
     else if (a === '--pc-drives') opt.pcDrives = true;
     else if (a === '--pc-log') opt.pcLog = true;
     else if (a === '--pc-damage') opt.pcDamage = next().split(',').map(s => s.trim().toLowerCase());
+    else if (a === '--grid') opt.grid = true;
     else if (a === '--9p') opt.ninep = next();
     else if (a === '--9p-log') opt.ninepLog = true;
     else if (a === '--vera') {
@@ -485,10 +489,10 @@ function main(argv, env = {}) {
   if (!opt.clock) opt.clock = BOARDS[opt.board];
   if (opt.board === '2.0A') { if (!opt.rtc) opt.rtc = 'now'; }
   else if (opt.rtc) { console.error('--rtc: a 1.8D board has no time chip'); process.exit(2); }
-  if ((opt.pcDir || opt.pcDrives || opt.ninep) && !createPcHost) { console.error('--pc-dir, --pc-drives, --9p: HydraOS\'s (reborn/sim/run.js)'); process.exit(2); }
-  if (opt.ninep && !opt.interactive) { console.error('--9p: with -i'); process.exit(2); }
+  if ((opt.pcDir || opt.pcDrives || opt.grid || opt.ninep) && !createPcHost) { console.error('--pc-dir, --pc-drives, --grid, --9p: HydraOS\'s (reborn/sim/run.js)'); process.exit(2); }
+  if ((opt.ninep || opt.grid) && !opt.interactive) { console.error('--grid, --9p: with -i'); process.exit(2); }
   const pcSay = (what, on) => on ? t => (opt.interactive ? process.stdout.write('\r\n[' + what + '] ' + t + '\r\n') : console.log('[' + what + '] ' + t)) : undefined;
-  if (opt.pcDir || opt.pcDrives || opt.ninep) opt.pcHost = createPcHost({ dir: opt.pcDir, drives: !!opt.pcDrives && !opt.pcDir, readOnly: !!opt.pcReadOnly, damage: opt.pcDamage,
+  if (opt.pcDir || opt.pcDrives || opt.grid || opt.ninep) opt.pcHost = createPcHost({ dir: opt.pcDir, drives: !!opt.pcDrives && !opt.pcDir, readOnly: !!opt.pcReadOnly, damage: opt.pcDamage, grid: opt.grid ? {} : undefined,
     log: pcSay('pc', opt.pcLog), ninep: opt.ninep ? { log: pcSay('9p', opt.ninepLog) || (() => {}) } : undefined, clock: opt.clock });
   if (opt.ninep) opt.pcHost.listen(opt.ninep, { log: pcSay('9p', true),
     ready: at => process.stdout.write('\r\n[9p] a 9P client may connect to ' + at + ' (exportfs at the Hydra serves it)\r\n') });

@@ -1,0 +1,30 @@
+~idml{
+  ~metadata{
+    ~title{The grid}
+    ~code{
+      ; The reply is waited for where it's wanted: no callback
+      (on :main-form :submit (fn {element event} {
+        set-value :greeting-span (grid :submit "/greeting" (value element))}))
+    }
+  }
+  ~document{
+    ~h1{Hello, grid}
+    This page came by 9P, as a file does, and its code is hylang.
+
+    ~form(id: main-form){
+      ~input(type: text, name: name){What's your name?}
+      ~input(type: button, action: submit){Go!}
+    }
+
+    ~span(id: greeting-span){...}
+
+    ~h2{Elsewhere}
+    ~list{
+      ~item{~link(surf: notes.idml){Visitors' notes}: files made, changed and deleted by a page}
+      ~item{~link(surf: guess.idml){Guess my number}: a server's loop, over as many pages as you need}
+      ~item{~link(surf: arc.idml){Say something}: the "Arc challenge"}
+      ~item{~link(surf: clock.idml){A clock}: a page with something going on in it}
+      ~item{~link(surf: about.txt){About}: a text file}
+    }
+  }
+}
