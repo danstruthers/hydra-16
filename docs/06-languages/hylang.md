@@ -219,6 +219,8 @@ What isn't a file is built in:
 | **Memory** | `(peek a)`, `(poke a b)`, `(peek-word a)`, `(poke-word a n)`; `(banks)`, `(bank-alloc n)`, `(bank-free bank n)`, `(bank-read bank ofs n)`, `(bank-write bank ofs bytes)`; shared segments: `(seg-create banks)`, `(seg-attach seg)`, `(seg-detach seg)`, `(seg-read seg bank ofs n)`, `(seg-write seg bank ofs bytes)`; `(free)` |
 | **The system** | `(sysinfo)`, `(mods)`, `(errstr :noent)`, `(platform)` (`:hydra`), `(hydra?)` |
 
+A page of the grid can have hylang in it too, with events and in a closed scope: [the grid](../10-grid.md#a-pages-code).
+
 ---
 
 ## The device libraries

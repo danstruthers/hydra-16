@@ -1,0 +1,9 @@
+~idml{
+  ~metadata{~title{Our flag}}
+  ~document{
+    ~h1{Our flag}
+    ~img(surf: flag.bmx){A flag: red, gold and blue}
+
+    It flies from the top of the oak.
+  }
+}

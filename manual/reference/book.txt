@@ -16,3 +16,7 @@ r2-commands.md
 r3-calls.md
 r4-forth.md
 r5-hylang.md
+r6-idml.md
++ r6-idml-looks.md
++ r6-idml-code.md
++ r6-idml-own.md

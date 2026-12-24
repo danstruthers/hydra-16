@@ -286,8 +286,8 @@
 (fun {p.set-look name prop v} {do
   (if (and (atom? prop) (or (atom? name) (string? name)) (or (string? v) (num? v))) NIL
     (error "'set-look' expects a look's name, a property and its value" :inval))
-  (p.ask "k" (idml-write (list (list :look (list (list :name (if (atom? name) (p.name-of name) name))
-    (list prop (if (string? v) v (to-str v))))))))
+  =(name (if (atom? name) (p.name-of name) name))         ; (like itself: its other properties stay)
+  (p.ask "k" (idml-write (list (list :look (list (list :name name) (list :like name) (list prop (if (string? v) v (to-str v))))))))
   NIL})
 (fun {p.count} {do
   (if (>= p.asked p.most-asks) (error (format "The page has asked too much ({} times since its reader did anything)" p.most-asks) :range))

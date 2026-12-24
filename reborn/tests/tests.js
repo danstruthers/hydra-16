@@ -16641,6 +16641,24 @@ module.exports = {
       check: (m, out) => { const f = []; inTurn(out, TS_WANT, f); return f; },
     },
     {
+      name: 'textsurf-first', what: 'the first page textsurf shows with its commands a file\'s, a link on it: its code\'s first question of an element answered, and its first change made; set-look changes one property of a look, and leaves its others',
+      init: 't_rc', cycles: 900e6,
+      pc: { files: { 'v.txt': '' }, grid: () => ({ dial: gridOf({ 'home:4743': { tree: {
+        '/set.idml': TC_PAGE('(set-value :s "changed")', '~link(id: a, surf: a.idml){On}~p(id: s){-}'),
+        '/ask.idml': TC_PAGE('(tried {attr :a :surf})', '~link(id: a, surf: a.idml){On}'),
+        '/look.idml': TC_PAGE('(set-look :quote :ink "red")', '~p{before}~quote{said}~p{after}') } } }) }) },
+      machine: { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf home/set.idml - /pc/v.txt\r\u0101textsurf home/ask.idml - /pc/v.txt\r\u0101textsurf home/look.idml - /pc/v.txt\r\u0101echo after\r' },
+      expect: ['% echo after\nafter\n%'],
+      check(m, out) {
+        const f = [], of = n => out.slice(out.indexOf('textsurf home/' + n), out.indexOf('% ', out.indexOf('textsurf home/' + n)));
+        if (!of('set').includes('\nchanged\n')) f.push('the first set-value: ' + of('set'));
+        if (!of('ask').includes('The page says: a.idml\n')) f.push('the first attr: ' + of('ask'));
+        const said = of('look').split('before').slice(1);
+        if (!said.length || said.some(s => !s.includes('\n| said\n'))) f.push('a look\'s others after set-look: ' + of('look'));
+        return f;
+      },
+    },
+    {
       name: 'textsurf-looks', what: 'the looks a page asks for: its own host\'s taken; another host\'s, or another port\'s, not asked for (idml.md, 5: it would learn who reads the page), nor by a page of the Hydra\'s own',
       init: 't_rc', cycles: 600e6,
       get pc() {

@@ -1137,15 +1137,23 @@ shown:
             inc         fresh
 @rts:
             rts
-; The element cname: .A = SV_*, and it's the record 0.  C = 1: there's none (answered)
+; The element cname: .A = SV_*, and it's the record 0.  C = 1: there's none (answered).  Keeps s
 named:
+            lda         s
+            pha
+            lda         s + 1
+            pha
             jsr         real
             lda         IDML_IDS                            ; (The records there are, at least once)
             bne         :+
             lda         #2
             sta         fresh
-            jsr         relay
+            jsr         relay                               ; (Its links looked up: s is another's)
 :
+            pla
+            sta         s + 1
+            pla
+            sta         s
             LDR         r0, cname
             IDMLCALL    IDML_FIND
             bcc         @rts

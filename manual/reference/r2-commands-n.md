@@ -510,6 +510,60 @@ start: cons: no such device
 start: rc: not a driver
 ```
 
+## surf
+
+A program: shows the grid's pages on the Vera X's screen, with their pictures and the mouse.
+
+#### Syntax
+
+```text
+surf [surf]
+```
+
+#### Arguments
+
+*surf*
+: The page, as for `textsurf`.
+
+#### Description
+
+It does what `textsurf` does, with its keys and its two files, and more:
+
+| | What it does |
+|---|---|
+| The mouse's left button | Follows, presses, ticks or starts typing in what is under the pointer |
+| The mouse's wheel | Moves through the page |
+| `m` | Changes between 80 columns by 60 lines and 40 by 30 |
+
+A page's pictures are shown on it: with 80 columns, those of 2 or 4 colours; with 40, all. `img` in Chapter 6 of this
+book says what becomes of the others. A `.bmx` file can be gone to as a page can, and is shown alone, until a key is
+pressed.
+
+#### Exit status
+
+Empty, or `1` with one of these messages:
+
+| Message | Cause |
+|---|---|
+| `surf: there's no Vera X: textsurf shows the grid on any terminal` | |
+| `surf: this isn't the Vera X's screen: run it there, or textsurf here` | It was started from another console |
+
+`usage` for more than one argument.
+
+#### Notes
+
+There is no `-`: `textsurf` is the one for scripts. A handler for `:mouse` in `surfer.hl` hears of what the mouse does.
+
+#### See also
+
+`textsurf`, `play`; Chapter 6 of this book; section @26.7.
+
+#### Example
+
+```text
+surf /ram/flag.idml
+```
+
 ## tail
 
 A program: prints the last lines of a file.
@@ -588,6 +642,152 @@ tee: /rom/no: read-only
 x
 status 1
 x
+```
+
+## textsurf
+
+A program: shows the grid's pages on any terminal, or as plain text for a script.
+
+#### Syntax
+
+```text
+textsurf [surf]
+textsurf [surf] - [file]
+```
+
+#### Arguments
+
+*surf*
+: The page: `grid!host/path`; `file!/path` or a path that starts with `/`, for one of the Hydra's own files; or
+  `host/path`, which is on the grid. A name without a `/` in front is always a host's: `/ram/club.idml` is the file, and
+  `club.idml` isn't. Without *surf*, `textsurf` asks for it.
+
+`-`
+: Print the pages on standard output, as text without colours, 76 columns wide, and take commands in place of keys.
+
+*file*
+: Where the commands are. Standard input if it is left out; `/dev/null` for no commands, to print a page and end.
+
+#### Description
+
+A page is a file in IDML (Chapter 6 of this book). A file of text is shown too, and so is a directory: its `index.idml`,
+or a list of what is in it.
+
+`file!` pages come from the Hydra's own files. The grid's come through the PC, as files under `/grid`, which needs the
+PC tool or the emulator's `--grid` (Appendix H).
+
+The page fills the screen, with its SURF and title in the top row and the keys in the bottom one:
+
+| Key | What it does |
+|---|---|
+| Up, Down, Page Up, Page Down, Home, End | Moves through the page. The space bar is Page Down |
+| <kbd>TAB</kbd> or Right; Left | Chooses the next thing that can be acted on; the last one |
+| <kbd>RETURN</kbd> | Follows, presses or ticks it, or starts typing in it. Then <kbd>RETURN</kbd> again ends the typing, <kbd>TAB</kbd> goes on to the next, and <kbd>ESC</kbd> puts back what was there |
+| Digits, <kbd>RETURN</kbd> | Acts on the thing with that number. A text after the number is put in it |
+| `n` | Shows the numbers, or hides them |
+| `b` | Back to the page before, up to 64 pages |
+| `r` | Fetches the page again |
+| `g` | Goes to a SURF. Here a name is beside the page shown, as in a link |
+| `/` | Finds a text. With none, the same one again |
+| `t` | Shows the page as it was sent, or as a page again |
+| `l` | Leaves out the page's own looks, or puts them back |
+| <kbd>CTRL</kbd>-<kbd>L</kbd> | Draws the screen again |
+| <kbd>CTRL</kbd>-<kbd>C</kbd> | Stops waiting for a page, or stops the page's code; with neither, ends the program |
+| `?` | Shows the keys |
+| `q` | Ends the program |
+
+With `-`, the page is printed, and then each line of commands with a `> ` before it and what it changed. After each
+thing that can be acted on there is its number in brackets:
+
+| Command | What it does |
+|---|---|
+| *N* | Follows, presses or ticks thing *N* |
+| *N* *text* | Puts *text* in input *N* |
+| `g` *surf* | As the key |
+| `b`, `r`, `t`, `l`, `q` | As the keys |
+
+The program ends after the last line. A line it doesn't know gets a line that starts with `? ` and lists them.
+
+Two files of the reader's own are used if they are there: `/sram/grid/looks.idml`, whose looks are laid over every
+page's, and `/sram/grid/surfer.hl`, a program (the last part of Chapter 6 of this book).
+
+#### Exit status
+
+Empty, also when a page couldn't be shown: with `-`, look for a line that starts with `* `. `1` if *file* can't be
+read. `usage` for other arguments.
+
+#### Errors
+
+What goes wrong with a page is in the bottom row, or, with `-`, in a line after `* `. `link`, `form`, `look` and `alert`
+in Chapter 6 of this book have those of their own. The others:
+
+| Message | Cause |
+|---|---|
+| `Stopped` | <kbd>CTRL</kbd>-<kbd>C</kbd>, while waiting |
+| `This is the first page` | `b`, with no page to go back to |
+| `Not found: ` *text* | `/` found nothing |
+| `There's no` *N* `on the page` | |
+| `/sram/grid/looks.idml isn't IDML` | It has a mistake, and isn't used |
+| `The page's looks are off`, `on` | After `l` |
+| `The page's code has been stopped` | By <kbd>CTRL</kbd>-<kbd>C</kbd>, or for its time or memory |
+| `The page's code doesn't keep up, and has been stopped` | 8K of events were waiting for it |
+| `The page's code has ended: hylang stopped` | |
+| `The page's code can't run` | There was no free task or no memory for it |
+
+#### Notes
+
+A page is fetched whole before it is shown. What was typed in it is gone once it is left.
+
+A path on the grid, from `/grid/` on, is at most 63 characters.
+
+#### See also
+
+`surf`, `edit`; Chapter 6 of this book.
+
+#### Example
+
+<!-- session-script
+cd /ram
+echo '~h1{Tea}~p{How to ~link(surf: make.idml){make it}.}' >tea.idml
+echo 'Boil the water first.' >make.txt
+echo g make.txt >cmds
+echo b >>cmds
+textsurf /ram/tea.idml - cmds
+-->
+
+```session
+/> cd /ram
+/ram> echo '~h1{Tea}~p{How to ~link(surf: make.idml){make it}.}' >tea.idml
+/ram> echo 'Boil the water first.' >make.txt
+/ram> echo g make.txt >cmds
+/ram> echo b >>cmds
+/ram> textsurf /ram/tea.idml - cmds
+
+file!/ram/tea.idml
+
+Tea
+===
+
+How to make it[1].
+
+
+> g make.txt
+
+file!/ram/make.txt  (b: back)
+
+Boil the water first.
+
+
+
+> b
+
+file!/ram/tea.idml
+
+Tea
+===
+
+How to make it[1].
+
 ```
 
 ## top

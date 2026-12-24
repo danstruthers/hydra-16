@@ -46,6 +46,8 @@ switched off (4.5).
 **Block.** A piece of a disk: 512 bytes on HydraFS (14.5). In HyForth, a numbered 1K piece of a file of blocks
 (20.10).
 
+**BMX.** A kind of picture file, the Commander X16's, which `surf` can show (@26.7).
+
 **Boot.** Starting the computer: everything from the reset to the first prompt (Chapter 7).
 
 **Boot script.** The file `/lib/boot`: the commands init runs as the Hydra starts, which start most of the drivers (7.4).
@@ -141,6 +143,9 @@ inside; Y3 is a bare crystal, whose beats the time chip counts (3.4).
 **Escape sequence.** A few characters starting with ESC that tell a terminal to move the cursor, change colour, and
 so on (13.7).
 
+**Event.** Something that happens at a time a program didn't choose, such as a button pressed. The program says what to
+do when it comes (@26.5).
+
 **Expression.** A calculation, like `ROWS + 1`.
 
 **File.** A named piece of data on a disk. In HydraOS, devices are files too (Chapter 9).
@@ -173,11 +178,17 @@ U29 and U47 (1.4, 4.4).
 
 **Gateware.** The configuration that makes an FPGA chip, like the Vera X's, into a particular circuit.
 
+**Grid.** Pages with links between them, on many computers, which the Hydra shows with `textsurf` and `surf` (@26.1).
+
+**Handler.** A function that a program gives to be called when an event comes (@26.5).
+
 **Hash.** In hylang, a table that finds a value by its name (its key) (21.12).
 
 **Header.** A row of metal pins on a board (3.4). Also the first 48 bytes of a program file, which describe it (27.8).
 
 **Hexadecimal (hex).** Base 16: the digits 0 to 9 and A to F. $FF is 255 (1.6).
+
+**Host.** A computer that has files or pages for others to read (@26.1).
 
 **HydraFS.** The Hydra's file system: the way it keeps files on its disks (14.5).
 
@@ -186,6 +197,8 @@ U29 and U47 (1.4, 4.4).
 **I/O.** Input and output (1.2).
 
 **I²C.** A bus of two wires for talking to small chips, on the I/O header (17.3).
+
+**IDML.** The language the grid's pages are written in: words, with marks such as `~b{bold}` (@26.2).
 
 **Index register.** X or Y: registers for counting, and for stepping through tables (26.3).
 
@@ -205,12 +218,16 @@ U29 and U47 (1.4, 4.4).
 
 **Library.** A collection of words, functions or routines that programs can use.
 
+**Link.** A place in a page that leads to another page (@26.3).
+
 **List.** In hylang, values in order, written in braces or parentheses: the language's main way to keep things
 together (21.6).
 
 **Little-endian.** Keeping a 16-bit number with its low byte first, as the 65C02 does (26.2).
 
 **Login shell.** The shell each window starts with (8.16).
+
+**Look.** In a page of the grid, how one kind of element is shown: its colours, its edge, its place (@26.4).
 
 **Loop.** A part of a program that's done again and again: until a count runs out, or while something stays true
 (19.9, 21.9, 23.8).
@@ -264,6 +281,8 @@ get a note together (7.5).
 metal can: Y1 gives the beat for its clocks, and Y2 the serial port's (1.4, 3.4).
 
 **Page.** 256 bytes of memory, from $xx00 to $xxFF (26.5). Also one 4K page of the kernel's ROM (7.2).
+
+**Page (of the grid).** A file of text in IDML, shown by `textsurf` and `surf` (@26.1).
 
 **Paged ROM.** The Hydra's ROM of up to 4 MB, seen 16K at a time at $A000 (7.2).
 
@@ -363,6 +382,8 @@ does Forth (19.2).
 **String.** Text, as a value in a program.
 
 **Subroutine.** A piece of code that's called with `JSR` and returns with `RTS` (26.10).
+
+**SURF.** The address of a page of the grid, such as `grid!mars/club.idml` (@26.1).
 
 **Surface-mount.** A part soldered onto pads on the board's surface, with no holes. The memory card's RAM chips are
 (3.4).

@@ -62,6 +62,12 @@ node reborn/sim/run.js [options]
 | `--pc-damage F,...` | Damage some of `/pc`'s messages on the serial line, to test that they're sent again: `qN` the Nth message from the Hydra, `rN` the Nth reply |
 | `--9p [HOST:]PORT` | With `-i`: a program on your PC (Linux's `mount -t 9p`) can use the emulated Hydra's files through this network port, as with the PC tool (section 9.10); type `exportfs &` at the Hydra first. HOST is the address it listens on (`127.0.0.1` unless you say). `--9p-log` lists the messages |
 
+**The grid** (section @26.8):
+
+| Option | What it does |
+|---|---|
+| `--grid` | With `-i`: the Hydra can use the grid, at `/grid`. Your PC fetches the pages for it, so any host that your PC can reach will do. `--pc-log` lists what it asks for |
+
 **Looking inside** (for finding bugs in HydraOS itself):
 
 | Option | What it does |
@@ -182,6 +188,7 @@ Don't give the same image to an emulator (`--sd`) while the PC tool has it.
 | `--no-size` | Don't tell the Hydra the window's size |
 | `--win32-input` | As the emulator's (H.1) |
 | `--9p [HOST:]PORT` | Let a 9P program on the PC (Linux's `mount -t 9p`, or `hydra9p.js` below) use the Hydra's files through this network port (section 9.10). With it, the FOLDER can be left out |
+| `--no-grid` | Don't let the Hydra use the grid through this PC (section @26.8). Without this it can, at `/grid`, and the FOLDER can be left out |
 
 Its keys: <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>X</kbd> quits, <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>L</kbd> turns the log
 on or off, <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>S</kbd> says `/pc`'s counts so far (requests, and frames that came
@@ -211,6 +218,21 @@ HOST is the PC tool's address (`127.0.0.1` unless you say), and `-a ANAME` start
 It ends with status 0 if everything worked, 1 if something didn't (it says what, and does the rest), and 2 if the
 command line is wrong. Only one 9P program can use the port at a time. In PowerShell, copy a file that isn't text
 with `get`, not `cat` and `>`, which would make text of it.
+
+**png2bmx.js** makes a picture for the grid's pages (section @26.7): a BMX file, from a PNG:
+
+```text
+node reborn/sim/tools/png2bmx.js IN.png OUT.bmx [--bpp N] [--width N] [--start N] [--dither]
+```
+
+| Option | What it does |
+|---|---|
+| `--bpp N` | How many bits for each dot: 1, 2, 4 or 8, for 2, 4, 16 or 256 colours |
+| `--width N` | Make the picture N dots wide, and as high as fits |
+| `--start N` | The first of the Vera X's colours that it uses |
+| `--dither` | Mix dots of the colours there are to look like more: good for photographs, not for drawings |
+
+A picture can be 640 by 480 dots with 2 or 4 colours, and 320 by 240 with more.
 
 **hysong.js** turns a score (section 15.6) into a ZSM song on the PC, as `play -o` does on the Hydra, and can make a
 VGM file too, to hear it on the PC:

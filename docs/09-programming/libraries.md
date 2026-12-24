@@ -1,9 +1,9 @@
 # Libraries
 
 A **library module** is code in the paged ROM that other programs call, in their own tasks, with their own RAM: it has no
-data, BSS or entries of its own.  The system has four: **`numbers`** and **`math`** (the number system every language
-shares), **`asm`** (the W65C02S's instructions: the assembler and the disassembler) and **`unpack`** (packed banks read
-from a file and unpacked in place).  This page is how a library is called, and each of the system's.
+data, BSS or entries of its own.  The system has six: **`numbers`** and **`math`** (the number system every language
+shares), **`asm`** (the W65C02S's instructions: the assembler and the disassembler), **`unpack`** (packed banks read
+from a file and unpacked in place), and **`idml`** and **`layout`** (the grid's pages read, and laid out in rows).  This page is how a library is called, and each of the system's.
 
 ## Contents
 
@@ -12,6 +12,7 @@ from a file and unpacked in place).  This page is how a library is called, and e
 3. [The number libraries](#the-number-libraries): the stored format, calling them, the entries, errors, bases and text
 4. [The asm library](#the-asm-library)
 5. [The unpack library](#the-unpack-library)
+6. [The IDML libraries](#the-idml-libraries)
 
 ---
 
@@ -215,3 +216,66 @@ reads about a third fewer bytes, and the card's reading is most of the start's t
 * It has no RAM of its own: its pointers are the call registers (`r2`-`r12`), and each bank its buffer.  It leaves the
   last bank read at `$8000`.  A C program finds it with `MODINFO` and calls it with `XCALL`, as
   `reborn/games/dq0/ovunpack.inc` does.
+
+---
+
+## The IDML libraries
+
+**`idml`** and **`layout`** (`reborn/spec/idml.def`) read a page of [the grid](../10-grid.md) and lay it out in rows of
+characters, for a program to draw.  `textsurf` and `surf` are their users.  `idml` has the document and its looks:
+
+| Entry | What it does |
+| :---- | :----------- |
+| `INIT`, `FREE` | The libraries' RAM made ready, first of all; the RAM banks they took given back |
+| `READ` | A document read from an fd (`.A`), in place of the last.  `C` = 1: `.A` the error, and for `E_INVAL`, `r0` the reason (`line 2: ~p{ isn't closed`) |
+| `LOOKS_NEW`, `LOOKS_ADD` | The first looks alone; the looks of the document read last, added |
+| `LOOKS_WANTED` | The SURF of the document's `.A`th `~looks`, from 0: the program fetches it |
+| `FIND` | The element with the id at `r0`: `.A` is `SV_INPUT`, `SV_FORM` or `SV_OTHER` |
+| `CODE` | The `.A`th `~code` of the metadata, as `FIND` would leave it |
+| `SAVE` | The document written to an fd, with that element's content (`.X` = `SV_CONTENT`) or attribute (`SV_ATTR`) another; as a list for hylang (`SV_LIST`); or the element's text (`SV_TEXT`) |
+
+`layout` has it laid out:
+
+| Entry | What it does |
+| :---- | :----------- |
+| `NEW` | After a `READ`: what the last document had is forgotten |
+| `DO` | The document laid out, `IDML_WIDTH` columns wide.  Out: `IDML_ROWS` rows, and `IDML_SEEN` things that can be acted on |
+| `ROW`, `NEXT` | The first run of the row `.A`/`.X`, and the ones after it: characters of one style, their column, length and style in `IDML_X`, `IDML_LEN` and `IDML_STYLE`, the text at `r0` in the RAM bank `.A` |
+| `STYLE`, `COLOUR`, `NEAR` | What a run's style is; a colour by the palettes; the terminal's nearest to it |
+| `ID`, `ACT` | The record of the element with an id; of the *n*th thing that can be acted on |
+| `ATTR` | An attribute of a record's element |
+| `FORM`, `FIELD` | The form that a thing is in; its inputs, one after another |
+| `TITLE` | The page's title |
+
+* **The calls**: in assembly, `idmllib.inc` at the source's top and `idmllib.s` at its end.  `idml_open` finds both libraries and
+  calls `INIT`; then `IDMLCALL IDML_READ` and `LAYOUTCALL LAYOUT_DO`.  There's no binding for C or the languages.
+* **Their RAM** is lent by the caller from `idml_open` on: `IDML_RAM` to `IDML_RAM_END`, `$6E00-$7DFF`.  The program's own must end
+  under it, which is checked as it's linked.  They take RAM banks of the task's for the document, and keep them for the next one.
+* **The order** for a page: `READ`, `LOOKS_NEW`, `LOOKS_ADD` for each document of looks (each `READ` in its turn, and the page last,
+  again), `NEW`, `DO`, then `ROW` and `NEXT` for the rows on the screen.  `DO` again when the width changes, or what's chosen
+  (`IDML_CHOSEN`).
+* **A record** is an element's place in the last layout, in the RAM bank `IDML_IDS`: what it is (`IR_KIND`: `IK_LINK`, `IK_BUTTON`
+  ...), its number, its first row, and whether it's pressed.
+* **Three routines of the program's**, if it gives them, are asked as `DO` runs: `IDML_VISITED` (has this link been followed?),
+  `IDML_VALUES` (what's in this input now?) and `IDML_PICTURES` (how much room has this picture?).
+* A program's **note handler** can't count on its own zero page from `$22` while a call runs.
+
+```
+            .include    "idmllib.inc"
+            ...
+            jsr         idml_open                           ; C = 1: the libraries aren't there
+            lda         fd                                  ; (An open file, at its start)
+            IDMLCALL    IDML_READ
+            bcs         wrong
+            IDMLCALL    IDML_LOOKS_NEW
+            IDMLCALL    IDML_LOOKS_ADD                      ; The page's own looks
+            LAYOUTCALL  LAYOUT_NEW
+            lda         #80
+            sta         IDML_WIDTH
+            LAYOUTCALL  LAYOUT_DO                           ; IDML_ROWS: how many rows
+            lda         #0
+            ldx         #0
+            LAYOUTCALL  LAYOUT_ROW                          ; The first run of the first row
+            ...
+            .include    "idmllib.s"
+```

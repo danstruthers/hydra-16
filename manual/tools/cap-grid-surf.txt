@@ -1,0 +1,24 @@
+## Chapter @26's pictures of surf, on the Vera X's screen (node manual/tools/capture.js manual/tools/cap-grid-surf.txt).
+## What's between Ă and ă is typed on the screen's own keyboard
+#! --vera --smc --rtc
+!quiet
+!raw \r
+!quiet
+cd /ram
+!file samples/grid/jokes.idml
+!file samples/grid/flag.idml
+!file samples/grid/flag.hl
+hylang flag.hl
+cp jokes.idml flag.idml flag.bmx /sram
+ls -l /ram
+!quiet
+!raw Ăsurf /sram/jokes.idml\ră
+!wait 30
+!raw Ă\t\ră
+!quiet
+!png grid-surf
+!raw Ăgflag.idml\ră
+!wait 40
+!quiet
+!png grid-flag
+!raw Ăqă

@@ -1,7 +1,7 @@
 # About This Reference
 
-This is the *Hydra-16 Technical Reference*. Its five chapters cover HyBASIC's keywords, the commands, the system
-calls, HyForth's words and hylang's forms: every one has an entry.
+This is the *Hydra-16 Technical Reference*. Its six chapters cover HyBASIC's keywords, the commands, the system
+calls, HyForth's words, hylang's forms and the grid's pages: every one has an entry.
 
 HyBASIC's keywords, the commands, HyForth's words and hylang's forms and functions were each written out by
 hand. The system calls are made from the kernel's own specification, the file the kernel itself is built
@@ -21,6 +21,7 @@ It assumes the manual has been read, and it says the same thing about every entr
 | 3. System calls | All 96, with every constant and error code |
 | 4. HyForth words | The core and every library, the Hydra's own among them: 294 entries |
 | 5. hylang forms | The special forms, the functions and the libraries: 163 entries |
+| 6. The grid's pages: IDML | The elements, the looks' properties, and a page's code and events |
 
 The manual's other reference appendices (the 65C02's instructions, the character sets, the memory map) are
 not repeated here.

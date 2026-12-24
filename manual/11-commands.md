@@ -962,6 +962,22 @@ start: vid: no such device
 
 The sound driver is running already, and this Hydra has no Vera X for `vid` to look after.
 
+## surf: the grid's pages, with pictures
+
+```text
+surf [page]
+```
+
+Shows the grid's pages on the Vera X's screen, with their pictures, and lets you use the mouse. Otherwise it's the
+same as `textsurf`, below. The `m` key changes to big letters, and back. Chapter @26 is about the grid.
+
+It needs a Vera X, and it must be started on the Vera X's own screen. Without one, it says so:
+
+```session
+/> surf
+surf: there's no Vera X: textsurf shows the grid on any terminal
+```
+
 ## tail: the last lines
 
 ```text
@@ -1002,6 +1018,41 @@ the middle of a pipeline, to keep a copy of what's passing through.
 /> head -2 /ram/progs
 as
 bankrun
+```
+
+## textsurf: the grid's pages
+
+```text
+textsurf [page]
+textsurf [page] - [file]
+```
+
+Shows a page of the grid on any terminal. The page can be a file on the Hydra, such as `/ram/club.idml`, or one on
+another computer, such as `grid!mars/club.idml` (a name with no `/` in front is another computer's). If you leave it
+out, `textsurf` asks for it. Press `?` for its keys, and `q` to leave. Chapter @26 is about the grid and how to write
+pages for it.
+
+With a `-`, it prints the page as plain text. Then it takes its orders from the file, or from its standard input, one to a
+line: a number to follow that link or press that button, `b` to go back, `g` and a page to go to it. Use `/dev/null` for no
+orders:
+
+<!-- session
+cd /ram
+echo '~h1{Snacks}~p{Bring an ~b{apple}.}' >snack.idml
+-->
+
+```session
+/ram> cat snack.idml
+~h1{Snacks}~p{Bring an ~b{apple}.}
+/ram> textsurf /ram/snack.idml - /dev/null
+
+file!/ram/snack.idml
+
+Snacks
+======
+
+Bring an apple.
+
 ```
 
 ## top: the busiest tasks
