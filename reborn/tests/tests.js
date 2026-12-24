@@ -1917,6 +1917,15 @@ const HYWIRE_G = [
   ['(thaw "(fn {x} {x} {a (f 1)})" s)', 'Error: \'thaw\': there\'s code in it that isn\'t a function: (f 1)'],
 ];
 // Stopped runs as text and back, with a collection before every allocation (hylang -g)
+// Scripts of more than 64K (hylong's): lines that say which they are, every eighth using the reader's text for its own, so load has
+// to find its place in the file again; .end: what comes after them, near the 75,000th byte
+function hyLong(counter, end) {
+  const lines = ['(def {' + counter + '} 0)', '(def {' + counter + '-out} 0)',
+    '(fun {' + counter + '-line k x} {do (if (eq k (+ ' + counter + ' 1)) NIL (set! {' + counter + '-out} (+ ' + counter + '-out 1))) (set! {' + counter + '} k)})'];
+  for (let k = 1; k <= 1100; k++) lines.push(('(' + counter + '-line ' + k + (k % 8 ? ' 1)' : ' (read "1"))') + ' ; ').padEnd(67, '.'));
+  return [...lines, ...end(lines.length + 1), ''].join('\n');
+}
+const hySaid = counter => '(print "' + counter + '" ' + counter + ' "lines," ' + counter + '-out "out of order")';
 const HYRUNS_G = [
   ['(def {s} (new-scope {+ list cons len each hash-put def fn pause}))', 'NIL'],
   ['(def {ask} (fn {x} {pause (fn {k} {k})}))', 'NIL'],
@@ -16684,6 +16693,18 @@ module.exports = {
         if (s.called < s.refused / 10 || !s.values) bad.push('only ' + s.called + ' texts could be called, ' + s.values + ' were data: are hyfuzz.js\'s good ones good still?');
         return bad;
       },
+    },
+    {
+      name: 'hylong', what: 'hylang scripts of more than 64K, each line run once and in its order, though what they run uses the reader too (read, load, use: load goes back to its place in the file then): one that loads another past its own 64K, twice, and goes on; a bracket left open past 64K, on its own line',
+      init: 't_rc', cycles: 900e6,
+      get machine() {
+        return { sd: hylangCard(this.name, { 'long.hl': hyLong('long', () => [hySaid('long')]),
+          'outer.hl': hyLong('outer', () => ['(load "long.hl")', '(use "long")', '(outer-line 1101 1)', '(print (read "{2 3}"))', '(outer-line 1102 1)', hySaid('outer')]),
+          'open.hl': hyLong('open', at => ['(open-line 1101 (read "1"))', '(print (list "line" ' + (at + 1) + ')', '(open-line 1102 1)']) }),
+          input: '\u0101cd /sd/0; hylang outer.hl; echo status $status; hylang open.hl; echo status $status\r' };
+      },
+      expect: ['echo status $status\nlong 1100 lines, 0 out of order\nlong 1100 lines, 0 out of order\n{{2 3}}\nouter 1102 lines, 0 out of order\nstatus\n' +
+        'Error: open.hl:1105: missing )\nstatus 1\n%'],
     },
     {
       name: 'hystop', what: 'Ctrl-C to hylang\'s built-ins whose own work never ends or takes minutes (docs/design/plans/SCOPES.md, step 7a): eq, neq, cmp, <, max, elem?, index-of and sort of values that hold themselves, or of 60 levels each the one below twice; range, a long string not found (index-of, str-split, str-replace), copy-file of a file with no end: each the error interrupted; strings that grow past the most (repr, format, str-repeat, str-join ...) ended by it, with no Ctrl-C; a value with no end printed, stopped; then the session as it was',

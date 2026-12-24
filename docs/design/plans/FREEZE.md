@@ -221,8 +221,9 @@ be called.  None crashed hylang, or left it wrong.  Two faults were found, both 
 **Room**, in bytes free: hylang's banks, first to eighth, 9, 2,065, 91, 5, 387, 303, 728 and 3,972; `hywire` 6,216; and 86 of
 its main RAM.
 
-**Found on the way, and left as it was**: hylang keeps only 16 bits of its place in a file it's loading, so a script of more
-than 64K goes wrong if a line past that uses the reader itself.
+**Found on the way, and mended after it**: hylang kept only 16 bits of its place in a file it was loading.  So a script of
+more than 64K went wrong if a line past that used the reader itself (`read`, `thaw`, `load`), since `load` then went back to
+the wrong place.  It keeps 22 bits now, 4 MB (the `hylong` test).
 
 ### **What the user decided** (24 December 2026)
 

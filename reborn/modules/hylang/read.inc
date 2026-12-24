@@ -55,7 +55,7 @@ rd_d:       .res        1                                   ; (A name's length: 
 rd_t:       .res        2
 rd_fd:      .res        1                                   ; The source: RD_TEXT the text as it is; else RD_STR or a file to
 rd_eof:     .res        1                                   ;   refill it from, at its end?, its bytes read so far ...
-rd_total:   .res        2
+rd_total:   .res        3
 rd_one:     .res        1                                   ;   <> 0: an item at a time (read_item's) ...
 rd_inword:  .res        1                                   ;   <> 0: a word being read (from rw: kept as it refills)
 rd_owner:   .res        1                                   ; Whose text it is: a load's fd ($FF: the REPL's, or none)
@@ -127,6 +127,7 @@ read_string:
             stz         rd_eof
             stz         rd_total
             stz         rd_total + 1
+            stz         rd_total + 2
             stz         rd_one
             stz         rd_inword
             jsr         rd_fill
@@ -410,6 +411,8 @@ rd_fill:
             lda         rd_total + 1
             adc         rf_drop + 1
             sta         rd_total + 1
+            bcc         @zero
+            inc         rd_total + 2
             bra         @zero
 @end:
             lda         #1                                  ; (Its end, or an error: no more)

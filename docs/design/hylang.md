@@ -45,7 +45,7 @@ first, with its checks, then in hylang.  What only the Hydra has is checked by a
 | **Buffers** | 8,184 bytes at most | A blob's most |
 | **`buffer-cmp`** | Library code (`hylib.hl`'s), a byte at a time | The table of built-ins is full |
 | **`clock`** | To the tick (5 ms), library code (`hylib.hl`'s) over `clock.start`, the ticks and the time as hylang started, in whole ticks (6 ms a call; about 40 till December 2026, in rationals); a clock set meanwhile (`set-date`) throws it off | danlang's is to the millisecond; the table of built-ins is full |
-| **A file read** | Run an item at a time as it's read, so what comes before a read error has run (danlang reads the whole file first); the error says the line, as danlang's (`file.hl:12: missing )}`: the line of the bracket left open) | The text buffer's 4K, and a file's any length |
+| **A file read** | Run an item at a time as it's read, so what comes before a read error has run (danlang reads the whole file first); the error says the line, as danlang's (`file.hl:12: missing )}`: the line of the bracket left open) | The text buffer's 4K, and a file's any length (to 4 MB) |
 | **Where an error was made** | Not shown: an error that ends a program is its message, without danlang's trace on stderr (the file, the line and the calls it was in), and there's no `-w` (its warnings when `def` or `fun` replaces a built-in or a global of another kind) | Code carries no places: each list's file and line would cost heap for every list read |
 
 ## Made for the Hydra
