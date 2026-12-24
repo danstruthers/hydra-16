@@ -16,12 +16,15 @@
 ; The caller (file.s, in the calling task) cleans the name into its TA_PATH; K_NS_FIND_K takes it (K_RES) and
 ; finds its mount point; K_NS_NEXT_K gives the candidates back, one a call, in the caller's TA_PATH and request
 ; block.  All are KCALLs (.Y = the caller), so the tables need no locks.
+;
+; A name, a candidate and a current directory (each task's, here too: K_CWD) are PATH_MAX characters at most (127); a
+; mount point and the path bound at it, the pool's strings, MOUNT_MAX (63).
 
 .include "kdefs.inc"
 
 .assert     RQ_SPEC = RQ_DEV + 1, error, "K_CAND_DS is RQ_DEV and RQ_SPEC, as they are in a request block"
 .assert     K0_END <= K0_POST, error, "The kernel task's zero page runs into POST's"
-.assert     <K_RES = 0 .and <K_CAND = 0 .and <K_SP = 0, error, "t64 and sp_addr: the tables start on a page"
+.assert     <K_RES = 0 .and <K_CAND = 0 .and <K_CWD = 0 .and <K_SP = 0, error, "t128 and sp_addr: the tables start on a page"
 
 .segment "KCODE_P6"
 
@@ -57,6 +60,9 @@ K_NS_INIT:
             stz         K_SP_REFS,X
             dex
             bpl         :-
+            lda         #'/'                                ; (The kernel task's own directory; the others': task.s)
+            sta         K_CWD
+            stz         K_CWD + 1
             rts
 
 ; Task .X gets an empty namespace of its own (init, at boot; SPAWN_NEWNS), or none if there's no room.  Keeps .X
@@ -69,8 +75,19 @@ K_NS_FRESH:
             rts
 
 ; A child's namespace (FARCALL from K_SPAWN_K: .X = the child, K0_TMP3 = its parent, K0_SPAWNF = SPAWN's flags):
-; its parent's, shared, or (SPAWN_NEWNS) an empty one.  Keeps .X
+; its parent's, shared, or (SPAWN_NEWNS) an empty one; and its current directory: its parent's.  Keeps .X
 K_NS_INHERIT:
+            phx
+            phx
+            lda         K0_TMP3
+            ldx         #>K_CWD
+            jsr         t128
+            jsr         sb_sc
+            pla
+            ldx         #>K_CWD
+            jsr         t128
+            jsr         cwd_set
+            plx
             lda         K0_SPAWNF
             and         #SPAWN_NEWNS
             bne         K_NS_FRESH
@@ -101,14 +118,17 @@ K_NS_EXIT:
 ; ****************************************************************************
 ; Resolving a name
 
-; KCALL: the caller's name (its TA_PATH: clean, absolute or a # name) into its K_RES, and its mount point found.
-; OUT: C = 0, .A = the candidates there are (1 for a # name), .X <> 0 if the name is the mount point itself; or
+; KCALL: the caller's name (its TA_PATH: clean, absolute or a # name), .A long, into its K_RES, and its mount point
+; found.  OUT: C = 0, .A = the candidates there are (1 for a # name), .X <> 0 if the name is the mount point itself; or
 ; C = 1, .A = E_NOENT (no mount point: no namespace, or nothing mounted at /)
 K_NS_FIND_K:
             sty         K0_NC
+            inc         a                                   ; (It and its 0, no more: every byte is 35 cycles)
+            sta         K_CNT
+            stz         K_CNT + 1
             tya
             ldx         #>K_RES
-            jsr         t64                                 ; Its K_RES: the name, from its TA_PATH
+            jsr         t128                                ; Its K_RES: the name, from its TA_PATH
             lda         K0_SC
             sta         K0_SB
             sta         K_PTR
@@ -119,9 +139,6 @@ K_NS_FIND_K:
             sta         K_PTR2
             lda         #>TA_PATH
             sta         K_PTR2 + 1
-            lda         #PATH_MAX + 1
-            sta         K_CNT
-            stz         K_CNT + 1
             lda         K0_NC
             sec
             FARCALL     K_KCOPY
@@ -220,11 +237,8 @@ K_NS_NEXT_K:
             sta         K0_NV
             tya
             ldx         #>K_RES
-            jsr         t64
-            lda         K0_SC                               ; K0_SB: the name
-            sta         K0_SB
-            lda         K0_SC + 1
-            sta         K0_SB + 1
+            jsr         t128
+            jsr         sb_sc                               ; K0_SB: the name
             lda         K_RES_STATE,Y
             cmp         #RS_DEV
             beq         @dev
@@ -284,26 +298,84 @@ K_NS_NEXT_K:
 @noent:
             FAIL        E_NOENT
 
-; KCALL: the caller's current directory (CHDIR): its last name resolved (K_RES) into its TA_CWD
+; KCALL: the caller's current directory (CHDIR): its last name resolved (K_RES) into its K_CWD
 K_NS_CWD_K:
             tya
             ldx         #>K_RES
-            jsr         t64
+            jsr         t128
+            jsr         sb_sc
+            tya
+            ldx         #>K_CWD
+            jsr         t128
+; The current directory at K0_SC = the string at K0_SB.  OUT: C = 0
+cwd_set:
+            ldy         #0
+:
+            lda         (K0_SB),Y
+            sta         (K0_SC),Y
+            beq         :+
+            iny
+            bpl         :-
+:
+            clc
+            rts
+
+; KCALL: the caller's current directory, and its 0, into its TA_PATH (f_path: a relative name goes after it).
+; OUT: C = 0, .A = its length
+K_NS_CWDPATH_K:
+            sty         K0_TMP2
+            lda         #<TA_PATH
+            sta         K_PTR2
+            lda         #>TA_PATH
+            sta         K_PTR2 + 1
+            tya
+            bra         cwd_out
+
+; KCALL: GETCWD: the caller's current directory, and its 0, into its buffer at r0.  OUT: C = 0, .A = its length
+K_NS_GETCWD_K:
+            sty         K0_TMP2
+            tya
+            tax
+; (TASKREAD's TR_CWD: a FARCALL from info.s: task .X's, into the buffer at r0 of its caller, K0_TMP2)
+K_NS_CWD_READ:
+            phx
+            jsr         caller_r0
+            pla
+; Task .A's, to K_PTR2 in task K0_TMP2
+cwd_out:
+            ldx         #>K_CWD
+            jsr         t128
             lda         K0_SC
             sta         K_PTR
             lda         K0_SC + 1
             sta         K_PTR + 1
-            lda         #<TA_CWD
-            sta         K_PTR2
-            lda         #>TA_CWD
-            sta         K_PTR2 + 1
-            lda         #PATH_MAX + 1
-            sta         K_CNT
+            ldy         #$FF                                ; Its length
+:
+            iny
+            lda         (K0_SC),Y
+            bne         :-
+            phy
+            iny
+            sty         K_CNT
             stz         K_CNT + 1
-            tya
+            lda         K0_TMP2
             clc
             FARCALL     K_KCOPY
+            pla
             clc
+            rts
+
+; K_PTR2 = the buffer at r0 of task K0_TMP2 (a KCALL's caller).  Modifies .A, .X, .Y
+caller_r0:
+            ldx         K0_TMP2
+            ldy         T_REGISTER
+            php
+            sei
+            QL_GET      r0
+            sta         K_PTR2
+            QL_GET      r0 + 1
+            sta         K_PTR2 + 1
+            plp
             rts
 
 ; ****************************************************************************
@@ -376,7 +448,8 @@ K_NS_UREL_K:
 
 ; KCALL: BIND.  The caller's TA_PATH = old (clean and absolute).  IN: .A = the flags (MREPL, MBEFORE, MAFTER; and
 ; MCREATE); .X = what's bound: 0 its last candidate (K_CAND), 1 the union at its last name's mount point.  OUT: C = 0;
-; or C = 1, .A = E_INVAL (old isn't absolute; or it's the union bound), E_NSFULL (no room in the tables)
+; or C = 1, .A = E_INVAL (old isn't absolute; or it's the union bound), E_NAMETOOLONG (old, or the candidate's path,
+; over MOUNT_MAX: nothing's changed), E_NSFULL (no room in the tables)
 K_NS_BIND_K:
             sty         K0_NC
             sta         K0_NV
@@ -386,8 +459,14 @@ K_NS_BIND_K:
             lda         K_RES_FROM,Y
             sta         K0_NS2
             jsr         ns_old                              ; Old, into K_NS_PATH
-            bcs         ns_done
+            bcc         ns_bind
+            rts
+
 ns_bind:                                                    ; (MOUNT's way in)
+            jsr         cand_fits                           ; (Before anything's changed)
+            bcc         :+
+            rts
+:
             jsr         ns_own                              ; Its namespace: its own
             bcs         ns_done
             sta         K0_NN
@@ -504,7 +583,7 @@ K_NS_MOUNT_K:
             FARCALL     K_KCOPY
             lda         K0_NC
             ldx         #>K_CAND
-            jsr         t64
+            jsr         t128
             lda         #0
             sta         (K0_SC)
             jsr         ns_old
@@ -568,11 +647,8 @@ K_NS_UNMOUNT_K:
 :
             lda         K0_NC                               ; The candidate's path's string, if there is one
             ldx         #>K_CAND
-            jsr         t64
-            lda         K0_SC
-            sta         K0_SB
-            lda         K0_SC + 1
-            sta         K0_SB + 1
+            jsr         t128
+            jsr         sb_sc
             jsr         sp_find
             bcs         @noent
             sta         K0_NT
@@ -629,8 +705,20 @@ same_ds:
 ; ****************************************************************************
 ; The pieces
 
-; Old: the caller's TA_PATH into K_NS_PATH; it must be absolute.  OUT: C = 0; or C = 1, .A = E_INVAL
+; Old: the caller's TA_PATH (clean, its length still in its F_ROOT: f_clean) into K_NS_PATH; it must be absolute.
+; OUT: C = 0; or C = 1, .A = E_INVAL, or E_NAMETOOLONG (over MOUNT_MAX)
 ns_old:
+            ldx         K0_NC
+            ldy         T_REGISTER
+            php
+            sei
+            QL_GET      F_ROOT
+            plp
+            cmp         #MOUNT_MAX + 1
+            bcs         @long
+            inc         a
+            sta         K_CNT
+            stz         K_CNT + 1
             lda         #<K_NS_PATH
             sta         K_PTR
             lda         #>K_NS_PATH
@@ -639,9 +727,6 @@ ns_old:
             sta         K_PTR2
             lda         #>TA_PATH
             sta         K_PTR2 + 1
-            lda         #PATH_MAX + 1
-            sta         K_CNT
-            stz         K_CNT + 1
             lda         K0_NC
             sec
             FARCALL     K_KCOPY
@@ -653,6 +738,29 @@ ns_old:
 
 @inval:
             FAIL        E_INVAL
+
+@long:
+            FAIL        E_NAMETOOLONG
+
+; What's to be bound (K0_NW: 0 the caller's candidate, else a union's members, there already) fits the strings?
+; OUT: C = 0; or C = 1, .A = E_NAMETOOLONG
+cand_fits:
+            lda         K0_NW
+            bne         @yes
+            lda         K0_NC
+            ldx         #>K_CAND
+            jsr         t128
+            ldy         #MOUNT_MAX                          ; (Its 0, among the first MOUNT_MAX + 1 bytes)
+:
+            lda         (K0_SC),Y
+            beq         @yes
+            dey
+            bpl         :-
+            FAIL        E_NAMETOOLONG
+
+@yes:
+            clc
+            rts
 
 ; The candidate: entry .X's device, spec and path, then the rest of the name at K0_SB (a /, or nothing), into the
 ; caller's K_CAND and K_CAND_DS, and to the caller (cand_out).  .X's flags go back with it
@@ -718,15 +826,14 @@ cand_dev:
 cand_path:
             lda         K0_NC
             ldx         #>K_CAND
-            jsr         t64                                 ; K0_SC: its K_CAND
+            jsr         t128                                ; K0_SC: its K_CAND
             ldy         #0
 @path:
             lda         (K0_SA),Y
             beq         @rest
             sta         (K0_SC),Y
             iny
-            cpy         #PATH_MAX
-            bcc         @path
+            bpl         @path                               ; (MOUNT_MAX at most)
 @long:
             FAIL        E_NAMETOOLONG
 
@@ -774,7 +881,7 @@ cand_path:
 cand_out:
             lda         K0_NC
             ldx         #>K_CAND
-            jsr         t64
+            jsr         t128
             lda         K0_SC
             sta         K_PTR
             lda         K0_SC + 1
@@ -783,7 +890,8 @@ cand_out:
             sta         K_PTR2
             lda         #>TA_PATH
             sta         K_PTR2 + 1
-            lda         #PATH_MAX + 1
+            lda         K0_NL                               ; (It and its 0)
+            inc         a
             sta         K_CNT
             stz         K_CNT + 1
             lda         K0_NC
@@ -1031,11 +1139,8 @@ add_cand:
             phy
             lda         K0_NC                               ; Its path: the candidate's
             ldx         #>K_CAND
-            jsr         t64
-            lda         K0_SC
-            sta         K0_SB
-            lda         K0_SC + 1
-            sta         K0_SB + 1
+            jsr         t128
+            jsr         sb_sc
             jsr         sp_get
             ply
             bcs         @undo
@@ -1260,9 +1365,9 @@ sp_get:
             sta         (K0_SA),Y
             beq         :+
             iny
-            cpy         #PATH_MAX
+            cpy         #MOUNT_MAX
             bcc         :-
-            lda         #0                                  ; (Never longer)
+            lda         #0                                  ; (Never longer: ns_old, ns_bind)
             sta         (K0_SA),Y
 :
             txa
@@ -1373,15 +1478,7 @@ K_NSINFO_K:
             sta         K_PTR
             lda         #>K_XBUF
             sta         K_PTR + 1
-            ldx         K0_TMP2
-            ldy         T_REGISTER
-            php
-            sei
-            QL_GET      r0
-            sta         K_PTR2
-            QL_GET      r0 + 1
-            sta         K_PTR2 + 1
-            plp
+            jsr         caller_r0
             lda         #NI_SIZE
             sta         K_CNT
             stz         K_CNT + 1
@@ -1401,7 +1498,7 @@ ni_str:
             beq         @done
             inx
             iny
-            cpy         #PATH_MAX
+            cpy         #MOUNT_MAX
             bne         :-
             stz         K_XBUF,X
 @done:
@@ -1442,21 +1539,23 @@ sp_rel:
             plx
             rts
 
-; K0_SC = task .A's 64 bytes in the table at page .X (K_RES, K_CAND).  Keeps .Y
-t64:
-            pha
-            lsr
-            lsr
+; K0_SC = task .A's 128 bytes in the table at page .X (K_RES, K_CAND, K_CWD).  Keeps .Y
+t128:
             stx         K0_SC + 1
+            stz         K0_SC
+            lsr
+            ror         K0_SC
             clc
             adc         K0_SC + 1
             sta         K0_SC + 1
-            pla
-            and         #3
-            lsr
-            ror
-            ror
-            sta         K0_SC
+            rts
+
+; K0_SB = K0_SC.  Keeps .X, .Y
+sb_sc:
+            lda         K0_SC
+            sta         K0_SB
+            lda         K0_SC + 1
+            sta         K0_SB + 1
             rts
 
 .segment "KRODATA_P6"

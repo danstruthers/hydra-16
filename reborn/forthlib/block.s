@@ -32,7 +32,7 @@ bc_next:    .res        1                                   ; The slot taken nex
 bk_bufi:    .res        1                                   ; (A buffer, and a slot, a moment)
 bk_sloti:   .res        1
 bk_fd:      .res        1                                   ; The block file's fd ($FF: not open) ...
-bk_name:    .res        64                                  ;   its name (counted; none: blocks.fb)
+bk_name:    .res        PATH_SIZE                           ;   its name (counted; none: blocks.fb)
 bk_cur:     .res        1                                   ; The buffer given last (0, 1) ...
 bk_used:    .res        2                                   ;   each one's: <> 0, a block's ...
 bk_upd:     .res        2                                   ;   <> 0, UPDATEd ...
@@ -233,13 +233,13 @@ openblocks:                                                 ; ( c-addr u -- ): t
             lda         #$FF
             sta         bk_fd
 :
-            lda         dhi,x                               ; (63 characters at most)
+            lda         dhi,x                               ; (One past PATH_MAX at most: refused, not cut)
             bne         @long
             lda         dlo,x
-            cmp         #64
+            cmp         #PATH_MAX + 2
             bcc         :+
 @long:
-            lda         #63
+            lda         #PATH_MAX + 1
 :
             sta         bk_name
             sta         cnt

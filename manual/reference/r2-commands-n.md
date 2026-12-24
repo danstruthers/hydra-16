@@ -860,9 +860,10 @@ bind [-a | -b] [-c] new old
 
 Makes the directory or file *new* appear at the name *old* in this shell's namespace (Chapter 9). With no
 option *new* replaces what was at *old*; `-a` adds it after what is there, making a union directory, and `-b`
-before. `-c` lets files be created in it through the union.
+before. `-c` lets files be created in it through the union. Each of the two paths can be at most 63 characters long; a
+path that goes through *old* can still have 127.
 
-Status: `not found` if either name doesn't exist.
+Status: `not found` if either name doesn't exist; `name too long`.
 
 ### builtin
 

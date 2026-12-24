@@ -10,7 +10,7 @@
 (def {test-file} "hydra")
 
 ; the system
-(check ((sysinfo) :abi) 1)
+(check ((sysinfo) :abi) 2)
 (check (> ((sysinfo) :ram-modules) 0) T)
 (check (qexpr? ((sysinfo) :free-tasks)) T)
 (check ((fst (mods)) :name) "init")
@@ -91,7 +91,7 @@
 
 ; system calls: sys- and a call's name, its arguments and its value as spec/api.def's hl: line has them, bound as
 ; it's first looked up (sys partially applied to the name); (sys :name arg...) the same
-(check (fst (sys-sysinfo)) 1)
+(check (fst (sys-sysinfo)) 2)
 (check (sys-errstr 32) "not found")
 (check (sys-getpid) (pid))
 (check (sys :getpid) (pid))

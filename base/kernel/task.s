@@ -315,9 +315,8 @@ K_TASK_SETUP:
             bpl         :-
             ldy         #HX_ABI
             lda         (r0),Y
-            beq         @bad
-            cmp         #ABI_VERSION + 1
-            bcc         @header                             ; (Not built for a later kernel)
+            cmp         #ABI_VERSION
+            beq         @header                             ; (Built for this kernel)
 @bad:
             stz         T_REGISTER
             plp
@@ -345,7 +344,7 @@ K_TASK_SETUP:
             stz         T_REGISTER                          ; ---- Back (a moment)
             plp
             lda         #$FF                                ; Its fds: closed (SPAWN gives a program those its map
-            php                                             ;   names); its directory: /
+            php                                             ;   names)
             sei
             stx         T_REGISTER                          ; ---- The new task
             .repeat     FD_MAX / 2, I
@@ -359,12 +358,21 @@ K_TASK_SETUP:
             .repeat     FD_MAX / 2, I
             sta         TA_FD + FD_MAX / 2 + I
             .endrepeat
-            lda         #'/'
-            sta         TA_CWD
-            stz         TA_CWD + 1
             stz         TA_ARGS                             ; (No arguments: SPAWN's come after)
             stz         T_REGISTER                          ; ---- Back (a moment)
             plp
+            stz         K_PTR                               ; Its directory: / (K_CWD + 128 * it; a program's is then
+            txa                                             ;   its parent's: ns.s, K_NS_INHERIT)
+            lsr
+            ror         K_PTR
+            clc
+            adc         #>K_CWD
+            sta         K_PTR + 1
+            lda         #'/'
+            sta         (K_PTR)
+            ldy         #1
+            lda         #0
+            sta         (K_PTR),Y
             lda         K0_NEWBANK
             cmp         #$FF
             bne         :+

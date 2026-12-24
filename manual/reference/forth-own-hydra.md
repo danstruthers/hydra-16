@@ -16,7 +16,8 @@ strings are an address and a length. These two convert between them.
 
 `>z` copies a string, puts a zero after it, and leaves the copy's address, ready for a `sys-` word. The copy
 is in one of two buffers, used in turn, so two names can be held at once, for a call that takes two; a
-third `>z` overwrites the first. A string can be 127 characters at most.
+third `>z` overwrites the first. A string can be 128 characters at most: one more than the longest name, so that
+too long a name is refused, not cut short.
 
 `zcount` goes the other way: given the address of a zero-terminated string, it leaves that address and the
 number of characters before the zero.

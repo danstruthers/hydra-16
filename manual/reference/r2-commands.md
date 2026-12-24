@@ -18,7 +18,7 @@ say so.
 other arguments. `-` alone is not an option, and unless an entry says otherwise it is not standard input either:
 it is a file called `-`.
 
-**Paths.** A path in an argument can be at most 63 characters long once it has been made absolute.
+**Paths.** A path in an argument can be at most 127 characters long once it has been made absolute.
 
 **Standard input.** The programs that read files read standard input when they are given none, which is how
 they are used in a pipe.
@@ -367,7 +367,7 @@ Each is printed as `cp: name: reason`, where *name* is the file that could not b
 | `not a directory` | Several *from*s, and the last name isn't a directory |
 | `the same file` | *from* and *to* are one file |
 | `read-only` | The destination's disk can't be written (`/rom`) |
-| `name too long` | The destination's path would pass 63 characters |
+| `name too long` | The destination's path would pass 127 characters |
 
 Any other reason is the system's own error message for what failed (Appendix G): a full disk, for one.
 

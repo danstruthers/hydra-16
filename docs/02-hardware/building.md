@@ -195,7 +195,7 @@ Turn the power on.  Within a second the terminal shows the kernel's banner and P
 drivers then start, one task each, and the login shell's prompt comes up:
 
 ```
-Hydra-16: kernel 0.1, ABI 1
+Hydra-16: kernel 0.1, ABI 2
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
 RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
 POST ok
@@ -215,7 +215,7 @@ script](../03-base/boot.md#hydraoss-boot-script).  With a Vera X and its keyboar
 screen instead, and the terminal says `press Enter for a shell`.)  With the base's ROMs, Woz's monitor comes up instead:
 
 ```
-Hydra-16: kernel 0.1, ABI 1
+Hydra-16: kernel 0.1, ABI 2
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
 RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
 POST ok

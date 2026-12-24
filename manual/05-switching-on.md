@@ -138,7 +138,7 @@ the Hydra starts to talk:
 -->
 
 ```session
-Hydra-16: kernel 0.1, ABI 1
+Hydra-16: kernel 0.1, ABI 2
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
 RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
 POST ok
@@ -165,7 +165,7 @@ Congratulations: you've built a computer! Here's what the messages mean (Chapter
 
 | Message | What it means |
 |---|---|
-| `Hydra-16: kernel 0.1, ABI 1` | The **kernel**, the heart of HydraOS, has started. |
+| `Hydra-16: kernel 0.1, ABI 2` | The **kernel**, the heart of HydraOS, has started. |
 | `POST ...` and `RAM ...` | The **power-on self test** has checked the Hydra's memory. A `0` everywhere means all is well... |
 | `POST ok` | ...and so does this. |
 | `RAM modules: 03` | It found three RAM modules, on the memory card in memory slot 0. (Each card in memory slots 1 to 3 adds four more.) |
@@ -338,7 +338,7 @@ hwtest
 /> hwtest
 hwtest: the system starts again, into the hardware test
 
-Hydra-16: kernel 0.1, ABI 1
+Hydra-16: kernel 0.1, ABI 2
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
 RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000 20:0/00/0000
 POST ok

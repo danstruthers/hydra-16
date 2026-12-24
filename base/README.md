@@ -17,7 +17,7 @@ Booted on its own, it is three tasks and a monitor:
 The rest of the tasks, 2 to D, are free for whatever runs on it.
 
 ```
-Hydra-16: kernel 0.1, ABI 1
+Hydra-16: kernel 0.1, ABI 2
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
 RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000
 POST ok

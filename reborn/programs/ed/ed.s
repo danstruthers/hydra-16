@@ -32,7 +32,7 @@ c:          .res        2                                   ;   and count
 n:          .res        2                                   ; A number
 
 .bss
-name:       .res        PATH_MAX + 1                        ; The file's name ("": none yet)
+name:       .res        PATH_MAX + 2                        ; The file's name ("": none yet)
 line:       .res        LINE_MAX + 1                        ; A line typed (zero-terminated, no LF)
 ibuf:       .res        256                                 ; fd 0, read ahead ...
 ilen:       .res        1                                   ;   its bytes ...
@@ -349,7 +349,7 @@ c_write:
             sta         name,X
             inx
             iny
-            cpx         #PATH_MAX
+            cpx         #PATH_MAX + 1                       ; (One too many: refused, not cut)
             bne         :-
 :
             stz         name,X

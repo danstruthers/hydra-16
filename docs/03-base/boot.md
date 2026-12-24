@@ -67,8 +67,8 @@ It can't use the stack while it does this: changing `T` changes the stack page u
 * **The bring-up console**: the serial port, polled, at 9600 8N1 (`cons.s`).  Everything the kernel prints until a
   console driver takes the port over goes out this way, and it's also kept in the kernel's message buffer
   ([below](#after-the-boot-the-kernels-messages)).
-* **The banner**: `Hydra-16: kernel 0.1, ABI 1`.  The ABI is the system calls' version: a program built for ABI 1 runs on
-  any kernel that says 1.
+* **The banner**: `Hydra-16: kernel 0.1, ABI 2`.  The ABI is the version of the system calls and of what programs share
+  with the kernel: a program or a module built for ABI 2 runs on any kernel that says 2, and on no other (`E_NOEXEC`).
 * **POST** (`post.s`): it checks that the tasks' RAM is kept apart (the `T` lines), that the shared RAM is shared,
   the `W` lines, and every RAM bank chip's lines, and finds the modules: the 2 MB chips on the memory cards, up to 15
   (memory slot 0's card has modules 0-2 and the shared RAM; memory slots 1-3 hold 3-6, 7-10 and 11-14).  [Building

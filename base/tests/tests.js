@@ -51,7 +51,7 @@ module.exports = {
     {
       name: 'base', what: 'the base boots: POST, ser in task F, wozmon (the monitor) in task 1 as init, its prompt',
       init: 'wozmon', cycles: 20e6,
-      expect: ['Hydra-16: kernel 0.1, ABI 1', 'POST ok', 'task F: ser', 'task 1: wozmon', 'Hydra-16 monitor (Woz\'s)', '\nT1 00> '],
+      expect: ['Hydra-16: kernel 0.1, ABI 2', 'POST ok', 'task F: ser', 'task 1: wozmon', 'Hydra-16 monitor (Woz\'s)', '\nT1 00> '],
     },
     {
       name: 'post-15', what: 'POST and the kernel\'s count with fifteen RAM modules (a 2.0A board\'s four memory cards), each one\'s first bank tested',
@@ -171,6 +171,18 @@ module.exports = {
     {
       name: 'ns', what: 'namespaces: BIND, MOUNT, UNMOUNT, unions and union directories, CHDIR, clean names, inheritance',
       init: 't_ns', modules: ['t_child', 't_srv'], cycles: 40e6,
+    },
+    {
+      name: 'path', what: 'paths of 127 characters (PATH_MAX): OPEN, STAT, CREATE, REMOVE, CHDIR, a relative name after a long current directory, a child\'s; FD2PATH, TR_FD and /proc/N/fd with one; 128 refused; a mount point and a bound path of 63 (MOUNT_MAX), and 64 refused with the namespace as it was; what an OPEN and a SPAWN take',
+      init: 't_path', modules: ['t_child', 't_srv', 't_long'], cycles: 60e6,
+      budgets: [
+        { what: 'OPEN and CLOSE, a name of 12 characters', from: '<open12', to: 'open12>', per: 32, max: 30500 },
+        { what: 'OPEN and CLOSE, a name of 60 characters', from: '<open60', to: 'open60>', per: 32, max: 41000 },
+        { what: 'OPEN and CLOSE, a relative name (5 characters, in a directory of 7)', from: '<openrel', to: 'openrel>', per: 32, max: 32500 },
+        { what: 'OPEN and CLOSE, a # name of 9 characters', from: '<opendev', to: 'opendev>', per: 32, max: 15500 },
+        { what: 'SPAWN and WAIT, a program that ends at once', from: '<spawn', to: 'spawn>', per: 8, max: 58500 },
+        { what: 'SPAWN and WAIT, from a directory of 100 characters', from: '<spawnlong', to: 'spawnlong>', per: 8, max: 65000 },
+      ],
     },
     {
       name: 'proc', what: '/proc/N\'s mem (its RAM, bank, ROMs, the I/O area), ram (its banks), regs, env, note and fd (FD2PATH, TR_FD); ctl\'s stop and start; the kernel task\'s and a driver\'s refused',

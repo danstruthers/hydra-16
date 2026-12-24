@@ -145,7 +145,10 @@ K_TASKREAD_K:
 
 :
             cmp         #TR_CWD
-            beq         @cwd
+            bne         @args
+            FARCALL     K_NS_CWD_READ                       ; (Its current directory: the kernel's, ns.s: .X = the task)
+            rts
+
 @args:
             php
             sei
@@ -162,17 +165,6 @@ K_TASKREAD_K:
 @srch:
             FAIL        E_SRCH
 
-@cwd:
-            php
-            sei
-            stx         T_REGISTER                          ; ---- The task
-            lda         TA_CWD,Y
-            stz         T_REGISTER                          ; ---- Back
-            plp
-            sta         K_XBUF,Y
-            iny
-            cpy         #PATH_MAX + 1
-            bne         @cwd
 @copy:
             sty         K_CNT                               ; To the caller's buffer
             stz         K_CNT + 1
@@ -251,17 +243,12 @@ K_TASKREAD_K:
             cmp         #CH_MAX
             bcs         @badf                               ; ($FF: closed)
             tax                                             ; .X = the channel
-            lsr                                             ; K_PTR = its name, K_CH_NAME + 64 * it
+            stz         K_PTR                               ; K_PTR = its name, K_CH_NAME + 128 * it
             lsr
+            ror         K_PTR
             clc
             adc         #>K_CH_NAME
             sta         K_PTR + 1
-            txa
-            and         #3
-            lsr
-            ror
-            ror
-            sta         K_PTR
             ldy         #PATH_MAX
 :
             lda         (K_PTR),Y
