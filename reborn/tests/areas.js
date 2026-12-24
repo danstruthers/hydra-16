@@ -77,6 +77,9 @@ const rules = [
   ['reborn/sim/lib/dq0meaning.js', ['dq0']],
   ['reborn/sim/lib/hubown.js', ['dq0']],
   ['reborn/sim/lib/pchost.js', ['pc', 'word:pcHost']],
+  ['reborn/tests/gridhost.js', ['word:gridOf']],
+  ['reborn/sim/lib/gridfs.js', ['word:gridOf']],
+  ['reborn/sim/lib/pcserve.js', ['pc', 'word:pcHost']],
   ['reborn/sim/lib/pcproto.js', ['pc', 'word:pcHost']],
   ['reborn/sim/lib/xmpeer.js', ['word:createXmodemPeer']],
   [/^reborn\/sim\/lib\/(ninep|p9bridge)\.js$/, ['word:p9Host']],         // (9P: the tests' client, the bridge)

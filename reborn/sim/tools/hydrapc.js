@@ -6,6 +6,8 @@
 // in (lib/pcproto.js) go between those bytes, and don't show.  The folder's files are served as tools/pcfs.js says;
 // nothing outside it is reached.  It
 // serves either system: the old one (the protocol's version 1) or HydraOS (version 2), as the Hydra's attach says.
+// Beside /pc it serves /grid: documents of other hosts, which this PC fetches over TCP (/grid/cern.ch/hello.idml is
+// grid!cern.ch/hello.idml: lib/gridfs.js, docs/design/plans/GRID.md), only those the Hydra asks for.
 // And the other way round, with --9p: the PC mounts the Hydra's files, a 9P client here (Linux's mount, 9pfuse,
 // Plan 9's) talking to the Hydra's exportfs through this tool's bridge (lib/p9bridge.js, docs/design/plans/9P.md),
 // its messages in frames of their own on the same line.
@@ -18,7 +20,7 @@
 //                   The image is whole on the PC after each request, so it can be copied whenever the Hydra isn't
 //                   writing; don't give it to an emulator as a card (--sd) at the same time.  A file that can't be
 //                   written is served read-only
-//                   (No FOLDER, with --9p: no /pc, only 9P).  A folder's name too long for the Hydra (over 31
+//                   (No FOLDER: no /pc, only /grid, and 9P with --9p).  A folder's name too long for the Hydra (over 31
 //                   bytes) is shown by a short name of its own, which opens it (its start, ~, 6 hex digits, its
 //                   extension: tools/pcfs.js)
 //   --drives        in place of FOLDER: all this PC's drives, each at /pc by its letter (/pc/c, /pc/d ...: the
@@ -30,6 +32,7 @@
 //                   127.0.0.1 /mnt/hydra
 //   --read-only     the Hydra can't change the folder (or the image): its writes, creates, removes and renames are
 //                   refused
+//   --no-grid       no /grid: the Hydra can't have this PC fetch from other hosts
 //   --baud N        the line's rate (default 9600, the Hydra's at boot)
 //   --log           list the requests as they're served (opens, creates, removes, renames, errors) on stderr, and
 //                   9P's messages
@@ -68,6 +71,8 @@ const path = require('path');
 const P = require('../lib/pcproto.js');
 const W32 = require('../../../base/sim/lib/win32in.js');
 const { createPcFs } = require('./pcfs.js');
+const { createGrid } = require('../lib/gridfs.js');
+const { createPcServer } = require('../lib/pcserve.js');
 const B9 = require('../lib/p9bridge.js');
 
 const QUIET_MS = 100;                                         // A frame that stops this long isn't one: its bytes show
@@ -77,18 +82,19 @@ const HELD_MS = 10000;                                        // After an XOFF w
 
 function usage(msg) {
   if (msg) console.error('hydrapc: ' + msg);
-  console.error('Usage: node hydrapc.js PORT [FOLDER|IMAGE|--drives] [--9p [HOST:]PORT] [--read-only] [--baud N] [--log] [--no-size] [--win32-input]   (node hydrapc.js --list: the ports)');
+  console.error('Usage: node hydrapc.js PORT [FOLDER|IMAGE|--drives] [--9p [HOST:]PORT] [--read-only] [--no-grid] [--baud N] [--log] [--no-size] [--win32-input]   (node hydrapc.js --list: the ports)');
   console.error('       FOLDER: a folder on this PC; IMAGE: a HydraFS image file (a card\'s image): the Hydra sees either at /pc');
   console.error('       --drives: all this PC\'s drives, each at /pc by its letter (/pc/c, /pc/d ...)');
   console.error('       --9p: a 9P client (Linux\'s mount) on that TCP port mounts the Hydra\'s files (exportfs & at the Hydra)');
   process.exit(1);
 }
 
-const opt = { baud: 9600, readOnly: false, log: false, list: false, size: true, win32: false, args: [] };
+const opt = { baud: 9600, readOnly: false, grid: true, log: false, list: false, size: true, win32: false, args: [] };
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
   if (a === '--read-only') opt.readOnly = true;
+  else if (a === '--no-grid') opt.grid = false;
   else if (a === '--drives') opt.drives = true;
   else if (a === '--log') opt.log = true;
   else if (a === '--list') opt.list = true;
@@ -110,7 +116,7 @@ if (opt.list) {
     for (const p of ports) console.log(p.path + (p.manufacturer ? '  ' + p.manufacturer : '') + (p.friendlyName ? '  ' + p.friendlyName : ''));
   });
 } else {
-  if (opt.args.length !== (opt.drives ? 1 : 2) && !(opt.args.length === 1 && opt.ninep)) usage();
+  if (opt.args.length !== (opt.drives ? 1 : 2) && !(opt.args.length === 1 && (opt.ninep || opt.grid))) usage();
   run(opt.args[0], opt.args[1]);
 }
 
@@ -118,13 +124,18 @@ function run(portName, folder) {
   const stdin = process.stdin, stdout = process.stdout, tty = stdin.isTTY;
   let logOn = opt.log, naks = 0, givenUp = 0;
   const log = t => { if (logOn) process.stderr.write('[pc] ' + t + '\r\n'); };
-  const counts = () => { if (!fsrv) return bridge.report(); const s = fsrv.stats; return '/pc: ' + s.requests + ' request(s), ' + s.attaches + ' attach(es), ' + naks + ' frame(s) from the Hydra damaged (asked again), ' + givenUp + ' stopped part-way (shown as text), ' + s.repeats + ' repl' + (s.repeats === 1 ? 'y' : 'ies') + ' lost (asked for again)' + (bridge ? '; ' + bridge.report() : ''); };
+  const counts = () => { if (!fsrv) return [grid, bridge].filter(x => x).map(x => x.report()).join('; '); const s = fsrv.stats; return '/pc: ' + s.requests + ' request(s), ' + s.attaches + ' attach(es), ' + naks + ' frame(s) from the Hydra damaged (asked again), ' + givenUp + ' stopped part-way (shown as text), ' + s.repeats + ' repl' + (s.repeats === 1 ? 'y' : 'ies') + ' lost (asked for again)' + (grid ? '; ' + grid.report() : '') + (bridge ? '; ' + bridge.report() : ''); };
   const say = t => stdout.write('\r\n[hydrapc] ' + t + '\r\n');
   let fsrv = null, bridge = null;
   if (folder || opt.drives) {
     try { fsrv = createPcFs({ root: folder, drives: opt.drives, readOnly: opt.readOnly, log }); }
     catch (e) { usage(e.message); }
   }
+  // /pc and /grid: the replies to the port; /grid's time looked at every 50 ms (a slow host's "not yet")
+  const clock = () => Date.now() / 1000;
+  const grid = opt.grid ? createGrid({ now: clock, log: t => log('grid: ' + t) }) : null;
+  const server = createPcServer({ fsrv, grid, now: clock, send: (payload, tag) => { if (port.isOpen) port.write(Buffer.from(P.encode(P.T_REPLY, tag, payload))); } });
+  if (grid) setInterval(() => server.tick(), 50).unref();
   // 9P: the bridge, its frames to the port; its time looked at every 200 ms (its resends)
   if (opt.ninep) {
     bridge = B9.createBridge({ baud: opt.baud, now: () => Date.now() / 1000, log: t => log('9P: ' + t),
@@ -137,7 +148,7 @@ function run(portName, folder) {
     if (err) { console.error('hydrapc: ' + portName + ': ' + err.message); process.exit(1); }
     port.set({ rts: true, dtr: true }, e => {                  // (The Hydra sends only while its CTS, our RTS, is on)
       if (e) say('RTS and DTR not set (' + e.message + '): the Hydra may not send');
-      say('the Hydra on ' + portName + ' at ' + opt.baud + ' baud; ' + (fsrv ? '/pc is ' + fsrv.what + (fsrv.readOnly ? ' (read-only)' : '') : 'no /pc') +
+      say('the Hydra on ' + portName + ' at ' + opt.baud + ' baud; ' + (fsrv ? '/pc is ' + fsrv.what + (fsrv.readOnly ? ' (read-only)' : '') : 'no /pc') + (grid ? ', /grid other hosts' : '') +
         '.  Ctrl-A x quits, Ctrl-A l the log, Ctrl-A s the counts.');
       port.write(Buffer.from(P.RESET));                       // (A frame cut short when the tool last stopped: dropped)
       tellSize();
@@ -182,11 +193,11 @@ function run(portName, folder) {
   const reader = P.createReader({ types: [P.T_ATTACH, P.T_REQ, B9.T_9P, B9.T_9NAK, B9.T_9WAIT], onFlow: flow, flowTypes: [B9.T_9P, B9.T_9NAK, B9.T_9WAIT],
     onFrame: f => {
       if (B9.isNine(f.type)) { if (bridge) bridge.frame(f); return; }   // (9P's: to the bridge; none without --9p)
-      if (!fsrv) return;                                      // (No /pc: the Hydra's request unanswered, its i/o error)
+      if (!fsrv && !grid) return;                             // (No /pc: the Hydra's request unanswered, its i/o error)
       if (f.type === P.T_ATTACH) reader.flowIn(f.payload.length > 1 && (f.payload[1] & P.STUFFS));
-      port.write(Buffer.from(P.encode(P.T_REPLY, f.tag, f.type === P.T_ATTACH ? fsrv.attach(f.payload) : fsrv.request(f.tag, f.payload))));
+      if (f.type === P.T_ATTACH) server.attach(f.tag, f.payload); else server.request(f.tag, f.payload);
     },
-    onBad: f => { if (B9.isNine(f.type)) { if (bridge) bridge.bad(f); return; } if (!fsrv) return; naks++; log('a frame from the Hydra came damaged (tag ' + f.tag + '): asked for it again'); port.write(Buffer.from(P.encode(P.T_NAK, f.tag))); } });
+    onBad: f => { if (B9.isNine(f.type)) { if (bridge) bridge.bad(f); return; } if (!fsrv && !grid) return; naks++; log('a frame from the Hydra came damaged (tag ' + f.tag + '): asked for it again'); port.write(Buffer.from(P.encode(P.T_NAK, f.tag))); } });
   // A frame that stops for QUIET_MS isn't one: its bytes are shown.  But a timer that comes due while this program was
   // held up (its output waiting on the window, text being selected in it, the disk) runs before the port's bytes that
   // came meanwhile are read: a whole frame, its second half already here, was thrown on the screen and never answered
@@ -249,8 +260,8 @@ function run(portName, folder) {
     if (done) return;
     done = true;
     say(why);
-    if ((fsrv && (fsrv.stats.requests || fsrv.stats.attaches)) || naks || givenUp || (bridge && bridge.stats.messages)) say(counts());
-    if (fsrv) fsrv.close();
+    if ((fsrv && (fsrv.stats.requests || fsrv.stats.attaches)) || (grid && grid.stats.connections) || naks || givenUp || (bridge && bridge.stats.messages)) say(counts());
+    server.close();
     if (w32) stdout.write(W32.DISABLE);
     if (tty) stdin.setRawMode(false);
     if (!port.isOpen) process.exit(0);                     // What's on its way goes first (not a frame cut short)

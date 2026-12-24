@@ -40,3 +40,4 @@ bind -a /rom/lib /lib
 
 # the PC
 mount '#P' /pc              # a folder on the PC, through the serial port (the PC tool)
+mount '#P' /grid grid        # documents of other hosts: /grid/HOST/PATH, and HOST!PORT (the PC tool fetches them)

@@ -1841,7 +1841,7 @@ redir_apply:
             jsr         OPEN
             bcc         @append
             cmp         #E_NOENT
-            bne         @opened
+            bne         @failed                             ; (C is the compare's now, not OPEN's)
             LDR         r0, pathbuf
             lda         #O_WRITE
             ldx         #0

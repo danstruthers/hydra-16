@@ -26,6 +26,7 @@ const path = require('path');
 const hydrafs = require('../sim/tools/hydrafs.js');
 const { createXmodemPeer } = require('../sim/lib/xmpeer.js');
 const numtest = require('./numtest.js');
+const { gridOf } = require('./gridhost.js');               // (/grid's hosts, no network)
 const { VT, DEC_ASCII } = require('../../base/sim/lib/vt.js');
 const { createWin32Input } = require('../../base/sim/lib/win32in.js');
 const { defaultModules } = require('../../base/sim/lib/machine.js');
@@ -300,6 +301,7 @@ const TOOL_LINES = [
     "bind -a '#fs/lib' /lib",
     "bind -a '#fx/lib' /lib",
     "bind '#P' /pc",
+    "mount '#P' /grid grid",
   ].join('\n')],
   ["ps -a","task  state   parent     cpu group  name\n   0  ready   -",true],
   ["mods", [
@@ -1213,6 +1215,49 @@ function hfsVolumeChecks(dir) {
   } catch (e) { f.push('hydrafs.js\'s Volume: ' + e.message); } finally { v.close(); }
   return f;
 }
+// The grid test's hosts (tests/gridhost.js) and lines: each verb of the grid's as the files' own (a document read; one
+// made; written again; removed; and an answer asked for: a write, then a read of the same open file, hylang's
+// here), a port, a directory, names too long for the Hydra, and the errors
+const GRID_LONG = 'a-document-whose-name-is-much-too-long.idml';
+const GRID_HOSTS = () => ({
+  'home:4743': { write: ['/notes'], tree: { '/index.idml': 'Welcome home\n', '/about.txt': 'About\n', '/notes': {}, '/notes/1.txt': 'one\n', '/big': PC_BIG(),
+    ['/' + GRID_LONG]: 'a long name\n', '/greeting': { ask: t => 'Hello, ' + t + '.' } } },
+  'home:4800': { tree: { '/x': 'another port\n' } },
+  'refused:4743': { refused: true },
+  'gone:4743': { tree: { '/x': 'x' }, hangup: 'Tread' },
+  'liar:4743': { tree: { '/x': 'x' }, raw: m => m.type === 'Tread' ? N9.pack({ type: 'Rread', tag: m.tag, data: Buffer.alloc(9000) }) : null },
+  'names:4743': { tree: { '/a': '', '/b': '', '/c': 'see\n' }, names: n => ({ a: '../up', b: 'be\x1b[2Jll' })[n] || n },
+});
+const GRID_ASK = `(def {fd} (sys-open "/grid/home/greeting" 2))
+(sys-write fd "Ann") (sys-seek fd 0) (print (sys-read fd 100))
+(sys-seek fd 0) (sys-write fd "Bob") (sys-seek fd 0) (print (sys-read fd 100))
+(sys-close fd)
+`;
+const GRID_LINES = [
+  ["echo b115200 >/dev/serctl",null],
+  ["ls /grid",null],
+  ["cat /grid/home/index.idml","Welcome home"],
+  ["cat '/grid/home!4800/x' /grid/HOME!4743/about.txt","another port\nAbout"],
+  ["ls /grid","home/\nhome!4800/"],
+  ["ls /grid/home","index.idml\nabout.txt\nnotes/\nbig\na-document-whose-na~BE4F40.idml\ngreeting"],
+  ["cat /grid/home/a-document*","a long name"],
+  ["ls -l /grid/home/notes /grid/home/about.txt","--rw-rw-rw- P-        4 2026-10-03 15:04 1.txt\n--r--r--r-- P-        6 2026-10-03 15:04 /grid/home/about.txt"],
+  ["echo new >/grid/home/notes/2.txt; cat /grid/home/notes/2.txt","new"],
+  ["echo again >/grid/home/notes/2.txt; echo more >>/grid/home/notes/2.txt; cat /grid/home/notes/2.txt","again\nmore"],
+  ["cp /grid/home/big /grid/home/notes/big; cmp /grid/home/big /grid/home/notes/big; echo $status",""],
+  ["mv /grid/home/notes/2.txt /grid/home/notes/two; mkdir /grid/home/notes/d; rm /grid/home/notes/1.txt; ls /grid/home/notes","big\ntwo\nd/"],
+  ["echo x >/grid/home/notes/d/x; rm /grid/home/notes/d; rm -r /grid/home/notes/d; echo $status; ls /grid/home/notes","rm: /grid/home/notes/d: directory not empty\n\nbig\ntwo"],
+  ["hylang /pc/ask.hl","Hello, Ann.\nHello, Bob."],
+  ["cd /grid/home/notes; pwd; cat ../about.txt; cd","/grid/home/notes\nAbout"],
+  ["echo no >/grid/home/about.txt; rm /grid/home/about.txt; mkdir /grid/home/d","rc: /grid/home/about.txt: not allowed\nrm: /grid/home/about.txt: not allowed\nmkdir: /grid/home/d: not allowed"],
+  ["cat /grid/home/nope; cat /grid/home/about.txt/x; cat /grid/nohost/x; cat /grid/refused/x","cat: /grid/home/nope: not found\ncat: /grid/home/about.txt/x: not found\ncat: /grid/nohost/x: no such device\ncat: /grid/refused/x: no such device"],
+  ["cat '/grid/ho me/x'; cat /grid/home!0/x; echo x >/grid/x; rm /grid/home","cat: /grid/ho me/x: invalid argument\ncat: /grid/home!0/x: invalid argument\nrc: /grid/x: no such device\nrm: /grid/home: not allowed"],
+  ["cp /grid/gone/x /ram/g; cp /grid/liar/x /ram/l; ls /grid/names; cat /grid/names/c","cp: /grid/gone/x: i/o error\ncp: /grid/liar/x: i/o error\nc\nsee"],
+  ["cat /pc/hello.txt","Hello from the PC"],
+];
+// The grid-wait test's: a host slow to answer, one that never connects, one that connects and never answers
+const GRID_WAIT_HOSTS = () => ({ 'slow:4743': { delay: 1.5, tree: { '/x': 'slow but sure\n' } }, 'dead:4743': { dead: true }, 'silent:4743': { silent: true, tree: {} },
+  'home:4743': { tree: { '/x': 'at home\n' } } });
 // The pc-ro test's lines: the folder served read-only
 const PC_RO_LINES = [
   ["cat /pc/hello.txt","Hello"],
@@ -4462,7 +4507,7 @@ module.exports = {
       name: 'standing', what: 'the tasks kept standing: at the login shell\'s prompt the kernel, the shell in init\'s task (init EXECs it) and the drivers, no init, no window starter, no input program, no gpio driver; the console waiting for its own events (its init\'s loop); a program left behind when its shell ends is nobody\'s; the login shell ended is started again by the kernel, in task 1, window 0\'s; a window made while the shell waits for a program (Ctrl-] c: the console\'s own loop makes it, the kernel starts init there); newns twice, the namespace the same, and a file in /ram still there after it',
       init: 'init', cycles: 520e6,
       machine: { input: 'āps\r' + 'āecho mine >/ram/kept\r' + 'āns | wc -l\r' + 'ānewns\r' + 'āns | wc -l\r' + 'ācat /ram/kept\r' + 'āsleep 200 &\r' + 'ābye\r' + 'āps\r' + 'āecho $window\r' + 'āsleep 8\rĀĀ\x1dc' + 'āecho $window\r' + 'āps\r' + 'āecho all done\r' },
-      expect: ['\nall done\n', '/> ns | wc -l\n     26\n/> newns\n/> ns | wc -l\n     26\n/> cat /ram/kept\nmine\n', '/> bye\nHyForth (Forth 2012), bye to end\n/> ps\n', '/> echo $window\n0\n', '/> echo $window\n1\n'],
+      expect: ['\nall done\n', '/> ns | wc -l\n     27\n/> newns\n/> ns | wc -l\n     27\n/> cat /ram/kept\nmine\n', '/> bye\nHyForth (Forth 2012), bye to end\n/> ps\n', '/> echo $window\n0\n', '/> echo $window\n1\n'],
       check(m, out) {
         const f = [], text = out.replace(/\r/g, ''), lists = text.split('task  state   parent     cpu group  name\n').slice(1).map(t => t.split('\n/> ')[0].split('\n').map(l => l.trim().split(/\s+/)));
         const names = l => l.map(r => r[0] + ':' + r[5] + ':' + r[2]).join(' ');
@@ -16108,6 +16153,35 @@ module.exports = {
       init: 't_rc', cycles: 80e6,
       machine: { input: 'āls /pc\rācat /pc/x\rāecho still here\r' },
       expect: ['% ls /pc\n\x1eA', 'ls: /pc: i/o error\n%', '% cat /pc/x\n\x1eA', 'cat: /pc/x: i/o error\n%', '% echo still here\nstill here\n%'],
+    },
+    {
+      name: 'grid', what: '/grid (#P with the spec grid; sim/lib/gridfs.js): documents of other hosts, the PC tool their 9P client: read, made, written again, removed, renamed, asked (a write, then a read of the same open file); a port of its own; names too long for the Hydra; no such host, one that refuses, one that hangs up, one that sends more than was asked, names that aren\'t; and /pc beside it',
+      init: 't_rc', cycles: 900e6, pc: { files: { 'hello.txt': 'Hello from the PC\n', 'ask.hl': GRID_ASK }, grid: () => ({ dial: gridOf(GRID_HOSTS()) }) },
+      get machine() { return { input: typed(GRID_LINES) }; },
+      get expect() { return expected(GRID_LINES); },
+      check(m) {
+        const f = pcReport(m, 1, 0, 0), d = m.pc.grid.dial, n = d.calls.filter(c => c === 'home:4743').length;
+        if (n !== 1) f.push(n + ' connections to home, not one kept');
+        const reads = d.log.filter(l => /^home:4743 Tread/.test(l)).length;
+        if (reads > 60) f.push(reads + ' Treads from home: not read ahead');
+        this.notes = [d.log.length + ' messages, ' + reads + ' reads from home'];
+        return f;
+      },
+    },
+    {
+      name: 'grid-wait', what: '/grid\'s hosts that keep one waiting: a slow one\'s document comes; one that never connects and one that never answers, in the background: the console, /pc and another host go on meanwhile, and each ends in an error; Ctrl-C ends a wait at once',
+      init: 't_rc', cycles: 400e6, pc: { files: { 'hello.txt': 'Hello from the PC\n' }, grid: () => ({ dial: gridOf(GRID_WAIT_HOSTS()) }) },
+      machine: { input: 'ācat /grid/slow/x\rācat /grid/dead/x &\rācat /grid/silent/x &\rāecho still here\rācat /pc/hello.txt\rācat /grid/home/x\r' +
+        'āwait\rācat /grid/silent/y\r' + '\u0100'.repeat(8) + '\x03āecho after\rācat /pc/hello.txt\r' },
+      expect: ['% cat /grid/slow/x\nslow but sure\n%', '% echo still here\nstill here\n%', '% cat /pc/hello.txt\nHello from the PC\n%', '% cat /grid/home/x\nat home\n%',
+        'cat: /grid/dead/x: i/o error\n', 'cat: /grid/silent/x: i/o error\n', '% cat /grid/silent/y\n', '% echo after\nafter\n% cat /pc/hello.txt\nHello from the PC\n%'],
+      check(m, out) {
+        const f = pcReport(m, 1, 0, 0), at = s => out.indexOf(s);
+        if (at('at home\n%') > at('dead/x: i/o error')) f.push('the other host waited for the dead one');
+        if (at('silent/y: i/o error') >= 0) f.push('Ctrl-C didn\'t end the wait');
+        this.notes = [m.pc.host.requests + ' requests'];
+        return f;
+      },
     },
     {
       name: 'pc-damage', what: '/pc\'s frames damaged on the line: requests (the PC tool asks for them again: its NAK), a reply (the Hydra asks again, and the PC tool answers from its last reply); the answers right, nothing damaged shown; serctl counts them (2 nak, 1 damaged)',
