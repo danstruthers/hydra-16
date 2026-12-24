@@ -48,7 +48,7 @@ group dbg      $FA10 16 "Debugging and tests: unstable, may change in any versio
 
 # ---- system
 
-call SYSINFO system impl=K_SYSINFO
+call SYSINFO system impl=K_USYSINFO
   in:     -
   out:    .A = the ABI version (1); .X = how many RAM modules are installed; r0 = the free tasks (bit = task)
   errors: -
@@ -56,7 +56,7 @@ call SYSINFO system impl=K_SYSINFO
   hl:     -> .A .X r0
   doc:    What the system has.
 
-call ERRSTR system impl=K_ERRSTR
+call ERRSTR system impl=K_UERRSTR
   in:     .A = an error code; r0 = a buffer (32 bytes)
   out:    the error's text in the buffer, zero-terminated ("error $xx" for an unknown code)
   errors: -
@@ -95,7 +95,7 @@ call XCALL system impl=K_XCALL
   doc:    RAM and zero page.  A note may come while it runs: a program that makes far calls keeps its note handler
   doc:    in RAM, as a module of several banks does.
 
-call KLOG system impl=K_KLOG
+call KLOG system impl=K_UKLOG
   in:     .A = a byte
   out:    C = 0; .A, .X, .Y as they were
   errors: -
@@ -151,7 +151,7 @@ call SPAWN task impl=K_SPAWN0
   doc:    other program, or with SPAWN_NEWGROUP, SPAWN_NEWNS, SPAWN_NOENV or SPAWN_STOPPED, starts in a task of its
   doc:    own as ever.  rc runs a simple command this way.
 
-call GETPID task impl=K_GETPID
+call GETPID task impl=K_UGETPID
   in:     -
   out:    .A = this task's number
   errors: -
@@ -183,7 +183,7 @@ call SLEEP_UNTIL task impl=K_SLEEP_UNTIL
   hl:     .A/.X=n ->
   doc:    Sleep until the tick count reaches a value: for steady timing (a time that's passed returns at once).
 
-call TICKS task impl=K_TICKS
+call TICKS task impl=K_UTICKS
   in:     -
   out:    .A/.X = the tick count (TICK_HZ a second; it wraps after about 5.5 minutes)
   errors: -
@@ -199,7 +199,7 @@ call PREEMPT_OFF task impl=K_PREEMPT_OFF
   hl:     ->
   doc:    Hold the CPU: no task switch until the matching PREEMPT_ON (they nest).  Interrupts keep running.
 
-call PREEMPT_ON task impl=K_PREEMPT_ON
+call PREEMPT_ON task impl=K_UPREEMPT_ON
   in:     -
   out:    -
   errors: -
@@ -296,7 +296,7 @@ call TASKREAD task impl=K_TASKREAD far
   doc:    /proc's args, cwd, env, regs and fd, ps.  The kernel task copies them a byte at a time, with IRQs off for each.  An
   doc:    environment may be ENV_MAX bytes: TR_ENVAT reads one whole, a part at a time.
 
-call GETPPID task impl=K_GETPPID
+call GETPPID task impl=K_UGETPPID
   in:     -
   out:    .A = this task's parent ($FF: none)
   errors: -
@@ -434,7 +434,7 @@ call ALARM task impl=K_ALARM far
   doc:    the task has it within a tick or so of the time (later, if others are busy too).  EXEC takes it back.  A
   doc:    program that RUN runs has an alarm of its own: its caller's is looked at again once it has ended.
 
-call SPEED task impl=K_SPEED
+call SPEED task impl=K_USPEED
   in:     .A = SPEED_FAST (0), SPEED_SLOW (1), or SPEED_ASK (2: no change)
   out:    .A = the speed it was: SPEED_FAST or SPEED_SLOW
   errors: E_INVAL (.A none of them)
@@ -804,7 +804,7 @@ call NSINFO name impl=K_NSINFO far
 # ---- cons: helpers for stdin and stdout (fds 0 and 1: init's #c/cons), or the serial port, polled, for a task
 # without them (the boot's messages, a driver's)
 
-call PUTC cons impl=K_PUTC
+call PUTC cons impl=K_UPUTC
   in:     .A = a byte
   out:    -
   errors: -
@@ -812,7 +812,7 @@ call PUTC cons impl=K_PUTC
   hl:     .A=n ->
   doc:    Write a byte to stdout (the X16's CHROUT).
 
-call PUTS cons impl=K_PUTS
+call PUTS cons impl=K_UPUTS
   in:     r0 = a string, zero-terminated
   out:    -
   errors: E_INTR (a note came while it waited: taken on the way out)
@@ -828,7 +828,7 @@ call GETC cons impl=K_GETC
   hl:     -> .A
   doc:    Read a byte from stdin, waiting for one (the X16's CHRIN, unechoed).
 
-call PUTHEX cons impl=K_PUTHEX
+call PUTHEX cons impl=K_UPUTHEX
   in:     .A = a byte
   out:    -
   errors: -
@@ -891,7 +891,7 @@ call IRQ_RELEASE server impl=K_IRQ_RELEASE
   blocks: no
   doc:    Give an IRQ line back.
 
-call WAKE server impl=K_WAKE
+call WAKE server impl=K_UWAKE
   in:     .A = a task
   out:    -
   errors: -
@@ -962,7 +962,7 @@ call NOTE_QUEUE server impl=K_NOTE_QUEUE
   doc:    as soon as it runs.  Short enough for an irq entry: nothing is checked.  Its .A = 0 is an irq entry's
   doc:    answer (no task switch), so an entry may end with jmp NOTE_QUEUE.
 
-call ROMREAD server impl=K_ROMREAD
+call ROMREAD server impl=K_UROMREAD
   in:     .A = a paged ROM bank; r0 = where in it ($A000-$DFFF); r1 = a buffer (not at $A000-$DFFF); r2 = a count
   out:    the bytes in the buffer
   errors: E_PERM (the task owns an IRQ line: its irq entry would find the wrong bank at $A000)

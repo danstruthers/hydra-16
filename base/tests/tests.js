@@ -135,7 +135,7 @@ module.exports = {
     },
     // ---- The kernel's (HydraOS's until the base had its own: a test module as init, kdev and ser around it)
     {
-      name: 'note', what: 'notes: the defaults, handlers, a note to oneself, WAIT ended by one, note groups',
+      name: 'note', what: 'notes: the defaults, handlers, a note to oneself, WAIT ended by one, one taken as each quick call ends (not with IRQs off, nor while the task holds the CPU), a kill in a handler, note groups',
       init: 't_note', modules: ['t_child'], cycles: 40e6,
     },
     {

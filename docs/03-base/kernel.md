@@ -409,7 +409,9 @@ Notes are Plan 9's signals, numbered:
 * **`NOTE`** sends one to a task, or to a **note group** (`NOTE_GROUP | g`): every task in it.  A child is in its
   parent's group unless `SPAWN_NEWGROUP` gives it one of its own.
 * **A task takes its notes in its own code, never inside the kernel**: when the scheduler switches to it and its frame
-  is in its own code, or at the end of a system call that waits, which then returns `E_INTR`.
+  is in its own code, or at the end of a system call.  A call that was waiting then returns `E_INTR`; a quick one
+  (`TICKS`, `GETPID`) returns its answer as ever, once the handler is done.  A quick call made with IRQs off, or while
+  the task holds the CPU (`PREEMPT_OFF`), leaves the note for later: `PREEMPT_ON` looks for one.
 * **`NOTIFY`** sets a handler: it's called with `.A` = the note, and returns C = 0 to go on where the task was, or C = 1
   for the default.  With no handler, the default ends the task with 128 + the note's Unix number.
 * A note that comes while the handler runs waits for it (except a kill).
