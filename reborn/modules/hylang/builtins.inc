@@ -224,7 +224,6 @@ BIN_TO_HASH     = BI_N
             BI          "date-parts", 0, 1, B5, bi_date_parts
             BI          "seconds-of", 3, 6, B5, bi_seconds_of
             BI          "ticks", 0, 0, B5, bi_ticks
-            BI          "tick-rate", 0, 0, B5, bi_tick_rate
             BI          "sleep", 1, 1, B5, bi_sleep
 BIN_BITAND      = BI_N
             BI          "bit-and", 1, ANY, B3, bi_bit_and
@@ -247,8 +246,6 @@ BIN_SHR         = BI_N
             BI          "from-bytes", 1, 1, B3, bi_from_bytes
             BI          "read-bytes", 2, 2, B5, bi_read_bytes
             BI          "write-bytes", 2, 4, B5, bi_write_bytes
-            BI          "platform", 0, 0, B5, bi_platform
-            BI          "hydra?", 0, 0, B5, bi_hydra_p
             BI          "not", 1, 1, B3, bi_not
 BIN_EQ          = BI_N
             BI          "==", 2, 2, B2 | BF_FAST, bq_eq
@@ -294,6 +291,11 @@ BIN_MAP         = BI_N          ; (map to product: forms.inc's walks, W_MAP on; 
             BI          "pause", 1, 1, BF_MACHINE, bi_pause
 BIN_REST        = BI_N          ; (A run's rest, applied to its words: not bound to its name)
             BI          "rest", 2, 2, BF_MACHINE | BF_ERRORS, bi_rest
+BIN_BRIDGE      = BI_N          ; (A closed scope, and a function of the other side's: scopes.inc.  Nor are these bound; the second,
+            BI          "scope", 2, ANY, BF_MACHINE, bi_bridge      ;   for a function that takes errors)
+BIN_BRIDGEE     = BI_N
+            BI          "scope", 2, ANY, BF_MACHINE | BF_ERRORS, bi_bridge
+            BI          "new-scope", 1, 2, BF_MACHINE, bi_new_scope
             BI          "errstr", 1, 1, B5, bi_errstr       ; (The Hydra's: hydrabi.inc)
             BI          "task-info", 1, 1, B5, bi_task_info
             BI          "yield", 0, 0, B5, bi_yield
@@ -351,6 +353,9 @@ BI_N        .set 256        ; (The second table: ordinary built-ins in a bank, B
             BI          "pow", 2, 2, B3, bi_pow
             BI          "ready", 1, 2, B5, bi_ready             ; (Streams': streams.inc's)
             BI          "sh-open", 1, 1, B5, bi_sh_open
+            BI          "tick-rate", 0, 0, B5, bi_tick_rate         ; (The system's: system.inc's)
+            BI          "platform", 0, 0, B5, bi_platform
+            BI          "hydra?", 0, 0, B5, bi_hydra_p
             BI          "sysinfo", 0, 0, B5, bi_sysinfo     ; (The Hydra's: hydrabi.inc)
             BI          "mods", 0, 0, B5, bi_mods
             BI          "ps", 0, 0, B5, bi_ps
@@ -458,8 +463,11 @@ bi_bind:
             phx
             lda         bi_t2                               ; (Its name: its length)
             bne         :+
-            cpx         #BIN_REST                           ; (A run's rest: no name to call it by)
-            beq         @unbound
+            cpx         #BIN_REST                           ; (A run's rest, a closed scope: no name to call it by)
+            bcc         @named
+            cpx         #BIN_BRIDGEE + 1
+            bcc         @unbound
+@named:
             lda         bi_names_lo,x
             sta         hq
             lda         bi_names_hi,x

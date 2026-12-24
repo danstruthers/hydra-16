@@ -1270,6 +1270,8 @@ K_EXEC:
             stz         TK_DUE
             stz         TK_INNOTE
             stz         TK_STEPHIT
+            lda         #NTD_ALARM                          ; (Its alarm)
+            trb         TK_NOTED
             stz         TK_RFRAME + 1                       ; (Its runs in place gone: run.s)
             stz         TA_NOTIFY
             stz         TA_NOTIFY + 1
@@ -1473,8 +1475,8 @@ K_WAIT:
             bcc         @got
             cmp         #E_AGAIN
             bne         @fail
-            lda         TK_NOTED                            ; A note: E_INTR, and the note (notes.s)
-            bne         @intr
+            bit         TK_NOTED                            ; A note: E_INTR, and the note (notes.s)
+            bmi         @intr
             jsr         K_PAUSE                             ; Till a child ends (it wakes its parent), or a note
             bra         @look
 

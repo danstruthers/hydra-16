@@ -594,8 +594,8 @@ K_FD_WAIT:
             jsr         fw_look
             bcs         @done
             bne         @done                               ; (.A = 1)
-            lda         TK_NOTED
-            bne         @intr
+            bit         TK_NOTED
+            bmi         @intr
             ldy         T_REGISTER                          ; Its time?  (Now - it >= 0)
             php
             sei
@@ -824,13 +824,13 @@ f_send:
             lda         TA_REQ + RQ_FLAGS
             and         #RF_NONBLOCK
             bne         @again
-            lda         TK_NOTED
-            bne         @intr
+            bit         TK_NOTED
+            bmi         @intr
             lda         F_SRV
             ldx         TA_REQ + RQ_EVENT
             FARCALL     K_EVWAIT
-            lda         TK_NOTED
-            beq         @ask
+            bit         TK_NOTED
+            bpl         @ask
 @intr:
             lda         #R_FLUSH                            ; A note: the server forgets this client
             sta         TA_REQ + RQ_TYPE

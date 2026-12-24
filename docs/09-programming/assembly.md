@@ -189,6 +189,9 @@ handler:
             rts
 ```
 
+The program can ask for one itself: `ALARM`, with a number of ticks in `.A/.X`, has the kernel send it `NOTE_ALARM` once
+they've passed ([notes](../03-base/kernel.md#notes)).
+
 A call that was waiting when the note came returns `E_INTR`.  A program that runs code in more than one bank keeps its
 handler in RAM: the kernel calls it with whatever bank is at `$A000`.
 

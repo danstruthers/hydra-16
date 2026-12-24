@@ -1355,6 +1355,11 @@ hd_noteno:
 ; (Ctrl-C's: the error :intr; another's, hylang's end, as the system's default ends it); (on-note NIL): the
 ; defaults.  NIL; f anything but a function or NIL, an error
 bi_on_note:
+            lda         cs_cur + 1                          ; (Not in a closed scope: it's called whatever runs)
+            beq         :+
+            FARN        3, cs_nonote
+            rts
+:
             jsr         y_arg0
             pha                                             ; (A function: a built-in, a function's cell, one
             lsr                                             ;   partially applied; or NIL)

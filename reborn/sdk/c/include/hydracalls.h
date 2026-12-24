@@ -46,6 +46,7 @@
 #define HY_SEM_WAIT             0xF87E
 #define HY_RUN                  0xF881
 #define HY_TASKFORE             0xF884
+#define HY_ALARM                0xF887
 
 /* ---- memory: Memory: the break, pages, banks, shared segments (phase 1.8) */
 #define HY_BREAK                0xF890

@@ -1500,6 +1500,11 @@ n_range:
             stz         cr
             stz         cr + 1
 @next:
+            bit         intr                                ; (Ctrl-C: the error interrupted)
+            bpl         :+
+            FARN        1, intr_err
+            jmp         @rts
+:
             LDR         r0, NL_A                            ; (x before to, going up; after it, going down)
             LDR         r1, NL_B
             NLCALL      NUM_CMP

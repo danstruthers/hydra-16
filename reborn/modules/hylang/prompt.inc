@@ -402,12 +402,13 @@ ev_syms:
 
 .segment "RODATA3"
 ; Each frame's words but its code (k_info's; K_ARG's as they come); $FF: one pause can't stop in (the machine's end, an
-; output-of's, a load's, a sort's, a hash's, on-note's, a hold's, the bytecode machine's)
+; output-of's, a load's, a sort's, a hash's, on-note's, a hold's, the bytecode machine's, a
+; closed scope's)
 pr_words:   .byte       $FF, 2, 4, 2, 2, 2, 2, 1, 0, 3, 4, 4                    ; (K_TOP to K_LETB)
             .byte       2, 2, 1, 3, 3, 2, 5, 3, 3, 6                            ; (K_LETX to K_DOTB)
             .byte       3, 2, $FF, 6, $FF, 2, 1, 2, 1, $FF                      ; (K_DOTN to K_SORT)
-            .byte       3, $FF, $FF, $FF, $FF, $FF                              ; (K_HKEY to K_VMNOTE)
-.assert     * - pr_words = K_PROMPT, error, "prompt.inc: a frame's words each (pr_words)"
+            .byte       3, $FF, $FF, $FF, $FF, $FF, 1, $FF                      ; (K_HKEY to K_SCOPE)
+.assert     * - pr_words = K_KINDS, error, "prompt.inc: a frame's words each (pr_words)"
 amp_digits: .byte       "_123456789"
 n_err:      .byte       "&err"
 n_code:     .byte       "&code"

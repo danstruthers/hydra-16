@@ -398,8 +398,8 @@ call RUN task impl=K_RUN
   doc:    page in the program's ($22 up), on this task's stack: its arguments at r0, its fds this task's 0, 1 and 2
   doc:    (SPAWN_FDMAP: the map's), no note handler (the task keeps its name).  It ends as a program does (returning from
   doc:    main, EXITS, a note's default: Ctrl-C), and then the task is the caller's again: its fds (the program's
-  doc:    closed), note handler, zero page, banks at $8000 and $A000 and break; a note that ended the program
-  doc:    (but a kill) is posted again, for the caller's own handler.  RUN_LEND lets the program move the break past
+  doc:    closed), note handler, alarm, zero page, banks at $8000 and $A000 and break; a note that ended the program
+  doc:    (but a kill, or its own alarm) is posted again, for the caller's own handler.  RUN_LEND lets the program move the break past
   doc:    the caller's (BREAK: memory the caller doesn't use; it's put back after); without it, BREAK fails.  The
   doc:    banks and pages the program takes (and not gives back) are the task's till it ends.  A program running in
   doc:    place can RUN another.
@@ -419,6 +419,20 @@ call TASKFORE task impl=K_TASKFORE far
   doc:    background the rest of a tick (its tasks in turn), so every task gets its turn.  A task waits in the
   doc:    foreground as any task waits (sleeping, on a semaphore: no CPU).  TASKINFO's TI_FLAGS has TF_FORE while
   doc:    it's in.  It goes with the task: gone when the task ends, or EXECs another program.
+
+call ALARM task impl=K_ALARM far
+  in:     .A/.X = ticks (TICK_HZ a second; 1-32767), or 0 for none
+  out:    .A/.X = the ticks that were left of the alarm there was (1 at least), or 0 if there was none
+  errors: E_INVAL (over 32767; the alarm there was goes on), E_PERM (a driver)
+  blocks: no
+  hl:     .A/.X=n -> .A/.X
+  doc:    Have this task sent the note NOTE_ALARM (Plan 9's alarm) once so many ticks have passed: a limit on the time
+  doc:    of work that makes no calls.  A task has one alarm, so another takes its place, and 0 only takes it back.
+  doc:    The task's handler (NOTIFY) gets the note as it does any other; with none, the task ends (142, "alarm").
+  doc:    Unlike a note from another task it wakes nobody: a call that waits goes on till what it waits for has come,
+  doc:    and the note is taken as it ends (a wait with a limit is FD_WAIT's, SEM_WAIT's, SLEEP's).  In its own code
+  doc:    the task has it within a tick or so of the time (later, if others are busy too).  EXEC takes it back.  A
+  doc:    program that RUN runs has an alarm of its own: its caller's is looked at again once it has ended.
 
 # ---- memory (BIOS ROM page 1)
 

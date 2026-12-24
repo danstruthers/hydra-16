@@ -103,7 +103,9 @@ K_VMNOTE        = 37            ; [cf cn note]: on-note's function given a note,
                                 ;   (an error: they're dropped), a call the bytecode machine makes (ev_vmnote)
 K_PROMPT        = 38            ; [prompt?]: prompt's body evaluated (an error too), prompt?: whether it's in another
                                 ;   (prompt.inc)
-K_KINDS         = 39
+K_SCOPE         = 39            ; [from scope prompt?]: a closed scope's code's value (an error too), scope, for from, who called
+                                ;   it (scopes.inc)
+K_KINDS         = 40
 
 .macro PUSHK k
             lda         #<FIX(k)
@@ -756,8 +758,13 @@ ev_bcall:
             LDAX        s_bufcall
             jmp         ev_error
 
-; (exit n): the status evaluated, then the end
+; (exit n): the status evaluated, then the end (a closed scope's code can't)
 ev_exit:
+            lda         cs_cur + 1
+            beq         :+
+            lda         #5
+            jmp         cs_go
+:
             jsr         cr_first
             jsr         is_call
             bcs         @frame
@@ -2229,6 +2236,13 @@ ev_note:
             PUSHK       K_NOTE
 note_call:
             jsr         note_value
+            ldy         cs_cur + 1                          ; (A closed scope's code runs: it's the program's function)
+            beq         :+
+            sta         ex
+            stx         ex + 1
+            lda         #6
+            jmp         cs_go
+:
             jsr         push
             MOVW        cf, nt_f
             lda         #1
@@ -2457,10 +2471,18 @@ ev_intr:
             jmp         ev_return
 
 ; The error interrupted (:intr): ex, made once (Ctrl-C's flag cleared: it stops what it reaches as any error does,
-; so try's handler runs).  OUT: C = 1 if there's no room (the bytecode machine's too)
+; so try's handler runs); in a closed scope's run, what's over there (scopes.inc's lim_err), again at each call till it
+; has ended.  OUT: C = 1 if there's no room (the bytecode machine's too)
 intr_err:
+            lda         cs_in
+            beq         :+
+            FARN        8, lim_err
+            bcs         @text
+            rts
+:
             lda         #$80
             trb         intr
+@text:
             LDAX        s_intr
             jsr         err_text
             bcs         @rts
@@ -2868,11 +2890,11 @@ s_note:     .byte       "note", 0
 k_tab:      .word       k_top, k_head, k_arg, k_if, k_do, k_and, k_or, k_eval, k_exit, k_defn, k_defv, k_letb
             .word       k_letx, k_try, k_tryh, k_wtest, k_wbody, k_eachf, k_eachb, k_eachl, k_dotf, k_dotb
             .word       k_dotn, k_space, k_output, k_walk, k_load, k_eachf2, k_eachf3, k_dotf2, k_dotf3, k_sort
-            .word       k_hkey, k_hash, k_note, k_hold, k_vm, k_vmnote, k_prompt
+            .word       k_hkey, k_hash, k_note, k_hold, k_vm, k_vmnote, k_prompt, k_scope
 k_info:     .byte       1, 0,   0, 2,   1, $FF, 0, 2,   0, 2,   0, 2,   0, 2,   0, 1,   0, 0,   0, 3,   1, 4
             .byte       0, 4,   0, 2,   1, 2,   0, 1,   0, 3,   0, 3,   0, 2,   0, 5,   0, 3,   0, 3,   0, 6
             .byte       0, 3,   0, 2,   1, 3,   0, 6,   1, 5,   0, 2,   0, 1,   0, 2,   0, 1,   0, 8
-            .byte       0, 3,   1, 7,   0, 3,   1, 0,   1, 1,   1, 3,   1, 1
+            .byte       0, 3,   1, 7,   0, 3,   1, 0,   1, 1,   1, 3,   1, 1,   1, 3
 
 .code
 

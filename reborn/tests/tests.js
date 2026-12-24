@@ -147,6 +147,18 @@ function stepCard() {
   return [imageCard(0, f, 16384)];
 }
 
+// The runalarm test's: t_alprog (tests/ram), a bank program
+function alarmCard() {
+  fs.mkdirSync(CARD_DIR, { recursive: true });
+  hydrafs.setNow(0x1000);
+  const f = path.join(CARD_DIR, 'runal0.img');
+  hydrafs.mkfs(f, 8, 'ALARM', undefined, true);
+  const v = new hydrafs.Volume(f);
+  v.put('t_alprog', fs.readFileSync(path.join(__dirname, '..', 'obj', 'tests', 't_alprog.hyx')));
+  v.close();
+  return [imageCard(0, f, 16384)];
+}
+
 const BIG_LENGTH = () => fs.statSync(path.join(__dirname, '..', 'obj', 'tests', 't_big.hyx')).size;
 
 // /bin's programs in the rc and tools tests: the ROM's program modules (their headers' type, HT_PROGRAM), the ROM
@@ -1721,7 +1733,12 @@ const HYBUDGET_LINES = [['(list :t0 (tl 100))', '{:t0 :done}'], ['(list :t1 (tl 
   ['(list :u2 (fun {sg n} {dotimes {i n} (signal :door :open i)}))', '{:u2 NIL}'], ['(list :u3 (sg 3) (run-events))', '{:u3 NIL NIL}'],
   ['(list :s0 (sg 10))', '{:s0 NIL}'], ['(list :s1 (sg 60))', '{:s1 NIL}'], ['(list :we (run-events))', '{:we NIL}'],
   ['(list :e0 (sg 10) (run-events))', '{:e0 NIL NIL}'], ['(list :e1 (sg 60) (run-events))', '{:e1 NIL NIL}'],
-  ['(list :kw (num? (clock)))', '{:kw T}'], ['(list :k0 (dotimes {i 1} (clock)))', '{:k0 NIL}'], ['(list :k1 (dotimes {i 21} (clock)))', '{:k1 NIL}']];
+  ['(list :kw (num? (clock)))', '{:kw T}'], ['(list :k0 (dotimes {i 1} (clock)))', '{:k0 NIL}'], ['(list :k1 (dotimes {i 21} (clock)))', '{:k1 NIL}'],
+  // (A closed scope of 50 names, a page's having some 180; a run in one)
+  ['(def {nms} {+ - * / def fun fn if do let and or while each dotimes eval read list cons join head tail take drop len})', 'NIL'],
+  ['(def {nms} (join nms {fst snd last map filter min max sum eq cmp not zero? abs sort try error 1+ 1- in? nth repr}))', 'NIL'],
+  ['(list :n0 (nil? (last      nms)))', '{:n0 NIL}'], ['(list :n1 (nil? (new-scope nms)))', '{:n1 NIL}'], ['(def {sc} (new-scope nms))', 'NIL'],
+  ['(list :r0 (dotimes {i 1} (sc {(+ 1 2)})))', '{:r0 NIL}'], ['(list :r1 (dotimes {i 21} (sc {(+ 1 2)})))', '{:r1 NIL}']];
 const hyBudget = (what, k0, k1, per, max) => ({ what, from: HYBUDGET_LINES[k1][0], to: '=> ' + HYBUDGET_LINES[k1][1],
   minus: [HYBUDGET_LINES[k0][0], '=> ' + HYBUDGET_LINES[k0][1]], per, max });
 // The hyread test's card files: big9.txt (CR LF lines, over 8K, its last line with no end), big20.txt (LF lines, over
@@ -1840,9 +1857,9 @@ const HYEVENTS_LINES = [
   ['(clear-events)', '', 'NIL'],
   ['(def {c} 0)', '', 'NIL'],
   ['(fun {took a b} {do =(d (- (clock) c)) (and (>= d a) (< d b))})', '', 'NIL'],
-  ['(fun {nap-until n} {do (def {c} (clock)) (sleep-until (+ (ticks) n)) (took 0.19 0.4)})', '', 'NIL'],
+  ['(fun {nap-until n} {do (def {c} (clock)) (sleep-until (+ (ticks) n)) (took 0.19 1.2)})', '', 'NIL'],     // (Up to a second more: a collection)
   ['(fun {say-in s x} {after s (fn {} {print x})})', '', 'NIL'],
-  ['(fun {two} {do (def {c} (clock)) (say-in 0.3 :late) (say-in 0.1 :soon) (run-events) (took 0.3 0.7)})', '', 'NIL'],
+  ['(fun {two} {do (def {c} (clock)) (say-in 0.3 :late) (say-in 0.1 :soon) (run-events) (took 0.3 1.3)})', '', 'NIL'],
   ['(two)', ':soon\n:late\n', 'T'],
   ['(nap-until 40)', '', 'T', '', 32750],
   ['(nap-until 41)', '', 'T'],
@@ -1852,6 +1869,52 @@ const HYEVENTS_LINES = [
   ['(after 200 (fn {} {print :long}))', '', null],
   ['(list 1)', '', '{1}', '', 118800],
   ['(run-events 1)', ':long\n', 'NIL', '', 138900],
+];
+// hyscopes' lines at the prompt, after its script (docs/design/plans/SCOPES.md): [what's typed, its value, 1: Ctrl-C while it
+// runs].  What's typed is the program's, whatever a scope's code came to: an error deep in one, Ctrl-C
+const HYSCOPES_LINES = [
+  ['(def {ps} (new-scope {+ def fn while < list}))', 'NIL'],
+  ['(ps {(def {n} 4) (+ n 1)})', '5'],
+  ['n', 'Error: Unbound Symbol \'n\''],
+  ['(def {n} 9)', 'NIL'],
+  ['(ps {(def {deep} (fn {n} {+ 1 (deep n)})) (deep 1)})', 'Error: Too deep: more than 2500 calls nested'],
+  ['(list n (ps {n}))', '{9 4}'],
+  ['(ps {(while 1 {+ 1 1})})', 'Error: interrupted', 1],
+  ['(list n (ps {n}))', '{9 4}'],
+  ['deep', 'Error: Unbound Symbol \'deep\''],
+  ['(ps {(def {spin} (fn {x} {+ 1 (list-of x)})) (spin 1)})', 'Error: Unbound Symbol \'list-of\''],
+  // (try there can't put Ctrl-C off, in one scope's run or in another's inside it; the program's own can)
+  ['(def {tr} (new-scope {try while + {in (fn {} {ps {(while 1 1)}})}}))', 'NIL'],
+  ['(tr {(while 1 (try (while 1 1)))})', 'Error: interrupted', 1],
+  ['(tr {(while 1 (try (in)))})', 'Error: interrupted', 1],
+  ['(tr {(+ 1 2)})', '3'],
+  ['(list (try (tr {(while 1 1)}) {list &err &code}) (+ 1 2))', '{{"interrupted" :intr} 3}', 1],
+  ['(def {tl} (new-scope {try while +} (hash-create {{:ms 60000}})))', 'NIL'],
+  ['(tl {(while 1 (try (while 1 1)))})', 'Error: interrupted', 1],
+  // (More than one alarm's time, 163 s: the tick count set on, twice, as it runs)
+  ['(def {tl} (new-scope {try while +} (hash-create {{:ms 200000}})))', 'NIL'],
+  ['(tl {(while 1 (try (while 1 2)))})', 'Error: Out of time: more than 200000 ms'],
+  ['(tl {(+ 1 2)})', '3'],
+  ['ps', '<function>(scope)'],
+];
+// ... and with a collection before every allocation (hylang -g)
+const HYSCOPES_G = [
+  ['(def {page} (new-scope {+ def fn hash-create hash-get {give (fn {x} {def {got} x})} {ask (fn {f x} {f x})}}))', 'NIL'],
+  ['(page {(def {add} (fn {x} {+ x 5})) (give (hash-create {{:a {1 2}}})) (ask add 4)})', '9'],
+  ['(list (hash-get got :a) ((page {add}) 1))', '{{1 2} 6}'],
+  ['(map (page {add}) {1 2 3})', '{6 7 8}'],
+  ['(page {(give {1 {2 x}})})', 'Error: Code can\'t pass into a scope or out of it: x'],
+  ['(new-scope {{a (fexpr {x} {x})}})', 'Error: \'new-scope\': a: An fexpr can\'t pass into a scope or out of it'],
+  ['(page {(def {add} (fn {x} {def {z} (+ x 1)})) (add 1) (add 2) (add 3) (add 4) z})', '5'],
+  ['(def {has} (hash-create {{:library T}}))', 'NIL'],
+  ['(def {lib} (new-scope {+ * / if eq eval join drop len sum nth fst head tail list cons do defined?} has))', 'NIL'],
+  ['(lib {(list (cube 3) (first {4 5}) (skip 1 {4 5}) (avg {1 2 3}))})', '{27 4 {5} 2}'],
+  ['(lib {(cond {NIL 1} {T (unpack + {1 2})})})', '3'],
+  ['(lib {(sort-desc {1})})', 'Error: Unbound Symbol \'reverse\''],
+  ['(def {tk} (new-scope {while fn try cons + set! str-repeat} (hash-create {{:kb 8}})))', 'NIL'],
+  ['(tk {((fn {l} {while 1 (try (while 1 (set! {l} (cons (str-repeat "x" 4000) l))))}) {})})', 'Error: Out of memory: more than 8 KB'],
+  ['(tk {(+ 1 2)})', '3'],
+  ['((new-scope {while try} (hash-create {{:ms 3000}})) {(while 1 (try (while 1 1)))})', 'Error: Out of time: more than 3000 ms'],
 ];
 // hyprompt's lines at the prompt, after its scripts (as hyevents': [what's typed, what's shown before its value, its value, what's
 // typed while it runs]): a rest kept from one line to the next; keys and Ctrl-C waited for in the middle of a run, a run's Ctrl-C (a
@@ -1874,6 +1937,21 @@ const HYPROMPT_LINES = [
   ['(clear-events)', '', 'NIL'],                          // (What waited still would: the q its key)
   ['(do (start {print (await-any {{:keys :press} {:notes :interrupt}} 20)}) (run-events))', '{:keys :press \\q}\n', 'NIL', '\u0100q'],
   ['(clear-events) ', '', 'NIL'],
+];
+// hystop's lines, typed at hylang: [what's typed, its value, whether it's given Ctrl-C (0.6 s after its Enter)]: built-ins whose own work
+// never ends, or takes minutes or more (h and g: two hashes, each holding itself; l and k: 60 levels, each the one below twice; a and b:
+// 8,000 letters, and 4,001 not found in them), each stopped by it, the error its value whatever is done with it; those that make a
+// string, ended by a string's most; and after them all, the session as it was
+const HYSTOP_LINES = [
+  ['(do (def {h} #()) (hash-put h {:me h}) (def {g} #()) (hash-put g {:me g}) 0)', '0'],
+  ['(do (def {l} {1}) (dotimes {i 60} (def {l} [l l])) (def {k} {1}) (dotimes {i 60} (def {k} [k k])) 0)', '0'],
+  ['(do (def {a} (str-repeat "a" 8000)) (def {b} (+ (str-repeat "a" 4000) "b")) (def {c} (str-repeat "b" 3000)) 0)', '0'],
+  ...['(eq h g)', '(neq h g)', '(cmp h g)', '(< h g)', '(max h g)', '(elem? h [g])', '(index-of [g] h)', '(len (sort [h g]))', '(eq l k)', '(cmp l k)', '(list 1 (eq h g))',
+    '(range 1000000)', '(range 0 -1000000 -1)', '(range 0 1000 0.0001)', '(index-of a b)', '(last-index-of a b)', '(len (str-split a b))', '(len (str-split a [b "x"]))',
+    '(len (str-replace a b ""))', '(copy-file "/dev/zero" "/dev/null")', '(try (eq h g) (+ "caught: " &err))'].map(l => [l, l[1] === 't' ? '"caught: interrupted"' : 'Error: interrupted', 1]),
+  ...['(repr l)', '(to-str l)', '(len (+ "" l))', '(format "{}" l)', '(str-replace (str-repeat "a" 3000) "a" c)', '(str-repeat a 16000)', '(str-join (map (fn {x} {a}) (range 1000)) b)', '(output-of (print l))', '(output-of (write l) (write l))']
+    .map(l => [l, 'Error: Too long: a string of more than 8184 bytes']),
+  ['(len (hash-keys h))', '1'], ['(+ 1 2)', '3'], ['(eq a (+ (substring a 1) "a"))', 'T'], ['(str-replace "abcabc" "bc" "-")', '"a-a-"'], ['(str-split "a,b,,c" ",")', '{"a" "b" "" "c"}'], ['(range 3)', '{0 1 2}'],
 ];
 // The tick count (the kernel task's: K0_TICKS) set as a line's Enter is read, { line: ticks }, each once
 function ticksAt(m, at) {
@@ -4592,6 +4670,11 @@ module.exports = {
         this.notes = ['the ROM disk: ' + files.length + ' files read back on the Hydra, each as its source'];
         return f;
       },
+    },
+    {
+      name: 'runalarm', what: 'ALARM and RUN (docs/design/plans/SCOPES.md, step 7b): the caller\'s alarm waits while a program runs in its task and comes once it has ended; a program\'s own ends it (142), and is not its caller\'s; one it leaves on is gone with it',
+      init: 't_runal', cycles: 100e6,
+      get machine() { return { sd: alarmCard() }; },
     },
     {
       name: 'load', what: 'SPAWN by path and the loader: modules in place (#m/bin), RAM programs from a card (arguments, fd maps), errors',
@@ -16419,7 +16502,8 @@ module.exports = {
       expect: [HYBUDGET_LINES.map(l => 'hylang> ' + l[0] + '\n=> ' + l[1] + '\n').join('') + 'hylang> exit\n=> exit\n%'],
       budgets: [hyBudget('hylang, a parameter looked up', 5, 6, 5000, 300), hyBudget('hylang, a call of a function of two arguments', 3, 4, 500, 4000),
         hyBudget('hylang, a tail loop\'s step', 0, 1, 1000, 6500), hyBudget('hylang, map with a function of one argument, an item', 8, 9, 990, 4000),
-        hyBudget('hylang, an event signalled', 14, 15, 50, 19500), hyBudget('hylang, an event signalled and given to its handler', 17, 18, 50, 47000), hyBudget('hylang, (clock)', 20, 21, 20, 16000)],
+        hyBudget('hylang, an event signalled', 14, 15, 50, 19500), hyBudget('hylang, an event signalled and given to its handler', 17, 18, 50, 47000), hyBudget('hylang, (clock)', 20, 21, 20, 16000),
+        hyBudget('hylang, a closed scope made, a name', 24, 25, 47, 4500), hyBudget('hylang, a run in a closed scope', 27, 28, 20, 14000)],
     },
     {
       name: 'hyread', what: 'hylang reading files and source: read-lines on a file past 8K (CR LF lines, its last with no end) and one past 16K (LF lines, empty ones, a CR inside, its last ended by a CR alone), every line as the file has it (it read a file past 8K as heap memory); a line past a string\'s 8,184 bytes an error, the file closed (twenty times, then another read), read-file\'s past 8K an error, an empty file NIL, a directory and a file not there errors; a large source loaded (32K: comments, long names, long strings, the reader\'s text refilled in each), its definitions right, and 16K of comments, each timed a byte',
@@ -16468,6 +16552,42 @@ module.exports = {
       },
       expect: ['hyprompt.hl; echo status $status\n84 checks, 0 failed\nstatus\n%', 'hywait.hl; echo status $status\n30 checks, 0 failed\nstatus\n%',
         ...HYPROMPT_LINES.map(l => 'hylang> ' + l[0] + '\n' + l[1] + '=> ' + l[2] + '\n'), 'hylang> exit\n=> exit\n'],
+    },
+    {
+      name: 'hyscopes', what: 'closed scopes in hylang (docs/design/plans/SCOPES.md): hyscopes.hl as a script (danlang\'s checks of new-scope: names given and no others, what passes the wall between a scope and the program, and what can\'t; compiled code on both sides, a scope in a scope, prompts, notes, deep values, scopes dropped), and at the prompt: an error deep in one, Ctrl-C, the program\'s names after',
+      init: 't_rc', cycles: 600e6,
+      get machine() {
+        return { sd: hylangCard(this.name), input: '\u0101cd /sd/0; hylang hyscopes.hl; echo status $status\r' +
+          '\u0101hylang\r' + HYSCOPES_LINES.map(l => '\u0101' + l[0] + '\r' + (l[2] ? '\u0100\x03' : '')).join('') + '\u0101exit\r' };
+      },
+      // (The limit past an alarm's 163 s: the tick count set on by 32,700, then by 7,300, while it runs)
+      start(m) {
+        const run = m.run, on = [[5e6, 32700], [20e6, 7300]], K0_TICKS = 0x22;
+        let from = 0;
+        m.run = limit => {
+          if (!from && m.out.slice(-200).includes('(try (while 1 2))')) from = m.cpu.cyc;
+          if (from && on.length && m.cpu.cyc >= from + on[0][0]) {
+            const at = [0, 1, 2, 3], t = at.reduce((n, i) => n + m.taskRam[0][K0_TICKS + i] * 2 ** (8 * i), 0) + on.shift()[1];
+            for (const i of at) m.taskRam[0][K0_TICKS + i] = Math.floor(t / 2 ** (8 * i)) & 255;
+          }
+          return run.call(m, limit);
+        };
+      },
+      expect: ['hyscopes.hl; echo status $status\n214 checks, 0 failed\nstatus\n%',
+        ...HYSCOPES_LINES.map(l => 'hylang> ' + l[0] + '\n=> ' + l[1] + '\n'), 'hylang> exit\n=> exit\n'],
+    },
+    {
+      name: 'hyscopesg', what: 'closed scopes in hylang with a collection before every allocation (hylang -g): one made, values across both ways, what can\'t cross, a function of its own compiled',
+      init: 't_rc', cycles: 1500e6,
+      machine: { input: '\u0101hylang -g\r' + HYSCOPES_G.map(l => '\u0101' + l[0] + '\r').join('') + '\u0101exit\r' },
+      expect: [...HYSCOPES_G.map(l => 'hylang> ' + l[0] + '\n=> ' + l[1] + '\n'), 'hylang> exit\n=> exit\n'],
+    },
+    {
+      name: 'hystop', what: 'Ctrl-C to hylang\'s built-ins whose own work never ends or takes minutes (docs/design/plans/SCOPES.md, step 7a): eq, neq, cmp, <, max, elem?, index-of and sort of values that hold themselves, or of 60 levels each the one below twice; range, a long string not found (index-of, str-split, str-replace), copy-file of a file with no end: each the error interrupted; strings that grow past the most (repr, format, str-repeat, str-join ...) ended by it, with no Ctrl-C; a value with no end printed, stopped; then the session as it was',
+      init: 't_rc', cycles: 900e6,
+      machine: { input: '\u0101hylang\r' + HYSTOP_LINES.map(l => '\u0101' + l[0] + '\r' + (l[2] ? '\u0100\x03' : '')).join('') +
+        '\u0101(do (print l) (def {c} 7))\r\u0100\x03' + '\u0101l\r\u0100\x03' + '\u0101(len c)\r' + '\u0101exit\r' },
+      expect: [...HYSTOP_LINES.map(l => 'hylang> ' + l[0] + '\n=> ' + l[1] + '\n'), '=> Error: interrupted\nhylang> l\n=> {{{{{{', '\nhylang> (len c)\n=> 3000\nhylang> exit\n=> exit\n'],
     },
     {
       name: 'hyready', what: 'what there is to read, in hylang (docs/design/plans/EVENTS.md, step 3): hyready.hl as a script: a stream keeps what\'s read past a line; sh-open, a command\'s output as a stream; ready, those of several that have something (a pipe a child writes, its end, a file, the PC\'s); :ready\'s events, CA1\'s edges among them; stdin a pipe; then keys, lines and Ctrl-C typed while it waits',
