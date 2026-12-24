@@ -239,8 +239,10 @@ The plan has it whole; in short:
   cell (a 256-byte table gives a value's type); a list is its first cons, its page saying code or data; strings,
   numbers past a fixnum and symbols' names are blobs in banks of their own, each owned by one cell; symbols are interned and
   hold their global value; a scope is a frame, its symbol-value pairs side by side.  Mark and sweep: a
-  mark stack of 255 (a list's spine followed in place, so it costs none), every marked cell scanned again if it
-  fills; a free list per kind; the blobs nothing owns dropped and the rest slid down.  Banks are taken as they're
+  mark stack of 255 (a list's spine followed in place, so only its items cost any; past half full, each item is
+  scanned before the rest of its list, so a list of any length fits), every marked cell scanned again if it
+  fills, as what's nested hundreds deep still can; a free list per kind; the blobs nothing owns dropped and the rest
+  slid down.  Banks are taken as they're
   needed (up to 16 for cells, 16 for blobs, 4 for the stack; after a collection, cell banks more till as many
   pages are free as are used, and after one a blob made, blob banks more till as much of their room is free as is
   used, so a collection's cost, which is what's live, is shared by as many cells and bytes made; each of those
