@@ -225,10 +225,27 @@ its main RAM.
 more than 64K went wrong if a line past that used the reader itself (`read`, `thaw`, `load`), since `load` then went back to
 the wrong place.  It keeps 22 bits now, 4 MB (the `hylong` test).
 
+### **As built: atoms are forgotten**
+
+24 December 2026, once the collector's repair was in this branch.  An atom goes at the next collection after the last thing that
+held it.  Its tests are `hyatoms` (20,000 atoms, more than the heap holds, and those still held as they were) and `hyatomsg`
+(a collection at every allocation).
+
+* **An atom is no longer kept by its place in the table of names.**  The collector follows a chain of names past the atoms in it,
+  and takes those nothing else has marked out of their chains before it sweeps.  Making an atom, or finding one, is as it was.
+* **Three things hylang held out of the collector's sight** had to be shown to it: the reserved tags' names, Ctrl-C's code, and a
+  system error's code while its message is made.  They were safe only because no atom ever went.
+* **The proof** is hylang's own tests, run with collections forced at random moments: some 6,000, and the same answers each time
+  (but where a test measures time).  With the three left out on purpose, three of the four scripts tried went wrong, so it does
+  find such a fault.
+* **It costs** 1.2% in a loop that does little but collect, and 190 bytes of the sixth bank, which has 70 left.  The fourth has 48
+  more than it had.
+* **Symbols stay**, the program's own: `thaw` makes none without a scope, and a scope's go with it.  `read` does make them.
+
 ### **What the user decided** (24 December 2026)
 
-Both as proposed: hylang is to forget atoms nobody uses, as a piece of its own once the other session's work on the collector
-is in this branch (not built yet); and a run frozen by another version of hylang is an error.  The questions, as they were:
+Both as proposed: hylang forgets atoms nobody uses (built as a piece of its own, below); and a run frozen by another version of
+hylang is an error.  The questions, as they were:
 
 1. **Should hylang forget atoms nobody uses?**  An atom or a symbol, once read, stays till hylang ends.  About 12,000 of them
    fill the heap (measured), and one text has room for 2,000 new ones, so six hostile texts would stop a server for good.

@@ -1951,6 +1951,18 @@ function hyLong(counter, end) {
   return [...lines, ...end(lines.length + 1), ''].join('\n');
 }
 const hySaid = counter => '(print "' + counter + '" ' + counter + ' "lines," ' + counter + '-out "out of order")';
+const HYATOMS_G = [
+  ['(def {h} (hash-create {{:a :b :__read-only} {:c {:d}}}))', 'NIL'],
+  ['(def {e} (error "an error" :e))', 'NIL'],
+  ['(fun {f x} {if (eq x :f) :g :h})', 'NIL'],
+  ['(list (f 1) (f 2) (f :f) (f :g))', '{:h :h :g :h}'],
+  ['(len (fst (read "{:x1 :x2 :x3 :x4 :x5 :x6}")))', '6'],
+  ['(list (hash-get h :a) (hash-get h :c) (f :f) (f :a))', '{:b {:d} :g :h}'],
+  ['(try (hash-put h {:a 1}) &err)', '"hash-put error: cannot modify read-only hash entry"'],
+  ['(try (read-file "/rom/none") &code)', ':noent'],
+  ['(eq (fst (read ":x3")) :x3)', 'T'],
+  ['(error-code e)', ':e'],
+];
 const HYRUNS_G = [
   ['(def {s} (new-scope {+ list cons len each hash-put def fn pause}))', 'NIL'],
   ['(def {ask} (fn {x} {pause (fn {k} {k})}))', 'NIL'],
@@ -16796,6 +16808,18 @@ module.exports = {
       init: 't_rc', cycles: 1500e6,
       machine: { input: '\u0101hylang -g\r' + HYRUNS_G.map(l => '\u0101' + l[0] + '\r').join('') + '\u0101exit\r' },
       expect: [...HYRUNS_G.map(l => 'hylang> ' + l[0] + '\n=> ' + l[1] + '\n'), 'hylang> exit\n=> exit\n'],
+    },
+    {
+      name: 'hyatoms', what: 'atoms nobody uses are forgotten by hylang\'s collector (docs/design/plans/FREEZE.md): hyatoms.hl as a script: 20,000 read, thawed and given to a closed scope\'s functions, more than the heap holds; those held by a hash, its tags, a list, compiled code, an error, a closed scope, a stopped run and hylang itself as they were',
+      init: 't_rc', cycles: 1500e6,
+      get machine() { return { sd: hylangCard(this.name), input: '\u0101cd /sd/0; hylang hyatoms.hl; echo status $status\r' }; },
+      expect: ['hyatoms.hl; echo status $status\n22 checks, 0 failed\nstatus\n%'],
+    },
+    {
+      name: 'hyatomsg', what: 'atoms held and forgotten, with a collection before every allocation (hylang -g): a hash\'s and its tags, an error\'s, compiled code\'s, a system error\'s',
+      init: 't_rc', cycles: 1500e6,
+      machine: { input: '\u0101hylang -g\r' + HYATOMS_G.map(l => '\u0101' + l[0] + '\r').join('') + '\u0101exit\r' },
+      expect: [...HYATOMS_G.map(l => 'hylang> ' + l[0] + '\n=> ' + l[1] + '\n'), 'hylang> exit\n=> exit\n'],
     },
     {
       name: 'hydamaged', what: 'thaw given 480 damaged texts (tests/hyfuzz.js; docs/design/plans/FREEZE.md): good ones, runs above all, each changed in a place or three; each one thawed into a scope, called if it can be, frozen and thawed again; hylang right after every 60',

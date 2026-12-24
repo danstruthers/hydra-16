@@ -10,7 +10,7 @@
 ; recursion: what's still to do is on the evaluation stack, where the collector finds
 ; it, above a mark, FZ_END.  So what a text has nested costs no more than its brackets, and an error drops it all.
 ;   thaw's symbols are a scope's: with no scope to put code in, one made for the time it takes, so that what a stranger's text names
-; goes with it (an atom doesn't: heap.inc's intern).
+; goes with it (and an atom once nothing has it: heap.inc's gc_atoms).
 ;   A function is (fn {names} {code} {name value} ...): its code as it's written, then the variables of the calls it was made in
 ; that the code names (a {name} alone: the function itself).  It's thawed only into a scope, whose names and limits it has there.
 
