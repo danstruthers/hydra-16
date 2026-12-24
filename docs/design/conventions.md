@@ -28,7 +28,7 @@ Every task has its own `$0000`-`$7FFF` (the `T` register selects it) and its own
 | `$00`, `$01` | Its RAM bank (`$8000`-`$9FFF`) and paged ROM bank (`$A000`-`$DFFF`) registers |
 | `$02`-`$21` | `r0`-`r15`, the call registers |
 | `$22`-`$7F` | The program's own zero page: never touched by the system |
-| `$80`-`$FF` | The OS zero page (`TK_*` the task's state, `KC_*` kcopy's, `KF_*` the far call's, `K_*` the call stubs' scratch, `TN_*` and `TQ_*` the notes', `F_*` the file calls', `L_*` SPAWN's and the loader's; `$CF`-`$FF` free for the kernel's growth).  One byte of it is a program's to write: its event count, `TASK_EVENT` (`$BD`) |
+| `$80`-`$FF` | The OS zero page (`TK_*` the task's state, `KC_*` kcopy's, `KF_*` the far call's, `K_*` the call stubs' scratch, `TN_*` and `TQ_*` the notes', `F_*` the file calls', `L_*` SPAWN's and the loader's): full, so what a wait needs goes in the scratch of a call it can't meet (`TW_*`, `FD_WAIT`'s, in the file calls').  One byte of it is a program's to write: its event count, `TASK_EVENT` (`$BD`) |
 | `$0100`-`$01FF` | Its stack; a task that isn't running has its frame on top (`U Y W X A P PCL PCH`) |
 | `$0200`-`$03FF` | The OS area (`TA_*`): a server's request being served (`TASK_INBOX`), its entries, its break, its note handler, its name, its copy of the IRQ lines' owners, its page and bank maps, the request it's making, the name a request names (`TASK_PATH`), its fds, its current directory, its arguments at `$0350` (`TASK_ARGS`) |
 | `$0400`-`$7FFF` | The program's RAM: its data and BSS, then its break (`BREAK`); pages from the top down (`PAGES_ALLOC`).  Task F's top page is the DS1747's |
@@ -41,9 +41,10 @@ bank t).  Every fixed address is in `base/include/layout.inc`, and nowhere else.
 
 * **States** (`TK_STATE`, the state of the context on top of the task's stack): `FREE`, `READY`, `WAIT` (for a
   `WAKE`), `CALL` (calling another task), `IDLE` (a driver between calls), `NEW`, `SLEEP` (till a tick count),
-  `BLOCKED` (waiting to call a busy task), `EVENT` (waiting for a server's event count to change, or a `WAKE`).
+  `BLOCKED` (waiting to call a busy task), `EVENT` (waiting for a server's event count to change, or a `WAKE`;
+  or in `FD_WAIT`, for one of several servers' or a time).
   Only `READY` runs; the scheduler makes a `SLEEP` whose time has come, a `BLOCKED` whose task is free, and an
-  `EVENT` whose server's count has changed `READY` as it looks for the next task.
+  `EVENT` whose server's count has changed (or whose time has come) `READY` as it looks for the next task.
 * **Waiting** is always the same: set the state, `YIELD`, and look again when back.  A wake for nothing costs a
   look.  A wake that comes before the wait (`TK_WOKEN`) makes the wait return at once.
 * **The kernel task** is never preempted (its `TK_PREEMPT` is always at least 1): a `KCALL` runs to its end, so
@@ -91,6 +92,11 @@ bank t).  Every fixed address is in `base/include/layout.inc`, and nowhere else.
   its own code), or at the end of a system call that waits.  A handler (`NOTIFY`) gets `.A` = the note and returns
   C = 0 to go on, C = 1 for the default; the default ends the task with 128 + the note's Unix number.
 * A program's own notes are 16-31.  A kill is never the handler's.
+* `ALARM`'s note is the kernel's own, and the tick's interrupt does nothing for it (it has no cycles to spare).  A task
+  with an alarm on has a bit in `TK_NOTED` (`NTD_ALARM`), so the scheduler sends it by the notes' way (`K_NOTE_TRAMP`)
+  once a tick, and there, with IRQs on, `K_ALARM_LOOK` compares the time; the way out of a call that waited
+  (`K_NOTE_CHECK`) does too.  So whatever asks "has a note come?" tests that byte's bit 7 (`NTD_NOTE`: `bit`, `bmi`), not
+  the whole byte.
 
 ## Interrupts
 
@@ -205,6 +211,9 @@ bank t).  Every fixed address is in `base/include/layout.inc`, and nowhere else.
   `WAKE` (a wait mask's), then sends the request again; a note ends the wait (`R_FLUSH` to the server, `E_INTR`).
   A server adds 1 to its event count (`inc TASK_EVENT`) whenever something its clients may be waiting for has
   happened.
+* **Waiting for more than one thing** is `FD_WAIT`: several files' servers, a time and a note, whichever is first.  The
+  counts are the caller's, taken before it reads, so nothing between the read and the wait is missed; a count that's
+  changed says only "look again".
 * Servers are built on srvlib (`sdk/asm/srvlib.inc` at the top, `srvlib.s` at the end): a tree of entries
   (directories, text files made on each read, ctl files of commands, data files with a handler, dynamic directories
   whose children a handler makes), the fids, the stat records; a tree a device letter (`SRV_TREES`) for a server of

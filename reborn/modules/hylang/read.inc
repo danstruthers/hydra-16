@@ -482,7 +482,7 @@ rd_append_sym:
             lda         #PK_SYMBOL
 ; The symbol (.A = PK_SYMBOL) or atom (PK_ATOM) named hq, hn bytes put at the end of the level's list
 rd_append_name:
-            jsr         intern
+            jsr         intern_here
             bcs         rd_nomem
 ; hv put at the end of the level's list
 rd_append_hv:

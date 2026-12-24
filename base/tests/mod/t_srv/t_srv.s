@@ -2,8 +2,9 @@
 ; t_srv - a test server on srvlib (a boot driver: task F), for t_file.  The device #T:
 ;   /hello      a text file: "hello, world\n"
 ;   /count      a text file: the count, in decimal
-;   /ctl        a ctl file: "add N" (the count + N), "kick" (wakes wait's readers), "reset" (unkicked), "fail"
-;               (its handler's error, E_BUSY); it reads as count
+;   /ctl        a ctl file: "add N" (the count + N), "kick" (wakes wait's readers), "event" (a kick told by
+;               the event count alone, as the drivers' are: no WAKE), "reset" (unkicked), "fail" (its handler's error,
+;               E_BUSY); it reads as count
 ;   /data       64 bytes, read and written at offsets
 ;   /sub        a directory, of inner (a text file: "inner\n")
 ;   /wait       a read waits (E_AGAIN, the client in a wait mask) till a "kick"; then "ok\n"
@@ -235,6 +236,13 @@ c_kick:
             clc
             rts
 
+c_event:
+            lda         #1
+            sta         kicked
+            inc         TASK_EVENT
+            clc
+            rts
+
 c_reset:
             stz         kicked
             clc
@@ -261,6 +269,7 @@ srv_tree:
 ctl_cmds:
             .word       s_add, c_add
             .word       s_kick, c_kick
+            .word       s_event, c_event
             .word       s_reset, c_reset
             .word       s_fail, c_fail
             .word       0
@@ -276,6 +285,7 @@ s_ro:       .byte       "ro", 0
 s_out:      .byte       "out", 0
 s_add:      .byte       "add", 0
 s_kick:     .byte       "kick", 0
+s_event:    .byte       "event", 0
 s_reset:    .byte       "reset", 0
 s_fail:     .byte       "fail", 0
 s_hello_text: .byte     "hello, world", LF, 0

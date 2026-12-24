@@ -61,6 +61,8 @@ SEM_WAIT        = $F87E       ; .A = a semaphore; .X = the most ticks to wait (T
 RUN             = $F881       ; r0 = a bank program's path (as SPAWN's); r1 = its arguments (as SPAWN's), or 0; .A = flags (SPAWN_FDMAP, RUN_LEND); r2 = an fd map (with SPAWN_FDMAP, as SPAWN's).  None of them in the window ($8000-$9FFF)
                               ; -> .A = its exit code; r0 = its exit message (31 characters at most: TA_SCRATCH, "" for none)
 TASKFORE        = $F884       ; .A = a task: this one, or one it started; .X = 1 to put it in the foreground, 0 to take it out
+ALARM           = $F887       ; .A/.X = ticks (TICK_HZ a second; 1-32767), or 0 for none
+                              ; -> .A/.X = the ticks that were left of the alarm there was (1 at least), or 0 if there was none
 
 ; ---- memory: Memory: the break, pages, banks, shared segments (phase 1.8)
 BREAK           = $F890       ; r0 = the new end of the program's data (the first byte past it), or 0 to ask
@@ -118,6 +120,10 @@ PIPE            = $F8ED       ; -
                               ; -> .A = an fd to read from; .X = an fd to write to
 FD2PATH         = $F8F0       ; .A = an fd; r0 = a buffer (PATH_MAX + 1 bytes)
                               ; -> the name in the buffer, zero-terminated
+FD_WAIT         = $F8F3       ; r0 = a list: how many files (0-16), then for each its fd and a count (a byte each); .A/.X = the most ticks to wait (0: only look; 1-32767; $FFFF: no limit)
+                              ; -> .A = 1: something has happened at one of their servers since those counts, and the list has the new ones (0: the time came)
+READ_NOW        = $F8F6       ; .A = an fd; r0 = a buffer; r1 = a count
+                              ; -> .A/.X = the count read (0: the end of the file)
 
 ; ---- name: Namespaces (phase 2)
 BIND            = $F920       ; r0 = new (a path); r1 = old (a path: absolute); .A = MREPL, MBEFORE or MAFTER, and MCREATE

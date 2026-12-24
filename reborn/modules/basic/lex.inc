@@ -253,6 +253,7 @@ K_WINDOW
 K_WRITE
 K_XOR
 K_ASM
+K_EVENTS
 K_COUNT
 .endenum
 
@@ -917,6 +918,7 @@ kw_e:
             KW          "ERR", K_ERR
             KW          "ERR$", K_ERRS
             KW          "ERROR", K_ERROR
+            KW          "EVENT$", K_EVENTS
             KW          "EXIT", K_EXIT
             KW          "EXP", K_EXP
             .byte       0

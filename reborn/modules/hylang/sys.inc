@@ -291,7 +291,7 @@ y_fnerr:
             lda         #$27
             jsr         out_byte
             ldx         bi_n
-            FARN        2, bi_name
+            FARN        8, bi_name
             plx
             pla
             jsr         out_text
@@ -497,6 +497,7 @@ y_patharg:
 ; .A = the system's error (C = 0, ex not set) if a read fails, else 0
 y_slurp:
             jsr         y_begin
+y_slurp1:                                                   ; (Into the capture begun: y_begin's)
 @chunk:
             LDR         r0, y_buf
             LDR         r1, 256
@@ -506,7 +507,7 @@ y_slurp:
             sta         y_n
             stx         y_n + 1
             ora         y_n + 1
-            beq         @end
+            beq         y_slurp2
             ldx         #0
 :
             lda         y_buf,x
@@ -515,7 +516,15 @@ y_slurp:
             cpx         y_n
             bne         :-
             bra         @chunk
-@end:
+@fail:
+            pha
+            lda         y_start
+            ldx         y_start + 1
+            jsr         cap_drop
+            pla
+            clc
+            rts
+y_slurp2:                                                   ; (Its end)
             lda         y_start
             ldx         y_start + 1
             jsr         cap_end
@@ -524,14 +533,6 @@ y_slurp:
 :
             MOVW        ex, hv
             lda         #0
-            clc
-            rts
-@fail:
-            pha
-            lda         y_start
-            ldx         y_start + 1
-            jsr         cap_drop
-            pla
             clc
             rts
 

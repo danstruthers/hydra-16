@@ -11,29 +11,43 @@
 ;   (after secs f) (every secs f)   f called, (f), once that long from now, or again and again (once for the turns a
 ;                               slow one missed); the timer.  To the tick, 5 ms
 ;   (cancel timer)              not any more
-;   (run-events [secs])         NIL, once nothing can come (nothing signalled, no timer, no key or note asked for), or so
-;                               long's gone; or an error, a handler's.  (stop-events): after this one;
+;   (run-events [secs])         NIL, once nothing can come (nothing signalled, no timer, no key, note or stream asked
+;                               for), or so long's gone; or an error, a handler's.  (stop-events): after this one;
 ;                               (clear-events): all undone
 ; Sources that signal themselves, while there's a handler for them:
 ;   :keys                       :press, a key's: its data the key (key's)
+;   a stream                    :ready, there's something to read, or its end has come: a command's output (sh-open's), a
+;                               device's (/dev/gpio/ca1), a file's.  It comes again till it's read; at the end (read-line
+;                               gives NIL) take the handler off, then close it
 ;   :notes                      :interrupt, Ctrl-C's; :hangup, :alarm, :brk, and a program's own, 16-31.  One nobody's
 ;                               asked for does what it always does.  So does a second Ctrl-C while the first still waits in
 ;                               the queue: a program stuck in a loop is stopped by it
 ; A handler's error is signalled as its source's :error, its data a hash (:event :message :code), if there's a handler for
 ; that; if not, it's run-events' own.
 ;
+; Code can wait in the middle, on its next line, and what else there is goes on meanwhile:
+;   (start code)                code, a Q-expression, run; NIL as soon as it first waits (or ends), or its error.  The rest
+;                               of it is run by run-events, as what it waits for comes; an error there is that event's
+;   (await source event)        the event's data, once it comes
+;   (await-any {{source event} ...} [secs])   the first of several: {source event data}; NIL: none in that time
+;   (nap secs)                  NIL, after that long
+; They wait in code begun by start (or in a prompt: they're pauses), and in all it calls.  A handler that's to wait says
+; start: (on :x :go (fn {source data} {start {...}})).  Code in a start isn't run compiled, but evaluated: slower, 2 to 15
+; times, so what's long to work out goes before it, or in a handler of its own
+;
 ; Events can be kept apart, a page's from the program's: (new-events) makes a table of them, and events-on, events-off,
-; events-signal, events-after, events-every, events-cancel, events-run, events-stop and events-clear take one first (the
-; last arguments all given); its :failed, a function (f source data), has the errors that no handler takes.  (Waiting in
-; the middle of a handler, danlang's await, nap and start, is a later step's)
+; events-signal, events-after, events-every, events-cancel, events-run, events-stop, events-clear, events-start,
+; events-await, events-await-any and events-nap take one first (the last arguments all given); its :failed, a function
+; (f source data), has the errors that no handler takes
 
 ; The table in use has what it holds here, in variables, not in its hash: a hash's entry takes 4 ms to put.  Another's
 ; are put in its hash (:state) and this one's taken from it as it's next used (events.use), 10 ms; events.uses counts
 ; those.  events.on: a hash, each event's handlers, a list of {source f number}; events.queue: what's signalled, the
 ; last first, and events.now what's next, in order: {source event data default} each, as many as were given;
 ; events.timers: {ticks number again f} each, the soonest first, its ticks those since the tick count was events.tick
-; (its second events.sec); events.keys, events.asked: whether a key's asked for, and the notes that are
-(def {events.at events.on events.queue events.now events.timers events.tick events.sec events.keys events.asked events.stopped}
+; (its second events.sec); events.sources: what's asked for that's to be read, ready's list (:keys, streams);
+; events.asked: the notes that are
+(def {events.at events.on events.queue events.now events.timers events.tick events.sec events.sources events.asked events.stopped}
   NIL #() NIL NIL NIL 0 0 NIL NIL NIL)
 ; Every table's: the last number given (a handler's, a timer's, a table's), how often one's come into use, and how often
 ; a handler's been taken away
@@ -50,47 +64,61 @@
 (fun {events.use ev} {if (eq ev events.at) NIL (events.swap ev)})
 (fun {events.swap ev} {do
   (if events.at (hash-put events.at [:state
-    [events.on events.queue events.now events.timers events.tick events.sec events.keys events.asked events.stopped]]))
+    [events.on events.queue events.now events.timers events.tick events.sec events.sources events.asked events.stopped]]))
   =(s (hash-get ev :state))
   =(s (if s s [#() NIL NIL NIL 0 0 NIL NIL NIL]))
   =({n q w r} (fst s) (snd s) (thd s) (nth 3 s))
   =({k c y a p} (nth 4 s) (nth 5 s) (nth 6 s) (nth 7 s) (nth 8 s))
   (set! {events.uses} (1+ events.uses))
   (set! {events.at events.on events.queue events.now events.timers} ev n q w r)
-  (set! {events.tick events.sec events.keys events.asked events.stopped} k c y a p)
+  (set! {events.tick events.sec events.sources events.asked events.stopped} k c y a p)
   NIL})
 
 ; ---- Handlers
 
 (fun {events-on ev source event f} {do
   (if (function? f) NIL (error "'on' expects a function for the event" :inval))
+  (events.add ev source event f)
+  NIL})
+(fun {events.add ev source event f} {do
   (events.use ev)
   =(n (events.number))
   =(l (hash-get events.on event))
   (hash-put events.on [event (join (if l l NIL) [[source f n]])])
   (events.asks source)
-  NIL})
+  n})
 
 (fun {events-off ev source event f} {do
   (events.use ev)
   =(l NIL)
   (each {h (hash-get events.on event)}
     (if (and (eq (fst h) source) (or (nil? f) (eq (snd h) f))) NIL (set! {l} (cons h l))))
+  (events.left source event l)})
+; One taken away by its number: a wait's (two functions written alike are eq)
+(fun {events.drop ev source event n} {do
+  (events.use ev)
+  =(l NIL)
+  (each {h (hash-get events.on event)} (if (== (thd h) n) NIL (set! {l} (cons h l))))
+  (events.left source event l)})
+; What's left of event's handlers (the last first), one of source's taken away
+(fun {events.left source event l} {do
   (if l (hash-put events.on [event (reverse l)]) (hash-remove events.on event))
   (set! {events.gone} (1+ events.gone))
   (events.asks source)
   NIL})
 
-; What signals itself, as a handler for source is put on or taken away: whether a key's asked for, and the notes; those
-; have on-note's function while there are any
+; What signals itself, as a handler for source is put on or taken away: what's to be read, and the notes; those have
+; on-note's function while there are any
 (fun {events.asks source} {
-  if (or (eq source :keys) (eq source :notes)) (events.ask) NIL})
+  if (or (eq source :keys) (eq source :notes) (eq (type-of source) :stream)) (events.ask) NIL})
 (fun {events.ask} {do
-  =({keys notes} NIL NIL)
+  =({l notes} NIL NIL)
   (each {e (hash-keys events.on)} (each {h (hash-get events.on e)} (do
-    (if (and (eq (fst h) :keys) (eq e :press)) (set! {keys} T))
-    (if (eq (fst h) :notes) (set! {notes} (cons e notes))))))
-  (set! {events.keys events.asked} keys notes)
+    =(s (fst h))
+    (if (and (if (eq e :press) (eq s :keys) (and (eq e :ready) (eq (type-of s) :stream))) (not (elem? s l)))
+      (set! {l} (cons s l)))
+    (if (eq s :notes) (set! {notes} (cons e notes))))))
+  (set! {events.sources events.asked} (reverse l) notes)
   (if notes
     (do (set! {events.noter events.wanted} events.at notes) (on-note events.note))
     (if (eq events.noter events.at) (events.deaf)))
@@ -238,31 +266,39 @@
       (events.give source (snd x) (if more (fst more) NIL) (if more (if (tail more) (snd more) NIL) NIL)))
     (events.wait ev left))})
 
+; What's to be read looked at, and a timer whose time has come: both, each time, so that neither keeps the other waiting
 (fun {events.wait ev left} {
-  if (and events.keys (key?))
-    (events.give :keys :press (key) NIL)
-    (if events.timers
-      (events.till ev left (ticks))
-      (if (or events.keys events.asked) (events.sleep left) NIL))})
+  if events.timers
+    (events.till ev left (ticks))
+    (if (or events.sources events.asked) (events.look left) NIL)})
 (fun {events.till ev left now} {do
   =(at (clock.span events.tick events.sec now))
   (if (> at 8000) (do (events.rebase at now) (set! {at} 0)))
   =(n (- (fst (fst events.timers)) at))
   (if (> n 0)
-    (events.sleep (if left (min left n) n))
-    (events.time ev (fst events.timers) at))})
-
-; n ticks slept (NIL: till something may have come), or till a note; or a key, if one's asked for: they're looked for
-; every 4 ticks (the kernel can't wait for a key and a time at once)
-(fun {events.sleep n} {do
-  (if (and events.keys (or (nil? n) (> n 3)))
+    (events.look (if left (min left n) n))
     (do
-      =(k (if n (shr (min n 800) 2) 200))
-      (while (and (> k 0) (nil? events.noted) (not (key?)))
-        (events.nap 4)
-        =(k (1- k))))
-    (events.nap (if n (min n 16000) 16000)))
-  T})
+      =(r (if events.sources (events.look 0) T))
+      (if (error? r) r (if (or events.stopped (nil? events.timers)) T (events.due ev (fst events.timers))))))})
+(fun {events.due ev x} {do
+  =(at (clock.span events.tick events.sec (ticks)))
+  (if (<= (fst x) at) (events.time ev x at) T)})
+
+; What's to be read given to its handlers, if there's any; if not, it's waited for, n ticks at most (NIL: no limit;
+; below 0: a look), or till a note (with nothing to read, that's the wait).  A note just before the wait doesn't end
+; it: so a second at most, while any's asked for
+(fun {events.look n} {do
+  =(most (if events.asked 200 16000))
+  =(k (if n (max 0 (min n most)) most))
+  (if events.noted T (if events.sources (events.read (/ k (tick-rate))) (do (events.nap k) T)))})
+(fun {events.read secs} {do
+  =(l (ready events.sources secs))
+  (if (error? l)
+    (if (eq (error-code l) :intr) T l)
+    (do
+      (each {s l} (if events.stopped NIL
+        (if (eq s :keys) (events.give s :press (key) NIL) (events.give s :ready NIL NIL))))
+      T))})
 ; (A note ends it early, an error: Ctrl-C's own comes at the next call)
 (fun {events.nap n} {error? (sleep-until (+ (ticks) n))})
 
@@ -272,6 +308,33 @@
   (set! {events.on events.queue events.now events.timers events.gone} #() NIL NIL NIL (1+ events.gone))
   (events.ask)
   NIL})
+
+; ---- Waiting: the rest of the run (k: pause's) is the event's handler, once.  Little's done before the pause, as it's
+; evaluated there
+
+(fun {events-await ev source event} {pause (events.await ev source event)})
+(fun {events.await ev source event k} {do
+  =(n NIL)
+  (set! {n} (events.add ev source event (fn {s d} {do (events.drop ev source event n) (k d)})))
+  NIL})
+
+(fun {events-await-any ev wanted secs} {pause (events.first ev wanted secs)})
+(fun {events.first ev wanted secs k} {do
+  =({l timer} NIL NIL)
+  =(done (fn {answer} {do
+    (each {x l} (events.drop ev (fst x) (snd x) (thd x)))
+    (if timer (events-cancel ev timer))
+    (k answer)}))
+  (each {w wanted} (do
+    =({source event} (fst w) (snd w))
+    (set! {l} (cons [source event (events.add ev source event (fn {s d} {done [s event d]}))] l))))
+  (if secs (set! {timer} (events.timer ev secs NIL (fn {} {done NIL}))))
+  NIL})
+
+(fun {events-nap ev secs} {pause (events.wake ev secs)})
+(fun {events.wake ev secs k} {do (events.timer ev secs NIL (fn {} {k NIL})) NIL})
+
+(fun {events-start ev code} {do =(value (prompt (eval code))) (if (error? value) value NIL)})
 
 ; ---- The program's own
 
@@ -283,6 +346,10 @@
 (fun {after secs f} {events.timer events.own secs NIL f})
 (fun {every secs f} {events.timer events.own secs T f})
 (fun {cancel timer} {events-cancel events.own timer})
+(fun {start code} {events-start events.own code})
+(fun {await source event} {pause (events.await events.own source event)})
+(fun {await-any wanted} {pause (events.first events.own wanted (if &_ (fst &_) NIL))})
+(fun {nap secs} {pause (events.wake events.own secs)})
 (fun {run-events} {events.run-own &_})
 (fun {events.run-own more} {events-run events.own (if more (fst more) NIL)})
 (fun {stop-events} {events-stop events.own})

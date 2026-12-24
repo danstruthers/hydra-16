@@ -46,6 +46,7 @@
 #define HY_SEM_WAIT             0xF87E
 #define HY_RUN                  0xF881
 #define HY_TASKFORE             0xF884
+#define HY_ALARM                0xF887
 
 /* ---- memory: Memory: the break, pages, banks, shared segments (phase 1.8) */
 #define HY_BREAK                0xF890
@@ -82,6 +83,8 @@
 #define HY_GETCWD               0xF8EA
 #define HY_PIPE                 0xF8ED
 #define HY_FD2PATH              0xF8F0
+#define HY_FD_WAIT              0xF8F3
+#define HY_READ_NOW             0xF8F6
 
 /* ---- name: Namespaces (phase 2) */
 #define HY_BIND                 0xF920

@@ -1,9 +1,10 @@
 ; ****************************************************************************
 ; t_heap - hylang's runtime (modules/hylang/heap.inc: phase 1), run as init: values and fixnums, cells, symbols and
-; atoms, strings; the collector (a list kept while garbage is taken back, a structure deeper than the mark stack,
-; blobs dropped and the rest moved down); the heap growing as it fills, a million cells made and dropped with none
-; lost, and its end (E_NOMEM).  The times, between marks: 1000 conses made ("<cons" "cons>"), and a collection with
-; 1000 cells live ("<gc1k" "gc1k>") and with 9000 ("<gc9k" "gc9k>").
+; atoms, strings; the collector (a list kept while garbage is taken back, a structure nested deep, a list of more lists
+; than the mark stack holds, one that fills it, blobs dropped and the rest moved down); the heap growing as it fills, a
+; million cells made and dropped with none lost, and its end (E_NOMEM).  The times, between marks: 1000 conses made
+; ("<cons" "cons>"), and a collection with 1000 cells live ("<gc1k" "gc1k>"), with 1900, 900 of them a list of 300
+; lists ("<gc300" "gc300>"), and with 9000 ("<gc9k" "gc9k>").
 
 .include "hydra.inc"
 .include "hyx2.inc"
@@ -198,7 +199,7 @@ main:
             jsr         hn_is_base
             EXPECT_A    0, "the garbage taken back: the free room as it was"
 
-; ---- A structure deeper than the mark stack (255): 1000 conses, each the car of the next
+; ---- A structure nested deep: 1000 conses, each the car of the next (no cdrs, so the mark stack holds one at a time)
             stz         VR2
             stz         VR2 + 1
             LDR         ti, 1000
@@ -234,12 +235,47 @@ main:
             bra         @depth
 @deepest:
             lda         tlen + 1
-            EXPECT_A    >1000, "after a collection (the mark stack full): 1000 deep (high)"
+            EXPECT_A    >1000, "after a collection: 1000 deep (high)"
             lda         tlen
             EXPECT_A    <1000, "(low)"
             stz         VR2
             stz         VR2 + 1
             jsr         clear_scratch
+            jsr         gc_collect
+            jsr         heap_free
+            jsr         hn_is_base
+            EXPECT_A    0, "dropped: the free room as it was"
+
+; ---- A list of 300 lists of two, more than the mark stack holds (255): a collection (timed)
+            LDR         ti, 300                             ; (VR2: NIL)
+@lists:
+            jsr         pair_ti
+            bcs         @listed
+            MOVR        VR6, hv
+            MOVR        VR7, VR2
+            jsr         tcons
+            bcs         @listed
+            MOVR        VR2, hv
+            jsr         dec_ti
+            bne         @lists
+@listed:
+            EXPECT_OK   "a list of 300 lists"
+            jsr         clear_scratch
+            MARK        "<gc300"
+            jsr         gc_collect
+            MARK        "gc300>"
+            jsr         heap_free                           ; (Its 900 cells kept, and no others)
+            clc
+            lda         hn
+            adc         #<900
+            sta         hn
+            lda         hn + 1
+            adc         #>900
+            sta         hn + 1
+            jsr         hn_is_base
+            EXPECT_A    0, "after a collection: its 900 cells kept"
+            stz         VR2
+            stz         VR2 + 1
             jsr         gc_collect
             jsr         heap_free
             jsr         hn_is_base
@@ -400,6 +436,61 @@ main:
             lda         tlen
             EXPECT_A    <8000, "(low)"
 
+; ---- A structure that fills the mark stack: lists of three, 600 deep, each with the next between two lists of two.
+; So something's left to scan at every level, whichever way it's gone through
+            stz         VR1
+            stz         VR1 + 1
+            stz         VR4
+            stz         VR4 + 1
+            LDR         ti, 600                             ; (VR2: NIL)
+@nest:
+            jsr         pair_ti                             ; ((pair VR2 pair), from its end)
+            bcs         @nested
+            MOVR        VR6, hv
+            stz         VR7
+            stz         VR7 + 1
+            jsr         tcons
+            bcs         @nested
+            MOVR        VR6, VR2
+            MOVR        VR7, hv
+            jsr         tcons
+            bcs         @nested
+            MOVR        VR2, hv
+            jsr         pair_ti
+            bcs         @nested
+            MOVR        VR6, hv
+            MOVR        VR7, VR2
+            jsr         tcons
+            bcs         @nested
+            MOVR        VR2, hv
+            jsr         dec_ti
+            bne         @nest
+@nested:
+            EXPECT_OK   "lists nested 600 deep, one between two others at each level"
+            jsr         clear_scratch
+            jsr         gc_collect                          ; (The lists of before dropped)
+            jsr         heap_free
+            MOVR        base, hn
+            jsr         count_nest
+            lda         tlen + 1
+            EXPECT_A    >600, "after a collection (the mark stack full): 600 deep (high)"
+            lda         tlen
+            EXPECT_A    <600, "(low)"
+            stz         VR2
+            stz         VR2 + 1
+            jsr         clear_scratch
+            jsr         gc_collect
+            jsr         heap_free
+            sec                                             ; (Its 4200 cells were kept: that much more free now)
+            lda         hn
+            sbc         #<4200
+            sta         hn
+            lda         hn + 1
+            sbc         #>4200
+            sta         hn + 1
+            jsr         hn_is_base
+            EXPECT_A    0, "its 4200 cells were kept, and are free once it's dropped"
+
 ; ---- A million cells made and dropped: none lost
             stz         VR1
             stz         VR1 + 1
@@ -497,6 +588,66 @@ tcons:
             sta         (hp),y
             clc
 @rts:
+            rts
+
+; hv = a list of two, ti and ti (VR6 and VR7 changed).  OUT: C = 1 if there's no room
+pair_ti:
+            lda         ti
+            ldx         ti + 1
+            jsr         fix_make
+            MOVR        VR6, hv
+            stz         VR7
+            stz         VR7 + 1
+            jsr         tcons
+            bcs         @rts
+            MOVR        VR7, hv
+            jmp         tcons
+@rts:
+            rts
+
+; tlen = how deep VR2 is nested: each list's second item the next, its first the list of two made with it (0 if one isn't)
+count_nest:
+            MOVR        tw, VR2
+            stz         tlen
+            stz         tlen + 1
+@level:
+            lda         tw
+            ora         tw + 1
+            beq         @end
+            lda         tw                                  ; (Its first item's first: the level's number, 1 the outermost)
+            ldx         tw + 1
+            ldy         #0
+            jsr         cell_get
+            ldy         #0
+            jsr         cell_get
+            sta         hv
+            stx         hv + 1
+            jsr         fix_value
+            sta         tsum
+            stx         tsum + 1
+            inc         tlen
+            bne         :+
+            inc         tlen + 1
+:
+            lda         tsum
+            cmp         tlen
+            bne         @wrong
+            lda         tsum + 1
+            cmp         tlen + 1
+            bne         @wrong
+            lda         tw
+            ldx         tw + 1
+            ldy         #1
+            jsr         cell_get
+            ldy         #0
+            jsr         cell_get
+            sta         tw
+            stx         tw + 1
+            bra         @level
+@wrong:
+            stz         tlen
+            stz         tlen + 1
+@end:
             rts
 
 ; hv, VR6 and VR7 (roots the helpers use) NIL, so what they held is garbage

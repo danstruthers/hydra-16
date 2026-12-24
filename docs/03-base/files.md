@@ -35,6 +35,7 @@ A task has **16 fds**: 0 is its standard input, 1 its standard output, 2 its sta
 | `OPEN` | `r0` a path, `.A` a mode (`O_READ`, `O_WRITE`, `O_RDWR`, with `O_TRUNC`, `O_NONBLOCK`): `.A` an fd |
 | `CREATE` | A file made (or emptied) and opened; `.X` = `DM_DIR` makes a directory |
 | `READ`, `WRITE` | `.A` an fd, `r0` a buffer, `r1` a count: `.A/.X` the count done.  `READ` gives 0 at the end of the file |
+| `READ_NOW` | `READ`, but it doesn't wait, however the file was opened: `E_AGAIN` when there's nothing to read yet |
 | `SEEK` | An fd's offset (`r0/r1`: 32 bits), from the start, the offset, or the end |
 | `CLOSE`, `DUP`, `DUP2` | As Unix's |
 | `STAT`, `FSTAT` | A file's **stat record**: 64 bytes (`SR_*`): its name, qid, mode, length, time, device |
@@ -42,6 +43,7 @@ A task has **16 fds**: 0 is its standard input, 1 its standard output, 2 its sta
 | `REMOVE` | A file, or an empty directory |
 | `PIPE` | Two fds, a pipe's ends: `.A` to read, `.X` to write (512 bytes held between them) |
 | `FD2PATH` | The name an fd was opened by, whole and clean |
+| `FD_WAIT` | Wait for whichever of several files is ready first, a time, or a note ([below](#waiting-for-several-files)) |
 | `CHDIR`, `GETCWD` | The current directory |
 
 **A directory reads as stat records**, one after another (`SR_SIZE` each): there's no text to take apart.  `ls` reads
@@ -96,6 +98,54 @@ with `O_NONBLOCK` gets `E_AGAIN` instead of waiting.
 
 So a server stays simple (one request at a time, never blocked), a slow device never holds up the system, and Ctrl-C
 always works.
+
+### Waiting for several files
+
+A read waits for one file.  **`FD_WAIT`** waits for whichever of several is ready first, or a time, or a note: a key or
+the next tick of a clock, a pipe or the mouse.  It's given a list: how many files, then for each its fd and a **count**,
+the event count of the file's server as the program last knew it.  `.A/.X` is the most ticks to wait: 0 only looks,
+`$FFFF` sets no limit.
+
+| It gives | When |
+| :------- | :--- |
+| `.A` = 1 | One of the counts isn't its server's any more: something has happened there.  The list has the new counts |
+| `.A` = 0 | The time came |
+| `E_INTR` | A note came |
+
+Use it in this order, and nothing is missed:
+
+1. **Look** (0 ticks), once, for the counts.
+2. **Read** each file with `READ_NOW` till it answers `E_AGAIN`.
+3. **Wait.**  What came since the last look or wait, during step 2 too, ends the wait at once.  Then step 2 again.
+
+```
+            LDR         r0, list
+            lda         #0
+            tax
+            jsr         FD_WAIT                             ; 1. The counts
+@read:      ...                                             ; 2. The keys, the mouse: READ_NOW till E_AGAIN
+            LDR         r0, list
+            lda         #<(10 * TICK_HZ)                    ; 3. Ten seconds at most
+            ldx         #>(10 * TICK_HZ)
+            jsr         FD_WAIT
+            bcs         note                                ; (E_INTR)
+            cmp         #0
+            bne         @read
+            ...                                             ; (The ten seconds are over)
+
+list:       .byte       2, 0, 0, 0, 0                       ; Two files: an fd and a count each (the fds put in as
+                                                            ;   they're opened)
+```
+
+* **1 means "look again"**, not "there's something for you".  A server counts what happens for all its clients, so it may
+  be for another program, or another file of the same server.  The read says: `E_AGAIN`, and it's step 3 again.
+* **16 files at most, of 4 servers at most** (`E_INVAL`).  With no files at all it waits for the time, or a note.
+* **A file whose server has ended** is always ready: the read gives `E_NODEV`.
+* **`READ_NOW` rather than `O_NONBLOCK`**: a pipe has no mode to open it with, and the mode belongs to the channel, so a
+  child that shares the fd would find its own reads no longer wait.  With `READ_NOW` only this read doesn't.
+* **An ordinary file is always ready.**  One of `/pc`'s isn't: `READ_NOW` asks the PC for it and answers `E_AGAIN` till
+  what was asked for has come.  Ask again for the same bytes, or the PC is asked afresh.
+* It takes 450 cycles (63 µs) to look at one file and about 180 more for each other, and no CPU while it waits.
 
 ---
 

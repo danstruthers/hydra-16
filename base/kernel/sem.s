@@ -43,11 +43,11 @@ K_SEM_ACQUIRE:
             cmp         #E_AGAIN
             sec
             bne         @done                               ; (E_INVAL, E_BUSY)
-            lda         TK_NOTED
-            bne         @intr
+            bit         TK_NOTED
+            bmi         @intr
             FARCALL     K_PAUSE                             ; Till a release wakes it (or a note)
-            lda         TK_NOTED
-            beq         @take
+            bit         TK_NOTED
+            bpl         @take
 @intr:
             pla                                             ; A note: no longer a waiter
             KCALL_FAR   K_SEM_UNWAIT_K
@@ -105,12 +105,12 @@ K_SEM_WAIT:
             rts
 
 @wait:
-            lda         TK_NOTED
-            bne         @intr
+            bit         TK_NOTED
+            bmi         @intr
             FARCALL     K_TPAUSE                            ; Till a release wakes it, a note, or the time
             bcc         @time
-            lda         TK_NOTED
-            bne         @intr
+            bit         TK_NOTED
+            bmi         @intr
             jmp         @take
 
 @intr:

@@ -1,7 +1,7 @@
 ## **Events in hylang, HyForth and the BASIC, and continuations in hylang**
 
-*A plan* (December 2026), approved by the user on 22 December 2026, all but one question (the last section).
-**Steps 1 and 4 are built** (below: "As built"); the rest isn't.
+*A plan* (December 2026), approved by the user on 22 December 2026 (their decisions are the last section).
+**Steps 1 to 7 are built** (below: "As built"; step 7's is in [SCOPES.md](SCOPES.md)); the rest isn't.
 
 An event is something that happens while a program waits: a key, a time come, a note, something to read.  The user's
 alternative web (GRID and SURF: documents in IDML, fetched over 9P, scripted in danlang or hylang) needs them, and it
@@ -15,8 +15,9 @@ they'd come to the Hydra: the same events in all three languages, and continuati
   a program with no events pays nothing.  The BASIC alone also runs them between statements, QuickBASIC's way.
 * **hylang can have events now.**  The prototype's `events.dl` runs on today's hylang with one word changed (`prompt` to
   `do`), and all 28 of its checks that don't wait in the middle of a handler pass.  What's left is making it quick.
-* **The kernel needs one new call**, a wait for several files, a time or a note, whichever is first.  Without it the
-  languages look for keys 50 times a second, which works and takes about 7% of the CPU.
+* **The kernel needs one new call**, a wait for several files, a time or a note, whichever is first (built: `FD_WAIT`; and
+  a second small one, a read that doesn't wait: `READ_NOW`).
+  Without it the languages look for keys 50 times a second, which works and takes about 7% of the CPU.
 * **Continuations fit hylang well**: its evaluator keeps everything it has still to do on a stack of its own, as plain
   values.  Kept in memory, they're a small piece of work.  As text (`freeze`, `thaw`), they're the big one.
 * **Their price is speed**: code that can be stopped part-way is evaluated, not compiled, so it's 2 to 15 times slower.
@@ -42,7 +43,8 @@ What the sources are on the Hydra, and what's there for each today:
 | The program's own | any | nothing needed: the language's queue |
 
 **"Ready" needs no new request to the servers.**  A file is ready when a read that doesn't wait gives something, or
-its end.  The language keeps what it read in the stream's buffer, for the handler to take.  Two things follow:
+its end.  The language keeps what it read in the stream's buffer, for the handler to take.  Two things follow (as they
+were seen before step 3; "As built" has what was done):
 
 * hylang's `open` needs a way to say "don't wait" (it has none), and its streams need that buffer.  `read-line` now
   reads 64 bytes and gives back what's past the line with `SEEK`, which a pipe can't do, so the rest would be lost.
@@ -153,7 +155,8 @@ nothing, and waits again.
   key or a time.
 
 Not proposed: a timer note (Unix's alarm) from the kernel.  The tick's interrupt has no cycles for it, and nothing here
-needs one.  Nor a task for each source, Plan 9's way: the Hydra has 16 tasks.
+needs one (closed scopes do, and [their plan](SCOPES.md) has a way that costs the interrupt nothing).  Nor a task for
+each source, Plan 9's way: the Hydra has 16 tasks.
 
 ### **Continuations in hylang**
 
@@ -193,10 +196,11 @@ and made again.  So code under a `prompt` is evaluated.  Measured, native agains
 danlang runs every handler in a `prompt`, so any of them may wait.  On the Hydra that makes a handler, and all it
 calls, that slow, whether it waits or not.  **A page's handlers must be able to wait**: the prototype's own pages do
 (`(on :main-form :submit (fn {element event} {set-value :greeting-span (grid :submit "/greeting" ...)}))`), and a page
-is to be the same in any browser.  For **a program's own handlers** there's a choice, still the user's (below): the
+is to be the same in any browser.  For **a program's own handlers** there was a choice: the
 same rule, or handlers that run compiled, and one that wants to wait saying `(start {...})`, which danlang takes too.
+The user chose the second (below).
 
-Letting compiled frames be stopped can come later, and ends the choice: their variables moved to the heap (the machine
+Letting compiled frames be stopped can come later, and ends the difference: their variables moved to the heap (the machine
 can do that to a frame now), and the compiled code kept while a rest still needs it.  An estimate: 600-900 bytes, and
 the riskiest code in this plan.
 
@@ -205,8 +209,8 @@ the riskiest code in this plan.
 
 * Data and functions are to be danlang's format exactly, so the two can talk.  A frozen run can't be: it's the inside
   of one evaluator.  It goes back to the kind of machine that froze it, which is all `talk.dl` asks.
-* `thaw` needs a scope to put code in, and **hylang has no closed scopes** (danlang's `new-scope`: only the names it's
-  given, with limits on time and memory).  A global's value is in the symbol itself, so they're work of their own.  A
+* `thaw` needs a scope to put code in, and **hylang had no closed scopes** (danlang's `new-scope`: only the names it's
+  given, with limits on time and memory; step 7 has built them).  A global's value is in the symbol itself, so they're work of their own.  A
   browser on the Hydra needs them anyway, to run a page's code safely.
 
 **The honest smaller choice** (not taken: `freeze` is wanted, after these) is to stop at `prompt`, `pause` and the four
@@ -279,8 +283,8 @@ Each with its tests first, seen to fail, and the whole suite green before the ne
 | 3 | **`:ready`** in hylang: `open` without waiting, a stream's buffer, a child's output as a stream | `hyready`: a GPIO edge, a pipe a child writes, its end; `read-line` with two lines in one read |
 | 4 | **HyForth's `events.fl`** | `fevents`: the same story as `hyevents`, in Forth; an error in a handler; Ctrl-C twice |
 | 5 | **The BASIC's `ON` events** | `bevents`: typed keys, `SLEEP`, a handler during a loop and inside a `SUB`, `STOP`; `events.bas` in `bsuite`; the benchmarks unchanged with none on |
-| 6 | **`prompt`, `pause`, and waiting**: `await`, `await-any`, `nap`, `start` | `hyrest`: `rest.dl`'s first 46 checks (5,000 calls deep made fewer: hylang stops at 2,500 frames), and again with a collection at every allocation (`hylang -g`).  `hyevents`: `events.dl`'s waiting ones |
-| 7 | **Closed scopes** (`new-scope`), to a plan of their own | `scopes.dl` |
+| 6 | **`prompt`, `pause`, and waiting**: `await`, `await-any`, `nap`, `start` | `hyprompt`: `rest.dl`'s first 46 checks (5,000 calls deep made fewer: hylang stops at 2,500 frames), and `events.dl`'s waiting ones |
+| 7 | **Closed scopes** (`new-scope`), to a plan of their own: [SCOPES.md](SCOPES.md) | `hyscopes`: `scopes.dl`'s checks, and the Hydra's own |
 | 8 | **`freeze` and `thaw`**: data and functions, then runs | `hywire` (`wire.dl`); the rest of `hyrest`, the nonsense texts among them |
 | 9 | **`seal`**, and `talk.dl` | `hyseal`: published HMAC-SHA256 examples, and a text sealed by danlang; `hytalk` (`talk.dl`) |
 | 10 | The books, as each language's steps are done | |
@@ -308,9 +312,66 @@ waiting ones (`hyevents`: 54 checks, then keys, Ctrl-C and the tick count's turn
   found it.  "None of the three pays anything" (above) holds only this way.  **A collector that passed over what the
   snapshot brought** (it never dies) would make every collection much shorter, and then the library could go there.
 * **Waiting for keys takes about 13% of the CPU**, not 7%: the look itself is as measured, and the sleep and the loop round
-  it as much again.  `FD_WAIT` ends that.  Waiting for a timer or a note alone takes nothing.
+  it as much again.  (`FD_WAIT` has ended that: step 2.)  Waiting for a timer or a note alone takes nothing.
 * A table's own hash isn't to be read for its handlers or its queue (only `:failed` is the program's), and an event's name
   must be an atom, a string or a whole number.  danlang doesn't mind either.
+
+### **As built: step 2, `FD_WAIT`**
+
+In the kernel, and hylang's and HyForth's loops over it (22 December 2026): [files.md](../../03-base/files.md#waiting-for-several-files)
+says how it's used.  On `reborn` with the two consoles, merged in first.  `fdwait` has 50 checks, and a thousand kicks at
+odd moments from a busy task, not one of them missed (with the counts taken a moment late, the mistake the call is there
+to rule out, it misses 12).
+
+* **Waiting for keys takes next to nothing**: hylang 9.4% of the CPU in use, which was 22.4% (8.7% is the system's own, with
+  a program waiting for a note); HyForth 9.5%, which was 16% (8.8% at the prompt).  With another task printing without a
+  stop, hylang's looks take 1.2%.
+* **Its cost**: 450 cycles to look at one file, about 180 for each other.  The longest stretch with IRQs off is 194
+  cycles in `fdwait` (200 allowed): a wait whose time has come.
+* **Its size**: page 0 has 581 bytes free, which were 676 (the scheduler's part 89, its stub 6), and page 2 2,297, which
+  were 2,597.  Both are more than was thought: 45-60 and 100-130.
+* **No new state**: `EVENT`, with $80 and the number of servers where a single one's would be, so `ps`, `top` and `/proc`
+  needed nothing.
+* **The list may be empty** (a time or a note alone), and a file whose server has ended is always ready.
+* **`srv_wake_all` counts an event too** (srvlib): a server that wakes its readers with a wait mask, not by its count, would
+  never have ended an `FD_WAIT`.  None of the system's does; the tests' does.
+* **A pipe can't be read without waiting**: the table above has it among the files that answer `E_AGAIN`, but `PIPE` takes
+  no mode.  So `FD_WAIT` ends as something comes, and a program with two things to wait for can't be sure the read won't
+  wait.  *Step 3 needed this* (a pipe a child writes, `:ready`), and has it, not as a mode of `PIPE` but as a read of its
+  own, `READ_NOW` (below).
+* **What a hylang handler printed wasn't seen** till the program stopped waiting: hylang keeps what it prints until it
+  reads.  So did `sleep`, `sleep-until` and a program that looks at `key?`; all of them write it first now.  A fault of
+  step 1's, or older; `hyevents` looks for it now.
+* **A note just before the sleep** doesn't end it (it's been taken by then).  It would have waited till something else
+  came, 80 s at most; now a second at most, while any note is asked for.  HyForth's loop has that limit already.
+
+### **As built: step 3, hylang's `:ready`**
+
+22 December 2026: `(on stream :ready f)` in `events.hl`, over two new built-ins, `(ready streams [secs])` (danlang's) and
+`(sh-open line)`, and a new system call, `READ_NOW`.  `hyready` has 129 checks, then keys, typed lines, a command's
+output and Ctrl-C together; `readnow` (the base's) has the call's.
+
+* **`READ_NOW` is `READ` that doesn't wait**, whatever the file's mode.  `O_NONBLOCK` wouldn't do: `PIPE` takes no mode
+  (its callers leave anything in `.A`), and the mode is the channel's, so a child sharing a program's fd would find its
+  own reads no longer wait.  It took 6 bytes of page 0 and 17 of page 2.  So `open` has no "don't wait": any stream can
+  be asked, whoever opened it.
+* **A stream keeps what's been read and not given**, a string in its cell.  `read-line` uses it too, not `SEEK`: so it
+  works on a pipe, and takes 17.3 ms a line, not 18.0.  `tell` allows for what's kept, `seek` drops it, and a write to
+  a file open both ways goes where the last read stopped, as before.
+* **`(sh-open line)`** is a command's output, a stream, read while it runs.  `close` waits for the command and gives its
+  exit code (it must be waited for: an ended child keeps its task number, one of 16, till then).  Closed early, a
+  command that writes more has the error `broken pipe`.
+* **`ready` takes `:keys` too**, so `events.hl` waits for keys, streams, timers and notes in one place.  A stream always
+  ready doesn't keep a timer waiting, nor the other way round: each step looks at both.
+* **`:ready` comes again till it's read**, once each time round, and at the end too.  The handler takes itself off there
+  (`off`), then closes the stream; a stream closed with its handler still on is `run-events`' error.
+* **An event is 30 ms**, its line read in the handler.  Waiting costs what it did: 9.8% of the CPU in use with the keys and
+  a quiet command asked for, 9.4% with the keys alone, 8.8% at the prompt.
+* **`/pc`'s files can be waited for**, which this plan thought they couldn't: its driver takes the same request again from
+  a client that didn't wait, and counts an event when the reply comes.  While it's out, other programs' requests to `/pc`
+  wait; if the program never asks again, the driver gives it up after 3 seconds.
+* **Room**: hylang's fifth bank has 311 bytes free (the calendar's sums moved to the eighth, which has plenty), and the
+  second, where every built-in's name is, 47: a few more names, and something there must move.
 
 ### **As built: step 4, HyForth's events**
 
@@ -328,22 +389,86 @@ typed at it.
   `on-note`'s word, as always.
 * **Names the plan hadn't**: `keys` (the keys' source), `true` as a source (any), `error-event` (in `ev-error`'s handler,
   the event whose handler failed) and `ev-time` (that event, when it was a timer's).
-* **`ev-ready` isn't there yet**: what's to be read from a file waits for `FD_WAIT` (step 2) and step 3's design.
-* **Waiting for keys takes about 7% of the CPU** (16% in use, and 9% at the prompt).  Waiting for a timer or a note
-  alone takes nothing.
+* **`ev-ready` isn't there yet.**  It waited for step 3's design, and can follow it now: `READ_NOW`, and what a look reads
+  kept for the handler's read.
+* **Waiting for keys took about 7% of the CPU** (16% in use, and 9% at the prompt), till step 2.  Waiting for a timer or
+  a note alone takes nothing.
 * What a handler leaves on the stack is dropped, and one a `marker` has taken away isn't called.
 * Times are kept as the ticks left, by a 16-bit count: a program that doesn't look for over five minutes finds its timers
   late, by their own time at most.
+
+### **As built: step 5, the BASIC's `ON` events**
+
+22 December 2026: the statements above, with `GOSUB 0` to take a handler away and `SIGNAL(name$) ON`, `OFF`, `STOP`
+(`modules/basic/events.inc`).  `events.bas` has 88 checks in `bsuite`; `bevents` types keys, Ctrl-C and lines at programs
+RUN from the prompt.
+
+* **With no event on it costs nothing**: the twenty benchmarks take 8,860 ticks, and took 8,864.  The jumps test a byte
+  of their own now (`look`), which Ctrl-C and the events both set.  With one on, a jump costs about 150 cycles more (an
+  empty `FOR`'s turn 733 cycles, not 584), whichever they are: the keys and the files are looked at every 4 ticks, by
+  `FD_WAIT`'s counts, so nothing is read when nothing's new.
+* **Asleep it takes 0.1-0.3% of the CPU**, with a timer, keys, a file and a note all asked for, and a key is at its
+  handler in 20-24 ms (from a loop, 24-41).
+* **Its size**: bank 1 has 4,428 bytes free, not 6,181 (1.7K, where 500-700 was thought); the third bank 1,179, not
+  1,968; and 586 bytes of the BSS, not 100: 24 events, 16 signals waiting, and the names and data they hold.
+* **What the plan hadn't settled.**  Presses, notes and signals are counted, each its own call; the timer's turns missed
+  are one.  A file's handler comes again till it's read, and at its end, as hylang's `:ready`.  A handler isn't started
+  in the middle of a `PRINT #` or a `PRINT USING` (a `FUNCTION` in one), where its output would go to the file.  At its
+  `RETURN` only signals are looked at at once, so a file that's always ready doesn't stop the program itself.  `INPUT`
+  holds everything up till its line is typed.
+* **The console's lines can be an event** (`/dev/cons`): `SLEEP` leaves the keys alone then, by the file's name
+  (`FD2PATH`), or it would eat the lines' characters.
+* **Older faults of the BASIC's, put right on the way**, as events lean on each: Ctrl-C at a `NEXT`, then `CONT`, lost a
+  turn of the loop; a loop made of `ON n GOTO`, or of `ERROR` and `RESUME label`, couldn't be stopped; an error in a
+  `PRINT #` taken by `ON ERROR` left the console's output going to the file; and `LOOP UNTIL done` jumped back to the wrong
+  place if `done` was first named there, so the program ended without a word (just what an event's program does, its
+  handler further down).  And Ctrl-C at BASIC's prompt ended BASIC: it's a new prompt now, as hylang's (`bintr`).
+
+### **As built: step 6, `prompt`, `pause` and waiting**
+
+22 December 2026: `prompt` and `pause` are built-ins (`modules/hylang/prompt.inc`), `start`, `await`, `await-any` and
+`nap` are in `events.hl`, all as danlang has them.  `hyprompt` has 84 checks of the first two (`hyprompt.hl`) and 30 of
+the others (`hywait.hl`), then a rest kept from one typed line to the next, keys and Ctrl-C waited for, and Ctrl-C in a
+`prompt`.
+
+* **It's what this plan had**: a mark on the evaluation stack, the words above it in a list, and the rest of the run a
+  built-in applied to that list.  It prints as danlang's, `<function>(rest)`, with none of its words shown; it has no
+  name to be called by.
+* **Under a `prompt` everything is evaluated**, one test where a function is called (4 cycles).  A `prompt` alone costs
+  1 ms, a `pause` whose rest is called at once 3.6 ms more, and 15 ms from five calls deep.
+* **`pause` is refused where danlang refuses it** (`sort`, a hash being made, `output-of`, `load`), and in the Hydra's
+  `hold` and an `on-note` function.  It changes nothing then, nor when there's no memory for the list: tried with
+  each cell it asks for refused in turn.
+* **A rest too deep** (the calls it was stopped in, and those round it, over 2,500) is the usual `Too deep` error.
+* **An `await` and its event** take 65 ms, begun by `start`; a signal and a `run-events` with no handler take 15.
+* **Two that wait for the same event** are told apart by a number, not by their functions: two functions written alike
+  are `eq`.
+* **The library** is 4.3 s to load, not 3.6.
+* **Room**: the built-ins' names went from hylang's second bank to the eighth, and the start's symbols from the first to
+  the third, so the second bank has 2,562 bytes free and the first 82.  The new code is 678 bytes of the third.  The
+  main RAM has 423 free.
+* **Not in the tests**: `hyprompt.hl` whole with a collection at every allocation (`hylang -g`), which takes too long.
+  Parts of it, and of the waiting words', were run so by hand, and gave the right answers.
+* **A handler that waits says `start`** (the user's choice, below).  What it saves, an event given to its handler, one
+  signalled and one `run-events`:
+
+| The handler | Compiled, as built | Every handler in a `prompt` | Compiled, saying `start` |
+| :-- | --: | --: | --: |
+| Adds to a number | 18 ms | 24 ms | 24 ms |
+| Splits a string, joins it in capitals | 53 ms | 48 ms | 60 ms |
+| Adds up 20 squares (`map`, `sum`) | 55 ms | 94 ms | 94 ms |
+
+  The strings' is quicker evaluated because its inner function is made, and compiled, anew each time.
 
 ### **What the user decided** (22 December 2026)
 
 1. **The BASIC's handlers** run between statements too (QuickBASIC's way), and in `SLEEP`.
 2. **HyForth's names** are the ones above.
-3. **`FD_WAIT`** is to be built.
-4. *Still open:* **must a program's own hylang handlers be able to wait without saying so?**  If so, they're all
-   evaluated, 2 to 15 times slower than compiled code, till compiled code can be stopped too.  If not, they run
-   compiled, and one that waits says `(start {...})`.  I'd take the second: what's written that way is right in danlang
-   too, and goes on being right later.  A page's handlers can wait either way.  Nothing before step 6 depends on it.
+3. **`FD_WAIT`** is to be built (it has been).
+4. **A program's own hylang handlers run compiled, and one that waits says `(start {...})`** (decided once step 6 had
+   its measurements, above).  Had any handler been able to wait without saying so, all would be evaluated, 2 to 15 times
+   slower than compiled code.  What's written with `start` is right in danlang too, and goes on being right if compiled
+   code can be stopped later.  A page's handlers can wait without it.
 5. **Continuations in memory first** (step 6).
 6. **Then `freeze`**, with closed scopes before it, a plan of their own.
 7. **`seal`** stays danlang's HMAC-SHA256.

@@ -121,6 +121,52 @@ k_hold:
             dec         hold_n
             jmp         ev_return
 
+; (prompt x...): the x's as do has them, with a mark under them, down to which a pause in them stops the run (prompt.inc);
+; what's in it is evaluated, not run compiled (pr_on)
+sf_prompt:
+            jsr         frame_check
+            lda         pr_on
+            ldx         #0
+            jsr         push
+            PUSHK       K_PROMPT
+            lda         #<T_VAL
+            sta         pr_on
+            jmp         sf_do
+k_prompt:
+            jsr         pop
+            sta         pr_on
+            jmp         ev_return
+
+; (pause f), a run's rest given a value (prompt.inc's), (new-scope names [options]), a closed scope or a function of the other
+; side's called (scopes.inc's), a value for its frame: each the third bank's, by its number
+bi_pause:
+            lda         #0
+            bra         cs_go
+bi_rest:
+            lda         #1
+            bra         cs_go
+bi_new_scope:
+            lda         #2
+            bra         cs_go
+bi_bridge:
+            lda         #3
+            bra         cs_go
+k_scope:
+            lda         #4
+cs_go:
+            FARN        3, cs_far
+            bcc         :+
+            jmp         ev_nomem
+:
+            beq         :++
+            dec         a
+            beq         :+
+            jmp         ev_eval
+:
+            jmp         ev_apply_values
+:
+            jmp         ev_return
+
 ; (do x...): each in turn (an error stops them); the last's value, in tail position; NIL for none
 sf_do:
             lda         cr
@@ -411,6 +457,12 @@ k_defv:
             POPV        ee
             POPV        cr
             POPV        et
+            bit         intr                                ; (Not one that ends a scope's run)
+            bpl         :+
+            jsr         is_err
+            bcc         :+
+            jmp         ev_return
+:
             lda         et                                  ; (The name: eu the value, et the names left)
             ldx         et + 1
             jsr         deref
@@ -471,6 +523,8 @@ k_defv:
 @global:
             lda         lk_s
             ldx         lk_s + 1
+            jsr         cs_guard
+            bcs         @error
             jsr         deref
             jsr         vm_rebind                           ; (A built-in's name: the machine's code compiled again)
             ldy         #2
@@ -480,6 +534,8 @@ k_defv:
             lda         eu + 1
             sta         (hp),y
             jmp         var_next
+@error:
+            jmp         ev_return
 
 ; ex, dotimes' count, not a whole number: ex = its error ("'dotimes': a count must be a whole number, not :a"); each's
 ; list, not one: ex = its error.  OUT: C = 1 if there's no room (the bytecode machine's DOTN, EACHL)
@@ -1691,6 +1747,11 @@ defined_one:
             bne         @yes
             cpx         #>UNBOUND
             bne         @yes
+            lda         cs_cur + 1                          ; (In a closed scope: the library's, copied now)
+            beq         @no
+            jsr         lookup
+            jsr         is_err
+            bcc         @yes
 @no:
             clc
             rts
@@ -1880,7 +1941,7 @@ walk:
             lda         #$27
             jsr         out_byte
             ldx         bi_n
-            FARN        2, bi_name
+            FARN        8, bi_name
             ldx         wk_op
             lda         wk_what_lo,x
             pha
@@ -2056,7 +2117,9 @@ k_walk:
             tax
             ply
             cpx         #W_FOLDL
-            bcs         @fold
+            bcc         :+
+            jmp         @fold
+:
             cpx         #W_FILTER
             bne         @add                                ; (map's: the value put in its list)
             tya                                             ; (filter's: the item, if the value isn't NIL)
@@ -2076,6 +2139,7 @@ k_walk:
             lda         #PK_QCONS
             jsr         make2
             bcc         :+
+@nomem:
             lda         #WK_SIZE / 2
             jsr         pop_n
             jmp         ev_nomem
@@ -2098,6 +2162,12 @@ k_walk:
             sta         (hq),y
             bra         @last
 @link:
+            lda         hv + 1                              ; (T: the list's a run's rest's too: this walk's own first)
+            bne         :+
+            FARN        3, pr_copy
+            bcc         :+
+            jmp         @nomem
+:
             lda         ex
             ldx         ex + 1
             ldy         #1

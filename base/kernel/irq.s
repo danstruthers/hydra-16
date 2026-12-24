@@ -55,7 +55,8 @@ IRQ_STRAY:
 IRQ_BRK_NOTE:
             lda         #1 << NOTE_BRK                      ; The note sys: brk, taken (notes.s) when the switch
             tsb         TK_NOTES                            ;   back to it finds it in its own code
-            sta         TK_NOTED
+            lda         #NTD_NOTE
+            tsb         TK_NOTED
             lda         TK_PREEMPT                          ; A switch, if it doesn't hold the CPU; else noted
             beq         IRQ_SWITCH
             sta         TK_DUE

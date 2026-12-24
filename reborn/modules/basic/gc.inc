@@ -1,7 +1,7 @@
 ; ****************************************************************************
 ; gc.inc - the heap's collector (the fifth bank): mark and slide (Lisp 2's way).  What's live is what the roots reach:
-; the globals and the value stack (their values that point into the heap: VT_NUM, VT_STR, VT_ARR, VT_REC with a heap
-; bank), and through a live array's or record's values the strings and numbers they point at (an array's or a
+; the globals, the value stack and the events (their values that point into the heap: VT_NUM, VT_STR, VT_ARR, VT_REC
+; with a heap bank), and through a live array's or record's values the strings and numbers they point at (an array's or a
 ; record's values never point at another array or record: a record in a record, or in an array, is its fields).
 ; Then each live block's new place (its forwarding address, in its header), every value pointing at one made to point
 ; at its new place (the roots', the live arrays' and records'), and the blocks slid down there.  heap_alloc collects
@@ -62,6 +62,19 @@ gc_roots:
             jsr         gv_next
             bra         @stk
 @done:
+            lda         ev_n                                ; (The events' names and data, if there are any)
+            beq         @end
+            LDW         gv, ev_vals
+@ev:
+            jsr         gc_value
+            jsr         gv_next
+            lda         gv
+            cmp         #<ev_vals_end
+            bne         @ev
+            lda         gv + 1
+            cmp         #>ev_vals_end
+            bne         @ev
+@end:
             rts
 
 gv_next:

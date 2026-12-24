@@ -87,8 +87,10 @@ q_args:
             sta         q_b + 1
             rts
 
-; ex = T if C = 1, else NIL; C = 0
+; ex = T if C = 1, else NIL (Ctrl-C while they were compared: the error interrupted); C = 0
 q_bool:
+            bit         intr
+            bmi         l_stop
             stz         ex + 1
             lda         #0
             bcc         :+
@@ -98,7 +100,17 @@ q_bool:
             clc
             rts
 
-; OUT: C = 1 if q_a and q_b are equal (each pair still to compare on the stack)
+; A built-in Ctrl-C has stopped: ex = the error interrupted; C = 0
+l_stop:
+            FARN        1, intr_err
+            bcc         :+
+            MOVW        ex, nomem_err
+            clc
+:
+            rts
+
+; OUT: C = 1 if q_a and q_b are equal (each pair still to compare on the stack).  Ctrl-C ends it (C = 0), as a value that
+; holds itself wouldn't: whoever calls it looks at intr after it (q_bool does)
 q_equal:
             stz         q_n
             stz         q_n + 1
@@ -111,6 +123,8 @@ q_equal:
             rts
 :
             jsr         q_pop
+            bit         intr
+            bmi         @differ
             jsr         q_same
             bcc         @differ
             bvc         @pair                               ; (V: a list's, its items pushed to compare)
@@ -567,6 +581,10 @@ q_strat:
 bq_cmp:
             jsr         q_args
             jsr         q_order
+            bit         intr
+            bpl         :+
+            jmp         l_stop
+:
             lda         q_r
             ldx         #0
             cmp         #$80
@@ -693,11 +711,15 @@ q_least:
             iny
             bra         @next
 @done:
+            bit         intr
+            bpl         :+
+            jmp         l_stop
+:
             clc
             rts
 
 ; q_r = -1, 0 or 1: q_a's order against q_b's (the pairs still to compare on the stack, each pair's own order
-; deciding unless it's 0)
+; deciding unless it's 0).  Ctrl-C ends it, as it does q_equal
 q_order:
             stz         q_n
             stz         q_n + 1
@@ -710,9 +732,12 @@ q_order:
             rts
 :
             jsr         q_pop
+            bit         intr
+            bmi         :+
             jsr         q_compare
             lda         q_r
             beq         @pair
+:
             jmp         q_drop
 
 ; q_a against q_b, as far as they are themselves: q_r = -1, 1, or 0 (equal so far: for lists, their firsts and rests
@@ -826,8 +851,11 @@ q_compare:
             jmp         q_push
 @function:
             jsr         q_same_fn                           ; (Equal: the same; two functions or two hashes)
+            bit         intr
+            bmi         @stop                               ; (Ctrl-C: no matter which, q_order ends)
             bcc         :+
             stz         q_r                                 ; (Their order 0, whatever a key's compare left)
+@stop:
             rts
 :
             jsr         q_printed                           ; (Else as they print)

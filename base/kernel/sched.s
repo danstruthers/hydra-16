@@ -13,7 +13,8 @@
 ; nothing costs a look.  Three waits the scheduler ends itself, as it looks for the next task: ST_SLEEP, once the
 ; time in the kernel task's table has come (so the tick's interrupt does no more than count); ST_BLOCKED, once
 ; the task it's waiting to call is free (so a call's end wakes nobody); and ST_EVENT, once the event count of the
-; server it's waiting on has changed (so an irq entry wakes its clients by adding 1 to a byte: file.s).  A task
+; server it's waiting on has changed (so an irq entry wakes its clients by adding 1 to a byte: file.s), or of one of
+; several, or a time has come (FD_WAIT).  A task
 ; that's stopped (TF_STOPPED: /proc's ctl, TASKSTOP) is passed by whatever its state, till it's started again.
 ;
 ; The foreground (TF_FORE: TASKFORE, a program's for itself or the tasks it started): a task in it is picked
@@ -63,7 +64,7 @@ K_SCHED_SWITCH:
             sty         T_REGISTER                          ; ---- The next task
             ldx         TK_SP
             txs
-            lda         TK_NOTED                            ; A note for it?  (notes.s)
+            lda         TK_NOTED                            ; A note for it, or its alarm on?  (notes.s)
             bne         K_SCHED_NOTED
 
 ; Unwind a frame: U and Y here, then W, X, A and RTI in the COMMON block
@@ -73,21 +74,21 @@ K_SCHED_RESUME:
             ply
             jmp         IRQ_EXIT
 
-; A note pending: taken now (the trampoline, in the task) if the task is in its own code, W = 0 and its PC below
-; $E000, and its handler isn't running (but for a kill); else when it is
+; A note pending (or its alarm on: has its time come?): taken now (the trampoline, in the task) if the task is in its own code, W = 0 and its PC below
+; $E000, and its handler isn't running (but for a kill); else when it is.  IN: .X = its stack.  (The kernel's code
+; first: a task that waits with an alarm on comes this way each time, IRQs off)
 K_SCHED_NOTED:
+            lda         $0100 + FR_PCH,X
+            cmp         #>BIOS_BASE
+            bcs         K_SCHED_RESUME
+            lda         $0100 + FR_W,X
+            bne         K_SCHED_RESUME
             lda         TK_INNOTE
             beq         :+
             lda         #1 << NOTE_KILL
             and         TK_NOTES
             beq         K_SCHED_RESUME
 :
-            tsx
-            lda         $0100 + FR_W,X
-            bne         K_SCHED_RESUME
-            lda         $0100 + FR_PCH,X
-            cmp         #>BIOS_BASE
-            bcs         K_SCHED_RESUME
             jmp         K_NOTE_TRAMP
 
 ; The next task to run.  The foreground first (TF_FORE: TASKFORE's), while there may be some (K0_FORES), in its turn
@@ -266,6 +267,9 @@ K_SCHED_PICK:
             jsr         kernel_ok                           ;   notes queued to post (notes.s: K_NOTE_QUEUED, from
             beq         @skip                               ;   its idle loop)
 @found:
+            cli                                             ; (A moment for interrupts)
+            nop
+            sei
             txa
             rts
 
@@ -338,6 +342,7 @@ pick_ok:
 @event:                                                     ; Has its server's event count changed?  (Or the server
             stx         T_REGISTER                          ;   gone: it asks again, and finds out)
             lda         TK_EVTASK
+            bmi         @several                            ; (FD_WAIT's)
             sta         T_REGISTER                          ; ---- The server
             lda         TK_STATE
             beq         @ready                              ; (ST_FREE)
@@ -347,6 +352,56 @@ pick_ok:
             sty         T_REGISTER                          ; ---- Back
             bne         @ready
             bra         @no
+
+@several:                                                   ; An FD_WAIT: has its time come (K_WAKE_LO/HI), or the event
+            stz         T_REGISTER                          ;   count of one of its servers (TW_SRV: TK_EVTASK - $80
+            sty         K0_PTHIS                            ;   of them) changed from what it was (TW_CNT), or has one
+            lda         K0_TICKS                            ;   gone?  (---- The kernel task's: this task, the time)
+            cmp         K_WAKE_LO,X
+            lda         K0_TICKS + 1
+            sbc         K_WAKE_HI,X
+            sty         T_REGISTER                          ; ---- This task
+            bpl         @ready
+            txa
+            tay                                             ; .Y = the waiter from here
+            sty         T_REGISTER                          ; ---- The waiter
+            lda         TK_EVTASK
+            and         #$7F
+            tax                                             ; .X = the servers still to look at
+@server:
+            stz         T_REGISTER                          ; ---- The kernel task's
+            lda         K0_PTHIS
+            sta         T_REGISTER                          ; ---- This task
+            cli                                             ; (A moment for interrupts, before each server)
+            nop
+            sei
+            dex
+            bmi         @none
+            sty         T_REGISTER                          ; ---- The waiter
+            lda         TW_SRV,X
+            sta         T_REGISTER                          ; ---- The server
+            lda         TK_STATE
+            beq         @come                               ; (ST_FREE)
+            lda         TK_EVENT
+            sty         T_REGISTER                          ; ---- The waiter
+            cmp         TW_CNT,X
+            beq         @server
+@come:
+            sty         T_REGISTER                          ; ---- The waiter: ready
+            lda         #ST_READY
+            sta         TK_STATE
+            sec
+            bra         @back
+
+@none:
+            clc
+@back:                                                      ; .X = the waiter, .Y = this task again.  Keeps C
+            tya
+            tax
+            stz         T_REGISTER                          ; ---- The kernel task's
+            ldy         K0_PTHIS
+            sty         T_REGISTER                          ; ---- This task
+            rts
 
 ; ****************************************************************************
 ; PREEMPT_OFF: hold the CPU (no task switch: interrupts go on).  They nest.  Keeps everything
@@ -465,14 +520,15 @@ K_WAKE:
             rts
 
 ; Wait till task .A's event count (TK_EVENT) isn't .X: a server's, as it took a request that answered E_AGAIN
-; (file.s); or a WAKE, or a note.  At once if a wake or a note came since.  Modifies .A, .X, .Y
+; (file.s); or, .A = $80 + n, FD_WAIT's: one of n servers', or a time.  Or a WAKE, or a note.  At once if a wake or a
+; note came since.  Modifies .A, .X, .Y
 K_EVWAIT:
             php
             sei
             ldy         TK_WOKEN
             bne         @woken
-            ldy         TK_NOTED
-            bne         @woken
+            bit         TK_NOTED
+            bmi         @woken
             sta         TK_EVTASK
             stx         TK_EVV
             lda         #ST_EVENT
@@ -532,8 +588,8 @@ K_SLEEP_UNTIL:
             lda         #ST_SLEEP
             sta         TK_STATE
             jsr         K_YIELD
-            lda         TK_NOTED                            ; Woken early by a note: E_INTR, and the note
-            bne         @intr
+            bit         TK_NOTED                            ; Woken early by a note: E_INTR, and the note
+            bmi         @intr
 @done:
             plp
             clc

@@ -398,8 +398,8 @@ call RUN task impl=K_RUN
   doc:    page in the program's ($22 up), on this task's stack: its arguments at r0, its fds this task's 0, 1 and 2
   doc:    (SPAWN_FDMAP: the map's), no note handler (the task keeps its name).  It ends as a program does (returning from
   doc:    main, EXITS, a note's default: Ctrl-C), and then the task is the caller's again: its fds (the program's
-  doc:    closed), note handler, zero page, banks at $8000 and $A000 and break; a note that ended the program
-  doc:    (but a kill) is posted again, for the caller's own handler.  RUN_LEND lets the program move the break past
+  doc:    closed), note handler, alarm, zero page, banks at $8000 and $A000 and break; a note that ended the program
+  doc:    (but a kill, or its own alarm) is posted again, for the caller's own handler.  RUN_LEND lets the program move the break past
   doc:    the caller's (BREAK: memory the caller doesn't use; it's put back after); without it, BREAK fails.  The
   doc:    banks and pages the program takes (and not gives back) are the task's till it ends.  A program running in
   doc:    place can RUN another.
@@ -419,6 +419,20 @@ call TASKFORE task impl=K_TASKFORE far
   doc:    background the rest of a tick (its tasks in turn), so every task gets its turn.  A task waits in the
   doc:    foreground as any task waits (sleeping, on a semaphore: no CPU).  TASKINFO's TI_FLAGS has TF_FORE while
   doc:    it's in.  It goes with the task: gone when the task ends, or EXECs another program.
+
+call ALARM task impl=K_ALARM far
+  in:     .A/.X = ticks (TICK_HZ a second; 1-32767), or 0 for none
+  out:    .A/.X = the ticks that were left of the alarm there was (1 at least), or 0 if there was none
+  errors: E_INVAL (over 32767; the alarm there was goes on), E_PERM (a driver)
+  blocks: no
+  hl:     .A/.X=n -> .A/.X
+  doc:    Have this task sent the note NOTE_ALARM (Plan 9's alarm) once so many ticks have passed: a limit on the time
+  doc:    of work that makes no calls.  A task has one alarm, so another takes its place, and 0 only takes it back.
+  doc:    The task's handler (NOTIFY) gets the note as it does any other; with none, the task ends (142, "alarm").
+  doc:    Unlike a note from another task it wakes nobody: a call that waits goes on till what it waits for has come,
+  doc:    and the note is taken as it ends (a wait with a limit is FD_WAIT's, SEM_WAIT's, SLEEP's).  In its own code
+  doc:    the task has it within a tick or so of the time (later, if others are busy too).  EXEC takes it back.  A
+  doc:    program that RUN runs has an alarm of its own: its caller's is looked at again once it has ended.
 
 # ---- memory (BIOS ROM page 1)
 
@@ -705,6 +719,31 @@ call FD2PATH file impl=K_FD2PATH far
   hl:     .A=n r0=buf(PATH_MAX+1) -> buf=z
   doc:    The name an fd's file was opened by (Plan 9's fd2path), whole and clean, as OPEN or CREATE made it (an
   doc:    fd SPAWN or DUP gave shares its channel, and its name): the namespace's, or a # name; a pipe's #|/pipe.
+
+call FD_WAIT file impl=K_FD_WAIT far
+  in:     r0 = a list: how many files (0-16), then for each its fd and a count (a byte each);
+  in:     .A/.X = the most ticks to wait (0: only look; 1-32767; $FFFF: no limit)
+  out:    .A = 1: something has happened at one of their servers since those counts, and the list has the new
+  out:    ones (0: the time came)
+  errors: E_BADF (not an open fd), E_INVAL (over 16 files, or over 4 servers among them), E_INTR (a note came)
+  blocks: yes
+  hl:     r0=io(33) .A/.X=n -> buf .A
+  doc:    Wait for whichever of several files is ready first, or a time, or a note.  A count is the file's server's
+  doc:    event count (TASK_EVENT: one more whenever something its clients may be waiting for has happened), as the
+  doc:    list last had it.  So: a look first (0 ticks), for the counts; then each file read, opened with O_NONBLOCK,
+  doc:    till it's E_AGAIN; then the wait, and round again.  What comes between the look and the wait ends the wait
+  doc:    at once.  A count that's changed may be for another client, or another file of that server's: the read says
+  doc:    (E_AGAIN: wait again).  A file whose server has ended is always ready: its read is E_NODEV.
+
+call READ_NOW file impl=K_READ_NOW far
+  in:     .A = an fd; r0 = a buffer; r1 = a count
+  out:    .A/.X = the count read (0: the end of the file)
+  errors: E_AGAIN (nothing there now), E_BADF (not open for reading) (and what else READ gives)
+  blocks: no
+  hl:     .A=n r0=buf r1=count -> buf=.A/.X
+  doc:    READ, of what's there now: E_AGAIN rather than a wait, however the file was opened (O_NONBLOCK is for all
+  doc:    the reads and writes of an fd, and of those that share its channel; this is for the one read).  With
+  doc:    FD_WAIT, for a program with more to wait for than one file: a pipe's end among them.
 
 # ---- name: the namespace (BIOS ROM page 3).  Its names are found here, Plan 9's way: the longest mount point a
 # name starts with (whole elements), then that union's members in order, each with the rest of the name.  A bind

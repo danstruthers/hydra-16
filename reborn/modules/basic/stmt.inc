@@ -284,6 +284,18 @@ st_let:
 
 ; A name first: an assignment if = follows it (or its indices or fields), else a SUB's call
 st_assign_or_call:
+            lda         tname                               ; (KEY, NOTE, SIGNAL: an event's, if that's how it goes on)
+            cmp         #'K'
+            beq         @event
+            cmp         #'N'
+            beq         @event
+            cmp         #'S'
+            bne         @name
+@event:
+            FARN        3, ev_stmt
+            bcs         @name
+            rts
+@name:
             jsr         proc_find
             bcs         st_assign
             lda         spl + SPR_FUNC                      ; (A FUNCTION's name: its value set, in it)
@@ -1139,12 +1151,6 @@ st_loop:
             ldx         #0
             jmp         c_error
 :
-            ldy         #1                                  ; (Its top)
-            lda         (t4),y
-            sta         t4 + 2
-            iny
-            lda         (t4),y
-            sta         t4 + 3
             lda         #K_WHILE
             jsr         is_kw
             bne         :+
@@ -1164,7 +1170,14 @@ st_loop:
             lda         #OP_JMP
 @back:
             pha
-            MOVW        t4, t4 + 2
+            jsr         blk_top                             ; (Its top: after the condition, whose new names use t4)
+            ldy         #2
+            lda         (t4),y
+            tax
+            dey
+            lda         (t4),y
+            sta         t4
+            stx         t4 + 1
             pla
             jsr         emit_jmp
             lda         #3
@@ -1340,12 +1353,10 @@ fn_return_check:
             sec
             rts
 
-; ON n GOTO a, b, c (ON ERROR: the third bank's)
+; ON n GOTO a, b, c (ON ERROR, and the events: the third bank's)
 st_on:
-            lda         #K_ERROR
-            jsr         is_kw
-            bne         :+
-            FARN        3, on_error
+            FARN        3, on_event
+            bcs         :+
             rts
 :
             jsr         expr_num

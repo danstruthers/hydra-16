@@ -74,6 +74,18 @@ in `/lib/as`, into the same program ca65 and ld65 make.
 with its own keys, windows and shell, and `/lib/boot` (a card's in place of the ROM's) says which drivers start:
 [CONSOLES.md](plans/CONSOLES.md); tried on the board, December 2026.
 
+**Events, and a wait for several things at once**: hylang's `(use "events")` and HyForth's `lib events` give keys, times,
+notes and a program's own events to its functions while it waits; the BASIC's `ON TIMER`, `ON KEY`, `ON NOTE`, `ON INPUT`
+and `ON SIGNAL` to its `GOSUB`s, while it works too.  They wait with the kernel's new call, `FD_WAIT`
+(a file of several, a time or a note, whichever is first), so waiting takes no CPU.  hylang's and the BASIC's have files
+with something to read, too (hylang's `:ready`: a command's output, `(sh-open line)`; a device; `/pc`'s), by a read that
+doesn't wait, `READ_NOW`;
+a program in hylang can also wait in the middle of its code (`start`, `await`, `await-any`, `nap`), over danlang's `prompt` and
+`pause`: a run stopped part-way, and the rest of it a function.  And hylang runs code that isn't the program's in a closed
+scope (`new-scope`): only the names it's given, and a limit on its time, by the kernel's `ALARM`, and on its memory
+([SCOPES.md](plans/SCOPES.md)).  [EVENTS.md](plans/EVENTS.md), whose `freeze`, `thaw` and
+`seal` are to come; not tried on the board yet.
+
 ```
 PASS boot    the kernel boots, POST finds nothing wrong; init runs hello and waits for it  (0 checks, 7.2M cycles)
 PASS init    init from files (rc the shell, a card's /lib/shell naming it): the RAM disks started, the namespace file run, each shell's own namespace and /ram (a window's too); the shared RAM disk stopped, /bin's union still there  (0 checks, 32.0M cycles)

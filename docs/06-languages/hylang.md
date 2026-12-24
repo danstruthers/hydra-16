@@ -194,12 +194,15 @@ songs/
 | Area | Functions |
 | :--- | :-------- |
 | Files | `read-file`, `read-lines`, `write-file`, `append-file`, `ls`, `dir`, `stat` (a hash: `:name`, `:length`, `:dir`, `:mtime`, `:mode`, `:qid`, `:dev`), `exists?`, `dir?`, `file?`, `mkdir`, `remove`, `rename`, `copy-file`, `glob`, `cd`, `cwd` |
-| Streams | `open`, `read-line`, `read-byte`, `read-bytes`, `write-bytes`, `seek`, `close`; `stdin`, `stdout`, `stderr` are fds 0-2 |
-| Programs | `(run prog args...)` (its exit code), `(sh line)` (rc's), `(sh-out line)` (its output), `(spawn prog args...)`, `(wait task)`, `(kill task)` |
+| Streams | `open`, `read-line`, `read-byte`, `read-bytes`, `write-bytes`, `seek`, `close`; `stdin`, `stdout`, `stderr` are fds 0-2; `(ready [s1 s2] 5)`: those of them with something to read, waited for up to 5 seconds (NIL: none) |
+| Programs | `(run prog args...)` (its exit code), `(sh line)` (rc's), `(sh-out line)` (its output), `(sh-open line)` (its output as a stream, read while it runs: `close` it), `(spawn prog args...)`, `(wait task)`, `(kill task)` |
 | The environment | `$name`, `(env name)`, `(env)` (all of it), `setenv`, `unsetenv`: rc's variables |
 | The clock | `(time)` (seconds since 2000-01-01), `(date)`, `(ticks)`, `(tick-rate)` (200), `(sleep 1/10)`, `(clock)` |
 | Keys | `(key)` (the next key, raw: a character, or `:up`, `:f1` ...), `(key?)` |
-| Events | `(use "events")`, then `(on :keys :press (fn {source key} {...}))`, `(on :notes :interrupt f)` (Ctrl-C), `(after 5 f)`, `(every 0.5 f)`, `(cancel timer)`, `(signal :door :open data)`, `(off source event)`; `(run-events)` waits and calls them, till `(stop-events)` or nothing more can come ([/lib/hylang/events.hl](../../reborn/romfs/lib/hylang/events.hl)) |
+| Events | `(use "events")`, then `(on :keys :press (fn {source key} {...}))`, `(on :notes :interrupt f)` (Ctrl-C), `(on stream :ready f)` (something to read), `(after 5 f)`, `(every 0.5 f)`, `(cancel timer)`, `(signal :door :open data)`, `(off source event)`; `(run-events)` waits and calls them, till `(stop-events)` or nothing more can come ([/lib/hylang/events.hl](../../reborn/romfs/lib/hylang/events.hl)) |
+| Waiting in the middle | `(start {do =(name (await :box :typed)) (nap 0.5) (print "hello" name)})`: run till it first waits, the rest of it by `run-events`, as what it waits for comes; `(await source event)` (its data), `(await-any {{:keys :press} {:notes :interrupt}} 20)` (the first of several, or NIL after 20 seconds), `(nap secs)` |
+| A run stopped part-way | `(prompt code...)`, and `(pause f)` in it: the run stops there, and `f` is given the rest of it, a function: called with a value, it goes on from the `pause`, as often as it's called.  Code in a `prompt` is evaluated, not run compiled: up to 15 times slower |
+| Code that isn't yours | `(def {s} (new-scope {+ * print} #({{:ms 2000} {:kb 16}})))`: a closed scope, a function.  `(s {(* 6 7)})` runs code there, with those names and no others (`(s {(remove "x")})` is `Unbound Symbol 'remove'`), for 2 seconds and 16 KB at most.  `{name value}` among the names gives a value under that name: a function of yours, which runs as yours, is how code there reaches anything else.  With `{:library T}`, hylang's library is there too, for the built-ins it's given |
 | Libraries | `(load "file")` runs a file; `(use "name")` loads a library once, from `/lib/hylang` |
 
 ---

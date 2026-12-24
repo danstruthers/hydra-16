@@ -33,6 +33,7 @@ HL_DATA4        = 1             ; (The RAM code in DATA4: hylang.cfg)
 .include "print.inc"
 .include "eval.inc"
 .include "forms.inc"
+.include "prompt.inc"
 .include "builtins.inc"
 .include "lists.inc"
 .include "eqcmp.inc"
@@ -49,6 +50,7 @@ HL_DATA4        = 1             ; (The RAM code in DATA4: hylang.cfg)
 .include "hydrabi.inc"
 .include "hysys.inc"
 .include "buffers.inc"
+.include "scopes.inc"
 .include "vm.inc"
 .include "vmx.inc"
 
@@ -70,6 +72,7 @@ lp:         .res        2                                   ; read_line's place 
 ibuf:       .res        IBUF_SIZE                           ; stdin's bytes read, how many, and the next
 ilen:       .res        1
 ipos:       .res        1
+iend:       .res        1                                   ; (Its end read by a look, ready's: the next read's)
 intr:       .res        1                                   ; Ctrl-C ($80), a note for on-note's function ($40): the
 nt_f:       .res        2                                   ;   note handler's; on-note's function (NIL: none) ...
 nt_pend:    .res        4                                   ;   the notes for it (a bit each, 0-31) ...
@@ -102,8 +105,16 @@ sn_mask:    .res        2
 .segment "DATA4"
 ; The note handler, in RAM (any bank may be at $A000 when a note comes; the system calls it as hylang is switched
 ; in, between any two instructions): with on-note's function, each note noted for it (nt_pend, intr's bit 6: the
-; evaluator calls it, ev_note); else Ctrl-C (NOTE_INTERRUPT) noted in intr's bit 7, another the default
+; evaluator calls it, ev_note); else Ctrl-C (NOTE_INTERRUPT) noted in intr's bit 7, another the default.  First, an
+; alarm while a closed scope's time limit is on is that's (scopes.inc's lim_alarm)
 notes:
+            cmp         #NOTE_ALARM
+            bne         @note
+            ldx         lim_tsc + 1
+            bne         @limit
+            ldx         lim_busy
+            bne         @limit
+@note:
             ldx         nt_f
             bne         @pend
             ldx         nt_f + 1
@@ -116,6 +127,16 @@ notes:
             rts
 @default:
             sec
+            rts
+@limit:
+            lda         $01                                 ; (Not by FARN, which may be what it interrupts)
+            pha
+            lda         hyx2_bank8
+            sta         $01
+            jsr         lim_alarm
+            pla
+            sta         $01
+            clc
             rts
 @pend:
             tax                                             ; (Its bit)
@@ -545,9 +566,9 @@ main:
             FARN        7, vm_init                          ; (The bytecode machine: no code yet)
             lda         lib_text                            ; (No snapshot: the symbols, the built-ins, the library)
             beq         @init
-            jsr         ev_syms
+            FARN        3, ev_syms
             bcs         @noroom
-            FARN        2, bi_bind
+            FARN        8, bi_bind
             bcs         @noroom
             FARN        5, y_std
             bcs         @noroom
@@ -656,10 +677,7 @@ main:
 @show:
             LDAX        s_is
             jsr         out_text
-            lda         hv
-            ldx         hv + 1
-            ldy         #0
-            FARN        2, print_val
+            FARN        2, print_hv
             lda         #LF
             jsr         out_byte
             lda         hv
@@ -907,24 +925,8 @@ sh_fn:
 ; what's kept is compact (a snapshot's, tools/hysnap.js: it takes hylang's heap at its first prompt).  OUT: C = 1 if
 ; there's no room
 lib_load:
-            LDHQ        s_globals, s_globals_n
-            jsr         string_make
+            FARN        8, lib_mark                         ; (ex: (load "globals"))
             bcs         @rts
-            MOVW        et, hv                              ; ((load "globals"))
-            stz         eu
-            stz         eu + 1
-            lda         #PK_SCONS
-            jsr         make2
-            bcs         @rts
-            MOVW        eu, hv
-            lda         #<(BUILTIN0 + 2 * BIN_LOAD)
-            sta         et
-            lda         #>(BUILTIN0 + 2 * BIN_LOAD)
-            sta         et + 1
-            lda         #PK_SCONS
-            jsr         make2
-            bcs         @rts
-            MOVW        ex, hv
             stz         ee
             stz         ee + 1
             jsr         ev_run
@@ -932,6 +934,8 @@ lib_load:
             bcc         :+
             FARN        5, y_errout
 :
+            FARN        8, lib_note                         ; (What it defined, for closed scopes)
+            bcs         @rts
             stz         ex
             stz         ex + 1
             stz         hv
@@ -1078,6 +1082,9 @@ getc_in:
             ldx         ipos
             cpx         ilen
             bcc         @have
+            lda         iend
+            stz         iend
+            bne         @end
             jsr         out_flush                           ; (What's out first: a prompt)
             LDR         r0, ibuf
             LDR         r1, IBUF_SIZE
@@ -1143,8 +1150,6 @@ s_long:     .byte       "=> Error: Too long: an expression of more than 4096 byt
 s_nomemline: .byte      "=> Error: out of memory", LF, 0
 s_nonum:    .byte       "hylang: the numbers library (the module numbers) isn't there", $0A, 0
 s_noheap:   .byte       "hylang: no room for its heap", LF, 0
-s_globals:  .byte       "hylib"                             ; (globals.hl, then hylang's own)
-s_globals_n = * - s_globals
 s_hysnap:   .byte       "hysnap", 0
 snap_id:    .word       0                                   ; (This hylang's id: tools/hysnap.js patches it in, a CRC)
 
