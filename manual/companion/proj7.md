@@ -49,8 +49,8 @@ HyBASIC counted to 10000 in 0.69 seconds
 Machine code counted to 10000 in 0.025 seconds
 ```
 
-Those times were measured at the Hydra's full speed, 7.16 MHz. An older 1.8D board, at 3.58 MHz, takes about twice as
-long for each, so compare how many times faster one is than the other, not the seconds.
+Those times were measured at the Hydra's full speed, 7.16 MHz. Yours may be a little different, so compare how many
+times faster one is than the other, not the seconds.
 
 ### Understand it first
 

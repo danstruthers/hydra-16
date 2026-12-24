@@ -388,8 +388,7 @@ command goes on to another line.
 
 **8.** `/dev/rtc` says how the time chip is: `stopped` if its clock has never been set, and `running` once it has.
 Setting the time starts the chip, which keeps time on its CR2032 cell while the Hydra is off, so it will know the
-date tomorrow. On a 1.8D board, which has no time chip, `/dev/rtc` says `none`: that one will have forgotten by
-tomorrow, and start again at the year 2000.
+date tomorrow.
 
 ```session
 /> echo 2026-10-12 09:41:00 >/dev/time

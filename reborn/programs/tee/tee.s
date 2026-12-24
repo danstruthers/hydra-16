@@ -1,7 +1,7 @@
 ; ****************************************************************************
 ; tee [-a] [file ...] - fd 0 copied to fd 1 and to each file (made, or emptied: CREATE; -a: added to its end), 512
 ; bytes at a time.  A file that can't be opened or written is said ("tee: name: why"), and tee goes on without it,
-; to end with code 1.
+; to end with code 1.  Fd 0 failing is said too ("tee: fd 0: why"), and is its end.
 
 .include "hydra.inc"
 .include "hyx2.inc"
@@ -51,7 +51,7 @@ main:
             LDR         r1, 512
             lda         #0
             jsr         READ
-            bcs         @end
+            bcs         @lost
             sta         count
             stx         count + 1
             ora         count + 1
@@ -87,6 +87,11 @@ main:
             inx
             bra         @file
 
+@lost:                                                      ; A failed read: said, and the end
+            pha
+            LDR         r0, s_in
+            pla
+            jsr         tl_err
 @end:
             ldx         #0
 :
@@ -159,6 +164,7 @@ lost:
             rts
 
 .rodata
+s_in:       .byte       "fd 0", 0
 s_out:      .byte       "fd 1", 0
 tl_name:    .byte       "tee", 0
 tl_flagset: .byte       "a", 0

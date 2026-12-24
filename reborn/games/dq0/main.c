@@ -3115,6 +3115,16 @@ void s_finish (void)
 #pragma code-name (pop)
 #pragma rodata-name (pop)
 
+/* The hub's ui_keys k (kseq, a line being typed; 1, one entered and held; 0, none), and since when, said first: another
+** task may look between them.  The hub's header in the window */
+static void __fastcall__ keys_now (unsigned char k)
+{
+    if (HUB->ui_keys != k) {
+        HUB->ui_kt = hy_ticks ();
+        HUB->ui_keys = k;
+    }
+}
+
 int main (int argc, char* argv[])
 {
     unsigned shown = 0, t;
@@ -3138,7 +3148,7 @@ int main (int argc, char* argv[])
                 if (!HUB->ui_keys) {
                     kseq += 2;                  /* (A line's first key: its own, the holds begun again for it) */
                 }
-                HUB->ui_keys = kseq;            /* (A key: the world's long jobs hold back, ui_first's, its echo and
+                keys_now (kseq);                /* (A key: the world's long jobs hold back, ui_first's, its echo and
                                                 **   an Enter's words already behind none) */
                 t_key (k);
                 quick = 25;                     /* (A line being typed: its Enter looked for twice as often, the
@@ -3158,7 +3168,7 @@ int main (int argc, char* argv[])
             cq_post (t_next ());                /* (The command parser at work on it at once, while the events and
                                                 **   the status line are seen to: not after them, 2026-10-30) */
         }
-        HUB->ui_keys = inn ? kseq : t_next () != 0; /* (Keys still on the line typed, or a line entered held for the
+        keys_now (inn ? kseq : t_next () != 0);     /* (Keys still on the line typed, or a line entered held for the
                                                 **   character, its first word still to come; else its Enter's ui_cmd now, or none) */
         k = events ();
         heard ();

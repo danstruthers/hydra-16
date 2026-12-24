@@ -3,7 +3,7 @@
 // apigen.js - HydraOS's half of what the system calls' specification implies (../base/spec/api.def, errors.def: the
 // base's tools/apigen.js reads them, and makes the kernel's jump table, the error codes and texts, the assembly SDK's
 // hydra.inc and api.json in base/obj, which this runs first), and everything the number libraries' (spec/numbers.def)
-// and the asm library's (spec/asm.def) imply, so the calls are written down once
+// the asm library's (spec/asm.def) and the IDML libraries' (spec/idml.def) imply, so the calls are written down once
 // (docs/design/reimplementation-from-scratch.md, principle P9):
 //   obj/gen/errnames.inc  the error codes' names, lower case without E_ (hylang's error codes: :noent ...), a table's macro
 // The SDK's files (sdk/asm, sdk/c: in Git, as the base's hydra.inc is, so a program can be built against them
@@ -21,6 +21,8 @@
 //   sdk/c/include/numdefs.h   their constants, for C (num.h includes it)
 //   sdk/asm/asmlib.inc, sdk/c/include/asmdefs.h, obj/gen/asm_jt.inc   the same for the asm library (spec/asm.def: the
 //                         W65C02S's instructions as as writes them; asm.h includes asmdefs.h)
+//   sdk/asm/idmllib.inc, obj/gen/idml_jt.inc, layout_jt.inc   the same for the IDML libraries (spec/idml.def: a document
+//                         read, and laid out in rows), for programs in assembly alone
 //   obj/gen/numbers_jt.inc, math_jt.inc   each number library's jump table (its module includes it)
 //   obj/gen/pow10.inc     the powers of 10 to 10^24 the registers' r_pow10 copies (nmreg.inc)
 //   obj/gen/atantab.inc   atan(1/m) for m 2 to 15 at 192 bits, the math library's ATAN's (mttrig.inc)
@@ -29,7 +31,7 @@
 //
 // Usage: node tools/apigen.js [ROOT]       (ROOT: the reborn folder; default: this file's parent; the base's is ../base)
 // From Node: require('./apigen.js').generate(root) gives { calls, errors, consts, groups, numbers, asm }; readNumbers(file)
-// reads spec/numbers.def (or asm.def) alone.
+// reads spec/numbers.def (or asm.def, idml.def) alone.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -39,7 +41,7 @@ const BASE = path.join(__dirname, '..', '..', 'base');
 
 // The number libraries (spec/numbers.def): each library's entries in its slots' order (its jump table at $A030, after
 // its header), with the prefix of their names in assembly (NUM_ADD, MATH_SQRT); and their constants
-const NUM_PREFIX = { numbers: 'NUM_', math: 'MATH_', asm: 'ASM_' }, NUM_TABLE = 0xA030;
+const NUM_PREFIX = { numbers: 'NUM_', math: 'MATH_', asm: 'ASM_', idml: 'IDML_', layout: 'LAYOUT_' }, NUM_TABLE = 0xA030;
 function readNumbers(file) {
   const libs = [], entries = [], consts = [];
   let entry = null;
@@ -200,10 +202,31 @@ function asmInc(lib) {
   s += '; A call (spec/asm.def): XCALL, r15 the entry (its address here), r14 the library\'s bank (MODINFO finds it, by' + CRLF;
   s += '; the name "asm").  ASMCALL ASM_DIS makes one, .A, .X and .Y the entry\'s, r14 from a byte of the program\'s,' + CRLF;
   s += '; asm_mod.' + CRLF;
-  s += CRLF + '.macro ' + pad('ASMCALL', 12) + 'entry' + CRLF;
-  for (const l of ['pha', 'lda #<(entry)', 'sta r15', 'lda #>(entry)', 'sta r15 + 1', 'lda asm_mod', 'sta r14', 'pla', 'jsr XCALL'])
-    s += ('            ' + pad(l.split(' ')[0], 12) + l.split(' ').slice(1).join(' ')).trimEnd() + CRLF;
-  s += '.endmacro' + CRLF;
+  return s + libCalls([['ASMCALL', 'asm_mod']]) + libBody(lib);
+}
+// ... and the IDML libraries (spec/idml.def)
+function idmlInc(lib) {
+  let s = header(';', 'idmllib.inc - the IDML libraries\' entries, constants and call macros, for programs in assembly');
+  s += '; A call (spec/idml.def): XCALL, r15 the entry (its address here), r14 its library\'s bank (MODINFO finds it, by the' + CRLF;
+  s += '; names "idml" and "layout").  IDMLCALL IDML_READ (an entry of the idml library\'s) and LAYOUTCALL LAYOUT_DO (the' + CRLF;
+  s += '; layout library\'s) make one, .A, .X and .Y the entry\'s, r14 from a byte of the program\'s, idml_mod or' + CRLF;
+  s += '; layout_mod, which idmllib.s\'s idml_open sets.' + CRLF;
+  return s + libCalls([['IDMLCALL', 'idml_mod'], ['LAYOUTCALL', 'layout_mod']]) + libBody(lib);
+}
+// Their call macros, each with the byte r14's from
+function libCalls(macros) {
+  let s = '';
+  for (const [m, mod] of macros) {
+    s += CRLF + '.macro ' + pad(m, 12) + 'entry' + CRLF;
+    for (const l of ['pha', 'lda #<(entry)', 'sta r15', 'lda #>(entry)', 'sta r15 + 1', 'lda ' + mod, 'sta r14', 'pla', 'jsr XCALL'])
+      s += ('            ' + pad(l.split(' ')[0], 12) + l.split(' ').slice(1).join(' ')).trimEnd() + CRLF;
+    s += '.endmacro' + CRLF;
+  }
+  return s;
+}
+// Their entries and constants
+function libBody(lib) {
+  let s = '';
   for (const l of lib.libs) {
     s += CRLF + '; ---- ' + l.name + ': ' + l.doc + CRLF;
     for (const e of l.entries) {
@@ -479,6 +502,9 @@ function generate(root) {
   write(path.join(root, 'sdk', 'asm', 'asmlib.inc'), asmInc(asm));
   write(path.join(root, 'sdk', 'c', 'include', 'asmdefs.h'), cLibHeader(asm, 'asmdefs.h', 'the asm library\'s constants', 'asm.def', 'asm.h'));
   for (const l of asm.libs) write(path.join(gen, l.name + '_jt.inc'), numbersJt(l));
+  const idml = readNumbers(path.join(root, 'spec', 'idml.def'));
+  write(path.join(root, 'sdk', 'asm', 'idmllib.inc'), idmlInc(idml));
+  for (const l of idml.libs) write(path.join(gen, l.name + '_jt.inc'), numbersJt(l));
   write(path.join(gen, 'numconst.inc'), numConst());
   write(path.join(gen, 'pow10.inc'), pow10Inc());
   write(path.join(gen, 'atantab.inc'), atanTab());

@@ -53,7 +53,8 @@ function image(t) {
 
 // A test's PC folder (t.pc: { files: { name: text or bytes (or a function giving them), 'dir/': '' } (or a function
 // giving that), readOnly, damage, ninep: the 9P bridge's options, if the test has one, drives: { letter: files }
-// in place of files: a folder for each, served as the PC tool's --drives serves the PC's drives }), made afresh in
+// in place of files: a folder for each, served as the PC tool's --drives serves the PC's drives, grid: a function giving
+// /grid's options ({ dial }: tests/gridhost.js's hosts) }), made afresh in
 // obj/pc/NAME, its files stamped 2026-10-03 15:04:05; and the PC tool for it (sim/lib/pchost.js).  OUT: { dir, host }
 // With t.pc.image ({ mb, label }): the files in a HydraFS image instead, obj/pc/NAME.img, which the PC tool serves
 // as it does a folder (sim/tools/pcfs.js); what's written to it in the test is stamped the same.  OUT: { dir: the
@@ -88,9 +89,10 @@ function pcFolder(t, opt) {
   const stamp = d => { for (const n of fs.readdirSync(d)) { const f = path.join(d, n); if (fs.statSync(f).isDirectory()) stamp(f); fs.utimesSync(f, when, when); } };
   stamp(dir);
   const drives = t.pc.drives && Object.fromEntries(Object.keys(t.pc.drives).map(l => [l, path.join(dir, l)]));
-  const host = createPcHost({ dir: drives ? undefined : dir, drives, readOnly: !!t.pc.readOnly, damage: t.pc.damage || [], ninep: t.pc.ninep,
+  const grid = t.pc.grid && t.pc.grid();
+  const host = createPcHost({ dir: drives ? undefined : dir, drives, readOnly: !!t.pc.readOnly, damage: t.pc.damage || [], ninep: t.pc.ninep, grid,
     log: opt.verbose ? s => console.log('  [pc] ' + s) : undefined });
-  return { dir, host };
+  return { dir, host, grid };
 }
 
 // The hub writers' check, a dq0 test's (HUBOWN=0: none): its violations each in obj/hubown/NAME.json, for the summary

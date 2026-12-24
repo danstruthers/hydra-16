@@ -3,9 +3,10 @@
 // heap as it is with its library (/lib/hylang/globals.hl, the ROM disk's) loaded, so it starts without reading and
 // evaluating that text (modules/hylang/hylang.s: snap_find, snap_restore).  build.js runs it after the modules.
 //   hylang's id first: a CRC-16 of its image (obj/modules/hylang.bin) with the id's own two bytes (snap_id) 0, patched
-// into it (1 for a CRC of 0); a snapshot carries the id of the hylang it's of, and hylang refuses another's (it loads
-// its library as text then).  Then the snapshot: a paged ROM of the modules (rom.txt's but hysnap) with t_rc for init,
-// booted in the emulator, hylang typed; when it's loaded its library (at lib_done, in its first bank) the machine
+// into it (1 for a CRC of 0) and into its library module, hywire (wire_id), linked with it; a snapshot carries the id
+// of the hylang it's of, and hylang refuses another's (it loads its library as text then), and another's hywire.
+//   Then the snapshot: a paged ROM of the modules (rom.txt's but hysnap) with t_rc for init, booted in the emulator,
+// hylang typed; when it's loaded its library (at lib_done, in its first bank) the machine
 // stops, and what hylang keeps (its PSTATE segment: the heap's tables, the symbols, the evaluator's own) and its
 // heap's banks are read from its task's RAM.
 //   The module (a HYX2 header: a library, in place, named hysnap), from $A000 of its first bank:
@@ -129,6 +130,8 @@ function build({ root, modules, names, rc, hwtest, bios }) {
   const labels = readLabels(at('obj', 'modules', 'hylang', 'hylang.lbl'));
   const id = patchId(modules.hylang, labels);
   fs.writeFileSync(at('obj', 'modules', 'hylang.bin'), modules.hylang);
+  modules.hywire.writeUInt16LE(id, labels.wire_id - WINDOW);
+  fs.writeFileSync(at('obj', 'modules', 'hywire.bin'), modules.hywire);
   const snap = take({ modules, names, rc, hwtest, bios, files: romfs.manifest(at('romfs', 'romfs.txt')), labels, id });
   const data = makeModule({ id, ...snap });
   modules.hysnap = data;

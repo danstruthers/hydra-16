@@ -155,11 +155,11 @@ unsigned char __fastcall__ num (const char* s);
 ** The mind waits on it in its hub_call, and carries on as it's answered; at the turns pace never (the minds have no
 ** turn while a command's given): 2026-11-01.  Held from a line's first key too (the hub's ui_keys: dq0hold's, the
 ** world's long jobs', 2026-11-06: the senses' part copied in and a mind's ask answered as an Enter came, 90,000 cycles
-** of an answer's first letter), KEY_HOLD ticks at most while the keys go on, then answered till the line's Enter (its
-** command's GIVE_WAY its own, the parser's request's seq a new line's) or the keys let go */
-#define KEY_HOLD        600
-static unsigned char held, hst, hsq, hcm, hks;       /* (Held; the hold's state: 0 none, 1 since ht0, 2 run out; its line's,
-                                                **   and the UI's ui_cmd as it began: dq0d.c's gsq, gcm) */
+** of an answer's first letter), three seconds from it at most while the keys go on (hub.h's KEYS_OUT), then answered
+** till the line's Enter (its command's GIVE_WAY its own, the parser's request's seq a new line's) or the keys let go */
+static unsigned char held, hst, hsq, hcm, hks;       /* (Held; the hold's state: 0 none, 1 held (a command's
+                                                **   since ht0), 2 run out; its line's, and the UI's ui_cmd as it
+                                                **   began: dq0d.c's gsq, gcm) */
 static unsigned ht0;
 
 static unsigned char sense_held (void)
@@ -179,7 +179,8 @@ static unsigned char sense_held (void)
     if (!hst) {
         hst = 1;
         ht0 = hy_ticks ();
-    } else if (hst == 1 && (unsigned) (hy_ticks () - ht0) >= (HUB->ui_cmd ? GIVE_WAY : KEY_HOLD)) {
+    }
+    if (hst == 1 && (HUB->ui_cmd ? (unsigned) (hy_ticks () - ht0) >= GIVE_WAY : KEYS_OUT)) {
         hst = 2;
     }
     return hst == 1;

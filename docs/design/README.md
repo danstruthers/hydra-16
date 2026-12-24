@@ -49,6 +49,8 @@ chapters.
   files at once (`FD_WAIT`), and hylang's `prompt`, `pause` and waiting in the middle (`await`, `nap`); `freeze` is a plan.
 * [SCOPES.md](plans/SCOPES.md): closed scopes in hylang, danlang's `new-scope`: code that isn't the program's, with
   only the names it's given and a limit on its time and memory; and the kernel's `ALARM`.
+* [FREEZE.md](plans/FREEZE.md): `freeze` and `thaw` in hylang: data, functions and the rest of a stopped run as
+  text, and back.
 * [GRID.md](plans/GRID.md): the grid's browsers for the Hydra and the PC, `textsurf` (a terminal) and `surf` (the Vera X's
   graphics): their libraries, keys and events, in nine steps; the first two are built, in danlang on the PC.
 * [DISKS.md](plans/DISKS.md): RAM and ROM disks as HydraFS volumes, with program caches.

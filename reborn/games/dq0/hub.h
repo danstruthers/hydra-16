@@ -26,7 +26,7 @@
 #include "theme.h"
 
 #define HUB_MAGIC       0x5144                  /* "DQ" */
-#define HUB_VERSION     55                    /* (2: the command parser's role and request, dq0c; 3: its meaning;
+#define HUB_VERSION     56                    /* (2: the command parser's role and request, dq0c; 3: its meaning;
                                                 **   4: the catalogue's kinds in rs.h's units, 37 bytes; 5: the
                                                 **   parser's command, struct cmd, and P_THROW's ability; 6: the
                                                 **   character's long task, pc_task, I_STOP, E_TASK; 7: I_CLOSE,
@@ -73,7 +73,8 @@
                                                 **   IOS_*; 53, LT_DIP, SL_SPENT, SL_FULL, the UI bank's ix (what's
                                                 **   carried: the UI's first words), a thing told apart, AW_*; 54, the letters: the UI bank's low and
                                                 **   cap, struct cix's let, NLET, LT_REC, struct ucap, CW_*;
-                                                **   55, the denizens' capitals: struct sden's den) */
+                                                **   55, the denizens' capitals: struct sden's den; 56, since when a
+                                                **   line's being typed, ui_kt) */
 #define HUB_BANKS       (1 + PLAN_BANKS + CACHE_BANKS + 1 + ITEM_BANKS + 6 + CHANGE_BANKS + 1 + 1)   /* Bank 0: the header, the
                                                 **   clock, the doorbells, the rings and the requests' slots; then the
                                                 **   plans' banks and the chunks' (world.h); the catalogue's, and the
@@ -1450,6 +1451,10 @@ struct hub {                                    /* Bank 0, at $8000 */
                                                 **   time and so no answer's first letter behind one (2026-11-04); the
                                                 **   denizens' intents, the minds' deciding and the senses' answers to
                                                 **   them too, three seconds at most while the keys go on (2026-11-06) */
+    volatile unsigned ui_kt;                    /* The UI's: since when ui_keys is what it is, in ticks (said before
+                                                **   it): the denizens' work held from there whichever task it's come
+                                                **   to, KEYS_OUT's, not each task its own three seconds from when it
+                                                **   looks, a mind's and then the senses' for it (2026-12-24) */
     unsigned char   starting;                   /* The game's still starting (the UI's, till the world's first look):
                                                 **   nothing yet to hear, the sound's naps the longer: the start's
                                                 **   time, 2026-11-03 */
@@ -1923,6 +1928,7 @@ struct wsave {
 **   own hub.dsense senses +denizens                            (An actor's senses: the denizens' request)
 **   own hub.ui_cmd ui                                          (A command in hand: the look and the minds give way)
 **   own hub.ui_keys ui                                         (A line being typed: the world's long jobs hold back)
+**   own hub.ui_kt ui                                           (Since when)
 **   own hub.starting ui +world                                 (The game's start: the sound naps)
 **   own hub.ui_giving ui                                       (A command being given: the turns pace waits)
 **   own hub.ui_eq ui                                           (The events it's seen to: the turns pace waits)
@@ -2026,6 +2032,9 @@ struct wsave {
 */
 
 #define HUB     ((struct hub*) HUB_WINDOW)
+#define KEY_HOLD        600                     /* (Ticks, three seconds: the most a line being typed holds work back) */
+#define KEYS_OUT        ((unsigned) (hy_ticks () - HUB->ui_kt) >= KEY_HOLD)     /* (A line's keys have held the denizens'
+                                                **   work that long: on with it, till the keys are let go) */
 #define DSLOT   ((struct req*) HUB->dslot)
 #define HUB_FREE        2048                    /* (Bank 0's room kept free, at least) */
 typedef char hub_fits[sizeof (struct hub) + HUB_FREE <= 0x2000 ? 1 : -1];   /* (The header in bank 0) */

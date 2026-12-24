@@ -11,6 +11,7 @@ lib/shell           lib/shell           ; The shell init becomes in each window:
 lib/boot            lib/boot            ; What init starts at boot: the drivers, the console
 lib/windows         lib/windows         ; The windows' chrome (W4): init writes its lines to #c/wctl
 lib/edit/help       lib/edit/help       ; edit's keys (its ^G)
+lib/textsurf/help.idml ../programs/textsurf/help.idml ; textsurf's keys (its ?)
 lib/as/hydra.inc    ../../base/sdk/asm/hydra.inc ; as's include files (/lib/as: .include finds them there): the SDK's ...
 lib/as/hyx2.inc     ../../base/sdk/asm/hyx2.inc
 lib/as/macros.inc   ../../base/sdk/asm/macros.inc
@@ -21,6 +22,8 @@ lib/as/srvlib.s     ../../base/sdk/asm/srvlib.s
 lib/as/nslib.s      ../sdk/asm/nslib.s
 lib/as/numbers.inc  ../sdk/asm/numbers.inc ;   the number libraries' (numbers.inc, numlib.s)
 lib/as/numlib.s     ../sdk/asm/numlib.s
+lib/as/idmllib.inc  ../sdk/asm/idmllib.inc ;   the IDML libraries' (idmllib.inc, idmllib.s: a document read and laid out)
+lib/as/idmllib.s    ../sdk/asm/idmllib.s
 lib/as/asmlib.inc   ../sdk/asm/asmlib.inc ;   the asm library's (asmlib.inc: its instructions as as writes them); the samples'
                                          ;   sources are on the SD card (sdcard/sdcard.txt: /sd/0/sample/as)
 doc/api.md          ../obj/gen/api.md   ; The system calls' reference (tools/apigen.js makes it at the build)
@@ -62,6 +65,7 @@ lib/hylang/globals.hl lib/hylang/globals.hl ; hylang's library: danlang's (lib/ 
 lib/hylang/hylib.hl lib/hylang/hylib.hl     ;   (hylib.hl loads it, then hylang's own: clock ...)
 lib/hylang/dice.hl  lib/hylang/dice.hl      ;   (from its snapshot, the module hysnap) and the others by (load "dice")
 lib/hylang/events.hl lib/hylang/events.hl  ; What happens, and what's to be done then (use "events")
+lib/hylang/page.hl   lib/hylang/page.hl    ; A grid page's code, run beside textsurf (docs/design/plans/GRID.md)
 lib/hylang/screen.hl lib/hylang/screen.hl
 lib/hylang/video.hl lib/hylang/video.hl
 lib/hylang/newns.hl lib/hylang/newns.hl     ; (newns): the default namespace built again, in hylang's own
@@ -85,6 +89,7 @@ bin/echo            ../obj/programs/echo.hyx    ; The tools: RAM programs (progr
 bin/cat             ../obj/programs/cat.hyx     ;   each left most of its 16K bank empty)
 bin/ls              ../obj/programs/ls.hyx
 bin/ps              ../obj/programs/ps.hyx
+bin/textsurf        ../obj/programs/textsurf.hyx ; The grid's browser on a terminal (docs/design/plans/GRID.md)
 bin/pwd             ../obj/programs/pwd.hyx
 bin/clear           ../obj/programs/clear.hyx
 bin/bankrun         ../obj/programs/bankrun.hyx ; A bank program run from the shell (bankprog.h), with its exports

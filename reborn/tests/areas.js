@@ -35,6 +35,8 @@ const rules = [
   ['reborn/tests/scores/', ['word:PSG_SCORES']],
   ['reborn/tests/dq0/', ['word:LOOKS_REF']],
   ['reborn/tests/speed/', ['none']],                          // (sim/speed.js's, not the suite's)
+  ['reborn/tests/idml/', ['word:t_idml', 'word:t_looks', 'word:t_layout']],
+  ['reborn/tests/grid/', ['word:TC_SITE']],                   // (danlang's demo site's pages, for textsurf's)
   ['reborn/tests/numtest.js', ['word:numtest']],
   ['reborn/tests/', ['*']],
   // The game: its programs, tasks, data and bank programs (the SD card's)
@@ -52,12 +54,17 @@ const rules = [
   ['reborn/modules/numbers/', ['numbers', 'basic', 'forth', 'hylang', 'c', 'layout']],
   ['reborn/modules/play/', ['sound', 'layout']],
   ['reborn/modules/unpack/', ['dq0', 'layout']],                // (The unpack library: the game's overlays read as it starts)
+  ['reborn/idml/', ['word:textsurf', 'word:t_idml', 'word:t_looks', 'word:t_layout', 'layout']],   // (The IDML libraries' sources: modules idml, layout)
+  ['reborn/modules/idml/', ['word:textsurf', 'word:t_layout', 'layout']],
+  ['reborn/modules/layout/', ['word:textsurf', 'word:t_layout', 'layout']],
   ['reborn/modules/', ['*']],                                 // (init, rc, cons, kdev, storage, snd, vid, rom.txt)
   ['reborn/spec/asm.def', ['asm', 'basic', 'forth']],
+  ['reborn/spec/idml.def', ['word:textsurf', 'word:t_idml', 'word:t_looks', 'word:t_layout']],
   ['reborn/spec/numbers.def', ['numbers', 'basic', 'forth', 'hylang', 'c']],
   // The ROM disk's programs: the tests that name them (else every test), and the layout's
   [/^reborn\/programs\/([^/.]+)/, ['word:$1', 'layout']],
   [/^reborn\/romfs\/bin\/([^/.]+)/, ['word:$1', 'layout']],
+  [/^reborn\/romfs\/lib\/hylang\/(?:page|events)\.hl$/, ['hylang', 'word:textsurf', 'layout']],
   ['reborn/romfs/songs/', ['sound', 'layout']],
   ['reborn/romfs/README', ['none']],
   ['reborn/romfs/', ['*']],                                   // (romfs.txt, lib/: the profile, the namespace ...)
@@ -72,6 +79,9 @@ const rules = [
   ['reborn/sim/lib/dq0meaning.js', ['dq0']],
   ['reborn/sim/lib/hubown.js', ['dq0']],
   ['reborn/sim/lib/pchost.js', ['pc', 'word:pcHost']],
+  ['reborn/tests/gridhost.js', ['word:gridOf']],
+  ['reborn/sim/lib/gridfs.js', ['word:gridOf']],
+  ['reborn/sim/lib/pcserve.js', ['pc', 'word:pcHost']],
   ['reborn/sim/lib/pcproto.js', ['pc', 'word:pcHost']],
   ['reborn/sim/lib/xmpeer.js', ['word:createXmodemPeer']],
   [/^reborn\/sim\/lib\/(ninep|p9bridge)\.js$/, ['word:p9Host']],         // (9P: the tests' client, the bridge)

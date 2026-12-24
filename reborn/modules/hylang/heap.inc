@@ -15,7 +15,9 @@
 ; number of words.  A blob reference is its bank (bits 15-12) and its place in words (bits 11-0).
 ;   The collector (gc_collect) marks (a bit for each 4 bytes of the cell heap, in marks) from the roots: the value
 ; registers (VR0-VR7 and hv), the root stack (root_push, root_pop), the symbols (sym_lo/hi) and what gc_hook marks
-; (the evaluator's, from phase 3).  Each cell marked is pushed on the mark stack and scanned: its values marked, its
+; (the evaluator's, from phase 3; gc_more's with them).  An atom is no root: the symbols' chains are followed past the atoms in
+; them (gc_skip), and those nothing marked are taken out of the chains (gc_atoms) before the sweep has their cells.  So a word that
+; keeps an atom must be a root, as any other's value must.  Each cell marked is pushed on the mark stack and scanned: its values marked, its
 ; spine (kd_spine: a cons's cdr, a frame's parent ...) followed in place, so a list costs no stack but its items'.
 ; With the stack half full (128: msp's bit 7), the spine is pushed and the item scanned first, so that a list of any
 ; length adds one, and only what's nested deep adds more.  A full stack is noted (movf), and every marked cell scanned again
@@ -1123,10 +1125,15 @@ gc_collect:
 @bucket:
             lda         sym_hi,x
             beq         @nextbucket                         ; (NIL: none)
-            sta         mv + 1
+            sta         ms + 1
             lda         sym_lo,x
-            sta         mv
+            sta         ms
             phx
+            jsr         gc_skip                             ; (The first that's a symbol: its spine has the rest)
+            lda         ms
+            sta         mv
+            lda         ms + 1
+            sta         mv + 1
             jsr         mark_val
             jsr         gc_drain
             plx
@@ -1135,6 +1142,27 @@ gc_collect:
             bne         @bucket
             jsr         gc_roots                            ; (The evaluator's)
             jsr         gc_drain
+.ifdef HL_DATA4
+            ldx         #0                                  ; (Its words of values)
+@more:
+            lda         gc_more,x
+            sta         hq
+            lda         gc_more + 1,x
+            sta         hq + 1
+            lda         (hq)
+            sta         mv
+            ldy         #1
+            lda         (hq),y
+            sta         mv + 1
+            phx
+            jsr         mark_val
+            jsr         gc_drain
+            plx
+            inx
+            inx
+            cpx         #GC_MORE
+            bcc         @more
+.endif
 @rescan:
             lda         movf                                ; (The mark stack was full: every marked cell again)
             beq         @marked
@@ -1142,6 +1170,7 @@ gc_collect:
             jsr         gc_rescan
             bra         @rescan
 @marked:
+            jsr         gc_atoms
             jsr         gc_sweep
             jsr         gc_blobs
 .ifdef HL_DATA4
@@ -1153,6 +1182,88 @@ gc_collect:
             sta         hp,x
             dex
             bpl         @back
+            rts
+
+.ifdef HL_DATA4
+; hylang's words of values that the machine's registers and stack don't have: the error kept, the library's values, on-note's
+; function; and the atoms kept, the reserved tags, Ctrl-C's code and a system error's
+gc_more:    .word       nomem_err, lib_vals, nt_f, h_tags, h_tags + 2, h_tags + 4, h_tags + 6, atom_intr, y_code
+GC_MORE         = * - gc_more
+.endif
+
+; IN: ms = a chain of symbols and atoms.  OUT: ms = it from its first that isn't an atom
+gc_skip:
+            ldx         ms + 1
+            lda         pk,x
+            cmp         #PK_ATOM
+            bne         @rts
+            jsr         gc_next
+            bra         gc_skip
+@rts:
+            rts
+
+; ms = the next in ms's chain
+gc_next:
+            lda         ms
+            ldx         ms + 1
+            jsr         deref
+            ldy         #4
+            lda         (hp),y
+            sta         ms
+            iny
+            lda         (hp),y
+            sta         ms + 1
+            rts
+
+; The atoms not marked taken out of their chains (the symbols in them are all marked): mc the one before (its high byte 0: none, the
+; bucket), ms the one looked at
+gc_atoms:
+            ldx         #0
+@bucket:
+            lda         sym_hi,x
+            beq         @nextbucket
+            sta         ms + 1
+            lda         sym_lo,x
+            sta         ms
+            stz         mc + 1
+            phx
+@cell:
+            ldy         ms
+            ldx         ms + 1
+            jsr         mark_addr
+            and         (mp)
+            beq         @drop
+            sty         mc
+            stx         mc + 1
+            jsr         gc_next
+            bra         @on
+@drop:
+            jsr         gc_next
+            ldx         mc + 1
+            beq         @first
+            lda         mc                                  ; (The one before's next: its)
+            jsr         deref
+            ldy         #4
+            lda         ms
+            sta         (hp),y
+            iny
+            lda         ms + 1
+            sta         (hp),y
+            bra         @on
+@first:
+            plx
+            phx
+            lda         ms
+            sta         sym_lo,x
+            lda         ms + 1
+            sta         sym_hi,x
+@on:
+            lda         ms + 1
+            bne         @cell
+            plx
+@nextbucket:
+            inx
+            bne         @bucket
             rts
 
 ; IN: mv = a value: marked, if it's a cell not marked yet, and pushed on the mark stack (or the stack noted full).
@@ -1273,6 +1384,7 @@ gc_scan:
             lda         mv + 1
             cmp         #IMM_PAGES
             bcc         @spine
+@item:
             jsr         mark_val
             bpl         @spine
             jmp         @half
@@ -1285,9 +1397,7 @@ gc_scan:
             ldx         mv + 1
             sta         mv + 1
             stx         ms + 1
-            jsr         mark_val
-            bpl         @spine
-            jmp         @half
+            bra         @item
 @both:
             jsr         mark_val
             lda         ms
@@ -1335,6 +1445,9 @@ gc_scan:
             lda         mi
             cmp         mw
             bcc         @word
+            ldx         mk
+            cpx         #PK_SYMBOL
+            beq         @chain
 @spine:
             lda         ms                                  ; (The spine: a cell, marked now, scanned in its turn)
             lsr
@@ -1362,6 +1475,9 @@ gc_scan:
             jmp         gc_scan
 @done:
             rts
+@chain:
+            jsr         gc_skip                             ; (A symbol's spine: past the atoms in its chain)
+            bra         @spine
 @half:
             ldy         msp                                 ; (The mark stack half full, but not nearly full: its last
             bpl         @spine                              ;   value taken off, the spine pushed, the value scanned)
@@ -1834,7 +1950,7 @@ kd_size:    .byte       0, 0, 0                             ; (PK_NONE, PK_IMM, 
             .byte       4                                   ; (PK_BUFFER)
 kd_raw:     .byte       0, 0, 0
             .byte       %0000, %0000, %0000, %0011, %0011, %1111, %1111, %0000, %0000
-            .byte       %0000, %1001, %1001, %1000, %1000, %1101
+            .byte       %0000, %1001, %1101, %1000, %1000, %1101          ; (An atom's next isn't followed: gc_skip)
             .byte       %0000, %0000, %0000, %0000
             .byte       %0011
 kd_blob:    .byte       $FF, $FF, $FF
@@ -1844,7 +1960,7 @@ kd_blob:    .byte       $FF, $FF, $FF
             .byte       1
 kd_spine:   .byte       $FF, $FF, $FF
             .byte       1, 1, 0, $FF, $FF, $FF, $FF, $FF, $FF
-            .byte       1, 2, 2, 1, $FF, $FF
+            .byte       1, 2, $FF, 1, $FF, $FF
             .byte       0, 0, 0, 0
             .byte       $FF
 ; ... and, for a cell of two values (4 bytes), the collector's quickest way (0: the general): 1, the second the spine
