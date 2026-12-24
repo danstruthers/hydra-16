@@ -1663,7 +1663,10 @@ bi_ready:
             jsr         y_rleft                             ; (None: what's left of the time)
             bcs         @none
             jsr         y_rwait
-            bcc         @look
+            bcs         @fail
+            lda         intr                                ; (A note, and something to read with it: the note's the news.
+            beq         @look                               ;   Ctrl-C ends a child too, whose pipe's end can come first)
+            lda         #E_INTR
 @fail:
             stz         y_name
             stz         y_name + 1

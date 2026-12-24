@@ -156,7 +156,7 @@
 (clear-events)
 
 ; ---- Timers: in the order they come, those of one time in the order they were made
-(after 0.5 (fn {} {jot 3})) (after 0.2 (fn {} {jot 1})) (after 0.35 (fn {} {jot 2})) (after 0.2 (fn {} {jot :1b}))
+(after 0.6 (fn {} {jot 3})) (after 0.2 (fn {} {jot 1})) (after 0.35 (fn {} {jot 2})) (after 0.2 (fn {} {jot :1b}))
 (run-events)
 (check (noted) {1 :1b 2 3})
 (def {gone} (after 0.01 (fn {} {jot :gone})))

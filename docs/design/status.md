@@ -81,7 +81,9 @@ and `ON SIGNAL` to its `GOSUB`s, while it works too.  They wait with the kernel'
 with something to read, too (hylang's `:ready`: a command's output, `(sh-open line)`; a device; `/pc`'s), by a read that
 doesn't wait, `READ_NOW`;
 a program in hylang can also wait in the middle of its code (`start`, `await`, `await-any`, `nap`), over danlang's `prompt` and
-`pause`: a run stopped part-way, and the rest of it a function.  [EVENTS.md](plans/EVENTS.md), whose `freeze`, `thaw` and
+`pause`: a run stopped part-way, and the rest of it a function.  And hylang runs code that isn't the program's in a closed
+scope (`new-scope`): only the names it's given, and a limit on its time, by the kernel's `ALARM`, and on its memory
+([SCOPES.md](plans/SCOPES.md)).  [EVENTS.md](plans/EVENTS.md), whose `freeze`, `thaw` and
 `seal` are to come; not tried on the board yet.
 
 ```

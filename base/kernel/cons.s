@@ -276,8 +276,8 @@ K_GETC:
 
 @none:
             plp
-            lda         TK_NOTED                            ; A note: E_INTR, and the note (notes.s)
-            bne         @intr
+            bit         TK_NOTED                            ; A note: E_INTR, and the note (notes.s)
+            bmi         @intr
             jsr         K_YIELD
             bra         @polled
 

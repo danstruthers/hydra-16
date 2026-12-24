@@ -36,7 +36,8 @@ first, with its checks, then in hylang.  What only the Hydra has is checked by a
 | **`range`, strings, lists** | As memory allows (danlang caps `range` at 1,000,000) | Memory |
 | **`load` and `use`** | A path as it is, or with `.hl`; then a bare name is `/lib/hylang/name` or `name.hl`, through the namespace (as forth's `/lib/forth`), so a card's or the RAM disk's `/lib/hylang` adds to the ROM's; a directory is passed over (at `/`, `(use "proc")` is the library, not `/proc`) | Plan 9 names |
 | **Streams** | Over the system's fds: `stdin`, `stdout`, `stderr` are fds 0-2; `output-of` points fd 1 at a buffer meanwhile.  `ready` takes 16 streams at most, of 4 servers (danlang: any number), and `:keys` among them | `FD_WAIT`'s limits |
-| **Ctrl-C** | The window's `interrupt` note: the error `interrupted` (`:intr`) at the next call or loop step, made once (it stops what it reaches as any error does, so `try`'s handler runs); `on-note`'s function, if there is one, is given it first, as danlang's | As forth's THROW -28 |
+| **Ctrl-C** | The window's `interrupt` note: the error `interrupted` (`:intr`) at the next call or loop step, made once (it stops what it reaches as any error does, so `try`'s handler runs; in a closed scope's run, again till the run has ended); `on-note`'s function, if there is one, is given it first, as danlang's.  The built-ins that can run long (`eq`, `cmp`, `repr`, `range`, `str-replace` ...) stop for it too | As forth's THROW -28 |
+| **Closed scopes** (`new-scope`) | With `:library`, each of the library's functions is copied the first time it's used there, so one that needs a built-in the scope hasn't got is an error then (danlang: as the scope's made).  A time limit is to the tick (5 ms), and doesn't end a wait: the error comes after it.  `on-note` can't be used in one.  A scope that's given `poke`, `bank-write` or `sys` can reach all of hylang's memory, and one given `sys-alarm` can put its time limit off | The library takes seconds to load; the kernel's `ALARM` wakes nobody |
 | **`random`** | A generator (a 16-bit xorshift) seeded by the tick count as it's first wanted | |
 | **Start-up** | `/lib/hylang/globals.hl` (danlang's `globals.dl`) as it is when loaded, from a snapshot in the ROM (the module `hysnap`, made at the build); a ROM without it, loaded as text.  A login shell (`hylang -l`) then runs `#fx/lib/hylang/login.hl`: its namespace made, then `/lib/hylang/profile.hl` (the shell's, below) | Loaded as text, it takes 8 M cycles (2.3 s); from the snapshot, 286,000 (0.08 s) |
 | **Files** | `.hl` (the suite keeps danlang's `.dl` names, loaded by their whole names) | |
@@ -354,6 +355,18 @@ The plan has it whole; in short:
   The bytecode machine's frames hold places in compiled code, which may be gone by then, so what's under a `prompt` is
   evaluated (`pr_on`).  A `pause` inside a `sort`, a hash being made, an `output-of`, a `load`, a `hold` or an `on-note`
   function is an error, and changes nothing.
+* **Closed scopes** (`scopes.inc`, in the third bank; [SCOPES.md](plans/SCOPES.md)): `new-scope`, danlang's.  A global's value
+  is in its symbol, so a scope has symbols of its own, in 16 chains in a cell of its own kind (`PK_SCOPE`), and `cs_cur`
+  says whose names text becomes (`intern_here`): code there is evaluated and compiled as any is, as fast.  What goes in or
+  comes out is walked (`w_walk`): code in it is an error, a hash is a copy, and a function becomes a built-in of no name,
+  `BIN_BRIDGE`, applied to it and its scope, which takes a call across.  `K_SCOPE`'s frame, on the evaluation stack, has what
+  was on before.  The library's functions are copied as they're met (`cs_lib`): each of its symbols has a number, and
+  `lib_vals` the values they had as hylang started.
+* **A scope's limits** (the eighth bank): past one, `intr`'s bit 7 is set, which compiled code tests for Ctrl-C already, and
+  `intr_err` gives the limit's error again at each call and step till the run has ended.  The time is the kernel's `ALARM`,
+  whose note only sets the bit.  The memory is looked at after each collection (`lim_look`), and one is made after each 16K
+  if more's in use than the limit lets (`lim_due`).  The code under `notes` must not use `FARN` (it isn't re-entrant), so it
+  maps the bank itself.
 * **Numbers** (`numlib.inc`, `numbi.inc`, `numbits.inc`, in the third bank, on the numbers library, the module
   `numbers`: [NUMBERS.md](plans/NUMBERS.md)): a number is a fixnum, or a cell: `PK_SNUM` (its bytes in the
   stored format in the cell itself, 7 or fewer: [NUMSPEED.md](plans/NUMSPEED.md)'s step 9) or `PK_NUMBER`
@@ -389,10 +402,11 @@ The plan has it whole; in short:
   the file (`args`: its path and the args), its status 0, 1 after an error (on stderr), or `(exit n)`'s.
 * **The module**: hylang is one program of eight banks (a module's most): the evaluator, its
   special forms, the dispatch and the built-ins that run the machine in the first; the reader, the printer, the
-  list built-ins, equality and order in the second; the numbers (and `fn`, the type tests, `error`, and
-  `prompt` and `pause`) in the third; strings, hashes and the errors' messages in the fourth; streams, the system library and the
+  list built-ins, equality and order in the second; the numbers (and `fn`, the type tests, `error`,
+  `prompt` and `pause`, and the closed scopes) in the third; strings, hashes and the errors' messages in the fourth; streams, the system library and the
   Hydra's built-ins (`hydrabi.inc`) in the fifth; the collector and the bytecode machine's compiler in the sixth;
-  the machine in the seventh; its native code's translator and templates, and the built-ins' names, in the eighth.  What every bank calls
+  the machine in the seventh; its native code's translator and templates, the built-ins' names, and the scopes' limits, in
+  the eighth.  What every bank calls
   is in the task's RAM (the heap, the
   output, the evaluation stack): the most of that code is kept in the fourth bank and copied to the RAM as hylang
   starts (`hylang.cfg`'s DATA4), so the first bank's room is the evaluator's.  `+`, `-`, `1+`, `1-`, `zero?`,

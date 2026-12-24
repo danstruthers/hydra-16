@@ -2730,7 +2730,7 @@ vm_head:
             cmp         #PK_ERROR
             beq         @error
             cmp         #PK_PARTIAL                         ; (A function partially applied: CALL's, its values
-            beq         @push                               ;   first)
+            beq         @partial                            ;   first; one that takes errors, a run's rest: the evaluator's)
             cmp         #PK_BUFFER                          ; (A buffer given an index: CALL's)
             bne         @hash
             lda         vm_bank
@@ -2762,6 +2762,22 @@ vm_head:
             lda         (vm_ip)
             bpl         @to
             jmp         vm_ret
+@partial:
+            lda         ex
+            ldy         #0
+            jsr         cell_get
+            cpx         #>BUILTIN2
+            bcs         @push
+            pha
+            txa
+            lsr
+            pla
+            ror
+            tax
+            lda         vb_flags,x
+            and         #BF_ERRORS
+            beq         @push
+            bra         @eval
 @func:
             lda         ex
             ldy         #3
@@ -4276,6 +4292,8 @@ op_setbg:
 vm_setbx:
             pha
             phy
+            jsr         vm_ending
+            bcs         @ending
             MOVW        vm_opa, vm_ip
             MOVW        eu, ex
             bit         vm_mat
@@ -4299,9 +4317,35 @@ vm_setbx:
 :
             pla
             jmp         vm_valerr
+@ending:
+            ply
+            pla
+            jmp         vm_valerr
+
+; OUT: C = 1 if ex is an error and a run in a closed scope is being ended (Ctrl-C, its time or its memory: intr's bit 7 is
+; set till it has): no name's bound to it.  Uses .A, .X
+vm_ending:
+            bit         intr
+            bpl         @no
+            ldx         ex + 1
+            cpx         #IMM_PAGES
+            bcc         @rts
+            lda         ex
+            lsr
+            bcs         @no
+            lda         pk,x
+            cmp         #PK_ERROR
+            beq         @rts                                ; (C = 1)
+@no:
+            clc
+@rts:
+            rts
 
 ; DEFG sym: sym's global value = ex (vm_rebind's first); ex = NIL
 op_defg:
+            bit         intr
+            bmi         @ending
+@bind:
             ldy         #2
             lda         (vm_ip),y
             tax
@@ -4315,9 +4359,14 @@ op_defg:
             iny
             lda         ex + 1
             sta         (hp),y
+@nil:
             stz         ex
             stz         ex + 1
             jmp         vm_adv3
+@ending:
+            jsr         vm_ending
+            bcc         @bind
+            bra         @nil                                ; (The next call or loop ends the run)
 
 ; STT: the word on top = ex
 op_stt:
@@ -8381,8 +8430,17 @@ vc_nok:
             ldy         L_b,x
             plx
             cpy         #BIN_SET
-            bne         @ok
+            bne         :+
             jmp         vc_formal
+:
+            ldy         cs_cur + 1                          ; (In a closed scope, not one of the evaluator's names: it's an
+            beq         @ok                                 ;   error there, def's)
+            pha
+            phx
+            FARN        3, cs_evals                         ; (Keeps hq: the code's place)
+            plx
+            pla
+            rts
 @ok:
             clc
             rts

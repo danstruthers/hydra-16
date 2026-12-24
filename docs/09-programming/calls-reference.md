@@ -20,7 +20,7 @@ function gives.
 
 <!-- calls:begin -->
 
-Made from `base/spec/api.def` and `base/spec/errors.def` by `node docs/build/callref.js`: 101 calls in 9 groups.
+Made from `base/spec/api.def` and `base/spec/errors.def` by `node docs/build/callref.js`: 102 calls in 9 groups.
 
 **The groups:** [system](#system-f800), [task](#task-f830), [memory](#memory-f890), [file](#file-f8c0), [name](#name-f920), [cons](#cons-f950), [time](#time-f980), [server](#server-f9b0), [dbg](#dbg-fa10); [the error codes](#the-error-codes); [the constants](#the-constants).
 
@@ -131,7 +131,7 @@ A byte onto the kernel's messages (KMESG), and out on the bring-up console while
 
 ## task (`$F830`)
 
-Tasks: starting and ending them, waiting, scheduling, ticks: 32 slots from `$F830`, 29 used.
+Tasks: starting and ending them, waiting, scheduling, ticks: 32 slots from `$F830`, 30 used.
 
 | Call | Address | What it does |
 | :--- | :------ | :----------- |
@@ -164,6 +164,7 @@ Tasks: starting and ending them, waiting, scheduling, ticks: 32 slots from `$F83
 | [`SEM_WAIT`](#sem_wait) | `$F87E` | SEM_ACQUIRE with a time limit. |
 | [`RUN`](#run) | `$F881` | Run a bank program in this task, as a subroutine, and wait for it. |
 | [`TASKFORE`](#taskfore) | `$F884` | Put a task in the foreground, or take it out. |
+| [`ALARM`](#alarm) | `$F887` | Have this task sent the note NOTE_ALARM (Plan 9's alarm) once so many ticks have passed. |
 
 ### EXITS
 
@@ -581,7 +582,7 @@ SEM_ACQUIRE with a time limit: take one of a semaphore's count; if there's none,
 | **HyForth** | `sys-run ( r0 r1 .A r2 -- .A r0 ior )` |
 | **hylang** | `sys-run r0=s r1=args? .A=n? r2=map? -> .A` |
 
-Run a bank program in this task, as a subroutine, and wait for it.  A bank program (HF_BANK, not HF_TASK) is kept in this task's code cache: RAM banks of its own (eight at most, BANKS_ALLOC's), several programs to a bank, one above the other, each loaded the first time it's run (its file's o65 module, relocated where it's put) and kept for the next; when there's no room the one run least lately is given up.  The program is known by its file (STAT's), so a changed file is loaded again.  It runs with its bank at $8000 and its zero page in the program's ($22 up), on this task's stack: its arguments at r0, its fds this task's 0, 1 and 2 (SPAWN_FDMAP: the map's), no note handler (the task keeps its name).  It ends as a program does (returning from main, EXITS, a note's default: Ctrl-C), and then the task is the caller's again: its fds (the program's closed), note handler, zero page, banks at $8000 and $A000 and break; a note that ended the program (but a kill) is posted again, for the caller's own handler.  RUN_LEND lets the program move the break past the caller's (BREAK: memory the caller doesn't use; it's put back after); without it, BREAK fails.  The banks and pages the program takes (and not gives back) are the task's till it ends.  A program running in place can RUN another.
+Run a bank program in this task, as a subroutine, and wait for it.  A bank program (HF_BANK, not HF_TASK) is kept in this task's code cache: RAM banks of its own (eight at most, BANKS_ALLOC's), several programs to a bank, one above the other, each loaded the first time it's run (its file's o65 module, relocated where it's put) and kept for the next; when there's no room the one run least lately is given up.  The program is known by its file (STAT's), so a changed file is loaded again.  It runs with its bank at $8000 and its zero page in the program's ($22 up), on this task's stack: its arguments at r0, its fds this task's 0, 1 and 2 (SPAWN_FDMAP: the map's), no note handler (the task keeps its name).  It ends as a program does (returning from main, EXITS, a note's default: Ctrl-C), and then the task is the caller's again: its fds (the program's closed), note handler, alarm, zero page, banks at $8000 and $A000 and break; a note that ended the program (but a kill, or its own alarm) is posted again, for the caller's own handler.  RUN_LEND lets the program move the break past the caller's (BREAK: memory the caller doesn't use; it's put back after); without it, BREAK fails.  The banks and pages the program takes (and not gives back) are the task's till it ends.  A program running in place can RUN another.
 
 ### TASKFORE
 
@@ -597,6 +598,21 @@ Run a bank program in this task, as a subroutine, and wait for it.  A bank progr
 | **hylang** | `sys-taskfore .A=n .X=n ->` |
 
 Put a task in the foreground, or take it out.  The scheduler picks a task in the foreground before the others whenever it can run: at the next switch (a tick at most), not after a round of everything else that's busy; and a driver serving its call goes first with it, and for FORE_SRV ticks from the call (the work it left the driver: a console's words out at once).  For a program whose answer to a key runs through tasks of its own while others work in the background (a game's: its UI, parser and world first; its monsters' minds after).  It can't starve the rest: the foreground has FORE_RUN ticks at most, then the background the rest of a tick (its tasks in turn), so every task gets its turn.  A task waits in the foreground as any task waits (sleeping, on a semaphore: no CPU).  TASKINFO's TI_FLAGS has TF_FORE while it's in.  It goes with the task: gone when the task ends, or EXECs another program.
+
+### ALARM
+
+`$F887`, a far call (its routine on another BIOS page).
+
+| | |
+| :-- | :-- |
+| **In** | .A/.X = ticks (TICK_HZ a second; 1-32767), or 0 for none |
+| **Out** | .A/.X = the ticks that were left of the alarm there was (1 at least), or 0 if there was none |
+| **Errors** | E_INVAL (over 32767; the alarm there was goes on), E_PERM (a driver) |
+| **Waits** | no |
+| **HyForth** | `sys-alarm ( .A/.X -- .A/.X ior )` |
+| **hylang** | `sys-alarm .A/.X=n -> .A/.X` |
+
+Have this task sent the note NOTE_ALARM (Plan 9's alarm) once so many ticks have passed: a limit on the time of work that makes no calls.  A task has one alarm, so another takes its place, and 0 only takes it back. The task's handler (NOTIFY) gets the note as it does any other; with none, the task ends (142, "alarm"). Unlike a note from another task it wakes nobody: a call that waits goes on till what it waits for has come, and the note is taken as it ends (a wait with a limit is FD_WAIT's, SEM_WAIT's, SLEEP's).  In its own code the task has it within a tick or so of the time (later, if others are busy too).  EXEC takes it back.  A program that RUN runs has an alarm of its own: its caller's is looked at again once it has ended.
 
 ---
 
