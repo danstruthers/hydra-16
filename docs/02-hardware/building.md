@@ -127,7 +127,8 @@ ask the BIOS which chip it's built for (`BIOS_ACIA`, `$FDFE`).  Changing the chi
   3.58 MHz, and back (`speed` at rc, the `SPEED` call).  The VIA's timers count 7.16 MHz either way.
 * **A 1.8D board takes the BIOS ROM built for it**: `bios18_wdc.bin` or `bios18_rockwell.bin`, 128K, for its
   SST39SF010A: 8K pages, and the counts of a 3.58 MHz clock (jumper J7; the board's RAM path doesn't make J8's 7.16 MHz).
-  Neither board starts with the other's.  The paged ROM's images are the same for both.
+  Neither board starts with the other's.  The paged ROM's images are the same for both.  **A 1.8C board takes the
+  1.8D's** ([HydraOS on a 1.8C board](quirks.md#hydraos-on-a-18c-board)).
 * The paged ROM's images already allow for the board's swapped bank halves and crossed bank bits: burn them as they
   are.
 * The BIOS ROM and the paged ROM must come from the **same build**: the modules are built against that kernel's calls,
@@ -175,7 +176,7 @@ With the power off:
 2. **The cell**: a CR2032 in BT1, + side up.
 3. **The jumpers**: **J4 on 1-2** (the serial port's CTS), and **J5** (slot 0 fast) if the Vera X card is in slot 0:
    take J5 off if the card is found only now and then.  On a 1.8D board: **J7** (3.58 MHz), and J30 on 1-2; only one
-   of J5-J8, ever.
+   of J5-J8, ever.  On a 1.8C board: **J7**, and **J4**, which is its RDY pull-up.
 4. **The memory card** in memory slot 0 (J1), which must have one ([the cards](cards.md#the-memory-card)); more cards
    in memory slots 1-3 (J2, J6, J7), in any of them.  Mind which way round each goes: a card put in backwards won't
    work.  (On a 1.8D board, daughter cards on J1 and J2, the first set to **module 0**, more as modules 1, 2, and so
@@ -381,14 +382,15 @@ port.  Every step can be checked with a multimeter or a logic probe.
    `CLK.jed` and in its own socket (pin 23 PHI2, 22 `VIA_PHI2` at a steady 7.16 MHz, 21 `IO_PHI2` at 3.58, 20 PHI1, 19
    `SND_CLK`), U11 (pin 3), R19 and R23-R27.  Y2's output (pin 5, 1.8432 MHz) is the ACIA's alone.  (On a 1.8D board:
    J7 fitted, one jumper only; the crystal Y1 and 1.8D's U39, whose pin 2 oscillates, U40 and R22-R27.)
-4. **RDY** (U1 pin 2) high, and **BE** (pin 36) high.
+4. **RDY** (U1 pin 2) high (on a 1.8C board, only with its J4 fitted), and **BE** (pin 36) high.
 5. **The CPU running**: SYNC (U1 pin 7) pulses.  If it doesn't, or the address lines don't change, the CPU isn't
    fetching: check the BIOS ROM (U6's orientation, that it's programmed, its OE at pin 24 pulsing), U27 (U6's A12-A18:
    all low while the CPU is in `$F000-$FFFF`), the address and data buffers (U18, U20, U44), U47 (R/W at its pin 18
    following the CPU's, U1 pin 34), and the decoding: U8 and U9.  Each GAL must be programmed with its own fuse map and
    be in its own socket.  (On a 1.8D board: 1.8D's U58-U61, and U6's CE at pin 22.)
 6. **The serial port**: the terminal's settings (9600 8N1), the cable (straight-through, not null-modem), **J4 on
-   1-2** (on a 1.8D board, J30) with a cable that carries pin 7 (or 2-3 for a three-wire cable), the MAX232's
+   1-2** (on a 1.8D board, J30) with a cable that carries pin 7 (or 2-3 for a three-wire cable; a 1.8C board has no
+   such jumper, and always needs pin 7), the MAX232's
    capacitors (C4, C7-C10: check their polarity, if they're electrolytics) and its ±8 V or so at pins 2 and 6.  Probe
    U3 pin 10 (TxD) for activity, and its clocks: `SER_CLK` at pin 6 (1.8432 MHz, from Y2 through R25), and `IO_PHI2`
    at pin 27 (3.58 MHz).
