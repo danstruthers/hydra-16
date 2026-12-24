@@ -486,6 +486,20 @@ Found on the way:
   right.  Only the page's own host is asked now.
 * **A page without code waited** a tenth of a second for each thing there was to do, which made pictures eight times slower.
 
+**Step 8 as built** (the PC's `surf`): in danlang, `grid/surf.dl` runs `lib/surf.dl`, which shares `textsurf.dl`'s keys, forms and history.
+
+* **danlang can draw and open windows**, for any program: surfaces of pixels, pictures (BMX, and PNG), and windows.  `lib/video.dl` has
+  `video.hl`'s words for them.  The letters are the Hydra's.
+* **Windows are SDL 3's**, by the package `ppy.SDL3-CS`.  It's loaded when a program opens a window, so danlang starts as fast as before
+  (164 ms, and 163 without).  It's behind a small interface, with a second kind that has no window, for tests.
+* **The window's work is on the process's first thread**, as a Mac needs, and danlang's program on another.
+* **Pictures may be of any size** and are made smaller to fit.  32 a page.  One on another host is asked for only when chosen, and then
+  shown in its place, not alone as on the Hydra.
+* **The letters are drawn larger** by a whole number on a screen with small pixels, and `m` doubles them.
+
+danlang's 1,549 checks, the grid's 1,598 and 421 programs' output pass.  Tried in a real window on Windows, but its keyboard and mouse only
+with SDL's driver for tests; Linux and macOS not at all.  Windows may stop the program while its window is moved.
+
 ---
 
 ### **To decide**
@@ -494,4 +508,4 @@ Found on the way:
 2. **`/grid` or another name**, and whether it's there from boot, as `/pc` is.  Built as proposed: `/grid`, from boot.
 3. **Where the visited links and the reader's own looks are kept.**  Proposed: `/sram/grid`, with `looks.idml` an ordinary
    document of `look`s and `palette`s.
-4. **What the PC's window library is built on.**  It's danlang's first part that isn't the same on every system.
+4. **What the PC's window library is built on**: decided, SDL 3 (24 December 2026; step 8).
