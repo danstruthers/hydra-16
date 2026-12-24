@@ -375,11 +375,63 @@ bigger, but not the other way round.
   first thing to mend if the grid is used from the Hydra in earnest.
 * **The library has four more things**, for this: the title, a form and its inputs one by one, and what's typed in an input
   asked of the program as it's laid out (`IDML_VALUES`), as visited links are.
-* A page's `~code` isn't run, so a form that its code would have sent (danlang's demonstration's first page) does nothing yet.  Step 6.
+* A page's `~code` came with step 6, below.
 * Tests `textsurf` (its commands as lines) `textsurf-keys` (its screens, as a terminal has them, and
   what was written) and `textsurf-vera` (the Vera X's screen and keyboard, and its colours).  Tried once, by hand, over TCP with
   danlang's demonstration site.  Not yet on a board.
 * Found on the way: **`ATTR` gave nothing of a hidden input with a name**.  Its record had no element.  Fixed (`idml/layout.inc`).
+
+**Step 6 as built** (pages' code, and `surfer.hl`): `/rom/lib/hylang/page.hl`, 400 lines of hylang over `events` and closed
+scopes, and textsurf's side of it, `programs/textsurf/code.inc`.
+
+* **One task of hylang's**, started for the first page with `~code`, or at once if there's a `/sram/grid/surfer.hl`, and kept from
+  page to page.  A page is shown first and its code run after, so it can be read meanwhile.  With neither, hylang isn't started.
+* **Two pipes.**  textsurf's lines to the task are calls it's to make, a chunk of 252 bytes at a time and only when the task has asked for
+  one, so textsurf never waits to write.  What the task wants comes back with its length and its page's number.  textsurf
+  waits for a key and the task at once (`FD_WAIT`).
+* **The task is stopped** at the end; by Ctrl-C while its code is busy (with nothing busy, Ctrl-C ends textsurf); if it isn't done a
+  second after its page was left; if `surfer.hl` doesn't answer in 25 s; and if 8K of events wait for it.
+* **An element is changed by writing the document again**, with that element's content or attribute another, and reading it.  The
+  library has `FIND`, `CODE` and `SAVE` for that.  What's typed and what's chosen stay.
+* **Nothing a page's code says is taken on trust**: textsurf looks at each length, id and SURF, and what goes to the task from a page goes
+  in quotes.  The page's scope has the names it's given and no file, shell or terminal, and `grid` only its own host.
+
+| Limit | Here | danlang |
+| :-- | --: | --: |
+| A run's time | 10 s | 2 s |
+| Memory | 40 KB | 64 MB |
+| Requests since the reader did anything | 20 | 20 |
+| Handlers and timers | 100 | 1,000 |
+| `~code` in a page | 8, of 8,184 bytes | |
+| An attribute given a new value | 250 characters | |
+
+| Measured, on a 2.0A board (7.16 MHz, the emulator) | |
+| :-- | --: |
+| The first page with code: `page.hl` loaded | 6 s |
+| ... and then its code begun | 1.5 s |
+| A later page's code begun | 1.2-1.5 s |
+| `set-value` | 0.2 s, and 0.6-1 s from one to the next |
+| `grid :select` | 0.5 s |
+
+What a page or `surfer.hl` hasn't got yet:
+
+* `look` (`set-look` is there, but a wrong value isn't an error, and its changes are lost when the looks are turned off and on);
+  `freeze`, `thaw`, `seal` and buffers.
+* `:return`: a page gone back to is fetched again, and its code begins again.  `:over`, `:out`, `:loaded` and a picture's `:failed`
+  never come, as planned, and `:mouse` is `surf`'s.
+* The error's code in `surfer.hl`'s `:failed`: it has the SURF and the text.
+* A key pressed before a page's code has begun isn't given to it.
+
+Two more things of `surfer.hl`'s own: `(surfer-say text)`, in the bottom row, and `(surfer-go surf)`.
+
+Tests `idmlsave`, `textsurf-code` (its commands as lines), `textsurf-live` (keys beside a clock, and beside code that never ends) and
+`textsurf-surfer`.  Not yet on a board.  textsurf has some 400 bytes of its RAM left: what `surf` shares with it goes in a library.
+
+Found on the way:
+
+* **A page could name `..` as its host**, `grid!../rom/README`, and a link so had one of the Hydra's own files, or a form would have
+  written to one.  Since step 5.  A host's name can't begin with a dot now.
+* **A Ctrl-C just before a fetch was forgotten**, also since step 5.
 
 ---
 
