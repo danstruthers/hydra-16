@@ -431,7 +431,7 @@ What a page or `surfer.hl` hasn't got yet:
 Two more things of `surfer.hl`'s own: `(surfer-say text)`, in the bottom row, and `(surfer-go surf)`.
 
 Tests `idmlsave`, `textsurf-code` (its commands as lines), `textsurf-live` (keys beside a clock, and beside code that never ends) and
-`textsurf-surfer`.  Not yet on a board.  textsurf has 114 bytes of its RAM left: what `surf` shares with it goes in a library.
+`textsurf-surfer`.  Not yet on a board.  textsurf has 59 bytes of its RAM left (114 before paths of 127 characters): what `surf` shares with it goes in a library.
 
 Found on the way:
 
