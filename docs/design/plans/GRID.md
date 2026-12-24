@@ -317,6 +317,15 @@ acts on; what can be acted on, numbered in its order; and the row where each id 
 `surf` is built on the Hydra before the PC because the Vera X is the tighter of the two: what fits there can be made
 bigger, but not the other way round.
 
+**Step 5 as built** (`textsurf`):
+
+* **A value the reader hasn't typed in is sent whole**, however long, as the page has it: a hidden input's, so that `talk`'s
+  conversations hold, and any other's.  It was cut to 124 characters.  `ATTR` gives a value's first 255 characters, and `MORE`, new,
+  the rest.  What's typed is still 124 characters at most, so an input with a longer value isn't typed in, and that's said.  A form that
+  can't all be written isn't sent: its host isn't asked for the answer, and the error is said.  A page's code gets values whole too,
+  and sends them so.  `textsurf` has 114 bytes of its RAM left.  Tests `textsurf-form` and `textsurf-typed`; tried once, by hand,
+  with danlang's demonstration site's two conversations.
+
 ---
 
 ### **To decide**
