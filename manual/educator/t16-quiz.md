@@ -64,7 +64,7 @@ The answers are models. Any answer that shows the same understanding is right.
 | 7 | In HyBASIC, what does `A = A + 1` mean? | Work out `A + 1`, and put the answer back in `A`: add one to `A`. |
 | 8 | What's the difference between a `FOR` loop and a `DO` loop? | `FOR` counts a known number of times; `DO` goes on while (or until) a test is true. |
 | 9 | A variable, a loop and a decision: write one line of each, in any one of the three languages. | For example, in HyBASIC: `N = 5`; `FOR I = 1 TO 10 : PRINT I : NEXT`; `IF N > 3 THEN PRINT "big"`. |
-| 10 | HyForth counts to ten thousand more than ten times faster than HyBASIC. Why, and what does it cost? | Its numbers are 16-bit cells, which the processor adds directly; HyBASIC's can be any size, and are handled by a library. The cost: no big numbers or fractions without extra work. |
+| 10 | HyForth counts to ten thousand about seven times faster than HyBASIC. Why, and what does it cost? | Its numbers are 16-bit cells, which the processor adds directly; HyBASIC's can be any size, and are handled by a library. The cost: no big numbers or fractions without extra work. |
 
 ## Set 5. Machine language (Chapters 26 to 29; Labs 24 to 26)
 

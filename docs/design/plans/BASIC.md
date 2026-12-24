@@ -195,4 +195,4 @@ Done, on `reborn-numbers`: `modules/basic`, the new BASIC, in today's BASIC's pl
   * `SYSTEM` (`BYE`) is a statement too; the prompt's other commands (`LIST`, `RUN`, `CLEAR` ...) are only the prompt's.  `RUN` starts in decimal.
   * `TIMER` counts the ticks from the clock's second, so one less another is exact; `SHELL$` drops its output's last new lines; `CLOSE` of a file not open does nothing; `SYS` at `$8000` runs in `BANK`'s bank.
   * Not built: `PRINT USING`'s `^^^^`, `RUN` from a line, `RUN` and `CLEAR` in a program.
-* **Left**: the interpreter's speed (a `FOR` loop's step some 1,600 cycles, a `FUNCTION`'s call some 1,900 more); `PRINT USING`'s `^^^^`.  The guide and its PDF came with NUMBERS.md's step 8.
+* **Left**: `PRINT USING`'s `^^^^`.  (The interpreter's speed was left too, a `FOR` loop's step some 1,600 cycles, a `FUNCTION`'s call some 1,900 more: done since, with some 500 a step and 1,200 a call, [../../basic.md](../basic.md), "Running".)  The guide and its PDF came with NUMBERS.md's step 8.

@@ -810,8 +810,8 @@ END IF
 **4.** From the manual's section 25.5, whichever two the student didn't type.
 
 **5 and 6.** On the manual's Hydra, counting to 10,000 takes HyForth 19 ticks (a tenth of a second), hylang about 0.4
-seconds, and HyBASIC about 1.3. On a 1.8D board, each takes about twice as long, so compare the "times slower"
-column: about 4 and 14. Counting to 40,000 takes each about four times as long. The surprise is
+seconds, and HyBASIC about 0.7. On a 1.8D board, each takes about twice as long, so compare the "times slower"
+column: about 4 and 7. Counting to 40,000 takes each about four times as long. The surprise is
 HyForth's answer:
 
 ```session

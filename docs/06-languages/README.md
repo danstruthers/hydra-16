@@ -68,12 +68,12 @@ means of the ratios:
 
 | | HyForth | hylang | HyBASIC |
 | :- | ---: | ---: | ---: |
-| All twenty | 4.7 s | 8.3 s | 26.9 s |
-| All twenty, on a 1.8D board (3.58 MHz) | 9.8 s | 17.4 s | 56.3 s |
-| Against HyForth | 1x | 2.2x | 7.4x |
-| Against hylang | | 1x | 3.3x |
+| All twenty | 4.7 s | 8.3 s | 14.0 s |
+| All twenty, on a 1.8D board (3.58 MHz) | 9.8 s | 17.4 s | 29.3 s |
+| Against HyForth | 1x | 2.2x | 3.9x |
+| Against hylang | | 1x | 1.7x |
 
-By kind, HyBASIC's time against HyForth's: calls 14.9x, loops 10.1x, arithmetic 4.6x, arrays 6.2x, lists 5.8x, text
-4.4x.  HyBASIC comes nearest where a statement does much (a number's text, a matrix), and is farthest where a step is
+By kind, HyBASIC's time against HyForth's: calls 8.2x, loops 5.3x, arithmetic 2.0x, arrays 3.1x, lists 3.2x, text
+2.5x.  HyBASIC comes nearest where a statement does much (a number's text, a matrix), and is farthest where a step is
 small (an empty `FOR` loop, a `FUNCTION`'s call).  For comparison, the Hydra's first BASIC (Microsoft's, by way of
 EhyBASIC) took some 44 times HyForth's time.

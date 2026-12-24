@@ -558,5 +558,5 @@ true code-banks
   a library is for the core it was built with.
 * **The index**: a hash of every word's name, kept in a RAM bank, so a word is found without reading the whole
   dictionary.
-* **Benchmarks**: HyForth is the Hydra's fastest language: over twenty benchmarks, hylang takes 1.9 times its time and
-  HyBASIC 7.4 times ([how fast](README.md#how-fast)).
+* **Benchmarks**: HyForth is the Hydra's fastest language: over twenty benchmarks, hylang takes 2.2 times its time and
+  HyBASIC 3.9 times ([how fast](README.md#how-fast)).

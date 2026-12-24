@@ -279,7 +279,7 @@ alone: no 2.0A board has been made.  The emulator's machine, the tests' and the 
 | Reading a card, a byte | 225 | 98 |
 | Reading a HydraFS file, a byte | 207 | 95 |
 | A file's bytes a second through `cat`, read from a card; written | 15.5K; 8.9K | 69K; 38K |
-| The twenty benchmarks: HyForth, hylang, HyBASIC | 9.8 s, 17.4 s, 56.3 s | 4.7 s, 8.3 s, 26.9 s |
+| The twenty benchmarks: HyForth, hylang, HyBASIC | 9.8 s, 17.4 s, 29.3 s | 4.7 s, 8.3 s, 14.0 s |
 
 ## What measuring changed
 
@@ -1000,6 +1000,14 @@ the Hydra's numbers.  [basic.md](basic.md) is its design, [using/basic.md](../06
 | The Hydra and the prompt (6, 6a) | Done | `SOUND`, `PLAY`, `SHELL`, `SYS`, `BANK`, `PEEK`; the prompt's buffer (numbered lines, `LIST`, `SAVE`, `LOAD`, `EDIT` in the screen editor, `CONT`), scripts, `basic -l`; graphics on the Vera X (`SCREEN`, `LINE`, `CIRCLE`, `PAINT`, `DRAW`, `WINDOW`, `VIEW`, `SPRITE` ...) |
 | Inline assembly | Done | October 2026, the user's ask and answers: `ASM` ... `END ASM` blocks in `as`'s language; their labels called by name (`CALL ASM label [, a, x, y]`, `RREG` after), assembled as the program's compiled into a bank of its own; the program's variables (their values' addresses) and integer constants named in them; the assembler `as`'s, shared (the asm library: 9.3b).  `modules/basic/asm.inc` (the third bank, 1.4K): both passes pass the blocks by, then the library has their lines, three passes, the symbols defined first in each; a `CALL ASM` label is a symbol of its own class, looked up once they're assembled.  A small block costs a quarter of a second's compiling, one that includes `hydra.inc` 3 seconds.  `tests/basic/asm.bas` (23 checks: registers, names, data, a `SUB`'s block, a later block's label, macros, `.if`, `.include` and a system call, the bank's `.bss`) and `asm.txt` (the errors, `CALL ASM` at the prompt).  The twenty benchmarks in it too (`romfs/bench/benchasm.bas`, October 2026, the user's ask: the same algorithms and results, `sim/bench.js`'s fourth column, the bench test): 1,150 ms for all twenty, 8.2 times as fast as HyForth, 19 as hylang and 61 as BASIC (geometric means; [basic.md](basic.md)) |
 | Tests, `bench.bas`, documents (7) | Done | `tests/basic`: twelve programs (495 checks) and four scripts against their output; the basic, bplay and bawin tests for it; `bench.bas` in its own style, all twenty benchmarks: 9.2 times HyForth's time, 4.0 times hylang's (over the six EhyBASIC had, 14.9 and 4.2, where it was 44 and 12.3); `INCLUDE`, E notation in `VAL`, `READ` and `INPUT`, `SYSTEM` in a program, and the bugs the suite found fixed; EhyBASIC's module, tests and documents gone.  Left: the interpreter's speed, `PRINT USING`'s `^^^^` |
+
+**BASIC's interpreter's speed** (December 2026, [basic.md](basic.md), "Running").  Without a compiler to machine code: an
+operator joined with the variables and constants before it into one op, its result stored or jumped on at once, products
+by a table, short ways for `FOR`, arrays, calls, a number's text and strings of one character.  The twenty benchmarks
+56,300 ms to 29,310 at 3.58 MHz, 26,900 to 14,020 at 7.16: 3.9 times HyForth's time (7.4 before), 1.7 times hylang's
+(3.3).  Differential tests: 144 random programs in both builds, every line the same.  A fault found and fixed: `NEXT`
+added its step before it looked for Ctrl-C, so a `FOR` stopped there lost a pass at `CONT`.  `tests/basic/joined.bas` is
+the joined ops' test.
 
 The basic, bsuite, bawin, bplay and bench tests.
 

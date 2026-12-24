@@ -844,6 +844,7 @@ cs_const:
             LDW         t0, CONST_CODE
             lda         #LB_IMM
             C2          cb_reg
+            stz         em_n
             lda         #1
             sta         cconst
             C2          expr
@@ -955,6 +956,7 @@ cs_const:
             sta         cb + 1
             lda         c3_cb + 2
             sta         cbl
+            stz         em_n
             jsr         code_sel
             lda         #','
             jsr         is_op3

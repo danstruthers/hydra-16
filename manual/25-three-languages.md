@@ -236,7 +236,7 @@ HyBASIC's `TIMER` is the number of seconds since midnight:
 > 40 NEXT I
 > 50 PRINT C; "in"; TIMER - T; "seconds"
 > RUN
- 10000 in 1.325 seconds
+ 10000 in 0.685 seconds
 ```
 
 hylang's `(clock)` is the number of seconds since hylang started. `timed` reads it before the count and after, and gives
@@ -262,11 +262,15 @@ And HyForth's `sys-ticks`, from the `hydra` library, counts the Hydra's **ticks*
 10000 19 ticks
 ```
 
-HyForth takes about a tenth of a second, hylang more than four times as long, and HyBASIC some fourteen times as long.
+HyForth takes about a tenth of a second, hylang more than four times as long, and HyBASIC some seven times as long.
 (On a 1.8D board, at 3.58 MHz, or in slow mode, every one takes about twice as long.) That's the price of
 their numbers. Each time HyBASIC or hylang adds 1, it's working with a number that could have a hundred digits, or
 be a fraction, and it has to check. HyForth just adds two 16-bit cells, which the 65C02 can do in a few
 instructions.
+
+Counting is also the race that suits HyForth best, because there's so little to do at each step. HydraOS's twenty
+benchmark programs (on the SD card, in `/sd/0/bench`) do more varied work: sorting, text, arrays, calls. Over all of
+them, hylang takes about twice as long as HyForth, on average, and HyBASIC about four times as long.
 
 But don't choose a language by one race. For most programs, all three are fast enough, and the time that matters
 is *yours*: how long the program takes to write, and to get right. And when a program really does need speed,

@@ -24,6 +24,7 @@ st_vec:     .res        2                                   ;   and its routine)
 pr_last:    .res        1                                   ; (PRINT's last item: 0, or ; or ,)
 ch_head:    .res        2                                   ; (chain_add's and chain_fix's)
 fr_slots:   .res        6                                   ; (FOR's)
+fr_one:     .res        1                                   ;   and 1 if it has no STEP
 tgt_slot:   .res        2                                   ; (tgt_begin's: the target's slot, flags, fixed length,
 tgt_flags:  .res        1                                   ;   type, indices (0: a variable))
 tgt_fix:    .res        2
@@ -966,8 +967,11 @@ st_for:
             bne         :+
             jsr         lex_next
             jsr         expr_num
+            stz         fr_one
             bra         :++
 :
+            lda         #1
+            sta         fr_one
             lda         #OP_PUSHI8
             ldx         #2
             jsr         emit_op
@@ -989,6 +993,9 @@ st_for:
             iny
             cpy         #7
             bne         :-
+            ldy         #BE_ONE
+            lda         fr_one
+            sta         (t4),y
             lda         #OP_FORT                            ; FORT v l s exit
             ldx         #9
             jsr         emit_op
@@ -1068,7 +1075,14 @@ st_next:
             jsr         lex_next
 @close:
             jsr         blk_top
-            lda         #OP_FORN                            ; FORN v l s body
+            ldy         #BE_ONE
+            lda         (t4),y
+            tax
+            lda         #OP_FORN                            ; FORN v l s body (no STEP: FORN1)
+            cpx         #0
+            beq         :+
+            lda         #OP_FORN1
+:
             ldx         #9
             jsr         emit_op
             jsr         for_slots
