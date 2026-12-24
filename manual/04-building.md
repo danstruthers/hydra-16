@@ -20,6 +20,9 @@ connect the power. Read the whole chapter once before you start, then come back 
 > four clock jumpers, J5 to J8 (section 4.6); pin sockets J1 and J2 for its memory cards, in place of the memory
 > slots (section 4.7); its CTS jumper is J30, not J4; and it has one more header, J29, *Audio In*, which gets no
 > jumper. Its slots' pin 9 is −5 V, where 2.0A has +3.3 V.
+>
+> If yours says **1.8C**, the revision before that, follow the notes for a 1.8D board, and read Appendix I.6 too: its
+> jumper J4 has a different job.
 
 ## 4.1 Getting ready
 
@@ -269,6 +272,10 @@ Together, the three paged ROM chips hold the drivers, the shells, the languages 
 > paged ROM chips are the same for both. With the wrong kernel ROM, the Hydra starts but its serial port sends
 > nothing, or sends nonsense. (If you change the serial chip later, reprogram U6 alone.)
 
+> **CAUTION:** A 1.8C or 1.8D board needs its own kernel ROM: `bios18_wdc.bin` for a W65C51N, or `bios18_rockwell.bin`
+> for an R65C51. Its U6 is an SST39SF010A (128K). It won't start with a 2.0A board's file, and a 2.0A board won't start
+> with its. The three paged ROM files are the same for every board.
+
 For each chip:
 
 1. In the programmer's software, choose the chip type (for example *SST39SF040*).
@@ -386,11 +393,15 @@ work at 3.58 MHz. If you ever have a card in slot 0 that can't keep up, take the
 > **J7**, for the normal speed, 3.58 MHz. J5 (0.89 MHz) and J6 (1.79 MHz) are for testing: the clock and the serial
 > port then run slow (section 5.7). J8's 7.16 MHz is too fast for that board's memory chips and bank registers: the
 > self test fails nearly every RAM test. Never fit two clock jumpers: they would connect two different clocks
-> together.
+> together. A 1.8C board has the same four.
 
 **J4, the serial port's CTS.** Fit a jumper on pins **1 and 2** (the normal setting). If your serial cable has only
 three wires (send, receive and ground), move the jumper to pins 2 and 3. (With no jumper at all, a resistor holds CTS
 on, as pins 2 and 3 do.)
+
+> **NOTE:** On a 1.8D board, this jumper is J30. A 1.8C board has no CTS jumper, so its cable must have the CTS wire (pin
+> 7). It does have a J4, with two pins, for something else: it keeps the processor's *RDY* ("ready") line on. **Fit a
+> jumper on it**, or the processor may never start.
 
 **J9: no jumper.** J9 brings out two spare outputs of the sound chip, called CT1 and CT2, for your own experiments.
 Never put a jumper on it.
